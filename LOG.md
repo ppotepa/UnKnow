@@ -2,6 +2,25 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14: the cost of M0 in money, and a target for M1
+
+- [scripts/session-cost.py](scripts/session-cost.py) reads the coding session's own records, sums token usage between the commits that ended each wave, and prices it at list prices per million tokens (coordinating model 8 in, 40 out, 0.20 cache read; mid-size worker 2, 10, 0.10; smallest worker 0.10, 0.50). The price of a cache write is assumed to be twice the input price.
+
+| Wave | Coordinator turns | Coordinator | Workers | Total | Same tokens at the coordinator's rates | Saved | Lines of Rust added |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 14 | $3.16 | $1.13 | $4.29 | $7.48 | 43% | 2,806 |
+| 2 | 21 | $3.36 | $3.26 | $6.63 | $15.34 | 57% | 4,587 |
+| 3 | 7 | $0.91 | $0.72 | $1.63 | $3.53 | 54% | 503 |
+| 4 | 8 | $1.00 | $0.69 | $1.69 | $4.96 | 66% | 263 |
+| 5 | 10 | $1.52 | $0.38 | $1.90 | $2.94 | 35% | 290 |
+| this analysis | 4 | $1.30 | $0.00 | $1.30 | $1.30 | 0% | 0 |
+| **Total** | 64 | $11.26 | $6.18 | **$17.44** | **$35.55** | **51%** | 8,449 |
+
+- **Reading it.** Building M0 cost about $17 at list prices. The same token volumes on the coordinating model alone would have cost about $36, so delegation saved about half. This baseline is computed, not measured: a single model working alone would have used a different number of tokens, and no such run was made. The work ran on a subscription, so these are list-price equivalents and not a bill.
+- **Where the money went.** The coordinator's share is 65% of the total, and most of it is re-reading its own context on every turn. Waves 3 and 4, with 7 and 8 turns, cost a third of what waves 1 and 2 did per wave. Wave 5 has the lowest saving because its turns were spent on the window test and on measuring, not on delegated building.
+- **Target for M1**, to be measured with the same script: at most 8 coordinator turns per wave, and at most $2.50 per 1,000 lines of Rust added over the milestone (M0 came to $2.06). Tuning waves are exempt from the per-line figure and are held to $2 a wave.
+- The figures cover the building only, from the first work packet on. The design conversation and the founding document before it are not included.
+
 ## 2026-12-14: M0, wave 5: four scales, a real-window test, and the cost so far
 
 - One smaller agent built the packet in [docs/m0-wave5.md](docs/m0-wave5.md) in `crates/sim`: **groups** (a household for every shared home, a crew for every shared workplace) with a quick shared mood that pulls its members, and a slow **world mind** that drifts toward the locality, is moved by tidings from afar, and pulls the locality's resting level. Tension now exists at the four scales M0 asks for: person, group, locality and world.
