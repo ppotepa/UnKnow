@@ -866,7 +866,13 @@ impl Sim {
                 let b = self.bodies[i];
                 if b.inside.is_none() && dist2(b.x, b.y, px, py) <= 3 * 256 * 3 * 256 {
                     let open = self.world.people[i].temperament.openness;
-                    let gain = pct(3).mul(open.complement());
+                    // A calm town shrugs at a stranger and a troubled one does not: the
+                    // effect is nothing at a mood of 20% and full from 45%. Without this
+                    // everyone near the player turned wary in every town alike.
+                    let above = (self.mood.level().0 as u32).saturating_sub(pct(20).0 as u32);
+                    let span = pct(25).0 as u32;
+                    let share = Unit((above.min(span) * 65535 / span) as u16);
+                    let gain = pct(3).mul(open.complement()).mul(share);
                     let t = &mut self.tension[i];
                     t.suspicion = t.suspicion.saturating_add(gain);
                 }

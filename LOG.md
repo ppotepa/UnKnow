@@ -2,6 +2,32 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14: five rounds of blind judging, and what they changed
+
+The blind test of the entry below was repeated after each change, always with fresh judges on the smallest model, six towns under new random letters, and the task of splitting them into three calm and three tense. Chance is 3 of 6.
+
+| Round | What was new | Frames per town | Judge A | Judge B |
+|---|---|---|---|---|
+| 1 | nothing: the build as it was | one day: midday, 17:30, 19:30 | 2 of 6 | 2 of 6 |
+| 2 | voice, face and behaviour thresholds moved to the range towns occupy | same | 4 of 6 | 4 of 6 |
+| 3 | a small sign over the head: a note, an exclamation mark, a bolt, a question mark | same | 4 of 6 | 4 of 6 |
+| 4 | signs shown more often (content under 27%, an emotion from 33%) | three days at 17:30 | 4 of 6 | 4 of 6 |
+| 5 | the stranger's effect scaled by the town's mood | same as round 4 | 4 of 6 | 4 of 6 |
+
+- **The result plateaued at 4 of 6.** The first recalibration took the judges from below chance to above it. Nothing after that moved the count, so M0's exit test, that a newcomer can tell a town's mood without the overlay, is **not met**.
+- **What did change is what the judges saw.** From round 3 they read the signs without being told what they mean, and two of them rated their confidence medium where all had said low. In round 5 a calm town was described as having no signs and only easy lines, and another as showing notes, which no earlier round produced.
+- **The frames were changed after seeing results.** Round 4 samples three days where rounds 1 to 3 sampled one, because a single incident on the sampled evening decided the calmest town's reading in rounds 2 and 3. Rounds 1 to 3 and rounds 4 to 5 are therefore not directly comparable.
+- **One answer is ambiguous.** In round 5, judge A's letters give 4 of 6, but its own evidence lines attach two town names to the wrong letters; read by town name its split is 6 of 6. It is counted as 4.
+- **Two causes found by reading the judges' evidence**, both fixed:
+  - The voice and the faces were tuned for tension between 33% and 66% while towns live between 20% and 50% (round 1).
+  - The player's own presence made everyone nearby suspicious in every town alike, so the people on screen were the least representative ones (round 4). A calm town now shrugs at a stranger: the effect is nothing at a mood of 20% and full from 45%.
+- **Two causes still open:**
+  - An incident on screen reads as a tense town even in a calm one. That is true to the moment and wrong about the town.
+  - A town whose tension is mostly irritability reads as merely grumpy.
+- **Limits of the method:** ten judges, six towns, still images, a model and not a person. It finds causes well and proves nothing about a player.
+- **Cost of this stretch**, from wave 5's end to here, by `scripts/session-cost.py`: 40 coordinator turns, $6.68 for the coordinator and $1.66 for workers and judges, $8.35 in all. A judge costs about a cent. The coordinator's turns were the cost again, five times the target of 8 a wave: each round of judging took two or three turns. Running total for the build: $24.49, against $50.35 for the same tokens at the coordinator's rates.
+- **Checked:** `cargo test --workspace` passes 115 tests with one report-only test ignored; `cargo clippy --workspace` gives no warnings; two headless runs of seed 2 over 28 days give the same state hash; release size on stable is 238,080 bytes.
+
 ## 2026-12-14: two measurements: a blind reading of the mood, and one packet on two models
 
 **Can the mood be read from the screen?** M0's own exit test says a newcomer should tell a town's mood without the overlay. It was tried with blind judges: for six generated towns (seeds 1 to 6, day 3), three frames each (midday, 17:30, 19:30) were written with `--shot` with no overlay and stacked into one image per town under a random letter. A judge on the smallest model saw only the six images and had to split the towns into three calm and three tense. The simulation's own mood levels were 22%, 23%, 27% (calm) and 35%, 37%, 39% (tense).

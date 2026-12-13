@@ -66,6 +66,23 @@ fn figure(look: Look, f: sim::Facing, face: Face, stride: u32) -> Figure {
     }
 }
 
+/// A small sign over the head, in the manner of handheld RPGs, so that a mood
+/// reads from across the screen where a face of a dozen pixels does not.
+/// Each byte is a row, the left pixel in the high bit. A neutral face gets none.
+fn mark(expression: Expression) -> Option<&'static [u8; 8]> {
+    match expression {
+        // A note: humming.
+        Expression::Content => Some(&[0x0E, 0x0B, 0x08, 0x08, 0x38, 0x78, 0x30, 0x00]),
+        Expression::Neutral => None,
+        // An exclamation mark.
+        Expression::Worried => Some(&[0x18, 0x18, 0x18, 0x18, 0x18, 0x00, 0x18, 0x00]),
+        // A bolt.
+        Expression::Angry => Some(&[0x0C, 0x18, 0x30, 0x7E, 0x0C, 0x18, 0x30, 0x00]),
+        // A question mark.
+        Expression::Wary => Some(&[0x3C, 0x66, 0x06, 0x0C, 0x18, 0x00, 0x18, 0x00]),
+    }
+}
+
 fn percent(value: kernel::Unit) -> u32 {
     value.0 as u32 * 100 / 65535
 }
@@ -85,7 +102,7 @@ pub fn game(c: &mut Canvas, g: &Game) {
 
     // People and the player, drawn from the back of the scene to the front.
     let step = (g.age / 8) as u32 % 2 + 1;
-    let mut actors: Vec<(i32, i32, Figure)> = Vec::new();
+    let mut actors: Vec<(i32, i32, Figure, Option<&'static [u8; 8]>)> = Vec::new();
     for (i, body) in g.sim.bodies().iter().enumerate() {
         if body.inside.is_some() {
             continue;
@@ -97,13 +114,21 @@ pub fn game(c: &mut Canvas, g: &Game) {
         }
         let look = world.person(who).look;
         let expression = g.sim.tension(who).expression();
-        actors.push((y, x, figure(look, body.facing, face(expression), if body.moving { step } else { 0 })));
+        let figure = figure(look, body.facing, face(expression), if body.moving { step } else { 0 });
+        actors.push((y, x, figure, mark(expression)));
     }
     let stride = if g.walked > 0 { (g.walked / 8) % 2 + 1 } else { 0 };
-    actors.push((g.y, g.x, figure(g.look, g.facing, Face::Neutral, stride)));
+    actors.push((g.y, g.x, figure(g.look, g.facing, Face::Neutral, stride), None));
     actors.sort_by_key(|a| (a.0, a.1));
-    for (y, x, f) in &actors {
-        sprite::person(c, x - cam_x, y - cam_y, t / 16, f);
+    let u = t / 16;
+    for (y, x, f, sign) in &actors {
+        sprite::person(c, x - cam_x, y - cam_y, u, f);
+        if let Some(rows) = sign {
+            let (side, left, top) = (8 * u + 4, x - cam_x - 4 * u - 2, y - cam_y - 23 * u - 8 * u - 6);
+            c.fill(left, top, side, side, pal::PAPER);
+            c.outline(left, top, side, side, pal::INK);
+            c.pattern(left + 2, top + 2, &rows[..], 8, u as u32, pal::INK);
+        }
     }
 
     for b in &g.bubbles {

@@ -59,8 +59,8 @@ Options: `--seed N`, `--tile N` (16 to 64), `--scale N` (window size), `--size N
 
 ## Status
 
-Milestone M0, the walkable mock ([FOUNDATION.md, section 17](docs/FOUNDATION.md#17-roadmap)), is built: a generated town, 30 people with daily routines, tension at four scales (person, group, locality, world) that spreads in contact and changes what people do, towns whose moods differ and last, news that travels by word of mouth, faces and spoken lines, generated sound, a developer overlay, a headless runner, and a 237 KB release build. It is checked by 115 tests, by headless runs, and by a script that drives the real window with keyboard messages (`scripts/window-test.ps1`).
+Milestone M0, the walkable mock ([FOUNDATION.md, section 17](docs/FOUNDATION.md#17-roadmap)), is built: a generated town, 30 people with daily routines, tension at four scales (person, group, locality, world) that spreads in contact and changes what people do, towns whose moods differ and last, news that travels by word of mouth, faces and spoken lines, generated sound, a developer overlay, a headless runner, and a 238 KB release build. It is checked by 115 tests, by headless runs, and by a script that drives the real window with keyboard messages (`scripts/window-test.ps1`).
 
-One exit test of M0 is not met: blind judges shown only screenshots told calm towns from tense ones in 4 cases of 6, so the mood does not yet read reliably from the screen. Next is M1, the interaction model, which starts with that. [LOG.md](LOG.md) has the details.
+One exit test of M0 is not met: over five rounds, blind judges shown only screenshots told calm towns from tense ones in 4 cases of 6 at best (chance is 3), so the mood does not yet read reliably from the screen. People now carry a small sign over the head (a note, an exclamation mark, a bolt, a question mark) that shows their state. Next is M1, the interaction model, which starts with that open test. [LOG.md](LOG.md) has the details.
 
 The proposals still awaiting the owner are in [section 19.2](docs/FOUNDATION.md#192-proposed-here-for-the-owner-to-confirm). None of them blocks M0.
