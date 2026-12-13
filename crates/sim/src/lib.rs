@@ -459,7 +459,7 @@ impl Sim {
 
     /// True when the person is suspicious enough to keep away from the stranger.
     pub fn wary_of_stranger(&self, who: PersonId) -> bool {
-        self.tension(who).suspicion > pct(55)
+        self.tension(who).suspicion > pct(40)
     }
 
     /// Tells the simulation where the player stands, in tiles. A stranger nearby raises suspicion a little.
@@ -759,7 +759,7 @@ impl Sim {
         for i in 0..self.tension.len() {
             self.tension[i] = self.evaluate(i, now);
             self.stamp[i] = now;
-            self.hurry[i] = self.tension[i].anxiety > pct(50);
+            self.hurry[i] = self.tension[i].anxiety > pct(38);
         }
     }
 
@@ -860,7 +860,7 @@ impl Sim {
             let (px, py) = center(player);
             for i in 0..n {
                 let b = self.bodies[i];
-                if b.inside.is_none() && !b.moving && self.tension[i].suspicion > pct(55) && dist2(b.x, b.y, px, py) <= 2 * 256 * 2 * 256 {
+                if b.inside.is_none() && !b.moving && self.tension[i].suspicion > pct(40) && dist2(b.x, b.y, px, py) <= 2 * 256 * 2 * 256 {
                     self.keep_away(i, player);
                 }
                 let b = self.bodies[i];

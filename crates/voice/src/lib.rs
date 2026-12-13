@@ -163,9 +163,9 @@ fn all_tables() -> Vec<&'static str> {
 fn tone(t: Tension) -> usize {
     let (a, i, s) = (t.anxiety.0, t.irritability.0, t.suspicion.0);
     let top = a.max(i).max(s);
-    let strength = if top < Unit::from_percent(33).0 {
+    let strength = if top < Unit::from_percent(30).0 {
         return 0;
-    } else if top < Unit::from_percent(66).0 {
+    } else if top < Unit::from_percent(44).0 {
         0
     } else {
         1
@@ -228,7 +228,7 @@ impl Voice for RuleVoice {
         let talk = matches!(cue.occasion, Occasion::Passing | Occasion::Addressed | Occasion::Chat | Occasion::Rumour);
         let t = &cue.speaker.temperament;
 
-        let mut line = if calm && talk && cue.mood.level().0 >= Unit::from_percent(25).0 && pick("a|b", cue, 9) == "a" {
+        let mut line = if calm && talk && cue.mood.level().0 >= Unit::from_percent(33).0 && pick("a|b", cue, 9) == "a" {
             fill(pick(MOOD_REMARKS, cue, 4), cue)
         } else {
             let head = fill(pick(cell.0, cue, 1), cue);
@@ -327,7 +327,7 @@ mod tests {
         let mut voice = RuleVoice;
         for occasion in OCCASIONS {
             for part in 0..3 {
-                for pct in [10, 50, 90] {
+                for pct in [10, 37, 90] {
                     for (pi, speaker) in people.iter().enumerate() {
                         for salt in 0..20u64 {
                             for mood in [Tension::ZERO, tension(1, 60)] {

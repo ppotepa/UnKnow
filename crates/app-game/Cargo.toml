@@ -16,6 +16,7 @@ genesis = { path = "../genesis" }
 sim = { path = "../sim" }
 voice = { path = "../voice" }
 world = { path = "../world" }
+audio = { path = "../audio" }
 
 [target.'cfg(windows)'.dependencies]
 platform-win32 = { path = "../platform-win32" }

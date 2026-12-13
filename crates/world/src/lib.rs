@@ -178,13 +178,15 @@ impl Tension {
     }
 
     /// The face that goes with this tension: the strongest part shows once it
-    /// passes 45%, and a mind with every part under 20% looks content.
+    /// passes 34%, and a mind with every part under 24% looks content. The bounds
+    /// sit where towns actually differ: calm people rest near 20% to 28%, and
+    /// people in a troubled town near 35% to 50%.
     pub fn expression(self) -> Expression {
         let (a, i, s) = (self.anxiety.0, self.irritability.0, self.suspicion.0);
         let top = a.max(i).max(s);
-        if top < Unit::from_percent(20).0 {
+        if top < Unit::from_percent(24).0 {
             Expression::Content
-        } else if top < Unit::from_percent(45).0 {
+        } else if top < Unit::from_percent(34).0 {
             Expression::Neutral
         } else if top == i {
             Expression::Angry

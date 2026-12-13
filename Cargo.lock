@@ -6,6 +6,7 @@ version = 4
 name = "app-game"
 version = "0.0.0"
 dependencies = [
+ "audio",
  "genesis",
  "kernel",
  "platform",
@@ -25,6 +26,10 @@ dependencies = [
  "sim",
  "world",
 ]
+
+[[package]]
+name = "audio"
+version = "0.0.0"
 
 [[package]]
 name = "genesis"

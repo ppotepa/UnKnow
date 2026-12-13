@@ -5,7 +5,8 @@ mod game;
 mod shot;
 mod view;
 
-use platform::{Clock, Frame, InputEvent, Key, Window};
+use audio::Synth;
+use platform::{AudioSink, Clock, Frame, InputEvent, Key, Window};
 use present::canvas::Canvas;
 use present::palette::{apply, PALETTES};
 use game::Game;
@@ -31,10 +32,12 @@ struct Options {
     people: u16,
     /// Game minutes to let pass before the session starts.
     warp: u32,
+    /// Play no sound.
+    mute: bool,
 }
 
 fn options() -> Options {
-    let mut o = Options { seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 96, people: 30, warp: 0 };
+    let mut o = Options { seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 96, people: 30, warp: 0, mute: false };
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     while i + 1 < args.len() {
@@ -47,6 +50,7 @@ fn options() -> Options {
             "--size" => o.size = value.clamp(64, 128) as u16,
             "--people" => o.people = value.clamp(1, 200) as u16,
             "--warp" => o.warp = value.min(100_000) as u32,
+            "--mute" => o.mute = value != 0,
             "--palette" => o.palette = value as usize % PALETTES.len(),
             "--shot" => o.shot = Some(args[i + 1].clone()),
             _ => {}
@@ -58,7 +62,7 @@ fn options() -> Options {
 
 #[cfg(windows)]
 fn main() {
-    use platform_win32::{Win32Clock, Win32Window};
+    use platform_win32::{Win32Audio, Win32Clock, Win32Window};
 
     let o = options();
     if let Some(path) = &o.shot {
@@ -68,13 +72,33 @@ fn main() {
         std::process::exit(2);
     };
     let clock = Win32Clock::new();
-    run(&mut window, &clock, &o);
+    // The game runs without sound when no device opens.
+    let mut sound = if o.mute { None } else { Win32Audio::open(audio::RATE) };
+    run(&mut window, &clock, sound.as_mut().map(|s| s as &mut dyn AudioSink), &o);
 }
 
 #[cfg(not(windows))]
 fn main() {
     eprintln!("no platform adapter for this system yet");
     std::process::exit(2);
+}
+
+/// Turns what just happened in the game into notes: steps, speech, and a slow
+/// background line that darkens with the town's mood.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn cues(synth: &mut Synth, game: &Game, said: &mut usize) {
+    if game.walked % 16 == 1 {
+        synth.play(0, audio::footstep(false));
+    }
+    let speaking = game.bubbles.len() + game.dialogue.is_some() as usize;
+    if speaking > *said {
+        synth.play(1, audio::blip(game.age as u32));
+    }
+    *said = speaking;
+    if game.age.is_multiple_of(54) {
+        let seed = game.sim.world().params.seed;
+        synth.play(2, audio::ambient((game.age / 54) as u32, game.sim.mood().level().0, seed));
+    }
 }
 
 /// Starts a session from the options.
@@ -95,17 +119,27 @@ fn shoot(o: &Options, path: &str) -> bool {
         game.step();
     }
     view::game(&mut Canvas::new(&mut frame), &game);
-    std::fs::write(path, shot::bmp(&frame)).is_ok()
+    // Beside the image, the numbers a reader of the image is not shown.
+    let mood = game.sim.mood();
+    let outdoors = game.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
+    let facts = format!(
+        "level {} anxiety {} irritability {} suspicion {} outdoors {}\n",
+        mood.level().0, mood.anxiety.0, mood.irritability.0, mood.suspicion.0, outdoors
+    );
+    std::fs::write(format!("{path}.txt"), facts).is_ok() && std::fs::write(path, shot::bmp(&frame)).is_ok()
 }
 
 /// The frame loop. It knows the ports only, never the adapter behind them.
 #[cfg_attr(not(windows), allow(dead_code))]
-fn run(window: &mut dyn Window, clock: &dyn Clock, o: &Options) {
+fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn AudioSink>, o: &Options) {
     let mut frame = Frame::new();
     let mut palette = o.palette;
     apply(&PALETTES[palette], &mut frame);
     let mut game = session(o);
     let mut events = Vec::new();
+    let mut synth = Synth::new();
+    let mut samples = [0i16; 368];
+    let mut said = 0;
     let mut next = clock.micros();
     let mut shown = 0u64;
     loop {
@@ -126,6 +160,14 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, o: &Options) {
         game.step();
         view::game(&mut Canvas::new(&mut frame), &game);
         window.present(&frame);
+        if let Some(sink) = sound.as_deref_mut() {
+            cues(&mut synth, &game, &mut said);
+            // Keep about a tenth of a second queued, one frame's worth at a time.
+            while sink.pending() < (audio::RATE / 10) as usize {
+                synth.render(&mut samples);
+                sink.submit(&samples);
+            }
+        }
         shown += 1;
         if o.frames != 0 && shown >= o.frames {
             return;

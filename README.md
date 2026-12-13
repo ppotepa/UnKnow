@@ -39,7 +39,7 @@ sh scripts/size.sh                                 # release build and its size 
 
 Keys: arrows or W, A, S, D walk; Z talks to the person next to you, Z or X closes; F1 switches the palette; F2 shows the developer overlay; F3 causes a fright where you stand; F4 runs time 60 times faster.
 
-Options: `--seed N`, `--tile N` (16 to 64), `--scale N` (window size), `--size N` (map side in tiles), `--people N`, `--palette N`, `--warp N` (game minutes to skip at the start), `--frames N` (exit after N frames), `--shot file.bmp` (write one frame without opening a window).
+Options: `--seed N`, `--tile N` (16 to 64), `--scale N` (window size), `--size N` (map side in tiles), `--people N`, `--palette N`, `--warp N` (game minutes to skip at the start), `--mute 1`, `--frames N` (exit after N frames), `--shot file.bmp` (write one frame without opening a window).
 
 ## Crates
 
@@ -53,11 +53,14 @@ Options: `--seed N`, `--tile N` (16 to 64), `--scale N` (window size), `--size N
 | `platform` | ports: window, clock, audio, storage |
 | `platform-win32` | the Windows adapter for the ports |
 | `present` | drawing into a palette frame: canvas, font, palettes, people, tiles, interface |
+| `audio` | a four-voice synthesizer and the game's sounds |
 | `app-game` | the game |
 | `app-headless` | the world with no window |
 
 ## Status
 
-Milestone M0, the walkable mock ([FOUNDATION.md, section 17](docs/FOUNDATION.md#17-roadmap)), is built: a generated town, 30 people with daily routines, tension at four scales (person, group, locality, world) that spreads in contact and changes what people do, towns whose moods differ and last, news that travels by word of mouth, faces and spoken lines, a developer overlay, a headless runner, and a 234 KB release build. It is checked by 107 tests, by headless runs, and by a script that drives the real window with keyboard messages (`scripts/window-test.ps1`). Next is M1, the interaction model. [LOG.md](LOG.md) has the details.
+Milestone M0, the walkable mock ([FOUNDATION.md, section 17](docs/FOUNDATION.md#17-roadmap)), is built: a generated town, 30 people with daily routines, tension at four scales (person, group, locality, world) that spreads in contact and changes what people do, towns whose moods differ and last, news that travels by word of mouth, faces and spoken lines, generated sound, a developer overlay, a headless runner, and a 237 KB release build. It is checked by 115 tests, by headless runs, and by a script that drives the real window with keyboard messages (`scripts/window-test.ps1`).
+
+One exit test of M0 is not met: blind judges shown only screenshots told calm towns from tense ones in 4 cases of 6, so the mood does not yet read reliably from the screen. Next is M1, the interaction model, which starts with that. [LOG.md](LOG.md) has the details.
 
 The proposals still awaiting the owner are in [section 19.2](docs/FOUNDATION.md#192-proposed-here-for-the-owner-to-confirm). None of them blocks M0.

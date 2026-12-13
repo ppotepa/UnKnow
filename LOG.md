@@ -2,6 +2,37 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14: two measurements: a blind reading of the mood, and one packet on two models
+
+**Can the mood be read from the screen?** M0's own exit test says a newcomer should tell a town's mood without the overlay. It was tried with blind judges: for six generated towns (seeds 1 to 6, day 3), three frames each (midday, 17:30, 19:30) were written with `--shot` with no overlay and stacked into one image per town under a random letter. A judge on the smallest model saw only the six images and had to split the towns into three calm and three tense. The simulation's own mood levels were 22%, 23%, 27% (calm) and 35%, 37%, 39% (tense).
+
+| Round | Judge 1 | Judge 2 |
+|---|---|---|
+| Before recalibration | 2 of 6 right | 2 of 6 right |
+| After recalibration | 4 of 6 right | 4 of 6 right |
+
+- **First round: worse than chance.** The judges' evidence showed why. The voice's bands were set for tension between 33% and 66%, but towns live between 20% and 50%, so nobody ever spoke in the "high" band, and calm people remarked that "tempers run high" in any town above 25%.
+- **Recalibration** to the range towns occupy: the voice's bands moved to 30% and 44% and its remarks on the town's mood to 33%; faces show an emotion from 34% and contentment under 24% (were 45% and 20%); people hurry from 38% anxiety (was 50%) and keep away from the stranger from 40% suspicion (was 55%).
+- **Second round: better, not good.** Both judges misread the calmest town because an incident there happened to be on screen, and each misread one tense town. All four judges said the faces were too small to read and that they judged almost entirely by the speech bubbles. So the exit test is **not met yet**: with two judges and six towns the improvement is an indication, not a result, and a model reading a still image is not a person playing. What it points to for M1: a mood sign that reads at a glance (larger faces or a mark over the head), and more difference in who is outdoors.
+
+**What does a packet cost on each model?** The same packet ([docs/audio-packet.md](docs/audio-packet.md), a four-voice synthesizer) was given at the same moment to a worker on the mid-size model and to one on the coordinating model, each in its own folder, with the same prompt.
+
+| | Mid-size model | Coordinating model |
+|---|---:|---:|
+| Cost at list prices | $0.21 | $1.36 |
+| Output tokens | 7,485 | 12,057 |
+| Time | 57 s | 112 s |
+| Lines of Rust | 329 | 403 |
+| Its own tests | 8 pass | 10 pass |
+| Clippy | clean | clean |
+
+- This is the measured comparison that the earlier cost table lacked, for one packet: the cheaper worker cost 16% of the other. It is one packet, so it says nothing about harder ones, and the two results were not reviewed against each other line by line.
+- The cheaper worker's crate was kept as `crates/audio`; the other was deleted after measuring.
+
+**Sound is now in the game**: a step sound, a blip when someone speaks, and a slow background line that draws on darker notes as the town's mood rises. `--mute 1` turns it off. The window test passed with sound on (exit code 0). Nobody has listened to it.
+
+- **Checked after all of this:** `cargo test --workspace` passes 115 tests with one report-only test ignored; `cargo clippy --workspace` gives no warnings; release size on stable is 237,056 bytes.
+
 ## 2026-12-14: the cost of M0 in money, and a target for M1
 
 - [scripts/session-cost.py](scripts/session-cost.py) reads the coding session's own records, sums token usage between the commits that ended each wave, and prices it at list prices per million tokens (coordinating model 8 in, 40 out, 0.20 cache read; mid-size worker 2, 10, 0.10; smallest worker 0.10, 0.50). The price of a cache write is assumed to be twice the input price.
