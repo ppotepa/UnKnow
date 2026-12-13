@@ -170,7 +170,7 @@ fn overlay(c: &mut Canvas, g: &Game) {
     ui::meter(c, x + 8, y + 46, "suspicion", mood.suspicion.0);
     let outdoors = g.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
     let world = percent(g.sim.world_mood().level());
-    let counts = format!("world {}%  outdoors {}/{}", world, outdoors, g.sim.bodies().len());
+    let counts = format!("world {}%  out {}/{}", world, outdoors, g.sim.bodies().len());
     c.text(x + 8, y + 62, &counts, pal::INK, 1);
     if let Some(who) = g.nearest() {
         let person = g.sim.world().person(who);
