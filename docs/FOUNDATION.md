@@ -689,6 +689,8 @@ SAY tom "<one or two sentences>"
 
 ### 11.4 Reaching a model
 
+**On hold since 2026-12-14 (decision 23).** The game itself reaches no outside model: the rule voice speaks, and the only model is the project's own net behind the Overmind policy. Whether the adapters below stay as tools outside the game, for the benchmark and for labelling training data, is the owner's to say. The text is kept as it was written.
+
 All adapters live outside the simulation and return answers through the input log.
 
 | Adapter | How | Use |
@@ -1011,6 +1013,9 @@ No dates. Each milestone has a visible result and a test of doneness.
 | 20 | Knowledge of a deed starts with witnesses and becomes a record only through an institution. A record's level sets its reach, and some local minds stay outside it. |
 | 21 | This Overmind is version 2 of the earlier prototype's model. |
 | 22 | The tile size is an input of generation, 16 pixels at the least. |
+| 23 | The only model in the game is our own, specially built one, and it drives one thing: the neurotic network of the whole world's characters, which is the Overmind's net of [section 10.2](#102-three-policies-behind-the-contract). The game calls no outside model. (2026-12-14) |
+| 24 | The project is as cheap as it can be and takes nothing from outside: pixels, font, tiles, sound and words are made by its own code. No outside assets, libraries or services. (2026-12-14) |
+| 25 | Sound comes from our own generator. It is set aside for now, and the work goes into the game itself. (2026-12-14) |
 
 ### 19.2 Proposed here, for the owner to confirm
 

@@ -2,6 +2,45 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14: M1 wave 1: the sheet, the move, and what is known
+
+**The owner's word of the day**, recorded as decisions 23 to 25 in [FOUNDATION.md](docs/FOUNDATION.md#191-made-by-the-owner-2026-12-13):
+
+- The only model in the game is our own, specially built one, and it drives one thing: the neurotic network of the whole world's characters. The game calls no outside model.
+- The project is as cheap as it can be and takes nothing from outside: pixels, font, tiles, sound and words come from its own code.
+- Sound comes from our own generator (it exists, `crates/audio`). It is set aside for now.
+
+Read here as: "our model" is the Overmind's net, which decides how a mind reacts, and the rule voice goes on speaking. If the owner means a model that also writes the lines, milestone M5 changes. Section 11.4, the adapters to outside models, is marked on hold; whether they stay as tools outside the game for the benchmark is the owner's to say.
+
+**Built** ([docs/m1-wave1.md](docs/m1-wave1.md)):
+
+- **The sheet** (`world::sheet`, the coordinator's part): seven attributes and six social skills. A skill starts from two attributes and grows with use. What a character can use at a given moment is the skill scaled by composure, which falls with the character's own tension; Nerve and Grit slow the fall. Every generated person has a sheet that fits their temperament.
+- **The vocabulary of knowledge** (`world::social`, the coordinator's part): claims from a closed list, a belief with its evidence, teller and number of tellings, a deed, and a one-sided relation between two people.
+- **`talk`** (a worker): the 28 acts in seven groups, tones, twelve levers, reading a move, weighing its power against the listener's resistance, the contest, and the rules that end a talk (six exchanges, two that change nothing, never the same question twice, a wall after two refusals).
+- **`know`** (a worker): each mind's beliefs, who notices a deed, telling a claim on with its chain, and finding a lie out through other people.
+
+**What the workers changed from the packet**, accepted as reasonable:
+
+- `know`: a carrier who witnessed a thing does not lose confidence in it when someone refutes a retelling; case 2b needs a known earlier teller, or there is nobody to blame.
+- `talk`: a tone's lever takes the first slot when the act pulls none; a lie with no lever still draws on Guile; "pushed" counts every noted move on the topic.
+
+**Not done in this wave:** nothing of this is wired into the running game. No mind decides yet (`overmind`, wave 2), and there is no composer or journal on screen (wave 3). The review was the workers' own tests, the workspace's checks and a reading of the two central functions, not a line-by-line review.
+
+**Cost, measured** with `scripts/session-cost.py` from the owner's message to the commit, at list prices:
+
+| | Target | Measured |
+|---|---:|---:|
+| Coordinator turns | at most 8 | 50 |
+| Cost per 1,000 lines of Rust | at most $2.50 | $11.67 |
+| Coordinator | | $12.17 |
+| Workers (two, mid-size model) | | $2.51 |
+| Total | | $14.68 |
+| The same tokens at the coordinator's rates | | $24.82 |
+
+1258 lines of Rust were added. The measurement stops one or two turns short of the end, because the turn that commits cannot count itself.
+
+- **Checked:** `cargo test --workspace` passes 137 tests with one report-only test ignored; `cargo clippy --workspace` gives no warnings; no floats and no hash maps in the new crates; two headless runs of seed 2 give the same state hash; release size on stable is 239,104 bytes, unchanged in kind because the new crates are not linked into the game yet.
+
 ## 2026-12-14: five rounds of blind judging, and what they changed
 
 The blind test of the entry below was repeated after each change, always with fresh judges on the smallest model, six towns under new random letters, and the task of splitting them into three calm and three tense. Chance is 3 of 6.

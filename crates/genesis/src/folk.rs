@@ -206,6 +206,7 @@ pub fn people(seed: u64, places: &[Place], sizes: &[u8], families: &[String]) ->
             let mut rr = Rng::new(seed, stream::ROUTINE, i as u64);
             let routine = routine(&mut rr, home, work, &t, &hubs);
 
+            let sheet = world::Sheet::from_temperament(&temperament, kernel::draw(seed, kernel::stream::GENESIS, i as u64, 0x5EE7, 0));
             out.push(Person {
                 id: PersonId(i as u32),
                 name,
@@ -217,6 +218,7 @@ pub fn people(seed: u64, places: &[Place], sizes: &[u8], families: &[String]) ->
                 work,
                 routine,
                 rest,
+                sheet,
             });
         }
     }

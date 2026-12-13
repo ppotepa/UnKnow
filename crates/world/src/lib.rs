@@ -250,6 +250,8 @@ pub struct Person {
     pub routine: Vec<Slot>,
     /// The tension this person returns to when nothing happens.
     pub rest: Tension,
+    /// What the person can do.
+    pub sheet: Sheet,
 }
 
 impl Person {
@@ -311,6 +313,7 @@ impl World {
                 h.u16(s.minute).u8(s.activity as u8).u32(s.place.index() as u32);
             }
             h.u16(p.rest.anxiety.0).u16(p.rest.irritability.0).u16(p.rest.suspicion.0);
+            h.bytes(&p.sheet.attributes).bytes(&p.sheet.skills);
         }
         h.finish()
     }
@@ -359,9 +362,15 @@ mod tests {
             work: PlaceId(0),
             routine: vec![slot(360, Activity::Work), slot(1320, Activity::Sleep)],
             rest: Tension::ZERO,
+            sheet: Sheet::new([5; 7], [Skill::Read, Skill::Speak, Skill::Charm]),
         };
         assert_eq!(person.slot_at(100).activity, Activity::Sleep);
         assert_eq!(person.slot_at(360).activity, Activity::Work);
         assert_eq!(person.slot_at(1400).activity, Activity::Sleep);
     }
 }
+
+pub mod sheet;
+pub mod social;
+pub use sheet::{Attribute, Sheet, Skill};
+pub use social::{Belief, Claim, Deed, DeedKind, Evidence, Feeling, Relation};
