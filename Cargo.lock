@@ -60,6 +60,7 @@ dependencies = [
 name = "sim"
 version = "0.0.0"
 dependencies = [
+ "genesis",
  "kernel",
  "world",
 ]

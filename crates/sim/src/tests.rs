@@ -176,6 +176,7 @@ fn outdoor_people_spread_over_tiles() {
 fn alone_tension_returns_to_rest() {
     let p = person(0, 0, 1, vec![slot(0, Activity::Sleep, 0)], rest(20, 30, 10), pct(90));
     let mut sim = Sim::new(small_world(vec![p]));
+    sim.set_mood(rest(20, 30, 10));
     sim.tension[0] = rest(95, 95, 95);
     sim.advance(3 * 86400);
     let t = sim.tension(PersonId(0));
@@ -208,6 +209,8 @@ fn a_shock_hits_near_more_than_far_and_fades() {
         people.push(person(i, 2, 2, vec![slot(0, Activity::Social, 2)], rest(10, 10, 10), pct(50)));
     }
     let mut sim = Sim::new(small_world(people));
+    sim.set_mood(rest(10, 10, 10));
+    sim.set_incidents(false);
     // Put the people by hand: one at the shock, one 10 tiles away.
     let (x0, y0) = center(Pos::new(17, 21));
     let (x1, y1) = center(Pos::new(27, 21));
@@ -300,4 +303,191 @@ fn twelve_people_over_28_days_have_rare_quarrels_and_a_moving_mood() {
     assert!(distinct.len() >= 5, "{distinct:?} {noon:?}");
     assert!(noon.iter().max().unwrap() - noon.iter().min().unwrap() >= pct(3).0);
     assert_eq!(run().2, hash);
+}
+
+fn level(sim: &Sim) -> u32 {
+    sim.mood().level().0 as u32
+}
+
+fn pct_of(v: u32) -> u32 {
+    v * 100 / 65535
+}
+
+fn seeded(seed: u64) -> World {
+    let mut w = twelve();
+    w.params.seed = seed;
+    w
+}
+
+#[test]
+fn bounds_and_movement_over_28_days_in_six_seeds() {
+    let mut moving = 0;
+    for seed in 1..=6 {
+        let mut sim = Sim::new(seeded(seed));
+        let mut noon = Vec::new();
+        for _ in 0..28 {
+            sim.advance(6 * 3600);
+            noon.push(level(&sim));
+            for _ in 0..18 {
+                sim.advance(3600);
+                let m = sim.mood();
+                for v in [m.anxiety, m.irritability, m.suspicion] {
+                    assert!(v > pct(3) && v < pct(88), "seed {seed}: {m:?}");
+                }
+            }
+        }
+        let span = noon.iter().max().unwrap() - noon.iter().min().unwrap();
+        if span >= pct(6).0 as u32 {
+            moving += 1;
+        }
+    }
+    assert!(moving >= 4, "{moving}");
+}
+
+#[test]
+fn towns_differ_on_day_three() {
+    let mut lv = Vec::new();
+    for seed in 1..=12 {
+        let mut sim = Sim::new(seeded(seed));
+        sim.advance(3 * 86400 + 6 * 3600);
+        lv.push(pct_of(level(&sim)));
+    }
+    let span = lv.iter().max().unwrap() - lv.iter().min().unwrap();
+    assert!(span >= 15, "{lv:?}");
+}
+
+#[test]
+fn a_troubled_start_calms_down_without_incidents() {
+    let mut sim = Sim::new(twelve());
+    sim.set_incidents(false);
+    sim.set_mood(rest(70, 60, 60));
+    let start = level(&sim);
+    sim.advance(14 * 86400);
+    assert!(level(&sim) + pct(10).0 as u32 <= start, "{start} -> {}", level(&sim));
+}
+
+fn evening_world() -> World {
+    let people = (0..14)
+        .map(|i| {
+            let r = rest(30 + (i as u8 * 3) % 25, 25 + (i as u8 * 5) % 25, 30 + (i as u8 * 7) % 25);
+            let routine = vec![slot(0, Activity::Sleep, 0), slot(480, Activity::Work, 1), slot(1140, Activity::Social, 2), slot(1260, Activity::Home, 0)];
+            person(i, 0, 1, routine, r, pct(10 + (i as u8) * 6))
+        })
+        .collect();
+    small_world(people)
+}
+
+#[test]
+fn a_troubled_town_is_emptier_in_the_evening() {
+    let outdoors = |mood: Tension| {
+        let mut sim = Sim::new(evening_world());
+        sim.set_incidents(false);
+        sim.set_mood(mood);
+        let mut total = 0;
+        let mut at = sim.now().0;
+        for day in 1..=6u64 {
+            let target = day * 86400 + 19 * 3600 + 30 * 60;
+            if target > at {
+                sim.advance((target - at) as u32);
+                at = target;
+            }
+            if day >= 2 {
+                total += sim.bodies().iter().filter(|b| b.inside.is_none()).count();
+            }
+        }
+        total
+    };
+    let calm = outdoors(rest(30, 30, 30));
+    let troubled = outdoors(rest(65, 55, 60));
+    assert!(troubled < calm, "{troubled} vs {calm}");
+}
+
+#[test]
+fn news_spreads_in_a_day_and_is_forgotten_in_three() {
+    let people = (0..12).map(|i| person(i, 2, 2, vec![slot(0, Activity::Social, 2)], rest(20, 20, 20), pct(80))).collect();
+    let mut sim = Sim::new(small_world(people));
+    sim.set_incidents(false);
+    sim.set_mood(rest(20, 20, 20));
+    sim.advance(3600);
+    // Put everybody at the square; half stand at the shock, half 8 tiles away.
+    for i in 0..12 {
+        let at = if i < 6 { Pos::new(17, 21) } else { Pos::new(25, 21) };
+        let (x, y) = center(Pos::new(at.x + (i as i32 % 3), at.y + (i as i32 / 6)));
+        sim.bodies[i].x = x;
+        sim.bodies[i].y = y;
+        sim.bodies[i].inside = None;
+        sim.walkers[i] = None;
+        sim.bodies[i].moving = false;
+    }
+    // A shock whose radius covers only the near half.
+    sim.shock(ShockKind::Insult, Pos::new(17, 21), pct(60));
+    let knowing = |s: &Sim| s.known.iter().filter(|k| !k.is_empty()).count();
+    let first = knowing(&sim);
+    assert!((5..=12).contains(&first), "{first}");
+    // Mix everyone together for a day.
+    for i in 0..12 {
+        let (x, y) = center(Pos::new(20 + (i as i32 % 4), 21 + (i as i32 / 4)));
+        sim.bodies[i].x = x;
+        sim.bodies[i].y = y;
+    }
+    let before = sim.known.iter().map(|k| k.len()).sum::<usize>();
+    sim.advance(20 * 3600);
+    let _ = before;
+    let after = knowing(&sim);
+    assert!(after >= 10, "{after}");
+    let mut out = Vec::new();
+    sim.drain(&mut out);
+    assert!(out.iter().any(|h| matches!(h, Happening::News { .. })) || first >= 10);
+    sim.advance(3 * 86400);
+    assert_eq!(knowing(&sim), 0);
+}
+
+#[test]
+fn a_suspicious_person_steps_away_from_the_player() {
+    let run = |suspicion: u8| {
+        let p = person(0, 2, 2, vec![slot(0, Activity::Social, 2)], rest(10, 10, suspicion), pct(50));
+        let mut sim = Sim::new(small_world(vec![p]));
+        sim.set_incidents(false);
+        sim.set_mood(rest(10, 10, suspicion));
+        sim.advance(3600);
+        let b = sim.bodies()[0];
+        assert!(b.inside.is_none() && !b.moving);
+        let me = tile_of(b.x, b.y);
+        sim.set_player(Pos::new(me.x + 1, me.y));
+        let wary = sim.wary_of_stranger(PersonId(0));
+        sim.advance(1800);
+        let now = tile_of(sim.bodies()[0].x, sim.bodies()[0].y);
+        (wary, me.steps_to(now))
+    };
+    let (w, moved) = run(90);
+    assert!(w && moved >= 2, "{moved}");
+    let (w, moved) = run(5);
+    assert!(!w && moved == 0, "{moved}");
+}
+
+#[test]
+#[ignore]
+fn report_generated_towns() {
+    for seed in 1..=6u64 {
+        let params = Params { seed, ..Params::default() };
+        let mut sim = Sim::new(genesis::generate(&params));
+        let (mut lo, mut hi, mut q, mut inc, mut news) = (u32::MAX, 0, 0, 0, 0);
+        let mut out = Vec::new();
+        for _ in 0..28 {
+            sim.advance(24 * 3600);
+            let l = pct_of(level(&sim));
+            lo = lo.min(l);
+            hi = hi.max(l);
+            sim.drain(&mut out);
+            for h in out.drain(..) {
+                match h {
+                    Happening::Talk { heated: true, .. } => q += 1,
+                    Happening::Incident { .. } => inc += 1,
+                    Happening::News { .. } => news += 1,
+                    _ => {}
+                }
+            }
+        }
+        println!("seed {seed}: level {lo}..{hi}%  quarrels/day {:.2}  incidents/day {:.2}  news/day {:.2}", q as f64 / 28.0, inc as f64 / 28.0, news as f64 / 28.0);
+    }
 }

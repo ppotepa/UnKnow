@@ -2,6 +2,16 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14: M0, wave 3: tension that changes behaviour
+
+- One smaller agent built the packet in [docs/m0-wave3.md](docs/m0-wave3.md) inside `crates/sim`: the locality's mood is now a slow mind of its own with a memory of about three days; every town starts with a drawn past (calm, uneasy or troubled); news of an incident travels in contact and is forgotten after three days; people grow used to repeated incidents; a tense town has more incidents; and tension changes behaviour (staying in for social slots and errands, hurrying, keeping away from the stranger).
+- The coordinator wired the new `News` happening into the game and the runner. The headless runner now also prints the mood's level, tellings, and how many people are outdoors at noon and at 19:30.
+- **Checked:** `cargo test --workspace` passes 96 tests, with one report-only test ignored. `cargo clippy --workspace` gives no warnings. The windowed release build ran 120 frames and exited 0. Release size on stable: 226,304 bytes.
+- **Measured** by the agent over 28 days in generated towns, seeds 1 to 6: the mood's level ranged 19–28%, 19–39%, 20–28%, 20–41%, 19–37% and 19–24%; quarrels 2.8 to 7.2 a day; incidents about one every two days. The coordinator reran seeds 2 and 6: seed 2 starts troubled at 39% and is down to about 21% by day 21; seed 6 stays between 19% and 23%.
+- **Seen in one frame:** the town of seed 2 at 19:04 on day 1 had 11 of 30 people outdoors before this wave and 6 of 30 after it, and nobody stayed within reach of the player.
+- **Still weak:** every town drifts back to about 20% within two to three weeks, because incidents at about one every two days do not keep a mood up. In the runner's daily counts the number of people out at 19:30 did not change from day to day (11 in seed 2, 9 in seed 6), so staying in shows on the first evening of a troubled town but is not yet a lasting sign. The tension of the player, groups, and the world mind are not built.
+- A news telling has no spoken line yet: the voice needs an occasion for it.
+
 ## 2026-12-14: M0, wave 2: a town, people, tension, words
 
 - The coordinator wrote the data model (`crates/world`) and the packets in [docs/m0-wave2.md](docs/m0-wave2.md). Four smaller agents built in parallel: `genesis` (the land, a settlement with a square, homes, a tavern, a store, a shrine, workshops and farms, names, households, routines), `sim` (an event queue, routines with path finding, tension with decay, contagion in contact, quarrels, incidents, evening relief, the locality's mood), `voice` (a rule voice that words a moment from small tables) and an extension of `present` (people with five faces, fifteen tiles, speech bubbles, a dialogue box, meters).

@@ -28,28 +28,33 @@ fn main() {
     println!("places {} people {}", world.places.len(), world.people.len());
     let mut sim = Sim::new(world);
     let mut happenings = Vec::new();
-    println!("day  anxiety irritab suspicion  talks quarrels startles incidents outdoors-at-noon");
+    println!("day  anxiety irritab suspicion  level  talks quarrels incidents tellings  out-noon out-19:30");
     for day in 1..=days {
         // The run starts at 06:00, so six hours in is noon.
         sim.advance(6 * 3600);
         let outdoors = sim.bodies().iter().filter(|b| b.inside.is_none()).count();
-        sim.advance(18 * 3600);
+        // Seven and a half hours later it is 19:30, when people are out for the evening.
+        sim.advance(27_000);
+        let evening = sim.bodies().iter().filter(|b| b.inside.is_none()).count();
+        sim.advance(18 * 3600 - 27_000);
         sim.drain(&mut happenings);
-        let (mut talks, mut quarrels, mut startles, mut incidents) = (0, 0, 0, 0);
+        let (mut talks, mut quarrels, mut incidents, mut tellings) = (0, 0, 0, 0);
         for h in happenings.drain(..) {
             match h {
                 Happening::Talk { heated: false, .. } => talks += 1,
                 Happening::Talk { heated: true, .. } => quarrels += 1,
-                Happening::Startle { .. } => startles += 1,
+                Happening::Startle { .. } => {}
+                Happening::News { .. } => tellings += 1,
                 Happening::Incident { .. } => incidents += 1,
             }
         }
         let m = sim.mood();
         println!(
-            "{day:>3}  {:>6}% {:>6}% {:>8}%  {talks:>5} {quarrels:>8} {startles:>8} {incidents:>9} {outdoors:>8}",
+            "{day:>3}  {:>6}% {:>6}% {:>8}% {:>4}%  {talks:>5} {quarrels:>8} {incidents:>9} {tellings:>8}  {outdoors:>8} {evening:>9}",
             percent(m.anxiety),
             percent(m.irritability),
-            percent(m.suspicion)
+            percent(m.suspicion),
+            percent(m.level())
         );
     }
     println!("state hash {:016x}", sim.hash());

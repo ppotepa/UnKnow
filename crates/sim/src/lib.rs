@@ -22,6 +22,18 @@ const MOOD_EVERY: u64 = 10 * GameTime::MINUTE;
 const SLOT_JITTER: i64 = 15 * 60;
 /// Radius of a shock, in tiles.
 const SHOCK_RADIUS: i32 = 12;
+/// How long an incident is remembered, in seconds.
+const MEMORY: u64 = 3 * GameTime::DAY;
+/// Seconds a hurrying person needs per tile.
+const HURRY_SECONDS: u32 = 13;
+/// Share of the way the mood moves toward the people's mean at each mood pass, in 1/1000.
+const PULL: u32 = 1;
+/// Share of an incident's strength that goes straight into the mood, in percent.
+const SHARE: u8 = 10;
+/// Points the evening gathering takes off the mood on a quiet day.
+const MOOD_RELIEF: u8 = 2;
+/// Highest value the mood reaches.
+const MOOD_CAP: u16 = 55705; // 85%
 
 /// The way a person faces.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -58,6 +70,8 @@ pub enum Happening {
     Startle { who: PersonId },
     /// A spontaneous incident struck at a tile.
     Incident { kind: ShockKind, at: Pos },
+    /// One person told another about an incident.
+    News { from: PersonId, to: PersonId },
 }
 
 /// What kind of shock hit.
@@ -73,7 +87,7 @@ enum Event {
     Slot { who: u32, day: u64, idx: u32 },
     Contact,
     Mood,
-    Incident { day: u64, n: u64 },
+    Incident { n: u64 },
     Relief { day: u64 },
 }
 
@@ -83,6 +97,16 @@ struct Walker {
     path: VecDeque<Pos>,
     progress: u32,
     place: PlaceId,
+    face: Option<Pos>,
+}
+
+/// An incident that people may still talk about.
+#[derive(Clone, Copy, Debug)]
+struct Rec {
+    id: u64,
+    kind: ShockKind,
+    strength: Unit,
+    time: u64,
 }
 
 /// The running simulation of one world.
@@ -101,6 +125,13 @@ pub struct Sim {
     last_quarrel: Vec<u64>,
     player: Option<Pos>,
     out: Vec<Happening>,
+    mean_rest: Tension,
+    recs: Vec<Rec>,
+    known: Vec<Vec<(u64, u64)>>,
+    next_id: u64,
+    last_incident_day: Option<u64>,
+    incidents_on: bool,
+    hurry: Vec<bool>,
 }
 
 fn lerp_t(a: Tension, b: Tension, t: Unit) -> Tension {
@@ -154,6 +185,7 @@ impl Sim {
             bodies.push(Body { x, y, facing: Facing::Down, inside, moving: false, activity: slot.activity });
         }
         let mut mood = Tension::ZERO;
+        let seed = world.params.seed;
         if n > 0 {
             let sum = |f: fn(&Tension) -> Unit| {
                 (world.people.iter().map(|p| f(&p.rest).0 as u64).sum::<u64>() / n as u64) as u16
@@ -164,8 +196,41 @@ impl Sim {
                 suspicion: Unit(sum(|t| t.suspicion)),
             };
         }
+        let mean_rest = mood;
+        // The past week: calm, uneasy or troubled.
+        let past = draw_below(seed, stream::AFFECT, 9000, 0, 0, 3);
+        let raise = |m: &mut Tension, part: u32, points: u32| {
+            let p = match part {
+                0 => &mut m.anxiety,
+                1 => &mut m.irritability,
+                _ => &mut m.suspicion,
+            };
+            *p = Unit(p.0.saturating_add((points * 655) as u16).min(MOOD_CAP));
+        };
+        match past {
+            0 => {}
+            1 => {
+                let part = draw_below(seed, stream::AFFECT, 9000, 1, 0, 3);
+                raise(&mut mood, part, 15 + draw_below(seed, stream::AFFECT, 9000, 2, 0, 16));
+            }
+            _ => {
+                let part = draw_below(seed, stream::AFFECT, 9000, 1, 0, 3);
+                raise(&mut mood, part, 30 + draw_below(seed, stream::AFFECT, 9000, 2, 0, 21));
+                if draw_below(seed, stream::AFFECT, 9000, 3, 0, 2) == 1 {
+                    let other = (part + 1 + draw_below(seed, stream::AFFECT, 9000, 4, 0, 2)) % 3;
+                    raise(&mut mood, other, 30 + draw_below(seed, stream::AFFECT, 9000, 5, 0, 21));
+                }
+            }
+        }
         let mut sim = Sim {
-            tension: world.people.iter().map(|p| p.rest).collect(),
+            tension: world.people.iter().map(|p| lerp_t(p.rest, mood, pct(50))).collect(),
+            mean_rest,
+            recs: Vec::new(),
+            known: vec![Vec::new(); n],
+            next_id: 0,
+            last_incident_day: None,
+            incidents_on: true,
+            hurry: vec![false; n],
             stamp: vec![start; n],
             walkers: vec![None; n],
             bodies,
@@ -181,7 +246,7 @@ impl Sim {
         };
         sim.push(start + CONTACT_EVERY, Event::Contact);
         sim.push(start + MOOD_EVERY, Event::Mood);
-        sim.schedule_incident(0, 0);
+        sim.schedule_incident(0);
         sim.push(20 * GameTime::HOUR, Event::Relief { day: 0 });
         for who in 0..n {
             let routine = &sim.world.people[who].routine;
@@ -225,6 +290,25 @@ impl Sim {
         self.mood
     }
 
+    /// Switches spontaneous incidents on or off. Shocks made by calling `shock` still happen.
+    pub fn set_incidents(&mut self, on: bool) {
+        self.incidents_on = on;
+    }
+
+    /// Sets the locality's mood and moves everybody to their resting level for it.
+    pub fn set_mood(&mut self, mood: Tension) {
+        self.mood = mood;
+        for i in 0..self.tension.len() {
+            self.tension[i] = self.resting(i);
+            self.stamp[i] = self.now.0;
+        }
+    }
+
+    /// True when the person is suspicious enough to keep away from the stranger.
+    pub fn wary_of_stranger(&self, who: PersonId) -> bool {
+        self.tension(who).suspicion > pct(55)
+    }
+
     /// Tells the simulation where the player stands, in tiles. A stranger nearby raises suspicion a little.
     pub fn set_player(&mut self, at: Pos) {
         self.player = Some(at);
@@ -247,6 +331,11 @@ impl Sim {
     /// Something happens at a tile. Nearby people are hit harder than distant ones.
     pub fn shock(&mut self, kind: ShockKind, at: Pos, strength: Unit) {
         self.settle_all();
+        self.forget();
+        let id = self.next_id;
+        self.next_id += 1;
+        self.last_incident_day = Some(self.now.day());
+        self.recs.push(Rec { id, kind, strength, time: self.now.0 });
         let (ax, ay) = center(at);
         let r2 = (SHOCK_RADIUS as i64 * 256) * (SHOCK_RADIUS as i64 * 256);
         for i in 0..self.bodies.len() {
@@ -260,38 +349,21 @@ impl Sim {
             }
             let falloff = Unit((((r2 - d2) * 65535) / r2) as u16);
             let neuro = self.world.people[i].temperament.neuroticism;
-            let gain = strength.mul(falloff).mul(pct(40).lerp(Unit::ONE, neuro));
-            let side = gain.mul(pct(15));
-            let t = &mut self.tension[i];
-            let main = match kind {
-                ShockKind::Fright => {
-                    t.irritability = t.irritability.saturating_add(side);
-                    t.suspicion = t.suspicion.saturating_add(side);
-                    &mut t.anxiety
-                }
-                ShockKind::Insult => {
-                    t.anxiety = t.anxiety.saturating_add(side);
-                    t.suspicion = t.suspicion.saturating_add(side);
-                    &mut t.irritability
-                }
-                ShockKind::Theft => {
-                    t.anxiety = t.anxiety.saturating_add(side);
-                    t.irritability = t.irritability.saturating_add(side);
-                    &mut t.suspicion
-                }
-            };
-            *main = main.saturating_add(gain);
+            let gain = strength.mul(falloff).mul(pct(40).lerp(Unit::ONE, neuro)).mul(self.habit(i));
+            self.known[i].push((id, self.now.0));
+            self.jolt(i, kind, gain);
             if gain >= pct(25) {
                 self.out.push(Happening::Startle { who: PersonId(i as u32) });
             }
         }
-        let share = strength.mul(pct(30));
+        let share = strength.mul(pct(SHARE));
         let m = &mut self.mood;
-        m.anxiety = m.anxiety.saturating_add(share.mul(pct(40)));
+        let add = |v: Unit, by: Unit| Unit(v.0.saturating_add(by.mul(v.complement()).0).min(MOOD_CAP));
+        m.anxiety = add(m.anxiety, share.mul(pct(40)));
         match kind {
-            ShockKind::Fright => m.anxiety = m.anxiety.saturating_add(share),
-            ShockKind::Insult => m.irritability = m.irritability.saturating_add(share),
-            ShockKind::Theft => m.suspicion = m.suspicion.saturating_add(share),
+            ShockKind::Fright => m.anxiety = add(m.anxiety, share),
+            ShockKind::Insult => m.irritability = add(m.irritability, share),
+            ShockKind::Theft => m.suspicion = add(m.suspicion, share),
         }
     }
 
@@ -317,6 +389,12 @@ impl Sim {
             let t = self.tension[i];
             h.u16(t.anxiety.0).u16(t.irritability.0).u16(t.suspicion.0).u64(self.stamp[i]);
         }
+        h.u64(self.next_id).u8(self.incidents_on as u8);
+        for k in &self.known {
+            for (a, t) in k {
+                h.u64(*a).u64(*t);
+            }
+        }
         h.u16(self.mood.anxiety.0).u16(self.mood.irritability.0).u16(self.mood.suspicion.0);
         for ((t, s), e) in &self.queue {
             h.u64(*t).u64(*s);
@@ -324,7 +402,7 @@ impl Sim {
                 Event::Slot { who, day, idx } => h.u8(1).u32(*who).u64(*day).u32(*idx),
                 Event::Contact => h.u8(2),
                 Event::Mood => h.u8(3),
-                Event::Incident { day, n } => h.u8(4).u64(*day).u64(*n),
+                Event::Incident { n } => h.u8(4).u64(*n),
                 Event::Relief { day } => h.u8(5).u64(*day),
             };
         }
@@ -374,7 +452,7 @@ impl Sim {
                     self.mood_pass();
                     self.push(self.now.0 + MOOD_EVERY, Event::Mood);
                 }
-                Event::Incident { day, n } => self.incident(day, n),
+                Event::Incident { n } => self.incident(n),
                 Event::Relief { day } => {
                     self.relief();
                     self.push((day + 1) * GameTime::DAY + 20 * GameTime::HOUR, Event::Relief { day: day + 1 });
@@ -384,7 +462,14 @@ impl Sim {
     }
 
     fn slot_starts(&mut self, who: u32, day: u64, idx: u32) {
-        let slot = self.world.people[who as usize].routine[idx as usize];
+        let mut slot = self.world.people[who as usize].routine[idx as usize];
+        if matches!(slot.activity, Activity::Social | Activity::Errand) {
+            let t = self.evaluate(who as usize, self.now.0);
+            if t.anxiety.max(t.suspicion) > self.stay_in_threshold() {
+                slot.activity = Activity::Home;
+                slot.place = self.world.people[who as usize].home;
+            }
+        }
         self.bodies[who as usize].activity = slot.activity;
         let place = self.world.place(slot.place);
         let target = if place.indoor {
@@ -419,7 +504,7 @@ impl Sim {
         b.inside = None;
         b.moving = true;
         b.facing = facing_of(first.x - start.x, first.y - start.y, b.facing);
-        self.walkers[i] = Some(Walker { from: start, path: path.into(), progress: 0, place });
+        self.walkers[i] = Some(Walker { from: start, path: path.into(), progress: 0, place, face: None });
     }
 
     fn arrive(&mut self, i: usize, place: PlaceId) {
@@ -435,7 +520,8 @@ impl Sim {
         for i in 0..self.walkers.len() {
             let Some(mut w) = self.walkers[i].take() else { continue };
             w.progress += 1;
-            if w.progress >= STEP_SECONDS {
+            let step = if self.hurry[i] { HURRY_SECONDS } else { STEP_SECONDS };
+            if w.progress >= step {
                 w.from = w.path.pop_front().expect("a walker always has a next tile");
                 w.progress = 0;
             }
@@ -444,11 +530,15 @@ impl Sim {
             let Some(&next) = w.path.front() else {
                 b.x = cx;
                 b.y = cy;
+                if let Some(p) = w.face {
+                    let (px, py) = center(p);
+                    b.facing = look_toward(px - cx, py - cy, b.facing);
+                }
                 self.arrive(i, w.place);
                 continue;
             };
             let (dx, dy) = (next.x - w.from.x, next.y - w.from.y);
-            let off = (256 * w.progress / STEP_SECONDS) as i32;
+            let off = (256 * w.progress.min(step) / step) as i32;
             b.x = cx + dx * off;
             b.y = cy + dy * off;
             b.facing = facing_of(dx, dy, b.facing);
@@ -465,7 +555,7 @@ impl Sim {
     }
 
     fn resting(&self, i: usize) -> Tension {
-        lerp_t(self.world.people[i].rest, self.mood, pct(25))
+        lerp_t(self.world.people[i].rest, self.mood, pct(50))
     }
 
     fn evaluate(&self, i: usize, at: u64) -> Tension {
@@ -484,6 +574,7 @@ impl Sim {
         for i in 0..self.tension.len() {
             self.tension[i] = self.evaluate(i, now);
             self.stamp[i] = now;
+            self.hurry[i] = self.tension[i].anxiety > pct(50);
         }
     }
 
@@ -499,7 +590,15 @@ impl Sim {
             irritability: mean(|t| t.irritability),
             suspicion: mean(|t| t.suspicion),
         };
-        self.mood = lerp_t(self.mood, target, pct(5));
+        let m = self.mood;
+        let rest = self.mean_rest;
+        let back = |v: Unit, r: Unit| decay_toward(v, r, MOOD_EVERY, 3 * GameTime::DAY);
+        let moved = Tension {
+            anxiety: back(m.anxiety, rest.anxiety),
+            irritability: back(m.irritability, rest.irritability),
+            suspicion: back(m.suspicion, rest.suspicion),
+        };
+        self.mood = lerp_t(moved, target, Unit((PULL * 65535 / 1000) as u16));
     }
 
     fn near(&self, i: usize, j: usize) -> bool {
@@ -513,6 +612,7 @@ impl Sim {
 
     fn contact_pass(&mut self) {
         self.settle_all();
+        self.forget();
         let now = self.now.0;
         let seed = self.world.params.seed;
         let n = self.bodies.len();
@@ -531,6 +631,7 @@ impl Sim {
                 if self.bodies[i].activity == Activity::Sleep || self.bodies[j].activity == Activity::Sleep {
                     continue;
                 }
+                self.gossip(i, j, now);
                 if self.last_talk.get(&key).is_some_and(|&t| now - t < GameTime::HOUR) {
                     continue;
                 }
@@ -548,6 +649,8 @@ impl Sim {
                         t.irritability = t.irritability.saturating_add(pct(1).mul(room));
                     }
                     self.bystanders(i, j);
+                    let m = &mut self.mood;
+                    m.irritability = Unit(m.irritability.0.saturating_add(Unit(131).mul(m.irritability.complement()).0).min(MOOD_CAP));
                     self.last_talk.insert(key, now);
                     self.out.push(Happening::Talk { a, b, heated: true });
                 } else if chance(seed, stream::TALK, i as u64, j as u64, now * 2 + 1, talk) {
@@ -565,6 +668,10 @@ impl Sim {
             let (px, py) = center(player);
             for i in 0..n {
                 let b = self.bodies[i];
+                if b.inside.is_none() && !b.moving && self.tension[i].suspicion > pct(55) && dist2(b.x, b.y, px, py) <= 2 * 256 * 2 * 256 {
+                    self.keep_away(i, player);
+                }
+                let b = self.bodies[i];
                 if b.inside.is_none() && dist2(b.x, b.y, px, py) <= 3 * 256 * 3 * 256 {
                     let open = self.world.people[i].temperament.openness;
                     let gain = pct(3).mul(open.complement());
@@ -573,6 +680,14 @@ impl Sim {
                 }
             }
         }
+    }
+}
+
+fn look_toward(dx: i32, dy: i32, keep: Facing) -> Facing {
+    if dx.abs() >= dy.abs() {
+        facing_of(dx, 0, keep)
+    } else {
+        facing_of(0, dy, keep)
     }
 }
 
@@ -617,40 +732,154 @@ impl Sim {
         }
     }
 
-    /// Queues the next spontaneous incident one or two days after `day`, at a daytime moment.
-    fn schedule_incident(&mut self, day: u64, n: u64) {
+    /// Queues the next spontaneous incident. The busier the mood, the sooner.
+    fn schedule_incident(&mut self, n: u64) {
         let seed = self.world.params.seed;
-        let next = if n == 0 { day } else { day + 1 + draw_below(seed, stream::AFFECT, n, 0, 1, 2) as u64 };
-        let secs = 7 * GameTime::HOUR + draw_below(seed, stream::AFFECT, n, 1, 1, 8 * 3600) as u64;
-        let t = (next * GameTime::DAY + secs).max(self.now.0);
-        self.push(t, Event::Incident { day: next, n: n + 1 });
+        let level = self.mood.level().0 as i64;
+        let (lo, hi) = (pct(20).0 as i64, pct(60).0 as i64);
+        let t = (level.clamp(lo, hi) - lo) * 1000 / (hi - lo);
+        let mean = (48 * 3600 - t * (36 * 3600) / 1000) as u64;
+        let gap = mean / 2 + draw_below(seed, stream::AFFECT, n, 1, 1, mean as u32) as u64;
+        self.push(self.now.0 + gap, Event::Incident { n: n + 1 });
     }
 
-    fn incident(&mut self, day: u64, n: u64) {
+    fn incident(&mut self, n: u64) {
         let seed = self.world.params.seed;
-        let outdoors: Vec<usize> = (0..self.bodies.len()).filter(|&i| self.bodies[i].inside.is_none()).collect();
-        if !outdoors.is_empty() {
-            let who = outdoors[draw_below(seed, stream::AFFECT, n, 2, 1, outdoors.len() as u32) as usize];
-            let kind = match draw_below(seed, stream::AFFECT, n, 3, 1, 3) {
-                0 => ShockKind::Fright,
-                1 => ShockKind::Insult,
-                _ => ShockKind::Theft,
-            };
-            let strength = pct(40).lerp(pct(90), kernel::draw_unit(seed, stream::AFFECT, n, 4, 1));
-            let b = self.bodies[who];
-            let at = tile_of(b.x, b.y);
-            self.out.push(Happening::Incident { kind, at });
-            self.shock(kind, at, strength);
-        } else {
-            self.push(self.now.0 + 1800, Event::Incident { day, n });
+        if !self.incidents_on {
+            self.schedule_incident(n);
             return;
         }
-        self.schedule_incident(day, n);
+        let outdoors: Vec<usize> = (0..self.bodies.len()).filter(|&i| self.bodies[i].inside.is_none()).collect();
+        if outdoors.is_empty() {
+            self.push(self.now.0 + 1800, Event::Incident { n });
+            return;
+        }
+        let who = outdoors[draw_below(seed, stream::AFFECT, n, 2, 1, outdoors.len() as u32) as usize];
+        let w = |v: Unit| 200 + (v.mul(v).0 as u32) * 800 / 65535;
+        let m = self.mood;
+        let ws = [w(m.anxiety), w(m.irritability), w(m.suspicion)];
+        let mut pick = draw_below(seed, stream::AFFECT, n, 3, 1, ws.iter().sum());
+        let mut k = 0;
+        while k < 2 && pick >= ws[k] {
+            pick -= ws[k];
+            k += 1;
+        }
+        let kind = [ShockKind::Fright, ShockKind::Insult, ShockKind::Theft][k];
+        let strength = pct(40).lerp(pct(90), kernel::draw_unit(seed, stream::AFFECT, n, 4, 1));
+        let b = self.bodies[who];
+        let at = tile_of(b.x, b.y);
+        self.out.push(Happening::Incident { kind, at });
+        self.shock(kind, at, strength);
+        self.schedule_incident(n);
+    }
+
+    /// The tension above which a person stays at home instead of going out.
+    fn stay_in_threshold(&self) -> Unit {
+        let level = self.mood.level().0 as i64;
+        let (lo, hi) = (pct(20).0 as i64, pct(55).0 as i64);
+        let t = (level.clamp(lo, hi) - lo) * 1000 / (hi - lo);
+        Unit((pct(60).0 as i64 - t * (pct(20).0 as i64) / 1000) as u16)
+    }
+
+    /// Drops incidents and knowledge older than the memory.
+    fn forget(&mut self) {
+        let now = self.now.0;
+        self.recs.retain(|r| r.time + MEMORY > now);
+        for k in &mut self.known {
+            k.retain(|&(_, t)| t + MEMORY > now);
+        }
+    }
+
+    /// How much of a new jolt a person feels: each incident already known takes 30% off.
+    fn habit(&self, i: usize) -> Unit {
+        let mut f = Unit::ONE;
+        for _ in 0..self.known[i].len().min(10) {
+            f = f.mul(pct(70));
+        }
+        f
+    }
+
+    fn jolt(&mut self, i: usize, kind: ShockKind, gain: Unit) {
+        let side = gain.mul(pct(15));
+        let t = &mut self.tension[i];
+        let main = match kind {
+            ShockKind::Fright => {
+                t.irritability = t.irritability.saturating_add(side);
+                t.suspicion = t.suspicion.saturating_add(side);
+                &mut t.anxiety
+            }
+            ShockKind::Insult => {
+                t.anxiety = t.anxiety.saturating_add(side);
+                t.suspicion = t.suspicion.saturating_add(side);
+                &mut t.irritability
+            }
+            ShockKind::Theft => {
+                t.anxiety = t.anxiety.saturating_add(side);
+                t.irritability = t.irritability.saturating_add(side);
+                &mut t.suspicion
+            }
+        };
+        *main = main.saturating_add(gain);
+    }
+
+    /// In a contact, someone who knows an incident may tell someone who does not.
+    fn gossip(&mut self, i: usize, j: usize, now: u64) {
+        let seed = self.world.params.seed;
+        for (from, to) in [(i, j), (j, i)] {
+            let Some(&(id, _)) = self.known[from].iter().rev().find(|(id, _)| !self.known[to].iter().any(|(o, _)| o == id)) else {
+                continue;
+            };
+            let Some(rec) = self.recs.iter().find(|r| r.id == id).copied() else { continue };
+            if !chance(seed, stream::TALK, i as u64, j as u64, now + (1 << 40), Unit::HALF) {
+                return;
+            }
+            let neuro = self.world.people[to].temperament.neuroticism;
+            let gain = rec.strength.mul(pct(40)).mul(pct(40).lerp(Unit::ONE, neuro)).mul(self.habit(to));
+            self.known[to].push((id, now));
+            self.jolt(to, rec.kind, gain);
+            self.out.push(Happening::News { from: PersonId(from as u32), to: PersonId(to as u32) });
+            return;
+        }
+    }
+
+    /// Steps away from the player to a free tile 3 or 4 tiles off, facing the player.
+    fn keep_away(&mut self, i: usize, player: Pos) {
+        let Some(place) = self.world.places.iter().find(|p| !p.indoor).map(|p| p.id) else { return };
+        let b = self.bodies[i];
+        let here = tile_of(b.x, b.y);
+        let mut best: Option<(u32, Pos)> = None;
+        for dy in -4..=4i32 {
+            for dx in -4..=4i32 {
+                let c = dx.abs().max(dy.abs());
+                if !(3..=4).contains(&c) {
+                    continue;
+                }
+                let p = Pos::new(player.x + dx, player.y + dy);
+                if !self.world.map.walkable(p) {
+                    continue;
+                }
+                let taken = (0..self.bodies.len()).any(|k| k != i && self.bodies[k].inside.is_none() && tile_of(self.bodies[k].x, self.bodies[k].y) == p);
+                if taken {
+                    continue;
+                }
+                let d = here.steps_to(p);
+                if best.is_none_or(|(bd, _)| d < bd) && bfs(&self.world.map, here, p).is_some() {
+                    best = Some((d, p));
+                }
+            }
+        }
+        if let Some((_, target)) = best {
+            self.plan(i, place, target);
+            if let Some(w) = &mut self.walkers[i] {
+                w.face = Some(player);
+            }
+        }
     }
 
     /// Evening relief: three or more people together in the tavern or the square each lose a little tension.
     fn relief(&mut self) {
         self.settle_all();
+        let mut eased = false;
         for pi in 0..self.world.places.len() {
             let place = self.world.places[pi].clone();
             if !matches!(place.kind, world::PlaceKind::Tavern | world::PlaceKind::Square) {
@@ -672,6 +901,17 @@ impl Sim {
                 })
                 .collect();
             if here.len() >= 3 {
+                if self.last_incident_day != Some(self.now.day()) && !eased {
+                    eased = true;
+                    let m = self.mood;
+                    let rest = self.mean_rest;
+                    let down = |v: Unit, r: Unit| v.saturating_sub(pct(MOOD_RELIEF)).max(r.min(v));
+                    self.mood = Tension {
+                        anxiety: down(m.anxiety, rest.anxiety),
+                        irritability: down(m.irritability, rest.irritability),
+                        suspicion: down(m.suspicion, rest.suspicion),
+                    };
+                }
                 for k in here {
                     self.relieve(k, pct(4));
                 }
