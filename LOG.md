@@ -26,18 +26,19 @@ Read here as: "our model" is the Overmind's net, which decides how a mind reacts
 
 **Not done in this wave:** nothing of this is wired into the running game. No mind decides yet (`overmind`, wave 2), and there is no composer or journal on screen (wave 3). The review was the workers' own tests, the workspace's checks and a reading of the two central functions, not a line-by-line review.
 
-**Cost, measured** with `scripts/session-cost.py` from the owner's message to the commit, at list prices:
+**Cost, measured** from the owner's message to the commit, at list prices. The coordinator's side is summed from the session transcript's token counts; the workers' side is the change in `scripts/session-cost.py`'s running total, which also holds one blind judge of the entry below (about a cent).
 
-| | Target | Measured |
-|---|---:|---:|
-| Coordinator turns | at most 8 | 50 |
-| Cost per 1,000 lines of Rust | at most $2.50 | $11.67 |
-| Coordinator | | $12.17 |
-| Workers (two, mid-size model) | | $2.51 |
-| Total | | $14.68 |
-| The same tokens at the coordinator's rates | | $24.82 |
+| | Target | Measured | Met |
+|---|---:|---:|---|
+| Coordinator turns | at most 8 | 8 counted, 10 with the two that follow the count | no |
+| Cost per 1,000 lines of Rust | at most $2.50 | $4.97 | no |
+| Coordinator | | $5.40 | |
+| Workers (two, mid-size model) | | $0.85 | |
+| Total | | $6.25 | |
 
-1258 lines of Rust were added. The measurement stops one or two turns short of the end, because the turn that commits cannot count itself.
+- 1258 lines of Rust were added: 319 by the coordinator, 939 by the workers.
+- The coordinator wrote 58,910 output tokens in these turns, planning included, and that is most of its cost. The session's context had also just been rebuilt after a summary, and writing it to the cache again cost 176,164 tokens at the cache-write price.
+- The first version of this entry gave figures for the whole stretch since wave 5 (50 turns, $14.68), because the script takes its intervals from the wave commits only. Those figures were wrong for this wave and are replaced here. The script still needs a way to take an arbitrary start.
 
 - **Checked:** `cargo test --workspace` passes 137 tests with one report-only test ignored; `cargo clippy --workspace` gives no warnings; no floats and no hash maps in the new crates; two headless runs of seed 2 give the same state hash; release size on stable is 239,104 bytes, unchanged in kind because the new crates are not linked into the game yet.
 
