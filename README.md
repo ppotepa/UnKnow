@@ -30,16 +30,34 @@ A small top-down 2D role-playing game in which people live their own lives, form
 ## Run it
 
 ```
-cargo run -p app-game                 # walk with the arrows or W, A, S, D; F1 switches the palette
-cargo run -p app-game -- --seed 7 --tile 16
+cargo run --release -p app-game                    # the game
+cargo run --release -p app-game -- --seed 7 --tile 16
+cargo run --release -p app-headless -- --seed 1 --days 28   # the world with no window: mood and talk per day
 cargo test --workspace
-sh scripts/size.sh                    # release build and its size against the target
+sh scripts/size.sh                                 # release build and its size against the target
 ```
 
-Options: `--seed N`, `--tile N` (16 to 64), `--scale N` (window size), `--palette N`, `--frames N` (exit after N frames), `--shot file.bmp` (write one frame without opening a window).
+Keys: arrows or W, A, S, D walk; Z talks to the person next to you, Z or X closes; F1 switches the palette; F2 shows the developer overlay; F3 causes a fright where you stand; F4 runs time 60 times faster.
+
+Options: `--seed N`, `--tile N` (16 to 64), `--scale N` (window size), `--size N` (map side in tiles), `--people N`, `--palette N`, `--warp N` (game minutes to skip at the start), `--frames N` (exit after N frames), `--shot file.bmp` (write one frame without opening a window).
+
+## Crates
+
+| Crate | What it holds |
+|---|---|
+| `kernel` | fixed point, game time, ids, counter-based random draws, hashing |
+| `world` | the generated world as data: map, places, people |
+| `genesis` | generates a world from a seed |
+| `sim` | everything that changes: routines, movement, tension, events |
+| `voice` | words a moment as one line, by rules |
+| `platform` | ports: window, clock, audio, storage |
+| `platform-win32` | the Windows adapter for the ports |
+| `present` | drawing into a palette frame: canvas, font, palettes, people, tiles, interface |
+| `app-game` | the game |
+| `app-headless` | the world with no window |
 
 ## Status
 
-Milestone M0, the walkable mock ([FOUNDATION.md, section 17](docs/FOUNDATION.md#17-roadmap)), is under way. Done: a window, generated terrain, a walker, palettes, 136 KB release build. Next in M0: a generated locality with buildings, people with daily routines, the event queue, tension, faces and barks, and the developer overlay. [LOG.md](LOG.md) has the details.
+Milestone M0, the walkable mock ([FOUNDATION.md, section 17](docs/FOUNDATION.md#17-roadmap)), is mostly built: a generated town, 30 people with daily routines, tension that spreads in contact, faces and spoken lines, a developer overlay, a headless runner, and a 221 KB release build. The main open item is that the town's mood barely moves and does not yet change what people do. [LOG.md](LOG.md) has the details.
 
 The proposals still awaiting the owner are in [section 19.2](docs/FOUNDATION.md#192-proposed-here-for-the-owner-to-confirm). None of them blocks M0.

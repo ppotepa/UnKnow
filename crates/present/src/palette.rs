@@ -48,6 +48,12 @@ pub const WINDOW: u8 = 20;
 pub const CROP: u8 = 21;
 /// Fence.
 pub const FENCE: u8 = 22;
+/// Roof, lit edge.
+pub const ROOF_LIGHT: u8 = 23;
+/// Stone, shadow side.
+pub const ROCK_DARK: u8 = 24;
+/// Stone, lit side.
+pub const ROCK_LIGHT: u8 = 25;
 /// First of 4 skin tones.
 pub const SKIN: u8 = 32;
 /// First of 8 hair colours.
@@ -96,7 +102,7 @@ const CLOTH_DAY: [(u8, u8, u8); 8] = [
     (230, 130, 170),
 ];
 
-const FIXED_DAY: [(u8, u8, u8); 23] = [
+const FIXED_DAY: [(u8, u8, u8); 26] = [
     (0, 0, 0),
     (24, 20, 28),
     (240, 232, 208),
@@ -120,9 +126,12 @@ const FIXED_DAY: [(u8, u8, u8); 23] = [
     (152, 208, 232),
     (216, 184, 56),
     (160, 120, 72),
+    (208, 96, 80),
+    (84, 84, 96),
+    (184, 184, 192),
 ];
 
-const FIXED_DUSK: [(u8, u8, u8); 23] = [
+const FIXED_DUSK: [(u8, u8, u8); 26] = [
     (8, 8, 16),
     (20, 18, 32),
     (200, 196, 200),
@@ -146,12 +155,15 @@ const FIXED_DUSK: [(u8, u8, u8); 23] = [
     (216, 180, 120),
     (160, 140, 80),
     (112, 92, 88),
+    (160, 84, 96),
+    (60, 60, 80),
+    (130, 130, 150),
 ];
 
-const fn build(fixed: &[(u8, u8, u8); 23], dusk: bool) -> [Rgb; 64] {
+const fn build(fixed: &[(u8, u8, u8); 26], dusk: bool) -> [Rgb; 64] {
     let mut out = [Rgb { r: 0, g: 0, b: 0 }; 64];
     let mut i = 0;
-    while i < 23 {
+    while i < 26 {
         out[i] = rgb(fixed[i]);
         i += 1;
     }

@@ -2,6 +2,17 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14: M0, wave 2: a town, people, tension, words
+
+- The coordinator wrote the data model (`crates/world`) and the packets in [docs/m0-wave2.md](docs/m0-wave2.md). Four smaller agents built in parallel: `genesis` (the land, a settlement with a square, homes, a tavern, a store, a shrine, workshops and farms, names, households, routines), `sim` (an event queue, routines with path finding, tension with decay, contagion in contact, quarrels, incidents, evening relief, the locality's mood), `voice` (a rule voice that words a moment from small tables) and an extension of `present` (people with five faces, fifteen tiles, speech bubbles, a dialogue box, meters).
+- The coordinator wrote the session and the view in `app-game` and the runner `app-headless`. In the game: walk with the arrows, Z talks to whoever is near, people speak in bubbles when they chat, quarrel or are startled, F2 shows the developer overlay, F3 causes a fright where the player stands, F4 runs time 60 times faster.
+- **Checked:** `cargo test --workspace` passes 90 tests (kernel 27, present 24, sim 12, genesis 11, voice 6, platform-win32 4, world 3, app-game 3), and `cargo clippy --workspace` gives no warnings. The headless runner gave the same state hash in two runs of 7 game days. The windowed game ran 150 frames in the release build and exited 0. Three frames written with `--shot` were looked at: the square at noon, and the square in the evening at tile sizes 16 and 32 with people, faces, bubbles and the overlay.
+- **Measured** over 28 game days in a generated town of 30 people (seed 1): about 73 calm talks and 2.6 quarrels a day, an incident about every day and a half.
+- **Size:** the release build on the stable toolchain is 220,672 bytes.
+- **A first tuning round was needed.** The first full run had about 175 quarrels a day and a mood that never moved. The simulation agent lowered the quarrel chance and added incidents and evening relief.
+- **Not good enough yet:** the locality's mood still stays between 17% and 21% all month, with short spikes after an incident. The feedback loops of [FOUNDATION.md, section 6.3](docs/FOUNDATION.md#63-what-it-does) are not built, so tension does not yet change what people do, and a newcomer cannot yet tell one town's mood from another's. This is the main open item of M0.
+- **Not checked:** nobody has played it by hand. Sound is not used by the game yet. Groups, the world mind, the player's own tension, attributes and skills, deeds and records are not started.
+
 ## 2026-12-13: M0, wave 1: a window and a walker
 
 - The coordinator wrote the workspace, the ports in `crates/platform` and the work packets in [docs/m0-wave1.md](docs/m0-wave1.md). Three smaller agents built one crate each in parallel: `kernel` (fixed point, game time, ids, counter-based random draws, hashing), `platform-win32` (window, input, clock, audio, file storage) and `present` (canvas, an 8×8 font of our own, three palettes).

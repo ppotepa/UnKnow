@@ -1,14 +1,15 @@
 //! The game: wires the adapters to the core and runs the frame loop.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod draw;
-mod scene;
+mod game;
 mod shot;
+mod view;
 
 use platform::{Clock, Frame, InputEvent, Key, Window};
 use present::canvas::Canvas;
 use present::palette::{apply, PALETTES};
-use scene::Scene;
+use game::Game;
+use world::Params;
 
 /// Real microseconds per simulation step (60 steps a second).
 const STEP_MICROS: u64 = 16_667;
@@ -24,10 +25,16 @@ struct Options {
     palette: usize,
     /// Write one frame to this file and exit, without opening a window.
     shot: Option<String>,
+    /// Tiles along each side of the map.
+    size: u16,
+    /// People in the locality.
+    people: u16,
+    /// Game minutes to let pass before the session starts.
+    warp: u32,
 }
 
 fn options() -> Options {
-    let mut o = Options { seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None };
+    let mut o = Options { seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 96, people: 30, warp: 0 };
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     while i + 1 < args.len() {
@@ -37,6 +44,9 @@ fn options() -> Options {
             "--scale" => o.scale = value.clamp(1, 8) as u32,
             "--tile" => o.tile = (value.clamp(16, 64) as i32) & !1,
             "--frames" => o.frames = value,
+            "--size" => o.size = value.clamp(64, 128) as u16,
+            "--people" => o.people = value.clamp(1, 200) as u16,
+            "--warp" => o.warp = value.min(100_000) as u32,
             "--palette" => o.palette = value as usize % PALETTES.len(),
             "--shot" => o.shot = Some(args[i + 1].clone()),
             _ => {}
@@ -67,17 +77,24 @@ fn main() {
     std::process::exit(2);
 }
 
-/// Renders the scene after `frames` steps of walking right and writes it to a file.
+/// Starts a session from the options.
+fn session(o: &Options) -> Game {
+    let mut game = Game::new(&Params { seed: o.seed, size: o.size, people: o.people }, o.tile);
+    game.sim.advance(o.warp * 60);
+    game
+}
+
+/// Plays `frames` frames with no input and writes the last one to a file.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn shoot(o: &Options, path: &str) -> bool {
     let mut frame = Frame::new();
     apply(&PALETTES[o.palette], &mut frame);
-    let mut scene = Scene::new(o.seed, o.tile);
-    scene.key(Key::Right, true);
+    let mut game = session(o);
+    game.overlay = o.scale == 1;
     for _ in 0..o.frames {
-        scene.step();
+        game.step();
     }
-    draw::scene(&mut Canvas::new(&mut frame), &scene, PALETTES[o.palette].name);
+    view::game(&mut Canvas::new(&mut frame), &game);
     std::fs::write(path, shot::bmp(&frame)).is_ok()
 }
 
@@ -87,7 +104,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, o: &Options) {
     let mut frame = Frame::new();
     let mut palette = o.palette;
     apply(&PALETTES[palette], &mut frame);
-    let mut scene = Scene::new(o.seed, o.tile);
+    let mut game = session(o);
     let mut events = Vec::new();
     let mut next = clock.micros();
     let mut shown = 0u64;
@@ -101,13 +118,13 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, o: &Options) {
                     palette = (palette + 1) % PALETTES.len();
                     apply(&PALETTES[palette], &mut frame);
                 }
-                InputEvent::Press(key) => scene.key(key, true),
-                InputEvent::Release(key) => scene.key(key, false),
+                InputEvent::Press(key) => game.key(key, true),
+                InputEvent::Release(key) => game.key(key, false),
                 InputEvent::Char(_) => {}
             }
         }
-        scene.step();
-        draw::scene(&mut Canvas::new(&mut frame), &scene, PALETTES[palette].name);
+        game.step();
+        view::game(&mut Canvas::new(&mut frame), &game);
         window.present(&frame);
         shown += 1;
         if o.frames != 0 && shown >= o.frames {

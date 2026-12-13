@@ -6,10 +6,24 @@ version = 4
 name = "app-game"
 version = "0.0.0"
 dependencies = [
+ "genesis",
  "kernel",
  "platform",
  "platform-win32",
  "present",
+ "sim",
+ "voice",
+ "world",
+]
+
+[[package]]
+name = "app-headless"
+version = "0.0.0"
+dependencies = [
+ "genesis",
+ "kernel",
+ "sim",
+ "world",
 ]
 
 [[package]]

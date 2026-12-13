@@ -4,6 +4,9 @@
 pub mod canvas;
 pub mod font;
 pub mod palette;
+pub mod sprite;
+pub mod tiles;
+pub mod ui;
 
 pub use canvas::Canvas;
 

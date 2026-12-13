@@ -1,1 +1,229 @@
-//! Filled in by its work packet. See docs/m0-wave2.md.
+//! Generation of one locality: land, settlement and people, all from a seed.
+#![forbid(unsafe_code)]
+
+mod folk;
+mod layout;
+mod names;
+mod rng;
+
+use kernel::stream;
+use world::{Params, World};
+
+use rng::Rng;
+
+/// Generates a locality. The same parameters always give the same world.
+pub fn generate(params: &Params) -> World {
+    let seed = params.seed;
+    let size = params.size.max(48);
+    let sizes = folk::household_sizes(seed, params.people);
+
+    let name = names::locality(&mut Rng::new(seed, stream::GENESIS, 1));
+    let mut rng = Rng::new(seed, stream::GENESIS, 10);
+    let mut families: Vec<String> = Vec::new();
+    for _ in &sizes {
+        let mut family = names::family(&mut rng);
+        for _ in 0..30 {
+            if !families.contains(&family) {
+                break;
+            }
+            family = names::family(&mut rng);
+        }
+        families.push(family);
+    }
+    let home_names: Vec<String> = families.iter().map(|f| format!("{f} house")).collect();
+
+    let land = layout::lay_out(seed, size, &home_names);
+    let people = folk::people(seed, &land.places, &sizes, &families);
+    World { params: params.clone(), name, map: land.map, places: land.places, people }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::VecDeque;
+
+    use world::{Place, PlaceKind, Pos};
+
+    use super::*;
+
+    fn params(seed: u64, size: u16) -> Params {
+        Params { seed, size, people: 30 }
+    }
+
+    fn all_worlds() -> Vec<World> {
+        let mut worlds = Vec::new();
+        for seed in 1..=20 {
+            worlds.push(generate(&Params { seed, ..Params::default() }));
+        }
+        for size in [64, 128] {
+            for seed in 1..=20 {
+                worlds.push(generate(&params(seed, size)));
+            }
+        }
+        worlds
+    }
+
+    fn reachable(w: &World, start: Pos) -> Vec<Vec<bool>> {
+        let n = w.map.size() as usize;
+        let mut seen = vec![vec![false; n]; n];
+        let mut queue = VecDeque::new();
+        seen[start.y as usize][start.x as usize] = true;
+        queue.push_back(start);
+        while let Some(p) = queue.pop_front() {
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let q = Pos::new(p.x + dx, p.y + dy);
+                if w.map.walkable(q) && !seen[q.y as usize][q.x as usize] {
+                    seen[q.y as usize][q.x as usize] = true;
+                    queue.push_back(q);
+                }
+            }
+        }
+        seen
+    }
+
+    fn touches(a: &Place, b: &Place) -> bool {
+        a.corner.x - 1 < b.corner.x + b.width
+            && b.corner.x - 1 < a.corner.x + a.width
+            && a.corner.y - 1 < b.corner.y + b.height
+            && b.corner.y - 1 < a.corner.y + a.height
+    }
+
+    #[test]
+    fn the_same_parameters_give_the_same_world() {
+        assert_eq!(generate(&Params::default()).hash(), generate(&Params::default()).hash());
+        assert_eq!(generate(&Params::default()), generate(&Params::default()));
+    }
+
+    #[test]
+    fn different_seeds_give_different_worlds() {
+        let mut hashes: Vec<u64> = (1..=10).map(|seed| generate(&Params { seed, ..Params::default() }).hash()).collect();
+        hashes.sort_unstable();
+        hashes.dedup();
+        assert_eq!(hashes.len(), 10);
+    }
+
+    #[test]
+    fn people_and_ids_are_exact() {
+        for w in all_worlds() {
+            assert_eq!(w.people.len(), 30);
+            for (i, p) in w.people.iter().enumerate() {
+                assert_eq!(p.id.index(), i);
+                assert!(p.age >= 16 && p.age <= 80);
+            }
+            for (i, p) in w.places.iter().enumerate() {
+                assert_eq!(p.id.index(), i);
+            }
+        }
+    }
+
+    #[test]
+    fn every_entry_is_walkable_and_reachable_from_the_square() {
+        for w in all_worlds() {
+            let seen = reachable(&w, w.places[0].entry);
+            for p in &w.places {
+                assert!(w.map.walkable(p.entry), "{} seed {} not walkable", p.name, w.params.seed);
+                assert!(seen[p.entry.y as usize][p.entry.x as usize], "{} cut off, seed {}", p.name, w.params.seed);
+            }
+        }
+    }
+
+    #[test]
+    fn doors_open_onto_walkable_tiles() {
+        for w in all_worlds() {
+            for p in w.places.iter().filter(|p| p.indoor) {
+                assert_eq!(w.map.get(p.entry), world::Tile::Door);
+                assert!(w.map.walkable(Pos::new(p.entry.x, p.entry.y + 1)));
+            }
+        }
+    }
+
+    #[test]
+    fn buildings_never_overlap_or_touch() {
+        for w in all_worlds() {
+            let buildings: Vec<&Place> = w.places.iter().filter(|p| p.indoor).collect();
+            for (i, a) in buildings.iter().enumerate() {
+                for b in &buildings[i + 1..] {
+                    assert!(!touches(a, b), "{} and {} touch, seed {}", a.name, b.name, w.params.seed);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn routines_are_sorted_and_refer_to_places() {
+        for w in all_worlds() {
+            for p in &w.people {
+                assert!((4..=8).contains(&p.routine.len()));
+                assert!(p.routine.windows(2).all(|s| s[0].minute < s[1].minute));
+                assert!(p.routine[0].minute < 1440);
+                assert!(p.routine.iter().all(|s| s.place.index() < w.places.len()));
+                assert_eq!(w.place(p.home).kind, PlaceKind::Home);
+                assert!(w.place(p.work).id.index() < w.places.len());
+            }
+        }
+    }
+
+    #[test]
+    fn the_required_places_exist_and_have_workers() {
+        for w in all_worlds() {
+            for kind in [
+                PlaceKind::Home,
+                PlaceKind::Farm,
+                PlaceKind::Workshop,
+                PlaceKind::Store,
+                PlaceKind::Tavern,
+                PlaceKind::Shrine,
+                PlaceKind::Square,
+                PlaceKind::Well,
+            ] {
+                assert!(w.places.iter().any(|p| p.kind == kind), "{kind:?} missing, seed {}", w.params.seed);
+            }
+            let farms = w.places.iter().filter(|p| p.kind == PlaceKind::Farm).count();
+            assert!((2..=4).contains(&farms));
+            for p in w.places.iter().filter(|p| !matches!(p.kind, PlaceKind::Home | PlaceKind::Square | PlaceKind::Well)) {
+                assert!(w.people.iter().any(|q| q.work == p.id), "{} has no worker, seed {}", p.name, w.params.seed);
+            }
+        }
+    }
+
+    #[test]
+    fn names_are_filled_and_people_are_unique() {
+        for w in all_worlds() {
+            assert!(!w.name.is_empty());
+            assert!(w.places.iter().all(|p| !p.name.is_empty()));
+            let mut names: Vec<&str> = w.people.iter().map(|p| p.name.as_str()).collect();
+            assert!(names.iter().all(|n| !n.is_empty()));
+            names.sort_unstable();
+            names.dedup();
+            assert_eq!(names.len(), w.people.len());
+        }
+    }
+
+    #[test]
+    fn rest_tension_stays_in_range() {
+        let w = generate(&Params::default());
+        let (lo, hi) = (kernel::Unit::from_percent(5).0, kernel::Unit::from_percent(35).0);
+        for p in &w.people {
+            for part in [p.rest.anxiety, p.rest.irritability, p.rest.suspicion] {
+                assert!(part.0 >= lo && part.0 <= hi);
+            }
+        }
+    }
+
+    #[test]
+    fn a_stream_with_a_bridge_exists() {
+        let w = generate(&Params::default());
+        let n = w.map.size();
+        let mut water = false;
+        let mut bridge = false;
+        for y in 0..n {
+            for x in 0..n {
+                match w.map.get(Pos::new(x, y)) {
+                    world::Tile::Water => water = true,
+                    world::Tile::Bridge => bridge = true,
+                    _ => {}
+                }
+            }
+        }
+        assert!(water && bridge);
+    }
+}
