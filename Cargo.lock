@@ -13,6 +13,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "genesis"
+version = "0.0.0"
+dependencies = [
+ "kernel",
+ "world",
+]
+
+[[package]]
 name = "kernel"
 version = "0.0.0"
 
@@ -32,4 +40,27 @@ name = "present"
 version = "0.0.0"
 dependencies = [
  "platform",
+]
+
+[[package]]
+name = "sim"
+version = "0.0.0"
+dependencies = [
+ "kernel",
+ "world",
+]
+
+[[package]]
+name = "voice"
+version = "0.0.0"
+dependencies = [
+ "kernel",
+ "world",
+]
+
+[[package]]
+name = "world"
+version = "0.0.0"
+dependencies = [
+ "kernel",
 ]
