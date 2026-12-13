@@ -262,7 +262,9 @@ impl Game {
                 }
                 Happening::Startle { who } => self.say(who, None, Occasion::Startled),
                 // People's reactions to an incident arrive as their own happenings.
-                Happening::Incident { .. } | Happening::News { .. } => {}
+                Happening::News { from, to } => self.say(from, Some(to), Occasion::Rumour),
+                // An incident shows through the people it startles.
+                _ => {}
             }
         }
         self.happenings = happenings;

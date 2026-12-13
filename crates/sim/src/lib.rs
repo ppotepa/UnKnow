@@ -72,6 +72,8 @@ pub enum Happening {
     Incident { kind: ShockKind, at: Pos },
     /// One person told another about an incident.
     News { from: PersonId, to: PersonId },
+    /// A lasting trouble began (`rising`) or ended.
+    Strain { rising: bool },
 }
 
 /// What kind of shock hit.
@@ -89,6 +91,7 @@ enum Event {
     Mood,
     Incident { n: u64 },
     Relief { day: u64 },
+    Strain { n: u64 },
 }
 
 #[derive(Clone, Debug)]
@@ -132,6 +135,8 @@ pub struct Sim {
     last_incident_day: Option<u64>,
     incidents_on: bool,
     hurry: Vec<bool>,
+    strain: Tension,
+    strain_on: bool,
 }
 
 fn lerp_t(a: Tension, b: Tension, t: Unit) -> Tension {
@@ -140,6 +145,19 @@ fn lerp_t(a: Tension, b: Tension, t: Unit) -> Tension {
         irritability: a.irritability.lerp(b.irritability, t),
         suspicion: a.suspicion.lerp(b.suspicion, t),
     }
+}
+
+fn part_of(t: &mut Tension, part: u32) -> &mut Unit {
+    match part {
+        0 => &mut t.anxiety,
+        1 => &mut t.irritability,
+        _ => &mut t.suspicion,
+    }
+}
+
+fn add_capped(a: Tension, b: Tension) -> Tension {
+    let f = |x: Unit, y: Unit| Unit(x.0.saturating_add(y.0).min(MOOD_CAP));
+    Tension { anxiety: f(a.anxiety, b.anxiety), irritability: f(a.irritability, b.irritability), suspicion: f(a.suspicion, b.suspicion) }
 }
 
 fn pct(p: u8) -> Unit {
@@ -184,44 +202,47 @@ impl Sim {
             let (x, y) = center(at);
             bodies.push(Body { x, y, facing: Facing::Down, inside, moving: false, activity: slot.activity });
         }
-        let mut mood = Tension::ZERO;
+        let mut mean_rest = Tension::ZERO;
         let seed = world.params.seed;
         if n > 0 {
             let sum = |f: fn(&Tension) -> Unit| {
                 (world.people.iter().map(|p| f(&p.rest).0 as u64).sum::<u64>() / n as u64) as u16
             };
-            mood = Tension {
+            mean_rest = Tension {
                 anxiety: Unit(sum(|t| t.anxiety)),
                 irritability: Unit(sum(|t| t.irritability)),
                 suspicion: Unit(sum(|t| t.suspicion)),
             };
         }
-        let mean_rest = mood;
-        // The past week: calm, uneasy or troubled.
-        let past = draw_below(seed, stream::AFFECT, 9000, 0, 0, 3);
-        let raise = |m: &mut Tension, part: u32, points: u32| {
-            let p = match part {
-                0 => &mut m.anxiety,
-                1 => &mut m.irritability,
-                _ => &mut m.suspicion,
-            };
-            *p = Unit(p.0.saturating_add((points * 655) as u16).min(MOOD_CAP));
-        };
-        match past {
-            0 => {}
+        // Lasting strain: calm, uneasy or troubled.
+        let pts = |p: u32| Unit((p * 655) as u16);
+        let mut strain = Tension::ZERO;
+        match draw_below(seed, stream::AFFECT, 9000, 0, 0, 3) {
+            0 => {
+                for part in 0..3 {
+                    *part_of(&mut strain, part) = pts(draw_below(seed, stream::AFFECT, 9000, 6 + part as u64, 0, 6));
+                }
+            }
             1 => {
+                for part in 0..3 {
+                    *part_of(&mut strain, part) = pts(draw_below(seed, stream::AFFECT, 9000, 6 + part as u64, 0, 6));
+                }
                 let part = draw_below(seed, stream::AFFECT, 9000, 1, 0, 3);
-                raise(&mut mood, part, 15 + draw_below(seed, stream::AFFECT, 9000, 2, 0, 16));
+                *part_of(&mut strain, part) = pts(10 + draw_below(seed, stream::AFFECT, 9000, 2, 0, 11));
             }
             _ => {
+                for part in 0..3 {
+                    *part_of(&mut strain, part) = pts(draw_below(seed, stream::AFFECT, 9000, 6 + part as u64, 0, 6));
+                }
                 let part = draw_below(seed, stream::AFFECT, 9000, 1, 0, 3);
-                raise(&mut mood, part, 30 + draw_below(seed, stream::AFFECT, 9000, 2, 0, 21));
+                *part_of(&mut strain, part) = pts(20 + draw_below(seed, stream::AFFECT, 9000, 2, 0, 16));
                 if draw_below(seed, stream::AFFECT, 9000, 3, 0, 2) == 1 {
                     let other = (part + 1 + draw_below(seed, stream::AFFECT, 9000, 4, 0, 2)) % 3;
-                    raise(&mut mood, other, 30 + draw_below(seed, stream::AFFECT, 9000, 5, 0, 21));
+                    *part_of(&mut strain, other) = pts(20 + draw_below(seed, stream::AFFECT, 9000, 5, 0, 16));
                 }
             }
         }
+        let mood = add_capped(mean_rest, strain);
         let mut sim = Sim {
             tension: world.people.iter().map(|p| lerp_t(p.rest, mood, pct(50))).collect(),
             mean_rest,
@@ -231,6 +252,8 @@ impl Sim {
             last_incident_day: None,
             incidents_on: true,
             hurry: vec![false; n],
+            strain,
+            strain_on: true,
             stamp: vec![start; n],
             walkers: vec![None; n],
             bodies,
@@ -247,6 +270,7 @@ impl Sim {
         sim.push(start + CONTACT_EVERY, Event::Contact);
         sim.push(start + MOOD_EVERY, Event::Mood);
         sim.schedule_incident(0);
+        sim.schedule_strain(0);
         sim.push(20 * GameTime::HOUR, Event::Relief { day: 0 });
         for who in 0..n {
             let routine = &sim.world.people[who].routine;
@@ -293,6 +317,27 @@ impl Sim {
     /// Switches spontaneous incidents on or off. Shocks made by calling `shock` still happen.
     pub fn set_incidents(&mut self, on: bool) {
         self.incidents_on = on;
+    }
+
+    /// The lasting strain: troubles that do not pass in days.
+    pub fn strain(&self) -> Tension {
+        self.strain
+    }
+
+    /// Switches strain events on or off.
+    pub fn set_strain_events(&mut self, on: bool) {
+        self.strain_on = on;
+    }
+
+    /// Sets the strain; the mood and the people move to their resting levels for it.
+    pub fn set_strain(&mut self, strain: Tension) {
+        self.strain = strain;
+        self.set_mood(self.rest_target());
+    }
+
+    /// Where the mood rests: the people's mean rest plus the strain.
+    fn rest_target(&self) -> Tension {
+        add_capped(self.mean_rest, self.strain)
     }
 
     /// Sets the locality's mood and moves everybody to their resting level for it.
@@ -389,7 +434,8 @@ impl Sim {
             let t = self.tension[i];
             h.u16(t.anxiety.0).u16(t.irritability.0).u16(t.suspicion.0).u64(self.stamp[i]);
         }
-        h.u64(self.next_id).u8(self.incidents_on as u8);
+        h.u64(self.next_id).u8(self.incidents_on as u8).u8(self.strain_on as u8);
+        h.u16(self.strain.anxiety.0).u16(self.strain.irritability.0).u16(self.strain.suspicion.0);
         for k in &self.known {
             for (a, t) in k {
                 h.u64(*a).u64(*t);
@@ -404,6 +450,7 @@ impl Sim {
                 Event::Mood => h.u8(3),
                 Event::Incident { n } => h.u8(4).u64(*n),
                 Event::Relief { day } => h.u8(5).u64(*day),
+                Event::Strain { n } => h.u8(6).u64(*n),
             };
         }
         for t in &self.last_quarrel {
@@ -453,6 +500,7 @@ impl Sim {
                     self.push(self.now.0 + MOOD_EVERY, Event::Mood);
                 }
                 Event::Incident { n } => self.incident(n),
+                Event::Strain { n } => self.strain_event(n),
                 Event::Relief { day } => {
                     self.relief();
                     self.push((day + 1) * GameTime::DAY + 20 * GameTime::HOUR, Event::Relief { day: day + 1 });
@@ -465,7 +513,7 @@ impl Sim {
         let mut slot = self.world.people[who as usize].routine[idx as usize];
         if matches!(slot.activity, Activity::Social | Activity::Errand) {
             let t = self.evaluate(who as usize, self.now.0);
-            if t.anxiety.max(t.suspicion) > self.stay_in_threshold() {
+            if self.stays_in(t, who, day, idx) {
                 slot.activity = Activity::Home;
                 slot.place = self.world.people[who as usize].home;
             }
@@ -591,7 +639,7 @@ impl Sim {
             suspicion: mean(|t| t.suspicion),
         };
         let m = self.mood;
-        let rest = self.mean_rest;
+        let rest = self.rest_target();
         let back = |v: Unit, r: Unit| decay_toward(v, r, MOOD_EVERY, 3 * GameTime::DAY);
         let moved = Tension {
             anxiety: back(m.anxiety, rest.anxiety),
@@ -773,12 +821,53 @@ impl Sim {
         self.schedule_incident(n);
     }
 
-    /// The tension above which a person stays at home instead of going out.
-    fn stay_in_threshold(&self) -> Unit {
+    /// Whether a person stays home for a social or errand slot: a chance that grows with tension and mood.
+    fn stays_in(&self, t: Tension, who: u32, day: u64, idx: u32) -> bool {
+        let top = t.anxiety.max(t.suspicion).0 as i64;
         let level = self.mood.level().0 as i64;
-        let (lo, hi) = (pct(20).0 as i64, pct(55).0 as i64);
-        let t = (level.clamp(lo, hi) - lo) * 1000 / (hi - lo);
-        Unit((pct(60).0 as i64 - t * (pct(20).0 as i64) / 1000) as u16)
+        let p = 2 * (top - pct(15).0 as i64) + 3 * (level - pct(20).0 as i64) / 2;
+        let p = p.clamp(0, pct(90).0 as i64) as u16;
+        chance(self.world.params.seed, stream::AFFECT, who as u64, day * 1000 + idx as u64, 77, Unit(p))
+    }
+
+    /// Queues the next strain event, 6 to 14 days away.
+    fn schedule_strain(&mut self, n: u64) {
+        let seed = self.world.params.seed;
+        let gap = 6 * GameTime::DAY + draw_below(seed, stream::AFFECT, n, 20, 2, (8 * GameTime::DAY) as u32) as u64;
+        self.push(self.now.0 + gap, Event::Strain { n: n + 1 });
+    }
+
+    /// A lasting trouble starts or ends.
+    fn strain_event(&mut self, n: u64) {
+        let seed = self.world.params.seed;
+        if self.strain_on {
+            let s = self.strain;
+            let rising = s.level() <= pct(30) && draw_below(seed, stream::AFFECT, n, 21, 2, 2) == 0;
+            let mut strain = s;
+            if rising {
+                let part = draw_below(seed, stream::AFFECT, n, 22, 2, 3);
+                let by = 10 + draw_below(seed, stream::AFFECT, n, 23, 2, 16);
+                let p = match part {
+                    0 => &mut strain.anxiety,
+                    1 => &mut strain.irritability,
+                    _ => &mut strain.suspicion,
+                };
+                *p = Unit(p.0.saturating_add((by * 655) as u16).min(pct(40).0));
+            } else {
+                let big = strain.anxiety.max(strain.irritability).max(strain.suspicion);
+                let p = if strain.anxiety == big {
+                    &mut strain.anxiety
+                } else if strain.irritability == big {
+                    &mut strain.irritability
+                } else {
+                    &mut strain.suspicion
+                };
+                *p = Unit(p.0 / 2);
+            }
+            self.strain = strain;
+            self.out.push(Happening::Strain { rising });
+        }
+        self.schedule_strain(n);
     }
 
     /// Drops incidents and knowledge older than the memory.
@@ -904,7 +993,7 @@ impl Sim {
                 if self.last_incident_day != Some(self.now.day()) && !eased {
                     eased = true;
                     let m = self.mood;
-                    let rest = self.mean_rest;
+                    let rest = self.rest_target();
                     let down = |v: Unit, r: Unit| v.saturating_sub(pct(MOOD_RELIEF)).max(r.min(v));
                     self.mood = Tension {
                         anxiety: down(m.anxiety, rest.anxiety),

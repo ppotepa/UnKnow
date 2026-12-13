@@ -21,6 +21,8 @@ pub enum Occasion {
     Quarrel,
     /// Just after a shock.
     Startled,
+    /// Telling `other` about trouble the speaker heard of.
+    Rumour,
 }
 
 /// Everything the voice may use. It must not invent facts beyond these.
@@ -113,6 +115,16 @@ const STARTLED: [Cell; TONES] = [
     ("Who goes there?|Stay back!|Not a step more!", "I knew someone was near.|Who sent you?|I saw that. I saw that."),
 ];
 
+const RUMOUR: [Cell; TONES] = [
+    ("Did you hear, {o}?|A word this {d}, {o}.|Only a small tale, {o}.", "There was some bother in {t}.|Likely it is nothing much.|Folk exaggerate, as ever."),
+    ("Oh, {o}, I heard a thing.|They say something bad happened.|Have you heard of the trouble?", "I hope it is not near us.|I am uneasy about it.|Someone may be hurt by it."),
+    ("Oh, {o}, something dreadful was done!|They say someone was badly harmed.|Oh no, {o}, I am frightened.", "I cannot stop shaking over it.|Who will be next, I wonder?|Take care tonight, I beg you."),
+    ("They say it was someone's fault.|Some fool has stirred up trouble.|{o}, I heard a bad tale.", "Those in charge did nothing.|Folk here never learn.|It is the same old bother again."),
+    ("{o}, someone brought this on us!|Some fool is to blame, mark me.|Who let this happen, I ask you?", "Someone must answer for it.|I will name no one, but I know.|I have had enough of their doings."),
+    ("{o}, I heard something odd.|Hm, {o}, a little bird told me.|Someone in {t} knows more than they say.", "Ask who was about that night.|I have my own thoughts on it.|Keep your counsel for now."),
+    ("{o}, there is a hand in this.|Someone we know is in it.|Mind who you trust, {o}.", "Do not trust the quiet ones.|I will not say who, not yet.|Watch who comes and goes now."),
+];
+
 /// Remarks of a calm speaker when the town is on edge.
 const MOOD_REMARKS: &str =
     "Everyone is on edge today.|{t} feels restless of late.|Folk are short with one another.|Tempers run high in {t}.";
@@ -138,7 +150,7 @@ const ACTIVITY_EXTRA: [&str; 7] = [
 fn all_tables() -> Vec<&'static str> {
     let mut all = vec![MOOD_REMARKS, WARM_EXTRA, SOCIAL_EXTRA, COLD_EXTRA];
     all.extend(ACTIVITY_EXTRA);
-    for table in [&PASSING, &ADDRESSED, &CHAT, &QUARREL, &STARTLED] {
+    for table in [&PASSING, &ADDRESSED, &CHAT, &QUARREL, &STARTLED, &RUMOUR] {
         for (h, t) in table.iter() {
             all.push(h);
             all.push(t);
@@ -210,9 +222,10 @@ impl Voice for RuleVoice {
             Occasion::Chat => CHAT,
             Occasion::Quarrel => QUARREL,
             Occasion::Startled => STARTLED,
+            Occasion::Rumour => RUMOUR,
         }[tone];
         let calm = tone == 0;
-        let talk = matches!(cue.occasion, Occasion::Passing | Occasion::Addressed | Occasion::Chat);
+        let talk = matches!(cue.occasion, Occasion::Passing | Occasion::Addressed | Occasion::Chat | Occasion::Rumour);
         let t = &cue.speaker.temperament;
 
         let mut line = if calm && talk && cue.mood.level().0 >= Unit::from_percent(25).0 && pick("a|b", cue, 9) == "a" {
@@ -294,8 +307,14 @@ mod tests {
         t
     }
 
-    const OCCASIONS: [Occasion; 5] =
-        [Occasion::Passing, Occasion::Addressed, Occasion::Chat, Occasion::Quarrel, Occasion::Startled];
+    const OCCASIONS: [Occasion; 6] = [
+        Occasion::Passing,
+        Occasion::Addressed,
+        Occasion::Chat,
+        Occasion::Quarrel,
+        Occasion::Startled,
+        Occasion::Rumour,
+    ];
 
     fn grid(mut f: impl FnMut(&Cue, String)) {
         let people = [
@@ -388,6 +407,17 @@ mod tests {
             seen.insert(line);
         });
         assert!(seen.len() >= 300, "only {} lines", seen.len());
+    }
+
+    #[test]
+    fn the_grid_has_at_least_24_distinct_rumour_lines() {
+        let mut seen = BTreeSet::new();
+        grid(|cue, line| {
+            if cue.occasion == Occasion::Rumour {
+                seen.insert(line);
+            }
+        });
+        assert!(seen.len() >= 24, "only {} rumour lines", seen.len());
     }
 
     #[test]

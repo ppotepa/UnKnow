@@ -166,7 +166,7 @@ fn outdoor_people_spread_over_tiles() {
     let mut sim = Sim::new(twelve());
     sim.advance(7 * 3600); // 13:00
     let mut tiles: Vec<Pos> = sim.bodies().iter().filter(|b| b.inside.is_none()).map(|b| tile_of(b.x, b.y)).collect();
-    assert!(tiles.len() >= 8);
+    assert!(tiles.len() >= 5); // was 8 before staying in became gradual
     tiles.sort();
     tiles.dedup();
     assert!(tiles.len() >= 4);
@@ -360,6 +360,8 @@ fn towns_differ_on_day_three() {
 fn a_troubled_start_calms_down_without_incidents() {
     let mut sim = Sim::new(twelve());
     sim.set_incidents(false);
+    sim.set_strain_events(false);
+    sim.set_strain(Tension::ZERO);
     sim.set_mood(rest(70, 60, 60));
     let start = level(&sim);
     sim.advance(14 * 86400);
@@ -382,6 +384,7 @@ fn a_troubled_town_is_emptier_in_the_evening() {
     let outdoors = |mood: Tension| {
         let mut sim = Sim::new(evening_world());
         sim.set_incidents(false);
+        sim.set_strain_events(false);
         sim.set_mood(mood);
         let mut total = 0;
         let mut at = sim.now().0;
@@ -465,29 +468,127 @@ fn a_suspicious_person_steps_away_from_the_player() {
     assert!(!w && moved == 0, "{moved}");
 }
 
+fn hourly_levels(sim: &mut Sim, from_day: u64, to_day: u64) -> (u64, u64, Vec<Happening>) {
+    let (mut sum, mut n) = (0u64, 0u64);
+    let mut out = Vec::new();
+    let end = to_day * 86400;
+    while sim.now().0 < end {
+        sim.advance(3600);
+        if sim.now().0 > from_day * 86400 {
+            sum += level(sim) as u64;
+            n += 1;
+        }
+        let m = sim.mood();
+        for v in [m.anxiety, m.irritability, m.suspicion] {
+            assert!(v > pct(3) && v < pct(88), "{m:?}");
+        }
+    }
+    sim.drain(&mut out);
+    (sum, n, out)
+}
+
+#[test]
+fn same_calls_same_hash_after_56_days() {
+    let run = || {
+        let mut sim = Sim::new(twelve());
+        scripted(&mut sim);
+        sim.advance(56 * 86400);
+        sim.hash()
+    };
+    assert_eq!(run(), run());
+}
+
+#[test]
+fn strain_makes_lasting_differences_between_towns() {
+    let mut means = Vec::new();
+    for seed in 1..=12 {
+        let mut sim = Sim::new(seeded(seed));
+        let (sum, n, _) = hourly_levels(&mut sim, 28, 56);
+        means.push(pct_of((sum / n) as u32));
+    }
+    let span = means.iter().max().unwrap() - means.iter().min().unwrap();
+    assert!(span >= 12, "{means:?}");
+}
+
+fn quiet_evening_world() -> World {
+    let people = (0..14)
+        .map(|i| {
+            let routine = vec![slot(0, Activity::Sleep, 0), slot(480, Activity::Work, 1), slot(1140, Activity::Social, 2), slot(1260, Activity::Home, 0)];
+            person(i, 0, 1, routine, rest(14 + (i as u8 % 4), 12, 14 + (i as u8 % 3)), pct(10 + (i as u8) * 3))
+        })
+        .collect();
+    small_world(people)
+}
+
+#[test]
+fn a_lasting_strain_empties_the_evening() {
+    let outdoors = |strain: Tension| {
+        let mut sim = Sim::new(quiet_evening_world());
+        sim.set_incidents(false);
+        sim.set_strain_events(false);
+        sim.set_strain(strain);
+        let mut total = 0;
+        for day in 8..=21u64 {
+            let target = day * 86400 + 19 * 3600 + 30 * 60;
+            sim.advance((target - sim.now().0) as u32);
+            total += sim.bodies().iter().filter(|b| b.inside.is_none()).count();
+        }
+        total
+    };
+    let calm = outdoors(Tension::ZERO);
+    let troubled = outdoors(rest(30, 0, 30));
+    assert!(troubled * 10 <= calm * 8, "{troubled} vs {calm}");
+}
+
+#[test]
+fn strain_events_are_rare_but_happen() {
+    let mut good = 0;
+    for seed in 1..=12 {
+        let mut sim = Sim::new(seeded(seed));
+        sim.advance(56 * 86400);
+        let mut out = Vec::new();
+        sim.drain(&mut out);
+        let k = out.iter().filter(|h| matches!(h, Happening::Strain { .. })).count();
+        if (3..=12).contains(&k) {
+            good += 1;
+        }
+    }
+    assert!(good >= 8, "{good}");
+}
+
 #[test]
 #[ignore]
 fn report_generated_towns() {
     for seed in 1..=6u64 {
         let params = Params { seed, ..Params::default() };
         let mut sim = Sim::new(genesis::generate(&params));
-        let (mut lo, mut hi, mut q, mut inc, mut news) = (u32::MAX, 0, 0, 0, 0);
+        let (mut lv, mut ln, mut od, mut on) = ([0u64; 2], [0u64; 2], [0u64; 2], [0u64; 2]);
+        let (mut q, mut inc, mut news, mut strains) = (0, 0, 0, 0);
         let mut out = Vec::new();
-        for _ in 0..28 {
-            sim.advance(24 * 3600);
-            let l = pct_of(level(&sim));
-            lo = lo.min(l);
-            hi = hi.max(l);
+        while sim.now().0 < 56 * 86400 {
+            sim.advance(1800);
+            let half = (sim.now().0 / (28 * 86400)).min(1) as usize;
+            lv[half] += pct_of(level(&sim)) as u64;
+            ln[half] += 1;
+            if sim.now().0 % 86400 == 19 * 3600 + 30 * 60 {
+                od[half] += sim.bodies().iter().filter(|b| b.inside.is_none()).count() as u64;
+                on[half] += 1;
+            }
             sim.drain(&mut out);
             for h in out.drain(..) {
                 match h {
                     Happening::Talk { heated: true, .. } => q += 1,
                     Happening::Incident { .. } => inc += 1,
                     Happening::News { .. } => news += 1,
+                    Happening::Strain { .. } => strains += 1,
                     _ => {}
                 }
             }
         }
-        println!("seed {seed}: level {lo}..{hi}%  quarrels/day {:.2}  incidents/day {:.2}  news/day {:.2}", q as f64 / 28.0, inc as f64 / 28.0, news as f64 / 28.0);
+        println!(
+            "seed {seed}: level {:.1}% / {:.1}%  outdoors 19:30 {:.1} / {:.1}  quarrels/day {:.2} incidents/day {:.2} news/day {:.2} strain events {strains}",
+            lv[0] as f64 / ln[0] as f64, lv[1] as f64 / ln[1] as f64, od[0] as f64 / on[0] as f64, od[1] as f64 / on[1] as f64,
+            q as f64 / 56.0, inc as f64 / 56.0, news as f64 / 56.0
+        );
     }
 }

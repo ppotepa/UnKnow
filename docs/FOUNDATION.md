@@ -379,6 +379,8 @@ Four forces act on a person's tension. The same four act on groups and localitie
 3. **Contagion.** In every contact, each side moves a step toward the other's tension. The step is larger from an expressive person and toward a socially close one.
 4. **Relief.** Needs met, a quarrel settled, a feast, shared work that succeeds, and plain uneventful time.
 
+A locality also carries **strain**: troubles that do not pass in days, such as a bad harvest, a feud or fear of the road. Strain raises the level the locality's mood returns to, begins and ends rarely, and is what makes one town lastingly tenser than another. It was added while building M0 ([m0-wave4.md](m0-wave4.md)).
+
 ### 6.3 What it does
 
 Tension is not a display variable. It changes decisions, and several of those changes feed back into it.

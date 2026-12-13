@@ -43,9 +43,9 @@ fn main() {
             match h {
                 Happening::Talk { heated: false, .. } => talks += 1,
                 Happening::Talk { heated: true, .. } => quarrels += 1,
-                Happening::Startle { .. } => {}
                 Happening::News { .. } => tellings += 1,
                 Happening::Incident { .. } => incidents += 1,
+                _ => {}
             }
         }
         let m = sim.mood();

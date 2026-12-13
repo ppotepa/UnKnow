@@ -58,6 +58,6 @@ Options: `--seed N`, `--tile N` (16 to 64), `--scale N` (window size), `--size N
 
 ## Status
 
-Milestone M0, the walkable mock ([FOUNDATION.md, section 17](docs/FOUNDATION.md#17-roadmap)), is built in a first form: a generated town, 30 people with daily routines, tension that spreads in contact and changes what people do, towns that start calm or troubled, news that travels by word of mouth, faces and spoken lines, a developer overlay, a headless runner, and a 226 KB release build. Open: nobody has played it by hand yet, moods fade back to the same level within a few weeks, and there is no sound. [LOG.md](LOG.md) has the details.
+Milestone M0, the walkable mock ([FOUNDATION.md, section 17](docs/FOUNDATION.md#17-roadmap)), is built: a generated town, 30 people with daily routines, tension that spreads in contact and changes what people do, towns whose moods differ and last, news that travels by word of mouth, faces and spoken lines, a developer overlay, a headless runner, and a 229 KB release build. It has been checked by tests, headless runs and screenshots, and not yet by a person playing it. Next is M1, the interaction model. [LOG.md](LOG.md) has the details.
 
 The proposals still awaiting the owner are in [section 19.2](docs/FOUNDATION.md#192-proposed-here-for-the-owner-to-confirm). None of them blocks M0.

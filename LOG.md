@@ -2,6 +2,17 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14: M0, wave 4: moods that last, and news that is spoken
+
+- Two smaller agents built the packets in [docs/m0-wave4.md](docs/m0-wave4.md). In `sim`: a town carries a lasting **strain** drawn from the seed that raises the level its mood returns to and changes every 6 to 14 days, and staying in for social slots and errands is now a chance that rises with a person's tension and the town's mood. In `voice` (built by the smallest model): a `Rumour` occasion, so that passing on news has a spoken line.
+- The coordinator wired the rumour line into the game's bubbles and added the strain to [FOUNDATION.md, section 6.2](docs/FOUNDATION.md#62-how-it-moves).
+- **Checked:** `cargo test --workspace` passes 101 tests, with one report-only test ignored. `cargo clippy --workspace` gives no warnings. Two headless runs of seed 2 over 56 days gave the same state hash. The windowed release build ran 150 frames and exited 0. Release size on stable: 229,376 bytes.
+- **Measured** over 56 game days in generated towns of 30 people, sampled every eighth day. Seed 2 (troubled): mood level 38% to 43% throughout, 1 to 4 people outdoors at 19:30, quarrels rising from 3 to 12 a day as irritability rose from 20% to 41%. Seed 6 (calm): mood level 24% to 29%, 4 to 8 people outdoors at 19:30, 3 to 8 quarrels a day. The agent's table for seeds 1 to 6 gives mean levels between 24% and 41% that hold in both halves of the run.
+- This closes the two weak points recorded after wave 3: moods no longer fade to one common level, and an emptier evening is a lasting sign of a tense town.
+- **Deviations the agent reported:** the rule that a trouble must end when strain is above 30 points uses the mean of the three parts; gaps between strain events are 6 to 14 days where the packet said 6 to 10 on average.
+- **Limits:** evenings are quiet everywhere (at most 8 of 30 people out at 19:30 even in the calm town), which may be too empty to look alive. Whether a visitor reads the mood from the screen alone has not been tried with a person. Sound is not used. The tension of the player, groups and the world mind belong to later milestones.
+- **Cost of the four waves:** eleven agent runs (nine on the mid-size model, one on the smallest, one resumed for tuning), about 910,000 tokens on their side in total. No run without delegation was made to compare against.
+
 ## 2026-12-14: M0, wave 3: tension that changes behaviour
 
 - One smaller agent built the packet in [docs/m0-wave3.md](docs/m0-wave3.md) inside `crates/sim`: the locality's mood is now a slow mind of its own with a memory of about three days; every town starts with a drawn past (calm, uneasy or troubled); news of an incident travels in contact and is forgotten after three days; people grow used to repeated incidents; a tense town has more incidents; and tension changes behaviour (staying in for social slots and errands, hurrying, keeping away from the stranger).
