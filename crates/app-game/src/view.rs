@@ -107,8 +107,10 @@ pub fn game(c: &mut Canvas, g: &Game) {
     }
 
     for b in &g.bubbles {
-        if g.sim.bodies()[b.who.index()].inside.is_none() {
-            let (x, y) = g.feet(b.who);
+        let (x, y) = g.feet(b.who);
+        // A speaker who went indoors or walked off the screen takes the bubble along.
+        let seen = (0..W).contains(&(x - cam_x)) && (0..H + t).contains(&(y - cam_y));
+        if seen && g.sim.bodies()[b.who.index()].inside.is_none() {
             ui::bubble(c, x - cam_x, y - cam_y - t * 23 / 16, &b.text);
         }
     }
@@ -160,14 +162,16 @@ fn activity(a: Activity) -> &'static str {
 /// The developer's view of what the faces are meant to convey.
 fn overlay(c: &mut Canvas, g: &Game) {
     let (x, y, w) = (W - 204, 28, 200);
-    ui::panel(c, x, y, w, 196);
+    ui::panel(c, x, y, w, 208);
     let mood = g.sim.mood();
     c.text(x + 8, y + 6, "town mood", pal::INK, 1);
     ui::meter(c, x + 8, y + 18, "anxiety", mood.anxiety.0);
     ui::meter(c, x + 8, y + 32, "irritab.", mood.irritability.0);
     ui::meter(c, x + 8, y + 46, "suspicion", mood.suspicion.0);
     let outdoors = g.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
-    c.text(x + 8, y + 62, &format!("{} of {} outdoors", outdoors, g.sim.bodies().len()), pal::INK, 1);
+    let world = percent(g.sim.world_mood().level());
+    let counts = format!("world {}%  outdoors {}/{}", world, outdoors, g.sim.bodies().len());
+    c.text(x + 8, y + 62, &counts, pal::INK, 1);
     if let Some(who) = g.nearest() {
         let person = g.sim.world().person(who);
         let tension = g.sim.tension(who);
@@ -179,9 +183,18 @@ fn overlay(c: &mut Canvas, g: &Game) {
         ui::meter(c, x + 8, y + 134, "suspicion", tension.suspicion.0);
         let n = percent(person.temperament.neuroticism);
         c.text(x + 8, y + 150, &format!("neuroticism {n}%"), pal::INK, 1);
+        let mut groups = String::from("groups");
+        for id in g.sim.groups_of(who) {
+            let kind = match g.sim.groups()[id.index()].kind {
+                sim::GroupKind::Household => "home",
+                sim::GroupKind::Crew => "crew",
+            };
+            groups.push_str(&format!(" {} {}%", kind, percent(g.sim.group_mood(id).level())));
+        }
+        c.text(x + 8, y + 162, &groups, pal::INK, 1);
     } else {
         c.text(x + 8, y + 80, "nobody within reach", pal::INK, 1);
     }
-    c.text(x + 8, y + 168, "F1 palette  F2 overlay", pal::INK, 1);
-    c.text(x + 8, y + 180, "F3 fright   F4 fast", pal::INK, 1);
+    c.text(x + 8, y + 180, "F1 palette  F2 overlay", pal::INK, 1);
+    c.text(x + 8, y + 192, "F3 fright   F4 fast", pal::INK, 1);
 }

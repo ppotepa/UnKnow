@@ -7,7 +7,7 @@ mod tests;
 
 use std::collections::{BTreeMap, VecDeque};
 
-use kernel::{chance, decay_toward, draw_below, stream, GameTime, Hash64, PersonId, PlaceId, Unit};
+use kernel::{chance, decay_toward, draw_below, stream, GameTime, GroupId, Hash64, PersonId, PlaceId, Unit};
 use world::{Activity, Pos, Tension, World};
 
 use path::{bfs, center, hash_pos, spot, tile_of};
@@ -74,6 +74,24 @@ pub enum Happening {
     News { from: PersonId, to: PersonId },
     /// A lasting trouble began (`rising`) or ended.
     Strain { rising: bool },
+    /// News from outside moved the mood of the world, up (`rising`) or down.
+    Tidings { rising: bool },
+}
+
+/// What binds a group together.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum GroupKind {
+    Household,
+    Crew,
+}
+
+/// A set of people with a shared mind.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Group {
+    pub id: GroupId,
+    pub kind: GroupKind,
+    pub place: PlaceId,
+    pub members: Vec<PersonId>,
 }
 
 /// What kind of shock hit.
@@ -92,6 +110,8 @@ enum Event {
     Incident { n: u64 },
     Relief { day: u64 },
     Strain { n: u64 },
+    Tidings { n: u64 },
+    WorldDay { day: u64 },
 }
 
 #[derive(Clone, Debug)]
@@ -137,6 +157,12 @@ pub struct Sim {
     hurry: Vec<bool>,
     strain: Tension,
     strain_on: bool,
+    groups: Vec<Group>,
+    group_moods: Vec<Tension>,
+    member_of: Vec<Vec<usize>>,
+    world_mood: Tension,
+    tidings_on: bool,
+    contact_on: bool,
 }
 
 fn lerp_t(a: Tension, b: Tension, t: Unit) -> Tension {
@@ -243,7 +269,37 @@ impl Sim {
             }
         }
         let mood = add_capped(mean_rest, strain);
+        let mut groups = Vec::new();
+        for (kind, pick) in [(GroupKind::Household, true), (GroupKind::Crew, false)] {
+            for place in &world.places {
+                let members: Vec<PersonId> = world
+                    .people
+                    .iter()
+                    .filter(|p| (if pick { p.home } else { p.work }) == place.id)
+                    .map(|p| p.id)
+                    .collect();
+                if members.len() >= 2 {
+                    groups.push(Group { id: GroupId(groups.len() as u32), kind, place: place.id, members });
+                }
+            }
+        }
+        let mut member_of = vec![Vec::new(); n];
+        for (g, group) in groups.iter().enumerate() {
+            for m in &group.members {
+                member_of[m.index()].push(g);
+            }
+        }
+        let mut world_mood = Tension::ZERO;
+        for part in 0..3 {
+            *part_of(&mut world_mood, part) = pts(10 + draw_below(seed, stream::AFFECT, 9500, part as u64, 0, 26));
+        }
         let mut sim = Sim {
+            groups,
+            group_moods: Vec::new(),
+            member_of,
+            world_mood,
+            tidings_on: true,
+            contact_on: true,
             tension: world.people.iter().map(|p| lerp_t(p.rest, mood, pct(50))).collect(),
             mean_rest,
             recs: Vec::new(),
@@ -267,7 +323,10 @@ impl Sim {
             out: Vec::new(),
             world,
         };
+        sim.group_moods = (0..sim.groups.len()).map(|g| sim.group_mean(g)).collect();
         sim.push(start + CONTACT_EVERY, Event::Contact);
+        sim.schedule_tidings(0);
+        sim.push(12 * GameTime::HOUR, Event::WorldDay { day: 0 });
         sim.push(start + MOOD_EVERY, Event::Mood);
         sim.schedule_incident(0);
         sim.schedule_strain(0);
@@ -309,6 +368,55 @@ impl Sim {
         self.evaluate(who.index(), self.now.0)
     }
 
+    /// The groups, in a fixed order: households first, then crews.
+    pub fn groups(&self) -> &[Group] {
+        &self.groups
+    }
+
+    /// The mood of a group's shared mind.
+    pub fn group_mood(&self, id: GroupId) -> Tension {
+        self.group_moods[id.index()]
+    }
+
+    /// The groups a person belongs to.
+    pub fn groups_of(&self, who: PersonId) -> Vec<GroupId> {
+        self.member_of[who.index()].iter().map(|&g| self.groups[g].id).collect()
+    }
+
+    /// The mood of the world beyond this locality.
+    pub fn world_mood(&self) -> Tension {
+        self.world_mood
+    }
+
+    /// Sets the world mood, each part kept between 0 and 1.
+    pub fn set_world_mood(&mut self, mood: Tension) {
+        self.world_mood = mood;
+    }
+
+    /// Switches tidings from afar on or off.
+    pub fn set_tidings(&mut self, on: bool) {
+        self.tidings_on = on;
+    }
+
+    /// Switches the contact pass (people meeting each other) on or off.
+    pub fn set_contact(&mut self, on: bool) {
+        self.contact_on = on;
+    }
+
+    /// Sets a person's tension, as of now.
+    pub fn set_tension(&mut self, who: PersonId, t: Tension) {
+        self.tension[who.index()] = t;
+        self.stamp[who.index()] = self.now.0;
+    }
+
+    /// The mean of the current tensions of a group's members.
+    fn group_mean(&self, g: usize) -> Tension {
+        let members = &self.groups[g].members;
+        let n = members.len() as u64;
+        let mean = |f: fn(&Tension) -> Unit| Unit((members.iter().map(|m| f(&self.tension[m.index()]).0 as u64).sum::<u64>() / n) as u16);
+        Tension { anxiety: mean(|t| t.anxiety), irritability: mean(|t| t.irritability), suspicion: mean(|t| t.suspicion) }
+    }
+
     /// The locality's mood: the mind of the place.
     pub fn mood(&self) -> Tension {
         self.mood
@@ -337,7 +445,7 @@ impl Sim {
 
     /// Where the mood rests: the people's mean rest plus the strain.
     fn rest_target(&self) -> Tension {
-        add_capped(self.mean_rest, self.strain)
+        lerp_t(add_capped(self.mean_rest, self.strain), self.world_mood, pct(15))
     }
 
     /// Sets the locality's mood and moves everybody to their resting level for it.
@@ -398,6 +506,16 @@ impl Sim {
             self.known[i].push((id, self.now.0));
             self.jolt(i, kind, gain);
             if gain >= pct(25) {
+                for k in 0..self.member_of[i].len() {
+                    let g = self.member_of[i][k];
+                    let gm = &mut self.group_moods[g];
+                    let part = match kind {
+                        ShockKind::Fright => &mut gm.anxiety,
+                        ShockKind::Insult => &mut gm.irritability,
+                        ShockKind::Theft => &mut gm.suspicion,
+                    };
+                    *part = Unit(part.0.saturating_add(gain.mul(pct(10)).0).min(MOOD_CAP));
+                }
                 self.out.push(Happening::Startle { who: PersonId(i as u32) });
             }
         }
@@ -441,6 +559,10 @@ impl Sim {
                 h.u64(*a).u64(*t);
             }
         }
+        h.u8(self.tidings_on as u8).u8(self.contact_on as u8);
+        for t in self.group_moods.iter().chain(std::iter::once(&self.world_mood)) {
+            h.u16(t.anxiety.0).u16(t.irritability.0).u16(t.suspicion.0);
+        }
         h.u16(self.mood.anxiety.0).u16(self.mood.irritability.0).u16(self.mood.suspicion.0);
         for ((t, s), e) in &self.queue {
             h.u64(*t).u64(*s);
@@ -451,6 +573,8 @@ impl Sim {
                 Event::Incident { n } => h.u8(4).u64(*n),
                 Event::Relief { day } => h.u8(5).u64(*day),
                 Event::Strain { n } => h.u8(6).u64(*n),
+                Event::Tidings { n } => h.u8(7).u64(*n),
+                Event::WorldDay { day } => h.u8(8).u64(*day),
             };
         }
         for t in &self.last_quarrel {
@@ -501,6 +625,11 @@ impl Sim {
                 }
                 Event::Incident { n } => self.incident(n),
                 Event::Strain { n } => self.strain_event(n),
+                Event::Tidings { n } => self.tidings(n),
+                Event::WorldDay { day } => {
+                    self.world_mood = lerp_t(self.world_mood, self.mood, pct(2));
+                    self.push((day + 1) * GameTime::DAY + 12 * GameTime::HOUR, Event::WorldDay { day: day + 1 });
+                }
                 Event::Relief { day } => {
                     self.relief();
                     self.push((day + 1) * GameTime::DAY + 20 * GameTime::HOUR, Event::Relief { day: day + 1 });
@@ -603,7 +732,15 @@ impl Sim {
     }
 
     fn resting(&self, i: usize) -> Tension {
-        lerp_t(self.world.people[i].rest, self.mood, pct(50))
+        let base = lerp_t(self.world.people[i].rest, self.mood, pct(50));
+        let gs = &self.member_of[i];
+        if gs.is_empty() {
+            return base;
+        }
+        let k = gs.len() as u32;
+        let mean = |f: fn(&Tension) -> Unit| Unit((gs.iter().map(|&g| f(&self.group_moods[g]).0 as u32).sum::<u32>() / k) as u16);
+        let gm = Tension { anxiety: mean(|t| t.anxiety), irritability: mean(|t| t.irritability), suspicion: mean(|t| t.suspicion) };
+        lerp_t(base, gm, pct(25))
     }
 
     fn evaluate(&self, i: usize, at: u64) -> Tension {
@@ -647,6 +784,10 @@ impl Sim {
             suspicion: back(m.suspicion, rest.suspicion),
         };
         self.mood = lerp_t(moved, target, Unit((PULL * 65535 / 1000) as u16));
+        for g in 0..self.groups.len() {
+            let mean = self.group_mean(g);
+            self.group_moods[g] = lerp_t(self.group_moods[g], mean, pct(10));
+        }
     }
 
     fn near(&self, i: usize, j: usize) -> bool {
@@ -660,6 +801,9 @@ impl Sim {
 
     fn contact_pass(&mut self) {
         self.settle_all();
+        if !self.contact_on {
+            return;
+        }
         self.forget();
         let now = self.now.0;
         let seed = self.world.params.seed;
@@ -835,6 +979,27 @@ impl Sim {
         let seed = self.world.params.seed;
         let gap = 6 * GameTime::DAY + draw_below(seed, stream::AFFECT, n, 20, 2, (8 * GameTime::DAY) as u32) as u64;
         self.push(self.now.0 + gap, Event::Strain { n: n + 1 });
+    }
+
+    /// Queues the next tidings from afar, 10 to 20 days away.
+    fn schedule_tidings(&mut self, n: u64) {
+        let seed = self.world.params.seed;
+        let gap = 10 * GameTime::DAY + draw_below(seed, stream::AFFECT, n, 40, 3, (10 * GameTime::DAY) as u32) as u64;
+        self.push(self.now.0 + gap, Event::Tidings { n: n + 1 });
+    }
+
+    /// News from outside moves one part of the world mood.
+    fn tidings(&mut self, n: u64) {
+        let seed = self.world.params.seed;
+        if self.tidings_on {
+            let part = draw_below(seed, stream::AFFECT, n, 41, 3, 3);
+            let rising = draw_below(seed, stream::AFFECT, n, 42, 3, 2) == 0;
+            let by = ((5 + draw_below(seed, stream::AFFECT, n, 43, 3, 11)) * 655) as u16;
+            let p = part_of(&mut self.world_mood, part);
+            *p = Unit(if rising { p.0.saturating_add(by) } else { p.0.saturating_sub(by) }.clamp(pct(3).0, pct(80).0));
+            self.out.push(Happening::Tidings { rising });
+        }
+        self.schedule_tidings(n);
     }
 
     /// A lasting trouble starts or ends.

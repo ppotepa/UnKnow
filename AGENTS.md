@@ -23,3 +23,4 @@ The owner's rule of 2026-12-13: one coordinator owns the task and hands the buil
 - A worker runs only its own crate's tests (`cargo test -p <crate>`), with its own target folder if builds collide.
 - A worker's report is at most 150 words: files, deviations from the packet, tests run with totals, anything left undone. No questions back.
 - Use the cheapest model that can do the packet: small models for tables, fixtures and documents, stronger ones for unsafe code, numerics and integration.
+- The coordinator's own turns are the largest cost, because each one re-reads its whole context. Prefer few turns and larger packets, prepare the joining code while workers run, and do not take a turn only to report status.

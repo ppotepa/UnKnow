@@ -57,5 +57,6 @@ fn main() {
             percent(m.level())
         );
     }
+    println!("groups {} world mood level {}%", sim.groups().len(), percent(sim.world_mood().level()));
     println!("state hash {:016x}", sim.hash());
 }

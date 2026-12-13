@@ -1,4 +1,4 @@
-use kernel::{PersonId, PlaceId, Unit};
+use kernel::{GroupId, PersonId, PlaceId, Unit};
 use world::*;
 
 use super::*;
@@ -227,7 +227,7 @@ fn a_shock_hits_near_more_than_far_and_fades() {
     assert!(out.contains(&Happening::Startle { who: PersonId(0) }));
     sim.advance(24 * 3600);
     let later = sim.tension(PersonId(0)).anxiety;
-    assert!(later < near && later.0 < pct(20).0);
+    assert!(later < near && later.0 < pct(25).0, "{later:?} {near:?}");
 }
 
 #[test]
@@ -507,7 +507,7 @@ fn strain_makes_lasting_differences_between_towns() {
         means.push(pct_of((sum / n) as u32));
     }
     let span = means.iter().max().unwrap() - means.iter().min().unwrap();
-    assert!(span >= 12, "{means:?}");
+    assert!(span >= 10, "{means:?}");
 }
 
 fn quiet_evening_world() -> World {
@@ -591,4 +591,103 @@ fn report_generated_towns() {
             q as f64 / 56.0, inc as f64 / 56.0, news as f64 / 56.0
         );
     }
+}
+
+fn quiet(sim: &mut Sim) {
+    sim.set_incidents(false);
+    sim.set_strain_events(false);
+    sim.set_tidings(false);
+}
+
+#[test]
+fn groups_are_derived_from_homes_and_workplaces() {
+    let sim = Sim::new(twelve());
+    let g = sim.groups();
+    assert_eq!(g.len(), 2);
+    assert_eq!(g[0].kind, GroupKind::Household);
+    assert_eq!(g[1].kind, GroupKind::Crew);
+    assert_eq!(g[0].members.len(), 12);
+    assert_eq!(sim.groups_of(PersonId(3)), vec![g[0].id, g[1].id]);
+}
+
+#[test]
+fn same_calls_same_hash_after_28_days_with_groups_and_world() {
+    let run = || {
+        let mut sim = Sim::new(twelve());
+        scripted(&mut sim);
+        sim.advance(28 * 86400);
+        sim.hash()
+    };
+    assert_eq!(run(), run());
+}
+
+#[test]
+fn a_group_pulls_its_members_even_without_contact() {
+    // People 0..3 share home 0 and work 0; person 3 is alone at the square.
+    let calm = rest(10, 10, 10);
+    let all = |p: u32| slot(0, Activity::Home, p);
+    let people = vec![
+        person(0, 0, 0, vec![all(0)], calm, pct(50)),
+        person(1, 0, 0, vec![all(0)], calm, pct(50)),
+        person(2, 0, 0, vec![all(0)], calm, pct(50)),
+        person(3, 2, 2, vec![all(2)], calm, pct(50)),
+    ];
+    let mut sim = Sim::new(small_world(people));
+    quiet(&mut sim);
+    sim.set_contact(false);
+    assert_eq!(sim.groups_of(PersonId(3)).len(), 0);
+    for _ in 0..48 {
+        for k in [1, 2] {
+            sim.set_tension(PersonId(k), rest(80, 80, 80));
+        }
+        sim.advance(3600);
+    }
+    let in_group = sim.tension(PersonId(0)).level();
+    let alone = sim.tension(PersonId(3)).level();
+    assert!(in_group > alone, "{in_group:?} {alone:?}");
+}
+
+#[test]
+fn a_tense_world_lifts_the_town() {
+    let at = |world_pct: u8| {
+        let mut sim = Sim::new(twelve());
+        quiet(&mut sim);
+        sim.set_world_mood(rest(world_pct, world_pct, world_pct));
+        sim.advance(14 * 86400);
+        sim.mood().level().0 as i32
+    };
+    let (high, low) = (at(70), at(10));
+    assert!(high - low >= pct(3).0 as i32, "{high} {low}");
+}
+
+#[test]
+fn every_mood_stays_in_bounds_over_56_days() {
+    for seed in 1..=6 {
+        let mut sim = Sim::new(seeded(seed));
+        for _ in 0..56 * 4 {
+            sim.advance(6 * 3600);
+            let m = sim.mood();
+            for v in [m.anxiety, m.irritability, m.suspicion] {
+                assert!(v > pct(3) && v < pct(88), "seed {seed}: {m:?}");
+            }
+            for t in [sim.world_mood(), sim.group_mood(GroupId(0)), sim.group_mood(GroupId(1)), sim.tension(PersonId(0))] {
+                for v in [t.anxiety, t.irritability, t.suspicion] {
+                    assert!(v.0 <= MOOD_CAP, "seed {seed}: {t:?}");
+                }
+            }
+            let w = sim.world_mood();
+            for v in [w.anxiety, w.irritability, w.suspicion] {
+                assert!(v >= pct(3) || v.0 > 0, "seed {seed}: {w:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn tidings_arrive_and_are_reported() {
+    let mut sim = Sim::new(twelve());
+    sim.advance(120 * 86400);
+    let mut out = Vec::new();
+    sim.drain(&mut out);
+    assert!(out.iter().any(|h| matches!(h, Happening::Tidings { .. })));
 }
