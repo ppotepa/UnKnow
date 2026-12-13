@@ -2,6 +2,15 @@
 
 What was done in this project, newest first.
 
+## 2026-12-13: M0, wave 1: a window and a walker
+
+- The coordinator wrote the workspace, the ports in `crates/platform` and the work packets in [docs/m0-wave1.md](docs/m0-wave1.md). Three smaller agents built one crate each in parallel: `kernel` (fixed point, game time, ids, counter-based random draws, hashing), `platform-win32` (window, input, clock, audio, file storage) and `present` (canvas, an 8×8 font of our own, three palettes).
+- The coordinator wrote `app-game`: endless terrain that is a pure function of the seed, a walker drawn as rows of rectangles, collision, a status strip, palette switching on F1, and the options `--seed`, `--tile`, `--scale`, `--palette`, `--frames` and `--shot`.
+- **Checked:** `cargo test --workspace` passes 49 tests (kernel 27, present 13, app-game 5, platform-win32 4). `cargo clippy --workspace` gives no warnings. The game ran windowed for 90 frames in the debug build and 60 in the release build and exited 0. Two frames written with `--shot` were looked at: tile 32 with the daylight palette and tile 16 with the dusk palette, and the terrain, the walker and the text were readable in both.
+- **Size:** the release build on the stable toolchain is 136,192 bytes (`sh scripts/size.sh`). It links the C runtime dynamically.
+- **Not checked:** nobody has played it by hand yet, so key handling in a real session, resizing and sound are untested beyond the adapter's own smoke run. The font's digits and punctuation were seen only in the status strip.
+- Known gaps: the window does not release held keys when it loses focus; the game stops while the window is being dragged.
+
 ## 2026-12-13 (later): the owner's answers
 
 - The repository stays local. The size target is about 500 KB and approximate for now, so builds report the size and warn, and do not fail. How the release is built is deferred.

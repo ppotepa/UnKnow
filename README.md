@@ -27,6 +27,19 @@ A small top-down 2D role-playing game in which people live their own lives, form
 | Architecture | ports and adapters, SOLID |
 | Determinism | same seed and inputs give the same world |
 
-## Next
+## Run it
 
-Milestone M0, the walkable mock, described in [FOUNDATION.md, section 17](docs/FOUNDATION.md#17-roadmap). The proposals still awaiting the owner are in [section 19.2](docs/FOUNDATION.md#192-proposed-here-for-the-owner-to-confirm). None of them blocks M0.
+```
+cargo run -p app-game                 # walk with the arrows or W, A, S, D; F1 switches the palette
+cargo run -p app-game -- --seed 7 --tile 16
+cargo test --workspace
+sh scripts/size.sh                    # release build and its size against the target
+```
+
+Options: `--seed N`, `--tile N` (16 to 64), `--scale N` (window size), `--palette N`, `--frames N` (exit after N frames), `--shot file.bmp` (write one frame without opening a window).
+
+## Status
+
+Milestone M0, the walkable mock ([FOUNDATION.md, section 17](docs/FOUNDATION.md#17-roadmap)), is under way. Done: a window, generated terrain, a walker, palettes, 136 KB release build. Next in M0: a generated locality with buildings, people with daily routines, the event queue, tension, faces and barks, and the developer overlay. [LOG.md](LOG.md) has the details.
+
+The proposals still awaiting the owner are in [section 19.2](docs/FOUNDATION.md#192-proposed-here-for-the-owner-to-confirm). None of them blocks M0.
