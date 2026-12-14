@@ -1,0 +1,137 @@
+//! Game time in whole seconds.
+
+/// The four seasons.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+pub enum Season {
+    /// First season.
+    Spring,
+    /// Second season.
+    Summer,
+    /// Third season.
+    Autumn,
+    /// Fourth season.
+    Winter,
+}
+
+/// Game seconds since the world began; day 0 is the first day of spring, year 0.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Default)]
+pub struct GameTime(pub u64);
+
+impl GameTime {
+    /// Seconds in a minute.
+    pub const MINUTE: u64 = 60;
+    /// Seconds in an hour.
+    pub const HOUR: u64 = 60 * Self::MINUTE;
+    /// Seconds in a day.
+    pub const DAY: u64 = 24 * Self::HOUR;
+    /// Days in a season.
+    pub const DAYS_PER_SEASON: u64 = 28;
+    /// Seasons in a year.
+    pub const SEASONS: u64 = 4;
+    /// Seconds in a year.
+    pub const YEAR: u64 = Self::DAY * Self::DAYS_PER_SEASON * Self::SEASONS;
+
+    /// Days since the world began.
+    pub const fn day(self) -> u64 {
+        self.0 / Self::DAY
+    }
+
+    /// Hour of the day, 0 to 23.
+    pub const fn hour(self) -> u32 {
+        (self.second_of_day() / Self::HOUR) as u32
+    }
+
+    /// Minute of the hour, 0 to 59.
+    pub const fn minute(self) -> u32 {
+        (self.0 % Self::HOUR / Self::MINUTE) as u32
+    }
+
+    /// Second of the day, 0 to 86399.
+    pub const fn second_of_day(self) -> u64 {
+        self.0 % Self::DAY
+    }
+
+    /// Day within the season, 0 to 27.
+    pub const fn day_of_season(self) -> u32 {
+        (self.day() % Self::DAYS_PER_SEASON) as u32
+    }
+
+    /// The current season.
+    pub const fn season(self) -> Season {
+        match self.day() / Self::DAYS_PER_SEASON % Self::SEASONS {
+            0 => Season::Spring,
+            1 => Season::Summer,
+            2 => Season::Autumn,
+            _ => Season::Winter,
+        }
+    }
+
+    /// Years since the world began.
+    pub const fn year(self) -> u64 {
+        self.0 / Self::YEAR
+    }
+
+    /// This time moved forward by `seconds`, saturating.
+    pub const fn plus(self, seconds: u64) -> GameTime {
+        GameTime(self.0.saturating_add(seconds))
+    }
+
+    /// Seconds elapsed since `earlier`, zero if `earlier` is later.
+    pub const fn since(self, earlier: GameTime) -> u64 {
+        self.0.saturating_sub(earlier.0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn constants() {
+        assert_eq!(GameTime::DAY, 86_400);
+        assert_eq!(GameTime::YEAR, 86_400 * 112);
+        assert_eq!(GameTime::DAYS_PER_SEASON, 28);
+        assert_eq!(GameTime::SEASONS, 4);
+    }
+
+    #[test]
+    fn origin() {
+        let t = GameTime(0);
+        assert_eq!((t.day(), t.hour(), t.minute(), t.year()), (0, 0, 0, 0));
+        assert_eq!(t.season(), Season::Spring);
+        assert_eq!(t.day_of_season(), 0);
+    }
+
+    #[test]
+    fn fields() {
+        let t = GameTime(GameTime::DAY * 30 + 5 * GameTime::HOUR + 7 * GameTime::MINUTE + 9);
+        assert_eq!(t.day(), 30);
+        assert_eq!(t.hour(), 5);
+        assert_eq!(t.minute(), 7);
+        assert_eq!(t.second_of_day(), 5 * 3600 + 7 * 60 + 9);
+        assert_eq!(t.day_of_season(), 2);
+        assert_eq!(t.season(), Season::Summer);
+    }
+
+    #[test]
+    fn seasons_and_year_wrap() {
+        let at = |d: u64| GameTime(d * GameTime::DAY);
+        assert_eq!(at(27).season(), Season::Spring);
+        assert_eq!(at(56).season(), Season::Autumn);
+        assert_eq!(at(84).season(), Season::Winter);
+        assert_eq!(at(111).season(), Season::Winter);
+        assert_eq!(at(111).day_of_season(), 27);
+        assert_eq!(at(112).season(), Season::Spring);
+        assert_eq!(at(112).year(), 1);
+        assert_eq!(at(111).year(), 0);
+    }
+
+    #[test]
+    fn plus_and_since() {
+        let a = GameTime(100);
+        assert_eq!(a.plus(50), GameTime(150));
+        assert_eq!(GameTime(u64::MAX).plus(1), GameTime(u64::MAX));
+        assert_eq!(GameTime(150).since(a), 50);
+        assert_eq!(a.since(GameTime(150)), 0);
+    }
+}

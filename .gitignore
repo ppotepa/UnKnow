@@ -1,0 +1,9 @@
+target/
+target-*/
+*.exe
+*.pdb
+/saves/
+/logs/
+/data/
+.codegraph/
+/scripts/__pycache__/

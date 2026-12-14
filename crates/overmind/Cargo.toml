@@ -1,0 +1,17 @@
+[package]
+name = "overmind"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+reference-standing = []
+
+[dependencies]
+kernel = { path = "../kernel" }
+world = { path = "../world" }
+talk = { path = "../talk" }
+know = { path = "../know" }
+
+[dev-dependencies]
+genesis = { path = "../genesis" }

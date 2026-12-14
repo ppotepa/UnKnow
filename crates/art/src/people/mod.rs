@@ -1,0 +1,192 @@
+//! People: one description, drawn as a figure in the world (four facings, a walk) and as a portrait.
+//! What a person holds, wears on the head and wears on the body shows on both.
+
+pub mod equip;
+pub mod figure;
+pub mod head;
+pub mod portrait;
+pub mod torso;
+
+use crate::cell::{Cell, Dice};
+use present::palette as p;
+
+/// How broad a person is built.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Build {
+    Slight,
+    Average,
+    Stocky,
+}
+
+/// A person's age band.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Age {
+    Child,
+    Adult,
+    Old,
+}
+
+/// How the hair is worn.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum HairStyle {
+    Bald,
+    Short,
+    Long,
+    Tied,
+    Curly,
+}
+
+/// The kind of garment worn on the body.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Clothing {
+    Tunic,
+    Coat,
+    Dress,
+    Robe,
+}
+
+/// What is held in the hand.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Held {
+    Nothing,
+    Axe,
+    Spear,
+    Knife,
+    Bow,
+    Basket,
+}
+
+/// What is worn on the head.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum HeadWear {
+    Bare,
+    Hat,
+    Helmet,
+    Hood,
+}
+
+/// What is worn over the garment.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum BodyWear {
+    Nothing,
+    Jerkin,
+    Mail,
+}
+
+/// Which way a figure faces.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Facing {
+    Down,
+    Up,
+    Left,
+    Right,
+}
+
+/// The four facings.
+pub const FACINGS: [Facing; 4] = [Facing::Down, Facing::Up, Facing::Left, Facing::Right];
+
+/// Everything that decides how one person looks.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Person {
+    pub build: Build,
+    pub age: Age,
+    /// Skin tone, 0 to 3.
+    pub skin: u8,
+    pub hair_style: HairStyle,
+    /// Hair colour, 0 to 7.
+    pub hair: u8,
+    pub beard: bool,
+    pub clothing: Clothing,
+    /// Cloth colour, 0 to 7.
+    pub cloth: u8,
+    pub held: Held,
+    pub head: HeadWear,
+    /// Colour of a hat or hood, 0 to 7.
+    pub head_color: u8,
+    pub body: BodyWear,
+}
+
+impl Person {
+    /// A person made entirely from a seed.
+    pub fn from_seed(seed: u64) -> Person {
+        let mut d = Dice::new(seed, 40);
+        let age = d.pick(&[Age::Child, Age::Adult, Age::Adult, Age::Adult, Age::Adult, Age::Old]);
+        let clothing = d.pick(&[Clothing::Tunic, Clothing::Tunic, Clothing::Coat, Clothing::Dress, Clothing::Dress, Clothing::Robe]);
+        let hair = match age {
+            Age::Old => 6 + d.below(2) as u8,
+            _ => d.below(6) as u8,
+        };
+        let adult = age != Age::Child;
+        Person {
+            build: d.pick(&[Build::Slight, Build::Average, Build::Average, Build::Stocky]),
+            age,
+            skin: d.below(4) as u8,
+            hair_style: d.pick(&[HairStyle::Bald, HairStyle::Short, HairStyle::Short, HairStyle::Long, HairStyle::Tied, HairStyle::Curly]),
+            hair,
+            beard: adult && matches!(clothing, Clothing::Tunic | Clothing::Coat | Clothing::Robe) && d.chance(2, 5),
+            clothing,
+            cloth: d.below(8) as u8,
+            held: if adult { d.pick(&[Held::Nothing, Held::Nothing, Held::Axe, Held::Spear, Held::Knife, Held::Bow, Held::Basket]) } else { Held::Nothing },
+            head: d.pick(&[HeadWear::Bare, HeadWear::Bare, HeadWear::Hat, HeadWear::Helmet, HeadWear::Hood]),
+            head_color: d.below(8) as u8,
+            body: if adult { d.pick(&[BodyWear::Nothing, BodyWear::Nothing, BodyWear::Jerkin, BodyWear::Mail]) } else { BodyWear::Nothing },
+        }
+    }
+
+    /// The same person holding what the game's item is, when it is something held.
+    pub fn holding(mut self, item: world::items::Item) -> Person {
+        use world::items::Item;
+        match item {
+            Item::Knife => self.held = Held::Knife,
+            Item::Spear => self.held = Held::Spear,
+            Item::Bow => self.held = Held::Bow,
+            Item::Jerkin => self.body = BodyWear::Jerkin,
+            _ => {}
+        }
+        self
+    }
+
+    /// Skin colour.
+    pub fn skin_color(&self) -> u8 {
+        p::SKIN + self.skin.min(3)
+    }
+
+    /// A darker skin colour for shade.
+    pub fn skin_shade(&self) -> u8 {
+        if self.skin >= 3 {
+            p::TRUNK
+        } else {
+            p::SKIN + self.skin + 1
+        }
+    }
+
+    /// Hair colour.
+    pub fn hair_color(&self) -> u8 {
+        p::HAIR + self.hair.min(7)
+    }
+
+    /// Cloth colour.
+    pub fn cloth_color(&self) -> u8 {
+        p::CLOTH + self.cloth.min(7)
+    }
+
+    /// Darker cloth colour.
+    pub fn cloth_shade(&self) -> u8 {
+        p::CLOTH_DARK + self.cloth.min(7)
+    }
+}
+
+/// The pixel size of a figure's cell for a native tile size: one tile wide, one and a half high.
+pub fn figure_size(size: i32) -> (i32, i32) {
+    (size, size * 3 / 2)
+}
+
+/// The figure of a person in the world.
+pub fn figure(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -> Cell {
+    figure::draw(person, facing, step, seed, size)
+}
+
+/// The portrait of a person, `size` pixels square.
+pub fn portrait(person: &Person, seed: u64, size: i32) -> Cell {
+    portrait::draw(person, seed, size)
+}

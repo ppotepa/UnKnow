@@ -1,0 +1,11 @@
+[package]
+name = "art"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+kernel = { path = "../kernel" }
+world = { path = "../world" }
+present = { path = "../present" }
+platform = { path = "../platform" }

@@ -1,0 +1,15 @@
+[package]
+name = "sim"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+reference-step = []
+
+[dependencies]
+kernel = { path = "../kernel" }
+world = { path = "../world" }
+
+[dev-dependencies]
+genesis = { path = "../genesis" }

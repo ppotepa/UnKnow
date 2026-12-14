@@ -1,0 +1,32 @@
+# Route C of the UI study (docs/ui-study.md): an interface layer of our own on top of
+# present::Canvas, with no external crates. Not part of the game; outside the workspace.
+[package]
+name = "ui-pane"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[lib]
+name = "pane"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ui-pane"
+path = "src/main.rs"
+
+[[bin]]
+name = "ui-mock"
+path = "src/mock.rs"
+
+[dependencies]
+platform = { path = "../../crates/platform" }
+present = { path = "../../crates/present" }
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

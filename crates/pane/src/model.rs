@@ -1,0 +1,71 @@
+//! What each widget is given to draw: plain data, already in words.
+//! No game types and no ids of the world. The chat and the hints have their own
+//! modules (`chat`, `hints`) and are given as they are.
+
+/// The status strip: where, when, how the character is, what they carry.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Status {
+    pub place: String,
+    pub day: u32,
+    pub hour: u32,
+    pub minute: u32,
+    /// How the character feels, in a word. The bar shows the same as a length.
+    pub health_word: String,
+    /// 0..=100, drawn as a meter only; never printed as a number.
+    pub health: u8,
+    pub coins: u32,
+}
+
+/// A small picture: a block of palette indexes, `w` wide, `clear` not drawn.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Portrait {
+    pub w: i32,
+    pub px: Vec<u8>,
+    pub clear: u8,
+}
+
+/// The card of whoever or whatever is in the ring.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Focus {
+    pub title: String,
+    /// What is known, one paragraph each.
+    pub lines: Vec<String>,
+    /// Each action with its key, as `hints::prompt` gives them.
+    pub offers: Vec<(char, String)>,
+    pub portrait: Option<Portrait>,
+}
+
+/// One person in the book: the name and what is known of them.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Person {
+    pub name: String,
+    pub known: String,
+}
+
+/// The book: which tab is open and the words of every tab.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Book {
+    /// 0 self, 1 things, 2 people, 3 requests, 4 journal.
+    pub tab: usize,
+    pub self_lines: Vec<String>,
+    pub things: Vec<String>,
+    pub people: Vec<Person>,
+    pub requests: Vec<String>,
+    pub journal: Vec<String>,
+}
+
+/// The bottom of the chat: what can be chosen now, and the line of help under it.
+/// With no options the composer is idle and shows only its hint.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Composer {
+    pub options: Vec<String>,
+    pub chosen: usize,
+    pub hint: String,
+}
+
+/// The prompt by the ring: where the ring is in the frame, and what it offers.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Prompt {
+    pub at: (i32, i32),
+    pub offers: Vec<(char, String)>,
+}

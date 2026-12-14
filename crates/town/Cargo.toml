@@ -1,0 +1,17 @@
+[package]
+name = "town"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+kernel = { path = "../kernel" }
+world = { path = "../world" }
+know = { path = "../know" }
+sim = { path = "../sim" }
+talk = { path = "../talk" }
+overmind = { path = "../overmind" }
+phrase = { path = "../phrase" }
+
+[dev-dependencies]
+genesis = { path = "../genesis" }

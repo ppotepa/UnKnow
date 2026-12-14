@@ -1,0 +1,19 @@
+[package]
+name = "app-headless"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "uknown-headless"
+path = "src/main.rs"
+
+[dependencies]
+kernel = { path = "../kernel" }
+world = { path = "../world" }
+genesis = { path = "../genesis" }
+sim = { path = "../sim" }
+chronicle = { path = "../chronicle" }
+overmind = { path = "../overmind" }
+know = { path = "../know" }
+town = { path = "../town" }

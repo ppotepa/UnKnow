@@ -1,0 +1,396 @@
+//! The world as generated: the map, the places and the people of one locality.
+//!
+//! This crate is data and small pure queries. Generation lives in `genesis`,
+//! and everything that changes over time lives in `sim`.
+#![forbid(unsafe_code)]
+
+use kernel::{Hash64, PersonId, PlaceId, Unit};
+
+/// Inputs of generation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Params {
+    pub seed: u64,
+    /// Tiles along each side of the square map.
+    pub size: u16,
+    /// How many people live in the locality.
+    pub people: u16,
+}
+
+impl Default for Params {
+    fn default() -> Self {
+        Params { seed: 1, size: 96, people: 30 }
+    }
+}
+
+/// A tile position. `x` grows to the east, `y` to the south.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Default)]
+pub struct Pos {
+    pub x: i32,
+    pub y: i32,
+}
+
+impl Pos {
+    pub const fn new(x: i32, y: i32) -> Self {
+        Pos { x, y }
+    }
+
+    /// Steps needed to get from one tile to another when moving along the axes.
+    pub fn steps_to(self, other: Pos) -> u32 {
+        self.x.abs_diff(other.x) + self.y.abs_diff(other.y)
+    }
+}
+
+/// What one tile of the map holds.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(u8)]
+pub enum Tile {
+    Grass,
+    Tuft,
+    Dirt,
+    Path,
+    Water,
+    Tree,
+    Rock,
+    Field,
+    Fence,
+    Wall,
+    Roof,
+    Door,
+    Well,
+    Stall,
+    Bridge,
+}
+
+impl Tile {
+    pub fn walkable(self) -> bool {
+        use Tile::*;
+        matches!(self, Grass | Tuft | Dirt | Path | Field | Door | Bridge)
+    }
+}
+
+/// The tiles of a square map, row by row from the north-west corner.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Map {
+    size: i32,
+    tiles: Vec<Tile>,
+}
+
+impl Map {
+    pub fn new(size: u16, fill: Tile) -> Self {
+        Map { size: size as i32, tiles: vec![fill; size as usize * size as usize] }
+    }
+
+    pub fn size(&self) -> i32 {
+        self.size
+    }
+
+    pub fn contains(&self, p: Pos) -> bool {
+        p.x >= 0 && p.y >= 0 && p.x < self.size && p.y < self.size
+    }
+
+    /// The tile at a position. Everything beyond the edge is forest.
+    pub fn get(&self, p: Pos) -> Tile {
+        if self.contains(p) {
+            self.tiles[(p.y * self.size + p.x) as usize]
+        } else {
+            Tile::Tree
+        }
+    }
+
+    /// Sets a tile. Positions beyond the edge are ignored.
+    pub fn set(&mut self, p: Pos, tile: Tile) {
+        if self.contains(p) {
+            self.tiles[(p.y * self.size + p.x) as usize] = tile;
+        }
+    }
+
+    pub fn walkable(&self, p: Pos) -> bool {
+        self.contains(p) && self.get(p).walkable()
+    }
+}
+
+/// What a place is for.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(u8)]
+pub enum PlaceKind {
+    Home,
+    Farm,
+    Workshop,
+    Store,
+    Tavern,
+    Shrine,
+    Square,
+    Well,
+}
+
+/// A named spot people go to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Place {
+    pub id: PlaceId,
+    pub kind: PlaceKind,
+    pub name: String,
+    /// North-west corner and size of the footprint, in tiles.
+    pub corner: Pos,
+    pub width: i32,
+    pub height: i32,
+    /// The walkable tile where people arrive. For a building it is the door.
+    pub entry: Pos,
+    /// True for a building: whoever arrives goes inside and is not seen.
+    pub indoor: bool,
+}
+
+/// Five broad traits, each from 0 to 1.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Temperament {
+    pub openness: Unit,
+    pub discipline: Unit,
+    pub sociability: Unit,
+    pub warmth: Unit,
+    /// How hard events hit and how slowly calm returns.
+    pub neuroticism: Unit,
+}
+
+/// The three parts of tension, each from 0 to 1.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Tension {
+    pub anxiety: Unit,
+    pub irritability: Unit,
+    pub suspicion: Unit,
+}
+
+/// What a face shows.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(u8)]
+pub enum Expression {
+    Content,
+    Neutral,
+    Worried,
+    Angry,
+    Wary,
+}
+
+impl Tension {
+    pub const ZERO: Tension = Tension { anxiety: Unit::ZERO, irritability: Unit::ZERO, suspicion: Unit::ZERO };
+
+    /// The mean of the three parts.
+    pub fn level(self) -> Unit {
+        Unit(((self.anxiety.0 as u32 + self.irritability.0 as u32 + self.suspicion.0 as u32) / 3) as u16)
+    }
+
+    /// The face that goes with this tension: the strongest part shows once it
+    /// passes 33%, and a mind with every part under 27% looks content. The bounds
+    /// sit where towns actually differ: calm people rest near 20% to 28%, and
+    /// people in a troubled town near 35% to 50%.
+    pub fn expression(self) -> Expression {
+        let (a, i, s) = (self.anxiety.0, self.irritability.0, self.suspicion.0);
+        let top = a.max(i).max(s);
+        if top < Unit::from_percent(27).0 {
+            Expression::Content
+        } else if top < Unit::from_percent(33).0 {
+            Expression::Neutral
+        } else if top == i {
+            Expression::Angry
+        } else if top == a {
+            Expression::Worried
+        } else {
+            Expression::Wary
+        }
+    }
+}
+
+/// How a person looks. Each field indexes a small range the drawing code knows.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Look {
+    /// 0 to 3.
+    pub skin: u8,
+    /// 0 to 7.
+    pub hair: u8,
+    /// 0 to 3: short, long, bald on top, covered.
+    pub hair_style: u8,
+    /// 0 to 7.
+    pub cloth: u8,
+    /// 0 to 2: slight, medium, broad.
+    pub build: u8,
+}
+
+/// What a person is doing in a part of the day.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(u8)]
+pub enum Activity {
+    Sleep,
+    Home,
+    Work,
+    Meal,
+    Social,
+    Errand,
+    Worship,
+}
+
+/// One part of a daily routine: from this minute of the day, do this there.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Slot {
+    /// Minute of the day, 0 to 1439.
+    pub minute: u16,
+    pub activity: Activity,
+    pub place: PlaceId,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Person {
+    pub id: PersonId,
+    pub name: String,
+    /// What they do for a living, as a lower-case noun: "farmer", "smith".
+    pub trade: String,
+    pub age: u8,
+    pub look: Look,
+    pub temperament: Temperament,
+    pub home: PlaceId,
+    pub work: PlaceId,
+    /// Sorted by minute, never empty. A slot lasts until the next one begins.
+    pub routine: Vec<Slot>,
+    /// The tension this person returns to when nothing happens.
+    pub rest: Tension,
+    /// What the person can do.
+    pub sheet: Sheet,
+}
+
+impl Person {
+    /// The slot in force at a minute of the day. Before the first slot of the
+    /// day, the last slot of the previous day still holds.
+    pub fn slot_at(&self, minute: u16) -> Slot {
+        let mut current = *self.routine.last().expect("a routine is never empty");
+        for slot in &self.routine {
+            if slot.minute <= minute {
+                current = *slot;
+            }
+        }
+        current
+    }
+}
+
+/// One generated locality with the land around it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct World {
+    pub params: Params,
+    /// The locality's name.
+    pub name: String,
+    pub map: Map,
+    /// Indexed by `PlaceId`.
+    pub places: Vec<Place>,
+    /// Indexed by `PersonId`.
+    pub people: Vec<Person>,
+    /// Where the beast lairs, in a clearing of the wild. `None` when the town
+    /// has no walkable wild (only small towns have one).
+    pub lair: Option<Pos>,
+    /// The walkable tiles of the wild: paths and clearings in the forest ring,
+    /// outside the built area, sorted by `(y, x)`. The lair is one of them.
+    pub wild: Vec<Pos>,
+}
+
+impl World {
+    pub fn place(&self, id: PlaceId) -> &Place {
+        &self.places[id.index()]
+    }
+
+    pub fn person(&self, id: PersonId) -> &Person {
+        &self.people[id.index()]
+    }
+
+    /// True when the tile is one of the walkable tiles of the wild.
+    pub fn in_wild(&self, p: Pos) -> bool {
+        self.wild.binary_search_by_key(&(p.y, p.x), |q| (q.y, q.x)).is_ok()
+    }
+
+    /// A hash of everything generated. Two worlds are equal when this is equal.
+    pub fn hash(&self) -> u64 {
+        let mut h = Hash64::new();
+        h.u64(self.params.seed).u16(self.params.size).u16(self.params.people);
+        h.bytes(self.name.as_bytes());
+        for tile in &self.map.tiles {
+            h.u8(*tile as u8);
+        }
+        for p in &self.places {
+            h.u8(p.kind as u8).bytes(p.name.as_bytes());
+            h.i32(p.corner.x).i32(p.corner.y).i32(p.width).i32(p.height);
+            h.i32(p.entry.x).i32(p.entry.y).u8(p.indoor as u8);
+        }
+        for p in &self.people {
+            h.bytes(p.name.as_bytes()).bytes(p.trade.as_bytes()).u8(p.age);
+            h.u8(p.look.skin).u8(p.look.hair).u8(p.look.hair_style).u8(p.look.cloth).u8(p.look.build);
+            let t = p.temperament;
+            h.u16(t.openness.0).u16(t.discipline.0).u16(t.sociability.0).u16(t.warmth.0).u16(t.neuroticism.0);
+            h.u32(p.home.index() as u32).u32(p.work.index() as u32);
+            for s in &p.routine {
+                h.u16(s.minute).u8(s.activity as u8).u32(s.place.index() as u32);
+            }
+            h.u16(p.rest.anxiety.0).u16(p.rest.irritability.0).u16(p.rest.suspicion.0);
+            h.bytes(&p.sheet.attributes).bytes(&p.sheet.skills);
+        }
+        match self.lair {
+            Some(l) => h.u8(1).i32(l.x).i32(l.y),
+            None => h.u8(0),
+        };
+        for p in &self.wild {
+            h.i32(p.x).i32(p.y);
+        }
+        h.finish()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn beyond_the_edge_is_forest_and_not_walkable() {
+        let map = Map::new(4, Tile::Grass);
+        assert_eq!(map.get(Pos::new(-1, 0)), Tile::Tree);
+        assert!(!map.walkable(Pos::new(4, 0)));
+        assert!(map.walkable(Pos::new(3, 3)));
+    }
+
+    #[test]
+    fn the_strongest_part_of_tension_shows_on_the_face() {
+        let pct = Unit::from_percent;
+        let t = |a, i, s| Tension { anxiety: pct(a), irritability: pct(i), suspicion: pct(s) };
+        assert_eq!(t(5, 10, 15).expression(), Expression::Content);
+        assert_eq!(t(30, 10, 15).expression(), Expression::Neutral);
+        assert_eq!(t(70, 10, 15).expression(), Expression::Worried);
+        assert_eq!(t(10, 60, 15).expression(), Expression::Angry);
+        assert_eq!(t(10, 20, 55).expression(), Expression::Wary);
+    }
+
+    #[test]
+    fn a_routine_wraps_around_midnight() {
+        let slot = |minute, activity| Slot { minute, activity, place: PlaceId(0) };
+        let person = Person {
+            id: PersonId(0),
+            name: String::new(),
+            trade: String::new(),
+            age: 30,
+            look: Look::default(),
+            temperament: Temperament {
+                openness: Unit::HALF,
+                discipline: Unit::HALF,
+                sociability: Unit::HALF,
+                warmth: Unit::HALF,
+                neuroticism: Unit::HALF,
+            },
+            home: PlaceId(0),
+            work: PlaceId(0),
+            routine: vec![slot(360, Activity::Work), slot(1320, Activity::Sleep)],
+            rest: Tension::ZERO,
+            sheet: Sheet::new([5; 7], [Skill::Read, Skill::Speak, Skill::Charm]),
+        };
+        assert_eq!(person.slot_at(100).activity, Activity::Sleep);
+        assert_eq!(person.slot_at(360).activity, Activity::Work);
+        assert_eq!(person.slot_at(1400).activity, Activity::Sleep);
+    }
+}
+
+pub mod items;
+pub mod sheet;
+pub mod social;
+pub use sheet::{Attribute, Sheet, Skill};
+pub use social::{beast, kind_code, kind_word, About, Belief, Deed, Evidence, Feeling, Relation};
+pub use lingua::{Frame, Mode, Names, Ref, Role, Thing, Verb, When, Where};

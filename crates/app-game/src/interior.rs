@@ -1,0 +1,80 @@
+//! Draws a room: wooden floor, walls, the doorway and the furniture. Each
+//! piece is a short list of rectangles in sixteenths of a tile, as the tiles
+//! and people are drawn; a piece may reach up into the tile above it.
+
+use crate::room::{Furn, Room};
+use present::canvas::Canvas;
+use present::palette as pal;
+use present::tiles::{self, TileArt};
+
+/// One rectangle: left, top, width, height in sixteenths of a tile, and colour.
+type Rect = (i8, i8, i8, i8, u8);
+
+const COUNTER: &[Rect] = &[(0, 0, 16, 15, pal::TRUNK), (0, 0, 16, 4, pal::PATH), (0, 4, 16, 1, pal::INK), (2, 7, 5, 6, pal::DOOR), (9, 7, 5, 6, pal::DOOR)];
+const SHELF: &[Rect] = &[
+    (0, -12, 16, 26, pal::TRUNK), (1, -11, 14, 24, pal::DOOR), (1, -5, 14, 1, pal::TRUNK), (1, 2, 14, 1, pal::TRUNK),
+    (2, -9, 3, 4, pal::CROP), (6, -8, 3, 3, pal::ROCK_LIGHT), (11, -9, 3, 4, pal::WATER), (2, -2, 4, 4, pal::ACCENT), (8, -1, 5, 3, pal::PAPER),
+    (3, 5, 3, 4, pal::ROCK), (9, 6, 4, 3, pal::CROP),
+];
+const TABLE: &[Rect] = &[(1, 3, 14, 7, pal::DOOR), (1, 9, 14, 1, pal::TRUNK), (2, 10, 2, 5, pal::TRUNK), (12, 10, 2, 5, pal::TRUNK), (6, 1, 3, 4, pal::PAPER), (10, 4, 3, 2, pal::CROP)];
+const BENCH: &[Rect] = &[(0, 6, 16, 4, pal::TRUNK), (0, 6, 16, 1, pal::PATH), (2, 10, 2, 5, pal::INK), (12, 10, 2, 5, pal::INK)];
+const BED: &[Rect] = &[(1, -5, 14, 20, pal::TRUNK), (2, -4, 12, 18, pal::PAPER), (3, 1, 10, 13, pal::CLOTH + 2), (3, 1, 10, 1, pal::CLOTH_DARK + 2), (4, -3, 8, 3, pal::WALL_ALT)];
+const HEARTH: &[Rect] = &[(0, -8, 16, 23, pal::ROCK), (0, -8, 16, 2, pal::ROCK_DARK), (3, 2, 10, 11, pal::INK), (5, 7, 6, 6, pal::ACCENT), (6, 5, 4, 3, pal::CROP), (0, 13, 16, 2, pal::ROCK_DARK)];
+const BARREL: &[Rect] = &[(3, 2, 10, 13, pal::TRUNK), (4, 2, 8, 2, pal::DOOR), (3, 5, 10, 1, pal::ROCK_DARK), (3, 11, 10, 1, pal::ROCK_DARK)];
+const ALTAR: &[Rect] = &[(1, 3, 14, 12, pal::ROCK_LIGHT), (1, 3, 14, 4, pal::PAPER), (7, 7, 2, 6, pal::ACCENT), (3, -3, 2, 6, pal::PAPER), (11, -3, 2, 6, pal::PAPER), (3, -5, 2, 2, pal::CROP), (11, -5, 2, 2, pal::CROP)];
+const ANVIL: &[Rect] = &[(1, 4, 14, 4, pal::ROCK_DARK), (5, 8, 6, 4, pal::ROCK_DARK), (3, 12, 10, 3, pal::ROCK), (2, 4, 12, 1, pal::ROCK_LIGHT)];
+
+fn art(f: Furn) -> &'static [Rect] {
+    match f {
+        Furn::Counter => COUNTER,
+        Furn::Shelf => SHELF,
+        Furn::Table => TABLE,
+        Furn::Bench => BENCH,
+        Furn::Bed => BED,
+        Furn::Hearth => HEARTH,
+        Furn::Barrel => BARREL,
+        Furn::Altar => ALTAR,
+        Furn::Anvil => ANVIL,
+    }
+}
+
+/// Draws a list of rectangles on the tile whose corner is at `(x, y)`.
+fn rects(c: &mut Canvas, x: i32, y: i32, t: i32, list: &[Rect]) {
+    for &(l, top, w, h, col) in list {
+        let (x0, y0) = (x + l as i32 * t / 16, y + top as i32 * t / 16);
+        c.fill(x0, y0, x + (l + w) as i32 * t / 16 - x0, y + (top + h) as i32 * t / 16 - y0, col);
+    }
+}
+
+/// Where the room's corner goes on the screen: centred when it fits, else
+/// following the player, in a view of `(w, h)` pixels. Returns the room pixel
+/// at the view's top left.
+pub fn camera(r: &Room, px: i32, py: i32, t: i32, (w, h): (i32, i32)) -> (i32, i32) {
+    let fit = |size: i32, screen: i32, at: i32| if size <= screen { (size - screen) / 2 } else { (at - screen / 2).clamp(0, size - screen) };
+    (fit(r.w * t, w, px), fit(r.h * t, h - 24, py) - 12)
+}
+
+/// The room itself: floor, walls, doorway and furniture, behind the people,
+/// on a dark ground that fills the view `area` (x, y, w, h).
+pub fn room(c: &mut Canvas, r: &Room, cam: (i32, i32), t: i32, area: (i32, i32, i32, i32)) {
+    c.fill(area.0, area.1, area.2, area.3, pal::INK);
+    for ty in 0..r.h {
+        for tx in 0..r.w {
+            let (x, y) = (tx * t - cam.0, ty * t - cam.1);
+            let edge = tx == 0 || tx == r.w - 1 || ty == r.h - 1;
+            if ty == 0 && !edge {
+                tiles::tile(c, x, y, t, TileArt::Wall, (tx * 7) as u32, 0);
+            } else if tx == r.door && ty == r.h - 1 {
+                rects(c, x, y, t, &[(0, 0, 16, 16, pal::TRUNK), (2, 0, 12, 16, pal::PATH), (2, 0, 12, 2, pal::DIRT)]);
+            } else if edge || ty == 0 {
+                rects(c, x, y, t, &[(0, 0, 16, 16, pal::WALL_ALT), (0, 0, 16, 1, pal::SHADE)]);
+            } else {
+                let joint = if (tx + ty) % 2 == 0 { 4 } else { 11 };
+                rects(c, x, y, t, &[(0, 0, 16, 16, pal::FENCE), (0, 7, 16, 1, pal::TRUNK), (0, 15, 16, 1, pal::TRUNK), (joint, 0, 1, 7, pal::TRUNK), (15 - joint, 8, 1, 7, pal::TRUNK)]);
+            }
+        }
+    }
+    for &(f, p) in &r.things {
+        rects(c, p.x * t - cam.0, p.y * t - cam.1, t, art(f));
+    }
+}

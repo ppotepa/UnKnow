@@ -1,0 +1,353 @@
+//! The people of a town as the Overmind sees them, and one exchange of a talk
+//! from the move to the operations carried out.
+
+use crate::apply::{apply, Book, Done, Note};
+use crate::op::Op;
+use crate::past::{past, web, Roots};
+use crate::town::{impression, Town};
+use crate::trade::Deal;
+use crate::Policy;
+use kernel::{chance, draw, draw_below, stream, GameTime, Hash64, PersonId, PlaceId, Unit};
+use know::{contradicts, Minds};
+use talk::{contest, read, weigh, Act, Move, Outcome, Reading, Standing, Talk, Tone, Weight};
+use world::items::{stock_for, wanted_by, Holdings};
+use world::{kind_code, About, Attribute, Belief, Evidence, Frame, Relation, Sheet, Temperament, Tension, Verb, World};
+
+/// What does not change about a person during a talk.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Persona {
+    pub sheet: Sheet,
+    pub temperament: Temperament,
+}
+
+/// Everything one mind faces at one moment, built by the engine.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Situation {
+    /// The mind that decides.
+    pub me: PersonId,
+    pub sheet: Sheet,
+    pub temperament: Temperament,
+    pub tension: Tension,
+    /// How I stand toward the speaker. For a stranger, the town's view as my temperament takes it.
+    pub toward: Relation,
+    /// False when I never met the speaker.
+    pub met: bool,
+    /// The town's view of the speaker, from -50 to 50.
+    pub view: i8,
+    /// The move I face. Its actor is the speaker.
+    pub mv: Move,
+    pub reading: Reading,
+    pub weight: Weight,
+    pub outcome: Outcome,
+    /// The person the move is about, if any, and how I stand toward them.
+    pub about: Option<(PersonId, Relation)>,
+    /// What I believe that bears on the move, strongest first. For a question
+    /// without a topic: what I could tell that the speaker does not hold.
+    pub bears: Vec<Belief>,
+    /// The locality's mood.
+    pub mood: Tension,
+    /// Others who heard the move.
+    pub earshot: Vec<PersonId>,
+    /// True when I only overheard it.
+    pub overheard: bool,
+    /// What reached me of the move's topic: the whole of it, or less of it
+    /// when I overheard it from the edge of earshot.
+    pub heard: Option<Frame>,
+    /// Where the talk takes place, and the day.
+    pub place: PlaceId,
+    pub today: u32,
+    /// The bargain on the table, when the move is an offer to trade.
+    pub deal: Option<Deal>,
+    /// How many of the deal's item I hold, whether my trade has a use for it, and my coins.
+    pub stock: u16,
+    pub wants: bool,
+    pub purse: u32,
+    /// How high the speaker stands in the town, 0 to 100.
+    pub rank: u8,
+}
+
+/// What the engine tells the Overmind about the moment of one exchange.
+pub struct Moment<'a> {
+    pub now: GameTime,
+    pub seed: u64,
+    pub mood: Tension,
+    pub place: PlaceId,
+    /// Everybody's tension, indexed by person; operations change it here.
+    pub tension: &'a mut [Tension],
+    /// People near enough that they might hear, with their distance in steps.
+    pub near: &'a [(PersonId, u32)],
+    /// The bargain the move puts on the table, if it is an offer to trade.
+    pub deal: Option<Deal>,
+}
+
+/// What one exchange came to.
+#[derive(Clone, Debug)]
+pub struct Exchange {
+    /// The move that was made.
+    pub mv: Move,
+    /// How the move read and weighed, as the situations were built from them.
+    pub reading: Reading,
+    pub weight: Weight,
+    /// Who overheard, in the order of `heard`.
+    pub earshot: Vec<PersonId>,
+    pub outcome: Outcome,
+    /// The listener's operations as carried out.
+    pub done: Vec<Done>,
+    /// Each overhearer's operations.
+    pub heard: Vec<(PersonId, Vec<Done>)>,
+    /// The speaker's own operations: how the answer sat with them.
+    pub own: Vec<Done>,
+    /// True when the talk is over.
+    pub ended: bool,
+    /// Every decision of the exchange as `record` wants it: the listener, each
+    /// overhearer, then the speaker, with the operations chosen.
+    pub log: Vec<(Situation, Vec<Op>)>,
+}
+
+impl Exchange {
+    /// The listener's answer: the first `Say` carried out.
+    pub fn reply(&self) -> Option<(Act, Tone, Option<Frame>)> {
+        self.done.iter().find_map(|d| match d.op {
+            Op::Say { act, tone, topic } => Some((act, tone, topic)),
+            _ => None,
+        })
+    }
+}
+
+/// Whether a person `steps` away with these Senses catches what was said. Always within one step.
+pub fn hears(seed: u64, who: PersonId, steps: u32, senses: u8, salt: u64) -> bool {
+    let p = (50 + senses as i32 * 8 - steps as i32 * 12).clamp(0, 95);
+    steps <= 1 || chance(seed, stream::TALK, who.0 as u64, 0x4845_4152, salt, Unit::from_percent(p as u8))
+}
+
+/// The people of one town: who they are, what they believe, and the town's talk.
+#[derive(Clone, Debug)]
+pub struct Society {
+    pub people: Vec<Persona>,
+    pub minds: Minds,
+    pub town: Town,
+    /// What each person holds.
+    pub goods: Vec<Holdings>,
+    /// Each person's health, 0 to 100.
+    pub health: Vec<u8>,
+    /// Each person's trade, which decides what they sell and buy; empty for none.
+    pub trades: Vec<String>,
+    /// The town's common store: what people gave to it.
+    pub common: Holdings,
+}
+
+impl Society {
+    /// A society with no past.
+    pub fn new(people: Vec<Persona>) -> Society {
+        let n = people.len();
+        Society { people, minds: Minds::new(n), town: Town::new(), goods: vec![Holdings::default(); n], health: vec![100; n], trades: vec![String::new(); n], common: Holdings::default() }
+    }
+
+    /// What `apply` may change, with everybody's tension from the engine.
+    pub fn book<'a>(&'a mut self, tension: &'a mut [Tension]) -> Book<'a> {
+        Book { minds: &mut self.minds, town: &mut self.town, tension, goods: &mut self.goods, health: &mut self.health, people: &mut self.people, common: &mut self.common }
+    }
+
+    /// The people of a generated world, the player last, with a past drawn
+    /// from the seed and the town's talk gathered from it.
+    pub fn from_world(world: &World, player: Persona, now: GameTime) -> Society {
+        let mut people: Vec<Persona> = world.people.iter().map(|p| Persona { sheet: p.sheet, temperament: p.temperament }).collect();
+        people.push(player);
+        let mut s = Society::new(people);
+        let kinds: Vec<u8> = world.people.iter().map(|p| kind_code(&p.trade)).collect();
+        s.minds.set_kinds(&kinds);
+        let roots: Vec<Roots> = world.people.iter().map(|p| Roots { home: p.home, work: p.work }).collect();
+        past(&roots, &mut s.minds, world.params.seed, now);
+        let trades: Vec<&str> = world.people.iter().map(|p| p.trade.as_str()).collect();
+        let temps: Vec<Temperament> = world.people.iter().map(|p| p.temperament).collect();
+        web(&roots, &trades, &temps, &mut s.minds, world.params.seed, now);
+        s.town = Town::gather(&s.minds, s.people.len());
+        for (i, p) in world.people.iter().enumerate() {
+            let held = &mut s.goods[i];
+            held.coins = 10 + draw_below(world.params.seed, stream::TALK, i as u64, 0x434F_494E, 0, 31);
+            for &(item, n) in stock_for(&p.trade) {
+                held.add(item, n);
+            }
+            s.trades[i] = p.trade.clone();
+        }
+        s
+    }
+
+    pub fn hash(&self) -> u64 {
+        let mut h = Hash64::new();
+        h.u64(self.minds.hash()).u64(self.town.hash());
+        self.common.hash_into(&mut h);
+        for (i, held) in self.goods.iter().enumerate() {
+            held.hash_into(&mut h);
+            h.u8(self.health[i]).bytes(&self.people[i].sheet.skills).bytes(&self.people[i].sheet.practice);
+        }
+        h.finish()
+    }
+
+    /// How `me` stands toward `other`, and whether they ever met.
+    pub fn standing(&self, me: PersonId, other: PersonId) -> (Relation, bool) {
+        let r = self.minds.relation(me, other);
+        if r.familiarity > 0 {
+            (r, true)
+        } else {
+            (impression(self.town.view(other), &self.people[me.index()].temperament), false)
+        }
+    }
+
+    /// True when a frame of a deed is false as far as the engine knows: nobody
+    /// holds it as their own doing or undergoing.
+    pub fn known_false(&self, claim: &Frame) -> bool {
+        claim.is_deed()
+            && (0..self.people.len()).all(|i| self.minds.holds(PersonId(i as u32), claim).is_none_or(|b| b.evidence != Evidence::Own))
+    }
+
+    /// The person a frame is about, seen from `me`: for "how do I feel about X", X.
+    fn about(me: PersonId, topic: Option<Frame>) -> Option<PersonId> {
+        let c = topic?;
+        if c.verb == Verb::Feel && c.doer() == Some(me) {
+            c.done_to()
+        } else {
+            c.subject()
+        }
+    }
+
+    /// What `me` believes that bears on the move.
+    fn bears(&self, me: PersonId, mv: &Move, about: Option<PersonId>) -> Vec<Belief> {
+        let mine = self.minds.beliefs(me);
+        let mut list: Vec<Belief> = match mv.topic {
+            None if mv.act == Act::Ask => mine.iter().filter(|b| self.minds.holds(mv.actor, &b.claim).is_none()).copied().collect(),
+            None => Vec::new(),
+            Some(t) => mine
+                .iter()
+                .filter(|b| self.minds.fits(&b.claim, &t) || t.covers(&b.claim) || contradicts(&b.claim, &t) || b.claim.belies(&t) || about.is_some_and(|p| b.claim.involves(p)))
+                .copied()
+                .collect(),
+        };
+        // Strongest first; ties by claim so that the order is fixed.
+        list.sort_by(|a, b| b.confidence.cmp(&a.confidence).then(a.claim.cmp(&b.claim)));
+        list.truncate(6);
+        list
+    }
+
+    /// Builds the situation of `me` facing a move that was weighed.
+    pub fn situation(&self, me: PersonId, mv: Move, reading: Reading, weight: Weight, outcome: Outcome, m: &Moment) -> Situation {
+        let (toward, met) = self.standing(me, mv.actor);
+        let about_who = Society::about(mv.target, mv.topic);
+        let persona = self.people[me.index()];
+        let held = self.goods[me.index()];
+        let item = m.deal.map(|d| d.item);
+        Situation {
+            me,
+            sheet: persona.sheet,
+            temperament: persona.temperament,
+            tension: m.tension[me.index()],
+            toward,
+            met,
+            view: self.town.view(mv.actor),
+            mv,
+            reading,
+            weight,
+            outcome,
+            about: about_who.map(|p| (p, self.minds.relation(me, p))),
+            bears: self.bears(me, &mv, about_who),
+            mood: m.mood,
+            earshot: Vec::new(),
+            overheard: me != mv.target,
+            heard: mv.topic,
+            place: m.place,
+            today: m.now.day() as u32,
+            deal: m.deal,
+            stock: item.map_or(0, |i| held.count(i)),
+            wants: item.is_some_and(|i| wanted_by(&self.trades[me.index()], i)),
+            purse: held.coins,
+            rank: self.standing_of(mv.actor),
+        }
+    }
+
+    /// One exchange: read, weigh, contest, decide, apply; then the same for each
+    /// overhearer. The talk records it. A move the talk does not admit changes nothing.
+    pub fn exchange(&mut self, policy: &mut dyn Policy, talk: &mut Talk, mv: Move, m: &mut Moment) -> Option<Exchange> {
+        if mv.actor.index() >= self.people.len() || mv.target.index() >= self.people.len() || m.tension.len() < self.people.len() {
+            return None;
+        }
+        if !talk.admits(&mv) {
+            return None;
+        }
+        let salt = m.now.0.wrapping_mul(16).wrapping_add(talk.exchanges() as u64);
+        let earshot: Vec<PersonId> = m
+            .near
+            .iter()
+            .filter(|(p, steps)| *p != mv.actor && *p != mv.target && hears(m.seed, *p, *steps, self.sense(*p), salt))
+            .map(|(p, _)| *p)
+            .collect();
+        let topic_false = mv.topic.is_some_and(|c| self.known_false(&c));
+        let reading = read(&mv, topic_false, earshot.len().min(255) as u8);
+        let (relation, _) = self.standing(mv.target, mv.actor);
+        let standing = Standing {
+            relation,
+            tension: m.tension[mv.target.index()],
+            temperament: self.people[mv.target.index()].temperament,
+            mood: m.mood.level(),
+            pushed: talk.pushed(mv.topic),
+            contradicts: mv.topic.is_some_and(|t| self.minds.beliefs(mv.target).iter().any(|b| contradicts(&b.claim, &t))),
+        };
+        let speaker = self.people[mv.actor.index()].sheet;
+        let listener = self.people[mv.target.index()].sheet;
+        let weight = weigh(&mv, &reading, &speaker, m.tension[mv.actor.index()], &listener, &standing);
+        let roll = draw(m.seed, stream::TALK, mv.actor.0 as u64, mv.target.0 as u64, salt) as u16;
+        let outcome = contest(weight, roll, speaker.attribute(Attribute::Fortune));
+
+        let mut s = self.situation(mv.target, mv, reading, weight, outcome, m);
+        s.earshot = earshot.clone();
+        let mut log = Vec::new();
+        let done = self.decide_and_apply(policy, &s, m, &mut log);
+        let mut heard = Vec::new();
+        for &p in &earshot {
+            let mut o = self.situation(p, mv, reading, weight, outcome, m);
+            o.earshot = earshot.clone();
+            let steps = m.near.iter().find(|n| n.0 == p).map_or(0, |n| n.1);
+            o.heard = mv.topic.map(|t| self.caught(&t, p, steps, m, salt));
+            heard.push((p, self.decide_and_apply(policy, &o, m, &mut log)));
+        }
+        let mut own = self.situation(mv.actor, mv, reading, weight, outcome, m);
+        own.overheard = false;
+        let reply = done.iter().find_map(|d| match (d.op, d.note) {
+            (Op::Say { act, .. }, Note::Done) => Some(act),
+            _ => None,
+        });
+        let ops = policy.react(&own, reply);
+        let done_own = apply(&ops, &own, &mut self.book(m.tension), m.now);
+        log.push((own, ops));
+        let own = done_own;
+        let changed = done.iter().any(|d| d.changed());
+        talk.note(&mv, outcome, changed);
+        let ended = talk.over() || done.iter().any(|d| d.op == Op::End && d.note != Note::Dropped);
+        Some(Exchange { mv, reading, weight, earshot, outcome, done, heard, own, ended, log })
+    }
+
+    /// Carries out operations a person decides alone, outside any talk, such as using an item.
+    pub fn alone(&mut self, who: PersonId, ops: &[Op], m: &mut Moment) -> Vec<Done> {
+        let mv = Move { actor: who, target: who, act: Act::Give, tone: Tone::Plain, topic: None };
+        let s = self.situation(who, mv, read(&mv, false, 0), Weight { power: 0, resistance: 0 }, Outcome::Yields, m);
+        apply(ops, &s, &mut self.book(m.tension), m.now)
+    }
+
+    fn decide_and_apply(&mut self, policy: &mut dyn Policy, s: &Situation, m: &mut Moment, log: &mut Vec<(Situation, Vec<Op>)>) -> Vec<Done> {
+        let ops = policy.decide(s);
+        let done = apply(&ops, s, &mut self.book(m.tension), m.now);
+        log.push((s.clone(), ops));
+        done
+    }
+
+    fn sense(&self, p: PersonId) -> u8 {
+        self.people[p.index()].sheet.attribute(Attribute::Senses)
+    }
+
+    /// What an overhearer `steps` away caught of a frame: all of it within a
+    /// clear distance that sharp senses lengthen, less of it beyond.
+    fn caught(&self, f: &Frame, who: PersonId, steps: u32, m: &Moment, salt: u64) -> Frame {
+        let senses = self.sense(who);
+        let clear = 2 + senses as u32 / 3;
+        self.minds.muffled(f, steps.saturating_sub(clear), senses, know::Draw { seed: m.seed, who, salt }, m.now.day() as u32)
+    }
+}

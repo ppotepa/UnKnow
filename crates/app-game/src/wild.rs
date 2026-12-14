@@ -1,0 +1,306 @@
+//! The wild around the town: the boar at its lair and a few squirrels, one
+//! strike at a time; the kill carried home past whoever sees it; and the meat
+//! given to the common store or to one household.
+
+use crate::game::Game;
+use kernel::rng::stream;
+use kernel::{draw_below, EventId, GameTime, PersonId, PlaceId};
+use know::Onlooker;
+use overmind::{strike, thanks, Beast, Blow, Moment, Op};
+use world::items::Item;
+use world::{Attribute, Deed, PlaceKind, Pos, Ref, Tension, Thing, Verb, World};
+
+/// How many squirrels the wild holds.
+const SQUIRRELS: u32 = 3;
+/// Store units one cut of meat adds to the town's stores.
+const STORES_PER_MEAT: u16 = 5;
+/// Frames a line at the foot of the screen stays up.
+const TOAST_FRAMES: u64 = 240;
+/// How far, in steps, a person may see the player carry the kill.
+const SEEN_FROM: u32 = 10;
+
+/// A beast in the wild.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Creature {
+    pub beast: Beast,
+    pub at: Pos,
+    /// Where it lives; a beast that runs stays near it.
+    pub home: Pos,
+    pub alive: bool,
+}
+
+/// The beasts of a world: the boar at the lair and squirrels at seeded tiles of
+/// the wild away from it. None when the town has no wild.
+pub fn place(world: &World) -> Vec<Creature> {
+    let Some(lair) = world.lair else { return Vec::new() };
+    let mut out = vec![Creature { beast: Beast::Boar, at: lair, home: lair, alive: true }];
+    let away: Vec<Pos> = world.wild.iter().copied().filter(|p| p.steps_to(lair) >= 5).collect();
+    for k in 0..SQUIRRELS.min(away.len() as u32) {
+        let at = away[draw_below(world.params.seed, stream::TERRAIN, 0x5351_5249, k as u64, 0, away.len() as u32) as usize];
+        if out.iter().all(|c| c.at != at) {
+            out.push(Creature { beast: Beast::Squirrel, at, home: at, alive: true });
+        }
+    }
+    out
+}
+
+impl Game {
+    /// Moves the player, for a developer's run: "lair" next to the boar, "board"
+    /// below the notice board, "store", "tavern", "home", "shrine" or "workshop"
+    /// on the door of the first such building, or "x,y" in tiles. Anything else leaves them be.
+    pub fn place_player(&mut self, spec: &str) {
+        let world = self.sim.world();
+        let at = match spec {
+            "lair" => world.lair.and_then(|l| world.wild.iter().copied().filter(|&p| p != l).min_by_key(|p| (p.steps_to(l), p.y, p.x))),
+            "board" => Some(Pos::new(self.board.at.x, self.board.at.y + 1)),
+            "store" | "tavern" | "home" | "shrine" | "workshop" => world.places.iter().find(|p| p.indoor && format!("{:?}", p.kind).eq_ignore_ascii_case(spec)).map(|p| Pos::new(p.entry.x, p.entry.y + 1)),
+            _ => spec.split_once(',').and_then(|(x, y)| Some(Pos::new(x.trim().parse().ok()?, y.trim().parse().ok()?))),
+        };
+        if let Some(p) = at.filter(|&p| world.map.walkable(p)) {
+            self.x = p.x * self.tile + self.tile / 2;
+            self.y = p.y * self.tile + self.tile * 3 / 4;
+            self.sim.set_player(p);
+        }
+    }
+
+    /// A live beast within one step of the player.
+    pub fn beast_in_reach(&self) -> Option<usize> {
+        let here = self.player_tile();
+        self.beasts.iter().position(|b| b.alive && b.at.steps_to(here) <= 1 && self.room.is_none())
+    }
+
+    /// The moment for operations the player or a villager decides alone.
+    pub(crate) fn alone(&mut self, who: PersonId, ops: &[Op]) -> Vec<overmind::Done> {
+        self.alone_ids(who, ops).0
+    }
+
+    /// Like `alone`, with the event of each operation in the chronicle; each
+    /// is caused by the event now being handled.
+    pub(crate) fn alone_ids(&mut self, who: PersonId, ops: &[Op]) -> (Vec<overmind::Done>, Vec<Option<EventId>>) {
+        let n = self.sim.bodies().len();
+        let mut tension: Vec<Tension> = (0..n as u32).map(|i| self.sim.tension(PersonId(i))).collect();
+        tension.push(self.player_tension);
+        let mut m = Moment { now: self.sim.now(), seed: self.sim.world().params.seed, mood: self.sim.mood(), place: self.place_here(), tension: &mut tension, near: &[], deal: None };
+        let done = self.soc.alone(who, ops, &mut m);
+        self.player_tension = tension[n];
+        let names = crate::converse::Names { style: crate::converse::Style::Menu, ..self.names() };
+        let lines: Vec<String> = done.iter().map(|d| d.spell(&names)).collect();
+        self.log.extend(lines);
+        let cause = self.journal.cause();
+        let ids = self.jot_done(&done, [cause, None]);
+        (done, ids)
+    }
+
+    pub(crate) fn say_toast(&mut self, text: String) {
+        self.note_line(crate::lines::Thread::Here, crate::lines::Source::Saw, None, text.clone(), None);
+        self.toast = Some((text, self.age + TOAST_FRAMES));
+    }
+
+    /// The player strikes a beast once: from Body, the weapon in hand and the armour worn.
+    pub fn strike(&mut self, i: usize) {
+        let Some(c) = self.beasts.get(i).copied().filter(|c| c.alive) else { return };
+        let held = self.soc.goods[self.player.index()];
+        let attack = held.wielded.map_or(0, |w| w.effect().attack);
+        let guard = held.worn.map_or(0, |a| a.effect().guard);
+        let body = self.soc.people[self.player.index()].sheet.attribute(Attribute::Body);
+        let salt = self.sim.now().0 ^ (self.strikes as u64 + 1) << 40;
+        self.strikes += 1;
+        let blow = strike(c.beast, body, attack, guard, self.sim.world().params.seed, salt);
+        let result = match blow {
+            Blow::Killed => "killed".to_string(),
+            Blow::Fled => "fled".to_string(),
+            Blow::Wounded(by) => format!("wounded:{by}"),
+        };
+        let beast = if c.beast == Beast::Boar { "boar" } else { "squirrel" };
+        let cause = self.journal.cause();
+        let deed = self.jot_deed(None, &format!("you strike {beast} {result} at:{},{} health:{}", c.at.x, c.at.y, self.soc.health[self.player.index()]), cause);
+        self.journal.open(deed);
+        self.struck(i, c, blow);
+        self.journal.close(deed);
+    }
+
+    /// What follows a strike: the spoils or the wound, a fall, a kill, a beast that runs.
+    fn struck(&mut self, i: usize, c: Creature, blow: Blow) {
+        let health = self.soc.health[self.player.index()];
+        self.alone(self.player, &blow.ops(self.player, c.beast));
+        if matches!(blow, Blow::Wounded(by) if by >= health) {
+            self.soc.health[self.player.index()] = 0;
+            self.fall();
+            return;
+        }
+        let name = c.beast.name();
+        let text = match blow {
+            Blow::Killed => {
+                self.beasts[i].alive = false;
+                if c.beast == Beast::Boar {
+                    self.boar_killed(c.at);
+                }
+                let spoils: Vec<String> = c.beast.spoils().iter().map(|&(item, n)| item.count_words(n)).collect();
+                format!("You strike {name}. It falls. You take {}.", spoils.join(" and "))
+            }
+            Blow::Fled => {
+                self.flee(i);
+                format!("You strike at {name}, but it runs off.")
+            }
+            Blow::Wounded(by) => format!("{} gores you: health -{by}.", capital(name)),
+        };
+        self.say_toast(text);
+    }
+
+    /// A beast that got away runs to another tile of the wild near its home.
+    fn flee(&mut self, i: usize) {
+        let world = self.sim.world();
+        let c = self.beasts[i];
+        let here = self.player_tile();
+        let spots: Vec<Pos> = world.wild.iter().copied().filter(|p| p.steps_to(c.home) <= 6 && p.steps_to(here) >= 3).collect();
+        if !spots.is_empty() {
+            let k = draw_below(world.params.seed, stream::TERRAIN, 0x464C_4545, i as u64, self.strikes as u64, spots.len() as u32);
+            self.beasts[i].at = spots[k as usize];
+        }
+    }
+
+    /// The boar is dead: the trouble ends, the player knows their deed, and
+    /// anyone near enough in the wild sees it.
+    fn boar_killed(&mut self, at: Pos) {
+        let now = self.sim.now();
+        self.sim.end_trouble();
+        self.ended = Some(now.day() as u32);
+        let deed = Deed { frame: self.hunt_claim(), at };
+        let onlookers = self.onlookers(at, true);
+        let seed = self.sim.world().params.seed;
+        let dark = !(6..21).contains(&now.hour());
+        let event = self.jot_deed(Some(&deed.claim()), &format!("at:{},{}", at.x, at.y), self.journal.cause());
+        self.journal.awaits("ended", event);
+        let w = self.soc.minds.witness_reported(&deed, &onlookers, dark, seed, now);
+        self.jot_seen(event, &w);
+        self.carrying = Some((deed, now.plus(12 * GameTime::HOUR)));
+    }
+
+    /// People outdoors within sight of a tile, in the wild or out of it.
+    fn onlookers(&self, at: Pos, wild: bool) -> Vec<Onlooker> {
+        let world = self.sim.world();
+        (0..self.player.0)
+            .map(PersonId)
+            .filter(|&p| self.sim.bodies()[p.index()].inside.is_none())
+            .map(|p| (p, self.tile_of(p)))
+            .filter(|&(_, t)| t.steps_to(at) <= SEEN_FROM && world.in_wild(t) == wild)
+            .map(|(p, t)| Onlooker { who: p, steps: t.steps_to(at), senses: self.soc.people[p.index()].sheet.attribute(Attribute::Senses), busy: self.sim.bodies()[p.index()].moving })
+            .collect()
+    }
+
+    /// While the player carries the kill through the town, whoever sees them witnesses the deed.
+    pub(crate) fn carry_home(&mut self) {
+        let Some((deed, until)) = self.carrying.filter(|_| self.room.is_none()) else { return };
+        let now = self.sim.now();
+        if now >= until {
+            self.carrying = None;
+            return;
+        }
+        let here = self.player_tile();
+        if self.sim.world().in_wild(here) {
+            return;
+        }
+        let onlookers = self.onlookers(here, false);
+        let fresh: Vec<Onlooker> = onlookers.into_iter().filter(|o| self.soc.minds.holds(o.who, &deed.claim()).is_none()).collect();
+        if fresh.is_empty() {
+            return;
+        }
+        let seed = self.sim.world().params.seed;
+        let dark = !(6..21).contains(&now.hour());
+        let w = self.soc.minds.witness_reported(&deed, &fresh, dark, seed, now);
+        let event = self.deed_event(&deed.claim());
+        let seen = self.jot_seen(event, &w);
+        if !w.seen.is_empty() {
+            let by = 4 * w.seen.len().min(5) as i8;
+            let before = self.soc.town.strength(&deed.claim());
+            let after = self.soc.town.add(deed.claim(), by);
+            let cause = seen.last().and_then(|s| s.1).or(event);
+            self.jot_rumour(&deed.claim(), by, before, after, cause);
+        }
+    }
+
+    /// The members of a person's household, the person first; only the person when they live alone.
+    pub fn household(&self, who: PersonId) -> Vec<PersonId> {
+        let mut out = vec![who];
+        for g in self.sim.groups().iter().filter(|g| g.kind == sim::GroupKind::Household && g.members.contains(&who)) {
+            out.extend(g.members.iter().copied().filter(|&m| m != who));
+        }
+        out
+    }
+
+    /// The player gives one cut of meat to a person; their household warms to the player.
+    pub fn give_meat(&mut self, who: PersonId) -> bool {
+        if !self.with_player(who) {
+            return false;
+        }
+        let (done, ids) = self.alone_ids(self.player, &[Op::Give { from: self.player, to: who, item: Item::Meat, n: 1 }]);
+        if done[0].note != overmind::Note::Done {
+            return false;
+        }
+        let gift = world::social::deed(Verb::Give, self.player, Ref::Person(who), Thing::Item(Item::Meat as u8), self.place_here(), self.sim.now().day() as u32);
+        let event = self.jot_deed(Some(&gift), "meat:1", ids[0]);
+        self.journal.open(event);
+        for m in self.household(who) {
+            self.alone(m, &thanks(m, self.player, gift, m == who));
+        }
+        self.journal.close(event);
+        let name = self.names().short(who);
+        self.say_toast(format!("You give {name} a cut of meat. Their household will remember it."));
+        true
+    }
+
+    /// Meat sold to a keeper warms their household a little.
+    pub fn sold_meat(&mut self, keeper: PersonId) {
+        for m in self.household(keeper) {
+            self.alone(m, &[Op::Relate { from: m, to: self.player, bond: overmind::Bond::Liking, by: 2 }]);
+        }
+    }
+
+    /// True when the place is a store and the player is at its door or inside it.
+    fn at_store(&self, place: PlaceId) -> bool {
+        let p = self.sim.world().place(place);
+        p.kind == PlaceKind::Store && (self.room_place() == Some(place) || (self.room.is_none() && p.entry.steps_to(self.player_tile()) <= 1))
+    }
+
+    /// The player gives all their meat to the town's common store at a place:
+    /// the stores grow, and the keeper and whoever sees it remember the gift.
+    pub fn store_meat(&mut self, place: PlaceId) -> bool {
+        if !self.at_store(place) {
+            return false;
+        }
+        let n = self.soc.goods[self.player.index()].count(Item::Meat);
+        let (done, ids) = self.alone_ids(self.player, &[Op::Store { from: self.player, item: Item::Meat, n }]);
+        if n == 0 || done[0].note != overmind::Note::Done {
+            return false;
+        }
+        self.journal.awaits("stores", ids[0]);
+        self.sim.add_stores(n * STORES_PER_MEAT);
+        let now = self.sim.now();
+        let frame = world::social::deed(Verb::Give, self.player, Ref::Town, Thing::Item(Item::Meat as u8), place, now.day() as u32);
+        let deed = Deed { frame, at: self.player_tile() };
+        let event = self.jot_deed(Some(&deed.claim()), &format!("meat:{n} to:stores"), ids[0]);
+        let onlookers = self.onlookers(self.player_tile(), false);
+        let seed = self.sim.world().params.seed;
+        let w = self.soc.minds.witness_reported(&deed, &onlookers, false, seed, now);
+        let witnessed = self.jot_seen(event, &w);
+        let mut seen = w.seen;
+        if let Some(k) = self.keeper(crate::game::Target::Store(place)) {
+            seen.push(k);
+        }
+        seen.sort();
+        seen.dedup();
+        for p in seen {
+            let cause = witnessed.iter().find(|s| s.0 == p).and_then(|s| s.1).or(event);
+            self.journal.open(cause);
+            self.alone(p, &thanks(p, self.player, deed.claim(), false));
+            self.journal.close(cause);
+        }
+        self.say_toast(format!("You give {} to the common store.", Item::Meat.count_words(n)));
+        true
+    }
+}
+
+fn capital(s: &str) -> String {
+    let mut c = s.chars();
+    c.next().map_or(String::new(), |f| f.to_uppercase().chain(c).collect())
+}

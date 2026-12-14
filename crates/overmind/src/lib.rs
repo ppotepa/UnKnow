@@ -1,0 +1,48 @@
+//! The Overmind of one town: what its people say and believe, and the small
+//! machine that turns one exchange of a talk into exact operations.
+//!
+//! A mind facing a moment gets a `Situation`. A `Policy` reads it and returns
+//! a short list of `Op`s. `apply` checks each one against hard limits and
+//! carries it out on the minds, the town and tension. The engine in the game
+//! builds the situation; nothing here draws a picture or words a sentence.
+#![forbid(unsafe_code)]
+
+mod apply;
+mod hunt;
+mod group;
+mod op;
+mod past;
+mod record;
+mod replay;
+mod rules;
+mod society;
+mod standing;
+mod town;
+mod trade;
+
+pub use hunt::{strike, thanks, Beast, Blow};
+pub use group::{group_catch, group_correction, group_hear};
+pub use apply::{apply, Book, Change, Done, Note, MAX_OPS};
+pub use op::{item_word, spell_frame, Bond, Op, Strand};
+pub use past::{past, Roots};
+pub use record::{record, record_phase, RecordPhase};
+pub use replay::{decode_record_phase, replay_record_phase};
+pub use rules::Rules;
+pub use society::{hears, Exchange, Moment, Persona, Situation, Society};
+pub use town::{impression, Rumour, Town};
+pub use trade::{ask, bid, give_way, Deal, DISTRUST};
+
+/// A mind that decides. `Rules` is the hand-written one; a trained network can
+/// stand behind the same trait later.
+pub trait Policy {
+    fn decide(&mut self, s: &Situation) -> Vec<Op>;
+
+    /// How the answer sits with the speaker, who decides this for themselves:
+    /// `s` is the speaker's own situation and `reply` the act they were answered with.
+    fn react(&mut self, s: &Situation, reply: Option<talk::Act>) -> Vec<Op> {
+        rules::aftermath(s, reply)
+    }
+}
+
+#[cfg(test)]
+mod tests;
