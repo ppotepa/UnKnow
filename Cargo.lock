@@ -9,10 +9,13 @@ dependencies = [
  "audio",
  "genesis",
  "kernel",
+ "overmind",
+ "phrase",
  "platform",
  "platform-win32",
  "present",
  "sim",
+ "talk",
  "voice",
  "world",
 ]
@@ -48,6 +51,25 @@ name = "know"
 version = "0.0.0"
 dependencies = [
  "kernel",
+ "world",
+]
+
+[[package]]
+name = "overmind"
+version = "0.0.0"
+dependencies = [
+ "kernel",
+ "know",
+ "talk",
+ "world",
+]
+
+[[package]]
+name = "phrase"
+version = "0.0.0"
+dependencies = [
+ "kernel",
+ "talk",
  "world",
 ]
 

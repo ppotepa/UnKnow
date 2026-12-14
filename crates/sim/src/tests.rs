@@ -692,3 +692,19 @@ fn tidings_arrive_and_are_reported() {
     sim.drain(&mut out);
     assert!(out.iter().any(|h| matches!(h, Happening::Tidings { .. })));
 }
+
+fn outdoors_at_noon(seed: u64, size: u16, people: u16) -> usize {
+    let mut sim = Sim::new(genesis::generate(&Params { seed, size, people }));
+    sim.advance(6 * 3600);
+    assert_eq!(sim.now().0, 12 * 3600);
+    sim.bodies().iter().filter(|b| b.inside.is_none()).count()
+}
+
+#[test]
+fn a_small_town_is_not_empty_at_noon() {
+    let counts: Vec<usize> = (1..=10).map(|seed| outdoors_at_noon(seed, 44, 16)).collect();
+    println!("outdoors at noon: {counts:?}");
+    for (i, n) in counts.iter().enumerate() {
+        assert!(*n >= 6, "seed {}: only {n} outdoors at noon", i + 1);
+    }
+}

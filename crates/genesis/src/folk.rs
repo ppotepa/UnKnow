@@ -80,13 +80,36 @@ fn mean(a: Unit, b: Unit) -> Unit {
     Unit(((a.0 as u32 + b.0 as u32) / 2) as u16)
 }
 
-fn routine(rng: &mut Rng, home: PlaceId, work: PlaceId, t: &Temperament, hubs: &Hubs) -> Vec<Slot> {
+/// How a day differs from the plain one: a stint in the open in the middle of
+/// town (a stall, the well, the watch on the square) or a meal in the field.
+struct Outdoors {
+    stint: Option<PlaceId>,
+    field_meal: bool,
+}
+
+/// Which outdoor part of the day, if any, goes with a workplace and a draw.
+fn outdoors(kind: PlaceKind, hubs: &Hubs, rng: &mut Rng) -> Outdoors {
+    let field_meal = kind == PlaceKind::Farm && rng.percent(85);
+    let stint = match kind {
+        PlaceKind::Store | PlaceKind::Shrine => Some(hubs.square),
+        PlaceKind::Tavern if rng.percent(60) => Some(hubs.well),
+        PlaceKind::Workshop if rng.percent(60) => Some(hubs.square),
+        _ => None,
+    };
+    Outdoors { stint, field_meal }
+}
+
+fn routine(rng: &mut Rng, home: PlaceId, work: PlaceId, t: &Temperament, hubs: &Hubs, out: &Outdoors) -> Vec<Slot> {
     let slot = |minute: u32, activity, place| Slot { minute: minute as u16, activity, place };
     let late = t.discipline.complement().0 as u32;
     let wake = 330 + late * 90 / 65535 + rng.below(30);
     let work_start = wake + 30 + rng.below(45);
-    let meal = 720 + rng.below(60);
-    let meal_place = if rng.chance(Unit((t.sociability.0 as u32 * 4 / 10) as u16)) { hubs.tavern } else { home };
+    let stint_start = 630 + rng.below(40);
+    let meal = if out.stint.is_some() { 840 + rng.below(30) } else { 720 + rng.below(60) };
+    let mut meal_place = if rng.chance(Unit((t.sociability.0 as u32 * 4 / 10) as u16)) { hubs.tavern } else { home };
+    if out.field_meal {
+        meal_place = work;
+    }
     let work_again = meal + 40 + rng.below(20);
     let mut slots = vec![
         slot(wake, Activity::Home, home),
@@ -94,7 +117,9 @@ fn routine(rng: &mut Rng, home: PlaceId, work: PlaceId, t: &Temperament, hubs: &
         slot(meal, Activity::Meal, meal_place),
         slot(work_again, Activity::Work, work),
     ];
-    if rng.percent(35) {
+    if let Some(place) = out.stint {
+        slots.insert(2, slot(stint_start, Activity::Work, place));
+    } else if rng.percent(35) {
         let place = if rng.percent(50) { hubs.well } else { hubs.store };
         slots.push(slot(930 + rng.below(60), Activity::Errand, place));
     }
@@ -204,7 +229,8 @@ pub fn people(seed: u64, places: &[Place], sizes: &[u8], families: &[String]) ->
                 suspicion: rest_part(mean(t.neuroticism, t.openness.complement()), r.unit()),
             };
             let mut rr = Rng::new(seed, stream::ROUTINE, i as u64);
-            let routine = routine(&mut rr, home, work, &t, &hubs);
+            let day = outdoors(places[work.index()].kind, &hubs, &mut rr);
+            let routine = routine(&mut rr, home, work, &t, &hubs, &day);
 
             let sheet = world::Sheet::from_temperament(&temperament, kernel::draw(seed, kernel::stream::GENESIS, i as u64, 0x5EE7, 0));
             out.push(Person {

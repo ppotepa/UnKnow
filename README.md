@@ -37,7 +37,9 @@ cargo test --workspace
 sh scripts/size.sh                                 # release build and its size against the target
 ```
 
-Keys: arrows or W, A, S, D walk; Z talks to the person next to you, Z or X closes; F1 switches the palette; F2 shows the developer overlay; F3 causes a fright where you stand; F4 runs time 60 times faster.
+Keys: arrows or W, A, S, D walk; Z or Enter acts on the nearest person (marked with a ring), then chooses in menus; Up and Down move in a menu; X goes back or takes leave; F1 switches the palette; F2 shows the developer overlay; F3 causes a fright where you stand; F4 runs time 60 times faster.
+
+The plain run is the demo: seed 1, a small town of 16 people, starting at noon. `--dev` turns the overlay on, prints every executed operation of the Overmind to standard output and shows how many people are inside each building.
 
 Options: `--seed N`, `--tile N` (16 to 64), `--scale N` (window size), `--size N` (map side in tiles), `--people N`, `--palette N`, `--warp N` (game minutes to skip at the start), `--mute 1`, `--frames N` (exit after N frames), `--shot file.bmp` (write one frame without opening a window).
 
@@ -56,6 +58,8 @@ Options: `--seed N`, `--tile N` (16 to 64), `--scale N` (window size), `--size N
 | `audio` | a four-voice synthesizer and the game's sounds |
 | `talk` | moves, levers, the contest, and the rules that end a talk |
 | `know` | each mind's beliefs: witnessing, telling, finding a lie out |
+| `overmind` | the operations a mind can issue, the rules that choose them, the interpreter, the town's shared talk |
+| `phrase` | English sentences built from roles by rules |
 | `app-game` | the game |
 | `app-headless` | the world with no window |
 
@@ -63,6 +67,6 @@ Options: `--seed N`, `--tile N` (16 to 64), `--scale N` (window size), `--size N
 
 Milestone M0, the walkable mock ([FOUNDATION.md, section 17](docs/FOUNDATION.md#17-roadmap)), is built: a generated town, 30 people with daily routines, tension at four scales (person, group, locality, world) that spreads in contact and changes what people do, towns whose moods differ and last, news that travels by word of mouth, faces and spoken lines, generated sound, a developer overlay, a headless runner, and a 238 KB release build. It is checked by 115 tests, by headless runs, and by a script that drives the real window with keyboard messages (`scripts/window-test.ps1`).
 
-One exit test of M0 is not met: over five rounds, blind judges shown only screenshots told calm towns from tense ones in 4 cases of 6 at best (chance is 3), so the mood does not yet read reliably from the screen. People now carry a small sign over the head (a note, an exclamation mark, a bolt, a question mark) that shows their state. M1, the interaction model, is under way: every person has a sheet of attributes and skills, and two new crates hold the logic of a talk (`talk`) and of who knows what (`know`). They are not yet wired into the game. [LOG.md](LOG.md) has the details.
+One exit test of M0 is not met: over five rounds, blind judges shown only screenshots told calm towns from tense ones in 4 cases of 6 at best (chance is 3), so the mood does not yet read reliably from the screen. People now carry a small sign over the head (a note, an exclamation mark, a bolt, a question mark) that shows their state. The demo's first stage is playable ([docs/demo-stage1.md](docs/demo-stage1.md)): walk up to a person, press Z, and hold a talk with a choice of act, topic and tone. The other person's mind answers with a short list of exact operations (`overmind`), the game executes them, and the words come from a generator that builds sentences from roles (`phrase`). People standing near may overhear. Next: a shop and an inventory, then a notice board and something to solve outside the town. [LOG.md](LOG.md) has the details.
 
 The proposals still awaiting the owner are in [section 19.2](docs/FOUNDATION.md#192-proposed-here-for-the-owner-to-confirm). None of them blocks M0.

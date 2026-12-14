@@ -2,6 +2,39 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14: demo stage 1: a small town you can talk in
+
+**The owner's direction**, from a long talk and recorded as decisions 26 to 32 in [FOUNDATION.md](docs/FOUNDATION.md#191-made-by-the-owner-2026-12-13): the world is sealed, with no outside model even in training; a person is a small changing record ("microcode") and the town's Overmind is the shared source of what people say; a decision comes out as exact operations the game executes like machine instructions, in the project's own MCL; speech is built from metadata by rules of the language; hierarchy is organic; work proceeds on a sample town with things to do; a `--dev` profile for testing.
+
+**Built** ([docs/demo-stage1.md](docs/demo-stage1.md)), by three workers at once:
+
+- **The slice** (the larger model): `overmind`, with eight operations (`SAY`, `TELL`, `BELIEVE`, `REL`, `TENSE`, `RUMOUR`, `REMEMBER`, `END`), a readable rules policy behind a `Policy` trait, an interpreter that clamps what breaks a limit, the town's shared talk, and a small generated past. In the game: one key acts on the nearest person, who is marked with a ring; a talk screen with a large portrait and a menu of act, topic and tone; people near may overhear and get operations of their own; `--dev` prints every executed operation; `--keys` feeds key presses before `--shot`.
+- **The town** (mid-size model): towns of 40 to 48 tiles and 12 to 16 people are valid for seeds 1 to 20, and part of the working day happens on the square and at the well. At noon 9 to 15 of 16 people are outdoors over ten seeds.
+- **Sentences from metadata** (mid-size model): `phrase` builds a line from roles, with several constructions per content chosen by seed, and three manners of speech by the speaker's Wits.
+
+**Checked by the coordinator:** `cargo test --workspace` passes 165 tests with one report-only test ignored; `cargo clippy --workspace` gives no warnings; release size is 340,480 bytes; the same keys give the same operation log twice; four screenshots were looked at (the town at noon, the marked target, the offer menu, the talk screen in mid-talk). The workers' code was not read line by line; the operation set was.
+
+**Known flaws, carried into stage 2:**
+
+- Old deeds are dated day 0, which is also today, so a person says "Today, I saved..." about something from the past.
+- The weights in `talk` make a stranger resist almost everything, so the rules soften Ask. The weights need tuning against play.
+- Skills do not grow yet.
+- In `phrase`, openers pile up at high Wits ("Mark my words, although I cannot be certain, ..."), a few short lines use "this" with nothing to point at, and only the claim-bearing acts use a claim.
+- Only people are targets.
+
+**Cost, measured** from the stage's start to this commit, at list prices, summed from the session's and the workers' transcripts:
+
+| | Target | Measured | Met |
+|---|---:|---:|---|
+| Coordinator turns | at most 8 | 6 counted, 7 with the report that follows | yes |
+| Coordinator | | $0.98 | |
+| Worker on the larger model (the slice) | | $5.92 | |
+| Workers on the mid-size model (two) | | $1.53 | |
+| Total | | $8.43 | |
+| Per 1,000 lines of Rust added (3,083) | at most $2.50 | $2.73 | no |
+
+Each worker's hand-back costs the coordinator one turn, so three workers alone take three of the eight. `scripts/session-cost.py` priced the larger worker model as the smallest one until now; its table is corrected.
+
 ## 2026-12-14: M1 wave 1: the sheet, the move, and what is known
 
 **The owner's word of the day**, recorded as decisions 23 to 25 in [FOUNDATION.md](docs/FOUNDATION.md#191-made-by-the-owner-2026-12-13):

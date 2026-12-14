@@ -21,8 +21,8 @@ def wave(t):
     for n,e in marks:
         if t<=e: return n
 # $ per MTok: input, output, cache read, cache write (assumed 2x input for the 1-hour cache)
-P={'fable':(8,40,0.20,16),'sonnet':(2,10,0.10,4),'haiku':(0.10,0.50,0.01,0.20)}
-def fam(m): return 'fable' if 'fable' in m else 'sonnet' if 'sonnet' in m else 'haiku'
+P={'fable':(8,40,0.20,16),'opus':(4,20,0.20,8),'sonnet':(2,10,0.10,4),'haiku':(0.10,0.50,0.01,0.20)}
+def fam(m): return 'fable' if 'fable' in m else 'opus' if 'opus' in m else 'sonnet' if 'sonnet' in m else 'haiku'
 def cost(f,u): p=P[f]; return (u[0]*p[0]+u[1]*p[1]+u[2]*p[2]+u[3]*p[3])/1e6
 K=('input_tokens','output_tokens','cache_read_input_tokens','cache_creation_input_tokens')
 main={}; turns={}

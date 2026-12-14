@@ -1,0 +1,337 @@
+//! `Rules`: the hand-written policy. Each kind of move has one short function;
+//! the outcome of the contest and the listener's state choose the operations.
+
+use crate::op::{Bond, Op, Strand};
+use crate::society::Situation;
+use crate::Policy;
+use kernel::{PersonId, Unit};
+use know::contradicts;
+use talk::{Act, Outcome, Tone};
+use world::{Claim, DeedKind, Evidence, Feeling, Relation};
+
+/// The hand-written policy.
+#[derive(Clone, Copy, Default, Debug)]
+pub struct Rules;
+
+impl Policy for Rules {
+    fn decide(&mut self, s: &Situation) -> Vec<Op> {
+        if s.overheard {
+            return overhear(s);
+        }
+        let mut ops = Vec::new();
+        meet(s, &mut ops);
+        match s.mv.act {
+            Act::Greet | Act::Introduce => greet(s, &mut ops),
+            Act::TakeLeave | Act::Dismiss => {
+                ops.push(say(Act::TakeLeave, tone(s), None));
+                ops.push(Op::End);
+            }
+            // Asking what is new costs nothing to answer; only a suspicious mind keeps it back.
+            Act::Ask if s.mv.topic.is_none() => answer(s, won(s.outcome) || pct(s.tension.suspicion) < 40, &mut ops),
+            // A question that only holds is still answered by a mind that is not suspicious.
+            Act::Ask => answer(s, won(s.outcome) || (s.outcome == Outcome::Holds && pct(s.tension.suspicion) < 40), &mut ops),
+            Act::Tell | Act::Gossip | Act::Warn | Act::Confirm | Act::Vouch => hear(s, &mut ops),
+            Act::Praise | Act::Tease | Act::Insult | Act::Apologise | Act::Console => regard(s, &mut ops),
+            Act::Insist | Act::Threaten => press(s, &mut ops),
+            _ => ops.push(say(Act::DontKnow, tone(s), None)),
+        }
+        ops
+    }
+}
+
+/// A percentage of a unit, 0 to 100.
+fn pct(u: Unit) -> i32 {
+    u.0 as i32 * 100 / 65535
+}
+
+fn won(o: Outcome) -> bool {
+    matches!(o, Outcome::Yields | Outcome::Partly)
+}
+
+fn say(act: Act, tone: Tone, topic: Option<Claim>) -> Op {
+    Op::Say { act, tone, topic }
+}
+
+fn rel(s: &Situation, bond: Bond, by: i32) -> Op {
+    Op::Relate { from: s.me, to: s.mv.actor, bond, by: by.clamp(-20, 20) as i8 }
+}
+
+fn tense(s: &Situation, strand: Strand, by: i32) -> Op {
+    Op::Tense { who: s.me, strand, by: by.clamp(-15, 15) as i8 }
+}
+
+/// How I sound: firm when irritable or cold toward the speaker, warm when fond, plain otherwise.
+fn tone(s: &Situation) -> Tone {
+    if pct(s.tension.irritability) >= 45 || s.toward.liking <= -20 {
+        Tone::Firm
+    } else if s.toward.liking >= 20 || (s.met && pct(s.temperament.warmth) >= 65) {
+        Tone::Warm
+    } else {
+        Tone::Plain
+    }
+}
+
+/// Every exchange makes the speaker a little more familiar. A stranger is
+/// first met with the town's view of them, as my temperament takes it.
+fn meet(s: &Situation, ops: &mut Vec<Op>) {
+    if !s.met {
+        if s.toward.liking != 0 {
+            ops.push(rel(s, Bond::Liking, s.toward.liking as i32));
+        }
+        if s.toward.trust != 0 {
+            ops.push(rel(s, Bond::Trust, s.toward.trust as i32));
+        }
+    }
+    ops.push(rel(s, Bond::Familiarity, 3));
+}
+
+fn greet(s: &Situation, ops: &mut Vec<Op>) {
+    ops.push(say(Act::Greet, tone(s), None));
+    if !s.met && pct(s.tension.suspicion) >= 35 {
+        ops.push(tense(s, Strand::Suspicion, 2));
+    }
+}
+
+/// The feeling a relation shows, if it shows one.
+fn feeling(r: Relation) -> Option<Feeling> {
+    if r.liking >= 25 {
+        Some(Feeling::Liking)
+    } else if r.liking <= -25 || r.trust <= -25 {
+        Some(Feeling::Contempt)
+    } else if r.trust >= 25 {
+        Some(Feeling::Trust)
+    } else {
+        None
+    }
+}
+
+/// I pass a claim on to the speaker and say so.
+fn reveal(s: &Situation, act: Act, claim: Claim, ops: &mut Vec<Op>) {
+    ops.push(say(act, tone(s), Some(claim)));
+    ops.push(Op::Tell { from: s.me, to: s.mv.actor, claim });
+}
+
+/// True for a harmful deed done by `me`.
+fn own_wrong(me: PersonId, c: &Claim) -> bool {
+    matches!(*c, Claim::Did { who, what, .. } if who == me && what.wrong())
+}
+
+/// The strongest deed I know of that the person did or underwent.
+fn deed_about(s: &Situation, p: PersonId) -> Option<Claim> {
+    s.bears.iter().map(|b| b.claim).find(|c| matches!(*c, Claim::Did { who, to, .. } if who == p || to == Some(p)))
+}
+
+/// A question: what is new, how I feel about someone, or whether a claim is true.
+fn answer(s: &Situation, willing: bool, ops: &mut Vec<Op>) {
+    if !willing {
+        let edgy = pct(s.tension.irritability).max(pct(s.tension.suspicion)) >= 35;
+        let hard = s.outcome == Outcome::Hardens && edgy;
+        ops.push(say(if hard { Act::Refuse } else { Act::DontKnow }, if hard { Tone::Firm } else { tone(s) }, None));
+        if hard {
+            ops.push(tense(s, Strand::Suspicion, 3));
+        }
+        return;
+    }
+    match s.mv.topic {
+        // Nobody offers up their own wrongs as news.
+        None => match s.bears.iter().find(|b| !own_wrong(s.me, &b.claim)) {
+            Some(b) => reveal(s, Act::Tell, b.claim, ops),
+            None => ops.push(say(Act::DontKnow, tone(s), None)),
+        },
+        Some(Claim::Feels { who, .. }) if who == s.me => {
+            let Some((p, r)) = s.about else { return };
+            let felt = if r.familiarity > 0 { feeling(r) } else { None };
+            let deed = deed_about(s, p);
+            match felt {
+                Some(f) => reveal(s, Act::Tell, Claim::Feels { who: s.me, feeling: f, toward: p }, ops),
+                None if deed.is_none() => ops.push(say(Act::DontKnow, tone(s), None)),
+                None => {}
+            }
+            // Fully won over, or with no feeling to give, I add what I know they did.
+            if let Some(d) = deed.filter(|_| felt.is_none() || s.outcome == Outcome::Yields) {
+                reveal(s, Act::Gossip, d, ops);
+            }
+        }
+        Some(c) => {
+            if s.bears.iter().any(|b| b.claim == c) {
+                reveal(s, Act::Confirm, c, ops);
+            } else if let Some(b) = s.bears.iter().find(|b| contradicts(&b.claim, &c)) {
+                ops.push(say(Act::Deny, tone(s), Some(b.claim)));
+                ops.push(Op::Tell { from: s.me, to: s.mv.actor, claim: b.claim });
+            } else {
+                ops.push(say(Act::DontKnow, tone(s), None));
+            }
+        }
+    }
+}
+
+fn place_day(s: &Situation, c: &Claim) -> (kernel::PlaceId, u32) {
+    match *c {
+        Claim::Did { place, .. } | Claim::Happened { place, .. } => (place, s.today),
+        _ => (s.place, s.today),
+    }
+}
+
+/// The speaker tells me something. What I saw wins over what I am told.
+fn hear(s: &Situation, ops: &mut Vec<Op>) {
+    let Some(c) = s.mv.topic else {
+        ops.push(say(Act::DontKnow, tone(s), None));
+        return;
+    };
+    if let Some(seen) = s.bears.iter().find(|b| contradicts(&b.claim, &c) && b.evidence >= Evidence::Witnessed) {
+        let (place, day) = place_day(s, &c);
+        ops.push(say(Act::Deny, Tone::Firm, Some(seen.claim)));
+        ops.push(rel(s, Bond::Trust, -15));
+        ops.push(rel(s, Bond::Liking, -5));
+        ops.push(Op::Remember { who: s.me, claim: Claim::Did { who: s.mv.actor, what: DeedKind::Lie, to: Some(s.me), place, day } });
+        ops.push(Op::Tell { from: s.me, to: s.mv.actor, claim: seen.claim });
+        return;
+    }
+    let knew = s.bears.iter().any(|b| b.claim == c);
+    match s.outcome {
+        Outcome::Yields => {
+            ops.push(Op::Tell { from: s.mv.actor, to: s.me, claim: c });
+            ops.push(Op::Believe { who: s.me, claim: c, by: 10 });
+            ops.push(Op::Rumour { claim: c, by: 6 });
+            ops.push(rel(s, Bond::Trust, 3));
+            ops.push(say(if knew { Act::Confirm } else { Act::Thank }, tone(s), if knew { Some(c) } else { None }));
+        }
+        Outcome::Partly => {
+            ops.push(Op::Tell { from: s.mv.actor, to: s.me, claim: c });
+            ops.push(Op::Rumour { claim: c, by: 3 });
+            ops.push(say(Act::Accept, tone(s), None));
+        }
+        Outcome::Holds => {
+            ops.push(Op::Tell { from: s.mv.actor, to: s.me, claim: c });
+            ops.push(Op::Believe { who: s.me, claim: c, by: -20 });
+            ops.push(say(Act::DontKnow, tone(s), None));
+        }
+        Outcome::Hardens => {
+            ops.push(rel(s, Bond::Trust, -4));
+            ops.push(tense(s, Strand::Irritability, 3));
+            ops.push(say(Act::Deny, Tone::Firm, None));
+        }
+    }
+    if s.mv.act == Act::Warn && won(s.outcome) {
+        ops.push(tense(s, Strand::Anxiety, 5));
+    }
+}
+
+/// Praise, teasing, insult, apology or comfort.
+fn regard(s: &Situation, ops: &mut Vec<Op>) {
+    let warmth = pct(s.temperament.warmth);
+    let w = won(s.outcome);
+    match s.mv.act {
+        Act::Praise if w => {
+            ops.push(rel(s, Bond::Liking, 2 + warmth / 10));
+            ops.push(tense(s, Strand::Anxiety, -3));
+            ops.push(say(Act::Thank, tone(s), None));
+        }
+        Act::Praise if s.outcome == Outcome::Holds => {
+            ops.push(rel(s, Bond::Liking, 1));
+            ops.push(say(Act::Thank, Tone::Plain, None));
+        }
+        Act::Praise => {
+            ops.push(rel(s, Bond::Trust, -5));
+            ops.push(tense(s, Strand::Suspicion, 4));
+            ops.push(say(Act::Dismiss, Tone::Firm, None));
+        }
+        Act::Tease if w => {
+            ops.push(rel(s, Bond::Liking, 3));
+            ops.push(say(Act::Tease, Tone::Warm, None));
+        }
+        Act::Tease => {
+            ops.push(rel(s, Bond::Liking, -3));
+            ops.push(tense(s, Strand::Irritability, 5));
+            ops.push(say(Act::Dismiss, Tone::Firm, None));
+        }
+        Act::Insult => insulted(s, ops),
+        Act::Apologise if w => {
+            ops.push(rel(s, Bond::Liking, 4));
+            ops.push(tense(s, Strand::Irritability, -6));
+            ops.push(say(Act::Accept, tone(s), None));
+        }
+        Act::Console if w => {
+            ops.push(rel(s, Bond::Liking, 3));
+            ops.push(tense(s, Strand::Anxiety, -8));
+            ops.push(say(Act::Thank, tone(s), None));
+        }
+        _ => {
+            ops.push(rel(s, Bond::Liking, -1));
+            ops.push(say(Act::Refuse, Tone::Firm, None));
+        }
+    }
+}
+
+/// An insult is remembered as a deed, said about, and answered in kind by the irritable.
+fn insulted(s: &Situation, ops: &mut Vec<Op>) {
+    let insult = Claim::Did { who: s.mv.actor, what: DeedKind::Insult, to: Some(s.me), place: s.place, day: s.today };
+    ops.push(rel(s, Bond::Liking, -(8 + (100 - pct(s.temperament.warmth)) / 15)));
+    ops.push(tense(s, Strand::Irritability, 8));
+    ops.push(Op::Remember { who: s.me, claim: insult });
+    if !s.earshot.is_empty() {
+        ops.push(Op::Rumour { claim: insult, by: 4 });
+    }
+    if s.outcome == Outcome::Hardens || pct(s.tension.irritability) >= 45 {
+        ops.push(say(Act::Insult, Tone::Firm, None));
+        ops.push(Op::End);
+    } else {
+        ops.push(say(Act::Dismiss, Tone::Firm, None));
+    }
+}
+
+/// Pressure hardens a tense mind and wears on a calm one.
+fn press(s: &Situation, ops: &mut Vec<Op>) {
+    let level = pct(s.tension.level());
+    let threat = s.mv.act == Act::Threaten;
+    ops.push(tense(s, Strand::Irritability, 4 + level / 10 + if threat { 4 } else { 0 }));
+    if threat {
+        ops.push(tense(s, Strand::Anxiety, 6));
+    }
+    let hard = s.outcome == Outcome::Hardens || (level >= 45 && s.outcome != Outcome::Yields);
+    if hard {
+        ops.push(rel(s, Bond::Trust, -8));
+        ops.push(rel(s, Bond::Liking, -6));
+        ops.push(tense(s, Strand::Suspicion, 5));
+        ops.push(say(Act::Refuse, Tone::Firm, None));
+        ops.push(Op::End);
+        return;
+    }
+    if !won(s.outcome) {
+        ops.push(rel(s, Bond::Liking, -3));
+        ops.push(say(Act::Refuse, Tone::Firm, None));
+        return;
+    }
+    ops.push(rel(s, Bond::Trust, -3));
+    if threat {
+        ops.push(Op::Remember { who: s.me, claim: Claim::Feels { who: s.me, feeling: Feeling::Fear, toward: s.mv.actor } });
+    }
+    if s.mv.topic.is_some() {
+        answer(s, true, ops);
+    } else {
+        ops.push(say(Act::Accept, Tone::Plain, None));
+    }
+}
+
+/// Someone near overheard the move: they come to know the speaker a little and
+/// take away what was said or what it showed.
+fn overhear(s: &Situation) -> Vec<Op> {
+    let mut ops = vec![rel(s, Bond::Familiarity, 1)];
+    let (speaker, target) = (s.mv.actor, s.mv.target);
+    match (s.mv.act, s.mv.topic) {
+        (Act::Tell | Act::Gossip | Act::Warn | Act::Confirm | Act::Vouch, Some(c)) => {
+            ops.push(Op::Tell { from: speaker, to: s.me, claim: c });
+            if s.toward.trust < 0 {
+                ops.push(Op::Believe { who: s.me, claim: c, by: -15 });
+            }
+        }
+        (Act::Praise, _) => ops.push(Op::Remember { who: s.me, claim: Claim::Feels { who: speaker, feeling: Feeling::Liking, toward: target } }),
+        (Act::Insult | Act::Threaten, _) => {
+            ops.push(Op::Remember { who: s.me, claim: Claim::Feels { who: speaker, feeling: Feeling::Contempt, toward: target } });
+            ops.push(rel(s, Bond::Liking, -4));
+        }
+        (Act::Insist, _) => ops.push(rel(s, Bond::Liking, -2)),
+        _ => {}
+    }
+    ops
+}

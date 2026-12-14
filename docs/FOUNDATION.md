@@ -1016,6 +1016,13 @@ No dates. Each milestone has a visible result and a test of doneness.
 | 23 | The only model in the game is our own, specially built one, and it drives one thing: the neurotic network of the whole world's characters, which is the Overmind's net of [section 10.2](#102-three-policies-behind-the-contract). The game calls no outside model. (2026-12-14) |
 | 24 | The project is as cheap as it can be and takes nothing from outside: pixels, font, tiles, sound and words are made by its own code. No outside assets, libraries or services. (2026-12-14) |
 | 25 | Sound comes from our own generator. It is set aside for now, and the work goes into the game itself. (2026-12-14) |
+| 26 | The world is sealed, like an aquarium in a bottle: the model knows only what exists in the game and learns only from what happened in the simulation. No outside model is used, in play or in training. (2026-12-14) |
+| 27 | A person is a small record that keeps changing (the owner's word: microcode): memory, beliefs, how they stand toward others. The Overmind of a town is the shared source of information: what people say, rumour and stereotype, which a person may believe or not and which also steers people. For now one town is the whole Overmind. (2026-12-14) |
+| 28 | A decision comes out as a short list of exact operations that the game executes like machine instructions. The notation for what a mind is given and what it returns is the project's own MCL: precise, simple, machine-readable. Everything runs on an ordinary processor, with no graphics processor. (2026-12-14) |
+| 29 | Speech is generated from metadata (who, what, to whom, where, when, with whom, why, how the speaker knows) by rules of the language, with nothing written out in advance. The same content can come out in several ways, by the utterance's seed and by the speaker: slow, bright, plain or educated. The earlier language engine prototype is too unfinished to use as it is. (2026-12-14) |
+| 30 | Hierarchy in a town is organic: it follows from trade, trust and many other factors through the seed, and is never fixed by role. A gate guard is not always the trusted one. (2026-12-14) |
+| 31 | Work proceeds on a sample: one small deterministic town with things to do and something to solve, arising from the seed for now. The player talks to people in several ways, buys in a shop at a price, carries an inventory (weapons, armour, potions) and can go outside the town to hunt for the settlement's benefit. One key acts on the nearest target. A bystander may overhear a talk, and that changes minds and the town's talk. (2026-12-14) |
+| 32 | A `--dev` profile makes testing quick. (2026-12-14) |
 
 ### 19.2 Proposed here, for the owner to confirm
 

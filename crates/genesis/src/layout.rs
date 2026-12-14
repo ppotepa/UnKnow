@@ -30,6 +30,8 @@ struct Builder {
     size: i32,
     c: i32,
     w: i32,
+    /// Rows between streets: 8 in a large town, 6 in a compact one.
+    pitch: i32,
     taken: Vec<bool>,
     places: Vec<Place>,
     rng: Rng,
@@ -51,7 +53,8 @@ pub fn lay_out(seed: u64, size: u16, home_names: &[String]) -> Land {
         map: Map::new(size, Tile::Grass),
         size: s,
         c: s / 2,
-        w: s / 4,
+        w: if s < 64 { s * 3 / 10 } else { s / 4 },
+        pitch: if s < 64 { 6 } else { 8 },
         taken: vec![false; size as usize * size as usize],
         places: Vec::new(),
         rng: Rng::new(seed, stream::GENESIS, 0),
@@ -74,7 +77,7 @@ impl Builder {
             for x in 0..size {
                 let draw = |t: u64, n: u32| draw_below(self.seed, stream::TERRAIN, x as u64, y as u64, t, n);
                 let edge = x.min(y).min(size - 1 - x).min(size - 1 - y);
-                let in_zone = (x - c).abs() <= w + 6 && (y - c).abs() <= half_height;
+                let in_zone = (x - c).abs() <= (w + 6).min(c - 4) && (y - c).abs() <= half_height;
                 let tile = if in_zone {
                     if draw(2, 7) == 0 {
                         Tile::Tuft
@@ -149,7 +152,7 @@ impl Builder {
     fn spine(&mut self) {
         let c = self.c;
         let (north, south) = self.band_limits();
-        for y in (c - 8 * north)..=(c + 8 * south) {
+        for y in (c - self.pitch * north)..=(c + self.pitch * south) {
             let p = Pos::new(c, y);
             if clearable(self.map.get(p)) {
                 self.map.set(p, Tile::Path);
@@ -159,15 +162,15 @@ impl Builder {
 
     /// How many streets there are north and south of the middle one.
     fn band_limits(&self) -> (i32, i32) {
-        let north = ((self.c - 8) / 8).clamp(0, 4);
-        let south = ((self.size - 4 - self.c) / 8).clamp(0, 4);
+        let north = ((self.c - 8) / self.pitch).clamp(0, 4);
+        let south = ((self.size - 4 - self.c) / self.pitch).clamp(0, 4);
         (north, south)
     }
 
     /// A street along row `sy`. The middle one crosses the stream on a bridge.
     fn street(&mut self, sy: i32, main: bool) {
         let (c, w) = (self.c, self.w);
-        let x0 = if main { c - w - 6 } else { c - w };
+        let x0 = if main { (c - w - 6).max(4) } else { c - w };
         for x in x0..=(c + w) {
             let p = Pos::new(x, sy);
             match self.map.get(p) {
@@ -215,43 +218,58 @@ impl Builder {
         let dims: Vec<(i32, i32)> = queue
             .iter()
             .map(|item| match item {
-                Item::Home(_) => (self.rng.range(3, 5), self.rng.range(3, 4)),
-                _ => (self.rng.range(5, 7), self.rng.range(4, 5)),
+                Item::Home(_) => (self.rng.range(3, if self.pitch < 8 { 4 } else { 5 }), self.rng.range(3, if self.pitch < 8 { 3 } else { 4 })),
+                _ => (self.rng.range(5, 7), self.rng.range(4, if self.pitch < 8 { 4 } else { 5 })),
             })
             .collect();
 
         let (c, w, size) = (self.c, self.w, self.size);
         let (north, south) = self.band_limits();
         let order = [0, -1, 1, -2, 2, -3, 3, -4, 4];
-        let mut qi = 0;
+        let mut done = vec![false; queue.len()];
+        let mut left = queue.len();
         for k in order {
-            if qi >= queue.len() {
+            if left == 0 {
                 break;
             }
             if k < -north || k > south {
                 continue;
             }
-            let sy = c + 8 * k;
+            let sy = c + self.pitch * k;
             self.street(sy, k == 0);
             let xend = c + w - 1;
             let mut x = c - w + 1;
-            while x <= xend && qi < queue.len() {
-                let (bw, bh) = dims[qi];
-                if x + bw - 1 > xend {
-                    break;
+            while x <= xend && left > 0 {
+                // A large town places items strictly in order; a compact one lets a
+                // later, smaller item take a gap that the next one does not fit.
+                let first = done.iter().position(|d| !d).expect("something is left");
+                let last = if self.pitch < 8 { queue.len() - 1 } else { first };
+                let mut placed = false;
+                for qi in first..=last {
+                    if done[qi] {
+                        continue;
+                    }
+                    let (bw, bh) = dims[qi];
+                    if x + bw - 1 > xend {
+                        continue;
+                    }
+                    let cy = sy - 1 - bh;
+                    let inside = cy >= 2 && sy - 1 <= size - 3;
+                    let fits = inside
+                        && self.all_tiles(x, cy, bw, bh, natural)
+                        && !self.taken_near(x, cy, bw, bh, 1);
+                    if fits {
+                        let door_x = x + self.rng.below(bw as u32) as i32;
+                        let (kind, name) = self.building_name(queue[qi], home_names);
+                        self.build(kind, name, x, cy, bw, bh, door_x);
+                        x += bw + 1 + self.rng.below(3) as i32;
+                        done[qi] = true;
+                        left -= 1;
+                        placed = true;
+                        break;
+                    }
                 }
-                let cy = sy - 1 - bh;
-                let inside = cy >= 2 && sy - 1 <= size - 3;
-                let fits = inside
-                    && self.all_tiles(x, cy, bw, bh, natural)
-                    && !self.taken_near(x, cy, bw, bh, 1);
-                if fits {
-                    let door_x = x + self.rng.below(bw as u32) as i32;
-                    let (kind, name) = self.building_name(queue[qi], home_names);
-                    self.build(kind, name, x, cy, bw, bh, door_x);
-                    x += bw + 1 + self.rng.below(3) as i32;
-                    qi += 1;
-                } else {
+                if !placed {
                     x += 1;
                 }
             }

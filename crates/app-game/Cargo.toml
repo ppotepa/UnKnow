@@ -17,6 +17,9 @@ sim = { path = "../sim" }
 voice = { path = "../voice" }
 world = { path = "../world" }
 audio = { path = "../audio" }
+talk = { path = "../talk" }
+overmind = { path = "../overmind" }
+phrase = { path = "../phrase" }
 
 [target.'cfg(windows)'.dependencies]
 platform-win32 = { path = "../platform-win32" }

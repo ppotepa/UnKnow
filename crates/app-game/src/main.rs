@@ -1,6 +1,7 @@
 //! The game: wires the adapters to the core and runs the frame loop.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod converse;
 mod game;
 mod shot;
 mod view;
@@ -34,25 +35,51 @@ struct Options {
     warp: u32,
     /// Play no sound.
     mute: bool,
+    /// The developer's run: overlay on, operations printed, people counted in buildings.
+    dev: bool,
+    /// Key presses fed in before `--shot` writes its picture, such as "Z,Down,Z" or "Right:30".
+    keys: String,
 }
 
 fn options() -> Options {
-    let mut o = Options { seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 96, people: 30, warp: 0, mute: false };
+    let mut o = Options {
+        seed: 1,
+        scale: 2,
+        tile: 32,
+        frames: 0,
+        palette: 0,
+        shot: None,
+        size: 44,
+        people: 16,
+        warp: 0,
+        mute: false,
+        dev: false,
+        keys: String::new(),
+    };
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
-    while i + 1 < args.len() {
+    while i < args.len() {
+        if args[i] == "--dev" {
+            o.dev = true;
+            i += 1;
+            continue;
+        }
+        if i + 1 >= args.len() {
+            break;
+        }
         let value = args[i + 1].parse::<u64>().unwrap_or(0);
         match args[i].as_str() {
             "--seed" => o.seed = value,
             "--scale" => o.scale = value.clamp(1, 8) as u32,
             "--tile" => o.tile = (value.clamp(16, 64) as i32) & !1,
             "--frames" => o.frames = value,
-            "--size" => o.size = value.clamp(64, 128) as u16,
+            "--size" => o.size = value.clamp(40, 128) as u16,
             "--people" => o.people = value.clamp(1, 200) as u16,
             "--warp" => o.warp = value.min(100_000) as u32,
             "--mute" => o.mute = value != 0,
             "--palette" => o.palette = value as usize % PALETTES.len(),
             "--shot" => o.shot = Some(args[i + 1].clone()),
+            "--keys" => o.keys = args[i + 1].clone(),
             _ => {}
         }
         i += 2;
@@ -90,7 +117,7 @@ fn cues(synth: &mut Synth, game: &Game, said: &mut usize) {
     if game.walked % 16 == 1 {
         synth.play(0, audio::footstep(false));
     }
-    let speaking = game.bubbles.len() + game.dialogue.is_some() as usize;
+    let speaking = game.bubbles.len() + game.conv.as_ref().map_or(0, |c| c.talk.exchanges() as usize);
     if speaking > *said {
         synth.play(1, audio::blip(game.age as u32));
     }
@@ -101,11 +128,70 @@ fn cues(synth: &mut Synth, game: &Game, said: &mut usize) {
     }
 }
 
-/// Starts a session from the options.
+/// The simulation starts at 06:00; the demo starts at noon.
+const NOON: u32 = 6 * 3600;
+
+/// Starts a session from the options, at noon plus the warp.
 fn session(o: &Options) -> Game {
     let mut game = Game::new(&Params { seed: o.seed, size: o.size, people: o.people }, o.tile);
-    game.sim.advance(o.warp * 60);
+    game.sim.advance(NOON + o.warp * 60);
+    game.overlay = o.dev;
     game
+}
+
+/// Turns "Z,Down,Right:30,Wait:60" into keys, each held for a number of frames.
+/// `None` is a wait. Unknown names are skipped.
+fn parse_keys(spec: &str) -> Vec<(Option<Key>, u32)> {
+    let mut out = Vec::new();
+    for token in spec.split(',').map(str::trim).filter(|t| !t.is_empty()) {
+        let (name, frames) = match token.split_once(':') {
+            Some((n, f)) => (n, f.parse::<u32>().unwrap_or(1).max(1)),
+            None => (token, 1),
+        };
+        let key = match name.to_ascii_lowercase().as_str() {
+            "z" | "enter" => Some(Key::Confirm),
+            "x" | "esc" => Some(Key::Cancel),
+            "up" => Some(Key::Up),
+            "down" => Some(Key::Down),
+            "left" => Some(Key::Left),
+            "right" => Some(Key::Right),
+            "f2" => Some(Key::Dev2),
+            "f3" => Some(Key::Dev3),
+            "f4" => Some(Key::Dev4),
+            "wait" => None,
+            _ => continue,
+        };
+        out.push((key, frames));
+    }
+    out
+}
+
+/// Plays the keys into the game: each is pressed, held for its frames, released, and one more frame passes.
+fn feed(game: &mut Game, spec: &str) {
+    for (key, frames) in parse_keys(spec) {
+        if let Some(k) = key {
+            game.key(k, true);
+        }
+        for _ in 0..frames {
+            game.step();
+        }
+        if let Some(k) = key {
+            game.key(k, false);
+        }
+        game.step();
+    }
+}
+
+/// Prints the operations carried out since the last call, in the developer's run.
+fn print_log(game: &mut Game, dev: bool) {
+    use std::io::Write;
+    let lines = std::mem::take(&mut game.log);
+    if dev {
+        let mut out = std::io::stdout();
+        for line in lines {
+            let _ = writeln!(out, "{line}");
+        }
+    }
 }
 
 /// Plays `frames` frames with no input and writes the last one to a file.
@@ -114,10 +200,12 @@ fn shoot(o: &Options, path: &str) -> bool {
     let mut frame = Frame::new();
     apply(&PALETTES[o.palette], &mut frame);
     let mut game = session(o);
-    game.overlay = o.scale == 1;
+    game.overlay = o.dev || o.scale == 1;
     for _ in 0..o.frames {
         game.step();
     }
+    feed(&mut game, &o.keys);
+    print_log(&mut game, o.dev);
     view::game(&mut Canvas::new(&mut frame), &game);
     // Beside the image, the numbers a reader of the image is not shown.
     let mood = game.sim.mood();
@@ -158,6 +246,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
             }
         }
         game.step();
+        print_log(&mut game, o.dev);
         view::game(&mut Canvas::new(&mut frame), &game);
         window.present(&frame);
         if let Some(sink) = sound.as_deref_mut() {
@@ -179,5 +268,16 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
         } else {
             next = now;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keys_parse_with_holds_and_waits() {
+        let keys = parse_keys("Z, Down,Right:30,wait:5,bogus,Esc");
+        assert_eq!(keys, vec![(Some(Key::Confirm), 1), (Some(Key::Down), 1), (Some(Key::Right), 30), (None, 5), (Some(Key::Cancel), 1)]);
     }
 }

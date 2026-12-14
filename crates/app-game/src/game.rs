@@ -1,12 +1,14 @@
 //! The state of a play session: the simulation, the player, and what is being said.
 
+use crate::converse::Conversation;
 use genesis::generate;
 use kernel::rng::stream;
-use kernel::{draw, draw_below, Hash64, PersonId, Unit};
+use kernel::{draw, draw_below, GameTime, Hash64, PersonId, Unit};
+use overmind::{Persona, Society};
 use platform::Key;
 use sim::{Facing, Happening, ShockKind, Sim};
 use voice::{Cue, Occasion, RuleVoice, Voice};
-use world::{Look, Params, PlaceKind, Pos};
+use world::{Belief, Claim, Evidence, Feeling, Look, Params, PlaceKind, Pos, Sheet, Skill, Temperament, Tension};
 
 /// Frames a speech bubble stays up.
 const BUBBLE_FRAMES: u64 = 210;
@@ -14,6 +16,43 @@ const BUBBLE_FRAMES: u64 = 210;
 const PASSING_EVERY: u64 = 200;
 /// How far, in tiles, the player hears people.
 const EARSHOT: u32 = 9;
+/// How far, in tiles, the player sees what happens and learns of it.
+const SIGHT: u32 = 6;
+
+/// Something the player can act on.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Target {
+    Person(PersonId),
+}
+
+/// An action a target offers.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Offer {
+    Talk,
+}
+
+impl Target {
+    /// What the target offers. Stalls, boards and animals will add their own.
+    pub fn offers(self) -> &'static [Offer] {
+        match self {
+            Target::Person(_) => &[Offer::Talk],
+        }
+    }
+}
+
+impl Offer {
+    pub fn label(self) -> &'static str {
+        match self {
+            Offer::Talk => "Talk",
+        }
+    }
+}
+
+/// The small menu of what the chosen target offers.
+pub struct OfferMenu {
+    pub target: Target,
+    pub cursor: usize,
+}
 
 /// A line floating over someone's head.
 pub struct Bubble {
@@ -21,12 +60,6 @@ pub struct Bubble {
     pub text: String,
     /// The frame at which it disappears.
     pub until: u64,
-}
-
-/// The line shown in the dialogue box.
-pub struct Dialogue {
-    pub name: String,
-    pub text: String,
 }
 
 pub struct Game {
@@ -46,10 +79,29 @@ pub struct Game {
     pub pace: u32,
     pub overlay: bool,
     pub bubbles: Vec<Bubble>,
-    pub dialogue: Option<Dialogue>,
+    /// The people of the town as the Overmind sees them, the player last.
+    pub soc: Society,
+    /// The player's id: one after the last villager.
+    pub player: PersonId,
+    pub player_tension: Tension,
+    pub offer: Option<OfferMenu>,
+    pub conv: Option<Conversation>,
+    /// Overhearers, with the frame their mark goes.
+    pub marks: Vec<(PersonId, u64)>,
+    /// Every operation carried out, in its spelling, until the caller takes it.
+    pub log: Vec<String>,
     voice: RuleVoice,
-    held: [bool; 4],
+    pub(crate) held: [bool; 4],
     happenings: Vec<Happening>,
+}
+
+/// The player's sheet and temperament: middling, a little better at talk.
+fn player_persona() -> Persona {
+    let h = Unit::HALF;
+    Persona {
+        sheet: Sheet::new([5, 6, 6, 6, 5, 5, 5], [Skill::Speak, Skill::Read, Skill::Charm]),
+        temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h },
+    }
 }
 
 impl Game {
@@ -74,7 +126,16 @@ impl Game {
         let seed = params.seed;
         let pick = |what: u64, n: u32| draw_below(seed, stream::APPEARANCE, u64::MAX, what, 0, n) as u8;
         let look = Look { skin: pick(0, 4), hair: pick(1, 8), hair_style: pick(2, 2), cloth: pick(3, 8), build: 1 };
+        let player = PersonId(world.people.len() as u32);
+        let soc = Society::from_world(&world, player_persona(), GameTime(6 * GameTime::HOUR));
         let mut game = Game {
+            soc,
+            player,
+            player_tension: Tension { anxiety: Unit::from_percent(15), irritability: Unit::from_percent(10), suspicion: Unit::from_percent(10) },
+            offer: None,
+            conv: None,
+            marks: Vec::new(),
+            log: Vec::new(),
             sim: Sim::new(world),
             tile,
             x: start.x * tile + tile / 2,
@@ -86,7 +147,6 @@ impl Game {
             pace: 1,
             overlay: false,
             bubbles: Vec::new(),
-            dialogue: None,
             voice: RuleVoice,
             held: [false; 4],
             happenings: Vec::new(),
@@ -106,14 +166,19 @@ impl Game {
         (body.x * self.tile / 256, body.y * self.tile / 256 + self.tile / 4)
     }
 
-    fn tile_of(&self, who: PersonId) -> Pos {
+    pub fn tile_of(&self, who: PersonId) -> Pos {
         let body = &self.sim.bodies()[who.index()];
         Pos::new(body.x.div_euclid(256), body.y.div_euclid(256))
     }
 
+    /// The nearest thing in reach the player can act on.
+    pub fn target(&self) -> Option<Target> {
+        self.nearest().map(Target::Person)
+    }
+
     /// The person outdoors nearest to the player, within reach of a word.
     pub fn nearest(&self) -> Option<PersonId> {
-        let reach = self.tile * 3 / 2;
+        let reach = self.tile * 2;
         let mut best: Option<(i32, PersonId)> = None;
         for (i, body) in self.sim.bodies().iter().enumerate() {
             if body.inside.is_some() {
@@ -130,6 +195,13 @@ impl Game {
     }
 
     pub fn key(&mut self, key: Key, down: bool) {
+        // While a menu or a talk is open, arrows move its cursor instead of the player.
+        if self.offer.is_some() || self.conv.is_some() {
+            if down {
+                self.press(key);
+            }
+            return;
+        }
         let slot = match key {
             Key::Up => 0,
             Key::Down => 1,
@@ -146,20 +218,79 @@ impl Game {
     }
 
     fn press(&mut self, key: Key) {
+        if self.conv.is_some() {
+            self.talk_key(key);
+            return;
+        }
+        if self.offer.is_some() {
+            self.offer_key(key);
+            return;
+        }
         match key {
-            Key::Confirm if self.dialogue.is_some() => self.dialogue = None,
             Key::Confirm => {
-                if let Some(who) = self.nearest() {
-                    let text = self.line(who, None, Occasion::Addressed);
-                    let name = self.sim.world().person(who).name.clone();
-                    self.bubbles.retain(|b| b.who != who);
-                    self.dialogue = Some(Dialogue { name, text });
+                if let Some(target) = self.target() {
+                    self.held = [false; 4];
+                    self.walked = 0;
+                    self.offer = Some(OfferMenu { target, cursor: 0 });
                 }
             }
-            Key::Cancel => self.dialogue = None,
             Key::Dev2 => self.overlay = !self.overlay,
             Key::Dev3 => self.sim.shock(ShockKind::Fright, self.player_tile(), Unit::from_percent(80)),
             Key::Dev4 => self.pace = if self.pace == 1 { 60 } else { 1 },
+            _ => {}
+        }
+    }
+
+    /// A key while the offer menu is open.
+    fn offer_key(&mut self, key: Key) {
+        let Some(menu) = self.offer.as_mut() else { return };
+        let offers = menu.target.offers();
+        match key {
+            Key::Up => menu.cursor = (menu.cursor + offers.len() - 1) % offers.len(),
+            Key::Down => menu.cursor = (menu.cursor + 1) % offers.len(),
+            Key::Cancel => self.offer = None,
+            Key::Confirm => {
+                let (target, offer) = (menu.target, offers[menu.cursor]);
+                self.offer = None;
+                match (target, offer) {
+                    (Target::Person(who), Offer::Talk) => {
+                        self.bubbles.retain(|b| b.who != who);
+                        self.begin_talk(who);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The player sees something happen near them and remembers it.
+    fn witness(&mut self, claim: Claim) {
+        let now = self.sim.now();
+        let belief = Belief { claim, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now };
+        if self.soc.minds.holds(self.player, &claim).is_none() {
+            self.soc.minds.learn(self.player, belief);
+        }
+    }
+
+    /// What the player takes from a happening near them.
+    fn learn_from(&mut self, h: Happening) {
+        let here = self.player_tile();
+        match h {
+            Happening::Talk { a, b, heated } if self.tile_of(a).steps_to(here) <= SIGHT => {
+                let feeling = if heated { Feeling::Contempt } else { Feeling::Liking };
+                self.witness(Claim::Feels { who: a, feeling, toward: b });
+            }
+            Happening::Incident { kind, at } if at.steps_to(here) <= SIGHT => {
+                let place = self.sim.world().places.iter().min_by_key(|p| (p.entry.steps_to(at), p.id.0)).map(|p| p.id);
+                if let Some(place) = place {
+                    let what = match kind {
+                        ShockKind::Fright => 0,
+                        ShockKind::Insult => 1,
+                        ShockKind::Theft => 2,
+                    };
+                    self.witness(Claim::Happened { what, place, day: self.sim.now().day() as u32 });
+                }
+            }
             _ => {}
         }
     }
@@ -241,8 +372,8 @@ impl Game {
     /// Advances the session by one frame.
     pub fn step(&mut self) {
         self.age += 1;
-        // The world waits while someone is talking to the player.
-        if self.dialogue.is_some() {
+        // The world waits while the player chooses or talks.
+        if self.offer.is_some() || self.conv.is_some() {
             return;
         }
         let before = self.player_tile();
@@ -255,6 +386,7 @@ impl Game {
         let mut happenings = std::mem::take(&mut self.happenings);
         self.sim.drain(&mut happenings);
         for happening in happenings.drain(..) {
+            self.learn_from(happening);
             match happening {
                 Happening::Talk { a, b, heated } => {
                     let occasion = if heated { Occasion::Quarrel } else { Occasion::Chat };
@@ -282,13 +414,17 @@ impl Game {
         }
         let age = self.age;
         self.bubbles.retain(|b| b.until > age);
+        self.marks.retain(|m| m.1 > age);
     }
 
     /// A hash of the session's state.
     #[cfg_attr(not(test), allow(dead_code))]
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
-        h.u64(self.sim.hash()).i32(self.x).i32(self.y).u64(self.age);
+        h.u64(self.sim.hash()).u64(self.soc.hash()).i32(self.x).i32(self.y).u64(self.age);
+        if let Some(c) = &self.conv {
+            h.u32(c.who.0).u8(c.talk.exchanges()).bytes(c.line.as_bytes());
+        }
         for b in &self.bubbles {
             h.u32(b.who.index() as u32).bytes(b.text.as_bytes());
         }
@@ -350,5 +486,99 @@ mod tests {
             heard += g.bubbles.len().saturating_sub(before);
         }
         assert!(heard > 0, "nobody said anything near the square in a whole day");
+    }
+
+    use talk::{Act, Move, Tone};
+
+    /// The demo town at noon.
+    fn noon() -> Game {
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16 }, 32);
+        g.sim.advance(6 * 3600);
+        g
+    }
+
+    fn outdoors(g: &Game) -> Vec<PersonId> {
+        (0..g.sim.bodies().len() as u32).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside.is_none()).collect()
+    }
+
+    /// Opens a talk with the first person outdoors and makes three moves.
+    fn three_moves() -> Game {
+        let mut g = noon();
+        let who = outdoors(&g)[0];
+        g.begin_talk(who);
+        g.make_move(Act::Ask, Tone::Plain, None);
+        g.make_move(Act::Praise, Tone::Warm, None);
+        let told = g.soc.minds.beliefs(g.player).first().map(|b| b.claim);
+        g.make_move(Act::Tell, Tone::Plain, told);
+        g
+    }
+
+    #[test]
+    fn a_scripted_talk_ends_in_the_same_state_twice() {
+        let start = noon().hash();
+        let (a, b) = (three_moves(), three_moves());
+        assert_eq!(a.hash(), b.hash());
+        assert_ne!(a.hash(), start);
+        assert!(!a.log.is_empty() && a.conv.as_ref().unwrap().talk.exchanges() >= 2);
+    }
+
+    #[test]
+    fn a_talk_never_passes_six_exchanges() {
+        let mut g = noon();
+        let who = outdoors(&g)[1];
+        g.begin_talk(who);
+        for _ in 0..10 {
+            g.make_move(Act::Praise, Tone::Warm, None);
+        }
+        let conv = g.conv.as_ref().unwrap();
+        assert!(conv.talk.exchanges() <= 6);
+        assert_eq!(conv.stage, crate::converse::Stage::Over);
+    }
+
+    #[test]
+    fn an_overhearer_changes_their_mind() {
+        let mut g = noon();
+        let people = outdoors(&g);
+        let (who, near) = (people[0], people[1]);
+        let claim = Claim::Did { who: near, what: world::DeedKind::Gift, to: Some(who), place: g.place_here(), day: 0 };
+        g.soc.minds.learn(g.player, Belief { claim, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now() });
+        g.begin_talk(who);
+        let before = (g.soc.minds.beliefs(near).len(), g.soc.minds.relation(near, g.player));
+        let mv = Move { actor: g.player, target: who, act: Act::Gossip, tone: Tone::Plain, topic: Some(claim) };
+        assert!(g.exchange_with(mv, &[(near, 0)]));
+        let after = (g.soc.minds.beliefs(near).len(), g.soc.minds.relation(near, g.player));
+        assert_ne!(before, after);
+        assert!(g.soc.minds.holds(near, &claim).is_some());
+        assert!(g.marks.iter().any(|m| m.0 == near));
+    }
+
+    #[test]
+    fn two_people_asked_about_a_third_differ_somewhere() {
+        let g = noon();
+        let n = g.sim.bodies().len() as u32;
+        // For some third person, two others stand differently toward them.
+        let differs = (0..n).any(|c| {
+            let views: Vec<_> = (0..n).filter(|&a| a != c).map(|a| g.soc.minds.relation(PersonId(a), PersonId(c))).collect();
+            views.iter().any(|v| v.liking > 20) && views.iter().any(|v| v.liking < -10)
+        });
+        assert!(differs);
+    }
+
+    #[test]
+    fn keys_open_a_talk_with_the_person_in_reach() {
+        let mut g = noon();
+        let who = outdoors(&g)[0];
+        let (x, y) = g.feet(who);
+        // Stand where they stand.
+        g.x = x;
+        g.y = y;
+        assert_eq!(g.target(), Some(Target::Person(who)));
+        g.key(Key::Confirm, true);
+        assert!(g.offer.is_some());
+        g.key(Key::Confirm, true);
+        assert!(g.conv.is_some());
+        // Back at the top of the menu takes leave, and the talk is over.
+        g.key(Key::Cancel, true);
+        assert_eq!(g.conv.as_ref().unwrap().stage, crate::converse::Stage::Over);
     }
 }

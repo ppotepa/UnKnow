@@ -14,7 +14,7 @@ use rng::Rng;
 /// Generates a locality. The same parameters always give the same world.
 pub fn generate(params: &Params) -> World {
     let seed = params.seed;
-    let size = params.size.max(48);
+    let size = params.size.max(40);
     let sizes = folk::household_sizes(seed, params.people);
 
     let name = names::locality(&mut Rng::new(seed, stream::GENESIS, 1));
@@ -225,5 +225,55 @@ mod tests {
             }
         }
         assert!(water && bridge);
+    }
+
+    #[test]
+    fn small_towns_are_valid() {
+        for size in [40u16, 44, 48] {
+            for people in [12u16, 14, 16] {
+                for seed in 1..=20 {
+                    let w = generate(&Params { seed, size, people });
+                    assert_eq!(w.map.size(), size as i32);
+                    assert_eq!(w.people.len(), people as usize);
+                    let tag = format!("size {size} people {people} seed {seed}");
+                    for kind in [PlaceKind::Square, PlaceKind::Well, PlaceKind::Tavern] {
+                        assert!(w.places.iter().any(|p| p.kind == kind), "{kind:?} missing, {tag}");
+                    }
+                    assert!(w.places.iter().any(|p| matches!(p.kind, PlaceKind::Store)), "no store, {tag}");
+                    let homes = w.places.iter().filter(|p| p.kind == PlaceKind::Home).count();
+                    assert!(homes >= 1, "{tag}");
+                    for p in &w.people {
+                        let same = w.people.iter().filter(|q| q.home == p.home).count();
+                        let family = p.name.rsplit(' ').next();
+                        assert!(w.people.iter().filter(|q| q.home == p.home).all(|q| q.name.rsplit(' ').next() == family) && same <= 4, "households share a home, {tag}");
+                    }
+                    let seen = reachable(&w, w.places[0].entry);
+                    for place in &w.places {
+                        assert!(seen[place.entry.y as usize][place.entry.x as usize], "{} cut off, {tag}", place.name);
+                    }
+                    for p in &w.people {
+                        assert_eq!(w.place(p.home).kind, PlaceKind::Home);
+                        for id in [p.home, p.work] {
+                            let e = w.place(id).entry;
+                            assert!(seen[e.y as usize][e.x as usize], "{} cannot reach {id:?}, {tag}", p.name);
+                        }
+                    }
+                    // Forest rings the town: the outer three rows of tiles are mostly trees.
+                    let n = size as i32;
+                    let (mut ring, mut trees) = (0, 0);
+                    for y in 0..n {
+                        for x in 0..n {
+                            if x.min(y).min(n - 1 - x).min(n - 1 - y) <= 2 {
+                                ring += 1;
+                                if w.map.get(Pos::new(x, y)) == world::Tile::Tree {
+                                    trees += 1;
+                                }
+                            }
+                        }
+                    }
+                    assert!(trees * 100 >= ring * 75, "forest too thin: {trees}/{ring}, {tag}");
+                }
+            }
+        }
     }
 }
