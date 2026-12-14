@@ -1,59 +1,26 @@
-//! The player's book, on Tab: five sections switched by Left and Right or by
-//! clicking their tabs. Things, Self, Requests, Journal, People. It shows
-//! what the player knows and holds, never the true state of the world.
+//! The words of the player's book: five sections (Things, Self, Requests, Journal,
+//! People), shown as the docked tabs of the side (`side/book.rs`). It says what the
+//! player knows and holds, never the true state of the world.
 
 use crate::game::Game;
 use crate::known::persons_of;
-use platform::{Key, SCREEN_H, SCREEN_W};
-use present::canvas::Canvas;
 use present::palette as pal;
 use present::ui;
 use kernel::Unit;
-use world::{Belief, Evidence, Mode, Skill};
-
-const W: i32 = SCREEN_W as i32;
-const H: i32 = SCREEN_H as i32;
+use world::{Belief, Evidence, Skill};
 
 /// The names of the sections, in order.
 pub const SECTIONS: [&str; 5] = ["Things", "Self", "Requests", "Journal", "People"];
 
-/// Which section of the book is open, and how far a list has scrolled.
+/// Which section of the book is open.
 #[derive(Clone, Copy, Default, Debug)]
 pub struct Book {
     pub section: usize,
-    /// Entries scrolled past, in the lists of requests, journal and people.
-    pub scroll: usize,
-}
-
-/// A rectangle on the screen: x, y, width, height.
-pub type Rect = (i32, i32, i32, i32);
-
-/// The rectangles of the five tabs.
-pub fn tabs() -> [Rect; 5] {
-    let mut x = 20;
-    let mut out = [(0, 0, 0, 0); 5];
-    for (i, name) in SECTIONS.iter().enumerate() {
-        let w = name.len() as i32 * 8 + 16;
-        out[i] = (x, 14, w, 20);
-        x += w + 4;
-    }
-    out
-}
-
-/// The tab under a point, if any.
-pub fn tab_at(x: i32, y: i32) -> Option<usize> {
-    tabs().iter().position(|&(tx, ty, w, h)| x >= tx && x < tx + w && y >= ty && y < ty + h)
 }
 
 /// One entry of a list: its lines, each with its colour.
 pub struct Entry {
     pub lines: Vec<(String, u8)>,
-}
-
-impl Entry {
-    fn height(&self) -> i32 {
-        self.lines.len() as i32 * 12 + 8
-    }
 }
 
 /// How sure a belief is, in words.
@@ -86,6 +53,11 @@ impl Game {
             (Evidence::Hearsay, Some(t), Some(v)) => format!("Told by {}, who had it from {}", who(t), who(v)),
             (Evidence::Hearsay, Some(t), None) => format!("Told by {}, who had it second hand", who(t)),
         };
+        let how = match self.hearing.of(&b.claim) {
+            Some(Some(p)) => format!("Overheard from {}", who(p)),
+            Some(None) => "Overheard".to_string(),
+            None => how,
+        };
         let worn = if b.worn > 0 { "; worn with time" } else { "" };
         format!("{how}, day {}; {}{worn}", b.acquired.day() + 1, sure(b))
     }
@@ -109,13 +81,28 @@ impl Game {
 
     /// The journal: each belief with its source, newest first.
     pub fn journal_entries(&self, width: i32) -> Vec<Entry> {
-        self.beliefs_newest().iter().map(|b| self.belief_entry(b, width)).collect()
+        let mut entries = Vec::new();
+        if let Some(w) = &self.winter {
+            let terms = if let Some(host) = w.beds.route().and_then(|r| w.beds.host(r)) {
+                let what = if w.beds.pledged() { "Bring a loaf to the square before the bell." } else { "Your place is secure." };
+                format!("{} offered a winter place. {what}", self.winter_name(host))
+            } else { "No winter place yet. File at the square.".into() };
+            let text = format!("Winter register. Dinner at 20:00 on day {}. {terms}", w.clock.span.days());
+            entries.push(Entry { lines: ui::wrap(&text, width).into_iter().map(|l| (l, pal::INK)).collect() });
+        }
+        if let Some(tale) = self.life.tales.heard(self.player) {
+            let text = format!("A story I heard. {}", tale.words(self.sim.world()));
+            entries.push(Entry { lines: ui::wrap(&text, width).into_iter().map(|l| (l, pal::INK)).collect() });
+        }
+        entries.extend(self.beliefs_newest().iter().map(|b| self.belief_entry(b, width)));
+        entries
     }
 
-    /// The requests: wishes the player has read or been told.
+    /// The requests: those taken up, with whom, on what terms and how they
+    /// stand, then wishes read or told and not taken up.
     pub fn request_entries(&self, width: i32) -> Vec<Entry> {
-        let wished = |b: &&Belief| matches!(b.claim.mode, Mode::Wants(_));
-        self.beliefs_newest().iter().filter(wished).map(|b| self.belief_entry(b, width)).collect()
+        let wrap = |(text, head): (String, bool)| ui::wrap(&text, width).into_iter().map(move |l| (l, if head { pal::INK } else { pal::SHADE }));
+        self.request_lines().into_iter().map(|e| Entry { lines: e.into_iter().flat_map(wrap).collect() }).collect()
     }
 
     /// Everyone the player knows something of, and what is known of each.
@@ -128,23 +115,26 @@ impl Game {
         let mut out = Vec::new();
         for (who, a) in self.known.listed() {
             let person = world.person(who);
-            let mut head = if a.name.is_some() { person.name.clone() } else { "A stranger".to_string() };
-            if let Some((_, trade)) = &a.trade {
-                head.push_str(&format!(", {trade}"));
+            if !a.linked {
+                if let Some(f) = a.name {
+                    let mut lines = vec![(person.name.clone(), pal::INK)];
+                    let source = format!("You know the name only: {}.", f.how.words(&who_of));
+                    lines.extend(ui::wrap(&source, width).into_iter().map(|l| (l, pal::SHADE)));
+                    out.push(Entry { lines });
+                }
             }
-            let mut lines = vec![(head, pal::INK)];
+            let Some(face) = a.face else { continue };
+            let mut lines = vec![(capital(&self.known.title(world, who)), pal::INK)];
             let mut how = Vec::new();
-            if let Some(f) = a.face {
-                how.push(format!("You met them on day {}.", f.day + 1));
-            }
-            match a.name {
-                Some(f) if a.face.is_none() || !a.linked => how.push(format!("You know the name only: {}.", f.how.words(&who_of))),
-                Some(f) => how.push(format!("The name: {}.", f.how.words(&who_of))),
-                None => {}
+            how.push(format!("You met them on day {}.", face.day + 1));
+            if let Some(f) = a.name.filter(|_| a.linked) {
+                how.push(format!("The name: {}.", f.how.words(&who_of)));
             }
             lines.extend(ui::wrap(&how.join(" "), width).into_iter().map(|l| (l, pal::SHADE)));
             lines.extend(ui::wrap(&self.regard_words(who), width).into_iter().map(|l| (l, pal::SHADE)));
-            let about: Vec<&Belief> = held.iter().filter(|b| persons_of(&b.claim).contains(&who)).collect();
+            let about: Vec<&Belief> = held.iter().filter(|b| {
+                (a.linked || a.name.is_none() && b.evidence >= Evidence::Witnessed) && persons_of(&b.claim).contains(&who)
+            }).collect();
             for b in about.iter().take(2) {
                 let text = format!("You know: {}", phrase::plain(&b.claim, today, &names));
                 lines.extend(ui::wrap(&text, width).into_iter().map(|l| (l, pal::INK)));
@@ -157,24 +147,26 @@ impl Game {
         out
     }
 
-    /// How a person seems to regard the player, in words, from what the
-    /// player has seen of them: nothing until they have spoken together.
-    fn regard_words(&self, who: kernel::PersonId) -> String {
-        let r = self.soc.minds.relation(who, self.player);
-        if r.familiarity == 0 {
-            return "They have not spoken with you.".to_string();
+    /// What the player knows of how they stand with a person: only what was seen and
+    /// heard. Whether they have spoken, how many times today, and the last thing the
+    /// person said. Never the person's own liking or trust.
+    pub(crate) fn regard_words(&self, who: kernel::PersonId) -> String {
+        use crate::lines::{Source, Thread};
+        let said = self.lines.in_thread(Thread::Person(who)).filter(|l| l.source == Source::Said).count();
+        let spoke = said > 0 || self.soc.minds.relation(who, self.player).familiarity != 0;
+        let mut out = match (spoke, said) {
+            (false, _) => return "You have not spoken with them.".to_string(),
+            (true, 0) => "You have spoken with them.".to_string(),
+            (true, 1) => "You have spoken with them once today.".to_string(),
+            (true, n) => format!("You have spoken with them {n} times today."),
+        };
+        let last = self.lines.in_thread(Thread::Person(who)).filter(|l| l.source == Source::Heard && l.speaker == Some(who)).last();
+        if let Some(l) = last {
+            let text: String = l.text.chars().take(60).collect();
+            let cut = if l.text.chars().count() > 60 { ".." } else { "" };
+            out.push_str(&format!(" They said: \"{text}{cut}\""));
         }
-        let liking = match r.liking {
-            25.. => "seem to like you",
-            ..=-25 => "seem to dislike you",
-            _ => "seem undecided about you",
-        };
-        let trust = match r.trust {
-            25.. => ", and to trust you",
-            ..=-25 => ", and to distrust you",
-            _ => "",
-        };
-        format!("They {liking}{trust}.")
+        out
     }
 
     /// The player's own state in plain words.
@@ -213,93 +205,8 @@ impl Game {
         out
     }
 
-    /// A key while the book is open.
-    pub fn book_key(&mut self, key: Key) {
-        match key {
-            Key::Left => self.open_section((self.book.section + SECTIONS.len() - 1) % SECTIONS.len()),
-            Key::Right => self.open_section((self.book.section + 1) % SECTIONS.len()),
-            Key::Cancel | Key::Menu => self.inv = None,
-            Key::Up | Key::Down if self.book.section != 0 => self.scroll_book(if key == Key::Up { -1 } else { 1 }),
-            _ if self.book.section == 0 => self.inventory_key(key),
-            _ => {}
-        }
-    }
-
-    /// Opens a section of the book from its start.
+    /// Opens a section of the book.
     pub fn open_section(&mut self, section: usize) {
-        self.book = Book { section: section.min(SECTIONS.len() - 1), scroll: 0 };
+        self.book = Book { section: section.min(SECTIONS.len() - 1) };
     }
-
-    /// Scrolls the open list by entries, kept in range.
-    pub fn scroll_book(&mut self, by: i32) {
-        let n = match self.book.section {
-            2 => self.request_entries(W - 64).len(),
-            3 => self.journal_entries(W - 64).len(),
-            4 => self.people_entries(W - 64).len(),
-            _ => 0,
-        };
-        let top = self.book.scroll as i32 + by;
-        self.book.scroll = top.clamp(0, n.saturating_sub(1) as i32) as usize;
-    }
-}
-
-/// The tab bar over the page.
-fn tab_bar(c: &mut Canvas, open: usize) {
-    for (i, (x, y, w, h)) in tabs().into_iter().enumerate() {
-        let on = i == open;
-        c.fill(x, y, w, h, pal::INK);
-        c.fill(x + 1, y + 1, w - 2, h - 2, if on { pal::ACCENT } else { pal::PAPER });
-        c.text(x + 8, y + 6, SECTIONS[i], if on { pal::PAPER } else { pal::INK }, 1);
-    }
-}
-
-/// A scrolling list of entries from the scroll position down, with a count at the foot.
-fn list(c: &mut Canvas, entries: &[Entry], scroll: usize, empty: &str) {
-    if entries.is_empty() {
-        c.text(28, 56, empty, pal::INK, 1);
-        return;
-    }
-    let (top, bottom) = (46, H - 42);
-    let mut y = top;
-    for e in entries.iter().skip(scroll) {
-        if y + e.height() > bottom {
-            break;
-        }
-        for (k, (line, ink)) in e.lines.iter().enumerate() {
-            c.text(28, y + k as i32 * 12, line, *ink, 1);
-        }
-        y += e.height();
-        c.fill(28, y - 5, W - 64, 1, pal::SHADE);
-    }
-    let more = format!("{}/{}", scroll.min(entries.len().saturating_sub(1)) + 1, entries.len());
-    c.text(W - 24 - c.text_width(&more, 1), H - 30, &more, pal::SHADE, 1);
-}
-
-/// The self page: the player's figure beside their state in words.
-fn self_page(c: &mut Canvas, g: &Game) {
-    ui::panel(c, 24, 48, 136, 176);
-    c.fill(27, 51, 130, 170, pal::GRASS);
-    let expression = g.player_tension.expression();
-    let figure = crate::view::figure(g.look, sim::Facing::Down, crate::view::face(expression), 0);
-    present::sprite::person(c, 92, 214, 7, &figure);
-    for (i, line) in g.self_lines().iter().enumerate() {
-        c.text(184, 56 + i as i32 * 18, line, pal::INK, 1);
-    }
-}
-
-/// The whole book on the screen.
-pub fn book(c: &mut Canvas, g: &Game) {
-    c.clear(pal::SHADE);
-    ui::panel(c, 8, 8, W - 16, H - 16);
-    tab_bar(c, g.book.section);
-    let width = W - 64;
-    match g.book.section {
-        0 => crate::things::inventory(c, g),
-        1 => self_page(c, g),
-        2 => list(c, &g.request_entries(width), g.book.scroll, "Nobody has asked you for anything."),
-        3 => list(c, &g.journal_entries(width), g.book.scroll, "You have heard and seen nothing worth noting yet."),
-        _ => list(c, &g.people_entries(width), g.book.scroll, "You know nobody yet."),
-    }
-    let foot = if g.book.section == 0 { "Left/Right section   Up/Down choose   Z use   Tab or X close" } else { "Left/Right section   Up/Down scroll   Tab or X close" };
-    c.text(24, H - 24, foot, pal::SHADE, 1);
 }

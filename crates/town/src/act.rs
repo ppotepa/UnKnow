@@ -31,14 +31,27 @@ impl Life {
     /// The people take the next step of their intents, every five game
     /// minutes; calls in between do nothing.
     pub fn tick(&mut self, cx: &mut Ctx) -> Vec<crate::Report> {
+        self.feel_hour(cx);
         let now = cx.sim.now();
         if now < self.next_tick {
+            if self.tick_groups(cx) {
+                self.review(cx);
+                self.settle_inner(cx);
+                return self.take();
+            }
             return Vec::new();
         }
-        self.next_tick = now.plus(TICK);
+        // Keep the cadence anchored to the scheduled instant even after a late call.
+        let due = 1 + now.since(self.next_tick) / TICK;
+        self.next_tick = self.next_tick.plus(due * TICK);
         for i in 0..self.folk {
             self.pursue(PersonId(i as u32), cx);
         }
+        self.hunts(cx);
+        self.tick_groups(cx);
+        self.review(cx);
+        self.settle_inner(cx);
+        self.check_board(cx);
         self.take()
     }
 
@@ -57,12 +70,13 @@ impl Life {
             Intent::Tell { to, claim } => self.meet(who, to, &plan, cx).then(|| self.tell(who, to, claim, Cause::Mark(plan.mark), cx)).is_some(),
             Intent::Warn { claim } => self.warn(who, claim, &plan, cx),
             Intent::Ask { of, claim } => self.meet(who, of, &plan, cx) && self.asked(who, of, claim, plan.mark, cx),
-            Intent::Post { claim } => self.at_board(who, &plan, cx) && self.posted_up(who, claim, 0, plan.mark, cx),
-            Intent::Request { want, reward } => self.at_board(who, &plan, cx) && self.posted_up(who, want, reward, plan.mark, cx),
+            Intent::Post { claim } => self.at_board(who, &plan, cx) && self.posted_up(who, claim, None, plan.mark, cx),
+            Intent::Request { want, reward } => self.at_board(who, &plan, cx) && self.posted_up(who, want, Some(reward), plan.mark, cx),
             Intent::Offer { to, thing } => self.meet(who, to, &plan, cx) && self.offered(who, to, thing, plan.mark, cx),
             Intent::Avoid { .. } | Intent::Nothing => true,
         };
         if done {
+            self.credit(who, plan.mark, crate::minds::DONE, cx.sim.now().day() as u32);
             self.plans[i].remove(0);
             cx.sim.end_errand(who);
         }
@@ -70,6 +84,7 @@ impl Life {
 
     /// The intent could not be carried out in time.
     fn give_up(&mut self, who: PersonId, plan: &Plan, cx: &mut Ctx) {
+        self.credit(who, plan.mark, crate::minds::GAVE_UP, cx.sim.now().day() as u32);
         self.plans[who.index()].remove(0);
         cx.sim.end_errand(who);
         let place = self.place_of(who, cx.sim);
@@ -152,15 +167,46 @@ impl Life {
         false
     }
 
-    fn posted_up(&mut self, who: PersonId, claim: Frame, reward: u16, mark: u32, cx: &mut Ctx) -> bool {
-        self.post(who, claim, reward, mark, cx);
+    /// At the board: a warning goes up, or a wish with coins is posted or backs the same wish.
+    /// One who comes to the board with a request after being attacked today
+    /// puts up the warning of it as well, unless they have already.
+    fn posted_up(&mut self, who: PersonId, claim: Frame, reward: Option<u16>, mark: u32, cx: &mut Ctx) -> bool {
+        match reward {
+            Some(coins) => {
+                self.post_request(who, claim, coins, mark, cx);
+                if let Some(attack) = self.own_attack_today(who, cx).filter(|a| !self.posted().iter().any(|p| p.author == who && p.claim == *a)) {
+                    self.post(who, attack, mark, cx);
+                }
+            }
+            None => self.post(who, claim, mark, cx),
+        }
         true
     }
 
-    /// An offer made: reported, and the one offered to warms to the one who offered.
+    /// The attack on `who` today, with the place, as they hold it.
+    fn own_attack_today(&self, who: PersonId, cx: &Ctx) -> Option<Frame> {
+        let today = cx.sim.now().day() as u32;
+        cx.soc.minds.beliefs(who).iter().map(|b| b.claim).find(|c| {
+            c.verb == world::Verb::Attack && c.patient == world::Ref::Person(who) && matches!(c.place, world::Where::Near(_)) && c.time == world::When::Day(today)
+        })
+    }
+
+    /// An offer made: reported, and the one offered to warms to the one who
+    /// offered. An offer of help to one who backs an open request is an offer
+    /// to take it up at its reward; once agreed, the hunt begins.
     fn offered(&mut self, who: PersonId, to: PersonId, thing: Thing, mark: u32, cx: &mut Ctx) -> bool {
         let place = self.place_of(who, cx.sim);
         let act = self.note(place, What::Act(Act::Offered { who, to, thing }), [Cause::Mark(mark), Cause::None]);
+        let today = cx.sim.now().day() as u32;
+        let wanted = self.requests_of(to).into_iter().find(|&id| self.request(id).is_some_and(|r| matches!(r.want.verb, world::Verb::Kill) && r.may_offer(who, today)));
+        if let Some(id) = wanted.filter(|_| thing == Thing::Help) {
+            let ask = self.request(id).map_or(0, |r| r.reward());
+            let (answer, _) = self.take_up(who, to, id, ask, Cause::Mark(act), cx);
+            if answer == crate::report::Answer::Agree {
+                let agreed = self.request(id).and_then(|r| r.terms_of(who)).map_or(act, |t| t.mark);
+                self.begin_hunt(who, id, to, agreed, cx);
+            }
+        }
         let before = cx.soc.minds.relation(to, who).liking as i32;
         cx.soc.minds.adjust(to, who, 2, OFFER_LIKING as i16, 2);
         let after = cx.soc.minds.relation(to, who).liking as i32;

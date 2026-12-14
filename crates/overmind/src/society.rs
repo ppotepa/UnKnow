@@ -1,6 +1,7 @@
 //! The people of a town as the Overmind sees them, and one exchange of a talk
 //! from the move to the operations carried out.
 
+use crate::affect::{self, Affect, AffectStore, Appraisal, Social};
 use crate::apply::{apply, Book, Done, Note};
 use crate::op::Op;
 use crate::past::{past, web, Roots};
@@ -64,6 +65,8 @@ pub struct Situation {
     pub purse: u32,
     /// How high the speaker stands in the town, 0 to 100.
     pub rank: u8,
+    /// True when the speaker kept me waiting past my ease before this move (packet LIVE).
+    pub kept: bool,
 }
 
 /// What the engine tells the Overmind about the moment of one exchange.
@@ -134,18 +137,21 @@ pub struct Society {
     pub trades: Vec<String>,
     /// The town's common store: what people gave to it.
     pub common: Holdings,
+    /// Feelings and the side fields of relations, when the affect model is on; `None` keeps
+    /// the society exactly as it was (see `affect`).
+    pub affect: Option<AffectStore>,
 }
 
 impl Society {
     /// A society with no past.
     pub fn new(people: Vec<Persona>) -> Society {
         let n = people.len();
-        Society { people, minds: Minds::new(n), town: Town::new(), goods: vec![Holdings::default(); n], health: vec![100; n], trades: vec![String::new(); n], common: Holdings::default() }
+        Society { people, minds: Minds::new(n), town: Town::new(), goods: vec![Holdings::default(); n], health: vec![100; n], trades: vec![String::new(); n], common: Holdings::default(), affect: None }
     }
 
     /// What `apply` may change, with everybody's tension from the engine.
     pub fn book<'a>(&'a mut self, tension: &'a mut [Tension]) -> Book<'a> {
-        Book { minds: &mut self.minds, town: &mut self.town, tension, goods: &mut self.goods, health: &mut self.health, people: &mut self.people, common: &mut self.common }
+        Book { minds: &mut self.minds, town: &mut self.town, tension, goods: &mut self.goods, health: &mut self.health, people: &mut self.people, common: &mut self.common, affect: self.affect.as_mut() }
     }
 
     /// The people of a generated world, the player last, with a past drawn
@@ -181,7 +187,89 @@ impl Society {
             held.hash_into(&mut h);
             h.u8(self.health[i]).bytes(&self.people[i].sheet.skills).bytes(&self.people[i].sheet.practice);
         }
+        if let Some(a) = &self.affect {
+            h.bytes(b"affect");
+            a.hash_into(&mut h);
+        }
         h.finish()
+    }
+
+    // ---- affect (packet E1); everything here does nothing while `affect` is `None` ----
+
+    /// Turns the affect model on: everyone starts at the rest of their temperament.
+    pub fn enable_affect(&mut self) {
+        if self.affect.is_none() {
+            let temps: Vec<Temperament> = self.people.iter().map(|p| p.temperament).collect();
+            self.affect = Some(AffectStore::new(&temps));
+        }
+    }
+
+    /// True when the affect model is on.
+    pub fn affect_on(&self) -> bool {
+        self.affect.is_some()
+    }
+
+    /// The full state of a person, assembled from `tension` (which `sim` holds) and their feelings.
+    pub fn affect_of(&self, who: PersonId, tension: Tension) -> Option<Affect> {
+        let f = self.affect.as_ref()?.feelings.get(who.index())?;
+        Some(Affect::assemble(tension, f))
+    }
+
+    /// How `me` holds `other`, assembled from the town's relation and the side store.
+    pub fn relation_view(&self, me: PersonId, other: PersonId) -> Option<affect::Relation> {
+        Some(self.affect.as_ref()?.view(&self.minds, me, other))
+    }
+
+    /// Replaces a person's feelings, as a controlled change.
+    pub fn set_feelings(&mut self, who: PersonId, f: affect::Feelings) {
+        if let Some(slot) = self.affect.as_mut().and_then(|a| a.feelings.get_mut(who.index())) {
+            *slot = f;
+        }
+    }
+
+    /// One appraisal for `who`; returns the tension to store (unchanged while affect is off).
+    pub fn feel(&mut self, who: PersonId, a: &Appraisal, toward: Option<PersonId>, tension: Tension) -> Tension {
+        let Some(store) = self.affect.as_mut() else { return tension };
+        let Some(p) = self.people.get(who.index()) else { return tension };
+        let mut t = tension;
+        store.feel(&mut self.minds, &p.temperament, who, a, toward, &mut t);
+        t
+    }
+
+    /// A social act done to `who` by `by`; returns the tension to store.
+    pub fn feel_social(&mut self, who: PersonId, social: Social, by: Option<PersonId>, intensity: Unit, tension: Tension) -> Tension {
+        self.feel(who, &affect::social_appraisal(social, by, intensity), by, tension)
+    }
+
+    /// Lets `minutes` pass for one person's feelings. Tension recovers in `sim` by itself.
+    pub fn recover_feelings(&mut self, who: PersonId, minutes: u32) {
+        let (Some(store), Some(p)) = (self.affect.as_mut(), self.people.get(who.index())) else { return };
+        if let Some(f) = store.feelings.get_mut(who.index()) {
+            f.recover(minutes, &p.temperament);
+        }
+    }
+
+    /// True when a person's feelings are not at the rest of their temperament.
+    pub fn stirred(&self, who: PersonId) -> bool {
+        match (self.affect.as_ref().and_then(|a| a.feelings.get(who.index())), self.people.get(who.index())) {
+            (Some(f), Some(p)) => *f != affect::Feelings::rest(&p.temperament),
+            _ => false,
+        }
+    }
+
+    /// 0 to 100, how ready the person is to talk; `None` while affect is off.
+    pub fn willing_to_talk(&self, who: PersonId, tension: Tension) -> Option<u8> {
+        self.affect_of(who, tension).map(|a| a.willing_to_talk())
+    }
+
+    /// 0 to 100, how long the person bears a talk; `None` while affect is off.
+    pub fn patience(&self, who: PersonId, tension: Tension) -> Option<u8> {
+        self.affect_of(who, tension).map(|a| a.patience())
+    }
+
+    /// 0 to 100, how little it takes the person to cut in; `None` while affect is off.
+    pub fn interrupt_threshold(&self, who: PersonId, tension: Tension) -> Option<u8> {
+        self.affect_of(who, tension).map(|a| a.interrupt_threshold())
     }
 
     /// How `me` stands toward `other`, and whether they ever met.
@@ -261,12 +349,22 @@ impl Society {
             wants: item.is_some_and(|i| wanted_by(&self.trades[me.index()], i)),
             purse: held.coins,
             rank: self.standing_of(mv.actor),
+            kept: false,
         }
     }
 
     /// One exchange: read, weigh, contest, decide, apply; then the same for each
     /// overhearer. The talk records it. A move the talk does not admit changes nothing.
     pub fn exchange(&mut self, policy: &mut dyn Policy, talk: &mut Talk, mv: Move, m: &mut Moment) -> Option<Exchange> {
+        self.exchange_kept(policy, talk, mv, m, false)
+    }
+
+    /// `exchange`, where `kept` says the one addressed was kept waiting past their ease
+    /// before the move (packet LIVE); only their own situation carries it.
+    pub fn exchange_kept(&mut self, policy: &mut dyn Policy, talk: &mut Talk, mv: Move, m: &mut Moment, kept: bool) -> Option<Exchange> {
+        if mv.actor.index() >= self.people.len() || mv.target.index() >= self.people.len() || m.tension.len() < self.people.len() {
+            return None;
+        }
         if !talk.admits(&mv) {
             return None;
         }
@@ -294,7 +392,11 @@ impl Society {
         let roll = draw(m.seed, stream::TALK, mv.actor.0 as u64, mv.target.0 as u64, salt) as u16;
         let outcome = contest(weight, roll, speaker.attribute(Attribute::Fortune));
 
+        if self.affect.is_some() {
+            self.feel_move(&mv, standing.contradicts, reading.honest, &earshot, m);
+        }
         let mut s = self.situation(mv.target, mv, reading, weight, outcome, m);
+        s.kept = kept;
         s.earshot = earshot.clone();
         let mut log = Vec::new();
         let done = self.decide_and_apply(policy, &s, m, &mut log);
@@ -322,6 +424,26 @@ impl Society {
         Some(Exchange { mv, reading, weight, earshot, outcome, done, heard, own, ended, log })
     }
 
+    /// How a move lands, when the affect model is on: the one it is made to feels an insult, a
+    /// threat, a lie they can tell is one, or praise; those in earshot feel the harsh ones at
+    /// a quarter of the weight.
+    fn feel_move(&mut self, mv: &Move, contradicts: bool, honest: bool, earshot: &[PersonId], m: &mut Moment) {
+        let social = match mv.act {
+            Act::Insult => Social::Insult,
+            Act::Threaten => Social::Threat,
+            Act::Praise => Social::Praise,
+            Act::Tell | Act::Gossip | Act::Confirm if !honest && contradicts => Social::Lie,
+            _ => return,
+        };
+        let i = mv.target.index();
+        m.tension[i] = self.feel_social(mv.target, social, Some(mv.actor), Unit::from_percent(60), m.tension[i]);
+        if social != Social::Praise {
+            for &p in earshot {
+                m.tension[p.index()] = self.feel_social(p, social, Some(mv.actor), Unit::from_percent(15), m.tension[p.index()]);
+            }
+        }
+    }
+
     /// Carries out operations a person decides alone, outside any talk, such as using an item.
     pub fn alone(&mut self, who: PersonId, ops: &[Op], m: &mut Moment) -> Vec<Done> {
         let mv = Move { actor: who, target: who, act: Act::Give, tone: Tone::Plain, topic: None };
@@ -346,5 +468,15 @@ impl Society {
         let senses = self.sense(who);
         let clear = 2 + senses as u32 / 3;
         self.minds.muffled(f, steps.saturating_sub(clear), senses, know::Draw { seed: m.seed, who, salt }, m.now.day() as u32)
+    }
+}
+
+#[cfg(test)]
+impl Society {
+    /// Runs the affect part of a move as `exchange` does, for tests.
+    pub(crate) fn feel_move_for_test(&mut self, mv: &Move, reading: &Reading, mut m: Moment) {
+        if self.affect.is_some() {
+            self.feel_move(mv, false, reading.honest, &[], &mut m);
+        }
     }
 }

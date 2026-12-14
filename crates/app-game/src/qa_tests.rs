@@ -1,0 +1,670 @@
+//! Packet QA of `docs/ui-implementation.md` (section 7): the checks of the QA table that
+//! can be written as tests. Ratio, sameness, keys shown on the screen and waiting. The
+//! results and what the tests found are written down in `docs/ui-qa-tests.md`.
+//!
+//! Nothing here reads a file at run time: the digest tables are taken in when the tests
+//! are compiled, and the `swapped` layout table is a constant here (the same text was
+//! written to a file and passed with `--layout FILE` to the program for the pictures).
+
+use crate::focus::Holder;
+use crate::game::{Game, Offer, Target};
+use crate::screen::Screen;
+use kernel::PersonId;
+use platform::Key;
+use world::{PlaceKind, Pos, Tile};
+
+/// The default table with the side's parts in another order: the chat on top, then the
+/// book, the focus card and the status last.
+const SWAPPED: &str = "\
+root  = row     world:60 side:40
+world = layers  view bubbles prompt hint toasts keys
+side  = column  chat:55 book:45 focus:96px status:2l
+book  = tabs    self things people requests journal
+chat  = column  threads:1l lines:1 composer:4l
+";
+
+/// The frame sizes of the QA table.
+const SIZES: [(i32, i32); 4] = [(640, 480), (960, 540), (1280, 720), (1920, 1080)];
+
+fn args(list: &[&str]) -> Vec<String> {
+    list.iter().map(|a| a.to_string()).collect()
+}
+
+// ---------------------------------------------------------------------------------------
+// 1. Ratio
+// ---------------------------------------------------------------------------------------
+
+#[test]
+fn the_world_is_six_tenths_of_the_width_within_a_pixel_at_every_size_and_table() {
+    let more = [(800, 600), (1366, 768), (2560, 1440), (3840, 2160)];
+    for (w, h) in SIZES.into_iter().chain(more) {
+        for table in [pane::layout::DEFAULT, SWAPPED] {
+            let s = Screen::from_table_at(table, w, h).unwrap();
+            assert!((s.world.w - w * 60 / 100).abs() <= 1, "{w}x{h}: world {}", s.world.w);
+            assert_eq!((s.world.x, s.world.y, s.world.h), (0, 0, h), "{w}x{h}");
+            assert_eq!((s.side.x, s.side.x + s.side.w, s.side.h), (s.world.w, w, h), "{w}x{h}: the side is the rest");
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// 2. Sameness
+// ---------------------------------------------------------------------------------------
+
+/// The rows of `digests-live.csv` (which holds the 21 of `digests.csv` first): seed, mode,
+/// script and the printed line.
+fn live_rows() -> Vec<[String; 4]> {
+    let csv = include_str!("../../../docs/ui-baseline/digests-live.csv");
+    csv.lines()
+        .skip(1)
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| {
+            let c: Vec<String> = l.split("\",\"").map(|c| c.trim_matches('"').to_string()).collect();
+            [c[0].clone(), c[1].clone(), c[2].clone(), c[3].clone()]
+        })
+        .collect()
+}
+
+#[test]
+fn every_row_of_both_digest_tables_gives_its_line_at_two_sizes_and_with_the_swapped_table() {
+    let base = include_str!("../../../docs/ui-baseline/digests.csv").lines().skip(1).filter(|l| !l.trim().is_empty()).count();
+    let rows = live_rows();
+    assert_eq!((base, rows.len()), (21, 24));
+    let screens = [
+        ("default 960x540", Screen::from_table_at(pane::layout::DEFAULT, 960, 540).unwrap()),
+        ("default 640x480", Screen::from_table_at(pane::layout::DEFAULT, 640, 480).unwrap()),
+        ("swapped 1280x720", Screen::from_table_at(SWAPPED, 1280, 720).unwrap()),
+    ];
+    for [seed, mode, script, line] in rows {
+        let o = crate::parse_options(&args(&["--seed", &seed, "--demo", &mode, "--scenario", &script]));
+        let mut first: Option<u64> = None;
+        for (name, s) in screens {
+            let g = crate::try_play_in(&o, s).expect("scripted play");
+            assert_eq!(g.winter_summary(), line, "{name}: {seed} {mode} {script}");
+            // The session's own digest, which holds more than the printed line.
+            let h = g.hash();
+            assert_eq!(*first.get_or_insert(h), h, "{name}: session digest of {seed} {mode} {script}");
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// 5. Keys: a script that presses only keys shown on the screen
+// ---------------------------------------------------------------------------------------
+
+/// One thing the script does: a key held for frames (then released, then one frame more,
+/// as the script reader of `main.rs` does).
+#[derive(Clone, Copy, Debug)]
+struct Press(Key, u32);
+
+fn run(g: &mut Game, p: Press) {
+    g.key(p.0, true);
+    for _ in 0..p.1 {
+        g.step();
+    }
+    g.key(p.0, false);
+    g.step();
+}
+
+/// The key labels drawn in the key strip now, as it is fitted to the world's width. The
+/// words under a window's rows and the help under the composer's chips are made from the
+/// same pairs (`hints::strip_pairs`), so this is every key the screen names.
+fn shown(g: &Game) -> Vec<&'static str> {
+    crate::hints::fit_strip(&pane::Font::proportional(), &crate::hints::strip_pairs(g), g.screen.world.w).into_iter().map(|p| p.0).collect()
+}
+
+/// The keys a label stands for.
+fn keys_of(label: &str) -> Vec<Key> {
+    match label {
+        "WASD" => vec![Key::WalkUp, Key::WalkDown, Key::WalkLeft, Key::WalkRight],
+        "Arrows" => vec![Key::Up, Key::Down, Key::Left, Key::Right],
+        "CIPRJ" => (0..5).map(Key::Page).collect(),
+        "E" => vec![Key::Act],
+        "T" => vec![Key::Talk],
+        "Tab" => vec![Key::Menu],
+        "Enter" => vec![Key::Confirm],
+        "Esc" => vec![Key::Cancel],
+        "H" => vec![Key::Hints],
+        other => panic!("a label with no key: {other}"),
+    }
+}
+
+/// The label a key is shown under.
+fn label_of(k: Key) -> &'static str {
+    match k {
+        Key::WalkUp | Key::WalkDown | Key::WalkLeft | Key::WalkRight => "WASD",
+        Key::Up | Key::Down | Key::Left | Key::Right => "Arrows",
+        Key::Page(_) => "CIPRJ",
+        Key::Act => "E",
+        Key::Talk => "T",
+        Key::Menu => "Tab",
+        Key::Confirm => "Enter",
+        Key::Cancel => "Esc",
+        Key::Hints => "H",
+        other => panic!("not a key of the strip: {other:?}"),
+    }
+}
+
+/// A scripted player who presses only what the screen shows, and keeps what it pressed so
+/// that the play can be repeated up to any point.
+struct Player {
+    g: Game,
+    size: (i32, i32),
+    done: Vec<Press>,
+    /// Points worth checking for keys that do nothing: a name and how many presses led there.
+    marks: Vec<(&'static str, usize)>,
+    /// Keys the play wanted and the screen did not show.
+    missing: Vec<String>,
+}
+
+fn new_game((w, h): (i32, i32)) -> Game {
+    let mut g = crate::session(&crate::parse_options(&args(&["--seed", "1"])), false);
+    g.screen = Screen::from_table_at(pane::layout::DEFAULT, w, h).unwrap();
+    g
+}
+
+impl Player {
+    fn new(size: (i32, i32)) -> Player {
+        Player { g: new_game(size), size, done: Vec::new(), marks: Vec::new(), missing: Vec::new() }
+    }
+
+    fn can(&self, k: Key) -> bool {
+        shown(&self.g).contains(&label_of(k))
+    }
+
+    fn press_for(&mut self, k: Key, frames: u32) {
+        assert!(self.can(k), "{k:?} is not shown; the strip shows {:?}", shown(&self.g));
+        let p = Press(k, frames);
+        run(&mut self.g, p);
+        self.done.push(p);
+    }
+
+    fn press(&mut self, k: Key) {
+        self.press_for(k, 1);
+    }
+
+    /// Presses `k` when the screen shows it; else notes that it was wanted and not shown.
+    fn press_if(&mut self, k: Key, why: &str) -> bool {
+        if self.can(k) {
+            self.press(k);
+            return true;
+        }
+        self.missing.push(format!("{}x{}: {why}: {} not shown, the strip shows {:?}", self.size.0, self.size.1, label_of(k), shown(&self.g)));
+        false
+    }
+
+    fn mark(&mut self, name: &'static str) {
+        self.marks.push((name, self.done.len()));
+    }
+
+    /// Walks along one axis to a pixel, with the walk key of that direction.
+    fn walk_axis(&mut self, horizontal: bool, to: i32) {
+        let at = if horizontal { self.g.x } else { self.g.y };
+        let gap = to - at;
+        if gap.abs() <= 1 {
+            return;
+        }
+        let k = match (horizontal, gap > 0) {
+            (true, true) => Key::WalkRight,
+            (true, false) => Key::WalkLeft,
+            (false, true) => Key::WalkDown,
+            (false, false) => Key::WalkUp,
+        };
+        let speed = self.g.walk_speed().max(1);
+        let frames = ((gap.abs() + speed - 1) / speed).max(1) as u32;
+        self.press_for(k, frames);
+    }
+
+    /// Walks to a tile by a shortest way over the town's ground, one tile at a time, the
+    /// feet kept in the middle of a row or a column so that no corner catches them. Stops
+    /// early when `enough` holds. False when no way was found.
+    fn walk_to(&mut self, goal: Pos, enough: &dyn Fn(&Game) -> bool) -> bool {
+        for _ in 0..400 {
+            if enough(&self.g) {
+                return true;
+            }
+            let here = self.g.player_tile();
+            if here == goal {
+                return true;
+            }
+            let Some(way) = way(&self.g, here, goal) else { return false };
+            let next = way[1];
+            let t = self.g.tile;
+            let before = (self.g.x, self.g.y);
+            if next.x != here.x {
+                self.walk_axis(false, here.y * t + t * 3 / 4);
+                self.walk_axis(true, next.x * t + t / 2);
+            } else {
+                self.walk_axis(true, here.x * t + t / 2);
+                self.walk_axis(false, next.y * t + t * 3 / 4);
+            }
+            if (self.g.x, self.g.y) == before && self.g.player_tile() == here {
+                return false;
+            }
+        }
+        enough(&self.g) || self.g.player_tile() == goal
+    }
+
+    /// Plays the presses again on a new game, up to `n` of them.
+    fn replay(&self, n: usize) -> Game {
+        let mut g = new_game(self.size);
+        for &p in &self.done[..n] {
+            run(&mut g, p);
+        }
+        g
+    }
+}
+
+/// The tiles from `from` to `to` over ground the player can walk, both ends included.
+fn way(g: &Game, from: Pos, to: Pos) -> Option<Vec<Pos>> {
+    let map = &g.sim.world().map;
+    let n = map.size();
+    let inside = |p: Pos| p.x >= 0 && p.y >= 0 && p.x < n && p.y < n;
+    let ground = |p: Pos| p == to || (map.walkable(p) && map.get(p) != Tile::Door);
+    let index = |p: Pos| (p.y * n + p.x) as usize;
+    let mut came: Vec<Option<Pos>> = vec![None; (n * n) as usize];
+    let mut queue = std::collections::VecDeque::from([from]);
+    came[index(from)] = Some(from);
+    while let Some(p) = queue.pop_front() {
+        if p == to {
+            let mut out = vec![p];
+            let mut at = p;
+            while at != from {
+                at = came[index(at)].unwrap();
+                out.push(at);
+            }
+            out.reverse();
+            return Some(out);
+        }
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let q = Pos::new(p.x + dx, p.y + dy);
+            if inside(q) && ground(q) && came[index(q)].is_none() {
+                came[index(q)] = Some(p);
+                queue.push_back(q);
+            }
+        }
+    }
+    None
+}
+
+/// What a key can change that a player could notice, besides the time going on.
+fn print(g: &Game) -> String {
+    format!(
+        "{:?}",
+        (
+            g.hash(),
+            (g.x, g.y, g.facing),
+            (g.focus.holder(), g.focus.row, g.book.section),
+            g.offer.as_ref().map(|o| o.cursor),
+            g.conv.as_ref().map(|c| (c.stage, c.cursor)),
+            (g.reading, g.board_tab, g.hints_on, g.winter_cursor()),
+            (g.side.pick.get(), g.side.scroll.get()),
+            crate::windows::state(g),
+        )
+    )
+}
+
+/// Reaches every book page, the board, a trade and a talk from a new game, pressing only
+/// keys the strip shows at that moment. Gives the player with its presses and marks.
+fn play_by_the_screen(size: (i32, i32)) -> Player {
+    let mut p = Player::new(size);
+    assert_eq!(p.g.focus.holder(), Holder::World);
+    p.mark("the street, the world has the keys");
+
+    // Every page of the book, by its letter or else by Tab and the arrows.
+    let mut pages: Vec<usize> = Vec::new();
+    if p.can(Key::Page(0)) {
+        for page in 0..5u8 {
+            if p.g.focus.holder() != Holder::World {
+                break;
+            }
+            p.press(Key::Page(page));
+            assert_eq!(p.g.focus.holder(), Holder::Book);
+            assert_eq!(p.g.book.section, Game::page_section(page), "page {page}");
+            pages.push(p.g.book.section);
+            if page == 0 {
+                p.mark("the book has the keys (self)");
+            }
+            p.press_if(Key::Cancel, "back from the book");
+        }
+    } else {
+        p.missing.push(format!("{}x{}: the book's letters not shown in the street", size.0, size.1));
+        p.press(Key::Menu);
+        assert_eq!(p.g.focus.holder(), Holder::Book);
+        p.mark("the book has the keys (things)");
+        pages.push(p.g.book.section);
+    }
+    if p.g.focus.holder() == Holder::Book {
+        // The rest of the pages by the arrows, which the book's strip shows.
+        for _ in 0..4 {
+            p.press(Key::Right);
+            pages.push(p.g.book.section);
+        }
+        p.press_if(Key::Cancel, "back from the book");
+    }
+    pages.sort_unstable();
+    pages.dedup();
+    assert_eq!(pages.len(), 5, "{size:?}: every page of the book");
+    // The chat, by Tab, and back to the world.
+    if p.g.focus.holder() == Holder::World {
+        p.press_if(Key::Menu, "from the world to the book");
+    }
+    if p.g.focus.holder() == Holder::Book && p.press_if(Key::Menu, "from the book to the chat") {
+        assert_eq!(p.g.focus.holder(), Holder::Chat);
+        p.mark("the chat has the keys");
+        p.press_if(Key::Menu, "from the chat to the world");
+    }
+
+    // The board: walk to it, E for the list, E for Read, E to read an entry, Esc to close.
+    let board = Pos::new(p.g.board.at.x, p.g.board.at.y + 1);
+    assert!(p.walk_to(board, &|g| g.target() == Some(Target::Board)), "a way to the board");
+    assert_eq!(p.g.target(), Some(Target::Board));
+    p.mark("at the board");
+    p.press(Key::Act);
+    assert!(p.g.offer.is_some(), "E opens the list of what the board offers");
+    p.mark("the list of offers");
+    let read = p.g.offers(Target::Board).iter().position(|o| *o == Offer::Read).unwrap();
+    for _ in 0..read {
+        p.press(Key::Down);
+    }
+    p.press(Key::Act);
+    assert_eq!(crate::windows::state(&p.g), Some(crate::windows::Win::Board));
+    p.mark("the board's window");
+    p.press(Key::Act);
+    assert!(p.g.board.notes.iter().any(|n| n.read), "an entry was read");
+    p.press(Key::Cancel);
+    assert_eq!(crate::windows::state(&p.g), None);
+
+    // A trade: the store's door with its keeper, E, the arrows to Trade, E.
+    let world = p.g.sim.world();
+    let store = world.places.iter().find(|pl| pl.kind == PlaceKind::Store).expect("a store");
+    let (id, front) = (store.id, Pos::new(store.entry.x, store.entry.y + 1));
+    assert!(p.walk_to(front, &|_| false), "a way to the store");
+    let t = p.g.target().expect("something to act on at the store's door");
+    assert_eq!(t, Target::Store(id));
+    p.press(Key::Act);
+    let trade = p.g.offers(t).iter().position(|o| *o == Offer::Trade).expect("the store's keeper trades");
+    for _ in 0..trade {
+        p.press(Key::Down);
+    }
+    p.press(Key::Act);
+    assert_eq!(crate::windows::state(&p.g), Some(crate::windows::Win::Trade));
+    p.mark("the trade window");
+    for _ in 0..6 {
+        if p.g.conv.is_none() {
+            break;
+        }
+        p.press(Key::Cancel);
+    }
+    assert!(p.g.conv.is_none(), "Esc leaves the trade");
+
+    // A talk: walk towards the nearest person outdoors until T is shown, then T.
+    for _ in 0..20 {
+        if p.can(Key::Talk) {
+            break;
+        }
+        let here = p.g.player_tile();
+        let who = (0..p.g.player.0).map(PersonId).filter(|&w| p.g.with_player(w)).min_by_key(|&w| (p.g.tile_of(w).steps_to(here), w.0)).expect("someone outdoors");
+        let to = p.g.tile_of(who);
+        p.walk_to(to, &|g| g.nearest().is_some());
+    }
+    assert!(p.can(Key::Talk), "T is shown near someone");
+    p.press(Key::Talk);
+    assert!(crate::side::composer::talking(&p.g), "T opens a talk in the side");
+    p.mark("a talk, the composer has the keys");
+    p.press(Key::Act);
+    assert!(p.g.conv.is_some());
+    if p.press_if(Key::Menu, "from the composer to the chat") {
+        assert_eq!(p.g.focus.holder(), Holder::Chat);
+        p.mark("a talk, the chat has borrowed the keys");
+        p.press_if(Key::Menu, "from the chat back to the composer");
+    }
+    for _ in 0..10 {
+        if p.g.conv.is_none() {
+            break;
+        }
+        p.press(Key::Cancel);
+    }
+    assert!(p.g.conv.is_none(), "Esc takes leave");
+    p
+}
+
+#[test]
+fn a_player_who_presses_only_shown_keys_reaches_every_page_the_board_a_trade_and_a_talk() {
+    for size in [(960, 540), (640, 480), (1920, 1080)] {
+        let p = play_by_the_screen(size);
+        assert!(p.done.len() > 20, "{size:?}");
+        for m in &p.missing {
+            println!("QA keys: wanted and not shown: {m}");
+        }
+    }
+}
+
+/// Every key the strip shows at each mark, pressed once on a replay of the play: does it
+/// change anything the player could notice, compared with letting the same frames pass?
+/// Prints the keys that do nothing (run with `--nocapture` to read them); fails only when
+/// every key of a shown label does nothing.
+#[test]
+fn no_shown_key_does_nothing() {
+    // Known and written down in docs/ui-qa-tests.md: the board's list of offers holds one row, so
+    // the arrows it shows move nothing. Any other shown key that does nothing fails here.
+    assert_eq!(dead_labels((960, 540)), Vec::<String>::new(), "shown keys that do nothing");
+}
+
+#[test]
+fn strictly_no_shown_label_is_dead() {
+    assert_eq!(dead_labels((960, 540)), Vec::<String>::new());
+}
+
+#[test]
+fn strictly_every_wanted_key_is_shown_at_every_size() {
+    for size in [(640, 480), (960, 540), (1280, 720), (1920, 1080)] {
+        let p = play_by_the_screen(size);
+        assert!(p.missing.is_empty(), "{size:?}: {:?}", p.missing);
+    }
+}
+
+fn dead_labels(size: (i32, i32)) -> Vec<String> {
+    let p = play_by_the_screen(size);
+    let mut dead_labels = Vec::new();
+    for &(name, n) in &p.marks {
+        let at = p.replay(n);
+        let labels = shown(&at);
+        let mut still = p.replay(n);
+        still.step();
+        still.step();
+        let idle = print(&still);
+        for label in labels {
+            let mut dead = Vec::new();
+            let keys = keys_of(label);
+            for &k in &keys {
+                let mut g = p.replay(n);
+                run(&mut g, Press(k, 1));
+                if print(&g) == idle {
+                    dead.push(k);
+                }
+            }
+            if !dead.is_empty() {
+                println!("QA keys: at '{name}', shown '{label}': no effect from {dead:?}");
+            }
+            if dead.len() == keys.len() {
+                dead_labels.push(format!("{name}: {label}"));
+            }
+        }
+    }
+    dead_labels
+}
+
+// ---------------------------------------------------------------------------------------
+// 6. Waiting
+// ---------------------------------------------------------------------------------------
+
+/// Frames per game second while a talk is open (`converse::TALK_FRAMES`).
+const TALK_FRAMES: u32 = 6;
+
+/// What one talk with one person came to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Waited {
+    who: u32,
+    kind: String,
+    patience: u32,
+    /// The reply after a short pause, and the mood then.
+    short: Option<talk::Act>,
+    short_mood: Option<town::wait::Mood>,
+    /// The reply after a long pause (restless, not yet gone).
+    long: Option<talk::Act>,
+    /// The wait before the overlong pause, and the game seconds they stood it.
+    last_wait: u32,
+    stood: u64,
+    /// The line in their thread and the chronicle's line of their leaving.
+    line: String,
+    chronicle: String,
+    hash: u64,
+}
+
+fn kind_of(p: &town::wait::Person) -> String {
+    format!(
+        "{} soc{} warm{} irr{} anx{} susp{} fam{} like{} trust{}",
+        if p.busy { "busy" } else { "free" },
+        p.sociability,
+        p.warmth,
+        p.irritability,
+        p.anxiety,
+        p.suspicion,
+        p.familiarity,
+        p.liking,
+        p.trust
+    )
+}
+
+/// Says a line the person has not been asked yet: Ask, about the first topic not asked,
+/// in plain words. True when a line was said (the wait counted it).
+fn say_line(g: &mut Game) -> bool {
+    let before = g.life.waiting().map_or(0, |w| w.lines);
+    for down in 0..6 {
+        let keys = format!("Z{}Z,Z", ",Down".repeat(down) + ",");
+        crate::feed(g, &keys);
+        if g.life.waiting().map_or(0, |w| w.lines) > before || g.conv.is_none() {
+            return g.conv.is_some();
+        }
+        // Not said: back to the first stage for the next try.
+        while g.conv.as_ref().is_some_and(|c| c.stage != crate::converse::Stage::Group) {
+            crate::feed(g, "X");
+        }
+    }
+    false
+}
+
+fn steps(g: &mut Game, frames: u32) {
+    for _ in 0..frames {
+        g.step();
+    }
+}
+
+/// The same talk with one person: a short pause and a line, a long pause and a line, then
+/// an overlong pause. None when the person cannot be talked to here.
+fn talk_with(seed: &str, warp: &str, who: PersonId) -> Option<Waited> {
+    let mut g = crate::session(&crate::parse_options(&args(&["--seed", seed, "--warp", warp])), true);
+    g.screen = Screen::from_table_at(pane::layout::DEFAULT, 960, 540).unwrap();
+    if !g.with_player(who) || g.sim.bodies()[who.index()].inside.is_some() {
+        return None;
+    }
+    (g.x, g.y) = g.feet(who);
+    g.begin_talk(who);
+    let w = *g.life.waiting().filter(|w| w.who == who)?;
+    let person = town::wait::Person::of(who, g.player, &g.sim, &g.soc);
+    assert_eq!(w.length, town::wait::patience(&person), "the wait is the table's");
+    let gone = |g: &Game| g.conv.as_ref().is_none_or(|c| c.who != who);
+
+    // Short: a third of the wait, then a line.
+    steps(&mut g, w.length * 30 / 100 * TALK_FRAMES);
+    if gone(&g) {
+        return None;
+    }
+    let short_mood = g.life.waiting().map(|w| w.mood);
+    if !say_line(&mut g) {
+        return None;
+    }
+    let short = g.conv.as_ref().and_then(|c| c.reply);
+    // Long: past restlessness, short of leaving, then a line.
+    let w2 = *g.life.waiting()?;
+    steps(&mut g, w2.length * 80 / 100 * TALK_FRAMES);
+    if gone(&g) {
+        return None;
+    }
+    assert_eq!(g.life.waiting().map(|w| w.mood), Some(town::wait::Mood::Restless), "restless at 80 percent");
+    if !say_line(&mut g) {
+        return None;
+    }
+    let long = g.conv.as_ref().and_then(|c| c.reply);
+    // Overlong: wait three times the wait; they leave when it runs out.
+    let w3 = *g.life.waiting()?;
+    let began = g.sim.now();
+    let mut n = 0;
+    while !gone(&g) && n < 3 * w3.length * TALK_FRAMES {
+        g.step();
+        n += 1;
+    }
+    let stood = g.sim.now().since(began);
+    let line = g.lines.in_thread(crate::lines::Thread::Person(who)).last().map(|l| l.text.clone()).unwrap_or_default();
+    g.jot_end();
+    let name = g.journal.name(who);
+    let chronicle = g.journal.lines_from(0).iter().find(|l| l.contains("OP TALK_LEFT") && l.contains(&name)).cloned().unwrap_or_default();
+    Some(Waited {
+        who: who.0,
+        kind: kind_of(&person),
+        patience: w.length,
+        short,
+        short_mood,
+        long,
+        last_wait: w3.length,
+        stood,
+        line,
+        chronicle: chronicle.trim().to_string(),
+        hash: g.hash(),
+    })
+}
+
+#[test]
+fn a_talk_kept_waiting_follows_the_table_of_wait_rs_for_several_people() {
+    let mut all = Vec::new();
+    for (seed, warp) in [("1", "0"), ("2", "0"), ("1", "420"), ("2", "420"), ("127", "180")] {
+        let g = crate::session(&crate::parse_options(&args(&["--seed", seed, "--warp", warp])), false);
+        let outdoors: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|&w| g.sim.bodies()[w.index()].inside.is_none()).collect();
+        for who in outdoors.into_iter().take(5) {
+            let Some(a) = talk_with(seed, warp, who) else { continue };
+            assert_eq!(talk_with(seed, warp, who).as_ref(), Some(&a), "two runs agree: seed {seed} warp {warp} {who:?}");
+            println!("QA wait: seed {seed} warp {warp} {a:?}");
+            all.push(a);
+        }
+    }
+    assert!(all.len() >= 4, "too few people could be kept waiting: {}", all.len());
+    for a in &all {
+        // A short pause: they listen and answer.
+        // (Whether they answer kindly is the rules' business; it is printed, not asserted.)
+        assert_eq!(a.short_mood, Some(town::wait::Mood::Attending), "{a:?}");
+        // A long pause: they brush the line off.
+        assert_eq!(a.long, Some(talk::Act::Refuse), "{a:?}");
+        // Overlong: they leave when the wait runs out, the player is told why, and the
+        // chronicle has the leaving with its cause.
+        if a.line.contains("has waited long enough") {
+            // Measured from the end of the line, a game second after the wait began.
+            assert!(a.stood + 1 >= u64::from(a.last_wait) && a.stood <= u64::from(a.last_wait), "{a:?}");
+            assert!(a.chronicle.contains(&format!("waited:{}", a.last_wait)), "{a:?}");
+            assert!(a.chronicle.contains("why:patience") && a.chronicle.contains("because:#"), "{a:?}");
+        } else {
+            assert!(a.chronicle.contains("why:"), "left with no recorded cause: {a:?}");
+        }
+    }
+    // The order of patience is the table's: of those who left for patience, whoever waits
+    // longer by `wait.rs` stood the overlong pause longer.
+    let left: Vec<&Waited> = all.iter().filter(|a| a.line.contains("has waited long enough")).collect();
+    assert!(left.len() >= 3, "too few left for patience: {}", left.len());
+    for a in &left {
+        for b in &left {
+            if a.patience > b.patience {
+                assert!(a.stood >= b.stood, "{a:?} {b:?}");
+            }
+        }
+    }
+}

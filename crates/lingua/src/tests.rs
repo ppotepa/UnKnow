@@ -35,6 +35,21 @@ fn boar() -> Frame {
         .on(When::Day(61))
 }
 
+#[test]
+fn gavin_retelling_never_turns_a_hunted_boar_into_a_human_victim() {
+    let exact = Frame::new(Verb::Kill)
+        .agent(Ref::Person(PersonId(7)))
+        .patient(Ref::Beast(0))
+        .on(When::Day(66));
+    assert!(exact.valid());
+    let told = exact.blur(Role::Patient, &kind_of, 66);
+    assert!(told.valid());
+    assert!(told.specificity() <= exact.specificity());
+    assert!(!told.patient.covers(Ref::Someone), "an unidentified animal cannot identify a human victim");
+    assert!(told.merge(&exact.patient(Ref::Person(PersonId(9)))).is_none());
+    assert!(!told.spell_named(&PlainNames).contains("someone"));
+}
+
 fn blur_all(f: &Frame, today: u32) -> Frame {
     Role::ALL.into_iter().fold(*f, |g, r| g.blur(r, &kind_of, today))
 }
@@ -52,6 +67,7 @@ fn every_verb_spells_and_parses_back() {
     for v in Verb::ALL {
         for m in modes {
             let f = full(v).mode(m);
+            assert_eq!(Frame::decode(&f.encode()), Some(f));
             assert_eq!(Frame::parse(&f.spell()), Some(f), "{}", f.spell());
         }
         let empty = Frame::new(v);
@@ -61,7 +77,10 @@ fn every_verb_spells_and_parses_back() {
 
 #[test]
 fn every_value_spells_and_parses_back() {
-    let refs = [Ref::Someone, Ref::Kind(3), Ref::Person(PersonId(9)), Ref::Beast(2), Ref::Town];
+    for bad in ["", "8", "000", "ff", "00z0", "🙂"] {
+        assert_eq!(Frame::decode(bad), None);
+    }
+    let refs = [Ref::Someone, Ref::Kind(3), Ref::Person(PersonId(9)), Ref::Beast(2), Ref::Town, Ref::SomeBeast, Ref::Unspecified];
     let wheres = [Where::Outside, Where::InTown, Where::Wild(7), Where::Near(PlaceId(1)), Where::At(PlaceId(2))];
     let whens = [When::LongAgo, When::Lately, When::About(60), When::Day(0)];
     let things = [Thing::Item(2), Thing::Coins(65535), Thing::Fields, Thing::Stores, Thing::Help, Thing::Work, Thing::Feeling(4)];
@@ -194,10 +213,14 @@ fn blur_ladders() {
     assert_eq!(r(Ref::Person(p)), Ref::Kind(2));
     assert_eq!(r(Ref::Kind(2)), Ref::Someone);
     assert_eq!(r(Ref::Someone), Ref::Unknown);
-    assert_eq!(r(Ref::Beast(0)), Ref::Unknown);
+    assert_eq!(r(Ref::Beast(0)), Ref::SomeBeast);
+    assert_eq!(r(Ref::SomeBeast), Ref::Unknown);
+    assert_eq!(r(Ref::Unspecified), Ref::Unknown);
     assert_eq!(r(Ref::Town), Ref::Town);
     assert_eq!(Ref::Someone.blur(&kind_of, true), Ref::Someone);
-    assert_eq!(Ref::Beast(0).blur(&kind_of, true), Ref::Someone);
+    assert_eq!(Ref::Beast(0).blur(&kind_of, true), Ref::SomeBeast);
+    assert_eq!(Ref::SomeBeast.blur(&kind_of, true), Ref::SomeBeast);
+    assert_eq!(Ref::Unspecified.blur(&kind_of, true), Ref::Unspecified);
     let a = PlaceId(4);
     assert_eq!(Where::At(a).blur(false), Where::Near(a));
     assert_eq!(Where::Near(a).blur(false), Where::InTown);
@@ -316,7 +339,7 @@ fn news_wears_down_over_three_tellings() {
     let t2 = t1.blur(Role::Patient, &kind_of, today).blur(Role::Agent, &kind_of, today);
     let t3 = t2.blur(Role::Time, &kind_of, today).blur(Role::Place, &kind_of, today);
     assert_eq!(t1.spell_named(&PlainNames), "beast 0 attacked person 12 in town around day 61");
-    assert_eq!(t2.agent, Ref::Someone);
+    assert_eq!(t2.agent, Ref::SomeBeast);
     assert_eq!(t2.patient, Ref::Kind(2));
     assert_eq!(t3.place, Where::Unknown);
     assert_eq!(t3.time, When::Lately);
@@ -335,6 +358,110 @@ fn news_wears_down_over_three_tellings() {
     assert_eq!(m.place, Where::Near(PlaceId(4)));
     assert_eq!(m.time, When::Day(61));
     assert_eq!(m, t0);
+}
+
+fn participant_cases() -> [Ref; 11] {
+    [Ref::Unknown, Ref::Unspecified, Ref::Someone, Ref::SomeBeast, Ref::Kind(0), Ref::Kind(255), Ref::Person(PersonId(0)), Ref::Person(PersonId(u32::MAX)), Ref::Beast(0), Ref::Beast(255), Ref::Town]
+}
+
+#[test]
+fn participant_categories_have_an_exhaustive_coverage_and_merge_matrix() {
+    for a in participant_cases() {
+        for b in participant_cases() {
+            let expected = a == b || b == Ref::Unknown
+                || (b == Ref::Unspecified && a != Ref::Unknown)
+                || (b == Ref::Someone && matches!(a, Ref::Person(_) | Ref::Kind(_)))
+                || (b == Ref::SomeBeast && matches!(a, Ref::Beast(_)))
+                || matches!((a, b), (Ref::Person(_), Ref::Kind(_)));
+            assert_eq!(a.covers(b), expected, "{a:?} covers {b:?}");
+            let merged = a.merge(b);
+            assert_eq!(merged, b.merge(a), "merge symmetry: {a:?}, {b:?}");
+            assert_eq!(merged.is_some(), a.covers(b) || b.covers(a));
+            if let Some(whole) = merged {
+                assert!(whole.covers(a) && whole.covers(b));
+            }
+        }
+    }
+    assert!(!Ref::SomeBeast.is_exact() && !Ref::Unspecified.is_exact());
+    assert!(Ref::Beast(0).is_exact() && Ref::Person(PersonId(0)).is_exact());
+}
+
+#[test]
+fn every_participant_degrades_without_crossing_categories_or_increasing_detail() {
+    for original in participant_cases() {
+        for needed in [false, true] {
+            let mut r = original;
+            for _ in 0..8 {
+                let next = r.blur(&kind_of, needed);
+                assert!(r.covers(next), "{r:?} blurred to unsupported {next:?}");
+                assert!(next.rank() <= r.rank());
+                if matches!(original, Ref::Beast(_) | Ref::SomeBeast) {
+                    assert!(matches!(next, Ref::Beast(_) | Ref::SomeBeast | Ref::Unknown));
+                }
+                if matches!(original, Ref::Person(_) | Ref::Kind(_) | Ref::Someone) {
+                    assert!(matches!(next, Ref::Person(_) | Ref::Kind(_) | Ref::Someone | Ref::Unknown));
+                }
+                r = next;
+            }
+            assert_eq!(r.blur(&kind_of, needed), r);
+            if needed && original != Ref::Unknown { assert_ne!(r, Ref::Unknown); }
+        }
+        for verb in Verb::ALL {
+            for role in [Role::Agent, Role::Patient] {
+                if !verb.takes(role) { continue; }
+                let f = match role { Role::Agent => full(verb).agent(original), _ => full(verb).patient(original) };
+                let g = f.blur(role, &kind_of, 100);
+                assert!(f.covers(&g));
+                assert!(g.specificity() <= f.specificity());
+                assert!(!f.valid() || g.valid());
+                assert_eq!(Frame::decode(&g.encode()), Some(g));
+                for owner in participant_cases() {
+                    let wish = g.mode(Mode::Wants(owner));
+                    assert_eq!(Frame::parse(&wish.spell()), Some(wish));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn participant_tokens_words_and_old_hash_tags_are_stable() {
+    let ref_hash = |r: Ref| { let mut h = Hash64::new(); r.hash_into(&mut h); h.finish() };
+    for (r, tag) in [(Ref::Unknown, 0), (Ref::Someone, 1), (Ref::Town, 5), (Ref::SomeBeast, 6), (Ref::Unspecified, 7)] {
+        assert_eq!(ref_hash(r), Hash64::new().u8(tag).finish());
+    }
+    for value in 0..=u8::MAX {
+        assert_eq!(ref_hash(Ref::Kind(value)), Hash64::new().u8(2).u8(value).finish());
+        assert_eq!(ref_hash(Ref::Beast(value)), Hash64::new().u8(4).u8(value).finish());
+        for r in [Ref::Kind(value), Ref::Beast(value)] {
+            let f = Frame::new(Verb::Kill).agent(Ref::Someone).patient(r);
+            assert_eq!(Frame::decode(&f.encode()), Some(f));
+        }
+    }
+    for id in [0, 1, u32::MAX] {
+        assert_eq!(ref_hash(Ref::Person(PersonId(id))), Hash64::new().u8(3).u32(id).finish());
+    }
+    let frame = Frame::new(Verb::Kill).agent(Ref::Unspecified).patient(Ref::SomeBeast);
+    assert_eq!(frame.spell(), "kill(agent:unspecified patient:some-beast)");
+    assert_eq!(frame.spell_named(&PlainNames), "something killed an animal");
+    assert!(frame.valid());
+    for bad in ["kill(patient:some--beast)", "kill(patient:some-beast-)", "kill(patient:unspecified0)"] {
+        assert!(Frame::parse(bad).is_none());
+    }
+}
+
+#[test]
+fn animal_and_human_denials_do_not_cross_categories() {
+    let kill = |patient| Frame::new(Verb::Kill).agent(Ref::Person(PersonId(1))).patient(patient);
+    for animal in [Ref::Beast(0), Ref::SomeBeast] {
+        for human in [Ref::Person(PersonId(3)), Ref::Kind(0), Ref::Someone] {
+            assert!(!kill(animal).contradicts(&kill(human).mode(Mode::Not)));
+            assert!(!kill(human).contradicts(&kill(animal).mode(Mode::Not)));
+            assert!(kill(animal).merge(&kill(human)).is_none());
+        }
+        assert!(kill(animal).contradicts(&kill(Ref::SomeBeast).mode(Mode::Not)));
+        assert!(kill(animal).contradicts(&kill(Ref::Unspecified).mode(Mode::Not)));
+    }
 }
 
 #[test]

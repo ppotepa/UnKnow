@@ -10,7 +10,8 @@ const COMPASS: [&str; 8] = [
 ];
 
 impl Ref {
-    /// The id spelling: `someone`, `kind3`, `P12`, `beast0`, `town`.
+    /// The id spelling: `someone`, `kind3`, `P12`, `beast0`, `town`,
+    /// `some-beast`, `unspecified`.
     pub fn spell(self) -> String {
         match self {
             Ref::Unknown => "unknown".into(),
@@ -19,6 +20,8 @@ impl Ref {
             Ref::Person(p) => format!("P{}", p.0),
             Ref::Beast(b) => format!("beast{b}"),
             Ref::Town => "town".into(),
+            Ref::SomeBeast => "some-beast".into(),
+            Ref::Unspecified => "unspecified".into(),
         }
     }
 
@@ -29,6 +32,8 @@ impl Ref {
             Ref::Person(p) => n.person(p),
             Ref::Beast(b) => n.beast(b),
             Ref::Town => "the town".into(),
+            Ref::SomeBeast => "an animal".into(),
+            Ref::Unspecified => "something".into(),
         }
     }
 }

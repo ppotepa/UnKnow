@@ -3,6 +3,207 @@ use world::*;
 
 use super::*;
 
+#[test]
+fn domain_hash_covers_future_relevant_state_and_world_identity() {
+    let mut baseline = Sim::new(twelve());
+    baseline.shock(ShockKind::Fright, Pos::new(14, 20), Unit::HALF);
+    baseline.walkers[0] = Some(Walker { from: Pos::new(14, 20), path: [Pos::new(15, 20)].into(), progress: 5, place: PlaceId(2), face: None });
+    let expected = baseline.hash();
+    macro_rules! differs {
+        ($changed:ident, $edit:expr) => {{
+            let mut $changed = baseline.clone();
+            $edit;
+            assert_ne!(expected, $changed.hash(), stringify!($edit));
+        }};
+    }
+    differs!(s, s.recs[0].strength = Unit::ONE);
+    differs!(s, s.recs[0].time += 1);
+    differs!(s, s.last_incident_day = None);
+    differs!(s, s.hurry[0] = !s.hurry[0]);
+    differs!(s, s.at_place[0] = None);
+    differs!(s, s.walkers[0].as_mut().unwrap().face = Some(Pos::new(1, 2)));
+    differs!(s, s.mean_rest.anxiety = Unit::ONE);
+    differs!(s, s.member_of[0].push(99));
+    differs!(s, s.groups[0].members.reverse());
+    let world = twelve();
+    let a = Sim::new(world.clone());
+    let mut other = world;
+    other.people[0].sheet.practice[0] += 1;
+    assert_ne!(a.hash(), Sim::new(other).hash());
+}
+
+#[test]
+fn draining_output_changes_only_pending_digest_and_preserves_future() {
+    let mut a = Sim::new(twelve());
+    a.shock(ShockKind::Fright, Pos::new(14, 20), Unit::HALF);
+    let mut b = a.clone();
+    let pending = a.pending_hash();
+    let mut output = Vec::new();
+    a.drain_timed(&mut output);
+    assert!(!output.is_empty());
+    assert_eq!(a.hash(), b.hash());
+    assert_ne!(pending, a.pending_hash());
+    a.advance(3600);
+    b.advance(3600);
+    assert_eq!(a.hash(), b.hash());
+    b.out.drain(..output.len());
+    assert_eq!(a.out, b.out);
+    assert_eq!(a.pending_hash(), b.pending_hash());
+    let initial = a.pending_hash();
+    a.out.reverse();
+    assert_ne!(initial, a.pending_hash());
+}
+
+#[test]
+fn batched_steps_match_original_seconds_across_irregular_splits() {
+    let mut fast = Sim::new(twelve());
+    fast.set_player(Pos::new(16, 20));
+    fast.shock(ShockKind::Fright, Pos::new(16, 20), Unit::HALF);
+    let mut reference = fast.clone();
+    let splits = [1, 13, 19, 20, 299, 301, 7199, 43201, 60000, 86401];
+    for seconds in splits {
+        fast.advance(seconds);
+        for _ in 0..seconds {
+            reference.advance_second();
+        }
+        assert_eq!(fast.hash(), reference.hash(), "split {seconds}");
+        assert_eq!(fast.out, reference.out, "timed output split {seconds}");
+        assert_eq!(format!("{fast:?}"), format!("{reference:?}"), "complete state split {seconds}");
+        fast.out.clear();
+        reference.out.clear();
+    }
+}
+
+#[test]
+fn buffered_routes_match_reference_on_ties_borders_and_disconnected_tiles() {
+    let open = Map::new(7, Tile::Grass);
+    let mut divided = open.clone();
+    let mut detour = open.clone();
+    for y in 0..7 {
+        divided.set(Pos::new(3, y), Tile::Water);
+        if y != 5 {
+            detour.set(Pos::new(3, y), Tile::Water);
+        }
+    }
+    for map in [open, divided, detour] {
+        let points: Vec<_> = (-1..=7).flat_map(|y| (-1..=7).map(move |x| Pos::new(x, y))).collect();
+        let mut router = path::FlatRoutes::new(&map);
+        for &from in &points {
+            for &to in &points {
+                assert_eq!(router.find(from, to), path::bfs(&map, from, to), "from {from:?} to {to:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn buffered_routes_preserve_generated_histories_and_state() {
+    let splits = [1, 299, 43201, 13, 599, 301, 86401, 20, 20011, 43201];
+    for (seed, size, people) in [(2, 44, 30), (5, 96, 100), (9, 128, 200)] {
+        let mut fast = Sim::new(genesis::generate(&Params { seed, size, people, ..Params::default() }));
+        let mut reference = fast.clone();
+        fast.pathfinder = Pathfinder::Buffered(path::FlatRoutes::new(&fast.world.map));
+        reference.pathfinder = Pathfinder::Reference;
+        let mut departures = 0;
+        for (i, seconds) in splits.into_iter().enumerate() {
+            let place = fast.world.places[i].entry;
+            for sim in [&mut fast, &mut reference] {
+                if i % 2 == 0 {
+                    sim.set_player(place);
+                    sim.shock(ShockKind::Fright, place, Unit::from_percent(80));
+                } else {
+                    sim.clear_player();
+                }
+                sim.advance(seconds);
+            }
+            assert_eq!(fast.hash(), reference.hash(), "seed {seed}, split {i}");
+            assert_eq!(fast.out, reference.out, "seed {seed}, split {i}");
+            departures += fast.out.iter().filter(|e| matches!(e.what, Happening::Departed { .. })).count();
+            fast.out.clear();
+            reference.out.clear();
+        }
+        assert!(departures > people as usize, "seed {seed} should exercise many routes");
+    }
+}
+
+#[test]
+fn advance_until_happening_ignores_buffered_output_and_finishes_a_second() {
+    let mut sim = Sim::new(twelve());
+    sim.queue.clear();
+    sim.walkers.fill(None);
+    sim.now = GameTime(START_DAY * GameTime::DAY + GameTime::DAY - 4);
+    sim.emit(Happening::Tidings { rising: true });
+    let mut reference = sim.clone();
+    assert_eq!(sim.advance_until_happening(0), 0);
+    assert_eq!(sim.advance_until_happening(2), 2);
+    reference.advance_second();
+    reference.advance_second();
+    assert_eq!(sim.out, reference.out);
+    assert_eq!(sim.advance_until_happening(20), 2);
+    reference.advance_second();
+    reference.advance_second();
+    assert_eq!(format!("{sim:?}"), format!("{reference:?}"));
+
+    // Both arrivals share a second and must be returned together.
+    for i in 0..2 {
+        sim.at_place[i] = None;
+        sim.walkers[i] = Some(Walker {
+            from: Pos::new(14, 20), path: [Pos::new(15, 20)].into(),
+            progress: STEP_SECONDS - 1, place: PlaceId(2), face: None,
+        });
+        sim.hurry[i] = false;
+    }
+    let before = sim.out.len();
+    assert_eq!(sim.advance_until_happening(100), 1);
+    assert_eq!(sim.out[before..].iter().filter(|e| matches!(e.what, Happening::Arrived { .. })).count(), 2);
+}
+
+#[test]
+fn event_aware_advance_matches_first_emitting_original_second() {
+    let mut fast = Sim::new(twelve());
+    let mut reference = fast.clone();
+    for limit in [1, 13, 301, 86401, 59, 20000].into_iter().cycle().take(100) {
+        let before = reference.out.len();
+        let mut elapsed = 0;
+        while elapsed < limit {
+            reference.advance_second();
+            elapsed += 1;
+            if reference.out.len() != before { break; }
+        }
+        assert_eq!(fast.advance_until_happening(limit), elapsed);
+        assert_eq!(format!("{fast:?}"), format!("{reference:?}"));
+    }
+}
+
+#[test]
+fn incident_ids_survive_shocks_and_gossip() {
+    let mut sim = Sim::new(twelve());
+    sim.out.clear();
+    sim.shock(ShockKind::Fright, Pos::new(11, 16), Unit::HALF);
+    sim.shock(ShockKind::Fright, Pos::new(11, 16), Unit::HALF);
+    let ids: Vec<_> = sim.out.iter().filter_map(|t| match t.what {
+        Happening::Shock { incident, .. } => Some(incident),
+        _ => None,
+    }).collect();
+    assert_eq!(ids.len(), 2);
+    assert_ne!(ids[0], ids[1]);
+    sim.known[0] = ids.iter().map(|&id| (id, sim.now.0)).collect();
+    sim.known[1].clear();
+    sim.out.clear();
+    for offset in 0..100 {
+        sim.gossip(0, 1, sim.now.0 + offset);
+        if sim.known[1].len() == 2 { break; }
+    }
+    let told: Vec<_> = sim.out.iter().filter_map(|t| match t.what {
+        Happening::News { incident, .. } => Some(incident),
+        _ => None,
+    }).collect();
+    assert_eq!(told, [ids[1], ids[0]]);
+    sim.set_player(Pos::new(1, 1));
+    sim.clear_player();
+    assert_eq!(sim.player, None);
+}
+
 fn pct(p: u8) -> Unit {
     Unit::from_percent(p)
 }
@@ -65,7 +266,7 @@ fn small_world(people: Vec<Person>) -> World {
         indoor: false,
     };
     World {
-        params: Params { seed: 9, size: 40, people: people.len() as u16 },
+        params: Params { seed: 9, size: 40, people: people.len() as u16, ..Params::default() },
         name: "test".into(),
         map,
         places: vec![home, shop, square],
@@ -697,7 +898,7 @@ fn tidings_arrive_and_are_reported() {
 }
 
 fn outdoors_at_noon(seed: u64, size: u16, people: u16) -> usize {
-    let mut sim = Sim::new(genesis::generate(&Params { seed, size, people }));
+    let mut sim = Sim::new(genesis::generate(&Params { seed, size, people, ..Params::default() }));
     sim.advance(6 * 3600);
     assert_eq!(sim.now().0, START_DAY * 86400 + 12 * 3600);
     sim.bodies().iter().filter(|b| b.inside.is_none()).count()
@@ -713,7 +914,7 @@ fn a_small_town_is_not_empty_at_noon() {
 }
 
 fn small_town(seed: u64) -> World {
-    genesis::generate(&Params { seed, size: 44, people: 14 })
+    genesis::generate(&Params { seed, size: 44, people: 14, ..Params::default() })
 }
 
 #[test]

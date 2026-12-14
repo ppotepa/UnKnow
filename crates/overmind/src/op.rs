@@ -108,6 +108,8 @@ fn spell_ref(r: Ref, n: &dyn Names) -> String {
     match r {
         Ref::Unknown => "unknown".into(),
         Ref::Someone => "someone".into(),
+        Ref::SomeBeast => "some-beast".into(),
+        Ref::Unspecified => "unspecified".into(),
         Ref::Kind(k) => format!("a-{}", token(&n.kind(k))),
         Ref::Person(p) => token(&n.person(p)),
         Ref::Beast(b) => token(&n.beast(b)),

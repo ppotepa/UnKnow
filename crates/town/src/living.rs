@@ -1,0 +1,1062 @@
+//! The physical and economic side of a living town, in one owner.
+//!
+//! `Living` holds the objects (`Things`), the mutable terrain (`Terrain`) and the
+//! ledger (`Ledger`), seeded from the generated world. Once per day `Living::day`
+//! lets residents eat real food and work at their trades on real inputs with real
+//! tools. Nothing refills itself: every quantity that changes is one ledger entry,
+//! and `reconcile` explains the whole store by those entries.
+//!
+//! The daily order, which is fixed:
+//!
+//! 1. hunger rises for everyone (a physical need, not an emotion);
+//! 2. in id order each person who is hungry enough eats one meal: food held, or lying
+//!    at home or at their workplace and theirs to take, else a meal bought at the
+//!    nearest tavern counter with coins (`Ledger::sell`, goods and coins together);
+//!    a person with neither food nor coins stays hungry;
+//! 3. the farmer harvests grain, on harvest days only, with a spade, and carries it to
+//!    the tavern barrel and the farm chest (declared as an import from the fields);
+//! 4. the forester (the holder of an axe) fells the nearest mature tree reachable on
+//!    foot from the workshop within `FOREST_REACH` steps, hauls the wood to the tavern
+//!    woodpile and the workshop, and a sapling is set where the tree stood;
+//! 5. each carpenter saws wood into planks;
+//! 6. the tavern cook mills grain, bakes flour with wood for fuel in the oven, and
+//!    stocks the counter, where the host sells;
+//! 7. terrain grows; saplings that reached full size are counted as regrown.
+//!
+//! Anyone who lacks an input or a tool is listed in `idle_for_lack`. Tools wear in the
+//! ledger's recipes, in felling and in harvesting. A second call for the same day, or
+//! an earlier one, does nothing. Each work step is chosen by a small named function
+//! (`axe_holder`, `cook_of`, `seller_of`, `is_harvest_day`) so that minds can take the
+//! choice over later through intents.
+
+use crate::ledger::{Account, Ledger, No, Recipe, KINDS};
+use kernel::hash::Hash64;
+use kernel::{draw_below, PersonId, PlaceId};
+use world::terrain::{Edit, Terrain, MATURE};
+use world::things::{At, Kind, Owner, ThingId, Things};
+use world::rooms::{self, Furn};
+use world::{PlaceKind, Pos, Tile, World};
+
+/// Hunger a day adds.
+const RISE: u8 = 25;
+/// Hunger one meal takes away.
+const MEAL: u8 = 50;
+/// Hunger from which a person looks for a meal.
+const WANTS_MEAL: u8 = 25;
+/// Hunger from which a person is listed as hungry.
+const HUNGRY: u8 = 60;
+/// Coins a meal costs at the tavern.
+const PRICE: u32 = 2;
+/// Steps on foot from the workshop within which the forester looks for trees.
+const FOREST_REACH: u32 = 40;
+/// Grain a harvest brings in.
+const HARVEST: u16 = 6;
+/// Grain of a harvest carried to the tavern barrel.
+const TO_BARREL: u16 = 4;
+/// Wood below which the tavern woodpile is topped up, and by how much.
+const WOOD_LOW: u32 = 3;
+const WOOD_TOP: u16 = 2;
+/// A stream of draws of this module.
+const STREAM: u16 = 0x4C56;
+
+/// What one day brought.
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
+pub struct LivingReport {
+    pub day: u32,
+    pub eaten: u32,
+    pub hungry: Vec<PersonId>,
+    pub made: Vec<(PersonId, Recipe)>,
+    pub felled: Vec<(PersonId, Pos)>,
+    pub idle_for_lack: Vec<(PersonId, Kind)>,
+    pub regrown: u32,
+}
+
+/// A resource a paired control removes at day 0 (`--without`).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum Without {
+    Axe,
+    Spade,
+    /// Loaves, stews and grain.
+    Food,
+    Wood,
+}
+
+impl Without {
+    pub fn name(self) -> &'static str {
+        match self {
+            Without::Axe => "axe",
+            Without::Spade => "spade",
+            Without::Food => "food",
+            Without::Wood => "wood",
+        }
+    }
+
+    pub fn parse(word: &str) -> Option<Without> {
+        [Without::Axe, Without::Spade, Without::Food, Without::Wood].into_iter().find(|w| w.name() == word)
+    }
+
+    fn kinds(self) -> &'static [Kind] {
+        match self {
+            Without::Axe => &[Kind::Axe],
+            Without::Spade => &[Kind::Spade],
+            Without::Food => &[Kind::Loaf, Kind::Stew, Kind::Grain],
+            Without::Wood => &[Kind::Wood],
+        }
+    }
+}
+
+/// Objects, terrain and ledger of the town.
+#[derive(Clone, Debug)]
+pub struct Living {
+    pub things: Things,
+    pub terrain: Terrain,
+    pub ledger: Ledger,
+    last: Option<u32>,
+    hunger: Vec<u8>,
+    job: Vec<PlaceId>,
+    ovens: Vec<PlaceId>,
+    seen_rev: u32,
+    start: Vec<(Kind, u32)>,
+}
+
+// --- Choices that minds will take over later -------------------------------------------
+
+/// Who fells trees: a forester, else the warden, else a farmer.
+pub fn axe_holder(world: &World) -> Option<PersonId> {
+    ["forester", "warden", "farmer"]
+        .iter()
+        .find_map(|t| world.people.iter().find(|p| p.trade == *t).map(|p| p.id))
+}
+
+/// Who cooks at a tavern: its cook, else its host, else anyone who works there.
+pub fn cook_of(world: &World, job: &[PlaceId], tavern: PlaceId) -> Option<PersonId> {
+    worker_of(world, job, tavern, &["cook", "host"])
+}
+
+/// Who sells at a tavern counter: its host, else its cook, else anyone who works there.
+pub fn seller_of(world: &World, job: &[PlaceId], tavern: PlaceId) -> Option<PersonId> {
+    worker_of(world, job, tavern, &["host", "cook"])
+}
+
+fn worker_of(world: &World, job: &[PlaceId], at: PlaceId, trades: &[&str]) -> Option<PersonId> {
+    let here = |p: &&world::Person| job.get(p.id.index()) == Some(&at);
+    trades
+        .iter()
+        .find_map(|t| world.people.iter().filter(here).find(|p| p.trade == *t).map(|p| p.id))
+        .or_else(|| world.people.iter().find(|p| here(p)).map(|p| p.id))
+}
+
+/// The days of the year on which grain is harvested: the last six of every thirty.
+pub fn is_harvest_day(day: u32) -> bool {
+    day % 30 >= 24
+}
+
+/// Coins a person of a trade starts with when no holdings are known.
+fn default_coins(trade: &str) -> u32 {
+    match trade {
+        "host" | "keeper" => 40,
+        "cook" => 30,
+        "smith" | "carpenter" => 25,
+        "farmer" | "clerk" => 20,
+        "warden" => 15,
+        _ => 10,
+    }
+}
+
+fn edible(kind: Kind) -> bool {
+    matches!(kind, Kind::Loaf | Kind::Stew)
+}
+
+/// The tiles of one kind of furniture in a place's room, in the order the room draws them.
+fn furniture(world: &World, place: PlaceId, f: Furn) -> Vec<Pos> {
+    rooms::lay(world, place).furniture.into_iter().filter(|t| t.0 == f).map(|t| t.1).collect()
+}
+
+/// A free floor tile of a place's room, by number: where goods lie that stand on no furniture.
+fn spot(world: &World, place: PlaceId, n: i32) -> Pos {
+    let spots = rooms::lay(world, place).spots;
+    spots[n as usize % spots.len().max(1)]
+}
+
+impl Living {
+    /// Furnishes the town from the generated world. Everything spawned is logged as an
+    /// import, so `reconcile` holds from the first moment.
+    pub fn seed(world: &World, seed: u64) -> Living {
+        let n = world.people.len();
+        let mut l = Living {
+            things: Things::new(),
+            terrain: Terrain::new(world.map.clone()),
+            ledger: Ledger::new(),
+            last: None,
+            hunger: vec![0; n],
+            job: world.people.iter().map(|p| p.work).collect(),
+            ovens: Vec::new(),
+            seen_rev: 0,
+            start: Vec::new(),
+        };
+        for p in &world.people {
+            l.ledger.open(Account::Person(p.id), default_coins(&p.trade));
+            l.hunger[p.id.index()] = 10 + draw_below(seed, STREAM, p.id.0 as u64, 0, 0, 20) as u8;
+        }
+        for place in &world.places {
+            l.furnish(world, seed, place.id, place.kind);
+        }
+        for p in &world.people {
+            let held = match p.trade.as_str() {
+                "carpenter" => vec![Kind::Saw, Kind::Hammer],
+                "smith" => vec![Kind::Hammer],
+                "farmer" => vec![Kind::Spade],
+                _ => Vec::new(),
+            };
+            for k in held {
+                l.put(k, At::Held(p.id), 1, Owner::Person(p.id));
+            }
+        }
+        if let Some(who) = axe_holder(world) {
+            l.put(Kind::Axe, At::Held(who), 1, Owner::Person(who));
+        }
+        l
+    }
+
+    fn put(&mut self, kind: Kind, at: At, qty: u16, owner: Owner) -> Option<ThingId> {
+        self.ledger.import(&mut self.things, kind, qty, at, owner).ok()
+    }
+
+    /// Seeds one piece of furniture of kind `kind` at each place of the room's `f` furniture, owned
+    /// by the place, and returns the things in the order the room draws them.
+    fn stand(&mut self, world: &World, id: PlaceId, f: Furn, kind: Kind, limit: usize) -> Vec<ThingId> {
+        let place = Owner::Place(id);
+        furniture(world, id, f).into_iter().take(limit).filter_map(|p| self.put(kind, At::Room(id, p), 1, place)).collect()
+    }
+
+    fn furnish(&mut self, world: &World, seed: u64, id: PlaceId, kind: PlaceKind) {
+        let place = Owner::Place(id);
+        match kind {
+            PlaceKind::Tavern => {
+                self.ovens.push(id);
+                let seller = seller_of(world, &self.job, id).map_or(place, Owner::Person);
+                let tables = self.stand(world, id, Furn::Table, Kind::Table, usize::MAX);
+                for _ in 0..2 {
+                    if let Some(&t) = tables.first() {
+                        self.put(Kind::Bowl, At::On(t), 1, place);
+                    }
+                    if let Some(&t) = tables.get(1) {
+                        self.put(Kind::Cup, At::On(t), 1, place);
+                    }
+                }
+                let counters = self.stand(world, id, Furn::Counter, Kind::Counter, usize::MAX);
+                if let Some(&c) = counters.first() {
+                    self.put(Kind::Loaf, At::On(c), 8, seller);
+                }
+                let barrels = self.stand(world, id, Furn::Barrel, Kind::Barrel, usize::MAX);
+                if let Some(&b) = barrels.first() {
+                    self.put(Kind::Grain, At::In(b), 10, place);
+                }
+                for &b in &barrels {
+                    let _ = self.things.set_open(b, false);
+                }
+                self.put(Kind::Wood, At::Room(id, spot(world, id, 4)), 4, place);
+                // A notebook left on a table by one of the regulars.
+                let regulars: Vec<PersonId> = world
+                    .people
+                    .iter()
+                    .filter(|p| p.routine.iter().any(|s| s.place == id) || self.job[p.id.index()] == id)
+                    .map(|p| p.id)
+                    .collect();
+                let pool = if regulars.is_empty() { world.people.iter().map(|p| p.id).collect() } else { regulars };
+                if let (Some(&t), false) = (tables.first(), pool.is_empty()) {
+                    let who = pool[draw_below(seed, STREAM, id.0 as u64, 1, 0, pool.len() as u32) as usize];
+                    self.put(Kind::Notebook, At::On(t), 1, Owner::Person(who));
+                }
+            }
+            PlaceKind::Workshop => {
+                // The first bench of the room is the town's work table.
+                if let Some(&bench) = self.stand(world, id, Furn::Bench, Kind::Table, 1).first() {
+                    self.put(Kind::Saw, At::On(bench), 1, place);
+                    self.put(Kind::Hammer, At::On(bench), 1, place);
+                    self.put(Kind::Plank, At::On(bench), 3, place);
+                }
+                self.put(Kind::Wood, At::Room(id, spot(world, id, 4)), 6, place);
+            }
+            PlaceKind::Store => {
+                let owner = worker_of(world, &self.job, id, &["keeper", "clerk"]).map_or(place, Owner::Person);
+                // A shelf at every shelf of the room; the goods lie along it, one stack to a shelf.
+                let shelves = self.stand(world, id, Furn::Shelf, Kind::Shelf, usize::MAX);
+                let goods = [(Kind::Lamp, 1), (Kind::Lamp, 1), (Kind::Cup, 1), (Kind::Cup, 1), (Kind::Basket, 1), (Kind::Seed, 4)];
+                for (&(k, n), &shelf) in goods.iter().zip(&shelves) {
+                    self.put(k, At::On(shelf), n, owner);
+                }
+            }
+            PlaceKind::Farm => {
+                let at = Pos::new(rooms::lay(world, id).w - 2, 2);
+                if let Some(chest) = self.put(Kind::Chest, At::Room(id, at), 1, place) {
+                    self.put(Kind::Grain, At::In(chest), 8, place);
+                    self.put(Kind::Seed, At::In(chest), 6, place);
+                }
+            }
+            PlaceKind::Home => {
+                let residents = world.people.iter().filter(|p| p.home == id).count() as u16;
+                if residents == 0 {
+                    return;
+                }
+                self.stand(world, id, Furn::Table, Kind::Table, 1);
+                // A chest by the hearth: the room draws none, but it lies on a free floor tile.
+                let at = Pos::new(rooms::lay(world, id).w - 2, 2);
+                if let Some(chest) = self.put(Kind::Chest, At::Room(id, at), 1, place) {
+                    self.put(Kind::Loaf, At::In(chest), 3 * residents, place);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Removes every thing of the kinds `what` names, each removal logged as `Spoiled`
+    /// so `reconcile` still holds. Call it at day 0, before anything has happened.
+    pub fn without(&mut self, what: Without) {
+        for id in self.things.ids() {
+            let Some(t) = self.things.get(id).copied() else { continue };
+            if what.kinds().contains(&t.kind) {
+                let _ = self.ledger.spoil(&mut self.things, id, t.qty);
+            }
+        }
+    }
+
+    /// Hunger of a person, 0 (fed) to 100.
+    pub fn hunger(&self, who: PersonId) -> u8 {
+        self.hunger.get(who.index()).copied().unwrap_or(0)
+    }
+
+    /// True when terrain changed since the last `take_terrain_change`.
+    pub fn changed_terrain(&self) -> bool {
+        self.terrain.rev() != self.seen_rev
+    }
+
+    /// Like `changed_terrain`, and marks the change as seen.
+    pub fn take_terrain_change(&mut self) -> bool {
+        let c = self.changed_terrain();
+        self.seen_rev = self.terrain.rev();
+        c
+    }
+
+    /// Whether the objects and the ledger agree with each other and with themselves.
+    pub fn reconcile(&self) -> Result<(), String> {
+        self.things.check().map_err(|e| e.to_string())?;
+        self.ledger.reconcile(&self.things, &self.start)
+    }
+
+    /// Lets one day pass. See the module comment for the order.
+    pub fn day(&mut self, world: &World, day: u32, _seed: u64) -> LivingReport {
+        let mut rep = LivingReport { day, ..LivingReport::default() };
+        if self.last.is_some_and(|d| d >= day) {
+            return rep;
+        }
+        self.last = Some(day);
+        for h in &mut self.hunger {
+            *h = h.saturating_add(RISE).min(100);
+        }
+        self.meals(world, day, &mut rep);
+        self.harvest(world, day, &mut rep);
+        self.fell_trees(world, day, &mut rep);
+        self.saw_planks(world, &mut rep);
+        self.cook(world, &mut rep);
+        let before = self.mature();
+        self.terrain.grow(day);
+        rep.regrown = self.mature().saturating_sub(before);
+        rep.hungry = world.people.iter().filter(|p| self.hunger(p.id) >= HUNGRY).map(|p| p.id).collect();
+        rep
+    }
+
+    fn mature(&self) -> u32 {
+        self.terrain.trees().iter().filter(|t| t.size == MATURE).count() as u32
+    }
+
+    // --- Eating ------------------------------------------------------------------------
+
+    fn meals(&mut self, world: &World, day: u32, rep: &mut LivingReport) {
+        for p in &world.people {
+            if self.hunger(p.id) < WANTS_MEAL {
+                continue;
+            }
+            if self.eat_own(p) || self.buy_meal(world, p, day) {
+                let h = &mut self.hunger[p.id.index()];
+                *h = h.saturating_sub(MEAL);
+                rep.eaten += 1;
+            }
+        }
+    }
+
+    /// Whether a thing can be reached: no closed container around it.
+    fn open_around(&self, id: ThingId) -> bool {
+        let mut cur = self.things.get(id).map(|t| t.at);
+        for _ in 0..16 {
+            match cur {
+                Some(At::In(p)) | Some(At::On(p)) => match self.things.get(p) {
+                    Some(t) if t.kind.info().openable && !t.open => return false,
+                    Some(t) => cur = Some(t.at),
+                    None => return false,
+                },
+                _ => return true,
+            }
+        }
+        false
+    }
+
+    /// Takes one of a food stack into the hands of `who`.
+    fn take_one(&mut self, id: ThingId, who: PersonId) -> Option<ThingId> {
+        let t = *self.things.get(id)?;
+        if t.qty > 1 {
+            self.things.split(id, 1, At::Held(who)).ok()
+        } else {
+            self.things.move_to(id, At::Held(who)).ok()?;
+            Some(id)
+        }
+    }
+
+    fn eat_own(&mut self, p: &world::Person) -> bool {
+        let work = self.job[p.id.index()];
+        let found = self.things.ids().into_iter().find(|&id| {
+            let Some(t) = self.things.get(id) else { return false };
+            if !edible(t.kind) || !self.open_around(id) {
+                return false;
+            }
+            match self.things.root(id) {
+                At::Held(w) => w == p.id,
+                At::Room(pl, _) if pl == p.home || pl == work => {
+                    matches!(t.owner, Owner::Nobody | Owner::Person(_) | Owner::Place(_))
+                        && match t.owner {
+                            Owner::Person(o) => o == p.id,
+                            Owner::Place(o) => o == pl,
+                            Owner::Nobody => true,
+                        }
+                }
+                _ => false,
+            }
+        });
+        let Some(id) = found else { return false };
+        let Some(one) = self.take_one(id, p.id) else { return false };
+        self.ledger.eat(&mut self.things, p.id, one).is_ok()
+    }
+
+    fn buy_meal(&mut self, world: &World, p: &world::Person, day: u32) -> bool {
+        if self.ledger.coins(Account::Person(p.id)) < PRICE {
+            return false;
+        }
+        let from = world.place(p.home).entry;
+        let mut best: Option<(u32, ThingId, PersonId)> = None;
+        for id in self.things.ids() {
+            let Some(t) = self.things.get(id) else { continue };
+            let (Owner::Person(seller), At::On(_)) = (t.owner, t.at) else { continue };
+            if !edible(t.kind) || seller == p.id {
+                continue;
+            }
+            let At::Room(pl, _) = self.things.root(id) else { continue };
+            if world.place(pl).kind != PlaceKind::Tavern {
+                continue;
+            }
+            let d = from.steps_to(world.place(pl).entry);
+            if best.is_none_or(|(bd, _, _)| d < bd) {
+                best = Some((d, id, seller));
+            }
+        }
+        let Some((_, item, seller)) = best else { return false };
+        if self.ledger.sell(&mut self.things, item, 1, seller, p.id, PRICE, day).is_err() {
+            return false;
+        }
+        let Some(bought) = self.things.held_by(p.id).into_iter().find(|&i| self.things.get(i).is_some_and(|t| edible(t.kind))) else {
+            return false;
+        };
+        self.ledger.eat(&mut self.things, p.id, bought).is_ok()
+    }
+
+    // --- Moving and tidying stacks -------------------------------------------------------
+
+    /// Folds a new stack into an equal one lying at the same spot, if there is one.
+    fn absorb(&mut self, id: ThingId) -> ThingId {
+        let Some(t) = self.things.get(id).copied() else { return id };
+        if !t.kind.info().stacks {
+            return id;
+        }
+        let other = self.things.ids().into_iter().find(|&o| {
+            o != id && self.things.get(o).is_some_and(|u| u.kind == t.kind && u.at == t.at && u.owner == t.owner && u.condition == t.condition)
+        });
+        match other {
+            Some(o) if self.things.merge(id, o).is_ok() => o,
+            _ => id,
+        }
+    }
+
+    /// Moves `qty` of a stack to `to` under `owner`, joining a stack that is already there.
+    fn carry(&mut self, id: ThingId, qty: u16, to: At, owner: Owner) -> bool {
+        let Some(t) = self.things.get(id).copied() else { return false };
+        let moved = if qty < t.qty { self.things.split(id, qty, to).ok() } else { self.things.move_to(id, to).ok().map(|_| id) };
+        let Some(m) = moved else { return false };
+        if self.things.set_owner(m, owner).is_err() {
+            return false;
+        }
+        self.absorb(m);
+        true
+    }
+
+    fn find_at(&self, kind: Kind, place: PlaceId) -> Option<ThingId> {
+        self.things.ids().into_iter().find(|&id| {
+            self.things.get(id).is_some_and(|t| t.kind == kind) && matches!(self.things.root(id), At::Room(p, _) if p == place)
+        })
+    }
+
+    fn total_at(&self, kind: Kind, place: PlaceId) -> u32 {
+        self.things
+            .ids()
+            .into_iter()
+            .filter_map(|id| self.things.get(id))
+            .filter(|t| t.kind == kind && matches!(self.things.root(t.id), At::Room(p, _) if p == place))
+            .map(|t| t.qty as u32)
+            .sum()
+    }
+
+    // --- Work --------------------------------------------------------------------------
+
+    fn harvest(&mut self, world: &World, day: u32, rep: &mut LivingReport) {
+        if !is_harvest_day(day) {
+            return;
+        }
+        for p in world.people.iter().filter(|p| p.trade == "farmer") {
+            let spade = self.tool_of(p.id, Kind::Spade);
+            let Some(spade) = spade else {
+                rep.idle_for_lack.push((p.id, Kind::Spade));
+                continue;
+            };
+            let Ok(grain) = self.ledger.import(&mut self.things, Kind::Grain, HARVEST, At::Held(p.id), Owner::Person(p.id)) else { continue };
+            self.things.wear(spade, 1);
+            let farm = self.job[p.id.index()];
+            if let Some(&tavern) = self.ovens.first() {
+                if let Some(barrel) = self.find_at(Kind::Barrel, tavern) {
+                    let _ = self.things.set_open(barrel, true);
+                    self.carry(grain, TO_BARREL, At::In(barrel), Owner::Place(tavern));
+                    let _ = self.things.set_open(barrel, false);
+                }
+            }
+            if let Some(chest) = self.find_at(Kind::Chest, farm) {
+                if self.things.get(grain).is_some() {
+                    self.carry(grain, u16::MAX, At::In(chest), Owner::Place(farm));
+                }
+            }
+        }
+    }
+
+    fn tool_of(&self, who: PersonId, kind: Kind) -> Option<ThingId> {
+        self.things.held_by(who).into_iter().find(|&id| self.things.get(id).is_some_and(|t| t.kind == kind && t.condition > 0))
+    }
+
+    /// The nearest mature tree that someone standing on a walkable tile within
+    /// `FOREST_REACH` steps of `from` can reach.
+    fn nearest_tree(&self, from: Pos) -> Option<Pos> {
+        let map = self.terrain.map();
+        let size = map.size();
+        if !map.walkable(from) {
+            return None;
+        }
+        let mut seen = vec![false; (size * size) as usize];
+        let mut queue = vec![(from, 0u32)];
+        seen[(from.y * size + from.x) as usize] = true;
+        let mut i = 0;
+        while i < queue.len() {
+            let (at, d) = queue[i];
+            i += 1;
+            for (dx, dy) in [(0, -1), (1, 0), (0, 1), (-1, 0)] {
+                let q = Pos::new(at.x + dx, at.y + dy);
+                if !map.contains(q) {
+                    continue;
+                }
+                if map.get(q) == Tile::Tree {
+                    let mature = self.terrain.trees().binary_search_by_key(&q, |t| t.pos).is_ok_and(|k| self.terrain.trees()[k].size == MATURE);
+                    if mature {
+                        return Some(q);
+                    }
+                } else if map.walkable(q) && d < FOREST_REACH && !seen[(q.y * size + q.x) as usize] {
+                    seen[(q.y * size + q.x) as usize] = true;
+                    queue.push((q, d + 1));
+                }
+            }
+        }
+        None
+    }
+
+    fn fell_trees(&mut self, world: &World, day: u32, rep: &mut LivingReport) {
+        let Some(who) = axe_holder(world) else { return };
+        let Some(axe) = self.tool_of(who, Kind::Axe) else {
+            rep.idle_for_lack.push((who, Kind::Axe));
+            return;
+        };
+        let Some(tree) = self.nearest_tree(world.place(self.job[who.index()]).entry) else { return };
+        let Ok(wood) = self.ledger.fell(&mut self.things, &mut self.terrain, who, axe, tree, day) else { return };
+        rep.felled.push((who, tree));
+        // A sapling takes the place of the tree.
+        let _ = self.terrain.apply(Edit::Plant(tree), day);
+        let qty = self.things.get(wood).map_or(0, |t| t.qty);
+        if let Some(&tavern) = self.ovens.first() {
+            if self.total_at(Kind::Wood, tavern) < WOOD_LOW && qty > WOOD_TOP {
+                let at = At::Room(tavern, spot(world, tavern, 4));
+                self.carry(wood, WOOD_TOP, at, Owner::Place(tavern));
+            }
+        }
+        let shop = world.people.iter().filter(|p| p.trade == "carpenter").map(|p| self.job[p.id.index()]).next();
+        let shop = shop.or_else(|| world.places.iter().find(|p| p.kind == PlaceKind::Workshop).map(|p| p.id));
+        if let Some(shop) = shop {
+            if self.things.get(wood).is_some() {
+                let at = At::Room(shop, spot(world, shop, 4));
+                self.carry(wood, u16::MAX, at, Owner::Place(shop));
+            }
+        }
+    }
+
+    fn saw_planks(&mut self, world: &World, rep: &mut LivingReport) {
+        for p in world.people.iter().filter(|p| p.trade == "carpenter") {
+            let shop = self.job[p.id.index()];
+            let at = At::Room(shop, spot(world, shop, 4));
+            match self.ledger.make(&mut self.things, Recipe::Saw, p.id, at, false) {
+                Ok(ids) => {
+                    rep.made.push((p.id, Recipe::Saw));
+                    for id in ids {
+                        self.absorb(id);
+                    }
+                }
+                Err(No::Missing(k)) => rep.idle_for_lack.push((p.id, k)),
+                Err(No::NoTool) => rep.idle_for_lack.push((p.id, Kind::Saw)),
+                Err(_) => {}
+            }
+        }
+    }
+
+    fn cook(&mut self, world: &World, rep: &mut LivingReport) {
+        for tavern in self.ovens.clone() {
+            let Some(cook) = cook_of(world, &self.job, tavern) else { continue };
+            let Some(seller) = seller_of(world, &self.job, tavern) else { continue };
+            let at = At::Room(tavern, spot(world, tavern, 3));
+            let barrels: Vec<ThingId> =
+                self.things.ids().into_iter().filter(|&i| self.things.get(i).is_some_and(|t| t.kind == Kind::Barrel) && self.find_root(i) == tavern).collect();
+            for &b in &barrels {
+                let _ = self.things.set_open(b, true);
+            }
+            let mut res = self.ledger.make(&mut self.things, Recipe::Bake, cook, at, true);
+            if matches!(res, Err(No::Missing(Kind::Flour))) {
+                match self.ledger.make(&mut self.things, Recipe::Mill, cook, at, true) {
+                    Ok(ids) => {
+                        rep.made.push((cook, Recipe::Mill));
+                        for id in ids {
+                            self.absorb(id);
+                        }
+                        res = self.ledger.make(&mut self.things, Recipe::Bake, cook, at, true);
+                    }
+                    Err(No::Missing(k)) => res = Err(No::Missing(k)),
+                    Err(e) => res = Err(e),
+                }
+            }
+            match res {
+                Ok(ids) => {
+                    rep.made.push((cook, Recipe::Bake));
+                    let counter = self.find_at(Kind::Counter, tavern);
+                    for id in ids {
+                        let loaf = self.things.get(id).is_some_and(|t| t.kind == Kind::Loaf);
+                        match counter {
+                            Some(c) if loaf => {
+                                self.carry(id, u16::MAX, At::On(c), Owner::Person(seller));
+                            }
+                            _ => {
+                                self.absorb(id);
+                            }
+                        }
+                    }
+                }
+                Err(No::Missing(k)) => rep.idle_for_lack.push((cook, k)),
+                Err(_) => {}
+            }
+            for &b in &barrels {
+                let _ = self.things.set_open(b, false);
+            }
+        }
+    }
+
+    fn find_root(&self, id: ThingId) -> PlaceId {
+        match self.things.root(id) {
+            At::Room(p, _) => p,
+            _ => PlaceId(u32::MAX),
+        }
+    }
+
+    // --- Digest and save ---------------------------------------------------------------
+
+    pub fn digest(&self, h: &mut Hash64) {
+        h.bytes(b"living").u8(self.last.is_some() as u8).u32(self.last.unwrap_or(0)).u32(self.seen_rev);
+        h.u32(self.hunger.len() as u32).bytes(&self.hunger);
+        for j in &self.job {
+            h.u32(j.0);
+        }
+        h.u32(self.ovens.len() as u32);
+        for o in &self.ovens {
+            h.u32(o.0);
+        }
+        h.u32(self.start.len() as u32);
+        for &(k, n) in &self.start {
+            h.u8(k as u8).u32(n);
+        }
+        self.things.digest(h);
+        self.terrain.digest(h);
+        self.ledger.digest(h);
+    }
+
+    pub fn encode(&self, out: &mut Vec<u8>) {
+        out.push(1);
+        out.push(self.last.is_some() as u8);
+        out.extend_from_slice(&self.last.unwrap_or(0).to_le_bytes());
+        out.extend_from_slice(&self.seen_rev.to_le_bytes());
+        out.extend_from_slice(&(self.hunger.len() as u32).to_le_bytes());
+        out.extend_from_slice(&self.hunger);
+        for j in &self.job {
+            out.extend_from_slice(&j.0.to_le_bytes());
+        }
+        out.extend_from_slice(&(self.ovens.len() as u32).to_le_bytes());
+        for o in &self.ovens {
+            out.extend_from_slice(&o.0.to_le_bytes());
+        }
+        out.extend_from_slice(&(self.start.len() as u32).to_le_bytes());
+        for &(k, n) in &self.start {
+            out.push(k as u8);
+            out.extend_from_slice(&n.to_le_bytes());
+        }
+        for blob in [blob(|o| self.things.encode(o)), blob(|o| self.terrain.encode(o)), blob(|o| self.ledger.encode(o))] {
+            out.extend_from_slice(&(blob.len() as u32).to_le_bytes());
+            out.extend_from_slice(&blob);
+        }
+    }
+
+    pub fn decode(b: &[u8]) -> Option<Living> {
+        let mut r = Rd { b, i: 0 };
+        if r.u8()? != 1 {
+            return None;
+        }
+        let has_last = match r.u8()? {
+            0 => false,
+            1 => true,
+            _ => return None,
+        };
+        let last = r.u32()?;
+        let seen_rev = r.u32()?;
+        let n = r.u32()? as usize;
+        let hunger = r.take(n)?.to_vec();
+        let mut job = Vec::new();
+        for _ in 0..n {
+            job.push(PlaceId(r.u32()?));
+        }
+        let mut ovens = Vec::new();
+        for _ in 0..r.u32()? {
+            ovens.push(PlaceId(r.u32()?));
+        }
+        let mut start = Vec::new();
+        for _ in 0..r.u32()? {
+            let k = *KINDS.get(r.u8()? as usize)?;
+            start.push((k, r.u32()?));
+        }
+        let len = r.u32()? as usize;
+        let things = Things::decode(r.take(len)?)?;
+        let len = r.u32()? as usize;
+        let terrain = Terrain::decode(r.take(len)?)?;
+        let len = r.u32()? as usize;
+        let ledger = Ledger::decode(r.take(len)?)?;
+        if r.i != b.len() {
+            return None;
+        }
+        let l = Living { things, terrain, ledger, last: has_last.then_some(last), hunger, job, ovens, seen_rev, start };
+        l.reconcile().ok()?;
+        Some(l)
+    }
+}
+
+fn blob(f: impl Fn(&mut Vec<u8>)) -> Vec<u8> {
+    let mut v = Vec::new();
+    f(&mut v);
+    v
+}
+
+struct Rd<'a> {
+    b: &'a [u8],
+    i: usize,
+}
+
+impl<'a> Rd<'a> {
+    fn take(&mut self, n: usize) -> Option<&'a [u8]> {
+        let s = self.b.get(self.i..self.i.checked_add(n)?)?;
+        self.i += n;
+        Some(s)
+    }
+    fn u8(&mut self) -> Option<u8> {
+        Some(self.take(1)?[0])
+    }
+    fn u32(&mut self) -> Option<u32> {
+        Some(u32::from_le_bytes(self.take(4)?.try_into().ok()?))
+    }
+}
+
+/// How many of `kind` were eaten by `who` so far, by the entries.
+#[cfg(test)]
+fn eaten_by(l: &Living, who: PersonId) -> u32 {
+    l.ledger.entries().iter().map(|e| match e {
+        crate::ledger::Entry::Eaten { by, qty, .. } if *by == who => *qty as u32,
+        _ => 0,
+    }).sum()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ledger::Entry;
+    use world::Params;
+
+    fn gen(seed: u64, size: u16, people: u16) -> World {
+        genesis::generate(&Params { seed, size, people, ..Params::default() })
+    }
+
+    fn town(seed: u64) -> World {
+        gen(seed, 44, 16)
+    }
+
+    fn total_food(l: &Living) -> u32 {
+        l.things.total(Kind::Loaf) + l.things.total(Kind::Stew)
+    }
+
+    /// Removes every thing of the given kinds from the store, with entries.
+    fn strip(l: &mut Living, kinds: &[Kind]) {
+        for id in l.things.ids() {
+            let Some(t) = l.things.get(id).copied() else { continue };
+            if kinds.contains(&t.kind) {
+                l.ledger.spoil(&mut l.things, id, t.qty).unwrap();
+            }
+        }
+    }
+
+    fn made(l: &Living, r: Recipe) -> usize {
+        l.ledger.entries().iter().filter(|e| matches!(e, Entry::Made { recipe, .. } if *recipe == r)).count()
+    }
+
+    #[test]
+    fn seeding_furnishes_every_tavern_and_reconciles() {
+        for seed in 1..=3 {
+            let w = town(seed);
+            let l = Living::seed(&w, seed);
+            l.reconcile().unwrap();
+            let taverns: Vec<_> = w.places.iter().filter(|p| p.kind == PlaceKind::Tavern).collect();
+            assert!(!taverns.is_empty());
+            for t in taverns {
+                let table = l.things.ids().into_iter().find(|&i| {
+                    l.things.get(i).is_some_and(|x| x.kind == Kind::Table) && matches!(l.things.root(i), At::Room(p, _) if p == t.id)
+                });
+                let table = table.expect("a table in the tavern");
+                assert!(!l.things.contents(table).is_empty());
+                let book = l.things.contents(table).into_iter().filter_map(|i| l.things.get(i)).find(|x| x.kind == Kind::Notebook).expect("a notebook on the table");
+                match book.owner {
+                    Owner::Person(p) => assert!(p.index() < w.people.len()),
+                    o => panic!("notebook owned by {o:?}"),
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_surface_stands_where_the_room_has_furniture_and_holds_its_own_things() {
+        for seed in 1..=3 {
+            let w = town(seed);
+            let l = Living::seed(&w, seed);
+            for id in l.things.ids() {
+                let t = l.things.get(id).unwrap();
+                let At::Room(place, at) = t.at else { continue };
+                let furn = match t.kind {
+                    Kind::Table => &[Furn::Table, Furn::Bench][..],
+                    Kind::Counter => &[Furn::Counter],
+                    Kind::Shelf => &[Furn::Shelf],
+                    Kind::Barrel => &[Furn::Barrel],
+                    _ => continue,
+                };
+                let lay = rooms::lay(&w, place);
+                assert!(lay.furniture.iter().any(|&(f, p)| p == at && furn.contains(&f)), "{:?} at {at:?} of place {} stands on no furniture", t.kind, place.0);
+            }
+            // What lies on a table lies in the room of that table, on its tile.
+            for id in l.things.ids() {
+                if let At::On(s) = l.things.get(id).unwrap().at {
+                    assert!(matches!(l.things.get(s).unwrap().at, At::Room(..)), "on a surface that stands nowhere");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn ten_days_keep_every_book() {
+        for seed in 1..=3 {
+            let w = town(seed);
+            let mut l = Living::seed(&w, seed);
+            let coins = l.ledger.balance(&l.things).coins_total;
+            for d in 1..=10 {
+                l.day(&w, d, seed);
+                l.reconcile().unwrap_or_else(|e| panic!("seed {seed} day {d}: {e}"));
+                let b = l.ledger.balance(&l.things);
+                assert_eq!(b.coins_total, coins);
+                assert_eq!(b.coins_total, b.coins_declared);
+                l.things.check().unwrap();
+                for id in l.things.ids() {
+                    let t = l.things.get(id).unwrap();
+                    assert!(t.qty > 0 && t.condition <= 100);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn food_is_eaten_and_only_made_food_replaces_it() {
+        let w = town(1);
+        // Without grain or fuel nothing can be baked, and food only falls.
+        let mut l = Living::seed(&w, 1);
+        strip(&mut l, &[Kind::Wood, Kind::Grain, Kind::Flour]);
+        let mut prev = total_food(&l);
+        let mut falling = false;
+        for d in 1..=5 {
+            let rep = l.day(&w, d, 1);
+            let now = total_food(&l);
+            assert!(now <= prev);
+            falling |= now < prev;
+            assert!(rep.eaten > 0 || now == prev);
+            assert!(rep.made.iter().all(|&(_, r)| r == Recipe::Saw));
+            prev = now;
+            l.reconcile().unwrap();
+        }
+        assert!(falling);
+        assert_eq!(made(&l, Recipe::Bake), 0);
+        // With grain and fuel the cook mills and bakes; the loaves come from Made entries only.
+        let mut l = Living::seed(&w, 1);
+        let start = total_food(&l);
+        let mut eaten = 0;
+        for d in 1..=5 {
+            eaten += l.day(&w, d, 1).eaten;
+        }
+        assert!(made(&l, Recipe::Mill) > 0 && made(&l, Recipe::Bake) > 0);
+        assert_eq!(total_food(&l), start + 3 * made(&l, Recipe::Bake) as u32 - eaten);
+        l.reconcile().unwrap();
+    }
+
+    #[test]
+    fn without_an_axe_nothing_is_felled_and_the_saw_runs_dry() {
+        let w = gen(2, 64, 30);
+        assert!(w.people.iter().any(|p| p.trade == "carpenter"), "needs a carpenter");
+        let carpenters: Vec<PersonId> = w.people.iter().filter(|p| p.trade == "carpenter").map(|p| p.id).collect();
+        let mut bare = Living::seed(&w, 2);
+        strip(&mut bare, &[Kind::Axe]);
+        let mut idle = false;
+        for d in 1..=10 {
+            let r = bare.day(&w, d, 2);
+            assert!(r.felled.is_empty());
+            idle |= r.idle_for_lack.iter().any(|&(p, k)| k == Kind::Wood && carpenters.contains(&p));
+            bare.reconcile().unwrap();
+        }
+        assert!(idle, "the carpenter never ran short of wood");
+        assert_eq!(bare.terrain.rev(), 0);
+        assert!(!bare.changed_terrain());
+
+        let mut with = Living::seed(&w, 2);
+        let mut felled = 0;
+        for d in 1..=10 {
+            felled += with.day(&w, d, 2).felled.len();
+            with.reconcile().unwrap();
+        }
+        assert!(felled > 0);
+        assert!(with.terrain.rev() > 0);
+        assert!(with.changed_terrain());
+        assert!(with.take_terrain_change());
+        assert!(!with.changed_terrain());
+        assert!(made(&with, Recipe::Saw) > made(&bare, Recipe::Saw));
+    }
+
+    #[test]
+    fn a_person_without_food_or_coins_stays_hungry_and_hunger_falls_only_by_eating() {
+        let w = town(3);
+        let mut l = Living::seed(&w, 3);
+        let who = w.people.iter().find(|p| p.trade != "host" && p.trade != "cook").unwrap().id;
+        let coins = l.ledger.coins(Account::Person(who));
+        l.ledger.sink(Account::Person(who), coins, 0).unwrap();
+        // Strip this person's own food: everything at home and in their hands.
+        let home = w.person(who).home;
+        for id in l.things.ids() {
+            let Some(t) = l.things.get(id).copied() else { continue };
+            if edible(t.kind) && matches!(l.things.root(id), At::Room(p, _) if p == home) {
+                l.ledger.spoil(&mut l.things, id, t.qty).unwrap();
+            }
+        }
+        let mut prev: Vec<u8> = w.people.iter().map(|p| l.hunger(p.id)).collect();
+        let mut ate_before: Vec<u32> = w.people.iter().map(|p| eaten_by(&l, p.id)).collect();
+        let mut last = l.hunger(who);
+        for d in 1..=8 {
+            let rep = l.day(&w, d, 3);
+            assert!(l.hunger(who) >= last);
+            last = l.hunger(who);
+            if d >= 3 {
+                assert!(rep.hungry.contains(&who));
+            }
+            for p in &w.people {
+                let now = l.hunger(p.id);
+                let ate = eaten_by(&l, p.id);
+                if now < prev[p.id.index()] {
+                    assert!(ate > ate_before[p.id.index()], "hunger of {:?} fell without a meal", p.id);
+                }
+                prev[p.id.index()] = now;
+                ate_before[p.id.index()] = ate;
+            }
+        }
+        assert!(l.hunger(who) >= HUNGRY);
+    }
+
+    #[test]
+    fn save_round_trip_and_same_seed_same_digest() {
+        let run = |seed: u64| {
+            let w = town(seed);
+            let mut l = Living::seed(&w, seed);
+            for d in 1..=10 {
+                l.day(&w, d, seed);
+            }
+            l
+        };
+        let (a, b) = (run(4), run(4));
+        let dig = |l: &Living| {
+            let mut h = Hash64::new();
+            l.digest(&mut h);
+            h.finish()
+        };
+        assert_eq!(dig(&a), dig(&b));
+        assert_ne!(dig(&a), dig(&run(5)));
+        let mut bytes = Vec::new();
+        a.encode(&mut bytes);
+        let back = Living::decode(&bytes).expect("decodes");
+        assert_eq!(dig(&back), dig(&a));
+        let mut again = Vec::new();
+        back.encode(&mut again);
+        assert_eq!(bytes, again);
+        bytes.truncate(bytes.len() - 1);
+        assert!(Living::decode(&bytes).is_none());
+        // A second call for the same day does nothing.
+        let mut c = run(4);
+        let before = dig(&c);
+        let w = town(4);
+        let rep = c.day(&w, 10, 4);
+        assert_eq!(rep.eaten, 0);
+        assert_eq!(dig(&c), before);
+    }
+
+    #[test]
+    fn without_removes_every_thing_of_the_kind_and_reconcile_holds() {
+        for (w, kinds) in [(Without::Axe, vec![Kind::Axe]), (Without::Spade, vec![Kind::Spade]), (Without::Food, vec![Kind::Loaf, Kind::Stew, Kind::Grain]), (Without::Wood, vec![Kind::Wood])] {
+            let world = genesis::generate(&world::Params { seed: 1, size: 48, people: 12, ..world::Params::default() });
+            let mut l = Living::seed(&world, 1);
+            assert!(kinds.iter().any(|&k| l.things.total(k) > 0), "{}: something to remove", w.name());
+            l.without(w);
+            for k in kinds {
+                assert_eq!(l.things.total(k), 0, "{}", w.name());
+            }
+            assert_eq!(l.reconcile(), Ok(()), "{}", w.name());
+        }
+    }
+}

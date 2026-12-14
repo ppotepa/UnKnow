@@ -186,7 +186,7 @@ impl About for Frame {
     fn wrong(&self) -> bool {
         match self.verb {
             Verb::Rescue | Verb::Give => false,
-            Verb::Kill => !matches!(self.patient, Ref::Beast(_)),
+            Verb::Kill => matches!(self.patient, Ref::Person(_) | Ref::Kind(_) | Ref::Someone),
             _ => self.gravity() > 0,
         }
     }
@@ -196,7 +196,7 @@ impl About for Frame {
     }
 
     fn is_hunt(&self) -> bool {
-        self.verb == Verb::Kill && matches!(self.patient, Ref::Beast(_))
+        self.verb == Verb::Kill && matches!(self.patient, Ref::Beast(_) | Ref::SomeBeast)
     }
 
     fn is_feeling(&self) -> bool {

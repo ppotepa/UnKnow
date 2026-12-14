@@ -289,7 +289,7 @@ mod tests {
     }
 
     fn render(f: &Figure, unit: i32) -> Vec<u8> {
-        let mut fr = Frame::new();
+        let mut fr = Frame::new(640, 480);
         person(&mut Canvas::new(&mut fr), 100, 100, unit, f);
         fr.pixels
     }
@@ -360,7 +360,7 @@ mod tests {
 
     /// The first and last rows that hold anything but the empty frame.
     fn extent(f: &Figure, unit: i32) -> (usize, usize) {
-        let empty = Frame::new().pixels;
+        let empty = Frame::new(640, 480).pixels;
         let img = render(f, unit);
         let rows: Vec<usize> = (0..img.len() / 640).filter(|&r| img[r * 640..(r + 1) * 640] != empty[r * 640..(r + 1) * 640]).collect();
         (rows[0], rows[rows.len() - 1])
@@ -391,7 +391,7 @@ mod tests {
     #[test]
     #[ignore]
     fn write_the_strip_of_steps() {
-        let mut fr = Frame::new();
+        let mut fr = Frame::new(640, 480);
         crate::palette::apply(&crate::palette::PALETTES[0], &mut fr);
         let mut c = Canvas::new(&mut fr);
         c.clear(crate::palette::GRASS);
@@ -411,7 +411,7 @@ mod tests {
 
     #[test]
     fn nothing_panics_anywhere() {
-        let mut fr = Frame::new();
+        let mut fr = Frame::new(640, 480);
         let mut c = Canvas::new(&mut fr);
         for &face in &FACES {
             for facing in [Facing::Down, Facing::Up, Facing::Left, Facing::Right] {

@@ -26,7 +26,7 @@ mod tests {
 
     #[test]
     fn fixed_drawing_hash_is_pinned() {
-        let mut f = Frame::new();
+        let mut f = Frame::new(640, 480);
         let mut c = Canvas::new(&mut f);
         c.clear(palette::GRASS);
         c.fill(10, 10, 100, 40, palette::WATER);

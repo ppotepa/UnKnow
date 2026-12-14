@@ -3,14 +3,18 @@
 
 use art::people::{self, Facing, Person};
 use art::scene::put;
-use platform::{Frame, SCREEN_H, SCREEN_W};
+use platform::Frame;
 use present::{palette, Canvas};
+
+/// The study is made at this frame size.
+const SCREEN_W: usize = 640;
+const SCREEN_H: usize = 480;
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let (size, seed): (i32, u64) = (a[2].parse().unwrap(), a[3].parse().unwrap());
     let who = if seed == 0 { art::scene::woodcutter() } else { Person::from_seed(seed) };
-    let mut f = Frame::new();
+    let mut f = Frame::new(SCREEN_W, SCREEN_H);
     palette::apply(&palette::PALETTES[0], &mut f);
     let mut c = Canvas::new(&mut f);
     c.clear(palette::GRASS);

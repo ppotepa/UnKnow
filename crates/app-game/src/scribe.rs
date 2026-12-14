@@ -77,7 +77,8 @@ impl Journal {
             Cause::Claim(f) => self.claim_cause(&f, trouble),
             Cause::Snap => self.snap,
             Cause::Trouble => self.trouble.or(self.snap),
-            Cause::Board(k) => self.board.get(k).copied(),
+            Cause::Board(id) => self.entry_event(id),
+            Cause::Talk(who) => self.talked(who),
         }
     }
 
@@ -95,7 +96,12 @@ impl Journal {
                 }
                 id
             }
-            What::Told { from, to, claim, told, whole } => self.tell(*from, *to, claim, *told, *whole, r.place, causes[0]),
+            What::Tale { from, to, origin, words } => {
+                let text = format!("TALE {} {} origin:{} {}", n(self, *from), n(self, *to), n(self, *origin), crate::journal::quoted(words));
+                self.push(Kind::Op, r.place, &text, &causes)
+            }
+            What::Paper { from, to, claim, told } => self.tell(*from, *to, claim, *told, None, r.place, causes),
+            What::Told { from, to, claim, told, whole } => self.tell(*from, *to, claim, *told, *whole, r.place, causes),
             What::Rumour { claim, by, before, after } => self.rumour(claim, *by, *before, *after, causes[0]),
             What::Op { op, before, after } => {
                 let text = format!("{} [{before}>{after}]", op.spell(&names));
@@ -110,24 +116,38 @@ impl Journal {
                 }
                 id
             }
-            What::Entry { index, claim, author, reward, text } => {
+            What::Entry { id, section, claim, author, backers, reward, text } => {
                 let about = claim.map_or("-".to_string(), |c| self.said(&c));
                 let by = author.map_or(String::new(), |a| format!(" by:{}", n(self, a)));
+                let with = if backers.is_empty() { String::new() } else { format!(" with:{}", backers.iter().map(|&b| n(self, b)).collect::<Vec<_>>().join(",")) };
                 let pay = if *reward > 0 { format!(" reward:{reward}") } else { String::new() };
-                let line = format!("{} about:{about}{by}{pay} says:{text}", index + 1);
+                let line = format!("e{id} {} about:{about}{by}{with}{pay} says:{text}", section.word());
                 let cause = if causes[0].is_none() && claim.is_none() { [self.snap, None] } else { causes };
-                let id = self.push(Kind::Board, r.place, &line, &cause);
-                if *index == 0 {
-                    self.board.clear();
+                let event = self.push(Kind::Board, r.place, &line, &cause);
+                if let Some(e) = event {
+                    self.board.push((*id, e));
                 }
-                self.board.truncate(*index);
-                self.board.push(id.unwrap_or(EventId(0)));
+                event
+            }
+            What::Down { id, why } => self.push(Kind::Board, r.place, &format!("down e{id} why:{why}"), &causes),
+            What::Deed { who, claim, text } => {
+                let id = self.push(Kind::Deed, r.place, &format!("{} {text}", n(self, *who)), &causes);
+                if let (Some(c), Some(e)) = (claim, id) {
+                    self.deeds.push((*c, e));
+                    self.set_source(*who, c, id);
+                }
                 id
             }
             What::Read { who, entries } => self.push(Kind::Read, r.place, &format!("{} entries:{entries}", n(self, *who)), &causes),
             What::Intent { who, intent, score, drive } => {
                 let text = format!("{} {} score:{score} drive:{}", n(self, *who), intent.spell(&names), drive.word());
                 self.push(Kind::Intent, r.place, &text, &causes)
+            }
+            What::Group(event) => self.push(Kind::Op, r.place, &event.to_string(), &causes),
+            What::GroupTold { from, to, claim, told, .. } => self.tell(*from, *to, claim, *told, None, r.place, causes),
+            What::Waited { who, with, waited, why } => {
+                let text = format!("TALK_LEFT {} {} why:{} waited:{waited}", n(self, *who), n(self, *with), why.word());
+                self.push(Kind::Op, r.place, &text, &causes)
             }
             What::Act(act) => {
                 let text = act.spell(&names);
@@ -155,10 +175,11 @@ impl Journal {
     /// One person tells another a claim outside the player's talks; `told` is
     /// how the listener took it, `whole` the fuller frame it merged into.
     #[allow(clippy::too_many_arguments)]
-    pub fn tell(&mut self, teller: PersonId, listener: PersonId, claim: &Frame, told: Told, whole: Option<Frame>, place: Option<PlaceId>, cause: Option<EventId>) -> Option<EventId> {
-        let text = format!("{} {} tell plain {} heard:{}", self.name(teller), self.name(listener), self.said(claim), heard_word(told.heard));
-        let source = self.source(teller, claim);
-        let id = self.push(Kind::Move, place, &text, &[cause, source]);
+    pub fn tell(&mut self, teller: PersonId, listener: PersonId, claim: &Frame, told: Told, whole: Option<Frame>, place: Option<PlaceId>, causes: [Option<EventId>; 2]) -> Option<EventId> {
+        let said = self.spoken.iter().position(|s| s.0 == teller && s.1 == listener && s.2 == *claim).map_or(String::new(), |i| crate::journal::quoted(&self.spoken.remove(i).3));
+        let text = format!("{} {} tell plain {} heard:{}{said}", self.name(teller), self.name(listener), self.said(claim), heard_word(told.heard));
+        let source = causes[1].or_else(|| self.source(teller, claim));
+        let id = self.push(Kind::Move, place, &text, &[causes[0], source]);
         match told.heard {
             Heard::Refuted { liar } => {
                 self.refuted(listener, claim, liar, told.contradicted.map(|b| b.claim), place, id);
@@ -212,6 +233,16 @@ impl Journal {
             return self.trouble;
         }
         self.anyone_source(c).or(self.snap)
+    }
+
+    /// The event that put up a board entry, by its id.
+    pub fn entry_event(&self, id: u32) -> Option<EventId> {
+        self.board.binary_search_by_key(&id, |e| e.0).ok().map(|i| self.board[i].1)
+    }
+
+    /// The event of the player's latest line in a talk with a person, if this run has one.
+    pub fn talked(&self, who: PersonId) -> Option<EventId> {
+        self.talks.iter().rev().find(|t| t.0 == who).map(|t| t.1)
     }
 
     /// The event of the latest intent of a person to avoid a place.

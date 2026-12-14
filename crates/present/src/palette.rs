@@ -375,7 +375,7 @@ mod tests {
 
     #[test]
     fn apply_sets_64_entries_and_blacks_the_rest() {
-        let mut f = Frame::new();
+        let mut f = Frame::new(640, 480);
         for s in f.palette.iter_mut() {
             *s = Rgb { r: 9, g: 9, b: 9 };
         }

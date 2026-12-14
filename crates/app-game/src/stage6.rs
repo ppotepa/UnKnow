@@ -11,7 +11,7 @@ use world::{Params, PlaceKind, Pos, Tile};
 
 /// The demo town at a given hour of the first day.
 fn at_hour(hour: u32) -> Game {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16 }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
     g.sim.advance((hour - 6) * 3600);
     g
 }
@@ -36,7 +36,7 @@ fn walking_into_a_home_stops_in_front_of_it_and_z_offers_the_door() {
     let home = place(&g, PlaceKind::Home);
     let entry = g.sim.world().place(home).entry;
     g.place_player("home");
-    hold(&mut g, Key::Up, 90);
+    hold(&mut g, Key::WalkUp, 90);
     assert!(g.room.is_none(), "a home is not entered by walking");
     assert_eq!(g.player_tile(), Pos::new(entry.x, entry.y + 1));
     assert!(!g.blocked(g.x, g.y));
@@ -50,7 +50,7 @@ fn walking_into_an_open_public_place_enters_it() {
         let mut g = at_hour(hour);
         let id = place(&g, kind);
         g.place_player(&format!("{kind:?}").to_lowercase());
-        hold(&mut g, Key::Up, 40);
+        hold(&mut g, Key::WalkUp, 40);
         assert_eq!(g.room_place(), Some(id), "{kind:?}");
     }
 }
@@ -59,7 +59,7 @@ fn walking_into_an_open_public_place_enters_it() {
 fn a_shut_public_place_stops_the_player_in_front() {
     let mut g = at_hour(8);
     g.place_player("tavern");
-    hold(&mut g, Key::Up, 60);
+    hold(&mut g, Key::WalkUp, 60);
     assert!(g.room.is_none());
     assert!(matches!(g.target(), Some(Target::Door(_))));
 }
@@ -67,14 +67,14 @@ fn a_shut_public_place_stops_the_player_in_front() {
 #[test]
 fn the_player_is_never_inside_a_wall_or_a_door_tile_outdoors() {
     for seed in 1..6 {
-        let mut g = Game::new(&Params { seed, size: 44, people: 16 }, 32);
+        let mut g = Game::new(&Params { seed, size: 44, people: 16, ..Params::default() }, 32);
         g.sim.advance(6 * 3600);
         let spots: Vec<Pos> = g.sim.world().places.iter().filter(|p| p.indoor).map(|p| p.entry).collect();
         for entry in spots {
             g.leave();
             let (x, y) = (entry.x * g.tile + g.tile / 2, (entry.y + 1) * g.tile + g.tile * 3 / 4);
             (g.x, g.y) = (x, y);
-            for key in [Key::Up, Key::Left, Key::Up, Key::Right, Key::Up] {
+            for key in [Key::WalkUp, Key::WalkLeft, Key::WalkUp, Key::WalkRight, Key::WalkUp] {
                 hold(&mut g, key, 25);
                 if g.room.is_some() {
                     break;
@@ -101,7 +101,7 @@ fn running_doubles_the_walk_and_the_fast_mode_speeds_it_further() {
     let far = |g: &mut Game, run: bool| {
         (g.x, g.y) = start;
         g.set_running(run);
-        let key = [Key::Left, Key::Right, Key::Up, Key::Down].into_iter().max_by_key(|&k| {
+        let key = [Key::WalkLeft, Key::WalkRight, Key::WalkUp, Key::WalkDown].into_iter().max_by_key(|&k| {
             (g.x, g.y) = start;
             hold(g, k, 6);
             (g.x - start.0).abs() + (g.y - start.1).abs()
@@ -159,7 +159,7 @@ fn a_door_that_is_not_a_store_cannot_take_meat_by_the_menu_either() {
 }
 
 /// The text of every line of the game's own words that a player can read.
-const SOURCES: [&str; 7] = [include_str!("view.rs"), include_str!("game.rs"), include_str!("things.rs"), include_str!("beasts.rs"), include_str!("board.rs"), include_str!("converse.rs"), include_str!("room.rs")];
+const SOURCES: [&str; 8] = [include_str!("view.rs"), include_str!("game.rs"), include_str!("book.rs"), include_str!("beasts.rs"), include_str!("board.rs"), include_str!("converse.rs"), include_str!("room.rs"), include_str!("side/composer.rs")];
 
 #[test]
 fn the_words_standing_and_office_are_not_on_screen() {
@@ -176,14 +176,8 @@ fn the_words_standing_and_office_are_not_on_screen() {
 }
 
 #[test]
-fn text_wraps_by_words_in_the_talk_and_nothing_is_cut() {
+fn a_talk_with_long_words_draws_and_leaves_the_words_whole() {
     let long = "I have heard it said that the miller, the baker and the smith all saw the boar by the north field before dawn, and that none of them dared to say so aloud until the warden asked them plainly.";
-    let (lines, scale, _) = crate::view::their_line(long);
-    assert_eq!(lines.join(" "), long);
-    assert_eq!(scale, 1, "too long for large letters, so small ones show all of it");
-    let (lines, scale, _) = crate::view::their_line("Good day to you.");
-    assert_eq!((lines.len(), scale), (1, 2));
-    // A talk screen with long words on it draws without trouble and leaves the words whole.
     let mut g = at_hour(12);
     let who = (0..g.player.0).map(kernel::PersonId).find(|&p| g.sim.bodies()[p.index()].inside.is_none()).unwrap();
     g.begin_talk(who);
@@ -191,15 +185,16 @@ fn text_wraps_by_words_in_the_talk_and_nothing_is_cut() {
         c.line = long.repeat(2);
         c.said = long.to_string();
     }
-    let mut frame = platform::Frame::new();
+    let mut frame = crate::screen::test_frame();
     crate::view::game(&mut present::canvas::Canvas::new(&mut frame), &g);
+    crate::side::draw(&mut frame, &g);
     assert_eq!(g.conv.as_ref().unwrap().said, long);
 }
 
 #[test]
 fn a_long_bubble_grows_instead_of_being_cut() {
     let long = "I cannot say what I saw by the river, but I know it was neither the miller nor the baker, and I would swear it before the warden if I were asked.";
-    let mut frame = platform::Frame::new();
+    let mut frame = crate::screen::test_frame();
     let mut c = present::canvas::Canvas::new(&mut frame);
     let (_, _, w, h) = present::ui::bubble_rect(&c, 320, 300, long);
     assert!(h > 3 * 10 + 8, "{h}");
@@ -212,10 +207,10 @@ fn a_walk_through_a_door_is_in_the_chronicle_and_the_same_keys_give_the_same_fil
     let play = || {
         let o = Options {
             seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false,
-            keys: String::new(), board: crate::board::DEFAULT_SIZE, at: String::new(), record: None, log: None, no_log: false,
+            keys: String::new(), board: crate::board::DEFAULT_SIZE, at: String::new(), record: None, log: None, no_log: false, demo: None, group_conversations: false, scenario: None, no_trial: false, living: None, road: false,
         };
         let mut g = crate::session(&o, true);
-        crate::feed(&mut g, "@store|Shift+Up:60,X,Down:10,Up:40");
+        crate::feed(&mut g, "@store|Shift+W:60,X,S:10,W:40");
         g.journal.lines_from(0).join("\n")
     };
     let (a, b) = (play(), play());
@@ -223,7 +218,7 @@ fn a_walk_through_a_door_is_in_the_chronicle_and_the_same_keys_give_the_same_fil
     let log = Log::read(&a).expect("a chronicle");
     let went = log.events().iter().find(|e| e.kind == Kind::Go && e.text.starts_with("you in:p")).expect("a way in");
     let causes = log.causes_of(went.id);
-    assert!(causes.iter().any(|&c| log.events().iter().any(|e| e.id == c && e.kind == Kind::Key && e.text.starts_with("Up"))), "{causes:?}");
+    assert!(causes.iter().any(|&c| log.events().iter().any(|e| e.id == c && e.kind == Kind::Key && e.text.starts_with("W"))), "{causes:?}");
     assert!(log.events().iter().any(|e| e.kind == Kind::Key && e.text.starts_with("Shift down")));
     assert!(log.check().is_empty(), "{:?}", log.check());
 }
@@ -243,7 +238,7 @@ fn pictures() {
         c.overheard = vec![who];
     }
     let save = |g: &Game, name: &str| {
-        let mut frame = platform::Frame::new();
+        let mut frame = crate::screen::test_frame();
         present::palette::apply(&present::palette::PALETTES[0], &mut frame);
         crate::view::game(&mut present::canvas::Canvas::new(&mut frame), g);
         std::fs::write(format!("../../target-P/shots/{name}.bmp"), crate::shot::bmp(&frame)).unwrap();
@@ -269,7 +264,7 @@ mod knowing_less {
     fn journaled() -> Game {
         let o = crate::Options {
             seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false,
-            keys: String::new(), board: crate::board::DEFAULT_SIZE, at: String::new(), record: None, log: None, no_log: false,
+            keys: String::new(), board: crate::board::DEFAULT_SIZE, at: String::new(), record: None, log: None, no_log: false, demo: None, group_conversations: false, scenario: None, no_trial: false, living: None, road: false,
         };
         crate::session(&o, true)
     }
@@ -313,7 +308,7 @@ mod knowing_less {
 
     #[test]
     fn the_player_sees_all_from_near_and_less_from_the_edge_of_sight() {
-        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16 }, 32);
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
         g.sim.advance(6 * 3600);
         let near = beating(&g, 2);
         g.witness(near, 1, None);

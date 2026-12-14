@@ -10,19 +10,7 @@ use know::Onlooker;
 use overmind::{Bond, Op};
 use world::{Attribute, Deed, PlaceKind, Pos, Ref, Thing, Verb, World};
 
-/// A piece of furniture, drawn by code and in the way of walking.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Furn {
-    Counter,
-    Shelf,
-    Table,
-    Bench,
-    Bed,
-    Hearth,
-    Barrel,
-    Altar,
-    Anvil,
-}
+pub use world::rooms::Furn;
 
 /// One room: its size in tiles with the walls, the door's column in the
 /// bottom wall, the furniture, and where people stand, the keeper's first.
@@ -36,70 +24,11 @@ pub struct Room {
     pub spots: Vec<Pos>,
 }
 
-/// Tables of a tavern: where one may stand, four of them chosen by the seed.
-const TAVERN_TABLES: [(i32, i32); 6] = [(4, 4), (8, 4), (11, 4), (4, 7), (8, 7), (11, 7)];
-
 impl Room {
-    /// Lays out the room of a place from its kind and the seed.
+    /// Lays out the room of a place from its kind and the seed (`world::rooms::lay`).
     pub fn lay(world: &World, place: PlaceId) -> Room {
-        let seed = world.params.seed;
-        let d = |k: u64, n: u32| draw_below(seed, stream::TERRAIN, 0x524F_4F4D, place.0 as u64, k, n) as i32;
-        let kind = world.place(place).kind;
-        let (w, h) = match kind {
-            PlaceKind::Home => (9, 7),
-            PlaceKind::Tavern => (14, 10),
-            PlaceKind::Shrine => (11, 9),
-            _ => (11, 8),
-        };
-        let w = w + d(0, 2);
-        let mut r = Room { place, w, h, door: w / 2 + d(1, 3) - 1, things: Vec::new(), spots: Vec::new() };
-        let row = |r: &mut Room, f: Furn, y: i32, xs: std::ops::Range<i32>| r.things.extend(xs.map(|x| (f, Pos::new(x, y))));
-        match kind {
-            PlaceKind::Store => {
-                row(&mut r, Furn::Shelf, 1, 1..w - 1);
-                row(&mut r, Furn::Counter, 3, 3..w - 3);
-                r.spots.push(Pos::new(w / 2, 2));
-                let corner = if d(2, 2) == 0 { 1 } else { w - 2 };
-                r.things.extend([(Furn::Barrel, Pos::new(corner, 4)), (Furn::Barrel, Pos::new(corner, 5))]);
-                r.spots.extend([(3, 5), (w - 4, 5), (2, 6), (w - 3, 6), (6, 6)].map(|(x, y)| Pos::new(x, y)));
-            }
-            PlaceKind::Tavern => {
-                row(&mut r, Furn::Counter, 2, 1..5);
-                r.things.extend([(Furn::Hearth, Pos::new(w - 3, 1)), (Furn::Barrel, Pos::new(1, 1)), (Furn::Barrel, Pos::new(3, 1))]);
-                r.spots.push(Pos::new(2, 1));
-                let skip = d(3, 6) as usize;
-                for (i, &(x, y)) in TAVERN_TABLES.iter().enumerate().filter(|&(i, _)| i != skip && i != (skip + 3) % 6) {
-                    r.things.push((Furn::Table, Pos::new(x, y)));
-                    r.spots.extend([Pos::new(x - 1, y), Pos::new(x + 1, y)]);
-                    if i % 2 == 0 {
-                        r.spots.push(Pos::new(x, y - 1));
-                    }
-                }
-            }
-            PlaceKind::Workshop => {
-                row(&mut r, Furn::Bench, 1, 2..6);
-                r.things.extend([(Furn::Hearth, Pos::new(w - 2, 1)), (Furn::Anvil, Pos::new(w - 4, 3)), (Furn::Barrel, Pos::new(1, 4 + d(4, 2)))]);
-                r.spots.extend([(3, 2), (w - 4, 4), (5, 2), (w - 3, 3), (3, 5)].map(|(x, y)| Pos::new(x, y)));
-            }
-            PlaceKind::Shrine => {
-                r.things.push((Furn::Altar, Pos::new(w / 2, 1)));
-                r.spots.push(Pos::new(w / 2, 2));
-                for y in [4, 6] {
-                    row(&mut r, Furn::Bench, y, 2..w / 2 - 1);
-                    row(&mut r, Furn::Bench, y, w / 2 + 2..w - 2);
-                    r.spots.extend([Pos::new(3, y - 1), Pos::new(w - 4, y - 1), Pos::new(w / 2 - 2, y - 1), Pos::new(w / 2 + 2, y - 1)]);
-                }
-            }
-            _ => {
-                let beds = 2 + d(5, 2);
-                for b in 0..beds {
-                    r.things.push((Furn::Bed, Pos::new(1 + b * 2, 1)));
-                }
-                r.things.extend([(Furn::Hearth, Pos::new(w - 2, 1)), (Furn::Table, Pos::new(w / 2, 4))]);
-                r.spots.extend([(w / 2 - 1, 4), (w / 2 + 1, 4), (w / 2, 3), (w - 3, 2), (2, 3)].map(|(x, y)| Pos::new(x, y)));
-            }
-        }
-        r
+        let l = world::rooms::lay(world, place);
+        Room { place, w: l.w, h: l.h, door: l.door, things: l.furniture, spots: l.spots }
     }
 
     /// The door tile, in the bottom wall.
@@ -211,7 +140,7 @@ impl Game {
 
     /// True when someone inside a home likes the player well enough to let them in.
     pub fn invited(&self, place: PlaceId) -> bool {
-        self.inside(place).iter().any(|&p| self.soc.minds.relation(p, self.player).liking >= 40)
+        self.winter_place() == Some(place) || self.inside(place).iter().any(|&p| self.soc.minds.relation(p, self.player).liking >= 40)
     }
 
     /// The people inside a place, by id.
@@ -268,8 +197,7 @@ impl Game {
         self.carrying = None;
         let now = self.sim.now();
         let wake = (now.day() + 1) * GameTime::DAY + 7 * GameTime::HOUR;
-        self.sim.advance((wake - now.0) as u32);
-        self.prejot();
+        if !self.catch_up_town((wake - now.0) as u32) { return; }
         let me = self.player.index();
         let coins = self.soc.goods[me].coins;
         let fee = coins / 2;
@@ -316,4 +244,36 @@ pub fn roam(g: &mut Game) {
             c.at = near[draw_below(world.params.seed, stream::TERRAIN, 0x524F_414D, i as u64, now.0 / 600, near.len() as u32) as usize];
         }
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kernel::hash::Hash64;
+
+    /// The digest of every place's layout on seeds 1 to 8.
+    fn layouts() -> u64 {
+        let mut h = Hash64::new();
+        for seed in 1..=8u64 {
+            let world = genesis::generate(&world::Params { seed, ..world::Params::default() });
+            for p in &world.places {
+                let r = Room::lay(&world, p.id);
+                h.u32(p.id.0).i32(r.w).i32(r.h).i32(r.door).u32(r.things.len() as u32);
+                for &(f, at) in &r.things {
+                    h.u8(f as u8).i32(at.x).i32(at.y);
+                }
+                h.u32(r.spots.len() as u32);
+                for s in &r.spots {
+                    h.i32(s.x).i32(s.y);
+                }
+            }
+        }
+        h.finish()
+    }
+
+    #[test]
+    fn layouts_are_pinned() {
+        assert_eq!(layouts(), PINNED, "the drawn rooms changed");
+    }
+    const PINNED: u64 = 14164359587160498721;
 }

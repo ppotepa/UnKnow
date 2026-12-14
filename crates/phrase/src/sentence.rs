@@ -125,6 +125,8 @@ impl Cx<'_> {
                 format!("{} {w}", article(&w))
             }
             Ref::Unknown | Ref::Someone => "someone".into(),
+            Ref::SomeBeast => "an animal".into(),
+            Ref::Unspecified => "something".into(),
             Ref::Beast(b) => format!("the {}", self.n.beast(b)),
             Ref::Town => "the town".into(),
         }

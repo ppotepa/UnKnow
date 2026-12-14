@@ -1,0 +1,727 @@
+//! The teaching mode: the prompt by the ring, the key strip at the foot of the world and a
+//! card at each first (the first person met, the first talk, the first board, the first
+//! night ...). Packet HINT of `docs/ui-implementation.md`.
+//!
+//! Each frame `check` compares the player's state with the last frame's snapshot and fires a
+//! card for a first that has not been shown. Cards are counted in frames, drawn in the
+//! world for a few seconds and also written to the Hints thread of `Game::lines`. Nothing
+//! here is in any hash and no rule reads it; with hints off nothing is drawn and no card is
+//! fired.
+//!
+//! Deviation from the packet: `pane::hints` knows only seven triggers and its state cannot
+//! be extended from outside the crate, so the cards and their queue are kept here, in the
+//! same manner (a card stays `pane::hints::CARD_FRAMES` frames, one at a time, the rest wait).
+
+use std::collections::VecDeque;
+
+use crate::game::{Game, Target};
+use crate::lines::{Source, Thread};
+use pane::model::Prompt;
+use pane::widgets;
+use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Theme, Ui};
+
+/// The height of a key strip of one row; each further row takes `ROW_H` more.
+pub(crate) const STRIP_H: i32 = 16;
+/// The height of one row of keys (as `pane::widgets::keys_from` draws it).
+const ROW_H: i32 = 13;
+/// The most rows the key strip takes; a key is never dropped while two rows hold it.
+const MAX_ROWS: usize = 2;
+/// Frames in half a second: a pulse switches this often.
+const HALF_SECOND: u64 = 30;
+
+/// A first, which brings a card.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum First {
+    /// Something other than a stranger is in the ring.
+    Target,
+    /// A person not yet known by name is in the ring.
+    Person,
+    GreyBubble,
+    Board,
+    BoardRead,
+    Talk,
+    Shop,
+    Bought,
+    Name,
+    Night,
+    Hurt,
+    Request,
+    JournalEntry,
+}
+
+/// A card: its text and the widget of the side that pulses while it is up.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Card {
+    pub first: First,
+    pub text: &'static str,
+    pub about: Option<&'static str>,
+}
+
+const fn card(first: First, text: &'static str, about: Option<&'static str>) -> Card {
+    Card { first, text, about }
+}
+
+/// One card per first.
+pub(crate) const CARDS: &[Card] = &[
+    card(First::Target, "The ring shows what you can act on. Press E to act.", None),
+    card(First::Person, "You have not met this person. Press T to talk to them.", Some("people")),
+    card(First::GreyBubble, "A grey bubble means someone is saying something you cannot make out yet. Stand closer.", None),
+    card(First::Board, "This is the town board. Press E to read what is posted.", None),
+    card(First::BoardRead, "What you read is kept in your journal. Press J to look at it.", Some("journal")),
+    card(First::Talk, "In a talk, the arrows move between lines and E says one. Esc goes back.", None),
+    card(First::Shop, "At the counter, the arrows choose a ware and E buys it. Esc leaves.", None),
+    card(First::Bought, "You bought something. Your things are under I.", None),
+    card(First::Name, "You learnt a name. The people you know are listed under P.", Some("people")),
+    card(First::Night, "It is night. People keep their own hours, and not everyone is about.", None),
+    card(First::Hurt, "You are hurt. Rest, and keep away from what hurt you.", None),
+    card(First::Request, "Someone asked you for something. It is kept under Requests (R).", Some("requests")),
+    card(First::JournalEntry, "A new entry was written. Press J to read your journal.", Some("journal")),
+];
+
+/// What the last frame looked like, for the firsts that are a change.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct Snap {
+    health: u8,
+    coins: u32,
+    items: u32,
+    beliefs: usize,
+    named: usize,
+}
+
+impl Snap {
+    fn of(g: &Game) -> Snap {
+        let me = g.player.index();
+        let held = &g.soc.goods[me];
+        Snap {
+            health: g.soc.health[me],
+            coins: held.coins,
+            items: held.counts.iter().map(|&c| u32::from(c)).sum(),
+            beliefs: g.soc.minds.beliefs(g.player).len(),
+            named: g.known.listed().filter(|(_, a)| a.name.is_some()).count(),
+        }
+    }
+}
+
+/// The cards shown, the one up with its frames left, those waiting, and the last snapshot.
+#[derive(Clone, Default, Debug)]
+pub(crate) struct Teach {
+    shown: Vec<First>,
+    queue: VecDeque<First>,
+    card: Option<(First, u32)>,
+    last: Option<Snap>,
+}
+
+fn card_of(f: First) -> &'static Card {
+    CARDS.iter().find(|c| c.first == f).expect("every first has a card")
+}
+
+impl Teach {
+    /// Whether the card of `f` was shown, is up or waits.
+    fn has(&self, f: First) -> bool {
+        self.shown.contains(&f) || self.queue.contains(&f) || self.card.is_some_and(|(c, _)| c == f)
+    }
+
+    /// The card of a first, once: it comes up now or waits behind the one up. None when it
+    /// was already shown or waits.
+    pub(crate) fn fire(&mut self, f: First) -> Option<&'static Card> {
+        if self.has(f) {
+            return None;
+        }
+        if self.card.is_none() {
+            self.show(f);
+        } else {
+            self.queue.push_back(f);
+        }
+        Some(card_of(f))
+    }
+
+    fn show(&mut self, f: First) {
+        self.shown.push(f);
+        self.card = Some((f, pane::hints::CARD_FRAMES));
+    }
+
+    /// Takes the card of `f` away, up or waiting; the next waiting card comes up. It
+    /// counts as shown and does not come again.
+    fn drop(&mut self, f: First) {
+        self.queue.retain(|&q| q != f);
+        if self.card.is_some_and(|(c, _)| c == f) {
+            self.card = None;
+            if let Some(next) = self.queue.pop_front() {
+                self.show(next);
+            }
+        }
+    }
+
+    /// One frame passes with the card in view.
+    fn tick(&mut self) {
+        if let Some((_, left)) = &mut self.card {
+            *left = left.saturating_sub(1);
+            if *left == 0 {
+                self.card = None;
+                if let Some(next) = self.queue.pop_front() {
+                    self.show(next);
+                }
+            }
+        }
+    }
+
+    /// The card now up.
+    pub(crate) fn card(&self) -> Option<&'static Card> {
+        self.card.map(|(f, _)| card_of(f))
+    }
+
+    /// True on alternate half-seconds while the card about `widget` is up.
+    fn pulses(&self, widget: &str, frame: u64) -> bool {
+        self.card().is_some_and(|c| c.about == Some(widget)) && (frame / HALF_SECOND).is_multiple_of(2)
+    }
+}
+
+/// The firsts that hold now, given the last frame's snapshot and this one's.
+fn firsts(g: &Game, before: Option<&Snap>, now: &Snap) -> Vec<First> {
+    let mut out = Vec::new();
+    let new = |f: First| !g.teach.has(f);
+    // While a talk is open, what is in the ring is the person talked to: no card about it.
+    match g.target().filter(|_| g.conv.is_none()) {
+        Some(Target::Person(who)) if !g.known.recognised(who) => out.push(First::Person),
+        Some(Target::Board) => out.push(First::Board),
+        Some(_) => out.push(First::Target),
+        None => {}
+    }
+    if new(First::GreyBubble) && g.lines.today().iter().any(|l| l.source == Source::TooFar) {
+        out.push(First::GreyBubble);
+    }
+    if let Some(c) = &g.conv {
+        if c.group_id.is_none() {
+            out.push(if c.trade { First::Shop } else { First::Talk });
+            if !c.trade && new(First::Request) && !g.request_rows(c.who).is_empty() {
+                out.push(First::Request);
+            }
+        }
+    }
+    if g.reading.is_some() {
+        out.push(First::BoardRead);
+    }
+    if !(6..21).contains(&g.sim.now().hour()) {
+        out.push(First::Night);
+    }
+    if let Some(b) = before {
+        if now.named > b.named {
+            out.push(First::Name);
+        }
+        if now.health < b.health {
+            out.push(First::Hurt);
+        }
+        if now.items > b.items && now.coins < b.coins {
+            out.push(First::Bought);
+        }
+        if now.beliefs > b.beliefs {
+            out.push(First::JournalEntry);
+        }
+    }
+    out
+}
+
+/// One frame of the teaching mode: keeps the snapshot, lets the card up count its frames
+/// while it can be seen, and fires the cards of the firsts that hold now. With hints off
+/// nothing fires, so a first that comes while they are off is not shown later.
+pub(crate) fn check(g: &mut Game) {
+    let now = Snap::of(g);
+    let before = g.teach.last.replace(now);
+    if !g.hints_on {
+        return;
+    }
+    // Once the player talks, the card that says to talk to a stranger has done its work.
+    if g.conv.is_some() {
+        g.teach.drop(First::Person);
+    }
+    if !held(g) {
+        g.teach.tick();
+    }
+    for f in firsts(g, before.as_ref(), &now) {
+        if let Some(card) = g.teach.fire(f) {
+            g.note_line(Thread::Hints, Source::Hint, None, card.text.to_string(), None);
+        }
+    }
+}
+
+/// The widgets of the side that pulse now.
+pub(crate) fn pulses(g: &Game) -> Vec<&'static str> {
+    if !g.hints_on {
+        return Vec::new();
+    }
+    ["people", "requests", "journal", "chat"].into_iter().filter(|w| g.teach.pulses(w, g.age)).collect()
+}
+
+/// The strip and the prompt are shown: hints on.
+fn shown(g: &Game) -> bool {
+    g.hints_on
+}
+
+/// The height the key strip takes at the foot of the world, none when it is not shown.
+pub(crate) fn strip_height(g: &Game) -> i32 {
+    if !shown(g) {
+        return 0;
+    }
+    let font = Font::proportional();
+    let pairs = fit_strip(&font, &strip_pairs(g), g.screen.world.w);
+    strip_height_of(&font, &pairs, g.screen.world.w)
+}
+
+/// The height of a strip of `pairs` in a world `w` wide.
+fn strip_height_of(font: &Font, pairs: &[(&str, &str)], w: i32) -> i32 {
+    STRIP_H + (strip_rows(font, pairs, w) as i32 - 1) * ROW_H
+}
+
+/// Pairs of (key, word) as one line of text: "Arrows choose   E read   Esc close". The
+/// words under a window's rows are made from the same pairs as the key strip.
+pub(crate) fn words(pairs: &[(&str, &str)]) -> String {
+    pairs.iter().map(|(k, d)| format!("{k} {d}")).collect::<Vec<_>>().join("   ")
+}
+
+/// The keys that work now, as (key, word), most useful first.
+///
+/// This is the one place to change when key routing changes (`Game::key_inner`,
+/// `Game::key_side` and `focus.rs` decide what a key does; this list must say the same).
+/// What is open over the world gives its own keys, the same that are written under its rows.
+pub(crate) fn strip_pairs(g: &Game) -> Vec<(&'static str, &'static str)> {
+    use crate::focus::Holder;
+    let holder = g.focus.holder();
+    let open: Option<Vec<(&'static str, &'static str)>> = if let Some(menu) = &g.offer {
+        Some(crate::view::offer_keys(g.offers(menu.target).len()))
+    } else if let Some(kind) = crate::windows::state(g) {
+        Some(crate::windows::keys(g, kind))
+    } else if g.winter_cursor().is_some() {
+        Some(crate::winter_view::register_keys(g))
+    } else if crate::side::composer::talking(g) {
+        Some(if holder == Holder::Chat { crate::side::composer::CHAT_KEYS } else { crate::side::composer::KEYS }.to_vec())
+    } else {
+        None
+    };
+    if let Some(mut out) = open {
+        out.push(("H", "hints"));
+        return out;
+    }
+    let mut out: Vec<(&'static str, &'static str)> = Vec::new();
+    if matches!(holder, Holder::World | Holder::Book | Holder::Chat) {
+        out.push(("WASD", "walk"));
+        if g.target().is_some() {
+            out.push(("E", "act"));
+        }
+        if g.nearest().is_some() {
+            out.push(("T", "talk"));
+        }
+    }
+    match holder {
+        // In the demo, Tab opens the winter register again (`Game::key_side`).
+        Holder::World => {
+            out.push(("Tab", if g.winter.is_some() { "register" } else { "side" }));
+        }
+        Holder::Book => {
+            out.push(("Arrows", "move"));
+            // Enter uses a thing; the other pages are read.
+            if g.book.section == 0 {
+                out.push(("Enter", "use"));
+            }
+            out.push(("Tab", if g.winter.is_some() { "register" } else { "chat" }));
+            out.push(("Esc", "back"));
+        }
+        Holder::Chat => {
+            out.push(("Arrows", "scroll"));
+            out.push(("Tab", if g.winter.is_some() { "register" } else { "world" }));
+            out.push(("Esc", "back"));
+        }
+        // The composer and a window are open things, answered above.
+        Holder::Composer | Holder::Window => {}
+    }
+    // The book letters come before H, so that a narrow world drops them first; H is last.
+    if holder == Holder::World {
+        out.push(("CIPRJ", "book"));
+    }
+    out.push(("H", "hints"));
+    out
+}
+
+/// How many rows `pairs` take in a world `w` wide, wrapping between pairs as
+/// `pane::widgets::keys_from` does.
+fn strip_rows(font: &Font, pairs: &[(&str, &str)], w: i32) -> usize {
+    let (mut rows, mut x) = (1, 4);
+    for (k, d) in pairs {
+        let iw = font.measure(k, 1) + 8 + 4 + font.measure(d, 1);
+        if x + iw > w - 4 && x > 4 {
+            rows += 1;
+            x = 4;
+        }
+        x += iw + 10;
+    }
+    rows
+}
+
+/// The pairs that fit `MAX_ROWS` rows of a world `w` wide, whole pairs only. Normally all
+/// of them; only if two rows cannot hold them the least important (the one just before the
+/// last) is dropped, and the last, `H hints`, stays.
+pub(crate) fn fit_strip<'a>(font: &Font, pairs: &[(&'a str, &'a str)], w: i32) -> Vec<(&'a str, &'a str)> {
+    let mut out = pairs.to_vec();
+    while out.len() > 1 && strip_rows(font, &out, w) > MAX_ROWS {
+        out.remove(out.len() - 2);
+    }
+    out
+}
+
+/// True while a window, a winter scene or the list of offers is open over the world: a card
+/// is held (not drawn, its frames not counted) until they close, so it never covers them.
+pub(crate) fn held(g: &Game) -> bool {
+    g.offer.is_some() || crate::windows::state(g).is_some() || g.winter_cursor().is_some()
+}
+
+/// Draws the prompt, the card and the key strip over the world. `offers` are the keys of
+/// what is in the ring, as the focus card words them.
+pub(crate) fn draw(frame: &mut platform::Frame, g: &Game, offers: &[(char, String)]) {
+    if !shown(g) {
+        return;
+    }
+    let v = g.screen.world;
+    let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
+    let theme = Theme::generate(g.sim.world().params.seed, &colors);
+    let font = Font::proportional();
+    let input = Input { pointer: Pointer { x: -1000, y: -1000, ..Default::default() }, nav: Vec::new() };
+    let mut surface = FrameSurface::new(frame);
+    let mut painter = Painter::new(&mut surface);
+    painter.set_clip(v);
+    let mut ui = Ui::docked(&mut painter, &theme, &font, &input, v, false);
+    let pairs = fit_strip(&font, &strip_pairs(g), v.w);
+    let strip_h = strip_height_of(&font, &pairs, v.w);
+    let above = Rect::new(v.x, v.y, v.w, (v.h - strip_h).max(0));
+    if !offers.is_empty() {
+        if let Some(at) = crate::view::ring_point(g) {
+            widgets::prompt(&mut ui, above, &Prompt { at, offers: offers.to_vec() });
+        }
+    }
+    if let Some(c) = g.teach.card().filter(|_| !held(g)) {
+        draw_card(&mut ui, above, c.text);
+    }
+    widgets::keys_from(&mut ui, Rect::new(v.x, v.y + v.h - strip_h, v.w, strip_h), &pairs);
+}
+
+/// The card, top left of `r`, as pane's hint widget draws it.
+fn draw_card(ui: &mut Ui, r: Rect, text: &str) {
+    let t = *ui.theme;
+    let font = ui.font;
+    let cw = (r.w * 55 / 100).clamp(60, 190).min((r.w - 16).max(0));
+    let max_lines = ((r.h - 18) / font.line).max(0) as usize;
+    if max_lines == 0 || cw < 24 {
+        return;
+    }
+    let mut lines = widgets::wrap2(font, text, cw - 16, cw - 16);
+    if lines.len() > max_lines {
+        lines.truncate(max_lines);
+        if let Some(last) = lines.last_mut() {
+            *last = widgets::fit(font, &format!("{last} .."), cw - 16);
+        }
+    }
+    let b = Rect::new(r.x + 8, r.y + 8, cw, lines.len() as i32 * font.line + 8);
+    ui.p.fill(b, t.ink);
+    ui.p.fill(b.inset(1), t.paper);
+    ui.p.fill(Rect::new(b.x + 1, b.y + 1, 3, (b.h - 2).max(0)), t.faint);
+    for (i, l) in lines.iter().enumerate() {
+        ui.label(b.x + 9, b.y + 5 + i as i32 * font.line, l, t.ink);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kernel::PersonId;
+    use world::Params;
+
+    fn noon() -> Game {
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        g.sim.advance(6 * 3600);
+        g.screen = crate::screen::Screen::from_table(pane::layout::DEFAULT).unwrap();
+        g
+    }
+
+    fn hint_lines(g: &Game) -> Vec<String> {
+        g.lines.in_thread(Thread::Hints).map(|l| l.text.clone()).collect()
+    }
+
+    fn in_the_ring(g: &mut Game) -> PersonId {
+        for i in 0..g.player.0 {
+            let who = PersonId(i);
+            if g.sim.bodies()[who.index()].inside.is_some() {
+                continue;
+            }
+            (g.x, g.y) = g.feet(who);
+            if g.target() == Some(Target::Person(who)) {
+                return who;
+            }
+        }
+        panic!("nobody outdoors can be put in the ring");
+    }
+
+    #[test]
+    fn every_first_has_one_card_and_fires_once() {
+        let all = [
+            First::Target, First::Person, First::GreyBubble, First::Board, First::BoardRead, First::Talk, First::Shop,
+            First::Bought, First::Name, First::Night, First::Hurt, First::Request, First::JournalEntry,
+        ];
+        assert_eq!(CARDS.len(), all.len());
+        for f in all {
+            assert_eq!(CARDS.iter().filter(|c| c.first == f).count(), 1, "{f:?}");
+            let mut t = Teach::default();
+            assert_eq!(t.fire(f).map(|c| c.first), Some(f));
+            assert!(t.fire(f).is_none(), "{f:?} fired twice");
+            for _ in 0..pane::hints::CARD_FRAMES {
+                t.tick();
+            }
+            assert!(t.card().is_none());
+            assert!(t.fire(f).is_none(), "{f:?} fired again after its card went");
+        }
+    }
+
+    #[test]
+    fn a_second_card_waits_for_the_first_and_both_are_returned() {
+        let mut t = Teach::default();
+        assert!(t.fire(First::Board).is_some());
+        assert!(t.fire(First::Night).is_some());
+        assert_eq!(t.card().unwrap().first, First::Board);
+        for _ in 0..pane::hints::CARD_FRAMES {
+            t.tick();
+        }
+        assert_eq!(t.card().unwrap().first, First::Night);
+    }
+
+    #[test]
+    fn a_person_in_reach_fires_one_card_and_one_line_in_the_hints_thread() {
+        let mut g = noon();
+        in_the_ring(&mut g);
+        check(&mut g);
+        assert_eq!(g.teach.card().map(|c| c.first), Some(First::Person));
+        assert_eq!(hint_lines(&g), [card_of(First::Person).text]);
+        let line = g.lines.in_thread(Thread::Hints).next().unwrap();
+        assert_eq!(line.source, Source::Hint);
+        for _ in 0..5 {
+            check(&mut g);
+        }
+        assert_eq!(hint_lines(&g).len(), 1, "once");
+    }
+
+    #[test]
+    fn the_changes_fire_their_cards_once_each() {
+        let mut g = noon();
+        check(&mut g);
+        let me = g.player;
+        // Hurt.
+        g.soc.health[me.index()] -= 10;
+        check(&mut g);
+        // Name learnt.
+        g.known.introduce(PersonId(0), crate::known::How::Greeted, 0);
+        check(&mut g);
+        // Bought: an item more and coins fewer.
+        g.soc.goods[me.index()].coins += 5;
+        check(&mut g);
+        g.soc.goods[me.index()].coins -= 5;
+        g.soc.goods[me.index()].counts[0] += 1;
+        check(&mut g);
+        // A board read.
+        g.reading = Some(0);
+        check(&mut g);
+        g.reading = None;
+        for _ in 0..3 {
+            check(&mut g);
+        }
+        let mut lines = hint_lines(&g);
+        // Night; the lines of an earlier day are folded away, so they are read first.
+        g.sim.advance(15 * 3600);
+        check(&mut g);
+        for _ in 0..3 {
+            check(&mut g);
+        }
+        lines.extend(hint_lines(&g));
+        for first in [First::Hurt, First::Name, First::Bought, First::BoardRead, First::Night] {
+            assert_eq!(lines.iter().filter(|l| *l == card_of(first).text).count(), 1, "{first:?}: {lines:?}");
+        }
+    }
+
+    #[test]
+    fn a_talk_and_a_shop_each_fire_their_card() {
+        let mut g = noon();
+        let who = in_the_ring(&mut g);
+        g.begin_talk(who);
+        check(&mut g);
+        assert!(hint_lines(&g).iter().any(|l| l == card_of(First::Talk).text));
+        g.conv = None;
+        g.begin_trade(who);
+        check(&mut g);
+        assert!(hint_lines(&g).iter().any(|l| l == card_of(First::Shop).text));
+    }
+
+    #[test]
+    fn with_hints_off_nothing_fires_nothing_is_drawn_and_the_hash_is_the_same() {
+        let mut on = noon();
+        let mut off = noon();
+        off.key(platform::Key::Hints, true);
+        off.key(platform::Key::Hints, false);
+        assert!(!off.hints_on && on.hints_on);
+        in_the_ring(&mut on);
+        in_the_ring(&mut off);
+        for _ in 0..40 {
+            on.step();
+            off.step();
+        }
+        assert!(!hint_lines(&on).is_empty());
+        assert!(hint_lines(&off).is_empty());
+        assert!(off.teach.card().is_none());
+        assert_eq!(on.hash(), off.hash());
+        // Nothing of the hints is drawn inside the world.
+        let mut frame = crate::screen::test_frame();
+        present::palette::apply(&present::palette::PALETTES[0], &mut frame);
+        frame.pixels.fill(250);
+        draw(&mut frame, &off, &[('T', "Talk".to_string())]);
+        assert!(frame.pixels.iter().all(|&p| p == 250));
+        assert!(pulses(&off).is_empty());
+        // Switched on again, the strip is back.
+        off.key(platform::Key::Hints, true);
+        draw(&mut frame, &off, &[]);
+        assert!(frame.pixels.iter().any(|&p| p != 250));
+        // And it stays in the foot of the world, above which only a card and a prompt may draw.
+        let mut frame = crate::screen::test_frame();
+        present::palette::apply(&present::palette::PALETTES[0], &mut frame);
+        frame.pixels.fill(250);
+        let v = off.screen.world;
+        draw(&mut frame, &off, &[]);
+        let w = frame.w as i32;
+        for y in 0..v.y + v.h - STRIP_H {
+            for x in 0..w {
+                assert_eq!(frame.pixels[(y * w + x) as usize], 250, "drew at {x},{y}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_strip_wraps_to_two_rows_and_drops_no_key_at_four_world_widths() {
+        let font = Font::proportional();
+        let mut g = noon();
+        in_the_ring(&mut g);
+        let all = strip_pairs(&g);
+        assert_eq!(all.last(), Some(&("H", "hints")));
+        for w in [384, 576, 768, 1152] {
+            let fit = fit_strip(&font, &all, w);
+            assert_eq!(fit, all, "w {w}");
+            assert!(strip_rows(&font, &fit, w) <= MAX_ROWS, "w {w}");
+        }
+        assert_eq!(strip_rows(&font, &all, 1152), 1);
+        assert_eq!(strip_rows(&font, &all, 384), 2);
+        // A world too narrow even for two rows drops whole pairs, keeping H last.
+        let fit = fit_strip(&font, &all, 120);
+        assert!(fit.len() < all.len() && fit.last() == Some(&("H", "hints")) && fit[0] == all[0]);
+    }
+
+    #[test]
+    fn the_longest_strip_fits_one_row_at_the_two_frame_sizes() {
+        for (w, h) in [(640, 480), (960, 540)] {
+            let mut g = noon();
+            g.screen = crate::screen::Screen::from_table_at(pane::layout::DEFAULT, w, h).unwrap();
+            in_the_ring(&mut g);
+            assert!(g.nearest().is_some());
+            let pairs = strip_pairs(&g);
+            assert!(pairs.iter().any(|p| p.0 == "E") && pairs.iter().any(|p| p.0 == "T"));
+            let fit = fit_strip(&Font::proportional(), &pairs, g.screen.world.w);
+            assert_eq!(fit, pairs);
+            assert!(strip_rows(&Font::proportional(), &fit, g.screen.world.w) <= MAX_ROWS);
+            // Drawn, it keeps to the last row and shows no mark that keys were left out.
+            let mut frame = platform::Frame::new(w as usize, h as usize);
+            present::palette::apply(&present::palette::PALETTES[0], &mut frame);
+            frame.pixels.fill(250);
+            draw(&mut frame, &g, &[]);
+            let v = g.screen.world;
+            for y in v.y..v.y + v.h - strip_height(&g) {
+                for x in 0..w {
+                    assert_eq!(frame.pixels[(y * w + x) as usize], 250, "{w}x{h}: drew at {x},{y}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_card_is_held_while_offers_are_open_and_keeps_its_frames() {
+        let mut g = noon();
+        in_the_ring(&mut g);
+        check(&mut g);
+        let card = g.teach.card.expect("a card is up");
+        g.offer = Some(crate::game::OfferMenu { target: g.target().unwrap(), cursor: 0 });
+        assert!(held(&g));
+        for _ in 0..10 {
+            check(&mut g);
+        }
+        assert_eq!(g.teach.card, Some(card), "frames are not counted while held");
+        // Nothing but the strip is drawn: no card above it.
+        let mut frame = crate::screen::test_frame();
+        present::palette::apply(&present::palette::PALETTES[0], &mut frame);
+        frame.pixels.fill(250);
+        draw(&mut frame, &g, &[]);
+        let v = g.screen.world;
+        let w = frame.w as i32;
+        for y in 0..v.y + v.h - STRIP_H {
+            for x in 0..w {
+                assert_eq!(frame.pixels[(y * w + x) as usize], 250, "drew at {x},{y}");
+            }
+        }
+        g.offer = None;
+        assert!(!held(&g));
+        check(&mut g);
+        assert_ne!(g.teach.card, Some(card));
+    }
+
+    #[test]
+    fn the_strip_names_only_keys_that_work() {
+        let mut g = noon();
+        // Nobody and nothing in reach: no E, no T.
+        g.x = 0;
+        g.y = 0;
+        let keys = |g: &Game| strip_pairs(g).into_iter().map(|p| p.0).collect::<Vec<_>>();
+        if g.target().is_none() {
+            assert!(!keys(&g).contains(&"E") && !keys(&g).contains(&"T"));
+        }
+        in_the_ring(&mut g);
+        assert!(keys(&g).contains(&"E") && keys(&g).contains(&"T"));
+        g.offer = Some(crate::game::OfferMenu { target: g.target().unwrap(), cursor: 0 });
+        assert_eq!(keys(&g), ["Arrows", "E", "Esc", "H"]);
+        assert_eq!(strip_pairs(&g).last(), Some(&("H", "hints")));
+    }
+
+    #[test]
+    fn in_a_talk_the_strip_shows_the_composers_keys_and_no_card_is_about_the_stranger() {
+        let mut g = noon();
+        in_the_ring(&mut g);
+        check(&mut g);
+        assert_eq!(g.teach.card().map(|c| c.first), Some(First::Person));
+        g.key(platform::Key::Talk, true);
+        g.key(platform::Key::Talk, false);
+        assert!(g.conv.is_some(), "T opened a talk");
+        check(&mut g);
+        assert_ne!(g.teach.card().map(|c| c.first), Some(First::Person), "the card about the stranger is dropped");
+        for _ in 0..pane::hints::CARD_FRAMES * 3 {
+            check(&mut g);
+            assert!(g.teach.card().is_none_or(|c| !matches!(c.first, First::Person | First::Target)));
+        }
+        let mut want = crate::side::composer::KEYS.to_vec();
+        want.push(("H", "hints"));
+        assert_eq!(strip_pairs(&g), want);
+        // The chat borrows the keys with Tab, and the strip says so.
+        g.key(platform::Key::Menu, true);
+        assert_eq!(strip_pairs(&g)[0], crate::side::composer::CHAT_KEYS[0]);
+    }
+
+    #[test]
+    fn a_window_footer_and_the_strip_name_the_same_keys() {
+        let mut g = noon();
+        g.place_player("board");
+        crate::feed(&mut g, "Z,Z");
+        let kind = crate::windows::state(&g).expect("the board's window");
+        let pairs = crate::windows::keys(&g, kind);
+        assert_eq!(strip_pairs(&g)[..pairs.len()], pairs[..]);
+        for (k, _) in &pairs {
+            assert!(!matches!(*k, "Z" | "X"), "an old key: {k}");
+        }
+    }
+}

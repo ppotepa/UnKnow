@@ -10,7 +10,7 @@ use kernel::{chance, draw_below, stream, GameTime, Hash64, PersonId, PlaceId, Un
 use world::{beast, Activity, PlaceKind, Pos, Slot};
 
 use crate::path::{spot, tile_of};
-use crate::{pct, Event, Happening, Sim, StoresWhy};
+use crate::{pct, Event, Happening, Sim, StoresWhy, FARM_COUNT_AT};
 
 /// Seconds between the beast's prowls along the edge of the wild.
 pub(crate) const PROWL_EVERY: u64 = 10 * GameTime::MINUTE;
@@ -62,10 +62,18 @@ impl Sim {
         if self.errands[i].take().is_none() {
             return;
         }
+        self.resume_routine(who, false);
+    }
+
+    fn resume_routine(&mut self, who: PersonId, keep_current_route: bool) {
+        let i = who.index();
+        // A review changes a restriction, not an independently assigned trip.
+        if self.errand(who).is_some() { return; }
         let person = &self.world.people[i];
         let minute = (self.now.second_of_day() / 60) as u16;
         let slot = self.shun(i, person.slot_at(minute));
         self.bodies[i].activity = slot.activity;
+        if keep_current_route && self.bound_for(who) == Some(slot.place) { return; }
         let place = self.world.place(slot.place);
         let target = if place.indoor { place.entry } else { spot(&self.world, place, who.0, self.now.day() * 1000) };
         self.plan(i, slot.place, target);
@@ -76,11 +84,21 @@ impl Sim {
     /// on the way, they go home now.
     pub fn avoid(&mut self, who: PersonId, place: PlaceId, until_day: u64) {
         let i = who.index();
+        let was_active = self.avoids(who, place);
         let list = &mut self.avoided[i];
-        list.retain(|(p, _)| *p != place);
-        list.push((place, until_day));
+        if let Some((_, until)) = list.iter_mut().find(|(p, _)| *p == place) {
+            if *until == until_day { return; }
+            *until = until_day;
+        } else {
+            list.push((place, until_day));
+        }
+        let active = self.avoids(who, place);
+        if was_active && !active {
+            self.resume_after_avoidance(who, place);
+            return;
+        }
         let heading = self.walkers[i].as_ref().map(|w| w.place).or(self.at_place[i]);
-        if heading == Some(place) && self.errands[i].is_none() {
+        if active && heading == Some(place) && self.errand(who).is_none() {
             let slot = self.world.people[i].slot_at((self.now.second_of_day() / 60) as u16);
             let slot = self.shun(i, Slot { place, ..slot });
             self.bodies[i].activity = slot.activity;
@@ -89,10 +107,48 @@ impl Sim {
         }
     }
 
+    /// Withdraws this place's restriction only. A resident whose current
+    /// routine was blocked resumes it; a live unrelated errand keeps control.
+    pub fn clear_avoidance(&mut self, who: PersonId, place: PlaceId) {
+        let list = &mut self.avoided[who.index()];
+        let before = list.len();
+        list.retain(|(p, _)| *p != place);
+        if list.len() != before { self.resume_after_avoidance(who, place); }
+    }
+
+    fn resume_after_avoidance(&mut self, who: PersonId, place: PlaceId) {
+        let person = &self.world.people[who.index()];
+        let minute = (self.now.second_of_day() / 60) as u16;
+        if person.slot_at(minute).place == place { self.resume_routine(who, true); }
+    }
+
     /// True when the person keeps away from the place today.
     pub fn avoids(&self, who: PersonId, place: PlaceId) -> bool {
-        let today = self.now.day();
-        self.avoided[who.index()].iter().any(|&(p, until)| p == place && today <= until)
+        self.avoids_on(who, place, self.now.day())
+    }
+
+    /// Whether the current restriction on this place lasts through `day`.
+    pub fn avoids_on(&self, who: PersonId, place: PlaceId, day: u64) -> bool {
+        self.avoided.get(who.index()).is_some_and(|places| {
+            places.iter().any(|&(p, until)| p == place && day <= until)
+        })
+    }
+
+    /// Credit completed substitute work to one hand's future 07:00 count.
+    /// The credit stays attached to the slot if its usual hand returns.
+    pub fn cover_farm(&mut self, worker: PersonId, place: PlaceId, day: u64) -> bool {
+        let Some(at) = day.checked_mul(GameTime::DAY).and_then(|at| at.checked_add(FARM_COUNT_AT)) else { return false };
+        if at <= self.now.0 || self.world.lair.is_none() {
+            return false;
+        }
+        let works_here = self.world.people.get(worker.index()).is_some_and(|p| p.work == place);
+        let farm = self.world.places.get(place.index()).is_some_and(|p| p.kind == PlaceKind::Farm);
+        works_here && farm && self.farm_coverage.insert((day, worker, place))
+    }
+
+    /// Whether completed substitute work is recorded for this production slot.
+    pub fn farm_covered(&self, worker: PersonId, place: PlaceId, day: u64) -> bool {
+        self.farm_coverage.contains(&(day, worker, place))
     }
 
     /// True when two people are near enough to talk: a few steps apart
@@ -160,13 +216,14 @@ impl Sim {
         places.iter().filter(|p| !p.indoor).min_by_key(|p| (p.entry.steps_to(at), p.id.0)).map_or(PlaceId(0), |p| p.id)
     }
 
-    /// Each morning, the fields whose hands keep away yield less: one unit of
-    /// the stores for each hand of a farm who avoids it today.
-    pub(crate) fn unworked(&mut self, _day: u64) {
+    /// Each morning, an absent farm hand costs a unit when the slot is uncovered.
+    pub(crate) fn unworked(&mut self, day: u64) {
         let idle = (0..self.world.people.len())
             .filter(|&i| {
                 let work = self.world.people[i].work;
-                self.world.place(work).kind == PlaceKind::Farm && self.avoids(PersonId(i as u32), work)
+                let worker = PersonId(i as u32);
+                self.world.place(work).kind == PlaceKind::Farm && self.avoids_on(worker, work, day)
+                    && !self.farm_covered(worker, work, day)
             })
             .count() as u16;
         if idle > 0 {
@@ -174,6 +231,7 @@ impl Sim {
             self.stores = self.stores.saturating_sub(idle);
             self.moved_stores(before, StoresWhy::Unworked);
         }
+        self.farm_coverage.retain(|&(covered_day, _, _)| covered_day > day);
     }
 
     /// The beast prowls the edge of the wild every ten minutes while the
@@ -220,16 +278,203 @@ impl Sim {
 
     /// Feeds errands, avoided places and the day of the last attack into the state hash.
     pub(crate) fn hash_errands(&self, h: &mut Hash64) {
+        h.u64(self.errands.len() as u64).u64(self.avoided.len() as u64);
         for (e, list) in self.errands.iter().zip(&self.avoided) {
             match e {
                 None => h.u8(0),
                 Some(Errand { goal: Goal::Place(p), until }) => h.u8(1).u32(p.0).u64(until.0),
                 Some(Errand { goal: Goal::Person(q), until }) => h.u8(2).u32(q.0).u64(until.0),
             };
+            h.u64(list.len() as u64);
             for (p, until) in list {
                 h.u32(p.0).u64(*until);
             }
         }
-        h.u64(self.last_attack.unwrap_or(u64::MAX));
+        h.u8(self.last_attack.is_some() as u8).u64(self.last_attack.unwrap_or(0));
+        // Preserve the digest of worlds that have no pending substitute work.
+        if !self.farm_coverage.is_empty() {
+            h.u64(self.farm_coverage.len() as u64);
+            for &(day, worker, place) in &self.farm_coverage {
+                h.u64(day).u32(worker.0).u32(place.0);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn resident() -> (Sim, PersonId, PlaceId, PlaceId) {
+        let mut world = genesis::generate(&world::Params { seed: 1, size: 44, people: 4, ..world::Params::default() });
+        let who = PersonId(0);
+        let home = world.people[0].home;
+        let work = world.places.iter().find(|p| p.id != home && p.indoor).unwrap().id;
+        let square = world.places.iter().find(|p| p.kind == PlaceKind::Square).unwrap().id;
+        world.people[0].work = work;
+        world.people[0].routine = vec![Slot { minute: 0, activity: Activity::Work, place: work }];
+        let mut sim = Sim::new(world);
+        sim.queue.clear();
+        sim.out.clear();
+        (sim, who, work, square)
+    }
+
+    #[test]
+    fn shortening_or_clearing_an_avoidance_resumes_the_current_routine() {
+        for clear in [false, true] {
+            let (mut sim, who, work, _) = resident();
+            let today = sim.now.day();
+            sim.avoid(who, work, today + 3);
+            assert!(sim.avoids(who, work));
+            assert_eq!(sim.bound_for(who), Some(sim.world.people[who.index()].home));
+            sim.advance(1);
+            if clear { sim.clear_avoidance(who, work); }
+            else { sim.avoid(who, work, today - 1); }
+            assert!(!sim.avoids(who, work));
+            assert_eq!(sim.bound_for(who), Some(work));
+            assert_eq!(sim.bodies[who.index()].activity, Activity::Work);
+        }
+    }
+
+    #[test]
+    fn unchanged_and_still_active_revisions_do_not_restart_the_route() {
+        let (mut sim, who, work, _) = resident();
+        let today = sim.now.day();
+        sim.avoid(who, work, today + 3);
+        sim.advance(3);
+        let route = format!("{:?}", sim.walkers[who.index()]);
+        let out = sim.out.clone();
+        let hash = sim.hash();
+        sim.avoid(who, work, today + 3);
+        assert_eq!(sim.hash(), hash);
+        for until in [today + 1, today + 10] {
+            sim.avoid(who, work, until);
+            assert_eq!(format!("{:?}", sim.walkers[who.index()]), route);
+            assert_eq!(sim.out, out);
+            assert_eq!(sim.avoided[who.index()], [(work, until)]);
+        }
+        sim.clear_avoidance(who, work);
+        sim.advance(3);
+        let route = format!("{:?}", sim.walkers[who.index()]);
+        let hash = sim.hash();
+        sim.clear_avoidance(who, work);
+        assert_eq!(sim.hash(), hash);
+        assert_eq!(format!("{:?}", sim.walkers[who.index()]), route);
+    }
+
+    #[test]
+    fn clearing_one_place_preserves_other_restrictions_and_unrelated_errands() {
+        let (mut sim, who, work, square) = resident();
+        let today = sim.now.day();
+        sim.avoid(who, work, today + 3);
+        sim.avoid(who, square, today + 2);
+        let deadline = sim.now.plus(GameTime::HOUR);
+        sim.send(who, Goal::Place(square), deadline);
+        sim.advance(3);
+        let errand = sim.errand(who);
+        let route = format!("{:?}", sim.walkers[who.index()]);
+        sim.clear_avoidance(who, work);
+        assert!(!sim.avoids(who, work));
+        assert!(sim.avoids(who, square));
+        assert_eq!(sim.errand(who), errand);
+        assert_eq!(format!("{:?}", sim.walkers[who.index()]), route);
+        sim.avoid(who, work, today + 5);
+        sim.avoid(who, work, today - 1);
+        assert_eq!(sim.errand(who), errand);
+        assert_eq!(format!("{:?}", sim.walkers[who.index()]), route);
+        sim.end_errand(who);
+        assert_eq!(sim.bound_for(who), Some(work));
+        assert!(sim.avoids(who, square));
+    }
+
+    #[test]
+    fn an_expired_errand_does_not_block_reinstated_routine() {
+        let (mut sim, who, work, square) = resident();
+        sim.avoid(who, work, sim.now.day() + 1);
+        sim.send(who, Goal::Place(square), sim.now.plus(1));
+        sim.advance(2);
+        assert!(sim.errand(who).is_none());
+        sim.clear_avoidance(who, work);
+        assert_eq!(sim.bound_for(who), Some(work));
+    }
+
+    fn farm_town() -> (Sim, PlaceId) {
+        let mut world = genesis::generate(&world::Params { seed: 1, size: 44, people: 8, ..world::Params::default() });
+        let farm = world.places.iter().find(|p| p.kind == PlaceKind::Farm).unwrap().id;
+        for person in &mut world.people[..2] { person.work = farm; }
+        assert!(world.lair.is_some());
+        (Sim::new(world), farm)
+    }
+
+    fn unworked_losses(sim: &Sim) -> Vec<u16> {
+        sim.out.iter().filter_map(|timed| match timed.what {
+            Happening::Stores { before, after, why: StoresWhy::Unworked } => Some(before - after),
+            _ => None,
+        }).collect()
+    }
+
+    #[test]
+    fn covered_farm_hands_skip_only_their_own_dated_loss() {
+        let (mut covered, farm) = farm_town();
+        let (first, second) = (PersonId(0), PersonId(1));
+        let day = covered.now.day();
+        covered.avoid(first, farm, day + 1);
+        covered.avoid(second, farm, day + 1);
+        let mut uncovered = covered.clone();
+        assert!(covered.avoids_on(first, farm, day + 1));
+        assert!(!covered.avoids_on(first, farm, day + 2));
+        assert!(covered.cover_farm(first, farm, day));
+        assert!(covered.cover_farm(second, farm, day + 1));
+        let expected = covered.hash();
+        assert!(!covered.cover_farm(first, farm, day));
+        assert_eq!(covered.hash(), expected);
+        covered.advance(GameTime::HOUR as u32);
+        uncovered.advance(GameTime::HOUR as u32);
+        assert_eq!(unworked_losses(&covered), [1]);
+        assert_eq!(unworked_losses(&uncovered), [2]);
+        assert!(!covered.farm_covered(first, farm, day));
+        assert!(covered.farm_covered(second, farm, day + 1));
+        assert!(!covered.cover_farm(first, farm, day), "07:00 has already been counted");
+        covered.advance(GameTime::DAY as u32);
+        uncovered.advance(GameTime::DAY as u32);
+        assert_eq!(unworked_losses(&covered), [1, 1]);
+        assert_eq!(unworked_losses(&uncovered), [2, 2]);
+        assert!(!covered.farm_covered(second, farm, day + 1));
+    }
+
+    #[test]
+    fn work_completed_after_the_hand_returns_has_no_extra_yield() {
+        let (mut covered, farm) = farm_town();
+        let worker = PersonId(0);
+        let day = covered.now.day();
+        covered.avoid(worker, farm, day);
+        covered.clear_avoidance(worker, farm);
+        let mut uncovered = covered.clone();
+        assert!(covered.cover_farm(worker, farm, day));
+        assert_ne!(covered.hash(), uncovered.hash());
+        covered.advance(GameTime::HOUR as u32);
+        uncovered.advance(GameTime::HOUR as u32);
+        assert_eq!(covered.out, uncovered.out);
+        assert_eq!(covered.hash(), uncovered.hash());
+    }
+
+    #[test]
+    fn coverage_requires_a_real_farm_slot_and_a_future_count() {
+        let (mut sim, farm) = farm_town();
+        let worker = PersonId(0);
+        let day = sim.now.day();
+        let home = sim.world.people[worker.index()].home;
+        let hash = sim.hash();
+        for (person, place, date) in [(worker, home, day), (worker, farm, day - 1), (worker, farm, u64::MAX),
+            (PersonId(u32::MAX), farm, day), (worker, PlaceId(u32::MAX), day)] {
+            assert!(!sim.cover_farm(person, place, date));
+            assert!(!sim.farm_covered(person, place, date));
+        }
+        assert!(!sim.avoids_on(PersonId(u32::MAX), farm, day));
+        assert_eq!(sim.hash(), hash);
+
+        let mut world = sim.world.clone();
+        world.lair = None;
+        assert!(!Sim::new(world).cover_farm(worker, farm, day));
     }
 }

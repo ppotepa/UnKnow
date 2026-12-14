@@ -14,3 +14,8 @@ lto = "fat"
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# Offline simulation and validation tools can trade binary size for throughput.
+[profile.bulk]
+inherits = "release"
+opt-level = 3

@@ -6,3 +6,7 @@ target-*/
 /logs/
 /data/
 .codegraph/
+/scripts/__pycache__/
+
+# Claude Code session lock
+.claude/scheduled_tasks.lock

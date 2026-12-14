@@ -238,13 +238,13 @@ mod tests {
 
     #[test]
     fn letters_and_digits_are_solid_and_leave_the_last_column_clear() {
-        for i in 0..95 {
+        for (i, glyph) in GLYPHS.iter().enumerate() {
             let ch = (32 + i as u8) as char;
-            for row in GLYPHS[i] {
+            for &row in glyph {
                 assert_eq!(row & 1, 0, "glyph {ch:?} touches the right column");
             }
             if ch.is_ascii_alphanumeric() {
-                let bits: u32 = GLYPHS[i].iter().map(|r| r.count_ones()).sum();
+                let bits: u32 = glyph.iter().map(|r| r.count_ones()).sum();
                 assert!(bits >= 6, "glyph {ch:?} has only {bits} bits");
             }
         }
@@ -252,10 +252,10 @@ mod tests {
 
     #[test]
     fn no_two_printable_glyphs_are_identical() {
-        for a in 1..95 {
-            assert!(GLYPHS[a].iter().any(|&r| r != 0), "glyph {a} is empty");
-            for b in a + 1..95 {
-                assert_ne!(GLYPHS[a], GLYPHS[b], "glyphs {a} and {b} are identical");
+        for (a, glyph) in GLYPHS.iter().enumerate().skip(1) {
+            assert!(glyph.iter().any(|&r| r != 0), "glyph {a} is empty");
+            for (b, other) in GLYPHS.iter().enumerate().skip(a + 1) {
+                assert_ne!(glyph, other, "glyphs {a} and {b} are identical");
             }
         }
     }

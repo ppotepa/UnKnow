@@ -4,9 +4,9 @@ use kernel::{Hash64, PersonId, PlaceId};
 
 /// A participant, at some level of detail.
 ///
-/// `Unknown` means nothing is said of this participant. `Someone` means there
-/// is one, but not who. The ladder down is: person, their kind, someone,
-/// unknown. A beast blurs straight to unknown, and the town does not blur.
+/// `Unknown` leaves the role absent. `Someone` identifies a person without
+/// saying who; `SomeBeast` identifies an animal without saying which.
+/// `Unspecified` says a participant exists without identifying its category.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Ref {
     Unknown,
@@ -18,6 +18,10 @@ pub enum Ref {
     Beast(u8),
     /// The town as a whole.
     Town,
+    /// An animal whose kind is not known. Appended to preserve old tags.
+    SomeBeast,
+    /// A participant whose category is not known; a neutral required role.
+    Unspecified,
 }
 
 /// A place, at some level of detail.
@@ -68,11 +72,12 @@ pub enum Thing {
 }
 
 impl Ref {
-    /// How much is said: 0 nothing, 1 someone, 2 a kind, a beast or the town, 3 a person.
+    /// How much is said: 0 absent, 1 unspecified or unidentified, 2 a kind,
+    /// beast or town, 3 a person. Categories remain distinct at equal rank.
     pub fn rank(self) -> u8 {
         match self {
             Ref::Unknown => 0,
-            Ref::Someone => 1,
+            Ref::Someone | Ref::SomeBeast | Ref::Unspecified => 1,
             Ref::Kind(_) | Ref::Beast(_) | Ref::Town => 2,
             Ref::Person(_) => 3,
         }
@@ -88,7 +93,9 @@ impl Ref {
     pub fn covers(self, o: Ref) -> bool {
         match (self, o) {
             (_, Ref::Unknown) => true,
-            (s, Ref::Someone) => s.rank() >= 1,
+            (s, Ref::Unspecified) => s != Ref::Unknown,
+            (Ref::Someone | Ref::Kind(_) | Ref::Person(_), Ref::Someone) => true,
+            (Ref::SomeBeast | Ref::Beast(_), Ref::SomeBeast) => true,
             (Ref::Person(_), Ref::Kind(_)) => true,
             (s, o) => s == o,
         }
@@ -107,6 +114,8 @@ impl Ref {
             Ref::Person(p) => h.u8(3).u32(p.0),
             Ref::Beast(b) => h.u8(4).u8(b),
             Ref::Town => h.u8(5),
+            Ref::SomeBeast => h.u8(6),
+            Ref::Unspecified => h.u8(7),
         };
     }
 }

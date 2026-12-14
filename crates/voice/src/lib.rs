@@ -215,6 +215,13 @@ fn fill(text: &str, cue: &Cue) -> String {
 
 impl Voice for RuleVoice {
     fn say(&mut self, cue: &Cue) -> String {
+        self.line_named(cue).0
+    }
+}
+
+impl RuleVoice {
+    /// Whether the spoken template actually included the addressee's name.
+    pub fn line_named(&self, cue: &Cue) -> (String, bool) {
         let tone = tone(cue.tension);
         let cell = match cue.occasion {
             Occasion::Passing => PASSING,
@@ -228,17 +235,23 @@ impl Voice for RuleVoice {
         let talk = matches!(cue.occasion, Occasion::Passing | Occasion::Addressed | Occasion::Chat | Occasion::Rumour);
         let t = &cue.speaker.temperament;
 
+        let named;
         let mut line = if calm && talk && cue.mood.level().0 >= Unit::from_percent(33).0 && pick("a|b", cue, 9) == "a" {
-            fill(pick(MOOD_REMARKS, cue, 4), cue)
+            let words = pick(MOOD_REMARKS, cue, 4);
+            named = words.contains("{o}");
+            fill(words, cue)
         } else {
-            let head = fill(pick(cell.0, cue, 1), cue);
-            let tail = fill(pick(cell.1, cue, 2), cue);
+            let (a, b) = (pick(cell.0, cue, 1), pick(cell.1, cue, 2));
+            let (head, tail) = (fill(a, cue), fill(b, cue));
             let both = format!("{head} {tail}");
             if both.len() <= MAX_LEN {
+                named = a.contains("{o}") || b.contains("{o}");
                 both
             } else if head.len() <= MAX_LEN {
+                named = a.contains("{o}");
                 head
             } else {
+                named = b.contains("{o}");
                 tail
             }
         };
@@ -263,7 +276,7 @@ impl Voice for RuleVoice {
 
         let mut line: String = line.chars().filter(|c| c.is_ascii_graphic() || *c == ' ').collect();
         line.truncate(MAX_LEN);
-        line
+        (line, named && cue.other.is_some())
     }
 }
 

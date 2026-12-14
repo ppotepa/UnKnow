@@ -1,9 +1,13 @@
 //! Writes `sheet.bmp` (or the path given as the first argument): every tile, people and the interface.
 
-use platform::{Frame, SCREEN_H, SCREEN_W};
+use platform::Frame;
 use present::sprite::{person, Face, Facing, Figure};
 use present::tiles::{tile, ALL};
 use present::{palette, ui, Canvas};
+
+/// The sheet is laid out for a frame of this size.
+const SCREEN_W: usize = 640;
+const SCREEN_H: usize = 480;
 
 fn figure(skin: u8, hair: u8, hair_style: u8, cloth: u8, build: u8) -> Figure {
     Figure { skin, hair, hair_style, cloth, build, facing: Facing::Down, face: Face::Neutral, stride: 0, dip: 0, blink: false }
@@ -40,7 +44,7 @@ fn bmp(frame: &Frame) -> Vec<u8> {
 
 fn main() {
     let path = std::env::args().nth(1).unwrap_or_else(|| "sheet.bmp".to_string());
-    let mut frame = Frame::new();
+    let mut frame = Frame::new(SCREEN_W, SCREEN_H);
     palette::apply(&palette::PALETTES[0], &mut frame);
     let mut c = Canvas::new(&mut frame);
     c.clear(palette::VOID);

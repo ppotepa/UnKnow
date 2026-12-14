@@ -11,7 +11,7 @@ use world::{PlaceKind, Pos};
 fn options(keys: &str, log: Option<String>) -> Options {
     Options {
         seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false,
-        keys: keys.to_string(), board: crate::board::DEFAULT_SIZE, at: String::new(), record: None, log, no_log: false,
+        keys: keys.to_string(), board: crate::board::DEFAULT_SIZE, at: String::new(), record: None, log, no_log: false, demo: None, group_conversations: false, scenario: None, no_trial: false, living: None, road: false,
     }
 }
 
@@ -82,7 +82,7 @@ fn find(log: &Log, kind: Kind, wanted: impl Fn(&str) -> bool) -> Option<EventId>
 }
 
 /// The keys of a short play: a talk with whoever is in reach at the start, then a walk and a wait.
-const SHORT: &str = "Wait:5,Z,Z,Z,Z,Z,X,X,X,Right:30,Down:20,F4,Wait:120,F4";
+const SHORT: &str = "Wait:5,Z,Z,Z,Z,Z,X,X,X,D:30,S:20,F4,Wait:120,F4";
 
 #[test]
 fn a_plain_run_writes_one_file_ending_with_the_state_hash() {
@@ -249,4 +249,115 @@ fn a_snapshot_every_morning_holds_the_stores_and_mood_of_the_simulation() {
         assert!(line.contains(&format!("d{} 06:", g.sim.now().day())), "{line}");
     }
     assert_eq!(mornings, 3);
+}
+
+#[test]
+fn warp_resolves_conversations_before_the_next_morning() {
+    let mut o = options("", None);
+    o.warp = 3 * 24 * 60;
+    let mut g = crate::session(&o, true);
+    g.step();
+    let log = log_of(&g);
+    let mornings: Vec<_> = log.events().iter()
+        .filter(|e| e.kind == Kind::Snap && e.text.starts_with("mood:"))
+        .map(|e| (e.at.day(), e.at.hour(), e.at.minute())).collect();
+    assert_eq!(mornings, [(60, 6, 0), (61, 6, 0), (62, 6, 0), (63, 6, 0)]);
+    let mut talks = 0;
+    for e in log.events().iter().filter(|e| e.kind == Kind::Move) {
+        let causes: Vec<_> = log.causes_of(e.id).into_iter().map(|id| log.get(id).unwrap()).collect();
+        if let Some(talk) = causes.iter().find(|c| c.kind == Kind::World && c.text.starts_with("talk ")) {
+            talks += 1;
+            assert_eq!(e.at, talk.at, "late telling {e:?}");
+            assert!(causes.iter().all(|c| c.at <= talk.at), "future source for {e:?}");
+        }
+    }
+    assert!(talks > 0);
+    assert!(!log.events().iter().any(|e| e.kind == Kind::Learnt && e.text.starts_with("you ") && e.at.0 < g.sim.now().0 - 1));
+}
+
+#[test]
+fn inventory_choice_is_part_of_the_session() {
+    let mut a = journaled();
+    let mut b = journaled();
+    // I opens the things page; the cursor is the side's, in no hash, until a thing is used.
+    press(&mut a, "I,Down,Up");
+    press(&mut b, "I,Down");
+    assert_ne!(a.focus.row, b.focus.row);
+    press(&mut a, "Z");
+    press(&mut b, "Z");
+    assert_ne!(a.hash(), b.hash());
+    assert_ne!(a.soc.health[a.player.index()], b.soc.health[b.player.index()]);
+}
+
+#[test]
+fn a_stalled_audio_device_does_not_block_the_next_input_poll() {
+    struct Window(u32);
+    impl platform::Window for Window {
+        fn poll(&mut self, _: &mut Vec<platform::InputEvent>) { self.0 += 1; }
+        fn present(&mut self, _: &platform::Frame) {}
+    }
+    struct Clock;
+    impl platform::Clock for Clock {
+        fn micros(&self)->u64 {0}
+        fn sleep(&self,_:u64){}
+    }
+    struct DropSink(u32);
+    impl platform::AudioSink for DropSink {
+        fn rate(&self)->u32 {audio::RATE}
+        fn pending(&self)->usize { if self.0 < 100 {0} else {audio::RATE as usize} }
+        fn submit(&mut self,_:&[i16]) {self.0+=1;}
+    }
+    let mut window=Window(0);
+    let mut sink=DropSink(0);
+    let mut o=options("",None);
+    o.no_log=true;
+    o.frames=2;
+    crate::run(&mut window,&Clock,Some(&mut sink),&o).unwrap();
+    assert_eq!((window.0, sink.0), (2, 2));
+}
+
+
+#[test]
+fn an_unwritable_file_is_an_error_and_a_failed_record_is_not_cleared() {
+    let mut same = options("", Some(temp("alias")));
+    same.record = same.log.clone();
+    assert!(crate::try_play(&same).is_err());
+    let bad = Some(std::env::temp_dir().to_string_lossy().to_string());
+    assert!(crate::try_play(&options("", bad.clone())).is_err());
+    let mut g = journaled();
+    g.records = Some(vec!["pending".to_string()]);
+    assert!(crate::keep_records(&mut g, &bad).is_err());
+    assert_eq!(g.records.unwrap(), ["pending"]);
+}
+
+#[test]
+fn the_player_can_confirm_a_story_by_seeing_it_once() {
+    let mut g = journaled();
+    let f = world::social::deed(world::Verb::Steal, PersonId(1), world::Ref::Person(PersonId(2)),
+        world::Thing::Coins(7), kernel::PlaceId(1), g.sim.now().day() as u32);
+    g.soc.minds.tell(PersonId(3), g.player, f, g.sim.now());
+    assert!(g.soc.minds.holds(g.player, &f).is_some());
+    assert!(!g.soc.minds.has_seen(g.player, &f));
+    g.witness(f, 0, None);
+    assert!(g.soc.minds.has_seen(g.player, &f));
+    let count = g.journal.len();
+    g.witness(f, 0, None);
+    assert_eq!(g.journal.len(), count);
+}
+
+#[test]
+fn simultaneous_shocks_keep_their_own_sources_when_retold() {
+    let mut g = journaled();
+    let at = g.player_tile();
+    let kind = sim::ShockKind::Fright;
+    let mut origins = vec![];
+    for incident in [18, 19] {
+        let shock = sim::Happening::Shock { kind, at, strength: kernel::Unit::HALF, incident };
+        origins.push(g.journal.happening(&shock, g.sim.world(), None).unwrap());
+    }
+    for (i, incident) in [18, 19].into_iter().enumerate() {
+        let news = sim::Happening::News { from: PersonId(1), to: PersonId(2), incident };
+        let told = g.journal.happening(&news, g.sim.world(), None).unwrap();
+        assert_eq!(log_of(&g).causes_of(told), [origins[i]]);
+    }
 }

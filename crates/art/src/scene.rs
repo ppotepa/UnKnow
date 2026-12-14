@@ -9,11 +9,8 @@ use crate::ground::{self, Ground};
 use crate::people::{self, Age, Build, BodyWear, Clothing, Facing, HairStyle, Held, HeadWear, Person};
 use crate::plants::{self, Plant};
 use crate::things::{self, Thing};
-use platform::{Frame, SCREEN_H, SCREEN_W};
+use platform::Frame;
 use present::{palette, ui, Canvas};
-
-const W: i32 = SCREEN_W as i32;
-const H: i32 = SCREEN_H as i32;
 
 /// Copies the visible pixels of a cell onto the canvas with its corner at (x, y).
 pub fn put(c: &mut Canvas, cell: &Cell, x: i32, y: i32) {
@@ -78,8 +75,9 @@ pub fn study_scene(frame: &mut Frame, size: i32, seed: u64, lines: &[String]) {
     palette::apply(&palette::PALETTES[0], frame);
     let mut c = Canvas::new(frame);
     c.clear(palette::VOID);
-    let view_h = H - panel_height(size);
-    let (cols, rows) = ((W + size - 1) / size, (view_h + size - 1) / size);
+    let (w, h) = c.size();
+    let view_h = h - panel_height(size);
+    let (cols, rows) = ((w + size - 1) / size, (view_h + size - 1) / size);
     for row in 0..rows {
         for col in 0..cols {
             let s = tile_seed(seed, col, row);
@@ -91,15 +89,16 @@ pub fn study_scene(frame: &mut Frame, size: i32, seed: u64, lines: &[String]) {
     }
     wild(&mut c, size, seed, rows);
     village(&mut c, size, seed);
-    c.fill(0, view_h, W, H - view_h, palette::VOID);
+    c.fill(0, view_h, w, h - view_h, palette::VOID);
     interface(&mut c, size, seed, view_h, lines);
 }
 
 /// Trees and bushes standing about outside the village corner, so the whole view has a world in it.
 fn wild(c: &mut Canvas, size: i32, seed: u64, rows: i32) {
+    let width = c.width();
     let (tw, th) = plants::cell_size(Plant::Tree, size);
     for row in 0..rows {
-        for col in 0..(W + size - 1) / size {
+        for col in 0..(width + size - 1) / size {
             let inside = (1..13).contains(&col) && row < 7;
             let r = tile_seed(seed, col + 200, row) % 40;
             if inside || r > 3 {
@@ -190,7 +189,8 @@ fn house(c: &mut Canvas, size: i32, seed: u64, at: &dyn Fn(i32, i32) -> (i32, i3
 
 /// The interface strip: a panel with the portrait of the woodcutter and some lines of text.
 fn interface(c: &mut Canvas, size: i32, seed: u64, y: i32, lines: &[String]) {
-    ui::panel(c, 0, y, W, H - y);
+    let (w, h) = c.size();
+    ui::panel(c, 0, y, w, h - y);
     let portrait = people::portrait(&woodcutter(), seed, 2 * size);
     put(c, &portrait, 6, y + 6);
     let mut ty = y + 8;
@@ -209,7 +209,7 @@ pub fn people_sheet(frame: &mut Frame, size: i32, seed: u64) {
     let (fw, fh) = people::figure_size(size);
     let block_w = fw + 2 * size + 8;
     let block_h = (2 * size).max(fh) + 8;
-    let across = (W / block_w).max(1);
+    let across = (c.width() / block_w).max(1);
     for i in 0..12 {
         let who = Person::from_seed(kernel::draw(seed, 92, i as u64, 0, 0));
         let (x, y) = (4 + (i % across) * block_w, 4 + (i / across) * block_h);

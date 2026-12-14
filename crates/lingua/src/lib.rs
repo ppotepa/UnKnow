@@ -20,6 +20,7 @@
 //! ```
 #![forbid(unsafe_code)]
 
+pub mod english;
 mod blur;
 mod compare;
 mod frame;

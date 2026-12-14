@@ -16,7 +16,7 @@ use crate::intent::Intent;
 pub fn threat(f: &Frame) -> u32 {
     let base = match f.verb {
         Verb::Attack => 100,
-        Verb::Kill if !matches!(f.patient, Ref::Beast(_)) => 100,
+        Verb::Kill if matches!(f.patient, Ref::Person(_) | Ref::Kind(_) | Ref::Someone) => 100,
         Verb::Ruin => 70,
         Verb::Steal => 60,
         Verb::Fright => 50,

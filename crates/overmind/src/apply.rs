@@ -7,11 +7,14 @@
 //! Goods and coins leave a holder only by that holder's own decision, or by
 //! the exact bargain the other side put on the table.
 
+use crate::affect::{self, AffectStore, Social};
 use crate::op::{Bond, Op, Strand};
 use crate::society::{Persona, Situation};
+use crate::trade::Deal;
 use crate::town::Town;
 use kernel::{GameTime, PersonId, Unit};
 use know::{Heard, Minds, Told};
+use talk::Act;
 use world::items::{Holdings, Kind};
 use world::{About, Belief, Evidence, Frame, Names, Tension};
 
@@ -40,6 +43,31 @@ pub struct Book<'a> {
     pub people: &'a mut [Persona],
     /// The town's common store, which anyone may give to and nobody takes from here.
     pub common: &'a mut Holdings,
+    /// Feelings and relation side fields, when the affect model is on.
+    pub affect: Option<&'a mut AffectStore>,
+}
+
+/// A social act done to `who`, felt by them and, at a quarter of the weight, by those in
+/// earshot of it. Does nothing while the affect model is off.
+fn feel(book: &mut Book, s: &Situation, who: PersonId, social: Social, by: Option<PersonId>, percent: u8) {
+    if book.affect.is_none() {
+        return;
+    }
+    let one = |book: &mut Book, p: PersonId, social: Social, percent: u8| {
+        if p.index() >= book.tension.len() || p.index() >= book.people.len() {
+            return;
+        }
+        let temper = book.people[p.index()].temperament;
+        let a = affect::social_appraisal(social, by, Unit::from_percent(percent));
+        if let Some(store) = book.affect.as_deref_mut() {
+            store.feel(book.minds, &temper, p, &a, by, &mut book.tension[p.index()]);
+        }
+    };
+    one(book, who, social, percent);
+    let witness = if social == Social::Gift { Social::Praise } else { social };
+    for &p in s.earshot.iter().filter(|p| **p != who && Some(**p) != by) {
+        one(book, p, witness, percent / 4);
+    }
 }
 
 /// How an operation fared.
@@ -115,6 +143,18 @@ fn party(who: PersonId, c: &Frame) -> bool {
     c.involves(who)
 }
 
+/// A separate transfer conflicts when it can alter either deal purse or either
+/// participant's count of the traded item.
+fn conflicts_with_deal(op: &Op, deal: Deal) -> bool {
+    match *op {
+        Op::Pay { from, to, .. } => [from, to].iter().any(|p| *p == deal.buyer || *p == deal.seller),
+        Op::Give { from, to, item, .. } if item == deal.item => [from, to].iter().any(|p| *p == deal.buyer || *p == deal.seller),
+        Op::Store { from, item, .. } if item == deal.item => from == deal.seller || from == deal.buyer,
+        Op::Take { who, item, .. } | Op::Use { who, item } if item == deal.item => who == deal.seller || who == deal.buyer,
+        _ => false,
+    }
+}
+
 /// True when `from` may state `claim`: they hold it, it is their own feeling,
 /// or they just said it aloud (or as much of it as a listener caught).
 fn may_state(minds: &Minds, s: &Situation, from: PersonId, claim: &Frame) -> bool {
@@ -129,20 +169,61 @@ pub fn apply(ops: &[Op], s: &Situation, book: &mut Book, now: GameTime) -> Vec<D
     let real = |p: PersonId| p.index() < people;
     let me = s.me;
     let mut out = Vec::with_capacity(ops.len());
+    let deal_transfer = s.deal.and_then(|deal| {
+        let give = Op::Give { from: deal.seller, to: deal.buyer, item: deal.item, n: deal.count };
+        let pay = Op::Pay { from: deal.buyer, to: deal.seller, n: deal.coins };
+        let give_at = ops.iter().position(|op| *op == give)?;
+        let pay_at = ops.iter().position(|op| *op == pay)?;
+        // A bargain cannot share its stock or either purse with other transfers
+        // in the same decision. This makes the preflight remain true until both
+        // legs have run, and rejects duplicate or interleaved payments.
+        let conflict = ops.iter().enumerate().any(|(i, op)| i != give_at && i != pay_at && conflicts_with_deal(op, deal));
+        let valid = deal.seller != deal.buyer
+            && deal.count != 0
+            && deal.seller.index() < book.goods.len()
+            && deal.buyer.index() < book.goods.len()
+            && real(deal.seller)
+            && real(deal.buyer)
+            && (s.mv.actor == deal.seller || s.mv.actor == deal.buyer)
+            && (s.mv.target == deal.seller || s.mv.target == deal.buyer)
+            && s.mv.actor != s.mv.target
+            && s.me == s.mv.target
+            && ops.iter().filter(|op| **op == give).count() == 1
+            && ops.iter().filter(|op| **op == pay).count() == 1
+            && !conflict
+            && give_at < pay_at
+            && pay_at < MAX_OPS
+            && book.goods[deal.seller.index()].count(deal.item) >= deal.count
+            && u16::MAX - book.goods[deal.buyer.index()].count(deal.item) >= deal.count
+            && book.goods[deal.buyer.index()].coins >= deal.coins
+            && u32::MAX - book.goods[deal.seller.index()].coins >= deal.coins;
+        valid.then_some((give_at, pay_at))
+    });
+    let has_deal = s.deal.is_some();
     // The payment for a bargain goes only after its goods changed hands.
     let mut handed = false;
     for (i, &op) in ops.iter().enumerate() {
-        let unpaid = matches!(op, Op::Pay { from, to, n } if s.deal.is_some_and(|d| d.buyer == from && d.seller == to && d.coins == n)) && !handed;
+        let bargain_give = matches!(op, Op::Give { from, to, item, n } if s.deal.is_some_and(|d| d.seller == from && d.buyer == to && d.item == item && d.count == n));
+        let bargain_pay = matches!(op, Op::Pay { from, to, n } if s.deal.is_some_and(|d| d.buyer == from && d.seller == to && d.coins == n));
+        let invalid_bargain = has_deal && deal_transfer.is_none() && (bargain_give || bargain_pay || s.deal.is_some_and(|d| conflicts_with_deal(&op, d)));
+        let unpaid = bargain_pay && (!handed || deal_transfer.is_none());
         let before = gauge(&op, book);
         let mut told = None;
-        let note = if i >= MAX_OPS || unpaid { Note::Dropped } else { carry(op, s, book, now, me, &real, &mut told) };
+        let mut applied_op = op;
+        let mut note = if i >= MAX_OPS || unpaid || invalid_bargain { Note::Dropped } else { carry(op, s, book, now, me, &real, &mut told) };
+        if i < MAX_OPS && has_deal && deal_transfer.is_none() {
+            if let Op::Say { act: Act::Accept, tone, topic } = op {
+                applied_op = Op::Say { act: Act::Refuse, tone, topic };
+                note = Note::Done;
+            }
+        }
         let change = match (before, note) {
             (_, Note::Dropped) => None,
             (Some(before), _) => gauge(&op, book).map(|after| Change { before, after }),
             _ => None,
         };
-        handed |= note == Note::Done && matches!(op, Op::Give { from, to, item, n } if s.deal.is_some_and(|d| d.seller == from && d.buyer == to && d.item == item && d.count == n));
-        out.push(Done { op, note, change, told });
+        handed |= note == Note::Done && bargain_give;
+        out.push(Done { op: applied_op, note, change, told });
     }
     out
 }
@@ -214,6 +295,9 @@ fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, re
                 return Note::Dropped;
             }
             book.goods[to.index()].add(item, n);
+            if !bargain {
+                feel(book, s, to, Social::Gift, Some(from), 50);
+            }
             Note::Done
         }
         Op::Pay { from, to, n } => {
@@ -223,6 +307,9 @@ fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, re
             }
             book.goods[from.index()].coins -= n;
             book.goods[to.index()].coins += n;
+            if !bargain && n > 0 {
+                feel(book, s, to, Social::Gift, Some(from), 50);
+            }
             Note::Done
         }
         Op::Wound { who, by } => {
@@ -233,6 +320,8 @@ fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, re
             // A wound leaves the person standing: health never falls below one.
             let h = &mut book.health[who.index()];
             *h = h.saturating_sub(cut).max(1);
+            // A wound is a loss, scaled by how deep it is; nobody is named as its author.
+            feel(book, s, who, Social::Loss, None, (cut as u16 * 100 / MAX_WOUND as u16).clamp(10, 100) as u8);
             noted(cut != by)
         }
         Op::Take { who, item, n } => {

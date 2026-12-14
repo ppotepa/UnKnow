@@ -8,7 +8,7 @@ use kernel::{decay_toward, draw, draw_below, GameTime, Hash64, PersonId, PlaceId
 use overmind::{Persona, Society};
 use platform::Key;
 use sim::{Facing, Happening, ShockKind, Sim};
-use voice::{Cue, Occasion, RuleVoice, Voice};
+use voice::{Cue, Occasion, RuleVoice};
 use world::items::{stock_for, Item};
 use world::{Belief, Evidence, Feeling, Frame, Look, Params, PlaceKind, Pos, Sheet, Skill, Temperament, Tension, Tile};
 
@@ -46,6 +46,8 @@ pub enum Target {
 pub enum Offer {
     Talk,
     Trade,
+    /// Listen to a group conversation at the player's current place.
+    Listen,
     /// Give a cut of meat to the person.
     Give,
     /// Give all the meat the player carries to the town's common store.
@@ -63,6 +65,7 @@ impl Offer {
         match self {
             Offer::Talk => "Talk",
             Offer::Trade => "Trade",
+            Offer::Listen => "Listen to the conversation",
             Offer::Give => "Give a cut of meat",
             Offer::Stores => "Give your meat to the stores",
             Offer::Read => "Read",
@@ -104,6 +107,8 @@ pub struct Game {
     /// Game seconds per frame.
     pub pace: u32,
     pub overlay: bool,
+    /// Whether the hints show. Not part of the game's state, so not in the hash.
+    pub(crate) hints_on: bool,
     pub bubbles: Vec<Bubble>,
     /// The people of the town as the Overmind sees them, the player last.
     pub soc: Society,
@@ -113,17 +118,23 @@ pub struct Game {
     /// The game minute up to which the player's tension has faded.
     faded: GameTime,
     pub offer: Option<OfferMenu>,
-    /// The inventory screen, open with its cursor.
-    pub inv: Option<usize>,
-    /// The section of the player's book that is open, and its scroll.
+    /// The section of the player's book that is open in the side.
     pub book: crate::book::Book,
     /// What the player knows of the people of the town.
     pub known: crate::known::Known,
     /// The mouse pointer and the walk a click began.
     pub pointer: crate::pointer::Pointer,
+    /// Where the world and the side are drawn in the frame.
+    pub(crate) screen: crate::screen::Screen,
     pub conv: Option<Conversation>,
+    /// Group utterances the player actually heard, retained for the transcript.
+    pub(crate) group_lines: Vec<crate::group_conversation::GroupLine>,
+    /// A passive listen returns to play so the town clock can keep moving.
+    pub(crate) listening_group: Option<u32>,
     /// Overhearers, with the frame their mark goes.
     pub marks: Vec<(PersonId, u64)>,
+    /// The talks between townspeople in view, and what the player overheard of them.
+    pub hearing: crate::bubbles::Hearing,
     /// Every operation carried out, in its spelling, until the caller takes it.
     pub log: Vec<String>,
     voice: RuleVoice,
@@ -136,8 +147,11 @@ pub struct Game {
     /// The notice board on the square, and the board screen's cursor when it is open.
     pub board: crate::board::Board,
     pub reading: Option<usize>,
+    /// The section of the board open on its screen, by its place in `town::Section::ALL`.
+    pub board_tab: usize,
     /// The social life of the town: talk, news, the board's entries and each person's intents.
     pub life: town::Life,
+    pub(crate) winter: Option<crate::ending::Session>,
     /// The beasts of the wild.
     pub beasts: Vec<crate::wild::Creature>,
     /// The kill the player is carrying home, until the given time.
@@ -155,8 +169,20 @@ pub struct Game {
     pub records: Option<Vec<String>>,
     /// The chronicle of the session, written through `jot.rs`.
     pub journal: crate::journal::Journal,
-    /// The events of happenings at the front of `happenings` written already.
-    pre: Vec<Option<kernel::EventId>>,
+    /// False before arrival and during unconscious recovery.
+    pub(crate) observing: bool,
+    /// What the character heard, said, read and saw. In no hash; no rule reads it.
+    pub(crate) lines: crate::lines::Lines,
+    /// What the chat in the side keeps between frames. In no hash.
+    pub(crate) side: crate::side::ChatState,
+    /// Who holds the keys while the side is shown, and the book's cursor. In no hash.
+    pub(crate) focus: crate::focus::Focus,
+    /// The teaching mode's cards and the last frame's snapshot. In no hash; no rule reads it.
+    pub(crate) teach: crate::hints::Teach,
+    /// The free line of the chat: its text, whether it exists and what the town heard. In no hash.
+    pub(crate) say: crate::side::say::State,
+    /// The research panel (`--research`): None in player mode. Reads state only; in no hash.
+    pub(crate) research: Option<crate::side::research::Research>,
 }
 
 /// Where the player's tension settles when nothing happens.
@@ -172,6 +198,12 @@ fn player_persona() -> Persona {
 }
 
 impl Game {
+    /// Turns research mode on (`--research`): the panel of the side. Call it after the minds and
+    /// the affect model are set up, so that the panel reads their shape.
+    pub fn enable_research(&mut self) {
+        self.research = Some(crate::side::research::Research::new(self));
+    }
+
     #[cfg_attr(not(test), allow(dead_code))]
     pub fn new(params: &Params, tile: i32) -> Self {
         Game::start(params, tile, crate::journal::Journal::off())
@@ -216,12 +248,15 @@ impl Game {
             player_tension: PLAYER_REST,
             faded: sim.now(),
             offer: None,
-            inv: None,
             book: crate::book::Book::default(),
             known: crate::known::Known::default(),
             pointer: crate::pointer::Pointer::default(),
+            screen: crate::screen::Screen::split(),
             conv: None,
+            group_lines: Vec::new(),
+            listening_group: None,
             marks: Vec::new(),
+            hearing: Default::default(),
             log: Vec::new(),
             sim,
             tile,
@@ -233,6 +268,7 @@ impl Game {
             age: 0,
             pace: 1,
             overlay: false,
+            hints_on: true,
             bubbles: Vec::new(),
             voice: RuleVoice,
             held: [false; 4],
@@ -241,7 +277,9 @@ impl Game {
             happenings: Vec::new(),
             board,
             reading: None,
+            board_tab: 0,
             life,
+            winter: None,
             beasts,
             carrying: None,
             ended: None,
@@ -251,14 +289,21 @@ impl Game {
             outside: (0, 0),
             records: None,
             journal,
-            pre: Vec::new(),
+            observing: false,
+            lines: crate::lines::Lines::new(),
+            side: crate::side::ChatState::default(),
+            focus: crate::focus::Focus::default(),
+            teach: crate::hints::Teach::default(),
+            say: crate::side::say::State::default(),
+            research: None,
         };
         game.jot_run();
         // What the simulation reported as it began, such as the trouble, is
         // written before the first morning.
         game.prejot();
-        game.sim.set_player(start);
         game.morning();
+        game.sim.set_player(start);
+        game.observing = true;
         game
     }
 
@@ -359,17 +404,20 @@ impl Game {
         let mut list = match target {
             Target::Person(p) if self.is_keeper(p) => vec![Offer::Talk, Offer::Trade],
             Target::Person(_) => vec![Offer::Talk],
-            Target::Board => return vec![Offer::Read],
-            Target::Beast(_) => return vec![Offer::Strike],
-            Target::Exit => return vec![Offer::Leave],
-            Target::Door(id) if self.sim.world().place(id).kind == PlaceKind::Home && !self.invited(id) => return vec![Offer::Intrude],
-            Target::Door(_) => return vec![Offer::Enter],
-            Target::Stall(_) => return vec![Offer::Trade],
+            Target::Board => vec![Offer::Read],
+            Target::Beast(_) => vec![Offer::Strike],
+            Target::Exit => vec![Offer::Leave],
+            Target::Door(id) if self.sim.world().place(id).kind == PlaceKind::Home && !self.invited(id) => vec![Offer::Intrude],
+            Target::Door(_) => vec![Offer::Enter],
+            Target::Stall(_) => vec![Offer::Trade],
             Target::Store(_) if self.keeper(target).is_some() => vec![Offer::Enter, Offer::Trade],
             Target::Store(_) => vec![Offer::Enter],
         };
         if meat {
             self.meat_offers(target, &mut list);
+        }
+        if self.group_conversation_here().is_some() {
+            list.push(Offer::Listen);
         }
         list
     }
@@ -419,42 +467,105 @@ impl Game {
             self.stop_walk();
         }
         let event = if down { self.key_begin(key) } else { None };
-        if event.is_some() && matches!(key, Key::Up | Key::Down | Key::Left | Key::Right) {
+        if event.is_some() && matches!(key.plain(), Key::Up | Key::Down | Key::Left | Key::Right) {
             self.pushed = event;
         }
         self.key_inner(key, down);
+        // A talk that opened or closed moves the keys to or from the composer (side/composer.rs).
+        crate::side::composer::sync(self);
         self.journal.close(event);
     }
 
     fn key_inner(&mut self, key: Key, down: bool) {
-        // While a menu or a talk is open, arrows move its cursor instead of the player.
-        if self.busy() {
+        // While the free line has the keys, they are its own (side/say.rs).
+        if crate::side::say::key(self, key, down) {
+            return;
+        }
+        // While a talk is in the side, Tab and the chat's keys are the side's; the rest go to the talk.
+        if crate::side::composer::key(self, key, down) {
+            return;
+        }
+        if key == Key::Hints {
             if down {
-                self.press(key);
+                self.hints_on = !self.hints_on;
             }
             return;
         }
-        let slot = match key {
-            Key::Up => 0,
-            Key::Down => 1,
-            Key::Left => 2,
-            Key::Right => 3,
-            _ => {
-                if down {
-                    self.press(key);
-                }
-                return;
-            }
-        };
-        self.held[slot] = down;
+        if !self.busy() {
+            return self.key_side(key, down);
+        }
+        // A list of offers, a talk, a window or the register has the keys: the arrows (and
+        // W, A, S, D) move its cursor, E or Enter chooses, Esc goes back.
+        if down && !matches!(key, Key::Talk | Key::Page(_)) {
+            self.press(key.plain());
+        }
     }
 
-    /// True while a menu, a talk, the inventory or the board is open.
+    /// T opens a talk with the nearest person.
+    fn talk_to_nearest(&mut self) {
+        if let Some(who) = self.nearest() {
+            self.held = [false; 4];
+            self.walked = 0;
+            self.bubbles.retain(|b| b.who != who);
+            self.begin_talk(who);
+        }
+    }
+
+    /// A key while nothing is open over the world: W, A, S, D walk, the arrows move the
+    /// side's cursor and the book lives in the side (`focus.rs`).
+    fn key_side(&mut self, key: Key, down: bool) {
+        use crate::focus::{Holder, Outcome};
+        if let Some(slot) = crate::focus::walk_slot(key) {
+            if !down {
+                self.held[slot] = false;
+            } else if let Outcome::Walk(slot) = self.focus.press(key, self.conv.is_some()) {
+                self.held[slot] = true;
+            }
+            return;
+        }
+        if !down {
+            return;
+        }
+        match key {
+            Key::Talk => return self.talk_to_nearest(),
+            // In the demo, Tab opens the winter register as it always has.
+            Key::Menu if self.winter.is_some() => return self.press(key),
+            _ => {}
+        }
+        match self.focus.press(key, self.conv.is_some()) {
+            Outcome::Pass => self.press(key.plain()),
+            Outcome::Page(n) => crate::side::open_page(self, n),
+            // Tab from the world to the free line.
+            Outcome::Focus(Holder::Composer) if !crate::side::composer::talking(self) => self.say.line = true,
+            Outcome::Cursor(Holder::Book, k) => crate::side::book_cursor(self, k),
+            Outcome::Cursor(Holder::Chat, k) => crate::side::chat_cursor(self, k),
+            Outcome::Confirm(Holder::Book) => crate::side::book_confirm(self),
+            Outcome::Confirm(Holder::Chat) => crate::side::chat_confirm(self),
+            _ => {}
+        }
+    }
+
+    /// The book's section for a page key: 0 self, 1 things, 2 people, 3 requests, 4 journal.
+    pub(crate) fn page_section(page: u8) -> usize {
+        match page {
+            0 => 1,
+            1 => 0,
+            2 => 4,
+            3 => 2,
+            _ => 3,
+        }
+    }
+
+    /// True while a list of offers, a talk, the register or the board is open.
     pub fn busy(&self) -> bool {
-        self.offer.is_some() || self.conv.is_some() || self.inv.is_some() || self.reading.is_some()
+        self.winter_cursor().is_some() || self.offer.is_some() || self.conv.is_some() || self.reading.is_some()
     }
 
     pub(crate) fn press(&mut self, key: Key) {
+        if self.winter_cursor().is_some() {
+            self.winter_key(key);
+            return;
+        }
         if self.reading.is_some() {
             self.board_key(key);
             return;
@@ -467,17 +578,20 @@ impl Game {
             self.offer_key(key);
             return;
         }
-        if self.inv.is_some() {
-            self.book_key(key);
-            return;
-        }
         match key {
+            // In the demo, Tab opens the winter register again.
             Key::Menu => {
-                self.held = [false; 4];
-                self.walked = 0;
-                self.inv = Some(0);
+                if let Some(w) = &mut self.winter {
+                    self.held = [false; 4];
+                    self.walked = 0;
+                    w.cursor = Some(0);
+                }
             }
             Key::Confirm => {
+                // Acting on a table, counter or shelf with nobody and nothing else in reach.
+                if self.target().is_none() && crate::side::say::act_on_furniture(self) {
+                    return;
+                }
                 if let Some(target) = self.target() {
                     self.held = [false; 4];
                     self.walked = 0;
@@ -510,6 +624,11 @@ impl Game {
                     (Target::Person(who), Offer::Talk) => {
                         self.bubbles.retain(|b| b.who != who);
                         self.begin_talk(who);
+                    }
+                    (_, Offer::Listen) => {
+                        if let Some((id, _)) = self.group_conversation_here() {
+                            self.begin_group_conversation(id);
+                        }
                     }
                     (_, Offer::Trade) => {
                         if let Some(who) = self.keeper(target) {
@@ -551,8 +670,10 @@ impl Game {
         let draw = know::Draw { seed, who: self.player, salt: now.0 };
         let took = self.soc.minds.muffled(&claim, steps.saturating_sub(reach), senses, draw, now.day() as u32);
         let belief = Belief { claim: took, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
-        if self.soc.minds.holds(self.player, &took).is_none() {
+        if !self.soc.minds.has_seen(self.player, &took) {
             self.soc.minds.absorb(self.player, belief);
+            let seen = overmind::spell_frame(&took, &self.mind_names());
+            self.note_line(crate::lines::Thread::Here, crate::lines::Source::Saw, None, seen, Some(took));
             self.jot_learnt(self.player, &took, "saw", &[event]);
         }
     }
@@ -580,7 +701,7 @@ impl Game {
     }
 
     /// Words a moment for one person through the voice.
-    fn line(&mut self, who: PersonId, other: Option<PersonId>, occasion: Occasion) -> String {
+    fn line(&mut self, who: PersonId, other: Option<PersonId>, occasion: Occasion) -> (String, bool) {
         let world = self.sim.world();
         let now = self.sim.now();
         let cue = Cue {
@@ -594,7 +715,7 @@ impl Game {
             other: other.map(|o| world.person(o)),
             salt: draw(world.params.seed, stream::VOICE, who.index() as u64, self.age, now.0),
         };
-        self.voice.say(&cue)
+        self.voice.line_named(&cue)
     }
 
     pub(crate) fn blocked(&self, x: i32, y: i32) -> bool {
@@ -693,21 +814,24 @@ impl Game {
         // Bubbles of people standing together would cover each other, so one speaks at a time.
         let at = self.tile_of(who);
         let crowded = self.bubbles.iter().any(|b| b.who == who || self.tile_of(b.who).steps_to(at) < 6);
-        self.hears(who) && self.bubbles.len() < 4 && !crowded
+        self.hears(who) && self.bubbles.len() < 4 && !crowded && !self.talking_near(who)
     }
 
     fn say(&mut self, who: PersonId, other: Option<PersonId>, occasion: Occasion) {
-        if self.room_to_speak(who) {
-            let text = self.line(who, other, occasion);
-            self.hear_text(&text, crate::known::How::Overheard, false);
-            self.bubbles.push(Bubble { who, text, until: self.age + BUBBLE_FRAMES });
+        if self.hears(who) {
+            let (text, named) = self.line(who, other, occasion);
+            self.say_line(who, text, other.filter(|_| named));
         }
     }
 
-    /// A bubble with given words.
-    fn say_line(&mut self, who: PersonId, text: String) {
+    /// The limit on drawn bubbles cannot hide an audible name from memory.
+    fn say_line(&mut self, who: PersonId, text: String, named: Option<PersonId>) {
+        if !self.hears(who) { return; }
+        if let Some(person) = named {
+            self.hear_name(person, crate::known::How::Overheard, false);
+        }
+        self.note_line(crate::lines::Thread::Here, crate::lines::Source::Heard, Some(who), text.clone(), None);
         if self.room_to_speak(who) {
-            self.hear_text(&text, crate::known::How::Overheard, false);
             self.bubbles.push(Bubble { who, text, until: self.age + BUBBLE_FRAMES });
         }
     }
@@ -716,16 +840,20 @@ impl Game {
     /// one who stands well above them by name; news from a heeded teller is
     /// repeated aloud by the listener, naming the teller.
     fn chat(&mut self, a: PersonId, b: PersonId, told: Option<Frame>) {
+        // A telling in view has its own bubble.
+        if self.talked_now(a, b) {
+            return;
+        }
         let (sa, sb) = (self.soc.standing_of(a), self.soc.standing_of(b));
         let (low, high) = if sb < sa { (b, a) } else { (a, b) };
         if let Some(claim) = told.filter(|_| sa >= crate::board::HIGH) {
             let words = self.repeat(b, a, claim);
-            return self.say_line(b, words);
+            return self.say_line(b, words, Some(a));
         }
         if sa.abs_diff(sb) >= 25 {
             let seed = draw(self.sim.world().params.seed, stream::VOICE, low.0 as u64, high.0 as u64, self.sim.now().0);
             let words = phrase::greet_up(&self.names().short(high), seed);
-            return self.say_line(low, words);
+            return self.say_line(low, words, Some(high));
         }
         self.say(low, Some(high), Occasion::Chat);
     }
@@ -741,50 +869,39 @@ impl Game {
 
     /// Advances the session by one frame.
     pub fn step(&mut self) {
+        if self.winter_finished() { return; }
         self.age += 1;
         self.refresh_known();
-        // The world waits while the player chooses, talks or looks at their things.
-        if self.busy() {
-            return;
-        }
-        self.follow_route();
-        let before = self.player_tile();
-        self.walk();
-        if self.player_tile() != before && self.room.is_none() {
-            self.sim.set_player(self.player_tile());
-        }
-        self.sim.advance(self.pace);
-        crate::room::roam(self);
-        self.fade();
-        let now = self.sim.now();
-        if now.day() > self.board.day && now.hour() >= 6 {
-            self.morning();
-        }
-        self.carry_home();
-
-        let mut happenings = std::mem::take(&mut self.happenings);
-        self.sim.drain_timed(&mut happenings);
-        let pre = std::mem::take(&mut self.pre);
-        for (k, timed) in happenings.drain(..).enumerate() {
-            let event = match pre.get(k) {
-                Some(&written) => written,
-                None => self.jot_happening(&timed),
-            };
-            let happening = timed.what;
-            self.learn_from(happening, event);
-            let told = self.town_step(&timed, event);
-            match happening {
-                Happening::Talk { a, b, heated: true } => self.say(a, Some(b), Occasion::Quarrel),
-                Happening::Talk { a, b, heated: false } => self.chat(a, b, told),
-                Happening::Startle { who } => self.say(who, None, Occasion::Startled),
-                // People's reactions to an incident arrive as their own happenings.
-                Happening::News { from, to } => self.say(from, Some(to), Occasion::Rumour),
-                // An incident shows through the people it startles.
-                _ => {}
+        crate::hints::check(self);
+        // A talk that ended, or that the bell cut short, lets the person addressed go.
+        self.keep_talk();
+        // The world waits while the player chooses or looks at their things. While a talk
+        // is open it goes on at the talk's pace and the player stands (packet LIVE).
+        let talking = self.busy();
+        if talking {
+            if !self.talk_due() {
+                return;
+            }
+        } else {
+            self.follow_route();
+            let before = self.player_tile();
+            self.walk();
+            if self.player_tile() != before && self.room.is_none() {
+                self.sim.set_player(self.player_tile());
             }
         }
-        self.happenings = happenings;
-        self.town_tick();
+        self.keep_group_reach();
+        self.hear_step();
+        if !town::advance(self, if talking { 1 } else { self.pace }) { return; }
+        if talking {
+            self.watch_talk();
+        }
+        crate::room::roam(self);
+        self.keep_group_reach();
+        self.carry_home();
+        self.hear_step();
+        self.neighbour_approach();
+        crate::side::say::pulse(self);
 
         if self.age.is_multiple_of(PASSING_EVERY) {
             let near: Vec<PersonId> = (0..self.sim.bodies().len() as u32)
@@ -805,20 +922,41 @@ impl Game {
         }
     }
 
-    /// Writes what the simulation reported so far, at its own times, before
-    /// anything the game does next; the game takes it up at its next step as
-    /// usual. Called after time jumps, so that the chronicle stays in order.
+    /// Advance the town without letting an absent or unconscious player observe it.
+    pub(crate) fn catch_up_town(&mut self, seconds: u32) -> bool {
+        self.observing = false;
+        self.sim.clear_player();
+        let finished = town::advance(self, seconds);
+        self.sim.set_player(self.spot());
+        self.observing = true;
+        finished
+    }
+
+    /// Resolve pending events before any later change of context.
     pub(crate) fn prejot(&mut self) {
-        if !self.journal.on {
-            return;
-        }
-        let from = self.happenings.len();
-        self.sim.drain_timed(&mut self.happenings);
-        for k in from..self.happenings.len() {
-            let timed = self.happenings[k];
+        let mut happenings = std::mem::take(&mut self.happenings);
+        self.sim.drain_timed(&mut happenings);
+        for timed in happenings.drain(..) {
             let event = self.jot_happening(&timed);
-            self.pre.push(event);
+            if self.observing {
+                self.learn_from(timed.what, event);
+            }
+            let told = self.town_step(&timed, event);
+            if !self.observing {
+                continue;
+            }
+            match timed.what {
+                Happening::Talk { a, b, heated: true } => self.say(a, Some(b), Occasion::Quarrel),
+                Happening::Talk { a, b, heated: false } => match told {
+                    Some((speaker, claim)) => self.chat(speaker, if speaker == a { b } else { a }, Some(claim)),
+                    None => self.chat(a, b, None),
+                },
+                Happening::Startle { who } => self.say(who, None, Occasion::Startled),
+                Happening::News { from, to, .. } => self.say(from, Some(to), Occasion::Rumour),
+                _ => {}
+            }
         }
+        self.happenings = happenings;
     }
 
     /// The player's tension settles toward rest with time, a game minute at a time,
@@ -841,14 +979,54 @@ impl Game {
     #[cfg_attr(not(test), allow(dead_code))]
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
-        h.u64(self.sim.hash()).u64(self.soc.hash()).i32(self.x).i32(self.y).u64(self.age);
+        h.bytes(b"session-v3").u64(town::domain_hash(&self.sim, &self.soc, &self.life, &self.board)).i32(self.x).i32(self.y).u64(self.age);
+        h.u32(self.pace).i32(self.tile).u8(self.facing as u8).u8(self.running as u8).u64(self.faded.0);
+        for key in self.held { h.u8(key as u8); }
+        // The word before the board's cursor held the old full-screen book's cursor (shut:
+        // u64::MAX) and the last word its scroll (0). Both stay as constants, so that the
+        // digests of the baseline are unchanged.
+        h.u64(u64::MAX).u64(self.reading.map_or(u64::MAX, |v| v as u64));
+        h.u64(self.board_tab as u64).u64(self.book.section as u64).u64(0);
+        h.u8(self.offer.is_some() as u8);
+        if let Some(menu) = &self.offer {
+            h.u64(menu.cursor as u64);
+            match menu.target {
+                Target::Person(p) => h.u8(0).u32(p.0),
+                Target::Stall(p) => h.u8(1).i32(p.x).i32(p.y),
+                Target::Store(p) => h.u8(2).u32(p.0),
+                Target::Board => h.u8(3),
+                Target::Beast(k) => h.u8(4).u64(k as u64),
+                Target::Door(p) => h.u8(5).u32(p.0),
+                Target::Exit => h.u8(6),
+            };
+        }
         let t = self.player_tension;
         h.u16(t.anxiety.0).u16(t.irritability.0).u16(t.suspicion.0);
+        h.u8(self.conv.is_some() as u8);
         if let Some(c) = &self.conv {
-            h.u32(c.who.0).u8(c.talk.exchanges()).bytes(c.line.as_bytes());
+            h.u32(c.who.0).u8(c.stage as u8).u64(c.cursor as u64).u64(c.group as u64);
+            h.u8(c.act as u8).u8(c.trade as u8).u8(c.town as u8).u32(c.request.unwrap_or(u32::MAX));
+            h.u32(c.group_id.unwrap_or(u32::MAX))
+                .u32(c.group_target.map_or(u32::MAX, |p| p.0))
+                .u8(c.group_claim.is_some() as u8);
+            if let Some(claim) = c.group_claim { claim.hash_into(&mut h); }
+            h.u8(c.reply.map_or(u8::MAX, |a| a as u8)).u8(c.topic.is_some() as u8);
+            if let Some(f) = c.topic { f.hash_into(&mut h); }
+            c.talk.hash_into(&mut h);
+            h.u8(c.deal.is_some() as u8);
+            if let Some(d) = c.deal {
+                h.u32(d.seller.0).u32(d.buyer.0).u8(d.item as u8).u32(d.count as u32).u32(d.coins);
+            }
+            h.bytes(c.line.as_bytes()).bytes(c.said.as_bytes());
+        }
+        h.u32(self.listening_group.unwrap_or(u32::MAX)).u32(self.group_lines.len() as u32);
+        for line in &self.group_lines {
+            h.u32(line.id).u32(line.from.0).u32(line.to.0).u8(line.private as u8)
+                .bytes(line.text.as_bytes());
+            line.claim.hash_into(&mut h);
         }
         for b in &self.bubbles {
-            h.u32(b.who.index() as u32).bytes(b.text.as_bytes());
+            h.u32(b.who.index() as u32).u64(b.until).bytes(b.text.as_bytes());
         }
         for n in &self.board.notes {
             h.bytes(n.text.as_bytes()).u8(n.read as u8);
@@ -858,9 +1036,33 @@ impl Game {
         }
         h.u32(self.strikes).u32(self.ended.unwrap_or(u32::MAX)).u8(self.carrying.is_some() as u8);
         h.u32(self.room_place().map_or(u32::MAX, |p| p.0));
-        h.u64(self.life.hash());
+        if let Some((deed, until)) = self.carrying {
+            deed.claim().hash_into(&mut h);
+            h.i32(deed.at.x).i32(deed.at.y).u64(until.0);
+        }
+        h.i32(self.outside.0).i32(self.outside.1);
+        if let Some(room) = &self.room {
+            for pos in &room.spots { h.i32(pos.x).i32(pos.y); }
+        }
+        self.known.hash_into(&mut h);
+        h.u64(self.board.size as u64);
+        h.u64(self.sim.pending_hash());
+        self.pointer.hash_into(&mut h);
+        self.hearing.hash_into(&mut h);
+        if let Some(w) = &self.winter { w.hash_into(&mut h); }
         h.finish()
     }
+}
+
+impl town::Timeline for Game {
+    fn simulation(&mut self) -> &mut sim::Sim { &mut self.sim }
+    fn resolve(&mut self) { self.prejot(); }
+    fn minute(&mut self) {
+        self.fade();
+        self.town_tick();
+    }
+    fn morning(&mut self) { Game::morning(self); }
+    fn paused(&mut self) -> bool { self.winter_pause() }
 }
 
 #[cfg(test)]
@@ -871,14 +1073,14 @@ mod tests {
     fn play(seed: u64) -> Game {
         let mut g = Game::new(&Params { seed, ..Params::default() }, 32);
         let script = [
-            (Key::Right, 90),
-            (Key::Down, 60),
+            (Key::WalkRight, 90),
+            (Key::WalkDown, 60),
             (Key::Dev4, 400),
             (Key::Dev3, 200),
-            (Key::Left, 120),
+            (Key::WalkLeft, 120),
             (Key::Confirm, 30),
             (Key::Cancel, 30),
-            (Key::Up, 90),
+            (Key::WalkUp, 90),
         ];
         for (key, frames) in script {
             g.key(key, true);
@@ -888,6 +1090,72 @@ mod tests {
             g.key(key, false);
         }
         g
+    }
+
+    fn hold_for(g: &mut Game, key: Key, frames: u32) {
+        g.key(key, true);
+        for _ in 0..frames {
+            g.step();
+        }
+        g.key(key, false);
+    }
+
+    #[test]
+    fn w_a_s_d_walk_and_the_arrows_do_not() {
+        for (letter, arrow) in [(Key::WalkRight, Key::Right), (Key::WalkLeft, Key::Left), (Key::WalkUp, Key::Up), (Key::WalkDown, Key::Down)] {
+            let (mut a, mut b) = (Game::new(&Params::default(), 32), Game::new(&Params::default(), 32));
+            let start = (a.x, a.y);
+            hold_for(&mut a, letter, 20);
+            hold_for(&mut b, arrow, 20);
+            assert_eq!((b.x, b.y), start, "{arrow:?} walked");
+            if letter == Key::WalkRight {
+                assert_ne!((a.x, a.y), start, "the player did not move");
+            }
+        }
+    }
+
+    #[test]
+    fn t_talks_to_a_person_in_reach_and_does_nothing_otherwise() {
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        g.sim.advance(6 * 3600);
+        let who = (0..g.sim.bodies().len() as u32).map(PersonId).find(|p| g.sim.bodies()[p.index()].inside.is_none() && g.with_player(*p)).expect("somebody outdoors");
+        (g.x, g.y) = g.feet(who);
+        assert_eq!(g.nearest(), Some(who));
+        g.key(Key::Talk, true);
+        g.key(Key::Talk, false);
+        assert!(g.conv.is_some(), "no talk opened");
+
+        let mut alone = Game::new(&Params::default(), 32);
+        assert!(alone.nearest().is_none());
+        let mut waited = Game::new(&Params::default(), 32);
+        alone.key(Key::Talk, true);
+        alone.key(Key::Talk, false);
+        for _ in 0..10 {
+            alone.step();
+            waited.step();
+        }
+        assert!(alone.conv.is_none());
+        assert_eq!(alone.hash(), waited.hash());
+    }
+
+    #[test]
+    fn p_opens_the_people_page_and_h_toggles_hints_without_touching_the_hash() {
+        let mut g = Game::new(&Params::default(), 32);
+        let before = g.hash();
+        g.key(Key::Hints, true);
+        g.key(Key::Hints, false);
+        assert!(!g.hints_on);
+        assert_eq!(g.hash(), before);
+        g.key(Key::Hints, true);
+        assert!(g.hints_on);
+        g.key(Key::Page(2), true);
+        g.key(Key::Page(2), false);
+        assert_eq!(g.focus.holder(), crate::focus::Holder::Book);
+        assert_eq!(crate::book::SECTIONS[g.book.section], "People");
+        g.key(Key::Page(3), true);
+        assert_eq!(crate::book::SECTIONS[g.book.section], "Requests");
+        g.key(Key::Cancel, true);
+        assert_eq!(g.focus.holder(), crate::focus::Holder::World);
     }
 
     #[test]
@@ -923,7 +1191,7 @@ mod tests {
 
     /// The demo town at noon.
     fn noon() -> Game {
-        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16 }, 32);
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
         g.sim.advance(6 * 3600);
         g
     }
@@ -1027,10 +1295,10 @@ mod stranger {
     fn tally(kind: u8, tone: Tone, seeds: u64) -> [u32; 4] {
         let mut out = [0u32; 4];
         for seed in 1..=seeds {
-            let n = Game::new(&Params { seed, size: 44, people: 16 }, 32).sim.bodies().len();
+            let n = Game::new(&Params { seed, size: 44, people: 16, ..Params::default() }, 32).sim.bodies().len();
             for who in 0..n as u32 {
                 let who = PersonId(who);
-                let mut g = Game::new(&Params { seed, size: 44, people: 16 }, 32);
+                let mut g = Game::new(&Params { seed, size: 44, people: 16, ..Params::default() }, 32);
                 g.sim.advance(6 * 3600);
                 // A true deed the listener does not hold, from someone else's own memory.
                 let deed = (0..n as u32).flat_map(|q| g.soc.minds.beliefs(PersonId(q)).to_vec()).map(|b| b.claim)

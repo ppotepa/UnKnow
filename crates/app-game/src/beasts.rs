@@ -1,16 +1,10 @@
-//! Drawings made by code for this stage: the beasts of the wild, the notice
-//! board on the square, and the board's own screen. Each beast and the board
-//! are rows of rectangles at the tile's unit, in the manner of the people.
+//! Drawings made by code for this stage: the beasts of the wild and the notice
+//! board on the square. Each beast and the board are rows of rectangles at the
+//! tile's unit, in the manner of the people.
 
-use crate::game::Game;
 use overmind::Beast;
-use platform::{SCREEN_H, SCREEN_W};
 use present::canvas::Canvas;
 use present::palette as pal;
-use present::ui;
-
-const W: i32 = SCREEN_W as i32;
-const H: i32 = SCREEN_H as i32;
 
 /// The title of a beast's menu.
 pub fn title(b: Beast) -> &'static str {
@@ -86,44 +80,4 @@ pub fn board_post(c: &mut Canvas, x: i32, y: i32, t: i32) {
         let width = [8, 6, 7][row as usize];
         c.fill(x + 4 * u, base - 16 * u + row * 2 * u, width * u, u.max(1), pal::INK);
     }
-}
-
-/// The board read close: every entry, the cursor, and which have been read.
-pub fn board_screen(c: &mut Canvas, g: &Game) {
-    let cursor = g.reading.unwrap_or(0);
-    c.clear(pal::SHADE);
-    ui::panel(c, 8, 8, W - 16, H - 16);
-    let now = g.sim.now();
-    let title = format!("Notice board of {}", g.sim.world().name);
-    c.text(24, 20, &title, pal::INK, 2);
-    c.text(24, 42, &format!("Written this morning, day {}.", now.day() + 1), pal::SHADE, 1);
-    // Every entry wraps by words; the list starts late enough for the cursor entry to show.
-    let cells: Vec<Vec<String>> = g.board.notes.iter().map(|n| ui::wrap(&n.text, W - 96)).collect();
-    let height = |i: usize| cells[i].len() as i32 * 12 + 10;
-    let room = H - 60 - 54;
-    let mut first = 0;
-    while first < cursor.min(cells.len().saturating_sub(1)) && (first..=cursor).map(height).sum::<i32>() > room {
-        first += 1;
-    }
-    let mut y = 60;
-    for (i, note) in g.board.notes.iter().enumerate().skip(first) {
-        if y + height(i) > 60 + room {
-            break;
-        }
-        let h = height(i) - 4;
-        if i == cursor {
-            c.fill(20, y - 3, W - 40, h, pal::ACCENT);
-        }
-        let ink = if i == cursor { pal::PAPER } else { pal::INK };
-        c.text(28, y, if note.read { "*" } else { "-" }, ink, 1);
-        for (k, line) in cells[i].iter().enumerate() {
-            c.text(44, y + k as i32 * 12, line, ink, 1);
-        }
-        y += h + 4;
-    }
-    let read = g.board.notes.get(cursor).filter(|n| n.read && n.claim.is_some());
-    if read.is_some() {
-        c.text(24, H - 46, "You have read this; you can speak of it now.", pal::SHADE, 1);
-    }
-    c.text(24, H - 30, "Up/Down choose   Z read   X close", pal::SHADE, 1);
 }

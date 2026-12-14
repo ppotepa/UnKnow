@@ -2,18 +2,21 @@
 #![forbid(unsafe_code)]
 
 mod errand;
+mod hold;
 mod path;
+mod digest;
 #[cfg(test)]
 mod tests;
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use kernel::{chance, decay_toward, draw_below, stream, GameTime, GroupId, Hash64, PersonId, PlaceId, Unit};
 use world::{Activity, Pos, Tension, World};
 
-use path::{bfs, center, hash_pos, spot, tile_of};
+use path::{center, hash_pos, spot, tile_of, Pathfinder};
 
 pub use errand::{Errand, Goal};
+pub use hold::Call;
 
 /// The day on which the calendar starts, so that deeds can be dated before it.
 pub const START_DAY: u64 = 60;
@@ -23,6 +26,8 @@ const STEP_SECONDS: u32 = 20;
 const CONTACT_EVERY: u64 = 5 * GameTime::MINUTE;
 /// Seconds between mood updates.
 const MOOD_EVERY: u64 = 10 * GameTime::MINUTE;
+/// Seconds from midnight to the farm production and trouble count.
+const FARM_COUNT_AT: u64 = 7 * GameTime::HOUR;
 /// Largest shift of a slot start, in seconds, either way.
 const SLOT_JITTER: i64 = 15 * 60;
 /// Radius of a shock, in tiles.
@@ -111,13 +116,13 @@ pub enum Happening {
     /// A spontaneous incident struck at a tile.
     Incident { kind: ShockKind, at: Pos },
     /// One person told another about an incident.
-    News { from: PersonId, to: PersonId },
+    News { from: PersonId, to: PersonId, incident: u64 },
     /// A lasting trouble began (`rising`) or ended.
     Strain { rising: bool },
     /// News from outside moved the mood of the world, up (`rising`) or down.
     Tidings { rising: bool },
     /// A shock hit at a tile, whether spontaneous or made by a call to `shock`.
-    Shock { kind: ShockKind, at: Pos, strength: Unit },
+    Shock { kind: ShockKind, at: Pos, strength: Unit, incident: u64 },
     /// A person was hit by the shock that just came before, by `gain` of tension.
     Hit { who: PersonId, kind: ShockKind, gain: Unit },
     /// The evening gathering at a place eased `count` people; `mood` when it eased the town's mood too.
@@ -223,6 +228,11 @@ struct Rec {
 #[derive(Clone, Debug)]
 pub struct Sim {
     world: World,
+    world_hash: u64,
+    /// Scratch space derived from the immutable world map.
+    pathfinder: Pathfinder,
+    /// The terrain the cached routes and held paths were planned under.
+    terrain: world::terrain::Terrain,
     now: GameTime,
     bodies: Vec<Body>,
     walkers: Vec<Option<Walker>>,
@@ -258,8 +268,12 @@ pub struct Sim {
     errands: Vec<Option<Errand>>,
     /// Each person's avoided places, with the day they avoid them until.
     avoided: Vec<Vec<(PlaceId, u64)>>,
+    /// Completed substitute work, keyed by production day, worker and farm.
+    farm_coverage: BTreeSet<(u64, PersonId, PlaceId)>,
     /// The day of the last attack by a beast, so that there is one a day at most.
     last_attack: Option<u64>,
+    /// People held in place for a talk with the player (`hold.rs`).
+    holds: Vec<hold::Hold>,
 }
 
 fn lerp_t(a: Tension, b: Tension, t: Unit) -> Tension {
@@ -393,6 +407,9 @@ impl Sim {
             *part_of(&mut world_mood, part) = pts(10 + draw_below(seed, stream::AFFECT, 9500, part as u64, 0, 26));
         }
         let mut sim = Sim {
+            world_hash: digest::world_hash(&world),
+            pathfinder: Pathfinder::new(&world.map),
+            terrain: world::terrain::Terrain::new(world.map.clone()),
             groups,
             group_moods: Vec::new(),
             member_of,
@@ -417,7 +434,9 @@ impl Sim {
             hurry: vec![false; n],
             errands: vec![None; n],
             avoided: vec![Vec::new(); n],
+            farm_coverage: BTreeSet::new(),
             last_attack: None,
+            holds: Vec::new(),
             strain,
             strain_on: true,
             stamp: vec![start; n],
@@ -443,7 +462,7 @@ impl Sim {
         sim.push(START_DAY * GameTime::DAY + 12 * GameTime::HOUR, Event::WorldDay { day: START_DAY });
         sim.push(start + MOOD_EVERY, Event::Mood);
         if sim.world.lair.is_some() {
-            sim.push(START_DAY * GameTime::DAY + 7 * GameTime::HOUR, Event::Trouble { day: START_DAY });
+            sim.push(START_DAY * GameTime::DAY + FARM_COUNT_AT, Event::Trouble { day: START_DAY });
             sim.push(start + errand::PROWL_EVERY, Event::Prowl { n: 0 });
         }
         sim.schedule_incident(0);
@@ -623,16 +642,69 @@ impl Sim {
         self.player = Some(at);
     }
 
+    /// Removes the player's presence from simulation contacts.
+    pub fn clear_player(&mut self) {
+        self.player = None;
+    }
+
     /// Advances game time by this many seconds, processing every due event in order.
     pub fn advance(&mut self, seconds: u32) {
-        for _ in 0..seconds {
-            self.now = self.now.plus(1);
-            if self.now.0.is_multiple_of(GameTime::DAY) {
-                self.emit(Happening::DayTurned { day: self.now.day() });
-            }
-            self.run_due();
-            self.step_walkers();
+        let mut remaining = seconds;
+        while remaining != 0 {
+            remaining -= self.advance_span(remaining);
         }
+    }
+
+    /// Advances through the first second that emits a new happening, or the
+    /// whole limit. Already buffered output does not stop progress. Every
+    /// event and movement due within the stopping second finishes first.
+    pub fn advance_until_happening(&mut self, limit: u32) -> u32 {
+        let before = self.out.len();
+        let mut elapsed = 0;
+        while elapsed < limit {
+            elapsed += self.advance_span(limit - elapsed);
+            if self.out.len() != before {
+                break;
+            }
+        }
+        elapsed
+    }
+
+    fn advance_second(&mut self) {
+        self.now = self.now.plus(1);
+        if self.now.0.is_multiple_of(GameTime::DAY) {
+            self.emit(Happening::DayTurned { day: self.now.day() });
+        }
+        self.run_due();
+        self.step_walkers(1);
+    }
+
+    fn advance_span(&mut self, limit: u32) -> u32 {
+        #[cfg(not(feature = "reference-step"))]
+        {
+            // Skip only seconds with no scheduled or calendar work. Tile
+            // completions bound a span so arrival times and order stay exact.
+            let before_midnight = GameTime::DAY - self.now.0 % GameTime::DAY - 1;
+            let mut span = u64::from(limit).min(before_midnight);
+            if let Some((&(due, _), _)) = self.queue.first_key_value() {
+                span = span.min(due.saturating_sub(self.now.0).saturating_sub(1));
+            }
+            for (walker, &hurry) in self.walkers.iter().zip(&self.hurry) {
+                if let Some(walker) = walker {
+                    let step = if hurry { HURRY_SECONDS } else { STEP_SECONDS };
+                    span = span.min(u64::from(step.saturating_sub(walker.progress).max(1)));
+                }
+            }
+            if span > 0 {
+                self.now = self.now.plus(span);
+                self.step_walkers(span as u32);
+                return span as u32;
+            }
+        }
+        #[cfg(feature = "reference-step")]
+        let _ = limit;
+        self.advance_second();
+        1
     }
 
     /// Moves the happenings collected since the last call into `out`.
@@ -653,7 +725,7 @@ impl Sim {
         self.next_id += 1;
         self.last_incident_day = Some(self.now.day());
         self.recs.push(Rec { id, kind, strength, time: self.now.0 });
-        self.emit(Happening::Shock { kind, at, strength });
+        self.emit(Happening::Shock { kind, at, strength, incident: id });
         let (ax, ay) = center(at);
         let r2 = (SHOCK_RADIUS as i64 * 256) * (SHOCK_RADIUS as i64 * 256);
         for i in 0..self.bodies.len() {
@@ -696,10 +768,12 @@ impl Sim {
         }
     }
 
-    /// A hash of the whole changing state, for determinism tests.
+    /// Version 2 of the simulation domain digest. Pending output is excluded
+    /// so draining it for logging does not change domain state; compare
+    /// `pending_hash` separately when checking an undrained transition.
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
-        h.u64(self.now.0).u64(self.seq);
+        h.bytes(b"sim-domain").u32(2).u64(self.world_hash).u64(self.now.0).u64(self.seq).u64(self.bodies.len() as u64);
         for (i, b) in self.bodies.iter().enumerate() {
             h.i32(b.x).i32(b.y).u8(b.facing as u8).u8(b.moving as u8).u8(b.activity as u8);
             h.u32(b.inside.map_or(u32::MAX, |p| p.0));
@@ -709,6 +783,8 @@ impl Sim {
                 }
                 Some(w) => {
                     h.u8(1).u32(w.progress).u32(w.place.0);
+                    h.u64(w.path.len() as u64).u8(w.face.is_some() as u8);
+                    if let Some(face) = w.face { hash_pos(&mut h, face); }
                     hash_pos(&mut h, w.from);
                     for p in &w.path {
                         hash_pos(&mut h, *p);
@@ -717,10 +793,17 @@ impl Sim {
             }
             let t = self.tension[i];
             h.u16(t.anxiety.0).u16(t.irritability.0).u16(t.suspicion.0).u64(self.stamp[i]);
+            h.u8(self.hurry[i] as u8).u8(self.at_place[i].is_some() as u8).u32(self.at_place[i].map_or(0, |p| p.0));
         }
+        h.u16(self.mean_rest.anxiety.0).u16(self.mean_rest.irritability.0).u16(self.mean_rest.suspicion.0);
+        h.u8(self.last_incident_day.is_some() as u8).u64(self.last_incident_day.unwrap_or(0));
+        h.u64(self.recs.len() as u64);
+        for r in &self.recs { h.u64(r.id).u8(r.kind as u8).u16(r.strength.0).u64(r.time); }
         h.u64(self.next_id).u8(self.incidents_on as u8).u8(self.strain_on as u8);
         h.u16(self.strain.anxiety.0).u16(self.strain.irritability.0).u16(self.strain.suspicion.0);
+        h.u64(self.known.len() as u64);
         for k in &self.known {
+            h.u64(k.len() as u64);
             for (a, t) in k {
                 h.u64(*a).u64(*t);
             }
@@ -731,10 +814,22 @@ impl Sim {
             Some(t) => h.u8(1 + t.kind as u8).i32(t.lair.x).i32(t.lair.y).u64(t.since).u8(t.severity),
             None => h.u8(0),
         };
+        h.u64(self.groups.len() as u64);
+        for g in &self.groups {
+            h.u32(g.id.0).u8(g.kind as u8).u32(g.place.0).u64(g.members.len() as u64);
+            for m in &g.members { h.u32(m.0); }
+        }
+        h.u64(self.member_of.len() as u64);
+        for groups in &self.member_of {
+            h.u64(groups.len() as u64);
+            for &g in groups { h.u64(g as u64); }
+        }
+        h.u64(self.group_moods.len() as u64);
         for t in self.group_moods.iter().chain(std::iter::once(&self.world_mood)) {
             h.u16(t.anxiety.0).u16(t.irritability.0).u16(t.suspicion.0);
         }
         h.u16(self.mood.anxiety.0).u16(self.mood.irritability.0).u16(self.mood.suspicion.0);
+        h.u64(self.queue.len() as u64);
         for ((t, s), e) in &self.queue {
             h.u64(*t).u64(*s);
             match e {
@@ -750,16 +845,20 @@ impl Sim {
                 Event::Prowl { n } => h.u8(10).u64(*n),
             };
         }
+        h.u64(self.last_quarrel.len() as u64);
         for t in &self.last_quarrel {
             h.u64(*t);
         }
+        h.u64(self.last_talk.len() as u64);
         for ((a, b), t) in &self.last_talk {
             h.u32(*a).u32(*b).u64(*t);
         }
+        h.u8(self.player.is_some() as u8);
         if let Some(p) = self.player {
             hash_pos(&mut h, p);
         }
         self.hash_errands(&mut h);
+        self.hash_holds(&mut h);
         h.finish()
     }
 
@@ -806,7 +905,7 @@ impl Sim {
                 }
                 Event::Trouble { day } => {
                     self.trouble_day(day);
-                    self.push((day + 1) * GameTime::DAY + 7 * GameTime::HOUR, Event::Trouble { day: day + 1 });
+                    self.push((day + 1) * GameTime::DAY + FARM_COUNT_AT, Event::Trouble { day: day + 1 });
                 }
                 Event::Relief { day } => {
                     self.relief();
@@ -843,10 +942,50 @@ impl Sim {
 
     // ----- walking -----
 
+    /// Hands the sim a changed terrain. The town keeps the editable `Terrain`
+    /// and calls this after edits or regrowth with the same terrain it edited.
+    /// The route cache is rebuilt, and every held path that crosses a chunk
+    /// whose revision changed is re-planned to its destination before its next
+    /// step; a walker left with no route stops where it stands. Without a
+    /// change in revision nothing happens.
+    pub fn set_terrain(&mut self, terrain: &world::terrain::Terrain) {
+        if terrain == &self.terrain {
+            return;
+        }
+        let old = std::mem::replace(&mut self.terrain, terrain.clone());
+        self.world.map = terrain.map().clone();
+        self.pathfinder.rebuild(&self.world.map);
+        for i in 0..self.walkers.len() {
+            let Some(w) = &self.walkers[i] else { continue };
+            let path: Vec<Pos> = std::iter::once(w.from).chain(w.path.iter().copied()).collect();
+            if self.terrain.still_valid(&old.stamp(&path)) {
+                continue;
+            }
+            let (front, target) = (*w.path.front().expect("a walker always has a next tile"), *w.path.back().unwrap());
+            match self.pathfinder.find(&self.world.map, front, target) {
+                Some(rest) => {
+                    let w = self.walkers[i].as_mut().unwrap();
+                    w.path = std::iter::once(front).chain(rest).collect();
+                }
+                None => {
+                    let w = self.walkers[i].take().unwrap();
+                    let (cx, cy) = center(w.from);
+                    let b = &mut self.bodies[i];
+                    b.x = cx;
+                    b.y = cy;
+                    b.moving = false;
+                }
+            }
+        }
+    }
+
     fn plan(&mut self, i: usize, place: PlaceId, target: Pos) {
+        if self.defer_plan(i, place, target) {
+            return;
+        }
         if let Some(w) = &mut self.walkers[i] {
             let front = *w.path.front().expect("a walker always has a next tile");
-            if let Some(rest) = bfs(&self.world.map, front, target) {
+            if let Some(rest) = self.pathfinder.find(&self.world.map, front, target) {
                 w.path = std::iter::once(front).chain(rest).collect();
                 w.place = place;
             }
@@ -854,7 +993,7 @@ impl Sim {
         }
         let b = self.bodies[i];
         let start = tile_of(b.x, b.y);
-        let Some(path) = bfs(&self.world.map, start, target) else { return };
+        let Some(path) = self.pathfinder.find(&self.world.map, start, target) else { return };
         if path.is_empty() {
             self.arrive(i, place);
             return;
@@ -883,10 +1022,13 @@ impl Sim {
         }
     }
 
-    fn step_walkers(&mut self) {
+    fn step_walkers(&mut self, seconds: u32) {
         for i in 0..self.walkers.len() {
+            if self.is_held(i) {
+                continue;
+            }
             let Some(mut w) = self.walkers[i].take() else { continue };
-            w.progress += 1;
+            w.progress += seconds;
             let step = if self.hurry[i] { HURRY_SECONDS } else { STEP_SECONDS };
             if w.progress >= step {
                 w.from = w.path.pop_front().expect("a walker always has a next tile");
@@ -1343,7 +1485,7 @@ impl Sim {
             let gain = rec.strength.mul(pct(40)).mul(pct(40).lerp(Unit::ONE, neuro)).mul(self.habit(to));
             self.known[to].push((id, now));
             self.jolt(to, rec.kind, gain);
-            self.emit(Happening::News { from: PersonId(from as u32), to: PersonId(to as u32) });
+            self.emit(Happening::News { from: PersonId(from as u32), to: PersonId(to as u32), incident: id });
             return;
         }
     }
@@ -1369,7 +1511,7 @@ impl Sim {
                     continue;
                 }
                 let d = here.steps_to(p);
-                if best.is_none_or(|(bd, _)| d < bd) && bfs(&self.world.map, here, p).is_some() {
+                if best.is_none_or(|(bd, _)| d < bd) && self.pathfinder.find(&self.world.map, here, p).is_some() {
                     best = Some((d, p));
                 }
             }

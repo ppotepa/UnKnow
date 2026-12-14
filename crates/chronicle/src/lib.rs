@@ -14,8 +14,11 @@
 //! #57 d60 12:03 - KEY Z
 //! ```
 //!
-//! That is: number, day, hour and minute, place or `-`, kind, the fields of
+//! That is: number, day, time (seconds when nonzero), place or `-`, kind, the fields of
 //! the kind as free text, and the causes when there are any.
+
+mod complete;
+pub use complete::Complete;
 
 use std::collections::BTreeMap;
 
@@ -96,7 +99,7 @@ impl Kind {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Event {
     pub id: EventId,
-    /// Game time, kept to the minute in a line.
+    /// Exact game time; whole minutes keep the legacy short spelling.
     pub at: GameTime,
     pub place: Option<PlaceId>,
     pub kind: Kind,
@@ -109,7 +112,13 @@ pub struct Event {
 /// Spells an event as one line, without a line break.
 pub fn spell(e: &Event) -> String {
     let place = e.place.map_or("-".to_string(), |p| format!("p{}", p.0));
-    let mut line = format!("#{} d{} {:02}:{:02} {} {}", e.id.0, e.at.day(), e.at.hour(), e.at.minute(), place, e.kind.word());
+    let second = e.at.0 % GameTime::MINUTE;
+    let time = if second == 0 {
+        format!("{:02}:{:02}", e.at.hour(), e.at.minute())
+    } else {
+        format!("{:02}:{:02}:{second:02}", e.at.hour(), e.at.minute())
+    };
+    let mut line = format!("#{} d{} {time} {} {}", e.id.0, e.at.day(), place, e.kind.word());
     if !e.text.is_empty() {
         line.push(' ');
         line.push_str(&e.text);
@@ -124,33 +133,48 @@ pub fn spell(e: &Event) -> String {
 
 /// Reads a line back. `spell(&parse(line)?) == line` for every line `spell` wrote.
 pub fn parse(line: &str) -> Option<Event> {
-    let mut words = line.split(' ');
+    // Leave the payload intact. Only the final token can carry causal IDs.
+    let mut words = line.splitn(6, ' ');
     let id = EventId(words.next()?.strip_prefix('#')?.parse().ok()?);
     let day: u64 = words.next()?.strip_prefix('d')?.parse().ok()?;
-    let (hour, minute) = words.next()?.split_once(':')?;
-    let at = GameTime(day * GameTime::DAY + hour.parse::<u64>().ok()? * GameTime::HOUR + minute.parse::<u64>().ok()? * GameTime::MINUTE);
+    let mut time = words.next()?.split(':');
+    let hour = time.next()?.parse::<u64>().ok()?;
+    let minute = time.next()?.parse::<u64>().ok()?;
+    let second = match time.next() {
+        Some(s) => s.parse::<u64>().ok()?,
+        None => 0,
+    };
+    if hour >= 24 || minute >= 60 || second >= 60 || time.next().is_some() {
+        return None;
+    }
+    let at = GameTime(day.checked_mul(GameTime::DAY)?
+        .checked_add(hour.checked_mul(GameTime::HOUR)?)?
+        .checked_add(minute.checked_mul(GameTime::MINUTE)?)?
+        .checked_add(second)?);
     let place = match words.next()? {
         "-" => None,
         p => Some(PlaceId(p.strip_prefix('p')?.parse().ok()?)),
     };
     let kind = Kind::from_word(words.next()?)?;
-    let mut rest: Vec<&str> = words.collect();
+    let payload = words.next().unwrap_or_default();
+    let (body, last) = payload.rsplit_once(' ').unwrap_or(("", payload));
     let mut causes = [None; 2];
-    if let Some(list) = rest.last().and_then(|w| w.strip_prefix("because:")) {
-        if list.split(',').count() > 2 {
-            return None;
+    let text = if let Some(list) = last.strip_prefix("because:") {
+        for (i, c) in list.split(',').enumerate() {
+            *causes.get_mut(i)? = Some(EventId(c.strip_prefix('#')?.parse().ok()?));
         }
-        for (slot, c) in causes.iter_mut().zip(list.split(',')) {
-            *slot = Some(EventId(c.strip_prefix('#')?.parse().ok()?));
-        }
-        rest.pop();
-    }
-    Some(Event { id, at, place, kind, text: rest.join(" "), causes })
+        body
+    } else {
+        payload
+    };
+    Some(Event { id, at, place, kind, text: text.to_owned(), causes })
 }
 
 /// The events of one run, in order, with the lines that spell them.
 #[derive(Default)]
 pub struct Chronicle {
+    /// Absolute index of the first retained line.
+    offset: usize,
     lines: Vec<String>,
     /// Where each person got each frame, sorted by person and claim.
     sources: Vec<((PersonId, Frame), EventId)>,
@@ -165,7 +189,7 @@ impl Chronicle {
     /// Records an event and gives its number. `causes` holds at most two
     /// earlier events; a kind that may not be a root needs at least one.
     pub fn push(&mut self, kind: Kind, at: GameTime, place: Option<PlaceId>, text: &str, causes: &[EventId]) -> EventId {
-        let id = EventId(self.lines.len() as u32);
+        let id = EventId(u32::try_from(self.len()).expect("chronicle event IDs exhausted"));
         debug_assert!(causes.len() <= 2 && causes.iter().all(|c| c.0 < id.0), "causes come earlier, two at most");
         debug_assert!(kind.may_be_root() || !causes.is_empty(), "{} needs a cause", kind.word());
         debug_assert!(!text.contains('\n'), "an event is one line");
@@ -179,17 +203,26 @@ impl Chronicle {
 
     /// How many events there are.
     pub fn len(&self) -> usize {
-        self.lines.len()
+        self.offset + self.lines.len()
     }
 
     /// Whether nothing has been recorded.
     pub fn is_empty(&self) -> bool {
-        self.lines.is_empty()
+        self.len() == 0
     }
 
-    /// The lines from event number `n` on, for writing to a file.
+    /// Retained lines from absolute event number `n` on, for writing to a file.
+    /// An already released index starts at the first retained line.
     pub fn lines_from(&self, n: usize) -> &[String] {
-        &self.lines[n.min(self.lines.len())..]
+        &self.lines[n.saturating_sub(self.offset).min(self.lines.len())..]
+    }
+
+    /// Releases retained lines with absolute indices below `n`, after their
+    /// successful output. Counts, event IDs and source links remain valid.
+    pub fn discard_through(&mut self, n: usize) {
+        let count = n.saturating_sub(self.offset).min(self.lines.len());
+        self.lines.drain(..count);
+        self.offset += count;
     }
 
     /// The event that gave `who` this frame, when the chronicle knows it.
@@ -313,6 +346,21 @@ impl Log {
         faults.sort_by_key(|f| f.line);
         faults
     }
+
+    /// Checks a finished run. Use `check` instead for a growing live prefix.
+    /// A complete run has a single initial RUN, consecutive IDs, a single
+    /// terminal END with its total event count and 64-bit hexadecimal hash,
+    /// and exact times that never go backwards.
+    pub fn check_complete(&self) -> Vec<Fault> {
+        let mut check = Complete::default();
+        let mut faults = self.unparsed.clone();
+        for (e, &line) in self.events.iter().zip(&self.line_nos) {
+            faults.extend(check.push(e, line));
+        }
+        faults.extend(check.finish());
+        faults.sort_by_key(|f| f.line);
+        faults
+    }
 }
 
 #[cfg(test)]
@@ -360,9 +408,95 @@ mod tests {
     }
 
     #[test]
+    fn only_a_terminal_token_is_a_causal_reference() {
+        for line in [
+            "#7 d3 11:17 - MOVE because:#2",
+            "#7 d3 11:17 - MOVE  two  spaces because:#2,#6",
+            "#7 d3 11:17 - MOVE said:\"A because:#1 example\" because:#2",
+            "#7 d3 11:17 - MOVE said:\"A because:#1 example\"",
+            "#7 d3 11:17 - SNAP",
+        ] {
+            assert_eq!(spell(&parse(line).unwrap()), line);
+        }
+    }
+
+    #[test]
     fn bad_lines_do_not_parse() {
         for line in ["", "#1", "#x d1 00:00 - KEY", "#1 d1 00:00 - NOPE", "#1 d1 0000 - KEY", "#1 d1 00:00 q3 KEY", "#1 d1 00:00 - MOVE a because:#1,#2,#3", "#1 d1 00:00 - MOVE a because:5"] {
             assert!(parse(line).is_none(), "{line}");
+        }
+    }
+
+    #[test]
+    fn exact_seconds_round_trip_and_invalid_times_are_rejected() {
+        for seconds in [0, 1, 59, 60, 3599, 86399, 86400, u64::MAX] {
+            let mut e = event(Kind::Key, None, "Z", [None; 2]);
+            e.at = GameTime(seconds);
+            assert_eq!(parse(&spell(&e)), Some(e));
+        }
+        assert_eq!(parse("#0 d1 12:03 - KEY").unwrap().at, at(1, 12, 3));
+        for time in ["24:00", "00:60", "00:00:60", "00:00:00:00", "00:00:", "18446744073709551615:00"] {
+            assert!(parse(&format!("#0 d1 {time} - KEY")).is_none(), "{time}");
+        }
+        assert!(parse("#0 d18446744073709551615 00:00 - KEY").is_none());
+    }
+
+    #[test]
+    fn released_batches_keep_absolute_ids_counts_and_sources() {
+        let mut c = Chronicle::new();
+        let claim = world::social::owes(PersonId(1), PersonId(2), 5);
+        let first = c.push(Kind::Run, at(1, 0, 0), None, "seed:1", &[]);
+        c.set_source(PersonId(1), &claim, first);
+        let mut output = Vec::new();
+        let mut written = 0;
+        for _ in 0..3 {
+            for _ in 0..5 {
+                c.push(Kind::World, at(1, 0, 0), None, "tick", &[first]);
+            }
+            let end = c.len();
+            output.extend_from_slice(c.lines_from(written));
+            written = end;
+            c.discard_through(end - 1);
+            assert_eq!(c.lines_from(0).len(), 1);
+            c.discard_through(end);
+            c.discard_through(end);
+            assert_eq!(c.len(), end);
+            assert!(!c.is_empty());
+            assert!(c.lines_from(0).is_empty());
+            assert_eq!(c.source(PersonId(1), &claim), Some(first));
+        }
+        assert_eq!(output.len(), 16);
+        assert!(Log::read(&output.join("\n")).unwrap().check().is_empty());
+        c.discard_through(usize::MAX);
+        assert_eq!(c.push(Kind::End, at(1, 0, 0), None, "hash:0123456789abcdef events:17", &[]), EventId(16));
+        output.extend_from_slice(c.lines_from(16));
+        assert!(Log::read(&output.join("\n")).unwrap().check_complete().is_empty());
+    }
+
+    const COMPLETE: &str = "#0 d1 12:00 - RUN seed:1\n#1 d1 12:00:01 - KEY Z\n#2 d1 12:00:01 - END hash:0123456789abcdef events:3\n";
+
+    #[test]
+    fn complete_checks_are_stricter_than_live_prefix_checks() {
+        assert!(Log::read(COMPLETE).unwrap().check_complete().is_empty());
+        let prefix = COMPLETE.lines().take(2).collect::<Vec<_>>().join("\n");
+        let log = Log::read(&prefix).unwrap();
+        assert!(log.check().is_empty());
+        assert!(!log.check_complete().is_empty());
+        for bad in [
+            COMPLETE.replace("events:3", "events:2"),
+            COMPLETE.replace("events:3", "events:3 events:3"),
+            COMPLETE.replace("0123456789abcdef", "0123456789abcdeg"),
+            COMPLETE.replace("hash:0123456789abcdef", "hash:1"),
+            COMPLETE.replace("#1", "#0"),
+            COMPLETE.replace("#1", "#4"),
+            COMPLETE.replace("KEY Z", "RUN seed:2"),
+            COMPLETE.replace("12:00:01 - END", "11:59:59 - END"),
+            COMPLETE.replace("#0 d1 12:00 - RUN", "#0 d1 12:00 - KEY"),
+            format!("{COMPLETE}#3 d1 12:01 - KEY X\n"),
+            format!("{COMPLETE}#3 d1 12:01 - END hash:0123456789abcdef events:4\n"),
+            format!("{COMPLETE}broken\n"),
+        ] {
+            assert!(!Log::read(&bad).unwrap().check_complete().is_empty(), "{bad}");
         }
     }
 

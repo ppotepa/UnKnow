@@ -3,7 +3,7 @@
 #![cfg(windows)]
 #![allow(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
 
-use platform::{AudioSink, Button, Clock, Frame, InputEvent, Key, Mouse, Storage, Window, SCREEN_H, SCREEN_W};
+use platform::{AudioSink, Button, Clock, Frame, InputEvent, Key, Mouse, Storage, Window, DEFAULT_H, DEFAULT_W};
 use std::ffi::c_void;
 use std::path::PathBuf;
 use std::ptr::{null, null_mut};
@@ -123,6 +123,10 @@ extern "system" {
     fn SetCapture(h: HANDLE) -> HANDLE;
     fn ReleaseCapture() -> i32;
     fn TrackMouseEvent(t: *mut TRACKMOUSEEVENT) -> i32;
+    fn OpenClipboard(h: HANDLE) -> i32;
+    fn CloseClipboard() -> i32;
+    fn GetClipboardData(format: u32) -> HANDLE;
+    fn GetKeyState(vk: i32) -> i16;
     fn MonitorFromWindow(h: HANDLE, flags: u32) -> HANDLE;
     fn GetMonitorInfoW(m: HANDLE, info: *mut MONITORINFO) -> i32;
     fn GetWindowPlacement(h: HANDLE, p: *mut WINDOWPLACEMENT) -> i32;
@@ -147,6 +151,9 @@ extern "system" {
     fn GetModuleHandleW(name: *const u16) -> HANDLE;
     fn QueryPerformanceCounter(v: *mut i64) -> i32;
     fn QueryPerformanceFrequency(v: *mut i64) -> i32;
+    fn GlobalLock(h: HANDLE) -> *mut c_void;
+    fn GlobalUnlock(h: HANDLE) -> i32;
+    fn GlobalSize(h: HANDLE) -> usize;
 }
 #[link(name = "winmm")]
 extern "system" {
@@ -174,7 +181,13 @@ const WHEEL_STEP: i32 = 120;
 const POPUP_VISIBLE: isize = 0x9000_0000;
 const SWP_FRAME_ONLY: u32 = 0x0037; // no move, size, z-order or activation; redo the frame
 const SWP_FULL: u32 = 0x0220; // keep the owner order, redo the frame
+const SWP_SIZE_ONLY: u32 = 0x0016; // no move, z-order or activation
 const VK_F11: usize = 0x7A;
+const VK_V: usize = 0x56;
+const VK_CONTROL: i32 = 0x11;
+const CF_UNICODETEXT: u32 = 13;
+/// The most UTF-16 units taken from the clipboard (the line holds far fewer).
+const MAX_PASTE_UNITS: usize = 4096;
 const WM_ERASEBKGND: u32 = 0x0014;
 const WM_CLOSE: u32 = 0x0010;
 const WM_KEYDOWN: u32 = 0x0100;
@@ -217,20 +230,33 @@ fn get_user_data(h: HANDLE) -> isize {
     get_long(h, GWLP_USERDATA)
 }
 
-/// Where the frame sits in a client area of `cw` by `ch`: the left and top
-/// offsets of the bars, and the largest whole scale that fits (at least 1).
-fn layout(cw: i32, ch: i32) -> (i32, i32, i32) {
-    let factor = (cw / SCREEN_W as i32).min(ch / SCREEN_H as i32).max(1);
-    let (iw, ih) = (SCREEN_W as i32 * factor, SCREEN_H as i32 * factor);
+/// The height a whole scale is measured against: a screen this tall or less is
+/// drawn at scale 1, one twice as tall at scale 2, and so on.
+const BASE_H: i32 = 540;
+
+/// The frame for a screen or client area of `cw` by `ch`: the whole scale
+/// `max(1, ch / 540)`, and the area divided by it. Returns (width, height, scale).
+/// What the division leaves over is a dark border.
+fn frame_for(cw: i32, ch: i32) -> (usize, usize, i32) {
+    let scale = (ch / BASE_H).max(1);
+    ((cw / scale).max(1) as usize, (ch / scale).max(1) as usize, scale)
+}
+
+/// Where a frame of `fw` by `fh` sits in a client area of `cw` by `ch`: the left
+/// and top offsets of the border, and the largest whole scale that fits (at least 1).
+fn layout(cw: i32, ch: i32, fw: usize, fh: usize) -> (i32, i32, i32) {
+    let (fw, fh) = (fw.max(1) as i32, fh.max(1) as i32);
+    let factor = (cw / fw).min(ch / fh).max(1);
+    let (iw, ih) = (fw * factor, fh * factor);
     (((cw - iw) / 2).max(0), ((ch - ih) / 2).max(0), factor)
 }
 
-/// Turns a client-area point into frame coordinates, taking out the bars and
-/// the scale, and says whether the point is over the frame itself.
-fn client_to_frame(cx: i32, cy: i32, cw: i32, ch: i32) -> (i32, i32, bool) {
-    let (x0, y0, factor) = layout(cw, ch);
+/// Turns a client-area point into coordinates of a frame of `fw` by `fh`, taking
+/// out the border and the scale, and says whether the point is over the frame itself.
+fn client_to_frame(cx: i32, cy: i32, cw: i32, ch: i32, fw: usize, fh: usize) -> (i32, i32, bool) {
+    let (x0, y0, factor) = layout(cw, ch, fw, fh);
     let (x, y) = ((cx - x0).div_euclid(factor), (cy - y0).div_euclid(factor));
-    (x, y, (0..SCREEN_W as i32).contains(&x) && (0..SCREEN_H as i32).contains(&y))
+    (x, y, (0..fw as i32).contains(&x) && (0..fh as i32).contains(&y))
 }
 
 /// The two signed 16-bit halves of a mouse message's `lParam`.
@@ -241,21 +267,72 @@ fn lparam_point(l: LPARAM) -> (i32, i32) {
 /// Maps a Windows virtual-key code to a logical key.
 fn map_vkey(vk: usize) -> Option<Key> {
     Some(match vk {
-        0x26 | 0x57 => Key::Up,
-        0x28 | 0x53 => Key::Down,
-        0x25 | 0x41 => Key::Left,
-        0x27 | 0x44 => Key::Right,
+        0x26 => Key::Up,
+        0x28 => Key::Down,
+        0x25 => Key::Left,
+        0x27 => Key::Right,
+        0x57 => Key::WalkUp,
+        0x53 => Key::WalkDown,
+        0x41 => Key::WalkLeft,
+        0x44 => Key::WalkRight,
+        0x45 => Key::Act,
+        0x54 => Key::Talk,
+        0x43 => Key::Page(0),
+        0x49 => Key::Page(1),
+        0x50 => Key::Page(2),
+        0x52 => Key::Page(3),
+        0x4A => Key::Page(4),
+        0x48 => Key::Hints,
         0x5A | 0x0D => Key::Confirm,
         0x58 | 0x1B => Key::Cancel,
         0x09 => Key::Menu,
-        0x54 => Key::Text,
         0x70 => Key::Dev1,
         0x71 => Key::Dev2,
         0x72 => Key::Dev3,
         0x73 => Key::Dev4,
         0x10 => Key::Run,
+        0x08 => Key::Backspace,
+        0x2E => Key::Delete,
+        0x24 => Key::Home,
+        0x23 => Key::End,
         _ => return None,
     })
+}
+
+/// The text of a clipboard block of UTF-16 units: read up to the first zero unit,
+/// invalid pairs become U+FFFD, control characters are dropped. The block is not
+/// trusted to end in a zero, so the units given are all that is read.
+fn clip_text(units: &[u16]) -> String {
+    let end = units.iter().position(|&u| u == 0).unwrap_or(units.len());
+    char::decode_utf16(units[..end].iter().copied())
+        .map(|r| r.unwrap_or('\u{FFFD}'))
+        .filter(|c| !c.is_control())
+        .collect()
+}
+
+/// The text on the clipboard, or none when it holds none or cannot be opened.
+fn read_clipboard(h: HANDLE) -> Option<String> {
+    // SAFETY: plain calls with our window handle. The handle `GetClipboardData` gives is
+    // owned by the clipboard: it is locked only while the clipboard is open and unlocked
+    // before it is closed. The block is read as at most `GlobalSize` bytes of u16 and
+    // copied out before the unlock, so no reference outlives the lock.
+    unsafe {
+        if OpenClipboard(h) == 0 {
+            return None;
+        }
+        let mut out = None;
+        let mem = GetClipboardData(CF_UNICODETEXT);
+        if !mem.is_null() {
+            let p = GlobalLock(mem) as *const u16;
+            if !p.is_null() {
+                let units = (GlobalSize(mem) / 2).min(MAX_PASTE_UNITS);
+                out = Some(clip_text(std::slice::from_raw_parts(p, units)));
+                GlobalUnlock(mem);
+            }
+        }
+        CloseClipboard();
+        out.filter(|s| !s.is_empty())
+    }
 }
 
 /// State reached from the window procedure through the window's user data.
@@ -369,6 +446,10 @@ unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> L
             if (l >> 30) & 1 == 0 {
                 if w == VK_F11 {
                     st.events.push(InputEvent::ToggleFullscreen);
+                } else if w == VK_V && GetKeyState(VK_CONTROL) < 0 {
+                    if let Some(text) = read_clipboard(h) {
+                        st.events.push(InputEvent::Paste(text));
+                    }
                 } else if let Some(k) = map_vkey(w) {
                     st.events.push(InputEvent::Press(k));
                 }
@@ -410,11 +491,15 @@ pub struct Win32Window {
     mouse: Mouse,
     /// Window style and placement to return to; present while in the full screen.
     saved: Option<(isize, WINDOWPLACEMENT)>,
+    /// The frame size wanted, from the client area as of the last `poll`.
+    size: (usize, usize),
 }
 
 impl Win32Window {
-    /// Opens a resizable window whose client area is `640*scale` by `480*scale`.
-    pub fn open(title: &str, scale: u32) -> Option<Self> {
+    /// Opens the game's window: over the whole of its monitor when `fullscreen`,
+    /// otherwise a resizable window whose client area is the default frame times
+    /// `scale`, made smaller by whole steps until it fits the monitor's work area.
+    pub fn open(title: &str, scale: u32, fullscreen: bool) -> Option<Self> {
         let scale = scale.max(1) as i32;
         unsafe {
             let inst = GetModuleHandleW(null());
@@ -434,7 +519,7 @@ impl Win32Window {
                 hIconSm: null_mut(),
             };
             RegisterClassExW(&wc); // fails harmlessly when the class already exists
-            let mut r = RECT { left: 0, top: 0, right: SCREEN_W as i32 * scale, bottom: SCREEN_H as i32 * scale };
+            let mut r = RECT { left: 0, top: 0, right: DEFAULT_W as i32 * scale, bottom: DEFAULT_H as i32 * scale };
             AdjustWindowRect(&mut r, WS_OVERLAPPEDWINDOW_VISIBLE, 0);
             let title = wide(title);
             let hwnd = CreateWindowExW(0, class.as_ptr(), title.as_ptr(), WS_OVERLAPPEDWINDOW_VISIBLE, 80, 60, r.right - r.left, r.bottom - r.top, null_mut(), null_mut(), inst, null_mut());
@@ -445,12 +530,17 @@ impl Win32Window {
             set_user_data(hwnd, state as isize);
             let mut info: Box<BITMAPINFO256> = Box::new(std::mem::zeroed());
             info.biSize = 40;
-            info.biWidth = SCREEN_W as i32;
-            info.biHeight = -(SCREEN_H as i32);
             info.biPlanes = 1;
             info.biBitCount = 8;
             info.biClrUsed = 256;
-            Some(Win32Window { hwnd, state, info, mouse: Mouse::default(), saved: None })
+            let mut window = Win32Window { hwnd, state, info, mouse: Mouse::default(), saved: None, size: (DEFAULT_W, DEFAULT_H) };
+            if fullscreen {
+                window.enter_fullscreen();
+            } else {
+                window.fit_to_monitor(scale);
+            }
+            window.size = window.wanted_size();
+            Some(window)
         }
     }
 }
@@ -464,13 +554,52 @@ impl Win32Window {
         (cr.right, cr.bottom)
     }
 
-    /// Builds the mouse report from the raw state, in frame coordinates.
+    /// The frame size for the client area now; the last one while the area is empty
+    /// (a minimised window).
+    fn wanted_size(&self) -> (usize, usize) {
+        let (cw, ch) = self.client_size();
+        if cw <= 0 || ch <= 0 {
+            return self.size;
+        }
+        let (w, h, _) = frame_for(cw, ch);
+        (w, h)
+    }
+
+    /// Makes a window opened at `scale` times the default frame smaller by whole
+    /// steps until it fits the work area of its monitor.
+    fn fit_to_monitor(&mut self, scale: i32) {
+        let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+        // SAFETY: `info` is valid and sized as the call requires; the handle is ours.
+        if unsafe { GetMonitorInfoW(MonitorFromWindow(self.hwnd, MONITOR_DEFAULTTONEAREST), &mut info) } == 0 {
+            return;
+        }
+        let work = info.rcWork;
+        let (ww, wh) = (work.right - work.left, work.bottom - work.top);
+        let mut s = scale;
+        loop {
+            let mut r = RECT { left: 0, top: 0, right: DEFAULT_W as i32 * s, bottom: DEFAULT_H as i32 * s };
+            // SAFETY: `r` is a valid RECT for the call to adjust.
+            unsafe { AdjustWindowRect(&mut r, WS_OVERLAPPEDWINDOW_VISIBLE, 0) };
+            let (w, h) = (r.right - r.left, r.bottom - r.top);
+            if (w <= ww && h <= wh) || s == 1 {
+                if s != scale {
+                    // SAFETY: a plain call with our handle; keeps the place and the order.
+                    unsafe { SetWindowPos(self.hwnd, null_mut(), 0, 0, w, h, SWP_SIZE_ONLY) };
+                }
+                return;
+            }
+            s -= 1;
+        }
+    }
+
+    /// Builds the mouse report from the raw state, in coordinates of the frame size wanted now.
     fn read_mouse(&self) -> Mouse {
         // SAFETY: `state` is owned by this window and lives until `drop`; the
         // window procedure only runs inside `poll`, so no one else holds it now.
         let st = unsafe { &*self.state };
         let (cw, ch) = self.client_size();
-        let (x, y, in_frame) = client_to_frame(st.pointer.0, st.pointer.1, cw, ch);
+        let (fw, fh) = self.size;
+        let (x, y, in_frame) = client_to_frame(st.pointer.0, st.pointer.1, cw, ch, fw, fh);
         Mouse { x, y, over: st.inside && in_frame, left: st.buttons[0], right: st.buttons[1], wheel: st.wheel }
     }
 
@@ -515,11 +644,16 @@ impl Window for Win32Window {
             }
             events.append(&mut (*self.state).events);
         }
+        self.size = self.wanted_size();
         self.mouse = self.read_mouse();
     }
 
     fn mouse(&self) -> Mouse {
         self.mouse
+    }
+
+    fn frame_size(&self) -> (usize, usize) {
+        self.size
     }
 
     fn toggle_fullscreen(&mut self) {
@@ -535,9 +669,12 @@ impl Window for Win32Window {
     }
 
     fn present(&mut self, frame: &Frame) {
-        if frame.pixels.len() < SCREEN_W * SCREEN_H {
+        let (fw, fh) = (frame.w, frame.h);
+        if fw == 0 || fh == 0 || frame.pixels.len() < fw * fh {
             return;
         }
+        self.info.biWidth = fw as i32;
+        self.info.biHeight = -(fh as i32);
         for (dst, c) in self.info.colors.iter_mut().zip(frame.palette.iter()) {
             *dst = (c.r as u32) << 16 | (c.g as u32) << 8 | c.b as u32;
         }
@@ -552,14 +689,14 @@ impl Window for Win32Window {
             if dc.is_null() {
                 return;
             }
-            let (x0, y0, factor) = layout(cw, ch);
-            let (iw, ih) = (SCREEN_W as i32 * factor, SCREEN_H as i32 * factor);
+            let (x0, y0, factor) = layout(cw, ch, fw, fh);
+            let (iw, ih) = (fw as i32 * factor, fh as i32 * factor);
             // Black around the image.
             PatBlt(dc, 0, 0, cw, y0, BLACKNESS);
             PatBlt(dc, 0, y0 + ih, cw, (ch - y0 - ih).max(0), BLACKNESS);
             PatBlt(dc, 0, y0, x0, ih, BLACKNESS);
             PatBlt(dc, x0 + iw, y0, (cw - x0 - iw).max(0), ih, BLACKNESS);
-            StretchDIBits(dc, x0, y0, iw, ih, 0, 0, SCREEN_W as i32, SCREEN_H as i32, frame.pixels.as_ptr() as *const c_void, &*self.info, 0, SRCCOPY);
+            StretchDIBits(dc, x0, y0, iw, ih, 0, 0, fw as i32, fh as i32, frame.pixels.as_ptr() as *const c_void, &*self.info, 0, SRCCOPY);
             ReleaseDC(self.hwnd, dc);
         }
     }
@@ -791,39 +928,62 @@ mod tests {
     }
 
     #[test]
+    fn the_frame_is_the_screen_divided_by_a_whole_scale() {
+        assert_eq!(frame_for(1920, 1080), (960, 540, 2));
+        assert_eq!(frame_for(2560, 1440), (1280, 720, 2));
+        assert_eq!(frame_for(3840, 2160), (960, 540, 4));
+        assert_eq!(frame_for(1366, 768), (1366, 768, 1));
+        // Odd sizes: the remainder is a border, never a part pixel.
+        assert_eq!(frame_for(1921, 1081), (960, 540, 2));
+        assert_eq!(frame_for(800, 300), (800, 300, 1));
+        assert_eq!(frame_for(0, 0), (1, 1, 1));
+        for (cw, ch) in [(1920, 1080), (2560, 1440), (3840, 2160), (1366, 768), (1921, 1081)] {
+            let (w, h, s) = frame_for(cw, ch);
+            assert_eq!(layout(cw, ch, w, h).2, s);
+        }
+    }
+
+    #[test]
     fn layout_fits_the_largest_whole_scale() {
-        assert_eq!(layout(640, 480), (0, 0, 1));
-        assert_eq!(layout(1280, 960), (0, 0, 2));
-        assert_eq!(layout(1920, 1080), (320, 60, 2));
-        assert_eq!(layout(2560, 1440), (320, 0, 3));
-        assert_eq!(layout(100, 100), (0, 0, 1));
+        assert_eq!(layout(640, 480, 640, 480), (0, 0, 1));
+        assert_eq!(layout(1280, 960, 640, 480), (0, 0, 2));
+        assert_eq!(layout(1920, 1080, 640, 480), (320, 60, 2));
+        assert_eq!(layout(2560, 1440, 640, 480), (320, 0, 3));
+        assert_eq!(layout(100, 100, 640, 480), (0, 0, 1));
+        assert_eq!(layout(1920, 1080, 960, 540), (0, 0, 2));
+        assert_eq!(layout(1921, 1081, 960, 540), (0, 0, 2));
+        assert_eq!(layout(1924, 1084, 960, 540), (2, 2, 2));
     }
 
     #[test]
     fn client_points_become_frame_points_without_bars() {
         for s in 1..=4 {
-            let (cw, ch) = (640 * s, 480 * s);
-            assert_eq!(client_to_frame(0, 0, cw, ch), (0, 0, true));
-            assert_eq!(client_to_frame(s * 10 + s - 1, s * 20, cw, ch), (10, 20, true));
-            assert_eq!(client_to_frame(cw - 1, ch - 1, cw, ch), (639, 479, true));
-            assert!(!client_to_frame(cw, 0, cw, ch).2);
-            assert_eq!(client_to_frame(-s, 0, cw, ch), (-1, 0, false));
+            let (cw, ch) = (960 * s, 540 * s);
+            assert_eq!(client_to_frame(0, 0, cw, ch, 960, 540), (0, 0, true));
+            assert_eq!(client_to_frame(s * 10 + s - 1, s * 20, cw, ch, 960, 540), (10, 20, true));
+            assert_eq!(client_to_frame(cw - 1, ch - 1, cw, ch, 960, 540), (959, 539, true));
+            assert!(!client_to_frame(cw, 0, cw, ch, 960, 540).2);
+            assert_eq!(client_to_frame(-s, 0, cw, ch, 960, 540), (-1, 0, false));
         }
     }
 
     #[test]
     fn client_points_become_frame_points_with_bars() {
-        // 1920x1080 holds the frame at scale 2, bars 320 left and right, 60 above and below.
-        assert_eq!(client_to_frame(320, 60, 1920, 1080), (0, 0, true));
-        assert_eq!(client_to_frame(320 + 201, 60 + 99, 1920, 1080), (100, 49, true));
-        assert_eq!(client_to_frame(1599, 1019, 1920, 1080), (639, 479, true));
-        assert!(!client_to_frame(319, 500, 1920, 1080).2);
-        assert!(!client_to_frame(1600, 500, 1920, 1080).2);
-        assert!(!client_to_frame(900, 59, 1920, 1080).2);
-        assert!(!client_to_frame(900, 1020, 1920, 1080).2);
+        // 1920x1080 holds a 640x480 frame at scale 2, bars 320 left and right, 60 above and below.
+        assert_eq!(client_to_frame(320, 60, 1920, 1080, 640, 480), (0, 0, true));
+        assert_eq!(client_to_frame(320 + 201, 60 + 99, 1920, 1080, 640, 480), (100, 49, true));
+        assert_eq!(client_to_frame(1599, 1019, 1920, 1080, 640, 480), (639, 479, true));
+        assert!(!client_to_frame(319, 500, 1920, 1080, 640, 480).2);
+        assert!(!client_to_frame(1600, 500, 1920, 1080, 640, 480).2);
+        assert!(!client_to_frame(900, 59, 1920, 1080, 640, 480).2);
+        assert!(!client_to_frame(900, 1020, 1920, 1080, 640, 480).2);
         // Scale 3 with side bars only, and scale 4 with bars on every side.
-        assert_eq!(client_to_frame(320 + 3, 0, 2560, 1440), (1, 0, true));
-        assert_eq!(client_to_frame(120 + 9, 40 + 4, 2800, 2000), (2, 1, true));
+        assert_eq!(client_to_frame(320 + 3, 0, 2560, 1440, 640, 480), (1, 0, true));
+        assert_eq!(client_to_frame(120 + 9, 40 + 4, 2800, 2000, 640, 480), (2, 1, true));
+        // The frame chosen for an odd screen leaves a border of one pixel on the right and below.
+        let (w, h, _) = frame_for(1921, 1081);
+        assert_eq!(client_to_frame(1919, 1079, 1921, 1081, w, h), (959, 539, true));
+        assert!(!client_to_frame(1920, 1080, 1921, 1081, w, h).2);
     }
 
     #[test]
@@ -846,11 +1006,45 @@ mod tests {
 
     #[test]
     fn key_map() {
-        assert_eq!(map_vkey(0x57), Some(Key::Up));
+        assert_eq!(map_vkey(0x26), Some(Key::Up));
+        assert_eq!(map_vkey(0x28), Some(Key::Down));
         assert_eq!(map_vkey(0x25), Some(Key::Left));
+        assert_eq!(map_vkey(0x27), Some(Key::Right));
+        assert_eq!(map_vkey(0x57), Some(Key::WalkUp));
+        assert_eq!(map_vkey(0x53), Some(Key::WalkDown));
+        assert_eq!(map_vkey(0x41), Some(Key::WalkLeft));
+        assert_eq!(map_vkey(0x44), Some(Key::WalkRight));
+        assert_eq!(map_vkey(0x45), Some(Key::Act));
+        assert_eq!(map_vkey(0x54), Some(Key::Talk));
+        assert_eq!(map_vkey(0x43), Some(Key::Page(0)));
+        assert_eq!(map_vkey(0x49), Some(Key::Page(1)));
+        assert_eq!(map_vkey(0x50), Some(Key::Page(2)));
+        assert_eq!(map_vkey(0x52), Some(Key::Page(3)));
+        assert_eq!(map_vkey(0x4A), Some(Key::Page(4)));
+        assert_eq!(map_vkey(0x48), Some(Key::Hints));
+        assert_eq!(map_vkey(0x09), Some(Key::Menu));
+        assert_eq!(map_vkey(0x5A), Some(Key::Confirm));
+        assert_eq!(map_vkey(0x58), Some(Key::Cancel));
+        assert_eq!(map_vkey(0x70), Some(Key::Dev1));
+        assert_eq!(map_vkey(0x10), Some(Key::Run));
         assert_eq!(map_vkey(0x0D), Some(Key::Confirm));
         assert_eq!(map_vkey(0x1B), Some(Key::Cancel));
         assert_eq!(map_vkey(0x73), Some(Key::Dev4));
+        assert_eq!(map_vkey(0x08), Some(Key::Backspace));
+        assert_eq!(map_vkey(0x2E), Some(Key::Delete));
+        assert_eq!(map_vkey(0x24), Some(Key::Home));
+        assert_eq!(map_vkey(0x23), Some(Key::End));
         assert_eq!(map_vkey(0x51), None);
+    }
+
+    #[test]
+    fn clipboard_text_is_utf16_to_string_without_control_characters() {
+        let units: Vec<u16> = "Hi 👍🏽 zażółć\r\n\tok".encode_utf16().chain([0, b'x' as u16]).collect();
+        assert_eq!(clip_text(&units), "Hi 👍🏽 zażółćok");
+        // A surrogate pair is one character; a lone surrogate is the replacement character.
+        assert_eq!(clip_text(&[0xD83D, 0xDC4D]), "👍");
+        assert_eq!(clip_text(&[0x61, 0xD83D, 0x62]), "a\u{FFFD}b");
+        assert_eq!(clip_text(&[]), "");
+        assert_eq!(clip_text(&[0x41, 0x42]), "AB");
     }
 }

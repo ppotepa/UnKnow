@@ -2,6 +2,164 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14 · Roads that finish, minds that choose to answer, a probe that explains itself
+
+- The road crews now finish: a holder of a tool the crew lacks is asked first, the kit is passed around inside a step, and one road is built at a time. Done in 16 of 16 seeds in 30 days (it was 4). Paired controls (`--without axe|spade|food|wood`): without an axe, a spade or food the road is never finished (0 of 16, no phantom tiles, the ledger reconciles in all 80 runs); without wood it finishes (nothing in the road needs it). Food in the world still runs out about day 66.
+- Learning from the town: kept or broken promises, returned or overdue loans and meals eaten become outcomes for the one who saw them (stable ids, credited once). The resident's own net now adds to the willingness to answer and shifts the delay; with net_max 20 it changed the delay on 6 of 24 lines (never an answer), and 0 of 24 with the Executive module masked.
+- Language: negated refusals ("I won't lend it") and greetings by time of day. "I can't X" is now a refusal, not a negated offer.
+- Game: `/w NAME text`, `/c`, `/s`, `/to NAME` in the chat line; the research panel's module bars show mean activation in percent; felt ends of the winter stay for the host (not yet for a player guest: the feeling stores hold residents only).
+- Probe: `help`, `inventory`, `whisper NAME TEXT`; the documentation now matches the real output. Culture follow-up: 2,386 to 3,836 lived events per 30-day run and a politeness shift of 3 to 12 points in 6 of 8 seeds; the 90-day experiment (72 runs) found no norm whose gap between the settlements moves because of lived experience (the preregistered test failed), so the settlements do not yet behave differently.
+- A probe playtest found 17 faults ([report](docs/playtest-1.md)); the probe-side ones are fixed, the town-side ones (questions the resident cannot ground still get the clarify reply, repeated ambient complaints, an empty inn at noon on seeds 1 and 2) are open.
+- Measured honestly: [perf](docs/living-world-perf.md). Negative or open: peak memory was first read as 0; the player-guest relation after a breach is not recorded; greeting variation by time of day depends on the town passing the daypart (done in `speech.rs`).
+
+## 2026-12-14 · The living world, built by workers, through the first playable talk
+
+- On the owner's word the graph was built by Sonnet and Haiku workers with the coordinator joining and checking. Done: a recurrent mind per person (`mind`) taking part in choices with online learning; affect wired beside tension; episodic memory and conversation context; native English analysis and realization (`lingua::english`); objects, mutable terrain, a ledger and a daily economy (`--living on`); road projects from shared need with pledges and tool loans; *The Road to Somewhere* (`--scenario road`); spatial chat with grounded replies; free text in the game window; research mode; input-sourced save and resume; culture (first pass); a text probe server in the game. Details and numbers are in the [graph's progress table](docs/living-world-implementation.md#progress).
+- Measured: net minds change 3.0 % of 436 choices and 0 with the executive module masked; held fear cuts conversation starts from 30 to 0; a road is proposed in 16 of 16 road seeds and finished in 4; a 30-day save resumes in 247 ms; the supplier experiment passed four of five preregistered hypotheses and failed H2 (7 of 16).
+- Negative results kept: no cultural divergence between the two settlements in 30 days (too few lived events); most road projects are abandoned.
+- Decisions L7 to L9 in §19.8. The owner set screenshots aside as the routine check; the probe replaces them.
+- Nothing of this is committed. The tree is shared with other sessions; the culture follow-up was stopped mid-work by the owner's pause and is unreviewed.
+
+## 2026-12-14 · Music review, iteration 3: against monotony
+
+- The owner: compared with Japanese anime and game songs, the music has too few accents and inserts and sounds monotonous. A measurement of the scores showed one-bar loops in the drums, bass and bed of every theme, accent tables that repeat every bar, almost no syncopation in the leads, no tutti hits and no form. See [the music review](docs/music-review.md), iteration 3.
+- Engine: new cells `Late`, `Roll`, `Grace` and `Thump`, and a variety test M8. Four workers rewrote all eight themes with phrases of 4 and 8 bars, kimes, anticipations, pickups and cuts, phrase-long accents, and 24-bar song forms for Day and Tavern. The listening example now renders two full loop passes.
+- Checked: `cargo test -p audio` 58 passed, Clippy clean, `cargo test -p app-game music::` 11 passed. Not checked: listening.
+
+## 2026-12-14 · The interface, built: world and side at 60 to 40, full screen
+
+- The owner asked for the [interface graph](docs/ui-implementation.md) to be carried out by smaller agents, then made two rules: the left and right parts stand at 60 to 40 as a proportion, and the game runs full screen at the screen's resolution (decision 40). Later the owner asked for the smaller Sonnet model for the remaining workers.
+- Built in nineteen packets plus five fixes: the crate `pane` (layout, widgets, chat, hints), the world drawn in its rectangle with one camera, new keys (W A S D walk, arrows move the side, E act, T talk, C I P R J book pages, H hints), a record of lines the character heard, said, read and saw, the side (status, focus card, book, chat with threads, composer), board, trade, register and request terms as windows over the world, a teaching mode with a key strip and a card at each first, the frame sized from the screen (1920x1080 gives 960x540 at scale 2), and a world that goes on during a talk while the person addressed waits by their patience and may leave (`TALK_LEFT`). The old full-screen screens are removed.
+- Checked: pictures and digests of the game were taken first ([baseline](docs/ui-baseline/README.md)); every packet up to CLEAN kept all 21 digests; LIVE added three talking rows, each the same twice. The world is 60.00 percent of the width in 48 pictures from 640 to 1920 wide. Every digest is the same at two frame sizes and with the side's parts in another order. A scripted player pressing only keys shown on screen reaches every page, the board, a trade and a talk. Workspace 971 tests passed; one failure in `audio`, changed by another session at the time.
+- Found by the [QA](docs/ui-qa-pictures.md) [parts](docs/ui-qa-tests.md) [three](docs/ui-qa-audit.md) and fixed: key strip dropping keys at 640x480, arrows shown for a one-row list, no "more" mark on long lists, a cut composer line, empty sign boxes in the first frames, and four knowledge leaks (unlearnt names in the register and on the board, another person's liking and trust on the People page, a store's keeper seen through walls).
+- Still open: the owner's own play on a real monitor (a checklist is in the audit); "Enter uninvited" at a door tells what people inside think (section 9 c); the town's speech still names people in full and states the town's ranking of who is heeded; the board shows at most six notes; the old things page's item descriptions are gone; the talk pace is a provisional one sixth of the walking pace.
+
+## 2026-12-14 · Music knowledge: chiptune craft, percussion and a signature sound
+
+- The owner asked for all the knowledge needed to give the game a unique, characteristic sound, percussion included. Six desk-research passes (composition and adaptive music, chip hardware, tracker effects and mixing, chip and folk percussion, signature sounds, drum tables) are gathered into [the music knowledge](docs/music-knowledge.md).
+- It proposes a five-habit signature sound, a chip and folk drum kit in the engine's units, groove templates per form, effect conventions, mixing targets and a seeded motif system with an originality check. New cells are proposed (retrigger, delay, grace, pitch macro, per-layer groove, chance), not implemented.
+- Most drum, groove and mixing numbers are derived, marked [D]; per-frame tracker drum tables, folk percussion acoustics and where the pull falls in a shanty were not found. Not checked: any of it by ear.
+
+## 2026-12-14 · Music review, iterations 1 and 2
+
+- The owner: the music lacks background and accents, sounds empty, not "fancy" chiptune; wants a folk and pirate feel and something more organic. Reviewed in iterations in [the music review](docs/music-review.md), each one measured on the rendered WAV files.
+- Iteration 1: 8 voices, echo, duty sweeps, delayed vibrato, limiter and master gain; all themes rewritten with arpeggio beds, busy basses, echoes, countermelodies and ornaments; the director plays each theme one level higher. Louder by 6–10 dB, but the loudness range fell to 1–4 dB.
+- Iteration 2: accents, bar dynamics, swing, a human touch, legato, ghost and accented notes, variations, accordion musette; folk and pirate themes. Loudness range 6–12 dB at the game's levels; levels within 4.7 dB of each other.
+- Checked: `cargo test -p audio` 53 passed, Clippy clean. `cargo test -p app-game music::` 11 passed, once another session had fixed its build. Not checked: listening.
+
+## 2026-12-14 · Music, round 2: no more farting, fairy-tale timbres
+
+- Coordinated four workers (three on the larger small model, one on the smallest) on the [research](docs/music-research.md) recommendations that need no change of decision 24. `synth` gained an anti-aliased pulse, wave tables, a plucked string, an FM bell, metallic noise and a filtered mix. All eight themes were rewritten: drums at MIDI 98–124, pulses at 55 or above, bass at 36 or above, longer attacks, and melodies built to the catchy checklist, with harp, music box and flute timbres.
+- The theme test now checks F1–F6, so the causes of the farting cannot come back unnoticed. The coordinator's own test had capped noise at MIDI 108 against its own brief of 110–124; raised to 127 for noise.
+- Checked: `cargo test -p audio` 35 passed, Clippy clean, no floating point. New WAV files in `D:/Temp/music-wav-v2` next to the old ones for comparison. Measured on the spectra: energy above 6 kHz fell in every theme. Not checked: listening, and the game with sound.
+
+## 2026-12-14 · Music research: sampling, sources, the "farting" sound
+
+- The owner listened: "not bad overall", but it sometimes sounds like farting, and asked for research on sampling, open sources (Wikimedia Commons) and fairy-tale, catchy and allegro material. Wrote [music research](docs/music-research.md).
+- The farting has six likely causes read from the theme data. The main one: noise drums at MIDI 40-62 clock the noise at only 82-294 Hz; the coordinator's packet had asked for that range. Not confirmed by an A/B listening test.
+- Three sampling routes: samples made by code (keeps decision 24), open recorded samples, public-domain melodies (both need the owner to relax decision 24). Desk research only; licences are named per source and must be checked per file.
+
+## 2026-12-14 · Dynamic music, built
+
+- Coordinated the [music graph](docs/music-implementation.md) with five workers on two small models and one more for the engine. `audio` now holds a six-voice synthesizer with envelopes and gain ramps, a fixed-point clock, a score format, eight original themes and `Music`, which switches themes on the beat, the bar or the phrase and plays stingers. `app-game/src/music.rs` holds a director that turns the game's situation into cues, and `main.rs` plays them.
+- Checked: `cargo test -p audio` 29 passed, Clippy clean, no floating point in the crate; the director's 9 tests passed in the worker's run. `examples/listen.rs` wrote 34 WAV files; their loudness rises with intensity in every theme. `cargo test -p app-game`: 203 passed, 2 failed (`demo_tests::reading_and_walking_are_free_of_commitments` and `a_click_selects_the_same_contract_and_closes_the_same_way`, both about the book and clicks, from screen work in progress elsewhere; the music only reads the game). The director's 9 tests pass. Not yet checked: a person playing with sound, and nobody has listened to the WAV files.
+- Left out: the developer overlay line and keys (DEV), `--music 0`.
+
+## 2026-12-14 · An implementation graph for the living world
+
+- The owner handed in a mandate for a living world: a small recurrent mind per person that learns from what it perceives, free English chat in space, real objects, mutable forest terrain, a real economy and a road the residents may build, then two settlements.
+- Wrote the [living world graph](docs/living-world-implementation.md): eleven waves mapped to the mandate's F00 to F14, 37 packets, each named for Sonnet or Haiku with the files it owns and its gate. First result TALK after wave 5, full result ROAD after wave 9. Proposals L1 to L6 in §19.8 of the foundation wait for the owner.
+- Nothing was built or run for this entry. The interfaces it extends (`Policy`, `Situation`, `Will`, `Weighing`, `kernel::fx::Fx`, `sim::path::bfs`) were checked against the tree. The tree holds 84 uncommitted files from earlier work; wave 0 starts after they are committed.
+
+## 2026-12-14 · An implementation graph for the music
+
+- The owner asked for dynamic chiptune music with eight leading motifs that move between each other smoothly or quickly. Decision 39 brings music back ahead of decision 25.
+- Wrote the [music graph](docs/music-implementation.md): the eight themes, the transition table, rules M1 to M7 and twelve packets. The first result is two themes and their transitions as WAV files, which the owner listens to before the rest is built.
+- Nothing was built or run for this entry. The functions the plan relies on (`audio::Synth`, `Known::recognised`, `game.conv`, the `AudioSink` port) were checked against the tree.
+
+## 2026-12-14 · An implementation graph for the interface
+
+- The owner made the split a rule: the left and the right part stand in the ratio 60 to 40, as a proportion of the frame and not as a size in pixels. It is recorded in the [layout](docs/ui-layout.md); it is not yet a row in the foundation.
+- Wrote the [implementation graph](docs/ui-implementation.md): nineteen packets for smaller agents, with the files each owns, the order between them and what each must show. Seventeen are needed and two are optional. The first build to look at is the world in the left six tenths with an always visible side; talk with a running world comes last, so every packet before it can be compared with pictures and digests taken first.
+- Nothing was built or run for this entry. The links of the document and the function names it relies on were checked against the tree; the packets themselves are untried.
+
+## 2026-12-14 · Group conversations for One More Bowl
+
+- Added bounded membership and turns, listener-specific hearing, source-preserving transfers and scheduled responses by firsthand witnesses. Added structured events for membership, turns and hearing, with a matching trace validator.
+- In the initial headless sweep, 128 seven-day worlds on Windows each passed trace validation and strict replay. The 44-tile, 16-resident worlds logged 1,828 starts and 20 follow-up turns. This measurement precedes the rule allowing firsthand corroboration. The tests also cover private speech and an absent witness.
+- A second sweep on the same seeds after firsthand corroboration logged 1,846 starts and 410 follow-up turns. All 128 chronicles passed trace validation and replay. The retained seed 127 run from before group conversations also passed replay with its original state and decision digests.
+- Moving group deadlines to the minute boundary produced 1,875 starts and 435 follow-ups on the same 128 seeds, with all trace and replay checks passing. Twenty-five conversations had at least three distinct speakers. This sweep preceded reserving an open seat for the player.
+- The later 128-world sweep with public bystanders and related topic changes passed strict replay and trace validation for every world. It contained 1,861 conversations, 457 follow-up turns, 43 conversations with three or more speakers and 36 with a change of topic. The player input test reads as a separate fixture at the square in seed 122.
+- The first integrated game build passed 1,024 scripted endings for each demo length with matching repeated runs. A rendered release walkthrough at seed 122 used the board and ordinary keys to join, address a resident, retell a claim and leave. Its public chronicle contains 428 events with zero faults. A private walkthrough in an earlier build reached only the primary addressee.
+- Refined player hearing by using the game adapter's room and distance data, and wrapped each roster label within its column. The extracted Windows package produced 422 events for a public turn with two listeners and 421 for a private turn with one listener. Both logs passed trace validation. The executable measured 916,480 bytes and the archive measured 488,013 bytes. Strict all-target and all-feature Clippy passed after the headless configuration and trace parser cleanup.
+- Skipped response scoring for listeners who cannot take the next turn. Windows comparison on 24 seven-day worlds, eight seeds each at 16, 96 and 200 residents, produced byte-identical logs and run records before and after the change in all cases. With four parallel processes, median observed elapsed times were 0.034 to 0.034 seconds, 0.501 to 0.484 seconds and 2.506 to 2.409 seconds. These timings include process startup and output under concurrent load. The rebuilt package archive measured 488,086 bytes. Extracted game checks reproduced the public and private walkthroughs byte for byte and validated one ending of each length. The all-feature workspace suite passed 546 tests with six ignored.
+- The streaming validator now frees a group's membership and turn history when the group ends. It keeps the closed ID to reject further events or a duplicate start. Windows peak working set on the same 643,738-event chronicle was 19.64 MiB before and 5.25 MiB after, one release process per build. Both reported zero faults. On a second 201,574-event chronicle it was 8.08 and 5.41 MiB, also with zero faults.
+- Large-world cost is seed dependent. In the 200-resident, 14-day release runs, seed 1 produced 749,731 events with group conversation and 132,373 in a control without it. Its 10,028 group starts led to 140,622 hearing events. Another enabled seed, 2, produced 201,574 total events and 21,117 group hearing events. Both enabled runs passed trace validation and strict replay. The large-world stress workload is distinct from the 16-resident demo workload.
+- The final Windows walkthrough launcher feeds the opening keys before the first frame. Its 400-event startup chronicle passed validation and the rendered frame displayed the join option. The archive is 488,240 bytes and the executable is 916,480 bytes. The two demo sweeps from that archive produced 2,048 completed sessions with matching repeated runs. The current trace checker validated all 5,205,578 events. The last combined workspace suite passed 547 tests with six ignored. The subsequent standalone test distinguishing a relay from an independent firsthand witness also passed.
+- All 32 of the 200-resident, 128-tile, 14-day release stress runs finished and replayed strictly. The final streaming validator independently checked all 11,923,106 events with zero faults. There were 138,903 starts, 143,707 turns and 1,890,287 hearing events. The batch ran four concurrent processes and took 734.213 seconds including replay. Individual simulation elapsed times ranged from 3.451 seconds to 235.785 seconds under that load, with a median of 4.880 seconds.
+
+## 2026-12-14 · One More Bowl playable rehearsal and week
+
+- Integrated the [first playable build](docs/demo-play.md) under [Foundation §19.6](docs/FOUNDATION.md#19-decisions). The square takes housing agreements and signed evidence. A paid hour can cover a real farm absence. Dinner and morning close once. The existing free-play entry point remains available.
+- The workers covered language references, evidence, optional accounts, active approaches, route changes, payments, housing, farm coverage, strict input, trace checks and batch tooling. Integration joined the clock, reviews, signed accounts, clarification, notices, input, menus, story scenes and chronicle. The first Gavin regression failed before the role correction. New tales initially moved unrelated decision draws and caused two headless regressions. Separating the counters restored both original tests.
+- On Windows x86-64 with Rust 1.99.0, the locked offline baseline had 458 passing tests and six ignored. The final default workspace suite passed 532 with six ignored. The final all-features run passed 532 with six ignored, then rustdoc ran out of temporary space for overmind. Rerunning the entire all-features documentation suite with TEMP and TMP on D succeeded. Strict all-target and all-feature Clippy passed on the final source. Python 3.14.7 passed 38 tests. Eight driver comparisons matched 10,907 shared events and causes.
+- The [verification report](docs/demo-play.md#evidence-from-this-wave) gives scripts and counts. Across 3,264 completed logs, the trace checker reported zero faults. A further 192 immediate optional actions were unavailable. The 128 passive worlds replayed with the new v2 envelope. The historical v1 archive passed its offline integrity check. Current replay rejected the old envelope as intended.
+- The release game measured 886,272 bytes against the soft 500,000-byte target. A local ZIP with the executable, two launchers and a play guide measured 471,447 bytes. Checked the extracted game with a scripted week. Inspected rendered frames. No hands-on playtest or audio review was performed. No external runtime dependency was added.
+
+## 2026-12-14 · Implementation graph for the sealed demo
+
+- Added the [implementation graph](docs/demo-implementation.md) as proposal S in Foundation §19.2 and linked it from the scenario design. Each packet names the source modules, implementation work and acceptance checks. The first target is one playable evening. Paid substitution is an optional branch.
+- Compared the plan with the 20 local Cargo packages and rechecked the existing 128-run batch offline. Checked the graph's 16 packets and 23 edges for cycles, matched packet headings and verified dependency order with and without paid work. Checked local links and anchors. This documentation pass changed no Rust, ran no new game simulations and did not render the diagram in a Mermaid viewer.
+
+## 2026-12-14 · A layout for the interface, as a proposal and a prototype
+
+The owner asked what could make the game more attractive to look at, and then for a layout: the world on about 60 percent of the screen, the character's side always visible on the right, with a permanent chat in threads, hints for a teaching mode, and widgets that can be moved. Nothing in the game's crates was changed. The decisions are not yet entered in the foundation; they wait for the owner in [ui-layout.md](docs/ui-layout.md), section 9.
+
+- [ui-study.md](docs/ui-study.md) compared building the interface in-house with outside libraries, with prototypes and measured sizes. It recommends an own crate, `pane`.
+- [ui-layout.md](docs/ui-layout.md) is the proposal: a 960x540 frame, a table that places every widget, the chat's threads and source marks, the keys (W A S D walk, arrows move the side's cursor, the mouse everywhere), hints, and talk in a world that does not stop.
+- [ui-layout-groundwork.md](docs/ui-layout-groundwork.md) lists, by file and line, what the new frame, the living talk and the new keys touch in the existing crates. [ui-feeds.md](docs/ui-feeds.md) lists where the chat, the hints, the status strip and the focus card would get their content, and three places where today's screens show more than the character knows.
+- The prototype `spikes/ui-pane`, outside the workspace, now holds the layout solver, the widgets, and models of the chat, the hints, the keys and a person's wait, and a program that draws the proposed screen. Its library tests: 71 passed, 0 failed, run by the coordinator after the last change. The twelve pictures in [docs/ui-layout/](docs/ui-layout/) were drawn twice from the final build; the second run gave the same files.
+- A second worker reviewed the new modules by reading and named ten defects; nine were fixed with tests, one is listed as open. A third went through the pictures with the `ui-review` checklist; what still fails is listed in section 10 of the layout document.
+- Found on the way: one second at the player's desk is one game minute, so a talk in a running world costs the town's time, and a person's wait has to be counted in game minutes.
+- Four skills for agents were added in `.claude/skills/`: `ui-shot`, `ui-review`, `ui-widget` and `packet`.
+
+Not done and not checked: nothing was built at 960x540 in the game; no widget reads the game's real state; the sizes the study gives for the outside libraries were not measured again; the pictures were made on one Windows machine.
+
+## 2026-12-14 · Everyday stories and changing decisions
+
+- Revised [One More Bowl](docs/demo-one-more-bowl.md) and added proposal R to Foundation §19.2. Removed drinking and fatigue from the production requirements. Proposed a first playable evening with two possible hosts, local stories and a chance to reconsider a plan. The seven-day setting remains a proposal.
+- Rechecked the same local Windows batch offline and followed the recorded causes of 156 vacancy notices through the proposed ending. Of 93 linked to conversation or a notice, 51 carried dates before the simulation started. Traced both versions reaching Kana in seed 1. This was an analysis of existing logs. No new game rules were implemented or playtested.
+
+## 2026-12-14 · A proposed ending for the sealed demo
+
+- Added [One More Bowl](docs/demo-one-more-bowl.md) as a design proposal under Foundation §19.2 Q. It covers the opening, winter arrangements, competing shifts, witness accounts, recovery after losing work and an optional later conflict at the kiln. No game rules changed.
+- Ran one Windows bulk batch on seeds 1–128 with 16 residents, size 44, seven days and four workers. All 128 chronicles, decision replays and the offline batch check passed. By the seventh evening 24 towns had resolved the boar trouble and 23 had recorded a completed request. Followed the causes of the vacancy in seed 1 and the ambiguous report in seed 127. The proposed player paths have only been explored on paper.
+
+## 2026-12-14 · Verified batch exports, recovery and throughput
+
+The second integration wave followed [section 19.5](docs/FOUNDATION.md#19-decisions). Three workers owned the routing, standing, streaming validator, decision exports, archive and comparison modules in separate packets. The coordinator integrated the shared structural checks, profile, batch scheduler and offline checks, and ran the comparisons. The [batch guide](docs/batch-runs.md) and [samples](docs/batch-measurements.csv) describe the workloads, inputs and timing spread.
+
+- The original raw decision verifier accepted a dropped, reordered or duplicated complete row. The new run format binds the ordered rows to the parameters and final state. The verifier regenerates the simulation and compares each choice. Legacy single-row replay remains available.
+- On Windows x86-64, Intel Core i5-12600K, Rust 1.99.0, one final run each in debug, release and debug with all reference features passed 458 tests and ignored six. Workspace Clippy passed with warnings denied in both feature configurations. The Windows incremental cache fell back to copying files. The Python 3.14.7 suite passed 30 tests with the real-binary integration enabled. Scripted driver comparison again matched 10,868 shared events on eight seeds. No manual window, audio or cross-platform test was performed.
+- Three paired runs per workload matched on the 16-world season and on three 200-person worlds over two days. The retained reference and optimized same-profile comparison also passed three 16-world pairs. The full export sweep verified 192 worlds at four worker counts. A 112-day log check used 4.25 MB peak working set compared with 26.58 MB previously. Times were measured on a shared desktop.
+- The archive test restored 115 identical files and then recovered four damaged decision files in a separate copy. A second archive from the documented build path also restored byte for byte. Six CLI probes covered both lighter modes, a singleton, the maximum seed, 200 people and map size 128. Twelve additional 30-day runs compared six output modes on seeds 1 and 2. Daily results and terminal hashes agreed per seed. The seed-1 chronicle matched the previous integration digest.
+- The size-oriented Windows game executable measured 765,952 bytes. The provisional 500,000-byte target remains advisory under decision 38. The two bulk tools are built separately.
+
+## 2026-12-14 · Stage 6 integration and bulk runs
+
+Three workers handled evidence and perception, exchange and replay, and timeline primitives, chronicle checks and the batch runner. The coordinator integrated the two drivers, session state, output handling and recovery, reviewed the changes, and compared the built programs. [The repair plan](docs/repair-plan.md#working-tree-results) gives commands, timing tables, binary hashes and limits. [Decision 38](docs/FOUNDATION.md#19-decisions) permits exceeding the package target for now. Decisions 33–37 are back in the decision table.
+
+- Windows x86-64 on an Intel Core i5-12600K, Rust 1.99.0. One initial debug workspace run passed 388 tests with six ignored. The initial probes reproduced two missed mornings and equal hashes for different inventory selections. The final debug and release workspace runs each passed 434 tests with six ignored and zero failures. Clippy passed across all targets with warnings denied. Cargo reported a hard-link fallback in its incremental cache. Four Python tests passed, including failure quarantine.
+- One comparison across eight seeds confirmed the same 10,868 shared events and causes in scripted play and the headless driver after fixing incident attribution. A release smoke run replayed 315 town choices and six conversation decisions. Separate scripted runs verified the three-day warp, distinct news sources, invalid paths, overlapping output paths, a truncated chronicle and an unsupported record version.
+- On the final release pair, one 16-world batch per mode produced identical chronicles, decision files and daily output. A 30-day repeat matched. Earlier tests timed two series of 48 batches each on a shared desktop and compared 112-day memory use. No manual window or audio evaluation, cross-platform replay, physical disk failure or training-set review was performed.
+- The final Windows game executable measured 767,488 bytes. This is 267,488 bytes above the provisional reference. The headless runner and analysis tools are separate.
+
+## 2026-12-14 · Stage 6 repair plan
+
+The [dependency graph and acceptance tests](docs/repair-plan.md) cover time, knowledge, exchanges, reliable output, replay and batching. Section 19.2 records the proposal. This review changed documentation only.
+
+On an isolated copy matching `cd34eb7`, one Windows x86-64 debug workspace run with Rust 1.99.0 passed 354 tests and ignored 5. Separate probes reproduced future knowledge, lost sources, a missed payment, incomplete decision inputs and an effect of bubble crowding on learning a name. Eight seeds over two days produced identical chronicles per seed in one serial and one four-process batch. No new performance timing was taken. The plan records the cases and limits, including work in progress outside that snapshot.
+
 ## 2026-12-14: stage 6, wave C and the player's book: people who process, a town that lives without the window
 
 **Built** ([docs/stage6-meaning.md](docs/stage6-meaning.md)):

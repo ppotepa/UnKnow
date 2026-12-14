@@ -33,14 +33,16 @@ pub struct Journal {
     pub deeds: Vec<(Frame, EventId)>,
     pub incidents: Vec<(Frame, EventId)>,
     pub quarrels: Vec<((PersonId, PersonId), EventId)>,
-    /// The events of today's board entries, in order.
-    pub board: Vec<EventId>,
+    /// The event that put up each board entry, by the entry's id, in rising order.
+    pub board: Vec<(u32, EventId)>,
     /// This morning's town line of the snapshot.
     pub snap: Option<EventId>,
     /// The event that tells of the trouble now on the town.
     pub trouble: Option<EventId>,
     /// The latest shock, which people startle at and are hit by.
     pub shock: Option<EventId>,
+    /// Stable shock IDs for delayed news, independent of log line numbers.
+    shocks: std::collections::BTreeMap<u64, EventId>,
     /// An incident whose shock is still to come.
     incident: Option<EventId>,
     /// The latest evening gathering, which eases people.
@@ -55,6 +57,11 @@ pub struct Journal {
     pub avoids: Vec<(PersonId, PlaceId, EventId)>,
     /// The latest time someone stayed away from a place they avoid.
     pub shunned: Option<EventId>,
+    /// What townspeople said in their tellings, until the line of the telling is written:
+    /// the teller, the listener, the frame as told and the sentence.
+    pub spoken: Vec<(PersonId, PersonId, Frame, String)>,
+    /// The event of the player's latest line to each person they talked to (packet LIVE).
+    pub talks: Vec<(PersonId, EventId)>,
 }
 
 impl Journal {
@@ -107,6 +114,11 @@ impl Journal {
         Some(self.book.push(kind, self.at, place, &clean, &list))
     }
 
+    /// The event the town's report with this mark was written as, if it was.
+    pub fn event_of_mark(&self, mark: u32) -> Option<EventId> {
+        self.marks.binary_search_by_key(&mark, |e| e.0).ok().map(|i| self.marks[i].1)
+    }
+
     /// The event now being handled, if any.
     pub fn cause(&self) -> Option<EventId> {
         self.scope.last().copied()
@@ -154,10 +166,23 @@ impl Journal {
         self.book.lines_from(n)
     }
 
+    /// Both drivers index the same event so tomorrow's board can cite it.
+    pub fn timed_happening(&mut self, t: &sim::Timed, sim: &sim::Sim, by: Option<EventId>) -> Option<EventId> {
+        self.at = t.at;
+        let id = self.happening(&t.what, sim.world(), by)?;
+        if let Happening::Incident { kind, at } = t.what {
+            let place = town::nearest_place(sim.world(), at, None);
+            let code = town::incident_code(sim, kind, place);
+            self.incidents.push((world::social::incident(code, place, t.at.day() as u32), id));
+        }
+        Some(id)
+    }
+
     /// Writes what the simulation reported on its own as a `WORLD` line, or a
     /// `GO` for someone entering or leaving a place, with the event it follows
     /// from; `by` is an event the game knows it follows from.
     pub fn happening(&mut self, h: &Happening, world: &World, by: Option<EventId>) -> Option<EventId> {
+        if !self.on { return None; }
         let n = |p: PersonId| self.name(p);
         let (text, place, cause) = match *h {
             Happening::Talk { a, b, heated: false } => (format!("talk {} {}", n(a), n(b)), None, None),
@@ -166,10 +191,10 @@ impl Journal {
             Happening::Talk { a, b, heated: true } => (format!("quarrel {} {}", n(a), n(b)), None, None),
             Happening::Startle { who } => (format!("startle {}", n(who)), None, self.shock),
             Happening::Incident { kind, at } => (format!("incident {} at:{},{}", shock_word(kind), at.x, at.y), Some(nearest(world, at)), self.trouble.filter(|_| world.lair.is_some() && kind == sim::ShockKind::Fright)),
-            Happening::News { from, to } => (format!("news {} {}", n(from), n(to)), None, self.shock),
+            Happening::News { from, to, incident } => (format!("news {} {} incident:{incident}", n(from), n(to)), None, self.shocks.get(&incident).copied()),
             Happening::Strain { rising } => (format!("strain {}", if rising { "rising" } else { "easing" }), None, self.trouble),
             Happening::Tidings { rising } => (format!("tidings {}", if rising { "good" } else { "bad" }), None, None),
-            Happening::Shock { kind, at, strength } => (format!("shock {} at:{},{} strength:{}", shock_word(kind), at.x, at.y, pct(strength)), Some(nearest(world, at)), self.incident.take()),
+            Happening::Shock { kind, at, strength, incident } => (format!("shock {} at:{},{} strength:{} incident:{incident}", shock_word(kind), at.x, at.y, pct(strength)), Some(nearest(world, at)), self.incident.take()),
             Happening::Hit { who, kind, gain } => (format!("hit {} {} +{}", n(who), shock_word(kind), pct(gain)), None, self.shock),
             Happening::Relief { place, count, mood } => (format!("relief p{} eased:{count} mood:{}", place.0, mood as u8), Some(place), None),
             Happening::Eased { who, place } => (format!("eased {} at:p{}", n(who), place.0), Some(place), self.relief),
@@ -193,7 +218,12 @@ impl Journal {
         let id = self.push(Kind::World, place, &text, &[by, cause]);
         match *h {
             Happening::Incident { .. } => self.incident = id,
-            Happening::Shock { .. } => self.shock = id,
+            Happening::Shock { incident, .. } => {
+                self.shock = id;
+                if let Some(id) = id {
+                    self.shocks.insert(incident, id);
+                }
+            }
             Happening::Relief { .. } => self.relief = id,
             Happening::TroubleBegan { .. } => self.trouble = id,
             Happening::Shunned { .. } => self.shunned = id,
@@ -244,6 +274,14 @@ impl Journal {
     }
 }
 
+/// Spoken words as the chronicle carries them: one token-safe run of text in quotes,
+/// as ` said:"..."`. Quotes and the word that ends a line's causes are made harmless,
+/// so that `chronicle::parse` still reads the line.
+pub fn quoted(words: &str) -> String {
+    let plain = words.replace('"', "'").replace("because:", "because");
+    format!(" said:\"{}\"", plain.split_whitespace().collect::<Vec<_>>().join(" "))
+}
+
 /// A part of tension in percent, as the lines give it.
 pub fn pct(u: Unit) -> u32 {
     u.0 as u32 * 100 / 65535
@@ -280,16 +318,30 @@ pub struct LogFile {
     written: usize,
     /// The game minute of the last flush.
     minute: u64,
+    /// Reference mode for comparing streamed and retained files.
+    pub retain: bool,
+}
+
+/// Reject a shared output before opening the chronicle for truncation.
+pub fn separate_outputs(log: Option<&str>, record: Option<&str>) -> std::io::Result<()> {
+    let (Some(log), Some(record)) = (log, record) else { return Ok(()) };
+    let resolve = |path: &str| std::fs::canonicalize(path).or_else(|_| std::path::absolute(path));
+    let a = resolve(log)?;
+    let b = resolve(record)?;
+    if a == b || (cfg!(windows) && a.as_os_str().eq_ignore_ascii_case(b.as_os_str())) {
+        return Err(std::io::Error::other("use separate chronicle and decision paths"));
+    }
+    Ok(())
 }
 
 impl LogFile {
-    /// Opens a file for writing, creating its folder. `None` when it cannot be made.
-    pub fn create(path: &str) -> Option<LogFile> {
+    /// An explicitly requested file must be writable.
+    pub fn create(path: &str) -> std::io::Result<LogFile> {
         if let Some(dir) = std::path::Path::new(path).parent().filter(|d| !d.as_os_str().is_empty()) {
-            std::fs::create_dir_all(dir).ok()?;
+            std::fs::create_dir_all(dir)?;
         }
-        let file = std::fs::File::create(path).ok()?;
-        Some(LogFile { out: std::io::BufWriter::new(file), written: 0, minute: 0 })
+        let file = std::fs::File::create(path)?;
+        Ok(LogFile { out: std::io::BufWriter::new(file), written: 0, minute: 0, retain: false })
     }
 
     /// The default path of a run's chronicle: `logs/<date>_<time>_seed<N>.log`,
@@ -301,27 +353,38 @@ impl LogFile {
         format!("logs/{y:04}-{m:02}-{d:02}_{:02}{:02}{:02}_seed{seed}.log", t / 3600, t / 60 % 60, t % 60)
     }
 
-    /// Writes the new lines into the buffer, and flushes it once a game minute.
-    pub fn keep(&mut self, journal: &Journal, now: GameTime) {
-        for line in journal.lines_from(self.written) {
-            let _ = writeln!(self.out, "{line}");
-        }
-        self.written = journal.len();
+    /// Bound live log latency and release only successfully written records.
+    pub fn keep(&mut self, journal: &mut Journal, now: GameTime) -> std::io::Result<()> {
         let minute = now.0 / GameTime::MINUTE;
-        if minute != self.minute {
+        if self.minute != minute || journal.len() - self.written >= 256 {
+            self.finish(journal)?;
             self.minute = minute;
-            let _ = self.out.flush();
         }
+        Ok(())
     }
 
-    /// Writes what is left and flushes, at the end of a run.
-    pub fn finish(&mut self, journal: &Journal) {
-        for line in journal.lines_from(self.written) {
-            let _ = writeln!(self.out, "{line}");
+    /// The offline path checks batch size at each simulated minute.
+    pub fn batch(&mut self, journal: &mut Journal) -> std::io::Result<()> {
+        if journal.len() - self.written >= 256 {
+            self.finish(journal)?;
         }
-        self.written = journal.len();
-        let _ = self.out.flush();
+        Ok(())
     }
+
+    pub fn finish(&mut self, journal: &mut Journal) -> std::io::Result<()> {
+        write_batch(&mut self.out, journal, &mut self.written, self.retain)
+    }
+}
+
+/// On failure the caller aborts the export. Never retry a partially written batch.
+fn write_batch(out: &mut impl Write, journal: &mut Journal, written: &mut usize, retain: bool) -> std::io::Result<()> {
+    for line in journal.lines_from(*written) {
+        writeln!(out, "{line}")?;
+    }
+    out.flush()?;
+    *written = journal.len();
+    if !retain { journal.book.discard_through(*written); }
+    Ok(())
 }
 
 /// The calendar date of a day counted from 1970-01-01.
@@ -341,6 +404,38 @@ fn civil(days: u64) -> (i64, u32, u32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn release_waits_for_both_write_and_flush() {
+        struct Broken { on_flush: bool, accepted: bool }
+        impl Write for Broken {
+            fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
+                if self.on_flush { return Ok(data.len()); }
+                if self.accepted { return Err(std::io::Error::other("disk full")); }
+                self.accepted = true;
+                Ok(1.min(data.len()))
+            }
+            fn flush(&mut self) -> std::io::Result<()> { Err(std::io::Error::other("flush failed")) }
+        }
+        let mut j = Journal::on("test");
+        j.push(Kind::Run, None, "start", &[]);
+        let mut written = 0;
+        for on_flush in [false, true] {
+            let mut out = Broken { on_flush, accepted: false };
+            assert!(write_batch(&mut out, &mut j, &mut written, false).is_err());
+            assert_eq!(written, 0);
+            assert_eq!(j.lines_from(0).len(), 1);
+        }
+        let mut fresh = Vec::new();
+        write_batch(&mut fresh, &mut j, &mut written, false).unwrap();
+        assert_eq!(written, 1);
+        assert!(j.lines_from(0).is_empty());
+        j.end(42);
+        write_batch(&mut fresh, &mut j, &mut written, false).unwrap();
+        assert_eq!(written, 2);
+        let text = String::from_utf8(fresh).unwrap();
+        assert!(chronicle::Log::read(&text).unwrap().check_complete().is_empty());
+    }
 
     #[test]
     fn dates_are_counted_from_1970() {

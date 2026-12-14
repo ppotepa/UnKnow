@@ -1,0 +1,482 @@
+//! Requests: wishes posted on the board with a reward, and how they are
+//! taken up, done and paid.
+//!
+//! ```text
+//! post      a person who wishes something posts it with their coins
+//! back      another who wishes the same adds their coins and is listed on it
+//! take up   someone offers its author (or a backer) to do it; they weigh the
+//!           one who offers and agree, counter with a sum, or decline
+//! done      the deed is done and one of those who back it holds it as so:
+//!           each backer pays their share to the one who did it, and warms to them
+//! found out a claim that was paid and is belied by what a backer sees later
+//!           costs what a lie costs, and the request goes up again
+//! ```
+//!
+//! Every step is a report with its causes, so the chronicle shows the chain.
+
+use kernel::rng::stream;
+use kernel::{draw_below, PersonId, Unit};
+use overmind::{Bond, Op, DISTRUST};
+use world::{About, Attribute, Belief, Evidence, Frame, Mode, Names, Ref, Verb, When, Where};
+
+use crate::board::{beast_of, Draft, Section, Source};
+use crate::names::SpeechNames;
+use crate::report::{Act, Answer, Cause, What};
+use crate::{Ctx, Life};
+
+/// Separates the draws of weighing a taker from every other use of the talk stream.
+const TERMS: u64 = 0x5445_524D;
+/// Days a request whose beast is dead waits for its taker to be known before it lapses.
+const OWED_DAYS: u32 = 3;
+/// Points of liking and of trust each backer gives the one who did what they asked.
+const THANKS: (i8, i8) = (6, 4);
+/// What a lie found out costs in liking and in trust, as a refuted telling does.
+const LIE: (i8, i8) = (-15, -40);
+
+/// The terms agreed (or not) between one who offered to do a request and the
+/// one who answered for it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Terms {
+    /// The one who offered to do it.
+    pub taker: PersonId,
+    /// The author or backer they agreed with.
+    pub with: PersonId,
+    /// The reward agreed, or countered with.
+    pub reward: u16,
+    /// The day the terms were made.
+    pub day: u32,
+    /// The mark of the answer.
+    pub mark: u32,
+    pub answer: Answer,
+}
+
+/// A request on the board: the wish, its author and backers with what each
+/// put in, the terms made with those who offered to do it, and whether it is done.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Request {
+    pub id: u32,
+    /// The wish, in the author's name: `wants(cas kill(agent:someone patient:boar))`.
+    pub want: Frame,
+    pub author: PersonId,
+    /// Everyone who put coins in, the author first, with their share.
+    pub backers: Vec<(PersonId, u16)>,
+    pub day: u32,
+    /// The mark of the posting.
+    pub mark: u32,
+    pub terms: Vec<Terms>,
+    /// The mark of the report that it was done, once it is.
+    pub done: Option<u32>,
+    /// Who did it, and the frame the one who came to know of it held.
+    pub by: Option<(PersonId, Frame)>,
+    /// True when it lapsed: its cause went away with nobody known to have done it.
+    pub lapsed: bool,
+    /// True when it was paid on a claim that was not so; false once found out.
+    pub false_claim: bool,
+    /// The day its cause was first seen gone.
+    pub gone: Option<u32>,
+}
+
+impl Request {
+    /// The reward: the sum of every share.
+    pub fn reward(&self) -> u16 {
+        self.backers.iter().map(|b| b.1).sum()
+    }
+
+    /// True while it can still be done and paid.
+    pub fn open(&self) -> bool {
+        self.done.is_none() && !self.lapsed
+    }
+
+    /// True when the person put coins into it.
+    pub fn backs(&self, who: PersonId) -> bool {
+        self.backers.iter().any(|b| b.0 == who)
+    }
+
+    /// The beast it asks to be killed is dead: the town's trouble is over.
+    pub fn beast_gone(&self, sim: &sim::Sim) -> bool {
+        self.want.verb == Verb::Kill && sim.trouble().is_none()
+    }
+
+    /// The terms a taker holds, the latest first.
+    pub fn terms_of(&self, taker: PersonId) -> Option<&Terms> {
+        self.terms.iter().rev().find(|t| t.taker == taker)
+    }
+
+    /// True when a taker may offer to do it on a day: they do not back it
+    /// themselves, and have made no terms on it, or the last were declined or
+    /// lapsed on an earlier day.
+    pub fn may_offer(&self, taker: PersonId, today: u32) -> bool {
+        !self.backs(taker) && self.terms_of(taker).is_none_or(|t| matches!(t.answer, Answer::Decline | Answer::Void) && t.day < today)
+    }
+
+    /// The deed that does it, by a doer: `kill(agent:you patient:boar)`.
+    pub fn deed_by(&self, doer: PersonId) -> Frame {
+        Frame { agent: Ref::Person(doer), mode: Mode::Fact, place: Where::Unknown, time: When::Unknown, ..self.want }
+    }
+}
+
+/// The same wish, whoever wishes it.
+pub fn same_wish(a: &Frame, b: &Frame) -> bool {
+    a.mode(Mode::Fact) == b.mode(Mode::Fact) && matches!(a.mode, Mode::Wants(_)) && matches!(b.mode, Mode::Wants(_))
+}
+
+/// True when `held` says the deed of `deed` was done: same verb and victim, the same exact doer, held as so.
+fn does(held: &Frame, deed: &Frame) -> bool {
+    held.verb == deed.verb && held.patient == deed.patient && held.agent == deed.agent && held.mode == Mode::Fact
+}
+
+impl Life {
+    /// Every request posted in this run, oldest first.
+    pub fn requests(&self) -> &[Request] {
+        &self.requests
+    }
+
+    /// A request by its id.
+    pub fn request(&self, id: u32) -> Option<&Request> {
+        self.requests.iter().find(|r| r.id == id)
+    }
+
+    /// The open requests a person wrote or backs.
+    pub fn requests_of(&self, who: PersonId) -> Vec<u32> {
+        self.requests.iter().filter(|r| r.open() && r.backs(who)).map(|r| r.id).collect()
+    }
+
+    /// The words of a request on the board: the wish, who backs it, the
+    /// reward and who posted it.
+    pub(crate) fn request_text(&self, r: &Request, sim: &sim::Sim) -> String {
+        let names = SpeechNames { world: sim.world() };
+        let today = sim.now().day() as u32;
+        let said = phrase::notice(&phrase::Notice::Fact(r.want), today, &names, self.seed ^ (r.mark as u64) << 8);
+        let others: Vec<String> = r.backers.iter().skip(1).map(|b| names.person(b.0)).collect();
+        let with = match others.len() {
+            0 => String::new(),
+            1 => format!(" Backed by {}.", others[0]),
+            n => format!(" Backed by {} and {}.", others[..n - 1].join(", "), others[n - 1]),
+        };
+        format!("{said}{with} Reward: {} coins. Ask {}.", r.reward(), names.person(r.author))
+    }
+
+    /// The entries of the open requests whose cause still stands.
+    pub(crate) fn request_drafts(&self, sim: &sim::Sim) -> Vec<Draft> {
+        self.requests
+            .iter()
+            .filter(|r| r.open() && (!r.beast_gone(sim) || r.terms.iter().any(|t| t.answer == Answer::Agree)))
+            .map(|r| Draft {
+                section: Section::Requests,
+                source: Source::Request(r.id),
+                claim: Some(r.want),
+                text: self.request_text(r, sim),
+                author: Some(r.author),
+                backers: r.backers.iter().skip(1).map(|b| b.0).collect(),
+                reward: r.reward(),
+                cause: [Cause::Mark(r.mark), Cause::None],
+            })
+            .collect()
+    }
+
+    /// A person at the board with a wish and coins for it: when the same wish
+    /// is up, they back it and are listed on it; else it goes up as a new request.
+    pub(crate) fn post_request(&mut self, who: PersonId, want: Frame, coins: u16, mark: u32, cx: &mut Ctx) {
+        let day = cx.sim.now().day() as u32;
+        let place = self.place_of(who, cx.sim);
+        let same = self.requests.iter().position(|r| r.open() && same_wish(&r.want, &want));
+        let Some(k) = same else {
+            let id = self.requests.last().map_or(1, |r| r.id + 1);
+            let r = Request { id, want, author: who, backers: vec![(who, coins)], day, mark, terms: Vec::new(), done: None, by: None, lapsed: false, false_claim: false, gone: None };
+            self.requests.push(r);
+            if let Some(d) = self.request_drafts(cx.sim).into_iter().find(|d| d.source == Source::Request(id)) {
+                self.put_up(d, cx);
+            }
+            return;
+        };
+        if self.requests[k].backs(who) {
+            return;
+        }
+        self.requests[k].backers.push((who, coins));
+        let r = &self.requests[k];
+        let (id, author, total) = (r.id, r.author, r.reward());
+        let entry = cx.board.notes.iter().find(|n| n.source == Source::Request(id)).map_or(Cause::Mark(r.mark), |n| Cause::Board(n.id));
+        self.note(place, What::Act(Act::Back { who, author, request: id, coins, total }), [Cause::Mark(mark), entry]);
+        self.rewrite(id, cx);
+    }
+
+    /// Writes a request's entry again in place, after its backers changed.
+    fn rewrite(&mut self, id: u32, cx: &mut Ctx) {
+        let Some(d) = self.request_drafts(cx.sim).into_iter().find(|d| d.source == Source::Request(id)) else { return };
+        if let Some(n) = cx.board.notes.iter_mut().find(|n| n.source == Source::Request(id)) {
+            (n.text, n.reward, n.backers) = (d.text, d.reward, d.backers);
+        }
+    }
+
+    /// How the one asked weighs a taker: their trust, half their liking, a
+    /// quarter of how high the taker stands in the town, how the taker seems
+    /// (twice the weapon in hand, twice their Body, less 15 when hurt), and a
+    /// draw of 0 to 19, less 5. Nothing is paid until the deed is done, so a
+    /// stranger of middling build is mostly taken on. A taker they distrust (trust -30
+    /// or less) or know to have lied to them gets nothing.
+    pub fn weigh_taker(&self, with: PersonId, taker: PersonId, cx: &Ctx) -> Option<i32> {
+        let rel = cx.soc.minds.relation(with, taker);
+        let lied = cx.soc.minds.beliefs(with).iter().any(|b| b.claim.verb == Verb::Lie && b.claim.doer() == Some(taker) && b.claim.mode == Mode::Fact);
+        if rel.trust <= DISTRUST || lied {
+            return None;
+        }
+        let held = cx.soc.goods[taker.index()];
+        let armed = held.wielded.map_or(0, |w| w.effect().attack as i32) * 2;
+        let body = cx.soc.people[taker.index()].sheet.attribute(Attribute::Body) as i32 * 2;
+        let hurt = if cx.soc.health[taker.index()] < 50 { 15 } else { 0 };
+        let roll = draw_below(self.seed, stream::TALK, with.0 as u64, TERMS, cx.sim.now().0 ^ (taker.0 as u64) << 40, 20) as i32;
+        Some(rel.trust as i32 + rel.liking as i32 / 2 + cx.soc.standing_of(taker) as i32 / 4 + armed + body - hurt + roll - 5)
+    }
+
+    /// The answer to an offer to do a request for `ask` coins: decline while
+    /// another has agreed to do it, or a taker weighed below 0; agree at the
+    /// posted reward when no more is asked; agree to more when weighed at
+    /// least 10 plus twice the raise and the one asked can add it from half
+    /// their purse; else counter with half the raise, as far as half their purse goes.
+    pub fn answer(&self, with: PersonId, taker: PersonId, id: u32, ask: u16, cx: &Ctx) -> (Answer, u16) {
+        let Some(r) = self.request(id) else { return (Answer::Decline, 0) };
+        let total = r.reward();
+        if r.terms.iter().any(|t| t.answer == Answer::Agree && t.taker != taker) {
+            return (Answer::Decline, total);
+        }
+        let Some(score) = self.weigh_taker(with, taker, cx).filter(|&s| s >= 0) else { return (Answer::Decline, total) };
+        if ask <= total {
+            return (Answer::Agree, total);
+        }
+        let raise = ask - total;
+        let purse = (cx.soc.goods[with.index()].coins / 2).min(u16::MAX as u32) as u16;
+        if score >= 10 + 2 * raise as i32 && raise <= purse {
+            return (Answer::Agree, ask);
+        }
+        (Answer::Counter, total + (raise / 2).min(purse))
+    }
+
+    /// `taker` offers `with` (the author or a backer) to do a request for
+    /// `ask` coins; `with` answers, and the terms are kept on both sides: in
+    /// the request, and in each one's memory as the offer made. Gives the
+    /// answer and the reward it names.
+    pub fn take_up(&mut self, taker: PersonId, with: PersonId, id: u32, ask: u16, cause: Cause, cx: &mut Ctx) -> (Answer, u16) {
+        let Some(k) = self.requests.iter().position(|r| r.id == id && r.open() && r.backs(with)) else { return (Answer::Decline, 0) };
+        let place = self.place_of(with, cx.sim);
+        let entry = cx.board.notes.iter().find(|n| n.source == Source::Request(id)).map_or(Cause::Mark(self.requests[k].mark), |n| Cause::Board(n.id));
+        let offer = self.note(place, What::Act(Act::TakeUp { who: taker, with, request: id, ask }), [cause, entry]);
+        let (answer, reward) = self.answer(with, taker, id, ask, cx);
+        let mark = self.note(place, What::Act(Act::Answer { who: with, to: taker, request: id, answer, reward }), [Cause::Mark(offer), Cause::None]);
+        let day = cx.sim.now().day() as u32;
+        self.requests[k].terms.push(Terms { taker, with, reward, day, mark, answer });
+        if answer == Answer::Agree {
+            self.remember_terms(taker, with, k, mark, cx);
+        }
+        (answer, reward)
+    }
+
+    /// The taker accepts the sum the other side countered with.
+    pub fn accept(&mut self, taker: PersonId, id: u32, cause: Cause, cx: &mut Ctx) -> bool {
+        let Some(k) = self.requests.iter().position(|r| r.id == id && r.open()) else { return false };
+        let Some(t) = self.requests[k].terms.iter_mut().rev().find(|t| t.taker == taker && t.answer == Answer::Counter) else { return false };
+        t.answer = Answer::Agree;
+        let (with, reward, countered) = (t.with, t.reward, t.mark);
+        let place = self.place_of(with, cx.sim);
+        let mark = self.note(place, What::Act(Act::Accept { who: taker, with, request: id, reward }), [cause, Cause::Mark(countered)]);
+        if let Some(t) = self.requests[k].terms.iter_mut().rev().find(|t| t.taker == taker) {
+            t.mark = mark;
+        }
+        self.remember_terms(taker, with, k, mark, cx);
+        true
+    }
+
+    /// The terms a taker agreed lapse: they gave the request up.
+    pub(crate) fn void_terms(&mut self, id: u32, taker: PersonId) {
+        if let Some(r) = self.requests.iter_mut().find(|r| r.id == id) {
+            for t in r.terms.iter_mut().filter(|t| t.taker == taker && t.answer == Answer::Agree) {
+                t.answer = Answer::Void;
+            }
+        }
+    }
+
+    /// Both sides keep the agreement in memory: the taker offered help to
+    /// the one asked, on this day.
+    fn remember_terms(&mut self, taker: PersonId, with: PersonId, k: usize, mark: u32, cx: &mut Ctx) {
+        let now = cx.sim.now();
+        let r = &self.requests[k];
+        let thing = if matches!(r.want.verb, Verb::Kill | Verb::Hunt) { world::Thing::Help } else { r.want.thing };
+        let claim = Frame::new(Verb::Offer).agent(Ref::Person(taker)).patient(Ref::Person(with)).thing(thing).on(When::Day(now.day() as u32));
+        for who in [with, taker] {
+            if who.index() < cx.soc.people.len() {
+                cx.soc.minds.learn(who, Belief { claim, confidence: Unit::from_percent(95), evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
+                let place = self.place_of(who, cx.sim);
+                self.note(place, What::Op { op: Op::Remember { who, claim }, before: 0, after: 0 }, [Cause::Mark(mark), Cause::None]);
+            }
+        }
+    }
+
+    /// Ends every request that is done and known to be: for each taker who
+    /// agreed, when the one they agreed with, the author or a backer holds
+    /// that the taker did the deed, it is done. A request whose beast is dead
+    /// with nobody who agreed lapses; with takers it waits three days for one
+    /// of them to be known, then lapses. Cheap; called every tick.
+    pub fn settle(&mut self, cx: &mut Ctx) -> Vec<crate::Report> {
+        self.review(cx);
+        self.settle_inner(cx);
+        self.take()
+    }
+
+    pub(crate) fn settle_inner(&mut self, cx: &mut Ctx) {
+        let today = cx.sim.now().day() as u32;
+        for k in 0..self.requests.len() {
+            if !self.requests[k].open() {
+                continue;
+            }
+            if let Some((by, known, held)) = self.known_done(k, cx) {
+                self.done(k, by, known, held, cx);
+                continue;
+            }
+            let r = &mut self.requests[k];
+            let agreed = r.terms.iter().any(|t| t.answer == Answer::Agree);
+            if !r.beast_gone(cx.sim) {
+                continue;
+            }
+            let since = *r.gone.get_or_insert(today);
+            if !agreed || today > since + OWED_DAYS {
+                r.lapsed = true;
+                for t in r.terms.iter_mut().filter(|t| t.answer == Answer::Agree) {
+                    t.answer = Answer::Void;
+                }
+            }
+        }
+    }
+
+    /// A taker who agreed and is held by one who backs the request to have
+    /// done it: the taker, who knows, and the frame they hold.
+    fn known_done(&self, k: usize, cx: &Ctx) -> Option<(PersonId, PersonId, Frame)> {
+        let r = &self.requests[k];
+        for t in r.terms.iter().filter(|t| t.answer == Answer::Agree) {
+            let deed = r.deed_by(t.taker);
+            for &(who, _) in r.backers.iter().filter(|b| b.0 != t.taker) {
+                if let Some(b) = cx.soc.minds.beliefs(who).iter().find(|b| does(&b.claim, &deed)) {
+                    return Some((t.taker, who, b.claim));
+                }
+            }
+        }
+        None
+    }
+
+    /// A request done and known: reported, each backer pays their share and
+    /// the one agreed with any raise, each backer warms to the doer, the
+    /// other terms lapse. When the deed was not so, it is marked to be found out.
+    fn done(&mut self, k: usize, by: PersonId, known: PersonId, held: Frame, cx: &mut Ctx) {
+        let id = self.requests[k].id;
+        let place = self.place_of(known, cx.sim);
+        let mark = self.note(place, What::Act(Act::Done { request: id, by, known }), [Cause::Source(known, held), Cause::Mark(self.requests[k].terms_of(by).map_or(0, |t| t.mark))]);
+        let r = self.requests[k].clone();
+        let terms = r.terms_of(by).copied();
+        for &(who, share) in &r.backers {
+            self.pay(who, by, share as u32, mark, cx);
+        }
+        if let Some(t) = terms.filter(|t| t.reward > r.reward()) {
+            self.pay(t.with, by, (t.reward - r.reward()) as u32, mark, cx);
+        }
+        for &(who, _) in &r.backers {
+            self.relate(who, by, Bond::Liking, THANKS.0, mark, cx);
+            self.relate(who, by, Bond::Trust, THANKS.1, mark, cx);
+        }
+        let truly = cx.sim.trouble().is_none();
+        let r = &mut self.requests[k];
+        r.done = Some(mark);
+        r.by = Some((by, held));
+        r.false_claim = !truly;
+        for t in r.terms.iter_mut().filter(|t| t.answer == Answer::Agree) {
+            t.answer = if t.taker == by { Answer::Paid } else { Answer::Void };
+        }
+    }
+
+    /// Coins move from one purse to another, as much as the payer holds; reported as `PAY`.
+    pub(crate) fn pay(&mut self, from: PersonId, to: PersonId, n: u32, cause: u32, cx: &mut Ctx) {
+        let n = n.min(cx.soc.goods[from.index()].coins);
+        if n == 0 || from == to {
+            return;
+        }
+        let before = cx.soc.goods[from.index()].coins as i32;
+        cx.soc.goods[from.index()].coins -= n;
+        cx.soc.goods[to.index()].coins += n;
+        let place = self.place_of(from, cx.sim);
+        self.note(place, What::Op { op: Op::Pay { from, to, n }, before, after: before - n as i32 }, [Cause::Mark(cause), Cause::None]);
+    }
+
+    /// One part of how `from` stands toward `to` moves; reported as `REL`.
+    pub(crate) fn relate(&mut self, from: PersonId, to: PersonId, bond: Bond, by: i8, cause: u32, cx: &mut Ctx) {
+        let read = |cx: &Ctx| {
+            let r = cx.soc.minds.relation(from, to);
+            if bond == Bond::Liking { r.liking as i32 } else { r.trust as i32 }
+        };
+        let before = read(cx);
+        let (liking, trust) = if bond == Bond::Liking { (by as i16, 0) } else { (0, by as i16) };
+        cx.soc.minds.adjust(from, to, 0, liking, trust);
+        let after = read(cx);
+        let place = self.place_of(from, cx.sim);
+        self.note(place, What::Op { op: Op::Relate { from, to, bond, by }, before, after }, [Cause::Mark(cause), Cause::None]);
+    }
+
+    /// A request paid on a claim that was not so is found out when one who
+    /// backs it holds what belies the claim, as the boar seen at the fields
+    /// after the day of the claimed kill: they lose liking and trust in the
+    /// one who claimed it, as for any lie, remember the lie, and the request
+    /// goes up again. Called each morning after the fields are seen.
+    pub(crate) fn find_out(&mut self, cx: &mut Ctx) {
+        for k in 0..self.requests.len() {
+            let r = &self.requests[k];
+            let Some((liar, claim)) = r.by.filter(|_| r.false_claim) else { continue };
+            let backers: Vec<PersonId> = r.backers.iter().map(|b| b.0).collect();
+            let seen = backers.iter().find_map(|&who| cx.soc.minds.beliefs(who).iter().find(|b| b.evidence >= Evidence::Witnessed && belies(&b.claim, &claim)).map(|b| (who, b.claim)));
+            let Some((who, belied)) = seen else { continue };
+            self.found_out(k, who, liar, belied, &backers, cx);
+        }
+    }
+
+    fn found_out(&mut self, k: usize, who: PersonId, liar: PersonId, belied: Frame, backers: &[PersonId], cx: &mut Ctx) {
+        let id = self.requests[k].id;
+        let place = self.place_of(who, cx.sim);
+        let mark = self.note(place, What::Act(Act::FoundOut { who, liar, request: id }), [Cause::Source(who, belied), Cause::Mark(self.requests[k].done.unwrap_or(0))]);
+        let now = cx.sim.now();
+        for &p in backers {
+            self.relate(p, liar, Bond::Liking, LIE.0, mark, cx);
+            self.relate(p, liar, Bond::Trust, LIE.1, mark, cx);
+            let lie = Frame::new(Verb::Lie).agent(Ref::Person(liar)).patient(Ref::Person(p)).on(When::Day(now.day() as u32));
+            cx.soc.minds.learn(p, Belief { claim: lie, confidence: Unit::from_percent(95), evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
+            self.note(place, What::Op { op: Op::Remember { who: p, claim: lie }, before: 0, after: 0 }, [Cause::Mark(mark), Cause::None]);
+        }
+        let r = &mut self.requests[k];
+        r.done = None;
+        r.by = None;
+        r.false_claim = false;
+        for t in r.terms.iter_mut().filter(|t| t.taker == liar && t.answer == Answer::Paid) {
+            t.answer = Answer::Lied;
+        }
+    }
+}
+
+/// True when `seen` shows that the claimed kill was not so: the beast it
+/// names did harm on or after the day of the claim.
+fn belies(seen: &Frame, claim: &Frame) -> bool {
+    let Ref::Beast(b) = seen.agent else { return false };
+    let harm = matches!(seen.verb, Verb::Ruin | Verb::Attack) && seen.mode == Mode::Fact;
+    let kill = claim.verb == Verb::Kill && claim.patient == Ref::Beast(b);
+    match (seen.day(), claim.day()) {
+        (Some(s), Some(d)) => harm && kill && s >= d,
+        _ => false,
+    }
+}
+
+#[test]
+fn a_blurred_kill_cannot_collect_a_named_bounty() {
+    let claim = Frame::new(Verb::Kill).agent(Ref::Person(PersonId(1))).patient(Ref::Beast(world::beast::BOAR));
+    assert!(does(&claim, &claim));
+    for vague in [Ref::Unknown, Ref::SomeBeast, Ref::Unspecified, Ref::Someone] {
+        assert!(!does(&claim.patient(vague), &claim));
+    }
+}
+
+/// The beast a request names, for the hunt.
+pub(crate) fn beast(r: &Request) -> u8 {
+    beast_of(&r.want)
+}

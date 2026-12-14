@@ -8,8 +8,14 @@ fn main() -> ExitCode {
         eprint!("{}", app_trace::USAGE);
         return ExitCode::from(2);
     };
-    let text = match std::fs::read(file) {
-        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+    if args[0] == "complete" && args.len() == 2 {
+        return match std::fs::File::open(file).and_then(|file| app_trace::complete(std::io::BufReader::new(file))) {
+            Ok(out) => { print!("{}", out.text); ExitCode::from(out.code) }
+            Err(error) => { eprintln!("trace: cannot read {file}: {error}"); ExitCode::from(2) }
+        };
+    }
+    let text = match std::fs::read_to_string(file) {
+        Ok(text) => text,
         Err(e) => {
             eprintln!("trace: cannot read {file}: {e}");
             return ExitCode::from(2);

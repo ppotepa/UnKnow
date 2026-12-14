@@ -7,6 +7,29 @@ use crate::parts::{Ref, Thing, When, Where};
 use crate::verb::{Role, Verb};
 
 impl Frame {
+    /// Stable token for a nested decision record. Hex protects the delimiters
+    /// of the enclosing format while reusing the canonical ID spelling.
+    pub fn encode(&self) -> String {
+        const DIGITS: &[u8] = b"0123456789abcdef";
+        let text = self.spell();
+        let mut token = String::with_capacity(text.len() * 2);
+        for b in text.bytes() {
+            token.push(DIGITS[usize::from(b >> 4)] as char);
+            token.push(DIGITS[usize::from(b & 15)] as char);
+        }
+        token
+    }
+
+    /// Read an encoded frame without byte-indexing arbitrary Unicode text.
+    pub fn decode(token: &str) -> Option<Frame> {
+        if token.len() > 1024 || !token.len().is_multiple_of(2) { return None; }
+        let bytes = token.as_bytes().as_chunks::<2>().0.iter()
+            .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).ok()?, 16).ok())
+            .collect::<Option<Vec<_>>>()?;
+        let frame = Self::parse(std::str::from_utf8(&bytes).ok()?)?;
+        (frame.encode() == token).then_some(frame)
+    }
+
     /// Reads one spelled frame (as `spell` writes it) back exactly. Returns
     /// none for anything malformed: unbalanced brackets, an unknown verb or
     /// role, a role the verb does not take, a repeated role, trailing text.
@@ -40,7 +63,7 @@ impl<'a> Parser<'a> {
 
     fn word(&mut self) -> Option<&'a str> {
         let start = self.i;
-        while self.peek().is_some_and(|c| c.is_ascii_alphanumeric()) {
+        while self.peek().is_some_and(|c| c.is_ascii_alphanumeric() || c == b'-') {
             self.i += 1;
         }
         (self.i > start).then(|| &self.s[start..self.i])
@@ -135,6 +158,8 @@ fn parse_ref(s: &str) -> Option<Ref> {
         "unknown" => Some(Ref::Unknown),
         "someone" => Some(Ref::Someone),
         "town" => Some(Ref::Town),
+        "some-beast" => Some(Ref::SomeBeast),
+        "unspecified" => Some(Ref::Unspecified),
         _ => {
             if let Some(n) = s.strip_prefix("kind") {
                 num(n).map(Ref::Kind)

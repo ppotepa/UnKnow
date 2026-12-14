@@ -7,7 +7,6 @@
 use crate::game::Game;
 use chronicle::Kind;
 use kernel::{EventId, PersonId, PlaceId, Unit};
-use platform::Key;
 use sim::Timed;
 use town::{Ctx, Report};
 use world::social::deed;
@@ -39,11 +38,20 @@ impl Game {
 
     /// Writes what the town reported into the journal, now.
     pub(crate) fn write_town(&mut self, reports: &[Report]) {
+        let told = self.speak_town(reports);
         if self.journal.on && !reports.is_empty() {
             self.journal.at = self.sim.now();
             let trouble = self.sim.trouble().is_some();
             self.journal.write_reports(reports, trouble);
         }
+        if self.observing {
+            self.hear_town(told);
+        }
+        self.observe_group_reports(reports);
+    }
+
+    pub(crate) fn apply_group_reports(&mut self, reports: Vec<Report>) {
+        self.write_town(&reports);
     }
 
     /// The morning: the snapshot, then the town's morning (memories wear, the
@@ -55,7 +63,7 @@ impl Game {
         self.write_town(&reports);
     }
 
-    /// Sets how many entries the board holds and writes it again.
+    /// Sets how many entries of each section the board shows.
     pub fn resize_board(&mut self, size: usize) {
         let was = self.board.size;
         let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
@@ -66,18 +74,23 @@ impl Game {
     }
 
     /// What the town makes of one happening; gives the frame told when two people talked.
-    pub(crate) fn town_step(&mut self, timed: &Timed, event: Option<EventId>) -> Option<Frame> {
+    pub(crate) fn town_step(&mut self, timed: &Timed, event: Option<EventId>) -> Option<(PersonId, Frame)> {
         let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
         let step = self.life.happening(timed, event, &mut cx);
         self.write_town(&step.reports);
-        step.told
+        step.speaker.zip(step.told)
     }
 
-    /// The people take the next step of their intents.
+    /// The people take the next step of their intents, and a beast a
+    /// townsperson killed is dead in the wild too.
     pub(crate) fn town_tick(&mut self) {
+        if self.life.group_player_present() {
+            self.life.set_group_player_earshot(self.near_player(self.player));
+        }
         let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
         let reports = self.life.tick(&mut cx);
         self.write_town(&reports);
+        self.sync_beasts();
     }
 
     /// `a` passes on news to `b`, as when two people talk; `talk` is the event of the talk.
@@ -95,27 +108,22 @@ impl Game {
         let Some(note) = self.board.notes.get_mut(i) else { return };
         note.read = true;
         let claim = note.claim;
+        let words = note.text.clone();
+        let author = note.author;
+        let backers = note.backers.clone();
+        let how = crate::known::How::Board;
+        for who in author.into_iter().chain(backers) { self.hear_name(who, how, false); }
+        if let Some(frame) = &claim { self.hear_claim(frame, how, false); }
+        self.note_line(crate::lines::Thread::Board, crate::lines::Source::Read, author, words, claim);
         let about = claim.map_or("-".to_string(), |c| self.said(&c));
         let cause = self.journal.cause();
-        let read = self.jot(Kind::Read, &format!("you entry:{} about:{about}", i + 1), &[cause, self.board_event(i)]);
+        let id = self.board.notes[i].id;
+        let read = self.jot(Kind::Read, &format!("you entry:e{id} about:{about}"), &[cause, self.board_event(i)]);
         let Some(claim) = claim else { return };
         if self.soc.minds.holds(self.player, &claim).is_none() {
             let belief = Belief { claim, confidence: Unit::from_percent(70), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: now, worn: 0 };
             self.soc.minds.learn(self.player, belief);
-            self.jot_learnt(self.player, &claim, &format!("from:board entry:{}", i + 1), &[read, self.board_event(i)]);
-        }
-    }
-
-    /// A key while the board is open: move, read, close.
-    pub fn board_key(&mut self, key: Key) {
-        let Some(cursor) = self.reading else { return };
-        let n = self.board.notes.len().max(1);
-        match key {
-            Key::Up => self.reading = Some((cursor + n - 1) % n),
-            Key::Down => self.reading = Some((cursor + 1) % n),
-            Key::Confirm => self.read_note(cursor),
-            Key::Cancel | Key::Menu => self.reading = None,
-            _ => {}
+            self.jot_learnt(self.player, &claim, &format!("from:board entry:e{id}"), &[read, self.board_event(i)]);
         }
     }
 }

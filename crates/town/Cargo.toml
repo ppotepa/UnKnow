@@ -9,8 +9,11 @@ kernel = { path = "../kernel" }
 world = { path = "../world" }
 know = { path = "../know" }
 sim = { path = "../sim" }
+talk = { path = "../talk" }
 overmind = { path = "../overmind" }
 phrase = { path = "../phrase" }
+mind = { path = "../mind" }
+lingua = { path = "../lingua" }
 
 [dev-dependencies]
 genesis = { path = "../genesis" }

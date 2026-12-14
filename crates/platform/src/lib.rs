@@ -4,10 +4,11 @@
 //! `platform-win32`) implements them. Only an application crate names an adapter.
 #![forbid(unsafe_code)]
 
-/// Width of the logical screen in pixels.
-pub const SCREEN_W: usize = 640;
-/// Height of the logical screen in pixels.
-pub const SCREEN_H: usize = 480;
+/// Width of the frame for pictures and tests when none is asked for. No drawing
+/// code reads it: a frame carries its own size, and the window decides it at run time.
+pub const DEFAULT_W: usize = 960;
+/// Height of the frame for pictures and tests when none is asked for.
+pub const DEFAULT_H: usize = 540;
 
 /// One palette entry.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -17,22 +18,27 @@ pub struct Rgb {
     pub b: u8,
 }
 
-/// One screen image: `SCREEN_W * SCREEN_H` palette indexes, row by row from the
-/// top left, and the palette that gives them colour.
+/// One screen image: `w * h` palette indexes, row by row from the top left, and
+/// the palette that gives them colour.
 pub struct Frame {
+    /// Width in pixels.
+    pub w: usize,
+    /// Height in pixels.
+    pub h: usize,
     pub pixels: Vec<u8>,
     pub palette: [Rgb; 256],
 }
 
 impl Frame {
-    pub fn new() -> Self {
-        Frame { pixels: vec![0; SCREEN_W * SCREEN_H], palette: [Rgb::default(); 256] }
+    /// A frame of `w` by `h` pixels, all of colour 0 (at least one pixel each way).
+    pub fn new(w: usize, h: usize) -> Self {
+        let (w, h) = (w.max(1), h.max(1));
+        Frame { w, h, pixels: vec![0; w * h], palette: [Rgb::default(); 256] }
     }
-}
 
-impl Default for Frame {
-    fn default() -> Self {
-        Self::new()
+    /// The width and height.
+    pub fn size(&self) -> (usize, usize) {
+        (self.w, self.h)
     }
 }
 
@@ -46,21 +52,55 @@ pub enum Key {
     Confirm,
     Cancel,
     Menu,
-    Text,
+    /// W, S, A, D: walk in the world.
+    WalkUp,
+    WalkDown,
+    WalkLeft,
+    WalkRight,
+    /// E: act on what is in reach.
+    Act,
+    /// T: talk to the nearest person.
+    Talk,
+    /// C, I, P, R, J: a page of the book. 0 self, 1 things, 2 people, 3 requests, 4 journal.
+    Page(u8),
+    /// H: show or hide the hints.
+    Hints,
     Dev1,
     Dev2,
     Dev3,
     Dev4,
     /// Held to run.
     Run,
+    /// Free-text editing keys: the line editor of the chat uses them.
+    Backspace,
+    Delete,
+    Home,
+    End,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+impl Key {
+    /// The arrow or button this key stands for while the keys are not yet split:
+    /// W, S, A, D as the arrows, E as Confirm; every other key as itself.
+    pub fn plain(self) -> Key {
+        match self {
+            Key::WalkUp => Key::Up,
+            Key::WalkDown => Key::Down,
+            Key::WalkLeft => Key::Left,
+            Key::WalkRight => Key::Right,
+            Key::Act => Key::Confirm,
+            other => other,
+        }
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum InputEvent {
     Press(Key),
     Release(Key),
     /// A typed character, for free-text entry.
     Char(char),
+    /// Text pasted with Ctrl+V, delivered once, without control characters.
+    Paste(String),
     /// The player asked to close the game.
     Quit,
     /// The player asked to switch between the window and the full screen (F11).
@@ -78,15 +118,16 @@ pub struct Button {
     pub released: bool,
 }
 
-/// The mouse as seen over one frame of the game. Plain data, in frame
-/// coordinates: scaling and bars are already taken out.
+/// The mouse as seen over one frame of the game. Plain data, in coordinates of
+/// the current frame, of the size `Window::frame_size` gives: scaling and bars
+/// are already taken out.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Mouse {
-    /// Column of the pointer in the frame, 0 to `SCREEN_W - 1` when `over`.
+    /// Column of the pointer in the frame, 0 to the frame's width - 1 when `over`.
     /// While a button is held the pointer may leave the frame; the value then
     /// lies outside that range.
     pub x: i32,
-    /// Row of the pointer in the frame, 0 to `SCREEN_H - 1` when `over`.
+    /// Row of the pointer in the frame, 0 to the frame's height - 1 when `over`.
     pub y: i32,
     /// The pointer is over the frame itself, not over a bar or outside the window.
     pub over: bool,
@@ -102,14 +143,20 @@ pub trait Window {
     fn poll(&mut self, events: &mut Vec<InputEvent>);
     /// Shows a frame, scaled by a whole factor and centred.
     fn present(&mut self, frame: &Frame);
+    /// The size of frame this window wants now: its screen or client area divided
+    /// by a whole scale. It may change after a resize or a switch to or from the
+    /// full screen; the game asks each frame and makes a new frame when it does.
+    fn frame_size(&self) -> (usize, usize) {
+        (DEFAULT_W, DEFAULT_H)
+    }
     /// The mouse as of the last `poll`. Its pressed, released and wheel parts
     /// cover the time since the poll before. A window without a mouse reports none.
     fn mouse(&self) -> Mouse {
         Mouse::default()
     }
     /// Switches between the window and a borderless full screen on the monitor
-    /// the window is on. The frame keeps its size; it is scaled by a whole
-    /// number, centred, with dark bars around it.
+    /// the window is on. The frame size follows (see `frame_size`); any part of
+    /// the screen a whole scale does not fill is a dark border.
     fn toggle_fullscreen(&mut self) {}
     /// Whether the window is now in the full screen.
     fn is_fullscreen(&self) -> bool {

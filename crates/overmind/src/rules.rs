@@ -23,6 +23,11 @@ impl Policy for Rules {
         }
         let mut ops = Vec::new();
         meet(s, &mut ops);
+        if kept_waiting(s) {
+            ops.push(say(Act::Refuse, Tone::Firm, None));
+            ops.push(rel(s, Bond::Liking, -2));
+            return ops;
+        }
         match s.mv.act {
             Act::Greet | Act::Introduce => greet(s, &mut ops),
             Act::TakeLeave | Act::Dismiss => {
@@ -46,6 +51,14 @@ impl Policy for Rules {
         }
         ops
     }
+}
+
+/// The reason "kept waiting" (packet LIVE): the speaker let me stand past my ease, I do not
+/// like them well, and the move is not a greeting, a farewell, an apology or a bargain. I
+/// will not take it up.
+fn kept_waiting(s: &Situation) -> bool {
+    s.kept && s.deal.is_none() && s.toward.liking < 30
+        && !matches!(s.mv.act, Act::Greet | Act::Introduce | Act::TakeLeave | Act::Dismiss | Act::Apologise)
 }
 
 /// A percentage of a unit, 0 to 100.

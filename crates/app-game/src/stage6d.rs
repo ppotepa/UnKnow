@@ -10,7 +10,7 @@ use world::{Belief, Evidence, Frame, Mode, Params, Ref, Verb};
 
 /// The demo town at noon.
 fn noon() -> Game {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16 }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
     g.sim.advance(6 * 3600);
     g
 }
@@ -36,7 +36,7 @@ fn a_stranger_is_unnamed_until_greeted_and_named_after() {
     let name = g.sim.world().person(who).name.clone();
     stand_by(&mut g, who);
     g.step();
-    let before = crate::portrait::label(&g).expect("a label");
+    let before = g.known.title(g.sim.world(), g.nearest().expect("someone in reach"));
     assert!(!before.contains(&name) && before.starts_with('a'), "{before}");
     let ((..), _, title) = crate::view::offer_layout(&g, Target::Person(who));
     assert!(!title.join(" ").contains(&name));
@@ -81,20 +81,59 @@ fn a_name_told_in_talk_does_not_name_the_face() {
     let name = g.sim.world().person(third).name.clone();
     let first = name.split(' ').next().unwrap().to_string();
     stand_by(&mut g, teller);
-    // The third person is out of sight of the player.
-    g.hear_text(&format!("Ask {first} about the boar."), crate::known::How::Told(teller), true);
-    assert!(g.known.named(third) || g.sim.world().people.iter().filter(|p| p.name.starts_with(&first)).count() > 1);
-    let far = (g.tile_of(third).steps_to(g.player_tile()) > 6) || !g.with_player(third);
-    if far {
-        assert!(!g.known.recognised(third));
-        assert!(!g.known.face_label(g.sim.world(), third).contains(&name));
-    }
-    // The same name in a frame: sentences may use it, the face stays unnamed.
     let claim = Frame::new(Verb::Attack).agent(Ref::Person(third)).patient(Ref::Someone);
+    g.hear_spoken_claim(&claim, teller, g.player, crate::known::How::Told(teller), false);
+    assert!(g.known.named(third));
+    assert!(!g.known.recognised(third));
+    assert!(!g.known.face_label(g.sim.world(), third).contains(&name));
     g.soc.minds.learn(g.player, belief(claim, Evidence::Told, Some(teller), &g));
     g.refresh_known();
     let sentence = phrase::plain(&claim, 0, &g.mind_names());
     assert!(sentence.contains(&first), "{sentence}");
+}
+
+#[test]
+fn a_board_name_and_two_seen_faces_stay_separate_until_introduced() {
+    use crate::known::How;
+    let mut g = noon();
+    let (a, b) = (PersonId(0), PersonId(1));
+    let person = g.sim.world().person(a);
+    let (name, trade) = (person.name.clone(), person.trade.clone());
+    let note = town::Note {
+        id: u32::MAX,
+        section: town::Section::News,
+        source: town::Source::Warning(0),
+        claim: Some(Frame::new(Verb::Attack).agent(Ref::Person(a)).patient(Ref::Someone)),
+        text: "A warning from the town.".into(),
+        read: false,
+        author: None,
+        backers: Vec::new(),
+        reward: 0,
+        day: 60,
+    };
+    let row = g.board.notes.len();
+    g.board.notes.push(note);
+    g.read_note(row);
+    assert_eq!(g.known.get(a).unwrap().name.unwrap().how, How::Board);
+    g.known.met(a, 60);
+    g.known.trade_seen(a, &trade, 60);
+    g.known.met(b, 60);
+    let entries = g.people_entries(560);
+    assert_eq!(entries.len(), 3);
+    let named = entries.iter().find(|e| e.lines[0].0 == name).expect("separate name entry");
+    assert!(named.lines.iter().any(|(line, _)| line.contains("read on the board")));
+    assert!(!named.lines.iter().any(|(line, _)| line.contains(&trade) || line.contains("met them")));
+    let face = g.known.face_label(g.sim.world(), a);
+    assert!(face.contains(&trade) && !face.contains(&name));
+    assert!(entries.iter().any(|e| e.lines[0].0.eq_ignore_ascii_case(&face)));
+    assert!(!g.known.recognised(a));
+
+    g.known.introduce(a, How::Greeted, 61);
+    let entries = g.people_entries(560);
+    assert_eq!(entries.len(), 2);
+    assert!(entries.iter().any(|e| e.lines[0].0 == format!("{name}, {trade}")));
+    assert_eq!(g.known.face_label(g.sim.world(), a), name);
+    assert!(!g.known.recognised(b));
 }
 
 #[test]
@@ -122,15 +161,22 @@ fn the_books_sections_open_and_the_journal_lists_a_telling_with_its_source() {
     g.soc.minds.learn(g.player, belief(claim, Evidence::Told, Some(teller), &g));
     g.refresh_known();
     g.key(Key::Menu, true);
-    assert_eq!(g.inv, Some(0));
-    for want in 1..5 {
+    assert_eq!(g.focus.holder(), crate::focus::Holder::Book);
+    // The arrows turn the side's pages: each of the five once, then round again.
+    let first = g.book.section;
+    let mut seen = vec![first];
+    for _ in 1..5 {
         g.key(Key::Right, true);
-        assert_eq!(g.book.section, want);
-        let mut frame = platform::Frame::new();
+        seen.push(g.book.section);
+        let mut frame = crate::screen::test_frame();
         crate::view::game(&mut present::canvas::Canvas::new(&mut frame), &g);
+        crate::side::draw(&mut frame, &g);
     }
+    seen.sort();
+    seen.dedup();
+    assert_eq!(seen.len(), 5);
     g.key(Key::Right, true);
-    assert_eq!(g.book.section, 0);
+    assert_eq!(g.book.section, first);
     g.open_section(3);
     let entries = g.journal_entries(560);
     assert_eq!(entries.len(), 1);
@@ -142,9 +188,9 @@ fn the_books_sections_open_and_the_journal_lists_a_telling_with_its_source() {
     let wish = Frame::new(Verb::Kill).agent(Ref::Someone).patient(Ref::Beast(0)).mode(Mode::Wants(Ref::Person(teller)));
     g.soc.minds.learn(g.player, belief(wish, Evidence::Told, Some(teller), &g));
     assert_eq!(g.request_entries(560).len(), 1);
-    assert!(g.people_entries(560).len() >= 1);
+    assert!(!g.people_entries(560).is_empty());
     g.key(Key::Cancel, true);
-    assert_eq!(g.inv, None);
+    assert_eq!(g.focus.holder(), crate::focus::Holder::World);
 }
 
 #[test]
@@ -166,7 +212,7 @@ fn worn_beliefs_show_as_worn_and_newest_come_first() {
 /// The screen position of a person's body, to click on.
 fn on_screen(g: &Game, who: PersonId) -> (i32, i32) {
     let (fx, fy) = g.feet(who);
-    let (cx, cy) = (g.x - 320, g.y - 240 - g.tile / 4);
+    let (cx, cy) = g.camera();
     (fx - cx, fy - cy - g.tile / 2)
 }
 
@@ -207,10 +253,13 @@ fn a_click_on_a_menu_row_chooses_it_and_a_right_click_goes_back() {
     let (rect, top, _) = crate::view::offer_layout(&g, target);
     g.word(Word::Click(rect.0 + 30, rect.1 + top + 3));
     assert!(g.conv.is_some() && g.offer.is_none());
-    // A row of the talk's menu: the first is "Ask".
-    let rows = crate::view::composer_rows(&g);
-    let (_, ry, _) = rows[1];
-    g.word(Word::Click(100, ry + 4));
+    // A row of the talk's menu, in the side's composer: the second.
+    let font = pane::Font::proportional();
+    let mut placed = crate::screen::solve(g.screen.table, g.screen.frame).unwrap();
+    let r = crate::side::composer::place(&g, &font, &mut placed).expect("the composer");
+    let (x, y) = (r.y..r.y + r.h).step_by(3).flat_map(|y| (r.x..r.x + r.w).step_by(6).map(move |x| (x, y)))
+        .find(|&(x, y)| crate::side::composer::hit(&g, r, x, y) == Some(1)).expect("the second row");
+    assert!(crate::side::click(&mut g, x, y));
     assert_eq!(g.conv.as_ref().unwrap().group, 1);
     g.word(Word::RClick);
     assert_eq!(g.conv.as_ref().unwrap().stage, crate::converse::Stage::Group);
@@ -219,28 +268,11 @@ fn a_click_on_a_menu_row_chooses_it_and_a_right_click_goes_back() {
 }
 
 #[test]
-fn a_click_on_a_tab_turns_the_page_and_the_wheel_scrolls() {
-    let mut g = noon();
-    g.key(Key::Menu, true);
-    let (x, y, w, h) = crate::book::tabs()[3];
-    g.word(Word::Click(x + w / 2, y + h / 2));
-    assert_eq!(g.book.section, 3);
-    for k in 0..3 {
-        let c = Frame::new(Verb::Flee).agent(Ref::Someone).patient(Ref::Kind(k));
-        g.soc.minds.learn(g.player, belief(c, Evidence::Told, None, &g));
-    }
-    g.word(Word::Wheel(-1));
-    assert_eq!(g.book.scroll, 1);
-    g.word(Word::Wheel(2));
-    assert_eq!(g.book.scroll, 0);
-}
-
-#[test]
 fn the_same_keys_and_clicks_give_the_same_chronicle_twice() {
     let play = || {
         let o = Options {
             seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false,
-            keys: String::new(), board: crate::board::DEFAULT_SIZE, at: String::new(), record: None, log: None, no_log: false,
+            keys: String::new(), board: crate::board::DEFAULT_SIZE, at: String::new(), record: None, log: None, no_log: false, demo: None, group_conversations: false, scenario: None, no_trial: false, living: None, road: false,
         };
         let mut g = crate::session(&o, true);
         crate::feed(&mut g, "Click:400:200,Wait:90,RClick,Tab,Right,Right,Wheel:-1,Click:60:24,X,Z");

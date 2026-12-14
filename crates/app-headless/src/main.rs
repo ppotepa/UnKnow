@@ -5,7 +5,9 @@
 //! `--log PATH` it also writes the chronicle of the run, as the game does.
 //!
 //! Options: `--seed N`, `--size N` (32 to 128; a small town of 40 to 48 has a
-//! wild and its trouble), `--people N`, `--days N`, `--log PATH`.
+//! wild and its trouble), `--people N`, `--days N`, `--log PATH`, `--record PATH`,
+//! `--record-run PATH`, and `--group-conversations`. Use `--retain-log` to
+//! benchmark retaining written lines in memory. `--help` prints these options.
 
 #[allow(dead_code)]
 #[path = "../../app-game/src/journal.rs"]
@@ -14,11 +16,20 @@ mod journal;
 #[path = "../../app-game/src/scribe.rs"]
 mod scribe;
 #[cfg(test)]
+mod requests;
+#[cfg(test)]
 mod stage;
 
+mod verify;
+mod run_record;
+mod chat_script;
+mod save;
+mod probe;
+
+use std::io::{BufWriter, Write};
 use chronicle::Kind;
 use journal::{Journal, LogFile};
-use kernel::{GameTime, Hash64, PersonId, Unit};
+use kernel::{GameTime, PersonId, Unit};
 use overmind::{Persona, Society};
 use sim::{Happening, Sim};
 use town::{Board, Ctx, Life, Report};
@@ -45,6 +56,14 @@ struct Tally {
     attacks: u32,
 }
 
+fn ensure_record_modes(legacy: Option<&str>, run: Option<&str>) -> std::io::Result<()> {
+    if legacy.is_some() && run.is_some() {
+        Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "--record and --record-run are mutually exclusive"))
+    } else {
+        Ok(())
+    }
+}
+
 /// A town running with no window: the simulation, its people's minds, the
 /// board, the town's social life, and the chronicle when one is kept.
 pub struct Town {
@@ -54,23 +73,123 @@ pub struct Town {
     pub life: Life,
     pub journal: Journal,
     file: Option<LogFile>,
+    choices: Option<BufWriter<std::fs::File>>,
+    run_choices: Option<run_record::RunWriter>,
+    capture_choices: bool,
+    captured_choices: Vec<String>,
+    /// Per-tick wall-clock samples, only with `--timing`; never read by the simulation.
+    timing: Option<Timing>,
+}
+
+/// Wall-clock samples of one kind of step, in microseconds. At most `Samples::CAP` are kept:
+/// when the buffer is full every second sample is dropped and the stride doubles. The count,
+/// the total and the maximum are exact whatever was dropped.
+#[derive(Default)]
+struct Samples {
+    kept: Vec<u64>,
+    stride: u64,
+    seen: u64,
+    total_us: u64,
+    max_us: u64,
+}
+
+impl Samples {
+    const CAP: usize = 200_000;
+
+    fn push(&mut self, us: u64) {
+        if self.stride == 0 { self.stride = 1; }
+        if self.seen.is_multiple_of(self.stride) {
+            if self.kept.len() == Self::CAP {
+                let mut i = 0;
+                self.kept.retain(|_| { i += 1; i % 2 == 1 });
+                self.stride *= 2;
+            }
+            if self.seen.is_multiple_of(self.stride) { self.kept.push(us); }
+        }
+        self.seen += 1;
+        self.total_us += us;
+        self.max_us = self.max_us.max(us);
+    }
+
+    /// The line `timing unit=.. n=.. p50_us=.. p95_us=.. p99_us=.. max_us=.. total_ms=..`.
+    fn line(&self, unit: &str) -> String {
+        let mut sorted = self.kept.clone();
+        sorted.sort_unstable();
+        format!(
+            "timing unit={unit} n={} p50_us={} p95_us={} p99_us={} max_us={} total_ms={}",
+            self.seen, percentile(&sorted, 50), percentile(&sorted, 95), percentile(&sorted, 99), self.max_us, self.total_us / 1000
+        )
+    }
+}
+
+/// The nearest-rank percentile of an ascending slice (`p` in 1 to 100); 0 when empty.
+fn percentile(sorted: &[u64], p: u64) -> u64 {
+    if sorted.is_empty() { return 0; }
+    let rank = (p * sorted.len() as u64).div_ceil(100).clamp(1, sorted.len() as u64);
+    sorted[rank as usize - 1]
+}
+
+/// The clock of `--timing`. A game-minute sample runs from the end of the previous tick (or the
+/// start of an advance) to the end of this minute's life tick: the simulation's advance to the
+/// minute, the happenings it resolved, and the town's tick. The morning is timed apart.
+struct Timing {
+    mark: std::time::Instant,
+    minutes: Samples,
+    mornings: Samples,
+}
+
+#[derive(Default)]
+struct RunSetup {
+    days: u32,
+    capture_choices: bool,
+    group_conversations: bool,
+    minds: Option<town::minds::Config>,
 }
 
 impl Town {
     /// A town of these parameters at 06:00 of the first day, its first morning
     /// done. `journal` keeps the chronicle, or nothing when it is off.
-    pub fn new(params: &Params, mut journal: Journal, file: Option<LogFile>) -> Town {
+    pub fn new(params: &Params, journal: Journal, file: Option<LogFile>) -> Town {
+        Self::start(params, journal, file, None, None, RunSetup::default()).expect("start town")
+    }
+
+    fn start(params: &Params, mut journal: Journal, file: Option<LogFile>, choices: Option<BufWriter<std::fs::File>>, run_file: Option<std::fs::File>, setup: RunSetup) -> std::io::Result<Town> {
+        let RunSetup { days, capture_choices, group_conversations, minds } = setup;
         let world = genesis::generate(params);
+        let run_choices = run_file.map(|file| run_record::RunWriter::new(file, params, days, world.hash(), group_conversations)).transpose()?;
         let board = Board::on_square(&world);
         let sim = Sim::new(world);
         let mut soc = Society::from_world(sim.world(), nobody(), sim.now());
-        let life = Life::new(&sim, &mut soc);
+        let mut life = Life::new(&sim, &mut soc);
+        if group_conversations { life.enable_group_conversations(); }
+        if let Some(cfg) = minds { life.set_minds(town::minds::Minds::new(cfg, params.seed, sim.world().people.len())); }
+        life.record_choices(choices.is_some() || run_choices.is_some() || capture_choices);
         journal.begin(sim.world(), sim.now());
-        let mut town = Town { sim, soc, board, life, journal, file };
+        let mut town = Town { sim, soc, board, life, journal, file, choices, run_choices, capture_choices, captured_choices: Vec::new(), timing: None };
         let mut tally = Tally::default();
         town.drained(&mut tally);
         town.morning();
-        town
+        Ok(town)
+    }
+
+    /// Turns the living world on (`--living on`); call it right after `start`.
+    pub fn enable_living(&mut self) {
+        self.life.set_living(&self.sim);
+    }
+
+    /// Takes resources away at day 0 (`--without`); call it right after `enable_living`.
+    pub fn set_without(&mut self, list: &[town::living::Without]) {
+        self.life.set_without(list);
+    }
+
+    /// Turns the learned expectations on (`--culture on`); call it right after `start`.
+    pub fn enable_culture(&mut self) {
+        self.life.set_culture(&self.sim);
+    }
+
+    /// Turns the affect model on (`--affect on`); call it right after `start`.
+    pub fn enable_affect(&mut self) {
+        self.life.set_affect(true, &mut self.soc);
     }
 
     /// Writes the town and each person as the simulation holds them.
@@ -87,10 +206,21 @@ impl Town {
 
     /// The snapshot and the town's morning.
     fn morning(&mut self) {
+        let started = self.timing.as_ref().map(|_| std::time::Instant::now());
         self.snapshot();
         let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
         let reports = self.life.morning(&mut cx);
         self.write(&reports);
+        if let (Some(t), Some(started)) = (&mut self.timing, started) {
+            let now = std::time::Instant::now();
+            t.mornings.push((now - started).as_micros() as u64);
+            t.mark = now;
+        }
+    }
+
+    /// Turns the per-tick timing on (`--timing`); call it right after `start`.
+    pub fn enable_timing(&mut self) {
+        self.timing = Some(Timing { mark: std::time::Instant::now(), minutes: Samples::default(), mornings: Samples::default() });
     }
 
     fn write(&mut self, reports: &[Report]) {
@@ -107,8 +237,7 @@ impl Town {
         let mut timed = Vec::new();
         self.sim.drain_timed(&mut timed);
         for t in timed {
-            self.journal.at = t.at;
-            let event = self.journal.happening(&t.what, self.sim.world(), None);
+            let event = self.journal.timed_happening(&t, &self.sim, None);
             let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
             let step = self.life.happening(&t, event, &mut cx);
             self.journal.at = t.at;
@@ -127,62 +256,209 @@ impl Town {
         }
     }
 
-    /// One game minute: the simulation, what it reported, the people's
-    /// intents, and the morning when it comes.
-    fn minute(&mut self, tally: &mut Tally) {
-        self.sim.advance(GameTime::MINUTE as u32);
-        self.drained(tally);
-        let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
-        let reports = self.life.tick(&mut cx);
-        self.write(&reports);
-        let now = self.sim.now();
-        if now.day() > self.board.day && now.hour() >= 6 {
-            self.morning();
+    /// Retain the sub-minute remainder. Output is outside the town clock.
+    fn advance(&mut self, mut seconds: u32, tally: &mut Tally) -> std::io::Result<()> {
+        while seconds != 0 {
+            if let Some(t) = &mut self.timing { t.mark = std::time::Instant::now(); }
+            let span = if self.file.is_some() || self.choices.is_some() || self.run_choices.is_some() || self.capture_choices { seconds.min(GameTime::MINUTE as u32) } else { seconds };
+            town::advance(&mut Driver { town: self, tally }, span);
+            if let Some(file) = &mut self.file {
+                file.batch(&mut self.journal)?;
+            }
+            let produced = if self.choices.is_some() || self.run_choices.is_some() || self.capture_choices { self.life.take_records() } else { Vec::new() };
+            if let Some(out) = &mut self.choices { for line in &produced { writeln!(out, "{line}")?; } }
+            if let Some(out) = &mut self.run_choices { for line in &produced { out.row(line)?; } }
+            if self.capture_choices { self.captured_choices.extend(produced); }
+            seconds -= span;
         }
-        if let Some(f) = self.file.as_mut() {
-            f.keep(&self.journal, now);
-        }
-    }
-
-    /// Advances by whole game minutes.
-    fn advance(&mut self, seconds: u32, tally: &mut Tally) {
-        for _ in 0..seconds / GameTime::MINUTE as u32 {
-            self.minute(tally);
-        }
+        Ok(())
     }
 
     /// A hash of the whole state: the simulation, the minds and goods, the town's life.
     pub fn hash(&self) -> u64 {
-        let mut h = Hash64::new();
-        h.u64(self.sim.hash()).u64(self.soc.hash()).u64(self.life.hash());
-        for n in &self.board.notes {
-            h.bytes(n.text.as_bytes());
-        }
-        h.finish()
+        town::domain_hash(&self.sim, &self.soc, &self.life, &self.board)
     }
 
     /// Runs whole days from where it stands, without printing.
     pub fn run_days(&mut self, days: u32) {
         let mut tally = Tally::default();
-        self.advance(days * GameTime::DAY as u32, &mut tally);
+        self.advance(days * GameTime::DAY as u32, &mut tally).expect("run without a file");
     }
 
     /// The end line and the rest of the file.
-    fn end(&mut self) {
+    fn end(&mut self) -> std::io::Result<Option<run_record::Receipt>> {
+        if let Some(out) = &mut self.choices { out.flush()?; }
         self.journal.at = self.sim.now();
         let hash = self.hash();
         self.journal.end(hash);
         if let Some(f) = self.file.as_mut() {
-            f.finish(&self.journal);
+            f.finish(&mut self.journal)?;
         }
+        self.run_choices.take().map(|out| out.finish(hash)).transpose()
+    }
+
+    fn take_captured_choices(&mut self) -> Vec<String> { std::mem::take(&mut self.captured_choices) }
+}
+
+struct Driver<'a> {
+    town: &'a mut Town,
+    tally: &'a mut Tally,
+}
+
+impl town::Timeline for Driver<'_> {
+    fn simulation(&mut self) -> &mut Sim { &mut self.town.sim }
+    fn resolve(&mut self) { self.town.drained(self.tally); }
+    fn minute(&mut self) {
+        let t = &mut self.town;
+        let reports = t.life.tick(&mut Ctx { sim: &mut t.sim, soc: &mut t.soc, board: &mut t.board });
+        t.write(&reports);
+        if let Some(timing) = &mut t.timing {
+            let now = std::time::Instant::now();
+            timing.minutes.push((now - timing.mark).as_micros() as u64);
+            timing.mark = now;
+        }
+    }
+    fn morning(&mut self) { self.town.morning(); }
+}
+
+/// Removes `flag word` from the arguments and returns the word.
+fn take_word(args: &mut Vec<String>, flag: &str) -> std::io::Result<Option<String>> {
+    let Some(at) = args.iter().position(|a| a == flag) else { return Ok(None) };
+    if at + 1 >= args.len() {
+        return Err(std::io::Error::other(format!("missing value for {flag}")));
+    }
+    let word = args.remove(at + 1);
+    args.remove(at);
+    Ok(Some(word))
+}
+
+/// The resources `--without` takes away (comma separated); none when absent.
+fn without_flag(word: Option<&str>) -> std::io::Result<Vec<town::living::Without>> {
+    let Some(word) = word else { return Ok(Vec::new()) };
+    word.split(',')
+        .map(|w| town::living::Without::parse(w).ok_or_else(|| std::io::Error::other(format!("unknown --without {w:?}; use axe, spade, food or wood, comma separated"))))
+        .collect()
+}
+
+/// The scenario `--scenario` asks for; the ordinary town when absent.
+fn scenario_flag(word: Option<&str>) -> std::io::Result<world::Scenario> {
+    match word {
+        None | Some("town") => Ok(world::Scenario::Town),
+        Some("road") => Ok(world::Scenario::Road),
+        Some(other) => Err(std::io::Error::other(format!("unknown --scenario {other}; use town or road"))),
     }
 }
 
-fn main() {
+/// Whether `--affect` asks for the affect model; off when absent.
+fn affect_flag(word: Option<&str>) -> std::io::Result<bool> {
+    match word {
+        None | Some("off") => Ok(false),
+        Some("on") => Ok(true),
+        Some(other) => Err(std::io::Error::other(format!("unknown --affect {other}; use off or on"))),
+    }
+}
+
+/// The minds the options ask for; `None` when the rules alone choose and nothing learns.
+fn minds_config(will: Option<&str>, learn: Option<&str>) -> std::io::Result<Option<town::minds::Config>> {
+    use town::minds::{Config, Mode};
+    let mode = match will {
+        None | Some("rules") => Mode::Rules,
+        Some("net") => Mode::Net,
+        Some("compare") => Mode::Compare,
+        Some(other) => return Err(std::io::Error::other(format!("unknown --will {other}; use rules, net or compare"))),
+    };
+    let bandit = match learn {
+        None | Some("off") => false,
+        Some("bandit") => true,
+        Some(other) => return Err(std::io::Error::other(format!("unknown --learn {other}; use off or bandit"))),
+    };
+    if mode == Mode::Rules {
+        return Ok(None);
+    }
+    Ok(Some(Config::with(mode, bandit)))
+}
+
+fn main() -> std::io::Result<()> {
     let mut params = Params::default();
     let mut days = 7u32;
     let mut log_path: Option<String> = None;
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut record_path: Option<String> = None;
+    let mut record_run_path: Option<String> = None;
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    if args.as_slice() == ["--help"] {
+        println!("uknown-headless [OPTIONS]\n\
+  --seed N                  World seed\n\
+  --size N                  World size (32 to 128)\n\
+  --people N                Town population (1 to 200)\n\
+  --days N                  Days to simulate (1 to 10000)\n\
+  --log PATH                Write the chronicle\n\
+  --record PATH             Write legacy choice records\n\
+  --record-run PATH         Write a strict replayable run record\n\
+  --group-conversations     Enable opt-in group conversations\n\
+  --will rules|net|compare  Who chooses intents (default rules)\n\
+  --learn off|bandit        Whether the minds learn from outcomes (default off)\n\
+  --affect off|on           The affect model: appraisal, recovery, effects on talk (default off)\n\
+  --scenario town|road      The world to generate; road is The Road to Somewhere and turns --living on (default town)\n\
+  --culture off|on          Learned social expectations of each person, slowly moved by what they live (default off; recorded in saves)\n\
+  --probe                   With --scenario road and --days D: matched probes of the expectations; --swap-starts swaps the two localities' start values\n\
+  --living off|on           Real things, mutable terrain and a ledger with daily work and meals (default off)\n\
+  --without LIST            Paired control: remove axe, spade, food and/or wood at day 0 (comma separated; needs a living run)\n\
+  --script FILE             Run a chat script with a visitor in the town (turns --living on): HH:MM say|whisper|call [to NAME] TEXT, HH:MM goto PLACE; +N HH:MM is N days after the first day; times must not go back\n\
+  --save-at DAY:HH:MM PATH  Save the run at that game time (day 0 is the first day, from 06:00) and stop\n\
+  --resume PATH             Resume a save (options come from it); --days N runs on to the end of day N\n\
+  --timing                  Print wall-clock latency per game-minute tick and per morning (microseconds)\n\
+  --retain-log              Retain written log lines in memory\n\
+  --verify-record PATH      Verify a decision record or run\n\
+  --verify-run PATH         Strictly verify and replay a run record\n\
+  --help                    Show this help");
+        return Ok(());
+    }
+    if args.first().is_some_and(|s| s == "--verify-record" || s == "--verify-run") {
+        return match args.as_slice() {
+            [flag, path] if flag == "--verify-record" => verify::verify(path),
+            [flag, path] if flag == "--verify-run" => verify::verify_run(path),
+            _ => Err(std::io::Error::other("expected one verifier flag and a file path")),
+        };
+    }
+    let retain = args.iter().any(|a| a == "--retain-log");
+    args.retain(|a| a != "--retain-log");
+    let timing = args.iter().any(|a| a == "--timing");
+    args.retain(|a| a != "--timing");
+    let group_conversations = args.iter().any(|a| a == "--group-conversations");
+    args.retain(|a| a != "--group-conversations");
+    let (will, learn) = (take_word(&mut args, "--will")?, take_word(&mut args, "--learn")?);
+    let minds = minds_config(will.as_deref(), learn.as_deref())?;
+    let affect = affect_flag(take_word(&mut args, "--affect")?.as_deref())?;
+    let scenario = scenario_flag(take_word(&mut args, "--scenario")?.as_deref())?;
+    let culture = affect_flag(take_word(&mut args, "--culture")?.as_deref()).map_err(|_| std::io::Error::other("unknown --culture; use off or on"))?;
+    let probing = args.iter().any(|a| a == "--probe");
+    args.retain(|a| a != "--probe");
+    let swap = args.iter().any(|a| a == "--swap-starts");
+    args.retain(|a| a != "--swap-starts");
+    let script = take_word(&mut args, "--script")?;
+    let resume = take_word(&mut args, "--resume")?;
+    let save_at = match args.iter().position(|a| a == "--save-at") {
+        None => None,
+        Some(at) if at + 2 < args.len() => {
+            let path = args.remove(at + 2);
+            let when = args.remove(at + 1);
+            args.remove(at);
+            Some((save::parse_at(&when).map_err(std::io::Error::other)?, path))
+        }
+        Some(_) => return Err(std::io::Error::other("--save-at needs DAY:HH:MM and a path")),
+    };
+    let without = without_flag(take_word(&mut args, "--without")?.as_deref())?;
+    let living = affect_flag(take_word(&mut args, "--living")?.as_deref())? || scenario == world::Scenario::Road || script.is_some();
+    params.scenario = scenario;
+    let opts = save::Options {
+        will: will.clone().unwrap_or_else(|| "rules".into()),
+        learn: learn.clone().unwrap_or_else(|| "off".into()),
+        affect,
+        living,
+        group: group_conversations,
+        culture,
+        visitor: script.is_some(),
+    };
     for pair in args.chunks(2) {
         let value = pair.get(1).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
         match pair[0].as_str() {
@@ -190,14 +466,57 @@ fn main() {
             "--size" => params.size = value.clamp(32, 128) as u16,
             "--people" => params.people = value.clamp(1, 200) as u16,
             "--days" => days = value.clamp(1, 10_000) as u32,
+            "--log" | "--record" | "--record-run" if pair.len() != 2 => return Err(std::io::Error::other("missing output path")),
             "--log" => log_path = pair.get(1).cloned(),
+            "--record" => record_path = pair.get(1).cloned(),
+            "--record-run" => record_run_path = pair.get(1).cloned(),
             _ => {}
         }
     }
 
-    let file = log_path.as_deref().and_then(LogFile::create);
+    if probing {
+        if scenario != world::Scenario::Road {
+            return Err(std::io::Error::other("--probe needs --scenario road"));
+        }
+        probe::run(probe::Setup { seed: params.seed, days, culture, swap, size: params.size, people: params.people });
+        return Ok(());
+    }
+    if let Some(path) = resume {
+        return save::cli_resume(&path, days);
+    }
+    if !without.is_empty() && !living {
+        return Err(std::io::Error::other("--without needs a living run (--living on, --scenario road or --script)"));
+    }
+    if let Some((at, path)) = save_at {
+        return save::cli_save(&params, &opts, &without, script.as_deref(), at, &path);
+    }
+    ensure_record_modes(record_path.as_deref(), record_run_path.as_deref())?;
+    let decision_path = record_path.as_deref().or(record_run_path.as_deref());
+    journal::separate_outputs(log_path.as_deref(), decision_path)?;
+    if let Some(record) = decision_path {
+        if std::path::Path::new(record).try_exists()? {
+            return Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "use a new decision output file"));
+        }
+    }
+    // A run with options is written as a TOWN-RUN-3 record, which carries them and the day digests.
+    if let Some(path) = record_run_path.as_deref().filter(|_| minds.is_some() || affect || living || culture || scenario != world::Scenario::Town || !without.is_empty()) {
+        return verify::record_options_run(&params, &opts, &without, script.as_deref(), days, path);
+    }
+    let mut file = log_path.as_deref().map(LogFile::create).transpose()?;
+    // Each export owns its file. Refuse to mix separate runs or overwrite an alias of the log.
+    let choices = record_path.map(std::fs::File::create_new).transpose()?.map(BufWriter::new);
+    let run_choices = record_run_path.map(std::fs::File::create_new).transpose()?;
+    if let Some(output) = &mut file { output.retain = retain; }
     let journal = if file.is_some() { Journal::on(&format!("days:{days} headless ")) } else { Journal::off() };
-    let mut town = Town::new(&params, journal, file);
+    let setup = RunSetup { days, capture_choices: false, group_conversations, minds };
+    let mut town = Town::start(&params, journal, file, choices, run_choices, setup)?;
+    if affect { town.enable_affect(); }
+    if living { town.enable_living(); town.set_without(&without); }
+    if culture { town.enable_culture(); }
+    if timing { town.enable_timing(); }
+    if let Some(path) = script {
+        return chat_script::run(&mut town, &path);
+    }
     let world = town.sim.world();
     println!("world {} seed {} hash {:016x}", world.name, params.seed, world.hash());
     println!("places {} people {}", world.places.len(), world.people.len());
@@ -209,12 +528,12 @@ fn main() {
     for day in 1..=days {
         let mut tally = Tally::default();
         // The run starts at 06:00, so six hours in is noon.
-        town.advance(6 * 3600, &mut tally);
+        town.advance(6 * 3600, &mut tally)?;
         let outdoors = town.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
         // Seven and a half hours later it is 19:30, when people are out for the evening.
-        town.advance(27_000, &mut tally);
+        town.advance(27_000, &mut tally)?;
         let evening = town.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
-        town.advance(18 * 3600 - 27_000, &mut tally);
+        town.advance(18 * 3600 - 27_000, &mut tally)?;
         let m = town.sim.mood();
         let Tally { talks, quarrels, incidents, tellings, attacks } = tally;
         println!(
@@ -227,6 +546,146 @@ fn main() {
         println!("     stores {} strain {}% trouble {}", town.sim.stores(), percent(town.sim.strain().level()), town.sim.trouble().is_some());
     }
     println!("groups {} world mood level {}%", town.sim.groups().len(), percent(town.sim.world_mood().level()));
+    if let Some(receipt) = town.end()? { println!("{}", receipt.recorded_line()); }
+    if let Some(l) = town.life.living() {
+        let b = l.ledger.balance(&l.things);
+        let flows: Vec<String> = b.kinds.iter().filter(|k| k.1 != 0 || k.2 != 0).map(|(k, i, o, n)| format!("{} +{i} -{o} ={n}", k.name())).collect();
+        println!("living: terrain rev {} coins {} of {} declared; {}", l.terrain.rev(), b.coins_total, b.coins_declared, flows.join(", "));
+        for pr in town.life.projects().list() {
+            println!("living: project {} {:?} by {} done {}/{} pledges {} state {:?}", pr.id.0, pr.kind, pr.proposer.0, pr.done, pr.plan.len(), pr.pledges.len(), pr.state);
+        }
+        println!("living: reconcile {}", match l.reconcile() { Ok(()) => "ok".to_string(), Err(e) => e });
+    }
     println!("state hash {:016x}", town.hash());
-    town.end();
+    if let Some(t) = &town.timing {
+        println!("{}", t.minutes.line("game_minute"));
+        println!("{}", t.mornings.line("morning"));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod affect_tests {
+    use super::*;
+
+    #[test]
+    fn nearest_rank_percentiles() {
+        assert_eq!(percentile(&[], 50), 0);
+        assert_eq!(percentile(&[7], 50), 7);
+        assert_eq!(percentile(&[7], 99), 7);
+        let ten: Vec<u64> = (1..=10).collect();
+        assert_eq!((percentile(&ten, 50), percentile(&ten, 95), percentile(&ten, 99), percentile(&ten, 100)), (5, 10, 10, 10));
+        let hundred: Vec<u64> = (1..=100).collect();
+        assert_eq!((percentile(&hundred, 50), percentile(&hundred, 95), percentile(&hundred, 99)), (50, 95, 99));
+        assert_eq!(percentile(&[1, 2], 50), 1);
+    }
+
+    #[test]
+    fn samples_stay_bounded_and_keep_exact_totals() {
+        let mut s = Samples::default();
+        for i in 0..(Samples::CAP as u64 * 2 + 10) { s.push(i % 1000); }
+        assert!(s.kept.len() <= Samples::CAP);
+        assert_eq!(s.seen, Samples::CAP as u64 * 2 + 10);
+        assert_eq!(s.max_us, 999);
+        assert!(s.line("x").starts_with("timing unit=x n=400010 "));
+    }
+
+    #[test]
+    fn timing_does_not_change_the_state_hash() {
+        let hash = |timed: bool| {
+            let mut town = Town::new(&Params { seed: 2, ..Params::default() }, Journal::off(), None);
+            if timed { town.enable_timing(); }
+            town.run_days(3);
+            if timed {
+                let t = town.timing.as_ref().unwrap();
+                assert_eq!(t.minutes.seen, 3 * 1440);
+                assert_eq!(t.mornings.seen, 3);
+            }
+            town.hash()
+        };
+        assert_eq!(hash(false), hash(true));
+    }
+
+    fn run(seed: u64, affect: bool) -> u64 {
+        let params = Params { seed, ..Params::default() };
+        let mut town = Town::new(&params, Journal::off(), None);
+        if affect {
+            town.enable_affect();
+        }
+        town.run_days(3);
+        town.hash()
+    }
+
+    #[test]
+    fn the_option_reads_off_and_on_and_nothing_else() {
+        assert!(!affect_flag(None).unwrap() && !affect_flag(Some("off")).unwrap());
+        assert!(affect_flag(Some("on")).unwrap());
+        assert!(affect_flag(Some("maybe")).is_err());
+    }
+
+    /// The state hashes the headless run printed for seeds 1 to 3 over three days before the
+    /// affect model existed.
+    #[test]
+    fn affect_off_keeps_the_state_hash_and_on_is_deterministic() {
+        for (seed, golden) in [(1, 0x11fe3e778c24bbb7u64), (2, 0x54f5187af9a3c4d2), (3, 0x8d74a2461edd5c17)] {
+            assert_eq!(run(seed, false), golden, "seed {seed}");
+            let on = run(seed, true);
+            assert_eq!(on, run(seed, true), "seed {seed}");
+            assert_ne!(on, golden, "seed {seed}: the feelings are in the digest");
+        }
+    }
+
+    #[test]
+    fn the_scenario_option_reads_town_and_road_and_nothing_else() {
+        assert_eq!(scenario_flag(None).unwrap(), world::Scenario::Town);
+        assert_eq!(scenario_flag(Some("town")).unwrap(), world::Scenario::Town);
+        assert_eq!(scenario_flag(Some("road")).unwrap(), world::Scenario::Road);
+        assert!(scenario_flag(Some("sea")).is_err());
+    }
+
+    #[test]
+    fn the_road_scenario_runs_with_the_living_world_and_is_deterministic() {
+        let run = |seed| {
+            let params = Params { seed, scenario: world::Scenario::Road, ..Params::default() };
+            let mut town = Town::new(&params, Journal::off(), None);
+            town.enable_living();
+            town.run_days(3);
+            assert_eq!(town.life.living().expect("living is on").reconcile(), Ok(()));
+            town.hash()
+        };
+        assert_eq!(run(1), run(1));
+        assert_ne!(run(1), run(2));
+    }
+
+    fn road(seed: u64, without: &[town::living::Without], days: u32) -> (bool, Result<(), String>) {
+        let params = Params { seed, scenario: world::Scenario::Road, ..Params::default() };
+        let mut town = Town::new(&params, Journal::off(), None);
+        town.enable_living();
+        town.set_without(without);
+        town.run_days(days);
+        let done = town.life.projects().list().iter().any(|p| p.state == town::project::State::Done);
+        (done, town.life.living().expect("living is on").reconcile())
+    }
+
+    #[test]
+    fn the_paired_control_never_builds_the_road_the_unmodified_run_builds() {
+        use town::living::Without;
+        for seed in 1..=4 {
+            let (base, ok) = road(seed, &[], 30);
+            assert!(base && ok.is_ok(), "seed {seed}: the unmodified run must build the road");
+            for w in [Without::Axe, Without::Spade] {
+                let (done, ok) = road(seed, &[w], 30);
+                assert!(!done, "seed {seed} without {}: no phantom road", w.name());
+                assert_eq!(ok, Ok(()), "seed {seed} without {}", w.name());
+            }
+        }
+    }
+
+    #[test]
+    fn the_without_option_reads_a_comma_list_and_nothing_else() {
+        use town::living::Without;
+        assert_eq!(without_flag(None).unwrap(), vec![]);
+        assert_eq!(without_flag(Some("axe,spade")).unwrap(), vec![Without::Axe, Without::Spade]);
+        assert!(without_flag(Some("axe,sword")).is_err());
+    }
 }

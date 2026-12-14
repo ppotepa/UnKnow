@@ -3,7 +3,10 @@
 //! Each is a whole 640 by 480 frame; `docs/art-study/make_png.py` scales and converts them.
 
 use art::scene;
-use platform::{Frame, SCREEN_H, SCREEN_W};
+use platform::Frame;
+/// The study is made at this frame size.
+const SCREEN_W: usize = 640;
+const SCREEN_H: usize = 480;
 
 fn bmp(frame: &Frame) -> Vec<u8> {
     let (w, h) = (SCREEN_W as u32, SCREEN_H as u32);
@@ -42,10 +45,10 @@ fn main() {
             format!("Portrait {} px, figure {} x {} px", 2 * size, size, size * 3 / 2),
             "The woodcutter: axe, hat, leather jerkin.".to_string(),
         ];
-        let mut f = Frame::new();
+        let mut f = Frame::new(SCREEN_W, SCREEN_H);
         scene::study_scene(&mut f, size, 2024, &lines);
         std::fs::write(format!("{dir}/scene-{size}.bmp"), bmp(&f)).unwrap();
-        let mut g = Frame::new();
+        let mut g = Frame::new(SCREEN_W, SCREEN_H);
         scene::people_sheet(&mut g, size, 777);
         std::fs::write(format!("{dir}/people-{size}.bmp"), bmp(&g)).unwrap();
     }

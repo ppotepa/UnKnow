@@ -1,46 +1,85 @@
 //! A clipping canvas over a frame.
 
 use crate::font::GLYPHS;
-use platform::{Frame, SCREEN_H, SCREEN_W};
+use platform::Frame;
 
-/// Draws palette-indexed shapes and text into a frame, clipped to the screen.
+/// Draws palette-indexed shapes and text into a frame, or into a part of one,
+/// clipped to it. Coordinates are those of the canvas: (0, 0) is its top left.
 pub struct Canvas<'a> {
     frame: &'a mut Frame,
+    /// Where the canvas's (0, 0) lies in the frame; never negative.
+    ox: i32,
+    oy: i32,
+    /// The canvas's own width and height.
+    w: i32,
+    h: i32,
 }
 
 impl<'a> Canvas<'a> {
-    /// Wraps a frame for drawing.
+    /// Wraps a whole frame for drawing.
     pub fn new(frame: &'a mut Frame) -> Self {
-        Canvas { frame }
+        let (w, h) = (frame.w as i32, frame.h as i32);
+        Canvas { frame, ox: 0, oy: 0, w, h }
     }
 
-    /// Sets every pixel to `color`.
+    /// A canvas over the part of this one of `w` by `h` at (x, y), with its own
+    /// (0, 0) at that corner and clipped to that part and to the frame.
+    pub fn part(&mut self, x: i32, y: i32, w: i32, h: i32) -> Canvas<'_> {
+        let (x, y) = (x.max(0), y.max(0));
+        Canvas { frame: &mut *self.frame, ox: self.ox + x, oy: self.oy + y, w: w.max(0), h: h.max(0) }
+    }
+
+    /// The canvas's width in pixels: the frame's, or the part's.
+    pub fn width(&self) -> i32 {
+        self.w
+    }
+
+    /// The canvas's height in pixels.
+    pub fn height(&self) -> i32 {
+        self.h
+    }
+
+    /// The canvas's width and height in pixels.
+    pub fn size(&self) -> (i32, i32) {
+        (self.width(), self.height())
+    }
+
+    /// Sets every pixel of the canvas to `color`.
     pub fn clear(&mut self, color: u8) {
-        self.frame.pixels.fill(color);
-    }
-
-    /// Sets one pixel; off-screen pixels are ignored.
-    pub fn pixel(&mut self, x: i32, y: i32, color: u8) {
-        if x >= 0 && y >= 0 && (x as usize) < SCREEN_W && (y as usize) < SCREEN_H {
-            self.frame.pixels[y as usize * SCREEN_W + x as usize] = color;
+        if self.ox == 0 && self.oy == 0 && (self.w, self.h) == (self.frame.w as i32, self.frame.h as i32) {
+            self.frame.pixels.fill(color);
+        } else {
+            self.fill(0, 0, self.w, self.h, color);
         }
     }
 
-    /// Fills a rectangle, clipped to the screen.
+    /// Sets one pixel; pixels outside the canvas are ignored.
+    pub fn pixel(&mut self, x: i32, y: i32, color: u8) {
+        if x >= 0 && y >= 0 && x < self.w && y < self.h {
+            let (fx, fy) = ((self.ox + x) as usize, (self.oy + y) as usize);
+            if fx < self.frame.w && fy < self.frame.h {
+                self.frame.pixels[fy * self.frame.w + fx] = color;
+            }
+        }
+    }
+
+    /// Fills a rectangle, clipped to the canvas.
     pub fn fill(&mut self, x: i32, y: i32, w: i32, h: i32, color: u8) {
         if w <= 0 || h <= 0 {
             return;
         }
         let x0 = (x as i64).max(0);
         let y0 = (y as i64).max(0);
-        let x1 = (x as i64 + w as i64).min(SCREEN_W as i64);
-        let y1 = (y as i64 + h as i64).min(SCREEN_H as i64);
+        let stride = self.frame.w;
+        let x1 = (x as i64 + w as i64).min(self.w as i64).min(stride as i64 - self.ox as i64);
+        let y1 = (y as i64 + h as i64).min(self.h as i64).min(self.frame.h as i64 - self.oy as i64);
         if x0 >= x1 || y0 >= y1 {
             return;
         }
+        let (ox, oy) = (self.ox as i64, self.oy as i64);
         for row in y0..y1 {
-            let start = row as usize * SCREEN_W;
-            self.frame.pixels[start + x0 as usize..start + x1 as usize].fill(color);
+            let start = (row + oy) as usize * stride;
+            self.frame.pixels[start + (x0 + ox) as usize..start + (x1 + ox) as usize].fill(color);
         }
     }
 
@@ -103,6 +142,9 @@ fn glyph_index(ch: char) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The size of the frames these tests draw on.
+    const SCREEN_W: usize = 640;
+    const SCREEN_H: usize = 480;
 
     fn count(f: &Frame, v: u8) -> usize {
         f.pixels.iter().filter(|&&p| p == v).count()
@@ -110,7 +152,7 @@ mod tests {
 
     #[test]
     fn clipping_far_outside_changes_nothing() {
-        let mut f = Frame::new();
+        let mut f = Frame::new(640, 480);
         let mut c = Canvas::new(&mut f);
         c.pixel(-5, -5, 1);
         c.pixel(10_000, 3, 1);
@@ -129,7 +171,7 @@ mod tests {
 
     #[test]
     fn fill_covers_exact_pixels_and_clips_partially() {
-        let mut f = Frame::new();
+        let mut f = Frame::new(640, 480);
         Canvas::new(&mut f).fill(2, 3, 4, 5, 7);
         assert_eq!(count(&f, 7), 20);
         for y in 0..SCREEN_H {
@@ -138,27 +180,45 @@ mod tests {
                 assert_eq!(f.pixels[y * SCREEN_W + x] == 7, inside);
             }
         }
-        let mut g = Frame::new();
+        let mut g = Frame::new(640, 480);
         Canvas::new(&mut g).fill(-2, -2, 4, 4, 9);
         assert_eq!(count(&g, 9), 4);
-        let mut h = Frame::new();
+        let mut h = Frame::new(640, 480);
         Canvas::new(&mut h).fill(SCREEN_W as i32 - 1, SCREEN_H as i32 - 1, 10, 10, 9);
         assert_eq!(count(&h, 9), 1);
     }
 
     #[test]
+    fn a_canvas_knows_its_frames_size_and_a_part_draws_only_in_itself() {
+        let mut f = Frame::new(300, 200);
+        let mut c = Canvas::new(&mut f);
+        assert_eq!(c.size(), (300, 200));
+        c.fill(-10, -10, 1000, 1000, 1);
+        assert_eq!(count(&f, 1), 300 * 200);
+        let mut c = Canvas::new(&mut f);
+        let mut p = c.part(250, 150, 100, 100);
+        assert_eq!(p.size(), (100, 100));
+        p.clear(2);
+        p.pixel(0, 0, 3);
+        p.pixel(60, 10, 3);
+        assert_eq!(count(&f, 2), 50 * 50 - 1);
+        assert_eq!(f.pixels[150 * 300 + 250], 3);
+        assert_eq!(count(&f, 3), 1);
+    }
+
+    #[test]
     fn outline_draws_border_only() {
-        let mut f = Frame::new();
+        let mut f = Frame::new(640, 480);
         Canvas::new(&mut f).outline(10, 10, 5, 4, 2);
         assert_eq!(count(&f, 2), 5 * 4 - 3 * 2);
     }
 
     #[test]
     fn pattern_scale_two_doubles_each_bit() {
-        let mut f1 = Frame::new();
+        let mut f1 = Frame::new(640, 480);
         Canvas::new(&mut f1).pattern(0, 0, &[0b1010_0000, 0b0100_0000], 3, 1, 5);
         assert_eq!(count(&f1, 5), 3);
-        let mut f2 = Frame::new();
+        let mut f2 = Frame::new(640, 480);
         Canvas::new(&mut f2).pattern(0, 0, &[0b1010_0000, 0b0100_0000], 3, 2, 5);
         assert_eq!(count(&f2, 5), 12);
         for y in 0..4 {
@@ -171,7 +231,7 @@ mod tests {
 
     #[test]
     fn text_returns_width_past_start() {
-        let mut f = Frame::new();
+        let mut f = Frame::new(640, 480);
         let mut c = Canvas::new(&mut f);
         let w = c.text_width("abc", 2);
         assert_eq!(w, 48);
@@ -182,8 +242,8 @@ mod tests {
 
     #[test]
     fn unknown_characters_draw_as_question_mark() {
-        let mut a = Frame::new();
-        let mut b = Frame::new();
+        let mut a = Frame::new(640, 480);
+        let mut b = Frame::new(640, 480);
         Canvas::new(&mut a).text(0, 0, "\u{e9}", 1, 1);
         Canvas::new(&mut b).text(0, 0, "?", 1, 1);
         assert!(a.pixels == b.pixels);

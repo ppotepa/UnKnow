@@ -1,0 +1,254 @@
+//! The slash commands of the free line: `/w NAME text` whispers to a named person near,
+//! `/c text` calls, `/s text` says, `/to NAME text` says to a named addressee. A name with
+//! spaces is put in quotes. A line that does not start with `/` is a plain say.
+//!
+//! A person can be addressed only by what the player could call them: the name once it is
+//! tied to the face, else what can be seen of them ("cook", "grey-haired").
+
+use crate::game::Game;
+use kernel::PersonId;
+use town::speech::Volume;
+
+/// People farther than this are not "near": the reach of a call.
+const NEAR_TILES: i32 = 14;
+
+/// A parsed line of the free line.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub(crate) struct Parsed {
+    pub volume: Volume,
+    /// The addressee as the player wrote it, if any.
+    pub to: Option<String>,
+    pub text: String,
+    /// No command: an ordinary say (a call while Shift is held).
+    pub plain: bool,
+}
+
+/// Why a line sends nothing.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub(crate) enum Bad {
+    /// `/x` is not a command.
+    Unknown(String),
+    /// The command has no words, or no addressee to go with them.
+    Empty,
+}
+
+/// The name, bare or in quotes, at the start of `s`, and what follows it.
+fn name_of(s: &str) -> (String, &str) {
+    if let Some(q) = s.strip_prefix('"') {
+        return match q.split_once('"') {
+            Some((name, rest)) => (name.trim().to_string(), rest.trim()),
+            None => (q.trim().to_string(), ""),
+        };
+    }
+    match s.split_once(char::is_whitespace) {
+        Some((name, rest)) => (name.to_string(), rest.trim()),
+        None => (s.to_string(), ""),
+    }
+}
+
+pub(crate) fn parse(line: &str) -> Result<Parsed, Bad> {
+    let line = line.trim();
+    let Some(cmd) = line.strip_prefix('/') else {
+        return Ok(Parsed { volume: Volume::Say, to: None, text: line.to_string(), plain: true });
+    };
+    let (word, rest) = match cmd.split_once(char::is_whitespace) {
+        Some((w, r)) => (w, r.trim()),
+        None => (cmd, ""),
+    };
+    let (volume, addressed) = match word.to_lowercase().as_str() {
+        "s" => (Volume::Say, false),
+        "c" => (Volume::Call, false),
+        "w" => (Volume::Whisper, true),
+        "to" => (Volume::Say, true),
+        _ => return Err(Bad::Unknown(format!("/{word}"))),
+    };
+    let (to, text) = if addressed {
+        let (name, text) = name_of(rest);
+        if name.is_empty() {
+            return Err(Bad::Empty);
+        }
+        (Some(name), text)
+    } else {
+        (None, rest)
+    };
+    if text.is_empty() {
+        return Err(Bad::Empty);
+    }
+    Ok(Parsed { volume, to, text: text.to_string(), plain: false })
+}
+
+fn words(s: &str) -> Vec<String> {
+    s.split(|c: char| !(c.is_alphanumeric() || c == '-')).filter(|w| !w.is_empty()).map(str::to_lowercase).collect()
+}
+
+/// Every query word starts some word of `of`.
+fn covers(of: &[String], query: &[String]) -> bool {
+    !query.is_empty() && query.iter().all(|q| of.iter().any(|w| w.starts_with(q.as_str())))
+}
+
+/// The one person near the player who answers to `query`: by the name the player knows,
+/// else by what can be seen of them. `None` when nobody does or more than one does.
+pub(crate) fn resolve(g: &Game, query: &str) -> Option<PersonId> {
+    let q = words(query);
+    if q.is_empty() {
+        return None;
+    }
+    let world = g.sim.world();
+    let here = g.player_tile();
+    let near: Vec<PersonId> = (0..g.player.0)
+        .map(PersonId)
+        .filter(|&p| g.with_player(p) && g.tile_of(p).steps_to(here) as i32 <= NEAR_TILES)
+        .collect();
+    let named: Vec<PersonId> = near.iter().copied().filter(|&p| g.known.named(p) && covers(&words(&world.person(p).name), &q)).collect();
+    if !named.is_empty() {
+        return (named.len() == 1).then(|| named[0]);
+    }
+    let seen: Vec<PersonId> = near.iter().copied().filter(|&p| !g.known.recognised(p) && covers(&words(&g.known.describe(world, p)), &q)).collect();
+    (seen.len() == 1).then(|| seen[0])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn p(volume: Volume, to: Option<&str>, text: &str, plain: bool) -> Result<Parsed, Bad> {
+        Ok(Parsed { volume, to: to.map(str::to_string), text: text.to_string(), plain })
+    }
+
+    #[test]
+    fn the_table_of_lines_parses_as_written() {
+        let cases = [
+            ("hello there", p(Volume::Say, None, "hello there", true)),
+            ("/s hello", p(Volume::Say, None, "hello", false)),
+            ("/c Help!", p(Volume::Call, None, "Help!", false)),
+            ("/C Help!", p(Volume::Call, None, "Help!", false)),
+            ("/w Bedre psst, come here", p(Volume::Whisper, Some("Bedre"), "psst, come here", false)),
+            ("/w \"Bedre Harlley\" hi", p(Volume::Whisper, Some("Bedre Harlley"), "hi", false)),
+            ("/to cook a loaf, please", p(Volume::Say, Some("cook"), "a loaf, please", false)),
+            ("/to \"grey-haired smith\"   hello", p(Volume::Say, Some("grey-haired smith"), "hello", false)),
+            ("/x hi", Err(Bad::Unknown("/x".into()))),
+            ("/", Err(Bad::Unknown("/".into()))),
+            ("/s", Err(Bad::Empty)),
+            ("/c    ", Err(Bad::Empty)),
+            ("/w", Err(Bad::Empty)),
+            ("/w Bedre", Err(Bad::Empty)),
+            ("/w \"Bedre Harlley\"", Err(Bad::Empty)),
+            ("/to \"\" hi", Err(Bad::Empty)),
+        ];
+        for (line, want) in cases {
+            assert_eq!(parse(line), want, "{line}");
+        }
+    }
+
+    use crate::known::How;
+    use crate::lines::{Source, Thread};
+    use crate::{feed, session, Options};
+    use town::speech::Reach;
+
+    fn options() -> Options {
+        Options {
+            seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 120, mute: true, dev: false,
+            keys: String::new(), board: crate::board::DEFAULT_SIZE, at: String::new(), record: None, log: None, no_log: false, demo: None,
+            group_conversations: false, scenario: None, no_trial: false, living: Some(true), road: false,
+        }
+    }
+
+    /// A game with the player outdoors one tile from a townsperson who is outdoors too, and
+    /// the name of that person known. Also a bystander farther away, if there is one.
+    fn beside_someone() -> (Game, PersonId, Option<PersonId>) {
+        let mut g = session(&options(), false);
+        g.hints_on = false;
+        let out: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|&p| g.sim.bodies()[p.index()].inside.is_none()).collect();
+        assert!(out.len() >= 2, "nobody is outdoors");
+        let mut pick = None;
+        'find: for &a in &out {
+            let at = g.tile_of(a);
+            for &b in &out {
+                let d = g.tile_of(b);
+                let far = (d.x - at.x - 1).abs().max((d.y - at.y).abs());
+                if b != a && (2..=6).contains(&far) {
+                    pick = Some((a, Some(b)));
+                    break 'find;
+                }
+            }
+        }
+        let (a, b) = pick.unwrap_or((out[0], None));
+        let at = g.tile_of(a);
+        g.x = (at.x + 1) * g.tile + g.tile / 2;
+        g.y = at.y * g.tile + g.tile / 2;
+        g.sim.set_player(g.player_tile());
+        g.known.introduce(a, How::Greeted, 0);
+        (g, a, b)
+    }
+
+    #[test]
+    fn a_whisper_reaches_only_the_addressee_beside_the_player() {
+        let (mut g, a, b) = beside_someone();
+        let name = g.sim.world().person(a).name.clone();
+        let d = g.send(&format!("/w \"{name}\" psst")).expect("the whisper went");
+        let by = |p: PersonId| d.iter().find(|d| d.listener == p).map(|d| d.reach);
+        assert!(by(a).is_some_and(|r| r != Reach::OutOfRange), "{:?}", by(a));
+        for x in d.iter().filter(|x| x.listener != a) {
+            assert_eq!(x.reach, Reach::OutOfRange, "{x:?}");
+        }
+        if let Some(b) = b {
+            assert_eq!(by(b), Some(Reach::OutOfRange));
+        }
+        let first = name.split(' ').next().unwrap();
+        let last: Vec<String> = g.lines.in_thread(Thread::Here).filter(|l| l.source == Source::Said).map(|l| l.text.clone()).collect();
+        assert_eq!(last, [format!("whisper to {first}: psst")]);
+    }
+
+    #[test]
+    fn a_to_line_makes_the_named_listener_the_one_who_answers() {
+        let (mut g, a, _) = beside_someone();
+        let first = g.sim.world().person(a).name.split(' ').next().unwrap().to_string();
+        let d = g.send(&format!("/to {first} Good day to you.")).expect("the line went");
+        for x in &d {
+            if x.listener != a {
+                assert_ne!(x.reach, Reach::Responding, "{x:?}");
+            }
+        }
+        assert!(d.iter().any(|x| x.listener == a && matches!(x.reach, Reach::Attentive | Reach::Responding | Reach::Understood | Reach::Heard)));
+        let said: Vec<String> = g.lines.in_thread(Thread::Here).filter(|l| l.source == Source::Said).map(|l| l.text.clone()).collect();
+        assert_eq!(said, [format!("say to {first}: Good day to you.")]);
+    }
+
+    #[test]
+    fn an_unknown_name_or_command_sends_nothing_and_keeps_the_line() {
+        let (mut g, a, _) = beside_someone();
+        let before = g.lines.in_thread(Thread::Here).count();
+        assert!(g.send("/w Zzyzx psst").is_none());
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("Nobody near answers to that."));
+        assert!(g.send("/x hi").is_none());
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("Unknown command /x. Use /w, /c, /s or /to."));
+        assert!(g.send("/s").is_none());
+        // A name the player does not know is not used; the first name of a stranger does not match.
+        let (mut h, _, _) = beside_someone();
+        h.known = crate::known::Known::default();
+        let first = h.sim.world().person(a).name.split(' ').next().unwrap().to_string();
+        assert!(h.send(&format!("/w {first} psst")).is_none());
+        // The toasts are the only lines the thread gained.
+        assert!(g.lines.in_thread(Thread::Here).all(|l| l.source != Source::Said));
+        assert!(g.lines.in_thread(Thread::Here).count() >= before);
+        // The line stays typed when it cannot go.
+        feed(&mut g, "Tab|type:/w Zzyzx psst|Z");
+        assert_eq!(g.say.editor.text(), "/w Zzyzx psst");
+    }
+
+    #[test]
+    fn a_learnt_name_matches_whole_first_and_last_and_a_refusal_is_no_chat_line() {
+        let (mut g, a, _) = beside_someone();
+        g.known = crate::known::Known::default();
+        g.known.hear_name(a, How::Overheard, 0);
+        let name = g.sim.world().person(a).name.clone();
+        let parts: Vec<&str> = name.split(' ').collect();
+        for q in [name.clone(), name.to_uppercase(), parts[0].to_string(), parts[parts.len() - 1].to_lowercase()] {
+            assert_eq!(resolve(&g, &q), Some(a), "{q}");
+        }
+        let before = g.lines.in_thread(Thread::Here).count();
+        assert!(g.send("/w Zzyzx psst").is_none());
+        assert_eq!(g.lines.in_thread(Thread::Here).count(), before, "a refusal is only a toast");
+        assert!(g.toast.is_some());
+    }
+}

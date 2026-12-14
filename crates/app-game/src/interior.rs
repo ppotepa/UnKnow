@@ -3,13 +3,10 @@
 //! and people are drawn; a piece may reach up into the tile above it.
 
 use crate::room::{Furn, Room};
-use platform::{SCREEN_H, SCREEN_W};
+use world::things::{At, Kind, Things};
 use present::canvas::Canvas;
 use present::palette as pal;
 use present::tiles::{self, TileArt};
-
-const W: i32 = SCREEN_W as i32;
-const H: i32 = SCREEN_H as i32;
 
 /// One rectangle: left, top, width, height in sixteenths of a tile, and colour.
 type Rect = (i8, i8, i8, i8, u8);
@@ -51,15 +48,64 @@ fn rects(c: &mut Canvas, x: i32, y: i32, t: i32, list: &[Rect]) {
 }
 
 /// Where the room's corner goes on the screen: centred when it fits, else
-/// following the player. Returns the camera, as the town's view uses it.
-pub fn camera(r: &Room, px: i32, py: i32, t: i32) -> (i32, i32) {
+/// following the player, in a view of `(w, h)` pixels. Returns the room pixel
+/// at the view's top left.
+pub fn camera(r: &Room, px: i32, py: i32, t: i32, (w, h): (i32, i32)) -> (i32, i32) {
     let fit = |size: i32, screen: i32, at: i32| if size <= screen { (size - screen) / 2 } else { (at - screen / 2).clamp(0, size - screen) };
-    (fit(r.w * t, W, px), fit(r.h * t, H - 24, py) - 12)
+    (fit(r.w * t, w, px), fit(r.h * t, h - 24, py) - 12)
 }
 
-/// The room itself: floor, walls, doorway and furniture, behind the people.
-pub fn room(c: &mut Canvas, r: &Room, cam: (i32, i32), t: i32) {
-    c.clear(pal::INK);
+/// How a thing lying on a surface looks: width, height in sixteenths, and colour.
+fn lying_art(k: Kind) -> (i8, i8, u8) {
+    match k {
+        Kind::Loaf => (4, 3, pal::CROP),
+        Kind::Bowl => (4, 3, pal::ROCK_LIGHT),
+        Kind::Cup => (2, 3, pal::WATER),
+        Kind::Notebook => (3, 4, pal::PAPER),
+        Kind::Plank => (6, 2, pal::PATH),
+        Kind::Wood => (5, 3, pal::TRUNK),
+        Kind::Saw | Kind::Hammer | Kind::Axe | Kind::Spade => (4, 2, pal::ROCK),
+        Kind::Lamp => (2, 4, pal::ACCENT),
+        Kind::Basket => (4, 4, pal::DOOR),
+        Kind::Seed | Kind::Grain | Kind::Flour => (3, 2, pal::CROP),
+        _ => (3, 3, pal::ROCK),
+    }
+}
+
+/// What lies on the surface standing at `p` of `place`, in the store's order: kind and quantity.
+fn lying(things: &Things, place: kernel::PlaceId, p: world::Pos) -> Vec<(Kind, u16)> {
+    let surface = things.ids().into_iter().find(|&id| things.get(id).is_some_and(|t| t.kind.info().surface && t.at == At::Room(place, p)));
+    let Some(surface) = surface else { return Vec::new() };
+    things.contents(surface).into_iter().filter_map(|i| things.get(i)).filter(|t| t.at == At::On(surface)).map(|t| (t.kind, t.qty)).collect()
+}
+
+/// Draws what lies on a table, counter or shelf at the tile whose corner is `(x, y)`.
+fn lay_on(c: &mut Canvas, f: Furn, x: i32, y: i32, t: i32, items: &[(Kind, u16)]) {
+    let mut slot = 0i32;
+    for &(k, qty) in items {
+        let (w, h, col) = lying_art(k);
+        for _ in 0..if k == Kind::Loaf { qty.min(3) } else { 1 } {
+            let (l, top) = match f {
+                Furn::Shelf => (2 + 4 * (slot % 3), [-8, -2, 5][(slot / 3 % 3) as usize]),
+                Furn::Counter => (1 + 4 * (slot % 4), -2),
+                _ => (1 + 4 * (slot % 3), if slot < 3 { 4 } else { 6 }),
+            };
+            rects(c, x, y, t, &[(l as i8, top as i8, w, h, col)]);
+            slot += 1;
+        }
+    }
+}
+
+/// The room itself: floor, walls, doorway and furniture, behind the people,
+/// on a dark ground that fills the view `area` (x, y, w, h).
+pub fn room(c: &mut Canvas, r: &Room, cam: (i32, i32), t: i32, area: (i32, i32, i32, i32)) {
+    room_with(c, r, cam, t, area, None);
+}
+
+/// The same, drawing the things on tables, counters and shelves from the town's things when
+/// they are given, and as the furniture's own art shows them otherwise.
+pub fn room_with(c: &mut Canvas, r: &Room, cam: (i32, i32), t: i32, area: (i32, i32, i32, i32), living: Option<&Things>) {
+    c.fill(area.0, area.1, area.2, area.3, pal::INK);
     for ty in 0..r.h {
         for tx in 0..r.w {
             let (x, y) = (tx * t - cam.0, ty * t - cam.1);
@@ -77,6 +123,19 @@ pub fn room(c: &mut Canvas, r: &Room, cam: (i32, i32), t: i32) {
         }
     }
     for &(f, p) in &r.things {
-        rects(c, p.x * t - cam.0, p.y * t - cam.1, t, art(f));
+        let (x, y) = (p.x * t - cam.0, p.y * t - cam.1);
+        match (living, f) {
+            (Some(things), Furn::Table | Furn::Counter | Furn::Shelf) => {
+                // The art without its painted wares, then what the town says lies there.
+                let base = match f {
+                    Furn::Table => &TABLE[..4],
+                    Furn::Shelf => &SHELF[..4],
+                    _ => art(f),
+                };
+                rects(c, x, y, t, base);
+                lay_on(c, f, x, y, t, &lying(things, r.place, p));
+            }
+            _ => rects(c, x, y, t, art(f)),
+        }
     }
 }

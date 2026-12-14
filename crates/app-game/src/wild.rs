@@ -92,6 +92,7 @@ impl Game {
     }
 
     pub(crate) fn say_toast(&mut self, text: String) {
+        self.note_line(crate::lines::Thread::Here, crate::lines::Source::Saw, None, text.clone(), None);
         self.toast = Some((text, self.age + TOAST_FRAMES));
     }
 

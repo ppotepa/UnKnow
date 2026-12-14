@@ -189,6 +189,110 @@ pub struct Move {
     pub topic: Option<Frame>,
 }
 
+/// Maximum number of people in a group conversation.
+pub const CIRCLE_MEMBER_LIMIT: usize = 6;
+/// Maximum number of recorded moves in one group conversation.
+pub const CIRCLE_TURN_LIMIT: usize = 12;
+
+/// Bounded group-conversation state. Membership stays in person-ID order so
+/// callers can use it for deterministic iteration and tie breaking.
+#[derive(Clone, Default, Debug)]
+pub struct Circle {
+    members: Vec<PersonId>,
+    turns: Vec<Move>,
+}
+
+impl Circle {
+    /// Starts a circle with two distinct members.
+    pub fn new(a: PersonId, b: PersonId) -> Option<Self> {
+        if a == b {
+            return None;
+        }
+        let mut members = vec![a, b];
+        members.sort_unstable();
+        Some(Self { members, turns: Vec::new() })
+    }
+
+    /// The current members, ordered by stable person ID.
+    pub fn members(&self) -> &[PersonId] {
+        &self.members
+    }
+
+    /// Adds a distinct member while the six-person limit allows it.
+    pub fn join(&mut self, person: PersonId) -> bool {
+        match self.members.binary_search(&person) {
+            Ok(_) => false,
+            Err(_) if self.members.len() < CIRCLE_MEMBER_LIMIT => {
+                let at = self.members.binary_search(&person).unwrap_err();
+                self.members.insert(at, person);
+                true
+            }
+            Err(_) => false,
+        }
+    }
+
+    /// Removes a current member. Existing turns remain as conversation history.
+    pub fn leave(&mut self, person: PersonId) -> bool {
+        let Ok(at) = self.members.binary_search(&person) else {
+            return false;
+        };
+        self.members.remove(at);
+        true
+    }
+
+    /// Whether a move is valid for this circle and its remaining turn budget.
+    /// Ask and Request cannot repeat for the same actor, target, act and topic.
+    pub fn admits(&self, mv: &Move) -> bool {
+        if self.turns.len() >= CIRCLE_TURN_LIMIT
+            || mv.actor == mv.target
+            || self.members.binary_search(&mv.actor).is_err()
+            || self.members.binary_search(&mv.target).is_err()
+        {
+            return false;
+        }
+        !matches!(mv.act, Act::Ask | Act::Request)
+            || !self.turns.iter().any(|old| {
+                old.actor == mv.actor
+                    && old.target == mv.target
+                    && old.act == mv.act
+                    && old.topic == mv.topic
+            })
+    }
+
+    /// Records a move if admitted; returns whether it was recorded.
+    pub fn note(&mut self, mv: Move) -> bool {
+        if !self.admits(&mv) {
+            return false;
+        }
+        self.turns.push(mv);
+        true
+    }
+
+    /// The ordered group-conversation transcript.
+    pub fn turns(&self) -> &[Move] {
+        &self.turns
+    }
+
+    /// Hashes membership and turns in their stable order.
+    pub fn hash_into(&self, h: &mut kernel::Hash64) {
+        h.u32(self.members.len() as u32);
+        for person in &self.members {
+            h.u32(person.0);
+        }
+        h.u32(self.turns.len() as u32);
+        for mv in &self.turns {
+            h.u32(mv.actor.0)
+                .u32(mv.target.0)
+                .u8(mv.act as u8)
+                .u8(mv.tone as u8)
+                .u8(mv.topic.is_some() as u8);
+            if let Some(topic) = mv.topic {
+                topic.hash_into(h);
+            }
+        }
+    }
+}
+
 /// What a move is made of: levers, how concrete it is, whether it is true, who hears.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Reading {
@@ -325,6 +429,22 @@ pub struct Talk {
 
 impl Talk {
     pub fn new() -> Talk { Talk::default() }
+
+    /// Every part of the conversation that can affect a later move.
+    pub fn hash_into(&self, h: &mut kernel::Hash64) {
+        h.u8(self.exchanges).u8(self.unchanged).u8(self.left as u8);
+        for recent in self.recent { h.u8(recent.map_or(u8::MAX, |v| v as u8)); }
+        h.u32(self.asked.len() as u32);
+        for (act, topic) in &self.asked {
+            h.u8(*act as u8).u8(topic.is_some() as u8);
+            if let Some(f) = topic { f.hash_into(h); }
+        }
+        h.u32(self.topics.len() as u32);
+        for topic in &self.topics {
+            h.u8(topic.is_some() as u8);
+            if let Some(f) = topic { f.hash_into(h); }
+        }
+    }
 
     /// False for a move the rules forbid: the same Ask or Request with the same topic a second time, or any move once the talk is over.
     pub fn admits(&self, mv: &Move) -> bool {
@@ -495,5 +615,59 @@ mod tests {
         let mut t = Talk::new();
         t.note(&mv(Act::TakeLeave, Tone::Plain, None), Outcome::Yields, true);
         assert!(t.over());
+    }
+
+    #[test]
+    fn a_circle_orders_members_and_bounds_membership() {
+        assert!(Circle::new(PersonId(4), PersonId(4)).is_none());
+        let mut c = Circle::new(PersonId(4), PersonId(1)).unwrap();
+        assert_eq!(c.members(), &[PersonId(1), PersonId(4)]);
+        assert!(!c.join(PersonId(1)));
+        for id in [2, 3, 5, 6] {
+            assert!(c.join(PersonId(id)));
+        }
+        assert_eq!(c.members(), &[PersonId(1), PersonId(2), PersonId(3), PersonId(4), PersonId(5), PersonId(6)]);
+        assert!(!c.join(PersonId(7)));
+        assert!(c.leave(PersonId(3)));
+        assert!(!c.leave(PersonId(3)));
+        assert_eq!(c.members(), &[PersonId(1), PersonId(2), PersonId(4), PersonId(5), PersonId(6)]);
+    }
+
+    #[test]
+    fn circle_repetition_is_scoped_to_actor_target_act_and_topic() {
+        let mut c = Circle::new(PersonId(1), PersonId(2)).unwrap();
+        assert!(c.join(PersonId(3)));
+        let topic = Some(claim());
+        let first = Move { actor: PersonId(1), target: PersonId(2), act: Act::Ask, tone: Tone::Plain, topic };
+        assert!(c.note(first));
+        assert!(!c.admits(&first));
+        assert!(c.admits(&Move { target: PersonId(3), ..first }));
+        assert!(c.admits(&Move { actor: PersonId(3), ..first }));
+        assert!(c.admits(&Move { act: Act::Request, ..first }));
+        assert!(c.admits(&Move { topic: None, ..first }));
+        assert!(c.admits(&Move { act: Act::Tell, ..first }));
+        assert!(!c.admits(&Move { target: PersonId(8), ..first }));
+        assert!(!c.admits(&Move { actor: PersonId(2), target: PersonId(2), ..first }));
+        assert!(c.leave(PersonId(2)));
+        assert!(!c.admits(&first));
+    }
+
+    #[test]
+    fn a_circle_stops_at_twelve_turns_and_hashes_its_state() {
+        fn digest(c: &Circle) -> u64 {
+            let mut h = kernel::Hash64::new();
+            c.hash_into(&mut h);
+            h.finish()
+        }
+
+        let mut c = Circle::new(PersonId(9), PersonId(1)).unwrap();
+        let reverse = Circle::new(PersonId(1), PersonId(9)).unwrap();
+        assert_eq!(digest(&c), digest(&reverse));
+        for _ in 0..CIRCLE_TURN_LIMIT {
+            assert!(c.note(Move { actor: PersonId(1), target: PersonId(9), act: Act::Tell, tone: Tone::Plain, topic: None }));
+        }
+        assert_eq!(c.turns().len(), CIRCLE_TURN_LIMIT);
+        assert!(!c.admits(&Move { actor: PersonId(1), target: PersonId(9), act: Act::Tell, tone: Tone::Plain, topic: None }));
+        assert_ne!(digest(&c), digest(&reverse));
     }
 }

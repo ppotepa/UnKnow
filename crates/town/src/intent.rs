@@ -177,6 +177,9 @@ pub struct Choice {
 /// own) when it scores high enough. `Nothing` is never chosen beside another.
 pub trait Will {
     fn choose(&mut self, w: &Weighing) -> Vec<Choice>;
+    /// Stable policy identity for replay admission; unversioned adapters can
+    /// still produce diagnostic records but cannot pass replay admission.
+    fn version(&self) -> Option<&'static str> { None }
 }
 
 /// The hand-written will.
@@ -206,6 +209,7 @@ impl Rules {
 }
 
 impl Will for Rules {
+    fn version(&self) -> Option<&'static str> { Some("town-rules-1") }
     fn choose(&mut self, w: &Weighing) -> Vec<Choice> {
         let mut scored: Vec<Choice> = w
             .options

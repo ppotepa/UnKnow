@@ -8,7 +8,7 @@ use world::{About, Params, PlaceKind, Pos, Ref, Thing, Verb};
 
 /// The demo town at a given hour of the first day.
 fn at_hour(hour: u32) -> Game {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16 }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
     g.sim.advance((hour - 6) * 3600);
     g
 }
@@ -175,7 +175,7 @@ fn falling_to_the_boar_wakes_the_player_at_the_tavern_poorer_and_known() {
 fn a_bare_handed_blow_at_the_boar_fails_more_often_than_not() {
     let mut kills = 0;
     for seed in 1..=20 {
-        let mut g = Game::new(&Params { seed, size: 44, people: 16 }, 32);
+        let mut g = Game::new(&Params { seed, size: 44, people: 16, ..Params::default() }, 32);
         g.sim.advance(6 * 3600);
         if g.beasts.is_empty() {
             continue;

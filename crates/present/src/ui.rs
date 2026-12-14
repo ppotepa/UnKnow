@@ -2,10 +2,7 @@
 
 use crate::canvas::Canvas;
 use crate::palette as pal;
-use platform::{SCREEN_H, SCREEN_W};
 
-const W: i32 = SCREEN_W as i32;
-const H: i32 = SCREEN_H as i32;
 /// Widest bubble text, in pixels.
 const BUBBLE_TEXT: i32 = 160;
 /// Height of the tail below or above a bubble.
@@ -53,7 +50,12 @@ pub fn wrap(text: &str, width: i32) -> Vec<String> {
 
 /// The rectangle (x, y, w, h) that `bubble` fills for a tail at (x, y), without the tail.
 pub fn bubble_rect(c: &Canvas, x: i32, y: i32, text: &str) -> (i32, i32, i32, i32) {
-    let (rect, _, _) = bubble_layout(c, x, y, &bubble_lines(text));
+    bubble_rect_in(c, (0, 0, c.width(), c.height()), x, y, text)
+}
+
+/// As `bubble_rect`, for a bubble kept inside `bounds` (x, y, w, h) in place of the screen.
+pub fn bubble_rect_in(c: &Canvas, bounds: (i32, i32, i32, i32), x: i32, y: i32, text: &str) -> (i32, i32, i32, i32) {
+    let (rect, _, _) = bubble_layout(c, bounds, x, y, &bubble_lines(text));
     rect
 }
 
@@ -63,22 +65,29 @@ fn bubble_lines(text: &str) -> Vec<String> {
 }
 
 /// Returns the box, its tail position on x, and whether the box sits above the point.
-fn bubble_layout(c: &Canvas, x: i32, y: i32, lines: &[String]) -> ((i32, i32, i32, i32), i32, bool) {
+fn bubble_layout(c: &Canvas, (left, top, bw, bh): (i32, i32, i32, i32), x: i32, y: i32, lines: &[String]) -> ((i32, i32, i32, i32), i32, bool) {
     let widest = lines.iter().map(|l| c.text_width(l, 1)).max().unwrap_or(0);
     let w = (widest + 12).max(24);
     let h = lines.len().max(1) as i32 * 10 + 8;
-    let bx = (x.clamp(-W, 2 * W) - w / 2).clamp(2, W - w - 2);
-    let y = y.clamp(-H, 2 * H);
-    let above = y - h - TAIL + 1 >= 2;
-    let by = if above { y - h - TAIL + 1 } else { y + TAIL }.clamp(2, H - h - 2);
-    let tx = x.clamp(-W, 2 * W).clamp(bx + 8, bx + w - 9);
+    let x = x.clamp(left - bw, left + 2 * bw);
+    let bx = (x - w / 2).clamp(left + 2, (left + bw - w - 2).max(left + 2));
+    let y = y.clamp(top - bh, top + 2 * bh);
+    let above = y - h - TAIL + 1 >= top + 2;
+    let by = if above { y - h - TAIL + 1 } else { y + TAIL }.clamp(top + 2, (top + bh - h - 2).max(top + 2));
+    let tx = x.clamp(bx + 8, bx + w - 9);
     ((bx, by, w, h), tx, above)
 }
 
 /// A speech bubble whose tail points at (x, y), kept on screen. Wraps by words to lines of about 160 pixels and grows to as many lines as the text needs.
 pub fn bubble(c: &mut Canvas, x: i32, y: i32, text: &str) {
+    let bounds = (0, 0, c.width(), c.height());
+    bubble_in(c, bounds, x, y, text);
+}
+
+/// As `bubble`, kept inside `bounds` (x, y, w, h) in place of the screen.
+pub fn bubble_in(c: &mut Canvas, bounds: (i32, i32, i32, i32), x: i32, y: i32, text: &str) {
     let lines = bubble_lines(text);
-    let ((bx, by, w, h), tx, above) = bubble_layout(c, x, y, &lines);
+    let ((bx, by, w, h), tx, above) = bubble_layout(c, bounds, x, y, &lines);
     c.fill(bx, by, w, h, pal::INK);
     c.fill(bx + 1, by + 1, w - 2, h - 2, pal::PAPER);
     for i in 0..=TAIL {
@@ -96,11 +105,12 @@ pub fn bubble(c: &mut Canvas, x: i32, y: i32, text: &str) {
 
 /// A dialogue box across the bottom of the screen with a name and wrapped text; the box grows with the text.
 pub fn dialogue(c: &mut Canvas, name: &str, text: &str) {
+    let (fw, fh) = c.size();
     let x = 8;
-    let w = W - 16;
+    let w = fw - 16;
     let lines = wrap(text, (w - 32) / 2);
-    let h = (lines.len().max(3) as i32 * 20 + 24).min(H - 40);
-    let y = H - h - 8;
+    let h = (lines.len().max(3) as i32 * 20 + 24).min(fh - 40);
+    let y = fh - h - 8;
     let nw = c.text_width(name, 1) + 16;
     panel(c, x + 8, y - 16, nw, 20);
     c.text(x + 16, y - 10, name, pal::INK, 1);
@@ -130,6 +140,10 @@ pub fn meter(c: &mut Canvas, x: i32, y: i32, label: &str, value: u16) {
 mod tests {
     use super::*;
     use platform::Frame;
+    /// The size of the frames these tests draw on.
+    const SCREEN_W: usize = 640;
+    const W: i32 = 640;
+    const H: i32 = 480;
 
     #[test]
     fn wrap_respects_width_and_keeps_every_word() {
@@ -153,7 +167,7 @@ mod tests {
     fn bubbles_near_every_corner_stay_on_screen() {
         let text = "I do not trust the miller any more, and neither should you, friend, said the baker loudly";
         for (x, y) in [(0, 0), (639, 0), (0, 479), (639, 479), (-300, -300), (900, 900), (320, 240)] {
-            let mut f = Frame::new();
+            let mut f = Frame::new(640, 480);
             let mut c = Canvas::new(&mut f);
             let (bx, by, w, h) = bubble_rect(&c, x, y, text);
             assert!(bx >= 0 && by >= 0 && bx + w <= W && by + h <= H, "{x},{y}: {bx} {by} {w} {h}");
@@ -171,18 +185,18 @@ mod tests {
         let lines = bubble_lines(text);
         assert!(lines.len() > 3);
         assert_eq!(lines.join(" "), text);
-        let c = &mut Frame::new();
+        let c = &mut Frame::new(640, 480);
         let (_, _, _, h) = bubble_rect(&Canvas::new(c), 300, 300, text);
         assert_eq!(h, lines.len() as i32 * 10 + 8);
     }
 
     #[test]
     fn panel_dialogue_and_meter_draw() {
-        let mut p = Frame::new();
+        let mut p = Frame::new(640, 480);
         panel(&mut Canvas::new(&mut p), 10, 10, 50, 30);
         assert_eq!(p.pixels[10 * SCREEN_W + 20], pal::INK);
         assert_eq!(p.pixels[15 * SCREEN_W + 30], pal::PAPER);
-        let mut f = Frame::new();
+        let mut f = Frame::new(640, 480);
         let mut c = Canvas::new(&mut f);
         panel(&mut c, 10, 10, 0, -4);
         dialogue(&mut c, "Mara", "Come in out of the rain. The kettle is on.");

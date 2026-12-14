@@ -8,45 +8,108 @@ use kernel::{chance, PersonId, PlaceId, Unit};
 use overmind::{ask, Society};
 use phrase::Notice;
 use sim::{Happening, Sim};
-use world::items::{stock_for, Item};
+use world::items::{stock_for, wanted_by, Item};
 use world::social::{feels, incident};
-use world::{About, Activity, Belief, Evidence, Feeling, Frame, PlaceKind, Pos, Relation, Skill, World};
+use world::{About, Activity, Belief, Evidence, Feeling, Frame, PlaceKind, Pos, Ref, Relation, Skill, Thing, Verb, Where, World};
 
 use crate::names::SpeechNames;
-use crate::report::{Cause, What};
+use crate::report::{Answer, Cause, What};
+use crate::intent::Intent;
 use crate::{Ctx, Life};
 
-/// Entries on a board by default, and at most.
+/// Entries shown in each section of the board by default, and at most.
 pub const DEFAULT_SIZE: usize = 6;
 pub const MAX_SIZE: usize = 12;
 /// Separates the board's draws from every other use of the talk stream.
 const BOARD: u64 = 0x424F_4152;
 /// Store units in one day of the town's food, for the board's reckoning.
 const STORES_PER_DAY: u16 = 10;
-/// Days a posted warning or request stays on the board.
+/// Days a posted warning stays on the board.
 const POSTED_DAYS: u32 = 3;
+/// The most entries of the town's own news; what people post comes on top.
+const NEWS_MOST: usize = 8;
 
-/// One entry: the frame it puts in a reader's mind, its words, who wrote it
-/// (none for the town's own entries) and the reward it offers, if any.
+/// The sections of the board, in the order they are shown.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum Section {
+    /// What happened, warnings, and the town's standing facts.
+    News,
+    /// Who needs hands, and who offers help.
+    Work,
+    /// Wishes posted with a reward, to be taken up with their author.
+    Requests,
+    /// Goods offered by keepers, goods they lack, prices that moved.
+    Goods,
+}
+
+impl Section {
+    pub const ALL: [Section; 4] = [Section::News, Section::Work, Section::Requests, Section::Goods];
+
+    /// The title of the section's tab.
+    pub fn title(self) -> &'static str {
+        ["News", "Work", "Requests", "Goods"][self as usize]
+    }
+
+    /// The word in a chronicle line.
+    pub fn word(self) -> &'static str {
+        ["news", "work", "requests", "goods"][self as usize]
+    }
+}
+
+/// What an entry follows from. An entry stays up while its source stands,
+/// and comes down when it is gone.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Source {
+    /// The town's own news.
+    Town(Notice),
+    /// A warning a person posted, by the mark of their intent.
+    Warning(u32),
+    /// A request, by its id.
+    Request(u32),
+    /// A place short of a hand while a worker keeps away from it.
+    Hands(PlaceId, PersonId),
+    /// A person offering help to another, by the mark of their intent.
+    Help(PersonId, u32),
+    /// The keepers of a place who hold goods to sell.
+    Sells(PlaceId),
+    /// The keepers of a place, who deal in an item or would buy it, and have none.
+    Lacks(PlaceId, Item),
+}
+
+/// One entry: what it follows from, its section, the frame it puts in a
+/// reader's mind, its words, who wrote it (none for the town's own news), the
+/// day it went up, and for a request the reward and those who back it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Note {
+    /// The entry's own number over the whole run.
+    pub id: u32,
+    pub section: Section,
+    pub source: Source,
     pub claim: Option<Frame>,
     pub text: String,
     /// True once the player has read it.
     pub read: bool,
     pub author: Option<PersonId>,
+    /// Others who added their coins to a request.
+    pub backers: Vec<PersonId>,
     /// Coins offered for doing what a request asks; 0 for none.
     pub reward: u16,
+    /// The day it went up.
+    pub day: u32,
 }
 
-/// The board: where it stands, how many entries it holds, and today's entries.
+/// The board: where it stands, how many entries of each section are shown,
+/// every entry up, and the day it was last written.
 #[derive(Clone, Debug)]
 pub struct Board {
     pub at: Pos,
+    /// How many entries of each section are shown; the board holds them all.
     pub size: usize,
     pub notes: Vec<Note>,
     /// The day it was last written.
     pub day: u64,
+    /// The id of the next entry.
+    pub next: u32,
 }
 
 impl Board {
@@ -60,19 +123,47 @@ impl Board {
                 .min_by_key(|&p| (p.steps_to(sq.entry).abs_diff(2), p.y, p.x))
                 .unwrap_or(sq.entry)
         });
-        Board { at, size: DEFAULT_SIZE, notes: Vec::new(), day: 0 }
+        Board { at, size: DEFAULT_SIZE, notes: Vec::new(), day: 0, next: 1 }
+    }
+
+    /// The indices of the entries of one section that are shown, in order.
+    pub fn shown(&self, section: Section) -> Vec<usize> {
+        (0..self.notes.len()).filter(|&i| self.notes[i].section == section).take(self.size.clamp(1, MAX_SIZE)).collect()
+    }
+
+    /// The index of an entry by its id.
+    pub fn find(&self, id: u32) -> Option<usize> {
+        self.notes.iter().position(|n| n.id == id)
     }
 }
 
-/// A warning or a request a person posted, kept until a day.
+/// A warning a person posted, kept until a day.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Posted {
     pub claim: Frame,
     pub author: PersonId,
-    pub reward: u16,
     pub until: u32,
     /// The mark of the intent it carries out.
     pub mark: u32,
+}
+
+/// An entry about to go up: everything a note holds but its id, and its causes.
+pub(crate) struct Draft {
+    pub section: Section,
+    pub source: Source,
+    pub claim: Option<Frame>,
+    pub text: String,
+    pub author: Option<PersonId>,
+    pub backers: Vec<PersonId>,
+    pub reward: u16,
+    pub cause: [Cause; 2],
+}
+
+impl Draft {
+    /// An entry of the town's own, or one with an author, with no reward.
+    pub fn plain(section: Section, source: Source, claim: Option<Frame>, text: String, author: Option<PersonId>, cause: Cause) -> Draft {
+        Draft { section, source, claim, text, author, backers: Vec::new(), reward: 0, cause: [cause, Cause::None] }
+    }
 }
 
 /// What happened on one day: incidents by kind and place, and quarrels.
@@ -249,7 +340,6 @@ impl Life {
         talk.sort_by(|a, b| b.strength.cmp(&a.strength).then(a.claim.cmp(&b.claim)));
         let said: Vec<Frame> = talk.iter().map(|r| r.claim).filter(|&c| !out.iter().any(|(_, o)| *o == Some(c))).take(2).collect();
         out.extend(said.into_iter().map(|c| (Notice::Talk(c), Some(c))));
-        out.extend(self.price_notices(sim, soc).into_iter().map(|n| (n, None)));
         if log.day > 0 && log.incidents.is_empty() && log.quarrels.is_empty() {
             out.push((Notice::Quiet { day: yesterday }, None));
         }
@@ -286,46 +376,234 @@ impl Life {
         out
     }
 
-    /// The words of a posted entry: the frame as the board says it, who
-    /// posted it, and the reward when there is one.
-    pub(crate) fn posted_text(&self, p: &Posted, sim: &Sim) -> String {
+    /// The words of a posted warning: the frame as the board says it, and who posted it.
+    pub(crate) fn warning_text(&self, p: &Posted, sim: &Sim) -> String {
         let names = SpeechNames { world: sim.world() };
         let today = sim.now().day() as u32;
         let said = phrase::notice(&Notice::Fact(p.claim), today, &names, self.seed ^ (p.mark as u64) << 8);
-        let by = world::Names::person(&names, p.author);
-        match p.reward {
-            0 => format!("{said} Posted by {by}."),
-            r => format!("{said} Reward: {r} coins. Posted by {by}."),
+        format!("{said} Posted by {}.", world::Names::person(&names, p.author))
+    }
+
+    /// The entries the town's state gives now, in every section, most pressing first in each.
+    fn drafts(&self, cx: &Ctx) -> Vec<Draft> {
+        let today = cx.sim.now().day() as u32;
+        let names = SpeechNames { world: cx.sim.world() };
+        let mut out: Vec<Draft> = self.posted.iter().map(|p| Draft::plain(Section::News, Source::Warning(p.mark), Some(p.claim), self.warning_text(p, cx.sim), Some(p.author), Cause::Mark(p.mark))).collect();
+        for (i, (notice, claim)) in self.notices(cx.sim, cx.soc, cx.board).into_iter().take(NEWS_MOST).enumerate() {
+            let text = phrase::notice(&notice, today, &names, self.seed ^ (i as u64) << 8);
+            out.push(Draft::plain(Section::News, Source::Town(notice), claim, text, None, claim.map_or(Cause::Snap, Cause::Claim)));
+        }
+        out.extend(self.request_drafts(cx.sim));
+        out.extend(self.work_drafts(cx));
+        out.extend(self.goods_drafts(cx.sim, cx.soc));
+        out
+    }
+
+    /// Work: places short of a hand while a worker keeps away, and offers of help in hand.
+    fn work_drafts(&self, cx: &Ctx) -> Vec<Draft> {
+        let world = cx.sim.world();
+        let names = SpeechNames { world };
+        let name = |p: PersonId| world::Names::person(&names, p);
+        let mut out = Vec::new();
+        for &(who, place, until, mark) in &self.avoids {
+            let now = cx.sim.now();
+            let next = now.day() + u64::from(now.hour() >= 7);
+            if cx.sim.farm_covered(who, place, next) { continue; }
+            if world.person(who).work != place || !cx.sim.avoids(who, place) || out.iter().any(|d: &Draft| matches!(d.source, Source::Hands(p, _) if p == place)) {
+                continue;
+            }
+            let other = world.people.iter().find(|p| p.work == place && p.id != who && !cx.sim.avoids(p.id, place)).map(|p| p.id);
+            let claim = Frame::new(Verb::Need).agent(other.map_or(Ref::Town, Ref::Person)).thing(Thing::Help).at(Where::At(place));
+            let text = format!("Hands wanted at {}: {} keeps away until day {}.", world::Names::place(&names, place), name(who), until + 1);
+            out.push(Draft::plain(Section::Work, Source::Hands(place, who), Some(claim), text, other, Cause::Mark(mark)));
+        }
+        for (i, plans) in self.plans.iter().enumerate() {
+            for p in plans {
+                if let Intent::Offer { to, thing: Thing::Help | Thing::Work } = p.intent {
+                    out.push(self.help_draft(PersonId(i as u32), to, p.mark, world));
+                }
+            }
+        }
+        out
+    }
+
+    /// One covered hand closes only the corresponding notice.
+    pub fn covered(&mut self, job: crate::shift::Job, cause: Cause, cx: &mut Ctx) -> Vec<crate::Report> {
+        if cx.sim.farm_covered(job.worker, job.work, job.due.day()) {
+            if let Some(i) = cx.board.notes.iter().position(|n| n.source == Source::Hands(job.work, job.worker)) {
+                let id = cx.board.notes.remove(i).id;
+                self.note(None, What::Down { id, why: "covered" }, [Cause::Board(id), cause]);
+            }
+        }
+        self.take()
+    }
+
+    pub(super) fn close_absence(&mut self, worker: PersonId, work: PlaceId, mark: u32, cx: &mut Ctx) {
+        if let Some(i) = cx.board.notes.iter().position(|n| n.source == Source::Hands(work, worker)) {
+            let id = cx.board.notes.remove(i).id;
+            self.note(None, What::Down { id, why: "back" }, [Cause::Board(id), Cause::Mark(mark)]);
+        }
+        // Another absent hand could have been hidden by the one-notice limit.
+        if let Some(d) = self.work_drafts(cx).into_iter().find(|d| matches!(d.source, Source::Hands(p, _) if p == work)) {
+            if !cx.board.notes.iter().any(|n| n.source == d.source) { self.put_up(d, cx); }
         }
     }
 
-    /// Rewrites the board from this morning's facts, the posted entries that
-    /// still stand first, and reports each entry.
+    pub(super) fn publish_absence(&mut self, worker: PersonId, work: PlaceId, cx: &mut Ctx) {
+        if cx.board.notes.iter().any(|n| matches!(n.source, Source::Hands(p, _) if p == work)) { return; }
+        if let Some(d) = self.work_drafts(cx).into_iter().find(|d| d.source == Source::Hands(work, worker)) {
+            self.put_up(d, cx);
+        }
+    }
+
+    /// The entry of an offer of help in hand.
+    pub(crate) fn help_draft(&self, who: PersonId, to: PersonId, mark: u32, world: &World) -> Draft {
+        let names = SpeechNames { world };
+        let claim = Frame::new(Verb::Offer).agent(Ref::Person(who)).patient(Ref::Person(to)).thing(Thing::Help);
+        let text = format!("{} offers a hand to {}.", world::Names::person(&names, who), world::Names::person(&names, to));
+        Draft::plain(Section::Work, Source::Help(who, mark), Some(claim), text, Some(who), Cause::Mark(mark))
+    }
+
+    /// Goods: for each place where keepers work, what they lack of what
+    /// they deal in or buy, and what they hold to sell; and prices that moved
+    /// since the last morning.
+    fn goods_drafts(&self, sim: &Sim, soc: &Society) -> Vec<Draft> {
+        let world = sim.world();
+        let names = SpeechNames { world };
+        let mut lacks = Vec::new();
+        let mut sells = Vec::new();
+        let mut places: Vec<PlaceId> = world.people.iter().filter(|p| is_keeper(soc, p.id)).map(|p| p.work).collect();
+        places.sort();
+        places.dedup();
+        for place in places {
+            let keepers: Vec<PersonId> = world.people.iter().filter(|p| p.work == place && is_keeper(soc, p.id)).map(|p| p.id).collect();
+            let at = world::Names::place(&names, place);
+            let first = keepers[0];
+            let held = selling(soc, &keepers);
+            if !held.is_empty() {
+                let words: Vec<&str> = held.iter().map(|i| i.plural()).collect();
+                let claim = Frame::new(Verb::Offer).agent(Ref::Person(first)).thing(Thing::Stores).at(Where::At(place));
+                let text = format!("At {at}: {}. Ask {}.", list_words(&words), world.person(first).name);
+                sells.push(Draft::plain(Section::Goods, Source::Sells(place), Some(claim), text, Some(first), Cause::Snap));
+            }
+            for &item in &Item::ALL {
+                let wanted = keepers.iter().any(|k| wanted_by(&soc.trades[k.index()], item));
+                if wanted && keepers.iter().all(|k| soc.goods[k.index()].count(item) == 0) {
+                    let claim = Frame::new(Verb::Need).agent(Ref::Person(first)).thing(Thing::Item(item as u8)).at(Where::At(place));
+                    let text = format!("Wanted at {at}: {}. Ask {}.", item.plural(), world.person(first).name);
+                    lacks.push(Draft::plain(Section::Goods, Source::Lacks(place, item), Some(claim), text, Some(first), Cause::Snap));
+                }
+            }
+        }
+        let today = sim.now().day() as u32;
+        let prices = self.price_notices(sim, soc).into_iter().map(|n| Draft::plain(Section::Goods, Source::Town(n), None, phrase::notice(&n, today, &names, self.seed), None, Cause::Snap));
+        prices.chain(lacks).chain(sells).collect()
+    }
+
+    /// Rewrites the board from this morning's facts: what stands stays, what
+    /// is gone comes down, what is new goes up, and each is reported.
     pub(crate) fn write_board(&mut self, cx: &mut Ctx) {
         let today = cx.sim.now().day() as u32;
         self.posted.retain(|p| p.until >= today);
-        let names = SpeechNames { world: cx.sim.world() };
-        let mut notes: Vec<(Note, Cause)> = self.posted.iter().map(|p| (self.posted_note(p, cx.sim), Cause::Mark(p.mark))).collect();
-        let room = cx.board.size.clamp(1, MAX_SIZE).saturating_sub(notes.len());
-        for (i, (notice, claim)) in self.notices(cx.sim, cx.soc, cx.board).into_iter().take(room).enumerate() {
-            let text = phrase::notice(&notice, today, &names, self.seed ^ (i as u64) << 8);
-            let cause = claim.map_or(Cause::Snap, Cause::Claim);
-            notes.push((Note { claim, text, read: false, author: None, reward: 0 }, cause));
-        }
-        cx.board.notes = notes.iter().map(|n| n.0.clone()).collect();
+        let drafts = self.drafts(cx);
+        self.reconcile(drafts, cx);
         self.days.prices = prices_now(cx.sim, cx.soc);
-        for (index, (n, cause)) in notes.into_iter().enumerate() {
-            self.note(None, What::Entry { index, claim: n.claim, author: n.author, reward: n.reward, text: n.text }, [cause, Cause::None]);
+    }
+
+    /// Brings the board to a list of drafts: an entry whose source is not
+    /// among them comes down, a draft whose source is not up goes up, and a
+    /// request whose backers changed is written again in place.
+    fn reconcile(&mut self, drafts: Vec<Draft>, cx: &mut Ctx) {
+        let mut k = 0;
+        while k < cx.board.notes.len() {
+            if drafts.iter().any(|d| d.source == cx.board.notes[k].source) {
+                k += 1;
+            } else {
+                self.take_down(k, cx);
+            }
+        }
+        for d in drafts {
+            match cx.board.notes.iter_mut().find(|n| n.source == d.source) {
+                Some(n) => {
+                    // News keeps the words it went up with; the rest follow what changed.
+                    if n.section != Section::News {
+                        (n.text, n.reward, n.backers) = (d.text, d.reward, d.backers);
+                    }
+                }
+                None => self.put_up(d, cx),
+            }
         }
     }
 
-    /// The note of a posted entry.
-    pub(crate) fn posted_note(&self, p: &Posted, sim: &Sim) -> Note {
-        Note { claim: Some(p.claim), text: self.posted_text(p, sim), read: false, author: Some(p.author), reward: p.reward }
+    /// Puts one entry up at the end of its section and reports it.
+    pub(crate) fn put_up(&mut self, d: Draft, cx: &mut Ctx) {
+        let id = cx.board.next;
+        cx.board.next += 1;
+        let day = cx.sim.now().day() as u32;
+        let place = d.author.and_then(|a| self.place_of(a, cx.sim));
+        let note = Note { id, section: d.section, source: d.source, claim: d.claim, text: d.text, read: false, author: d.author, backers: d.backers, reward: d.reward, day };
+        let at = cx.board.notes.iter().rposition(|n| n.section <= note.section).map_or(0, |i| i + 1);
+        let what = What::Entry { id, section: note.section, claim: note.claim, author: note.author, backers: note.backers.clone(), reward: note.reward, text: note.text.clone() };
+        cx.board.notes.insert(at, note);
+        self.note(place, what, d.cause);
+    }
+
+    /// Takes one entry down, by its index, and reports why.
+    pub(crate) fn take_down(&mut self, k: usize, cx: &mut Ctx) {
+        let note = cx.board.notes.remove(k);
+        let (why, cause) = self.why_down(&note, cx);
+        self.note(None, What::Down { id: note.id, why }, [Cause::Board(note.id), cause]);
+    }
+
+    /// Why an entry came down, in a word, and what it follows from.
+    fn why_down(&self, n: &Note, cx: &Ctx) -> (&'static str, Cause) {
+        let killed = |b| Cause::Claim(Frame::new(Verb::Kill).patient(Ref::Beast(b)));
+        match n.source {
+            Source::Town(Notice::Trouble { .. }) if cx.sim.trouble().is_none() => ("ended", killed(world::beast::BOAR)),
+            Source::Town(_) => ("old", Cause::Snap),
+            Source::Warning(_) => ("expired", Cause::Snap),
+            Source::Request(id) => match self.request(id) {
+                Some(r) if r.done.is_some() => ("done", r.done.map_or(Cause::None, Cause::Mark)),
+                Some(r) => ("ended", killed(beast_of(&r.want))),
+                None => ("ended", Cause::Snap),
+            },
+            Source::Hands(..) => ("back", Cause::Snap),
+            Source::Help(..) => ("over", Cause::Snap),
+            Source::Sells(..) => ("sold", Cause::Snap),
+            Source::Lacks(..) => ("stocked", Cause::Snap),
+        }
+    }
+
+    /// True when the cause of an entry is gone now: the trouble over, a
+    /// request done, or its beast dead with nobody who agreed to do it, goods sold out or come in, a worker
+    /// back, an offer carried out or given up.
+    fn gone(&self, n: &Note, cx: &Ctx) -> bool {
+        match n.source {
+            Source::Town(Notice::Trouble { .. }) => cx.sim.trouble().is_none(),
+            Source::Request(id) => self.request(id).is_none_or(|r| !r.open() || (r.beast_gone(cx.sim) && !r.terms.iter().any(|t| t.answer == Answer::Agree))),
+            Source::Sells(place) => selling(cx.soc, &keepers_at(cx.sim.world(), cx.soc, place)).is_empty(),
+            Source::Lacks(place, item) => keepers_at(cx.sim.world(), cx.soc, place).iter().any(|k| cx.soc.goods[k.index()].count(item) > 0),
+            Source::Hands(place, who) => !cx.sim.avoids(who, place),
+            Source::Help(who, mark) => !self.plans[who.index()].iter().any(|p| p.mark == mark),
+            Source::Town(_) | Source::Warning(_) => false,
+        }
+    }
+
+    /// Takes down every entry whose cause is gone; cheap, called every tick.
+    pub(crate) fn check_board(&mut self, cx: &mut Ctx) {
+        let mut k = 0;
+        while k < cx.board.notes.len() {
+            if self.gone(&cx.board.notes[k], cx) {
+                self.take_down(k, cx);
+            } else {
+                k += 1;
+            }
+        }
     }
 
     /// Some of the town read the board in the morning: more of those with a
-    /// good Read skill. Each reader believes each entry or not, the
+    /// good Read skill. Each reader reads the news, the work and the requests
+    /// (goods are learnt at the stall), believes each entry or not, the
     /// open-minded more readily, and weighs what is new to them.
     pub(crate) fn readers(&mut self, cx: &mut Ctx) {
         let now = cx.sim.now();
@@ -339,32 +617,58 @@ impl Life {
             }
             let open = (persona.temperament.openness.0 as u32 * 40 / 65535) as u8;
             let place = self.place_of(who, cx.sim);
-            let read = self.note(place, What::Read { who, entries: cx.board.notes.len() }, [Cause::Board(0), Cause::None]);
-            for k in 0..cx.board.notes.len() {
-                let Some(claim) = cx.board.notes[k].claim else { continue };
+            let read = self.note(place, What::Read { who, entries: cx.board.notes.len() }, [Cause::Board(cx.board.notes.first().map_or(0, |n| n.id)), Cause::None]);
+            let entries: Vec<(u32, Frame)> = cx.board.notes.iter().filter(|n| n.section != Section::Goods).filter_map(|n| n.claim.map(|c| (n.id, c))).collect();
+            for (k, (id, claim)) in entries.into_iter().enumerate() {
                 let believes = chance(self.seed, stream::TALK, i as u64, BOARD + 1 + k as u64, day, Unit::from_percent(45 + open));
                 if believes && cx.soc.minds.holds(who, &claim).is_none() {
                     let belief = Belief { claim, confidence: Unit::from_percent(60), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: now, worn: 0 };
                     cx.soc.minds.learn(who, belief);
-                    let how = format!("from:board entry:{}", k + 1);
-                    self.note(place, What::Learnt { who, claim, whole: None, how }, [Cause::Mark(read), Cause::Board(k)]);
+                    let how = format!("from:board entry:e{id}");
+                    self.note(place, What::Learnt { who, claim, whole: None, how }, [Cause::Mark(read), Cause::Board(id)]);
                     self.weigh(who, claim, cx);
                 }
             }
         }
     }
 
-    /// A person posts a warning or a request on the board now: it goes up at
-    /// once, below what is there, and stays for three days.
-    pub(crate) fn post(&mut self, who: PersonId, claim: Frame, reward: u16, mark: u32, cx: &mut Ctx) {
+    /// A person posts a warning on the board now: it goes up at once in the
+    /// news, and stays for three days.
+    pub(crate) fn post(&mut self, who: PersonId, claim: Frame, mark: u32, cx: &mut Ctx) {
         let until = cx.sim.now().day() as u32 + POSTED_DAYS;
-        let p = Posted { claim, author: who, reward, until, mark };
+        let p = Posted { claim, author: who, until, mark };
         self.posted.push(p);
-        let note = self.posted_note(&p, cx.sim);
-        cx.board.notes.push(note.clone());
-        let index = cx.board.notes.len() - 1;
-        let place = self.place_of(who, cx.sim);
-        self.note(place, What::Entry { index, claim: note.claim, author: note.author, reward, text: note.text }, [Cause::Mark(mark), Cause::None]);
+        let d = Draft::plain(Section::News, Source::Warning(mark), Some(claim), self.warning_text(&p, cx.sim), Some(who), Cause::Mark(mark));
+        self.put_up(d, cx);
     }
 }
 
+/// The keepers who work at a place.
+fn keepers_at(world: &World, soc: &Society, place: PlaceId) -> Vec<PersonId> {
+    world.people.iter().filter(|p| p.work == place && is_keeper(soc, p.id)).map(|p| p.id).collect()
+}
+
+/// The items any of these keepers deals in and holds, in the order of `Item::ALL`.
+fn selling(soc: &Society, keepers: &[PersonId]) -> Vec<Item> {
+    Item::ALL
+        .into_iter()
+        .filter(|&item| keepers.iter().any(|k| soc.goods[k.index()].count(item) > 0 && stock_for(&soc.trades[k.index()]).iter().any(|&(i, _)| i == item)))
+        .collect()
+}
+
+/// Words joined as a list: "a, b and c".
+fn list_words(words: &[&str]) -> String {
+    match words.len() {
+        0 => String::new(),
+        1 => words[0].to_string(),
+        n => format!("{} and {}", words[..n - 1].join(", "), words[n - 1]),
+    }
+}
+
+/// The beast a wish names, the boar when it names none.
+pub(crate) fn beast_of(want: &Frame) -> u8 {
+    match want.patient {
+        Ref::Beast(b) => b,
+        _ => world::beast::BOAR,
+    }
+}

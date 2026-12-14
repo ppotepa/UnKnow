@@ -1,0 +1,153 @@
+# Development probe
+
+The probe lets an agent or a developer drive the game as text: send a command over TCP, read back what the game says, and check the result. It is built only with the `probe` feature, so the shipped game has no listener. The client is [scripts/probe.ps1](../scripts/probe.ps1); this page is the protocol the game must follow.
+
+## Why text, not pictures
+
+A picture of the game shows one frame, costs many tokens to read, and cannot be compared exactly. The probe answers the same questions as text: where the player stands, who is near, what was said, what a toast or card says, what the research panel holds. Text can be diffed between two runs, and with `--no-window` the same seed and the same commands give the same answers. Pictures are for layout changes only (see [ui-shot](../.claude/skills/ui-shot/SKILL.md)).
+
+## Build and start
+
+```
+pwsh -NoProfile -File scripts/probe.ps1 -Start -NoWindow -GameArgs "--scenario road"
+```
+
+`-Start` builds the game with `cargo build --release -p app-game --features probe --target-dir D:\Temp\lw-probe-client` and starts `D:\Temp\lw-probe-client\release\uknown.exe --probe-port 47110 --no-window --scenario road`. The build refuses a target on C: or inside the repository. Without `-Start`, the script attaches to a game already listening on the port.
+
+By hand, the same game is `uknown.exe --probe-port N` (default port in the script: 47110). The server listens on `127.0.0.1:N` only.
+
+Game options pass through `-GameArgs`: `--living on`, `--scenario road`, `--research`, `--affect on`, `--will net`, `--learn bandit`, `--seed N`, `--probe-log PATH`.
+
+## Client
+
+| Parameter | Meaning |
+|---|---|
+| `-Start` | Build (if needed) and start the game with the probe. Without `-Stop` the game stays running. |
+| `-Port N` | The port (default 47110). |
+| `-NoWindow` | Pass `--no-window`: no window, and game time moves only inside commands. |
+| `-GameArgs "..."` | Options passed to the game as they are. |
+| `-Command c1 c2 ...` | Commands, sent in order; each response is printed as it arrives. |
+| `-File PATH` | A file of commands, one per line; `#` starts a comment, blank lines are skipped. |
+| `-Stop` | Send `quit`, wait up to 20 s, kill the process if it still runs. Without `-Start` it stops the game listening on the port (only a process named `uknown` is touched). |
+| `-TimeoutSec N` | Per command (default 120). A command that waits for a long time, such as `wait minutes=1440`, may need more. |
+
+Exit codes: `0` every response is ok; `1` an `err` response, a timeout, or no game answers; `2` bad use. Diagnostics go to stderr; responses go to stdout unchanged.
+
+Multiple commands: a PowerShell session takes them as an array, `-Command 'state','look'`. Under `pwsh -File` one `-Command` value does not reliably take several values, so put several commands in a file and use `-File`, or call the script from PowerShell.
+
+Each command opens its own connection, so a crashed exchange never blocks the next one.
+
+## Protocol
+
+- Request: one line of UTF-8, ended by a newline.
+- Response: zero or more lines, then exactly one line `end`.
+- Error: a line `err <reason>`, then `end`. The client treats a line that starts with `err` followed by a space (or alone) as an error.
+- Values with spaces are in double quotes. Lines of a state read use the form `key k=v k=v`.
+
+### Commands
+
+| Command | Does | Example response |
+|---|---|---|
+| `help` | Lists the commands, one per line, for an agent that does not remember them. | `help walk n\|s\|e\|w [tiles=N]     walk; reports moved or blocked` |
+| `ping` | Checks that the game answers. | `pong` then `end` |
+| `state` | Reports the game as text (below). | see below |
+| `look` | Lists what the player can see from here: people and things. | `person id=9 desc="a broad middle-aged balding stranger in orange" x=2 y=1 dist=11 activity=work expression=neutral` |
+| `inventory` (`inv`) | What the player carries: old holdings, the town's things in hand with their owner, and the money. | `held id=83 kind=loaf qty=1 owner=Person(PersonId(16))` then `coins coins=40 purse=38` |
+| `walk n\|s\|e\|w [tiles=N]` | Walks N tiles (default 1) in a direction. | `moved tiles=2 x=8 y=8`, or `blocked x= y= moved=K` |
+| `goto <place\|kind word\|x,y>` | Walks a planned path to a place, a kind word (inn, tavern, workshop, store, farm, square, well, shrine, home) or a tile. | `arrived x=6 y=8 place="The Ember Plow"` |
+| `face DIR` | Turns the player without moving. | `face s` |
+| `act` | Acts on what is in front of the player (the game's `E`). | `act ok` |
+| `close` | Presses Escape until the world has the keys again (at most 4 presses). Use it when `act` opened a talk menu and commands answer `err busy`. | `closed focus=world` |
+| `examine` | Lists everything on the tables, counters and shelves within four tiles in front (and within one tile) (needs `--living on`); never the hidden owner. | `examined text="On the table: bowl x2, notebook."` |
+| `key NAME [frames=N]` | Presses a game key (`Up`, `Down`, `Z`, `X`, `Tab` …) for N frames. | `key Z ok` |
+| `type TEXT` | Types text into the open composer, as a keyboard would. | `type ok` |
+| `say TEXT` | Types the text into the chat line and sends it. A line starting with `/` goes through the same parser as the typed line, so `/to NAME`, `/w NAME`, `/c` and `/s` work; an unknown command or a name nobody near answers to gives `err ...` and sends nothing. Returns at once; the reply comes later (use `wait reply`). | `said text="How much is it?"` |
+| `call TEXT` | Calls out to the room (the louder form of `say`). | `line player "Hello!"` |
+| `whisper NAME TEXT` | Whispers to one person near, by the name the player knows or what can be seen of them (`cook`); quote a name with spaces. Only that person within one tile hears it. `err` when nobody near answers to NAME. | `whispered to=cook text="psst"` |
+| `wait minutes=N` / `wait frames=N` / `wait reply secs=N` | Advances game time by N minutes or frames, or until a new line from someone else arrives or N game seconds pass. | `line t=12:03 who="a broad middle-aged balding stranger in orange" text="Good day." src=heard`, or `timeout secs=10` |
+| `step frames=N` | Runs N frames of the game loop. | `time ...` |
+| `research id=N` | Reports research item N as the research panel shows it. Needs `--research`. | `card ...` |
+| `shot PATH` | Writes a picture of the screen to PATH (a last resort). | `shot "D:\Temp\x.bmp"` |
+| `quit` | Ends the game. | `end` |
+
+The examples in the table are illustrative; the field names of a response are the game's, and `state` is the place to look for them.
+
+### `state`
+
+`state` prints one line for each kind of fact, in this order:
+
+- `time` - the clock: `time day=61 clock=08:00 frame=1200`. The day counts from the calendar the game was seeded with (the seeded calendar starts at day 61), not from 1.
+- `player` - where the player is and what it holds: `player x=4 y=7 place="The Inn" inside=1 facing=s health=well coins=38`. With `--living on` the line also has `purse=N`, the balance the town's ledger holds for the player. With the living world on, `coins` is the same number as `purse` (the ledger is what the game spends; `purse` is the truth); without it `coins` is the old holdings.
+- `focus` - who has the keys: `focus part=world` (`world`, `book`, `chat` or `line`). A talk menu or a window shows as `world`; send `close` to leave it.
+- `terrain rev=N` - with `--living on`: the revision of the town's terrain, which rises when a road tile or a felled tree changes it.
+- `project id=N kind=road state=Working tiles=K/M day=D` - with `--living on`: one line per shared project; `state` is `Proposed`, `Gathering`, `Working`, `Stalled(..)`, `Done` or `Abandoned(..)`; `tiles` is the tiles done of the plan; `day` is the day the project last changed state.
+- `person …` - one line per person in view: `person id=3 desc="..." x=2 y=1 dist=3 activity=work expression=neutral` (as `look`).
+- `thing …` - one line per visible thing: `thing id=12 kind=table qty=1 x=5 y=7 room="The Inn"`. A thing inside a building has `room=<place name>`, and then its `x` and `y` are room tiles, the same tiles the room is drawn in, not town tiles.
+- `line …` - the last chat lines, oldest first: `line t=12:03 who="Ilse" text="Good day." src=heard`.
+- `toast text="..."` - a message on screen, if any.
+- `card title=".." offers=".." text=".."` - the card of what is in the ring.
+- `input text="How much" cursor=8` - the free line, if it is on.
+
+Every line of `state` is one `key k=v` group; the values in quotes may contain spaces.
+
+## Determinism
+
+With `--no-window`, game time advances only inside commands (`wait`, `step`, `walk`, `goto`, `act`, and the rest that take time). Nothing moves between two commands. The same seed (`--seed N`), the same options and the same commands give the same responses. Use this to compare two builds, or two code paths: run the same file with `-File` on each and diff the output.
+
+Without `--no-window`, the game runs in real time and a session is not repeatable. Use it only to look at the game with a person.
+
+## The log
+
+`--probe-log PATH` makes the game append every input command it accepts to PATH, one per line, in the order they were applied. A log file is a session in the form the game reads back: a run can be repeated by starting the game with the same options and sending the same lines. The log records inputs only, never the answers.
+
+## Sessions
+
+These three sessions assume `--seed 1`, `--no-window`, and the inn of the start town. Replies from the townspeople depend on the seed, so the words will differ on another seed; the checks stay the same.
+
+### 1. Walk into the inn, greet, ask a price, buy bread
+
+Save this as `D:\Temp\inn.txt`:
+
+```
+# walk into the inn, greet, ask, buy
+state
+goto inn
+state
+say Good day.
+say How much is bread?
+say I will buy a loaf of bread.
+state
+```
+
+Then run `pwsh -NoProfile -File scripts/probe.ps1 -Start -NoWindow -GameArgs "--seed 1 --living on" -File D:\Temp\inn.txt -Stop`.
+
+What to check: after `goto inn` the `player` line says `at=inn`; the reply to the greeting is a `line` naming the person who answers; the price answer is in a `line`; after the purchase `player` shows bread in `held` and fewer coins, and a `line` says the sale went through. If it did not go through, the reply says why. Buying goes through the chat: the game has no separate buy command.
+
+### 2. Examine the inn table
+
+```
+goto table
+examine
+state
+```
+
+What to check: `examine` names what is on the table, in the same words as the chronicle; `thing` lines for the table list the same items with ids; a table with nothing on it says so.
+
+### 3. Waiting a road project along, in `--scenario road`
+
+Save this as `D:\Temp\road.txt`:
+
+```
+state
+wait minutes=1440
+state
+wait minutes=1440
+state
+wait minutes=1440
+state
+research id=1
+```
+
+Then run `pwsh -NoProfile -File scripts/probe.ps1 -Start -NoWindow -GameArgs "--scenario road --research" -File D:\Temp\road.txt -TimeoutSec 300 -Stop`. A long wait may need the higher `-TimeoutSec`.
+
+What to check: after each wait, the project lines in `state` give its stage and how many road tiles are done; compare them with the previous day. `research id=1` shows the research panel's first entry, if the panel exposes it under `--research`; if it does not, the `state` lines are the check.

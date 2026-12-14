@@ -11,7 +11,9 @@ dependencies = [
  "genesis",
  "kernel",
  "know",
+ "mind",
  "overmind",
+ "pane",
  "phrase",
  "platform",
  "platform-win32",
@@ -43,6 +45,16 @@ version = "0.0.0"
 dependencies = [
  "chronicle",
  "kernel",
+]
+
+[[package]]
+name = "art"
+version = "0.0.0"
+dependencies = [
+ "kernel",
+ "platform",
+ "present",
+ "world",
 ]
 
 [[package]]
@@ -85,6 +97,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mind"
+version = "0.0.0"
+dependencies = [
+ "kernel",
+]
+
+[[package]]
 name = "overmind"
 version = "0.0.0"
 dependencies = [
@@ -93,6 +112,14 @@ dependencies = [
  "know",
  "talk",
  "world",
+]
+
+[[package]]
+name = "pane"
+version = "0.0.0"
+dependencies = [
+ "platform",
+ "present",
 ]
 
 [[package]]
@@ -146,9 +173,12 @@ dependencies = [
  "genesis",
  "kernel",
  "know",
+ "lingua",
+ "mind",
  "overmind",
  "phrase",
  "sim",
+ "talk",
  "world",
 ]
 

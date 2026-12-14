@@ -1,0 +1,877 @@
+//! Things: the authoritative store of physical objects with identity.
+//!
+//! A thing has a kind, a place (on the map, in a room, inside or on another
+//! thing, or in a person's hands), a quantity, a condition and an owner.
+//! Every move is checked: no cycles, no overfull containers, no entry into a
+//! closed container. Quantities are conserved by splits and merges and fall
+//! only through `consume`. The contents index is a cache rebuilt from `at`;
+//! it is never part of the digest or of the encoding.
+
+use crate::Pos;
+use kernel::hash::Hash64;
+use kernel::id::{PersonId, PlaceId};
+use std::collections::BTreeMap;
+
+/// Identifies one thing. Ids are handed out in order and never reused.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+pub struct ThingId(pub u32);
+
+/// What a thing is.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+#[repr(u8)]
+pub enum Kind {
+    Table,
+    Shelf,
+    Counter,
+    Barrel,
+    Chest,
+    Basket,
+    Bowl,
+    Cup,
+    Loaf,
+    Stew,
+    Grain,
+    Flour,
+    Seed,
+    Wood,
+    Plank,
+    Axe,
+    Saw,
+    Hammer,
+    Spade,
+    Notebook,
+    Key,
+    Lamp,
+}
+
+/// What a thing is made of.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(u8)]
+pub enum Material {
+    Wood,
+    Iron,
+    Clay,
+    Cloth,
+    Paper,
+    Food,
+    Grain,
+}
+
+/// The fixed properties of a kind.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct KindInfo {
+    pub container: bool,
+    pub surface: bool,
+    /// How many things it holds directly, whether inside or on top.
+    pub capacity: u16,
+    pub stacks: bool,
+    pub openable: bool,
+    pub tool: bool,
+    pub food: bool,
+    pub material: Material,
+}
+
+const ALL_KINDS: [Kind; 22] = [
+    Kind::Table,
+    Kind::Shelf,
+    Kind::Counter,
+    Kind::Barrel,
+    Kind::Chest,
+    Kind::Basket,
+    Kind::Bowl,
+    Kind::Cup,
+    Kind::Loaf,
+    Kind::Stew,
+    Kind::Grain,
+    Kind::Flour,
+    Kind::Seed,
+    Kind::Wood,
+    Kind::Plank,
+    Kind::Axe,
+    Kind::Saw,
+    Kind::Hammer,
+    Kind::Spade,
+    Kind::Notebook,
+    Kind::Key,
+    Kind::Lamp,
+];
+
+impl Kind {
+    pub fn info(self) -> KindInfo {
+        use Kind::*;
+        let mut i = KindInfo {
+            container: false,
+            surface: false,
+            capacity: 0,
+            stacks: false,
+            openable: false,
+            tool: false,
+            food: false,
+            material: Material::Wood,
+        };
+        match self {
+            Table | Counter => {
+                i.surface = true;
+                i.capacity = 8;
+            }
+            Shelf => {
+                i.surface = true;
+                i.capacity = 12;
+            }
+            Barrel => {
+                i.container = true;
+                i.openable = true;
+                i.capacity = 8;
+            }
+            Chest => {
+                i.container = true;
+                i.openable = true;
+                i.capacity = 12;
+            }
+            Basket => {
+                i.container = true;
+                i.capacity = 6;
+                i.material = Material::Cloth;
+            }
+            Bowl => {
+                i.container = true;
+                i.capacity = 4;
+                i.material = Material::Clay;
+            }
+            Cup => {
+                i.container = true;
+                i.capacity = 2;
+                i.material = Material::Clay;
+            }
+            Loaf => {
+                i.stacks = true;
+                i.food = true;
+                i.material = Material::Food;
+            }
+            Stew => {
+                i.food = true;
+                i.material = Material::Food;
+            }
+            Grain | Flour => {
+                i.stacks = true;
+                i.food = true;
+                i.material = Material::Grain;
+            }
+            Seed => {
+                i.stacks = true;
+                i.material = Material::Grain;
+            }
+            Wood | Plank => i.stacks = true,
+            Axe | Saw | Hammer | Spade => {
+                i.tool = true;
+                i.material = Material::Iron;
+            }
+            Notebook => i.material = Material::Paper,
+            Key => i.material = Material::Iron,
+            Lamp => i.material = Material::Clay,
+        }
+        i
+    }
+
+    pub fn name(self) -> &'static str {
+        use Kind::*;
+        match self {
+            Table => "table",
+            Shelf => "shelf",
+            Counter => "counter",
+            Barrel => "barrel",
+            Chest => "chest",
+            Basket => "basket",
+            Bowl => "bowl",
+            Cup => "cup",
+            Loaf => "loaf",
+            Stew => "stew",
+            Grain => "grain",
+            Flour => "flour",
+            Seed => "seed",
+            Wood => "wood",
+            Plank => "plank",
+            Axe => "axe",
+            Saw => "saw",
+            Hammer => "hammer",
+            Spade => "spade",
+            Notebook => "notebook",
+            Key => "key",
+            Lamp => "lamp",
+        }
+    }
+
+    fn from_u8(v: u8) -> Option<Kind> {
+        ALL_KINDS.get(v as usize).copied()
+    }
+}
+
+/// Where a thing is.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum At {
+    /// On a map tile outdoors.
+    Tile(Pos),
+    /// On a tile of a room.
+    Room(PlaceId, Pos),
+    /// Inside a container.
+    In(ThingId),
+    /// On top of a surface.
+    On(ThingId),
+    /// In a person's hands.
+    Held(PersonId),
+}
+
+/// Who a thing belongs to.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Owner {
+    Nobody,
+    Person(PersonId),
+    Place(PlaceId),
+}
+
+/// One thing.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Thing {
+    pub id: ThingId,
+    pub kind: Kind,
+    pub at: At,
+    pub qty: u16,
+    /// 100 is new, 0 is ruined.
+    pub condition: u8,
+    pub owner: Owner,
+    pub open: bool,
+}
+
+/// Why a change was refused.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Refuse {
+    Missing,
+    Cycle,
+    NotContainer,
+    NotSurface,
+    Closed,
+    /// No room, a stack that would overflow, or removing a thing that still holds others.
+    Full,
+    NotStackable,
+    TooFew,
+    Different,
+}
+
+/// The store. Slot `i` holds the thing with id `i`, or `None` once removed.
+#[derive(Clone, Debug, Default)]
+pub struct Things {
+    slots: Vec<Option<Thing>>,
+    /// Parent id to children, kept sorted. A cache of `at`.
+    index: BTreeMap<u32, Vec<u32>>,
+}
+
+fn parent(at: At) -> Option<ThingId> {
+    match at {
+        At::In(p) | At::On(p) => Some(p),
+        _ => None,
+    }
+}
+
+impl Things {
+    pub fn new() -> Things {
+        Things::default()
+    }
+
+    fn slot(&self, id: ThingId) -> Option<&Thing> {
+        self.slots.get(id.0 as usize).and_then(|s| s.as_ref())
+    }
+
+    fn link(&mut self, id: ThingId, at: At) {
+        if let Some(p) = parent(at) {
+            let v = self.index.entry(p.0).or_default();
+            if let Err(i) = v.binary_search(&id.0) {
+                v.insert(i, id.0);
+            }
+        }
+    }
+
+    fn unlink(&mut self, id: ThingId, at: At) {
+        if let Some(p) = parent(at) {
+            if let Some(v) = self.index.get_mut(&p.0) {
+                if let Ok(i) = v.binary_search(&id.0) {
+                    v.remove(i);
+                }
+                if v.is_empty() {
+                    self.index.remove(&p.0);
+                }
+            }
+        }
+    }
+
+    fn rebuild_index(&mut self) {
+        self.index.clear();
+        let all: Vec<(ThingId, At)> = self.slots.iter().flatten().map(|t| (t.id, t.at)).collect();
+        for (id, at) in all {
+            self.link(id, at);
+        }
+    }
+
+    fn count_children(&self, id: ThingId) -> usize {
+        self.index.get(&id.0).map_or(0, |v| v.len())
+    }
+
+    /// Whether `id` could sit at `to`, ignoring capacity of its current parent.
+    fn check_dest(&self, id: Option<ThingId>, to: At) -> Result<(), Refuse> {
+        let (p, on) = match to {
+            At::In(p) => (p, false),
+            At::On(p) => (p, true),
+            _ => return Ok(()),
+        };
+        let pt = self.slot(p).ok_or(Refuse::Missing)?;
+        let info = pt.kind.info();
+        if on {
+            if !info.surface {
+                return Err(Refuse::NotSurface);
+            }
+        } else {
+            if !info.container {
+                return Err(Refuse::NotContainer);
+            }
+            if info.openable && !pt.open {
+                return Err(Refuse::Closed);
+            }
+        }
+        if let Some(id) = id {
+            let mut cur = Some(p);
+            while let Some(c) = cur {
+                if c == id {
+                    return Err(Refuse::Cycle);
+                }
+                cur = self.slot(c).and_then(|t| parent(t.at));
+            }
+            if self.slot(id).map(|t| t.at) == Some(to) {
+                return Ok(());
+            }
+        }
+        if self.count_children(p) >= info.capacity as usize {
+            return Err(Refuse::Full);
+        }
+        Ok(())
+    }
+
+    pub fn spawn(&mut self, kind: Kind, at: At, qty: u16, owner: Owner) -> Result<ThingId, Refuse> {
+        if qty == 0 {
+            return Err(Refuse::TooFew);
+        }
+        if qty > 1 && !kind.info().stacks {
+            return Err(Refuse::NotStackable);
+        }
+        self.check_dest(None, at)?;
+        let id = ThingId(self.slots.len() as u32);
+        self.slots.push(Some(Thing { id, kind, at, qty, condition: 100, owner, open: true }));
+        self.link(id, at);
+        Ok(id)
+    }
+
+    pub fn get(&self, id: ThingId) -> Option<&Thing> {
+        self.slot(id)
+    }
+
+    /// Every live id, in id order.
+    pub fn ids(&self) -> Vec<ThingId> {
+        self.slots.iter().enumerate().filter(|(_, s)| s.is_some()).map(|(i, _)| ThingId(i as u32)).collect()
+    }
+
+    /// Things directly inside or on top of `id`, in id order.
+    pub fn contents(&self, id: ThingId) -> Vec<ThingId> {
+        self.index.get(&id.0).map_or_else(Vec::new, |v| v.iter().map(|&i| ThingId(i)).collect())
+    }
+
+    /// Things lying directly on a tile (not inside or on other things).
+    pub fn at_tile(&self, place: Option<PlaceId>, p: Pos) -> Vec<ThingId> {
+        self.slots
+            .iter()
+            .flatten()
+            .filter(|t| match (t.at, place) {
+                (At::Tile(q), None) => q == p,
+                (At::Room(pl, q), Some(want)) => pl == want && q == p,
+                _ => false,
+            })
+            .map(|t| t.id)
+            .collect()
+    }
+
+    pub fn held_by(&self, who: PersonId) -> Vec<ThingId> {
+        self.slots.iter().flatten().filter(|t| t.at == At::Held(who)).map(|t| t.id).collect()
+    }
+
+    pub fn move_to(&mut self, id: ThingId, to: At) -> Result<(), Refuse> {
+        let old = self.slot(id).ok_or(Refuse::Missing)?.at;
+        self.check_dest(Some(id), to)?;
+        if old != to {
+            self.unlink(id, old);
+            self.slots[id.0 as usize].as_mut().unwrap().at = to;
+            self.link(id, to);
+        }
+        Ok(())
+    }
+
+    /// Takes `qty` off a stack into a new thing at `to`. `qty` must be less than the stack.
+    pub fn split(&mut self, id: ThingId, qty: u16, to: At) -> Result<ThingId, Refuse> {
+        let t = *self.slot(id).ok_or(Refuse::Missing)?;
+        if !t.kind.info().stacks {
+            return Err(Refuse::NotStackable);
+        }
+        if qty == 0 || qty >= t.qty {
+            return Err(Refuse::TooFew);
+        }
+        self.check_dest(None, to)?;
+        let nid = ThingId(self.slots.len() as u32);
+        self.slots.push(Some(Thing { id: nid, qty, at: to, ..t }));
+        self.slots[id.0 as usize].as_mut().unwrap().qty = t.qty - qty;
+        self.link(nid, to);
+        Ok(nid)
+    }
+
+    /// Pours `from` into `into`; both must be the same stackable kind, condition and owner.
+    pub fn merge(&mut self, from: ThingId, into: ThingId) -> Result<(), Refuse> {
+        let a = *self.slot(from).ok_or(Refuse::Missing)?;
+        let b = *self.slot(into).ok_or(Refuse::Missing)?;
+        if from == into || a.kind != b.kind || a.condition != b.condition || a.owner != b.owner {
+            return Err(Refuse::Different);
+        }
+        if !a.kind.info().stacks {
+            return Err(Refuse::NotStackable);
+        }
+        let sum = a.qty.checked_add(b.qty).ok_or(Refuse::Full)?;
+        self.slots[into.0 as usize].as_mut().unwrap().qty = sum;
+        self.unlink(from, a.at);
+        self.slots[from.0 as usize] = None;
+        Ok(())
+    }
+
+    /// Uses up `qty`; the thing is removed when none is left.
+    pub fn consume(&mut self, id: ThingId, qty: u16) -> Result<(), Refuse> {
+        let t = *self.slot(id).ok_or(Refuse::Missing)?;
+        if qty == 0 || qty > t.qty {
+            return Err(Refuse::TooFew);
+        }
+        if qty == t.qty {
+            if self.count_children(id) > 0 {
+                return Err(Refuse::Full);
+            }
+            self.unlink(id, t.at);
+            self.slots[id.0 as usize] = None;
+        } else {
+            self.slots[id.0 as usize].as_mut().unwrap().qty = t.qty - qty;
+        }
+        Ok(())
+    }
+
+    pub fn wear(&mut self, id: ThingId, by: u8) {
+        if let Some(Some(t)) = self.slots.get_mut(id.0 as usize) {
+            t.condition = t.condition.saturating_sub(by);
+        }
+    }
+
+    pub fn set_owner(&mut self, id: ThingId, owner: Owner) -> Result<(), Refuse> {
+        match self.slots.get_mut(id.0 as usize) {
+            Some(Some(t)) => {
+                t.owner = owner;
+                Ok(())
+            }
+            _ => Err(Refuse::Missing),
+        }
+    }
+
+    /// Opens or closes a thing; only openable kinds can be set.
+    pub fn set_open(&mut self, id: ThingId, open: bool) -> Result<(), Refuse> {
+        match self.slots.get_mut(id.0 as usize) {
+            Some(Some(t)) if t.kind.info().openable => {
+                t.open = open;
+                Ok(())
+            }
+            Some(Some(_)) => Err(Refuse::NotContainer),
+            _ => Err(Refuse::Missing),
+        }
+    }
+
+    /// The non-parent place a thing ultimately sits at. A missing thing gives the origin tile.
+    pub fn root(&self, id: ThingId) -> At {
+        let mut cur = id;
+        for _ in 0..=self.slots.len() {
+            match self.slot(cur) {
+                None => break,
+                Some(t) => match parent(t.at) {
+                    Some(p) => cur = p,
+                    None => return t.at,
+                },
+            }
+        }
+        At::Tile(Pos::default())
+    }
+
+    pub fn total(&self, kind: Kind) -> u32 {
+        self.slots.iter().flatten().filter(|t| t.kind == kind).map(|t| t.qty as u32).sum()
+    }
+
+    pub fn check(&self) -> Result<(), &'static str> {
+        let n = self.slots.len();
+        let mut counts: BTreeMap<u32, usize> = BTreeMap::new();
+        for (i, s) in self.slots.iter().enumerate() {
+            let Some(t) = s else { continue };
+            if t.id.0 as usize != i {
+                return Err("id does not match slot");
+            }
+            if t.qty == 0 {
+                return Err("zero quantity");
+            }
+            if t.qty > 1 && !t.kind.info().stacks {
+                return Err("quantity of a non-stackable");
+            }
+            if let Some(p) = parent(t.at) {
+                let pt = self.slot(p).ok_or("parent missing")?;
+                let info = pt.kind.info();
+                match t.at {
+                    At::In(_) if !info.container => return Err("inside a non-container"),
+                    At::On(_) if !info.surface => return Err("on a non-surface"),
+                    _ => {}
+                }
+                *counts.entry(p.0).or_default() += 1;
+                let mut cur = p;
+                for _ in 0..=n {
+                    if cur == t.id {
+                        return Err("cycle");
+                    }
+                    match self.slot(cur).and_then(|x| parent(x.at)) {
+                        Some(q) => cur = q,
+                        None => break,
+                    }
+                }
+                if cur == t.id {
+                    return Err("cycle");
+                }
+            }
+        }
+        for (p, c) in &counts {
+            let cap = self.slot(ThingId(*p)).map_or(0, |t| t.kind.info().capacity);
+            if *c > cap as usize {
+                return Err("over capacity");
+            }
+        }
+        let mut fresh = self.clone();
+        fresh.rebuild_index();
+        if fresh.index != self.index {
+            return Err("contents index is stale");
+        }
+        Ok(())
+    }
+
+    pub fn digest(&self, h: &mut Hash64) {
+        h.u32(self.slots.len() as u32);
+        for t in self.slots.iter().flatten() {
+            h.u32(t.id.0).u8(t.kind as u8);
+            put_at(t.at, &mut |b| {
+                h.u8(b);
+            });
+            h.u16(t.qty).u8(t.condition).u8(t.open as u8);
+            put_owner(t.owner, &mut |b| {
+                h.u8(b);
+            });
+        }
+    }
+
+    pub fn encode(&self, out: &mut Vec<u8>) {
+        out.extend_from_slice(&(self.slots.len() as u32).to_le_bytes());
+        for s in &self.slots {
+            match s {
+                None => out.push(0),
+                Some(t) => {
+                    out.push(1);
+                    out.push(t.kind as u8);
+                    put_at(t.at, &mut |b| out.push(b));
+                    out.extend_from_slice(&t.qty.to_le_bytes());
+                    out.push(t.condition);
+                    out.push(t.open as u8);
+                    put_owner(t.owner, &mut |b| out.push(b));
+                }
+            }
+        }
+    }
+
+    pub fn decode(b: &[u8]) -> Option<Things> {
+        let mut r = Reader { b, i: 0 };
+        let n = r.u32()? as usize;
+        let mut things = Things::new();
+        for i in 0..n {
+            match r.u8()? {
+                0 => things.slots.push(None),
+                1 => {
+                    let kind = Kind::from_u8(r.u8()?)?;
+                    let at = match r.u8()? {
+                        0 => At::Tile(Pos::new(r.i32()?, r.i32()?)),
+                        1 => At::Room(PlaceId(r.u32()?), Pos::new(r.i32()?, r.i32()?)),
+                        2 => At::In(ThingId(r.u32()?)),
+                        3 => At::On(ThingId(r.u32()?)),
+                        4 => At::Held(PersonId(r.u32()?)),
+                        _ => return None,
+                    };
+                    let qty = r.u16()?;
+                    let condition = r.u8()?;
+                    let open = match r.u8()? {
+                        0 => false,
+                        1 => true,
+                        _ => return None,
+                    };
+                    let owner = match r.u8()? {
+                        0 => Owner::Nobody,
+                        1 => Owner::Person(PersonId(r.u32()?)),
+                        2 => Owner::Place(PlaceId(r.u32()?)),
+                        _ => return None,
+                    };
+                    things.slots.push(Some(Thing { id: ThingId(i as u32), kind, at, qty, condition, owner, open }));
+                }
+                _ => return None,
+            }
+        }
+        if r.i != b.len() {
+            return None;
+        }
+        things.rebuild_index();
+        things.check().ok()?;
+        Some(things)
+    }
+}
+
+fn put_at(at: At, f: &mut dyn FnMut(u8)) {
+    let mut w = |v: &[u8]| v.iter().for_each(|&b| f(b));
+    match at {
+        At::Tile(p) => {
+            w(&[0]);
+            w(&p.x.to_le_bytes());
+            w(&p.y.to_le_bytes());
+        }
+        At::Room(pl, p) => {
+            w(&[1]);
+            w(&pl.0.to_le_bytes());
+            w(&p.x.to_le_bytes());
+            w(&p.y.to_le_bytes());
+        }
+        At::In(t) => {
+            w(&[2]);
+            w(&t.0.to_le_bytes());
+        }
+        At::On(t) => {
+            w(&[3]);
+            w(&t.0.to_le_bytes());
+        }
+        At::Held(pe) => {
+            w(&[4]);
+            w(&pe.0.to_le_bytes());
+        }
+    }
+}
+
+fn put_owner(o: Owner, f: &mut dyn FnMut(u8)) {
+    let mut w = |v: &[u8]| v.iter().for_each(|&b| f(b));
+    match o {
+        Owner::Nobody => w(&[0]),
+        Owner::Person(p) => {
+            w(&[1]);
+            w(&p.0.to_le_bytes());
+        }
+        Owner::Place(p) => {
+            w(&[2]);
+            w(&p.0.to_le_bytes());
+        }
+    }
+}
+
+struct Reader<'a> {
+    b: &'a [u8],
+    i: usize,
+}
+
+impl Reader<'_> {
+    fn take<const N: usize>(&mut self) -> Option<[u8; N]> {
+        let s = self.b.get(self.i..self.i + N)?;
+        self.i += N;
+        s.try_into().ok()
+    }
+    fn u8(&mut self) -> Option<u8> {
+        Some(self.take::<1>()?[0])
+    }
+    fn u16(&mut self) -> Option<u16> {
+        Some(u16::from_le_bytes(self.take()?))
+    }
+    fn u32(&mut self) -> Option<u32> {
+        Some(u32::from_le_bytes(self.take()?))
+    }
+    fn i32(&mut self) -> Option<i32> {
+        Some(i32::from_le_bytes(self.take()?))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dig(t: &Things) -> u64 {
+        let mut h = Hash64::new();
+        t.digest(&mut h);
+        h.finish()
+    }
+
+    const ROOM: At = At::Room(PlaceId(1), Pos { x: 2, y: 3 });
+
+    #[test]
+    fn table_with_things_and_a_move() {
+        let mut t = Things::new();
+        let who = PersonId(7);
+        let table = t.spawn(Kind::Table, ROOM, 1, Owner::Place(PlaceId(1))).unwrap();
+        let bowl = t.spawn(Kind::Bowl, At::On(table), 1, Owner::Nobody).unwrap();
+        let loaf = t.spawn(Kind::Loaf, At::On(table), 1, Owner::Person(who)).unwrap();
+        let book = t.spawn(Kind::Notebook, At::On(table), 1, Owner::Nobody).unwrap();
+        assert_eq!(t.contents(table), vec![bowl, loaf, book]);
+        assert_eq!(t.at_tile(Some(PlaceId(1)), Pos::new(2, 3)), vec![table]);
+        assert_eq!(t.root(loaf), ROOM);
+        t.move_to(loaf, At::Held(who)).unwrap();
+        assert_eq!(t.contents(table), vec![bowl, book]);
+        assert_eq!(t.held_by(who), vec![loaf]);
+        assert_eq!(t.get(loaf).unwrap().owner, Owner::Person(who));
+        assert_eq!(t.root(loaf), At::Held(who));
+        // Moving the table carries what is on it.
+        t.move_to(table, At::Tile(Pos::new(9, 9))).unwrap();
+        assert_eq!(t.root(bowl), At::Tile(Pos::new(9, 9)));
+        t.check().unwrap();
+    }
+
+    #[test]
+    fn refusals() {
+        let mut t = Things::new();
+        let basket = t.spawn(Kind::Basket, ROOM, 1, Owner::Nobody).unwrap();
+        let cup = t.spawn(Kind::Cup, At::In(basket), 1, Owner::Nobody).unwrap();
+        assert_eq!(t.move_to(basket, At::In(cup)), Err(Refuse::Cycle));
+        assert_eq!(t.move_to(basket, At::In(basket)), Err(Refuse::Cycle));
+        t.spawn(Kind::Key, At::In(cup), 1, Owner::Nobody).unwrap();
+        t.spawn(Kind::Key, At::In(cup), 1, Owner::Nobody).unwrap();
+        assert_eq!(t.spawn(Kind::Key, At::In(cup), 1, Owner::Nobody), Err(Refuse::Full));
+        let lamp = t.spawn(Kind::Lamp, ROOM, 1, Owner::Nobody).unwrap();
+        assert_eq!(t.move_to(lamp, At::In(cup)), Err(Refuse::Full));
+        assert_eq!(t.move_to(lamp, At::On(cup)), Err(Refuse::NotSurface));
+        assert_eq!(t.move_to(lamp, At::In(lamp)), Err(Refuse::NotContainer));
+        let chest = t.spawn(Kind::Chest, ROOM, 1, Owner::Nobody).unwrap();
+        t.set_open(chest, false).unwrap();
+        assert_eq!(t.move_to(lamp, At::In(chest)), Err(Refuse::Closed));
+        t.set_open(chest, true).unwrap();
+        t.move_to(lamp, At::In(chest)).unwrap();
+        assert_eq!(t.set_open(lamp, false), Err(Refuse::NotContainer));
+        assert_eq!(t.move_to(ThingId(99), ROOM), Err(Refuse::Missing));
+        t.check().unwrap();
+    }
+
+    #[test]
+    fn split_merge_consume() {
+        let mut t = Things::new();
+        let a = t.spawn(Kind::Grain, ROOM, 10, Owner::Nobody).unwrap();
+        assert_eq!(t.spawn(Kind::Axe, ROOM, 2, Owner::Nobody), Err(Refuse::NotStackable));
+        let b = t.split(a, 4, At::Tile(Pos::new(1, 1))).unwrap();
+        assert_eq!((t.get(a).unwrap().qty, t.get(b).unwrap().qty), (6, 4));
+        assert_eq!(t.total(Kind::Grain), 10);
+        assert_eq!(t.split(a, 6, ROOM), Err(Refuse::TooFew));
+        assert_eq!(t.split(a, 0, ROOM), Err(Refuse::TooFew));
+        t.merge(b, a).unwrap();
+        assert_eq!(t.total(Kind::Grain), 10);
+        assert!(t.get(b).is_none());
+        t.consume(a, 3).unwrap();
+        assert_eq!(t.total(Kind::Grain), 7);
+        assert_eq!(t.consume(a, 8), Err(Refuse::TooFew));
+        t.consume(a, 7).unwrap();
+        assert!(t.get(a).is_none());
+        assert_eq!(t.total(Kind::Grain), 0);
+        let c = t.spawn(Kind::Grain, ROOM, 1, Owner::Nobody).unwrap();
+        assert_eq!(c, ThingId(2), "ids are never reused");
+        let w = t.spawn(Kind::Wood, ROOM, 1, Owner::Nobody).unwrap();
+        assert_eq!(t.merge(w, c), Err(Refuse::Different));
+        t.check().unwrap();
+    }
+
+    fn build_random(seed: u64) -> (Things, [u32; 22]) {
+        let mut t = Things::new();
+        let mut expect = [0u32; 22];
+        let places = [ROOM, At::Tile(Pos::new(0, 0)), At::Held(PersonId(1)), At::Held(PersonId(2))];
+        for step in 0..5000u64 {
+            let r = |k: u64, n: u32| kernel::draw_below(seed, 99, step, k, 0, n);
+            let n = t.slots.len() as u32;
+            let pick = ThingId(r(1, n.max(1)));
+            let dest = match r(2, 6) {
+                0 | 1 => places[r(3, 4) as usize],
+                2 => At::In(ThingId(r(3, n.max(1)))),
+                3 => At::On(ThingId(r(3, n.max(1)))),
+                4 => At::In(ThingId(r(3, n.max(1)))),
+                _ => places[0],
+            };
+            match r(0, 7) {
+                0 | 1 => {
+                    let kind = ALL_KINDS[r(4, 22) as usize];
+                    let q = 1 + r(5, 9) as u16;
+                    let q = if kind.info().stacks { q } else { 1 };
+                    if t.spawn(kind, dest, q, Owner::Nobody).is_ok() {
+                        expect[kind as usize] += q as u32;
+                    }
+                }
+                2 | 3 => {
+                    let _ = t.move_to(pick, dest);
+                }
+                4 => {
+                    let _ = t.split(pick, 1 + r(5, 5) as u16, dest);
+                }
+                5 => {
+                    let other = ThingId(r(6, n.max(1)));
+                    let _ = t.merge(pick, other);
+                }
+                _ => {
+                    let q = 1 + r(5, 3) as u16;
+                    if let Some(k) = t.get(pick).map(|x| x.kind) {
+                        if t.consume(pick, q).is_ok() {
+                            expect[k as usize] -= q as u32;
+                        }
+                    }
+                }
+            }
+            if step % 100 == 0 {
+                t.check().unwrap();
+            }
+        }
+        (t, expect)
+    }
+
+    #[test]
+    fn random_operations_hold_invariants() {
+        let (t, expect) = build_random(5);
+        t.check().unwrap();
+        for k in ALL_KINDS {
+            assert_eq!(t.total(k), expect[k as usize], "{}", k.name());
+        }
+        assert!(t.slots.iter().flatten().count() > 20);
+    }
+
+    #[test]
+    fn digest_encode_and_cache() {
+        let (t, _) = build_random(11);
+        let mut bytes = Vec::new();
+        t.encode(&mut bytes);
+        let back = Things::decode(&bytes).unwrap();
+        assert_eq!(dig(&t), dig(&back));
+        let mut again = Vec::new();
+        back.encode(&mut again);
+        assert_eq!(bytes, again);
+        let mut cleared = t.clone();
+        cleared.index.clear();
+        assert_eq!(dig(&t), dig(&cleared));
+        cleared.rebuild_index();
+        assert_eq!(dig(&t), dig(&cleared));
+        assert!(cleared.check().is_ok());
+        assert!(Things::decode(&bytes[..bytes.len() - 1]).is_none());
+        let mut w = t.clone();
+        w.wear(ThingId(0), 5);
+        if w.get(ThingId(0)).is_some() {
+            assert_ne!(dig(&t), dig(&w));
+        }
+    }
+}

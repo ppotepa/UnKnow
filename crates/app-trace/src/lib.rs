@@ -4,11 +4,14 @@
 use std::collections::BTreeSet;
 use std::fmt::Write;
 
-use chronicle::{spell, Kind, Log};
+use chronicle::{parse, spell, Complete, Fault, Kind, Log};
+use std::io::{self, BufRead};
 use kernel::EventId;
+mod semantic;
+mod bowl;
 
 /// What a bad command prints.
-pub const USAGE: &str = "usage: trace <command> FILE [args]\n  check FILE        every line parses, causes point backward (exit 1 on a fault)\n  why FILE #N       the chain of causes of an event, as a tree\n  after FILE #N     everything that followed from an event, as a tree\n  who FILE NAME     every event whose text names the person\n  day FILE N        the events of one day, snapshot first\n  graph FILE [#N]   the graph (or the part around #N) in DOT\n";
+pub const USAGE: &str = "usage: trace <command> FILE [args]\n  check FILE        every line parses, causes point backward (exit 1 on a fault)\n  complete FILE     require a complete ordered run with a valid trailer\n  why FILE #N       the chain of causes of an event, as a tree\n  after FILE #N     everything that followed from an event, as a tree\n  who FILE NAME     every event whose text names the person\n  day FILE N        the events of one day, snapshot first\n  graph FILE [#N]   the graph (or the part around #N) in DOT\n";
 
 /// The answer of a command and its exit code.
 pub struct Output {
@@ -22,6 +25,9 @@ fn ok(text: String) -> Result<Output, String> {
 
 /// Runs one command on the text of a log. `Err` means the command was bad.
 pub fn run(command: &str, text: &str, args: &[String]) -> Result<Output, String> {
+    if command == "complete" && args.is_empty() {
+        return complete(io::Cursor::new(text)).map_err(|error| error.to_string());
+    }
     let log = Log::read(text)?;
     let arg = args.first().map(String::as_str);
     match (command, arg) {
@@ -51,6 +57,85 @@ fn check(log: &Log) -> Output {
     }
     let _ = writeln!(text, "{} events, {} faults", log.events().len(), faults.len());
     Output { text, code: u8::from(!faults.is_empty()) }
+}
+
+const MAX_DIAGNOSTICS: usize = 256;
+const MAX_LINE_BYTES: usize = 1024 * 1024;
+
+#[derive(Default)]
+struct Diagnostics {
+    faults: Vec<Fault>,
+    total: usize,
+}
+
+impl Diagnostics {
+    fn push(&mut self, fault: Fault) {
+        self.total += 1;
+        if self.faults.len() < MAX_DIAGNOSTICS { self.faults.push(fault); }
+    }
+
+    fn extend(&mut self, faults: Vec<Fault>) {
+        for fault in faults { self.push(fault); }
+    }
+
+    fn output(mut self, count: usize) -> Output {
+        self.faults.sort_by_key(|f| f.line);
+        let mut text = String::new();
+        for fault in &self.faults { let _ = writeln!(text, "line {}: {}", fault.line, fault.message); }
+        if self.total > self.faults.len() {
+            let _ = writeln!(text, "{} additional faults omitted", self.total - self.faults.len());
+        }
+        let _ = writeln!(text, "{count} events, {} faults", self.total);
+        Output { text, code: u8::from(self.total != 0) }
+    }
+}
+
+/// Validates a completed chronicle as it arrives, retaining only compact
+/// incident/talk indexes. I/O and invalid UTF-8 return errors; malformed
+/// records fail admission with physical line numbers. Diagnostics and line
+/// buffering are bounded even for a large malformed input.
+pub fn complete(mut reader: impl BufRead) -> io::Result<Output> {
+    let mut structural = Complete::default();
+    let mut semantic = semantic::Semantic::default();
+    let mut diagnostics = Diagnostics::default();
+    let mut bytes = Vec::new();
+    let mut line = 0;
+    loop {
+        bytes.clear();
+        let mut seen = false;
+        let mut oversized = false;
+        loop {
+            let available = reader.fill_buf()?;
+            if available.is_empty() { break; }
+            seen = true;
+            let end = available.iter().position(|&b| b == b'\n').map(|i| i + 1);
+            let take = end.unwrap_or(available.len());
+            let retain = take.min(MAX_LINE_BYTES.saturating_sub(bytes.len()));
+            bytes.extend_from_slice(&available[..retain]);
+            oversized |= retain != take;
+            reader.consume(take);
+            if end.is_some() { break; }
+        }
+        if !seen { break; }
+        line += 1;
+        if oversized {
+            diagnostics.push(Fault { line, message: "line exceeds the 1 MiB validation limit".to_string() });
+            continue;
+        }
+        let raw = std::str::from_utf8(&bytes).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+        let raw = raw.strip_suffix('\n').unwrap_or(raw).trim_end_matches('\r');
+        if raw.trim().is_empty() { continue; }
+        if let Some(event) = parse(raw) {
+            diagnostics.extend(structural.push(&event, line));
+            diagnostics.extend(semantic.push(&event, line));
+        } else {
+            diagnostics.push(Fault { line, message: "the line does not parse".to_string() });
+        }
+    }
+    let count = structural.len();
+    diagnostics.extend(structural.finish());
+    semantic.finish(&mut diagnostics);
+    Ok(diagnostics.output(count))
 }
 
 #[derive(Clone, Copy)]
@@ -265,5 +350,85 @@ mod tests {
         }
         let out = run("why", &text, &["#49999".to_string()]).unwrap().text;
         assert_eq!(out.lines().count(), 50_000);
+    }
+
+    const COMPLETE: &str = "#0 d1 00:00 - RUN seed:1\n#1 d1 00:00 - WORLD shock fright incident:7\n#2 d1 00:00 - WORLD news a b incident:7 because:#1\n#3 d1 00:00:01 - WORLD talk a b\n#4 d1 00:00:01 - MOVE b a tell plain attack() because:#3,#2\n#5 d1 00:01 - END hash:0123456789abcdef events:6\n";
+
+    fn streamed(text: &str) -> Output {
+        // Tiny buffers force CRLF, multibyte and record boundaries to cross
+        // separate fill_buf calls, as they do with a file or pipe.
+        complete(io::BufReader::with_capacity(3, io::Cursor::new(text))).unwrap()
+    }
+
+    #[test]
+    fn complete_reader_and_in_memory_command_have_identical_results() {
+        assert_eq!(streamed(COMPLETE).text, "6 events, 0 faults\n");
+        let prefix = COMPLETE.lines().take(5).collect::<Vec<_>>().join("\n");
+        let cases = [
+            COMPLETE.to_string(), COMPLETE.replace('\n', "\r\n"), COMPLETE.trim_end().to_string(),
+            String::new(), "\n  \r\n".to_string(), prefix,
+            COMPLETE.replace("#2", "#1"), COMPLETE.replace("#2", "#9"),
+            COMPLETE.replace("events:6", "events:5"), COMPLETE.replace("#0 d1 00:00 - RUN", "#0 d1 00:00 - KEY"),
+            COMPLETE.replace("WORLD talk a b", "WORLD talk a c"),
+            COMPLETE.replace("00:00:01 - MOVE", "00:00:02 - MOVE"),
+            COMPLETE.replace("news a b incident:7", "news a b incident:8"),
+            COMPLETE.replace(" incident:7", ""),
+            COMPLETE.replace("WORLD news a b incident:7 because:#1", "WORLD shock fright incident:7"),
+            format!("{COMPLETE}nonsense\n"),
+            format!("{COMPLETE}#6 d1 00:01 - END hash:0123456789abcdef events:7\n"),
+        ];
+        for (i, text) in cases.iter().enumerate() {
+            let stream = streamed(text);
+            let memory = run("complete", text, &[]).unwrap();
+            assert_eq!(stream.code, memory.code, "case {i}");
+            assert_eq!(stream.text, memory.text, "case {i}");
+            assert_eq!(stream.code, u8::from(i > 2), "case {i}: {}", stream.text);
+        }
+    }
+
+    #[test]
+    fn complete_reports_physical_lines_and_accepts_unicode_record_text() {
+        let text = COMPLETE.replace("seed:1", "seed:1 annotation:café").replace("\n#3", "\n\r\n#3");
+        assert_eq!(streamed(&text).code, 0);
+        let bad = text.replace("#3 d1", "nonsense\r\n#3 d1");
+        let out = streamed(&bad);
+        assert_eq!(out.code, 1);
+        assert!(out.text.contains("line 5: the line does not parse"), "{}", out.text);
+        assert_eq!(streamed(&COMPLETE.replace("#1 d1", " #1 d1")).code, 1, "leading spaces keep their previous parse behavior");
+    }
+
+    #[test]
+    fn complete_propagates_io_and_invalid_utf8_failures() {
+        struct Broken { initial: io::Cursor<Vec<u8>> }
+        impl io::Read for Broken {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> { unreachable!() }
+        }
+        impl BufRead for Broken {
+            fn fill_buf(&mut self) -> io::Result<&[u8]> {
+                if self.initial.position() as usize == self.initial.get_ref().len() {
+                    Err(io::Error::other("injected read failure"))
+                } else { self.initial.fill_buf() }
+            }
+            fn consume(&mut self, amount: usize) { self.initial.consume(amount); }
+        }
+        let error = complete(Broken { initial: io::Cursor::new(COMPLETE.as_bytes().to_vec()) }).err().unwrap();
+        assert!(error.to_string().contains("injected read failure"));
+        let error = complete(io::Cursor::new(b"#0 d1 00:00 - RUN \xff\n")).err().unwrap();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+    }
+
+    #[test]
+    fn complete_bounds_diagnostics_and_oversized_line_storage() {
+        let bad = "broken\n".repeat(10_000);
+        let out = streamed(&bad);
+        assert_eq!(out.code, 1);
+        assert!(out.text.lines().count() <= MAX_DIAGNOSTICS + 2);
+        assert!(out.text.contains("additional faults omitted"));
+        assert!(out.text.ends_with("0 events, 10002 faults\n"), "{}", out.text);
+        let large = format!("{}\n{COMPLETE}", "x".repeat(MAX_LINE_BYTES + 100));
+        let out = complete(io::Cursor::new(large)).unwrap();
+        assert_eq!(out.code, 1);
+        assert!(out.text.contains("line 1: line exceeds the 1 MiB validation limit"));
+        assert!(out.text.contains("6 events,"), "parsing continues after oversized lines");
     }
 }

@@ -25,6 +25,12 @@ id_type!(/// Identifies a claim.
     ClaimId);
 id_type!(/// Identifies an event.
     EventId);
+id_type!(/// Identifies one reservation or agreement.
+    CommitmentId);
+id_type!(/// Identifies an account independently of where it is logged.
+    AccountId);
+id_type!(/// Identifies the origin of an observation.
+    SourceId);
 
 #[cfg(test)]
 mod tests {

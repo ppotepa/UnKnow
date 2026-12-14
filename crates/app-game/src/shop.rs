@@ -6,7 +6,6 @@ use crate::game::Game;
 use kernel::rng::stream;
 use kernel::{draw, PersonId};
 use overmind::{ask, bid, Deal, Moment, Op};
-use platform::Key;
 use talk::{Act, Tone};
 use world::items::{wanted_by, Item, Kind};
 use world::{Attribute, Tension};
@@ -98,26 +97,6 @@ impl Game {
         self.soc.goods[self.player.index()].items()
     }
 
-    /// A key while the inventory is open: move, use or equip, close.
-    pub fn inventory_key(&mut self, key: Key) {
-        let rows = self.inventory();
-        let Some(cursor) = self.inv else { return };
-        let n = rows.len().max(1);
-        match key {
-            Key::Up => self.inv = Some((cursor + n - 1) % n),
-            Key::Down => self.inv = Some((cursor + 1) % n),
-            Key::Cancel | Key::Menu => self.inv = None,
-            Key::Confirm => {
-                if let Some(&(item, _)) = rows.get(cursor) {
-                    self.use_item(item);
-                    let left = self.inventory().len();
-                    self.inv = Some(cursor.min(left.saturating_sub(1)));
-                }
-            }
-            _ => {}
-        }
-    }
-
     /// The player uses an item, as an operation of their own.
     pub fn use_item(&mut self, item: Item) -> bool {
         if item.kind() == Kind::Goods {
@@ -147,7 +126,7 @@ mod tests {
 
     /// The demo town at noon, and its stall keeper.
     fn noon() -> (Game, PersonId) {
-        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16 }, 32);
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
         g.sim.advance(6 * 3600);
         let keeper = (0..16).map(PersonId).find(|&p| g.soc.trades[p.index()] == genesis::STALL_KEEPER).expect("a stall keeper");
         (g, keeper)

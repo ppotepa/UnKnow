@@ -2,7 +2,8 @@
 //!
 //! This one mechanism serves half-heard talk, fading memory and news worn
 //! down as it is passed on. A role a verb needs never blurs to nothing: it
-//! stops at its last rung (someone; in town or outside; the thing itself).
+//! stops at its last rung (someone, an animal, or an unspecified participant;
+//! in town or outside; the thing itself).
 
 use kernel::PersonId;
 
@@ -14,19 +15,18 @@ use crate::verb::Role;
 const LATELY_DAYS: u32 = 30;
 
 impl Ref {
-    /// One step down: person, their kind, someone, unknown. A beast goes
-    /// straight to unknown and the town stays. A needed role stops at someone.
+    /// One step down: person, their kind, someone; beast, unidentified animal.
+    /// Required roles keep their last category; optional roles become absent.
+    /// An unspecified participant remains neutral and the town stays itself.
     pub fn blur(self, kind_of: &dyn Fn(PersonId) -> u8, needed: bool) -> Ref {
-        let next = match self {
+        match self {
             Ref::Person(p) => Ref::Kind(kind_of(p)),
             Ref::Kind(_) => Ref::Someone,
-            Ref::Someone | Ref::Beast(_) => Ref::Unknown,
+            Ref::Beast(_) => Ref::SomeBeast,
+            Ref::Someone | Ref::SomeBeast | Ref::Unspecified if needed => self,
+            Ref::Someone | Ref::SomeBeast | Ref::Unspecified => Ref::Unknown,
             Ref::Town => Ref::Town,
             Ref::Unknown => Ref::Unknown,
-        };
-        match (next, needed) {
-            (Ref::Unknown, true) if self != Ref::Unknown => Ref::Someone,
-            _ => next,
         }
     }
 }

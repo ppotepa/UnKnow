@@ -1,0 +1,370 @@
+//! A native, offline English analyzer and realizer for a bounded domain.
+//!
+//! Meaning comes first. [`LanguageEngine::analyze`] turns a line of text into
+//! typed [`Reading`]s with their uncertainty: spans of words the listener does
+//! not know, roles that were not said, a pronoun that could be two things, and
+//! syntax that is not supported (which never yields a made-up reading).
+//! [`LanguageEngine::realize`] turns a [`SpeechPlan`] into text using only the
+//! speaker's productive vocabulary, and reports what could not be said.
+//!
+//! Free text is never a command: analysis only describes what a line means.
+//! Realization of a speech plan lives here and not in `phrase`.
+//!
+//! Notes on the representation (the interface leaves these open):
+//! * `Arg::Third(4)` is "we"; 0 he, 1 she, 2 it, 3 they.
+//! * The subject of a clause is its `agent`, also for `Be`; the subject of
+//!   `Cost` is its `thing`. Possessive determiners set both the `det` and the
+//!   `owner`. `Name` is a predicate: `owner` has the name, `thing` is the name.
+//! * `Want`/`Need` with an infinitive hold the inner verb as a `thing` whose
+//!   concept is that verb, and the inner object in `patient`.
+//! * A question about a role that has no `Arg` (time, reason, amount, count)
+//!   is told by the act (`Wh::When`, `Why`, `HowMuch`, `HowMany`).
+//! * A reading carries its own `certainty`.
+//! * A negated refusal is `Act::Refuse` with the refused action as content and
+//!   `neg` false: "I won't lend it", "I will not lend it", "I can't lend it",
+//!   "I'm not going to lend it", "I don't want to lend it" and "I refuse to lend
+//!   it" all read as `Refuse` + `Lend` + `it`, and `Refuse` is realized as
+//!   "I won't lend it." (with "because ..." when there is a reason). A refusal
+//!   with no content ("No, I won't.", "I can't.") is `Refuse` with none. A
+//!   A second negation ("I won't not help") is unsupported, never a reading.
+//!   A negated `Offer` is therefore read back as a `Refuse`.
+//! * `LanguageContext::daypart` is the time of day for greetings and farewells:
+//!   "Good morning.", "Good day.", "Good evening." and, at night, the farewell
+//!   "Good night.". With `None` the wording is as before. Analysis reads all of
+//!   these as `Greet` or `Farewell` whatever the daypart.
+
+mod analyze;
+mod lexicon;
+mod realize;
+mod token;
+
+pub use lexicon::Concept;
+
+use crate::frame::Frame;
+use crate::parts::{Ref, Thing as FThing, When};
+use crate::verb::Verb;
+
+/// What kind of thing is being done with the words.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Act {
+    Greet,
+    Farewell,
+    Thank,
+    Apologize,
+    Assert,
+    AskWh(Wh),
+    AskIf,
+    Request,
+    Offer,
+    Promise,
+    Propose,
+    Accept,
+    Refuse,
+    Clarify,
+    Exclaim,
+}
+
+/// What a question asks for.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Wh {
+    Who,
+    What,
+    Whose,
+    Where,
+    When,
+    Why,
+    HowMuch,
+    HowMany,
+}
+
+/// One participant or thing in a clause.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Arg {
+    None,
+    Unknown,
+    Speaker,
+    Addressee,
+    /// 0 he, 1 she, 2 it, 3 they, 4 we.
+    Third(u8),
+    Name(String),
+    Thing { concept: Concept, det: Det, referent: Option<u32> },
+    /// The role a wh-question asks for.
+    Asked,
+}
+
+/// A determiner.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Det {
+    Bare,
+    A,
+    The,
+    This,
+    That,
+    My,
+    Your,
+    His,
+    Her,
+    Their,
+    Some,
+}
+
+/// When.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Time {
+    None,
+    Now,
+    Today,
+    Tomorrow,
+    Yesterday,
+    Day(u32),
+    Later,
+    Until(Box<Time>),
+}
+
+/// What is meant by a clause: a concept with its roles.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Content {
+    pub pred: Concept,
+    pub agent: Arg,
+    pub patient: Arg,
+    pub thing: Arg,
+    pub owner: Arg,
+    pub place: Arg,
+    pub time: Time,
+    pub qty: Option<u32>,
+    pub coins: Option<u32>,
+    pub neg: bool,
+    pub reason: Option<Box<Content>>,
+}
+
+impl Content {
+    /// A clause of this concept with nothing else said.
+    pub fn new(pred: Concept) -> Content {
+        Content {
+            pred,
+            agent: Arg::None,
+            patient: Arg::None,
+            thing: Arg::None,
+            owner: Arg::None,
+            place: Arg::None,
+            time: Time::None,
+            qty: None,
+            coins: None,
+            neg: false,
+            reason: None,
+        }
+    }
+}
+
+/// A look, not a feeling: emoji and emoticons are ambiguous cues.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Cue {
+    Smile,
+    Laugh,
+    Frown,
+    Wink,
+    Heart,
+    Wave,
+    Tears,
+    Shrug,
+    Other(char),
+}
+
+/// One thing said: an act, what it is about, and a cue.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Utterance {
+    pub act: Act,
+    pub content: Option<Content>,
+    pub cue: Option<Cue>,
+}
+
+/// How firmly the speaker holds what is said.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Certainty {
+    Sure,
+    Think,
+    Heard,
+    Guess,
+    DontKnow,
+}
+
+/// How it is worded, never what it means.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Register {
+    Plain,
+    Warm,
+    Curt,
+    Polite,
+}
+
+/// What a speaker means to say.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct SpeechPlan {
+    pub utt: Utterance,
+    pub certainty: Certainty,
+    pub register: Register,
+    pub emoji: bool,
+}
+
+/// Something that was spoken of, for resolving "it" and "he".
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Referent {
+    pub id: u32,
+    pub concept: Concept,
+    pub person: bool,
+    pub name: Option<String>,
+}
+
+/// The part of the day, for greetings and farewells.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Daypart {
+    Morning,
+    Day,
+    Evening,
+    Night,
+}
+
+/// What a person can understand and say, and what was just spoken of.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct LanguageContext {
+    /// Sorted; receptive vocabulary.
+    pub knows: Vec<Concept>,
+    /// Sorted; productive vocabulary.
+    pub says: Vec<Concept>,
+    /// Most recent last.
+    pub referents: Vec<Referent>,
+    pub last: Option<Utterance>,
+    pub speaker_name: Option<String>,
+    pub addressee_name: Option<String>,
+    /// The time of day, when it should colour greetings and farewells.
+    pub daypart: Option<Daypart>,
+}
+
+impl LanguageContext {
+    /// Every concept understood and said; nothing spoken of yet.
+    pub fn everything() -> LanguageContext {
+        LanguageContext {
+            knows: Concept::ALL.to_vec(),
+            says: Concept::ALL.to_vec(),
+            referents: Vec::new(),
+            last: None,
+            speaker_name: None,
+            addressee_name: None,
+            daypart: None,
+        }
+    }
+}
+
+/// One way a line can be read.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Reading {
+    pub utt: Utterance,
+    /// 0 to 100.
+    pub confidence: u8,
+    pub certainty: Certainty,
+}
+
+/// A role that can be missing or lost.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Role {
+    Agent,
+    Patient,
+    Thing,
+    Owner,
+    Place,
+    Time,
+    Qty,
+}
+
+/// What a line may mean, and what is unclear about it.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Analysis {
+    /// Best first.
+    pub readings: Vec<Reading>,
+    /// Byte spans of words not understood.
+    pub unknown: Vec<(usize, usize)>,
+    /// Roles the best reading needs and does not have.
+    pub missing: Vec<Role>,
+    /// Byte span of syntax that is not supported.
+    pub unsupported: Option<(usize, usize)>,
+    /// A pronoun fitted two referents.
+    pub ambiguous_ref: bool,
+}
+
+/// What was said, with what it used and what it could not say.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Realization {
+    pub text: String,
+    pub used: Vec<Concept>,
+    pub lost: Vec<Role>,
+}
+
+/// Reads and writes English.
+pub trait LanguageEngine {
+    fn analyze(&self, text: &str, cx: &LanguageContext) -> Analysis;
+    fn realize(&self, plan: &SpeechPlan, cx: &LanguageContext) -> Realization;
+}
+
+/// The native engine.
+#[derive(Clone, Copy, Default, Debug)]
+pub struct Engine;
+
+impl LanguageEngine for Engine {
+    fn analyze(&self, text: &str, cx: &LanguageContext) -> Analysis {
+        analyze::analyze(text, cx)
+    }
+
+    fn realize(&self, plan: &SpeechPlan, cx: &LanguageContext) -> Realization {
+        realize::realize(plan, cx)
+    }
+}
+
+fn someone(a: &Arg) -> Option<Ref> {
+    match a {
+        Arg::Speaker | Arg::Addressee | Arg::Third(0 | 1 | 3 | 4) | Arg::Name(_) => Some(Ref::Someone),
+        Arg::Thing { concept, .. } if lexicon::is_person(*concept) => Some(Ref::Someone),
+        _ => None,
+    }
+}
+
+/// Where a content maps onto the existing frame vocabulary; none otherwise.
+///
+/// Only what the frame can say exactly is mapped: needing, giving or seeking
+/// work, help or coins. People map to `Ref::Someone` since the frame has no
+/// speaker and addressee.
+pub fn to_frame(c: &Content) -> Option<Frame> {
+    let thing = match (&c.thing, c.coins) {
+        (Arg::Thing { concept: Concept::Work | Concept::Job, .. }, None) => FThing::Work,
+        (Arg::Thing { concept: Concept::Help, .. }, None) => FThing::Help,
+        (Arg::None, Some(n)) | (Arg::Thing { concept: Concept::Coin, .. }, Some(n)) => {
+            FThing::Coins(u16::try_from(n).ok()?)
+        }
+        _ => return None,
+    };
+    let verb = match c.pred {
+        Concept::Need => Verb::Need,
+        Concept::Give | Concept::Pay => Verb::Give,
+        Concept::Look | Concept::Find => Verb::Seek,
+        _ => return None,
+    };
+    let when = match c.time {
+        Time::Day(d) => When::Day(d),
+        _ => When::Unknown,
+    };
+    let mut f = Frame::new(verb).thing(thing).on(when);
+    if let Some(r) = someone(&c.agent) {
+        f = f.agent(r);
+    }
+    if verb != Verb::Need {
+        if let Some(r) = someone(&c.patient) {
+            f = f.patient(r);
+        }
+    }
+    if c.neg {
+        f = f.mode(crate::frame::Mode::Not);
+    }
+    f.valid().then_some(f)
+}
+
+#[cfg(test)]
+mod tests;

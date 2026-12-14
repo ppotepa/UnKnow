@@ -2,7 +2,7 @@
 //! the board, news passed on when two people talk, and a beast's attack, seen
 //! by the one attacked and whoever is near.
 
-use kernel::{EventId, PersonId};
+use kernel::{draw, stream, EventId, PersonId};
 use know::Onlooker;
 use overmind::Op;
 use sim::{Happening, Sim, Timed};
@@ -27,15 +27,47 @@ impl Life {
     /// is the happening's own event in the chronicle, when one is kept.
     pub fn happening(&mut self, t: &Timed, event: Option<EventId>, cx: &mut Ctx) -> Step {
         self.note_day(cx.sim, t.what);
+        let mut speaker = None;
+        if let Happening::Talk { a, b, heated } = t.what {
+            self.culture_talk(a, b, heated, cx.sim.now().day() as u32);
+        }
         let told = match t.what {
-            Happening::Talk { a, b, heated: false } => self.pass_on_inner(a, b, event, cx),
+            Happening::Talk { a, b, heated: false } => {
+                let ab = self.tellable(a, b, cx);
+                let ba = self.tellable(b, a, cx);
+                let choice = match (ab, ba) {
+                    (Some(f), None) => Some((a, b, f)),
+                    (None, Some(f)) => Some((b, a, f)),
+                    (Some(af), Some(bf)) => {
+                        let (lo, hi) = if a < b { (a, b) } else { (b, a) };
+                        let pick_lo = draw(self.seed, stream::TALK, lo.0 as u64, hi.0 as u64, t.at.0 ^ 0x0053_5045_414b_4552) & 1 == 0;
+                        if pick_lo == (a == lo) { Some((a, b, af)) } else { Some((b, a, bf)) }
+                    }
+                    (None, None) => None,
+                };
+                if choice.is_none() {
+                    let cause = Cause::event(event);
+                    if !self.recall(a, b, cause, cx) {
+                        self.recall(b, a, cause, cx);
+                    }
+                }
+                choice.map(|(from, to, frame)| {
+                    speaker = Some(from);
+                    if self.begin_public_telling(from, to, frame, Cause::event(event), cx) {
+                        frame
+                    } else {
+                        self.tell(from, to, frame, Cause::event(event), cx).1
+                    }
+                })
+            }
             Happening::Attacked { who, beast, at, hurt } => {
                 self.attacked(who, beast, at, hurt, event, cx);
                 None
             }
             _ => None,
         };
-        Step { reports: self.take(), told }
+        self.review(cx);
+        Step { reports: self.take(), told, speaker }
     }
 
     /// A beast went for a person. They hold it as done to them, with its

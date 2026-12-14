@@ -1,0 +1,235 @@
+//! Evidence carried by one contribution and changes to a holder's memory.
+
+use super::{with_role, Memory};
+use kernel::{AccountId, Hash64, PersonId, SourceId, Unit};
+use std::{collections::BTreeMap, ops::Deref};
+use world::{Belief, Frame, Role};
+
+const MAX_ORIGINS: usize = 4;
+const ALL_ROLES: u8 = (1 << Role::ALL.len()) - 1;
+
+pub(super) fn role_bit(role: Role) -> u8 { 1 << role as u8 }
+
+pub(super) fn role_is_stated(claim: &Frame, role: Role) -> bool {
+    let blank = Frame::new(claim.verb);
+    with_role(blank, claim, role) != blank
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Origin {
+    Observed(SourceId, PersonId),
+    External(SourceId),
+    Asserted(PersonId),
+    Unattributed,
+}
+
+impl Origin {
+    fn overlaps(self, other: Self) -> bool {
+        self == other || matches!((self, other), (Self::Observed(_, a), Self::Asserted(b)) | (Self::Asserted(a), Self::Observed(_, b)) if a == b)
+    }
+
+    fn hash_into(self, h: &mut Hash64) {
+        match self {
+            Self::Observed(id, who) => { h.u8(0).u32(id.0).u32(who.0); }
+            Self::External(id) => { h.u8(3).u32(id.0); }
+            Self::Asserted(who) => { h.u8(1).u32(who.0); }
+            Self::Unattributed => { h.u8(2); }
+        }
+    }
+}
+
+/// A root may support several roles. Overflow makes the affected role
+/// ineligible for further independence credit.
+#[derive(Clone, Default, PartialEq, Eq, Debug)]
+pub(super) struct Origins {
+    roots: Vec<(Origin, u8)>,
+    overflow: u8,
+}
+
+impl Origins {
+    pub(super) fn one(origin: Origin) -> Self {
+        Self { roots: vec![(origin, ALL_ROLES)], overflow: 0 }
+    }
+
+    fn add(&mut self, origin: Origin, roles: u8) {
+        let mut added = 0;
+        for role in Role::ALL {
+            let bit = role_bit(role);
+            if roles & bit == 0 { continue; }
+            let sources = self.roots.iter().filter(|(_, seen)| seen & bit != 0);
+            if sources.clone().any(|(old, _)| old.overlaps(origin)) { continue; }
+            if sources.count() < MAX_ORIGINS { added |= bit; } else { self.overflow |= bit; }
+        }
+        if added != 0 {
+            if let Some((_, roles)) = self.roots.iter_mut().find(|(old, _)| *old == origin) {
+                *roles |= added;
+            } else {
+                self.roots.push((origin, added));
+            }
+        }
+    }
+
+    pub(super) fn join_role(&mut self, other: &Self, role: Role) {
+        let bit = role_bit(role);
+        self.overflow |= other.overflow & bit;
+        for &(origin, roles) in &other.roots {
+            self.add(origin, roles & bit);
+        }
+    }
+
+    pub(super) fn join(&mut self, other: &Self) {
+        self.overflow |= other.overflow;
+        for &(origin, roles) in &other.roots {
+            self.add(origin, roles);
+        }
+    }
+
+    pub(super) fn adds_independent(&self, known: &Self, role: Role) -> bool {
+        let bit = role_bit(role);
+        if (self.overflow | known.overflow) & bit != 0 { return false; }
+        let carried = |&(_, mask): &&(Origin, u8)| mask & bit != 0;
+        let seen = known.roots.iter().filter(carried);
+        if seen.clone().count() >= MAX_ORIGINS || seen.clone().any(|(origin, _)| *origin == Origin::Unattributed) {
+            return false;
+        }
+        self.roots.iter().filter(carried).any(|(root, _)| {
+            *root != Origin::Unattributed && !seen.clone().any(|(old, _)| old.overlaps(*root))
+        })
+    }
+
+    fn hash_into(&self, h: &mut Hash64) {
+        h.u8(self.overflow).u32(self.roots.len() as u32);
+        for &(origin, roles) in &self.roots {
+            origin.hash_into(h);
+            h.u8(roles);
+        }
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub(super) struct Source {
+    pub(super) belief: Belief,
+    pub(super) origins: Origins,
+    pub(super) credited: Origins,
+    confidence: [Unit; Role::ALL.len()],
+}
+
+impl Deref for Source {
+    type Target = Belief;
+    fn deref(&self) -> &Belief { &self.belief }
+}
+
+impl Source {
+    pub(super) fn new(belief: Belief, origins: Origins) -> Self {
+        Self { belief, origins, credited: Origins::default(), confidence: [belief.confidence; Role::ALL.len()] }
+    }
+
+    pub(super) fn role_confidence(&self, role: Role) -> Unit { self.confidence[role as usize] }
+
+    pub(super) fn set_confidence(&mut self, confidence: Unit) {
+        self.belief.confidence = confidence;
+        self.confidence.fill(confidence);
+    }
+
+    pub(super) fn replace(&mut self, belief: Belief) {
+        if self.belief.confidence != belief.confidence {
+            self.confidence.fill(belief.confidence);
+        }
+        self.belief = belief;
+    }
+
+    pub(super) fn combine(&mut self, other: &Self) {
+        self.origins.join(&other.origins);
+        self.credited.join(&other.credited);
+        for (a, &b) in self.confidence.iter_mut().zip(&other.confidence) { *a = (*a).max(b); }
+        self.recompute_confidence();
+    }
+
+    pub(super) fn corroborate(&mut self, role: Role, origins: &Origins, boost: Unit, cap: Unit) {
+        self.credited.join_role(origins, role);
+        let confidence = &mut self.confidence[role as usize];
+        *confidence = (*confidence).max(confidence.saturating_add(boost).min(cap));
+        self.recompute_confidence();
+    }
+
+    pub(super) fn recompute_confidence(&mut self) {
+        if let Some(value) = Role::ALL.into_iter().filter(|&r| role_is_stated(&self.claim, r)).map(|r| self.role_confidence(r)).min() {
+            self.belief.confidence = value;
+        }
+    }
+
+    pub(super) fn hash_into(&self, h: &mut Hash64) {
+        self.claim.hash_into(h);
+        h.u16(self.belief.confidence.0).u8(self.evidence as u8).u8(self.hops).u64(self.acquired.0).u8(self.worn);
+        h.u64(self.teller.map_or(u64::MAX, |p| u64::from(p.0))).u64(self.via.map_or(u64::MAX, |p| u64::from(p.0)));
+        for confidence in self.confidence { h.u16(confidence.0); }
+        self.origins.hash_into(h);
+        self.credited.hash_into(h);
+    }
+}
+
+/// A net change to one holder's supported memory since the last drain.
+/// Equal visible beliefs can carry different sources or role confidence.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct BeliefChange {
+    pub who: PersonId,
+    pub account: Option<AccountId>,
+    pub before: Option<Belief>,
+    pub after: Option<Belief>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct Snapshot {
+    view: Belief,
+    support: u64,
+    account: Option<AccountId>,
+}
+
+type PendingChanges = BTreeMap<(PersonId, AccountId), (Option<Snapshot>, Option<Snapshot>)>;
+
+#[derive(Clone, Default, Debug)]
+pub(super) struct Changes {
+    current: BTreeMap<PersonId, BTreeMap<AccountId, Snapshot>>,
+    pending: PendingChanges,
+}
+
+impl Changes {
+    fn snapshot(who: usize, list: &[Memory]) -> (PersonId, BTreeMap<AccountId, Snapshot>) {
+        let memory = list.iter().map(|m| {
+            let mut h = Hash64::new();
+            for source in &m.sources { source.hash_into(&mut h); }
+            (m.id, Snapshot { view: m.view, support: h.finish(), account: m.account })
+        }).collect();
+        (PersonId(who as u32), memory)
+    }
+
+    pub(super) fn new(memories: &[Vec<Memory>]) -> Self {
+        Self { current: memories.iter().enumerate().map(|(who, list)| Self::snapshot(who, list)).collect(), pending: BTreeMap::new() }
+    }
+
+    pub(super) fn refresh(&mut self, who: PersonId, list: &[Memory]) {
+        let (_, new) = Self::snapshot(who.index(), list);
+        let old = self.current.insert(who, new).unwrap_or_default();
+        let new = &self.current[&who];
+        for (&account, &before) in &old {
+            Self::note(&mut self.pending, (who, account), Some(before), new.get(&account).copied());
+        }
+        for (&account, &after) in new {
+            if !old.contains_key(&account) {
+                Self::note(&mut self.pending, (who, account), None, Some(after));
+            }
+        }
+    }
+
+    fn note(pending: &mut PendingChanges, key: (PersonId, AccountId), before: Option<Snapshot>, after: Option<Snapshot>) {
+        if before == after { return; }
+        let first = pending.get(&key).map_or(before, |entry| entry.0);
+        if first == after { pending.remove(&key); } else { pending.insert(key, (first, after)); }
+    }
+
+    pub(super) fn take(&mut self) -> Vec<BeliefChange> {
+        std::mem::take(&mut self.pending).into_iter().map(|((who, _), (before, after))| {
+            BeliefChange { who, account: after.or(before).and_then(|b| b.account), before: before.map(|b| b.view), after: after.map(|b| b.view) }
+        }).collect()
+    }
+}

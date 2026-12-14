@@ -18,31 +18,59 @@
 #![forbid(unsafe_code)]
 
 mod act;
+pub mod approach;
 mod board;
+pub mod commitment;
+pub mod conversation;
+pub mod demo;
+pub mod handle;
+pub mod ledger;
+pub mod living;
+pub mod project;
+pub mod reply;
+pub mod speech;
+pub mod culture;
 mod drive;
 mod happen;
+mod hunt;
+pub mod household;
 mod intent;
+pub mod minds;
 mod names;
 mod report;
+pub mod recall;
+pub mod register;
+mod request;
+mod review;
 mod talk;
+pub mod shift;
+mod state;
+pub use state::domain_hash;
+mod record;
+pub use record::ChoiceRecord;
+mod timeline;
+pub use timeline::{advance, Timeline};
 mod weigh;
+pub mod wait;
 
 #[cfg(test)]
 mod tests;
 
-pub use board::{hours, holders, hunt_place, incident_code, is_keeper, nearest_place, store_hours, Board, DayLog, Days, Note, Posted, DEFAULT_SIZE, MAX_SIZE};
+pub use board::{hours, holders, hunt_place, incident_code, is_keeper, nearest_place, store_hours, Board, DayLog, Days, Note, Posted, Section, Source, DEFAULT_SIZE, MAX_SIZE};
+pub use hunt::Hunt;
+pub use request::{same_wish, Request, Terms};
 pub use drive::{friends, pressure, Drive, Vector};
 pub use happen::attack_frame;
 pub use intent::{question, Choice, Intent, Kind, Rules, Weighing, Will, KINDS};
 pub use names::SpeechNames;
-pub use report::{Act, Cause, Report, What};
+pub use report::{Act, Answer, Cause, Report, What};
 pub use talk::HIGH;
 pub use weigh::{could_fill, nearness, press, threat, Scene};
 
 use kernel::{draw, stream, GameTime, Hash64, PersonId, PlaceId};
 use overmind::Society;
 use sim::{Goal, GroupKind, Sim};
-use world::{Activity, Frame};
+use world::{Activity, Frame, Thing};
 
 /// Below this, a frame presses on no drive enough to be weighed at all.
 const MIN_PRESS: u8 = 25;
@@ -66,6 +94,8 @@ pub struct Ctx<'a> {
 pub struct Step {
     pub reports: Vec<Report>,
     pub told: Option<Frame>,
+    /// The actual teller of `told`, if either participant had eligible news.
+    pub speaker: Option<PersonId>,
 }
 
 /// An intent being carried out.
@@ -91,18 +121,49 @@ pub struct Life {
     vectors: Vec<Vector>,
     /// Each person's intents in hand, the first being carried out.
     plans: Vec<Vec<Plan>>,
-    /// Warnings and requests on the board.
+    /// Warnings on the board.
     posted: Vec<Posted>,
+    /// Every request posted, oldest first.
+    requests: Vec<request::Request>,
+    /// Requests townspeople agreed to do, being carried out.
+    hunts: Vec<hunt::Hunt>,
+    /// Each intent to avoid a place carried out: who, where, until which day, and its mark.
+    avoids: Vec<(PersonId, PlaceId, u32, u32)>,
+    reasons: Vec<review::Reason>,
     /// What happened today and yesterday, for the board.
     pub days: Days,
+    pub tales: recall::Tales,
+    conversations: conversation::Conversations,
     /// The mark of the next report.
     marks: u32,
+    /// A remembered story does not reroll unrelated work decisions.
+    decision_marks: u32,
     /// When the people next look at their intents.
     next_tick: GameTime,
     /// The reports of the call under way.
     out: Vec<Report>,
     /// The mind that turns weighings into intents.
     will: Box<dyn Will>,
+    record_choices: bool,
+    records: Vec<String>,
+    /// A mind for each person, when set; the rules stay behind it.
+    minds: Option<minds::Minds>,
+    /// The physical and economic side: things, terrain, ledger (`--living on`).
+    living: Option<living::Living>,
+    /// Shared projects such as roads, when the living world is on.
+    projects: project::Projects,
+    /// Which decision each plan in hand came from: person, mark of the plan, decision.
+    decisions: Vec<(PersonId, u32, u64)>,
+    /// True when the affect model is on: appraisal, hourly recovery and its effects.
+    affect: bool,
+    /// When feelings next recover, on the hour.
+    feel_next: GameTime,
+    /// The person the player is talking to, held and waiting (`wait.rs`).
+    wait: Option<wait::Wait>,
+    /// The living chat: free lines said into space and the replies to them.
+    chat: speech::Chat,
+    /// Learned social expectations, when `--culture on` (`culture.rs`).
+    culture: Option<culture::Culture>,
 }
 
 impl Life {
@@ -116,15 +177,191 @@ impl Life {
             let who = PersonId(i as u32);
             soc.minds.set_kin(who, kin(who, sim, soc));
         }
+        soc.minds.watch_changes(true);
         let seed = world.params.seed;
         let vectors = world.people.iter().map(|p| Vector::of(&p.temperament, seed, p.id)).collect();
-        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), days: Days::default(), marks: 0, next_tick: sim.now(), out: Vec::new(), will: Box::new(Rules) }
+        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat: speech::Chat::new(), culture: None }
     }
 
     /// Puts another mind behind the door of choosing.
     pub fn set_will(&mut self, will: Box<dyn Will>) {
         self.will = will;
     }
+
+    /// Turns the living world on: real things, mutable terrain and a ledger,
+    /// seeded from the world the simulation holds. Off by default.
+    pub fn set_living(&mut self, sim: &Sim) {
+        self.living = Some(living::Living::seed(sim.world(), self.seed));
+    }
+
+    /// Removes resources at day 0 for a paired control; call it right after `set_living`.
+    pub fn set_without(&mut self, list: &[living::Without]) {
+        if let Some(l) = self.living.as_mut() {
+            for &w in list {
+                l.without(w);
+            }
+        }
+    }
+
+    /// Turns the learned expectations on: each person's start from temperament and a
+    /// draw, the localities from the home doors. Off by default; call it once, at the start of a run.
+    pub fn set_culture(&mut self, sim: &Sim) {
+        let world = sim.world();
+        let c = culture::Culture::new(world, &world::terrain::Terrain::new(world.map.clone()), self.seed);
+        self.projects.set_norms(c.view());
+        self.culture = Some(c);
+    }
+
+    /// Renews, each morning, who knows whom, for the culture's idea of a stranger.
+    fn culture_known(&mut self, cx: &Ctx) {
+        let Some(c) = self.culture.as_mut() else { return };
+        let n = self.folk as u32;
+        let mut pairs = Vec::new();
+        for a in 0..n {
+            for b in 0..n {
+                if a != b && cx.soc.minds.relation(PersonId(a), PersonId(b)).familiarity >= culture::KNOWN {
+                    pairs.push((a, b));
+                }
+            }
+        }
+        c.set_known(pairs);
+    }
+
+    /// Two residents spoke (a quarrel when `heated`): both live it, when the culture is on.
+    pub(crate) fn culture_talk(&mut self, a: PersonId, b: PersonId, heated: bool, day: u32) {
+        if let Some(c) = self.culture.as_mut() {
+            c.feed_talk(a, b, heated, day);
+        }
+    }
+
+    /// The expectations, when on.
+    pub fn culture(&self) -> Option<&culture::Culture> {
+        self.culture.as_ref()
+    }
+
+    /// The expectations, for setting up a counterfactual.
+    pub fn culture_mut(&mut self) -> Option<&mut culture::Culture> {
+        self.culture.as_mut()
+    }
+
+    /// The shared projects, such as roads.
+    pub fn projects(&self) -> &project::Projects {
+        &self.projects
+    }
+
+    /// The minds of the residents, when on (research views and saves).
+    pub fn minds(&self) -> Option<&minds::Minds> {
+        self.minds.as_ref()
+    }
+
+    /// The living world, when on.
+    pub fn living(&self) -> Option<&living::Living> {
+        self.living.as_ref()
+    }
+
+    /// Turns the affect model on or off for this town and its society (packet E1, see
+    /// `overmind::affect`). Off, nothing is appraised, recovered or changed in what people do,
+    /// and every digest is as it was. Call it once, at the start of a run.
+    pub fn set_affect(&mut self, on: bool, soc: &mut Society) {
+        self.affect = on;
+        if on {
+            soc.enable_affect();
+            let now = self.next_tick.0 / GameTime::HOUR * GameTime::HOUR;
+            self.feel_next = GameTime(now + GameTime::HOUR);
+            if let Some(m) = self.minds.as_mut() {
+                m.enable_affect(self.seed, self.folk);
+            }
+        }
+    }
+
+    /// True when the affect model is on.
+    pub fn affect_on(&self) -> bool {
+        self.affect
+    }
+
+    /// Once per game hour, every person whose feelings are not at rest recovers an hour. Tension
+    /// recovers in `sim` by itself, so only `Feelings` move here.
+    pub(crate) fn feel_hour(&mut self, cx: &mut Ctx) {
+        self.chat_tick(cx);
+        let now = cx.sim.now();
+        if !self.affect || now < self.feel_next {
+            return;
+        }
+        let hours = 1 + now.since(self.feel_next) / GameTime::HOUR;
+        self.feel_next = self.feel_next.plus(hours * GameTime::HOUR);
+        for i in 0..self.folk as u32 {
+            if cx.soc.stirred(PersonId(i)) {
+                cx.soc.recover_feelings(PersonId(i), (hours * 60) as u32);
+            }
+        }
+    }
+
+    /// Everyone who has a body: the townsfolk, then the visitors.
+    fn chat_stands(&self, sim: &Sim) -> Vec<handle::Stand> {
+        let mut v = speech::resident_stands(sim);
+        v.extend_from_slice(self.chat.visitors());
+        v
+    }
+
+    /// Someone says a line of free English into space. It is delivered to each
+    /// listener by distance, rooms and attention; replies come later, from `tick`.
+    pub fn say(&mut self, u: speech::Utter, cx: &mut Ctx) -> Vec<speech::Delivery> {
+        let now = cx.sim.now();
+        let g = speech::Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: self.chat_stands(cx.sim), quote: None };
+        self.chat.say_with(u, now, &g, self.minds.as_mut())
+    }
+
+    /// Sets who stands among the townsfolk without being one of them (the
+    /// player, a scripted visitor), each new one with coins to spend when the
+    /// living world is on.
+    pub fn set_visitors(&mut self, visitors: Vec<handle::Stand>, coins: u32) {
+        if let Some(l) = self.living.as_mut() {
+            for v in &visitors {
+                if !self.chat.visitors().iter().any(|o| o.who == v.who) {
+                    l.ledger.open(ledger::Account::Person(v.who), coins);
+                }
+            }
+        }
+        self.chat.set_visitors(visitors);
+    }
+
+    /// The chat, for reading what it counts.
+    pub fn chat(&self) -> &speech::Chat {
+        &self.chat
+    }
+
+    /// A fresh id for a line someone is about to say.
+    pub fn next_line_id(&mut self) -> u64 {
+        self.chat.fresh_id()
+    }
+
+    /// Replies spoken since the last call, with who heard them.
+    pub fn take_speech(&mut self) -> Vec<(speech::Spoken, Vec<speech::Delivery>)> {
+        self.chat.take_outbox()
+    }
+
+    /// Lets the replies whose time has come be spoken, and the days' promises settled.
+    fn chat_tick(&mut self, cx: &mut Ctx) {
+        let now = cx.sim.now();
+        if !self.chat.used() || !self.chat.due(now) {
+            return;
+        }
+        let stands = self.chat_stands(cx.sim);
+        let before = self.chat.counters();
+        let mut gm = speech::GroundMut { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_mut(), projects: &self.projects, stands, minds: self.minds.as_mut() };
+        let spoken = self.chat.tick(now, &mut gm);
+        if let Some(c) = self.culture.as_mut() {
+            let soc = &*cx.soc;
+            c.feed_chat(&spoken.iter().map(|s| s.0.clone()).collect::<Vec<_>>(), before, self.chat.counters(), now.day() as u32, &|a, b| soc.minds.relation(a, b).familiarity >= culture::KNOWN);
+        }
+    }
+
+    /// Enables optional lossless decision records; disabled by default.
+    pub fn record_choices(&mut self, enabled: bool) { self.record_choices = enabled; }
+
+    /// Moves collected records to an output adapter. Recording does not
+    /// affect world state or the domain digest.
+    pub fn take_records(&mut self) -> Vec<String> { std::mem::take(&mut self.records) }
 
     /// A person's own vector.
     pub fn vector(&self, who: PersonId) -> Option<Vector> {
@@ -136,9 +373,14 @@ impl Life {
         self.plans.get(who.index()).map_or(&[], |v| v.as_slice())
     }
 
-    /// The warnings and requests posted, oldest first.
+    /// The warnings posted, oldest first.
     pub fn posted(&self) -> &[Posted] {
         &self.posted
+    }
+
+    /// The hunts townspeople are carrying out for requests they took up.
+    pub fn hunting(&self) -> &[hunt::Hunt] {
+        &self.hunts
     }
 
     /// The morning: the day's log turns over, memories wear, the farm hands
@@ -146,43 +388,143 @@ impl Life {
     pub fn morning(&mut self, cx: &mut Ctx) -> Vec<Report> {
         let now = cx.sim.now();
         self.days.roll(now.day());
+        let mut pev = Vec::new();
+        if let Some(l) = self.living.as_mut() {
+            let ate_from = l.ledger.entries().len();
+            l.day(cx.sim.world(), now.day() as u32, self.seed);
+            if let Some(m) = self.minds.as_mut() {
+                minds::credit_meals(m, &l.ledger.entries()[ate_from..], ate_from, now.day() as u32);
+            }
+            let world = cx.sim.world();
+            let people: Vec<PersonId> = world.people.iter().map(|p| p.id).collect();
+            let entry = |id: PlaceId| world.places.get(id.index()).map(|p| p.entry);
+            let walked: Vec<(PersonId, world::Pos, world::Pos)> = world.people.iter().filter(|p| p.home != p.work).filter_map(|p| Some((p.id, entry(p.home)?, entry(p.work)?))).collect();
+            let mut ties = Vec::new();
+            for &a in &people {
+                for &b in &people {
+                    let liking = cx.soc.minds.relation(a, b).liking;
+                    if a != b && liking != 0 {
+                        ties.push((a, b, liking));
+                    }
+                }
+            }
+            self.projects.set_ties(ties);
+            pev = self.projects.day(l, &people, &walked, now.day() as u32, self.seed);
+            if l.take_terrain_change() {
+                cx.sim.set_terrain(&l.terrain);
+            }
+        }
+        self.culture_known(cx);
+        if let Some(c) = self.culture.as_mut() {
+            c.feed_projects(&pev, &self.projects, now.day() as u32);
+            c.day(now.day() as u32);
+            self.projects.set_norms(c.view());
+        }
         self.wear(cx);
+        self.review(cx);
         self.sightings(cx);
+        self.settle_inner(cx);
+        self.find_out(cx);
         self.write_board(cx);
         cx.board.day = now.day();
         self.readers(cx);
+        self.review(cx);
         self.take()
     }
 
-    /// Sets how many entries the board holds and writes it again.
+    /// Sets how many entries of each section the board shows.
     pub fn resize_board(&mut self, size: usize, cx: &mut Ctx) -> Vec<Report> {
         cx.board.size = size.clamp(1, MAX_SIZE);
-        let prices = std::mem::take(&mut self.days.prices);
-        self.write_board(cx);
-        if !prices.is_empty() {
-            self.days.prices = prices;
-        }
         self.take()
     }
 
     /// A hash of the town's own state: vectors, intents, posted entries.
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
+        h.u32(1).u64(self.seed).u64(self.folk as u64).u64(self.vectors.len() as u64);
+        if self.conversations.enabled {
+            self.conversations.hash_into(&mut h);
+        }
+        let policy = self.will.version().unwrap_or("unversioned");
+        h.u64(policy.len() as u64).bytes(policy.as_bytes());
         for v in &self.vectors {
             v.hash_into(&mut h);
         }
+        h.u64(self.plans.len() as u64);
         for list in &self.plans {
             h.u32(list.len() as u32);
             for p in list {
                 h.u8(p.intent.kind() as u8).u32(p.mark).u64(p.until.0).u32(p.told.len() as u32);
                 intent_hash(&p.intent, &mut h);
+                for recipient in &p.told { h.u32(recipient.0); }
+                match p.sought {
+                    None => { h.u8(0); }
+                    Some(Goal::Person(who)) => { h.u8(1).u32(who.0); }
+                    Some(Goal::Place(place)) => { h.u8(2).u32(place.0); }
+                }
             }
         }
+        h.u64(self.posted.len() as u64);
         for p in &self.posted {
             p.claim.hash_into(&mut h);
-            h.u32(p.author.0).u16(p.reward).u32(p.until).u32(p.mark);
+            h.u32(p.author.0).u32(p.until).u32(p.mark);
         }
-        h.u32(self.marks).u64(self.next_tick.0);
+        h.u64(self.requests.len() as u64);
+        for r in &self.requests {
+            r.want.hash_into(&mut h);
+            h.u32(r.id).u32(r.author.0).u32(r.mark).u32(r.done.unwrap_or(u32::MAX)).u8(r.lapsed as u8).u8(r.false_claim as u8);
+            h.u32(r.day).u8(r.done.is_some() as u8).u8(r.gone.is_some() as u8).u32(r.gone.unwrap_or(0));
+            match r.by {
+                None => { h.u8(0); }
+                Some((who, claim)) => { h.u8(1).u32(who.0); claim.hash_into(&mut h); }
+            }
+            h.u64(r.backers.len() as u64);
+            for b in &r.backers {
+                h.u32(b.0 .0).u16(b.1);
+            }
+            h.u64(r.terms.len() as u64);
+            for t in &r.terms {
+                h.u32(t.taker.0).u32(t.with.0).u16(t.reward).u32(t.mark).u8(t.answer as u8);
+                h.u32(t.day);
+            }
+        }
+        h.u64(self.hunts.len() as u64);
+        for k in &self.hunts {
+            h.u32(k.who.0).u32(k.request).u64(k.next.0).u64(k.until.0);
+            h.u32(k.with.0).u32(k.mark).u8(k.out as u8);
+        }
+        self.tales.hash_into(&mut h);
+        self.hash_reasons(&mut h);
+        h.u64(self.avoids.len() as u64);
+        for &(who, place, until, mark) in &self.avoids { h.u32(who.0).u32(place.0).u32(until).u32(mark); }
+        for day in [&self.days.today, &self.days.yesterday] {
+            h.u64(day.day).u64(day.incidents.len() as u64);
+            for &(kind, place) in &day.incidents { h.u8(kind).u32(place.0); }
+            h.u64(day.quarrels.len() as u64);
+            for &(a, b) in &day.quarrels { h.u32(a.0).u32(b.0); }
+        }
+        h.u64(self.days.prices.len() as u64);
+        for &(item, price) in &self.days.prices { h.u8(item as u8).u32(price); }
+        h.u32(self.marks).u32(self.decision_marks).u64(self.next_tick.0);
+        if let Some(m) = &self.minds {
+            m.hash_into(&mut h);
+        }
+        if self.affect {
+            h.u8(0xAF).u64(self.feel_next.0);
+        }
+        if let Some(l) = &self.living {
+            h.u8(0x11);
+            l.digest(&mut h);
+            self.projects.digest(&mut h);
+        }
+        if let Some(c) = &self.culture {
+            c.hash_into(&mut h);
+        }
+        self.hash_wait(&mut h);
+        if self.chat.used() {
+            h.u8(0xC4);
+            self.chat.hash_into(&mut h);
+        }
         h.finish()
     }
 
@@ -192,12 +534,16 @@ impl Life {
     pub(crate) fn note(&mut self, place: Option<PlaceId>, what: What, because: [Cause; 2]) -> u32 {
         let mark = self.marks;
         self.marks += 1;
+        if !matches!(what, What::Tale { .. } | What::Group(_) | What::GroupTold { .. } | What::Act(Act::Review { .. })) { self.decision_marks += 1; }
+        if let Some(c) = self.culture.as_mut() {
+            c.feed_report(&what, self.days.today.day as u32);
+        }
         self.out.push(Report { mark, place, what, because });
         mark
     }
 
     /// The reports of the call under way.
-    pub(crate) fn take(&mut self) -> Vec<Report> {
+    pub fn take(&mut self) -> Vec<Report> {
         std::mem::take(&mut self.out)
     }
 
@@ -210,8 +556,11 @@ impl Life {
     }
 
     /// The frames now on the board, for not posting the same twice.
+    /// Each open request counts once for every backer, in their name, so a
+    /// backer does not back it twice and another who wishes the same does.
     fn on_board(&self, board: &Board) -> Vec<Frame> {
-        board.notes.iter().filter_map(|n| n.claim).chain(self.posted.iter().map(|p| p.claim)).collect()
+        let wishes = self.requests.iter().filter(|r| r.open()).flat_map(|r| r.backers.iter().map(move |b| r.want.mode(world::Mode::Wants(world::Ref::Person(b.0)))));
+        board.notes.iter().filter_map(|n| n.claim).chain(self.posted.iter().map(|p| p.claim)).chain(wishes).collect()
     }
 
     /// A person weighs a frame they newly hold: how it bears on each drive,
@@ -225,6 +574,11 @@ impl Life {
         if press.iter().copied().max().unwrap_or(0) < MIN_PRESS {
             return;
         }
+        if self.affect {
+            if let (Some(m), Some(a)) = (self.minds.as_mut(), cx.soc.affect_of(who, cx.sim.tension(who))) {
+                m.set_feel(who, minds::feel_features(&a));
+            }
+        }
         let now = cx.sim.now();
         let posted = self.on_board(cx.board);
         let scene = Scene { sim: cx.sim, soc: cx.soc, office: cx.soc.office().filter(|p| p.index() < self.folk), posted: &posted };
@@ -237,27 +591,49 @@ impl Life {
             vector: self.vectors[who.index()],
             options,
             own: cx.soc.minds.concerns(who, &f),
-            roll: draw(self.seed, stream::TALK, who.0 as u64, WEIGH, now.0 ^ (self.marks as u64) << 32),
+            roll: draw(self.seed, stream::TALK, who.0 as u64, WEIGH, now.0 ^ (self.decision_marks as u64) << 32),
         };
         let place = self.place_of(who, cx.sim);
-        for c in self.will.choose(&w) {
+        let (choices, decision) = match self.minds.as_mut() {
+            Some(m) => m.weigh(&w, self.will.as_mut(), now.day() as u32),
+            None => (self.will.choose(&w), None),
+        };
+        if self.record_choices {
+            let policy = match &self.minds {
+                Some(m) if m.net_decides() => m.version().replace('/', "-"),
+                _ => self.will.version().unwrap_or("unversioned").to_string(),
+            };
+            self.records.push(ChoiceRecord { policy, weighing: w.clone(), choices: choices.clone() }.encode());
+        }
+        for (n, c) in choices.into_iter().enumerate() {
             if self.plans[who.index()].iter().any(|p| p.intent == c.intent) {
                 continue;
             }
             let mark = self.note(place, What::Intent { who, intent: c.intent, score: c.score, drive: c.drive }, [Cause::Source(who, f), Cause::None]);
-            self.start(who, c.intent, mark, cx);
+            self.start(who, c.intent, mark, f, cx);
+            if let (0, Some(d)) = (n, decision) {
+                match c.intent {
+                    Intent::Avoid { .. } => self.credit_now(who, d, now.day() as u32),
+                    Intent::Nothing => {}
+                    _ => self.tag_decision(who, mark, d),
+                }
+            }
         }
     }
 
     /// Sets an intent going: a place is avoided at once; doing nothing is
     /// done; the rest wait in hand to be carried out.
-    fn start(&mut self, who: PersonId, intent: Intent, mark: u32, cx: &mut Ctx) {
+    fn start(&mut self, who: PersonId, intent: Intent, mark: u32, reason: Frame, cx: &mut Ctx) {
         match intent {
             Intent::Nothing => {}
             Intent::Avoid { place, until } => {
-                cx.sim.avoid(who, place, until as u64);
-                let at = self.place_of(who, cx.sim);
-                self.note(at, What::Act(Act::Avoid { who, place, until }), [Cause::Mark(mark), Cause::None]);
+                self.stay_away(who, place, until, mark, reason, cx);
+            }
+            Intent::Offer { to, thing: Thing::Help | Thing::Work } if self.plans[who.index()].len() < MOST_PLANS => {
+                let until = cx.sim.now().plus(PLAN_DAYS * GameTime::DAY);
+                self.plans[who.index()].push(Plan { intent, mark, until, told: Vec::new(), sought: None });
+                let d = self.help_draft(who, to, mark, cx.sim.world());
+                self.put_up(d, cx);
             }
             _ => {
                 let list = &mut self.plans[who.index()];
@@ -285,8 +661,9 @@ fn intent_hash(i: &Intent, h: &mut Hash64) {
             want.hash_into(h);
             h.u16(reward);
         }
-        Intent::Offer { to, .. } => {
+        Intent::Offer { to, thing } => {
             h.u32(to.0);
+            Frame::new(world::Verb::Give).thing(thing).hash_into(h);
         }
         Intent::Nothing => {}
     }

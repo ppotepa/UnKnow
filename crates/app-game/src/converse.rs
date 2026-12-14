@@ -25,6 +25,8 @@ pub enum Stage {
     Wares,
     /// Trade: how much to pay or ask.
     Bid,
+    /// A request: the terms offered to its author, or their counter to accept.
+    Terms,
 }
 
 /// The five rows of the player's menu and the acts under each.
@@ -60,6 +62,14 @@ pub struct Conversation {
     pub town: bool,
     /// The act the last move was answered with.
     pub reply: Option<Act>,
+    /// The request being taken up, by its id.
+    pub request: Option<u32>,
+    /// Set for the group conversation panel; ordinary talks leave this empty.
+    pub group_id: Option<u32>,
+    /// The participant selected as the player's addressee.
+    pub group_target: Option<PersonId>,
+    /// Claim staged for a group utterance.
+    pub group_claim: Option<Frame>,
 }
 
 /// One row of the menu: what is shown and what it stands for.
@@ -83,6 +93,19 @@ pub enum Pick {
     Nothing,
     /// Ask who people listen to here.
     Town,
+    /// Take up a request this person answers for, by its id.
+    Request(u32),
+    /// Offer to do the request for this many coins.
+    TakeUp(u16),
+    /// Accept the sum the other side countered with.
+    Accept,
+    Listen,
+    JoinGroup,
+    GroupTarget(PersonId),
+    GroupClaim(Frame),
+    SharePrivate,
+    SharePublic,
+    LeaveGroup,
 }
 
 pub fn tone_name(t: Tone) -> &'static str {
@@ -125,7 +148,7 @@ impl world::Names for Names<'_> {
         }
         if let Some(k) = self.known.filter(|k| matches!(self.style, Style::Menu | Style::Mind) && !k.named(id)) {
             if self.world.people.get(id.index()).is_some() {
-                return k.describe(id);
+                return k.describe(self.world, id);
             }
         }
         let full = match self.world.people.get(id.index()) {
@@ -236,9 +259,20 @@ impl Game {
             deal: None,
             town: false,
             reply: None,
+            request: None,
+            group_id: None,
+            group_target: None,
+            group_claim: None,
         });
         self.make_move(Act::Greet, Tone::Plain, None);
         self.after_greeting(who);
+        // The one greeted stops, turns to the player and waits (packet LIVE). A trade waits
+        // as it always has.
+        if !trade && self.conv.as_ref().is_some_and(|c| c.who == who && c.stage != Stage::Over) {
+            let (player, at) = (self.player, self.spot());
+            let mut cx = town::Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
+            self.life.hold_talk(who, player, at, &mut cx);
+        }
     }
 
     /// People where the player is, outdoors or in the same room, within five
@@ -286,6 +320,8 @@ impl Game {
     /// One exchange with a given set of people near. Tension moves back into the simulation.
     pub fn exchange_with(&mut self, mv: Move, near: &[(PersonId, u32)], deal: Option<Deal>) -> bool {
         let Some(mut conv) = self.conv.take() else { return false };
+        // One kept waiting past their ease may brush the line off (packet LIVE).
+        let kept = mv.actor == self.player && self.life.kept_waiting(mv.target);
         let n = self.sim.bodies().len();
         let mut tension: Vec<Tension> = (0..n as u32).map(|i| self.sim.tension(PersonId(i))).collect();
         tension.push(self.player_tension);
@@ -300,7 +336,7 @@ impl Game {
             deal,
         };
         let mut policy = Recorder { names: Names { world: self.sim.world(), player: self.player, style: Style::Menu, log: None, known: None }, out: self.records.as_mut() };
-        let Some(ex) = self.soc.exchange(&mut policy, &mut conv.talk, mv, &mut moment) else {
+        let Some(ex) = self.soc.exchange_kept(&mut policy, &mut conv.talk, mv, &mut moment, kept) else {
             conv.said = "(You already asked that.)".to_string();
             self.conv = Some(conv);
             return false;
@@ -313,6 +349,11 @@ impl Game {
         self.player_tension = tension[n];
         self.record(&ex);
         self.jot_exchange(&ex, deal);
+        if mv.actor == self.player && self.life.waiting().is_some_and(|w| w.who == mv.target) {
+            self.life.talk_said(self.sim.now());
+        }
+        // What was said may have let someone know a request was done.
+        self.town_settle();
         conv.said = match deal {
             // The player asks for what they buy and offers what they sell.
             Some(d) => format!("You: {}", self.trade_words(mv.actor, if d.buyer == mv.actor { Act::Request } else { Act::Offer }, mv.tone, &d)),
@@ -324,8 +365,27 @@ impl Game {
             (Some((act, tone, claim)), None) => self.words(mv.target, mv.actor, act, tone, claim, about_of(&mv)),
             (None, _) => "...".to_string(),
         };
-        let said_to_player = conv.line.clone();
-        self.hear_text(&said_to_player, crate::known::How::Told(mv.target), true);
+        if let (None, Some((act, _, claim))) = (deal, ex.reply()) {
+            let how = crate::known::How::Told(mv.target);
+            if let Some(claim) = claim {
+                self.hear_spoken_claim(&claim, mv.target, mv.actor, how, act == Act::Introduce);
+                let source = self.soc.minds.holds(mv.target, &claim).and_then(|b| b.teller);
+                if let Some(source) = source.filter(|&p| p != mv.target) {
+                    self.hear_name(source, how, false);
+                }
+            } else if let Some(about) = about_of(&mv).filter(|&p| p != mv.target && p != mv.actor) {
+                if matches!(act, Act::Introduce | Act::Ask | Act::DontKnow | Act::Gossip | Act::Warn | Act::Vouch | Act::Praise | Act::Tease | Act::Insult) {
+                    self.hear_name(about, how, act == Act::Introduce);
+                }
+            } else if act == Act::Introduce {
+                self.known.introduce(mv.target, how, self.sim.now().day() as u32);
+            }
+        }
+        let who = mv.target;
+        if let Some(said) = conv.said.strip_prefix("You: ").filter(|s| !s.is_empty()) {
+            self.note_line(crate::lines::Thread::Person(who), crate::lines::Source::Said, Some(self.player), said.to_string(), mv.topic);
+        }
+        self.note_line(crate::lines::Thread::Person(who), crate::lines::Source::Heard, Some(who), conv.line.clone(), ex.reply().and_then(|r| r.2));
         conv.reply = ex.reply().map(|r| r.0);
         conv.overheard = ex.heard.iter().map(|(p, _)| *p).collect();
         for &p in &conv.overheard {
@@ -392,14 +452,18 @@ impl Game {
     /// The rows the composer offers at its current stage.
     pub fn menu(&self) -> Vec<Item> {
         let Some(c) = &self.conv else { return Vec::new() };
+        if c.group_id.is_some() {
+            return crate::group_conversation::menu(self, c);
+        }
         match c.stage {
-            Stage::Group => GROUPS.iter().enumerate().map(|(i, g)| Item { label: g.0.to_string(), pick: Pick::Group(i) }).collect(),
+            Stage::Group => GROUPS.iter().enumerate().map(|(i, g)| Item { label: g.0.to_string(), pick: Pick::Group(i) }).chain(self.request_rows(c.who)).collect(),
             Stage::Act => GROUPS[c.group].1.iter().map(|&a| Item { label: a.name().to_string(), pick: Pick::Act(a) }).collect(),
             Stage::Topic => self.topics(c.who, c.act),
             Stage::Tone => TONES.iter().map(|&t| Item { label: tone_name(t).to_string(), pick: Pick::Tone(t) }).collect(),
             Stage::Over => vec![Item { label: "close".to_string(), pick: Pick::Close }],
             Stage::Wares => self.wares(c.who),
             Stage::Bid => c.deal.map_or(Vec::new(), |d| self.bids(&d)),
+            Stage::Terms => self.terms_rows(),
         }
     }
 
@@ -479,6 +543,10 @@ impl Game {
 
     /// One step back in the composer; at the top it takes leave, and after the end it closes.
     fn back(&mut self) {
+        if self.conv.as_ref().is_some_and(|c| c.group_id.is_some()) {
+            crate::group_conversation::back(self);
+            return;
+        }
         let Some(c) = self.conv.as_mut() else { return };
         c.cursor = 0;
         match c.stage {
@@ -492,10 +560,15 @@ impl Game {
             Stage::Topic if GROUPS[c.group].1.len() > 1 => c.stage = Stage::Act,
             Stage::Topic => c.stage = Stage::Group,
             Stage::Tone => c.stage = Stage::Topic,
+            Stage::Terms => c.stage = Stage::Group,
         }
     }
 
     fn choose(&mut self, pick: Pick) {
+        if self.conv.as_ref().is_some_and(|c| c.group_id.is_some()) {
+            crate::group_conversation::choose(self, pick);
+            return;
+        }
         let Some(c) = self.conv.as_mut() else { return };
         c.cursor = 0;
         match pick {
@@ -530,6 +603,9 @@ impl Game {
                 c.stage = Stage::Tone;
             }
             Pick::Nothing => {}
+            Pick::Listen | Pick::JoinGroup | Pick::GroupTarget(_) | Pick::GroupClaim(_)
+            | Pick::SharePrivate | Pick::SharePublic | Pick::LeaveGroup => {}
+            Pick::Request(_) | Pick::TakeUp(_) | Pick::Accept => self.choose_request(pick),
             Pick::Ware(item, selling) => {
                 let who = c.who;
                 let deal = self.deal_for(who, item, selling);
@@ -582,11 +658,15 @@ impl Game {
         let heed = phrase::Heed { first, second: ranked.get(1).copied(), office: self.soc.office(), doubt: first != who && self.soc.minds.relation(who, first).trust < 0 };
         let seed = draw(self.sim.world().params.seed, stream::VOICE, who.0 as u64, 0x4845_4544, self.sim.now().0);
         let line = phrase::heed(&heed, who, &self.names(), seed);
-        self.hear_text(&line, crate::known::How::Told(who), true);
+        for named in [Some(heed.first), heed.second, heed.office].into_iter().flatten().filter(|&p| p != who) {
+            self.hear_name(named, crate::known::How::Told(who), false);
+        }
         if let Some(c) = self.conv.as_mut() {
             c.said = "You: Who do people listen to here?".to_string();
-            c.line = line;
+            c.line = line.clone();
         }
+        // The answer replaces the reply in the talk, so it is a line of the thread too.
+        self.note_line(crate::lines::Thread::Person(who), crate::lines::Source::Heard, Some(who), line, None);
     }
 }
 
@@ -598,10 +678,10 @@ struct Recorder<'a> {
 }
 
 impl Recorder<'_> {
-    fn write(&mut self, s: &Situation, ops: &[Op]) {
+    fn write(&mut self, s: &Situation, ops: &[Op], phase: overmind::RecordPhase) {
         let names = &self.names;
         if let Some(out) = self.out.as_mut() {
-            out.push(overmind::record(s, ops, names));
+            out.push(overmind::record_phase(s, names, ops, phase));
         }
     }
 }
@@ -609,19 +689,84 @@ impl Recorder<'_> {
 impl Policy for Recorder<'_> {
     fn decide(&mut self, s: &Situation) -> Vec<Op> {
         let ops = Rules.decide(s);
-        self.write(s, &ops);
+        self.write(s, &ops, overmind::RecordPhase::Decide);
         ops
     }
 
     fn react(&mut self, s: &Situation, reply: Option<Act>) -> Vec<Op> {
         let ops = Rules.react(s, reply);
-        self.write(s, &ops);
+        self.write(s, &ops, overmind::RecordPhase::React(reply));
         ops
     }
 }
 
 /// Frames an overhearer's mark stays up.
 pub const MARK_FRAMES: u64 = 240;
+
+/// Frames in one second at the player's desk: a frame is a sixtieth of a second.
+const FRAMES_PER_SECOND: u32 = 60;
+/// Frames per game second while a talk is open, from the talk's pace (`town::wait::DESK_SECOND`).
+const TALK_FRAMES: u64 = (FRAMES_PER_SECOND / town::wait::DESK_SECOND) as u64;
+
+impl Game {
+    /// True while the town's clock runs at the talk's pace: a talk or a group talk is open,
+    /// not a trade, and nothing else has the keys.
+    fn talk_runs(&self) -> bool {
+        self.conv.as_ref().is_some_and(|c| !c.trade) && self.winter_cursor().is_none() && self.reading.is_none() && self.offer.is_none()
+    }
+
+    /// True on the frames of a talk on which the town moves a game second.
+    pub(crate) fn talk_due(&self) -> bool {
+        self.talk_runs() && self.age.is_multiple_of(TALK_FRAMES)
+    }
+
+    /// Lets the person addressed go once their talk is over, and cuts the talk short when
+    /// the winter register takes the keys at the bell or at dawn.
+    pub(crate) fn keep_talk(&mut self) {
+        let Some(w) = self.life.waiting().copied() else { return };
+        let open = self.conv.as_ref().is_some_and(|c| c.who == w.who && c.group_id.is_none() && !c.trade && c.stage != Stage::Over);
+        let mut cx = town::Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
+        if open && self.winter.as_ref().is_some_and(|s| s.cursor.is_some()) {
+            self.life.leave_talk(town::wait::Why::Bell, &mut cx);
+            self.talk_left(w.who, town::wait::Why::Bell);
+        } else if !open {
+            self.life.end_talk(&mut cx);
+        }
+    }
+
+    /// After the town moved during a talk: the person addressed may grow restless, be
+    /// called away, or leave when the wait runs out.
+    pub(crate) fn watch_talk(&mut self) {
+        let Some(who) = self.life.waiting().map(|w| w.who) else { return };
+        let mut cx = town::Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
+        if let Some(town::wait::Watch::Left(why)) = self.life.watch_talk(&mut cx) {
+            self.talk_left(who, why);
+        }
+    }
+
+    /// The person addressed left the talk: the report goes into the chronicle, a line into
+    /// their thread, and the composer closes.
+    fn talk_left(&mut self, who: PersonId, why: town::wait::Why) {
+        let reports = self.life.take();
+        self.write_town(&reports);
+        let seen = self.mind_names().seen(who);
+        let mut name = seen.chars();
+        let name = name.next().map_or(String::new(), |c| c.to_uppercase().chain(name).collect());
+        let text = match why {
+            town::wait::Why::Patience => format!("{name} has waited long enough and walks away."),
+            town::wait::Why::Sleep => format!("{name} goes off to bed."),
+            town::wait::Why::Called => format!("{name} is wanted elsewhere and goes."),
+            town::wait::Why::Bell => format!("The bell rings, and {name} goes."),
+        };
+        self.note_line(crate::lines::Thread::Person(who), crate::lines::Source::Saw, Some(who), text.clone(), None);
+        self.toast = Some((text, self.age + 180));
+        self.conv = None;
+    }
+}
+
+#[cfg(test)]
+#[path = "live_tests.rs"]
+mod live_tests;
 
 /// The person a move asks about.
 fn about_of(mv: &Move) -> Option<PersonId> {

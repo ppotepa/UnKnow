@@ -11,7 +11,7 @@ use know::{Heard, Told};
 use overmind::{item_word, spell_frame, Deal, Done, Exchange, Note, Op, Situation};
 use platform::Key;
 use sim::{Happening, StoresWhy, Timed};
-use talk::Act;
+use talk::{Act, Move};
 use world::{About, Frame, Relation, Verb};
 
 /// A key in the words `--keys` takes.
@@ -24,12 +24,27 @@ fn key_word(key: Key) -> &'static str {
         Key::Confirm => "Z",
         Key::Cancel => "X",
         Key::Menu => "Tab",
-        Key::Text => "Text",
+        Key::WalkUp => "W",
+        Key::WalkDown => "S",
+        Key::WalkLeft => "A",
+        Key::WalkRight => "D",
+        Key::Act => "E",
+        Key::Talk => "T",
+        Key::Page(0) => "Page:0",
+        Key::Page(1) => "Page:1",
+        Key::Page(2) => "Page:2",
+        Key::Page(3) => "Page:3",
+        Key::Page(_) => "Page:4",
+        Key::Hints => "H",
         Key::Dev1 => "F1",
         Key::Dev2 => "F2",
         Key::Dev3 => "F3",
         Key::Dev4 => "F4",
         Key::Run => "Shift",
+        Key::Backspace => "Backspace",
+        Key::Delete => "Delete",
+        Key::Home => "Home",
+        Key::End => "End",
     }
 }
 
@@ -94,7 +109,7 @@ impl Game {
         if !self.journal.on || !self.acts_on(key) {
             return None;
         }
-        let text = format!("{} on:{}{}", key_word(key), self.screen(), if key == Key::Confirm { self.pick_word() } else { String::new() });
+        let text = format!("{} on:{}{}", key_word(key), self.screen(), if matches!(key, Key::Confirm | Key::Act) { self.pick_word() } else { String::new() });
         let id = self.jot(Kind::Key, &text, &[]);
         self.journal.open(id);
         id
@@ -110,9 +125,9 @@ impl Game {
 
     /// True when a key pressed now does something.
     fn acts_on(&self, key: Key) -> bool {
-        if self.inv.is_some() {
-            return matches!(key, Key::Up | Key::Down | Key::Left | Key::Right | Key::Confirm | Key::Cancel | Key::Menu);
-        }
+        let key = key.plain();
+        if matches!(key, Key::Hints) { return false; }
+        if self.winter_cursor().is_some() { return matches!(key, Key::Up | Key::Down | Key::Confirm | Key::Cancel | Key::Menu); }
         if self.reading.is_some() {
             return matches!(key, Key::Up | Key::Down | Key::Confirm | Key::Cancel | Key::Menu);
         }
@@ -122,18 +137,22 @@ impl Game {
         match key {
             Key::Up | Key::Down | Key::Left | Key::Right | Key::Menu | Key::Dev2 | Key::Dev3 | Key::Dev4 => true,
             Key::Confirm => self.target().is_some(),
+            Key::Talk => self.nearest().is_some(),
+            Key::Page(_) => self.winter.is_none(),
             _ => false,
         }
     }
 
     /// The screen a key lands on.
     fn screen(&self) -> &'static str {
-        match (&self.reading, &self.conv, &self.offer, &self.inv) {
+        if self.winter_cursor().is_some() { return "winter"; }
+        let book = self.focus.holder() == crate::focus::Holder::Book;
+        match (&self.reading, &self.conv, &self.offer) {
             (Some(_), ..) => "board",
-            (_, Some(c), ..) if c.trade => "trade",
-            (_, Some(_), ..) => "talk",
-            (_, _, Some(_), _) => "menu",
-            (_, _, _, Some(_)) => ["things", "self", "requests", "journal", "people"][self.book.section.min(4)],
+            (_, Some(c), _) if c.trade => "trade",
+            (_, Some(_), _) => "talk",
+            (_, _, Some(_)) => "menu",
+            _ if book => ["things", "self", "requests", "journal", "people"][self.book.section.min(4)],
             _ => "walk",
         }
     }
@@ -145,7 +164,9 @@ impl Game {
 
     /// What a confirming key chooses, as ` pick:...`.
     fn pick_word(&self) -> String {
-        let pick = if let Some(i) = self.reading {
+        let pick = if let Some(i) = self.winter_cursor() {
+            self.winter_rows().get(i).map_or_else(|| "-".into(), |r| r.0.into())
+        } else if let Some(i) = self.reading {
             format!("entry:{}", i + 1)
         } else if let Some(c) = &self.conv {
             self.menu().get(c.cursor).map_or("-".to_string(), |row| match row.pick {
@@ -155,8 +176,8 @@ impl Game {
         } else if let Some(m) = &self.offer {
             let offer = self.offers(m.target).get(m.cursor).map_or("-".to_string(), |o| token(o.label()));
             format!("{offer} {}", self.target_word(m.target))
-        } else if let Some(i) = self.inv {
-            self.inventory().get(i).map_or("-".to_string(), |&(item, _)| item_word(item).to_string())
+        } else if self.focus.holder() == crate::focus::Holder::Book && self.book.section == 0 {
+            self.inventory().get(self.focus.row).map_or("-".to_string(), |&(item, _)| item_word(item).to_string())
         } else {
             self.target().map_or("-".to_string(), |t| self.target_word(t))
         };
@@ -175,6 +196,16 @@ impl Game {
             Pick::Ware(item, true) => format!("sell:{}", item_word(item)),
             Pick::Bid(coins, _) => format!("coins:{coins}"),
             Pick::Town => "who-is-heeded".to_string(),
+            Pick::Request(id) => format!("request:r{id}"),
+            Pick::TakeUp(coins) => format!("take-up:{coins}"),
+            Pick::Accept => "accept".to_string(),
+            Pick::Listen => "listen-group".to_string(),
+            Pick::JoinGroup => "join-group".to_string(),
+            Pick::GroupTarget(who) => format!("address:{}", self.journal.name(who)),
+            Pick::GroupClaim(claim) => self.said(&claim),
+            Pick::SharePrivate => "share-private".to_string(),
+            Pick::SharePublic => "share-public".to_string(),
+            Pick::LeaveGroup => "leave-group".to_string(),
             Pick::Topic(None) | Pick::Nothing => "-".to_string(),
         }
     }
@@ -206,10 +237,16 @@ impl Game {
         let n = |p: PersonId| self.journal.name(p);
         let topic = mv.topic.map_or("-".to_string(), |c| self.said(&c));
         let bargain = deal.map_or(String::new(), |d| format!(" deal:{}>{} {} {} {}c", n(d.seller), n(d.buyer), item_word(d.item), d.count, d.coins));
-        let text = format!("{} {} {} {} {}{}", n(mv.actor), n(mv.target), act_word(mv.act), tone_name(mv.tone), topic, bargain);
+        let said = self.move_words(&mv, deal);
+        let text = format!("{} {} {} {} {}{}{said}", n(mv.actor), n(mv.target), act_word(mv.act), tone_name(mv.tone), topic, bargain);
         let source = mv.topic.and_then(|c| self.journal.source(mv.actor, &c));
         let cause = self.journal.cause();
         let id = self.jot(Kind::Move, &text, &[cause, source]);
+        // A person who leaves the talk later names the player's latest line as the cause.
+        if let Some(e) = id.filter(|_| mv.actor == self.player) {
+            self.journal.talks.retain(|t| t.0 != mv.target);
+            self.journal.talks.push((mv.target, e));
+        }
         let heard: Vec<Option<EventId>> = ex.earshot.iter().map(|&p| {
             let name = self.journal.name(p);
             self.jot(Kind::Heard, &name, &[id])
@@ -226,6 +263,22 @@ impl Game {
         if let Some((s, _)) = ex.log.last().filter(|_| ex.log.len() > 1) {
             self.jot_decision(s, &ex.own, id, reply);
         }
+    }
+
+    /// The sentence a move is said in, as the line of the move carries it: the
+    /// bargain's words for a deal, else the words of the act about its topic.
+    fn move_words(&self, mv: &Move, deal: Option<Deal>) -> String {
+        let words = match deal {
+            Some(d) => self.trade_words(mv.actor, if d.buyer == mv.actor { Act::Request } else { Act::Offer }, mv.tone, &d),
+            None => {
+                let (claim, about) = match mv.topic {
+                    Some(c) if c.verb == Verb::Feel && c.doer() == Some(mv.target) => (None, c.done_to()),
+                    other => (other, None),
+                };
+                self.words(mv.actor, mv.target, mv.act, mv.tone, claim, about)
+            }
+        };
+        crate::journal::quoted(&words)
     }
 
     /// One mind's decision: its situation, a refutation if it found the move
@@ -340,7 +393,7 @@ impl Game {
         let whole = self.soc.minds.holds(listener, claim).map(|b| b.claim).filter(|c| c != claim);
         let place = self.place_of(teller);
         self.journal.at = self.sim.now();
-        self.journal.tell(teller, listener, claim, told, whole, place, cause)
+        self.journal.tell(teller, listener, claim, told, whole, place, [cause, None])
     }
 
     /// A claim's strength in the town's talk moved outside any decision.
@@ -413,22 +466,13 @@ impl Game {
         if !self.journal.on {
             return None;
         }
-        self.journal.at = t.at;
-        let world = self.sim.world();
         let by = match t.what {
             Happening::Stores { why: StoresWhy::Gift, .. } => self.journal.awaited("stores"),
             Happening::Shock { .. } => self.journal.awaited("shock"),
             Happening::TroubleEnded { .. } => self.journal.awaited("ended"),
             _ => None,
         };
-        let id = self.journal.happening(&t.what, world, by);
-        if let (Happening::Incident { kind, at }, Some(e)) = (t.what, id) {
-            let place = crate::board::nearest_place(self.sim.world(), at, None);
-            let what = self.incident_code(kind, place);
-            let claim = world::social::incident(what, place, self.sim.now().day() as u32);
-            self.journal.incidents.push((claim, e));
-        }
-        id
+        self.journal.timed_happening(t, &self.sim, by)
     }
 
     // ---- the morning ----
@@ -468,8 +512,9 @@ impl Game {
         }
     }
 
-    /// The event of a board entry, by its index.
+    /// The event that put up a board entry, by its index on the board.
     pub(crate) fn board_event(&self, i: usize) -> Option<EventId> {
-        self.journal.board.get(i).copied().filter(|_| self.journal.on)
+        let id = self.board.notes.get(i)?.id;
+        self.journal.entry_event(id).filter(|_| self.journal.on)
     }
 }

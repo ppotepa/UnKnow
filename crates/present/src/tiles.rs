@@ -384,13 +384,16 @@ fn roof(c: &mut Canvas, t: &T, variant: u32) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use platform::{Frame, SCREEN_H, SCREEN_W};
+    use platform::Frame;
+    /// The size of the frames these tests draw on.
+    const SCREEN_W: usize = 640;
+    const SCREEN_H: usize = 480;
 
     const SENTINEL: u8 = 31;
 
     #[test]
     fn nothing_panics_at_any_size_or_place() {
-        let mut f = Frame::new();
+        let mut f = Frame::new(640, 480);
         let mut c = Canvas::new(&mut f);
         for art in ALL {
             for size in [0, 1, 16, 24, 32, 100_000] {
@@ -408,7 +411,7 @@ mod tests {
         for art in ALL {
             for size in [16i32, 24, 32] {
                 for variant in 0..6u32 {
-                    let mut f = Frame::new();
+                    let mut f = Frame::new(640, 480);
                     f.pixels.fill(SENTINEL);
                     let (ox, oy) = (40, 50);
                     tile(&mut Canvas::new(&mut f), ox, oy, size, art, variant, 100);
@@ -429,7 +432,7 @@ mod tests {
         // The pattern repeats with the tile, so two tiles side by side and one above another
         // show the same edge rows and columns.
         for size in [16i32, 32] {
-            let mut f = Frame::new();
+            let mut f = Frame::new(640, 480);
             let mut c = Canvas::new(&mut f);
             tile(&mut c, 0, 0, size, TileArt::Roof, 1, 0);
             let at = |f: &Frame, x: i32, y: i32| f.pixels[y as usize * SCREEN_W + x as usize];
@@ -442,7 +445,7 @@ mod tests {
     /// The share of a tile's pixels, in thousandths, whose brightness differs from the
     /// most common brightness by at least 24.
     fn contrast_share(art: TileArt, palette: &crate::palette::Palette) -> usize {
-        let mut f = Frame::new();
+        let mut f = Frame::new(640, 480);
         tile(&mut Canvas::new(&mut f), 0, 0, 32, art, 0, 0);
         let luma = |p: u8| {
             let c = palette.colors[p as usize];
@@ -471,7 +474,7 @@ mod tests {
     #[test]
     fn fences_grow_arms_towards_their_neighbours() {
         let drawn = |mask: u8| {
-            let mut f = Frame::new();
+            let mut f = Frame::new(640, 480);
             tile_joined(&mut Canvas::new(&mut f), 0, 0, 32, TileArt::Fence, 0, 0, mask);
             f.pixels
         };
@@ -496,8 +499,8 @@ mod tests {
 
     #[test]
     fn water_moves_with_age() {
-        let mut a = Frame::new();
-        let mut b = Frame::new();
+        let mut a = Frame::new(640, 480);
+        let mut b = Frame::new(640, 480);
         tile(&mut Canvas::new(&mut a), 0, 0, 32, TileArt::Water, 0, 0);
         tile(&mut Canvas::new(&mut b), 0, 0, 32, TileArt::Water, 0, 24);
         assert!(a.pixels != b.pixels);

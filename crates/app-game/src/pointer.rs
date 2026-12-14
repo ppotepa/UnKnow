@@ -1,21 +1,20 @@
 //! The mouse. A left click on a person, a beast, a door or the board walks the
 //! player there by a path over walkable tiles and acts on arrival; a click on
-//! a row of a menu chooses it; a click on a tab turns the book's page; a right
-//! click goes back as X does; the wheel scrolls lists. Keys work as before.
+//! a row of a list of offers, a window or the register chooses it (the side's
+//! own clicks are `side::click`); a right click goes back as Esc does; the
+//! wheel scrolls lists.
 //! Scripted plays use words for it: `Click:320:200`, `RClick`, `Wheel:-1`,
 //! `Move:320:200`; each click and wheel step is written to the chronicle.
 
 use crate::game::{Game, OfferMenu, Target};
 use chronicle::Kind;
 use kernel::{EventId, PersonId, PlaceId};
-use platform::{Key, Mouse, SCREEN_H, SCREEN_W};
+use platform::{Key, Mouse};
 use present::canvas::Canvas;
 use present::palette as pal;
 use std::collections::{HashMap, VecDeque};
 use world::{PlaceKind, Pos, Tile};
 
-const W: i32 = SCREEN_W as i32;
-const H: i32 = SCREEN_H as i32;
 /// How far, in tiles, a path may wander from where it starts.
 const SEARCH: i32 = 48;
 /// Frames between new plans of a walk, for a goal that moves.
@@ -57,6 +56,24 @@ pub struct Pointer {
     pub(crate) route: Option<Route>,
 }
 
+impl Pointer {
+    pub fn hash_into(&self, h: &mut kernel::Hash64) {
+        h.i32(self.x).i32(self.y).u8(self.shown as u8).u8(self.route.is_some() as u8);
+        let Some(r) = &self.route else { return };
+        match r.goal {
+            Goal::Person(p) => h.u8(0).u32(p.0),
+            Goal::Beast(k) => h.u8(1).u64(k as u64),
+            Goal::Door(p) => h.u8(2).u32(p.0),
+            Goal::Board => h.u8(3),
+            Goal::Exit => h.u8(4),
+            Goal::Tile(p) => h.u8(5).i32(p.x).i32(p.y),
+        };
+        h.u64(r.planned).u8(r.indoors as u8).i32(r.last.0).i32(r.last.1).u32(r.still);
+        h.u32(r.path.len() as u32);
+        for p in &r.path { h.i32(p.x).i32(p.y); }
+    }
+}
+
 /// One scripted act of the mouse.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Word {
@@ -84,28 +101,6 @@ pub fn parse_word(token: &str) -> Option<Word> {
 /// True when a point lies in a rectangle (x, y, w, h).
 fn inside(r: (i32, i32, i32, i32), x: i32, y: i32) -> bool {
     x >= r.0 && x < r.0 + r.2 && y >= r.1 && y < r.1 + r.3
-}
-
-/// The rows of the board screen: each entry's index, its top and its height.
-fn board_rows(g: &Game) -> Vec<(usize, i32, i32)> {
-    let cursor = g.reading.unwrap_or(0);
-    let cells: Vec<usize> = g.board.notes.iter().map(|n| present::ui::wrap(&n.text, W - 96).len()).collect();
-    let height = |i: usize| cells[i] as i32 * 12 + 10;
-    let room = H - 60 - 54;
-    let mut first = 0;
-    while first < cursor.min(cells.len().saturating_sub(1)) && (first..=cursor).map(height).sum::<i32>() > room {
-        first += 1;
-    }
-    let mut out = Vec::new();
-    let mut y = 60;
-    for i in first..cells.len() {
-        if y + height(i) > 60 + room {
-            break;
-        }
-        out.push((i, y - 3, height(i) - 4));
-        y += height(i);
-    }
-    out
 }
 
 impl Game {
@@ -159,14 +154,21 @@ impl Game {
         self.pointer.x = x;
         self.pointer.y = y;
         let event = self.jot_mouse(&format!("Click:{x}:{y}"));
-        if self.reading.is_some() {
-            self.click_board(y);
-        } else if self.conv.is_some() {
-            self.click_talk(x, y);
+        // The board, trade, terms and the register are windows (windows.rs); a talk's rows
+        // are in the side's composer, which `side::click` answers.
+        // A talk's or the board's click lands in the side or its window, else nowhere.
+        let elsewhere = self.conv.is_some() || self.reading.is_some();
+        if crate::windows::click(self, x, y) || elsewhere {
+            // Answered, or nothing in the world to click.
+        } else if self.winter_cursor().is_some() {
+            if let Some(i) = crate::winter_view::row(self, x, y) {
+                if let Some(w) = &mut self.winter { w.cursor = Some(i); }
+                self.press(Key::Confirm);
+            }
         } else if self.offer.is_some() {
             self.click_offer(x, y);
-        } else if self.inv.is_some() {
-            self.click_book(x, y);
+        } else if crate::side::say::click_furniture(self, x, y) {
+            // A table, counter or shelf in a room: what the character sees on it.
         } else {
             self.click_world(x, y);
         }
@@ -189,8 +191,11 @@ impl Game {
     pub fn wheel(&mut self, steps: i32) {
         let event = self.jot_mouse(&format!("Wheel:{steps}"));
         let by = -steps.signum();
-        if let Some(c) = self.reading {
-            let n = self.board.notes.len();
+        self.side.add_wheel(steps);
+        if self.winter_cursor().is_some() {
+            if by != 0 { self.press(if by > 0 { Key::Down } else { Key::Up }); }
+        } else if let Some(c) = self.reading {
+            let n = self.board.shown(crate::notices::section(self)).len();
             self.reading = Some((c as i32 + by).clamp(0, n.saturating_sub(1) as i32) as usize);
         } else if let Some(rows) = self.conv.as_ref().map(|_| self.menu().len()) {
             if let Some(c) = self.conv.as_mut() {
@@ -201,35 +206,8 @@ impl Game {
             if let Some(m) = self.offer.as_mut() {
                 m.cursor = (m.cursor as i32 + by).clamp(0, n.saturating_sub(1) as i32) as usize;
             }
-        } else if let Some(c) = self.inv {
-            if self.book.section == 0 {
-                let n = self.inventory().len();
-                self.inv = Some((c as i32 + by).clamp(0, n.saturating_sub(1) as i32) as usize);
-            } else {
-                self.scroll_book(by);
-            }
         }
         self.journal.close(event);
-    }
-
-    /// A click on the board's screen: choose the entry under it and read it.
-    fn click_board(&mut self, y: i32) {
-        if let Some(&(i, ..)) = board_rows(self).iter().find(|r| y >= r.1 && y < r.1 + r.2 + 4) {
-            self.reading = Some(i);
-            self.press(Key::Confirm);
-        }
-    }
-
-    /// A click on a row of the talk's menu.
-    fn click_talk(&mut self, x: i32, y: i32) {
-        if !(24..W - 24).contains(&x) {
-            return;
-        }
-        let hit = crate::view::composer_rows(self).into_iter().find(|(_, ry, cell)| y >= ry - 2 && y < ry - 2 + cell.len().max(1) as i32 * 16 + 4);
-        if let (Some((i, ..)), Some(c)) = (hit, self.conv.as_mut()) {
-            c.cursor = i;
-            self.press(Key::Confirm);
-        }
     }
 
     /// A click on a row of the offer menu.
@@ -248,29 +226,26 @@ impl Game {
         }
     }
 
-    /// A click in the book: a tab turns the page; on the things page a row is used.
-    fn click_book(&mut self, x: i32, y: i32) {
-        if let Some(tab) = crate::book::tab_at(x, y) {
-            self.open_section(tab);
-        } else if self.book.section == 0 && (180..W - 32).contains(&x) && y >= 116 {
-            let row = ((y - 116) / 22) as usize;
-            if row < self.inventory().len().min(10) {
-                self.inv = Some(row);
-                self.press(Key::Confirm);
-            }
-        }
+    /// Where the camera stands: the world pixel at the frame's top left, chosen
+    /// so that the player stands in the middle of `screen.world` (or the room is
+    /// shown whole in it). A world pixel minus the camera is a frame pixel.
+    pub(crate) fn camera(&self) -> (i32, i32) {
+        let v = self.screen.world;
+        let (x, y) = match &self.room {
+            Some(r) => crate::interior::camera(r, self.x, self.y, self.tile, (v.w, v.h)),
+            None => (self.x - v.w / 2, self.y - v.h / 2 - self.tile / 4),
+        };
+        (x - v.x, y - v.y)
     }
 
-    /// Where the camera stands: the world pixel at the screen's top left.
-    fn camera(&self) -> (i32, i32) {
-        match &self.room {
-            Some(r) => crate::interior::camera(r, self.x, self.y, self.tile),
-            None => (self.x - W / 2, self.y - H / 2 - self.tile / 4),
-        }
+    /// A frame pixel as a world pixel, or none when it is outside `screen.world`.
+    pub(crate) fn to_world(&self, x: i32, y: i32) -> Option<(i32, i32)> {
+        let (cx, cy) = self.camera();
+        self.screen.world.contains(x, y).then_some((x + cx, y + cy))
     }
 
     /// What lies under a point of the street or the room, in world pixels.
-    fn hit(&self, wx: i32, wy: i32) -> Goal {
+    pub(crate) fn hit(&self, wx: i32, wy: i32) -> Goal {
         let t = self.tile;
         let people = (0..self.player.0).map(PersonId).filter(|&p| self.with_player(p)).filter_map(|p| {
             let (fx, fy) = self.feet(p);
@@ -296,8 +271,8 @@ impl Game {
 
     /// A click on the street or in the room: walk to what is under it.
     fn click_world(&mut self, x: i32, y: i32) {
-        let (cx, cy) = self.camera();
-        let goal = self.hit(x + cx, y + cy);
+        let Some((wx, wy)) = self.to_world(x, y) else { return };
+        let goal = self.hit(wx, wy);
         self.held = [false; 4];
         self.pointer.route = None;
         if self.arrived(goal) {
@@ -443,6 +418,7 @@ pub fn draw(c: &mut Canvas, g: &Game) {
     if !p.shown {
         return;
     }
+    if g.winter_cursor().is_none() { crate::hover::draw(c, g); }
     for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
         c.pattern(p.x + dx, p.y + dy, &ARROW, 8, 1, pal::PAPER);
     }

@@ -8,6 +8,10 @@ publish.workspace = true
 name = "uknown"
 path = "src/main.rs"
 
+[features]
+# The development probe: a text server on 127.0.0.1 (src/probe.rs). Off by default.
+probe = []
+
 [dependencies]
 kernel = { path = "../kernel" }
 platform = { path = "../platform" }
@@ -23,6 +27,8 @@ phrase = { path = "../phrase" }
 know = { path = "../know" }
 chronicle = { path = "../chronicle" }
 town = { path = "../town" }
+pane = { path = "../pane" }
+mind = { path = "../mind" }
 
 [target.'cfg(windows)'.dependencies]
 platform-win32 = { path = "../platform-win32" }

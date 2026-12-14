@@ -9,6 +9,6 @@ pub mod time;
 
 pub use fx::{decay_toward, logistic, Fx, Unit};
 pub use hash::Hash64;
-pub use id::{ClaimId, EventId, GroupId, PersonId, PlaceId};
+pub use id::{AccountId, ClaimId, CommitmentId, EventId, GroupId, PersonId, PlaceId, SourceId};
 pub use rng::{chance, draw, draw_below, draw_unit, stream};
 pub use time::{GameTime, Season};

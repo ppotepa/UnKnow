@@ -1,20 +1,15 @@
-//! Draws a play session. Reads the game, never changes it.
+//! Draws a play session's world. Reads the game, never changes it.
 
-use crate::converse::Stage;
 use crate::game::{Game, Target};
 use kernel::rng::stream;
 use kernel::{draw, PersonId};
 use std::cell::RefCell;
-use platform::{SCREEN_H, SCREEN_W};
 use present::canvas::Canvas;
 use present::palette as pal;
 use present::sprite::{self, Face, Figure};
 use present::tiles::{self, TileArt};
 use present::ui;
 use world::{Activity, Expression, Look, Pos, Tile};
-
-const W: i32 = SCREEN_W as i32;
-const H: i32 = SCREEN_H as i32;
 
 /// Which of the four neighbours of a fence tile are fences too, as `tiles::NORTH` and the others.
 fn fence_mask(map: &world::Map, x: i32, y: i32) -> u8 {
@@ -136,7 +131,7 @@ pub(crate) fn sign_fade(t: u64) -> i32 {
 #[derive(Clone, Copy)]
 struct Shown {
     kind: u8,
-    since: u64,
+    since: i64,
     out: Option<(u8, u64)>,
     seen: u64,
 }
@@ -154,13 +149,13 @@ fn track(who: u32, want: u8, age: u64) -> Option<(u8, i32)> {
         if all.len() <= who as usize {
             all.resize(who as usize + 1, None);
         }
-        let fresh = Shown { kind: want, since: age.saturating_sub(1000), out: None, seen: age };
+        let fresh = Shown { kind: want, since: age as i64 - 1000, out: None, seen: age };
         let e = all[who as usize].filter(|e| e.seen <= age).unwrap_or(fresh);
         let mut e = Shown { seen: age, ..e };
         if want != e.kind {
             e.out = (e.kind != 0).then_some((e.kind, age));
             e.kind = want;
-            e.since = age + if e.out.is_some() { GONE } else { 0 };
+            e.since = age as i64 + if e.out.is_some() { GONE as i64 } else { 0 };
         }
         let mut shown = None;
         if let Some((k, at)) = e.out {
@@ -170,8 +165,8 @@ fn track(who: u32, want: u8, age: u64) -> Option<(u8, i32)> {
                 e.out = None;
             }
         }
-        if shown.is_none() && e.kind != 0 && age >= e.since {
-            shown = Some((e.kind, sign_size(age - e.since, who as u64 * 9)));
+        if shown.is_none() && e.kind != 0 && age as i64 >= e.since {
+            shown = Some((e.kind, sign_size((age as i64 - e.since) as u64, who as u64 * 9)));
         }
         all[who as usize] = Some(e);
         shown
@@ -225,33 +220,22 @@ fn percent(value: kernel::Unit) -> u32 {
 /// One figure to draw: feet, the figure, and a sign over the head in a colour.
 type Actor = (i32, i32, Figure, u8, PersonId);
 
+/// The world in `screen.world`. The board, trade, terms and the register are windows over
+/// it (windows.rs); a talk is in the side's composer (side/composer.rs).
 pub fn game(c: &mut Canvas, g: &Game) {
-    if g.conv.is_some() {
-        talk_screen(c, g);
-        return;
-    }
-    if g.inv.is_some() {
-        crate::book::book(c, g);
-        return;
-    }
-    if g.reading.is_some() {
-        crate::beasts::board_screen(c, g);
-        return;
-    }
     let t = g.tile;
     let world = g.sim.world();
-    // The camera keeps the player in the middle of the screen, or shows the whole room.
-    let (cam_x, cam_y) = match &g.room {
-        Some(r) => crate::interior::camera(r, g.x, g.y, t),
-        None => (g.x - W / 2, g.y - H / 2 - t / 4),
-    };
+    // Everything below belongs to the world and is placed in its rectangle `v`.
+    let v = g.screen.world;
+    // The camera keeps the player in the middle of the world, or shows the whole room.
+    let (cam_x, cam_y) = g.camera();
     if let Some(r) = &g.room {
-        crate::interior::room(c, r, (cam_x, cam_y), t);
+        crate::interior::room_with(c, r, (cam_x, cam_y), t, crate::screen::tuple(v), g.life.living().map(|l| &l.things));
     } else {
         let lit = lit_places(g);
-        let (first_x, first_y) = (cam_x.div_euclid(t), cam_y.div_euclid(t));
-        for ty in first_y..=first_y + H / t + 1 {
-            for tx in first_x..=first_x + W / t + 1 {
+        let (first_x, first_y) = ((cam_x + v.x).div_euclid(t), (cam_y + v.y).div_euclid(t));
+        for ty in first_y..=first_y + v.h / t + 1 {
+            for tx in first_x..=first_x + v.w / t + 1 {
                 let variant = draw(world.params.seed, stream::TERRAIN, tx as i64 as u64, ty as i64 as u64, 0) as u32;
                 let here = world.map.get(Pos::new(tx, ty));
                 let mask = match here {
@@ -265,10 +249,6 @@ pub fn game(c: &mut Canvas, g: &Game) {
     }
 
     // People and the player, drawn from the back of the scene to the front.
-    let target = match (g.offer.as_ref(), g.target()) {
-        (Some(menu), _) => Some(menu.target),
-        (None, t) => t,
-    };
     let mut actors: Vec<Actor> = Vec::new();
     for (i, body) in g.sim.bodies().iter().enumerate() {
         let who = PersonId(i as u32);
@@ -276,7 +256,8 @@ pub fn game(c: &mut Canvas, g: &Game) {
             continue;
         }
         let (x, y) = g.feet(who);
-        if x < cam_x - t || x > cam_x + W + t || y < cam_y - t || y > cam_y + H + 2 * t {
+        let (left, top) = (cam_x + v.x, cam_y + v.y);
+        if x < left - t || x > left + v.w + t || y < top - t || y > top + v.h + 2 * t {
             continue;
         }
         let look = world.person(who).look;
@@ -290,21 +271,8 @@ pub fn game(c: &mut Canvas, g: &Game) {
     actors.push((g.y, g.x, alive(figure(g.look, g.facing, Face::Neutral, step), g.age, g.player.0), 0, g.player));
     actors.sort_by_key(|a| (a.0, a.1));
     let u = t / 16;
-    let at = match target {
-        Some(Target::Person(who)) => {
-            let (x, y) = g.feet(who);
-            ring(c, x - cam_x, y - cam_y, u);
-            None
-        }
-        Some(Target::Stall(at)) => Some(at),
-        Some(Target::Store(id) | Target::Door(id)) => Some(world.place(id).entry),
-        Some(Target::Board) => Some(g.board.at),
-        Some(Target::Beast(i)) => Some(g.beasts[i].at),
-        Some(Target::Exit) => g.room.as_ref().map(|r| r.door_tile()),
-        None => None,
-    };
-    if let Some(at) = at {
-        ring(c, at.x * t + t / 2 - cam_x, at.y * t + t - cam_y, u);
+    if let Some((x, y)) = ring_point(g) {
+        ring(c, x, y, u);
     }
     if g.room.is_none() {
         crate::beasts::board_post(c, g.board.at.x * t - cam_x, g.board.at.y * t - cam_y, t);
@@ -328,26 +296,26 @@ pub fn game(c: &mut Canvas, g: &Game) {
     for b in &g.bubbles {
         let (x, y) = g.feet(b.who);
         // A speaker who went indoors or walked off the screen takes the bubble along.
-        let seen = (0..W).contains(&(x - cam_x)) && (0..H + t).contains(&(y - cam_y));
+        let seen = (v.x..v.x + v.w).contains(&(x - cam_x)) && (v.y..v.y + v.h + t).contains(&(y - cam_y));
         if seen && g.with_player(b.who) {
-            ui::bubble(c, x - cam_x, y - cam_y - t * 23 / 16, &b.text);
+            ui::bubble_in(c, crate::screen::tuple(v), x - cam_x, y - cam_y - t * 23 / 16, &b.text);
         }
     }
 
-    crate::portrait::corner(c, g);
-    header(c, g);
+    crate::bubbles::draw_talks(c, g, (cam_x, cam_y));
+    // The side's status says where, when and how the player is; its key strip (hints.rs)
+    // says which keys work now.
     if let Some((text, _)) = &g.toast {
-        toast(c, text);
+        toast(c, v, text);
     }
     if let Some(menu) = &g.offer {
         offers(c, g, menu.target, menu.cursor);
-    } else if g.target().is_some() {
-        hint(c, "Z act   Tab your things");
-    } else {
-        hint(c, "Tab your things");
     }
     if g.overlay {
         overlay(c, g);
+    }
+    if crate::windows::kind(g).is_none() {
+        crate::winter_view::draw(c, g);
     }
 }
 
@@ -361,39 +329,22 @@ fn lit_places(g: &Game) -> Vec<(i32, i32, i32, i32)> {
     g.sim.world().places.iter().filter(|p| p.indoor && awake(p)).map(|p| (p.corner.x, p.corner.y, p.width, p.height)).collect()
 }
 
-fn header(c: &mut Canvas, g: &Game) {
-    let now = g.sim.now();
-    let world = g.sim.world();
-    let text = format!(
-        "{}   day {}  {:02}:{:02}   health {}{}",
-        g.room_place().map_or(&world.name, |p| &world.place(p).name),
-        now.day() + 1,
-        now.hour(),
-        now.minute(),
-        g.soc.health[g.player.index()],
-        if g.pace > 1 { "  >>" } else { "" }
-    );
-    let width = c.text_width(&text, 1) + 16;
-    ui::panel(c, 4, 4, width, 18);
-    c.text(12, 9, &text, pal::INK, 1);
-}
-
-/// A line about what just happened, over the hint at the foot of the screen.
-fn toast(c: &mut Canvas, text: &str) {
-    let lines = ui::wrap(text, W - 64);
-    let width = lines.iter().map(|l| c.text_width(l, 1)).max().unwrap_or(0) + 16;
-    let h = lines.len() as i32 * 12 + 8;
-    let (x, y) = ((W - width) / 2, H - 34 - h);
-    ui::panel(c, x, y, width, h);
+/// A line about what just happened, over the hint at the foot of the world.
+fn toast(c: &mut Canvas, v: pane::Rect, text: &str) {
+    let (lines, (x, y, w, h)) = toast_layout(c, v, text);
+    ui::panel(c, x, y, w, h);
     for (i, l) in lines.iter().enumerate() {
         c.text(x + 8, y + 5 + i as i32 * 12, l, pal::INK, 1);
     }
 }
 
-fn hint(c: &mut Canvas, text: &str) {
-    let width = c.text_width(text, 1) + 16;
-    ui::panel(c, (W - width) / 2, H - 26, width, 18);
-    c.text((W - width) / 2 + 8, H - 21, text, pal::INK, 1);
+/// The toast's lines and its rectangle (x, y, w, h), centred at the foot of the world `v`.
+pub(crate) fn toast_layout(c: &Canvas, v: pane::Rect, text: &str) -> (Vec<String>, (i32, i32, i32, i32)) {
+    let lines = ui::wrap(text, v.w - 64);
+    let width = lines.iter().map(|l| c.text_width(l, 1)).max().unwrap_or(0) + 16;
+    let h = lines.len() as i32 * 12 + 8;
+    let rect = (v.x + (v.w - width) / 2, v.y + v.h - 34 - h, width, h);
+    (lines, rect)
 }
 
 fn activity(a: Activity) -> &'static str {
@@ -410,7 +361,8 @@ fn activity(a: Activity) -> &'static str {
 
 /// The developer's view of what the faces are meant to convey.
 fn overlay(c: &mut Canvas, g: &Game) {
-    let (x, y, w) = (W - 204, 28, 200);
+    let v = g.screen.world;
+    let (x, y, w) = (v.x + v.w - 204, v.y + 28, 200);
     ui::panel(c, x, y, w, 208);
     let mood = g.sim.mood();
     c.text(x + 8, y + 6, "town mood", pal::INK, 1);
@@ -490,6 +442,26 @@ fn standing(c: &mut Canvas, g: &Game, x: i32, y: i32, w: i32) {
 /// The sign over an overhearer: an ear, drawn in the accent colour.
 const EAR: [u8; 8] = [0x3C, 0x42, 0x5A, 0x4A, 0x0A, 0x12, 0x24, 0x18];
 
+/// Where the ring stands, in frame pixels: at the feet of a person, else at the tile of the
+/// target (of the open list of offers, else the nearest one in reach). The prompt is placed by it.
+pub(crate) fn ring_point(g: &Game) -> Option<(i32, i32)> {
+    let target = g.offer.as_ref().map(|m| m.target).or_else(|| g.target())?;
+    let (cam_x, cam_y) = g.camera();
+    let t = g.tile;
+    let at = match target {
+        Target::Person(who) => {
+            let (x, y) = g.feet(who);
+            return Some((x - cam_x, y - cam_y));
+        }
+        Target::Stall(at) => at,
+        Target::Store(id) | Target::Door(id) => g.sim.world().place(id).entry,
+        Target::Board => g.board.at,
+        Target::Beast(i) => g.beasts[i].at,
+        Target::Exit => g.room.as_ref().map(|r| r.door_tile())?,
+    };
+    Some((at.x * t + t / 2 - cam_x, at.y * t + t - cam_y))
+}
+
 /// A bracket on the ground around the feet of the target in reach.
 fn ring(c: &mut Canvas, x: i32, y: i32, u: i32) {
     let (hw, hh) = (6 * u, 2 * u);
@@ -517,12 +489,15 @@ pub(crate) fn offer_layout(g: &Game, target: Target) -> ((i32, i32, i32, i32), i
         _ => "Nobody keeps it now".to_string(),
     };
     let rows = g.offers(target).len() as i32;
-    let title = ui::wrap(&title, W - 80);
+    let v = g.screen.world;
+    let title = ui::wrap(&title, v.w - 80);
     let widest = title.iter().map(|l| l.chars().count() as i32 * 8).max().unwrap_or(0);
-    let w = widest.max("Give your meat to the stores".len() as i32 * 8 + 12).max(120) + 24;
+    let keys = crate::hints::words(&offer_keys(rows as usize));
+    let w = widest.max("Give your meat to the stores".len() as i32 * 8 + 12).max(keys.chars().count() as i32 * 8 - 4).max(120) + 24;
     let top = 12 + title.len() as i32 * 12;
     let h = top + rows * 14 + 14;
-    (((W - w) / 2, H - h - 8, w, h), top, title)
+    // The key strip (hints.rs) takes the foot of the world while it is shown.
+    ((v.x + (v.w - w) / 2, v.y + v.h - h - 8 - crate::hints::strip_height(g), w, h), top, title)
 }
 
 fn offers(c: &mut Canvas, g: &Game, target: Target, cursor: usize) {
@@ -539,7 +514,16 @@ fn offers(c: &mut Canvas, g: &Game, target: Target, cursor: usize) {
         }
         c.text(x + 22, row, offer.label(), pal::INK, 1);
     }
-    c.text(x + 10, y + h - 14, "Z choose  X back", pal::SHADE, 1);
+    c.text(x + 10, y + h - 14, &crate::hints::words(&offer_keys(list.len())), pal::SHADE, 1);
+}
+
+/// The keys of the list of offers, as (key, word): the words under its rows and the key
+/// strip (`hints::strip_pairs`) both come from here.
+pub(crate) const OFFER_KEYS: &[(&str, &str)] = &[("Arrows", "move"), ("E", "choose"), ("Esc", "back")];
+
+/// The keys of a list of `rows` offers: the arrows only when there are two rows to move between.
+pub(crate) fn offer_keys(rows: usize) -> Vec<(&'static str, &'static str)> {
+    OFFER_KEYS.iter().copied().filter(|(k, _)| *k != "Arrows" || rows >= 2).collect()
 }
 
 /// The developer's count of people inside each building, over its door.
@@ -549,134 +533,12 @@ fn counts(c: &mut Canvas, g: &Game, cam_x: i32, cam_y: i32) {
         let n = g.sim.bodies().iter().filter(|b| b.inside == Some(place.id)).count();
         let text = n.to_string();
         let (x, y) = (place.entry.x * t - cam_x + t / 2 - 8, place.entry.y * t - cam_y - 14);
-        if (-t..W).contains(&x) && (-t..H).contains(&y) {
+        let v = g.screen.world;
+        if (v.x - t..v.x + v.w).contains(&x) && (v.y - t..v.y + v.h).contains(&y) {
             ui::panel(c, x, y, c.text_width(&text, 1) + 8, 12);
             c.text(x + 4, y + 2, &text, pal::INK, 1);
         }
     }
-}
-
-/// Lines of text wrapped by words for a scale; none is cut.
-fn wrapped(text: &str, width: i32, scale: i32) -> Vec<String> {
-    ui::wrap(text, width / scale)
-}
-
-/// Their line in the talk: large when it fits in four rows, small otherwise,
-/// so that the whole of it shows. Gives the lines, the scale and the row step.
-pub(crate) fn their_line(text: &str) -> (Vec<String>, u32, i32) {
-    let big = wrapped(text, W - 80, 2);
-    if big.len() <= 4 {
-        return (big, 2, 20);
-    }
-    (wrapped(text, W - 80, 1), 1, 12)
-}
-
-/// The full-screen panel of a talk: the person large, their line, and the player's menu.
-fn talk_screen(c: &mut Canvas, g: &Game) {
-    let Some(conv) = &g.conv else { return };
-    let who = conv.who;
-    let person = g.sim.world().person(who);
-    c.clear(pal::SHADE);
-    ui::panel(c, 8, 8, W - 16, H - 16);
-
-    // The portrait: the map sprite at eight pixels a unit, with the face of their tension.
-    ui::panel(c, 24, 24, 136, 200);
-    c.fill(27, 27, 130, 194, pal::GRASS);
-    let expression = g.sim.tension(who).expression();
-    let f = figure(person.look, sim::Facing::Down, face(expression), 0);
-    sprite::person(c, 92, 214, 8, &f);
-    if let Some(rows) = mark(expression) {
-        ui::panel(c, 128, 30, 26, 26);
-        c.pattern(133, 35, &rows[..], 8, 2, pal::INK);
-    }
-
-    // Who they are and how the talk stands.
-    c.text(180, 30, &g.known.face_label(g.sim.world(), who), pal::INK, 2);
-    let met = g.soc.minds.relation(who, g.player).familiarity > 3;
-    let trade = g.known.get(who).and_then(|a| a.trade.as_ref()).filter(|_| g.known.recognised(who)).map_or(String::new(), |t| format!("{}  -  ", t.1));
-    let about = format!("{trade}{}", if met { "knows you" } else { "a stranger to them" });
-    c.text(180, 54, &about, pal::INK, 1);
-    let count = format!("exchange {} of 6", conv.talk.exchanges());
-    c.text(180, 68, &count, pal::SHADE, 1);
-    crate::things::player_badge(c, g, W - 76, 30);
-    let said = wrapped(&conv.said, W - 264, 1);
-    for (i, line) in said.iter().enumerate() {
-        c.text(180, 92 + i as i32 * 12, line, pal::SHADE, 1);
-    }
-    if !conv.overheard.is_empty() {
-        let names: Vec<String> = conv.overheard.iter().map(|&p| g.mind_names().seen(p)).collect();
-        let text = format!("Overheard by {}.", names.join(", "));
-        for (i, line) in wrapped(&text, W - 264, 1).iter().enumerate() {
-            c.text(180, 96 + (said.len() + i) as i32 * 12, line, pal::ACCENT, 1);
-        }
-    }
-
-    // Their line.
-    ui::panel(c, 24, 232, W - 48, 96);
-    let (lines, scale, step) = their_line(&conv.line);
-    for (i, line) in lines.iter().enumerate() {
-        c.text(40, 242 + i as i32 * step, line, pal::INK, scale);
-    }
-
-    composer(c, g);
-}
-
-/// The rows of the player's menu that show: each with its index, the pixel
-/// row it starts at and its wrapped lines. The window starts late enough for
-/// the cursor row to show.
-pub(crate) fn composer_rows(g: &Game) -> Vec<(usize, i32, Vec<String>)> {
-    let Some(conv) = &g.conv else { return Vec::new() };
-    let (y, w, h) = (336, W - 48, 128);
-    let cells: Vec<Vec<String>> = g.menu().iter().map(|r| wrapped(&r.label, w - 56, 2)).collect();
-    let height = |i: usize| cells[i].len().max(1) as i32 * 16 + 4;
-    let budget = h - 24 - 18;
-    let mut first = 0;
-    while first < conv.cursor && (first..=conv.cursor).map(height).sum::<i32>() > budget {
-        first += 1;
-    }
-    let mut out = Vec::new();
-    let mut ry = y + 24;
-    for (i, cell) in cells.iter().enumerate().skip(first) {
-        if ry + height(i) > y + 24 + budget {
-            break;
-        }
-        out.push((i, ry, cell.clone()));
-        ry += height(i);
-    }
-    out
-}
-
-/// The player's menu: where the choice stands, a window of rows, and the keys.
-fn composer(c: &mut Canvas, g: &Game) {
-    let Some(conv) = &g.conv else { return };
-    let (x, y, w, h) = (24, 336, W - 48, 128);
-    ui::panel(c, x, y, w, h);
-    let title = match conv.stage {
-        Stage::Group => "You:".to_string(),
-        Stage::Act => format!("You: {} ...", crate::converse::GROUPS[conv.group].0.to_lowercase()),
-        Stage::Topic => format!("You: {} ... about what?", conv.act.name()),
-        Stage::Tone => format!("You: {} ... how?", conv.act.name()),
-        Stage::Over => "The talk is over.".to_string(),
-        Stage::Wares => format!("You have {} coins. Buy or sell:", g.soc.goods[g.player.index()].coins),
-        Stage::Bid => conv.deal.map_or(String::new(), |d| format!("You: the {} ... for how much?", d.item.name())),
-    };
-    c.text(x + 12, y + 8, &title, pal::INK, 1);
-    let rows = g.menu();
-    for (i, ry, cell) in composer_rows(g) {
-        let height = cell.len().max(1) as i32 * 16 + 4;
-        if i == conv.cursor {
-            c.fill(x + 8, ry - 2, w - 16, height - 1, pal::ACCENT);
-            c.text(x + 16, ry, ">", pal::PAPER, 2);
-        }
-        for (k, line) in cell.iter().enumerate() {
-            c.text(x + 40, ry + k as i32 * 16, line, if i == conv.cursor { pal::PAPER } else { pal::INK }, 2);
-        }
-    }
-    if rows.len() > 1 {
-        let more = format!("{}/{}", conv.cursor + 1, rows.len());
-        c.text(x + w - 12 - c.text_width(&more, 1), y + 8, &more, pal::SHADE, 1);
-    }
-    c.text(x + 12, y + h - 14, "Up/Down choose   Z confirm   X back", pal::SHADE, 1);
 }
 
 #[cfg(test)]
@@ -709,6 +571,12 @@ mod tests {
     }
 
     #[test]
+    fn a_sign_seen_in_the_first_frames_is_full_size() {
+        assert!(matches!(track(901, 1, 0), Some((1, 8..=9))));
+        assert!(matches!(track(902, 1, 40), Some((1, 8..=9))));
+    }
+
+    #[test]
     fn people_breathe_out_of_step_and_walkers_cycle() {
         let base = figure(Look::default(), sim::Facing::Down, Face::Neutral, 0);
         let dips: Vec<Vec<u8>> = (0..4).map(|who| (0..200).map(|a| alive(base, a, who).dip).collect()).collect();
@@ -723,7 +591,7 @@ mod tests {
     #[test]
     #[ignore]
     fn write_the_strip_of_signs() {
-        let mut fr = Frame::new();
+        let mut fr = Frame::new(640, 480);
         pal::apply(&pal::PALETTES[0], &mut fr);
         let mut c = Canvas::new(&mut fr);
         c.clear(pal::GRASS);

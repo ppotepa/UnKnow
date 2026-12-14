@@ -1,0 +1,22 @@
+# Route A of the UI study (docs/ui-study.md): egui drawn by a software rasteriser into RGBA,
+# then fitted to the game's 64-colour palette. Not part of the game; outside the workspace.
+[package]
+name = "ui-egui"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+platform = { path = "../../crates/platform" }
+present = { path = "../../crates/present" }
+egui = { version = "0.34", default-features = false, features = ["default_fonts"] }
+egui_software_backend = { version = "0.0.3", default-features = false, features = ["std"] }
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

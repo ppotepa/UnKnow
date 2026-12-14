@@ -272,7 +272,7 @@ fn a_talk_never_passes_six_exchanges() {
     assert!(held <= 6 && talk.over());
 }
 
-use world::items::Item;
+use world::items::{Holdings, Item};
 
 /// Edda keeps two coats; the buyer holds 50 coins.
 fn shop() -> Society {
@@ -307,6 +307,119 @@ fn a_purchase_moves_the_coins_and_the_item_the_same_way_twice() {
     assert_eq!((mine.count(Item::Coat), mine.coins), (1, 50 - price));
     assert_eq!((hers.count(Item::Coat), hers.coins), (1, price));
     assert_eq!(run_once().0, hash);
+}
+
+/// Runs a bargain through the public talk entry point.
+fn exchange_deal(soc: &mut Society, deal: Deal) -> Exchange {
+    let mut t = calm(soc.people.len());
+    let mut moment = Moment { now: NOW, seed: 7, mood: Tension::ZERO, place: PlaceId(0), tension: &mut t, near: &[], deal: Some(deal) };
+    soc.exchange(&mut Rules, &mut Talk::new(), mv(Act::Offer, Tone::Plain, None), &mut moment).unwrap()
+}
+
+#[test]
+fn public_exchange_rejects_a_buyer_who_cannot_pay() {
+    let mut soc = society(3);
+    soc.goods[EDDA.index()].add(Item::Bread, 1);
+    let before_seller = soc.goods[EDDA.index()];
+    let deal = Deal { seller: EDDA, buyer: YOU, item: Item::Bread, count: 1, coins: 20 };
+    let ex = exchange_deal(&mut soc, deal);
+    assert_eq!(ex.reply().map(|r| r.0), Some(Act::Refuse));
+    assert_eq!(soc.goods[EDDA.index()], before_seller);
+    assert_eq!(soc.goods[YOU.index()], Holdings::default());
+    assert!(ex.done.iter().filter(|d| matches!(d.op, Op::Give { .. } | Op::Pay { .. })).all(|d| d.note == Note::Dropped));
+}
+
+#[test]
+fn public_exchange_rejects_missing_stock_without_transfer() {
+    let mut soc = society(3);
+    soc.goods[YOU.index()].coins = 50;
+    let deal = Deal { seller: EDDA, buyer: YOU, item: Item::Bread, count: 1, coins: 20 };
+    let ex = exchange_deal(&mut soc, deal);
+    assert_eq!(ex.reply().map(|r| r.0), Some(Act::Refuse));
+    assert_eq!(soc.goods[YOU.index()].coins, 50);
+    assert_eq!(soc.goods[EDDA.index()].coins, 0);
+    assert_eq!(soc.goods[YOU.index()].count(Item::Bread), 0);
+    assert_eq!(soc.goods[EDDA.index()].count(Item::Bread), 0);
+}
+
+#[test]
+fn public_exchange_rejects_an_invalid_or_full_destination() {
+    let mut full = society(3);
+    full.goods[EDDA.index()].add(Item::Bread, 1);
+    full.goods[YOU.index()].coins = 50;
+    full.goods[YOU.index()].counts[Item::Bread as usize] = u16::MAX;
+    let before = full.goods.clone();
+    let deal = Deal { seller: EDDA, buyer: YOU, item: Item::Bread, count: 1, coins: 20 };
+    let ex = exchange_deal(&mut full, deal);
+    assert_eq!(ex.reply().map(|r| r.0), Some(Act::Refuse));
+    assert_eq!(full.goods, before);
+
+    let mut invalid = society(3);
+    invalid.goods[EDDA.index()].add(Item::Bread, 1);
+    invalid.goods[YOU.index()].coins = 50;
+    let before = invalid.goods.clone();
+    let deal = Deal { seller: EDDA, buyer: PersonId(99), item: Item::Bread, count: 1, coins: 20 };
+    let ex = exchange_deal(&mut invalid, deal);
+    assert_eq!(ex.reply().map(|r| r.0), Some(Act::Refuse));
+    assert_eq!(invalid.goods, before);
+}
+
+#[test]
+fn public_exchange_moves_goods_and_money_once() {
+    let mut soc = society(3);
+    soc.goods[EDDA.index()].add(Item::Bread, 2);
+    soc.goods[YOU.index()].coins = 50;
+    let deal = Deal { seller: EDDA, buyer: YOU, item: Item::Bread, count: 1, coins: 20 };
+    let ex = exchange_deal(&mut soc, deal);
+    assert_eq!(ex.reply().map(|r| r.0), Some(Act::Accept));
+    assert_eq!((soc.goods[EDDA.index()].count(Item::Bread), soc.goods[EDDA.index()].coins), (1, 20));
+    assert_eq!((soc.goods[YOU.index()].count(Item::Bread), soc.goods[YOU.index()].coins), (1, 30));
+}
+
+#[test]
+fn a_deal_cannot_be_interleaved_with_another_payment_or_duplicated() {
+    let deal = Deal { seller: EDDA, buyer: YOU, item: Item::Bread, count: 1, coins: 20 };
+    let run = |ops: &[Op]| {
+        let mut soc = society(3);
+        soc.goods[EDDA.index()].add(Item::Bread, 1);
+        soc.goods[YOU.index()].coins = 50;
+        let offer = Move { actor: EDDA, target: YOU, act: Act::Offer, tone: Tone::Plain, topic: None };
+        let mut tension = calm(3);
+        let mut s = facing(&soc, YOU, offer, Outcome::Yields, &mut tension);
+        s.deal = Some(deal);
+        let done = apply(ops, &s, &mut soc.book(&mut tension), NOW);
+        (soc, done)
+    };
+    let transaction = Op::Give { from: EDDA, to: YOU, item: Item::Bread, n: 1 };
+    let payment = Op::Pay { from: YOU, to: EDDA, n: 20 };
+    let theft = Op::Pay { from: YOU, to: TOM, n: 50 };
+    let accept = Op::Say { act: Act::Accept, tone: Tone::Plain, topic: None };
+
+    let (soc, done) = run(&[transaction, theft, payment, accept]);
+    assert_eq!(soc.goods[YOU.index()].coins, 50);
+    assert_eq!(soc.goods[TOM.index()].coins, 0);
+    assert_eq!(soc.goods[YOU.index()].count(Item::Bread), 0);
+    assert_eq!(soc.goods[EDDA.index()].count(Item::Bread), 1);
+    assert!(done.iter().filter(|d| matches!(d.op, Op::Give { .. } | Op::Pay { .. })).all(|d| d.note == Note::Dropped));
+    assert!(done.iter().any(|d| d.op == Op::Say { act: Act::Refuse, tone: Tone::Plain, topic: None }));
+
+    let (soc, done) = run(&[transaction, transaction, payment, accept]);
+    assert_eq!(soc.goods[YOU.index()].coins, 50);
+    assert_eq!(soc.goods[YOU.index()].count(Item::Bread), 0);
+    assert_eq!(soc.goods[EDDA.index()].count(Item::Bread), 1);
+    assert!(done.iter().filter(|d| matches!(d.op, Op::Give { .. } | Op::Pay { .. })).all(|d| d.note == Note::Dropped));
+}
+
+#[test]
+fn ordinary_gifts_still_apply_outside_a_deal() {
+    let mut soc = society(3);
+    soc.goods[YOU.index()].add(Item::Hide, 1);
+    let mut tension = calm(3);
+    let mut moment = Moment { now: NOW, seed: 1, mood: Tension::ZERO, place: PlaceId(0), tension: &mut tension, near: &[], deal: None };
+    let done = soc.alone(YOU, &[Op::Give { from: YOU, to: EDDA, item: Item::Hide, n: 1 }], &mut moment);
+    assert_eq!(done[0].note, Note::Done);
+    assert_eq!(soc.goods[YOU.index()].count(Item::Hide), 0);
+    assert_eq!(soc.goods[EDDA.index()].count(Item::Hide), 1);
 }
 
 #[test]
@@ -374,7 +487,7 @@ fn the_past_lies_before_today() {
 }
 
 fn town(seed: u64) -> Society {
-    let world = genesis::generate(&world::Params { seed, size: 44, people: 16 });
+    let world = genesis::generate(&world::Params { seed, size: 44, people: 16, ..world::Params::default() });
     Society::from_world(&world, persona(50), GameTime(40 * GameTime::DAY + 12 * GameTime::HOUR))
 }
 
@@ -511,12 +624,11 @@ fn the_spelling_holds_what_rules_reads_and_nothing_else() {
     let line = s.spell(&N);
     assert!(!line.contains('\n') && line.starts_with("SIT edda "), "{line}");
     assert!(line.contains("standing(you):") && line.contains("move:tell") && line.contains("topic:steal(agent:tom patient:ada thing:4-coins place:at(p1) time:d0)"), "{line}");
-    // Fields Rules does not read leave the line alone.
+    // Fields Rules does not read leave the readable policy fields alone.
     let mut same = s.clone();
     same.sheet = Sheet::new([9; 7], [Skill::Grit, Skill::Lore, Skill::Guile]);
     same.view = 33;
     same.weight = Weight { power: 5, resistance: 9 };
-    same.mv.tone = Tone::Sly;
     same.toward.familiarity = 3;
     assert_eq!(same.spell(&N), line);
     // Each field it does read changes it.
@@ -549,6 +661,125 @@ fn the_spelling_holds_what_rules_reads_and_nothing_else() {
         let mut t = s.clone();
         edit(&mut t);
         assert_ne!(t.spell(&N), line, "edit {i}");
+    }
+}
+
+#[test]
+fn versioned_policy_records_keep_tone_levers_ids_and_phase() {
+    let soc = society(3);
+    let plain_move = mv(Act::Ask, Tone::Plain, Some(theft(TOM)));
+    let warm_move = mv(Act::Ask, Tone::Warm, Some(theft(TOM)));
+    let plain = facing(&soc, EDDA, plain_move, Outcome::Yields, &mut calm(3));
+    let warm = facing(&soc, EDDA, warm_move, Outcome::Yields, &mut calm(3));
+    let plain_ops = Rules.decide(&plain);
+    let warm_ops = Rules.decide(&warm);
+    let p = record_phase(&plain, &N, &plain_ops, RecordPhase::Decide);
+    let w = record_phase(&warm, &N, &warm_ops, RecordPhase::Decide);
+    assert_ne!(p, w);
+    assert!(p.contains("P1|phase=decide|me=1|actor=0|target=1"));
+    assert!(p.contains("tone:plain levers:"));
+    assert!(w.contains("tone:warm levers:"));
+    let (decoded, phase, recorded_ops) = decode_record_phase(&p).unwrap();
+    assert_eq!(decoded, plain);
+    assert_eq!(phase, RecordPhase::Decide);
+    assert_eq!(recorded_ops, plain_ops);
+    assert_eq!(replay_record_phase(&p), Some(plain_ops));
+    let (decoded_warm, _, _) = decode_record_phase(&w).unwrap();
+    assert_eq!(decoded_warm, warm);
+    assert_eq!(replay_record_phase(&w), Some(warm_ops));
+
+    let mut speaker = plain.clone();
+    speaker.me = speaker.mv.actor;
+    let react_a_ops = Rules.react(&speaker, Some(Act::Tell));
+    let react_b_ops = Rules.react(&speaker, Some(Act::Refuse));
+    let react_a = record_phase(&speaker, &N, &react_a_ops, RecordPhase::React(Some(Act::Tell)));
+    let react_b = record_phase(&speaker, &N, &react_b_ops, RecordPhase::React(Some(Act::Refuse)));
+    assert_ne!(react_a, react_b);
+    assert!(react_a.contains("P1|phase=react:"));
+    assert_eq!(replay_record_phase(&react_a), Some(react_a_ops));
+    assert_eq!(replay_record_phase(&react_b), Some(react_b_ops));
+    assert!(decode_record_phase(&p.replace("P1|", "P2|" )).is_none());
+    assert!(decode_record_phase(&format!("{p}{p}")).is_none());
+    let raw = p.lines().find(|line| line.starts_with("P1|")).unwrap();
+    let bad_warmth = raw.replace(&format!("|warmth={}|", plain.temperament.warmth.0), &format!("|warmth={}|", plain.temperament.warmth.0.wrapping_add(1)));
+    assert!(decode_record_phase(&bad_warmth).is_none());
+    assert!(decode_record_phase(&raw.replace("|ops=", "|unknown=0|ops=")).is_none());
+    assert!(decode_record_phase(&raw.replace("|me=1|", "|me=01|")).is_none());
+    assert!(decode_record_phase(&raw.replace(&format!("|rank={}|", plain.rank), "|rank=255|")).is_none());
+    assert!(decode_record_phase(&raw.replace("|levers=", "|levers=99," )).is_none());
+    assert!(decode_record_phase(&raw.replace("|sheet=5,5,5,5,5,5,5;", "|sheet=99,5,5,5,5,5,5;" )).is_none());
+    let toward = plain.toward;
+    assert!(decode_record_phase(&raw.replace(&format!("|toward={},{},{}|", toward.familiarity, toward.liking, toward.trust), "|toward=101,0,0|")).is_none());
+    assert!(decode_record_phase(&raw.replace("|actor=0|target=1|", "|actor=1|target=1|")).is_none());
+    assert!(decode_record_phase(&raw.replace("|ops=", "|ops=99")).is_none());
+}
+
+#[test]
+fn every_operation_and_enum_tag_roundtrips_losslessly() {
+    let soc = society(3);
+    let move_ = mv(Act::Ask, Tone::Warm, Some(theft(TOM)));
+    let s = facing(&soc, EDDA, move_, Outcome::Yields, &mut calm(3));
+    let c = theft(TOM);
+    let mut ops = vec![
+        Op::Say { act: Act::Vouch, tone: Tone::Sly, topic: Some(c) },
+        Op::Tell { from: EDDA, to: YOU, claim: c },
+        Op::Believe { who: EDDA, claim: c, by: -30 },
+        Op::Relate { from: EDDA, to: YOU, bond: Bond::Trust, by: 20 },
+        Op::Tense { who: EDDA, strand: Strand::Suspicion, by: -15 },
+        Op::Rumour { claim: c, by: 12 },
+        Op::Remember { who: EDDA, claim: c },
+        Op::End,
+        Op::Give { from: EDDA, to: YOU, item: Item::Bread, n: 1 },
+        Op::Pay { from: YOU, to: EDDA, n: 4 },
+        Op::Use { who: EDDA, item: Item::Draught },
+        Op::Practise { who: EDDA, skill: Skill::Charm },
+        Op::Wound { who: EDDA, by: 40 },
+        Op::Take { who: EDDA, item: Item::Meat, n: 4 },
+        Op::Store { from: EDDA, item: Item::Hide, n: 2 },
+    ];
+    for bond in [Bond::Familiarity, Bond::Liking, Bond::Trust] {
+        ops.push(Op::Relate { from: EDDA, to: YOU, bond, by: 1 });
+    }
+    for strand in [Strand::Anxiety, Strand::Irritability, Strand::Suspicion] {
+        ops.push(Op::Tense { who: EDDA, strand, by: 1 });
+    }
+    for item in Item::ALL { ops.push(Op::Use { who: EDDA, item }); }
+    for skill in Skill::ALL { ops.push(Op::Practise { who: EDDA, skill }); }
+    let line = record_phase(&s, &N, &ops, RecordPhase::Decide);
+    let (_, _, decoded) = decode_record_phase(&line).unwrap();
+    assert_eq!(decoded, ops);
+
+    for (i, act) in Act::ALL.into_iter().enumerate() { assert_eq!(act as usize, i); }
+    for (i, item) in Item::ALL.into_iter().enumerate() { assert_eq!(item as usize, i); }
+    for (i, skill) in Skill::ALL.into_iter().enumerate() { assert_eq!(skill as usize, i); }
+    for (i, evidence) in [Evidence::Hearsay, Evidence::Told, Evidence::Witnessed, Evidence::Own].into_iter().enumerate() { assert_eq!(evidence as usize, i); }
+    for (i, tone) in [Tone::Plain, Tone::Warm, Tone::Firm, Tone::Sly].into_iter().enumerate() { assert_eq!(tone as usize, i); }
+    for (i, outcome) in [Outcome::Yields, Outcome::Partly, Outcome::Holds, Outcome::Hardens].into_iter().enumerate() { assert_eq!(outcome as usize, i); }
+    for (i, bond) in [Bond::Familiarity, Bond::Liking, Bond::Trust].into_iter().enumerate() { assert_eq!(bond as usize, i); }
+    for (i, strand) in [Strand::Anxiety, Strand::Irritability, Strand::Suspicion].into_iter().enumerate() { assert_eq!(strand as usize, i); }
+    for act in Act::ALL {
+        for tone in [Tone::Plain, Tone::Warm, Tone::Firm, Tone::Sly] {
+            let mut input = s.clone();
+            input.mv.act = act;
+            input.mv.tone = tone;
+            input.reading = read(&input.mv, false, 0);
+            let encoded = record_phase(&input, &N, &[], RecordPhase::Decide);
+            assert_eq!(decode_record_phase(&encoded).unwrap().0, input, "act={act:?} tone={tone:?}");
+        }
+    }
+    for outcome in [Outcome::Yields, Outcome::Partly, Outcome::Holds, Outcome::Hardens] {
+        let mut input = s.clone();
+        input.outcome = outcome;
+        let encoded = record_phase(&input, &N, &[], RecordPhase::Decide);
+        assert_eq!(decode_record_phase(&encoded).unwrap().0, input);
+    }
+    for evidence in [Evidence::Hearsay, Evidence::Told, Evidence::Witnessed, Evidence::Own] {
+        let mut input = s.clone();
+        let mut belief = saw(c);
+        belief.evidence = evidence;
+        input.bears.push(belief);
+        let encoded = record_phase(&input, &N, &[], RecordPhase::Decide);
+        assert_eq!(decode_record_phase(&encoded).unwrap().0, input);
     }
 }
 

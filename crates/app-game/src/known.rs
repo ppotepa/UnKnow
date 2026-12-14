@@ -4,7 +4,7 @@
 //! the trade) keeps how and when it was learnt, for the book's people section.
 
 use crate::game::Game;
-use kernel::PersonId;
+use kernel::{Hash64, PersonId};
 use std::collections::BTreeMap;
 use world::{Frame, Mode, Ref, World};
 
@@ -50,6 +50,18 @@ pub struct Fact {
     pub day: u32,
 }
 
+fn hash_fact(h: &mut Hash64, fact: Option<Fact>) {
+    let Some(fact) = fact else { h.u8(0); return };
+    match fact.how {
+        How::Seen => { h.u8(1); }
+        How::Greeted => { h.u8(2); }
+        How::Told(who) => { h.u8(3).u32(who.0); }
+        How::Board => { h.u8(4); }
+        How::Overheard => { h.u8(5); }
+    }
+    h.u32(fact.day);
+}
+
 /// What the player knows of one person.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct Acquaintance {
@@ -70,6 +82,19 @@ pub struct Known {
 }
 
 impl Known {
+    pub(crate) fn hash_into(&self, h: &mut Hash64) {
+        h.u32(self.people.len() as u32);
+        for (&who, a) in &self.people {
+            h.u32(who.0).u8(u8::from(a.linked));
+            hash_fact(h, a.face);
+            hash_fact(h, a.name);
+            hash_fact(h, a.trade.as_ref().map(|(fact, _)| *fact));
+            if let Some((_, trade)) = &a.trade {
+                h.u32(trade.len() as u32).bytes(trade.as_bytes());
+            }
+        }
+    }
+
     /// What is known of one person, if anything.
     pub fn get(&self, who: PersonId) -> Option<&Acquaintance> {
         self.people.get(&who)
@@ -118,10 +143,12 @@ impl Known {
         }
     }
 
-    /// What can be seen of a person without a name: their work, or nothing.
-    pub fn describe(&self, who: PersonId) -> String {
-        match self.get(who).and_then(|a| a.trade.as_ref()) {
-            Some((_, word)) => format!("a {word}"),
+    /// What can be seen of a person without a name: their build, age, hair and
+    /// colours, and their work once it was seen ("a grey-haired smith in purple").
+    pub fn describe(&self, world: &World, who: PersonId) -> String {
+        let trade = self.get(who).and_then(|a| a.trade.as_ref()).map(|(_, word)| word.as_str());
+        match world.people.get(who.index()) {
+            Some(p) => crate::looks::describe(p.look, p.age, trade),
             None => "a stranger".to_string(),
         }
     }
@@ -130,7 +157,7 @@ impl Known {
     pub fn face_label(&self, world: &World, who: PersonId) -> String {
         match world.people.get(who.index()) {
             Some(p) if self.recognised(who) => p.name.clone(),
-            _ => self.describe(who),
+            _ => self.describe(world, who),
         }
     }
 
@@ -160,16 +187,11 @@ pub fn persons_of(f: &Frame) -> Vec<PersonId> {
     refs.into_iter().filter_map(|r| if let Ref::Person(p) = r { Some(p) } else { None }).collect()
 }
 
-/// True when `word` stands in `text` as a word of its own.
-fn has_word(text: &str, word: &str) -> bool {
-    text.split(|c: char| !c.is_alphabetic()).any(|w| w == word)
-}
-
 impl Game {
-    /// Brings what the player knows up to date with what they see and hold:
-    /// faces within reach, trades seen at work, names in the beliefs they were
-    /// told, and every name on the board while it is read. Cheap; called each frame.
+    /// Learns faces within reach and trades seen at work. Speech and notices
+    /// supply their own named references when heard or read.
     pub(crate) fn refresh_known(&mut self) {
+        if !self.observing { return; }
         let day = self.sim.now().day() as u32;
         let here = self.player_tile();
         for i in 0..self.player.index() {
@@ -177,24 +199,6 @@ impl Game {
             if self.with_player(who) && self.tile_of(who).steps_to(here) <= FACE_REACH {
                 self.known.met(who, day);
                 self.see_trade(who, day);
-            }
-        }
-        let told: Vec<(PersonId, How)> = self
-            .soc
-            .minds
-            .beliefs(self.player)
-            .iter()
-            .filter(|b| matches!(b.evidence, world::Evidence::Told | world::Evidence::Hearsay))
-            .flat_map(|b| persons_of(&b.claim).into_iter().map(move |p| (p, b.teller.map_or(How::Board, How::Told))))
-            .filter(|(p, _)| p.index() < self.player.index())
-            .collect();
-        for (p, how) in told {
-            self.known.hear_name(p, how, day);
-        }
-        if self.reading.is_some() {
-            let texts: Vec<String> = self.board.notes.iter().map(|n| n.text.clone()).collect();
-            for text in texts {
-                self.hear_text(&text, How::Board, false);
             }
         }
     }
@@ -216,28 +220,28 @@ impl Game {
         }
     }
 
-    /// The player hears or reads `text`: each name in it becomes a name known.
-    /// When `point` is set, the text is a telling that points out those who
-    /// stand in sight, and their faces are tied to the names.
-    pub(crate) fn hear_text(&mut self, text: &str, how: How, point: bool) {
+    /// The player hears or reads an explicit name. A telling that points out
+    /// someone nearby also ties their face to the name.
+    pub(crate) fn hear_name(&mut self, who: PersonId, how: How, point: bool) {
+        if !self.observing || who.index() >= self.player.index() { return; }
         let day = self.sim.now().day() as u32;
-        let here = self.player_tile();
-        let world = self.sim.world();
-        let firsts: Vec<&str> = world.people.iter().map(|p| p.name.split(' ').next().unwrap_or("")).collect();
-        let mut found = Vec::new();
-        for (i, p) in world.people.iter().enumerate() {
-            let first = firsts[i];
-            let unique = firsts.iter().filter(|f| **f == first).count() == 1;
-            if has_word(text, first) && (unique || text.contains(&p.name)) {
-                found.push(PersonId(i as u32));
-            }
+        if point && self.with_player(who) && self.tile_of(who).steps_to(self.player_tile()) <= POINT_REACH {
+            self.known.introduce(who, how, day);
+        } else {
+            self.known.hear_name(who, how, day);
         }
-        for who in found {
-            if point && self.with_player(who) && self.tile_of(who).steps_to(here) <= POINT_REACH {
-                self.known.introduce(who, how, day);
-            } else {
-                self.known.hear_name(who, how, day);
-            }
+    }
+
+    pub(crate) fn hear_claim(&mut self, claim: &Frame, how: How, point: bool) {
+        for who in persons_of(claim) {
+            self.hear_name(who, how, point);
+        }
+    }
+
+    /// Direct participants are addressed by pronouns in speech.
+    pub(crate) fn hear_spoken_claim(&mut self, claim: &Frame, speaker: PersonId, listener: PersonId, how: How, point: bool) {
+        for who in persons_of(claim).into_iter().filter(|&p| p != speaker && p != listener) {
+            self.hear_name(who, how, point);
         }
     }
 
@@ -273,9 +277,4 @@ mod tests {
         assert_eq!(k.get(PersonId(2)).unwrap().name.unwrap().how, How::Overheard);
     }
 
-    #[test]
-    fn words_match_whole_words_only() {
-        assert!(has_word("Edda said hello.", "Edda"));
-        assert!(!has_word("Eddard said hello.", "Edda"));
-    }
 }

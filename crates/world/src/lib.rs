@@ -14,11 +14,23 @@ pub struct Params {
     pub size: u16,
     /// How many people live in the locality.
     pub people: u16,
+    /// Which authored world to generate.
+    pub scenario: Scenario,
+}
+
+/// Which world a generation makes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Scenario {
+    /// The ordinary town.
+    #[default]
+    Town,
+    /// A town and a hamlet with a forest band between them: *The Road to Somewhere*.
+    Road,
 }
 
 impl Default for Params {
     fn default() -> Self {
-        Params { seed: 1, size: 96, people: 30 }
+        Params { seed: 1, size: 96, people: 30, scenario: Scenario::Town }
     }
 }
 
@@ -389,8 +401,11 @@ mod tests {
 }
 
 pub mod items;
+pub mod rooms;
 pub mod sheet;
 pub mod social;
+pub mod terrain;
+pub mod things;
 pub use sheet::{Attribute, Sheet, Skill};
 pub use social::{beast, kind_code, kind_word, About, Belief, Deed, Evidence, Feeling, Relation};
 pub use lingua::{Frame, Mode, Names, Ref, Role, Thing, Verb, When, Where};
