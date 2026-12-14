@@ -33,6 +33,23 @@ use world::Params;
 /// Real microseconds per simulation step (60 steps a second).
 const STEP_MICROS: u64 = 16_667;
 
+/// The palette setting that follows the hour of the game.
+const AUTO: usize = usize::MAX;
+
+/// The palette in use for a setting: the one chosen by hand, or the one of the hour.
+fn palette_for(setting: usize, game: &Game) -> usize {
+    if setting == AUTO { present::palette::for_hour(game.sim.now().hour()) } else { setting }
+}
+
+/// The next setting when the palette key is pressed: each palette in turn, then back to the hour.
+fn next_setting(setting: usize) -> usize {
+    match setting {
+        AUTO => 0,
+        n if n + 1 >= PALETTES.len() => AUTO,
+        n => n + 1,
+    }
+}
+
 /// Options read from the command line.
 struct Options {
     seed: u64,
@@ -40,7 +57,7 @@ struct Options {
     tile: i32,
     /// Stop after this many frames. Zero means run until closed.
     frames: u64,
-    /// Palette to start with.
+    /// Palette to start with, or `AUTO` to follow the hour of the game.
     palette: usize,
     /// Write one frame to this file and exit, without opening a window.
     shot: Option<String>,
@@ -74,7 +91,7 @@ fn options() -> Options {
         scale: 2,
         tile: 32,
         frames: 0,
-        palette: 0,
+        palette: AUTO,
         shot: None,
         size: 44,
         people: 16,
@@ -305,8 +322,8 @@ fn play(o: &Options) -> Game {
 #[cfg_attr(not(windows), allow(dead_code))]
 fn shoot(o: &Options, path: &str) -> bool {
     let mut frame = Frame::new();
-    apply(&PALETTES[o.palette], &mut frame);
     let mut game = play(o);
+    apply(&PALETTES[palette_for(o.palette, &game)], &mut frame);
     game.overlay = o.dev || o.scale == 1;
     print_log(&mut game, o.dev);
     keep_records(&mut game, &o.record);
@@ -334,10 +351,11 @@ fn close_log(game: &mut Game, file: &mut Option<journal::LogFile>) {
 #[cfg_attr(not(windows), allow(dead_code))]
 fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn AudioSink>, o: &Options) {
     let mut frame = Frame::new();
-    let mut palette = o.palette;
-    apply(&PALETTES[palette], &mut frame);
+    let mut setting = o.palette;
     let path = log_path(o, true);
     let mut game = session(o, path.is_some());
+    let mut applied = palette_for(setting, &game);
+    apply(&PALETTES[applied], &mut frame);
     let mut file = path.as_deref().and_then(journal::LogFile::create);
     let mut events = Vec::new();
     let mut synth = Synth::new();
@@ -353,8 +371,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
                 InputEvent::Quit => return close_log(&mut game, &mut file),
                 InputEvent::ToggleFullscreen => window.toggle_fullscreen(),
                 InputEvent::Press(Key::Dev1) => {
-                    palette = (palette + 1) % PALETTES.len();
-                    apply(&PALETTES[palette], &mut frame);
+                    setting = next_setting(setting);
                 }
                 InputEvent::Press(Key::Run) => game.set_running(true),
                 InputEvent::Release(Key::Run) => game.set_running(false),
@@ -368,6 +385,11 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
         keep_records(&mut game, &o.record);
         if let Some(f) = file.as_mut() {
             f.keep(&game.journal, game.sim.now());
+        }
+        let want = palette_for(setting, &game);
+        if want != applied {
+            applied = want;
+            apply(&PALETTES[applied], &mut frame);
         }
         view::game(&mut Canvas::new(&mut frame), &game);
         window.present(&frame);

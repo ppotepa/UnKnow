@@ -1,27 +1,80 @@
-//! Who knows what: the belief store, witnessing a deed, telling, and finding
-//! a lie out (FOUNDATION 7.1, 7.4).
+//! Who knows what: the belief store, witnessing a deed, telling, finding a
+//! lie out, and knowing less (FOUNDATION 7.1, 7.4; decision 35).
+//!
+//! What is believed is a `Frame`. A person who holds an exact frame also holds
+//! every blurring of it. Two compatible fragments merge into one fuller
+//! belief. Knowing less is the frame with less exact roles: a bystander at the
+//! edge of hearing, news worn down in the telling and a memory fading with age
+//! all lower roles one step at a time.
 #![forbid(unsafe_code)]
 
-use kernel::{chance, stream, GameTime, Hash64, PersonId, PlaceId, Unit};
+use kernel::{chance, draw_below, stream, GameTime, Hash64, PersonId, Unit};
 use std::collections::BTreeMap;
-use world::{Belief, Claim, Deed, DeedKind, Evidence, Feeling, Relation};
+use world::{About, Belief, Deed, Evidence, Frame, Mode, Ref, Relation, Role, Verb, When, Where};
 
-/// Two claims that cannot both be true: the same deed with another doer or place,
-/// the same feeling slot with another feeling, the same incident slot with another kind.
-pub fn contradicts(a: &Claim, b: &Claim) -> bool {
-    match (*a, *b) {
-        (
-            Claim::Did { who: w1, what: k1, to: t1, place: p1, day: d1 },
-            Claim::Did { who: w2, what: k2, to: t2, place: p2, day: d2 },
-        ) => k1 == k2 && t1 == t2 && d1 == d2 && (w1 != w2 || p1 != p2),
-        (Claim::Feels { who: w1, feeling: f1, toward: t1 }, Claim::Feels { who: w2, feeling: f2, toward: t2 }) => {
-            w1 == w2 && t1 == t2 && f1 != f2
-        }
-        (Claim::Happened { what: k1, place: p1, day: d1 }, Claim::Happened { what: k2, place: p2, day: d2 }) => {
-            p1 == p2 && d1 == d2 && k1 != k2
-        }
-        _ => false,
+/// Separates the draws of knowing less from every other use of the talk stream.
+const BLUR: u64 = 0x424C_5552;
+/// A memory starts to blur after this many days, and loses one step every `FADE_EVERY` days.
+const FADE_FROM: u64 = 4;
+const FADE_EVERY: u64 = 2;
+
+/// Two frames that cannot both be so: what `Frame::contradicts` finds, and the
+/// game's own rules beside it. Of one exact victim on one day, two exact doers
+/// or two exact places of the same deed; two different feelings of one person
+/// toward another; two different incidents at one place on one day.
+pub fn contradicts(a: &Frame, b: &Frame) -> bool {
+    if a.contradicts(b) {
+        return true;
     }
+    if a.mode != Mode::Fact || b.mode != Mode::Fact {
+        return false;
+    }
+    rival_deeds(a, b) || rival_feelings(a, b) || rival_incidents(a, b)
+}
+
+fn rival_deeds(a: &Frame, b: &Frame) -> bool {
+    let victim = a.patient.is_exact() || a.patient == Ref::Town;
+    let same = a.verb == b.verb && a.is_deed() && b.is_deed() && a.patient == b.patient && victim;
+    let day = a.day().is_some() && a.day() == b.day();
+    let doers = matches!((a.agent, b.agent), (Ref::Person(x), Ref::Person(y)) if x != y);
+    let places = matches!((a.place, b.place), (Where::At(x), Where::At(y)) if x != y);
+    same && day && (doers || places)
+}
+
+fn rival_feelings(a: &Frame, b: &Frame) -> bool {
+    a.is_feeling() && b.is_feeling() && a.agent == b.agent && a.patient == b.patient && a.agent.is_exact() && a.patient.is_exact() && a.thing != b.thing
+}
+
+/// An incident names no person: a fright, a quarrel, a theft or a ruin by a beast.
+fn incident_like(f: &Frame) -> bool {
+    matches!(f.verb, Verb::Fright | Verb::Quarrel | Verb::Steal | Verb::Ruin) && f.doer().is_none() && f.done_to().is_none()
+}
+
+fn rival_incidents(a: &Frame, b: &Frame) -> bool {
+    let here = matches!(a.place, Where::At(_)) && a.place == b.place && a.day().is_some() && a.day() == b.day();
+    incident_like(a) && incident_like(b) && here && (a.verb != b.verb || a.agent != b.agent)
+}
+
+/// How many steps away a person with these Senses sees all of a deed: half
+/// as far in the dark, and half again when busy.
+pub fn reach(senses: u8, dark: bool, busy: bool) -> u32 {
+    let mut r = 2 + senses as u32;
+    if dark {
+        r /= 2;
+    }
+    if busy {
+        r /= 2;
+    }
+    r
+}
+
+/// Whose draw it is: the world's seed, the person, and a salt that tells
+/// this occasion from others.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Draw {
+    pub seed: u64,
+    pub who: PersonId,
+    pub salt: u64,
 }
 
 /// Someone near a deed, with how far away and how alert.
@@ -47,9 +100,9 @@ pub enum Heard {
 pub struct Told {
     /// How the listener took it.
     pub heard: Heard,
-    /// True when the listener did not hold the claim before and holds it now.
+    /// True when the listener did not hold the frame before and holds it now.
     pub new_belief: bool,
-    /// For `Doubted` and `Refuted`: the belief the listener already held that contradicts the claim.
+    /// For `Doubted` and `Refuted`: the belief the listener already held that contradicts the frame.
     pub contradicted: Option<Belief>,
 }
 
@@ -58,17 +111,31 @@ pub struct Told {
 pub struct Witnessed {
     /// Everyone who noticed, in ascending id order.
     pub seen: Vec<PersonId>,
-    /// Those of them who did not hold the claim before.
+    /// Those of them who did not hold the frame before.
     pub newly: Vec<PersonId>,
+    /// What each of them took in, in the order of `seen`: the whole deed, or
+    /// less of it from the edge of sight.
+    pub took: Vec<Frame>,
 }
 
-/// What `learn` did to the listener's store.
+/// What `learn` or `absorb` did to the listener's store.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Learnt {
-    /// A belief in a claim not held before.
+    /// A belief in a frame not held before.
     New,
-    /// A belief replaced one with the same claim; this was the old one.
+    /// A belief replaced one with the same frame; this was the old one.
     Replaced { old: Belief },
+    /// The frame merged with a fragment held before into one fuller belief;
+    /// this was the fragment.
+    Merged { old: Belief },
+}
+
+/// A memory that faded: the frame it was, and what is left (none when forgotten).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Faded {
+    pub who: PersonId,
+    pub was: Frame,
+    pub now: Option<Frame>,
 }
 
 /// Confidence in percent as raw `Unit` points.
@@ -85,24 +152,58 @@ fn unit(v: i32) -> Unit {
 pub struct Minds {
     beliefs: Vec<Vec<Belief>>,
     relations: BTreeMap<(PersonId, PersonId), Relation>,
+    /// The kind code of each person, for blurring a person to their kind.
+    kinds: Vec<u8>,
 }
 
 impl Minds {
     /// One mind for each id from 0 to `people - 1`. The player is a person like any other.
     pub fn new(people: usize) -> Minds {
-        Minds { beliefs: vec![Vec::new(); people], relations: BTreeMap::new() }
+        Minds { beliefs: vec![Vec::new(); people], relations: BTreeMap::new(), kinds: vec![0; people] }
     }
 
-    /// In a fixed order: sorted by claim.
+    /// Sets the kind of each person, indexed by id.
+    pub fn set_kinds(&mut self, kinds: &[u8]) {
+        for (slot, k) in self.kinds.iter_mut().zip(kinds) {
+            *slot = *k;
+        }
+    }
+
+    /// The kind code of a person; 0 when not known.
+    pub fn kind_of(&self, p: PersonId) -> u8 {
+        self.kinds.get(p.index()).copied().unwrap_or(0)
+    }
+
+    /// In a fixed order: sorted by frame.
     pub fn beliefs(&self, who: PersonId) -> &[Belief] {
         self.beliefs.get(who.index()).map_or(&[], |v| v.as_slice())
     }
 
-    pub fn holds(&self, who: PersonId, claim: &Claim) -> Option<&Belief> {
-        self.beliefs(who).iter().find(|b| b.claim == *claim)
+    /// True when `held` says what `f` says with equal or more detail, and every
+    /// kind `f` names is the kind of the person `held` names there.
+    pub fn fits(&self, held: &Frame, f: &Frame) -> bool {
+        held.covers(f) && self.kinds_agree(held, f)
     }
 
-    /// Stores a belief as it is, replacing one with the same claim. For genesis and tests.
+    fn kinds_agree(&self, a: &Frame, b: &Frame) -> bool {
+        let agree = |x: Ref, y: Ref| match (x, y) {
+            (Ref::Person(p), Ref::Kind(k)) | (Ref::Kind(k), Ref::Person(p)) => self.kind_of(p) == k,
+            _ => true,
+        };
+        agree(a.agent, b.agent) && agree(a.patient, b.patient)
+    }
+
+    /// The belief by which `who` holds `f`: the very frame, or failing that a
+    /// more exact one that covers it.
+    pub fn holds(&self, who: PersonId, f: &Frame) -> Option<&Belief> {
+        let list = self.beliefs(who);
+        match list.binary_search_by(|b| b.claim.cmp(f)) {
+            Ok(i) => Some(&list[i]),
+            Err(_) => list.iter().find(|b| self.fits(&b.claim, f)),
+        }
+    }
+
+    /// Stores a belief as it is, replacing one with the same frame. For genesis and tests.
     pub fn learn(&mut self, who: PersonId, belief: Belief) -> Learnt {
         let list = &mut self.beliefs[who.index()];
         match list.binary_search_by(|b| b.claim.cmp(&belief.claim)) {
@@ -118,8 +219,26 @@ impl Minds {
         }
     }
 
-    fn forget(&mut self, who: PersonId, claim: &Claim) {
-        self.beliefs[who.index()].retain(|b| b.claim != *claim);
+    /// Stores a new belief, merging it with a compatible fragment already held:
+    /// the two become one fuller frame, which keeps the stronger evidence and
+    /// the higher confidence of the two.
+    pub fn absorb(&mut self, who: PersonId, belief: Belief) -> Learnt {
+        let f = belief.claim;
+        let part = self.beliefs(who).iter().find(|b| b.claim != f && self.kinds_agree(&b.claim, &f) && b.claim.merge(&f).is_some()).copied();
+        let Some(old) = part else { return self.learn(who, belief) };
+        let mut whole = if old.evidence > belief.evidence { old } else { belief };
+        whole.claim = old.claim.merge(&f).unwrap_or(f);
+        whole.confidence = old.confidence.max(belief.confidence);
+        whole.worn = 0;
+        self.forget(who, &old.claim);
+        if self.holds(who, &whole.claim).is_none() {
+            self.learn(who, whole);
+        }
+        Learnt::Merged { old }
+    }
+
+    fn forget(&mut self, who: PersonId, f: &Frame) {
+        self.beliefs[who.index()].retain(|b| b.claim != *f);
     }
 
     /// How `from` stands toward `to`. `Relation::STRANGER` until something changes it.
@@ -138,50 +257,95 @@ impl Minds {
         self.relations.insert((from, to), new);
     }
 
-    fn own(claim: Claim, evidence: Evidence, confidence: Unit, now: GameTime) -> Belief {
-        Belief { claim, confidence, evidence, teller: None, via: None, hops: 0, acquired: now }
+    fn own(claim: Frame, evidence: Evidence, confidence: Unit, now: GameTime) -> Belief {
+        Belief { claim, confidence, evidence, teller: None, via: None, hops: 0, acquired: now, worn: 0 }
     }
+
+    // ---- knowing less ----
+
+    /// The frame with one role one step less exact, the role taken from
+    /// `order` from position `start` on: the first whose blurring changes the
+    /// frame. The frame itself when no role can lose more.
+    fn lower_one(&self, f: &Frame, start: usize, order: &[Role; 5], today: u32) -> Frame {
+        let kind_of = |p: PersonId| self.kind_of(p);
+        (0..5).map(|i| f.blur(order[(start + i) % 5], &kind_of, today)).find(|g| g != f).unwrap_or(*f)
+    }
+
+    /// The frame with `steps` single steps of detail lost, each on a role drawn by `d`.
+    pub fn lower(&self, f: &Frame, steps: u32, d: Draw, today: u32) -> Frame {
+        let mut g = *f;
+        for k in 0..steps as u64 {
+            let start = draw_below(d.seed, stream::TALK, d.who.0 as u64, BLUR + k, d.salt, 5) as usize;
+            g = self.lower_one(&g, start, &Role::ALL, today);
+        }
+        g
+    }
+
+    /// What reaches a person `over` steps beyond the distance at which they
+    /// catch everything: some roles lowered, how many by a draw that grows
+    /// with the distance and shrinks with sharp senses. Nothing is lost at 0.
+    pub fn muffled(&self, f: &Frame, over: u32, senses: u8, d: Draw, today: u32) -> Frame {
+        if over == 0 {
+            return *f;
+        }
+        let drawn = draw_below(d.seed, stream::TALK, d.who.0 as u64, BLUR, d.salt, over + 2);
+        let steps = drawn.saturating_sub(senses as u32 / 4);
+        self.lower(f, steps, d, today)
+    }
+
+    /// What a teller with these Wits passes on: now and then one step of one
+    /// role lost, more often from a dull teller (from 40% at Wits 0 to 4% at 9).
+    pub fn worn_in_telling(&self, f: &Frame, wits: u8, d: Draw, today: u32) -> Frame {
+        let p = 40u8.saturating_sub(wits.min(9) * 4);
+        if chance(d.seed, stream::TALK, d.who.0 as u64, BLUR + 0x10, d.salt, Unit::from_percent(p)) {
+            self.lower(f, 1, d, today)
+        } else {
+            *f
+        }
+    }
+
+    // ---- seeing and telling ----
 
     /// Step 2 of the chain. Returns the onlookers who noticed, in ascending id order.
     pub fn witness(&mut self, deed: &Deed, onlookers: &[Onlooker], dark: bool, seed: u64, now: GameTime) -> Vec<PersonId> {
         self.witness_reported(deed, onlookers, dark, seed, now).seen
     }
 
-    /// Like `witness`, and says who gained a belief by seeing it.
+    /// Like `witness`, and says who gained a belief by seeing it and what each
+    /// took in. An onlooker within their reach sees the deed whole; one at the
+    /// edge, who notices only by chance, takes in a blurred frame.
     pub fn witness_reported(&mut self, deed: &Deed, onlookers: &[Onlooker], dark: bool, seed: u64, now: GameTime) -> Witnessed {
         let claim = deed.claim();
-        for p in std::iter::once(deed.who).chain(deed.to) {
+        for p in deed.parties() {
             self.learn(p, Self::own(claim, Evidence::Own, Unit::ONE, now));
         }
-        let mut seen = Vec::new();
+        let today = now.day() as u32;
+        let mut seen: Vec<(PersonId, Frame)> = Vec::new();
         let mut newly = Vec::new();
         for o in onlookers {
-            let mut reach = 2 + o.senses as u32;
-            if dark {
-                reach /= 2;
-            }
-            if o.busy {
-                reach /= 2;
-            }
+            let reach = reach(o.senses, dark, o.busy);
             let noticed = o.steps <= reach
                 || (o.steps <= reach + 3
-                    && chance(seed, stream::TALK, o.who.0 as u64, 0, deed.day as u64, Unit::HALF));
-            if noticed && !seen.contains(&o.who) {
-                seen.push(o.who);
-                if self.holds(o.who, &claim).is_none() {
-                    self.learn(o.who, Self::own(claim, Evidence::Witnessed, Unit::from_percent(95), now));
-                    newly.push(o.who);
-                }
+                    && chance(seed, stream::TALK, o.who.0 as u64, 0, deed.day() as u64, Unit::HALF));
+            if !noticed || seen.iter().any(|s| s.0 == o.who) {
+                continue;
+            }
+            let d = Draw { seed, who: o.who, salt: deed.day() as u64 };
+            let took = self.muffled(&claim, o.steps.saturating_sub(reach), o.senses, d, today);
+            seen.push((o.who, took));
+            if self.holds(o.who, &took).is_none() {
+                self.absorb(o.who, Self::own(took, Evidence::Witnessed, Unit::from_percent(95), now));
+                newly.push(o.who);
             }
         }
         seen.sort();
         newly.sort();
-        Witnessed { seen, newly }
+        Witnessed { seen: seen.iter().map(|s| s.0).collect(), newly, took: seen.iter().map(|s| s.1).collect() }
     }
 
     /// Like `tell`, and says what changed: whether the belief is new to the
     /// listener and, for `Doubted` and `Refuted`, which held belief clashed.
-    pub fn tell_reported(&mut self, teller: PersonId, listener: PersonId, claim: Claim, now: GameTime) -> Told {
+    pub fn tell_reported(&mut self, teller: PersonId, listener: PersonId, claim: Frame, now: GameTime) -> Told {
         let before = self.holds(listener, &claim).is_some();
         let clash = self.beliefs(listener).iter().find(|b| contradicts(&b.claim, &claim)).copied();
         let heard = self.tell(teller, listener, claim, now);
@@ -194,7 +358,7 @@ impl Minds {
     }
 
     /// Step 3: `teller` states `claim` to `listener`.
-    pub fn tell(&mut self, teller: PersonId, listener: PersonId, claim: Claim, now: GameTime) -> Heard {
+    pub fn tell(&mut self, teller: PersonId, listener: PersonId, claim: Frame, now: GameTime) -> Heard {
         let t = self.holds(teller, &claim).copied();
         let nb = self.version(t, teller, listener, claim, now);
         if let Some(old) = self.holds(listener, &claim).copied() {
@@ -208,7 +372,7 @@ impl Minds {
         }
         let clash = self.beliefs(listener).iter().find(|b| contradicts(&b.claim, &claim)).copied();
         let Some(e) = clash else {
-            self.learn(listener, nb);
+            self.absorb(listener, nb);
             return Heard::New;
         };
         let carrier = t.filter(|t| t.evidence < Evidence::Witnessed).and_then(|t| t.teller);
@@ -244,7 +408,7 @@ impl Minds {
     }
 
     /// The listener's new belief in what the teller said.
-    fn version(&self, t: Option<Belief>, teller: PersonId, listener: PersonId, claim: Claim, now: GameTime) -> Belief {
+    fn version(&self, t: Option<Belief>, teller: PersonId, listener: PersonId, claim: Frame, now: GameTime) -> Belief {
         let strong = t.is_none_or(|t| t.evidence >= Evidence::Witnessed);
         let hops = t.map_or(1, |t| t.hops.saturating_add(1));
         let base = if strong { pct(70) } else { pct(45) };
@@ -259,17 +423,15 @@ impl Minds {
             via: t.and_then(|t| t.teller),
             hops,
             acquired: now,
+            worn: 0,
         }
     }
 
     /// Every `Refuted`: the listener loses trust in the culprit and remembers the lie.
-    fn found_out(&mut self, teller: PersonId, listener: PersonId, liar: PersonId, t: Option<Belief>, claim: Claim, now: GameTime) -> Heard {
+    fn found_out(&mut self, teller: PersonId, listener: PersonId, liar: PersonId, t: Option<Belief>, claim: Frame, now: GameTime) -> Heard {
         self.adjust(listener, liar, 0, -15, -40);
-        let place = match claim {
-            Claim::Did { place, .. } | Claim::Happened { place, .. } => place,
-            _ => PlaceId(0),
-        };
-        let lie = Claim::Did { who: liar, what: DeedKind::Lie, to: Some(listener), place, day: now.day() as u32 };
+        let place = claim.spot().map_or(Where::Unknown, Where::At);
+        let lie = Frame::new(Verb::Lie).agent(Ref::Person(liar)).patient(Ref::Person(listener)).at(place).on(When::Day(now.day() as u32));
         self.learn(listener, Self::own(lie, Evidence::Own, Unit::from_percent(95), now));
         if teller != liar {
             if let Some(mut tb) = t.filter(|t| t.evidence < Evidence::Witnessed) {
@@ -281,18 +443,60 @@ impl Minds {
         Heard::Refuted { liar }
     }
 
-    /// Forgetting. Calling it twice at the same `now` changes nothing more.
-    pub fn fade(&mut self, now: GameTime) {
-        const DAY: u64 = GameTime::DAY;
-        for list in &mut self.beliefs {
-            list.retain(|b| {
-                if b.evidence >= Evidence::Witnessed {
-                    return true;
+    // ---- forgetting ----
+
+    /// Forgetting. What was only heard blurs by steps as it ages, from the
+    /// fourth day one step every two days (the day first, then the place, then
+    /// who), and is dropped after twelve days, or after three when held
+    /// weakly. What was seen or done stays. Calling it twice at the same `now`
+    /// changes nothing more. Returns every memory that changed.
+    pub fn fade(&mut self, now: GameTime) -> Vec<Faded> {
+        let mut out = Vec::new();
+        for i in 0..self.beliefs.len() {
+            let who = PersonId(i as u32);
+            let list = std::mem::take(&mut self.beliefs[i]);
+            let mut kept: Vec<Belief> = Vec::with_capacity(list.len());
+            for b in list {
+                match self.aged(b, now) {
+                    Some(n) if n.claim != b.claim => {
+                        out.push(Faded { who, was: b.claim, now: Some(n.claim) });
+                        kept.push(n);
+                    }
+                    Some(n) => kept.push(n),
+                    None => out.push(Faded { who, was: b.claim, now: None }),
                 }
-                let age = now.since(b.acquired);
-                !(age > 12 * DAY || (age > 3 * DAY && (b.confidence.0 as i32) < pct(30)))
-            });
+            }
+            self.beliefs[i] = self.settle(kept);
         }
+        out
+    }
+
+    /// A belief as it stands at `now`: worn down to its age, or none when forgotten.
+    fn aged(&self, mut b: Belief, now: GameTime) -> Option<Belief> {
+        const DAY: u64 = GameTime::DAY;
+        if b.evidence >= Evidence::Witnessed {
+            return Some(b);
+        }
+        let age = now.since(b.acquired);
+        if age > 12 * DAY || (age > 3 * DAY && (b.confidence.0 as i32) < pct(30)) {
+            return None;
+        }
+        let due = if age > FADE_FROM * DAY { ((age - FADE_FROM * DAY) / (FADE_EVERY * DAY) + 1) as u8 } else { 0 };
+        const ORDER: [Role; 5] = [Role::Time, Role::Place, Role::Agent, Role::Patient, Role::Thing];
+        while b.worn < due {
+            b.claim = self.lower_one(&b.claim, b.worn as usize % 5, &ORDER, now.day() as u32);
+            b.worn += 1;
+        }
+        Some(b)
+    }
+
+    /// Sorted by frame, with no belief that another one of the list covers.
+    fn settle(&self, mut list: Vec<Belief>) -> Vec<Belief> {
+        list.sort_by(|a, b| a.claim.cmp(&b.claim).then(b.evidence.cmp(&a.evidence)));
+        list.dedup_by(|a, b| a.claim == b.claim);
+        let all = list.clone();
+        list.retain(|b| !all.iter().any(|o| o.claim != b.claim && self.fits(&o.claim, &b.claim)));
+        list
     }
 
     pub fn hash(&self) -> u64 {
@@ -300,8 +504,8 @@ impl Minds {
         for list in &self.beliefs {
             h.u32(list.len() as u32);
             for b in list {
-                hash_claim(&mut h, &b.claim);
-                h.u16(b.confidence.0).u8(b.evidence as u8).u8(b.hops).u64(b.acquired.0);
+                b.claim.hash_into(&mut h);
+                h.u16(b.confidence.0).u8(b.evidence as u8).u8(b.hops).u64(b.acquired.0).u8(b.worn);
                 h.u32(b.teller.map_or(u32::MAX, |p| p.0)).u32(b.via.map_or(u32::MAX, |p| p.0));
             }
         }
@@ -312,32 +516,10 @@ impl Minds {
     }
 }
 
-fn hash_claim(h: &mut Hash64, c: &Claim) {
-    match *c {
-        Claim::Did { who, what, to, place, day } => {
-            h.u8(0).u32(who.0).u8(what as u8).u32(to.map_or(u32::MAX, |p| p.0)).u32(place.0).u32(day);
-        }
-        Claim::Feels { who, feeling, toward } => {
-            let f = match feeling {
-                Feeling::Liking => 0,
-                Feeling::Trust => 1,
-                Feeling::Contempt => 2,
-                Feeling::Fear => 3,
-            };
-            h.u8(1).u32(who.0).u8(f).u32(toward.0);
-        }
-        Claim::Happened { what, place, day } => {
-            h.u8(2).u8(what).u32(place.0).u32(day);
-        }
-        Claim::Owes { who, to } => {
-            h.u8(3).u32(who.0).u32(to.0);
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kernel::PlaceId;
     use world::Pos;
 
     const fn p(n: u32) -> PersonId {
@@ -345,23 +527,23 @@ mod tests {
     }
     const NOW: GameTime = GameTime(5 * GameTime::DAY);
 
-    fn theft(who: u32) -> Claim {
-        Claim::Did { who: p(who), what: DeedKind::Theft, to: Some(p(9)), place: PlaceId(1), day: 5 }
+    fn theft(who: u32) -> Frame {
+        world::social::deed(Verb::Steal, p(who), Ref::Person(p(9)), world::Thing::Coins(5), PlaceId(1), 5)
     }
     fn looker(who: u32, steps: u32, busy: bool) -> Onlooker {
         Onlooker { who: p(who), steps, senses: 0, busy }
     }
-    fn saw(claim: Claim) -> Belief {
+    fn saw(claim: Frame) -> Belief {
         Minds::own(claim, Evidence::Witnessed, Unit::from_percent(95), NOW)
     }
-    fn pc(m: &Minds, who: u32, c: &Claim) -> i32 {
+    fn pc(m: &Minds, who: u32, c: &Frame) -> i32 {
         m.holds(p(who), c).unwrap().confidence.0 as i32
     }
 
     #[test]
     fn beating_in_an_alley() {
         let mut m = Minds::new(6);
-        let deed = Deed { who: p(0), what: DeedKind::Beating, to: Some(p(1)), place: PlaceId(1), at: Pos { x: 0, y: 0 }, day: 5 };
+        let deed = Deed { frame: world::social::deed(Verb::Attack, p(0), Ref::Person(p(1)), world::Thing::None, PlaceId(1), 5), at: Pos { x: 0, y: 0 } };
         let seen = m.witness(&deed, &[looker(3, 1, false), looker(2, 2, false), looker(4, 10, true)], false, 7, NOW);
         assert_eq!(seen, vec![p(2), p(3)]);
         let c = deed.claim();
@@ -374,7 +556,7 @@ mod tests {
     #[test]
     fn no_onlookers_only_the_involved() {
         let mut m = Minds::new(4);
-        let deed = Deed { who: p(0), what: DeedKind::Theft, to: Some(p(1)), place: PlaceId(1), at: Pos { x: 0, y: 0 }, day: 5 };
+        let deed = Deed { frame: world::social::deed(Verb::Steal, p(0), Ref::Person(p(1)), world::Thing::Coins(5), PlaceId(1), 5), at: Pos { x: 0, y: 0 } };
         assert!(m.witness(&deed, &[], false, 1, NOW).is_empty());
         let n = (0..4).filter(|&i| !m.beliefs(p(i)).is_empty()).count();
         assert_eq!(n, 2);
@@ -402,7 +584,7 @@ mod tests {
         let r = m.tell(p(1), p(4), x, NOW);
         assert_eq!(r, Heard::Refuted { liar: p(0) });
         assert!(m.relation(p(4), p(0)).trust < 0 && m.relation(p(1), p(0)).trust < 0);
-        let lie = Claim::Did { who: p(0), what: DeedKind::Lie, to: Some(p(4)), place: PlaceId(1), day: 5 };
+        let lie = world::social::deed(Verb::Lie, p(0), Ref::Person(p(4)), world::Thing::None, PlaceId(1), 5);
         assert!(m.holds(p(4), &lie).is_some());
         assert!(m.holds(p(4), &x).is_none());
     }
@@ -501,14 +683,15 @@ mod tests {
 #[cfg(test)]
 mod report_tests {
     use super::*;
+    use kernel::PlaceId;
 
     const fn p(n: u32) -> PersonId {
         PersonId(n)
     }
     const NOW: GameTime = GameTime(5 * GameTime::DAY);
 
-    fn theft(who: u32) -> Claim {
-        Claim::Did { who: p(who), what: DeedKind::Theft, to: Some(p(9)), place: PlaceId(1), day: 5 }
+    fn theft(who: u32) -> Frame {
+        world::social::deed(Verb::Steal, p(who), Ref::Person(p(9)), world::Thing::Coins(5), PlaceId(1), 5)
     }
 
     #[test]
@@ -524,7 +707,7 @@ mod report_tests {
     fn a_refutation_names_the_belief_that_clashed() {
         let mut m = Minds::new(3);
         let truth = theft(2);
-        let seen = Belief { claim: truth, confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: NOW };
+        let seen = Belief { claim: truth, confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: NOW, worn: 0 };
         assert_eq!(m.learn(p(1), seen), Learnt::New);
         let t = m.tell_reported(p(0), p(1), theft(0), NOW);
         assert_eq!(t.heard, Heard::Refuted { liar: p(0) });
@@ -546,11 +729,137 @@ mod report_tests {
     #[test]
     fn witnessing_reports_who_gained_a_belief() {
         let mut m = Minds::new(5);
-        let deed = Deed { who: p(0), what: DeedKind::Beating, to: Some(p(1)), place: PlaceId(1), at: world::Pos { x: 0, y: 0 }, day: 5 };
+        let deed = Deed { frame: world::social::deed(Verb::Attack, p(0), Ref::Person(p(1)), world::Thing::None, PlaceId(1), 5), at: world::Pos { x: 0, y: 0 } };
         let on = |who, steps| Onlooker { who: p(who), steps, senses: 0, busy: false };
-        m.learn(p(3), Belief { claim: deed.claim(), confidence: Unit::ONE, evidence: Evidence::Told, teller: Some(p(0)), via: None, hops: 1, acquired: NOW });
+        m.learn(p(3), Belief { claim: deed.claim(), confidence: Unit::ONE, evidence: Evidence::Told, teller: Some(p(0)), via: None, hops: 1, acquired: NOW, worn: 0 });
         let w = m.witness_reported(&deed, &[on(2, 1), on(3, 1), on(4, 30)], false, 7, NOW);
         assert_eq!(w.seen, vec![p(2), p(3)]);
         assert_eq!(w.newly, vec![p(2)]);
+    }
+}
+
+#[cfg(test)]
+mod less_tests {
+    use super::*;
+    use kernel::PlaceId;
+    use world::{beast, Thing};
+
+    const fn p(n: u32) -> PersonId {
+        PersonId(n)
+    }
+    const NOW: GameTime = GameTime(9 * GameTime::DAY);
+    const EDDA: PersonId = PersonId(2);
+    const MILL: PlaceId = PlaceId(4);
+
+    fn attack() -> Frame {
+        Frame::new(Verb::Attack).agent(Ref::Beast(beast::BOAR)).patient(Ref::Person(EDDA)).at(Where::At(MILL)).on(When::Day(9))
+    }
+
+    fn saw(f: Frame) -> Belief {
+        Belief { claim: f, confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: NOW, worn: 0 }
+    }
+
+    #[test]
+    fn whoever_holds_the_whole_holds_its_blurrings() {
+        let mut m = Minds::new(4);
+        m.set_kinds(&[3, 9, 9, 3]);
+        m.learn(p(0), saw(attack()));
+        let vague = attack().blur(Role::Time, &|_| 0, 9).blur(Role::Place, &|_| 0, 9);
+        assert!(m.holds(p(0), &vague).is_some());
+        let farmer = attack().blur(Role::Patient, &|_| 9, 9);
+        assert_eq!(farmer.patient, Ref::Kind(9));
+        assert!(m.holds(p(0), &farmer).is_some());
+        // Edda is a farmer, not a keeper.
+        assert!(m.holds(p(0), &attack().patient(Ref::Kind(3))).is_none());
+    }
+
+    #[test]
+    fn two_fragments_from_two_tellers_merge_into_one_belief() {
+        let mut m = Minds::new(5);
+        let someone_attacked_edda = Frame::new(Verb::Attack).agent(Ref::Someone).patient(Ref::Person(EDDA));
+        let a_boar_attacked_someone = Frame::new(Verb::Attack).agent(Ref::Beast(beast::BOAR)).patient(Ref::Someone).at(Where::Near(MILL));
+        m.learn(p(0), saw(someone_attacked_edda));
+        m.learn(p(1), saw(a_boar_attacked_someone));
+        assert_eq!(m.tell(p(0), p(3), someone_attacked_edda, NOW), Heard::New);
+        assert_eq!(m.tell(p(1), p(3), a_boar_attacked_someone, NOW), Heard::New);
+        let held = m.beliefs(p(3));
+        assert_eq!(held.len(), 1, "{held:?}");
+        let whole = Frame::new(Verb::Attack).agent(Ref::Beast(beast::BOAR)).patient(Ref::Person(EDDA)).at(Where::Near(MILL));
+        assert_eq!(held[0].claim, whole);
+        assert_eq!(held[0].evidence, Evidence::Told);
+        assert!(m.holds(p(3), &someone_attacked_edda).is_some() && m.holds(p(3), &a_boar_attacked_someone).is_some());
+    }
+
+    #[test]
+    fn the_edge_of_sight_gives_less_and_sharp_eyes_more() {
+        let deed = Deed { frame: attack(), at: world::Pos::default() };
+        let mut lost = 0;
+        for seed in 0..40 {
+            let mut m = Minds::new(8);
+            let far = Onlooker { who: p(5), steps: 6, senses: 1, busy: false };
+            let near = Onlooker { who: p(6), steps: 2, senses: 1, busy: false };
+            let w = m.witness_reported(&deed, &[far, near], false, seed, NOW);
+            for (who, took) in w.seen.iter().zip(&w.took) {
+                assert!(attack().covers(took));
+                if *who == p(6) {
+                    assert_eq!(*took, attack());
+                } else if *took != attack() {
+                    lost += 1;
+                }
+            }
+        }
+        assert!(lost >= 5, "{lost}");
+        let m = Minds::new(8);
+        let sharp = (0..40).filter(|&s| m.muffled(&attack(), 1, 9, Draw { seed: s, who: p(1), salt: 0 }, 9) != attack()).count();
+        let dull = (0..40).filter(|&s| m.muffled(&attack(), 1, 0, Draw { seed: s, who: p(1), salt: 0 }, 9) != attack()).count();
+        assert!(sharp < dull, "{sharp} {dull}");
+    }
+
+    #[test]
+    fn a_dull_teller_wears_news_down_more_often() {
+        let m = Minds::new(4);
+        let worn = |wits| (0..200).filter(|&s| m.worn_in_telling(&attack(), wits, Draw { seed: s, who: p(1), salt: 3 }, 9) != attack()).count();
+        let (dull, sharp) = (worn(1), worn(8));
+        assert!(dull > sharp && sharp > 0, "{dull} {sharp}");
+        let f = m.worn_in_telling(&attack(), 0, Draw { seed: 1, who: p(1), salt: 3 }, 9);
+        assert!(attack().covers(&f) && attack().specificity() - f.specificity() <= 1);
+    }
+
+    #[test]
+    fn a_memory_blurs_by_steps_before_it_is_dropped() {
+        let mut m = Minds::new(3);
+        let mut heard = saw(attack());
+        heard.evidence = Evidence::Told;
+        heard.confidence = Unit::from_percent(70);
+        m.learn(p(1), heard);
+        m.learn(p(2), saw(attack()));
+        let mut last = attack().specificity();
+        for day in [5, 7, 9, 11] {
+            let at = NOW.plus(day * GameTime::DAY);
+            m.fade(at);
+            let b = m.beliefs(p(1))[0];
+            assert!(b.claim.specificity() < last && attack().covers(&b.claim), "day {day}: {}", b.claim.spell());
+            last = b.claim.specificity();
+            let once = m.hash();
+            m.fade(at);
+            assert_eq!(m.hash(), once);
+        }
+        let gone = m.fade(NOW.plus(13 * GameTime::DAY));
+        assert!(m.beliefs(p(1)).is_empty() && gone.iter().any(|f| f.who == p(1) && f.now.is_none()));
+        assert_eq!(m.beliefs(p(2))[0].claim, attack());
+    }
+
+    #[test]
+    fn the_game_rules_beside_the_frame() {
+        let feel = |f| world::social::feels(p(1), f, p(2));
+        assert!(contradicts(&feel(world::Feeling::Liking), &feel(world::Feeling::Fear)));
+        let fright = world::social::incident(world::social::incident::FRIGHT, MILL, 3);
+        let quarrel = world::social::incident(world::social::incident::QUARREL, MILL, 3);
+        assert!(contradicts(&fright, &quarrel) && !contradicts(&fright, &fright));
+        let blurred = attack().agent(Ref::Someone);
+        assert!(!contradicts(&attack(), &blurred));
+        let not = attack().mode(Mode::Not);
+        assert!(contradicts(&attack(), &not));
+        let _ = Thing::None;
     }
 }

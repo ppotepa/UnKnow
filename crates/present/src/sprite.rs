@@ -48,8 +48,12 @@ pub struct Figure {
     pub facing: Facing,
     /// The expression.
     pub face: Face,
-    /// Walk animation phase: 0 standing, otherwise alternate legs on odd and even.
+    /// Walk animation phase: 0 standing, otherwise 1 to 4 round a step (any other number wraps).
     pub stride: u32,
+    /// Standing: 1 draws the body a pixel lower, the lower half of a breath.
+    pub dip: u8,
+    /// True while the eyes are shut.
+    pub blink: bool,
 }
 
 /// A rectangle on the figure grid: x, y, width, height.
@@ -124,37 +128,43 @@ pub fn person(c: &mut Canvas, x: i32, y: i32, unit: i32, f: &Figure) {
     let build = (f.build % 3) as usize;
     let side = matches!(f.facing, Facing::Left | Facing::Right);
     let mirror = f.facing == Facing::Right;
-    let lift_l = i32::from(f.stride % 2 == 1);
-    let lift_r = i32::from(f.stride != 0 && f.stride.is_multiple_of(2));
+    // The step: 0..4 round a cycle; a foot lifts on 0 and 2, the body sinks on 1 and 3.
+    let p = (f.stride.wrapping_sub(1) % 4) as i32;
+    let walking = f.stride != 0;
+    let lift_l = i32::from(walking && p == 0);
+    let lift_r = i32::from(walking && p == 2);
+    let dip = if walking { p % 2 } else { i32::from(f.dip.min(1)) };
+    let legs = Grid { left: g.left, top: g.top, u: unit };
+    let g = Grid { top: g.top.saturating_add(dip), ..g };
 
-    g.r(c, 1, 21, 8, 2, pal::SHADE);
+    legs.r(c, 1, 21, 8, 2, pal::SHADE);
     if side {
-        // One leg forward and one back while walking, together when standing.
-        let (a, b) = if f.stride == 0 { (3, 5) } else if lift_l == 1 { (2, 6) } else { (3, 5) };
+        // Legs together while a foot lifts or when standing, apart at the long stride.
+        let (a, b) = if walking && p % 2 == 1 { (1, 7) } else { (3, 5) };
         let (a, b) = if mirror { (9 - (a + 1), 9 - (b + 1)) } else { (a, b) };
-        g.r(c, a, 17, 2, 5 - lift_l, dark);
-        g.r(c, b, 17, 2, 5 - lift_r, dark);
-        g.r(c, a, 21 - lift_l, 2, 1, pal::INK);
-        g.r(c, b, 21 - lift_r, 2, 1, pal::INK);
+        legs.r(c, a, 17, 2, 5 - lift_l, dark);
+        legs.r(c, b, 17, 2, 5 - lift_r, dark);
+        legs.r(c, a, 21 - lift_l, 2, 1, pal::INK);
+        legs.r(c, b, 21 - lift_r, 2, 1, pal::INK);
         let (bx, bw) = if build == 2 { (1, 8) } else { (2, 6) };
         g.r(c, bx, 8, bw, 9, cloth);
         g.r(c, bx, 15, bw, 1, dark);
         g.r(c, 4, 8, 2, 1, skin);
-        let swing = if f.stride == 0 { 0 } else if lift_l == 1 { -1 } else { 1 };
+        let swing = if walking { [0, 1, 0, -1][p as usize] } else { 0 };
         let swing = if mirror { -swing } else { swing };
         g.r(c, 4 + swing, 9, 2, 4, dark);
         g.r(c, 4 + swing, 13, 2, 2, skin);
     } else {
         let (bx, bw) = [(2, 6), (1, 8), (0, 10)][build];
         let (la, lw, ra) = if build == 2 { (1, 3, 6) } else { (2, 2, 6) };
-        g.r(c, la, 17, lw, 5 - lift_l, dark);
-        g.r(c, ra, 17, lw, 5 - lift_r, dark);
-        g.r(c, la, 21 - lift_l, lw, 1, pal::INK);
-        g.r(c, ra, 21 - lift_r, lw, 1, pal::INK);
+        legs.r(c, la, 17, lw, 5 - lift_l, dark);
+        legs.r(c, ra, 17, lw, 5 - lift_r, dark);
+        legs.r(c, la, 21 - lift_l, lw, 1, pal::INK);
+        legs.r(c, ra, 21 - lift_r, lw, 1, pal::INK);
         g.r(c, bx, 8, bw, 9, cloth);
         g.r(c, bx, 15, bw, 1, dark);
         g.r(c, 4, 8, 2, 1, skin);
-        let swing_l = lift_l - lift_r;
+        let swing_l = if walking { [1, 1, -1, -1][p as usize] } else { 0 };
         g.r(c, bx - 1, 9 + swing_l, 1, 4, dark);
         g.r(c, bx - 1, 13 + swing_l, 1, 2, skin);
         g.r(c, bx + bw, 9 - swing_l, 1, 4, dark);
@@ -188,6 +198,13 @@ pub fn person(c: &mut Canvas, x: i32, y: i32, unit: i32, f: &Figure) {
             for &rect in features(f.face) {
                 g.r(c, rect.0, rect.1, rect.2, rect.3, pal::INK);
             }
+            if f.blink {
+                // Shut eyes: skin over the eyes, a lid line in their place.
+                for x in [3, 6] {
+                    g.r(c, x, 5, 1, 2, skin);
+                    g.r(c, x, 6, 1, 1, pal::INK);
+                }
+            }
         }
         Facing::Left | Facing::Right => {
             if style == 2 {
@@ -208,6 +225,10 @@ pub fn person(c: &mut Canvas, x: i32, y: i32, unit: i32, f: &Figure) {
                     let w = w.min(5 - x);
                     g.rm(c, (x, y, w, h), mirror, pal::INK);
                 }
+            }
+            if f.blink {
+                g.rm(c, (3, 5, 1, 2), mirror, skin);
+                g.rm(c, (3, 6, 1, 1), mirror, pal::INK);
             }
         }
     }
@@ -262,6 +283,8 @@ mod tests {
             facing: Facing::Down,
             face: Face::Neutral,
             stride: 0,
+            dip: 0,
+            blink: false,
         }
     }
 
@@ -320,6 +343,70 @@ mod tests {
         let wrapped = Figure { skin: 5, hair: 9, hair_style: 6, cloth: 11, build: 4, ..base() };
         let plain = Figure { skin: 1, hair: 1, hair_style: 2, cloth: 3, build: 1, ..base() };
         assert!(render(&wrapped, 2) == render(&plain, 2));
+    }
+
+    #[test]
+    fn every_step_frame_differs_in_every_facing() {
+        for facing in [Facing::Down, Facing::Up, Facing::Left, Facing::Right] {
+            let imgs: Vec<Vec<u8>> = (0..5).map(|stride| render(&Figure { facing, stride, ..base() }, 2)).collect();
+            for i in 0..5 {
+                for j in i + 1..5 {
+                    assert!(imgs[i] != imgs[j], "{facing:?}: frames {i} and {j} equal");
+                }
+            }
+            assert!(render(&Figure { facing, stride: 5, ..base() }, 2) == imgs[1], "the cycle wraps");
+        }
+    }
+
+    /// The first and last rows that hold anything but the empty frame.
+    fn extent(f: &Figure, unit: i32) -> (usize, usize) {
+        let empty = Frame::new().pixels;
+        let img = render(f, unit);
+        let rows: Vec<usize> = (0..img.len() / 640).filter(|&r| img[r * 640..(r + 1) * 640] != empty[r * 640..(r + 1) * 640]).collect();
+        (rows[0], rows[rows.len() - 1])
+    }
+
+    #[test]
+    fn the_breath_moves_the_figure_by_at_most_a_pixel_and_the_feet_stay() {
+        for unit in [1, 2] {
+            for facing in [Facing::Down, Facing::Left] {
+                let (t0, b0) = extent(&Figure { facing, ..base() }, unit);
+                let (t1, b1) = extent(&Figure { facing, dip: 1, ..base() }, unit);
+                assert!(t1 >= t0 && t1 - t0 <= 1, "head moved {}", t1 - t0);
+                assert_eq!(b0, b1);
+                assert!(render(&Figure { facing, ..base() }, unit) != render(&Figure { facing, dip: 1, ..base() }, unit));
+            }
+        }
+    }
+
+    #[test]
+    fn a_blink_changes_the_eyes_only() {
+        for facing in [Facing::Down, Facing::Right] {
+            assert!(render(&Figure { facing, ..base() }, 2) != render(&Figure { facing, blink: true, ..base() }, 2));
+            assert_eq!(extent(&Figure { facing, ..base() }, 2), extent(&Figure { facing, blink: true, ..base() }, 2));
+        }
+    }
+
+    /// Writes a sheet of steps, breaths and blinks to `target-A/shots/steps.ppm` to look at.
+    #[test]
+    #[ignore]
+    fn write_the_strip_of_steps() {
+        let mut fr = Frame::new();
+        crate::palette::apply(&crate::palette::PALETTES[0], &mut fr);
+        let mut c = Canvas::new(&mut fr);
+        c.clear(crate::palette::GRASS);
+        for (row, facing) in [Facing::Down, Facing::Up, Facing::Left, Facing::Right].into_iter().enumerate() {
+            for k in 0..8 {
+                let f = Figure { facing, stride: if k < 5 { k as u32 } else { 0 }, dip: (k == 6) as u8, blink: k == 7, face: Face::Content, ..base() };
+                person(&mut c, 40 + k * 64, 90 + row as i32 * 100, 4, &f);
+            }
+        }
+        let mut out = b"P6\n640 480\n255\n".to_vec();
+        for &p in fr.pixels.iter() {
+            let rgb = fr.palette[p as usize];
+            out.extend([rgb.r, rgb.g, rgb.b]);
+        }
+        std::fs::write("../../target-A/shots/steps.ppm", out).unwrap();
     }
 
     #[test]

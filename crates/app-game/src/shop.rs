@@ -131,8 +131,8 @@ impl Game {
         self.player_tension = tension[n];
         let cause = self.journal.cause();
         self.jot_done(&done, [cause, None]);
-        let names = self.names();
-        let line = done[0].spell(&|p| names.short(p).to_lowercase());
+        let names = crate::converse::Names { style: crate::converse::Style::Menu, ..self.names() };
+        let line = done[0].spell(&names);
         self.log.push(line);
         done[0].changed()
     }

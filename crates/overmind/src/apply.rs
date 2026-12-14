@@ -13,7 +13,7 @@ use crate::town::Town;
 use kernel::{GameTime, PersonId, Unit};
 use know::{Heard, Minds, Told};
 use world::items::{Holdings, Kind};
-use world::{Belief, Claim, Evidence, Tension};
+use world::{About, Belief, Evidence, Frame, Names, Tension};
 
 /// The most operations one decision may carry; the rest are dropped.
 pub const MAX_OPS: usize = 12;
@@ -74,7 +74,7 @@ impl Done {
     }
 
     /// The spelling with a remark when the interpreter stepped in.
-    pub fn spell(&self, name: &dyn Fn(PersonId) -> String) -> String {
+    pub fn spell(&self, n: &dyn Names) -> String {
         let remark = match self.note {
             Note::Done => "",
             Note::Clamped => "  (clamped)",
@@ -84,7 +84,7 @@ impl Done {
             Note::Heard(Heard::Doubted) => "  (doubted)",
             Note::Heard(Heard::Refuted { .. }) => "  (refuted)",
         };
-        format!("{}{}", self.op.spell(name), remark)
+        format!("{}{}", self.op.spell(n), remark)
     }
 }
 
@@ -111,19 +111,15 @@ fn part(t: &mut Tension, s: Strand) -> &mut Unit {
 }
 
 /// True when `who` is the doer, the one done to, or the one who feels.
-fn party(who: PersonId, c: &Claim) -> bool {
-    match *c {
-        Claim::Did { who: w, to, .. } => w == who || to == Some(who),
-        Claim::Feels { who: w, toward, .. } => w == who || toward == who,
-        Claim::Owes { who: w, to } => w == who || to == who,
-        Claim::Happened { .. } => false,
-    }
+fn party(who: PersonId, c: &Frame) -> bool {
+    c.involves(who)
 }
 
-/// True when `from` may state `claim`: they hold it, it is their own feeling, or they just said it aloud.
-fn may_state(minds: &Minds, s: &Situation, from: PersonId, claim: &Claim) -> bool {
-    let own_feeling = matches!(*claim, Claim::Feels { who, .. } if who == from);
-    let said = from == s.mv.actor && s.mv.topic == Some(*claim);
+/// True when `from` may state `claim`: they hold it, it is their own feeling,
+/// or they just said it aloud (or as much of it as a listener caught).
+fn may_state(minds: &Minds, s: &Situation, from: PersonId, claim: &Frame) -> bool {
+    let own_feeling = claim.is_feeling() && claim.doer() == Some(from);
+    let said = from == s.mv.actor && s.mv.topic.is_some_and(|t| t == *claim || minds.fits(&t, claim));
     minds.holds(from, claim).is_some() || own_feeling || said
 }
 
@@ -208,8 +204,8 @@ fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, re
                 return Note::Dropped;
             }
             let (evidence, confidence) = if party(who, &claim) { (Evidence::Own, Unit::ONE) } else { (Evidence::Witnessed, Unit::from_percent(95)) };
-            let belief = Belief { claim, confidence, evidence, teller: None, via: None, hops: 0, acquired: now };
-            book.minds.learn(who, belief);
+            let belief = Belief { claim, confidence, evidence, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
+            book.minds.absorb(who, belief);
             Note::Done
         }
         Op::Give { from, to, item, n } => {

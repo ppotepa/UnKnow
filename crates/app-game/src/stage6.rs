@@ -256,3 +256,98 @@ fn pictures() {
     (h.x, h.y) = (x, y + 20);
     save(&h, "wrapped-bubble");
 }
+
+// ---- packet B: knowing less in play ----
+
+mod knowing_less {
+    use crate::game::Game;
+    use chronicle::{Kind, Log};
+    use kernel::{PersonId, Unit};
+    use world::social::deed;
+    use world::{Attribute, Belief, Evidence, Frame, Params, Ref, Thing, Verb};
+
+    fn journaled() -> Game {
+        let o = crate::Options {
+            seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false,
+            keys: String::new(), board: crate::board::DEFAULT_SIZE, at: String::new(), record: None, log: None, no_log: false,
+        };
+        crate::session(&o, true)
+    }
+
+    fn log_of(g: &Game) -> Log {
+        Log::read(&g.journal.lines_from(0).join("\n")).expect("a chronicle")
+    }
+
+    /// A beating of `to` by person 1 at the first place, today.
+    fn beating(g: &Game, to: u32) -> Frame {
+        deed(Verb::Attack, PersonId(1), Ref::Person(PersonId(to)), Thing::None, g.sim.world().places[0].id, g.sim.now().day() as u32)
+    }
+
+    fn holds_as(g: &Game, how: Evidence, f: Frame) -> Belief {
+        Belief { claim: f, confidence: Unit::from_percent(80), evidence: how, teller: None, via: None, hops: 0, acquired: g.sim.now(), worn: 0 }
+    }
+
+    #[test]
+    fn news_from_a_dull_teller_is_now_and_then_worn_down_and_the_chronicle_shows_it_as_told() {
+        let mut g = journaled();
+        g.sim.advance(600);
+        let teller = PersonId(0);
+        g.soc.people[0].sheet.attributes[Attribute::Wits as usize] = 0;
+        let news = beating(&g, 2);
+        let b = holds_as(&g, Evidence::Witnessed, news);
+        g.soc.minds.learn(teller, b);
+        let (mut whole, mut worn) = (0, 0);
+        for l in 3..g.player.0 {
+            let told = g.pass_on(teller, PersonId(l), None).expect("news passed on");
+            assert!(news.covers(&told) && news.specificity() - told.specificity() <= 1, "{}", told.spell());
+            if told == news {
+                whole += 1;
+            } else {
+                worn += 1;
+                let line = format!("tell plain {}", g.said(&told));
+                assert!(log_of(&g).events().iter().any(|e| e.kind == Kind::Move && e.text.contains(&line)), "{line}");
+            }
+        }
+        assert!(whole > 0 && worn > 0, "{whole} {worn}");
+    }
+
+    #[test]
+    fn the_player_sees_all_from_near_and_less_from_the_edge_of_sight() {
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16 }, 32);
+        g.sim.advance(6 * 3600);
+        let near = beating(&g, 2);
+        g.witness(near, 1, None);
+        assert_eq!(g.soc.minds.holds(g.player, &near).map(|b| b.claim), Some(near));
+        let mut less = 0;
+        for to in 3..g.player.0 {
+            g.sim.advance(60);
+            let far = beating(&g, to);
+            g.witness(far, 30, None);
+            let held = g.soc.minds.beliefs(g.player).iter().find(|b| far.covers(&b.claim) && b.claim != near).map(|b| b.claim);
+            if held.is_some_and(|h| h != far) {
+                less += 1;
+            }
+        }
+        assert!(less > 0, "the edge of sight never blurred");
+    }
+
+    #[test]
+    fn memories_blur_in_play_by_the_same_rule_for_everyone_and_are_written_as_faded() {
+        let mut g = journaled();
+        let heard = beating(&g, 2);
+        for who in [PersonId(4), g.player] {
+            let b = holds_as(&g, Evidence::Told, heard);
+            g.soc.minds.learn(who, b);
+        }
+        g.sim.advance(6 * 86_400);
+        g.morning();
+        for who in [PersonId(4), g.player] {
+            let held = g.soc.minds.beliefs(who).iter().find(|b| heard.covers(&b.claim)).map(|b| b.claim).expect("still held");
+            assert!(held.specificity() < heard.specificity(), "{}", held.spell());
+        }
+        assert!(log_of(&g).events().iter().any(|e| e.kind == Kind::Faded && e.text.starts_with("you ") && e.text.contains("was:attack(")));
+        g.sim.advance(7 * 86_400);
+        g.morning();
+        assert!(!g.soc.minds.beliefs(g.player).iter().any(|b| heard.covers(&b.claim)), "forgotten after twelve days");
+    }
+}

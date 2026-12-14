@@ -8,11 +8,11 @@ use crate::game::{Game, Target};
 use chronicle::Kind;
 use kernel::{EventId, PersonId, PlaceId};
 use know::{Heard, Told};
-use overmind::{item_word, spell_claim, Deal, Done, Exchange, Note, Op, Situation};
+use overmind::{item_word, spell_frame, Deal, Done, Exchange, Note, Op, Situation};
 use platform::Key;
 use sim::{Happening, StoresWhy, Timed};
 use talk::Act;
-use world::{Claim, DeedKind, Feeling, Relation};
+use world::{About, Feeling, Frame, Ref, Relation, Verb};
 
 /// A key in the words `--keys` takes.
 fn key_word(key: Key) -> &'static str {
@@ -69,9 +69,9 @@ impl Game {
         b.inside.or_else(|| Some(crate::journal::nearest(self.sim.world(), self.tile_of(who))))
     }
 
-    /// A claim in the operations' spelling, with the journal's names.
-    pub(crate) fn said(&self, c: &Claim) -> String {
-        spell_claim(c, &|p| self.journal.name(p))
+    /// A frame in the operations' spelling, with the journal's names.
+    pub(crate) fn said(&self, c: &Frame) -> String {
+        spell_frame(c, &self.log_names())
     }
 
     /// The `RUN` line, at the very start.
@@ -223,7 +223,7 @@ impl Game {
     /// One mind's decision: its situation, a refutation if it found the move
     /// false, then its operations. Gives the event of the answer it said.
     fn jot_decision(&mut self, s: &Situation, done: &[Done], cause: Option<EventId>, second: Option<EventId>) -> Option<EventId> {
-        let line = s.spell(&|p| self.journal.name(p));
+        let line = s.spell(&self.log_names());
         let text = line.strip_prefix("SIT ").unwrap_or(&line).to_string();
         let sit = self.jot(Kind::Sit, &text, &[cause, second]);
         let refuted = self.jot_refutation(s, done, cause);
@@ -236,7 +236,7 @@ impl Game {
     fn jot_refutation(&mut self, s: &Situation, done: &[Done], mv: Option<EventId>) -> Option<EventId> {
         // The rules catch a lie when what the mind saw belies the claim.
         let caught = done.iter().find_map(|d| match (d.op, d.note) {
-            (Op::Remember { who, claim: Claim::Did { who: liar, what: DeedKind::Lie, .. } }, Note::Done) if who == s.me => Some(liar),
+            (Op::Remember { who, claim }, Note::Done) if who == s.me && claim.verb == Verb::Lie => claim.doer(),
             _ => None,
         });
         if let (Some(liar), Some(claim)) = (caught, s.mv.topic) {
@@ -257,7 +257,7 @@ impl Game {
     }
 
     /// `who` found `claim` false, knowing `held`; `liar` is who they blame.
-    fn jot_refuted(&mut self, who: PersonId, claim: &Claim, liar: PersonId, held: Option<Claim>, cause: Option<EventId>) -> Option<EventId> {
+    fn jot_refuted(&mut self, who: PersonId, claim: &Frame, liar: PersonId, held: Option<Frame>, cause: Option<EventId>) -> Option<EventId> {
         let held_word = held.map_or("-".to_string(), |h| self.said(&h));
         let text = format!("{} {} liar:{} held:{}", self.journal.name(who), self.said(claim), self.journal.name(liar), held_word);
         let source = held.and_then(|h| self.journal.source(who, &h));
@@ -297,7 +297,7 @@ impl Game {
 
     /// An operation's spelling with how it fared and the value before and after.
     fn op_text(&self, d: &Done) -> String {
-        let mut text = d.op.spell(&|p| self.journal.name(p));
+        let mut text = d.op.spell(&self.log_names());
         let remark = match d.note {
             Note::Done | Note::Dropped => "",
             Note::Clamped => " clamped",
@@ -314,19 +314,23 @@ impl Game {
     }
 
     /// A person gained a belief; the event is noted as where they got it.
-    pub(crate) fn jot_learnt(&mut self, who: PersonId, claim: &Claim, how: &str, causes: &[Option<EventId>]) -> Option<EventId> {
+    pub(crate) fn jot_learnt(&mut self, who: PersonId, claim: &Frame, how: &str, causes: &[Option<EventId>]) -> Option<EventId> {
         if !self.journal.on {
             return None;
         }
         let text = format!("{} {} {how}", self.journal.name(who), self.said(claim));
         let id = self.jot_at(Kind::Learnt, self.place_of(who), &text, causes);
         self.journal.set_source(who, claim, id);
+        // When it merged with a fragment held before, the fuller belief has it from here too.
+        if let Some(whole) = self.soc.minds.holds(who, claim).map(|b| b.claim).filter(|c| c != claim) {
+            self.journal.set_source(who, &whole, id);
+        }
         id
     }
 
     /// One person tells another a claim outside the player's talks, as news
     /// passes on; `told` is how the listener took it.
-    pub(crate) fn jot_tell(&mut self, teller: PersonId, listener: PersonId, claim: &Claim, told: Told, cause: Option<EventId>) -> Option<EventId> {
+    pub(crate) fn jot_tell(&mut self, teller: PersonId, listener: PersonId, claim: &Frame, told: Told, cause: Option<EventId>) -> Option<EventId> {
         if !self.journal.on {
             return None;
         }
@@ -348,7 +352,7 @@ impl Game {
     }
 
     /// A claim's strength in the town's talk moved outside any decision.
-    pub(crate) fn jot_rumour(&mut self, claim: &Claim, by: i8, before: u8, after: u8, cause: Option<EventId>) {
+    pub(crate) fn jot_rumour(&mut self, claim: &Frame, by: i8, before: u8, after: u8, cause: Option<EventId>) {
         if self.journal.on {
             let text = format!("RUMOUR {} {by:+} [{before}>{after}]", self.said(claim));
             self.jot_at(Kind::Op, None, &text, &[cause]);
@@ -359,7 +363,7 @@ impl Game {
 
     /// A deed done. A claim of a deed is noted as reported by this event, and
     /// as the source of the doer's and the one done to's own memory of it.
-    pub(crate) fn jot_deed(&mut self, claim: Option<&Claim>, what: &str, cause: Option<EventId>) -> Option<EventId> {
+    pub(crate) fn jot_deed(&mut self, claim: Option<&Frame>, what: &str, cause: Option<EventId>) -> Option<EventId> {
         if !self.journal.on {
             return None;
         }
@@ -370,31 +374,32 @@ impl Game {
         let id = self.jot(Kind::Deed, &text, &[cause]);
         if let (Some(&c), Some(e)) = (claim, id) {
             self.journal.deeds.push((c, e));
-            if let Claim::Did { who, to, .. } = c {
-                for p in std::iter::once(who).chain(to) {
-                    self.journal.set_source(p, &c, id);
-                }
+            for p in [c.doer(), c.done_to()].into_iter().flatten() {
+                self.journal.set_source(p, &c, id);
             }
         }
         id
     }
 
-    /// The event that reported a deed of this run, if it was one.
-    pub(crate) fn deed_event(&self, claim: &Claim) -> Option<EventId> {
-        self.journal.deeds.iter().rev().find(|(c, _)| c == claim).map(|&(_, e)| e)
+    /// The event that reported a deed of this run, if it was one, the whole
+    /// of it or a blurred part.
+    pub(crate) fn deed_event(&self, claim: &Frame) -> Option<EventId> {
+        self.journal.deeds.iter().rev().find(|(c, _)| c == claim || c.covers(claim)).map(|&(_, e)| e)
     }
 
-    /// Each witness of a deed; those who did not hold it before have it from here.
-    pub(crate) fn jot_seen(&mut self, deed: Option<EventId>, claim: &Claim, seen: &[PersonId], newly: &[PersonId]) -> Vec<(PersonId, Option<EventId>)> {
+    /// Each witness of a deed, with what they took in of it (less from the
+    /// edge of sight); those who did not hold it before have it from here.
+    pub(crate) fn jot_seen(&mut self, deed: Option<EventId>, w: &know::Witnessed) -> Vec<(PersonId, Option<EventId>)> {
         let mut out = Vec::new();
         if !self.journal.on {
             return out;
         }
-        for &p in seen {
-            let text = format!("{} {}{}", self.journal.name(p), self.said(claim), if newly.contains(&p) { "" } else { " knew" });
+        for (&p, took) in w.seen.iter().zip(&w.took) {
+            let new = w.newly.contains(&p);
+            let text = format!("{} {}{}", self.journal.name(p), self.said(took), if new { "" } else { " knew" });
             let id = self.jot_at(Kind::Seen, self.place_of(p), &text, &[deed]);
-            if newly.contains(&p) {
-                self.journal.set_source(p, claim, id);
+            if new {
+                self.journal.set_source(p, took, id);
             }
             out.push((p, id));
         }
@@ -428,7 +433,7 @@ impl Game {
         if let (Happening::Incident { kind, at }, Some(e)) = (t.what, id) {
             let place = crate::board::nearest_place(self.sim.world(), at, None);
             let what = self.incident_code(kind, place);
-            let claim = Claim::Happened { what, place, day: self.sim.now().day() as u32 };
+            let claim = world::social::incident(what, place, self.sim.now().day() as u32);
             self.journal.incidents.push((claim, e));
         }
         id
@@ -474,7 +479,7 @@ impl Game {
     /// The event a claim on the board reports: the deed, the incident or the
     /// quarrel of this run, the trouble, whoever first learnt it, or this
     /// morning's snapshot for what the town has long said.
-    fn claim_cause(&self, c: &Claim) -> Option<EventId> {
+    fn claim_cause(&self, c: &Frame) -> Option<EventId> {
         let j = &self.journal;
         if let Some(e) = self.deed_event(c) {
             return Some(e);
@@ -482,12 +487,12 @@ impl Game {
         if let Some(&(_, e)) = j.incidents.iter().rev().find(|(i, _)| i == c) {
             return Some(e);
         }
-        if let Claim::Feels { who, feeling: Feeling::Contempt, toward } = *c {
+        if let (Some(Feeling::Contempt), Some(who), Some(toward)) = (c.feeling(), c.doer(), c.done_to()) {
             if let Some(&(_, e)) = j.quarrels.iter().rev().find(|(q, _)| *q == (who, toward)) {
                 return Some(e);
             }
         }
-        if matches!(c, Claim::Happened { what: world::social::incident::BOAR, .. }) && j.trouble.is_some() && self.sim.trouble().is_some() {
+        if c.verb == Verb::Ruin && matches!(c.agent, Ref::Beast(_)) && j.trouble.is_some() && self.sim.trouble().is_some() {
             return j.trouble;
         }
         j.anyone_source(c).or(j.snap)

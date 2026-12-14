@@ -29,40 +29,48 @@ pub fn beast(c: &mut Canvas, b: Beast, x: i32, y: i32, t: i32, age: u64) {
     }
 }
 
-/// A boar facing left, its feet on `base`, with a warning sign over it.
+/// A boar facing left, its feet on `base`, with a warning sign over it. It breathes, the
+/// front hoof paws now and then, and the sign pulses.
 fn boar(c: &mut Canvas, x: i32, base: i32, u: i32, age: u64) {
     let breathe = (age / 30 % 2) as i32;
+    let paw = if age % 90 < 12 && (age / 6).is_multiple_of(2) { u } else { 0 };
     let top = base - 8 * u;
     // Legs, body, the ridge of bristles, the head and snout, a tusk and an eye.
     for lx in [3, 5, 10, 12] {
-        c.fill(x + lx * u, base - 2 * u, u, 2 * u, pal::INK);
+        let lift = if lx == 3 { paw } else { 0 };
+        c.fill(x + lx * u, base - 2 * u, u, 2 * u - lift, pal::INK);
     }
     c.fill(x + 3 * u, top + 2 * u - breathe, 11 * u, 4 * u + breathe, pal::ROCK_DARK);
     c.fill(x + 4 * u, top + u - breathe, 9 * u, u, pal::INK);
-    c.fill(x, top + 3 * u, 4 * u, 3 * u, pal::ROCK_DARK);
-    c.fill(x - u, top + 4 * u, 2 * u, 2 * u, pal::ROCK);
-    c.fill(x, top + 6 * u - u / 2, u, u, pal::PAPER);
-    c.fill(x + u, top + 3 * u, u, u, pal::ACCENT);
-    c.fill(x + 14 * u, top + 2 * u, u, 2 * u, pal::INK);
+    let nod = if age % 150 < 20 { u } else { 0 };
+    c.fill(x, top + 3 * u + nod, 4 * u, 3 * u, pal::ROCK_DARK);
+    c.fill(x - u, top + 4 * u + nod, 2 * u, 2 * u, pal::ROCK);
+    c.fill(x, top + 6 * u - u / 2 + nod, u, u, pal::PAPER);
+    c.fill(x + u, top + 3 * u + nod, u, u, pal::ACCENT);
+    c.fill(x + 14 * u, top + 2 * u + (age / 40 % 2) as i32, u, 2 * u, pal::INK);
     // The sign over its head: an exclamation mark, as over a worried face.
-    let side = 8 * u + 4;
-    let (left, sign_top) = (x + 4 * u, top - side - 2 * u);
-    c.fill(left, sign_top, side, side, pal::PAPER);
-    c.outline(left, sign_top, side, side, pal::ACCENT);
-    c.pattern(left + 2, sign_top + 2, &[0x18, 0x18, 0x18, 0x18, 0x18, 0x00, 0x18, 0x00], 8, u as u32, pal::ACCENT);
+    let mark = [0x18, 0x18, 0x18, 0x18, 0x18, 0x00, 0x18, 0x00];
+    let pulse = 8 + (age / 24 % 2) as i32;
+    crate::view::sign_box(c, x + 4 * u + 4 * u + 2, top - 2 * u, u, &mark, pal::ACCENT, pal::ACCENT, pulse);
 }
 
-/// A small squirrel with its tail up, its feet on `base`.
+/// A small squirrel with its tail up, its feet on `base`. It hops now and then, its tail
+/// flicks between two shapes and it blinks.
 fn squirrel(c: &mut Canvas, x: i32, base: i32, u: i32, age: u64) {
     let hop = if (age / 20).is_multiple_of(3) { u } else { 0 };
     let b = base - hop;
+    let flick = (age / 14 % 2) as i32;
     c.fill(x + 3 * u, b - 7 * u, 3 * u, 5 * u, pal::TRUNK);
-    c.fill(x + 4 * u, b - 8 * u, 2 * u, u, pal::TRUNK);
+    c.fill(x + (4 - flick) * u, b - (8 + flick) * u, 2 * u, u, pal::TRUNK);
     c.fill(x, b - 4 * u, 4 * u, 3 * u, pal::TRUNK);
     c.fill(x - u, b - 6 * u, 2 * u, 2 * u, pal::TRUNK);
-    c.fill(x - u, b - 5 * u, u, u, pal::INK);
-    c.fill(x + u, b - u, u, u, pal::INK);
-    c.fill(x + 3 * u, b - u, u, u, pal::INK);
+    if age % 160 > 6 {
+        c.fill(x - u, b - 5 * u, u, u, pal::INK);
+    }
+    // The feet swap as it hops.
+    let (f1, f2) = if hop > 0 { (u, 3 * u) } else { (u, 3 * u + u) };
+    c.fill(x + f1, b - u, u, u, pal::INK);
+    c.fill(x + f2, b - u, u, u, pal::INK);
 }
 
 /// The notice board on its two posts, standing on the tile at `(x, y)`.

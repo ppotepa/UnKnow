@@ -392,4 +392,5 @@ pub mod items;
 pub mod sheet;
 pub mod social;
 pub use sheet::{Attribute, Sheet, Skill};
-pub use social::{Belief, Claim, Deed, DeedKind, Evidence, Feeling, Relation};
+pub use social::{beast, kind_code, kind_word, About, Belief, Deed, Evidence, Feeling, Relation};
+pub use lingua::{Frame, Mode, Names, Ref, Role, Thing, Verb, When, Where};

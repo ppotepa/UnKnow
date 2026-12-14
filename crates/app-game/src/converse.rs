@@ -9,7 +9,8 @@ use overmind::{Deal, Moment, Op, Policy, Rules, Situation};
 use world::items::Item as Thing;
 use platform::Key;
 use talk::{Act, Move, Talk, Tone};
-use world::{Attribute, Claim, DeedKind, Feeling, Tension, World};
+use world::social::asks_feeling;
+use world::{About, Attribute, Feeling, Frame, Tension, World};
 
 /// Where the composer stands.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -45,7 +46,7 @@ pub struct Conversation {
     pub cursor: usize,
     pub group: usize,
     pub act: Act,
-    pub topic: Option<Claim>,
+    pub topic: Option<Frame>,
     /// The player's last line and the person's last line.
     pub said: String,
     pub line: String,
@@ -71,7 +72,7 @@ pub struct Item {
 pub enum Pick {
     Group(usize),
     Act(Act),
-    Topic(Option<Claim>),
+    Topic(Option<Frame>),
     Tone(Tone),
     Close,
     /// An item to buy (false) or sell (true).
@@ -93,27 +94,64 @@ pub fn tone_name(t: Tone) -> &'static str {
     }
 }
 
-/// The names `phrase` needs, read from the world; the player is "the stranger".
+/// How the names of `Names` read: in full for speech, short for menus, as
+/// tokens and place ids for the chronicle.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Style {
+    Speech,
+    Menu,
+    Log,
+}
+
+/// The game's one set of names for what frames refer to: people, places,
+/// kinds of people (trades), beasts, items and feelings. In speech the player
+/// is "the stranger"; in menus and the chronicle, "you".
 pub struct Names<'a> {
     pub world: &'a World,
     pub player: PersonId,
+    pub style: Style,
+    /// The chronicle's short names, for `Style::Log`.
+    pub log: Option<&'a crate::journal::Journal>,
 }
 
-impl phrase::Names for Names<'_> {
-    fn person(&self, id: PersonId) -> &str {
-        match self.world.people.get(id.index()) {
-            Some(p) => &p.name,
-            None if id == self.player => "the stranger",
+impl world::Names for Names<'_> {
+    fn person(&self, id: PersonId) -> String {
+        if let (Style::Log, Some(j)) = (self.style, self.log) {
+            return j.name(id);
+        }
+        let full = match self.world.people.get(id.index()) {
+            Some(p) => p.name.as_str(),
+            None if id == self.player && self.style == Style::Speech => "the stranger",
+            None if id == self.player => "you",
             None => "someone",
+        };
+        match self.style {
+            Style::Speech => full.to_string(),
+            _ => full.split(' ').next().unwrap_or(full).to_lowercase(),
         }
     }
 
-    fn place(&self, id: PlaceId) -> &str {
-        self.world.places.get(id.index()).map_or("somewhere", |p| p.name.as_str())
+    fn place(&self, id: PlaceId) -> String {
+        match self.style {
+            Style::Log => format!("p{}", id.0),
+            _ => self.world.places.get(id.index()).map_or("somewhere".to_string(), |p| p.name.clone()),
+        }
     }
 
-    fn incident(&self, what: u8) -> &str {
-        ["a fright", "a quarrel", "a theft", "a boar in the fields"][(what % world::social::incident::COUNT) as usize]
+    fn kind(&self, k: u8) -> String {
+        world::kind_word(k).to_string()
+    }
+
+    fn beast(&self, b: u8) -> String {
+        world::beast::word(b).to_string()
+    }
+
+    fn item(&self, i: u8) -> String {
+        Thing::ALL.get(i as usize).map_or("thing", |t| t.name()).to_string()
+    }
+
+    fn feeling(&self, f: u8) -> String {
+        Feeling::from_code(f).word().to_string()
     }
 }
 
@@ -123,47 +161,28 @@ impl Names<'_> {
         if id == self.player {
             return "you".to_string();
         }
-        let name = phrase::Names::person(self, id);
-        name.split(' ').next().unwrap_or(name).to_string()
+        let name = world::Names::person(self, id);
+        name.split(' ').next().unwrap_or(&name).to_string()
     }
 
-    /// A claim in a few words, for a menu row.
-    pub fn label(&self, c: &Claim) -> String {
-        match *c {
-            Claim::Did { who, what, to, place, .. } => {
-                let verb = match what {
-                    DeedKind::Beating => "beat",
-                    DeedKind::Theft => "stole from",
-                    DeedKind::Rescue => "rescued",
-                    DeedKind::Gift => "gave to",
-                    DeedKind::BrokenPromise => "broke faith with",
-                    DeedKind::Insult => "insulted",
-                    DeedKind::Lie => "lied to",
-                    DeedKind::Hunt => "killed the boar",
-                };
-                match to {
-                    Some(t) => format!("{} {} {}", self.short(who), verb, self.short(t)),
-                    None => format!("{} {} at {}", self.short(who), verb, phrase::Names::place(self, place)),
-                }
-            }
-            Claim::Feels { who, feeling, toward } => {
-                let verb = match feeling {
-                    Feeling::Liking => "likes",
-                    Feeling::Trust => "trusts",
-                    Feeling::Contempt => "scorns",
-                    Feeling::Fear => "fears",
-                };
-                format!("{} {} {}", self.short(who), verb, self.short(toward))
-            }
-            Claim::Happened { what, place, .. } => format!("{} at {}", phrase::Names::incident(self, what), phrase::Names::place(self, place)),
-            Claim::Owes { who, to } => format!("{} owes {}", self.short(who), self.short(to)),
-        }
+    /// A frame in a few words, for a menu row: the plain sentence with short
+    /// names and no closing mark.
+    pub fn label(&self, c: &Frame, today: u32) -> String {
+        let short = Names { style: Style::Menu, ..*self };
+        let line = phrase::plain(c, today, &short);
+        line.trim_end_matches(['.', '?']).to_string()
     }
 }
 
 impl Game {
+    /// Names for speech.
     pub fn names(&self) -> Names<'_> {
-        Names { world: self.sim.world(), player: self.player }
+        Names { world: self.sim.world(), player: self.player, style: Style::Speech, log: None }
+    }
+
+    /// Names for the chronicle and the record of decisions.
+    pub fn log_names(&self) -> Names<'_> {
+        Names { world: self.sim.world(), player: self.player, style: Style::Log, log: Some(&self.journal) }
     }
 
     /// Opens a talk with a person: the player greets them and they answer.
@@ -220,7 +239,7 @@ impl Game {
     }
 
     /// The player makes a move in the open talk. False when the talk does not admit it.
-    pub fn make_move(&mut self, act: Act, tone: Tone, topic: Option<Claim>) -> bool {
+    pub fn make_move(&mut self, act: Act, tone: Tone, topic: Option<Frame>) -> bool {
         let Some(who) = self.conv.as_ref().map(|c| c.who) else { return false };
         let near = self.near_player(who);
         self.exchange_with(Move { actor: self.player, target: who, act, tone, topic }, &near, None)
@@ -255,7 +274,7 @@ impl Game {
             near,
             deal,
         };
-        let mut policy = Recorder { names: Names { world: self.sim.world(), player: self.player }, out: self.records.as_mut() };
+        let mut policy = Recorder { names: Names { world: self.sim.world(), player: self.player, style: Style::Menu, log: None }, out: self.records.as_mut() };
         let Some(ex) = self.soc.exchange(&mut policy, &mut conv.talk, mv, &mut moment) else {
             conv.said = "(You already asked that.)".to_string();
             self.conv = Some(conv);
@@ -298,18 +317,17 @@ impl Game {
 
     /// Writes every operation carried out to the log, in its spelling.
     fn record(&mut self, ex: &overmind::Exchange) {
-        let names = self.names();
-        let name = |p: PersonId| names.short(p).to_lowercase();
+        let names = Names { style: Style::Menu, ..self.names() };
         let mut lines = Vec::new();
         for d in &ex.done {
-            lines.push(d.spell(&name));
+            lines.push(d.spell(&names));
         }
         for d in &ex.own {
-            lines.push(format!("  self: {}", d.spell(&name)));
+            lines.push(format!("  self: {}", d.spell(&names)));
         }
         for (_, list) in &ex.heard {
             for d in list {
-                lines.push(format!("  heard: {}", d.spell(&name)));
+                lines.push(format!("  heard: {}", d.spell(&names)));
             }
         }
         self.log.extend(lines);
@@ -318,16 +336,16 @@ impl Game {
     /// The player's move in words.
     fn player_line(&self, mv: &Move) -> String {
         let (claim, about) = match mv.topic {
-            Some(Claim::Feels { who, toward, .. }) if who == mv.target => (None, Some(toward)),
+            Some(c) if c.verb == world::Verb::Feel && c.doer() == Some(mv.target) => (None, c.done_to()),
             other => (other, None),
         };
         format!("You: {}", self.words(mv.actor, mv.target, mv.act, mv.tone, claim, about))
     }
 
     /// One line from `speaker` to `listener` through `phrase`.
-    pub fn words(&self, speaker: PersonId, listener: PersonId, act: Act, tone: Tone, claim: Option<Claim>, about: Option<PersonId>) -> String {
+    pub fn words(&self, speaker: PersonId, listener: PersonId, act: Act, tone: Tone, claim: Option<Frame>, about: Option<PersonId>) -> String {
         let belief = claim.and_then(|c| self.soc.minds.holds(speaker, &c).copied());
-        let frame = phrase::Frame {
+        let frame = phrase::Utterance {
             act,
             tone,
             claim,
@@ -361,6 +379,7 @@ impl Game {
     /// Topics for an act, from what the player's own mind holds.
     fn topics(&self, who: PersonId, act: Act) -> Vec<Item> {
         let names = self.names();
+        let today = self.sim.now().day() as u32;
         let mine = self.soc.minds.beliefs(self.player);
         let mut items = Vec::new();
         match act {
@@ -371,17 +390,17 @@ impl Game {
                 }
                 for p in self.known_people() {
                     if p != who {
-                        let claim = Claim::Feels { who, feeling: Feeling::Liking, toward: p };
+                        let claim = asks_feeling(who, p);
                         items.push(Item { label: format!("about {}", names.short(p)), pick: Pick::Topic(Some(claim)) });
                     }
                 }
-                for b in mine.iter().filter(|b| matches!(b.claim, Claim::Did { .. } | Claim::Happened { .. })) {
-                    items.push(Item { label: format!("is it true: {}", names.label(&b.claim)), pick: Pick::Topic(Some(b.claim)) });
+                for b in mine.iter().filter(|b| !b.claim.is_feeling() && b.claim.verb != world::Verb::Owe) {
+                    items.push(Item { label: format!("is it true: {}", names.label(&b.claim, today)), pick: Pick::Topic(Some(b.claim)) });
                 }
             }
             Act::Tell | Act::Gossip | Act::Warn => {
                 for b in mine {
-                    items.push(Item { label: names.label(&b.claim), pick: Pick::Topic(Some(b.claim)) });
+                    items.push(Item { label: names.label(&b.claim, today), pick: Pick::Topic(Some(b.claim)) });
                 }
                 // A claim of one's own kill can be made whether it is true or not.
                 let boast = self.hunt_claim();
@@ -404,13 +423,8 @@ impl Game {
             .filter(|&p| self.soc.minds.relation(self.player, p).familiarity > 0)
             .collect();
         for b in self.soc.minds.beliefs(self.player) {
-            let named = match b.claim {
-                Claim::Did { who, to, .. } => vec![Some(who), to],
-                Claim::Feels { who, toward, .. } => vec![Some(who), Some(toward)],
-                Claim::Owes { who, to } => vec![Some(who), Some(to)],
-                Claim::Happened { .. } => vec![],
-            };
-            out.extend(named.into_iter().flatten().filter(|p| *p != self.player));
+            let named = [b.claim.doer(), b.claim.done_to()];
+            out.extend(named.into_iter().flatten().filter(|p| *p != self.player && p.index() < self.sim.bodies().len()));
         }
         out.sort();
         out.dedup();
@@ -558,7 +572,7 @@ impl Recorder<'_> {
     fn write(&mut self, s: &Situation, ops: &[Op]) {
         let names = &self.names;
         if let Some(out) = self.out.as_mut() {
-            out.push(overmind::record(s, ops, &|p| names.short(p).to_lowercase()));
+            out.push(overmind::record(s, ops, names));
         }
     }
 }
@@ -582,8 +596,10 @@ pub const MARK_FRAMES: u64 = 240;
 
 /// The person a move asks about.
 fn about_of(mv: &Move) -> Option<PersonId> {
-    match mv.topic? {
-        Claim::Feels { who, toward, .. } if who == mv.target => Some(toward),
-        c => c.subject(),
+    let c = mv.topic?;
+    if c.verb == world::Verb::Feel && c.doer() == Some(mv.target) {
+        c.done_to()
+    } else {
+        c.subject()
     }
 }

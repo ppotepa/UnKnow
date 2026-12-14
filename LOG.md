@@ -2,6 +2,26 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14: stage 6, wave B and the life on screen: every claim is a frame, and knowing less happens in play
+
+**Built** ([docs/stage6-meaning.md](docs/stage6-meaning.md)):
+
+- **The migration** (one worker on the larger model): `world::Claim` and `DeedKind` are gone. `lingua::Frame` is what a belief holds, what a deed claims, what an operation carries, what a topic of talk, a board entry and a chronicle line are about. A beating is `attack`, a theft `steal`, a gift `give`, the hunt `kill` of the boar, a feeling `feel`, a debt `owe`, the boar in the fields `ruin`.
+- **Memory uses the frame's tools:** holding an exact frame means holding its blurrings; fragments that fit merge into one fuller belief; a heard belief blurs one step every two days from the fourth day and is dropped after twelve. Each blurring is a chronicle line of a new kind, `FADED`, bringing the kinds to 17.
+- **Knowing less in play:** a bystander at the edge of earshot learns a blurred frame, by a seeded draw from distance and senses; news passed on may lose a step of a role, more often from a dull teller; the player follows the same rules.
+- **Sentences from any frame:** "Someone was attacked outside the town, not long ago." "Edda wants someone to kill the boar." "Who attacked Edda?" "Perhaps a farmer stole bread." The word "office" is gone from speech.
+- **Life on screen** (one small worker, drawing only): people breathe and blink out of step with one another and take steps when they walk; the boar and the squirrels move in place; signs over heads grow in, pulse and shrink away; the hour colours the world in five steps (before dawn, dawn, day, dusk, night), and windows are lit where someone inside is awake.
+
+**Checked by the coordinator:** `cargo test --workspace` passes 330 tests; `cargo clippy --workspace` gives no warnings; the headless hash for seed 1 over three days is unchanged (`7eca6ed671f9d080`), so the migration kept behaviour there. A scripted play of a talk, a reading of the board and six game days gave the same chronicle and the same picture twice: 2,866 events, no fault found by `trace check`, 72 of them `FADED`. Tellings in it carry worn frames (`rescue(agent:a-carpenter patient:kana place:at(p8) time:d51)` where the next teller had the name). Four screenshots were looked at: day, dusk and night with lit windows, and a talk. The checks ran on a separate build, because the owner had the game open.
+
+**Known flaws:**
+
+- **A person forgets who quarrelled with them.** After five days Elna's memory of Fana's contempt for her had worn to "a clerk". What concerns oneself, and what one saw, should wear far more slowly. Wave C takes it.
+- Speech itself is not written to the chronicle, only the frame and the operations.
+- Beasts still jump from tile to tile; only their idle movement is drawn.
+- The release binary is 571,904 bytes (no limit for now, decision 34).
+- The worker's sample showed a sign growing from the size function, not from a running game; nobody has watched the animation move.
+
 ## 2026-12-14: stage 6, wave A: the frame of meaning, and repairs after the owner's first play
 
 **The owner played the demo and reviewed it.** The town felt random, the talk felt like a menu, and what the world computes could not be seen. Decisions 35 to 37 in `docs/FOUNDATION.md` set the direction: meaning as a frame in a library of its own, a person as a loop that processes what reaches them, the player as a newcomer who knows only what they learnt. The plan is [docs/stage6-meaning.md](docs/stage6-meaning.md).

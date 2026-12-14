@@ -11,7 +11,7 @@ use kernel::{chance, draw, draw_below, stream, GameTime, Hash64, PersonId, Place
 use know::{contradicts, Minds};
 use talk::{contest, read, weigh, Act, Move, Outcome, Reading, Standing, Talk, Tone, Weight};
 use world::items::{stock_for, wanted_by, Holdings};
-use world::{Attribute, Belief, Claim, Evidence, Relation, Sheet, Temperament, Tension, World};
+use world::{kind_code, About, Attribute, Belief, Evidence, Frame, Relation, Sheet, Temperament, Tension, Verb, World};
 
 /// What does not change about a person during a talk.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -50,6 +50,9 @@ pub struct Situation {
     pub earshot: Vec<PersonId>,
     /// True when I only overheard it.
     pub overheard: bool,
+    /// What reached me of the move's topic: the whole of it, or less of it
+    /// when I overheard it from the edge of earshot.
+    pub heard: Option<Frame>,
     /// Where the talk takes place, and the day.
     pub place: PlaceId,
     pub today: u32,
@@ -103,7 +106,7 @@ pub struct Exchange {
 
 impl Exchange {
     /// The listener's answer: the first `Say` carried out.
-    pub fn reply(&self) -> Option<(Act, Tone, Option<Claim>)> {
+    pub fn reply(&self) -> Option<(Act, Tone, Option<Frame>)> {
         self.done.iter().find_map(|d| match d.op {
             Op::Say { act, tone, topic } => Some((act, tone, topic)),
             _ => None,
@@ -151,6 +154,8 @@ impl Society {
         let mut people: Vec<Persona> = world.people.iter().map(|p| Persona { sheet: p.sheet, temperament: p.temperament }).collect();
         people.push(player);
         let mut s = Society::new(people);
+        let kinds: Vec<u8> = world.people.iter().map(|p| kind_code(&p.trade)).collect();
+        s.minds.set_kinds(&kinds);
         let roots: Vec<Roots> = world.people.iter().map(|p| Roots { home: p.home, work: p.work }).collect();
         past(&roots, &mut s.minds, world.params.seed, now);
         let trades: Vec<&str> = world.people.iter().map(|p| p.trade.as_str()).collect();
@@ -189,18 +194,20 @@ impl Society {
         }
     }
 
-    /// True when a claim of a deed is false as far as the engine knows: nobody
+    /// True when a frame of a deed is false as far as the engine knows: nobody
     /// holds it as their own doing or undergoing.
-    pub fn known_false(&self, claim: &Claim) -> bool {
-        matches!(claim, Claim::Did { .. })
+    pub fn known_false(&self, claim: &Frame) -> bool {
+        claim.is_deed()
             && (0..self.people.len()).all(|i| self.minds.holds(PersonId(i as u32), claim).is_none_or(|b| b.evidence != Evidence::Own))
     }
 
-    /// The person a claim is about, seen from `me`: for "how do I feel about X", X.
-    fn about(me: PersonId, topic: Option<Claim>) -> Option<PersonId> {
-        match topic? {
-            Claim::Feels { who, toward, .. } if who == me => Some(toward),
-            c => c.subject(),
+    /// The person a frame is about, seen from `me`: for "how do I feel about X", X.
+    fn about(me: PersonId, topic: Option<Frame>) -> Option<PersonId> {
+        let c = topic?;
+        if c.verb == Verb::Feel && c.doer() == Some(me) {
+            c.done_to()
+        } else {
+            c.subject()
         }
     }
 
@@ -212,7 +219,7 @@ impl Society {
             None => Vec::new(),
             Some(t) => mine
                 .iter()
-                .filter(|b| b.claim == t || contradicts(&b.claim, &t) || b.claim.belies(&t) || (about.is_some() && involves(&b.claim, about)))
+                .filter(|b| self.minds.fits(&b.claim, &t) || t.covers(&b.claim) || contradicts(&b.claim, &t) || b.claim.belies(&t) || about.is_some_and(|p| b.claim.involves(p)))
                 .copied()
                 .collect(),
         };
@@ -246,6 +253,7 @@ impl Society {
             mood: m.mood,
             earshot: Vec::new(),
             overheard: me != mv.target,
+            heard: mv.topic,
             place: m.place,
             today: m.now.day() as u32,
             deal: m.deal,
@@ -294,6 +302,8 @@ impl Society {
         for &p in &earshot {
             let mut o = self.situation(p, mv, reading, weight, outcome, m);
             o.earshot = earshot.clone();
+            let steps = m.near.iter().find(|n| n.0 == p).map_or(0, |n| n.1);
+            o.heard = mv.topic.map(|t| self.caught(&t, p, steps, m, salt));
             heard.push((p, self.decide_and_apply(policy, &o, m, &mut log)));
         }
         let mut own = self.situation(mv.actor, mv, reading, weight, outcome, m);
@@ -329,15 +339,12 @@ impl Society {
     fn sense(&self, p: PersonId) -> u8 {
         self.people[p.index()].sheet.attribute(Attribute::Senses)
     }
-}
 
-/// True when a claim names the person as doer, one done to, feeler or felt about.
-fn involves(c: &Claim, who: Option<PersonId>) -> bool {
-    let Some(p) = who else { return false };
-    match *c {
-        Claim::Did { who, to, .. } => who == p || to == Some(p),
-        Claim::Feels { who, toward, .. } => who == p || toward == p,
-        Claim::Owes { who, to } => who == p || to == p,
-        Claim::Happened { .. } => false,
+    /// What an overhearer `steps` away caught of a frame: all of it within a
+    /// clear distance that sharp senses lengthen, less of it beyond.
+    fn caught(&self, f: &Frame, who: PersonId, steps: u32, m: &Moment, salt: u64) -> Frame {
+        let senses = self.sense(who);
+        let clear = 2 + senses as u32 / 3;
+        self.minds.muffled(f, steps.saturating_sub(clear), senses, know::Draw { seed: m.seed, who, salt }, m.now.day() as u32)
     }
 }

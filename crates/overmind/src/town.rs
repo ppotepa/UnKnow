@@ -1,15 +1,15 @@
-//! The town's talk: claims with a strength that grows as more people hold and
+//! The town's talk: frames with a strength that grows as more people hold and
 //! repeat them, and the view of a person that a stranger starts from.
 
 use kernel::{Hash64, PersonId, Unit};
 use know::Minds;
 use std::collections::BTreeMap;
-use world::{Claim, Relation, Temperament};
+use world::{About, Frame, Relation, Temperament};
 
 /// A claim the town talks about, with a strength from 1 to 100.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Rumour {
-    pub claim: Claim,
+    pub claim: Frame,
     pub strength: u8,
 }
 
@@ -31,7 +31,7 @@ impl Town {
     /// The town as its people's minds make it. A claim one person holds is
     /// private and not yet talk; two or more holders make a rumour.
     pub fn gather(minds: &Minds, people: usize) -> Town {
-        let mut holders: BTreeMap<Claim, u32> = BTreeMap::new();
+        let mut holders: BTreeMap<Frame, u32> = BTreeMap::new();
         for i in 0..people {
             for b in minds.beliefs(PersonId(i as u32)) {
                 *holders.entry(b.claim).or_insert(0) += 1;
@@ -51,12 +51,12 @@ impl Town {
     }
 
     /// How strongly the town talks of a claim, 0 when it does not.
-    pub fn strength(&self, claim: &Claim) -> u8 {
+    pub fn strength(&self, claim: &Frame) -> u8 {
         self.rumours.iter().find(|r| r.claim == *claim).map_or(0, |r| r.strength)
     }
 
     /// Moves a claim's strength, kept from 0 to 100. Returns the new strength.
-    pub fn add(&mut self, claim: Claim, by: i8) -> u8 {
+    pub fn add(&mut self, claim: Frame, by: i8) -> u8 {
         let i = match self.rumours.binary_search_by(|r| r.claim.cmp(&claim)) {
             Ok(i) => i,
             Err(i) => {
@@ -77,11 +77,10 @@ impl Town {
     pub fn view(&self, who: PersonId) -> i8 {
         let mut sum = 0i32;
         for r in &self.rumours {
-            if let Claim::Did { who: doer, what, .. } = r.claim {
-                if doer == who {
-                    let sign = if what.wrong() { -1 } else { 1 };
-                    sum += sign * what.gravity() as i32 * r.strength as i32 / 6;
-                }
+            let c = r.claim;
+            if c.is_deed() && c.doer() == Some(who) {
+                let sign = if c.wrong() { -1 } else { 1 };
+                sum += sign * c.gravity() as i32 * r.strength as i32 / 6;
             }
         }
         sum.clamp(-50, 50) as i8
@@ -90,7 +89,7 @@ impl Town {
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
         for r in &self.rumours {
-            hash_claim(&mut h, &r.claim);
+            r.claim.hash_into(&mut h);
             h.u8(r.strength);
         }
         h.finish()
@@ -104,21 +103,4 @@ pub fn impression(view: i8, t: &Temperament) -> Relation {
     let credulity = 40 + (100 - open) / 2;
     let v = view as i32 * credulity / 100;
     Relation { familiarity: 0, liking: v as i8, trust: (v * 12 / 10) as i8 }
-}
-
-pub(crate) fn hash_claim(h: &mut Hash64, c: &Claim) {
-    match *c {
-        Claim::Did { who, what, to, place, day } => {
-            h.u8(0).u32(who.0).u8(what as u8).u32(to.map_or(u32::MAX, |p| p.0)).u32(place.0).u32(day);
-        }
-        Claim::Feels { who, feeling, toward } => {
-            h.u8(1).u32(who.0).u8(feeling as u8).u32(toward.0);
-        }
-        Claim::Happened { what, place, day } => {
-            h.u8(2).u8(what).u32(place.0).u32(day);
-        }
-        Claim::Owes { who, to } => {
-            h.u8(3).u32(who.0).u32(to.0);
-        }
-    }
 }

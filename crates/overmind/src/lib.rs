@@ -20,7 +20,7 @@ mod trade;
 
 pub use hunt::{strike, thanks, Beast, Blow};
 pub use apply::{apply, Book, Change, Done, Note, MAX_OPS};
-pub use op::{item_word, spell_claim, Bond, Op, Strand};
+pub use op::{item_word, spell_frame, Bond, Op, Strand};
 pub use past::{past, Roots};
 pub use record::record;
 pub use rules::Rules;

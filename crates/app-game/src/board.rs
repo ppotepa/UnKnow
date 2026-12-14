@@ -11,8 +11,8 @@ use phrase::Notice;
 use platform::Key;
 use sim::Happening;
 use world::items::Item;
-use world::social::incident;
-use world::{Activity, Belief, Claim, DeedKind, Evidence, Feeling, PlaceKind, Pos, Relation, Skill, World};
+use world::social::{deed, feels, incident};
+use world::{beast, About, Activity, Attribute, Belief, Evidence, Feeling, Frame, PlaceKind, Pos, Ref, Relation, Skill, Thing, Verb, World};
 
 /// Entries on a board by default, and at most.
 pub const DEFAULT_SIZE: usize = 6;
@@ -22,10 +22,10 @@ const BOARD: u64 = 0x424F_4152;
 /// Store units in one day of the town's food, for the board's reckoning.
 const STORES_PER_DAY: u16 = 10;
 
-/// One entry: the claim it puts in a reader's mind, and its words.
+/// One entry: the frame it puts in a reader's mind, and its words.
 #[derive(Clone, Debug)]
 pub struct Note {
-    pub claim: Option<Claim>,
+    pub claim: Option<Frame>,
     pub text: String,
     /// True once the player has read it.
     pub read: bool,
@@ -120,9 +120,9 @@ impl Game {
         nearest_place(world, lair, Some(PlaceKind::Farm))
     }
 
-    /// The claim that the player killed the boar today.
-    pub fn hunt_claim(&self) -> Claim {
-        Claim::Did { who: self.player, what: DeedKind::Hunt, to: None, place: self.hunt_place(), day: self.sim.now().day() as u32 }
+    /// The frame that the player killed the boar today.
+    pub fn hunt_claim(&self) -> Frame {
+        deed(Verb::Kill, self.player, Ref::Beast(beast::BOAR), Thing::None, self.hunt_place(), self.sim.now().day() as u32)
     }
 
     /// The morning: the day's log turns over, the farm hands see the boar if it
@@ -131,11 +131,31 @@ impl Game {
         let now = self.sim.now();
         self.days.roll(now.day());
         self.jot_snapshot();
+        self.wear();
         self.sightings();
         self.write_board();
         self.jot_board();
         self.board.day = now.day();
         self.readers();
+    }
+
+    /// Memories wear with age, everyone's alike: what was only heard blurs by
+    /// steps and at last is forgotten. Each change is written as `FADED`.
+    fn wear(&mut self) {
+        let faded = self.soc.minds.fade(self.sim.now());
+        if !self.journal.on {
+            return;
+        }
+        for f in faded {
+            let name = self.journal.name(f.who);
+            let was = self.said(&f.was);
+            let causes = [self.journal.source(f.who, &f.was), self.journal.snap];
+            let now = f.now.map_or("-".to_string(), |n| self.said(&n));
+            let id = self.jot_at(Kind::Faded, None, &format!("{name} {now} was:{was}"), &causes);
+            if let Some(n) = f.now {
+                self.journal.set_source(f.who, &n, id);
+            }
+        }
     }
 
     /// While the boar lives, everybody who works on a farm sees what it did there last night.
@@ -149,55 +169,58 @@ impl Game {
             world.people.iter().filter(|p| world.place(p.work).kind == PlaceKind::Farm).map(|p| (p.id, p.work)).collect();
         let cause = self.journal.trouble.or(self.journal.snap);
         for (who, farm) in hands {
-            let claim = Claim::Happened { what: incident::BOAR, place: farm, day: now.day() as u32 };
-            self.soc.minds.learn(who, Belief { claim, confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now });
+            let claim = world::social::incident(incident::BOAR, farm, now.day() as u32);
+            self.soc.minds.learn(who, Belief { claim, confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
             self.jot_learnt(who, &claim, "saw-the-fields", &[cause]);
         }
     }
 
-    /// People other than the doer who hold a claim.
-    pub fn holders(&self, claim: &Claim) -> usize {
+    /// People other than the doer who hold a frame.
+    pub fn holders(&self, claim: &Frame) -> usize {
         let doer = claim.subject();
         (0..self.soc.people.len() as u32).map(PersonId).filter(|&p| Some(p) != doer && self.soc.minds.holds(p, claim).is_some()).count()
     }
 
     /// The entries the simulation's state gives this morning, most pressing first.
-    fn notices(&self) -> Vec<(Notice, Option<Claim>)> {
+    fn notices(&self) -> Vec<(Notice, Option<Frame>)> {
         let now = self.sim.now();
         let today = now.day() as u32;
         let yesterday = today.saturating_sub(1);
-        let mut out: Vec<(Notice, Option<Claim>)> = Vec::new();
+        let mut out: Vec<(Notice, Option<Frame>)> = Vec::new();
         if let Some(t) = self.sim.trouble() {
             let place = self.hunt_place();
             let since = t.since as u32;
-            out.push((Notice::Trouble { place, since }, Some(Claim::Happened { what: incident::BOAR, place, day: since })));
+            out.push((Notice::Trouble { place, since }, Some(world::social::incident(incident::BOAR, place, since))));
         }
         // Deeds of the hunt that someone besides the doer knows of.
-        let mut deeds: Vec<Claim> = Vec::new();
+        let mut deeds: Vec<Frame> = Vec::new();
         for p in 0..self.soc.people.len() as u32 {
             for b in self.soc.minds.beliefs(PersonId(p)) {
-                if matches!(b.claim, Claim::Did { what: DeedKind::Hunt, .. }) && !deeds.contains(&b.claim) && self.holders(&b.claim) > 0 {
+                if b.claim.is_hunt() && b.claim.is_deed() && !deeds.contains(&b.claim) && self.holders(&b.claim) > 0 {
                     deeds.push(b.claim);
                 }
             }
         }
         deeds.sort();
+        // A blurred account of a deed the board already names in full is left out.
+        let all = deeds.clone();
+        deeds.retain(|d| !all.iter().any(|o| o != d && o.covers(d)));
         out.extend(deeds.into_iter().map(|c| (Notice::Fact(c), Some(c))));
         let log = &self.days.yesterday;
         let mut seen: Vec<(u8, PlaceId)> = Vec::new();
         for &(what, place) in &log.incidents {
             if !seen.contains(&(what, place)) && seen.len() < 2 {
                 seen.push((what, place));
-                let c = Claim::Happened { what, place, day: yesterday };
+                let c = world::social::incident(what, place, yesterday);
                 out.push((Notice::Fact(c), Some(c)));
             }
         }
         for &(a, b) in log.quarrels.iter().take(2) {
-            out.push((Notice::Quarrel { a, b, day: yesterday }, Some(Claim::Feels { who: a, feeling: Feeling::Contempt, toward: b })));
+            out.push((Notice::Quarrel { a, b, day: yesterday }, Some(feels(a, Feeling::Contempt, b))));
         }
-        let mut talk: Vec<_> = self.soc.town.rumours().iter().filter(|r| matches!(r.claim, Claim::Did { .. })).collect();
+        let mut talk: Vec<_> = self.soc.town.rumours().iter().filter(|r| r.claim.is_deed()).collect();
         talk.sort_by(|a, b| b.strength.cmp(&a.strength).then(a.claim.cmp(&b.claim)));
-        let said: Vec<Claim> = talk.iter().map(|r| r.claim).filter(|&c| !out.iter().any(|(_, o)| *o == Some(c))).take(2).collect();
+        let said: Vec<Frame> = talk.iter().map(|r| r.claim).filter(|&c| !out.iter().any(|(_, o)| *o == Some(c))).take(2).collect();
         out.extend(said.into_iter().map(|c| (Notice::Talk(c), Some(c))));
         out.extend(self.price_notices().into_iter().map(|n| (n, None)));
         if log.day > 0 && log.incidents.is_empty() && log.quarrels.is_empty() {
@@ -211,7 +234,7 @@ impl Game {
         }
         out.push((Notice::Folk { count: self.player.0 as u16 }, None));
         // When little happened, more of what the town talks about fills the board.
-        let more: Vec<Claim> = talk.iter().map(|r| r.claim).chain(self.soc.town.rumours().iter().map(|r| r.claim).filter(|c| matches!(c, Claim::Feels { .. })))
+        let more: Vec<Frame> = talk.iter().map(|r| r.claim).chain(self.soc.town.rumours().iter().map(|r| r.claim).filter(|c| c.is_feeling()))
             .filter(|&c| !out.iter().any(|(_, o)| *o == Some(c))).collect();
         out.extend(more.into_iter().map(|c| (Notice::Talk(c), Some(c))));
         out
@@ -319,7 +342,7 @@ impl Game {
                 let Some(claim) = self.board.notes[k].claim else { continue };
                 let believes = chance(seed, stream::TALK, i as u64, BOARD + 1 + k as u64, day, Unit::from_percent(45 + open));
                 if believes && self.soc.minds.holds(who, &claim).is_none() {
-                    let belief = Belief { claim, confidence: Unit::from_percent(60), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: now };
+                    let belief = Belief { claim, confidence: Unit::from_percent(60), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: now, worn: 0 };
                     self.soc.minds.learn(who, belief);
                     self.jot_learnt(who, &claim, &format!("from:board entry:{}", k + 1), &[read, self.board_event(k)]);
                 }
@@ -338,7 +361,7 @@ impl Game {
         let read = self.jot(Kind::Read, &format!("you entry:{} about:{about}", i + 1), &[cause, self.board_event(i)]);
         let Some(claim) = claim else { return };
         if self.soc.minds.holds(self.player, &claim).is_none() {
-            let belief = Belief { claim, confidence: Unit::from_percent(70), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: now };
+            let belief = Belief { claim, confidence: Unit::from_percent(70), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: now, worn: 0 };
             self.soc.minds.learn(self.player, belief);
             self.jot_learnt(self.player, &claim, &format!("from:board entry:{}", i + 1), &[read, self.board_event(i)]);
         }
@@ -357,16 +380,20 @@ impl Game {
         }
     }
 
-    /// One person passes on to another the freshest deed they learned in the
-    /// last day that the other does not hold: how news of a deed spreads.
-    /// `a` passes fresh news of a deed to `b`. A high-standing teller's news is
-    /// passed on further. Returns what was told.
-    /// `talk` is the event of the talk, for the chronicle.
-    pub(crate) fn pass_on(&mut self, a: PersonId, b: PersonId, talk: Option<kernel::EventId>) -> Option<Claim> {
+    /// `a` passes on to `b` the freshest deed `a` learned in the last day that
+    /// `b` does not hold: how news of a deed spreads. A high-standing teller's
+    /// news is passed on further. The telling may wear the news down by one
+    /// step of one role, more often from a teller of low Wits. Returns the
+    /// frame as told. `talk` is the event of the talk, for the chronicle.
+    pub(crate) fn pass_on(&mut self, a: PersonId, b: PersonId, talk: Option<kernel::EventId>) -> Option<Frame> {
         let now = self.sim.now();
         let hops = 3 + (self.soc.standing_of(a) >= HIGH) as u8 * 2;
-        let fresh = |bel: &Belief| matches!(bel.claim, Claim::Did { .. }) && now.since(bel.acquired) <= GameTime::DAY && bel.hops < hops;
-        let news = self.soc.minds.beliefs(a).iter().filter(|bel| fresh(bel) && self.soc.minds.holds(b, &bel.claim).is_none()).max_by_key(|bel| (bel.acquired, bel.claim)).map(|bel| bel.claim)?;
+        let fresh = |bel: &Belief| bel.claim.is_deed() && now.since(bel.acquired) <= GameTime::DAY && bel.hops < hops;
+        let held = self.soc.minds.beliefs(a).iter().filter(|bel| fresh(bel) && self.soc.minds.holds(b, &bel.claim).is_none()).max_by_key(|bel| (bel.acquired, bel.claim)).map(|bel| bel.claim)?;
+        let wits = self.soc.people[a.index()].sheet.attribute(Attribute::Wits);
+        let seed = self.sim.world().params.seed;
+        let draw = know::Draw { seed, who: a, salt: now.0 ^ (b.0 as u64) << 40 };
+        let news = self.soc.minds.worn_in_telling(&held, wits, draw, now.day() as u32);
         let told = self.soc.minds.tell_reported(a, b, news, now);
         let mv = self.jot_tell(a, b, &news, told, talk);
         let before = self.soc.town.strength(&news);

@@ -95,8 +95,11 @@ pub const SOUTH: u8 = 4;
 /// Neighbour bit for a fence to the west.
 pub const WEST: u8 = 8;
 
+/// Mask bit for a wall whose window shows a light.
+pub const LIT: u8 = 16;
+
 /// Like `tile`, with a mask of the neighbours that join this tile (`NORTH` and the others
-/// or'd together). Only fences use it: they grow arms towards each neighbour.
+/// or'd together). Fences grow arms towards each neighbour; a wall with `LIT` has a light in its window.
 #[allow(clippy::too_many_arguments)]
 pub fn tile_joined(c: &mut Canvas, x: i32, y: i32, size: i32, art: TileArt, variant: u32, age: u64, mask: u8) {
     let t = T { x, y, s: size.clamp(0, 4096) };
@@ -176,7 +179,7 @@ pub fn tile_joined(c: &mut Canvas, x: i32, y: i32, size: i32, art: TileArt, vari
             }
         }
         TileArt::Fence => fence(c, &t, mask),
-        TileArt::Wall => wall(c, &t, variant),
+        TileArt::Wall => wall(c, &t, variant, mask & LIT != 0),
         TileArt::Roof => roof(c, &t, variant),
         TileArt::Door => {
             wall_base(c, &t, 0);
@@ -348,12 +351,12 @@ fn wall_base(c: &mut Canvas, t: &T, kind: u32) {
     }
 }
 
-fn wall(c: &mut Canvas, t: &T, variant: u32) {
+fn wall(c: &mut Canvas, t: &T, variant: u32, lit: bool) {
     let kind = variant % 3;
     wall_base(c, t, if kind == 1 { 1 } else { 0 });
     if kind == 0 {
         t.r(c, 3, 3, 10, 8, pal::TRUNK);
-        t.r(c, 4, 4, 8, 6, pal::WINDOW);
+        t.r(c, 4, 4, 8, 6, if lit { pal::WINDOW_LIT } else { pal::WINDOW });
         t.r(c, 7, 4, 2, 6, pal::TRUNK);
         t.r(c, 4, 6, 8, 1, pal::TRUNK);
         t.r(c, 5, 4, 1, 2, pal::PAPER);

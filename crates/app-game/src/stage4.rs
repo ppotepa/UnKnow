@@ -4,7 +4,7 @@
 use crate::game::{Game, Offer, Target};
 use kernel::{PersonId, PlaceId};
 use talk::{Act, Tone};
-use world::{Claim, DeedKind, Params, PlaceKind, Pos};
+use world::{About, Params, PlaceKind, Pos, Ref, Thing, Verb};
 
 /// The demo town at a given hour of the first day.
 fn at_hour(hour: u32) -> Game {
@@ -64,8 +64,8 @@ fn a_talk_indoors_is_heard_only_in_the_room() {
     assert!(near.iter().all(|&(p, _)| inside.contains(&p)), "{near:?}");
     assert!(!near.is_empty());
     let street: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|&p| g.sim.bodies()[p.index()].inside.is_none()).collect();
-    let claim = Claim::Did { who: inside[1], what: DeedKind::Gift, to: Some(inside[0]), place: tavern, day: 0 };
-    g.soc.minds.learn(g.player, world::Belief { claim, confidence: kernel::Unit::from_percent(90), evidence: world::Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now() });
+    let claim = world::social::deed(Verb::Give, inside[1], Ref::Person(inside[0]), Thing::Item(7), tavern, 0);
+    g.soc.minds.learn(g.player, world::Belief { claim, confidence: kernel::Unit::from_percent(90), evidence: world::Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now(), worn: 0 });
     g.begin_talk(inside[0]);
     g.make_move(Act::Gossip, Tone::Plain, Some(claim));
     let heard = &g.conv.as_ref().unwrap().overheard;
@@ -87,7 +87,7 @@ fn walking_into_a_home_uninvited_is_seen_by_whoever_is_inside() {
     let before: Vec<i8> = inside.iter().map(|&p| g.soc.minds.relation(p, g.player).trust).collect();
     g.enter(home);
     for (k, &p) in inside.iter().enumerate() {
-        let saw = g.soc.minds.beliefs(p).iter().any(|b| matches!(b.claim, Claim::Did { who, place, .. } if who == g.player && place == home));
+        let saw = g.soc.minds.beliefs(p).iter().any(|b| b.claim.doer() == Some(g.player) && b.claim.spot() == Some(home));
         assert!(saw, "{p:?} saw nothing");
         assert!(g.soc.minds.relation(p, g.player).trust < before[k]);
     }
@@ -167,7 +167,7 @@ fn falling_to_the_boar_wakes_the_player_at_the_tavern_poorer_and_known() {
     assert_eq!(g.room_place(), Some(tavern));
     assert_eq!(g.sim.now().day(), day + 1);
     assert!(g.soc.goods[me].coins < coins && g.soc.health[me] > 0);
-    let knows = (0..g.player.0).map(PersonId).filter(|&p| g.soc.minds.beliefs(p).iter().any(|b| matches!(b.claim, Claim::Did { what: DeedKind::Rescue, to: Some(t), .. } if t == g.player))).count();
+    let knows = (0..g.player.0).map(PersonId).filter(|&p| g.soc.minds.beliefs(p).iter().any(|b| b.claim.verb == Verb::Rescue && b.claim.done_to() == Some(g.player))).count();
     assert!(knows >= 5, "{knows}");
 }
 

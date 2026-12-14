@@ -98,7 +98,7 @@ impl Blow {
 
 /// How a person takes a gift made to them or to their household: they like the
 /// giver more, the more so when it was given to them, and remember it.
-pub fn thanks(me: PersonId, giver: PersonId, gift: world::Claim, to_me: bool) -> Vec<Op> {
+pub fn thanks(me: PersonId, giver: PersonId, gift: world::Frame, to_me: bool) -> Vec<Op> {
     use crate::op::Bond;
     let by = if to_me { 8 } else { 5 };
     vec![

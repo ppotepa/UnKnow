@@ -13,7 +13,7 @@ use chronicle::{Chronicle, Kind};
 use kernel::{EventId, GameTime, PersonId, PlaceId, Unit};
 use sim::{Happening, Sim};
 use std::io::Write;
-use world::{Claim, Pos, World};
+use world::{Frame, Pos, World};
 
 /// The chronicle of a run with what is needed to give each event its causes.
 #[derive(Default)]
@@ -30,8 +30,8 @@ pub struct Journal {
     /// Short lower-case names by person id; "you" for the player after them.
     names: Vec<String>,
     /// The event that reported each deed, incident and quarrel of the run.
-    pub deeds: Vec<(Claim, EventId)>,
-    pub incidents: Vec<(Claim, EventId)>,
+    pub deeds: Vec<(Frame, EventId)>,
+    pub incidents: Vec<(Frame, EventId)>,
     pub quarrels: Vec<((PersonId, PersonId), EventId)>,
     /// The events of today's board entries, in order.
     pub board: Vec<EventId>,
@@ -119,7 +119,7 @@ impl Journal {
     }
 
     /// The event that gave a person a claim, when the chronicle knows it.
-    pub fn source(&self, who: PersonId, claim: &Claim) -> Option<EventId> {
+    pub fn source(&self, who: PersonId, claim: &Frame) -> Option<EventId> {
         if !self.on {
             return None;
         }
@@ -127,14 +127,14 @@ impl Journal {
     }
 
     /// Notes that an event gave a person a claim.
-    pub fn set_source(&mut self, who: PersonId, claim: &Claim, id: Option<EventId>) {
+    pub fn set_source(&mut self, who: PersonId, claim: &Frame, id: Option<EventId>) {
         if let Some(id) = id {
             self.book.set_source(who, claim, id);
         }
     }
 
     /// The event that first gave anyone this claim, looking at each person in turn.
-    pub fn anyone_source(&self, claim: &Claim) -> Option<EventId> {
+    pub fn anyone_source(&self, claim: &Frame) -> Option<EventId> {
         (0..=self.names.len() as u32).filter_map(|p| self.source(PersonId(p), claim)).min()
     }
 

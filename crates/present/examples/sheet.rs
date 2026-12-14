@@ -6,7 +6,7 @@ use present::tiles::{tile, ALL};
 use present::{palette, ui, Canvas};
 
 fn figure(skin: u8, hair: u8, hair_style: u8, cloth: u8, build: u8) -> Figure {
-    Figure { skin, hair, hair_style, cloth, build, facing: Facing::Down, face: Face::Neutral, stride: 0 }
+    Figure { skin, hair, hair_style, cloth, build, facing: Facing::Down, face: Face::Neutral, stride: 0, dip: 0, blink: false }
 }
 
 fn bmp(frame: &Frame) -> Vec<u8> {

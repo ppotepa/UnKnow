@@ -4,6 +4,7 @@ use crate::converse::Stage;
 use crate::game::{Game, Target};
 use kernel::rng::stream;
 use kernel::{draw, PersonId};
+use std::cell::RefCell;
 use platform::{SCREEN_H, SCREEN_W};
 use present::canvas::Canvas;
 use present::palette as pal;
@@ -75,6 +76,8 @@ pub(crate) fn figure(look: Look, f: sim::Facing, face: Face, stride: u32) -> Fig
         facing: facing(f),
         face,
         stride,
+        dip: 0,
+        blink: false,
     }
 }
 
@@ -95,12 +98,132 @@ pub(crate) fn mark(expression: Expression) -> Option<&'static [u8; 8]> {
     }
 }
 
+/// A standing figure breathes and blinks, each person out of step with the rest by their id.
+/// Only the frame counter and the id decide, so the game is not touched.
+fn alive(mut f: Figure, age: u64, who: u32) -> Figure {
+    if f.stride == 0 {
+        f.dip = ((age + 37 * who as u64) / 45 % 2) as u8;
+        f.blink = (age + 53 * who as u64) % 210 < 7;
+    }
+    f
+}
+
+/// The step frame, 1 to 4, of a walker: a new frame every six frames, people out of step by id.
+fn stride(age: u64, who: u32) -> u32 {
+    ((age / 6 + who as u64) % 4 + 1) as u32
+}
+
+/// Frames a sign takes to grow, and to go.
+const POP: u64 = 10;
+const GONE: u64 = 8;
+
+/// Size of a sign in eighths of full, `t` frames after it began: it grows past full, settles,
+/// then pulses gently between 8 and 9.
+pub(crate) fn sign_size(t: u64, phase: u64) -> i32 {
+    if t < POP {
+        return [2, 4, 6, 9, 8][(t / 2) as usize];
+    }
+    8 + ((t + phase) / 24 % 2) as i32
+}
+
+/// Size of a sign `t` frames after it began to go: it shrinks away.
+pub(crate) fn sign_fade(t: u64) -> i32 {
+    [7, 6, 4, 3, 2, 1, 1, 0][t.min(GONE - 1) as usize]
+}
+
+/// What a person's sign did last: its kind (0 for none), when it began, and the kind
+/// that is going and since when.
+#[derive(Clone, Copy)]
+struct Shown {
+    kind: u8,
+    since: u64,
+    out: Option<(u8, u64)>,
+    seen: u64,
+}
+
+thread_local! {
+    /// One small timer per person, kept by the drawing alone: the game does not know of it.
+    static SIGNS: RefCell<Vec<Option<Shown>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Follows a person's sign by the frame counter. Returns the kind to draw and its size in
+/// eighths, or none. A sign that is already there when first seen counts as old.
+fn track(who: u32, want: u8, age: u64) -> Option<(u8, i32)> {
+    SIGNS.with(|all| {
+        let mut all = all.borrow_mut();
+        if all.len() <= who as usize {
+            all.resize(who as usize + 1, None);
+        }
+        let fresh = Shown { kind: want, since: age.saturating_sub(1000), out: None, seen: age };
+        let e = all[who as usize].filter(|e| e.seen <= age).unwrap_or(fresh);
+        let mut e = Shown { seen: age, ..e };
+        if want != e.kind {
+            e.out = (e.kind != 0).then_some((e.kind, age));
+            e.kind = want;
+            e.since = age + if e.out.is_some() { GONE } else { 0 };
+        }
+        let mut shown = None;
+        if let Some((k, at)) = e.out {
+            if age - at < GONE {
+                shown = Some((k, sign_fade(age - at)));
+            } else {
+                e.out = None;
+            }
+        }
+        if shown.is_none() && e.kind != 0 && age >= e.since {
+            shown = Some((e.kind, sign_size(age - e.since, who as u64 * 9)));
+        }
+        all[who as usize] = Some(e);
+        shown
+    })
+}
+
+/// The sign for a kind: 1 to 4 are the moods, 5 an overheard word.
+fn sign_rows(kind: u8) -> (Option<&'static [u8; 8]>, u8) {
+    let mood = |e| (mark(e), pal::INK);
+    match kind {
+        1 => mood(Expression::Content),
+        2 => mood(Expression::Worried),
+        3 => mood(Expression::Angry),
+        4 => mood(Expression::Wary),
+        _ => (Some(&EAR), pal::ACCENT),
+    }
+}
+
+fn kind_of(expression: Expression, heard: bool) -> u8 {
+    match (heard, expression) {
+        (true, _) => 5,
+        (_, Expression::Content) => 1,
+        (_, Expression::Worried) => 2,
+        (_, Expression::Angry) => 3,
+        (_, Expression::Wary) => 4,
+        (_, Expression::Neutral) => 0,
+    }
+}
+
+/// Draws a sign over a head: a box standing on `bottom`, centred on `cx`, `eighths` of full size.
+/// While small it is an empty box; the sign shows once it is nearly full.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn sign_box(c: &mut Canvas, cx: i32, bottom: i32, u: i32, rows: &[u8; 8], ink: u8, edge: u8, eighths: i32) {
+    let side = (8 * u + 4) * eighths / 8;
+    if side < 3 {
+        return;
+    }
+    let (left, top) = (cx - side / 2, bottom - side);
+    c.fill(left, top, side, side, pal::PAPER);
+    c.outline(left, top, side, side, edge);
+    if eighths >= 7 {
+        let off = (side - 8 * u) / 2;
+        c.pattern(left + off, top + off, &rows[..], 8, u as u32, ink);
+    }
+}
+
 fn percent(value: kernel::Unit) -> u32 {
     value.0 as u32 * 100 / 65535
 }
 
 /// One figure to draw: feet, the figure, and a sign over the head in a colour.
-type Actor = (i32, i32, Figure, Option<&'static [u8; 8]>, u8);
+type Actor = (i32, i32, Figure, u8, PersonId);
 
 pub fn game(c: &mut Canvas, g: &Game) {
     if g.conv.is_some() {
@@ -125,19 +248,23 @@ pub fn game(c: &mut Canvas, g: &Game) {
     if let Some(r) = &g.room {
         crate::interior::room(c, r, (cam_x, cam_y), t);
     } else {
+        let lit = lit_places(g);
         let (first_x, first_y) = (cam_x.div_euclid(t), cam_y.div_euclid(t));
         for ty in first_y..=first_y + H / t + 1 {
             for tx in first_x..=first_x + W / t + 1 {
                 let variant = draw(world.params.seed, stream::TERRAIN, tx as i64 as u64, ty as i64 as u64, 0) as u32;
                 let here = world.map.get(Pos::new(tx, ty));
-                let mask = if here == Tile::Fence { fence_mask(&world.map, tx, ty) } else { 0 };
+                let mask = match here {
+                    Tile::Fence => fence_mask(&world.map, tx, ty),
+                    Tile::Wall if lit.iter().any(|r| (r.0..r.0 + r.2).contains(&tx) && (r.1..r.1 + r.3).contains(&ty)) => tiles::LIT,
+                    _ => 0,
+                };
                 tiles::tile_joined(c, tx * t - cam_x, ty * t - cam_y, t, art(here), variant, g.age, mask);
             }
         }
     }
 
     // People and the player, drawn from the back of the scene to the front.
-    let step = (g.age / 8) as u32 % 2 + 1;
     let target = match (g.offer.as_ref(), g.target()) {
         (Some(menu), _) => Some(menu.target),
         (None, t) => t,
@@ -155,12 +282,12 @@ pub fn game(c: &mut Canvas, g: &Game) {
         let look = world.person(who).look;
         let expression = g.sim.tension(who).expression();
         let (turn, walking) = if g.room.is_some() { (sim::Facing::Down, false) } else { (body.facing, body.moving) };
-        let figure = figure(look, turn, face(expression), if walking { step } else { 0 });
+        let figure = alive(figure(look, turn, face(expression), if walking { stride(g.age, who.0) } else { 0 }), g.age, who.0);
         let heard = g.marks.iter().any(|m| m.0 == who);
-        actors.push((y, x, figure, if heard { Some(&EAR) } else { mark(expression) }, if heard { pal::ACCENT } else { pal::INK }));
+        actors.push((y, x, figure, kind_of(expression, heard), who));
     }
-    let stride = if g.walked > 0 { (g.walked / 8) % 2 + 1 } else { 0 };
-    actors.push((g.y, g.x, figure(g.look, g.facing, Face::Neutral, stride), None, pal::INK));
+    let step = if g.walked > 0 { (g.walked / 6) % 4 + 1 } else { 0 };
+    actors.push((g.y, g.x, alive(figure(g.look, g.facing, Face::Neutral, step), g.age, g.player.0), 0, g.player));
     actors.sort_by_key(|a| (a.0, a.1));
     let u = t / 16;
     let at = match target {
@@ -181,17 +308,16 @@ pub fn game(c: &mut Canvas, g: &Game) {
     }
     if g.room.is_none() {
         crate::beasts::board_post(c, g.board.at.x * t - cam_x, g.board.at.y * t - cam_y, t);
-        for b in g.beasts.iter().filter(|b| b.alive) {
-            crate::beasts::beast(c, b.beast, b.at.x * t - cam_x, b.at.y * t - cam_y, t, g.age);
+        for (i, b) in g.beasts.iter().enumerate().filter(|(_, b)| b.alive) {
+            crate::beasts::beast(c, b.beast, b.at.x * t - cam_x, b.at.y * t - cam_y, t, g.age + 31 * i as u64);
         }
     }
-    for (y, x, f, sign, ink) in &actors {
+    for (y, x, f, kind, who) in &actors {
         sprite::person(c, x - cam_x, y - cam_y, u, f);
-        if let Some(rows) = sign {
-            let (side, left, top) = (8 * u + 4, x - cam_x - 4 * u - 2, y - cam_y - 23 * u - 8 * u - 6);
-            c.fill(left, top, side, side, pal::PAPER);
-            c.outline(left, top, side, side, pal::INK);
-            c.pattern(left + 2, top + 2, &rows[..], 8, u as u32, *ink);
+        if let Some((k, eighths)) = track(who.0, *kind, g.age) {
+            if let (Some(rows), ink) = sign_rows(k) {
+                sign_box(c, x - cam_x, y - cam_y - 23 * u - 2, u, rows, ink, pal::INK, eighths);
+            }
         }
     }
 
@@ -222,6 +348,16 @@ pub fn game(c: &mut Canvas, g: &Game) {
     if g.overlay {
         overlay(c, g);
     }
+}
+
+/// The footprints (x, y, width, height) of the buildings that show a light: at dusk and
+/// at night, those with someone inside who is awake.
+fn lit_places(g: &Game) -> Vec<(i32, i32, i32, i32)> {
+    if !pal::windows_lit(g.sim.now().hour()) {
+        return Vec::new();
+    }
+    let awake = |p: &world::Place| g.sim.bodies().iter().any(|b| b.inside == Some(p.id) && b.activity != Activity::Sleep);
+    g.sim.world().places.iter().filter(|p| p.indoor && awake(p)).map(|p| (p.corner.x, p.corner.y, p.width, p.height)).collect()
 }
 
 fn header(c: &mut Canvas, g: &Game) {
@@ -519,4 +655,66 @@ fn composer(c: &mut Canvas, g: &Game) {
         c.text(x + w - 12 - c.text_width(&more, 1), y + 8, &more, pal::SHADE, 1);
     }
     c.text(x + 12, y + h - 14, "Up/Down choose   Z confirm   X back", pal::SHADE, 1);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use platform::Frame;
+
+    #[test]
+    fn a_sign_grows_holds_and_shrinks_away() {
+        let up: Vec<i32> = (0..POP).map(|t| sign_size(t, 0)).collect();
+        assert!(up[0] <= 3 && up[..8].windows(2).all(|w| w[0] <= w[1]) && up[7] == 9, "{up:?}");
+        for phase in [0, 11, 40] {
+            assert!((POP..400).all(|t| (8..=9).contains(&sign_size(t, phase))));
+        }
+        let down: Vec<i32> = (0..GONE).map(sign_fade).collect();
+        assert!(down.windows(2).all(|w| w[0] >= w[1]) && down[0] < 8 && down[GONE as usize - 1] == 0, "{down:?}");
+    }
+
+    #[test]
+    fn the_timer_of_a_sign_follows_it_in_and_out() {
+        let who = 900;
+        // Already there when first seen: full size at once.
+        assert!(matches!(track(who, 2, 5000), Some((2, 8..=9))));
+        // It goes: shrinking, then nothing.
+        assert!(matches!(track(who, 0, 5001), Some((2, e)) if e < 8));
+        assert_eq!(track(who, 0, 5001 + GONE), None);
+        // A new one grows from small.
+        assert!(matches!(track(who, 3, 5100), Some((3, e)) if e <= 3));
+        assert!(matches!(track(who, 3, 5100 + POP + 2), Some((3, 8..=9))));
+    }
+
+    #[test]
+    fn people_breathe_out_of_step_and_walkers_cycle() {
+        let base = figure(Look::default(), sim::Facing::Down, Face::Neutral, 0);
+        let dips: Vec<Vec<u8>> = (0..4).map(|who| (0..200).map(|a| alive(base, a, who).dip).collect()).collect();
+        assert!(dips.iter().all(|d| d.contains(&0) && d.contains(&1)));
+        assert!(dips[0] != dips[1] && dips[1] != dips[2]);
+        assert!((0..400).any(|a| alive(base, a, 3).blink));
+        assert_eq!((0..4).map(|a| stride(a * 6, 0)).collect::<Vec<_>>(), [1, 2, 3, 4]);
+        assert!(alive(figure(Look::default(), sim::Facing::Down, Face::Neutral, 2), 0, 0) == figure(Look::default(), sim::Facing::Down, Face::Neutral, 2));
+    }
+
+    /// Writes the signs growing and going to `target-A/shots/signs.ppm` to look at.
+    #[test]
+    #[ignore]
+    fn write_the_strip_of_signs() {
+        let mut fr = Frame::new();
+        pal::apply(&pal::PALETTES[0], &mut fr);
+        let mut c = Canvas::new(&mut fr);
+        c.clear(pal::GRASS);
+        let sizes: Vec<i32> = (0..POP).map(|t| sign_size(t, 0)).chain([8, 9, 8, 9]).chain((0..GONE).map(sign_fade)).collect();
+        for (i, e) in sizes.iter().enumerate() {
+            let mark = mark(Expression::Worried).unwrap();
+            sign_box(&mut c, 20 + i as i32 * 36, 60, 2, mark, pal::INK, pal::INK, *e);
+        }
+        let mut out = b"P6\n640 480\n255\n".to_vec();
+        for &p in fr.pixels.iter() {
+            let rgb = fr.palette[p as usize];
+            out.extend([rgb.r, rgb.g, rgb.b]);
+        }
+        std::fs::write("../../target-A/shots/signs.ppm", out).unwrap();
+    }
 }

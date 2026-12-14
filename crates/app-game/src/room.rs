@@ -8,7 +8,7 @@ use kernel::rng::stream;
 use kernel::{draw_below, GameTime, PersonId, PlaceId};
 use know::Onlooker;
 use overmind::{Bond, Op};
-use world::{Attribute, Claim, Deed, DeedKind, PlaceKind, Pos, World};
+use world::{Attribute, Deed, PlaceKind, Pos, Ref, Thing, Verb, World};
 
 /// A piece of furniture, drawn by code and in the way of walking.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -225,12 +225,13 @@ impl Game {
         let inside = self.inside(place);
         let Some(&owner) = inside.iter().find(|&&p| self.sim.world().person(p).home == place).or(inside.first()) else { return };
         let now = self.sim.now();
-        let deed = Deed { who: self.player, what: DeedKind::Insult, to: Some(owner), place, at: self.sim.world().place(place).entry, day: now.day() as u32 };
+        let frame = world::social::deed(Verb::Insult, self.player, Ref::Person(owner), Thing::None, place, now.day() as u32);
+        let deed = Deed { frame, at: self.sim.world().place(place).entry };
         let onlookers: Vec<Onlooker> = inside.iter().map(|&p| Onlooker { who: p, steps: 1, senses: self.soc.people[p.index()].sheet.attribute(Attribute::Senses), busy: false }).collect();
         let seed = self.sim.world().params.seed;
         let event = self.jot_deed(Some(&deed.claim()), "uninvited", self.journal.cause());
         let w = self.soc.minds.witness_reported(&deed, &onlookers, false, seed, now);
-        let witnessed = self.jot_seen(event, &deed.claim(), &w.seen, &w.newly);
+        let witnessed = self.jot_seen(event, &w);
         let seen = w.seen;
         for (k, &p) in seen.iter().enumerate() {
             let cause = witnessed.get(k).and_then(|s| s.1).or(event);
@@ -282,8 +283,8 @@ impl Game {
         let fell = self.journal.cause();
         let Some(host) = host else { return };
         self.soc.goods[host.index()].coins += fee;
-        let claim = Claim::Did { who: host, what: DeedKind::Rescue, to: Some(self.player), place: tavern, day: now.day() as u32 };
-        let deed = Deed { who: host, what: DeedKind::Rescue, to: Some(self.player), place: tavern, at: entry, day: now.day() as u32 };
+        let claim = world::social::deed(Verb::Rescue, host, Ref::Person(self.player), Thing::None, tavern, now.day() as u32);
+        let deed = Deed { frame: claim, at: entry };
         let event = self.jot_deed(Some(&claim), &format!("fee:{fee} coins:{coins}>{} health:30", coins - fee), fell);
         self.jot_go(self.player, true, tavern, event);
         self.soc.minds.witness(&deed, &[], false, self.sim.world().params.seed, self.sim.now());

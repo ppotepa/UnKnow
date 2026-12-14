@@ -10,7 +10,7 @@ use platform::Key;
 use sim::{Facing, Happening, ShockKind, Sim};
 use voice::{Cue, Occasion, RuleVoice, Voice};
 use world::items::{stock_for, Item};
-use world::{Belief, Claim, Evidence, Feeling, Look, Params, PlaceKind, Pos, Sheet, Skill, Temperament, Tension, Tile};
+use world::{Belief, Evidence, Feeling, Frame, Look, Params, PlaceKind, Pos, Sheet, Skill, Temperament, Tension, Tile};
 
 /// How many times faster the player walks in the fast mode of the developer's run.
 const FAST_WALK: i32 = 3;
@@ -526,14 +526,21 @@ impl Game {
         }
     }
 
-    /// The player sees something happen near them and remembers it; `event`
-    /// is what they saw, for the chronicle.
-    fn witness(&mut self, claim: Claim, event: Option<kernel::EventId>) {
+    /// The player sees something happen `steps` away and remembers it; `event`
+    /// is what they saw, for the chronicle. As for anyone, what is seen from
+    /// beyond the reach of the player's senses is taken in with less detail.
+    pub(crate) fn witness(&mut self, claim: Frame, steps: u32, event: Option<kernel::EventId>) {
         let now = self.sim.now();
-        let belief = Belief { claim, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now };
-        if self.soc.minds.holds(self.player, &claim).is_none() {
-            self.soc.minds.learn(self.player, belief);
-            self.jot_learnt(self.player, &claim, "saw", &[event]);
+        let senses = self.soc.people[self.player.index()].sheet.attribute(world::Attribute::Senses);
+        let dark = !(6..21).contains(&now.hour());
+        let reach = know::reach(senses, dark, false);
+        let seed = self.sim.world().params.seed;
+        let draw = know::Draw { seed, who: self.player, salt: now.0 };
+        let took = self.soc.minds.muffled(&claim, steps.saturating_sub(reach), senses, draw, now.day() as u32);
+        let belief = Belief { claim: took, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
+        if self.soc.minds.holds(self.player, &took).is_none() {
+            self.soc.minds.absorb(self.player, belief);
+            self.jot_learnt(self.player, &took, "saw", &[event]);
         }
     }
 
@@ -544,12 +551,13 @@ impl Game {
         match h {
             Happening::Talk { a, b, heated } if self.with_player(a) && self.tile_of(a).steps_to(here) <= SIGHT => {
                 let feeling = if heated { Feeling::Contempt } else { Feeling::Liking };
-                self.witness(Claim::Feels { who: a, feeling, toward: b }, event);
+                let steps = self.tile_of(a).steps_to(here);
+                self.witness(world::social::feels(a, feeling, b), steps, event);
             }
             Happening::Incident { kind, at } if self.room.is_none() && at.steps_to(here) <= SIGHT => {
                 let place = crate::board::nearest_place(self.sim.world(), at, None);
                 let what = self.incident_code(kind, place);
-                self.witness(Claim::Happened { what, place, day: self.sim.now().day() as u32 }, event);
+                self.witness(world::social::incident(what, place, self.sim.now().day() as u32), at.steps_to(here), event);
             }
             _ => {}
         }
@@ -706,9 +714,9 @@ impl Game {
     }
 
     /// `who` passes on a claim they were told by `teller`, naming them.
-    fn repeat(&self, who: PersonId, teller: PersonId, claim: Claim) -> String {
+    fn repeat(&self, who: PersonId, teller: PersonId, claim: Frame) -> String {
         let sheet = self.soc.people[who.index()].sheet;
-        let frame = phrase::Frame { act: talk::Act::Tell, tone: talk::Tone::Plain, claim: Some(claim), evidence: Some(Evidence::Told), source: Some(teller), confidence: Unit::from_percent(80), about: None };
+        let frame = phrase::Utterance { act: talk::Act::Tell, tone: talk::Tone::Plain, claim: Some(claim), evidence: Some(Evidence::Told), source: Some(teller), confidence: Unit::from_percent(80), about: None };
         let sp = phrase::Speaker { id: who, wits: sheet.attribute(world::Attribute::Wits), warmth: sheet.attribute(world::Attribute::Warmth), tension: self.sim.tension(who) };
         let seed = draw(self.sim.world().params.seed, stream::VOICE, who.0 as u64, 0x5245_5045, self.sim.now().0);
         phrase::say(&frame, &sp, PersonId(u32::MAX), self.sim.now().day() as u32, &self.names(), seed)
@@ -941,8 +949,8 @@ mod tests {
         let mut g = noon();
         let people = outdoors(&g);
         let (who, near) = (people[0], people[1]);
-        let claim = Claim::Did { who: near, what: world::DeedKind::Gift, to: Some(who), place: g.place_here(), day: 0 };
-        g.soc.minds.learn(g.player, Belief { claim, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now() });
+        let claim = world::social::deed(world::Verb::Give, near, world::Ref::Person(who), world::Thing::Item(7), g.place_here(), 0);
+        g.soc.minds.learn(g.player, Belief { claim, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now(), worn: 0 });
         g.begin_talk(who);
         let before = (g.soc.minds.beliefs(near).len(), g.soc.minds.relation(near, g.player));
         let mv = Move { actor: g.player, target: who, act: Act::Gossip, tone: Tone::Plain, topic: Some(claim) };
@@ -988,6 +996,7 @@ mod tests {
 #[cfg(test)]
 mod stranger {
     use super::*;
+    use world::About;
     use overmind::{Moment, Rules};
     use talk::{Act, Move, Outcome, Talk, Tone};
 
@@ -1003,16 +1012,16 @@ mod stranger {
                 g.sim.advance(6 * 3600);
                 // A true deed the listener does not hold, from someone else's own memory.
                 let deed = (0..n as u32).flat_map(|q| g.soc.minds.beliefs(PersonId(q)).to_vec()).map(|b| b.claim)
-                    .find(|c| matches!(c, Claim::Did { .. }) && g.soc.minds.holds(who, c).is_none() && c.subject() != Some(who));
-                let held = g.soc.minds.beliefs(who).iter().map(|b| b.claim).find(|c| matches!(c, Claim::Did { .. }));
+                    .find(|c| c.is_deed() && g.soc.minds.holds(who, c).is_none() && c.subject() != Some(who));
+                let held = g.soc.minds.beliefs(who).iter().map(|b| b.claim).find(|c| c.is_deed());
                 let third = PersonId((who.0 + 1) % n as u32);
                 let topic = match kind {
                     0 => deed,
                     1 => held.or(deed),
-                    _ => Some(Claim::Feels { who, feeling: Feeling::Liking, toward: third }),
+                    _ => Some(world::social::asks_feeling(who, third)),
                 };
                 let Some(topic) = topic else { continue };
-                if kind == 0 { g.soc.minds.learn(g.player, Belief { claim: topic, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now() }); }
+                if kind == 0 { g.soc.minds.learn(g.player, Belief { claim: topic, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now(), worn: 0 }); }
                 let act = if kind == 0 { Act::Tell } else { Act::Ask };
                 let mut tension: Vec<Tension> = (0..n as u32).map(|i| g.sim.tension(PersonId(i))).collect();
                 tension.push(g.player_tension);

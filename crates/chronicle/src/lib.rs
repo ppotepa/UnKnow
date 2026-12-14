@@ -20,7 +20,7 @@
 use std::collections::BTreeMap;
 
 use kernel::{EventId, GameTime, PersonId, PlaceId};
-use world::Claim;
+use world::Frame;
 
 /// The closed set of kinds of event.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -57,20 +57,23 @@ pub enum Kind {
     Board,
     /// A person reading an entry of the board.
     Read,
+    /// A memory losing detail with age, or forgotten.
+    Faded,
 }
 
 impl Kind {
     /// Every kind, in a fixed order.
-    pub const ALL: [Kind; 16] = [
+    pub const ALL: [Kind; 17] = [
         Kind::Run, Kind::End, Kind::Key, Kind::Snap, Kind::World, Kind::Go, Kind::Move, Kind::Heard,
         Kind::Sit, Kind::Op, Kind::Deed, Kind::Seen, Kind::Learnt, Kind::Refuted, Kind::Board, Kind::Read,
+        Kind::Faded,
     ];
 
     /// The word that stands for the kind in a line.
     pub fn word(self) -> &'static str {
-        const WORDS: [&str; 16] = [
+        const WORDS: [&str; 17] = [
             "RUN", "END", "KEY", "SNAP", "WORLD", "GO", "MOVE", "HEARD", "SIT", "OP", "DEED", "SEEN", "LEARNT",
-            "REFUTED", "BOARD", "READ",
+            "REFUTED", "BOARD", "READ", "FADED",
         ];
         WORDS[self as usize]
     }
@@ -147,8 +150,8 @@ pub fn parse(line: &str) -> Option<Event> {
 #[derive(Default)]
 pub struct Chronicle {
     lines: Vec<String>,
-    /// Where each person got each claim, sorted by person and claim.
-    sources: Vec<((PersonId, Claim), EventId)>,
+    /// Where each person got each frame, sorted by person and claim.
+    sources: Vec<((PersonId, Frame), EventId)>,
 }
 
 impl Chronicle {
@@ -187,14 +190,14 @@ impl Chronicle {
         &self.lines[n.min(self.lines.len())..]
     }
 
-    /// The event that gave `who` this claim, when the chronicle knows it.
-    pub fn source(&self, who: PersonId, claim: &Claim) -> Option<EventId> {
+    /// The event that gave `who` this frame, when the chronicle knows it.
+    pub fn source(&self, who: PersonId, claim: &Frame) -> Option<EventId> {
         let i = self.sources.binary_search_by(|(k, _)| k.cmp(&(who, *claim))).ok()?;
         Some(self.sources[i].1)
     }
 
-    /// Notes that `event` gave `who` this claim. The first source is kept.
-    pub fn set_source(&mut self, who: PersonId, claim: &Claim, event: EventId) {
+    /// Notes that `event` gave `who` this frame. The first source is kept.
+    pub fn set_source(&mut self, who: PersonId, claim: &Frame, event: EventId) {
         if let Err(i) = self.sources.binary_search_by(|(k, _)| k.cmp(&(who, *claim))) {
             self.sources.insert(i, ((who, *claim), event));
         }
@@ -382,8 +385,8 @@ mod tests {
     #[test]
     fn the_first_source_is_kept() {
         let mut c = Chronicle::new();
-        let claim = Claim::Owes { who: PersonId(1), to: PersonId(2) };
-        let other = Claim::Owes { who: PersonId(2), to: PersonId(1) };
+        let claim = world::social::owes(PersonId(1), PersonId(2), 5);
+        let other = world::social::owes(PersonId(2), PersonId(1), 5);
         assert_eq!(c.source(PersonId(3), &claim), None);
         c.set_source(PersonId(3), &claim, EventId(10));
         c.set_source(PersonId(3), &claim, EventId(20));

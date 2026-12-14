@@ -103,7 +103,30 @@ See the entry in `LOG.md`. Wave B and a side packet run next, at the same time.
 - The hour of the game colours the world: dawn, day, dusk and night, changing by steps, with lit windows at night. The palette key stays for `--dev`.
 - Drawing only: the state of the game and its hash do not change.
 
+## Waves B and L are done (2026-12-14)
+
+See the entry in `LOG.md`. Wave C and a first part of wave D run next, at the same time.
+
+## Packet C, a person processes: new `crates/town`, `crates/overmind`, `crates/know`, `crates/sim`, and the joins in `crates/app-game` and `crates/app-headless`
+
+- **The town's social life leaves the game binary.** Talk between townspeople, the passing on of news and the writing of the board are produced in `crates/app-game` today, so a run without a window has none of it. They move into a core crate, `crates/town`, that both binaries drive and that reports what it did for the chronicle.
+- **Drives.** Each person has five: safety, food, belonging, regard, curiosity. Their pressure comes from the person's state and the town's; their weights come from temperament through the seed. The weights, with a bias per intent, are the person's own small vector.
+- **Weighing.** Every frame a person newly learns, and every blurring or merge of one, is weighed against the drives: a threat near oneself, one's kin or one's work presses on safety; a want one could fill presses on food or regard; a slight to a friend on belonging.
+- **Intents,** a closed set: tell someone, warn one's own, avoid a place, go and ask, post a notice, ask for help, offer work or goods, do nothing. The choice is a score of pressure, weight and fit, with a seeded draw. An intent is written in one line and is a chronicle line of its own kind, caused by what was learnt. Rules compute it now; the same door takes a network later.
+- **Carrying out.** An intent changes what the person does: where they go, whom they seek, what they say, what they post. A place avoided is a place not worked.
+- **Beasts can attack people** who are near the wild, so the town has something to react to without the player.
+- **What concerns oneself wears slowly:** frames about oneself or one's kin, and what one saw, keep their detail far longer.
+- **The test of the stage,** without a window and without the player: a person is attacked outside the town and gets away; they remember where; back in town they tell their own first; the news spreads and wears; some people avoid the place; a warning is posted; someone posts a request with a reward. Every link is found in the chronicle by its causes.
+
+## Packet D1, what the player knows: `crates/app-game` (the player's book, names, the mouse)
+
+- **Names are learnt.** A person is "a stranger", or what can be seen of them (their work, when seen at it), until the player learns the name: by greeting them, by being told who someone is, or from the board. A name heard without a face is known as a name only.
+- **The player's book** replaces the inventory screen, on Tab, with five sections: things, self, requests, journal, people. The journal lists what the player learnt, from whom, when and how sure, worn as memory wears; people lists who is known and what is known of each. It shows the player's knowledge, never the state of the world.
+- **The mouse:** click a person or a thing to walk up and act; click a row of a menu to choose it; right click goes back; the wheel scrolls lists. Keys keep working.
+- **A portrait in the corner** when the player stands by someone or strikes a beast.
+
 ## After these
+
 
 - **B** replaces `world::Claim` with `lingua::Frame` everywhere it is used (242 places today), keeping behaviour: the existing tests pass, and the sentences read at least as well. Then the sentence builder says blurred frames ("someone was attacked outside the town").
 - **C** gives each person drives (safety, food, belonging, standing, curiosity), a weighing of each new frame against them, and a closed set of intents (tell someone, avoid a place, go and ask, post a notice, ask for help, trade, nothing). Rules first, behind the same `Policy` door; one shared weighing function for the town and a small vector per person that experience changes come after, trained on the chronicle.

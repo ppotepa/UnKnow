@@ -189,8 +189,8 @@ fn a_lie_found_out_leads_back_to_the_telling_and_to_what_was_seen() {
     let name = g.journal.name(hand);
     let fall = find(&log, Kind::Op, |t| t.starts_with(&format!("REL {name} you trust -"))).expect("trust in the player falls");
     let reached = chain(&log, fall);
-    let told = find(&log, Kind::Move, |t| t.starts_with(&format!("you {name} tell plain did(you hunt"))).expect("the telling");
-    let seen = find(&log, Kind::Learnt, |t| t.starts_with(&format!("{name} happened(3 ")) && t.ends_with("saw-the-fields")).expect("the sighting");
+    let told = find(&log, Kind::Move, |t| t.starts_with(&format!("you {name} tell plain kill(agent:you patient:boar"))).expect("the telling");
+    let seen = find(&log, Kind::Learnt, |t| t.starts_with(&format!("{name} ruin(agent:boar ")) && t.ends_with("saw-the-fields")).expect("the sighting");
     assert!(reached.contains(&told), "{reached:?}");
     assert!(reached.contains(&seen), "{reached:?}");
     assert!(find(&log, Kind::Refuted, |t| t.starts_with(&name) && t.contains("liar:you")).is_some());
@@ -222,9 +222,9 @@ fn the_kill_carried_past_onlookers_is_on_the_next_board_back_to_the_deed() {
     }
     wait(&mut g, 24 * 60);
     let log = log_of(&g);
-    let deed = find(&log, Kind::Deed, |t| t.starts_with("did(you hunt")).expect("the kill");
+    let deed = find(&log, Kind::Deed, |t| t.starts_with("kill(agent:you patient:boar")).expect("the kill");
     assert!(log.events().iter().filter(|e| e.kind == Kind::Seen && log.causes_of(e.id).contains(&deed)).count() >= 2);
-    let entry = find(&log, Kind::Board, |t| t.contains("about:did(you hunt")).expect("the kill on the board");
+    let entry = find(&log, Kind::Board, |t| t.contains("about:kill(agent:you patient:boar")).expect("the kill on the board");
     assert!(chain(&log, entry).contains(&deed));
 }
 

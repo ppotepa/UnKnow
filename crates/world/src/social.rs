@@ -1,42 +1,18 @@
-//! What can be said and known: claims from a closed vocabulary, one holder's
-//! belief in a claim, the deeds a reputation starts from, and how one person
-//! stands toward another (FOUNDATION 7.1, 7.4).
+//! What can be said and known: frames of meaning (from `lingua`) with the
+//! game's own rules about them, one holder's belief in a frame, the deeds a
+//! reputation starts from, and how one person stands toward another
+//! (FOUNDATION 7.1, 7.4).
+//!
+//! The frame itself knows nothing of the game. Here the game gives its codes a
+//! meaning: which kinds of people there are (trades), which beasts, which
+//! feelings, which incidents the simulation reports, and how grave a deed is.
 
 use crate::Pos;
 use kernel::{GameTime, PersonId, PlaceId, Unit};
+use lingua::{Frame, Mode, Ref, Thing, Verb, When, Where};
 
-/// Something done that others would care about.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
-pub enum DeedKind {
-    Beating,
-    Theft,
-    Rescue,
-    Gift,
-    BrokenPromise,
-    Insult,
-    Lie,
-    /// Killed the beast that troubled the town: the deed that ends a trouble.
-    Hunt,
-}
-
-impl DeedKind {
-    /// How much people care, from 1 to 5.
-    pub const fn gravity(self) -> u8 {
-        match self {
-            DeedKind::Beating | DeedKind::Rescue | DeedKind::Hunt => 4,
-            DeedKind::Theft => 3,
-            DeedKind::Gift | DeedKind::BrokenPromise | DeedKind::Lie => 2,
-            DeedKind::Insult => 1,
-        }
-    }
-
-    /// True for a deed that harms someone.
-    pub const fn wrong(self) -> bool {
-        !matches!(self, DeedKind::Rescue | DeedKind::Gift | DeedKind::Hunt)
-    }
-}
-
-/// The codes of `Claim::Happened::what`: first the simulation's incidents, then the trouble.
+/// The codes of the incidents the simulation reports, and of the trouble.
+/// `incident` turns one into a frame.
 pub mod incident {
     pub const FRIGHT: u8 = 0;
     pub const QUARREL: u8 = 1;
@@ -47,6 +23,39 @@ pub mod incident {
     pub const COUNT: u8 = 4;
 }
 
+/// The codes of the kinds of beast, as `Ref::Beast` holds them.
+pub mod beast {
+    pub const BOAR: u8 = 0;
+    pub const SQUIRREL: u8 = 1;
+
+    /// The word for a kind of beast.
+    pub fn word(b: u8) -> &'static str {
+        match b {
+            BOAR => "boar",
+            SQUIRREL => "squirrel",
+            _ => "beast",
+        }
+    }
+}
+
+/// The trades of a town, by kind code as `Ref::Kind` holds them. Code 0 is a
+/// newcomer, who has no trade here yet.
+pub const TRADES: [&str; 16] = [
+    "newcomer", "host", "cook", "keeper", "clerk", "warden", "acolyte", "smith", "carpenter", "farmer",
+    "stallkeeper", "weaver", "potter", "tailor", "cooper", "basketmaker",
+];
+
+/// The kind code of a trade; 0 for none or one not known.
+pub fn kind_code(trade: &str) -> u8 {
+    TRADES.iter().position(|t| *t == trade).unwrap_or(0) as u8
+}
+
+/// The word for a kind code.
+pub fn kind_word(k: u8) -> &'static str {
+    TRADES.get(k as usize).copied().unwrap_or(TRADES[0])
+}
+
+/// A feeling one person has toward another. Its code is what `Thing::Feeling` holds.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Feeling {
     Liking,
@@ -55,43 +64,173 @@ pub enum Feeling {
     Fear,
 }
 
-/// A statement the engine can compare, contradict and pass on without reading prose.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
-pub enum Claim {
-    /// `who` did `what`, perhaps to someone, at a place on a day.
-    Did { who: PersonId, what: DeedKind, to: Option<PersonId>, place: PlaceId, day: u32 },
-    /// `who` feels something toward another person.
-    Feels { who: PersonId, feeling: Feeling, toward: PersonId },
-    /// An incident of some kind took place.
-    Happened { what: u8, place: PlaceId, day: u32 },
-    /// `who` owes `to`.
-    Owes { who: PersonId, to: PersonId },
+impl Feeling {
+    pub const ALL: [Feeling; 4] = [Feeling::Liking, Feeling::Trust, Feeling::Contempt, Feeling::Fear];
+
+    /// The code in a frame.
+    pub const fn code(self) -> u8 {
+        self as u8
+    }
+
+    /// The feeling of a code; liking for one not known.
+    pub fn from_code(c: u8) -> Feeling {
+        Feeling::ALL.get(c as usize).copied().unwrap_or(Feeling::Liking)
+    }
+
+    /// The noun for the feeling.
+    pub const fn word(self) -> &'static str {
+        match self {
+            Feeling::Liking => "liking",
+            Feeling::Trust => "trust",
+            Feeling::Contempt => "contempt",
+            Feeling::Fear => "fear",
+        }
+    }
 }
 
-impl Claim {
-    /// The person the claim is about, if it is about one.
-    pub fn subject(&self) -> Option<PersonId> {
-        match *self {
-            Claim::Did { who, .. } | Claim::Feels { who, .. } | Claim::Owes { who, .. } => Some(who),
-            Claim::Happened { .. } => None,
+/// The frame of an incident of a code at a place on a day. No person is named
+/// in it. A theft says nothing of what was taken.
+pub fn incident(what: u8, place: PlaceId, day: u32) -> Frame {
+    let f = match what {
+        incident::FRIGHT => Frame::new(Verb::Fright).patient(Ref::Someone),
+        incident::QUARREL => Frame::new(Verb::Quarrel).agent(Ref::Someone).patient(Ref::Someone),
+        incident::THEFT => Frame::new(Verb::Steal).agent(Ref::Someone),
+        _ => Frame::new(Verb::Ruin).agent(Ref::Beast(beast::BOAR)).thing(Thing::Fields),
+    };
+    f.at(Where::At(place)).on(When::Day(day))
+}
+
+/// A deed of a person: `verb` done by `who` to `to`, with a thing, at a place on a day.
+pub fn deed(verb: Verb, who: PersonId, to: Ref, thing: Thing, place: PlaceId, day: u32) -> Frame {
+    Frame::new(verb).agent(Ref::Person(who)).patient(to).thing(thing).at(Where::At(place)).on(When::Day(day))
+}
+
+/// `who` feels a feeling toward another person.
+pub fn feels(who: PersonId, feeling: Feeling, toward: PersonId) -> Frame {
+    Frame::new(Verb::Feel).agent(Ref::Person(who)).patient(Ref::Person(toward)).thing(Thing::Feeling(feeling.code()))
+}
+
+/// The question "how does `who` feel about `toward`?".
+pub fn asks_feeling(who: PersonId, toward: PersonId) -> Frame {
+    Frame::new(Verb::Feel).agent(Ref::Person(who)).patient(Ref::Person(toward)).mode(Mode::Asks(lingua::Role::Thing))
+}
+
+/// `who` owes `to` a sum of coins.
+pub fn owes(who: PersonId, to: PersonId, coins: u16) -> Frame {
+    Frame::new(Verb::Owe).agent(Ref::Person(who)).patient(Ref::Person(to)).thing(Thing::Coins(coins))
+}
+
+/// The person a participant names, if it names one.
+fn person(r: Ref) -> Option<PersonId> {
+    match r {
+        Ref::Person(p) => Some(p),
+        _ => None,
+    }
+}
+
+/// What the game reads from a frame: who it names, how grave a deed it is,
+/// and the rules the frame alone does not know.
+pub trait About {
+    /// The person who did it, if named.
+    fn doer(&self) -> Option<PersonId>;
+    /// The person it was done to, if named.
+    fn done_to(&self) -> Option<PersonId>;
+    /// The person the frame is about: its doer.
+    fn subject(&self) -> Option<PersonId> {
+        self.doer()
+    }
+    /// True when the frame names the person as doer or done to.
+    fn involves(&self, p: PersonId) -> bool {
+        self.doer() == Some(p) || self.done_to() == Some(p)
+    }
+    /// How much people care about the deed, from 1 to 5; 0 when it is no deed.
+    fn gravity(&self) -> u8;
+    /// True for a deed that harms someone.
+    fn wrong(&self) -> bool;
+    /// True for a deed done to someone or something, held as so.
+    fn is_deed(&self) -> bool;
+    /// True for a kill of a beast.
+    fn is_hunt(&self) -> bool;
+    /// True for a feeling of one person toward another.
+    fn is_feeling(&self) -> bool;
+    /// The feeling the frame holds, if it holds one.
+    fn feeling(&self) -> Option<Feeling>;
+    /// The place it names, at it or near it.
+    fn spot(&self) -> Option<PlaceId>;
+    /// The exact day it names.
+    fn day(&self) -> Option<u32>;
+    /// True when what was seen (`self`) shows a claimed kill (`said`) false: the
+    /// beast was seen ruining the fields on the day of the claimed kill or later.
+    fn belies(&self, said: &Frame) -> bool;
+}
+
+impl About for Frame {
+    fn doer(&self) -> Option<PersonId> {
+        person(self.agent)
+    }
+
+    fn done_to(&self) -> Option<PersonId> {
+        person(self.patient)
+    }
+
+    fn gravity(&self) -> u8 {
+        match self.verb {
+            Verb::Attack | Verb::Rescue | Verb::Kill => 4,
+            Verb::Steal => 3,
+            Verb::Give | Verb::BreakPromise | Verb::Lie => 2,
+            Verb::Insult => 1,
+            _ => 0,
         }
     }
 
-    /// True when what was seen (`self`) shows a claimed hunt (`said`) false:
-    /// the boar was seen ruining the fields on the day of the claimed kill or later.
-    pub fn belies(&self, said: &Claim) -> bool {
-        match (*self, *said) {
-            (Claim::Happened { what, day: seen, .. }, Claim::Did { what: DeedKind::Hunt, day, .. }) => what == incident::BOAR && seen >= day,
+    fn wrong(&self) -> bool {
+        match self.verb {
+            Verb::Rescue | Verb::Give => false,
+            Verb::Kill => !matches!(self.patient, Ref::Beast(_)),
+            _ => self.gravity() > 0,
+        }
+    }
+
+    fn is_deed(&self) -> bool {
+        self.gravity() > 0 && self.mode == Mode::Fact && self.patient != Ref::Unknown
+    }
+
+    fn is_hunt(&self) -> bool {
+        self.verb == Verb::Kill && matches!(self.patient, Ref::Beast(_))
+    }
+
+    fn is_feeling(&self) -> bool {
+        self.verb == Verb::Feel && self.feeling().is_some()
+    }
+
+    fn feeling(&self) -> Option<Feeling> {
+        match self.thing {
+            Thing::Feeling(c) => Some(Feeling::from_code(c)),
+            _ => None,
+        }
+    }
+
+    fn spot(&self) -> Option<PlaceId> {
+        match self.place {
+            Where::At(p) | Where::Near(p) => Some(p),
+            _ => None,
+        }
+    }
+
+    fn day(&self) -> Option<u32> {
+        match self.time {
+            When::Day(d) => Some(d),
+            _ => None,
+        }
+    }
+
+    fn belies(&self, said: &Frame) -> bool {
+        let Ref::Beast(b) = self.agent else { return false };
+        let ruin = self.verb == Verb::Ruin && self.mode == Mode::Fact;
+        let kill = said.verb == Verb::Kill && said.patient == Ref::Beast(b) && said.mode == Mode::Fact;
+        match (self.day(), said.day()) {
+            (Some(seen), Some(day)) => ruin && kill && seen >= day,
             _ => false,
-        }
-    }
-
-    /// How concrete the claim is: one point each for a named person, a place and a day.
-    pub fn specificity(&self) -> u8 {
-        match self {
-            Claim::Did { .. } => 3,
-            Claim::Happened { .. } => 2,
-            Claim::Feels { .. } | Claim::Owes { .. } => 1,
         }
     }
 }
@@ -108,10 +247,11 @@ pub enum Evidence {
     Own,
 }
 
-/// One holder's copy of a claim. The holder is whoever's mind stores it.
+/// One holder's copy of a frame. The holder is whoever's mind stores it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Belief {
-    pub claim: Claim,
+    /// What is believed.
+    pub claim: Frame,
     pub confidence: Unit,
     pub evidence: Evidence,
     /// Who told the holder, if anyone.
@@ -121,24 +261,35 @@ pub struct Belief {
     /// Tellings between the event and the holder: 0 for own and witnessed.
     pub hops: u8,
     pub acquired: GameTime,
+    /// How many steps of detail the memory has lost with age.
+    pub worn: u8,
 }
 
 /// A deed as it happened. The truth; minds hold only beliefs about it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Deed {
-    pub who: PersonId,
-    pub what: DeedKind,
-    pub to: Option<PersonId>,
-    pub place: PlaceId,
+    /// What was done, by whom, to whom, where and when, every role exact.
+    pub frame: Frame,
     /// Where exactly, in tiles.
     pub at: Pos,
-    pub day: u32,
 }
 
 impl Deed {
-    /// The true claim about this deed.
-    pub fn claim(&self) -> Claim {
-        Claim::Did { who: self.who, what: self.what, to: self.to, place: self.place, day: self.day }
+    /// The true frame of this deed.
+    pub fn claim(&self) -> Frame {
+        self.frame
+    }
+
+    /// The doer and the one done to, those that are people.
+    pub fn parties(&self) -> Vec<PersonId> {
+        let mut out: Vec<PersonId> = [self.frame.doer(), self.frame.done_to()].into_iter().flatten().collect();
+        out.dedup();
+        out
+    }
+
+    /// The day of the deed; 0 when it names none.
+    pub fn day(&self) -> u32 {
+        self.frame.day().unwrap_or(0)
     }
 }
 
@@ -160,5 +311,27 @@ impl Relation {
     pub fn distance(self) -> Unit {
         let near = self.familiarity as u32 * 6 / 10 + self.liking.max(0) as u32 * 35 / 100;
         Unit(((100 - near.min(95)) * 65535 / 100) as u16)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn incidents_and_deeds_read_back() {
+        let boar = incident(incident::BOAR, PlaceId(4), 7);
+        assert_eq!(boar.spell(), "ruin(agent:beast0 thing:fields place:at(p4) time:d7)");
+        assert!(!boar.is_deed() && boar.doer().is_none());
+        let kill = deed(Verb::Kill, PersonId(2), Ref::Beast(beast::BOAR), Thing::None, PlaceId(4), 6);
+        assert!(kill.is_deed() && kill.is_hunt() && !kill.wrong() && kill.gravity() == 4);
+        assert!(boar.belies(&kill) && !boar.belies(&kill.on(When::Day(8))));
+        let theft = deed(Verb::Steal, PersonId(1), Ref::Person(PersonId(3)), Thing::Coins(5), PlaceId(1), 2);
+        assert!(theft.wrong() && theft.involves(PersonId(3)) && !theft.involves(PersonId(2)));
+        assert!(!incident(incident::THEFT, PlaceId(1), 2).is_deed());
+        let f = feels(PersonId(1), Feeling::Fear, PersonId(2));
+        assert_eq!(f.feeling(), Some(Feeling::Fear));
+        assert_eq!(kind_word(kind_code("farmer")), "farmer");
+        assert_eq!(kind_code("juggler"), 0);
     }
 }

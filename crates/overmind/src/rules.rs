@@ -9,7 +9,8 @@ use crate::Policy;
 use kernel::{PersonId, Unit};
 use know::contradicts;
 use talk::{Act, Outcome, Tone};
-use world::{Belief, Claim, DeedKind, Evidence, Feeling, Relation, Skill};
+use world::social::{deed, feels};
+use world::{About, Belief, Evidence, Feeling, Frame, Ref, Relation, Skill, Thing, Verb};
 
 /// The hand-written policy.
 #[derive(Clone, Copy, Default, Debug)]
@@ -56,7 +57,7 @@ fn won(o: Outcome) -> bool {
     matches!(o, Outcome::Yields | Outcome::Partly)
 }
 
-fn say(act: Act, tone: Tone, topic: Option<Claim>) -> Op {
+fn say(act: Act, tone: Tone, topic: Option<Frame>) -> Op {
     Op::Say { act, tone, topic }
 }
 
@@ -113,20 +114,25 @@ fn feeling(r: Relation) -> Option<Feeling> {
     }
 }
 
-/// I pass a claim on to the speaker and say so.
-fn reveal(s: &Situation, act: Act, claim: Claim, ops: &mut Vec<Op>) {
+/// I pass a frame on to the speaker and say so.
+fn reveal(s: &Situation, act: Act, claim: Frame, ops: &mut Vec<Op>) {
     ops.push(say(act, tone(s), Some(claim)));
     ops.push(Op::Tell { from: s.me, to: s.mv.actor, claim });
 }
 
 /// True for a harmful deed done by `me`.
-fn own_wrong(me: PersonId, c: &Claim) -> bool {
-    matches!(*c, Claim::Did { who, what, .. } if who == me && what.wrong())
+fn own_wrong(me: PersonId, c: &Frame) -> bool {
+    c.doer() == Some(me) && c.is_deed() && c.wrong()
+}
+
+/// True when what I hold says what was asked, with as much detail or more.
+fn says(held: &Frame, asked: &Frame) -> bool {
+    held == asked || held.covers(asked)
 }
 
 /// The strongest deed I know of that the person did or underwent.
-fn deed_about(s: &Situation, p: PersonId) -> Option<Claim> {
-    s.bears.iter().map(|b| b.claim).find(|c| matches!(*c, Claim::Did { who, to, .. } if who == p || to == Some(p)))
+fn deed_about(s: &Situation, p: PersonId) -> Option<Frame> {
+    s.bears.iter().map(|b| b.claim).find(|c| c.is_deed() && c.involves(p))
 }
 
 /// A question: what is new, how I feel about someone, or whether a claim is true.
@@ -146,12 +152,12 @@ fn answer(s: &Situation, willing: bool, ops: &mut Vec<Op>) {
             Some(b) => reveal(s, Act::Tell, b.claim, ops),
             None => ops.push(say(Act::DontKnow, tone(s), None)),
         },
-        Some(Claim::Feels { who, .. }) if who == s.me => {
+        Some(c) if c.verb == Verb::Feel && c.doer() == Some(s.me) => {
             let Some((p, r)) = s.about else { return };
             let felt = if r.familiarity > 0 { feeling(r) } else { None };
             let deed = deed_about(s, p);
             match felt {
-                Some(f) => reveal(s, Act::Tell, Claim::Feels { who: s.me, feeling: f, toward: p }, ops),
+                Some(f) => reveal(s, Act::Tell, feels(s.me, f, p), ops),
                 None if deed.is_none() => ops.push(say(Act::DontKnow, tone(s), None)),
                 None => {}
             }
@@ -161,7 +167,7 @@ fn answer(s: &Situation, willing: bool, ops: &mut Vec<Op>) {
             }
         }
         Some(c) => {
-            if s.bears.iter().any(|b| b.claim == c) {
+            if s.bears.iter().any(|b| says(&b.claim, &c)) {
                 reveal(s, Act::Confirm, c, ops);
             } else if let Some(b) = s.bears.iter().find(|b| contradicts(&b.claim, &c)) {
                 ops.push(say(Act::Deny, tone(s), Some(b.claim)));
@@ -173,11 +179,8 @@ fn answer(s: &Situation, willing: bool, ops: &mut Vec<Op>) {
     }
 }
 
-fn place_day(s: &Situation, c: &Claim) -> (kernel::PlaceId, u32) {
-    match *c {
-        Claim::Did { place, .. } | Claim::Happened { place, .. } => (place, s.today),
-        _ => (s.place, s.today),
-    }
+fn place_day(s: &Situation, c: &Frame) -> (kernel::PlaceId, u32) {
+    (c.spot().unwrap_or(s.place), s.today)
 }
 
 /// The speaker tells me something. What I saw wins over what I am told.
@@ -194,11 +197,11 @@ fn hear(s: &Situation, ops: &mut Vec<Op>) {
         ops.push(say(Act::Deny, Tone::Firm, Some(seen.claim)));
         ops.push(rel(s, Bond::Trust, -15));
         ops.push(rel(s, Bond::Liking, -5));
-        ops.push(Op::Remember { who: s.me, claim: Claim::Did { who: s.mv.actor, what: DeedKind::Lie, to: Some(s.me), place, day } });
+        ops.push(Op::Remember { who: s.me, claim: deed(Verb::Lie, s.mv.actor, Ref::Person(s.me), Thing::None, place, day) });
         ops.push(Op::Tell { from: s.me, to: s.mv.actor, claim: seen.claim });
         return;
     }
-    let knew = s.bears.iter().any(|b| b.claim == c);
+    let knew = s.bears.iter().any(|b| says(&b.claim, &c));
     match s.outcome {
         Outcome::Yields => {
             ops.push(Op::Tell { from: s.mv.actor, to: s.me, claim: c });
@@ -249,11 +252,11 @@ fn lean(s: &Situation) -> i8 {
 
 /// A deed the town comes to know of someone else shifts my trust in them: worse
 /// for a wrong, better for a kindness, more when a high-standing teller says it.
-fn judge(s: &Situation, c: Claim, ops: &mut Vec<Op>) {
-    if let Claim::Did { who, what, .. } = c {
+fn judge(s: &Situation, c: Frame, ops: &mut Vec<Op>) {
+    if let (true, Some(who)) = (c.is_deed(), c.doer()) {
         if who != s.me && who != s.mv.actor {
-            let weight = what.gravity() as i32 * (100 + s.rank as i32) / 100;
-            let by = if what.wrong() { -weight * 2 } else { weight };
+            let weight = c.gravity() as i32 * (100 + s.rank as i32) / 100;
+            let by = if c.wrong() { -weight * 2 } else { weight };
             ops.push(Op::Relate { from: s.me, to: who, bond: Bond::Trust, by: by.clamp(-20, 20) as i8 });
         }
     }
@@ -307,7 +310,7 @@ fn regard(s: &Situation, ops: &mut Vec<Op>) {
 
 /// An insult is remembered as a deed, said about, and answered in kind by the irritable.
 fn insulted(s: &Situation, ops: &mut Vec<Op>) {
-    let insult = Claim::Did { who: s.mv.actor, what: DeedKind::Insult, to: Some(s.me), place: s.place, day: s.today };
+    let insult = deed(Verb::Insult, s.mv.actor, Ref::Person(s.me), Thing::None, s.place, s.today);
     ops.push(rel(s, Bond::Liking, -(8 + (100 - pct(s.temperament.warmth)) / 15)));
     ops.push(tense(s, Strand::Irritability, 8));
     ops.push(Op::Remember { who: s.me, claim: insult });
@@ -346,7 +349,7 @@ fn press(s: &Situation, ops: &mut Vec<Op>) {
     }
     ops.push(rel(s, Bond::Trust, -3));
     if threat {
-        ops.push(Op::Remember { who: s.me, claim: Claim::Feels { who: s.me, feeling: Feeling::Fear, toward: s.mv.actor } });
+        ops.push(Op::Remember { who: s.me, claim: feels(s.me, Feeling::Fear, s.mv.actor) });
     }
     if s.mv.topic.is_some() {
         answer(s, true, ops);
@@ -356,20 +359,20 @@ fn press(s: &Situation, ops: &mut Vec<Op>) {
 }
 
 /// Someone near overheard the move: they come to know the speaker a little and
-/// take away what was said or what it showed.
+/// take away what they caught of what was said, or what it showed.
 fn overhear(s: &Situation) -> Vec<Op> {
     let mut ops = vec![rel(s, Bond::Familiarity, 1)];
     let (speaker, target) = (s.mv.actor, s.mv.target);
-    match (s.mv.act, s.mv.topic) {
+    match (s.mv.act, s.heard) {
         (Act::Tell | Act::Gossip | Act::Warn | Act::Confirm | Act::Vouch, Some(c)) => {
             ops.push(Op::Tell { from: speaker, to: s.me, claim: c });
             if s.toward.trust < 0 {
                 ops.push(Op::Believe { who: s.me, claim: c, by: -15 });
             }
         }
-        (Act::Praise, _) => ops.push(Op::Remember { who: s.me, claim: Claim::Feels { who: speaker, feeling: Feeling::Liking, toward: target } }),
+        (Act::Praise, _) => ops.push(Op::Remember { who: s.me, claim: feels(speaker, Feeling::Liking, target) }),
         (Act::Insult | Act::Threaten, _) => {
-            ops.push(Op::Remember { who: s.me, claim: Claim::Feels { who: speaker, feeling: Feeling::Contempt, toward: target } });
+            ops.push(Op::Remember { who: s.me, claim: feels(speaker, Feeling::Contempt, target) });
             ops.push(rel(s, Bond::Liking, -4));
         }
         (Act::Insist, _) => ops.push(rel(s, Bond::Liking, -2)),

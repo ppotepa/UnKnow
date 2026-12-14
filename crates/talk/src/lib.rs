@@ -3,7 +3,7 @@
 //! that keep a talk alive. Pure functions of their inputs; chance is passed in.
 #![forbid(unsafe_code)]
 use kernel::{PersonId, Unit};
-use world::{Claim, Relation, Sheet, Skill, Temperament, Tension};
+use world::{Frame, Relation, Sheet, Skill, Temperament, Tension};
 
 /// The seven rows of the menu.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -186,7 +186,7 @@ pub struct Move {
     pub target: PersonId,
     pub act: Act,
     pub tone: Tone,
-    pub topic: Option<Claim>,
+    pub topic: Option<Frame>,
 }
 
 /// What a move is made of: levers, how concrete it is, whether it is true, who hears.
@@ -319,8 +319,8 @@ pub struct Talk {
     unchanged: u8,
     left: bool,
     recent: [Option<Outcome>; 2],
-    asked: Vec<(Act, Option<Claim>)>,
-    topics: Vec<Option<Claim>>,
+    asked: Vec<(Act, Option<Frame>)>,
+    topics: Vec<Option<Frame>>,
 }
 
 impl Talk {
@@ -347,7 +347,7 @@ impl Talk {
     pub fn exchanges(&self) -> u8 { self.exchanges }
 
     /// How often this topic was pushed so far, for `Standing::pushed`.
-    pub fn pushed(&self, topic: Option<Claim>) -> u8 {
+    pub fn pushed(&self, topic: Option<Frame>) -> u8 {
         self.topics.iter().filter(|t| **t == topic).count() as u8
     }
 
@@ -377,11 +377,11 @@ mod tests {
         Standing { relation: Relation::STRANGER, tension: Tension::ZERO, temperament: temper(32768), mood: Unit::ZERO, pushed: 0, contradicts: false }
     }
 
-    fn mv(act: Act, tone: Tone, topic: Option<Claim>) -> Move {
+    fn mv(act: Act, tone: Tone, topic: Option<Frame>) -> Move {
         Move { actor: PersonId(1), target: PersonId(2), act, tone, topic }
     }
 
-    fn claim() -> Claim { Claim::Happened { what: 1, place: PlaceId(0), day: 3 } }
+    fn claim() -> Frame { world::social::incident(1, PlaceId(0), 3) }
 
     fn power_of(m: &Move, honest: bool, s: &Sheet, st: &Standing) -> u16 {
         weigh(m, &read(m, !honest, 0), s, Tension::ZERO, &sheet(), st).power

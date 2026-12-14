@@ -8,7 +8,7 @@ use kernel::{draw_below, EventId, GameTime, PersonId, PlaceId};
 use know::Onlooker;
 use overmind::{strike, thanks, Beast, Blow, Moment, Op};
 use world::items::Item;
-use world::{Attribute, Claim, Deed, DeedKind, PlaceKind, Pos, Tension, World};
+use world::{Attribute, Deed, PlaceKind, Pos, Ref, Tension, Thing, Verb, World};
 
 /// How many squirrels the wild holds.
 const SQUIRRELS: u32 = 3;
@@ -83,8 +83,8 @@ impl Game {
         let mut m = Moment { now: self.sim.now(), seed: self.sim.world().params.seed, mood: self.sim.mood(), place: self.place_here(), tension: &mut tension, near: &[], deal: None };
         let done = self.soc.alone(who, ops, &mut m);
         self.player_tension = tension[n];
-        let names = self.names();
-        let lines: Vec<String> = done.iter().map(|d| d.spell(&|p| names.short(p).to_lowercase())).collect();
+        let names = crate::converse::Names { style: crate::converse::Style::Menu, ..self.names() };
+        let lines: Vec<String> = done.iter().map(|d| d.spell(&names)).collect();
         self.log.extend(lines);
         let cause = self.journal.cause();
         let ids = self.jot_done(&done, [cause, None]);
@@ -164,14 +164,14 @@ impl Game {
         let now = self.sim.now();
         self.sim.end_trouble();
         self.ended = Some(now.day() as u32);
-        let deed = Deed { who: self.player, what: DeedKind::Hunt, to: None, place: self.hunt_place(), at, day: now.day() as u32 };
+        let deed = Deed { frame: self.hunt_claim(), at };
         let onlookers = self.onlookers(at, true);
         let seed = self.sim.world().params.seed;
         let dark = !(6..21).contains(&now.hour());
         let event = self.jot_deed(Some(&deed.claim()), &format!("at:{},{}", at.x, at.y), self.journal.cause());
         self.journal.awaits("ended", event);
         let w = self.soc.minds.witness_reported(&deed, &onlookers, dark, seed, now);
-        self.jot_seen(event, &deed.claim(), &w.seen, &w.newly);
+        self.jot_seen(event, &w);
         self.carrying = Some((deed, now.plus(12 * GameTime::HOUR)));
     }
 
@@ -208,7 +208,7 @@ impl Game {
         let dark = !(6..21).contains(&now.hour());
         let w = self.soc.minds.witness_reported(&deed, &fresh, dark, seed, now);
         let event = self.deed_event(&deed.claim());
-        let seen = self.jot_seen(event, &deed.claim(), &w.seen, &w.newly);
+        let seen = self.jot_seen(event, &w);
         if !w.seen.is_empty() {
             let by = 4 * w.seen.len().min(5) as i8;
             let before = self.soc.town.strength(&deed.claim());
@@ -236,7 +236,7 @@ impl Game {
         if done[0].note != overmind::Note::Done {
             return false;
         }
-        let gift = Claim::Did { who: self.player, what: DeedKind::Gift, to: Some(who), place: self.place_here(), day: self.sim.now().day() as u32 };
+        let gift = world::social::deed(Verb::Give, self.player, Ref::Person(who), Thing::Item(Item::Meat as u8), self.place_here(), self.sim.now().day() as u32);
         let event = self.jot_deed(Some(&gift), "meat:1", ids[0]);
         self.journal.open(event);
         for m in self.household(who) {
@@ -275,12 +275,13 @@ impl Game {
         self.journal.awaits("stores", ids[0]);
         self.sim.add_stores(n * STORES_PER_MEAT);
         let now = self.sim.now();
-        let deed = Deed { who: self.player, what: DeedKind::Gift, to: None, place, at: self.player_tile(), day: now.day() as u32 };
+        let frame = world::social::deed(Verb::Give, self.player, Ref::Town, Thing::Item(Item::Meat as u8), place, now.day() as u32);
+        let deed = Deed { frame, at: self.player_tile() };
         let event = self.jot_deed(Some(&deed.claim()), &format!("meat:{n} to:stores"), ids[0]);
         let onlookers = self.onlookers(self.player_tile(), false);
         let seed = self.sim.world().params.seed;
         let w = self.soc.minds.witness_reported(&deed, &onlookers, false, seed, now);
-        let witnessed = self.jot_seen(event, &deed.claim(), &w.seen, &w.newly);
+        let witnessed = self.jot_seen(event, &w);
         let mut seen = w.seen;
         if let Some(k) = self.keeper(crate::game::Target::Store(place)) {
             seen.push(k);

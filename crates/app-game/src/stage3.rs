@@ -7,7 +7,7 @@ use overmind::Beast;
 use talk::{Act, Tone};
 use world::items::Item;
 use world::social::incident;
-use world::{Claim, DeedKind, Evidence, Params, PlaceKind, Pos, Skill};
+use world::{About, Evidence, Frame, Params, PlaceKind, Pos, Ref, Skill, Verb};
 
 /// The demo town at noon of the first day.
 fn noon() -> Game {
@@ -59,11 +59,11 @@ fn outdoors(g: &Game, n: usize) -> Vec<PersonId> {
 }
 
 /// The people other than the player who hold a claim, with their evidence.
-fn holding(g: &Game, c: &Claim) -> Vec<(PersonId, Evidence)> {
+fn holding(g: &Game, c: &Frame) -> Vec<(PersonId, Evidence)> {
     (0..g.player.0).map(PersonId).filter_map(|p| g.soc.minds.holds(p, c).map(|b| (p, b.evidence))).collect()
 }
 
-fn hunt(g: &Game) -> Claim {
+fn hunt(g: &Game) -> Frame {
     g.carrying.map(|(d, _)| d.claim()).expect("a kill carried")
 }
 
@@ -71,7 +71,7 @@ fn hunt(g: &Game) -> Claim {
 fn at_the_start_the_board_names_the_boar_and_strain_is_raised() {
     let g = Game::new(&Params { seed: 1, size: 44, people: 16 }, 32);
     let first = &g.board.notes[0];
-    assert!(matches!(first.claim, Some(Claim::Happened { what: incident::BOAR, .. })), "{:?}", g.board.notes);
+    assert!(first.claim.is_some_and(|c| c == world::social::incident(incident::BOAR, c.spot().unwrap(), c.day().unwrap())), "{:?}", g.board.notes);
     assert!(first.text.contains("boar"), "{}", first.text);
     assert_eq!(g.board.notes.len(), crate::board::DEFAULT_SIZE);
     // The same town with its trouble ended at once has less strain three days on.
@@ -135,14 +135,14 @@ fn without_onlookers_only_those_told_hold_the_deed() {
 fn claiming_a_kill_while_the_boar_lives_is_found_out() {
     let mut g = noon();
     let hand = (0..g.player.0).map(PersonId).find(|&p| g.sim.world().place(g.sim.world().person(p).work).kind == PlaceKind::Farm).expect("a farm hand");
-    assert!(g.soc.minds.beliefs(hand).iter().any(|b| matches!(b.claim, Claim::Happened { what: incident::BOAR, .. })));
+    assert!(g.soc.minds.beliefs(hand).iter().any(|b| b.claim.verb == Verb::Ruin && b.claim.agent == Ref::Beast(world::beast::BOAR)));
     g.begin_talk(hand);
     let before = g.soc.minds.relation(hand, g.player).trust;
     let boast = g.hunt_claim();
     g.make_move(Act::Tell, Tone::Plain, Some(boast));
     let after = g.soc.minds.relation(hand, g.player).trust;
     assert!(after < before, "{before} {after} {:?}", g.log);
-    let lie = g.soc.minds.beliefs(hand).iter().any(|b| matches!(b.claim, Claim::Did { who, what: DeedKind::Lie, .. } if who == g.player));
+    let lie = g.soc.minds.beliefs(hand).iter().any(|b| b.claim.verb == Verb::Lie && b.claim.doer() == Some(g.player));
     assert!(lie && g.log.iter().any(|l| l.starts_with("SAY deny")), "{:?}", g.log);
     // A true kill told to the same kind of person is believed.
     let mut t = noon();
