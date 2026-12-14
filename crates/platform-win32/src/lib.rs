@@ -3,7 +3,7 @@
 #![cfg(windows)]
 #![allow(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
 
-use platform::{AudioSink, Clock, Frame, InputEvent, Key, Storage, Window, SCREEN_H, SCREEN_W};
+use platform::{AudioSink, Button, Clock, Frame, InputEvent, Key, Mouse, Storage, Window, SCREEN_H, SCREEN_W};
 use std::ffi::c_void;
 use std::path::PathBuf;
 use std::ptr::{null, null_mut};
@@ -44,6 +44,31 @@ struct RECT {
     top: i32,
     right: i32,
     bottom: i32,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct WINDOWPLACEMENT {
+    length: u32,
+    flags: u32,
+    showCmd: u32,
+    ptMinPosition: [i32; 2],
+    ptMaxPosition: [i32; 2],
+    rcNormalPosition: RECT,
+}
+#[repr(C)]
+#[derive(Default)]
+struct MONITORINFO {
+    cbSize: u32,
+    rcMonitor: RECT,
+    rcWork: RECT,
+    dwFlags: u32,
+}
+#[repr(C)]
+struct TRACKMOUSEEVENT {
+    cbSize: u32,
+    dwFlags: u32,
+    hwndTrack: HANDLE,
+    dwHoverTime: u32,
 }
 #[repr(C)]
 struct BITMAPINFO256 {
@@ -95,6 +120,14 @@ extern "system" {
     fn ReleaseDC(h: HANDLE, dc: HANDLE) -> i32;
     fn GetClientRect(h: HANDLE, r: *mut RECT) -> i32;
     fn AdjustWindowRect(r: *mut RECT, style: u32, menu: i32) -> i32;
+    fn SetCapture(h: HANDLE) -> HANDLE;
+    fn ReleaseCapture() -> i32;
+    fn TrackMouseEvent(t: *mut TRACKMOUSEEVENT) -> i32;
+    fn MonitorFromWindow(h: HANDLE, flags: u32) -> HANDLE;
+    fn GetMonitorInfoW(m: HANDLE, info: *mut MONITORINFO) -> i32;
+    fn GetWindowPlacement(h: HANDLE, p: *mut WINDOWPLACEMENT) -> i32;
+    fn SetWindowPlacement(h: HANDLE, p: *const WINDOWPLACEMENT) -> i32;
+    fn SetWindowPos(h: HANDLE, after: HANDLE, x: i32, y: i32, w: i32, h2: i32, flags: u32) -> i32;
     #[cfg(target_pointer_width = "64")]
     fn SetWindowLongPtrW(h: HANDLE, index: i32, v: isize) -> isize;
     #[cfg(target_pointer_width = "64")]
@@ -126,6 +159,22 @@ extern "system" {
 }
 
 const GWLP_USERDATA: i32 = -21;
+const GWL_STYLE: i32 = -16;
+const WM_CAPTURECHANGED: u32 = 0x0215;
+const WM_MOUSEMOVE: u32 = 0x0200;
+const WM_LBUTTONDOWN: u32 = 0x0201;
+const WM_LBUTTONUP: u32 = 0x0202;
+const WM_RBUTTONDOWN: u32 = 0x0204;
+const WM_RBUTTONUP: u32 = 0x0205;
+const WM_MOUSEWHEEL: u32 = 0x020A;
+const WM_MOUSELEAVE: u32 = 0x02A3;
+const TME_LEAVE: u32 = 2;
+const MONITOR_DEFAULTTONEAREST: u32 = 2;
+const WHEEL_STEP: i32 = 120;
+const POPUP_VISIBLE: isize = 0x9000_0000;
+const SWP_FRAME_ONLY: u32 = 0x0037; // no move, size, z-order or activation; redo the frame
+const SWP_FULL: u32 = 0x0220; // keep the owner order, redo the frame
+const VK_F11: usize = 0x7A;
 const WM_ERASEBKGND: u32 = 0x0014;
 const WM_CLOSE: u32 = 0x0010;
 const WM_KEYDOWN: u32 = 0x0100;
@@ -140,22 +189,53 @@ fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()
 }
 
-fn set_user_data(h: HANDLE, v: isize) {
+fn set_long(h: HANDLE, index: i32, v: isize) {
+    // SAFETY: plain calls with a window handle and values; a bad handle only makes them fail.
     unsafe {
         #[cfg(target_pointer_width = "64")]
-        SetWindowLongPtrW(h, GWLP_USERDATA, v);
+        SetWindowLongPtrW(h, index, v);
         #[cfg(target_pointer_width = "32")]
-        SetWindowLongW(h, GWLP_USERDATA, v as i32);
+        SetWindowLongW(h, index, v as i32);
     }
 }
 
-fn get_user_data(h: HANDLE) -> isize {
+fn get_long(h: HANDLE, index: i32) -> isize {
+    // SAFETY: as for `set_long`.
     unsafe {
         #[cfg(target_pointer_width = "64")]
-        return GetWindowLongPtrW(h, GWLP_USERDATA);
+        return GetWindowLongPtrW(h, index);
         #[cfg(target_pointer_width = "32")]
-        return GetWindowLongW(h, GWLP_USERDATA) as isize;
+        return GetWindowLongW(h, index) as isize;
     }
+}
+
+fn set_user_data(h: HANDLE, v: isize) {
+    set_long(h, GWLP_USERDATA, v);
+}
+
+fn get_user_data(h: HANDLE) -> isize {
+    get_long(h, GWLP_USERDATA)
+}
+
+/// Where the frame sits in a client area of `cw` by `ch`: the left and top
+/// offsets of the bars, and the largest whole scale that fits (at least 1).
+fn layout(cw: i32, ch: i32) -> (i32, i32, i32) {
+    let factor = (cw / SCREEN_W as i32).min(ch / SCREEN_H as i32).max(1);
+    let (iw, ih) = (SCREEN_W as i32 * factor, SCREEN_H as i32 * factor);
+    (((cw - iw) / 2).max(0), ((ch - ih) / 2).max(0), factor)
+}
+
+/// Turns a client-area point into frame coordinates, taking out the bars and
+/// the scale, and says whether the point is over the frame itself.
+fn client_to_frame(cx: i32, cy: i32, cw: i32, ch: i32) -> (i32, i32, bool) {
+    let (x0, y0, factor) = layout(cw, ch);
+    let (x, y) = ((cx - x0).div_euclid(factor), (cy - y0).div_euclid(factor));
+    (x, y, (0..SCREEN_W as i32).contains(&x) && (0..SCREEN_H as i32).contains(&y))
+}
+
+/// The two signed 16-bit halves of a mouse message's `lParam`.
+fn lparam_point(l: LPARAM) -> (i32, i32) {
+    ((l & 0xFFFF) as u16 as i16 as i32, ((l >> 16) & 0xFFFF) as u16 as i16 as i32)
 }
 
 /// Maps a Windows virtual-key code to a logical key.
@@ -173,6 +253,7 @@ fn map_vkey(vk: usize) -> Option<Key> {
         0x71 => Key::Dev2,
         0x72 => Key::Dev3,
         0x73 => Key::Dev4,
+        0x10 => Key::Run,
         _ => return None,
     })
 }
@@ -181,6 +262,91 @@ fn map_vkey(vk: usize) -> Option<Key> {
 struct WindowState {
     events: Vec<InputEvent>,
     high_surrogate: Option<u16>,
+    /// Pointer in client coordinates, and whether it is inside the window.
+    pointer: (i32, i32),
+    inside: bool,
+    /// Left and right buttons.
+    buttons: [Button; 2],
+    /// Wheel movement since the last poll, and the part of a step not yet counted.
+    wheel: i32,
+    wheel_rest: i32,
+}
+
+impl WindowState {
+    fn new() -> Self {
+        WindowState { events: Vec::new(), high_surrogate: None, pointer: (0, 0), inside: false, buttons: [Button::default(); 2], wheel: 0, wheel_rest: 0 }
+    }
+
+    /// Forgets what happened since the last poll; held buttons stay held.
+    fn begin_poll(&mut self) {
+        for b in self.buttons.iter_mut() {
+            b.pressed = false;
+            b.released = false;
+        }
+        self.wheel = 0;
+    }
+
+    /// Records a button going down or up; `which` is 0 for left, 1 for right.
+    fn button(&mut self, which: usize, down: bool) {
+        let b = &mut self.buttons[which];
+        if down && !b.down {
+            b.pressed = true;
+        }
+        if !down && b.down {
+            b.released = true;
+        }
+        b.down = down;
+    }
+
+    fn any_down(&self) -> bool {
+        self.buttons.iter().any(|b| b.down)
+    }
+
+    /// Adds a wheel delta (120 per step) and keeps the remainder of a step.
+    fn turn(&mut self, delta: i32) {
+        let total = self.wheel_rest + delta;
+        self.wheel += total / WHEEL_STEP;
+        self.wheel_rest = total % WHEEL_STEP;
+    }
+}
+
+/// Handles a mouse message. Returns true when it was one.
+unsafe fn mouse_message(h: HANDLE, st: &mut WindowState, m: u32, w: WPARAM, l: LPARAM) -> bool {
+    match m {
+        WM_MOUSEMOVE | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_RBUTTONDOWN | WM_RBUTTONUP => {
+            st.pointer = lparam_point(l);
+            if !st.inside {
+                st.inside = true;
+                let mut t = TRACKMOUSEEVENT { cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 };
+                TrackMouseEvent(&mut t);
+            }
+            let change = match m {
+                WM_LBUTTONDOWN => Some((0, true)),
+                WM_LBUTTONUP => Some((0, false)),
+                WM_RBUTTONDOWN => Some((1, true)),
+                WM_RBUTTONUP => Some((1, false)),
+                _ => None,
+            };
+            if let Some((which, down)) = change {
+                st.button(which, down);
+                // Capture keeps the button messages coming when the pointer leaves the window.
+                if down {
+                    SetCapture(h);
+                } else if !st.any_down() {
+                    ReleaseCapture();
+                }
+            }
+        }
+        WM_MOUSEWHEEL => st.turn(((w >> 16) as u16 as i16) as i32),
+        WM_MOUSELEAVE => st.inside = false,
+        WM_CAPTURECHANGED => {
+            // Capture was taken away: treat held buttons as let go.
+            st.button(0, false);
+            st.button(1, false);
+        }
+        _ => return false,
+    }
+    true
 }
 
 unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
@@ -189,6 +355,9 @@ unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> L
         return DefWindowProcW(h, m, w, l);
     }
     let st = &mut *ptr;
+    if mouse_message(h, st, m, w, l) {
+        return 0;
+    }
     match m {
         WM_CLOSE => {
             st.events.push(InputEvent::Quit);
@@ -198,7 +367,9 @@ unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> L
         WM_KEYDOWN => {
             // Bit 30 of lParam is set when the key was already down: a repeat.
             if (l >> 30) & 1 == 0 {
-                if let Some(k) = map_vkey(w) {
+                if w == VK_F11 {
+                    st.events.push(InputEvent::ToggleFullscreen);
+                } else if let Some(k) = map_vkey(w) {
                     st.events.push(InputEvent::Press(k));
                 }
             }
@@ -236,6 +407,9 @@ pub struct Win32Window {
     hwnd: HANDLE,
     state: *mut WindowState,
     info: Box<BITMAPINFO256>,
+    mouse: Mouse,
+    /// Window style and placement to return to; present while in the full screen.
+    saved: Option<(isize, WINDOWPLACEMENT)>,
 }
 
 impl Win32Window {
@@ -267,7 +441,7 @@ impl Win32Window {
             if hwnd.is_null() {
                 return None;
             }
-            let state = Box::into_raw(Box::new(WindowState { events: Vec::new(), high_surrogate: None }));
+            let state = Box::into_raw(Box::new(WindowState::new()));
             set_user_data(hwnd, state as isize);
             let mut info: Box<BITMAPINFO256> = Box::new(std::mem::zeroed());
             info.biSize = 40;
@@ -276,14 +450,64 @@ impl Win32Window {
             info.biPlanes = 1;
             info.biBitCount = 8;
             info.biClrUsed = 256;
-            Some(Win32Window { hwnd, state, info })
+            Some(Win32Window { hwnd, state, info, mouse: Mouse::default(), saved: None })
+        }
+    }
+}
+
+impl Win32Window {
+    /// The size of the client area.
+    fn client_size(&self) -> (i32, i32) {
+        let mut cr = RECT::default();
+        // SAFETY: `cr` is a valid RECT for the call to fill in.
+        unsafe { GetClientRect(self.hwnd, &mut cr) };
+        (cr.right, cr.bottom)
+    }
+
+    /// Builds the mouse report from the raw state, in frame coordinates.
+    fn read_mouse(&self) -> Mouse {
+        // SAFETY: `state` is owned by this window and lives until `drop`; the
+        // window procedure only runs inside `poll`, so no one else holds it now.
+        let st = unsafe { &*self.state };
+        let (cw, ch) = self.client_size();
+        let (x, y, in_frame) = client_to_frame(st.pointer.0, st.pointer.1, cw, ch);
+        Mouse { x, y, over: st.inside && in_frame, left: st.buttons[0], right: st.buttons[1], wheel: st.wheel }
+    }
+
+    /// Covers the monitor the window is on with a borderless window.
+    fn enter_fullscreen(&mut self) {
+        let mut place = WINDOWPLACEMENT { length: std::mem::size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
+        let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+        // SAFETY: the structs are valid and sized as the calls require; the handle is ours.
+        let ok = unsafe { GetWindowPlacement(self.hwnd, &mut place) != 0 && GetMonitorInfoW(MonitorFromWindow(self.hwnd, MONITOR_DEFAULTTONEAREST), &mut info) != 0 };
+        if !ok {
+            return;
+        }
+        self.saved = Some((get_long(self.hwnd, GWL_STYLE), place));
+        set_long(self.hwnd, GWL_STYLE, POPUP_VISIBLE);
+        let m = info.rcMonitor;
+        // SAFETY: a plain call with our handle; a null `after` means the top of the order.
+        unsafe { SetWindowPos(self.hwnd, null_mut(), m.left, m.top, m.right - m.left, m.bottom - m.top, SWP_FULL) };
+    }
+
+    /// Gives the window its old border, size and place back.
+    fn leave_fullscreen(&mut self) {
+        let Some((style, place)) = self.saved.take() else { return };
+        set_long(self.hwnd, GWL_STYLE, style);
+        // SAFETY: `place` is a valid placement saved from this window.
+        unsafe {
+            SetWindowPlacement(self.hwnd, &place);
+            SetWindowPos(self.hwnd, null_mut(), 0, 0, 0, 0, SWP_FRAME_ONLY);
         }
     }
 }
 
 impl Window for Win32Window {
     fn poll(&mut self, events: &mut Vec<InputEvent>) {
+        // SAFETY: `state` was made by `open` and is freed only in `drop`; the
+        // references are short and not held across the message pump.
         unsafe {
+            (*self.state).begin_poll();
             let mut msg: MSG = std::mem::zeroed();
             while PeekMessageW(&mut msg, null_mut(), 0, 0, 1) != 0 {
                 TranslateMessage(&msg);
@@ -291,6 +515,23 @@ impl Window for Win32Window {
             }
             events.append(&mut (*self.state).events);
         }
+        self.mouse = self.read_mouse();
+    }
+
+    fn mouse(&self) -> Mouse {
+        self.mouse
+    }
+
+    fn toggle_fullscreen(&mut self) {
+        if self.saved.is_some() {
+            self.leave_fullscreen();
+        } else {
+            self.enter_fullscreen();
+        }
+    }
+
+    fn is_fullscreen(&self) -> bool {
+        self.saved.is_some()
     }
 
     fn present(&mut self, frame: &Frame) {
@@ -311,9 +552,8 @@ impl Window for Win32Window {
             if dc.is_null() {
                 return;
             }
-            let factor = (cw / SCREEN_W as i32).min(ch / SCREEN_H as i32).max(1);
+            let (x0, y0, factor) = layout(cw, ch);
             let (iw, ih) = (SCREEN_W as i32 * factor, SCREEN_H as i32 * factor);
-            let (x0, y0) = (((cw - iw) / 2).max(0), ((ch - ih) / 2).max(0));
             // Black around the image.
             PatBlt(dc, 0, 0, cw, y0, BLACKNESS);
             PatBlt(dc, 0, y0 + ih, cw, (ch - y0 - ih).max(0), BLACKNESS);
@@ -548,6 +788,60 @@ mod tests {
         let a = c.micros();
         c.sleep(20_000);
         assert!(c.micros() - a >= 20_000);
+    }
+
+    #[test]
+    fn layout_fits_the_largest_whole_scale() {
+        assert_eq!(layout(640, 480), (0, 0, 1));
+        assert_eq!(layout(1280, 960), (0, 0, 2));
+        assert_eq!(layout(1920, 1080), (320, 60, 2));
+        assert_eq!(layout(2560, 1440), (320, 0, 3));
+        assert_eq!(layout(100, 100), (0, 0, 1));
+    }
+
+    #[test]
+    fn client_points_become_frame_points_without_bars() {
+        for s in 1..=4 {
+            let (cw, ch) = (640 * s, 480 * s);
+            assert_eq!(client_to_frame(0, 0, cw, ch), (0, 0, true));
+            assert_eq!(client_to_frame(s * 10 + s - 1, s * 20, cw, ch), (10, 20, true));
+            assert_eq!(client_to_frame(cw - 1, ch - 1, cw, ch), (639, 479, true));
+            assert!(!client_to_frame(cw, 0, cw, ch).2);
+            assert_eq!(client_to_frame(-s, 0, cw, ch), (-1, 0, false));
+        }
+    }
+
+    #[test]
+    fn client_points_become_frame_points_with_bars() {
+        // 1920x1080 holds the frame at scale 2, bars 320 left and right, 60 above and below.
+        assert_eq!(client_to_frame(320, 60, 1920, 1080), (0, 0, true));
+        assert_eq!(client_to_frame(320 + 201, 60 + 99, 1920, 1080), (100, 49, true));
+        assert_eq!(client_to_frame(1599, 1019, 1920, 1080), (639, 479, true));
+        assert!(!client_to_frame(319, 500, 1920, 1080).2);
+        assert!(!client_to_frame(1600, 500, 1920, 1080).2);
+        assert!(!client_to_frame(900, 59, 1920, 1080).2);
+        assert!(!client_to_frame(900, 1020, 1920, 1080).2);
+        // Scale 3 with side bars only, and scale 4 with bars on every side.
+        assert_eq!(client_to_frame(320 + 3, 0, 2560, 1440), (1, 0, true));
+        assert_eq!(client_to_frame(120 + 9, 40 + 4, 2800, 2000), (2, 1, true));
+    }
+
+    #[test]
+    fn mouse_messages_give_pressed_held_released_and_wheel() {
+        let mut st = WindowState::new();
+        st.button(0, true);
+        st.button(0, true);
+        assert!(st.buttons[0].pressed && st.buttons[0].down && !st.buttons[0].released);
+        st.begin_poll();
+        assert!(!st.buttons[0].pressed && st.buttons[0].down);
+        st.button(0, false);
+        assert!(st.buttons[0].released && !st.buttons[0].down);
+        st.turn(60);
+        assert_eq!(st.wheel, 0);
+        st.turn(60);
+        st.turn(-240);
+        assert_eq!(st.wheel, -1);
+        assert_eq!(lparam_point(0xFFFE_0005), (5, -2));
     }
 
     #[test]

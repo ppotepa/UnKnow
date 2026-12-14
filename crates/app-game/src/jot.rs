@@ -29,6 +29,7 @@ fn key_word(key: Key) -> &'static str {
         Key::Dev2 => "F2",
         Key::Dev3 => "F3",
         Key::Dev4 => "F4",
+        Key::Run => "Shift",
     }
 }
 
@@ -97,6 +98,14 @@ impl Game {
         let id = self.jot(Kind::Key, &text, &[]);
         self.journal.open(id);
         id
+    }
+
+    /// Writes the run key going down or up.
+    pub(crate) fn jot_run_key(&mut self, down: bool) {
+        if self.journal.on {
+            let text = format!("Shift {} on:{}", if down { "down" } else { "up" }, self.screen());
+            self.jot(Kind::Key, &text, &[]);
+        }
     }
 
     /// True when a key pressed now does something.

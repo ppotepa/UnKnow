@@ -74,6 +74,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "lingua"
+version = "0.0.0"
+dependencies = [
+ "kernel",
+]
+
+[[package]]
 name = "overmind"
 version = "0.0.0"
 dependencies = [

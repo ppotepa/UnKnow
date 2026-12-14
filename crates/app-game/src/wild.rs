@@ -8,7 +8,7 @@ use kernel::{draw_below, EventId, GameTime, PersonId, PlaceId};
 use know::Onlooker;
 use overmind::{strike, thanks, Beast, Blow, Moment, Op};
 use world::items::Item;
-use world::{Attribute, Claim, Deed, DeedKind, Pos, Tension, World};
+use world::{Attribute, Claim, Deed, DeedKind, PlaceKind, Pos, Tension, World};
 
 /// How many squirrels the wild holds.
 const SQUIRRELS: u32 = 3;
@@ -53,7 +53,7 @@ impl Game {
         let at = match spec {
             "lair" => world.lair.and_then(|l| world.wild.iter().copied().filter(|&p| p != l).min_by_key(|p| (p.steps_to(l), p.y, p.x))),
             "board" => Some(Pos::new(self.board.at.x, self.board.at.y + 1)),
-            "store" | "tavern" | "home" | "shrine" | "workshop" => world.places.iter().find(|p| p.indoor && format!("{:?}", p.kind).eq_ignore_ascii_case(spec)).map(|p| p.entry),
+            "store" | "tavern" | "home" | "shrine" | "workshop" => world.places.iter().find(|p| p.indoor && format!("{:?}", p.kind).eq_ignore_ascii_case(spec)).map(|p| Pos::new(p.entry.x, p.entry.y + 1)),
             _ => spec.split_once(',').and_then(|(x, y)| Some(Pos::new(x.trim().parse().ok()?, y.trim().parse().ok()?))),
         };
         if let Some(p) = at.filter(|&p| world.map.walkable(p)) {
@@ -229,6 +229,9 @@ impl Game {
 
     /// The player gives one cut of meat to a person; their household warms to the player.
     pub fn give_meat(&mut self, who: PersonId) -> bool {
+        if !self.with_player(who) {
+            return false;
+        }
         let (done, ids) = self.alone_ids(self.player, &[Op::Give { from: self.player, to: who, item: Item::Meat, n: 1 }]);
         if done[0].note != overmind::Note::Done {
             return false;
@@ -252,9 +255,18 @@ impl Game {
         }
     }
 
+    /// True when the place is a store and the player is at its door or inside it.
+    fn at_store(&self, place: PlaceId) -> bool {
+        let p = self.sim.world().place(place);
+        p.kind == PlaceKind::Store && (self.room_place() == Some(place) || (self.room.is_none() && p.entry.steps_to(self.player_tile()) <= 1))
+    }
+
     /// The player gives all their meat to the town's common store at a place:
     /// the stores grow, and the keeper and whoever sees it remember the gift.
     pub fn store_meat(&mut self, place: PlaceId) -> bool {
+        if !self.at_store(place) {
+            return false;
+        }
         let n = self.soc.goods[self.player.index()].count(Item::Meat);
         let (done, ids) = self.alone_ids(self.player, &[Op::Store { from: self.player, item: Item::Meat, n }]);
         if n == 0 || done[0].note != overmind::Note::Done {

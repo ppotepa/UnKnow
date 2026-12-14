@@ -54,6 +54,8 @@ pub const ROOF_LIGHT: u8 = 23;
 pub const ROCK_DARK: u8 = 24;
 /// Stone, lit side.
 pub const ROCK_LIGHT: u8 = 25;
+/// Ploughed field, a light earth that the furrows show dark on.
+pub const FIELD: u8 = 26;
 /// First of 4 skin tones.
 pub const SKIN: u8 = 32;
 /// First of 8 hair colours.
@@ -102,20 +104,20 @@ const CLOTH_DAY: [(u8, u8, u8); 8] = [
     (230, 130, 170),
 ];
 
-const FIXED_DAY: [(u8, u8, u8); 26] = [
+const FIXED_DAY: [(u8, u8, u8); 27] = [
     (0, 0, 0),
     (24, 20, 28),
     (240, 232, 208),
     (120, 112, 104),
     (214, 64, 48),
-    (88, 152, 64),
-    (104, 168, 72),
+    (104, 160, 72),
+    (88, 140, 60),
     (136, 100, 64),
-    (200, 176, 128),
-    (56, 112, 200),
-    (80, 140, 224),
+    (236, 222, 176),
+    (48, 96, 176),
+    (96, 160, 236),
     (128, 128, 136),
-    (40, 104, 48),
+    (28, 70, 34),
     (56, 128, 56),
     (96, 64, 40),
     (216, 200, 168),
@@ -129,22 +131,23 @@ const FIXED_DAY: [(u8, u8, u8); 26] = [
     (208, 96, 80),
     (84, 84, 96),
     (184, 184, 192),
+    (214, 170, 100),
 ];
 
-const FIXED_DUSK: [(u8, u8, u8); 26] = [
+const FIXED_DUSK: [(u8, u8, u8); 27] = [
     (8, 8, 16),
     (20, 18, 32),
     (200, 196, 200),
     (96, 92, 112),
     (184, 96, 96),
-    (64, 96, 80),
-    (72, 106, 88),
+    (80, 120, 90),
+    (70, 104, 80),
     (96, 80, 80),
-    (144, 128, 128),
-    (48, 72, 128),
-    (64, 90, 148),
+    (200, 184, 176),
+    (44, 74, 140),
+    (84, 120, 184),
     (96, 96, 112),
-    (36, 64, 64),
+    (24, 52, 50),
     (44, 76, 72),
     (68, 52, 56),
     (152, 140, 148),
@@ -158,12 +161,13 @@ const FIXED_DUSK: [(u8, u8, u8); 26] = [
     (160, 84, 96),
     (60, 60, 80),
     (130, 130, 150),
+    (164, 134, 104),
 ];
 
-const fn build(fixed: &[(u8, u8, u8); 26], dusk: bool) -> [Rgb; 64] {
+const fn build(fixed: &[(u8, u8, u8); 27], dusk: bool) -> [Rgb; 64] {
     let mut out = [Rgb { r: 0, g: 0, b: 0 }; 64];
     let mut i = 0;
-    while i < 26 {
+    while i < 27 {
         out[i] = rgb(fixed[i]);
         i += 1;
     }
@@ -185,15 +189,16 @@ const fn build(fixed: &[(u8, u8, u8); 26], dusk: bool) -> [Rgb; 64] {
     out
 }
 
-/// Four-shade monochrome version of `src`, chosen by brightness.
+/// Six-shade monochrome version of `src`, chosen by brightness: enough steps to keep
+/// tree, water, grass, field and path apart without colour.
 const fn mono(src: &[Rgb; 64]) -> [Rgb; 64] {
-    const SHADES: [(u8, u8, u8); 4] = [(16, 24, 16), (80, 96, 72), (160, 176, 144), (232, 240, 216)];
+    const SHADES: [(u8, u8, u8); 6] = [(16, 24, 16), (60, 76, 56), (104, 120, 92), (150, 166, 130), (196, 210, 176), (236, 244, 220)];
     let mut out = [Rgb { r: 0, g: 0, b: 0 }; 64];
     let mut i = 0;
     while i < 64 {
         let c = src[i];
         let luma = (c.r as u32 * 30 + c.g as u32 * 59 + c.b as u32 * 11) / 100;
-        out[i] = rgb(SHADES[(luma / 64) as usize]);
+        out[i] = rgb(SHADES[if luma / 43 > 5 { 5 } else { (luma / 43) as usize }]);
         i += 1;
     }
     out
@@ -201,7 +206,7 @@ const fn mono(src: &[Rgb; 64]) -> [Rgb; 64] {
 
 const DAYLIGHT: [Rgb; 64] = build(&FIXED_DAY, false);
 
-/// The palettes: daylight first, then dusk, then four-shade monochrome.
+/// The palettes: daylight first, then dusk, then six-shade monochrome.
 pub const PALETTES: &[Palette] = &[
     Palette { name: "daylight", colors: DAYLIGHT },
     Palette { name: "dusk", colors: build(&FIXED_DUSK, true) },
@@ -232,15 +237,32 @@ mod tests {
         }
     }
 
+    /// The five kinds of ground that must never be mistaken for one another.
+    const GROUND: [(&str, u8); 5] = [("tree", LEAF), ("water", WATER), ("grass", GRASS), ("field", FIELD), ("path", PATH)];
+
     #[test]
-    fn mono_has_four_shades() {
+    fn every_palette_keeps_ground_apart_by_brightness() {
+        for p in PALETTES {
+            for (i, (na, a)) in GROUND.iter().enumerate() {
+                for (nb, b) in &GROUND[i + 1..] {
+                    let d = (luma(p.colors[*a as usize]) - luma(p.colors[*b as usize])).abs();
+                    assert!(d >= 24, "{}: {na} and {nb} differ by only {d}", p.name);
+                }
+            }
+            let d = (luma(p.colors[WATER as usize]) - luma(p.colors[WATER_ALT as usize])).abs();
+            assert!(d >= 16, "{}: water ripples differ by only {d}", p.name);
+        }
+    }
+
+    #[test]
+    fn mono_has_six_shades() {
         let mut seen: Vec<Rgb> = Vec::new();
         for c in PALETTES[2].colors {
             if !seen.contains(&c) {
                 seen.push(c);
             }
         }
-        assert!(seen.len() <= 4);
+        assert!(seen.len() <= 6);
     }
 
     #[test]

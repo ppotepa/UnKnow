@@ -15,6 +15,17 @@ use world::{Activity, Expression, Look, Pos, Tile};
 const W: i32 = SCREEN_W as i32;
 const H: i32 = SCREEN_H as i32;
 
+/// Which of the four neighbours of a fence tile are fences too, as `tiles::NORTH` and the others.
+fn fence_mask(map: &world::Map, x: i32, y: i32) -> u8 {
+    let mut mask = 0;
+    for (dx, dy, bit) in [(0, -1, tiles::NORTH), (1, 0, tiles::EAST), (0, 1, tiles::SOUTH), (-1, 0, tiles::WEST)] {
+        if map.get(Pos::new(x + dx, y + dy)) == Tile::Fence {
+            mask |= bit;
+        }
+    }
+    mask
+}
+
 fn art(tile: Tile) -> TileArt {
     match tile {
         Tile::Grass => TileArt::Grass,
@@ -118,7 +129,9 @@ pub fn game(c: &mut Canvas, g: &Game) {
         for ty in first_y..=first_y + H / t + 1 {
             for tx in first_x..=first_x + W / t + 1 {
                 let variant = draw(world.params.seed, stream::TERRAIN, tx as i64 as u64, ty as i64 as u64, 0) as u32;
-                tiles::tile(c, tx * t - cam_x, ty * t - cam_y, t, art(world.map.get(Pos::new(tx, ty))), variant, g.age);
+                let here = world.map.get(Pos::new(tx, ty));
+                let mask = if here == Tile::Fence { fence_mask(&world.map, tx, ty) } else { 0 };
+                tiles::tile_joined(c, tx * t - cam_x, ty * t - cam_y, t, art(here), variant, g.age, mask);
             }
         }
     }
@@ -299,22 +312,41 @@ fn overlay(c: &mut Canvas, g: &Game) {
     standing(c, g, x, y + 212, w);
 }
 
-/// The five who stand highest, with their standing, and who holds the office:
-/// a star by their name, or a line of its own when they are not among the five.
+/// The five people the town listens to most, with how much weight each carries,
+/// and who holds the post that writes the board: a star by their name, or a
+/// line of its own when they are not among the five. Long rows wrap.
 fn standing(c: &mut Canvas, g: &Game, x: i32, y: i32, w: i32) {
-    let office = g.soc.office();
+    let post = g.soc.office();
     let top: Vec<PersonId> = g.soc.ranked().into_iter().filter(|&p| p != g.player).take(5).collect();
-    let extra = office.filter(|o| !top.contains(o));
-    ui::panel(c, x, y, w, 26 + (top.len() + extra.is_some() as usize) as i32 * 12);
-    c.text(x + 8, y + 6, "standing     * office", pal::INK, 1);
-    for (i, &p) in top.iter().chain(extra.iter()).enumerate() {
-        let person = g.sim.world().person(p);
+    let extra = post.filter(|o| !top.contains(o));
+    let world = g.sim.world();
+    let legend = match post {
+        Some(p) => format!("* holds the post of {}", world.person(p).trade),
+        None => "nobody holds the post".to_string(),
+    };
+    let rows: Vec<(String, String)> = top.iter().chain(extra.iter()).map(|&p| {
+        let person = world.person(p);
         let first = person.name.split(' ').next().unwrap_or("");
-        let row = format!("{}{} {}", if Some(p) == office { "*" } else { " " }, first, person.trade);
-        let ry = y + 20 + i as i32 * 12;
-        c.text(x + 8, ry, &row.chars().take(19).collect::<String>(), pal::INK, 1);
-        let n = g.soc.standing_of(p).to_string();
-        c.text(x + w - 10 - c.text_width(&n, 1), ry, &n, pal::INK, 1);
+        (format!("{}{} {}", if Some(p) == post { "*" } else { " " }, first, person.trade), g.soc.standing_of(p).to_string())
+    }).collect();
+    let wrapped: Vec<Vec<String>> = rows.iter().map(|(row, n)| ui::wrap(row, w - 28 - c.text_width(n, 1))).collect();
+    let legend = ui::wrap(&legend, w - 16);
+    let lines = wrapped.iter().map(|l| l.len().max(1)).sum::<usize>() + legend.len();
+    ui::panel(c, x, y, w, 30 + lines as i32 * 12);
+    c.text(x + 8, y + 6, "people listen to:", pal::INK, 1);
+    let mut ry = y + 20;
+    for (lines, (_, n)) in wrapped.iter().zip(&rows) {
+        for (k, line) in lines.iter().enumerate() {
+            c.text(x + 8, ry, line, pal::INK, 1);
+            if k == 0 {
+                c.text(x + w - 10 - c.text_width(n, 1), ry, n, pal::INK, 1);
+            }
+            ry += 12;
+        }
+    }
+    for line in &legend {
+        c.text(x + 8, ry, line, pal::SHADE, 1);
+        ry += 12;
     }
 }
 
@@ -346,13 +378,18 @@ fn offers(c: &mut Canvas, g: &Game, target: Target, cursor: usize) {
         _ => "Nobody keeps it now".to_string(),
     };
     let list = g.offers(target);
-    let w = c.text_width(&title, 1).max(120) + 24;
-    let h = 26 + list.len() as i32 * 14 + 14;
+    let title = ui::wrap(&title, W - 80);
+    let widest = title.iter().map(|l| c.text_width(l, 1)).max().unwrap_or(0);
+    let w = widest.max(c.text_width("Give your meat to the stores", 1) + 12).max(120) + 24;
+    let top = 12 + title.len() as i32 * 12;
+    let h = top + list.len() as i32 * 14 + 14;
     let (x, y) = ((W - w) / 2, H - h - 8);
     ui::panel(c, x, y, w, h);
-    c.text(x + 10, y + 8, &title, pal::INK, 1);
+    for (k, line) in title.iter().enumerate() {
+        c.text(x + 10, y + 8 + k as i32 * 12, line, pal::INK, 1);
+    }
     for (i, offer) in list.iter().enumerate() {
-        let row = y + 24 + i as i32 * 14;
+        let row = y + top + i as i32 * 14;
         if i == cursor {
             c.text(x + 10, row, ">", pal::ACCENT, 1);
         }
@@ -375,16 +412,19 @@ fn counts(c: &mut Canvas, g: &Game, cam_x: i32, cam_y: i32) {
     }
 }
 
-/// Lines of text wrapped for a scale, cut to `rows` with dots when they do not fit.
-fn wrapped(text: &str, width: i32, scale: i32, rows: usize) -> Vec<String> {
-    let mut lines = ui::wrap(text, width / scale);
-    if lines.len() > rows {
-        lines.truncate(rows);
-        if let Some(last) = lines.last_mut() {
-            last.push_str("...");
-        }
+/// Lines of text wrapped by words for a scale; none is cut.
+fn wrapped(text: &str, width: i32, scale: i32) -> Vec<String> {
+    ui::wrap(text, width / scale)
+}
+
+/// Their line in the talk: large when it fits in four rows, small otherwise,
+/// so that the whole of it shows. Gives the lines, the scale and the row step.
+pub(crate) fn their_line(text: &str) -> (Vec<String>, u32, i32) {
+    let big = wrapped(text, W - 80, 2);
+    if big.len() <= 4 {
+        return (big, 2, 20);
     }
-    lines
+    (wrapped(text, W - 80, 1), 1, 12)
 }
 
 /// The full-screen panel of a talk: the person large, their line, and the player's menu.
@@ -414,21 +454,23 @@ fn talk_screen(c: &mut Canvas, g: &Game) {
     let count = format!("exchange {} of 6", conv.talk.exchanges());
     c.text(180, 68, &count, pal::SHADE, 1);
     crate::things::player_badge(c, g, W - 76, 30);
-    for (i, line) in wrapped(&conv.said, W - 264, 1, 3).iter().enumerate() {
+    let said = wrapped(&conv.said, W - 264, 1);
+    for (i, line) in said.iter().enumerate() {
         c.text(180, 92 + i as i32 * 12, line, pal::SHADE, 1);
     }
     if !conv.overheard.is_empty() {
         let names: Vec<String> = conv.overheard.iter().map(|&p| g.names().short(p)).collect();
         let text = format!("Overheard by {}.", names.join(", "));
-        for (i, line) in wrapped(&text, W - 264, 1, 2).iter().enumerate() {
-            c.text(180, 196 + i as i32 * 12, line, pal::ACCENT, 1);
+        for (i, line) in wrapped(&text, W - 264, 1).iter().enumerate() {
+            c.text(180, 96 + (said.len() + i) as i32 * 12, line, pal::ACCENT, 1);
         }
     }
 
     // Their line.
     ui::panel(c, 24, 232, W - 48, 96);
-    for (i, line) in wrapped(&conv.line, W - 80, 2, 4).iter().enumerate() {
-        c.text(40, 242 + i as i32 * 20, line, pal::INK, 2);
+    let (lines, scale, step) = their_line(&conv.line);
+    for (i, line) in lines.iter().enumerate() {
+        c.text(40, 242 + i as i32 * step, line, pal::INK, scale);
     }
 
     composer(c, g);
@@ -450,18 +492,29 @@ fn composer(c: &mut Canvas, g: &Game) {
     };
     c.text(x + 12, y + 8, &title, pal::INK, 1);
     let rows = g.menu();
-    const SHOWN: usize = 4;
-    let first = conv.cursor.saturating_sub(SHOWN - 1);
-    for (i, row) in rows.iter().enumerate().skip(first).take(SHOWN) {
-        let ry = y + 24 + (i - first) as i32 * 20;
-        let label: String = row.label.chars().take(34).collect();
+    // Each row wraps by words; the window starts late enough for the cursor row to show.
+    let cells: Vec<Vec<String>> = rows.iter().map(|r| wrapped(&r.label, w - 56, 2)).collect();
+    let height = |i: usize| cells[i].len().max(1) as i32 * 16 + 4;
+    let budget = h - 24 - 18;
+    let mut first = 0;
+    while first < conv.cursor && (first..=conv.cursor).map(height).sum::<i32>() > budget {
+        first += 1;
+    }
+    let mut ry = y + 24;
+    for (i, cell) in cells.iter().enumerate().skip(first) {
+        if ry + height(i) > y + 24 + budget {
+            break;
+        }
         if i == conv.cursor {
-            c.fill(x + 8, ry - 2, w - 16, 19, pal::ACCENT);
+            c.fill(x + 8, ry - 2, w - 16, height(i) - 1, pal::ACCENT);
             c.text(x + 16, ry, ">", pal::PAPER, 2);
         }
-        c.text(x + 40, ry, &label, if i == conv.cursor { pal::PAPER } else { pal::INK }, 2);
+        for (k, line) in cell.iter().enumerate() {
+            c.text(x + 40, ry + k as i32 * 16, line, if i == conv.cursor { pal::PAPER } else { pal::INK }, 2);
+        }
+        ry += height(i);
     }
-    if rows.len() > SHOWN {
+    if rows.len() > 1 {
         let more = format!("{}/{}", conv.cursor + 1, rows.len());
         c.text(x + w - 12 - c.text_width(&more, 1), y + 8, &more, pal::SHADE, 1);
     }

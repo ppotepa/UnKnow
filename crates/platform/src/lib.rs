@@ -51,6 +51,8 @@ pub enum Key {
     Dev2,
     Dev3,
     Dev4,
+    /// Held to run.
+    Run,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -61,6 +63,37 @@ pub enum InputEvent {
     Char(char),
     /// The player asked to close the game.
     Quit,
+    /// The player asked to switch between the window and the full screen (F11).
+    ToggleFullscreen,
+}
+
+/// One mouse button as seen over one frame of the game.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Button {
+    /// The button is held down now.
+    pub down: bool,
+    /// The button went down since the last poll.
+    pub pressed: bool,
+    /// The button came up since the last poll.
+    pub released: bool,
+}
+
+/// The mouse as seen over one frame of the game. Plain data, in frame
+/// coordinates: scaling and bars are already taken out.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Mouse {
+    /// Column of the pointer in the frame, 0 to `SCREEN_W - 1` when `over`.
+    /// While a button is held the pointer may leave the frame; the value then
+    /// lies outside that range.
+    pub x: i32,
+    /// Row of the pointer in the frame, 0 to `SCREEN_H - 1` when `over`.
+    pub y: i32,
+    /// The pointer is over the frame itself, not over a bar or outside the window.
+    pub over: bool,
+    pub left: Button,
+    pub right: Button,
+    /// Wheel steps since the last poll: positive away from the player, negative toward.
+    pub wheel: i32,
 }
 
 /// A window that shows frames and reports input.
@@ -69,6 +102,19 @@ pub trait Window {
     fn poll(&mut self, events: &mut Vec<InputEvent>);
     /// Shows a frame, scaled by a whole factor and centred.
     fn present(&mut self, frame: &Frame);
+    /// The mouse as of the last `poll`. Its pressed, released and wheel parts
+    /// cover the time since the poll before. A window without a mouse reports none.
+    fn mouse(&self) -> Mouse {
+        Mouse::default()
+    }
+    /// Switches between the window and a borderless full screen on the monitor
+    /// the window is on. The frame keeps its size; it is scaled by a whole
+    /// number, centred, with dark bars around it.
+    fn toggle_fullscreen(&mut self) {}
+    /// Whether the window is now in the full screen.
+    fn is_fullscreen(&self) -> bool {
+        false
+    }
 }
 
 /// Real time. Never used by the simulation.

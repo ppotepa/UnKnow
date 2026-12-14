@@ -84,7 +84,26 @@ All of these are `Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug`. The codes
 - **The full screen:** F11 or a call switches between the window and a borderless full screen, with the frame scaled by a whole number and centred, bars around it.
 - The game is not changed in this packet beyond what is needed to compile; wave D wires the mouse in. The window script still passes.
 
-## After wave A
+## Wave A is done (2026-12-14)
+
+See the entry in `LOG.md`. Wave B and a side packet run next, at the same time.
+
+## Packet B, every claim becomes a frame: `crates/world`, `crates/know`, `crates/overmind`, `crates/phrase`, `crates/chronicle`, `crates/app-game`, `crates/app-headless`
+
+- `world::Claim` goes; `lingua::Frame` takes its place in beliefs, deeds, operations, topics, the board, the journal and the chronicle's index. Deeds and incidents map to verbs.
+- **Memory uses the frame's own tools:** a person who holds an exact frame also holds its blurrings; two compatible fragments merge into one fuller belief; contradiction comes from the frame, with the game's extra rules beside it.
+- **Knowing less happens in play:** a bystander at the edge of earshot learns a blurred frame; news passed on may lose a role, more often from a dull teller; a memory blurs before it is dropped.
+- **The sentence builder says any frame,** in every mode and at every level of detail: "Someone was attacked outside the town, not long ago."
+- The existing tests pass, changed only where they name the old type. The same keys give the same chronicle twice.
+
+## Packet L, life on screen: `crates/present`, drawing in `crates/app-game/src/view.rs` and `beasts.rs`
+
+- People breathe and blink when they stand, and step when they walk. Beasts move too.
+- The signs over heads pop in, pulse gently and fade out.
+- The hour of the game colours the world: dawn, day, dusk and night, changing by steps, with lit windows at night. The palette key stays for `--dev`.
+- Drawing only: the state of the game and its hash do not change.
+
+## After these
 
 - **B** replaces `world::Claim` with `lingua::Frame` everywhere it is used (242 places today), keeping behaviour: the existing tests pass, and the sentences read at least as well. Then the sentence builder says blurred frames ("someone was attacked outside the town").
 - **C** gives each person drives (safety, food, belonging, standing, curiosity), a weighing of each new frame against them, and a closed set of intents (tell someone, avoid a place, go and ask, post a notice, ask for help, trade, nothing). Rules first, behind the same `Policy` door; one shared weighing function for the town and a small vector per person that experience changes come after, trained on the chronicle.

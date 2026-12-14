@@ -37,7 +37,7 @@ cargo test --workspace
 sh scripts/size.sh                                 # release build and its size against the target
 ```
 
-Keys: arrows or W, A, S, D walk; Z or Enter acts on the nearest person (marked with a ring), then chooses in menus; Up and Down move in a menu; X goes back or takes leave; Tab opens your things; F1 switches the palette; F2 shows the developer overlay; F3 causes a fright where you stand; F4 runs time 60 times faster.
+Keys: arrows or W, A, S, D walk; Z or Enter acts on the nearest person (marked with a ring), then chooses in menus; Up and Down move in a menu; X goes back or takes leave; Tab opens your things; Shift runs; F11 switches the full screen; F1 switches the palette; F2 shows the developer overlay; F3 causes a fright where you stand; F4 runs time 60 times faster.
 
 The plain run is the demo: seed 1, a small town of 16 people, starting at noon. `--dev` turns the overlay on, prints every executed operation of the Overmind to standard output and shows how many people are inside each building.
 
@@ -60,6 +60,7 @@ Options: `--seed N`, `--tile N` (16 to 64), `--scale N` (window size), `--size N
 | `know` | each mind's beliefs: witnessing, telling, finding a lie out |
 | `overmind` | the operations a mind can issue, the rules that choose them, the interpreter, the town's shared talk |
 | `phrase` | English sentences built from roles by rules |
+| `lingua` | Meaning as frames: a concept with its roles, blurred, merged, compared, spelled |
 | `chronicle` | The record of a run: events, their causes, the line format, and reading it back |
 | `app-trace` | `trace`, the program that reads a chronicle and answers why something happened |
 | `app-game` | the game |

@@ -16,6 +16,8 @@ mod stage3;
 mod stage4;
 #[cfg(test)]
 mod stage5;
+#[cfg(test)]
+mod stage6;
 mod room;
 mod things;
 mod view;
@@ -238,7 +240,7 @@ fn parse_keys(spec: &str) -> Vec<(Option<Key>, u32)> {
 }
 
 /// Plays the keys into the game: each is pressed, held for its frames, released,
-/// and one more frame passes. A part between bars that starts with "@", such as
+/// and one more frame passes; "Shift+" before a key runs. A part between bars that starts with "@", such as
 /// "|@board|", moves the player there instead, for a developer's run.
 fn feed(game: &mut Game, spec: &str) {
     for part in spec.split('|') {
@@ -250,17 +252,23 @@ fn feed(game: &mut Game, spec: &str) {
 }
 
 fn press_keys(game: &mut Game, spec: &str) {
-    for (key, frames) in parse_keys(spec) {
-        if let Some(k) = key {
-            game.key(k, true);
-        }
-        for _ in 0..frames {
+    for token in spec.split(',').map(str::trim).filter(|t| !t.is_empty()) {
+        // "Shift+Right:30" walks right at a run.
+        let run = token.len() > 6 && token[..6].eq_ignore_ascii_case("shift+");
+        game.set_running(run);
+        for (key, frames) in parse_keys(if run { &token[6..] } else { token }) {
+            if let Some(k) = key {
+                game.key(k, true);
+            }
+            for _ in 0..frames {
+                game.step();
+            }
+            if let Some(k) = key {
+                game.key(k, false);
+            }
             game.step();
         }
-        if let Some(k) = key {
-            game.key(k, false);
-        }
-        game.step();
+        game.set_running(false);
     }
 }
 
@@ -343,10 +351,13 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
         for event in &events {
             match *event {
                 InputEvent::Quit => return close_log(&mut game, &mut file),
+                InputEvent::ToggleFullscreen => window.toggle_fullscreen(),
                 InputEvent::Press(Key::Dev1) => {
                     palette = (palette + 1) % PALETTES.len();
                     apply(&PALETTES[palette], &mut frame);
                 }
+                InputEvent::Press(Key::Run) => game.set_running(true),
+                InputEvent::Release(Key::Run) => game.set_running(false),
                 InputEvent::Press(key) => game.key(key, true),
                 InputEvent::Release(key) => game.key(key, false),
                 InputEvent::Char(_) => {}

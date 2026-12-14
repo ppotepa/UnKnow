@@ -41,6 +41,25 @@ Send-Key $h 0x72 80      # F3: fright
 Start-Sleep -Milliseconds 1200
 Send-Key $h 0x70 80      # F1: next palette
 Save-Shot $h "$Out\w2.png"
+function Send-Click([IntPtr]$h, [int]$x, [int]$y, [int]$down, [int]$up) {
+    $l = [IntPtr](($y -shl 16) -bor $x)
+    [void][W]::PostMessageW($h, 0x200, [IntPtr]::Zero, $l)   # move
+    [void][W]::PostMessageW($h, $down, [IntPtr]1, $l)
+    Start-Sleep -Milliseconds 80
+    [void][W]::PostMessageW($h, $up, [IntPtr]::Zero, $l)
+    Start-Sleep -Milliseconds 150
+}
+Send-Click $h 100 100 0x201 0x202   # left click
+Send-Click $h 200 150 0x204 0x205   # right click
+Send-Key $h 0x7A 80                 # F11: full screen
+Start-Sleep -Milliseconds 600
+Send-Click $h 300 300 0x201 0x202
+Save-Shot $h "$Out\w3.png"
+Send-Key $h 0x7A 80                 # F11: back to the window
+Start-Sleep -Milliseconds 600
+$p.Refresh()
+if ($p.HasExited) { Write-Output 'died after F11 or a click'; exit 1 }
+Write-Output 'alive after F11 and clicks'
 [void][W]::PostMessageW($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)   # WM_CLOSE
 $closed = $p.WaitForExit(5000)
 if (-not $closed) { $p.Kill(); Write-Output 'did not close'; exit 1 }

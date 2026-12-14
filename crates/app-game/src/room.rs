@@ -161,6 +161,12 @@ impl Game {
         None
     }
 
+    /// True for a public place that is open at this hour; a home never is.
+    pub fn public_open(&self, place: PlaceId) -> bool {
+        let hour = self.sim.now().hour() as u8;
+        hours(self, place).is_some_and(|(open, close)| hour >= open && hour < close)
+    }
+
     /// The player goes through a building's door, if it is open to them.
     pub fn enter(&mut self, place: PlaceId) {
         let p = self.sim.world().place(place);

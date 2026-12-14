@@ -303,4 +303,71 @@ mod tests {
         }
         assert!(generate(&params(1, 96)).lair.is_none());
     }
+
+    /// Tiles a town can be walked across without leaving it: streets, fields, bridges, doors.
+    fn is_part_of_the_town(t: world::Tile) -> bool {
+        use world::Tile::*;
+        matches!(t, Path | Field | Bridge | Door)
+    }
+
+    #[test]
+    fn walking_from_the_square_never_enters_a_wall_and_nothing_is_cut_off() {
+        for size in [40u16, 44, 48, 64] {
+            for seed in 1..=30 {
+                let people = if size == 64 { 30 } else { 14 };
+                let w = generate(&Params { seed, size, people });
+                let tag = format!("size {size} seed {seed}");
+                let seen = reachable(&w, w.places[0].entry);
+                let at = |p: Pos| seen[p.y as usize][p.x as usize];
+                for place in w.places.iter().filter(|p| p.indoor) {
+                    for dy in 0..place.height {
+                        for dx in 0..place.width {
+                            let p = Pos::new(place.corner.x + dx, place.corner.y + dy);
+                            assert!(!at(p) || p == place.entry, "{} entered at {p:?}, {tag}", place.name);
+                        }
+                    }
+                    assert_eq!(w.map.get(place.entry), world::Tile::Door, "{}, {tag}", place.name);
+                    assert!(at(place.entry), "door of {} not reached, {tag}", place.name);
+                }
+                for y in 0..size as i32 {
+                    for x in 0..size as i32 {
+                        let p = Pos::new(x, y);
+                        if is_part_of_the_town(w.map.get(p)) {
+                            assert!(at(p), "{:?} at {p:?} cut off, {tag}", w.map.get(p));
+                        }
+                    }
+                }
+                for p in &w.wild {
+                    assert!(at(*p), "wild tile {p:?} cut off, {tag}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_field_is_fenced_all_the_way_round_with_a_gate() {
+        for size in [40u16, 44, 48, 64] {
+            for seed in 1..=30 {
+                let w = generate(&Params { seed, size, people: 14 });
+                for f in w.places.iter().filter(|p| p.kind == PlaceKind::Farm) {
+                    let (mut gates, mut fences) = (0, 0);
+                    for y in f.corner.y - 1..=f.corner.y + f.height {
+                        for x in f.corner.x - 1..=f.corner.x + f.width {
+                            let edge = x < f.corner.x || x >= f.corner.x + f.width || y < f.corner.y || y >= f.corner.y + f.height;
+                            if !edge {
+                                continue;
+                            }
+                            match w.map.get(Pos::new(x, y)) {
+                                world::Tile::Fence => fences += 1,
+                                t if t.walkable() => gates += 1,
+                                t => panic!("{t:?} in the fence of {}, seed {seed} size {size}", f.name),
+                            }
+                        }
+                    }
+                    assert_eq!(gates, 1, "{} has {gates} gates, seed {seed} size {size}", f.name);
+                    assert_eq!(fences, 2 * (f.width + f.height) + 4 - 1, "{} fence broken, seed {seed}", f.name);
+                }
+            }
+        }
+    }
 }

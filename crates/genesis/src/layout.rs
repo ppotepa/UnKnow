@@ -346,19 +346,17 @@ impl Builder {
         }
     }
 
+    /// A field of crops inside an unbroken fence, with one gate of dirt in the middle of the south side.
     fn farm(&mut self, x: i32, y: i32, w: i32, h: i32, number: usize) {
         for yy in y - 1..=y + h {
             for xx in x - 1..=x + w {
                 let inside = xx >= x && xx < x + w && yy >= y && yy < y + h;
-                let corner = (xx < x || xx >= x + w) && (yy < y || yy >= y + h);
                 let tile = if inside {
                     Tile::Field
                 } else if xx == x + w / 2 && yy == y + h {
                     Tile::Dirt
-                } else if corner || !self.rng.percent(12) {
-                    Tile::Fence
                 } else {
-                    Tile::Dirt
+                    Tile::Fence
                 };
                 self.map.set(Pos::new(xx, yy), tile);
             }
@@ -415,7 +413,7 @@ impl Builder {
                     continue;
                 }
                 let t = self.map.get(q);
-                let passable = t.walkable() || matches!(t, Tile::Tree | Tile::Rock | Tile::Fence);
+                let passable = t.walkable() || matches!(t, Tile::Tree | Tile::Rock);
                 let qi = self.idx(q.x, q.y);
                 if passable && !seen[qi] {
                     seen[qi] = true;

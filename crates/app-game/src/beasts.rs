@@ -89,17 +89,26 @@ pub fn board_screen(c: &mut Canvas, g: &Game) {
     let title = format!("Notice board of {}", g.sim.world().name);
     c.text(24, 20, &title, pal::INK, 2);
     c.text(24, 42, &format!("Written this morning, day {}.", now.day() + 1), pal::SHADE, 1);
+    // Every entry wraps by words; the list starts late enough for the cursor entry to show.
+    let cells: Vec<Vec<String>> = g.board.notes.iter().map(|n| ui::wrap(&n.text, W - 96)).collect();
+    let height = |i: usize| cells[i].len() as i32 * 12 + 10;
+    let room = H - 60 - 54;
+    let mut first = 0;
+    while first < cursor.min(cells.len().saturating_sub(1)) && (first..=cursor).map(height).sum::<i32>() > room {
+        first += 1;
+    }
     let mut y = 60;
-    for (i, note) in g.board.notes.iter().enumerate() {
-        let mut lines = ui::wrap(&note.text, W - 96);
-        lines.truncate(2);
-        let h = lines.len() as i32 * 12 + 6;
+    for (i, note) in g.board.notes.iter().enumerate().skip(first) {
+        if y + height(i) > 60 + room {
+            break;
+        }
+        let h = height(i) - 4;
         if i == cursor {
             c.fill(20, y - 3, W - 40, h, pal::ACCENT);
         }
         let ink = if i == cursor { pal::PAPER } else { pal::INK };
         c.text(28, y, if note.read { "*" } else { "-" }, ink, 1);
-        for (k, line) in lines.iter().enumerate() {
+        for (k, line) in cells[i].iter().enumerate() {
             c.text(44, y + k as i32 * 12, line, ink, 1);
         }
         y += h + 4;

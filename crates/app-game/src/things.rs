@@ -90,8 +90,11 @@ pub fn inventory(c: &mut Canvas, g: &Game) {
         c.text(206, y, &label, if i == cursor { pal::PAPER } else { pal::INK }, 2);
     }
     if let Some(&(item, _)) = rows.get(cursor) {
-        ui::panel(c, 172, 352, W - 196, 30);
-        c.text(184, 363, &does(item), pal::INK, 1);
+        let lines = ui::wrap(&does(item), W - 220);
+        ui::panel(c, 172, 352, W - 196, 18 + lines.len() as i32 * 12);
+        for (k, line) in lines.iter().enumerate() {
+            c.text(184, 361 + k as i32 * 12, line, pal::INK, 1);
+        }
     }
     c.text(24, H - 30, "Up/Down choose   Z use, wield or wear   Tab or X close", pal::SHADE, 1);
 }

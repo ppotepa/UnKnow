@@ -2,6 +2,27 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14: stage 6, wave A: the frame of meaning, and repairs after the owner's first play
+
+**The owner played the demo and reviewed it.** The town felt random, the talk felt like a menu, and what the world computes could not be seen. Decisions 35 to 37 in `docs/FOUNDATION.md` set the direction: meaning as a frame in a library of its own, a person as a loop that processes what reaches them, the player as a newcomer who knows only what they learnt. The plan is [docs/stage6-meaning.md](docs/stage6-meaning.md).
+
+**Built in wave A,** by four small workers at once:
+
+- **`crates/lingua`, new:** a frame is a concept (20 verbs) with its roles (agent, patient, thing, place, time), held as fact, denial, guess, wish or question. A role can be blurred one step at a time (a person to their kind, to someone; a place to near it, to in town or outside; a day to about then, lately, long ago). Frames can cover, merge and contradict one another, and spell to one line and parse back: `attack(agent:beast0 patient:P12 place:near(p4) time:d61)`, `wants(P12 kill(agent:someone patient:beast0))`. Nothing in the game uses it yet; that is wave B.
+- **The ground:** fences form a closed ring around every field with one gate, and are drawn from their four neighbours, so there are upright pieces, corners and ends. A test over 30 seeds and four sizes shows that no walk from the square enters a building's outline. The grey palette has six shades in place of four, and water and field have patterns that read without colour.
+- **Play:** a door tile now blocks the player outdoors: pushing into an open public place enters it, and a home or a shut place stops the player in front. Shift runs, and the fast mode of `--dev` speeds the player too. Meat goes to the common stores only at the store with its keeper near, or to a person. The overlay says "people listen to" and "holds the post of". Text wraps by words everywhere and is no longer cut short.
+- **The window:** the platform layer reports the mouse (position in frame coordinates, both buttons, the wheel) and switches to a borderless full screen on F11, scaled by a whole number. The mouse is not used by the game yet.
+
+**Checked by the coordinator:** `cargo test --workspace` passes 307 tests; `cargo clippy --workspace` gives no warnings; four screenshots were looked at (a fenced field with corners and a gate, the player stopped before a home's door, the grey palette, a talk with wrapped text). One scripted test of stage 3 required every early holder of the news to be an eyewitness; with the new town one witness had already told a neighbour, which is correct, so the test now asks for at least two eyewitnesses. The run key was wired through the platform by the coordinator. The workers' code was not read line by line.
+
+**Known flaws:**
+
+- The full screen, the feel of the mouse and a second monitor were seen by a script only, not by a person.
+- The sentence builder still says "the office" in speech.
+- `lingua` cannot tell whether a kind ("a farmer") fits a given person, because it does not know trades.
+- The hash of the world for a seed changed with the fences (seed 1, three days: `7eca6ed671f9d080`).
+- In the grey palette the player's own figure is hard to pick out.
+
 ## 2026-12-14: demo stage 5: a chronicle of every run
 
 **Asked for by the owner:** not a save, but a record of every run that says what happened, when, in what state the world was, and why. Decisions 33 and 34 in `docs/FOUNDATION.md` record this, and that cost and size budgets are set aside for now.

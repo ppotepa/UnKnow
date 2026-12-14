@@ -8,8 +8,6 @@ const W: i32 = SCREEN_W as i32;
 const H: i32 = SCREEN_H as i32;
 /// Widest bubble text, in pixels.
 const BUBBLE_TEXT: i32 = 160;
-/// Most lines in a bubble.
-const BUBBLE_LINES: usize = 3;
 /// Height of the tail below or above a bubble.
 const TAIL: i32 = 6;
 
@@ -53,34 +51,15 @@ pub fn wrap(text: &str, width: i32) -> Vec<String> {
     lines
 }
 
-/// Keeps at most `n` lines; if text is cut, the last line ends in dots. Lines are cut to `max` characters.
-fn clip_lines(mut lines: Vec<String>, n: usize, max: usize) -> Vec<String> {
-    let cut = lines.len() > n;
-    lines.truncate(n);
-    if cut {
-        if let Some(last) = lines.last_mut() {
-            while last.chars().count() + 3 > max {
-                last.pop();
-            }
-            last.push_str("...");
-        }
-    }
-    for l in &mut lines {
-        if l.chars().count() > max {
-            *l = l.chars().take(max).collect();
-        }
-    }
-    lines
-}
-
 /// The rectangle (x, y, w, h) that `bubble` fills for a tail at (x, y), without the tail.
 pub fn bubble_rect(c: &Canvas, x: i32, y: i32, text: &str) -> (i32, i32, i32, i32) {
     let (rect, _, _) = bubble_layout(c, x, y, &bubble_lines(text));
     rect
 }
 
+/// The lines of a bubble: wrapped by words, as many as the text needs.
 fn bubble_lines(text: &str) -> Vec<String> {
-    clip_lines(wrap(text, BUBBLE_TEXT), BUBBLE_LINES, (BUBBLE_TEXT / 8) as usize)
+    wrap(text, BUBBLE_TEXT)
 }
 
 /// Returns the box, its tail position on x, and whether the box sits above the point.
@@ -96,7 +75,7 @@ fn bubble_layout(c: &Canvas, x: i32, y: i32, lines: &[String]) -> ((i32, i32, i3
     ((bx, by, w, h), tx, above)
 }
 
-/// A speech bubble whose tail points at (x, y), kept on screen. Wraps to at most 3 lines of about 160 pixels.
+/// A speech bubble whose tail points at (x, y), kept on screen. Wraps by words to lines of about 160 pixels and grows to as many lines as the text needs.
 pub fn bubble(c: &mut Canvas, x: i32, y: i32, text: &str) {
     let lines = bubble_lines(text);
     let ((bx, by, w, h), tx, above) = bubble_layout(c, x, y, &lines);
@@ -115,17 +94,16 @@ pub fn bubble(c: &mut Canvas, x: i32, y: i32, text: &str) {
     }
 }
 
-/// A dialogue box across the bottom of the screen with a name and wrapped text.
+/// A dialogue box across the bottom of the screen with a name and wrapped text; the box grows with the text.
 pub fn dialogue(c: &mut Canvas, name: &str, text: &str) {
-    let (x, h) = (8, 84);
-    let y = H - h - 8;
+    let x = 8;
     let w = W - 16;
-    let max = ((w - 32) / 16) as usize;
-    let lines = clip_lines(wrap(text, (w - 32) / 2), 3, max);
-    let name: String = name.chars().take(24).collect();
-    let nw = c.text_width(&name, 1) + 16;
+    let lines = wrap(text, (w - 32) / 2);
+    let h = (lines.len().max(3) as i32 * 20 + 24).min(H - 40);
+    let y = H - h - 8;
+    let nw = c.text_width(name, 1) + 16;
     panel(c, x + 8, y - 16, nw, 20);
-    c.text(x + 16, y - 10, &name, pal::INK, 1);
+    c.text(x + 16, y - 10, name, pal::INK, 1);
     panel(c, x, y, w, h);
     for (i, line) in lines.iter().enumerate() {
         c.text(x + 16, y + 14 + i as i32 * 20, line, pal::INK, 2);
@@ -183,8 +161,19 @@ mod tests {
             assert_eq!(f.pixels[(by as usize) * SCREEN_W + bx as usize], pal::INK);
             let last = ((by + h - 1) as usize) * SCREEN_W + (bx + w - 1) as usize;
             assert_eq!(f.pixels[last], pal::INK);
-            assert!(wrap(text, BUBBLE_TEXT).len() > BUBBLE_LINES);
+            assert!(wrap(text, BUBBLE_TEXT).len() > 3);
         }
+    }
+
+    #[test]
+    fn a_bubble_keeps_every_word_and_grows() {
+        let text = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty";
+        let lines = bubble_lines(text);
+        assert!(lines.len() > 3);
+        assert_eq!(lines.join(" "), text);
+        let c = &mut Frame::new();
+        let (_, _, _, h) = bubble_rect(&Canvas::new(c), 300, 300, text);
+        assert_eq!(h, lines.len() as i32 * 10 + 8);
     }
 
     #[test]

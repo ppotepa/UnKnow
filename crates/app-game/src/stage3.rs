@@ -99,7 +99,8 @@ fn the_boar_carried_in_past_two_onlookers_is_known_and_on_the_board() {
         g.step();
     }
     let seen = holding(&g, &claim);
-    assert!(seen.len() >= 2 && seen.iter().all(|s| s.1 == Evidence::Witnessed), "{seen:?}");
+    // Those near saw it themselves; one of them may already have told a neighbour.
+    assert!(seen.iter().filter(|s| s.1 == Evidence::Witnessed).count() >= 2, "{seen:?}");
     wait(&mut g, 24 * 60);
     let known = holding(&g, &claim);
     assert!(known.len() >= 5, "{known:?}");
