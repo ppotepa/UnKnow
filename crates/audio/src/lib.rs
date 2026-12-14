@@ -1,153 +1,20 @@
-//! A small integer-only synthesizer: four voices, three waves, a few sound recipes.
+//! A small integer-only synthesizer, a sequencer and dynamic music made of eight themes.
+//!
+//! The plan is [docs/music-implementation.md](../../../docs/music-implementation.md).
 #![forbid(unsafe_code)]
+
+pub mod music;
+pub mod score;
+pub mod seq;
+pub mod synth;
+pub mod themes;
+
+pub use music::{Cue, Music, Playing, Quantum};
+pub use score::ThemeId;
+pub use synth::{table, Instrument, Note, Synth, Wave, VOICES};
 
 /// Samples per second of everything this crate produces.
 pub const RATE: u32 = 22050;
-
-/// Phase steps per sample for MIDI notes 120 to 131, the top octave.
-const TOP_STEPS: [u32; 12] = [
-    1630727614, 1727695724, 1830429858, 1939272882, 2054588048, 2176760211, 2306197109,
-    2443330725, 2588618730, 2742546010, 2905626283, 3078403812,
-];
-
-/// Peak amplitude of one voice at full volume.
-const PEAK: i64 = 8192;
-
-/// The shape of a voice's wave.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Wave {
-    /// A square wave.
-    Square,
-    /// A triangle wave.
-    Triangle,
-    /// Shift-register noise.
-    Noise,
-}
-
-/// One sound: a wave at a pitch for a time.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Note {
-    /// The wave shape.
-    pub wave: Wave,
-    /// MIDI note number, 0 to 127. 69 is the A above middle C, 440 Hz.
-    pub pitch: u8,
-    /// Length in samples.
-    pub frames: u32,
-    /// 0 to 255.
-    pub volume: u8,
-    /// Fade evenly to silence over the length.
-    pub decay: bool,
-}
-
-#[derive(Clone, Copy)]
-struct Voice {
-    note: Note,
-    pos: u32,
-    phase: u32,
-    step: u32,
-    lfsr: u16,
-}
-
-/// Four voices mixed into one mono stream.
-pub struct Synth {
-    voices: [Option<Voice>; 4],
-}
-
-impl Default for Synth {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-fn phase_step(pitch: u8) -> u32 {
-    let p = pitch.min(127) as usize;
-    let octave = (p / 12) as u32;
-    TOP_STEPS[p % 12] >> (10 - octave)
-}
-
-impl Voice {
-    fn sample(&mut self) -> i32 {
-        let raw: i64 = match self.note.wave {
-            Wave::Square => {
-                if self.phase & 0x8000_0000 != 0 {
-                    32767
-                } else {
-                    -32767
-                }
-            }
-            Wave::Triangle => {
-                let x = (self.phase >> 16) as i64;
-                if x < 32768 {
-                    x * 2 - 32768
-                } else {
-                    (65535 - x) * 2 - 32768
-                }
-            }
-            Wave::Noise => {
-                if self.lfsr & 1 != 0 {
-                    32767
-                } else {
-                    -32767
-                }
-            }
-        };
-        let mut amp = PEAK * self.note.volume as i64;
-        if self.note.decay {
-            amp = amp * (self.note.frames - self.pos) as i64 / self.note.frames as i64;
-        }
-        let out = (raw * amp / (255 * 32768)) as i32;
-        let (next, carry) = self.phase.overflowing_add(self.step);
-        self.phase = next;
-        if carry {
-            let bit = (self.lfsr ^ (self.lfsr >> 1)) & 1;
-            self.lfsr = (self.lfsr >> 1) | (bit << 14);
-        }
-        self.pos += 1;
-        out
-    }
-}
-
-impl Synth {
-    /// Makes a synthesizer with every voice silent.
-    pub fn new() -> Self {
-        Synth { voices: [None; 4] }
-    }
-
-    /// Starts a note on a voice (0 to 3), replacing what plays there. Other voice numbers are ignored.
-    pub fn play(&mut self, voice: usize, note: Note) {
-        if let Some(slot) = self.voices.get_mut(voice) {
-            *slot = Some(Voice {
-                note,
-                pos: 0,
-                phase: 0,
-                step: phase_step(note.pitch),
-                lfsr: 0x7fff,
-            });
-        }
-    }
-
-    /// True while the voice is sounding.
-    pub fn busy(&self, voice: usize) -> bool {
-        matches!(self.voices.get(voice), Some(Some(v)) if v.pos < v.note.frames)
-    }
-
-    /// Writes the next samples into `out`: the voices mixed and clipped to the range of i16.
-    pub fn render(&mut self, out: &mut [i16]) {
-        for s in out.iter_mut() {
-            let mut sum = 0i32;
-            for slot in self.voices.iter_mut() {
-                if let Some(v) = slot {
-                    if v.pos < v.note.frames {
-                        sum += v.sample();
-                    } else {
-                        *slot = None;
-                    }
-                }
-            }
-            *s = sum.clamp(i16::MIN as i32, i16::MAX as i32) as i16;
-        }
-    }
-}
 
 fn mix(mut x: u64) -> u64 {
     x = x.wrapping_add(0x9e37_79b9_7f4a_7c15);
