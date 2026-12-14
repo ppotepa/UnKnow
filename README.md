@@ -1,8 +1,8 @@
-# UnKnown
+# UnKnow
 
 **An experimental micro RPG about how people remember, talk and change their minds.**
 
-UnKnown is a deterministic social simulation in Rust. Each seeded town has its own residents, routines, relationships and trouble. A witness can correct a rumour, a stranger can overhear half a story, and the same news can change one person's plans while leaving another unconvinced. The current build runs offline with rule-based decisions and dialogue. The research direction includes small learned policies for simulated characters.
+UnKnow is a deterministic social simulation in Rust. Each seeded town has its own residents, routines, relationships and trouble. A witness can correct a rumour, a stranger can overhear half a story, and the same news can change one person's plans while leaving another unconvinced. The current build runs offline with rule-based decisions and dialogue. The research direction includes small learned policies for simulated characters.
 
 ![A procedurally drawn town scene](docs/art-study/scene-24.png)
 

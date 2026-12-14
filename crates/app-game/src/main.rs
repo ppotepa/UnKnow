@@ -229,7 +229,7 @@ fn main() {
         std::process::exit(if shoot(&o, path) { 0 } else { 1 });
     }
     if play_script(&o) { return; }
-    let Some(mut window) = Win32Window::open("UKNOWN", o.scale) else {
+    let Some(mut window) = Win32Window::open("UnKnow", o.scale) else {
         std::process::exit(2);
     };
     let clock = Win32Clock::new();

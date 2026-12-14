@@ -1,6 +1,6 @@
 # Project foundations
 
-UnKnown is a seeded social RPG prototype. The town continues to act while the player travels, works or sleeps. Residents hold individual beliefs, make commitments and react to evidence with the information available to them.
+UnKnow is a seeded social RPG prototype. The town continues to act while the player travels, works or sleeps. Residents hold individual beliefs, make commitments and react to evidence with the information available to them.
 
 The simulation owns outcomes and knowledge. Rendering, input, sound and the optional presentation layer sit outside its deterministic core. The current playable build uses an offline rule policy and structured English dialogue. Learned policy and language-model experiments are research directions.
 
