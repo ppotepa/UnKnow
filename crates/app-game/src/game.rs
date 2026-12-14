@@ -115,6 +115,12 @@ pub struct Game {
     pub offer: Option<OfferMenu>,
     /// The inventory screen, open with its cursor.
     pub inv: Option<usize>,
+    /// The section of the player's book that is open, and its scroll.
+    pub book: crate::book::Book,
+    /// What the player knows of the people of the town.
+    pub known: crate::known::Known,
+    /// The mouse pointer and the walk a click began.
+    pub pointer: crate::pointer::Pointer,
     pub conv: Option<Conversation>,
     /// Overhearers, with the frame their mark goes.
     pub marks: Vec<(PersonId, u64)>,
@@ -130,8 +136,8 @@ pub struct Game {
     /// The notice board on the square, and the board screen's cursor when it is open.
     pub board: crate::board::Board,
     pub reading: Option<usize>,
-    /// What happened today and yesterday, for the board.
-    pub days: crate::board::Days,
+    /// The social life of the town: talk, news, the board's entries and each person's intents.
+    pub life: town::Life,
     /// The beasts of the wild.
     pub beasts: Vec<crate::wild::Creature>,
     /// The kill the player is carrying home, until the given time.
@@ -203,6 +209,7 @@ impl Game {
         mine.add(Item::Bread, 1);
         mine.add(Item::Hide, 2);
         soc.health[player.index()] = 80;
+        let life = town::Life::new(&sim, &mut soc);
         let mut game = Game {
             soc,
             player,
@@ -210,6 +217,9 @@ impl Game {
             faded: sim.now(),
             offer: None,
             inv: None,
+            book: crate::book::Book::default(),
+            known: crate::known::Known::default(),
+            pointer: crate::pointer::Pointer::default(),
             conv: None,
             marks: Vec::new(),
             log: Vec::new(),
@@ -231,7 +241,7 @@ impl Game {
             happenings: Vec::new(),
             board,
             reading: None,
-            days: crate::board::Days::default(),
+            life,
             beasts,
             carrying: None,
             ended: None,
@@ -405,6 +415,9 @@ impl Game {
     }
 
     pub fn key(&mut self, key: Key, down: bool) {
+        if down {
+            self.stop_walk();
+        }
         let event = if down { self.key_begin(key) } else { None };
         if event.is_some() && matches!(key, Key::Up | Key::Down | Key::Left | Key::Right) {
             self.pushed = event;
@@ -441,7 +454,7 @@ impl Game {
         self.offer.is_some() || self.conv.is_some() || self.inv.is_some() || self.reading.is_some()
     }
 
-    fn press(&mut self, key: Key) {
+    pub(crate) fn press(&mut self, key: Key) {
         if self.reading.is_some() {
             self.board_key(key);
             return;
@@ -455,7 +468,7 @@ impl Game {
             return;
         }
         if self.inv.is_some() {
-            self.inventory_key(key);
+            self.book_key(key);
             return;
         }
         match key {
@@ -546,9 +559,12 @@ impl Game {
 
     /// What the player takes from a happening near them; `event` is the happening's own.
     fn learn_from(&mut self, h: Happening, event: Option<kernel::EventId>) {
-        self.note_happening(h);
         let here = self.player_tile();
         match h {
+            Happening::Attacked { who, beast, at, .. } if self.room.is_none() && at.steps_to(here) <= SIGHT => {
+                let claim = town::attack_frame(&self.sim, beast, who, at, self.sim.now().day() as u32);
+                self.witness(claim, at.steps_to(here), event);
+            }
             Happening::Talk { a, b, heated } if self.with_player(a) && self.tile_of(a).steps_to(here) <= SIGHT => {
                 let feeling = if heated { Feeling::Contempt } else { Feeling::Liking };
                 let steps = self.tile_of(a).steps_to(here);
@@ -683,6 +699,7 @@ impl Game {
     fn say(&mut self, who: PersonId, other: Option<PersonId>, occasion: Occasion) {
         if self.room_to_speak(who) {
             let text = self.line(who, other, occasion);
+            self.hear_text(&text, crate::known::How::Overheard, false);
             self.bubbles.push(Bubble { who, text, until: self.age + BUBBLE_FRAMES });
         }
     }
@@ -690,6 +707,7 @@ impl Game {
     /// A bubble with given words.
     fn say_line(&mut self, who: PersonId, text: String) {
         if self.room_to_speak(who) {
+            self.hear_text(&text, crate::known::How::Overheard, false);
             self.bubbles.push(Bubble { who, text, until: self.age + BUBBLE_FRAMES });
         }
     }
@@ -697,10 +715,9 @@ impl Game {
     /// Two people talk calmly. The one who stands lower speaks first, and greets
     /// one who stands well above them by name; news from a heeded teller is
     /// repeated aloud by the listener, naming the teller.
-    fn chat(&mut self, a: PersonId, b: PersonId, event: Option<kernel::EventId>) {
+    fn chat(&mut self, a: PersonId, b: PersonId, told: Option<Frame>) {
         let (sa, sb) = (self.soc.standing_of(a), self.soc.standing_of(b));
         let (low, high) = if sb < sa { (b, a) } else { (a, b) };
-        let told = self.pass_on(a, b, event);
         if let Some(claim) = told.filter(|_| sa >= crate::board::HIGH) {
             let words = self.repeat(b, a, claim);
             return self.say_line(b, words);
@@ -725,10 +742,12 @@ impl Game {
     /// Advances the session by one frame.
     pub fn step(&mut self) {
         self.age += 1;
+        self.refresh_known();
         // The world waits while the player chooses, talks or looks at their things.
         if self.busy() {
             return;
         }
+        self.follow_route();
         let before = self.player_tile();
         self.walk();
         if self.player_tile() != before && self.room.is_none() {
@@ -753,9 +772,10 @@ impl Game {
             };
             let happening = timed.what;
             self.learn_from(happening, event);
+            let told = self.town_step(&timed, event);
             match happening {
                 Happening::Talk { a, b, heated: true } => self.say(a, Some(b), Occasion::Quarrel),
-                Happening::Talk { a, b, heated: false } => self.chat(a, b, event),
+                Happening::Talk { a, b, heated: false } => self.chat(a, b, told),
                 Happening::Startle { who } => self.say(who, None, Occasion::Startled),
                 // People's reactions to an incident arrive as their own happenings.
                 Happening::News { from, to } => self.say(from, Some(to), Occasion::Rumour),
@@ -764,6 +784,7 @@ impl Game {
             }
         }
         self.happenings = happenings;
+        self.town_tick();
 
         if self.age.is_multiple_of(PASSING_EVERY) {
             let near: Vec<PersonId> = (0..self.sim.bodies().len() as u32)
@@ -837,6 +858,7 @@ impl Game {
         }
         h.u32(self.strikes).u32(self.ended.unwrap_or(u32::MAX)).u8(self.carrying.is_some() as u8);
         h.u32(self.room_place().map_or(u32::MAX, |p| p.0));
+        h.u64(self.life.hash());
         h.finish()
     }
 }

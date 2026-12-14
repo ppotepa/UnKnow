@@ -17,6 +17,15 @@ const BLUR: u64 = 0x424C_5552;
 /// A memory starts to blur after this many days, and loses one step every `FADE_EVERY` days.
 const FADE_FROM: u64 = 4;
 const FADE_EVERY: u64 = 2;
+/// Heard news is dropped after this many days, or after `WEAK_DAYS` when held weakly.
+const DROP_AFTER: u64 = 12;
+const WEAK_DAYS: u64 = 3;
+/// What concerns oneself or one's kin wears far more slowly: it starts to blur
+/// after this many days, loses a step every `NEAR_EVERY` days, and is dropped
+/// after `NEAR_DROP` days, never for being held weakly.
+const NEAR_FROM: u64 = 12;
+const NEAR_EVERY: u64 = 6;
+const NEAR_DROP: u64 = 40;
 
 /// Two frames that cannot both be so: what `Frame::contradicts` finds, and the
 /// game's own rules beside it. Of one exact victim on one day, two exact doers
@@ -154,12 +163,32 @@ pub struct Minds {
     relations: BTreeMap<(PersonId, PersonId), Relation>,
     /// The kind code of each person, for blurring a person to their kind.
     kinds: Vec<u8>,
+    /// Each person's own people (household and closest friends), whose
+    /// affairs a person remembers as long as their own.
+    kin: Vec<Vec<PersonId>>,
 }
 
 impl Minds {
     /// One mind for each id from 0 to `people - 1`. The player is a person like any other.
     pub fn new(people: usize) -> Minds {
-        Minds { beliefs: vec![Vec::new(); people], relations: BTreeMap::new(), kinds: vec![0; people] }
+        Minds { beliefs: vec![Vec::new(); people], relations: BTreeMap::new(), kinds: vec![0; people], kin: vec![Vec::new(); people] }
+    }
+
+    /// Sets a person's own people: those whose affairs they remember as their own.
+    pub fn set_kin(&mut self, who: PersonId, kin: Vec<PersonId>) {
+        if let Some(slot) = self.kin.get_mut(who.index()) {
+            *slot = kin;
+        }
+    }
+
+    /// A person's own people, as set by `set_kin`.
+    pub fn kin_of(&self, who: PersonId) -> &[PersonId] {
+        self.kin.get(who.index()).map_or(&[], |v| v.as_slice())
+    }
+
+    /// True when a frame names the person or one of their own as doer or done to.
+    pub fn concerns(&self, who: PersonId, f: &Frame) -> bool {
+        f.involves(who) || self.kin_of(who).iter().any(|&k| f.involves(k))
     }
 
     /// Sets the kind of each person, indexed by id.
@@ -448,7 +477,9 @@ impl Minds {
     /// Forgetting. What was only heard blurs by steps as it ages, from the
     /// fourth day one step every two days (the day first, then the place, then
     /// who), and is dropped after twelve days, or after three when held
-    /// weakly. What was seen or done stays. Calling it twice at the same `now`
+    /// weakly. What was heard of oneself or one's own people wears far more
+    /// slowly: from the twelfth day one step every six, dropped after forty.
+    /// What was seen or done stays. Calling it twice at the same `now`
     /// changes nothing more. Returns every memory that changed.
     pub fn fade(&mut self, now: GameTime) -> Vec<Faded> {
         let mut out = Vec::new();
@@ -457,7 +488,7 @@ impl Minds {
             let list = std::mem::take(&mut self.beliefs[i]);
             let mut kept: Vec<Belief> = Vec::with_capacity(list.len());
             for b in list {
-                match self.aged(b, now) {
+                match self.aged(who, b, now) {
                     Some(n) if n.claim != b.claim => {
                         out.push(Faded { who, was: b.claim, now: Some(n.claim) });
                         kept.push(n);
@@ -472,16 +503,19 @@ impl Minds {
     }
 
     /// A belief as it stands at `now`: worn down to its age, or none when forgotten.
-    fn aged(&self, mut b: Belief, now: GameTime) -> Option<Belief> {
+    fn aged(&self, who: PersonId, mut b: Belief, now: GameTime) -> Option<Belief> {
         const DAY: u64 = GameTime::DAY;
         if b.evidence >= Evidence::Witnessed {
             return Some(b);
         }
+        let near = self.concerns(who, &b.claim);
+        let (from, every, drop) = if near { (NEAR_FROM, NEAR_EVERY, NEAR_DROP) } else { (FADE_FROM, FADE_EVERY, DROP_AFTER) };
         let age = now.since(b.acquired);
-        if age > 12 * DAY || (age > 3 * DAY && (b.confidence.0 as i32) < pct(30)) {
+        let weak = !near && age > WEAK_DAYS * DAY && (b.confidence.0 as i32) < pct(30);
+        if age > drop * DAY || weak {
             return None;
         }
-        let due = if age > FADE_FROM * DAY { ((age - FADE_FROM * DAY) / (FADE_EVERY * DAY) + 1) as u8 } else { 0 };
+        let due = if age > from * DAY { ((age - from * DAY) / (every * DAY) + 1) as u8 } else { 0 };
         const ORDER: [Role; 5] = [Role::Time, Role::Place, Role::Agent, Role::Patient, Role::Thing];
         while b.worn < due {
             b.claim = self.lower_one(&b.claim, b.worn as usize % 5, &ORDER, now.day() as u32);
@@ -645,7 +679,8 @@ mod tests {
     #[test]
     fn fade_drops_old_weak_hearsay() {
         let mut m = Minds::new(3);
-        let mut weak = saw(theft(0));
+        // A theft by someone else: hearsay of one's own deeds wears slowly.
+        let mut weak = saw(theft(3));
         weak.evidence = Evidence::Hearsay;
         weak.confidence = Unit::from_percent(20);
         m.learn(p(0), weak);
@@ -847,6 +882,28 @@ mod less_tests {
         let gone = m.fade(NOW.plus(13 * GameTime::DAY));
         assert!(m.beliefs(p(1)).is_empty() && gone.iter().any(|f| f.who == p(1) && f.now.is_none()));
         assert_eq!(m.beliefs(p(2))[0].claim, attack());
+    }
+
+    #[test]
+    fn what_concerns_oneself_or_ones_kin_wears_far_more_slowly() {
+        let mut m = Minds::new(6);
+        m.set_kin(p(3), vec![EDDA]);
+        let mut heard = saw(attack());
+        heard.evidence = Evidence::Told;
+        heard.confidence = Unit::from_percent(25);
+        for who in [1, 3, 2] {
+            m.learn(p(who), heard);
+        }
+        m.fade(NOW.plus(5 * GameTime::DAY));
+        assert!(m.beliefs(p(1)).is_empty(), "hearsay held weakly is gone");
+        for who in [2, 3] {
+            assert_eq!(m.beliefs(p(who))[0].claim, attack(), "{who} still holds it whole");
+        }
+        m.fade(NOW.plus(15 * GameTime::DAY));
+        let worn = m.beliefs(p(3))[0].claim;
+        assert!(worn != attack() && attack().covers(&worn));
+        m.fade(NOW.plus(41 * GameTime::DAY));
+        assert!(m.beliefs(p(2)).is_empty() && m.beliefs(p(3)).is_empty());
     }
 
     #[test]

@@ -14,3 +14,6 @@ world = { path = "../world" }
 genesis = { path = "../genesis" }
 sim = { path = "../sim" }
 chronicle = { path = "../chronicle" }
+overmind = { path = "../overmind" }
+know = { path = "../know" }
+town = { path = "../town" }

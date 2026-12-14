@@ -1,6 +1,7 @@
 //! Everything that changes: where people are, what they feel, what time it is.
 #![forbid(unsafe_code)]
 
+mod errand;
 mod path;
 #[cfg(test)]
 mod tests;
@@ -11,6 +12,8 @@ use kernel::{chance, decay_toward, draw_below, stream, GameTime, GroupId, Hash64
 use world::{Activity, Pos, Tension, World};
 
 use path::{bfs, center, hash_pos, spot, tile_of};
+
+pub use errand::{Errand, Goal};
 
 /// The day on which the calendar starts, so that deeds can be dated before it.
 pub const START_DAY: u64 = 60;
@@ -133,6 +136,11 @@ pub enum Happening {
     Departed { who: PersonId, place: PlaceId },
     /// A person arrived at a place (the end of a walk, not a single step).
     Arrived { who: PersonId, place: PlaceId },
+    /// A beast of the wild (by its code) went for a person near the wild at a
+    /// tile. `hurt` is the health it cost them; 0 when they got away unhurt.
+    Attacked { who: PersonId, beast: u8, at: Pos, hurt: u8 },
+    /// A person stayed home instead of going to a place they avoid.
+    Shunned { who: PersonId, place: PlaceId },
 }
 
 /// Why the stores moved.
@@ -144,6 +152,8 @@ pub enum StoresWhy {
     Regrowth,
     /// Someone added to them (a gift, a hunt).
     Gift,
+    /// Fields went unworked because their hands kept away from them.
+    Unworked,
 }
 
 /// A happening with the game time at which it occurred.
@@ -188,6 +198,7 @@ enum Event {
     Tidings { n: u64 },
     WorldDay { day: u64 },
     Trouble { day: u64 },
+    Prowl { n: u64 },
 }
 
 #[derive(Clone, Debug)]
@@ -243,6 +254,12 @@ pub struct Sim {
     trouble: Option<Trouble>,
     stores: u16,
     recovering: u8,
+    /// Each person's errand, set by whoever drives their intents.
+    errands: Vec<Option<Errand>>,
+    /// Each person's avoided places, with the day they avoid them until.
+    avoided: Vec<Vec<(PlaceId, u64)>>,
+    /// The day of the last attack by a beast, so that there is one a day at most.
+    last_attack: Option<u64>,
 }
 
 fn lerp_t(a: Tension, b: Tension, t: Unit) -> Tension {
@@ -398,6 +415,9 @@ impl Sim {
             last_incident_day: None,
             incidents_on: true,
             hurry: vec![false; n],
+            errands: vec![None; n],
+            avoided: vec![Vec::new(); n],
+            last_attack: None,
             strain,
             strain_on: true,
             stamp: vec![start; n],
@@ -424,6 +444,7 @@ impl Sim {
         sim.push(start + MOOD_EVERY, Event::Mood);
         if sim.world.lair.is_some() {
             sim.push(START_DAY * GameTime::DAY + 7 * GameTime::HOUR, Event::Trouble { day: START_DAY });
+            sim.push(start + errand::PROWL_EVERY, Event::Prowl { n: 0 });
         }
         sim.schedule_incident(0);
         sim.schedule_strain(0);
@@ -726,6 +747,7 @@ impl Sim {
                 Event::Tidings { n } => h.u8(7).u64(*n),
                 Event::WorldDay { day } => h.u8(8).u64(*day),
                 Event::Trouble { day } => h.u8(9).u64(*day),
+                Event::Prowl { n } => h.u8(10).u64(*n),
             };
         }
         for t in &self.last_quarrel {
@@ -737,6 +759,7 @@ impl Sim {
         if let Some(p) = self.player {
             hash_pos(&mut h, p);
         }
+        self.hash_errands(&mut h);
         h.finish()
     }
 
@@ -789,6 +812,7 @@ impl Sim {
                     self.relief();
                     self.push((day + 1) * GameTime::DAY + 20 * GameTime::HOUR, Event::Relief { day: day + 1 });
                 }
+                Event::Prowl { n } => self.prowl(n),
             }
         }
     }
@@ -802,6 +826,11 @@ impl Sim {
                 slot.place = self.world.people[who as usize].home;
             }
         }
+        self.schedule_slot(who, day, idx + 1);
+        if self.on_errand(who as usize, slot.activity) {
+            return;
+        }
+        let slot = self.shun(who as usize, slot);
         self.bodies[who as usize].activity = slot.activity;
         let place = self.world.place(slot.place);
         let target = if place.indoor {
@@ -810,7 +839,6 @@ impl Sim {
             spot(&self.world, place, who, day * 1000 + idx as u64)
         };
         self.plan(who as usize, slot.place, target);
-        self.schedule_slot(who, day, idx + 1);
     }
 
     // ----- walking -----
@@ -1234,6 +1262,7 @@ impl Sim {
             }
         }
         self.moved_stores(stores_before, why);
+        self.unworked(day);
         if self.stores < STORES_LOW {
             strain.anxiety = raise(strain.anxiety, 330);
             strain.irritability = raise(strain.irritability, 200);

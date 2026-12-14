@@ -49,6 +49,12 @@ pub struct Journal {
     awaiting: Vec<(&'static str, EventId)>,
     /// The `RUN` line, the cause of last resort.
     root: Option<EventId>,
+    /// The event of each report of the town, by its mark, in rising order.
+    pub marks: Vec<(u32, EventId)>,
+    /// The event of each intent to avoid a place, by who and the place.
+    pub avoids: Vec<(PersonId, PlaceId, EventId)>,
+    /// The latest time someone stayed away from a place they avoid.
+    pub shunned: Option<EventId>,
 }
 
 impl Journal {
@@ -169,8 +175,20 @@ impl Journal {
             Happening::Eased { who, place } => (format!("eased {} at:p{}", n(who), place.0), Some(place), self.relief),
             Happening::TroubleBegan { lair, severity, .. } => (format!("trouble began boar lair:{},{} sev:{severity}", lair.x, lair.y), None, None),
             Happening::TroubleEnded { .. } => ("trouble ended boar".to_string(), None, None),
-            Happening::Stores { before, after, why } => (format!("stores {before}>{after} why:{}", stores_word(why)), None, if why == sim::StoresWhy::Trouble { self.trouble } else { None }),
+            Happening::Stores { before, after, why } => {
+                let cause = match why {
+                    sim::StoresWhy::Trouble => self.trouble,
+                    sim::StoresWhy::Unworked => self.shunned.or(self.avoids.last().map(|a| a.2)),
+                    _ => None,
+                };
+                (format!("stores {before}>{after} why:{}", stores_word(why)), None, cause)
+            }
             Happening::DayTurned { day } => (format!("day {day}"), None, None),
+            Happening::Attacked { who, beast, at, hurt } => {
+                let fate = if hurt > 0 { format!("hurt:{hurt}") } else { "got-away".to_string() };
+                (format!("attack {} {} at:{},{} {fate}", world::beast::word(beast), n(who), at.x, at.y), Some(nearest(world, at)), self.trouble)
+            }
+            Happening::Shunned { who, place } => (format!("shun {} p{}", n(who), place.0), Some(place), self.avoided(who, place)),
         };
         let id = self.push(Kind::World, place, &text, &[by, cause]);
         match *h {
@@ -178,6 +196,7 @@ impl Journal {
             Happening::Shock { .. } => self.shock = id,
             Happening::Relief { .. } => self.relief = id,
             Happening::TroubleBegan { .. } => self.trouble = id,
+            Happening::Shunned { .. } => self.shunned = id,
             Happening::Talk { a, b, heated: true } => self.quarrels.push(((a, b), id.unwrap_or(EventId(0)))),
             _ => {}
         }
@@ -236,6 +255,7 @@ pub fn stores_word(w: sim::StoresWhy) -> &'static str {
         sim::StoresWhy::Trouble => "trouble",
         sim::StoresWhy::Regrowth => "regrowth",
         sim::StoresWhy::Gift => "gift",
+        sim::StoresWhy::Unworked => "unworked",
     }
 }
 

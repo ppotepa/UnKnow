@@ -335,13 +335,15 @@ mod knowing_less {
     fn memories_blur_in_play_by_the_same_rule_for_everyone_and_are_written_as_faded() {
         let mut g = journaled();
         let heard = beating(&g, 2);
-        for who in [PersonId(4), g.player] {
+        // Hearsay of a stranger to them: what concerns one's kin wears far more slowly.
+        let other = (3..g.player.0).map(PersonId).find(|&p| !g.soc.minds.concerns(p, &heard)).expect("someone not of their kin");
+        for who in [other, g.player] {
             let b = holds_as(&g, Evidence::Told, heard);
             g.soc.minds.learn(who, b);
         }
         g.sim.advance(6 * 86_400);
         g.morning();
-        for who in [PersonId(4), g.player] {
+        for who in [other, g.player] {
             let held = g.soc.minds.beliefs(who).iter().find(|b| heard.covers(&b.claim)).map(|b| b.claim).expect("still held");
             assert!(held.specificity() < heard.specificity(), "{}", held.spell());
         }

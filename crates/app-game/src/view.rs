@@ -231,7 +231,7 @@ pub fn game(c: &mut Canvas, g: &Game) {
         return;
     }
     if g.inv.is_some() {
-        crate::things::inventory(c, g);
+        crate::book::book(c, g);
         return;
     }
     if g.reading.is_some() {
@@ -334,6 +334,7 @@ pub fn game(c: &mut Canvas, g: &Game) {
         }
     }
 
+    crate::portrait::corner(c, g);
     header(c, g);
     if let Some((text, _)) = &g.toast {
         toast(c, text);
@@ -503,23 +504,30 @@ fn ring(c: &mut Canvas, x: i32, y: i32, u: i32) {
 }
 
 /// The menu of what a target offers.
-fn offers(c: &mut Canvas, g: &Game, target: Target, cursor: usize) {
+/// Where the offer menu of a target stands: its rectangle (x, y, w, h), the
+/// distance from its top to the first row, and the lines of its title.
+pub(crate) fn offer_layout(g: &Game, target: Target) -> ((i32, i32, i32, i32), i32, Vec<String>) {
     let world = g.sim.world();
     let title = match (target, g.keeper(target)) {
-        (Target::Person(who), _) => format!("{}, {}", world.person(who).name, world.person(who).trade),
-        (Target::Stall(_), Some(k)) => format!("A stall, kept by {}", world.person(k).name),
-        (Target::Store(id), Some(k)) => format!("{}, kept by {}", world.place(id).name, world.person(k).name),
+        (Target::Person(who), _) => g.known.title(world, who),
+        (Target::Stall(_), Some(k)) => format!("A stall, kept by {}", g.known.short_label(world, k)),
+        (Target::Store(id), Some(k)) => format!("{}, kept by {}", world.place(id).name, g.known.short_label(world, k)),
         (Target::Board, _) => format!("The notice board of {}", world.name),
         (Target::Beast(i), _) => crate::beasts::title(g.beasts[i].beast).to_string(),
         _ => "Nobody keeps it now".to_string(),
     };
-    let list = g.offers(target);
+    let rows = g.offers(target).len() as i32;
     let title = ui::wrap(&title, W - 80);
-    let widest = title.iter().map(|l| c.text_width(l, 1)).max().unwrap_or(0);
-    let w = widest.max(c.text_width("Give your meat to the stores", 1) + 12).max(120) + 24;
+    let widest = title.iter().map(|l| l.chars().count() as i32 * 8).max().unwrap_or(0);
+    let w = widest.max("Give your meat to the stores".len() as i32 * 8 + 12).max(120) + 24;
     let top = 12 + title.len() as i32 * 12;
-    let h = top + list.len() as i32 * 14 + 14;
-    let (x, y) = ((W - w) / 2, H - h - 8);
+    let h = top + rows * 14 + 14;
+    (((W - w) / 2, H - h - 8, w, h), top, title)
+}
+
+fn offers(c: &mut Canvas, g: &Game, target: Target, cursor: usize) {
+    let list = g.offers(target);
+    let ((x, y, w, h), top, title) = offer_layout(g, target);
     ui::panel(c, x, y, w, h);
     for (k, line) in title.iter().enumerate() {
         c.text(x + 10, y + 8 + k as i32 * 12, line, pal::INK, 1);
@@ -583,9 +591,10 @@ fn talk_screen(c: &mut Canvas, g: &Game) {
     }
 
     // Who they are and how the talk stands.
-    c.text(180, 30, &person.name, pal::INK, 2);
+    c.text(180, 30, &g.known.face_label(g.sim.world(), who), pal::INK, 2);
     let met = g.soc.minds.relation(who, g.player).familiarity > 3;
-    let about = format!("{}, {}  -  {}", person.trade, person.age, if met { "knows you" } else { "a stranger to them" });
+    let trade = g.known.get(who).and_then(|a| a.trade.as_ref()).filter(|_| g.known.recognised(who)).map_or(String::new(), |t| format!("{}  -  ", t.1));
+    let about = format!("{trade}{}", if met { "knows you" } else { "a stranger to them" });
     c.text(180, 54, &about, pal::INK, 1);
     let count = format!("exchange {} of 6", conv.talk.exchanges());
     c.text(180, 68, &count, pal::SHADE, 1);
@@ -595,7 +604,7 @@ fn talk_screen(c: &mut Canvas, g: &Game) {
         c.text(180, 92 + i as i32 * 12, line, pal::SHADE, 1);
     }
     if !conv.overheard.is_empty() {
-        let names: Vec<String> = conv.overheard.iter().map(|&p| g.names().short(p)).collect();
+        let names: Vec<String> = conv.overheard.iter().map(|&p| g.mind_names().seen(p)).collect();
         let text = format!("Overheard by {}.", names.join(", "));
         for (i, line) in wrapped(&text, W - 264, 1).iter().enumerate() {
             c.text(180, 96 + (said.len() + i) as i32 * 12, line, pal::ACCENT, 1);
@@ -610,6 +619,31 @@ fn talk_screen(c: &mut Canvas, g: &Game) {
     }
 
     composer(c, g);
+}
+
+/// The rows of the player's menu that show: each with its index, the pixel
+/// row it starts at and its wrapped lines. The window starts late enough for
+/// the cursor row to show.
+pub(crate) fn composer_rows(g: &Game) -> Vec<(usize, i32, Vec<String>)> {
+    let Some(conv) = &g.conv else { return Vec::new() };
+    let (y, w, h) = (336, W - 48, 128);
+    let cells: Vec<Vec<String>> = g.menu().iter().map(|r| wrapped(&r.label, w - 56, 2)).collect();
+    let height = |i: usize| cells[i].len().max(1) as i32 * 16 + 4;
+    let budget = h - 24 - 18;
+    let mut first = 0;
+    while first < conv.cursor && (first..=conv.cursor).map(height).sum::<i32>() > budget {
+        first += 1;
+    }
+    let mut out = Vec::new();
+    let mut ry = y + 24;
+    for (i, cell) in cells.iter().enumerate().skip(first) {
+        if ry + height(i) > y + 24 + budget {
+            break;
+        }
+        out.push((i, ry, cell.clone()));
+        ry += height(i);
+    }
+    out
 }
 
 /// The player's menu: where the choice stands, a window of rows, and the keys.
@@ -628,27 +662,15 @@ fn composer(c: &mut Canvas, g: &Game) {
     };
     c.text(x + 12, y + 8, &title, pal::INK, 1);
     let rows = g.menu();
-    // Each row wraps by words; the window starts late enough for the cursor row to show.
-    let cells: Vec<Vec<String>> = rows.iter().map(|r| wrapped(&r.label, w - 56, 2)).collect();
-    let height = |i: usize| cells[i].len().max(1) as i32 * 16 + 4;
-    let budget = h - 24 - 18;
-    let mut first = 0;
-    while first < conv.cursor && (first..=conv.cursor).map(height).sum::<i32>() > budget {
-        first += 1;
-    }
-    let mut ry = y + 24;
-    for (i, cell) in cells.iter().enumerate().skip(first) {
-        if ry + height(i) > y + 24 + budget {
-            break;
-        }
+    for (i, ry, cell) in composer_rows(g) {
+        let height = cell.len().max(1) as i32 * 16 + 4;
         if i == conv.cursor {
-            c.fill(x + 8, ry - 2, w - 16, height(i) - 1, pal::ACCENT);
+            c.fill(x + 8, ry - 2, w - 16, height - 1, pal::ACCENT);
             c.text(x + 16, ry, ">", pal::PAPER, 2);
         }
         for (k, line) in cell.iter().enumerate() {
             c.text(x + 40, ry + k as i32 * 16, line, if i == conv.cursor { pal::PAPER } else { pal::INK }, 2);
         }
-        ry += height(i);
     }
     if rows.len() > 1 {
         let more = format!("{}/{}", conv.cursor + 1, rows.len());

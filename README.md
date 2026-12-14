@@ -61,6 +61,7 @@ Options: `--seed N`, `--tile N` (16 to 64), `--scale N` (window size), `--size N
 | `overmind` | the operations a mind can issue, the rules that choose them, the interpreter, the town's shared talk |
 | `phrase` | English sentences built from roles by rules |
 | `lingua` | Meaning as frames: a concept with its roles, blurred, merged, compared, spelled |
+| `town` | The town's social life without a window: talk, news, the board, and each person's drives and intents |
 | `chronicle` | The record of a run: events, their causes, the line format, and reading it back |
 | `app-trace` | `trace`, the program that reads a chronicle and answers why something happened |
 | `app-game` | the game |

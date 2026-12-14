@@ -118,6 +118,14 @@ See the entry in `LOG.md`. Wave C and a first part of wave D run next, at the sa
 - **What concerns oneself wears slowly:** frames about oneself or one's kin, and what one saw, keep their detail far longer.
 - **The test of the stage,** without a window and without the player: a person is attacked outside the town and gets away; they remember where; back in town they tell their own first; the news spreads and wears; some people avoid the place; a warning is posted; someone posts a request with a reward. Every link is found in the chronicle by its causes.
 
+### Packet C as built (2026-12-14)
+
+- `crates/town` holds `Life` (each person's vector, plans and posted entries, the days for the board), driven through `Ctx { sim, soc, board }` by `happening`, `tick` (every 5 minutes) and `morning`. It returns `Report`s, each with a mark and up to two `Cause`s; the journal (`app-game/src/scribe.rs`, shared with the headless runner) turns them into chronicle lines. The intent's choice is behind the trait `Will`; `Rules` is the hand-written one.
+- Intents: `tell`, `warn kin`, `avoid pN until:dN`, `ask`, `post`, `request wants(...) reward:N`, `offer`, `nothing`, written as the new chronicle kind `INTEND` (18 kinds).
+- `sim` has errands to a person or place, places avoided until a day (a farm hand who avoids their farm costs the stores a point a day, `why:unworked`), and the boar's prowl: a person outdoors within 3 steps of the wild, between 7 and 19, at most once a day, is attacked and gets away or is hurt.
+- Decisions where the packet was silent: kin are the household plus the two best-liked; a person keeps fresh news for their kin while they mean to warn them; hearsay wears in telling as if the teller had two points of Wits less per hand it passed through; a request is made for a beast that threatens oneself, one's kin or one's work, the reward a third of one's coins, at most 15; the ruin of fields is not a reason to avoid a place or post a warning (the board writes it already).
+- The stage test (`app-headless/src/stage.rs`) runs seeds 1 to 8 for ten days; six show the whole chain (in two no one got away with kin left to tell), five are required.
+
 ## Packet D1, what the player knows: `crates/app-game` (the player's book, names, the mouse)
 
 - **Names are learnt.** A person is "a stranger", or what can be seen of them (their work, when seen at it), until the player learns the name: by greeting them, by being told who someone is, or from the board. A name heard without a face is known as a name only.
@@ -125,7 +133,32 @@ See the entry in `LOG.md`. Wave C and a first part of wave D run next, at the sa
 - **The mouse:** click a person or a thing to walk up and act; click a row of a menu to choose it; right click goes back; the wheel scrolls lists. Keys keep working.
 - **A portrait in the corner** when the player stands by someone or strikes a beast.
 
+## Wave C and packet D1 are done (2026-12-14)
+
+See the entry in `LOG.md`. Three packets run next, at the same time.
+
+## Packet D2, the board as the town's exchange, and requests one can take up: `crates/town`, `crates/overmind`, `crates/app-game` (board, talk)
+
+- **One wish, many backers.** A person who wishes what is already posted adds their coins to that request and is listed as backing it.
+- **Sections:** news and warnings; work; requests; goods wanted and offered. Each entry has its author, its day and the event it follows from. The board holds as many as the town posts, and old ones come down when their cause is gone.
+- **Taking up a request** is a talk with its author: the terms are agreed (the reward can be bargained), it shows in the player's book, and the author remembers. Doing the thing, and being known to have done it, ends it; the reward is paid by the backers; claiming it falsely is a lie like any other. Townspeople can take up requests too.
+- **The book's requests section** shows what was read, what was taken up, with whom and on what terms.
+
+## Packet D3, hearing the town: `crates/app-game` (view, bubbles, overhearing)
+
+- **Talk between townspeople is seen.** Far away, a grey bubble with moving dots; nearer, some of the words; close, the sentence. How near is near enough depends on the player's senses and on the kind of talk.
+- **What the player overhears enters the journal** as the frame they caught, worn by distance like anyone's.
+- **What is said is written to the chronicle** as words too.
+- **The pointer shows what it is over,** and two unnamed people can be told apart ("a tall stranger in red").
+
+## Packet E0, a study of the art: new `crates/art`, not used by the game yet
+
+- **Native sizes compared:** the same small scene (two people, a house, a tree, a fenced field, water, a portrait) drawn at four native sizes, each shown at the whole-number scale that fills a common screen, as pictures for the owner to choose from.
+- **A layered generator** as a first form: a tree of kinds (ground, plants, buildings, people, beasts, things, effects), each part drawn from a seed in layers with colour variants; a person's portrait and their figure in the world come from the same description, and what they wear and carry shows on both.
+- A written note of what each size costs and gives.
+
 ## After these
+
 
 
 - **B** replaces `world::Claim` with `lingua::Frame` everywhere it is used (242 places today), keeping behaviour: the existing tests pass, and the sentences read at least as well. Then the sentence builder says blurred frames ("someone was attacked outside the town").

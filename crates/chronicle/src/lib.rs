@@ -59,21 +59,23 @@ pub enum Kind {
     Read,
     /// A memory losing detail with age, or forgotten.
     Faded,
+    /// A person forming an intent from what they learnt.
+    Intent,
 }
 
 impl Kind {
     /// Every kind, in a fixed order.
-    pub const ALL: [Kind; 17] = [
+    pub const ALL: [Kind; 18] = [
         Kind::Run, Kind::End, Kind::Key, Kind::Snap, Kind::World, Kind::Go, Kind::Move, Kind::Heard,
         Kind::Sit, Kind::Op, Kind::Deed, Kind::Seen, Kind::Learnt, Kind::Refuted, Kind::Board, Kind::Read,
-        Kind::Faded,
+        Kind::Faded, Kind::Intent,
     ];
 
     /// The word that stands for the kind in a line.
     pub fn word(self) -> &'static str {
-        const WORDS: [&str; 17] = [
+        const WORDS: [&str; 18] = [
             "RUN", "END", "KEY", "SNAP", "WORLD", "GO", "MOVE", "HEARD", "SIT", "OP", "DEED", "SEEN", "LEARNT",
-            "REFUTED", "BOARD", "READ", "FADED",
+            "REFUTED", "BOARD", "READ", "FADED", "INTEND",
         ];
         WORDS[self as usize]
     }

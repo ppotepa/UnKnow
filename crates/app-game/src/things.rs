@@ -3,7 +3,7 @@
 
 use crate::game::Game;
 use crate::view::{face, figure, mark};
-use platform::{SCREEN_H, SCREEN_W};
+use platform::SCREEN_W;
 use present::canvas::Canvas;
 use present::palette as pal;
 use present::{sprite, ui};
@@ -11,7 +11,6 @@ use world::items::{Item, Kind};
 use world::Skill;
 
 const W: i32 = SCREEN_W as i32;
-const H: i32 = SCREEN_H as i32;
 
 /// What an item does, in a few words.
 fn does(item: Item) -> String {
@@ -39,14 +38,10 @@ pub fn player_badge(c: &mut Canvas, g: &Game, x: i32, y: i32) {
     c.text(x + 16, y + 52, "you", pal::INK, 1);
 }
 
-/// The full-screen list of what the player holds, with their face, tension, health and skills.
+/// The things page of the book: what the player holds, with their face, tension, health and skills.
 pub fn inventory(c: &mut Canvas, g: &Game) {
     let cursor = g.inv.unwrap_or(0);
     let held = g.soc.goods[g.player.index()];
-    c.clear(pal::SHADE);
-    ui::panel(c, 8, 8, W - 16, H - 16);
-    c.text(24, 22, "Your things", pal::INK, 2);
-
     // The player, large, with the face of their tension.
     ui::panel(c, 24, 48, 136, 176);
     c.fill(27, 51, 130, 170, pal::GRASS);
@@ -96,5 +91,4 @@ pub fn inventory(c: &mut Canvas, g: &Game) {
             c.text(184, 361 + k as i32 * 12, line, pal::INK, 1);
         }
     }
-    c.text(24, H - 30, "Up/Down choose   Z use, wield or wear   Tab or X close", pal::SHADE, 1);
 }

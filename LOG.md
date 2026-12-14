@@ -2,6 +2,31 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14: stage 6, wave C and the player's book: people who process, a town that lives without the window
+
+**Built** ([docs/stage6-meaning.md](docs/stage6-meaning.md)):
+
+- **`crates/town`, new** (one worker on the larger model): the town's social life left the game binary. Talk between townspeople, the passing on of news, the board's entries and the loop of a person now run in a core crate that the game and the headless runner both drive, and that reports what it did for the chronicle.
+- **Drives and what presses on them:** safety (anxiety, lost health, the trouble), food (low stores, working a farm), belonging (few friends), regard (low standing), curiosity (few beliefs). Weights come from temperament through the seed and, with a bias per intent, are the person's own small vector, part of the state.
+- **Intents,** a closed set of eight, each one line and a chronicle kind of its own (`INTEND`), caused by what was learnt: `tell`, `warn kin`, `avoid p15 until:d65`, `ask`, `post`, `request wants(..) reward:N`, `offer`, `nothing`. Rules choose by a score with a seeded draw, behind a trait (`Will`) that a network can take later.
+- **Carrying out:** errands in the simulation to a person or a place; a place avoided is not worked, and a farm hand who stays away costs the stores a point a day; posts and requests are walked to the board, which now names its authors and rewards.
+- **The boar attacks people** near the wild; they get away or are hurt.
+- **What concerns oneself or one's kin, and what one saw, wears slowly.**
+- **What the player knows** (one small worker): a person is "a stranger", or "a smith" once seen at work, until greeted; a name heard in talk or read on the board is a name without a face. Tab opens a book with five sections: things, self, requests, journal (each belief as a sentence, with its source, day and sureness, marked when worn), people. The mouse walks the player to what is clicked and acts there, chooses menu rows, goes back on the right button and scrolls with the wheel. A portrait shows in the corner beside someone.
+
+**Checked by the coordinator:** `cargo test --workspace` passes 354 tests; `cargo clippy --workspace` gives no warnings. A town of 16 people run for ten days without a window (seed 3) gave the same chronicle twice: 4,491 events, no fault found by `trace check`, four attacks by the boar, 472 intents of all eight kinds (285 of them "nothing"), board entries with authors. The chain of the stage was read in it: Cas attacked near a field and away, Cas tells Kavin, Kavin intends to avoid the place, to warn kin and to post, and a board entry by Kavin follows. In the game, the same keys gave the same chronicle twice with no fault, and four screenshots were looked at: the street with a stranger's portrait, the journal, the people section, the board. The workers' code was not read line by line.
+
+**Known flaws:**
+
+- **Everyone posts the same request.** On the first morning five farm hands each post "wants someone to kill the boar" with a reward of 3 to 10 coins. A second person with the same wish should add to the first request.
+- **In the game the board shows six entries and no request among them,** while the town posts them as entries 7 and up.
+- The whole chain appears in six of eight seeds; in two, nobody got away with kin left to tell.
+- Requests mostly follow the ruined fields, not the attacks.
+- A request cannot be taken up with its author yet; reading it only tells the player of the wish.
+- "A stranger likes a stranger" is what the journal says of two unnamed people; it needs a way to tell them apart.
+- Nothing lights up under the pointer, and nobody has used the mouse by hand.
+- The release binary is 664,576 bytes.
+
 ## 2026-12-14: stage 6, wave B and the life on screen: every claim is a frame, and knowing less happens in play
 
 **Built** ([docs/stage6-meaning.md](docs/stage6-meaning.md)):

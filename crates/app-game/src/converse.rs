@@ -101,6 +101,8 @@ pub enum Style {
     Speech,
     Menu,
     Log,
+    /// What the player's own mind holds: names only as far as they are known.
+    Mind,
 }
 
 /// The game's one set of names for what frames refer to: people, places,
@@ -112,12 +114,19 @@ pub struct Names<'a> {
     pub style: Style,
     /// The chronicle's short names, for `Style::Log`.
     pub log: Option<&'a crate::journal::Journal>,
+    /// What the player knows of people; when set, menus and the player's mind use only known names.
+    pub known: Option<&'a crate::known::Known>,
 }
 
 impl world::Names for Names<'_> {
     fn person(&self, id: PersonId) -> String {
         if let (Style::Log, Some(j)) = (self.style, self.log) {
             return j.name(id);
+        }
+        if let Some(k) = self.known.filter(|k| matches!(self.style, Style::Menu | Style::Mind) && !k.named(id)) {
+            if self.world.people.get(id.index()).is_some() {
+                return k.describe(id);
+            }
         }
         let full = match self.world.people.get(id.index()) {
             Some(p) => p.name.as_str(),
@@ -127,6 +136,7 @@ impl world::Names for Names<'_> {
         };
         match self.style {
             Style::Speech => full.to_string(),
+            Style::Mind => full.split(' ').next().unwrap_or(full).to_string(),
             _ => full.split(' ').next().unwrap_or(full).to_lowercase(),
         }
     }
@@ -156,6 +166,15 @@ impl world::Names for Names<'_> {
 }
 
 impl Names<'_> {
+    /// How the player may call someone met: the first name once the face is
+    /// tied to it, else what can be seen of them ("a stranger", "a smith").
+    pub fn seen(&self, id: PersonId) -> String {
+        match self.known {
+            Some(k) if id != self.player => k.short_label(self.world, id),
+            _ => self.short(id),
+        }
+    }
+
     /// A first name, or "you" for the player, for menus.
     pub fn short(&self, id: PersonId) -> String {
         if id == self.player {
@@ -177,12 +196,17 @@ impl Names<'_> {
 impl Game {
     /// Names for speech.
     pub fn names(&self) -> Names<'_> {
-        Names { world: self.sim.world(), player: self.player, style: Style::Speech, log: None }
+        Names { world: self.sim.world(), player: self.player, style: Style::Speech, log: None, known: None }
+    }
+
+    /// Names as the player's own mind has them: only what the player knows.
+    pub fn mind_names(&self) -> Names<'_> {
+        Names { style: Style::Mind, known: Some(&self.known), ..self.names() }
     }
 
     /// Names for the chronicle and the record of decisions.
     pub fn log_names(&self) -> Names<'_> {
-        Names { world: self.sim.world(), player: self.player, style: Style::Log, log: Some(&self.journal) }
+        Names { world: self.sim.world(), player: self.player, style: Style::Log, log: Some(&self.journal), known: None }
     }
 
     /// Opens a talk with a person: the player greets them and they answer.
@@ -214,6 +238,7 @@ impl Game {
             reply: None,
         });
         self.make_move(Act::Greet, Tone::Plain, None);
+        self.after_greeting(who);
     }
 
     /// People where the player is, outdoors or in the same room, within five
@@ -274,7 +299,7 @@ impl Game {
             near,
             deal,
         };
-        let mut policy = Recorder { names: Names { world: self.sim.world(), player: self.player, style: Style::Menu, log: None }, out: self.records.as_mut() };
+        let mut policy = Recorder { names: Names { world: self.sim.world(), player: self.player, style: Style::Menu, log: None, known: None }, out: self.records.as_mut() };
         let Some(ex) = self.soc.exchange(&mut policy, &mut conv.talk, mv, &mut moment) else {
             conv.said = "(You already asked that.)".to_string();
             self.conv = Some(conv);
@@ -299,6 +324,8 @@ impl Game {
             (Some((act, tone, claim)), None) => self.words(mv.target, mv.actor, act, tone, claim, about_of(&mv)),
             (None, _) => "...".to_string(),
         };
+        let said_to_player = conv.line.clone();
+        self.hear_text(&said_to_player, crate::known::How::Told(mv.target), true);
         conv.reply = ex.reply().map(|r| r.0);
         conv.overheard = ex.heard.iter().map(|(p, _)| *p).collect();
         for &p in &conv.overheard {
@@ -378,7 +405,7 @@ impl Game {
 
     /// Topics for an act, from what the player's own mind holds.
     fn topics(&self, who: PersonId, act: Act) -> Vec<Item> {
-        let names = self.names();
+        let names = self.mind_names();
         let today = self.sim.now().day() as u32;
         let mine = self.soc.minds.beliefs(self.player);
         let mut items = Vec::new();
@@ -416,7 +443,7 @@ impl Game {
         items
     }
 
-    /// People the player has met or holds a belief about, in id order.
+    /// People the player has met or holds a belief about and knows by name, in id order.
     pub fn known_people(&self) -> Vec<PersonId> {
         let mut out: Vec<PersonId> = (0..self.sim.bodies().len() as u32)
             .map(PersonId)
@@ -426,6 +453,7 @@ impl Game {
             let named = [b.claim.doer(), b.claim.done_to()];
             out.extend(named.into_iter().flatten().filter(|p| *p != self.player && p.index() < self.sim.bodies().len()));
         }
+        out.retain(|&p| self.known.named(p));
         out.sort();
         out.dedup();
         out
@@ -554,6 +582,7 @@ impl Game {
         let heed = phrase::Heed { first, second: ranked.get(1).copied(), office: self.soc.office(), doubt: first != who && self.soc.minds.relation(who, first).trust < 0 };
         let seed = draw(self.sim.world().params.seed, stream::VOICE, who.0 as u64, 0x4845_4544, self.sim.now().0);
         let line = phrase::heed(&heed, who, &self.names(), seed);
+        self.hear_text(&line, crate::known::How::Told(who), true);
         if let Some(c) = self.conv.as_mut() {
             c.said = "You: Who do people listen to here?".to_string();
             c.line = line;

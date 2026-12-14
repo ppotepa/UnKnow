@@ -12,7 +12,7 @@ use overmind::{item_word, spell_frame, Deal, Done, Exchange, Note, Op, Situation
 use platform::Key;
 use sim::{Happening, StoresWhy, Timed};
 use talk::Act;
-use world::{About, Feeling, Frame, Ref, Relation, Verb};
+use world::{About, Frame, Relation, Verb};
 
 /// A key in the words `--keys` takes.
 fn key_word(key: Key) -> &'static str {
@@ -110,7 +110,10 @@ impl Game {
 
     /// True when a key pressed now does something.
     fn acts_on(&self, key: Key) -> bool {
-        if self.reading.is_some() || self.inv.is_some() {
+        if self.inv.is_some() {
+            return matches!(key, Key::Up | Key::Down | Key::Left | Key::Right | Key::Confirm | Key::Cancel | Key::Menu);
+        }
+        if self.reading.is_some() {
             return matches!(key, Key::Up | Key::Down | Key::Confirm | Key::Cancel | Key::Menu);
         }
         if self.conv.is_some() || self.offer.is_some() {
@@ -130,9 +133,14 @@ impl Game {
             (_, Some(c), ..) if c.trade => "trade",
             (_, Some(_), ..) => "talk",
             (_, _, Some(_), _) => "menu",
-            (_, _, _, Some(_)) => "things",
+            (_, _, _, Some(_)) => ["things", "self", "requests", "journal", "people"][self.book.section.min(4)],
             _ => "walk",
         }
+    }
+
+    /// The screen a mouse act lands on, in the chronicle's word.
+    pub(crate) fn screen_word(&self) -> &'static str {
+        self.screen()
     }
 
     /// What a confirming key chooses, as ` pick:...`.
@@ -258,10 +266,9 @@ impl Game {
 
     /// `who` found `claim` false, knowing `held`; `liar` is who they blame.
     fn jot_refuted(&mut self, who: PersonId, claim: &Frame, liar: PersonId, held: Option<Frame>, cause: Option<EventId>) -> Option<EventId> {
-        let held_word = held.map_or("-".to_string(), |h| self.said(&h));
-        let text = format!("{} {} liar:{} held:{}", self.journal.name(who), self.said(claim), self.journal.name(liar), held_word);
-        let source = held.and_then(|h| self.journal.source(who, &h));
-        self.jot_at(Kind::Refuted, self.place_of(who), &text, &[cause, source])
+        self.journal.at = self.sim.now();
+        let place = self.place_of(who);
+        self.journal.refuted(who, claim, liar, held, place, cause)
     }
 
     /// Writes the operations carried out, each caused by `causes`, with what
@@ -318,14 +325,10 @@ impl Game {
         if !self.journal.on {
             return None;
         }
-        let text = format!("{} {} {how}", self.journal.name(who), self.said(claim));
-        let id = self.jot_at(Kind::Learnt, self.place_of(who), &text, causes);
-        self.journal.set_source(who, claim, id);
-        // When it merged with a fragment held before, the fuller belief has it from here too.
-        if let Some(whole) = self.soc.minds.holds(who, claim).map(|b| b.claim).filter(|c| c != claim) {
-            self.journal.set_source(who, &whole, id);
-        }
-        id
+        let whole = self.soc.minds.holds(who, claim).map(|b| b.claim);
+        let place = self.place_of(who);
+        self.journal.at = self.sim.now();
+        self.journal.learnt(who, claim, whole, how, place, causes)
     }
 
     /// One person tells another a claim outside the player's talks, as news
@@ -334,28 +337,17 @@ impl Game {
         if !self.journal.on {
             return None;
         }
-        let text = format!("{} {} tell plain {} heard:{}", self.journal.name(teller), self.journal.name(listener), self.said(claim), heard_word(told.heard));
-        let source = self.journal.source(teller, claim);
-        let id = self.jot_at(Kind::Move, self.place_of(teller), &text, &[cause, source]);
-        match told.heard {
-            Heard::Refuted { liar } => {
-                self.jot_refuted(listener, claim, liar, told.contradicted.map(|b| b.claim), id);
-            }
-            _ if told.new_belief => {
-                let from = self.journal.name(teller);
-                let how = if told.heard == Heard::Doubted { " doubted" } else { "" };
-                self.jot_learnt(listener, claim, &format!("from:{from}{how}"), &[id]);
-            }
-            _ => {}
-        }
-        id
+        let whole = self.soc.minds.holds(listener, claim).map(|b| b.claim).filter(|c| c != claim);
+        let place = self.place_of(teller);
+        self.journal.at = self.sim.now();
+        self.journal.tell(teller, listener, claim, told, whole, place, cause)
     }
 
     /// A claim's strength in the town's talk moved outside any decision.
     pub(crate) fn jot_rumour(&mut self, claim: &Frame, by: i8, before: u8, after: u8, cause: Option<EventId>) {
         if self.journal.on {
-            let text = format!("RUMOUR {} {by:+} [{before}>{after}]", self.said(claim));
-            self.jot_at(Kind::Op, None, &text, &[cause]);
+            self.journal.at = self.sim.now();
+            self.journal.rumour(claim, by, before, after, cause);
         }
     }
 
@@ -384,7 +376,7 @@ impl Game {
     /// The event that reported a deed of this run, if it was one, the whole
     /// of it or a blurred part.
     pub(crate) fn deed_event(&self, claim: &Frame) -> Option<EventId> {
-        self.journal.deeds.iter().rev().find(|(c, _)| c == claim || c.covers(claim)).map(|&(_, e)| e)
+        self.journal.deed_event(claim)
     }
 
     /// Each witness of a deed, with what they took in of it (less from the
@@ -476,56 +468,8 @@ impl Game {
         }
     }
 
-    /// The event a claim on the board reports: the deed, the incident or the
-    /// quarrel of this run, the trouble, whoever first learnt it, or this
-    /// morning's snapshot for what the town has long said.
-    fn claim_cause(&self, c: &Frame) -> Option<EventId> {
-        let j = &self.journal;
-        if let Some(e) = self.deed_event(c) {
-            return Some(e);
-        }
-        if let Some(&(_, e)) = j.incidents.iter().rev().find(|(i, _)| i == c) {
-            return Some(e);
-        }
-        if let (Some(Feeling::Contempt), Some(who), Some(toward)) = (c.feeling(), c.doer(), c.done_to()) {
-            if let Some(&(_, e)) = j.quarrels.iter().rev().find(|(q, _)| *q == (who, toward)) {
-                return Some(e);
-            }
-        }
-        if c.verb == Verb::Ruin && matches!(c.agent, Ref::Beast(_)) && j.trouble.is_some() && self.sim.trouble().is_some() {
-            return j.trouble;
-        }
-        j.anyone_source(c).or(j.snap)
-    }
-
-    /// Today's board, one line an entry, each naming what it reports.
-    pub(crate) fn jot_board(&mut self) {
-        if !self.journal.on {
-            return;
-        }
-        self.journal.board.clear();
-        for i in 0..self.board.notes.len() {
-            let note = self.board.notes[i].clone();
-            let cause = note.claim.as_ref().map_or(self.journal.snap, |c| self.claim_cause(c));
-            let about = note.claim.map_or("-".to_string(), |c| self.said(&c));
-            let text = format!("{} about:{about} says:{}", i + 1, note.text);
-            let id = self.jot_at(Kind::Board, None, &text, &[cause]);
-            self.journal.board.push(id.unwrap_or(EventId(0)));
-        }
-    }
-
     /// The event of a board entry, by its index.
     pub(crate) fn board_event(&self, i: usize) -> Option<EventId> {
         self.journal.board.get(i).copied().filter(|_| self.journal.on)
-    }
-}
-
-/// How a listener took a telling, in one word.
-fn heard_word(h: Heard) -> &'static str {
-    match h {
-        Heard::New => "new",
-        Heard::Known => "known",
-        Heard::Doubted => "doubted",
-        Heard::Refuted { .. } => "refuted",
     }
 }

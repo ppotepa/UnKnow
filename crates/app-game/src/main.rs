@@ -3,11 +3,15 @@
 
 mod beasts;
 mod board;
+mod book;
 mod converse;
 mod game;
 mod interior;
 mod jot;
 mod journal;
+mod known;
+mod pointer;
+mod portrait;
 mod shop;
 mod shot;
 #[cfg(test)]
@@ -18,7 +22,10 @@ mod stage4;
 mod stage5;
 #[cfg(test)]
 mod stage6;
+#[cfg(test)]
+mod stage6d;
 mod room;
+mod scribe;
 mod things;
 mod view;
 mod wild;
@@ -270,6 +277,12 @@ fn feed(game: &mut Game, spec: &str) {
 
 fn press_keys(game: &mut Game, spec: &str) {
     for token in spec.split(',').map(str::trim).filter(|t| !t.is_empty()) {
+        // "Click:320:200", "RClick", "Wheel:-1" and "Move:320:200" are the mouse.
+        if let Some(word) = pointer::parse_word(token) {
+            game.word(word);
+            game.step();
+            continue;
+        }
         // "Shift+Right:30" walks right at a run.
         let run = token.len() > 6 && token[..6].eq_ignore_ascii_case("shift+");
         game.set_running(run);
@@ -328,6 +341,7 @@ fn shoot(o: &Options, path: &str) -> bool {
     print_log(&mut game, o.dev);
     keep_records(&mut game, &o.record);
     view::game(&mut Canvas::new(&mut frame), &game);
+    pointer::draw(&mut Canvas::new(&mut frame), &game);
     // Beside the image, the numbers a reader of the image is not shown.
     let mood = game.sim.mood();
     let outdoors = game.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
@@ -380,6 +394,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
                 InputEvent::Char(_) => {}
             }
         }
+        game.mouse(window.mouse());
         game.step();
         print_log(&mut game, o.dev);
         keep_records(&mut game, &o.record);
@@ -392,6 +407,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
             apply(&PALETTES[applied], &mut frame);
         }
         view::game(&mut Canvas::new(&mut frame), &game);
+        pointer::draw(&mut Canvas::new(&mut frame), &game);
         window.present(&frame);
         if let Some(sink) = sound.as_deref_mut() {
             cues(&mut synth, &game, &mut said);

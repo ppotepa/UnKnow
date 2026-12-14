@@ -22,6 +22,7 @@ overmind = { path = "../overmind" }
 phrase = { path = "../phrase" }
 know = { path = "../know" }
 chronicle = { path = "../chronicle" }
+town = { path = "../town" }
 
 [target.'cfg(windows)'.dependencies]
 platform-win32 = { path = "../platform-win32" }
