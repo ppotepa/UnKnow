@@ -761,6 +761,9 @@ Scoring free text is harder than scoring a list of ids. Content keys catch a wro
 | 32 | 20 × 15 | 32 × 48 | close, like the handhelds this look comes from |
 | 33 | Every run leaves a chronicle: each event with the events that caused it, and the state of the town over time. It is written always, with no option. It is not a save, and nothing is loaded from it. It answers why something happened, and it is the data the network behind the decision function will learn from. (2026-12-14) |
 | 34 | Cost and size budgets are set aside for now; work on the game itself comes first. Reports and logs carry no cost figures. (2026-12-14) |
+| 35 | Meaning is a frame: a concept with its roles (who, to whom, what, where, when) held as so, not so, perhaps, wished or asked. It lives in a library of its own. Knowing less is the same frame with less exact roles, which serves half-heard talk, fading memory and worn-down news alike. What is said is not thereby so. (2026-12-14) |
+| 36 | A person processes what reaches them: perceive, remember, weigh against their drives, form an intent from a closed set, act. Rules do this first. The network that replaces them is one shared weighing function for the town with a small vector per person that experience changes; there is no network in the game yet. (2026-12-14) |
+| 37 | The player is a newcomer and knows only what they have seen, heard or read: names once learnt, a journal of what was learnt and from whom. What the town computes must leave a trace the player can meet in the world, in place of all-knowing panels. (2026-12-14) |
 
 - **One pixel density.** Because the tile size is a parameter, nothing needs to be drawn at double size. World and text share the screen's own pixels, and text stays sharp at every tile size.
 - **Default for M0**: 32, which gives a rectangle character enough rows for a readable face. This is a proposal, changed by one parameter.

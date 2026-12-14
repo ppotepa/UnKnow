@@ -1,0 +1,91 @@
+# Stage 6: meaning as frames, people who process, and repairs
+
+**Status: in work since 2026-12-14.** It follows the owner's review of the playable demo and the reading of the owner's earlier language prototype. Decisions 35 to 37 in [FOUNDATION.md](FOUNDATION.md) record the direction.
+
+**The finding behind this stage.** The world computes a great deal that the player cannot see, and the people in it can think and speak about only four fixed kinds of claim. So the town feels random and the talk feels like a menu. The cure is in this order: a real representation of meaning, people who process what reaches them, and then showing it to the player.
+
+The rules for packets in [demo-stage1.md](demo-stage1.md) apply. No cost figures anywhere (decision 34).
+
+## The waves
+
+```
+  A  at the same time, four small workers
+     A1 lingua      the frame of meaning, as a library on its own
+     A2 ground      walls, doors, fences, the grey palette, checks on generated towns
+     A3 play        doors that do not swallow the player, running, giving, plain words, wrapped text
+     A4 window      the mouse and the full screen in the platform adapter
+  |
+  B  one worker: every claim in the game becomes a frame (memory, operations, sentences, chronicle)
+  |
+  C  one worker: the loop of a person (perceive, remember, weigh, intend, act), with the test
+     scenario: attacked outside the town, fled, told, spread, avoided, posted
+  |
+  D  what the player sees: talk between townspeople in bubbles that clear as one comes near,
+     a journal of what the player knows and from whom, names only once learnt, a board with
+     sections and requests one must take up with their author, the mouse wired to all of it
+  |
+  E  later, after the owner decides: native resolution and the layered generator of all art
+```
+
+## Packet A1, the frame: new `crates/lingua`
+
+A library that knows nothing of the game's screens or its simulation. It depends on `kernel` only. It holds what is meant; who believes it, from whom and how firmly stays in memory (`know`).
+
+```rust
+/// A participant, at some level of detail.
+pub enum Ref { Unknown, Someone, Kind(u8), Person(PersonId), Beast(u8), Town }
+/// A place, at some level of detail. `Wild(n)` is a compass direction from the square, 0 to 7.
+pub enum Where { Unknown, Outside, InTown, Wild(u8), Near(PlaceId), At(PlaceId) }
+/// A time, at some level of detail.
+pub enum When { Unknown, LongAgo, Lately, About(u32), Day(u32) }
+/// What is given, taken, needed, felt.
+pub enum Thing { None, Item(u8), Coins(u16), Fields, Stores, Help, Work, Feeling(u8) }
+/// The closed set of concepts.
+pub enum Verb { Attack, Flee, Kill, Hunt, Steal, Give, Rescue, Insult, Lie, BreakPromise, Trespass,
+                Quarrel, Fright, Ruin, Feel, Owe, Need, Offer, Seek, Dwell }
+pub enum Role { Agent, Patient, Thing, Place, Time }
+/// How the frame is held: as so, as not so, as perhaps so, as wished by someone, or as a question.
+pub enum Mode { Fact, Not, Maybe, Wants(Ref), Asks(Role), AsksIf }
+pub struct Frame { pub verb: Verb, pub agent: Ref, pub patient: Ref, pub thing: Thing,
+                   pub place: Where, pub time: When, pub mode: Mode }
+```
+
+All of these are `Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug`. The codes in `Kind`, `Beast`, `Item` and `Feeling` are the game's own; the library names them through a trait.
+
+- **Building:** `Frame::new(verb)` and chained setters (`.agent(r)`, `.patient(r)`, `.thing(t)`, `.at(w)`, `.on(t)`, `.mode(m)`).
+- **Each verb has a signature:** which roles it takes and which it needs (`Verb::takes(role)`, `Verb::needs(role)`), and `Frame::valid()`.
+- **Less detail:** `blur(role, kind_of, today) -> Frame` lowers one role by one step: a person to their kind, to someone, to unknown; a place to near it, to in town or outside, to unknown; a day to about then, to lately, to long ago, to unknown. `specificity() -> u8` counts what is still known. This one mechanism serves half-heard talk, fading memory and news worn down as it is passed on.
+- **Comparing:** `covers(&other)` (this frame says the same with equal or less detail), `merge(&other) -> Option<Frame>` (two compatible fragments give one fuller frame, each role taking the more exact of the two), `contradicts(&other)` (the same thing held as so and as not so, or two frames that cannot both be so, such as two different killers of one victim).
+- **Said is not so:** `asserts() -> bool` is true for `Fact` and `Not` only. A wish, a guess and a question assert nothing.
+- **Spelling, the context language of the project:** one line, roles that are unknown left out.
+  `attack(agent:beast0 patient:P12 place:near(p4) time:d61)`, `not(...)`, `maybe(...)`, `wants(P12 kill(agent:someone patient:beast0))`, `ask(agent attack(patient:P12))`, `askif(...)`.
+  `spell()` writes ids; `parse(&str) -> Option<Frame>` reads them back exactly; `spell_named(&dyn Names)` writes short names for people to read.
+- **Tests:** every verb spells and parses back; blurring never raises specificity and reaches the bottom in a bounded number of steps; a frame covers each of its blurrings; merging two blurrings of one frame gives a frame the original covers or equals; merge refuses frames that contradict; the examples above.
+
+## Packet A2, the ground: `crates/genesis`, `crates/present`, `crates/world/src/lib.rs`, and tile drawing in `crates/app-game/src/view.rs`
+
+- **Fences join.** A fence tile is drawn from its four neighbours: runs across, runs up and down, the four corners, ends, T-joins, a crossing. Fields are fenced all the way round with a gate where the path enters.
+- **No way into a wall.** Over seeds 1 to 30 and sizes 40 to 64: walking from the square never reaches a tile inside a building's outline other than its door tile; every door can be reached; nothing walkable is cut off.
+- **The grey palette reads.** In every palette water, grass, path and field differ in brightness and in pattern, not in hue alone. A test compares the brightness of each pair.
+- Screenshots of a fenced field, a street of houses and the grey palette, looked at.
+
+## Packet A3, play: `crates/app-game` (not the tile drawing in `view.rs`)
+
+- **Doors.** Walking into the door of an open public place enters it. Walking into any other door stops the player in front of it, and Z offers what can be done there. The player is never drawn inside a wall.
+- **Speed.** Shift runs. In `--dev`, the fast mode also speeds the player.
+- **Giving has a taker.** Meat goes to the common stores at the store only, or to a person. A door is not a taker.
+- **Plain words on screen.** No "standing" and no "office" in what the player reads: say who people listen to and who holds which post.
+- **Text wraps** in every box and bubble, by words, and nothing is cut with dots.
+- Tests for each, and screenshots looked at.
+
+## Packet A4, the window: `crates/platform`, `crates/platform-win32`
+
+- **The mouse:** its position in frame coordinates (after scaling and bars), the left and right buttons as pressed, held and released, and the wheel.
+- **The full screen:** F11 or a call switches between the window and a borderless full screen, with the frame scaled by a whole number and centred, bars around it.
+- The game is not changed in this packet beyond what is needed to compile; wave D wires the mouse in. The window script still passes.
+
+## After wave A
+
+- **B** replaces `world::Claim` with `lingua::Frame` everywhere it is used (242 places today), keeping behaviour: the existing tests pass, and the sentences read at least as well. Then the sentence builder says blurred frames ("someone was attacked outside the town").
+- **C** gives each person drives (safety, food, belonging, standing, curiosity), a weighing of each new frame against them, and a closed set of intents (tell someone, avoid a place, go and ask, post a notice, ask for help, trade, nothing). Rules first, behind the same `Policy` door; one shared weighing function for the town and a small vector per person that experience changes come after, trained on the chronicle.
+- **D** and **E** as in the graph above.
