@@ -9,6 +9,7 @@ dependencies = [
  "audio",
  "genesis",
  "kernel",
+ "know",
  "overmind",
  "phrase",
  "platform",

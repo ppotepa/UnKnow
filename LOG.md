@@ -2,6 +2,38 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14: demo stage 3: a notice board, and something to solve
+
+**Built** ([docs/demo-stage3.md](docs/demo-stage3.md)), by two workers at once:
+
+- **The trouble is state** (mid-size model): a boar ruins the fields. While it lasts the common stores fall by 3 to 5 a day, the fields see a fright on 7 days in 10 and the town's strain rises. Low stores add strain, full stores take some away, and after the trouble ends strain falls for 14 days. `Sim` gives `trouble()`, `end_trouble()`, `stores()`, `add_stores(n)`. Around a small town the forest has trails and clearings, with a lair at least 12 tiles from the square.
+- **The notice board** (the larger model): a target on the square, with 6 entries by default (`--board N`, up to 12), written every morning from what is true: the trouble, what the town's talk holds strongest, how long the stores will last, opening hours. Reading an entry makes it a topic. People read it too; some do not, and some do not believe it. It posts a kill only once someone other than the killer knows of it.
+- **The hunt:** a boar at the lair and a few squirrels are targets with one offer, Strike. One strike is one resolution: 3 times Body, plus twice the weapon's attack, plus a seeded draw of 0 to 19, against 34 for the boar and 20 for a squirrel. A boar that is missed runs or wounds, and armour cuts the wound. So weapons and armour now matter.
+- **Who gains:** meat given at the store door goes to the common stores and eases the town; a cut given to a person warms that household. Three new operations bring the set to fifteen: `WOUND`, `TAKE`, `STORE`. One new deed kind, `Hunt`.
+- **Six scripted plays pass as tests:** the board names the boar; a kill seen by two onlookers is held by at least five people within a day, strain falls and the next board tells of it; unseen, only the told know; a false claim of the kill is found out and trust falls; the store and a household reward differently; the same keys give the same hash.
+
+**Checked by the coordinator:** `cargo test --workspace` passes 209 tests with one report-only test ignored; `cargo clippy --workspace` gives no warnings; release size is 427,008 bytes; the same keys give the same operation log twice; the real window still opens and closes cleanly under the window script (closed=True exit=0); four screenshots were looked at (the board, the lair with the boar marked, the message after a strike, the board again). The workers' code was not read line by line.
+
+**Known flaws:**
+
+- Nobody has played it by hand. Everything above was seen through scripted keys and still pictures.
+- On seed 1 at noon the first bare-handed blow kills the boar, a chance of about 1 in 20. The demo's own seed makes the hunt look easier than it is.
+- Squirrels never move. Health never falls below 1.
+- The headless runner cannot show the trouble, because it does not accept towns under 64 tiles.
+- The size is 427 KB against a target of about 500 KB, with interiors and the generated past still to come.
+
+**Cost, measured** as in the entry below:
+
+| | Target | Stage 3 |
+|---|---:|---:|
+| Coordinator turns | at most 8 | 6 |
+| Coordinator | | $1.62 |
+| Worker on the larger model | | $6.61 |
+| Worker on the mid-size model | | $0.80 |
+| Total | | $9.04 |
+| Per 1,000 lines of Rust added (1,886) | at most $2.50 | $4.79 |
+| Targets met | | turns yes, cost no |
+
 ## 2026-12-14: demo stage 2: a shop, an inventory, a past
 
 **Built** ([docs/demo-stage2.md](docs/demo-stage2.md)), by three workers at once:

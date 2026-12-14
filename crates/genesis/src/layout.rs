@@ -13,6 +13,10 @@ pub struct Land {
     pub map: Map,
     /// Every place, indexed by id.
     pub places: Vec<Place>,
+    /// Where the beast lairs, when the town has a walkable wild.
+    pub lair: Option<Pos>,
+    /// The walkable tiles of the wild, sorted by `(y, x)`.
+    pub wild: Vec<Pos>,
 }
 
 #[derive(Clone, Copy)]
@@ -66,7 +70,8 @@ pub fn lay_out(seed: u64, size: u16, home_names: &[String]) -> Land {
     b.buildings(home_names);
     b.farms();
     b.connect_all();
-    Land { map: b.map, places: b.places }
+    let (lair, wild) = b.wild();
+    Land { map: b.map, places: b.places, lair, wild }
 }
 
 impl Builder {
@@ -431,5 +436,119 @@ impl Builder {
                 reached = self.reach(origin);
             }
         }
+    }
+
+    /// Paths and clearings in the forest ring of a small town, and a lair in one
+    /// of them. Returns the lair and the sorted walkable tiles of the wild.
+    fn wild(&mut self) -> (Option<Pos>, Vec<Pos>) {
+        if !(40..=48).contains(&self.size) {
+            return (None, Vec::new());
+        }
+        let n = self.taken.len();
+        let mut mask = vec![false; n];
+        let mut tiles: Vec<Pos> = Vec::new();
+        let mut rng = Rng::new(self.seed, stream::GENESIS, 7000);
+        let c = self.c;
+        let far = |p: Pos| (p.x - c).abs().max((p.y - c).abs());
+        let mut lair = None;
+        for glade in 0..5 {
+            let min_far = if glade == 0 { 12 } else { 9 };
+            if glade > 0 && tiles.len() >= 48 {
+                break;
+            }
+            let mut spots: Vec<Pos> = (0..300).map(|_| Pos::new(rng.range(3, self.size - 4), rng.range(3, self.size - 4))).collect();
+            let offset = rng.below(n as u32) as usize;
+            spots.extend((0..n).map(|k| (k + offset) % n).map(|i| Pos::new((i % self.size as usize) as i32, (i / self.size as usize) as i32)));
+            for g in spots {
+                if far(g) < min_far || g.x < 3 || g.y < 3 || g.x > self.size - 4 || g.y > self.size - 4 {
+                    continue;
+                }
+                if !self.glade_fits(g) {
+                    continue;
+                }
+                let rot = rng.below(4) as usize;
+                let Some(trail) = self.trail(g, &mask, rot) else { continue };
+                for dy in -2..=2i32 {
+                    for dx in -2..=2i32 {
+                        let p = Pos::new(g.x + dx, g.y + dy);
+                        let tile = if rng.below(6) == 0 { Tile::Tuft } else { Tile::Grass };
+                        self.map.set(p, tile);
+                        let i = self.idx(p.x, p.y);
+                        self.taken[i] = true;
+                        mask[i] = true;
+                        tiles.push(p);
+                    }
+                }
+                for p in trail {
+                    self.map.set(p, Tile::Dirt);
+                    if far(p) >= 8 {
+                        let i = self.idx(p.x, p.y);
+                        self.taken[i] = true;
+                        mask[i] = true;
+                        tiles.push(p);
+                    }
+                }
+                if glade == 0 {
+                    lair = Some(g);
+                }
+                break;
+            }
+            if glade == 0 && lair.is_none() {
+                return (None, Vec::new());
+            }
+        }
+        tiles.sort_by_key(|p| (p.y, p.x));
+        tiles.dedup();
+        (lair, tiles)
+    }
+
+    /// True when a 5 by 5 clearing around `g` fits in untouched land.
+    fn glade_fits(&self, g: Pos) -> bool {
+        self.all_tiles(g.x - 2, g.y - 2, 5, 5, |t| matches!(t, Tile::Grass | Tile::Tuft | Tile::Tree | Tile::Rock))
+            && !self.taken_near(g.x - 2, g.y - 2, 5, 5, 1)
+    }
+
+    /// The shortest way from a clearing to a street or to the wild already made,
+    /// through untouched land. The tiles found are the new trail, clearing excluded.
+    fn trail(&self, from: Pos, mask: &[bool], rot: usize) -> Option<Vec<Pos>> {
+        const DIRS: [(i32, i32); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
+        let nn = self.taken.len();
+        let mut prev = vec![usize::MAX; nn];
+        let mut seen = vec![false; nn];
+        let mut queue = VecDeque::new();
+        let start = self.idx(from.x, from.y);
+        seen[start] = true;
+        queue.push_back(from);
+        while let Some(p) = queue.pop_front() {
+            let pi = self.idx(p.x, p.y);
+            let t = self.map.get(p);
+            if pi != start && (matches!(t, Tile::Path | Tile::Bridge) || mask[pi]) {
+                let mut out = Vec::new();
+                let mut at = prev[pi];
+                while at != start && at != usize::MAX {
+                    out.push(Pos::new((at % self.size as usize) as i32, (at / self.size as usize) as i32));
+                    at = prev[at];
+                }
+                return Some(out);
+            }
+            for k in 0..4 {
+                let (dx, dy) = DIRS[(k + rot) % 4];
+                let q = Pos::new(p.x + dx, p.y + dy);
+                if q.x < 1 || q.y < 1 || q.x >= self.size - 1 || q.y >= self.size - 1 {
+                    continue;
+                }
+                let qi = self.idx(q.x, q.y);
+                let tq = self.map.get(q);
+                let open = (matches!(tq, Tile::Grass | Tile::Tuft | Tile::Tree | Tile::Rock) && !self.taken[qi])
+                    || matches!(tq, Tile::Path | Tile::Bridge)
+                    || mask[qi];
+                if open && !seen[qi] {
+                    seen[qi] = true;
+                    prev[qi] = pi;
+                    queue.push_back(q);
+                }
+            }
+        }
+        None
     }
 }

@@ -1,4 +1,4 @@
-//! The instruction set: twelve operations, each with one exact effect and no free text.
+//! The instruction set: fifteen operations, each with one exact effect and no free text.
 
 use kernel::PersonId;
 use talk::{Act, Tone};
@@ -49,6 +49,12 @@ pub enum Op {
     Use { who: PersonId, item: Item },
     /// A person used a skill well and moves toward growing it. `PRACTISE you charm`
     Practise { who: PersonId, skill: Skill },
+    /// A person loses health, as from a beast's tusk. `WOUND you 12`
+    Wound { who: PersonId, by: u8 },
+    /// A person takes `n` of an item from the land, as from a beast they killed. `TAKE you meat 4`
+    Take { who: PersonId, item: Item, n: u16 },
+    /// A person puts `n` of an item into the town's common store. `STORE you meat 2`
+    Store { from: PersonId, item: Item, n: u16 },
 }
 
 /// An item in one short token.
@@ -100,6 +106,7 @@ fn deed_word(d: DeedKind) -> &'static str {
         DeedKind::BrokenPromise => "broken-promise",
         DeedKind::Insult => "insult",
         DeedKind::Lie => "lie",
+        DeedKind::Hunt => "hunt",
     }
 }
 
@@ -164,6 +171,9 @@ impl Op {
             Op::Pay { from, to, n } => format!("PAY {} {} {}", name(from), name(to), n),
             Op::Use { who, item } => format!("USE {} {}", name(who), item_word(item)),
             Op::Practise { who, skill } => format!("PRACTISE {} {}", name(who), skill_word(skill)),
+            Op::Wound { who, by } => format!("WOUND {} {}", name(who), by),
+            Op::Take { who, item, n } => format!("TAKE {} {} {}", name(who), item_word(item), n),
+            Op::Store { from, item, n } => format!("STORE {} {} {}", name(from), item_word(item), n),
         }
     }
 }

@@ -28,6 +28,10 @@ fn main() {
     println!("places {} people {}", world.places.len(), world.people.len());
     let mut sim = Sim::new(world);
     let mut happenings = Vec::new();
+    match sim.trouble() {
+        Some(t) => println!("trouble {:?} lair ({}, {}) since day {} severity {}", t.kind, t.lair.x, t.lair.y, t.since, t.severity),
+        None => println!("no trouble"),
+    }
     println!("day  anxiety irritab suspicion  level  talks quarrels incidents tellings  out-noon out-19:30");
     for day in 1..=days {
         // The run starts at 06:00, so six hours in is noon.
@@ -56,6 +60,7 @@ fn main() {
             percent(m.suspicion),
             percent(m.level())
         );
+        println!("     stores {} strain {}% trouble {}", sim.stores(), percent(sim.strain().level()), sim.trouble().is_some());
     }
     println!("groups {} world mood level {}%", sim.groups().len(), percent(sim.world_mood().level()));
     println!("state hash {:016x}", sim.hash());

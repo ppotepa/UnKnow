@@ -100,6 +100,10 @@ pub fn game(c: &mut Canvas, g: &Game) {
         crate::things::inventory(c, g);
         return;
     }
+    if g.reading.is_some() {
+        crate::beasts::board_screen(c, g);
+        return;
+    }
     let t = g.tile;
     let world = g.sim.world();
     // The camera keeps the player in the middle of the screen.
@@ -148,7 +152,16 @@ pub fn game(c: &mut Canvas, g: &Game) {
             let at = world.place(id).entry;
             ring(c, at.x * t + t / 2 - cam_x, at.y * t + t - cam_y, u);
         }
+        Some(Target::Board) => ring(c, g.board.at.x * t + t / 2 - cam_x, g.board.at.y * t + t - cam_y, u),
+        Some(Target::Beast(i)) => {
+            let at = g.beasts[i].at;
+            ring(c, at.x * t + t / 2 - cam_x, at.y * t + t - cam_y, u);
+        }
         None => {}
+    }
+    crate::beasts::board_post(c, g.board.at.x * t - cam_x, g.board.at.y * t - cam_y, t);
+    for b in g.beasts.iter().filter(|b| b.alive) {
+        crate::beasts::beast(c, b.beast, b.at.x * t - cam_x, b.at.y * t - cam_y, t, g.age);
     }
     for (y, x, f, sign, ink) in &actors {
         sprite::person(c, x - cam_x, y - cam_y, u, f);
@@ -174,6 +187,9 @@ pub fn game(c: &mut Canvas, g: &Game) {
     }
 
     header(c, g);
+    if let Some((text, _)) = &g.toast {
+        toast(c, text);
+    }
     if let Some(menu) = &g.offer {
         offers(c, g, menu.target, menu.cursor);
     } else if g.target().is_some() {
@@ -189,16 +205,29 @@ pub fn game(c: &mut Canvas, g: &Game) {
 fn header(c: &mut Canvas, g: &Game) {
     let now = g.sim.now();
     let text = format!(
-        "{}   day {}  {:02}:{:02}{}",
+        "{}   day {}  {:02}:{:02}   health {}{}",
         g.sim.world().name,
         now.day() + 1,
         now.hour(),
         now.minute(),
+        g.soc.health[g.player.index()],
         if g.pace > 1 { "  >>" } else { "" }
     );
     let width = c.text_width(&text, 1) + 16;
     ui::panel(c, 4, 4, width, 18);
     c.text(12, 9, &text, pal::INK, 1);
+}
+
+/// A line about what just happened, over the hint at the foot of the screen.
+fn toast(c: &mut Canvas, text: &str) {
+    let lines = ui::wrap(text, W - 64);
+    let width = lines.iter().map(|l| c.text_width(l, 1)).max().unwrap_or(0) + 16;
+    let h = lines.len() as i32 * 12 + 8;
+    let (x, y) = ((W - width) / 2, H - 34 - h);
+    ui::panel(c, x, y, width, h);
+    for (i, l) in lines.iter().enumerate() {
+        c.text(x + 8, y + 5 + i as i32 * 12, l, pal::INK, 1);
+    }
 }
 
 fn hint(c: &mut Canvas, text: &str) {
@@ -282,6 +311,8 @@ fn offers(c: &mut Canvas, g: &Game, target: Target, cursor: usize) {
         (Target::Person(who), _) => format!("{}, {}", world.person(who).name, world.person(who).trade),
         (Target::Stall(_), Some(k)) => format!("A stall, kept by {}", world.person(k).name),
         (Target::Store(id), Some(k)) => format!("{}, kept by {}", world.place(id).name, world.person(k).name),
+        (Target::Board, _) => format!("The notice board of {}", world.name),
+        (Target::Beast(i), _) => crate::beasts::title(g.beasts[i].beast).to_string(),
         _ => "Nobody keeps it now".to_string(),
     };
     let list = g.offers(target);

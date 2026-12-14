@@ -37,6 +37,41 @@ const MOOD_RELIEF: u8 = 2;
 /// Highest value the mood reaches.
 const MOOD_CAP: u16 = 55705; // 85%
 
+/// Stores the town starts with, at least.
+const STORES_START: u16 = 120;
+/// Stores regrow by themselves up to this level.
+const STORES_NORMAL: u16 = 160;
+/// Most the stores can hold.
+pub const STORES_MAX: u16 = 200;
+/// Below this the town goes hungry and strain rises.
+pub const STORES_LOW: u16 = 60;
+/// From this up the town is at ease and strain falls.
+pub const STORES_FULL: u16 = 150;
+/// Days strain keeps falling after a trouble ends.
+const RECOVERY_DAYS: u8 = 14;
+/// A trouble never pushes a part of the strain above this.
+const TROUBLE_CAP: u16 = 29490; // 45%
+
+/// What kind of trouble the town has.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(u8)]
+pub enum TroubleKind {
+    /// A boar ruins the fields.
+    Boar,
+}
+
+/// A lasting trouble that is part of the town's state.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Trouble {
+    pub kind: TroubleKind,
+    /// Where the beast lairs.
+    pub lair: Pos,
+    /// The calendar day on which it began.
+    pub since: u64,
+    /// How bad it is, 1 to 3.
+    pub severity: u8,
+}
+
 /// The way a person faces.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[repr(u8)]
@@ -114,6 +149,7 @@ enum Event {
     Strain { n: u64 },
     Tidings { n: u64 },
     WorldDay { day: u64 },
+    Trouble { day: u64 },
 }
 
 #[derive(Clone, Debug)]
@@ -165,6 +201,9 @@ pub struct Sim {
     world_mood: Tension,
     tidings_on: bool,
     contact_on: bool,
+    trouble: Option<Trouble>,
+    stores: u16,
+    recovering: u8,
 }
 
 fn lerp_t(a: Tension, b: Tension, t: Unit) -> Tension {
@@ -302,6 +341,14 @@ impl Sim {
             world_mood,
             tidings_on: true,
             contact_on: true,
+            trouble: world.lair.map(|lair| Trouble {
+                kind: TroubleKind::Boar,
+                lair,
+                since: START_DAY,
+                severity: 1 + draw_below(seed, stream::AFFECT, 9100, 0, 0, 3) as u8,
+            }),
+            stores: STORES_START + draw_below(seed, stream::AFFECT, 9100, 1, 0, 41) as u16,
+            recovering: 0,
             tension: world.people.iter().map(|p| lerp_t(p.rest, mood, pct(50))).collect(),
             mean_rest,
             recs: Vec::new(),
@@ -330,6 +377,9 @@ impl Sim {
         sim.schedule_tidings(0);
         sim.push(START_DAY * GameTime::DAY + 12 * GameTime::HOUR, Event::WorldDay { day: START_DAY });
         sim.push(start + MOOD_EVERY, Event::Mood);
+        if sim.world.lair.is_some() {
+            sim.push(START_DAY * GameTime::DAY + 7 * GameTime::HOUR, Event::Trouble { day: START_DAY });
+        }
         sim.schedule_incident(0);
         sim.schedule_strain(0);
         sim.push(START_DAY * GameTime::DAY + 20 * GameTime::HOUR, Event::Relief { day: START_DAY });
@@ -409,6 +459,31 @@ impl Sim {
     pub fn set_tension(&mut self, who: PersonId, t: Tension) {
         self.tension[who.index()] = t;
         self.stamp[who.index()] = self.now.0;
+    }
+
+    /// The town's trouble, if it has one: a boar that ruins the fields. While
+    /// it lasts the fields see an incident on most days, the stores shrink by
+    /// 2 plus its severity each day, and the strain rises.
+    pub fn trouble(&self) -> Option<Trouble> {
+        self.trouble
+    }
+
+    /// Ends the trouble. Strain then falls over the following days.
+    pub fn end_trouble(&mut self) {
+        if self.trouble.take().is_some() {
+            self.recovering = RECOVERY_DAYS;
+            self.out.push(Happening::Strain { rising: false });
+        }
+    }
+
+    /// What the town holds in store, 0 to [`STORES_MAX`].
+    pub fn stores(&self) -> u16 {
+        self.stores
+    }
+
+    /// Adds to the stores, up to [`STORES_MAX`].
+    pub fn add_stores(&mut self, n: u16) {
+        self.stores = self.stores.saturating_add(n).min(STORES_MAX);
     }
 
     /// The mean of the current tensions of a group's members.
@@ -562,6 +637,11 @@ impl Sim {
             }
         }
         h.u8(self.tidings_on as u8).u8(self.contact_on as u8);
+        h.u16(self.stores).u8(self.recovering);
+        match self.trouble {
+            Some(t) => h.u8(1 + t.kind as u8).i32(t.lair.x).i32(t.lair.y).u64(t.since).u8(t.severity),
+            None => h.u8(0),
+        };
         for t in self.group_moods.iter().chain(std::iter::once(&self.world_mood)) {
             h.u16(t.anxiety.0).u16(t.irritability.0).u16(t.suspicion.0);
         }
@@ -577,6 +657,7 @@ impl Sim {
                 Event::Strain { n } => h.u8(6).u64(*n),
                 Event::Tidings { n } => h.u8(7).u64(*n),
                 Event::WorldDay { day } => h.u8(8).u64(*day),
+                Event::Trouble { day } => h.u8(9).u64(*day),
             };
         }
         for t in &self.last_quarrel {
@@ -631,6 +712,10 @@ impl Sim {
                 Event::WorldDay { day } => {
                     self.world_mood = lerp_t(self.world_mood, self.mood, pct(2));
                     self.push((day + 1) * GameTime::DAY + 12 * GameTime::HOUR, Event::WorldDay { day: day + 1 });
+                }
+                Event::Trouble { day } => {
+                    self.trouble_day(day);
+                    self.push((day + 1) * GameTime::DAY + 7 * GameTime::HOUR, Event::Trouble { day: day + 1 });
                 }
                 Event::Relief { day } => {
                     self.relief();
@@ -1041,6 +1126,58 @@ impl Sim {
             self.out.push(Happening::Strain { rising });
         }
         self.schedule_strain(n);
+    }
+
+    /// One morning of the town's trouble and stores. Stores shrink while the
+    /// boar is about (2 plus severity a day) and regrow by 2 otherwise, up to
+    /// 160. Strain rises by `severity * 0.9%` of anxiety and a third of that of
+    /// irritability each day of trouble, never past 45%; after the trouble ends
+    /// each part falls by a sixth, at least 0.3%, for 14 days. Stores under 60
+    /// add 0.5% anxiety and 0.3% irritability; stores of 150 or more take 0.2%
+    /// off every part. On most days (7 in 10) the boar strikes a field.
+    fn trouble_day(&mut self, day: u64) {
+        let seed = self.world.params.seed;
+        let raise = |v: Unit, by: u32| Unit((v.0 as u32 + by).min(TROUBLE_CAP as u32).max(v.0 as u32) as u16);
+        let mut strain = self.strain;
+        match self.trouble {
+            Some(t) => {
+                self.stores = self.stores.saturating_sub(2 + t.severity as u16);
+                strain.anxiety = raise(strain.anxiety, 600 * t.severity as u32);
+                strain.irritability = raise(strain.irritability, 200 * t.severity as u32);
+            }
+            None => {
+                if self.stores < STORES_NORMAL {
+                    self.stores = (self.stores + 2).min(STORES_NORMAL);
+                }
+                if self.recovering > 0 {
+                    self.recovering -= 1;
+                    let fall = |v: Unit| Unit(v.0 - (v.0 / 6).max(200).min(v.0));
+                    strain = Tension { anxiety: fall(strain.anxiety), irritability: fall(strain.irritability), suspicion: fall(strain.suspicion) };
+                }
+            }
+        }
+        if self.stores < STORES_LOW {
+            strain.anxiety = raise(strain.anxiety, 330);
+            strain.irritability = raise(strain.irritability, 200);
+        } else if self.stores >= STORES_FULL {
+            let ease = |v: Unit| v.saturating_sub(Unit(131));
+            strain = Tension { anxiety: ease(strain.anxiety), irritability: ease(strain.irritability), suspicion: ease(strain.suspicion) };
+        }
+        self.strain = strain;
+        if let Some(t) = self.trouble {
+            let strikes = draw_below(seed, stream::AFFECT, 9101, day, 0, 10) < 7;
+            let farms: Vec<usize> = (0..self.world.places.len()).filter(|&k| self.world.places[k].kind == world::PlaceKind::Farm).collect();
+            if strikes && self.incidents_on && !farms.is_empty() {
+                let farm = &self.world.places[farms[draw_below(seed, stream::AFFECT, 9101, day, 1, farms.len() as u32) as usize]];
+                let at = Pos::new(
+                    farm.corner.x + draw_below(seed, stream::AFFECT, 9101, day, 2, farm.width as u32) as i32,
+                    farm.corner.y + draw_below(seed, stream::AFFECT, 9101, day, 3, farm.height as u32) as i32,
+                );
+                let strength = pct(30 + 10 * t.severity).lerp(pct(60 + 10 * t.severity), kernel::draw_unit(seed, stream::AFFECT, 9101, day, 4));
+                self.out.push(Happening::Incident { kind: ShockKind::Fright, at });
+                self.shock(ShockKind::Fright, at, strength);
+            }
+        }
     }
 
     /// Drops incidents and knowledge older than the memory.

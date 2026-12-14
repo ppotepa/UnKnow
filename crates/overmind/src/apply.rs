@@ -21,6 +21,10 @@ const MAX_RELATE: i8 = 20;
 const MAX_TENSE: i8 = 15;
 const MAX_BELIEVE: i8 = 30;
 const MAX_RUMOUR: i8 = 20;
+/// The most health one wound takes.
+const MAX_WOUND: u8 = 40;
+/// The most items one taking finds on the land.
+const MAX_TAKE: u16 = 4;
 
 /// What `apply` may change.
 pub struct Book<'a> {
@@ -34,6 +38,8 @@ pub struct Book<'a> {
     pub health: &'a mut [u8],
     /// Everybody's sheet and temperament; practice changes the sheet.
     pub people: &'a mut [Persona],
+    /// The town's common store, which anyone may give to and nobody takes from here.
+    pub common: &'a mut Holdings,
 }
 
 /// How an operation fared.
@@ -207,6 +213,31 @@ fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, re
             }
             book.goods[from.index()].coins -= n;
             book.goods[to.index()].coins += n;
+            Note::Done
+        }
+        Op::Wound { who, by } => {
+            if who != me || !real(who) {
+                return Note::Dropped;
+            }
+            let cut = by.min(MAX_WOUND);
+            // A wound leaves the person standing: health never falls below one.
+            let h = &mut book.health[who.index()];
+            *h = h.saturating_sub(cut).max(1);
+            noted(cut != by)
+        }
+        Op::Take { who, item, n } => {
+            if who != me || !real(who) || n == 0 {
+                return Note::Dropped;
+            }
+            let cut = n.min(MAX_TAKE);
+            book.goods[who.index()].add(item, cut);
+            noted(cut != n)
+        }
+        Op::Store { from, item, n } => {
+            if from != me || !real(from) || n == 0 || !book.goods[from.index()].take(item, n) {
+                return Note::Dropped;
+            }
+            book.common.add(item, n);
             Note::Done
         }
         Op::Use { who, item } if who == me && real(who) => use_item(book, who, item),

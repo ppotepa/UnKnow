@@ -107,7 +107,7 @@ impl phrase::Names for Names<'_> {
     }
 
     fn incident(&self, what: u8) -> &str {
-        ["a fright", "a quarrel", "a theft"][what as usize % 3]
+        ["a fright", "a quarrel", "a theft", "a boar in the fields"][(what % world::social::incident::COUNT) as usize]
     }
 }
 
@@ -133,6 +133,7 @@ impl Names<'_> {
                     DeedKind::BrokenPromise => "broke faith with",
                     DeedKind::Insult => "insulted",
                     DeedKind::Lie => "lied to",
+                    DeedKind::Hunt => "killed the boar",
                 };
                 match to {
                     Some(t) => format!("{} {} {}", self.short(who), verb, self.short(t)),
@@ -217,7 +218,13 @@ impl Game {
     pub fn make_offer(&mut self, deal: Deal, tone: Tone) -> bool {
         let Some(who) = self.conv.as_ref().map(|c| c.who) else { return false };
         let near = self.near_player(who);
-        self.exchange_with(Move { actor: self.player, target: who, act: Act::Offer, tone, topic: None }, &near, Some(deal))
+        let meat = |g: &Game| g.soc.goods[g.player.index()].count(Thing::Meat);
+        let before = meat(self);
+        let made = self.exchange_with(Move { actor: self.player, target: who, act: Act::Offer, tone, topic: None }, &near, Some(deal));
+        if deal.seller == self.player && meat(self) < before {
+            self.sold_meat(who);
+        }
+        made
     }
 
     /// One exchange with a given set of people near. Tension moves back into the simulation.
@@ -357,6 +364,11 @@ impl Game {
             Act::Tell | Act::Gossip | Act::Warn => {
                 for b in mine {
                     items.push(Item { label: names.label(&b.claim), pick: Pick::Topic(Some(b.claim)) });
+                }
+                // A claim of one's own kill can be made whether it is true or not.
+                let boast = self.hunt_claim();
+                if act == Act::Tell && self.soc.minds.holds(self.player, &boast).is_none() && self.sim.world().lair.is_some() {
+                    items.push(Item { label: "I killed the boar".to_string(), pick: Pick::Topic(Some(boast)) });
                 }
                 if items.is_empty() {
                     items.push(Item { label: "(nothing yet)".to_string(), pick: Pick::Topic(None) });

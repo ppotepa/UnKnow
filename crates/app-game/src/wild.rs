@@ -1,0 +1,242 @@
+//! The wild around the town: the boar at its lair and a few squirrels, one
+//! strike at a time; the kill carried home past whoever sees it; and the meat
+//! given to the common store or to one household.
+
+use crate::game::Game;
+use kernel::rng::stream;
+use kernel::{draw_below, GameTime, PersonId, PlaceId};
+use know::Onlooker;
+use overmind::{strike, thanks, Beast, Blow, Moment, Op};
+use world::items::Item;
+use world::{Attribute, Claim, Deed, DeedKind, Pos, Tension, World};
+
+/// How many squirrels the wild holds.
+const SQUIRRELS: u32 = 3;
+/// Store units one cut of meat adds to the town's stores.
+const STORES_PER_MEAT: u16 = 5;
+/// Frames a line at the foot of the screen stays up.
+const TOAST_FRAMES: u64 = 240;
+/// How far, in steps, a person may see the player carry the kill.
+const SEEN_FROM: u32 = 10;
+
+/// A beast in the wild.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Creature {
+    pub beast: Beast,
+    pub at: Pos,
+    /// Where it lives; a beast that runs stays near it.
+    pub home: Pos,
+    pub alive: bool,
+}
+
+/// The beasts of a world: the boar at the lair and squirrels at seeded tiles of
+/// the wild away from it. None when the town has no wild.
+pub fn place(world: &World) -> Vec<Creature> {
+    let Some(lair) = world.lair else { return Vec::new() };
+    let mut out = vec![Creature { beast: Beast::Boar, at: lair, home: lair, alive: true }];
+    let away: Vec<Pos> = world.wild.iter().copied().filter(|p| p.steps_to(lair) >= 5).collect();
+    for k in 0..SQUIRRELS.min(away.len() as u32) {
+        let at = away[draw_below(world.params.seed, stream::TERRAIN, 0x5351_5249, k as u64, 0, away.len() as u32) as usize];
+        if out.iter().all(|c| c.at != at) {
+            out.push(Creature { beast: Beast::Squirrel, at, home: at, alive: true });
+        }
+    }
+    out
+}
+
+impl Game {
+    /// Moves the player, for a developer's run: "lair" next to the boar, "board"
+    /// below the notice board, or "x,y" in tiles. Anything else leaves them be.
+    pub fn place_player(&mut self, spec: &str) {
+        let world = self.sim.world();
+        let at = match spec {
+            "lair" => world.lair.and_then(|l| world.wild.iter().copied().filter(|&p| p != l).min_by_key(|p| (p.steps_to(l), p.y, p.x))),
+            "board" => Some(Pos::new(self.board.at.x, self.board.at.y + 1)),
+            _ => spec.split_once(',').and_then(|(x, y)| Some(Pos::new(x.trim().parse().ok()?, y.trim().parse().ok()?))),
+        };
+        if let Some(p) = at.filter(|&p| world.map.walkable(p)) {
+            self.x = p.x * self.tile + self.tile / 2;
+            self.y = p.y * self.tile + self.tile * 3 / 4;
+            self.sim.set_player(p);
+        }
+    }
+
+    /// A live beast within one step of the player.
+    pub fn beast_in_reach(&self) -> Option<usize> {
+        let here = self.player_tile();
+        self.beasts.iter().position(|b| b.alive && b.at.steps_to(here) <= 1)
+    }
+
+    /// The moment for operations the player or a villager decides alone.
+    fn alone(&mut self, who: PersonId, ops: &[Op]) -> Vec<overmind::Done> {
+        let n = self.sim.bodies().len();
+        let mut tension: Vec<Tension> = (0..n as u32).map(|i| self.sim.tension(PersonId(i))).collect();
+        tension.push(self.player_tension);
+        let mut m = Moment { now: self.sim.now(), seed: self.sim.world().params.seed, mood: self.sim.mood(), place: self.place_here(), tension: &mut tension, near: &[], deal: None };
+        let done = self.soc.alone(who, ops, &mut m);
+        self.player_tension = tension[n];
+        let names = self.names();
+        let lines: Vec<String> = done.iter().map(|d| d.spell(&|p| names.short(p).to_lowercase())).collect();
+        self.log.extend(lines);
+        done
+    }
+
+    fn say_toast(&mut self, text: String) {
+        self.toast = Some((text, self.age + TOAST_FRAMES));
+    }
+
+    /// The player strikes a beast once: from Body, the weapon in hand and the armour worn.
+    pub fn strike(&mut self, i: usize) {
+        let Some(c) = self.beasts.get(i).copied().filter(|c| c.alive) else { return };
+        let held = self.soc.goods[self.player.index()];
+        let attack = held.wielded.map_or(0, |w| w.effect().attack);
+        let guard = held.worn.map_or(0, |a| a.effect().guard);
+        let body = self.soc.people[self.player.index()].sheet.attribute(Attribute::Body);
+        let salt = self.sim.now().0 * 16 + self.strikes as u64;
+        self.strikes += 1;
+        let blow = strike(c.beast, body, attack, guard, self.sim.world().params.seed, salt);
+        self.alone(self.player, &blow.ops(self.player, c.beast));
+        let name = c.beast.name();
+        let text = match blow {
+            Blow::Killed => {
+                self.beasts[i].alive = false;
+                if c.beast == Beast::Boar {
+                    self.boar_killed(c.at);
+                }
+                let spoils: Vec<String> = c.beast.spoils().iter().map(|&(item, n)| item.count_words(n)).collect();
+                format!("You strike {name}. It falls. You take {}.", spoils.join(" and "))
+            }
+            Blow::Fled => {
+                self.flee(i);
+                format!("You strike at {name}, but it runs off.")
+            }
+            Blow::Wounded(by) => format!("{} gores you: health -{by}.", capital(name)),
+        };
+        self.say_toast(text);
+    }
+
+    /// A beast that got away runs to another tile of the wild near its home.
+    fn flee(&mut self, i: usize) {
+        let world = self.sim.world();
+        let c = self.beasts[i];
+        let here = self.player_tile();
+        let spots: Vec<Pos> = world.wild.iter().copied().filter(|p| p.steps_to(c.home) <= 6 && p.steps_to(here) >= 3).collect();
+        if !spots.is_empty() {
+            let k = draw_below(world.params.seed, stream::TERRAIN, 0x464C_4545, i as u64, self.strikes as u64, spots.len() as u32);
+            self.beasts[i].at = spots[k as usize];
+        }
+    }
+
+    /// The boar is dead: the trouble ends, the player knows their deed, and
+    /// anyone near enough in the wild sees it.
+    fn boar_killed(&mut self, at: Pos) {
+        let now = self.sim.now();
+        self.sim.end_trouble();
+        self.ended = Some(now.day() as u32);
+        let deed = Deed { who: self.player, what: DeedKind::Hunt, to: None, place: self.hunt_place(), at, day: now.day() as u32 };
+        let onlookers = self.onlookers(at, true);
+        let seed = self.sim.world().params.seed;
+        let dark = !(6..21).contains(&now.hour());
+        self.soc.minds.witness(&deed, &onlookers, dark, seed, now);
+        self.carrying = Some((deed, now.plus(12 * GameTime::HOUR)));
+    }
+
+    /// People outdoors within sight of a tile, in the wild or out of it.
+    fn onlookers(&self, at: Pos, wild: bool) -> Vec<Onlooker> {
+        let world = self.sim.world();
+        (0..self.player.0)
+            .map(PersonId)
+            .filter(|&p| self.sim.bodies()[p.index()].inside.is_none())
+            .map(|p| (p, self.tile_of(p)))
+            .filter(|&(_, t)| t.steps_to(at) <= SEEN_FROM && world.in_wild(t) == wild)
+            .map(|(p, t)| Onlooker { who: p, steps: t.steps_to(at), senses: self.soc.people[p.index()].sheet.attribute(Attribute::Senses), busy: self.sim.bodies()[p.index()].moving })
+            .collect()
+    }
+
+    /// While the player carries the kill through the town, whoever sees them witnesses the deed.
+    pub(crate) fn carry_home(&mut self) {
+        let Some((deed, until)) = self.carrying else { return };
+        let now = self.sim.now();
+        if now >= until {
+            self.carrying = None;
+            return;
+        }
+        let here = self.player_tile();
+        if self.sim.world().in_wild(here) {
+            return;
+        }
+        let onlookers = self.onlookers(here, false);
+        let fresh: Vec<Onlooker> = onlookers.into_iter().filter(|o| self.soc.minds.holds(o.who, &deed.claim()).is_none()).collect();
+        if fresh.is_empty() {
+            return;
+        }
+        let seed = self.sim.world().params.seed;
+        let dark = !(6..21).contains(&now.hour());
+        let seen = self.soc.minds.witness(&deed, &fresh, dark, seed, now);
+        if !seen.is_empty() {
+            self.soc.town.add(deed.claim(), 4 * seen.len().min(5) as i8);
+        }
+    }
+
+    /// The members of a person's household, the person first; only the person when they live alone.
+    pub fn household(&self, who: PersonId) -> Vec<PersonId> {
+        let mut out = vec![who];
+        for g in self.sim.groups().iter().filter(|g| g.kind == sim::GroupKind::Household && g.members.contains(&who)) {
+            out.extend(g.members.iter().copied().filter(|&m| m != who));
+        }
+        out
+    }
+
+    /// The player gives one cut of meat to a person; their household warms to the player.
+    pub fn give_meat(&mut self, who: PersonId) -> bool {
+        let done = self.alone(self.player, &[Op::Give { from: self.player, to: who, item: Item::Meat, n: 1 }]);
+        if done[0].note != overmind::Note::Done {
+            return false;
+        }
+        let gift = Claim::Did { who: self.player, what: DeedKind::Gift, to: Some(who), place: self.place_here(), day: self.sim.now().day() as u32 };
+        for m in self.household(who) {
+            self.alone(m, &thanks(m, self.player, gift, m == who));
+        }
+        let name = self.names().short(who);
+        self.say_toast(format!("You give {name} a cut of meat. Their household will remember it."));
+        true
+    }
+
+    /// Meat sold to a keeper warms their household a little.
+    pub fn sold_meat(&mut self, keeper: PersonId) {
+        for m in self.household(keeper) {
+            self.alone(m, &[Op::Relate { from: m, to: self.player, bond: overmind::Bond::Liking, by: 2 }]);
+        }
+    }
+
+    /// The player gives all their meat to the town's common store at a place:
+    /// the stores grow, and the keeper and whoever sees it remember the gift.
+    pub fn store_meat(&mut self, place: PlaceId) -> bool {
+        let n = self.soc.goods[self.player.index()].count(Item::Meat);
+        let done = self.alone(self.player, &[Op::Store { from: self.player, item: Item::Meat, n }]);
+        if n == 0 || done[0].note != overmind::Note::Done {
+            return false;
+        }
+        self.sim.add_stores(n * STORES_PER_MEAT);
+        let now = self.sim.now();
+        let deed = Deed { who: self.player, what: DeedKind::Gift, to: None, place, at: self.player_tile(), day: now.day() as u32 };
+        let onlookers = self.onlookers(self.player_tile(), false);
+        let seed = self.sim.world().params.seed;
+        let mut seen = self.soc.minds.witness(&deed, &onlookers, false, seed, now);
+        if let Some(k) = self.keeper(crate::game::Target::Store(place)) {
+            seen.push(k);
+        }
+        seen.sort();
+        seen.dedup();
+        for p in seen {
+            self.alone(p, &thanks(p, self.player, deed.claim(), false));
+        }
+        self.say_toast(format!("You give {} to the common store.", Item::Meat.count_words(n)));
+        true
+    }
+}
+
+fn capital(s: &str) -> String {
+    let mut c = s.chars();
+    c.next().map_or(String::new(), |f| f.to_uppercase().chain(c).collect())
+}

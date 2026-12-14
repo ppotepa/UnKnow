@@ -279,6 +279,12 @@ pub struct World {
     pub places: Vec<Place>,
     /// Indexed by `PersonId`.
     pub people: Vec<Person>,
+    /// Where the beast lairs, in a clearing of the wild. `None` when the town
+    /// has no walkable wild (only small towns have one).
+    pub lair: Option<Pos>,
+    /// The walkable tiles of the wild: paths and clearings in the forest ring,
+    /// outside the built area, sorted by `(y, x)`. The lair is one of them.
+    pub wild: Vec<Pos>,
 }
 
 impl World {
@@ -288,6 +294,11 @@ impl World {
 
     pub fn person(&self, id: PersonId) -> &Person {
         &self.people[id.index()]
+    }
+
+    /// True when the tile is one of the walkable tiles of the wild.
+    pub fn in_wild(&self, p: Pos) -> bool {
+        self.wild.binary_search_by_key(&(p.y, p.x), |q| (q.y, q.x)).is_ok()
     }
 
     /// A hash of everything generated. Two worlds are equal when this is equal.
@@ -314,6 +325,13 @@ impl World {
             }
             h.u16(p.rest.anxiety.0).u16(p.rest.irritability.0).u16(p.rest.suspicion.0);
             h.bytes(&p.sheet.attributes).bytes(&p.sheet.skills);
+        }
+        match self.lair {
+            Some(l) => h.u8(1).i32(l.x).i32(l.y),
+            None => h.u8(0),
+        };
+        for p in &self.wild {
+            h.i32(p.x).i32(p.y);
         }
         h.finish()
     }

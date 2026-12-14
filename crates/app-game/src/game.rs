@@ -28,6 +28,10 @@ pub enum Target {
     Stall(Pos),
     /// The store, by its place.
     Store(PlaceId),
+    /// The notice board on the square.
+    Board,
+    /// A beast of the wild, by its index in `Game::beasts`.
+    Beast(usize),
 }
 
 /// An action a target offers.
@@ -35,6 +39,12 @@ pub enum Target {
 pub enum Offer {
     Talk,
     Trade,
+    /// Give a cut of meat to the person.
+    Give,
+    /// Give all the meat the player carries to the town's common store.
+    Stores,
+    Read,
+    Strike,
 }
 
 impl Offer {
@@ -42,6 +52,10 @@ impl Offer {
         match self {
             Offer::Talk => "Talk",
             Offer::Trade => "Trade",
+            Offer::Give => "Give a cut of meat",
+            Offer::Stores => "Give your meat to the stores",
+            Offer::Read => "Read",
+            Offer::Strike => "Strike",
         }
     }
 }
@@ -95,6 +109,21 @@ pub struct Game {
     voice: RuleVoice,
     pub(crate) held: [bool; 4],
     happenings: Vec<Happening>,
+    /// The notice board on the square, and the board screen's cursor when it is open.
+    pub board: crate::board::Board,
+    pub reading: Option<usize>,
+    /// What happened today and yesterday, for the board.
+    pub days: crate::board::Days,
+    /// The beasts of the wild.
+    pub beasts: Vec<crate::wild::Creature>,
+    /// The kill the player is carrying home, until the given time.
+    pub carrying: Option<(world::Deed, GameTime)>,
+    /// The day the trouble ended, if it did.
+    pub ended: Option<u32>,
+    /// A short line shown at the foot of the screen until a frame.
+    pub toast: Option<(String, u64)>,
+    /// Strikes made so far; salts each strike's draws.
+    pub strikes: u32,
 }
 
 /// Where the player's tension settles when nothing happens.
@@ -132,6 +161,8 @@ impl Game {
         let pick = |what: u64, n: u32| draw_below(seed, stream::APPEARANCE, u64::MAX, what, 0, n) as u8;
         let look = Look { skin: pick(0, 4), hair: pick(1, 8), hair_style: pick(2, 2), cloth: pick(3, 8), build: 1 };
         let player = PersonId(world.people.len() as u32);
+        let board = crate::board::Board::on_square(&world);
+        let beasts = crate::wild::place(&world);
         let sim = Sim::new(world);
         let mut soc = Society::from_world(sim.world(), player_persona(), sim.now());
         let mine = &mut soc.goods[player.index()];
@@ -163,8 +194,17 @@ impl Game {
             voice: RuleVoice,
             held: [false; 4],
             happenings: Vec::new(),
+            board,
+            reading: None,
+            days: crate::board::Days::default(),
+            beasts,
+            carrying: None,
+            ended: None,
+            toast: None,
+            strikes: 0,
         };
         game.sim.set_player(start);
+        game.morning();
         game
     }
 
@@ -184,13 +224,21 @@ impl Game {
         Pos::new(body.x.div_euclid(256), body.y.div_euclid(256))
     }
 
-    /// The nearest thing in reach the player can act on: a person first, then
-    /// a stall or the store door with its keeper present.
+    /// The nearest thing in reach the player can act on: the notice board when
+    /// standing at it, a person, a beast, then a stall or the store door with
+    /// its keeper present.
     pub fn target(&self) -> Option<Target> {
+        // The board first when the player stands at it: people crowd the square.
+        let here = self.player_tile();
+        if self.board.at.steps_to(here) <= 1 {
+            return Some(Target::Board);
+        }
         if let Some(p) = self.nearest() {
             return Some(Target::Person(p));
         }
-        let here = self.player_tile();
+        if let Some(i) = self.beast_in_reach() {
+            return Some(Target::Beast(i));
+        }
         let map = &self.sim.world().map;
         for dy in -1..=1 {
             for dx in -1..=1 {
@@ -214,6 +262,7 @@ impl Game {
     pub fn keeper(&self, target: Target) -> Option<PersonId> {
         let (spot, place) = match target {
             Target::Person(p) => return Some(p).filter(|&p| self.is_keeper(p)),
+            Target::Board | Target::Beast(_) => return None,
             Target::Stall(at) => (at, None),
             Target::Store(id) => (self.sim.world().place(id).entry, Some(id)),
         };
@@ -226,11 +275,20 @@ impl Game {
 
     /// What a target offers: a person talks, and a keeper trades too.
     pub fn offers(&self, target: Target) -> Vec<Offer> {
-        match target {
+        let meat = self.soc.goods[self.player.index()].count(Item::Meat) > 0;
+        let mut list = match target {
             Target::Person(p) if self.is_keeper(p) => vec![Offer::Talk, Offer::Trade],
             Target::Person(_) => vec![Offer::Talk],
+            Target::Board => return vec![Offer::Read],
+            Target::Beast(_) => return vec![Offer::Strike],
             _ => vec![Offer::Trade],
+        };
+        match target {
+            Target::Person(_) if meat => list.push(Offer::Give),
+            Target::Store(_) if meat => list.push(Offer::Stores),
+            _ => {}
         }
+        list
     }
 
     /// The person outdoors nearest to the player, within reach of a word.
@@ -253,7 +311,7 @@ impl Game {
 
     pub fn key(&mut self, key: Key, down: bool) {
         // While a menu or a talk is open, arrows move its cursor instead of the player.
-        if self.offer.is_some() || self.conv.is_some() || self.inv.is_some() {
+        if self.busy() {
             if down {
                 self.press(key);
             }
@@ -274,7 +332,16 @@ impl Game {
         self.held[slot] = down;
     }
 
+    /// True while a menu, a talk, the inventory or the board is open.
+    pub fn busy(&self) -> bool {
+        self.offer.is_some() || self.conv.is_some() || self.inv.is_some() || self.reading.is_some()
+    }
+
     fn press(&mut self, key: Key) {
+        if self.reading.is_some() {
+            self.board_key(key);
+            return;
+        }
         if self.conv.is_some() {
             self.talk_key(key);
             return;
@@ -330,6 +397,14 @@ impl Game {
                             self.begin_trade(who);
                         }
                     }
+                    (Target::Person(who), Offer::Give) => {
+                        self.give_meat(who);
+                    }
+                    (Target::Store(id), Offer::Stores) => {
+                        self.store_meat(id);
+                    }
+                    (_, Offer::Read) => self.reading = Some(0),
+                    (Target::Beast(i), Offer::Strike) => self.strike(i),
                     _ => {}
                 }
             }
@@ -348,6 +423,7 @@ impl Game {
 
     /// What the player takes from a happening near them.
     fn learn_from(&mut self, h: Happening) {
+        self.note_happening(h);
         let here = self.player_tile();
         match h {
             Happening::Talk { a, b, heated } if self.tile_of(a).steps_to(here) <= SIGHT => {
@@ -355,15 +431,9 @@ impl Game {
                 self.witness(Claim::Feels { who: a, feeling, toward: b });
             }
             Happening::Incident { kind, at } if at.steps_to(here) <= SIGHT => {
-                let place = self.sim.world().places.iter().min_by_key(|p| (p.entry.steps_to(at), p.id.0)).map(|p| p.id);
-                if let Some(place) = place {
-                    let what = match kind {
-                        ShockKind::Fright => 0,
-                        ShockKind::Insult => 1,
-                        ShockKind::Theft => 2,
-                    };
-                    self.witness(Claim::Happened { what, place, day: self.sim.now().day() as u32 });
-                }
+                let place = crate::board::nearest_place(self.sim.world(), at, None);
+                let what = self.incident_code(kind, place);
+                self.witness(Claim::Happened { what, place, day: self.sim.now().day() as u32 });
             }
             _ => {}
         }
@@ -447,7 +517,7 @@ impl Game {
     pub fn step(&mut self) {
         self.age += 1;
         // The world waits while the player chooses, talks or looks at their things.
-        if self.offer.is_some() || self.conv.is_some() || self.inv.is_some() {
+        if self.busy() {
             return;
         }
         let before = self.player_tile();
@@ -457,6 +527,11 @@ impl Game {
         }
         self.sim.advance(self.pace);
         self.fade();
+        let now = self.sim.now();
+        if now.day() > self.board.day && now.hour() >= 6 {
+            self.morning();
+        }
+        self.carry_home();
 
         let mut happenings = std::mem::take(&mut self.happenings);
         self.sim.drain(&mut happenings);
@@ -464,6 +539,9 @@ impl Game {
             self.learn_from(happening);
             match happening {
                 Happening::Talk { a, b, heated } => {
+                    if !heated {
+                        self.pass_on(a, b);
+                    }
                     let occasion = if heated { Occasion::Quarrel } else { Occasion::Chat };
                     self.say(a, Some(b), occasion);
                 }
@@ -490,6 +568,9 @@ impl Game {
         let age = self.age;
         self.bubbles.retain(|b| b.until > age);
         self.marks.retain(|m| m.1 > age);
+        if self.toast.as_ref().is_some_and(|t| t.1 <= age) {
+            self.toast = None;
+        }
     }
 
     /// The player's tension settles toward rest with time, a game minute at a time,
@@ -521,6 +602,13 @@ impl Game {
         for b in &self.bubbles {
             h.u32(b.who.index() as u32).bytes(b.text.as_bytes());
         }
+        for n in &self.board.notes {
+            h.bytes(n.text.as_bytes()).u8(n.read as u8);
+        }
+        for b in &self.beasts {
+            h.i32(b.at.x).i32(b.at.y).u8(b.alive as u8);
+        }
+        h.u32(self.strikes).u32(self.ended.unwrap_or(u32::MAX)).u8(self.carrying.is_some() as u8);
         h.finish()
     }
 }

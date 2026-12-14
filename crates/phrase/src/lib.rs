@@ -31,7 +31,7 @@ pub struct Frame {
 }
 
 /// Word tables. Deeds: past tense, with and without an object, plain then wider.
-const DEEDS: [[&str; 4]; 7] = [
+const DEEDS: [[&str; 4]; 8] = [
     ["beat", "turned violent", "assaulted", "lashed out"],
     ["stole from", "stole", "robbed", "committed a theft"],
     ["saved", "helped out", "rescued", "came to the rescue"],
@@ -39,6 +39,7 @@ const DEEDS: [[&str; 4]; 7] = [
     ["broke a promise to", "broke a promise", "broke faith with", "broke their word"],
     ["insulted", "was rude", "offended", "gave offence"],
     ["lied to", "lied", "deceived", "told lies"],
+    ["killed the boar for", "killed the boar", "slew the boar for", "slew the boar that troubled the fields"],
 ];
 /// Feelings: (base, third person), plain then wider.
 const FEELS: [[&str; 4]; 4] = [
@@ -48,8 +49,8 @@ const FEELS: [[&str; 4]; 4] = [
     ["fear", "fears", "dread", "dreads"],
 ];
 /// The deed's infinitive, with and without an object.
-const INF: [[&str; 2]; 7] = [["beat", "be violent"], ["steal from", "steal"], ["save", "help out"], ["give a gift to", "give a gift"],
-    ["break a promise to", "break a promise"], ["insult", "be rude"], ["lie to", "lie"]];
+const INF: [[&str; 2]; 8] = [["beat", "be violent"], ["steal from", "steal"], ["save", "help out"], ["give a gift to", "give a gift"],
+    ["break a promise to", "break a promise"], ["insult", "be rude"], ["lie to", "lie"], ["kill the boar for", "kill the boar"]];
 const NUMS: [&str; 12] = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 /// Nouns that are not counted, and nouns that do not take a plain -s.
 const MASS: [&str; 8] = ["bread", "meat", "ale", "milk", "cheese", "grain", "salt", "honey"];
@@ -572,6 +573,63 @@ pub fn say_trade(act: Act, tone: Tone, thing: &Thing, speaker: &Speaker, seed: u
     dress(ss, (opened, closed), tone, lv)
 }
 
+/// One entry of a notice board, as facts. `notice` words it. The board speaks
+/// to nobody in particular: every person is named, none is "I" or "you".
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Notice {
+    /// The town's trouble: a boar ruining the fields by a place, since a day.
+    Trouble { place: PlaceId, since: u32 },
+    /// A claim the board states as fact: a deed or an incident.
+    Fact(Claim),
+    /// A claim the town's talk holds strongly, given as talk.
+    Talk(Claim),
+    /// Two people quarrelled on a day.
+    Quarrel { a: PersonId, b: PersonId, day: u32 },
+    /// The price of one of an item at a place moved between yesterday and today.
+    Price { item: &'static str, place: PlaceId, before: u32, now: u32 },
+    /// What the town's common stores hold, in days of food.
+    Stores { days: u16 },
+    /// A place keeps these opening hours.
+    Hours { place: PlaceId, open: u8, close: u8 },
+    /// Nothing out of the ordinary happened on a day.
+    Quiet { day: u32 },
+    /// How many people live in the town.
+    Folk { count: u16 },
+}
+
+/// Nobody: the board's voice, which is neither speaker nor listener of any line.
+const BOARD: PersonId = PersonId(u32::MAX - 1);
+
+/// One line for the notice board, in plain words that fit one or two rows.
+pub fn notice(n: &Notice, today: u32, names: &dyn Names, seed: u64) -> String {
+    let frame = Frame { act: Act::Tell, tone: Tone::Plain, claim: None, evidence: None, source: None, confidence: Unit::ONE, about: None };
+    let sp = Speaker { id: BOARD, wits: 5, warmth: 5, tension: Tension::default() };
+    let cx = Cx { f: &frame, sp: &sp, li: PersonId(u32::MAX), today, n: names, seed, lv: 1 };
+    let k = draw_below(seed, stream::VOICE, 0x4E4F_5449, 0, today as u64, 2);
+    let line = match *n {
+        Notice::Trouble { place, since } => {
+            let when = cx.when(since);
+            [format!("A boar is ruining the fields by {}. It was first seen {when}", names.place(place)),
+             format!("Beware: a boar is loose in the fields by {}, first seen {when}", names.place(place))][k as usize].clone()
+        }
+        Notice::Fact(c) => cx.clause(&c, false, false),
+        Notice::Talk(c) => format!("{}: {}", ["It is said", "Talk in the town has it"][k as usize], cx.clause(&c, false, false)),
+        Notice::Quarrel { a, b, day } => format!("{} and {} quarrelled {}", names.person(a), names.person(b), cx.when(day)),
+        Notice::Price { item, place, before, now } => {
+            let (way, article) = (if now > before { "up" } else { "down" }, if item.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" });
+            format!("{article} {item} costs {} at {}, {way} from {}", coins(now), names.place(place), num(before))
+        }
+        Notice::Stores { days } => match days {
+            0 => "The common stores are empty".to_string(),
+            1 => "The common stores hold food for one more day".to_string(),
+            d => format!("The common stores hold food for about {} days", num(d as u32)),
+        },
+        Notice::Hours { place, open, close } => format!("{} is open from {open}:00 to {close}:00", names.place(place)),
+        Notice::Quiet { day } => format!("Nothing out of the ordinary was reported {}", cx.when(day)),
+        Notice::Folk { count } => format!("{} people live in the town", num(count as u32)),
+    };
+    format!("{}.", cap(split(&line).0))
+}
 
 #[cfg(test)]
 mod tests {
@@ -661,11 +719,11 @@ mod tests {
     #[test]
     fn two_hundred_frames_are_mostly_distinct() {
         let acts = [Act::Tell, Act::Gossip, Act::Warn, Act::Confirm, Act::Vouch, Act::Ask, Act::Deny, Act::Insist];
-        let kinds = [DeedKind::Beating, DeedKind::Theft, DeedKind::Rescue, DeedKind::Gift, DeedKind::BrokenPromise, DeedKind::Insult, DeedKind::Lie];
+        let kinds = [DeedKind::Beating, DeedKind::Theft, DeedKind::Rescue, DeedKind::Gift, DeedKind::BrokenPromise, DeedKind::Insult, DeedKind::Lie, DeedKind::Hunt];
         let evs = [None, Some(Evidence::Hearsay), Some(Evidence::Told), Some(Evidence::Witnessed), Some(Evidence::Own)];
         let mut set = BTreeSet::new();
         for i in 0..200u32 {
-            let claim = Claim::Did { who: PersonId(i % 5 + 2), what: kinds[i as usize % 7], to: (i % 3 != 0).then_some(PersonId(i % 7)), place: PlaceId(i / 3), day: 10 - i % 9 };
+            let claim = Claim::Did { who: PersonId(i % 5 + 2), what: kinds[i as usize % 8], to: (i % 3 != 0).then_some(PersonId(i % 7)), place: PlaceId(i / 3), day: 10 - i % 9 };
             let f = Frame { evidence: evs[i as usize % 5], source: (i % 2 == 0).then_some(PersonId(i % 4 + 1)), confidence: Unit((i * 331 % 65535) as u16), ..fr(acts[i as usize % 8], Some(claim)) };
             set.insert(say(&f, &sp([2, 5, 9][i as usize % 3]), PersonId(1), 10, &N, i as u64));
         }
@@ -795,5 +853,36 @@ mod tests {
             let act = [Act::Offer, Act::Request, Act::Accept, Act::Refuse, Act::Give, Act::Thank, Act::Promise][i % 7];
             println!("trade wits {}: {}", [2, 5, 9][i / 4], say_trade(act, TONES[i % 4], &goods[i % 4], &sp([2, 5, 9][i / 4]), i as u64));
         }
+    }
+
+    #[test]
+    fn the_board_names_everyone_and_ends_each_line() {
+        let hunt = Claim::Did { who: PersonId(1), what: DeedKind::Hunt, to: None, place: PlaceId(2), day: 9 };
+        let all = [
+            Notice::Trouble { place: PlaceId(2), since: 7 },
+            Notice::Fact(hunt),
+            Notice::Talk(did(2, Some(3))),
+            Notice::Quarrel { a: PersonId(4), b: PersonId(5), day: 9 },
+            Notice::Price { item: "loaf of bread", place: PlaceId(3), before: 2, now: 3 },
+            Notice::Stores { days: 4 },
+            Notice::Hours { place: PlaceId(3), open: 9, close: 17 },
+            Notice::Quiet { day: 9 },
+            Notice::Folk { count: 16 },
+        ];
+        for (i, n) in all.iter().enumerate() {
+            let line = notice(n, 10, &N, i as u64);
+            println!("{line}");
+            assert!(line.ends_with('.') && line.len() < 90, "{line}");
+            assert!(!words(&line).iter().any(|w| w == "i" || w == "you" || w == "me"), "{line}");
+        }
+        assert!(notice(&all[1], 10, &N, 0).contains("Anna killed the boar at the mill"));
+        assert_eq!(notice(&all[4], 10, &N, 0), "A loaf of bread costs three coins at the square, up from two.");
+    }
+
+    #[test]
+    fn a_hunt_is_praised_as_a_good_deed() {
+        let hunt = Claim::Did { who: PersonId(1), what: DeedKind::Hunt, to: None, place: PlaceId(2), day: 9 };
+        let line = say(&Frame { tone: Tone::Plain, ..fr(Act::Praise, Some(hunt)) }, &sp(5), PersonId(1), 10, &N, 3);
+        assert!(line.contains("good of you to kill the boar"), "{line}");
     }
 }

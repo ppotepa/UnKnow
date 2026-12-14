@@ -15,13 +15,15 @@ pub enum DeedKind {
     BrokenPromise,
     Insult,
     Lie,
+    /// Killed the beast that troubled the town: the deed that ends a trouble.
+    Hunt,
 }
 
 impl DeedKind {
     /// How much people care, from 1 to 5.
     pub const fn gravity(self) -> u8 {
         match self {
-            DeedKind::Beating | DeedKind::Rescue => 4,
+            DeedKind::Beating | DeedKind::Rescue | DeedKind::Hunt => 4,
             DeedKind::Theft => 3,
             DeedKind::Gift | DeedKind::BrokenPromise | DeedKind::Lie => 2,
             DeedKind::Insult => 1,
@@ -30,8 +32,19 @@ impl DeedKind {
 
     /// True for a deed that harms someone.
     pub const fn wrong(self) -> bool {
-        !matches!(self, DeedKind::Rescue | DeedKind::Gift)
+        !matches!(self, DeedKind::Rescue | DeedKind::Gift | DeedKind::Hunt)
     }
+}
+
+/// The codes of `Claim::Happened::what`: first the simulation's incidents, then the trouble.
+pub mod incident {
+    pub const FRIGHT: u8 = 0;
+    pub const QUARREL: u8 = 1;
+    pub const THEFT: u8 = 2;
+    /// The boar was seen ruining the fields.
+    pub const BOAR: u8 = 3;
+    /// How many codes there are.
+    pub const COUNT: u8 = 4;
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -61,6 +74,15 @@ impl Claim {
         match *self {
             Claim::Did { who, .. } | Claim::Feels { who, .. } | Claim::Owes { who, .. } => Some(who),
             Claim::Happened { .. } => None,
+        }
+    }
+
+    /// True when what was seen (`self`) shows a claimed hunt (`said`) false:
+    /// the boar was seen ruining the fields on the day of the claimed kill or later.
+    pub fn belies(&self, said: &Claim) -> bool {
+        match (*self, *said) {
+            (Claim::Happened { what, day: seen, .. }, Claim::Did { what: DeedKind::Hunt, day, .. }) => what == incident::BOAR && seen >= day,
+            _ => false,
         }
     }
 

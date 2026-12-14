@@ -64,10 +64,12 @@ pub fn bid(item: Item, count: u16, stock: u16, wanted: bool, toward: Relation, m
 
 /// How far from the fair price a keeper will go after the contest: the share of
 /// the asking price they still accept, in percent.
+/// A partly won contest still brings a keeper down to four fifths, so that a
+/// haggle with a stranger works sometimes, and more often for a skilled tongue.
 pub fn give_way(outcome: talk::Outcome) -> u32 {
     match outcome {
-        talk::Outcome::Yields => 75,
-        talk::Outcome::Partly => 88,
+        talk::Outcome::Yields => 72,
+        talk::Outcome::Partly => 80,
         _ => 100,
     }
 }

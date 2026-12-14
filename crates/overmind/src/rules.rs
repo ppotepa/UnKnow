@@ -8,7 +8,7 @@ use crate::Policy;
 use kernel::{PersonId, Unit};
 use know::contradicts;
 use talk::{Act, Outcome, Tone};
-use world::{Claim, DeedKind, Evidence, Feeling, Relation, Skill};
+use world::{Belief, Claim, DeedKind, Evidence, Feeling, Relation, Skill};
 
 /// The hand-written policy.
 #[derive(Clone, Copy, Default, Debug)]
@@ -185,7 +185,10 @@ fn hear(s: &Situation, ops: &mut Vec<Op>) {
         ops.push(say(Act::DontKnow, tone(s), None));
         return;
     };
-    if let Some(seen) = s.bears.iter().find(|b| contradicts(&b.claim, &c) && b.evidence >= Evidence::Witnessed) {
+    // A boar seen alive belies a claimed kill only when the kill did not happen:
+    // the morning's sighting does not refute a true kill made that afternoon.
+    let shown_false = |b: &Belief| contradicts(&b.claim, &c) || (!s.reading.honest && b.claim.belies(&c));
+    if let Some(seen) = s.bears.iter().find(|b| shown_false(b) && b.evidence >= Evidence::Witnessed) {
         let (place, day) = place_day(s, &c);
         ops.push(say(Act::Deny, Tone::Firm, Some(seen.claim)));
         ops.push(rel(s, Bond::Trust, -15));

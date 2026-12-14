@@ -1,12 +1,17 @@
 //! The game: wires the adapters to the core and runs the frame loop.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod beasts;
+mod board;
 mod converse;
 mod game;
 mod shop;
 mod shot;
+#[cfg(test)]
+mod stage3;
 mod things;
 mod view;
+mod wild;
 
 use audio::Synth;
 use platform::{AudioSink, Clock, Frame, InputEvent, Key, Window};
@@ -41,6 +46,10 @@ struct Options {
     dev: bool,
     /// Key presses fed in before `--shot` writes its picture, such as "Z,Down,Z" or "Right:30".
     keys: String,
+    /// Entries on the notice board.
+    board: usize,
+    /// Where the player starts instead of the square: "lair", "board" or "x,y" in tiles.
+    at: String,
 }
 
 fn options() -> Options {
@@ -57,6 +66,8 @@ fn options() -> Options {
         mute: false,
         dev: false,
         keys: String::new(),
+        board: board::DEFAULT_SIZE,
+        at: String::new(),
     };
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -82,6 +93,8 @@ fn options() -> Options {
             "--palette" => o.palette = value as usize % PALETTES.len(),
             "--shot" => o.shot = Some(args[i + 1].clone()),
             "--keys" => o.keys = args[i + 1].clone(),
+            "--at" => o.at = args[i + 1].clone(),
+            "--board" => o.board = (value as usize).clamp(1, board::MAX_SIZE),
             _ => {}
         }
         i += 2;
@@ -136,7 +149,9 @@ const NOON: u32 = 6 * 3600;
 /// Starts a session from the options, at noon plus the warp.
 fn session(o: &Options) -> Game {
     let mut game = Game::new(&Params { seed: o.seed, size: o.size, people: o.people }, o.tile);
+    game.resize_board(o.board);
     game.sim.advance(NOON + o.warp * 60);
+    game.place_player(&o.at);
     game.overlay = o.dev;
     game
 }
@@ -169,8 +184,19 @@ fn parse_keys(spec: &str) -> Vec<(Option<Key>, u32)> {
     out
 }
 
-/// Plays the keys into the game: each is pressed, held for its frames, released, and one more frame passes.
+/// Plays the keys into the game: each is pressed, held for its frames, released,
+/// and one more frame passes. A part between bars that starts with "@", such as
+/// "|@board|", moves the player there instead, for a developer's run.
 fn feed(game: &mut Game, spec: &str) {
+    for part in spec.split('|') {
+        match part.trim().strip_prefix('@') {
+            Some(at) => game.place_player(at),
+            None => press_keys(game, part),
+        }
+    }
+}
+
+fn press_keys(game: &mut Game, spec: &str) {
     for (key, frames) in parse_keys(spec) {
         if let Some(k) = key {
             game.key(k, true);
@@ -277,6 +303,22 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A session from keys alone: walk to the board, read two entries, walk on, wait.
+    fn keyed() -> u64 {
+        let o = Options { seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false, keys: String::new(), board: 8, at: String::new() };
+        let mut g = session(&o);
+        let at = g.board.at;
+        g.x = at.x * g.tile + g.tile / 2;
+        g.y = (at.y + 1) * g.tile + g.tile * 3 / 4;
+        feed(&mut g, "Z,Z,Z,Down,Z,X,Right:40,Down:20,Tab,Down,X,F4,Wait:300,F4,Left:30");
+        g.hash()
+    }
+
+    #[test]
+    fn the_same_keys_give_the_same_state_twice() {
+        assert_eq!(keyed(), keyed());
+    }
 
     #[test]
     fn keys_parse_with_holds_and_waits() {

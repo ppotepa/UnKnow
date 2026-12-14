@@ -8,6 +8,7 @@
 #![forbid(unsafe_code)]
 
 mod apply;
+mod hunt;
 mod op;
 mod past;
 mod rules;
@@ -15,6 +16,7 @@ mod society;
 mod town;
 mod trade;
 
+pub use hunt::{strike, thanks, Beast, Blow};
 pub use apply::{apply, Book, Done, Note, MAX_OPS};
 pub use op::{item_word, spell_claim, Bond, Op, Strand};
 pub use past::{past, Roots};

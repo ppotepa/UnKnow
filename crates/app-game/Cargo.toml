@@ -20,6 +20,7 @@ audio = { path = "../audio" }
 talk = { path = "../talk" }
 overmind = { path = "../overmind" }
 phrase = { path = "../phrase" }
+know = { path = "../know" }
 
 [target.'cfg(windows)'.dependencies]
 platform-win32 = { path = "../platform-win32" }

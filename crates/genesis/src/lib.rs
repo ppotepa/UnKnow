@@ -35,7 +35,7 @@ pub fn generate(params: &Params) -> World {
 
     let land = layout::lay_out(seed, size, &home_names);
     let people = folk::people(seed, &land.places, &sizes, &families);
-    World { params: params.clone(), name, map: land.map, places: land.places, people }
+    World { params: params.clone(), name, map: land.map, places: land.places, people, lair: land.lair, wild: land.wild }
 }
 
 #[cfg(test)]
@@ -276,5 +276,31 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_small_town_has_a_walkable_wild_with_a_lair() {
+        for size in [40, 44, 48] {
+            for seed in 1..=20 {
+                let w = generate(&Params { seed, size, people: 14 });
+                let lair = w.lair.unwrap_or_else(|| panic!("no lair, seed {seed} size {size}"));
+                let sq = w.places[0].entry;
+                assert!(lair.x.abs_diff(w.map.size() as i32 / 2).max(lair.y.abs_diff(w.map.size() as i32 / 2)) >= 12);
+                assert!(w.wild.len() >= 40, "seed {seed} size {size}: {} wild tiles", w.wild.len());
+                assert!(w.in_wild(lair));
+                let seen = reachable(&w, sq);
+                for p in &w.wild {
+                    assert!(w.map.walkable(*p));
+                    assert!(seen[p.y as usize][p.x as usize], "wild tile cut off, seed {seed}");
+                    for pl in w.places.iter().filter(|q| q.indoor || q.kind == PlaceKind::Farm) {
+                        let inside = p.x >= pl.corner.x && p.x < pl.corner.x + pl.width && p.y >= pl.corner.y && p.y < pl.corner.y + pl.height;
+                        assert!(!inside, "wild tile inside {}, seed {seed}", pl.name);
+                    }
+                }
+                let sorted = w.wild.windows(2).all(|a| (a[0].y, a[0].x) < (a[1].y, a[1].x));
+                assert!(sorted);
+            }
+        }
+        assert!(generate(&params(1, 96)).lair.is_none());
     }
 }

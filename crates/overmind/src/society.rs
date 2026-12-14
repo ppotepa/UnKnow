@@ -117,18 +117,20 @@ pub struct Society {
     pub health: Vec<u8>,
     /// Each person's trade, which decides what they sell and buy; empty for none.
     pub trades: Vec<String>,
+    /// The town's common store: what people gave to it.
+    pub common: Holdings,
 }
 
 impl Society {
     /// A society with no past.
     pub fn new(people: Vec<Persona>) -> Society {
         let n = people.len();
-        Society { people, minds: Minds::new(n), town: Town::new(), goods: vec![Holdings::default(); n], health: vec![100; n], trades: vec![String::new(); n] }
+        Society { people, minds: Minds::new(n), town: Town::new(), goods: vec![Holdings::default(); n], health: vec![100; n], trades: vec![String::new(); n], common: Holdings::default() }
     }
 
     /// What `apply` may change, with everybody's tension from the engine.
     pub fn book<'a>(&'a mut self, tension: &'a mut [Tension]) -> Book<'a> {
-        Book { minds: &mut self.minds, town: &mut self.town, tension, goods: &mut self.goods, health: &mut self.health, people: &mut self.people }
+        Book { minds: &mut self.minds, town: &mut self.town, tension, goods: &mut self.goods, health: &mut self.health, people: &mut self.people, common: &mut self.common }
     }
 
     /// The people of a generated world, the player last, with a past drawn
@@ -154,6 +156,7 @@ impl Society {
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
         h.u64(self.minds.hash()).u64(self.town.hash());
+        self.common.hash_into(&mut h);
         for (i, held) in self.goods.iter().enumerate() {
             held.hash_into(&mut h);
             h.u8(self.health[i]).bytes(&self.people[i].sheet.skills).bytes(&self.people[i].sheet.practice);
@@ -194,7 +197,7 @@ impl Society {
             None => Vec::new(),
             Some(t) => mine
                 .iter()
-                .filter(|b| b.claim == t || contradicts(&b.claim, &t) || (about.is_some() && involves(&b.claim, about)))
+                .filter(|b| b.claim == t || contradicts(&b.claim, &t) || b.claim.belies(&t) || (about.is_some() && involves(&b.claim, about)))
                 .copied()
                 .collect(),
         };
