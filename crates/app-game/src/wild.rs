@@ -46,12 +46,14 @@ pub fn place(world: &World) -> Vec<Creature> {
 
 impl Game {
     /// Moves the player, for a developer's run: "lair" next to the boar, "board"
-    /// below the notice board, or "x,y" in tiles. Anything else leaves them be.
+    /// below the notice board, "store", "tavern", "home", "shrine" or "workshop"
+    /// on the door of the first such building, or "x,y" in tiles. Anything else leaves them be.
     pub fn place_player(&mut self, spec: &str) {
         let world = self.sim.world();
         let at = match spec {
             "lair" => world.lair.and_then(|l| world.wild.iter().copied().filter(|&p| p != l).min_by_key(|p| (p.steps_to(l), p.y, p.x))),
             "board" => Some(Pos::new(self.board.at.x, self.board.at.y + 1)),
+            "store" | "tavern" | "home" | "shrine" | "workshop" => world.places.iter().find(|p| p.indoor && format!("{:?}", p.kind).eq_ignore_ascii_case(spec)).map(|p| p.entry),
             _ => spec.split_once(',').and_then(|(x, y)| Some(Pos::new(x.trim().parse().ok()?, y.trim().parse().ok()?))),
         };
         if let Some(p) = at.filter(|&p| world.map.walkable(p)) {
@@ -64,11 +66,11 @@ impl Game {
     /// A live beast within one step of the player.
     pub fn beast_in_reach(&self) -> Option<usize> {
         let here = self.player_tile();
-        self.beasts.iter().position(|b| b.alive && b.at.steps_to(here) <= 1)
+        self.beasts.iter().position(|b| b.alive && b.at.steps_to(here) <= 1 && self.room.is_none())
     }
 
     /// The moment for operations the player or a villager decides alone.
-    fn alone(&mut self, who: PersonId, ops: &[Op]) -> Vec<overmind::Done> {
+    pub(crate) fn alone(&mut self, who: PersonId, ops: &[Op]) -> Vec<overmind::Done> {
         let n = self.sim.bodies().len();
         let mut tension: Vec<Tension> = (0..n as u32).map(|i| self.sim.tension(PersonId(i))).collect();
         tension.push(self.player_tension);
@@ -81,7 +83,7 @@ impl Game {
         done
     }
 
-    fn say_toast(&mut self, text: String) {
+    pub(crate) fn say_toast(&mut self, text: String) {
         self.toast = Some((text, self.age + TOAST_FRAMES));
     }
 
@@ -92,10 +94,16 @@ impl Game {
         let attack = held.wielded.map_or(0, |w| w.effect().attack);
         let guard = held.worn.map_or(0, |a| a.effect().guard);
         let body = self.soc.people[self.player.index()].sheet.attribute(Attribute::Body);
-        let salt = self.sim.now().0 * 16 + self.strikes as u64;
+        let salt = self.sim.now().0 ^ (self.strikes as u64 + 1) << 40;
         self.strikes += 1;
         let blow = strike(c.beast, body, attack, guard, self.sim.world().params.seed, salt);
+        let health = self.soc.health[self.player.index()];
         self.alone(self.player, &blow.ops(self.player, c.beast));
+        if matches!(blow, Blow::Wounded(by) if by >= health) {
+            self.soc.health[self.player.index()] = 0;
+            self.fall();
+            return;
+        }
         let name = c.beast.name();
         let text = match blow {
             Blow::Killed => {
@@ -155,7 +163,7 @@ impl Game {
 
     /// While the player carries the kill through the town, whoever sees them witnesses the deed.
     pub(crate) fn carry_home(&mut self) {
-        let Some((deed, until)) = self.carrying else { return };
+        let Some((deed, until)) = self.carrying.filter(|_| self.room.is_none()) else { return };
         let now = self.sim.now();
         if now >= until {
             self.carrying = None;

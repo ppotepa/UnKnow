@@ -4,7 +4,7 @@
 
 use kernel::{chance, draw_below, stream, GameTime, PersonId, PlaceId, Unit};
 use know::Minds;
-use world::{Belief, Deed, DeedKind, Evidence, Pos};
+use world::{Belief, Claim, Deed, DeedKind, Evidence, Pos, Temperament};
 
 /// Where a person lives and works: what makes people kin or workmates.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -98,4 +98,82 @@ fn spread(deed: &Deed, roots: &[Roots], minds: &mut Minds, seed: u64, k: u64, no
     }
     let (liking, trust) = if deed.what.wrong() { (-20, -25) } else { (20, 20) };
     minds.adjust(to, who, 10, liking, trust);
+}
+
+/// Trades whose people meet many others, and trades the town depends on.
+fn meets(t: &str) -> bool {
+    matches!(t, "keeper" | "host" | "stallkeeper" | "warden")
+}
+
+fn needed(t: &str) -> bool {
+    matches!(t, "farmer" | "smith" | "carpenter")
+}
+
+/// A deed both sides know, as it was done on a day not long gone.
+fn learn_deed(minds: &mut Minds, claim: Claim, a: usize, b: usize, now: GameTime) {
+    let own = Belief { claim, confidence: Unit::ONE, evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now };
+    minds.learn(PersonId(a as u32), own);
+    minds.learn(PersonId(b as u32), own);
+}
+
+/// The wider past: kin and households, years in the town, debts and favours, help
+/// and harm between neighbours and workmates. Drawn from the seed and shaped by
+/// temperament and by what a trade brings (the keeper meets many, the smith is
+/// depended on). It writes relations and the claims both sides hold.
+pub(crate) fn web(roots: &[Roots], trades: &[&str], temps: &[Temperament], minds: &mut Minds, seed: u64, now: GameTime) {
+    let n = roots.len();
+    let pc = |u: Unit| u.0 as i32 * 100 / 65535;
+    let years = |i: usize| 1 + roll(seed, i as u64, 0, 20, 30);
+    for a in 0..n {
+        for b in a + 1..n {
+            let (ra, rb) = (roots[a], roots[b]);
+            let house = ra.home == rb.home;
+            let kin = !house && roll(seed, a as u64, b as u64, 21, 100) < 6;
+            let mates = ra.work == rb.work;
+            let near = !house && ra.home.0.abs_diff(rb.home.0) <= 2;
+            let tie = if house { 30 } else if kin { 20 } else if mates { 10 } else if near { 5 } else { 0 };
+            let odds = 8 + if house { 100 } else { 0 } + if kin { 70 } else { 0 } + if mates { 60 } else { 0 } + if near { 30 } else { 0 } + 20 * (meets(trades[a]) as i32 + meets(trades[b]) as i32);
+            if roll(seed, a as u64, b as u64, 22, 100) >= odds {
+                continue;
+            }
+            let met = 8 + years(a).min(years(b)) * 2 + if house { 30 } else { 0 };
+            for (i, (x, y)) in [(a, b), (b, a)].into_iter().enumerate() {
+                let (tx, ty) = (temps[x], temps[y]);
+                let trust = tie + roll(seed, x as u64, y as u64, 23 + i as u64, 46) - 15 + (pc(tx.warmth) - 50) / 5 - (pc(tx.neuroticism) - 50) / 5 + years(y) / 5 + pc(ty.warmth) / 25;
+                minds.adjust(PersonId(x as u32), PersonId(y as u32), met as i16, (trust / 2 + roll(seed, x as u64, y as u64, 25 + i as u64, 21) - 10) as i16, trust as i16);
+            }
+            let flip = roll(seed, a as u64, b as u64, 27, 2) == 1;
+            let pair = |f: bool| if f { (b, a) } else { (a, b) };
+            // A debt: the one the town depends on is likelier to be owed.
+            let prefer = if needed(trades[a]) != needed(trades[b]) { needed(trades[b]) } else { flip };
+            if roll(seed, a as u64, b as u64, 28, 100) < 10 + 15 * (needed(trades[a]) || needed(trades[b])) as i32 {
+                let (debtor, creditor) = pair(prefer);
+                learn_deed_owes(minds, debtor, creditor, now);
+                minds.adjust(PersonId(debtor as u32), PersonId(creditor as u32), 0, 0, 8);
+                minds.adjust(PersonId(creditor as u32), PersonId(debtor as u32), 0, 0, -4);
+            }
+            let day = (now.day() as u32).saturating_sub(1 + roll(seed, a as u64, b as u64, 29, 60) as u32);
+            // A favour, likelier from a warm person; harm, likelier from a cold or edgy one, and only between neighbours and workmates.
+            let (helper, helped) = pair(flip);
+            if roll(seed, a as u64, b as u64, 30, 100) < pc(temps[helper].warmth) / 4 {
+                let what = if roll(seed, a as u64, b as u64, 31, 4) == 0 { DeedKind::Rescue } else { DeedKind::Gift };
+                let claim = Claim::Did { who: PersonId(helper as u32), what, to: Some(PersonId(helped as u32)), place: roots[helper].work, day };
+                learn_deed(minds, claim, helper, helped, now);
+                minds.adjust(PersonId(helped as u32), PersonId(helper as u32), 0, 12, 15);
+            }
+            let (doer, hurt) = pair(!flip);
+            let edge = (100 - pc(temps[doer].warmth) + pc(temps[doer].neuroticism)) / 20;
+            if (mates || near) && roll(seed, a as u64, b as u64, 32, 100) < edge {
+                let what = [DeedKind::Beating, DeedKind::Theft, DeedKind::Insult][roll(seed, a as u64, b as u64, 33, 3) as usize];
+                let claim = Claim::Did { who: PersonId(doer as u32), what, to: Some(PersonId(hurt as u32)), place: roots[doer].work, day };
+                learn_deed(minds, claim, doer, hurt, now);
+                minds.adjust(PersonId(hurt as u32), PersonId(doer as u32), 0, -20, -30);
+                minds.adjust(PersonId(doer as u32), PersonId(hurt as u32), 0, 0, -5);
+            }
+        }
+    }
+}
+
+fn learn_deed_owes(minds: &mut Minds, debtor: usize, creditor: usize, now: GameTime) {
+    learn_deed(minds, Claim::Owes { who: PersonId(debtor as u32), to: PersonId(creditor as u32) }, debtor, creditor, now);
 }

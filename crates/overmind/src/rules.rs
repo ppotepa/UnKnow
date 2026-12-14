@@ -3,6 +3,7 @@
 
 use crate::op::{Bond, Op, Strand};
 use crate::society::Situation;
+use crate::standing::vouch_gain;
 use crate::trade::{ask, bid, give_way, Deal, DISTRUST};
 use crate::Policy;
 use kernel::{PersonId, Unit};
@@ -201,14 +202,20 @@ fn hear(s: &Situation, ops: &mut Vec<Op>) {
     match s.outcome {
         Outcome::Yields => {
             ops.push(Op::Tell { from: s.mv.actor, to: s.me, claim: c });
-            ops.push(Op::Believe { who: s.me, claim: c, by: 10 });
-            ops.push(Op::Rumour { claim: c, by: 6 });
+            ops.push(Op::Believe { who: s.me, claim: c, by: 10 + lean(s) });
+            ops.push(Op::Rumour { claim: c, by: 6 + s.rank as i8 / 20 });
             ops.push(rel(s, Bond::Trust, 3));
+            if !knew {
+                judge(s, c, ops);
+            }
             ops.push(say(if knew { Act::Confirm } else { Act::Thank }, tone(s), if knew { Some(c) } else { None }));
         }
         Outcome::Partly => {
             ops.push(Op::Tell { from: s.mv.actor, to: s.me, claim: c });
-            ops.push(Op::Rumour { claim: c, by: 3 });
+            if lean(s) != 0 {
+                ops.push(Op::Believe { who: s.me, claim: c, by: lean(s) });
+            }
+            ops.push(Op::Rumour { claim: c, by: 3 + s.rank as i8 / 25 });
             ops.push(say(Act::Accept, tone(s), None));
         }
         Outcome::Holds => {
@@ -222,8 +229,33 @@ fn hear(s: &Situation, ops: &mut Vec<Op>) {
             ops.push(say(Act::Deny, Tone::Firm, None));
         }
     }
+    // A word for a stranger counts as much as the voucher stands, and as I trust them.
+    if let (Act::Vouch, Some((p, r)), true) = (s.mv.act, s.about, won(s.outcome)) {
+        if r.familiarity == 0 && p != s.me && p != s.mv.actor {
+            let by = vouch_gain(s.rank, s.toward.trust);
+            ops.push(Op::Relate { from: s.me, to: p, bond: Bond::Trust, by });
+            ops.push(Op::Relate { from: s.me, to: p, bond: Bond::Liking, by: 2 });
+        }
+    }
     if s.mv.act == Act::Warn && won(s.outcome) {
         ops.push(tense(s, Strand::Anxiety, 5));
+    }
+}
+
+/// How far the speaker's standing moves belief: from -10 for the lowest to +10 for the highest.
+fn lean(s: &Situation) -> i8 {
+    ((s.rank as i32 - 50) / 5) as i8
+}
+
+/// A deed the town comes to know of someone else shifts my trust in them: worse
+/// for a wrong, better for a kindness, more when a high-standing teller says it.
+fn judge(s: &Situation, c: Claim, ops: &mut Vec<Op>) {
+    if let Claim::Did { who, what, .. } = c {
+        if who != s.me && who != s.mv.actor {
+            let weight = what.gravity() as i32 * (100 + s.rank as i32) / 100;
+            let by = if what.wrong() { -weight * 2 } else { weight };
+            ops.push(Op::Relate { from: s.me, to: who, bond: Bond::Trust, by: by.clamp(-20, 20) as i8 });
+        }
     }
 }
 

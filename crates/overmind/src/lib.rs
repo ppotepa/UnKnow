@@ -11,8 +11,10 @@ mod apply;
 mod hunt;
 mod op;
 mod past;
+mod record;
 mod rules;
 mod society;
+mod standing;
 mod town;
 mod trade;
 
@@ -20,6 +22,7 @@ pub use hunt::{strike, thanks, Beast, Blow};
 pub use apply::{apply, Book, Done, Note, MAX_OPS};
 pub use op::{item_word, spell_claim, Bond, Op, Strand};
 pub use past::{past, Roots};
+pub use record::record;
 pub use rules::Rules;
 pub use society::{hears, Exchange, Moment, Persona, Situation, Society};
 pub use town::{impression, Rumour, Town};

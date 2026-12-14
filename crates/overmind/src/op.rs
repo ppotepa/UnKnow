@@ -84,7 +84,7 @@ fn skill_word(s: Skill) -> &'static str {
     }
 }
 
-fn act_word(a: Act) -> String {
+pub(crate) fn act_word(a: Act) -> String {
     a.name().replace(' ', "-")
 }
 

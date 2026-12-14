@@ -5,7 +5,7 @@
 use crate::game::Game;
 use kernel::rng::stream;
 use kernel::{draw, PersonId, PlaceId, Unit};
-use overmind::{Deal, Moment, Rules};
+use overmind::{Deal, Moment, Op, Policy, Rules, Situation};
 use world::items::Item as Thing;
 use platform::Key;
 use talk::{Act, Move, Talk, Tone};
@@ -55,6 +55,10 @@ pub struct Conversation {
     pub trade: bool,
     /// The bargain being put together.
     pub deal: Option<Deal>,
+    /// True while the move being composed asks who people listen to.
+    pub town: bool,
+    /// The act the last move was answered with.
+    pub reply: Option<Act>,
 }
 
 /// One row of the menu: what is shown and what it stands for.
@@ -76,6 +80,8 @@ pub enum Pick {
     Bid(u32, bool),
     /// A row that only informs.
     Nothing,
+    /// Ask who people listen to here.
+    Town,
 }
 
 pub fn tone_name(t: Tone) -> &'static str {
@@ -185,16 +191,19 @@ impl Game {
             overheard: Vec::new(),
             trade,
             deal: None,
+            town: false,
+            reply: None,
         });
         self.make_move(Act::Greet, Tone::Plain, None);
     }
 
-    /// People outdoors within five steps of the player who might overhear, with their distance.
+    /// People where the player is, outdoors or in the same room, within five
+    /// steps of the player, who might overhear, with their distance.
     pub fn near_player(&self, except: PersonId) -> Vec<(PersonId, u32)> {
         let here = self.player_tile();
-        (0..self.sim.bodies().len() as u32)
+        (0..self.player.0)
             .map(PersonId)
-            .filter(|&p| p != except && self.sim.bodies()[p.index()].inside.is_none())
+            .filter(|&p| p != except && self.with_player(p))
             .map(|p| (p, self.tile_of(p).steps_to(here)))
             .filter(|&(_, steps)| steps <= 5)
             .collect()
@@ -202,6 +211,9 @@ impl Game {
 
     /// The place nearest to the player, where a talk is said to happen.
     pub fn place_here(&self) -> PlaceId {
+        if let Some(p) = self.room_place() {
+            return p;
+        }
         let here = self.player_tile();
         let places = &self.sim.world().places;
         places.iter().min_by_key(|p| (p.entry.steps_to(here), p.id.0)).map_or(PlaceId(0), |p| p.id)
@@ -243,7 +255,8 @@ impl Game {
             near,
             deal,
         };
-        let Some(ex) = self.soc.exchange(&mut Rules, &mut conv.talk, mv, &mut moment) else {
+        let mut policy = Recorder { names: Names { world: self.sim.world(), player: self.player }, out: self.records.as_mut() };
+        let Some(ex) = self.soc.exchange(&mut policy, &mut conv.talk, mv, &mut moment) else {
             conv.said = "(You already asked that.)".to_string();
             self.conv = Some(conv);
             return false;
@@ -266,6 +279,7 @@ impl Game {
             (Some((act, tone, claim)), None) => self.words(mv.target, mv.actor, act, tone, claim, about_of(&mv)),
             (None, _) => "...".to_string(),
         };
+        conv.reply = ex.reply().map(|r| r.0);
         conv.overheard = ex.heard.iter().map(|(p, _)| *p).collect();
         for &p in &conv.overheard {
             self.marks.retain(|m| m.0 != p);
@@ -351,6 +365,9 @@ impl Game {
         match act {
             Act::Ask | Act::Insist => {
                 items.push(Item { label: "what is new".to_string(), pick: Pick::Topic(None) });
+                if act == Act::Ask {
+                    items.push(Item { label: "who do people heed?".to_string(), pick: Pick::Town });
+                }
                 for p in self.known_people() {
                     if p != who {
                         let claim = Claim::Feels { who, feeling: Feeling::Liking, toward: p };
@@ -464,6 +481,11 @@ impl Game {
                 c.topic = t;
                 c.stage = Stage::Tone;
             }
+            Pick::Town => {
+                c.topic = None;
+                c.town = true;
+                c.stage = Stage::Tone;
+            }
             Pick::Nothing => {}
             Pick::Ware(item, selling) => {
                 let who = c.who;
@@ -489,14 +511,68 @@ impl Game {
                 }
             }
             Pick::Tone(t) => {
-                let (act, topic) = (c.act, c.topic);
+                let (act, topic, town) = (c.act, c.topic, std::mem::take(&mut c.town));
                 if !self.make_move(act, t, topic) {
                     if let Some(c) = self.conv.as_mut() {
                         c.stage = Stage::Group;
                     }
+                } else if town {
+                    self.answer_town();
                 }
             }
         }
+    }
+}
+
+impl Game {
+    /// The player asked who people listen to here. Unless the person turned
+    /// the question away, their line becomes their view of it: the two who
+    /// stand highest, the office holder, and whether they doubt the first.
+    pub fn answer_town(&mut self) {
+        let Some(c) = &self.conv else { return };
+        let who = c.who;
+        if matches!(c.reply, None | Some(Act::Refuse | Act::Dismiss | Act::TakeLeave | Act::Insult | Act::Threaten)) {
+            return;
+        }
+        let ranked: Vec<PersonId> = self.soc.ranked().into_iter().filter(|&p| p != self.player).collect();
+        let Some(&first) = ranked.first() else { return };
+        let heed = phrase::Heed { first, second: ranked.get(1).copied(), office: self.soc.office(), doubt: first != who && self.soc.minds.relation(who, first).trust < 0 };
+        let seed = draw(self.sim.world().params.seed, stream::VOICE, who.0 as u64, 0x4845_4544, self.sim.now().0);
+        let line = phrase::heed(&heed, who, &self.names(), seed);
+        if let Some(c) = self.conv.as_mut() {
+            c.said = "You: Who do people listen to here?".to_string();
+            c.line = line;
+        }
+    }
+}
+
+/// A policy that decides by the rules and writes each decision down as
+/// `overmind::record` gives it, when the session records.
+struct Recorder<'a> {
+    names: Names<'a>,
+    out: Option<&'a mut Vec<String>>,
+}
+
+impl Recorder<'_> {
+    fn write(&mut self, s: &Situation, ops: &[Op]) {
+        let names = &self.names;
+        if let Some(out) = self.out.as_mut() {
+            out.push(overmind::record(s, ops, &|p| names.short(p).to_lowercase()));
+        }
+    }
+}
+
+impl Policy for Recorder<'_> {
+    fn decide(&mut self, s: &Situation) -> Vec<Op> {
+        let ops = Rules.decide(s);
+        self.write(s, &ops);
+        ops
+    }
+
+    fn react(&mut self, s: &Situation, reply: Option<Act>) -> Vec<Op> {
+        let ops = Rules.react(s, reply);
+        self.write(s, &ops);
+        ops
     }
 }
 

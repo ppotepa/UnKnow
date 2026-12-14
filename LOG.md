@@ -2,6 +2,41 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14: demo stage 4: rooms, standing, and a record of every decision
+
+**Built** ([docs/demo-stage4.md](docs/demo-stage4.md)), by two workers at once:
+
+- **Standing is computed** (mid-size model): six rounds of whole-number arithmetic over the web of trust, in which a person's trust counts by their own standing. The generated past is wider: kin and households, years in the town, debts and favours, help and harm between neighbours and workmates. A high-standing teller is believed more, weighs more in the town's mood and can vouch for a stranger; a lie found out lowers standing. One person holds the office and writes the board.
+- **Over 30 seeds** the person on top is a farmer in 11 towns, a carpenter in 4, a stall keeper in 4, an acolyte in 3, a smith in 3, and a clerk, a cook, a host, a keeper and a weaver in one each.
+- **The record** (mid-size model): a situation spells as one line and `overmind::record` gives it followed by the operations chosen. `--record PATH` appends one block for every decision of a run. This is the project's MCL in both directions, and the data a network behind `Policy` will learn from.
+- **Rooms** (the larger model): a door is a target and leads to a room laid out from the place's kind and the seed: shelves and a counter in the store, a bar, a hearth and tables in the tavern, a bench and an anvil in a workshop, an altar and pews in the shrine, beds, a table and a hearth at home. People the simulation holds inside stand at seeded spots and are targets. Only people in the same room overhear. Public places keep hours. Walking into a home uninvited is a deed that whoever is inside witnesses; a home is open to someone its people like.
+- **Standing on screen:** the `--dev` overlay lists the five highest and marks the office holder, and a person can be asked who people listen to.
+- **From stage 3:** squirrels move, health can reach zero (the player wakes at the tavern the next morning, poorer, with the town knowing), and the first blow at the boar no longer succeeds by luck on the demo's seed.
+
+**Checked by the coordinator:** `cargo test --workspace` passes 229 tests with one report-only test ignored; `cargo clippy --workspace` gives no warnings; release size is 468,992 bytes; the record of a scripted talk is the same twice; the real window opens and closes cleanly under the window script; four screenshots were looked at (the store, the tavern at 19:00, a home entered uninvited, the overlay with standing). The workers' code was not read line by line.
+
+**Known flaws:**
+
+- **Nobody has played any of this by hand.** Four stages were checked through scripted keys, tests and still pictures. The owner's play is the first real test.
+- **The office holder is on top in none of the 30 towns.** Office and influence were meant to be separate, but "never" is as artificial as "always". The farmer leads in 37% of towns, close to the 40% limit, probably because farmers are many.
+- **The size is 469 KB** against a target of about 500 KB. The next features need room made first.
+- The spelling of a situation carries standing as an exact number and has no trade. It is checked field by field, not by deciding again from the spelled text.
+- Walking into a home is recorded as an insult, for want of a deed kind of its own. Sleepers stand by their beds. A speech bubble cuts a long line short.
+
+**Cost, measured** as in the entries below:
+
+| | Target | Stage 4 | The demo, stages 1 to 4 |
+|---|---:|---:|---:|
+| Coordinator turns | at most 8 a stage | 6 | 26 |
+| Coordinator | | $1.44 | $5.78 |
+| Workers on the larger model | | $5.21 | $23.04 |
+| Workers on the mid-size model | | $1.10 | $5.27 |
+| Total | | $7.76 | $34.08 |
+| Per 1,000 lines of Rust added | at most $2.50 | $5.50 | |
+| Targets met | | turns yes, cost no | |
+
+The cost target per line was missed in every stage of the demo. The larger worker model is most of it: it reads a great deal of existing code before it adds to it, and its share grows as the game does. The coordinator's own share stayed between one and two dollars a stage.
+
 ## 2026-12-14: demo stage 3: a notice board, and something to solve
 
 **Built** ([docs/demo-stage3.md](docs/demo-stage3.md)), by two workers at once:

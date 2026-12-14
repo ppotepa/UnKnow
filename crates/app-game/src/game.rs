@@ -32,6 +32,10 @@ pub enum Target {
     Board,
     /// A beast of the wild, by its index in `Game::beasts`.
     Beast(usize),
+    /// The door of a building, from outside.
+    Door(PlaceId),
+    /// The door of the room the player is in, from inside.
+    Exit,
 }
 
 /// An action a target offers.
@@ -45,6 +49,10 @@ pub enum Offer {
     Stores,
     Read,
     Strike,
+    Enter,
+    /// Enter a home nobody asked the player into.
+    Intrude,
+    Leave,
 }
 
 impl Offer {
@@ -56,6 +64,9 @@ impl Offer {
             Offer::Stores => "Give your meat to the stores",
             Offer::Read => "Read",
             Offer::Strike => "Strike",
+            Offer::Enter => "Enter",
+            Offer::Intrude => "Enter uninvited",
+            Offer::Leave => "Leave",
         }
     }
 }
@@ -124,6 +135,11 @@ pub struct Game {
     pub toast: Option<(String, u64)>,
     /// Strikes made so far; salts each strike's draws.
     pub strikes: u32,
+    /// The room the player is in, and where they stood outside its door.
+    pub room: Option<crate::room::Room>,
+    pub outside: (i32, i32),
+    /// Every decision made, as `overmind::record` writes it, when recording.
+    pub records: Option<Vec<String>>,
 }
 
 /// Where the player's tension settles when nothing happens.
@@ -202,6 +218,9 @@ impl Game {
             ended: None,
             toast: None,
             strikes: 0,
+            room: None,
+            outside: (0, 0),
+            records: None,
         };
         game.sim.set_player(start);
         game.morning();
@@ -213,13 +232,28 @@ impl Game {
         Pos::new(self.x.div_euclid(self.tile), self.y.div_euclid(self.tile))
     }
 
-    /// Where a person's feet are, in world pixels.
+    /// The tile of the town the player is at: their own outdoors, the door's
+    /// threshold while in a room.
+    pub fn spot(&self) -> Pos {
+        match self.room {
+            Some(_) => Pos::new(self.outside.0.div_euclid(self.tile), self.outside.1.div_euclid(self.tile)),
+            None => self.player_tile(),
+        }
+    }
+
+    /// Where a person's feet are, in world pixels, or in room pixels for one in the player's room.
     pub fn feet(&self, who: PersonId) -> (i32, i32) {
+        if let Some(p) = self.seat(who) {
+            return (p.x * self.tile + self.tile / 2, p.y * self.tile + self.tile * 3 / 4);
+        }
         let body = &self.sim.bodies()[who.index()];
         (body.x * self.tile / 256, body.y * self.tile / 256 + self.tile / 4)
     }
 
     pub fn tile_of(&self, who: PersonId) -> Pos {
+        if let Some(p) = self.seat(who) {
+            return p;
+        }
         let body = &self.sim.bodies()[who.index()];
         Pos::new(body.x.div_euclid(256), body.y.div_euclid(256))
     }
@@ -228,8 +262,19 @@ impl Game {
     /// standing at it, a person, a beast, then a stall or the store door with
     /// its keeper present.
     pub fn target(&self) -> Option<Target> {
-        // The board first when the player stands at it: people crowd the square.
         let here = self.player_tile();
+        if let Some(room) = &self.room {
+            if here == room.door_tile() {
+                return Some(Target::Exit);
+            }
+            return self.nearest().map(Target::Person);
+        }
+        // The board or a door first when the player stands at it: people crowd the square.
+        let door = self.sim.world().places.iter().find(|p| p.indoor && p.entry.steps_to(here) <= 1);
+        let store = |id: PlaceId| if self.sim.world().place(id).kind == PlaceKind::Store { Target::Store(id) } else { Target::Door(id) };
+        if let Some(p) = door.filter(|p| p.entry == here) {
+            return Some(store(p.id));
+        }
         if self.board.at.steps_to(here) <= 1 {
             return Some(Target::Board);
         }
@@ -248,8 +293,7 @@ impl Game {
                 }
             }
         }
-        let store = self.sim.world().places.iter().find(|p| p.kind == PlaceKind::Store && p.entry.steps_to(here) <= 1)?;
-        self.keeper(Target::Store(store.id)).map(|_| Target::Store(store.id))
+        door.map(|p| store(p.id))
     }
 
     /// True for a person whose trade has goods to sell.
@@ -262,7 +306,7 @@ impl Game {
     pub fn keeper(&self, target: Target) -> Option<PersonId> {
         let (spot, place) = match target {
             Target::Person(p) => return Some(p).filter(|&p| self.is_keeper(p)),
-            Target::Board | Target::Beast(_) => return None,
+            Target::Board | Target::Beast(_) | Target::Door(_) | Target::Exit => return None,
             Target::Stall(at) => (at, None),
             Target::Store(id) => (self.sim.world().place(id).entry, Some(id)),
         };
@@ -281,7 +325,11 @@ impl Game {
             Target::Person(_) => vec![Offer::Talk],
             Target::Board => return vec![Offer::Read],
             Target::Beast(_) => return vec![Offer::Strike],
-            _ => vec![Offer::Trade],
+            Target::Exit => return vec![Offer::Leave],
+            Target::Door(id) if self.sim.world().place(id).kind == PlaceKind::Home && !self.invited(id) => return vec![Offer::Intrude],
+            Target::Door(_) => return vec![Offer::Enter],
+            Target::Store(_) if self.keeper(target).is_some() => vec![Offer::Enter, Offer::Trade],
+            _ => vec![Offer::Enter],
         };
         match target {
             Target::Person(_) if meat => list.push(Offer::Give),
@@ -291,15 +339,15 @@ impl Game {
         list
     }
 
-    /// The person outdoors nearest to the player, within reach of a word.
+    /// The person where the player is nearest to them, within reach of a word.
     pub fn nearest(&self) -> Option<PersonId> {
         let reach = self.tile * 2;
         let mut best: Option<(i32, PersonId)> = None;
-        for (i, body) in self.sim.bodies().iter().enumerate() {
-            if body.inside.is_some() {
+        for i in 0..self.player.0 {
+            let who = PersonId(i);
+            if !self.with_player(who) {
                 continue;
             }
-            let who = PersonId(i as u32);
             let (px, py) = self.feet(who);
             let far = (px - self.x).abs().max((py - self.y).abs());
             if far <= reach && best.is_none_or(|(d, _)| far < d) {
@@ -368,7 +416,7 @@ impl Game {
                 }
             }
             Key::Dev2 => self.overlay = !self.overlay,
-            Key::Dev3 => self.sim.shock(ShockKind::Fright, self.player_tile(), Unit::from_percent(80)),
+            Key::Dev3 => self.sim.shock(ShockKind::Fright, self.spot(), Unit::from_percent(80)),
             Key::Dev4 => self.pace = if self.pace == 1 { 60 } else { 1 },
             _ => {}
         }
@@ -404,6 +452,8 @@ impl Game {
                         self.store_meat(id);
                     }
                     (_, Offer::Read) => self.reading = Some(0),
+                    (Target::Store(id) | Target::Door(id), Offer::Enter | Offer::Intrude) => self.enter(id),
+                    (_, Offer::Leave) => self.leave(),
                     (Target::Beast(i), Offer::Strike) => self.strike(i),
                     _ => {}
                 }
@@ -426,11 +476,11 @@ impl Game {
         self.note_happening(h);
         let here = self.player_tile();
         match h {
-            Happening::Talk { a, b, heated } if self.tile_of(a).steps_to(here) <= SIGHT => {
+            Happening::Talk { a, b, heated } if self.with_player(a) && self.tile_of(a).steps_to(here) <= SIGHT => {
                 let feeling = if heated { Feeling::Contempt } else { Feeling::Liking };
                 self.witness(Claim::Feels { who: a, feeling, toward: b });
             }
-            Happening::Incident { kind, at } if at.steps_to(here) <= SIGHT => {
+            Happening::Incident { kind, at } if self.room.is_none() && at.steps_to(here) <= SIGHT => {
                 let place = crate::board::nearest_place(self.sim.world(), at, None);
                 let what = self.incident_code(kind, place);
                 self.witness(Claim::Happened { what, place, day: self.sim.now().day() as u32 });
@@ -462,9 +512,10 @@ impl Game {
         let half = self.tile / 4;
         let top = y - self.tile / 4;
         let map = &self.sim.world().map;
-        [(x - half, top), (x + half - 1, top), (x - half, y - 1), (x + half - 1, y - 1)]
-            .iter()
-            .any(|&(px, py)| !map.walkable(Pos::new(px.div_euclid(self.tile), py.div_euclid(self.tile))))
+        [(x - half, top), (x + half - 1, top), (x - half, y - 1), (x + half - 1, y - 1)].iter().any(|&(px, py)| {
+            let p = Pos::new(px.div_euclid(self.tile), py.div_euclid(self.tile));
+            !self.room.as_ref().map_or_else(|| map.walkable(p), |r| r.walkable(p))
+        })
     }
 
     fn walk(&mut self) {
@@ -498,19 +549,57 @@ impl Game {
     }
 
     fn hears(&self, who: PersonId) -> bool {
-        self.sim.bodies()[who.index()].inside.is_none()
-            && self.tile_of(who).steps_to(self.player_tile()) <= EARSHOT
+        self.with_player(who) && self.tile_of(who).steps_to(self.player_tile()) <= EARSHOT
     }
 
-    fn say(&mut self, who: PersonId, other: Option<PersonId>, occasion: Occasion) {
+    /// True when a bubble over `who` would be heard and would not cover another.
+    fn room_to_speak(&self, who: PersonId) -> bool {
         // Bubbles of people standing together would cover each other, so one speaks at a time.
         let at = self.tile_of(who);
         let crowded = self.bubbles.iter().any(|b| b.who == who || self.tile_of(b.who).steps_to(at) < 6);
-        if !self.hears(who) || self.bubbles.len() >= 4 || crowded {
-            return;
+        self.hears(who) && self.bubbles.len() < 4 && !crowded
+    }
+
+    fn say(&mut self, who: PersonId, other: Option<PersonId>, occasion: Occasion) {
+        if self.room_to_speak(who) {
+            let text = self.line(who, other, occasion);
+            self.bubbles.push(Bubble { who, text, until: self.age + BUBBLE_FRAMES });
         }
-        let text = self.line(who, other, occasion);
-        self.bubbles.push(Bubble { who, text, until: self.age + BUBBLE_FRAMES });
+    }
+
+    /// A bubble with given words.
+    fn say_line(&mut self, who: PersonId, text: String) {
+        if self.room_to_speak(who) {
+            self.bubbles.push(Bubble { who, text, until: self.age + BUBBLE_FRAMES });
+        }
+    }
+
+    /// Two people talk calmly. The one who stands lower speaks first, and greets
+    /// one who stands well above them by name; news from a heeded teller is
+    /// repeated aloud by the listener, naming the teller.
+    fn chat(&mut self, a: PersonId, b: PersonId) {
+        let (sa, sb) = (self.soc.standing_of(a), self.soc.standing_of(b));
+        let (low, high) = if sb < sa { (b, a) } else { (a, b) };
+        let told = self.pass_on(a, b);
+        if let Some(claim) = told.filter(|_| sa >= crate::board::HIGH) {
+            let words = self.repeat(b, a, claim);
+            return self.say_line(b, words);
+        }
+        if sa.abs_diff(sb) >= 25 {
+            let seed = draw(self.sim.world().params.seed, stream::VOICE, low.0 as u64, high.0 as u64, self.sim.now().0);
+            let words = phrase::greet_up(&self.names().short(high), seed);
+            return self.say_line(low, words);
+        }
+        self.say(low, Some(high), Occasion::Chat);
+    }
+
+    /// `who` passes on a claim they were told by `teller`, naming them.
+    fn repeat(&self, who: PersonId, teller: PersonId, claim: Claim) -> String {
+        let sheet = self.soc.people[who.index()].sheet;
+        let frame = phrase::Frame { act: talk::Act::Tell, tone: talk::Tone::Plain, claim: Some(claim), evidence: Some(Evidence::Told), source: Some(teller), confidence: Unit::from_percent(80), about: None };
+        let sp = phrase::Speaker { id: who, wits: sheet.attribute(world::Attribute::Wits), warmth: sheet.attribute(world::Attribute::Warmth), tension: self.sim.tension(who) };
+        let seed = draw(self.sim.world().params.seed, stream::VOICE, who.0 as u64, 0x5245_5045, self.sim.now().0);
+        phrase::say(&frame, &sp, PersonId(u32::MAX), self.sim.now().day() as u32, &self.names(), seed)
     }
 
     /// Advances the session by one frame.
@@ -522,10 +611,11 @@ impl Game {
         }
         let before = self.player_tile();
         self.walk();
-        if self.player_tile() != before {
+        if self.player_tile() != before && self.room.is_none() {
             self.sim.set_player(self.player_tile());
         }
         self.sim.advance(self.pace);
+        crate::room::roam(self);
         self.fade();
         let now = self.sim.now();
         if now.day() > self.board.day && now.hour() >= 6 {
@@ -538,13 +628,8 @@ impl Game {
         for happening in happenings.drain(..) {
             self.learn_from(happening);
             match happening {
-                Happening::Talk { a, b, heated } => {
-                    if !heated {
-                        self.pass_on(a, b);
-                    }
-                    let occasion = if heated { Occasion::Quarrel } else { Occasion::Chat };
-                    self.say(a, Some(b), occasion);
-                }
+                Happening::Talk { a, b, heated: true } => self.say(a, Some(b), Occasion::Quarrel),
+                Happening::Talk { a, b, heated: false } => self.chat(a, b),
                 Happening::Startle { who } => self.say(who, None, Occasion::Startled),
                 // People's reactions to an incident arrive as their own happenings.
                 Happening::News { from, to } => self.say(from, Some(to), Occasion::Rumour),
@@ -609,6 +694,7 @@ impl Game {
             h.i32(b.at.x).i32(b.at.y).u8(b.alive as u8);
         }
         h.u32(self.strikes).u32(self.ended.unwrap_or(u32::MAX)).u8(self.carrying.is_some() as u8);
+        h.u32(self.room_place().map_or(u32::MAX, |p| p.0));
         h.finish()
     }
 }

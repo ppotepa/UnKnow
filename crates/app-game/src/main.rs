@@ -5,10 +5,14 @@ mod beasts;
 mod board;
 mod converse;
 mod game;
+mod interior;
 mod shop;
 mod shot;
 #[cfg(test)]
 mod stage3;
+#[cfg(test)]
+mod stage4;
+mod room;
 mod things;
 mod view;
 mod wild;
@@ -48,8 +52,10 @@ struct Options {
     keys: String,
     /// Entries on the notice board.
     board: usize,
-    /// Where the player starts instead of the square: "lair", "board" or "x,y" in tiles.
+    /// Where the player starts instead of the square: "lair", "board", a kind of building or "x,y" in tiles.
     at: String,
+    /// Append the record of every decision made to this file.
+    record: Option<String>,
 }
 
 fn options() -> Options {
@@ -68,6 +74,7 @@ fn options() -> Options {
         keys: String::new(),
         board: board::DEFAULT_SIZE,
         at: String::new(),
+        record: None,
     };
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -94,6 +101,7 @@ fn options() -> Options {
             "--shot" => o.shot = Some(args[i + 1].clone()),
             "--keys" => o.keys = args[i + 1].clone(),
             "--at" => o.at = args[i + 1].clone(),
+            "--record" => o.record = Some(args[i + 1].clone()),
             "--board" => o.board = (value as usize).clamp(1, board::MAX_SIZE),
             _ => {}
         }
@@ -153,7 +161,23 @@ fn session(o: &Options) -> Game {
     game.sim.advance(NOON + o.warp * 60);
     game.place_player(&o.at);
     game.overlay = o.dev;
+    if o.record.is_some() {
+        game.records = Some(Vec::new());
+    }
     game
+}
+
+/// Appends the decisions recorded since the last call to the record file.
+fn keep_records(game: &mut Game, path: &Option<String>) {
+    use std::io::Write;
+    let (Some(path), Some(list)) = (path, game.records.as_mut()) else { return };
+    if list.is_empty() {
+        return;
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ = f.write_all(list.concat().as_bytes());
+    }
+    list.clear();
 }
 
 /// Turns "Z,Down,Right:30,Wait:60" into keys, each held for a number of frames.
@@ -235,6 +259,7 @@ fn shoot(o: &Options, path: &str) -> bool {
     }
     feed(&mut game, &o.keys);
     print_log(&mut game, o.dev);
+    keep_records(&mut game, &o.record);
     view::game(&mut Canvas::new(&mut frame), &game);
     // Beside the image, the numbers a reader of the image is not shown.
     let mood = game.sim.mood();
@@ -276,6 +301,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
         }
         game.step();
         print_log(&mut game, o.dev);
+        keep_records(&mut game, &o.record);
         view::game(&mut Canvas::new(&mut frame), &game);
         window.present(&frame);
         if let Some(sink) = sound.as_deref_mut() {
@@ -306,7 +332,7 @@ mod tests {
 
     /// A session from keys alone: walk to the board, read two entries, walk on, wait.
     fn keyed() -> u64 {
-        let o = Options { seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false, keys: String::new(), board: 8, at: String::new() };
+        let o = Options { seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false, keys: String::new(), board: 8, at: String::new(), record: None };
         let mut g = session(&o);
         let at = g.board.at;
         g.x = at.x * g.tile + g.tile / 2;

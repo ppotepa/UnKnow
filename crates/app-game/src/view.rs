@@ -106,13 +106,20 @@ pub fn game(c: &mut Canvas, g: &Game) {
     }
     let t = g.tile;
     let world = g.sim.world();
-    // The camera keeps the player in the middle of the screen.
-    let (cam_x, cam_y) = (g.x - W / 2, g.y - H / 2 - t / 4);
-    let (first_x, first_y) = (cam_x.div_euclid(t), cam_y.div_euclid(t));
-    for ty in first_y..=first_y + H / t + 1 {
-        for tx in first_x..=first_x + W / t + 1 {
-            let variant = draw(world.params.seed, stream::TERRAIN, tx as i64 as u64, ty as i64 as u64, 0) as u32;
-            tiles::tile(c, tx * t - cam_x, ty * t - cam_y, t, art(world.map.get(Pos::new(tx, ty))), variant, g.age);
+    // The camera keeps the player in the middle of the screen, or shows the whole room.
+    let (cam_x, cam_y) = match &g.room {
+        Some(r) => crate::interior::camera(r, g.x, g.y, t),
+        None => (g.x - W / 2, g.y - H / 2 - t / 4),
+    };
+    if let Some(r) = &g.room {
+        crate::interior::room(c, r, (cam_x, cam_y), t);
+    } else {
+        let (first_x, first_y) = (cam_x.div_euclid(t), cam_y.div_euclid(t));
+        for ty in first_y..=first_y + H / t + 1 {
+            for tx in first_x..=first_x + W / t + 1 {
+                let variant = draw(world.params.seed, stream::TERRAIN, tx as i64 as u64, ty as i64 as u64, 0) as u32;
+                tiles::tile(c, tx * t - cam_x, ty * t - cam_y, t, art(world.map.get(Pos::new(tx, ty))), variant, g.age);
+            }
         }
     }
 
@@ -124,17 +131,18 @@ pub fn game(c: &mut Canvas, g: &Game) {
     };
     let mut actors: Vec<Actor> = Vec::new();
     for (i, body) in g.sim.bodies().iter().enumerate() {
-        if body.inside.is_some() {
+        let who = PersonId(i as u32);
+        if !g.with_player(who) {
             continue;
         }
-        let who = PersonId(i as u32);
         let (x, y) = g.feet(who);
         if x < cam_x - t || x > cam_x + W + t || y < cam_y - t || y > cam_y + H + 2 * t {
             continue;
         }
         let look = world.person(who).look;
         let expression = g.sim.tension(who).expression();
-        let figure = figure(look, body.facing, face(expression), if body.moving { step } else { 0 });
+        let (turn, walking) = if g.room.is_some() { (sim::Facing::Down, false) } else { (body.facing, body.moving) };
+        let figure = figure(look, turn, face(expression), if walking { step } else { 0 });
         let heard = g.marks.iter().any(|m| m.0 == who);
         actors.push((y, x, figure, if heard { Some(&EAR) } else { mark(expression) }, if heard { pal::ACCENT } else { pal::INK }));
     }
@@ -142,26 +150,27 @@ pub fn game(c: &mut Canvas, g: &Game) {
     actors.push((g.y, g.x, figure(g.look, g.facing, Face::Neutral, stride), None, pal::INK));
     actors.sort_by_key(|a| (a.0, a.1));
     let u = t / 16;
-    match target {
+    let at = match target {
         Some(Target::Person(who)) => {
             let (x, y) = g.feet(who);
             ring(c, x - cam_x, y - cam_y, u);
+            None
         }
-        Some(Target::Stall(at)) => ring(c, at.x * t + t / 2 - cam_x, at.y * t + t - cam_y, u),
-        Some(Target::Store(id)) => {
-            let at = world.place(id).entry;
-            ring(c, at.x * t + t / 2 - cam_x, at.y * t + t - cam_y, u);
-        }
-        Some(Target::Board) => ring(c, g.board.at.x * t + t / 2 - cam_x, g.board.at.y * t + t - cam_y, u),
-        Some(Target::Beast(i)) => {
-            let at = g.beasts[i].at;
-            ring(c, at.x * t + t / 2 - cam_x, at.y * t + t - cam_y, u);
-        }
-        None => {}
+        Some(Target::Stall(at)) => Some(at),
+        Some(Target::Store(id) | Target::Door(id)) => Some(world.place(id).entry),
+        Some(Target::Board) => Some(g.board.at),
+        Some(Target::Beast(i)) => Some(g.beasts[i].at),
+        Some(Target::Exit) => g.room.as_ref().map(|r| r.door_tile()),
+        None => None,
+    };
+    if let Some(at) = at {
+        ring(c, at.x * t + t / 2 - cam_x, at.y * t + t - cam_y, u);
     }
-    crate::beasts::board_post(c, g.board.at.x * t - cam_x, g.board.at.y * t - cam_y, t);
-    for b in g.beasts.iter().filter(|b| b.alive) {
-        crate::beasts::beast(c, b.beast, b.at.x * t - cam_x, b.at.y * t - cam_y, t, g.age);
+    if g.room.is_none() {
+        crate::beasts::board_post(c, g.board.at.x * t - cam_x, g.board.at.y * t - cam_y, t);
+        for b in g.beasts.iter().filter(|b| b.alive) {
+            crate::beasts::beast(c, b.beast, b.at.x * t - cam_x, b.at.y * t - cam_y, t, g.age);
+        }
     }
     for (y, x, f, sign, ink) in &actors {
         sprite::person(c, x - cam_x, y - cam_y, u, f);
@@ -173,7 +182,7 @@ pub fn game(c: &mut Canvas, g: &Game) {
         }
     }
 
-    if g.overlay {
+    if g.overlay && g.room.is_none() {
         counts(c, g, cam_x, cam_y);
     }
 
@@ -181,7 +190,7 @@ pub fn game(c: &mut Canvas, g: &Game) {
         let (x, y) = g.feet(b.who);
         // A speaker who went indoors or walked off the screen takes the bubble along.
         let seen = (0..W).contains(&(x - cam_x)) && (0..H + t).contains(&(y - cam_y));
-        if seen && g.sim.bodies()[b.who.index()].inside.is_none() {
+        if seen && g.with_player(b.who) {
             ui::bubble(c, x - cam_x, y - cam_y - t * 23 / 16, &b.text);
         }
     }
@@ -204,9 +213,10 @@ pub fn game(c: &mut Canvas, g: &Game) {
 
 fn header(c: &mut Canvas, g: &Game) {
     let now = g.sim.now();
+    let world = g.sim.world();
     let text = format!(
         "{}   day {}  {:02}:{:02}   health {}{}",
-        g.sim.world().name,
+        g.room_place().map_or(&world.name, |p| &world.place(p).name),
         now.day() + 1,
         now.hour(),
         now.minute(),
@@ -286,6 +296,26 @@ fn overlay(c: &mut Canvas, g: &Game) {
     }
     c.text(x + 8, y + 180, "F1 palette  F2 overlay", pal::INK, 1);
     c.text(x + 8, y + 192, "F3 fright   F4 fast", pal::INK, 1);
+    standing(c, g, x, y + 212, w);
+}
+
+/// The five who stand highest, with their standing, and who holds the office:
+/// a star by their name, or a line of its own when they are not among the five.
+fn standing(c: &mut Canvas, g: &Game, x: i32, y: i32, w: i32) {
+    let office = g.soc.office();
+    let top: Vec<PersonId> = g.soc.ranked().into_iter().filter(|&p| p != g.player).take(5).collect();
+    let extra = office.filter(|o| !top.contains(o));
+    ui::panel(c, x, y, w, 26 + (top.len() + extra.is_some() as usize) as i32 * 12);
+    c.text(x + 8, y + 6, "standing     * office", pal::INK, 1);
+    for (i, &p) in top.iter().chain(extra.iter()).enumerate() {
+        let person = g.sim.world().person(p);
+        let first = person.name.split(' ').next().unwrap_or("");
+        let row = format!("{}{} {}", if Some(p) == office { "*" } else { " " }, first, person.trade);
+        let ry = y + 20 + i as i32 * 12;
+        c.text(x + 8, ry, &row.chars().take(19).collect::<String>(), pal::INK, 1);
+        let n = g.soc.standing_of(p).to_string();
+        c.text(x + w - 10 - c.text_width(&n, 1), ry, &n, pal::INK, 1);
+    }
 }
 
 /// The sign over an overhearer: an ear, drawn in the accent colour.

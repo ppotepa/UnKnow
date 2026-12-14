@@ -3,7 +3,7 @@
 
 use crate::apply::{apply, Book, Done, Note};
 use crate::op::Op;
-use crate::past::{past, Roots};
+use crate::past::{past, web, Roots};
 use crate::town::{impression, Town};
 use crate::trade::Deal;
 use crate::Policy;
@@ -59,6 +59,8 @@ pub struct Situation {
     pub stock: u16,
     pub wants: bool,
     pub purse: u32,
+    /// How high the speaker stands in the town, 0 to 100.
+    pub rank: u8,
 }
 
 /// What the engine tells the Overmind about the moment of one exchange.
@@ -87,6 +89,9 @@ pub struct Exchange {
     pub own: Vec<Done>,
     /// True when the talk is over.
     pub ended: bool,
+    /// Every decision of the exchange as `record` wants it: the listener, each
+    /// overhearer, then the speaker, with the operations chosen.
+    pub log: Vec<(Situation, Vec<Op>)>,
 }
 
 impl Exchange {
@@ -141,6 +146,9 @@ impl Society {
         let mut s = Society::new(people);
         let roots: Vec<Roots> = world.people.iter().map(|p| Roots { home: p.home, work: p.work }).collect();
         past(&roots, &mut s.minds, world.params.seed, now);
+        let trades: Vec<&str> = world.people.iter().map(|p| p.trade.as_str()).collect();
+        let temps: Vec<Temperament> = world.people.iter().map(|p| p.temperament).collect();
+        web(&roots, &trades, &temps, &mut s.minds, world.params.seed, now);
         s.town = Town::gather(&s.minds, s.people.len());
         for (i, p) in world.people.iter().enumerate() {
             let held = &mut s.goods[i];
@@ -237,6 +245,7 @@ impl Society {
             stock: item.map_or(0, |i| held.count(i)),
             wants: item.is_some_and(|i| wanted_by(&self.trades[me.index()], i)),
             purse: held.coins,
+            rank: self.standing_of(mv.actor),
         }
     }
 
@@ -272,12 +281,13 @@ impl Society {
 
         let mut s = self.situation(mv.target, mv, reading, weight, outcome, m);
         s.earshot = earshot.clone();
-        let done = self.decide_and_apply(policy, &s, m);
+        let mut log = Vec::new();
+        let done = self.decide_and_apply(policy, &s, m, &mut log);
         let mut heard = Vec::new();
         for &p in &earshot {
             let mut o = self.situation(p, mv, reading, weight, outcome, m);
             o.earshot = earshot.clone();
-            heard.push((p, self.decide_and_apply(policy, &o, m)));
+            heard.push((p, self.decide_and_apply(policy, &o, m, &mut log)));
         }
         let mut own = self.situation(mv.actor, mv, reading, weight, outcome, m);
         own.overheard = false;
@@ -286,11 +296,13 @@ impl Society {
             _ => None,
         });
         let ops = policy.react(&own, reply);
-        let own = apply(&ops, &own, &mut self.book(m.tension), m.now);
+        let done_own = apply(&ops, &own, &mut self.book(m.tension), m.now);
+        log.push((own, ops));
+        let own = done_own;
         let changed = done.iter().any(|d| d.changed());
         talk.note(&mv, outcome, changed);
         let ended = talk.over() || done.iter().any(|d| d.op == Op::End && d.note != Note::Dropped);
-        Some(Exchange { outcome, done, heard, own, ended })
+        Some(Exchange { outcome, done, heard, own, ended, log })
     }
 
     /// Carries out operations a person decides alone, outside any talk, such as using an item.
@@ -300,9 +312,11 @@ impl Society {
         apply(ops, &s, &mut self.book(m.tension), m.now)
     }
 
-    fn decide_and_apply(&mut self, policy: &mut dyn Policy, s: &Situation, m: &mut Moment) -> Vec<Done> {
+    fn decide_and_apply(&mut self, policy: &mut dyn Policy, s: &Situation, m: &mut Moment, log: &mut Vec<(Situation, Vec<Op>)>) -> Vec<Done> {
         let ops = policy.decide(s);
-        apply(&ops, s, &mut self.book(m.tension), m.now)
+        let done = apply(&ops, s, &mut self.book(m.tension), m.now);
+        log.push((s.clone(), ops));
+        done
     }
 
     fn sense(&self, p: PersonId) -> u8 {

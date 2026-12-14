@@ -254,6 +254,14 @@ impl Game {
         Some(Notice::Hours { place: store.id, open: (r[first].minute / 60) as u8, close: close.div_ceil(60) as u8 })
     }
 
+    /// The opening hours of a store, as its board entry gives them.
+    pub(crate) fn store_hours(&self, place: PlaceId) -> Option<(u8, u8)> {
+        match self.hours(PlaceKind::Store)? {
+            Notice::Hours { place: p, open, close } if p == place => Some((open, close)),
+            _ => None,
+        }
+    }
+
     /// Sets how many entries the board holds and writes it again.
     pub fn resize_board(&mut self, size: usize) {
         self.board.size = size.clamp(1, MAX_SIZE);
@@ -334,13 +342,18 @@ impl Game {
 
     /// One person passes on to another the freshest deed they learned in the
     /// last day that the other does not hold: how news of a deed spreads.
-    pub(crate) fn pass_on(&mut self, a: PersonId, b: PersonId) {
+    /// `a` passes fresh news of a deed to `b`. A high-standing teller's news is
+    /// passed on further. Returns what was told.
+    pub(crate) fn pass_on(&mut self, a: PersonId, b: PersonId) -> Option<Claim> {
         let now = self.sim.now();
-        let fresh = |bel: &Belief| matches!(bel.claim, Claim::Did { .. }) && now.since(bel.acquired) <= GameTime::DAY && bel.hops < 3;
-        let news = self.soc.minds.beliefs(a).iter().filter(|bel| fresh(bel) && self.soc.minds.holds(b, &bel.claim).is_none()).max_by_key(|bel| (bel.acquired, bel.claim)).map(|bel| bel.claim);
-        if let Some(claim) = news {
-            self.soc.minds.tell(a, b, claim, now);
-            self.soc.town.add(claim, 3);
-        }
+        let hops = 3 + (self.soc.standing_of(a) >= HIGH) as u8 * 2;
+        let fresh = |bel: &Belief| matches!(bel.claim, Claim::Did { .. }) && now.since(bel.acquired) <= GameTime::DAY && bel.hops < hops;
+        let news = self.soc.minds.beliefs(a).iter().filter(|bel| fresh(bel) && self.soc.minds.holds(b, &bel.claim).is_none()).max_by_key(|bel| (bel.acquired, bel.claim)).map(|bel| bel.claim)?;
+        self.soc.minds.tell(a, b, news, now);
+        self.soc.town.add(news, 3);
+        Some(news)
     }
 }
+
+/// Standing from which a person is heeded: their news travels further and is repeated aloud.
+pub const HIGH: u8 = 60;

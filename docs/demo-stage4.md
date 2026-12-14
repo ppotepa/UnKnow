@@ -1,0 +1,25 @@
+# Demo, stage 4: rooms, standing, and a record of every decision
+
+Stages 1 to 3 gave a town, talk, trade, a trouble and a board. This stage lets the player go indoors, makes the town's hierarchy something that follows from its people, and writes down what every mind was given and what it returned. The rules for all packets in [demo-stage1.md](demo-stage1.md) apply unchanged, with these build folders: `target-R`, `target-M`.
+
+**Cost target:** at most 8 coordinator turns; measured at the commit.
+
+## Packet M, standing and the record: `crates/overmind`
+
+- **Standing is computed, never stored as a rank.** It follows from the web of one-sided relations: a person stands high when many people trust them, weighted by how high those people stand themselves. Whole numbers only, a fixed number of rounds, the same result for the same state.
+- **A trade gives opportunity, not rank.** Widen the generated past so that the web has something to say: kinship and households, years lived in the town, debts and favours, help and harm between neighbours and workmates, each drawn from the seed and shaped by temperament. A keeper meets many people and a miller is depended on, which makes high standing likelier and settles nothing.
+- **Office and influence are separate.** The town has one office holder (the warden or the nearest trade to it), who writes the board. Who people actually listen to is whoever stands highest, and it may be someone else.
+- **Standing acts:** what a high-standing person tells is believed more and repeated more; their tension weighs more in the town's talk; they can vouch for a stranger, which raises others' trust in that stranger.
+- **Standing moves in play:** being found out in a lie, or a deed the town comes to know, shifts trust and with it standing.
+- **The record.** `Situation` gets a one-line spelling, as the operations have. For example `SIT edda farmer tension:high trust(you):-4 standing(you):low move:tell did(you hunt boar p4 d61) mood:uneasy earshot:2`. `overmind::record(situation, ops) -> String` gives one block of text: the situation, then the operations chosen. This is the project's MCL: what a mind is given and what it returns. It is also the training data for the network that will later stand behind `Policy`, so it must hold everything `Rules` reads and nothing else.
+- Public interface to offer, with these names: `standing(&self, who: PersonId) -> u8` (0 to 100) and `ranked(&self) -> Vec<PersonId>` on the society, `office(&self) -> Option<PersonId>`, `Situation::spell(&self, names) -> String`, `record(...)`.
+- Tests: over seeds 1 to 30 on small towns the highest-standing person's trade takes at least 5 different values and no trade is on top in more than 40% of towns; the office holder is not the highest in at least a quarter of towns; the same seed gives the same ranking; a lie found out lowers the liar's standing; a vouch raises trust in the stranger; a high-standing teller is believed more than a low-standing one for the same claim; every field `Rules` reads appears in the spelling (check by deciding from a situation rebuilt from its own spelling, or by a test that fails when a field is added without a spelling).
+
+## Packet R, rooms and what the player can see: `crates/app-game`, `crates/phrase`
+
+- **Doors lead inside.** A door is a target: Z enters. Indoors is a small room drawn on its own screen, laid out from the place's kind and the seed (a counter and shelves in the store, tables in the tavern, a bench in a workshop, beds and a table at home). The people the simulation holds inside that place stand or sit at seeded spots in the room, and are targets as outdoors. Z at the room's door leaves. Only people in the same room can overhear.
+- **A home is not open to a stranger.** Entering someone's home uninvited is a deed that the people inside witness. A door of a public place (store, tavern, shrine, workshop) is open in its hours and closed outside them.
+- **Standing can be seen without numbers:** who greets whom first, whose line others repeat, and an answer to the question "who do people listen to here?" (an Ask with the town as its topic). In `--dev` the overlay lists the five highest by standing and marks the office holder. Use packet M's interface; it appears while you work.
+- **`--record PATH`** appends `overmind::record(...)` for every decision made during the run.
+- **From stage 3:** squirrels move about their clearing; health can reach zero, and then the player wakes at the tavern the next morning, poorer and with the town knowing; the demo starts with the boar hunt at honest odds (a blow that fails more often than not with bare hands).
+- Tests: entering the store shows its keeper as a target and a purchase works indoors; a talk indoors is not overheard by someone on the square; entering a home uninvited leaves a belief with whoever is inside; the record of a scripted talk is the same twice. Look at your own screenshots: a store interior, a tavern in the evening, a home, the `--dev` overlay with standing.

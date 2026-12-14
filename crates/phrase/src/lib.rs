@@ -573,6 +573,43 @@ pub fn say_trade(act: Act, tone: Tone, thing: &Thing, speaker: &Speaker, seed: u
     dress(ss, (opened, closed), tone, lv)
 }
 
+/// A greeting by name to someone who stands higher than the speaker.
+pub fn greet_up(to: &str, seed: u64) -> String {
+    const UP: [&str; 4] = ["Good day to you, {n}.", "Well met, {n}. I hope you keep well.", "{n}! A good day to you.", "Your health, {n}."];
+    UP[draw_below(seed, stream::VOICE, 0x4752_4545, 0, 0, 4) as usize].replace("{n}", to)
+}
+
+/// Who people listen to, as one person sees it: the first and second by
+/// standing, who holds the office, and whether the speaker doubts the first.
+pub struct Heed {
+    pub first: PersonId,
+    pub second: Option<PersonId>,
+    pub office: Option<PersonId>,
+    pub doubt: bool,
+}
+
+/// The answer to "who do people listen to here?" from `speaker`.
+pub fn heed(h: &Heed, speaker: PersonId, names: &dyn Names, seed: u64) -> String {
+    let n = |p: PersonId| if p == speaker { "me".to_string() } else { names.person(p).to_string() };
+    let k = draw_below(seed, stream::VOICE, 0x4845_4544, 0, 0, 2) as usize;
+    let mut out = match (h.first == speaker, h.second) {
+        (true, Some(b)) => format!("{} Folk here come to me, mostly; after me, to {}.", ["Well,", "If I may say so,"][k], n(b)),
+        (true, None) => "Folk here come to me, mostly.".to_string(),
+        (false, Some(b)) => [format!("Most here listen to {}, and after that to {}.", n(h.first), n(b)), format!("Ask anyone: {} has the town's ear, then {}.", n(h.first), n(b))][k].clone(),
+        (false, None) => format!("Most here listen to {}.", n(h.first)),
+    };
+    match h.office {
+        Some(o) if o == h.first => out.push_str([" The office is theirs as well.", " The office is mine as well."][(o == speaker) as usize]),
+        Some(o) if o == speaker => out.push_str(" I hold the office, but that is not the same thing."),
+        Some(o) => out.push_str(&format!(" {} holds the office, but that is not the same thing.", n(o))),
+        None => {}
+    }
+    if h.doubt {
+        out.push_str(" Not that I would.");
+    }
+    out
+}
+
 /// One entry of a notice board, as facts. `notice` words it. The board speaks
 /// to nobody in particular: every person is named, none is "I" or "you".
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -651,6 +688,18 @@ mod tests {
     fn did(who: u32, to: Option<u32>) -> Claim { Claim::Did { who: PersonId(who), what: DeedKind::Theft, to: to.map(PersonId), place: PlaceId(0), day: 8 } }
     fn fr(act: Act, claim: Option<Claim>) -> Frame {
         Frame { act, tone: Tone::Plain, claim, evidence: Some(Evidence::Witnessed), source: None, confidence: Unit::ONE, about: Some(PersonId(3)) }
+    }
+
+    #[test]
+    fn the_town_question_names_who_is_heeded_and_the_office() {
+        let h = Heed { first: PersonId(2), second: Some(PersonId(3)), office: Some(PersonId(4)), doubt: true };
+        for seed in 0..4 {
+            let s = heed(&h, PersonId(1), &N, seed);
+            assert!(s.contains("Edda") && s.contains("Boris") && s.contains("Mira holds the office") && s.ends_with("Not that I would."), "{s}");
+        }
+        let me = heed(&Heed { first: PersonId(1), second: None, office: Some(PersonId(1)), doubt: false }, PersonId(1), &N, 0);
+        assert_eq!(me, "Folk here come to me, mostly. The office is mine as well.");
+        assert!(greet_up("Edda", 3).contains("Edda"));
     }
 
     #[test]
