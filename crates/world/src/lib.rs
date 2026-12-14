@@ -370,6 +370,7 @@ mod tests {
     }
 }
 
+pub mod items;
 pub mod sheet;
 pub mod social;
 pub use sheet::{Attribute, Sheet, Skill};

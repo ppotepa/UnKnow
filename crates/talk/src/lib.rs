@@ -252,19 +252,20 @@ pub fn weigh(mv: &Move, reading: &Reading, speaker: &Sheet, speaker_tension: Ten
     let pulled = reading.levers.iter().flatten().count() as u32;
 
     // Power: skill per lever (Guile for a lie), specificity, and fit scaled by Read.
+    // A second lever, the tone's, adds a third of what the first does.
     let mut power = 0;
-    for lever in reading.levers.iter().flatten() {
+    for (i, lever) in reading.levers.iter().flatten().enumerate() {
         let skill = if reading.honest { eff(lever.skill()) } else { eff(Skill::Guile) };
-        power += skill + lever.fit(&standing.temperament) * (20 + read_skill) / 200;
+        power += (skill + lever.fit(&standing.temperament) * (20 + read_skill) / 200) / (1 + 2 * i as u32);
     }
     if !reading.honest && pulled == 0 {
         power += eff(Skill::Guile);
     }
-    let per_point = if reading.honest { 4 + eff(Skill::Speak) / 10 } else { 4 };
+    let per_point = if reading.honest { 6 + eff(Skill::Speak) / 8 } else { 4 };
     power += reading.specificity as u32 * per_point;
 
     // Resistance: distance, distrust, suspicion, tension, mood, pushing, contradiction.
-    let mut resistance = 10 + scaled(standing.relation.distance(), 60);
+    let mut resistance = 10 + scaled(standing.relation.distance(), 50);
     resistance += (-(standing.relation.trust as i32)).max(0) as u32 * 40 / 100;
     resistance += scaled(standing.tension.suspicion, 40) + scaled(standing.tension.level(), 30);
     resistance += scaled(standing.mood, 30) + standing.pushed as u32 * 15;

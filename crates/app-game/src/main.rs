@@ -3,7 +3,9 @@
 
 mod converse;
 mod game;
+mod shop;
 mod shot;
+mod things;
 mod view;
 
 use audio::Synth;
@@ -158,6 +160,7 @@ fn parse_keys(spec: &str) -> Vec<(Option<Key>, u32)> {
             "f2" => Some(Key::Dev2),
             "f3" => Some(Key::Dev3),
             "f4" => Some(Key::Dev4),
+            "tab" | "menu" => Some(Key::Menu),
             "wait" => None,
             _ => continue,
         };

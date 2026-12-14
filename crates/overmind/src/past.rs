@@ -41,7 +41,9 @@ pub fn past(roots: &[Roots], minds: &mut Minds, seed: u64, now: GameTime) -> Vec
         let to = (who + 1 + roll(seed, k, 2, 0, n as u32 - 1) as usize) % n;
         let what = KINDS[roll(seed, k, 3, 0, KINDS.len() as u32) as usize];
         let place = roots[who].work;
-        let deed = Deed { who: PersonId(who as u32), what, to: Some(PersonId(to as u32)), place, at: Pos::default(), day: now.day() as u32 };
+        // Between one and forty-five days before today, as far as the calendar reaches back.
+        let day = (now.day() as u32).saturating_sub(1 + roll(seed, k, 13, 0, 45) as u32);
+        let deed = Deed { who: PersonId(who as u32), what, to: Some(PersonId(to as u32)), place, at: Pos::default(), day };
         spread(&deed, roots, minds, seed, k, now);
         deeds.push(deed);
     }
@@ -75,7 +77,8 @@ fn feelings(roots: &[Roots], minds: &mut Minds, seed: u64) {
 fn spread(deed: &Deed, roots: &[Roots], minds: &mut Minds, seed: u64, k: u64, now: GameTime) {
     let n = roots.len() as u32;
     let claim = deed.claim();
-    let own = Belief { claim, confidence: Unit::ONE, evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now };
+    let then = GameTime(deed.day as u64 * GameTime::DAY + 12 * GameTime::HOUR).min(now);
+    let own = Belief { claim, confidence: Unit::ONE, evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: then };
     let (who, to) = (deed.who, deed.to.unwrap_or(deed.who));
     minds.learn(who, own);
     minds.learn(to, own);

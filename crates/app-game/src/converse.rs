@@ -5,7 +5,8 @@
 use crate::game::Game;
 use kernel::rng::stream;
 use kernel::{draw, PersonId, PlaceId, Unit};
-use overmind::{Moment, Rules};
+use overmind::{Deal, Moment, Rules};
+use world::items::Item as Thing;
 use platform::Key;
 use talk::{Act, Move, Talk, Tone};
 use world::{Attribute, Claim, DeedKind, Feeling, Tension, World};
@@ -19,6 +20,10 @@ pub enum Stage {
     Tone,
     /// The talk ended; the next key closes it.
     Over,
+    /// Trade: the keeper's wares and the player's things to sell.
+    Wares,
+    /// Trade: how much to pay or ask.
+    Bid,
 }
 
 /// The five rows of the player's menu and the acts under each.
@@ -46,6 +51,10 @@ pub struct Conversation {
     pub line: String,
     /// Who overheard the last exchange.
     pub overheard: Vec<PersonId>,
+    /// True for a trade rather than a talk.
+    pub trade: bool,
+    /// The bargain being put together.
+    pub deal: Option<Deal>,
 }
 
 /// One row of the menu: what is shown and what it stands for.
@@ -61,6 +70,12 @@ pub enum Pick {
     Topic(Option<Claim>),
     Tone(Tone),
     Close,
+    /// An item to buy (false) or sell (true).
+    Ware(Thing, bool),
+    /// A sum of coins; true when it is a haggle that wants a tone.
+    Bid(u32, bool),
+    /// A row that only informs.
+    Nothing,
 }
 
 pub fn tone_name(t: Tone) -> &'static str {
@@ -146,6 +161,15 @@ impl Game {
 
     /// Opens a talk with a person: the player greets them and they answer.
     pub fn begin_talk(&mut self, who: PersonId) {
+        self.open(who, false);
+    }
+
+    /// Opens a trade with a keeper: a greeting first, then the wares.
+    pub fn begin_trade(&mut self, who: PersonId) {
+        self.open(who, true);
+    }
+
+    fn open(&mut self, who: PersonId, trade: bool) {
         self.held = [false; 4];
         self.conv = Some(Conversation {
             who,
@@ -158,6 +182,8 @@ impl Game {
             said: String::new(),
             line: String::new(),
             overheard: Vec::new(),
+            trade,
+            deal: None,
         });
         self.make_move(Act::Greet, Tone::Plain, None);
     }
@@ -184,11 +210,18 @@ impl Game {
     pub fn make_move(&mut self, act: Act, tone: Tone, topic: Option<Claim>) -> bool {
         let Some(who) = self.conv.as_ref().map(|c| c.who) else { return false };
         let near = self.near_player(who);
-        self.exchange_with(Move { actor: self.player, target: who, act, tone, topic }, &near)
+        self.exchange_with(Move { actor: self.player, target: who, act, tone, topic }, &near, None)
+    }
+
+    /// The player puts a bargain to the keeper of the open trade.
+    pub fn make_offer(&mut self, deal: Deal, tone: Tone) -> bool {
+        let Some(who) = self.conv.as_ref().map(|c| c.who) else { return false };
+        let near = self.near_player(who);
+        self.exchange_with(Move { actor: self.player, target: who, act: Act::Offer, tone, topic: None }, &near, Some(deal))
     }
 
     /// One exchange with a given set of people near. Tension moves back into the simulation.
-    pub fn exchange_with(&mut self, mv: Move, near: &[(PersonId, u32)]) -> bool {
+    pub fn exchange_with(&mut self, mv: Move, near: &[(PersonId, u32)], deal: Option<Deal>) -> bool {
         let Some(mut conv) = self.conv.take() else { return false };
         let n = self.sim.bodies().len();
         let mut tension: Vec<Tension> = (0..n as u32).map(|i| self.sim.tension(PersonId(i))).collect();
@@ -201,6 +234,7 @@ impl Game {
             place: self.place_here(),
             tension: &mut tension,
             near,
+            deal,
         };
         let Some(ex) = self.soc.exchange(&mut Rules, &mut conv.talk, mv, &mut moment) else {
             conv.said = "(You already asked that.)".to_string();
@@ -214,17 +248,27 @@ impl Game {
         }
         self.player_tension = tension[n];
         self.record(&ex);
-        conv.said = if mv.act == Act::Greet { String::new() } else { self.player_line(&mv) };
-        conv.line = match ex.reply() {
-            Some((act, tone, claim)) => self.words(mv.target, mv.actor, act, tone, claim, about_of(&mv)),
-            None => "...".to_string(),
+        conv.said = match deal {
+            // The player asks for what they buy and offers what they sell.
+            Some(d) => format!("You: {}", self.trade_words(mv.actor, if d.buyer == mv.actor { Act::Request } else { Act::Offer }, mv.tone, &d)),
+            None if mv.act == Act::Greet => String::new(),
+            None => self.player_line(&mv),
+        };
+        conv.line = match (ex.reply(), deal) {
+            (Some((act, tone, _)), Some(d)) => self.trade_words(mv.target, act, tone, &d),
+            (Some((act, tone, claim)), None) => self.words(mv.target, mv.actor, act, tone, claim, about_of(&mv)),
+            (None, _) => "...".to_string(),
         };
         conv.overheard = ex.heard.iter().map(|(p, _)| *p).collect();
         for &p in &conv.overheard {
             self.marks.retain(|m| m.0 != p);
             self.marks.push((p, self.age + MARK_FRAMES));
         }
-        conv.stage = if ex.ended { Stage::Over } else { Stage::Group };
+        conv.stage = match (ex.ended, conv.trade) {
+            (true, _) => Stage::Over,
+            (false, true) => Stage::Wares,
+            (false, false) => Stage::Group,
+        };
         conv.cursor = 0;
         self.conv = Some(conv);
         true
@@ -237,6 +281,9 @@ impl Game {
         let mut lines = Vec::new();
         for d in &ex.done {
             lines.push(d.spell(&name));
+        }
+        for d in &ex.own {
+            lines.push(format!("  self: {}", d.spell(&name)));
         }
         for (_, list) in &ex.heard {
             for d in list {
@@ -284,6 +331,8 @@ impl Game {
             Stage::Topic => self.topics(c.who, c.act),
             Stage::Tone => TONES.iter().map(|&t| Item { label: tone_name(t).to_string(), pick: Pick::Tone(t) }).collect(),
             Stage::Over => vec![Item { label: "close".to_string(), pick: Pick::Close }],
+            Stage::Wares => self.wares(c.who),
+            Stage::Bid => c.deal.map_or(Vec::new(), |d| self.bids(&d)),
         }
     }
 
@@ -361,9 +410,11 @@ impl Game {
         let Some(c) = self.conv.as_mut() else { return };
         c.cursor = 0;
         match c.stage {
-            Stage::Group => {
+            Stage::Group | Stage::Wares => {
                 self.make_move(Act::TakeLeave, Tone::Plain, None);
             }
+            Stage::Bid => c.stage = Stage::Wares,
+            Stage::Tone if c.trade => c.stage = Stage::Bid,
             Stage::Over => self.conv = None,
             Stage::Act => c.stage = Stage::Group,
             Stage::Topic if GROUPS[c.group].1.len() > 1 => c.stage = Stage::Act,
@@ -400,6 +451,30 @@ impl Game {
             Pick::Topic(t) => {
                 c.topic = t;
                 c.stage = Stage::Tone;
+            }
+            Pick::Nothing => {}
+            Pick::Ware(item, selling) => {
+                let who = c.who;
+                let deal = self.deal_for(who, item, selling);
+                if let Some(c) = self.conv.as_mut() {
+                    c.deal = Some(deal);
+                    c.stage = Stage::Bid;
+                }
+            }
+            Pick::Bid(coins, haggle) => {
+                let Some(deal) = c.deal.as_mut() else { return };
+                deal.coins = coins;
+                if haggle {
+                    c.stage = Stage::Tone;
+                } else {
+                    let deal = *deal;
+                    self.make_offer(deal, Tone::Plain);
+                }
+            }
+            Pick::Tone(t) if c.trade => {
+                if let Some(deal) = c.deal {
+                    self.make_offer(deal, t);
+                }
             }
             Pick::Tone(t) => {
                 let (act, topic) = (c.act, c.topic);

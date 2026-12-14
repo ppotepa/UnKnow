@@ -2,6 +2,35 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14: demo stage 2: a shop, an inventory, a past
+
+**Built** ([docs/demo-stage2.md](docs/demo-stage2.md)), by three workers at once:
+
+- **Items and trade** (the larger model): ten items with exact effects (knife, spear, bow, leather jerkin, padded coat, calming draught, tonic, bread, meat, hide); holdings and coins for everyone; an inventory screen on Tab with the player's tension, health and skills; Trade next to Talk for anyone who keeps goods. Four new operations bring the set to twelve: `GIVE`, `PAY`, `USE`, `PRACTISE`. A payment goes through only after the goods have changed hands.
+- **Price** is computed, never fixed: base value, times stock (122% for the last piece down to 82%), times how the keeper stands toward the buyer (70% for a friend to 130% for someone disliked), times the town's mood (up to 25% more). At trust of -30 or lower the keeper refuses. A won contest lowers the price.
+- **The player has tension** that rises in a tense talk, halves each game hour, falls with a draught, and weakens the player's moves. **Skills grow with use.**
+- **The calendar and the keepers** (mid-size model): the world starts on day 60 at 06:00, and generated deeds are dated 1 to 45 days earlier. A stall keeper stands on the square and the store keeper in the store from about 09:00 to 17:00.
+- **Sentences** (mid-size model): one opener and one closer at most, no word that points at nothing, "yesterday" to "long ago", a claim used by every act, and trade lines with plurals and prices ("I want three loaves for six coins, friend.").
+- **The talk was tuned:** a plain, specific, honest move now gets somewhere with about 70% of strangers.
+
+**Checked by the coordinator:** `cargo test --workspace` passes 189 tests with one report-only test ignored; `cargo clippy --workspace` gives no warnings; release size is 376,832 bytes; the same keys give the same operation log twice; four screenshots were looked at (the trade menu, the menu after a purchase with the price risen from 13 to 15 coins as stock fell, the inventory, a talk). The workers' code was not read line by line.
+
+**Known flaws, carried into stage 3:** weapons and armour do nothing yet; haggling with a stranger nearly always fails; acts with no natural place for a claim read flat; day 60 falls on the fourth day of the third season, which nothing uses yet.
+
+**Cost, measured** at list prices from the session's and the workers' transcripts. A stage runs from the turn that launched it to the turn before the next launch.
+
+| | Target | Stage 1 | Stage 2 |
+|---|---:|---:|---:|
+| Coordinator turns | at most 8 | 7 | 9 |
+| Coordinator | | $1.56 | $2.11 |
+| Worker on the larger model | | $5.92 | $5.29 |
+| Workers on the mid-size model | | $1.53 | $1.83 |
+| Total | | $9.01 | $9.23 |
+| Per 1,000 lines of Rust added | at most $2.50 | $2.92 | $5.27 |
+| Targets met | | turns yes, cost no | turns no, cost no |
+
+The stage 1 column replaces the table in the entry below, which missed the turn that launched the stage. Stage 3 uses two workers where these stages used three, because each hand-back costs the coordinator a turn.
+
 ## 2026-12-14: demo stage 1: a small town you can talk in
 
 **The owner's direction**, from a long talk and recorded as decisions 26 to 32 in [FOUNDATION.md](docs/FOUNDATION.md#191-made-by-the-owner-2026-12-13): the world is sealed, with no outside model even in training; a person is a small changing record ("microcode") and the town's Overmind is the shared source of what people say; a decision comes out as exact operations the game executes like machine instructions, in the project's own MCL; speech is built from metadata by rules of the language; hierarchy is organic; work proceeds on a sample town with things to do; a `--dev` profile for testing.

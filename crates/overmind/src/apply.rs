@@ -4,12 +4,15 @@
 //! The limits: a mind changes only itself, and speaks only as itself or hears
 //! only for itself; a person may state only what they hold, their own feelings,
 //! or what was just said aloud by them; no step is larger than its bound.
+//! Goods and coins leave a holder only by that holder's own decision, or by
+//! the exact bargain the other side put on the table.
 
 use crate::op::{Bond, Op, Strand};
-use crate::society::Situation;
+use crate::society::{Persona, Situation};
 use crate::town::Town;
 use kernel::{GameTime, PersonId, Unit};
 use know::{Heard, Minds};
+use world::items::{Holdings, Kind};
 use world::{Belief, Claim, Evidence, Tension};
 
 /// The most operations one decision may carry; the rest are dropped.
@@ -25,6 +28,12 @@ pub struct Book<'a> {
     pub town: &'a mut Town,
     /// Everybody's tension, indexed by person, the player included.
     pub tension: &'a mut [Tension],
+    /// What everybody holds, indexed by person.
+    pub goods: &'a mut [Holdings],
+    /// Everybody's health, 0 to 100.
+    pub health: &'a mut [u8],
+    /// Everybody's sheet and temperament; practice changes the sheet.
+    pub people: &'a mut [Persona],
 }
 
 /// How an operation fared.
@@ -50,7 +59,7 @@ pub struct Done {
 impl Done {
     /// True when the operation changed a mind, the town or tension.
     pub fn changed(&self) -> bool {
-        !matches!(self.note, Note::Dropped) && !matches!(self.op, Op::Say { .. } | Op::End)
+        !matches!(self.note, Note::Dropped) && !matches!(self.op, Op::Say { .. } | Op::End | Op::Practise { .. })
     }
 
     /// The spelling with a remark when the interpreter stepped in.
@@ -113,8 +122,12 @@ pub fn apply(ops: &[Op], s: &Situation, book: &mut Book, now: GameTime) -> Vec<D
     let real = |p: PersonId| p.index() < people;
     let me = s.me;
     let mut out = Vec::with_capacity(ops.len());
+    // The payment for a bargain goes only after its goods changed hands.
+    let mut handed = false;
     for (i, &op) in ops.iter().enumerate() {
-        let note = if i >= MAX_OPS { Note::Dropped } else { carry(op, s, book, now, me, &real) };
+        let unpaid = matches!(op, Op::Pay { from, to, n } if s.deal.is_some_and(|d| d.buyer == from && d.seller == to && d.coins == n)) && !handed;
+        let note = if i >= MAX_OPS || unpaid { Note::Dropped } else { carry(op, s, book, now, me, &real) };
+        handed |= note == Note::Done && matches!(op, Op::Give { from, to, item, n } if s.deal.is_some_and(|d| d.seller == from && d.buyer == to && d.item == item && d.count == n));
         out.push(Done { op, note });
     }
     out
@@ -179,5 +192,54 @@ fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, re
             book.minds.learn(who, belief);
             Note::Done
         }
+        Op::Give { from, to, item, n } => {
+            let bargain = s.deal.is_some_and(|d| d.seller == from && d.buyer == to && d.item == item && d.count == n);
+            if from == to || !real(from) || !real(to) || !(from == me || bargain) || !book.goods[from.index()].take(item, n) {
+                return Note::Dropped;
+            }
+            book.goods[to.index()].add(item, n);
+            Note::Done
+        }
+        Op::Pay { from, to, n } => {
+            let bargain = s.deal.is_some_and(|d| d.buyer == from && d.seller == to && d.coins == n);
+            if from == to || !real(from) || !real(to) || !(from == me || bargain) || book.goods[from.index()].coins < n {
+                return Note::Dropped;
+            }
+            book.goods[from.index()].coins -= n;
+            book.goods[to.index()].coins += n;
+            Note::Done
+        }
+        Op::Use { who, item } if who == me && real(who) => use_item(book, who, item),
+        Op::Use { .. } => Note::Dropped,
+        Op::Practise { who, skill } => {
+            if who != me || !real(who) {
+                return Note::Dropped;
+            }
+            book.people[who.index()].sheet.practise(skill);
+            Note::Done
+        }
     }
+}
+
+/// Eats or drinks an item, or takes up or puts down a weapon or armour.
+fn use_item(book: &mut Book, who: PersonId, item: world::items::Item) -> Note {
+    let i = who.index();
+    let held = &mut book.goods[i];
+    if held.count(item) == 0 {
+        return Note::Dropped;
+    }
+    match item.kind() {
+        Kind::Weapon => held.wielded = if held.wielded == Some(item) { None } else { Some(item) },
+        Kind::Armour => held.worn = if held.worn == Some(item) { None } else { Some(item) },
+        Kind::Potion | Kind::Food => {
+            held.take(item, 1);
+            let e = item.effect();
+            let calm = Unit::from_percent(e.calm);
+            let t = &mut book.tension[i];
+            *t = Tension { anxiety: t.anxiety.saturating_sub(calm), irritability: t.irritability.saturating_sub(calm), suspicion: t.suspicion.saturating_sub(calm) };
+            book.health[i] = book.health[i].saturating_add(e.heal).min(100);
+        }
+        Kind::Goods => return Note::Dropped,
+    }
+    Note::Done
 }

@@ -12,6 +12,8 @@ use world::{Activity, Pos, Tension, World};
 
 use path::{bfs, center, hash_pos, spot, tile_of};
 
+/// The day on which the calendar starts, so that deeds can be dated before it.
+pub const START_DAY: u64 = 60;
 /// Game seconds a person needs to cross one tile.
 const STEP_SECONDS: u32 = 20;
 /// Seconds between contact passes.
@@ -211,9 +213,9 @@ fn slot_index_at(routine: &[world::Slot], minute: u16) -> usize {
 }
 
 impl Sim {
-    /// Starts at 06:00 on day 0 with everybody where their routine puts them.
+    /// Starts at 06:00 on day [`START_DAY`] with everybody where their routine puts them.
     pub fn new(world: World) -> Sim {
-        let start = 6 * GameTime::HOUR;
+        let start = START_DAY * GameTime::DAY + 6 * GameTime::HOUR;
         let n = world.people.len();
         let mut bodies = Vec::with_capacity(n);
         for person in &world.people {
@@ -326,15 +328,15 @@ impl Sim {
         sim.group_moods = (0..sim.groups.len()).map(|g| sim.group_mean(g)).collect();
         sim.push(start + CONTACT_EVERY, Event::Contact);
         sim.schedule_tidings(0);
-        sim.push(12 * GameTime::HOUR, Event::WorldDay { day: 0 });
+        sim.push(START_DAY * GameTime::DAY + 12 * GameTime::HOUR, Event::WorldDay { day: START_DAY });
         sim.push(start + MOOD_EVERY, Event::Mood);
         sim.schedule_incident(0);
         sim.schedule_strain(0);
-        sim.push(20 * GameTime::HOUR, Event::Relief { day: 0 });
+        sim.push(START_DAY * GameTime::DAY + 20 * GameTime::HOUR, Event::Relief { day: START_DAY });
         for who in 0..n {
             let routine = &sim.world.people[who].routine;
             let mut first = None;
-            'find: for day in 0..2u64 {
+            'find: for day in START_DAY..START_DAY + 2 {
                 for (idx, s) in routine.iter().enumerate() {
                     if day * GameTime::DAY + s.minute as u64 * 60 > start {
                         first = Some((day, idx));
@@ -342,7 +344,7 @@ impl Sim {
                     }
                 }
             }
-            let (day, idx) = first.unwrap_or((1, 0));
+            let (day, idx) = first.unwrap_or((START_DAY + 1, 0));
             sim.schedule_slot(who as u32, day, idx as u32);
         }
         sim

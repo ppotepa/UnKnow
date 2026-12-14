@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 mod folk;
+pub use folk::{STALL_KEEPER, STORE_KEEPER};
 mod layout;
 mod names;
 mod rng;

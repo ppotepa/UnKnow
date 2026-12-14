@@ -3,11 +3,12 @@
 
 use crate::op::{Bond, Op, Strand};
 use crate::society::Situation;
+use crate::trade::{ask, bid, give_way, Deal, DISTRUST};
 use crate::Policy;
 use kernel::{PersonId, Unit};
 use know::contradicts;
 use talk::{Act, Outcome, Tone};
-use world::{Claim, DeedKind, Evidence, Feeling, Relation};
+use world::{Claim, DeedKind, Evidence, Feeling, Relation, Skill};
 
 /// The hand-written policy.
 #[derive(Clone, Copy, Default, Debug)]
@@ -33,7 +34,13 @@ impl Policy for Rules {
             Act::Tell | Act::Gossip | Act::Warn | Act::Confirm | Act::Vouch => hear(s, &mut ops),
             Act::Praise | Act::Tease | Act::Insult | Act::Apologise | Act::Console => regard(s, &mut ops),
             Act::Insist | Act::Threaten => press(s, &mut ops),
+            Act::Offer if s.deal.is_some() => trade(s, s.deal.unwrap(), &mut ops),
             _ => ops.push(say(Act::DontKnow, tone(s), None)),
+        }
+        // Holding out against a move trains a person's grit.
+        let contact = matches!(s.mv.act, Act::Greet | Act::Introduce | Act::TakeLeave);
+        if matches!(s.outcome, Outcome::Holds | Outcome::Hardens) && s.deal.is_none() && !contact {
+            ops.push(Op::Practise { who: s.me, skill: Skill::Grit });
         }
         ops
     }
@@ -332,6 +339,56 @@ fn overhear(s: &Situation) -> Vec<Op> {
         }
         (Act::Insist, _) => ops.push(rel(s, Bond::Liking, -2)),
         _ => {}
+    }
+    ops
+}
+
+/// A bargain put to me. I deal only with someone I trust enough, and at my
+/// price, which a good contest moves the other's way only so far.
+fn trade(s: &Situation, d: Deal, ops: &mut Vec<Op>) {
+    let selling = d.seller == s.me;
+    let fair = if selling { ask(d.item, d.count, s.stock, s.toward, s.mood) } else { bid(d.item, d.count, s.stock, s.wants, s.toward, s.mood) };
+    let Some(fair) = fair else {
+        let wary = s.toward.trust <= DISTRUST;
+        ops.push(say(Act::Refuse, if wary { Tone::Firm } else { tone(s) }, None));
+        if wary {
+            ops.push(tense(s, Strand::Suspicion, 2));
+        }
+        return;
+    };
+    let (coins, fair, give) = (d.coins as u64, fair as u64, give_way(s.outcome) as u64);
+    let fits = if selling { coins * 100 >= fair * give } else { coins * give <= fair * 100 && s.purse as u64 >= coins };
+    if !fits {
+        ops.push(say(Act::Refuse, tone(s), None));
+        if s.outcome == Outcome::Hardens {
+            ops.push(rel(s, Bond::Liking, -2));
+        }
+        return;
+    }
+    ops.push(Op::Give { from: d.seller, to: d.buyer, item: d.item, n: d.count });
+    ops.push(Op::Pay { from: d.buyer, to: d.seller, n: d.coins });
+    ops.push(rel(s, Bond::Liking, 1));
+    ops.push(say(Act::Accept, tone(s), None));
+}
+
+/// The speaker's side of an exchange: a move that worked trains the skills it
+/// drew on; a hard answer rattles, a ready one settles.
+pub fn aftermath(s: &Situation, reply: Option<Act>) -> Vec<Op> {
+    let mut ops = Vec::new();
+    if won(s.outcome) {
+        for lever in s.reading.levers.iter().flatten() {
+            let skill = if s.reading.honest { lever.skill() } else { Skill::Guile };
+            ops.push(Op::Practise { who: s.me, skill });
+        }
+    }
+    // What rattles is the answer: a refusal, an insult, a dismissal, or a hard denial.
+    let hard = s.outcome == Outcome::Hardens;
+    if matches!(reply, Some(Act::Refuse | Act::Insult | Act::Dismiss)) || (hard && reply == Some(Act::Deny)) {
+        let sharp = if reply == Some(Act::Insult) { 6 } else { 3 };
+        ops.push(Op::Tense { who: s.me, strand: Strand::Irritability, by: sharp });
+        ops.push(Op::Tense { who: s.me, strand: Strand::Anxiety, by: 2 });
+    } else if s.outcome == Outcome::Yields {
+        ops.push(Op::Tense { who: s.me, strand: Strand::Anxiety, by: -2 });
     }
     ops
 }

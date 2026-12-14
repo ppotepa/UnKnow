@@ -13,18 +13,26 @@ mod past;
 mod rules;
 mod society;
 mod town;
+mod trade;
 
 pub use apply::{apply, Book, Done, Note, MAX_OPS};
-pub use op::{spell_claim, Bond, Op, Strand};
+pub use op::{item_word, spell_claim, Bond, Op, Strand};
 pub use past::{past, Roots};
 pub use rules::Rules;
 pub use society::{hears, Exchange, Moment, Persona, Situation, Society};
 pub use town::{impression, Rumour, Town};
+pub use trade::{ask, bid, give_way, Deal, DISTRUST};
 
 /// A mind that decides. `Rules` is the hand-written one; a trained network can
 /// stand behind the same trait later.
 pub trait Policy {
     fn decide(&mut self, s: &Situation) -> Vec<Op>;
+
+    /// How the answer sits with the speaker, who decides this for themselves:
+    /// `s` is the speaker's own situation and `reply` the act they were answered with.
+    fn react(&mut self, s: &Situation, reply: Option<talk::Act>) -> Vec<Op> {
+        rules::aftermath(s, reply)
+    }
 }
 
 #[cfg(test)]

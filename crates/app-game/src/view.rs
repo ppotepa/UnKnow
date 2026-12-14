@@ -35,7 +35,7 @@ fn art(tile: Tile) -> TileArt {
     }
 }
 
-fn face(expression: Expression) -> Face {
+pub(crate) fn face(expression: Expression) -> Face {
     match expression {
         Expression::Content => Face::Content,
         Expression::Neutral => Face::Neutral,
@@ -54,7 +54,7 @@ fn facing(f: sim::Facing) -> sprite::Facing {
     }
 }
 
-fn figure(look: Look, f: sim::Facing, face: Face, stride: u32) -> Figure {
+pub(crate) fn figure(look: Look, f: sim::Facing, face: Face, stride: u32) -> Figure {
     Figure {
         skin: look.skin,
         hair: look.hair,
@@ -70,7 +70,7 @@ fn figure(look: Look, f: sim::Facing, face: Face, stride: u32) -> Figure {
 /// A small sign over the head, in the manner of handheld RPGs, so that a mood
 /// reads from across the screen where a face of a dozen pixels does not.
 /// Each byte is a row, the left pixel in the high bit. A neutral face gets none.
-fn mark(expression: Expression) -> Option<&'static [u8; 8]> {
+pub(crate) fn mark(expression: Expression) -> Option<&'static [u8; 8]> {
     match expression {
         // A note: humming.
         Expression::Content => Some(&[0x0E, 0x0B, 0x08, 0x08, 0x38, 0x78, 0x30, 0x00]),
@@ -94,6 +94,10 @@ type Actor = (i32, i32, Figure, Option<&'static [u8; 8]>, u8);
 pub fn game(c: &mut Canvas, g: &Game) {
     if g.conv.is_some() {
         talk_screen(c, g);
+        return;
+    }
+    if g.inv.is_some() {
+        crate::things::inventory(c, g);
         return;
     }
     let t = g.tile;
@@ -134,9 +138,17 @@ pub fn game(c: &mut Canvas, g: &Game) {
     actors.push((g.y, g.x, figure(g.look, g.facing, Face::Neutral, stride), None, pal::INK));
     actors.sort_by_key(|a| (a.0, a.1));
     let u = t / 16;
-    if let Some(Target::Person(who)) = target {
-        let (x, y) = g.feet(who);
-        ring(c, x - cam_x, y - cam_y, u);
+    match target {
+        Some(Target::Person(who)) => {
+            let (x, y) = g.feet(who);
+            ring(c, x - cam_x, y - cam_y, u);
+        }
+        Some(Target::Stall(at)) => ring(c, at.x * t + t / 2 - cam_x, at.y * t + t - cam_y, u),
+        Some(Target::Store(id)) => {
+            let at = world.place(id).entry;
+            ring(c, at.x * t + t / 2 - cam_x, at.y * t + t - cam_y, u);
+        }
+        None => {}
     }
     for (y, x, f, sign, ink) in &actors {
         sprite::person(c, x - cam_x, y - cam_y, u, f);
@@ -164,8 +176,10 @@ pub fn game(c: &mut Canvas, g: &Game) {
     header(c, g);
     if let Some(menu) = &g.offer {
         offers(c, g, menu.target, menu.cursor);
-    } else if g.nearest().is_some() {
-        hint(c, "Z  act");
+    } else if g.target().is_some() {
+        hint(c, "Z act   Tab your things");
+    } else {
+        hint(c, "Tab your things");
     }
     if g.overlay {
         overlay(c, g);
@@ -263,10 +277,14 @@ fn ring(c: &mut Canvas, x: i32, y: i32, u: i32) {
 
 /// The menu of what a target offers.
 fn offers(c: &mut Canvas, g: &Game, target: Target, cursor: usize) {
-    let Target::Person(who) = target;
-    let person = g.sim.world().person(who);
-    let title = format!("{}, {}", person.name, person.trade);
-    let list = target.offers();
+    let world = g.sim.world();
+    let title = match (target, g.keeper(target)) {
+        (Target::Person(who), _) => format!("{}, {}", world.person(who).name, world.person(who).trade),
+        (Target::Stall(_), Some(k)) => format!("A stall, kept by {}", world.person(k).name),
+        (Target::Store(id), Some(k)) => format!("{}, kept by {}", world.place(id).name, world.person(k).name),
+        _ => "Nobody keeps it now".to_string(),
+    };
+    let list = g.offers(target);
     let w = c.text_width(&title, 1).max(120) + 24;
     let h = 26 + list.len() as i32 * 14 + 14;
     let (x, y) = ((W - w) / 2, H - h - 8);
@@ -334,13 +352,14 @@ fn talk_screen(c: &mut Canvas, g: &Game) {
     c.text(180, 54, &about, pal::INK, 1);
     let count = format!("exchange {} of 6", conv.talk.exchanges());
     c.text(180, 68, &count, pal::SHADE, 1);
-    for (i, line) in wrapped(&conv.said, W - 220, 1, 3).iter().enumerate() {
+    crate::things::player_badge(c, g, W - 76, 30);
+    for (i, line) in wrapped(&conv.said, W - 264, 1, 3).iter().enumerate() {
         c.text(180, 92 + i as i32 * 12, line, pal::SHADE, 1);
     }
     if !conv.overheard.is_empty() {
         let names: Vec<String> = conv.overheard.iter().map(|&p| g.names().short(p)).collect();
         let text = format!("Overheard by {}.", names.join(", "));
-        for (i, line) in wrapped(&text, W - 220, 1, 2).iter().enumerate() {
+        for (i, line) in wrapped(&text, W - 264, 1, 2).iter().enumerate() {
             c.text(180, 196 + i as i32 * 12, line, pal::ACCENT, 1);
         }
     }
@@ -365,6 +384,8 @@ fn composer(c: &mut Canvas, g: &Game) {
         Stage::Topic => format!("You: {} ... about what?", conv.act.name()),
         Stage::Tone => format!("You: {} ... how?", conv.act.name()),
         Stage::Over => "The talk is over.".to_string(),
+        Stage::Wares => format!("You have {} coins. Buy or sell:", g.soc.goods[g.player.index()].coins),
+        Stage::Bid => conv.deal.map_or(String::new(), |d| format!("You: the {} ... for how much?", d.item.name())),
     };
     c.text(x + 12, y + 8, &title, pal::INK, 1);
     let rows = g.menu();

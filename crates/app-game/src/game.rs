@@ -3,12 +3,13 @@
 use crate::converse::Conversation;
 use genesis::generate;
 use kernel::rng::stream;
-use kernel::{draw, draw_below, GameTime, Hash64, PersonId, Unit};
+use kernel::{decay_toward, draw, draw_below, GameTime, Hash64, PersonId, PlaceId, Unit};
 use overmind::{Persona, Society};
 use platform::Key;
 use sim::{Facing, Happening, ShockKind, Sim};
 use voice::{Cue, Occasion, RuleVoice, Voice};
-use world::{Belief, Claim, Evidence, Feeling, Look, Params, PlaceKind, Pos, Sheet, Skill, Temperament, Tension};
+use world::items::{stock_for, Item};
+use world::{Belief, Claim, Evidence, Feeling, Look, Params, PlaceKind, Pos, Sheet, Skill, Temperament, Tension, Tile};
 
 /// Frames a speech bubble stays up.
 const BUBBLE_FRAMES: u64 = 210;
@@ -23,27 +24,24 @@ const SIGHT: u32 = 6;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Target {
     Person(PersonId),
+    /// A stall on the square, by its tile.
+    Stall(Pos),
+    /// The store, by its place.
+    Store(PlaceId),
 }
 
 /// An action a target offers.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Offer {
     Talk,
-}
-
-impl Target {
-    /// What the target offers. Stalls, boards and animals will add their own.
-    pub fn offers(self) -> &'static [Offer] {
-        match self {
-            Target::Person(_) => &[Offer::Talk],
-        }
-    }
+    Trade,
 }
 
 impl Offer {
     pub fn label(self) -> &'static str {
         match self {
             Offer::Talk => "Talk",
+            Offer::Trade => "Trade",
         }
     }
 }
@@ -84,7 +82,11 @@ pub struct Game {
     /// The player's id: one after the last villager.
     pub player: PersonId,
     pub player_tension: Tension,
+    /// The game minute up to which the player's tension has faded.
+    faded: GameTime,
     pub offer: Option<OfferMenu>,
+    /// The inventory screen, open with its cursor.
+    pub inv: Option<usize>,
     pub conv: Option<Conversation>,
     /// Overhearers, with the frame their mark goes.
     pub marks: Vec<(PersonId, u64)>,
@@ -94,6 +96,9 @@ pub struct Game {
     pub(crate) held: [bool; 4],
     happenings: Vec<Happening>,
 }
+
+/// Where the player's tension settles when nothing happens.
+const PLAYER_REST: Tension = Tension { anxiety: Unit(9830), irritability: Unit(6554), suspicion: Unit(6554) };
 
 /// The player's sheet and temperament: middling, a little better at talk.
 fn player_persona() -> Persona {
@@ -127,16 +132,24 @@ impl Game {
         let pick = |what: u64, n: u32| draw_below(seed, stream::APPEARANCE, u64::MAX, what, 0, n) as u8;
         let look = Look { skin: pick(0, 4), hair: pick(1, 8), hair_style: pick(2, 2), cloth: pick(3, 8), build: 1 };
         let player = PersonId(world.people.len() as u32);
-        let soc = Society::from_world(&world, player_persona(), GameTime(6 * GameTime::HOUR));
+        let sim = Sim::new(world);
+        let mut soc = Society::from_world(sim.world(), player_persona(), sim.now());
+        let mine = &mut soc.goods[player.index()];
+        mine.coins = 40;
+        mine.add(Item::Bread, 1);
+        mine.add(Item::Hide, 2);
+        soc.health[player.index()] = 80;
         let mut game = Game {
             soc,
             player,
-            player_tension: Tension { anxiety: Unit::from_percent(15), irritability: Unit::from_percent(10), suspicion: Unit::from_percent(10) },
+            player_tension: PLAYER_REST,
+            faded: sim.now(),
             offer: None,
+            inv: None,
             conv: None,
             marks: Vec::new(),
             log: Vec::new(),
-            sim: Sim::new(world),
+            sim,
             tile,
             x: start.x * tile + tile / 2,
             y: start.y * tile + tile * 3 / 4,
@@ -171,9 +184,53 @@ impl Game {
         Pos::new(body.x.div_euclid(256), body.y.div_euclid(256))
     }
 
-    /// The nearest thing in reach the player can act on.
+    /// The nearest thing in reach the player can act on: a person first, then
+    /// a stall or the store door with its keeper present.
     pub fn target(&self) -> Option<Target> {
-        self.nearest().map(Target::Person)
+        if let Some(p) = self.nearest() {
+            return Some(Target::Person(p));
+        }
+        let here = self.player_tile();
+        let map = &self.sim.world().map;
+        for dy in -1..=1 {
+            for dx in -1..=1 {
+                let at = Pos::new(here.x + dx, here.y + dy);
+                if map.get(at) == Tile::Stall && self.keeper(Target::Stall(at)).is_some() {
+                    return Some(Target::Stall(at));
+                }
+            }
+        }
+        let store = self.sim.world().places.iter().find(|p| p.kind == PlaceKind::Store && p.entry.steps_to(here) <= 1)?;
+        self.keeper(Target::Store(store.id)).map(|_| Target::Store(store.id))
+    }
+
+    /// True for a person whose trade has goods to sell.
+    pub fn is_keeper(&self, who: PersonId) -> bool {
+        !stock_for(&self.soc.trades[who.index()]).is_empty()
+    }
+
+    /// Who trades for a target: the person, the keeper standing by the stall,
+    /// or the store's keeper inside it or at its door.
+    pub fn keeper(&self, target: Target) -> Option<PersonId> {
+        let (spot, place) = match target {
+            Target::Person(p) => return Some(p).filter(|&p| self.is_keeper(p)),
+            Target::Stall(at) => (at, None),
+            Target::Store(id) => (self.sim.world().place(id).entry, Some(id)),
+        };
+        (0..self.sim.bodies().len() as u32).map(PersonId).filter(|&p| self.is_keeper(p)).find(|&p| {
+            let body = &self.sim.bodies()[p.index()];
+            let by = body.inside.is_none() && self.tile_of(p).steps_to(spot) <= 2;
+            by || (place.is_some() && body.inside == place)
+        })
+    }
+
+    /// What a target offers: a person talks, and a keeper trades too.
+    pub fn offers(&self, target: Target) -> Vec<Offer> {
+        match target {
+            Target::Person(p) if self.is_keeper(p) => vec![Offer::Talk, Offer::Trade],
+            Target::Person(_) => vec![Offer::Talk],
+            _ => vec![Offer::Trade],
+        }
     }
 
     /// The person outdoors nearest to the player, within reach of a word.
@@ -196,7 +253,7 @@ impl Game {
 
     pub fn key(&mut self, key: Key, down: bool) {
         // While a menu or a talk is open, arrows move its cursor instead of the player.
-        if self.offer.is_some() || self.conv.is_some() {
+        if self.offer.is_some() || self.conv.is_some() || self.inv.is_some() {
             if down {
                 self.press(key);
             }
@@ -226,7 +283,16 @@ impl Game {
             self.offer_key(key);
             return;
         }
+        if self.inv.is_some() {
+            self.inventory_key(key);
+            return;
+        }
         match key {
+            Key::Menu => {
+                self.held = [false; 4];
+                self.walked = 0;
+                self.inv = Some(0);
+            }
             Key::Confirm => {
                 if let Some(target) = self.target() {
                     self.held = [false; 4];
@@ -243,8 +309,9 @@ impl Game {
 
     /// A key while the offer menu is open.
     fn offer_key(&mut self, key: Key) {
+        let Some(target) = self.offer.as_ref().map(|m| m.target) else { return };
+        let offers = self.offers(target);
         let Some(menu) = self.offer.as_mut() else { return };
-        let offers = menu.target.offers();
         match key {
             Key::Up => menu.cursor = (menu.cursor + offers.len() - 1) % offers.len(),
             Key::Down => menu.cursor = (menu.cursor + 1) % offers.len(),
@@ -257,6 +324,13 @@ impl Game {
                         self.bubbles.retain(|b| b.who != who);
                         self.begin_talk(who);
                     }
+                    (_, Offer::Trade) => {
+                        if let Some(who) = self.keeper(target) {
+                            self.bubbles.retain(|b| b.who != who);
+                            self.begin_trade(who);
+                        }
+                    }
+                    _ => {}
                 }
             }
             _ => {}
@@ -372,8 +446,8 @@ impl Game {
     /// Advances the session by one frame.
     pub fn step(&mut self) {
         self.age += 1;
-        // The world waits while the player chooses or talks.
-        if self.offer.is_some() || self.conv.is_some() {
+        // The world waits while the player chooses, talks or looks at their things.
+        if self.offer.is_some() || self.conv.is_some() || self.inv.is_some() {
             return;
         }
         let before = self.player_tile();
@@ -382,6 +456,7 @@ impl Game {
             self.sim.set_player(self.player_tile());
         }
         self.sim.advance(self.pace);
+        self.fade();
 
         let mut happenings = std::mem::take(&mut self.happenings);
         self.sim.drain(&mut happenings);
@@ -417,11 +492,29 @@ impl Game {
         self.marks.retain(|m| m.1 > age);
     }
 
+    /// The player's tension settles toward rest with time, a game minute at a time,
+    /// by half in an hour.
+    fn fade(&mut self) {
+        let now = self.sim.now();
+        let passed = now.since(self.faded);
+        if passed < GameTime::MINUTE {
+            return;
+        }
+        let t = &mut self.player_tension;
+        let half = GameTime::HOUR;
+        t.anxiety = decay_toward(t.anxiety, PLAYER_REST.anxiety, passed, half);
+        t.irritability = decay_toward(t.irritability, PLAYER_REST.irritability, passed, half);
+        t.suspicion = decay_toward(t.suspicion, PLAYER_REST.suspicion, passed, half);
+        self.faded = now;
+    }
+
     /// A hash of the session's state.
     #[cfg_attr(not(test), allow(dead_code))]
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
         h.u64(self.sim.hash()).u64(self.soc.hash()).i32(self.x).i32(self.y).u64(self.age);
+        let t = self.player_tension;
+        h.u16(t.anxiety.0).u16(t.irritability.0).u16(t.suspicion.0);
         if let Some(c) = &self.conv {
             h.u32(c.who.0).u8(c.talk.exchanges()).bytes(c.line.as_bytes());
         }
@@ -545,7 +638,7 @@ mod tests {
         g.begin_talk(who);
         let before = (g.soc.minds.beliefs(near).len(), g.soc.minds.relation(near, g.player));
         let mv = Move { actor: g.player, target: who, act: Act::Gossip, tone: Tone::Plain, topic: Some(claim) };
-        assert!(g.exchange_with(mv, &[(near, 0)]));
+        assert!(g.exchange_with(mv, &[(near, 0)], None));
         let after = (g.soc.minds.beliefs(near).len(), g.soc.minds.relation(near, g.player));
         assert_ne!(before, after);
         assert!(g.soc.minds.holds(near, &claim).is_some());
@@ -580,5 +673,64 @@ mod tests {
         // Back at the top of the menu takes leave, and the talk is over.
         g.key(Key::Cancel, true);
         assert_eq!(g.conv.as_ref().unwrap().stage, crate::converse::Stage::Over);
+    }
+}
+/// How a stranger takes a first move after a greeting, over the people of
+/// ten demo towns. A report for tuning `talk`; one bound is checked.
+#[cfg(test)]
+mod stranger {
+    use super::*;
+    use overmind::{Moment, Rules};
+    use talk::{Act, Move, Outcome, Talk, Tone};
+
+    /// Counts of yields, partly, holds and hardens for one kind of move: 0 tells a
+    /// true deed, 1 asks whether a deed is true, 2 asks how they feel about someone.
+    fn tally(kind: u8, tone: Tone, seeds: u64) -> [u32; 4] {
+        let mut out = [0u32; 4];
+        for seed in 1..=seeds {
+            let n = Game::new(&Params { seed, size: 44, people: 16 }, 32).sim.bodies().len();
+            for who in 0..n as u32 {
+                let who = PersonId(who);
+                let mut g = Game::new(&Params { seed, size: 44, people: 16 }, 32);
+                g.sim.advance(6 * 3600);
+                // A true deed the listener does not hold, from someone else's own memory.
+                let deed = (0..n as u32).flat_map(|q| g.soc.minds.beliefs(PersonId(q)).to_vec()).map(|b| b.claim)
+                    .find(|c| matches!(c, Claim::Did { .. }) && g.soc.minds.holds(who, c).is_none() && c.subject() != Some(who));
+                let held = g.soc.minds.beliefs(who).iter().map(|b| b.claim).find(|c| matches!(c, Claim::Did { .. }));
+                let third = PersonId((who.0 + 1) % n as u32);
+                let topic = match kind {
+                    0 => deed,
+                    1 => held.or(deed),
+                    _ => Some(Claim::Feels { who, feeling: Feeling::Liking, toward: third }),
+                };
+                let Some(topic) = topic else { continue };
+                if kind == 0 { g.soc.minds.learn(g.player, Belief { claim: topic, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now() }); }
+                let act = if kind == 0 { Act::Tell } else { Act::Ask };
+                let mut tension: Vec<Tension> = (0..n as u32).map(|i| g.sim.tension(PersonId(i))).collect();
+                tension.push(g.player_tension);
+                let mut talk = Talk::new();
+                let mut m = Moment { now: g.sim.now(), seed, mood: g.sim.mood(), place: g.place_here(), tension: &mut tension, near: &[], deal: None };
+                g.soc.exchange(&mut Rules, &mut talk, Move { actor: g.player, target: who, act: Act::Greet, tone: Tone::Plain, topic: None }, &mut m);
+                let ex = g.soc.exchange(&mut Rules, &mut talk, Move { actor: g.player, target: who, act, tone, topic: Some(topic) }, &mut m).unwrap();
+                out[match ex.outcome { Outcome::Yields => 0, Outcome::Partly => 1, Outcome::Holds => 2, Outcome::Hardens => 3 }] += 1;
+            }
+        }
+        out
+    }
+
+    #[test]
+    #[ignore = "a report: cargo test -p app-game report -- --ignored --nocapture"]
+    fn report() {
+        for (kind, name) in [(0u8, "tell a deed"), (1, "ask is it true"), (2, "ask about someone")] {
+            for tone in [Tone::Plain, Tone::Warm] {
+                println!("{name} {tone:?}: yields/partly/holds/hardens {:?}", tally(kind, tone, 10));
+            }
+        }
+    }
+
+    #[test]
+    fn a_fitting_specific_honest_move_gets_somewhere_with_most_strangers() {
+        let [y, p, h, x] = tally(0, Tone::Plain, 3);
+        assert!(y + p > h + x, "{:?}", [y, p, h, x]);
     }
 }

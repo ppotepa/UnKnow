@@ -5,6 +5,11 @@ use world::{Activity, Look, Person, Place, PlaceKind, Slot, Temperament, Tension
 use crate::names;
 use crate::rng::Rng;
 
+/// Trade of the person who stands by a stall on the square from 09:00 to 17:00.
+pub const STALL_KEEPER: &str = "stallkeeper";
+/// Trade of the one who keeps the store, there from 09:00 to 17:00.
+pub const STORE_KEEPER: &str = "keeper";
+
 const HOME_TRADES: [&str; 5] = ["weaver", "potter", "tailor", "cooper", "basketmaker"];
 
 /// Sizes of the households, each from one to four, that add up to `people`.
@@ -48,6 +53,10 @@ fn find(places: &[Place], kind: PlaceKind) -> PlaceId {
 fn jobs(places: &[Place]) -> Vec<Job> {
     let mut jobs = Vec::new();
     let mut workshops = 0;
+    // The stall on the square comes first, so that a small town always has its keeper.
+    if let Some(sq) = places.iter().find(|p| p.kind == PlaceKind::Square) {
+        jobs.push(Job { place: sq.id, kind: PlaceKind::Square, first: STALL_KEEPER, later: STALL_KEEPER });
+    }
     for p in places {
         let (first, later) = match p.kind {
             PlaceKind::Tavern => ("host", "cook"),
@@ -85,18 +94,20 @@ fn mean(a: Unit, b: Unit) -> Unit {
 struct Outdoors {
     stint: Option<PlaceId>,
     field_meal: bool,
+    /// A keeper who stays at the post through the day.
+    post: bool,
 }
 
 /// Which outdoor part of the day, if any, goes with a workplace and a draw.
 fn outdoors(kind: PlaceKind, hubs: &Hubs, rng: &mut Rng) -> Outdoors {
     let field_meal = kind == PlaceKind::Farm && rng.percent(85);
     let stint = match kind {
-        PlaceKind::Store | PlaceKind::Shrine => Some(hubs.square),
+        PlaceKind::Shrine => Some(hubs.square),
         PlaceKind::Tavern if rng.percent(60) => Some(hubs.well),
         PlaceKind::Workshop if rng.percent(60) => Some(hubs.square),
         _ => None,
     };
-    Outdoors { stint, field_meal }
+    Outdoors { stint, field_meal, post: false }
 }
 
 fn routine(rng: &mut Rng, home: PlaceId, work: PlaceId, t: &Temperament, hubs: &Hubs, out: &Outdoors) -> Vec<Slot> {
@@ -107,7 +118,7 @@ fn routine(rng: &mut Rng, home: PlaceId, work: PlaceId, t: &Temperament, hubs: &
     let stint_start = 630 + rng.below(40);
     let meal = if out.stint.is_some() { 840 + rng.below(30) } else { 720 + rng.below(60) };
     let mut meal_place = if rng.chance(Unit((t.sociability.0 as u32 * 4 / 10) as u16)) { hubs.tavern } else { home };
-    if out.field_meal {
+    if out.field_meal || out.post {
         meal_place = work;
     }
     let work_again = meal + 40 + rng.below(20);
@@ -119,11 +130,11 @@ fn routine(rng: &mut Rng, home: PlaceId, work: PlaceId, t: &Temperament, hubs: &
     ];
     if let Some(place) = out.stint {
         slots.insert(2, slot(stint_start, Activity::Work, place));
-    } else if rng.percent(35) {
+    } else if !out.post && rng.percent(35) {
         let place = if rng.percent(50) { hubs.well } else { hubs.store };
         slots.push(slot(930 + rng.below(60), Activity::Errand, place));
     }
-    if rng.percent(18) {
+    if !out.post && rng.percent(18) {
         slots.push(slot(1000 + rng.below(40), Activity::Worship, hubs.shrine));
     }
     let evening = 1080 + rng.below(60);
@@ -229,7 +240,8 @@ pub fn people(seed: u64, places: &[Place], sizes: &[u8], families: &[String]) ->
                 suspicion: rest_part(mean(t.neuroticism, t.openness.complement()), r.unit()),
             };
             let mut rr = Rng::new(seed, stream::ROUTINE, i as u64);
-            let day = outdoors(places[work.index()].kind, &hubs, &mut rr);
+            let mut day = outdoors(places[work.index()].kind, &hubs, &mut rr);
+            day.post = trade == STALL_KEEPER || (trade == STORE_KEEPER && places[work.index()].kind == PlaceKind::Store);
             let routine = routine(&mut rr, home, work, &t, &hubs, &day);
 
             let sheet = world::Sheet::from_temperament(&temperament, kernel::draw(seed, kernel::stream::GENESIS, i as u64, 0x5EE7, 0));

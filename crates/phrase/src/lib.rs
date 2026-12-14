@@ -47,7 +47,14 @@ const FEELS: [[&str; 4]; 4] = [
     ["despise", "despises", "scorn", "scorns"],
     ["fear", "fears", "dread", "dreads"],
 ];
-const NUMS: [&str; 9] = ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+/// The deed's infinitive, with and without an object.
+const INF: [[&str; 2]; 7] = [["beat", "be violent"], ["steal from", "steal"], ["save", "help out"], ["give a gift to", "give a gift"],
+    ["break a promise to", "break a promise"], ["insult", "be rude"], ["lie to", "lie"]];
+const NUMS: [&str; 12] = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+/// Nouns that are not counted, and nouns that do not take a plain -s.
+const MASS: [&str; 8] = ["bread", "meat", "ale", "milk", "cheese", "grain", "salt", "honey"];
+const IRR: [[&str; 2]; 12] = [["loaf", "loaves"], ["knife", "knives"], ["wolf", "wolves"], ["leaf", "leaves"], ["shelf", "shelves"], ["man", "men"],
+    ["woman", "women"], ["child", "children"], ["foot", "feet"], ["tooth", "teeth"], ["sheep", "sheep"], ["potato", "potatoes"]];
 const HEDGE: [[&str; 2]; 3] = [
     ["maybe", "maybe"],
     ["I am not sure, but", "I think"],
@@ -78,8 +85,8 @@ fn skeletons(act: Act) -> &'static [&'static str] {
         Ask => &["news?", "what is the news?", "what news is there today?", "would you share the news with me?",
             "{a}?", "what of {a}?", "what do you know of {a}?", "would you tell me what you know of {a}?"],
         Tell => &["listen", "I have something to say", "I have something to tell you", "I think you should hear me out"],
-        Confirm => &["yes", "that is so", "yes, that is the way of it", "indeed, you have it exactly right"],
-        Deny => &["no", "that is not so", "no, that is not how it was", "I must say that you are mistaken"],
+        Confirm => &["yes", "indeed", "yes, you are right", "indeed, you are quite right"],
+        Deny => &["no", "no, you are wrong", "no, you are mistaken", "I must say you are mistaken"],
         DontKnow => &["no idea", "I do not know", "I am afraid I cannot say", "I wish I could help, but I cannot say",
             "not {a}", "I do not know {a}", "I know nothing of {a}", "I am afraid I know nothing of {a}"],
         Gossip => &["hear anything?", "have you heard the talk?", "there is talk in the town", "there is talk about, if you care to hear it",
@@ -92,20 +99,20 @@ fn skeletons(act: Act) -> &'static [&'static str] {
         Offer => &["need help?", "can I help you?", "may I be of help to you?", "is there anything I can do for you?"],
         Accept => &["yes", "very well", "all right, I accept", "I accept, and gladly"],
         Refuse => &["no", "I will not", "I am afraid I cannot", "I must refuse, and I am sorry for it"],
-        Promise => &["I will", "I promise", "I promise you that I will", "you have my word, and I will keep it"],
-        Give => &["here", "take this", "here, this is for you", "please accept this from me"],
+        Promise => &["I will", "I promise", "I promise you I will", "you have my word, and I will keep it"],
+        Give => &["gladly", "I give gladly", "I give you what I can", "I give freely, and I ask nothing in return"],
         Thank => &["thanks", "thank you", "thank you very much", "I am truly grateful to you"],
-        Praise => &["good", "well done", "you have done well", "that was very well done of you",
+        Praise => &["good", "well done", "you have done well", "you have done very well indeed",
             "good for {a}", "{a} is good", "{a} has done well", "{a} is much to be admired"],
-        Tease => &["ha", "is that so, now?", "you are a funny one", "well, you are a funny one, are you not?",
-            "{a}, is it?", "so that is {a} for you", "and what would {a} say to that?", "I suppose {a} would find that very funny"],
+        Tease => &["ha", "do you say so, now?", "you are a funny one", "well, you are a funny one, are you not?",
+            "{a}, is it?", "ah, {a}, is it?", "and what would {a} say?", "I suppose {a} would laugh"],
         Insult => &["fool", "you are a fool", "you are a fool and a bore", "you are a tiresome fool, and I am done with you",
             "{a} is a fool", "{a} is a fool, and so are you", "{a} is a tiresome fool, as everyone knows"],
-        Apologise => &["sorry", "I am sorry", "I am sorry for what I did", "I am truly sorry, and I ask you to forgive me"],
-        Console => &["there now", "it will pass", "it will pass, you will see", "I am sorry for your trouble, and it will pass"],
-        Insist => &["I insist", "I must insist", "I do insist, and I will not be moved", "I will say it again: I insist, and I will not be moved"],
-        Threaten => &["careful", "you had better take care", "you had better take care, or you will regret it",
-            "I warn you, you will regret this if you do not take care"],
+        Apologise => &["sorry", "I am sorry", "I am so sorry", "I am truly sorry, and I ask you to forgive me"],
+        Console => &["there now", "all will be well", "all will be well, you will see", "I am sorry you are troubled, and all will be well"],
+        Insist => &["I insist", "I must insist", "I do insist, and I will not be moved", "I insist, and I say it again: I will not be moved"],
+        Threaten => &["careful", "you had better take care", "you had better take care, or you will be sorry",
+            "I warn you, you will be sorry if you do not take care"],
         Invite => &["come", "come with me", "will you come along with me?", "I would be glad if you would join me"],
         AskToJoin => &["can I come?", "may I join you?", "would you mind if I joined you?", "I wonder whether I might join you"],
         Dismiss => &["go", "go away", "be off with you", "I have nothing more to say to you; be off"],
@@ -140,7 +147,14 @@ struct Cx<'a> {
     seed: u64,
     /// 0 clipped, 1 plain, 2 wide; 0 as well under high tension.
     lv: usize,
-    tense: bool,
+}
+
+struct Built {
+    ss: Vec<String>,
+    /// An opener (intro, hedge or lead) stands at the start of the first sentence.
+    opened: bool,
+    /// A closer (source tail or coda) stands at the end of the first sentence.
+    closed: bool,
 }
 
 fn cap(s: &str) -> String {
@@ -215,8 +229,10 @@ impl Cx<'_> {
         match self.today.checked_sub(day) {
             Some(0) => "today".into(),
             Some(1) => "yesterday".into(),
-            Some(d @ 2..=10) => format!("{} days ago", NUMS[d as usize - 2]),
-            Some(d) => format!("{d} days ago"),
+            Some(d @ 2..=6) => format!("{} days ago", NUMS[d as usize - 1]),
+            Some(7..=13) => "a week ago".into(),
+            Some(14..=30) => "some weeks ago".into(),
+            Some(_) => "long ago".into(),
             None => format!("on day {day}"),
         }
     }
@@ -278,10 +294,49 @@ impl Cx<'_> {
         HEDGE[self.lv][kind]
     }
 
+    // Stage: the deed as an infinitive ("save Alta"), with whose deed it is.
+    fn inf(&self, c: &Claim) -> Option<(String, String, bool)> {
+        let Claim::Did { who, what, to, .. } = *c else { return None };
+        let row = INF[what as usize];
+        let v = to.map_or(row[1].to_string(), |o| format!("{} {}", row[0], self.obj(o, who)));
+        Some((self.subj(who), v, what.wrong()))
+    }
+
+    // Stage: an act that does not assert the claim: the claim is what it is about.
+    fn other_line(&self, c: &Claim) -> Built {
+        let (cl, lv) = (self.clause(c, false, false), self.lv);
+        let (inf, act) = (self.inf(c), self.f.act);
+        let t = |a: &str, b: &str, d: &str| [a, b, d][lv].replace("{c}", &cl);
+        let one = |line: String, closed: bool| Built { ss: vec![line], opened: false, closed };
+        match (act, inf) {
+            (Act::Praise, Some((w, v, bad))) => {
+                let adj = if bad { "wrong" } else { "good" };
+                let line = [format!("{adj} of {w} to {v}"), format!("it was {adj} of {w} to {v}"), format!("it was truly {adj} of {w} to {v}, and I say so plainly")];
+                one(line[lv].clone(), lv == 2)
+            }
+            (Act::Praise, None) => one(t("glad: {c}", "I am glad that {c}", "I am very glad indeed that {c}"), false),
+            (Act::Tease, _) => one(t("{c}, ha", "so {c}, is it?", "so I am to believe that {c}, am I?"), false),
+            (Act::Insult, _) => one(t("fool to think {c}", "you are a fool to think that {c}", "you are a tiresome fool to think that {c}"), false),
+            (Act::Apologise, _) => one(t("sorry that {c}", "I am sorry that {c}", "I am truly sorry that {c}, and I ask you to forgive me"), lv == 2),
+            (Act::Console, _) => one(t("pity that {c}", "it is a pity that {c}", "it is a great pity that {c}, but it will pass"), lv == 2),
+            (Act::Threaten, _) => one(t("I know: {c}", "I know that {c}, so take care", "I know that {c}, and you will regret it if you do not take care"), lv > 0),
+            (Act::DontKnow, _) => one(t("no idea if {c}", "I do not know whether {c}", "I am afraid I cannot say whether {c}"), false),
+            _ => {
+                let (h, s) = (self.hedge(), self.src());
+                let tail = if lv == 0 { "" } else { &s.tail };
+                let said = join(&[h, &cl]);
+                Built { ss: vec![self.plain_line().remove(0), if tail.is_empty() { said } else { format!("{said}, {tail}") }], opened: true, closed: false }
+            }
+        }
+    }
+
     // Stage: choose a construction for a claim and fill it.
-    fn claim_line(&self, c: &Claim) -> (Vec<String>, bool) {
+    fn claim_line(&self, c: &Claim) -> Built {
         let act = self.f.act;
-        let k = self.pick(2, 3);
+        if !takes_claim(act) {
+            return self.other_line(c);
+        }
+        let mut k = self.pick(2, 3);
         let cl = self.clause(c, self.lv == 0 && k == 1, self.lv == 0 && k == 0);
         let (s, h) = (self.src(), self.hedge());
         let lv = self.lv;
@@ -295,7 +350,7 @@ impl Cx<'_> {
                 _ if act == Act::Ask => format!("might I ask whether it is true that {cl}?"),
                 _ => format!("I must say plainly that {q} {cl}"),
             };
-            return (vec![line], true);
+            return Built { ss: vec![line], opened: act == Act::Deny, closed: false };
         }
         let ix = match act {
             Act::Gossip => 1,
@@ -305,51 +360,54 @@ impl Cx<'_> {
             Act::Insist => 5,
             _ => 0,
         };
-        let intro = INTRO[ix][lv];
+        // One opener only: a hedge outranks the intro, and so does a "since ..." lead.
+        let intro = if h.is_empty() { INTRO[ix][lv] } else { "" };
+        if lv == 2 && k == 0 && h.is_empty() && !intro.is_empty() {
+            k = 1;
+        }
         let coda = match c {
             Claim::Did { what, .. } if what.wrong() => "though I wish it were otherwise",
             Claim::Did { .. } => "and I am glad of it",
             _ => "whatever anyone may say",
         };
+        // One closer only: the source tail, else the coda.
+        let tag = if s.tail.is_empty() { coda } else { &s.tail };
         let comma = |a: &str, b: &str| if b.is_empty() { a.to_string() } else { format!("{a}, {b}") };
         let since_s = cap(&s.since);
-        let mut out: Vec<String> = match lv {
-            0 => {
-                let hed = join(&[h, &cl]);
-                if k == 1 && !s.short.is_empty() {
-                    vec![format!("{}: {hed}", s.short)]
-                } else {
-                    vec![hed, cap(&s.short)]
-                }
-            }
+        let hed = join(&[h, &cl]);
+        let mut opened = !h.is_empty();
+        let (mut out, mut closed): (Vec<String>, bool) = match lv {
+            0 if k == 1 && !s.short.is_empty() => (vec![format!("{}: {hed}", s.short)], false),
+            0 => (vec![hed, cap(&s.short)], false),
             1 => match k {
-                0 if h.is_empty() && !s.lead.is_empty() => vec![format!("{} that {cl}", s.lead)],
-                2 => vec![join(&[h, &cl]), since_s],
-                _ => vec![comma(&join(&[h, &cl]), &s.tail)],
+                0 if h.is_empty() && !s.lead.is_empty() => (vec![format!("{} that {cl}", s.lead)], false),
+                2 => (vec![hed, since_s], false),
+                _ => (vec![comma(&hed, &s.tail)], !s.tail.is_empty()),
             },
             _ => match k {
                 0 if h.is_empty() => {
+                    opened = true;
                     let lead = if s.since.is_empty() { "as far as I can tell".to_string() } else { format!("since {}", s.since) };
-                    vec![format!("{lead}, I can tell you that {cl}")]
+                    (vec![format!("{lead}, I can tell you that {cl}")], false)
                 }
-                0 => vec![comma(&join(&[h, &cl]), &s.tail)],
-                1 if h.is_empty() && !s.lead.is_empty() => vec![format!("{} that {cl}, {coda}", s.lead)],
-                1 => vec![comma(&comma(&join(&[h, &cl]), &s.tail), coda)],
-                _ => vec![comma(&join(&[h, &cl]), coda), since_s],
+                0 => (vec![comma(&hed, &s.tail)], !s.tail.is_empty()),
+                1 if h.is_empty() && !s.lead.is_empty() => (vec![format!("{} that {cl}, {coda}", s.lead)], true),
+                1 => (vec![comma(&hed, tag)], true),
+                _ => (vec![comma(&hed, coda), since_s], true),
             },
         };
         out.retain(|x| !x.is_empty());
-        if intro.is_empty() || (lv > 0 && !h.is_empty()) {
-            return (out, false);
+        if !intro.is_empty() {
+            if lv == 0 {
+                out.insert(0, intro.to_string());
+                closed = false;
+            } else {
+                out[0] = format!("{intro}, {}", out[0]);
+            }
+            opened = true;
         }
-        if lv == 0 {
-            out.insert(0, intro.to_string());
-            return (out, true);
-        }
-        out[0] = format!("{intro}, {}", out[0]);
-        (out, true)
+        Built { ss: out, opened, closed }
     }
-
     // Stage: choose a skeleton for an act without a claim.
     fn plain_line(&self) -> Vec<String> {
         let about = self.f.about.filter(|&p| p != self.sp.id && p != self.li);
@@ -368,58 +426,152 @@ impl Cx<'_> {
         let name = about.map(|a| self.n.person(a)).unwrap_or("");
         vec![el[ix].replace("{a}", name).replace("{s}", self.n.person(self.sp.id))]
     }
+}
 
-    // Stage: tone, tension, capitals and marks.
-    fn finish(&self, mut ss: Vec<String>, dressed: bool) -> String {
-        ss.retain(|s| !s.trim().is_empty());
-        if ss.is_empty() {
-            ss.push("hm".into());
-        }
-        let echo = split(&ss[0]).0.split(' ').next_back().unwrap_or("").to_string();
-        let l = self.lv;
-        let (core, p) = split(&ss[0]);
-        let first = match self.f.tone {
-            Tone::Warm => format!("{core}, {}{p}", VOC[l]),
-            Tone::Firm if !dressed => format!("{}, {core}{p}", FIRM[l]),
-            Tone::Sly if !dressed => format!("{}, {core}{p}", SLY[l]),
-            _ => ss[0].clone(),
-        };
-        ss[0] = first;
-        if self.tense {
-            ss.truncate(2);
-            ss.push(format!("{echo}!"));
-        }
-        let last = ss.len() - 1;
-        let firm = self.f.tone == Tone::Firm;
-        let done: Vec<String> = ss
-            .iter()
-            .enumerate()
-            .map(|(i, s)| {
-                let (t, p) = split(s);
-                let p = if p == '.' && firm && i == last { '!' } else { p };
-                format!("{}{p}", cap(t))
-            })
-            .collect();
-        done.join(" ")
+/// The wits level (0 clipped, 1 plain, 2 wide) and whether tension shortens.
+fn level(sp: &Speaker) -> (usize, bool) {
+    let t = &sp.tension;
+    let tense = t.anxiety.0.max(t.irritability.0).max(t.suspicion.0) >= 45000;
+    (if tense { 0 } else { [0, 0, 0, 0, 1, 1, 1, 1, 2][(sp.wits as usize).min(8)] }, tense)
+}
+
+/// Stage: tone, tension, capitals and marks. A tone adds one opener or one
+/// closer, and only where the sentence has none yet.
+fn dress(mut ss: Vec<String>, b: (bool, bool), tone: Tone, (l, tense): (usize, bool)) -> String {
+    let (opened, closed) = b;
+    ss.retain(|s| !s.trim().is_empty());
+    if ss.is_empty() {
+        ss.push("hm".into());
     }
+    let echo = split(&ss[0]).0.split(' ').next_back().unwrap_or("").to_string();
+    let (core, p) = split(&ss[0]);
+    ss[0] = match tone {
+        Tone::Warm if !closed => format!("{core}, {}{p}", VOC[l]),
+        Tone::Warm if !opened => format!("{}, {core}{p}", VOC[l]),
+        Tone::Firm if !opened => format!("{}, {core}{p}", FIRM[l]),
+        Tone::Sly if !opened => format!("{}, {core}{p}", SLY[l]),
+        _ => ss[0].clone(),
+    };
+    if tense {
+        ss.truncate(2);
+        ss.push(format!("{echo}!"));
+    }
+    let last = ss.len() - 1;
+    let done: Vec<String> = ss
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            let (t, p) = split(s);
+            let p = if p == '.' && tone == Tone::Firm && i == last { '!' } else { p };
+            format!("{}{p}", cap(t))
+        })
+        .collect();
+    done.join(" ")
 }
 
 /// Builds one line of English for the frame, from the speaker to the listener.
 pub fn say(frame: &Frame, speaker: &Speaker, listener: PersonId, today: u32, names: &dyn Names, seed: u64) -> String {
-    let t = &speaker.tension;
-    let tense = t.anxiety.0.max(t.irritability.0).max(t.suspicion.0) >= 45000;
-    let lv = if tense { 0 } else { match speaker.wits {
-        0..=3 => 0,
-        4..=7 => 1,
-        _ => 2,
-    } };
-    let cx = Cx { f: frame, sp: speaker, li: listener, today, n: names, seed, lv, tense };
-    let (ss, dressed) = match frame.claim {
-        Some(c) if takes_claim(frame.act) => cx.claim_line(&c),
-        _ => (cx.plain_line(), false),
+    let (lv, tense) = level(speaker);
+    let cx = Cx { f: frame, sp: speaker, li: listener, today, n: names, seed, lv };
+    let b = match frame.claim {
+        Some(c) => cx.claim_line(&c),
+        None => Built { ss: cx.plain_line(), opened: false, closed: false },
     };
-    cx.finish(ss, dressed)
+    dress(b.ss, (b.opened, b.closed), frame.tone, (lv, tense))
 }
+
+/// What is traded: a singular name ("loaf", "pair of boots", "bread"), how many, and the price in coins for all of them.
+pub struct Thing<'a> { pub name: &'a str, pub count: u16, pub price: Option<u32> }
+
+fn plural(name: &str) -> String {
+    let (head, rest) = name.find(" of ").map_or((name, ""), |i| name.split_at(i));
+    let (pre, w) = head.rfind(' ').map_or(("", head), |i| head.split_at(i + 1));
+    let p = if let Some(r) = IRR.iter().find(|r| r[0] == w) {
+        r[1].to_string()
+    } else if w.ends_with(['s', 'x', 'z']) || w.ends_with("ch") || w.ends_with("sh") {
+        format!("{w}es")
+    } else if let Some(st) = w.strip_suffix('y').filter(|s| !s.is_empty() && !s.ends_with(['a', 'e', 'i', 'o', 'u'])) {
+        format!("{st}ies")
+    } else {
+        format!("{w}s")
+    };
+    format!("{pre}{p}{rest}")
+}
+
+fn num(n: u32) -> String {
+    NUMS.get((n as usize).wrapping_sub(1)).map_or(n.to_string(), |s| s.to_string())
+}
+
+fn coins(p: u32) -> String {
+    match p {
+        0 => "nothing".into(),
+        1 => "one coin".into(),
+        _ => format!("{} coins", num(p)),
+    }
+}
+
+/// The thing as a noun phrase: counted ("three loaves"), with an article for one, or definite.
+fn noun_phrase(t: &Thing, how: u8) -> String {
+    let mass = MASS.iter().any(|m| t.name.ends_with(m));
+    let n = t.count as u32;
+    let (unit, many) = if mass { ("portion".to_string(), format!("{} of {}", plural("portion"), t.name)) } else { (t.name.to_string(), plural(t.name)) };
+    let one = if mass { format!("{unit} of {}", t.name) } else { unit };
+    match (how, n) {
+        (_, 0) => format!("no {}", if mass { t.name.to_string() } else { many }),
+        (2, 1) if mass => format!("the {}", t.name),
+        (2, 1) => format!("the {one}"),
+        (2, _) => format!("the {}", if mass { t.name.to_string() } else { many }),
+        (1, 1) => format!("{} {one}", if mass || !t.name.starts_with(['a', 'e', 'i', 'o', 'u']) { "a" } else { "an" }),
+        (_, _) => format!("{} {}", num(n), if n == 1 { one } else { many }),
+    }
+}
+
+/// One line of trade talk: a thing, how many, perhaps what it costs, said by
+/// someone with these Wits and this tension. Acts of trade only; any other act
+/// is spoken as an offer.
+pub fn say_trade(act: Act, tone: Tone, thing: &Thing, speaker: &Speaker, seed: u64) -> String {
+    let lv = level(speaker);
+    let pick = |salt: u64, n: u32| draw_below(seed, stream::VOICE, speaker.id.0 as u64, (act as u64) << 8 | tone as u64, salt, n) as usize;
+    let (n1, na, nd) = (noun_phrase(thing, 0), noun_phrase(thing, 1), noun_phrase(thing, 2));
+    let pr = thing.price.map_or(String::new(), |p| format!("for {}", coins(p)));
+    let it = if thing.count == 1 || MASS.iter().any(|m| thing.name.ends_with(m)) { "it" } else { "them" };
+    let be = if thing.count == 1 { "is" } else { "are" };
+    let sell = if thing.price.is_some() { "sell" } else { "offer" };
+    let (k, l) = (pick(1, 3), lv.0);
+    let (np, due) = (join(&[&n1, &pr]), thing.price.map_or(String::new(), |p| format!("that will be {}", coins(p))));
+    let pay = thing.price.map_or(format!("you will have {n1}"), |p| format!("I will pay {} for {n1}", coins(p)));
+    // (sentences, opened, closed)
+    let o = |s: String| (vec![s], false, false);
+    let op = |s: String| (vec![s], true, false);
+    let cl = |s: String| (vec![s], false, true);
+    let jd = |due: &str, line: String| if due.is_empty() { vec![line] } else { vec![line, due.to_string()] };
+    let (ss, opened, closed) = match (act, l) {
+        (Act::Request, 0) => o(format!("I want {np}")),
+        (Act::Request, 1) => o([format!("I would like {np}"), format!("can I buy {np}?"), format!("could you sell me {np}?")][k].clone()),
+        (Act::Request, _) => [op(format!("if you are willing to sell, I would like to buy {np}")), cl(format!("I would like to buy {np}, if you can spare {it}"))][k % 2].clone(),
+        (Act::Accept, 0) => op(format!("yes, {np}")),
+        (Act::Accept, 1) => [op(format!("very well, {np} it is")), o(format!("I accept {np}")), op(format!("agreed, {np}"))][k].clone(),
+        (Act::Accept, _) if k == 0 && thing.price.is_some() => cl(format!("I accept {np}, if that is your price")),
+        (Act::Accept, _) => [cl(format!("I accept {np}, and gladly")), cl(format!("I accept {np}, and I am glad of it"))][k % 2].clone(),
+        (Act::Refuse, 0) => op(format!("no, not {np}")),
+        (Act::Refuse, 1) => o([format!("I cannot agree to {np}"), format!("I will not agree to {np}"), format!("{np} will not do")][k].clone()),
+        (Act::Refuse, _) => [cl(format!("I cannot agree to {np}, although I wish I could")), op(format!("although I would like to oblige you, I cannot agree to {np}"))][k % 2].clone(),
+        (Act::Give, 0) => (jd(&due, format!("here, {na}")), true, false),
+        (Act::Give, 1) => (jd(&due, [format!("here {be} {na}"), format!("take {n1}"), format!("I give you {na}")][k].clone()), false, false),
+        (Act::Give, _) => (jd(&due, [format!("here {be} {na}, and I hope {it} serves you well"), format!("please take {na}, and use {it} well")][k % 2].clone()), false, true),
+        (Act::Thank, 0) => o(format!("thanks for {nd}")),
+        (Act::Thank, 1) => o([format!("thank you for {nd}"), format!("many thanks for {nd}"), format!("I thank you for {nd}")][k].clone()),
+        (Act::Thank, _) => cl([format!("thank you very much for {nd}, and I am truly grateful"), format!("I am truly grateful to you for {nd}")][k % 2].clone()),
+        (Act::Promise, 0) => o(pay),
+        (Act::Promise, 1) => [o(format!("I promise that {pay}")), cl(format!("{pay}, I promise")), op(format!("you have my word: {pay}"))][k].clone(),
+        (Act::Promise, _) => [cl(format!("I promise that {pay}, and I will keep my word")), op(format!("you have my word that {pay}"))][k % 2].clone(),
+        (_, 0) => o(format!("{np}?")),
+        (_, 1) => o([format!("I can {sell} you {np}"), format!("you can have {np}"), format!("{np}, if you want {it}")][k].clone()),
+        (_, _) => [op(format!("if you are interested, I can {sell} you {np}")), cl(format!("I can {sell} you {np}, if you would like {it}"))][k % 2].clone(),
+    };
+    dress(ss, (opened, closed), tone, lv)
+}
+
 
 #[cfg(test)]
 mod tests {
@@ -432,23 +584,13 @@ mod tests {
     const P: [&str; 8] = ["Tom", "Anna", "Edda", "Boris", "Mira", "Joss", "Olga", "Finn"];
     const L: [&str; 4] = ["the well", "the tavern", "the mill", "the square"];
     impl Names for N {
-        fn person(&self, id: PersonId) -> &str {
-            P[id.index() % 8]
-        }
-        fn place(&self, id: PlaceId) -> &str {
-            L[id.index() % 4]
-        }
-        fn incident(&self, what: u8) -> &str {
-            ["a fire", "a brawl"][what as usize % 2]
-        }
+        fn person(&self, id: PersonId) -> &str { P[id.index() % 8] }
+        fn place(&self, id: PlaceId) -> &str { L[id.index() % 4] }
+        fn incident(&self, what: u8) -> &str { ["a fire", "a brawl"][what as usize % 2] }
     }
 
-    fn sp(wits: u8) -> Speaker {
-        Speaker { id: PersonId(0), wits, warmth: 5, tension: Tension::default() }
-    }
-    fn did(who: u32, to: Option<u32>) -> Claim {
-        Claim::Did { who: PersonId(who), what: DeedKind::Theft, to: to.map(PersonId), place: PlaceId(0), day: 8 }
-    }
+    fn sp(wits: u8) -> Speaker { Speaker { id: PersonId(0), wits, warmth: 5, tension: Tension::default() } }
+    fn did(who: u32, to: Option<u32>) -> Claim { Claim::Did { who: PersonId(who), what: DeedKind::Theft, to: to.map(PersonId), place: PlaceId(0), day: 8 } }
     fn fr(act: Act, claim: Option<Claim>) -> Frame {
         Frame { act, tone: Tone::Plain, claim, evidence: Some(Evidence::Witnessed), source: None, confidence: Unit::ONE, about: Some(PersonId(3)) }
     }
@@ -539,28 +681,119 @@ mod tests {
         let tense = say(&f, &s, PersonId(1), 10, &N, 1);
         assert!(tense.len() < calm.len() && tense.ends_with('!'), "{tense}");
     }
+    fn words(s: &str) -> Vec<String> { s.split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty()).map(|w| w.to_lowercase()).collect() }
+    const TONES: [Tone; 4] = [Tone::Plain, Tone::Warm, Tone::Firm, Tone::Sly];
+
+    #[test]
+    fn one_opener_and_one_closer_per_sentence() {
+        let ops: Vec<&str> = HEDGE.iter().flatten().chain(INTRO.iter().flatten()).chain(&FIRM).chain(&SLY).copied().filter(|o| !o.is_empty()).collect();
+        let closers = ["though i wish it were otherwise", "and i am glad of it", "whatever anyone may say", "as i saw for myself", "as i know first-hand", "or so they say", "as i was told"];
+        for (wits, tone, act, seed) in (0..3).flat_map(|w| (0..4).flat_map(move |t| Act::ALL.into_iter().flat_map(move |a| (0..5).map(move |s| (w, t, a, s))))) {
+            let conf = [60000, 30000, 10000][seed as usize % 3];
+            let f = Frame { tone: TONES[tone], confidence: Unit(conf), evidence: [Some(Evidence::Hearsay), Some(Evidence::Witnessed), None][seed as usize % 3], ..fr(act, Some(did(3, Some(1)))) };
+            let line = say(&f, &sp([2, 5, 9][wits]), PersonId(1), 10, &N, seed);
+            for sent in line.split(['.', '!', '?']) {
+                let (mut t, mut n) = (sent.trim().to_lowercase(), 0);
+                while let Some(o) = ops.iter().find(|o| t.starts_with(&o.to_lowercase())) {
+                    t = t[o.len()..].trim_start_matches([',', ' ', ':']).to_string();
+                    n += 1;
+                }
+                assert!(n <= 1, "{n} openers: {line}");
+                let c = closers.iter().filter(|c| t.contains(*c)).count() + VOC.iter().any(|v| t.ends_with(&format!(", {v}"))) as usize;
+                assert!(c <= 1, "{c} closers: {line}");
+            }
+        }
+    }
+
+    #[test]
+    fn nothing_points_at_nothing() {
+        for (act, tone, wits, about) in Act::ALL.into_iter().flat_map(|a| (0..4).flat_map(move |t| [2, 5, 9].into_iter().flat_map(move |w| [None, Some(PersonId(3))].map(move |b| (a, t, w, b))))) {
+            let f = Frame { tone: TONES[tone], about, ..fr(act, None) };
+            for seed in 0..4 {
+                let s = say(&f, &sp(wits), PersonId(1), 10, &N, seed);
+                assert!(words(&s).iter().all(|w| !["this", "that", "here"].contains(&w.as_str())), "{act:?}: {s}");
+            }
+        }
+    }
+
+    #[test]
+    fn when_reads_by_distance() {
+        for (d, w) in [(0, "today"), (1, "yesterday"), (3, "three days ago"), (9, "a week ago"), (20, "some weeks ago"), (45, "long ago")] {
+            let c = Claim::Did { who: PersonId(2), what: DeedKind::Theft, to: None, place: PlaceId(0), day: 100 - d };
+            for seed in 0..6 {
+                let s = say(&fr(Act::Tell, Some(c)), &sp(5), PersonId(1), 100, &N, seed).to_lowercase();
+                assert!(s.contains(w), "{w}: {s}");
+            }
+        }
+    }
+
+    #[test]
+    fn every_act_uses_the_claim() {
+        let c = Claim::Did { who: PersonId(1), what: DeedKind::Rescue, to: Some(PersonId(3)), place: PlaceId(0), day: 8 };
+        for act in Act::ALL {
+            for wits in [2, 5, 9] {
+                for seed in 0..4 {
+                    let s = say(&fr(act, Some(c)), &sp(wits), PersonId(1), 10, &N, seed);
+                    assert!(s.contains("Boris"), "{act:?}: {s}");
+                    if act == Act::Praise && wits == 5 {
+                        assert!(s.contains("It was good of you to save Boris"), "{s}");
+                    }
+                }
+            }
+        }
+    }
+    fn th(name: &str, count: u16, price: Option<u32>) -> Thing<'_> { Thing { name, count, price } }
+
+    #[test]
+    fn trade_numbers_and_plurals() {
+        for seed in 0..9 {
+            let l = |t: &Thing| say_trade(Act::Offer, Tone::Plain, t, &sp(5), seed).to_lowercase();
+            assert!(l(&th("loaf", 1, Some(2))).contains("one loaf for two coins"));
+            assert!(l(&th("loaf", 3, Some(6))).contains("three loaves for six coins"));
+            assert!(l(&th("knife", 2, Some(1))).contains("two knives for one coin"));
+            assert!(l(&th("bread", 3, Some(0))).contains("three portions of bread for nothing"));
+            let free = l(&th("loaf", 2, None));
+            assert!(free.contains("two loaves") && !free.contains("coin") && !free.contains("for"), "{free}");
+        }
+        for (a, b) in [("pair of boots", "pairs of boots"), ("berry", "berries"), ("key", "keys"), ("brush", "brushes"), ("calming draught", "calming draughts"), ("man", "men")] {
+            assert_eq!(plural(a), b);
+        }
+    }
+
+    #[test]
+    fn trade_lines_are_well_formed_and_shaped_by_wits() {
+        let acts = [Act::Offer, Act::Request, Act::Accept, Act::Refuse, Act::Give, Act::Thank, Act::Promise, Act::Greet];
+        for (act, tone, wits, count) in acts.into_iter().flat_map(|a| TONES.into_iter().flat_map(move |t| [2, 5, 9].into_iter().flat_map(move |w| [1, 3].map(move |c| (a, t, w, c))))) {
+            let priced = Some(2 * count as u32);
+            for seed in 0..6 {
+                let s = say_trade(act, tone, &th("loaf", count, priced), &sp(wits), seed);
+                assert!(s.chars().next().unwrap().is_uppercase() && s.ends_with(['.', '!', '?']), "{s}");
+                assert!(s.contains(if count == 1 { "loaf" } else { "loave" }), "{s}");
+                assert!(!say_trade(act, tone, &th("loaf", count, None), &sp(wits), seed).contains("coin"));
+            }
+        }
+        let t = th("loaf", 1, Some(2));
+        let lines: BTreeSet<String> = [2, 5, 9].iter().map(|&w| say_trade(Act::Offer, Tone::Plain, &t, &sp(w), 4)).collect();
+        assert_eq!(lines.len(), 3);
+        let mut tense = sp(9);
+        tense.tension.irritability = Unit::ONE;
+        assert!(say_trade(Act::Offer, Tone::Plain, &t, &tense, 1).len() < say_trade(Act::Offer, Tone::Plain, &t, &sp(9), 1).len());
+        assert_eq!(say_trade(Act::Give, Tone::Warm, &t, &sp(5), 3), say_trade(Act::Give, Tone::Warm, &t, &sp(5), 3));
+    }
 
     #[test]
     fn samples() {
-        let acts = [Act::Tell, Act::Gossip, Act::Warn, Act::Confirm, Act::Deny, Act::Ask, Act::Greet, Act::Praise, Act::Refuse, Act::Vouch];
-        let tones = [Tone::Plain, Tone::Warm, Tone::Firm, Tone::Sly];
-        for i in 0..30u32 {
-            let kinds = [DeedKind::Beating, DeedKind::Theft, DeedKind::Rescue, DeedKind::Lie, DeedKind::Gift];
-            let claim = match i % 4 {
-                0 => did(2, Some(3)),
-                1 => Claim::Feels { who: PersonId(2), feeling: Feeling::Fear, toward: PersonId(0) },
-                2 => Claim::Happened { what: 0, place: PlaceId(1), day: 9 },
-                _ => Claim::Did { who: PersonId(0), what: kinds[i as usize % 5], to: None, place: PlaceId(2), day: 3 },
-            };
-            let f = Frame {
-                tone: tones[i as usize % 4],
-                evidence: [Some(Evidence::Told), Some(Evidence::Hearsay), Some(Evidence::Witnessed), None][i as usize % 4],
-                source: Some(PersonId(4)),
-                confidence: Unit([60000, 30000, 10000][i as usize % 3]),
-                ..fr(acts[i as usize % 10], Some(claim))
-            };
-            let w = [2, 5, 9][i as usize % 3];
+        for i in 0..18u32 {
+            let c = [did(2, Some(3)), Claim::Feels { who: PersonId(2), feeling: Feeling::Fear, toward: PersonId(0) }, Claim::Did { who: PersonId(1), what: DeedKind::Rescue, to: Some(PersonId(3)), place: PlaceId(2), day: 3 }][i as usize % 3];
+            let acts = [Act::Tell, Act::Gossip, Act::Praise, Act::Warn, Act::Apologise, Act::Tease];
+            let f = Frame { tone: TONES[i as usize % 4], source: Some(PersonId(4)), confidence: Unit([60000, 30000][i as usize % 2]), ..fr(acts[i as usize % 6], Some(c)) };
+            let w = [2, 5, 9][i as usize / 6];
             println!("wits {w}: {}", say(&f, &sp(w), PersonId(1), 10, &N, i as u64));
+        }
+        let goods = [th("loaf", 1, Some(2)), th("loaf", 3, Some(6)), th("pair of boots", 2, Some(12)), th("bread", 2, None)];
+        for i in 0..12usize {
+            let act = [Act::Offer, Act::Request, Act::Accept, Act::Refuse, Act::Give, Act::Thank, Act::Promise][i % 7];
+            println!("trade wits {}: {}", [2, 5, 9][i / 4], say_trade(act, TONES[i % 4], &goods[i % 4], &sp([2, 5, 9][i / 4]), i as u64));
         }
     }
 }

@@ -3,7 +3,7 @@
 use crate::*;
 use kernel::{GameTime, PersonId, PlaceId, Unit};
 use talk::{read, Act, Move, Outcome, Talk, Tone, Weight};
-use world::{Belief, Claim, DeedKind, Evidence, Feeling, Sheet, Skill, Temperament, Tension};
+use world::{Belief, Claim, DeedKind, Evidence, Feeling, Relation, Sheet, Skill, Temperament, Tension};
 
 const NOW: GameTime = GameTime(12 * GameTime::HOUR);
 const YOU: PersonId = PersonId(0);
@@ -46,7 +46,7 @@ fn saw(claim: Claim) -> Belief {
 
 /// The situation of `me` facing `m` with a given outcome.
 fn facing(soc: &Society, me: PersonId, m: Move, outcome: Outcome, tension: &mut [Tension]) -> Situation {
-    let moment = Moment { now: NOW, seed: 7, mood: Tension::ZERO, place: PlaceId(0), tension, near: &[] };
+    let moment = Moment { now: NOW, seed: 7, mood: Tension::ZERO, place: PlaceId(0), tension, near: &[], deal: None };
     soc.situation(me, m, read(&m, false, 0), Weight { power: 0, resistance: 0 }, outcome, &moment)
 }
 
@@ -54,7 +54,7 @@ fn facing(soc: &Society, me: PersonId, m: Move, outcome: Outcome, tension: &mut 
 fn run(soc: &mut Society, me: PersonId, m: Move, outcome: Outcome, tension: &mut [Tension]) -> Vec<Done> {
     let s = facing(soc, me, m, outcome, tension);
     let ops = Rules.decide(&s);
-    let mut book = Book { minds: &mut soc.minds, town: &mut soc.town, tension };
+    let mut book = soc.book(tension);
     apply(&ops, &s, &mut book, NOW)
 }
 
@@ -132,13 +132,13 @@ fn an_overhearer_gains_a_belief_about_what_was_said() {
     soc.minds.learn(YOU, saw(claim));
     let near = [(PersonId(3), 0)];
     let mut t = calm(4);
-    let mut m = Moment { now: NOW, seed: 1, mood: Tension::ZERO, place: PlaceId(0), tension: &mut t, near: &near };
+    let mut m = Moment { now: NOW, seed: 1, mood: Tension::ZERO, place: PlaceId(0), tension: &mut t, near: &near, deal: None };
     let ex = soc.exchange(&mut Rules, &mut Talk::new(), mv(Act::Tell, Tone::Plain, Some(claim)), &mut m).unwrap();
     assert_eq!(ex.heard.len(), 1);
     assert!(soc.minds.holds(PersonId(3), &claim).is_some());
 
     let mut soc = society(4);
-    let mut m = Moment { now: NOW, seed: 1, mood: Tension::ZERO, place: PlaceId(0), tension: &mut t, near: &near };
+    let mut m = Moment { now: NOW, seed: 1, mood: Tension::ZERO, place: PlaceId(0), tension: &mut t, near: &near, deal: None };
     soc.exchange(&mut Rules, &mut Talk::new(), mv(Act::Praise, Tone::Warm, None), &mut m).unwrap();
     let fond = Claim::Feels { who: YOU, feeling: Feeling::Liking, toward: EDDA };
     assert_eq!(soc.minds.holds(PersonId(3), &fond).unwrap().evidence, Evidence::Witnessed);
@@ -184,7 +184,7 @@ fn a_policy_can_be_wrong_but_not_illegal() {
         Op::Relate { from: EDDA, to: PersonId(99), bond: Bond::Trust, by: 5 },
     ];
     ops.extend([Op::End; MAX_OPS]);
-    let mut book = Book { minds: &mut soc.minds, town: &mut soc.town, tension: &mut t };
+    let mut book = soc.book(&mut t);
     let done = apply(&ops, &s, &mut book, NOW);
     let notes: Vec<Note> = done.iter().map(|d| d.note).collect();
     assert_eq!(notes[0], Note::Clamped);
@@ -243,10 +243,111 @@ fn a_talk_never_passes_six_exchanges() {
     let mut talk = Talk::new();
     let mut held = 0;
     for _ in 0..10 {
-        let mut m = Moment { now: NOW, seed: 2, mood: Tension::ZERO, place: PlaceId(0), tension: &mut t, near: &[] };
+        let mut m = Moment { now: NOW, seed: 2, mood: Tension::ZERO, place: PlaceId(0), tension: &mut t, near: &[], deal: None };
         if soc.exchange(&mut Rules, &mut talk, mv(Act::Praise, Tone::Warm, None), &mut m).is_some() {
             held += 1;
         }
     }
     assert!(held <= 6 && talk.over());
+}
+
+use world::items::Item;
+
+/// Edda keeps two coats; the buyer holds 50 coins.
+fn shop() -> Society {
+    let mut soc = society(3);
+    soc.goods[EDDA.index()].add(Item::Coat, 2);
+    soc.goods[YOU.index()].coins = 50;
+    soc.trades[EDDA.index()] = "tailor".to_string();
+    soc
+}
+
+/// The buyer offers `coins` for one coat; Edda decides with the given outcome.
+fn buy(soc: &mut Society, coins: u32, outcome: Outcome) -> Vec<Done> {
+    let deal = Deal { seller: EDDA, buyer: YOU, item: Item::Coat, count: 1, coins };
+    let offer = mv(Act::Offer, Tone::Plain, None);
+    let mut t = calm(3);
+    let moment = Moment { now: NOW, seed: 7, mood: Tension::ZERO, place: PlaceId(0), tension: &mut t, near: &[], deal: Some(deal) };
+    let s = soc.situation(EDDA, offer, read(&offer, false, 0), Weight { power: 0, resistance: 0 }, outcome, &moment);
+    let ops = Rules.decide(&s);
+    apply(&ops, &s, &mut soc.book(&mut t), NOW)
+}
+
+#[test]
+fn a_purchase_moves_the_coins_and_the_item_the_same_way_twice() {
+    let price = ask(Item::Coat, 1, 2, Relation::STRANGER, Tension::ZERO).unwrap();
+    let run_once = || {
+        let mut soc = shop();
+        let done = buy(&mut soc, price, Outcome::Holds);
+        (soc.hash(), ops_of(&done), soc.goods[YOU.index()], soc.goods[EDDA.index()])
+    };
+    let (hash, ops, mine, hers) = run_once();
+    assert!(ops.contains(&Op::Give { from: EDDA, to: YOU, item: Item::Coat, n: 1 }), "{ops:?}");
+    assert_eq!((mine.count(Item::Coat), mine.coins), (1, 50 - price));
+    assert_eq!((hers.count(Item::Coat), hers.coins), (1, price));
+    assert_eq!(run_once().0, hash);
+}
+
+#[test]
+fn a_distrusted_buyer_is_refused() {
+    let mut soc = shop();
+    soc.minds.adjust(EDDA, YOU, 40, -30, -60);
+    let ops = ops_of(&buy(&mut soc, 50, Outcome::Yields));
+    assert!(ops.contains(&Op::Say { act: Act::Refuse, tone: Tone::Firm, topic: None }), "{ops:?}");
+    assert_eq!(soc.goods[YOU.index()].coins, 50);
+    assert_eq!(soc.goods[EDDA.index()].count(Item::Coat), 2);
+}
+
+#[test]
+fn a_friend_gets_a_price_a_stranger_does_not() {
+    let friend = Relation { familiarity: 60, liking: 50, trust: 40 };
+    let theirs = ask(Item::Coat, 1, 2, friend, Tension::ZERO).unwrap();
+    let mut strange = shop();
+    buy(&mut strange, theirs, Outcome::Holds);
+    assert_eq!(strange.goods[YOU.index()].count(Item::Coat), 0);
+    let mut close = shop();
+    close.minds.adjust(EDDA, YOU, 60, 50, 40);
+    buy(&mut close, theirs, Outcome::Holds);
+    assert_eq!(close.goods[YOU.index()].count(Item::Coat), 1);
+    // A good contest moves even a stranger part of the way.
+    let mut haggled = shop();
+    buy(&mut haggled, theirs, Outcome::Yields);
+    assert_eq!(haggled.goods[YOU.index()].count(Item::Coat), 1);
+}
+
+#[test]
+fn a_draught_lowers_tension_and_is_used_up() {
+    let mut soc = shop();
+    soc.goods[YOU.index()].add(Item::Draught, 1);
+    let mut t = calm(3);
+    t[YOU.index()] = tense(50);
+    let mut m = Moment { now: NOW, seed: 7, mood: Tension::ZERO, place: PlaceId(0), tension: &mut t, near: &[], deal: None };
+    let done = soc.alone(YOU, &[Op::Use { who: YOU, item: Item::Draught }], &mut m);
+    assert_eq!(done[0].note, Note::Done);
+    assert!(t[YOU.index()].level() < tense(50).level());
+    assert_eq!(soc.goods[YOU.index()].count(Item::Draught), 0);
+    assert_eq!(Op::Use { who: YOU, item: Item::Draught }.spell(&name), "USE you draught");
+}
+
+#[test]
+fn a_move_that_works_trains_the_speaker() {
+    let mut soc = society(3);
+    soc.minds.adjust(EDDA, YOU, 80, 60, 60);
+    let mut t = calm(3);
+    let before = soc.people[YOU.index()].sheet.practice;
+    for k in 0..6u64 {
+        let mut m = Moment { now: GameTime(NOW.0 + k * 100), seed: 2, mood: Tension::ZERO, place: PlaceId(0), tension: &mut t, near: &[], deal: None };
+        let ex = soc.exchange(&mut Rules, &mut Talk::new(), mv(Act::Praise, Tone::Warm, None), &mut m).unwrap();
+        assert!(ex.own.iter().all(|d| d.note != Note::Dropped));
+    }
+    assert_ne!(soc.people[YOU.index()].sheet.practice, before);
+}
+
+#[test]
+fn the_past_lies_before_today() {
+    let today = GameTime(60 * GameTime::DAY + 6 * GameTime::HOUR);
+    let mut minds = know::Minds::new(12);
+    let deeds = past(&roots(12), &mut minds, 3, today);
+    assert!(!deeds.is_empty());
+    assert!(deeds.iter().all(|d| d.day < 60 && d.day >= 15), "{deeds:?}");
 }

@@ -1,8 +1,9 @@
-//! The instruction set: eight operations, each with one exact effect and no free text.
+//! The instruction set: twelve operations, each with one exact effect and no free text.
 
 use kernel::PersonId;
 use talk::{Act, Tone};
-use world::{Claim, DeedKind, Feeling};
+use world::items::Item;
+use world::{Claim, DeedKind, Feeling, Skill};
 
 /// One part of how a person stands toward another.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -40,6 +41,41 @@ pub enum Op {
     Remember { who: PersonId, claim: Claim },
     /// The deciding mind ends the talk. `END`
     End,
+    /// Moves `n` of an item from one holder to another. `GIVE edda you bread 1`
+    Give { from: PersonId, to: PersonId, item: Item, n: u16 },
+    /// Moves coins from one purse to another. `PAY you edda 5`
+    Pay { from: PersonId, to: PersonId, n: u32 },
+    /// A person uses an item: eats or drinks it, wields it or wears it. `USE you draught`
+    Use { who: PersonId, item: Item },
+    /// A person used a skill well and moves toward growing it. `PRACTISE you charm`
+    Practise { who: PersonId, skill: Skill },
+}
+
+/// An item in one short token.
+pub fn item_word(i: Item) -> &'static str {
+    match i {
+        Item::Knife => "knife",
+        Item::Spear => "spear",
+        Item::Bow => "bow",
+        Item::Jerkin => "jerkin",
+        Item::Coat => "coat",
+        Item::Draught => "draught",
+        Item::Tonic => "tonic",
+        Item::Bread => "bread",
+        Item::Meat => "meat",
+        Item::Hide => "hide",
+    }
+}
+
+fn skill_word(s: Skill) -> &'static str {
+    match s {
+        Skill::Read => "read",
+        Skill::Speak => "speak",
+        Skill::Charm => "charm",
+        Skill::Guile => "guile",
+        Skill::Grit => "grit",
+        Skill::Lore => "lore",
+    }
 }
 
 fn act_word(a: Act) -> String {
@@ -124,6 +160,10 @@ impl Op {
             Op::Rumour { claim, by } => format!("RUMOUR {} {:+}", spell_claim(&claim, name), by),
             Op::Remember { who, claim } => format!("REMEMBER {} {}", name(who), spell_claim(&claim, name)),
             Op::End => "END".to_string(),
+            Op::Give { from, to, item, n } => format!("GIVE {} {} {} {}", name(from), name(to), item_word(item), n),
+            Op::Pay { from, to, n } => format!("PAY {} {} {}", name(from), name(to), n),
+            Op::Use { who, item } => format!("USE {} {}", name(who), item_word(item)),
+            Op::Practise { who, skill } => format!("PRACTISE {} {}", name(who), skill_word(skill)),
         }
     }
 }

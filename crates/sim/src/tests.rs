@@ -136,6 +136,7 @@ fn one_long_advance_equals_many_short_ones() {
 fn a_person_reaches_the_next_slot_place() {
     let p = person(0, 0, 1, routine(), rest(20, 20, 20), pct(50));
     let mut sim = Sim::new(small_world(vec![p]));
+    sim.set_mood(Tension::ZERO); // the social slot is kept whatever the day's draw
     assert_eq!(sim.bodies()[0].inside, Some(PlaceId(0)));
     sim.advance(90 * 60); // 07:30, before any shifted start
     assert_eq!(sim.bodies()[0].inside, Some(PlaceId(0)));
@@ -390,7 +391,7 @@ fn a_troubled_town_is_emptier_in_the_evening() {
         let mut total = 0;
         let mut at = sim.now().0;
         for day in 1..=6u64 {
-            let target = day * 86400 + 19 * 3600 + 30 * 60;
+            let target = (START_DAY + day) * 86400 + 19 * 3600 + 30 * 60;
             if target > at {
                 sim.advance((target - at) as u32);
                 at = target;
@@ -472,10 +473,10 @@ fn a_suspicious_person_steps_away_from_the_player() {
 fn hourly_levels(sim: &mut Sim, from_day: u64, to_day: u64) -> (u64, u64, Vec<Happening>) {
     let (mut sum, mut n) = (0u64, 0u64);
     let mut out = Vec::new();
-    let end = to_day * 86400;
+    let end = (START_DAY + to_day) * 86400;
     while sim.now().0 < end {
         sim.advance(3600);
-        if sim.now().0 > from_day * 86400 {
+        if sim.now().0 > (START_DAY + from_day) * 86400 {
             sum += level(sim) as u64;
             n += 1;
         }
@@ -530,7 +531,7 @@ fn a_lasting_strain_empties_the_evening() {
         sim.set_strain(strain);
         let mut total = 0;
         for day in 8..=21u64 {
-            let target = day * 86400 + 19 * 3600 + 30 * 60;
+            let target = (START_DAY + day) * 86400 + 19 * 3600 + 30 * 60;
             sim.advance((target - sim.now().0) as u32);
             total += sim.bodies().iter().filter(|b| b.inside.is_none()).count();
         }
@@ -566,9 +567,9 @@ fn report_generated_towns() {
         let (mut lv, mut ln, mut od, mut on) = ([0u64; 2], [0u64; 2], [0u64; 2], [0u64; 2]);
         let (mut q, mut inc, mut news, mut strains) = (0, 0, 0, 0);
         let mut out = Vec::new();
-        while sim.now().0 < 56 * 86400 {
+        while sim.now().0 < (START_DAY + 56) * 86400 {
             sim.advance(1800);
-            let half = (sim.now().0 / (28 * 86400)).min(1) as usize;
+            let half = ((sim.now().0 / 86400 - START_DAY) / 28).min(1) as usize;
             lv[half] += pct_of(level(&sim)) as u64;
             ln[half] += 1;
             if sim.now().0 % 86400 == 19 * 3600 + 30 * 60 {
@@ -696,7 +697,7 @@ fn tidings_arrive_and_are_reported() {
 fn outdoors_at_noon(seed: u64, size: u16, people: u16) -> usize {
     let mut sim = Sim::new(genesis::generate(&Params { seed, size, people }));
     sim.advance(6 * 3600);
-    assert_eq!(sim.now().0, 12 * 3600);
+    assert_eq!(sim.now().0, START_DAY * 86400 + 12 * 3600);
     sim.bodies().iter().filter(|b| b.inside.is_none()).count()
 }
 
@@ -706,5 +707,54 @@ fn a_small_town_is_not_empty_at_noon() {
     println!("outdoors at noon: {counts:?}");
     for (i, n) in counts.iter().enumerate() {
         assert!(*n >= 6, "seed {}: only {n} outdoors at noon", i + 1);
+    }
+}
+
+fn small_town(seed: u64) -> World {
+    genesis::generate(&Params { seed, size: 44, people: 14 })
+}
+
+#[test]
+fn the_calendar_starts_on_day_60_at_six() {
+    let sim = Sim::new(small_town(1));
+    assert_eq!(sim.now().day(), START_DAY);
+    assert_eq!(sim.now().0 % GameTime::DAY, 6 * GameTime::HOUR);
+}
+
+#[test]
+fn keepers_keep_their_posts_in_seeds_1_to_20() {
+    for seed in 1..=20u64 {
+        let world = small_town(seed);
+        let stall: Vec<usize> =
+            world.people.iter().filter(|p| p.trade == genesis::STALL_KEEPER).map(|p| p.id.index()).collect();
+        let store: Vec<usize> = world
+            .people
+            .iter()
+            .filter(|p| p.trade == genesis::STORE_KEEPER && world.place(p.work).kind == PlaceKind::Store)
+            .map(|p| p.id.index())
+            .collect();
+        assert!(!stall.is_empty(), "seed {seed}: no stall keeper");
+        assert!(!store.is_empty(), "seed {seed}: no store keeper");
+        let square = world.places.iter().find(|p| p.kind == PlaceKind::Square).expect("square").clone();
+        let shop = world.places.iter().find(|p| p.kind == PlaceKind::Store).expect("store").id;
+        let mut sim = Sim::new(world);
+        sim.advance(3 * 3600 + 30 * 60); // 09:30
+        for hour in 0..7 {
+            for &i in &stall {
+                let b = &sim.bodies()[i];
+                let (tx, ty) = (b.x.div_euclid(256), b.y.div_euclid(256));
+                // People stand on the square or on the ring of tiles around it.
+                let on = tx >= square.corner.x - 1
+                    && tx <= square.corner.x + square.width
+                    && ty >= square.corner.y - 1
+                    && ty <= square.corner.y + square.height;
+                assert!(b.inside.is_none() && on, "seed {seed} hour {hour}: stall keeper at ({tx},{ty})");
+            }
+            for &i in &store {
+                let at = sim.bodies()[i].inside;
+                assert_eq!(at, Some(shop), "seed {seed} hour {hour}: store keeper not in the store");
+            }
+            sim.advance(3600);
+        }
     }
 }

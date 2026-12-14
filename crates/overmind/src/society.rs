@@ -5,10 +5,12 @@ use crate::apply::{apply, Book, Done, Note};
 use crate::op::Op;
 use crate::past::{past, Roots};
 use crate::town::{impression, Town};
+use crate::trade::Deal;
 use crate::Policy;
-use kernel::{chance, draw, stream, GameTime, Hash64, PersonId, PlaceId, Unit};
+use kernel::{chance, draw, draw_below, stream, GameTime, Hash64, PersonId, PlaceId, Unit};
 use know::{contradicts, Minds};
 use talk::{contest, read, weigh, Act, Move, Outcome, Reading, Standing, Talk, Tone, Weight};
+use world::items::{stock_for, wanted_by, Holdings};
 use world::{Attribute, Belief, Claim, Evidence, Relation, Sheet, Temperament, Tension, World};
 
 /// What does not change about a person during a talk.
@@ -51,6 +53,12 @@ pub struct Situation {
     /// Where the talk takes place, and the day.
     pub place: PlaceId,
     pub today: u32,
+    /// The bargain on the table, when the move is an offer to trade.
+    pub deal: Option<Deal>,
+    /// How many of the deal's item I hold, whether my trade has a use for it, and my coins.
+    pub stock: u16,
+    pub wants: bool,
+    pub purse: u32,
 }
 
 /// What the engine tells the Overmind about the moment of one exchange.
@@ -63,6 +71,8 @@ pub struct Moment<'a> {
     pub tension: &'a mut [Tension],
     /// People near enough that they might hear, with their distance in steps.
     pub near: &'a [(PersonId, u32)],
+    /// The bargain the move puts on the table, if it is an offer to trade.
+    pub deal: Option<Deal>,
 }
 
 /// What one exchange came to.
@@ -73,6 +83,8 @@ pub struct Exchange {
     pub done: Vec<Done>,
     /// Each overhearer's operations.
     pub heard: Vec<(PersonId, Vec<Done>)>,
+    /// The speaker's own operations: how the answer sat with them.
+    pub own: Vec<Done>,
     /// True when the talk is over.
     pub ended: bool,
 }
@@ -99,13 +111,24 @@ pub struct Society {
     pub people: Vec<Persona>,
     pub minds: Minds,
     pub town: Town,
+    /// What each person holds.
+    pub goods: Vec<Holdings>,
+    /// Each person's health, 0 to 100.
+    pub health: Vec<u8>,
+    /// Each person's trade, which decides what they sell and buy; empty for none.
+    pub trades: Vec<String>,
 }
 
 impl Society {
     /// A society with no past.
     pub fn new(people: Vec<Persona>) -> Society {
         let n = people.len();
-        Society { people, minds: Minds::new(n), town: Town::new() }
+        Society { people, minds: Minds::new(n), town: Town::new(), goods: vec![Holdings::default(); n], health: vec![100; n], trades: vec![String::new(); n] }
+    }
+
+    /// What `apply` may change, with everybody's tension from the engine.
+    pub fn book<'a>(&'a mut self, tension: &'a mut [Tension]) -> Book<'a> {
+        Book { minds: &mut self.minds, town: &mut self.town, tension, goods: &mut self.goods, health: &mut self.health, people: &mut self.people }
     }
 
     /// The people of a generated world, the player last, with a past drawn
@@ -117,12 +140,24 @@ impl Society {
         let roots: Vec<Roots> = world.people.iter().map(|p| Roots { home: p.home, work: p.work }).collect();
         past(&roots, &mut s.minds, world.params.seed, now);
         s.town = Town::gather(&s.minds, s.people.len());
+        for (i, p) in world.people.iter().enumerate() {
+            let held = &mut s.goods[i];
+            held.coins = 10 + draw_below(world.params.seed, stream::TALK, i as u64, 0x434F_494E, 0, 31);
+            for &(item, n) in stock_for(&p.trade) {
+                held.add(item, n);
+            }
+            s.trades[i] = p.trade.clone();
+        }
         s
     }
 
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
         h.u64(self.minds.hash()).u64(self.town.hash());
+        for (i, held) in self.goods.iter().enumerate() {
+            held.hash_into(&mut h);
+            h.u8(self.health[i]).bytes(&self.people[i].sheet.skills).bytes(&self.people[i].sheet.practice);
+        }
         h.finish()
     }
 
@@ -174,6 +209,8 @@ impl Society {
         let (toward, met) = self.standing(me, mv.actor);
         let about_who = Society::about(mv.target, mv.topic);
         let persona = self.people[me.index()];
+        let held = self.goods[me.index()];
+        let item = m.deal.map(|d| d.item);
         Situation {
             me,
             sheet: persona.sheet,
@@ -193,6 +230,10 @@ impl Society {
             overheard: me != mv.target,
             place: m.place,
             today: m.now.day() as u32,
+            deal: m.deal,
+            stock: item.map_or(0, |i| held.count(i)),
+            wants: item.is_some_and(|i| wanted_by(&self.trades[me.index()], i)),
+            purse: held.coins,
         }
     }
 
@@ -235,16 +276,30 @@ impl Society {
             o.earshot = earshot.clone();
             heard.push((p, self.decide_and_apply(policy, &o, m)));
         }
+        let mut own = self.situation(mv.actor, mv, reading, weight, outcome, m);
+        own.overheard = false;
+        let reply = done.iter().find_map(|d| match (d.op, d.note) {
+            (Op::Say { act, .. }, Note::Done) => Some(act),
+            _ => None,
+        });
+        let ops = policy.react(&own, reply);
+        let own = apply(&ops, &own, &mut self.book(m.tension), m.now);
         let changed = done.iter().any(|d| d.changed());
         talk.note(&mv, outcome, changed);
         let ended = talk.over() || done.iter().any(|d| d.op == Op::End && d.note != Note::Dropped);
-        Some(Exchange { outcome, done, heard, ended })
+        Some(Exchange { outcome, done, heard, own, ended })
+    }
+
+    /// Carries out operations a person decides alone, outside any talk, such as using an item.
+    pub fn alone(&mut self, who: PersonId, ops: &[Op], m: &mut Moment) -> Vec<Done> {
+        let mv = Move { actor: who, target: who, act: Act::Give, tone: Tone::Plain, topic: None };
+        let s = self.situation(who, mv, read(&mv, false, 0), Weight { power: 0, resistance: 0 }, Outcome::Yields, m);
+        apply(ops, &s, &mut self.book(m.tension), m.now)
     }
 
     fn decide_and_apply(&mut self, policy: &mut dyn Policy, s: &Situation, m: &mut Moment) -> Vec<Done> {
         let ops = policy.decide(s);
-        let mut book = Book { minds: &mut self.minds, town: &mut self.town, tension: m.tension };
-        apply(&ops, s, &mut book, m.now)
+        apply(&ops, s, &mut self.book(m.tension), m.now)
     }
 
     fn sense(&self, p: PersonId) -> u8 {
