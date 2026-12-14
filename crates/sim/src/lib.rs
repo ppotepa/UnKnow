@@ -113,6 +113,44 @@ pub enum Happening {
     Strain { rising: bool },
     /// News from outside moved the mood of the world, up (`rising`) or down.
     Tidings { rising: bool },
+    /// A shock hit at a tile, whether spontaneous or made by a call to `shock`.
+    Shock { kind: ShockKind, at: Pos, strength: Unit },
+    /// A person was hit by the shock that just came before, by `gain` of tension.
+    Hit { who: PersonId, kind: ShockKind, gain: Unit },
+    /// The evening gathering at a place eased `count` people; `mood` when it eased the town's mood too.
+    Relief { place: PlaceId, count: u8, mood: bool },
+    /// One person eased by the evening gathering at a place.
+    Eased { who: PersonId, place: PlaceId },
+    /// The town's trouble began (reported once, when the simulation starts).
+    TroubleBegan { kind: TroubleKind, lair: Pos, severity: u8 },
+    /// The town's trouble ended.
+    TroubleEnded { kind: TroubleKind },
+    /// The stores moved from `before` to `after`, for `why`.
+    Stores { before: u16, after: u16, why: StoresWhy },
+    /// The calendar turned to `day` (at midnight).
+    DayTurned { day: u64 },
+    /// A person left a place to walk elsewhere.
+    Departed { who: PersonId, place: PlaceId },
+    /// A person arrived at a place (the end of a walk, not a single step).
+    Arrived { who: PersonId, place: PlaceId },
+}
+
+/// Why the stores moved.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum StoresWhy {
+    /// The boar ruined the fields.
+    Trouble,
+    /// The stores regrew by themselves.
+    Regrowth,
+    /// Someone added to them (a gift, a hunt).
+    Gift,
+}
+
+/// A happening with the game time at which it occurred.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Timed {
+    pub at: GameTime,
+    pub what: Happening,
 }
 
 /// What binds a group together.
@@ -185,7 +223,8 @@ pub struct Sim {
     last_talk: BTreeMap<(u32, u32), u64>,
     last_quarrel: Vec<u64>,
     player: Option<Pos>,
-    out: Vec<Happening>,
+    out: Vec<Timed>,
+    at_place: Vec<Option<PlaceId>>,
     mean_rest: Tension,
     recs: Vec<Rec>,
     known: Vec<Vec<(u64, u64)>>,
@@ -257,6 +296,7 @@ impl Sim {
         let start = START_DAY * GameTime::DAY + 6 * GameTime::HOUR;
         let n = world.people.len();
         let mut bodies = Vec::with_capacity(n);
+        let mut at_place = Vec::with_capacity(n);
         for person in &world.people {
             let idx = slot_index_at(&person.routine, 360);
             let slot = person.routine[idx];
@@ -267,6 +307,7 @@ impl Sim {
                 (spot(&world, place, person.id.0, idx as u64), None)
             };
             let (x, y) = center(at);
+            at_place.push(Some(place.id));
             bodies.push(Body { x, y, facing: Facing::Down, inside, moving: false, activity: slot.activity });
         }
         let mut mean_rest = Tension::ZERO;
@@ -370,8 +411,12 @@ impl Sim {
             last_quarrel: vec![0; n],
             player: None,
             out: Vec::new(),
+            at_place,
             world,
         };
+        if let Some(t) = sim.trouble {
+            sim.emit(Happening::TroubleBegan { kind: t.kind, lair: t.lair, severity: t.severity });
+        }
         sim.group_moods = (0..sim.groups.len()).map(|g| sim.group_mean(g)).collect();
         sim.push(start + CONTACT_EVERY, Event::Contact);
         sim.schedule_tidings(0);
@@ -470,9 +515,10 @@ impl Sim {
 
     /// Ends the trouble. Strain then falls over the following days.
     pub fn end_trouble(&mut self) {
-        if self.trouble.take().is_some() {
+        if let Some(t) = self.trouble.take() {
             self.recovering = RECOVERY_DAYS;
-            self.out.push(Happening::Strain { rising: false });
+            self.emit(Happening::TroubleEnded { kind: t.kind });
+            self.emit(Happening::Strain { rising: false });
         }
     }
 
@@ -483,7 +529,19 @@ impl Sim {
 
     /// Adds to the stores, up to [`STORES_MAX`].
     pub fn add_stores(&mut self, n: u16) {
+        let before = self.stores;
         self.stores = self.stores.saturating_add(n).min(STORES_MAX);
+        self.moved_stores(before, StoresWhy::Gift);
+    }
+
+    fn emit(&mut self, what: Happening) {
+        self.out.push(Timed { at: self.now, what });
+    }
+
+    fn moved_stores(&mut self, before: u16, why: StoresWhy) {
+        if self.stores != before {
+            self.emit(Happening::Stores { before, after: self.stores, why });
+        }
     }
 
     /// The mean of the current tensions of a group's members.
@@ -548,6 +606,9 @@ impl Sim {
     pub fn advance(&mut self, seconds: u32) {
         for _ in 0..seconds {
             self.now = self.now.plus(1);
+            if self.now.0.is_multiple_of(GameTime::DAY) {
+                self.emit(Happening::DayTurned { day: self.now.day() });
+            }
             self.run_due();
             self.step_walkers();
         }
@@ -555,6 +616,11 @@ impl Sim {
 
     /// Moves the happenings collected since the last call into `out`.
     pub fn drain(&mut self, out: &mut Vec<Happening>) {
+        out.extend(self.out.drain(..).map(|t| t.what));
+    }
+
+    /// Like `drain`, with the game time of each happening. Both take from the same store.
+    pub fn drain_timed(&mut self, out: &mut Vec<Timed>) {
         out.append(&mut self.out);
     }
 
@@ -566,6 +632,7 @@ impl Sim {
         self.next_id += 1;
         self.last_incident_day = Some(self.now.day());
         self.recs.push(Rec { id, kind, strength, time: self.now.0 });
+        self.emit(Happening::Shock { kind, at, strength });
         let (ax, ay) = center(at);
         let r2 = (SHOCK_RADIUS as i64 * 256) * (SHOCK_RADIUS as i64 * 256);
         for i in 0..self.bodies.len() {
@@ -582,6 +649,7 @@ impl Sim {
             let gain = strength.mul(falloff).mul(pct(40).lerp(Unit::ONE, neuro)).mul(self.habit(i));
             self.known[i].push((id, self.now.0));
             self.jolt(i, kind, gain);
+            self.emit(Happening::Hit { who: PersonId(i as u32), kind, gain });
             if gain >= pct(25) {
                 for k in 0..self.member_of[i].len() {
                     let g = self.member_of[i][k];
@@ -593,7 +661,7 @@ impl Sim {
                     };
                     *part = Unit(part.0.saturating_add(gain.mul(pct(10)).0).min(MOOD_CAP));
                 }
-                self.out.push(Happening::Startle { who: PersonId(i as u32) });
+                self.emit(Happening::Startle { who: PersonId(i as u32) });
             }
         }
         let share = strength.mul(pct(SHARE));
@@ -764,6 +832,9 @@ impl Sim {
             return;
         }
         let first = path[0];
+        if let Some(from) = self.at_place[i].take() {
+            self.emit(Happening::Departed { who: PersonId(i as u32), place: from });
+        }
         let b = &mut self.bodies[i];
         b.inside = None;
         b.moving = true;
@@ -772,6 +843,10 @@ impl Sim {
     }
 
     fn arrive(&mut self, i: usize, place: PlaceId) {
+        if self.at_place[i] != Some(place) {
+            self.at_place[i] = Some(place);
+            self.emit(Happening::Arrived { who: PersonId(i as u32), place });
+        }
         let p = self.world.place(place);
         let b = &mut self.bodies[i];
         b.moving = false;
@@ -931,7 +1006,7 @@ impl Sim {
                     let m = &mut self.mood;
                     m.irritability = Unit(m.irritability.0.saturating_add(Unit(131).mul(m.irritability.complement()).0).min(MOOD_CAP));
                     self.last_talk.insert(key, now);
-                    self.out.push(Happening::Talk { a, b, heated: true });
+                    self.emit(Happening::Talk { a, b, heated: true });
                 } else if chance(seed, stream::TALK, i as u64, j as u64, now * 2 + 1, talk) {
                     if pi.warmth >= Unit::HALF && pj.warmth >= Unit::HALF {
                         for k in [i, j] {
@@ -939,7 +1014,7 @@ impl Sim {
                         }
                     }
                     self.last_talk.insert(key, now);
-                    self.out.push(Happening::Talk { a, b, heated: false });
+                    self.emit(Happening::Talk { a, b, heated: false });
                 }
             }
         }
@@ -1053,7 +1128,7 @@ impl Sim {
         let strength = pct(40).lerp(pct(90), kernel::draw_unit(seed, stream::AFFECT, n, 4, 1));
         let b = self.bodies[who];
         let at = tile_of(b.x, b.y);
-        self.out.push(Happening::Incident { kind, at });
+        self.emit(Happening::Incident { kind, at });
         self.shock(kind, at, strength);
         self.schedule_incident(n);
     }
@@ -1090,7 +1165,7 @@ impl Sim {
             let by = ((5 + draw_below(seed, stream::AFFECT, n, 43, 3, 11)) * 655) as u16;
             let p = part_of(&mut self.world_mood, part);
             *p = Unit(if rising { p.0.saturating_add(by) } else { p.0.saturating_sub(by) }.clamp(pct(3).0, pct(80).0));
-            self.out.push(Happening::Tidings { rising });
+            self.emit(Happening::Tidings { rising });
         }
         self.schedule_tidings(n);
     }
@@ -1123,7 +1198,7 @@ impl Sim {
                 *p = Unit(p.0 / 2);
             }
             self.strain = strain;
-            self.out.push(Happening::Strain { rising });
+            self.emit(Happening::Strain { rising });
         }
         self.schedule_strain(n);
     }
@@ -1139,6 +1214,8 @@ impl Sim {
         let seed = self.world.params.seed;
         let raise = |v: Unit, by: u32| Unit((v.0 as u32 + by).min(TROUBLE_CAP as u32).max(v.0 as u32) as u16);
         let mut strain = self.strain;
+        let stores_before = self.stores;
+        let why = if self.trouble.is_some() { StoresWhy::Trouble } else { StoresWhy::Regrowth };
         match self.trouble {
             Some(t) => {
                 self.stores = self.stores.saturating_sub(2 + t.severity as u16);
@@ -1156,6 +1233,7 @@ impl Sim {
                 }
             }
         }
+        self.moved_stores(stores_before, why);
         if self.stores < STORES_LOW {
             strain.anxiety = raise(strain.anxiety, 330);
             strain.irritability = raise(strain.irritability, 200);
@@ -1174,7 +1252,7 @@ impl Sim {
                     farm.corner.y + draw_below(seed, stream::AFFECT, 9101, day, 3, farm.height as u32) as i32,
                 );
                 let strength = pct(30 + 10 * t.severity).lerp(pct(60 + 10 * t.severity), kernel::draw_unit(seed, stream::AFFECT, 9101, day, 4));
-                self.out.push(Happening::Incident { kind: ShockKind::Fright, at });
+                self.emit(Happening::Incident { kind: ShockKind::Fright, at });
                 self.shock(ShockKind::Fright, at, strength);
             }
         }
@@ -1236,7 +1314,7 @@ impl Sim {
             let gain = rec.strength.mul(pct(40)).mul(pct(40).lerp(Unit::ONE, neuro)).mul(self.habit(to));
             self.known[to].push((id, now));
             self.jolt(to, rec.kind, gain);
-            self.out.push(Happening::News { from: PersonId(from as u32), to: PersonId(to as u32) });
+            self.emit(Happening::News { from: PersonId(from as u32), to: PersonId(to as u32) });
             return;
         }
     }
@@ -1300,8 +1378,10 @@ impl Sim {
                 })
                 .collect();
             if here.len() >= 3 {
+                let mut mood_eased = false;
                 if self.last_incident_day != Some(self.now.day()) && !eased {
                     eased = true;
+                    mood_eased = true;
                     let m = self.mood;
                     let rest = self.rest_target();
                     let down = |v: Unit, r: Unit| v.saturating_sub(pct(MOOD_RELIEF)).max(r.min(v));
@@ -1311,8 +1391,10 @@ impl Sim {
                         suspicion: down(m.suspicion, rest.suspicion),
                     };
                 }
+                self.emit(Happening::Relief { place: place.id, count: here.len().min(255) as u8, mood: mood_eased });
                 for k in here {
                     self.relieve(k, pct(4));
+                    self.emit(Happening::Eased { who: PersonId(k as u32), place: place.id });
                 }
             }
         }

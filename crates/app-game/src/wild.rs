@@ -4,7 +4,7 @@
 
 use crate::game::Game;
 use kernel::rng::stream;
-use kernel::{draw_below, GameTime, PersonId, PlaceId};
+use kernel::{draw_below, EventId, GameTime, PersonId, PlaceId};
 use know::Onlooker;
 use overmind::{strike, thanks, Beast, Blow, Moment, Op};
 use world::items::Item;
@@ -71,6 +71,12 @@ impl Game {
 
     /// The moment for operations the player or a villager decides alone.
     pub(crate) fn alone(&mut self, who: PersonId, ops: &[Op]) -> Vec<overmind::Done> {
+        self.alone_ids(who, ops).0
+    }
+
+    /// Like `alone`, with the event of each operation in the chronicle; each
+    /// is caused by the event now being handled.
+    pub(crate) fn alone_ids(&mut self, who: PersonId, ops: &[Op]) -> (Vec<overmind::Done>, Vec<Option<EventId>>) {
         let n = self.sim.bodies().len();
         let mut tension: Vec<Tension> = (0..n as u32).map(|i| self.sim.tension(PersonId(i))).collect();
         tension.push(self.player_tension);
@@ -80,7 +86,9 @@ impl Game {
         let names = self.names();
         let lines: Vec<String> = done.iter().map(|d| d.spell(&|p| names.short(p).to_lowercase())).collect();
         self.log.extend(lines);
-        done
+        let cause = self.journal.cause();
+        let ids = self.jot_done(&done, [cause, None]);
+        (done, ids)
     }
 
     pub(crate) fn say_toast(&mut self, text: String) {
@@ -97,6 +105,21 @@ impl Game {
         let salt = self.sim.now().0 ^ (self.strikes as u64 + 1) << 40;
         self.strikes += 1;
         let blow = strike(c.beast, body, attack, guard, self.sim.world().params.seed, salt);
+        let result = match blow {
+            Blow::Killed => "killed".to_string(),
+            Blow::Fled => "fled".to_string(),
+            Blow::Wounded(by) => format!("wounded:{by}"),
+        };
+        let beast = if c.beast == Beast::Boar { "boar" } else { "squirrel" };
+        let cause = self.journal.cause();
+        let deed = self.jot_deed(None, &format!("you strike {beast} {result} at:{},{} health:{}", c.at.x, c.at.y, self.soc.health[self.player.index()]), cause);
+        self.journal.open(deed);
+        self.struck(i, c, blow);
+        self.journal.close(deed);
+    }
+
+    /// What follows a strike: the spoils or the wound, a fall, a kill, a beast that runs.
+    fn struck(&mut self, i: usize, c: Creature, blow: Blow) {
         let health = self.soc.health[self.player.index()];
         self.alone(self.player, &blow.ops(self.player, c.beast));
         if matches!(blow, Blow::Wounded(by) if by >= health) {
@@ -145,7 +168,10 @@ impl Game {
         let onlookers = self.onlookers(at, true);
         let seed = self.sim.world().params.seed;
         let dark = !(6..21).contains(&now.hour());
-        self.soc.minds.witness(&deed, &onlookers, dark, seed, now);
+        let event = self.jot_deed(Some(&deed.claim()), &format!("at:{},{}", at.x, at.y), self.journal.cause());
+        self.journal.awaits("ended", event);
+        let w = self.soc.minds.witness_reported(&deed, &onlookers, dark, seed, now);
+        self.jot_seen(event, &deed.claim(), &w.seen, &w.newly);
         self.carrying = Some((deed, now.plus(12 * GameTime::HOUR)));
     }
 
@@ -180,9 +206,15 @@ impl Game {
         }
         let seed = self.sim.world().params.seed;
         let dark = !(6..21).contains(&now.hour());
-        let seen = self.soc.minds.witness(&deed, &fresh, dark, seed, now);
-        if !seen.is_empty() {
-            self.soc.town.add(deed.claim(), 4 * seen.len().min(5) as i8);
+        let w = self.soc.minds.witness_reported(&deed, &fresh, dark, seed, now);
+        let event = self.deed_event(&deed.claim());
+        let seen = self.jot_seen(event, &deed.claim(), &w.seen, &w.newly);
+        if !w.seen.is_empty() {
+            let by = 4 * w.seen.len().min(5) as i8;
+            let before = self.soc.town.strength(&deed.claim());
+            let after = self.soc.town.add(deed.claim(), by);
+            let cause = seen.last().and_then(|s| s.1).or(event);
+            self.jot_rumour(&deed.claim(), by, before, after, cause);
         }
     }
 
@@ -197,14 +229,17 @@ impl Game {
 
     /// The player gives one cut of meat to a person; their household warms to the player.
     pub fn give_meat(&mut self, who: PersonId) -> bool {
-        let done = self.alone(self.player, &[Op::Give { from: self.player, to: who, item: Item::Meat, n: 1 }]);
+        let (done, ids) = self.alone_ids(self.player, &[Op::Give { from: self.player, to: who, item: Item::Meat, n: 1 }]);
         if done[0].note != overmind::Note::Done {
             return false;
         }
         let gift = Claim::Did { who: self.player, what: DeedKind::Gift, to: Some(who), place: self.place_here(), day: self.sim.now().day() as u32 };
+        let event = self.jot_deed(Some(&gift), "meat:1", ids[0]);
+        self.journal.open(event);
         for m in self.household(who) {
             self.alone(m, &thanks(m, self.player, gift, m == who));
         }
+        self.journal.close(event);
         let name = self.names().short(who);
         self.say_toast(format!("You give {name} a cut of meat. Their household will remember it."));
         true
@@ -221,23 +256,30 @@ impl Game {
     /// the stores grow, and the keeper and whoever sees it remember the gift.
     pub fn store_meat(&mut self, place: PlaceId) -> bool {
         let n = self.soc.goods[self.player.index()].count(Item::Meat);
-        let done = self.alone(self.player, &[Op::Store { from: self.player, item: Item::Meat, n }]);
+        let (done, ids) = self.alone_ids(self.player, &[Op::Store { from: self.player, item: Item::Meat, n }]);
         if n == 0 || done[0].note != overmind::Note::Done {
             return false;
         }
+        self.journal.awaits("stores", ids[0]);
         self.sim.add_stores(n * STORES_PER_MEAT);
         let now = self.sim.now();
         let deed = Deed { who: self.player, what: DeedKind::Gift, to: None, place, at: self.player_tile(), day: now.day() as u32 };
+        let event = self.jot_deed(Some(&deed.claim()), &format!("meat:{n} to:stores"), ids[0]);
         let onlookers = self.onlookers(self.player_tile(), false);
         let seed = self.sim.world().params.seed;
-        let mut seen = self.soc.minds.witness(&deed, &onlookers, false, seed, now);
+        let w = self.soc.minds.witness_reported(&deed, &onlookers, false, seed, now);
+        let witnessed = self.jot_seen(event, &deed.claim(), &w.seen, &w.newly);
+        let mut seen = w.seen;
         if let Some(k) = self.keeper(crate::game::Target::Store(place)) {
             seen.push(k);
         }
         seen.sort();
         seen.dedup();
         for p in seen {
+            let cause = witnessed.iter().find(|s| s.0 == p).and_then(|s| s.1).or(event);
+            self.journal.open(cause);
             self.alone(p, &thanks(p, self.player, deed.claim(), false));
+            self.journal.close(cause);
         }
         self.say_toast(format!("You give {} to the common store.", Item::Meat.count_words(n)));
         true

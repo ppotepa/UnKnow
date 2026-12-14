@@ -11,7 +11,7 @@ use crate::op::{Bond, Op, Strand};
 use crate::society::{Persona, Situation};
 use crate::town::Town;
 use kernel::{GameTime, PersonId, Unit};
-use know::{Heard, Minds};
+use know::{Heard, Minds, Told};
 use world::items::{Holdings, Kind};
 use world::{Belief, Claim, Evidence, Tension};
 
@@ -60,6 +60,11 @@ pub enum Note {
 pub struct Done {
     pub op: Op,
     pub note: Note,
+    /// The value the operation moved, before and after, where it moves a number: a bond in points,
+    /// a tension strand, a confidence or a rumour in percent, coins, a count of items, health.
+    pub change: Option<Change>,
+    /// For a telling: what it changed in the listener.
+    pub told: Option<Told>,
 }
 
 impl Done {
@@ -132,14 +137,21 @@ pub fn apply(ops: &[Op], s: &Situation, book: &mut Book, now: GameTime) -> Vec<D
     let mut handed = false;
     for (i, &op) in ops.iter().enumerate() {
         let unpaid = matches!(op, Op::Pay { from, to, n } if s.deal.is_some_and(|d| d.buyer == from && d.seller == to && d.coins == n)) && !handed;
-        let note = if i >= MAX_OPS || unpaid { Note::Dropped } else { carry(op, s, book, now, me, &real) };
+        let before = gauge(&op, book);
+        let mut told = None;
+        let note = if i >= MAX_OPS || unpaid { Note::Dropped } else { carry(op, s, book, now, me, &real, &mut told) };
+        let change = match (before, note) {
+            (_, Note::Dropped) => None,
+            (Some(before), _) => gauge(&op, book).map(|after| Change { before, after }),
+            _ => None,
+        };
         handed |= note == Note::Done && matches!(op, Op::Give { from, to, item, n } if s.deal.is_some_and(|d| d.seller == from && d.buyer == to && d.item == item && d.count == n));
-        out.push(Done { op, note });
+        out.push(Done { op, note, change, told });
     }
     out
 }
 
-fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, real: &dyn Fn(PersonId) -> bool) -> Note {
+fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, real: &dyn Fn(PersonId) -> bool, told: &mut Option<Told>) -> Note {
     match op {
         Op::Say { .. } | Op::End => Note::Done,
         Op::Tell { from, to, claim } => {
@@ -147,7 +159,9 @@ fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, re
             if !ok {
                 return Note::Dropped;
             }
-            Note::Heard(book.minds.tell(from, to, claim, now))
+            let t = book.minds.tell_reported(from, to, claim, now);
+            *told = Some(t);
+            Note::Heard(t.heard)
         }
         Op::Believe { who, claim, by } => {
             let Some(old) = book.minds.holds(who, &claim).copied().filter(|_| who == me) else {
@@ -273,4 +287,45 @@ fn use_item(book: &mut Book, who: PersonId, item: world::items::Item) -> Note {
         Kind::Goods => return Note::Dropped,
     }
     Note::Done
+}
+
+/// A number an operation moved.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Change {
+    pub before: i32,
+    pub after: i32,
+}
+
+fn percent(u: Unit) -> i32 {
+    u.0 as i32 * 100 / 65535
+}
+
+/// Reads the number an operation is about to move, if it moves one.
+fn gauge(op: &Op, book: &Book) -> Option<i32> {
+    let at = |p: PersonId| p.index() < book.tension.len();
+    match *op {
+        Op::Believe { who, claim, .. } => book.minds.holds(who, &claim).map(|b| percent(b.confidence)),
+        Op::Relate { from, to, bond, .. } if at(from) && at(to) => {
+            let r = book.minds.relation(from, to);
+            Some(match bond {
+                Bond::Familiarity => r.familiarity as i32,
+                Bond::Liking => r.liking as i32,
+                Bond::Trust => r.trust as i32,
+            })
+        }
+        Op::Tense { who, strand, .. } if at(who) => {
+            let t = book.tension[who.index()];
+            Some(percent(match strand {
+                Strand::Anxiety => t.anxiety,
+                Strand::Irritability => t.irritability,
+                Strand::Suspicion => t.suspicion,
+            }))
+        }
+        Op::Rumour { claim, .. } => Some(book.town.strength(&claim) as i32),
+        Op::Give { from, item, .. } | Op::Store { from, item, .. } if at(from) => Some(book.goods[from.index()].count(item) as i32),
+        Op::Take { who, item, .. } if at(who) => Some(book.goods[who.index()].count(item) as i32),
+        Op::Pay { from, .. } if at(from) => Some(book.goods[from.index()].coins as i32),
+        Op::Wound { who, .. } | Op::Use { who, .. } if at(who) => Some(book.health[who.index()] as i32),
+        _ => None,
+    }
 }

@@ -3,6 +3,7 @@
 //! enters by a door, which may be shut, and entering a home uninvited is a deed.
 
 use crate::game::Game;
+use chronicle::Kind;
 use kernel::rng::stream;
 use kernel::{draw_below, GameTime, PersonId, PlaceId};
 use know::Onlooker;
@@ -172,6 +173,8 @@ impl Game {
             }
         }
         self.go_in(place);
+        let cause = self.journal.cause();
+        self.jot_go(self.player, true, place, cause);
         if kind == PlaceKind::Home && !self.invited(place) {
             self.intrude(place);
         }
@@ -191,7 +194,9 @@ impl Game {
 
     /// The player steps out of the room, back before its door.
     pub fn leave(&mut self) {
-        if self.room.take().is_some() {
+        if let Some(room) = self.room.take() {
+            let cause = self.journal.cause();
+            self.jot_go(self.player, false, room.place, cause);
             (self.x, self.y) = self.outside;
             self.facing = sim::Facing::Down;
             self.bubbles.clear();
@@ -217,14 +222,27 @@ impl Game {
         let deed = Deed { who: self.player, what: DeedKind::Insult, to: Some(owner), place, at: self.sim.world().place(place).entry, day: now.day() as u32 };
         let onlookers: Vec<Onlooker> = inside.iter().map(|&p| Onlooker { who: p, steps: 1, senses: self.soc.people[p.index()].sheet.attribute(Attribute::Senses), busy: false }).collect();
         let seed = self.sim.world().params.seed;
-        let seen = self.soc.minds.witness(&deed, &onlookers, false, seed, now);
-        for &p in &seen {
+        let event = self.jot_deed(Some(&deed.claim()), "uninvited", self.journal.cause());
+        let w = self.soc.minds.witness_reported(&deed, &onlookers, false, seed, now);
+        let witnessed = self.jot_seen(event, &deed.claim(), &w.seen, &w.newly);
+        let seen = w.seen;
+        for (k, &p) in seen.iter().enumerate() {
+            let cause = witnessed.get(k).and_then(|s| s.1).or(event);
+            self.journal.open(cause);
             self.alone(p, &[Op::Relate { from: p, to: self.player, bond: Bond::Trust, by: -8 }, Op::Relate { from: p, to: self.player, bond: Bond::Liking, by: -5 }]);
             let mut t = self.sim.tension(p);
+            let before = t.suspicion;
             t.suspicion = t.suspicion.saturating_add(kernel::Unit::from_percent(15));
             self.sim.set_tension(p, t);
+            let pct = crate::journal::pct;
+            let text = format!("TENSE {} suspicion +15 [{}>{}]", self.journal.name(p), pct(before), pct(t.suspicion));
+            self.jot(Kind::Op, &text, &[cause]);
+            self.journal.close(cause);
         }
-        self.soc.town.add(deed.claim(), 2 * seen.len().min(5) as i8);
+        let by = 2 * seen.len().min(5) as i8;
+        let before = self.soc.town.strength(&deed.claim());
+        let after = self.soc.town.add(deed.claim(), by);
+        self.jot_rumour(&deed.claim(), by, before, after, event);
         let name = self.names().short(owner);
         let seen = match seen.len() {
             1 => "One person sees you.".to_string(),
@@ -244,8 +262,10 @@ impl Game {
         let now = self.sim.now();
         let wake = (now.day() + 1) * GameTime::DAY + 7 * GameTime::HOUR;
         self.sim.advance((wake - now.0) as u32);
+        self.prejot();
         let me = self.player.index();
-        let fee = self.soc.goods[me].coins / 2;
+        let coins = self.soc.goods[me].coins;
+        let fee = coins / 2;
         self.soc.goods[me].coins -= fee;
         self.soc.health[me] = 30;
         let entry = self.sim.world().place(tavern).entry;
@@ -253,15 +273,21 @@ impl Game {
         self.y = (entry.y + 1) * self.tile + self.tile * 3 / 4;
         self.sim.set_player(entry);
         self.go_in(tavern);
+        let fell = self.journal.cause();
         let Some(host) = host else { return };
         self.soc.goods[host.index()].coins += fee;
         let claim = Claim::Did { who: host, what: DeedKind::Rescue, to: Some(self.player), place: tavern, day: now.day() as u32 };
         let deed = Deed { who: host, what: DeedKind::Rescue, to: Some(self.player), place: tavern, at: entry, day: now.day() as u32 };
+        let event = self.jot_deed(Some(&claim), &format!("fee:{fee} coins:{coins}>{} health:30", coins - fee), fell);
+        self.jot_go(self.player, true, tavern, event);
         self.soc.minds.witness(&deed, &[], false, self.sim.world().params.seed, self.sim.now());
-        self.soc.town.add(claim, 20);
+        let before = self.soc.town.strength(&claim);
+        let after = self.soc.town.add(claim, 20);
+        self.jot_rumour(&claim, 20, before, after, event);
         for p in (0..self.player.0).map(PersonId).filter(|&p| p != host).collect::<Vec<_>>() {
             if self.soc.minds.holds(p, &claim).is_none() && draw_below(self.sim.world().params.seed, stream::TALK, p.0 as u64, 0x4641_4C4C, now.0, 3) > 0 {
-                self.soc.minds.tell(host, p, claim, self.sim.now());
+                let told = self.soc.minds.tell_reported(host, p, claim, self.sim.now());
+                self.jot_tell(host, p, &claim, told, event);
             }
         }
         let name = self.names().short(host);

@@ -6,12 +6,16 @@ mod board;
 mod converse;
 mod game;
 mod interior;
+mod jot;
+mod journal;
 mod shop;
 mod shot;
 #[cfg(test)]
 mod stage3;
 #[cfg(test)]
 mod stage4;
+#[cfg(test)]
+mod stage5;
 mod room;
 mod things;
 mod view;
@@ -56,6 +60,10 @@ struct Options {
     at: String,
     /// Append the record of every decision made to this file.
     record: Option<String>,
+    /// Write the chronicle of the run to this file.
+    log: Option<String>,
+    /// Write no chronicle, not even the default one of a windowed run.
+    no_log: bool,
 }
 
 fn options() -> Options {
@@ -75,12 +83,15 @@ fn options() -> Options {
         board: board::DEFAULT_SIZE,
         at: String::new(),
         record: None,
+        log: None,
+        no_log: false,
     };
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     while i < args.len() {
-        if args[i] == "--dev" {
-            o.dev = true;
+        if args[i] == "--dev" || args[i] == "--no-log" {
+            o.dev |= args[i] == "--dev";
+            o.no_log |= args[i] == "--no-log";
             i += 1;
             continue;
         }
@@ -102,6 +113,7 @@ fn options() -> Options {
             "--keys" => o.keys = args[i + 1].clone(),
             "--at" => o.at = args[i + 1].clone(),
             "--record" => o.record = Some(args[i + 1].clone()),
+            "--log" => o.log = Some(args[i + 1].clone()),
             "--board" => o.board = (value as usize).clamp(1, board::MAX_SIZE),
             _ => {}
         }
@@ -154,11 +166,28 @@ fn cues(synth: &mut Synth, game: &Game, said: &mut usize) {
 /// The simulation starts at 06:00; the demo starts at noon.
 const NOON: u32 = 6 * 3600;
 
-/// Starts a session from the options, at noon plus the warp.
-fn session(o: &Options) -> Game {
-    let mut game = Game::new(&Params { seed: o.seed, size: o.size, people: o.people }, o.tile);
+/// Where the chronicle of a run goes: `--log PATH`, or for a windowed run the
+/// default file under `logs/`; nowhere with `--no-log`.
+fn log_path(o: &Options, windowed: bool) -> Option<String> {
+    if o.no_log {
+        return None;
+    }
+    o.log.clone().or_else(|| windowed.then(|| journal::LogFile::default_path(o.seed)))
+}
+
+/// The options that shape a run, for its `RUN` line.
+fn run_options(o: &Options) -> String {
+    format!("board:{} warp:{} at:{} ", o.board, o.warp, if o.at.is_empty() { "-" } else { &o.at })
+}
+
+/// Starts a session from the options, at noon plus the warp; it keeps a
+/// chronicle when `logged`.
+fn session(o: &Options, logged: bool) -> Game {
+    let journal = if logged { journal::Journal::on(&run_options(o)) } else { journal::Journal::off() };
+    let mut game = Game::start(&Params { seed: o.seed, size: o.size, people: o.people }, o.tile, journal);
     game.resize_board(o.board);
     game.sim.advance(NOON + o.warp * 60);
+    game.prejot();
     game.place_player(&o.at);
     game.overlay = o.dev;
     if o.record.is_some() {
@@ -247,17 +276,30 @@ fn print_log(game: &mut Game, dev: bool) {
     }
 }
 
+/// Plays `frames` frames with no input, then the keys, without a window;
+/// writes the chronicle when `--log` names a file.
+fn play(o: &Options) -> Game {
+    let path = log_path(o, false);
+    let mut game = session(o, path.is_some());
+    let mut file = path.as_deref().and_then(journal::LogFile::create);
+    for _ in 0..o.frames {
+        game.step();
+    }
+    feed(&mut game, &o.keys);
+    game.jot_end();
+    if let Some(f) = file.as_mut() {
+        f.finish(&game.journal);
+    }
+    game
+}
+
 /// Plays `frames` frames with no input and writes the last one to a file.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn shoot(o: &Options, path: &str) -> bool {
     let mut frame = Frame::new();
     apply(&PALETTES[o.palette], &mut frame);
-    let mut game = session(o);
+    let mut game = play(o);
     game.overlay = o.dev || o.scale == 1;
-    for _ in 0..o.frames {
-        game.step();
-    }
-    feed(&mut game, &o.keys);
     print_log(&mut game, o.dev);
     keep_records(&mut game, &o.record);
     view::game(&mut Canvas::new(&mut frame), &game);
@@ -271,13 +313,24 @@ fn shoot(o: &Options, path: &str) -> bool {
     std::fs::write(format!("{path}.txt"), facts).is_ok() && std::fs::write(path, shot::bmp(&frame)).is_ok()
 }
 
+/// Ends the chronicle of a run with its state hash and writes the rest of it.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn close_log(game: &mut Game, file: &mut Option<journal::LogFile>) {
+    if let Some(f) = file.as_mut() {
+        game.jot_end();
+        f.finish(&game.journal);
+    }
+}
+
 /// The frame loop. It knows the ports only, never the adapter behind them.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn AudioSink>, o: &Options) {
     let mut frame = Frame::new();
     let mut palette = o.palette;
     apply(&PALETTES[palette], &mut frame);
-    let mut game = session(o);
+    let path = log_path(o, true);
+    let mut game = session(o, path.is_some());
+    let mut file = path.as_deref().and_then(journal::LogFile::create);
     let mut events = Vec::new();
     let mut synth = Synth::new();
     let mut samples = [0i16; 368];
@@ -289,7 +342,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
         window.poll(&mut events);
         for event in &events {
             match *event {
-                InputEvent::Quit => return,
+                InputEvent::Quit => return close_log(&mut game, &mut file),
                 InputEvent::Press(Key::Dev1) => {
                     palette = (palette + 1) % PALETTES.len();
                     apply(&PALETTES[palette], &mut frame);
@@ -302,6 +355,9 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
         game.step();
         print_log(&mut game, o.dev);
         keep_records(&mut game, &o.record);
+        if let Some(f) = file.as_mut() {
+            f.keep(&game.journal, game.sim.now());
+        }
         view::game(&mut Canvas::new(&mut frame), &game);
         window.present(&frame);
         if let Some(sink) = sound.as_deref_mut() {
@@ -314,7 +370,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
         }
         shown += 1;
         if o.frames != 0 && shown >= o.frames {
-            return;
+            return close_log(&mut game, &mut file);
         }
         next += STEP_MICROS;
         let now = clock.micros();
@@ -332,8 +388,8 @@ mod tests {
 
     /// A session from keys alone: walk to the board, read two entries, walk on, wait.
     fn keyed() -> u64 {
-        let o = Options { seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false, keys: String::new(), board: 8, at: String::new(), record: None };
-        let mut g = session(&o);
+        let o = Options { seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false, keys: String::new(), board: 8, at: String::new(), record: None, log: None, no_log: false };
+        let mut g = session(&o, false);
         let at = g.board.at;
         g.x = at.x * g.tile + g.tile / 2;
         g.y = (at.y + 1) * g.tile + g.tile * 3 / 4;

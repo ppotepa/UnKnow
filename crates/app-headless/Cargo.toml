@@ -13,3 +13,4 @@ kernel = { path = "../kernel" }
 world = { path = "../world" }
 genesis = { path = "../genesis" }
 sim = { path = "../sim" }
+chronicle = { path = "../chronicle" }

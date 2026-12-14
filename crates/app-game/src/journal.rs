@@ -1,0 +1,330 @@
+//! The journal: the one door through which a run writes its chronicle.
+//!
+//! Every event of a run is pushed here and nowhere else. The journal keeps the
+//! event now being handled (a key, a move, a deed) as a scope, so that what
+//! happens inside it can name it as cause, and it remembers which event reports
+//! each deed, incident and quarrel, so that the board can name them later.
+//!
+//! This file knows only the chronicle and the simulation, so the headless
+//! runner can include it too and write the same lines for what it simulates.
+//! What the game itself adds lives in `jot.rs`, which writes through here.
+
+use chronicle::{Chronicle, Kind};
+use kernel::{EventId, GameTime, PersonId, PlaceId, Unit};
+use sim::{Happening, Sim};
+use std::io::Write;
+use world::{Claim, Pos, World};
+
+/// The chronicle of a run with what is needed to give each event its causes.
+#[derive(Default)]
+pub struct Journal {
+    book: Chronicle,
+    /// False when nothing is kept: every push is then ignored.
+    pub on: bool,
+    /// Options of the run, spelled for the `RUN` line.
+    options: String,
+    /// The time and place given to events that do not name their own.
+    pub at: GameTime,
+    /// The events now being handled, innermost last.
+    scope: Vec<EventId>,
+    /// Short lower-case names by person id; "you" for the player after them.
+    names: Vec<String>,
+    /// The event that reported each deed, incident and quarrel of the run.
+    pub deeds: Vec<(Claim, EventId)>,
+    pub incidents: Vec<(Claim, EventId)>,
+    pub quarrels: Vec<((PersonId, PersonId), EventId)>,
+    /// The events of today's board entries, in order.
+    pub board: Vec<EventId>,
+    /// This morning's town line of the snapshot.
+    pub snap: Option<EventId>,
+    /// The event that tells of the trouble now on the town.
+    pub trouble: Option<EventId>,
+    /// The latest shock, which people startle at and are hit by.
+    pub shock: Option<EventId>,
+    /// An incident whose shock is still to come.
+    incident: Option<EventId>,
+    /// The latest evening gathering, which eases people.
+    relief: Option<EventId>,
+    /// Events the next happening of a kind follows from.
+    awaiting: Vec<(&'static str, EventId)>,
+    /// The `RUN` line, the cause of last resort.
+    root: Option<EventId>,
+}
+
+impl Journal {
+    /// A journal that keeps nothing.
+    pub fn off() -> Journal {
+        Journal::default()
+    }
+
+    /// A journal that keeps every event; `options` goes on the `RUN` line.
+    pub fn on(options: &str) -> Journal {
+        Journal { on: true, options: options.to_string(), ..Journal::default() }
+    }
+
+    /// Writes the `RUN` line for a world and learns its people's names.
+    pub fn begin(&mut self, world: &World, now: GameTime) {
+        self.names = Vec::with_capacity(world.people.len());
+        for p in &world.people {
+            let first = p.name.split(' ').next().unwrap_or("someone").to_lowercase();
+            // A second person of the same first name is told apart by a number.
+            let same = self.names.iter().filter(|n| n.trim_end_matches(|c: char| c.is_ascii_digit()) == first).count();
+            self.names.push(if same == 0 { first } else { format!("{first}{}", same + 1) });
+        }
+        self.at = now;
+        let p = &world.params;
+        let text = format!("seed:{} size:{} people:{} {}build:{:016x}", p.seed, p.size, p.people, self.options, world.hash());
+        self.root = self.push(Kind::Run, None, &text, &[]);
+    }
+
+    /// The short name of a person, as the operations spell it.
+    pub fn name(&self, who: PersonId) -> String {
+        self.names.get(who.index()).cloned().unwrap_or_else(|| if who.index() == self.names.len() { "you".to_string() } else { format!("#{}", who.0) })
+    }
+
+    /// Records one event. Missing causes are skipped and at most two are kept;
+    /// a kind that may not stand alone falls back on the scope, then on the run.
+    pub fn push(&mut self, kind: Kind, place: Option<PlaceId>, text: &str, causes: &[Option<EventId>]) -> Option<EventId> {
+        if !self.on {
+            return None;
+        }
+        let mut list: Vec<EventId> = Vec::with_capacity(2);
+        for c in causes.iter().flatten() {
+            if !list.contains(c) && list.len() < 2 {
+                list.push(*c);
+            }
+        }
+        if list.is_empty() && !kind.may_be_root() {
+            list.extend(self.cause().or(self.root));
+        }
+        let clean = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        Some(self.book.push(kind, self.at, place, &clean, &list))
+    }
+
+    /// The event now being handled, if any.
+    pub fn cause(&self) -> Option<EventId> {
+        self.scope.last().copied()
+    }
+
+    /// Makes an event the scope of what follows until `close`.
+    pub fn open(&mut self, id: Option<EventId>) {
+        self.scope.extend(id);
+    }
+
+    /// Ends the scope `open` began.
+    pub fn close(&mut self, id: Option<EventId>) {
+        if id.is_some() {
+            self.scope.pop();
+        }
+    }
+
+    /// The event that gave a person a claim, when the chronicle knows it.
+    pub fn source(&self, who: PersonId, claim: &Claim) -> Option<EventId> {
+        if !self.on {
+            return None;
+        }
+        self.book.source(who, claim)
+    }
+
+    /// Notes that an event gave a person a claim.
+    pub fn set_source(&mut self, who: PersonId, claim: &Claim, id: Option<EventId>) {
+        if let Some(id) = id {
+            self.book.set_source(who, claim, id);
+        }
+    }
+
+    /// The event that first gave anyone this claim, looking at each person in turn.
+    pub fn anyone_source(&self, claim: &Claim) -> Option<EventId> {
+        (0..=self.names.len() as u32).filter_map(|p| self.source(PersonId(p), claim)).min()
+    }
+
+    /// How many events there are.
+    pub fn len(&self) -> usize {
+        self.book.len()
+    }
+
+    /// The lines from event `n` on.
+    pub fn lines_from(&self, n: usize) -> &[String] {
+        self.book.lines_from(n)
+    }
+
+    /// Writes what the simulation reported on its own as a `WORLD` line, or a
+    /// `GO` for someone entering or leaving a place, with the event it follows
+    /// from; `by` is an event the game knows it follows from.
+    pub fn happening(&mut self, h: &Happening, world: &World, by: Option<EventId>) -> Option<EventId> {
+        let n = |p: PersonId| self.name(p);
+        let (text, place, cause) = match *h {
+            Happening::Talk { a, b, heated: false } => (format!("talk {} {}", n(a), n(b)), None, None),
+            Happening::Departed { who, place } => return self.push(Kind::Go, Some(place), &format!("{} out:p{}", n(who), place.0), &[by]),
+            Happening::Arrived { who, place } => return self.push(Kind::Go, Some(place), &format!("{} in:p{}", n(who), place.0), &[by]),
+            Happening::Talk { a, b, heated: true } => (format!("quarrel {} {}", n(a), n(b)), None, None),
+            Happening::Startle { who } => (format!("startle {}", n(who)), None, self.shock),
+            Happening::Incident { kind, at } => (format!("incident {} at:{},{}", shock_word(kind), at.x, at.y), Some(nearest(world, at)), self.trouble.filter(|_| world.lair.is_some() && kind == sim::ShockKind::Fright)),
+            Happening::News { from, to } => (format!("news {} {}", n(from), n(to)), None, self.shock),
+            Happening::Strain { rising } => (format!("strain {}", if rising { "rising" } else { "easing" }), None, self.trouble),
+            Happening::Tidings { rising } => (format!("tidings {}", if rising { "good" } else { "bad" }), None, None),
+            Happening::Shock { kind, at, strength } => (format!("shock {} at:{},{} strength:{}", shock_word(kind), at.x, at.y, pct(strength)), Some(nearest(world, at)), self.incident.take()),
+            Happening::Hit { who, kind, gain } => (format!("hit {} {} +{}", n(who), shock_word(kind), pct(gain)), None, self.shock),
+            Happening::Relief { place, count, mood } => (format!("relief p{} eased:{count} mood:{}", place.0, mood as u8), Some(place), None),
+            Happening::Eased { who, place } => (format!("eased {} at:p{}", n(who), place.0), Some(place), self.relief),
+            Happening::TroubleBegan { lair, severity, .. } => (format!("trouble began boar lair:{},{} sev:{severity}", lair.x, lair.y), None, None),
+            Happening::TroubleEnded { .. } => ("trouble ended boar".to_string(), None, None),
+            Happening::Stores { before, after, why } => (format!("stores {before}>{after} why:{}", stores_word(why)), None, if why == sim::StoresWhy::Trouble { self.trouble } else { None }),
+            Happening::DayTurned { day } => (format!("day {day}"), None, None),
+        };
+        let id = self.push(Kind::World, place, &text, &[by, cause]);
+        match *h {
+            Happening::Incident { .. } => self.incident = id,
+            Happening::Shock { .. } => self.shock = id,
+            Happening::Relief { .. } => self.relief = id,
+            Happening::TroubleBegan { .. } => self.trouble = id,
+            Happening::Talk { a, b, heated: true } => self.quarrels.push(((a, b), id.unwrap_or(EventId(0)))),
+            _ => {}
+        }
+        id
+    }
+
+    /// Notes an event that the next happening of a kind follows from, such as
+    /// a key that frightened the square, or a hunt that ended the trouble.
+    pub fn awaits(&mut self, what: &'static str, id: Option<EventId>) {
+        if let Some(id) = id {
+            self.awaiting.retain(|(w, _)| *w != what);
+            self.awaiting.push((what, id));
+        }
+    }
+
+    /// Takes the event awaited for a kind of happening, if any.
+    pub fn awaited(&mut self, what: &'static str) -> Option<EventId> {
+        let i = self.awaiting.iter().position(|(w, _)| *w == what)?;
+        Some(self.awaiting.remove(i).1)
+    }
+
+    /// The first line of a snapshot: the state of the town as the simulation holds it.
+    pub fn town_line(sim: &Sim) -> String {
+        let m = sim.mood();
+        let s = sim.strain();
+        let trouble = sim.trouble().map_or("-".to_string(), |t| format!("boar(sev{})", t.severity));
+        format!(
+            "mood:{}/{}/{} strain:{}/{}/{} stores:{} trouble:{}",
+            pct(m.anxiety), pct(m.irritability), pct(m.suspicion), pct(s.anxiety), pct(s.irritability), pct(s.suspicion), sim.stores(), trouble
+        )
+    }
+
+    /// The line of a snapshot for one person as the simulation holds them: where they are and their tension.
+    pub fn body_line(&self, sim: &Sim, who: PersonId) -> String {
+        let b = sim.bodies()[who.index()];
+        let at = b.inside.map_or_else(|| format!("out:{},{}", b.x.div_euclid(256), b.y.div_euclid(256)), |p| format!("in:p{}", p.0));
+        let t = sim.tension(who);
+        format!("{} {} tension:{}/{}/{}", self.name(who), at, pct(t.anxiety), pct(t.irritability), pct(t.suspicion))
+    }
+
+    /// The end of the run: the final state hash.
+    pub fn end(&mut self, hash: u64) {
+        let text = format!("hash:{hash:016x} events:{}", self.len() + 1);
+        self.push(Kind::End, None, &text, &[]);
+    }
+}
+
+/// A part of tension in percent, as the lines give it.
+pub fn pct(u: Unit) -> u32 {
+    u.0 as u32 * 100 / 65535
+}
+
+/// Why the stores moved, in one word.
+pub fn stores_word(w: sim::StoresWhy) -> &'static str {
+    match w {
+        sim::StoresWhy::Trouble => "trouble",
+        sim::StoresWhy::Regrowth => "regrowth",
+        sim::StoresWhy::Gift => "gift",
+    }
+}
+
+/// A shock's kind in one word.
+pub fn shock_word(k: sim::ShockKind) -> &'static str {
+    match k {
+        sim::ShockKind::Fright => "fright",
+        sim::ShockKind::Insult => "insult",
+        sim::ShockKind::Theft => "theft",
+    }
+}
+
+/// The place whose door is nearest a tile, ties by id.
+pub fn nearest(world: &World, at: Pos) -> PlaceId {
+    world.places.iter().min_by_key(|p| (p.entry.steps_to(at), p.id.0)).map_or(PlaceId(0), |p| p.id)
+}
+
+/// The file a run's chronicle goes to, written through a buffer.
+pub struct LogFile {
+    out: std::io::BufWriter<std::fs::File>,
+    /// Lines of the chronicle already written.
+    written: usize,
+    /// The game minute of the last flush.
+    minute: u64,
+}
+
+impl LogFile {
+    /// Opens a file for writing, creating its folder. `None` when it cannot be made.
+    pub fn create(path: &str) -> Option<LogFile> {
+        if let Some(dir) = std::path::Path::new(path).parent().filter(|d| !d.as_os_str().is_empty()) {
+            std::fs::create_dir_all(dir).ok()?;
+        }
+        let file = std::fs::File::create(path).ok()?;
+        Some(LogFile { out: std::io::BufWriter::new(file), written: 0, minute: 0 })
+    }
+
+    /// The default path of a run's chronicle: `logs/<date>_<time>_seed<N>.log`,
+    /// from the wall clock in UTC. Only the name carries the clock.
+    pub fn default_path(seed: u64) -> String {
+        let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        let (y, m, d) = civil(secs / 86_400);
+        let t = secs % 86_400;
+        format!("logs/{y:04}-{m:02}-{d:02}_{:02}{:02}{:02}_seed{seed}.log", t / 3600, t / 60 % 60, t % 60)
+    }
+
+    /// Writes the new lines into the buffer, and flushes it once a game minute.
+    pub fn keep(&mut self, journal: &Journal, now: GameTime) {
+        for line in journal.lines_from(self.written) {
+            let _ = writeln!(self.out, "{line}");
+        }
+        self.written = journal.len();
+        let minute = now.0 / GameTime::MINUTE;
+        if minute != self.minute {
+            self.minute = minute;
+            let _ = self.out.flush();
+        }
+    }
+
+    /// Writes what is left and flushes, at the end of a run.
+    pub fn finish(&mut self, journal: &Journal) {
+        for line in journal.lines_from(self.written) {
+            let _ = writeln!(self.out, "{line}");
+        }
+        self.written = journal.len();
+        let _ = self.out.flush();
+    }
+}
+
+/// The calendar date of a day counted from 1970-01-01.
+fn civil(days: u64) -> (i64, u32, u32) {
+    let z = days as i64 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    let y = yoe + era * 400 + (m <= 2) as i64;
+    (y, m, d)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dates_are_counted_from_1970() {
+        assert_eq!(civil(0), (1970, 1, 1));
+        assert_eq!(civil(20_801), (2026, 12, 14));
+    }
+}

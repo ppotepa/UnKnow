@@ -268,6 +268,7 @@ impl Game {
         }
         self.player_tension = tension[n];
         self.record(&ex);
+        self.jot_exchange(&ex, deal);
         conv.said = match deal {
             // The player asks for what they buy and offers what they sell.
             Some(d) => format!("You: {}", self.trade_words(mv.actor, if d.buyer == mv.actor { Act::Request } else { Act::Offer }, mv.tone, &d)),

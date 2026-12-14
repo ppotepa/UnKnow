@@ -3,6 +3,7 @@
 //! the townsfolk each morning.
 
 use crate::game::Game;
+use chronicle::Kind;
 use kernel::rng::stream;
 use kernel::{chance, GameTime, PersonId, PlaceId, Unit};
 use overmind::ask;
@@ -129,8 +130,10 @@ impl Game {
     pub(crate) fn morning(&mut self) {
         let now = self.sim.now();
         self.days.roll(now.day());
+        self.jot_snapshot();
         self.sightings();
         self.write_board();
+        self.jot_board();
         self.board.day = now.day();
         self.readers();
     }
@@ -144,9 +147,11 @@ impl Game {
         let world = self.sim.world();
         let hands: Vec<(PersonId, PlaceId)> =
             world.people.iter().filter(|p| world.place(p.work).kind == PlaceKind::Farm).map(|p| (p.id, p.work)).collect();
+        let cause = self.journal.trouble.or(self.journal.snap);
         for (who, farm) in hands {
             let claim = Claim::Happened { what: incident::BOAR, place: farm, day: now.day() as u32 };
             self.soc.minds.learn(who, Belief { claim, confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now });
+            self.jot_learnt(who, &claim, "saw-the-fields", &[cause]);
         }
     }
 
@@ -264,11 +269,15 @@ impl Game {
 
     /// Sets how many entries the board holds and writes it again.
     pub fn resize_board(&mut self, size: usize) {
+        let was = self.board.size;
         self.board.size = size.clamp(1, MAX_SIZE);
         let prices = std::mem::take(&mut self.days.prices);
         self.write_board();
         if !prices.is_empty() {
             self.days.prices = prices;
+        }
+        if self.board.size != was {
+            self.jot_board();
         }
     }
 
@@ -304,12 +313,15 @@ impl Game {
                 continue;
             }
             let open = (persona.temperament.openness.0 as u32 * 40 / 65535) as u8;
-            for (k, note) in self.board.notes.iter().enumerate() {
-                let Some(claim) = note.claim else { continue };
+            let name = self.journal.name(who);
+            let read = self.jot_at(Kind::Read, None, &format!("{name} entries:{}", self.board.notes.len()), &[self.board_event(0)]);
+            for k in 0..self.board.notes.len() {
+                let Some(claim) = self.board.notes[k].claim else { continue };
                 let believes = chance(seed, stream::TALK, i as u64, BOARD + 1 + k as u64, day, Unit::from_percent(45 + open));
                 if believes && self.soc.minds.holds(who, &claim).is_none() {
                     let belief = Belief { claim, confidence: Unit::from_percent(60), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: now };
                     self.soc.minds.learn(who, belief);
+                    self.jot_learnt(who, &claim, &format!("from:board entry:{}", k + 1), &[read, self.board_event(k)]);
                 }
             }
         }
@@ -320,10 +332,15 @@ impl Game {
         let now = self.sim.now();
         let Some(note) = self.board.notes.get_mut(i) else { return };
         note.read = true;
-        let Some(claim) = note.claim else { return };
+        let claim = note.claim;
+        let about = claim.map_or("-".to_string(), |c| self.said(&c));
+        let cause = self.journal.cause();
+        let read = self.jot(Kind::Read, &format!("you entry:{} about:{about}", i + 1), &[cause, self.board_event(i)]);
+        let Some(claim) = claim else { return };
         if self.soc.minds.holds(self.player, &claim).is_none() {
             let belief = Belief { claim, confidence: Unit::from_percent(70), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: now };
             self.soc.minds.learn(self.player, belief);
+            self.jot_learnt(self.player, &claim, &format!("from:board entry:{}", i + 1), &[read, self.board_event(i)]);
         }
     }
 
@@ -344,13 +361,17 @@ impl Game {
     /// last day that the other does not hold: how news of a deed spreads.
     /// `a` passes fresh news of a deed to `b`. A high-standing teller's news is
     /// passed on further. Returns what was told.
-    pub(crate) fn pass_on(&mut self, a: PersonId, b: PersonId) -> Option<Claim> {
+    /// `talk` is the event of the talk, for the chronicle.
+    pub(crate) fn pass_on(&mut self, a: PersonId, b: PersonId, talk: Option<kernel::EventId>) -> Option<Claim> {
         let now = self.sim.now();
         let hops = 3 + (self.soc.standing_of(a) >= HIGH) as u8 * 2;
         let fresh = |bel: &Belief| matches!(bel.claim, Claim::Did { .. }) && now.since(bel.acquired) <= GameTime::DAY && bel.hops < hops;
         let news = self.soc.minds.beliefs(a).iter().filter(|bel| fresh(bel) && self.soc.minds.holds(b, &bel.claim).is_none()).max_by_key(|bel| (bel.acquired, bel.claim)).map(|bel| bel.claim)?;
-        self.soc.minds.tell(a, b, news, now);
-        self.soc.town.add(news, 3);
+        let told = self.soc.minds.tell_reported(a, b, news, now);
+        let mv = self.jot_tell(a, b, &news, told, talk);
+        let before = self.soc.town.strength(&news);
+        let after = self.soc.town.add(news, 3);
+        self.jot_rumour(&news, 3, before, after, mv);
         Some(news)
     }
 }

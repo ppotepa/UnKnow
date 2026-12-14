@@ -42,6 +42,35 @@ pub enum Heard {
     Refuted { liar: PersonId },
 }
 
+/// What a telling changed, for the game's record.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Told {
+    /// How the listener took it.
+    pub heard: Heard,
+    /// True when the listener did not hold the claim before and holds it now.
+    pub new_belief: bool,
+    /// For `Doubted` and `Refuted`: the belief the listener already held that contradicts the claim.
+    pub contradicted: Option<Belief>,
+}
+
+/// Who saw a deed, and which of them gained a belief by it.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Witnessed {
+    /// Everyone who noticed, in ascending id order.
+    pub seen: Vec<PersonId>,
+    /// Those of them who did not hold the claim before.
+    pub newly: Vec<PersonId>,
+}
+
+/// What `learn` did to the listener's store.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Learnt {
+    /// A belief in a claim not held before.
+    New,
+    /// A belief replaced one with the same claim; this was the old one.
+    Replaced { old: Belief },
+}
+
 /// Confidence in percent as raw `Unit` points.
 fn pct(p: i32) -> i32 {
     Unit::from_percent(p as u8).0 as i32
@@ -74,11 +103,18 @@ impl Minds {
     }
 
     /// Stores a belief as it is, replacing one with the same claim. For genesis and tests.
-    pub fn learn(&mut self, who: PersonId, belief: Belief) {
+    pub fn learn(&mut self, who: PersonId, belief: Belief) -> Learnt {
         let list = &mut self.beliefs[who.index()];
         match list.binary_search_by(|b| b.claim.cmp(&belief.claim)) {
-            Ok(i) => list[i] = belief,
-            Err(i) => list.insert(i, belief),
+            Ok(i) => {
+                let old = list[i];
+                list[i] = belief;
+                Learnt::Replaced { old }
+            }
+            Err(i) => {
+                list.insert(i, belief);
+                Learnt::New
+            }
         }
     }
 
@@ -108,11 +144,17 @@ impl Minds {
 
     /// Step 2 of the chain. Returns the onlookers who noticed, in ascending id order.
     pub fn witness(&mut self, deed: &Deed, onlookers: &[Onlooker], dark: bool, seed: u64, now: GameTime) -> Vec<PersonId> {
+        self.witness_reported(deed, onlookers, dark, seed, now).seen
+    }
+
+    /// Like `witness`, and says who gained a belief by seeing it.
+    pub fn witness_reported(&mut self, deed: &Deed, onlookers: &[Onlooker], dark: bool, seed: u64, now: GameTime) -> Witnessed {
         let claim = deed.claim();
         for p in std::iter::once(deed.who).chain(deed.to) {
             self.learn(p, Self::own(claim, Evidence::Own, Unit::ONE, now));
         }
         let mut seen = Vec::new();
+        let mut newly = Vec::new();
         for o in onlookers {
             let mut reach = 2 + o.senses as u32;
             if dark {
@@ -128,11 +170,27 @@ impl Minds {
                 seen.push(o.who);
                 if self.holds(o.who, &claim).is_none() {
                     self.learn(o.who, Self::own(claim, Evidence::Witnessed, Unit::from_percent(95), now));
+                    newly.push(o.who);
                 }
             }
         }
         seen.sort();
-        seen
+        newly.sort();
+        Witnessed { seen, newly }
+    }
+
+    /// Like `tell`, and says what changed: whether the belief is new to the
+    /// listener and, for `Doubted` and `Refuted`, which held belief clashed.
+    pub fn tell_reported(&mut self, teller: PersonId, listener: PersonId, claim: Claim, now: GameTime) -> Told {
+        let before = self.holds(listener, &claim).is_some();
+        let clash = self.beliefs(listener).iter().find(|b| contradicts(&b.claim, &claim)).copied();
+        let heard = self.tell(teller, listener, claim, now);
+        let new_belief = !before && self.holds(listener, &claim).is_some();
+        let contradicted = match heard {
+            Heard::Doubted | Heard::Refuted { .. } => clash,
+            _ => None,
+        };
+        Told { heard, new_belief, contradicted }
     }
 
     /// Step 3: `teller` states `claim` to `listener`.
@@ -437,5 +495,62 @@ mod tests {
         };
         assert_eq!(run(false), run(false));
         assert_ne!(run(false), run(true));
+    }
+}
+
+#[cfg(test)]
+mod report_tests {
+    use super::*;
+
+    const fn p(n: u32) -> PersonId {
+        PersonId(n)
+    }
+    const NOW: GameTime = GameTime(5 * GameTime::DAY);
+
+    fn theft(who: u32) -> Claim {
+        Claim::Did { who: p(who), what: DeedKind::Theft, to: Some(p(9)), place: PlaceId(1), day: 5 }
+    }
+
+    #[test]
+    fn tell_reports_new_and_known() {
+        let mut m = Minds::new(3);
+        let t = m.tell_reported(p(0), p(1), theft(0), NOW);
+        assert_eq!((t.heard, t.new_belief, t.contradicted), (Heard::New, true, None));
+        let t = m.tell_reported(p(2), p(1), theft(0), NOW);
+        assert_eq!((t.heard, t.new_belief, t.contradicted), (Heard::Known, false, None));
+    }
+
+    #[test]
+    fn a_refutation_names_the_belief_that_clashed() {
+        let mut m = Minds::new(3);
+        let truth = theft(2);
+        let seen = Belief { claim: truth, confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: NOW };
+        assert_eq!(m.learn(p(1), seen), Learnt::New);
+        let t = m.tell_reported(p(0), p(1), theft(0), NOW);
+        assert_eq!(t.heard, Heard::Refuted { liar: p(0) });
+        assert!(!t.new_belief);
+        assert_eq!(t.contradicted.map(|b| b.claim), Some(truth));
+        assert!(matches!(m.learn(p(1), seen), Learnt::Replaced { old } if old.claim == truth));
+    }
+
+    #[test]
+    fn a_doubt_names_the_clashing_belief_too() {
+        let mut m = Minds::new(4);
+        m.tell(p(0), p(3), theft(1), NOW);
+        let t = m.tell_reported(p(2), p(3), theft(2), NOW);
+        assert_eq!(t.heard, Heard::Doubted);
+        assert!(t.new_belief);
+        assert_eq!(t.contradicted.map(|b| b.claim), Some(theft(1)));
+    }
+
+    #[test]
+    fn witnessing_reports_who_gained_a_belief() {
+        let mut m = Minds::new(5);
+        let deed = Deed { who: p(0), what: DeedKind::Beating, to: Some(p(1)), place: PlaceId(1), at: world::Pos { x: 0, y: 0 }, day: 5 };
+        let on = |who, steps| Onlooker { who: p(who), steps, senses: 0, busy: false };
+        m.learn(p(3), Belief { claim: deed.claim(), confidence: Unit::ONE, evidence: Evidence::Told, teller: Some(p(0)), via: None, hops: 1, acquired: NOW });
+        let w = m.witness_reported(&deed, &[on(2, 1), on(3, 1), on(4, 30)], false, 7, NOW);
+        assert_eq!(w.seen, vec![p(2), p(3)]);
+        assert_eq!(w.newly, vec![p(2)]);
     }
 }

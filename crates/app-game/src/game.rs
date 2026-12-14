@@ -119,7 +119,7 @@ pub struct Game {
     pub log: Vec<String>,
     voice: RuleVoice,
     pub(crate) held: [bool; 4],
-    happenings: Vec<Happening>,
+    happenings: Vec<sim::Timed>,
     /// The notice board on the square, and the board screen's cursor when it is open.
     pub board: crate::board::Board,
     pub reading: Option<usize>,
@@ -140,6 +140,10 @@ pub struct Game {
     pub outside: (i32, i32),
     /// Every decision made, as `overmind::record` writes it, when recording.
     pub records: Option<Vec<String>>,
+    /// The chronicle of the session, written through `jot.rs`.
+    pub journal: crate::journal::Journal,
+    /// The events of happenings at the front of `happenings` written already.
+    pre: Vec<Option<kernel::EventId>>,
 }
 
 /// Where the player's tension settles when nothing happens.
@@ -155,7 +159,13 @@ fn player_persona() -> Persona {
 }
 
 impl Game {
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn new(params: &Params, tile: i32) -> Self {
+        Game::start(params, tile, crate::journal::Journal::off())
+    }
+
+    /// A session that keeps its chronicle in `journal` from the first event on.
+    pub fn start(params: &Params, tile: i32, journal: crate::journal::Journal) -> Self {
         let world = generate(params);
         // The stranger arrives at the square.
         let mut start = Pos::new(world.map.size() / 2, world.map.size() / 2);
@@ -221,7 +231,13 @@ impl Game {
             room: None,
             outside: (0, 0),
             records: None,
+            journal,
+            pre: Vec::new(),
         };
+        game.jot_run();
+        // What the simulation reported as it began, such as the trouble, is
+        // written before the first morning.
+        game.prejot();
         game.sim.set_player(start);
         game.morning();
         game
@@ -358,6 +374,12 @@ impl Game {
     }
 
     pub fn key(&mut self, key: Key, down: bool) {
+        let event = if down { self.key_begin(key) } else { None };
+        self.key_inner(key, down);
+        self.journal.close(event);
+    }
+
+    fn key_inner(&mut self, key: Key, down: bool) {
         // While a menu or a talk is open, arrows move its cursor instead of the player.
         if self.busy() {
             if down {
@@ -416,7 +438,10 @@ impl Game {
                 }
             }
             Key::Dev2 => self.overlay = !self.overlay,
-            Key::Dev3 => self.sim.shock(ShockKind::Fright, self.spot(), Unit::from_percent(80)),
+            Key::Dev3 => {
+                self.journal.awaits("shock", self.journal.cause());
+                self.sim.shock(ShockKind::Fright, self.spot(), Unit::from_percent(80));
+            }
             Key::Dev4 => self.pace = if self.pace == 1 { 60 } else { 1 },
             _ => {}
         }
@@ -462,28 +487,30 @@ impl Game {
         }
     }
 
-    /// The player sees something happen near them and remembers it.
-    fn witness(&mut self, claim: Claim) {
+    /// The player sees something happen near them and remembers it; `event`
+    /// is what they saw, for the chronicle.
+    fn witness(&mut self, claim: Claim, event: Option<kernel::EventId>) {
         let now = self.sim.now();
         let belief = Belief { claim, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now };
         if self.soc.minds.holds(self.player, &claim).is_none() {
             self.soc.minds.learn(self.player, belief);
+            self.jot_learnt(self.player, &claim, "saw", &[event]);
         }
     }
 
-    /// What the player takes from a happening near them.
-    fn learn_from(&mut self, h: Happening) {
+    /// What the player takes from a happening near them; `event` is the happening's own.
+    fn learn_from(&mut self, h: Happening, event: Option<kernel::EventId>) {
         self.note_happening(h);
         let here = self.player_tile();
         match h {
             Happening::Talk { a, b, heated } if self.with_player(a) && self.tile_of(a).steps_to(here) <= SIGHT => {
                 let feeling = if heated { Feeling::Contempt } else { Feeling::Liking };
-                self.witness(Claim::Feels { who: a, feeling, toward: b });
+                self.witness(Claim::Feels { who: a, feeling, toward: b }, event);
             }
             Happening::Incident { kind, at } if self.room.is_none() && at.steps_to(here) <= SIGHT => {
                 let place = crate::board::nearest_place(self.sim.world(), at, None);
                 let what = self.incident_code(kind, place);
-                self.witness(Claim::Happened { what, place, day: self.sim.now().day() as u32 });
+                self.witness(Claim::Happened { what, place, day: self.sim.now().day() as u32 }, event);
             }
             _ => {}
         }
@@ -577,10 +604,10 @@ impl Game {
     /// Two people talk calmly. The one who stands lower speaks first, and greets
     /// one who stands well above them by name; news from a heeded teller is
     /// repeated aloud by the listener, naming the teller.
-    fn chat(&mut self, a: PersonId, b: PersonId) {
+    fn chat(&mut self, a: PersonId, b: PersonId, event: Option<kernel::EventId>) {
         let (sa, sb) = (self.soc.standing_of(a), self.soc.standing_of(b));
         let (low, high) = if sb < sa { (b, a) } else { (a, b) };
-        let told = self.pass_on(a, b);
+        let told = self.pass_on(a, b, event);
         if let Some(claim) = told.filter(|_| sa >= crate::board::HIGH) {
             let words = self.repeat(b, a, claim);
             return self.say_line(b, words);
@@ -624,12 +651,18 @@ impl Game {
         self.carry_home();
 
         let mut happenings = std::mem::take(&mut self.happenings);
-        self.sim.drain(&mut happenings);
-        for happening in happenings.drain(..) {
-            self.learn_from(happening);
+        self.sim.drain_timed(&mut happenings);
+        let pre = std::mem::take(&mut self.pre);
+        for (k, timed) in happenings.drain(..).enumerate() {
+            let event = match pre.get(k) {
+                Some(&written) => written,
+                None => self.jot_happening(&timed),
+            };
+            let happening = timed.what;
+            self.learn_from(happening, event);
             match happening {
                 Happening::Talk { a, b, heated: true } => self.say(a, Some(b), Occasion::Quarrel),
-                Happening::Talk { a, b, heated: false } => self.chat(a, b),
+                Happening::Talk { a, b, heated: false } => self.chat(a, b, event),
                 Happening::Startle { who } => self.say(who, None, Occasion::Startled),
                 // People's reactions to an incident arrive as their own happenings.
                 Happening::News { from, to } => self.say(from, Some(to), Occasion::Rumour),
@@ -655,6 +688,22 @@ impl Game {
         self.marks.retain(|m| m.1 > age);
         if self.toast.as_ref().is_some_and(|t| t.1 <= age) {
             self.toast = None;
+        }
+    }
+
+    /// Writes what the simulation reported so far, at its own times, before
+    /// anything the game does next; the game takes it up at its next step as
+    /// usual. Called after time jumps, so that the chronicle stays in order.
+    pub(crate) fn prejot(&mut self) {
+        if !self.journal.on {
+            return;
+        }
+        let from = self.happenings.len();
+        self.sim.drain_timed(&mut self.happenings);
+        for k in from..self.happenings.len() {
+            let timed = self.happenings[k];
+            let event = self.jot_happening(&timed);
+            self.pre.push(event);
         }
     }
 

@@ -890,3 +890,114 @@ fn the_trouble_runs_the_same_every_time() {
     a.end_trouble();
     assert_ne!(a.hash(), b.hash());
 }
+
+// ----- reports for the chronicle -----
+
+fn timed_run(seed: u64, days: u64) -> Vec<Timed> {
+    let mut sim = Sim::new(small_town(seed));
+    sim.advance((days * 86400) as u32);
+    let mut out = Vec::new();
+    sim.drain_timed(&mut out);
+    out
+}
+
+fn count(out: &[Timed], f: impl Fn(&Happening) -> bool) -> usize {
+    out.iter().filter(|t| f(&t.what)).count()
+}
+
+#[test]
+fn reports_carry_the_game_time_and_rise_in_order() {
+    for seed in 1..=3u64 {
+        let out = timed_run(seed, 3);
+        assert!(!out.is_empty());
+        assert!(out.windows(2).all(|w| w[0].at <= w[1].at), "seed {seed}");
+    }
+}
+
+#[test]
+fn walks_and_days_are_reported() {
+    for seed in 1..=3u64 {
+        let out = timed_run(seed, 3);
+        assert!(count(&out, |h| matches!(h, Happening::Departed { .. })) > 10, "seed {seed}");
+        assert!(count(&out, |h| matches!(h, Happening::Arrived { .. })) > 10, "seed {seed}");
+        let days: Vec<u64> = out.iter().filter_map(|t| if let Happening::DayTurned { day } = t.what { Some(day) } else { None }).collect();
+        assert_eq!(days, vec![START_DAY + 1, START_DAY + 2, START_DAY + 3], "seed {seed}");
+    }
+}
+
+#[test]
+fn a_shock_reports_itself_and_those_it_hit() {
+    let mut sim = Sim::new(small_town(1));
+    sim.advance(6 * 3600);
+    let mut scratch = Vec::new();
+    sim.drain_timed(&mut scratch);
+    sim.shock(ShockKind::Fright, Pos::new(22, 22), pct(80));
+    let mut out = Vec::new();
+    sim.drain_timed(&mut out);
+    assert!(matches!(out[0].what, Happening::Shock { kind: ShockKind::Fright, .. }));
+    assert_eq!(out[0].at, sim.now());
+    assert!(count(&out, |h| matches!(h, Happening::Hit { kind: ShockKind::Fright, .. })) > 0);
+}
+
+#[test]
+fn the_trouble_begins_and_ends_with_a_report() {
+    let mut sim = Sim::new(small_town(1));
+    let mut out = Vec::new();
+    sim.drain_timed(&mut out);
+    let Some(t) = sim.trouble() else { panic!("seed 1 has a trouble") };
+    assert!(out.iter().any(|x| x.what == Happening::TroubleBegan { kind: t.kind, lair: t.lair, severity: t.severity }));
+    sim.end_trouble();
+    out.clear();
+    sim.drain_timed(&mut out);
+    assert!(out.iter().any(|x| x.what == Happening::TroubleEnded { kind: t.kind }));
+    assert!(out.iter().any(|x| x.what == Happening::Strain { rising: false }));
+}
+
+#[test]
+fn stores_move_with_a_reason() {
+    let mut sim = Sim::new(small_town(1));
+    assert!(sim.trouble().is_some());
+    sim.advance(3 * 86400);
+    let mut out = Vec::new();
+    sim.drain_timed(&mut out);
+    let trouble = count(&out, |h| matches!(h, Happening::Stores { why: StoresWhy::Trouble, before, after } if after < before));
+    assert!(trouble >= 2, "{trouble}");
+    sim.end_trouble();
+    sim.advance(2 * 86400);
+    sim.drain_timed(&mut out);
+    assert!(count(&out, |h| matches!(h, Happening::Stores { why: StoresWhy::Regrowth, before, after } if after > before)) >= 1);
+    let before = sim.stores();
+    sim.add_stores(3);
+    out.clear();
+    sim.drain_timed(&mut out);
+    assert_eq!(out.last().map(|t| t.what), Some(Happening::Stores { before, after: before + 3, why: StoresWhy::Gift }));
+}
+
+#[test]
+fn incidents_and_reliefs_name_who_was_affected() {
+    let mut incidents = 0;
+    let mut reliefs = 0;
+    let mut eased = 0;
+    for seed in 1..=3u64 {
+        let out = timed_run(seed, 6);
+        incidents += count(&out, |h| matches!(h, Happening::Incident { .. }));
+        let hits = count(&out, |h| matches!(h, Happening::Hit { .. }));
+        assert!(hits > 0, "seed {seed}");
+        reliefs += count(&out, |h| matches!(h, Happening::Relief { .. }));
+        eased += count(&out, |h| matches!(h, Happening::Eased { .. }));
+    }
+    assert!(incidents > 0 && reliefs > 0 && eased >= reliefs, "{incidents} {reliefs} {eased}");
+}
+
+#[test]
+fn drain_and_drain_timed_agree() {
+    let mut a = Sim::new(small_town(2));
+    let mut b = a.clone();
+    a.advance(4 * 3600);
+    b.advance(4 * 3600);
+    let (mut plain, mut timed) = (Vec::new(), Vec::new());
+    a.drain(&mut plain);
+    b.drain_timed(&mut timed);
+    assert_eq!(plain, timed.iter().map(|t| t.what).collect::<Vec<_>>());
+    assert_eq!(a.hash(), b.hash());
+}

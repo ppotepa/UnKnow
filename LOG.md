@@ -2,6 +2,31 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14: demo stage 5: a chronicle of every run
+
+**Asked for by the owner:** not a save, but a record of every run that says what happened, when, in what state the world was, and why. Decisions 33 and 34 in `docs/FOUNDATION.md` record this, and that cost and size budgets are set aside for now.
+
+**Built** ([docs/demo-stage5.md](docs/demo-stage5.md)): the contract by the coordinator, then three workers at once.
+
+- **`crates/chronicle`:** one event is one line with a number, the game time, the place, one of 16 kinds, its fields, and up to two causes (`because:#140,#33`). The chronicle remembers which event gave each person each claim, so news passed on names where the teller got it. A read side (`Log`) gives causes, effects and a check.
+- **The core crates report what they do,** with no change in behaviour: `sim` reports shocks and who they hit, reliefs, the trouble beginning and ending, stores moving and why, the day turning, and people leaving and reaching places; `know` says whether a belief is new and which held belief contradicted a claim; every applied operation carries the value before and after.
+- **The journal** (`crates/app-game/src/journal.rs`) is the only place that writes events, and every change of state in the game goes through it. A normal run writes `logs/<date>_<time>_seed<N>.log` with no option; `--no-log` turns it off and `--log PATH` sets the path, also for the headless runner. Wall-clock time is in the file name only.
+- **A snapshot** of the town is written at the start and every morning: mood, strain, stores, the trouble, the top of the ranking and the office holder, then every person and every relation that is not a stranger's.
+- **`trace`,** a second small program, reads a log: `check`, `why FILE #N` (the chain of causes as a tree), `after FILE #N`, `who FILE NAME`, `day FILE N`, `graph FILE [#N]` (DOT text).
+
+**Checked by the coordinator:** `cargo test --workspace` passes 269 tests; `cargo clippy --workspace` gives no warnings; the state hash is the same with and without the log (the worker's test). A scripted play of a talk, a question, a strike at the boar, a reading of the board and fourteen game days gave the same file twice: 5,712 events, 275 KB, about 400 events a game day. `trace check` found no fault in it: every event that needs a cause has one. `trace why` on the last belief gained led back through the board entry to the quarrel it reports, and for the boar to the trouble's beginning. The chronicle of a run in the real window was checked too and had no fault. The workers' code was not read line by line.
+
+**Known flaws:**
+
+- **Size:** the game is 522,240 bytes, above the earlier target of about 500 KB. The budget is set aside (decision 34), so nothing was cut.
+- **News passed between townspeople has no situation and no operations,** only the move and what was learnt, because that talk does not go through the decision function yet.
+- **Not written:** squirrels moving, and the player's tension fading.
+- **Snapshots are two fifths of the file,** and people entering and leaving places most of the rest. Leaving and arriving also fire for a step aside near the player.
+- Time in a line is kept to the minute, so many events of one talk share a time; the numbers give the order.
+- Two people with the same first name are told apart by a number (`bedre2`).
+- In the reader, a line whose text ends in a word starting with `because:` and has no causes would be read wrongly. The journal writes no such line.
+- The scripted strike at the boar fled, so the chain from a kill to the next morning's board was seen in the worker's test only.
+
 ## 2026-12-14: demo stage 4: rooms, standing, and a record of every decision
 
 **Built** ([docs/demo-stage4.md](docs/demo-stage4.md)), by two workers at once:

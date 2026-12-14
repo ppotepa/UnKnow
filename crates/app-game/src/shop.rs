@@ -129,6 +129,8 @@ impl Game {
         let mut moment = Moment { now: self.sim.now(), seed: self.sim.world().params.seed, mood: self.sim.mood(), place: self.place_here(), tension: &mut tension, near: &[], deal: None };
         let done = self.soc.alone(self.player, &[Op::Use { who: self.player, item }], &mut moment);
         self.player_tension = tension[n];
+        let cause = self.journal.cause();
+        self.jot_done(&done, [cause, None]);
         let names = self.names();
         let line = done[0].spell(&|p| names.short(p).to_lowercase());
         self.log.push(line);

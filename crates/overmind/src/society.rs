@@ -80,6 +80,13 @@ pub struct Moment<'a> {
 /// What one exchange came to.
 #[derive(Clone, Debug)]
 pub struct Exchange {
+    /// The move that was made.
+    pub mv: Move,
+    /// How the move read and weighed, as the situations were built from them.
+    pub reading: Reading,
+    pub weight: Weight,
+    /// Who overheard, in the order of `heard`.
+    pub earshot: Vec<PersonId>,
     pub outcome: Outcome,
     /// The listener's operations as carried out.
     pub done: Vec<Done>,
@@ -302,7 +309,7 @@ impl Society {
         let changed = done.iter().any(|d| d.changed());
         talk.note(&mv, outcome, changed);
         let ended = talk.over() || done.iter().any(|d| d.op == Op::End && d.note != Note::Dropped);
-        Some(Exchange { outcome, done, heard, own, ended, log })
+        Some(Exchange { mv, reading, weight, earshot, outcome, done, heard, own, ended, log })
     }
 
     /// Carries out operations a person decides alone, outside any talk, such as using an item.
