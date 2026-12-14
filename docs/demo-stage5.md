@@ -1,6 +1,6 @@
 # Demo, stage 5: a chronicle of every run
 
-**Status: plan, not started.** Written 2026-12-14 at the owner's request.
+**Status: in work since 2026-12-14.** The owner asked for it, and set aside cost and size budgets for now: the game itself comes first.
 
 **What the owner asked for.** Not a save to load. A full record of every run that says what happened, when, to whom, in what state the world was, and why, so that any change in the town can be traced back to what caused it. The game is already deterministic, so the same seed and keys replay a run; the chronicle is for reading and analysis, and later for training the network behind `Policy`.
 
@@ -18,17 +18,17 @@ The rules for all packets in [demo-stage1.md](demo-stage1.md) apply unchanged, w
 ```
 #0    d60 12:00 -   RUN seed:1 size:44 people:16 board:6 build:<hash of the world>
 #1    d60 12:00 -   SNAP mood:26/31/22 stores:140 trouble:boar(sev2) top:yora,bedre,fas,malin,elna office:wila
-#57   d60 12:03 sq  KEY Z
-#58   d60 12:03 sq  MOVE you vad tell plain did(you hunt boar p4 d60) because:#57
-#59   d60 12:03 sq  HEARD bedre because:#58
-#60   d60 12:03 sq  SIT vad warmth:50 tension:16/28/19 ... because:#58
-#61   d60 12:03 sq  OP BELIEVE vad did(you hunt boar p4 d60) +20 because:#60
-#62   d60 12:03 sq  OP REL vad you trust +3 [0>3] because:#60
+#57   d60 12:03 p0  KEY Z
+#58   d60 12:03 p0  MOVE you vad tell plain did(you hunt boar p4 d60) because:#57
+#59   d60 12:03 p0  HEARD bedre because:#58
+#60   d60 12:03 p0  SIT vad warmth:50 tension:16/28/19 ... because:#58
+#61   d60 12:03 p0  OP BELIEVE vad did(you hunt boar p4 d60) +20 because:#60
+#62   d60 12:03 p0  OP REL vad you trust +3 [0>3] because:#60
 #140  d60 15:40 p7  MOVE bedre edda tell plain did(you hunt boar p4 d60) because:#59
 #141  d60 15:40 p7  REFUTED edda did(you hunt boar p4 d60) liar:you because:#140,#33
 #142  d60 15:40 p7  OP REL edda you trust -12 [0>-12] because:#141
 #300  d61 07:00 -   WORLD stores 140>136 because:#12
-#301  d61 07:00 sq  BOARD 1 trouble(boar) because:#12
+#301  d61 07:00 p0  BOARD 1 trouble(boar) because:#12
 #999  d61 12:00 -   END hash:700fd087671dcf58 events:999
 ```
 
@@ -73,7 +73,7 @@ Two rules make it a graph and not a list:
 
 ## Packet K, the contract (coordinator)
 
-Write `crates/chronicle/src/lib.rs` as signatures and doc comments only, about 80 lines: `EventId(u32)`, `Kind` (the closed set above), `Event { id, at, place, kind, text, causes: [Option<EventId>; 2] }`, `Chronicle::new()`, `push(kind, at, place, text, causes) -> EventId`, `source(who, claim) -> Option<EventId>` and `set_source(who, claim, id)`, `lines_from(n) -> &[String]`, `spell(&Event) -> String`, `parse(&str) -> Option<Event>`. Add the crate to the workspace so it compiles. Record the decision in `docs/FOUNDATION.md`: every run leaves a chronicle; it is not a save.
+**Done:** `crates/chronicle/src/lib.rs` holds the contract with a plain working body, so the other packets can build against it at once. It gives `kernel::EventId`, `Kind` (the closed set above, with `word`, `from_word`, `may_be_root`), `Event { id, at, place, kind, text, causes: [Option<EventId>; 2] }`, `Chronicle::new()`, `push(kind, at, place, text, causes) -> EventId`, `source(who, claim) -> Option<EventId>` and `set_source(who, claim, id)`, `lines_from(n) -> &[String]`, `spell(&Event) -> String`, `parse(&str) -> Option<Event>`. A place is written `p3`, or `-` when there is none. The decision is recorded in `docs/FOUNDATION.md` as number 33.
 
 ## Packet C, the chronicle and its reader: `crates/chronicle`, new `crates/app-trace`
 
@@ -102,7 +102,7 @@ The core crates do not write the chronicle and do not depend on it. They report 
 - **Causes:** the journal keeps the event now being handled (a key, a move, a situation), and what happens inside it names it as cause. For claims, it asks the chronicle where the speaker got the claim. For board entries, it names the event the entry reports.
 - **The file:** opened at start in `logs/`, written through a buffer, flushed once a game minute and on exit. `--no-log`, `--log PATH`. `--record` stays and gives the same blocks as before.
 - **`app-headless` writes the same chronicle** with `--log PATH`, so long runs without a window can be read too.
-- **Budget:** the game's binary grows by at most 20 KB (469 KB today, the target is about 500 KB).
+- **Size:** no limit for now, by the owner's decision. Report the size of the release binary before and after.
 - **Tests, each a scripted play:**
   1. A plain run writes one file whose last line is `END` with the state hash.
   2. The same keys give the same file content twice.
@@ -115,14 +115,10 @@ The core crates do not write the chronicle and do not depend on it. They report 
 
 - `cargo test --workspace`, `cargo clippy --workspace`, the release size against the budget.
 - A real play of the demo by scripted keys for three game days; `trace check` passes on its log; `trace why` on a late event is read by eye and makes sense; the number of lines and bytes per game day is measured and written down.
-- The cost of the stage is measured and written to `LOG.md` against the targets (at most 8 coordinator turns, at most $2.50 per 1,000 lines), with the known flaws.
+- The entry in `LOG.md`, with the known flaws.
 
 ## What this stage does not do
 
 - No loading of a game from a chronicle.
 - No viewer inside the game. The reader is a console tool.
 - No change to how minds decide. Only reports are added.
-
-## Expected cost
-
-Stages 1 to 4 cost between $7.76 and $9.23 each, with the worker on the larger model about two thirds of it. This stage has the same shape, so expect about the same, and about 6 coordinator turns.

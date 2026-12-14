@@ -759,6 +759,8 @@ Scoring free text is harder than scoring a list of ids. Content keys catch a wro
 | 16 | 40 × 30 | 16 × 24 | a wide overview |
 | 24 | about 26 × 20 | 24 × 36 | between the two |
 | 32 | 20 × 15 | 32 × 48 | close, like the handhelds this look comes from |
+| 33 | Every run leaves a chronicle: each event with the events that caused it, and the state of the town over time. It is written always, with no option. It is not a save, and nothing is loaded from it. It answers why something happened, and it is the data the network behind the decision function will learn from. (2026-12-14) |
+| 34 | Cost and size budgets are set aside for now; work on the game itself comes first. Reports and logs carry no cost figures. (2026-12-14) |
 
 - **One pixel density.** Because the tile size is a parameter, nothing needs to be drawn at double size. World and text share the screen's own pixels, and text stays sharp at every tile size.
 - **Default for M0**: 32, which gives a rectangle character enough rows for a readable face. This is a proposal, changed by one parameter.

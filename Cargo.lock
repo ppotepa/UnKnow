@@ -36,6 +36,14 @@ name = "audio"
 version = "0.0.0"
 
 [[package]]
+name = "chronicle"
+version = "0.0.0"
+dependencies = [
+ "kernel",
+ "world",
+]
+
+[[package]]
 name = "genesis"
 version = "0.0.0"
 dependencies = [
