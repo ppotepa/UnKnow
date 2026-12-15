@@ -184,7 +184,7 @@ mod tests {
                     let c = Claim::from_frame(&f);
                     match call % 5 {
                         0 | 1 => {
-                            let d = Deed { frame: f, at: Pos::new(0, 0) };
+                            let d = Deed::new(lingua::mcl::frame_conv::from_frame(&f), Pos::new(0, 0));
                             let ons: Vec<Onlooker> = (0..6).filter(|i| p(*i) != x).map(|i| Onlooker { who: p(i), steps: i * 2, senses: 5, busy: i == 3 }).collect();
                             let r1 = a.witness_reported(&d, &ons, call % 2 == 0, seed, now);
                             let r2 = b.witness_held(&d, &ons, call % 2 == 0, seed, now);

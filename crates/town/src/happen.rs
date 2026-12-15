@@ -3,7 +3,6 @@
 //! by the one attacked and whoever is near.
 
 use kernel::{draw, stream, EventId, PersonId};
-use know::claim::Claim;
 use know::Onlooker;
 use overmind::Op;
 use sim::{Happening, Timed};
@@ -83,7 +82,7 @@ impl Life {
     fn attacked(&mut self, who: PersonId, beast: u8, at: Pos, hurt: u8, event: Option<EventId>, cx: &mut Ctx) {
         let now = cx.sim.now();
         let claim = attack_claim(cx.sim, beast, who, at, now.day() as u32);
-        let deed = Deed { frame: *claim.view(), at };
+        let deed = Deed::new(claim.message().clone(), at);
         let onlookers = self.onlookers(who, at, cx);
         let dark = !(6..21).contains(&now.hour());
         let w = cx.soc.minds.witness_held(&deed, &onlookers, dark, self.seed, now);
@@ -99,12 +98,12 @@ impl Life {
         for (k, &p) in w.seen.iter().enumerate() {
             let new = w.newly.contains(&p);
             let at = self.place_of(p, cx.sim);
-            self.note(at, What::Seen { who: p, took: Claim::from_frame(&w.took[k]), new }, [cause.clone(), Cause::None]);
+            self.note(at, What::Seen { who: p, took: w.took[k].clone(), new }, [cause.clone(), Cause::None]);
         }
         self.weigh(who, &claim, cx);
         for (k, p) in w.seen.iter().enumerate() {
             if w.newly.contains(p) {
-                let seen = Claim::from_frame(&w.took[k]);
+                let seen = w.took[k].clone();
                 let took = cx.soc.minds.held(*p, &seen).map_or(seen, |b| b.claim.clone());
                 self.weigh(*p, &took, cx);
             }

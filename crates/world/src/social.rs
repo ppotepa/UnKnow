@@ -9,8 +9,8 @@
 
 use crate::Pos;
 use kernel::{PersonId, PlaceId, Unit};
-use lingua::mcl::frame_conv::event_message;
-use lingua::mcl::Message;
+use lingua::mcl::edit::{self, Val};
+use lingua::mcl::{Message, Role as MRole};
 use lingua::{Frame, Mode, Ref, Thing, Verb, When, Where};
 
 /// The codes of the incidents the simulation reports, and of the trouble.
@@ -90,35 +90,50 @@ impl Feeling {
     }
 }
 
-/// The MCL twin of `incident`: the same event as a message, built without a frame (13.8).
+/// The incident of a code at a place on a day, as a message built role by role (13.8): no person
+/// is named in it, and a theft says nothing of what was taken.
 pub fn incident_message(what: u8, place: PlaceId, day: u32) -> Message {
-    let (verb, agent, patient, thing) = match what {
-        incident::FRIGHT => (Verb::Fright, Ref::Unknown, Ref::Someone, Thing::None),
-        incident::QUARREL => (Verb::Quarrel, Ref::Someone, Ref::Someone, Thing::None),
-        incident::THEFT => (Verb::Steal, Ref::Someone, Ref::Unknown, Thing::None),
-        _ => (Verb::Ruin, Ref::Beast(beast::BOAR), Ref::Unknown, Thing::Fields),
+    let someone = edit::bare("Person");
+    let (concept, agent, patient, thing) = match what {
+        incident::FRIGHT => ("Frighten", Val::Absent, someone, Val::Absent),
+        incident::QUARREL => ("Quarrel", someone.clone(), someone, Val::Absent),
+        incident::THEFT => ("Steal", someone, Val::Absent, Val::Absent),
+        _ => ("Ruin", edit::beast(beast::BOAR), Val::Absent, edit::bare("Field")),
     };
-    event_message(verb, agent, patient, thing, Some(place), Some(day), None)
+    event(concept, agent, patient, thing, Some(place), Some(day))
 }
 
-/// The MCL twin of `deed`.
-pub fn deed_message(verb: Verb, who: PersonId, to: Ref, thing: Thing, place: PlaceId, day: u32) -> Message {
-    event_message(verb, Ref::Person(who), to, thing, Some(place), Some(day), None)
+/// A deed of a person: the MCL concept `what` ("Kill", "Give", "Aid", ...) done by `who` to `to`,
+/// with a thing, at a place on a day. `to` and `thing` are the values of `lingua::mcl::edit`
+/// (`edit::person`, `edit::beast`, `edit::item`, `edit::coins`, `edit::bare`, or `Val::Absent`).
+pub fn deed_message(what: &str, who: PersonId, to: &Val, thing: &Val, place: PlaceId, day: u32) -> Message {
+    event(what, edit::person(who.0), to.clone(), thing.clone(), Some(place), Some(day))
 }
 
-/// The MCL twin of `feels`.
+/// `who` feels a feeling toward another person.
 pub fn feels_message(who: PersonId, feeling: Feeling, toward: PersonId) -> Message {
-    event_message(Verb::Feel, Ref::Person(who), Ref::Person(toward), Thing::Feeling(feeling.code()), None, None, None)
+    event("Feel", edit::person(who.0), edit::person(toward.0), edit::feeling(feeling.code()), None, None)
 }
 
-/// The MCL twin of `asks_feeling`.
+/// The question "how does `who` feel about `toward`?": the feeling is what is asked.
 pub fn asks_feeling_message(who: PersonId, toward: PersonId) -> Message {
-    event_message(Verb::Feel, Ref::Person(who), Ref::Person(toward), Thing::None, None, None, Some(lingua::Role::Thing))
+    let m = event("Feel", edit::person(who.0), edit::person(toward.0), Val::Absent, None, None);
+    edit::ask_role(&m, MRole::Quality)
 }
 
-/// The MCL twin of `owes`.
+/// `who` owes `to` a sum of coins.
 pub fn owes_message(who: PersonId, to: PersonId, coins: u16) -> Message {
-    event_message(Verb::Owe, Ref::Person(who), Ref::Person(to), Thing::Coins(coins), None, None, None)
+    event("Owe", edit::person(who.0), edit::person(to.0), edit::coins(coins), None, None)
+}
+
+/// An event of a concept with its agent, patient, thing, place and day, each left out when absent.
+fn event(concept: &str, agent: Val, patient: Val, thing: Val, place: Option<PlaceId>, day: Option<u32>) -> Message {
+    let m = edit::event(concept);
+    let m = edit::with_role(&m, MRole::Agent, &agent);
+    let m = edit::with_patient(&m, &patient);
+    let m = edit::with_thing(&m, &thing);
+    let m = edit::with_role(&m, MRole::Place, &place.map_or(Val::Absent, |p| edit::place(p.0)));
+    edit::with_role(&m, MRole::Time, &day.map_or(Val::Absent, edit::day))
 }
 
 /// The frame builders the twins replaced (4L1g): tests only, behind the feature `fx`, for the
@@ -293,30 +308,42 @@ pub enum Evidence {
 }
 
 /// A deed as it happened. The truth; minds hold only beliefs about it.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Deed {
-    /// What was done, by whom, to whom, where and when, every role exact.
-    pub frame: Frame,
+    /// What was done, by whom, to whom, where and when, every role exact: the message the
+    /// `world::social` builders (or a claim of the town) give.
+    pub message: Message,
     /// Where exactly, in tiles.
     pub at: Pos,
 }
 
 impl Deed {
-    /// The true frame of this deed.
-    pub fn claim(&self) -> Frame {
-        self.frame
+    pub fn new(message: Message, at: Pos) -> Deed {
+        Deed { message, at }
+    }
+
+    /// The true message of this deed.
+    pub fn claim(&self) -> &Message {
+        &self.message
+    }
+
+    /// The message as a frame, where a frame holds it (a deed's does); the tests of `know` read
+    /// it until 4L1h3 moves them to claims.
+    pub fn view(&self) -> Option<Frame> {
+        lingua::mcl::frame_conv::to_frame(&self.message).ok()
     }
 
     /// The doer and the one done to, those that are people.
     pub fn parties(&self) -> Vec<PersonId> {
-        let mut out: Vec<PersonId> = [self.frame.doer(), self.frame.done_to()].into_iter().flatten().collect();
+        let Some(f) = self.view() else { return Vec::new() };
+        let mut out: Vec<PersonId> = [f.doer(), f.done_to()].into_iter().flatten().collect();
         out.dedup();
         out
     }
 
     /// The day of the deed; 0 when it names none.
     pub fn day(&self) -> u32 {
-        self.frame.day().unwrap_or(0)
+        self.view().and_then(|f| f.day()).unwrap_or(0)
     }
 }
 
@@ -362,9 +389,88 @@ mod tests {
         assert_eq!(kind_code("juggler"), 0);
     }
 
+    /// The concept of a verb and the values of a participant and a thing, for the tests that
+    /// compare the builders with `event_message`, the frame's own way to a message.
+    fn concept(v: Verb) -> &'static str {
+        match v {
+            Verb::Kill => "Kill",
+            Verb::Give => "Give",
+            Verb::Insult => "Insult",
+            Verb::Rescue => "Aid",
+            Verb::Attack => "Attack",
+            Verb::Steal => "Steal",
+            Verb::Lie => "Lie",
+            Verb::Hunt => "Hunt",
+            Verb::BreakPromise => "BreakPromise",
+            Verb::Offer => "Offer",
+            _ => unreachable!("not in the tests' set"),
+        }
+    }
+
+    fn val_ref(r: Ref) -> Val {
+        match r {
+            Ref::Person(p) => edit::person(p.0),
+            Ref::Town => edit::bare("Town"),
+            Ref::Someone => edit::bare("Person"),
+            Ref::Beast(b) => edit::beast(b),
+            Ref::Kind(k) => edit::kind(k),
+            Ref::Unknown => Val::Absent,
+            _ => unreachable!("not in the tests' set"),
+        }
+    }
+
+    fn val_thing(t: Thing) -> Val {
+        match t {
+            Thing::None => Val::Absent,
+            Thing::Item(i) => edit::item(i),
+            Thing::Coins(n) => edit::coins(n),
+            Thing::Fields => edit::bare("Field"),
+            Thing::Help => edit::bare("Help"),
+            Thing::Work => edit::bare("Work"),
+            _ => unreachable!("not in the tests' set"),
+        }
+    }
+
+    /// Every builder gives the message the frame's way (`event_message`) gives for the same roles.
+    #[test]
+    fn the_builders_equal_the_frames_way_to_a_message() {
+        use lingua::mcl::frame_conv::event_message;
+        let (a, b, pl) = (PersonId(2), PersonId(3), PlaceId(4));
+        let refs = [Ref::Person(b), Ref::Town, Ref::Someone, Ref::Beast(beast::BOAR), Ref::Beast(beast::SQUIRREL), Ref::Kind(3), Ref::Unknown];
+        let things = [Thing::None, Thing::Item(8), Thing::Coins(5), Thing::Fields, Thing::Help, Thing::Work];
+        let verbs = [Verb::Kill, Verb::Give, Verb::Insult, Verb::Rescue, Verb::Attack, Verb::Steal, Verb::Lie, Verb::Hunt, Verb::BreakPromise, Verb::Offer];
+        for v in verbs {
+            for r in refs {
+                for t in things {
+                    assert_eq!(
+                        deed_message(concept(v), a, &val_ref(r), &val_thing(t), pl, 6),
+                        event_message(v, Ref::Person(a), r, t, Some(pl), Some(6), None),
+                        "{v:?} {r:?} {t:?}"
+                    );
+                }
+            }
+        }
+        for fe in Feeling::ALL {
+            assert_eq!(feels_message(a, fe, b), event_message(Verb::Feel, Ref::Person(a), Ref::Person(b), Thing::Feeling(fe.code()), None, None, None));
+        }
+        assert_eq!(asks_feeling_message(a, b), event_message(Verb::Feel, Ref::Person(a), Ref::Person(b), Thing::None, None, None, Some(lingua::Role::Thing)));
+        for n in [0, 5, 65535] {
+            assert_eq!(owes_message(a, b, n), event_message(Verb::Owe, Ref::Person(a), Ref::Person(b), Thing::Coins(n), None, None, None));
+        }
+        let (some, boar) = (Ref::Someone, Ref::Beast(beast::BOAR));
+        for what in 0..incident::COUNT {
+            let want = match what {
+                incident::FRIGHT => event_message(Verb::Fright, Ref::Unknown, some, Thing::None, Some(pl), Some(7), None),
+                incident::QUARREL => event_message(Verb::Quarrel, some, some, Thing::None, Some(pl), Some(7), None),
+                incident::THEFT => event_message(Verb::Steal, some, Ref::Unknown, Thing::None, Some(pl), Some(7), None),
+                _ => event_message(Verb::Ruin, boar, Ref::Unknown, Thing::Fields, Some(pl), Some(7), None),
+            };
+            assert_eq!(incident_message(what, pl, 7), want, "incident {what}");
+        }
+    }
+
     /// A deed's message read back as a frame is the frame `deed` builds, for the deeds the
-    /// simulation makes: a person does one of six things to another person (what `past` draws,
-    /// and what `Deed.frame` is made from until 4L1h holds a message there).
+    /// simulation makes: a person does one of six things to another person (what `past` draws).
     #[test]
     fn a_deed_message_reads_back_as_its_frame() {
         use lingua::mcl::frame_conv::to_frame;
@@ -377,7 +483,7 @@ mod tests {
         cases.extend((0..8).map(|i| (Verb::Give, Thing::Item(i))));
         let mut bad = Vec::new();
         for (v, t) in cases {
-            let (m, f) = (deed_message(v, a, Ref::Person(b), t, pl, 6), deed(v, a, Ref::Person(b), t, pl, 6));
+            let (m, f) = (deed_message(concept(v), a, &edit::person(b.0), &val_thing(t), pl, 6), deed(v, a, Ref::Person(b), t, pl, 6));
             if to_frame(&m) != Ok(f) {
                 bad.push(format!("{v:?} {t:?}"));
             }
@@ -406,7 +512,7 @@ mod tests {
         for v in verbs {
             for r in refs {
                 for t in things {
-                    line(&format!("deed {v:?} {r:?} {t:?}"), deed_message(v, a, r, t, pl, 6));
+                    line(&format!("deed {v:?} {r:?} {t:?}"), deed_message(concept(v), a, &val_ref(r), &val_thing(t), pl, 6));
                 }
             }
         }

@@ -63,10 +63,10 @@ fn one_rumour_repeated_by_five_people_from_one_source_counts_once() {
 #[test]
 fn two_firsthand_witnesses_of_one_deed_are_two_independent_sources() {
     let mut m = Minds::new(5);
-    let d = Deed { frame: attack(0, 1, 1, DAY), at: Pos { x: 0, y: 0 } };
+    let d = Deed::new(lingua::mcl::frame_conv::from_frame(&attack(0, 1, 1, DAY)), Pos { x: 0, y: 0 });
     let witnessed = m.witness_reported(&d, &[onlooker(2, 0), onlooker(3, 0)], false, 1, NOW);
     assert_eq!(witnessed.seen, vec![p(2), p(3)]);
-    let c = d.claim();
+    let c = d.view().unwrap();
     assert_eq!(m.tell(p(2), p(4), c, NOW), Heard::New);
     let first_witness = confidence(&m, 4, &c);
     assert_eq!(m.tell(p(3), p(4), c, NOW), Heard::Known);

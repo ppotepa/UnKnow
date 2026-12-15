@@ -185,6 +185,31 @@ pub fn with_role(m: &Message, role: Role, v: &Val) -> Message {
     m.canonical()
 }
 
+/// The message with the concept's patient set: the role the concept's patient rides in (the
+/// victim, the recipient, the source, ...), as `frame_conv` places it. A concept with none leaves
+/// the message as it is.
+pub fn with_patient(m: &Message, v: &Val) -> Message {
+    match concept_roles(m) {
+        Some((Some(role), _)) => with_role(m, role, v),
+        _ => m.clone(),
+    }
+}
+
+/// The message with the concept's thing set: the role the concept's thing rides in (the theme,
+/// the feeling's quality).
+pub fn with_thing(m: &Message, v: &Val) -> Message {
+    match concept_roles(m) {
+        Some((_, Some(role))) => with_role(m, role, v),
+        _ => m.clone(),
+    }
+}
+
+/// The roles the patient and the thing ride in for the event of the message.
+fn concept_roles(m: &Message) -> Option<(Option<Role>, Option<Role>)> {
+    let Some(Node::Ev { concept, .. }) = m.nodes.get(event_at(m)?) else { return None };
+    super::frame_conv::verb_info(legend::name_of(*concept)).map(|(_, p, t)| (p, t))
+}
+
 /// The message with one role of its event left out (and `unknown` where the concept needs it).
 pub fn without_role(m: &Message, role: Role) -> Message {
     with_role(m, role, &Val::Absent)

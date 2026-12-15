@@ -1237,7 +1237,7 @@ impl Game {
         }
         h.u32(self.strikes).u32(self.ended.unwrap_or(u32::MAX)).u8(self.carrying.is_some() as u8);
         h.u32(self.room_place().map_or(u32::MAX, |p| p.0));
-        if let Some((deed, until)) = self.carrying {
+        if let Some((deed, until)) = &self.carrying {
             claims::of_deed(&deed).hash_into(&mut h);
             h.i32(deed.at.x).i32(deed.at.y).u64(until.0);
         }

@@ -195,7 +195,7 @@ impl Game {
 
     /// While the player carries the kill through the town, whoever sees them witnesses the deed.
     pub(crate) fn carry_home(&mut self) {
-        let Some((deed, until)) = self.carrying.filter(|_| self.room.is_none()) else { return };
+        let Some((deed, until)) = self.carrying.clone().filter(|_| self.room.is_none()) else { return };
         let now = self.sim.now();
         if now >= until {
             self.carrying = None;

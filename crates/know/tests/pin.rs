@@ -78,7 +78,7 @@ fn ids(list: &[PersonId]) -> String {
 }
 
 fn witnessed(w: &Witnessed) -> String {
-    format!("seen [{}] newly [{}] took [{}]", ids(&w.seen), ids(&w.newly), spells(&w.took))
+    format!("seen [{}] newly [{}] took [{}]", ids(&w.seen), ids(&w.newly), spells(&w.took.iter().map(|c| *c.view()).collect::<Vec<_>>()))
 }
 
 fn told(t: &Told) -> String {
@@ -119,7 +119,7 @@ fn act(m: &mut Minds, seed: u64, call: u32, day: u32, now: GameTime, out: &mut S
     let s = |slot: u64, n: u32| pick(seed, 2000 + u64::from(call), slot, n);
     let who = |slot: u64| p(s(slot, HOLDERS));
     let fresh = random_deed(seed, call, day);
-    let deed_at = |frame: Frame| Deed { frame, at: Pos { x: 0, y: 0 } };
+    let deed_at = |frame: Frame| Deed::new(lingua::mcl::frame_conv::from_frame(&frame), Pos { x: 0, y: 0 });
     match call % 10 {
         k @ 0..=2 => {
             let dark = k == 2;

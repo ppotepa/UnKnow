@@ -620,6 +620,35 @@ impl Claim {
         Claim::from_frame(&f(self.view))
     }
 
+    /// The claim denied, as its view says it: for a claim a message edit cannot hold whole.
+    pub fn denial(&self) -> Claim {
+        self.edited(|f| f.mode(Mode::Not))
+    }
+
+    /// The claim as one person's wish, as its view says it.
+    pub fn wished_by(&self, who: PersonId) -> Claim {
+        self.edited(|f| f.mode(Mode::Wants(Ref::Person(who))))
+    }
+
+    /// The deed that does this claim, done by `doer`: a fact, no place, no time.
+    pub fn done_by(&self, doer: PersonId) -> Claim {
+        self.edited(|f| Frame { agent: Ref::Person(doer), mode: Mode::Fact, place: Where::Unknown, time: When::Unknown, ..f })
+    }
+
+    /// The question one asks about this claim as its view says it: who did it when the doer is not
+    /// a person or beast, else where, else whether it is so.
+    pub fn question(&self) -> Claim {
+        self.edited(|f| {
+            if !matches!(f.agent, Ref::Person(_) | Ref::Beast(_)) {
+                Frame { agent: Ref::Unknown, mode: Mode::Asks(Role::Agent), ..f }
+            } else if !matches!(f.place, Where::At(_) | Where::Near(_) | Where::Wild(_)) && f.verb.takes(Role::Place) {
+                Frame { place: Where::Unknown, mode: Mode::Asks(Role::Place), ..f }
+            } else {
+                f.mode(Mode::AsksIf)
+            }
+        })
+    }
+
     /// This claim with one role set (a doer, one done to, a thing, a place, a time, a mode): the
     /// frame's setters, for tests, read as claims.
     pub fn agent(&self, r: Ref) -> Claim {
@@ -692,12 +721,13 @@ impl Claim {
 pub mod build {
     use super::Claim;
     use kernel::{PersonId, PlaceId};
+    use lingua::mcl::frame_conv::event_message;
     use world::social;
     use world::{Feeling, Ref, Thing, Verb};
 
     /// A deed of a person: `verb` done by `who` to `to`, with a thing, at a place on a day.
     pub fn deed(verb: Verb, who: PersonId, to: Ref, thing: Thing, place: PlaceId, day: u32) -> Claim {
-        Claim::of(&social::deed_message(verb, who, to, thing, place, day))
+        Claim::of(&event_message(verb, Ref::Person(who), to, thing, Some(place), Some(day), None))
     }
 
     /// `who` feels a feeling toward another person.

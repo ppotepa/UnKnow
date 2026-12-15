@@ -323,7 +323,7 @@ mod claim_tests {
                 match call % 7 {
                     0 | 1 => {
                         let ons = [Onlooker { who, steps: s(9, 4), senses: 2, busy: false }, Onlooker { who: other, steps: 0, senses: 3, busy: false }];
-                        m.witness_reported(&Deed { frame: fresh, at: Pos { x: 0, y: 0 } }, &ons, false, seed, now);
+                        m.witness_reported(&Deed::new(lingua::mcl::frame_conv::from_frame(&fresh), Pos { x: 0, y: 0 }), &ons, false, seed, now);
                     }
                     2 | 3 => { m.tell_reported(who, other, held.unwrap_or(fresh), now); }
                     4 => {

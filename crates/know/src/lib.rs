@@ -20,7 +20,10 @@ use evidence::{role_is_stated, Changes, Origin, Origins, Source};
 pub use evidence::BeliefChange;
 use kernel::{chance, draw_below, stream, AccountId, GameTime, Hash64, PersonId, SourceId, Unit};
 use std::collections::BTreeMap;
-use world::{Deed, Evidence, Frame, Relation, Role};
+use crate::claim::Claim;
+#[cfg(test)]
+use world::Frame;
+use world::{Deed, Evidence, Relation, Role};
 #[cfg(test)]
 use world::{About, Mode, Ref, Verb, When, Where};
 
@@ -112,7 +115,7 @@ pub struct Witnessed {
     pub newly: Vec<PersonId>,
     /// What each of them took in, in the order of `seen`: the whole deed, or
     /// less of it from the edge of sight.
-    pub took: Vec<Frame>,
+    pub took: Vec<Claim>,
 }
 
 /// What `learn_held` or `absorb_held` did to the listener's store.
@@ -319,10 +322,10 @@ mod tests {
     #[test]
     fn beating_in_an_alley() {
         let mut m = Minds::new(6);
-        let deed = Deed { frame: world::social::deed(Verb::Attack, p(0), Ref::Person(p(1)), world::Thing::None, PlaceId(1), 5), at: Pos { x: 0, y: 0 } };
+        let deed = Deed::new(lingua::mcl::frame_conv::from_frame(&world::social::deed(Verb::Attack, p(0), Ref::Person(p(1)), world::Thing::None, PlaceId(1), 5)), Pos { x: 0, y: 0 });
         let seen = m.witness(&deed, &[looker(3, 1, false), looker(2, 2, false), looker(4, 10, true)], false, 7, NOW);
         assert_eq!(seen, vec![p(2), p(3)]);
-        let c = deed.claim();
+        let c = deed.view().unwrap();
         assert_eq!(m.holds(p(0), &c).unwrap().evidence, Evidence::Own);
         assert_eq!(m.holds(p(1), &c).unwrap().confidence, Unit::ONE);
         assert_eq!(m.holds(p(2), &c).unwrap().evidence, Evidence::Witnessed);
@@ -332,7 +335,7 @@ mod tests {
     #[test]
     fn no_onlookers_only_the_involved() {
         let mut m = Minds::new(4);
-        let deed = Deed { frame: world::social::deed(Verb::Steal, p(0), Ref::Person(p(1)), world::Thing::Coins(5), PlaceId(1), 5), at: Pos { x: 0, y: 0 } };
+        let deed = Deed::new(lingua::mcl::frame_conv::from_frame(&world::social::deed(Verb::Steal, p(0), Ref::Person(p(1)), world::Thing::Coins(5), PlaceId(1), 5)), Pos { x: 0, y: 0 });
         assert!(m.witness(&deed, &[], false, 1, NOW).is_empty());
         let n = (0..4).filter(|&i| !m.beliefs(p(i)).is_empty()).count();
         assert_eq!(n, 2);
@@ -507,9 +510,9 @@ mod report_tests {
     #[test]
     fn witnessing_reports_who_gained_a_belief() {
         let mut m = Minds::new(5);
-        let deed = Deed { frame: world::social::deed(Verb::Attack, p(0), Ref::Person(p(1)), world::Thing::None, PlaceId(1), 5), at: world::Pos { x: 0, y: 0 } };
+        let deed = Deed::new(lingua::mcl::frame_conv::from_frame(&world::social::deed(Verb::Attack, p(0), Ref::Person(p(1)), world::Thing::None, PlaceId(1), 5)), world::Pos { x: 0, y: 0 });
         let on = |who, steps| Onlooker { who: p(who), steps, senses: 0, busy: false };
-        m.learn(p(3), Belief { claim: deed.claim(), confidence: Unit::ONE, evidence: Evidence::Told, teller: Some(p(0)), via: None, hops: 1, acquired: NOW, worn: 0 });
+        m.learn(p(3), Belief { claim: deed.view().unwrap(), confidence: Unit::ONE, evidence: Evidence::Told, teller: Some(p(0)), via: None, hops: 1, acquired: NOW, worn: 0 });
         let w = m.witness_reported(&deed, &[on(2, 1), on(3, 1), on(4, 30)], false, 7, NOW);
         assert_eq!(w.seen, vec![p(2), p(3)]);
         assert_eq!(w.newly, vec![p(2)]);
@@ -814,7 +817,7 @@ mod less_tests {
         let full = attack().agent(Ref::Person(p(0)));
         let mut m = Minds::new(5);
         m.tell(p(1), p(3), full, NOW);
-        let deed = Deed { frame: full, at: world::Pos::default() };
+        let deed = Deed::new(lingua::mcl::frame_conv::from_frame(&full), world::Pos::default());
         let later = NOW.plus(GameTime::DAY);
         let report = m.witness_reported(&deed, &[Onlooker { who: p(3), steps: 0, senses: 5, busy: false }], false, 1, later);
         assert!(report.newly.is_empty());
@@ -880,7 +883,7 @@ mod less_tests {
 
     #[test]
     fn the_edge_of_sight_gives_less_and_sharp_eyes_more() {
-        let deed = Deed { frame: attack(), at: world::Pos::default() };
+        let deed = Deed::new(lingua::mcl::frame_conv::from_frame(&attack()), world::Pos::default());
         let mut lost = 0;
         for seed in 0..40 {
             let mut m = Minds::new(8);
@@ -888,10 +891,10 @@ mod less_tests {
             let near = Onlooker { who: p(6), steps: 2, senses: 1, busy: false };
             let w = m.witness_reported(&deed, &[far, near], false, seed, NOW);
             for (who, took) in w.seen.iter().zip(&w.took) {
-                assert!(attack().covers(took));
+                assert!(attack().covers(took.view()));
                 if *who == p(6) {
-                    assert_eq!(*took, attack());
-                } else if *took != attack() {
+                    assert_eq!(*took.view(), attack());
+                } else if *took.view() != attack() {
                     lost += 1;
                 }
             }

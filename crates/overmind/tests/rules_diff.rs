@@ -387,7 +387,7 @@ fn the_societies_of_generated_worlds() {
         let roots: Vec<Roots> = world.people.iter().map(|q| Roots { home: q.home, work: q.work }).collect();
         let mut minds = know::Minds::new(roots.len());
         for d in past(&roots, &mut minds, seed, now) {
-            line(&mut out, format!("  past {} at {},{}", d.frame.spell(), d.at.x, d.at.y));
+            line(&mut out, format!("  past {} at {},{}", know::claim::Claim::of(d.claim()).spell_view(), d.at.x, d.at.y));
         }
         line(&mut out, format!("past minds {:016x}", minds.hash()));
         for i in 0..n.min(8) {
