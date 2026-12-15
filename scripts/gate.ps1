@@ -85,7 +85,7 @@ function Invoke-Fast {
     }
     if ($crates.Count -gt 0) {
         $pArgs = @(foreach ($c in $crates) { '-p'; $c })
-        Invoke-Step ("test " + ($crates -join ' ')) (@('test') + $pArgs)
+        Invoke-TestsParallel $pArgs ($crates -join ' ')
         Invoke-Step ("clippy " + ($crates -join ' ')) (@('clippy') + $pArgs + '--tests')
     }
     if ($linguaChanged) {
@@ -97,10 +97,10 @@ function Invoke-Fast {
 # The workspace's test binaries, built once and run side by side (cargo runs them one after another:
 # 53 s in all on 2026-12-15, the longest 16 s). Each runs in its package's folder with the variables
 # cargo gives it, as `cargo test` would; doc tests run after, through cargo.
-function Invoke-TestsParallel {
-    Say '-- test workspace (binaries in parallel)'
+function Invoke-TestsParallel([string[]]$Scope = @('--workspace'), [string]$Label = 'workspace') {
+    Say "-- test $Label (binaries in parallel)"
     $t0 = Get-Date
-    $raw = @(& cargo test --workspace --no-run --message-format=json 2>&1 | ForEach-Object { $_.ToString() })
+    $raw = @(& cargo test @Scope --no-run --message-format=json 2>&1 | ForEach-Object { $_.ToString() })
     $code = $LASTEXITCODE
     $raw | Where-Object { $_ -notmatch '^\{' } | Add-Content -LiteralPath $script:LogPath -Encoding utf8
     $bins = @(foreach ($l in $raw) {
@@ -111,7 +111,7 @@ function Invoke-TestsParallel {
     $built = @($raw | Where-Object { $_ -match '"reason":"compiler-artifact"' -and $_ -match '"fresh":false' }).Count
     if ($code -ne 0) {
         foreach ($l in $raw) { if ($l -match '"rendered":"((?:error)[^"]*)') { Say $Matches[1] } }
-        $script:Failures.Add('test workspace (build)'); return
+        $script:Failures.Add("test $Label (build)"); return
     }
     $results = @($bins | ForEach-Object -Parallel {
             $b = $_
@@ -135,8 +135,9 @@ function Invoke-TestsParallel {
     }
     $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds)
     Say "   test result: $passed passed; $failed failed; $($bins.Count) binaries ($secs s, $built crates compiled)"
-    try { Add-Content -LiteralPath 'D:\Temp\gate-times.csv' -Value ("{0:yyyy-MM-dd HH:mm},{1},test workspace parallel,{2},{3}" -f (Get-Date), (Split-Path -Leaf $dir), $secs, $built) -ErrorAction Stop } catch {}
-    Invoke-Step 'doc tests' @('test', '--workspace', '--doc')
+    try { Add-Content -LiteralPath 'D:\Temp\gate-times.csv' -Value ("{0:yyyy-MM-dd HH:mm},{1},test $Label parallel,{2},{3}" -f (Get-Date), (Split-Path -Leaf $dir), $secs, $built) -ErrorAction Stop } catch {}
+    # The workspace has no doc tests today (2026-12-15: 0 in every crate); -Full still runs them, -Fast does not.
+    if ($Label -eq 'workspace') { Invoke-Step 'doc tests' (@('test') + $Scope + '--doc') }
 }
 
 function Invoke-Full {
