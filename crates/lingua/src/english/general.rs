@@ -504,6 +504,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "meeting verb",
+        cat: Cat::Verb,
+        concept: "Meet",
+        reading: Some(EConcept::Meet),
+        plain: &[
+            "convene", "congregate", "rendezvous", "mingle", "socialise", "unite", "reunite", "encounter",
+            "confront", "face", "date", "interview", "host", "court",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
