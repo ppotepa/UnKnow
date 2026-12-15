@@ -47,16 +47,20 @@ const WANTS_MEAL: u8 = 25;
 const HUNGRY: u8 = 60;
 /// Coins a meal costs at the tavern.
 const PRICE: u32 = 2;
+/// Meals' worth of coins a person keeps back before buying food to take home.
+const KEEP_COINS: u32 = 4;
 /// Steps on foot from the workshop within which the forester looks for trees.
 const FOREST_REACH: u32 = 40;
-/// Grain a harvest brings in.
-const HARVEST: u16 = 6;
-/// Grain of a harvest carried to the tavern barrel.
-const TO_BARREL: u16 = 4;
-/// Wood the oven's pile is kept at before any goes to the saw (packet 2S7: the saw took it all).
-const WOOD_KEEP: u32 = 6;
-/// Grain the tavern barrel is kept at from the farms' chests, every day.
-const GRAIN_KEEP: u32 = 4;
+/// Grain a person is given in a month of harvests (packet 2S9). Everyone eats a meal a day, because
+/// a meal is due from hunger `WANTS_MEAL` = `RISE` and a meal takes more than a day's rise; a
+/// stew gives two meals for a grain and a loaf three for two, so a meal costs about 0.6 grain and
+/// 18 grain a person feed a month. With a margin of a third the fields are sized from this and
+/// from the number of people, not from a fixed yield, so a larger town sows more.
+const GRAIN_PER_PERSON: u32 = 24;
+/// Days of a month on which grain is harvested (see `is_harvest_day`).
+const HARVEST_DAYS: u32 = 6;
+/// Most felled trees a day: the forester cuts while the stock of wood is below `wood_target`.
+const MAX_FELLS: u32 = 4;
 /// Planks in the workshop from which the carpenter stops sawing: nothing uses more yet.
 const PLANK_CAP: u32 = 12;
 /// A stream of draws of this module.
@@ -72,6 +76,8 @@ pub struct LivingReport {
     pub felled: Vec<(PersonId, Pos)>,
     pub idle_for_lack: Vec<(PersonId, Kind)>,
     pub regrown: u32,
+    /// People who wanted a meal, had no food of their own and could not pay the price.
+    pub broke: u32,
 }
 
 /// A resource a paired control removes at day 0 (`--without`).
@@ -152,6 +158,44 @@ fn worker_of(world: &World, job: &[PlaceId], at: PlaceId, trades: &[&str]) -> Op
 /// The days of the year on which grain is harvested: the last six of every thirty.
 pub fn is_harvest_day(day: u32) -> bool {
     day % 30 >= 24
+}
+
+/// Grain each farmer brings in on a harvest day: the fields are sized to the town, so that the
+/// harvest days of a month together give `GRAIN_PER_PERSON` a person (packet 2S9: a fixed six
+/// grain a farmer gave about a third of what thirty people eat).
+pub fn harvest_yield(world: &World) -> u16 {
+    let farmers = world.people.iter().filter(|p| p.trade == "farmer").count() as u32;
+    let total = world.people.len() as u32 * GRAIN_PER_PERSON;
+    total.div_ceil((farmers * HARVEST_DAYS).max(1)).clamp(1, u32::from(u16::MAX)) as u16
+}
+
+/// Most times the cook fires the oven in a day: one run for every two people (packet 2S9: once a
+/// day fed one person in thirty). A run is a loaf run (three meals) or a stew run (two).
+pub fn cook_runs(world: &World) -> u16 {
+    (world.people.len() / 2).clamp(4, 60) as u16
+}
+
+/// Meals the counter is stocked up to: two days of eating, so that a day's baking can fall short
+/// and the households can still buy bread to take home.
+fn meals_wanted(world: &World) -> u32 {
+    2 * world.people.len() as u32
+}
+
+/// Grain the tavern barrel is kept at from the farms' chests, every day: what the cook can use
+/// in a day (a run of the mill takes two grain).
+fn grain_keep(world: &World) -> u32 {
+    2 * u32::from(cook_runs(world))
+}
+
+/// Wood the oven's pile is kept at before any goes to the saw (packet 2S7: the saw took it all):
+/// a day's firing, one wood to every run of the cook.
+fn wood_keep(world: &World) -> u32 {
+    u32::from(cook_runs(world)) + 2
+}
+
+/// Wood the town keeps in store: three days of firing. The forester fells while it is less.
+fn wood_target(world: &World) -> u32 {
+    3 * u32::from(cook_runs(world))
 }
 
 /// Coins a person of a trade starts with when no holdings are known.
@@ -293,8 +337,12 @@ impl Living {
             PlaceKind::Farm => {
                 let at = Pos::new(rooms::lay(world, id).w - 2, 2);
                 if let Some(chest) = self.put(Kind::Chest, At::Room(id, at), 1, place) {
-                    // Last season's grain, enough for the oven until the first harvest (day 24).
-                    self.put(Kind::Grain, At::In(chest), 40, place);
+                    // Last season's grain: the town's share of the twenty-four days to the first
+                    // harvest (day 24), divided among the farms (packet 2S9: forty grain did not
+                    // last fifteen days).
+                    let farms = world.places.iter().filter(|p| p.kind == PlaceKind::Farm).count().max(1) as u32;
+                    let grain = (world.people.len() as u32 * GRAIN_PER_PERSON * 24 / 30).div_ceil(farms);
+                    self.put(Kind::Grain, At::In(chest), grain.clamp(1, u32::from(u16::MAX)) as u16, place);
                     self.put(Kind::Seed, At::In(chest), 6, place);
                 }
             }
@@ -363,6 +411,7 @@ impl Living {
         self.fell_trees(world, day, &mut rep);
         self.saw_planks(world, &mut rep);
         self.cook(world, &mut rep);
+        self.pay_wages(world, day);
         let before = self.mature();
         self.terrain.grow(day);
         rep.regrown = self.mature().saturating_sub(before);
@@ -379,13 +428,17 @@ impl Living {
     fn meals(&mut self, world: &World, day: u32, rep: &mut LivingReport) {
         for p in &world.people {
             if self.hunger(p.id) < WANTS_MEAL {
+                self.provision_home(world, p, day);
                 continue;
             }
             if self.eat_own(p) || self.buy_meal(world, p, day) {
                 let h = &mut self.hunger[p.id.index()];
                 *h = h.saturating_sub(MEAL);
                 rep.eaten += 1;
+            } else if self.ledger.coins(Account::Person(p.id)) < PRICE {
+                rep.broke += 1;
             }
+            self.provision_home(world, p, day);
         }
     }
 
@@ -442,8 +495,16 @@ impl Living {
     }
 
     fn buy_meal(&mut self, world: &World, p: &world::Person, day: u32) -> bool {
+        match self.buy_food(world, p, day) {
+            Some(bought) => self.ledger.eat(&mut self.things, p.id, bought).is_ok(),
+            None => false,
+        }
+    }
+
+    /// Buys one food thing at the nearest tavern counter; it is then in the buyer's hands.
+    fn buy_food(&mut self, world: &World, p: &world::Person, day: u32) -> Option<ThingId> {
         if self.ledger.coins(Account::Person(p.id)) < PRICE {
-            return false;
+            return None;
         }
         let from = world.place(p.home).entry;
         let mut best: Option<(u32, ThingId, PersonId)> = None;
@@ -462,14 +523,34 @@ impl Living {
                 best = Some((d, id, seller));
             }
         }
-        let Some((_, item, seller)) = best else { return false };
-        if self.ledger.sell(&mut self.things, item, 1, seller, p.id, PRICE, day).is_err() {
-            return false;
+        let (_, item, seller) = best?;
+        self.ledger.sell(&mut self.things, item, 1, seller, p.id, PRICE, day).ok()?;
+        self.things.held_by(p.id).into_iter().find(|&i| self.things.get(i).is_some_and(|t| edible(t.kind)))
+    }
+
+    /// A person who has eaten and has coins to spare buys one more meal at the counter and sets it
+    /// in the chest at home, so that a household holds a meal for each of its members and the
+    /// tavern is not the only kitchen (packet 2S9). Only the counter's surplus over a day's
+    /// eating is sold this way, so that nobody goes hungry for it.
+    fn provision_home(&mut self, world: &World, p: &world::Person, day: u32) {
+        if self.ledger.coins(Account::Person(p.id)) < PRICE * KEEP_COINS {
+            return;
         }
-        let Some(bought) = self.things.held_by(p.id).into_iter().find(|&i| self.things.get(i).is_some_and(|t| edible(t.kind))) else {
-            return false;
-        };
-        self.ledger.eat(&mut self.things, p.id, bought).is_ok()
+        let residents = world.people.iter().filter(|q| q.home == p.home).count() as u32;
+        let Some(chest) = self.find_at(Kind::Chest, p.home) else { return };
+        let at_home = |l: &Living| l.total_at(Kind::Loaf, p.home) + l.total_at(Kind::Stew, p.home);
+        let on_sale = |l: &Living| l.ovens.iter().map(|&t| l.total_at(Kind::Loaf, t) + l.total_at(Kind::Stew, t)).sum::<u32>();
+        if at_home(self) >= residents || on_sale(self) <= world.people.len() as u32 {
+            return;
+        }
+        let Some(bought) = self.buy_food(world, p, day) else { return };
+        let _ = self.things.set_open(chest, true);
+        let kept = self.carry(bought, u16::MAX, At::In(chest), Owner::Place(p.home));
+        let _ = self.things.set_open(chest, false);
+        if !kept {
+            // No room: it is eaten, as it would have been at the counter.
+            let _ = self.ledger.eat(&mut self.things, p.id, bought);
+        }
     }
 
     // --- Moving and tidying stacks -------------------------------------------------------
@@ -524,38 +605,46 @@ impl Living {
         if !is_harvest_day(day) {
             return;
         }
+        let yield_each = harvest_yield(world);
         for p in world.people.iter().filter(|p| p.trade == "farmer") {
             let spade = self.tool_of(p.id, Kind::Spade);
             let Some(spade) = spade else {
                 rep.idle_for_lack.push((p.id, Kind::Spade));
                 continue;
             };
-            let Ok(grain) = self.ledger.import(&mut self.things, Kind::Grain, HARVEST, At::Held(p.id), Owner::Person(p.id)) else { continue };
+            let Ok(grain) = self.ledger.import(&mut self.things, Kind::Grain, yield_each, At::Held(p.id), Owner::Person(p.id)) else { continue };
             self.things.wear(spade, 1);
             let farm = self.job[p.id.index()];
             if let Some(&tavern) = self.ovens.first() {
                 if let Some(barrel) = self.find_at(Kind::Barrel, tavern) {
                     let _ = self.things.set_open(barrel, true);
-                    self.carry(grain, TO_BARREL, At::In(barrel), Owner::Place(tavern));
+                    let need = grain_keep(world).saturating_sub(self.total_at(Kind::Grain, tavern)).min(u32::from(yield_each)) as u16;
+                    if need > 0 {
+                        self.carry(grain, need, At::In(barrel), Owner::Place(tavern));
+                    }
                     let _ = self.things.set_open(barrel, false);
                 }
             }
             if let Some(chest) = self.find_at(Kind::Chest, farm) {
                 if self.things.get(grain).is_some() {
+                    // What the barrel did not take is shut in the farm chest, which must be opened
+                    // for it (packet 2S9: the closed chest refused it and the farmers kept it in hand).
+                    let _ = self.things.set_open(chest, true);
                     self.carry(grain, u16::MAX, At::In(chest), Owner::Place(farm));
+                    let _ = self.things.set_open(chest, false);
                 }
             }
         }
     }
 
     /// Every day a farm sends grain from its chest to the tavern barrel, so that the barrel holds
-    /// `GRAIN_KEEP` (packet 2S7: grain reached the oven only on harvest days, so the oven stood
+    /// `grain_keep` (packet 2S7: grain reached the oven only on harvest days, so the oven stood
     /// idle for three weeks of four while grain piled up at the farms).
     fn supply_grain(&mut self, world: &World) {
         let Some(&tavern) = self.ovens.first() else { return };
         let Some(barrel) = self.find_at(Kind::Barrel, tavern) else { return };
         for p in world.people.iter().filter(|p| p.trade == "farmer") {
-            let need = GRAIN_KEEP.saturating_sub(self.total_at(Kind::Grain, tavern));
+            let need = grain_keep(world).saturating_sub(self.total_at(Kind::Grain, tavern));
             if need == 0 {
                 return;
             }
@@ -611,21 +700,48 @@ impl Living {
         None
     }
 
+    /// The forester's axe. A worn-out axe is replaced by one the traders bring (a declared import,
+    /// the old one spoiled): nobody makes axes in the town, and without a new one the wood, and
+    /// the oven, would fail after thirty-four trees (packet 2S9). An axe that was never held is
+    /// not replaced.
+    fn axe_of(&mut self, who: PersonId) -> Option<ThingId> {
+        if let Some(axe) = self.tool_of(who, Kind::Axe) {
+            return Some(axe);
+        }
+        let worn = self.things.held_by(who).into_iter().find(|&i| self.things.get(i).is_some_and(|t| t.kind == Kind::Axe))?;
+        self.ledger.spoil(&mut self.things, worn, 1).ok()?;
+        self.ledger.import(&mut self.things, Kind::Axe, 1, At::Held(who), Owner::Person(who)).ok()
+    }
+
+    /// The forester fells mature trees, up to `MAX_FELLS` a day, while the town holds less wood than
+    /// `wood_target` (packet 2S9: one tree a day left the oven short when thirty people eat).
     fn fell_trees(&mut self, world: &World, day: u32, rep: &mut LivingReport) {
         let Some(who) = axe_holder(world) else { return };
-        let Some(axe) = self.tool_of(who, Kind::Axe) else {
-            rep.idle_for_lack.push((who, Kind::Axe));
-            return;
-        };
-        let Some(tree) = self.nearest_tree(world.place(self.job[who.index()]).entry) else { return };
-        let Ok(wood) = self.ledger.fell(&mut self.things, &mut self.terrain, who, axe, tree, day) else { return };
+        for _ in 0..MAX_FELLS {
+            if self.things.total(Kind::Wood) >= wood_target(world) {
+                return;
+            }
+            let Some(axe) = self.axe_of(who) else {
+                rep.idle_for_lack.push((who, Kind::Axe));
+                return;
+            };
+            if !self.fell_one(world, who, axe, day, rep) {
+                return;
+            }
+        }
+    }
+
+    /// Fells the nearest tree and hauls its wood: to the oven first, the rest to the workshop.
+    fn fell_one(&mut self, world: &World, who: PersonId, axe: ThingId, day: u32, rep: &mut LivingReport) -> bool {
+        let Some(tree) = self.nearest_tree(world.place(self.job[who.index()]).entry) else { return false };
+        let Ok(wood) = self.ledger.fell(&mut self.things, &mut self.terrain, who, axe, tree, day) else { return false };
         rep.felled.push((who, tree));
         // A sapling takes the place of the tree.
         let _ = self.terrain.apply(Edit::Plant(tree), day);
         let qty = self.things.get(wood).map_or(0, |t| t.qty);
         if let Some(&tavern) = self.ovens.first() {
-            // The oven comes first: its pile is filled up to WOOD_KEEP before the saw gets any.
-            let need = WOOD_KEEP.saturating_sub(self.total_at(Kind::Wood, tavern)).min(u32::from(qty)) as u16;
+            // The oven comes first: its pile is filled up to `wood_keep` before the saw gets any.
+            let need = wood_keep(world).saturating_sub(self.total_at(Kind::Wood, tavern)).min(u32::from(qty)) as u16;
             if need > 0 {
                 let at = At::Room(tavern, spot(world, tavern, 4));
                 self.carry(wood, need, at, Owner::Place(tavern));
@@ -639,6 +755,7 @@ impl Living {
                 self.carry(wood, u16::MAX, at, Owner::Place(shop));
             }
         }
+        true
     }
 
     fn saw_planks(&mut self, world: &World, rep: &mut LivingReport) {
@@ -646,7 +763,7 @@ impl Living {
             let shop = self.job[p.id.index()];
             // Wood the oven lacks goes back to it from the workshop before anything is sawn.
             if let Some(&tavern) = self.ovens.first() {
-                let need = WOOD_KEEP.saturating_sub(self.total_at(Kind::Wood, tavern));
+                let need = wood_keep(world).saturating_sub(self.total_at(Kind::Wood, tavern));
                 if let Some(pile) = self.find_at(Kind::Wood, shop).filter(|_| need > 0) {
                     let qty = self.things.get(pile).map_or(0, |t| u32::from(t.qty)).min(need) as u16;
                     let at = At::Room(tavern, spot(world, tavern, 4));
@@ -671,6 +788,10 @@ impl Living {
         }
     }
 
+    /// The tavern cook fires the oven up to `cook_runs` times a day while the counter holds fewer
+    /// meals than `meals_wanted` (two days of eating), alternating loaves (mill, then bake) and
+    /// stew, and never beyond what the barrel and the woodpile hold: a run that lacks an input
+    /// ends the day's cooking (packet 2S9: one bake a day fed one person in four).
     fn cook(&mut self, world: &World, rep: &mut LivingReport) {
         for tavern in self.ovens.clone() {
             let Some(cook) = cook_of(world, &self.job, tavern) else { continue };
@@ -681,41 +802,122 @@ impl Living {
             for &b in &barrels {
                 let _ = self.things.set_open(b, true);
             }
-            let mut res = self.ledger.make(&mut self.things, Recipe::Bake, cook, at, true);
-            if matches!(res, Err(No::Missing(Kind::Flour))) {
-                match self.ledger.make(&mut self.things, Recipe::Mill, cook, at, true) {
-                    Ok(ids) => {
-                        rep.made.push((cook, Recipe::Mill));
-                        for id in ids {
-                            self.absorb(id);
-                        }
-                        res = self.ledger.make(&mut self.things, Recipe::Bake, cook, at, true);
+            let wanted = meals_wanted(world);
+            let max_runs = cook_runs(world);
+            let mut runs = 0u16;
+            let mut lacking = None;
+            while runs < max_runs && self.total_at(Kind::Loaf, tavern) + self.total_at(Kind::Stew, tavern) < wanted {
+                let order = if runs.is_multiple_of(2) { [Recipe::Bake, Recipe::Stew] } else { [Recipe::Stew, Recipe::Bake] };
+                let mut done = false;
+                for r in order {
+                    // Stew needs two free places, bread one (or a stack of loaves to join).
+                    let room = self.room_for_food(tavern);
+                    if (r == Recipe::Stew && room < 2) || (r == Recipe::Bake && room < 1 && self.find_at(Kind::Loaf, tavern).is_none()) {
+                        continue;
                     }
-                    Err(No::Missing(k)) => res = Err(No::Missing(k)),
-                    Err(e) => res = Err(e),
+                    match self.cook_once(rep, cook, seller, tavern, at, r) {
+                        Ok(()) => {
+                            done = true;
+                            break;
+                        }
+                        Err(k) => lacking = lacking.or(k),
+                    }
                 }
+                if !done {
+                    break;
+                }
+                runs += 1;
             }
-            match res {
-                Ok(ids) => {
-                    rep.made.push((cook, Recipe::Bake));
-                    let counter = self.find_at(Kind::Counter, tavern);
-                    for id in ids {
-                        let loaf = self.things.get(id).is_some_and(|t| t.kind == Kind::Loaf);
-                        match counter {
-                            Some(c) if loaf => {
-                                self.carry(id, u16::MAX, At::On(c), Owner::Person(seller));
-                            }
-                            _ => {
-                                self.absorb(id);
-                            }
-                        }
-                    }
+            if runs == 0 {
+                if let Some(k) = lacking {
+                    rep.idle_for_lack.push((cook, k));
                 }
-                Err(No::Missing(k)) => rep.idle_for_lack.push((cook, k)),
-                Err(_) => {}
             }
             for &b in &barrels {
                 let _ = self.things.set_open(b, false);
+            }
+        }
+    }
+
+    /// The surfaces of a tavern that can carry food for sale, the counter first.
+    fn surfaces(&self, tavern: PlaceId) -> Vec<ThingId> {
+        let on: Vec<ThingId> = self
+            .things
+            .ids()
+            .into_iter()
+            .filter(|&i| self.things.get(i).is_some_and(|t| matches!(t.kind, Kind::Counter | Kind::Table)) && self.find_root(i) == tavern)
+            .collect();
+        let (counters, tables): (Vec<ThingId>, Vec<ThingId>) = on.into_iter().partition(|&i| self.things.get(i).is_some_and(|t| t.kind == Kind::Counter));
+        counters.into_iter().chain(tables).collect()
+    }
+
+    /// Free places for new stacks on the surfaces of a tavern (a stew does not stack: it takes one each).
+    fn room_for_food(&self, tavern: PlaceId) -> usize {
+        self.surfaces(tavern)
+            .into_iter()
+            .filter_map(|s| self.things.get(s).map(|t| (s, t.kind.info().capacity as usize)))
+            .map(|(s, cap)| cap.saturating_sub(self.things.contents(s).len()))
+            .sum()
+    }
+
+    /// Sets food just made on a surface of the tavern for the seller (packet 2S9: the counter holds
+    /// eight stacks and stews do not stack, so the rest goes to the tables).
+    fn serve(&mut self, tavern: PlaceId, id: ThingId, seller: PersonId) -> bool {
+        for s in self.surfaces(tavern) {
+            if self.carry(id, u16::MAX, At::On(s), Owner::Person(seller)) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// One run of the oven: bread (milling the flour first if there is none) or stew, the food
+    /// set on the counter for the seller. Gives the kind that was missing, if one was, when it cannot be done.
+    fn cook_once(&mut self, rep: &mut LivingReport, cook: PersonId, seller: PersonId, tavern: PlaceId, at: At, r: Recipe) -> Result<(), Option<Kind>> {
+        let mut res = self.ledger.make(&mut self.things, r, cook, at, true);
+        if r == Recipe::Bake && matches!(res, Err(No::Missing(Kind::Flour))) {
+            match self.ledger.make(&mut self.things, Recipe::Mill, cook, at, true) {
+                Ok(ids) => {
+                    rep.made.push((cook, Recipe::Mill));
+                    for id in ids {
+                        self.absorb(id);
+                    }
+                    res = self.ledger.make(&mut self.things, Recipe::Bake, cook, at, true);
+                }
+                Err(e) => res = Err(e),
+            }
+        }
+        match res {
+            Ok(ids) => {
+                rep.made.push((cook, r));
+                for id in ids {
+                    if !(self.things.get(id).is_some_and(|t| edible(t.kind)) && self.serve(tavern, id, seller)) {
+                        self.absorb(id);
+                    }
+                }
+                Ok(())
+            }
+            Err(No::Missing(k)) => Err(Some(k)),
+            Err(_) => Err(None),
+        }
+    }
+
+    /// Each innkeeper keeps a till of a day's meals for the whole town and pays what the day took
+    /// above it out as wages, in equal shares to every other resident, in id order (packet 2S9:
+    /// the coins of every meal ended in one pocket, 520 of 630 by day 60, and by day 9 people
+    /// could no longer pay). The coins move by `Ledger::pay`, so their sum does not change.
+    fn pay_wages(&mut self, world: &World, day: u32) {
+        let others = world.people.len().saturating_sub(1) as u32;
+        let till = PRICE * (world.people.len() as u32 * u32::from(RISE)).div_ceil(u32::from(MEAL));
+        for tavern in self.ovens.clone() {
+            let Some(host) = seller_of(world, &self.job, tavern) else { continue };
+            let from = Account::Person(host);
+            let share = self.ledger.coins(from).saturating_sub(till).checked_div(others).unwrap_or(0);
+            if share == 0 {
+                continue;
+            }
+            for p in world.people.iter().filter(|p| p.id != host) {
+                let _ = self.ledger.pay(from, Account::Person(p.id), share, day);
             }
         }
     }
@@ -980,7 +1182,7 @@ mod tests {
             eaten += l.day(&w, d, 1).eaten;
         }
         assert!(made(&l, Recipe::Mill) > 0 && made(&l, Recipe::Bake) > 0);
-        assert_eq!(total_food(&l), start + 3 * made(&l, Recipe::Bake) as u32 - eaten);
+        assert_eq!(total_food(&l), start + 3 * made(&l, Recipe::Bake) as u32 + 2 * made(&l, Recipe::Stew) as u32 - eaten);
         l.reconcile().unwrap();
     }
 
@@ -998,6 +1200,50 @@ mod tests {
             }
             l.reconcile().unwrap();
             assert!(week[..14].iter().all(|&n| n > 0), "seed {seed}: bakes by week {week:?}");
+        }
+    }
+
+    /// The default town of the headless run: 30 people on a map of 96.
+    fn default_town(seed: u64) -> World {
+        genesis::generate(&Params { seed, ..Params::default() })
+    }
+
+    /// Hungry people (hunger 60 or more) at the end of each of `days` days, and the ledger's state.
+    fn hungry_by_day(seed: u64, days: u32) -> Vec<usize> {
+        let w = default_town(seed);
+        let mut l = Living::seed(&w, seed);
+        let mut out = Vec::new();
+        for d in 1..=days {
+            let rep = l.day(&w, d, seed);
+            out.push(rep.hungry.len());
+            l.reconcile().unwrap_or_else(|e| panic!("seed {seed} day {d}: {e}"));
+            let b = l.ledger.balance(&l.things);
+            assert_eq!(b.coins_total, b.coins_declared, "seed {seed} day {d}");
+        }
+        out
+    }
+
+    fn median(mut v: Vec<usize>) -> usize {
+        v.sort_unstable();
+        v[v.len() / 2]
+    }
+
+    /// Packet 2S9: with nothing missing about 25 of 30 people stood at hunger 60 or more from day 6.
+    /// Now the town feeds itself: on the median day fewer than one in ten is hungry.
+    #[test]
+    fn the_town_feeds_itself_for_thirty_days() {
+        for seed in 1..=5u64 {
+            let hungry = hungry_by_day(seed, 30);
+            assert!(median(hungry.clone()) < 3, "seed {seed}: hungry by day {hungry:?}");
+        }
+    }
+
+    /// The same over 100 days: stores carry over from one harvest to the next.
+    #[test]
+    fn the_town_feeds_itself_for_a_hundred_days() {
+        for seed in 1..=3u64 {
+            let hungry = hungry_by_day(seed, 100);
+            assert!(median(hungry.clone()) < 3, "seed {seed}: hungry by day {hungry:?}");
         }
     }
 
@@ -1053,6 +1299,9 @@ mod tests {
         let mut last = l.hunger(who);
         for d in 1..=8 {
             let rep = l.day(&w, d, 3);
+            // The day's wage is taken back: this person never holds a coin.
+            let paid = l.ledger.coins(Account::Person(who));
+            l.ledger.sink(Account::Person(who), paid, 0).unwrap();
             assert!(l.hunger(who) >= last);
             last = l.hunger(who);
             if d >= 3 {

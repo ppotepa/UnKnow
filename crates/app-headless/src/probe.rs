@@ -246,18 +246,19 @@ mod tests {
 
     const GOLD: [(u64, bool, u64); 6] = [
         (1, false, 0x16e9f860096b26e9),
-        (1, true, 0x74dfe59cc16fb396),
+        (1, true, 0x9bd83c2fa72784b4), // re-recorded for 2S9 (the town feeds itself)
         (2, false, 0x9b44f7105e3dd259),
-        (2, true, 0x9785ddc41f929c19),
+        (2, true, 0x08ef3d70249f1492), // re-recorded for 2S9 (the town feeds itself)
         (3, false, 0x2cc253f62d6a1de9),
-        (3, true, 0xc74e09ad743ca0f3),
+        (3, true, 0xcbc9ddf00052b0d7), // re-recorded for 2S9 (the town feeds itself)
     ];
 
     /// Hashes with culture off: seeds 1 to 3, five days, the town and the road. The town rows
     /// were taken before the culture existed; the road rows were retaken after the room
     /// layout moved into `world::rooms` (living things now lie on the drawn furniture) and again
     /// after the road crew learnt to share tools and the roads began to finish, and again when the
-    /// oven was given wood and grain first (packet 2S7).
+    /// oven was given wood and grain first (packet 2S7). The road rows were re-recorded for 2S9
+    /// (the town feeds itself).
     #[test]
     fn culture_off_keeps_the_hashes_of_before() {
         for (seed, road, gold) in GOLD {

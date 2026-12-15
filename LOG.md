@@ -24,6 +24,7 @@ What was done in this project, newest first. Entries before the document cleanup
 - **Built (stage 3, lane L, the inventory).** Concepts and acts are defined once, in the core, and the English module only maps words onto them; the legend reached version 2 with 51 more concepts (283), so every kind code the town models has a word, with 40 qualities. The corpus reads exactly as before (149 of 344).
 - **Built (2G8, first part), and the relation (2S6).** Six invariants of the generated town hold on all 50 seeds tried. The relation between two people now also holds fear, hostility, dependency, the events lived together and the last meeting, each with its own decay; nothing reads them until 2S2.
 - **Faster tests.** Tests are built at optimisation level 1: the town and headless tests run in about 7 seconds instead of 36, with the same results. Stale build folders of earlier workers (about 80) were removed from D:, which had fallen to 8 GB free.
+- **The town is fed (2S9).** Nobody is hungry on a median day any more (about 25 of 30 were). Five more faults were behind it: a meal every day, not every other; a closed chest refusing the harvest; stews that did not stack; coins pooling at the inn; the one axe wearing out. The inn's takings are shared out daily as a stand-in for wages until one purse exists (3S10). Quarrels 7.2 a day against 6.8 before any of stage 2.
 - Not done in stage 0: the owner's check at the keyboard (gameplay.md section 8).
 
 ## 2026-12-15 · A master plan: 208 packets in nine stages and three lanes

@@ -2150,7 +2150,8 @@ mod tests {
     }
 
     /// The eight lines on seeds 1 to 3 without a mind, taken before the speak decision existed.
-    const BASELINE: [u64; 3] = [0x6801c6a615c89a04, 0x4863f9880a319079, 0x1961952998016adf];
+    // re-recorded for 2S9 (the town feeds itself)
+    const BASELINE: [u64; 3] = [0x547f898aba1924a5, 0x4cf8184995622f7a, 0xc363dfcacc3c3188];
 
     #[test]
     fn rules_and_no_minds_keep_the_eight_lines() {
