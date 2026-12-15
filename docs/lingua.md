@@ -274,9 +274,48 @@ Every act carries **certainty** (Sure, Think, Heard, Guess, DontKnow) and **sour
 | If | condition, consequence; kind Open, Unlikely or Counterfactual | "If you bring wood, I will pay." / "If I were you, I would wait." / "Had I known, I would have come." |
 | Because | effect, cause | "The road is closed because the bridge fell." |
 | SoThat | action, purpose | "I came so that I could buy bread." |
-| Before, After, While | 2 | "Come before night." |
-| Says, Believes, Knows, Wants | holder, proposition | "Mara says the smith left." / "I think he lied." |
-| AsksWhether, AsksFor(role) | holder, proposition | "He asked whether you were coming." |
+| Before, After, While | 2 | "Come before night." / "I will sleep after I eat bread." / "I am sleeping while the smith works." |
+| Says, Believes, Knows, Wants | holder, proposition | "Mara says the smith left." / "I think he lied." / "I know the inn is shut." / "The smith wants to buy flour." |
+| AsksWhether, AsksFor(role) | holder, proposition | "He asked whether you were coming." / "The smith asks where the inn is." |
+
+**Worked lines (1L6).** Each line is written as in [mcl-examples.txt](mcl-examples.txt): the English, its message, and what was decided. Each message is valid by the grammar below and in canonical form (checked by `scripts/mcl-check.py`). An operator carries no tense, so a reported asking or wanting is given in the present. Read with these lines: the first argument of After and While is the later event, as the first argument of Because is the effect.
+
+```
+en: I will sleep after I eat bread.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op After n1 n3 | n1 Ev Sleep agent:n2 t:fut | n2 En speaker | n3 Ev Eat agent:n2 theme:n4 t:fut | n4 En D Bread
+note: After with two events of the speaker; the later event is first.
+
+en: I am sleeping while the smith works.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op While n1 n3 | n1 Ev Sleep agent:n2 t:now a:ong | n2 En speaker | n3 Ev Labour agent:n4 t:now a:ong | n4 En D Smith given
+note: both events hold at the moment of speech; no time word is needed.
+
+en: I know the inn is shut.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Knows n1 n2 | n1 En speaker | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En D Inn given | n4 En D Shut
+note: holder first; "shut" is a quality, held as a description (section 15, amendment 3).
+
+en: The smith wants to buy flour.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En D Smith given | n2 Ev Buy agent:n1 theme:n3 t:fut | n3 En D Flour
+note: holder first; the wanted event is future and its agent is the holder, a node reached twice.
+
+en: The smith asks where the inn is.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op AsksFor.place n1 n2 | n1 En D Smith given | n2 Ev Be theme:n3 place:n4 t:now a:state | n3 En D Inn given | n4 En unknown
+note: holder first; the asked role is `unknown` in its proposition, as in AskWh's `asked` (which only AskWh may hold).
+
+en: I ate bread yesterday.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Ev Eat agent:n1 theme:n2 t:past@-1 a:done | n1 En speaker | n2 En D Bread
+note: time: a day relative to today (-1); the other tenses read alike (now, fut without a day).
+
+en: I am working now.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Ev Labour agent:n1 t:now a:ong | n1 En speaker
+note: aspect: ongoing. The other aspects are state, done and habit.
+
+en: I did not eat the bread.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Ev Eat agent:n1 theme:n2 t:past a:done neg | n1 En speaker | n2 En D Bread given
+note: polarity: the event is negated ("neg"), not the operator Not. Attributes are written in the order t, a, m, neg.
+
+en: You must pay the baker three coins.
+mcl: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:now m:must | n1 En addressee | n2 En D Baker given | n3 Nu 3c
+note: modality: must, with the act Order because the line is a command; may, can, should and intend read alike.
 
 **Entities (1L7).** An entity is, from most to least known: a record of the context (`#n`); a world id (person `P`, place `L`, thing `T`, with a number); a description (a concept of class person, trade, thing, place or animal, with an amount, up to three qualities, a holder, and whether the hearer is expected to know it: Given or New); `speaker`; `addressee`; `unknown`; `asked` (the role a question asks for). A number is a node of its own: a count, or coins.
 
