@@ -8,13 +8,7 @@ use kernel::id::{PersonId, PlaceId};
 use world::things::{At, Kind, Owner, Refuse, ThingId, Things};
 use world::Pos;
 
-/// Where a person is. `place` is `None` outdoors; `tile` is in whole tiles.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Stand {
-    pub who: PersonId,
-    pub place: Option<PlaceId>,
-    pub tile: Pos,
-}
+pub use world::things::Stand;
 
 /// How a visible thing shows itself.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
