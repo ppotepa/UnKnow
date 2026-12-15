@@ -1,0 +1,365 @@
+act greet variant 0 outcome Yields tone Plain
+SIT person1 ids:me=1 actor=0 target=1 warmth:80 tension:0/0/0 standing(person0):100 toward(person0):25:15 met:1 move:greet tone:plain levers:-,- from:person0 to:person1 topic:- heard:- honest:1 outcome:yields about:- mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:24
+  REL person1 person0 familiarity +3
+  SAY greet warm
+P1|phase=decide|me=1|actor=0|target=1|act=0|tone=0|topic=-|warmth=53083|tension=0,0,0|toward=20,25,15|met=1|honest=1|levers=-1,-1|specificity=0|heard_by=0|outcome=0|about=-|bears=|mood=0,0,0|earshot=|overheard=0|heard=-|place=2|today=12|deal=-|stock=0|wants=0|purse=24|rank=100|view=0|weight=10,5|sheet=7,4,4,3,3,6,4;24,24,37,30,51,41;0,0,0,0,0,0|traits=61603,19661,37355,41287,53083|ops=3,1,0,0,3;0,0,1,-
+  replay true
+  done REL person1 person0 familiarity +3 | 20>23 | -
+  done SAY greet warm | - | -
+SIT person0 ids:me=0 actor=0 target=1 warmth:71 tension:0/0/0 standing(person0):100 toward(person0):0:0 met:0 move:greet tone:plain levers:-,- from:person0 to:person1 topic:- heard:- honest:1 outcome:yields about:- mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:5
+  TENSE person0 anxiety -2
+P1|phase=react:0|me=0|actor=0|target=1|act=0|tone=0|topic=-|warmth=46530|tension=0,0,0|toward=0,0,0|met=0|honest=1|levers=-1,-1|specificity=0|heard_by=0|outcome=0|about=-|bears=|mood=0,0,0|earshot=|overheard=0|heard=-|place=2|today=12|deal=-|stock=0|wants=0|purse=5|rank=100|view=0|weight=10,5|sheet=5,9,3,1,5,8,7;53,18,22,62,36,34;0,0,0,0,0,0|traits=22282,47841,37355,38010,46530|ops=4,0,0,-2
+  replay true
+  own TENSE person0 anxiety -2 | 0>0 | -
+  hash society a22897b3050d14fe town 7b51f13a9f7389be
+act greet variant 1 outcome Partly tone Plain
+SIT person1 ids:me=1 actor=0 target=1 warmth:80 tension:10/14/8 standing(person0):100 toward(person0):25:15 met:1 move:greet tone:plain levers:-,- from:person0 to:person1 topic:attack(agent:person4 patient:person5 place:at(place1) time:d12) heard:attack(agent:person4 patient:person5 place:at(place1) time:d12) honest:1 outcome:partly about(person4):0/0/0 bears:attack(agent:person4 patient:person5 place:at(place1) time:d12)@told mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:24
+  REL person1 person0 familiarity +3
+  SAY greet warm
+P1|phase=decide|me=1|actor=0|target=1|act=0|tone=0|topic=61747461636b286167656e743a50342070617469656e743a503520706c6163653a6174287031292074696d653a64313229|warmth=53083|tension=6554,9830,5243|toward=20,25,15|met=1|honest=1|levers=-1,-1|specificity=13|heard_by=0|outcome=1|about=4,0,0,0|bears=61747461636b286167656e743a50342070617469656e743a503520706c6163653a6174287031292074696d653a64313229,39321,1,4,-1,1,1080000,0|mood=0,0,0|earshot=|overheard=0|heard=61747461636b286167656e743a50342070617469656e743a503520706c6163653a6174287031292074696d653a64313229|place=2|today=12|deal=-|stock=0|wants=0|purse=24|rank=100|view=0|weight=11,5|sheet=7,4,4,3,3,6,4;24,24,37,30,51,41;0,0,0,0,0,0|traits=61603,19661,37355,41287,53083|ops=3,1,0,0,3;0,0,1,-
+  replay true
+  done REL person1 person0 familiarity +3 | 20>23 | -
+  done SAY greet warm | - | -
+SIT person0 ids:me=0 actor=0 target=1 warmth:71 tension:0/0/0 standing(person0):100 toward(person0):0:0 met:0 move:greet tone:plain levers:-,- from:person0 to:person1 topic:attack(agent:person4 patient:person5 place:at(place1) time:d12) heard:attack(agent:person4 patient:person5 place:at(place1) time:d12) honest:1 outcome:partly about(person4):0/0/0 mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:5
+P1|phase=react:0|me=0|actor=0|target=1|act=0|tone=0|topic=61747461636b286167656e743a50342070617469656e743a503520706c6163653a6174287031292074696d653a64313229|warmth=46530|tension=0,0,0|toward=0,0,0|met=0|honest=1|levers=-1,-1|specificity=13|heard_by=0|outcome=1|about=4,0,0,0|bears=|mood=0,0,0|earshot=|overheard=0|heard=61747461636b286167656e743a50342070617469656e743a503520706c6163653a6174287031292074696d653a64313229|place=2|today=12|deal=-|stock=0|wants=0|purse=5|rank=100|view=0|weight=11,5|sheet=5,9,3,1,5,8,7;53,18,22,62,36,34;0,0,0,0,0,0|traits=22282,47841,37355,38010,46530|ops=
+  replay true
+  hash society a22897b3050d14fe town 7b51f13a9f7389be
+act greet variant 2 outcome Holds tone Plain
+SIT person1 ids:me=1 actor=0 target=1 warmth:80 tension:20/30/16 standing(person0):100 toward(person0):25:15 met:1 move:greet tone:plain levers:-,- from:person0 to:person1 topic:feel(agent:person2 patient:person3 thing:feeling1) heard:feel(agent:person2 patient:person3 thing:feeling1) honest:1 outcome:holds about(person2):0/0/0 bears:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)@witnessed mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:24
+  REL person1 person0 familiarity +3
+  SAY greet warm
+P1|phase=decide|me=1|actor=0|target=1|act=0|tone=0|topic=6665656c286167656e743a50322070617469656e743a5033207468696e673a6665656c696e673129|warmth=53083|tension=13107,19661,10486|toward=20,25,15|met=1|honest=1|levers=-1,-1|specificity=7|heard_by=0|outcome=2|about=2,0,0,0|bears=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129,62258,2,-1,-1,0,1080000,0|mood=0,0,0|earshot=|overheard=0|heard=6665656c286167656e743a50322070617469656e743a5033207468696e673a6665656c696e673129|place=2|today=12|deal=-|stock=0|wants=0|purse=24|rank=100|view=0|weight=12,5|sheet=7,4,4,3,3,6,4;24,24,37,30,51,41;0,0,0,0,0,0|traits=61603,19661,37355,41287,53083|ops=3,1,0,0,3;0,0,1,-
+  replay true
+  done REL person1 person0 familiarity +3 | 20>23 | -
+  done SAY greet warm | - | -
+SIT person0 ids:me=0 actor=0 target=1 warmth:71 tension:0/0/0 standing(person0):100 toward(person0):0:0 met:0 move:greet tone:plain levers:-,- from:person0 to:person1 topic:feel(agent:person2 patient:person3 thing:feeling1) heard:feel(agent:person2 patient:person3 thing:feeling1) honest:1 outcome:holds about(person2):0/0/0 bears:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)@told mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:5
+P1|phase=react:0|me=0|actor=0|target=1|act=0|tone=0|topic=6665656c286167656e743a50322070617469656e743a5033207468696e673a6665656c696e673129|warmth=46530|tension=0,0,0|toward=0,0,0|met=0|honest=1|levers=-1,-1|specificity=7|heard_by=0|outcome=2|about=2,0,0,0|bears=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129,36044,1,2,-1,1,1080000,0|mood=0,0,0|earshot=|overheard=0|heard=6665656c286167656e743a50322070617469656e743a5033207468696e673a6665656c696e673129|place=2|today=12|deal=-|stock=0|wants=0|purse=5|rank=100|view=0|weight=12,5|sheet=5,9,3,1,5,8,7;53,18,22,62,36,34;0,0,0,0,0,0|traits=22282,47841,37355,38010,46530|ops=
+  replay true
+  hash society a22897b3050d14fe town 7b51f13a9f7389be
+act greet variant 3 outcome Hardens tone Plain
+SIT person1 ids:me=1 actor=0 target=1 warmth:80 tension:30/0/23 standing(person0):100 toward(person0):25:15 met:1 move:greet tone:plain levers:-,- from:person0 to:person1 topic:ask(thing feel(agent:person2 patient:person3)) heard:ask(thing feel(agent:person2 patient:person3)) honest:1 outcome:hardens about(person2):0/0/0 bears:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)@witnessed mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:24
+  REL person1 person0 familiarity +3
+  SAY greet warm
+P1|phase=decide|me=1|actor=0|target=1|act=0|tone=0|topic=61736b287468696e67206665656c286167656e743a50322070617469656e743a50332929|warmth=53083|tension=19661,0,15728|toward=20,25,15|met=1|honest=1|levers=-1,-1|specificity=6|heard_by=0|outcome=3|about=2,0,0,0|bears=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129,62258,2,-1,-1,0,1080000,0|mood=0,0,0|earshot=|overheard=0|heard=61736b287468696e67206665656c286167656e743a50322070617469656e743a50332929|place=2|today=12|deal=-|stock=0|wants=0|purse=24|rank=100|view=0|weight=13,5|sheet=7,4,4,3,3,6,4;24,24,37,30,51,41;0,0,0,0,0,0|traits=61603,19661,37355,41287,53083|ops=3,1,0,0,3;0,0,1,-
+  replay true
+  done REL person1 person0 familiarity +3 | 20>23 | -
+  done SAY greet warm | - | -
+SIT person0 ids:me=0 actor=0 target=1 warmth:71 tension:0/0/0 standing(person0):100 toward(person0):0:0 met:0 move:greet tone:plain levers:-,- from:person0 to:person1 topic:ask(thing feel(agent:person2 patient:person3)) heard:ask(thing feel(agent:person2 patient:person3)) honest:1 outcome:hardens about(person2):0/0/0 bears:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)@told mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:5
+P1|phase=react:0|me=0|actor=0|target=1|act=0|tone=0|topic=61736b287468696e67206665656c286167656e743a50322070617469656e743a50332929|warmth=46530|tension=0,0,0|toward=0,0,0|met=0|honest=1|levers=-1,-1|specificity=6|heard_by=0|outcome=3|about=2,0,0,0|bears=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129,36044,1,2,-1,1,1080000,0|mood=0,0,0|earshot=|overheard=0|heard=61736b287468696e67206665656c286167656e743a50322070617469656e743a50332929|place=2|today=12|deal=-|stock=0|wants=0|purse=5|rank=100|view=0|weight=13,5|sheet=5,9,3,1,5,8,7;53,18,22,62,36,34;0,0,0,0,0,0|traits=22282,47841,37355,38010,46530|ops=
+  replay true
+  hash society a22897b3050d14fe town 7b51f13a9f7389be
+act greet variant 4 outcome Yields tone Warm
+SIT person1 ids:me=1 actor=0 target=1 warmth:80 tension:40/14/31 standing(person0):100 toward(person0):25:15 met:1 move:greet tone:warm levers:3,- from:person0 to:person1 topic:not(steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)) heard:not(steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)) honest:0 outcome:yields about(person2):0/0/0 bears:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)@witnessed mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:24
+  REL person1 person0 familiarity +3
+  SAY greet warm
+P1|phase=decide|me=1|actor=0|target=1|act=0|tone=1|topic=6e6f7428737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a6431312929|warmth=53083|tension=26214,9830,20971|toward=20,25,15|met=1|honest=0|levers=3,-1|specificity=14|heard_by=0|outcome=0|about=2,0,0,0|bears=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129,62258,2,-1,-1,0,1080000,0|mood=0,0,0|earshot=|overheard=0|heard=6e6f7428737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a6431312929|place=2|today=12|deal=-|stock=0|wants=0|purse=24|rank=100|view=0|weight=14,5|sheet=7,4,4,3,3,6,4;24,24,37,30,51,41;0,0,0,0,0,0|traits=61603,19661,37355,41287,53083|ops=3,1,0,0,3;0,0,1,-
+  replay true
+  done REL person1 person0 familiarity +3 | 20>23 | -
+  done SAY greet warm | - | -
+SIT person0 ids:me=0 actor=0 target=1 warmth:71 tension:0/0/0 standing(person0):100 toward(person0):0:0 met:0 move:greet tone:warm levers:3,- from:person0 to:person1 topic:not(steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)) heard:not(steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)) honest:0 outcome:yields about(person2):0/0/0 bears:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)@told mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:5
+  PRACTISE person0 guile
+  TENSE person0 anxiety -2
+P1|phase=react:0|me=0|actor=0|target=1|act=0|tone=1|topic=6e6f7428737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a6431312929|warmth=46530|tension=0,0,0|toward=0,0,0|met=0|honest=0|levers=3,-1|specificity=14|heard_by=0|outcome=0|about=2,0,0,0|bears=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129,36044,1,2,-1,1,1080000,0|mood=0,0,0|earshot=|overheard=0|heard=6e6f7428737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a6431312929|place=2|today=12|deal=-|stock=0|wants=0|purse=5|rank=100|view=0|weight=14,5|sheet=5,9,3,1,5,8,7;53,18,22,62,36,34;0,0,0,0,0,0|traits=22282,47841,37355,38010,46530|ops=11,0,3;4,0,0,-2
+  replay true
+  own PRACTISE person0 guile | - | -
+  own TENSE person0 anxiety -2 | 0>0 | -
+  hash society 4ad8f790ef31c5ff town 7b51f13a9f7389be
+act greet variant 5 outcome Partly tone Warm
+SIT person1 ids:me=1 actor=0 target=1 warmth:80 tension:0/30/40 standing(person0):100 toward(person0):25:15 met:1 move:greet tone:warm levers:3,- from:person0 to:person1 topic:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11) heard:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11) honest:1 outcome:partly about(person2):0/0/0 bears:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)@witnessed mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:24
+  REL person1 person0 familiarity +3
+  SAY greet warm
+P1|phase=decide|me=1|actor=0|target=1|act=0|tone=1|topic=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129|warmth=53083|tension=0,19661,26214|toward=20,25,15|met=1|honest=1|levers=3,-1|specificity=14|heard_by=0|outcome=1|about=2,0,0,0|bears=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129,62258,2,-1,-1,0,1080000,0|mood=0,0,0|earshot=|overheard=0|heard=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129|place=2|today=12|deal=-|stock=0|wants=0|purse=24|rank=100|view=0|weight=15,5|sheet=7,4,4,3,3,6,4;24,24,37,30,51,41;0,0,0,0,0,0|traits=61603,19661,37355,41287,53083|ops=3,1,0,0,3;0,0,1,-
+  replay true
+  done REL person1 person0 familiarity +3 | 20>23 | -
+  done SAY greet warm | - | -
+SIT person0 ids:me=0 actor=0 target=1 warmth:71 tension:0/0/0 standing(person0):100 toward(person0):0:0 met:0 move:greet tone:warm levers:3,- from:person0 to:person1 topic:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11) heard:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11) honest:1 outcome:partly about(person2):0/0/0 bears:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)@told mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:5
+  PRACTISE person0 charm
+P1|phase=react:0|me=0|actor=0|target=1|act=0|tone=1|topic=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129|warmth=46530|tension=0,0,0|toward=0,0,0|met=0|honest=1|levers=3,-1|specificity=14|heard_by=0|outcome=1|about=2,0,0,0|bears=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129,36044,1,2,-1,1,1080000,0|mood=0,0,0|earshot=|overheard=0|heard=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129|place=2|today=12|deal=-|stock=0|wants=0|purse=5|rank=100|view=0|weight=15,5|sheet=5,9,3,1,5,8,7;53,18,22,62,36,34;0,0,0,0,0,0|traits=22282,47841,37355,38010,46530|ops=11,0,2
+  replay true
+  own PRACTISE person0 charm | - | -
+  hash society bef5106f74665813 town 7b51f13a9f7389be
+act greet variant 6 outcome Holds tone Warm
+SIT person1 ids:me=1 actor=0 target=1 warmth:80 tension:10/0/48 standing(person0):100 toward(person0):25:15 met:1 move:greet tone:warm levers:3,- from:person0 to:person1 topic:steal(agent:person2 patient:person5 thing:5-coins place:at(place2) time:d11) heard:steal(agent:person2 patient:person5 thing:5-coins place:at(place2) time:d11) honest:1 outcome:holds about(person2):0/0/0 bears:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)@witnessed mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:24
+  REL person1 person0 familiarity +3
+  SAY greet warm
+P1|phase=decide|me=1|actor=0|target=1|act=0|tone=1|topic=737465616c286167656e743a50322070617469656e743a5035207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129|warmth=53083|tension=6554,0,31457|toward=20,25,15|met=1|honest=1|levers=3,-1|specificity=14|heard_by=0|outcome=2|about=2,0,0,0|bears=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129,62258,2,-1,-1,0,1080000,0|mood=0,0,0|earshot=|overheard=0|heard=737465616c286167656e743a50322070617469656e743a5035207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129|place=2|today=12|deal=-|stock=0|wants=0|purse=24|rank=100|view=0|weight=16,5|sheet=7,4,4,3,3,6,4;24,24,37,30,51,41;0,0,0,0,0,0|traits=61603,19661,37355,41287,53083|ops=3,1,0,0,3;0,0,1,-
+  replay true
+  done REL person1 person0 familiarity +3 | 20>23 | -
+  done SAY greet warm | - | -
+SIT person0 ids:me=0 actor=0 target=1 warmth:71 tension:0/0/0 standing(person0):100 toward(person0):0:0 met:0 move:greet tone:warm levers:3,- from:person0 to:person1 topic:steal(agent:person2 patient:person5 thing:5-coins place:at(place2) time:d11) heard:steal(agent:person2 patient:person5 thing:5-coins place:at(place2) time:d11) honest:1 outcome:holds about(person2):0/0/0 bears:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)@told mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:5
+P1|phase=react:0|me=0|actor=0|target=1|act=0|tone=1|topic=737465616c286167656e743a50322070617469656e743a5035207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129|warmth=46530|tension=0,0,0|toward=0,0,0|met=0|honest=1|levers=3,-1|specificity=14|heard_by=0|outcome=2|about=2,0,0,0|bears=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129,36044,1,2,-1,1,1080000,0|mood=0,0,0|earshot=|overheard=0|heard=737465616c286167656e743a50322070617469656e743a5035207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129|place=2|today=12|deal=-|stock=0|wants=0|purse=5|rank=100|view=0|weight=16,5|sheet=5,9,3,1,5,8,7;53,18,22,62,36,34;0,0,0,0,0,0|traits=22282,47841,37355,38010,46530|ops=
+  replay true
+  hash society a22897b3050d14fe town 7b51f13a9f7389be
+act greet variant 7 outcome Hardens tone Warm
+SIT person1 ids:me=1 actor=0 target=1 warmth:80 tension:20/14/0 standing(person0):100 toward(person0):25:15 met:1 move:greet tone:warm levers:3,- from:person0 to:person1 topic:steal(agent:person2 patient:someone place:at(place2) time:d11) heard:steal(agent:person2 patient:someone place:at(place2) time:d11) honest:1 outcome:hardens about(person2):0/0/0 bears:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)@witnessed mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:24
+  REL person1 person0 familiarity +3
+  SAY greet warm
+P1|phase=decide|me=1|actor=0|target=1|act=0|tone=1|topic=737465616c286167656e743a50322070617469656e743a736f6d656f6e6520706c6163653a6174287032292074696d653a64313129|warmth=53083|tension=13107,9830,0|toward=20,25,15|met=1|honest=1|levers=3,-1|specificity=11|heard_by=0|outcome=3|about=2,0,0,0|bears=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129,62258,2,-1,-1,0,1080000,0|mood=0,0,0|earshot=|overheard=0|heard=737465616c286167656e743a50322070617469656e743a736f6d656f6e6520706c6163653a6174287032292074696d653a64313129|place=2|today=12|deal=-|stock=0|wants=0|purse=24|rank=100|view=0|weight=10,5|sheet=7,4,4,3,3,6,4;24,24,37,30,51,41;0,0,0,0,0,0|traits=61603,19661,37355,41287,53083|ops=3,1,0,0,3;0,0,1,-
+  replay true
+  done REL person1 person0 familiarity +3 | 20>23 | -
+  done SAY greet warm | - | -
+SIT person0 ids:me=0 actor=0 target=1 warmth:71 tension:0/0/0 standing(person0):100 toward(person0):0:0 met:0 move:greet tone:warm levers:3,- from:person0 to:person1 topic:steal(agent:person2 patient:someone place:at(place2) time:d11) heard:steal(agent:person2 patient:someone place:at(place2) time:d11) honest:1 outcome:hardens about(person2):0/0/0 bears:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)@told mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:5
+P1|phase=react:0|me=0|actor=0|target=1|act=0|tone=1|topic=737465616c286167656e743a50322070617469656e743a736f6d656f6e6520706c6163653a6174287032292074696d653a64313129|warmth=46530|tension=0,0,0|toward=0,0,0|met=0|honest=1|levers=3,-1|specificity=11|heard_by=0|outcome=3|about=2,0,0,0|bears=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129,36044,1,2,-1,1,1080000,0|mood=0,0,0|earshot=|overheard=0|heard=737465616c286167656e743a50322070617469656e743a736f6d656f6e6520706c6163653a6174287032292074696d653a64313129|place=2|today=12|deal=-|stock=0|wants=0|purse=5|rank=100|view=0|weight=10,5|sheet=5,9,3,1,5,8,7;53,18,22,62,36,34;0,0,0,0,0,0|traits=22282,47841,37355,38010,46530|ops=
+  replay true
+  hash society a22897b3050d14fe town 7b51f13a9f7389be
+act greet variant 8 outcome Yields tone Firm
+SIT person1 ids:me=1 actor=0 target=1 warmth:80 tension:30/30/8 standing(person0):100 toward(person0):25:15 met:1 move:greet tone:firm levers:9,- from:person0 to:person1 topic:ask(agent steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)) heard:ask(agent steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)) honest:1 outcome:yields about(person2):0/0/0 bears:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)@witnessed mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:24
+  REL person1 person0 familiarity +3
+  SAY greet warm
+P1|phase=decide|me=1|actor=0|target=1|act=0|tone=2|topic=61736b286167656e7420737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a6431312929|warmth=53083|tension=19661,19661,5243|toward=20,25,15|met=1|honest=1|levers=9,-1|specificity=14|heard_by=0|outcome=0|about=2,0,0,0|bears=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129,62258,2,-1,-1,0,1080000,0|mood=0,0,0|earshot=|overheard=0|heard=61736b286167656e7420737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a6431312929|place=2|today=12|deal=-|stock=0|wants=0|purse=24|rank=100|view=0|weight=11,5|sheet=7,4,4,3,3,6,4;24,24,37,30,51,41;0,0,0,0,0,0|traits=61603,19661,37355,41287,53083|ops=3,1,0,0,3;0,0,1,-
+  replay true
+  done REL person1 person0 familiarity +3 | 20>23 | -
+  done SAY greet warm | - | -
+SIT person0 ids:me=0 actor=0 target=1 warmth:71 tension:0/0/0 standing(person0):100 toward(person0):0:0 met:0 move:greet tone:firm levers:9,- from:person0 to:person1 topic:ask(agent steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)) heard:ask(agent steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)) honest:1 outcome:yields about(person2):0/0/0 bears:steal(agent:person2 patient:person3 thing:5-coins place:at(place2) time:d11)@told mood:0 earshot:0 overheard:0 at:p2 d12 deal:- stock:0 wants:0 purse:5
+  PRACTISE person0 grit
+  TENSE person0 anxiety -2
+P1|phase=react:0|me=0|actor=0|target=1|act=0|tone=2|topic=61736b286167656e7420737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a6431312929|warmth=46530|tension=0,0,0|toward=0,0,0|met=0|honest=1|levers=9,-1|specificity=14|heard_by=0|outcome=0|about=2,0,0,0|bears=737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a64313129,36044,1,2,-1,1,1080000,0|mood=0,0,0|earshot=|overheard=0|heard=61736b286167656e7420737465616c286167656e743a50322070617469656e743a5033207468696e673a636f696e733520706c6163653a6174287032292074696d653a6431312929|place=2|today=12|deal=-|stock=0|wants=0|purse=5|rank=100|view=0|weight=11,5|sheet=5,9,3,1,5,8,7;53,18,22,62,36,34;0,0,0,0,0,0|traits=22282,47841,37355,38010,46530|ops=11,0,4;4,0,0,-2
+  replay true
+  own PRACTISE person0 grit | - | -
+  own TENSE person0 anxiety -2 | 0>0 | -
+  hash society b7b6f3fdfe58cb6d town 7b51f13a9f7389be
+act take leave variant 0 outcome Partly tone Firm society b7b6f3fdfe58cb6d town 7b51f13a9f7389be digest 9adfab39bcd8aafd
+act take leave variant 1 outcome Holds tone Firm society a22897b3050d14fe town 7b51f13a9f7389be digest 173e664d9ca3ab72
+act take leave variant 2 outcome Hardens tone Firm society a22897b3050d14fe town 7b51f13a9f7389be digest a697d2d9fb5f0f2e
+act take leave variant 3 outcome Yields tone Sly society 4ad8f790ef31c5ff town 7b51f13a9f7389be digest 6e885aab71508278
+act take leave variant 4 outcome Partly tone Sly society 4ad8f790ef31c5ff town 7b51f13a9f7389be digest a121505a2f8b5ac9
+act take leave variant 5 outcome Holds tone Sly society a22897b3050d14fe town 7b51f13a9f7389be digest 36feb29d5595d347
+act take leave variant 6 outcome Hardens tone Sly society a22897b3050d14fe town 7b51f13a9f7389be digest 8125bc74c4970c21
+act take leave variant 7 outcome Yields tone Plain society a22897b3050d14fe town 7b51f13a9f7389be digest 900cb2ffe0ec1f00
+act take leave variant 8 outcome Partly tone Plain society a22897b3050d14fe town 7b51f13a9f7389be digest 406b119ed1d6cb06
+act introduce variant 0 outcome Holds tone Plain society a22897b3050d14fe town 7b51f13a9f7389be digest e55542d295fa8719
+act introduce variant 1 outcome Hardens tone Plain society a22897b3050d14fe town 7b51f13a9f7389be digest ce747f90ff44f545
+act introduce variant 2 outcome Yields tone Warm society bef5106f74665813 town 7b51f13a9f7389be digest 7b2758b9430802a2
+act introduce variant 3 outcome Partly tone Warm society bef5106f74665813 town 7b51f13a9f7389be digest bb19434c91d99ca4
+act introduce variant 4 outcome Holds tone Warm society a22897b3050d14fe town 7b51f13a9f7389be digest b289cbf6345cd722
+act introduce variant 5 outcome Hardens tone Warm society a22897b3050d14fe town 7b51f13a9f7389be digest 23e29ff3799c1744
+act introduce variant 6 outcome Yields tone Firm society b7b6f3fdfe58cb6d town 7b51f13a9f7389be digest b39af0d21341eb04
+act introduce variant 7 outcome Partly tone Firm society b7b6f3fdfe58cb6d town 7b51f13a9f7389be digest 346a6bb8a8056f4d
+act introduce variant 8 outcome Holds tone Firm society a22897b3050d14fe town 7b51f13a9f7389be digest 971df35301573134
+act ask variant 0 outcome Hardens tone Firm society 3047682cc73fb699 town 7b51f13a9f7389be digest 35135876e8e2905a
+act ask variant 1 outcome Yields tone Sly society 13d56442aa031cbb town 7b51f13a9f7389be digest 4641f368fbd09507
+act ask variant 2 outcome Partly tone Sly society e35a2342da9b9cbc town 7b51f13a9f7389be digest 0a23e1b164e131fb
+act ask variant 3 outcome Holds tone Sly society 3047682cc73fb699 town 7b51f13a9f7389be digest 50ab341945cfc76b
+act ask variant 4 outcome Hardens tone Sly society 3047682cc73fb699 town 7b51f13a9f7389be digest 09e01f65cdf1e9ae
+act ask variant 5 outcome Yields tone Plain society 2cf8a3d255999b36 town 7b51f13a9f7389be digest 11a3de2d25000584
+act ask variant 6 outcome Partly tone Plain society 8cd9816a1d748820 town 7b51f13a9f7389be digest b4f282080e6297ef
+act ask variant 7 outcome Holds tone Plain society 3047682cc73fb699 town 7b51f13a9f7389be digest 66c76909365294e5
+act ask variant 8 outcome Hardens tone Plain society 3047682cc73fb699 town 7b51f13a9f7389be digest 4d64f0d50b078c0a
+act tell variant 0 outcome Yields tone Warm society bb7e1e95808f632a town 7b51f13a9f7389be digest 8822829c4b74b898
+act tell variant 1 outcome Partly tone Warm society a8653280464161e5 town aadc8cd00dea1838 digest 1e1d0eee1955914e
+act tell variant 2 outcome Holds tone Warm society 0489439df545ccd6 town 7b51f13a9f7389be digest 195531caa46e88b6
+act tell variant 3 outcome Hardens tone Warm society df36077f8b167c5f town 7b51f13a9f7389be digest 27826d87b57a969d
+act tell variant 4 outcome Yields tone Firm society ddb384976c8cd47d town 7b51f13a9f7389be digest c133f99ba9b65418
+act tell variant 5 outcome Partly tone Firm society 11be767192759d61 town c53b62a99c38d77d digest 658ab85e8c91486c
+act tell variant 6 outcome Holds tone Firm society 876677a5fb1829a7 town 7b51f13a9f7389be digest b9dd82b32cbefab6
+act tell variant 7 outcome Hardens tone Firm society df36077f8b167c5f town 7b51f13a9f7389be digest a12bd1a0d75853d0
+act tell variant 8 outcome Yields tone Sly society b8cc60868afd8ec0 town 09e4611e4e66e124 digest 76d28e478cf02dc9
+act confirm variant 0 outcome Partly tone Sly society e35a2342da9b9cbc town 7b51f13a9f7389be digest 14e252e6fb59655e
+act confirm variant 1 outcome Holds tone Sly society b6847855cd5f2dce town 7b51f13a9f7389be digest 0a1ad52d1d0a4fb6
+act confirm variant 2 outcome Hardens tone Sly society df36077f8b167c5f town 7b51f13a9f7389be digest 55e89dc07a5a793f
+act confirm variant 3 outcome Yields tone Plain society c80a6758b2d22b58 town 75d344a3b75ac848 digest 18e5f776bd802d14
+act confirm variant 4 outcome Partly tone Plain society 997a8251743aa588 town 7b51f13a9f7389be digest d239dc42c77dc1fd
+act confirm variant 5 outcome Holds tone Plain society a900eb31b5170005 town 7b51f13a9f7389be digest ed69d84af6fa8027
+act confirm variant 6 outcome Hardens tone Plain society df36077f8b167c5f town 7b51f13a9f7389be digest ba9d9dc186f89ac4
+act confirm variant 7 outcome Yields tone Warm society 8a999092c8995bd4 town 8ee7824f3995176a digest 53339190967a46b9
+act confirm variant 8 outcome Partly tone Warm society 2ece33ee1c4a1084 town 38f2efe4865ae858 digest 1d576b40559ae3b0
+act deny variant 0 outcome Holds tone Warm society 3047682cc73fb699 town 7b51f13a9f7389be digest 6db1af5f66c55550
+act deny variant 1 outcome Hardens tone Warm society 3047682cc73fb699 town 7b51f13a9f7389be digest c5af3dd866b13016
+act deny variant 2 outcome Yields tone Firm society 4d41f5aec4d1524b town 7b51f13a9f7389be digest 498b231c8f00c9a5
+act deny variant 3 outcome Partly tone Firm society 4d41f5aec4d1524b town 7b51f13a9f7389be digest 19aa225fe1bb8e78
+act deny variant 4 outcome Holds tone Firm society 3047682cc73fb699 town 7b51f13a9f7389be digest 847636265ffc92b0
+act deny variant 5 outcome Hardens tone Firm society 3047682cc73fb699 town 7b51f13a9f7389be digest 18b076cff5e60488
+act deny variant 6 outcome Yields tone Sly society e35a2342da9b9cbc town 7b51f13a9f7389be digest 52c694b40ebcd484
+act deny variant 7 outcome Partly tone Sly society e35a2342da9b9cbc town 7b51f13a9f7389be digest 737be3d25f5f3108
+act deny variant 8 outcome Holds tone Sly society 3047682cc73fb699 town 7b51f13a9f7389be digest 342df02928acade2
+act say you do not know variant 0 outcome Hardens tone Sly society 3047682cc73fb699 town 7b51f13a9f7389be digest a4f7904c47115b12
+act say you do not know variant 1 outcome Yields tone Plain society a22897b3050d14fe town 7b51f13a9f7389be digest 659d5a953b4e8c5b
+act say you do not know variant 2 outcome Partly tone Plain society a22897b3050d14fe town 7b51f13a9f7389be digest faa9daada5048999
+act say you do not know variant 3 outcome Holds tone Plain society 3047682cc73fb699 town 7b51f13a9f7389be digest 2f1d57388dde9f20
+act say you do not know variant 4 outcome Hardens tone Plain society 3047682cc73fb699 town 7b51f13a9f7389be digest 644e239f61fa5a73
+act say you do not know variant 5 outcome Yields tone Warm society bef5106f74665813 town 7b51f13a9f7389be digest 87d50c4b351d0fba
+act say you do not know variant 6 outcome Partly tone Warm society bef5106f74665813 town 7b51f13a9f7389be digest 57619c9711225751
+act say you do not know variant 7 outcome Holds tone Warm society 3047682cc73fb699 town 7b51f13a9f7389be digest aba7e4159cbcac13
+act say you do not know variant 8 outcome Hardens tone Warm society 3047682cc73fb699 town 7b51f13a9f7389be digest f41c2766e394fb61
+act gossip variant 0 outcome Yields tone Firm society 582d63db48618326 town 7b51f13a9f7389be digest 07478f4a74ffc208
+act gossip variant 1 outcome Partly tone Firm society 050fd72e56f68ea4 town aadc8cd00dea1838 digest 0129ac37a1f9a2dd
+act gossip variant 2 outcome Holds tone Firm society 0489439df545ccd6 town 7b51f13a9f7389be digest 4aa115b39a34b975
+act gossip variant 3 outcome Hardens tone Firm society df36077f8b167c5f town 7b51f13a9f7389be digest 5cc0c121eaf73fa0
+act gossip variant 4 outcome Yields tone Sly society ddb384976c8cd47d town 7b51f13a9f7389be digest c810252a9bf95b36
+act gossip variant 5 outcome Partly tone Sly society 1ef856834284fc3c town c53b62a99c38d77d digest ae5e8f980a2c9f97
+act gossip variant 6 outcome Holds tone Sly society 876677a5fb1829a7 town 7b51f13a9f7389be digest 76bbcff769363cb0
+act gossip variant 7 outcome Hardens tone Sly society df36077f8b167c5f town 7b51f13a9f7389be digest 0cb84bf6b9c0236b
+act gossip variant 8 outcome Yields tone Plain society 0d623d43eb8e35b5 town 09e4611e4e66e124 digest f3ca5d84d48692fa
+act warn variant 0 outcome Partly tone Plain society b7b6f3fdfe58cb6d town 7b51f13a9f7389be digest 259399242dd00fc0
+act warn variant 1 outcome Holds tone Plain society b6847855cd5f2dce town 7b51f13a9f7389be digest 16052ff3d5321870
+act warn variant 2 outcome Hardens tone Plain society df36077f8b167c5f town 7b51f13a9f7389be digest 627677654e71a6bb
+act warn variant 3 outcome Yields tone Warm society aa920fe61ff0c062 town 75d344a3b75ac848 digest 65c26b3855cab21d
+act warn variant 4 outcome Partly tone Warm society ddb384976c8cd47d town 7b51f13a9f7389be digest 51d8985ca09ed72f
+act warn variant 5 outcome Holds tone Warm society a900eb31b5170005 town 7b51f13a9f7389be digest 214e028d6ca46877
+act warn variant 6 outcome Hardens tone Warm society df36077f8b167c5f town 7b51f13a9f7389be digest a9c1d111e8df638a
+act warn variant 7 outcome Yields tone Firm society 980cd60b00a21d3e town 8ee7824f3995176a digest e8f820fe078fab1a
+act warn variant 8 outcome Partly tone Firm society 9164303e2b0ac335 town 38f2efe4865ae858 digest b4d93c658a7189da
+act vouch variant 0 outcome Holds tone Firm society 3047682cc73fb699 town 7b51f13a9f7389be digest 8d93c4f42695a373
+act vouch variant 1 outcome Hardens tone Firm society df36077f8b167c5f town 7b51f13a9f7389be digest 620db7771366817f
+act vouch variant 2 outcome Yields tone Sly society 63a2e2cdb487dd31 town fcd960b569bc9056 digest ec9ef0bd5b080476
+act vouch variant 3 outcome Partly tone Sly society d19eb0eb14f0d0a1 town e4c6f52a4111f155 digest 18825eb98ce25928
+act vouch variant 4 outcome Holds tone Sly society de5b4250fbdb5b50 town 7b51f13a9f7389be digest 4ea3b937a560b419
+act vouch variant 5 outcome Hardens tone Sly society df36077f8b167c5f town 7b51f13a9f7389be digest 4b7dac1e9cc6421f
+act vouch variant 6 outcome Yields tone Plain society 5cad35a5c484cfb1 town 50a219c222efc06d digest 6929e822a0cf6b76
+act vouch variant 7 outcome Partly tone Plain society c5d0bed546c8264f town 91145df896e29149 digest a12b57f675432237
+act vouch variant 8 outcome Holds tone Plain society 50293d8d1d973c44 town 7b51f13a9f7389be digest 5016706ef54d6582
+act request variant 0 outcome Hardens tone Plain society 3047682cc73fb699 town 7b51f13a9f7389be digest c2f39b51503f9dd2
+act request variant 1 outcome Yields tone Warm society bb7e1e95808f632a town 7b51f13a9f7389be digest 23615fbfb12ef22f
+act request variant 2 outcome Partly tone Warm society bb7e1e95808f632a town 7b51f13a9f7389be digest d17bdfde9474434c
+act request variant 3 outcome Holds tone Warm society 3047682cc73fb699 town 7b51f13a9f7389be digest e1dfd07b5081ca4c
+act request variant 4 outcome Hardens tone Warm society 3047682cc73fb699 town 7b51f13a9f7389be digest 1a1e1b2b999c0678
+act request variant 5 outcome Yields tone Firm society 4d41f5aec4d1524b town 7b51f13a9f7389be digest 17f90761eec31754
+act request variant 6 outcome Partly tone Firm society 4d41f5aec4d1524b town 7b51f13a9f7389be digest 9c7e58e1ec8aefaa
+act request variant 7 outcome Holds tone Firm society 3047682cc73fb699 town 7b51f13a9f7389be digest d3cf164341c195bd
+act request variant 8 outcome Hardens tone Firm society 3047682cc73fb699 town 7b51f13a9f7389be digest c2b4af89736fd109
+act offer variant 0 outcome Yields tone Sly society 3dd4917b28ceaef1 town 7b51f13a9f7389be digest ae57cc66fdbc18ec
+act offer variant 1 outcome Partly tone Sly society 3dd4917b28ceaef1 town 7b51f13a9f7389be digest 1c056bec951a22e1
+act offer variant 2 outcome Holds tone Sly society a22897b3050d14fe town 7b51f13a9f7389be digest 7f91e0003e9f0daf
+act offer variant 3 outcome Hardens tone Sly society a22897b3050d14fe town 7b51f13a9f7389be digest 44826bb26968d86b
+act offer variant 4 outcome Yields tone Plain society 4ad8f790ef31c5ff town 7b51f13a9f7389be digest 920c9eeb0132b12f
+act offer variant 5 outcome Partly tone Plain society bef5106f74665813 town 7b51f13a9f7389be digest 1a98941cc3f1c94c
+act offer variant 6 outcome Holds tone Plain society a22897b3050d14fe town 7b51f13a9f7389be digest ee8802d708fc7296
+act offer variant 7 outcome Hardens tone Plain society a22897b3050d14fe town 7b51f13a9f7389be digest e83f2cc4ccc1398c
+act offer variant 8 outcome Yields tone Warm society c41e1854b73d1a6e town 7b51f13a9f7389be digest dd9a02d9b2ddffec
+act accept variant 0 outcome Partly tone Warm society bef5106f74665813 town 7b51f13a9f7389be digest 9fad3a2627dae0e4
+act accept variant 1 outcome Holds tone Warm society 3047682cc73fb699 town 7b51f13a9f7389be digest 0bc12ddd79d96bcd
+act accept variant 2 outcome Hardens tone Warm society 3047682cc73fb699 town 7b51f13a9f7389be digest e682a09251227639
+act accept variant 3 outcome Yields tone Firm society b7b6f3fdfe58cb6d town 7b51f13a9f7389be digest 5f21ac87826c4745
+act accept variant 4 outcome Partly tone Firm society 4ad8f790ef31c5ff town 7b51f13a9f7389be digest ad2acc399430272d
+act accept variant 5 outcome Holds tone Firm society 3047682cc73fb699 town 7b51f13a9f7389be digest 6758a229c86566dd
+act accept variant 6 outcome Hardens tone Firm society 3047682cc73fb699 town 7b51f13a9f7389be digest af3dd6a9964be847
+act accept variant 7 outcome Yields tone Sly society 4ad8f790ef31c5ff town 7b51f13a9f7389be digest 608b26664447fbfe
+act accept variant 8 outcome Partly tone Sly society 4ad8f790ef31c5ff town 7b51f13a9f7389be digest 4b8ae0258efb4044
+act refuse variant 0 outcome Holds tone Sly society 3047682cc73fb699 town 7b51f13a9f7389be digest 2a530e51692a423b
+act refuse variant 1 outcome Hardens tone Sly society 3047682cc73fb699 town 7b51f13a9f7389be digest 4b30cea1d1b006b9
+act refuse variant 2 outcome Yields tone Plain society a22897b3050d14fe town 7b51f13a9f7389be digest 7111e05f0050855c
+act refuse variant 3 outcome Partly tone Plain society a22897b3050d14fe town 7b51f13a9f7389be digest 1785163ec203b4dc
+act refuse variant 4 outcome Holds tone Plain society 3047682cc73fb699 town 7b51f13a9f7389be digest ed07cfdbdf2e1b97
+act refuse variant 5 outcome Hardens tone Plain society 3047682cc73fb699 town 7b51f13a9f7389be digest ccc163ddab800282
+act refuse variant 6 outcome Yields tone Warm society bef5106f74665813 town 7b51f13a9f7389be digest bd28becfb10c5269
+act refuse variant 7 outcome Partly tone Warm society bef5106f74665813 town 7b51f13a9f7389be digest 773a68f2274d8e12
+act refuse variant 8 outcome Holds tone Warm society 3047682cc73fb699 town 7b51f13a9f7389be digest fa2d85dcce0b9ba3
+act promise variant 0 outcome Hardens tone Warm society 3047682cc73fb699 town 7b51f13a9f7389be digest 90b3a54158704705
+act promise variant 1 outcome Yields tone Firm society 6ba9c0d2c2d4a967 town 7b51f13a9f7389be digest 2ddf10041a61df3c
+act promise variant 2 outcome Partly tone Firm society 6ba9c0d2c2d4a967 town 7b51f13a9f7389be digest 094307c4b235e74c
+act promise variant 3 outcome Holds tone Firm society 3047682cc73fb699 town 7b51f13a9f7389be digest cdc7fff21e833ca0
+act promise variant 4 outcome Hardens tone Firm society 3047682cc73fb699 town 7b51f13a9f7389be digest ed094b1e8031359e
+act promise variant 5 outcome Yields tone Sly society 3dd4917b28ceaef1 town 7b51f13a9f7389be digest 9af9045712743bb4
+act promise variant 6 outcome Partly tone Sly society 3dd4917b28ceaef1 town 7b51f13a9f7389be digest 919983bd5ee97aeb
+act promise variant 7 outcome Holds tone Sly society 3047682cc73fb699 town 7b51f13a9f7389be digest 87446a4a416f8194
+act promise variant 8 outcome Hardens tone Sly society 3047682cc73fb699 town 7b51f13a9f7389be digest 6a268c2f3c21ae3a
+act give variant 0 outcome Yields tone Plain society bef5106f74665813 town 7b51f13a9f7389be digest b5cd765b17d86deb
+act give variant 1 outcome Partly tone Plain society bef5106f74665813 town 7b51f13a9f7389be digest 1adc059c5f56ce60
+act give variant 2 outcome Holds tone Plain society 3047682cc73fb699 town 7b51f13a9f7389be digest 7d5a793fb3fb5046
+act give variant 3 outcome Hardens tone Plain society 3047682cc73fb699 town 7b51f13a9f7389be digest 9a546b0651d9d2e9
+act give variant 4 outcome Yields tone Warm society 9f6fe2f5adf0a5f0 town 7b51f13a9f7389be digest 2b8f4df4b01f96e8
+act give variant 5 outcome Partly tone Warm society c41e1854b73d1a6e town 7b51f13a9f7389be digest cb9c6187559029f2
+act give variant 6 outcome Holds tone Warm society 3047682cc73fb699 town 7b51f13a9f7389be digest fdc5b131853d6d52
+act give variant 7 outcome Hardens tone Warm society 3047682cc73fb699 town 7b51f13a9f7389be digest 6ca5d0e7e15c2f73
+act give variant 8 outcome Yields tone Firm society 6ba9c0d2c2d4a967 town 7b51f13a9f7389be digest 10aeb889793bf650
+act thank variant 0 outcome Partly tone Firm society b7b6f3fdfe58cb6d town 7b51f13a9f7389be digest 01081995fba98f87
+act thank variant 1 outcome Holds tone Firm society 3047682cc73fb699 town 7b51f13a9f7389be digest 5da63f2fd589197c
+act thank variant 2 outcome Hardens tone Firm society 3047682cc73fb699 town 7b51f13a9f7389be digest ad05824b222616c3
+act thank variant 3 outcome Yields tone Sly society 4ad8f790ef31c5ff town 7b51f13a9f7389be digest 08d1244b23e59be1
+act thank variant 4 outcome Partly tone Sly society 4ad8f790ef31c5ff town 7b51f13a9f7389be digest 44a886ac856bfcf2
+act thank variant 5 outcome Holds tone Sly society 3047682cc73fb699 town 7b51f13a9f7389be digest 2378a7c1d8402475
+act thank variant 6 outcome Hardens tone Sly society 3047682cc73fb699 town 7b51f13a9f7389be digest 621c03fbbb442516
+act thank variant 7 outcome Yields tone Plain society a22897b3050d14fe town 7b51f13a9f7389be digest 6ec782568410b621
+act thank variant 8 outcome Partly tone Plain society a22897b3050d14fe town 7b51f13a9f7389be digest 1dcfe74fd788eabd
+act praise variant 0 outcome Holds tone Plain society c8ccb6430c1d0789 town 7b51f13a9f7389be digest 1f8114636d86ba08
+act praise variant 1 outcome Hardens tone Plain society 78e46e7f6aa15235 town 7b51f13a9f7389be digest 21c83a37261cb55c
+act praise variant 2 outcome Yields tone Warm society a018f4f31d9504f2 town 7b51f13a9f7389be digest 8122485e024f6b35
+act praise variant 3 outcome Partly tone Warm society a018f4f31d9504f2 town 7b51f13a9f7389be digest 8f8f7a8cb8f30a26
+act praise variant 4 outcome Holds tone Warm society c8ccb6430c1d0789 town 7b51f13a9f7389be digest 2cd7f781ae23631b
+act praise variant 5 outcome Hardens tone Warm society 78e46e7f6aa15235 town 7b51f13a9f7389be digest 7ee62d165d31e974
+act praise variant 6 outcome Yields tone Firm society d2f97fd5f49f6c46 town 7b51f13a9f7389be digest 7378da768f5d891d
+act praise variant 7 outcome Partly tone Firm society d2f97fd5f49f6c46 town 7b51f13a9f7389be digest bbeb07f5927689ce
+act praise variant 8 outcome Holds tone Firm society c8ccb6430c1d0789 town 7b51f13a9f7389be digest b5d218c92aeae8ea
+act tease variant 0 outcome Hardens tone Firm society 2706f88033c68b2e town 7b51f13a9f7389be digest e55050c2d0e4c0c9
+act tease variant 1 outcome Yields tone Sly society 70d76138dc3ef595 town 7b51f13a9f7389be digest ef45ac09b3804975
+act tease variant 2 outcome Partly tone Sly society 70d76138dc3ef595 town 7b51f13a9f7389be digest 272b4f74ca0756f7
+act tease variant 3 outcome Holds tone Sly society 2706f88033c68b2e town 7b51f13a9f7389be digest 111687e2a5c8812a
+act tease variant 4 outcome Hardens tone Sly society 2706f88033c68b2e town 7b51f13a9f7389be digest 9f12bd7774736a5c
+act tease variant 5 outcome Yields tone Plain society b62512af9391c34b town 7b51f13a9f7389be digest 67d064b1abb817a4
+act tease variant 6 outcome Partly tone Plain society b62512af9391c34b town 7b51f13a9f7389be digest d8f1690b2bbe0071
+act tease variant 7 outcome Holds tone Plain society 2706f88033c68b2e town 7b51f13a9f7389be digest 50147399e87cfd7b
+act tease variant 8 outcome Hardens tone Plain society 2706f88033c68b2e town 7b51f13a9f7389be digest 306d635b48ceaf4e
+act insult variant 0 outcome Yields tone Warm society a1c6bf5b615dc9d2 town 7b51f13a9f7389be digest b3a22dfd2d87efd0
+act insult variant 1 outcome Partly tone Warm society a1c6bf5b615dc9d2 town 7b51f13a9f7389be digest aeaf0b9bd1441128
+act insult variant 2 outcome Holds tone Warm society 72a2c6c8f912aca6 town 7b51f13a9f7389be digest c845c0ddd1375081
+act insult variant 3 outcome Hardens tone Warm society 72a2c6c8f912aca6 town 7b51f13a9f7389be digest d54c1f61e84f5a84
+act insult variant 4 outcome Yields tone Firm society be66ccab7e0f1333 town 7b51f13a9f7389be digest 93bb86995ebf03d5
+act insult variant 5 outcome Partly tone Firm society fc45dfc156774e2d town 7b51f13a9f7389be digest 6051751af9abacfe
+act insult variant 6 outcome Holds tone Firm society 72a2c6c8f912aca6 town 7b51f13a9f7389be digest aa1855d7094424fc
+act insult variant 7 outcome Hardens tone Firm society 72a2c6c8f912aca6 town 7b51f13a9f7389be digest 93ab4b2c10cdd669
+act insult variant 8 outcome Yields tone Sly society be66ccab7e0f1333 town 7b51f13a9f7389be digest d1dd0daf473e1a5a
+act apologise variant 0 outcome Partly tone Sly society 002e6191df63bdff town 7b51f13a9f7389be digest 3993da150e8a693e
+act apologise variant 1 outcome Holds tone Sly society fd57ed7f419c93b7 town 7b51f13a9f7389be digest e28b85ca4bc47bd3
+act apologise variant 2 outcome Hardens tone Sly society fd57ed7f419c93b7 town 7b51f13a9f7389be digest 0a4a6b658cee1986
+act apologise variant 3 outcome Yields tone Plain society b6f7fea909d0cb97 town 7b51f13a9f7389be digest fc53da8659b46623
+act apologise variant 4 outcome Partly tone Plain society 418aa1c9d80ffb0a town 7b51f13a9f7389be digest e08ed4a7a621c148
+act apologise variant 5 outcome Holds tone Plain society fd57ed7f419c93b7 town 7b51f13a9f7389be digest 742e86842d3941df
+act apologise variant 6 outcome Hardens tone Plain society fd57ed7f419c93b7 town 7b51f13a9f7389be digest f15638de44008ce1
+act apologise variant 7 outcome Yields tone Warm society b6f7fea909d0cb97 town 7b51f13a9f7389be digest 84b2f33b18d02787
+act apologise variant 8 outcome Partly tone Warm society b6f7fea909d0cb97 town 7b51f13a9f7389be digest 8cb0414602b87a1b
+act console variant 0 outcome Holds tone Warm society fd57ed7f419c93b7 town 7b51f13a9f7389be digest 28b4a5f0fe783cde
+act console variant 1 outcome Hardens tone Warm society fd57ed7f419c93b7 town 7b51f13a9f7389be digest 8e46f2756123481a
+act console variant 2 outcome Yields tone Firm society ff26e8a4da2311e7 town 7b51f13a9f7389be digest 44ea0d8b1178e8f8
+act console variant 3 outcome Partly tone Firm society ff26e8a4da2311e7 town 7b51f13a9f7389be digest c3b17ea29ddf5afa
+act console variant 4 outcome Holds tone Firm society fd57ed7f419c93b7 town 7b51f13a9f7389be digest 5a2a3f662ffc362c
+act console variant 5 outcome Hardens tone Firm society fd57ed7f419c93b7 town 7b51f13a9f7389be digest fd53b3fa131ba499
+act console variant 6 outcome Yields tone Sly society 70d76138dc3ef595 town 7b51f13a9f7389be digest a0edb4e41d221a86
+act console variant 7 outcome Partly tone Sly society 70d76138dc3ef595 town 7b51f13a9f7389be digest c4cce759e4e61796
+act console variant 8 outcome Holds tone Sly society fd57ed7f419c93b7 town 7b51f13a9f7389be digest 3acbcc7300d72997
+act insist variant 0 outcome Hardens tone Sly society 23c65447c505eae9 town 7b51f13a9f7389be digest 80209106e8280c87
+act insist variant 1 outcome Yields tone Plain society fabae23b5afae84f town 7b51f13a9f7389be digest aad91d03047dd7b8
+act insist variant 2 outcome Partly tone Plain society e7ccb56f143fd85d town 7b51f13a9f7389be digest 391cb87b48bb98ec
+act insist variant 3 outcome Holds tone Plain society 2706f88033c68b2e town 7b51f13a9f7389be digest ce359c0e6e12d6c0
+act insist variant 4 outcome Hardens tone Plain society 23c65447c505eae9 town 7b51f13a9f7389be digest c13ab695c8b85c7f
+act insist variant 5 outcome Yields tone Warm society 3726ce0e812b146e town 7b51f13a9f7389be digest bba0507674ca1046
+act insist variant 6 outcome Partly tone Warm society 77b5688bc0015893 town 7b51f13a9f7389be digest 08765e3ee353e809
+act insist variant 7 outcome Holds tone Warm society 2706f88033c68b2e town 7b51f13a9f7389be digest c1d9656da3674501
+act insist variant 8 outcome Hardens tone Warm society 23c65447c505eae9 town 7b51f13a9f7389be digest 030ff4e04c40276f
+act threaten variant 0 outcome Yields tone Firm society f78705a0cfa1649d town 7b51f13a9f7389be digest dbfd34ca4a8b970f
+act threaten variant 1 outcome Partly tone Firm society ac11aa87b4997f6b town 7b51f13a9f7389be digest 2a04a51b477449c5
+act threaten variant 2 outcome Holds tone Firm society 2706f88033c68b2e town 7b51f13a9f7389be digest bdbf2793e8d24854
+act threaten variant 3 outcome Hardens tone Firm society 23c65447c505eae9 town 7b51f13a9f7389be digest c8cc1011ada495a8
+act threaten variant 4 outcome Yields tone Sly society 2556251610e8a510 town 7b51f13a9f7389be digest 22e1c41195d3e3a0
+act threaten variant 5 outcome Partly tone Sly society 0dd4c7cea1850810 town 7b51f13a9f7389be digest b29dd0a9584558e7
+act threaten variant 6 outcome Holds tone Sly society 2706f88033c68b2e town 7b51f13a9f7389be digest a7fc392a6c4f8020
+act threaten variant 7 outcome Hardens tone Sly society 23c65447c505eae9 town 7b51f13a9f7389be digest 30389a5b487b7a3b
+act threaten variant 8 outcome Yields tone Plain society f78705a0cfa1649d town 7b51f13a9f7389be digest 328a9b3cac3b96ae
+act invite variant 0 outcome Partly tone Plain society bef5106f74665813 town 7b51f13a9f7389be digest dfe52b32e3384e8e
+act invite variant 1 outcome Holds tone Plain society 3047682cc73fb699 town 7b51f13a9f7389be digest d5e3e3bb0f774dd3
+act invite variant 2 outcome Hardens tone Plain society 3047682cc73fb699 town 7b51f13a9f7389be digest 7f7dd77d95caa55d
+act invite variant 3 outcome Yields tone Warm society bef5106f74665813 town 7b51f13a9f7389be digest fd5111097cb72d0a
+act invite variant 4 outcome Partly tone Warm society 4ad8f790ef31c5ff town 7b51f13a9f7389be digest 121ed086faaa8b10
+act invite variant 5 outcome Holds tone Warm society 3047682cc73fb699 town 7b51f13a9f7389be digest 4eb7e3e993d9c1ce
+act invite variant 6 outcome Hardens tone Warm society 3047682cc73fb699 town 7b51f13a9f7389be digest 3e912257d8d1071c
+act invite variant 7 outcome Yields tone Firm society 6ba9c0d2c2d4a967 town 7b51f13a9f7389be digest ba292c74bbe5468d
+act invite variant 8 outcome Partly tone Firm society 6ba9c0d2c2d4a967 town 7b51f13a9f7389be digest 5651e264f19fbd35
+act ask to join variant 0 outcome Holds tone Firm society 3047682cc73fb699 town 7b51f13a9f7389be digest 675545c47899cc82
+act ask to join variant 1 outcome Hardens tone Firm society 3047682cc73fb699 town 7b51f13a9f7389be digest d9cdd12053330623
+act ask to join variant 2 outcome Yields tone Sly society 78a7178534083719 town 7b51f13a9f7389be digest 2455f5cb37122279
+act ask to join variant 3 outcome Partly tone Sly society 78a7178534083719 town 7b51f13a9f7389be digest 5e28ff670aabde0d
+act ask to join variant 4 outcome Holds tone Sly society 3047682cc73fb699 town 7b51f13a9f7389be digest 6e112b81b59f0d16
+act ask to join variant 5 outcome Hardens tone Sly society 3047682cc73fb699 town 7b51f13a9f7389be digest 237d4a8ea3c3f7fe
+act ask to join variant 6 outcome Yields tone Plain society 0f1d13a73589fd09 town 7b51f13a9f7389be digest 8605139760db6ef9
+act ask to join variant 7 outcome Partly tone Plain society 0f1d13a73589fd09 town 7b51f13a9f7389be digest a23b5d5ea627e239
+act ask to join variant 8 outcome Holds tone Plain society 3047682cc73fb699 town 7b51f13a9f7389be digest 19dbc88a06c262cc
+act dismiss variant 0 outcome Hardens tone Plain society 3047682cc73fb699 town 7b51f13a9f7389be digest a5e9b7af30cfefb9
+act dismiss variant 1 outcome Yields tone Warm society bb7e1e95808f632a town 7b51f13a9f7389be digest 71e4ec34ba22ccbc
+act dismiss variant 2 outcome Partly tone Warm society bb7e1e95808f632a town 7b51f13a9f7389be digest 1a08a45b51e05563
+act dismiss variant 3 outcome Holds tone Warm society 3047682cc73fb699 town 7b51f13a9f7389be digest ad889fb2e53e8738
+act dismiss variant 4 outcome Hardens tone Warm society 3047682cc73fb699 town 7b51f13a9f7389be digest 3da47a51913b3a9f
+act dismiss variant 5 outcome Yields tone Firm society 4d41f5aec4d1524b town 7b51f13a9f7389be digest f5547093be264aab
+act dismiss variant 6 outcome Partly tone Firm society 4d41f5aec4d1524b town 7b51f13a9f7389be digest 059a7b754b87f7dd
+act dismiss variant 7 outcome Holds tone Firm society 3047682cc73fb699 town 7b51f13a9f7389be digest bdb1c8fa14c84042
+act dismiss variant 8 outcome Hardens tone Firm society 3047682cc73fb699 town 7b51f13a9f7389be digest 6829bcde8c3e4893
+replay tally true decide: 252
+replay tally true react: 252

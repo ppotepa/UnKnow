@@ -1,0 +1,182 @@
+call 0 day 0 seed 3
+  move apologise Firm 4>5 topic ask(agent breakpromise(agent:P4 patient:P0 place:at(p3) time:d0))
+  outcome Yields ended false earshot [0,2] weight 243/85 honest true specificity 13 heard_by 2
+  reply accept Plain -
+  done REL person5 person4 liking -7 | 0>-7 | -
+  done REL person5 person4 trust -8 | 0>-8 | -
+  done REL person5 person4 familiarity +3 | 0>3 | -
+  done REL person5 person4 liking +4 | -7>-3 | -
+  done TENSE person5 irritability -6 | 0>0 | -
+  done SAY accept plain | - | -
+  heard by 0 REL person0 person4 familiarity +1 | 0>1 | -
+  heard by 2 REL person2 person4 familiarity +1 | 0>1 | -
+  own PRACTISE person4 charm | - | -
+  own PRACTISE person4 grit | - | -
+  own TENSE person4 anxiety -2 | 0>0 | -
+SIT person5 ids:me=5 actor=4 target=5 warmth:48 tension:0/0/0 standing(person4):0 toward(person4):-7:-8 met:0 move:apologise tone:firm levers:3,9 from:person4 to:person5 topic:ask(agent breakpromise(agent:person4 patient:person0 place:at(place3) time:d0)) heard:ask(agent breakpromise(agent:person4 patient:person0 place:at(place3) time:d0)) honest:1 outcome:yields about(person4):0/0/0 mood:13 earshot:2 overheard:0 at:p3 d0 deal:- stock:0 wants:0 purse:22
+  REL person5 person4 liking -7
+  REL person5 person4 trust -8
+  REL person5 person4 familiarity +3
+  REL person5 person4 liking +4
+  TENSE person5 irritability -6
+  SAY accept plain
+P1|phase=decide|me=5|actor=4|target=5|act=21|tone=2|topic=61736b286167656e7420627265616b70726f6d697365286167656e743a50342070617469656e743a503020706c6163653a6174287033292074696d653a64302929|warmth=32112|tension=0,0,0|toward=0,-7,-8|met=0|honest=1|levers=3,9|specificity=13|heard_by=2|outcome=0|about=4,0,0,0|bears=|mood=8520,9830,8520|earshot=0,2|overheard=0|heard=61736b286167656e7420627265616b70726f6d697365286167656e743a50342070617469656e743a503020706c6163653a6174287033292074696d653a64302929|place=3|today=0|deal=-|stock=0|wants=0|purse=22|rank=0|view=-9|weight=243,85|sheet=4,3,6,2,10,6,2;51,26,49,34,30,43;0,0,0,0,0,0|traits=13107,57671,54394,18350,32112|ops=3,5,4,1,-7;3,5,4,2,-8;3,5,4,0,3;3,5,4,1,4;4,5,1,-6;0,13,0,-
+  replay true
+SIT person0 ids:me=0 actor=4 target=5 warmth:3 tension:0/0/0 standing(person4):0 toward(person4):-3:-3 met:0 move:apologise tone:firm levers:3,9 from:person4 to:person5 topic:ask(agent breakpromise(agent:person4 patient:person0 place:at(place3) time:d0)) heard:ask(agent breakpromise(agent:person4 patient:person0 place:at(place3) time:d0)) honest:1 outcome:yields about(person4):0/0/0 mood:13 earshot:2 overheard:1 at:p3 d0 deal:- stock:0 wants:0 purse:8
+  REL person0 person4 familiarity +1
+P1|phase=decide|me=0|actor=4|target=5|act=21|tone=2|topic=61736b286167656e7420627265616b70726f6d697365286167656e743a50342070617469656e743a503020706c6163653a6174287033292074696d653a64302929|warmth=2621|tension=0,0,0|toward=0,-3,-3|met=0|honest=1|levers=3,9|specificity=13|heard_by=2|outcome=0|about=4,0,0,0|bears=|mood=8520,9830,8520|earshot=0,2|overheard=1|heard=61736b286167656e7420627265616b70726f6d697365286167656e743a50342070617469656e743a503020706c6163653a6174287033292074696d653a64302929|place=3|today=0|deal=-|stock=0|wants=0|purse=8|rank=0|view=-9|weight=243,85|sheet=1,10,8,4,10,6,5;50,49,53,38,24,61;0,0,0,0,0,0|traits=64224,64880,16384,22282,2621|ops=3,0,4,0,1
+  replay true
+SIT person2 ids:me=2 actor=4 target=5 warmth:48 tension:0/0/0 standing(person4):0 toward(person4):-7:-8 met:0 move:apologise tone:firm levers:3,9 from:person4 to:person5 topic:ask(agent breakpromise(agent:person4 patient:person0 place:at(place3) time:d0)) heard:ask(agent breakpromise(agent:person4 patient:person0 place:at(place3) time:d0)) honest:1 outcome:yields about(person4):0/0/0 mood:13 earshot:2 overheard:1 at:p3 d0 deal:- stock:0 wants:0 purse:26
+  REL person2 person4 familiarity +1
+P1|phase=decide|me=2|actor=4|target=5|act=21|tone=2|topic=61736b286167656e7420627265616b70726f6d697365286167656e743a50342070617469656e743a503020706c6163653a6174287033292074696d653a64302929|warmth=31457|tension=0,0,0|toward=0,-7,-8|met=0|honest=1|levers=3,9|specificity=13|heard_by=2|outcome=0|about=4,0,0,0|bears=|mood=8520,9830,8520|earshot=0,2|overheard=1|heard=61736b286167656e7420627265616b70726f6d697365286167656e743a50342070617469656e743a503020706c6163653a6174287033292074696d653a64302929|place=3|today=0|deal=-|stock=0|wants=0|purse=26|rank=0|view=-9|weight=243,85|sheet=6,3,4,10,9,5,2;49,53,48,28,47,24;0,0,0,0,0,0|traits=7209,53739,17039,38010,31457|ops=3,2,4,0,1
+  replay true
+SIT person4 ids:me=4 actor=4 target=5 warmth:82 tension:0/0/0 standing(person4):0 toward(person4):-7:-8 met:0 move:apologise tone:firm levers:3,9 from:person4 to:person5 topic:ask(agent breakpromise(agent:person4 patient:person0 place:at(place3) time:d0)) heard:ask(agent breakpromise(agent:person4 patient:person0 place:at(place3) time:d0)) honest:1 outcome:yields about(person4):0/0/0 bears:breakpromise(agent:person4 patient:person0 place:at(place3) time:d0)@witnessed mood:13 earshot:0 overheard:0 at:p3 d0 deal:- stock:0 wants:0 purse:8
+  PRACTISE person4 charm
+  PRACTISE person4 grit
+  TENSE person4 anxiety -2
+P1|phase=react:13|me=4|actor=4|target=5|act=21|tone=2|topic=61736b286167656e7420627265616b70726f6d697365286167656e743a50342070617469656e743a503020706c6163653a6174287033292074696d653a64302929|warmth=54394|tension=0,0,0|toward=0,-7,-8|met=0|honest=1|levers=3,9|specificity=13|heard_by=2|outcome=0|about=4,0,0,0|bears=627265616b70726f6d697365286167656e743a50342070617469656e743a503020706c6163653a6174287033292074696d653a643029,62258,2,-1,-1,0,43200,0|mood=8520,9830,8520|earshot=|overheard=0|heard=61736b286167656e7420627265616b70726f6d697365286167656e743a50342070617469656e743a503020706c6163653a6174287033292074696d653a64302929|place=3|today=0|deal=-|stock=0|wants=0|purse=8|rank=0|view=-9|weight=243,85|sheet=1,7,4,8,10,6,6;59,49,46,30,39,32;0,0,0,0,0,0|traits=15728,38666,37355,56360,54394|ops=11,4,2;11,4,4;4,4,0,-2
+  replay none
+  hash society 6b4de7e83b628e03 town b0588da5ccdba90d
+call 1 day 1 seed 3
+  move ask to join Firm 0>4 topic ask(agent breakpromise(agent:P4 patient:P0 place:at(p3) time:d0))
+  outcome Yields ended false earshot [] weight 260/103 honest true specificity 13 heard_by 0
+  reply say you do not know Plain -
+  done REL person4 person0 familiarity +3 | 0>3 | -
+  done SAY say-you-do-not-know plain | - | -
+  own PRACTISE person0 lore | - | -
+  own PRACTISE person0 grit | - | -
+  own TENSE person0 anxiety -2 | 0>0 | -
+SIT person4 ids:me=4 actor=0 target=4 warmth:82 tension:0/0/0 standing(person0):76 toward(person0):0:0 met:0 move:ask-to-join tone:firm levers:11,9 from:person0 to:person4 topic:ask(agent breakpromise(agent:person4 patient:person0 place:at(place3) time:d0)) heard:ask(agent breakpromise(agent:person4 patient:person0 place:at(place3) time:d0)) honest:1 outcome:yields about(person4):0/0/0 bears:breakpromise(agent:person4 patient:person0 place:at(place3) time:d0)@witnessed mood:18 earshot:0 overheard:0 at:p2 d1 deal:- stock:0 wants:0 purse:8
+  REL person4 person0 familiarity +3
+  SAY say-you-do-not-know plain
+P1|phase=decide|me=4|actor=0|target=4|act=26|tone=2|topic=61736b286167656e7420627265616b70726f6d697365286167656e743a50342070617469656e743a503020706c6163653a6174287033292074696d653a64302929|warmth=54394|tension=0,0,0|toward=0,0,0|met=0|honest=1|levers=11,9|specificity=13|heard_by=0|outcome=0|about=4,0,0,0|bears=627265616b70726f6d697365286167656e743a50342070617469656e743a503020706c6163653a6174287033292074696d653a643029,62258,2,-1,-1,0,43200,0|mood=0,18350,18350|earshot=|overheard=0|heard=61736b286167656e7420627265616b70726f6d697365286167656e743a50342070617469656e743a503020706c6163653a6174287033292074696d653a64302929|place=2|today=1|deal=-|stock=0|wants=0|purse=8|rank=76|view=0|weight=260,103|sheet=1,7,4,8,10,6,6;59,49,46,30,39,32;0,0,1,0,1,0|traits=15728,38666,37355,56360,54394|ops=3,4,0,0,3;0,7,0,-
+  replay true
+SIT person0 ids:me=0 actor=0 target=4 warmth:3 tension:0/0/0 standing(person0):76 toward(person0):0:0 met:0 move:ask-to-join tone:firm levers:11,9 from:person0 to:person4 topic:ask(agent breakpromise(agent:person4 patient:person0 place:at(place3) time:d0)) heard:ask(agent breakpromise(agent:person4 patient:person0 place:at(place3) time:d0)) honest:1 outcome:yields about(person4):1/0/0 mood:18 earshot:0 overheard:0 at:p2 d1 deal:- stock:0 wants:0 purse:8
+  PRACTISE person0 lore
+  PRACTISE person0 grit
+  TENSE person0 anxiety -2
+P1|phase=react:7|me=0|actor=0|target=4|act=26|tone=2|topic=61736b286167656e7420627265616b70726f6d697365286167656e743a50342070617469656e743a503020706c6163653a6174287033292074696d653a64302929|warmth=2621|tension=0,0,0|toward=0,0,0|met=0|honest=1|levers=11,9|specificity=13|heard_by=0|outcome=0|about=4,1,0,0|bears=|mood=0,18350,18350|earshot=|overheard=0|heard=61736b286167656e7420627265616b70726f6d697365286167656e743a50342070617469656e743a503020706c6163653a6174287033292074696d653a64302929|place=2|today=1|deal=-|stock=0|wants=0|purse=8|rank=76|view=0|weight=260,103|sheet=1,10,8,4,10,6,5;50,49,53,38,24,61;0,0,0,0,0,0|traits=64224,64880,16384,22282,2621|ops=11,0,5;11,0,4;4,0,0,-2
+  replay true
+  hash society 065241b34a54ddfb town b0588da5ccdba90d
+call 2 day 2 seed 3 society b7c2388eb4e54870 town b0588da5ccdba90d digest c7f60e612101674a
+call 3 day 3 seed 3 society 6af433fb4b54f72c town 7827d2744d5d298b digest 102f9696ebcdc561
+call 4 day 4 seed 3 society dbbbe725d99c28cf town 4a48433c33329d66 digest 2585f380d078c9ec
+call 5 day 5 seed 3 society 149bb2fcbc841bdf town 4a48433c33329d66 digest d7286cd603b7f977
+call 6 day 6 seed 3 society 558ec36346c12b14 town 4a48433c33329d66 digest 55e277ffdb19f812
+call 7 day 7 seed 3 society d4f0f2b1494c1644 town 4a48433c33329d66 digest ce984d6593acbd88
+call 8 day 8 seed 3 society 56a837d02ccbbfe2 town ba324d11e61a6c01 digest 3eecb65c462ba382
+call 9 day 9 seed 3
+  move vouch Warm 5>2 topic steal(agent:P5 patient:P5 thing:coins8 place:at(p3) time:d9)
+  outcome Yields ended false earshot [0,3] weight 134/64 honest false specificity 14 heard_by 2
+  reply confirm Plain steal(agent:P5 patient:P5 thing:coins8 place:at(p3) time:d9)
+  done REL person2 person5 familiarity +3 | 0>3 | -
+  done TELL person5 person2 steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9)  (known) | - | Known new false clash -
+  done BELIEVE person2 steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9) +0 | 60>60 | -
+  done RUMOUR steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9) +6 | 0>6 | -
+  done REL person2 person5 trust +3 | 0>3 | -
+  done SAY confirm plain steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9) | - | -
+  heard by 0 REL person0 person5 familiarity +1 | 0>1 | -
+  heard by 0 TELL person5 person0 steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9)  (new) | - | New new true clash -
+  heard by 0 BELIEVE person0 steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9) -15 | 70>55 | -
+  heard by 3 REL person3 person5 familiarity +1 | 3>4 | -
+  heard by 3 TELL person5 person3 steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9)  (new) | - | New new true clash -
+  own PRACTISE person5 guile | - | -
+  own PRACTISE person5 guile | - | -
+  own TENSE person5 anxiety -2 | 0>0 | -
+SIT person2 ids:me=2 actor=5 target=2 warmth:48 tension:0/0/0 standing(person5):0 toward(person5):0:0 met:0 move:vouch tone:warm levers:2,3 from:person5 to:person2 topic:steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9) heard:steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9) honest:0 outcome:yields about(person5):0/0/0 bears:steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9)@told mood:14 earshot:2 overheard:0 at:p2 d9 deal:- stock:0 wants:0 purse:26
+  REL person2 person5 familiarity +3
+  TELL person5 person2 steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9)
+  BELIEVE person2 steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9) +0
+  RUMOUR steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9) +6
+  REL person2 person5 trust +3
+  SAY confirm plain steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9)
+P1|phase=decide|me=2|actor=5|target=2|act=10|tone=1|topic=737465616c286167656e743a50352070617469656e743a5035207468696e673a636f696e733820706c6163653a6174287033292074696d653a643929|warmth=31457|tension=0,0,0|toward=0,0,0|met=0|honest=0|levers=2,3|specificity=14|heard_by=2|outcome=0|about=5,0,0,0|bears=737465616c286167656e743a50352070617469656e743a5035207468696e673a636f696e733820706c6163653a6174287033292074696d653a643929,39976,1,5,-1,1,820800,0|mood=16384,3932,8520|earshot=0,3|overheard=0|heard=737465616c286167656e743a50352070617469656e743a5035207468696e673a636f696e733820706c6163653a6174287033292074696d653a643929|place=2|today=9|deal=-|stock=0|wants=0|purse=26|rank=0|view=0|weight=134,64|sheet=6,3,4,10,9,5,2;49,53,48,28,47,24;0,0,0,0,0,0|traits=7209,53739,17039,38010,31457|ops=3,2,5,0,3;1,5,2,737465616c286167656e743a50352070617469656e743a5035207468696e673a636f696e733820706c6163653a6174287033292074696d653a643929;2,2,737465616c286167656e743a50352070617469656e743a5035207468696e673a636f696e733820706c6163653a6174287033292074696d653a643929,0;5,737465616c286167656e743a50352070617469656e743a5035207468696e673a636f696e733820706c6163653a6174287033292074696d653a643929,6;3,2,5,2,3;0,5,0,737465616c286167656e743a50352070617469656e743a5035207468696e673a636f696e733820706c6163653a6174287033292074696d653a643929
+  replay true
+SIT person0 ids:me=0 actor=5 target=2 warmth:3 tension:0/0/0 standing(person5):0 toward(person5):-1:-1 met:0 move:vouch tone:warm levers:2,3 from:person5 to:person2 topic:steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9) heard:steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9) honest:0 outcome:yields about(person5):0/0/0 mood:14 earshot:2 overheard:1 at:p2 d9 deal:- stock:0 wants:0 purse:8
+  REL person0 person5 familiarity +1
+  TELL person5 person0 steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9)
+  BELIEVE person0 steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9) -15
+P1|phase=decide|me=0|actor=5|target=2|act=10|tone=1|topic=737465616c286167656e743a50352070617469656e743a5035207468696e673a636f696e733820706c6163653a6174287033292074696d653a643929|warmth=2621|tension=0,0,0|toward=0,-1,-1|met=0|honest=0|levers=2,3|specificity=14|heard_by=2|outcome=0|about=5,0,0,0|bears=|mood=16384,3932,8520|earshot=0,3|overheard=1|heard=737465616c286167656e743a50352070617469656e743a5035207468696e673a636f696e733820706c6163653a6174287033292074696d653a643929|place=2|today=9|deal=-|stock=0|wants=0|purse=8|rank=0|view=-3|weight=134,64|sheet=1,10,8,4,10,6,5;50,49,53,38,24,61;0,2,2,2,3,1|traits=64224,64880,16384,22282,2621|ops=3,0,5,0,1;1,5,0,737465616c286167656e743a50352070617469656e743a5035207468696e673a636f696e733820706c6163653a6174287033292074696d653a643929;2,0,737465616c286167656e743a50352070617469656e743a5035207468696e673a636f696e733820706c6163653a6174287033292074696d653a643929,-15
+  replay true
+SIT person3 ids:me=3 actor=5 target=2 warmth:62 tension:0/3/0 standing(person5):0 toward(person5):0:0 met:1 move:vouch tone:warm levers:2,3 from:person5 to:person2 topic:steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9) heard:steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9) honest:0 outcome:yields about(person5):3/0/0 mood:14 earshot:2 overheard:1 at:p2 d9 deal:- stock:0 wants:0 purse:7
+  REL person3 person5 familiarity +1
+  TELL person5 person3 steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9)
+P1|phase=decide|me=3|actor=5|target=2|act=10|tone=1|topic=737465616c286167656e743a50352070617469656e743a5035207468696e673a636f696e733820706c6163653a6174287033292074696d653a643929|warmth=41287|tension=0,2621,0|toward=3,0,0|met=1|honest=0|levers=2,3|specificity=14|heard_by=2|outcome=0|about=5,3,0,0|bears=|mood=16384,3932,8520|earshot=0,3|overheard=1|heard=737465616c286167656e743a50352070617469656e743a5035207468696e673a636f696e733820706c6163653a6174287033292074696d653a643929|place=2|today=9|deal=-|stock=0|wants=0|purse=7|rank=0|view=-3|weight=134,64|sheet=5,7,5,4,1,1,4;26,43,35,22,37,34;0,0,0,2,0,0|traits=25559,59637,45219,50462,41287|ops=3,3,5,0,1;1,5,3,737465616c286167656e743a50352070617469656e743a5035207468696e673a636f696e733820706c6163653a6174287033292074696d653a643929
+  replay true
+SIT person5 ids:me=5 actor=5 target=2 warmth:48 tension:0/0/0 standing(person5):0 toward(person5):-2:-2 met:0 move:vouch tone:warm levers:2,3 from:person5 to:person2 topic:steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9) heard:steal(agent:person5 patient:person5 thing:8-coins place:at(place3) time:d9) honest:0 outcome:yields about(person5):0/0/0 mood:14 earshot:0 overheard:0 at:p2 d9 deal:- stock:0 wants:0 purse:22
+  PRACTISE person5 guile
+  PRACTISE person5 guile
+  TENSE person5 anxiety -2
+P1|phase=react:5|me=5|actor=5|target=2|act=10|tone=1|topic=737465616c286167656e743a50352070617469656e743a5035207468696e673a636f696e733820706c6163653a6174287033292074696d653a643929|warmth=32112|tension=0,0,0|toward=0,-2,-2|met=0|honest=0|levers=2,3|specificity=14|heard_by=2|outcome=0|about=5,0,0,0|bears=|mood=16384,3932,8520|earshot=|overheard=0|heard=737465616c286167656e743a50352070617469656e743a5035207468696e673a636f696e733820706c6163653a6174287033292074696d653a643929|place=2|today=9|deal=-|stock=0|wants=0|purse=22|rank=0|view=-3|weight=134,64|sheet=4,3,6,2,10,6,2;51,26,49,34,30,43;0,0,0,0,1,0|traits=13107,57671,54394,18350,32112|ops=11,5,3;11,5,3;4,5,0,-2
+  replay none
+  hash society f3961976214f7140 town c841c514a661f119
+call 10 day 10 seed 3 society e79508f3572e0bb0 town c841c514a661f119 digest bde12e4f5a28b841
+call 11 day 11 seed 3 society e72fa5e5621e0f6e town c841c514a661f119 digest 459118b258756ab2
+call 12 day 12 seed 3 society 507fcc698ca02677 town 9b3de293c1921bb8 digest 806728e1e7c12f4a
+call 13 day 13 seed 3 society bcef542120b0e99d town 9b3de293c1921bb8 digest 22d806d1d9407190
+call 14 day 14 seed 3 society ece6c051057c4ed8 town 9b3de293c1921bb8 digest c07f92f4c52feaf5
+call 15 day 15 seed 3 society e3b2266261deaa58 town 9b3de293c1921bb8 digest b5b2091441072f7b
+call 16 day 16 seed 3 society 58edc66e5c515697 town 1dc170b5f45f16fc digest 28059ec8486d5eed
+call 17 day 17 seed 3 society f499ed6919725154 town 1dc170b5f45f16fc digest e9a6c6016304395d
+call 18 day 18 seed 3 society 9c336dbe7cc504f3 town 1dc170b5f45f16fc digest 1ae9bef4ac140ebb
+call 19 day 19 seed 3
+  none
+call 20 day 20 seed 3 society fb7f586ac75de52f town aadb92ade6fa9910 digest 212b5e168c49823b
+call 21 day 21 seed 3 society e02212e4b8469055 town aadb92ade6fa9910 digest b0f7b64eab747cde
+call 22 day 22 seed 3 society 4a6957f59fc5d00e town aadb92ade6fa9910 digest c6ccfd14030afd23
+call 23 day 23 seed 3 society 63029a18f04db0f6 town aadb92ade6fa9910 digest 69c24319372e0971
+call 24 day 24 seed 3 society bb55ba42dff42f5d town e9902506583ab7a5 digest 0215eee4864f4abc
+call 25 day 25 seed 3 society 104cf3c1ec3f36ae town e9902506583ab7a5 digest 5edc5e44af3136f4
+call 26 day 26 seed 3 society 104cf3c1ec3f36ae town e9902506583ab7a5 digest 74183f6e4014966c
+call 27 day 27 seed 3 society 104cf3c1ec3f36ae town e9902506583ab7a5 digest 5c3f6a18ea641586
+call 28 day 28 seed 3 society c7622b29d17372bc town 041d126a26454406 digest bf71008c7c7882b3
+call 29 day 29 seed 3 society b4494767fea549f8 town 041d126a26454406 digest 958791ce8f824e6d
+call 30 day 30 seed 3 society e7ddb367af4e77d7 town 041d126a26454406 digest 6068dcd63c1738ac
+call 31 day 31 seed 3 society 324bdc266410fb04 town 29070139c3d5fa39 digest 43ec0f3f8765a905
+call 32 day 32 seed 3 society 4f25f1dc600abf86 town 1be3e0d3fbb53abe digest 40a1c4f7e69a699f
+call 33 day 33 seed 3 society 9595ecfd4aa40075 town 1be3e0d3fbb53abe digest b2911a0451a79b4c
+call 34 day 34 seed 3 society b1987aceefe357b8 town 1be3e0d3fbb53abe digest 690f4030c7c66aa5
+call 35 day 35 seed 3 society d34ea067e7708807 town 1be3e0d3fbb53abe digest 3a7899aa94a076df
+call 36 day 36 seed 3 society 060883111fe000a5 town 3d0b7a238e4ae50f digest 77e356ced7add8fb
+call 37 day 37 seed 3 society 9890fa53517d4c78 town a5dd84afde55700e digest fb2f419cdfc7c8a1
+call 38 day 38 seed 3 society 57481c7981a87d1f town a5dd84afde55700e digest 9cf5814b8f646ef6
+call 39 day 39 seed 3
+  move insult Plain 3>4 topic not(attack(agent:P0 patient:P3 place:at(p3) time:d1))
+  outcome Yields ended false earshot [1] weight 143/100 honest true specificity 13 heard_by 1
+  reply dismiss Firm -
+  done REL person4 person3 familiarity +3 | 3>6 | -
+  done REL person4 person3 liking -9 | -5>-14 | -
+  done TENSE person4 irritability +8 | 3>11 | -
+  done REMEMBER person4 insult(agent:person3 patient:person4 place:at(place1) time:d39) | - | -
+  done RUMOUR insult(agent:person3 patient:person4 place:at(place1) time:d39) +4 | 0>4 | -
+  done SAY dismiss firm | - | -
+  heard by 1 REL person1 person3 familiarity +1 | 6>7 | -
+  heard by 1 REMEMBER person1 feel(agent:person3 patient:person4 thing:feeling2) | - | -
+  heard by 1 REL person1 person3 liking -4 | -4>-8 | -
+  own TENSE person3 irritability +3 | 6>9 | -
+  own TENSE person3 anxiety +2 | 5>7 | -
+SIT person4 ids:me=4 actor=3 target=4 warmth:82 tension:0/3/0 standing(person3):0 toward(person3):-5:-6 met:1 move:insult tone:plain levers:-,- from:person3 to:person4 topic:not(attack(agent:person0 patient:person3 place:at(place3) time:d1)) heard:not(attack(agent:person0 patient:person3 place:at(place3) time:d1)) honest:1 outcome:yields about(person0):10/10/3 bears:breakpromise(agent:person4 patient:person0 place:at(place3) time:d0)@witnessed bears:breakpromise(agent:person0 patient:person5 place:at(place1) time:d37)@told bears:ask(thing feel(agent:person0 patient:person4))@told bears:feel(agent:person4 patient:person0 thing:feeling1)@told bears:attack(agent:person0 patient:person3 place:at(place3) time:d1)@told bears:breakpromise(agent:person0 patient:person2 place:at(place1) time:d5)@told mood:20 earshot:1 overheard:0 at:p1 d39 deal:- stock:0 wants:0 purse:8
+  REL person4 person3 familiarity +3
+  REL person4 person3 liking -9
+  TENSE person4 irritability +8
+  REMEMBER person4 insult(agent:person3 patient:person4 place:at(place1) time:d39)
+  RUMOUR insult(agent:person3 patient:person4 place:at(place1) time:d39) +4
+  SAY dismiss firm
+P1|phase=decide|me=4|actor=3|target=4|act=20|tone=0|topic=6e6f742861747461636b286167656e743a50302070617469656e743a503320706c6163653a6174287033292074696d653a64312929|warmth=54394|tension=0,2621,0|toward=3,-5,-6|met=1|honest=1|levers=-1,-1|specificity=13|heard_by=1|outcome=0|about=0,10,10,3|bears=627265616b70726f6d697365286167656e743a50342070617469656e743a503020706c6163653a6174287033292074696d653a643029,62258,2,-1,-1,0,43200,0;627265616b70726f6d697365286167656e743a50302070617469656e743a503520706c6163653a6174287031292074696d653a64333729,58982,1,0,-1,1,3240000,0;61736b287468696e67206665656c286167656e743a50302070617469656e743a50342929,45875,1,0,-1,1,734400,0;6665656c286167656e743a50342070617469656e743a5030207468696e673a6665656c696e673129,45416,1,2,-1,1,3153600,0;61747461636b286167656e743a50302070617469656e743a503320706c6163653a6174287033292074696d653a643129,36044,1,0,-1,1,129600,0;627265616b70726f6d697365286167656e743a50302070617469656e743a503220706c6163653a6174287031292074696d653a643529,32112,1,0,-1,1,475200,0|mood=2621,22282,15728|earshot=1|overheard=0|heard=6e6f742861747461636b286167656e743a50302070617469656e743a503320706c6163653a6174287033292074696d653a64312929|place=1|today=39|deal=-|stock=0|wants=0|purse=8|rank=0|view=-10|weight=143,100|sheet=1,7,4,8,10,6,6;59,49,46,30,39,32;0,0,3,0,4,1|traits=15728,38666,37355,56360,54394|ops=3,4,3,0,3;3,4,3,1,-9;4,4,1,8;6,4,696e73756c74286167656e743a50332070617469656e743a503420706c6163653a6174287031292074696d653a64333929;5,696e73756c74286167656e743a50332070617469656e743a503420706c6163653a6174287031292074696d653a64333929,4;0,27,2,-
+  replay true
+SIT person1 ids:me=1 actor=3 target=4 warmth:48 tension:0/0/0 standing(person3):0 toward(person3):-4:-4 met:1 move:insult tone:plain levers:-,- from:person3 to:person4 topic:not(attack(agent:person0 patient:person3 place:at(place3) time:d1)) heard:not(attack(agent:person0 patient:person3 place:at(place3) time:d1)) honest:1 outcome:yields about(person0):37/20/10 bears:breakpromise(agent:person1 patient:person0 place:at(place2) time:d20)@witnessed bears:steal(agent:person4 patient:person0 thing:8-coins place:at(place4) time:d25)@told bears:feel(agent:person4 patient:person0 thing:feeling1)@told mood:20 earshot:1 overheard:1 at:p1 d39 deal:- stock:0 wants:0 purse:26
+  REL person1 person3 familiarity +1
+  REMEMBER person1 feel(agent:person3 patient:person4 thing:feeling2)
+  REL person1 person3 liking -4
+P1|phase=decide|me=1|actor=3|target=4|act=20|tone=0|topic=6e6f742861747461636b286167656e743a50302070617469656e743a503320706c6163653a6174287033292074696d653a64312929|warmth=32112|tension=0,0,0|toward=6,-4,-4|met=1|honest=1|levers=-1,-1|specificity=13|heard_by=1|outcome=0|about=0,37,20,10|bears=627265616b70726f6d697365286167656e743a50312070617469656e743a503020706c6163653a6174287032292074696d653a64323029,62258,2,-1,-1,0,1771200,0;737465616c286167656e743a50342070617469656e743a5030207468696e673a636f696e733820706c6163653a6174287034292074696d653a64323529,46530,1,4,-1,1,2203200,0;6665656c286167656e743a50342070617469656e743a5030207468696e673a6665656c696e673129,45875,1,2,-1,1,3153600,0|mood=2621,22282,15728|earshot=1|overheard=1|heard=6e6f742861747461636b286167656e743a50302070617469656e743a503320706c6163653a6174287033292074696d653a64312929|place=1|today=39|deal=-|stock=0|wants=0|purse=26|rank=0|view=-10|weight=143,100|sheet=7,5,4,5,10,9,5;40,43,40,36,57,43;0,0,0,3,0,0|traits=40632,52428,7209,28180,32112|ops=3,1,3,0,1;6,1,6665656c286167656e743a50332070617469656e743a5034207468696e673a6665656c696e673229;3,1,3,1,-4
+  replay true
+SIT person3 ids:me=3 actor=3 target=4 warmth:62 tension:5/6/0 standing(person3):0 toward(person3):-7:-8 met:0 move:insult tone:plain levers:-,- from:person3 to:person4 topic:not(attack(agent:person0 patient:person3 place:at(place3) time:d1)) heard:not(attack(agent:person0 patient:person3 place:at(place3) time:d1)) honest:1 outcome:yields about(person0):11/0/0 bears:feel(agent:person0 patient:person4 thing:feeling0)@witnessed bears:ask(thing feel(agent:person0 patient:person4))@told bears:rescue(agent:person0 patient:person1 place:at(place4) time:d29)@told mood:20 earshot:0 overheard:0 at:p1 d39 deal:- stock:0 wants:0 purse:7
+  TENSE person3 irritability +3
+  TENSE person3 anxiety +2
+P1|phase=react:27|me=3|actor=3|target=4|act=20|tone=0|topic=6e6f742861747461636b286167656e743a50302070617469656e743a503320706c6163653a6174287033292074696d653a64312929|warmth=41287|tension=3277,4587,0|toward=0,-7,-8|met=0|honest=1|levers=-1,-1|specificity=13|heard_by=1|outcome=0|about=0,11,0,0|bears=6665656c286167656e743a50302070617469656e743a5034207468696e673a6665656c696e673029,62258,2,-1,-1,0,475200,0;61736b287468696e67206665656c286167656e743a50302070617469656e743a50342929,55246,1,0,-1,1,734400,0;726573637565286167656e743a50302070617469656e743a503120706c6163653a6174287034292074696d653a64323929,32112,1,0,-1,1,2548800,0|mood=2621,22282,15728|earshot=|overheard=0|heard=6e6f742861747461636b286167656e743a50302070617469656e743a503320706c6163653a6174287033292074696d653a64312929|place=1|today=39|deal=-|stock=0|wants=0|purse=7|rank=0|view=-10|weight=143,100|sheet=5,7,5,4,1,1,4;26,43,35,22,37,34;0,1,0,6,0,0|traits=25559,59637,45219,50462,41287|ops=4,3,1,3;4,3,0,2
+  replay none
+  hash society 676cb48e1e767ed9 town ba8063008abd6961
+replay tally none react heard_by!=earshot: 19
+replay tally true decide: 62
+replay tally true react: 17
+end society 676cb48e1e767ed9 minds 11ef3c04b86819fb town ba8063008abd6961 rumours 18
