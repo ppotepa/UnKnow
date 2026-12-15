@@ -21,6 +21,7 @@
 #![forbid(unsafe_code)]
 
 pub mod english;
+pub mod mcl;
 mod blur;
 mod compare;
 mod frame;

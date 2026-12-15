@@ -1,0 +1,137 @@
+//! Validity (lingua.md 7.4 and 15).
+
+use super::canon::{analyse, children};
+use super::legend::{self, Class};
+use super::*;
+
+fn good_name(s: &str) -> bool {
+    let mut it = s.chars();
+    matches!(it.next(), Some('A'..='Z'))
+        && s.len() <= 24
+        && it.all(|c| c.is_ascii_lowercase() || c == '\'')
+}
+
+fn is_prop(n: &Node) -> bool {
+    matches!(n, Node::Ev { .. } | Node::Op { .. } | Node::Nx { .. })
+}
+
+/// A header entity: no description, no `asked` here.
+fn header_ent(e: &Ent, names: usize) -> Result<(), Invalid> {
+    match e {
+        Ent::Name(k) if *k as usize >= names => Err(Invalid::NameMissing(*k)),
+        Ent::Asked => Err(Invalid::AskedOutsideAskWh),
+        Ent::Desc { .. } => Err(Invalid::DescClass(NodeId(0))),
+        _ => Ok(()),
+    }
+}
+
+pub(super) fn validate(m: &Message) -> Result<(), Invalid> {
+    if m.nodes.len() > MAX_NODES {
+        return Err(Invalid::TooMany);
+    }
+    if m.names.len() > MAX_NAMES || !m.names.iter().all(|n| good_name(n)) {
+        return Err(Invalid::BadName);
+    }
+    header_ent(&m.speaker, m.names.len())?;
+    header_ent(&m.addressee, m.names.len())?;
+    if let Source::Told(e) = &m.source {
+        header_ent(e, m.names.len())?;
+    }
+    let (depth, reached) = analyse(m)?;
+    if let Some(i) = reached.iter().position(|r| !r) {
+        return Err(Invalid::Unreached(NodeId(i as u8)));
+    }
+    if depth > MAX_DEPTH {
+        return Err(Invalid::TooDeep);
+    }
+    let mut asked = 0usize;
+    for (i, n) in m.nodes.iter().enumerate() {
+        let id = NodeId(i as u8);
+        match n {
+            Node::Ev { concept, roles, .. } => event(m, id, *concept, roles)?,
+            Node::Op { op, args } => {
+                let (lo, hi) = op.arity();
+                if args.len() < lo || args.len() > hi {
+                    return Err(Invalid::Arity(id));
+                }
+                for (j, a) in args.iter().enumerate() {
+                    let child = &m.nodes[a.0 as usize];
+                    if j == 0 && op.has_holder() {
+                        if !matches!(child, Node::En(_)) {
+                            return Err(Invalid::HolderNotEntity(*a));
+                        }
+                    } else if !is_prop(child) {
+                        return Err(Invalid::ArgumentNotProposition(*a));
+                    }
+                }
+            }
+            Node::En(e) => {
+                match e {
+                    Ent::Asked => asked += 1,
+                    Ent::Name(k) if *k as usize >= m.names.len() => return Err(Invalid::NameMissing(*k)),
+                    Ent::Desc { concept, qualities, .. } => {
+                        match legend::get(*concept) {
+                            Some(en) if en.class != Class::Event => {}
+                            _ => return Err(Invalid::DescClass(id)),
+                        }
+                        let quality = |q: &Concept| {
+                            matches!(
+                                legend::get(*q).map(|e| e.class),
+                                Some(Class::Quality | Class::Feeling | Class::Material)
+                            )
+                        };
+                        if qualities.len() > 3 || !qualities.iter().all(quality) {
+                            return Err(Invalid::QualityClass(id));
+                        }
+                    }
+                    _ => {}
+                }
+                for c in children(n) {
+                    if !matches!(m.nodes[c.0 as usize], Node::En(_)) {
+                        return Err(Invalid::HolderNotEntity(id));
+                    }
+                }
+            }
+            Node::Nu { .. } | Node::Nx { .. } => {}
+        }
+    }
+    if m.act == Act::AskWh {
+        if asked != 1 {
+            return Err(Invalid::AskedCount(asked));
+        }
+    } else if asked > 0 {
+        return Err(Invalid::AskedOutsideAskWh);
+    }
+    Ok(())
+}
+
+fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) -> Result<(), Invalid> {
+    match legend::get(concept) {
+        Some(e) if e.class == Class::Event => {}
+        _ => return Err(Invalid::DescClass(id)),
+    }
+    let sig = legend::signature(concept);
+    let words = legend::need_words(concept);
+    for (alt, word) in sig.needs.iter().zip(words) {
+        if !alt.iter().any(|r| roles.iter().any(|(have, _)| have == r)) {
+            return Err(Invalid::NeedsRole(id, word));
+        }
+    }
+    for (i, (role, child)) in roles.iter().enumerate() {
+        let allowed = matches!(role, Role::Time | Role::Place)
+            || sig.may.contains(role)
+            || sig.needs.iter().any(|alt| alt.contains(role));
+        if !allowed || roles[..i].iter().any(|(r, _)| r == role) {
+            return Err(Invalid::RoleNotAllowed(id, *role));
+        }
+        let held = &m.nodes[child.0 as usize];
+        if *role == Role::Topic {
+            if !is_prop(held) {
+                return Err(Invalid::TopicNotProposition(*child));
+            }
+        } else if matches!(held, Node::Ev { .. } | Node::Op { .. }) {
+            return Err(Invalid::PropositionInRole(id, *role));
+        }
+    }
+    Ok(())
+}

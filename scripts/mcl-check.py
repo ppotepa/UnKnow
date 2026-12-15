@@ -185,7 +185,8 @@ def spell(tree, k, num):
     n = tree[k]
     if n[0] == "Ev":
         roles = sorted(n[2], key=lambda rx: ROLES.index(rx[0]))
-        return "Ev " + n[1] + "".join(f" {r}:n{num[x]}" for r, x in roles) + "".join(" " + a for a in n[3])
+        rank = lambda a: ("t:", "a:", "m:", "neg").index(a[:2] if a != "neg" else "neg")  # lingua.md 15, item 7
+        return "Ev " + n[1] + "".join(f" {r}:n{num[x]}" for r, x in roles) + "".join(" " + a for a in sorted(n[3], key=rank))
     if n[0] == "Op": return "Op " + n[1] + "".join(f" n{num[x]}" for x in n[2])
     if n[0] == "En":
         if n[2] is None: return "En " + n[1]
