@@ -6,6 +6,11 @@ What was done in this project, newest first. Entries before the document cleanup
 
 - `scripts/merge-worker.ps1`: merges a worker's branch, stops on a conflict with the worktree and branch kept (a branch deleted beside a conflicting merge cost a recovery through MERGE_HEAD), cleans up only after a clean merge, and runs the named crates' tests printing only failures and totals.
 - `scripts/time-pair.ps1`: times two builds alternately and gives the medians and the quiet pairs' medians, since single timings on a shared machine varied by half (6.6 against 4.4 s for one build).
+## 2026-12-15 · 4L1p: the probes before the frame is deleted
+
+- `scripts/same_run.ps1` compares two builds' runs (seeds 1 to 5, 30 days, living, organic speech) on four streams with every 16-digit hash cut: the happenings and the lines said and heard (`--events PATH` of `app-headless`, which writes PATH and PATH.said and changes no hash), the chronicle and the standard output (a superset of the `gate -Measure` table). It prints the first differing row with its day. The same build twice: 20 of 20 streams equal; a scratch copy with the rest time after a quarrel changed from 3 to 4 hours: differs at the first quarrel.
+- `know/tests/order_same.rs` measures the message's order against the frame's over the 7,121 frames: the order is unrelated (the verbs come in another order, and about half of the same-verb pairs swap), so 4L1a needs an explicit tie-break wherever a choice takes the first or the last of a sorted memory. `know/tests/bench_all_held.rs` times `all_held` (ignored; run in release).
+- No game state changed: `gate -Measure -Days 10` gives the recorded state hashes.
 
 ## 2026-12-15 · `app-game` on MCL; a state is a message
 
