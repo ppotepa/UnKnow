@@ -966,6 +966,28 @@ pub const CLASSES: &[Class] = &[
             ("dungeon", "Room", &[]),
         ],
     },
+    Class {
+        name: "food noun",
+        cat: Cat::Noun,
+        concept: "Food",
+        reading: Some(EConcept::Food),
+        plain: &[
+            "porridge", "pie", "pudding", "cake", "biscuit", "pastry", "bun", "crust",
+            "crumb", "dough", "beans", "lentils", "onion", "garlic", "leek", "carrot",
+            "turnip", "cabbage", "pumpkin", "potato", "beetroot", "lettuce", "herb", "mint",
+            "thyme", "sage", "parsley", "pepper", "mustard", "vinegar", "oil", "syrup",
+            "jam", "jelly", "pickle", "nut", "almond", "walnut", "acorn", "berry",
+            "cherry", "plum", "pear", "grape", "peach", "lemon", "orange", "melon",
+            "mushroom", "chestnut", "raisin", "fig", "olive", "curd", "crumble", "custard",
+            "broth", "gravy", "sauce", "ration", "dish", "snack",
+        ],
+        own: &[
+            ("oats", "", &["oats"]),
+            ("pulses", "", &["pulses"]),
+            ("fruit", "", &["fruit"]),
+            ("vegetables", "", &["vegetables"]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
