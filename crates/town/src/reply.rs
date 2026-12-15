@@ -586,9 +586,13 @@ fn respond_one(
     let today = now.day() as u32;
     let rel = g.soc.minds.relation(me, asker);
     // A line of several sentences is read by parts: what is unclear in another sentence does not unsettle this one.
+    // The reader puts the place sought by "Where can I find the smith?" in the patient and reports the thing missing:
+    // for that question of the place, the missing thing is no gap.
+    let finds = tr.organic && reading.is_some_and(|r| answers::place::asks(r.utt.act, r.utt.content.as_ref()));
+    let missing = |m: &[lingua::english::Role]| m.is_empty() || (finds && m.iter().all(|r| *r == lingua::english::Role::Thing));
     let clear = reading.is_some_and(|r| r.confidence >= 50)
         && (!whole
-            || (heard.unknown.is_empty() && heard.unsupported.is_none() && heard.missing.is_empty() && !heard.ambiguous_ref))
+            || (heard.unknown.is_empty() && heard.unsupported.is_none() && missing(&heard.missing) && !heard.ambiguous_ref))
         && (whole
             || !reading.and_then(|r| r.utt.content.as_ref()).is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown)));
     ctx.mention(RefKind::Person(asker));

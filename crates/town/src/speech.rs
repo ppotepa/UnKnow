@@ -3674,7 +3674,7 @@ mod tests {
         let said = only(tell_host(&mut f, "Hello. How much is bread? Where is the inn?"));
         let marks = said.utter.text.matches(['.', '?', '!']).count();
         assert_eq!(marks, 3, "{said:?}");
-        assert!(said.utter.text.contains("coins") && said.utter.text.ends_with("I don't know."), "{said:?}");
+        assert!(said.utter.text.contains("coins") && said.utter.text.contains("The inn is at "), "{said:?}");
     }
 
     // --- Relations and feelings shape speech (packets 2S2, 2S3) ---
