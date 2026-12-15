@@ -652,3 +652,20 @@ fn version_is_checked() {
     assert_eq!(Message::from_bytes(&[]), Err(Error::Bytes("the bytes end too soon")));
     assert_eq!(Message::from_bytes(&[1]), Err(Error::Bytes("the bytes end too soon")));
 }
+
+#[test]
+fn tired_composes_and_reads_back() {
+    // Tired is the quality of a state ("I'm tired"), in the legend since version 2.
+    use crate::english::adapt::reading_to_mcl;
+    use crate::english::compose::Style;
+    use crate::english::constructions::{say, Who};
+    use crate::english::{Engine, LanguageContext, LanguageEngine};
+    assert_eq!(legend::concept("Tired"), Some(Concept(251)));
+    let tired = Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Tired").unwrap();
+    let sex = |_: &Ent| -> Option<bool> { None };
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &sex };
+    assert_eq!(say(&tired, &who, Style { contract: true }), Ok("I'm tired.".to_string()));
+    let analysis = Engine.analyze("I'm tired.", &LanguageContext::everything());
+    let back = analysis.readings.first().map(|r| reading_to_mcl(r).0).expect("I'm tired. has a reading");
+    assert!(back.spell().ends_with("quality:n2 | n1 En speaker | n2 En D Tired"), "{}", back.spell());
+}
