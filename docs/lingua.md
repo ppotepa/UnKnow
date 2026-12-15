@@ -323,8 +323,9 @@ note: modality: must, with the act Order because the line is a command; may, can
 
 | Part | Steps |
 |---|---|
-| Person | world id → description by trade or kind and sex → "a person" → unknown |
+| Person | speaker, addressee, a name or a world id → description by trade or kind and sex → "a person" → unknown |
 | Place | world id → description by kind of place → "a place" → unknown |
+| Animal | a kind with or without an amount ("two deer", "a deer") → "some animal" → unknown |
 | Thing | world id → kind with amount → kind → class (food, tool, goods) → unknown |
 | Time | day and hour → day → before, now or after → unknown |
 | Amount | exact → about (rounded to 5, 10, 50) → some → unknown |
