@@ -387,6 +387,19 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "farming verb",
+        cat: Cat::Verb,
+        concept: "Labour",
+        reading: Some(EConcept::WorkV),
+        plain: &[
+            "reap", "thresh", "glean", "hoe", "weed", "graft", "fertilise", "irrigate",
+            "mulch", "rake", "plough", "till", "tend", "nurture", "milk", "husk",
+            "winnow", "sift", "forage", "scythe", "bale", "stack",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
