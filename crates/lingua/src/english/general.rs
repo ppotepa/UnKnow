@@ -1588,6 +1588,20 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "trouble noun",
+        cat: Cat::Noun,
+        concept: "Trouble",
+        reading: Some(EConcept::Trouble),
+        plain: &[
+            "problem", "difficulty", "crime", "theft", "robbery", "murder", "violence", "feud",
+            "dispute", "argument", "hardship", "misfortune", "disaster", "catastrophe", "calamity", "wound",
+            "injury", "bruise", "scar", "burn", "wreck", "ruin", "defeat", "loss",
+            "punishment", "sentence",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
