@@ -1,9 +1,12 @@
 //! People: one description, drawn as a figure in the world (four facings, a walk) and as a portrait.
-//! What a person holds, wears on the head and wears on the body shows on both.
+//! Both are built from the same layers (see `layers`): skin, face, hair, clothing, armour, headwear,
+//! accessories and the item held. Each layer comes from the description, so a change of one value
+//! changes that layer on both pictures.
 
 pub mod equip;
 pub mod figure;
 pub mod head;
+pub mod layers;
 pub mod portrait;
 pub mod torso;
 
@@ -73,6 +76,14 @@ pub enum BodyWear {
     Mail,
 }
 
+/// What is worn besides the garment and armour: nothing, a belt pouch, a scarf.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Accessory {
+    Nothing,
+    Pouch,
+    Scarf,
+}
+
 /// Which way a figure faces.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Facing {
@@ -104,6 +115,7 @@ pub struct Person {
     /// Colour of a hat or hood, 0 to 7.
     pub head_color: u8,
     pub body: BodyWear,
+    pub accessory: Accessory,
 }
 
 impl Person {
@@ -130,6 +142,7 @@ impl Person {
             head: d.pick(&[HeadWear::Bare, HeadWear::Bare, HeadWear::Hat, HeadWear::Helmet, HeadWear::Hood]),
             head_color: d.below(8) as u8,
             body: if adult { d.pick(&[BodyWear::Nothing, BodyWear::Nothing, BodyWear::Jerkin, BodyWear::Mail]) } else { BodyWear::Nothing },
+            accessory: d.pick(&[Accessory::Nothing, Accessory::Nothing, Accessory::Nothing, Accessory::Pouch, Accessory::Scarf]),
         }
     }
 

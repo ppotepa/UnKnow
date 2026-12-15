@@ -1,5 +1,6 @@
 //! The garment on the upper body, shared by the figure and the portrait: cut, shade, belt,
-//! collar, buttons and whatever is worn over it (a leather jerkin, a mail shirt).
+//! collar and buttons (the clothing layer), and what is worn over it (the armour layer: a leather
+//! jerkin, a mail shirt).
 
 use super::head::View;
 use super::{BodyWear, Clothing, Person};
@@ -17,8 +18,8 @@ pub struct Region {
     pub flare: i32,
 }
 
-/// Draws the garment and what is worn over it.
-pub fn draw(pen: &mut Pen, person: &Person, r: &Region, view: View) {
+/// Draws the garment: the cut, its shade, and its belt, hem, collar and buttons.
+pub fn garment(pen: &mut Pen, person: &Person, r: &Region, view: View) {
     let (main, shade) = (person.cloth_color(), person.cloth_shade());
     let wp = pen.wpx(2 * r.hw);
     let flare = match person.clothing {
@@ -33,6 +34,11 @@ pub fn draw(pen: &mut Pen, person: &Person, r: &Region, view: View) {
         pen.cell.recolor_if(main, shade, |x, y| x >= split && y >= x0 && y < x1);
     }
     garment_details(pen, person, r, flare, wp, view);
+}
+
+/// Draws what is worn over the garment, if anything: a jerkin or a mail shirt.
+pub fn armour(pen: &mut Pen, person: &Person, r: &Region, view: View) {
+    let wp = pen.wpx(2 * r.hw);
     match person.body {
         BodyWear::Nothing => {}
         BodyWear::Jerkin => jerkin(pen, r, wp, view),
@@ -40,10 +46,11 @@ pub fn draw(pen: &mut Pen, person: &Person, r: &Region, view: View) {
     }
 }
 
-/// The silhouette: rounded shoulders on a body that widens to the hem.
+/// The silhouette: rounded shoulders on a body that widens to the hem. The garment starts at the
+/// shoulder line, not above it, so it never covers the chin or the mouth of the face layer.
 fn cut(pen: &mut Pen, r: &Region, flare: i32, col: u8) {
-    pen.ellipse(r.cx, r.y0 + r.hw / 2, r.hw, r.hw * 6 / 10 + 1, col);
-    pen.trapezoid(r.cx, r.y0 + r.hw / 3, r.hw, r.y1, r.hw + flare, col);
+    pen.ellipse(r.cx, r.y0 + r.hw * 6 / 10 + 1, r.hw, r.hw * 6 / 10 + 1, col);
+    pen.trapezoid(r.cx, r.y0 + r.hw * 6 / 10 + 1, r.hw, r.y1, r.hw + flare, col);
 }
 
 /// Belt, hem, collar and buttons, depending on the garment and on how wide it is in pixels.
@@ -64,7 +71,7 @@ fn garment_details(pen: &mut Pen, person: &Person, r: &Region, flare: i32, wp: i
         }
     }
     if view == View::Front && wp >= 8 && person.body != BodyWear::Mail {
-        pen.trapezoid(r.cx, r.y0 + r.hw / 4, (r.hw / 3).max(2), r.y0 + r.hw * 7 / 10, 0, skin);
+        pen.trapezoid(r.cx, r.y0 + r.hw / 2, (r.hw / 3).max(2), r.y0 + r.hw * 7 / 10, 0, skin);
     }
     if person.clothing == Clothing::Coat && view == View::Front && wp >= 9 {
         pen.rect(r.cx, r.y0 + r.hw / 2, r.cx + 1, r.y1, person.cloth_shade());
@@ -82,8 +89,8 @@ fn garment_details(pen: &mut Pen, person: &Person, r: &Region, flare: i32, wp: i
 /// A leather jerkin over the upper body: a lighter hide with dark straps and lacing.
 fn jerkin(pen: &mut Pen, r: &Region, wp: i32, view: View) {
     let bottom = r.y0 + (r.y1 - r.y0) * 7 / 10;
-    pen.ellipse(r.cx, r.y0 + r.hw / 2, r.hw, r.hw * 6 / 10 + 1, p::FENCE);
-    pen.trapezoid(r.cx, r.y0 + r.hw / 3, r.hw, bottom, r.hw, p::FENCE);
+    pen.ellipse(r.cx, r.y0 + r.hw * 6 / 10 + 1, r.hw, r.hw * 6 / 10 + 1, p::FENCE);
+    pen.trapezoid(r.cx, r.y0 + r.hw * 6 / 10 + 1, r.hw, bottom, r.hw, p::FENCE);
     let split = pen.x(r.cx + r.hw / 2);
     let (a, b) = (pen.y(r.y0), pen.y(bottom));
     pen.cell.recolor_if(p::FENCE, p::DOOR, |x, y| x >= split && y >= a && y < b);
@@ -104,8 +111,8 @@ fn jerkin(pen: &mut Pen, r: &Region, wp: i32, view: View) {
 /// A mail shirt: steel with a dotted pattern, bright shoulders and a dark hem.
 fn mail(pen: &mut Pen, r: &Region, wp: i32) {
     let bottom = r.y0 + (r.y1 - r.y0) * 8 / 10;
-    pen.ellipse(r.cx, r.y0 + r.hw / 2, r.hw, r.hw * 6 / 10 + 1, p::ROCK);
-    pen.trapezoid(r.cx, r.y0 + r.hw / 3, r.hw, bottom, r.hw + 1, p::ROCK);
+    pen.ellipse(r.cx, r.y0 + r.hw * 6 / 10 + 1, r.hw, r.hw * 6 / 10 + 1, p::ROCK);
+    pen.trapezoid(r.cx, r.y0 + r.hw * 6 / 10 + 1, r.hw, bottom, r.hw + 1, p::ROCK);
     let (a, b) = (pen.y(r.y0), pen.y(bottom));
     let split = pen.x(r.cx + r.hw / 2);
     pen.cell.recolor_if(p::ROCK, p::ROCK_DARK, |x, y| x >= split && y >= a && y < b);
