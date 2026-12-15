@@ -25,7 +25,7 @@ use world::{Frame, Mode, Ref, Role, Thing, When, Where};
 const KEY: usize = 31;
 
 /// One event meant. Eq and Hash go by the message's canonical bytes, Ord by the key of them.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Claim {
     msg: Message,
     view: Frame,
@@ -271,6 +271,14 @@ impl Claim {
     /// The token of version 1, for the readers of a legacy line that must write back what they read.
     pub fn encode_v1(&self) -> String {
         self.view.encode()
+    }
+}
+
+/// A claim is shown as its view, as the frame was, until the view goes (4L1h): the pins of the
+/// town print reports and requests with `{:?}`.
+impl std::fmt::Debug for Claim {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Debug::fmt(&self.view, f)
     }
 }
 

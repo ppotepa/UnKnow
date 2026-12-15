@@ -1,4 +1,12 @@
-//! An 8x8 bitmap font for ASCII 32 to 126, drawn for this project.
+//! The project's 8x8 bitmap font, drawn for this project.
+//!
+//! It covers ASCII 32 to 126, the Latin letters of ISO 8859-1 and of Latin Extended-A (accents,
+//! ł, ß, æ, ø and the like), the typographic quotes and apostrophe, two dashes and the ellipsis.
+//! Any other character draws [`BOX`], an empty box, so a character is never drawn as nothing.
+//!
+//! A glyph is [`Bits`]: [`LIFT`] rows above the cell, for accents, then the eight rows of the cell.
+//! The baseline is cell row 6 for every glyph, and cell row 7 is the descender row, where cedillas
+//! and ogoneks hang. The ASCII glyphs never use the rows above the cell.
 
 /// Turns eight seven-character rows of `#` and `.` into bytes; the rightmost column stays clear.
 const fn g(rows: [&str; 8]) -> [u8; 8] {
@@ -18,6 +26,31 @@ const fn g(rows: [&str; 8]) -> [u8; 8] {
     }
     out
 }
+
+/// One row of seven characters, as `g` reads them.
+const fn row(s: &str) -> u8 {
+    let b = s.as_bytes();
+    assert!(b.len() == 7);
+    let mut out = 0u8;
+    let mut c = 0;
+    while c < 7 {
+        if b[c] == b'#' {
+            out |= 0x80 >> c;
+        }
+        c += 1;
+    }
+    out
+}
+
+/// Rows above the cell, where an accent sits.
+pub const LIFT: usize = 2;
+
+/// A glyph: `LIFT` rows above the cell, then the eight rows of the cell; each byte is a row, most
+/// significant bit on the left.
+pub type Bits = [u8; LIFT + 8];
+
+/// What is drawn for a character the font does not cover: an empty box (U+FFFD in the text).
+pub const BOX: char = '\u{FFFD}';
 
 /// Bitmaps for ASCII 32 to 126; each byte is a row, most significant bit on the left.
 pub const GLYPHS: [[u8; 8]; 95] = [
@@ -213,6 +246,303 @@ pub const GLYPHS: [[u8; 8]; 95] = [
     g([".......", ".......", ".##..#.", "#..##..", ".......", ".......", ".......", "......."]),
 ];
 
+/// Where a mark sits: two rows above the base (the lower row touches it), or one row under the baseline.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Mark {
+    Grave,
+    Acute,
+    Circumflex,
+    Tilde,
+    Diaeresis,
+    Ring,
+    Caron,
+    Macron,
+    Breve,
+    Dot,
+    DoubleAcute,
+    Cedilla,
+    Ogonek,
+}
+
+/// The rows of a mark: two above the base, top first, and one under the baseline.
+fn mark_rows(m: Mark) -> ([u8; 2], u8) {
+    match m {
+        Mark::Grave => ([row("..#...."), row("...#...")], 0),
+        Mark::Acute => ([row("....#.."), row("...#...")], 0),
+        Mark::Circumflex => ([row("...#..."), row(".#...#.")], 0),
+        Mark::Tilde => ([row(".##..#."), row("#..##..")], 0),
+        Mark::Diaeresis => ([row("......."), row(".#...#.")], 0),
+        Mark::Ring => ([row(".##...."), row(".##....")], 0),
+        Mark::Caron => ([row(".#...#."), row("..#.#..")], 0),
+        Mark::Macron => ([row("......."), row(".#####.")], 0),
+        Mark::Breve => ([row(".#...#."), row("..###..")], 0),
+        Mark::Dot => ([row("......."), row("...#...")], 0),
+        Mark::DoubleAcute => ([row("...#.#."), row("..#.#..")], 0),
+        Mark::Cedilla => ([row("......."), row(".......")], row("...##..")),
+        Mark::Ogonek => ([row("......."), row(".......")], row("....##.")),
+    }
+}
+
+/// The letters with a mark, and the letter they are made of.
+fn composed(ch: char) -> Option<(char, Mark)> {
+    use Mark::*;
+    Some(match ch {
+        'À' => ('A', Grave),
+        'Á' => ('A', Acute),
+        'Â' => ('A', Circumflex),
+        'Ã' => ('A', Tilde),
+        'Ä' => ('A', Diaeresis),
+        'Å' => ('A', Ring),
+        'Ç' => ('C', Cedilla),
+        'È' => ('E', Grave),
+        'É' => ('E', Acute),
+        'Ê' => ('E', Circumflex),
+        'Ë' => ('E', Diaeresis),
+        'Ì' => ('I', Grave),
+        'Í' => ('I', Acute),
+        'Î' => ('I', Circumflex),
+        'Ï' => ('I', Diaeresis),
+        'Ñ' => ('N', Tilde),
+        'Ò' => ('O', Grave),
+        'Ó' => ('O', Acute),
+        'Ô' => ('O', Circumflex),
+        'Õ' => ('O', Tilde),
+        'Ö' => ('O', Diaeresis),
+        'Ù' => ('U', Grave),
+        'Ú' => ('U', Acute),
+        'Û' => ('U', Circumflex),
+        'Ü' => ('U', Diaeresis),
+        'Ý' => ('Y', Acute),
+        'à' => ('a', Grave),
+        'á' => ('a', Acute),
+        'â' => ('a', Circumflex),
+        'ã' => ('a', Tilde),
+        'ä' => ('a', Diaeresis),
+        'å' => ('a', Ring),
+        'ç' => ('c', Cedilla),
+        'è' => ('e', Grave),
+        'é' => ('e', Acute),
+        'ê' => ('e', Circumflex),
+        'ë' => ('e', Diaeresis),
+        'ì' => ('i', Grave),
+        'í' => ('i', Acute),
+        'î' => ('i', Circumflex),
+        'ï' => ('i', Diaeresis),
+        'ñ' => ('n', Tilde),
+        'ò' => ('o', Grave),
+        'ó' => ('o', Acute),
+        'ô' => ('o', Circumflex),
+        'õ' => ('o', Tilde),
+        'ö' => ('o', Diaeresis),
+        'ù' => ('u', Grave),
+        'ú' => ('u', Acute),
+        'û' => ('u', Circumflex),
+        'ü' => ('u', Diaeresis),
+        'ý' => ('y', Acute),
+        'ÿ' => ('y', Diaeresis),
+        'Ā' => ('A', Macron),
+        'ā' => ('a', Macron),
+        'Ă' => ('A', Breve),
+        'ă' => ('a', Breve),
+        'Ą' => ('A', Ogonek),
+        'ą' => ('a', Ogonek),
+        'Ć' => ('C', Acute),
+        'ć' => ('c', Acute),
+        'Ĉ' => ('C', Circumflex),
+        'ĉ' => ('c', Circumflex),
+        'Ċ' => ('C', Dot),
+        'ċ' => ('c', Dot),
+        'Č' => ('C', Caron),
+        'č' => ('c', Caron),
+        'Ď' => ('D', Caron),
+        'ď' => ('d', Caron),
+        'Ē' => ('E', Macron),
+        'ē' => ('e', Macron),
+        'Ĕ' => ('E', Breve),
+        'ĕ' => ('e', Breve),
+        'Ė' => ('E', Dot),
+        'ė' => ('e', Dot),
+        'Ę' => ('E', Ogonek),
+        'ę' => ('e', Ogonek),
+        'Ě' => ('E', Caron),
+        'ě' => ('e', Caron),
+        'Ĝ' => ('G', Circumflex),
+        'ĝ' => ('g', Circumflex),
+        'Ğ' => ('G', Breve),
+        'ğ' => ('g', Breve),
+        'Ġ' => ('G', Dot),
+        'ġ' => ('g', Dot),
+        'Ģ' => ('G', Cedilla),
+        'Ĥ' => ('H', Circumflex),
+        'ĥ' => ('h', Circumflex),
+        'Ĩ' => ('I', Tilde),
+        'ĩ' => ('i', Tilde),
+        'Ī' => ('I', Macron),
+        'ī' => ('i', Macron),
+        'Ĭ' => ('I', Breve),
+        'ĭ' => ('i', Breve),
+        'Į' => ('I', Ogonek),
+        'į' => ('i', Ogonek),
+        'İ' => ('I', Dot),
+        'Ĵ' => ('J', Circumflex),
+        'ĵ' => ('j', Circumflex),
+        'Ķ' => ('K', Cedilla),
+        'ķ' => ('k', Cedilla),
+        'Ĺ' => ('L', Acute),
+        'ĺ' => ('l', Acute),
+        'Ļ' => ('L', Cedilla),
+        'ļ' => ('l', Cedilla),
+        'Ľ' => ('L', Caron),
+        'ľ' => ('l', Caron),
+        'Ń' => ('N', Acute),
+        'ń' => ('n', Acute),
+        'Ņ' => ('N', Cedilla),
+        'ņ' => ('n', Cedilla),
+        'Ň' => ('N', Caron),
+        'ň' => ('n', Caron),
+        'Ō' => ('O', Macron),
+        'ō' => ('o', Macron),
+        'Ŏ' => ('O', Breve),
+        'ŏ' => ('o', Breve),
+        'Ő' => ('O', DoubleAcute),
+        'ő' => ('o', DoubleAcute),
+        'Ŕ' => ('R', Acute),
+        'ŕ' => ('r', Acute),
+        'Ŗ' => ('R', Cedilla),
+        'ŗ' => ('r', Cedilla),
+        'Ř' => ('R', Caron),
+        'ř' => ('r', Caron),
+        'Ś' => ('S', Acute),
+        'ś' => ('s', Acute),
+        'Ŝ' => ('S', Circumflex),
+        'ŝ' => ('s', Circumflex),
+        'Ş' => ('S', Cedilla),
+        'ş' => ('s', Cedilla),
+        'Š' => ('S', Caron),
+        'š' => ('s', Caron),
+        'Ţ' => ('T', Cedilla),
+        'ţ' => ('t', Cedilla),
+        'Ť' => ('T', Caron),
+        'ť' => ('t', Caron),
+        'Ũ' => ('U', Tilde),
+        'ũ' => ('u', Tilde),
+        'Ū' => ('U', Macron),
+        'ū' => ('u', Macron),
+        'Ŭ' => ('U', Breve),
+        'ŭ' => ('u', Breve),
+        'Ů' => ('U', Ring),
+        'ů' => ('u', Ring),
+        'Ű' => ('U', DoubleAcute),
+        'ű' => ('u', DoubleAcute),
+        'Ų' => ('U', Ogonek),
+        'ų' => ('u', Ogonek),
+        'Ŵ' => ('W', Circumflex),
+        'ŵ' => ('w', Circumflex),
+        'Ŷ' => ('Y', Circumflex),
+        'ŷ' => ('y', Circumflex),
+        'Ÿ' => ('Y', Diaeresis),
+        'Ź' => ('Z', Acute),
+        'ź' => ('z', Acute),
+        'Ż' => ('Z', Dot),
+        'ż' => ('z', Dot),
+        'Ž' => ('Z', Caron),
+        'ž' => ('z', Caron),
+        _ => return None,
+    })
+}
+
+/// Letters drawn whole, not built from a base: ligatures, struck letters, the sharp s and the
+/// typographic punctuation.
+fn hand(ch: char) -> Option<[u8; 8]> {
+    Some(match ch {
+        'Æ' => g(["..#####", ".#.#...", "#..#...", "#####..", "#..#...", "#..#...", "#######", "......."]),
+        'æ' => g([".......", ".......", ".#####.", "....#..", ".######", "#...#..", ".#####.", "......."]),
+        'Œ' => g([".#####.", "#.....#", "#..#..#", "#..#..#", "#..#..#", "#.....#", ".#####.", "......."]),
+        'œ' => g([".......", ".......", ".#####.", "#...#..", "#.####.", "#...#..", ".#####.", "......."]),
+        'Ð' => g(["#####..", "#....#.", "#.....#", "######.", "#.....#", "#....#.", "#####..", "......."]),
+        'ð' => g([".#..#..", "..##...", ".#####.", "#....#.", "#....#.", "#....#.", ".####..", "......."]),
+        'Þ' => g(["#......", "#......", "######.", "#.....#", "#.....#", "######.", "#......", "......."]),
+        'þ' => g(["#......", "#......", "#.###..", "##...#.", "#....#.", "##...#.", "#.###..", "#......"]),
+        'ß' => g(["..##...", ".#..#..", ".#..#..", ".#.#...", ".##.#..", ".#..#..", ".#.#...", "......."]),
+        'Ø' => g([".#####.", "#.....#", "#...#.#", "#..#..#", "#.#...#", "#.....#", ".#####.", "......."]),
+        'ø' => g([".......", ".......", ".####..", "#...##.", "#..#.#.", "#.#..#.", ".####..", "......."]),
+        'Ł' => g(["#......", "#......", "##.....", "#.#....", "##.....", "#......", "#######", "......."]),
+        'ł' => g(["..##...", "..#....", ".##....", "..#....", "..#....", "..#....", "..##.#.", "......."]),
+        'Đ' => g(["#####..", "#....#.", "##...#.", "#####..", "##...#.", "#....#.", "#####..", "......."]),
+        'đ' => g([".....#.", ".....#.", ".###.#.", "##..##.", "#....#.", "##..##.", ".###.#.", "......."]),
+        'Ħ' => g(["#.....#", "#.....#", "#######", "#######", "#.....#", "#.....#", "#.....#", "......."]),
+        'ħ' => g(["#......", "#......", "#.###..", "#######", "#....#.", "#....#.", "#....#.", "......."]),
+        'Ŧ' => g(["#######", "...#...", "#######", "...#...", "...#...", "...#...", "...#...", "......."]),
+        'ŧ' => g([".#.....", "#####..", ".#.....", "####...", ".#.....", ".#...#.", "..###..", "......."]),
+        'ı' => g([".......", ".......", "..##...", "...#...", "...#...", "...#...", "..###..", "......."]),
+        'Ŀ' => g(["#......", "#......", "#......", "#.##...", "#.##...", "#......", "#######", "......."]),
+        'ŀ' => g(["..##...", "...#...", "...#...", "..##...", "..##...", "...#...", "....##.", "......."]),
+        '\u{2018}' => g(["..##...", "..##...", ".#.....", ".......", ".......", ".......", ".......", "......."]),
+        '\u{2019}' => g(["...##..", "...##..", "..#....", ".......", ".......", ".......", ".......", "......."]),
+        '\u{201A}' => g([".......", ".......", ".......", ".......", "...##..", "...##..", "..#....", "......."]),
+        '\u{201C}' => g([".##.##.", ".##.##.", "#...#..", ".......", ".......", ".......", ".......", "......."]),
+        '\u{201D}' => g(["##.##..", "##.##..", "..#....", ".......", ".......", ".......", ".......", "......."]),
+        '\u{201E}' => g([".......", ".......", ".......", ".......", ".##.##.", ".##.##.", "#...#..", "......."]),
+        '«' => g([".......", "..#.#..", ".#.#...", "#.#....", ".#.#...", "..#.#..", ".......", "......."]),
+        '»' => g([".......", ".#.#...", "..#.#..", "...#.#.", "..#.#..", ".#.#...", ".......", "......."]),
+        '¡' => g([".......", "...#...", ".......", "...#...", "...#...", "...#...", "...#...", "......."]),
+        '¿' => g([".......", "...#...", ".......", "...#...", "..##...", ".#.....", ".#....#", "..####."]),
+        '\u{2013}' => g([".......", ".......", ".......", "#####..", ".......", ".......", ".......", "......."]),
+        '\u{2014}' => g([".......", ".......", ".......", "#######", ".......", ".......", ".......", "......."]),
+        '\u{2026}' => g([".......", ".......", ".......", ".......", ".......", ".......", "#.#.#..", "......."]),
+        _ => return None,
+    })
+}
+
+/// The ranges of code points beyond ASCII that the font draws (see `covers`).
+const RANGES: [(u32, u32); 5] = [(0xA0, 0xFF), (0x100, 0x17F), (0x2013, 0x2014), (0x2018, 0x201E), (0x2026, 0x2026)];
+
+/// Whether the font draws `ch` as itself: printable ASCII, or a letter or mark it has.
+pub fn covers(ch: char) -> bool {
+    (' '..='~').contains(&ch) || hand(ch).is_some() || composed(ch).is_some()
+}
+
+/// Every character beyond ASCII that the font draws, in code-point order.
+pub fn extra_chars() -> impl Iterator<Item = char> {
+    RANGES.iter().flat_map(|&(a, b)| a..=b).filter_map(char::from_u32).filter(|&c| covers(c))
+}
+
+/// The bitmap of `ch`. A character the font does not cover is drawn as [`BOX`].
+pub fn bits(ch: char) -> Bits {
+    let mut out = [0u8; LIFT + 8];
+    if (' '..='~').contains(&ch) {
+        out[LIFT..].copy_from_slice(&GLYPHS[ch as usize - 32]);
+        return out;
+    }
+    if let Some(cell) = hand(ch) {
+        out[LIFT..].copy_from_slice(&cell);
+        return out;
+    }
+    if let Some((base, mark)) = composed(ch) {
+        out[LIFT..].copy_from_slice(&GLYPHS[base as usize - 32]);
+        let (above, below) = mark_rows(mark);
+        // Lowercase letters without ascenders keep the rows above the cell free: their marks sit
+        // in cell rows 0 and 1. Every other base has a stem or dot there, so its marks sit above.
+        let at = if matches!(base, 'a' | 'c' | 'e' | 'g' | 'm' | 'n' | 'o' | 'r' | 's' | 'u' | 'v' | 'w' | 'x' | 'y' | 'z') {
+            LIFT
+        } else {
+            0
+        };
+        out[at] |= above[0];
+        out[at + 1] |= above[1];
+        out[LIFT + 7] |= below;
+        return out;
+    }
+    box_glyph(&mut out);
+    out
+}
+
+/// The box drawn for a character the font does not cover: an outline of the cell.
+fn box_glyph(out: &mut Bits) {
+    let cell = g(["#######", "#.....#", "#.....#", "#.....#", "#.....#", "#.....#", "#######", "......."]);
+    out[LIFT..].copy_from_slice(&cell);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -256,6 +586,79 @@ mod tests {
             assert!(glyph.iter().any(|&r| r != 0), "glyph {a} is empty");
             for (b, other) in GLYPHS.iter().enumerate().skip(a + 1) {
                 assert_ne!(glyph, other, "glyphs {a} and {b} are identical");
+            }
+        }
+    }
+
+    /// FNV-1a over the ASCII table as it was drawn before the Latin letters were added.
+    const ASCII_HASH: u64 = 0x6db3_9ac8_8171_852d;
+
+    #[test]
+    fn ascii_pixels_unchanged() {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        for glyph in GLYPHS.iter() {
+            for &b in glyph {
+                h ^= b as u64;
+                h = h.wrapping_mul(0x100_0000_01b3);
+            }
+        }
+        assert_eq!(h, ASCII_HASH, "the ASCII glyphs changed");
+        for ch in ' '..='~' {
+            let b = bits(ch);
+            assert_eq!(&b[..LIFT], &[0, 0], "{ch:?} draws above the cell");
+            assert_eq!(&b[LIFT..], &GLYPHS[ch as usize - 32], "{ch:?} differs from its table entry");
+        }
+    }
+
+    #[test]
+    fn latin_letters_draw() {
+        let letters = "ÀÉÎÕÜßàéîõüæøåçñýÿŁłĄąĆćĘęŃńŚśŹźŻżŽžŐőŰűĞğİıŒœ";
+        for ch in letters.chars() {
+            assert!(covers(ch), "{ch:?} is not covered");
+            let b = bits(ch);
+            assert!(b.iter().any(|&r| r != 0), "{ch:?} is empty");
+            assert_ne!(b, bits(BOX), "{ch:?} draws as the box");
+            for &r in &b {
+                assert_eq!(r & 1, 0, "{ch:?} touches the right column");
+            }
+        }
+        // An accent is drawn above the letter, and a hook under it.
+        assert!(bits('É')[..LIFT].iter().any(|&r| r != 0), "the acute of É is missing");
+        assert!(bits('Ą')[LIFT + 7] != 0, "the ogonek of Ą is missing");
+        assert!(bits('ł')[LIFT..].iter().zip(bits('l')[LIFT..].iter()).any(|(a, b)| a != b), "ł is l");
+        // Extra characters are the ones the font covers, and they are all drawn.
+        assert!(extra_chars().count() > 150, "only {} extra characters", extra_chars().count());
+        assert!(extra_chars().all(|c| covers(c) && bits(c) != bits(BOX)));
+    }
+
+    #[test]
+    fn typographic_marks_draw() {
+        for ch in ['\u{2018}', '\u{2019}', '\u{201C}', '\u{201D}', '\u{201A}', '\u{201E}', '\u{2013}', '\u{2014}', '\u{2026}', '«', '»', '¡', '¿'] {
+            assert!(covers(ch), "{ch:?} is not covered");
+            assert_ne!(bits(ch), bits(BOX), "{ch:?} draws as the box");
+        }
+        assert_ne!(bits('\u{2019}'), bits('\''), "the curly apostrophe is the straight one");
+    }
+
+    #[test]
+    fn an_unknown_character_draws_a_box() {
+        for ch in ['€', '😀', '中', '\u{200B}', '\u{00A0}', '•', '\u{FFFD}', '©'] {
+            assert!(!covers(ch), "{ch:?} is covered");
+            assert_eq!(bits(ch), bits(BOX), "{ch:?} does not draw as the box");
+        }
+        let b = bits(BOX);
+        assert_eq!(b[LIFT], 0xFE, "the top of the box");
+        assert_eq!(b[LIFT + 7], 0, "the cell's last row is clear");
+        assert!(b[LIFT..LIFT + 7].iter().any(|&r| r != 0));
+    }
+
+    #[test]
+    fn no_two_covered_glyphs_are_identical() {
+        let all: Vec<char> = (' '..='~').chain(extra_chars()).chain(std::iter::once(BOX)).collect();
+        let mut seen = std::collections::HashMap::new();
+        for ch in all {
+            if let Some(other) = seen.insert(bits(ch), ch) {
+                panic!("{ch:?} and {other:?} draw the same");
             }
         }
     }

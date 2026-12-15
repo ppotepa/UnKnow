@@ -5,7 +5,6 @@ use crate::game::Game;
 use crate::known::How;
 use chronicle::Kind;
 use kernel::{EventId, GameTime, Hash64, PersonId, PlaceId};
-use overmind::claim_of;
 use platform::Key;
 use town::demo::{Clock, Phase, Span};
 use town::household::{Route, Winter, RENT};
@@ -40,7 +39,7 @@ impl Session {
         if let Some(s) = &self.shift { s.hash_into(h); }
         self.beds.hash_into(h);
         h.i32(self.square.x).i32(self.square.y).u8(self.case.is_some() as u8);
-        if let Some(case) = self.case { case.hash_into(h); }
+        if let Some(case) = &self.case { case.hash_into(h); }
         h.u64(self.cursor.map_or(u64::MAX, |i| i as u64));
         h.u8(self.reviewed.map_or(2, u8::from));
         for s in [&self.reply, &self.dinner] { h.u64(s.len() as u64).bytes(s.as_bytes()); }
@@ -78,7 +77,7 @@ impl Game {
         let reports = self.life.take();
         self.write_town(&reports);
         for who in [beds.host(Route::Bread), beds.host(Route::Rent), beds.host(Route::Promise),
-                     case.map(|c| c.worker), case.map(|c| c.witness)].into_iter().flatten() {
+                     case.as_ref().map(|c| c.worker), case.as_ref().map(|c| c.witness)].into_iter().flatten() {
             self.known.hear_name(who, How::Board, self.sim.now().day() as u32);
         }
         self.winter = Some(Session { clock, square, beds, case, cursor: Some(0), reviewed: None,
@@ -124,7 +123,7 @@ impl Game {
     }
 
     fn willing(&self, w: &Session) -> bool {
-        w.reviewed == Some(true) && w.case.is_some_and(|c| c.persuaded(&self.sim, &self.soc.minds)
+        w.reviewed == Some(true) && w.case.as_ref().is_some_and(|c| c.persuaded(&self.sim, &self.soc.minds)
             && self.soc.goods[c.worker.index()].count(Item::Bread) > 0)
     }
 
@@ -147,7 +146,7 @@ impl Game {
             return rows;
         }
         if self.at_register() {
-            if let Some(case) = w.case.filter(|c| c.signed(&self.soc.minds)) {
+            if let Some(case) = w.case.clone().filter(|c| c.signed(&self.soc.minds)) {
                 if !case.has_count(&self.soc.minds) {
                     rows.push(("Ask", format!("Check the stock count signed by {}", self.winter_name(case.witness))));
                 } else if w.reviewed.is_none() {
@@ -226,7 +225,7 @@ impl Game {
         let now = self.sim.now();
         let Some(w) = &self.winter else { return };
         let clock = w.clock;
-        let case = w.case;
+        let case = w.case.clone();
         let willing = self.willing(w);
         let w = self.winter.as_mut().unwrap();
         w.cursor = Some(0);
@@ -424,7 +423,7 @@ impl Game {
         let now = self.sim.now();
         let who = a.who;
         let here = self.with_player(who) && self.tile_of(who).steps_to(self.player_tile()) <= 2;
-        let subject = claim_of(&a.subject);
+        let subject = a.subject.clone();
         let accept = yes && here && now < a.until && self.soc.minds.held(who, &subject).is_some();
         let w = self.winter.as_mut().unwrap();
         w.approaches.resolve(who, now, accept);
@@ -458,7 +457,7 @@ impl Game {
             Some(Route::Rent) => format!("{table} counts the rent and breaks the household loaf. Your blue bowl is by the fire."),
             _ => format!("{table} breaks the loaf you brought. Half comes back to you beside your chipped blue bowl."),
         };
-        if let Some(case) = w.case.filter(|c| c.can_credit(host, &self.soc.minds)) {
+        if let Some(case) = w.case.as_ref().filter(|c| c.can_credit(host, &self.soc.minds)) {
             words.push_str(&format!(" '{0} wrote to me. You were the one who cleared up that business with the bread.'", self.winter_name_start(case.worker)));
         }
         words
@@ -477,7 +476,7 @@ mod tests {
         g.open_winter(Span::Week, false);
         let w = g.winter.as_ref().unwrap();
         let named: Vec<PersonId> = [w.beds.host(Route::Bread), w.beds.host(Route::Rent), w.beds.host(Route::Promise),
-            w.case.map(|c| c.worker), w.case.map(|c| c.witness)].into_iter().flatten().collect();
+            w.case.as_ref().map(|c| c.worker), w.case.as_ref().map(|c| c.witness)].into_iter().flatten().collect();
         assert!(!named.is_empty());
         // After reading the register the names on it are learnt from the board.
         for &who in &named {

@@ -16,18 +16,18 @@ lines 120
 014 intro "I'm new here, I arrived this morning." -> [Clarify] Sorry, what do you mean?
 015 intro "Where are you from?" -> [Clarify Clarify] What do you mean? / Hm?
 016 intro "What do you do for a living?" -> [Clarify] Come again?
-017 intro "How long have you lived in this town?" -> [Clarify] I didn't catch that.
-018 intro "Do you have a family?" -> [Clarify] What do you mean?
-019 intro "I come from a village in the north." -> [Clarify] Come again?
+017 intro "How long have you lived in this town?" -> [Refuse] I won't say.
+018 intro "Do you have a family?" -> [Refuse] I won't say.
+019 intro "I come from a village in the north." -> [Clarify] What do you mean?
 020 intro "I used to be a carpenter before I came here." -> [Clarify] Sorry, what do you mean?
 021 intro "Do you remember my name?" -> [Clarify] Come again?
 022 intro "Who is the man in red?" -> [Clarify] I didn't catch that.
 023 intro "Do you know the baker?" -> [Assert] I don't know the baker.
 024 place "Where am I?" -> [Assert] You are at The Mossy Plow.
-025 place "What is this place called?" -> [Clarify] Say that again?
+025 place "What is this place called?" -> [Assert] The place is The Mossy Plow.
 026 place "Where can I find the smith?" -> [Clarify] Sorry?
 027 place "How do I get to the well?" -> [Clarify] Sorry, what do you mean?
-028 place "Is there a shop nearby?" -> [Clarify] What is a nearby?
+028 place "Is there a shop nearby?" -> [Assert] The shop is a short walk.
 029 place "Where could I sleep tonight?" -> [Offer] You can sleep at The Mossy Plow.
 030 place "Could you tell me where the nearest farm is?" -> [Clarify] Sorry, what do you mean?
 031 place "Who runs this inn?" -> [Clarify] I didn't catch that.
@@ -49,8 +49,8 @@ lines 120
 047 trade "Here you are." -> [Accept] Here you are.
 048 work "I'm looking for work." -> [Accept] Yes of course. Could you ask Hera Jorlley, please?
 049 work "Is there anything I could help you with?" -> [Clarify] Sorry, what do you mean?
-050 work "Do you know anyone who needs a hand?" -> [Clarify] I don't follow.
-051 work "I can chop wood if you need some." -> [Clarify] I didn't catch that.
+050 work "Do you know anyone who needs a hand?" -> [Assert] I don't know.
+051 work "I can chop wood if you need some." -> [Clarify] Sorry, what do you mean?
 052 work "How much would you pay me for a day's work?" -> [Assert] I don't know.
 053 work "Could I borrow an axe?" -> [Assert] I don't have axes.
 054 work "I'll bring it back tomorrow, I promise." -> [Clarify] Sorry, what do you mean?
@@ -66,12 +66,12 @@ lines 120
 064 news "Is it safe here at night?" -> [Clarify] Sorry, what do you mean?
 065 news "I heard there was some trouble at the farm." -> [Clarify] What is a trouble?
 066 news "Do people here get along with each other?" -> [Clarify] Sorry, what do you mean?
-067 news "What are people talking about these days?" -> [Clarify] I didn't catch that.
+067 news "What are people talking about these days?" -> [Assert] I don't know.
 068 news "Is winter hard here?" -> [Clarify] Hm?
 069 news "Do you like living here?" -> [Clarify] Sorry, what do you mean?
 070 news "Who should I talk to if I want to settle here?" -> [Clarify] I didn't catch that.
-071 news "What is on the notice board?" -> [Clarify] Come again?
-072 grammarB2 "I have been walking since dawn." -> [Clarify] Come again?
+071 news "What is on the notice board?" -> [Assert] I don't know.
+072 grammarB2 "I have been walking since dawn." -> [Clarify] Sorry, what do you mean?
 073 grammarB2 "I was told that the inn serves hot meals." -> [Clarify] I don't follow.
 074 grammarB2 "If I had more money, I would rent a room." -> [Clarify] I didn't catch that.
 075 grammarB2 "If it rains tomorrow, I will stay here." -> [Clarify] Say that again?

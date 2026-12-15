@@ -105,7 +105,7 @@ fn a_board_name_and_two_seen_faces_stay_separate_until_introduced() {
         id: u32::MAX,
         section: town::Section::News,
         source: town::Source::Warning(0),
-        claim: Some(Frame::new(Verb::Attack).agent(Ref::Person(a)).patient(Ref::Someone)),
+        claim: Some(know::claim::Claim::from_frame(&Frame::new(Verb::Attack).agent(Ref::Person(a)).patient(Ref::Someone))),
         text: "A warning from the town.".into(),
         read: false,
         author: None,

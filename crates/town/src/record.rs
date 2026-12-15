@@ -3,17 +3,17 @@
 
 use know::claim::Claim;
 use kernel::{PersonId, PlaceId};
-use world::{Frame, Verb};
+use crate::claims::gives;
 use crate::{Choice, Drive, Intent, Vector, Weighing, Will};
 
-/// The token of a frame: wrapped once as a claim here, at the door, and written as the claim's token.
-fn token(f: &Frame) -> String {
-    Claim::from_frame(f).encode()
+/// The token of a claim.
+fn token(c: &Claim) -> String {
+    c.encode()
 }
 
-/// The frame a token holds, read as a claim: its view.
-fn frame_of(t: &str) -> Option<Frame> {
-    Claim::decode(t).map(|c| *c.view())
+/// The claim a token holds.
+fn claim_of(t: &str) -> Option<Claim> {
+    Claim::decode(t)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,15 +27,15 @@ fn list<T: ToString>(values: &[T]) -> String {
     values.iter().map(ToString::to_string).collect::<Vec<_>>().join(",")
 }
 
-fn intent(i: Intent) -> String {
+fn intent(i: &Intent) -> String {
     match i {
-        Intent::Tell { to, claim } => format!("0,{},{}", to.0, token(&claim)),
-        Intent::Warn { claim } => format!("1,{}", token(&claim)),
+        Intent::Tell { to, claim } => format!("0,{},{}", to.0, token(claim)),
+        Intent::Warn { claim } => format!("1,{}", token(claim)),
         Intent::Avoid { place, until } => format!("2,{},{}", place.0, until),
-        Intent::Ask { of, claim } => format!("3,{},{}", of.0, token(&claim)),
-        Intent::Post { claim } => format!("4,{}", token(&claim)),
-        Intent::Request { want, reward } => format!("5,{},{}", reward, token(&want)),
-        Intent::Offer { to, thing } => format!("6,{},{}", to.0, token(&Frame::new(Verb::Give).thing(thing))),
+        Intent::Ask { of, claim } => format!("3,{},{}", of.0, token(claim)),
+        Intent::Post { claim } => format!("4,{}", token(claim)),
+        Intent::Request { want, reward } => format!("5,{},{}", reward, token(want)),
+        Intent::Offer { to, thing } => format!("6,{},{}", to.0, token(&gives(*thing))),
         Intent::Nothing => "7".to_string(),
     }
 }
@@ -49,13 +49,13 @@ fn array<T: std::str::FromStr, const N: usize>(s: &str) -> Option<[T; N]> {
 fn read_intent(s: &str) -> Option<Intent> {
     let p: Vec<_> = s.split(',').collect();
     Some(match p.as_slice() {
-        ["0", to, claim] => Intent::Tell { to: PersonId(number(to)?), claim: frame_of(claim)? },
-        ["1", claim] => Intent::Warn { claim: frame_of(claim)? },
+        ["0", to, claim] => Intent::Tell { to: PersonId(number(to)?), claim: claim_of(claim)? },
+        ["1", claim] => Intent::Warn { claim: claim_of(claim)? },
         ["2", place, until] => Intent::Avoid { place: PlaceId(number(place)?), until: number(until)? },
-        ["3", of, claim] => Intent::Ask { of: PersonId(number(of)?), claim: frame_of(claim)? },
-        ["4", claim] => Intent::Post { claim: frame_of(claim)? },
-        ["5", reward, want] => Intent::Request { reward: number(reward)?, want: frame_of(want)? },
-        ["6", to, thing] => Intent::Offer { to: PersonId(number(to)?), thing: frame_of(thing)?.thing },
+        ["3", of, claim] => Intent::Ask { of: PersonId(number(of)?), claim: claim_of(claim)? },
+        ["4", claim] => Intent::Post { claim: claim_of(claim)? },
+        ["5", reward, want] => Intent::Request { reward: number(reward)?, want: claim_of(want)? },
+        ["6", to, thing] => Intent::Offer { to: PersonId(number(to)?), thing: claim_of(thing)?.view().thing },
         ["7"] => Intent::Nothing,
         _ => return None,
     })
@@ -64,9 +64,9 @@ fn read_intent(s: &str) -> Option<Intent> {
 impl ChoiceRecord {
     pub fn encode(&self) -> String {
         let w = &self.weighing;
-        let options = w.options.iter().map(|&i| intent(i)).collect::<Vec<_>>().join(";");
-        let choices = self.choices.iter().map(|c| format!("{},{},{}", c.score, c.drive as u8, intent(c.intent))).collect::<Vec<_>>().join(";");
-        format!("TOWN-CHOICE-2|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", self.policy, w.who.0, token(&w.frame), list(&w.press), list(&w.pressure), list(&w.vector.weight), list(&w.vector.bias), u8::from(w.own), w.roll, options, choices)
+        let options = w.options.iter().map(intent).collect::<Vec<_>>().join(";");
+        let choices = self.choices.iter().map(|c| format!("{},{},{}", c.score, c.drive as u8, intent(&c.intent))).collect::<Vec<_>>().join(";");
+        format!("TOWN-CHOICE-2|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", self.policy, w.who.0, token(&w.claim), list(&w.press), list(&w.pressure), list(&w.vector.weight), list(&w.vector.bias), u8::from(w.own), w.roll, options, choices)
     }
 
     pub fn decode(line: &str) -> Result<Self, String> {
@@ -77,7 +77,7 @@ impl ChoiceRecord {
         let p: Vec<_> = line.split('|').collect();
         // Version 2 (4L1a) holds claims as the message's text in hex; version 1 held the frame's
         // token, which `Claim::decode` still reads, and the row re-encodes as version 2.
-        let [tag @ ("TOWN-CHOICE-1" | "TOWN-CHOICE-2"), policy, who, frame, press, pressure, weight, bias, own, roll, options, choices] = p.as_slice() else { return None };
+        let [tag @ ("TOWN-CHOICE-1" | "TOWN-CHOICE-2"), policy, who, claim, press, pressure, weight, bias, own, roll, options, choices] = p.as_slice() else { return None };
         let _ = tag;
         if policy.is_empty() || !policy.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') { return None; }
         let options = if options.is_empty() { Vec::new() } else { options.split(';').map(read_intent).collect::<Option<Vec<_>>>()? };
@@ -90,7 +90,7 @@ impl ChoiceRecord {
             }).collect::<Option<Vec<_>>>()?
         };
         let own = match *own { "0" => false, "1" => true, _ => return None };
-        let weighing = Weighing { who: PersonId(number(who)?), frame: frame_of(frame)?, press: array(press)?, pressure: array(pressure)?, vector: Vector { weight: array(weight)?, bias: array(bias)? }, own, roll: number(roll)?, options };
+        let weighing = Weighing { who: PersonId(number(who)?), claim: claim_of(claim)?, press: array(press)?, pressure: array(pressure)?, vector: Vector { weight: array(weight)?, bias: array(bias)? }, own, roll: number(roll)?, options };
         Some(Self { policy: policy.to_string(), weighing, choices })
     }
 
@@ -109,14 +109,14 @@ mod tests {
 
     #[test]
     fn every_intent_and_complete_weighing_round_trip_and_replay() {
-        let frame = Frame::new(Verb::Give).agent(Ref::Person(PersonId(77))).patient(Ref::Beast(3)).thing(Thing::Coins(65535)).on(When::About(65535)).mode(Mode::Asks(Role::Place));
+        let frame = Claim::from_frame(&world::Frame::new(world::Verb::Give).agent(Ref::Person(PersonId(77))).patient(Ref::Beast(3)).thing(Thing::Coins(65535)).on(When::About(65535)).mode(Mode::Asks(Role::Place)));
         let options = vec![
-            Intent::Tell { to: PersonId(8), claim: frame }, Intent::Warn { claim: frame },
-            Intent::Avoid { place: PlaceId(2), until: u32::MAX }, Intent::Ask { of: PersonId(7), claim: frame },
-            Intent::Post { claim: frame }, Intent::Request { want: frame, reward: u16::MAX },
+            Intent::Tell { to: PersonId(8), claim: frame.clone() }, Intent::Warn { claim: frame.clone() },
+            Intent::Avoid { place: PlaceId(2), until: u32::MAX }, Intent::Ask { of: PersonId(7), claim: frame.clone() },
+            Intent::Post { claim: frame.clone() }, Intent::Request { want: frame.clone(), reward: u16::MAX },
             Intent::Offer { to: PersonId(42), thing: Thing::Feeling(255) }, Intent::Nothing,
         ];
-        let weighing = Weighing { who: PersonId(123), frame, press: [0, 100, 1, 25, 99], pressure: [100, 0, 42, 17, 81], vector: Vector { weight: [1, 2, 3, 4, 5], bias: [-10; KINDS] }, options, own: true, roll: u64::MAX };
+        let weighing = Weighing { who: PersonId(123), claim: frame, press: [0, 100, 1, 25, 99], pressure: [100, 0, 42, 17, 81], vector: Vector { weight: [1, 2, 3, 4, 5], bias: [-10; KINDS] }, options, own: true, roll: u64::MAX };
         let mut rules = Rules;
         let record = ChoiceRecord { policy: "town-rules-1".into(), choices: rules.choose(&weighing), weighing };
         let line = record.encode();
@@ -130,7 +130,7 @@ mod tests {
         assert!(ChoiceRecord::decode(&line.replace("TOWN-CHOICE-2", "TOWN-CHOICE-3")).is_err());
         assert!(ChoiceRecord::decode(&(line.clone() + "|extra")).is_err());
         assert!(ChoiceRecord::decode(&line.replace("|1|18446744073709551615|", "|2|18446744073709551615|")).is_err());
-        for i in &record.weighing.options { assert_eq!(read_intent(&intent(*i)), Some(*i)); }
+        for i in &record.weighing.options { assert_eq!(read_intent(&intent(i)), Some(i.clone())); }
     }
 
     /// A line `main` wrote with the encoder before 3S4b (a constant: the frames' tokens of version 1).

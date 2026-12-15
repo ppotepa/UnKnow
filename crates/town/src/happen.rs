@@ -6,23 +6,15 @@ use kernel::{draw, stream, EventId, PersonId};
 use know::claim::Claim;
 use know::Onlooker;
 use overmind::Op;
-use sim::{Happening, Sim, Timed};
-use world::{Attribute, Deed, Frame, Pos, Ref, Verb, When, Where};
+use sim::{Happening, Timed};
+use world::{Attribute, Deed, Pos};
 
-use crate::board::nearest_place;
 use crate::claims::attack_claim;
 use crate::report::{Cause, What};
 use crate::{Ctx, Life, Step};
 
 /// How far, in steps, people see an attack.
 const SEEN_FROM: u32 = 8;
-
-/// The frame of a beast's attack on a person at a tile on a day: near the
-/// place whose door is nearest the tile.
-pub fn attack_frame(sim: &Sim, beast: u8, who: PersonId, at: Pos, day: u32) -> Frame {
-    let place = nearest_place(sim.world(), at, None);
-    Frame::new(Verb::Attack).agent(Ref::Beast(beast)).patient(Ref::Person(who)).at(Where::Near(place)).on(When::Day(day))
-}
 
 impl Life {
     /// What the town makes of one happening the simulation drained; `event`
@@ -61,16 +53,16 @@ impl Life {
                 };
                 if choice.is_none() {
                     let cause = Cause::event(event);
-                    if !self.recall(a, b, cause, cx) {
+                    if !self.recall(a, b, cause.clone(), cx) {
                         self.recall(b, a, cause, cx);
                     }
                 }
                 choice.map(|(from, to, frame)| {
                     speaker = Some(from);
-                    if self.begin_public_telling(from, to, frame, Cause::event(event), cx) {
+                    if self.begin_public_telling(from, to, &frame, Cause::event(event), cx) {
                         frame
                     } else {
-                        self.tell(from, to, frame, Cause::event(event), cx).1
+                        self.tell(from, to, &frame, Cause::event(event), cx).1
                     }
                 })
             }
@@ -91,30 +83,30 @@ impl Life {
     fn attacked(&mut self, who: PersonId, beast: u8, at: Pos, hurt: u8, event: Option<EventId>, cx: &mut Ctx) {
         let now = cx.sim.now();
         let claim = attack_claim(cx.sim, beast, who, at, now.day() as u32);
-        let frame = *claim.view();
-        let deed = Deed { frame, at };
+        let deed = Deed { frame: *claim.view(), at };
         let onlookers = self.onlookers(who, at, cx);
         let dark = !(6..21).contains(&now.hour());
         let w = cx.soc.minds.witness_held(&deed, &onlookers, dark, self.seed, now);
         let cause = Cause::event(event);
         let place = self.place_of(who, cx.sim);
-        self.note(place, What::Learnt { who, claim: frame, whole: None, how: "attacked".into() }, [cause, Cause::None]);
+        self.note(place, What::Learnt { who, claim: claim.clone(), whole: None, how: "attacked".into() }, [cause.clone(), Cause::None]);
         if hurt > 0 {
             let before = cx.soc.health[who.index()];
             let after = before.saturating_sub(hurt);
             cx.soc.health[who.index()] = after;
-            self.note(place, What::Op { op: Op::Wound { who, by: hurt }, before: before as i32, after: after as i32 }, [cause, Cause::None]);
+            self.note(place, What::Op { op: Op::Wound { who, by: hurt }, before: before as i32, after: after as i32 }, [cause.clone(), Cause::None]);
         }
         for (k, &p) in w.seen.iter().enumerate() {
             let new = w.newly.contains(&p);
             let at = self.place_of(p, cx.sim);
-            self.note(at, What::Seen { who: p, took: w.took[k], new }, [cause, Cause::None]);
+            self.note(at, What::Seen { who: p, took: Claim::from_frame(&w.took[k]), new }, [cause.clone(), Cause::None]);
         }
-        self.weigh(who, frame, cx);
+        self.weigh(who, &claim, cx);
         for (k, p) in w.seen.iter().enumerate() {
             if w.newly.contains(p) {
-                let took = cx.soc.minds.held(*p, &Claim::from_frame(&w.took[k])).map_or(w.took[k], |b| *b.claim.view());
-                self.weigh(*p, took, cx);
+                let seen = Claim::from_frame(&w.took[k]);
+                let took = cx.soc.minds.held(*p, &seen).map_or(seen, |b| b.claim.clone());
+                self.weigh(*p, &took, cx);
             }
         }
     }

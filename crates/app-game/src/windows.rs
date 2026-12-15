@@ -7,7 +7,7 @@ use crate::converse::Stage;
 use crate::game::Game;
 use kernel::PersonId;
 use pane::widgets::window_height_of;
-use pane::{Desk, Font, FrameSurface, Input, ListState, Painter, Pointer, Rect, Theme};
+use pane::{Desk, Font, FrameSurface, Input, ListState, Painter, Pointer, Rect, Role, Theme};
 use platform::Key;
 use present::canvas::Canvas;
 use present::palette as pal;
@@ -229,7 +229,7 @@ fn wrap_spaced(font: &Font, text: &str, w: i32) -> Vec<String> {
     let mut line = String::new();
     let mut lw = 0;
     for part in text.split("  ").map(str::trim).filter(|p| !p.is_empty()) {
-        let pw = font.measure(part, 1);
+        let pw = font.measure_as(part, Role::Body);
         if lw > 0 && lw + PART_GAP + pw <= w {
             line.push('\t');
             line.push_str(part);
@@ -239,10 +239,10 @@ fn wrap_spaced(font: &Font, text: &str, w: i32) -> Vec<String> {
         if lw > 0 {
             out.push(std::mem::take(&mut line));
         }
-        let mut pieces = font.wrap(part, w, 1);
+        let mut pieces = font.wrap_as(part, w, Role::Body);
         let last = pieces.pop().unwrap_or_default();
         out.extend(pieces);
-        lw = font.measure(&last, 1);
+        lw = font.measure_as(&last, Role::Body);
         line = last;
     }
     if !line.is_empty() {
@@ -255,7 +255,7 @@ fn wrap_spaced(font: &Font, text: &str, w: i32) -> Vec<String> {
 fn draw_spaced(font: &Font, p: &mut Painter, x: i32, y: i32, line: &str, c: u8, bold: bool) {
     let mut x = x;
     for part in line.split('\t') {
-        x = font.draw(p, x, y, part, c, 1, bold) + PART_GAP;
+        x = font.draw_as(p, x, y, part, c, Role::text(bold)) + PART_GAP;
     }
 }
 
@@ -315,7 +315,7 @@ fn author_label(g: &Game, font: &Font, who: PersonId) -> String {
         return name.split(' ').next().unwrap_or(name).to_string();
     }
     let seen = g.known.describe(world, who);
-    if font.measure(&seen, 1) <= AUTHOR_W { seen } else { "someone".to_string() }
+    if font.measure_as(&seen, Role::Body) <= AUTHOR_W { seen } else { "someone".to_string() }
 }
 
 /// What the pointer met while a window was drawn.
@@ -367,7 +367,7 @@ fn paint(p: &mut Painter, g: &Game, theme: &Theme, pointer: Pointer) -> Hit {
     hit.row = ui.list(l.list, &mut st, &l.heights, &mut |ui, i, r, look| {
         let row = &rows[i];
         if look.selected {
-            font.draw(ui.p, r.x + 4, r.y + 3, ">", look.ink, 1, true);
+            font.draw_as(ui.p, r.x + 4, r.y + 3, ">", look.ink, Role::Heading);
         }
         let mut x = r.x + TEXT_X;
         if board {
@@ -378,12 +378,12 @@ fn paint(p: &mut Painter, g: &Game, theme: &Theme, pointer: Pointer) -> Hit {
                     portraits.push((cell, a));
                 } else {
                     let first = pane::widgets::fit(&font, &author_label(g, &font, a), AUTHOR_W);
-                    font.draw(ui.p, x, r.y + 3, &first, look.faint, 1, false);
+                    font.draw_as(ui.p, x, r.y + 3, &first, look.faint, Role::Body);
                 }
             }
             x += AUTHOR_W + 4;
             let mark = if row.read == Some(true) { "*" } else { "-" };
-            font.draw(ui.p, x - 2, r.y + 3, mark, look.ink, 1, false);
+            font.draw_as(ui.p, x - 2, r.y + 3, mark, look.ink, Role::Body);
             x += 6;
         }
         for (k, line) in row.lines.iter().enumerate() {
@@ -393,10 +393,10 @@ fn paint(p: &mut Painter, g: &Game, theme: &Theme, pointer: Pointer) -> Hit {
     hit.portraits = portraits;
     if let Some((top, bottom)) = l.more {
         if l.more_above() {
-            font.draw(ui.p, top.x + top.w / 2 - 14, top.y, "^ more", t.faint, 1, false);
+            font.draw_as(ui.p, top.x + top.w / 2 - 14, top.y, "^ more", t.faint, Role::Body);
         }
         if l.more_below() {
-            font.draw(ui.p, bottom.x + bottom.w / 2 - 14, bottom.y + 1, "v more", t.faint, 1, false);
+            font.draw_as(ui.p, bottom.x + bottom.w / 2 - 14, bottom.y + 1, "v more", t.faint, Role::Body);
         }
     }
     let mut y = l.list.y + l.list.h + 4;
@@ -561,7 +561,7 @@ mod tests {
         for w in [60, 120, 200, 400] {
             let lines = wrap_spaced(&font, text, w);
             for l in &lines {
-                let width: i32 = l.split('\t').map(|p| font.measure(p, 1)).sum::<i32>() + PART_GAP * (l.split('\t').count() as i32 - 1);
+                let width: i32 = l.split('\t').map(|p| font.measure_as(p, Role::Body)).sum::<i32>() + PART_GAP * (l.split('\t').count() as i32 - 1);
                 assert!(width <= w, "{w}: {l:?}");
             }
             let words: Vec<String> = lines.iter().flat_map(|l| l.split(['\t', ' ']).map(str::to_string)).collect();
@@ -713,7 +713,7 @@ mod tests {
         assert!(g.board.notes[note].read);
         // A tab opens its section.
         let t = l.tabs.unwrap();
-        let first = font.measure(&crate::notices::tab_label(&g, Section::ALL[0]), 1) + 22;
+        let first = font.measure_as(&crate::notices::tab_label(&g, Section::ALL[0]), Role::Body) + 22;
         g.click(t.x + first + 8, t.y + 8);
         assert_eq!(g.board_tab, 1);
         // The register: a click on a row picks it as Z does.

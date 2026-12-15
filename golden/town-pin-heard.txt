@@ -16,18 +16,18 @@ baseline 013 "My name is Pawel." -> read Assert Name confidence 92 certainty Sur
 baseline 014 "I'm new here, I arrived this morning." -> no reading
 baseline 015 "Where are you from?" -> no reading
 baseline 016 "What do you do for a living?" -> no reading
-baseline 017 "How long have you lived in this town?" -> no reading
-baseline 018 "Do you have a family?" -> read AskIf Have confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
+baseline 017 "How long have you lived in this town?" -> read AskWh(HowMuch) Live confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 5 valid true lost []
+baseline 018 "Do you have a family?" -> read AskIf Have confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
 baseline 019 "I come from a village in the north." -> read Assert Come confidence 74 certainty Sure unknown 1 unsupported false missing [] | message Assert certainty Sure source None nodes 4 valid true lost []
 baseline 020 "I used to be a carpenter before I came here." -> no reading
 baseline 021 "Do you remember my name?" -> no reading
 baseline 022 "Who is the man in red?" -> read AskWh(Who) Name confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 baseline 023 "Do you know the baker?" -> read AskIf Know confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost [role]
 baseline 024 "Where am I?" -> read AskWh(Where) Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
-baseline 025 "What is this place called?" -> read AskWh(What) Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
+baseline 025 "What is this place called?" -> read AskWh(What) Name confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 baseline 026 "Where can I find the smith?" -> read AskWh(Where) Find confidence 86 certainty Sure unknown 0 unsupported false missing [Thing] | message AskWh certainty Sure source None nodes 4 valid true lost [role]
 baseline 027 "How do I get to the well?" -> no reading
-baseline 028 "Is there a shop nearby?" -> read AskIf Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
+baseline 028 "Is there a shop nearby?" -> read AskIf Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
 baseline 029 "Where could I sleep tonight?" -> read AskWh(Where) Sleep confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
 baseline 030 "Could you tell me where the nearest farm is?" -> no reading
 baseline 031 "Who runs this inn?" -> no reading
@@ -49,7 +49,7 @@ baseline 046 "Never mind, I'll take just one loaf." -> no reading
 baseline 047 "Here you are." -> read Accept - confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Accept certainty Sure source None nodes 1 valid true lost []
 baseline 048 "I'm looking for work." -> read Assert Look confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost []
 baseline 049 "Is there anything I could help you with?" -> no reading
-baseline 050 "Do you know anyone who needs a hand?" -> no reading
+baseline 050 "Do you know anyone who needs a hand?" -> read AskWh(Who) Need confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 baseline 051 "I can chop wood if you need some." -> no reading
 baseline 052 "How much would you pay me for a day's work?" -> read AskWh(HowMuch) Pay confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost [role]
 baseline 053 "Could I borrow an axe?" -> read Request Borrow confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Request certainty Sure source None nodes 4 valid true lost []
@@ -66,11 +66,11 @@ baseline 063 "Who is in charge here?" -> read AskWh(Who) Be confidence 74 certai
 baseline 064 "Is it safe here at night?" -> no reading
 baseline 065 "I heard there was some trouble at the farm." -> read Assert Be confidence 74 certainty Heard unknown 1 unsupported false missing [] | message Assert certainty Heard source None nodes 3 valid true lost []
 baseline 066 "Do people here get along with each other?" -> no reading
-baseline 067 "What are people talking about these days?" -> read AskWh(What) Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost [role]
+baseline 067 "What are people talking about these days?" -> read AskWh(What) Talk confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 baseline 068 "Is winter hard here?" -> read AskIf Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
 baseline 069 "Do you like living here?" -> no reading
 baseline 070 "Who should I talk to if I want to settle here?" -> no reading
-baseline 071 "What is on the notice board?" -> read AskWh(What) Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
+baseline 071 "What is on the notice board?" -> read AskWh(What) Be confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 baseline 072 "I have been walking since dawn." -> no reading
 baseline 073 "I was told that the inn serves hot meals." -> no reading
 baseline 074 "If I had more money, I would rent a room." -> no reading
@@ -145,7 +145,7 @@ corpus 021 "Have a good day!" -> read Farewell - confidence 92 certainty Sure un
 corpus 022 "Take care." -> read Farewell - confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Farewell certainty Sure source None nodes 1 valid true lost []
 corpus 023 "Nice weather we're having." -> no reading
 corpus 024 "Long time no see!" -> read Greet See confidence 74 certainty Sure unknown 1 unsupported false missing [] | message Greet certainty Sure source None nodes 3 valid true lost [role]
-corpus 025 "Is it always this quiet here?" -> read AskIf Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskIf certainty Sure source None nodes 4 valid true lost [pronoun, quality]
+corpus 025 "Is it always this quiet here?" -> read AskIf Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskIf certainty Sure source None nodes 4 valid true lost [pronoun]
 corpus 026 "Did you sleep well?" -> no reading
 corpus 027 "busy day?" -> read AskIf Have confidence 52 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost [quality]
 corpus 028 "What's your name?" -> read AskWh(What) Name confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
@@ -153,8 +153,8 @@ corpus 029 "My name is Pawel." -> read Assert Name confidence 92 certainty Sure 
 corpus 030 "I'm new here, I arrived this morning." -> no reading
 corpus 031 "Where are you from?" -> no reading
 corpus 032 "What do you do for a living?" -> no reading
-corpus 033 "How long have you lived in this town?" -> no reading
-corpus 034 "Do you have a family?" -> read AskIf Have confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
+corpus 033 "How long have you lived in this town?" -> read AskWh(HowMuch) Live confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 5 valid true lost []
+corpus 034 "Do you have a family?" -> read AskIf Have confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
 corpus 035 "I come from a village in the north." -> read Assert Come confidence 74 certainty Sure unknown 1 unsupported false missing [] | message Assert certainty Sure source None nodes 4 valid true lost []
 corpus 036 "I used to be a carpenter before I came here." -> no reading
 corpus 037 "Do you remember my name?" -> no reading
@@ -175,10 +175,10 @@ corpus 051 "I live in the next village." -> read Assert Live confidence 74 certa
 corpus 052 "I've never been here before." -> no reading
 corpus 053 "do you live here" -> read AskIf Live confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
 corpus 054 "Where am I?" -> read AskWh(Where) Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
-corpus 055 "What is this place called?" -> read AskWh(What) Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
+corpus 055 "What is this place called?" -> read AskWh(What) Name confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 056 "Where can I find the smith?" -> read AskWh(Where) Find confidence 86 certainty Sure unknown 0 unsupported false missing [Thing] | message AskWh certainty Sure source None nodes 4 valid true lost [role]
 corpus 057 "How do I get to the well?" -> no reading
-corpus 058 "Is there a shop nearby?" -> read AskIf Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
+corpus 058 "Is there a shop nearby?" -> read AskIf Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
 corpus 059 "Where could I sleep tonight?" -> read AskWh(Where) Sleep confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
 corpus 060 "Could you tell me where the nearest farm is?" -> no reading
 corpus 061 "Who runs this inn?" -> no reading
@@ -189,11 +189,11 @@ corpus 065 "Which way is the river?" -> read AskWh(Where) Be confidence 80 certa
 corpus 066 "Where is the inn?" -> read AskWh(Where) Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 067 "wheres the smith" -> read AskWh(Where) Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 068 "Is the bridge safe?" -> no reading
-corpus 069 "Is there a room free tonight?" -> read AskIf Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 4 valid true lost [quality]
+corpus 069 "Is there a room free tonight?" -> read AskIf Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 4 valid true lost []
 corpus 070 "Where can I buy a rope?" -> read AskWh(Where) Buy confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
 corpus 071 "Can you show me the way to the farm?" -> read Request Do confidence 41 certainty Sure unknown 2 unsupported false missing [] | message Request certainty Sure source None nodes 4 valid true lost [role]
-corpus 072 "How far is the river?" -> no reading
-corpus 073 "Is it far to the next town?" -> read AskIf Be confidence 56 certainty Sure unknown 2 unsupported false missing [] | message AskIf certainty Sure source None nodes 4 valid true lost [pronoun]
+corpus 072 "How far is the river?" -> read AskWh(What) Be confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
+corpus 073 "Is it far to the next town?" -> read AskIf Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskIf certainty Sure source None nodes 4 valid true lost [pronoun]
 corpus 074 "Which road leads to the mill?" -> no reading
 corpus 075 "Does this road go to the farm?" -> read AskIf Go confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 4 valid true lost []
 corpus 076 "Where does the river start?" -> no reading
@@ -236,7 +236,7 @@ corpus 112 "Is that your best price?" -> read AskIf Be confidence 74 certainty S
 corpus 113 "thx" -> read Thank - confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Thank certainty Sure source None nodes 1 valid true lost []
 corpus 114 "I'm looking for work." -> read Assert Look confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost []
 corpus 115 "Is there anything I could help you with?" -> no reading
-corpus 116 "Do you know anyone who needs a hand?" -> no reading
+corpus 116 "Do you know anyone who needs a hand?" -> read AskWh(Who) Need confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 117 "I can chop wood if you need some." -> no reading
 corpus 118 "How much would you pay me for a day's work?" -> read AskWh(HowMuch) Pay confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost [role]
 corpus 119 "Could I borrow an axe?" -> read Request Borrow confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Request certainty Sure source None nodes 4 valid true lost []
@@ -258,16 +258,16 @@ corpus 134 "I'll do it for ten coins." -> read Promise Do confidence 92 certaint
 corpus 135 "Who do I talk to about the farm work?" -> no reading
 corpus 136 "I finished the wall this morning." -> no reading
 corpus 137 "I can start tomorrow." -> read Promise Do confidence 59 certainty Sure unknown 1 unsupported false missing [] | message Promise certainty Sure source None nodes 4 valid true lost []
-corpus 138 "Do you need a hand with the harvest?" -> read AskIf Need confidence 56 certainty Sure unknown 2 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost [role]
+corpus 138 "Do you need a hand with the harvest?" -> read AskIf Need confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost [role]
 corpus 139 "Can I work here for a few days?" -> read Request WorkV confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Request certainty Sure source None nodes 3 valid true lost []
 corpus 140 "I'll work for food and a bed." -> no reading
 corpus 141 "What's new in town?" -> read AskWh(What) Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost [quality]
 corpus 142 "Has anything interesting happened lately?" -> no reading
 corpus 143 "Who is in charge here?" -> read AskWh(Who) Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 144 "I heard there was some trouble at the farm." -> read Assert Be confidence 74 certainty Heard unknown 1 unsupported false missing [] | message Assert certainty Heard source None nodes 3 valid true lost []
-corpus 145 "What are people talking about these days?" -> read AskWh(What) Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost [role]
+corpus 145 "What are people talking about these days?" -> read AskWh(What) Talk confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 146 "Is winter hard here?" -> read AskIf Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
-corpus 147 "What is on the notice board?" -> read AskWh(What) Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
+corpus 147 "What is on the notice board?" -> read AskWh(What) Be confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 148 "Is it safe here at night?" -> no reading
 corpus 149 "Is there any news from the north?" -> read AskIf Be confidence 56 certainty Sure unknown 2 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
 corpus 150 "What happened at the farm?" -> no reading
@@ -377,7 +377,7 @@ corpus 253 "If I were you, I would ask the smith." -> no reading
 corpus 254 "If you had told me, I would have come." -> no reading
 corpus 255 "If I had left earlier, I would be at home now." -> no reading
 corpus 256 "Unless it rains, we will start tomorrow." -> no reading
-corpus 257 "You must be tired after the road." -> read Assert Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message Assert certainty Sure source None nodes 4 valid true lost [quality]
+corpus 257 "You must be tired after the road." -> read Assert Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message Assert certainty Sure source None nodes 4 valid true lost []
 corpus 258 "He can't be the mayor, he is too young." -> no reading
 corpus 259 "That might be the smith." -> read Assert Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost [pronoun]
 corpus 260 "She must have left already." -> read Assert Have confidence 74 certainty Sure unknown 1 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost [pronoun]

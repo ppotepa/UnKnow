@@ -84,13 +84,13 @@ impl Life {
                 return;
             }
         }
-        let done = match plan.intent {
-            Intent::Tell { to, claim } => self.meet(who, to, &plan, cx).then(|| self.tell(who, to, claim, Cause::Mark(plan.mark), cx)).is_some(),
-            Intent::Warn { claim } => self.warn(who, &Claim::from_frame(&claim), &plan, cx),
-            Intent::Ask { of, claim } => self.meet(who, of, &plan, cx) && self.asked(who, of, &Claim::from_frame(&claim), plan.mark, cx),
-            Intent::Post { claim } => self.at_board(who, &plan, cx) && self.posted_up(who, &Claim::from_frame(&claim), None, plan.mark, cx),
-            Intent::Request { want, reward } => self.at_board(who, &plan, cx) && self.posted_up(who, &Claim::from_frame(&want), Some(reward), plan.mark, cx),
-            Intent::Offer { to, thing } => self.meet(who, to, &plan, cx) && self.offered(who, to, thing, plan.mark, cx),
+        let done = match &plan.intent {
+            Intent::Tell { to, claim } => self.meet(who, *to, &plan, cx).then(|| self.tell(who, *to, claim, Cause::Mark(plan.mark), cx)).is_some(),
+            Intent::Warn { claim } => self.warn(who, claim, &plan, cx),
+            Intent::Ask { of, claim } => self.meet(who, *of, &plan, cx) && self.asked(who, *of, claim, plan.mark, cx),
+            Intent::Post { claim } => self.at_board(who, &plan, cx) && self.posted_up(who, claim, None, plan.mark, cx),
+            Intent::Request { want, reward } => self.at_board(who, &plan, cx) && self.posted_up(who, want, Some(*reward), plan.mark, cx),
+            Intent::Offer { to, thing } => self.meet(who, *to, &plan, cx) && self.offered(who, *to, *thing, plan.mark, cx),
             Intent::Avoid { .. } | Intent::Nothing => true,
         };
         if done {
@@ -150,7 +150,7 @@ impl Life {
             return false;
         }
         for k in near {
-            self.tell(who, k, *claim.view(), Cause::Mark(plan.mark), cx);
+            self.tell(who, k, claim, Cause::Mark(plan.mark), cx);
             if let Some(p) = self.plans[who.index()].first_mut() {
                 p.told.push(k);
             }
@@ -168,9 +168,9 @@ impl Life {
             .filter(|c| c.merge(claim).is_some())
             .max_by_key(|c| (c.specificity(), c.clone()));
         let place = self.place_of(who, cx.sim);
-        let act = self.note(place, What::Act(Act::Asked { who, of, got: fuller.as_ref().map(|c| *c.view()) }), [Cause::Mark(mark), Cause::None]);
+        let act = self.note(place, What::Act(Act::Asked { who, of, got: fuller.clone() }), [Cause::Mark(mark), Cause::None]);
         if let Some(f) = fuller {
-            self.tell(of, who, *f.view(), Cause::Mark(act), cx);
+            self.tell(of, who, &f, Cause::Mark(act), cx);
         }
         true
     }
@@ -196,12 +196,12 @@ impl Life {
     fn posted_up(&mut self, who: PersonId, claim: &Claim, reward: Option<u16>, mark: u32, cx: &mut Ctx) -> bool {
         match reward {
             Some(coins) => {
-                self.post_request(who, *claim.view(), coins, mark, cx);
-                if let Some(attack) = self.own_attack_today(who, cx).filter(|a| !self.posted().iter().any(|p| p.author == who && p.claim == *a.view())) {
-                    self.post(who, *attack.view(), mark, cx);
+                self.post_request(who, claim.clone(), coins, mark, cx);
+                if let Some(attack) = self.own_attack_today(who, cx).filter(|a| !self.posted().iter().any(|p| p.author == who && p.claim == *a)) {
+                    self.post(who, &attack, mark, cx);
                 }
             }
-            None => self.post(who, *claim.view(), mark, cx),
+            None => self.post(who, claim, mark, cx),
         }
         true
     }
@@ -222,7 +222,7 @@ impl Life {
         let place = self.place_of(who, cx.sim);
         let act = self.note(place, What::Act(Act::Offered { who, to, thing }), [Cause::Mark(mark), Cause::None]);
         let today = cx.sim.now().day() as u32;
-        let wanted = self.requests_of(to).into_iter().find(|&id| self.request(id).is_some_and(|r| matches!(r.want.verb, world::Verb::Kill) && r.may_offer(who, today)));
+        let wanted = self.requests_of(to).into_iter().find(|&id| self.request(id).is_some_and(|r| matches!(r.want.view().verb, world::Verb::Kill) && r.may_offer(who, today)));
         if let Some(id) = wanted.filter(|_| thing == Thing::Help) {
             let ask = self.request(id).map_or(0, |r| r.reward());
             let (answer, _) = self.take_up(who, to, id, ask, Cause::Mark(act), cx);

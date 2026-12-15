@@ -86,7 +86,7 @@ fn group_witness_case(witness_leaves: bool) {
     soc.minds.learn(witness, eyewitness(precise));
     life.enable_group_conversations();
     let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
-    assert!(life.begin_public_telling(speaker, target, vague, Cause::Snap, &mut cx));
+    assert!(life.begin_public_telling(speaker, target, &Claim::from_frame(&vague), Cause::Snap, &mut cx));
     assert!(life.group_pending(0));
     assert!(cx.soc.minds.holds(speaker, &precise).is_none());
     // The listener's departure should not cancel a response between residents.
@@ -141,7 +141,7 @@ fn a_blurred_animal_is_neither_a_murder_nor_a_specific_bounty() {
     for victim in [Ref::Beast(beast::BOAR), Ref::SomeBeast, Ref::Unspecified, Ref::Unknown, Ref::Someone, Ref::Person(PersonId(4))] {
         let kill = deed(Verb::Kill, PersonId(3), victim, Thing::None, PlaceId(2), 60);
         let human = matches!(victim, Ref::Person(_) | Ref::Someone);
-        assert_eq!(threat(&kill) == 100, human);
+        assert_eq!(threat_claim(&Claim::from_frame(&kill)) == 100, human);
         assert_eq!(kill.wrong(), human);
         assert_eq!(kill.is_hunt(), matches!(victim, Ref::Beast(_) | Ref::SomeBeast));
     }
@@ -159,7 +159,7 @@ fn calm_talk_uses_the_informed_person_on_either_side() {
         assert_eq!(step.speaker, Some(speaker));
         assert!(step.told.is_some());
         let telling = step.reports.iter().find(|r| matches!(r.what, What::Told { from, to, .. } if from == speaker && to != speaker)).unwrap();
-        assert_eq!(telling.because[1], Cause::Source(speaker, claim));
+        assert_eq!(telling.because[1], Cause::Source(speaker, Box::new(Claim::from_frame(&claim))));
     }
 }
 
@@ -167,7 +167,7 @@ fn calm_talk_uses_the_informed_person_on_either_side() {
 fn life_hash_distinguishes_warning_recipients_destinations_and_days() {
     let (sim, _, _, mut life) = town(1);
     let claim = deed(Verb::Attack, PersonId(1), Ref::Person(PersonId(2)), Thing::None, kernel::PlaceId(0), 60);
-    life.plans[0].push(Plan { intent: Intent::Warn { claim }, mark: 7, until: sim.now(), told: vec![PersonId(1)], sought: Some(Goal::Person(PersonId(3))) });
+    life.plans[0].push(Plan { intent: Intent::Warn { claim: Claim::from_frame(&claim) }, mark: 7, until: sim.now(), told: vec![PersonId(1)], sought: Some(Goal::Person(PersonId(3))) });
     let first = life.hash();
     life.plans[0][0].told[0] = PersonId(2);
     assert_ne!(first, life.hash());
@@ -247,11 +247,11 @@ fn each_person_has_their_own_vector_from_temperament_and_seed() {
 fn an_attack_on_oneself_presses_on_safety_most() {
     let (sim, soc, _, _) = town(1);
     let who = PersonId(2);
-    let f = attack_frame(&sim, beast::BOAR, who, sim.world().places[0].entry, sim.now().day() as u32);
-    let p = press(who, &f, &sim, &soc);
+    let f = attack_claim(&sim, beast::BOAR, who, sim.world().places[0].entry, sim.now().day() as u32);
+    let p = press_claim(who, &f, &sim, &soc);
     assert!(p[Drive::Safety as usize] >= 70, "{p:?}");
     assert!(p[Drive::Safety as usize] > p[Drive::Curiosity as usize]);
-    assert_eq!(threat(&f), 100);
+    assert_eq!(threat_claim(&f), 100);
 }
 
 #[test]
@@ -259,7 +259,7 @@ fn intents_are_spelt_in_one_line() {
     let (sim, _, _, _) = town(1);
     let n = names(&sim);
     let f = deed(Verb::Attack, PersonId(1), Ref::Person(PersonId(2)), Thing::None, sim.world().places[0].id, 60);
-    let warn = Intent::Warn { claim: f };
+    let warn = Intent::Warn { claim: Claim::from_frame(&f) };
     assert!(warn.spell(&n).starts_with("warn kin attack("), "{}", warn.spell(&n));
     let avoid = Intent::Avoid { place: sim.world().places[0].id, until: 64 };
     assert!(avoid.spell(&n).starts_with("avoid ") && avoid.spell(&n).ends_with(" until:d64"), "{}", avoid.spell(&n));
@@ -270,7 +270,7 @@ fn intents_are_spelt_in_one_line() {
 fn rules_choose_nothing_alone_when_nothing_presses() {
     let t = persona().temperament;
     let f = deed(Verb::Attack, PersonId(1), Ref::Person(PersonId(2)), Thing::None, kernel::PlaceId(0), 60);
-    let w = Weighing { who: PersonId(0), frame: f, press: [0; 5], pressure: [50; 5], vector: Vector::of(&t, 1, PersonId(0)), options: vec![Intent::Post { claim: f }, Intent::Nothing], own: false, roll: 7 };
+    let w = Weighing { who: PersonId(0), claim: Claim::from_frame(&f), press: [0; 5], pressure: [50; 5], vector: Vector::of(&t, 1, PersonId(0)), options: vec![Intent::Post { claim: Claim::from_frame(&f) }, Intent::Nothing], own: false, roll: 7 };
     let c = Rules.choose(&w);
     assert_eq!(c.len(), 1);
     assert_eq!(c[0].intent, Intent::Nothing);

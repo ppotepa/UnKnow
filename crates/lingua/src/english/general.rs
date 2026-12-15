@@ -1481,7 +1481,6 @@ pub const CLASSES: &[Class] = &[
             ("century", "Week", &[]),
             ("term", "Week", &[]),
             ("spell", "Week", &[]),
-            ("season", "Spring", &[]),
         ],
     },
     Class {

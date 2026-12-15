@@ -72,7 +72,7 @@ fn hunt(g: &Game) -> Frame {
 fn at_the_start_the_board_names_the_boar_and_strain_is_raised() {
     let g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
     let first = &g.board.notes[0];
-    assert!(first.claim.is_some_and(|c| c == world::social::incident(incident::BOAR, c.spot().unwrap(), c.day().unwrap())), "{:?}", g.board.notes);
+    assert!(first.claim.as_ref().is_some_and(|c| c.view() == &world::social::incident(incident::BOAR, c.view().spot().unwrap(), c.view().day().unwrap())), "{:?}", g.board.notes);
     assert!(first.text.contains("boar"), "{}", first.text);
     // 4S1: the board holds twelve; at the start fewer news notices exist, and every one is shown.
     let news = g.board.notes.iter().filter(|n| n.section == town::Section::News).count();
@@ -108,7 +108,7 @@ fn the_boar_carried_in_past_two_onlookers_is_known_and_on_the_board() {
     let known = holding(&g, &claim);
     assert!(known.len() >= 5, "{known:?}");
     assert!(g.sim.strain().level() < strain);
-    assert!(g.board.notes.iter().any(|n| n.claim == Some(claim)), "{:?}", g.board.notes);
+    assert!(g.board.notes.iter().any(|n| n.claim.as_ref().map(|c| c.view()) == Some(&claim)), "{:?}", g.board.notes);
 }
 
 #[test]

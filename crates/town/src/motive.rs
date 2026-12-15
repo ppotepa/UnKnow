@@ -2796,7 +2796,7 @@ mod tests {
         let deed = world::social::deed(world::Verb::Attack, other, world::Ref::Person(cook), world::Thing::None, place.unwrap_or(f.inn), now.day() as u32);
         {
             let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
-            f.life.weigh(cook, deed, &mut cx);
+            f.life.weigh(cook, &know::claim::Claim::from_frame(&deed), &mut cx);
         }
         // Policy: one exchange with the cook as the listener.
         let mut policy = {
@@ -2859,7 +2859,7 @@ mod tests {
         let (who, to) = (f.cook, f.other);
         let now = f.sim.now();
         let claim = world::social::deed(world::Verb::Attack, to, world::Ref::Person(who), world::Thing::None, f.inn, now.day() as u32);
-        f.life.plans[who.index()].push(crate::Plan { intent: I::Tell { to, claim }, mark: 0, until: now.plus(GameTime::DAY), told: Vec::new(), sought: None });
+        f.life.plans[who.index()].push(crate::Plan { intent: I::Tell { to, claim: know::claim::Claim::from_frame(&claim) }, mark: 0, until: now.plus(GameTime::DAY), told: Vec::new(), sought: None });
         for _ in 0..(6 * 60) {
             f.run(1);
             if f.life.plans[who.index()].is_empty() { break; }

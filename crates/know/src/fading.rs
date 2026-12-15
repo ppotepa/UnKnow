@@ -69,7 +69,7 @@ impl Minds {
                     let aged = self.aged(who, &b.held, now);
                     let next = aged.as_ref().map(|n| &n.claim);
                     if next != Some(&b.held.claim) {
-                        out.push(Faded { who, was: *b.held.claim.view(), now: next.map(|c| *c.view()) });
+                        out.push(Faded { who, was: b.held.claim.clone(), now: next.cloned() });
                     }
                     let kept = aged.is_some();
                     if let Some(aged) = aged {

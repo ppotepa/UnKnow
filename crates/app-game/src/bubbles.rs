@@ -371,12 +371,12 @@ impl Game {
         for r in reports {
             if let What::Told { from, to, .. } | What::GroupTold { from, to, private: false, primary: true, .. } = &r.what {
                 let claim = r.claim().expect("a telling carries a claim");
-                let words = self.tell_words_claim(*from, *to, &claim, r.mark);
+                let words = self.tell_words_claim(*from, *to, claim, r.mark);
                 if self.journal.on {
                     self.journal.spoken.push((*from, *to, claim.clone(), words.clone()));
                 }
                 if *from != self.player {
-                    out.push((r.mark, *from, *to, claim, words));
+                    out.push((r.mark, *from, *to, claim.clone(), words));
                 }
             }
         }

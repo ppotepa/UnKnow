@@ -117,8 +117,13 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
             return Err(Invalid::NeedsRole(id, word));
         }
     }
+    // "How long have you lived here?": an amount may be added to an event whose time is a Duration
+    let long = roles.iter().any(|(r, n)| {
+        *r == Role::Time && matches!(&m.nodes[n.0 as usize], Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == "Duration")
+    });
     for (i, (role, child)) in roles.iter().enumerate() {
         let allowed = matches!(role, Role::Time | Role::Place)
+            || (*role == Role::Amount && long)
             || sig.may.contains(role)
             || sig.needs.iter().any(|alt| alt.contains(role));
         if !allowed || roles[..i].iter().any(|(r, _)| r == role) {
@@ -126,7 +131,9 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
         }
         let held = &m.nodes[child.0 as usize];
         if *role == Role::Topic {
-            if !is_prop(held) {
+            // "What happened?", "What are people talking about?": what happens or is talked of may be the thing asked
+            let asked = matches!(held, Node::En(Ent::Asked | Ent::Unknown)) && matches!(legend::name_of(concept), "Happen" | "Talk");
+            if !is_prop(held) && !asked {
                 return Err(Invalid::TopicNotProposition(*child));
             }
         } else if matches!(held, Node::Ev { .. } | Node::Op { .. }) {

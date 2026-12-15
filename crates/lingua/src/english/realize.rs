@@ -567,6 +567,11 @@ impl<'a> R<'a> {
                 parts.push(self.contract(m, c.neg));
                 parts.push(lex::verb_word(verb, Form::Base).to_string());
             }
+            None if c.ongoing => {
+                // the progressive (MCL's a:ong): "I am going to the inn"
+                parts.push(self.contract(Self::be_aux(subj.per, past), c.neg));
+                parts.push(lex::verb_word(verb, Form::Ing).to_string());
+            }
             None if c.neg => {
                 parts.push(self.contract(Self::do_aux(subj.per, past), true));
                 parts.push(lex::verb_word(verb, Form::Base).to_string());
@@ -702,6 +707,9 @@ impl<'a> R<'a> {
                     None => self.lose(Role::Thing),
                 }
             }
+            if let Some(q) = c.quality {
+                parts.push(quality_word(q).to_string());
+            }
             self.tail(c, &mut parts, true);
             return Some(parts.join(" "));
         }
@@ -743,6 +751,34 @@ impl<'a> R<'a> {
             let np = self.name_phrase(c)?;
             let first = self.inv(Self::be_aux(Per::Third, past), c.neg, &np);
             return Some(format!("{word} {first}"));
+        }
+        // "What season is it?": the noun of the lexicon, as the reader reads it back (5L3b)
+        if let (Wh::What, Concept::Be, Arg::Thing { concept: Concept::Season, .. }, Arg::Asked) = (wh, c.pred, &c.agent, &c.thing) {
+            let aux = self.contract(Self::be_aux(Per::Third, past), c.neg);
+            return Some(format!("what {} {aux} it", lex::noun_word(Concept::Season, false)));
+        }
+        // "How far is the inn?": the distance to a place (5L3b)
+        if let (Wh::What, Concept::Be, Arg::Thing { concept: Concept::Distance, .. }, Arg::Asked) = (wh, c.pred, &c.agent, &c.thing) {
+            let to = match &c.place {
+                Arg::None | Arg::Unknown | Arg::Third(_) => "it".to_string(),
+                p => self.np(p, None, &Arg::None, true)?,
+            };
+            return Some(format!("how far {} {to}", self.contract(Self::be_aux(Per::Third, past), c.neg)));
+        }
+        // "How long have you lived here?": the duration of a state or an activity, in the perfect (5L3b)
+        if let (Wh::HowMuch, Arg::Thing { concept: Concept::Duration, .. }) = (wh, &c.thing) {
+            if c.pred != Concept::Be {
+                let verb = self.avail(c.pred)?;
+                let subj = self.subject(c)?;
+                let have = if subj.per == Per::Third { "has" } else { "have" };
+                let mut parts = vec!["how long".to_string(), self.inv(have, c.neg, &subj.text), lex::entry(verb).w[3].to_string()];
+                let mut c3 = c.clone();
+                c3.thing = Arg::None;
+                c3.agent = Arg::None;
+                parts.extend(self.objects(&c3, c.pred));
+                self.tail(&c3, &mut parts, true);
+                return Some(parts.join(" "));
+            }
         }
         // prices
         if wh == Wh::HowMuch && c.pred == Concept::Cost {
@@ -880,8 +916,13 @@ impl<'a> R<'a> {
                     Subj { text: "someone".into(), per: Per::Third }
                 }
             };
-            parts.push(self.inv(Self::do_aux(subj.per, past), c.neg, &subj.text));
-            parts.push(lex::verb_word(verb, Form::Base).to_string());
+            if c.ongoing {
+                parts.push(self.inv(Self::be_aux(subj.per, past), c.neg, &subj.text));
+                parts.push(lex::verb_word(verb, Form::Ing).to_string());
+            } else {
+                parts.push(self.inv(Self::do_aux(subj.per, past), c.neg, &subj.text));
+                parts.push(lex::verb_word(verb, Form::Base).to_string());
+            }
         }
         // the gap is not said
         let mut c3 = c2.clone();

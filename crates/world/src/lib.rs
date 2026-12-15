@@ -401,6 +401,7 @@ mod tests {
 }
 
 pub mod items;
+pub mod joint;
 pub mod rooms;
 pub mod sheet;
 pub mod social;

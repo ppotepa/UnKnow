@@ -125,11 +125,11 @@ pub enum Learnt {
 }
 
 /// A memory that faded: the frame it was, and what is left (none when forgotten).
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Faded {
     pub who: PersonId,
-    pub was: Frame,
-    pub now: Option<Frame>,
+    pub was: claim::Claim,
+    pub now: Option<claim::Claim>,
 }
 
 /// Confidence in percent as raw `Unit` points.

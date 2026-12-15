@@ -240,7 +240,7 @@ fn request_scene(out: &mut String, seed: u64) {
         let reports = advance_secs(&mut t, 30 * 60);
         reports_text(out, "span", &reports);
     }
-    let Some((id, want, author, reward)) = t.life.requests().first().map(|r| (r.id, r.want, r.author, r.reward())) else {
+    let Some((id, want, author, reward)) = t.life.requests().first().map(|r| (r.id, r.want.clone(), r.author, r.reward())) else {
         line(out, "no request".to_string());
         return;
     };
@@ -343,7 +343,7 @@ fn group_scene(out: &mut String, seed: u64) {
     let vague = precise.patient(Ref::SomeBeast);
     t.soc.minds.learn(speaker, seen(vague, now));
     t.soc.minds.learn(witness, seen(precise, now));
-    let began = t.life.begin_public_telling(speaker, target, vague, Cause::Snap, &mut cx!(t));
+    let began = t.life.begin_public_telling(speaker, target, &Claim::from_frame(&vague), Cause::Snap, &mut cx!(t));
     line(out, format!("begin_public_telling {began} pending {}", t.life.group_pending(0)));
     let reports = t.life.take();
     reports_text(out, "begin", &reports);
@@ -391,7 +391,7 @@ fn weigh_scene(out: &mut String, seed: u64) {
     line(out, format!("frames {}", frames.len()));
     for (i, f) in frames.iter().enumerate() {
         let who = PersonId((i % 4) as u32);
-        t.life.weigh(who, *f, &mut cx!(t));
+        t.life.weigh(who, &Claim::from_frame(f), &mut cx!(t));
         let reports = t.life.take();
         line(out, format!("weigh {i} p{} {f:?}", who.0));
         reports_text(out, "  made", &reports);
@@ -418,14 +418,14 @@ fn spell_scene(out: &mut String) {
     line(out, "-- spelling".to_string());
     let n = Spell;
     let (who, of, to) = (PersonId(1), PersonId(2), PersonId(3));
-    let claim = deed(Verb::Attack, who, Ref::Person(of), Thing::None, PlaceId(0), 60);
+    let claim = Claim::from_frame(&deed(Verb::Attack, who, Ref::Person(of), Thing::None, PlaceId(0), 60));
     let intents = [
-        Intent::Tell { to, claim },
-        Intent::Warn { claim },
+        Intent::Tell { to, claim: claim.clone() },
+        Intent::Warn { claim: claim.clone() },
         Intent::Avoid { place: PlaceId(3), until: 64 },
-        Intent::Ask { of, claim },
-        Intent::Post { claim },
-        Intent::Request { want: claim, reward: 8 },
+        Intent::Ask { of, claim: claim.clone() },
+        Intent::Post { claim: claim.clone() },
+        Intent::Request { want: claim.clone(), reward: 8 },
         Intent::Offer { to, thing: Thing::Coins(3) },
         Intent::Nothing,
     ];
@@ -438,7 +438,7 @@ fn spell_scene(out: &mut String) {
         Act::Avoid { who, place: PlaceId(3), until: 64 },
         Act::Review { who, place: PlaceId(3), still: true },
         Act::Review { who, place: PlaceId(3), still: false },
-        Act::Asked { who, of, got: Some(claim) },
+        Act::Asked { who, of, got: Some(claim.clone()) },
         Act::Asked { who, of, got: None },
         Act::Offered { who, to, thing: Thing::Help },
         Act::GaveUp { who, what: "warn" },

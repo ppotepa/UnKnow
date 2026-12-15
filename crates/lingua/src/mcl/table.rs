@@ -1,8 +1,8 @@
-// The 283 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
+// The 290 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
 use super::legend::{Class, Entry};
 
 /// The concepts, by index.
-pub const CONCEPTS: [Entry; 283] = [
+pub const CONCEPTS: [Entry; 290] = [
     Entry { name: "Be", class: Class::Event, signature: "theme quality|place [time]", joins: "english Be" },
     Entry { name: "Have", class: Class::Event, signature: "agent theme [amount time]", joins: "english Have; StateKey has; Own" },
     Entry { name: "Want", class: Class::Event, signature: "agent theme|topic", joins: "english Want; Mode::Wants" },
@@ -286,4 +286,11 @@ pub const CONCEPTS: [Entry; 283] = [
     Entry { name: "Rich", class: Class::Quality, signature: "-", joins: "new" },
     Entry { name: "Late", class: Class::Quality, signature: "-", joins: "new" },
     Entry { name: "Early", class: Class::Quality, signature: "-", joins: "new" },
+    Entry { name: "Season", class: Class::Time, signature: "-", joins: "Season; 5L3b" },
+    Entry { name: "Family", class: Class::Relation, signature: "-", joins: "kin; 5L3b" },
+    Entry { name: "Like", class: Class::Event, signature: "agent patient|theme|topic", joins: "english Like; 5L3b" },
+    Entry { name: "Distance", class: Class::Thing, signature: "[amount holder place]", joins: "map distance; 5L3b" },
+    Entry { name: "Duration", class: Class::Time, signature: "-", joins: "years in the town; 5L3b" },
+    Entry { name: "Talk", class: Class::Event, signature: "agent topic [recipient]", joins: "english Talk; 5L3c" },
+    Entry { name: "NoticeBoard", class: Class::Thing, signature: "[amount holder place]", joins: "board; 5L3c" },
 ];

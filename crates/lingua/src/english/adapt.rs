@@ -43,7 +43,19 @@ fn to_legend(c: EConcept) -> Option<Concept> {
 
 pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
     let name = legend::name_of(c);
-    EConcept::ALL.into_iter().find(|e| legend_name(*e) == name)
+    // the concepts of the questions villagers ask (5L3b) and of the news and the board (5L3c) read back too; the rest of `MORE` do not
+    const ASKED: [EConcept; 9] = [
+        EConcept::Season,
+        EConcept::Family,
+        EConcept::Like,
+        EConcept::Distance,
+        EConcept::Duration,
+        EConcept::Happen,
+        EConcept::Talk,
+        EConcept::NoticeBoard,
+        EConcept::News,
+    ];
+    EConcept::ALL.into_iter().chain(ASKED).find(|e| legend_name(*e) == name)
 }
 
 fn good_name(s: &str) -> bool {
@@ -258,11 +270,25 @@ impl Bld {
             self.put(&mut roles, cands, &ok, id, "role");
         }
         if let Some(id) = self.arg(&c.patient, None, None) {
-            self.put(&mut roles, &[Role::Recipient, Role::Patient, Role::Goal, Role::Source], &ok, id, "role");
+            // "Do you have a family?": the family a person has is the theme of `Have`
+            let kin = matches!(c.patient, Arg::Thing { concept: EConcept::Family, .. });
+            let cands: &[Role] = if kin { &[Role::Theme] } else { &[Role::Recipient, Role::Patient, Role::Goal, Role::Source] };
+            self.put(&mut roles, cands, &ok, id, "role");
         }
+        let long = !be && matches!(c.thing, Arg::Thing { concept: EConcept::Duration, .. });
         let thing_is_desc = matches!(c.thing, Arg::Thing { .. });
-        if let Some(id) = self.arg(&c.thing, if thing_is_desc { c.qty } else { None }, owner) {
-            self.put(&mut roles, &[Role::Theme, Role::Quality], &ok, id, "role");
+        if long {
+            // "How long have you lived here?": the duration is the time, and its amount is asked
+            if let Some(d) = legend::concept("Duration") {
+                let id = self.push(Node::En(desc(d)));
+                roles.push((Role::Time, id));
+            }
+        } else if c.thing == Arg::Unknown && c.quality.is_some() {
+            // "Is there a shop nearby?": the quality is said, so the "there" has no place of its own to fill
+        } else if let Some(id) = self.arg(&c.thing, if thing_is_desc { c.qty } else { None }, owner) {
+            // "What happened?", "What are people talking about?": what happens or is talked of is the topic
+            let cands: &[Role] = if matches!(c.pred, EConcept::Happen | EConcept::Talk) { &[Role::Topic] } else { &[Role::Theme, Role::Quality] };
+            self.put(&mut roles, cands, &ok, id, "role");
         } else if let (Some(o), false) = (owner, matches!(c.owner, Arg::None)) {
             // An owner with no thing to hold: it is the possessor of nothing here.
             let _ = o;
@@ -289,6 +315,9 @@ impl Bld {
                 }
                 None => self.lose("quality"),
             }
+        }
+        if c.ongoing {
+            attrs.aspect = Some(Aspect::Ongoing);
         }
         self.time(&c.time, &mut roles, &mut attrs);
         self.finish_event(concept, roles, attrs, at);
@@ -440,7 +469,13 @@ fn fix_question(b: &mut Bld, wh: Wh) -> bool {
     let Some(main) = b.main else { return false };
     let Node::Ev { concept, .. } = b.nodes[main.0 as usize].clone() else { return false };
     let sig = legend::signature(concept);
-    let ok = |r: Role| matches!(r, Role::Time | Role::Place) || sig.may.contains(&r) || sig.needs.iter().any(|a| a.contains(&r));
+    let long = match &b.nodes[main.0 as usize] {
+        Node::Ev { roles, .. } => roles.iter().any(|(r, n)| {
+            *r == Role::Time && matches!(&b.nodes[n.0 as usize], Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == "Duration")
+        }),
+        _ => false,
+    };
+    let ok = |r: Role| matches!(r, Role::Time | Role::Place) || (r == Role::Amount && long) || sig.may.contains(&r) || sig.needs.iter().any(|a| a.contains(&r));
     let role = match wh {
         Wh::When => Role::Time,
         Wh::HowMuch | Wh::HowMany => Role::Amount,
@@ -629,6 +664,7 @@ impl<'a> Rd<'a> {
                 "Today" => c.time = Time::Today,
                 "Tomorrow" => c.time = Time::Tomorrow,
                 "Yesterday" => c.time = Time::Yesterday,
+                "Duration" => c.thing = Arg::Thing { concept: EConcept::Duration, det: Det::Bare, referent: None },
                 _ => self.lose("time"),
             },
             _ => self.lose("time"),
@@ -679,7 +715,8 @@ impl<'a> Rd<'a> {
         c.neg = attrs.negative;
         // "I need to sleep" is a duty of a verb: the inner verb with `Must`, read as `Need`.
         let must = attrs.modality == Modality::Must && pred.is_verb() && pred != EConcept::Be;
-        if attrs.aspect.is_some_and(|a| a != Aspect::State) || (attrs.modality != Modality::None && !must) {
+        c.ongoing = attrs.aspect == Some(Aspect::Ongoing);
+        if attrs.aspect.is_some_and(|a| a != Aspect::State && a != Aspect::Ongoing) || (attrs.modality != Modality::None && !must) {
             self.lose("attribute");
         }
         let mut owner: Option<Arg> = None;
@@ -689,6 +726,7 @@ impl<'a> Rd<'a> {
             match role {
                 Role::Agent | Role::Theme | Role::Recipient | Role::Patient | Role::Goal | Role::Source | Role::Place | Role::Quality
                 | Role::Amount => {}
+                Role::Topic if matches!(name, "Happen" | "Talk") => {}
                 Role::Time => {
                     self.time_role(*rid, &mut c);
                     continue;
@@ -702,7 +740,10 @@ impl<'a> Rd<'a> {
                 match self.node(*rid) {
                     Some(Node::Nu { n, coins: true }) => c.coins = Some(*n),
                     Some(Node::Nu { n, coins: false }) => c.qty = Some(*n),
-                    Some(Node::En(Ent::Asked)) => self.asked = Some(if c.pred == EConcept::Cost { Wh::HowMuch } else { Wh::HowMany }),
+                    Some(Node::En(Ent::Asked)) => {
+                        let how_much = c.pred == EConcept::Cost || roles.iter().any(|(r, n)| *r == Role::Time && matches!(self.node(*n), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Duration"));
+                        self.asked = Some(if how_much { Wh::HowMuch } else { Wh::HowMany })
+                    }
                     _ => self.lose("role"),
                 }
                 continue;
@@ -713,6 +754,12 @@ impl<'a> Rd<'a> {
                         Some(q) => c.quality = Some(q),
                         None => self.lose("quality"),
                     },
+                    // "What season is it?", "How far is the inn?": the thing asked is the quality of the season or the distance
+                    Some(Node::En(Ent::Asked))
+                        if roles.iter().any(|(_, n)| matches!(self.node(*n), Some(Node::En(Ent::Desc { concept, .. })) if matches!(legend::name_of(*concept), "Season" | "Distance" | "News"))) =>
+                    {
+                        c.thing = Arg::Asked
+                    }
                     _ => self.lose("quality"),
                 }
                 continue;
@@ -732,6 +779,7 @@ impl<'a> Rd<'a> {
                 ("Be" | "Cost", Role::Theme) => if name == "Be" { &mut c.agent } else { &mut c.thing },
                 (_, Role::Agent) => &mut c.agent,
                 (_, Role::Theme) => &mut c.thing,
+                ("Happen" | "Talk", Role::Topic) => &mut c.thing,
                 (_, Role::Place) => &mut c.place,
                 _ => &mut c.patient,
             };

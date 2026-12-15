@@ -1,6 +1,6 @@
 //! A clipping canvas over a frame.
 
-use crate::font::GLYPHS;
+use crate::font::{self, LIFT};
 use platform::Frame;
 
 /// Draws palette-indexed shapes and text into a frame, or into a part of one,
@@ -115,9 +115,10 @@ impl<'a> Canvas<'a> {
     /// Draws text with the 8x8 font and returns the x after the last glyph.
     pub fn text(&mut self, x: i32, y: i32, s: &str, color: u8, scale: u32) -> i32 {
         let adv = scale.saturating_mul(8).min(i32::MAX as u32) as i32;
+        let lift = (LIFT as u32 * scale).min(i32::MAX as u32) as i32;
         let mut cx = x;
         for ch in s.chars() {
-            self.pattern(cx, y, &GLYPHS[glyph_index(ch)], 8, scale, color);
+            self.pattern(cx, y.saturating_sub(lift), &font::bits(ch), 8, scale, color);
             cx = cx.saturating_add(adv);
         }
         cx
@@ -127,15 +128,6 @@ impl<'a> Canvas<'a> {
     pub fn text_width(&self, s: &str, scale: u32) -> i32 {
         let adv = scale.saturating_mul(8).min(i32::MAX as u32) as i64;
         (s.chars().count() as i64 * adv).min(i32::MAX as i64) as i32
-    }
-}
-
-fn glyph_index(ch: char) -> usize {
-    let c = ch as u32;
-    if (32..=126).contains(&c) {
-        (c - 32) as usize
-    } else {
-        ('?' as u32 - 32) as usize
     }
 }
 
@@ -241,11 +233,11 @@ mod tests {
     }
 
     #[test]
-    fn unknown_characters_draw_as_question_mark() {
+    fn unknown_characters_draw_as_the_box() {
         let mut a = Frame::new(640, 480);
         let mut b = Frame::new(640, 480);
-        Canvas::new(&mut a).text(0, 0, "\u{e9}", 1, 1);
-        Canvas::new(&mut b).text(0, 0, "?", 1, 1);
+        Canvas::new(&mut a).text(0, 0, "\u{20AC}", 1, 1);
+        Canvas::new(&mut b).text(0, 0, "\u{FFFD}", 1, 1);
         assert!(a.pixels == b.pixels);
         assert!(count(&a, 1) > 0);
     }
