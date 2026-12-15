@@ -1656,6 +1656,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "paper noun",
+        cat: Cat::Noun,
+        concept: "Paper",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "newspaper", "pamphlet", "leaflet", "map", "page", "sheet", "parchment", "scroll",
+            "card", "ticket",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
