@@ -32,3 +32,6 @@ mind = { path = "../mind" }
 
 [target.'cfg(windows)'.dependencies]
 platform-win32 = { path = "../platform-win32" }
+
+[dev-dependencies]
+golden = { path = "../golden" }

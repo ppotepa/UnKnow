@@ -17,6 +17,7 @@ lingua = { path = "../lingua" }
 genesis = { path = "../genesis", optional = true }
 
 [dev-dependencies]
+golden = { path = "../golden" }
 genesis = { path = "../genesis" }
 
 [features]

@@ -244,15 +244,6 @@ pub fn run(setup: Setup) {
 mod tests {
     use super::*;
 
-    const GOLD: [(u64, bool, u64); 6] = [
-        (1, false, 0x16e9f860096b26e9),
-        (1, true, 0x9bd83c2fa72784b4), // re-recorded for 2S9 (the town feeds itself)
-        (2, false, 0x9b44f7105e3dd259),
-        (2, true, 0x08ef3d70249f1492), // re-recorded for 2S9 (the town feeds itself)
-        (3, false, 0x2cc253f62d6a1de9),
-        (3, true, 0xcbc9ddf00052b0d7), // re-recorded for 2S9 (the town feeds itself)
-    ];
-
     /// Hashes with culture off: seeds 1 to 3, five days, the town and the road. The town rows
     /// were taken before the culture existed; the road rows were retaken after the room
     /// layout moved into `world::rooms` (living things now lie on the drawn furniture) and again
@@ -261,15 +252,17 @@ mod tests {
     /// (the town feeds itself).
     #[test]
     fn culture_off_keeps_the_hashes_of_before() {
-        for (seed, road, gold) in GOLD {
+        let mut seen = String::new();
+        for (seed, road) in [(1, false), (1, true), (2, false), (2, true), (3, false), (3, true)] {
             let params = Params { seed, scenario: if road { world::Scenario::Road } else { world::Scenario::Town }, ..Params::default() };
             let mut town = Town::new(&params, Journal::off(), None);
             if road {
                 town.enable_living();
             }
             town.run_days(5);
-            assert_eq!(town.hash(), gold, "seed {seed} road {road}");
+            seen.push_str(&format!("seed {seed} {}: {:#018x}\n", if road { "road" } else { "town" }, town.hash()));
         }
+        golden::check("headless-probe", &seen);
     }
 
     fn setup(seed: u64, days: u32, culture: bool) -> Setup {

@@ -384,82 +384,18 @@ mod tests {
 mod pinned {
     use super::*;
 
-    /// World hashes of the town scenario taken before scenarios existed, seeds 1 to 32.
-    const LARGE: [u64; 32] = [
-        0xe1de0e285041d94d,
-        0x62b4b64bf11a8210,
-        0xc8c704333527011e,
-        0xe3d3b184f2a0b4c9,
-        0xfc0b420abc5f21ff,
-        0xa907fbbccfcdc5e3,
-        0xee9e7bae53e11a81,
-        0x9d05f5f22636a34a,
-        0x815eb5b3e6c73a5d,
-        0xb44793ce2d3fc28a,
-        0x5465650697f0f5fb,
-        0xf5bd75e7c0c7e4fc,
-        0xf889aaacb5623f36,
-        0xa3bb964eebd7f351,
-        0x6538e20f9566753b,
-        0x5c99ef23086c8454,
-        0x6773d96bf2c5894c,
-        0xdf7a90dac853c478,
-        0xc42bd820f0632f6c,
-        0xc6a3f1f593e2b6df,
-        0xe40e8b3749a5dfbf,
-        0x4bab2e893113cb2a,
-        0x9a90032cafcc271a,
-        0x7947e1a96ce85b72,
-        0x1f53e3404248c961,
-        0x775e0964eec06502,
-        0xf537ae9f24d416e8,
-        0x1450520aff0b48a0,
-        0x78f9b707b44ee8cf,
-        0xbd56ae35ba6fcf8e,
-        0x458ad3c6cd1158ee,
-        0x826759eae6cbfe4c,
-    ];
-    const SMALL: [u64; 32] = [
-        0xead7af8cc9a394cb,
-        0xc8b0eb9cf8e8c467,
-        0xf045c17bdde155fd,
-        0x52d2ea15f515c0e3,
-        0xa4eb56ce3b3c5a1f,
-        0xb0f1a8a927d2a0d4,
-        0x1853edff08e919a4,
-        0x3679ddc12a96ef53,
-        0xa8435345cff8c89c,
-        0x1660847c61f4efd8,
-        0xc67d3cc5a0f6f3d5,
-        0x02cf3f0eec29657c,
-        0x60eec1ffea0e8b8c,
-        0x90ff206095385333,
-        0x3ed66a5f945a4784,
-        0xddbc825625c6a997,
-        0xbc3c6b4c3c415e4e,
-        0xe131ded8fe7d77df,
-        0x3f005eef4b0a1aed,
-        0xb4e600ee904ce2b7,
-        0x6544e3ade368689c,
-        0x3747ea94ed3fe89b,
-        0xb6e3b3a745a2d083,
-        0x89c6586be8faf057,
-        0x6295379998acf9f6,
-        0x6d8c5c81f1aebb60,
-        0xdba378cb0deae4ac,
-        0x954a0cbab57d0e87,
-        0xd256f9c5d2b3849a,
-        0x2d91ad14ac08d611,
-        0x50a9fc790e9418fb,
-        0x9b7d69f20dc3fcc9,
-    ];
+    // The hashes are in golden/genesis-large.txt and golden/genesis-small.txt (UPDATE_GOLDEN=1 re-records).
 
     #[test]
     fn the_town_scenario_keeps_its_world_hashes() {
+        let (mut large, mut small) = (String::new(), String::new());
         for seed in 1..=32u64 {
-            let i = seed as usize - 1;
-            assert_eq!(generate(&Params { seed, ..Params::default() }).hash(), LARGE[i], "seed {seed}");
-            assert_eq!(generate(&Params { seed, size: 44, people: 16, ..Params::default() }).hash(), SMALL[i], "seed {seed} small");
+            let h = generate(&Params { seed, ..Params::default() }).hash();
+            large.push_str(&format!("seed {seed}: {h:#018x}\n"));
+            let h = generate(&Params { seed, size: 44, people: 16, ..Params::default() }).hash();
+            small.push_str(&format!("seed {seed}: {h:#018x}\n"));
         }
+        golden::check("genesis-large", &large);
+        golden::check("genesis-small", &small);
     }
 }
