@@ -39,9 +39,9 @@ lines 120
 037 trade "How much is a loaf of bread?" -> [Assert] The bread costs 2 coins.
 038 trade "That's too expensive." -> [Assert] The bread costs 2 coins.
 039 trade "Could you sell it to me for three coins?" -> [Refuse] No thanks.
-040 trade "I'd like to buy two loaves, please." -> [Exclaim] I see.
+040 trade "I'd like to buy two loaves, please." -> [Assert] The two loaves cost 3 coins.
 041 trade "What else do you sell?" -> [Clarify] Sorry, what do you mean?
-042 trade "I only have ten coins on me." -> [Exclaim] I see.
+042 trade "I only have ten coins on me." -> [Assert] The six loaves cost 10 coins.
 043 trade "Can I pay you tomorrow?" -> [Clarify] Sorry, what do you mean?
 044 trade "I have some hides, would you buy them?" -> [Clarify] Say that again?
 045 trade "How much would you give me for a hide?" -> [Assert] I don't know.
@@ -64,7 +64,7 @@ lines 120
 062 news "What do you think about the mayor?" -> [Clarify] Sorry?
 063 news "Who is in charge here?" -> [Clarify] What is a charge?
 064 news "Is it safe here at night?" -> [Clarify] Sorry, what do you mean?
-065 news "I heard there was some trouble at the farm." -> [Exclaim] I see.
+065 news "I heard there was some trouble at the farm." -> [Assert] I don't know.
 066 news "Do people here get along with each other?" -> [Clarify] Sorry, what do you mean?
 067 news "What are people talking about these days?" -> [Assert] I don't know.
 068 news "Is winter hard here?" -> [Clarify] Hm?
@@ -75,7 +75,7 @@ lines 120
 073 grammarB2 "I was told that the inn serves hot meals." -> [Clarify] I don't follow.
 074 grammarB2 "If I had more money, I would rent a room." -> [Clarify] I didn't catch that.
 075 grammarB2 "If it rains tomorrow, I will stay here." -> [Clarify] Say that again?
-076 grammarB2 "The man who sold me this bread said you could help me." -> [Exclaim] I see.
+076 grammarB2 "The man who sold me this bread said you could help me." -> [AskWh(What)] What do you need?
 077 grammarB2 "I wonder whether the shop is still open." -> [Clarify] I didn't catch that.
 078 grammarB2 "Do you know if the smith is working today?" -> [Assert] I don't know.
 079 grammarB2 "I should have come earlier." -> [Clarify] Sorry, what do you mean?
@@ -108,7 +108,7 @@ lines 120
 106 followup "And you?" -> [Assert] I am well.
 107 followup "Never mind." -> [Clarify] Which one do you mean?
 108 self "I'm hungry." -> [Clarify] What is a hungry?
-109 self "I'm tired and I need to rest." -> [Exclaim] I see.
+109 self "I'm tired and I need to rest." -> [Offer] You can sleep at The Mossy Plow.
 110 self "I lost my axe in the forest." -> [Exclaim] I am very sorry to hear that.
 111 self "I don't know anyone here." -> [Exclaim] I see.
 112 self "I'm afraid I can't pay you right now." -> [Clarify] Sorry, what do you mean?
