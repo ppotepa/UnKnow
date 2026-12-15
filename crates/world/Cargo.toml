@@ -7,3 +7,6 @@ publish.workspace = true
 [dependencies]
 kernel = { path = "../kernel" }
 lingua = { path = "../lingua" }
+
+[dev-dependencies]
+golden = { path = "../golden" }

@@ -380,4 +380,39 @@ mod tests {
             assert_eq!(owes_message(a, b, n), from_frame(&owes(a, b, n)));
         }
     }
+
+    /// The twins' text, recorded from the frame builders while they stood (4L1g): the spelled
+    /// message of every incident, every deed over a set of roles, every feeling, the question
+    /// and the debts. The frames are gone; this golden is the oracle that is left.
+    #[test]
+    fn the_message_builders_say_what_the_frames_said() {
+        let (a, b, pl) = (PersonId(2), PersonId(3), PlaceId(4));
+        let mut out = String::new();
+        let mut line = |name: &str, m: Message| {
+            out.push_str(&format!("{name} | {}\n", m.spell()));
+        };
+        for what in 0..=incident::COUNT {
+            for day in [0, 7, 400] {
+                line(&format!("incident {what} d{day}"), incident_message(what, pl, day));
+            }
+        }
+        let refs = [Ref::Person(b), Ref::Town, Ref::Someone, Ref::Beast(beast::BOAR), Ref::Beast(beast::SQUIRREL), Ref::Kind(3), Ref::Unknown];
+        let things = [Thing::None, Thing::Item(8), Thing::Coins(5), Thing::Fields, Thing::Help, Thing::Work];
+        let verbs = [Verb::Kill, Verb::Give, Verb::Insult, Verb::Rescue, Verb::Attack, Verb::Steal, Verb::Lie, Verb::Hunt, Verb::BreakPromise, Verb::Offer];
+        for v in verbs {
+            for r in refs {
+                for t in things {
+                    line(&format!("deed {v:?} {r:?} {t:?}"), deed_message(v, a, r, t, pl, 6));
+                }
+            }
+        }
+        for fe in Feeling::ALL {
+            line(&format!("feels {fe:?}"), feels_message(a, fe, b));
+        }
+        line("asks_feeling", asks_feeling_message(a, b));
+        for n in [0, 5, 65535] {
+            line(&format!("owes {n}"), owes_message(a, b, n));
+        }
+        golden::check("world-pin-messages", &out);
+    }
 }
