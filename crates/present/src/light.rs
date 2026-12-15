@@ -24,9 +24,10 @@ pub struct Source {
 }
 
 /// How many rings show at a minute, 0 to `RINGS`: none while the day is full, all of them at
-/// full night, and more of them as the light falls from 17:00 to 20:00 and rises at dawn.
+/// full night, and more of them as the light falls from 17:00 to 20:00 and rises at dawn. Rounded
+/// up, so the first ring shows as soon as the light begins to fall.
 pub fn strength(minute: u32) -> u8 {
-    ((256 - daylight(minute)) * RINGS as u32 / 256) as u8
+    ((256 - daylight(minute)) * RINGS as u32 + 255).div_euclid(256) as u8
 }
 
 /// The depth of a point `dx`, `dy` away from a source, with the reach in the same units (pixels,

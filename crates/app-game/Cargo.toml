@@ -30,6 +30,7 @@ chronicle = { path = "../chronicle" }
 town = { path = "../town" }
 pane = { path = "../pane" }
 mind = { path = "../mind" }
+art = { path = "../art" }
 
 [target.'cfg(windows)'.dependencies]
 platform-win32 = { path = "../platform-win32" }
