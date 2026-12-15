@@ -46,6 +46,7 @@ if (-not $CleanOnly) {
 }
 Remove-Worker
 
+$Test = @($Test | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $failed = $false
 if ($Test.Count -gt 0) {
     $env:CARGO_TARGET_DIR = $Target
@@ -53,7 +54,7 @@ if ($Test.Count -gt 0) {
         $cargoArgs = @('test', '-q', '-p', $c)
         if ($c -eq 'app-game') { $cargoArgs += @('--features', 'probe') }
         $out = & cargo @cargoArgs 2>&1 | Out-String
-        $bad = $out -split "`n" | Where-Object { $_ -match 'FAILED|panicked|^error' }
+        $bad = $out -split "`n" | Where-Object { $_ -cmatch 'FAILED|panicked|^error' }
         $tot = $out -split "`n" | Where-Object { $_ -match '^test result:' } | ForEach-Object { if ($_ -match '(\d+) passed; (\d+) failed') { [int]$Matches[1] } } | Measure-Object -Sum
         if ($bad) { $failed = $true; Write-Host "$c FAILED:"; $bad | Select-Object -First 10 | ForEach-Object { Write-Host "  $_" } }
         else { Write-Host "$c ok ($($tot.Sum) passed)" }
