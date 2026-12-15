@@ -86,3 +86,5 @@ The workshop has 19 pieces of timber.
 No problem.
 I do not have wood.
 I do not have timber.
+I am well.
+I don't have axes.

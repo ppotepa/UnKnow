@@ -24,6 +24,12 @@ mod voice;
 
 pub use voice::Setting;
 
+/// Whether the line is being composed in the town's voice, which contracts only a negation ("don't"),
+/// never "I'm" or "I'll".
+pub fn town_voice() -> bool {
+    voice::current().is_some()
+}
+
 #[cfg(test)]
 mod joined_tests;
 #[cfg(test)]

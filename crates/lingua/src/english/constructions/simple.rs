@@ -862,7 +862,10 @@ impl<'a> B<'a> {
                     }
                 }
                 Role::Quality => {
-                    if let Some(a) = self.quality(n, concept_name == "Feel", asked.contains(&Role::Theme))? {
+                    // The town's speaker says of its own state "I am well" (the message's Good is both).
+                    let well = concept_name == "Feel"
+                        || (concept_name == "Be" && super::voice::current().is_some() && theme_node.is_some_and(|t| matches!(self.node(t), Some(Node::En(Ent::Speaker)))));
+                    if let Some(a) = self.quality(n, well, asked.contains(&Role::Theme))? {
                         args.push((Function::Complement, a));
                     }
                 }
@@ -878,6 +881,17 @@ impl<'a> B<'a> {
             // Before the other prepositional complements: "sell it to me for three coins".
             let at = args.iter().position(|(g, _)| matches!(g, Function::Prep(_))).unwrap_or(args.len());
             args.insert(at, (f, a));
+        }
+        // The town says what it lacks in the plural: "I don't have axes".
+        if negative && super::voice::current().is_some() {
+            for (f, a) in args.iter_mut() {
+                if let (Function::Object, Arg::Noun(g)) = (f, a) {
+                    if g.det == Det::A && g.quantity.is_none() && matches!(g.head, NounHead::Noun(_)) && g.of.is_none() {
+                        g.det = Det::None;
+                        g.number = Number::Plural;
+                    }
+                }
+            }
         }
         // Objects and complements before prepositional complements; the order rules do the rest.
         args.sort_by_key(|(f, _)| match f {

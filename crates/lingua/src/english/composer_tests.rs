@@ -79,3 +79,14 @@ fn composer_passes_the_pairs_the_old_realizer_passes() {
     assert!(gaps > 0);
     assert!(worse.is_empty(), "{worse:#?}");
 }
+
+#[test]
+#[ignore = "a probe"]
+fn probe_one() {
+    let cx = LanguageContext::everything();
+    for line in ["I am well.", "I don't have axes.", "My name is Vana.", "Could you ask Hera Jorlley, please?", "I am Vana Dray."] {
+        let Some(plan) = plan_of(line, &cx, Register::Plain) else { println!("NOREAD {line}"); continue };
+        let (m, lost) = adapt::reading_to_mcl(&Reading { utt: plan.utt.clone(), confidence: 100, certainty: plan.certainty });
+        println!("{line} => {:?} lost {:?}\n  {}\n  old {:?}", plan.utt.content.as_ref().map(|c| (c.pred, c.quality, c.agent.clone(), c.thing.clone())), lost, m.spell(), Engine.realize(&plan, &cx).text);
+    }
+}

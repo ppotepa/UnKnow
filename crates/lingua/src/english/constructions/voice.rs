@@ -3,7 +3,7 @@
 //! acts that the town has always said, as data by register. Nothing here changes a fact: only how
 //! the speaker words it.
 
-use super::{Gap, Piece};
+use super::Piece;
 use crate::english::{Daypart, Register};
 use crate::mcl::legend;
 use crate::mcl::{Act, Ent, Message, Node, Role};
@@ -162,9 +162,4 @@ pub(super) fn bare(m: &Message, reg: Register, set: &Setting) -> Option<Piece> {
         (Act::Exclaim, None) => text("Oh!"),
         _ => None,
     }
-}
-
-/// The error for a message the voice cannot word.
-pub(super) fn none() -> Gap {
-    Gap::Unsupported("the voice has nothing for it")
 }
