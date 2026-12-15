@@ -334,7 +334,7 @@ note: modality: must, with the act Order because the line is a command; may, can
 
 **The message.** A header and a table of nodes:
 
-- Header: legend version; act; speaker and addressee (entities); certainty; source; the root node.
+- Header: act; speaker and addressee (a world id, `speaker`, `addressee`, `unknown` or a name, not a description); certainty; source; the root node is `n0`. The legend version is carried by the byte form, not spelled in the text (section 15, item 8).
 - Nodes, at most 32, depth at most 6: `Ev` (an event: concept, roles to nodes, attributes), `Op` (an operator and its argument nodes), `En` (an entity), `Nu` (a number, `Nu 3` or `Nu 3c` for coins), `Nx` (a part not understood: the span of the text as start and length in bytes).
 - Manner is not in the message; it rides on the `say` operation of the answer (7.1), because it is how a mind chooses to speak, not what is meant.
 
@@ -343,15 +343,39 @@ note: modality: must, with the act Order because the line is a command; may, can
 **The text form (1L9).** One line, total in both directions:
 
 ```
-message   = "mcl1 " act " sp:" ent " ad:" ent " c:" certainty " s:" source " | " node *(" | " node)
-node      = "n" num " " ( event / op / entity / number / notread )
-event     = "Ev " concept *(" " role ":n" num) *(" " attr)
-attr      = "t:" ("past" / "now" / "fut") ["@" day] / "a:" ("state" / "ong" / "done" / "hab") / "neg" / "m:" ("may" / "can" / "must" / "should" / "intend")
-op        = "Op " opname *(" n" num)
-entity    = "En " ( "#" num / ("P" / "L" / "T") num / "speaker" / "addressee" / "unknown" / "asked" / "D " concept ["x" num] *(" q:" concept) [" of:n" num] [" given"] )
-number    = "Nu " num ["c"]
-notread   = "Nx " num "+" num
+message    = "mcl1 " act " sp:" simple " ad:" simple " c:" certainty " s:" source " | " node *(" | " node) [" | names " names]
+node       = "n" num " " ( event / op / "En " entity / number / notread )
+event      = "Ev " concept *(" " ( role ":n" num / attr ))
+attr       = "t:" tense ["@" day] / "a:" aspect / "m:" modality / "neg"
+tense      = "past" / "now" / "fut"
+aspect     = "state" / "ong" / "done" / "hab"
+modality   = "may" / "can" / "must" / "should" / "intend"
+day        = ["-"] num
+op         = "Op " opname *(" n" num)
+opname     = "Not" / "And" / "Or" / "If.open" / "If.unlikely" / "If.counter" / "Because" / "SoThat" / "Before" / "After" / "While" / "Says" / "Believes" / "Knows" / "Wants" / "AsksWhether" / "AsksFor." role
+entity     = simple / "D " concept *(" " desc)
+desc       = "x" num / "q:" concept / "of:n" num / "given"
+simple     = "speaker" / "addressee" / "unknown" / "asked" / "#" num / "name:" num / ("P" / "L" / "T") num
+number     = "Nu " num ["c"]
+notread    = "Nx " num "+" num
+names      = name *("," name)
+name       = UPPER *23( LOWER / "'" )
+act        = "Greet" / "Farewell" / "Thank" / "Apologise" / "Introduce" / "Praise" / "Comfort" / "Tease" / "Insult" / "Exclaim" / "Assert" / "Report" / "Confirm" / "Deny" / "Correct" / "Warn" / "Announce" / "Doubt" / "AskWh" / "AskIf" / "Clarify" / "Request" / "Order" / "Permit" / "Forbid" / "Advise" / "Invite" / "Dismiss" / "Threaten" / "Insist" / "Offer" / "Promise" / "Propose" / "Accept" / "Refuse" / "Cancel" / "NotUnderstood"
+certainty  = "Sure" / "Think" / "Heard" / "Guess" / "DontKnow"
+source     = "Saw" / "Did" / "Inferred" / "Rumour" / "None" / "Told(" simple ")"
+role       = "agent" / "patient" / "theme" / "recipient" / "source" / "goal" / "place" / "time" / "instrument" / "cause" / "purpose" / "amount" / "quality" / "topic"
+concept    = the name in column 1 of a row of docs/mcl-legend.tsv (283 names, legend version 2)
+num        = DIGIT *DIGIT
+UPPER      = "A" / "B" / "C" / "D" / "E" / "F" / "G" / "H" / "I" / "J" / "K" / "L" / "M" / "N" / "O" / "P" / "Q" / "R" / "S" / "T" / "U" / "V" / "W" / "X" / "Y" / "Z"
+LOWER      = "a" / "b" / "c" / "d" / "e" / "f" / "g" / "h" / "i" / "j" / "k" / "l" / "m" / "n" / "o" / "p" / "q" / "r" / "s" / "t" / "u" / "v" / "w" / "x" / "y" / "z"
+DIGIT      = "0" / "1" / "2" / "3" / "4" / "5" / "6" / "7" / "8" / "9"
 ```
+
+**Terminals and bounds (1L9).** `act` is the 37 names of `Act` in `crates/lingua/src/mcl/mod.rs` (the six groups of the legend above); `role` is the 14 names of `Role` (`mod.rs`); `opname` is the 16 names of `op_name` in `text.rs`, with `AsksFor.` and one of the 14 roles; `concept` is the 283 names of `docs/mcl-legend.tsv` (`legend.rs`, `table.rs`). A number is digits only, with no sign and no space. A node number, `#k`, `name:k` and an operator argument fit a byte (0 to 255); `x` and the start and length of `Nx` fit 16 bits; `Nu` fits 32 bits; a day is a signed 16-bit integer, written with `-` and never `+`. The parser reads the header as six space-separated words and refuses a description there, so `sp:`, `ad:` and `Told(...)` take a `simple` entity.
+
+**What changed from the grammar above (1L9).** (a) The header's speaker, addressee and `Told` take `simple`, not any entity: a description has spaces, and validity also refuses `asked` there. (b) The amendments of section 15 are in: the names segment (item 4), `If.open`, `If.unlikely`, `If.counter` and `AsksFor.<role>` (item 1), and the attributes t, a, m, neg (item 7). Items 2 and 3 (time and place as adjuncts; the classes of a description) are validity rules, not spelling. (c) An event's roles and attributes, and a description's parts, are read in any order, as the parser reads them; the canonical spelling (above) puts roles in the order of the role list, then t, a, m, neg, and a description's x, q, of, given. (d) Node segments may come in any order; their numbers must run n0 to n(k-1), each once. (e) Every symbol now has a production or a terminal; `ent`, `certainty`, `source`, `concept`, `role`, `opname`, `num`, `day` and `act` had none before.
+
+**Legend version (1L9).** The grammar is for legend version 2: the 283 rows of `docs/mcl-legend.tsv` and `VERSION = 2` in `mod.rs`. The legend had no version line, so its header line now carries it as a fifth cell, `legend version 2`. Every reader skips the first line (`tests.rs` and `scripts/mcl-check.py` both start at the second), so a line above the header would have shifted their rows. The text form does not spell the version: its tag `mcl1` names the grammar (section 15, item 8). The text form is read against version 2, and the byte form carries the version.
 
 Node `n0` is the root. Example, "Mara says the smith took my axe yesterday", as Report by the speaker:
 

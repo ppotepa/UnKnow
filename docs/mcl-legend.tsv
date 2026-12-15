@@ -1,4 +1,4 @@
-concept	class	signature	joins
+concept	class	signature	joins	legend version 2
 Be	event	theme quality|place [time]	english Be
 Have	event	agent theme [amount time]	english Have; StateKey has; Own
 Want	event	agent theme|topic	english Want; Mode::Wants
