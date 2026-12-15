@@ -109,7 +109,7 @@ pub(crate) fn mood_of(e: Expression) -> Mood {
 pub(crate) fn alive(who: &mut Person, anim: u64, id: PersonId, standing: bool) {
     let n = id.0 as u64;
     who.breath = standing && (anim + 37 * n) / 45 % 2 == 1;
-    who.blink = standing && (anim + 53 * n) % 210 == 0;
+    who.blink = standing && (anim + 53 * n).is_multiple_of(210);
 }
 
 /// The seed the art crate draws a person's small details from.
