@@ -141,7 +141,7 @@ fn village(c: &mut Canvas, size: i32, seed: u64) {
     for (cell, col, row) in [
         (things::draw(Thing::Barrel, 3, size), 9, 3),
         (plants::draw(Plant::Bush, 4, size), 5, 3),
-        (effects::draw(Effect::Flame, 1, size), 3, 5),
+        (effects::draw(Effect::Flame, 1, 1, size), 3, 5),
     ] {
         tile(c, cell, col, row);
     }
