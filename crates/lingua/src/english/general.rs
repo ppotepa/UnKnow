@@ -2422,6 +2422,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "linking adverb",
+        cat: Cat::Adv,
+        concept: "Fine",
+        reading: None,
+        plain: &[
+            "however", "therefore", "thus", "hence", "nevertheless", "nonetheless", "otherwise", "moreover",
+            "furthermore", "indeed", "actually", "anyway", "besides",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
