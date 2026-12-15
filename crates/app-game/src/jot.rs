@@ -284,10 +284,9 @@ impl Game {
             None => {
                 let (claim, about) = match mv.claim() {
                     Some(c) if reads::feeling_of(&c, mv.target) => (None, reads::done_to(&c)),
-                    Some(c) => (Some(*c.view()), None),
-                    None => (None, None),
+                    other => (other, None),
                 };
-                self.words(mv.actor, mv.target, mv.act, mv.tone, claim, about)
+                self.words_claim(mv.actor, mv.target, mv.act, mv.tone, claim.as_ref(), about)
             }
         };
         crate::journal::quoted(&words)
