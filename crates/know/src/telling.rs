@@ -79,7 +79,7 @@ impl Minds {
         self.witness_inner(deed, onlookers, dark, seed, now, Some(account))
     }
 
-    fn witness_inner(&mut self, deed: &Deed, onlookers: &[Onlooker], dark: bool, seed: u64, now: GameTime, account: Option<AccountId>) -> Witnessed {
+    pub(crate) fn witness_inner(&mut self, deed: &Deed, onlookers: &[Onlooker], dark: bool, seed: u64, now: GameTime, account: Option<AccountId>) -> Witnessed {
         let claim = deed.claim();
         for p in deed.parties() {
             self.store(p, Self::own(claim, Evidence::Own, Unit::ONE, now), false, account, None);
@@ -136,7 +136,7 @@ impl Minds {
         self.tell_reported_inner(teller, listener, &claim_c, now, Some(account), source)
     }
 
-    fn tell_reported_inner(&mut self, teller: PersonId, listener: PersonId, claim_c: &Claim, now: GameTime, account: Option<AccountId>, source: Option<(usize, Claim)>) -> Told {
+    pub(crate) fn tell_reported_inner(&mut self, teller: PersonId, listener: PersonId, claim_c: &Claim, now: GameTime, account: Option<AccountId>, source: Option<(usize, Claim)>) -> Told {
         let before = self.held_in(listener, claim_c, |m| m.account == account).is_some();
         let clash = self.clash(listener, claim_c, account).map(|(_, _, b)| b);
         let heard = self.tell_inner(teller, listener, claim_c, now, account, source);

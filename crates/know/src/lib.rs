@@ -23,10 +23,12 @@ use std::collections::BTreeMap;
 use world::{About, Belief, Deed, Evidence, Frame, Mode, Ref, Relation, Role, Verb, When, Where};
 
 mod fading;
+mod held;
 mod memory;
 mod rules;
 mod telling;
 
+pub use held::Held;
 pub use rules::{contradicts, contradicts_claims};
 use memory::{new_memory_id, one_role, uncontested, Memory};
 
