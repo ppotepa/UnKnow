@@ -1310,6 +1310,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "reptile noun",
+        cat: Cat::Noun,
+        concept: "Thing",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "snake", "lizard", "frog", "toad", "newt", "turtle", "tortoise", "salamander",
+            "adder", "viper", "cobra", "gecko", "iguana", "crocodile", "alligator",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
