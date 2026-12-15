@@ -30,10 +30,21 @@
 //!
 //! For example: `cargo run -p art --example studio -- lighting lamp --seeds 1..6 --night`. The studio's
 //! tests run with `cargo test -p art`.
+//!
+//! ## Keys, the cache and atlases
+//!
+//! `asset::Key` names one asset: its category, kind, seed, level of detail and parameters, ordered
+//! in that sequence (parameters by name). `asset::draw` draws a key and nothing else; `cache::Cache`
+//! draws each key once and returns the same cells after; `atlas::pack` packs keys into one picture by
+//! shelves in key order, so the same set gives the same bytes in any order. `studio --atlas <category>
+//! --out DIR` writes `<category>.png` and `<category>.txt` (key -> rectangle).
 #![forbid(unsafe_code)]
 
+pub mod asset;
+pub mod atlas;
 pub mod beasts;
 pub mod buildings;
+pub mod cache;
 pub mod cell;
 pub mod effects;
 pub mod ground;
@@ -96,7 +107,7 @@ pub fn draw(leaf: Leaf, seed: u64, size: i32) -> Cell {
 }
 
 /// The categories of the hierarchy, named as the brief names them.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Category {
     Terrain,
     Vegetation,
