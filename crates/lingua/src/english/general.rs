@@ -2448,6 +2448,20 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "manner adverb",
+        cat: Cat::Adv,
+        concept: "Good",
+        reading: None,
+        plain: &[
+            "loudly", "quietly", "softly", "gently", "roughly", "warmly", "coldly", "kindly",
+            "fairly", "clearly", "plainly", "boldly", "bravely", "proudly", "happily", "sadly",
+            "angrily", "calmly", "madly", "wildly", "greedily", "eagerly", "firmly", "lightly",
+            "heavily", "closely", "tightly", "loosely", "sharply", "slightly", "nicely", "neatly",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
