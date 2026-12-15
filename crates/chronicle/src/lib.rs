@@ -23,6 +23,7 @@ pub use complete::Complete;
 use std::collections::BTreeMap;
 
 use kernel::{EventId, GameTime, PersonId, PlaceId};
+use know::claim::Claim;
 use world::Frame;
 
 /// The closed set of kinds of event.
@@ -179,7 +180,7 @@ pub struct Chronicle {
     offset: usize,
     lines: Vec<String>,
     /// Where each person got each frame, sorted by person and claim.
-    sources: Vec<((PersonId, Frame), EventId)>,
+    sources: Vec<((PersonId, Claim), EventId)>,
 }
 
 impl Chronicle {
@@ -227,17 +228,35 @@ impl Chronicle {
         self.offset += count;
     }
 
-    /// The event that gave `who` this frame, when the chronicle knows it.
+    /// The event that gave `who` this frame, when the chronicle knows it. Compares through
+    /// the claims' views; no message is built.
     pub fn source(&self, who: PersonId, claim: &Frame) -> Option<EventId> {
-        let i = self.sources.binary_search_by(|(k, _)| k.cmp(&(who, *claim))).ok()?;
+        let i = self.find(who, claim).ok()?;
         Some(self.sources[i].1)
     }
 
-    /// Notes that `event` gave `who` this frame. The first source is kept.
+    /// Notes that `event` gave `who` this frame. The first source is kept; a claim is built
+    /// only when the frame is new.
     pub fn set_source(&mut self, who: PersonId, claim: &Frame, event: EventId) {
-        if let Err(i) = self.sources.binary_search_by(|(k, _)| k.cmp(&(who, *claim))) {
-            self.sources.insert(i, ((who, *claim), event));
+        if let Err(i) = self.find(who, claim) {
+            self.sources.insert(i, ((who, Claim::from_frame(claim)), event));
         }
+    }
+
+    /// `source`, on a claim.
+    pub fn source_claim(&self, who: PersonId, claim: &Claim) -> Option<EventId> {
+        self.source(who, claim.view())
+    }
+
+    /// `set_source`, on a claim.
+    pub fn set_source_claim(&mut self, who: PersonId, claim: &Claim, event: EventId) {
+        if let Err(i) = self.find(who, claim.view()) {
+            self.sources.insert(i, ((who, claim.clone()), event));
+        }
+    }
+
+    fn find(&self, who: PersonId, claim: &Frame) -> Result<usize, usize> {
+        self.sources.binary_search_by(|(k, _)| k.0.cmp(&who).then_with(|| k.1.view().cmp(claim)))
     }
 }
 
