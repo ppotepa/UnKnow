@@ -2130,6 +2130,21 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "age adjective",
+        cat: Cat::Adj,
+        concept: "Old",
+        reading: None,
+        plain: &[
+            "ancient", "antique", "aged", "elderly", "mature", "juvenile", "weathered", "worn",
+            "shabby", "tattered", "threadbare", "faded",
+        ],
+        own: &[
+            ("modern", "New", &[]),
+            ("recent", "New", &[]),
+            ("adult", "Young", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
