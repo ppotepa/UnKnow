@@ -27,6 +27,8 @@ const TABS: usize = 7;
 const THINGS: usize = 1;
 /// The tab of the gear page.
 const GEAR: usize = 5;
+/// The tab of the map page.
+const MAP: usize = 6;
 
 /// The tab of the side for a section of the old book (Things, Self, Requests, Journal,
 /// People, Gear, Map): 0 self, 1 things, 2 people, 3 requests, 4 journal, 5 gear, 6 map.
@@ -100,7 +102,13 @@ fn map(g: &Game) -> Map {
         Some(id) => world.place(id).entry,
         None => g.player_tile(),
     };
-    Map { size: (world.params.size as i32, world.params.size as i32), you: (at.x, at.y), places }
+    let n = world.params.size as i32;
+    let streets = if tab(g) == MAP {
+        (0..n * n).map(|i| world.map.get(world::Pos::new(i % n, i / n)) == world::Tile::Path).collect()
+    } else {
+        Vec::new()
+    };
+    Map { size: (n, n), you: (at.x, at.y), places, streets }
 }
 
 /// Notes the places the player can now be said to know of: the one they stand in and any whose
@@ -1155,6 +1163,95 @@ mod page_tests {
             click_at(&mut g, x, y);
             assert_eq!(cursor(&g), Some(0));
             assert!(!first.name.is_empty());
+        }
+    }
+
+    /// The side drawn as the game draws it, and the theme it was drawn with.
+    fn drawn(g: &Game) -> (platform::Frame, Theme) {
+        let mut f = platform::Frame::new(g.screen.frame.w as usize, g.screen.frame.h as usize);
+        crate::side::draw(&mut f, g);
+        let colors: [platform::Rgb; 64] = std::array::from_fn(|i| f.palette[i]);
+        let th = Theme::generate(g.sim.world().params.seed, &colors);
+        (f, th)
+    }
+
+    /// The rows of the book rectangle taken by the map box (below the tabs, above the names).
+    fn map_zone(g: &Game) -> Rect {
+        let r = book_rect(g);
+        Rect::new(r.x, r.y + 24, r.w, (r.h - 24) * 62 / 100)
+    }
+
+    fn count(f: &platform::Frame, z: Rect, c: u8) -> usize {
+        (z.y..z.y + z.h).flat_map(|y| (z.x..z.x + z.w).map(move |x| (x, y))).filter(|&(x, y)| f.pixels[y as usize * f.w + x as usize] == c).count()
+    }
+
+    #[test]
+    fn map_fills_the_box_with_the_town() {
+        for (w, h) in SIZES {
+            let mut g = at(w, h);
+            tap(&mut g, Key::Page(6));
+            g.step();
+            let m = model(&g).map;
+            let n = m.size.0;
+            assert_eq!(m.streets.len() as i32, n * n);
+            assert!(m.streets.iter().filter(|&&r| r).count() > 40, "the streets are in the model");
+            let (f, th) = drawn(&g);
+            let z = map_zone(&g);
+            // The box: the pixels that are not page paper, in the zone.
+            let (mut x0, mut x1, mut y0, mut y1) = (i32::MAX, 0, i32::MAX, 0);
+            for y in z.y..z.y + z.h {
+                for x in z.x..z.x + z.w {
+                    if f.pixels[y as usize * f.w + x as usize] != th.paper {
+                        (x0, x1, y0, y1) = (x0.min(x), x1.max(x), y0.min(y), y1.max(y));
+                    }
+                }
+            }
+            // The box is as wide as the page allows (the zone's width less the page's margin),
+            // whatever the size of the town, and square.
+            let wide = x1 - x0 + 1;
+            assert!(wide >= (z.w - 8).min(z.h) - 4, "the box is {wide} wide at {w}");
+            assert!(y1 - y0 + 1 >= wide, "the box is {} tall at {w}", y1 - y0 + 1);
+            // Streets and the box fill it: both inks are there in quantity.
+            assert!(count(&f, z, th.paper_dark) > (n * n) as usize, "the town's ground fills the box");
+        }
+    }
+
+    #[test]
+    fn map_click_chooses_the_place() {
+        for (w, h) in SIZES {
+            let mut g = at(w, h);
+            tap(&mut g, Key::Page(6));
+            g.step();
+            let n = model(&g).map.places.len();
+            assert!(n >= 2);
+            let r = book_rect(&g);
+            let zone = map_zone(&g);
+            for want in [1, n - 1] {
+                let found = (zone.y..zone.y + zone.h).flat_map(|y| (r.x..r.x + r.w).map(move |x| (x, y))).find(|&(x, y)| hit(&g, g.screen.frame, r, x, y).row == Some(want));
+                let (x, y) = found.unwrap_or_else(|| panic!("place {want} is not on the map at {w}"));
+                click_at(&mut g, x, y);
+                assert_eq!(cursor(&g), Some(want), "at {w}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_chosen_place_is_outlined() {
+        for (w, h) in SIZES {
+            let mut g = at(w, h);
+            tap(&mut g, Key::Page(6));
+            g.step();
+            g.focus.row = 1;
+            let z = map_zone(&g);
+            let (f1, th) = drawn(&g);
+            let outlined = count(&f1, z, th.accent);
+            g.focus.row = 0;
+            let (f0, _) = drawn(&g);
+            assert_ne!(f0.pixels, f1.pixels, "the outline does not move with the row at {w}");
+            // The world has the keys: no row is chosen, so no outline (only the dot and the ring remain).
+            tap(&mut g, Key::Cancel);
+            let (f2, _) = drawn(&g);
+            assert!(outlined >= count(&f2, z, th.accent) + 8, "no outline at {w}: {outlined} against {}", count(&f2, z, th.accent));
         }
     }
 }

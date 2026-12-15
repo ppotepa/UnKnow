@@ -418,32 +418,70 @@ fn items(m: &Book, tab: usize) -> Vec<Item> {
 fn map_page(ui: &mut Ui, a: Rect, m: &Map, cursor: Option<usize>) -> Option<usize> {
     let t = *ui.theme;
     let (tw, th) = (m.size.0.max(1), m.size.1.max(1));
-    let top = a.h * 55 / 100;
-    let s = (a.w / tw).min(top / th).max(1);
-    let (mw, mh) = ((tw * s).min(a.w), (th * s).min(top.max(1)));
+    let top = a.h * 62 / 100;
+    // The town's whole bounds fill a square box as wide as the page allows; a tile is `b / tw`
+    // pixels, and each edge is rounded in the same way so that neighbours meet.
+    let b = a.w.min(top).max(8);
+    let (mw, mh) = (b, b * th / tw);
     let mr = Rect::new(a.x + (a.w - mw) / 2, a.y, mw, mh);
+    let ex = |x: i32| mr.x + x * mw / tw;
+    let ey = |y: i32| mr.y + y * mh / th;
     ui.p.fill(mr.inset(-1), t.frame);
     ui.p.fill(mr, t.paper_dark);
-    let at = |x: i32, y: i32| (mr.x + x.clamp(0, tw) * s, mr.y + y.clamp(0, th) * s);
-    for (i, p) in m.places.iter().enumerate() {
-        let (x, y) = at(p.x, p.y);
-        let r = Rect::new(x, y, (p.w * s).max(3), (p.h * s).max(3)).intersect(mr);
-        ui.p.fill(r, if p.here { t.accent } else { t.frame_light });
-        if cursor == Some(i) {
-            ui.p.fill(Rect::new(r.x - 1, r.y - 1, r.w + 2, 1), t.accent);
-            ui.p.fill(Rect::new(r.x - 1, r.y + r.h, r.w + 2, 1), t.accent);
-            ui.p.fill(Rect::new(r.x - 1, r.y, 1, r.h), t.accent);
-            ui.p.fill(Rect::new(r.x + r.w, r.y, 1, r.h), t.accent);
+    // The streets of the whole town, so that its shape reads.
+    for (i, &road) in m.streets.iter().enumerate() {
+        if road {
+            let (x, y) = (i as i32 % tw, i as i32 / tw);
+            ui.p.fill(Rect::new(ex(x), ey(y), (ex(x + 1) - ex(x)).max(1), (ey(y + 1) - ey(y)).max(1)).intersect(mr), t.paper);
         }
     }
-    let (px, py) = at(m.you.0, m.you.1);
-    ui.p.fill(Rect::new(px - 2, py - 2, 5, 5).intersect(mr), t.ink);
-    ui.p.fill(Rect::new(px - 1, py - 1, 3, 3).intersect(mr), t.paper);
-    ui.p.fill(Rect::new(px, py, 1, 1).intersect(mr), t.ink);
-    let gap = mh + 6;
-    ui.label(a.x + 2, a.y + mh + 2, "The dot with a ring is you.", t.faint);
+    let mut clicked = None;
+    let mut outline = None;
+    for (i, p) in m.places.iter().enumerate() {
+        let r = Rect::new(ex(p.x), ey(p.y), (ex(p.x + p.w) - ex(p.x)).max(3), (ey(p.y + p.h) - ey(p.y)).max(3)).intersect(mr);
+        ui.p.fill(r, map_colour(&p.kind));
+        if p.here {
+            ui.p.fill(Rect::new(r.x, r.y, r.w, 1), t.accent);
+        }
+        let initial: String = p.name.trim_start_matches("The ").chars().take(1).collect();
+        if r.w >= ui.font.measure(&initial, 1) + 3 && r.h >= ui.font.line + 1 && !initial.is_empty() {
+            ui.label(r.x + 2, r.y + 1, &initial, t.paper);
+        }
+        if ui.clicked(Rect::new(r.x - 1, r.y - 1, r.w + 2, r.h + 2)) {
+            clicked = Some(i);
+        }
+        if cursor == Some(i) {
+            outline = Some(r);
+        }
+    }
+    if let Some(r) = outline {
+        for o in [Rect::new(r.x - 1, r.y - 1, r.w + 2, 1), Rect::new(r.x - 1, r.y + r.h, r.w + 2, 1), Rect::new(r.x - 1, r.y, 1, r.h), Rect::new(r.x + r.w, r.y, 1, r.h)] {
+            ui.p.fill(o.intersect(mr.inset(-1)), t.accent);
+        }
+    }
+    let (px, py) = ((ex(m.you.0.clamp(0, tw - 1)) + ex(m.you.0.clamp(0, tw - 1) + 1)) / 2, (ey(m.you.1.clamp(0, th - 1)) + ey(m.you.1.clamp(0, th - 1) + 1)) / 2);
+    ui.p.fill(Rect::new(px - 3, py - 3, 7, 7).intersect(mr), t.ink);
+    ui.p.fill(Rect::new(px - 2, py - 2, 5, 5).intersect(mr), t.paper);
+    ui.p.fill(Rect::new(px - 1, py - 1, 3, 3).intersect(mr), t.accent);
+    let gap = mh + 4;
+    ui.label(a.x + 2, a.y + mh + 2, "The ringed dot is you.", t.faint);
     let rest = Rect::new(a.x, a.y + gap + font_line(ui), a.w, (a.h - gap - font_line(ui)).max(0));
-    page(ui, rest, &items_of_map(m), cursor)
+    let row = page(ui, rest, &items_of_map(m), cursor);
+    clicked.or(row)
+}
+
+/// The colour of a kind of place on the map.
+fn map_colour(kind: &str) -> u8 {
+    match kind {
+        "Home" => pal::ROOF,
+        "Farm" => pal::CROP,
+        "Workshop" => pal::ROCK_DARK,
+        "Store" => pal::DOOR,
+        "Tavern" => pal::TRUNK,
+        "Shrine" => pal::WATER,
+        "Square" => pal::WALL_ALT,
+        _ => pal::WATER_ALT,
+    }
 }
 
 fn font_line(ui: &Ui) -> i32 {

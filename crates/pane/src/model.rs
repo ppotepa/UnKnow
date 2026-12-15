@@ -84,6 +84,8 @@ pub struct Map {
     pub size: (i32, i32),
     pub you: (i32, i32),
     pub places: Vec<MapPlace>,
+    /// The street tiles of the whole town, row by row, `size.0` to a row (empty when none).
+    pub streets: Vec<bool>,
 }
 
 /// The bottom of the chat: what can be chosen now, and the line of help under it.
