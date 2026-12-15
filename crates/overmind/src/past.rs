@@ -3,10 +3,11 @@
 //! a third give two different answers.
 
 use kernel::{chance, draw_below, stream, GameTime, PersonId, PlaceId, Unit};
-use know::Minds;
+use crate::said::claim_of;
+use know::{Held, Minds};
 use world::items::Item;
 use world::social::{deed, owes};
-use world::{About, Belief, Deed, Evidence, Frame, Pos, Ref, Temperament, Thing, Verb};
+use world::{About, Deed, Evidence, Frame, Pos, Ref, Temperament, Thing, Verb};
 
 /// Where a person lives and works: what makes people kin or workmates.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -93,28 +94,28 @@ fn feelings(roots: &[Roots], minds: &mut Minds, seed: u64) {
 /// who knows tells one of their own; the one done to now feels it.
 fn spread(deed: &Deed, roots: &[Roots], minds: &mut Minds, seed: u64, k: u64, now: GameTime) {
     let n = roots.len() as u32;
-    let claim = deed.claim();
+    let claim = claim_of(&deed.claim());
     let then = GameTime(deed.day() as u64 * GameTime::DAY + 12 * GameTime::HOUR).min(now);
-    let own = Belief { claim, confidence: Unit::ONE, evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: then, worn: 0 };
-    let who = claim.doer().unwrap_or(PersonId(0));
-    let to = claim.done_to().unwrap_or(who);
-    minds.learn(who, own);
-    minds.learn(to, own);
+    let own = Held { claim: claim.clone(), confidence: Unit::ONE, evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: then, worn: 0 };
+    let who = claim.view().doer().unwrap_or(PersonId(0));
+    let to = claim.view().done_to().unwrap_or(who);
+    minds.learn_held(who, own.clone());
+    minds.learn_held(to, own.clone());
     let mut knowers = vec![to];
     for w in 0..1 + roll(seed, k, 10, 0, 2) as u64 {
         let p = PersonId(roll(seed, k, 11, w, n) as u32);
-        if p != who && p != to && minds.holds(p, &claim).is_none() {
-            minds.learn(p, Belief { evidence: Evidence::Witnessed, confidence: Unit::from_percent(95), ..own });
+        if p != who && p != to && minds.held(p, &claim).is_none() {
+            minds.learn_held(p, Held { evidence: Evidence::Witnessed, confidence: Unit::from_percent(95), ..own.clone() });
             knowers.push(p);
         }
     }
     for (i, &p) in knowers.iter().enumerate() {
         let friends: Vec<usize> = (0..roots.len()).filter(|&q| q != p.index() && close(roots, p.index(), q)).collect();
         if let Some(&q) = friends.get(roll(seed, k, 12, i as u64, friends.len().max(1) as u32) as usize) {
-            minds.tell(p, PersonId(q as u32), claim, now);
+            minds.tell_held(p, PersonId(q as u32), &claim, now);
         }
     }
-    let (liking, trust) = if claim.wrong() { (-20, -25) } else { (20, 20) };
+    let (liking, trust) = if claim.view().wrong() { (-20, -25) } else { (20, 20) };
     minds.adjust(to, who, 10, liking, trust);
 }
 
@@ -129,9 +130,9 @@ fn needed(t: &str) -> bool {
 
 /// A deed both sides know, as it was done on a day not long gone.
 fn learn_deed(minds: &mut Minds, claim: Frame, a: usize, b: usize, now: GameTime) {
-    let own = Belief { claim, confidence: Unit::ONE, evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
-    minds.learn(PersonId(a as u32), own);
-    minds.learn(PersonId(b as u32), own);
+    let own = Held { claim: claim_of(&claim), confidence: Unit::ONE, evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
+    minds.learn_held(PersonId(a as u32), own.clone());
+    minds.learn_held(PersonId(b as u32), own);
 }
 
 /// The wider past: kin and households, years in the town, debts and favours, help
