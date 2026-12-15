@@ -1,0 +1,505 @@
+//! Questions about people, answered from what the listener knows of them (masterplan 4S3;
+//! docs/lingua.md 13.6): who someone is, whether they are known, what is thought of them.
+//! Nothing is read from the world but the names and trades of people the listener has met (a
+//! familiarity above zero, as in `place.rs`); the rest is the listener's own relation to the
+//! person (liking, familiarity) and the claims they hold of what the person did.
+//!
+//! How much is told depends on the listener's trust in the asker (`Relation::trust`, -100 to
+//! 100): below `GUARDED_BELOW` (0) an opinion is refused ("I won't say."); from there to
+//! `OPEN_AT` (40) it is guarded and holds nothing back but the real thing ("Tom is fine.");
+//! from `OPEN_AT` up it is what is held: a deed (a theft held with 50 percent confidence is
+//! told with its reason), else liking (20 or more: good; -20 or less: not good), else "fine".
+//! "Who is" tells the trade at any trust and, from `OPEN_AT`, where the person works.
+//!
+//! Gaps, for the language lane: the reader gives no reading for "What do you think of X?",
+//! "What do you think about X?", "Do you like X?", "Do you trust X?", "Is X a good man?" or
+//! "What is X like?" (each is an unsupported span), so the opinion is reached only by "Tell me
+//! about X."; an answer is one clause (no "; she lives by the well"); the people have no sex in
+//! the world, so no "he" or "she" is chosen, and the answer says "I won't say." where the plan
+//! would say "I would rather not say."
+use kernel::{GameTime, PersonId};
+use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Time, Utterance, Wh};
+use world::{Ref, Thing, Verb, When};
+
+use crate::speech::Ground;
+
+/// Trust in the asker from which an opinion is told as it is held.
+pub const OPEN_AT: i8 = 40;
+/// Trust in the asker below which an opinion is refused.
+pub const GUARDED_BELOW: i8 = 0;
+/// Familiarity from which a person is known well.
+const WELL_AT: u8 = 60;
+/// Confidence in percent from which a held deed is told.
+const HELD_AT: u32 = 50;
+/// Liking from which (or, negated, below which) a person is called good (or not good).
+const LIKED_AT: i8 = 20;
+
+/// The one asked, the asker and the moment.
+pub struct Ask<'a> {
+    pub me: PersonId,
+    pub asker: PersonId,
+    pub now: GameTime,
+    pub reg: Register,
+    pub g: &'a Ground<'a>,
+}
+
+/// What a question wants.
+enum Want {
+    Who(String),
+    Know(String),
+    /// "Do you know the baker?": a kind of person, by trade.
+    KnowTrade(Concept),
+    Opinion(String),
+}
+
+fn want(act: Act, c: &Content) -> Option<Want> {
+    match (act, &c.pred) {
+        (Act::AskWh(Wh::Who), Concept::Be) if c.thing == Arg::Asked => match &c.agent {
+            Arg::Name(n) => Some(Want::Who(n.clone())),
+            _ => None,
+        },
+        (Act::AskIf, Concept::Know) if c.agent == Arg::Addressee => match &c.patient {
+            Arg::Name(n) => Some(Want::Know(n.clone())),
+            Arg::Thing { concept, .. } if trade_name(*concept).is_some() => Some(Want::KnowTrade(*concept)),
+            _ => None,
+        },
+        (Act::Request, Concept::Tell) if c.agent == Arg::Addressee && c.patient == Arg::Speaker => match &c.thing {
+            Arg::Name(n) => Some(Want::Opinion(n.clone())),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Whether the line is a question of this file's.
+pub fn asks(act: Act, c: Option<&Content>) -> bool {
+    c.is_some_and(|c| want(act, c).is_some())
+}
+
+fn trade_concept(trade: &str) -> Option<Concept> {
+    Some(match trade {
+        "baker" => Concept::Baker,
+        "smith" => Concept::Smith,
+        "farmer" => Concept::Farmer,
+        "carpenter" => Concept::Builder,
+        "warden" => Concept::Guard,
+        "stallkeeper" => Concept::Trader,
+        "cook" => Concept::Cook,
+        _ => return None,
+    })
+}
+
+fn trade_name(c: Concept) -> Option<&'static str> {
+    ["baker", "smith", "farmer", "carpenter", "warden", "stallkeeper", "cook"].into_iter().find(|t| trade_concept(t) == Some(c))
+}
+
+fn item_concept(t: Thing) -> Option<Concept> {
+    Some(match t {
+        Thing::Coins(_) => Concept::Coin,
+        Thing::Item(i) if i == world::items::Item::Bread as u8 => Concept::Bread,
+        Thing::Item(i) if i == world::items::Item::Meat as u8 => Concept::Meat,
+        Thing::Item(i) if i == world::items::Item::Knife as u8 => Concept::Knife,
+        _ => return None,
+    })
+}
+
+fn clause(pred: Concept, agent: Arg) -> Content {
+    let mut k = Content::new(pred);
+    k.agent = agent;
+    k
+}
+
+fn plan(act: Act, content: Option<Content>, certainty: Certainty, reg: Register) -> SpeechPlan {
+    SpeechPlan { utt: Utterance { act, content, cue: None }, certainty, register: reg, emoji: false }
+}
+
+fn assert(content: Content, reg: Register) -> SpeechPlan {
+    plan(Act::Assert, Some(content), Certainty::Sure, reg)
+}
+
+/// The person a name means to the listener: one they have met.
+fn met(a: &Ask, name: &str) -> Option<PersonId> {
+    let g = a.g;
+    crate::hear::met(&g.sim.world().people, &g.soc.minds, a.me)(name).filter(|&p| p != a.me)
+}
+
+/// "I don't know X." (the name as it was asked: it is all the listener has).
+fn strange(a: &Ask, name: &str) -> SpeechPlan {
+    let mut k = clause(Concept::Know, Arg::Speaker);
+    k.patient = Arg::Name(name.to_string());
+    k.neg = true;
+    assert(k, a.reg)
+}
+
+fn who_is(a: &Ask, name: &str) -> SpeechPlan {
+    let Some(who) = met(a, name) else { return strange(a, name) };
+    let world = a.g.sim.world();
+    let p = &world.people[who.index()];
+    let mut k = clause(Concept::Be, Arg::Name(p.name.clone()));
+    match trade_concept(&p.trade) {
+        Some(c) => {
+            let alone = world.people.iter().filter(|q| q.trade == p.trade).count() == 1;
+            k.thing = Arg::Thing { concept: c, det: if alone { Det::The } else { Det::A }, referent: None };
+            // Where they work is told to one the listener trusts.
+            if a.g.soc.minds.relation(a.me, a.asker).trust >= OPEN_AT {
+                k.place = Arg::Name(world.place(p.work).name.clone());
+            }
+        }
+        // A trade without a word: the home, as far as it is known.
+        None => {
+            k.pred = Concept::Live;
+            k.place = Arg::Name(world.place(p.home).name.clone());
+        }
+    }
+    assert(k, a.reg)
+}
+
+/// "Do you know the baker?": a person of the trade whom the listener has met, the best known first.
+fn do_you_know_trade(a: &Ask, c: Concept) -> SpeechPlan {
+    let world = a.g.sim.world();
+    let trade = trade_name(c).unwrap_or("");
+    let best = world
+        .people
+        .iter()
+        .filter(|p| p.trade == trade && p.id != a.me)
+        .map(|p| (a.g.soc.minds.relation(a.me, p.id).familiarity, std::cmp::Reverse(p.id), p))
+        .filter(|(f, ..)| *f > 0)
+        .max_by_key(|(f, r, _)| (*f, *r));
+    match best {
+        Some((_, _, p)) => do_you_know(a, &p.name),
+        None => {
+            let mut k = clause(Concept::Know, Arg::Speaker);
+            k.patient = Arg::Thing { concept: c, det: Det::The, referent: None };
+            k.neg = true;
+            assert(k, a.reg)
+        }
+    }
+}
+
+fn do_you_know(a: &Ask, name: &str) -> SpeechPlan {
+    let Some(who) = met(a, name) else { return strange(a, name) };
+    let p = &a.g.sim.world().people[who.index()];
+    let r = a.g.soc.minds.relation(a.me, who);
+    let mut k = clause(Concept::Know, Arg::Speaker);
+    k.patient = Arg::Name(p.name.clone());
+    // Well known is said as it is; a face met is "I think I know ...".
+    let certainty = if r.familiarity >= WELL_AT { Certainty::Sure } else { Certainty::Think };
+    plan(Act::Assert, Some(k), certainty, a.reg)
+}
+
+/// A deed held of `who`: the clause that tells it, whether it speaks well of them, and the day.
+fn deed_held(a: &Ask, who: PersonId) -> Option<(Verb, Option<Content>)> {
+    let g = a.g;
+    let today = a.now.day() as u32;
+    let world = g.sim.world();
+    let name = |r: Ref| -> Arg {
+        match r {
+            Ref::Person(p) if p == a.me => Arg::Speaker,
+            Ref::Person(p) if p == a.asker => Arg::Addressee,
+            Ref::Person(p) => world.people.get(p.index()).map_or(Arg::None, |q| Arg::Name(q.name.clone())),
+            _ => Arg::None,
+        }
+    };
+    let mut best: Option<((bool, u32), Verb, Option<Content>)> = None;
+    for h in g.soc.minds.all_held(a.me) {
+        let f = *h.claim.view();
+        if f.agent != Ref::Person(who) || !f.asserts() || u32::from(h.confidence.0) * 100 / 65_535 < HELD_AT {
+            continue;
+        }
+        let bad = matches!(f.verb, Verb::Steal | Verb::Attack | Verb::Kill | Verb::Insult | Verb::Lie | Verb::BreakPromise | Verb::Trespass);
+        let good = matches!(f.verb, Verb::Give | Verb::Rescue);
+        if !bad && !good {
+            continue;
+        }
+        let day = match f.time {
+            When::Day(d) | When::About(d) => d,
+            _ => 0,
+        };
+        // The deed as a clause, when the language has the words for it.
+        let told = match f.verb {
+            Verb::Steal => item_concept(f.thing).map(|c| {
+                let mut k = clause(Concept::Take, Arg::Third(3));
+                k.thing = Arg::Thing { concept: c, det: Det::Bare, referent: None };
+                k.owner = name(f.patient);
+                k.time = match day {
+                    d if d == today && d > 0 => Time::Today,
+                    d if d > 0 && d + 1 == today => Time::Yesterday,
+                    d if d > 0 => Time::Day(d),
+                    _ => Time::None,
+                };
+                k
+            }),
+            _ => None,
+        };
+        // A deed the language can tell outweighs one it cannot; then the latest.
+        let rank = (told.is_some(), day);
+        if best.as_ref().is_none_or(|(r, ..)| rank >= *r) {
+            best = Some((rank, f.verb, told));
+        }
+    }
+    best.map(|(_, v, k)| (v, k))
+}
+
+/// What the listener thinks of `who`, told to `a.asker` as far as their trust allows.
+fn opinion(a: &Ask, name: &str) -> SpeechPlan {
+    let Some(who) = met(a, name) else { return strange(a, name) };
+    let world = a.g.sim.world();
+    let subject = Arg::Name(world.people[who.index()].name.clone());
+    let trust = a.g.soc.minds.relation(a.me, a.asker).trust;
+    let mut say = clause(Concept::Say, Arg::Speaker);
+    say.neg = false;
+    if trust < GUARDED_BELOW {
+        return plan(Act::Refuse, Some(say), Certainty::Sure, Register::Polite);
+    }
+    let mut k = clause(Concept::Be, subject);
+    if trust < OPEN_AT {
+        // Guarded: nothing that is held is told.
+        k.quality = Some(Quality::Fine);
+        return assert(k, a.reg);
+    }
+    let liking = a.g.soc.minds.relation(a.me, who).liking;
+    match deed_held(a, who) {
+        Some((Verb::Give | Verb::Rescue, told)) => {
+            k.quality = Some(Quality::Good);
+            k.reason = told.map(Box::new);
+        }
+        Some((_, told)) => {
+            k.quality = Some(Quality::Good);
+            k.neg = true;
+            k.reason = told.map(Box::new);
+        }
+        None if liking >= LIKED_AT => k.quality = Some(Quality::Good),
+        None if liking <= -LIKED_AT => {
+            k.quality = Some(Quality::Good);
+            k.neg = true;
+        }
+        None => k.quality = Some(Quality::Fine),
+    }
+    assert(k, a.reg)
+}
+
+/// The plan of the answer to a question of this file's (`asks`), or none when it is not one.
+pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
+    Some(match want(act, c)? {
+        Want::Who(n) => who_is(a, &n),
+        Want::Know(n) => do_you_know(a, &n),
+        Want::KnowTrade(c) => do_you_know_trade(a, c),
+        Want::Opinion(n) => opinion(a, &n),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::project::Projects;
+    use crate::speech::resident_stands;
+    use kernel::Unit;
+    use know::fx::{Belief, FrameForms};
+    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use overmind::{Persona, Society};
+    use sim::Sim;
+    use world::things::Stand;
+    use world::{Evidence, Frame, Params, Pos, Sheet, Skill, Temperament};
+
+    struct Town {
+        sim: Sim,
+        soc: Society,
+        projects: Projects,
+        stands: Vec<Stand>,
+    }
+
+    fn town() -> Town {
+        let world = genesis::generate(&Params { seed: 1, ..Params::default() });
+        let sim = Sim::new(world);
+        let h = Unit::HALF;
+        let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
+        let soc = Society::from_world(sim.world(), persona, sim.now());
+        let mut stands = resident_stands(&sim);
+        stands.push(Stand { who: PersonId(sim.world().people.len() as u32), place: None, tile: Pos::new(0, 0) });
+        Town { sim, soc, projects: Projects::new(), stands }
+    }
+
+    impl Town {
+        /// What `me` says to `asker`'s line, on day `day`.
+        fn ask(&self, me: PersonId, asker: PersonId, line: &str, day: u32) -> String {
+            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None };
+            let analysis = Engine.analyze(line, &LanguageContext::everything());
+            let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
+            let a = Ask { me, asker, now: GameTime(u64::from(day) * 86_400 + 40_000), reg: Register::Plain, g: &g };
+            match r.utt.content.as_ref().and_then(|c| reply(&a, r.utt.act, c)) {
+                Some(p) => Engine.realize(&p, &LanguageContext::everything()).text,
+                None => "(not a question of people)".to_string(),
+            }
+        }
+
+        fn first(&self, p: PersonId) -> String {
+            self.sim.world().people[p.index()].name.split_whitespace().next().unwrap_or("").to_string()
+        }
+
+        /// A resident, other than `not`, whose first name the reader takes and is the only one so called.
+        fn named(&self, not: &[PersonId]) -> PersonId {
+            for p in &self.sim.world().people {
+                let first = self.first(p.id);
+                let a = Engine.analyze(&format!("Who is {first}?"), &LanguageContext::everything());
+                let clean = a.unknown.is_empty() && a.readings.first().and_then(|r| r.utt.content.as_ref()).is_some_and(|c| c.agent == Arg::Name(first.clone()));
+                let unique = self.sim.world().people.iter().filter(|q| self.first(q.id) == first).count() == 1;
+                if !not.contains(&p.id) && clean && unique && p.trade_known() && self.quiet(p.id) {
+                    return p.id;
+                }
+            }
+            panic!("no resident with a name the reader takes");
+        }
+
+        /// Whether none of the town holds a deed of `p`.
+        fn quiet(&self, p: PersonId) -> bool {
+            self.sim.world().people.iter().all(|q| self.soc.minds.all_held(q.id).iter().all(|h| h.claim.view().agent != Ref::Person(p)))
+        }
+
+        /// Sets how `from` stands toward `to` (the town starts with some relations).
+        fn set(&mut self, from: PersonId, to: PersonId, familiarity: u8, liking: i8, trust: i8) {
+            let r = self.soc.minds.relation(from, to);
+            self.soc.minds.adjust(from, to, i16::from(familiarity) - i16::from(r.familiarity), i16::from(liking) - i16::from(r.liking), i16::from(trust) - i16::from(r.trust));
+        }
+
+        fn hold(&mut self, who: PersonId, f: Frame, confidence: u8) {
+            let b = Belief { claim: f, confidence: Unit::from_percent(confidence), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: GameTime(0), worn: 0 };
+            self.soc.minds.learn(who, b);
+        }
+    }
+
+    trait Known {
+        fn trade_known(&self) -> bool;
+    }
+    impl Known for world::Person {
+        fn trade_known(&self) -> bool {
+            trade_concept(&self.trade).is_some()
+        }
+    }
+
+    /// Two residents who are not each other: the one asked, the asker (and the one asked about is a third).
+    fn trio(t: &Town) -> (PersonId, PersonId, PersonId) {
+        let tom = t.named(&[]);
+        let ids: Vec<PersonId> = t.sim.world().people.iter().map(|p| p.id).filter(|&p| p != tom).collect();
+        // One who has not met `tom` (the town starts with some acquaintance), else any.
+        let me = ids.iter().copied().find(|&p| t.soc.minds.relation(p, tom).familiarity == 0).unwrap_or(ids[0]);
+        let asker = ids.iter().copied().find(|&p| p != me).expect("another");
+        (me, asker, tom)
+    }
+
+    #[test]
+    fn who_is_names_trade_and_home() {
+        let mut t = town();
+        let (me, asker, tom) = trio(&t);
+        t.set(me, asker, 10, 0, 0);
+        let p = t.sim.world().people[tom.index()].clone();
+        let work = t.sim.world().place(p.work).name.clone();
+        let line = format!("Who is {}?", t.first(tom));
+        t.set(me, tom, 20, 0, 0);
+        let article = if t.sim.world().people.iter().filter(|q| q.trade == p.trade).count() == 1 { "the" } else { "a" };
+        let said = t.ask(me, asker, &line, 1);
+        assert!(said.starts_with(&format!("{} is {article} ", p.name)), "{said}");
+        assert!(!said.contains(&work), "low trust tells no workplace: {said}");
+        // Trusted, the place of work is told too.
+        t.set(me, asker, 10, 0, OPEN_AT);
+        let said = t.ask(me, asker, &line, 1);
+        assert!(said.ends_with(&format!(" at {work}.")), "{said}");
+        println!("{said}");
+    }
+
+    #[test]
+    fn an_unknown_person_is_not_invented() {
+        let mut t = town();
+        let (me, asker, tom) = trio(&t);
+        t.set(me, tom, 0, 0, 0);
+        // Not met: the name is all there is, and the world's name for the person is not said.
+        let first = t.first(tom);
+        let full = t.sim.world().people[tom.index()].name.clone();
+        for line in [format!("Who is {first}?"), format!("Do you know {first}?"), format!("Tell me about {first}.")] {
+            let said = t.ask(me, asker, &line, 1);
+            assert_eq!(said, format!("I don't know {first}."), "{line}");
+            assert!(first == full || !said.contains(&full));
+        }
+    }
+
+    #[test]
+    fn do_you_know_follows_familiarity() {
+        let mut t = town();
+        let (me, asker, tom) = trio(&t);
+        let full = t.sim.world().people[tom.index()].name.clone();
+        let line = format!("Do you know {}?", t.first(tom));
+        t.set(me, tom, 0, 0, 0);
+        assert_eq!(t.ask(me, asker, &line, 1), format!("I don't know {}.", t.first(tom)));
+        t.set(me, tom, 20, 0, 0);
+        assert_eq!(t.ask(me, asker, &line, 1), format!("I think I know {full}."));
+        t.set(me, tom, 70, 0, 0);
+        assert_eq!(t.ask(me, asker, &line, 1), format!("I know {full}."));
+    }
+
+    #[test]
+    fn the_same_question_at_two_levels_of_trust() {
+        let mut t = town();
+        let (me, asker, tom) = trio(&t);
+        let full = t.sim.world().people[tom.index()].name.clone();
+        let line = format!("Tell me about {}.", t.first(tom));
+        t.set(me, tom, 30, -30, 0);
+        t.hold(me, Frame::new(Verb::Steal).agent(Ref::Person(tom)).patient(Ref::Person(asker)).thing(Thing::Item(world::items::Item::Bread as u8)).on(When::Day(1)), 90);
+        // Distrusting the asker: refused. Trusting a little: guarded. Trusting: what is held.
+        t.set(me, asker, 10, 0, -10);
+        let refused = t.ask(me, asker, &line, 2);
+        assert_eq!(refused, "I won't say.");
+        t.set(me, asker, 10, 0, 20);
+        let guarded = t.ask(me, asker, &line, 2);
+        assert_eq!(guarded, format!("{full} is fine."));
+        t.set(me, asker, 10, 0, 60);
+        let open = t.ask(me, asker, &line, 2);
+        println!("{refused} / {guarded} / {open}");
+        assert!(open.starts_with(&format!("{full} isn't good because")), "{open}");
+        assert!(open.contains("bread") && open.contains("your"), "{open}");
+        assert!(open.len() > guarded.len());
+    }
+
+    #[test]
+    fn an_opinion_comes_from_what_is_held() {
+        let mut t = town();
+        let (me, asker, tom) = trio(&t);
+        let full = t.sim.world().people[tom.index()].name.clone();
+        let line = format!("Tell me about {}.", t.first(tom));
+        t.set(me, asker, 10, 0, 60);
+        t.set(me, tom, 30, 0, 0);
+        // Nothing held, no liking: fine, and no more.
+        assert_eq!(t.ask(me, asker, &line, 2), format!("{full} is fine."));
+        // Liking is told as liking.
+        t.set(me, tom, 30, 40, 0);
+        assert_eq!(t.ask(me, asker, &line, 2), format!("{full} is good."));
+        t.set(me, tom, 30, -40, 0);
+        assert_eq!(t.ask(me, asker, &line, 2), format!("{full} isn't good."));
+        // A deed held outweighs liking, and is told with the day; one held weakly is not told.
+        t.set(me, tom, 30, 40, 0);
+        t.hold(me, Frame::new(Verb::Steal).agent(Ref::Person(tom)).patient(Ref::Person(me)).thing(Thing::Item(world::items::Item::Bread as u8)).on(When::Day(1)), 30);
+        assert_eq!(t.ask(me, asker, &line, 2), format!("{full} is good."));
+        t.hold(me, Frame::new(Verb::Steal).agent(Ref::Person(tom)).patient(Ref::Person(me)).thing(Thing::Item(world::items::Item::Bread as u8)).on(When::Day(1)), 90);
+        let said = t.ask(me, asker, &line, 2);
+        assert!(said.contains("took my bread yesterday"), "{said}");
+        println!("{said}");
+    }
+
+    /// A probe-like run: three residents are asked the same three questions on seed 1.
+    #[test]
+    fn three_villagers_are_asked() {
+        let mut t = town();
+        let ids: Vec<PersonId> = t.sim.world().people.iter().map(|p| p.id).collect();
+        let asker = ids[0];
+        let tom = t.named(&[asker]);
+        let askers = [ids[1], ids[2], ids[3]];
+        for (i, &me) in askers.iter().enumerate() {
+            let me = if me == tom { ids[4] } else { me };
+            t.set(me, tom, 20 + 30 * i as u8, 25 * i as i8 - 25, 0);
+            t.set(me, asker, 10, 0, [-20, 10, 50][i]);
+            let f = t.first(tom);
+            let (who, know, op) = (t.ask(me, asker, &format!("Who is {f}?"), 1), t.ask(me, asker, &format!("Do you know {f}?"), 1), t.ask(me, asker, &format!("Tell me about {f}."), 1));
+            println!("{}: Who is {f}? -> {who} | Do you know {f}? -> {know} | Tell me about {f}. -> {op}", t.first(me));
+        }
+    }
+}
+
+
