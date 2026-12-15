@@ -516,7 +516,7 @@ impl Game {
             Some(c) => format!("{c}: {}", parsed.text),
             None => parsed.text,
         };
-        self.note_line(Thread::Here, Source::Said, Some(self.player), text, None);
+        self.note_line_claim(Thread::Here, Source::Said, Some(self.player), text, None);
         self.waiting_on(to, &deliveries);
         if self.say.history.last().map(String::as_str) != Some(raw) {
             self.say.history.push(raw.to_string());
@@ -555,7 +555,7 @@ impl Game {
             }
             let Some(d) = heard.iter().find(|d| d.listener == self.player && d.reach != Reach::OutOfRange) else { continue };
             let text = d.heard.clone();
-            self.note_line(Thread::Here, Source::Heard, Some(who), text.clone(), None);
+            self.note_line_claim(Thread::Here, Source::Heard, Some(who), text.clone(), None);
             if who.index() < self.sim.bodies().len() && self.with_player(who) && self.bubbles.len() < 4 && !self.bubbles.iter().any(|b| b.who == who) {
                 self.bubbles.push(Bubble { who, text: shown(&text), until: self.age + BUBBLE_FRAMES });
             }

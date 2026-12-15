@@ -11,7 +11,9 @@ use platform::Key;
 use talk::{Act, Move, Talk, Tone};
 use crate::{claims, reads};
 use know::claim::Claim;
-use world::{Attribute, Feeling, Frame, Tension, World};
+use world::{Attribute, Feeling, Tension, World};
+#[cfg(test)]
+use world::Frame;
 
 /// Where the composer stands.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -49,7 +51,7 @@ pub struct Conversation {
     pub cursor: usize,
     pub group: usize,
     pub act: Act,
-    pub topic: Option<Frame>,
+    pub topic: Option<Claim>,
     /// The player's last line and the person's last line.
     pub said: String,
     pub line: String,
@@ -70,7 +72,7 @@ pub struct Conversation {
     /// The participant selected as the player's addressee.
     pub group_target: Option<PersonId>,
     /// Claim staged for a group utterance.
-    pub group_claim: Option<Frame>,
+    pub group_claim: Option<Claim>,
 }
 
 /// One row of the menu: what is shown and what it stands for.
@@ -79,11 +81,11 @@ pub struct Item {
     pub pick: Pick,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub enum Pick {
     Group(usize),
     Act(Act),
-    Topic(Option<Frame>),
+    Topic(Option<Claim>),
     Tone(Tone),
     Close,
     /// An item to buy (false) or sell (true).
@@ -103,7 +105,7 @@ pub enum Pick {
     Listen,
     JoinGroup,
     GroupTarget(PersonId),
-    GroupClaim(Frame),
+    GroupClaim(Claim),
     SharePrivate,
     SharePublic,
     LeaveGroup,
@@ -210,6 +212,7 @@ impl Names<'_> {
 
     /// A frame in a few words, for a menu row: the plain sentence with short
     /// names and no closing mark.
+    #[cfg(test)]
     pub fn label(&self, c: &Frame, today: u32) -> String {
         self.label_claim(&overmind::claim_of(c), today)
     }
@@ -277,7 +280,7 @@ impl Game {
             group_target: None,
             group_claim: None,
         });
-        self.make_move(Act::Greet, Tone::Plain, None);
+        self.make_move_claim(Act::Greet, Tone::Plain, None);
         self.after_greeting(who);
         // The one greeted stops, turns to the player and waits (packet LIVE). A trade waits
         // as it always has.
@@ -311,6 +314,7 @@ impl Game {
     }
 
     /// The player makes a move in the open talk. False when the talk does not admit it.
+    #[cfg(test)]
     pub fn make_move(&mut self, act: Act, tone: Tone, topic: Option<Frame>) -> bool {
         self.make_move_claim(act, tone, topic.as_ref().map(overmind::claim_of).as_ref())
     }
@@ -452,6 +456,7 @@ impl Game {
     }
 
     /// One line from `speaker` to `listener` through `phrase`.
+    #[cfg(test)]
     pub fn words(&self, speaker: PersonId, listener: PersonId, act: Act, tone: Tone, claim: Option<Frame>, about: Option<PersonId>) -> String {
         self.words_claim(speaker, listener, act, tone, claim.as_ref().map(overmind::claim_of).as_ref(), about)
     }
@@ -513,21 +518,21 @@ impl Game {
                 for p in self.known_people() {
                     if p != who {
                         let claim = claims::asks_about(who, p);
-                        items.push(Item { label: format!("about {}", names.short(p)), pick: Pick::Topic(Some(*claim.view())) });
+                        items.push(Item { label: format!("about {}", names.short(p)), pick: Pick::Topic(Some(claim)) });
                     }
                 }
                 for h in mine.iter().filter(|h| !reads::is_feeling(&h.claim) && !reads::owes(&h.claim)) {
-                    items.push(Item { label: format!("is it true: {}", names.label_claim(&h.claim, today)), pick: Pick::Topic(Some(*h.claim.view())) });
+                    items.push(Item { label: format!("is it true: {}", names.label_claim(&h.claim, today)), pick: Pick::Topic(Some(h.claim.clone())) });
                 }
             }
             Act::Tell | Act::Gossip | Act::Warn => {
                 for h in &mine {
-                    items.push(Item { label: names.label_claim(&h.claim, today), pick: Pick::Topic(Some(*h.claim.view())) });
+                    items.push(Item { label: names.label_claim(&h.claim, today), pick: Pick::Topic(Some(h.claim.clone())) });
                 }
                 // A claim of one's own kill can be made whether it is true or not.
                 let boast = claims::boar_kill(self.player, self.hunt_place(), self.sim.now().day() as u32);
                 if act == Act::Tell && self.soc.minds.held(self.player, &boast).is_none() && self.sim.world().lair.is_some() {
-                    items.push(Item { label: "I killed the boar".to_string(), pick: Pick::Topic(Some(*boast.view())) });
+                    items.push(Item { label: "I killed the boar".to_string(), pick: Pick::Topic(Some(boast)) });
                 }
                 if items.is_empty() {
                     items.push(Item { label: "(nothing yet)".to_string(), pick: Pick::Topic(None) });
@@ -564,7 +569,7 @@ impl Game {
             Key::Cancel => self.back(),
             Key::Confirm => {
                 if let Some(row) = rows.get(c.cursor) {
-                    let pick = row.pick;
+                    let pick = row.pick.clone();
                     self.choose(pick);
                 }
             }
@@ -582,7 +587,7 @@ impl Game {
         c.cursor = 0;
         match c.stage {
             Stage::Group | Stage::Wares => {
-                self.make_move(Act::TakeLeave, Tone::Plain, None);
+                self.make_move_claim(Act::TakeLeave, Tone::Plain, None);
             }
             Stage::Bid => c.stage = Stage::Wares,
             Stage::Tone if c.trade => c.stage = Stage::Bid,
@@ -608,7 +613,7 @@ impl Game {
                 c.group = g;
                 let acts = GROUPS[g].1;
                 if acts == [Act::TakeLeave] {
-                    self.make_move(Act::TakeLeave, Tone::Plain, None);
+                    self.make_move_claim(Act::TakeLeave, Tone::Plain, None);
                 } else if acts.len() == 1 {
                     self.choose(Pick::Act(acts[0]));
                 } else {
@@ -621,7 +626,7 @@ impl Game {
                 let who = c.who;
                 let topics = self.topics(who, a);
                 if topics.len() == 1 {
-                    self.choose(topics[0].pick);
+                    self.choose(topics[0].pick.clone());
                 }
             }
             Pick::Topic(t) => {
@@ -661,8 +666,8 @@ impl Game {
                 }
             }
             Pick::Tone(t) => {
-                let (act, topic, town) = (c.act, c.topic, std::mem::take(&mut c.town));
-                if !self.make_move(act, t, topic) {
+                let (act, topic, town) = (c.act, c.topic.clone(), std::mem::take(&mut c.town));
+                if !self.make_move_claim(act, t, topic.as_ref()) {
                     if let Some(c) = self.conv.as_mut() {
                         c.stage = Stage::Group;
                     }
@@ -697,7 +702,7 @@ impl Game {
             c.line = line.clone();
         }
         // The answer replaces the reply in the talk, so it is a line of the thread too.
-        self.note_line(crate::lines::Thread::Person(who), crate::lines::Source::Heard, Some(who), line, None);
+        self.note_line_claim(crate::lines::Thread::Person(who), crate::lines::Source::Heard, Some(who), line, None);
     }
 }
 
@@ -789,7 +794,7 @@ impl Game {
             town::wait::Why::Called => format!("{name} is wanted elsewhere and goes."),
             town::wait::Why::Bell => format!("The bell rings, and {name} goes."),
         };
-        self.note_line(crate::lines::Thread::Person(who), crate::lines::Source::Saw, Some(who), text.clone(), None);
+        self.note_line_claim(crate::lines::Thread::Person(who), crate::lines::Source::Saw, Some(who), text.clone(), None);
         self.toast = Some((text, self.age + 180));
         self.conv = None;
     }
@@ -859,20 +864,20 @@ mod claim_tests {
                 }
                 for p in old_known_people(g) {
                     if p != who {
-                        items.push((format!("about {}", names.short(p)), Pick::Topic(Some(world::social::asks_feeling(who, p)))));
+                        items.push((format!("about {}", names.short(p)), Pick::Topic(Some(overmind::claim_of(&world::social::asks_feeling(who, p))))));
                     }
                 }
                 for b in mine.iter().filter(|b| !b.claim.is_feeling() && b.claim.verb != Verb::Owe) {
-                    items.push((format!("is it true: {}", names.label(&b.claim, today)), Pick::Topic(Some(b.claim))));
+                    items.push((format!("is it true: {}", names.label(&b.claim, today)), Pick::Topic(Some(overmind::claim_of(&b.claim)))));
                 }
             }
             Act::Tell | Act::Gossip | Act::Warn => {
                 for b in mine {
-                    items.push((names.label(&b.claim, today), Pick::Topic(Some(b.claim))));
+                    items.push((names.label(&b.claim, today), Pick::Topic(Some(overmind::claim_of(&b.claim)))));
                 }
                 let boast = g.hunt_claim();
                 if act == Act::Tell && g.soc.minds.holds(g.player, &boast).is_none() && g.sim.world().lair.is_some() {
-                    items.push(("I killed the boar".to_string(), Pick::Topic(Some(boast))));
+                    items.push(("I killed the boar".to_string(), Pick::Topic(Some(overmind::claim_of(&boast)))));
                 }
                 if items.is_empty() {
                     items.push(("(nothing yet)".to_string(), Pick::Topic(None)));
@@ -899,7 +904,7 @@ mod claim_tests {
         items.into_iter().map(|i| (i.label, i.pick)).collect()
     }
 
-    fn same_pick(a: Pick, b: Pick) -> bool {
+    fn same_pick(a: &Pick, b: &Pick) -> bool {
         match (a, b) {
             (Pick::Topic(x), Pick::Topic(y)) => x == y,
             (Pick::Town, Pick::Town) => true,
@@ -911,7 +916,7 @@ mod claim_tests {
         assert_eq!(a.len(), b.len());
         for (x, y) in a.iter().zip(b) {
             assert_eq!(x.0, y.0);
-            assert!(same_pick(x.1, y.1), "{}", x.0);
+            assert!(same_pick(&x.1, &y.1), "{}", x.0);
         }
     }
 

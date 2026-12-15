@@ -2,7 +2,7 @@
 //! townspeople seen and overheard, what the player catches by distance and
 //! skill, the words in the chronicle, strangers told apart, and the pointer.
 
-use crate::bubbles::{band_for, loudness, partial, Band};
+use crate::bubbles::{band_for, partial, Band};
 use crate::game::Game;
 use crate::journal::Journal;
 use crate::pointer::Goal;
@@ -48,7 +48,7 @@ fn news(g: &mut Game, a: PersonId, b: PersonId) -> Frame {
 /// Puts the player where `want` is the band of a talk between `a` and `b`,
 /// on a tile near them. False when no such tile is found.
 fn stand_in(g: &mut Game, a: PersonId, b: PersonId, claim: Frame, want: Band) -> bool {
-    let probe = crate::bubbles::Talk { speaker: a, other: b, claim, sentence: String::new(), born: 0, until: 1, began: g.sim.now(), mark: 0, event: None, caught: Band::Out };
+    let probe = crate::bubbles::Talk { speaker: a, other: b, claim: overmind::claim_of(&claim), sentence: String::new(), born: 0, until: 1, began: g.sim.now(), mark: 0, event: None, caught: Band::Out };
     let at = g.tile_of(a);
     for r in 0i32..=16 {
         for dy in -r..=r {
@@ -80,13 +80,13 @@ fn overhear(want: Band) -> (Game, Frame, PersonId, PersonId) {
 
 /// What the player holds that came by overhearing.
 fn caught(g: &Game) -> Vec<Frame> {
-    g.soc.minds.beliefs(g.player).iter().map(|b| b.claim).filter(|c| g.hearing.of(c).is_some()).collect()
+    g.soc.minds.beliefs(g.player).iter().map(|b| b.claim).filter(|c| g.hearing.of_claim(&overmind::claim_of(c)).is_some()).collect()
 }
 
 #[test]
 fn a_talk_in_view_makes_a_bubble_over_the_speaker() {
     let (g, told, a, _) = overhear(Band::Near);
-    let (_, t) = g.visible_talks().find(|(_, t)| t.speaker == a && t.claim == told).expect("the telling is visible");
+    let (_, t) = g.visible_talks().find(|(_, t)| t.speaker == a && *t.claim.view() == told).expect("the telling is visible");
     assert!(!t.sentence.is_empty() && t.until > g.age);
     let mut frame = crate::screen::test_frame();
     crate::view::game(&mut present::canvas::Canvas::new(&mut frame), &g);
@@ -149,12 +149,12 @@ fn approaching_an_active_telling_reveals_more_of_the_claim() {
     let mark = g.hearing.talks.last().unwrap().mark;
     assert!(stand_in(&mut g, a, b, told, Band::Middle));
     g.hear_step();
-    let partial = g.hearing.heard.iter().find(|o| o.mark == mark).unwrap().claim;
+    let partial = *g.hearing.heard.iter().find(|o| o.mark == mark).unwrap().claim.view();
     assert_ne!(partial, told);
     assert!(told.covers(&partial));
     assert!(stand_in(&mut g, a, b, told, Band::Near));
     g.hear_step();
-    assert!(g.hearing.heard.iter().any(|o| o.claim == told && o.mark == mark));
+    assert!(g.hearing.heard.iter().any(|o| *o.claim.view() == told && o.mark == mark));
 }
 
 #[test]
@@ -169,10 +169,10 @@ fn crowding_rewording_and_logging_do_not_change_heard_claims_or_names() {
         let claim = Frame::new(world::Verb::Attack).agent(world::Ref::Person(named)).patient(world::Ref::Someone);
         assert!(stand_in(&mut g, a, b, claim, Band::Near));
         if crowded {
-            let fillers = (0..5).map(|k| (k, a, b, Frame::new(world::Verb::Fright).on(world::When::Day(k)), "A filler.".into())).collect();
+            let fillers = (0..5).map(|k| (k, a, b, overmind::claim_of(&Frame::new(world::Verb::Fright).on(world::When::Day(k))), "A filler.".into())).collect();
             g.hear_town(fillers);
         }
-        g.hear_town(vec![(10, a, b, claim, wording.to_string())]);
+        g.hear_town(vec![(10, a, b, overmind::claim_of(&claim), wording.to_string())]);
         assert!(g.soc.minds.holds(g.player, &claim).is_some());
         assert_eq!(g.known.get(named).unwrap().name.unwrap().how, crate::known::How::Overheard);
         assert!(!g.known.recognised(named));
@@ -228,7 +228,7 @@ fn higher_senses_and_reading_widen_the_bands_and_the_kind_of_talk_shifts_them() 
     assert!(band_for(part - 1, (near, part), -1) < band_for(part - 1, (near, part), 0));
     let attack = Frame::new(world::Verb::Attack).agent(world::Ref::Someone).patient(world::Ref::Someone);
     let feel = Frame::new(world::Verb::Feel).agent(world::Ref::Someone).patient(world::Ref::Someone);
-    assert!(loudness(&attack) > 0 && loudness(&feel) < 0);
+    assert!(crate::reads::loudness(&overmind::claim_of(&attack)) > 0 && crate::reads::loudness(&overmind::claim_of(&feel)) < 0);
 }
 
 #[test]

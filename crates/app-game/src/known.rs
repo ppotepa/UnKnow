@@ -7,9 +7,12 @@ use crate::game::Game;
 use crate::reads;
 use kernel::{Hash64, PersonId};
 use know::claim::Claim;
-use overmind::claim_of;
 use std::collections::BTreeMap;
-use world::{Frame, World};
+use world::World;
+#[cfg(test)]
+use overmind::claim_of;
+#[cfg(test)]
+use world::Frame;
 
 /// How near, in tiles, the player must be to take in a face.
 const FACE_REACH: u32 = 3;
@@ -182,6 +185,7 @@ impl Known {
 }
 
 /// The people a frame is about.
+#[cfg(test)]
 pub fn persons_of(f: &Frame) -> Vec<PersonId> {
     crate::reads::persons_of(&claim_of(f))
 }
@@ -232,6 +236,7 @@ impl Game {
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn hear_claim(&mut self, claim: &Frame, how: How, point: bool) {
         self.hear_of(&claim_of(claim), how, point);
     }
@@ -244,6 +249,7 @@ impl Game {
     }
 
     /// Direct participants are addressed by pronouns in speech.
+    #[cfg(test)]
     pub(crate) fn hear_spoken_claim(&mut self, claim: &Frame, speaker: PersonId, listener: PersonId, how: How, point: bool) {
         self.hear_spoken_of(&claim_of(claim), speaker, listener, how, point);
     }

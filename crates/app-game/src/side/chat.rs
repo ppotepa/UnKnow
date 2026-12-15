@@ -140,8 +140,8 @@ impl Entries {
     }
 
     /// The row of a line's claim: the view is compared with the claims held (`Claim`'s `==` is the view's).
-    fn row(&self, claim: &world::Frame) -> Option<u32> {
-        self.held.iter().position(|c| c.view() == claim).map(|i| (self.before + i) as u32)
+    fn row(&self, claim: &know::claim::Claim) -> Option<u32> {
+        self.held.iter().position(|c| c == claim).map(|i| (self.before + i) as u32)
     }
 }
 

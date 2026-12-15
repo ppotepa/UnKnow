@@ -318,7 +318,7 @@ impl Game {
             _ => return,
         };
         if token == "Ask" && !denied {
-            self.note_line(crate::lines::Thread::Board, crate::lines::Source::Read, None, reply.clone(), None);
+            self.note_line_claim(crate::lines::Thread::Board, crate::lines::Source::Read, None, reply.clone(), None);
         }
         self.life.one_purse_held(&mut self.soc, town::purse::WHY_BED);
         self.winter.as_mut().unwrap().reply = reply;
@@ -439,7 +439,7 @@ impl Game {
         self.begin_talk(who);
         if let Some(c) = &mut self.conv {
             c.line = words;
-            c.topic = Some(*subject.view());
+            c.topic = Some(subject.clone());
         }
     }
 

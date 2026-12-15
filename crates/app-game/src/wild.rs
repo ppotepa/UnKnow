@@ -94,7 +94,7 @@ impl Game {
     }
 
     pub(crate) fn say_toast(&mut self, text: String) {
-        self.note_line(crate::lines::Thread::Here, crate::lines::Source::Saw, None, text.clone(), None);
+        self.note_line_claim(crate::lines::Thread::Here, crate::lines::Source::Saw, None, text.clone(), None);
         self.toast = Some((text, self.age + TOAST_FRAMES));
     }
 
@@ -115,7 +115,7 @@ impl Game {
         };
         let beast = if c.beast == Beast::Boar { "boar" } else { "squirrel" };
         let cause = self.journal.cause();
-        let deed = self.jot_deed(None, &format!("you strike {beast} {result} at:{},{} health:{}", c.at.x, c.at.y, self.soc.health[self.player.index()]), cause);
+        let deed = self.jot_deed_claim(None, &format!("you strike {beast} {result} at:{},{} health:{}", c.at.x, c.at.y, self.soc.health[self.player.index()]), cause);
         self.journal.open(deed);
         self.struck(i, c, blow);
         self.journal.close(deed);

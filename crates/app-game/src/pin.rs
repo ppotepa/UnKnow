@@ -9,7 +9,7 @@
 //! part, so any change still fails. Re-recording is the coordinator's act (UPDATE_GOLDEN=1) and
 //! is not part of any step that moves code.
 
-use crate::bubbles::{band_for, loudness, Band, Talk};
+use crate::bubbles::{band_for, Band, Talk};
 use crate::converse::{Pick, Stage, GROUPS};
 use crate::game::Game;
 use crate::journal::Journal;
@@ -96,12 +96,17 @@ fn spell_opt(g: &Game, f: &Option<Frame>) -> String {
     f.as_ref().map_or("-".to_string(), |f| spell(g, f))
 }
 
+/// A stored claim spelled by its view, as the frame it replaced was.
+fn spell_claim_opt(g: &Game, c: &Option<know::claim::Claim>) -> String {
+    spell_opt(g, &c.as_ref().map(|c| *c.view()))
+}
+
 /// The recorded word for a pick (`Pick` has no `Debug` of its own).
 fn pick_str(g: &Game, p: &Pick) -> String {
     match p {
         Pick::Group(i) => format!("Group({i})"),
         Pick::Act(a) => format!("Act({a:?})"),
-        Pick::Topic(t) => format!("Topic({})", spell_opt(g, t)),
+        Pick::Topic(t) => format!("Topic({})", spell_claim_opt(g, t)),
         Pick::Tone(t) => format!("Tone({t:?})"),
         Pick::Close => "Close".into(),
         Pick::Ware(t, sell) => format!("Ware({t:?},{sell})"),
@@ -114,7 +119,7 @@ fn pick_str(g: &Game, p: &Pick) -> String {
         Pick::Listen => "Listen".into(),
         Pick::JoinGroup => "JoinGroup".into(),
         Pick::GroupTarget(p) => format!("GroupTarget({p:?})"),
-        Pick::GroupClaim(f) => format!("GroupClaim({})", spell(g, f)),
+        Pick::GroupClaim(f) => format!("GroupClaim({})", spell(g, f.view())),
         Pick::SharePrivate => "SharePrivate".into(),
         Pick::SharePublic => "SharePublic".into(),
         Pick::LeaveGroup => "LeaveGroup".into(),
@@ -178,7 +183,7 @@ fn chat_lines(g: &Game) -> String {
     g.lines
         .today()
         .iter()
-        .map(|l| format!("{}:{} {:?} {:?} {:?} {:?} claim={}\n", l.day, l.second, l.thread, l.source, l.speaker, l.text, spell_opt(g, &l.claim)))
+        .map(|l| format!("{}:{} {:?} {:?} {:?} {:?} claim={}\n", l.day, l.second, l.thread, l.source, l.speaker, l.text, spell_claim_opt(g, &l.claim)))
         .collect()
 }
 
@@ -204,22 +209,22 @@ fn hearing_text(g: &Game, told: &[Frame]) -> String {
         let _ = writeln!(
             s,
             "talk {:?}>{:?} {} {:?} born={} until={} began={} mark={} caught={:?} event={:?}",
-            t.speaker, t.other, spell(g, &t.claim), t.sentence, t.born, t.until, t.began.0, t.mark, t.caught, t.event
+            t.speaker, t.other, spell(g, t.claim.view()), t.sentence, t.born, t.until, t.began.0, t.mark, t.caught, t.event
         );
     }
     for o in &g.hearing.heard {
-        let _ = writeln!(s, "heard {} from={:?} mark={} band={:?}", spell(g, &o.claim), o.from, o.mark, g.hearing.talks.iter().find(|t| t.mark == o.mark).map(|t| t.caught));
+        let _ = writeln!(s, "heard {} from={:?} mark={} band={:?}", spell(g, o.claim.view()), o.from, o.mark, g.hearing.talks.iter().find(|t| t.mark == o.mark).map(|t| t.caught));
     }
     // `Hearing::of` over 30 frames: the told ones, and made ones.
     let mut frames: Vec<Frame> = told.to_vec();
-    frames.extend(g.hearing.heard.iter().map(|o| o.claim));
+    frames.extend(g.hearing.heard.iter().map(|o| *o.claim.view()));
     for i in 0..30u32 {
         let verb = Verb::ALL[i as usize % 20];
         let f = Frame::new(verb).agent(Ref::Person(PersonId(i % 5))).patient(if i % 3 == 0 { Ref::Someone } else { Ref::Person(PersonId(i % 7)) });
         frames.push(f);
     }
     for f in frames.iter().take(30 + told.len()) {
-        let _ = writeln!(s, "of {} = {:?}", spell(g, f), g.hearing.of(f));
+        let _ = writeln!(s, "of {} = {:?}", spell(g, f), g.hearing.of_claim(&overmind::claim_of(f)));
     }
     s
 }
@@ -365,7 +370,7 @@ fn scene_group(p: &mut Pins, seed: u64, whole: bool) {
             step(&mut g, &mut script, "addressed");
             let rows = g.menu();
             let _ = writeln!(script, "{}", menu_text(&g));
-            if let Some(row) = rows.iter().position(|r| matches!(r.pick, Pick::GroupClaim(f) if f == claim)) {
+            if let Some(row) = rows.iter().position(|r| matches!(&r.pick, Pick::GroupClaim(f) if *f.view() == claim)) {
                 for _ in 0..row {
                     tap(&mut g, Key::Down);
                 }
@@ -381,7 +386,7 @@ fn scene_group(p: &mut Pins, seed: u64, whole: bool) {
     for _ in 0..60 {
         g.step();
     }
-    let _ = writeln!(script, "group lines: {:?}", g.group_lines.iter().map(|l| (l.id, l.from, l.to, spell(&g, &l.claim), l.private, l.text.clone())).collect::<Vec<_>>());
+    let _ = writeln!(script, "group lines: {:?}", g.group_lines.iter().map(|l| (l.id, l.from, l.to, spell(&g, l.claim.view()), l.private, l.text.clone())).collect::<Vec<_>>());
     observe(p, &label, &mut g, whole, &script, &[claim]);
 }
 
@@ -527,7 +532,7 @@ fn scene_view(p: &mut Pins, seed: u64, want: Band, whole: bool) {
     let label = format!("view {want:?} s{seed}");
     let Some((a, b)) = pair(&g) else { return observe(p, &label, &mut g, whole, "no pair", &[]) };
     let Some(claim) = news(&mut g, a, b) else { return observe(p, &label, &mut g, whole, "no news", &[]) };
-    let probe = Talk { speaker: a, other: b, claim, sentence: String::new(), born: 0, until: 1, began: g.sim.now(), mark: 0, event: None, caught: Band::Out };
+    let probe = Talk { speaker: a, other: b, claim: overmind::claim_of(&claim), sentence: String::new(), born: 0, until: 1, began: g.sim.now(), mark: 0, event: None, caught: Band::Out };
     let at = g.tile_of(a);
     let mut staged = false;
     'find: for r in 0i32..=16 {
@@ -577,7 +582,7 @@ fn loudness_table() -> String {
     for verb in Verb::ALL {
         let _ = write!(s, "{verb:?}:");
         for m in modes {
-            let _ = write!(s, " {}", loudness(&Frame::new(verb).mode(m)));
+            let _ = write!(s, " {}", crate::reads::loudness(&overmind::claim_of(&Frame::new(verb).mode(m))));
         }
         s.push('\n');
     }

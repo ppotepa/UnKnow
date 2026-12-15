@@ -14,7 +14,9 @@ use overmind::{claim_of, item_word, spell_claim, Deal, Done, Exchange, Note, Op,
 use platform::Key;
 use sim::{Happening, StoresWhy, Timed};
 use talk::{Act, Move};
-use world::{Frame, Relation};
+use world::Relation;
+#[cfg(test)]
+use world::Frame;
 
 /// A key in the words `--keys` takes.
 fn key_word(key: Key) -> &'static str {
@@ -90,6 +92,7 @@ impl Game {
     }
 
     /// A frame in the operations' spelling, with the journal's names.
+    #[cfg(test)]
     pub(crate) fn said(&self, c: &Frame) -> String {
         self.said_claim(&claim_of(c))
     }
@@ -179,7 +182,7 @@ impl Game {
         } else if let Some(i) = self.reading {
             format!("entry:{}", i + 1)
         } else if let Some(c) = &self.conv {
-            self.menu().get(c.cursor).map_or("-".to_string(), |row| match row.pick {
+            self.menu().get(c.cursor).map_or("-".to_string(), |row| match &row.pick {
                 Pick::Topic(None) | Pick::Nothing => token(&row.label),
                 pick => self.row_word(pick),
             })
@@ -195,15 +198,15 @@ impl Game {
     }
 
     /// A row of the talk's menu in one token.
-    fn row_word(&self, pick: Pick) -> String {
+    fn row_word(&self, pick: &Pick) -> String {
         match pick {
-            Pick::Group(g) => token(GROUPS[g].0),
-            Pick::Act(a) => act_word(a),
-            Pick::Topic(Some(c)) => self.said(&c),
-            Pick::Tone(t) => tone_name(t).to_string(),
+            Pick::Group(g) => token(GROUPS[*g].0),
+            Pick::Act(a) => act_word(*a),
+            Pick::Topic(Some(c)) => self.said_claim(c),
+            Pick::Tone(t) => tone_name(*t).to_string(),
             Pick::Close => "close".to_string(),
-            Pick::Ware(item, false) => format!("buy:{}", item_word(item)),
-            Pick::Ware(item, true) => format!("sell:{}", item_word(item)),
+            Pick::Ware(item, false) => format!("buy:{}", item_word(*item)),
+            Pick::Ware(item, true) => format!("sell:{}", item_word(*item)),
             Pick::Bid(coins, _) => format!("coins:{coins}"),
             Pick::Town => "who-is-heeded".to_string(),
             Pick::Request(id) => format!("request:r{id}"),
@@ -211,8 +214,8 @@ impl Game {
             Pick::Accept => "accept".to_string(),
             Pick::Listen => "listen-group".to_string(),
             Pick::JoinGroup => "join-group".to_string(),
-            Pick::GroupTarget(who) => format!("address:{}", self.journal.name(who)),
-            Pick::GroupClaim(claim) => self.said(&claim),
+            Pick::GroupTarget(who) => format!("address:{}", self.journal.name(*who)),
+            Pick::GroupClaim(claim) => self.said_claim(claim),
             Pick::SharePrivate => "share-private".to_string(),
             Pick::SharePublic => "share-public".to_string(),
             Pick::LeaveGroup => "leave-group".to_string(),
@@ -399,6 +402,7 @@ impl Game {
     }
 
     /// A person gained a belief; the event is noted as where they got it.
+    #[cfg(test)]
     pub(crate) fn jot_learnt(&mut self, who: PersonId, claim: &Frame, how: &str, causes: &[Option<EventId>]) -> Option<EventId> {
         self.jot_learnt_claim(who, &claim_of(claim), how, causes)
     }
@@ -416,6 +420,7 @@ impl Game {
 
     /// One person tells another a claim outside the player's talks, as news
     /// passes on; `told` is how the listener took it.
+    #[cfg(test)]
     pub(crate) fn jot_tell(&mut self, teller: PersonId, listener: PersonId, claim: &Frame, told: Told, cause: Option<EventId>) -> Option<EventId> {
         self.jot_tell_claim(teller, listener, &claim_of(claim), told, cause)
     }
@@ -432,6 +437,7 @@ impl Game {
     }
 
     /// A claim's strength in the town's talk moved outside any decision.
+    #[cfg(test)]
     pub(crate) fn jot_rumour(&mut self, claim: &Frame, by: i8, before: u8, after: u8, cause: Option<EventId>) {
         self.jot_rumour_claim(&claim_of(claim), by, before, after, cause);
     }
@@ -448,6 +454,7 @@ impl Game {
 
     /// A deed done. A claim of a deed is noted as reported by this event, and
     /// as the source of the doer's and the one done to's own memory of it.
+    #[cfg(test)]
     pub(crate) fn jot_deed(&mut self, claim: Option<&Frame>, what: &str, cause: Option<EventId>) -> Option<EventId> {
         let claim = claim.map(claim_of);
         self.jot_deed_claim(claim.as_ref(), what, cause)
@@ -464,7 +471,7 @@ impl Game {
         };
         let id = self.jot(Kind::Deed, &text, &[cause]);
         if let (Some(c), Some(e)) = (claim, id) {
-            self.journal.deeds.push((*c.view(), e));
+            self.journal.deeds.push((c.clone(), e));
             for p in [reads::doer(c), reads::done_to(c)].into_iter().flatten() {
                 self.journal.set_source_claim(p, c, id);
             }
@@ -474,6 +481,7 @@ impl Game {
 
     /// The event that reported a deed of this run, if it was one, the whole
     /// of it or a blurred part.
+    #[cfg(test)]
     pub(crate) fn deed_event(&self, claim: &Frame) -> Option<EventId> {
         self.deed_event_claim(&claim_of(claim))
     }

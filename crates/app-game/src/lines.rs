@@ -9,7 +9,9 @@
 
 use kernel::{GameTime, PersonId};
 use know::claim::Claim;
+#[cfg(test)]
 use overmind::claim_of;
+#[cfg(test)]
 use world::Frame;
 
 use crate::game::Game;
@@ -53,7 +55,7 @@ pub(crate) struct Line {
     pub source: Source,
     pub speaker: Option<PersonId>,
     pub text: String,
-    pub claim: Option<Frame>,
+    pub claim: Option<Claim>,
 }
 
 /// Today's lines word for word, and the earlier days as counts.
@@ -132,6 +134,7 @@ impl Lines {
 
 impl Game {
     /// Records a line at the present game time.
+    #[cfg(test)]
     pub(crate) fn note_line(&mut self, thread: Thread, source: Source, speaker: Option<PersonId>, text: String, claim: Option<Frame>) {
         self.note_line_claim(thread, source, speaker, text, claim.as_ref().map(claim_of).as_ref());
     }
@@ -146,7 +149,7 @@ impl Game {
         {
             return;
         }
-        let line = self.line_at(self.sim.now(), thread, source, speaker, text, claim.map(|c| *c.view()));
+        let line = self.line_at(self.sim.now(), thread, source, speaker, text, claim.cloned());
         self.lines.push(line);
     }
 
@@ -157,17 +160,18 @@ impl Game {
     }
 
     /// Records a talk heard at `at`, once however often it is caught better.
+    #[cfg(test)]
     pub(crate) fn note_catch(&mut self, at: GameTime, source: Source, speaker: PersonId, text: String, claim: Option<Frame>) {
         self.note_catch_claim(at, source, speaker, text, claim.as_ref().map(claim_of).as_ref());
     }
 
     /// `note_catch` with the claim the line carried.
     pub(crate) fn note_catch_claim(&mut self, at: GameTime, source: Source, speaker: PersonId, text: String, claim: Option<&Claim>) {
-        let line = self.line_at(at, Thread::Here, source, Some(speaker), text, claim.map(|c| *c.view()));
+        let line = self.line_at(at, Thread::Here, source, Some(speaker), text, claim.cloned());
         self.lines.catch(line);
     }
 
-    fn line_at(&self, at: GameTime, thread: Thread, source: Source, speaker: Option<PersonId>, text: String, claim: Option<Frame>) -> Line {
+    fn line_at(&self, at: GameTime, thread: Thread, source: Source, speaker: Option<PersonId>, text: String, claim: Option<Claim>) -> Line {
         Line { day: at.day() as u32, second: at.second_of_day() as u32, thread, source, speaker, text, claim }
     }
 }
@@ -403,6 +407,6 @@ mod tests {
             assert_eq!(a.lines.today(), b.lines.today());
         }
         assert!(a.lines.today().len() >= 4);
-        assert_eq!(a.lines.today()[0].claim, frames[0]);
+        assert_eq!(a.lines.today()[0].claim, frames[0].as_ref().map(claim_of));
     }
 }
