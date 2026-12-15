@@ -1948,6 +1948,21 @@ pub const CLASSES: &[Class] = &[
             ("drainpipe", "Road", &[]),
         ],
     },
+    Class {
+        name: "household noun",
+        cat: Cat::Noun,
+        concept: "Thing",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "soap", "comb", "pin", "button", "buckle", "knot", "towel", "sponge",
+            "fleece", "feather", "antler", "tusk", "shell",
+        ],
+        own: &[
+            ("lantern", "Lamp", &[]),
+            ("torch", "Lamp", &[]),
+            ("screw", "Tool", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
