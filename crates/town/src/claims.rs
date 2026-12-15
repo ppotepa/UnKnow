@@ -8,7 +8,7 @@
 
 use kernel::{PersonId, PlaceId};
 use know::claim::Claim;
-use overmind::claim_of;
+use overmind::{claim_from, claim_of};
 use sim::Sim;
 use world::social::{self, Feeling};
 use world::{About, Frame, Mode, Pos, Ref, Thing, Verb, When, Where};
@@ -92,14 +92,14 @@ pub fn attack_claim(sim: &Sim, beast: u8, who: PersonId, at: Pos, day: u32) -> C
     claim_of(&crate::attack_frame(sim, beast, who, at, day))
 }
 
-/// Wraps `world::social::incident`.
+/// The MCL twin of `world::social::incident`.
 pub(crate) fn incident_claim(kind: u8, place: PlaceId, day: u32) -> Claim {
-    claim_of(&social::incident(kind, place, day))
+    claim_from(&social::incident_message(kind, place, day))
 }
 
-/// Wraps `world::social::feels`.
+/// The MCL twin of `world::social::feels`.
 pub(crate) fn feeling_claim(a: PersonId, f: Feeling, b: PersonId) -> Claim {
-    claim_of(&social::feels(a, f, b))
+    claim_from(&social::feels_message(a, f, b))
 }
 
 /// `Request::deed_by` on a claim: the deed that does what is wanted, by a doer.

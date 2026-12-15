@@ -11,44 +11,44 @@
 use kernel::{GameTime, PersonId, PlaceId, Unit};
 use know::claim::Claim;
 use know::Held;
-use overmind::claim_of;
-use world::social::{asks_feeling, deed, feels, incident};
+use overmind::{claim_from, claim_of};
+use world::social::{asks_feeling_message, deed_message, feels_message, incident_message};
 use world::{beast, Deed, Evidence, Feeling, Pos, Ref, Thing, Verb};
 
 /// Board: the player's claim of a boar hunt, at a place on a day (`Game::hunt_claim`).
 pub(crate) fn boar_kill(player: PersonId, place: PlaceId, day: u32) -> Claim {
-    claim_of(&deed(Verb::Kill, player, Ref::Beast(beast::BOAR), Thing::None, place, day))
+    claim_from(&deed_message(Verb::Kill, player, Ref::Beast(beast::BOAR), Thing::None, place, day))
 }
 
 /// Wild: a giver gives meat to a person, or to the town when `to` is `None`.
 pub(crate) fn meat_given(giver: PersonId, to: Option<PersonId>, place: PlaceId, day: u32) -> Claim {
     let to = to.map_or(Ref::Town, Ref::Person);
-    claim_of(&deed(Verb::Give, giver, to, Thing::Item(world::items::Item::Meat as u8), place, day))
+    claim_from(&deed_message(Verb::Give, giver, to, Thing::Item(world::items::Item::Meat as u8), place, day))
 }
 
 /// Room: a person insults the owner of a place by going in uninvited.
 pub(crate) fn insulted(who: PersonId, owner: PersonId, place: PlaceId, day: u32) -> Claim {
-    claim_of(&deed(Verb::Insult, who, Ref::Person(owner), Thing::None, place, day))
+    claim_from(&deed_message(Verb::Insult, who, Ref::Person(owner), Thing::None, place, day))
 }
 
 /// Room: a host rescues a person at the tavern.
 pub(crate) fn rescued(host: PersonId, who: PersonId, place: PlaceId, day: u32) -> Claim {
-    claim_of(&deed(Verb::Rescue, host, Ref::Person(who), Thing::None, place, day))
+    claim_from(&deed_message(Verb::Rescue, host, Ref::Person(who), Thing::None, place, day))
 }
 
 /// Converse: the question "how does `of` feel about `whom`?".
 pub(crate) fn asks_about(of: PersonId, whom: PersonId) -> Claim {
-    claim_of(&asks_feeling(of, whom))
+    claim_from(&asks_feeling_message(of, whom))
 }
 
 /// Game: one person's feeling toward another, as the player sees a talk between them.
 pub(crate) fn felt(who: PersonId, feeling: Feeling, toward: PersonId) -> Claim {
-    claim_of(&feels(who, feeling, toward))
+    claim_from(&feels_message(who, feeling, toward))
 }
 
 /// Game: the incident the player sees, of a kind code, at a place, on a day.
 pub(crate) fn incident_seen(code: u8, place: PlaceId, day: u32) -> Claim {
-    claim_of(&incident(code, place, day))
+    claim_from(&incident_message(code, place, day))
 }
 
 /// Game: a beast attacked a person at a tile, on a day (`town` exports the frame, not the claim).

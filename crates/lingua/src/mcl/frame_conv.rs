@@ -370,6 +370,73 @@ fn build_event(f: &Frame, b: &mut B, at: usize) {
     b.nodes[at] = Node::Ev { concept, roles, attrs };
 }
 
+/// An event built role by role, with no frame made on the way (docs/lingua.md 13.8): an Assert,
+/// or an AskWh when `asks` names the role asked. For the same arguments it is the message
+/// `from_frame` gives the frame of the same roles; `world::social`'s twins and their tests rely
+/// on that. A role the verb does not take is left out, a role the legend needs and nothing fills
+/// is `unknown`.
+pub fn event_message(
+    verb: Verb,
+    agent: Ref,
+    patient: Ref,
+    thing: FThing,
+    place: Option<PlaceId>,
+    day: Option<u32>,
+    asks: Option<FRole>,
+) -> Message {
+    let mut b = B { nodes: vec![Node::Nx { start: 0, len: 0 }] };
+    let name = concept_of(verb);
+    let concept = cn(name);
+    let (_, patient_role, thing_role) = verb_info(name).unwrap_or((verb, None, None));
+    let mut roles: Vec<(Role, NodeId)> = Vec::new();
+    for fr in FRole::ALL {
+        if !verb.takes(fr) {
+            continue;
+        }
+        let role = match fr {
+            FRole::Agent => Some(Role::Agent),
+            FRole::Patient => patient_role,
+            FRole::Thing => thing_role,
+            FRole::Place => Some(Role::Place),
+            FRole::Time => Some(Role::Time),
+        };
+        let Some(role) = role else { continue };
+        let node = if asks == Some(fr) {
+            Some(Node::En(Ent::Asked))
+        } else {
+            match fr {
+                FRole::Agent => ref_ent(agent).map(Node::En),
+                FRole::Patient => ref_ent(patient).map(Node::En),
+                FRole::Thing => thing_node(thing),
+                FRole::Place => place.map(|p| Node::En(Ent::Place(p.0))),
+                FRole::Time => day.map(|n| Node::Nu { n, coins: false }),
+            }
+        };
+        if let Some(node) = node {
+            let id = b.push(node);
+            roles.push((role, id));
+        }
+    }
+    for alt in legend::signature(concept).needs {
+        if !alt.iter().any(|r| roles.iter().any(|(k, _)| k == r)) {
+            let r = alt[0];
+            let id = if r == Role::Topic { b.push(Node::Nx { start: 0, len: 0 }) } else { b.push(Node::En(Ent::Unknown)) };
+            roles.push((r, id));
+        }
+    }
+    b.nodes[0] = Node::Ev { concept, roles, attrs: Attrs::NONE };
+    Message {
+        act: if asks.is_some() { Act::AskWh } else { Act::Assert },
+        speaker: Ent::Speaker,
+        addressee: Ent::Addressee,
+        certainty: Certainty::Sure,
+        source: Source::None,
+        nodes: b.nodes,
+        names: Vec::new(),
+    }
+    .canonical()
+}
+
 /// The frame as a message: an Assert, an AskIf or an AskWh by the frame's mode.
 pub fn from_frame(f: &Frame) -> Message {
     let mut b = B { nodes: vec![Node::Nx { start: 0, len: 0 }] };

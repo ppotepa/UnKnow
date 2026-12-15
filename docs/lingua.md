@@ -95,7 +95,7 @@ There is not one. There are at least five representations of meaning, and none c
 5. Tense, aspect and number are dropped by the reader, so "I bought", "I buy" and "I will buy" are one content.
 6. A line of two sentences and a sentence with two readings come back in the same list.
 
-**Between them** stands `english::to_frame`, which maps three verbs (need, give, seek) with three kinds of thing. Nothing calls it outside tests. So what a person hears in typed or organic speech never becomes a frame, and what a person remembers as a frame is never said through the new speech. The two halves of the game's language do not meet.
+**Between them** stood `english::to_frame` (deleted by 3L3, 13.8), which mapped three verbs (need, give, seek) with three kinds of thing. Nothing called it outside tests. So what a person hears in typed or organic speech never becomes a frame, and what a person remembers as a frame is never said through the new speech. The two halves of the game's language do not meet.
 
 **Consequences seen in play** (measured in the chat analysis): a statement the reader understood gets silence, because there is no general way to store it; a name said in talk is not learnt; any sentence with "and", "if" or "because" is dropped whole; replies exist only for the dozen shapes that have a hand-written case.
 
@@ -1523,6 +1523,22 @@ The model is the smallest that can do the step. Every step runs `scripts/gate.ps
 **What can run at once.** 3S8p, 3S8a and 3S8b: three branches, disjoint files (`pin_heard.rs`; `know/src/held.rs`; `hear.rs`); the only shared file is `town/src/lib.rs` (one `mod` line each, settled at the merge). 3S8f runs beside 3S8c. Then 3S8c, then 3S8d, then 3S8e, then 3S8n. 3S8d waits for A4 and 4S6 to be merged or sequenced, since all three touch `reply.rs`.
 
 **Risks.** A told lie becomes a belief of 45 to 70 percent: that is the rule of every telling, and `hear_held` goes through the clash, so a second telling that contradicts it is `Doubted` or `Refuted` as for residents (tested). The player's person id may exceed the folk of `Minds::new`: the door never indexes the teller (tested in 3S8a). A name that is the same first name for two residents is refused as ambiguous, not guessed. A told day is absolute, so a belief told as "yesterday" is not found by "yesterday" asked a day later; the question goes through the same `normalise`, so both directions use one function. Not checked: any seed but 1 for the probe, residents' lines, the words of the answer beyond its verb and names, the cost (the conversion runs once per attended line of the player, not per candidate).
+
+### 13.8 3L3: lingua and world's builders
+
+Written 2026-12-15 for packet 3L3 (done when everything is the same). Lanes S and G left two things for it: the builders of `world::social`, which return frames and were wrapped by `claim_of`; and the frame's users inside `lingua`.
+
+**Measured (2026-12-15, `main` at 39f4286).** The command of 13.1 (occurrences of `Frame`, `Verb`, `Mode`, `Ref`, `When`, `Where`, comments included) run over every `.rs` file of the two crates except `b2c1_reserved.rs`, which is not opened: `lingua` 1,780 and `world` 99 before; 1,753 and 140 after. The `world` count rises because the twins carry the types in their signatures (below); it falls with 4L1.
+
+**What moved.**
+
+1. *MCL builders.* `lingua::mcl::frame_conv::event_message(verb, agent, patient, thing, place, day, asks)` builds the message of one event role by role: it never makes a `Frame`. `world::social` has a twin beside each builder: `deed_message`, `feels_message`, `asks_feeling_message`, `owes_message`, `incident_message`. `overmind::claim_from(&Message)` reads the claim back (`Claim::try_from_message`, which holds because the message is exact). The test `the_message_builders_equal_the_frames` in `world/src/social.rs` proves each twin equal (the message, and its text) to `from_frame` of the frame builder over 6 incident codes by 3 days, 10 verbs by 7 participants by 6 things, the four feelings, the question and three sums of coins.
+2. *Callers.* `claim_of(&deed(..))`, `feels`, `owes`, `incident`, `asks_feeling` became `claim_from(&..._message(..))` in overmind (`past.rs` for the owed and the favours and harms done, `rules.rs`), town (`claims.rs`) and app-game (`claims.rs`, `journal.rs`). `learn_deed` takes the message. The scan test of app-game `claims.rs` passes unchanged.
+3. *Inside lingua.* `english::to_frame` and its helper `someone` are deleted, with the test `contents_map_onto_the_frame`: nothing outside that test called it (section 2 says so), and the adapter's `reading_to_mcl` is the road from what is heard to MCL.
+
+**What stays, and why.** The builders of the frame (`deed`, `feels`, `owes`, `incident`, `asks_feeling`) stay: `Deed.frame`, `past.rs` (which builds `Deed`), and the tests of overmind, town, app-game and know build frames from them; they go with the frame in 4L1. The twins' signatures keep `Verb`, `Ref` and `Thing` as arguments: 4L1 replaces them by MCL concepts and entities when it removes the types. `frame.rs`, `parts.rs`, `verb.rs`, `acts.rs`, `parse.rs`, `spell.rs`, `blur.rs`, `compare.rs`, `tests.rs`, and in `mcl/` `frame_conv.rs`, `frame_blur.rs`, `frame_rules.rs` and the tests that compare with the frame are the frame, its text, its ladders and the converters that make `Claim` exact and prove it: 4L1 deletes or rewrites them in one breath, and moving them before that would only move the count. The 406 hits in `english/entry.rs` are the words `Ref`, `When`, `Where` and `Mode` in lexicon entries, not the frame.
+
+**Unchanged by it** (checked after each commit): the golden files, the digests of `docs/ui-baseline`, the state hashes of seeds 1 to 5, and `lingua-bench --check`. Nothing hashed or said changed: a twin gives the message whose view is the frame the old expression gave.
 
 ## 14. Not checked
 
