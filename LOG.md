@@ -2,6 +2,12 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · Nothing lost, nothing doubled; the answer done
+
+- 3G3: `--player-script all` has a scripted player buy, sell, give, store, use, eat, equip, take and drop each day, and every midnight the totals of coins, items and things must equal yesterday's plus what the ledger and the society say was made, used, minted or sunk. All five seeds balance over 30 days, with and without organic speech. Three of the five faults of `apply` that 3G2 found are closed; one was a wrong test case; one (a store into a place that is not a store) waits until `Op::Store` names the place.
+- 3S7 done: the answer of every reply and self-started line is a `say` operation, the text unchanged, the time unchanged.
+- The picture baseline was retaken the way `check.ps1` takes it: taken with `shot.ps1 -Game`, which now starts organic speech, 15 pictures differed on unchanged code.
+
 ## 2026-12-15 · Items checked in one place; the answer; `app-game` on MCL begun
 
 - 3G2: every item operation of the player and of the residents asks `world::things::check` first; a refusal is worded ("That is for trade, not for use."), and the operation is not run. Using an item from the book now says what was used (I2), and the probe lists the trade window's rows (I3); one purse had already closed I1. The first version took a give across the tavern counter away; a give reaches over a counter again and not over a wall. Residents' checks were first run against an empty world, which skipped every rule that needs the map; they get the real one now. A test against overmind's `apply` found seven cases where `apply` lets through what `check` refuses: two are expected (overmind has no map), five are faults of `apply` and go to 3G3.
