@@ -12,6 +12,7 @@ use know::claim::Claim;
 use know::{contradicts, Minds};
 use said::{bears_on, belies, clashes, own_wrong, says};
 use overmind::claim_of;
+use golden::check;
 use world::social::{self, incident};
 use know::fx::Belief;
 use world::{About, Evidence, Feeling, Frame, Mode, Ref, Role, Thing, Verb, When, Where};
@@ -88,6 +89,15 @@ fn frames() -> Vec<Frame> {
     out
 }
 
+/// The booleans of a test as one digest, so that a golden holds a whole oracle in one line.
+fn bits_digest(bits: &[bool]) -> u64 {
+    let mut h = kernel::Hash64::new();
+    for b in bits {
+        h.u8(u8::from(*b));
+    }
+    h.finish()
+}
+
 #[test]
 fn the_set_is_big_and_holds_the_cases() {
     let set = frames();
@@ -101,16 +111,19 @@ fn says_is_the_old_test_over_the_set() {
     let set = frames();
     let claims: Vec<Claim> = set.iter().map(claim_of).collect();
     let mut yes = 0usize;
+    let mut bits = Vec::new();
     for (i, h) in set.iter().enumerate() {
         for (j, a) in set.iter().enumerate() {
             // Two claims are equal by their message since 4L1a: a question that names the role it
             // asks about (not exact) is equal to the same question with that role empty.
             let want = claims[i] == claims[j] || h.covers(a);
             assert_eq!(says(&claims[i], &claims[j]), want, "{h:?} {a:?}");
+            bits.push(want);
             yes += usize::from(want && i != j);
         }
     }
     assert!(yes > 0, "no covering pair in the set");
+    check("overmind-said-says", &format!("set {} pairs {} yes {yes} {:016x}\n", set.len(), bits.len(), bits_digest(&bits)));
 }
 
 #[test]
@@ -118,14 +131,17 @@ fn belies_is_frame_belies_over_the_set() {
     let set = frames();
     let claims: Vec<Claim> = set.iter().map(claim_of).collect();
     let mut yes = 0usize;
+    let mut bits = Vec::new();
     for (i, s) in set.iter().enumerate() {
         for (j, c) in set.iter().enumerate() {
             let want = s.belies(c);
             assert_eq!(belies(&claims[i], &claims[j]), want, "{s:?} {c:?}");
+            bits.push(want);
             yes += usize::from(want);
         }
     }
     assert!(yes > 0, "no belying pair in the set");
+    check("overmind-said-belies", &format!("set {} pairs {} yes {yes} {:016x}\n", set.len(), bits.len(), bits_digest(&bits)));
 }
 
 #[test]
@@ -151,14 +167,17 @@ fn clashes_is_know_contradicts_over_the_set() {
     let set = frames();
     let claims: Vec<Claim> = set.iter().map(claim_of).collect();
     let mut yes = 0usize;
+    let mut bits = Vec::new();
     for (i, f) in set.iter().enumerate() {
         for (j, g) in set.iter().enumerate() {
             let want = contradicts(f, g);
             assert_eq!(clashes(&claims[i], &claims[j]), want, "{f:?} {g:?}");
+            bits.push(want);
             yes += usize::from(want);
         }
     }
     assert!(yes > 0, "no contradicting pair in the set");
+    check("overmind-said-clashes", &format!("set {} pairs {} yes {yes} {:016x}\n", set.len(), bits.len(), bits_digest(&bits)));
 }
 
 #[test]
@@ -191,15 +210,18 @@ fn the_rival_cases_clash() {
 fn own_wrong_is_the_old_test_over_the_set() {
     let set = frames();
     let mut yes = 0usize;
+    let mut bits = Vec::new();
     for f in &set {
         let c = claim_of(f);
         for who in 0..5 {
             let want = f.doer() == Some(p(who)) && f.is_deed() && f.wrong();
             assert_eq!(own_wrong(p(who), &c), want, "{who} {f:?}");
+            bits.push(want);
             yes += usize::from(want);
         }
     }
     assert!(yes > 0, "no wrong deed of a known doer in the set");
+    check("overmind-said-own-wrong", &format!("pairs {} yes {yes} {:016x}\n", bits.len(), bits_digest(&bits)));
 }
 
 fn belief(claim: Frame, confidence: u32) -> Belief {
@@ -223,6 +245,7 @@ fn bears_on_is_the_filter_of_bears_for_each_belief_of_a_minds_set() {
         }
     }
     let (mut yes, mut no) = (0usize, 0usize);
+    let mut bits = Vec::new();
     for who in 0..4 {
         for b in minds.beliefs(p(who)) {
             let held = claim_of(&b.claim);
@@ -231,6 +254,7 @@ fn bears_on_is_the_filter_of_bears_for_each_belief_of_a_minds_set() {
                 for about in [None, Some(p(1)), Some(p(3))] {
                     let want = old_filter(&minds, &b.claim, t, about);
                     assert_eq!(bears_on(&minds, &held, &tc, about), want, "{:?} {t:?} {about:?}", b.claim);
+                    bits.push(want);
                     if want {
                         yes += 1;
                     } else {
@@ -241,6 +265,7 @@ fn bears_on_is_the_filter_of_bears_for_each_belief_of_a_minds_set() {
         }
     }
     assert!(yes > 0 && no > 0, "the filter must both pass and refuse: {yes} {no}");
+    check("overmind-said-bears", &format!("queries {} yes {yes} no {no} {:016x}\n", bits.len(), bits_digest(&bits)));
 }
 
 #[test]
@@ -250,11 +275,14 @@ fn the_corners_of_the_round_trip_answer_as_their_views() {
     let corners = [question, Frame::new(Verb::Feel).agent(Ref::Person(p(1))).patient(Ref::Person(p(3))).thing(Thing::Feeling(2)), attack];
     let cc: Vec<Claim> = corners.iter().map(claim_of).collect();
     assert!(!cc[0].exact(), "a question about a filled role is not exact");
+    let mut text = String::new();
     for (i, f) in corners.iter().enumerate() {
         for (j, g) in corners.iter().enumerate() {
             assert_eq!(says(&cc[i], &cc[j]), f == g || f.covers(g));
             assert_eq!(clashes(&cc[i], &cc[j]), contradicts(f, g));
             assert_eq!(belies(&cc[i], &cc[j]), f.belies(g));
+            text.push_str(&format!("{i} {j} {} {} {}\n", says(&cc[i], &cc[j]), clashes(&cc[i], &cc[j]), belies(&cc[i], &cc[j])));
         }
     }
+    check("overmind-said-corners", &text);
 }
