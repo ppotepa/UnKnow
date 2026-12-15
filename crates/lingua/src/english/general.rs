@@ -423,6 +423,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "paying verb",
+        cat: Cat::Verb,
+        concept: "Pay",
+        reading: Some(EConcept::Pay),
+        plain: &[
+            "bill", "fine", "tip", "invoice", "refund", "reimburse", "settle", "compensate",
+            "remunerate", "reward", "afford", "squander", "waste", "deposit", "tithe", "levy",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
