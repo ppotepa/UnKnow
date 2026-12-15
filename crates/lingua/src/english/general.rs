@@ -668,6 +668,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "examining verb",
+        cat: Cat::Verb,
+        concept: "Examine",
+        reading: Some(EConcept::Look),
+        plain: &[
+            "inspect", "investigate", "analyse", "assess", "test", "check", "verify", "review",
+            "evaluate", "audit", "monitor", "scrutinise", "appraise", "vet", "probe",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
