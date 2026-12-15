@@ -282,3 +282,8 @@ Poor	quality	-	new
 Rich	quality	-	new
 Late	quality	-	new
 Early	quality	-	new
+Season	time	-	Season; 5L3b
+Family	relation	-	kin; 5L3b
+Like	event	agent patient|theme|topic	english Like; 5L3b
+Distance	thing	[amount holder place]	map distance; 5L3b
+Duration	time	-	years in the town; 5L3b
