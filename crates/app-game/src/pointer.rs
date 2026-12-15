@@ -161,6 +161,8 @@ impl Pointer {
 pub enum Word {
     Move(i32, i32),
     Click(i32, i32),
+    /// A press at the first point, the pointer carried to the second, the button let go there.
+    Drag(i32, i32, i32, i32),
     RClick,
     Wheel(i32),
 }
@@ -174,6 +176,7 @@ pub fn parse_word(token: &str) -> Option<Word> {
     match (name, nums.as_slice()) {
         ("click", [x, y]) => Some(Word::Click(*x, *y)),
         ("move", [x, y]) => Some(Word::Move(*x, *y)),
+        ("drag", [x, y, u, v]) => Some(Word::Drag(*x, *y, *u, *v)),
         ("rclick", _) => Some(Word::RClick),
         ("wheel", [n]) => Some(Word::Wheel(*n)),
         _ => None,
@@ -216,6 +219,13 @@ impl Game {
                 self.pointer.shown = true;
                 self.click(x, y);
             }
+            // A drag begins and ends on the side's book, which `main`'s `press_keys` answers; the
+            // pointer only follows it.
+            Word::Drag(_, _, x, y) => {
+                self.pointer.x = x;
+                self.pointer.y = y;
+                self.pointer.shown = true;
+            }
             Word::RClick => self.right_click(),
             Word::Wheel(n) => self.wheel(n),
         }
@@ -254,6 +264,8 @@ impl Game {
             }
         } else if self.offer.is_some() {
             self.click_offer(x, y);
+        } else if self.click_pile(x, y) {
+            // A pile of what was dropped, within reach, is picked up.
         } else if crate::side::say::click_furniture(self, x, y) {
             // A table, counter or shelf in a room: what the character sees on it.
         } else {

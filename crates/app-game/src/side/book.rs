@@ -10,6 +10,7 @@ use crate::focus::Holder;
 use crate::game::Game;
 use pane::model::{Book, Gear as GearLine, Person};
 use pane::widgets::{BookHit, Choice};
+use world::items::Item;
 use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Theme, Ui};
 use platform::Key;
 
@@ -198,24 +199,119 @@ pub(crate) fn hit(g: &Game, frame: Rect, r: Rect, x: i32, y: i32) -> BookHit {
     pane::widgets::book_at(&mut ui, r, &m, cursor(g).is_some(), &[], cursor(g))
 }
 
-/// A click on the book: a tab opens its page, a row is chosen and acted on as Enter does.
-/// Either gives the book the keys.
-pub(crate) fn click(g: &mut Game, hit: BookHit) {
+/// Frames within which a second click on the same row is a double click.
+const DOUBLE: u64 = 30;
+/// Pixels the pointer must move from a press for it to be a drag and not a click.
+pub(crate) const SLOP: i32 = 4;
+
+/// What the mouse holds between a press and a release on the book. In no hash.
+#[derive(Default, Debug)]
+pub(crate) struct Hand {
+    /// The item grabbed at the last press and the pixel it was grabbed at.
+    pub(crate) grab: Option<(Item, i32, i32)>,
+    /// The last press on an item row: the frame, the tab and the row.
+    last: Option<(u64, usize, usize)>,
+}
+
+/// The item a row of the open tab holds, if it holds one: on the things page every row, on the
+/// gear page only the item rows.
+fn item_at(g: &Game, row: usize) -> Option<Item> {
+    match tab(g) {
+        THINGS => g.inventory().get(row).map(|&(item, _)| item),
+        GEAR => g.gear_rows().get(row).and_then(|r| r.item),
+        _ => None,
+    }
+}
+
+/// A press on the book at (x, y): a tab opens its page; a row of an item is chosen and
+/// grabbed, and a second press on it soon after uses it as Enter does. Either gives the
+/// book the keys.
+pub(crate) fn click(g: &mut Game, hit: BookHit, x: i32, y: i32) {
     g.focus.give(Holder::Book);
+    g.hand.grab = None;
     if let Choice::Tab(t) = hit.choice {
         open_tab(g, t);
+        g.hand.last = None;
     } else if let Some(row) = hit.row {
-        if tab(g) == GEAR {
-            // The gear page only chooses an item row by mouse (the slot lines are headers):
-            // using it by mouse is the next packet.
-            if gear_items(g).contains(&row) {
+        let Some(item) = item_at(g, row) else {
+            g.hand.last = None;
+            if tab(g) != GEAR {
                 g.focus.row = row;
             }
-        } else {
-            g.focus.row = row;
+            return;
+        };
+        g.focus.row = row;
+        let (now, t) = (g.age, tab(g));
+        if g.hand.last.is_some_and(|(at, tb, r)| tb == t && r == row && now.saturating_sub(at) <= DOUBLE) {
+            g.hand.last = None;
             confirm(g);
+        } else {
+            g.hand.last = Some((now, t, row));
+            g.hand.grab = Some((item, x, y));
         }
     }
+}
+
+/// What a release at (x, y) does with an item grabbed on the book: far enough from the press
+/// it is a drag, and it ends on the figure (used or put on), on the world (dropped where the
+/// player stands) or nowhere (put back). True when the release was a drag's end.
+pub(crate) fn release(g: &mut Game, x: i32, y: i32) -> bool {
+    let Some((item, gx, gy)) = g.hand.grab.take() else { return false };
+    if (x - gx).abs().max((y - gy).abs()) < SLOP {
+        return false;
+    }
+    g.hand.last = None;
+    if figure_at(g, x, y) {
+        g.dress_item(item);
+        settle(g, item);
+    } else if g.screen.world.contains(x, y) {
+        g.drop_item(item);
+        settle(g, item);
+    }
+    true
+}
+
+/// Keeps the cursor on a row of the open page after an item went or changed.
+fn settle(g: &mut Game, item: Item) {
+    match tab(g) {
+        GEAR => {
+            let at = g.gear_rows().iter().position(|r| r.item == Some(item));
+            g.focus.row = at.unwrap_or(g.focus.row);
+            gear_settle(g);
+        }
+        _ => {
+            let left = g.inventory().len();
+            g.focus.row = g.focus.row.min(left.saturating_sub(1));
+        }
+    }
+}
+
+/// True when a point is on the card in the side, which shows the character while an item is
+/// carried (`carrying`): the figure an item is put on.
+pub(crate) fn figure_at(g: &Game, x: i32, y: i32) -> bool {
+    card_rect(g).is_some_and(|r| r.contains(x, y))
+}
+
+/// True while an item is being carried: grabbed on the book and the pointer moved off the
+/// press. The card then shows the character, whoever was in the ring, as the figure to drop on.
+pub(crate) fn carrying(g: &Game) -> bool {
+    g.hand.grab.is_some_and(|(_, gx, gy)| g.pointer.shown && (g.pointer.x - gx).abs().max((g.pointer.y - gy).abs()) >= SLOP)
+}
+
+/// The rectangle of the focus card in the side.
+pub(crate) fn card_rect(g: &Game) -> Option<Rect> {
+    let placed = crate::screen::solve(g.screen.table, g.screen.frame).ok()?;
+    pane::layout::find(&placed, "focus").map(|p| p.rect)
+}
+
+/// The pixel of the row that holds `item` on the open page, in the middle of the book: where a
+/// press would grab it (the probe's and the tests' way to a row by name).
+pub(crate) fn row_pixel(g: &Game, item: Item) -> Option<(i32, i32)> {
+    let placed = crate::screen::solve(g.screen.table, g.screen.frame).ok()?;
+    let r = pane::layout::find(&placed, "book")?.rect;
+    let x = r.x + r.w / 2;
+    let row = (0..rows(g)).find(|&i| item_at(g, i) == Some(item))?;
+    (r.y..r.y + r.h).find(|&y| hit(g, g.screen.frame, r, x, y).row == Some(row)).map(|y| (x, y))
 }
 
 #[cfg(test)]
@@ -223,6 +319,7 @@ mod tests {
     use super::*;
     use crate::screen::Screen;
     use kernel::PersonId;
+    use platform::{Button, Mouse};
     use talk::Tone;
     use world::items::Item;
     use world::Params;
@@ -334,17 +431,19 @@ mod tests {
         assert_ne!(old.inventory(), before, "nothing was used");
         assert_eq!(new.inventory(), old.inventory());
         assert_eq!(new.hash(), old.hash());
-        // A click on the row does the same.
+        // Two clicks on the row do the same.
         let mut clicked = split();
-        let r = book_rect(&clicked);
-        let (x, y) = (r.x + r.w / 2, (r.y..r.y + r.h).find(|&y| hit(&clicked, clicked.screen.frame, r, r.x + r.w / 2, y).row == Some(0)).expect("a row to click"));
         tap(&mut clicked, Key::Page(1));
         tap(&mut clicked, Key::Cancel);
-        assert!(crate::side::click(&mut clicked, x, y));
+        let (x, y) = row_pixel(&clicked, first).expect("a row to click");
+        press(&mut clicked, x, y);
+        lift(&mut clicked, x, y);
+        clicked.step();
+        press(&mut clicked, x, y);
+        lift(&mut clicked, x, y);
         assert_eq!(clicked.focus.holder(), Holder::Book);
         assert_eq!(clicked.inventory(), old.inventory());
-        tap(&mut clicked, Key::Cancel);
-        assert_eq!(clicked.hash(), old.hash());
+        assert_eq!(clicked.soc.goods[clicked.player.index()], old.soc.goods[old.player.index()]);
     }
 
     #[test]
@@ -439,6 +538,301 @@ mod tests {
         assert_eq!(cursor(&g), None, "no items, no bar");
     }
 
+    /// A press of the left button at a pixel, as the window reports it, then one frame.
+    fn press(g: &mut Game, x: i32, y: i32) {
+        let left = Button { down: true, pressed: true, released: false };
+        crate::side::mouse(g, Mouse { x, y, over: true, left, ..Mouse::default() });
+        g.step();
+    }
+
+    /// The button coming up at a pixel; no frame passes, so what it did can be read in the same one.
+    fn lift(g: &mut Game, x: i32, y: i32) {
+        let left = Button { down: false, pressed: false, released: true };
+        crate::side::mouse(g, Mouse { x, y, over: true, left, ..Mouse::default() });
+    }
+
+    /// The pixel of a row of an item on the page now open.
+    fn at_item(g: &Game, item: Item) -> (i32, i32) {
+        row_pixel(g, item).expect("the item has a row")
+    }
+
+    /// The middle of the card's face, and of the world.
+    fn figure(g: &Game) -> (i32, i32) {
+        let r = card_rect(g).unwrap();
+        (r.x + 14, r.y + r.h / 2)
+    }
+
+    fn world_middle(g: &Game) -> (i32, i32) {
+        (g.screen.world.x + g.screen.world.w / 2, g.screen.world.y + g.screen.world.h / 2)
+    }
+
+    /// The picture of the character on the card, as drawn now.
+    fn preview(g: &Game) -> Option<pane::model::Portrait> {
+        crate::side::focus::model(g).portrait
+    }
+
+    /// The gear page of a game whose player carries a jerkin and a knife.
+    fn armed() -> Game {
+        let mut g = split();
+        let me = g.player.index();
+        g.soc.goods[me].add(Item::Jerkin, 1);
+        g.soc.goods[me].add(Item::Knife, 1);
+        tap(&mut g, Key::Page(5));
+        g
+    }
+
+    #[test]
+    fn click_selects() {
+        let mut g = armed();
+        let me = g.player.index();
+        let before = g.soc.goods[me];
+        let (x, y) = at_item(&g, Item::Jerkin);
+        press(&mut g, x, y);
+        lift(&mut g, x, y);
+        assert_eq!(g.focus.row, gear_row(&g, Item::Jerkin));
+        assert_eq!(g.focus.holder(), Holder::Book);
+        assert_eq!(g.soc.goods[me], before, "one click chooses and uses nothing");
+        // A click on another item moves the choice; two clicks far apart in time are two clicks.
+        let (kx, ky) = at_item(&g, Item::Knife);
+        for _ in 0..60 {
+            g.step();
+        }
+        press(&mut g, kx, ky);
+        lift(&mut g, kx, ky);
+        assert_eq!(g.focus.row, gear_row(&g, Item::Knife));
+        let (x, y) = at_item(&g, Item::Jerkin);
+        press(&mut g, x, y);
+        lift(&mut g, x, y);
+        for _ in 0..60 {
+            g.step();
+        }
+        press(&mut g, x, y);
+        lift(&mut g, x, y);
+        assert_eq!(g.soc.goods[me], before, "slow clicks never use");
+    }
+
+    #[test]
+    fn double_click_uses() {
+        let mut g = armed();
+        let me = g.player.index();
+        let (x, y) = at_item(&g, Item::Jerkin);
+        press(&mut g, x, y);
+        lift(&mut g, x, y);
+        press(&mut g, x, y);
+        lift(&mut g, x, y);
+        assert_eq!(g.soc.goods[me].worn, Some(Item::Jerkin));
+        assert_eq!(model(&g).gear[1].text, "Worn on the body: leather jerkin.");
+        // On the things page, two clicks on food eat it, as Enter does.
+        let mut h = split();
+        tap(&mut h, Key::Page(1));
+        let (item, n) = h.inventory()[0];
+        let (x, y) = at_item(&h, item);
+        press(&mut h, x, y);
+        lift(&mut h, x, y);
+        press(&mut h, x, y);
+        lift(&mut h, x, y);
+        assert_eq!(h.inventory().iter().find(|(i, _)| *i == item).map_or(0, |&(_, k)| k), n - 1);
+        assert!(h.toast.as_ref().is_some_and(|t| t.0.contains(item.name())), "{:?}", h.toast);
+    }
+
+    #[test]
+    fn drag_to_figure_equips() {
+        let mut g = armed();
+        let me = g.player.index();
+        let bare = preview(&g);
+        assert!(bare.is_some(), "the card shows the character");
+        let (x, y) = at_item(&g, Item::Jerkin);
+        press(&mut g, x, y);
+        let (u, v) = figure(&g);
+        lift(&mut g, u, v);
+        assert_eq!(g.soc.goods[me].worn, Some(Item::Jerkin));
+        // The preview is the same frame's: no step passed since the button came up.
+        let dressed = preview(&g);
+        assert_ne!(dressed, bare, "the jerkin shows on the figure");
+        let (x, y) = at_item(&g, Item::Knife);
+        press(&mut g, x, y);
+        lift(&mut g, u, v);
+        assert_eq!(g.soc.goods[me].wielded, Some(Item::Knife));
+        assert_ne!(preview(&g), dressed, "the knife shows in the hand");
+        assert!(g.focus.row == gear_row(&g, Item::Knife), "the cursor follows the item");
+    }
+
+    #[test]
+    fn the_card_shows_the_character_while_an_item_is_carried_over_a_stranger() {
+        let (mut g, _) = noon();
+        g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
+        let me = g.player.index();
+        g.soc.goods[me].add(Item::Jerkin, 1);
+        let who = (0..g.player.0).map(PersonId).find(|p| g.sim.bodies()[p.index()].inside.is_none()).expect("somebody outdoors");
+        let at = g.tile_of(who);
+        'near: for dy in -1..=1 {
+            for dx in -1..=1 {
+                let p = world::Pos::new(at.x + dx, at.y + dy);
+                if (dx, dy) != (0, 0) && g.standable(p) {
+                    g.place_player(&format!("{},{}", p.x, p.y));
+                    g.step();
+                    if crate::side::focus::target(&g).is_some() {
+                        break 'near;
+                    }
+                }
+            }
+        }
+        assert!(crate::side::focus::target(&g).is_some(), "someone is in the ring");
+        tap(&mut g, Key::Page(5));
+        assert_ne!(crate::side::focus::model(&g).title, "You");
+        let (x, y) = at_item(&g, Item::Jerkin);
+        press(&mut g, x, y);
+        let (u, v) = figure(&g);
+        crate::side::mouse(&mut g, Mouse { x: u, y: v, over: true, ..Mouse::default() });
+        assert_eq!(crate::side::focus::model(&g).title, "You", "carried over the card, the card is the character's");
+        lift(&mut g, u, v);
+        assert_eq!(g.soc.goods[me].worn, Some(Item::Jerkin));
+    }
+
+    #[test]
+    fn wielding_says_in_hand() {
+        let mut g = armed();
+        let row = gear_row(&g, Item::Knife);
+        g.focus.row = row;
+        tap(&mut g, Key::Confirm);
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("You take the knife in hand."));
+        tap(&mut g, Key::Confirm);
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("You put the knife away."));
+    }
+
+    #[test]
+    fn wearing_says_put_on() {
+        let mut g = armed();
+        g.focus.row = gear_row(&g, Item::Jerkin);
+        tap(&mut g, Key::Confirm);
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("You put on the leather jerkin."));
+        tap(&mut g, Key::Confirm);
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("You take off the leather jerkin."));
+        let mut h = split();
+        tap(&mut h, Key::Page(1));
+        tap(&mut h, Key::Confirm);
+        assert!(h.toast.as_ref().is_some_and(|t| t.0.starts_with("You eat ")), "{:?}", h.toast);
+    }
+
+    /// Drops the item of the open page's first row by the mouse, and gives the world the keys.
+    fn drop_first(g: &mut Game) -> Item {
+        let (item, _) = g.inventory()[0];
+        let (x, y) = at_item(g, item);
+        press(g, x, y);
+        let (u, v) = world_middle(g);
+        lift(g, u, v);
+        tap(g, Key::Cancel);
+        item
+    }
+
+    #[test]
+    fn a_dropped_pile_is_picked_up() {
+        // By E, standing on it.
+        let mut g = split();
+        tap(&mut g, Key::Page(1));
+        let item = drop_first(&mut g);
+        assert_eq!(g.focus.holder(), Holder::World);
+        assert_eq!(g.ground.len(), 1);
+        tap(&mut g, Key::Act);
+        assert!(g.ground.is_empty(), "the pile is gone");
+        assert_eq!(g.toast.as_ref().map(|t| t.0.clone()), Some(format!("You pick up {}.", item.count_words(1))));
+        // By a click on its tile.
+        let mut h = split();
+        tap(&mut h, Key::Page(1));
+        drop_first(&mut h);
+        let (place, at) = (h.ground[0].0, h.ground[0].1);
+        assert_eq!(place, h.room_place());
+        let (cx, cy) = h.camera();
+        let (px, py) = (at.x * h.tile + h.tile / 2 - cx, at.y * h.tile + h.tile / 2 - cy);
+        press(&mut h, px, py);
+        lift(&mut h, px, py);
+        assert!(h.ground.is_empty(), "a click on the pile takes it");
+    }
+
+    #[test]
+    fn a_drop_then_pick_up_leaves_the_counts_unchanged() {
+        let mut g = split();
+        let me = g.player.index();
+        let before = g.soc.goods[me];
+        tap(&mut g, Key::Page(1));
+        drop_first(&mut g);
+        assert_ne!(g.soc.goods[me], before);
+        tap(&mut g, Key::Act);
+        assert_eq!(g.soc.goods[me], before);
+        assert!(g.ground.is_empty());
+    }
+
+    #[test]
+    fn drag_to_world_drops() {
+        let mut g = split();
+        tap(&mut g, Key::Page(1));
+        let (item, n) = g.inventory()[0];
+        let (place, tile) = (g.room_place(), g.player_tile());
+        let (x, y) = at_item(&g, item);
+        press(&mut g, x, y);
+        let (u, v) = world_middle(&g);
+        lift(&mut g, u, v);
+        assert_eq!(g.inventory().iter().find(|(i, _)| *i == item).map_or(0, |&(_, k)| k), n - 1);
+        assert_eq!(g.ground, vec![(place, tile, item)], "it lies where the player stands");
+        assert!(g.toast.as_ref().is_some_and(|t| t.0.starts_with("You drop")), "{:?}", g.toast);
+        // A drop moves the hash only once something lies on the ground.
+        assert_ne!(g.hash(), split().hash());
+        // A worn thing dropped, the last of it, is no longer worn.
+        let mut h = armed();
+        let me = h.player.index();
+        let (x, y) = at_item(&h, Item::Jerkin);
+        press(&mut h, x, y);
+        let (u, v) = figure(&h);
+        lift(&mut h, u, v);
+        assert_eq!(h.soc.goods[me].worn, Some(Item::Jerkin));
+        let (x, y) = at_item(&h, Item::Jerkin);
+        press(&mut h, x, y);
+        let (u, v) = world_middle(&h);
+        lift(&mut h, u, v);
+        assert_eq!(h.soc.goods[me].worn, None);
+        assert_eq!(h.soc.goods[me].count(Item::Jerkin), 0);
+    }
+
+    #[test]
+    fn a_refused_drag_says_why() {
+        let mut g = armed();
+        let me = g.player.index();
+        let before = g.soc.goods[me];
+        // Hides are goods: the check refuses them as use, in the words the key gives.
+        let (x, y) = at_item(&g, Item::Hide);
+        press(&mut g, x, y);
+        let (u, v) = figure(&g);
+        lift(&mut g, u, v);
+        let said = g.toast.as_ref().map(|t| t.0.clone()).expect("a toast");
+        let mut by_key = split();
+        by_key.soc.goods[me].add(Item::Jerkin, 1);
+        tap(&mut by_key, Key::Page(1));
+        let hides = by_key.inventory().iter().position(|(i, _)| *i == Item::Hide).unwrap();
+        by_key.focus.row = hides;
+        tap(&mut by_key, Key::Confirm);
+        assert_eq!(Some(said.clone()), by_key.toast.as_ref().map(|t| t.0.clone()));
+        assert_eq!(said, "That is for trade, not for use.");
+        assert_eq!(g.soc.goods[me], before, "a refused drag changes nothing");
+        // What is on already says so, and stays on.
+        let (x, y) = at_item(&g, Item::Jerkin);
+        press(&mut g, x, y);
+        lift(&mut g, u, v);
+        let (x, y) = at_item(&g, Item::Jerkin);
+        press(&mut g, x, y);
+        lift(&mut g, u, v);
+        assert_eq!(g.soc.goods[me].worn, Some(Item::Jerkin));
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("That is on already."));
+        // A drag that ends on the status (neither the figure nor the world) changes nothing.
+        let held = g.soc.goods[me];
+        let (x, y) = at_item(&g, Item::Bread);
+        press(&mut g, x, y);
+        let side = g.screen.side;
+        lift(&mut g, side.x + 2, side.y + 2);
+        assert_eq!(g.soc.goods[me], held);
+        assert!(g.ground.is_empty());
+    }
+
+    /// The things and the card of the old test are the same as before the mouse got them.
     #[test]
     fn a_click_on_the_gear_page_chooses_a_row_and_uses_nothing() {
         let mut g = split();
@@ -447,7 +841,7 @@ mod tests {
         tap(&mut g, Key::Page(5));
         let before = g.hash();
         let row = gear_row(&g, Item::Jerkin);
-        click(&mut g, BookHit { choice: Choice::None, row: Some(row) });
+        click(&mut g, BookHit { choice: Choice::None, row: Some(row) }, 0, 0);
         assert_eq!(g.focus.row, row);
         assert_eq!(g.soc.goods[me].worn, None);
         assert_eq!(g.hash(), before);

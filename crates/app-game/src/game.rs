@@ -188,6 +188,11 @@ pub struct Game {
     pub(crate) say: crate::side::say::State,
     /// The research panel (`--research`): None in player mode. Reads state only; in no hash.
     pub(crate) research: Option<crate::side::research::Research>,
+    /// What the mouse holds between a press and a release on the book. In no hash.
+    pub(crate) hand: crate::side::Hand,
+    /// What the player dropped, where it lies: the place (None outdoors), the tile and the item.
+    /// In the hash once something lies there, so a game that dropped nothing hashes as before.
+    pub(crate) ground: Vec<(Option<kernel::PlaceId>, Pos, Item)>,
 }
 
 /// Where the player's tension settles when nothing happens.
@@ -303,6 +308,8 @@ impl Game {
             teach: crate::hints::Teach::default(),
             say: crate::side::say::State::default(),
             research: None,
+            hand: crate::side::Hand::default(),
+            ground: Vec::new(),
         };
         game.jot_run();
         // What the simulation reported as it began, such as the trouble, is
@@ -653,6 +660,10 @@ impl Game {
                 }
             }
             Key::Confirm => {
+                // A pile of what was dropped, underfoot or in front, is picked up.
+                if self.pick_up_near() {
+                    return;
+                }
                 // Acting on a table, counter or shelf with nobody and nothing else in reach.
                 if self.target().is_none() && self.act_facing() {
                     return;
@@ -1075,6 +1086,9 @@ impl Game {
         // digests of the baseline are unchanged.
         h.u64(u64::MAX).u64(self.reading.map_or(u64::MAX, |v| v as u64));
         h.u64(self.board_tab as u64).u64(self.book.section as u64).u64(0);
+        for (place, at, item) in &self.ground {
+            h.u32(place.map_or(u32::MAX, |p| p.0)).i32(at.x).i32(at.y).u8(*item as u8);
+        }
         h.u8(self.offer.is_some() as u8);
         if let Some(menu) = &self.offer {
             h.u64(menu.cursor as u64);

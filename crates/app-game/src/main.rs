@@ -608,6 +608,11 @@ fn parse_keys(spec: &str) -> Vec<(Option<Key>, u32)> {
     out
 }
 
+/// The item a developer's script names, by its variant in lower case ("jerkin", "knife", "bread").
+fn item_named(name: &str) -> Option<world::items::Item> {
+    world::items::Item::ALL.into_iter().find(|i| format!("{i:?}").eq_ignore_ascii_case(name.trim()))
+}
+
 /// Plays the keys into the game: each is pressed, held for its frames, released,
 /// and one more frame passes; "Shift+" before a key runs. A part between bars that starts with "@", such as
 /// "|@board|", moves the player there instead, for a developer's run.
@@ -625,6 +630,22 @@ fn feed(game: &mut Game, spec: &str) {
         // "paste:text" delivers text as Ctrl+V does.
         if let Some(text) = part.trim_start().strip_prefix("paste:") {
             game.pasted(text);
+            game.step();
+            continue;
+        }
+        // "!give:jerkin" puts an item in the player's hands; "!drag:jerkin>figure" or
+        // "!drag:jerkin>world" carries an item of the book's open page there (for pictures).
+        if let Some(name) = part.trim().strip_prefix("!give:") {
+            if let Some(item) = item_named(name) {
+                let me = game.player.index();
+                game.soc.goods[me].add(item, 1);
+            }
+            continue;
+        }
+        if let Some(spec) = part.trim().strip_prefix("!drag:") {
+            if let Some((item, to)) = spec.split_once('>').and_then(|(n, to)| Some((item_named(n)?, to))) {
+                let _ = side::drag(game, item, to == "figure");
+            }
             game.step();
             continue;
         }
@@ -652,6 +673,12 @@ fn press_keys(game: &mut Game, spec: &str) {
             // A click on the side is the side's; any other goes to the pointer.
             match word {
                 pointer::Word::Click(x, y) if side::click(game, x, y) => game.word(pointer::Word::Move(x, y)),
+                pointer::Word::Drag(x, y, u, v) => {
+                    if side::click(game, x, y) {
+                        game.word(pointer::Word::Move(u, v));
+                        side::release(game, u, v);
+                    }
+                }
                 _ => game.word(word),
             }
             game.step();
@@ -836,12 +863,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
             chosen = chosen.at(w as i32, h as i32);
         }
         game.screen = chosen;
-        let mut mouse = window.mouse();
-        // A click on the side is the side's; the pointer still follows the mouse.
-        if mouse.over && mouse.left.pressed && side::click(&mut game, mouse.x, mouse.y) {
-            mouse.left.pressed = false;
-        }
-        game.mouse(mouse);
+        side::mouse(&mut game, window.mouse());
         if game.winter_finished() { return close_log(&mut game, &mut file); }
         #[cfg(feature = "probe")]
         if let Some(p) = probe.as_mut() {
