@@ -2071,6 +2071,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "taste adjective",
+        cat: Cat::Adj,
+        concept: "Good",
+        reading: None,
+        plain: &[
+            "spicy", "tangy", "bland", "mild", "savoury", "tart", "juicy", "stodgy",
+            "sugary",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
