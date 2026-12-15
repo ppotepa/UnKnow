@@ -2190,6 +2190,31 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "hard character adjective",
+        cat: Cat::Adj,
+        concept: "Bad",
+        reading: None,
+        plain: &[
+            "stingy", "greedy", "wicked", "evil", "vile", "cheeky", "impolite", "jealous",
+            "envious", "vain", "cunning", "crafty", "grumpy", "gloomy",
+        ],
+        own: &[
+            ("diligent", "Good", &[]),
+            ("eager", "Good", &[]),
+            ("keen", "Good", &[]),
+            ("reluctant", "Afraid", &[]),
+            ("impatient", "Afraid", &[]),
+            ("anxious", "Afraid", &[]),
+            ("bold", "Afraid", &[]),
+            ("timid", "Afraid", &[]),
+            ("cowardly", "Afraid", &[]),
+            ("modest", "Quiet", &[]),
+            ("gallant", "Honest", &[]),
+            ("noble", "Honest", &[]),
+            ("shrewd", "Fine", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
