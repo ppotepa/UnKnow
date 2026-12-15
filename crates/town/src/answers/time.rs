@@ -76,6 +76,8 @@ fn target(act: Act, c: &Content) -> Option<Target> {
     match act {
         Act::AskWh(Wh::When) if c.agent == Arg::Third(2) => Some(Target::Part),
         Act::AskWh(Wh::What) if c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Day, .. }) => Some(Target::Day),
+        // 5L3b: "What season is it?"
+        Act::AskWh(Wh::What) if c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Season, .. }) => Some(Target::Season),
         Act::AskIf if c.agent == Arg::Third(2) => {
             if c.quality == Some(Quality::Late) {
                 return Some(Target::Late);
@@ -238,8 +240,9 @@ mod tests {
         assert_eq!(ask("Is it cold?", at(60, 9)), "(not a question of the time)");
         assert_eq!(ask("Where do you work?", at(60, 9)), "(not a question of the time)");
         assert_eq!(ask("Is it hot?", at(60, 9)), "(not a question of the time)");
-        // A line the reader does not read gives no plan of this file: the legend has no season concept.
-        assert_eq!(ask("What season is it?", at(60, 9)), "(not a question of the time)");
+        // 5L3b: the season is read, and told from the calendar of the world.
+        assert_eq!(ask("What season is it?", at(60, 9)), "It is autumn.");
+        assert_eq!(ask("What season is it?", at(28, 9)), "It is summer.");
     }
 
     #[test]

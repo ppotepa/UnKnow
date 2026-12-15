@@ -46,7 +46,7 @@ pub struct Entry {
 /// Every entry: the present lexicon, every verb of the valency, every irregular word, the nouns of
 /// the legend and common adjectives and adverbs.
 #[allow(clippy::large_const_arrays)]
-pub const ENTRIES: [Entry; 974] = [
+pub const ENTRIES: [Entry; 977] = [
     Entry { lemma: "person", cat: Cat::Noun, concept: Some(Concept(62)), irregular: Some(&["people", "persons"]), class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "man", cat: Cat::Noun, concept: Some(Concept(63)), irregular: Some(&["men"]), class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "woman", cat: Cat::Noun, concept: Some(Concept(64)), irregular: Some(&["women"]), class: None, register: Register::Neutral, level: Level::A1 },
@@ -369,7 +369,7 @@ pub const ENTRIES: [Entry; 974] = [
     Entry { lemma: "swallow", cat: Cat::Verb, concept: None, irregular: None, class: Some(VerbClass::Consumption), register: Register::Neutral, level: Level::B2 },
     Entry { lemma: "rest", cat: Cat::Verb, concept: None, irregular: None, class: Some(VerbClass::Stative), register: Register::Neutral, level: Level::B1 },
     Entry { lemma: "love", cat: Cat::Verb, concept: None, irregular: None, class: Some(VerbClass::Emotion), register: Register::Neutral, level: Level::A1 },
-    Entry { lemma: "like", cat: Cat::Verb, concept: None, irregular: None, class: Some(VerbClass::Emotion), register: Register::Neutral, level: Level::A1 },
+    Entry { lemma: "like", cat: Cat::Verb, concept: Some(Concept(285)), irregular: None, class: Some(VerbClass::Emotion), register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "hate", cat: Cat::Verb, concept: None, irregular: None, class: Some(VerbClass::Emotion), register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "enjoy", cat: Cat::Verb, concept: None, irregular: None, class: Some(VerbClass::Emotion), register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "fear", cat: Cat::Verb, concept: None, irregular: None, class: Some(VerbClass::Emotion), register: Register::Neutral, level: Level::B1 },
@@ -620,7 +620,7 @@ pub const ENTRIES: [Entry; 974] = [
     Entry { lemma: "soldier", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "guest", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "baby", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
-    Entry { lemma: "family", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+    Entry { lemma: "family", cat: Cat::Noun, concept: Some(Concept(284)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "city", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "country", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "hill", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
@@ -726,6 +726,9 @@ pub const ENTRIES: [Entry; 974] = [
     Entry { lemma: "storm", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::B1 },
     Entry { lemma: "flood", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::B2 },
     Entry { lemma: "harvest", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::B2 },
+    Entry { lemma: "season", cat: Cat::Noun, concept: Some(Concept(283)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+    Entry { lemma: "distance", cat: Cat::Noun, concept: Some(Concept(286)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+    Entry { lemma: "duration", cat: Cat::Noun, concept: Some(Concept(287)), irregular: None, class: None, register: Register::Neutral, level: Level::C1 },
     Entry { lemma: "winter", cat: Cat::Noun, concept: Some(Concept(191)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "spring", cat: Cat::Noun, concept: Some(Concept(188)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "summer", cat: Cat::Noun, concept: Some(Concept(189)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },

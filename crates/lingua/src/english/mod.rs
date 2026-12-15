@@ -136,6 +136,8 @@ pub struct Content {
     pub quality: Option<Quality>,
     /// Who said it, when the clause is reported speech: "the baker said ...".
     pub source: Arg,
+    /// The progressive (MCL's `a:ong`): "What are you doing?", "I am going to work.".
+    pub ongoing: bool,
 }
 
 /// A quality said of something with "is": the closed set of predicate adjectives.
@@ -194,11 +196,13 @@ pub enum Quality {
     Rich,
     Late,
     Early,
+    Far,
+    Near,
 }
 
 impl Quality {
     /// The qualities added with legend version 2, in the order of the legend.
-    pub const MORE: [Quality; 40] = [
+    pub const MORE: [Quality; 42] = [
         Quality::Hot,
         Quality::Cold,
         Quality::Warm,
@@ -239,6 +243,8 @@ impl Quality {
         Quality::Rich,
         Quality::Late,
         Quality::Early,
+        Quality::Far,
+        Quality::Near,
     ];
 
     /// The row of the legend, for the qualities that have one: "right" and "sure" are not
@@ -293,6 +299,8 @@ impl Quality {
             Quality::Rich => M(280),
             Quality::Late => M(281),
             Quality::Early => M(282),
+            Quality::Far => M(224),
+            Quality::Near => M(225),
         })
     }
 
@@ -321,6 +329,7 @@ impl Content {
             reason: None,
             quality: None,
             source: Arg::None,
+            ongoing: false,
         }
     }
 }

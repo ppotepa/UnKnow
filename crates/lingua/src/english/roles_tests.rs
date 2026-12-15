@@ -180,9 +180,11 @@ fn what_day_is_it() {
 }
 
 #[test]
-fn what_season_is_it_waits_for_a_season_concept() {
-    assert!(read("What season is it?").is_none());
-    assert!(gap_of("What season is it?").is_some_and(|g| g.starts_with("season")));
+fn what_season_is_it() {
+    let (a, c) = read("What season is it?").expect("a reading since 5L3b");
+    assert_eq!(a, Act::AskWh(Wh::What));
+    assert!(matches!(c.agent, Arg::Thing { concept: Concept::Season, .. }) && c.thing == Arg::Asked);
+    assert!(gap_of("What season is it?").is_none());
 }
 
 #[test]
@@ -224,12 +226,10 @@ fn which_way_is_the_well() {
 #[test]
 fn lines_the_legend_cannot_carry_say_why() {
     let why = |l: &str| gap_of(l).unwrap_or_else(|| panic!("no gap for {l}"));
-    assert!(read("What are you doing?").is_none() && why("What are you doing?").contains("progressive"));
-    assert!(read("What do you like?").is_none() && why("What do you like?").contains("like"));
-    assert!(read("Do you have a family?").is_none() && why("Do you have a family?").contains("family"));
-    assert!(read("How long have you lived here?").is_none() && why("How long have you lived here?").contains("duration"));
-    assert!(read("Is it far?").is_none() && why("Is it far?").contains("distance"));
-    assert!(read("How far is the inn?").is_none() && why("How far is the inn?").contains("distance"));
+    // 5L3b: these six are read now (see `the_six_questions_are_read_and_spelled_back`)
+    for l in ["What are you doing?", "What do you like?", "Do you have a family?", "How long have you lived here?", "Is it far?", "How far is the inn?"] {
+        assert!(read(l).is_some() && gap_of(l).is_none(), "{l}");
+    }
     assert!(why("How often do you bake?").contains("frequency"));
     assert!(why("What kind of bread is it?").contains("kind"));
 }
@@ -250,4 +250,110 @@ fn a_line_the_older_parser_reads_is_left_alone() {
     let cx = LanguageContext::everything();
     let a = Engine.analyze("Where is the inn?", &cx);
     assert_eq!(a, super::analyze::analyze("Where is the inn?", &cx));
+}
+
+// ---- 5L3b: the concepts the questions lacked, read and spelled from the same tables ----
+
+/// A context that says every concept, as a speaker of the future would.
+fn says_all() -> LanguageContext {
+    let mut cx = LanguageContext::everything();
+    let mut all = crate::concepts::Concept::every();
+    all.sort();
+    cx.says = all.clone();
+    cx.knows = all;
+    cx
+}
+
+#[test]
+fn the_six_questions_are_read_and_spelled_back() {
+    let cx = LanguageContext::everything();
+    let say = says_all();
+    for l in [
+        "What season is it?",
+        "What are you doing?",
+        "What do you like?",
+        "Do you like bread?",
+        "Do you have a family?",
+        "How long have you lived here?",
+        "How far is the inn?",
+        "Is it far?",
+        "Is the inn near?",
+    ] {
+        let a = Engine.analyze(l, &cx);
+        assert!(a.unknown.is_empty() && a.unsupported.is_none(), "{l}: {a:?}");
+        let r = a.readings.first().unwrap_or_else(|| panic!("no reading of {l}"));
+        let plan = SpeechPlan { utt: r.utt.clone(), certainty: r.certainty, register: Register::Plain, emoji: false };
+        let said = Engine.realize(&plan, &say);
+        let want = if l.contains("here?") && l.starts_with("How long") { "How long have you lived in this town?" } else { l };
+        assert_eq!(said.text, want, "{l}");
+        // and the message of MCL carries it: the plan of the message reads as the same content
+        let (m, lost) = crate::english::adapt::reading_to_mcl(r);
+        assert!(m.validate().is_ok(), "{l}: {m:?}");
+        if lost.0.is_empty() {
+            // and back: the message gives the content the reader read (a family sits in the theme of "have")
+            let (back, lost_back) = crate::english::adapt::mcl_to_plan(&m);
+            let back = back.unwrap_or_else(|| panic!("{l}: no plan back, lost {:?}", lost_back.0));
+            let mut want = r.utt.content.clone().unwrap();
+            if want.pred == Concept::Have {
+                want.thing = std::mem::replace(&mut want.patient, Arg::None);
+                if let Arg::Thing { det, .. } = &mut want.thing {
+                    *det = Det::A;
+                }
+            }
+            // "this town" comes back as "the town": a given thing is told by "the"
+            if let Arg::Thing { det, .. } = &mut want.place {
+                *det = Det::The;
+            }
+            assert_eq!(back.utt.content.as_ref(), Some(&want), "{l}: {:?}", lost_back.0);
+            assert_eq!(back.utt.act, r.utt.act, "{l}");
+        }
+    }
+}
+
+#[test]
+fn the_composer_and_the_old_realizer_say_the_new_concepts_alike() {
+    use super::realize::{realize_by, Variation};
+    let cx = LanguageContext::everything();
+    let say = says_all();
+    let mut plans: Vec<(String, SpeechPlan)> = Vec::new();
+    for l in ["What season is it?", "What are you doing?", "What do you like?", "Do you have a family?", "How long have you lived here?", "How far is the inn?", "Is the inn far?"] {
+        let a = Engine.analyze(l, &cx);
+        let r = a.readings.first().unwrap();
+        plans.push((l.to_string(), SpeechPlan { utt: r.utt.clone(), certainty: r.certainty, register: Register::Plain, emoji: false }));
+    }
+    let mut c = Content::new(Concept::Go);
+    c.agent = Arg::Speaker;
+    c.ongoing = true;
+    c.place = Arg::Thing { concept: Concept::Work, det: Det::Bare, referent: None };
+    plans.push(("going".into(), SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(c.clone()), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }));
+    c.place = Arg::Name("The Ember Plow".into());
+    plans.push(("going2".into(), SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(c.clone()), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }));
+    let mut c = Content::new(Concept::WorkV);
+    c.agent = Arg::Speaker;
+    c.ongoing = true;
+    c.place = Arg::Name("The Ember Plow".into());
+    plans.push(("working".into(), SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(c.clone()), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }));
+    for (cn, v) in [("Sleep", Concept::Sleep), ("Eat", Concept::Eat), ("Stay", Concept::Stay)] {
+        let mut c = Content::new(v);
+        c.agent = Arg::Speaker;
+        c.ongoing = true;
+        c.place = Arg::Name("Harlley house".into());
+        plans.push((cn.into(), SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(c), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }));
+    }
+    for (n, q, th) in [("near", Some(Quality::Near), Arg::None), ("walk", None, Arg::Name("a short walk".into())), ("far", Some(Quality::Far), Arg::None)] {
+        let mut c = Content::new(Concept::Be);
+        c.agent = Arg::Third(2);
+        c.quality = q;
+        c.thing = th;
+        plans.push((n.into(), SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(c), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }));
+    }
+    for (l, p) in plans {
+        let old = realize_by(&p, &say, Variation::default(), 0, false).text;
+        let new = realize_by(&p, &say, Variation::default(), 0, true).text;
+        assert_eq!(old, new, "{l}");
+        // a speaker who has the verbs of the answers says them whatever else they lack
+        if !matches!(l.as_str(), "What do you like?" | "Do you have a family?") {
+            assert_eq!(realize_by(&p, &cx, Variation::default(), 0, true).text, new, "{l}");
+        }
+    }
 }

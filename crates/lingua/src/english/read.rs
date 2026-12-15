@@ -4,7 +4,7 @@
 //! Wired in [`super::Engine::analyze`]: when the line is one question and the older parser of
 //! `analyze.rs` gives no reading, an unknown word or unsupported syntax, the reading here is taken
 //! in its place. A question that is read for its roles but has no place in a [`Content`] (a
-//! duration, a distance, a frequency, a selection, a kind) is not given a reading; [`gap`] says
+//! frequency, a selection, a kind) is not given a reading; [`gap`] says
 //! which role or concept is missing, so that nothing is made up.
 //!
 //! The shapes follow what the answers of `town/src/answers` ask for: the time of day is
@@ -45,6 +45,8 @@ fn known(cx: &LanguageContext, c: Concept) -> bool {
 fn arg_of(r: &Roles, span: &std::ops::Range<usize>, cx: &LanguageContext, det: Det) -> Option<Arg> {
     if span.len() == 1 {
         match r.words[span.start].as_str() {
+            // "here" is this town, as the answers of the place take it
+            "here" => return Some(Arg::Thing { concept: Concept::Town, det: Det::This, referent: None }),
             "you" => return Some(Arg::Addressee),
             "i" => return Some(Arg::Speaker),
             "it" => return Some(Arg::Third(2)),
@@ -66,6 +68,7 @@ fn arg_of(r: &Roles, span: &std::ops::Range<usize>, cx: &LanguageContext, det: D
     let concept = noun_concept(noun).filter(|c| known(cx, *c))?;
     let det = match r.words[span.start].as_str() {
         "the" => Det::The,
+        "this" => Det::This,
         "a" | "an" => Det::A,
         _ if span.len() == 1 => det,
         _ => return None,
@@ -133,13 +136,82 @@ pub fn content_of(r: &Roles, cx: &LanguageContext) -> Option<(Act, Content)> {
         (Some(Asked::Opinion), "think") if is_you(r, Role::Agent) => opinion(r, r.get(Role::Topic)?, cx),
         // what is X like
         (Some(Asked::Like), _) => opinion(r, r.get(Role::Theme)?, cx),
-        // do you like X
-        (None, "like") if r.yes_no && is_you(r, Role::Agent) => opinion(r, r.get(Role::Patient)?, cx),
+        // do you like X: a name is asked for an opinion of the person, a thing is liked or not
+        (None, "like") if r.yes_no && is_you(r, Role::Agent) => {
+            let what = r.get(Role::Patient).or_else(|| r.get(Role::Theme))?;
+            opinion(r, what, cx).or_else(|| {
+                let mut k = Content::new(Concept::Like);
+                k.agent = Arg::Addressee;
+                k.thing = arg_of(r, what, cx, Det::Bare)?;
+                Some((Act::AskIf, k))
+            })
+        }
+        // what do you like
+        (Some(Asked::Role(Role::Theme)), "like") if is_you(r, Role::Agent) && r.subject.is_some() => {
+            let mut k = Content::new(Concept::Like);
+            k.agent = Arg::Addressee;
+            k.thing = Arg::Asked;
+            Some((Act::AskWh(Wh::What), k))
+        }
+        // what are you doing
+        (Some(Asked::Role(Role::Theme)), "do") if is_you(r, Role::Agent) && r.group.as_ref().is_some_and(|g| g.progressive) => {
+            let mut k = Content::new(Concept::Do);
+            k.agent = Arg::Addressee;
+            k.thing = Arg::Asked;
+            k.ongoing = true;
+            Some((Act::AskWh(Wh::What), k))
+        }
+        // what season is it
+        (Some(Asked::Selection(n)), "be") if it_subject(r) && r.words[n.start] == "season" => {
+            let mut k = Content::new(Concept::Be);
+            k.agent = arg_of(r, n, cx, Det::The)?;
+            k.thing = Arg::Asked;
+            Some((Act::AskWh(Wh::What), k))
+        }
+        // do you have a family
+        (None, "have") if r.yes_no && is_you(r, Role::Agent) => {
+            let what = r.get(Role::Patient).or_else(|| r.get(Role::Theme))?;
+            if r.words[what.end - 1] != "family" {
+                return None;
+            }
+            let mut k = Content::new(Concept::Have);
+            k.agent = Arg::Addressee;
+            k.patient = arg_of(r, what, cx, Det::A)?;
+            Some((Act::AskIf, k))
+        }
+        // how long have you lived here
+        (Some(Asked::Duration), verb) if verb != "be" && r.subject.is_some() => {
+            let pred = super::general::after(lex::lookup(verb), verb).verb.map(|(c, _)| c)?;
+            let mut k = Content::new(pred);
+            k.agent = arg_of(r, r.get(Role::Agent)?, cx, Det::Bare)?;
+            k.place = arg_of(r, r.get(Role::Place)?, cx, Det::This)?;
+            k.thing = Arg::Thing { concept: Concept::Duration, det: Det::Bare, referent: None };
+            Some((Act::AskWh(Wh::HowMuch), k))
+        }
+        // how far is the inn, how far is it
+        (Some(Asked::Distance), "be") if r.subject.is_some() => {
+            let mut k = Content::new(Concept::Be);
+            k.agent = Arg::Thing { concept: Concept::Distance, det: Det::The, referent: None };
+            k.place = arg_of(r, r.subject.as_ref()?, cx, Det::The)?;
+            k.thing = Arg::Asked;
+            Some((Act::AskWh(Wh::What), k))
+        }
         // is it winter, is it evening
-        (None, "be") if r.yes_no && it_subject(r) => {
+        (None, "be") if r.yes_no && r.subject.is_some() => {
             let c = r.get(Role::Quality).or_else(|| r.get(Role::Theme))?;
             let w = r.words[c.clone()].last()?;
-            if !SEASON_WORDS.contains(&w.as_str()) && !matches!(w.as_str(), "morning" | "evening" | "night") {
+            // is it far, is the inn near
+            if matches!(w.as_str(), "far" | "near" | "close") {
+                // "Is it far to the next town?" says more than this reading holds: nothing is dropped
+                if r.filled.iter().any(|f| !matches!(f.role, Role::Agent | Role::Quality)) {
+                    return None;
+                }
+                let mut k = Content::new(Concept::Be);
+                k.agent = arg_of(r, r.subject.as_ref()?, cx, Det::The)?;
+                k.quality = Some(if w == "far" { Quality::Far } else { Quality::Near });
+                return Some((Act::AskIf, k));
+            }
+            if !it_subject(r) || (!SEASON_WORDS.contains(&w.as_str()) && !matches!(w.as_str(), "morning" | "evening" | "night")) {
                 return None;
             }
             let mut k = the_it();
@@ -163,21 +235,11 @@ pub fn gap(r: &Roles, cx: &LanguageContext) -> Option<&'static str> {
         return None;
     }
     Some(match &r.asked {
-        Some(Asked::Duration) => "duration (how long): MCL has no concept of a length of time",
-        Some(Asked::Distance) => "distance (how far): MCL has no concept of distance",
         Some(Asked::Frequency) => "frequency (how often): MCL has the habit aspect but no way to ask its rate",
-        Some(Asked::Selection(n)) if r.words[n.start] == "season" => "season (what season): the legend names the four seasons but has no concept for the word",
         Some(Asked::Selection(_)) => "selection (which, what N): no role of selection in a clause",
         Some(Asked::Count(_)) | Some(Asked::Amount) => "count and amount (how many, how much): read by the older parser",
         Some(Asked::Kind(_)) => "kind (what kind of): no concept of a kind",
         Some(Asked::Owner(_)) => "owner (whose): read only over a thing and \"this\"",
-        None if r.lemma.as_deref() == Some("like") => "the verb like: no concept (the legend has Liking, a feeling)",
-        None if r.lemma.as_deref() == Some("have") => "family: no concept (the legend has Child, no kin)",
-        None if r.lemma.as_deref() == Some("be") => "far: no concept of distance",
-        Some(Asked::Role(Role::Theme)) if r.group.as_ref().is_some_and(|g| g.progressive) => {
-            "what someone is doing: the frame has no progressive aspect, so it would read as the trade"
-        }
-        Some(Asked::Role(Role::Theme)) if r.lemma.as_deref() == Some("like") => "the verb like: no concept (the legend has Liking, a feeling)",
         _ => return None,
     })
 }

@@ -266,6 +266,11 @@ pub const LEX: &[Lex] = &[
     mass(Trouble, "trouble", Thing),
     noun(Danger, "danger", "dangers", Thing),
     noun(Shortage, "shortage", "shortages", Thing),
+    noun(Season, "season", "seasons", Thing),
+    noun(Family, "family", "families", Thing),
+    verb(Like, ["like", "likes", "liked", "liked", "liking"], Some(Want)),
+    noun(Distance, "distance", "distances", Thing),
+    noun(Duration, "duration", "durations", Thing),
 ];
 
 /// The entry of a concept.
@@ -390,6 +395,9 @@ pub const QUALITY_WORDS: &[(&str, Quality)] = &[
     ("rich", Quality::Rich),
     ("late", Quality::Late),
     ("early", Quality::Early),
+    ("far", Quality::Far),
+    ("near", Quality::Near),
+    ("close", Quality::Near),
 ];
 
 /// The quality a word spells, among those of [`QUALITY_WORDS`].
