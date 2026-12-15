@@ -26,7 +26,7 @@ pub mod demo;
 pub mod handle;
 pub mod ledger;
 pub mod living;
-mod purse;
+pub mod purse;
 pub mod project;
 pub mod reply;
 pub mod speech;
@@ -398,7 +398,7 @@ impl Life {
                         l.ledger.open(a, coins);
                     } else if l.ledger.coins(a) < coins {
                         // One purse: a visitor already in the ledger is topped up, not given a second purse.
-                        l.ledger.mint(a, coins - l.ledger.coins(a), purse::WHY_GAINED);
+                        l.ledger.mint(a, coins - l.ledger.coins(a), purse::WHY_VISITOR);
                     }
                 }
             }

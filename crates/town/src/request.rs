@@ -316,8 +316,10 @@ impl Life {
     /// with nobody who agreed lapses; with takers it waits three days for one
     /// of them to be known, then lapses. Cheap; called every tick.
     pub fn settle(&mut self, cx: &mut Ctx) -> Vec<crate::Report> {
+        self.one_purse(cx.soc);
         self.review(cx);
         self.settle_inner(cx);
+        self.one_purse_because(cx.soc, crate::purse::WHY_REWARD);
         self.take()
     }
 
@@ -399,6 +401,7 @@ impl Life {
         let before = cx.soc.goods[from.index()].coins as i32;
         cx.soc.goods[from.index()].coins -= n;
         cx.soc.goods[to.index()].coins += n;
+        self.one_purse_because(cx.soc, crate::purse::WHY_REWARD);
         let place = self.place_of(from, cx.sim);
         self.note(place, What::Op { op: Op::Pay { from, to, n }, before, after: before - n as i32 }, [Cause::Mark(cause), Cause::None]);
     }

@@ -246,7 +246,7 @@ impl Game {
         let fell = self.journal.cause();
         let Some(host) = host else { return };
         self.soc.goods[host.index()].coins += fee;
-        self.life.one_purse(&mut self.soc);
+        self.life.one_purse_because(&mut self.soc, town::purse::WHY_FEE);
         let claim = world::social::deed(Verb::Rescue, host, Ref::Person(self.player), Thing::None, tavern, now.day() as u32);
         let deed = Deed { frame: claim, at: entry };
         let event = self.jot_deed(Some(&claim), &format!("fee:{fee} coins:{coins}>{} health:30", coins - fee), fell);

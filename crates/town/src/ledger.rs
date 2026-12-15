@@ -19,6 +19,8 @@ pub enum Account {
     Place(PlaceId),
     /// The declared import and export partner.
     Outside,
+    /// Coins an agreement holds until it is kept or broken (the rent of a winter bed).
+    Pledged,
 }
 
 /// A recipe, by its number in `Recipe::ALL`.
@@ -558,6 +560,7 @@ fn put_account(a: Account, o: &mut Vec<u8>) {
             o.extend_from_slice(&p.0.to_le_bytes());
         }
         Account::Outside => o.push(2),
+        Account::Pledged => o.push(3),
     }
 }
 
@@ -689,6 +692,7 @@ impl Reader<'_> {
             0 => Some(Account::Person(PersonId(self.u32()?))),
             1 => Some(Account::Place(PlaceId(self.u32()?))),
             2 => Some(Account::Outside),
+            3 => Some(Account::Pledged),
             _ => None,
         }
     }

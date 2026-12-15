@@ -39,6 +39,7 @@ impl Game {
         if shift.finish_at().is_some_and(|at| now >= at) {
             let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
             if let Some((job, who)) = shift.complete(&mut cx) {
+                self.life.one_purse_because(&mut self.soc, town::purse::WHY_SHIFT);
                 if who == self.player {
                     w.reply = format!("You pack the last sack. Your pay is {} coins. The farm has its load for tomorrow.", job.wage);
                 }

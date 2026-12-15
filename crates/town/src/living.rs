@@ -1015,7 +1015,7 @@ impl Living {
     // --- Digest and save ---------------------------------------------------------------
 
     pub fn digest(&self, h: &mut Hash64) {
-        h.bytes(b"living").u8(self.last.is_some() as u8).u32(self.last.unwrap_or(0)).u32(self.seen_rev).u32(self.wage_mark as u32);
+        h.bytes(b"living").u8(self.adopted as u8).u8(self.last.is_some() as u8).u32(self.last.unwrap_or(0)).u32(self.seen_rev).u32(self.wage_mark as u32);
         h.u32(self.hunger.len() as u32).bytes(&self.hunger);
         for j in &self.job {
             h.u32(j.0);
@@ -1023,6 +1023,10 @@ impl Living {
         h.u32(self.ovens.len() as u32);
         for o in &self.ovens {
             h.u32(o.0);
+        }
+        h.u32(self.seen.len() as u32);
+        for &c in &self.seen {
+            h.u32(c);
         }
         h.u32(self.start.len() as u32);
         for &(k, n) in &self.start {

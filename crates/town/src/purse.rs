@@ -15,10 +15,20 @@ use overmind::Society;
 pub const WHY_ADOPT: u32 = 0x5055_0001;
 /// A payment of the operations of overmind or of the window between two people.
 pub const WHY_WINDOW: u32 = 0x5055_0002;
-/// Coins that appeared in the holdings with no payer (a gift of coins, a rent taken).
+/// Faults: coins that appeared in the holdings with no payer, or left with no payee. No caller
+/// should cause either; a test asserts none is written.
 pub const WHY_GAINED: u32 = 0x5055_0003;
-/// Coins that left the holdings with no payee.
 pub const WHY_LOST: u32 = 0x5055_0004;
+/// The reward of a request, paid to the one who did it.
+pub const WHY_REWARD: u32 = 0x5055_0005;
+/// The fee of the rescue at the inn.
+pub const WHY_FEE: u32 = 0x5055_0006;
+/// The wage of a trial shift, paid by the payer to the hand when the hour is done.
+pub const WHY_SHIFT: u32 = 0x5055_0007;
+/// A payment of the winter bed: rent, a bowl, a pledge.
+pub const WHY_BED: u32 = 0x5055_0008;
+/// A visitor given coins to spend when the living world takes them in.
+pub const WHY_VISITOR: u32 = 0x5055_0009;
 
 impl Life {
     /// The coins `who` has: the ledger's account when the living world is on, else the holdings.
@@ -43,6 +53,21 @@ impl Life {
     /// Makes the ledger the one account: what the holdings changed since the last settling becomes
     /// entries, then the holdings read the ledger's balance. A no-op without the living world.
     pub fn one_purse(&mut self, soc: &mut Society) {
+        self.one_purse_because(soc, WHY_WINDOW);
+    }
+
+    /// Like `one_purse`, with the reason the payments of this settling carry.
+    pub fn one_purse_because(&mut self, soc: &mut Society, why: u32) {
+        self.settle_with(soc, why, false);
+    }
+
+    /// Like `one_purse_because` for an agreement that holds coins: coins that left a purse with no
+    /// payee are paid into `Account::Pledged`, and coins that arrived with no payer are paid out of it.
+    pub fn one_purse_held(&mut self, soc: &mut Society, why: u32) {
+        self.settle_with(soc, why, true);
+    }
+
+    fn settle_with(&mut self, soc: &mut Society, why: u32, held: bool) {
         let Some(l) = self.living.as_mut() else { return };
         let n = soc.goods.len();
         if !l.adopted {
@@ -79,24 +104,46 @@ impl Life {
             return;
         }
         let who = |i: usize| Account::Person(PersonId(i as u32));
-        let mut g = 0;
-        for (from, mut owed) in losses {
-            while owed > 0 && g < gains.len() {
-                let take = owed.min(gains[g].1);
-                if l.ledger.pay(who(from), who(gains[g].0), take, WHY_WINDOW).is_err() {
-                    break;
-                }
-                owed -= take;
-                gains[g].1 -= take;
-                if gains[g].1 == 0 {
-                    g += 1;
+        // Pair exact amounts first, then the largest loss with the largest gain, so that a payment
+        // is one entry between the two people who made it.
+        for loss in losses.iter_mut() {
+            if let Some(gi) = gains.iter().position(|g| g.1 > 0 && g.1 == loss.1) {
+                if l.ledger.pay(who(loss.0), who(gains[gi].0), loss.1, why).is_ok() {
+                    loss.1 = 0;
+                    gains[gi].1 = 0;
                 }
             }
+        }
+        loop {
+            let big = |v: &[(usize, u32)]| v.iter().enumerate().filter(|(_, e)| e.1 > 0).max_by_key(|(k, e)| (e.1, std::cmp::Reverse(*k))).map(|(k, _)| k);
+            let (Some(li), Some(gi)) = (big(&losses), big(&gains)) else { break };
+            let take = losses[li].1.min(gains[gi].1);
+            if l.ledger.pay(who(losses[li].0), who(gains[gi].0), take, why).is_err() {
+                break;
+            }
+            losses[li].1 -= take;
+            gains[gi].1 -= take;
+        }
+        if held {
+            for e in losses.iter_mut().filter(|e| e.1 > 0) {
+                if l.ledger.pay(who(e.0), Account::Pledged, e.1, why).is_ok() {
+                    e.1 = 0;
+                }
+            }
+            for e in gains.iter_mut().filter(|e| e.1 > 0) {
+                let take = e.1.min(l.ledger.coins(Account::Pledged));
+                if take > 0 && l.ledger.pay(Account::Pledged, who(e.0), take, why).is_ok() {
+                    e.1 -= take;
+                }
+            }
+        }
+        // What is left has no counterpart: a fault of a caller that moved coins without a payee.
+        for &(from, owed) in &losses {
             if owed > 0 {
                 let _ = l.ledger.sink(who(from), owed, WHY_LOST);
             }
         }
-        for &(to, rest) in &gains[g.min(gains.len())..] {
+        for &(to, rest) in &gains {
             if rest > 0 {
                 l.ledger.mint(who(to), rest, WHY_GAINED);
             }
@@ -225,11 +272,34 @@ mod tests {
                 }
                 let held: u64 = (0..r.soc.goods.len()).map(|i| u64::from(l.ledger.coins(Account::Person(PersonId(i as u32))))).sum::<u64>()
                     + u64::from(l.ledger.coins(Account::Outside))
+                    + u64::from(l.ledger.coins(Account::Pledged))
                     + r.sim.world().places.iter().map(|p| u64::from(l.ledger.coins(Account::Place(p.id)))).sum::<u64>();
                 assert_eq!(held, made - gone, "seed {seed} day {day}");
                 assert!(r.one_purse(), "seed {seed} day {day}");
             }
         }
+    }
+
+    #[test]
+    fn payments_are_paired_by_amount_not_by_order() {
+        let mut r = Run::new(1);
+        for _ in 0..24 * 60 {
+            r.minute();
+        }
+        // Losses A:3, B:2 and gains Y:2, X:3 (X before A in id order): A pays X and B pays Y.
+        let (x, y, a, b) = (2usize, 3usize, 5usize, 6usize);
+        let before: Vec<u32> = [x, y, a, b].iter().map(|&i| r.soc.goods[i].coins).collect();
+        assert!(before[2] >= 3 && before[3] >= 2);
+        r.soc.goods[a].coins -= 3;
+        r.soc.goods[b].coins -= 2;
+        r.soc.goods[y].coins += 2;
+        r.soc.goods[x].coins += 3;
+        let n = r.ledger().entries().len();
+        r.life.one_purse(&mut r.soc);
+        let new = r.ledger().entries()[n..].to_vec();
+        let pay = |from: usize, to: usize, c: u32| Entry::Pay { from: Account::Person(PersonId(from as u32)), to: Account::Person(PersonId(to as u32)), coins: c, why: WHY_WINDOW };
+        assert_eq!(new.len(), 2, "{new:?}");
+        assert!(new.contains(&pay(a, x, 3)) && new.contains(&pay(b, y, 2)), "{new:?}");
     }
 
     #[test]
