@@ -320,6 +320,25 @@ pub(crate) fn forms(e: &Entry) -> Vec<(String, Features)> {
 
 /// Every reading of a spelling: each lemma of the lexicon it can come from, with the features of the form.
 pub fn analyse(word: &str) -> Vec<Analysis> {
+    // The scan of the whole lexicon is made once for each spelling (the reader asks again and again).
+    thread_local! {
+        static MEMO: std::cell::RefCell<std::collections::HashMap<String, Vec<Analysis>>> = std::cell::RefCell::new(std::collections::HashMap::new());
+    }
+    if let Some(v) = MEMO.with(|m| m.borrow().get(word).cloned()) {
+        return v;
+    }
+    let v = analyse_scan(word);
+    MEMO.with(|m| {
+        let mut m = m.borrow_mut();
+        if m.len() > 20_000 {
+            m.clear();
+        }
+        m.insert(word.to_string(), v.clone());
+    });
+    v
+}
+
+fn analyse_scan(word: &str) -> Vec<Analysis> {
     let mut out: Vec<Analysis> = Vec::new();
     for e in ENTRIES.iter() {
         // A form by rule keeps the start of the lemma but its last two letters; irregular forms are listed.

@@ -385,6 +385,9 @@ impl Bld {
 
     /// A clause, with its reason when it has one.
     fn proposition(&mut self, c: &Content, at: NodeId) {
+        if let Some(link) = &c.link {
+            return self.linked(c, link, at);
+        }
         match &c.reason {
             Some(r) => {
                 let (effect, cause) = (self.push(nx()), self.push(nx()));
@@ -396,6 +399,33 @@ impl Bld {
             }
             None => self.event(c, at),
         }
+    }
+
+    /// A clause with a construction over it (packet 5L4): a condition (the clause is the
+    /// consequence), a joining or time clause (the clause is the first), a held belief.
+    fn linked(&mut self, c: &Content, link: &super::Link, at: NodeId) {
+        let mut base = c.clone();
+        base.link = None;
+        let me = self.push(nx());
+        self.proposition(&base, me);
+        let others: Vec<NodeId> = link
+            .others
+            .iter()
+            .map(|o| {
+                let id = self.push(nx());
+                self.proposition(o, id);
+                id
+            })
+            .collect();
+        let args = match link.op {
+            Op::If(_) => others.iter().copied().chain([me]).collect(),
+            Op::Believes | Op::Knows | Op::Says => {
+                let holder = self.arg(&link.holder, None, None).unwrap_or_else(|| self.push(Node::En(Ent::Unknown)));
+                vec![holder, me]
+            }
+            _ => std::iter::once(me).chain(others).collect(),
+        };
+        self.nodes[at.0 as usize] = Node::Op { op: link.op, args };
     }
 
     fn asked_nodes(&self) -> Vec<usize> {

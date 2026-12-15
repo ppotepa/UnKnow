@@ -489,7 +489,7 @@ dev {
     hearsay_p2: "hearsay", "p2", "I heard there is bread at the inn.", None, 0 => say(Act::Assert).cert(Certainty::Heard);
     hearsay_p3: "hearsay", "p3", "The baker said the bread is ready.", None, 0 => say(Act::Assert).cert(Certainty::Heard).source(th(Baker)).agent(th(Bread)).quality(Quality::Ready);
     hearsay_p4: "hearsay", "p4", "They said there is bread.", None, 0 => say(Act::Assert).cert(Certainty::Heard).source(third(3)).agent(th(Bread));
-    hearsay_n1: "hearsay", "n1", "I know the bread is at the inn.", None, 0 => say(Act::Assert).cert(Certainty::Sure), gap "known gap: I know plus a clause gives no reading, so the sure certainty is not reached";
+    hearsay_n1: "hearsay", "n1", "I know the bread is at the inn.", None, 0 => say(Act::Assert).cert(Certainty::Sure);
 
     // promises
     promise_p1: "promise", "p1", "I will bring you bread.", None, 0 => say(Act::Promise).pred(Bring).agent(sp()).patient(ad()).thing(th(Bread));
@@ -605,7 +605,7 @@ reserved {
 
     // opinions
     opinion_r1: "opinion", "r1", "I believe the inn is good.", None, 0 => say(Act::Assert).cert(Certainty::Think);
-    opinion_r2: "opinion", "r2", "In my opinion, bread is best.", None, 0 => say(Act::Assert).cert(Certainty::Think), gap "known gap: opinion is not in the lexicon; no reading";
+    opinion_r2: "opinion", "r2", "In my opinion, bread is best.", None, 0 => say(Act::Assert).cert(Certainty::Think);
     opinion_r3: "opinion", "r3", "I dislike the wind.", None, 0 => say(Act::Assert).agent(sp()).unknown(true), gap "known gap: dislike and wind are not in the lexicon; no reading";
 
     // hearsay
