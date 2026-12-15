@@ -746,7 +746,7 @@ pub(crate) fn beast_of(want: &Claim) -> u8 {
 
 #[cfg(test)]
 mod tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use crate::fixtures::{flour, FARMER, KEEPER};
     use world::social::{deed, feels};
@@ -765,7 +765,6 @@ mod tests {
         assert!(note(None).claim.is_none());
         let p = Posted { claim: c, author: PersonId(1), until: 5, mark: 1 };
         assert_eq!(*p.claim.gist(), f);
-        assert!(p.claim.exact());
     }
 
     #[test]

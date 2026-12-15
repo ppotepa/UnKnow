@@ -203,7 +203,34 @@ pub fn event_message(
     g.message()
 }
 
+impl PartialOrd for Gist {
+    fn partial_cmp(&self, o: &Gist) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(o))
+    }
+}
+
+/// The old order of the town's records: the verb (by `verb_index`), then agent, patient, thing,
+/// place, time and mode.
+impl Ord for Gist {
+    fn cmp(&self, o: &Gist) -> std::cmp::Ordering {
+        (self.verb_index(), self.agent, self.patient, self.thing, self.place, self.time, self.mode)
+            .cmp(&(o.verb_index(), o.agent, o.patient, o.thing, o.place, o.time, o.mode))
+            .then_with(|| self.verb.cmp(o.verb))
+    }
+}
+
 impl Gist {
+    /// True when every facet of `self` is at least as exact as that of `o`, whatever the concept
+    /// and the mode.
+    pub fn covers_content(&self, o: &Gist) -> bool {
+        self.agent.covers(o.agent) && self.patient.covers(o.patient) && self.thing.covers(o.thing) && self.place.covers(o.place) && self.time.covers(o.time)
+    }
+
+    /// True when `o` says the same with equal or less detail, in the same mode.
+    pub fn covers(&self, o: &Gist) -> bool {
+        self.verb_index() == o.verb_index() && self.mode == o.mode && self.covers_content(o)
+    }
+
     /// The twenty concepts the town's claims use, in the old order of its verbs.
     pub const VERBS: [&'static str; 20] = [
         "Attack", "Flee", "Kill", "Hunt", "Steal", "Give", "Aid", "Insult", "Lie", "BreakPromise", "Trespass", "Quarrel",

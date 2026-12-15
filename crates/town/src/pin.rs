@@ -10,7 +10,7 @@
 //! reasons of a route, the group telling, the weighing of 30 frames, the
 //! questions of 20 vague frames, and the spelling of every intent and act);
 //! and the decision records of the run (the first 40 whole, the rest by digest).
-use know::fx::FrameForms;
+use know::fx::GistForms;
 use crate::report::{Act, Answer};
 use crate::timeline::{advance, Timeline};
 use crate::*;

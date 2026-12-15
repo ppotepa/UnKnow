@@ -156,7 +156,7 @@ impl Life {
 
 #[cfg(test)]
 mod tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use crate::{Board, Plan};
     use kernel::{PlaceId, Unit};

@@ -24,6 +24,7 @@ use crate::claim::Claim;
 use world::{Deed, Evidence, Facet, Relation};
 
 mod fading;
+pub mod fx;
 mod held;
 mod memory;
 mod rules;

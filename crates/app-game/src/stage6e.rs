@@ -2,7 +2,7 @@
 //! townspeople seen and overheard, what the player catches by distance and
 //! skill, the words in the chronicle, strangers told apart, and the pointer.
 
-use know::fx::FrameForms;
+use know::fx::GistForms;
 use crate::bubbles::{band_for, partial, Band};
 use crate::game::Game;
 use crate::journal::Journal;

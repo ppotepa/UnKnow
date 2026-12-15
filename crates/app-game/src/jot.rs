@@ -583,7 +583,7 @@ impl Game {
 
 #[cfg(test)]
 mod tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use crate::journal::Journal;
     use kernel::Unit;

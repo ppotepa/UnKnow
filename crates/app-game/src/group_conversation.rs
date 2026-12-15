@@ -298,7 +298,7 @@ fn share(game: &mut Game, id: u32, private: bool) {
 
 #[cfg(test)]
 mod tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use crate::game::Offer;
     use kernel::Unit;
@@ -376,7 +376,7 @@ mod tests {
 
 #[cfg(test)]
 mod claim_tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use kernel::Unit;
     use know::fx::Belief;

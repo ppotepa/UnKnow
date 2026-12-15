@@ -535,7 +535,7 @@ impl Society {
 #[cfg(test)]
 mod bears_tests {
     use super::*;
-    use know::fx::{Belief, FrameForms};
+    use know::fx::{Belief, GistForms};
     use crate::doors::claim_of;
     use world::{About, Frame, Mode};
 
@@ -547,7 +547,7 @@ mod bears_tests {
             None => Vec::new(),
             Some(t) => mine
                 .iter()
-                .filter(|b| s.minds.fits(&b.claim, &t) || t.covers(&b.claim) || know::contradicts(&b.claim, &t) || b.claim.belies(&t) || about.is_some_and(|p| b.claim.involves(p)))
+                .filter(|b| s.minds.fits(&b.claim, &t) || t.covers(&b.claim) || know::fx::contradicts(&b.claim, &t) || b.claim.belies(&t) || about.is_some_and(|p| b.claim.involves(p)))
                 .copied()
                 .collect(),
         };

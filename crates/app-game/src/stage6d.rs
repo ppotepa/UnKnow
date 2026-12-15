@@ -1,7 +1,7 @@
 //! Scripted plays of stage 6, packet D1, without a window: names that are
 //! learnt, the player's book, and the mouse.
 
-use know::fx::FrameForms;
+use know::fx::GistForms;
 use crate::game::{Game, Target};
 use crate::pointer::Word;
 use crate::Options;

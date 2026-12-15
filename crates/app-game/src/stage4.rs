@@ -1,7 +1,7 @@
 //! Scripted plays of stage 4 without a window: rooms, doors, standing made
 //! visible, the record, and the fixes carried over from stage 3.
 
-use know::fx::FrameForms;
+use know::fx::GistForms;
 use crate::game::{Game, Offer, Target};
 use kernel::{PersonId, PlaceId};
 use talk::{Act, Tone};

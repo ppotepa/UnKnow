@@ -113,7 +113,7 @@ mod tests {
     use world::{Frame, Mode};
     use kernel::{PlaceId, SourceId, Unit};
     use world::social::deed;
-    use know::fx::{Belief, FrameForms};
+    use know::fx::{Belief, GistForms};
     use world::{Ref, Sheet, Skill, Temperament, Thing};
 
     fn society() -> Society {

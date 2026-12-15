@@ -262,7 +262,7 @@ fn pictures() {
 // ---- packet B: knowing less in play ----
 
 mod knowing_less {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use crate::game::Game;
     use chronicle::{Kind, Log};
     use kernel::{PersonId, Unit};

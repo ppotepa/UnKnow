@@ -17,7 +17,7 @@ lingua = { path = "../lingua" }
 genesis = { path = "../genesis", optional = true }
 
 [dev-dependencies]
-overmind = { path = "../overmind" }
+overmind = { path = "../overmind", features = ["fx"] }
 world = { path = "../world" }
 know = { path = "../know" }
 golden = { path = "../golden" }

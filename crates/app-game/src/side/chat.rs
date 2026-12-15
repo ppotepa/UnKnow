@@ -395,7 +395,7 @@ pub(crate) fn composer(_g: &Game) -> Composer {
 
 #[cfg(test)]
 mod tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use kernel::PersonId;
     use world::Params;

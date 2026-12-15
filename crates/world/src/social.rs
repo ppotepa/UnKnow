@@ -136,6 +136,38 @@ fn event(concept: &str, agent: Val, patient: Val, thing: Val, place: Option<Plac
     edit::with_role(&m, MRole::Time, &day.map_or(Val::Absent, edit::day))
 }
 
+/// The deeds, feelings, incidents and debts as readings, for the tests that hold a reading
+/// (`Gist`) instead of a message; the message builders above are the way for everything else.
+pub fn incident(what: u8, place: PlaceId, day: u32) -> Gist {
+    let g = match what {
+        incident::FRIGHT => Gist::new("Frighten").patient(Who::Someone),
+        incident::QUARREL => Gist::new("Quarrel").agent(Who::Someone).patient(Who::Someone),
+        incident::THEFT => Gist::new("Steal").agent(Who::Someone),
+        _ => Gist::new("Ruin").agent(Who::Beast(beast::BOAR)).thing(Stuff::Fields),
+    };
+    g.at(Site::At(place)).on(Moment::Day(day))
+}
+
+/// A deed of a person: the concept `verb` done by `who` to `to`, with a thing, at a place on a day.
+pub fn deed(verb: &'static str, who: PersonId, to: Who, thing: Stuff, place: PlaceId, day: u32) -> Gist {
+    Gist::new(verb).agent(Who::Person(who)).patient(to).thing(thing).at(Site::At(place)).on(Moment::Day(day))
+}
+
+/// `who` feels a feeling toward another person.
+pub fn feels(who: PersonId, feeling: Feeling, toward: PersonId) -> Gist {
+    Gist::new("Feel").agent(Who::Person(who)).patient(Who::Person(toward)).thing(Stuff::Feeling(feeling.code()))
+}
+
+/// The question "how does `who` feel about `toward`?".
+pub fn asks_feeling(who: PersonId, toward: PersonId) -> Gist {
+    Gist::new("Feel").agent(Who::Person(who)).patient(Who::Person(toward)).mode(Stance::Asks(lingua::mcl::rungs::Facet::Thing))
+}
+
+/// `who` owes `to` a sum of coins.
+pub fn owes(who: PersonId, to: PersonId, coins: u16) -> Gist {
+    Gist::new("Owe").agent(Who::Person(who)).patient(Who::Person(to)).thing(Stuff::Coins(coins))
+}
+
 /// The person a participant names, if it names one.
 fn person(r: Who) -> Option<PersonId> {
     match r {

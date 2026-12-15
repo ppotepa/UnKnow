@@ -1303,7 +1303,7 @@ impl town::Timeline for Game {
 
 #[cfg(test)]
 mod tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
 
     /// Plays a fixed script: walk around, speed time up, frighten the square, talk.
@@ -1585,7 +1585,7 @@ mod organic_talk {
 
 #[cfg(test)]
 mod stranger {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use world::About;
     use overmind::{Moment, Rules};

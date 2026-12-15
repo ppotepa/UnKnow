@@ -300,7 +300,7 @@ mod tests {
     use crate::project::Projects;
     use crate::speech::resident_stands;
     use kernel::Unit;
-    use know::fx::{Belief, FrameForms};
+    use know::fx::{Belief, GistForms};
     use lingua::english::{Engine, LanguageContext, LanguageEngine};
     use overmind::{Persona, Society};
     use sim::Sim;

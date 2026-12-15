@@ -135,7 +135,7 @@ impl Life {
 
 #[cfg(test)]
 mod tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use crate::{Board, Life};
     use kernel::{draw_below, stream};
@@ -197,9 +197,9 @@ mod tests {
                     c.who == r.who && c.account == r.account &&
                     [c.before.as_ref(), c.after.as_ref()].into_iter().flatten().any(|b| {
                         let b = b.claim.gist();
-                        b.covers(&r.claim) || r.claim.covers(b) || know::contradicts(b, &r.claim)
+                        b.covers(&r.claim) || r.claim.covers(b) || know::fx::contradicts(b, &r.claim)
                     })
-                }).max_by_key(|c| c.after.as_ref().is_some_and(|b| know::contradicts(b.claim.gist(), &r.claim)));
+                }).max_by_key(|c| c.after.as_ref().is_some_and(|b| know::fx::contradicts(b.claim.gist(), &r.claim)));
                 if day <= r.until && (change.is_none() || r.supported(cx)) {
                     i += 1;
                     continue;

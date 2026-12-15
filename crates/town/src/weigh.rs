@@ -253,7 +253,7 @@ impl Scene<'_> {
 /// old frame form as a test oracle until the end of its step). Test code only.
 #[cfg(test)]
 mod oracle {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use overmind::claim_of;
     use super::*;
     use world::Gist;

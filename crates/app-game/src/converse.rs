@@ -821,7 +821,7 @@ fn about_of(mv: &Move) -> Option<PersonId> {
 
 #[cfg(test)]
 mod claim_tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use crate::journal::Journal;
     use world::social::{asks_feeling, deed, About};

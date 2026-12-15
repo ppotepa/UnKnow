@@ -10,7 +10,7 @@
 //! is not part of any step that moves code.
 
 use know::claim::Claim;
-use know::fx::FrameForms;
+use know::fx::GistForms;
 use crate::bubbles::{band_for, Band, Talk};
 use crate::converse::{Pick, Stage, GROUPS};
 use crate::game::Game;

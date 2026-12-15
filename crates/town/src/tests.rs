@@ -1,7 +1,7 @@
 //! Tests of the town's social life without a window.
 
 use know::fx::Belief;
-use know::fx::FrameForms;
+use know::fx::GistForms;
 use crate::*;
 use kernel::{PersonId, Unit};
 use overmind::{Persona, Society};

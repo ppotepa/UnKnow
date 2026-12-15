@@ -1,5 +1,5 @@
 //! Player rehearsals drive the same menu, keys and timeline as the window.
-use know::fx::FrameForms;
+use know::fx::GistForms;
 use crate::{game::Game, parse_options, scenario, session};
 use kernel::GameTime;
 use platform::Key;

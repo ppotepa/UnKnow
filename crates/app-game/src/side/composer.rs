@@ -323,7 +323,7 @@ pub(crate) fn hit(g: &Game, r: Rect, x: i32, y: i32) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use crate::lines::{Source, Thread};
     use crate::screen::Screen;

@@ -1061,7 +1061,7 @@ mod speech_tests {
 
 #[cfg(test)]
 mod claim_tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use crate::journal::Journal;
     use know::fx::Belief;
