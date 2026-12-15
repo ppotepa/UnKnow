@@ -253,8 +253,15 @@ struct Ctx {
     npw: Vec<String>,
     adj: Vec<bool>,
     verbish: Vec<bool>,
-    before: RefCell<HashMap<(usize, usize), Option<Range<usize>>>>,
+    before: RefCell<HashMap<(usize, usize), Spans>>,
 }
+
+/// A span of words, if there is one.
+type Spans = Option<Range<usize>>;
+
+/// A link and the index of the clause it hangs on: the shape of one segment.
+#[cfg(test)]
+type Hung = (Link, Option<usize>);
 
 /// A finite verb group found in the line.
 #[derive(Clone, Debug)]
@@ -937,10 +944,7 @@ fn link_options(c: &Ctx, groups: &[Group], k: usize) -> Vec<Opt> {
         let sub_start = start;
         let between = sub_start.saturating_sub(f.at + f.len);
         let allowed = match f.marker {
-            Marker::Wh(w) => match w {
-                "how" | "what" | "which" | "whose" | "why" => between <= 3,
-                _ => between == 0,
-            },
+            Marker::Wh("how" | "what" | "which" | "whose" | "why") => between <= 3,
             _ => between == 0,
         };
         if !allowed || f.at + f.len > sub_start.max(f.at + f.len) {
@@ -1404,11 +1408,11 @@ mod tests {
     }
 
     /// The links and parents of a cutting, in the order of its segments.
-    fn shape(s: &Segmentation) -> Vec<(Link, Option<usize>)> {
+    fn shape(s: &Segmentation) -> Vec<Hung> {
         s.segments.iter().map(|g| (g.link, g.parent)).collect()
     }
 
-    fn has(text: &str, want: &[(Link, Option<usize>)]) -> bool {
+    fn has(text: &str, want: &[Hung]) -> bool {
         seg(text).iter().any(|s| shape(s) == want)
     }
 
@@ -1419,9 +1423,9 @@ mod tests {
         all.remove(0)
     }
 
-    const ROOT: (Link, Option<usize>) = (Link::Root, None);
+    const ROOT: Hung = (Link::Root, None);
 
-    fn on0(l: Link) -> (Link, Option<usize>) {
+    fn on0(l: Link) -> Hung {
         (l, Some(0))
     }
 
@@ -1568,7 +1572,7 @@ mod tests {
 
     /// The grammar lines of the corpus (the sets grammarB2 and grammarC1 of the baseline), each with
     /// the cutting it should have: links and parents in the order of the segments.
-    fn corpus_expectations() -> Vec<(&'static str, Vec<(Link, Option<usize>)>)> {
+    fn corpus_expectations() -> Vec<(&'static str, Vec<Hung>)> {
         use Comp::*;
         let that = Link::Complement(That);
         let r = ROOT;
@@ -1896,7 +1900,7 @@ mod tests {
             cases.push((v, Embed::Whether, ClauseType::Statement));
             cases.push((v, Embed::Whether, ClauseType::YesNo));
             for role in [Role::Agent, Role::Theme, Role::Place, Role::Time, Role::Cause, Role::Amount, Role::Instrument] {
-                cases.push((v, Embed::Wh(role.clone()), ClauseType::Wh(role)));
+                cases.push((v, Embed::Wh(role), ClauseType::Wh(role)));
             }
         }
         let inner_verbs = groups("buy");
