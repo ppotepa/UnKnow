@@ -2,7 +2,6 @@
 //! question, and when a plan should be reconsidered (decision 35).
 use crate::claim::Claim;
 use kernel::{Hash64, PersonId, PlaceId};
-use world::{Mode, Role};
 
 const REFERENTS: usize = 8;
 const PENDING: usize = 4;
@@ -118,10 +117,10 @@ impl Context {
 
     /// Closes the latest open question that this claim answers.
     pub fn answer(&mut self, f: &Claim) -> Option<Question> {
-        if !f.view().asserts() {
+        if !f.asserts() {
             return None;
         }
-        let at = self.pending.iter().rposition(|q| answers(f, &q.frame))?;
+        let at = self.pending.iter().rposition(|q| q.frame.answered_by(f))?;
         Some(self.pending.remove(at))
     }
 
@@ -165,35 +164,6 @@ impl Context {
     }
 }
 
-/// True when `f` says what the question `q` asks for. The roles are read off the views; the
-/// covering is the claims' (docs/lingua.md 13.1, step 3S1j).
-fn answers(f: &Claim, q: &Claim) -> bool {
-    let (fv, qv) = (f.view(), q.view());
-    let asked = match qv.mode {
-        Mode::Asks(role) => {
-            if fv.is_absent(role) {
-                return false;
-            }
-            Some(role)
-        }
-        Mode::AsksIf => None,
-        _ => return false,
-    };
-    // The question's other roles must be met; the asked role is open.
-    let mut open = *qv;
-    open.mode = fv.mode;
-    if let Some(role) = asked {
-        match role {
-            Role::Agent => open.agent = world::Ref::Unknown,
-            Role::Patient => open.patient = world::Ref::Unknown,
-            Role::Thing => open.thing = world::Thing::None,
-            Role::Place => open.place = world::Where::Unknown,
-            Role::Time => open.time = world::When::Unknown,
-        }
-    }
-    f.covers(&Claim::from_frame(&open))
-}
-
 /// Why a plan or commitment that is not yet done was made.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Reasons {
@@ -230,21 +200,13 @@ fn falls(reason: &Claim, corrected: &Claim) -> bool {
     }
     // A correction that denies the reason in other words: same verb, one
     // holds, the other denies, and one covers the other.
-    let (rv, cv) = (reason.view(), corrected.view());
-    let opposed = matches!((rv.mode, cv.mode), (Mode::Fact, Mode::Not) | (Mode::Not, Mode::Fact));
-    if !opposed || rv.verb != cv.verb {
-        return false;
-    }
-    let mut same = *cv;
-    same.mode = rv.mode;
-    let same = Claim::from_frame(&same);
-    same.covers(reason) || reason.covers(&same)
+    reason.denied_in_other_words_by(corrected)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use world::{Frame, Ref, Thing, Verb, Where};
+    use world::{Frame, Mode, Ref, Role, Thing, Verb, Where};
 
     fn object(n: u32) -> RefKind {
         RefKind::Thing(n)

@@ -69,7 +69,7 @@ impl Minds {
             self.store(p, Held::own(claim.clone(), Evidence::Own, Unit::ONE, now), false, account, None);
         }
         let today = now.day() as u32;
-        let mut seen: Vec<(PersonId, Frame)> = Vec::new();
+        let mut seen: Vec<(PersonId, Claim)> = Vec::new();
         let mut newly = Vec::new();
         for o in onlookers {
             let reach = reach(o.senses, dark, o.busy);
@@ -81,8 +81,7 @@ impl Minds {
             }
             let d = Draw { seed, who: o.who, salt: deed.day() as u64 };
             let took_claim = self.muffled_claim(&claim, o.steps.saturating_sub(reach), o.senses, d, today);
-            let took = *took_claim.view();
-            seen.push((o.who, took));
+            seen.push((o.who, took_claim.clone()));
             let held = self.held_in(o.who, &took_claim, |m| m.account == account);
             if held.is_none_or(|i| !self.direct_source(o.who, i, &took_claim)) {
                 self.store(o.who, Held::own(took_claim, Evidence::Witnessed, Unit::from_percent(95), now), true, account, None);
@@ -93,7 +92,7 @@ impl Minds {
         }
         seen.sort();
         newly.sort();
-        Witnessed { seen: seen.iter().map(|s| s.0).collect(), newly, took: seen.iter().map(|s| s.1).collect() }
+        Witnessed { seen: seen.iter().map(|s| s.0).collect(), newly, took: seen.iter().map(|s| *s.1.view()).collect() }
     }
 
     /// Step 3, and says what changed: whether the belief is new to the listener and, for
@@ -222,9 +221,8 @@ impl Minds {
     /// Every `Refuted`: the listener loses trust in the culprit and remembers the lie.
     fn found_out(&mut self, teller: PersonId, listener: PersonId, liar: PersonId, source: Option<ToldSource>, claim: &Claim, now: GameTime) -> Heard {
         self.adjust(listener, liar, 0, -15, -40);
-        let place = claim.view().spot().map_or(Where::Unknown, Where::At);
-        let lie = Frame::new(Verb::Lie).agent(Ref::Person(liar)).patient(Ref::Person(listener)).at(place).on(When::Day(now.day() as u32));
-        self.store(listener, Held::own(Claim::from_frame(&lie), Evidence::Own, Unit::from_percent(95), now), false, None, None);
+        let lie = claim.lie_told(liar, listener, now.day() as u32);
+        self.store(listener, Held::own(lie, Evidence::Own, Unit::from_percent(95), now), false, None, None);
         if teller != liar {
             if let Some(ToldSource { held, account }) = source.filter(|s| s.held.evidence < Evidence::Witnessed) {
                 self.revise(teller, &held, Unit(held.confidence.0 / 2), account);

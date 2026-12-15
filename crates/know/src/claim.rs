@@ -18,7 +18,7 @@ use lingua::mcl::token_v1;
 use lingua::mcl::Message;
 use std::cmp::Ordering;
 use std::hash::{Hash, Hasher};
-use world::{Frame, Mode, Ref, Role, Thing, When, Where};
+use world::{About, Frame, Mode, Ref, Role, Thing, Verb, When, Where};
 
 /// The width of the order key: a leading byte, then verb (1), agent (5), patient (5), thing (3),
 /// place (5), time (5) and mode (6).
@@ -309,5 +309,217 @@ impl Hash for Claim {
         let mut h = Hash64::new();
         h.bytes(&self.canon);
         state.write_u64(h.finish());
+    }
+}
+
+// What the rest of `know` asks of a claim's view, answered here, so that no other shipped file
+// of the crate names the frame or its parts (docs/lingua.md 13.9, step 4L1h1). At 4L1h3 these
+// read the message; their callers do not change.
+impl Claim {
+    /// True when the claim is stated as so (not denied, wanted, doubted or asked).
+    pub fn is_fact(&self) -> bool {
+        self.view.mode == Mode::Fact
+    }
+
+    /// True when the claim states something, as a fact or a denial or a doubt, and does not ask.
+    pub fn asserts(&self) -> bool {
+        self.view.asserts()
+    }
+
+    /// True when the two are of one verb and one mode.
+    pub fn same_kind_as(&self, o: &Claim) -> bool {
+        self.view.verb == o.view.verb && self.view.mode == o.view.mode
+    }
+
+    /// True when the two are of one verb.
+    pub fn same_verb(&self, o: &Claim) -> bool {
+        self.view.verb == o.view.verb
+    }
+
+    /// True when the person is the doer or the one done to.
+    pub fn involves(&self, who: PersonId) -> bool {
+        self.view.involves(who)
+    }
+
+    /// How many of the roles both claim and both state are equal.
+    pub fn shared_roles(&self, o: &Claim) -> i32 {
+        let (a, b) = (&self.view, &o.view);
+        let mut n = 0;
+        for r in Role::ALL {
+            if a.is_absent(r) || b.is_absent(r) {
+                continue;
+            }
+            let same = match r {
+                Role::Agent => a.agent == b.agent,
+                Role::Patient => a.patient == b.patient,
+                Role::Thing => a.thing == b.thing,
+                Role::Place => a.place == b.place,
+                Role::Time => a.time == b.time,
+            };
+            n += i32::from(same);
+        }
+        n
+    }
+
+    /// True when the role says something.
+    pub fn role_stated(&self, role: Role) -> bool {
+        let blank = Frame::new(self.view.verb);
+        with_role(blank, &self.view, role) != blank
+    }
+
+    /// True when both hold the same value in the role.
+    pub fn role_same(&self, o: &Claim, role: Role) -> bool {
+        with_role(self.view, &o.view, role) == self.view
+    }
+
+    /// This claim with the role of `from` in place of its own.
+    pub fn with_role_of(&self, from: &Claim, role: Role) -> Claim {
+        Claim::from_frame(&with_role(self.view, &from.view, role))
+    }
+
+    /// This claim with the role left empty.
+    pub fn without_role(&self, role: Role) -> Claim {
+        Claim::from_frame(&with_role(self.view, &Frame::new(self.view.verb), role))
+    }
+
+    /// A claim of the same verb and mode that keeps this one's role and nothing else.
+    pub fn only_role(&self, role: Role) -> Claim {
+        Claim::from_frame(&with_role(Frame::new(self.view.verb).mode(self.view.mode), &self.view, role))
+    }
+
+    /// This claim read as a fact (the mode set to fact).
+    pub fn as_if_stated_like(&self, o: &Claim) -> Claim {
+        let mut same = self.view;
+        same.mode = o.view.mode;
+        Claim::from_frame(&same)
+    }
+
+    /// The place of the claim, when it is a place and not a general word.
+    pub fn spot(&self) -> Option<kernel::PlaceId> {
+        self.view.spot()
+    }
+
+    /// The lie told by `liar` to `listener`, on `day`, at the claim's place when it has one.
+    pub fn lie_told(&self, liar: PersonId, listener: PersonId, day: u32) -> Claim {
+        let place = self.view.spot().map_or(Where::Unknown, Where::At);
+        Claim::from_frame(&Frame::new(Verb::Lie).agent(Ref::Person(liar)).patient(Ref::Person(listener)).at(place).on(When::Day(day)))
+    }
+
+    /// Two claims are rivals of the game's own kind (not the frame's rule): of one exact victim on
+    /// one day, two exact doers or two places of the same deed; a pleasant and an unpleasant
+    /// feeling of one person toward another; two different incidents at one place on one day.
+    pub fn rivals(&self, o: &Claim) -> bool {
+        let (a, b) = (&self.view, &o.view);
+        if a.mode != Mode::Fact || b.mode != Mode::Fact {
+            return false;
+        }
+        rival_deeds(a, b) || rival_feelings(a, b) || rival_incidents(a, b)
+    }
+
+    /// True when a question `self` is answered by `f`: the asked role is stated by `f` and the
+    /// rest of the question is covered (docs/lingua.md 13.1, step 3S1j).
+    pub fn answered_by(&self, f: &Claim) -> bool {
+        let (fv, qv) = (&f.view, &self.view);
+        let asked = match qv.mode {
+            Mode::Asks(role) => {
+                if fv.is_absent(role) {
+                    return false;
+                }
+                Some(role)
+            }
+            Mode::AsksIf => None,
+            _ => return false,
+        };
+        // The question's other roles must be met; the asked role is open.
+        let mut open = *qv;
+        open.mode = fv.mode;
+        if let Some(role) = asked {
+            match role {
+                Role::Agent => open.agent = Ref::Unknown,
+                Role::Patient => open.patient = Ref::Unknown,
+                Role::Thing => open.thing = Thing::None,
+                Role::Place => open.place = Where::Unknown,
+                Role::Time => open.time = When::Unknown,
+            }
+        }
+        f.covers(&Claim::from_frame(&open))
+    }
+
+    /// True when `o` denies this one in other words: one holds, the other denies, and one covers
+    /// the other once their modes are made alike.
+    pub fn denied_in_other_words_by(&self, o: &Claim) -> bool {
+        let (rv, cv) = (&self.view, &o.view);
+        let opposed = matches!((rv.mode, cv.mode), (Mode::Fact, Mode::Not) | (Mode::Not, Mode::Fact));
+        if !opposed || rv.verb != cv.verb {
+            return false;
+        }
+        let same = o.as_if_stated_like(self);
+        same.covers(self) || self.covers(&same)
+    }
+
+    /// True when every kind one names is the kind of the person the other names in that role.
+    pub fn kinds_agree_by(&self, o: &Claim, kind_of: &dyn Fn(PersonId) -> u8) -> bool {
+        let (a, b) = (&self.view, &o.view);
+        let agree = |x: Ref, y: Ref| match (x, y) {
+            (Ref::Person(p), Ref::Kind(k)) | (Ref::Kind(k), Ref::Person(p)) => kind_of(p) == k,
+            _ => true,
+        };
+        agree(a.agent, b.agent) && agree(a.patient, b.patient)
+    }
+}
+
+/// The role as a frame; for what is only compared.
+fn with_role(mut f: Frame, from: &Frame, role: Role) -> Frame {
+    match role {
+        Role::Agent => f.agent = from.agent,
+        Role::Patient => f.patient = from.patient,
+        Role::Thing => f.thing = from.thing,
+        Role::Place => f.place = from.place,
+        Role::Time => f.time = from.time,
+    }
+    f
+}
+
+pub(crate) fn rival_deeds(a: &Frame, b: &Frame) -> bool {
+    let victim = a.patient.is_exact() || a.patient == Ref::Town;
+    let same = a.verb == b.verb && a.is_deed() && b.is_deed() && a.patient == b.patient && victim;
+    let day = a.day().is_some() && a.day() == b.day();
+    let doers = matches!((a.agent, b.agent), (Ref::Person(x), Ref::Person(y)) if x != y);
+    let places = matches!((a.place, b.place), (Where::At(x), Where::At(y)) if x != y);
+    same && day && (doers || places)
+}
+
+/// Two feelings of one person toward another are rivals only when one is
+/// pleasant (liking, trust) and the other is not (contempt, fear). Two
+/// pleasant feelings, or two unpleasant ones, can both be so.
+pub(crate) fn rival_feelings(a: &Frame, b: &Frame) -> bool {
+    a.is_feeling() && b.is_feeling() && a.agent == b.agent && a.patient == b.patient && a.agent.is_exact() && a.patient.is_exact() && pleasant(a.feeling()) != pleasant(b.feeling())
+}
+
+fn pleasant(f: Option<world::Feeling>) -> bool {
+    matches!(f, Some(world::Feeling::Liking | world::Feeling::Trust))
+}
+
+/// An incident names no person: a fright, a quarrel, a theft or a ruin by a beast.
+fn incident_like(f: &Frame) -> bool {
+    matches!(f.verb, Verb::Fright | Verb::Quarrel | Verb::Steal | Verb::Ruin) && f.doer().is_none() && f.done_to().is_none()
+}
+
+pub(crate) fn rival_incidents(a: &Frame, b: &Frame) -> bool {
+    let here = matches!(a.place, Where::At(_)) && a.place == b.place && a.day().is_some() && a.day() == b.day();
+    incident_like(a) && incident_like(b) && here && (a.verb != b.verb || a.agent != b.agent)
+}
+
+/// Two frames that cannot both be so: the door for the callers that still hold frames (town's
+/// review); the claims' rule is `contradicts_claims`.
+pub fn contradicts(a: &Frame, b: &Frame) -> bool {
+    crate::contradicts_claims(&Claim::from_frame(a), &Claim::from_frame(b))
+}
+
+impl crate::Minds {
+    /// True when `held` says what `f` says with equal or more detail, and every
+    /// kind `f` names is the kind of the person `held` names there (the frame door).
+    pub fn fits(&self, held: &Frame, f: &Frame) -> bool {
+        held.covers(f) && self.kinds_agree(&Claim::from_frame(held), &Claim::from_frame(f))
     }
 }
