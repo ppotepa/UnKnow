@@ -3,7 +3,7 @@
 //! are read from the formulas of 5L8 ([`super::super::super::formula`]), at the start of the line
 //! or at its end, or as a single adverb inside it; what is left is read as the line.
 
-use super::super::super::formula::{formula, Does, Kind};
+use super::super::super::formula::{Does, Kind};
 use super::super::super::Certainty;
 use super::super::super::Register;
 use crate::mcl::Certainty as MC;
@@ -72,19 +72,42 @@ const EXTRA: [(&str, Option<Certainty>); 9] = [
 
 /// What a text is when it is a hedge or a softener: a certainty, or politeness.
 fn kind_of(text: &str) -> Option<(Option<Certainty>, bool)> {
-    let key = text.trim().trim_end_matches(|c: char| ",.!?;:".contains(c)).to_lowercase().replace('\u{2019}', "'");
+    let key = key_of(text);
     if let Some((_, c)) = EXTRA.iter().find(|(t, _)| *t == key) {
         return Some((*c, false));
     }
-    let f = formula(text)?;
-    if OPENERS.contains(&f.text.to_lowercase().as_str()) {
-        return None;
-    }
-    match (f.kind, f.does) {
-        (_, Does::Certainty(c)) => Some((Some(certainty(c)), false)),
-        (Kind::Softener, Does::Register(Register::Polite)) => Some((None, true)),
-        _ => None,
-    }
+    table().get(&key).copied()
+}
+
+/// A text without case, final mark or extra spacing, and with a curly apostrophe made straight.
+fn key_of(text: &str) -> String {
+    let t = text.trim().trim_end_matches(|c: char| ",.!?;:".contains(c)).to_lowercase().replace('\u{2019}', "'");
+    t.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+type Entry = (Option<Certainty>, bool);
+
+/// The hedges and softeners of the table of formulas, by key, made once.
+fn table() -> &'static std::collections::HashMap<String, Entry> {
+    static T: std::sync::OnceLock<std::collections::HashMap<String, Entry>> = std::sync::OnceLock::new();
+    T.get_or_init(|| {
+        let mut m = std::collections::HashMap::new();
+        for f in super::super::super::formula::readings() {
+            if OPENERS.contains(&key_of(f.text).as_str()) {
+                continue;
+            }
+            match (f.kind, f.does) {
+                (_, Does::Certainty(c)) => {
+                    m.insert(key_of(f.text), (Some(certainty(c)), false));
+                }
+                (Kind::Softener, Does::Register(Register::Polite)) => {
+                    m.insert(key_of(f.text), (None, true));
+                }
+                _ => {}
+            }
+        }
+        m
+    })
 }
 
 /// The words that carry a certainty or politeness alone, inside a line.

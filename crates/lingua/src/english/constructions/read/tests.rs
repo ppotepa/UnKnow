@@ -143,3 +143,71 @@ fn what_the_composer_says_reads_back() {
     assert_eq!(joined[0], JOINED.len(), "every joined message composes");
     assert_eq!(joined[2], joined[0], "every joined construction reads back as itself\n{}", lost.join("\n"));
 }
+
+#[test]
+#[ignore = "a probe"]
+fn where_the_time_goes() {
+    let cx = LanguageContext::everything();
+    for l in ["If it rains tomorrow, I will stay here.", "Do you know if the smith is working today?", "The man who sold me this bread said you could help me.", "Hello there friend."] {
+        let n = 50;
+        let t = std::time::Instant::now();
+        for _ in 0..n { let _ = Ctx::new(l, &cx); }
+        let seg = t.elapsed() / n;
+        let t = std::time::Instant::now();
+        for _ in 0..n { let _ = crate::english::read::base(l, &cx); }
+        let base = t.elapsed() / n;
+        let t = std::time::Instant::now();
+        for _ in 0..n { let _ = hedge::peel(l); }
+        let peel = t.elapsed() / n;
+        let t = std::time::Instant::now();
+        for _ in 0..n { let _ = read(l, &cx); }
+        let all = t.elapsed() / n;
+        println!("{l}: ctx(segment) {seg:?} base {base:?} peel {peel:?} read {all:?}");
+    }
+}
+
+#[test]
+#[ignore = "a probe"]
+fn corpus_time() {
+    let cx = LanguageContext::everything();
+    let tsv = include_str!("../../../../../../docs/chat-english-baseline.tsv");
+    let lines: Vec<&str> = tsv.lines().skip(1).filter_map(|l| l.split('\t').nth(1)).collect();
+    println!("{} lines", lines.len());
+    let t = std::time::Instant::now();
+    for l in &lines { let _ = crate::english::read::base(l, &cx); }
+    println!("base {:?}", t.elapsed());
+    let t = std::time::Instant::now();
+    for l in &lines { let _ = crate::english::read::analyze(l, &cx); }
+    println!("analyze {:?}", t.elapsed());
+    let t = std::time::Instant::now();
+    for l in &lines { let _ = crate::english::read::analyze(l, &cx); }
+    println!("analyze again {:?}", t.elapsed());
+    let mut v: Vec<(std::time::Duration, &str)> = lines.iter().map(|l| { let t = std::time::Instant::now(); let _ = crate::english::read::analyze(l, &cx); (t.elapsed(), *l) }).collect();
+    v.sort();
+    for (d, l) in v.iter().rev().take(6) { println!("{d:?} {l}"); }
+}
+
+#[test]
+#[ignore = "a probe"]
+fn long_lines() {
+    let cx = LanguageContext::everything();
+    for l in ["I gather you've been running this place for quite a while.", "I've finished the job.", "What do you think about the mayor?", "Do people here get along with each other?"] {
+        let _ = Ctx::new(l, &cx);
+        let t = std::time::Instant::now();
+        let c = Ctx::new(l, &cx);
+        let seg = t.elapsed();
+        let t = std::time::Instant::now();
+        let _ = hedge::peel(l);
+        let t_peel = t.elapsed();
+        let t = std::time::Instant::now();
+        let _ = crate::english::read::base(l, &cx);
+        let base = t.elapsed();
+        let t = std::time::Instant::now();
+        let _ = kinds(l, &cx);
+        let k = t.elapsed();
+        let t = std::time::Instant::now();
+        let _ = read(l, &cx);
+        let r = t.elapsed();
+        println!("{l}: segs {} seg {seg:?} peel {t_peel:?} base {base:?} kinds {k:?} read {r:?}", c.segs.len());
+    }
+}

@@ -161,7 +161,7 @@ impl<'a> Ctx<'a> {
             tries.push(stripped);
         }
         for p in tries {
-            let a: Analysis = read::analyze(&p, self.cx);
+            let a: Analysis = read::base(&p, self.cx);
             if a.unsupported.is_some() {
                 continue;
             }
@@ -213,26 +213,23 @@ impl<'a> Ctx<'a> {
                 tries.push(w);
             }
         }
+        let mut seen: Vec<String> = Vec::new();
         for t in tries {
-            if let Some(sub) = self.sub(&sentence(&t, mark)) {
+            let line = sentence(&t, mark);
+            if seen.contains(&line) {
+                continue;
+            }
+            if let Some(sub) = self.sub(&line) {
                 return Some(sub);
             }
+            seen.push(line);
         }
         None
     }
 
     /// The spans of a part, found in the whole line (the first place the same word stands).
     fn find(&self, part: &str, spans: &[(usize, usize)]) -> Vec<(usize, usize)> {
-        let whole = self.text.to_lowercase();
-        let mut out = Vec::new();
-        for (s, e) in spans {
-            let Some(w) = part.get(*s..*e) else { continue };
-            let w = w.to_lowercase();
-            if let Some(p) = whole.find(&w) {
-                out.push((p, p + w.len()));
-            }
-        }
-        out
+        find_in(self.text, part, spans)
     }
 }
 
@@ -249,6 +246,20 @@ pub(super) fn own_idx(s: &Segmentation, i: usize) -> Vec<usize> {
             None => true,
         })
         .collect()
+}
+
+/// The spans of a part, found in the whole line (the first place the same word stands).
+fn find_in(text: &str, part: &str, spans: &[(usize, usize)]) -> Vec<(usize, usize)> {
+    let whole = text.to_lowercase();
+    let mut out = Vec::new();
+    for (s, e) in spans {
+        let Some(w) = part.get(*s..*e) else { continue };
+        let w = w.to_lowercase();
+        if let Some(p) = whole.find(&w) {
+            out.push((p, p + w.len()));
+        }
+    }
+    out
 }
 
 /// The words of a clause that are its own.
@@ -360,13 +371,12 @@ pub fn read(text: &str, cx: &LanguageContext) -> Option<Built> {
         let a = read::base(&rest, cx);
         match a.readings.first() {
             Some(r) if a.unsupported.is_none() => {
-                let ctx = Ctx::new(&rest, cx);
                 Some(Built {
                     reading: r.clone(),
                     kind: "hedge",
                     manner: manner(Register::Plain),
-                    unknown: ctx.find(&rest, &a.unknown),
-                    class_only: ctx.find(&rest, &a.class_only),
+                    unknown: find_in(&rest, &rest, &a.unknown),
+                    class_only: find_in(&rest, &rest, &a.class_only),
                 })
             }
             _ => kinds(&rest, cx).or_else(|| kinds(text, cx)),
@@ -376,11 +386,11 @@ pub fn read(text: &str, cx: &LanguageContext) -> Option<Built> {
     }?;
     // The unknown spans were found in the rest of the line; the rest is a part of the line.
     if changed {
-        let ctx = Ctx::new(text, cx);
+        let whole = text.to_lowercase();
         let lower = rest.to_lowercase();
         let re = |v: &Vec<(usize, usize)>| -> Vec<(usize, usize)> {
             v.iter()
-                .filter_map(|(s, e)| lower.get(*s..*e).and_then(|w| ctx.text.to_lowercase().find(w).map(|p| (p, p + w.len()))))
+                .filter_map(|(s, e)| lower.get(*s..*e).and_then(|w| whole.find(w).map(|p| (p, p + w.len()))))
                 .collect()
         };
         b.unknown = re(&b.unknown);
