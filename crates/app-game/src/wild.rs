@@ -278,7 +278,7 @@ impl Game {
         let name = self.names().short(who);
         let hungry = self.life.living().is_some_and(|l| l.hunger(who) >= HUNGRY);
         let thanks = if hungry { "Thank you, I was hungry." } else { "Thank you, that is kind of you." };
-        self.say_line(who, thanks.to_string(), None);
+        self.thank(who, thanks);
         self.say_toast(format!("You give {name} a loaf of bread."));
         if self.diary.iter().all(|l| !l.starts_with("You gave")) {
             self.diary.push(format!("You gave {name} a loaf."));

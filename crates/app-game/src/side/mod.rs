@@ -8,7 +8,7 @@
 //! (composer.rs); the board, trade, terms and the register's menu are windows over the
 //! world (windows.rs).
 
-mod book;
+pub(crate) mod book;
 pub(crate) mod chat;
 pub(crate) mod composer;
 pub(crate) mod say;

@@ -939,7 +939,16 @@ impl Game {
     }
 
     /// The limit on drawn bubbles cannot hide an audible name from memory.
-    pub(crate) fn say_line(&mut self, who: PersonId, text: String, named: Option<PersonId>) {
+    /// A person answers a gift in the player's hands: the words are written in the chat and
+    /// float over their head, whatever the speech mode. Nothing in any rule reads them.
+    pub(crate) fn thank(&mut self, who: PersonId, text: &str) {
+        let line = self.line_at(self.sim.now(), crate::lines::Thread::Here, crate::lines::Source::Heard, Some(who), text.to_string(), None);
+        self.lines.push(line);
+        self.bubbles.retain(|b| b.who != who);
+        self.bubbles.push(Bubble { who, text: text.to_string(), until: self.age + BUBBLE_FRAMES });
+    }
+
+    fn say_line(&mut self, who: PersonId, text: String, named: Option<PersonId>) {
         if self.legacy_voice_off() || !self.hears(who) { return; }
         if let Some(person) = named {
             self.hear_name(person, crate::known::How::Overheard, false);

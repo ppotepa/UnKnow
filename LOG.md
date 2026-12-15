@@ -2,6 +2,13 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · 3G6: the coins and the loaf have a purpose
+
+- The first card says "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." The inn's counter sells bread, meat and draughts; there is no stew among the counted items, so the card does not promise one.
+- A person within reach offers "Give a loaf of bread" when the check allows it (`Offer::GiveBread`, `Game::give_bread`, as for the cut of meat). They answer in a line and a bubble: "Thank you, I was hungry." when the town's hunger of them is 60 or more, else "Thank you, that is kind of you."
+- The journal (J) starts with the player's two firsts: "Your first purchase: a loaf of bread for 2 coins." and "You gave Lemon a loaf." (`Game::diary`, not hashed). The probe has a `journal` command for it.
+- Seed 1, `goto inn`, `goto 2,3`, `walk n`, `act`, `Z`, `Down`, `E`, `E`: bought at 12:05, five minutes in; the gift at the same minute. The state hashes of the simulation are unchanged (`gate.ps1 -Measure -Days 10`); `pin::the_recorded_behaviour_of_app_game_holds` moves by the new first card and is left for the coordinator to re-record.
+
 ## 2026-12-15 · The full gate runs its tests side by side
 
 - Each step of the gate prints its seconds and the crates compiled, and appends them to `D:\Temp\gate-times.csv`, so where the time goes is measured, not guessed.

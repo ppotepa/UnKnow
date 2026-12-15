@@ -171,7 +171,7 @@ impl Game {
         self.lines.catch(line);
     }
 
-    fn line_at(&self, at: GameTime, thread: Thread, source: Source, speaker: Option<PersonId>, text: String, claim: Option<Claim>) -> Line {
+    pub(crate) fn line_at(&self, at: GameTime, thread: Thread, source: Source, speaker: Option<PersonId>, text: String, claim: Option<Claim>) -> Line {
         Line { day: at.day() as u32, second: at.second_of_day() as u32, thread, source, speaker, text, claim }
     }
 }
