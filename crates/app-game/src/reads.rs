@@ -89,6 +89,14 @@ pub(crate) fn belies(seen: &Claim, said: &Claim) -> bool {
     seen.view().belies(said.view())
 }
 
+/// The same wish, whoever wishes it: both are wishes and are the same once each is put as a fact.
+/// `town`'s `same_wish_claim` is the same rule, but it is crate-private there, so the rule is
+/// written here, and the test below holds it to `town::same_wish` over the set.
+pub(crate) fn same_wish(a: &Claim, b: &Claim) -> bool {
+    let (a, b) = (a.view(), b.view());
+    a.mode(Mode::Fact) == b.mode(Mode::Fact) && matches!(a.mode, Mode::Wants(_)) && matches!(b.mode, Mode::Wants(_))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -219,5 +227,24 @@ mod tests {
         // `asks_about` is exact: the question survives the claim.
         assert!(ask.exact() && fact.exact());
         assert_eq!(ask.view().mode, Mode::Asks(Role::Thing));
+    }
+
+    /// `same_wish` is `town::same_wish` over the set, and the set has wishes that are the same
+    /// and wishes that are not, and a fact that is not a wish.
+    #[test]
+    fn same_wish_equals_the_towns_over_the_set() {
+        let fs = set();
+        let (mut same, mut other) = (0, 0);
+        for s in fs.iter().step_by(3) {
+            for c in fs.iter().step_by(5) {
+                let got = same_wish(&claim_of(s), &claim_of(c));
+                assert_eq!(got, town::same_wish(s, c), "{s:?} / {c:?}");
+                if got { same += 1 } else { other += 1 }
+            }
+        }
+        assert!(same > 0 && other > 0, "{same} {other}");
+        let wish = Frame::new(Verb::Kill).agent(Ref::Person(P)).patient(Ref::Beast(beast::BOAR)).mode(Mode::Wants(Ref::Person(Q)));
+        let fact = Frame::new(Verb::Kill).agent(Ref::Person(P)).patient(Ref::Beast(beast::BOAR));
+        assert!(same_wish(&claim_of(&wish), &claim_of(&wish)) && !same_wish(&claim_of(&wish), &claim_of(&fact)));
     }
 }

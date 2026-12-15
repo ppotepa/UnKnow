@@ -4,23 +4,27 @@
 
 use crate::converse::{Item, Pick, Stage};
 use crate::game::Game;
+use crate::reads;
 use kernel::rng::stream;
 use kernel::{draw, PersonId};
 use talk::{Act, Tone};
-use town::{same_wish, Answer, Cause, Ctx, Request};
-use world::{Attribute, Mode, Ref, Verb};
+use town::{Answer, Cause, Ctx, Request};
+use world::Attribute;
 
 impl Game {
     /// The open requests the person answers for (as author or backer) that the
     /// player knows of, from the board or from talk, and has made no terms on.
     pub fn requests_here(&self, who: PersonId) -> Vec<u32> {
         let today = self.sim.now().day() as u32;
-        let mine = self.soc.minds.beliefs(self.player);
+        let mine = self.soc.minds.all_held(self.player);
         self.life
             .requests()
             .iter()
             .filter(|r| r.open() && r.backs(who) && !r.beast_gone(&self.sim))
-            .filter(|r| mine.iter().any(|b| same_wish(&b.claim, &r.want)))
+            .filter(|r| {
+                let want = r.want_claim();
+                mine.iter().any(|b| reads::same_wish(&b.claim, &want))
+            })
             .filter(|r| r.may_offer(self.player, today) || r.terms_of(self.player).is_some_and(|t| t.answer == Answer::Counter))
             .map(|r| r.id)
             .collect()
@@ -33,7 +37,7 @@ impl Game {
         self.requests_here(who)
             .into_iter()
             .filter_map(|id| self.life.request(id))
-            .map(|r| Item { label: format!("Take up: {}", names.label(&r.want, today)), pick: Pick::Request(r.id) })
+            .map(|r| Item { label: format!("Take up: {}", names.label_claim(&r.want_claim(), today)), pick: Pick::Request(r.id) })
             .collect()
     }
 
@@ -155,7 +159,7 @@ impl Game {
         for r in mine.iter().rev() {
             let Some(t) = r.terms_of(self.player) else { continue };
             let with = names.seen(t.with);
-            let wish = capital(&phrase::plain(&r.want, today, &names));
+            let wish = capital(&phrase::plain_claim(&r.want_claim(), today, &names));
             let terms = match t.answer {
                 Answer::Agree => format!("You agreed with {with} on day {}: {} coins when it is done and known.", t.day + 1, t.reward),
                 Answer::Counter => format!("{with} offered {} coins on day {}; you have not answered.", t.reward, t.day + 1),
@@ -166,16 +170,16 @@ impl Game {
             };
             out.push(vec![(wish, true), (terms, false)]);
         }
-        for b in self.soc.minds.beliefs(self.player).iter().filter(|b| matches!(b.claim.mode, Mode::Wants(_))) {
-            if mine.iter().any(|r| same_wish(&r.want, &b.claim)) {
+        for b in self.soc.minds.all_held(self.player).iter().filter(|b| reads::wants(&b.claim)) {
+            if mine.iter().any(|r| reads::same_wish(&r.want_claim(), &b.claim)) {
                 continue;
             }
-            let posted = self.life.requests().iter().find(|r| r.open() && same_wish(&r.want, &b.claim));
+            let posted = self.life.requests().iter().find(|r| r.open() && reads::same_wish(&r.want_claim(), &b.claim));
             let more = match posted {
                 Some(r) => format!("Reward: {} coins. Ask {} to take it up.", r.reward(), names.seen(r.author)),
                 None => self.learnt_line(b),
             };
-            out.push(vec![(capital(&phrase::plain(&b.claim, today, &names)), true), (more, false)]);
+            out.push(vec![(capital(&phrase::plain_claim(&b.claim, today, &names)), true), (more, false)]);
         }
         out
     }
@@ -183,9 +187,9 @@ impl Game {
 
 /// The job a request asks for, as a thing of trade talk: "boar hunt".
 fn job_name(r: &Request) -> String {
-    match (r.want.verb, r.want.patient) {
-        (Verb::Kill | Verb::Hunt, Ref::Beast(b)) => format!("{} hunt", world::beast::word(b)),
-        _ => "job".to_string(),
+    match reads::hunted(&r.want_claim()) {
+        Some(b) => format!("{} hunt", world::beast::word(b)),
+        None => "job".to_string(),
     }
 }
 
