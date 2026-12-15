@@ -170,3 +170,5 @@ The self page names each line in plain words (Condition, Trade, Feeling, Relatio
 2026-12-15, 5G4b and 7G3: 52 pictures re-taken: people, the card's picture and the chat's portraits are drawn with art's layered figure; winter-bell (20:00) shows the lift of lit windows.
 
 2026-12-15, the figure's shadow and face: 52 pictures re-taken: the shadow under the feet darkens the ground it falls on; faces carry an expression.
+
+2026-12-15, 4G6: game-board re-taken at both sizes: the board is its own screen of pinned papers.
