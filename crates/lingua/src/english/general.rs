@@ -680,6 +680,17 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "finding verb",
+        cat: Cat::Verb,
+        concept: "Find",
+        reading: Some(EConcept::Find),
+        plain: &[
+            "locate", "discover", "uncover", "trace", "detect", "pinpoint", "unearth", "track",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
