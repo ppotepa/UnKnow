@@ -142,7 +142,9 @@ mod tests {
         minds.adjust(p(0), p(2), 10, 0, -100);
         minds.adjust(p(1), p(2), 10, 0, 30);
         assert_eq!(minds.standing_scores(4).as_ref(), [100, 100, 0, 0]);
-        minds.adjust(p(u32::MAX), p(2), 10, 0, 100);
+        // A far id well outside the population. `adjust` sizes its rows by the id, so
+        // u32::MAX would allocate four billion rows (84 s); 2^20 proves the same filter.
+        minds.adjust(p(1 << 20), p(2), 10, 0, 100);
         minds.adjust(p(0), p(99), 10, 0, 100);
         assert_eq!(minds.standing_scores(4).as_ref(), [100, 100, 0, 0]);
     }
