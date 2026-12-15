@@ -499,8 +499,7 @@ impl Game {
             } else {
                 self.journal.body_line(&self.sim, who)
             };
-            let goods = &self.soc.goods[who.index()];
-            let text = format!("{body} health:{} coins:{} beliefs:{}", self.soc.health[who.index()], goods.coins, self.soc.minds.beliefs(who).len());
+            let text = format!("{body} health:{} coins:{} beliefs:{}", self.soc.health[who.index()], self.life.coins(&self.soc, who), self.soc.minds.beliefs(who).len());
             self.jot_at(Kind::Snap, None, &text, &[]);
         }
         for a in 0..people {

@@ -171,7 +171,6 @@ impl Game {
 
     /// The player's own state in plain words.
     pub fn self_lines(&self) -> Vec<String> {
-        let held = self.soc.goods[self.player.index()];
         let health = match self.soc.health[self.player.index()] {
             80.. => "well",
             50..=79 => "a little bruised",
@@ -186,7 +185,7 @@ impl Game {
         };
         let mut out = vec![
             format!("You are {health}."),
-            format!("You carry {} coins.", held.coins),
+            format!("You carry {} coins.", self.life.coins(&self.soc, self.player)),
             format!("Your nerves are {}.", level(t.anxiety, "calm", "uneasy", "frayed")),
             format!("Your temper is {}.", level(t.irritability, "even", "short", "hot")),
             format!("You feel {} of others.", level(t.suspicion, "trusting", "wary", "suspicious")),

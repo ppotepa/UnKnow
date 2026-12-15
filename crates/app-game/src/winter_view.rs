@@ -197,7 +197,7 @@ pub(crate) fn register_text(g: &Game) -> Option<[String; 4]> {
         None => format!("Find a warm bed before 20:00 on day {}.", w.clock.span.days()),
     };
     let pack = &g.soc.goods[g.player.index()];
-    let line = format!("Your pack    Bread {}    Coins {}    Filing takes 5 min", pack.count(Item::Bread), pack.coins);
+    let line = format!("Your pack    Bread {}    Coins {}    Filing takes 5 min", pack.count(Item::Bread), g.life.coins(&g.soc, g.player));
     let story = if w.changing {
         "Switching returns the old payment. If the new arrangement falls through, your current terms still stand.".into()
     } else if let Some(a) = w.approaches.pending() {

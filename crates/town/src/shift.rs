@@ -112,13 +112,11 @@ impl Shift {
         {
             return false;
         }
-        let Some(payer) = cx.soc.goods.get_mut(job.payer.index()) else {
+        // The wage is not taken out now: it moves in one step at `complete`, payer to hand, so the
+        // ledger sees one payment (packet 3S10). The payer must be able to pay when it falls due.
+        if cx.soc.goods.get(job.payer.index()).is_none_or(|g| g.coins < job.wage) {
             return false;
-        };
-        let Some(remaining) = payer.coins.checked_sub(job.wage) else {
-            return false;
-        };
-        payer.coins = remaining;
+        }
         self.trial = Some(Trial {
             job,
             substitute,
@@ -159,6 +157,10 @@ impl Shift {
             self.refund(trial, cx);
             return None;
         };
+        let Some(remaining) = cx.soc.goods.get(trial.job.payer.index()).and_then(|g| g.coins.checked_sub(trial.job.wage)) else {
+            self.refund(trial, cx);
+            return None;
+        };
         // All currency capacity is checked before registering coverage.
         if !cx
             .sim
@@ -167,6 +169,7 @@ impl Shift {
             self.refund(trial, cx);
             return None;
         }
+        cx.soc.goods[trial.job.payer.index()].coins = remaining;
         cx.soc.goods[trial.substitute.index()].coins = paid;
         self.trial = Some(Trial {
             completed: true,
@@ -176,14 +179,8 @@ impl Shift {
         Some((trial.job, trial.substitute))
     }
 
-    fn refund(&mut self, trial: Trial, cx: &mut crate::Ctx) -> bool {
-        let Some(payer) = cx.soc.goods.get(trial.job.payer.index()) else {
-            return false;
-        };
-        let Some(refunded) = payer.coins.checked_add(trial.job.wage) else {
-            return false;
-        };
-        cx.soc.goods[trial.job.payer.index()].coins = refunded;
+    /// The wage was never taken out, so a void trial has nothing to give back.
+    fn refund(&mut self, trial: Trial, _cx: &mut crate::Ctx) -> bool {
         self.trial = Some(Trial {
             completed: true,
             ..trial
@@ -310,12 +307,11 @@ mod tests {
         };
         assert!(shift.begin(job, guest, &mut cx));
         assert_eq!(shift.finish_at(), Some(cx.sim.now().plus(GameTime::HOUR)));
-        assert_eq!(
-            cx.soc.goods[job.payer.index()].coins,
-            payer_before - job.wage
-        );
+        // The wage moves in one step when the hour is done, not at the start (packet 3S10).
+        assert_eq!(cx.soc.goods[job.payer.index()].coins, payer_before);
         cx.sim.advance(GameTime::HOUR as u32);
         assert_eq!(shift.complete(&mut cx), Some((job, guest)));
+        assert_eq!(cx.soc.goods[job.payer.index()].coins, payer_before - job.wage);
         assert_eq!(cx.soc.goods[guest.index()].coins, job.wage);
         assert!(cx.sim.farm_covered(worker, farm, job.due.day()));
         assert_eq!(shift.complete(&mut cx), None);

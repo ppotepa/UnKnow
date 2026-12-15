@@ -35,6 +35,6 @@ pub(crate) fn model(g: &Game) -> Status {
         minute: now.minute(),
         health_word: health_word(health).to_string(),
         health,
-        coins: g.soc.goods[g.player.index()].coins,
+        coins: g.life.coins(&g.soc, g.player),
     }
 }

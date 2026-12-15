@@ -93,7 +93,7 @@ impl Snap {
         let held = &g.soc.goods[me];
         Snap {
             health: g.soc.health[me],
-            coins: held.coins,
+            coins: g.life.coins(&g.soc, g.player),
             items: held.counts.iter().map(|&c| u32::from(c)).sum(),
             beliefs: g.soc.minds.beliefs(g.player).len(),
             named: g.known.listed().filter(|(_, a)| a.name.is_some()).count(),

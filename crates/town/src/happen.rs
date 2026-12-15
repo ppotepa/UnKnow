@@ -26,6 +26,13 @@ impl Life {
     /// What the town makes of one happening the simulation drained; `event`
     /// is the happening's own event in the chronicle, when one is kept.
     pub fn happening(&mut self, t: &Timed, event: Option<EventId>, cx: &mut Ctx) -> Step {
+        self.one_purse(cx.soc);
+        let step = self.happening_inner(t, event, cx);
+        self.one_purse(cx.soc);
+        step
+    }
+
+    fn happening_inner(&mut self, t: &Timed, event: Option<EventId>, cx: &mut Ctx) -> Step {
         self.note_day(cx.sim, t.what);
         let mut speaker = None;
         // In organic speech the legacy talk is silent and passes nothing on.
