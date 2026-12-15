@@ -32,6 +32,7 @@ pub mod living;
 pub mod purse;
 pub mod project;
 pub mod reply;
+pub mod said_record;
 pub mod speech;
 pub mod organic;
 pub mod repertoire;
@@ -463,6 +464,13 @@ impl Life {
 
     /// Enables optional lossless decision records; disabled by default.
     pub fn record_choices(&mut self, enabled: bool) { self.record_choices = enabled; }
+
+    /// Enables the records of the lines said (3S9): the context's fingerprint and the answer of
+    /// each reply and each self-started line; disabled by default.
+    pub fn record_said(&mut self, enabled: bool) { self.chat.set_keep_said(enabled); }
+
+    /// Moves the collected rows of lines said (`TOWN-SAID-1`) to an output adapter.
+    pub fn take_said_records(&mut self) -> Vec<String> { self.chat.take_said_rows() }
 
     /// Moves collected records to an output adapter. Recording does not
     /// affect world state or the domain digest.

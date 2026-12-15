@@ -326,6 +326,37 @@ impl Op {
         Some(Op::Say { act, tone, topic })
     }
 
+    /// The record of a `Say` for the chronicle and the run's record (packet 3S9): the operation of
+    /// the answer (`to`, the manner, the message's canonical bytes) and, beside it, the `Say` as it
+    /// was, which the reverse of [`Op::say_operation`] cannot give back: `Vouch` and `AskToJoin`
+    /// (they say what `Tell` and `Invite` say), `Sly` (it is `Plain` in the register), and a `Maybe`
+    /// frame under `DontKnow` (the certainty takes its place). `None` for an operation that is not
+    /// `Say`, and for one whose message is not valid.
+    pub fn say_record(&self, to: Option<u8>) -> Option<String> {
+        let Some(Operation::Say { to, message, manner, delay }) = self.say_operation(to) else { return None };
+        message.validate().ok()?;
+        let hex: String = message.to_bytes().iter().map(|b| format!("{b:02x}")).collect();
+        let to = to.map_or("-".to_string(), |t| t.to_string());
+        Some(format!("SAY-1|{}|{to}|{},{},{},{},{delay}|{hex}", crate::record::raw_op(*self), manner.register as u8, manner.brevity, u8::from(manner.broken), u8::from(manner.cut_off)))
+    }
+
+    /// Reads [`Op::say_record`]: the `Say` as it was and the operation of the answer. Strict: it is
+    /// `None` unless the operation is exactly what the `Say` gives and the text is the canonical one.
+    pub fn read_say_record(text: &str) -> Option<(Op, Operation)> {
+        let p: Vec<&str> = text.split('|').collect();
+        let ["SAY-1", op, to, _, hex] = p.as_slice() else { return None };
+        let op = crate::replay::parse_op(op)?;
+        let to = if *to == "-" { None } else { Some(to.parse::<u8>().ok()?) };
+        if hex.len() % 2 != 0 || !hex.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+            return None;
+        }
+        let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).ok()).collect::<Option<_>>()?;
+        let message = Message::from_bytes(&bytes).ok()?;
+        let answer = op.say_operation(to)?;
+        let Operation::Say { message: expected, .. } = &answer else { return None };
+        (*expected == message && op.say_record(to).as_deref() == Some(text)).then_some((op, answer))
+    }
+
     /// The one-line spelling for the log, with names from `n`.
     pub fn spell(&self, n: &dyn Names) -> String {
         let name = |p: PersonId| token(&n.person(p));
@@ -398,6 +429,42 @@ mod say_twin_tests {
             }
         }
         assert!(Op::End.say_operation(None).is_none());
+    }
+
+    /// What the reverse of `say_operation` loses, the record keeps beside the operation (3S9).
+    #[test]
+    fn the_record_keeps_what_say_operation_loses() {
+        let mut lost = 0;
+        let mut kept = 0;
+        for act in Act::ALL {
+            for tone in TONES {
+                for topic in topics() {
+                    let op = Op::Say { act, tone, topic };
+                    let Some(text) = op.say_record(Some(2)) else { continue };
+                    let (back, answer) = Op::read_say_record(&text).unwrap_or_else(|| panic!("{act:?} {tone:?} {topic:?}"));
+                    assert_eq!(back, op, "the record gives the Say as it was");
+                    assert_eq!(Some(answer.clone()), op.say_operation(Some(2)));
+                    kept += 1;
+                    if Op::from_say_operation(&answer) != Some(op) {
+                        lost += 1;
+                    }
+                }
+            }
+        }
+        assert!(kept > 100 && lost > 0, "{kept} {lost}");
+        // The four things the reverse loses: each is back from the record.
+        let maybe = topics()[3];
+        for op in [Op::Say { act: Act::Vouch, tone: Tone::Plain, topic: topics()[1] }, Op::Say { act: Act::AskToJoin, tone: Tone::Plain, topic: None }, Op::Say { act: Act::Tell, tone: Tone::Sly, topic: topics()[1] }, Op::Say { act: Act::DontKnow, tone: Tone::Plain, topic: maybe }] {
+            let text = op.say_record(None).unwrap_or_else(|| panic!("{op:?}"));
+            let (back, answer) = Op::read_say_record(&text).unwrap();
+            assert_eq!(back, op);
+            assert_ne!(Op::from_say_operation(&answer), Some(op), "{op:?} is lost by the reverse");
+        }
+        // Another operation, a changed tone and a changed message are refused.
+        assert!(Op::End.say_record(None).is_none());
+        let text = Op::Say { act: Act::Greet, tone: Tone::Sly, topic: None }.say_record(None).unwrap();
+        assert!(Op::read_say_record(&text.replacen("SAY-1", "SAY-2", 1)).is_none());
+        assert!(Op::read_say_record(&text.replacen(",3,", ",2,", 1)).is_none());
     }
 
     #[test]
