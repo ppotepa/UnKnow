@@ -2334,6 +2334,25 @@ pub const CLASSES: &[Class] = &[
             ("urgent", "Busy", &[]),
         ],
     },
+    Class {
+        name: "appearance adjective",
+        cat: Cat::Adj,
+        concept: "Clean",
+        reading: None,
+        plain: &[
+            "shiny", "glossy", "gleaming", "tidy", "neat", "spotless",
+        ],
+        own: &[
+            ("messy", "Dirty", &[]),
+            ("untidy", "Dirty", &[]),
+            ("filthy", "Dirty", &[]),
+            ("grubby", "Dirty", &[]),
+            ("grimy", "Dirty", &[]),
+            ("muddy", "Dirty", &[]),
+            ("dull", "Dirty", &[]),
+            ("plain", "Bad", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
