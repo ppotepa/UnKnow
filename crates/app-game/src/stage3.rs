@@ -73,7 +73,9 @@ fn at_the_start_the_board_names_the_boar_and_strain_is_raised() {
     let first = &g.board.notes[0];
     assert!(first.claim.is_some_and(|c| c == world::social::incident(incident::BOAR, c.spot().unwrap(), c.day().unwrap())), "{:?}", g.board.notes);
     assert!(first.text.contains("boar"), "{}", first.text);
-    assert_eq!(g.board.shown(town::Section::News).len(), crate::board::DEFAULT_SIZE);
+    // 4S1: the board holds twelve; at the start fewer news notices exist, and every one is shown.
+    let news = g.board.notes.iter().filter(|n| n.section == town::Section::News).count();
+    assert_eq!(g.board.shown(town::Section::News).len(), news.min(crate::board::DEFAULT_SIZE));
     // The same town with its trouble ended at once has less strain three days on.
     let mut calm = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
     calm.sim.end_trouble();

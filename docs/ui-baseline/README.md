@@ -146,3 +146,7 @@ Replaced: all 20 pictures in `split-960x540/` and all 20 in `split-640x480/`. Lo
 ## New pictures, 2026-12-15 (packet 3G7)
 
 The book has a seventh tab, Map (key M), so every picture's tab strip changed: the 40 pictures were taken again by `check.ps1` (`-Out`, then copied), and `game-game-map.png` was added at both sizes. The 21 digest rows did not change.
+
+## Board pictures, 2026-12-15 (packet 4S1)
+
+The board holds twelve notices instead of six, so `game-board.png` at both sizes shows all eight news notices of the start; the run header says `board:12`, which moved the digests' hashes only (`scripts/golden-diff.py`: the header line alone differs).
