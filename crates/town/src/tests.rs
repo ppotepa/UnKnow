@@ -354,3 +354,33 @@ fn a_kill_claimed_and_paid_but_belied_next_morning_is_found_out() {
     assert!(r.open() && r.terms_of(liar).unwrap().answer == Answer::Lied);
     assert!(board.notes.iter().any(|n| n.source == Source::Request(id)), "the request is up again");
 }
+
+#[test]
+fn every_store_has_its_keepers_hours() {
+    for seed in 1..=4u64 {
+        // Genesis makes one store, so a second one is added: a copy of the first, kept by another
+        // keeper of the town, who moves their work there, routine and all.
+        let sim = Sim::new(genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() }));
+        let soc = Society::from_world(sim.world(), persona(), sim.now());
+        let mut world = sim.world().clone();
+        let first = world.places.iter().find(|p| p.kind == world::PlaceKind::Store).unwrap().clone();
+        let second = kernel::PlaceId(world.places.len() as u32);
+        let other = world.people.iter().position(|p| p.work != first.id && is_keeper(&soc, p.id)).expect("a second keeper");
+        world.places.push(world::Place { id: second, name: format!("{} II", first.name), ..first.clone() });
+        let person = &mut world.people[other];
+        let old = person.work;
+        person.work = second;
+        for slot in person.routine.iter_mut().filter(|s| s.place == old) {
+            slot.place = second;
+        }
+        let sim = Sim::new(world);
+        let soc = Society::from_world(sim.world(), persona(), sim.now());
+        let world = sim.world();
+        for store in [first.id, second] {
+            let keeper = world.people.iter().find(|p| p.work == store && is_keeper(&soc, p.id)).expect("the keeper of the store");
+            let at_store: Vec<usize> = (0..keeper.routine.len()).filter(|&i| keeper.routine[i].activity == world::Activity::Work && keeper.routine[i].place == store).collect();
+            let (open, close) = (keeper.routine[at_store[0]].minute / 60, keeper.routine[at_store[at_store.len() - 1] + 1].minute.div_ceil(60));
+            assert_eq!(store_hours(world, &soc, store), Some((open as u8, close as u8)), "seed {seed}: store {}", store.0);
+        }
+    }
+}

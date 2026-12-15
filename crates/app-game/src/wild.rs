@@ -56,7 +56,7 @@ impl Game {
             "store" | "tavern" | "home" | "shrine" | "workshop" => world.places.iter().find(|p| p.indoor && format!("{:?}", p.kind).eq_ignore_ascii_case(spec)).map(|p| Pos::new(p.entry.x, p.entry.y + 1)),
             _ => spec.split_once(',').and_then(|(x, y)| Some(Pos::new(x.trim().parse().ok()?, y.trim().parse().ok()?))),
         };
-        if let Some(p) = at.filter(|&p| world.map.walkable(p)) {
+        if let Some(p) = at.filter(|&p| self.standable(p)) {
             self.x = p.x * self.tile + self.tile / 2;
             self.y = p.y * self.tile + self.tile * 3 / 4;
             self.sim.set_player(p);

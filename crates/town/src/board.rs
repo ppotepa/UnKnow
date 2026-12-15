@@ -10,7 +10,7 @@ use phrase::Notice;
 use sim::{Happening, Sim};
 use world::items::{stock_for, wanted_by, Item};
 use world::social::{feels, incident};
-use world::{About, Activity, Belief, Evidence, Feeling, Frame, PlaceKind, Pos, Ref, Relation, Skill, Thing, Verb, Where, World};
+use world::{About, Activity, Belief, Evidence, Feeling, Frame, Person, PlaceKind, Pos, Ref, Relation, Skill, Thing, Verb, Where, World};
 
 use crate::names::SpeechNames;
 use crate::report::{Answer, Cause, What};
@@ -223,19 +223,24 @@ pub fn is_keeper(soc: &Society, who: PersonId) -> bool {
 pub fn hours(world: &World, soc: &Society, kind: PlaceKind) -> Option<Notice> {
     let store = world.places.iter().find(|p| p.kind == kind)?;
     let keeper = world.people.iter().find(|p| p.work == store.id && is_keeper(soc, p.id))?;
-    let r = &keeper.routine;
-    let first = r.iter().position(|s| s.activity == Activity::Work && s.place == store.id)?;
-    let last = r.iter().rposition(|s| s.activity == Activity::Work && s.place == store.id)?;
-    let close = r.get(last + 1)?.minute;
-    Some(Notice::Hours { place: store.id, open: (r[first].minute / 60) as u8, close: close.div_ceil(60) as u8 })
+    let (open, close) = routine_hours(keeper, store.id)?;
+    Some(Notice::Hours { place: store.id, open, close })
 }
 
-/// The opening hours of a store, as its board entry gives them.
+/// The opening hours of a store, as its board entry gives them: its own keeper's routine.
 pub fn store_hours(world: &World, soc: &Society, place: PlaceId) -> Option<(u8, u8)> {
-    match hours(world, soc, PlaceKind::Store)? {
-        Notice::Hours { place: p, open, close } if p == place => Some((open, close)),
-        _ => None,
-    }
+    let keeper = world.people.iter().find(|p| p.work == place && is_keeper(soc, p.id))?;
+    routine_hours(keeper, place)
+}
+
+/// The hours a person's routine keeps a place open: from the first hour of work there to the
+/// end of the last, as (open, close) in whole hours.
+fn routine_hours(keeper: &Person, place: PlaceId) -> Option<(u8, u8)> {
+    let r = &keeper.routine;
+    let first = r.iter().position(|s| s.activity == Activity::Work && s.place == place)?;
+    let last = r.iter().rposition(|s| s.activity == Activity::Work && s.place == place)?;
+    let close = r.get(last + 1)?.minute;
+    Some(((r[first].minute / 60) as u8, close.div_ceil(60) as u8))
 }
 
 /// People other than the doer who hold a frame.

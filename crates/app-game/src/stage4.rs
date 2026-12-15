@@ -80,8 +80,9 @@ fn walking_into_a_home_uninvited_is_seen_by_whoever_is_inside() {
     let home = world.places.iter().filter(|p| p.kind == PlaceKind::Home).map(|p| p.id).find(|&h| !g.inside(h).is_empty()).expect("an occupied home");
     let inside = g.inside(home);
     assert!(!g.invited(home));
+    // The door tile is not standable: the player stands on the tile just outside it.
     let entry = g.sim.world().place(home).entry;
-    g.place_player(&format!("{},{}", entry.x, entry.y));
+    g.place_player(&format!("{},{}", entry.x, entry.y + 1));
     assert_eq!(g.target(), Some(Target::Door(home)));
     assert_eq!(g.offers(Target::Door(home)), vec![Offer::Intrude]);
     let before: Vec<i8> = inside.iter().map(|&p| g.soc.minds.relation(p, g.player).trust).collect();

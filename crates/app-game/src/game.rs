@@ -221,7 +221,9 @@ impl Game {
             for y in -ring..=ring {
                 for x in -ring..=ring {
                     let p = Pos::new(start.x + x, start.y + y);
-                    if x.abs().max(y.abs()) == ring && world.map.walkable(p) {
+                    // The outdoor rule of `standable`: no Game exists yet, and a door is entered by a push.
+                    // The outdoor rule of `standable`: no Game exists yet, and a door is entered by a push.
+                    if x.abs().max(y.abs()) == ring && world.map.walkable(p) && world.map.get(p) != Tile::Door {
                         start = p;
                         break 'search;
                     }

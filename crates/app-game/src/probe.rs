@@ -918,6 +918,18 @@ impl Walk {
         .max(0)
     }
 
+    /// The tiles the walk has moved from its start tile to the tile of `at`, in its direction.
+    fn tiles_to(&self, g: &Game, at: (i32, i32)) -> u32 {
+        let (from, to) = (g.tile_at(self.from.0, self.from.1), g.tile_at(at.0, at.1));
+        match self.dir {
+            Dir::N => from.y - to.y,
+            Dir::S => to.y - from.y,
+            Dir::W => from.x - to.x,
+            Dir::E => to.x - from.x,
+        }
+        .max(0) as u32
+    }
+
     fn stop(&mut self, g: &mut Game) {
         hold(g, &mut self.down, [false; 4]);
     }
@@ -939,8 +951,9 @@ impl Job for Walk {
         let at = g.player_tile();
         if g.room_place() != self.room {
             self.stop(g);
-            // A door jumps the player to the room's pixels: the tiles walked are those before the jump.
-            let tiles = (((self.seen + g.tile - 1) / g.tile) as u32).min(self.tiles);
+            // A door jumps the player to the room's pixels, and the step onto the door is not in the
+            // pixels seen: the tiles walked are those from the start to the last tile seen, and the door's.
+            let tiles = (self.tiles_to(g, self.last) + 1).min(self.tiles);
             let place = Row::new("moved").kv("tiles", tiles).kv("x", at.x).kv("y", at.y).kv("place", here_name(g)).done();
             return Some(vec![place]);
         }

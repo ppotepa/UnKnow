@@ -71,9 +71,34 @@ fn w1_the_player_never_stands_on_a_solid_tile_after_any_bump() {
         let start = g.player_tile();
         for (key, frames) in [(Key::WalkUp, 400), (Key::WalkLeft, 400), (Key::WalkDown, 400), (Key::WalkRight, 400), (Key::WalkUp, 200)] {
             hold(&mut g, key, frames, &|_| false);
-            assert!(g.standable(g.player_tile()) || g.room.is_some(), "seed {seed} from {start:?}: {:?}", g.player_tile());
+            assert!(g.standable(g.player_tile()), "seed {seed} from {start:?}: {:?}", g.player_tile());
         }
     }
+}
+
+#[test]
+fn w1_indoors_the_player_never_stands_on_a_solid_tile_after_any_bump() {
+    let mut g = town("1", "0");
+    walk_in(&mut g, 13, 21);
+    for (key, frames) in [(Key::WalkUp, 200), (Key::WalkLeft, 200), (Key::WalkDown, 200), (Key::WalkRight, 200), (Key::WalkUp, 100)] {
+        hold(&mut g, key, frames, &|_| false);
+        assert!(g.room.is_some(), "the walk stayed in the room");
+        assert!(g.standable(g.player_tile()), "indoors after {key:?}: {:?}", g.player_tile());
+    }
+}
+
+#[test]
+fn place_refuses_a_door_tile() {
+    let mut g = town("1", "0");
+    put(&mut g, 19, 24);
+    let before = g.player_tile();
+    // The door walk_in goes through on seed 1 is the tile north of 13,21: a door tile outdoors.
+    let door = Pos::new(13, 20);
+    assert_eq!(g.sim.world().map.get(door), world::Tile::Door, "a door tile on seed 1");
+    g.place_player("13,20");
+    assert_ne!(g.player_tile(), door, "the player is not placed on a door tile");
+    assert_eq!(g.player_tile(), before, "the place is refused and the player stays");
+    assert!(g.standable(g.player_tile()));
 }
 
 #[test]
@@ -263,6 +288,19 @@ mod probe {
         run(&mut g, &mut m, "goto 13,21");
         let r = run(&mut g, &mut m, "walk n tiles=1");
         assert!(r[0].starts_with("moved tiles=1 "), "{r:?}");
+    }
+
+    /// A walk that enters a door counts the door's tile as one of the tiles walked.
+    #[test]
+    fn w5_a_walk_through_a_door_counts_the_door_tile() {
+        for (from, tiles, want) in [("13,21", 2, 1), ("13,22", 3, 2)] {
+            let mut g = town("1", "0");
+            let mut m = Machine::new(0, None).unwrap();
+            run(&mut g, &mut m, &format!("goto {from}"));
+            let r = run(&mut g, &mut m, &format!("walk n tiles={tiles}"));
+            assert!(r[0].starts_with(&format!("moved tiles={want} ")), "from {from}: {r:?}");
+            assert!(g.room.is_some(), "from {from}: the door let the player in");
+        }
     }
 
     /// The catalogue's steps of I1, through the trade window.
