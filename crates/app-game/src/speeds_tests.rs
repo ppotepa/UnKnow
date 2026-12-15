@@ -80,3 +80,39 @@ fn each_rate_is_separate() {
     assert_eq!(g.speed_of(Rate::Animation), start.of(Rate::Animation));
     assert_eq!(g.speed_of(Rate::Drawing), start.of(Rate::Drawing));
 }
+
+#[test]
+fn fast_time_speeds_the_world_and_leaves_the_walk_at_once() {
+    // The same walk to the right at the ordinary rate and at fast time (F4): the player's steps are
+    // the same, and the world's time runs far faster.
+    let walk = |pace: u32| {
+        let mut g = session(&[]);
+        g.pace = pace;
+        let (x0, y0, t0) = (g.x, g.y, g.sim.now());
+        g.key(platform::Key::WalkRight, true);
+        for _ in 0..20 {
+            g.step();
+        }
+        g.key(platform::Key::WalkRight, false);
+        ((g.x - x0, g.y - y0), g.sim.now().0 - t0.0)
+    };
+    let (slow, fast) = (walk(1), walk(60));
+    assert!(slow.0 .0 != 0, "the walk must move the player to mean anything");
+    assert_eq!(slow.0, fast.0, "fast time (F4) must not change the player's walk");
+    assert!(fast.1 > slow.1 * 10, "fast time must speed the world: {} against {}", fast.1, slow.1);
+}
+
+#[test]
+fn the_town_overlay_is_for_the_developer_only() {
+    // F2 turns the overlay on and off under `--dev`; without it the key does nothing.
+    let mut plain = session(&[]);
+    assert!(!plain.overlay);
+    plain.key(platform::Key::Dev2, true);
+    plain.key(platform::Key::Dev2, false);
+    assert!(!plain.overlay, "F2 must do nothing without --dev");
+    let mut dev = session(&["--dev"]);
+    assert!(dev.overlay);
+    dev.key(platform::Key::Dev2, true);
+    dev.key(platform::Key::Dev2, false);
+    assert!(!dev.overlay, "F2 turns the overlay off under --dev");
+}

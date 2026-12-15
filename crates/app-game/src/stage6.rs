@@ -87,14 +87,14 @@ fn the_player_is_never_inside_a_wall_or_a_door_tile_outdoors() {
 }
 
 #[test]
-fn running_doubles_the_walk_and_the_fast_mode_speeds_it_further() {
+fn running_doubles_the_walk_and_fast_time_does_not_change_it() {
     let mut g = at_hour(12);
     let walking = g.walk_speed();
     g.set_running(true);
     assert_eq!(g.walk_speed(), walking * 2);
     g.set_running(false);
     g.pace = 60;
-    assert!(g.walk_speed() > walking);
+    assert_eq!(g.walk_speed(), walking, "fast time (F4) speeds the world, not the walk");
     // On open ground the run covers twice the distance in the same frames.
     g.pace = 1;
     let start = (g.x, g.y);

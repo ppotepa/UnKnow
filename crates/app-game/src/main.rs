@@ -479,8 +479,8 @@ fn session_with(o: &Options, logged: bool, speech: Option<town::organic::SpeechM
         game.catch_up_town(NOON + o.warp * 60);
     }
     game.place_player(&o.at);
-    // A picture's overlay is on from the start, so that a key (F2) given to it can turn it off.
-    game.overlay = o.dev || (o.shot.is_some() && o.scale == 1);
+    // The town overlay is on from the start under `--dev`, so that a key (F2) given to a picture can turn it off.
+    game.overlay = o.dev;
     game.dev = o.dev;
     if o.record.is_some() {
         game.records = Some(Vec::new());
