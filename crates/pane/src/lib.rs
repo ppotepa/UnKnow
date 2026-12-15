@@ -233,6 +233,22 @@ impl<'a> Painter<'a> {
 
 // ---------------------------------------------------------------- text
 
+thread_local! {
+    /// The texts `Font::draw` draws, while recording is on (see `record_texts`).
+    static DRAWN: std::cell::RefCell<Option<Vec<String>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Starts (`true`) or stops (`false`) keeping every text that `Font::draw` draws, so that a test
+/// can read what a screen shows. Stopping drops what was kept; `take_texts` gives it first.
+pub fn record_texts(on: bool) {
+    DRAWN.with(|d| *d.borrow_mut() = if on { Some(Vec::new()) } else { None });
+}
+
+/// The texts drawn since recording began, in drawing order; recording goes on with an empty list.
+pub fn take_texts() -> Vec<String> {
+    DRAWN.with(|d| d.borrow_mut().as_mut().map(std::mem::take).unwrap_or_default())
+}
+
 /// The project's 8x8 font, spaced by the ink of each glyph instead of a fixed cell.
 pub struct Font {
     left: [u8; 95],
@@ -283,6 +299,11 @@ impl Font {
     /// Draws text and returns the x after it. `bold` draws each glyph twice, a pixel apart.
     #[allow(clippy::too_many_arguments)] // a text call takes position, colour, scale and weight together
     pub fn draw(&self, p: &mut Painter, x: i32, y: i32, s: &str, c: u8, scale: i32, bold: bool) -> i32 {
+        DRAWN.with(|d| {
+            if let Some(v) = d.borrow_mut().as_mut() {
+                v.push(s.to_string());
+            }
+        });
         let mut cx = x;
         for ch in s.chars() {
             let i = glyph(ch);

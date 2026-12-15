@@ -197,12 +197,26 @@ impl Game {
             25..=49 => mid,
             _ => high,
         };
+        // Each line begins with its own heading, a word the player knows: condition (the body),
+        // trade (the purse), feeling (the nerves and the temper), relations (trust in others),
+        // reputation (how high the town holds them) and position (who speaks for the town).
+        let esteem = match self.soc.standing_of(self.player) {
+            60.. => "the town thinks well of you",
+            30..=59 => "some in town think well of you",
+            _ => "few in town think well of you",
+        };
+        let post = match self.soc.office() {
+            Some(p) if p == self.player => "you speak and write for the town".to_string(),
+            Some(p) => format!("the {} speaks for the town", self.sim.world().person(p).trade),
+            None => "no one speaks for the town".to_string(),
+        };
         let mut out = vec![
-            format!("You are {health}."),
-            format!("You carry {} coins.", self.life.coins(&self.soc, self.player)),
-            format!("Your nerves are {}.", level(t.anxiety, "calm", "uneasy", "frayed")),
-            format!("Your temper is {}.", level(t.irritability, "even", "short", "hot")),
-            format!("You feel {} of others.", level(t.suspicion, "trusting", "wary", "suspicious")),
+            format!("Condition: you are {health}."),
+            format!("Trade: you carry {} coins.", self.life.coins(&self.soc, self.player)),
+            format!("Feeling: your nerves are {} and your temper {}.", level(t.anxiety, "calm", "uneasy", "frayed"), level(t.irritability, "even", "short", "hot")),
+            format!("Relations: you feel {} of others.", level(t.suspicion, "trusting", "wary", "suspicious")),
+            format!("Reputation: {esteem}."),
+            format!("Position: {post}."),
         ];
         let sheet = self.soc.people[self.player.index()].sheet;
         let names = ["reading", "speaking", "charm", "guile", "grit", "lore"];
@@ -213,7 +227,7 @@ impl Game {
                 40..=54 => "good",
                 _ => "keen",
             };
-            out.push(format!("Your {name} is {word}."));
+            out.push(format!("Skill: your {name} is {word}."));
         }
         out
     }
