@@ -2,6 +2,11 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · 4S2: answers about places come from what the person knows
+
+- `town/src/answers/place.rs` (new; `answers` is a module with a file for each family of questions, 4S3 to 4S7 add theirs) answers "Where is the inn / the shop / the smith / Mara?", "Where can I sleep / eat / find ...?", "Where am I?" and "What is this place called?". `reply.rs` dispatches one arm (organic mode only). A resident knows the public places, their own home and work, those of the people they have met, the place they stand in, and every place a held claim puts someone at; a stranger out of doors knows none, and says "I don't know.". A person is told as seen now, or from the latest held claim with "I think" and the day when it was not today. The world is never read for an answer.
+- Gaps for the language lane: the reader gives no reading for "How do I get to ...", "Who runs ...", "Which way is ...", and has no word for "far", "called", "nearby" (the line is asked about as an unknown word and never reaches a reply); the language has no compass or distance concept, so an answer names the place and gives no direction. Of the 12 lines of the corpus on places, 2 get a real answer now (before: 0); `pin_said::said_corpus_is_pinned` moves on those two lines and is not re-recorded. State hashes of seeds 1 to 5 over 10 days are unchanged.
+
 ## 2026-12-15 · Conflict markers are refused at commit
 
 - A merge stopped on a conflict, the rest of the coordinator's command went on, and `git commit -a` committed the markers into docs/gameplay.md (found two merges later). `scripts/hooks/pre-commit` now refuses staged conflict markers (`git config core.hooksPath scripts/hooks`). Rule: a command that merges stops the chain on failure (`&&`, never `;`).
