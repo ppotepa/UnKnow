@@ -767,3 +767,7 @@ The player binary is organic and living by default. T opens a chat that unfolds 
 ## 2026-12-15 Workers start from origin/main
 
 A worker's worktree is cut from `origin/main`, not from the local `main`. While the coordinator held main back (waiting for the 5L7 fix), two workers started 176 commits behind and one before 4L1c; each had to merge main first. Rule: push main after every merge that passes the gate; if main must be held, tell each new worker to `git merge main` first. A breaking merge is better reverted locally than held unpushed.
+
+## 2026-12-15 Joints: one neighbour rule (2G4 in part)
+
+`world::joint` holds the rule: a 4-bit mask of the neighbours (north 1, east 2, south 4, west 8) and its shape (alone, end, straight, corner, T, crossing). `art::joint` draws fences, walls, roads, rivers and shores from it, one arm per joined side reaching the cell edge; `studio joints <kind>` writes all 16 joints (fence: plus gate closed, gate open, broken and whole by seed). Tests: `every_mask_has_a_piece`, `every_kind_reaches_each_joined_edge_and_only_that_edge`, `the_rule_is_shared` (bits equal to `present::tiles`), `a_gate_has_two_states`, `fences_break_by_seed_in_about_one_case_of_three`. Not in play: the world has no gate tile (genesis places none, so no state hash moved), the live fence still reads its own mask in `app-game` (to move onto `world::joint` when app-game is free), and roads, walls, rivers and shores have no joins in the live game. Gates open in play: not yet, so the packet is in part.
