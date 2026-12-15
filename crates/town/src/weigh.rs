@@ -13,6 +13,7 @@ use sim::Sim;
 use world::items::stock_for;
 use world::{About, Attribute, Feeling, Frame, Mode, PlaceKind, Ref, Thing, Verb, When, Where};
 
+use crate::claims::wish_to_kill;
 use crate::drive::friends;
 use crate::intent::Intent;
 
@@ -164,13 +165,6 @@ pub fn press_claim(who: PersonId, c: &Claim, sim: &Sim, soc: &Society) -> [u8; 5
     [safety, food, belonging, regard, curiosity].map(|v| v.min(100) as u8)
 }
 
-/// The wish that someone kill a beast, asked by a person (a `Kill` of someone
-/// with the beast as patient, wanted by `by`). Built at its door here until
-/// the constructor `wish_to_kill` of `claims.rs` (3S4a) is merged.
-fn wish_to_kill(beast: u8, by: PersonId) -> Claim {
-    claim_of(&Frame::new(Verb::Kill).agent(Ref::Someone).patient(Ref::Beast(beast)).mode(Mode::Wants(Ref::Person(by))))
-}
-
 /// What a person needs to know about the town to see what fits.
 pub struct Scene<'a> {
     pub sim: &'a Sim,
@@ -221,11 +215,11 @@ impl Scene<'_> {
         let threat = threat_claim(c);
         let me = self.sim.world().person(who);
         if let Some(to) = self.tell_whom(who, c) {
-            out.push(Intent::Tell { to, claim: *f });
+            out.push(Intent::tell(to, c));
         }
         let kin = self.soc.minds.kin_of(who).iter().any(|&k| self.here(k) && !self.holds(k, c));
         if threat > 0 && kin {
-            out.push(Intent::Warn { claim: *f });
+            out.push(Intent::warn(c));
         }
         if let Some(place) = f.spot().filter(|&p| threat >= 50 && to_people(c) && p != me.home) {
             let until = today + if f.done_to() == Some(who) { 4 } else { 2 };
@@ -233,7 +227,7 @@ impl Scene<'_> {
         }
         if vague(c) > 0 {
             if let Some(of) = self.ask_whom(who, c) {
-                out.push(Intent::Ask { of, claim: *f });
+                out.push(Intent::ask(of, c));
             }
         }
         // A posted frame covers this one, or this one it, only when both have the
@@ -244,7 +238,7 @@ impl Scene<'_> {
             pc.covers(c) || c.covers(&pc)
         });
         if threat > 0 && to_people(c) && f.spot().is_some() && f.mode == Mode::Fact && !on_board {
-            out.push(Intent::Post { claim: *f });
+            out.push(Intent::post(c));
         }
         if let Some(r) = self.request_claim(who, c, threat) {
             out.push(r);
@@ -273,7 +267,7 @@ impl Scene<'_> {
         if self.posted.contains(want.view()) {
             return None;
         }
-        Some(Intent::Request { want: *want.view(), reward: coins.min(15) as u16 })
+        Some(Intent::request(&want, coins.min(15) as u16))
     }
 }
 
