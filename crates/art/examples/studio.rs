@@ -10,7 +10,7 @@
 //!       DIR/<category>.txt, its index (key -> rectangle). The same arguments write the same bytes.
 //! A bad name or value prints the list and exits with status 2.
 
-use art::asset::{self, base_leaf, kind_name, kinds, params_of, Key, LOD_RANGE};
+use art::asset::{self, base_leaf, kinds, params_of, Key, LOD_RANGE};
 use art::atlas::{self, look};
 use art::cache::Cache;
 use art::scene::put;
@@ -388,7 +388,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use art::asset::draw_tile;
+    use art::asset::{draw_tile, kind_name};
     use art::people::Person;
 
     fn words(s: &str) -> Vec<String> {
