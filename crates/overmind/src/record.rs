@@ -1,8 +1,9 @@
 //! The record: what a mind was given, in one line, and what it returned.
 
-use crate::op::{act_word, item_word, spell_frame, Op};
+use crate::op::{act_word, item_word, spell_claim, Op};
 use crate::society::Situation;
 use kernel::{PersonId, Unit};
+use know::claim::Claim;
 use talk::Act;
 use world::{Evidence, Names, Relation};
 
@@ -18,7 +19,7 @@ impl Situation {
         // Naming each field keeps this honest: a new field does not compile until it is
         // either spelled or set aside here.
         let Situation { me, sheet: _, temperament, tension, toward, met, view: _, mv, reading, weight: _, outcome, about, bears, mood, earshot, overheard, heard, place, today, deal, stock, wants, purse, rank, kept } = self;
-        let claim = |c: &world::Frame| spell_frame(c, n);
+        let claim = |c: &world::Frame| spell_claim(&Claim::from_frame(c), n);
         let rel = |r: &Relation| format!("{}/{}/{}", r.familiarity, r.liking, r.trust);
         let tone = match mv.tone { talk::Tone::Plain => "plain", talk::Tone::Warm => "warm", talk::Tone::Firm => "firm", talk::Tone::Sly => "sly" };
         let levers = reading.levers.iter().map(|l| l.map_or("-".to_string(), |v| format!("{}", v as u8))).collect::<Vec<_>>().join(",");
@@ -75,18 +76,22 @@ pub enum RecordPhase {
 }
 
 fn raw_frame(f: Option<world::Frame>) -> String {
-    f.map_or_else(|| "-".into(), |frame| frame.encode())
+    f.map_or_else(|| "-".into(), |frame| Claim::from_frame(&frame).encode())
+}
+
+fn raw_claim(c: world::Frame) -> String {
+    Claim::from_frame(&c).encode()
 }
 
 fn raw_op(op: Op) -> String {
     match op {
         Op::Say { act, tone, topic } => format!("0,{},{},{}", act as u8, tone as u8, raw_frame(topic)),
-        Op::Tell { from, to, claim } => format!("1,{},{},{}", from.0, to.0, claim.encode()),
-        Op::Believe { who, claim, by } => format!("2,{},{},{}", who.0, claim.encode(), by),
+        Op::Tell { from, to, claim } => format!("1,{},{},{}", from.0, to.0, raw_claim(claim)),
+        Op::Believe { who, claim, by } => format!("2,{},{},{}", who.0, raw_claim(claim), by),
         Op::Relate { from, to, bond, by } => format!("3,{},{},{},{}", from.0, to.0, bond as u8, by),
         Op::Tense { who, strand, by } => format!("4,{},{},{}", who.0, strand as u8, by),
-        Op::Rumour { claim, by } => format!("5,{},{}", claim.encode(), by),
-        Op::Remember { who, claim } => format!("6,{},{}", who.0, claim.encode()),
+        Op::Rumour { claim, by } => format!("5,{},{}", raw_claim(claim), by),
+        Op::Remember { who, claim } => format!("6,{},{}", who.0, raw_claim(claim)),
         Op::End => "7".into(),
         Op::Give { from, to, item, n } => format!("8,{},{},{},{}", from.0, to.0, item as u8, n),
         Op::Pay { from, to, n } => format!("9,{},{},{}", from.0, to.0, n),

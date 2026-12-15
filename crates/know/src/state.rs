@@ -52,6 +52,46 @@ const ROLE: Role = Role::Thing;
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub struct StateKey { pub kind: u16, pub subject: u32 }
 
+/// A state as an MCL fact (docs/lingua.md 13.1, packet 3S5): "the subject has the kind, in the
+/// amount of the value". The root is `Have` with an agent (the subject, as a thing id), a theme
+/// (the kind, as a thing id) and, when the value is said, an amount (the value as a number whose
+/// bits are the `i32`'s). It is said as a sure assertion now. Converted at the door: the state
+/// types, their order and their hashes are the same as before.
+pub fn to_message(key: StateKey, value: Option<i32>) -> lingua::mcl::Message {
+    use lingua::mcl::{legend, Act, Attrs, Aspect, Certainty, Concept, Ent, Message, Modality, Node, NodeId, Role as MRole, Source, Tense};
+    let have = legend::concept("Have").unwrap_or(Concept(1));
+    let mut roles = vec![(MRole::Agent, NodeId(1)), (MRole::Theme, NodeId(2))];
+    let mut nodes = vec![
+        Node::Ev { concept: have, roles: Vec::new(), attrs: Attrs { tense: Some((Tense::Now, None)), aspect: Some(Aspect::State), negative: false, modality: Modality::None } },
+        Node::En(Ent::Thing(key.subject)),
+        Node::En(Ent::Thing(u32::from(key.kind))),
+    ];
+    if let Some(v) = value {
+        roles.push((MRole::Amount, NodeId(3)));
+        nodes.push(Node::Nu { n: v as u32, coins: false });
+    }
+    if let Node::Ev { roles: r, .. } = &mut nodes[0] { *r = roles; }
+    Message { act: Act::Assert, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: Certainty::Sure, source: Source::None, nodes, names: Vec::new() }
+}
+
+/// The state a message says, the exact inverse of [`to_message`]; `None` for any other message.
+/// The act, certainty and source are the speaker's, not the state's, and are not read.
+pub fn from_message(m: &lingua::mcl::Message) -> Option<(StateKey, Option<i32>)> {
+    use lingua::mcl::{legend, Ent, Node, NodeId, Role as MRole};
+    let Node::Ev { concept, roles, attrs } = m.nodes.first()? else { return None };
+    if Some(*concept) != legend::concept("Have") || attrs.negative { return None; }
+    let at = |r: MRole| roles.iter().find(|(x, _)| *x == r).map(|(_, id)| *id);
+    if roles.iter().any(|(r, _)| !matches!(r, MRole::Agent | MRole::Theme | MRole::Amount)) { return None; }
+    let node = |id: NodeId| m.nodes.get(usize::from(id.0));
+    let Some(Node::En(Ent::Thing(subject))) = node(at(MRole::Agent)?) else { return None };
+    let Some(Node::En(Ent::Thing(kind))) = node(at(MRole::Theme)?) else { return None };
+    let value = match at(MRole::Amount) {
+        None => None,
+        Some(id) => match node(id) { Some(Node::Nu { n, coins: false }) => Some(*n as i32), _ => return None },
+    };
+    Some((StateKey { kind: u16::try_from(*kind).ok()?, subject: *subject }, value))
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Stability { Stable, Mutable }
 
@@ -349,5 +389,34 @@ impl Minds {
             let views = self.state_accounts(who, *key, now);
             StateConflict { who, key: *key, leading: views[0], rival: views[1], since: f.conflict_since }
         }).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn state_round_trips() {
+        let kinds = [0u16, 1, 0x0100, 0x0105, 0x7fff, 0x8000, u16::MAX];
+        let subjects = [0u32, 1, 3, 255, 65_536, i32::MAX as u32, u32::MAX];
+        let values = [None, Some(0), Some(1), Some(4), Some(-1), Some(1000), Some(i32::MAX), Some(i32::MIN)];
+        let mut n = 0;
+        for &kind in &kinds {
+            for &subject in &subjects {
+                for &v in &values {
+                    let key = StateKey { kind, subject };
+                    let m = to_message(key, v);
+                    assert_eq!(m.validate(), Ok(()), "{}", m.spell());
+                    assert_eq!(from_message(&m), Some((key, v)));
+                    let again = lingua::mcl::Message::parse(&m.spell()).expect("spelled text reads");
+                    assert_eq!(from_message(&again), Some((key, v)));
+                    n += 1;
+                }
+            }
+        }
+        assert_eq!(n, 7 * 7 * 8);
+        let other = lingua::mcl::Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 | n1 En speaker").expect("reads");
+        assert_eq!(from_message(&other), None);
     }
 }

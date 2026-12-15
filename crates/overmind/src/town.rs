@@ -2,6 +2,7 @@
 //! repeat them, and the view of a person that a stranger starts from.
 
 use kernel::{Hash64, PersonId, Unit};
+use know::claim::Claim;
 use know::Minds;
 use std::collections::BTreeMap;
 use world::{About, Frame, Relation, Temperament};
@@ -11,6 +12,13 @@ use world::{About, Frame, Relation, Temperament};
 pub struct Rumour {
     pub claim: Frame,
     pub strength: u8,
+}
+
+impl Rumour {
+    /// The claim as a claim.
+    pub fn claim(&self) -> Claim {
+        Claim::from_frame(&self.claim)
+    }
 }
 
 /// The Overmind's shared store of what people say.
@@ -53,6 +61,16 @@ impl Town {
     /// How strongly the town talks of a claim, 0 when it does not.
     pub fn strength(&self, claim: &Frame) -> u8 {
         self.rumours.iter().find(|r| r.claim == *claim).map_or(0, |r| r.strength)
+    }
+
+    /// `strength` for a claim.
+    pub fn strength_of(&self, claim: &Claim) -> u8 {
+        self.strength(claim.view())
+    }
+
+    /// `add` for a claim.
+    pub fn add_claim(&mut self, claim: &Claim, by: i8) -> u8 {
+        self.add(*claim.view(), by)
     }
 
     /// Moves a claim's strength, kept from 0 to 100. Returns the new strength.
@@ -103,4 +121,25 @@ pub fn impression(view: i8, t: &Temperament) -> Relation {
     let credulity = 40 + (100 - open) / 2;
     let v = view as i32 * credulity / 100;
     Relation { familiarity: 0, liking: v as i8, trust: (v * 12 / 10) as i8 }
+}
+
+#[cfg(test)]
+mod twin_tests {
+    use super::*;
+    use kernel::draw_below;
+    use world::{Frame, Ref, Verb, When};
+
+    #[test]
+    fn the_claim_twins_keep_the_frame_order() {
+        let frame = |i: u32| Frame::new(Verb::Kill).agent(Ref::Person(PersonId(i % 5))).patient(Ref::Person(PersonId(i / 7 % 6))).on(When::Day(i % 9));
+        let (mut a, mut b) = (Town::new(), Town::new());
+        for n in 0..400u64 {
+            let f = frame(draw_below(1, kernel::stream::TALK, 9, 0, n, 60));
+            let by = draw_below(1, kernel::stream::TALK, 9, 1, n, 41) as i8 - 20;
+            assert_eq!(a.add(f, by), b.add_claim(&Claim::from_frame(&f), by));
+            assert_eq!(a.strength(&f), b.strength_of(&Claim::from_frame(&f)));
+        }
+        assert_eq!(a, b);
+        assert!(a.rumours().iter().all(|r| *r.claim().view() == r.claim));
+    }
 }
