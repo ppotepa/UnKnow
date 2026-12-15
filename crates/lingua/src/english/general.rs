@@ -209,6 +209,19 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "telling verb",
+        cat: Cat::Verb,
+        concept: "Tell",
+        reading: Some(EConcept::Tell),
+        plain: &[
+            "inform", "notify", "brief", "advise", "instruct", "confide", "relate", "recount",
+            "narrate", "disclose", "confess", "admit", "reveal", "proclaim", "divulge", "impart",
+            "communicate", "convey",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
