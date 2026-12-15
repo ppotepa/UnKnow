@@ -2215,6 +2215,28 @@ pub const CLASSES: &[Class] = &[
             ("shrewd", "Fine", &[]),
         ],
     },
+    Class {
+        name: "mood adjective",
+        cat: Cat::Adj,
+        concept: "Happy",
+        reading: None,
+        plain: &[
+            "joyful", "delighted", "thrilled", "pleased", "content",
+        ],
+        own: &[
+            ("miserable", "Sad", &[]),
+            ("upset", "Sad", &[]),
+            ("worried", "Afraid", &[]),
+            ("scared", "Afraid", &[]),
+            ("terrified", "Afraid", &[]),
+            ("alarmed", "Afraid", &[]),
+            ("nervous", "Afraid", &[]),
+            ("annoyed", "Angry", &[]),
+            ("furious", "Angry", &[]),
+            ("irritated", "Angry", &[]),
+            ("bored", "Tired", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
