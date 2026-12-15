@@ -16,7 +16,9 @@ pub mod effects;
 pub mod ground;
 pub mod people;
 pub mod plants;
+pub mod png;
 pub mod scene;
+pub mod sheet;
 pub mod things;
 
 pub use cell::{Cell, CLEAR};
