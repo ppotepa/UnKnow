@@ -25,6 +25,8 @@ use crate::mcl::legend;
 /// English concept the reader takes when a word's own legend concept has no English word, and
 /// its words.
 pub struct Class {
+    /// The class's name for the reader of the table; the tests report it.
+    #[allow(dead_code)]
     pub name: &'static str,
     pub cat: Cat,
     /// The legend concept of a word of the class with no nearer one (`docs/mcl-legend.tsv`).
@@ -40,6 +42,7 @@ pub struct Class {
     pub own: &'static [(&'static str, &'static str, &'static [&'static str])],
 }
 
+#[cfg(test)]
 /// The harm verbs the packet names. 3L7 holds them in `entry.rs`, but the reader reads only
 /// `lexicon.rs` and this table, so they are written here with their reader concepts.
 const EXEMPT: [&str; 4] = ["steal", "attack", "hit", "rob"];
