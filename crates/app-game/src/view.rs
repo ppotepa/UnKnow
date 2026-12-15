@@ -494,9 +494,6 @@ pub fn game(c: &mut Canvas, g: &Game) {
         overlay(c, g);
     }
     // The developer's tools (speeds.rs, devview.rs): only with `--dev`.
-    if g.dev() {
-        crate::devview::line(c, g);
-    }
     if g.developer_view() {
         crate::devview::draw(c, g, (cam_x, cam_y));
     }
@@ -839,6 +836,7 @@ pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
         game(&mut Canvas::new(frame), g);
         crate::side::draw(frame, g);
         crate::pointer::draw(&mut Canvas::new(frame), g);
+        crate::devview::top(&mut Canvas::new(frame), g);
         return;
     }
     let (real, view) = (g.screen, g.view());
@@ -864,6 +862,7 @@ pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
     if !pointer_in_world {
         crate::pointer::draw(&mut Canvas::new(frame), g);
     }
+    crate::devview::top(&mut Canvas::new(frame), g);
 }
 
 #[cfg(test)]
