@@ -2046,6 +2046,18 @@ pub const CLASSES: &[Class] = &[
             ("dainty", "Small", &[]),
         ],
     },
+    Class {
+        name: "shape adjective",
+        cat: Cat::Adj,
+        concept: "Thing",
+        reading: None,
+        plain: &[
+            "curved", "bent", "crooked", "twisted", "straight", "level", "angular", "oval",
+            "circular", "rounded",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
