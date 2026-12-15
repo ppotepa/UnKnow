@@ -3,12 +3,13 @@
 //! player knows and holds, never the true state of the world.
 
 use crate::game::Game;
-use crate::known::persons_of;
+use crate::reads;
+use know::Held;
 use present::palette as pal;
 use present::ui;
 use kernel::Unit;
 use world::items::Item;
-use world::{Belief, Evidence, Skill};
+use world::{Evidence, Skill};
 
 /// The names of the sections, in order.
 pub const SECTIONS: [&str; 6] = ["Things", "Self", "Requests", "Journal", "People", "Gear"];
@@ -34,7 +35,7 @@ pub struct Entry {
 }
 
 /// How sure a belief is, in words.
-fn sure(b: &Belief) -> &'static str {
+fn sure(b: &Held) -> &'static str {
     match b.confidence.0 as u32 * 100 / 65535 {
         85.. => "sure",
         65..=84 => "fairly sure",
@@ -51,7 +52,7 @@ fn capital(s: &str) -> String {
 
 impl Game {
     /// How and when the player came by a belief, and how sure they are, in a line.
-    pub fn learnt_line(&self, b: &Belief) -> String {
+    pub fn learnt_line(&self, b: &Held) -> String {
         let names = self.mind_names();
         let who = |p| names.seen(p);
         let how = match (b.evidence, b.teller, b.via) {
@@ -63,7 +64,7 @@ impl Game {
             (Evidence::Hearsay, Some(t), Some(v)) => format!("Told by {}, who had it from {}", who(t), who(v)),
             (Evidence::Hearsay, Some(t), None) => format!("Told by {}, who had it second hand", who(t)),
         };
-        let how = match self.hearing.of(&b.claim) {
+        let how = match self.hearing.of_claim(&b.claim) {
             Some(Some(p)) => format!("Overheard from {}", who(p)),
             Some(None) => "Overheard".to_string(),
             None => how,
@@ -73,17 +74,17 @@ impl Game {
     }
 
     /// What the player holds as beliefs, newest first.
-    fn beliefs_newest(&self) -> Vec<Belief> {
-        let mut list = self.soc.minds.beliefs(self.player).to_vec();
-        list.sort_by_key(|b| std::cmp::Reverse((b.acquired, b.claim)));
+    fn beliefs_newest(&self) -> Vec<Held> {
+        let mut list = self.soc.minds.all_held(self.player);
+        list.sort_by(|a, b| (b.acquired, &b.claim).cmp(&(a.acquired, &a.claim)));
         list
     }
 
     /// One entry for a belief: its sentence, then where it came from.
-    fn belief_entry(&self, b: &Belief, width: i32) -> Entry {
+    fn belief_entry(&self, b: &Held, width: i32) -> Entry {
         let today = self.sim.now().day() as u32;
         let ink = if b.worn > 0 { pal::SHADE } else { pal::INK };
-        let sentence = capital(&phrase::plain(&b.claim, today, &self.mind_names()));
+        let sentence = capital(&phrase::plain_claim(&b.claim, today, &self.mind_names()));
         let mut lines: Vec<(String, u8)> = ui::wrap(&sentence, width).into_iter().map(|l| (l, ink)).collect();
         lines.extend(ui::wrap(&self.learnt_line(b), width).into_iter().map(|l| (l, pal::SHADE)));
         Entry { lines }
@@ -142,11 +143,11 @@ impl Game {
             }
             lines.extend(ui::wrap(&how.join(" "), width).into_iter().map(|l| (l, pal::SHADE)));
             lines.extend(ui::wrap(&self.regard_words(who), width).into_iter().map(|l| (l, pal::SHADE)));
-            let about: Vec<&Belief> = held.iter().filter(|b| {
-                (a.linked || a.name.is_none() && b.evidence >= Evidence::Witnessed) && persons_of(&b.claim).contains(&who)
+            let about: Vec<&Held> = held.iter().filter(|b| {
+                (a.linked || a.name.is_none() && b.evidence >= Evidence::Witnessed) && reads::persons_of(&b.claim).contains(&who)
             }).collect();
             for b in about.iter().take(2) {
-                let text = format!("You know: {}", phrase::plain(&b.claim, today, &names));
+                let text = format!("You know: {}", phrase::plain_claim(&b.claim, today, &names));
                 lines.extend(ui::wrap(&text, width).into_iter().map(|l| (l, pal::INK)));
             }
             if about.len() > 2 {
@@ -274,5 +275,24 @@ mod tests {
         let rows = g.gear_rows();
         assert_eq!(rows[1].text, "Worn on the body: padded coat.");
         assert_eq!(rows[2], Gear { item: Some(Item::Coat), name: "a padded coat".into(), text: "Armour: wear on the body. Worn now.".into() });
+    }
+
+    /// The beliefs sort as the frames did (13.5, loss 5): newest first by `(acquired, claim)`,
+    /// the claims in the view's order.
+    #[test]
+    fn beliefs_sort_as_the_frames_did() {
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        let (me, now) = (g.player, g.sim.now());
+        for i in 0..12u32 {
+            let claim = world::Frame::new(world::Verb::Flee).agent(world::Ref::Person(kernel::PersonId(i % 5 + 1))).on(world::When::Day(i % 4));
+            let acquired = kernel::GameTime(now.0 + (i % 3) as u64);
+            g.soc.minds.learn(me, world::Belief { claim, confidence: Unit::from_percent(80), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired, worn: 0 });
+        }
+        let mut old = g.soc.minds.beliefs(me).to_vec();
+        old.sort_by_key(|b| std::cmp::Reverse((b.acquired, b.claim)));
+        let want: Vec<world::Frame> = old.iter().map(|b| b.claim).collect();
+        let got: Vec<world::Frame> = g.beliefs_newest().iter().map(|h| *h.claim.view()).collect();
+        assert_eq!(got, want);
+        assert!(want.len() > 1);
     }
 }

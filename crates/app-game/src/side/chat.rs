@@ -10,6 +10,7 @@ use std::cell::{Cell, RefCell};
 use crate::game::Game;
 use crate::lines::{Line, Source, Thread};
 use kernel::PersonId;
+use know::claim::Claim;
 use pane::chat::{self, Chat, ThreadId};
 use pane::model::Composer;
 
@@ -126,20 +127,21 @@ pub(crate) fn step_thread(g: &Game, by: i32) {
 /// The rows of the journal page a claim the character holds stands at: the page lists the
 /// register and a tale first, then beliefs newest first (`book.rs`).
 struct Entries {
-    held: Vec<world::Frame>,
+    held: Vec<Claim>,
     before: usize,
 }
 
 impl Entries {
     fn of(g: &Game) -> Entries {
-        let mut held = g.soc.minds.beliefs(g.player).to_vec();
-        held.sort_by_key(|b| std::cmp::Reverse((b.acquired, b.claim)));
+        let mut held = g.soc.minds.all_held(g.player);
+        held.sort_by(|a, b| (b.acquired, &b.claim).cmp(&(a.acquired, &a.claim)));
         let before = usize::from(g.winter.is_some()) + usize::from(g.life.tales.heard(g.player).is_some());
-        Entries { held: held.into_iter().map(|b| b.claim).collect(), before }
+        Entries { held: held.into_iter().map(|h| h.claim).collect(), before }
     }
 
+    /// The row of a line's claim: the view is compared with the claims held (`Claim`'s `==` is the view's).
     fn row(&self, claim: &world::Frame) -> Option<u32> {
-        self.held.iter().position(|c| c == claim).map(|i| (self.before + i) as u32)
+        self.held.iter().position(|c| c.view() == claim).map(|i| (self.before + i) as u32)
     }
 }
 
@@ -454,6 +456,36 @@ mod tests {
         let c = model(&g);
         assert_eq!(c.threads()[0].lines[0].text, "Earlier days: 2 lines; see the journal");
         assert_eq!(c.threads()[0].lines.len(), 2);
+    }
+
+    /// Forty beliefs of the player's, one per day: the load of the timing below.
+    fn forty_beliefs(g: &mut Game) {
+        for i in 0..40u32 {
+            let claim = world::Frame::new(world::Verb::Flee).agent(world::Ref::Person(PersonId(i % 14 + 1))).on(world::When::Day(i));
+            let acquired = g.sim.now();
+            g.soc.minds.learn(g.player, world::Belief { claim, confidence: kernel::Unit::from_percent(80), evidence: world::Evidence::Told, teller: None, via: None, hops: 1, acquired, worn: 0 });
+        }
+    }
+
+    /// The time of the chat's model and of the book's three pages on a game with forty beliefs
+    /// (docs/lingua.md 13.5, step 3G1f). Run in release: `cargo test --release -p app-game --features probe -- --ignored --nocapture models_timed`.
+    #[test]
+    #[ignore]
+    fn models_timed_with_forty_beliefs() {
+        let mut g = game();
+        forty_beliefs(&mut g);
+        let mut n = 0;
+        let t = std::time::Instant::now();
+        for _ in 0..1000 {
+            n += model(&g).threads().len();
+        }
+        eprintln!("chat model, 1000 calls: {:?}", t.elapsed());
+        let t = std::time::Instant::now();
+        for _ in 0..1000 {
+            n += g.journal_entries(560).len() + g.people_entries(560).len() + g.request_entries(560).len();
+        }
+        eprintln!("book pages, 1000 calls: {:?}", t.elapsed());
+        assert!(n > 0);
     }
 
     /// Draws the side and gives back the frame.
