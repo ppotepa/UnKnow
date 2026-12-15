@@ -13,7 +13,7 @@ use lingua::english::adapt::reading_to_mcl;
 use lingua::english::compose::Style;
 use lingua::english::constructions::{say, Gap, Who};
 use lingua::english::{Engine, LanguageContext, LanguageEngine};
-use lingua::mcl::{Ent, Message};
+use lingua::mcl::{Certainty, Ent, Message, Source};
 use std::fmt;
 use std::fs;
 use std::io;
@@ -173,11 +173,13 @@ fn compose_lines(examples: &[Example]) -> Vec<String> {
     out
 }
 
-/// Each composed example read back: the text, whether the reading is the same message
-/// (both ways `covers`, the mcl compare), and the first differing word when it is not.
+/// Each composed example read back, with one label: `same` (both ways `covers`, the mcl compare);
+/// `content-same` (the same once the head's `c:` and `s:` are set aside: the act, the nodes and the
+/// attributes agree); or `differs:` with the first word where the two parts, measured with `c:` and
+/// `s:` set aside, so that the line names the real loss. The content count includes the same lines.
 fn round_trip_lines(examples: &[Example], cx: &LanguageContext) -> Vec<String> {
     let mut out = Vec::new();
-    let (mut same, mut total) = (0, 0);
+    let (mut same, mut content, mut total) = (0, 0, 0);
     for ex in examples {
         let Ok(text) = &ex.composed else { continue };
         total += 1;
@@ -185,20 +187,35 @@ fn round_trip_lines(examples: &[Example], cx: &LanguageContext) -> Vec<String> {
         let analysis = Engine.analyze(text, cx);
         let back = analysis.readings.first().map(|r| reading_to_mcl(r).0);
         let back_text = back.as_ref().map_or_else(|| "none".to_string(), Message::spell);
-        let agrees = back.as_ref().is_some_and(|b| original.covers(b) && b.covers(&original));
-        if agrees {
+        let exact = back.as_ref().is_some_and(|b| original.covers(b) && b.covers(&original));
+        let label = if exact {
             same += 1;
-            out.push(format!("{} | {text} | same | back: {back_text}", ex.id));
+            content += 1;
+            "same".to_string()
         } else {
-            let difference = match &back {
-                None => "no reading of the text".to_string(),
-                Some(b) => first_difference(&original.spell(), &b.spell()),
-            };
-            out.push(format!("{} | {text} | differs: {difference} | back: {back_text}", ex.id));
-        }
+            match &back {
+                None => "differs: no reading of the text".to_string(),
+                Some(b) => {
+                    let (x, y) = (content_only(&original), content_only(b));
+                    if x.covers(&y) && y.covers(&x) {
+                        content += 1;
+                        "content-same".to_string()
+                    } else {
+                        format!("differs: {}", first_difference(&x.spell(), &y.spell()))
+                    }
+                }
+            }
+        };
+        out.push(format!("{} | {text} | {label} | back: {back_text}", ex.id));
     }
-    out.push(format!("same {same} of {total} composed"));
+    out.push(format!("same {same} of {total} composed; content-same {content} of {total}"));
     out
+}
+
+/// The message with the head's `c:` and `s:` made the same on both sides, so that what remains
+/// is its act, its nodes and their attributes.
+fn content_only(m: &Message) -> Message {
+    Message { certainty: Certainty::Sure, source: Source::None, ..m.clone() }
 }
 
 /// The first word where two spelled messages part, as `word N: wanted "X", read back "Y"`.
