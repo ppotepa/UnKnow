@@ -377,6 +377,12 @@ pub struct Counters {
     pub promises_broken: u32,
     pub supports: u32,
     pub learnt: u32,
+    /// Replies that refused (any reason). In no hash: a measure, not state (2S3).
+    pub refusals: u32,
+    /// Replies worded in the curt register (any reason). In no hash.
+    pub curt: u32,
+    /// Replies that cut in on a long line before it was done (2S2). In no hash.
+    pub cut_in: u32,
 }
 
 /// The cultural variants one line carries: found when it is realized, read when it is heard.
@@ -890,8 +896,10 @@ impl Chat {
                 out.push(Delivery { listener: s.who, reach, heard: text });
                 continue;
             }
-            let willing = reply::willing(s.who, g);
-            let unwilling = (!attention && willing < 20) || willing < 10;
+            // Someone addressed does not pretend not to hear because of a grudge: they answer (and may refuse),
+            // so only their own state decides to ignore them; a passer-by's also weighs the asker.
+            let willing = reply::willing_toward(s.who, u.speaker, g);
+            let unwilling = (!attention && willing < 20) || reply::willing(s.who, g) < 10;
             if reply::asleep(g, s.who) || unwilling {
                 out.push(Delivery { listener: s.who, reach: Reach::Ignored, heard: text });
                 continue;
@@ -903,6 +911,12 @@ impl Chat {
                 && a.unsupported.is_none();
             if organic && clear && !blurred {
                 self.motives.note_heard(s.who, u.speaker, &a, now);
+                // A name said in the open is heard by everyone in hearing, not only the one who answers.
+                if !g.resident(u.speaker) {
+                    if let Some(name) = given_name(a.readings.first().map(|r| &r.utt)) {
+                        self.given_names.insert((s.who.0, u.speaker.0), name);
+                    }
+                }
                 // Only a line understood spreads its wording.
                 for v in [lv.greeting, lv.item].into_iter().flatten() {
                     self.variants.expose(s.who, v, true);
@@ -972,7 +986,7 @@ impl Chat {
                             _ => false,
                         };
                         let s = g.stands.iter().find(|s| s.who == h.0)?;
-                        ok.then_some((std::cmp::Reverse(tiles(u.from.tile, s.tile)), reply::willing(h.0, g), std::cmp::Reverse(h.0 .0), i))
+                        ok.then_some((std::cmp::Reverse(tiles(u.from.tile, s.tile)), reply::willing_toward(h.0, u.speaker, g), std::cmp::Reverse(h.0 .0), i))
                     })
                     .max()
                     .map(|x| (x.3, false))
@@ -1054,12 +1068,12 @@ impl Chat {
                 });
                 let s = g.stands.iter().find(|s| s.who == h.0)?;
                 let faces = g.sim.bodies().get(h.0.index()).is_some_and(|b| faces_toward(b.facing, s, &u.from));
+                // A greeting never gets here: `greeting_answerers` takes it before this is asked.
                 let ok = match r.utt.act {
-                    Act::Greet => true,
                     act if asks(act) => second || faces,
                     _ => false,
                 };
-                ok.then_some((std::cmp::Reverse(tiles(u.from.tile, s.tile)), reply::willing(h.0, g), std::cmp::Reverse(h.0 .0), i))
+                ok.then_some((std::cmp::Reverse(tiles(u.from.tile, s.tile)), reply::willing_toward(h.0, u.speaker, g), std::cmp::Reverse(h.0 .0), i))
             })
             .max()
             .map(|x| (x.3, false))
@@ -1086,7 +1100,7 @@ impl Chat {
             if s.place != u.from.place || d > crate::floor::NEAR {
                 continue;
             }
-            let w = reply::willing(me, g);
+            let w = reply::willing_toward(me, u.speaker, g);
             let working = g.sim.bodies().get(me.index()).is_some_and(|b| b.activity == world::Activity::Work);
             let keeper = working && reply::workplace(g.sim.world(), &g.stands, me).is_some();
             if keeper {
@@ -1276,7 +1290,7 @@ impl Chat {
                 };
                 let feel = g.soc.affect_of(me, g.sim.tension(me));
                 let f = SpeakFeatures {
-                    willing: reply::willing(me, g),
+                    willing: reply::willing_toward(me, u.speaker, g),
                     familiarity: g.soc.minds.relation(me, u.speaker).familiarity,
                     addressed: u.to == Some(me),
                     kind,
@@ -1318,12 +1332,17 @@ impl Chat {
             None => false,
             Some(turn) => {
                 let latency = turn.latency;
+                // The pace of the one who answers (2S2): patience and fear move the delay; a long
+                // line is cut into by one who is ready to, and the answer then comes at once.
+                let paced = if self.mode == SpeechMode::Organic { reply::pace(me, u.speaker, g, line.split_whitespace().count()) } else { reply::Pace { delay: 0, cut_in: false } };
+                self.counters.cut_in += u32::from(paced.cut_in);
+                let wait = if paced.cut_in { 0 } else { i64::from(latency) + i64::from(speak.delay_secs) + i64::from(paced.delay) };
                 self.pending.push(Pending {
                     conv: cid,
                     me,
                     speaker: u.speaker,
                     because: u.id,
-                    due: now.plus((i64::from(latency) + i64::from(speak.delay_secs)).max(0) as u64),
+                    due: now.plus(wait.max(0) as u64),
                     volume: u.volume,
                     heard: analysis,
                     line,
@@ -1582,8 +1601,14 @@ impl Chat {
         });
         // A name the player gave is used when a turn opens or closes with a greeting or a farewell.
         if let Some(name) = self.given_name(p.me, p.speaker) {
-            if matches!(parts[0].utt.act, Act::Greet | Act::Farewell) && !text.contains(name) {
-                text = call_by_name(&text, name);
+            let opens = matches!(parts[0].utt.act, Act::Greet | Act::Farewell);
+            let closes = parts.last().is_some_and(|x| x.utt.act == Act::Farewell);
+            if !text.contains(name) {
+                if opens {
+                    text = call_by_name(&text, name);
+                } else if closes {
+                    text = call_by_name_at_end(&text, name);
+                }
             }
         }
         if text.trim().is_empty() {
@@ -1644,6 +1669,8 @@ impl Chat {
             self.watches.push(Watch { me: p.me, speaker: p.speaker, decision, at: now });
         }
         self.counters.replies += 1;
+        self.counters.refusals += u32::from(plan.utt.act == Act::Refuse);
+        self.counters.curt += u32::from(plan.register == Register::Curt);
         Some((Spoken { utter: line, plan, because: p.because }, deliveries))
     }
 
@@ -1944,6 +1971,15 @@ fn call_by_name(text: &str, name: &str) -> String {
     match text.find(['.', '!', '?']) {
         Some(at) => format!("{}, {name}{}", &text[..at], &text[at..]),
         None => format!("{text}, {name}"),
+    }
+}
+
+/// The name before the last stop of the text, for a farewell that closes a turn of several parts.
+fn call_by_name_at_end(text: &str, name: &str) -> String {
+    let body = text.trim_end();
+    match body.rfind(['.', '!', '?']).filter(|&at| at + 1 == body.len()) {
+        Some(at) => format!("{}, {name}{}", &body[..at], &body[at..]),
+        None => format!("{body}, {name}"),
     }
 }
 
@@ -3403,5 +3439,203 @@ mod tests {
         let marks = said.utter.text.matches(['.', '?', '!']).count();
         assert_eq!(marks, 3, "{said:?}");
         assert!(said.utter.text.contains("coins") && said.utter.text.ends_with("I don't know."), "{said:?}");
+    }
+
+    // --- Relations and feelings shape speech (packets 2S2, 2S3) ---
+
+    /// The host as the asker's enemy: the visitor has been insulted and attacked by... the other
+    /// way round, the host was insulted and attacked by the visitor, `times` times.
+    fn feud(f: &mut Fix, times: u32) {
+        let (host, visitor) = (f.host, f.visitor);
+        let mut t = f.sim.tension(host);
+        for _ in 0..times {
+            t = f.soc.feel_social(host, overmind::affect::Social::Insult, Some(visitor), Unit::from_percent(80), t);
+            t = f.soc.feel_social(host, overmind::affect::Social::Attack, Some(visitor), Unit::from_percent(80), t);
+        }
+        f.sim.set_tension(host, t);
+        cool_down(f);
+    }
+
+    /// A day passes for the host's feelings and tension: anger and fear are gone, the grudge is not.
+    fn cool_down(f: &mut Fix) {
+        f.soc.recover_feelings(f.host, 24 * 60);
+        f.sim.set_tension(f.host, world::Tension::ZERO);
+    }
+
+    /// The host as the asker's friend: gifts and help, `times` times.
+    fn friendship(f: &mut Fix, times: u32) {
+        let (host, visitor) = (f.host, f.visitor);
+        let mut t = f.sim.tension(host);
+        for _ in 0..times {
+            t = f.soc.feel_social(host, overmind::affect::Social::Gift, Some(visitor), Unit::from_percent(80), t);
+            t = f.soc.feel_social(host, overmind::affect::Social::Help, Some(visitor), Unit::from_percent(80), t);
+        }
+        f.sim.set_tension(host, t);
+    }
+
+    fn willing_of(f: &Fix) -> u8 {
+        let stands = resident_stands(&f.sim);
+        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands, quote: None };
+        reply::willing_toward(f.host, f.visitor, &g)
+    }
+
+    #[test]
+    fn hostility_lowers_willingness_and_liking_raises_it() {
+        let mut calm = at_the_counter(1);
+        calm.life.set_affect(true, &mut calm.soc);
+        let rest = willing_of(&calm);
+        let mut hostile = at_the_counter(1);
+        hostile.life.set_affect(true, &mut hostile.soc);
+        feud(&mut hostile, 3);
+        let mut liked = at_the_counter(1);
+        liked.life.set_affect(true, &mut liked.soc);
+        friendship(&mut liked, 3);
+        let (low, high) = (willing_of(&hostile), willing_of(&liked));
+        println!("willing: rest {rest} hostile {low} liked {high}");
+        let view = hostile.soc.relation_view(hostile.host, hostile.visitor).unwrap();
+        assert!(view.hostility > Unit::from_percent(40) && view.fear > Unit::ZERO && view.shared == 6, "{view:?}");
+        assert!(low + 10 <= rest, "hostility lowers willingness: {low} against {rest}");
+        assert!(high >= rest + 5, "liking raises it: {high} against {rest}");
+        // With the affect model off nothing moves.
+        let off = at_the_counter(1);
+        assert_eq!(willing_of(&off), 60);
+        // The weights alone, apart from the town's feelings.
+        let r = overmind::affect::Relation::stranger();
+        assert_eq!(reply::relation_shift(&r), 0);
+        assert!(reply::relation_shift(&overmind::affect::Relation { hostility: Unit::ONE, ..r }) < -30);
+        assert!(reply::relation_shift(&overmind::affect::Relation { fear: Unit::ONE, ..r }) < -20);
+        assert!(reply::relation_shift(&overmind::affect::Relation { dependency: Unit::ONE, shared: 40, ..r }) > 20);
+    }
+
+    #[test]
+    fn a_hostile_person_refuses_a_request() {
+        let ask = "Can you bring me some wheat?";
+        let mut calm = at_the_counter(1);
+        calm.life.set_affect(true, &mut calm.soc);
+        let said = only(tell_host(&mut calm, ask));
+        println!("calm: {said:?}");
+        assert_ne!(said.plan.utt.act, Act::Refuse, "{said:?}");
+        let mut f = at_the_counter(1);
+        f.life.set_affect(true, &mut f.soc);
+        feud(&mut f, 3);
+        let said = only(tell_host(&mut f, ask));
+        println!("hostile: {said:?}");
+        assert_eq!(said.plan.utt.act, Act::Refuse, "{said:?}");
+        assert_eq!(said.plan.register, Register::Curt, "{said:?}");
+        assert!(f.life.chat().counters().refusals >= 1);
+    }
+
+    #[test]
+    fn a_resentful_person_answers_curtly() {
+        let ask = "What is your name?";
+        let mut calm = at_the_counter(1);
+        calm.life.set_affect(true, &mut calm.soc);
+        friendship(&mut calm, 2);
+        let said = only(tell_host(&mut calm, ask));
+        println!("friend: {said:?}");
+        assert_ne!(said.plan.register, Register::Curt, "{said:?}");
+        let mut f = at_the_counter(1);
+        f.life.set_affect(true, &mut f.soc);
+        let (host, visitor) = (f.host, f.visitor);
+        let mut t = f.sim.tension(host);
+        for _ in 0..4 {
+            t = f.soc.feel_social(host, overmind::affect::Social::BrokenPromise, Some(visitor), Unit::from_percent(90), t);
+        }
+        f.sim.set_tension(host, t);
+        cool_down(&mut f);
+        let view = f.soc.relation_view(host, visitor).unwrap();
+        assert!(view.resentment > Unit::from_percent(60), "{view:?}");
+        let said = only(tell_host(&mut f, ask));
+        println!("resentful: {said:?}");
+        assert_eq!(said.plan.register, Register::Curt, "{said:?}");
+        assert!(said.utter.text.len() <= 24 || said.utter.text.len() < only(tell_host(&mut at_the_counter(1), ask)).utter.text.len() + 10);
+        // A high-arousal anger answers shortly too, with no grudge held.
+        let mut h = at_the_counter(1);
+        h.life.set_affect(true, &mut h.soc);
+        let mut fe = overmind::affect::Feelings::rest(&h.soc.people[h.host.index()].temperament);
+        fe.set(overmind::affect::Channel::Anger, Unit::from_percent(80));
+        h.soc.set_feelings(h.host, fe);
+        // The hour's recovery is not due yet: the anger is still there when the host answers.
+        h.life.feel_next = h.sim.now().plus(GameTime::DAY);
+        {
+            let g = Ground { sim: &h.sim, soc: &h.soc, living: None, projects: h.life.projects(), stands: resident_stands(&h.sim), quote: None };
+            assert_eq!(reply::stance(h.host, h.visitor, &g, 0), (false, true), "anger 80 is heated");
+        }
+        let said = only(tell_host(&mut h, ask));
+        assert_eq!(said.plan.register, Register::Curt, "{said:?}");
+    }
+
+    #[test]
+    fn an_unwilling_listener_answers_a_statement_curtly() {
+        // A resident who is not at their own workplace, so unwillingness is not overridden by the counter;
+        // the first of them who hears and answers the statement.
+        let mut tried = 0;
+        for k in 0..16u32 {
+            let mut f = at_the_counter(1);
+            f.life.set_affect(true, &mut f.soc);
+            let (visitor, me) = (f.visitor, PersonId(k));
+            let stands = resident_stands(&f.sim);
+            let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None };
+            let away = me != f.host && stands[me.index()].place.is_some_and(|pl| pl != f.sim.world().people[me.index()].work) && !reply::asleep(&g, me);
+            if !away {
+                continue;
+            }
+            let at = stands[me.index()];
+            f.life.set_visitors(vec![Stand { who: visitor, place: at.place, tile: Pos::new(at.tile.x + 1, at.tile.y) }], 0);
+            let mut fe = overmind::affect::Feelings::rest(&f.soc.people[me.index()].temperament);
+            fe.set(overmind::affect::Channel::Sadness, Unit::ONE);
+            fe.set(overmind::affect::Channel::Shame, Unit::ONE);
+            f.soc.set_feelings(me, fe);
+            f.life.feel_next = f.sim.now().plus(GameTime::DAY);
+            let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: resident_stands(&f.sim), quote: None };
+            let w = reply::willing_toward(me, visitor, &g);
+            assert!((10..25).contains(&w), "unwilling, but not so low as to ignore: {w}");
+            let d = f.say("I am a baker.", Volume::Say, Some(me));
+            if !d.iter().any(|d| d.listener == me && d.reach == Reach::Responding) {
+                continue;
+            }
+            tried += 1;
+            let said: Vec<Spoken> = f.wait(14).into_iter().filter(|s| s.utter.to == Some(visitor)).collect();
+            let said = only(said);
+            println!("{said:?}");
+            assert_eq!(said.plan.utt.act, Act::Accept, "{said:?}");
+            assert_eq!(said.plan.register, Register::Curt, "{said:?}");
+            break;
+        }
+        assert_eq!(tried, 1, "somebody away from their work heard the statement");
+    }
+
+    #[test]
+    fn every_sentence_of_three_gets_its_part() {
+        let mut f = at_the_counter(1);
+        let said = only(tell_host(&mut f, "I need work. I need work. Hello."));
+        println!("{said:?}");
+        let marks = said.utter.text.matches(['.', '?', '!']).count();
+        assert!(marks >= 3, "three sentences, each answered: {said:?}");
+        let greeted = ["Hello", "Hey", "Hi", "Good day", "Good morning", "Welcome", "Greetings"].iter().any(|g| said.utter.text.contains(g));
+        assert!(greeted, "the last sentence, Hello, is answered: {said:?}");
+        assert_eq!(crate::reply::PLAN_CAP, crate::reply::PARTS);
+    }
+
+    #[test]
+    fn a_name_said_in_the_open_is_kept_by_every_hearer() {
+        let mut f = at_the_counter(1);
+        let d = f.say("My name is Ada.", Volume::Say, None);
+        f.wait(14);
+        let understood: Vec<PersonId> = d.iter().filter(|d| matches!(d.reach, Reach::Understood | Reach::Attentive | Reach::Responding)).map(|d| d.listener).collect();
+        let keeps: Vec<PersonId> = (0..f.sim.world().people.len() as u32).map(PersonId).filter(|&p| f.life.chat().given_name(p, f.visitor) == Some("Ada")).collect();
+        assert!(understood.len() >= 2 && understood.contains(&f.host), "the host and a bystander understood it: {understood:?}");
+        assert_eq!(keeps, understood, "everyone who understood it keeps the name, and nobody else");
+    }
+
+    #[test]
+    fn a_closing_farewell_uses_the_name() {
+        let mut f = at_the_counter(1);
+        only(tell_host(&mut f, "My name is Ada."));
+        f.wait(60);
+        let said = only(tell_host(&mut f, "Thank you. Goodbye."));
+        println!("{said:?}");
+        assert!(said.utter.text.contains("Ada"), "{said:?}");
+        assert!(said.utter.text.trim_end().ends_with('.') || said.utter.text.trim_end().ends_with('!'), "{said:?}");
     }
 }

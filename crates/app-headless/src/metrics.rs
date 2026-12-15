@@ -312,6 +312,8 @@ pub fn report(town: &crate::Town, stage: Option<&crate::chat_script::Stage>) {
     if town.life.speech_mode() == town::organic::SpeechMode::Organic {
         let t = town.life.chat().motives().tally();
         println!("speech-metrics organic_lines={} with_motive={} motive_share_pm={} silent={} deferred={} refused={}", t.lines, t.motived, pm(u64::from(t.motived), u64::from(t.lines)), t.silent, t.deferred, t.refused);
+        let c = town.life.chat().counters();
+        println!("speech-metrics replies={} refusals={} curt={} cut_in={}", c.replies, c.refusals, c.curt, c.cut_in);
         // The share by what the candidate was; lines that came by the reply path have no candidate.
         let said: u32 = t.by_class.iter().sum();
         let mut kinds: Vec<String> = town::motive::Class::ALL.iter().map(|c| format!("{}:{}", c.word(), pm(u64::from(t.by_class[*c as usize]), u64::from(t.lines)))).collect();

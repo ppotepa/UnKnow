@@ -220,6 +220,14 @@ impl Society {
         Some(self.affect.as_ref()?.view(&self.minds, me, other))
     }
 
+    /// Tells the affect store the game time, which dates the events that come without one.
+    /// Does nothing while the affect model is off.
+    pub fn set_clock(&mut self, now: kernel::GameTime) {
+        if let Some(a) = self.affect.as_mut() {
+            a.set_clock(now);
+        }
+    }
+
     /// Replaces a person's feelings, as a controlled change.
     pub fn set_feelings(&mut self, who: PersonId, f: affect::Feelings) {
         if let Some(slot) = self.affect.as_mut().and_then(|a| a.feelings.get_mut(who.index())) {
@@ -247,12 +255,14 @@ impl Society {
         if let Some(f) = store.feelings.get_mut(who.index()) {
             f.recover(minutes, &p.temperament);
         }
+        store.recover_relations(who, minutes);
     }
 
-    /// True when a person's feelings are not at the rest of their temperament.
+    /// True when a person's feelings are not at the rest of their temperament, or the fear,
+    /// hostility or dependency they hold toward someone has not faded.
     pub fn stirred(&self, who: PersonId) -> bool {
         match (self.affect.as_ref().and_then(|a| a.feelings.get(who.index())), self.people.get(who.index())) {
-            (Some(f), Some(p)) => *f != affect::Feelings::rest(&p.temperament),
+            (Some(f), Some(p)) => *f != affect::Feelings::rest(&p.temperament) || self.affect.as_ref().is_some_and(|a| a.relations_stirred(who)),
             _ => false,
         }
     }
@@ -392,6 +402,9 @@ impl Society {
         let roll = draw(m.seed, stream::TALK, mv.actor.0 as u64, mv.target.0 as u64, salt) as u16;
         let outcome = contest(weight, roll, speaker.attribute(Attribute::Fortune));
 
+        if let Some(store) = self.affect.as_mut() {
+            store.set_clock(m.now);
+        }
         if self.affect.is_some() {
             self.feel_move(&mv, standing.contradicts, reading.honest, &earshot, m);
         }

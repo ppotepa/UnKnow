@@ -4,11 +4,12 @@
 //! proposed here; the chat applies it through the ledger or the handling rules
 //! when the reply is spoken. See docs/overmind.md, wave 5.
 
-use kernel::{GameTime, PersonId, PlaceId};
+use kernel::{Fx, GameTime, PersonId, PlaceId, Unit};
 use know::context::{Context, RefKind};
 use lingua::english::{
     Act, Analysis, Arg, Certainty, Concept, Content, Det, Reading, Register, SpeechPlan, Time, Utterance, Wh,
 };
+use overmind::affect::Relation;
 use overmind::ask;
 use world::items::Item;
 use world::things::{Kind, Owner, ThingId};
@@ -177,8 +178,120 @@ pub fn willing(me: PersonId, g: &Ground) -> u8 {
     g.soc.willing_to_talk(me, g.sim.tension(me)).unwrap_or(60)
 }
 
+/// Willingness points per 100 points of liking: a liked asker is easier to talk to, a disliked one harder.
+pub const WILL_LIKING: i32 = 20;
+/// Points per 100 of dependency on the asker (food, work or coin): one does not turn away a supplier.
+pub const WILL_DEPENDENCY: i32 = 15;
+/// The most points shared events add, reached at `SHARED_FULL` events lived together.
+pub const WILL_SHARED: i32 = 10;
+/// Shared events at which `WILL_SHARED` is whole.
+pub const SHARED_FULL: i32 = 20;
+/// Points taken per 100 of fear of the asker: one afraid of someone avoids them.
+pub const WILL_FEAR: i32 = 25;
+/// Points taken per 100 of hostility toward the asker.
+pub const WILL_HOSTILITY: i32 = 40;
+/// Points taken per 100 of resentment toward the asker.
+pub const WILL_RESENTMENT: i32 = 30;
+
+fn percent(u: Unit) -> i32 {
+    u.0 as i32 * 100 / 65_535
+}
+
+fn points(f: Fx) -> i32 {
+    f.0 * 100 / 65_536
+}
+
+/// What the relation adds to or takes from willingness to talk to its other (overmind.md 7.1).
+pub fn relation_shift(r: &Relation) -> i32 {
+    points(r.liking) * WILL_LIKING / 100 + percent(r.dependency) * WILL_DEPENDENCY / 100
+        + i32::from(r.shared).min(SHARED_FULL) * WILL_SHARED / SHARED_FULL
+        - percent(r.fear) * WILL_FEAR / 100
+        - percent(r.hostility) * WILL_HOSTILITY / 100
+        - percent(r.resentment) * WILL_RESENTMENT / 100
+}
+
+/// How ready `me` is to talk to `asker`, 0 to 100: the willingness of the moment moved by what
+/// `me` holds toward `asker` (`relation_shift`). As `willing` while the affect model is off.
+pub fn willing_toward(me: PersonId, asker: PersonId, g: &Ground) -> u8 {
+    let base = i32::from(willing(me, g));
+    match g.soc.relation_view(me, asker) {
+        Some(r) => (base + relation_shift(&r)).clamp(0, 100) as u8,
+        None => base as u8,
+    }
+}
+
+/// Resentment (percent) from which `me` bears a grudge against the asker.
+pub const GRUDGE_RESENTMENT: i32 = 60;
+/// Hostility (percent) from which `me` bears a grudge against the asker.
+pub const GRUDGE_HOSTILITY: i32 = 50;
+/// Suspicion of the asker (0 to 100, `Trade::suspicion`) from which `me` bears a grudge.
+pub const GRUDGE_SUSPICION: i32 = 60;
+/// Anger or fear (percent) from which `me` is heated and answers shortly.
+pub const HEATED_AT: u8 = 60;
+
+/// Whether `me` bears a grudge against `asker` (a request is refused, a question answered curtly)
+/// and whether `me` is heated by anger or fear (an answer is short).
+pub fn stance(me: PersonId, asker: PersonId, g: &Ground, suspicion: i32) -> (bool, bool) {
+    let grudge = suspicion >= GRUDGE_SUSPICION
+        || g.soc.relation_view(me, asker).is_some_and(|r| percent(r.resentment) >= GRUDGE_RESENTMENT || percent(r.hostility) >= GRUDGE_HOSTILITY);
+    let heated = g.soc.affect_of(me, g.sim.tension(me)).is_some_and(|a| a.percent(overmind::affect::Channel::Anger) >= HEATED_AT || a.percent(overmind::affect::Channel::Fear) >= HEATED_AT);
+    (grudge, heated)
+}
+
+/// Patience points per 100 of liking and of obligation to the asker.
+pub const PATIENCE_LIKING: i32 = 15;
+pub const PATIENCE_OBLIGATION: i32 = 15;
+/// Patience points lost per 100 of hostility, of resentment and of fear.
+pub const PATIENCE_HOSTILITY: i32 = 30;
+pub const PATIENCE_RESENTMENT: i32 = 25;
+pub const PATIENCE_FEAR: i32 = 10;
+/// Seconds of delay added per 100 of fear: one who fears postpones the answer.
+pub const FEAR_DELAY_SECS: i32 = 4;
+/// The most seconds patience moves a delay either way: the patient wait for the end of a line.
+pub const PATIENCE_SECS: i32 = 2;
+/// A line of at least this many words is long enough to be cut into.
+pub const LONG_LINE: usize = 6;
+/// Below this readiness (0 to 100) to cut in, a listener cuts into a long line.
+pub const CUT_IN_BELOW: i32 = 45;
+/// Interruption readiness points lost per 100 of hostility and of resentment, and gained per 100 of fear.
+pub const CUT_HOSTILITY: i32 = 20;
+pub const CUT_RESENTMENT: i32 = 15;
+pub const CUT_FEAR: i32 = 30;
+
+/// How `me` paces an answer to `asker`'s line: seconds more or less before it, and whether `me`
+/// cuts into the line before it is done.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Pace {
+    pub delay: i32,
+    pub cut_in: bool,
+}
+
+/// How patient `me` is with `asker`, 0 to 100 (steady at 70 with affect off).
+pub fn patience_toward(me: PersonId, asker: PersonId, g: &Ground) -> i32 {
+    let base = g.soc.patience(me, g.sim.tension(me)).map_or(70, i32::from);
+    let Some(r) = g.soc.relation_view(me, asker) else { return base };
+    (base + points(r.liking) * PATIENCE_LIKING / 100 + points(r.obligation) * PATIENCE_OBLIGATION / 100
+        - percent(r.hostility) * PATIENCE_HOSTILITY / 100
+        - percent(r.resentment) * PATIENCE_RESENTMENT / 100
+        - percent(r.fear) * PATIENCE_FEAR / 100)
+        .clamp(0, 100)
+}
+
+/// The pace of `me`'s answer to a line of `words` words from `asker` (overmind.md 7.1): a patient
+/// listener waits out the line, an impatient one answers at once, one who fears postpones, and
+/// one who is ready to cut in (anger, frustration, hostility, resentment) does so on a long line.
+pub fn pace(me: PersonId, asker: PersonId, g: &Ground, words: usize) -> Pace {
+    let Some(a) = g.soc.affect_of(me, g.sim.tension(me)) else { return Pace { delay: 0, cut_in: false } };
+    let r = g.soc.relation_view(me, asker).unwrap_or_else(Relation::stranger);
+    let patience = patience_toward(me, asker, g);
+    let delay = (patience - 50) * PATIENCE_SECS / 50 + percent(r.fear) * FEAR_DELAY_SECS / 100;
+    let ready = i32::from(a.interrupt_threshold()) - percent(r.hostility) * CUT_HOSTILITY / 100 - percent(r.resentment) * CUT_RESENTMENT / 100
+        + percent(r.fear) * CUT_FEAR / 100;
+    Pace { delay, cut_in: words >= LONG_LINE && ready < CUT_IN_BELOW }
+}
+
 fn register_for(me: PersonId, asker: PersonId, g: &Ground) -> Register {
-    let w = willing(me, g);
+    let w = willing_toward(me, asker, g);
     let r = g.soc.minds.relation(me, asker);
     let base = base_register(w, r.familiarity, r.liking);
     g.projects.norms().tune_register(me, base, w, r.familiarity)
@@ -324,6 +437,11 @@ fn needs_tool(me: PersonId, kind: Kind, g: &Ground) -> bool {
 /// How many sentences of one line a turn answers.
 pub const PARTS: usize = 3;
 
+/// The most plans a turn holds, as many as the realizer words (`lingua::english::realize_many` takes
+/// three): every answered sentence keeps its main plan, and the extra plans of a part (a next step
+/// after an acknowledgement) fill what is left up to this many, earlier parts first.
+pub const PLAN_CAP: usize = 3;
+
 /// Answers a line `me` understood (or did not), as a turn of one plan or more, an optional deed
 /// and a latency in game seconds. `ctx.owner` is the asker. `None` is silence.
 /// `bias` is what the net adds to the willingness (zero without one).
@@ -333,22 +451,35 @@ pub const PARTS: usize = 3;
 /// over. An understood statement from the player is met with a reaction, never with silence.
 pub fn respond(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
     if tr.organic && heard.sentences.len() >= 2 {
-        let mut turn = Turn { plans: Vec::new(), main: 0, deed: None, latency: 0 };
-        let mut carries = None;
+        let mut parts: Vec<Turn> = Vec::new();
         for r in heard.sentences.iter().take(PARTS) {
             let Some(part) = reply_to(me, heard, Some(r), false, ctx, g, now, bias, tr) else { continue };
             // One deed to a turn: a part that would do a second thing is left unsaid.
-            if part.deed.is_some() && turn.deed.is_some() {
+            if part.deed.is_some() && parts.iter().any(|p| p.deed.is_some()) {
                 continue;
             }
+            parts.push(part);
+        }
+        // Every sentence answered keeps its main plan; the extra plans of a part (a next step after
+        // an acknowledgement) are dropped, last first, when the turn would pass `PLAN_CAP`.
+        let mut spare = PLAN_CAP.saturating_sub(parts.len());
+        let mut turn = Turn { plans: Vec::new(), main: 0, deed: None, latency: 0 };
+        let mut carries = None;
+        for part in parts {
             if part.deed.is_some() {
                 carries = Some(turn.plans.len() + part.main);
-                turn.deed = part.deed;
+                turn.deed = part.deed.clone();
             }
             turn.latency = turn.latency.max(part.latency);
-            turn.plans.extend(part.plans);
+            for (i, p) in part.plans.into_iter().enumerate() {
+                if i <= part.main {
+                    turn.plans.push(p);
+                } else if spare > 0 {
+                    spare -= 1;
+                    turn.plans.push(p);
+                }
+            }
         }
-        turn.plans.truncate(PARTS);
         turn.main = carries.filter(|&i| i < turn.plans.len()).or_else(|| turn.plans.iter().position(|p| p.utt.act != Act::Greet)).unwrap_or(0);
         return (!turn.plans.is_empty()).then_some(turn);
     }
@@ -371,10 +502,12 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
     if !clear || unknown || asker.index() < g.sim.bodies().len() {
         return None;
     }
-    let w = (i16::from(willing(me, g)) + i16::from(bias) - tr.suspicion.clamp(0, 100) as i16 / 2).clamp(0, 100) as u8;
+    let w = (i16::from(willing_toward(me, asker, g)) + i16::from(bias) - tr.suspicion.clamp(0, 100) as i16 / 2).clamp(0, 100) as u8;
     let keeper = workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
-    if w < 25 && !keeper {
-        return None;
+    let (grudge, heated) = stance(me, asker, g, tr.suspicion);
+    // Never silence for an understood statement: one unwilling, with a grudge or heated, answers curtly.
+    if (w < 25 && !keeper) || grudge || heated {
+        return Some(Turn::one(plan(Act::Accept, None, Certainty::Sure, Register::Curt), None, 2 + slowness(me, g)));
     }
     let reg = cooler(register_for(me, asker, g), tr.suspicion);
     Some(react(me, asker, r.utt.content.as_ref(), ctx, g, reg, 2 + slowness(me, g), tr))
@@ -394,8 +527,10 @@ fn respond_one(
 ) -> Option<(SpeechPlan, Option<Deed>, u32)> {
     let asker = ctx.owner.filter(|&a| a != me)?;
     let wary = tr.suspicion.clamp(0, 100) as i16;
-    let w = (i16::from(willing(me, g)) + i16::from(bias) - wary / 2).clamp(0, 100) as u8;
-    let reg = cooler(register_for(me, asker, g), tr.suspicion);
+    let w = (i16::from(willing_toward(me, asker, g)) + i16::from(bias) - wary / 2).clamp(0, 100) as u8;
+    let (grudge, heated) = stance(me, asker, g, tr.suspicion);
+    // A grudge or a high-arousal anger or fear makes the answer short (register Curt).
+    let reg = if grudge || heated { Register::Curt } else { cooler(register_for(me, asker, g), tr.suspicion) };
     let slow = slowness(me, g);
     let today = now.day() as u32;
     let rel = g.soc.minds.relation(me, asker);
@@ -420,6 +555,9 @@ fn respond_one(
     let sure = |act, content| plan(act, content, Certainty::Sure, reg);
     let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
     match utt.act {
+        // A grudge refuses what is asked or offered, outright and curtly. The refusal is an answer: a keeper at
+        // the counter who bears a grudge still says it to the face of the one who stands there.
+        Act::Request | Act::Offer | Act::Propose if grudge => Some((plan(Act::Refuse, None, Certainty::Sure, Register::Curt), None, 2 + slow)),
         Act::Greet => {
             if w < 25 {
                 return None;

@@ -154,7 +154,7 @@ What is recorded (3S9): for each speech decision, the context's fingerprint and 
 
 ### 7.2 The relation between two people: fear, hostility, dependency, shared events, last meeting (packet 2S6, specified 2026-12-15)
 
-The relation one person holds toward another (`overmind::affect::Relation`) gains five parts. Each moves only on its own events and has its own decay. Nothing reads them yet (packet 2S2 wires the relation into speech), so no decision, line or digest changes.
+The relation one person holds toward another (`overmind::affect::Relation`) gains five parts. Each moves only on its own events and has its own decay. Since packet 2S2 (below) they are stored, saved, hashed and read by speech.
 
 | Part | Moves on (percent of the change, before damping and temperament) | Half-life |
 |---|---|---|
@@ -169,6 +169,16 @@ Rules:
 * The new changes use the same scaling as the older relation parts: the intensity of the event, the damping of old bonds, the gain by temperament, and the resentment already held.
 * `Relation::recover(minutes)` moves fear, hostility and dependency toward zero, each by its half-life, never past zero; a remainder under 64 of 65,535 snaps to zero, as the channels do.
 * The new parts are in no digest, save or decision. `Relation::digest` hashes the parts it hashed before, and `AffectStore` saves only the older four side fields. The running town does not keep the new parts yet: `view` reads them as zero, and the social reading passes no minute (`social_appraisal` dates an event at 0), so no meeting is dated in play until a later packet gives the side store and the event clock these parts.
+
+### 7.3 The relation in speech (packets 2S2 and 2S3, 2026-12-15)
+
+**Stored.** `AffectStore` keeps all parts per pair; the relation's digest hashes them; the save format is version 2 (a leading marker `0xFFFFFF02`), and a version 1 save loads with the new parts at rest. Social events are dated by a clock the store holds, set by `apply` and by kept exchanges.
+
+**Willingness** (`town::reply`, 0 to 100, per 100 points of a part): liking +20, dependency +15, shared events +10 (full at 20 events); fear -25, hostility -40, resentment -30. **Patience**: liking and obligation +15 each; hostility -30, resentment -25, fear -10; it moves the delay before an answer by up to 2 seconds either way, and fear adds up to 4 seconds. **Cutting in** on a line of six words or more when readiness is under 45; hostility lowers readiness by 20, resentment by 15, fear raises it by 30. An addressed person ignores the speaker only when their own willingness is under 10.
+
+**Refusing and curtness.** A grudge is resentment 60 or more, hostility 50 or more, or suspicion 60 or more; heat is anger or fear 60 or more. A grudge refuses a request, an offer or a proposal with a curt refusal, a keeper's included. A grudge or heat makes every answer curt. An unwilling or heated listener answers an understood statement with a curt acknowledgement, never with silence.
+
+**What it changed.** Seeds 1 to 5, 30 days: talks 46.6 a day, quarrels 7.2 and mood 33.9 % as before; curt answers 22 to 50; refusals 25 as before. With events staged on seed 1, a feuding pair spoke 18 lines and a pair of friends 63 (both about 65 unstaged). **Found:** the town on its own never raises fear, hostility or dependency: no insult, attack, theft or provision event happens there, and the quarrels of `happen.rs` do not reach the relation. Feeding them, with the clock set every hour, is the next step of lane S.
 
 ## 8. Memory
 

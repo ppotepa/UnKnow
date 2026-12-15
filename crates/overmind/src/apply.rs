@@ -165,6 +165,9 @@ fn may_state(minds: &Minds, s: &Situation, from: PersonId, claim: &Frame) -> boo
 
 /// Carries out a decision made by `s.me` facing `s`. Returns every operation with how it fared, in order.
 pub fn apply(ops: &[Op], s: &Situation, book: &mut Book, now: GameTime) -> Vec<Done> {
+    if let Some(store) = book.affect.as_deref_mut() {
+        store.set_clock(now);
+    }
     let people = book.tension.len();
     let real = |p: PersonId| p.index() < people;
     let me = s.me;

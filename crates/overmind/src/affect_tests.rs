@@ -135,14 +135,14 @@ fn last_met_is_set_on_meeting() {
 }
 
 #[test]
-fn new_parts_change_no_digest() {
+fn new_parts_are_in_the_digest() {
     let rest = Relation::stranger();
     let met = act(Social::Attack, 700, &act(Social::Provision, 100, &rest));
     assert!(met.fear > Unit::ZERO && met.dependency > Unit::ZERO && met.shared == 2 && met.last_met == 700);
-    // The digest holds the parts it held before 2S6, and nothing else.
+    // Since 2S2 the digest holds every part, the 2S6 ones included (re-recorded for 2S2/2S3: relations shape speech).
     let old_only = Relation { fear: Unit::ZERO, hostility: Unit::ZERO, dependency: Unit::ZERO, shared: 0, last_met: 0, ..met };
     assert_ne!(met, old_only);
-    assert_eq!(hash_of(&met), hash_of(&old_only), "the 2S6 parts are not in the digest");
+    assert_ne!(hash_of(&met), hash_of(&old_only), "the 2S6 parts are in the digest");
     // The older parts of a delta do not depend on the minute of the event.
     let a = social_appraisal(Social::Insult, Some(PersonId(2)), Unit::ONE);
     let (da, ra) = appraise(&a, Some(&rest), &temper());
