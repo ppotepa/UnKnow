@@ -11,15 +11,10 @@ use present::tiles::{self, TileArt};
 use present::ui;
 use world::{Activity, Expression, Look, Pos, Tile};
 
-/// Which of the four neighbours of a fence tile are fences too, as `tiles::NORTH` and the others.
+/// Which of the four neighbours of a fence tile are fences too: the neighbour rule of `world::joint`,
+/// the same one the studio's fence sheets are drawn from.
 fn fence_mask(map: &world::Map, x: i32, y: i32) -> u8 {
-    let mut mask = 0;
-    for (dx, dy, bit) in [(0, -1, tiles::NORTH), (1, 0, tiles::EAST), (0, 1, tiles::SOUTH), (-1, 0, tiles::WEST)] {
-        if map.get(Pos::new(x + dx, y + dy)) == Tile::Fence {
-            mask |= bit;
-        }
-    }
-    mask
+    world::joint::mask_at(map, Pos::new(x, y), |t| t == Tile::Fence)
 }
 
 fn art(tile: Tile) -> TileArt {
@@ -869,6 +864,39 @@ pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
 mod tests {
     use super::*;
     use platform::Frame;
+    use world::joint::{self, Joint};
+
+    #[test]
+    fn the_live_fence_uses_the_shared_rule() {
+        // Every neighbourhood of a fence: a fence in the middle, each of the 16 patterns of its sides.
+        let mut map = world::Map::new(3, Tile::Grass);
+        for m in joint::MASKS {
+            map.set(Pos::new(1, 1), Tile::Fence);
+            for (dx, dy, bit) in joint::SIDES {
+                map.set(Pos::new(1 + dx, 1 + dy), if m & bit != 0 { Tile::Fence } else { Tile::Grass });
+            }
+            assert_eq!(fence_mask(&map, 1, 1), m, "mask {m}");
+            assert_eq!(Joint::of(fence_mask(&map, 1, 1)), Joint::of(m), "shape of mask {m}");
+        }
+        // The fences of a sample town: every one reads the same mask as the rule, and the town has
+        // more than one shape of fence, so the check is not trivially one case.
+        let params = world::Params { seed: 1, size: 44, people: 16, scenario: world::Scenario::Town };
+        let g = Game::start(&params, 32, crate::journal::Journal::off());
+        let map = &g.sim.world().map;
+        let mut shapes = std::collections::BTreeSet::new();
+        for y in 0..map.size() {
+            for x in 0..map.size() {
+                let p = Pos::new(x, y);
+                if map.get(p) != Tile::Fence {
+                    continue;
+                }
+                let mask = fence_mask(map, x, y);
+                assert_eq!(mask, joint::mask_at(map, p, |t| t == Tile::Fence), "fence at {x},{y}");
+                shapes.insert(mask);
+            }
+        }
+        assert!(shapes.len() >= 4, "the sample town shows {} fence masks", shapes.len());
+    }
 
     #[test]
     fn a_sign_grows_holds_and_shrinks_away() {
