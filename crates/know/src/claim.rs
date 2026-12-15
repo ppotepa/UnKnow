@@ -598,3 +598,93 @@ impl crate::Minds {
         held.covers(f) && self.kinds_agree(&Claim::from_frame(held), &Claim::from_frame(f))
     }
 }
+
+// Claims made without a frame in the caller's hands: the builders the tests of the five crates use
+// (docs/lingua.md 13.9, step 4L1h1). The deeds, feelings, incidents and debts come from the
+// message builders of `world::social`; the edits of a claim's mode are the frame's own edits, made
+// here, where the view is.
+impl Claim {
+    /// The claim of a message a `world::social` builder made.
+    pub fn of(m: &Message) -> Claim {
+        Claim::try_from_message(m).expect("a builder's message is one a frame holds")
+    }
+
+    /// The empty event of a verb: no one, nothing, nowhere, no time; a fact.
+    pub fn event(verb: Verb) -> Claim {
+        Claim::from_frame(&Frame::new(verb))
+    }
+
+    /// The claim after an edit of its frame: a role set, a place or time given, a mode changed.
+    /// For tests and the doors; a message edit (`lingua::mcl::edit`) is the way where it can say it.
+    pub fn edited(&self, f: impl FnOnce(Frame) -> Frame) -> Claim {
+        Claim::from_frame(&f(self.view))
+    }
+
+    /// This claim denied.
+    pub fn not(&self) -> Claim {
+        self.edited(|f| f.mode(Mode::Not))
+    }
+
+    /// This claim as a doubt.
+    pub fn maybe(&self) -> Claim {
+        self.edited(|f| f.mode(Mode::Maybe))
+    }
+
+    /// This claim as a plain fact (what was asked or denied is stated).
+    pub fn fact(&self) -> Claim {
+        self.edited(|f| f.mode(Mode::Fact))
+    }
+
+    /// The question whether it is so.
+    pub fn asks_if(&self) -> Claim {
+        self.edited(|f| f.mode(Mode::AsksIf))
+    }
+
+    /// The question of one role.
+    pub fn asks(&self, role: Role) -> Claim {
+        self.edited(|f| f.mode(Mode::Asks(role)))
+    }
+
+    /// This claim as the wish of a holder.
+    pub fn wanted_by(&self, holder: Ref) -> Claim {
+        self.edited(|f| f.mode(Mode::Wants(holder)))
+    }
+
+    /// The text of the view, one line of ids (`Frame::spell`); the pins print it.
+    pub fn spell_view(&self) -> String {
+        self.view.spell()
+    }
+}
+
+/// The builders of `world::social` as claims.
+pub mod build {
+    use super::Claim;
+    use kernel::{PersonId, PlaceId};
+    use world::social;
+    use world::{Feeling, Ref, Thing, Verb};
+
+    /// A deed of a person: `verb` done by `who` to `to`, with a thing, at a place on a day.
+    pub fn deed(verb: Verb, who: PersonId, to: Ref, thing: Thing, place: PlaceId, day: u32) -> Claim {
+        Claim::of(&social::deed_message(verb, who, to, thing, place, day))
+    }
+
+    /// `who` feels a feeling toward another person.
+    pub fn feels(who: PersonId, feeling: Feeling, toward: PersonId) -> Claim {
+        Claim::of(&social::feels_message(who, feeling, toward))
+    }
+
+    /// The question "how does `who` feel about `toward`?".
+    pub fn asks_feeling(who: PersonId, toward: PersonId) -> Claim {
+        Claim::of(&social::asks_feeling_message(who, toward))
+    }
+
+    /// `who` owes `to` a sum of coins.
+    pub fn owes(who: PersonId, to: PersonId, coins: u16) -> Claim {
+        Claim::of(&social::owes_message(who, to, coins))
+    }
+
+    /// An incident of a code at a place on a day.
+    pub fn incident(what: u8, place: PlaceId, day: u32) -> Claim {
+        Claim::of(&social::incident_message(what, place, day))
+    }
+}

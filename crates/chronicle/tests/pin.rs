@@ -11,8 +11,8 @@ use golden::check;
 use kernel::{draw_below, stream, EventId, GameTime, Hash64, PersonId, PlaceId};
 use know::claim::Claim;
 use std::collections::BTreeMap;
-use world::social::{deed, feels};
-use world::{Feeling, Frame, Mode, Ref, Thing, Verb};
+use know::claim::build::{deed, feels, incident};
+use world::{Feeling, Ref, Thing, Verb};
 
 const TAG: u64 = 0x4348_5250;
 
@@ -166,15 +166,15 @@ fn pick(seed: u64, a: u64, b: u64, n: u32) -> u32 {
 }
 
 /// A frame of a small set that mixes verbs, modes and people.
-fn frame(k: u32) -> Frame {
+fn frame(k: u32) -> Claim {
     let p = |n: u32| PersonId(n % 5);
     match k % 6 {
         0 => deed(Verb::Steal, p(k), Ref::Person(p(k / 6 + 1)), Thing::Coins((k % 4) as u16 + 1), PlaceId(k % 3), 4),
         1 => deed(Verb::Attack, p(k), Ref::Person(p(k + 2)), Thing::None, PlaceId(k % 3), 5),
         2 => feels(p(k), Feeling::Trust, p(k + 1)),
-        3 => deed(Verb::Insult, p(k), Ref::Person(p(k + 3)), Thing::None, PlaceId(1), 6).mode(Mode::Not),
-        4 => world::social::incident((k % 4) as u8, PlaceId(k % 3), k % 5),
-        _ => deed(Verb::Steal, p(k), Ref::Person(p(k + 1)), Thing::None, PlaceId(2), 7).mode(Mode::Maybe),
+        3 => deed(Verb::Insult, p(k), Ref::Person(p(k + 3)), Thing::None, PlaceId(1), 6).not(),
+        4 => incident((k % 4) as u8, PlaceId(k % 3), k % 5),
+        _ => deed(Verb::Steal, p(k), Ref::Person(p(k + 1)), Thing::None, PlaceId(2), 7).maybe(),
     }
 }
 
@@ -182,23 +182,23 @@ fn frame(k: u32) -> Frame {
 fn sources_and_the_retained_lines_against_a_reference() {
     let mut lines = Vec::new();
     let mut c = Chronicle::new();
-    let mut reference: BTreeMap<(PersonId, Frame), EventId> = BTreeMap::new();
+    let mut reference: BTreeMap<(PersonId, Claim), EventId> = BTreeMap::new();
     let mut next = 0u32;
     for i in 0..400u64 {
         let who = PersonId(pick(1, i, 1, 5));
         let f = frame(pick(1, i, 2, 40));
-        let fc = Claim::from_frame(&f);
+        let fc = f.clone();
         let was = c.source(who, &fc);
-        assert_eq!(was, reference.get(&(who, f)).copied(), "call {i}: the source before");
+        assert_eq!(was, reference.get(&(who, f.clone())).copied(), "call {i}: the source before");
         let event = EventId(pick(1, i, 3, 1000));
         let kept = c.source(who, &fc).is_some();
         c.set_source(who, &fc, event);
-        reference.entry((who, f)).or_insert(event);
+        reference.entry((who, f.clone())).or_insert(event);
         let now = c.source(who, &fc);
-        assert_eq!(now, reference.get(&(who, f)).copied(), "call {i}: the source after");
+        assert_eq!(now, reference.get(&(who, f.clone())).copied(), "call {i}: the source after");
         let other = frame(pick(1, i, 4, 40));
-        let looked = c.source(PersonId(pick(1, i, 5, 5)), &Claim::from_frame(&other)).map(|e| e.0);
-        let mut line = format!("#{i} {} {} before {:?} set {} kept {kept} after {:?} other {:?}", who.0, f.spell(), was.map(|e| e.0), event.0, now.map(|e| e.0), looked);
+        let looked = c.source(PersonId(pick(1, i, 5, 5)), &other).map(|e| e.0);
+        let mut line = format!("#{i} {} {} before {:?} set {} kept {kept} after {:?} other {:?}", who.0, f.spell_view(), was.map(|e| e.0), event.0, now.map(|e| e.0), looked);
         // Lines go in as events, and are released in blocks.
         if i % 7 == 0 {
             let id = c.push(if i % 2 == 0 { Kind::World } else { Kind::Go }, at(i / 50, i % 24, 0, 0), (i % 3 == 0).then_some(PlaceId(i as u32 % 4)), &format!("n{i}"), &[]);
@@ -211,7 +211,7 @@ fn sources_and_the_retained_lines_against_a_reference() {
             line.push_str(&format!(" discard_through {upto} len {} from0 {} from{upto} {}", c.len(), c.lines_from(0).len(), c.lines_from(upto).len()));
             // Sources survive a discard.
             for (k, v) in reference.iter().step_by(11) {
-                assert_eq!(c.source(k.0, &Claim::from_frame(&k.1)), Some(*v));
+                assert_eq!(c.source(k.0, &k.1), Some(*v));
             }
         }
         lines.push(line);
