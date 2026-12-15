@@ -59,15 +59,9 @@ fn put_ref(key: &mut [u8; KEY], at: &mut usize, r: Ref) {
     put(key, at, tag, p, 4);
 }
 
-/// The key of a message: what the frame it reads as would sort by. A message no frame reads as
-/// (it cannot come from `try_from_message`; `from_frame` makes one for a question about a role the
-/// verb does not take) sorts after every other, by its bytes.
-fn order_key(read: &Result<Frame, Vec<&'static str>>) -> [u8; KEY] {
+/// The order key: what the claim's frame sorts by, as bytes.
+fn order_key(f: &Frame) -> [u8; KEY] {
     let mut key = [0u8; KEY];
-    let Ok(f) = read else {
-        key[0] = 1;
-        return key;
-    };
     let mut at = 1;
     key[at] = f.verb as u8;
     at += 1;
@@ -149,18 +143,19 @@ impl Claim {
         let msg = from_frame(f);
         let read = to_frame(&msg);
         let exact = read == Ok(*f);
-        Claim::build(msg, *f, exact, &read)
+        Claim::build(msg, *f, exact)
     }
 
     /// Every claim is made here: the message's bytes and the order key are taken once.
-    fn build(msg: Message, view: Frame, exact: bool, read: &Result<Frame, Vec<&'static str>>) -> Claim {
+    fn build(msg: Message, view: Frame, exact: bool) -> Claim {
         let canon = msg.to_bytes().into_boxed_slice();
-        Claim { msg, view, exact, canon, key: order_key(read) }
+        // The key is the view's, not what the message reads as: an inexact claim (a question
+        // naming the role it asks) sorts as its frame did, not as the frame with that role empty.
+        Claim { msg, view, exact, canon, key: order_key(&view) }
     }
 
     fn of_message(msg: Message, view: Frame) -> Claim {
-        let read = Ok(view);
-        Claim::build(msg, view, true, &read)
+        Claim::build(msg, view, true)
     }
 
     /// The claim of a message, only when a frame can hold it; else the reasons `to_frame` gives
@@ -281,7 +276,9 @@ impl Claim {
 
 impl PartialEq for Claim {
     fn eq(&self, o: &Claim) -> bool {
-        self.canon == o.canon
+        // The key is part of equality so that equal claims compare Equal: two frames that share one
+        // message (an inexact question) stay two claims, as they were, and Hash (canon only) agrees.
+        self.canon == o.canon && self.key == o.key
     }
 }
 

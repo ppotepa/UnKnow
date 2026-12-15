@@ -142,12 +142,11 @@ fn how_the_messages_order_differs_from_the_frames() {
 /// (pairs of frames with one message, pairs that change places by text, by bytes).
 const PINNED: (usize, u64, u64) = (3889, 692_222, 605_116);
 
-/// Step 4L1a: `Claim`'s order is a key of its message that reproduces the frame's order. Over the
-/// whole set, every pair of frames sorts as the frame sorts it, except the pairs that make one
-/// message (a question about a role the frame also fills): those are equal claims, so they sort
-/// together. The pairs that invert are those with a claim that is not exact (a question that
-/// names a role it also fills: the message holds `asked` where the frame held the value, so it
-/// reads as the frame with that role empty); none has two exact claims. Pinned with the kinds.
+/// Step 4L1a (and its fix): `Claim`'s order is a key of the frame it holds (the view), so every
+/// pair of frames sorts as the frame sorts it, inexact claims included (a question that names a role
+/// it also fills: its message reads as the frame with that role empty, which the first key used and
+/// which inverted 187,749 pairs and changed a choice of the overmind). Two frames that share one
+/// message are still two claims (equality takes the key too), so equal order is equal claim.
 #[test]
 fn claims_sort_as_the_frames_do() {
     let frames = set::all_frames();
@@ -190,4 +189,4 @@ fn claims_sort_as_the_frames_do() {
 }
 
 /// (pairs that sort as the frame or tie, pairs inverted).
-const PINNED_CLAIMS: (u64, u64) = (25_163_011, 187_749);
+const PINNED_CLAIMS: (u64, u64) = (25_350_760, 0);
