@@ -2137,6 +2137,8 @@ impl Life {
         let id = self.chat.fresh_id();
         self.chat.motives_mut().note_surface(who, &text, now);
         let u = Utter { id, speaker: who, from: *me, text, volume: Volume::Say, to };
+        #[cfg(test)]
+        crate::pin_said::self_started(p);
         self.chat.set_next_motive(c.motive);
         self.chat.set_next_line_var(line_var);
         self.say(u, cx);

@@ -1,0 +1,137 @@
+seed 1 day 1 lines 170 digest ee1d1d5615331f2d
+seed 1 day 2 lines 148 digest 0bd25c21502baac5
+seed 1 day 3 lines 92 digest 815dda72a9f20dd6
+seed 1 day 4 lines 103 digest 72ddd806ee012f94
+seed 1 day 5 lines 90 digest f0f1040abd970584
+seed 1 day 6 lines 81 digest 47731ec70a110d98
+seed 1 day 7 lines 68 digest 705bb1bcb66f8a2b
+seed 1 day 8 lines 104 digest bdc03fe20394d0f3
+seed 1 day 9 lines 100 digest 27a9dfedd1ece220
+seed 1 day 10 lines 81 digest 7171f0b715258783
+seed 1 lines 1037 digest 4b72950a7994c6f8
+seed 2 day 1 lines 188 digest 4d028c3af1d3dbf2
+seed 2 day 2 lines 113 digest f96cffa00457ac2e
+seed 2 day 3 lines 116 digest 887d4162afec2caf
+seed 2 day 4 lines 93 digest bab9cf2750eff50c
+seed 2 day 5 lines 92 digest 7d36d2a80764fb02
+seed 2 day 6 lines 106 digest 752a8963c657834b
+seed 2 day 7 lines 96 digest 034253be1c85896e
+seed 2 day 8 lines 114 digest 8f41859cb068b4eb
+seed 2 day 9 lines 92 digest 608236fe79d1416d
+seed 2 day 10 lines 94 digest c00029a3d7a0a26c
+seed 2 lines 1104 digest 3b96145c02acdd2e
+seed 3 day 1 lines 190 digest 714690335e1ee302
+seed 3 day 2 lines 107 digest 92c641073cc62a62
+seed 3 day 3 lines 100 digest ae7cbb11e11e34c8
+seed 3 day 4 lines 96 digest 5a3133845c7f788a
+seed 3 day 5 lines 92 digest bada5181ed4f9da4
+seed 3 day 6 lines 89 digest 38632a91f1415379
+seed 3 day 7 lines 97 digest 5be27ba89553ee53
+seed 3 day 8 lines 91 digest c484996f72f50d4f
+seed 3 day 9 lines 99 digest cd2d59cfa5625644
+seed 3 day 10 lines 90 digest 876f39fbc6ebcf27
+seed 3 lines 1051 digest 2487895efb71814d
+seed 4 day 1 lines 184 digest e72576ab7e59b6a4
+seed 4 day 2 lines 111 digest d1826126bb1e4ec1
+seed 4 day 3 lines 90 digest a404e2de656365a3
+seed 4 day 4 lines 79 digest d1ce06e616aac935
+seed 4 day 5 lines 100 digest a05a1465dfce74ed
+seed 4 day 6 lines 83 digest 16ee750c74442ddc
+seed 4 day 7 lines 79 digest da622c85ac1f2c97
+seed 4 day 8 lines 83 digest ee3e4a7d1499ab4d
+seed 4 day 9 lines 81 digest 929f2b42ecabf5d4
+seed 4 day 10 lines 99 digest a2561bd7bc14fc5d
+seed 4 lines 989 digest 7f145340ba8c6acf
+seed 5 day 1 lines 152 digest 676387a6122c9b47
+seed 5 day 2 lines 126 digest 66becb215395e385
+seed 5 day 3 lines 98 digest 837ba37460fb5d9a
+seed 5 day 4 lines 103 digest 03d22fc9097d6b39
+seed 5 day 5 lines 85 digest bb0405d6792ad909
+seed 5 day 6 lines 96 digest eb0cc0f09ab4c336
+seed 5 day 7 lines 76 digest de146d372a4be7c1
+seed 5 day 8 lines 81 digest 5d77e64ec9a11af5
+seed 5 day 9 lines 96 digest 7b3f8b7a5b524a0d
+seed 5 day 10 lines 89 digest a815e78c627f4d89
+seed 5 lines 1002 digest d30eae7090fe96f1
+seeds 5 days 10 lines 5183
+the first 80 lines of seed 1:
+  d1 t5207220 p0 -> Person(PersonId(1)) Say Hello there.
+  d1 t5207280 p1 -> Person(PersonId(0)) Say Hey, Bedre Harlley!
+  d1 t5207580 p6 -> Person(PersonId(7)) Say Hey there.
+  d1 t5207640 p7 -> Person(PersonId(6)) Say Hello, Kan Garr!
+  d1 t5207820 p0 -> Person(PersonId(1)) Say Well, this morning is good.
+  d1 t5207880 p3 -> Person(PersonId(5)) Say Hello there, Wiric Brantham.
+  d1 t5207880 p19 -> Person(PersonId(20)) Say Hello there, Kas Yarr.
+  d1 t5207940 p5 -> Person(PersonId(3)) Say Hey, Bedre Brantham!
+  d1 t5207940 p20 -> Person(PersonId(19)) Say Hello, Cadre Yarr!
+  d1 t5208360 p8 -> Person(PersonId(9)) Say Hello, Lemon Marler.
+  d1 t5208420 p9 -> Person(PersonId(8)) Say Hey, Jola Marler!
+  d1 t5208420 p25 -> Person(PersonId(26)) Say Hello there.
+  d1 t5208480 p26 -> Person(PersonId(25)) Say Hey, Lela Quillham!
+  d1 t5208480 p22 -> Person(PersonId(23)) Say Hello, Wis Dray.
+  d1 t5208540 p23 -> Person(PersonId(22)) Say Hello, Fad Dray!
+  d1 t5208540 p20 -> Person(PersonId(19)) Say This morning is good.
+  d1 t5208720 p10 -> Person(PersonId(8)) Say Hello, Jola Marler.
+  d1 t5208780 p8 -> Person(PersonId(10)) Say Hello, Malin Marler!
+  d1 t5208900 p17 -> Person(PersonId(18)) Say Hello, Mad Venn.
+  d1 t5208960 p18 -> Person(PersonId(17)) Say Hello.
+  d1 t5208960 p15 -> Person(PersonId(16)) Say Hello there.
+  d1 t5209020 p16 -> Person(PersonId(15)) Say Hey, Elna Vennley!
+  d1 t5209080 p13 -> Person(PersonId(14)) Say Hey there, Fana Haskley.
+  d1 t5209080 p22 -> Person(PersonId(23)) Say Say, this morning is fine.
+  d1 t5209140 p14 -> Person(PersonId(13)) Say Hello, Win Haskley!
+  d1 t5209200 p28 -> Person(PersonId(29)) Say Hey there, Gad Fenn.
+  d1 t5209260 p29 -> Person(PersonId(28)) Say Hello.
+  d1 t5209320 p10 -> Person(PersonId(8)) Say The morning is nice.
+  d1 t5209380 p8 -> Person(PersonId(10)) Say Pardon?
+  d1 t5209440 p9 -> Open Say They don't bring me timber now.
+  d1 t5209440 p12 -> Person(PersonId(13)) Say Hello, Win Haskley.
+  d1 t5209500 p13 -> Person(PersonId(12)) Say Hey.
+  d1 t5209680 p4 -> Person(PersonId(3)) Say Hello there, Bedre Brantham.
+  d1 t5209740 p3 -> Person(PersonId(4)) Say Hello, Kana Brantham!
+  d1 t5210100 p13 -> Person(PersonId(14)) Say The morning is good.
+  d1 t5210220 p1 -> Person(PersonId(2)) Say Hello, Yora Harlley.
+  d1 t5210220 p27 -> Person(PersonId(4)) Say Hello, Kana Brantham.
+  d1 t5210280 p2 -> Person(PersonId(1)) Say Hello, Fas Harlley!
+  d1 t5210280 p4 -> Person(PersonId(27)) Say Pardon?
+  d1 t5210460 p9 -> Person(PersonId(19)) Say Well, can you bring me some timber?
+  d1 t5210520 p19 -> Person(PersonId(9)) Say I don't have timber.
+  d1 t5210580 p23 -> Person(PersonId(4)) Say Hello there, Kana Brantham.
+  d1 t5210640 p4 -> Person(PersonId(23)) Say Hello, Wis Dray!
+  d1 t5210880 p2 -> Person(PersonId(0)) Say Hello there.
+  d1 t5210940 p0 -> Person(PersonId(2)) Say Hello, Yora Harlley!
+  d1 t5211060 p9 -> Person(PersonId(19)) Say Say, Oh, I don't have timber!
+  d1 t5211120 p19 -> Person(PersonId(9)) Say There are seven measures of flour at the inn.
+  d1 t5211300 p11 -> Person(PersonId(5)) Say Well, this morning is good.
+  d1 t5211360 p5 -> Person(PersonId(11)) Say Sorry, what do you mean?
+  d1 t5211660 p0 -> Person(PersonId(9)) Say There are seven measures of flour at the inn.
+  d1 t5211780 p29 -> Person(PersonId(3)) Say Hello there.
+  d1 t5211840 p3 -> Person(PersonId(29)) Say Hello, Gad Fenn!
+  d1 t5211960 p9 -> Person(PersonId(0)) Say There are seven measures of flour at the inn.
+  d1 t5212380 p7 -> Person(PersonId(20)) Say There are six pieces of timber at the workshop.
+  d1 t5212380 p20 -> Person(PersonId(7)) Say There are six pieces of timber at the workshop.
+  d1 t5212380 p29 -> Person(PersonId(3)) Say There are 19 pieces of timber at the workshop, really.
+  d1 t5212440 p3 -> Person(PersonId(29)) Say There are 19 pieces of timber at the workshop.
+  d1 t5212560 p9 -> Person(PersonId(19)) Say Hello there.
+  d1 t5212620 p19 -> Person(PersonId(9)) Say Hello, Lemon Marler!
+  d1 t5212620 p16 -> Person(PersonId(25)) Say Hey, Lela Quillham.
+  d1 t5212680 p25 -> Person(PersonId(16)) Say Hello, Jod Vennley!
+  d1 t5212920 p6 -> Person(PersonId(3)) Say There are 19 pieces of timber at the workshop.
+  d1 t5212980 p7 -> Person(PersonId(20)) Say Hello, Kas Yarr.
+  d1 t5213040 p20 -> Person(PersonId(7)) Say Hello, Alta Garr!
+  d1 t5213340 p12 -> Person(PersonId(3)) Say The workshop has 19 pieces of timber.
+  d1 t5213760 p15 -> Person(PersonId(3)) Say There are 19 pieces of timber at the workshop.
+  d1 t5214060 p9 -> Person(PersonId(0)) Say Would you bring me some timber?
+  d1 t5214120 p0 -> Person(PersonId(9)) Say I don't have timber.
+  d1 t5217660 p9 -> Person(PersonId(23)) Say Will you bring me some timber?
+  d1 t5217720 p23 -> Person(PersonId(9)) Say I don't have timber.
+  d1 t5217900 p8 -> Person(PersonId(11)) Say The morning is good.
+  d1 t5218320 p19 -> Person(PersonId(0)) Say Well, the inn has seven measures of flour.
+  d1 t5218860 p0 -> Person(PersonId(9)) Say There are two pieces of timber at the inn, really.
+  d1 t5219160 p9 -> Person(PersonId(0)) Say There are two pieces of timber at the inn.
+  d1 t5219640 p3 -> Person(PersonId(6)) Say Well, the workshop has 19 pieces of timber.
+  d1 t5220120 p6 -> Person(PersonId(12)) Say Well, the workshop has 19 pieces of timber.
+  d1 t5220420 p9 -> Open Say I need some timber.
+  d1 t5220540 p12 -> Person(PersonId(6)) Say Just so you know, the workshop has 19 pieces of timber.
+  d1 t5220960 p15 -> Person(PersonId(12)) Say Well, the workshop has 19 pieces of timber.
+  d1 t5221260 p9 -> Person(PersonId(11)) Say Please bring me some timber.
