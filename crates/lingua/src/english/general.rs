@@ -1092,6 +1092,32 @@ pub const CLASSES: &[Class] = &[
             ("vest", "Jerkin", &[]),
         ],
     },
+    Class {
+        name: "cloth noun",
+        cat: Cat::Noun,
+        concept: "Cloth",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "ribbon", "lace", "braid", "thread", "yarn", "string", "cord", "rug",
+            "carpet", "curtain", "mat", "tapestry",
+        ],
+        own: &[
+            ("wool", "Cloth", &["wool"]),
+            ("linen", "Cloth", &["linen"]),
+            ("cotton", "Cloth", &["cotton"]),
+            ("silk", "Cloth", &["silk"]),
+            ("leather", "Cloth", &["leather"]),
+            ("hemp", "Cloth", &["hemp"]),
+            ("flax", "Cloth", &["flax"]),
+            ("velvet", "Cloth", &["velvet"]),
+            ("canvas", "Cloth", &["canvas"]),
+            ("muslin", "Cloth", &["muslin"]),
+            ("satin", "Cloth", &["satin"]),
+            ("tweed", "Cloth", &["tweed"]),
+            ("fur", "Cloth", &["fur"]),
+            ("twine", "Cloth", &["twine"]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
