@@ -54,6 +54,10 @@ pub mod morph;
 pub mod noungroup;
 pub mod order;
 pub mod plan;
+pub mod read;
+pub mod roles;
+#[cfg(test)]
+mod roles_tests;
 pub mod segment;
 pub mod verbgroup;
 mod realize;
@@ -487,7 +491,7 @@ pub struct Engine;
 
 impl LanguageEngine for Engine {
     fn analyze(&self, text: &str, cx: &LanguageContext) -> Analysis {
-        analyze::analyze(text, cx)
+        read::analyze(text, cx)
     }
 
     fn realize(&self, plan: &SpeechPlan, cx: &LanguageContext) -> Realization {
@@ -576,7 +580,7 @@ pub fn repair(a: &Analysis, offers: &[OpenOffer]) -> Option<Repair> {
         }
     }
     if let Some(c) = c {
-        if names_arg(c, |x| matches!(x, Arg::Third(2))) {
+        if names_arg(c, |x| matches!(x, Arg::Third(2))) && !read::expletive_it(best.utt.act, c) {
             return Some(Repair::UnresolvedReferent);
         }
     }

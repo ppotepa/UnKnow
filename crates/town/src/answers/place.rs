@@ -422,6 +422,17 @@ mod tests {
     }
 
     #[test]
+    fn which_way_is_a_place_is_where_it_is() {
+        let t = town();
+        let me = PersonId(0);
+        let well = t.place(PlaceKind::Well).name.clone();
+        assert_eq!(t.ask(me, "Which way is the well?", 1), t.ask(me, "Where is the well?", 1));
+        assert!(t.ask(me, "Which way is the well?", 1).contains(&well));
+        // no direction or distance is told: the legend has neither
+        assert_eq!(t.ask(t.visitor, "Which way is the well?", 1), DONT);
+    }
+
+    #[test]
     fn where_is_a_trade_known_and_unknown() {
         let mut t = town();
         let world = t.sim.world();
