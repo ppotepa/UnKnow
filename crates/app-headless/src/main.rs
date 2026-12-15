@@ -88,6 +88,9 @@ pub struct Town {
     metrics: Option<metrics::Collector>,
     /// How many ledger entries the journal has already written as transfer lines.
     ledger_seen: usize,
+    /// `--events PATH`: one row for each happening the simulation resolved (day, second, kind and
+    /// participants); read-only, never in the hash, and with no hash in any row.
+    events: Option<BufWriter<std::fs::File>>,
 }
 
 /// Wall-clock samples of one kind of step, in microseconds. At most `Samples::CAP` are kept:
@@ -174,7 +177,7 @@ impl Town {
         if let Some(cfg) = minds { life.set_minds(town::minds::Minds::new(cfg, params.seed, sim.world().people.len())); }
         life.record_choices(choices.is_some() || run_choices.is_some() || capture_choices);
         journal.begin(sim.world(), sim.now());
-        let mut town = Town { sim, soc, board, life, journal, file, choices, run_choices, capture_choices, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen: 0 };
+        let mut town = Town { sim, soc, board, life, journal, file, choices, run_choices, capture_choices, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen: 0, events: None };
         let mut tally = Tally::default();
         town.drained(&mut tally);
         town.morning();
@@ -190,7 +193,7 @@ impl Town {
         life.record_choices(choices.is_some() || capture);
         journal.begin(sim.world(), sim.now());
         let ledger_seen = life.living().map_or(0, |l| l.ledger.entries().len());
-        Town { sim, soc, board, life, journal, file, choices, run_choices: None, capture_choices: capture, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen }
+        Town { sim, soc, board, life, journal, file, choices, run_choices: None, capture_choices: capture, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen, events: None }
     }
 
     /// Writes one journal line for each transfer of goods or coins the ledger holds since the last call.
@@ -299,6 +302,7 @@ impl Town {
         let mut timed = Vec::new();
         self.sim.drain_timed(&mut timed);
         for t in timed {
+            if let Some(out) = &mut self.events { writeln!(out, "E {} {} {:?}", t.at.day(), t.at.0, t.what).expect("write the events file"); }
             let event = self.journal.timed_happening(&t, &self.sim, None);
             let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
             let step = self.life.happening(&t, event, &mut cx);
@@ -324,7 +328,7 @@ impl Town {
         while seconds != 0 {
             if let Some(t) = &mut self.timing { t.mark = std::time::Instant::now(); }
             let organic_metrics = self.metrics.as_ref().is_some_and(|m| m.organic);
-            let span = if self.file.is_some() || self.choices.is_some() || self.run_choices.is_some() || self.capture_choices || organic_metrics { seconds.min(GameTime::MINUTE as u32) } else { seconds };
+            let span = if self.file.is_some() || self.events.is_some() || self.choices.is_some() || self.run_choices.is_some() || self.capture_choices || organic_metrics { seconds.min(GameTime::MINUTE as u32) } else { seconds };
             town::advance(&mut Driver { town: self, tally }, span);
             if let Some(m) = &mut self.metrics {
                 m.emissions(self.life.chat(), self.sim.world().people.len() as u32);
@@ -372,18 +376,23 @@ impl Town {
         self.run_choices.take().map(|out| out.finish(hash)).transpose()
     }
 
+    fn finish_events(&mut self) -> std::io::Result<()> {
+        if let Some(out) = &mut self.events { out.flush()?; }
+        Ok(())
+    }
+
     fn take_captured_choices(&mut self) -> Vec<String> { std::mem::take(&mut self.captured_choices) }
 }
 
 /// Advances like `Town::advance`, but in steps of a minute while a speech log is open, writing
 /// what is new after each, so the town's bounded record never drops a line. A split inside a
 /// minute cannot change the state (see `town::advance`).
-fn advance_logged(town: &mut Town, mut seconds: u32, tally: &mut Tally, log: &mut Option<speechlog::SpeechLog>) -> std::io::Result<()> {
-    let Some(log) = log else { return town.advance(seconds, tally) };
+fn advance_logged(town: &mut Town, mut seconds: u32, tally: &mut Tally, logs: &mut [speechlog::SpeechLog]) -> std::io::Result<()> {
+    if logs.is_empty() { return town.advance(seconds, tally); }
     while seconds != 0 {
         let span = seconds.min(GameTime::MINUTE as u32);
         town.advance(span, tally)?;
-        log.append(town)?;
+        for log in logs.iter_mut() { log.append(town)?; }
         seconds -= span;
     }
     Ok(())
@@ -510,6 +519,7 @@ fn main() -> std::io::Result<()> {
   --fixture flour|flour-no-player|flour-far|flour-far-no-player  Start from the Missing Flour fixture (six people, the inn at noon of day 2) instead of a generated town; use with --speech organic\n\
   --speech-metrics          Print measures of speech at the end: lines per resident per day, exact repeats, distinct share, no-motive share, chat answers (per-mille)\n\
   --timing                  Print wall-clock latency per game-minute tick and per morning (microseconds)\n\
+  --events PATH             Write one row for each happening (PATH) and each line said and heard (PATH.said), with no hash, for scripts/same_run.ps1
   --retain-log              Retain written log lines in memory\n\
   --verify-record PATH      Verify a decision record or run\n\
   --verify-run PATH         Strictly verify and replay a run record\n\
@@ -564,6 +574,7 @@ fn main() -> std::io::Result<()> {
     };
     let speech_log_path = take_word(&mut args, "--speech-log")?;
     let predict_log_path = take_word(&mut args, "--predict-log")?;
+    let events_path = take_word(&mut args, "--events")?;
     let fixture_word = take_word(&mut args, "--fixture")?;
     let fixture = match fixture_word.as_deref() {
         None => None,
@@ -652,7 +663,12 @@ fn main() -> std::io::Result<()> {
         }
         return chat_script::run(&mut town, &path);
     }
-    let mut speech_log = speech_log_path.as_deref().map(speechlog::SpeechLog::create).transpose()?;
+    let mut speech_logs: Vec<speechlog::SpeechLog> = Vec::new();
+    if let Some(path) = speech_log_path.as_deref() { speech_logs.push(speechlog::SpeechLog::create(path)?); }
+    if let Some(path) = events_path.as_deref() {
+        town.events = Some(BufWriter::new(std::fs::File::create_new(path)?));
+        speech_logs.push(speechlog::SpeechLog::create(&format!("{path}.said"))?);
+    }
     let mut predict_log = predict_log_path.as_deref().map(predictlog::PredictLog::create).transpose()?;
     let world = town.sim.world();
     println!("world {} seed {} hash {:016x}", world.name, params.seed, world.hash());
@@ -665,12 +681,12 @@ fn main() -> std::io::Result<()> {
     for day in 1..=days {
         let mut tally = Tally::default();
         // The run starts at 06:00, so six hours in is noon.
-        advance_logged(&mut town, 6 * 3600, &mut tally, &mut speech_log)?;
+        advance_logged(&mut town, 6 * 3600, &mut tally, &mut speech_logs)?;
         let outdoors = town.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
         // Seven and a half hours later it is 19:30, when people are out for the evening.
-        advance_logged(&mut town, 27_000, &mut tally, &mut speech_log)?;
+        advance_logged(&mut town, 27_000, &mut tally, &mut speech_logs)?;
         let evening = town.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
-        advance_logged(&mut town, 18 * 3600 - 27_000, &mut tally, &mut speech_log)?;
+        advance_logged(&mut town, 18 * 3600 - 27_000, &mut tally, &mut speech_logs)?;
         if let Some(log) = &mut predict_log { log.append(&town, day)?; }
         let m = town.sim.mood();
         let Tally { talks, quarrels, incidents, tellings, attacks } = tally;
@@ -683,7 +699,8 @@ fn main() -> std::io::Result<()> {
         );
         println!("     stores {} strain {}% trouble {}", town.sim.stores(), percent(town.sim.strain().level()), town.sim.trouble().is_some());
     }
-    if let Some(log) = speech_log { log.finish()?; }
+    for log in speech_logs { log.finish()?; }
+    town.finish_events()?;
     if let Some(log) = predict_log { log.finish()?; }
     println!("groups {} world mood level {}%", town.sim.groups().len(), percent(town.sim.world_mood().level()));
     if let Some(receipt) = town.end()? { println!("{}", receipt.recorded_line()); }

@@ -2,10 +2,21 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · The full gate runs its tests side by side
+
+- Each step of the gate prints its seconds and the crates compiled, and appends them to `D:\Temp\gate-times.csv`, so where the time goes is measured, not guessed.
+- The first reading: of the full gate's 83 s, 78 were `cargo test --workspace` with 2 crates compiled; the 49 test binaries ran one after another, 53 s in all, the longest app-headless's 16 s, town's 11 s and lingua's 7 s.
+- `-Full` now builds them once and runs 8 at a time, each in its package's folder: 29 s, and the same 1,935 tests pass as under `cargo test`.
+
 ## 2026-12-15 · Two scripts for the coordinator's routine
 
 - `scripts/merge-worker.ps1`: merges a worker's branch, stops on a conflict with the worktree and branch kept (a branch deleted beside a conflicting merge cost a recovery through MERGE_HEAD), cleans up only after a clean merge, and runs the named crates' tests printing only failures and totals.
 - `scripts/time-pair.ps1`: times two builds alternately and gives the medians and the quiet pairs' medians, since single timings on a shared machine varied by half (6.6 against 4.4 s for one build).
+## 2026-12-15 · 4L1p: the probes before the frame is deleted
+
+- `scripts/same_run.ps1` compares two builds' runs (seeds 1 to 5, 30 days, living, organic speech) on four streams with every 16-digit hash cut: the happenings and the lines said and heard (`--events PATH` of `app-headless`, which writes PATH and PATH.said and changes no hash), the chronicle and the standard output (a superset of the `gate -Measure` table). It prints the first differing row with its day. The same build twice: 20 of 20 streams equal; a scratch copy with the rest time after a quarrel changed from 3 to 4 hours: differs at the first quarrel.
+- `know/tests/order_same.rs` measures the message's order against the frame's over the 7,121 frames: the order is unrelated (the verbs come in another order, and about half of the same-verb pairs swap), so 4L1a needs an explicit tie-break wherever a choice takes the first or the last of a sorted memory. `know/tests/bench_all_held.rs` times `all_held` (ignored; run in release).
+- No game state changed: `gate -Measure -Days 10` gives the recorded state hashes.
 
 ## 2026-12-15 · `app-game` on MCL; a state is a message
 

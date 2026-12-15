@@ -108,7 +108,7 @@ fn days(f: &Frame) -> u32 {
 }
 
 
-fn all_frames() -> Vec<Frame> {
+pub fn all_frames() -> Vec<Frame> {
     let mut v: Vec<Frame> = Verb::ALL.into_iter().flat_map(frames).collect();
     v.sort();
     v.dedup();
