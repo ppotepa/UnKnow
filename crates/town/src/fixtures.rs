@@ -281,6 +281,7 @@ pub fn flour_with(with_player: bool, seed: u64, far: bool) -> Flour {
     let mut life = Life::new(&sim, &mut soc);
     life.seed = seed;
     life.living = Some(living);
+    life.adopt_ledger(&mut soc);
     let player = with_player.then_some(PLAYER);
     if let Some(who) = player {
         let tile = sim.world().place(at.inn).entry;

@@ -31,6 +31,13 @@ impl Life {
     /// The people take the next step of their intents, every five game
     /// minutes; calls in between do nothing.
     pub fn tick(&mut self, cx: &mut Ctx) -> Vec<crate::Report> {
+        self.one_purse(cx.soc);
+        let reports = self.tick_inner(cx);
+        self.one_purse(cx.soc);
+        reports
+    }
+
+    fn tick_inner(&mut self, cx: &mut Ctx) -> Vec<crate::Report> {
         self.feel_hour(cx);
         let now = cx.sim.now();
         if now < self.next_tick {

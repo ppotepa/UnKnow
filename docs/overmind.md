@@ -363,6 +363,8 @@ The cause of the bread fault: the carpenter saws all wood into planks that nothi
 | A register of events | yes | yes, the chronicle |
 | Replay of a run | yes | yes, record and verify |
 
+**One purse (packet 3S10, 2026-12-15).** Coins live only in the town's ledger (`town::ledger`); every change of coins is one entry with a reason. `overmind` cannot see the ledger (the dependency runs from `town` to `overmind`), so `Holdings::coins` stays as a mirror that `apply` and the window move, and `Life::one_purse` (called at the start and end of each tick, morning, happening and say, and straight after a window exchange) turns what the holdings changed into entries: a payment between two people is one `Pay`, coins with no counterpart are a `Mint` or a `Sink`; then the holdings read the ledger's balance back, so wages, meals and sales in talk reach the window the same way. What a caller reads is `Life::coins(soc, person)`. At the first settling the holdings' coins are taken into the ledger once (the player saw them, so they win over the ledger's starting sums); an old save (living version 1 or 2) decodes with its coins unadopted and takes the same path, so its coin count is the one it showed. Other items stay in `soc.goods` for now: moving them to the living world's things is a larger change and a later packet. With `--living off` there is no ledger and the holdings are the one purse. The sum of all coins equals what was minted (including the opening sums) less what was destroyed, checked every day over 30 days on five seeds.
+
 ## 18. What to do first
 
 The packets for all of this, in order and with their owners, are lane S of [masterplan.md](masterplan.md).

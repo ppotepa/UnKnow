@@ -133,6 +133,10 @@ pub struct Living {
     /// Length of the ledger when wages were last paid: the entries after it are the day's takings.
     /// Not saved (a loaded town starts a new count at its first wage day).
     wage_mark: usize,
+    /// Whether the society's coins have been taken into the ledger (`Life::one_purse`, packet 3S10).
+    pub(crate) adopted: bool,
+    /// Each person's coins as of the last settling: what ledger and holdings agreed on.
+    pub(crate) seen: Vec<u32>,
 }
 
 // --- Choices that minds will take over later -------------------------------------------
@@ -248,6 +252,8 @@ impl Living {
             seen_rev: 0,
             start: Vec::new(),
             wage_mark: 0,
+            adopted: false,
+            seen: Vec::new(),
         };
         for p in &world.people {
             l.ledger.open(Account::Person(p.id), default_coins(&p.trade));
@@ -1028,7 +1034,7 @@ impl Living {
     }
 
     pub fn encode(&self, out: &mut Vec<u8>) {
-        out.push(2);
+        out.push(3);
         out.push(self.last.is_some() as u8);
         out.extend_from_slice(&self.last.unwrap_or(0).to_le_bytes());
         out.extend_from_slice(&self.seen_rev.to_le_bytes());
@@ -1047,6 +1053,11 @@ impl Living {
             out.extend_from_slice(&n.to_le_bytes());
         }
         out.extend_from_slice(&(self.wage_mark as u32).to_le_bytes());
+        out.push(self.adopted as u8);
+        out.extend_from_slice(&(self.seen.len() as u32).to_le_bytes());
+        for c in &self.seen {
+            out.extend_from_slice(&c.to_le_bytes());
+        }
         for blob in [blob(|o| self.things.encode(o)), blob(|o| self.terrain.encode(o)), blob(|o| self.ledger.encode(o))] {
             out.extend_from_slice(&(blob.len() as u32).to_le_bytes());
             out.extend_from_slice(&blob);
@@ -1057,7 +1068,7 @@ impl Living {
         let mut r = Rd { b, i: 0 };
         // Version 1 had no wage mark: wages then count from the end of the loaded ledger.
         let version = r.u8()?;
-        if version != 1 && version != 2 {
+        if !(1..=3).contains(&version) {
             return None;
         }
         let has_last = match r.u8()? {
@@ -1082,7 +1093,22 @@ impl Living {
             let k = *KINDS.get(r.u8()? as usize)?;
             start.push((k, r.u32()?));
         }
-        let mark = if version == 2 { Some(r.u32()? as usize) } else { None };
+        let mark = if version >= 2 { Some(r.u32()? as usize) } else { None };
+        // Before version 3 the society's coins were a second purse: they are taken in at the first settling.
+        let (adopted, seen) = if version >= 3 {
+            let adopted = match r.u8()? {
+                0 => false,
+                1 => true,
+                _ => return None,
+            };
+            let mut seen = Vec::new();
+            for _ in 0..r.u32()? {
+                seen.push(r.u32()?);
+            }
+            (adopted, seen)
+        } else {
+            (false, Vec::new())
+        };
         let len = r.u32()? as usize;
         let things = Things::decode(r.take(len)?)?;
         let len = r.u32()? as usize;
@@ -1097,7 +1123,7 @@ impl Living {
             Some(_) => return None,
             None => ledger.entries().len(),
         };
-        let l = Living { things, terrain, ledger, last: has_last.then_some(last), hunger, job, ovens, seen_rev, start, wage_mark };
+        let l = Living { things, terrain, ledger, last: has_last.then_some(last), hunger, job, ovens, seen_rev, start, wage_mark, adopted, seen };
         l.reconcile().ok()?;
         Some(l)
     }

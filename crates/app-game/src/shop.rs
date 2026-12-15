@@ -32,7 +32,7 @@ impl Game {
 
     /// The rows of the trade's first stage: the keeper's goods, then the player's.
     pub fn wares(&self, keeper: PersonId) -> Vec<Row> {
-        let purse = self.soc.goods[self.player.index()].coins;
+        let purse = self.life.coins(&self.soc, self.player);
         let mut rows = Vec::new();
         for (item, n) in self.soc.goods[keeper.index()].items() {
             let (label, pick) = match self.price_of(keeper, item, false) {
@@ -64,7 +64,7 @@ impl Game {
     pub fn bids(&self, d: &Deal) -> Vec<Row> {
         let selling = d.seller == self.player;
         let keeper = if selling { d.buyer } else { d.seller };
-        let purse = self.soc.goods[self.player.index()].coins;
+        let purse = self.life.coins(&self.soc, self.player);
         let row = |label: String, pick| Row { label, pick };
         match (self.price_of(keeper, d.item, selling), selling) {
             (Some(p), false) => {
@@ -153,6 +153,26 @@ mod tests {
         assert!(g.log.iter().any(|l| l.starts_with("GIVE ")) && g.log.iter().any(|l| l.starts_with("PAY ")), "{:?}", g.log);
         assert_eq!(purchase().0.hash(), g.hash());
         assert_eq!(g.conv.as_ref().unwrap().stage, Stage::Wares);
+    }
+
+    /// Packet 3S10: with the living world on, a purchase in the window is an entry of the ledger.
+    #[test]
+    fn a_window_purchase_moves_the_ledger() {
+        use town::ledger::Account;
+        let (mut g, keeper) = noon();
+        g.enable_living();
+        g.life.one_purse(&mut g.soc);
+        let (buyer, seller) = (Account::Person(g.player), Account::Person(keeper));
+        let l = |g: &Game, a| g.life.living().unwrap().ledger.coins(a);
+        let (b0, s0) = (l(&g, buyer), l(&g, seller));
+        g.begin_trade(keeper);
+        let (item, _) = g.soc.goods[keeper.index()].items()[0];
+        let deal = g.deal_for(keeper, item, false);
+        assert!(g.make_offer(deal, Tone::Plain));
+        assert_eq!((l(&g, buyer), l(&g, seller)), (b0 - deal.coins, s0 + deal.coins));
+        assert_eq!(g.life.coins(&g.soc, g.player), b0 - deal.coins);
+        assert_eq!(g.soc.goods[g.player.index()].coins, b0 - deal.coins);
+        g.life.living().unwrap().reconcile().unwrap();
     }
 
     #[test]

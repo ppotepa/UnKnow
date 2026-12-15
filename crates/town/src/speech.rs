@@ -2081,6 +2081,7 @@ mod tests {
             let mut soc = Society::from_world(sim.world(), persona(), sim.now());
             let mut life = Life::new(&sim, &mut soc);
             life.set_living(&sim);
+            life.one_purse(&mut soc);
             // Wait until the host is at work in the inn.
             for _ in 0..(24 * 60) {
                 if sim.bodies()[host.index()].inside == Some(inn) {

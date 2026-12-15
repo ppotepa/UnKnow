@@ -348,6 +348,8 @@ impl Game {
             self.conv = Some(conv);
             return false;
         };
+        // Coins that moved in the exchange are entries of the ledger before anything else reads them.
+        self.life.one_purse(&mut self.soc);
         for i in 0..n {
             if tension[i] != before[i] {
                 self.sim.set_tension(PersonId(i as u32), tension[i]);
