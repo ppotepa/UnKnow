@@ -657,6 +657,28 @@ The aim and the "when it is done" list of gameplay.md (sections 1 and 5) are che
 | D-28 a decision as a list of operations | 1S1, 1L8, 2L7, 3S6, 3S7 |
 | D-10, D-13, D-14, D-37, D-38 | 6S9, 6S8, 5S6, 8G2, 8G4 |
 
+## 6a. Speeding up the work (wave W, 2026-12-15)
+
+By 2026-12-15 about 60 of the 213 packets were done. A review of the session found where the time went: workers edited one working tree at once, so one worker's half-done edit broke another's tests and every result had to be checked in a clean copy and committed by cutting files; recorded hashes (`BASELINE` in `town/src/speech.rs`, `GOLDEN` in `town/src/minds.rs`, `GOLD` in `app-headless/src/probe.rs`, the world hashes of `genesis`, `docs/ui-baseline/digests*.csv`) moved with every change of speech or the economy, so two workers could not work there at once; reviews came after the commit; four packets carried the coordinator's own errors; measurements were made by hand; one test suite takes 87 seconds. The repairs, before stage 3 goes on:
+
+| Id | Repair | Who | After | Done when |
+|---|---|---|---|---|
+| W0 | Tidy: commit and push what is finished; set aside the stopped 2G3 | coordinator | | tree clean, `main` pushed |
+| W1 | A worktree and a branch per worker; the coordinator merges (AGENTS.md) | coordinator | W0 | one packet goes the whole way |
+| W2 | Recorded hashes as text files, re-recorded by one command (`UPDATE_GOLDEN=1`) | worker | W0 | the workspace passes; one command re-records all |
+| W3 | One gate, `scripts/gate.ps1`: `-Fast` (changed crates, under a minute), `-Full` (workspace), `-Measure` (5 seeds by 30 days, one table) | worker | W2, W8 | the same result for worker and coordinator |
+| W4 | A review of the branch before the merge, by a fixed checklist | coordinator | W1, W3 | a packet merged after its review |
+| W5 | A corpus bench for `lingua`, outside the game: the reports of reading, composing and reading back, as text in the repository | worker | | under 5 seconds; a change shows as a text difference |
+| W6 | Packet templates per lane; a worker repairs an obvious error in its packet and names it | coordinator | W1, W3 | the packet skill updated |
+| W7 | Lanes: L two or three at once; S and G merged in batches, hashes re-recorded once a batch | coordinator | W1, W2, W5 | written here |
+| W8 | The slow suite: shortened, or run by `-Full` only | worker | | `-Fast` under a minute |
+| W9 | The five faults of the 2S9 review (a closed home chest, the inn's till, stews, baking into the barrel, the host's first coins) | worker | W2 | nobody hungry; home bread eaten |
+| W10 | A natural source of hostility and fear: quarrels and broken promises reach the relation; the store's clock set every hour | worker | W9 | feuding pairs in a plain run |
+| W11 | 2G3 again, in a worktree | worker | W1 | as row 2G3 |
+| W12 | Small: the hover card's capital, the dead `felt_food`, the probe's left-click rule taken from the pointer | worker | | done |
+
+3S10 (one purse) follows W9. The plan goes on after W4, W6, W7 and W10.
+
 ## 6. State
 
 | Stage | Lane L | Lane S | Lane G | Gate |
