@@ -8,7 +8,7 @@
 
 use art::asset::person_key;
 use art::cache::Cache;
-use art::people::{self, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Person};
+use art::people::{self, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Mood, Person};
 use art::Cell;
 use kernel::PersonId;
 use pane::model::Portrait;
@@ -16,7 +16,7 @@ use present::canvas::Canvas;
 use present::palette as pal;
 use std::cell::RefCell;
 use world::items::{Holdings, Item};
-use world::Look;
+use world::{Expression, Look};
 
 /// How old the player's character is.
 pub(crate) const PLAYER_AGE: u8 = 28;
@@ -73,18 +73,43 @@ pub(crate) fn person_of(id: PersonId, look: Look, age: u8, goods: &Holdings) -> 
             _ => BodyWear::Nothing,
         },
         accessory: [Accessory::Nothing, Accessory::Nothing, Accessory::Nothing, Accessory::Pouch, Accessory::Scarf][((h >> 24) % 5) as usize],
+        mood: Mood::Neutral,
+        blink: false,
+        breath: false,
     }
 }
 
-/// The description of a person of the game, the player included.
+/// The description of a person of the game, the player included: their record, and the expression
+/// their feelings show now (the player's own tension for the player).
 pub(crate) fn of(g: &crate::game::Game, who: PersonId) -> Person {
     let goods = g.soc.goods[who.index()];
     if who == g.player {
-        person_of(who, g.look, PLAYER_AGE, &goods)
+        Person { mood: mood_of(g.player_tension.expression()), ..person_of(who, g.look, PLAYER_AGE, &goods) }
     } else {
         let p = g.sim.world().person(who);
-        person_of(who, p.look, p.age, &goods)
+        Person { mood: mood_of(g.sim.tension(who).expression()), ..person_of(who, p.look, p.age, &goods) }
     }
+}
+
+/// The art crate's expression for a face of the game: a content face smiles, a worried one shows
+/// surprise (brows up, mouth open), an angry one frowns, and a wary one is wary.
+pub(crate) fn mood_of(e: Expression) -> Mood {
+    match e {
+        Expression::Content => Mood::Smile,
+        Expression::Neutral => Mood::Neutral,
+        Expression::Worried => Mood::Surprise,
+        Expression::Angry => Mood::Frown,
+        Expression::Wary => Mood::Wary,
+    }
+}
+
+/// The blink and the breath of a figure at the animation frame `anim`, each person out of step with
+/// the rest by their id. Only a standing figure (`standing`) breathes and blinks. A blink shuts the
+/// eyes for one frame in 210; a breath lifts the body for 45 frames, then lets it down for 45.
+pub(crate) fn alive(who: &mut Person, anim: u64, id: PersonId, standing: bool) {
+    let n = id.0 as u64;
+    who.breath = standing && (anim + 37 * n) / 45 % 2 == 1;
+    who.blink = standing && (anim + 53 * n) % 210 == 0;
 }
 
 /// The seed the art crate draws a person's small details from.
@@ -252,8 +277,51 @@ mod tests {
             let who = PersonId(i);
             assert_eq!(of(&g, who), of(&g, who));
             let p = g.sim.world().person(who);
-            assert_eq!(of(&g, who), person_of(who, p.look, p.age, &g.soc.goods[i as usize]));
+            let described = person_of(who, p.look, p.age, &g.soc.goods[i as usize]);
+            assert_eq!(of(&g, who), Person { mood: of(&g, who).mood, ..described }, "the record, and the face it shows");
         }
+    }
+
+    #[test]
+    fn each_expression_of_the_game_has_its_own_face() {
+        let moods: Vec<Mood> = [Expression::Content, Expression::Neutral, Expression::Worried, Expression::Angry, Expression::Wary].into_iter().map(mood_of).collect();
+        assert_eq!(moods, [Mood::Smile, Mood::Neutral, Mood::Surprise, Mood::Frown, Mood::Wary]);
+        // Each mood draws its own face in the figure; the calm one is the neutral face.
+        let bare = person_of(PersonId(4), Look { skin: 1, hair: 2, hair_style: 0, cloth: 3, build: 1 }, 30, &Holdings::default());
+        let calm = pixels(&dress(bare), 32);
+        for m in moods {
+            assert_eq!(pixels(&dress(Person { mood: m, ..bare }), 32) == calm, m == Mood::Neutral, "{m:?} draws its own face");
+        }
+    }
+
+    #[test]
+    fn a_blink_is_one_frame_in_210_and_out_of_step_by_id() {
+        let who = person_of(PersonId(2), Look::default(), 30, &Holdings::default());
+        let blinks = |id: u32| -> Vec<u64> {
+            (0..2100).filter(|&a| {
+                let mut p = who;
+                alive(&mut p, a, PersonId(id), true);
+                p.blink
+            }).collect()
+        };
+        let (a, b) = (blinks(1), blinks(2));
+        assert_eq!(a.len(), 10, "one frame in 210");
+        assert_ne!(a, b, "people blink out of step");
+        let mut walking = who;
+        alive(&mut walking, 0, PersonId(1), false);
+        assert!(!walking.blink && !walking.breath, "a walker neither blinks nor breathes");
+    }
+
+    #[test]
+    fn a_standing_figure_breathes_on_a_slow_cycle() {
+        let who = person_of(PersonId(2), Look::default(), 30, &Holdings::default());
+        let breath: Vec<bool> = (0..360).map(|a| {
+            let mut p = who;
+            alive(&mut p, a, PersonId(3), true);
+            p.breath
+        }).collect();
+        let runs = breath.windows(2).filter(|w| w[0] != w[1]).count();
+        assert!((6..=8).contains(&runs), "a breath every 90 frames: {runs} changes in 360 frames");
     }
 
     #[test]

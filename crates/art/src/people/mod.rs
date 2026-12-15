@@ -84,6 +84,23 @@ pub enum Accessory {
     Scarf,
 }
 
+/// What a face shows: the expression of the person's feelings, drawn by the expression layer (brows and
+/// mouth) and by the eyes of the face layer. The game maps its own expressions onto these.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Mood {
+    /// Calm and flat.
+    #[default]
+    Neutral,
+    /// Corners of the mouth up, at ease.
+    Smile,
+    /// Brows down toward the nose, corners of the mouth down.
+    Frown,
+    /// Brows up, mouth open: alarm or surprise.
+    Surprise,
+    /// One brow up, the mouth to one side.
+    Wary,
+}
+
 /// Which way a figure faces.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Facing {
@@ -116,6 +133,12 @@ pub struct Person {
     pub head_color: u8,
     pub body: BodyWear,
     pub accessory: Accessory,
+    /// The expression now. The game sets it from the person's feelings; a person made from a seed is calm.
+    pub mood: Mood,
+    /// The eyes are shut in this picture (a blink).
+    pub blink: bool,
+    /// The upper body is a pixel higher in this picture (a breath), for a standing figure.
+    pub breath: bool,
 }
 
 impl Person {
@@ -143,6 +166,9 @@ impl Person {
             head_color: d.below(8) as u8,
             body: if adult { d.pick(&[BodyWear::Nothing, BodyWear::Nothing, BodyWear::Jerkin, BodyWear::Mail]) } else { BodyWear::Nothing },
             accessory: d.pick(&[Accessory::Nothing, Accessory::Nothing, Accessory::Nothing, Accessory::Pouch, Accessory::Scarf]),
+            mood: Mood::Neutral,
+            blink: false,
+            breath: false,
         }
     }
 

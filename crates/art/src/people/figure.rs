@@ -1,7 +1,8 @@
 //! The figure of a person in the world: legs, garment, arms, head and what is held, seen from
 //! four sides, with a four-frame walk. Left is drawn as a mirror of right. The figure is built in
 //! the layers of `layers`, painted in their order; the walk moves the legs, the arms and the upper
-//! body (a one-pixel sway), and the item held moves with the hand.
+//! body (a one-pixel sway; a standing figure breathes: its upper body rises a pixel while `breath`),
+//! and the item held moves with the hand. The face has its expression over it (`Layer::Expression`).
 
 use super::layers::{self, behind, shifted, Canvas, Layer};
 use super::equip::{self, Grip};
@@ -104,7 +105,8 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
     let view = view_of(facing);
     let side = view == View::Side;
     let t = tier(size);
-    let bob = (step % 2) as i32;
+    // The upper body sways a pixel down on a stride and rises a pixel when the person breathes in.
+    let bob = (step % 2) as i32 - person.breath as i32;
     let stoop = if person.age == Age::Old { 2 } else { 0 };
     let g = Head { cx: 32 + if side { stoop } else { 0 }, cy: sh.head_cy + stoop, r: sh.head_r, view };
     let rp = g.r * w / GRID.0;
@@ -135,6 +137,12 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
         if view != View::Back {
             head::face(&mut pen, person, &g, rp, &mut d);
         }
+    }
+
+    // The expression over the face: its brows and mouth (none from behind).
+    let mut expression = cv.cell();
+    if view != View::Back {
+        head::expression(&mut cv.pen(&mut expression), person, &g, rp);
     }
 
     // Hair: the part behind the head stops at the skin, then the hair on the head. A hood hides it.
@@ -206,6 +214,7 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
     vec![
         (Layer::Skin, shifted(&skin, bob)),
         (Layer::Face, shifted(&face, bob)),
+        (Layer::Expression, shifted(&expression, bob)),
         (Layer::Hair, shifted(&hair, bob)),
         (Layer::Clothing, clothing),
         (Layer::Armour, shifted(&armour, bob)),
@@ -354,4 +363,42 @@ fn accessory_draw(pen: &mut Pen, person: &Person, sh: &Shape, side: bool) {
 /// A band of cloth about the neck at row `y`, `hw` units to each side of the middle.
 pub(super) fn scarf(pen: &mut Pen, y: i32, hw: i32) {
     pen.rect(32 - hw, y, 32 + hw + 1, y + 3, p::ACCENT);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::layers::shifted;
+    use super::super::{Mood, Person};
+    use super::*;
+
+    /// A standing person breathes in: the upper body (the skin, the face, the garment) rises a pixel
+    /// and the legs stay where they are.
+    #[test]
+    fn a_breath_lifts_the_upper_body_one_pixel_and_not_the_legs() {
+        for seed in 1..=32u64 {
+            let who = Person::from_seed(seed);
+            let (size, breathing) = (64, Person { breath: true, ..who });
+            let out = layers(&who, Facing::Down, 0, seed, size);
+            let rose = layers(&breathing, Facing::Down, 0, seed, size);
+            assert_eq!(rose[0].1, shifted(&out[0].1, -1), "seed {seed}: the skin rises a pixel");
+            let (clothing, risen) = (&out[4].1, &rose[4].1);
+            let feet = foot_row(super::super::figure_size(size).1) - 2;
+            assert_eq!(clothing.h, risen.h);
+            for y in feet.max(0)..clothing.h {
+                for x in 0..clothing.w {
+                    assert_eq!(clothing.get(x, y), risen.get(x, y), "seed {seed}: the legs moved at ({x},{y})");
+                }
+            }
+            assert_ne!(clothing.px, risen.px, "seed {seed}: the garment rises");
+        }
+    }
+
+    /// The expression is a layer of its own, over the face and under the hair.
+    #[test]
+    fn the_expression_is_drawn_over_the_face_and_is_its_own_layer() {
+        let who = Person { mood: Mood::Smile, ..Person::from_seed(3) };
+        let parts = layers(&who, Facing::Down, 0, 3, 48);
+        let order: Vec<Layer> = parts.iter().map(|(l, _)| *l).collect();
+        assert_eq!(order.iter().position(|l| *l == Layer::Expression), Some(2), "over the face (index 1), under the hair");
+    }
 }

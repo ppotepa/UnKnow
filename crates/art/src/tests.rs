@@ -3,7 +3,7 @@
 
 use crate::cell::{Cell, CLEAR};
 use crate::people::layers::{Layer, ORDER};
-use crate::people::{self, figure, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Person};
+use crate::people::{self, figure, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Mood, Person};
 use crate::{all_leaves, draw, particles, style, Leaf, CATEGORIES};
 use present::palette as p;
 
@@ -122,7 +122,7 @@ fn inside_units(px: (i32, i32), cell: &Cell, (x0, y0, x1, y1): (i32, i32, i32, i
 
 #[test]
 fn layers_are_drawn_in_order() {
-    assert_eq!(ORDER.to_vec(), vec![Layer::Skin, Layer::Face, Layer::Hair, Layer::Clothing, Layer::Armour, Layer::Headwear, Layer::Accessory, Layer::Held]);
+    assert_eq!(ORDER.to_vec(), vec![Layer::Skin, Layer::Face, Layer::Expression, Layer::Hair, Layer::Clothing, Layer::Armour, Layer::Headwear, Layer::Accessory, Layer::Held]);
     for size in SIZES {
         for seed in 0..12 {
             let who = Person::from_seed(seed);
@@ -218,6 +218,9 @@ fn every_layer_value_is_drawn() {
         head_color: 0,
         body: BodyWear::Nothing,
         accessory: Accessory::Nothing,
+        mood: Mood::Neutral,
+        blink: false,
+        breath: false,
     };
     let size = 48;
     // (name, the changed person, whether the portrait shows it: a belt pouch is below the portrait)
@@ -242,6 +245,12 @@ fn every_layer_value_is_drawn() {
         ("knife", Person { held: Held::Knife, ..base }, true),
         ("bow", Person { held: Held::Bow, ..base }, true),
         ("basket", Person { held: Held::Basket, ..base }, true),
+        ("smile", Person { mood: Mood::Smile, ..base }, true),
+        ("frown", Person { mood: Mood::Frown, ..base }, true),
+        ("surprise", Person { mood: Mood::Surprise, ..base }, true),
+        ("wary", Person { mood: Mood::Wary, ..base }, true),
+        ("blink", Person { blink: true, ..base }, true),
+        ("breath", Person { breath: true, ..base }, false),
     ];
     for (name, changed, in_portrait) in &changes {
         assert!(figure::body(&base, Facing::Down, 0, 3, size) != figure::body(changed, Facing::Down, 0, 3, size), "{name} is not drawn on the figure");

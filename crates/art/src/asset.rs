@@ -5,7 +5,7 @@
 //! The parameters are the studio's: a figure takes `facing`, `step` and the person's values (`build`,
 //! `age`, `hair_style`, ...); an animated kind takes `step`; a portrait takes the person's values.
 
-use crate::people::{self, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, Held, HeadWear, Person};
+use crate::people::{self, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, Held, HeadWear, Mood, Person};
 use crate::{Cell, Category, Leaf};
 use std::collections::BTreeMap;
 use std::fmt;
@@ -132,6 +132,7 @@ pub fn person_key(kind: &str, seed: u64, lod: i32, facing: Facing, step: u8, who
     let head = ["bare", "hat", "helmet", "hood"][who.head as usize];
     let body = ["nothing", "jerkin", "mail"][who.body as usize];
     let accessory = ["nothing", "pouch", "scarf"][who.accessory as usize];
+    let mood = ["neutral", "smile", "frown", "surprise", "wary"][who.mood as usize];
     key.with("build", build)
         .with("age", age)
         .with("skin", &who.skin.to_string())
@@ -145,6 +146,9 @@ pub fn person_key(kind: &str, seed: u64, lod: i32, facing: Facing, step: u8, who
         .with("head_color", &who.head_color.to_string())
         .with("body", body)
         .with("accessory", accessory)
+        .with("mood", mood)
+        .with("blink", if who.blink { "yes" } else { "no" })
+        .with("breath", if who.breath { "yes" } else { "no" })
 }
 
 /// A parameter of a kind and the values it accepts.
@@ -161,7 +165,7 @@ static FACING: Param = Param { name: "facing", values: &["down", "up", "left", "
 static STEP: Param = Param { name: "step", values: FRAMES };
 
 /// The description of a person, the parameters of the figure and of the portrait.
-static PERSON: [Param; 13] = [
+static PERSON: [Param; 16] = [
     Param { name: "build", values: &["slight", "average", "stocky"] },
     Param { name: "age", values: &["child", "adult", "old"] },
     Param { name: "skin", values: SKINS },
@@ -175,6 +179,9 @@ static PERSON: [Param; 13] = [
     Param { name: "head_color", values: DIGITS },
     Param { name: "body", values: &["nothing", "jerkin", "mail"] },
     Param { name: "accessory", values: &["nothing", "pouch", "scarf"] },
+    Param { name: "mood", values: &["neutral", "smile", "frown", "surprise", "wary"] },
+    Param { name: "blink", values: &["yes", "no"] },
+    Param { name: "breath", values: &["yes", "no"] },
 ];
 
 /// The parameters a leaf takes: a figure its facing, frame and person; a portrait its person;
@@ -261,6 +268,11 @@ fn apply_person(p: &mut Person, name: &str, v: &str) {
         "accessory" => {
             p.accessory = pick(v, &[("nothing", Accessory::Nothing), ("pouch", Accessory::Pouch), ("scarf", Accessory::Scarf)])
         }
+        "mood" => {
+            p.mood = pick(v, &[("neutral", Mood::Neutral), ("smile", Mood::Smile), ("frown", Mood::Frown), ("surprise", Mood::Surprise), ("wary", Mood::Wary)])
+        }
+        "blink" => p.blink = v == "yes",
+        "breath" => p.breath = v == "yes",
         _ => {}
     }
 }
