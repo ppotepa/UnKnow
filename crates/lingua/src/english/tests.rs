@@ -1444,6 +1444,13 @@ fn social_lines_are_read_and_answered() {
     let fine = say_text(Exclaim, Some(super::analyze::reassurance()));
     assert_eq!(fine, "No harm done.");
     assert_eq!(first(&fine).unwrap().content.map(|c| c.quality), Some(Some(Quality::Fine)));
+    // the acknowledgements of a statement, read back as what they were meant to be
+    for (c, text) in [(super::analyze::pity(), "I am sorry to hear that."), (super::analyze::gladness(), "I am glad."), (super::analyze::understanding(), "I see.")] {
+        let said = say_text(Exclaim, Some(c.clone()));
+        assert_eq!(said, text);
+        let u = first(&said).unwrap();
+        assert_eq!((u.act, u.content), (Exclaim, Some(c)), "{said}");
+    }
     for c in [super::analyze::wellbeing(), super::analyze::going()] {
         let q = say_text(AskWh(Wh::What), Some(c.clone()));
         assert!(q == "How are you?" || q == "How is it going?", "{q}");
@@ -1544,4 +1551,17 @@ fn a_known_compound_is_not_split() {
     // a word known only by class is marked
     let b = Engine.analyze("I disagree.", &LanguageContext::everything());
     assert_eq!(b.class_only.len(), 1);
+}
+
+#[test]
+fn where_is_your_axe_is_said_and_read() {
+    use Act::*;
+    let mut k = Content::new(Concept::Be);
+    k.agent = Arg::Thing { concept: Concept::Axe, det: Det::Your, referent: None };
+    k.owner = Arg::Addressee;
+    k.place = Arg::Asked;
+    let said = say_text(AskWh(Wh::Where), Some(k.clone()));
+    assert_eq!(said, "Where is your axe?");
+    let u = first(&said).unwrap();
+    assert_eq!((u.act, u.content), (AskWh(Wh::Where), Some(k)));
 }

@@ -3538,7 +3538,7 @@ mod tests {
         // A statement that was understood is never met with silence.
         let mut f = at_the_counter(1);
         let said = only(tell_host(&mut f, "I am a baker."));
-        assert_eq!(said.plan.utt.act, Act::Accept, "{said:?}");
+        assert_eq!(said.plan.utt.act, Act::Exclaim, "an acknowledgement, not the acceptance of a request: {said:?}");
     }
 
     // --- Packet 3S8c: what is heard is kept (lingua.md 13.7) ---
@@ -3834,7 +3834,7 @@ mod tests {
             let said: Vec<Spoken> = f.wait(14).into_iter().filter(|s| s.utter.to == Some(visitor)).collect();
             let said = only(said);
             println!("{said:?}");
-            assert_eq!(said.plan.utt.act, Act::Accept, "{said:?}");
+            assert_eq!(said.plan.utt.act, Act::Exclaim, "an acknowledgement, not the acceptance of a request: {said:?}");
             assert_eq!(said.plan.register, Register::Curt, "{said:?}");
             break;
         }
