@@ -12,7 +12,15 @@ pub(super) fn read(ctx: &Ctx, s: &Segmentation) -> Option<Built> {
     if s.segments.len() != 1 {
         return None;
     }
+    if !matches!(s.segments[r].inversion, None | Some(super::super::super::segment::Inversion::Question)) {
+        return None;
+    }
     let sub = ctx.clause(s, r, s.mark.unwrap_or('.'))?;
     sub.content()?;
+    // A line made simple is read only when every word of it is understood: what it drops must not
+    // be what it was about.
+    if !sub.unknown.is_empty() {
+        return None;
+    }
     Some(built("tense", sub.reading.utt.clone(), sub.reading.certainty, &[&sub]))
 }

@@ -321,7 +321,7 @@ mod probe {
             let toks: Vec<&str> = toks.iter().map(|t| if t.cap { t.orig.as_str() } else { t.t.as_str() }).collect();
             if std::env::var("SEG").is_ok() {
                 for s in super::super::segment::segment(&toks).iter().take(2) {
-                    println!("   seg: {}", s.segments.iter().map(|x| format!("[{} {:?} {:?} inv {:?} subj {:?}]", s.text(&x.span), x.link, x.form, x.inversion, x.subject)).collect::<Vec<_>>().join(" "));
+                    println!("   seg(words {}): {}", s.words.len(), s.segments.iter().map(|x| format!("[{} {:?} {:?} inv {:?} subj {:?}]", s.text(&x.span), x.link, x.form, x.inversion, x.subject) + &format!("{:?}", x.span)).collect::<Vec<_>>().join(" "));
                 }
             }
             println!("{line}\n   read {:?} unk {} uns {:?} kind {:?}\n   mcl {:?}", r.map(|r| (r.utt.act, r.certainty)), a.unknown.len(), a.unsupported, kind, mcl);

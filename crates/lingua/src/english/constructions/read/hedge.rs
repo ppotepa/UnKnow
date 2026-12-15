@@ -58,7 +58,8 @@ const OPENERS: [&str; 7] = [
 
 /// Lead-ins the table of formulas lacks, with the certainty each gives (none: it only frames the
 /// line, as "to be honest" and "never mind" do, and is left out).
-const EXTRA: [(&str, Option<Certainty>); 8] = [
+const EXTRA: [(&str, Option<Certainty>); 9] = [
+    ("in my opinion", Some(Certainty::Think)),
     ("it goes without saying", Some(Certainty::Sure)),
     ("it goes without saying that", Some(Certainty::Sure)),
     ("as far as i can tell", Some(Certainty::Think)),

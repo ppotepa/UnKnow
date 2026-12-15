@@ -191,7 +191,8 @@ impl<'a> Ctx<'a> {
                 let w = w.to_lowercase();
                 w == "since" || (w == "for" && words.get(i + 1).is_some_and(|n| !matches!(n.to_lowercase().as_str(), "a" | "an" | "the" | "me" | "you" | "him" | "her" | "us" | "them") || words.get(i + 2).is_some_and(|m| matches!(m.to_lowercase().as_str(), "while" | "long" | "time"))))
             });
-            if (r.group.perfect || r.group.progressive) && r.group.modal.is_none() && !lengthy {
+            let adverbs = (seg.verb.start..seg.verb.end).any(|w| matches!(s.words[w].to_lowercase().as_str(), "never" | "always" | "ever" | "hardly" | "barely" | "almost" | "already" | "nearly" | "not"));
+            if (r.group.perfect || r.group.progressive) && matches!(r.group.modal, None | Some(super::super::plan::Modal::Would)) && !lengthy && !adverbs {
                 for (perfect, progressive) in [(false, r.group.progressive), (false, false)] {
                     let g = VerbGroup { perfect, progressive, ..r.group.clone() };
                     if let Ok(v) = verb_words(&g, r.person.clone(), r.number.clone(), &ClauseType::Statement) {
@@ -328,6 +329,13 @@ pub fn kinds(text: &str, cx: &LanguageContext) -> Option<Built> {
     }
     let mark = ctx.segs[0].mark;
     for s in &ctx.segs {
+        // A cutting must cover the whole line: words before the first clause ("Under no circumstances
+        // would I ...") or after the last are what the clause was about.
+        let from = s.segments.iter().map(|g| g.span.start).min().unwrap_or(0);
+        let to = s.segments.iter().map(|g| g.span.end).max().unwrap_or(0);
+        if from != 0 || to != s.words.len() {
+            continue;
+        }
         let tries: [fn(&Ctx, &Segmentation) -> Option<Built>; 8] = [
             tag::read,
             conditional::read,
