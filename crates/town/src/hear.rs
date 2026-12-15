@@ -6,7 +6,8 @@ use kernel::{GameTime, PersonId, Unit};
 use know::claim::Claim;
 use know::Held;
 use lingua::english::adapt::reading_to_mcl;
-use lingua::english::{Certainty, Reading};
+use lingua::english::{Act, Arg, Certainty, Content, Reading, Time};
+use know::Minds;
 use lingua::mcl::legend::{self, Class};
 use lingua::mcl::{self, Attrs, Ent, Message, Modality, Node, NodeId, Op, Role, Source, Tense};
 use world::Evidence;
@@ -166,8 +167,11 @@ pub fn normalise(r: &Reading, h: &Hearing) -> Result<Heard, Refused> {
     let trust = i32::from(h.trust);
     let factor = if trust >= 0 { 100 + 30 * trust / 100 } else { 100 + 50 * trust / 100 };
     let mut c = pct(base) * factor / 100 - pct(8) * (i32::from(hops) - 1);
+    // Hearsay is discounted once: the reader already gives reported speech "Heard", and that is its
+    // discount, so a report takes no second two fifths off (coordinator's correction to lingua.md 13.7).
     c = match r.certainty {
         Certainty::Think => c * 4 / 5,
+        Certainty::Heard if reported => c,
         Certainty::Heard | Certainty::Guess => c * 3 / 5,
         Certainty::Sure | Certainty::DontKnow => c,
     };
@@ -183,6 +187,57 @@ pub fn normalise(r: &Reading, h: &Hearing) -> Result<Heard, Refused> {
         worn: 0,
     };
     Ok(Heard { held, via_said: via })
+}
+
+/// The names the listener knows, as `normalise` takes them: a resident the listener has met (a familiarity
+/// above zero) whose name, or first name, it is; one person only, else none (a name is not guessed).
+pub fn met<'a>(people: &'a [world::Person], minds: &'a Minds, listener: PersonId) -> impl Fn(&str) -> Option<PersonId> + 'a {
+    move |name: &str| {
+        let mut found = people.iter().enumerate().filter(|(i, p)| {
+            let first = p.name.split_whitespace().next().unwrap_or("");
+            (p.name == name || first == name) && minds.relation(listener, PersonId(*i as u32)).familiarity > 0
+        });
+        let (i, _) = found.next()?;
+        found.next().is_none().then_some(PersonId(i as u32))
+    }
+}
+
+/// What the listener answers to a yes-or-no question about what they were told (lingua.md 13.7, section 4):
+/// the question read as a claim, the way a telling is normalised (its act taken as an assertion). If a belief
+/// of the listener covers that claim, the content of the question is to be said as an Assert, with the
+/// sureness the belief's confidence gives: Sure from 80 percent, Think from 50, else Guess. None when the
+/// question is no claim or nothing held covers it: the answer is then "I don't know", as before.
+pub fn recall_plan(r: &Reading, h: &Hearing, minds: &Minds) -> Option<(Content, Certainty)> {
+    let mut asked = r.clone();
+    asked.utt.act = Act::Assert;
+    asked.certainty = Certainty::Sure;
+    let claim = normalise(&asked, h).ok()?.held.claim;
+    let held = minds.held(h.listener, &claim)?;
+    let certainty = if held.confidence.0 >= Unit::from_percent(80).0 {
+        Certainty::Sure
+    } else if held.confidence.0 >= Unit::from_percent(50).0 {
+        Certainty::Think
+    } else {
+        Certainty::Guess
+    };
+    // The answer is said from the listener's side: the asker is "you" and the listener "I" or "me", so the
+    // speaker and the addressee of the question swap; anyone else keeps the name the question gave them.
+    let mut c = r.utt.content.clone()?;
+    for a in [&mut c.agent, &mut c.patient, &mut c.owner, &mut c.place, &mut c.thing, &mut c.source] {
+        *a = match std::mem::replace(a, Arg::None) {
+            Arg::Speaker => Arg::Addressee,
+            Arg::Addressee => Arg::Speaker,
+            other => other,
+        };
+    }
+    // The day is the held claim's, from now: yesterday is the past ("gave"); the realiser has no other past.
+    c.time = match held.claim.view().time {
+        world::When::Day(d) if d.saturating_add(1) == h.now.day() as u32 => Time::Yesterday,
+        world::When::Day(d) if d == h.now.day() as u32 => Time::Today,
+        world::When::Day(d) => Time::Day(d),
+        _ => Time::None,
+    };
+    Some((c, certainty))
 }
 
 /// The person a report is made through: a person, or a name the listener knows, or the speaker.
@@ -250,7 +305,13 @@ fn when(tense: Option<(Tense, Option<i16>)>, time: Option<&Node>, now: GameTime)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use crate::handle::Stand;
+    use crate::speech::{Spoken, Utter, Volume};
+    use crate::{Board, Ctx, Life};
+    use kernel::PlaceId;
+    use lingua::english::{Concept, Engine, LanguageContext, LanguageEngine};
+    use overmind::{Persona, Society};
+    use sim::Sim;
 
     const LISTENER: PersonId = PersonId(1);
     const SPEAKER: PersonId = PersonId(4);
@@ -314,9 +375,9 @@ mod tests {
         assert_eq!(heard.via_said, Some(ILSE));
         assert_eq!(heard.held.hops, 2);
         assert_eq!(heard.held.confidence, Unit((pct(45) - pct(8)) as u16));
-        // The reader's own "Heard" takes two fifths off.
+        // The reader's own "Heard" on a report is its one discount: the same as "Sure" (see below).
         let heard = normalise(&read("Ilse said Bran gave Ilse the bread."), &h).expect("kept");
-        assert_eq!(heard.held.confidence, Unit(((pct(45) - pct(8)) * 3 / 5) as u16));
+        assert_eq!(heard.held.confidence, Unit((pct(45) - pct(8)) as u16));
         // Trust at full adds 30 percent of the base.
         let full = Hearing { trust: 100, ..hearing(&k) };
         assert_eq!(normalise(&read("Bran gave Ilse the bread."), &full).expect("kept").held.confidence, Unit((pct(70) * 130 / 100) as u16));
@@ -397,9 +458,211 @@ mod tests {
     }
 
     #[test]
+    fn hearsay_is_discounted_once() {
+        let k = known;
+        let h = hearing(&k);
+        let report = |certainty: Certainty| {
+            let mut r = read("Ilse said Bran gave Ilse the bread.");
+            r.certainty = certainty;
+            normalise(&r, &h).expect("kept").held.confidence
+        };
+        let sure = Unit((pct(45) - pct(8)) as u16);
+        // Heard is the reader's discount for reported speech, taken once: as sure as the base says.
+        assert_eq!(report(Certainty::Sure), sure);
+        assert_eq!(report(Certainty::Heard), sure);
+        // Doubt beyond the report is still taken: a fifth for Think, two fifths for Guess.
+        assert_eq!(report(Certainty::Think), Unit(((pct(45) - pct(8)) * 4 / 5) as u16));
+        assert_eq!(report(Certainty::Guess), Unit(((pct(45) - pct(8)) * 3 / 5) as u16));
+        // A telling said first-hand keeps its two fifths for "Heard": the reader gives it no discount of its own.
+        let mut told = read("Bran gave Ilse the bread.");
+        told.certainty = Certainty::Heard;
+        assert_eq!(normalise(&told, &h).expect("kept").held.confidence, Unit((pct(70) * 3 / 5) as u16));
+    }
+
+    #[test]
     fn stock_is_not_a_claim() {
         assert_eq!(refusal("Bran has 3 loaves."), "stock");
         assert_eq!(refusal("The bread costs 2 coins."), "stock");
+    }
+
+    /// A listener who was told the line, through the door of `know`, with the given trust in the teller.
+    fn told_to_listener(text: &str, trust: i8) -> Minds {
+        let k = known;
+        let h = Hearing { trust, ..hearing(&k) };
+        let mut minds = Minds::new(6);
+        let heard = normalise(&read(text), &h).expect("kept");
+        minds.hear_held(LISTENER, heard.held, h.now);
+        minds
+    }
+
+    fn asked(minds: &Minds, text: &str) -> Option<(Content, Certainty)> {
+        let k = known;
+        recall_plan(&read(text), &hearing(&k), minds)
+    }
+
+    #[test]
+    fn persons_are_resolved_when_kept() {
+        let k = known;
+        let heard = normalise(&read("I gave you the bread yesterday."), &hearing(&k)).expect("kept");
+        let view = heard.held.claim.view();
+        // "I" is the one who spoke (the player), "you" the listener (the villager): people, not roles.
+        assert_eq!(view.agent, world::Ref::Person(SPEAKER));
+        assert_eq!(view.patient, world::Ref::Person(LISTENER));
+        assert_eq!(view.time, world::When::Day(9));
+    }
+
+    #[test]
+    fn recall_speaks_from_the_listeners_side() {
+        let minds = told_to_listener("I gave you the bread yesterday.", 0);
+        let (c, certainty) = asked(&minds, "Did I give you the bread yesterday?").expect("answered");
+        // The asker is "you" to the villager, the villager "me".
+        assert_eq!(c.agent, Arg::Addressee);
+        assert_eq!(c.patient, Arg::Speaker);
+        assert_eq!(c.time, Time::Yesterday);
+        assert_eq!(certainty, Certainty::Think);
+    }
+
+    #[test]
+    fn recall_keeps_the_past_tense() {
+        let minds = told_to_listener("I gave you the bread yesterday.", 0);
+        // Asked with no day: the answer is still past, and says yesterday as the day told.
+        let (c, _) = asked(&minds, "Did I give you the bread?").expect("answered");
+        assert_eq!(c.pred, Concept::Give);
+        assert_eq!(c.time, Time::Yesterday);
+    }
+
+    #[test]
+    fn recall_names_the_third_person() {
+        let minds = told_to_listener("Bran gave Ilse the bread yesterday.", 0);
+        let (c, _) = asked(&minds, "Did Bran give Ilse the bread yesterday?").expect("answered");
+        // Neither is the asker nor the listener: they keep the names the question gave.
+        assert_eq!(c.agent, Arg::Name("Bran".into()));
+        assert_eq!(c.patient, Arg::Name("Ilse".into()));
+        assert_eq!(c.time, Time::Yesterday);
+    }
+
+    #[test]
+    fn a_held_claim_is_answered() {
+        let minds = told_to_listener("Bran gave Ilse the bread yesterday.", 0);
+        let (content, certainty) = asked(&minds, "Did Bran give Ilse the bread yesterday?").expect("answered");
+        assert_eq!(certainty, Certainty::Think);
+        assert_eq!(content.pred, Concept::Give, "the answer says the question's content");
+        // Told to someone else, nothing is held by this listener.
+        assert!(asked(&Minds::new(6), "Did Bran give Ilse the bread yesterday?").is_none());
+    }
+
+    #[test]
+    fn a_covering_claim_is_answered() {
+        // A telling with a day covers the question with no day ("Did Bran give Ilse the bread?").
+        let minds = told_to_listener("Bran gave Ilse the bread yesterday.", 0);
+        assert!(asked(&minds, "Did Bran give Ilse the bread?").is_some());
+        // A question with another day is not covered: it is "I don't know".
+        assert!(asked(&minds, "Did Bran give Ilse the bread today?").is_none());
+    }
+
+    #[test]
+    fn nothing_held_is_still_dont_know() {
+        let minds = told_to_listener("Ilse gave Bran the bread yesterday.", 0);
+        assert!(asked(&minds, "Did Bran give Ilse the bread yesterday?").is_none());
+        assert!(asked(&Minds::new(6), "Did Bran give Ilse the bread?").is_none());
+        // A question that is no claim (an open question) is not recalled here.
+        assert!(asked(&minds, "Who gave Ilse the stone?").is_none());
+    }
+
+    #[test]
+    fn certainty_follows_confidence() {
+        let sure = told_to_listener("Bran gave Ilse the bread yesterday.", 100);
+        assert_eq!(asked(&sure, "Did Bran give Ilse the bread yesterday?").map(|a| a.1), Some(Certainty::Sure));
+        let think = told_to_listener("Bran gave Ilse the bread yesterday.", 0);
+        assert_eq!(asked(&think, "Did Bran give Ilse the bread yesterday?").map(|a| a.1), Some(Certainty::Think));
+        let guess = told_to_listener("Bran gave Ilse the bread yesterday.", -100);
+        assert_eq!(asked(&guess, "Did Bran give Ilse the bread yesterday?").map(|a| a.1), Some(Certainty::Guess));
+    }
+
+    // --- 3S8e: the whole, through the town's own speech (lingua.md 13.7, section 4) ---
+
+    /// A town of `seed`, its inn's host at work in the inn, and the player at the host's counter: the set-up of
+    /// the speech tests, with organic speech.
+    fn counter(seed: u64) -> (Sim, Society, Board, Life, PersonId, PersonId) {
+        let h = Unit::HALF;
+        let persona = Persona {
+            sheet: world::Sheet::new([5; 7], [world::Skill::Speak, world::Skill::Read, world::Skill::Charm]),
+            temperament: world::Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h },
+        };
+        let world = genesis::generate(&world::Params { seed, size: 44, people: 16, ..world::Params::default() });
+        let board = Board::on_square(&world);
+        let jobs: Vec<PlaceId> = world.people.iter().map(|p| p.work).collect();
+        let inn = world.places.iter().find(|p| p.kind == world::PlaceKind::Tavern).expect("an inn").id;
+        let host = crate::living::seller_of(&world, &jobs, inn).expect("a host");
+        let player = PersonId(world.people.len() as u32);
+        let mut sim = Sim::new(world);
+        let mut soc = Society::from_world(sim.world(), persona, sim.now());
+        let mut life = Life::new(&sim, &mut soc);
+        life.set_living(&sim);
+        life.one_purse(&mut soc);
+        life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        for _ in 0..(24 * 60) {
+            if sim.bodies()[host.index()].inside == Some(inn) {
+                break;
+            }
+            sim.advance(60);
+        }
+        stand_by(&sim, &mut life, host, player);
+        (sim, soc, board, life, host, player)
+    }
+
+    /// The player at two tiles from `host`, where the host stands now.
+    fn stand_by(sim: &Sim, life: &mut Life, host: PersonId, player: PersonId) {
+        let at = crate::speech::resident_stands(sim)[host.index()];
+        life.set_visitors(vec![Stand { who: player, place: at.place, tile: world::Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+    }
+
+    /// Lets game seconds pass, a second at a time, and returns the replies spoken.
+    fn pass(sim: &mut Sim, soc: &mut Society, board: &mut Board, life: &mut Life, seconds: u32) -> Vec<Spoken> {
+        let mut out = Vec::new();
+        for _ in 0..seconds {
+            sim.advance(1);
+            let mut cx = Ctx { sim: &mut *sim, soc: &mut *soc, board: &mut *board };
+            life.tick(&mut cx);
+            out.extend(life.take_speech().into_iter().map(|s| s.0));
+        }
+        out
+    }
+
+    /// The player says `text` to `to`, and the replies to the player within the wait.
+    fn say_to(sim: &mut Sim, soc: &mut Society, board: &mut Board, life: &mut Life, player: PersonId, to: PersonId, text: &str) -> Vec<Spoken> {
+        let id = life.chat.fresh_id();
+        let from = life.chat().visitors()[0];
+        let u = Utter { id, speaker: player, from, text: text.to_string(), volume: Volume::Say, to: Some(to) };
+        let mut cx = Ctx { sim: &mut *sim, soc: &mut *soc, board: &mut *board };
+        life.say(u, &mut cx);
+        pass(sim, soc, board, life, 14).into_iter().filter(|s| s.utter.to == Some(player)).collect()
+    }
+
+    #[test]
+    fn a_fact_told_to_a_villager_comes_back() {
+        for seed in 1..=3u64 {
+            let (mut sim, mut soc, mut board, mut life, host, player) = counter(seed);
+            let other = PersonId((host.0 + 1) % sim.world().people.len() as u32);
+            soc.minds.adjust(host, other, 60, 0, 0);
+            let name = sim.world().people[other.index()].name.split_whitespace().next().expect("a name").to_string();
+            // Told today, and asked the same day: the question has no day, so the telling covers it.
+            say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, &format!("I gave {name} the bread today."));
+            let asked = format!("Did I give {name} the bread?");
+            let first = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, &asked);
+            let first = first.first().unwrap_or_else(|| panic!("seed {seed}: the host answers"));
+            assert_eq!(first.plan.utt.act, Act::Assert, "seed {seed}: {first:?}");
+            assert_ne!(first.plan.certainty, Certainty::DontKnow, "seed {seed}: it is recalled: {first:?}");
+            // A day later, asked again: the same answer, with the host brought back to the counter.
+            pass(&mut sim, &mut soc, &mut board, &mut life, 24 * 60 * 60);
+            stand_by(&sim, &mut life, host, player);
+            let later = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, &asked);
+            let later = later.first().unwrap_or_else(|| panic!("seed {seed}: the host answers a day later"));
+            assert_ne!(later.plan.certainty, Certainty::DontKnow, "seed {seed}: still recalled a day later: {later:?}");
+            // A person never told of is still "I don't know".
+            let unknown = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "Did I give Mira the bread?");
+            assert!(!unknown.is_empty() && unknown.iter().all(|s| s.plan.certainty == Certainty::DontKnow), "seed {seed}: {unknown:?}");
+        }
     }
 
     #[test]

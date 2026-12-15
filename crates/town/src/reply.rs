@@ -682,6 +682,16 @@ fn respond_one(
         Act::AskWh(Wh::What) if c.is_some_and(|c| c.pred == Concept::Build && c.patient == Arg::Asked) => {
             Some((status(me, c?, g, reg), None, 3 + slow))
         }
+        // Organic: a yes-or-no question about what the listener was told is answered from their memory (lingua.md
+        // 13.7, section 4); nothing held that covers it is "I don't know", as before.
+        Act::AskIf if tr.organic => {
+            let known = crate::hear::met(&g.sim.world().people, &g.soc.minds, me);
+            let h = crate::hear::Hearing { listener: me, speaker: asker, trust: rel.trust, now, known: &known };
+            match reading.and_then(|r| crate::hear::recall_plan(r, &h, &g.soc.minds)) {
+                Some((content, certainty)) => Some((plan(Act::Assert, Some(content), certainty, reg), None, 3 + slow)),
+                None => Some((dont_know(reg), None, 3 + slow)),
+            }
+        }
         Act::AskWh(_) | Act::AskIf => Some((dont_know(reg), None, 3 + slow)),
         // Organic: a request to bring a thing is answered with an offer, a gift or the reason it cannot be met.
         Act::Request if tr.organic && c.is_some_and(|c| c.pred == Concept::Bring && c.patient == Arg::Speaker) => bring(me, asker, c?, ctx, g, reg, slow, tr),

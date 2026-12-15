@@ -406,7 +406,12 @@ impl Life {
         let now = cx.sim.now();
         let g = speech::Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: self.chat_stands(cx.sim), quote: None };
         self.chat.set_mode(self.speech_mode);
-        self.chat.say_with(u, now, &g, self.minds.as_mut())
+        let out = self.chat.say_with(u, now, &g, self.minds.as_mut());
+        // What the listeners took in from a line of the player is kept by their memory (lingua.md 13.7).
+        for (who, heard) in self.chat.take_heard() {
+            cx.soc.minds.hear_held(who, heard.held, now);
+        }
+        out
     }
 
     /// Sets who stands among the townsfolk without being one of them (the
