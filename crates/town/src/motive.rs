@@ -25,7 +25,7 @@ use mind::heads::{at, Feats, HEADS};
 use know::other::{Claim as OtherClaim, TrustDomain};
 use know::state::{Stability, StateKey};
 use lingua::english::{Act, Arg, Certainty, Concept, Content, Daypart, Det, Engine, LanguageContext, LanguageEngine, Quality, Register, SpeechPlan, Time, Utterance, PHRASES};
-use world::things::Kind as Thing;
+use world::things::Kind as Stuff;
 use world::{Activity, Evidence, PlaceKind};
 
 use crate::admit::{self, Admission, Claim, Holder, Intent, SpeakerView};
@@ -85,7 +85,7 @@ const KEEP: usize = 256;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Motive {
     /// A believed shortage of a thing the resident's work plans to use.
-    Shortage(Thing),
+    Shortage(Stuff),
     /// An empty stomach.
     Hunger,
     /// A need heard from someone the resident likes, and a thing in hand.
@@ -350,7 +350,7 @@ pub enum Answer {
 /// A request of one person to another for a thing, and what came of it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Asked {
-    pub kind: Thing,
+    pub kind: Stuff,
     pub at: GameTime,
     /// How many were lacking when it was asked.
     pub lacking: u32,
@@ -377,7 +377,7 @@ pub enum Ending {
 pub struct Outcome {
     pub who: PersonId,
     pub to: PersonId,
-    pub kind: Thing,
+    pub kind: Stuff,
     pub at: GameTime,
     pub ending: Ending,
 }
@@ -388,7 +388,7 @@ enum Learn {
     /// Told by `teller` that the state held.
     Told { who: PersonId, teller: PersonId, key: StateKey, value: Option<i32>, at: GameTime },
     /// A sale was seen by both sides: each looks at what it now holds.
-    Sold { buyer: PersonId, seller: PersonId, kind: Thing, qty: u32, carried: bool },
+    Sold { buyer: PersonId, seller: PersonId, kind: Stuff, qty: u32, carried: bool },
     /// The listener heard `reporter` say what it holds: an open report, checked when the listener
     /// next looks at the stock itself.
     Reported { who: PersonId, reporter: PersonId, key: StateKey, value: i32, at: GameTime },
@@ -449,8 +449,8 @@ fn half_day(now: GameTime) -> u32 {
 }
 
 /// The thing a stock key is about, among the kinds the residents look at.
-fn thing_of_key(key: StateKey) -> Option<Thing> {
-    [Thing::Flour, Thing::Grain, Thing::Wood].into_iter().find(|&k| admit::stock_key(k, key.subject) == key)
+fn thing_of_key(key: StateKey) -> Option<Stuff> {
+    [Stuff::Flour, Stuff::Grain, Stuff::Wood].into_iter().find(|&k| admit::stock_key(k, key.subject) == key)
 }
 
 /// The concepts a plan says, the verb included.
@@ -597,7 +597,7 @@ impl Motives {
     }
 
     /// What `who` asked of whom for what, still unanswered today (for the context of a decision).
-    pub(crate) fn asks_by(&self, who: PersonId, now: GameTime) -> Vec<(PersonId, Thing, GameTime)> {
+    pub(crate) fn asks_by(&self, who: PersonId, now: GameTime) -> Vec<(PersonId, Stuff, GameTime)> {
         self.asked
             .range((who.0, 0, 0)..=(who.0, u32::MAX, u16::MAX))
             .filter(|(_, a)| a.answer.is_none() && a.at.day() == now.day())
@@ -606,14 +606,14 @@ impl Motives {
     }
 
     /// What `who` asked of `to` for `kind` today, if anything.
-    pub fn asked(&self, who: PersonId, to: PersonId, kind: Thing) -> Option<&Asked> {
+    pub fn asked(&self, who: PersonId, to: PersonId, kind: Stuff) -> Option<&Asked> {
         self.asked.get(&(who.0, to.0, kind as u16))
     }
 
     /// True while putting the same request to the same person again would only repeat it: it was
     /// put today, was answered (or has been put twice), and the lack is the same. A new day, a
     /// changed lack or another person lifts it.
-    fn blocked(&self, who: PersonId, to: PersonId, kind: Thing, lacking: u32, now: GameTime) -> bool {
+    fn blocked(&self, who: PersonId, to: PersonId, kind: Stuff, lacking: u32, now: GameTime) -> bool {
         self.asked(who, to, kind).is_some_and(|a| a.at.day() == now.day() && a.lacking == lacking && (a.answer.is_some() || a.tries >= 2))
     }
 
@@ -630,7 +630,7 @@ impl Motives {
     }
 
     /// Everyone near has been asked and the need stands: recorded once a day per kind.
-    fn note_unmet(&mut self, who: PersonId, to: PersonId, kind: Thing, now: GameTime) {
+    fn note_unmet(&mut self, who: PersonId, to: PersonId, kind: Stuff, now: GameTime) {
         let seen = self.outcomes.iter().any(|o| o.who == who && o.kind == kind && o.ending == Ending::Unmet && o.at.day() == now.day());
         if !seen {
             self.push_outcome(Outcome { who, to, kind, at: now, ending: Ending::Unmet });
@@ -640,7 +640,7 @@ impl Motives {
     /// A sale was made: both sides will look at what they hold, and the buyer's open request ends.
     /// `carried`: the goods were the seller's own, in hand, so the buyer saw all the seller held.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn note_sold(&mut self, buyer: PersonId, seller: PersonId, kind: Thing, qty: u32, coins: u32, carried: bool, now: GameTime) {
+    pub(crate) fn note_sold(&mut self, buyer: PersonId, seller: PersonId, kind: Stuff, qty: u32, coins: u32, carried: bool, now: GameTime) {
         self.learn.push(Learn::Sold { buyer, seller, kind, qty, carried });
         self.push_outcome(Outcome { who: buyer, to: seller, kind, at: now, ending: Ending::Bought { qty, coins } });
     }
@@ -826,35 +826,35 @@ impl Motives {
 
 /// The concept a thing is spoken of by. Flour has no word of its own yet: it is spoken of as wheat
 /// (a stand-in until the catalog and the lexicon agree, packet F1).
-pub fn concept_of(k: Thing) -> Option<Concept> {
+pub fn concept_of(k: Stuff) -> Option<Concept> {
     Some(match k {
-        Thing::Flour | Thing::Grain => Concept::Wheat,
-        Thing::Loaf | Thing::Stew => Concept::Bread,
-        Thing::Wood => Concept::Wood,
-        Thing::Plank => Concept::Plank,
-        Thing::Axe => Concept::Axe,
-        Thing::Saw => Concept::Saw,
-        Thing::Hammer => Concept::Hammer,
-        Thing::Cup => Concept::Cup,
-        Thing::Bowl => Concept::Bowl,
-        Thing::Notebook => Concept::Notebook,
+        Stuff::Flour | Stuff::Grain => Concept::Wheat,
+        Stuff::Loaf | Stuff::Stew => Concept::Bread,
+        Stuff::Wood => Concept::Wood,
+        Stuff::Plank => Concept::Plank,
+        Stuff::Axe => Concept::Axe,
+        Stuff::Saw => Concept::Saw,
+        Stuff::Hammer => Concept::Hammer,
+        Stuff::Cup => Concept::Cup,
+        Stuff::Bowl => Concept::Bowl,
+        Stuff::Notebook => Concept::Notebook,
         _ => return None,
     })
 }
 
 /// The things a spoken concept may mean, nearest first.
-fn kinds_for(c: Concept) -> &'static [Thing] {
+fn kinds_for(c: Concept) -> &'static [Stuff] {
     match c {
-        Concept::Wheat => &[Thing::Flour, Thing::Grain],
-        Concept::Bread | Concept::Food => &[Thing::Loaf, Thing::Stew],
-        Concept::Wood => &[Thing::Wood],
-        Concept::Plank => &[Thing::Plank],
-        Concept::Axe => &[Thing::Axe],
-        Concept::Saw => &[Thing::Saw],
-        Concept::Hammer => &[Thing::Hammer],
-        Concept::Cup => &[Thing::Cup],
-        Concept::Bowl => &[Thing::Bowl],
-        Concept::Notebook => &[Thing::Notebook],
+        Concept::Wheat => &[Stuff::Flour, Stuff::Grain],
+        Concept::Bread | Concept::Food => &[Stuff::Loaf, Stuff::Stew],
+        Concept::Wood => &[Stuff::Wood],
+        Concept::Plank => &[Stuff::Plank],
+        Concept::Axe => &[Stuff::Axe],
+        Concept::Saw => &[Stuff::Saw],
+        Concept::Hammer => &[Stuff::Hammer],
+        Concept::Cup => &[Stuff::Cup],
+        Concept::Bowl => &[Stuff::Bowl],
+        Concept::Notebook => &[Stuff::Notebook],
         _ => &[],
     }
 }
@@ -898,12 +898,12 @@ fn daypart(now: GameTime) -> Daypart {
 // --- What the resident knows ---------------------------------------------------------------
 
 /// The state key of stock held by a place.
-pub fn place_key(kind: Thing, place: PlaceId) -> StateKey {
+pub fn place_key(kind: Stuff, place: PlaceId) -> StateKey {
     admit::stock_key(kind, place.0 | PLACE_BIT)
 }
 
 /// The state key of stock held by a person.
-pub fn person_key(kind: Thing, who: PersonId) -> StateKey {
+pub fn person_key(kind: Stuff, who: PersonId) -> StateKey {
     admit::stock_key(kind, who.0)
 }
 
@@ -914,12 +914,12 @@ fn believed(minds: &know::Minds, who: PersonId, key: StateKey, now: GameTime) ->
 /// What a resident's work plans to use at its workplace, as (thing, quantity): one run of the
 /// oven for each six loaves eaten in the recent ledger, at least one, at most three. This is the
 /// day's expected use, read from the last days' ledger; there is no stored plan to read yet.
-pub fn planned_need(living: &Living) -> Vec<(Thing, u32)> {
+pub fn planned_need(living: &Living) -> Vec<(Stuff, u32)> {
     let entries = living.ledger.entries();
     let eaten: u32 = entries[entries.len().saturating_sub(RECENT)..]
         .iter()
         .map(|e| match e {
-            Entry::Eaten { kind: Thing::Loaf | Thing::Stew, qty, .. } => u32::from(*qty),
+            Entry::Eaten { kind: Stuff::Loaf | Stuff::Stew, qty, .. } => u32::from(*qty),
             _ => 0,
         })
         .sum();
@@ -929,7 +929,7 @@ pub fn planned_need(living: &Living) -> Vec<(Thing, u32)> {
 
 /// A resident at its own workplace sees what lies there; that is how it comes to believe it.
 fn perceive(who: PersonId, work: PlaceId, living: &Living, minds: &mut know::Minds, now: GameTime, stock: Option<&Stock>) {
-    let kinds = [Thing::Flour, Thing::Grain, Thing::Wood];
+    let kinds = [Stuff::Flour, Stuff::Grain, Stuff::Wood];
     for k in kinds {
         // What lies at the place and what the resident carries is at hand alike.
         let n = match stock {
@@ -951,7 +951,7 @@ pub(crate) struct Stock {
 }
 
 impl Stock {
-    const KINDS: [Thing; 3] = [Thing::Flour, Thing::Grain, Thing::Wood];
+    const KINDS: [Stuff; 3] = [Stuff::Flour, Stuff::Grain, Stuff::Wood];
 
     fn count(things: &world::things::Things) -> Stock {
         let mut s = Stock { held: BTreeMap::new(), room: BTreeMap::new() };
@@ -968,7 +968,7 @@ impl Stock {
         s
     }
 
-    fn of(&self, kind: Thing, holder: Holder) -> i32 {
+    fn of(&self, kind: Stuff, holder: Holder) -> i32 {
         let Some(k) = Self::KINDS.iter().position(|&x| x == kind) else { return 0 };
         let n = match holder {
             Holder::Person(p) => self.held.get(&p.0),
@@ -1006,13 +1006,13 @@ impl Grid {
 /// The believed shortages at a workplace: (thing, how many are lacking, evidence). Flour counts
 /// the grain that could be milled (two grain to a flour). Unknown stock is no shortage: a resident
 /// that has not seen its shelves has nothing to say about them.
-fn shortages(who: PersonId, work: PlaceId, living: &Living, minds: &know::Minds, now: GameTime) -> Vec<(Thing, u32, StateKey)> {
+fn shortages(who: PersonId, work: PlaceId, living: &Living, minds: &know::Minds, now: GameTime) -> Vec<(Stuff, u32, StateKey)> {
     let mut out = Vec::new();
     for (kind, need) in planned_need(living) {
         let key = place_key(kind, work);
         let Some(own) = believed(minds, who, key, now) else { continue };
-        let have = if kind == Thing::Flour {
-            own.max(0) as u32 + believed(minds, who, place_key(Thing::Grain, work), now).unwrap_or(0).max(0) as u32 / 2
+        let have = if kind == Stuff::Flour {
+            own.max(0) as u32 + believed(minds, who, place_key(Stuff::Grain, work), now).unwrap_or(0).max(0) as u32 / 2
         } else {
             own.max(0) as u32
         };
@@ -1025,7 +1025,7 @@ fn shortages(who: PersonId, work: PlaceId, living: &Living, minds: &know::Minds,
 
 /// The kind a spoken concept means to a resident who is short of it, with how many it lacks: the
 /// first of the kinds the word may mean that the resident believes its workplace lacks.
-pub(crate) fn needed_kind(me: PersonId, concept: Concept, g: &Ground, now: GameTime) -> Option<(Thing, u32)> {
+pub(crate) fn needed_kind(me: PersonId, concept: Concept, g: &Ground, now: GameTime) -> Option<(Stuff, u32)> {
     let l = g.living?;
     let work = g.sim.world().people.get(me.index())?.work;
     let short = shortages(me, work, l, &g.soc.minds, now);
@@ -1034,7 +1034,7 @@ pub(crate) fn needed_kind(me: PersonId, concept: Concept, g: &Ground, now: GameT
 
 /// The food a resident who carries none and stands in an inn that is not its own takes a price for
 /// (packet M7): a customer is short of bread though its workplace is not short of anything.
-pub(crate) fn hungry_for(me: PersonId, concept: Concept, g: &Ground) -> Option<Thing> {
+pub(crate) fn hungry_for(me: PersonId, concept: Concept, g: &Ground) -> Option<Stuff> {
     if !matches!(concept, Concept::Bread | Concept::Food) {
         return None;
     }
@@ -1044,12 +1044,12 @@ pub(crate) fn hungry_for(me: PersonId, concept: Concept, g: &Ground) -> Option<T
     if world.place(here).kind != PlaceKind::Tavern || world.people.get(me.index())?.work == here {
         return None;
     }
-    let food = admit::world_stock(&l.things, Thing::Loaf, Holder::Person(me)) + admit::world_stock(&l.things, Thing::Stew, Holder::Person(me));
-    (food == 0).then_some(Thing::Loaf)
+    let food = admit::world_stock(&l.things, Stuff::Loaf, Holder::Person(me)) + admit::world_stock(&l.things, Stuff::Stew, Holder::Person(me));
+    (food == 0).then_some(Stuff::Loaf)
 }
 /// The resident believes `o` knows what it holds of `kind` (from seeing or hearing it say so), and
 /// has no reason to doubt what `o` reports of stock: the trust is not below four in ten.
-pub(crate) fn knows_and_trusted(minds: &know::Minds, who: PersonId, o: PersonId, kind: Thing) -> bool {
+pub(crate) fn knows_and_trusted(minds: &know::Minds, who: PersonId, o: PersonId, kind: Stuff) -> bool {
     minds.believes_knows(who, o, person_key(kind, o)).is_some() && minds.trust(who, o, TrustDomain::StockReport).estimate().0 >= Fx::from_ratio(2, 5)
 }
 
@@ -1162,7 +1162,7 @@ impl Life {
             let work = world.person(who).work;
             // A cook whose shelves lack grain goes to the farms for it, before any other errand (packet 2S8).
             if (VISIT_FROM..VISIT_TO).contains(&hour) && !asleep(cx.sim, who) && cx.sim.bodies()[i].activity == Activity::Work && world.place(work).kind == PlaceKind::Tavern && cook_of(world, &jobs, work) == Some(who) {
-                let lacks = shortages(who, work, l, &cx.soc.minds, now).iter().any(|s| matches!(s.0, Thing::Flour | Thing::Grain));
+                let lacks = shortages(who, work, l, &cx.soc.minds, now).iter().any(|s| matches!(s.0, Stuff::Flour | Stuff::Grain));
                 let from = world.place(work).entry;
                 if let (true, Some(&farm)) = (lacks, farms.iter().min_by_key(|&&p| (from.steps_to(world.place(p).entry), p.0))) {
                     if draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x5452, now.day() * 24 + u64::from(hour), HUNGRY_ODDS) == 0 {
@@ -1186,8 +1186,8 @@ impl Life {
             let from = world.place(work).entry;
             let Some(&inn) = inns.iter().min_by_key(|&&p| (from.steps_to(world.place(p).entry), p.0)) else { continue };
             // It carries no food already, and the inn has bread on its counter.
-            let food = admit::world_stock(&l.things, Thing::Loaf, Holder::Person(who)) + admit::world_stock(&l.things, Thing::Stew, Holder::Person(who));
-            if food > 0 || admit::world_stock(&l.things, Thing::Loaf, Holder::Place(inn)) + admit::world_stock(&l.things, Thing::Stew, Holder::Place(inn)) < 2 {
+            let food = admit::world_stock(&l.things, Stuff::Loaf, Holder::Person(who)) + admit::world_stock(&l.things, Stuff::Stew, Holder::Person(who));
+            if food > 0 || admit::world_stock(&l.things, Stuff::Loaf, Holder::Place(inn)) + admit::world_stock(&l.things, Stuff::Stew, Holder::Place(inn)) < 2 {
                 continue;
             }
             send.push((who, inn));
@@ -1495,7 +1495,7 @@ impl Life {
         // What the resident believes the person holds of the thing the line is about.
         let thing = match c.motive {
             Motive::Shortage(k) => Some(k),
-            Motive::Hunger => Some(Thing::Loaf),
+            Motive::Hunger => Some(Stuff::Loaf),
             _ => None,
         };
         f = match thing.and_then(|k| believed(&cx.soc.minds, who, person_key(k, o), now)) {
@@ -1659,7 +1659,7 @@ impl Life {
             }
             // Hunger asks for food.
             // To one believed to hold bread, when any is near; else the nearest (packet 2S8).
-            let holder = near.iter().find(|&&(_, o)| believed(&cx.soc.minds, who, person_key(Thing::Loaf, o), now).is_some_and(|n| n > 0)).or(near.first());
+            let holder = near.iter().find(|&&(_, o)| believed(&cx.soc.minds, who, person_key(Stuff::Loaf, o), now).is_some_and(|n| n > 0)).or(near.first());
             if let (Some(&(_, to)), true) = (holder, l.hunger(who) >= HUNGRY) {
                 push(
                     Candidate {
@@ -1685,7 +1685,7 @@ impl Life {
             if world.place(here).kind == PlaceKind::Tavern && world.place(here).id != work && l.ledger.coins(crate::ledger::Account::Person(who)) >= MEAL_PRICE {
                 let jobs: Vec<PlaceId> = world.people.iter().map(|p| p.work).collect();
                 let seller = crate::living::seller_of(world, &jobs, here);
-                let food = admit::world_stock(&l.things, Thing::Loaf, Holder::Person(who)) + admit::world_stock(&l.things, Thing::Stew, Holder::Person(who));
+                let food = admit::world_stock(&l.things, Stuff::Loaf, Holder::Person(who)) + admit::world_stock(&l.things, Stuff::Stew, Holder::Person(who));
                 if let (Some(to), 0) = (seller.filter(|s| near.iter().any(|n| n.1 == *s)), food) {
                     push(
                         Candidate {
@@ -1802,7 +1802,7 @@ impl Life {
             concepts.iter().all(|c| knows.contains(c) && says.contains(c))
         };
         // The believed shortages of the cook at its own shelves.
-        let short: Vec<(Thing, u32, StateKey)> = match living {
+        let short: Vec<(Stuff, u32, StateKey)> = match living {
             Some(l) if at_work && world.place(work).kind == PlaceKind::Tavern => {
                 let jobs: Vec<PlaceId> = world.people.iter().map(|p| p.work).collect();
                 if cook_of(world, &jobs, work) == Some(who) {
@@ -1842,7 +1842,7 @@ impl Life {
         }
         // A hungry resident complains to one who is liked and near: "I have no bread." (packet 2S8).
         if let (Some(l), Some(&o)) = (living, audience.first()) {
-            if l.hunger(who) >= HUNGRY && admit::world_stock(&l.things, Thing::Loaf, Holder::Person(who)) + admit::world_stock(&l.things, Thing::Stew, Holder::Person(who)) == 0 {
+            if l.hunger(who) >= HUNGRY && admit::world_stock(&l.things, Stuff::Loaf, Holder::Person(who)) + admit::world_stock(&l.things, Stuff::Stew, Holder::Person(who)) == 0 {
                 let mut k = Content::new(Concept::Have);
                 k.agent = Arg::Speaker;
                 k.thing = thing(Concept::Bread);
@@ -1863,15 +1863,15 @@ impl Life {
         }
         // 2. News: what it saw at its work, to a liked person not believed to know it.
         if let (true, Some(pc)) = (at_work, place_concept(world.place(work).kind)) {
-            let grain = believed(&cx.soc.minds, who, place_key(Thing::Grain, work), now).unwrap_or(0);
+            let grain = believed(&cx.soc.minds, who, place_key(Stuff::Grain, work), now).unwrap_or(0);
             'news: for &o in &audience {
-                for kind in [Thing::Grain, Thing::Flour, Thing::Wood] {
+                for kind in [Stuff::Grain, Stuff::Flour, Stuff::Wood] {
                     let key = place_key(kind, work);
                     let Some(v) = cx.soc.minds.state(who, key, now) else { continue };
                     let own = v.teller.is_none() && matches!(v.evidence, Evidence::Witnessed | Evidence::Own);
                     let (Some(n), Some(word), true) = (v.value, concept_of(kind), own) else { continue };
                     // Flour and grain are both wheat to a listener: say the one that is there.
-                    let silent = (n == 0 && !short.iter().any(|s| s.0 == kind)) || (kind == Thing::Flour && n == 0) || (kind == Thing::Grain && n == 0 && grain == 0 && believed(&cx.soc.minds, who, place_key(Thing::Flour, work), now).unwrap_or(0) > 0);
+                    let silent = (n == 0 && !short.iter().any(|s| s.0 == kind)) || (kind == Stuff::Flour && n == 0) || (kind == Stuff::Grain && n == 0 && grain == 0 && believed(&cx.soc.minds, who, place_key(Stuff::Flour, work), now).unwrap_or(0) > 0);
                     if silent || now.since(v.held_at) > 3 * GameTime::HOUR || cx.soc.minds.believes_knows(who, o, key).is_some() {
                         continue;
                     }
@@ -1936,12 +1936,12 @@ impl Life {
             }
         }
         // 4. Asking after what it lacks and has no knowledge of: whether the farm has grain.
-        if let Some(&(kind, _, _)) = short.iter().find(|s| matches!(s.0, Thing::Flour | Thing::Grain)) {
+        if let Some(&(kind, _, _)) = short.iter().find(|s| matches!(s.0, Stuff::Flour | Stuff::Grain)) {
             let near_known = near.iter().map(|&(_, o)| o).filter(|o| o.index() < self.folk).find(|&o| {
                 let r = cx.soc.minds.relation(who, o);
                 r.familiarity >= 20 && r.liking >= 0
             });
-            let unknown = |kind: PlaceKind| world.places.iter().any(|p| p.kind == kind && cx.soc.minds.state(who, place_key(Thing::Grain, p.id), now).is_none());
+            let unknown = |kind: PlaceKind| world.places.iter().any(|p| p.kind == kind && cx.soc.minds.state(who, place_key(Stuff::Grain, p.id), now).is_none());
             if let (Some(o), Some(word)) = (near_known, concept_of(kind)) {
                 for (place, concept) in [(PlaceKind::Farm, Concept::Farm), (PlaceKind::Store, Concept::Shop)] {
                     if !unknown(place) {
@@ -2296,17 +2296,17 @@ mod tests {
     fn t14_shortage_motivates_a_request_stock_does_not() {
         let short = world(&[Without::Food], 30);
         let lines = short.cook_lines();
-        let ask = lines.iter().find(|e| e.motive == Some(Motive::Shortage(Thing::Flour)));
+        let ask = lines.iter().find(|e| e.motive == Some(Motive::Shortage(Stuff::Flour)));
         let ask = ask.unwrap_or_else(|| panic!("the cook with no grain asks: {lines:?}"));
         assert!(ask.surface.to_lowercase().contains("wheat"), "{}", ask.surface);
         assert_eq!(ask.target, SpeechTarget::Person(PersonId(short.sim.world().people.len() as u32)), "said to the one beside the cook");
         // The belief it rests on was learnt by being at the shelves, and says none is there.
-        let key = place_key(Thing::Flour, short.inn);
+        let key = place_key(Stuff::Flour, short.inn);
         assert_eq!(short.soc.minds.state(short.cook, key, short.sim.now()).and_then(|v| v.value), Some(0));
         // The control: the same town, stocked, has no reason to ask.
         let stocked = world(&[], 30);
         assert!(stocked.cook_lines().iter().all(|e| !matches!(e.motive, Some(Motive::Shortage(_)))), "{:?}", stocked.cook_lines());
-        let key = place_key(Thing::Grain, stocked.inn);
+        let key = place_key(Stuff::Grain, stocked.inn);
         assert!(stocked.soc.minds.state(stocked.cook, key, stocked.sim.now()).and_then(|v| v.value).is_some_and(|n| n >= 2));
     }
 
@@ -2362,7 +2362,7 @@ mod tests {
         let mut f = Fix::new(&[]);
         let me = crate::speech::resident_stands(&f.sim)[f.cook.index()];
         let v = PersonId(f.sim.world().people.len() as u32);
-        let key = person_key(Thing::Flour, f.cook);
+        let key = person_key(Stuff::Flour, f.cook);
         let cand = Candidate { id: 1, kind: CandKind::Volunteer, target: SpeechTarget::Person(v), motive: Motive::HeardNeed, evidence: Some(key), expected_cost: 0, urgency: 60, relevance: 90, plan: Some(have_plan(Concept::Wheat, 3)), message: Some(admit::claim_message(Claim { key, value: Some(3) })), intent: Intent::Sincere, alt_of: None };
         let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
         assert!(f.life.chat().motives().last_answer.is_none());
@@ -2394,7 +2394,7 @@ mod tests {
         let mut f = Fix::new(&[]);
         let me = crate::speech::resident_stands(&f.sim)[f.cook.index()];
         let v = PersonId(f.sim.world().people.len() as u32);
-        let key = person_key(Thing::Flour, f.cook);
+        let key = person_key(Stuff::Flour, f.cook);
         let claim = |value| Candidate { id: 1, kind: CandKind::Volunteer, target: SpeechTarget::Person(v), motive: Motive::HeardNeed, evidence: Some(key), expected_cost: 0, urgency: 60, relevance: 90, plan: Some(have_plan(Concept::Wheat, 3)), message: Some(admit::claim_message(Claim { key, value })), intent: Intent::Sincere, alt_of: None };
         let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
         assert!(!f.life.say_candidate(f.cook, &me, &claim(Some(3)), &mut cx), "no belief, no assertion");
@@ -2437,7 +2437,7 @@ mod tests {
         let b = world(&[Without::Food], 90);
         assert_eq!(a.life.chat().emissions(), b.life.chat().emissions());
         assert_eq!(a.life.hash(), b.life.hash());
-        let asks = a.cook_lines().iter().filter(|e| e.motive == Some(Motive::Shortage(Thing::Flour)) && e.surface.contains("bring me")).count();
+        let asks = a.cook_lines().iter().filter(|e| e.motive == Some(Motive::Shortage(Stuff::Flour)) && e.surface.contains("bring me")).count();
         assert!((1..=2).contains(&asks), "one at the start and at most one an hour later: {asks}");
     }
 
@@ -2475,7 +2475,7 @@ mod tests {
         let cook = f.cook;
         let now = f.sim.now();
         f.soc.minds.adjust(cook, acq.who, 60, 40, 40);
-        f.soc.minds.observe_state(cook, person_key(Thing::Flour, acq.who), 4, now, now, Stability::Mutable);
+        f.soc.minds.observe_state(cook, person_key(Stuff::Flour, acq.who), 4, now, now, Stability::Mutable);
         f
     }
 
@@ -2503,7 +2503,7 @@ mod tests {
         // A stranger who is not believed to lack it, and a rival who is believed to lack it: no change.
         let mut lacks = two_listeners(Some(cfg(Mode::Net, Mask::none())));
         let (cook, acq, now) = (lacks.cook, PersonId(folk(&lacks) + 1), lacks.sim.now());
-        lacks.soc.minds.observe_state(cook, person_key(Thing::Flour, acq), 0, now, now, Stability::Mutable);
+        lacks.soc.minds.observe_state(cook, person_key(Stuff::Flour, acq), 0, now, now, Stability::Mutable);
         lacks.run(30);
         assert_eq!(first_ask(&lacks).expect("asks").target, SpeechTarget::Person(stranger(&lacks)), "known to have none");
     }
@@ -2524,7 +2524,7 @@ mod tests {
         let know = |f: &mut Fix, bad: bool| {
             set(f);
             let (cook, acq, now) = (f.cook, flour(f, 1), f.sim.now());
-            f.soc.minds.note_heard_say(cook, acq, OtherClaim::Knows(person_key(Thing::Flour, acq)), now);
+            f.soc.minds.note_heard_say(cook, acq, OtherClaim::Knows(person_key(Stuff::Flour, acq)), now);
             if bad {
                 for _ in 0..3 {
                     f.soc.minds.note_outcome(cook, acq, TrustDomain::StockReport, false, now);
@@ -2644,7 +2644,7 @@ mod tests {
 
     /// A line the cook means to say to `to`, for the scheduler fixtures.
     fn ask_of(_f: &Fix, kind: CandKind, to: PersonId) -> Candidate {
-        Candidate { id: 1, kind, target: SpeechTarget::Person(to), motive: Motive::Shortage(Thing::Flour), evidence: None, expected_cost: 5, urgency: 70, relevance: 80, plan: Some(need_plan(Concept::Wheat, 2)), message: None, intent: Intent::Sincere, alt_of: None }
+        Candidate { id: 1, kind, target: SpeechTarget::Person(to), motive: Motive::Shortage(Stuff::Flour), evidence: None, expected_cost: 5, urgency: 70, relevance: 80, plan: Some(need_plan(Concept::Wheat, 2)), message: None, intent: Intent::Sincere, alt_of: None }
     }
 
     fn schedule(f: &mut Fix, c: Candidate, delay: u64) -> u32 {
@@ -2793,10 +2793,10 @@ mod tests {
         let (cook, other) = (f.cook, f.other);
         // Will: a frame about the cook is weighed at this instant.
         let place = f.life.place_of(cook, &f.sim);
-        let deed = world::social::deed(world::Verb::Attack, other, world::Ref::Person(cook), world::Thing::None, place.unwrap_or(f.inn), now.day() as u32);
+        let deed = world::social::deed("Attack", other, world::Who::Person(cook), world::Stuff::None, place.unwrap_or(f.inn), now.day() as u32);
         {
             let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
-            f.life.weigh(cook, &know::claim::Claim::from_frame(&deed), &mut cx);
+            f.life.weigh(cook, &know::claim::Claim::from_gist(&deed), &mut cx);
         }
         // Policy: one exchange with the cook as the listener.
         let mut policy = {
@@ -2839,7 +2839,7 @@ mod tests {
         let mut f = Fix::new(&[]);
         let now = f.sim.now();
         let early = GameTime(now.0.saturating_sub(GameTime::HOUR));
-        let key = place_key(Thing::Flour, f.inn);
+        let key = place_key(Stuff::Flour, f.inn);
         let (a, b, c) = (f.cook, f.other, PersonId(if f.other.0 == 2 { 3 } else { 2 }));
         f.soc.minds.observe_state(a, key, 10, early, early, Stability::Mutable);
         f.soc.minds.observe_state(b, key, 7, now, now, Stability::Mutable);
@@ -2858,8 +2858,8 @@ mod tests {
         let mut f = Fix::new(&[]);
         let (who, to) = (f.cook, f.other);
         let now = f.sim.now();
-        let claim = world::social::deed(world::Verb::Attack, to, world::Ref::Person(who), world::Thing::None, f.inn, now.day() as u32);
-        f.life.plans[who.index()].push(crate::Plan { intent: I::Tell { to, claim: know::claim::Claim::from_frame(&claim) }, mark: 0, until: now.plus(GameTime::DAY), told: Vec::new(), sought: None });
+        let claim = world::social::deed("Attack", to, world::Who::Person(who), world::Stuff::None, f.inn, now.day() as u32);
+        f.life.plans[who.index()].push(crate::Plan { intent: I::Tell { to, claim: know::claim::Claim::from_gist(&claim) }, mark: 0, until: now.plus(GameTime::DAY), told: Vec::new(), sought: None });
         for _ in 0..(6 * 60) {
             f.run(1);
             if f.life.plans[who.index()].is_empty() { break; }
@@ -2890,7 +2890,7 @@ mod tests {
         let mut f = Fix::new(&[Without::Food]);
         f.run(150);
         let said = cook_mutters(&f);
-        let flour: Vec<_> = said.iter().filter(|m| m.0 == Some(Motive::Shortage(Thing::Flour))).collect();
+        let flour: Vec<_> = said.iter().filter(|m| m.0 == Some(Motive::Shortage(Stuff::Flour))).collect();
         assert_eq!(flour.len(), 1, "one mutter for the need, to nobody in particular: {said:?}");
         assert!(flour[0].1.to_lowercase().contains("wheat") || flour[0].1.to_lowercase().contains("flour"), "{}", flour[0].1);
         // Every need has at most one in the cooldown, and the same need is voiced again after it.
@@ -2900,7 +2900,7 @@ mod tests {
         }
         assert!(by_need.values().all(|&n| n == 1), "{by_need:?}");
         f.run(240);
-        let times: Vec<GameTime> = f.life.chat().emissions().iter().filter(|e| e.speaker == f.cook && e.target == SpeechTarget::Open && e.motive == Some(Motive::Shortage(Thing::Flour))).map(|e| e.at).collect();
+        let times: Vec<GameTime> = f.life.chat().emissions().iter().filter(|e| e.speaker == f.cook && e.target == SpeechTarget::Open && e.motive == Some(Motive::Shortage(Stuff::Flour))).map(|e| e.at).collect();
         assert!(times.len() >= 2, "{:?}", cook_mutters(&f));
         assert!(times.windows(2).all(|w| w[1].since(w[0]) >= 3 * GameTime::HOUR), "a few hours between two mutters of one need: {times:?}");
         // A stocked shelf has nothing to mutter about.
@@ -2949,7 +2949,7 @@ mod tests {
         f.run(1);
         let now = f.sim.now();
         let shop = f.sim.world().places.iter().find(|p| p.kind == PlaceKind::Store).expect("a shop").id;
-        let key = place_key(Thing::Wood, shop);
+        let key = place_key(Stuff::Wood, shop);
         f.life.chat.motives_mut().learn.push(Learn::Told { who: cook, teller, key, value: Some(4), at: now });
         {
             let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
@@ -3039,7 +3039,7 @@ mod flour_tests {
     }
 
     fn flour_of(f: &fixtures::Flour, who: PersonId) -> i32 {
-        admit::world_stock(&f.life.living().expect("living").things, Thing::Flour, Holder::Person(who))
+        admit::world_stock(&f.life.living().expect("living").things, Stuff::Flour, Holder::Person(who))
     }
 
     #[test]
@@ -3063,12 +3063,12 @@ mod flour_tests {
         let said = lines(&f);
         let to = |a: PersonId, b: PersonId| said.iter().filter(|l| l.0 == a && l.1 == SpeechTarget::Person(b)).count();
         // The request is put, and the farmer answers it.
-        assert!(said.iter().any(|l| l.0 == KEEPER && l.1 == SpeechTarget::Person(FARMER) && l.2 == Some(Motive::Shortage(Thing::Flour)) && (l.3.contains("wheat") || l.3.contains("flour"))));
+        assert!(said.iter().any(|l| l.0 == KEEPER && l.1 == SpeechTarget::Person(FARMER) && l.2 == Some(Motive::Shortage(Stuff::Flour)) && (l.3.contains("wheat") || l.3.contains("flour"))));
         assert!(to(FARMER, KEEPER) >= 1, "the farmer answered");
         // Nobody says "Pardon?" to an answer it understood.
         assert!(!said.iter().any(|l| l.3.contains("Pardon")), "{said:?}");
         // The same request to the same person is put at most once.
-        let asks = said.iter().filter(|l| l.0 == KEEPER && l.2 == Some(Motive::Shortage(Thing::Flour)) && l.1 == SpeechTarget::Person(FARMER)).count();
+        let asks = said.iter().filter(|l| l.0 == KEEPER && l.2 == Some(Motive::Shortage(Stuff::Flour)) && l.1 == SpeechTarget::Person(FARMER)).count();
         assert_eq!(asks, 1, "{said:?}");
         // The trade: stock and coins moved together, and both sides know what they saw.
         let outcomes = f.life.chat().motives().outcomes();
@@ -3083,9 +3083,9 @@ mod flour_tests {
         assert_eq!((flour_of(&f, FARMER), flour_of(&f, KEEPER)), (ff - qty as i32, qty as i32));
         assert_eq!(f.life.living().unwrap().reconcile(), Ok(()));
         let now = f.sim.now();
-        let farmer_sees = f.soc.minds.state(FARMER, person_key(Thing::Flour, FARMER), now).and_then(|v| v.value);
+        let farmer_sees = f.soc.minds.state(FARMER, person_key(Stuff::Flour, FARMER), now).and_then(|v| v.value);
         assert_eq!(farmer_sees, Some(ff - qty as i32));
-        let keeper_sees = f.soc.minds.state(KEEPER, place_key(Thing::Flour, f.at.inn), now).and_then(|v| v.value);
+        let keeper_sees = f.soc.minds.state(KEEPER, place_key(Stuff::Flour, f.at.inn), now).and_then(|v| v.value);
         assert_eq!(keeper_sees, Some(qty as i32));
     }
 
@@ -3096,7 +3096,7 @@ mod flour_tests {
         let mut f = fixtures::flour(false);
         f.life.set_speech_mode(SpeechMode::Organic);
         let l = f.life.living.as_mut().expect("living");
-        let lot = l.things.held_by(FARMER).into_iter().find(|&i| l.things.get(i).is_some_and(|t| t.kind == Thing::Flour)).expect("a lot");
+        let lot = l.things.held_by(FARMER).into_iter().find(|&i| l.things.get(i).is_some_and(|t| t.kind == Stuff::Flour)).expect("a lot");
         l.things.move_to(lot, world::things::At::Held(fixtures::SMITH)).expect("moved away");
         l.things.set_owner(lot, world::things::Owner::Person(fixtures::SMITH)).expect("owned away");
         for _ in 0..(8 * 60) {
@@ -3106,7 +3106,7 @@ mod flour_tests {
         }
         let said = lines(&f);
         assert!(!said.iter().any(|l| l.3.contains("Pardon")), "{said:?}");
-        let mut asked: Vec<(PersonId, SpeechTarget)> = said.iter().filter(|l| l.0 == KEEPER && l.2 == Some(Motive::Shortage(Thing::Flour)) && l.3.contains("bring me")).map(|l| (l.0, l.1)).collect();
+        let mut asked: Vec<(PersonId, SpeechTarget)> = said.iter().filter(|l| l.0 == KEEPER && l.2 == Some(Motive::Shortage(Stuff::Flour)) && l.3.contains("bring me")).map(|l| (l.0, l.1)).collect();
         let n = asked.len();
         asked.sort_by_key(|a| format!("{:?}", a.1));
         asked.dedup();
@@ -3117,7 +3117,7 @@ mod flour_tests {
         // The stranger, who names his grain, is asked next and sells; the farmer, who holds none, does not.
         assert!(!outcomes.iter().any(|o| matches!(o.ending, Ending::Bought { .. }) && o.to == FARMER), "{outcomes:?} {said:?}");
         // The keeper learnt from the answer, with the farmer as the source.
-        let v = f.soc.minds.state(KEEPER, person_key(Thing::Flour, FARMER), f.sim.now()).expect("the keeper was told");
+        let v = f.soc.minds.state(KEEPER, person_key(Stuff::Flour, FARMER), f.sim.now()).expect("the keeper was told");
         assert_eq!((v.value, v.teller), (Some(0), Some(FARMER)));
     }
 
@@ -3126,7 +3126,7 @@ mod flour_tests {
         use crate::speech::{Utter, Volume};
         let mut f = fixtures::flour(false);
         f.life.set_speech_mode(SpeechMode::Organic);
-        let key = person_key(Thing::Flour, FARMER);
+        let key = person_key(Stuff::Flour, FARMER);
         assert!(f.soc.minds.state(KEEPER, key, f.sim.now()).is_none(), "the keeper does not know what the farmer carries");
         let stands = crate::speech::resident_stands(&f.sim);
         let from = stands[FARMER.index()];
@@ -3170,7 +3170,7 @@ mod flour_tests {
         let t = f.soc.minds.trust(KEEPER, FARMER, TrustDomain::StockReport);
         assert_eq!((t.successes, t.failures), (1, 0), "{:?}", lines(&f));
         // Hearing her say it also told the keeper that the farmer knows her stock.
-        assert!(f.soc.minds.believes_knows(KEEPER, FARMER, person_key(Thing::Flour, FARMER)).is_some());
+        assert!(f.soc.minds.believes_knows(KEEPER, FARMER, person_key(Stuff::Flour, FARMER)).is_some());
         // Other domains and the other direction are untouched.
         assert_eq!(f.soc.minds.trust(KEEPER, FARMER, TrustDomain::Price).successes, 0);
         assert_eq!(f.soc.minds.trust(FARMER, KEEPER, TrustDomain::StockReport).successes, 0);
@@ -3180,7 +3180,7 @@ mod flour_tests {
     fn a_wrong_report_checked_lowers_trust() {
         let mut f = fixtures::flour(false);
         f.life.set_speech_mode(SpeechMode::Organic);
-        let key = person_key(Thing::Flour, FARMER);
+        let key = person_key(Stuff::Flour, FARMER);
         // The farmer says nine while she holds six; the keeper takes it in unchecked.
         let (stands, now) = (crate::speech::resident_stands(&f.sim), f.sim.now());
         let u = crate::speech::Utter { id: 9000, speaker: FARMER, from: stands[FARMER.index()], text: "I have nine pieces of wheat.".into(), volume: crate::speech::Volume::Say, to: Some(KEEPER) };
@@ -3191,7 +3191,7 @@ mod flour_tests {
         run_minutes(&mut f, 2);
         assert_eq!(f.soc.minds.trust(KEEPER, FARMER, TrustDomain::StockReport).failures, 0, "heard, not yet checked ({now:?})");
         // A sale in her hand shows the keeper what she held.
-        f.life.chat.motives_mut().note_sold(KEEPER, FARMER, Thing::Flour, 2, 6, true, f.sim.now());
+        f.life.chat.motives_mut().note_sold(KEEPER, FARMER, Stuff::Flour, 2, 6, true, f.sim.now());
         run_minutes(&mut f, 2);
         let t = f.soc.minds.trust(KEEPER, FARMER, TrustDomain::StockReport);
         assert_eq!((t.successes, t.failures), (0, 1));
@@ -3220,7 +3220,7 @@ mod flour_tests {
         f.life.set_speech_mode(SpeechMode::Organic);
         let now = f.sim.now();
         // The farmer has an open request of the keeper, and a gift to give: she likes the keeper well.
-        let asked = Candidate { id: 1, kind: CandKind::ExpressNeed, target: SpeechTarget::Person(KEEPER), motive: Motive::Shortage(Thing::Wood), evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, message: None, intent: Intent::Sincere, alt_of: None };
+        let asked = Candidate { id: 1, kind: CandKind::ExpressNeed, target: SpeechTarget::Person(KEEPER), motive: Motive::Shortage(Stuff::Wood), evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, message: None, intent: Intent::Sincere, alt_of: None };
         f.life.chat.motives_mut().said(FARMER, &asked, 2, now);
         f.soc.minds.adjust(FARMER, KEEPER, 100, 100, 50);
         let liking = f.soc.minds.relation(KEEPER, FARMER).liking;
@@ -3337,9 +3337,9 @@ mod message_claim {
             assert_eq!(admit::claim_of(message.as_ref()), *claim);
         }
         // The named case keeps the work place's key: the shelf's, not the speaker's own.
-        let key = place_key(Thing::Flour, PlaceId(3));
+        let key = place_key(Stuff::Flour, PlaceId(3));
         assert_eq!(shortage_claim(key, 2), Claim { key, value: Some(2) });
-        assert_ne!(key, person_key(Thing::Flour, PersonId(3)));
+        assert_ne!(key, person_key(Stuff::Flour, PersonId(3)));
     }
 
     #[test]
@@ -3361,7 +3361,7 @@ mod message_claim {
 
     #[test]
     fn a_mutters_claim_is_the_shelf_not_the_need() {
-        let key = place_key(Thing::Flour, PlaceId(3));
+        let key = place_key(Stuff::Flour, PlaceId(3));
         let message = admit::claim_message(shortage_claim(key, 2));
         let (read, value) = know::state::from_message(&message).expect("a state");
         // "I need wheat" says nothing of a place; the message holds the work place's stock.

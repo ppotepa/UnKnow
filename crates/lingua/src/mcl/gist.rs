@@ -236,6 +236,33 @@ impl Gist {
         gist_message(self)
     }
 
+    /// The place of the concept in the old order of the town's twenty verbs (0 to 19): the claims'
+    /// order and the town's hashes use it.
+    pub fn verb_index(&self) -> u8 {
+        match self.verb {
+            "Attack" => 0,
+            "Flee" => 1,
+            "Kill" => 2,
+            "Hunt" => 3,
+            "Steal" => 4,
+            "Give" => 5,
+            "Aid" => 6,
+            "Insult" => 7,
+            "Lie" => 8,
+            "BreakPromise" => 9,
+            "Trespass" => 10,
+            "Quarrel" => 11,
+            "Frighten" => 12,
+            "Ruin" => 13,
+            "Feel" => 14,
+            "Owe" => 15,
+            "Need" => 16,
+            "Offer" => 17,
+            "Look" | "Find" | "Borrow" => 18,
+            _ => 19,
+        }
+    }
+
     /// True when a claim of this concept may say something in the facet.
     pub fn takes(&self, f: Facet) -> bool {
         takes(self.verb, f)

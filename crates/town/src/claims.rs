@@ -16,8 +16,8 @@ use overmind::claim_of;
 use sim::Sim;
 use world::social::{self, Feeling};
 #[cfg(test)]
-use world::{Frame, When};
-use world::{About, Mode, Pos, Ref, Thing, Where};
+use world::{Gist, Moment};
+use world::{About, Stance, Pos, Who, Stuff, Site};
 
 use crate::request::Request;
 
@@ -25,17 +25,17 @@ fn claim(m: &Message) -> Claim {
     claim_from(m)
 }
 
-/// The value of a thing in a role (what `Frame::thing` held).
-fn thing_val(t: Thing) -> Val {
+/// The value of a thing in a role (what `Gist::thing` held).
+fn thing_val(t: Stuff) -> Val {
     match t {
-        Thing::None => Val::Absent,
-        Thing::Item(k) => edit::item(k),
-        Thing::Coins(n) => edit::coins(n),
-        Thing::Fields => edit::bare("Field"),
-        Thing::Stores => edit::bare("Stores"),
-        Thing::Help => edit::bare("Help"),
-        Thing::Work => edit::bare("Work"),
-        Thing::Feeling(k) => edit::feeling(k),
+        Stuff::None => Val::Absent,
+        Stuff::Item(k) => edit::item(k),
+        Stuff::Coins(n) => edit::coins(n),
+        Stuff::Fields => edit::bare("Field"),
+        Stuff::Stores => edit::bare("Stores"),
+        Stuff::Help => edit::bare("Help"),
+        Stuff::Work => edit::bare("Work"),
+        Stuff::Feeling(k) => edit::feeling(k),
     }
 }
 
@@ -77,7 +77,7 @@ pub(crate) fn killed_beast(beast: u8) -> Claim {
 }
 
 /// Request: a taker offers, to another, to do a thing, on a day.
-pub(crate) fn offered_on(taker: PersonId, with: PersonId, thing: Thing, day: u32) -> Claim {
+pub(crate) fn offered_on(taker: PersonId, with: PersonId, thing: Stuff, day: u32) -> Claim {
     let m = edit::event("Offer");
     let m = edit::with_role(&m, MRole::Agent, &edit::person(taker.0));
     let m = edit::with_role(&m, MRole::Recipient, &edit::person(with.0));
@@ -103,9 +103,6 @@ pub(crate) fn wish_to_kill(beast: u8, by: PersonId) -> Claim {
 
 /// Lib: what a request wants, as one of its backers wishes it.
 pub(crate) fn wish_of(r: &Request, backer: PersonId) -> Claim {
-    if !r.want.exact() {
-        return r.want.wished_by(backer);
-    }
     claim(&edit::wanted_by(r.want.message(), &edit::person(backer.0)))
 }
 
@@ -128,7 +125,7 @@ pub(crate) fn missing_bread(worker: PersonId, work: PlaceId, day: u32) -> Claim 
 }
 
 /// Record and hash: the giving of a thing.
-pub(crate) fn gives(thing: Thing) -> Claim {
+pub(crate) fn gives(thing: Stuff) -> Claim {
     claim(&edit::with_role(&edit::event("Give"), MRole::Theme, &thing_val(thing)))
 }
 
@@ -165,17 +162,13 @@ pub(crate) fn feeling_claim(a: PersonId, f: Feeling, b: PersonId) -> Claim {
 /// `Request::deed_by` on a claim: the deed that does what is wanted, by a doer: a fact, the
 /// doer's, with no place and no time.
 pub(crate) fn deed_by_claim(want: &Claim, doer: PersonId) -> Claim {
-    if !want.exact() {
-        // A claim that does not hold all its frame says (13.3): the view is the claim, until 4L1h3.
-        return want.done_by(doer);
-    }
     let m = edit::as_fact(want.message());
     let m = edit::with_role(&m, MRole::Agent, &edit::person(doer.0));
     let m = edit::without_role(&m, MRole::Place);
     claim(&edit::without_role(&m, MRole::Time))
 }
 
-/// The claim denied: the same message, held as not so (`Frame::mode(Mode::Not)`).
+/// The claim denied: the same message, held as not so (`Gist::mode(Stance::Not)`).
 pub(crate) fn denied(c: &Claim) -> Claim {
     claim(&edit::as_not(c.message()))
 }
@@ -188,19 +181,19 @@ pub(crate) fn receipt(help: &Claim, day: u32, place: PlaceId) -> Claim {
 
 /// True when `held` says the deed of `deed` was done: same verb and victim, the same exact doer, held as so.
 pub(crate) fn does(held: &Claim, deed: &Claim) -> bool {
-    let (h, d) = (held.view(), deed.view());
-    h.verb == d.verb && h.patient == d.patient && h.agent == d.agent && h.mode == Mode::Fact
+    let (h, d) = (held.gist(), deed.gist());
+    h.verb == d.verb && h.patient == d.patient && h.agent == d.agent && h.mode == Stance::Fact
 }
 
 /// The town's own rule of `request.rs`: true when `seen` shows that the claimed kill was not so,
 /// the beast it names having done harm (an attack counts as well as a ruin) on or after the day
-/// of the claim. It differs from `Frame::belies` of `world` for an attack by the beast, and for a
+/// of the claim. It differs from `Gist::belies` of `world` for an attack by the beast, and for a
 /// claim that is a denial (the town's does not ask that the claimed kill be a fact).
 pub(crate) fn belies_kill(seen: &Claim, claim: &Claim) -> bool {
-    let (seen, claim) = (seen.view(), claim.view());
-    let Ref::Beast(b) = seen.agent else { return false };
-    let harm = matches!(seen.verb, Verb::Ruin | Verb::Attack) && seen.mode == Mode::Fact;
-    let kill = claim.verb == Verb::Kill && claim.patient == Ref::Beast(b);
+    let (seen, claim) = (seen.gist(), claim.gist());
+    let Who::Beast(b) = seen.agent else { return false };
+    let harm = matches!(seen.verb, "Ruin" | "Attack") && seen.mode == Stance::Fact;
+    let kill = claim.verb == "Kill" && claim.patient == Who::Beast(b);
     match (seen.day(), claim.day()) {
         (Some(s), Some(d)) => harm && kill && s >= d,
         _ => false,
@@ -209,23 +202,19 @@ pub(crate) fn belies_kill(seen: &Claim, claim: &Claim) -> bool {
 
 /// The same wish, whoever wishes it.
 pub fn same_wish_claim(a: &Claim, b: &Claim) -> bool {
-    let (a, b) = (a.view(), b.view());
-    a.mode(Mode::Fact) == b.mode(Mode::Fact) && matches!(a.mode, Mode::Wants(_)) && matches!(b.mode, Mode::Wants(_))
+    let (a, b) = (a.gist(), b.gist());
+    a.mode(Stance::Fact) == b.mode(Stance::Fact) && matches!(a.mode, Stance::Wants(_)) && matches!(b.mode, Stance::Wants(_))
 }
 
 /// The question one asks about a vague claim (`intent::question`): who did it when the doer is
 /// not known exactly, else where, else whether it is so. What is asked is read from the view,
 /// until 4L1h; the question itself is made on the message.
 pub fn question_of(c: &Claim) -> Claim {
-    let f = c.view();
+    let f = c.gist();
     let m = c.message();
-    if !c.exact() {
-        // A claim that does not hold all its frame says (13.3): the view is the claim, until 4L1h3.
-        return c.question();
-    }
-    if !matches!(f.agent, Ref::Person(_) | Ref::Beast(_)) {
+    if !matches!(f.agent, Who::Person(_) | Who::Beast(_)) {
         claim(&edit::ask_role(m, MRole::Agent))
-    } else if !matches!(f.place, Where::At(_) | Where::Near(_) | Where::Wild(_)) && f.verb.takes(world::Role::Place) {
+    } else if !matches!(f.place, Site::At(_) | Site::Near(_) | Site::Wild(_)) && f.takes(world::Facet::Place) {
         claim(&edit::ask_role(m, MRole::Place))
     } else {
         claim(&edit::as_asks_if(m))
@@ -235,48 +224,48 @@ pub fn question_of(c: &Claim) -> Claim {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use world::{beast, Role};
+    use world::{beast, Facet};
 
     const P: PersonId = PersonId(3);
     const Q: PersonId = PersonId(7);
     const PL: PlaceId = PlaceId(5);
 
-    fn same(c: Claim, f: Frame) {
-        assert_eq!(*c.view(), f);
+    fn same(c: Claim, f: Gist) {
+        assert_eq!(*c.gist(), f);
         assert!(c.exact(), "{f:?}");
     }
 
     /// The same wish, whoever wishes it, as the frame function said it.
-    fn old_same_wish(a: &Frame, b: &Frame) -> bool {
-        a.mode(Mode::Fact) == b.mode(Mode::Fact) && matches!(a.mode, Mode::Wants(_)) && matches!(b.mode, Mode::Wants(_))
+    fn old_same_wish(a: &Gist, b: &Gist) -> bool {
+        a.mode(Stance::Fact) == b.mode(Stance::Fact) && matches!(a.mode, Stance::Wants(_)) && matches!(b.mode, Stance::Wants(_))
     }
 
     /// A request of which only the `want` matters.
-    fn request(want: Frame) -> Request {
+    fn request(want: Gist) -> Request {
         Request { id: 0, want: claim_of(&want), author: P, backers: vec![(P, 5)], day: 1, mark: 0, terms: Vec::new(), done: None, by: None, lapsed: false, false_claim: false, gone: None }
     }
 
     /// Frames of every shape the town meets, with the vague references.
-    fn set() -> Vec<Frame> {
+    fn set() -> Vec<Gist> {
         let mut out = Vec::new();
-        let verbs = [Verb::Kill, Verb::Attack, Verb::Ruin, Verb::Steal, Verb::Give, Verb::Need, Verb::Offer, Verb::Lie];
-        let refs = [Ref::Unknown, Ref::SomeBeast, Ref::Unspecified, Ref::Someone, Ref::Town, Ref::Person(P), Ref::Person(Q), Ref::Beast(beast::BOAR)];
-        let times = [When::Unknown, When::Day(4), When::Day(9)];
-        let places = [Where::Unknown, Where::At(PL), Where::Near(PL)];
-        let modes = [Mode::Fact, Mode::Wants(Ref::Person(P)), Mode::Not, Mode::AsksIf];
+        let verbs = ["Kill", "Attack", "Ruin", "Steal", "Give", "Need", "Offer", "Lie"];
+        let refs = [Who::Unknown, Who::SomeBeast, Who::Unspecified, Who::Someone, Who::Town, Who::Person(P), Who::Person(Q), Who::Beast(beast::BOAR)];
+        let times = [Moment::Unknown, Moment::Day(4), Moment::Day(9)];
+        let places = [Site::Unknown, Site::At(PL), Site::Near(PL)];
+        let modes = [Stance::Fact, Stance::Wants(Who::Person(P)), Stance::Not, Stance::AsksIf];
         for &verb in &verbs {
             for &agent in &refs {
                 for &patient in &refs {
                     for (i, &time) in times.iter().enumerate() {
                         let place = places[i];
                         let mode = modes[(i + verb as usize) % modes.len()];
-                        let f = Frame { agent, patient, time, place, mode, ..Frame::new(verb) };
-                        // Only frames a verb can mean: a role it does not take stays as `Frame::new` left it.
-                        let blank = Frame::new(verb);
-                        let fits = (verb.takes(Role::Agent) || agent == blank.agent)
-                            && (verb.takes(Role::Patient) || patient == blank.patient)
-                            && (verb.takes(Role::Place) || place == blank.place)
-                            && (verb.takes(Role::Time) || time == blank.time);
+                        let f = Gist { agent, patient, time, place, mode, ..Gist::new(verb) };
+                        // Only frames a verb can mean: a role it does not take stays as `Gist::new` left it.
+                        let blank = Gist::new(verb);
+                        let fits = (verb.takes(Facet::Agent) || agent == blank.agent)
+                            && (verb.takes(Facet::Patient) || patient == blank.patient)
+                            && (verb.takes(Facet::Place) || place == blank.place)
+                            && (verb.takes(Facet::Time) || time == blank.time);
                         if fits {
                             out.push(f);
                         }
@@ -289,24 +278,24 @@ mod tests {
 
     #[test]
     fn each_builder_equals_the_frame_it_twins() {
-        same(needs_help(Some(P), PL), Frame::new(Verb::Need).agent(Ref::Person(P)).thing(Thing::Help).at(Where::At(PL)));
-        same(needs_help(None, PL), Frame::new(Verb::Need).agent(Ref::Town).thing(Thing::Help).at(Where::At(PL)));
-        same(offers_help(P, Q), Frame::new(Verb::Offer).agent(Ref::Person(P)).patient(Ref::Person(Q)).thing(Thing::Help));
-        same(offers_stores(P, PL), Frame::new(Verb::Offer).agent(Ref::Person(P)).thing(Thing::Stores).at(Where::At(PL)));
-        same(needs_item(P, 2, PL), Frame::new(Verb::Need).agent(Ref::Person(P)).thing(Thing::Item(2)).at(Where::At(PL)));
-        same(killed_beast(beast::BOAR), Frame::new(Verb::Kill).patient(Ref::Beast(beast::BOAR)));
-        for thing in [Thing::None, Thing::Help, Thing::Coins(5), Thing::Coins(65535), Thing::Item(1)] {
-            same(offered_on(P, Q, thing, 12), Frame::new(Verb::Offer).agent(Ref::Person(P)).patient(Ref::Person(Q)).thing(thing).on(When::Day(12)));
-            same(gives(thing), Frame::new(Verb::Give).thing(thing));
+        same(needs_help(Some(P), PL), Gist::new("Need").agent(Who::Person(P)).thing(Stuff::Help).at(Site::At(PL)));
+        same(needs_help(None, PL), Gist::new("Need").agent(Who::Town).thing(Stuff::Help).at(Site::At(PL)));
+        same(offers_help(P, Q), Gist::new("Offer").agent(Who::Person(P)).patient(Who::Person(Q)).thing(Stuff::Help));
+        same(offers_stores(P, PL), Gist::new("Offer").agent(Who::Person(P)).thing(Stuff::Stores).at(Site::At(PL)));
+        same(needs_item(P, 2, PL), Gist::new("Need").agent(Who::Person(P)).thing(Stuff::Item(2)).at(Site::At(PL)));
+        same(killed_beast(beast::BOAR), Gist::new("Kill").patient(Who::Beast(beast::BOAR)));
+        for thing in [Stuff::None, Stuff::Help, Stuff::Coins(5), Stuff::Coins(65535), Stuff::Item(1)] {
+            same(offered_on(P, Q, thing, 12), Gist::new("Offer").agent(Who::Person(P)).patient(Who::Person(Q)).thing(thing).on(Moment::Day(12)));
+            same(gives(thing), Gist::new("Give").thing(thing));
         }
-        same(lie_of(P, Q, 8), Frame::new(Verb::Lie).agent(Ref::Person(P)).patient(Ref::Person(Q)).on(When::Day(8)));
-        same(wish_to_kill(beast::BOAR, P), Frame::new(Verb::Kill).agent(Ref::Someone).patient(Ref::Beast(beast::BOAR)).mode(Mode::Wants(Ref::Person(P))));
-        same(gives_help(P, Q), Frame::new(Verb::Give).agent(Ref::Person(P)).patient(Ref::Person(Q)).thing(Thing::Help));
+        same(lie_of(P, Q, 8), Gist::new("Lie").agent(Who::Person(P)).patient(Who::Person(Q)).on(Moment::Day(8)));
+        same(wish_to_kill(beast::BOAR, P), Gist::new("Kill").agent(Who::Someone).patient(Who::Beast(beast::BOAR)).mode(Stance::Wants(Who::Person(P))));
+        same(gives_help(P, Q), Gist::new("Give").agent(Who::Person(P)).patient(Who::Person(Q)).thing(Stuff::Help));
         same(
             missing_bread(P, PL, 6),
-            Frame::new(Verb::Steal).agent(Ref::Someone).patient(Ref::Person(P)).thing(Thing::Item(world::items::Item::Bread as u8)).at(Where::At(PL)).on(When::Day(6)),
+            Gist::new("Steal").agent(Who::Someone).patient(Who::Person(P)).thing(Stuff::Item(world::items::Item::Bread as u8)).at(Site::At(PL)).on(Moment::Day(6)),
         );
-        same(kills(P, beast::BOAR, PL, 3), Frame::new(Verb::Kill).agent(Ref::Person(P)).patient(Ref::Beast(beast::BOAR)).at(Where::At(PL)).on(When::Day(3)));
+        same(kills(P, beast::BOAR, PL, 3), Gist::new("Kill").agent(Who::Person(P)).patient(Who::Beast(beast::BOAR)).at(Site::At(PL)).on(Moment::Day(3)));
         for kind in 0..=social::incident::BOAR + 1 {
             same(incident_claim(kind, PL, 5), social::incident(kind, PL, 5));
         }
@@ -317,9 +306,9 @@ mod tests {
 
     #[test]
     fn a_wish_of_a_request_is_its_want_as_the_backer_wishes_it() {
-        for want in set().into_iter().filter(|f| f.verb == Verb::Kill) {
+        for want in set().into_iter().filter(|f| f.verb == "Kill") {
             let r = request(want);
-            same(wish_of(&r, Q), want.mode(Mode::Wants(Ref::Person(Q))));
+            same(wish_of(&r, Q), want.mode(Stance::Wants(Who::Person(Q))));
         }
     }
 
@@ -327,7 +316,7 @@ mod tests {
     fn deed_by_equals_request_deed_by_over_the_set() {
         for f in set() {
             let r = request(f);
-            let old = Frame { agent: Ref::Person(Q), mode: Mode::Fact, place: Where::Unknown, time: When::Unknown, ..f };
+            let old = Gist { agent: Who::Person(Q), mode: Stance::Fact, place: Site::Unknown, time: Moment::Unknown, ..f };
             same(deed_by_claim(&claim_of(&f), Q), old);
             assert_eq!(r.deed_by(Q), claim_of(&old));
         }
@@ -341,14 +330,14 @@ mod tests {
                 assert_eq!(same_wish_claim(&claim_of(a), &claim_of(b)), old_same_wish(a, b));
             }
         }
-        let claim = Frame::new(Verb::Kill).agent(Ref::Person(P)).patient(Ref::Beast(beast::BOAR));
+        let claim = Gist::new("Kill").agent(Who::Person(P)).patient(Who::Beast(beast::BOAR));
         assert!(does(&claim_of(&claim), &claim_of(&claim)));
-        for vague in [Ref::Unknown, Ref::SomeBeast, Ref::Unspecified, Ref::Someone] {
+        for vague in [Who::Unknown, Who::SomeBeast, Who::Unspecified, Who::Someone] {
             assert!(!does(&claim_of(&claim.patient(vague)), &claim_of(&claim)));
         }
         for a in fs.iter().step_by(5) {
             for b in fs.iter().step_by(13) {
-                assert_eq!(does(&claim_of(a), &claim_of(b)), a.verb == b.verb && a.patient == b.patient && a.agent == b.agent && a.mode == Mode::Fact);
+                assert_eq!(does(&claim_of(a), &claim_of(b)), a.verb == b.verb && a.patient == b.patient && a.agent == b.agent && a.mode == Stance::Fact);
             }
         }
     }
@@ -359,14 +348,14 @@ mod tests {
             same(question_of(&claim_of(&f)), crate::question(&f));
         }
         // The roles a question blanks are never also filled.
-        let q = question_of(&claim_of(&Frame::new(Verb::Attack).agent(Ref::Someone).patient(Ref::Person(P))));
-        assert_eq!(q.view().mode, Mode::Asks(Role::Agent));
+        let q = question_of(&claim_of(&Gist::new("Attack").agent(Who::Someone).patient(Who::Person(P))));
+        assert_eq!(q.gist().mode, Stance::Asks(Facet::Agent));
     }
 
     /// The old expression of the claim: the test of `attack_claim`.
-    fn attack_frame(sim: &Sim, beast: u8, who: PersonId, at: Pos, day: u32) -> Frame {
+    fn attack_frame(sim: &Sim, beast: u8, who: PersonId, at: Pos, day: u32) -> Gist {
         let place = crate::board::nearest_place(sim.world(), at, None);
-        Frame::new(Verb::Attack).agent(Ref::Beast(beast)).patient(Ref::Person(who)).at(Where::Near(place)).on(When::Day(day))
+        Gist::new("Attack").agent(Who::Beast(beast)).patient(Who::Person(who)).at(Site::Near(place)).on(Moment::Day(day))
     }
 
     #[test]
@@ -391,16 +380,16 @@ mod tests {
     #[test]
     fn belies_kill_names_the_cases_in_which_it_differs_from_the_frames() {
         use world::About;
-        let beast = Ref::Beast(beast::BOAR);
-        let kill = Frame::new(Verb::Kill).agent(Ref::Person(P)).patient(beast).on(When::Day(5));
-        let ruin = Frame::new(Verb::Ruin).agent(beast).thing(Thing::Fields).on(When::Day(6));
-        let attack = Frame::new(Verb::Attack).agent(beast).patient(Ref::Person(Q)).on(When::Day(6));
-        let denial = kill.mode(Mode::Not);
+        let beast = Who::Beast(beast::BOAR);
+        let kill = Gist::new("Kill").agent(Who::Person(P)).patient(beast).on(Moment::Day(5));
+        let ruin = Gist::new("Ruin").agent(beast).thing(Stuff::Fields).on(Moment::Day(6));
+        let attack = Gist::new("Attack").agent(beast).patient(Who::Person(Q)).on(Moment::Day(6));
+        let denial = kill.mode(Stance::Not);
         let (k, r, a, d) = (claim_of(&kill), claim_of(&ruin), claim_of(&attack), claim_of(&denial));
         // The same: a ruin on or after the claimed day, and one before it.
         assert!(belies_kill(&r, &k) && ruin.belies(&kill));
-        let early = claim_of(&ruin.on(When::Day(4)));
-        assert!(!belies_kill(&early, &k) && !ruin.on(When::Day(4)).belies(&kill));
+        let early = claim_of(&ruin.on(Moment::Day(4)));
+        assert!(!belies_kill(&early, &k) && !ruin.on(Moment::Day(4)).belies(&kill));
         // Differs: an attack by the beast belies for the town, not for the world.
         assert!(belies_kill(&a, &k) && !attack.belies(&kill));
         // Differs: a claim that is a denial of the kill is belied for the town, not for the world.
@@ -418,10 +407,10 @@ mod tests {
 
     #[test]
     fn belies_kill_equals_the_old_rule_over_the_set() {
-        let old = |seen: &Frame, claim: &Frame| {
-            let Ref::Beast(b) = seen.agent else { return false };
-            let harm = matches!(seen.verb, Verb::Ruin | Verb::Attack) && seen.mode == Mode::Fact;
-            let kill = claim.verb == Verb::Kill && claim.patient == Ref::Beast(b);
+        let old = |seen: &Gist, claim: &Gist| {
+            let Who::Beast(b) = seen.agent else { return false };
+            let harm = matches!(seen.verb, "Ruin" | "Attack") && seen.mode == Stance::Fact;
+            let kill = claim.verb == "Kill" && claim.patient == Who::Beast(b);
             match (seen.day(), claim.day()) {
                 (Some(s), Some(d)) => harm && kill && s >= d,
                 _ => false,

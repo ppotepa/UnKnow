@@ -13,7 +13,7 @@ use kernel::{GameTime, PersonId};
 use know::claim::Claim;
 use overmind::{Bond, Op};
 use sim::Goal;
-use world::{PlaceKind, Pos, Thing};
+use world::{PlaceKind, Pos, Stuff};
 
 use crate::intent::Intent;
 use crate::report::{Act, Cause, What};
@@ -210,20 +210,20 @@ impl Life {
     fn own_attack_today(&self, who: PersonId, cx: &Ctx) -> Option<Claim> {
         let today = cx.sim.now().day() as u32;
         cx.soc.minds.held_of(who).iter().map(|b| &b.claim).find(|c| {
-            let c = c.view();
-            c.verb == world::Verb::Attack && c.patient == world::Ref::Person(who) && matches!(c.place, world::Where::Near(_)) && c.time == world::When::Day(today)
+            let c = c.gist();
+            c.verb == "Attack" && c.patient == world::Who::Person(who) && matches!(c.place, world::Site::Near(_)) && c.time == world::Moment::Day(today)
         }).cloned()
     }
 
     /// An offer made: reported, and the one offered to warms to the one who
     /// offered. An offer of help to one who backs an open request is an offer
     /// to take it up at its reward; once agreed, the hunt begins.
-    fn offered(&mut self, who: PersonId, to: PersonId, thing: Thing, mark: u32, cx: &mut Ctx) -> bool {
+    fn offered(&mut self, who: PersonId, to: PersonId, thing: Stuff, mark: u32, cx: &mut Ctx) -> bool {
         let place = self.place_of(who, cx.sim);
         let act = self.note(place, What::Act(Act::Offered { who, to, thing }), [Cause::Mark(mark), Cause::None]);
         let today = cx.sim.now().day() as u32;
-        let wanted = self.requests_of(to).into_iter().find(|&id| self.request(id).is_some_and(|r| matches!(r.want.view().verb, world::Verb::Kill) && r.may_offer(who, today)));
-        if let Some(id) = wanted.filter(|_| thing == Thing::Help) {
+        let wanted = self.requests_of(to).into_iter().find(|&id| self.request(id).is_some_and(|r| matches!(r.want.gist().verb, "Kill") && r.may_offer(who, today)));
+        if let Some(id) = wanted.filter(|_| thing == Stuff::Help) {
             let ask = self.request(id).map_or(0, |r| r.reward());
             let (answer, _) = self.take_up(who, to, id, ask, Cause::Mark(act), cx);
             if answer == crate::report::Answer::Agree {

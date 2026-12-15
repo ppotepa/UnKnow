@@ -6,7 +6,7 @@ use crate::{Cause, Ctx, Life, What};
 use talk::{Act, Move, Tone};
 use know::claim::Claim;
 use overmind::{group_catch_claim, group_correction_claim, group_hear_claim};
-use world::{About, Frame, Pos};
+use world::{About, Gist, Pos};
 
 const TURN_SECONDS: u64 = 120;
 const MAX_TURNS: usize = 12;
@@ -128,7 +128,7 @@ impl Life {
             let firsthand = candidate && correction.is_none() && match account {
                 Some(id) => cx.soc.minds.held_account(who, &heard, id)
                     .is_some_and(|belief| belief.evidence >= world::Evidence::Witnessed),
-                None => heard.view().day().is_some() && matches!(heard.view().place, world::Where::At(_))
+                None => heard.gist().day().is_some() && matches!(heard.gist().place, world::Site::At(_))
                     && cx.soc.minds.has_seen_claim(who, &heard),
             };
             let Some(told) = group_hear_claim(cx.soc, speech.actor, who, frame, &heard, now) else { continue; };
@@ -141,7 +141,7 @@ impl Life {
                 let mut claim = correction.or_else(|| firsthand.then(|| heard.clone()));
                 if claim.is_none() && may_change_topic {
                     claim = self.tellable(who, speech.actor, cx)
-                        .filter(|other| topics_overlap(heard.view(), other.view()));
+                        .filter(|other| topics_overlap(heard.gist(), other.gist()));
                     ranking = 0;
                 }
                 let already_told = |claim: &Claim| self.conversations.active[index].circle.turns()
@@ -197,9 +197,9 @@ impl Life {
     }
 }
 
-fn topics_overlap(a: &Frame, b: &Frame) -> bool {
+fn topics_overlap(a: &Gist, b: &Gist) -> bool {
     a.verb != b.verb && [a.agent, a.patient].into_iter().any(|reference|
-        matches!(reference, world::Ref::Person(_)) && (reference == b.agent || reference == b.patient)
+        matches!(reference, world::Who::Person(_)) && (reference == b.agent || reference == b.patient)
     )
 }
 
@@ -335,7 +335,7 @@ impl Conversations {
                 hash.u8(1).u32(speech.actor.0).u32(speech.target.0)
                     .u8(speech.act as u8).u8(speech.tone as u8);
                 hash.u8(u8::from(speech.topic.is_some()));
-                if let Some(claim) = &speech.topic { claim.view().hash_into(hash); }
+                if let Some(claim) = &speech.topic { claim.hash_into(hash); }
             } else {
                 hash.u8(0);
             }

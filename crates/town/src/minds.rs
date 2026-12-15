@@ -255,7 +255,7 @@ pub fn features_with(w: &Weighing, feel: Option<&[Fx; AFFECT_FEATURES]>) -> Vec<
     for k in Kind::ALL {
         x.push(bit(w.options.iter().any(|i| i.kind() == k)));
     }
-    let verb = w.claim.view().verb as u8;
+    let verb = w.claim.gist().verb_index();
     x.extend((0..5).map(|b| bit(verb >> b & 1 == 1)));
     x.extend((0..3).map(|b| bit(w.roll >> (56 + b) & 1 == 1)));
     debug_assert_eq!(x.len(), AFFECT_AT);
@@ -901,7 +901,7 @@ mod tests {
     use kernel::Unit;
     use overmind::{Persona, Society};
     use sim::Sim;
-    use world::{Frame, Params, Ref, Sheet, Skill, Temperament};
+    use world::{Gist, Params, Who, Sheet, Skill, Temperament};
 
     fn persona() -> Persona {
         let h = Unit::HALF;
@@ -1011,7 +1011,7 @@ mod tests {
     }
 
     fn weighing(who: u32) -> Weighing {
-        let claim = know::claim::Claim::from_frame(&Frame::new(Verb::Attack).agent(Ref::Someone).patient(Ref::Person(PersonId(who))));
+        let claim = know::claim::Claim::from_gist(&Gist::new("Attack").agent(Who::Someone).patient(Who::Person(PersonId(who))));
         Weighing {
             who: PersonId(who),
             claim: claim.clone(),

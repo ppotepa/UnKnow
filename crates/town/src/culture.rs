@@ -796,7 +796,7 @@ mod tests {
         let mut c = Culture::new(&w, &t, 1);
         let (a, b) = (PersonId(1), PersonId(2));
         c.set_known(vec![(2, 1)]);
-        let offer = What::Act(Act::Offered { who: a, to: b, thing: world::Thing::Help });
+        let offer = What::Act(Act::Offered { who: a, to: b, thing: world::Stuff::Help });
         c.feed_report(&offer, 1);
         assert_eq!(lived_by(&c), vec![(2, Lived::Helped { by: a, stranger: false })]);
         c.pending.clear();

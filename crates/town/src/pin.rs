@@ -22,7 +22,7 @@ use std::collections::BTreeMap;
 use world::items::Item;
 use world::social::{asks_feeling, deed, feels, incident, Feeling};
 use know::fx::Belief;
-use world::{beast, Evidence, Frame, Mode, Namer, Params, Ref, Role, Sheet, Skill, Temperament, Thing, When, Where};
+use world::{beast, Evidence, Gist, Stance, Namer, Params, Who, Facet, Sheet, Skill, Temperament, Stuff, Moment, Site};
 
 const SEEDS: [u64; 3] = [1, 2, 3];
 const DAYS: u32 = 8;
@@ -166,15 +166,15 @@ impl Namer for Spell {
 }
 
 /// What a deed of this verb takes, as the game's own past draws it.
-fn thing_for(verb: Verb, n: u32) -> Thing {
+fn thing_for(verb: Verb, n: u32) -> Stuff {
     match verb {
-        Verb::Steal => Thing::Coins(2 + n as u16),
-        Verb::Give => Thing::Item(Item::Bread as u8),
-        _ => Thing::None,
+        "Steal" => Stuff::Coins(2 + n as u16),
+        "Give" => Stuff::Item(Item::Bread as u8),
+        _ => Stuff::None,
     }
 }
 
-fn seen(claim: Frame, now: GameTime) -> Belief {
+fn seen(claim: Gist, now: GameTime) -> Belief {
     Belief { claim, confidence: Unit::ONE, evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 }
 }
 
@@ -261,7 +261,7 @@ fn request_scene(out: &mut String, seed: u64) {
     mark(out, "taken", &t);
     // The author believes a kill that did not happen, and pays on it.
     let day = t.sim.now().day() as u32;
-    let claim = Frame::new(Verb::Kill).agent(Ref::Person(liar)).patient(Ref::Beast(beast::BOAR)).on(When::Day(day));
+    let claim = Gist::new("Kill").agent(Who::Person(liar)).patient(Who::Beast(beast::BOAR)).on(Moment::Day(day));
     let now = t.sim.now();
     t.soc.minds.learn(author, Belief { claim, confidence: Unit::from_percent(70), evidence: Evidence::Told, teller: Some(liar), via: None, hops: 1, acquired: now, worn: 0 });
     let settled = t.life.settle(&mut cx!(t));
@@ -290,7 +290,7 @@ fn dispute_scene(out: &mut String, seed: u64) {
         line(out, format!("read submit true {first}"));
         if other {
             let now = t.sim.now();
-            let frame = deed(Verb::Attack, PersonId(12), Ref::Person(worker), Thing::None, case.work, 60);
+            let frame = deed("Attack", PersonId(12), Who::Person(worker), Stuff::None, case.work, 60);
             t.soc.minds.learn(worker, seen(frame, now));
             t.life.stay_away(worker, case.work, 63, 1, frame, &mut cx!(t));
         }
@@ -313,14 +313,14 @@ fn reasons_scene(out: &mut String, seed: u64) {
         let worker = PersonId(0);
         let place = PlaceId(0);
         let now = t.sim.now();
-        let claim = deed(Verb::Attack, PersonId(12), Ref::Person(worker), Thing::None, place, 60);
+        let claim = deed("Attack", PersonId(12), Who::Person(worker), Stuff::None, place, 60);
         t.life.stay_away(worker, place, 63, 1, claim, &mut cx!(t));
         match case {
             0 => {
                 t.soc.minds.learn(worker, seen(claim, now));
             }
             1 => {
-                t.soc.minds.learn(worker, seen(claim.mode(Mode::Not), now));
+                t.soc.minds.learn(worker, seen(claim.mode(Stance::Not), now));
             }
             _ => {}
         }
@@ -339,11 +339,11 @@ fn group_scene(out: &mut String, seed: u64) {
     let (speaker, target, witness, bystander) = (PersonId(0), PersonId(1), PersonId(2), PersonId(3));
     let place = PlaceId(0);
     let now = t.sim.now();
-    let precise = deed(Verb::Kill, speaker, Ref::Beast(beast::BOAR), Thing::None, place, now.day() as u32);
-    let vague = precise.patient(Ref::SomeBeast);
+    let precise = deed("Kill", speaker, Who::Beast(beast::BOAR), Stuff::None, place, now.day() as u32);
+    let vague = precise.patient(Who::SomeBeast);
     t.soc.minds.learn(speaker, seen(vague, now));
     t.soc.minds.learn(witness, seen(precise, now));
-    let began = t.life.begin_public_telling(speaker, target, &Claim::from_frame(&vague), Cause::Snap, &mut cx!(t));
+    let began = t.life.begin_public_telling(speaker, target, &Claim::from_gist(&vague), Cause::Snap, &mut cx!(t));
     line(out, format!("begin_public_telling {began} pending {}", t.life.group_pending(0)));
     let reports = t.life.take();
     reports_text(out, "begin", &reports);
@@ -358,9 +358,9 @@ fn group_scene(out: &mut String, seed: u64) {
     let reports = t.life.take();
     reports_text(out, "turns", &reports);
     mark(out, "turns", &t);
-    let private = ::talk::Move { actor: speaker, target, act: ::talk::Act::Tell, tone: ::talk::Tone::Plain, topic: Some(know::claim::Claim::from_frame(&vague)) };
+    let private = ::talk::Move { actor: speaker, target, act: ::talk::Act::Tell, tone: ::talk::Tone::Plain, topic: Some(know::claim::Claim::from_gist(&vague)) };
     let private_turn = t.life.group_turn(0, private, true, &mut cx!(t));
-    let public = ::talk::Move { actor: witness, target: speaker, act: ::talk::Act::Confirm, tone: ::talk::Tone::Warm, topic: Some(know::claim::Claim::from_frame(&vague)) };
+    let public = ::talk::Move { actor: witness, target: speaker, act: ::talk::Act::Confirm, tone: ::talk::Tone::Warm, topic: Some(know::claim::Claim::from_gist(&vague)) };
     let public_turn = t.life.group_turn(0, public, false, &mut cx!(t));
     line(out, format!("private turn {private_turn} public turn {public_turn}"));
     let reports = t.life.take();
@@ -373,25 +373,25 @@ fn weigh_scene(out: &mut String, seed: u64) {
     line(out, format!("-- weigh seed {seed}"));
     let mut t = town(seed);
     let places = [PlaceId(0), PlaceId(1), PlaceId(2)];
-    let mut frames: Vec<Frame> = Verb::ALL
+    let mut frames: Vec<Gist> = "ALL"
         .iter()
         .enumerate()
-        .map(|(i, &v)| Frame::new(v).agent(Ref::Person(PersonId(1))).patient(Ref::Person(PersonId(2))).thing(thing_for(v, i as u32)).at(Where::At(places[i % 3])).on(When::Day(60)))
+        .map(|(i, &v)| Gist::new(v).agent(Who::Person(PersonId(1))).patient(Who::Person(PersonId(2))).thing(thing_for(v, i as u32)).at(Site::At(places[i % 3])).on(Moment::Day(60)))
         .collect();
-    frames.push(Frame::new(Verb::Attack).agent(Ref::Person(PersonId(1))).patient(Ref::Person(PersonId(2))).mode(Mode::Not).at(Where::At(places[0])).on(When::Day(60)));
-    frames.push(Frame::new(Verb::Kill).agent(Ref::Person(PersonId(1))).patient(Ref::Beast(beast::BOAR)).mode(Mode::Maybe).at(Where::At(places[1])).on(When::About(60)));
-    frames.push(Frame::new(Verb::Give).agent(Ref::Person(PersonId(3))).patient(Ref::Person(PersonId(0))).thing(Thing::Item(Item::Bread as u8)).mode(Mode::Wants(Ref::Person(PersonId(0)))));
-    frames.push(Frame::new(Verb::Steal).agent(Ref::Someone).mode(Mode::Asks(Role::Agent)).at(Where::At(places[0])));
-    frames.push(Frame::new(Verb::Lie).agent(Ref::Person(PersonId(2))).patient(Ref::Person(PersonId(0))).mode(Mode::AsksIf));
-    frames.push(deed(Verb::Attack, PersonId(3), Ref::Person(PersonId(4)), Thing::None, places[2], 60));
+    frames.push(Gist::new("Attack").agent(Who::Person(PersonId(1))).patient(Who::Person(PersonId(2))).mode(Stance::Not).at(Site::At(places[0])).on(Moment::Day(60)));
+    frames.push(Gist::new("Kill").agent(Who::Person(PersonId(1))).patient(Who::Beast(beast::BOAR)).mode(Stance::Maybe).at(Site::At(places[1])).on(Moment::About(60)));
+    frames.push(Gist::new("Give").agent(Who::Person(PersonId(3))).patient(Who::Person(PersonId(0))).thing(Stuff::Item(Item::Bread as u8)).mode(Stance::Wants(Who::Person(PersonId(0)))));
+    frames.push(Gist::new("Steal").agent(Who::Someone).mode(Stance::Asks(Facet::Agent)).at(Site::At(places[0])));
+    frames.push(Gist::new("Lie").agent(Who::Person(PersonId(2))).patient(Who::Person(PersonId(0))).mode(Stance::AsksIf));
+    frames.push(deed("Attack", PersonId(3), Who::Person(PersonId(4)), Stuff::None, places[2], 60));
     frames.push(feels(PersonId(1), Feeling::Fear, PersonId(2)));
     frames.push(asks_feeling(PersonId(1), PersonId(2)));
     frames.push(incident(incident::THEFT, places[0], 60));
-    frames.push(Frame::new(Verb::Need).agent(Ref::Person(PersonId(3))).thing(Thing::Item(Item::Bread as u8)).at(Where::At(places[2])).on(When::Day(60)));
+    frames.push(Gist::new("Need").agent(Who::Person(PersonId(3))).thing(Stuff::Item(Item::Bread as u8)).at(Site::At(places[2])).on(Moment::Day(60)));
     line(out, format!("frames {}", frames.len()));
     for (i, f) in frames.iter().enumerate() {
         let who = PersonId((i % 4) as u32);
-        t.life.weigh(who, &Claim::from_frame(f), &mut cx!(t));
+        t.life.weigh(who, &Claim::from_gist(f), &mut cx!(t));
         let reports = t.life.take();
         line(out, format!("weigh {i} p{} {f:?}", who.0));
         reports_text(out, "  made", &reports);
@@ -405,10 +405,10 @@ fn weigh_scene(out: &mut String, seed: u64) {
 /// The question about twenty vague frames.
 fn question_scene(out: &mut String) {
     line(out, "-- questions".to_string());
-    let refs = [Ref::Someone, Ref::SomeBeast, Ref::Unknown, Ref::Unspecified];
-    for (i, &v) in Verb::ALL.iter().enumerate() {
-        let place = if i % 2 == 0 { Where::Unknown } else { Where::At(PlaceId(i as u32)) };
-        let f = Frame::new(v).agent(refs[i % 4]).patient(refs[(i + 1) % 4]).thing(thing_for(v, i as u32)).at(place).on(When::Unknown);
+    let refs = [Who::Someone, Who::SomeBeast, Who::Unknown, Who::Unspecified];
+    for (i, &v) in "ALL".iter().enumerate() {
+        let place = if i % 2 == 0 { Site::Unknown } else { Site::At(PlaceId(i as u32)) };
+        let f = Gist::new(v).agent(refs[i % 4]).patient(refs[(i + 1) % 4]).thing(thing_for(v, i as u32)).at(place).on(Moment::Unknown);
         line(out, format!("question {i} {f:?} -> {:?}", crate::intent::question(&f)));
     }
 }
@@ -418,7 +418,7 @@ fn spell_scene(out: &mut String) {
     line(out, "-- spelling".to_string());
     let n = Spell;
     let (who, of, to) = (PersonId(1), PersonId(2), PersonId(3));
-    let claim = Claim::from_frame(&deed(Verb::Attack, who, Ref::Person(of), Thing::None, PlaceId(0), 60));
+    let claim = Claim::from_gist(&deed("Attack", who, Who::Person(of), Stuff::None, PlaceId(0), 60));
     let intents = [
         Intent::Tell { to, claim: claim.clone() },
         Intent::Warn { claim: claim.clone() },
@@ -426,7 +426,7 @@ fn spell_scene(out: &mut String) {
         Intent::Ask { of, claim: claim.clone() },
         Intent::Post { claim: claim.clone() },
         Intent::Request { want: claim.clone(), reward: 8 },
-        Intent::Offer { to, thing: Thing::Coins(3) },
+        Intent::Offer { to, thing: Stuff::Coins(3) },
         Intent::Nothing,
     ];
     for i in &intents {
@@ -440,7 +440,7 @@ fn spell_scene(out: &mut String) {
         Act::Review { who, place: PlaceId(3), still: false },
         Act::Asked { who, of, got: Some(claim.clone()) },
         Act::Asked { who, of, got: None },
-        Act::Offered { who, to, thing: Thing::Help },
+        Act::Offered { who, to, thing: Stuff::Help },
         Act::GaveUp { who, what: "warn" },
         Act::Back { who, author: of, request: 1, coins: 5, total: 12 },
         Act::TakeUp { who, with: of, request: 1, ask: 16 },

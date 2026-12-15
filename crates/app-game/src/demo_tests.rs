@@ -200,13 +200,13 @@ fn a_change_of_household_refunds_the_right_payer_or_keeps_the_old_bed() {
 #[test]
 fn an_approach_can_be_declined_without_learning_the_warning() {
     use know::fx::Belief;
-    use world::{Evidence, Frame, Ref, Where, When};
+    use world::{Evidence, Gist, Who, Site, Moment};
     for yes in [false, true] {
         let mut g = arrive(EVENING, true);
         let who = g.nearest().unwrap();
         let now = g.sim.now();
-        let claim = Frame::new(Verb::Fright).patient(Ref::Person(who))
-            .at(Where::At(g.place_here())).on(When::Day(now.day() as u32));
+        let claim = Gist::new("Frighten").patient(Who::Person(who))
+            .at(Site::At(g.place_here())).on(Moment::Day(now.day() as u32));
         g.soc.minds.learn(who, Belief { claim, evidence: Evidence::Witnessed, confidence: kernel::Unit::ONE,
             acquired: now, teller: None, via: None, hops: 0, worn: 0 });
         g.key(Key::Cancel, true);

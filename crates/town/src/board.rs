@@ -12,7 +12,7 @@ use phrase::Notice;
 use sim::{Happening, Sim};
 use world::items::{stock_for, wanted_by, Item};
 use world::social::incident;
-use world::{About, Activity, Evidence, Feeling, Person, PlaceKind, Pos, Ref, Relation, Skill, Thing, World};
+use world::{About, Activity, Evidence, Feeling, Person, PlaceKind, Pos, Who, Relation, Skill, Stuff, World};
 
 use crate::names::SpeechNames;
 use crate::report::{Answer, Cause, What};
@@ -305,7 +305,7 @@ fn routine_hours(keeper: &Person, place: PlaceId) -> Option<(u8, u8)> {
 
 /// People other than the doer who hold a claim.
 pub fn holders_claim(soc: &Society, c: &Claim) -> usize {
-    let doer = c.view().subject();
+    let doer = c.gist().subject();
     (0..soc.people.len() as u32).map(PersonId).filter(|&p| Some(p) != doer && soc.minds.held(p, c).is_some()).count()
 }
 
@@ -380,7 +380,7 @@ impl Life {
         let mut deeds: Vec<Claim> = Vec::new();
         for p in 0..soc.people.len() as u32 {
             for b in soc.minds.held_of(PersonId(p)) {
-                if b.claim.view().is_hunt() && b.claim.view().is_deed() {
+                if b.claim.gist().is_hunt() && b.claim.gist().is_deed() {
                     let c = b.claim.clone();
                     if !deeds.contains(&c) && holders_claim(soc, &c) > 0 {
                         deeds.push(c);
@@ -405,7 +405,7 @@ impl Life {
         for &(a, b) in log.quarrels.iter().take(2) {
             out.push((Notice::Quarrel { a, b, day: yesterday }, Some(feeling_claim(a, Feeling::Contempt, b))));
         }
-        let mut talk: Vec<_> = soc.town.rumours().iter().filter(|r| r.claim.view().is_deed()).collect();
+        let mut talk: Vec<_> = soc.town.rumours().iter().filter(|r| r.claim.gist().is_deed()).collect();
         talk.sort_by(|a, b| b.strength.cmp(&a.strength).then(a.claim.cmp(&b.claim)));
         let said: Vec<Claim> = talk.iter().map(|r| r.claim.clone()).filter(|c| !out.iter().any(|(_, o)| o.as_ref() == Some(c))).take(2).collect();
         out.extend(said.into_iter().map(|c| (Notice::talk(&c), Some(c))));
@@ -423,7 +423,7 @@ impl Life {
         let more: Vec<Claim> = talk
             .iter()
             .map(|r| r.claim.clone())
-            .chain(soc.town.rumours().iter().filter(|r| r.claim.view().is_feeling()).map(|r| r.claim.clone()))
+            .chain(soc.town.rumours().iter().filter(|r| r.claim.gist().is_feeling()).map(|r| r.claim.clone()))
             .filter(|c| !out.iter().any(|(_, o)| o.as_ref() == Some(c)))
             .collect();
         out.extend(more.into_iter().map(|c| (Notice::talk(&c), Some(c))));
@@ -490,7 +490,7 @@ impl Life {
         }
         for (i, plans) in self.plans.iter().enumerate() {
             for p in plans {
-                if let Intent::Offer { to, thing: Thing::Help | Thing::Work } = p.intent {
+                if let Intent::Offer { to, thing: Stuff::Help | Stuff::Work } = p.intent {
                     out.push(self.help_draft(PersonId(i as u32), to, p.mark, world));
                 }
             }
@@ -738,8 +738,8 @@ fn list_words(words: &[&str]) -> String {
 
 /// The beast a wish names, the boar when it names none.
 pub(crate) fn beast_of(want: &Claim) -> u8 {
-    match want.view().patient {
-        Ref::Beast(b) => b,
+    match want.gist().patient {
+        Who::Beast(b) => b,
         _ => world::beast::BOAR,
     }
 }
@@ -751,7 +751,7 @@ mod tests {
     use crate::fixtures::{flour, FARMER, KEEPER};
     use world::social::{deed, feels};
     use know::fx::Belief;
-    use world::{Frame};
+    use world::{Gist};
 
     fn note(claim: Option<Claim>) -> Note {
         Note { id: 1, section: Section::News, source: Source::Warning(1), claim, text: String::new(), read: false, author: None, backers: Vec::new(), reward: 0, day: 1 }
@@ -760,11 +760,11 @@ mod tests {
     #[test]
     fn the_claims_of_a_note_and_a_posted_warning_are_the_claims_of_their_frames() {
         let f = incident(incident::BOAR, PlaceId(3), 2);
-        let c = Claim::from_frame(&f);
-        assert_eq!(note(Some(c.clone())).claim.map(|c| *c.view()), Some(f));
+        let c = Claim::from_gist(&f);
+        assert_eq!(note(Some(c.clone())).claim.map(|c| *c.gist()), Some(f));
         assert!(note(None).claim.is_none());
         let p = Posted { claim: c, author: PersonId(1), until: 5, mark: 1 };
-        assert_eq!(*p.claim.view(), f);
+        assert_eq!(*p.claim.gist(), f);
         assert!(p.claim.exact());
     }
 
@@ -772,8 +772,8 @@ mod tests {
     fn holders_count_the_others_who_hold_a_claim() {
         let mut t = flour(false);
         let now = t.sim.now();
-        let seen = |claim: Frame| Belief { claim, confidence: Unit::ONE, evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
-        let kill = deed(Verb::Kill, PersonId(2), Ref::Beast(world::beast::BOAR), Thing::None, PlaceId(1), 1);
+        let seen = |claim: Gist| Belief { claim, confidence: Unit::ONE, evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
+        let kill = deed("Kill", PersonId(2), Who::Beast(world::beast::BOAR), Stuff::None, PlaceId(1), 1);
         let frames = [kill, incident(incident::BOAR, PlaceId(1), 1), feels(KEEPER, Feeling::Contempt, FARMER)];
         for (i, f) in frames.iter().enumerate() {
             t.soc.minds.learn(KEEPER, seen(*f));
@@ -781,7 +781,7 @@ mod tests {
                 t.soc.minds.learn(FARMER, seen(*f));
             }
         }
-        assert!(frames.iter().any(|f| holders_claim(&t.soc, &Claim::from_frame(f)) > 0));
+        assert!(frames.iter().any(|f| holders_claim(&t.soc, &Claim::from_gist(f)) > 0));
     }
 
     /// A board of twelve news entries, posted on days 1 to 12, with the sources

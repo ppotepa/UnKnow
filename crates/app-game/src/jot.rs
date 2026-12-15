@@ -18,7 +18,7 @@ use sim::{Happening, StoresWhy, Timed};
 use talk::{Act, Move};
 use world::Relation;
 #[cfg(test)]
-use world::Frame;
+use world::Gist;
 
 /// A key in the words `--keys` takes.
 fn key_word(key: Key) -> &'static str {
@@ -84,7 +84,7 @@ impl Game {
         self.journal.push(kind, place, text, causes)
     }
 
-    /// Where a person is, for the place of an event about them: the place
+    /// Site a person is, for the place of an event about them: the place
     /// they are inside, or the one whose door is nearest; the player's talk place for the player.
     pub(crate) fn place_of(&self, who: PersonId) -> Option<PlaceId> {
         if who == self.player {
@@ -96,7 +96,7 @@ impl Game {
 
     /// A frame in the operations' spelling, with the journal's names.
     #[cfg(test)]
-    pub(crate) fn said(&self, c: &Frame) -> String {
+    pub(crate) fn said(&self, c: &Gist) -> String {
         self.said_claim(&claim_of(c))
     }
 
@@ -310,7 +310,7 @@ impl Game {
         done.iter().zip(ids).find(|(d, _)| matches!(d.op, Op::Say { .. })).and_then(|(_, id)| id)
     }
 
-    /// When a decision finds a claim false, writes `REFUTED` naming the move
+    /// Moment a decision finds a claim false, writes `REFUTED` naming the move
     /// (or the overhearing of it) and the event that gave the belief contradicting it.
     fn jot_refutation(&mut self, s: &Situation, done: &[Done], mv: Option<EventId>) -> Option<EventId> {
         // The rules catch a lie when what the mind saw belies the claim.
@@ -341,7 +341,7 @@ impl Game {
 
     /// `who` found `claim` false, knowing `held`; `liar` is who they blame.
     #[cfg(test)]
-    pub(crate) fn jot_refuted(&mut self, who: PersonId, claim: &Frame, liar: PersonId, held: Option<Frame>, cause: Option<EventId>) -> Option<EventId> {
+    pub(crate) fn jot_refuted(&mut self, who: PersonId, claim: &Gist, liar: PersonId, held: Option<Gist>, cause: Option<EventId>) -> Option<EventId> {
         self.jot_refuted_claim(who, &claim_of(claim), liar, held.as_ref().map(claim_of).as_ref(), cause)
     }
 
@@ -407,7 +407,7 @@ impl Game {
 
     /// A person gained a belief; the event is noted as where they got it.
     #[cfg(test)]
-    pub(crate) fn jot_learnt(&mut self, who: PersonId, claim: &Frame, how: &str, causes: &[Option<EventId>]) -> Option<EventId> {
+    pub(crate) fn jot_learnt(&mut self, who: PersonId, claim: &Gist, how: &str, causes: &[Option<EventId>]) -> Option<EventId> {
         self.jot_learnt_claim(who, &claim_of(claim), how, causes)
     }
 
@@ -425,7 +425,7 @@ impl Game {
     /// One person tells another a claim outside the player's talks, as news
     /// passes on; `told` is how the listener took it.
     #[cfg(test)]
-    pub(crate) fn jot_tell(&mut self, teller: PersonId, listener: PersonId, claim: &Frame, told: Told, cause: Option<EventId>) -> Option<EventId> {
+    pub(crate) fn jot_tell(&mut self, teller: PersonId, listener: PersonId, claim: &Gist, told: Told, cause: Option<EventId>) -> Option<EventId> {
         self.jot_tell_claim(teller, listener, &claim_of(claim), told, cause)
     }
 
@@ -442,7 +442,7 @@ impl Game {
 
     /// A claim's strength in the town's talk moved outside any decision.
     #[cfg(test)]
-    pub(crate) fn jot_rumour(&mut self, claim: &Frame, by: i8, before: u8, after: u8, cause: Option<EventId>) {
+    pub(crate) fn jot_rumour(&mut self, claim: &Gist, by: i8, before: u8, after: u8, cause: Option<EventId>) {
         self.jot_rumour_claim(&claim_of(claim), by, before, after, cause);
     }
 
@@ -459,7 +459,7 @@ impl Game {
     /// A deed done. A claim of a deed is noted as reported by this event, and
     /// as the source of the doer's and the one done to's own memory of it.
     #[cfg(test)]
-    pub(crate) fn jot_deed(&mut self, claim: Option<&Frame>, what: &str, cause: Option<EventId>) -> Option<EventId> {
+    pub(crate) fn jot_deed(&mut self, claim: Option<&Gist>, what: &str, cause: Option<EventId>) -> Option<EventId> {
         let claim = claim.map(claim_of);
         self.jot_deed_claim(claim.as_ref(), what, cause)
     }
@@ -486,7 +486,7 @@ impl Game {
     /// The event that reported a deed of this run, if it was one, the whole
     /// of it or a blurred part.
     #[cfg(test)]
-    pub(crate) fn deed_event(&self, claim: &Frame) -> Option<EventId> {
+    pub(crate) fn deed_event(&self, claim: &Gist) -> Option<EventId> {
         self.deed_event_claim(&claim_of(claim))
     }
 
@@ -590,7 +590,7 @@ mod tests {
     use know::{Heard, Told};
     use world::social::{asks_feeling, deed};
     use know::fx::Belief;
-    use world::{beast, Evidence, Params, Ref, Thing, When, Where};
+    use world::{beast, Evidence, Params, Who, Stuff, Moment, Site};
 
     const DEMO: Params = Params { seed: 2, size: 44, people: 16, scenario: world::Scenario::Town };
 
@@ -602,22 +602,22 @@ mod tests {
     }
 
     /// Frames the game writes about: deeds whole and blurred, a feeling, a question, a lie.
-    fn set(me: PersonId, other: PersonId) -> Vec<Frame> {
+    fn set(me: PersonId, other: PersonId) -> Vec<Gist> {
         let place = kernel::PlaceId(2);
         let mut out = vec![
-            deed(Verb::Kill, me, Ref::Beast(beast::BOAR), Thing::None, place, 3),
-            deed(Verb::Give, me, Ref::Person(other), Thing::Item(world::items::Item::Meat as u8), place, 4),
-            deed(Verb::Insult, other, Ref::Person(me), Thing::None, place, 5),
+            deed("Kill", me, Who::Beast(beast::BOAR), Stuff::None, place, 3),
+            deed("Give", me, Who::Person(other), Stuff::Item(world::items::Item::Meat as u8), place, 4),
+            deed("Insult", other, Who::Person(me), Stuff::None, place, 5),
             asks_feeling(me, other),
-            Frame::new(Verb::Lie).agent(Ref::Person(other)).patient(Ref::Person(me)).on(When::Day(2)),
-            Frame::new(Verb::Ruin).agent(Ref::Beast(beast::BOAR)).thing(Thing::Fields).on(When::Day(6)),
+            Gist::new("Lie").agent(Who::Person(other)).patient(Who::Person(me)).on(Moment::Day(2)),
+            Gist::new("Ruin").agent(Who::Beast(beast::BOAR)).thing(Stuff::Fields).on(Moment::Day(6)),
         ];
-        let blurred: Vec<Frame> = out.iter().take(3).map(|f| Frame { place: Where::Unknown, ..*f }).collect();
+        let blurred: Vec<Gist> = out.iter().take(3).map(|f| Gist { place: Site::Unknown, ..*f }).collect();
         out.extend(blurred);
         out
     }
 
-    fn told(heard: Heard, claim: Frame) -> Told {
+    fn told(heard: Heard, claim: Gist) -> Told {
         let b = Belief { claim, confidence: Unit::from_percent(60), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: kernel::GameTime(0), worn: 0 };
         Told { heard, new_belief: matches!(heard, Heard::New | Heard::Doubted), contradicted: matches!(heard, Heard::Doubted | Heard::Refuted { .. }).then_some(b.into()) }
     }

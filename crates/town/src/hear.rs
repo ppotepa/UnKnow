@@ -231,10 +231,10 @@ pub fn recall_plan(r: &Reading, h: &Hearing, minds: &Minds) -> Option<(Content, 
         };
     }
     // The day is the held claim's, from now: yesterday is the past ("gave"); the realiser has no other past.
-    c.time = match held.claim.view().time {
-        world::When::Day(d) if d.saturating_add(1) == h.now.day() as u32 => Time::Yesterday,
-        world::When::Day(d) if d == h.now.day() as u32 => Time::Today,
-        world::When::Day(d) => Time::Day(d),
+    c.time = match held.claim.gist().time {
+        world::Moment::Day(d) if d.saturating_add(1) == h.now.day() as u32 => Time::Yesterday,
+        world::Moment::Day(d) if d == h.now.day() as u32 => Time::Today,
+        world::Moment::Day(d) => Time::Day(d),
         _ => Time::None,
     };
     Some((c, certainty))
@@ -346,13 +346,13 @@ mod tests {
         // A first-hand telling, yesterday: the claim, the day, Told, one hop, 70 percent.
         let heard = normalise(&read("Bran gave Ilse the bread yesterday."), &h).expect("kept");
         let held = &heard.held;
-        let view = held.claim.view();
-        assert_eq!(view.verb, world::Verb::Give);
-        assert_eq!(view.agent, world::Ref::Person(BRAN));
-        assert_eq!(view.patient, world::Ref::Person(ILSE));
-        assert_eq!(view.thing, world::Thing::Item(0));
-        assert_eq!(view.time, world::When::Day(9));
-        assert_eq!(view.mode, world::Mode::Fact);
+        let view = held.claim.gist();
+        assert_eq!(view.verb, "Give");
+        assert_eq!(view.agent, world::Who::Person(BRAN));
+        assert_eq!(view.patient, world::Who::Person(ILSE));
+        assert_eq!(view.thing, world::Stuff::Item(0));
+        assert_eq!(view.time, world::Moment::Day(9));
+        assert_eq!(view.mode, world::Stance::Fact);
         assert_eq!(held.evidence, Evidence::Told);
         assert_eq!(held.teller, Some(SPEAKER));
         assert_eq!(held.via, None);
@@ -362,9 +362,9 @@ mod tests {
         assert_eq!(held.worn, 0);
         assert_eq!(heard.via_said, None);
         // Coins said of a deed are its thing.
-        assert_eq!(normalise(&read("Bran gave Ilse 5 coins."), &h).expect("kept").held.claim.view().thing, world::Thing::Coins(5));
+        assert_eq!(normalise(&read("Bran gave Ilse 5 coins."), &h).expect("kept").held.claim.gist().thing, world::Stuff::Coins(5));
         // A negative line is a negative claim.
-        assert_eq!(normalise(&read("Bran does not give Ilse the bread."), &h).expect("kept").held.claim.view().mode, world::Mode::Not);
+        assert_eq!(normalise(&read("Bran does not give Ilse the bread."), &h).expect("kept").held.claim.gist().mode, world::Stance::Not);
         // Reported speech, sure as the reader says it: hearsay, through the one who said it, two hops,
         // 45 percent less 8 for the second hop.
         let mut sure = read("Ilse said Bran gave Ilse the bread.");
@@ -390,11 +390,11 @@ mod tests {
         assert_eq!(normalise(&guessed, &h).expect("kept").held.confidence, Unit((pct(70) * 3 / 5) as u16));
         // A deed the speaker did, said of self: the speaker is the giver, Told.
         let own = normalise(&read("I gave Ilse the bread."), &h).expect("kept");
-        assert_eq!(own.held.claim.view().agent, world::Ref::Person(SPEAKER));
+        assert_eq!(own.held.claim.gist().agent, world::Who::Person(SPEAKER));
         assert_eq!(own.held.evidence, Evidence::Told);
         // Today is the day of the line; no day said is the unknown day.
-        assert_eq!(normalise(&read("Bran gave Ilse the bread today."), &h).expect("kept").held.claim.view().time, world::When::Day(10));
-        assert_eq!(normalise(&read("Bran gave Ilse the bread."), &h).expect("kept").held.claim.view().time, world::When::Unknown);
+        assert_eq!(normalise(&read("Bran gave Ilse the bread today."), &h).expect("kept").held.claim.gist().time, world::Moment::Day(10));
+        assert_eq!(normalise(&read("Bran gave Ilse the bread."), &h).expect("kept").held.claim.gist().time, world::Moment::Unknown);
     }
 
     #[test]
@@ -440,10 +440,10 @@ mod tests {
     fn a_relative_day_is_absolute() {
         let k = known;
         let h = hearing(&k);
-        let day = |text: &str| normalise(&read(text), &h).expect("kept").held.claim.view().time;
-        assert_eq!(day("Bran gave Ilse the bread yesterday."), world::When::Day(9));
-        assert_eq!(day("Bran gave Ilse the bread today."), world::When::Day(10));
-        assert_eq!(day("Bran gave Ilse the bread."), world::When::Unknown);
+        let day = |text: &str| normalise(&read(text), &h).expect("kept").held.claim.gist().time;
+        assert_eq!(day("Bran gave Ilse the bread yesterday."), world::Moment::Day(9));
+        assert_eq!(day("Bran gave Ilse the bread today."), world::Moment::Day(10));
+        assert_eq!(day("Bran gave Ilse the bread."), world::Moment::Unknown);
         // Yesterday of the first day has no day before it: refused, not taken as today.
         let first = Hearing { now: GameTime(0), ..hearing(&k) };
         assert!(normalise(&read("Bran gave Ilse the bread yesterday."), &first).is_err());
@@ -454,7 +454,7 @@ mod tests {
         assert_eq!(refusal("Bran gave Mira the bread."), "name");
         let k = known;
         let heard = normalise(&read("Bran gave Ilse the bread."), &hearing(&k)).expect("kept");
-        assert_eq!(heard.held.claim.view().agent, world::Ref::Person(BRAN));
+        assert_eq!(heard.held.claim.gist().agent, world::Who::Person(BRAN));
     }
 
     #[test]
@@ -504,11 +504,11 @@ mod tests {
     fn persons_are_resolved_when_kept() {
         let k = known;
         let heard = normalise(&read("I gave you the bread yesterday."), &hearing(&k)).expect("kept");
-        let view = heard.held.claim.view();
+        let view = heard.held.claim.gist();
         // "I" is the one who spoke (the player), "you" the listener (the villager): people, not roles.
-        assert_eq!(view.agent, world::Ref::Person(SPEAKER));
-        assert_eq!(view.patient, world::Ref::Person(LISTENER));
-        assert_eq!(view.time, world::When::Day(9));
+        assert_eq!(view.agent, world::Who::Person(SPEAKER));
+        assert_eq!(view.patient, world::Who::Person(LISTENER));
+        assert_eq!(view.time, world::Moment::Day(9));
     }
 
     #[test]

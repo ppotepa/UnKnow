@@ -27,7 +27,7 @@ pub struct Dispute {
 impl Dispute {
     pub fn hash_into(&self, h: &mut Hash64) {
         h.u32(self.worker.0).u32(self.witness.0).u32(self.work.0).u16(self.loaves).u32(self.guest.0);
-        self.missing.view().hash_into(h);
+        self.missing.hash_into(h);
     }
 
     fn count(&self) -> Claim { denied(&self.missing) }

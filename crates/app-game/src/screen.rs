@@ -130,8 +130,8 @@ pub(crate) fn tuple(r: Rect) -> (i32, i32, i32, i32) {
 
 /// A frame of the size `Screen::split` and `Screen::from_table` are solved at.
 #[cfg(test)]
-pub(crate) fn test_frame() -> platform::Frame {
-    platform::Frame::new(platform::DEFAULT_W, platform::DEFAULT_H)
+pub(crate) fn test_frame() -> platform::Gist {
+    platform::Gist::new(platform::DEFAULT_W, platform::DEFAULT_H)
 }
 
 #[cfg(test)]
@@ -207,7 +207,7 @@ mod tests {
     use crate::pointer::Goal;
     use kernel::PersonId;
     use present::canvas::Canvas;
-    use world::{Frame, Params, Ref};
+    use world::{Gist, Params, Who};
 
     /// The world on the left six tenths, and the same on the right.
     const LEFT: &str = "root = row world:60 side:40";
@@ -228,7 +228,7 @@ mod tests {
         x >= v.x && y >= v.y && x + w <= v.x + v.w && y + h <= v.y + v.h
     }
 
-    /// Frame sizes the game is tried at: the old one, the default, and two larger.
+    /// Gist sizes the game is tried at: the old one, the default, and two larger.
     const SIZES: [(i32, i32); 4] = [(640, 480), (960, 540), (1280, 720), (1920, 1080)];
 
     #[test]
@@ -282,7 +282,7 @@ mod tests {
     }
 
     /// The pixels of a box round the player's feet at (x, y) on the frame.
-    fn around(frame: &platform::Frame, x: i32, y: i32) -> Vec<u8> {
+    fn around(frame: &platform::Gist, x: i32, y: i32) -> Vec<u8> {
         let w = platform::DEFAULT_W as i32;
         (y - 48..y + 8).flat_map(|yy| (x - 24..x + 24).map(move |xx| (xx, yy))).map(|(xx, yy)| frame.pixels[(yy * w + xx) as usize]).collect()
     }
@@ -341,7 +341,7 @@ mod tests {
         g.observing = true;
         let out = outdoors(&g);
         let (a, b) = (out[0], out[1]);
-        let claim = Frame::new(Verb::Flee).agent(Ref::Someone);
+        let claim = Gist::new("Flee").agent(Who::Someone);
         let talk = Talk { speaker: a, other: b, claim: overmind::claim_of(&claim), sentence: String::new(), born: 0, until: 1, began: g.sim.now(), mark: 0, event: None, caught: Band::Out };
         let at = g.tile_of(a);
         let mut bands = Vec::new();

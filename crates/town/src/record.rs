@@ -55,7 +55,7 @@ fn read_intent(s: &str) -> Option<Intent> {
         ["3", of, claim] => Intent::Ask { of: PersonId(number(of)?), claim: claim_of(claim)? },
         ["4", claim] => Intent::Post { claim: claim_of(claim)? },
         ["5", reward, want] => Intent::Request { reward: number(reward)?, want: claim_of(want)? },
-        ["6", to, thing] => Intent::Offer { to: PersonId(number(to)?), thing: claim_of(thing)?.view().thing },
+        ["6", to, thing] => Intent::Offer { to: PersonId(number(to)?), thing: claim_of(thing)?.gist().thing },
         ["7"] => Intent::Nothing,
         _ => return None,
     })
@@ -105,16 +105,16 @@ impl ChoiceRecord {
 mod tests {
     use super::*;
     use crate::{Rules, KINDS};
-    use world::{Mode, Ref, Role, Thing, When};
+    use world::{Stance, Who, Facet, Stuff, Moment};
 
     #[test]
     fn every_intent_and_complete_weighing_round_trip_and_replay() {
-        let frame = Claim::from_frame(&world::Frame::new(world::Verb::Give).agent(Ref::Person(PersonId(77))).patient(Ref::Beast(3)).thing(Thing::Coins(65535)).on(When::About(65535)).mode(Mode::Asks(Role::Place)));
+        let frame = Claim::from_gist(&world::Gist::new("Give").agent(Who::Person(PersonId(77))).patient(Who::Beast(3)).thing(Stuff::Coins(65535)).on(Moment::About(65535)).mode(Stance::Asks(Facet::Place)));
         let options = vec![
             Intent::Tell { to: PersonId(8), claim: frame.clone() }, Intent::Warn { claim: frame.clone() },
             Intent::Avoid { place: PlaceId(2), until: u32::MAX }, Intent::Ask { of: PersonId(7), claim: frame.clone() },
             Intent::Post { claim: frame.clone() }, Intent::Request { want: frame.clone(), reward: u16::MAX },
-            Intent::Offer { to: PersonId(42), thing: Thing::Feeling(255) }, Intent::Nothing,
+            Intent::Offer { to: PersonId(42), thing: Stuff::Feeling(255) }, Intent::Nothing,
         ];
         let weighing = Weighing { who: PersonId(123), claim: frame, press: [0, 100, 1, 25, 99], pressure: [100, 0, 42, 17, 81], vector: Vector { weight: [1, 2, 3, 4, 5], bias: [-10; KINDS] }, options, own: true, roll: u64::MAX };
         let mut rules = Rules;

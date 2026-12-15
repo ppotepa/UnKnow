@@ -93,7 +93,7 @@ use kernel::{draw, stream, GameTime, Hash64, PersonId, PlaceId, Unit};
 use overmind::Society;
 use sim::{Goal, GroupKind, Sim};
 use know::claim::Claim;
-use world::{Activity, Thing};
+use world::{Activity, Stuff};
 
 /// Percent intensity of the insult in the mildest quarrel (two calm people): a third of the strongest.
 const QUARREL_MILD: u8 = 20;
@@ -588,17 +588,17 @@ impl Life {
         }
         h.u64(self.posted.len() as u64);
         for p in &self.posted {
-            p.claim.view().hash_into(&mut h);
+            p.claim.hash_into(&mut h);
             h.u32(p.author.0).u32(p.until).u32(p.mark);
         }
         h.u64(self.requests.len() as u64);
         for r in &self.requests {
-            r.want.view().hash_into(&mut h);
+            r.want.hash_into(&mut h);
             h.u32(r.id).u32(r.author.0).u32(r.mark).u32(r.done.unwrap_or(u32::MAX)).u8(r.lapsed as u8).u8(r.false_claim as u8);
             h.u32(r.day).u8(r.done.is_some() as u8).u8(r.gone.is_some() as u8).u32(r.gone.unwrap_or(0));
             match &r.by {
                 None => { h.u8(0); }
-                Some((who, claim)) => { h.u8(1).u32(who.0); claim.view().hash_into(&mut h); }
+                Some((who, claim)) => { h.u8(1).u32(who.0); claim.hash_into(&mut h); }
             }
             h.u64(r.backers.len() as u64);
             for b in &r.backers {
@@ -696,7 +696,7 @@ impl Life {
     /// caused by the event that gave them the frame, and set going.
     /// The claim the weighing, the cause and the record carry is the one weighed.
     pub(crate) fn weigh(&mut self, who: PersonId, c: &Claim, cx: &mut Ctx) {
-        let f = c.view();
+        let f = c.gist();
         if who.index() >= self.folk {
             return;
         }
@@ -769,7 +769,7 @@ impl Life {
             Intent::Avoid { place, until } => {
                 self.stay_away_claim(who, place, until, mark, reason, cx);
             }
-            Intent::Offer { to, thing: Thing::Help | Thing::Work } if self.plans[who.index()].len() < MOST_PLANS => {
+            Intent::Offer { to, thing: Stuff::Help | Stuff::Work } if self.plans[who.index()].len() < MOST_PLANS => {
                 let until = cx.sim.now().plus(PLAN_DAYS * GameTime::DAY);
                 self.plans[who.index()].push(Plan { intent, mark, until, told: Vec::new(), sought: None });
                 let d = self.help_draft(who, to, mark, cx.sim.world());
@@ -791,19 +791,19 @@ fn intent_hash(i: &Intent, h: &mut Hash64) {
     match i {
         Intent::Tell { to, claim } | Intent::Ask { of: to, claim } => {
             h.u32(to.0);
-            claim.view().hash_into(h);
+            claim.hash_into(h);
         }
-        Intent::Warn { claim } | Intent::Post { claim } => claim.view().hash_into(h),
+        Intent::Warn { claim } | Intent::Post { claim } => claim.hash_into(h),
         Intent::Avoid { place, until } => {
             h.u32(place.0).u32(*until);
         }
         Intent::Request { want, reward } => {
-            want.view().hash_into(h);
+            want.hash_into(h);
             h.u16(*reward);
         }
         Intent::Offer { to, thing } => {
             h.u32(to.0);
-            claims::gives(*thing).view().hash_into(h);
+            claims::gives(*thing).hash_into(h);
         }
         Intent::Nothing => {}
     }

@@ -12,7 +12,7 @@ use world::World;
 #[cfg(test)]
 use overmind::claim_of;
 #[cfg(test)]
-use world::Frame;
+use world::Gist;
 
 /// How near, in tiles, the player must be to take in a face.
 const FACE_REACH: u32 = 3;
@@ -186,7 +186,7 @@ impl Known {
 
 /// The people a frame is about.
 #[cfg(test)]
-pub fn persons_of(f: &Frame) -> Vec<PersonId> {
+pub fn persons_of(f: &Gist) -> Vec<PersonId> {
     crate::reads::persons_of(&claim_of(f))
 }
 
@@ -237,7 +237,7 @@ impl Game {
     }
 
     #[cfg(test)]
-    pub(crate) fn hear_claim(&mut self, claim: &Frame, how: How, point: bool) {
+    pub(crate) fn hear_claim(&mut self, claim: &Gist, how: How, point: bool) {
         self.hear_of(&claim_of(claim), how, point);
     }
 
@@ -250,7 +250,7 @@ impl Game {
 
     /// Direct participants are addressed by pronouns in speech.
     #[cfg(test)]
-    pub(crate) fn hear_spoken_claim(&mut self, claim: &Frame, speaker: PersonId, listener: PersonId, how: How, point: bool) {
+    pub(crate) fn hear_spoken_claim(&mut self, claim: &Gist, speaker: PersonId, listener: PersonId, how: How, point: bool) {
         self.hear_spoken_of(&claim_of(claim), speaker, listener, how, point);
     }
 
@@ -294,13 +294,13 @@ mod tests {
     }
 
     /// 40 claims, each naming a few people, some also wanted by one.
-    fn forty() -> Vec<world::Frame> {
-        use world::{Mode, Ref};
+    fn forty() -> Vec<world::Gist> {
+        use world::{Stance, Who};
         (0..40u32)
             .map(|i| {
                 let (a, b) = (PersonId(i % 7), PersonId((i * 3 + 1) % 9));
-                let f = world::Frame::new(if i % 2 == 0 { Verb::Attack } else { Verb::Give }).agent(Ref::Person(a)).patient(Ref::Person(b));
-                if i % 5 == 0 { f.mode(Mode::Wants(Ref::Person(PersonId(i % 11)))) } else { f }
+                let f = world::Gist::new(if i % 2 == 0 { "Attack" } else { "Give" }).agent(Who::Person(a)).patient(Who::Person(b));
+                if i % 5 == 0 { f.mode(Stance::Wants(Who::Person(PersonId(i % 11)))) } else { f }
             })
             .collect()
     }

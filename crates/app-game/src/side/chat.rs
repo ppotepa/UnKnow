@@ -536,7 +536,7 @@ mod tests {
     /// Forty beliefs of the player's, one per day: the load of the timing below.
     fn forty_beliefs(g: &mut Game) {
         for i in 0..40u32 {
-            let claim = world::Frame::new(world::Verb::Flee).agent(world::Ref::Person(PersonId(i % 14 + 1))).on(world::When::Day(i));
+            let claim = world::Gist::new("Flee").agent(world::Who::Person(PersonId(i % 14 + 1))).on(world::Moment::Day(i));
             let acquired = g.sim.now();
             g.soc.minds.learn(g.player, know::fx::Belief { claim, confidence: kernel::Unit::from_percent(80), evidence: world::Evidence::Told, teller: None, via: None, hops: 1, acquired, worn: 0 });
         }
@@ -564,7 +564,7 @@ mod tests {
     }
 
     /// Draws the side and gives back the frame.
-    fn drawn(g: &Game) -> platform::Frame {
+    fn drawn(g: &Game) -> platform::Gist {
         let mut frame = crate::screen::test_frame();
         present::palette::apply(&present::palette::PALETTES[0], &mut frame);
         frame.pixels.fill(250);

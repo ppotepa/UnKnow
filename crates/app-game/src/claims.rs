@@ -55,7 +55,7 @@ pub(crate) fn meat_given(giver: PersonId, to: Option<PersonId>, place: PlaceId, 
 /// Wild: a giver gives an item to a person, or to the town when `to` is `None`.
 pub(crate) fn item_given(giver: PersonId, to: Option<PersonId>, place: PlaceId, day: u32, item: world::items::Item) -> Claim {
     let to = to.map_or("D Town".to_string(), |p| format!("P{}", p.0));
-    let item = ITEMS.get(item as usize).copied().unwrap_or("Thing");
+    let item = ITEMS.get(item as usize).copied().unwrap_or("Stuff");
     asserted(&format!(
         "n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P{} | n2 En D {item} | n3 En {to} | n4 En L{} | n5 Nu {day}",
         giver.0, place.0
@@ -152,17 +152,17 @@ mod tests {
     #[test]
     fn the_builders_equal_the_messages_of_the_worlds_twins() {
         use world::social::{self, incident};
-        use world::{beast, Ref, Thing};
+        use world::{beast, Who, Stuff};
         let c = |m: Message| claim_from(&m);
         // The frame's own way to a message is the oracle (`event_message`); `deed` is it for a deed of a person.
-        let deed = |v: Verb, who: PersonId, to: Ref, thing: Thing, place: PlaceId, day: u32| lingua::mcl::frame_conv::event_message(v, Ref::Person(who), to, thing, Some(place), Some(day), None);
+        let deed = |v: Verb, who: PersonId, to: Who, thing: Stuff, place: PlaceId, day: u32| lingua::mcl::frame_conv::event_message(v, Who::Person(who), to, thing, Some(place), Some(day), None);
         for day in [0, 4, 31] {
-            let meat = Thing::Item(world::items::Item::Meat as u8);
-            assert_eq!(boar_kill(P, PL, day), c(deed(Verb::Kill, P, Ref::Beast(beast::BOAR), Thing::None, PL, day)));
-            assert_eq!(meat_given(P, Some(Q), PL, day), c(deed(Verb::Give, P, Ref::Person(Q), meat, PL, day)));
-            assert_eq!(meat_given(P, None, PL, day), c(deed(Verb::Give, P, Ref::Town, meat, PL, day)));
-            assert_eq!(insulted(P, Q, PL, day), c(deed(Verb::Insult, P, Ref::Person(Q), Thing::None, PL, day)));
-            assert_eq!(rescued(P, Q, PL, day), c(deed(Verb::Rescue, P, Ref::Person(Q), Thing::None, PL, day)));
+            let meat = Stuff::Item(world::items::Item::Meat as u8);
+            assert_eq!(boar_kill(P, PL, day), c(deed("Kill", P, Who::Beast(beast::BOAR), Stuff::None, PL, day)));
+            assert_eq!(meat_given(P, Some(Q), PL, day), c(deed("Give", P, Who::Person(Q), meat, PL, day)));
+            assert_eq!(meat_given(P, None, PL, day), c(deed("Give", P, Who::Town, meat, PL, day)));
+            assert_eq!(insulted(P, Q, PL, day), c(deed("Insult", P, Who::Person(Q), Stuff::None, PL, day)));
+            assert_eq!(rescued(P, Q, PL, day), c(deed("Aid", P, Who::Person(Q), Stuff::None, PL, day)));
             for what in 0..incident::COUNT {
                 assert_eq!(incident_seen(what, PL, day), c(social::incident_message(what, PL, day)), "incident {what}");
             }
@@ -170,7 +170,7 @@ mod tests {
         for item in world::items::Item::ALL {
             assert_eq!(
                 item_given(P, Some(Q), PL, 2, item),
-                c(deed(Verb::Give, P, Ref::Person(Q), Thing::Item(item as u8), PL, 2)),
+                c(deed("Give", P, Who::Person(Q), Stuff::Item(item as u8), PL, 2)),
                 "{item:?}"
             );
         }
@@ -333,7 +333,7 @@ mod tests {
     /// The places of a line that name the frame's types, other than the pixel frame and the minds'
     /// own `Mode`.
     fn names_of_the_frame(line: &str) -> Vec<String> {
-        const WORDS: [&str; 7] = ["Frame", "Belief", "Verb", "Ref", "Mode", "Where", "When"];
+        const WORDS: [&str; 7] = ["Frame", "Belief", "Verb", "Who", "Mode", "Where", "When"];
         let mut found = Vec::new();
         let bytes = line.as_bytes();
         let mut i = 0;

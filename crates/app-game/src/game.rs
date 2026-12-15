@@ -17,7 +17,7 @@ use world::{Evidence, Feeling, Look, Params, PlaceKind, Pos, Sheet, Skill, Tempe
 #[cfg(test)]
 use know::fx::Belief;
 #[cfg(test)]
-use world::Frame;
+use world::Gist;
 
 /// Frames a speech bubble stays up.
 const BUBBLE_FRAMES: u64 = 210;
@@ -861,7 +861,7 @@ impl Game {
 
     /// The frame form of `witness_claim`, for tests: the frame is taken as its claim.
     #[cfg(test)]
-    pub(crate) fn witness(&mut self, claim: Frame, steps: u32, event: Option<kernel::EventId>) {
+    pub(crate) fn witness(&mut self, claim: Gist, steps: u32, event: Option<kernel::EventId>) {
         self.witness_claim(&overmind::claim_of(&claim), steps, event);
     }
 
@@ -1476,11 +1476,11 @@ mod tests {
         let mut g = noon();
         let people = outdoors(&g);
         let (who, near) = (people[0], people[1]);
-        let claim = world::social::deed(world::Verb::Give, near, world::Ref::Person(who), world::Thing::Item(7), g.place_here(), 0);
+        let claim = world::social::deed("Give", near, world::Who::Person(who), world::Stuff::Item(7), g.place_here(), 0);
         g.soc.minds.learn(g.player, Belief { claim, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now(), worn: 0 });
         g.begin_talk(who);
         let before = (g.soc.minds.beliefs(near).len(), g.soc.minds.relation(near, g.player));
-        let mv = Move { actor: g.player, target: who, act: Act::Gossip, tone: Tone::Plain, topic: Some(know::claim::Claim::from_frame(&claim)) };
+        let mv = Move { actor: g.player, target: who, act: Act::Gossip, tone: Tone::Plain, topic: Some(know::claim::Claim::from_gist(&claim)) };
         assert!(g.exchange_with(mv, &[(near, 0)], None));
         let after = (g.soc.minds.beliefs(near).len(), g.soc.minds.relation(near, g.player));
         assert_ne!(before, after);
@@ -1619,7 +1619,7 @@ mod stranger {
                 let mut talk = Talk::new();
                 let mut m = Moment { now: g.sim.now(), seed, mood: g.sim.mood(), place: g.place_here(), tension: &mut tension, near: &[], deal: None };
                 g.soc.exchange(&mut Rules, &mut talk, Move { actor: g.player, target: who, act: Act::Greet, tone: Tone::Plain, topic: None }, &mut m);
-                let ex = g.soc.exchange(&mut Rules, &mut talk, Move { actor: g.player, target: who, act, tone, topic: Some(know::claim::Claim::from_frame(&topic)) }, &mut m).unwrap();
+                let ex = g.soc.exchange(&mut Rules, &mut talk, Move { actor: g.player, target: who, act, tone, topic: Some(know::claim::Claim::from_gist(&topic)) }, &mut m).unwrap();
                 out[match ex.outcome { Outcome::Yields => 0, Outcome::Partly => 1, Outcome::Holds => 2, Outcome::Hardens => 3 }] += 1;
             }
         }

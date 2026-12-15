@@ -19,7 +19,7 @@ use kernel::{draw_below, PersonId, Unit};
 use overmind::{Bond, Op, DISTRUST};
 use know::claim::Claim;
 use know::Held;
-use world::{About, Attribute, Evidence, Mode, Namer};
+use world::{About, Attribute, Evidence, Stance, Namer};
 
 use crate::board::{beast_of, Draft, Section, Source};
 use crate::claims::{belies_kill, deed_by_claim, does, lie_of, offered_on, same_wish_claim};
@@ -97,7 +97,7 @@ impl Request {
 
     /// The beast it asks to be killed is dead: the town's trouble is over.
     pub fn beast_gone(&self, sim: &sim::Sim) -> bool {
-        self.want.view().verb == Verb::Kill && sim.trouble().is_none()
+        self.want.gist().verb == "Kill" && sim.trouble().is_none()
     }
 
     /// The terms a taker holds, the latest first.
@@ -209,7 +209,7 @@ impl Life {
     /// or less) or know to have lied to them gets nothing.
     pub fn weigh_taker(&self, with: PersonId, taker: PersonId, cx: &Ctx) -> Option<i32> {
         let rel = cx.soc.minds.relation(with, taker);
-        let lied = cx.soc.minds.held_of(with).iter().any(|b| { let c = b.claim.view(); c.verb == Verb::Lie && c.doer() == Some(taker) && c.mode == Mode::Fact });
+        let lied = cx.soc.minds.held_of(with).iter().any(|b| { let c = b.claim.gist(); c.verb == "Lie" && c.doer() == Some(taker) && c.mode == Stance::Fact });
         if rel.trust <= DISTRUST || lied {
             return None;
         }
@@ -292,7 +292,7 @@ impl Life {
     fn remember_terms(&mut self, taker: PersonId, with: PersonId, k: usize, mark: u32, cx: &mut Ctx) {
         let now = cx.sim.now();
         let r = &self.requests[k];
-        let thing = if matches!(r.want.view().verb, Verb::Kill | Verb::Hunt) { world::Thing::Help } else { r.want.view().thing };
+        let thing = if matches!(r.want.gist().verb, "Kill" | "Hunt") { world::Stuff::Help } else { r.want.gist().thing };
         let claim = offered_on(taker, with, thing, now.day() as u32);
         for who in [with, taker] {
             if who.index() < cx.soc.people.len() {
@@ -349,7 +349,7 @@ impl Life {
             let deed = r.deed_by(t.taker);
             for &(who, _) in r.backers.iter().filter(|b| b.0 != t.taker) {
                 // Reject on the views first; convert only the beliefs that pass.
-                let found = cx.soc.minds.held_of(who).iter().filter(|b| b.claim.view().verb == deed.view().verb && b.claim.view().mode == Mode::Fact)
+                let found = cx.soc.minds.held_of(who).iter().filter(|b| b.claim.gist().verb == deed.gist().verb && b.claim.gist().mode == Stance::Fact)
                     .map(|b| b.claim.clone()).find(|c| does(c, &deed));
                 if let Some(claim) = found {
                     return Some((t.taker, who, claim));
@@ -457,10 +457,10 @@ impl Life {
 #[test]
 fn a_blurred_kill_cannot_collect_a_named_bounty() {
     use overmind::claim_of;
-    use world::{Frame, Ref};
-    let claim = Frame::new(Verb::Kill).agent(Ref::Person(PersonId(1))).patient(Ref::Beast(world::beast::BOAR));
+    use world::{Gist, Who};
+    let claim = Gist::new("Kill").agent(Who::Person(PersonId(1))).patient(Who::Beast(world::beast::BOAR));
     assert!(does(&claim_of(&claim), &claim_of(&claim)));
-    for vague in [Ref::Unknown, Ref::SomeBeast, Ref::Unspecified, Ref::Someone] {
+    for vague in [Who::Unknown, Who::SomeBeast, Who::Unspecified, Who::Someone] {
         assert!(!does(&claim_of(&claim.patient(vague)), &claim_of(&claim)));
     }
 }

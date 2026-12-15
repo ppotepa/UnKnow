@@ -55,37 +55,11 @@ fn put_ref(key: &mut [u8; KEY], at: &mut usize, r: Who) {
     put(key, at, tag, p, 4);
 }
 
-/// The place of the concept in the old order of the town's twenty verbs.
-fn verb_rank(concept: &str) -> u8 {
-    match concept {
-        "Attack" => 0,
-        "Flee" => 1,
-        "Kill" => 2,
-        "Hunt" => 3,
-        "Steal" => 4,
-        "Give" => 5,
-        "Aid" => 6,
-        "Insult" => 7,
-        "Lie" => 8,
-        "BreakPromise" => 9,
-        "Trespass" => 10,
-        "Quarrel" => 11,
-        "Frighten" => 12,
-        "Ruin" => 13,
-        "Feel" => 14,
-        "Owe" => 15,
-        "Need" => 16,
-        "Offer" => 17,
-        "Look" | "Find" | "Borrow" => 18,
-        _ => 19,
-    }
-}
-
 /// The order key: what the claim's frame sorts by, as bytes.
 fn order_key(f: &Gist) -> [u8; KEY] {
     let mut key = [0u8; KEY];
     let mut at = 1;
-    key[at] = verb_rank(f.verb);
+    key[at] = f.verb_index();
     at += 1;
     put_ref(&mut key, &mut at, f.agent);
     put_ref(&mut key, &mut at, f.patient);
