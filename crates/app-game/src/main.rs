@@ -253,8 +253,11 @@ fn parse_options(args: &[String]) -> Options {
 fn layout_of(args: &[String], (w, h): (usize, usize)) -> Result<screen::Screen, String> {
     let (w, h) = (w as i32, h as i32);
     let value = args.iter().position(|a| a == "--layout").map(|i| args.get(i + 1).map(String::as_str).ok_or("Missing value for --layout"));
+    use screen::Layout;
     match value.transpose()?.unwrap_or("split") {
-        "split" => screen::Screen::from_table_at(crate::screen::TABLE, w, h),
+        "split" | "side" => screen::Screen::from_table_at(crate::screen::TABLE, w, h),
+        "full" => screen::Screen::from_table_at(crate::screen::TABLE, w, h).map(|s| s.shaped(Layout::Full)),
+        "overlay" => screen::Screen::from_table_at(crate::screen::TABLE, w, h).map(|s| s.shaped(Layout::Overlay)),
         path => {
             let text = std::fs::read_to_string(path).map_err(|e| format!("Cannot read the layout table {path}: {e}"))?;
             // Read once per run and kept for the whole of it.
@@ -601,6 +604,7 @@ fn parse_keys(spec: &str) -> Vec<(Option<Key>, u32)> {
             "g" => Some(Key::Page(5)),
             "m" => Some(Key::Page(6)),
             "h" => Some(Key::Hints),
+            "v" => Some(Key::Fold),
             "wait" => None,
             _ => continue,
         };
@@ -733,6 +737,7 @@ fn try_play_in(o: &Options, screen: screen::Screen) -> std::io::Result<Game> {
     let mut file = path.as_deref().map(journal::LogFile::create).transpose()?;
     let mut game = session(o, file.is_some());
     game.screen = screen;
+    game.fold = screen.layout != screen::Layout::Side;
     for _ in 0..o.frames {
         game.step();
         if let Some(f) = &mut file {
@@ -773,7 +778,7 @@ fn shoot(o: &Options, path: &str) -> bool {
     apply(&PALETTES[palette_for(o.palette, &game)], &mut frame);
     game.overlay = o.dev || o.scale == 1;
     print_log(&mut game, o.dev);
-    game.screen = chosen;
+    game.screen = chosen.viewed(game.side_hidden());
     #[cfg(windows)]
     if game.research.is_some() {
         time_frame(&mut game, &mut frame, &platform_win32::Win32Clock::new());
@@ -810,6 +815,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
     let mut chosen = layout_of(&args(), (w, h)).map_err(std::io::Error::other)?;
     let mut game = session(o, path.is_some());
     game.screen = chosen;
+    game.fold = chosen.layout != screen::Layout::Side;
     feed(&mut game, &o.keys);
     let mut applied = palette_for(setting, &game);
     apply(&PALETTES[applied], &mut frame);
@@ -863,7 +869,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
             apply(&PALETTES[applied], &mut frame);
             chosen = chosen.at(w as i32, h as i32);
         }
-        game.screen = chosen;
+        game.screen = chosen.viewed(game.side_hidden());
         side::mouse(&mut game, window.mouse());
         if game.winter_finished() { return close_log(&mut game, &mut file); }
         #[cfg(feature = "probe")]

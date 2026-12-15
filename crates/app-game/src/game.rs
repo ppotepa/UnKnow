@@ -117,6 +117,8 @@ pub struct Game {
     pub overlay: bool,
     /// Whether the hints show. Not part of the game's state, so not in the hash.
     pub(crate) hints_on: bool,
+    /// Whether the player has folded the side away (V). Not part of the game's state.
+    pub(crate) fold: bool,
     pub bubbles: Vec<Bubble>,
     /// The people of the town as the Overmind sees them, the player last.
     pub soc: Society,
@@ -290,6 +292,7 @@ impl Game {
             pace: 1,
             overlay: false,
             hints_on: true,
+            fold: false,
             bubbles: Vec::new(),
             voice: RuleVoice,
             held: [false; 4],
@@ -570,6 +573,12 @@ impl Game {
             }
             return;
         }
+        if key == Key::Fold {
+            if down {
+                self.fold = !self.fold;
+            }
+            return;
+        }
         if !self.busy() {
             return self.key_side(key, down);
         }
@@ -598,6 +607,12 @@ impl Game {
         }
     }
 
+    /// True when the side is not on show: folded away by V, in `Side` for good, in the other
+    /// layouts until a talk needs it.
+    pub(crate) fn side_hidden(&self) -> bool {
+        self.fold && !(self.screen.layout != crate::screen::Layout::Side && self.conv.is_some())
+    }
+
     /// A key while nothing is open over the world: W, A, S, D walk, the arrows move the
     /// side's cursor and the book lives in the side (`focus.rs`).
     fn key_side(&mut self, key: Key, down: bool) {
@@ -624,7 +639,10 @@ impl Game {
         }
         match self.focus.press(key, self.conv.is_some()) {
             Outcome::Pass => self.press(key.plain()),
-            Outcome::Page(n) => crate::side::open_page(self, n),
+            Outcome::Page(n) => {
+                self.fold = false;
+                crate::side::open_page(self, n)
+            }
             Outcome::Cursor(Holder::Book, k) => crate::side::book_cursor(self, k),
             Outcome::Cursor(Holder::Chat, k) => crate::side::chat_cursor(self, k),
             Outcome::Confirm(Holder::Book) => crate::side::book_confirm(self),

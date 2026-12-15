@@ -65,6 +65,8 @@ pub enum Key {
     Page(u8),
     /// H: show or hide the hints.
     Hints,
+    /// V: fold the side away, or bring it back (docs/gameplay.md, owner decision OD5).
+    Fold,
     Dev1,
     Dev2,
     Dev3,
