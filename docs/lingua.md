@@ -524,6 +524,132 @@ The English types stay inside `town` (`reply.rs`, `motive.rs`, `speech.rs`, `adm
 
 Duplicates the one inventory of 1L5 must join: the objects are named three times (`things::Kind`, `Item`, and nouns of `Concept` such as bread, axe, saw, hammer, wood, plank, notebook, bowl, cup), and the frame's `Thing` a fourth time at a coarser grain; acts are named by `english::Act` (16) and `talk::Act` (28), which overlap in greeting, thanks, apology, request, offer, acceptance, refusal, promise and warning, while `intent::Kind` and `Op` name what a decision does rather than what is said; feelings are `Channel` (16), the four parts of a relation in `Feeling`, and six `Quality` words; places are `PlaceKind` and the place nouns of `Concept`; trades are `TRADES` and the trade nouns of `Concept` (baker, smith, farmer, builder, guard, trader, mayor, cook), which do not match; animals are two different enums; `Verb` overlaps `Concept` in give, offer, need, seek and feel.
 
+### 13.1 Moving `know` onto MCL (design of 3S1)
+
+Written 2026-12-15 for packet 3S1 of the master plan (lane S, stage 3; done when everything is the same). It is a design: no code changed with it. Read with 7.2 (one meaning, one form), the header of `mcl/frame_conv.rs` (2L8) and `mcl/compare.rs`, `mcl/ladder.rs` (2L6).
+
+**Measured for the record (2026-12-15, `main` at 8179d18).** The command of section 13 (the occurrences of `Frame`, `Verb`, `Mode`, `Ref`, `When` and `Where`, comments included, in the files of `crates/know` that import the frame), as PowerShell from the repository root:
+
+```
+(Select-String -Path crates\know\src\*.rs,crates\know\tests\*.rs -Pattern '\b(Frame|Verb|Mode|Ref|When|Where)\b' -AllMatches).Matches.Count
+```
+
+It gives 275, as section 13 says. By file and by kind (test code is what follows `mod tests` and `tests/`):
+
+| File | Uses | Of them in tests |
+|---|---|---|
+| `src/lib.rs` | 167 | 71 |
+| `src/context.rs` | 52 | 31 |
+| `tests/provenance.rs` | 28 | 28 |
+| `src/episode.rs` | 25 | 18 |
+| `src/evidence.rs` | 3 | 0 |
+| `other.rs`, `standing.rs`, `state.rs`, `tests/state.rs` | 0 | 0 |
+| all | 275 | 148 |
+
+So 127 uses are in code that ships and 148 in tests. Steps report both numbers. The aim of 3S1 is at most 45 uses in shipped code, all of them in public signatures, in `claim.rs` (the view, below) and in the conversion; tests keep building frames, because the callers still pass them. Beside the count: `Belief` is named 48 times and the frame's `Role` 53 times in `know` (neither is in the command; both stay until 4L1, since the MCL roles are fourteen and the frame's five). About 48 files in `town`, `overmind`, `app-game` and `app-headless` call the belief functions (`holds`, `beliefs`, `learn`, `absorb`, `tell*`, `witness*`, `fade`, `muffled`, `fits`, `has_seen`, `account_of`, `contradicts`); none of them changes in 3S1. What is hashed: `Minds::hash` (the memories of every holder in their order, each source with its claim, confidence, evidence, hops, time, wear, teller, via, the five role confidences and the origins; then relations, kinds, kin, and states and others when used), `Episodes::digest`, `Context::digest`, and the support hash of `BeliefChange`; `Society::hash` takes `Minds::hash`. What is saved: only `Episodes::encode`, version 1, each episode's frame as the hex of `Frame::spell`; `Minds` has no save.
+
+#### 1. What `know` holds, and what it becomes
+
+| Type | Holds today | In 3S1 |
+|---|---|---|
+| `world::Belief` (not ours) | `claim: Frame` and confidence, evidence, teller, via, hops, acquired, worn | stays as it is; callers keep receiving `&Belief` |
+| `Source`, `Memory` (`evidence.rs`, `lib.rs`) | a `Belief` with origins and role confidences; a view and its sources, sorted by the view's frame | each source and memory also holds a `Claim` equal to its belief's frame |
+| `Minds.beliefs` | a copy of every view, for `beliefs()` | unchanged (derived) |
+| `Episode.frame`, `Cue.frame` | `Frame`, `Option<Frame>` | `Claim`, `Option<Claim>` (nobody outside `know` uses `episode`) |
+| `Question.frame`, `Context.topic`, `Reasons.frames`, `answers`, `reconsider` | `Frame` | `Claim` (nobody outside `know` uses them) |
+| `Told`, `Witnessed.took`, `Faded`, `BeliefChange`, `Learnt` | `Belief`, `Frame` (all `Copy`) | unchanged; their MCL twins come with 3S4 |
+| `state.rs`, `other.rs`, `standing.rs` | no frame | untouched (`state` is 3S5) |
+
+**Choice: a message of one event, wrapped in a `Claim` that keeps the frame it came from as its view.** A claim is the `Message` that `from_frame` makes (act Assert, certainty Sure or Guess by the frame's mode, no source; the source stays in the `Belief`), with the original `Frame` beside it; order, equality, the hash bytes, the saved token and the `&Belief` that callers hold all come from the view, while every comparison and every lowering runs on the message through lingua and is proven equal to the frame's by differential tests. A new `Fact` type was rejected because it would be the frame under another name and 4L1 would delete nothing, and a bare `Message` was rejected because its `Eq`, `Ord` and `Hash` spell the text on every compare, its order is not the frame's (memories are sorted by the frame's derived order and that order is hashed), and `world::Belief`, which 3S1 does not own, must keep a `Frame`.
+
+```rust
+// crates/know/src/claim.rs (3S1c). Not Copy; Eq, Ord and Hash by the view alone.
+pub struct Claim { msg: Message, view: Frame, exact: bool }
+impl Claim {
+    pub fn from_frame(f: &Frame) -> Claim;                          // total; msg = lingua::mcl::frame_conv::from_frame(f)
+    pub fn try_from_message(m: &Message) -> Result<Claim, Vec<&'static str>>; // only the narrow shape, else the list of to_frame
+    pub fn view(&self) -> &Frame;   pub fn message(&self) -> &Message;
+    pub fn exact(&self) -> bool;                                    // to_frame(msg) == Ok(view)
+    pub fn covers(&self, o: &Claim) -> bool;                        // the message's, with a fast reject on verb and mode
+    pub fn merge(&self, o: &Claim) -> Option<Claim>;
+    pub fn contradicts(&self, o: &Claim) -> bool;                   // lingua's contradicts_as_frame (3S1b)
+    pub fn blur(&self, role: Role, kind_of: &dyn Fn(PersonId) -> u8, today: u32) -> Claim; // lingua's blur_role (3S1a)
+    pub fn specificity(&self) -> u8;                                // the view's
+    pub fn hash_into(&self, h: &mut Hash64);                        // the view's bytes
+    pub fn encode(&self) -> String;  pub fn decode(token: &str) -> Option<Claim>;  // the frame's token, version 1
+}
+```
+
+The rule that settles every doubt: **the view is read, the message is changed.** Reads (the day, the spot, who is involved, the thing's feeling, `kinds_agree`, the three game rules of contradiction, which only compare roles) go to the view; `covers`, `merge`, `contradicts`, `blur` and the ladders go to the message. A claim that is not `exact` (section 3, loss 3) falls back to the view's `Frame` method for all four, so it is equal by construction. A claim made by `from_frame` is always valid; `try_from_message` refuses what the frame cannot hold. Hash, order and saves are therefore the frame's, byte for byte.
+
+**Which hashes move: none in 3S1.** `golden/`, `docs/ui-baseline` and every pin of 3S1p must stay as they are after every step; a step that moves one is wrong and is not merged. One move is unavoidable, and it belongs to 4L1, not here: when `Frame` is deleted the bytes of a claim in the hash, its place in the order of memory and the token of an episode must come from the message, so `Minds::hash`, `Episodes::digest` and `Context::digest` change once, `Episodes::encode` goes to version 2 (the hex of the message's text; the reader keeps version 1), and the coordinator re-records once with `UPDATE_GOLDEN=1` every golden that takes `Society::hash` (the gate says which). 3S1c prepares it: `Claim::hash_into`, `Ord` and `encode` are the only three places that read the view for those purposes, each with a test that pins it.
+
+#### 2. The boundary
+
+3S1 touches `know`, four new files of `lingua/src/mcl/` and one line in each `mod.rs`; no caller changes. Every public signature of `know` stays, and a `Frame` that enters is turned into a claim once, at the door (`Claim::from_frame`), and passed on inside as `&Claim`; what leaves is the belief with its frame, as before. The private functions that took `&Frame` (`held_in`, `store`, `clash`, `tell_inner`, `version`, `found_out`, `lower_one`, `aged`, `uncontested`, `with_role`, `one_role`) take `&Claim` or return one, which is the bulk of 3S1g, 3S1h and 3S1f.
+
+| Function | In 3S1 | Later |
+|---|---|---|
+| `contradicts(&Frame, &Frame)` | same signature; calls `contradicts_claims` | callers move with 3S2 (`overmind`), 3S4 (`town`), 3G1 (`app-game`) |
+| `Minds::{concerns, fits, holds, holds_account, account_of, has_seen}` | same | the twins below |
+| `Minds::{learn, absorb, absorb_account}` (take `Belief`) | same | the twins below |
+| `Minds::{lower, muffled, worn_in_telling, witness, witness_reported, witness_account_reported, tell, tell_reported, retell_reported, tell_account_reported, fade}` | same | the twins below |
+| `Minds::{new, set_kin, kin_of, set_kinds, kind_of, beliefs, relation, adjust, hash, watch_changes, take_changes}` | same | `beliefs` gets its twin |
+| `Episodes::{record, recall, fade}`, `Episode`, `Cue`; `Context::{ask, answer}`, `Question`, `Reasons`, `reconsider` | `frame` fields and arguments become `Claim` | none outside `know` |
+
+Added in 3S1m, so that 3S4, 3S8 and 3G1 can move without design: `pub struct Held { pub claim: Claim, pub confidence: Unit, pub evidence: Evidence, pub teller: Option<PersonId>, pub via: Option<PersonId>, pub hops: u8, pub acquired: GameTime, pub worn: u8 }` with `From<&Belief>` and `fn belief(&self) -> Belief`; and on `Minds`: `held(&self, who, &Claim) -> Option<Held>`, `all_held(&self, who) -> Vec<Held>` (the order of `beliefs`), `learn_held(&mut self, who, Held) -> Learnt`, `absorb_held` (same), `tell_held(&mut self, teller, listener, &Claim, now) -> Told`, `witness_held(&mut self, deed: &Deed, ...)` (the arguments of `witness_reported`). Each is the frame function with the conversion removed, tested equal to it. Once the callers have moved, 4L1 deletes the frame functions, `world::Belief`, the view and the re-record above. A richer message from the reader (3S8: tense, a source, a certainty of Think) is not a claim: `try_from_message` refuses it, and 3S8 first normalises it (a relative day to an absolute one, the source to `teller`, `via` and `evidence`), a step it designs; what 3S1 gives it is a store that already takes claims.
+
+#### 3. What `frame_conv` loses that `know` needs
+
+From the tests of 2L6 and 2L8 (`frame_tests_hold_over_mcl`, `what_the_frame_cannot_hold_is_listed`) and from reading `ladder.rs` and `compare.rs`:
+
+| # | Loss | Why `know` needs it | Closed by |
+|---|---|---|---|
+| 1 | Blurring is compared in the tests for agent, patient and time only, with one `today`. In MCL a place goes from an id to its kind to "a place", the frame's from `At` to `Near` to `InTown` to unknown (and `Wild` to `Outside`); a thing has several rungs, the frame's one (to nothing); a time ignores `today` (the frame goes from the day to "about" and then to "lately" within 30 days and "long ago" beyond); and a needed role stops at its last rung in the frame and goes to unknown in MCL (the test names this one and lets it pass). `lower_one`, `aged`, `muffled` and the episode fade lower all five roles and pick the first role whose blurring changes the frame, so any difference moves beliefs | fading, hearing at the edge, wearing in the telling, episodes | 3S1a: `blur_role`, the frame's ladders on MCL, equal to `Frame::blur` for every role |
+| 2 | `Message::contradicts` has a rule the frame does not: two exact places for one person at one time (`Live`, which is `Dwell`), also `Be` and `Cost`. The frame contradicts only a fact against its denial and two killers of one victim. The test does not see it, for its frames have one exact place. In the town it would turn some `Doubted` into `Refuted` | telling, lies, `reconsider` | 3S1b: `contradicts_as_frame`, the denial case and the killers only, tested with two exact places. Whether the town should adopt the broader rule is a decision for a later packet, since it changes behaviour and every hash |
+| 3 | A question about a role it also fills loses that value in the message; `About(d)` with `d` above 65,535 saturates (the count is 16 bits). Everything else round-trips: 2,000 frames and more in the tests | `Context` keeps questions and hashes them; no belief is a question | `Claim` keeps the view, so the hash is the frame's; `exact` is false for these two corners and the operations fall back to the view; 3S1b gives `round_trips(&Frame)` and the test that these are the only two |
+| 4 | The frame has no source, certainty or evidence; the message's header is fixed to Assert and speaker, addressee, no source | the `Belief` carries evidence, teller, via, hops, confidence | they stay in the `Belief` and `Held`; `try_from_message` refuses a header that is not the narrow one |
+| 5 | Four verbs read back from the nearest concept (Rescue as Aid, Fright as Frighten, Dwell as Live, Seek as Borrow; Look and Find also as Seek) | none: a claim made from a frame returns the same frame | only matters for the messages of 3S8 |
+| 6 | A message of a frame has no order that equals the frame's, and `Message`'s `Eq`, `Ord` and `Hash` spell the text | the memory list is sorted and binary-searched by the frame's order, and hashed in it | `Claim` orders by the view; nothing in `know` compares messages with `==` or `<` |
+| 7 | The three game rules of contradiction (`rival_deeds`, `rival_feelings`, `rival_incidents`) live in `know`, not lingua; they use the agent, the patient's exactness, the place and the day | `contradicts` | they stay in `know` over the view (3S1e), tested against the old function |
+
+#### 4. The steps
+
+The model is the smallest that can do the step with its interface and test given here. Every step finishes with `scripts/gate.ps1 -Fast` clean, the pins of 3S1p unchanged, `golden/` and `docs/ui-baseline` unchanged (the coordinator runs `-Full`, and `-Measure` for 3S1g and 3S1h), and reports the count of the command above, split as in the table. The lingua steps add new files only (and a line to `mcl/mod.rs`, which the merge settles).
+
+| Id | What it does | Owns | Its test | Done when | Model |
+|---|---|---|---|---|---|
+| 3S1p | Pins the present behaviour before anything moves: a scripted scenario of 6 holders over 40 days and 3 seeds, 300 calls of every kind (witness at the reach, the edge and in the dark, tell chains, a lie found out by a witness and by two friends, corroboration, `absorb_account`, `lower`, `muffled`, `fade` for 60 days), and an episode run (record, consolidate, fade, encode) | `know/tests/pin.rs` (new) | after each day `Minds::hash`; for each holder `beliefs()` as lines of `Frame::spell` in order; every returned `Heard`, `Learnt`, `Told`, `Witnessed`; the `Episodes` digest and the hex of `encode`; the values recorded once from `main` and written into the test as constants | passes on `main`; this file never changes again unless a step says so | small |
+| 3S1a | `blur_role(m: &Message, role: lingua::Role, kind_of: &dyn Fn(PersonId) -> u8, today: u32) -> Message`: the frame's ladders over the encoding of `frame_conv` (loss 1) | `lingua/src/mcl/frame_blur.rs`, `tests_c.rs` (new), one line in `mcl/mod.rs` | for every verb and every valid frame of the 2L8 set widened to all five roles at every rung (`Wild(7)`, `Outside`, `InTown`, `Near`, `At`, each `Thing`, `About`, `Lately`, `LongAgo`, needed roles), every role, `today` in {0, d, d+29, d+30, d+31, 1,000,000} and two `kind_of`: `blur_role(&from_frame(f), r, k, t) == from_frame(&f.blur(r, k, t))`, and `to_frame` of it is the blurred frame; `specificity` of the frame falls exactly when the frame changes | the test passes; `cargo test -p lingua` and `lingua-bench --check` unchanged | strong |
+| 3S1b | `contradicts_as_frame(a: &Message, b: &Message) -> bool`, `round_trips(f: &Frame) -> bool` (losses 2 and 3) | `lingua/src/mcl/frame_rules.rs`, `tests_d.rs` (new), one line in `mcl/mod.rs` | the 2L8 set plus two exact places for one `Dwell` on one day, on two days, two killers, a fact against a denial that covers it and one that does not, each mode: equal to `Frame::contradicts`; `round_trips` is false exactly for a question about a filled role and for `About(65536)` | passes | small |
+| 3S1c | The `Claim` of section 1, with `lingua` added to `know/Cargo.toml` and `pub mod claim;` in `lib.rs` (one line); not yet used | `know/src/claim.rs`, `know/tests/claim_diff.rs`, `know/Cargo.toml` | over the set of 3S1a: `covers`, `merge` (the merged claim's view equals `Frame::merge`, `None` where it is), `contradicts`, `blur`, the sort of claims equals the sort of frames, `hash_into` and `encode` give the frame's bytes (fed to `Hash64`), `decode` of every `encode`, `try_from_message` refuses a message with a source, a tense and a certainty of Think, each with its reason | needs 3S1a and 3S1b; all equal | strong |
+| 3S1d | Splits `lib.rs` into `memory.rs` (Memory, store, held, clash, refresh), `telling.rs` (witness, tell, found out, version), `fading.rs` (lower, muffled, worn, fade, aged), `rules.rs` (contradicts and the three rival rules, concerns); function bodies byte for byte, each file an `impl Minds` block; the tests stay in `lib.rs` | `know/src/lib.rs` and the four new files | the pins and `cargo test -p know` | the moved code is identical (the worker lists each function and its new file); the count does not change | small |
+| 3S1e | `rules.rs` on claims: `contradicts_claims(&Claim, &Claim)` is `Claim::contradicts` or the three rival rules read from the views; `contradicts(&Frame, &Frame)` calls it; `concerns` | `know/src/rules.rs` | the old function kept as a test oracle: equal over the set and over rival cases (two killers, two doers of one attack on one day, two places of one deed, a pleasant and an unpleasant feeling of one person toward another, two incidents at one place on one day) | needs 3S1c and 3S1d | small |
+| 3S1g | Memory on claims: `Source` and `Memory` hold a `Claim` beside the `Belief` (kept equal by `Source::set_claim`, `Source::replace`, `Memory::refresh`); `store`, `held_in`, `held_index`, `clash`, `dispute`, `summarize`, `support`, `uncontested`, `with_role`, `one_role`, `role_is_stated`, `fits` and `kinds_agree` take and return claims; the door of each public function converts once | `know/src/memory.rs`, `evidence.rs` | the pins; a test that after every call of the pin scenario each source's claim equals `from_frame` of its belief's frame and the memories are sorted by it | needs 3S1c, 3S1d; `-Measure` over seeds 1 to 5 within 1.5 times the time of `main`, the same table otherwise | strong |
+| 3S1h | Telling and witnessing on claims: `tell_inner`, `version`, `found_out`, `origins_for`, `carried_origins`, `corroborate`, `witness_inner` use `&Claim` and `Claim::contradicts`, `covers` and `merge` | `know/src/telling.rs` | the pins | needs 3S1g, 3S1e | strong |
+| 3S1f | Knowing less on claims: `lower_one`, `lower`, `aged`, `fade`, `worn_in_telling` call `Claim::blur` with the same role orders (`Role::ALL`, and `[Time, Place, Agent, Patient, Thing]` for age) and the same draws | `know/src/fading.rs` | the pins; a test that `lower` with every draw of the pin scenario gives the frame the old code gave | needs 3S1g | strong |
+| 3S1i | Episodes on claims: `Episode.frame`, `Cue.frame`, `recall` (`covers`), `fade` (`blur`), `digest` and `encode` (the view's bytes and token; version 1) | `know/src/episode.rs` | the pins (episode part); the round trip and digest tests of the file, built with `Claim::from_frame` | needs 3S1c; `decode` of a version 1 buffer written by `main` equals | small |
+| 3S1j | `Context` on claims: `Question.frame`, `topic`, `Reasons.frames`, `answers`, `falls`, `reconsider`, `digest` (the view's bytes, so a question about a filled role hashes as before) | `know/src/context.rs` | the tests of the file with claims, plus one with a question about a filled role: the digest equals the frame's | needs 3S1c, 3S1e | small |
+| 3S1m | `Held` and the twins of section 2 | `know/src/held.rs`, `lib.rs` (the exports) | each twin equal to its frame function over the pin scenario | needs 3S1h, 3S1f | strong |
+| 3S1n | The count and the record: the command of this section in the table of section 13 with the new number, a line in `LOG.md` and in the master plan row (done by the coordinator when merging; not a worker's step) | `docs/lingua.md`, `LOG.md` | none | the count of shipped code at most 45 | coordinator |
+
+Twelve steps for workers and one for the coordinator. Order: 3S1p, 3S1a, 3S1b and 3S1d at once (four branches, disjoint files); then 3S1c; then 3S1e, 3S1g and 3S1i at once; then 3S1h, 3S1f and 3S1j at once (`telling.rs`, `fading.rs` and `context.rs`, which 3S1d made separate); then 3S1m. Each step merges alone and leaves everything passing, since until 3S1g nothing reads the claims.
+
+#### 5. The risks
+
+| Risk | Where | Guard |
+|---|---|---|
+| The order of memory changes | `refresh` sorts by `(claim, account, id)` and `held_in` binary-searches by the frame's derived order; `beliefs()` and the hash walk it | `Claim` orders by its view only; a message is never compared with `<`; 3S1c tests that the sort of claims equals the sort of frames; the pins show every `beliefs()` in order |
+| A sort key that differs between frame and MCL | `Message::cmp` spells the text; role order in a message is not the frame's | no code in `know` uses it; lowering loops walk the frame's `Role::ALL` and pass the role to `Claim::blur`, never the roles of a message |
+| A blur that differs by one role | `lower_one` takes the first role whose blurring changes | 3S1a's test is for every role, every rung, every `today`, both ladders of kind; 3S1f compares `lower` with the old result |
+| A broader contradiction | `Live`, `Be`, `Cost` in `Message::contradicts` | 3S1b; `Claim::contradicts` never calls `Message::contradicts` directly |
+| A merge that does not convert back | the merged message could carry a node `to_frame` refuses | 3S1c tests that the merged claim's view equals the frame's merge; `Claim::merge` returns `None` and is a failing test, never a repair |
+| A hash that reads the message | `hash_into`, `encode` | read the view only; 3S1p pins them |
+| Slowness: every comparison allocates | `held_in`, `clash` and `tell_inner` compare often | a claim rejects on verb and mode before touching the message, and on equal views accepts without it; `-Measure` for 3S1g and 3S1h within 1.5 times; if over, the fix is more fast paths in `Claim`, never a cache with a hash map |
+| A frame that does not round-trip is stored | questions, `About(65536)` | `exact` and the fallback; the guard of 3S1b |
+| Two steps edit one file | `lib.rs` of `know` | 3S1d moves the code first; the steps after it own different files |
+| Saves | `Episodes::encode` | version 1, the frame's token; decoding a buffer from `main` is a test of 3S1i |
+
 ## 14. Not checked
 
 - The outside sources were read as search summaries, except the public MCL repository (read in the parts named in section 6.1), the TinyStories paper (the first third in its own text, the rest summarised by the tool that fetched it) and four pages of the E2E report. The specification of agent communication acts (FIPA) could not be fetched; its shape (an act, a sender, a receiver, a content, the language and vocabulary of the content) is taken from summaries.
