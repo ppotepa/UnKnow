@@ -37,6 +37,8 @@ pub enum Edit {
     Block(Pos),
     /// Plant a sapling on open ground.
     Plant(Pos),
+    /// Swing a gate: shut becomes open and open becomes shut.
+    Swing(Pos),
 }
 
 /// Why an edit was refused. A refused edit changes nothing.
@@ -78,9 +80,9 @@ fn open_ground(t: Tile) -> bool {
     matches!(t, Tile::Grass | Tile::Tuft | Tile::Dirt)
 }
 
-const ALL: [Tile; 15] = [
+const ALL: [Tile; 17] = [
     Tile::Grass, Tile::Tuft, Tile::Dirt, Tile::Path, Tile::Water, Tile::Tree, Tile::Rock, Tile::Field,
-    Tile::Fence, Tile::Wall, Tile::Roof, Tile::Door, Tile::Well, Tile::Stall, Tile::Bridge,
+    Tile::Fence, Tile::Wall, Tile::Roof, Tile::Door, Tile::Well, Tile::Stall, Tile::Bridge, Tile::Gate, Tile::GateOpen,
 ];
 
 impl Terrain {
@@ -131,7 +133,7 @@ impl Terrain {
     /// Applies one edit, bumping the revision of the chunk it touches.
     pub fn apply(&mut self, e: Edit, day: u32) -> Result<Rev, Refuse> {
         let p = match e {
-            Edit::Fell(p) | Edit::Clear(p) | Edit::Road(p) | Edit::Block(p) | Edit::Plant(p) => p,
+            Edit::Fell(p) | Edit::Clear(p) | Edit::Road(p) | Edit::Block(p) | Edit::Plant(p) | Edit::Swing(p) => p,
         };
         if !self.map.contains(p) {
             return Err(Refuse::OutOfMap);
@@ -180,6 +182,11 @@ impl Terrain {
                 }
                 self.map.set(p, Tile::Tree);
             }
+            Edit::Swing(_) => match tile {
+                Tile::Gate => self.map.set(p, Tile::GateOpen),
+                Tile::GateOpen => self.map.set(p, Tile::Gate),
+                _ => return Err(Refuse::NotClear),
+            },
             Edit::Plant(_) => {
                 if found.is_ok() {
                     return Err(Refuse::Occupied);
