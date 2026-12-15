@@ -11,6 +11,7 @@ reference-standing = []
 kernel = { path = "../kernel" }
 world = { path = "../world" }
 talk = { path = "../talk" }
+lingua = { path = "../lingua" }
 know = { path = "../know" }
 
 [dev-dependencies]
