@@ -57,6 +57,7 @@ Standing rules (AGENTS.md):
 - Recorded hashes and digests (golden/, docs/ui-baseline/digests*.csv): do not re-record; report which moved.
 - Core crates: no floating point, no HashMap or HashSet iteration, no wall clock, no threads, no files, no network. Chance only through kernel::draw and its relatives.
 - No external crates. English in documents, code and game text. Originality. Do not name non-public repositories. No cost figures.
+- Never run `cargo fmt` or rustfmt: the repository is not formatted by it, and a whole-crate reformat buries the change.
 - Build only outside the repository on a drive with at least 5 GB free. Never start a program that waits for typed input; never leave a command running in the background.
 
 Report back in at most 150 words: branch and commit, files, deviations, tests with totals, hashes that moved, anything left undone. No questions back.
