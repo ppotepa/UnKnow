@@ -295,6 +295,20 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "feeling verb",
+        cat: Cat::Verb,
+        concept: "Feel",
+        reading: Some(EConcept::Do),
+        plain: &[
+            "adore", "cherish", "dread", "despise", "loathe", "resent", "pity", "mourn",
+            "grieve", "regret", "idolise", "treasure", "value", "prize", "esteem", "sympathise",
+            "empathise", "relish", "savour", "detest", "abhor", "dislike", "despair", "agonise",
+            "fret", "brood", "sulk",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
