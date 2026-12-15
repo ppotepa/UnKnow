@@ -3,7 +3,9 @@
 use crate::cell::{tier, Cell, Dice, Pen};
 use present::palette as p;
 
-/// The pieces of a building. A fence joins the neighbours that are marked.
+/// The pieces of a building. A fence joins the neighbours that are marked (the rule of
+/// `world::joint`); a seed decides whether a fence is broken. A gate stands in a fence line, closed
+/// or open.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Part {
     Wall,
@@ -11,11 +13,22 @@ pub enum Part {
     Door,
     Window { lit: bool },
     Fence { north: bool, east: bool, south: bool, west: bool },
+    /// A gate across a fence line from east to west, closed: its planks fill the opening.
+    Gate,
+    /// The same gate open: its leaf stands along the posts and the opening is clear.
+    GateOpen,
 }
 
 /// A sample of every kind of part.
-pub const ALL: [Part; 5] =
-    [Part::Wall, Part::Roof, Part::Door, Part::Window { lit: false }, Part::Fence { north: false, east: true, south: false, west: true }];
+pub const ALL: [Part; 7] = [
+    Part::Wall,
+    Part::Roof,
+    Part::Door,
+    Part::Window { lit: false },
+    Part::Fence { north: false, east: true, south: false, west: true },
+    Part::Gate,
+    Part::GateOpen,
+];
 
 /// Draws a part, `size` pixels square.
 pub fn draw(part: Part, seed: u64, size: i32) -> Cell {
@@ -25,7 +38,59 @@ pub fn draw(part: Part, seed: u64, size: i32) -> Cell {
         Part::Door => door(seed, size),
         Part::Window { lit } => window(seed, size, lit),
         Part::Fence { north, east, south, west } => fence(seed, size, [north, east, south, west]),
+        Part::Gate => gate(seed, size, false),
+        Part::GateOpen => gate(seed, size, true),
     }
+}
+
+/// Whether a fence of this seed is broken: about one in three. A broken fence has a gap in its
+/// upper rail and a snapped post cap; its joins stay whole, the gap lies away from the cell edges.
+pub fn fence_is_broken(seed: u64) -> bool {
+    Dice::new(seed, 23).chance(1, 3)
+}
+
+/// A gate across an east-west fence line. Closed, planks fill the opening between the posts; open,
+/// the leaf stands along the west post and the opening is clear.
+fn gate(seed: u64, s: i32, open: bool) -> Cell {
+    let (mut c, t) = (Cell::new(s, s), tier(s));
+    // The seed sets where the planks start and how tall the leaf stands; no two gates are laid alike.
+    let mut d = Dice::new(seed, 24);
+    let (ph, latch) = (d.below(4) as i32, d.below(2) as i32);
+    let mut pen = Pen::new(&mut c, 64, 64);
+    let rail = if t >= 1 { 3 } else { 4 };
+    // Closed, the two rails of the line run through the opening, as on the fence pieces; open, the
+    // opening is clear and the posts alone carry the line.
+    if !open {
+        for y in [30, 44] {
+            pen.rect(0, y + 2, 64, y + 2 + rail, p::TRUNK);
+            pen.rect(0, y, 64, y + rail, p::FENCE);
+        }
+    }
+    if open {
+        // The leaf: a plank column along the west post, swung back out of the opening.
+        let top = 14 + 2 * ph;
+        pen.rect(4, top, 10, 58, p::FENCE);
+        pen.rect(9, top, 10, 58, p::TRUNK);
+        pen.rect(6, top, 8, top + 1, p::PATH);
+    } else {
+        // Planks across the opening, a dark edge between them, and a latch on one side.
+        for x in ((6 + ph)..58).step_by(6) {
+            pen.rect(x, 22, x + 4, 52, p::FENCE);
+            pen.rect(x + 4, 22, x + 5, 52, p::TRUNK);
+        }
+        pen.rect(0, 22, 64, 23, p::TRUNK);
+        pen.rect(0, 51, 64, 52, p::TRUNK);
+        let lx = 46 - 32 * latch;
+        pen.dot(lx, 36, p::INK);
+        pen.dot(lx + 1, 36, p::INK);
+    }
+    // The posts at both ends of the opening.
+    for x0 in [0, 58] {
+        pen.rect(x0, 12, x0 + 6, 58, p::FENCE);
+        pen.rect(x0 + 5, 12, x0 + 6, 58, p::TRUNK);
+        pen.rect(x0, 10, x0 + 6, 13, p::WALL_ALT);
+    }
+    c
 }
 
 /// A wall of stone courses: lines only at the smallest size, then mortar, bricks of several tones and chips.
@@ -190,10 +255,23 @@ fn fence(seed: u64, s: i32, sides: [bool; 4]) -> Cell {
             pen.rect(34, y0, 35, y1, p::TRUNK);
         }
     }
+    // A broken fence: a gap in the upper rail, away from the cell edges, and a snapped cap.
+    let broken = fence_is_broken(seed);
+    if broken {
+        for (on, x0) in [(e, 42), (w, 16)] {
+            if on {
+                pen.rect(x0, 30, x0 + 6, 35, crate::CLEAR);
+            }
+        }
+    }
     pen.rect(28, cap + 2, 36, 56, p::FENCE);
     pen.rect(34, cap + 2, 36, 56, p::TRUNK);
-    if t >= 1 {
+    if t >= 1 && !broken {
         pen.rect(28, cap, 36, cap + 4, p::WALL_ALT);
+    }
+    if broken {
+        pen.rect(28, cap + 2, 33, cap + 4, p::FENCE);
+        pen.rect(31, cap + 4, 33, cap + 6, p::TRUNK);
     }
     if t >= 3 {
         pen.dot(31, 36, p::INK);
