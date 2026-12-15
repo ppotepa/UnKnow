@@ -1387,6 +1387,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "weather noun",
+        cat: Cat::Noun,
+        concept: "Weather",
+        reading: Some(EConcept::Weather),
+        plain: &[
+            "fog", "mist", "frost", "breeze", "gale", "drought", "dew", "humidity",
+            "lightning", "sunshine", "heatwave", "snowfall", "rainbow", "climate", "haze", "thaw",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
