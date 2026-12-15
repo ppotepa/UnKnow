@@ -46,13 +46,13 @@ use super::ladder::cn;
 use super::*;
 use crate::{Frame, Mode, Ref, Role as FRole, Thing as FThing, Verb, When, Where};
 
-const TRADES: [&str; 16] = [
+pub(super) const TRADES: [&str; 16] = [
     "Newcomer", "Host", "Cook", "Keeper", "Clerk", "Warden", "Acolyte", "Smith", "Carpenter", "Farmer",
     "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker",
 ];
-const ANIMALS: [&str; 4] = ["Boar", "Wolf", "Deer", "Squirrel"];
-const ITEMS: [&str; 10] = ["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"];
-const FEELINGS: [&str; 16] = [
+pub(super) const ANIMALS: [&str; 4] = ["Boar", "Wolf", "Deer", "Squirrel"];
+pub(super) const ITEMS: [&str; 10] = ["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"];
+pub(super) const FEELINGS: [&str; 16] = [
     "Joy", "Relief", "Hope", "Gratitude", "Pride", "Fear", "Anxiety", "Suspicion", "Surprise", "Sadness",
     "Frustration", "Anger", "Shame", "Guilt", "Interest", "Boredom",
 ];
@@ -62,15 +62,15 @@ pub fn trade_concept(code: u8) -> Concept {
     cn(TRADES[code as usize % TRADES.len()])
 }
 
-fn plain(name: &str) -> Ent {
+pub(super) fn plain(name: &str) -> Ent {
     Ent::Desc { concept: cn(name), count: None, qualities: Vec::new(), of: None, given: false }
 }
 
-fn counted(name: &str, n: u16) -> Ent {
+pub(super) fn counted(name: &str, n: u16) -> Ent {
     Ent::Desc { concept: cn(name), count: Some(n), qualities: Vec::new(), of: None, given: false }
 }
 
-fn coded(table: &[&str], k: u8, fallback: &str) -> Ent {
+pub(super) fn coded(table: &[&str], k: u8, fallback: &str) -> Ent {
     match table.get(k as usize) {
         Some(n) => plain(n),
         None => counted(fallback, u16::from(k)),
@@ -102,7 +102,7 @@ impl B {
     }
 }
 
-fn ref_ent(r: Ref) -> Option<Ent> {
+pub(super) fn ref_ent(r: Ref) -> Option<Ent> {
     Some(match r {
         Ref::Unknown => return None,
         Ref::Someone => plain("Person"),
@@ -142,7 +142,7 @@ fn ent_ref(e: &Ent) -> Option<Ref> {
     }
 }
 
-fn thing_node(t: FThing) -> Option<Node> {
+pub(super) fn thing_node(t: FThing) -> Option<Node> {
     Some(match t {
         FThing::None => return None,
         FThing::Item(k) => Node::En(coded(&ITEMS, k, "Thing")),
@@ -219,7 +219,7 @@ fn node_place(m: &Message, n: &Node) -> Option<Where> {
 }
 
 /// The legend concept a verb is, and the roles its patient and thing ride in.
-fn concept_of(v: Verb) -> &'static str {
+pub(super) fn concept_of(v: Verb) -> &'static str {
     match v {
         Verb::Attack => "Attack",
         Verb::Flee => "Flee",
@@ -245,7 +245,7 @@ fn concept_of(v: Verb) -> &'static str {
 }
 
 /// The verb of a concept, and the roles of its patient and thing.
-fn verb_info(name: &str) -> Option<(Verb, Option<Role>, Option<Role>)> {
+pub(super) fn verb_info(name: &str) -> Option<(Verb, Option<Role>, Option<Role>)> {
     let p = Some(Role::Patient);
     let r = Some(Role::Recipient);
     let s = Some(Role::Source);

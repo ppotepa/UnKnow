@@ -22,6 +22,7 @@ mod compare;
 mod ladder;
 pub mod answer;
 pub mod context;
+pub mod edit;
 pub mod frame_blur;
 pub mod frame_conv;
 pub mod frame_rules;
