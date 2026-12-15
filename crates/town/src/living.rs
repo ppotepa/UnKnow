@@ -1623,9 +1623,27 @@ mod tests {
         let host_before = l.ledger.coins(Account::Person(host));
         l.pay_wages(&w, 2);
         let paid = host_before - l.ledger.coins(Account::Person(host));
-        assert!(paid > 0 && paid <= 100, "paid {paid}");
-        assert_eq!(paid % others, 0);
+        assert_eq!(paid, 100, "every coin taken is paid out, none is lost to the division");
+        assert!(paid % others != 0, "the test must cover coins left over by the division");
         assert_eq!(l.ledger.balance(&l.things).coins_total, total + 600);
+        l.reconcile().unwrap();
+    }
+
+    /// Packet S: a day's takings under one coin for each resident used to pay nothing and stay with
+    /// the host, who by day 60 held nearly all the town's coins. Now every coin is paid out.
+    #[test]
+    fn small_takings_are_paid_out_too() {
+        let w = default_town(1);
+        let mut l = Living::seed(&w, 1);
+        let host = host_of(&w, &l);
+        l.ledger.mint(Account::Person(host), 500, 0);
+        l.pay_wages(&w, 1);
+        let buyer = w.people.iter().find(|p| p.id != host).unwrap().id;
+        l.ledger.mint(Account::Person(buyer), 10, 2);
+        l.ledger.pay(Account::Person(buyer), Account::Person(host), 10, 2).unwrap();
+        let host_before = l.ledger.coins(Account::Person(host));
+        l.pay_wages(&w, 2);
+        assert_eq!(host_before - l.ledger.coins(Account::Person(host)), 10);
         l.reconcile().unwrap();
     }
 
