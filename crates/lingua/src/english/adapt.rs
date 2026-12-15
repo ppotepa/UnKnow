@@ -41,7 +41,7 @@ fn to_legend(c: EConcept) -> Option<Concept> {
     legend::concept(&legend_name(c))
 }
 
-fn from_legend(c: Concept) -> Option<EConcept> {
+pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
     let name = legend::name_of(c);
     EConcept::ALL.into_iter().find(|e| legend_name(*e) == name)
 }

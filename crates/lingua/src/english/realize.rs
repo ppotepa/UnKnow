@@ -1531,6 +1531,30 @@ fn dress(text: String, plan: &SpeechPlan, cx: &LanguageContext, phrase: u32) -> 
     if reads(&cand) { cand } else { base }
 }
 
+static COMPOSER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Turns the composer on: the text of a plan is then what [`super::constructions::say_in`] says of
+/// the plan's message (packet 4L11); off, it is the old realizer's own text.
+pub fn set_composer(on: bool) {
+    COMPOSER.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether the composer is the speaker.
+pub fn composer_on() -> bool {
+    COMPOSER.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// What the composer says of a plan: the plan as a message, then the construction of it.
+pub(super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> Result<String, super::constructions::Gap> {
+    use super::constructions::{say_set, Setting, Who};
+    let reading = Reading { utt: plan.utt.clone(), confidence: 100, certainty: plan.certainty };
+    let (message, _) = super::adapt::reading_to_mcl(&reading);
+    let sex = |_: &crate::mcl::Ent| None;
+    let who = Who { speaker: &crate::mcl::Ent::Speaker, addressee: &crate::mcl::Ent::Addressee, sex: &sex };
+    let set = Setting { greeting: var.greeting, item: var.item, daypart: cx.daypart, addressee: cx.addressee_name.clone() };
+    say_set(&message, &who, super::compose::Style { contract: true }, plan.register, &set)
+}
+
 pub(super) fn realize_with(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32) -> Realization {
     let mut r = R { var, cx, used: Vec::new(), lost: Vec::new(), curt: plan.register == Register::Curt };
     let mut text = String::new();
@@ -1544,6 +1568,21 @@ pub(super) fn realize_with(plan: &SpeechPlan, cx: &LanguageContext, var: Variati
         text = format!("{}{end}", cap_first(&body));
     } else if let Some(c) = &plan.utt.content {
         r.lose_all(c);
+    }
+    if composer_on() && r.lost.is_empty() && !text.is_empty() {
+        match composed(plan, cx, var) {
+            Ok(t) => {
+                if t != text && std::env::var_os("UKNOWN_COMPOSER_LOG").is_some() {
+                    eprintln!("COMPDIFF\t{text}\t{t}\t{:?}", plan.utt.act);
+                }
+                text = t;
+            }
+            Err(g) => {
+                if std::env::var_os("UKNOWN_COMPOSER_LOG").is_some() {
+                    eprintln!("COMPGAP\t{text}\t{g:?}\t{:?}", plan.utt.act);
+                }
+            }
+        }
     }
     if phrase != 0 && r.lost.is_empty() {
         text = dress(text, plan, cx, phrase);

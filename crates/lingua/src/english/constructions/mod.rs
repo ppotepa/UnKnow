@@ -20,6 +20,9 @@
 mod joined;
 mod register;
 mod simple;
+mod voice;
+
+pub use voice::Setting;
 
 #[cfg(test)]
 mod joined_tests;
@@ -261,6 +264,13 @@ pub fn construct_in(m: &Message, who: &Who, style: Style, reg: Register) -> Resu
 /// one space between them.
 pub fn say(m: &Message, who: &Who, style: Style) -> Result<String, Gap> {
     say_in(m, who, style, Register::Plain)
+}
+
+/// The text of the pieces as a speaker with a setting says it (packet 4L11): the same as [`say_in`]
+/// with the greeting, the second word of an item, the part of the day and the name of the person
+/// spoken to that the speaker has, and the wording of the bare acts that the town has always said.
+pub fn say_set(m: &Message, who: &Who, style: Style, reg: Register, set: &Setting) -> Result<String, Gap> {
+    voice::with(set, || say_in(m, who, style, reg))
 }
 
 /// The text of the pieces in a register (packet 4L9).

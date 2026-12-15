@@ -21,6 +21,7 @@ pub fn old_composer() -> bool {
         2 => {
             let on = std::env::var("UKNOWN_COMPOSER").is_ok_and(|v| v == "old");
             OLD.store(u8::from(on), Ordering::Relaxed);
+            lingua::english::set_composer(!on);
             on
         }
         n => n == 1,
@@ -30,6 +31,7 @@ pub fn old_composer() -> bool {
 /// Turns the old way on or off (for tests and for a binary that offers the switch).
 pub fn set_old_composer(on: bool) {
     OLD.store(u8::from(on), Ordering::Relaxed);
+    lingua::english::set_composer(!on);
 }
 
 /// How a line was worded.

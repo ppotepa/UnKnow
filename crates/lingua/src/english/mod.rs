@@ -59,7 +59,7 @@ mod vocative;
 
 pub use crate::acts::{Act, Wh};
 pub use crate::concepts::Concept;
-pub use realize::{Variation, PHRASES};
+pub use realize::{composer_on, set_composer, Variation, PHRASES};
 pub use vocative::{vocatives, Vocative};
 
 /// The word for a quality, as said.
@@ -648,3 +648,4 @@ mod tests_lex;
 #[cfg(test)] mod order_tests;
 #[cfg(test)] mod compose_tests;
 #[cfg(test)] mod manner_tests;
+#[cfg(test)] mod composer_tests;
