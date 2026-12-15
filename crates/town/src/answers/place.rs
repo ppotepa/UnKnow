@@ -335,7 +335,8 @@ mod tests {
     use overmind::{Persona, Society};
     use sim::Sim;
     use world::things::Stand;
-    use world::{Belief, Evidence, Frame, Params, Pos, Ref, Sheet, Skill, Temperament, Verb};
+    use know::fx::{Belief, FrameForms};
+    use world::{Evidence, Frame, Params, Pos, Ref, Sheet, Skill, Temperament, Verb};
 
     struct Town {
         sim: Sim,

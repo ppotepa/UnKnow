@@ -23,12 +23,12 @@ lines 120
 021 intro "Do you remember my name?" -> [Clarify] Hm?
 022 intro "Who is the man in red?" -> [Clarify] Say that again?
 023 intro "Do you know the baker?" -> [Assert] I don't know.
-024 place "Where am I?" -> [Assert] I don't know.
+024 place "Where am I?" -> [Assert] You are at The Mossy Plow.
 025 place "What is this place called?" -> [Clarify] Hm?
 026 place "Where can I find the smith?" -> [Clarify] I didn't catch that.
 027 place "How do I get to the well?" -> [Clarify] Sorry, what do you mean?
 028 place "Is there a shop nearby?" -> [Clarify] What is a nearby?
-029 place "Where could I sleep tonight?" -> [Assert] I don't know.
+029 place "Where could I sleep tonight?" -> [Offer] You can sleep at The Mossy Plow.
 030 place "Could you tell me where the nearest farm is?" -> [Clarify] Sorry, what do you mean?
 031 place "Who runs this inn?" -> [Clarify] I don't follow.
 032 place "What time is it?" -> [Clarify] Come again?

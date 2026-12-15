@@ -158,3 +158,7 @@ A person in reach now offers "Give a loaf of bread" beside Talk, in the ring and
 ## Pictures, 2026-12-15 (packet 7G1)
 
 Ten palette entries changed so that every terrain pair passes the contrast test and water's ripples differ from grass in mono: 42 pictures were taken again (34 differ only in the embedded palette, 8 in pixels: the map and three winter scenes, both sizes). The digests did not change.
+
+## Pictures, 2026-12-15 (packet 4G5)
+
+The self page names each line in plain words (Condition, Trade, Feeling, Relations, Reputation, Position, Skill): `game-book-self.png` at both sizes taken again.
