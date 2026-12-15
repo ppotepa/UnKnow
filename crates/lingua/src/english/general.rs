@@ -1282,6 +1282,21 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "fish and shellfish noun",
+        cat: Cat::Noun,
+        concept: "Thing",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "herring", "mackerel", "carp", "perch", "minnow", "eel", "bream", "tench",
+            "roach", "plaice", "haddock", "sardine", "anchovy", "crab", "lobster", "shrimp",
+            "prawn", "oyster", "mussel", "clam", "scallop", "squid", "octopus", "snail",
+            "slug", "jellyfish", "starfish",
+        ],
+        own: &[
+            ("cod", "Thing", &["cod"]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
