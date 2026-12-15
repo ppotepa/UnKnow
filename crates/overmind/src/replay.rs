@@ -65,11 +65,13 @@ pub(crate) fn parse_op(v: &str) -> Option<Op> {
     })
 }
 
-/// Decodes exactly one P1 policy record. Unknown versions, missing/duplicate fields,
-/// malformed values and duplicate P1 lines fail closed.
+/// Decodes exactly one P2 policy record (or a P1 line, written before 4L1a with the frame's token,
+/// which is read and checked against its own form). Unknown versions, missing/duplicate fields,
+/// malformed values and duplicate lines fail closed.
 pub fn decode_record_phase(record: &str) -> Option<(Situation, RecordPhase, Vec<Op>)> {
-    let mut lines = record.lines().filter(|line| line.starts_with("P1|"));
+    let mut lines = record.lines().filter(|line| line.starts_with("P1|") || line.starts_with("P2|"));
     let line = lines.next()?;
+    let legacy = line.starts_with("P1|");
     if lines.next().is_some() { return None; }
     let mut fields = Vec::new();
     for part in line.split('|').skip(1) {
@@ -134,8 +136,8 @@ pub fn decode_record_phase(record: &str) -> Option<(Situation, RecordPhase, Vec<
     if num::<u16>(get("warmth")?)? != s.temperament.warmth.0 || !valid_situation(&s, phase) { return None; }
     // Re-encoding rejects noncanonical numbers, duplicated semantic fields that
     // disagree, and any value normalization that would change the record.
-    let canonical = crate::record_phase(&s, &CanonicalNames, &reply_ops, phase);
-    let canonical_line = canonical.lines().find(|candidate| candidate.starts_with("P1|"))?;
+    let canonical = crate::record::record_phase_as(&s, &CanonicalNames, &reply_ops, phase, legacy);
+    let canonical_line = canonical.lines().find(|candidate| candidate.starts_with(if legacy { "P1|" } else { "P2|" }))?;
     if canonical_line != line { return None; }
     Some((s, phase, reply_ops))
 }

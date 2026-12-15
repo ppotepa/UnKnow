@@ -632,7 +632,7 @@ fn main() -> std::io::Result<()> {
             return Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "use a new decision output file"));
         }
     }
-    // A run with options is written as a TOWN-RUN-3 record, which carries them and the day digests.
+    // A run with options is written as a TOWN-RUN-6 record, which carries them and the day digests.
     if let Some(path) = record_run_path.as_deref().filter(|_| minds.is_some() || affect || living || culture || speech == town::organic::SpeechMode::Organic || scenario != world::Scenario::Town || !without.is_empty()) {
         return verify::record_options_run(&params, &opts, &without, script.as_deref(), days, path);
     }

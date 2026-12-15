@@ -13,7 +13,10 @@ const KEPT_CAP: usize = 32;
 const KEEP_AT: u8 = 128;
 /// An episode starts to blur after this many days, and not while this salient.
 const FADE_FROM: u32 = 3;
-const VERSION: u8 = 1;
+/// Version 2 (4L1a) writes each claim's token as the message's text in hex; version 1 held the
+/// frame's token, which `Claim::decode` still reads through the legacy reader.
+const VERSION: u8 = 2;
+const OLDEST: u8 = 1;
 /// Order in which roles are blurred: details first.
 const BLUR_ORDER: [Role; 5] = [Role::Place, Role::Thing, Role::Time, Role::Patient, Role::Agent];
 
@@ -207,7 +210,7 @@ impl Episodes {
 
     pub fn decode(b: &[u8]) -> Option<Episodes> {
         let mut r = Reader { b, i: 0 };
-        if r.u8()? != VERSION {
+        if !(OLDEST..=VERSION).contains(&r.u8()?) {
             return None;
         }
         let last_fade = r.u32()?;

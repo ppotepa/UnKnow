@@ -222,30 +222,41 @@ fn blur_is_the_frames() {
 }
 
 #[test]
-fn the_order_the_hash_and_the_token_are_the_frames() {
+fn the_order_the_hash_and_the_token_come_from_the_message() {
+    // Since 4L1a: the order is the frame's (a key of the message), the hash is the message's
+    // canonical bytes, the token is the message's text in hex, and a frame's token is still read.
     let set = all_frames();
     let claims: Vec<Claim> = set.iter().map(Claim::from_frame).collect();
-    // The set is sorted by the frame's order; the claims are sorted by theirs, the same way.
-    let mut sorted = claims.clone();
-    sorted.sort();
-    assert_eq!(sorted, claims);
-    for w in claims.windows(2) {
-        assert!(w[0] < w[1]);
+    // The exact claims (the message gives the frame back) sort as their frames, strictly.
+    let exact: Vec<&Claim> = claims.iter().filter(|c| c.exact()).collect();
+    for w in exact.windows(2) {
+        assert!(w[0] < w[1], "{:?} {:?}", w[0].view(), w[1].view());
     }
     for (f, c) in set.iter().zip(&claims) {
-        assert_eq!(bytes(|h| c.hash_into(h)), bytes(|h| f.hash_into(h)), "{f:?}");
+        let mut canon = Hash64::new();
+        c.hash_into(&mut canon);
+        let mut view = Hash64::new();
+        f.hash_into(&mut view);
+        assert_ne!(canon.finish(), view.finish(), "the hash is the message's now: {f:?}");
         let token = c.encode();
-        assert_eq!(token, f.encode());
-        let back = Claim::decode(&token).expect("every token decodes");
-        assert_eq!(back.view(), f);
+        assert_ne!(token, f.encode(), "version 2 is not the frame's token");
+        let back = Claim::decode(&token).unwrap_or_else(|| panic!("a version 2 token decodes: {f:?}"));
+        assert_eq!(back, *c);
+        assert_eq!(back.view(), f, "a token keeps the view: a version 2 token of an inexact claim carries it after a ~");
         assert_eq!(back.encode(), token);
+        assert_eq!(token.contains('~'), !c.exact());
+        // The legacy token of the frame reads as the same message.
+        let old = Claim::decode(&f.encode()).expect("a version 1 token decodes");
+        assert_eq!(old.message(), c.message(), "{f:?}");
+        assert_eq!(old.view(), f, "the legacy token keeps the whole frame");
+        assert_eq!(old.encode(), token);
     }
     assert!(Claim::decode("zz").is_none());
     assert!(Claim::decode("").is_none());
 }
 
 #[test]
-fn std_hash_follows_the_view() {
+fn std_hash_follows_the_message() {
     use std::hash::{Hash, Hasher};
     let f = base(Verb::Attack);
     let (a, b) = (Claim::from_frame(&f), Claim::from_frame(&f));

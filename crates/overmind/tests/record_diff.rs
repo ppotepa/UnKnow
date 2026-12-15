@@ -27,10 +27,15 @@ fn a_line_written_by_main_replays_to_its_recorded_operations() {
     assert!(ops.len() >= 3);
     let (_, _, again) = overmind::decode_record_phase(LINE).unwrap();
     assert_eq!(ops, again);
-    // Written again from what was read, the line is the same bytes.
+    // 4L1a: the P1 line (tokens of version 1) is still read; written again it is a P2 line
+    // (tokens of version 2), which reads back to the same situation and operations.
     let (s, phase, ops) = overmind::decode_record_phase(LINE).unwrap();
     let text = overmind::record_phase(&s, &N, &ops, phase);
-    assert_eq!(text.lines().find(|l| l.starts_with("P1|")), Some(LINE));
+    let again = text.lines().find(|l| l.starts_with("P2|")).expect("a P2 line");
+    assert_ne!(again, LINE);
+    let (s2, phase2, ops2) = overmind::decode_record_phase(again).unwrap();
+    assert_eq!((&s2, phase2, &ops2), (&s, phase, &ops));
+    assert_eq!(overmind::replay_record_phase(again), Some(ops));
 }
 
 #[test]
@@ -40,15 +45,19 @@ fn the_corner_frames_survive_encode_then_decode() {
         let c = Claim::from_frame(&f);
         let back = Claim::decode(&c.encode()).expect("decodes");
         assert_eq!(back, c);
-        assert_eq!(*back.view(), f);
-        assert_eq!(c.encode(), f.encode());
+        // Version 2 is the message's text: a claim that is not exact (a question naming the role
+        // it asks about) comes back as the message gives it; the legacy token reads as the message.
+        if c.exact() { assert_eq!(*back.view(), f); }
+        assert_ne!(c.encode(), f.encode());
+        assert_eq!(Claim::decode(&f.encode()), Some(c.clone()));
         assert_eq!(spell_claim(&c, &N), spell_frame(&f, &N));
     }
 }
 
 #[test]
 fn decode_refuses_what_the_frame_decoder_refuses() {
-    let good = Claim::from_frame(&Frame::new(Verb::Attack).agent(Ref::Person(p(1))).patient(Ref::Person(p(3))).at(Where::At(PlaceId(4))).on(When::Day(10))).encode();
+    // The legacy token (version 1); the refusals are those of the frame's decoder.
+    let good = Frame::new(Verb::Attack).agent(Ref::Person(p(1))).patient(Ref::Person(p(3))).at(Where::At(PlaceId(4))).on(When::Day(10)).encode();
     let mut tokens: Vec<String> = vec![String::new(), "-".into(), "zz".into(), "0".into(), "g0".into(), "61".into(), "61747461636b".into(), "ffffffff".into(), good.to_uppercase(), format!("{good}00"), format!("{good} "), format!(" {good}")];
     for cut in [1, 2, 3, 5, 8, 13, 21, 34, 55, 77] {
         tokens.push(good[..cut.min(good.len())].to_string());

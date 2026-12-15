@@ -9,6 +9,7 @@
 #[path = "claim_diff.rs"]
 mod set;
 
+use know::claim::Claim;
 use lingua::mcl::frame_conv::from_frame;
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
@@ -140,3 +141,53 @@ fn how_the_messages_order_differs_from_the_frames() {
 
 /// (pairs of frames with one message, pairs that change places by text, by bytes).
 const PINNED: (usize, u64, u64) = (3889, 692_222, 605_116);
+
+/// Step 4L1a: `Claim`'s order is a key of its message that reproduces the frame's order. Over the
+/// whole set, every pair of frames sorts as the frame sorts it, except the pairs that make one
+/// message (a question about a role the frame also fills): those are equal claims, so they sort
+/// together. The pairs that invert are those with a claim that is not exact (a question that
+/// names a role it also fills: the message holds `asked` where the frame held the value, so it
+/// reads as the frame with that role empty); none has two exact claims. Pinned with the kinds.
+#[test]
+fn claims_sort_as_the_frames_do() {
+    let frames = set::all_frames();
+    let claims: Vec<Claim> = frames.iter().map(Claim::from_frame).collect();
+    let inexact = claims.iter().filter(|c| !c.exact()).count();
+    let (mut less, mut equal, mut inverted) = (0u64, 0u64, 0u64);
+    let mut inverted_exact = 0u64;
+    let mut kinds: BTreeMap<String, u64> = BTreeMap::new();
+    let mut shared_kinds: BTreeMap<String, u64> = BTreeMap::new();
+    for i in 0..frames.len() {
+        for j in i + 1..frames.len() {
+            match claims[i].cmp(&claims[j]) {
+                Ordering::Less => less += 1,
+                Ordering::Equal => {
+                    equal += 1;
+                    assert_eq!(claims[i], claims[j], "equal in order is equal");
+                    *shared_kinds.entry(deciding(&frames[i], &frames[j])).or_default() += 1;
+                }
+                Ordering::Greater => {
+                    inverted += 1;
+                    inverted_exact += u64::from(claims[i].exact() && claims[j].exact());
+                    *kinds.entry(deciding(&frames[i], &frames[j])).or_default() += 1;
+                }
+            }
+        }
+    }
+    assert_eq!(inverted_exact, 0, "two exact claims always sort as their frames");
+    println!("{} frames, {inexact} claims not exact; pairs: {less} sorted as the frame, {equal} one message, {inverted} inverted", frames.len());
+    for (k, n) in &shared_kinds {
+        println!("  one message, {k}: {n}");
+    }
+    for (k, n) in &kinds {
+        println!("  inverted, {k}: {n}");
+    }
+    // Equal order and equal claim agree both ways.
+    assert_eq!(equal as usize, claims.iter().enumerate().map(|(i, a)| claims[i + 1..].iter().filter(|b| a == *b).count()).sum::<usize>());
+    // The pairs the claim sorts differently from the frame are exactly those the message cannot tell apart
+    // or reads as another frame: pinned so that a change of the key shows.
+    assert_eq!((less + equal, inverted), PINNED_CLAIMS, "the claim order changed: read the report above");
+}
+
+/// (pairs that sort as the frame or tie, pairs inverted).
+const PINNED_CLAIMS: (u64, u64) = (25_163_011, 187_749);

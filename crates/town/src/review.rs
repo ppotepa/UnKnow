@@ -174,7 +174,7 @@ mod tests {
         h.u64(rs.len() as u64);
         for r in rs {
             h.u32(r.who.0).u32(r.place.0).u32(r.until).u32(r.mark);
-            r.claim.hash_into(h);
+            know::claim::Claim::from_frame(&r.claim).hash_into(h); // 4L1a: a claim hashes as its message
             h.u8(r.account.is_some() as u8);
             if let Some(id) = r.account { h.u32(id.0); }
         }
