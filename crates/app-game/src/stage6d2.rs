@@ -14,7 +14,7 @@ fn noon3() -> Game {
         seed: 3, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false,
         keys: String::new(), board: crate::board::DEFAULT_SIZE, at: String::new(), record: None, log: None, no_log: false, demo: None, group_conversations: false, scenario: None, no_trial: false, living: None, road: false,
     };
-    crate::session(&o, true)
+    crate::session_old(&o, true)
 }
 
 /// Lets `minutes` of game time pass, a minute a frame.

@@ -77,6 +77,9 @@ pub(crate) fn parse(line: &str) -> Result<Parsed, Bad> {
     Ok(Parsed { volume, to, text: text.to_string(), plain: false })
 }
 
+/// Words of a description that say nothing about who ("man in an orange coat").
+const FILLER: [&str; 8] = ["a", "an", "the", "in", "of", "with", "that", "there"];
+
 fn words(s: &str) -> Vec<String> {
     s.split(|c: char| !(c.is_alphanumeric() || c == '-')).filter(|w| !w.is_empty()).map(str::to_lowercase).collect()
 }
@@ -89,7 +92,7 @@ fn covers(of: &[String], query: &[String]) -> bool {
 /// The one person near the player who answers to `query`: by the name the player knows,
 /// else by what can be seen of them. `None` when nobody does or more than one does.
 pub(crate) fn resolve(g: &Game, query: &str) -> Option<PersonId> {
-    let q = words(query);
+    let q: Vec<String> = words(query).into_iter().filter(|w| !FILLER.contains(&w.as_str())).collect();
     if q.is_empty() {
         return None;
     }
@@ -105,6 +108,13 @@ pub(crate) fn resolve(g: &Game, query: &str) -> Option<PersonId> {
     }
     let seen: Vec<PersonId> = near.iter().copied().filter(|&p| !g.known.recognised(p) && covers(&words(&g.known.describe(world, p)), &q)).collect();
     (seen.len() == 1).then(|| seen[0])
+}
+
+/// The person near the player a line is spoken to, by what it says at its start or end: a name
+/// the player knows ("Maren, do you have flour?") or a description of someone in reach ("Hey,
+/// baker!", "Excuse me, man in orange"). `None` when no such address names exactly one person.
+pub(crate) fn vocative(g: &Game, text: &str) -> Option<PersonId> {
+    town::speech::vocatives(text).iter().find_map(|v| resolve(g, &v.phrase))
 }
 
 #[cfg(test)]
@@ -144,6 +154,7 @@ mod tests {
     use crate::lines::{Source, Thread};
     use crate::{feed, session, Options};
     use town::speech::Reach;
+    use platform::Key;
 
     fn options() -> Options {
         Options {
@@ -194,14 +205,16 @@ mod tests {
         if let Some(b) = b {
             assert_eq!(by(b), Some(Reach::OutOfRange));
         }
-        let first = name.split(' ').next().unwrap();
+        // Organic speech shows the own line as the projection of its emission, with the words as sent.
+        g.project_speech();
         let last: Vec<String> = g.lines.in_thread(Thread::Here).filter(|l| l.source == Source::Said).map(|l| l.text.clone()).collect();
-        assert_eq!(last, [format!("whisper to {first}: psst")]);
+        assert_eq!(last, ["psst".to_string()]);
     }
 
     #[test]
     fn a_to_line_makes_the_named_listener_the_one_who_answers() {
         let (mut g, a, _) = beside_someone();
+        g.life.set_speech_mode(town::organic::SpeechMode::Old);
         let first = g.sim.world().person(a).name.split(' ').next().unwrap().to_string();
         let d = g.send(&format!("/to {first} Good day to you.")).expect("the line went");
         for x in &d {
@@ -232,7 +245,7 @@ mod tests {
         assert!(g.lines.in_thread(Thread::Here).all(|l| l.source != Source::Said));
         assert!(g.lines.in_thread(Thread::Here).count() >= before);
         // The line stays typed when it cannot go.
-        feed(&mut g, "Tab|type:/w Zzyzx psst|Z");
+        feed(&mut g, "T|type:/w Zzyzx psst|Z");
         assert_eq!(g.say.editor.text(), "/w Zzyzx psst");
     }
 
@@ -250,5 +263,46 @@ mod tests {
         assert!(g.send("/w Zzyzx psst").is_none());
         assert_eq!(g.lines.in_thread(Thread::Here).count(), before, "a refusal is only a toast");
         assert!(g.toast.is_some());
+    }
+
+    fn organic_beside() -> (Game, PersonId) {
+        let (mut g, a, _) = beside_someone();
+        g.life.set_speech_mode(town::organic::SpeechMode::Organic);
+        (g, a)
+    }
+
+    #[test]
+    fn organic_talk_opens_the_box_addressed_and_enter_sends_one_line() {
+        let (mut g, a) = organic_beside();
+        let before = format!("{:?}", g.soc.people);
+        g.begin_talk(a);
+        assert!(g.conv.is_none(), "no topic composer");
+        assert!(g.say.line && g.say.to == Some(a) && g.typing());
+        g.pasted("Good day to you.");
+        g.key(Key::Confirm, true);
+        assert!(!g.say.line && g.say.to.is_none());
+        let sent: Vec<_> = g.life.chat().emissions().iter().filter(|e| e.speaker == g.player).collect();
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0].target, town::organic::SpeechTarget::Person(a));
+        assert!(g.conv.is_none());
+        assert_eq!(before, format!("{:?}", g.soc.people), "no exchange text or fact transfer");
+    }
+
+    #[test]
+    fn organic_talk_escape_sends_nothing() {
+        let (mut g, a) = organic_beside();
+        g.begin_talk(a);
+        g.pasted("never said");
+        g.key(Key::Cancel, true);
+        assert!(!g.say.line && g.say.to.is_none() && g.say.editor.text().is_empty());
+        assert!(g.life.chat().emissions().iter().all(|e| e.speaker != g.player));
+    }
+
+    #[test]
+    fn old_talk_still_opens_the_composer() {
+        let (mut g, a, _) = beside_someone();
+        g.life.set_speech_mode(town::organic::SpeechMode::Old);
+        g.begin_talk(a);
+        assert!(g.conv.is_some() && !g.say.line && g.say.to.is_none());
     }
 }

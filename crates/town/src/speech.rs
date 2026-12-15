@@ -9,20 +9,26 @@
 
 use std::collections::BTreeMap;
 
-use kernel::{draw_below, stream, GameTime, Hash64, PersonId};
+use kernel::{draw, draw_below, stream, GameTime, Hash64, PersonId};
 use know::context::{Context, RefKind};
 use lingua::english::{
-    Act, Analysis, Arg, Concept, Content, Engine, LanguageContext, LanguageEngine, Referent, SpeechPlan, Utterance,
+    Act, Analysis, Arg, Certainty, Concept, Content, Engine, LanguageContext, LanguageEngine, Referent, Register, SpeechPlan, Utterance,
 };
 use overmind::Society;
 use sim::Sim;
 use world::things::{At, Owner, ThingId};
 use world::Pos;
 
+use crate::delivery::{self, Topology};
 use crate::handle::{self, Stand};
+use crate::organic::{self, HeardSpeech, SpeechEmission, SpeechId, SpeechMode, SpeechTarget};
 use crate::living::Living;
 use crate::project::Projects;
 use crate::minds::{LineKind, Minds, SpeakFeatures};
+use crate::motive::{Motive, Motives};
+use crate::repertoire::{self, Gain, Repertoire};
+pub use lingua::english::{vocatives, Vocative};
+use crate::variants::{Domain, Variant, Variants};
 use crate::reply::{self, Deed};
 
 /// How far a line carries.
@@ -168,6 +174,8 @@ const STALE: u64 = 10 * GameTime::MINUTE;
 const HISTORY: usize = 64;
 /// Lines kept for reading (`Chat::recent`).
 const SEEN: usize = 8;
+/// Emissions and perceived deliveries kept in organic mode, for the probe and the metrics.
+const LOG: usize = 256;
 /// A concept understood this many times is learnt (twice as many, said).
 const LEARN: u8 = 3;
 const SALT: u64 = 0x4348_4154;
@@ -241,9 +249,11 @@ fn rare(c: Concept) -> bool {
     )
 }
 
-fn trade_words(trade: &str) -> &'static [Concept] {
+fn trade_words(trade: &str, organic: bool) -> &'static [Concept] {
     use Concept::*;
     match trade {
+        // Organic mode only: the stranger who sells grain names his goods.
+        "trader" if organic => &[Wheat, Cart, Bag, Basket, Salt, Rope, Egg, Milk],
         "smith" => &[Smith, Hammer, Saw, Make, Cut, Stone, Fire, Workshop, Knife],
         "carpenter" => &[Saw, Hammer, Plank, Builder, Workshop, Wall, Roof, Make, Cut, Rope],
         "farmer" => &[Farm, Field, Wheat, Cart, Milk, Egg, Apple, Rope],
@@ -254,7 +264,7 @@ fn trade_words(trade: &str) -> &'static [Concept] {
     }
 }
 
-fn start_vocab(who: PersonId, g: &Ground) -> Vocab {
+fn start_vocab(who: PersonId, g: &Ground, organic: bool) -> Vocab {
     let seed = g.sim.world().params.seed;
     let person = g.sim.world().people.get(who.index());
     let openness = person.map_or(50, |p| u32::from(p.temperament.openness.0) * 100 / 65_535);
@@ -262,7 +272,7 @@ fn start_vocab(who: PersonId, g: &Ground) -> Vocab {
     let mut says = Vec::new();
     for &c in &Concept::ALL {
         let core = !rare(c);
-        let trade = person.is_some_and(|p| trade_words(&p.trade).contains(&c));
+        let trade = person.is_some_and(|p| trade_words(&p.trade, organic).contains(&c));
         let roll = |salt: u64| draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ salt ^ ((c as u64) << 8), 0, 100);
         let extra = person.is_none() || roll(1) < 15 + openness / 4;
         if core || trade || extra {
@@ -292,6 +302,12 @@ struct Conv {
     /// The newest line of each speaker here.
     newest: Vec<(PersonId, u64)>,
     quote: Option<Quote>,
+    /// Every price said and not yet taken (organic mode only; empty in the old mode), oldest first.
+    open: Vec<Quote>,
+    /// Who has already said "Pardon?" in this exchange (organic mode): once is enough.
+    pardoned: Vec<PersonId>,
+    /// How many times a price was called too much here (organic mode), bounded.
+    haggled: u8,
 }
 
 struct Pending {
@@ -302,10 +318,14 @@ struct Pending {
     due: GameTime,
     volume: Volume,
     heard: Analysis,
+    /// The words the analysis was made from.
+    line: String,
     /// The willingness points the net added when the reply was decided.
     bias: i8,
     /// The speak decision the reply's outcome is credited to.
     decision: Option<u64>,
+    /// The reply is "Are you looking for me?" to a greeting said to nobody in particular.
+    looking: bool,
 }
 
 /// A reply spoken, watched for two minutes: does the one answered go on?
@@ -315,6 +335,9 @@ struct Watch {
     decision: u64,
     at: GameTime,
 }
+
+/// How many times in one exchange a price is called too much before the buyer lets it be.
+const HAGGLES: u8 = 3;
 
 /// How long after a reply the answered speaker's next line counts as going on.
 const FOLLOW_UP: u64 = 2 * GameTime::MINUTE;
@@ -356,6 +379,41 @@ pub struct Counters {
     pub learnt: u32,
 }
 
+/// The cultural variants one line carries: found when it is realized, read when it is heard.
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+pub(crate) struct LineVar {
+    greeting: Option<Variant>,
+    item: Option<Variant>,
+}
+
+/// A greeting said and not yet returned.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct OpenGreet {
+    from: PersonId,
+    to: Option<PersonId>,
+    at: GameTime,
+    v: Variant,
+}
+
+/// How long a greeting waits for its return before it counts as unanswered (seconds).
+const GREET_WAIT: u64 = 120;
+
+/// Most who answer one greeting said to the air.
+const GREET_ANSWERS: usize = 2;
+/// Seconds between those who answer one greeting.
+const GREET_TURN: u64 = 4;
+/// The chance, out of a hundred, that a person in a group asks "Are you looking for me?".
+const LOOKING_PER_CENT: u32 = 60;
+const LOOKING_SALT: u64 = 0x4C4F_4F4B;
+
+/// "Are you looking for me?": what a person in a group says to a greeting that may not be theirs.
+fn looking_plan() -> SpeechPlan {
+    let mut c = Content::new(Concept::Look);
+    c.agent = Arg::Addressee;
+    c.patient = Arg::Speaker;
+    SpeechPlan { utt: Utterance { act: Act::Clarify, content: Some(c), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }
+}
+
 pub struct Chat {
     used: bool,
     next_id: u64,
@@ -365,6 +423,8 @@ pub struct Chat {
     watches: Vec<Watch>,
     history: Vec<(u64, PersonId, GameTime)>,
     vocab: BTreeMap<u32, Vocab>,
+    /// What residents picked up of the language (organic mode; empty otherwise, and then in no hash).
+    repertoires: BTreeMap<u32, Repertoire>,
     loans: Vec<Loan>,
     promised: Vec<Promised>,
     supports: Vec<(u32, PersonId)>,
@@ -374,6 +434,31 @@ pub struct Chat {
     next_promise: u32,
     /// The last few lines with their deliveries, for reading only.
     seen: Vec<Seen>,
+    /// Which speech system runs (set by `Life::say`); `Old` changes nothing.
+    mode: SpeechMode,
+    emissions: Vec<SpeechEmission>,
+    heard_log: Vec<HeardSpeech>,
+    /// How many emissions and deliveries were ever made (never dropped, in no hash).
+    totals: (u64, u64),
+    /// What the motive rules remember (organic mode); in no hash.
+    motives: Motives,
+    /// Who has the floor in each local group of three or more (organic mode); in no hash.
+    floor: crate::floor::Floor,
+    /// The motive of the line about to be said, taken by its emission.
+    next_motive: Option<Motive>,
+    /// Tastes of the residents and the gifts they have read (organic mode; off otherwise).
+    tastes: overmind::Tastes,
+    /// Cultural variants of the residents (organic mode; off otherwise and then in no hash).
+    variants: Variants,
+    /// The variants of the line about to be said, taken by its routing.
+    next_line_var: Option<LineVar>,
+    /// Greetings waiting to be returned.
+    open_greets: Vec<OpenGreet>,
+    /// The item word each person last said or understood, for sales to reinforce.
+    last_item: BTreeMap<u32, Variant>,
+    /// The people whose names the player has learnt, sorted (None: every name may be said). Residents
+    /// name a person in their speech only when this lets them; in no hash.
+    known_names: Option<Vec<u32>>,
 }
 
 impl Default for Chat {
@@ -393,6 +478,7 @@ impl Chat {
             watches: Vec::new(),
             history: Vec::new(),
             vocab: BTreeMap::new(),
+            repertoires: BTreeMap::new(),
             loans: Vec::new(),
             promised: Vec::new(),
             supports: Vec::new(),
@@ -401,6 +487,112 @@ impl Chat {
             outbox: Vec::new(),
             next_promise: 1,
             seen: Vec::new(),
+            mode: SpeechMode::Old,
+            emissions: Vec::new(),
+            heard_log: Vec::new(),
+            totals: (0, 0),
+            motives: Motives::default(),
+            floor: crate::floor::Floor::default(),
+            next_motive: None,
+            tastes: overmind::Tastes::off(),
+            variants: Variants::off(),
+            next_line_var: None,
+            open_greets: Vec::new(),
+            last_item: BTreeMap::new(),
+            known_names: None,
+        }
+    }
+
+    /// Tells the chat whose names the player knows; a resident names nobody else.
+    pub fn set_known_names(&mut self, mut who: Vec<u32>) {
+        who.sort_unstable();
+        who.dedup();
+        if self.known_names.as_ref() != Some(&who) {
+            self.known_names = Some(who);
+        }
+    }
+
+    /// Whether a resident may say `who`'s name: the player knows it (or nothing is tracked).
+    pub fn nameable(&self, who: PersonId) -> bool {
+        self.known_names.as_ref().is_none_or(|k| k.binary_search(&who.0).is_ok())
+    }
+
+    /// Starts (or stops) cultural variants; call with `Variants::new` at the organic start.
+    pub fn set_variants(&mut self, v: Variants) {
+        self.variants = v;
+    }
+
+    pub fn variants(&self) -> &Variants {
+        &self.variants
+    }
+
+    /// The variation `who` uses for `plan` as the next line, and what it carries. The default
+    /// (and no variants) when they are off.
+    pub(crate) fn vary(&self, who: PersonId, plan: &SpeechPlan) -> (lingua::english::Variation, LineVar) {
+        let mut lv = LineVar::default();
+        if !self.variants.is_on() {
+            return (Default::default(), lv);
+        }
+        let id = self.next_id;
+        let rng = |k: u64| draw(self.variants.seed(), stream::TALK, id, 0x4B32 + k, who.0 as u64);
+        if plan.utt.act == Act::Greet && plan.register != lingua::english::Register::Curt {
+            lv.greeting = Some(self.variants.choose(who, Domain::Greeting, rng(0)));
+        }
+        if let Some(c) = &plan.utt.content {
+            let mut cs = Vec::new();
+            concepts_of(c, &mut cs);
+            if cs.iter().any(|c| lingua::english::Variation::item_varies(*c)) {
+                lv.item = Some(self.variants.choose(who, Domain::ItemWord, rng(1)));
+            }
+        }
+        let var = lingua::english::Variation { greeting: lv.greeting.map_or(0, |v| v.id), item: lv.item.map_or(0, |v| v.id) };
+        (var, lv)
+    }
+
+    /// The variants of the line about to be said; its routing takes them.
+    pub(crate) fn set_next_line_var(&mut self, lv: LineVar) {
+        self.next_line_var = Some(lv);
+    }
+
+    /// Greetings not returned in time count against their form.
+    fn expire_greets(&mut self, now: GameTime) {
+        if self.open_greets.is_empty() {
+            return;
+        }
+        let (old, keep): (Vec<OpenGreet>, Vec<OpenGreet>) =
+            std::mem::take(&mut self.open_greets).into_iter().partition(|g| now.since(g.at) > GREET_WAIT);
+        self.open_greets = keep;
+        for g in old {
+            self.variants.reinforce(g.from, g.v, false);
+        }
+    }
+
+    /// A greeting line was said: it returns an open one, or opens one itself.
+    fn note_greeting(&mut self, u: &Utter, v: Variant, now: GameTime) {
+        let hit = self.open_greets.iter().position(|g| {
+            g.from != u.speaker && g.to.is_none_or(|t| t == u.speaker) && u.to.is_none_or(|t| t == g.from)
+        });
+        match hit {
+            Some(i) => {
+                let g = self.open_greets.remove(i);
+                self.variants.reinforce(g.from, g.v, true);
+            }
+            None => {
+                self.open_greets.push(OpenGreet { from: u.speaker, to: u.to, at: now, v });
+                if self.open_greets.len() > 16 {
+                    let g = self.open_greets.remove(0);
+                    self.variants.reinforce(g.from, g.v, false);
+                }
+            }
+        }
+    }
+
+    /// A sale was made or refused: the item words the two last used go up or down.
+    fn note_trade_words(&mut self, people: [PersonId; 2], success: bool) {
+        for p in people {
+            if let Some(v) = self.last_item.get(&p.0).copied() {
+                self.variants.reinforce(p, v, success);
+            }
         }
     }
 
@@ -431,6 +623,12 @@ impl Chat {
     }
 
     pub fn set_visitors(&mut self, v: Vec<Stand>) {
+        // A traveller keeps the customs of a settlement of its own, not the town's.
+        for s in &v {
+            if self.variants.is_on() && !self.variants.has(s.who) {
+                self.variants.set_origin(s.who, 1 + (s.who.0 % 250) as u8);
+            }
+        }
         self.visitors = v;
     }
 
@@ -442,6 +640,91 @@ impl Chat {
     /// Read-only: no decision of the town reads it.
     pub fn recent(&self) -> &[Seen] {
         &self.seen
+    }
+
+    /// Turns the residents' tastes on for a world seed, or off.
+    pub fn set_tastes(&mut self, tastes: overmind::Tastes) {
+        self.tastes = tastes;
+    }
+
+    /// The residents' tastes and the gifts read (empty when off).
+    pub fn tastes(&self) -> &overmind::Tastes {
+        &self.tastes
+    }
+
+    /// Chooses the speech system for the lines to come.
+    pub fn set_mode(&mut self, mode: SpeechMode) {
+        self.mode = mode;
+    }
+
+    /// The last emissions, oldest first (organic mode only; empty in old mode). In no hash.
+    pub fn emissions(&self) -> &[SpeechEmission] {
+        &self.emissions
+    }
+
+    /// What listeners perceived of the last emissions, oldest first (organic mode only). In no hash.
+    pub fn heard_log(&self) -> &[HeardSpeech] {
+        &self.heard_log
+    }
+
+    /// How many emissions and how many deliveries were ever made, however many the bounded
+    /// logs still hold. Read-only, in no hash.
+    pub fn totals(&self) -> (u64, u64) {
+        self.totals
+    }
+
+    /// The floor of the local groups: turns, credit, joins and leaves, roles.
+    pub fn floor(&self) -> &crate::floor::Floor {
+        &self.floor
+    }
+
+    pub(crate) fn floor_mut(&mut self) -> &mut crate::floor::Floor {
+        &mut self.floor
+    }
+
+    /// What the motive rules remember and have counted.
+    pub fn motives(&self) -> &Motives {
+        &self.motives
+    }
+
+    pub(crate) fn motives_mut(&mut self) -> &mut Motives {
+        &mut self.motives
+    }
+
+    /// Names the motive of the next line said; its emission records it.
+    pub(crate) fn set_next_motive(&mut self, m: Motive) {
+        self.next_motive = Some(m);
+    }
+
+    /// Records the one emission of a line.
+    fn emit(&mut self, u: &Utter, now: GameTime, resident: bool, group: Option<u32>) {
+        let motive = self.next_motive.take();
+        self.motives.count(resident, motive);
+        let surface: String = u.text.chars().take(organic::SURFACE_MAX).collect();
+        let words = u.text.split_whitespace().count() as u32;
+        self.emissions.push(SpeechEmission {
+            id: SpeechId(u.id),
+            speaker: u.speaker,
+            target: u.to.map_or(group.map_or(SpeechTarget::Open, SpeechTarget::Group), SpeechTarget::Person),
+            at: now,
+            place: organic::SpeechPlace { tile: u.from.tile, room: u.from.place },
+            surface,
+            volume: u.volume,
+            duration: (words / 2).max(1),
+            motive,
+        });
+        self.totals.0 += 1;
+        if self.emissions.len() > LOG {
+            self.emissions.remove(0);
+        }
+    }
+
+    fn log_heard(&mut self, h: HeardSpeech) {
+        self.heard_log.push(h);
+        self.totals.1 += 1;
+        if self.heard_log.len() > LOG {
+            self.heard_log.remove(0);
+        }
     }
 
     /// Replies spoken since the last call, with who heard them.
@@ -467,7 +750,8 @@ impl Chat {
     }
 
     fn vocab_of(&mut self, who: PersonId, g: &Ground) -> &mut Vocab {
-        self.vocab.entry(who.0).or_insert_with(|| start_vocab(who, g))
+        let organic = self.mode == SpeechMode::Organic;
+        self.vocab.entry(who.0).or_insert_with(|| start_vocab(who, g, organic))
     }
 
     fn conv_of(&self, a: PersonId, b: PersonId) -> Option<usize> {
@@ -487,6 +771,7 @@ impl Chat {
     }
 
     fn expire(&mut self, now: GameTime) {
+        self.expire_greets(now);
         let pending = &self.pending;
         self.convs.retain(|c| now.since(c.last_at) <= STALE || pending.iter().any(|p| p.conv == c.id));
     }
@@ -518,18 +803,74 @@ impl Chat {
         }
         self.counters.lines += 1;
         self.note_history(&u, now);
+        let lv = self.next_line_var.take().unwrap_or_default();
+        if self.mode == SpeechMode::Organic {
+            if let Some(v) = lv.greeting {
+                self.note_greeting(&u, v, now);
+            }
+            if let Some(v) = lv.item {
+                self.last_item.insert(u.speaker.0, v);
+            }
+        }
         let seed = g.sim.world().params.seed;
         let everything = LanguageContext::everything();
         let mut out: Vec<Delivery> = Vec::new();
         let mut heard_by: Vec<(PersonId, Delivery, Option<Analysis>)> = Vec::new();
-        for s in g.stands.iter().filter(|s| s.who != u.speaker) {
+        let organic = self.mode == SpeechMode::Organic;
+        let awake = |g: &Ground, who: PersonId| !(g.resident(who) && reply::asleep(g, who));
+        let sounding: Vec<Stand> = if organic { g.stands.iter().filter(|s| awake(g, s.who)).copied().collect() } else { Vec::new() };
+        if organic {
+            let group = if u.to.is_none() { self.floor.target_group(&u.from, &sounding) } else { None };
+            self.emit(&u, now, g.resident(u.speaker), group);
+        }
+        let mut listeners: Vec<&Stand> = g.stands.iter().filter(|s| s.who != u.speaker).collect();
+        if organic {
+            listeners.sort_by_key(|s| s.who.0);
+        }
+        for s in listeners {
             let addressed = u.to == Some(s.who);
-            let Some(eff) = hearing(&u.from, s, u.volume, addressed) else {
-                out.push(Delivery { listener: s.who, reach: Reach::OutOfRange, heard: String::new() });
-                continue;
+            let (text, blurred) = if organic {
+                let topo = delivery::TownTopology;
+                // A whisper to someone is meant for them alone: nobody else catches it.
+                if u.volume == Volume::Whisper && u.to.is_some() && !addressed {
+                    out.push(Delivery { listener: s.who, reach: Reach::OutOfRange, heard: String::new() });
+                    continue;
+                }
+                let clarity = delivery::clarity(
+                    u.volume,
+                    &u.from,
+                    s,
+                    &topo,
+                    delivery::noise_at(&u.from, s),
+                    delivery::sensitivity_of(s.who),
+                );
+                if clarity.0 == 0 {
+                    out.push(Delivery { listener: s.who, reach: Reach::OutOfRange, heard: String::new() });
+                    continue;
+                }
+                let (h, lost) = delivery::hear(
+                    SpeechId(u.id),
+                    u.speaker,
+                    u.to,
+                    &u.text,
+                    u.volume,
+                    now,
+                    seed,
+                    s.who,
+                    topo.path(&u.from, s),
+                    clarity,
+                );
+                let text = h.perceived_surface.clone();
+                self.log_heard(h);
+                (text, lost)
+            } else {
+                let Some(eff) = hearing(&u.from, s, u.volume, addressed) else {
+                    out.push(Delivery { listener: s.who, reach: Reach::OutOfRange, heard: String::new() });
+                    continue;
+                };
+                blur(&u.text, eff, u.volume, seed, u.id, s.who)
             };
-            let (text, blurred) = blur(&u.text, eff, u.volume, seed, u.id, s.who);
-            let named = g.name(s.who).is_some_and(|n| names_in(&u.text, &n));
+            let named = g.name(s.who).is_some_and(|n| names_in(if organic { &text } else { &u.text }, &n));
             let engaged = self.conv_of(s.who, u.speaker).is_some_and(|i| {
                 !self.convs[i].closed && self.convs[i].members.iter().any(|m| m.who == s.who && m.engagement > 0)
             });
@@ -556,8 +897,22 @@ impl Chat {
             let clear = a.readings.first().is_some_and(|r| r.confidence >= 50)
                 && a.unknown.is_empty()
                 && a.unsupported.is_none();
+            if organic && clear && !blurred {
+                self.motives.note_heard(s.who, u.speaker, &a, now);
+                // Only a line understood spreads its wording.
+                for v in [lv.greeting, lv.item].into_iter().flatten() {
+                    self.variants.expose(s.who, v, true);
+                }
+                if let Some(v) = lv.item {
+                    self.last_item.insert(s.who.0, v);
+                }
+            }
             if attention && !blurred {
-                self.learn(s.who, &u.text, &cx, &everything);
+                if organic {
+                    self.acquire(s.who, &text, &cx, &everything);
+                } else {
+                    self.learn(s.who, &u.text, &cx, &everything);
+                }
             }
             let reach = match (clear, attention) {
                 (true, true) => Reach::Attentive,
@@ -566,14 +921,15 @@ impl Chat {
             };
             heard_by.push((s.who, Delivery { listener: s.who, reach, heard: text }, Some(a)));
         }
-        // Only one listener answers: the addressee, else one named, else the most engaged.
-        let chosen = if !may_answer {
-            None
+        // Only one listener answers: the addressee, else one named, else the most engaged. A greeting
+        // said to nobody in particular is the exception (organic): each who heard it decides alone.
+        let chosen: Vec<(usize, bool)> = if !may_answer {
+            Vec::new()
         } else if let Some(to) = u.to {
-            heard_by.iter().position(|h| h.0 == to)
+            heard_by.iter().position(|h| h.0 == to).map(|i| (i, false)).into_iter().collect()
         } else {
-            let named = heard_by.iter().position(|h| g.name(h.0).is_some_and(|n| names_in(&u.text, &n)));
-            named.or_else(|| {
+            let named = heard_by.iter().position(|h| g.name(h.0).is_some_and(|n| names_in(if organic { &h.1.heard } else { &u.text }, &n)));
+            let one = named.or_else(|| {
                 heard_by
                     .iter()
                     .enumerate()
@@ -584,8 +940,13 @@ impl Chat {
                     })
                     .max()
                     .map(|x| x.2)
-            })
-            .or_else(|| {
+            });
+            let greeting = organic && heard_by.iter().any(|h| h.2.as_ref().and_then(|a| a.readings.first()).is_some_and(|r| r.utt.act == Act::Greet));
+            if let Some(i) = one {
+                vec![(i, false)]
+            } else if greeting {
+                self.greeting_answerers(&u, &heard_by, g, seed)
+            } else {
                 // Nobody addressed, nobody engaged: the nearest who understood a greeting, or a question or
                 // request in the second person, notices it and answers; the rest are bystanders.
                 heard_by
@@ -608,23 +969,139 @@ impl Chat {
                         ok.then_some((std::cmp::Reverse(tiles(u.from.tile, s.tile)), reply::willing(h.0, g), std::cmp::Reverse(h.0 .0), i))
                     })
                     .max()
-                    .map(|x| x.3)
-            })
+                    .map(|x| (x.3, false))
+                    .into_iter()
+                    .collect()
+            }
         };
-        if let Some(i) = chosen {
+        for (turn, (i, looking)) in chosen.into_iter().enumerate() {
             let me = heard_by[i].0;
             let analysis = heard_by[i].2.clone().unwrap_or_else(|| Engine.analyze(&u.text, &everything));
-            if self.engage(me, &u, now, g, analysis, minds) {
+            let line = heard_by[i].1.heard.clone();
+            if self.engage(me, &u, now, g, analysis, line, minds.as_deref_mut()) {
                 heard_by[i].1.reach = Reach::Responding;
+                // Those who answer a greeting do so in turn, a few seconds apart, never together.
+                if let Some(p) = self.pending.last_mut().filter(|p| p.me == me && p.because == u.id) {
+                    p.looking = looking;
+                    p.due = p.due.plus(GREET_TURN * turn as u64);
+                }
             }
         }
         out.extend(heard_by.into_iter().map(|h| h.1));
         out.sort_by_key(|d| d.listener.0);
+        if organic {
+            // The line takes the floor, and each one who heard it has its part in it.
+            let hearers: Vec<PersonId> = out.iter().filter(|d| d.reach != Reach::OutOfRange).map(|d| d.listener).collect();
+            let words = u.text.split_whitespace().count() as u32;
+            self.floor.note_turn(u.id, &u.from, u.to, &hearers, &sounding, (words / 2).max(1), now);
+        }
         self.seen.push(Seen { id: u.id, speaker: u.speaker, text: u.text.clone(), deliveries: out.clone() });
         if self.seen.len() > SEEN {
             self.seen.remove(0);
         }
         out
+    }
+
+    /// Who answers a greeting said to nobody in particular, each deciding alone from motive and
+    /// context: a keeper at the counter answers, and answers alone; someone in a group may ask
+    /// whether they are the one looked for; an idle passer-by who is willing answers; one at work,
+    /// pressed, asleep or far stays silent. At most `GREET_ANSWERS` answer, nearest first. The only
+    /// draw is keyed by the seed, the line and the listener.
+    fn greeting_answerers(&self, u: &Utter, heard_by: &[(PersonId, Delivery, Option<Analysis>)], g: &Ground, seed: u64) -> Vec<(usize, bool)> {
+        // (rank, distance, who, index, looking)
+        let mut cands: Vec<(u8, i32, u32, usize, bool)> = Vec::new();
+        for (i, h) in heard_by.iter().enumerate() {
+            let me = h.0;
+            let greets = h.2.as_ref().and_then(|a| a.readings.first()).is_some_and(|r| r.utt.act == Act::Greet);
+            if !g.resident(me) || !greets || !matches!(h.1.reach, Reach::Understood | Reach::Attentive) {
+                continue;
+            }
+            let Some(s) = g.stands.iter().find(|s| s.who == me) else { continue };
+            let d = tiles(u.from.tile, s.tile);
+            if s.place != u.from.place || d > crate::floor::NEAR {
+                continue;
+            }
+            let w = reply::willing(me, g);
+            let working = g.sim.bodies().get(me.index()).is_some_and(|b| b.activity == world::Activity::Work);
+            let keeper = working && reply::workplace(g.sim.world(), &g.stands, me).is_some();
+            if keeper {
+                cands.push((0, d, me.0, i, false));
+                continue;
+            }
+            if working || w < 30 || (reply::pledged(me, g) && w < 60) {
+                continue;
+            }
+            let own = self.floor.group_of(me);
+            if own.is_some() && own != self.floor.group_of(u.speaker) {
+                let ask = draw_below(seed, stream::TALK, u.id, LOOKING_SALT ^ u64::from(me.0), 0, 100) < LOOKING_PER_CENT;
+                if ask {
+                    cands.push((2, d, me.0, i, true));
+                }
+            } else if w >= 45 {
+                cands.push((1, d, me.0, i, false));
+            }
+        }
+        cands.sort();
+        if cands.first().is_some_and(|c| c.0 == 0) {
+            cands.truncate(1);
+        }
+        cands.truncate(GREET_ANSWERS);
+        cands.into_iter().map(|c| (c.3, c.4)).collect()
+    }
+
+    /// Organic mode: a word heard in a sentence that was understood becomes understood at once; it
+    /// is never said before it is grounded (`perceive`). What is spoken of enters the working context.
+    fn acquire(&mut self, who: PersonId, text: &str, cx: &LanguageContext, everything: &LanguageContext) {
+        let full = Engine.analyze(
+            text,
+            &LanguageContext {
+                referents: cx.referents.clone(),
+                last: cx.last.clone(),
+                speaker_name: cx.speaker_name.clone(),
+                addressee_name: cx.addressee_name.clone(),
+                ..everything.clone()
+            },
+        );
+        let Some(r) = full.readings.first().filter(|r| r.confidence >= 50) else { return };
+        let mut used = Vec::new();
+        if let Some(c) = &r.utt.content {
+            concepts_of(c, &mut used);
+        }
+        let Some(v) = self.vocab.get_mut(&who.0) else { return };
+        let rep = self.repertoires.entry(who.0).or_default();
+        for c in used {
+            let known = v.knows.binary_search(&c).is_ok();
+            if !c.is_verb() {
+                rep.mention(c, None);
+            }
+            if rep.understood(c, known) == Gain::Receptive {
+                if let Err(at) = v.knows.binary_search(&c) {
+                    v.knows.insert(at, c);
+                    self.counters.learnt += 1;
+                }
+            }
+        }
+    }
+
+    /// Organic mode: `who` met the thing a word names (a sale, a gift, being shown it). A word it had
+    /// heard is said from now on; one it never heard is not taught by the sight.
+    fn perceive(&mut self, who: PersonId, concept: Concept, settled: bool, g: &Ground) {
+        let (known, says) = {
+            let v = self.vocab_of(who, g);
+            (v.knows.binary_search(&concept).is_ok(), v.says.binary_search(&concept).is_ok())
+        };
+        let rep = self.repertoires.entry(who.0).or_default();
+        rep.identify(concept, None);
+        if settled {
+            rep.confirm(concept, None);
+        }
+        if rep.grounded(concept, known, says) == Gain::Productive {
+            if let Some(v) = self.vocab.get_mut(&who.0) {
+                if let Err(at) = v.says.binary_search(&concept) {
+                    v.says.insert(at, concept);
+                }
+            }
+        }
     }
 
     /// Counts the concepts a listener who paid attention would have read had
@@ -676,7 +1153,8 @@ impl Chat {
 
     /// `me` is the one who answers: join the conversation, plan the reply and
     /// set its deadline. False when they choose silence.
-    fn engage(&mut self, me: PersonId, u: &Utter, now: GameTime, g: &Ground, analysis: Analysis, minds: Option<&mut Minds>) -> bool {
+    #[allow(clippy::too_many_arguments)]
+    fn engage(&mut self, me: PersonId, u: &Utter, now: GameTime, g: &Ground, analysis: Analysis, line: String, minds: Option<&mut Minds>) -> bool {
         let since = self.conv_of(me, u.speaker).filter(|&i| !self.convs[i].closed).map(|i| now.since(self.convs[i].last_at).min(u64::from(u32::MAX)) as u32);
         let at = match self.conv_of(me, u.speaker) {
             Some(i) if !self.convs[i].closed => i,
@@ -699,6 +1177,9 @@ impl Chat {
                     closed: false,
                     newest: Vec::new(),
                     quote: None,
+                    open: Vec::new(),
+                    pardoned: Vec::new(),
+                    haggled: 0,
                 });
                 self.convs.len() - 1
             }
@@ -743,7 +1224,10 @@ impl Chat {
             }
             None => (Default::default(), None),
         };
-        let planned = reply::respond(me, &analysis, &mut ctx, &g2, now, speak.score);
+        let open = self.convs[at].open.clone();
+        let suspicion = if self.mode == SpeechMode::Organic { self.motives.suspicion(me, u.speaker, now) } else { 0 };
+        let tr = reply::Trade { organic: self.mode == SpeechMode::Organic, open: &open, suspicion };
+        let planned = reply::respond(me, &analysis, &mut ctx, &g2, now, speak.score, &tr);
         let conv = &mut self.convs[at];
         conv.last = reading;
         let cid = conv.id;
@@ -751,7 +1235,13 @@ impl Chat {
         if farewell {
             conv.closed = true;
         }
-        self.pending.retain(|p| p.conv != cid);
+        if self.mode == SpeechMode::Organic {
+            // Only what this line supersedes goes: the listener's reply still waiting to this
+            // speaker. An answer owed to someone else (or by the speaker) stays owed.
+            self.pending.retain(|p| !(p.conv == cid && p.me == me && p.speaker == u.speaker));
+        } else {
+            self.pending.retain(|p| p.conv != cid);
+        }
         match planned {
             None => false,
             Some((_, _, latency)) => {
@@ -763,8 +1253,10 @@ impl Chat {
                     due: now.plus((i64::from(latency) + i64::from(speak.delay_secs)).max(0) as u64),
                     volume: u.volume,
                     heard: analysis,
+                    line,
                     bias: speak.score,
                     decision,
+                    looking: false,
                 });
                 true
             }
@@ -807,9 +1299,14 @@ impl Chat {
         }
     }
 
+    /// True while `who` has a reply of their own waiting to be spoken.
+    pub(crate) fn replying(&self, who: PersonId) -> bool {
+        self.pending.iter().any(|p| p.me == who)
+    }
+
     /// Whether a reply is waiting for its deadline.
     pub fn waiting(&self) -> bool {
-        !self.pending.is_empty()
+        !self.pending.is_empty() || self.motives.off_grid()
     }
 
     /// Whether any reply or promise could be due.
@@ -831,7 +1328,14 @@ impl Chat {
         self.pending = keep;
         taken.sort_by_key(|p| (p.due, p.because));
         let mut spoken = Vec::new();
-        for p in taken {
+        for mut p in taken {
+            // One audible turn at a time in a group of three or more: a reply waits for the line
+            // being said to end, and goes on then.
+            if let Some(until) = self.line_in_the_way(p.me, now, gm) {
+                p.due = until;
+                self.pending.push(p);
+                continue;
+            }
             if let Some(out) = self.speak(p, now, gm) {
                 spoken.push(out);
             }
@@ -840,11 +1344,27 @@ impl Chat {
         spoken
     }
 
+    /// When the line another is saying in `me`'s group of three or more ends, if it is still being said.
+    fn line_in_the_way(&self, me: PersonId, now: GameTime, gm: &GroundMut) -> Option<GameTime> {
+        if self.mode != SpeechMode::Organic {
+            return None;
+        }
+        let g = gm.ground();
+        let sounding: Vec<Stand> = g.stands.iter().filter(|s| !(g.resident(s.who) && reply::asleep(&g, s.who))).copied().collect();
+        let at = sounding.iter().find(|s| s.who == me)?;
+        let near = sounding.iter().filter(|s| s.who != me && crate::floor::close(s, at)).count();
+        if near + 1 < crate::floor::GROUP_MIN {
+            return None;
+        }
+        self.floor.busy_until(at, &sounding, now)
+    }
+
     fn speak(&mut self, p: Pending, now: GameTime, gm: &mut GroundMut) -> Option<(Spoken, Vec<Delivery>)> {
         let Some(ci) = self.convs.iter().position(|c| c.id == p.conv) else {
             self.counters.cancelled += 1;
             return None;
         };
+        let mut said: Option<String> = None;
         let (planned, from) = {
             let g = gm.ground();
             let me_at = g.stands.iter().find(|s| s.who == p.me).copied();
@@ -857,7 +1377,48 @@ impl Chat {
             }
             let mut ctx = self.convs[ci].ctx.clone();
             let g2 = g.with_quote(self.convs[ci].quote);
-            let planned = reply::respond(p.me, &p.heard, &mut ctx, &g2, now, p.bias);
+            let organic = self.mode == SpeechMode::Organic;
+            let open = self.convs[ci].open.clone();
+            let suspicion = if organic { self.motives.suspicion(p.me, p.speaker, now) } else { 0 };
+            let tr = reply::Trade { organic, open: &open, suspicion };
+            // Organic: what cannot be acted on is asked about, never guessed at.
+            let mut hush = false;
+            let day = now.day() as u32;
+            let repairing = if organic { lingua::english::repair(&p.heard, &reply::open_offers(&open, &g2)) } else { None };
+            // An unknown word is asked about once for each speaker and day; after that, silence.
+            let repairing = repairing.filter(|r| match r {
+                lingua::english::Repair::UnknownWord(_) => {
+                    let key = repertoire::word_key(&lingua::english::repair_question(r, &p.line));
+                    hush = !self.repertoires.entry(p.me.0).or_default().ask(p.speaker.0, key, day);
+                    !hush
+                }
+                _ => true,
+            });
+            let repair = if organic {
+                repairing.map(|r| {
+                    let words = lingua::english::repair_question(&r, &p.line);
+                    let content = if matches!(r, lingua::english::Repair::UnknownWord(_)) {
+                        None
+                    } else {
+                        let mut c = Content::new(Concept::Be);
+                        c.thing = Arg::Asked;
+                        Some(c)
+                    };
+                    (words, content)
+                })
+            } else {
+                None
+            };
+            let planned = match repair {
+                Some((words, content)) => {
+                    let plan = SpeechPlan { utt: Utterance { act: Act::Clarify, content, cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
+                    said = Some(words);
+                    Some((plan, None, 0))
+                }
+                None if hush => None,
+                None if p.looking => Some((looking_plan(), None, 0)),
+                None => reply::respond(p.me, &p.heard, &mut ctx, &g2, now, p.bias, &tr),
+            };
             self.convs[ci].ctx = ctx;
             (planned, me_at?)
         };
@@ -865,8 +1426,35 @@ impl Chat {
             self.counters.cancelled += 1;
             return None;
         };
+        if self.mode == SpeechMode::Organic {
+            // A resident asks "Pardon?" once in an exchange, and calls a price too much a few times at most.
+            let conv = &mut self.convs[ci];
+            let pardon = plan.utt.act == Act::Clarify && said.is_none() && !p.looking;
+            let haggle = plan.utt.act == Act::Refuse && plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Buy);
+            if (pardon && conv.pardoned.contains(&p.me)) || (haggle && conv.haggled >= HAGGLES) {
+                self.counters.cancelled += 1;
+                return None;
+            }
+            if pardon {
+                conv.pardoned.push(p.me);
+            } else {
+                conv.pardoned.retain(|&x| x != p.me);
+            }
+            if haggle {
+                conv.haggled += 1;
+                if let Some(Arg::Thing { concept, .. }) = plan.utt.content.as_ref().map(|c| c.thing.clone()) {
+                    self.motives.note_declined(p.me, p.speaker, concept, now);
+                    self.note_trade_words([p.me, p.speaker], false);
+                }
+            }
+        }
+        let mut sold = None;
         if let Some(d) = &deed {
-            if !self.apply(d, p.me, p.speaker, gm) {
+            if self.apply(d, p.me, p.speaker, gm) {
+                if let Deed::Sell { thing, .. } = d {
+                    sold = Some(*thing);
+                }
+            } else {
                 plan = SpeechPlan { utt: Utterance { act: Act::Apologize, content: None, cue: None }, ..plan };
             }
         }
@@ -875,12 +1463,14 @@ impl Chat {
             self.lang(p.me, p.speaker, &g)
         };
         cx.speaker_name = gm.ground().name(p.me);
-        cx.addressee_name = gm.ground().name(p.speaker);
-        let text = Engine.realize(&plan, &cx).text;
+        cx.addressee_name = gm.ground().name(p.speaker).filter(|_| self.nameable(p.speaker));
+        let (var, lv) = self.vary(p.me, &plan);
+        let text = said.unwrap_or_else(|| Engine.realize_varied(&plan, &cx, var).text);
         if text.trim().is_empty() {
             self.counters.cancelled += 1;
             return None;
         }
+        self.next_line_var = Some(lv);
         let id = self.fresh_id();
         let line = Utter { id, speaker: p.me, from, text, volume: p.volume, to: Some(p.speaker) };
         // Remember what was said, for "it" and for the next line.
@@ -888,7 +1478,24 @@ impl Chat {
         conv.ctx.next_turn(p.me);
         conv.last = Some(plan.utt.clone());
         conv.last_at = now;
-        conv.quote = quote_of(&plan, p.me, p.speaker);
+        let said_price = quote_of(&plan, p.me, p.speaker);
+        if self.mode == SpeechMode::Organic {
+            // Every price said stays open until its thing is sold; a question about a line keeps them.
+            if let Some(q) = said_price {
+                conv.open.retain(|o| o.thing != q.thing);
+                conv.open.push(q);
+                if conv.open.len() > 4 {
+                    conv.open.remove(0);
+                }
+                conv.quote = Some(q);
+            }
+            if let Some(t) = sold {
+                conv.open.retain(|o| o.thing != t);
+                conv.quote = conv.open.last().copied();
+            }
+        } else {
+            conv.quote = said_price;
+        }
         if let Some(c) = &plan.utt.content {
             for a in [&c.thing, &c.agent] {
                 if let Arg::Thing { concept, referent: Some(r), .. } = a {
@@ -905,7 +1512,14 @@ impl Chat {
             conv.closed = true;
         }
         let g = gm.ground();
-        let deliveries = self.route(line.clone(), now, &g, false, None);
+        self.next_motive = Some(Motive::Question);
+        // In organic mode a line about a trade can be answered in turn, by a resident: that is how an
+        // offer is taken or called too much, and how the sale is made. Other replies end the exchange.
+        let go_on = self.mode == SpeechMode::Organic && trade_line(&plan);
+        if self.mode == SpeechMode::Organic {
+            self.motives.replied(p.me, now);
+        }
+        let deliveries = self.route(line.clone(), now, &g, go_on, None);
         if let Some(decision) = p.decision {
             self.watches.push(Watch { me: p.me, speaker: p.speaker, decision, at: now });
         }
@@ -924,6 +1538,7 @@ impl Chat {
             }
             Deed::Sell { thing, qty, coins } => {
                 let Some(l) = gm.living.as_deref_mut() else { return false };
+                let kind = l.things.get(*thing).map(|t| t.kind);
                 let place_goods = l.things.get(*thing).is_some_and(|t| matches!(t.owner, world::things::Owner::Place(_)));
                 let ok = if place_goods {
                     reply::sell_from_place(l, gm.sim.world(), &gm.stands, *thing, *qty, me, asker, *coins, self.next_id as u32)
@@ -934,6 +1549,21 @@ impl Chat {
                     }
                 };
                 self.counters.sales += ok as u32;
+                if ok && self.mode == SpeechMode::Organic {
+                    self.note_trade_words([asker, me], true);
+                }
+                if let (true, true, Some(kind)) = (ok, self.mode == SpeechMode::Organic, kind) {
+                    self.motives.note_sold(asker, me, kind, u32::from(*qty), *coins, !place_goods, gm.sim.now());
+                    if let Some(concept) = reply::concept_of(kind) {
+                        // both sides saw the item change hands
+                        for who in [asker, me] {
+                            self.perceive(who, concept, *coins > 0, &gm.ground());
+                        }
+                    }
+                    if *coins == 0 {
+                        self.read_gift(asker, me, kind, u32::from(*qty), *thing, gm);
+                    }
+                }
                 ok
             }
             Deed::Lend { thing, until_day } => {
@@ -966,6 +1596,41 @@ impl Chat {
         }
     }
 
+    /// A gift: the receiver, a resident, reads it by its own view of the giver: warmth by taste, or
+    /// suspicion when the giver may want something. The effects are applied at the next look.
+    fn read_gift(&mut self, receiver: PersonId, giver: PersonId, kind: world::things::Kind, qty: u32, thing: ThingId, gm: &GroundMut) {
+        use overmind::{kind_of, GiftContext, TasteKind};
+        if !self.tastes.enabled() || receiver.index() >= gm.sim.bodies().len() {
+            return;
+        }
+        let now = gm.sim.now();
+        let role = gm.sim.world().person(receiver).work.0;
+        let rel = gm.soc.minds.relation(receiver, giver);
+        let mut relation = overmind::affect::Relation::stranger();
+        relation.trust = kernel::Fx(i32::from(rel.trust) * 65536 / 100);
+        relation.liking = kernel::Fx(i32::from(rel.liking) * 65536 / 100);
+        let ctx = GiftContext {
+            event: u64::from(thing.0) << 32 | self.next_id,
+            day: now.day() as u32,
+            relation,
+            pending_request: self.motives.open_request(giver, receiver, now),
+            recent_refusal: self.motives.recent_refusal(giver, receiver, now),
+            size: qty.min(255) as u8,
+            usual: 3,
+        };
+        // A thing with no taste of its own is read against a kind the receiver has no feeling for.
+        let taste = reply::item_of(kind).and_then(kind_of).unwrap_or_else(|| {
+            const ALL: [TasteKind; 8] = [TasteKind::Sweets, TasteKind::Ale, TasteKind::Bread, TasteKind::Meat, TasteKind::Tonic, TasteKind::Flowers, TasteKind::Gossip, TasteKind::Praise];
+            ALL.into_iter().find(|&k| self.tastes.valence(receiver, role, k) == 0).unwrap_or(TasteKind::Praise)
+        });
+        let a = self.tastes.receive_gift(receiver, role, taste, &ctx);
+        let pct = |f: kernel::Fx| (i64::from(f.0) * 100 / 65536) as i32;
+        let (liking, suspicion) = (pct(a.liking_delta), pct(a.suspicion_delta));
+        if liking != 0 || suspicion != 0 {
+            self.motives.note_gift(receiver, giver, liking, suspicion, now);
+        }
+    }
+
     /// Loans and promises whose day has passed are settled.
     fn settle_days(&mut self, now: GameTime, gm: &mut GroundMut) {
         let today = now.day() as u32;
@@ -979,6 +1644,9 @@ impl Chat {
                 self.counters.loans_returned += 1;
             } else {
                 self.counters.loans_overdue += 1;
+            }
+            if self.mode == SpeechMode::Organic {
+                self.motives.note_kept(l.lender, l.borrower, back);
             }
             // The lender sees whether the thing came back: that is theirs to learn from.
             if let (Some(m), Some(d)) = (gm.minds.as_deref_mut(), l.decision) {
@@ -1006,6 +1674,9 @@ impl Chat {
                 self.counters.promises_kept += 1;
             } else {
                 self.counters.promises_broken += 1;
+            }
+            if self.mode == SpeechMode::Organic {
+                self.motives.note_kept(p.me, p.speaker, kept);
             }
             // Only the one the goods were promised to sees whether they came.
             if let (Some(m), Some(d)) = (gm.minds.as_deref_mut(), p.decision) {
@@ -1039,10 +1710,16 @@ impl Chat {
             if let Some(q) = &c.quote {
                 h.u8(1).u32(q.thing.0).u16(q.qty).u32(q.coins);
             }
+            for q in &c.open {
+                h.u8(2).u32(q.thing.0).u16(q.qty).u32(q.coins);
+            }
         }
         h.u64(self.pending.len() as u64);
         for p in &self.pending {
             h.u32(p.conv).u32(p.me.0).u32(p.speaker.0).u64(p.because).u64(p.due.0);
+            if p.looking {
+                h.u8(0x4C);
+            }
         }
         for w in &self.watches {
             h.u32(w.me.0).u32(w.speaker.0).u64(w.decision).u64(w.at.0);
@@ -1085,6 +1762,29 @@ impl Chat {
         ] {
             h.u32(n);
         }
+        if self.mode == SpeechMode::Organic {
+            repertoire::hash_all(&self.repertoires, h);
+            self.floor.hash_into(h);
+            h.u8(0xC5).u64(self.open_greets.len() as u64);
+            for g in &self.open_greets {
+                h.u32(g.from.0).u32(g.to.map_or(u32::MAX, |p| p.0)).u64(g.at.0).u8(g.v.id);
+            }
+            for (who, v) in &self.last_item {
+                h.u32(*who).u8(v.id);
+            }
+        }
+    }
+}
+
+/// A line of a trade: a price or a stock said, a price asked, a price taken or called too much.
+fn trade_line(p: &SpeechPlan) -> bool {
+    let pred = p.utt.content.as_ref().map(|c| c.pred);
+    match p.utt.act {
+        Act::Assert => matches!(pred, Some(Concept::Cost | Concept::Have)),
+        Act::AskWh(lingua::english::Wh::HowMuch) => true,
+        Act::Accept => pred.is_none(),
+        Act::Refuse => pred == Some(Concept::Buy),
+        _ => false,
     }
 }
 
@@ -1768,5 +2468,570 @@ mod tests {
         let mut loud = Fix::new();
         loud.ask_host("Hello");
         assert_ne!(quiet.life.hash(), loud.life.hash());
+    }
+
+    // --- Organic speech, packet D1 (fixtures T08-T12) ---
+
+    const LONG: &str = "Good morning to all of you, I have fresh bread and cheese here today";
+
+    /// A fixture in organic mode, with the speaker and three visitors standing outdoors far from the
+    /// townsfolk, at 2, 5 and 9 tiles from the speaker.
+    fn organic_yard() -> (Fix, [PersonId; 3]) {
+        let mut f = Fix::new();
+        f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        let base = f.visitor.0;
+        let at = |i: u32, x: i32| Stand { who: PersonId(base + i), place: None, tile: Pos::new(-900 + x, -900) };
+        f.life.set_visitors(vec![at(0, 0), at(1, 2), at(2, 5), at(3, 9)], 0);
+        (f, [PersonId(base + 1), PersonId(base + 2), PersonId(base + 3)])
+    }
+
+    fn heard_by(f: &Fix, who: PersonId) -> Vec<crate::organic::HeardSpeech> {
+        f.life.chat().heard_log().iter().filter(|h| h.listener == who).cloned().collect()
+    }
+
+    #[test]
+    fn t08_hello_into_empty_space_one_emission_no_delivery() {
+        let mut f = Fix::new();
+        f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        f.place_visitor(None, Some(Pos::new(-900, -900)));
+        let d = f.say("Hello", Volume::Call, None);
+        assert_eq!(f.life.chat().emissions().len(), 1);
+        assert!(f.life.chat().heard_log().is_empty());
+        assert!(d.iter().all(|d| d.reach == Reach::OutOfRange && d.heard.is_empty()));
+        assert!(!f.life.chat().waiting(), "no forced reply");
+        // The residents have their own reasons to speak now; none of them answers the call.
+        let visitor = f.visitor;
+        assert!(f.wait(30).iter().all(|s| s.utter.to != Some(visitor)));
+    }
+
+    #[test]
+    fn t09_near_and_far_listener() {
+        let (mut f, [near, far, beyond]) = organic_yard();
+        f.say(LONG, Volume::Say, None);
+        let n = heard_by(&f, near);
+        let m = heard_by(&f, far);
+        assert_eq!(n.len(), 1);
+        assert_eq!(n[0].perceived_surface, LONG, "a near listener hears all of it");
+        assert_eq!(m.len(), 1);
+        assert!(m[0].clarity < n[0].clarity);
+        assert!(m[0].perceived_surface.contains("..."), "the far one misses words: {}", m[0].perceived_surface);
+        assert!(heard_by(&f, beyond).is_empty(), "past the reach nothing arrives");
+        // the same again in a second run gives the same
+        let (mut g, _) = organic_yard();
+        g.say(LONG, Volume::Say, None);
+        assert_eq!(f.life.chat().heard_log(), g.life.chat().heard_log());
+        assert_eq!(f.life.chat().emissions(), g.life.chat().emissions());
+    }
+
+    #[test]
+    fn t10_whisper_overheard_only_within_reach() {
+        let (mut f, [near, far, _]) = organic_yard();
+        f.say("meet me at the old mill tonight", Volume::Whisper, None);
+        assert_eq!(heard_by(&f, near).len(), 1, "two tiles is within a whisper");
+        assert!(heard_by(&f, far).is_empty(), "five tiles is not");
+        assert_eq!(f.life.chat().emissions().len(), 1);
+    }
+
+    #[test]
+    fn t11_a_speaker_indoors_is_not_heard_outside() {
+        let mut f = Fix::new();
+        f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        let tile = f.host_stand().tile;
+        let inn = f.inn;
+        f.place_visitor(Some(inn), Some(tile));
+        let outside = PersonId(f.visitor.0 + 1);
+        let mut v = f.life.chat().visitors().to_vec();
+        v.push(Stand { who: outside, place: None, tile });
+        f.life.set_visitors(v, 0);
+        f.say("Is anyone there?", Volume::Call, None);
+        assert!(heard_by(&f, outside).is_empty(), "no door state yet: another place is walled off");
+        assert!(!heard_by(&f, f.host).is_empty(), "the room hears");
+    }
+
+    #[test]
+    fn t12_partial_hearing_goes_to_the_listener_as_a_gap() {
+        let (mut f, [_, far, _]) = organic_yard();
+        f.say(LONG, Volume::Say, None);
+        let h = heard_by(&f, far);
+        let said: Vec<&str> = LONG.split_whitespace().collect();
+        let got: Vec<&str> = h[0].perceived_surface.split_whitespace().collect();
+        assert_eq!(said.len(), got.len());
+        assert!(said.iter().zip(&got).all(|(s, g)| s == g || *g == "..."));
+        let d = f.life.chat().recent().last().expect("seen").deliveries.iter().find(|d| d.listener == far).expect("delivery").clone();
+        assert_eq!(d.heard, h[0].perceived_surface, "the delivery is the perceived surface");
+    }
+
+    #[test]
+    fn one_emission_per_id_and_old_mode_emits_nothing() {
+        let (mut f, _) = organic_yard();
+        for text in ["Hello", "Is it a fine day?", "Good day."] {
+            f.say(text, Volume::Say, None);
+        }
+        let ids: Vec<u64> = f.life.chat().emissions().iter().map(|e| e.id.0).collect();
+        assert_eq!(ids.len(), 3);
+        let mut sorted = ids.clone();
+        sorted.sort();
+        sorted.dedup();
+        assert_eq!(sorted, ids, "ids are unique and in emission order");
+        let mut old = Fix::new();
+        old.say("Hello", Volume::Say, None);
+        assert!(old.life.chat().emissions().is_empty() && old.life.chat().heard_log().is_empty());
+    }
+
+    // --- Packet F2b: the trade for grain, answered ------------------------------------------
+
+    /// An organic fixture where the visitor has twenty coins; the host keeps the inn's grain.
+    fn grain_fix() -> Fix {
+        use crate::ledger::Account;
+        let mut f = Fix::new();
+        f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        let visitor = f.visitor;
+        let l = f.things();
+        l.ledger.mint(Account::Person(visitor), 20, 0);
+        f
+    }
+
+    fn grain_of(f: &mut Fix, who: PersonId) -> u32 {
+        if who != f.host {
+            return f.stock_of(who, Kind::Grain);
+        }
+        let inn = f.inn;
+        let l = f.things();
+        l.things.ids().into_iter().filter_map(|i| l.things.get(i)).filter(|t| t.kind == Kind::Grain && t.owner == Owner::Place(inn)).map(|t| u32::from(t.qty)).sum()
+    }
+
+    /// Coins of a person; the host sells the inn's grain, so its coins are the inn's.
+    fn coins_of(f: &mut Fix, who: PersonId) -> u32 {
+        let acct = if who == f.host { crate::ledger::Account::Place(f.inn) } else { crate::ledger::Account::Person(who) };
+        f.things().ledger.coins(acct)
+    }
+
+    fn cost_of(s: &Spoken) -> Option<u32> {
+        let c = s.plan.utt.content.as_ref()?;
+        (s.plan.utt.act == Act::Assert && c.pred == Concept::Cost).then_some(c.coins?)
+    }
+
+    /// The host says the price of one measure of wheat.
+    fn quoted(f: &mut Fix) -> u32 {
+        let (_, s) = f.ask_host("Do you have flour?");
+        let have = only(s);
+        let c = have.plan.utt.content.as_ref().expect("a have");
+        let stock = grain_of(f, f.host);
+        assert_eq!((c.pred, c.qty, c.neg), (Concept::Have, Some(stock), false));
+        let (_, s) = f.ask_host("How much is it?");
+        cost_of(&only(s)).expect("a price")
+    }
+
+    #[test]
+    fn t22_flour_how_much_end_to_end() {
+        let mut f = grain_fix();
+        let (host, visitor) = (f.host, f.visitor);
+        let (h0, v0) = (coins_of(&mut f, host), coins_of(&mut f, visitor));
+        assert_eq!(quoted(&mut f), reply::GRAIN_UNIT);
+        let before = grain_of(&mut f, host);
+        let (_, s) = f.ask_host("I'll take it");
+        let sale = only(s);
+        assert_eq!(sale.plan.utt.act, Act::Accept);
+        assert_eq!(grain_of(&mut f, visitor), 1);
+        assert_eq!(grain_of(&mut f, host), before - 1);
+        assert_eq!((coins_of(&mut f, visitor), coins_of(&mut f, host)), (v0 - 3, h0 + 3));
+        f.things().reconcile().unwrap();
+    }
+
+    #[test]
+    fn t24_unknown_item_is_asked_about_not_invented() {
+        let mut f = grain_fix();
+        let (host, visitor) = (f.host, f.visitor);
+        let (h0, v0) = (coins_of(&mut f, host), coins_of(&mut f, visitor));
+        let (_, s) = f.ask_host("Do you have zorbleberries?");
+        let ask = only(s);
+        assert_eq!((ask.plan.utt.act, ask.plan.utt.content.is_none()), (Act::Clarify, true));
+        assert_eq!(ask.utter.text, "What is a zorbleberry?");
+        assert_eq!((coins_of(&mut f, host), coins_of(&mut f, visitor), grain_of(&mut f, visitor)), (h0, v0, 0));
+    }
+
+    #[test]
+    fn an_unknown_word_is_asked_about_once_a_day_then_met_with_silence() {
+        let mut f = grain_fix();
+        let (_, first) = f.ask_host("Do you have zorbleberries?");
+        assert_eq!(only(first).utter.text, "What is a zorbleberry?");
+        let (_, again) = f.ask_host("Do you have zorbleberries?");
+        assert!(again.is_empty(), "the same word from the same speaker the same day is not asked twice");
+        let (_, other) = f.ask_host("Do you have quixels?");
+        assert_eq!(only(other).utter.text, "What is a quixel?");
+    }
+
+    #[test]
+    fn t32_two_offers_yes_asks_which_no_transfer() {
+        let mut f = grain_fix();
+        let (host, visitor) = (f.host, f.visitor);
+        quoted(&mut f);
+        let (_, s) = f.ask_host("How much is the bread?");
+        assert!(cost_of(&only(s)).is_some());
+        let (h0, v0) = (coins_of(&mut f, host), coins_of(&mut f, visitor));
+        let (_, s) = f.ask_host("Yes");
+        let ask = only(s);
+        assert_eq!(ask.plan.utt.act, Act::Clarify);
+        assert_eq!(ask.plan.utt.content.as_ref().map(|c| c.thing.clone()), Some(Arg::Asked));
+        assert_eq!(ask.utter.text, "Which one do you mean?");
+        assert_eq!((coins_of(&mut f, host), coins_of(&mut f, visitor), grain_of(&mut f, visitor)), (h0, v0, 0));
+        // Both offers are still open: nothing was dropped by the question.
+        assert_eq!(f.life.chat().convs[0].open.len(), 2);
+    }
+
+    #[test]
+    fn t33_counter_offer_below_floor_moves_nothing() {
+        let mut f = grain_fix();
+        let (host, visitor) = (f.host, f.visitor);
+        assert_eq!(quoted(&mut f), 3);
+        let (h0, v0) = (coins_of(&mut f, host), coins_of(&mut f, visitor));
+        let (_, s) = f.ask_host("How about 1 coin?");
+        let r = only(s);
+        // met halfway, never under the floor of two: a new price, not a sale
+        assert_eq!(cost_of(&r), Some(2));
+        assert_eq!((coins_of(&mut f, host), coins_of(&mut f, visitor), grain_of(&mut f, visitor)), (h0, v0, 0));
+    }
+
+    #[test]
+    fn too_much_lowers_by_a_bounded_step_then_holds() {
+        let mut f = grain_fix();
+        let (host, visitor) = (f.host, f.visitor);
+        assert_eq!(quoted(&mut f), 3);
+        let (h0, v0) = (coins_of(&mut f, host), coins_of(&mut f, visitor));
+        let (_, s) = f.ask_host("That is too expensive");
+        assert_eq!(cost_of(&only(s)), Some(2));
+        let (_, s) = f.ask_host("Too much");
+        assert_eq!(cost_of(&only(s)), Some(2), "at the floor the seller holds");
+        assert_eq!((coins_of(&mut f, host), coins_of(&mut f, visitor)), (h0, v0));
+        // the lowered price stands when the buyer takes it
+        let (_, s) = f.ask_host("OK, deal");
+        assert_eq!(only(s).plan.utt.act, Act::Accept);
+        assert_eq!((coins_of(&mut f, host), coins_of(&mut f, visitor), grain_of(&mut f, visitor)), (h0 + 2, v0 - 2, 1));
+    }
+
+    #[test]
+    fn counter_offer_accepted_moves_both_atomically() {
+        let mut f = grain_fix();
+        let (host, visitor) = (f.host, f.visitor);
+        assert_eq!(quoted(&mut f), 3);
+        let (h0, v0) = (coins_of(&mut f, host), coins_of(&mut f, visitor));
+        let (_, s) = f.ask_host("How about 2 coins?");
+        assert_eq!(only(s).plan.utt.act, Act::Accept);
+        assert_eq!((coins_of(&mut f, host), coins_of(&mut f, visitor)), (h0 + 2, v0 - 2));
+        assert_eq!(grain_of(&mut f, visitor), 1);
+        f.things().reconcile().unwrap();
+        // a buyer without the coins gets no grain and loses none
+        let mut g = grain_fix();
+        let v = g.visitor;
+        let (have, inn) = (coins_of(&mut g, v), g.inn);
+        g.things().ledger.pay(crate::ledger::Account::Person(v), crate::ledger::Account::Place(inn), have, 0).unwrap();
+        quoted(&mut g);
+        let (_, s) = g.ask_host("How about 3 coins?");
+        assert_ne!(only(s).plan.utt.act, Act::Accept);
+        assert_eq!((coins_of(&mut g, v), grain_of(&mut g, v)), (0, 0));
+    }
+
+    #[test]
+    fn quantity_answer_is_admitted_belief() {
+        use crate::admit::stock_key;
+        use know::state::Stability;
+        let mut f = grain_fix();
+        let host = f.host;
+        // no belief: "I don't know"
+        let (_, s) = f.ask_host("How much wheat do you have?");
+        assert_eq!(only(s).plan.certainty, Certainty::DontKnow);
+        // a stale belief of four is said as four, though six lie there
+        let now = f.sim.now();
+        let old = GameTime(now.0.saturating_sub(3 * GameTime::DAY));
+        f.soc.minds.observe_state(host, stock_key(Kind::Grain, host.0), 4, old, old, Stability::Mutable);
+        let (_, s) = f.ask_host("How much wheat do you have?");
+        let said = only(s);
+        let c = said.plan.utt.content.as_ref().expect("a claim");
+        assert_eq!((said.plan.utt.act, c.pred, c.qty, c.neg), (Act::Assert, Concept::Have, Some(4), false));
+        assert_eq!(said.plan.certainty, Certainty::Sure);
+    }
+    #[test]
+    fn answer_owed_to_another_survives_a_new_line() {
+        // L4: b asks a; before a answers, a greets b. The greeting supersedes b's reply to a, not
+        // the answer a owes b.
+        let f = Fix::new();
+        let (a, b) = (PersonId(0), PersonId(1));
+        let stands = vec![
+            Stand { who: a, place: None, tile: Pos::new(11, 10) },
+            Stand { who: b, place: None, tile: Pos::new(12, 10) },
+        ];
+        let all: Vec<Concept> = Concept::ALL.to_vec();
+        let run = |mode: SpeechMode| {
+            let mut chat = Chat::new();
+            chat.set_mode(mode);
+            chat.set_vocab(a, &all, &all);
+            chat.set_vocab(b, &all, &all);
+            let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None };
+            let qid = chat.fresh_id();
+            let ask = Utter { id: qid, speaker: b, from: stands[1], text: "Do you have bread?".into(), volume: Volume::Say, to: Some(a) };
+            chat.say(ask, f.sim.now(), &g);
+            assert!(chat.pending.iter().any(|p| p.me == a && p.speaker == b), "a owes b an answer");
+            let hello = Utter { id: chat.fresh_id(), speaker: a, from: stands[0], text: "Hello".into(), volume: Volume::Say, to: Some(b) };
+            chat.say(hello, f.sim.now(), &g);
+            let kept = chat.pending.iter().any(|p| p.me == a && p.speaker == b && p.because == qid);
+            let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), minds: None };
+            let out = chat.tick(f.sim.now().plus(30), &mut gm);
+            (kept, out.iter().any(|(s, _)| s.utter.speaker == a && s.because == qid))
+        };
+        assert_eq!(run(SpeechMode::Organic), (true, true), "the answer is still owed, and given");
+        // The old mode is as it was: the newer line of the conversation takes the waiting reply.
+        assert_eq!(run(SpeechMode::Old), (false, false));
+    }
+
+    // ---- cultural variants (K1b) ----
+
+    /// A chat in organic mode with variants on, two awake residents near the visitor's stand and a
+    /// third far away, and the stands of all.
+    fn variant_chat(f: &mut Fix) -> (Chat, [PersonId; 3], Stand, Vec<Stand>) {
+        f.sim.advance(2 * 3600);
+        let awake: Vec<PersonId> = (0..f.sim.bodies().len() as u32)
+            .map(PersonId)
+            .filter(|p| f.sim.bodies()[p.index()].activity != world::Activity::Sleep)
+            .collect();
+        let (a, b, far) = (awake[0], awake[1], awake[2]);
+        let mut stands: Vec<Stand> = (0..f.sim.bodies().len() as u32)
+            .map(|i| Stand { who: PersonId(i), place: None, tile: Pos::new(80 + i as i32 * 20, 80) })
+            .collect();
+        stands[a.index()].tile = Pos::new(11, 10);
+        stands[b.index()].tile = Pos::new(12, 10);
+        let me = Stand { who: f.visitor, place: None, tile: Pos::new(10, 10) };
+        stands.push(me);
+        let all: Vec<Concept> = Concept::ALL.to_vec();
+        let mut chat = Chat::new();
+        chat.set_mode(SpeechMode::Organic);
+        chat.set_variants(Variants::new(7, &[0; 16]));
+        for who in [a, b, far] {
+            chat.set_vocab(who, &all, &all);
+        }
+        (chat, [a, b, far], me, stands)
+    }
+
+    fn gv(id: u8) -> Variant {
+        Variant { domain: Domain::Greeting, id }
+    }
+
+    #[test]
+    fn variants_spread_only_through_understood_speech_in_town() {
+        let mut f = Fix::new();
+        let (mut chat, [a, _, far], me, stands) = variant_chat(&mut f);
+        let v = (0..4).map(gv).find(|c| chat.variants().weight(a, *c) == 0 && chat.variants().weight(far, *c) == 0).expect("a variant neither holds");
+        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None };
+        chat.set_next_line_var(LineVar { greeting: Some(v), item: None });
+        let u = Utter { id: chat.fresh_id(), speaker: f.visitor, from: me, text: "Hello".into(), volume: Volume::Say, to: Some(a) };
+        let d = chat.say(u, f.sim.now(), &g);
+        assert_eq!(d.iter().find(|d| d.listener == far).unwrap().reach, Reach::OutOfRange);
+        assert!(chat.variants().weight(a, v) > 0, "the one who understood took it up");
+        assert_eq!(chat.variants().weight(far, v), 0, "the one out of earshot keeps its own");
+        // A line nobody understood teaches nothing: the same words with a gap in them.
+        let w = chat.variants().weight(a, gv(0)) + chat.variants().weight(a, gv(1)) + chat.variants().weight(a, gv(2)) + chat.variants().weight(a, gv(3));
+        chat.set_next_line_var(LineVar { greeting: Some(v), item: None });
+        let u = Utter { id: chat.fresh_id(), speaker: f.visitor, from: me, text: "Xyzzy plugh qwerty".into(), volume: Volume::Say, to: Some(a) };
+        chat.say(u, f.sim.now().plus(5), &g);
+        let w2 = chat.variants().weight(a, gv(0)) + chat.variants().weight(a, gv(1)) + chat.variants().weight(a, gv(2)) + chat.variants().weight(a, gv(3));
+        assert_eq!(w, w2);
+    }
+
+    #[test]
+    fn successful_greetings_reinforce() {
+        let run = |answer: bool| {
+            let mut f = Fix::new();
+            let (mut chat, [a, b, _], _, stands) = variant_chat(&mut f);
+            let va = (0..4).map(gv).max_by_key(|c| chat.variants().weight(a, *c)).unwrap();
+            let vb = (0..4).map(gv).max_by_key(|c| chat.variants().weight(b, *c)).unwrap();
+            let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None };
+            let from = |w: PersonId| *stands.iter().find(|s| s.who == w).unwrap();
+            let before = chat.variants().weight(a, va);
+            let now = f.sim.now();
+            chat.set_next_line_var(LineVar { greeting: Some(va), item: None });
+            let u = Utter { id: chat.fresh_id(), speaker: a, from: from(a), text: "Hello".into(), volume: Volume::Say, to: Some(b) };
+            chat.say(u, now, &g);
+            if answer {
+                chat.set_next_line_var(LineVar { greeting: Some(vb), item: None });
+                let u = Utter { id: chat.fresh_id(), speaker: b, from: from(b), text: "Hello".into(), volume: Volume::Say, to: Some(a) };
+                chat.say(u, now.plus(5), &g);
+            }
+            // Time passes past the wait; any later line settles what was not returned.
+            chat.set_next_line_var(LineVar::default());
+            let u = Utter { id: chat.fresh_id(), speaker: b, from: from(b), text: "Nice day.".into(), volume: Volume::Say, to: None };
+            chat.say(u, now.plus(400), &g);
+            (before, chat.variants().weight(a, va))
+        };
+        let (b0, kept) = run(true);
+        let (b1, lost) = run(false);
+        assert_eq!(b0, b1);
+        assert!(kept > b0, "a returned greeting strengthens its form: {b0} -> {kept}");
+        assert!(lost < b1, "an unanswered one weakens it: {b1} -> {lost}");
+    }
+
+    #[test]
+    fn organic_hash_covers_floor_repertoire_variants() {
+        let mut f = Fix::new();
+        f.life.set_speech_mode(SpeechMode::Organic);
+        f.say("Hello", Volume::Say, None);
+        let h0 = f.life.hash();
+        assert_eq!(h0, f.life.hash(), "stable");
+        // The repertoire.
+        f.life.chat.repertoires.entry(3).or_default().ask(1, 5, 0);
+        let h1 = f.life.hash();
+        assert_ne!(h0, h1, "repertoire");
+        // The variants.
+        f.life.chat.variants.expose(PersonId(2), gv(1), true);
+        let h2 = f.life.hash();
+        assert_ne!(h1, h2, "variants");
+        // The floor.
+        let at = |i: u32, x: i32| Stand { who: PersonId(i), place: None, tile: Pos::new(x, 0) };
+        let yard = [at(0, 0), at(1, 1), at(2, 2)];
+        f.life.chat.floor_mut().note_turn(9, &yard[0], None, &[PersonId(1), PersonId(2)], &yard, 2, f.sim.now());
+        assert_ne!(h2, f.life.hash(), "floor");
+        // Old mode hashes none of it.
+        let mut old = Fix::new();
+        old.say("Hello", Volume::Say, None);
+        let o0 = old.life.hash();
+        old.life.chat.variants.expose(PersonId(2), gv(1), true);
+        old.life.chat.repertoires.entry(3).or_default().ask(1, 5, 0);
+        assert_eq!(o0, old.life.hash());
+    }
+
+    // --- Packet U10: a greeting said to the air is answered by those it reaches, each deciding alone ---
+
+    /// Lets the town run until `n` or more residents stand within the floor's reach of one another in
+    /// one place, and puts the visitor on that spot. Returns the residents near, nearest first.
+    fn crowd_at(f: &mut Fix, n: usize, idle: bool) -> Vec<PersonId> {
+        for _ in 0..(3 * 24 * 60) {
+            f.sim.advance(60);
+            let stands = resident_stands(&f.sim);
+            let awake = |p: PersonId| {
+                let a = f.sim.bodies()[p.index()].activity;
+                a != world::Activity::Sleep && !(idle && a == world::Activity::Work)
+            };
+            for a in &stands {
+                let near: Vec<&Stand> = stands.iter().filter(|b| b.who != a.who && b.place == a.place && crate::floor::close(a, b) && awake(b.who)).collect();
+                if awake(a.who) && near.len() + 1 >= n {
+                    f.life.set_visitors(vec![Stand { who: f.visitor, place: a.place, tile: a.tile }], 0);
+                    let mut who: Vec<PersonId> = near.iter().map(|b| b.who).collect();
+                    who.push(a.who);
+                    return who;
+                }
+            }
+        }
+        panic!("no crowd of {n} in three days");
+    }
+
+    fn answers(f: &mut Fix, text: &str) -> Vec<Spoken> {
+        f.life.set_speech_mode(SpeechMode::Organic);
+        f.say(text, Volume::Say, None);
+        f.wait(40).into_iter().filter(|s| s.utter.to == Some(f.visitor)).collect()
+    }
+
+    #[test]
+    fn a_keeper_at_the_counter_answers_a_greeting_alone() {
+        let mut f = Fix::new();
+        f.life.set_speech_mode(SpeechMode::Organic);
+        // A second resident beside the keeper, idle, does not join in.
+        let said = answers(&mut f, "Hello");
+        assert_eq!(said.len(), 1, "{said:?}");
+        assert_eq!(said[0].utter.speaker, f.host);
+        assert_eq!(said[0].plan.utt.act, Act::Greet);
+    }
+
+    #[test]
+    fn in_a_crowd_at_most_two_answer_a_greeting_and_the_same_seed_gives_the_same_lines() {
+        let run = |seed: u64| {
+            let mut f = Fix::seeded(seed);
+            f.life.set_speech_mode(SpeechMode::Organic);
+            let crowd = crowd_at(&mut f, 4, false);
+            let said = answers(&mut f, "Good day");
+            (crowd.len(), said.iter().map(|s| (s.utter.speaker, s.utter.text.clone())).collect::<Vec<_>>())
+        };
+        let mut most = 0;
+        for seed in 1..=8 {
+            let (n, a) = run(seed);
+            assert!(n >= 4);
+            assert!(a.len() <= 2, "seed {seed}: {a:?}");
+            assert_eq!(run(seed).1, a, "seed {seed}: the same seed, the same lines");
+            most = most.max(a.len());
+        }
+        assert!(most >= 1, "in no crowd did anyone answer");
+    }
+
+    #[test]
+    fn far_people_stay_silent_to_a_greeting() {
+        let mut f = Fix::new();
+        f.life.set_speech_mode(SpeechMode::Organic);
+        let at = f.host_stand();
+        f.life.set_visitors(vec![Stand { who: f.visitor, place: at.place, tile: Pos::new(at.tile.x + 9, at.tile.y) }], 0);
+        f.say("Hello", Volume::Say, None);
+        assert!(f.wait(30).iter().all(|s| s.utter.to != Some(f.visitor)));
+    }
+
+    #[test]
+    fn someone_in_a_group_may_ask_whether_they_are_the_one_looked_for() {
+        let mut asked = false;
+        for seed in 1..=12u64 {
+            let mut f = Fix::seeded(seed);
+            f.life.set_speech_mode(SpeechMode::Organic);
+            let crowd = crowd_at(&mut f, 3, true);
+            // The three nearest form a group among themselves; the visitor stands outside it.
+            let stands = resident_stands(&f.sim);
+            let mine: Vec<Stand> = crowd.iter().take(3).map(|p| stands[p.index()]).collect();
+            let now = f.sim.now();
+            let hearers = [mine[1].who, mine[2].who];
+            f.life.chat.floor_mut().note_turn(1, &mine[0], Some(mine[1].who), &hearers, &mine, 2, now);
+            f.life.chat.floor_mut().note_turn(2, &mine[1], Some(mine[2].who), &[mine[0].who, mine[2].who], &mine, 2, now);
+            f.life.set_known_names(Vec::new());
+            assert!(f.life.chat.floor.group_of(mine[2].who).is_some());
+            for k in 0..6 {
+                f.life.set_visitors(vec![Stand { who: f.visitor, place: mine[0].place, tile: mine[0].tile }], 0);
+                f.say(&format!("Hello{}", ".".repeat(k)), Volume::Say, None);
+                for s in f.wait(30) {
+                    if s.utter.to == Some(f.visitor) && s.utter.text.to_lowercase().contains("looking for me") {
+                        assert_eq!(s.plan.utt.act, Act::Clarify);
+                        asked = true;
+                    }
+                }
+            }
+            if asked {
+                break;
+            }
+        }
+        assert!(asked, "no one asked 'Are you looking for me?'");
+    }
+
+    #[test]
+    fn a_whisper_to_someone_is_heard_by_no_one_else() {
+        let (mut f, [near, ..]) = organic_yard();
+        let addressee = near;
+        // A third body stands beside the speaker.
+        let base = f.visitor.0;
+        f.life.set_visitors(vec![
+            Stand { who: PersonId(base), place: None, tile: Pos::new(-900, -900) },
+            Stand { who: PersonId(base + 1), place: None, tile: Pos::new(-899, -900) },
+            Stand { who: PersonId(base + 2), place: None, tile: Pos::new(-900, -899) },
+        ], 0);
+        let d = f.say("psst", Volume::Whisper, Some(PersonId(base + 1)));
+        let _ = addressee;
+        assert!(d.iter().any(|d| d.listener == PersonId(base + 1) && d.reach != Reach::OutOfRange));
+        assert!(d.iter().filter(|d| d.listener != PersonId(base + 1)).all(|d| d.reach == Reach::OutOfRange), "{d:?}");
+    }
+
+    #[test]
+    fn residents_name_only_the_people_the_player_knows() {
+        let mut f = Fix::new();
+        f.life.set_speech_mode(SpeechMode::Organic);
+        f.life.set_known_names(Vec::new());
+        for _ in 0..(3 * 60) {
+            f.wait(60);
+        }
+        let people: Vec<String> = f.sim.world().people.iter().flat_map(|p| p.name.split_whitespace().map(str::to_string).collect::<Vec<_>>()).collect();
+        for e in f.life.chat().emissions() {
+            for w in e.surface.split(|c: char| !c.is_alphabetic()) {
+                assert!(!people.iter().any(|n| n == w) || e.speaker == f.visitor, "{:?} names {w}", e.surface);
+            }
+        }
     }
 }

@@ -16,7 +16,9 @@ pwsh -NoProfile -File scripts/probe.ps1 -Start -NoWindow -GameArgs "--scenario r
 
 By hand, the same game is `uknown.exe --probe-port N` (default port in the script: 47110). The server listens on `127.0.0.1:N` only.
 
-Game options pass through `-GameArgs`: `--living on`, `--scenario road`, `--research`, `--affect on`, `--will net`, `--learn bandit`, `--seed N`, `--probe-log PATH`.
+Game options pass through `-GameArgs`: `--living on|off`, `--scenario road`, `--research`, `--speech old|organic`, `--affect on`, `--will net`, `--learn bandit`, `--seed N`, `--probe-log PATH`.
+
+The player's defaults are organic speech and the living world on. A flagless game therefore runs the typed chat (`key T` opens the box, `type` writes into it). `--speech old --living off` gives the old game, and `--demo` keeps the old speech with the living world off, as before.
 
 ## Client
 
@@ -59,7 +61,7 @@ Each command opens its own connection, so a crashed exchange never blocks the ne
 | `act` | Acts on what is in front of the player (the game's `E`). | `act ok` |
 | `close` | Presses Escape until the world has the keys again (at most 4 presses). Use it when `act` opened a talk menu and commands answer `err busy`. | `closed focus=world` |
 | `examine` | Lists everything on the tables, counters and shelves within four tiles in front (and within one tile) (needs `--living on`); never the hidden owner. | `examined text="On the table: bowl x2, notebook."` |
-| `key NAME [frames=N]` | Presses a game key (`Up`, `Down`, `Z`, `X`, `Tab` …) for N frames. | `key Z ok` |
+| `key NAME [frames=N]` | Presses a game key (`Up`, `Down`, `Z`, `X`, `Tab` …) for N frames. With the living world on (the default), `key T` opens the box to type in (`focus part=line`), `Z` sends and closes it, `X` cancels it. | `key Z ok` |
 | `type TEXT` | Types text into the open composer, as a keyboard would. | `type ok` |
 | `say TEXT` | Types the text into the chat line and sends it. A line starting with `/` goes through the same parser as the typed line, so `/to NAME`, `/w NAME`, `/c` and `/s` work; an unknown command or a name nobody near answers to gives `err ...` and sends nothing. Returns at once; the reply comes later (use `wait reply`). | `said text="How much is it?"` |
 | `call TEXT` | Calls out to the room (the louder form of `say`). | `line player "Hello!"` |
@@ -67,6 +69,7 @@ Each command opens its own connection, so a crashed exchange never blocks the ne
 | `wait minutes=N` / `wait frames=N` / `wait reply secs=N` | Advances game time by N minutes or frames, or until a new line from someone else arrives or N game seconds pass. | `line t=12:03 who="a broad middle-aged balding stranger in orange" text="Good day." src=heard`, or `timeout secs=10` |
 | `step frames=N` | Runs N frames of the game loop. | `time ...` |
 | `research id=N` | Reports research item N as the research panel shows it. Needs `--research`. | `card ...` |
+| `speech [n=N]` | Lists the last N (default 10, at most 256) organic records the player perceived, as the `speech` lines of `state` (see above). Needs organic speech (the default outside `--demo`); `err` with `--speech old`. | `speech id=14 at=08:02 from="You" to=open volume=say text="Good day"` |
 | `shot PATH` | Writes a picture of the screen to PATH (a last resort). | `shot "D:\Temp\x.bmp"` |
 | `quit` | Ends the game. | `end` |
 
@@ -87,6 +90,12 @@ The examples in the table are illustrative; the field names of a response are th
 - `toast text="..."` - a message on screen, if any.
 - `card title=".." offers=".." text=".."` - the card of what is in the ring.
 - `input text="How much" cursor=8` - the free line, if it is on.
+- With organic speech only (the default outside `--demo`; `--speech old` prints none of these):
+  - `speech id=N at=HH:MM from="..." to=ADDR volume=say text="..."` - the last 12 organic records the player perceived, oldest first. `id` is the record's speech id (the same number the research view gives). `from` is the speaker as the player took them to be: `You` for the player's own line, a name the player knows, the description of someone seen, or `someone unseen`. `to` is `me`, `other`, `open` or `unknown`: for a heard line, whom the player took it to be for; for the player's own line, whom it was sent to (`other` for a person, `open` otherwise). `volume` is `whisper`, `say` or `call`. `text` is the words the player perceived, with `...` for each lost word; the player's own line is the words as sent.
+  - `bubble id=N over="..." kind=text|marker|whisper` - each bubble standing over a head: `text` shows words, `marker` shows only that someone is talking, `whisper` is a quiet line. `over` is the perceived speaker, as in `speech`.
+  - With `--research` as well, every record in the game, whether or not the player perceived it, and every delivery: `emit id=N speaker=PERSON target=... place=X,Y text="..."` (the original words, as said) and `delivery id=N listener=PERSON clarity=K`. These two kinds never appear without `--research`.
+
+The player view never prints the original words of a line the player did not perceive, nor a person's internal id; the research view is labelled by its `emit` and `delivery` lines.
 
 Every line of `state` is one `key k=v` group; the values in quotes may contain spaces.
 
@@ -119,7 +128,7 @@ say I will buy a loaf of bread.
 state
 ```
 
-Then run `pwsh -NoProfile -File scripts/probe.ps1 -Start -NoWindow -GameArgs "--seed 1 --living on" -File D:\Temp\inn.txt -Stop`.
+Then run `pwsh -NoProfile -File scripts/probe.ps1 -Start -NoWindow -GameArgs "--seed 1 --living on --speech old" -File D:\Temp\inn.txt -Stop`. The checks below were written for the old speech, so the run names it; the player's default would give organic speech.
 
 What to check: after `goto inn` the `player` line says `at=inn`; the reply to the greeting is a `line` naming the person who answers; the price answer is in a `line`; after the purchase `player` shows bread in `held` and fewer coins, and a `line` says the sale went through. If it did not go through, the reply says why. Buying goes through the chat: the game has no separate buy command.
 

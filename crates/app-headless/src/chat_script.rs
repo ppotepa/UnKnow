@@ -383,7 +383,7 @@ mod tests {
     #[test]
     fn a_line_on_the_second_day_gets_a_reply() {
         let params = world::Params { seed: 1, ..world::Params::default() };
-        let opts = Options { will: "rules".into(), learn: "off".into(), affect: false, living: true, group: false, culture: false, visitor: true };
+        let opts = Options { will: "rules".into(), learn: "off".into(), affect: false, living: true, group: false, culture: false, visitor: true, speech: false };
         let mut s = Session::new(&params, &opts, false).unwrap();
         let stage = s.stage.as_ref().unwrap();
         let (names, base) = (stage.names().to_vec(), stage.day_start);

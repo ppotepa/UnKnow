@@ -126,3 +126,11 @@ Replaced, 960x540: game-board, game-book-people, game-ring-offers, game-talk, ga
 Replaced, 640x480: game-board, game-book, game-book-self, game-book-requests, game-book-journal, game-book-people, game-ring-offers, game-street, game-talk, game-talk-ask, game-talk-how, game-talk-reply, game-town-evening, game-winter-pack.
 
 No fix 5 or store-card difference showed in these pictures. No picture was left out.
+
+## Re-recorded for the chat dock (2026-12-14, packet U1 of the organic speech plan)
+
+Owner decision: the chat moves out of the side into a dock along the foot of the window (15 % of its height, the full width, `pane::layout::DOCKED`), and the line to type in is a box that appears only while typing (T opens it, Enter sends and closes it, Esc drops the draft). The world is now the upper 85 % and the side the same height beside it, so every picture changed.
+
+Replaced: all 20 pictures in `split-960x540/` and all 20 in `split-640x480/`. Looked at, with the ui-review checklist, at both sizes: the street, the talk (its composer is laid over the foot of the side while a talk is open), the board and the trade window, the register and its ending (the register's tall panel is drawn over the dock at the smallest size, and the key strip stands at the foot of that area), the book pages. Nothing cut off, the dock legible, the world not covered, the box visible while typing.
+
+**Digests: all 21 rows `same`** (`check.ps1`), and the golden hashes of the workspace tests are unchanged: the layout decides nothing the town does.

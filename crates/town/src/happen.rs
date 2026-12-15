@@ -28,11 +28,13 @@ impl Life {
     pub fn happening(&mut self, t: &Timed, event: Option<EventId>, cx: &mut Ctx) -> Step {
         self.note_day(cx.sim, t.what);
         let mut speaker = None;
-        if let Happening::Talk { a, b, heated } = t.what {
+        // In organic speech the legacy talk is silent and passes nothing on.
+        let talk = !self.organic_speech();
+        if let (Happening::Talk { a, b, heated }, true) = (t.what, talk) {
             self.culture_talk(a, b, heated, cx.sim.now().day() as u32);
         }
         let told = match t.what {
-            Happening::Talk { a, b, heated: false } => {
+            Happening::Talk { a, b, heated: false } if talk => {
                 let ab = self.tellable(a, b, cx);
                 let ba = self.tellable(b, a, cx);
                 let choice = match (ab, ba) {

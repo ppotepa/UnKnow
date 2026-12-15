@@ -97,7 +97,24 @@ impl Origins {
         })
     }
 
-    fn hash_into(&self, h: &mut Hash64) {
+    /// Partial credit: nothing attributed to the same person or observation
+    /// as what is known, but one side's root is unknown, so independence is
+    /// neither shown nor refuted. Only the incoming side's unknown root can
+    /// earn it, and only while the known side holds no unknown root yet.
+    pub(super) fn adds_possible(&self, known: &Self, role: Role) -> bool {
+        let bit = role_bit(role);
+        if (self.overflow | known.overflow) & bit != 0 { return false; }
+        let carried = |&(_, mask): &&(Origin, u8)| mask & bit != 0;
+        let seen = known.roots.iter().filter(carried);
+        if seen.clone().count() >= MAX_ORIGINS || seen.clone().any(|(o, _)| *o == Origin::Unattributed) {
+            return false;
+        }
+        let mine = || self.roots.iter().filter(carried);
+        mine().any(|(o, _)| *o == Origin::Unattributed)
+            && !mine().any(|(root, _)| *root != Origin::Unattributed && seen.clone().any(|(old, _)| old.overlaps(*root)))
+    }
+
+    pub(super) fn hash_into(&self, h: &mut Hash64) {
         h.u8(self.overflow).u32(self.roots.len() as u32);
         for &(origin, roles) in &self.roots {
             origin.hash_into(h);

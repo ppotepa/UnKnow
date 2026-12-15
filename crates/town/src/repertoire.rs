@@ -1,0 +1,340 @@
+//! What a resident has picked up of the language (organic speech, packet V1).
+//!
+//! A start vocabulary is chosen once for each person (`speech::start_vocab`). What a resident learns
+//! afterwards lives here, in two steps that never merge:
+//!
+//! * a word becomes **receptive** (understood) after it was heard in a sentence that was understood;
+//! * a word becomes **productive** (said) only after it was heard used and then met with its referent
+//!   in front of the resident: a sale of the item, or being shown it. A word never heard is not taught
+//!   by seeing the thing, and a word heard many times is never said until it is grounded.
+//!
+//! A resident that hears a word it does not know asks for it once ("What is a zorbleberry?") for each
+//! speaker and each day. A small working context keeps what is being spoken of, with how far each
+//! referent is grounded: mentioned, identified (met in front of the resident), confirmed (settled by
+//! a deal). Every list is bounded. Nothing here draws a random number or reads a clock.
+
+use std::collections::BTreeMap;
+
+use kernel::Hash64;
+use lingua::english::Concept;
+
+/// How many words a resident can acquire in each of the two lists.
+pub const MAX_ACQUIRED: usize = 48;
+/// How many questions about words are remembered (those of the current day only).
+pub const MAX_ASKED: usize = 24;
+/// How many referents the working context keeps.
+pub const MAX_CONTEXT: usize = 8;
+
+/// How far a referent is grounded, in order.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum Grounding {
+    /// Spoken of in a line that was understood.
+    Mentioned,
+    /// Met in front of the resident: shown, handed over, seen at a sale.
+    Identified,
+    /// Settled by a deal both sides took part in.
+    Confirmed,
+}
+
+/// What a hearing or a meeting changed in a vocabulary.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Gain {
+    None,
+    /// The word is now understood.
+    Receptive,
+    /// The word is now said (and understood).
+    Productive,
+}
+
+/// One thing in the working context.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Spoken {
+    pub concept: Concept,
+    pub referent: Option<u32>,
+    pub state: Grounding,
+}
+
+/// One question about a word that was asked.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct Asked {
+    speaker: u32,
+    word: u64,
+    day: u32,
+}
+
+/// The repertoire of one resident.
+#[derive(Clone, Default, Debug, PartialEq, Eq)]
+pub struct Repertoire {
+    receptive: Vec<Concept>,
+    productive: Vec<Concept>,
+    asked: Vec<Asked>,
+    context: Vec<Spoken>,
+}
+
+/// A fixed key for a word or a question: FNV-1a over its lower-case letters.
+pub fn word_key(text: &str) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in text.bytes().map(|b| b.to_ascii_lowercase()) {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
+}
+
+impl Repertoire {
+    pub fn new() -> Repertoire {
+        Repertoire::default()
+    }
+
+    /// Words understood since the start, in order of the concept.
+    pub fn receptive(&self) -> &[Concept] {
+        &self.receptive
+    }
+
+    /// Words said since the start, in order of the concept.
+    pub fn productive(&self) -> &[Concept] {
+        &self.productive
+    }
+
+    fn add(list: &mut Vec<Concept>, c: Concept) -> bool {
+        match list.binary_search(&c) {
+            Ok(_) => false,
+            Err(_) if list.len() >= MAX_ACQUIRED => false,
+            Err(at) => {
+                list.insert(at, c);
+                true
+            }
+        }
+    }
+
+    /// The word was heard in a sentence that was understood. `base_known` is whether the start
+    /// vocabulary already understood it.
+    pub fn understood(&mut self, c: Concept, base_known: bool) -> Gain {
+        if base_known || self.receptive.binary_search(&c).is_ok() {
+            return Gain::None;
+        }
+        if Repertoire::add(&mut self.receptive, c) {
+            Gain::Receptive
+        } else {
+            Gain::None
+        }
+    }
+
+    /// The resident met the referent of a word. The word is said from now on only if it had been
+    /// heard before (`base_known`, or understood here): seeing a thing never teaches its name.
+    pub fn grounded(&mut self, c: Concept, base_known: bool, base_says: bool) -> Gain {
+        let heard = base_known || self.receptive.binary_search(&c).is_ok();
+        if !heard || base_says || self.productive.binary_search(&c).is_ok() {
+            return Gain::None;
+        }
+        if Repertoire::add(&mut self.productive, c) {
+            Gain::Productive
+        } else {
+            Gain::None
+        }
+    }
+
+    /// The word is understood here or in the start vocabulary.
+    pub fn knows(&self, c: Concept, base_known: bool) -> bool {
+        base_known || self.receptive.binary_search(&c).is_ok() || self.productive.binary_search(&c).is_ok()
+    }
+
+    /// The word may be said here or in the start vocabulary.
+    pub fn says(&self, c: Concept, base_says: bool) -> bool {
+        base_says || self.productive.binary_search(&c).is_ok()
+    }
+
+    /// Whether `speaker` may be asked about `word` (see `word_key`) on `day`: once for each word,
+    /// speaker and day. Nothing is recorded.
+    pub fn may_ask(&self, speaker: u32, word: u64, day: u32) -> bool {
+        !self.asked.iter().any(|a| a.speaker == speaker && a.word == word && a.day == day)
+    }
+
+    /// Asks, when allowed, and remembers it. Questions of earlier days are forgotten.
+    pub fn ask(&mut self, speaker: u32, word: u64, day: u32) -> bool {
+        self.asked.retain(|a| a.day == day);
+        if !self.may_ask(speaker, word, day) {
+            return false;
+        }
+        if self.asked.len() >= MAX_ASKED {
+            self.asked.remove(0);
+        }
+        self.asked.push(Asked { speaker, word, day });
+        true
+    }
+
+    fn touch(&mut self, concept: Concept, referent: Option<u32>, state: Grounding) -> Grounding {
+        let at = self.context.iter().position(|s| s.concept == concept && (referent.is_none() || s.referent == referent));
+        match at {
+            Some(i) => {
+                let s = &mut self.context[i];
+                if state > s.state {
+                    s.state = state;
+                }
+                if s.referent.is_none() {
+                    s.referent = referent;
+                }
+                // the newest comes last
+                let s = self.context.remove(i);
+                self.context.push(s);
+                s.state
+            }
+            None => {
+                if self.context.len() >= MAX_CONTEXT {
+                    self.context.remove(0);
+                }
+                self.context.push(Spoken { concept, referent, state });
+                state
+            }
+        }
+    }
+
+    /// Something was spoken of in an understood line.
+    pub fn mention(&mut self, concept: Concept, referent: Option<u32>) -> Grounding {
+        self.touch(concept, referent, Grounding::Mentioned)
+    }
+
+    /// Something was met in front of the resident.
+    pub fn identify(&mut self, concept: Concept, referent: Option<u32>) -> Grounding {
+        self.touch(concept, referent, Grounding::Identified)
+    }
+
+    /// Something was settled by a deal.
+    pub fn confirm(&mut self, concept: Concept, referent: Option<u32>) -> Grounding {
+        self.touch(concept, referent, Grounding::Confirmed)
+    }
+
+    /// How far a concept is grounded in the working context, when it is there.
+    pub fn state_of(&self, concept: Concept) -> Option<Grounding> {
+        self.context.iter().rev().find(|s| s.concept == concept).map(|s| s.state)
+    }
+
+    /// The working context, oldest first.
+    pub fn context(&self) -> &[Spoken] {
+        &self.context
+    }
+
+    fn hash_into(&self, h: &mut Hash64) {
+        h.u64(self.receptive.len() as u64);
+        for c in &self.receptive {
+            h.u16(*c as u16);
+        }
+        h.u64(self.productive.len() as u64);
+        for c in &self.productive {
+            h.u16(*c as u16);
+        }
+        h.u64(self.asked.len() as u64);
+        for a in &self.asked {
+            h.u32(a.speaker).u64(a.word).u32(a.day);
+        }
+        h.u64(self.context.len() as u64);
+        for s in &self.context {
+            h.u16(s.concept as u16).u32(s.referent.map_or(0, |r| r + 1)).u8(s.state as u8);
+        }
+    }
+}
+
+/// Feeds every repertoire into a hash. An empty map (the old mode) feeds nothing.
+pub fn hash_all(all: &BTreeMap<u32, Repertoire>, h: &mut Hash64) {
+    for (who, r) in all {
+        h.u32(*who);
+        r.hash_into(h);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use Concept::*;
+
+    #[test]
+    fn t41_word_becomes_productive_only_after_grounding() {
+        let mut r = Repertoire::new();
+        // met before ever heard: the thing does not teach its name
+        assert_eq!(r.grounded(Salt, false, false), Gain::None);
+        assert!(!r.knows(Salt, false) && !r.says(Salt, false));
+        // heard in an understood sentence, many times: understood, never said
+        assert_eq!(r.understood(Salt, false), Gain::Receptive);
+        for _ in 0..10 {
+            assert_eq!(r.understood(Salt, false), Gain::None);
+        }
+        assert!(r.knows(Salt, false) && !r.says(Salt, false));
+        // met with its referent after it was heard: said from now on
+        assert_eq!(r.grounded(Salt, false, false), Gain::Productive);
+        assert!(r.says(Salt, false));
+        assert_eq!(r.grounded(Salt, false, false), Gain::None);
+        // a word of the start vocabulary that was understood but not said is grounded the same way
+        assert_eq!(r.grounded(Rope, true, false), Gain::Productive);
+        // a word already said stays as it is
+        assert_eq!(r.grounded(Egg, true, true), Gain::None);
+    }
+
+    #[test]
+    fn acquired_lists_are_bounded() {
+        let mut r = Repertoire::new();
+        for c in Concept::ALL {
+            r.understood(c, false);
+        }
+        assert_eq!(r.receptive().len(), MAX_ACQUIRED);
+        for c in Concept::ALL {
+            r.grounded(c, false, false);
+        }
+        assert!(r.productive().len() <= MAX_ACQUIRED);
+        assert!(r.productive().iter().all(|c| r.receptive().contains(c)));
+    }
+
+    #[test]
+    fn unknown_word_repair_once_per_speaker_per_day() {
+        let mut r = Repertoire::new();
+        let w = word_key("What is a zorbleberry?");
+        assert!(r.ask(1, w, 5));
+        assert!(!r.ask(1, w, 5), "the same speaker, the same word, the same day");
+        assert!(r.ask(2, w, 5), "another speaker");
+        assert!(r.ask(1, word_key("What is a quixel?"), 5), "another word");
+        assert!(r.ask(1, w, 6), "the next day");
+        assert!(r.may_ask(1, w, 6) == false && r.may_ask(1, w, 7));
+        for i in 0..100 {
+            r.ask(i, i.into(), 7);
+        }
+        assert!(r.asked.len() <= MAX_ASKED);
+    }
+
+    #[test]
+    fn grounding_states_advance() {
+        let mut r = Repertoire::new();
+        assert_eq!(r.state_of(Bread), None);
+        assert_eq!(r.mention(Bread, Some(7)), Grounding::Mentioned);
+        assert_eq!(r.identify(Bread, Some(7)), Grounding::Identified);
+        // never goes back
+        assert_eq!(r.mention(Bread, Some(7)), Grounding::Identified);
+        assert_eq!(r.confirm(Bread, None), Grounding::Confirmed);
+        assert_eq!(r.mention(Bread, None), Grounding::Confirmed);
+        assert_eq!(r.state_of(Bread), Some(Grounding::Confirmed));
+        assert_eq!(r.context().len(), 1);
+        // another referent of the same word is another entry; the context is bounded
+        assert_eq!(r.mention(Bread, Some(9)), Grounding::Mentioned);
+        for c in [Axe, Saw, Hammer, Tool, Wood, Plank, Tree, Forest, Road] {
+            r.mention(c, None);
+        }
+        assert_eq!(r.context().len(), MAX_CONTEXT);
+        assert_eq!(r.state_of(Bread), None, "the oldest was dropped");
+    }
+
+    #[test]
+    fn the_same_history_hashes_the_same_and_an_empty_map_hashes_nothing() {
+        let build = || {
+            let mut r = Repertoire::new();
+            r.understood(Salt, false);
+            r.ask(3, word_key("a"), 1);
+            r.identify(Salt, Some(2));
+            r
+        };
+        let (mut a, mut b) = (Hash64::new(), Hash64::new());
+        hash_all(&BTreeMap::from([(1, build())]), &mut a);
+        hash_all(&BTreeMap::from([(1, build())]), &mut b);
+        assert_eq!(a.finish(), b.finish());
+        let (mut e, mut z) = (Hash64::new(), Hash64::new());
+        hash_all(&BTreeMap::new(), &mut e);
+        assert_eq!(e.finish(), z.finish());
+    }
+}

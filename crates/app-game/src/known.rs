@@ -191,6 +191,7 @@ impl Game {
     /// Learns faces within reach and trades seen at work. Speech and notices
     /// supply their own named references when heard or read.
     pub(crate) fn refresh_known(&mut self) {
+        self.sync_known();
         if !self.observing { return; }
         let day = self.sim.now().day() as u32;
         let here = self.player_tile();

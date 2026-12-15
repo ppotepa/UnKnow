@@ -155,7 +155,7 @@ mod tests {
     /// A new game with the side shown, cut by the default table.
     fn split() -> Game {
         let mut g = Game::new(&Params::default(), 32);
-        g.screen = Screen::from_table(pane::layout::DEFAULT).unwrap();
+        g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
         g
     }
 
@@ -176,7 +176,7 @@ mod tests {
     fn w_a_s_d_walk_the_same_at_two_frame_sizes_and_keep_the_world_its_keys() {
         for letter in [Key::WalkRight, Key::WalkLeft, Key::WalkUp, Key::WalkDown] {
             let (mut a, mut b) = (split(), split());
-            b.screen = Screen::from_table_at(pane::layout::DEFAULT, 640, 480).unwrap();
+            b.screen = Screen::from_table_at(crate::screen::TABLE, 640, 480).unwrap();
             hold(&mut a, letter, 20);
             hold(&mut b, letter, 20);
             assert_eq!((a.x, a.y), (b.x, b.y), "{letter:?}");
@@ -332,7 +332,7 @@ mod tests {
             let o = crate::parse_options(&args);
             let digest = |s: Screen| crate::try_play_in(&o, s).expect("scripted play").winter_summary();
             let left = digest(Screen::from_table_at("root = row side:40 world:60", 640, 480).unwrap());
-            assert_eq!(digest(Screen::from_table_at(pane::layout::DEFAULT, 960, 540).unwrap()), left, "{script}");
+            assert_eq!(digest(Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap()), left, "{script}");
         }
     }
 }

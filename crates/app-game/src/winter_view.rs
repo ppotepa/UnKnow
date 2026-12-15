@@ -23,6 +23,20 @@ pub(crate) struct Spot {
 }
 
 /// The register centred in the world `v`, as wide as it fits.
+/// The area the register is centred in: the world, and the chat's dock under it, over which
+/// the register is drawn again after the side (side/mod.rs) so that its tall panel fits the
+/// smallest frame.
+pub(crate) fn area(g: &Game) -> pane::Rect {
+    let v = g.screen.world;
+    pane::Rect::new(v.x, v.y, v.w, v.h + g.screen.dock.map_or(0, |d| d.h))
+}
+
+/// Where the key strip stands: at the foot of `area` while the register is open (its panel is
+/// as tall as the smallest frame's world), else at the foot of the world.
+pub(crate) fn strip_area(g: &Game) -> pane::Rect {
+    if g.winter_cursor().is_some() && crate::windows::kind(g).is_none() { area(g) } else { g.screen.world }
+}
+
 pub(crate) fn spot(v: pane::Rect) -> Spot {
     let w = WIDTH.min(v.w - 8);
     let (top, h) = PANEL;
@@ -55,7 +69,7 @@ fn bowl(c: &mut Canvas, x: i32, y: i32, s: i32) {
 
 pub(crate) fn row(g: &Game, x: i32, y: i32) -> Option<usize> {
     let w = g.winter.as_ref()?;
-    let s = spot(g.screen.world);
+    let s = spot(area(g));
     let top = s.y + if w.clock.phase() == Phase::Open { TOP } else { END_ROW };
     if y < top || !(s.x + 16..s.x + s.w - 16).contains(&x) { return None; }
     let i = ((y - top) / ROW) as usize;
@@ -106,7 +120,7 @@ pub(crate) fn draw(c: &mut Canvas, g: &Game) {
     let phase = w.clock.phase();
     let open = phase == Phase::Open;
     let rows = g.winter_rows();
-    let s = spot(g.screen.world);
+    let s = spot(area(g));
     let (x0, y0) = (s.x, s.y);
     ui::panel(c, x0, y0 + PANEL.0, s.w, PANEL.1);
     let top = if open {

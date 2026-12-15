@@ -76,6 +76,9 @@ pub enum Key {
     Delete,
     Home,
     End,
+    /// PageUp and PageDown: the chat stream moves back or forward by a page.
+    PageUp,
+    PageDown,
 }
 
 impl Key {

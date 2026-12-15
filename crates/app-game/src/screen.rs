@@ -5,22 +5,28 @@
 
 use pane::Rect;
 
-/// The frame and the two regions cut from it.
+/// The game's layout table: the world and the side above, the chat in a dock along the
+/// foot of the window, 15 % of its height and its full width (owner decision 2026-12-14).
+pub(crate) const TABLE: &str = pane::layout::DOCKED;
+
+/// The frame and the regions cut from it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Screen {
     pub frame: Rect,
     pub world: Rect,
     pub side: Rect,
+    /// The chat's dock, when the table has one: where the chat lines are read.
+    pub dock: Option<Rect>,
     /// The layout table the rectangles were solved from. The side solves it again for
     /// its own widgets.
     pub table: &'static str,
 }
 
 impl Screen {
-    /// The default table (`pane::layout::DEFAULT`) at the platform's default frame size. A
+    /// The default table (`TABLE`) at the platform's default frame size. A
     /// starting value; the frame loop and the shots solve the screen at their frame's size.
     pub fn split() -> Screen {
-        Screen::from_table_at(pane::layout::DEFAULT, platform::DEFAULT_W as i32, platform::DEFAULT_H as i32)
+        Screen::from_table_at(TABLE, platform::DEFAULT_W as i32, platform::DEFAULT_H as i32)
             .expect("the default table places the world and the side")
     }
 
@@ -43,7 +49,8 @@ impl Screen {
         if side.w <= 0 || side.h <= 0 {
             return Err("the side has no size".to_string());
         }
-        Ok(Screen { frame, world, side, table })
+        let dock = pane::layout::find(&placed, "dock").map(|p| p.rect).filter(|r| r.w > 0 && r.h > 0);
+        Ok(Screen { frame, world, side, dock, table })
     }
 
     /// The same table solved again for a frame of `w` by `h`; the default table if this
@@ -53,7 +60,7 @@ impl Screen {
             return self;
         }
         Screen::from_table_at(self.table, w, h)
-            .or_else(|_| Screen::from_table_at(pane::layout::DEFAULT, w, h))
+            .or_else(|_| Screen::from_table_at(TABLE, w, h))
             .unwrap_or(self)
     }
 }
@@ -63,6 +70,17 @@ impl Screen {
 pub(crate) fn solve(table: &str, frame: Rect) -> Result<Vec<pane::layout::Placed>, String> {
     let root = pane::layout::parse(table)?;
     Ok(pane::layout::solve(&root, frame, 0))
+}
+
+/// The chat's box while the player types, as a share of the frame's height (owner request,
+/// chat plan U6). It grows upward from the dock over the foot of the world and the side.
+pub(crate) const OPEN_PERCENT: i32 = 35;
+
+/// The rectangle the open chat fills: the foot `OPEN_PERCENT` of the frame, the full width.
+/// Draw-only: the table's dock (`Screen::dock`) and the simulation are not changed by it.
+pub(crate) fn open_chat(frame: Rect) -> Rect {
+    let h = frame.h * OPEN_PERCENT / 100;
+    Rect::new(frame.x, frame.y + frame.h - h, frame.w, h)
 }
 
 /// A rectangle as the drawing code passes it: (x, y, w, h).
@@ -91,12 +109,37 @@ mod tests {
 
     #[test]
     fn the_screen_is_solved_again_at_another_size_and_keeps_its_choice() {
-        let split = Screen::from_table_at(pane::layout::DEFAULT, 640, 480).unwrap();
+        let split = Screen::from_table_at(TABLE, 640, 480).unwrap();
         for (w, h) in [(640, 480), (960, 540), (1280, 720), (1920, 1080), (1366, 768)] {
             let s = split.at(w, h);
-            assert_eq!(s, Screen::from_table_at(pane::layout::DEFAULT, w, h).unwrap());
+            assert_eq!(s, Screen::from_table_at(TABLE, w, h).unwrap());
             assert!((s.world.w - w * 60 / 100).abs() <= 1, "{w}: world {}", s.world.w);
-            assert_eq!((s.world.h, s.side.x + s.side.w, s.side.h), (h, w, h));
+            let dock = s.dock.expect("the table has a dock");
+            assert_eq!((s.world.h, s.side.x + s.side.w, s.side.h), (h - dock.h, w, h - dock.h));
+            // The dock: 15 % of the height (within a pixel), the full width, along the foot.
+            assert!((dock.h - h * 15 / 100).abs() <= 1, "{h}: dock {}", dock.h);
+            assert_eq!((dock.x, dock.w, dock.y + dock.h), (0, w, h));
+        }
+    }
+
+    #[test]
+    fn the_dock_is_fifteen_percent_at_640x480_and_960x540() {
+        for (w, h, dock) in [(640, 480, 72), (960, 540, 81)] {
+            let s = Screen::from_table_at(TABLE, w, h).unwrap();
+            assert!((s.dock.unwrap().h - dock).abs() <= 1, "{w}x{h}");
+        }
+    }
+
+    #[test]
+    fn the_open_chat_is_thirty_five_percent_along_the_foot_and_covers_the_dock() {
+        for (w, h) in [(640, 480), (960, 540), (1280, 720)] {
+            let s = Screen::from_table_at(TABLE, w, h).unwrap();
+            let open = open_chat(s.frame);
+            let dock = s.dock.unwrap();
+            assert_eq!((open.x, open.w, open.y + open.h), (0, w, h), "{w}x{h}");
+            assert!(open.h * 100 >= h * 30 && open.h * 100 <= h * 40, "{w}x{h}: open {}", open.h);
+            assert!(open.contains(dock.x, dock.y) && open.contains(dock.x + dock.w - 1, dock.y + dock.h - 1), "{w}x{h}");
+            assert!(open.y < s.side.y + s.side.h, "the box starts within the side and the world");
         }
     }
 
@@ -146,13 +189,13 @@ mod tests {
         let mut frame = test_frame();
         let c = Canvas::new(&mut frame);
         let long = "The keeper of the store turns you away: the shelves are empty and the cart from the valley has not come since the snow began to fall.";
-        for ((fw, fh), table) in SIZES.into_iter().flat_map(|s| [LEFT, RIGHT, pane::layout::DEFAULT].map(|t| (s, t))) {
+        for ((fw, fh), table) in SIZES.into_iter().flat_map(|s| [LEFT, RIGHT, TABLE].map(|t| (s, t))) {
             let mut g = noon();
             g.screen = Screen::from_table_at(table, fw, fh).unwrap();
             let v = g.screen.world;
             // The world is six tenths of the frame's width, within a pixel; the side is the rest.
             assert!((v.w - fw * 60 / 100).abs() <= 1, "{fw}x{fh} {table}: world {}", v.w);
-            assert_eq!((v.w + g.screen.side.w, v.h), (fw, fh));
+            assert_eq!((v.w + g.screen.side.w, v.h + g.screen.dock.map_or(0, |d| d.h)), (fw, fh));
             assert_eq!(v.intersect(g.screen.side).w * v.intersect(g.screen.side).h, 0);
             let (_, toast) = crate::view::toast_layout(&c, v, long);
             assert!(within(v, toast), "toast {toast:?} in {v:?}");
@@ -169,9 +212,10 @@ mod tests {
             }
             let label = crate::hover::label_at(v, v.x + v.w - 5, v.y + v.h - 5, 120);
             assert!(within(v, (label.0, label.1, 120, 16)));
-            let s = crate::winter_view::spot(v);
+            let s = crate::winter_view::spot(crate::winter_view::area(&g));
             let (top, h) = crate::winter_view::PANEL;
-            assert!(within(v, (s.x, s.y + top, s.w, h)));
+            let area = crate::winter_view::area(&g);
+            assert!(within(area, (s.x, s.y + top, s.w, h)));
         }
     }
 
@@ -182,10 +226,10 @@ mod tests {
         let args: Vec<String> = ["--seed", "2", "--demo", "evening", "--scenario", script].iter().map(|a| a.to_string()).collect();
         let o = crate::parse_options(&args);
         let digest = |s: Screen| crate::try_play_in(&o, s).expect("scripted play").winter_summary();
-        let first = digest(Screen::from_table_at(pane::layout::DEFAULT, 640, 480).unwrap());
+        let first = digest(Screen::from_table_at(TABLE, 640, 480).unwrap());
         assert!(!first.is_empty());
         for (w, h) in [(960, 540), (1280, 720)] {
-            assert_eq!(digest(Screen::from_table_at(pane::layout::DEFAULT, w, h).unwrap()), first, "{w}x{h}");
+            assert_eq!(digest(Screen::from_table_at(TABLE, w, h).unwrap()), first, "{w}x{h}");
         }
         assert_eq!(digest(Screen::from_table_at(RIGHT, 1280, 720).unwrap()), first, "the side on the left");
     }

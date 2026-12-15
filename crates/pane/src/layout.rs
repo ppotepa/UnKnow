@@ -57,6 +57,18 @@ book  = tabs    self things people requests journal
 chat  = column  threads:1l lines:1 composer:4l
 ";
 
+/// The game's table: the chat in a dock along the foot of the window, 15 % of its height,
+/// the full width; the world and the side share the rest (owner decision 2026-12-14).
+pub const DOCKED: &str = "\
+# The world and the player's side above, the chat in a dock along the foot.
+root  = column  main:85 dock:15
+main  = row     world:60 side:40
+world = layers  view bubbles prompt hint toasts keys
+side  = column  status:2l focus:96px book:1
+book  = tabs    self things people requests journal
+dock  = column  threads:1l lines:1
+";
+
 fn parse_len(s: &str) -> Result<Len, String> {
     let bad = || format!("bad length '{s}'");
     let num = |t: &str| t.parse::<i32>().ok().filter(|n| *n >= 0).ok_or_else(bad);
@@ -373,6 +385,35 @@ mod tests {
             assert!((world.w - w * 60 / 100).abs() <= 1, "{w}: world {}", world.w);
             assert_eq!(side.x, world.x + world.w);
             assert_eq!(side.x + side.w, w);
+        }
+    }
+
+    #[test]
+    fn the_docked_table_fits_every_frame_and_its_dock_is_fifteen_percent() {
+        let root = parse(DOCKED).unwrap();
+        for (w, h) in [(640, 480), (960, 540), (1280, 720), (640, 360)] {
+            let frame = Rect::new(0, 0, w, h);
+            for gap in [0, 2] {
+                let p = solve(&root, frame, gap);
+                for q in &p {
+                    assert_eq!(q.rect.intersect(frame), q.rect, "{} leaves {w}x{h}", q.id);
+                }
+                for set in [&["main", "dock"][..], &["world", "side"], &["status", "focus", "book"], &["threads", "lines"]] {
+                    for (i, a) in set.iter().enumerate() {
+                        for b in &set[i + 1..] {
+                            assert!(apart(rect_of(&p, a), rect_of(&p, b)), "{a} meets {b} at {w}x{h}");
+                        }
+                    }
+                }
+                let dock = rect_of(&p, "dock");
+                assert_eq!((dock.x, dock.w, dock.y + dock.h), (0, w, h));
+                if gap == 0 {
+                    assert!((dock.h - h * 15 / 100).abs() <= 1, "{h}: dock {}", dock.h);
+                    let (wd, sd) = (rect_of(&p, "world"), rect_of(&p, "side"));
+                    assert_eq!((wd.w + sd.w, wd.h + dock.h, sd.h + dock.h), (w, h, h));
+                    assert!((wd.w - w * 60 / 100).abs() <= 1);
+                }
+            }
         }
     }
 }

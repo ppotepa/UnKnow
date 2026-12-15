@@ -10,8 +10,10 @@
 
 pub mod context;
 pub mod episode;
+pub mod other;
 mod evidence;
 mod standing;
+pub mod state;
 
 use evidence::{role_is_stated, Changes, Origin, Origins, Source};
 pub use evidence::BeliefChange;
@@ -180,6 +182,9 @@ pub struct Minds {
     next_origin: u32,
     changes: Option<Changes>,
     relations: BTreeMap<(PersonId, PersonId), Relation>,
+    /// The same relations by holder, each row sorted by the other person: a lookup is a binary
+    /// search over a contiguous row. Derived from `relations`; never hashed.
+    rows: Vec<Vec<(u32, Relation)>>,
     /// Derived trust-graph scores; not simulation state and never hashed.
     standing: std::cell::OnceCell<Vec<u8>>,
     /// The kind code of each person, for blurring a person to their kind.
@@ -187,6 +192,10 @@ pub struct Minds {
     /// Each person's own people (household and closest friends), whose
     /// affairs a person remembers as long as their own.
     kin: Vec<Vec<PersonId>>,
+    /// Time-scoped beliefs about mutable or stable states (opt-in; see `state`).
+    states: BTreeMap<(PersonId, state::StateKey), state::Fluent>,
+    /// Trust in others and views of what they know (opt-in; see `other`).
+    others: other::Others,
 }
 
 #[derive(Clone, Debug)]
@@ -323,7 +332,7 @@ fn uncontested(mut old: Frame, correction: &Frame) -> Option<Frame> {
 impl Minds {
     /// One mind for each id from 0 to `people - 1`. The player is a person like any other.
     pub fn new(people: usize) -> Minds {
-        Minds { beliefs: vec![Vec::new(); people], memories: vec![Vec::new(); people], next_memory: 0, next_origin: 0, changes: None, relations: BTreeMap::new(), standing: std::cell::OnceCell::new(), kinds: vec![0; people], kin: vec![Vec::new(); people] }
+        Minds { beliefs: vec![Vec::new(); people], memories: vec![Vec::new(); people], next_memory: 0, next_origin: 0, changes: None, relations: BTreeMap::new(), rows: Vec::new(), standing: std::cell::OnceCell::new(), kinds: vec![0; people], kin: vec![Vec::new(); people], states: BTreeMap::new(), others: other::Others::default() }
     }
 
     /// Begin watching from the current state, or discard pending changes and
@@ -594,7 +603,8 @@ impl Minds {
 
     /// How `from` stands toward `to`. `Relation::STRANGER` until something changes it.
     pub fn relation(&self, from: PersonId, to: PersonId) -> Relation {
-        self.relations.get(&(from, to)).copied().unwrap_or(Relation::STRANGER)
+        let Some(row) = self.rows.get(from.index()) else { return Relation::STRANGER };
+        row.binary_search_by_key(&to.0, |e| e.0).map_or(Relation::STRANGER, |i| row[i].1)
     }
 
     /// Adds to the three parts and clamps them to their ranges.
@@ -609,6 +619,9 @@ impl Minds {
             self.standing.take();
         }
         self.relations.insert((from, to), new);
+        if self.rows.len() <= from.index() { self.rows.resize_with(from.index() + 1, Vec::new); }
+        let row = &mut self.rows[from.index()];
+        match row.binary_search_by_key(&to.0, |e| e.0) { Ok(i) => row[i].1 = new, Err(i) => row.insert(i, (to.0, new)) }
     }
 
     fn own(claim: Frame, evidence: Evidence, confidence: Unit, now: GameTime) -> Belief {
@@ -947,6 +960,9 @@ impl Minds {
             h.u64(kin.len() as u64);
             for person in kin { h.u32(person.0); }
         }
+        // Absent unless the opt-in state API was used, so old hashes stand.
+        if !self.states.is_empty() { state::hash_into(&self.states, &mut h); }
+        if !self.others.is_empty() { self.others.hash_into(&mut h); }
         h.finish()
     }
 }

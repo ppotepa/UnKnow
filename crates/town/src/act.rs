@@ -66,6 +66,16 @@ impl Life {
         if asleep(cx.sim, who) {
             return;
         }
+        // In organic speech the legacy tell passes nothing (no motive candidate can carry a
+        // frame, only a state or a need), so it is not done: on meeting, the intent is given up.
+        if let Intent::Tell { to, .. } = plan.intent {
+            if self.organic_speech() {
+                if self.meet(who, to, &plan, cx) {
+                    self.give_up(who, &plan, cx);
+                }
+                return;
+            }
+        }
         let done = match plan.intent {
             Intent::Tell { to, claim } => self.meet(who, to, &plan, cx).then(|| self.tell(who, to, claim, Cause::Mark(plan.mark), cx)).is_some(),
             Intent::Warn { claim } => self.warn(who, claim, &plan, cx),

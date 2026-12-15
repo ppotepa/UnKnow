@@ -49,9 +49,6 @@ pub(crate) struct Focus {
     stack: Vec<Holder>,
     /// The chosen row of the book's open page.
     pub(crate) row: usize,
-    /// True when the free line of the chat exists (the living world is on): Tab from the world
-    /// goes to it, as the composer's holder, before the book.
-    pub(crate) line_on: bool,
 }
 
 /// The slot of `Game::held` a walk key holds.
@@ -128,7 +125,7 @@ impl Focus {
             },
             // Tab: world, book, chat and round again.
             Key::Menu => match h {
-                Holder::World => self.give(if self.line_on { Holder::Composer } else { Holder::Book }),
+                Holder::World => self.give(Holder::Book),
                 Holder::Book => self.give(Holder::Chat),
                 Holder::Chat => self.give(Holder::World),
                 Holder::Composer | Holder::Window => Outcome::Nothing,

@@ -1311,3 +1311,57 @@ fn the_road_status_is_asked_and_answered() {
     assert_eq!(said(q.clone().qt(2).co(6).rs(k(C::Have).th(b(C::Axe)))), "Work stopped; nobody has an axe.");
     assert_eq!(said(q.ng()), "I don't know of a road.");
 }
+
+#[test]
+fn warnings_name_the_danger_and_ask_about_an_unknown_one() {
+    let cx = LanguageContext::everything();
+    let a = Engine.analyze("Beware of the boar.", &cx);
+    let r = &a.readings[0].utt;
+    assert_eq!(r.act, Act::Warn);
+    assert_eq!(r.content.as_ref().map(|c| c.agent.clone()), Some(Arg::Unknown));
+    assert!(matches!(repair(&a, &[]), Some(Repair::UnknownWord(_))));
+    let a = Engine.analyze("Watch out!", &cx);
+    assert_eq!((a.readings[0].utt.act, a.readings[0].utt.content.is_none()), (Act::Warn, true));
+}
+
+#[test]
+fn a_report_keeps_its_source_and_a_need_stays_a_statement() {
+    let cx = LanguageContext::everything();
+    let a = Engine.analyze("The smith said the bread is ready.", &cx);
+    let r = &a.readings[0];
+    assert_eq!(r.certainty, Certainty::Heard);
+    let c = r.utt.content.as_ref().unwrap();
+    assert!(matches!(c.source, Arg::Thing { concept: Concept::Smith, .. }));
+    assert_eq!(c.quality, Some(Quality::Ready));
+    let a = Engine.analyze("I need bread.", &cx);
+    assert_eq!(a.readings[0].utt.act, Act::Assert);
+    assert_eq!(a.readings[0].utt.content.as_ref().map(|c| c.pred), Some(Concept::Need));
+}
+
+#[test]
+fn will_sell_to_you_is_an_offer_and_yes_will_buy_an_acceptance() {
+    let cx = LanguageContext::everything();
+    assert_eq!(Engine.analyze("I will sell you bread for four coins.", &cx).readings[0].utt.act, Act::Offer);
+    assert_eq!(Engine.analyze("I will bring you bread.", &cx).readings[0].utt.act, Act::Promise);
+    assert_eq!(Engine.analyze("Yes, I will buy it.", &cx).readings[0].utt.act, Act::Accept);
+}
+
+#[test]
+fn quantity_words_are_read_on_the_thing() {
+    let cx = LanguageContext::everything();
+    for (text, want) in [
+        ("I'll take two loaves.", 2),
+        ("I'll take 3 loaves.", 3),
+        ("I'll take a couple of loaves.", 2),
+        ("I'll take a few loaves.", 3),
+        ("I'll take another loaf.", 1),
+        ("I'll take twelve loaves.", 12),
+    ] {
+        let a = Engine.analyze(text, &cx);
+        assert!(a.unknown.is_empty() && a.missing.is_empty(), "{text}: {a:?}");
+        assert!(!a.readings.is_empty(), "{text}: {a:?}");
+        let r = &a.readings[0].utt;
+        assert_eq!(r.act, Act::Promise, "{text}");
+        assert_eq!(r.content.as_ref().and_then(|c| c.qty), Some(want), "{text}");
+    }
+}

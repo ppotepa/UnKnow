@@ -7,7 +7,7 @@ use crate::chat::{Chat, Source, ThreadId};
 use crate::hints::Hints;
 use crate::layout::{self, Placed};
 use crate::model::{Book, Composer, Focus, Portrait, Prompt, Status};
-use crate::{icon, round_fill_sides, Font, Nav, Rect, Ui, TITLE};
+use crate::{icon, round_fill_sides, Font, Nav, Rect, Theme, Ui, TITLE};
 use present::palette as pal;
 
 /// What the player chose in one frame.
@@ -787,25 +787,85 @@ pub fn threads_pulsing(ui: &mut Ui, r: Rect, chat: &Chat, focused: bool, pulses:
     })
 }
 
+/// How a line of the chat is inked: the player's own words in the accent, what was overheard or
+/// seen dimmed, a call in the dark frame tone and bold, the rest in ink.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Tone {
+    Plain,
+    Dim,
+    You,
+    Call,
+}
+
+impl Tone {
+    fn of(source: Source) -> Tone {
+        match source {
+            Source::Overheard | Source::Seen => Tone::Dim,
+            Source::Said => Tone::You,
+            Source::Called => Tone::Call,
+            _ => Tone::Plain,
+        }
+    }
+
+    fn ink(self, t: &Theme) -> u8 {
+        match self {
+            Tone::Plain => t.ink,
+            Tone::Dim => t.faint,
+            Tone::You => t.accent,
+            Tone::Call => t.frame,
+        }
+    }
+}
+
+/// Most characters of a speaker's label in the stream, the ".." included.
+const LABEL_MOST: usize = 22;
+
+/// A speaker's label as the stream writes it. A name stays whole. A description the character
+/// has no name for loses its article ("a ", "an ") and, when it is longer than `LABEL_MOST`,
+/// is cut after the last whole word that fits, with "..". Only a single word too long for that
+/// is cut inside. The record keeps the full label.
+pub fn short_speaker(full: &str) -> String {
+    let Some(words) = full.strip_prefix("a ").or_else(|| full.strip_prefix("an ")) else {
+        return full.to_string();
+    };
+    if words.chars().count() <= LABEL_MOST {
+        return words.to_string();
+    }
+    let room = LABEL_MOST - 2;
+    let mut cut = String::new();
+    for w in words.split(' ') {
+        let next = if cut.is_empty() { w.to_string() } else { format!("{cut} {w}") };
+        if next.chars().count() > room {
+            break;
+        }
+        cut = next;
+    }
+    if cut.is_empty() {
+        cut = words.chars().take(room).collect();
+    }
+    format!("{cut}..")
+}
+
 struct Ent {
     mark: &'static str,
     prefix: String,
     pw: i32,
     ls: Vec<String>,
-    faint: bool,
+    tone: Tone,
     entry: Option<u32>,
 }
 
 fn ent(font: &Font, l: &crate::chat::Line, inner_w: i32) -> Ent {
     let tw = (inner_w - 18).max(8);
-    let said = matches!(l.source, Source::Said | Source::Told | Source::Overheard) && !l.speaker.is_empty();
-    let prefix = if said { format!("{}:", fit(font, &l.speaker, tw / 2 - l.speaker.chars().count() as i32)) } else { String::new() };
+    let said = matches!(l.source, Source::Said | Source::Told | Source::Overheard | Source::Called) && !l.speaker.is_empty();
+    let who = short_speaker(&l.speaker);
+    let prefix = if said { format!("{}:", fit(font, &who, tw / 2 - who.chars().count() as i32)) } else { String::new() };
     let pw = if said { bold_w(font, &prefix) + font.advance(' ', 1) } else { 0 };
     let mut ls = wrap2(font, &l.text, tw - pw, tw);
     if ls.is_empty() {
         ls.push(String::new());
     }
-    Ent { mark: Chat::mark(l.source), prefix, pw, ls, faint: l.source == Source::Overheard, entry: l.entry }
+    Ent { mark: Chat::mark(l.source), prefix, pw, ls, tone: Tone::of(l.source), entry: l.entry }
 }
 
 /// The most lines of a thread drawn at once, counted back from the one at the bottom.
@@ -832,8 +892,9 @@ fn scroll_lines(ui: &Ui, r: Rect, scroll: &mut i32, n: usize) {
 
 /// The lines of the open thread: a mark for the source, the speaker in bold, wrapped text
 /// hanging under the speaker, and a sign when older lines lie above. A line that opens a
-/// journal entry returns `Choice::Entry`. Marks, overheard lines and the signs are drawn in
-/// the frame's dark colour, because the faint ink is too pale on the sunken box.
+/// journal entry returns `Choice::Entry`. Overheard and seen lines are dimmed in the faint ink,
+/// the player's own in the accent, calls in the dark frame tone and bold (see `Tone`); the marks
+/// and the signs are drawn in the frame's dark colour.
 ///
 /// `scroll` is how many lines the view is moved back from the newest (0 shows the newest at
 /// the bottom). Up and Down move it while the widget has the keys, and so does the wheel while
@@ -916,15 +977,16 @@ pub fn lines(ui: &mut Ui, r: Rect, chat: &Chat, focused: bool, scroll: &mut i32)
                 out = Choice::Entry(id);
             }
             ui.label(inner.x, y + 1, e.mark, t.frame);
-            let ink = if e.faint { t.frame } else { t.ink };
+            let ink = e.tone.ink(&t);
+            let bold = e.tone == Tone::Call;
             let x0 = inner.x + 18;
             for (k, l) in e.ls.iter().enumerate() {
                 let ly = y + k as i32 * line + 1;
                 if k == 0 && e.pw > 0 {
-                    font.draw(ui.p, x0, ly, &e.prefix, t.ink, 1, true);
-                    ui.label(x0 + e.pw, ly, l, ink);
+                    font.draw(ui.p, x0, ly, &e.prefix, ink, 1, true);
+                    font.draw(ui.p, x0 + e.pw, ly, l, ink, 1, bold);
                 } else {
-                    ui.label(x0, ly, l, ink);
+                    font.draw(ui.p, x0, ly, l, ink, 1, bold);
                 }
             }
             y += hs[i];
@@ -1401,9 +1463,43 @@ mod tests {
         let font = Font::proportional();
         let known = ent(&font, &line("Kan to Alta", "the grain is late", Source::Overheard, None), 400);
         assert_eq!(known.prefix, "Kan to Alta:");
-        assert!(known.pw > 0 && known.faint);
+        assert!(known.pw > 0 && known.tone == Tone::Dim);
         let unseen = ent(&font, &line("", "the grain is late", Source::Overheard, None), 200);
         assert!(unseen.prefix.is_empty() && unseen.pw == 0);
+    }
+
+    #[test]
+    fn stream_labels_cut_descriptions_and_keep_names() {
+        assert_eq!(short_speaker("Ada Vance"), "Ada Vance");
+        assert_eq!(short_speaker("a broad middle-aged balding stranger in orange"), "broad middle-aged..");
+        assert_eq!(short_speaker("an old woman"), "old woman");
+        assert_eq!(short_speaker("a tall, thin man"), "tall, thin man");
+        assert_eq!(short_speaker("an old woman in a grey shawl with a basket"), "old woman in a grey..");
+        for full in ["a broad middle-aged balding stranger in orange", "an old woman in a grey shawl with a basket", "a man in a long brown coat"] {
+            let s = short_speaker(full);
+            assert!(s.chars().count() <= LABEL_MOST, "{s}");
+            assert!(s.ends_with(".."), "{s}");
+            // Every word kept is a whole word of the description.
+            let rest = full.split_once(' ').unwrap().1;
+            for w in s.trim_end_matches("..").split(' ') {
+                assert!(rest.split(' ').any(|x| x == w), "{s} cuts {w} in {full}");
+            }
+        }
+        // A single word too long for the room is cut inside: the only case that is.
+        assert_eq!(short_speaker("a supercalifragilisticexpialidocious").chars().count(), LABEL_MOST);
+    }
+
+    #[test]
+    fn each_source_has_its_tone() {
+        let font = Font::proportional();
+        let tone = |source| ent(&font, &line("You", "words", source, None), 400).tone;
+        assert_eq!(tone(Source::Said), Tone::You);
+        assert_eq!(tone(Source::Called), Tone::Call);
+        assert_eq!(tone(Source::Seen), Tone::Dim);
+        assert_eq!(tone(Source::Told), Tone::Plain);
+        assert_eq!(tone(Source::Read), Tone::Plain);
+        assert_eq!(ent(&font, &line("You", "call: hi", Source::Called, None), 400).prefix, "You:");
+        assert!(ent(&font, &line("", "A cart goes by.", Source::Seen, None), 400).prefix.is_empty());
     }
 
     #[test]

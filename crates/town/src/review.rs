@@ -62,6 +62,7 @@ impl Life {
     /// Consume a completed exchange once. Never start another conversation
     /// here. A fresh intent can still be chosen by the ordinary weighing.
     pub(super) fn review(&mut self, cx: &mut Ctx) {
+        self.review_conflicts(cx);
         let changes = cx.soc.minds.take_changes();
         if self.reasons.is_empty() { return; }
         let day = cx.sim.now().day() as u32;

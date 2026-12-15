@@ -126,8 +126,8 @@ fn word(o: Offer) -> &'static str {
 }
 
 /// The actions with the key that does them now: T talks to the person in the ring when T
-/// would reach them, E opens the list of everything else. None while a list or a menu
-/// already has the keys.
+/// would reach them (in organic normal play T opens the typed chat, "Chat"), E opens the list
+/// of everything else. None while a list or a menu already has the keys.
 pub(crate) fn offers(g: &Game, t: Target) -> Vec<(char, String)> {
     if g.busy() {
         return Vec::new();
@@ -135,6 +135,9 @@ pub(crate) fn offers(g: &Game, t: Target) -> Vec<(char, String)> {
     let talk = matches!(t, Target::Person(p) if g.nearest() == Some(p));
     let mut out = Vec::new();
     let mut rest: Vec<&str> = Vec::new();
+    if talk && g.typed_talk() {
+        out.push(('T', "Chat".to_string()));
+    }
     for o in g.offers(t) {
         if o == Offer::Talk && talk {
             out.push(('T', word(o).to_string()));

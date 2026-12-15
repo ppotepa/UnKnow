@@ -382,6 +382,12 @@ impl Game {
 
     fn listen_to_tale(&mut self) {
         let Some(who) = self.near_teller() else { return };
+        // Organic speech: what the player knows of residents comes only from what they heard;
+        // this out-of-band recall is off.
+        if self.life.speech_mode() == town::organic::SpeechMode::Organic {
+            if let Some(w) = &mut self.winter { w.reply = "Your neighbour stays quiet.".into(); w.listening = true; }
+            return;
+        }
         let cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
         let heard = self.life.recall(who, self.player, Cause::event(self.journal.cause()), &cx);
         let reports = self.life.take();

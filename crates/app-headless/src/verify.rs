@@ -539,7 +539,7 @@ mod tests {
         contents
     }
     fn everything() -> Options {
-        Options { will: "net".into(), learn: "bandit".into(), affect: true, living: true, group: false, culture: true, visitor: false }
+        Options { will: "net".into(), learn: "bandit".into(), affect: true, living: true, group: false, culture: true, visitor: false, speech: false }
     }
     fn road() -> world::Params { world::Params { seed: 1, scenario: world::Scenario::Road, ..world::Params::default() } }
     fn rejected(contents: &str) -> String {
@@ -564,7 +564,7 @@ mod tests {
 
     #[test]
     fn a_run_without_a_tool_records_and_verifies() {
-        let opts = Options { will: "rules".into(), learn: "off".into(), affect: false, living: true, group: false, culture: false, visitor: false };
+        let opts = Options { will: "rules".into(), learn: "off".into(), affect: false, living: true, group: false, culture: false, visitor: false, speech: false };
         let contents = options_run(&road(), &opts, &[Without::Axe], None, 4);
         assert!(contents.lines().any(|l| l == "without=axe"));
         with_file(&contents, |path| verify_run(path).unwrap());
@@ -577,7 +577,7 @@ mod tests {
     fn a_run_with_a_chat_script_records_its_inputs_and_verifies() {
         let script = path();
         std::fs::write(&script, "# a visitor\n08:00 say Good morning, everyone.\n+1 09:00 say Does anyone have an axe?\n+2 10:00 goto well\n").unwrap();
-        let opts = Options { will: "rules".into(), learn: "off".into(), affect: false, living: true, group: false, culture: false, visitor: true };
+        let opts = Options { will: "rules".into(), learn: "off".into(), affect: false, living: true, group: false, culture: false, visitor: true, speech: false };
         let contents = options_run(&road(), &opts, &[], Some(&script), 4);
         let _ = std::fs::remove_file(&script);
         assert_eq!(contents.lines().filter(|l| l.starts_with("in\t")).count(), 3);
@@ -615,5 +615,40 @@ mod tests {
         assert!(!contents.contains("TOWN-DAY-1"));
         with_file(&contents, |path| verify(path).unwrap());
     }
-}
 
+    #[test]
+    fn t35_record_and_verify_run_with_organic_learning() {
+        let script = path();
+        std::fs::write(&script, "08:00 say Good morning, everyone.\n+1 09:00 say Does anyone have bread?\n").unwrap();
+        let opts = Options { will: "net".into(), learn: "bandit".into(), affect: false, living: true, group: false, culture: false, visitor: true, speech: true };
+        let params = world::Params { seed: 3, ..world::Params::default() };
+        let contents = options_run(&params, &opts, &[], Some(&script), 3);
+        // The same inputs twice: the same record, so the same trace and digest.
+        assert_eq!(options_run(&params, &opts, &[], Some(&script), 3), contents);
+        let _ = std::fs::remove_file(&script);
+        for line in ["will=net", "learn=bandit", "speech=organic"] {
+            assert!(contents.lines().any(|l| l == line), "{line}");
+        }
+        assert_eq!(contents.lines().filter(|l| l.starts_with("in\t")).count(), 2);
+        with_file(&contents, |path| verify_run(path).unwrap());
+        // A changed option is rejected (the minds identity, or the days' digests, no longer agree).
+        for (from, to) in [("learn=bandit", "learn=off"), ("speech=organic", "speech=old"), ("will=net", "will=rules")] {
+            let changed = contents.replacen(from, to, 1);
+            let message = rejected(&changed);
+            assert!(!message.is_empty(), "{from} -> {to}");
+        }
+        // A truncated input (one input line removed, count kept honest) is rejected.
+        let lines: Vec<&str> = contents.lines().collect();
+        let first_in = lines.iter().position(|l| l.starts_with("in\t")).unwrap();
+        let mut cut: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+        cut.remove(first_in);
+        let n: usize = cut[0].rsplit('|').next().unwrap().parse().unwrap();
+        let head = cut[0].rsplit_once('|').unwrap().0.to_string();
+        cut[0] = format!("{head}|{}", n - 1);
+        let message = rejected(&format!("{}\n", cut.join("\n")));
+        assert!(message.contains("mismatch") || message.contains("digest") || message.contains("choice") || message.contains("expected"), "{message}");
+        // A truncated record (the last day and trailer cut) is rejected too.
+        let short: Vec<&str> = lines[..lines.len() - 2].to_vec();
+        assert!(!rejected(&format!("{}\n", short.join("\n"))).is_empty());
+    }
+}

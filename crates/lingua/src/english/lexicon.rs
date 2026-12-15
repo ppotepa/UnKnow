@@ -273,7 +273,8 @@ pub const LEX: &[Lex] = &[
     noun(Egg, "egg", "eggs", Food),
     noun(Fish, "fish", "fish", Food),
     noun(Apple, "apple", "apples", Food),
-    mass(Wheat, "wheat", Food),
+    // "flour" has no item of its own yet: the bread grain is the wheat, so the word resolves to it.
+    mass(Wheat, "wheat", Food).alt(&["flour"]),
     noun(Cart, "cart", "carts", Thing),
     noun(Wall, "wall", "walls", Thing),
     noun(Roof, "roof", "roofs", Thing),
@@ -421,9 +422,11 @@ const FUNCTION: &[&str] = &[
     "thanks", "thank", "sorry", "pardon", "excuse", "oh", "wow", "ah", "well", "maybe", "perhaps", "now", "later",
     "soon", "tonight", "very", "really", "just", "also", "too", "again", "of", "course", "certainly", "agreed",
     "deal", "gladly", "alright", "all", "right", "good", "afternoon", "greetings", "welcome", "huh", "mean",
+    "expensive", "pricey", "steep", "dear",
     "understand", "think", "believe", "heard", "guess", "idea", "probably", "possibly", "let", "us", "piece",
-    "pieces", "care", "so", "more", "one", "else", "other", "afraid", "glad", "everyone", "everybody",
+    "pieces", "measure", "measures", "care", "so", "more", "one", "else", "other", "afraid", "glad", "everyone", "everybody",
     "still", "even", "only", "refuse", "enough", "like", "would", "indeed", "just", "fine", "away", "back",
+    "bad", "dangerous", "broken", "safe", "careful", "beware", "watch", "out",
 ];
 
 /// A number spelt as a word, 0 to 100 and the tens: "seven", "forty", "twenty-five".

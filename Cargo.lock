@@ -36,6 +36,7 @@ dependencies = [
  "overmind",
  "sim",
  "town",
+ "voice",
  "world",
 ]
 

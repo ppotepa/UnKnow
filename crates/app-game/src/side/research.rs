@@ -462,7 +462,7 @@ mod tests {
     fn researched() -> Game {
         let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
         g.sim.advance(6 * 3600);
-        g.screen = Screen::from_table(pane::layout::DEFAULT).unwrap();
+        g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
         let folk = g.sim.world().people.len();
         g.life.set_minds(Minds::new(Config::with(Mode::Net, true), 1, folk));
         g.life.set_affect(true, &mut g.soc);
@@ -474,7 +474,7 @@ mod tests {
     #[test]
     fn without_the_flag_nothing_is_built_or_drawn() {
         let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
-        g.screen = Screen::from_table(pane::layout::DEFAULT).unwrap();
+        g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
         assert!(g.research.is_none());
         let mut frame = crate::screen::test_frame();
         frame.pixels.fill(7);

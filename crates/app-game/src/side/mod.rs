@@ -19,8 +19,9 @@ pub(crate) mod status;
 pub(crate) use chat::State as ChatState;
 
 use crate::game::Game;
+use pane::chat::{Chat, ThreadId};
 use pane::widgets::{self, Side};
-use pane::{Font, FrameSurface, Input, Painter, Pointer, Theme, Ui};
+use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Theme, Ui};
 
 /// The pointer as the side reads it: where the game's mouse is in frame pixels, far away
 /// when it is not over the frame. Clicks are not passed yet.
@@ -39,16 +40,14 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
     let theme = Theme::generate(g.sim.world().params.seed, &colors);
     let font = Font::proportional();
-    // A talk's composer grows into the chat's lines as its rows need, and is drawn apart.
+    // A talk's composer is laid over the foot of the side (or grows into the chat's lines
+    // in a table that has a `composer` node), and is drawn apart.
     let talk = composer::place(g, &font, &mut placed);
     if talk.is_some() {
         placed.retain(|p| p.id != "composer");
     }
-    // With the living world on, the composer's place holds the free line when no talk is open.
-    let line = if talk.is_none() && g.say.on { pane::layout::find(&placed, "composer").map(|p| p.rect) } else { None };
-    if line.is_some() {
-        placed.retain(|p| p.id != "composer");
-    }
+    // The dock's thread row is hidden: the chat is one stream, drawn by `draw_chat` below.
+    placed.retain(|p| !matches!(p.id.as_str(), "threads" | "lines"));
     let input = Input { pointer: pointer(g), nav: Vec::new() };
     let (status, focus, book, chat, composer) = (status::model(g), focus::model(g), book::model(g), chat::model(g), chat::composer(g));
     let side = g.screen.side;
@@ -60,26 +59,87 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     painter.set_clip(side);
     let mut ui = Ui::docked(&mut painter, &theme, &font, &input, side, false);
     let models = Side { status: &status, focus: &focus, book: &book, chat: &chat, composer: &composer };
-    // The book is drawn apart, with its cursor; everything else as one call.
+    // The book is drawn apart, with its cursor; the dock's widgets in their own clip; everything else as one call.
     let (books, rest): (Vec<_>, Vec<_>) = placed.into_iter().partition(|p| p.id == "book");
     // The widgets a hint card is about pulse while the card is up (hints.rs).
     let pulses = crate::hints::pulses(g);
     widgets::side_pulsing(&mut ui, &rest, &models, g.focus.widget(), &pulses, &mut scroll);
-    if let Some(r) = talk {
-        // Every key but the chat's goes to the talk, whoever was last given the keys.
-        composer::draw(&mut ui, r, g, g.focus.holder() != crate::focus::Holder::Chat);
-    }
-    if let Some(r) = line {
-        say::draw(&mut ui, r, g, say::typing(g));
-    }
     for p in books {
         let cursor = book::cursor(g);
         widgets::book_at(&mut ui, p.rect, &book, cursor.is_some(), &pulses, cursor);
     }
+    if let Some(r) = talk {
+        // Every key but the chat's goes to the talk, whoever was last given the keys.
+        composer::draw(&mut ui, r, g, g.focus.holder() != crate::focus::Holder::Chat);
+    }
+    // The chat: the dock at rest, or the open box over the foot of the world and the side.
+    if let Some(area) = chat_rect(g) {
+        draw_chat(&mut ui, area, g, &chat, g.focus.widget() == "lines", &mut scroll);
+    }
     g.side.scroll.set(scroll);
     g.side.see(g, open);
-    crate::hints::draw(frame, g, &focus.offers);
+    // The register (the demo) is taller than the world at the smallest frame: it is drawn again,
+    // over the dock.
+    if g.winter_cursor().is_some() && crate::windows::kind(g).is_none() {
+        crate::winter_view::draw(&mut present::canvas::Canvas::new(frame), g);
+    }
+    if strip_drawn(g) {
+        crate::hints::draw(frame, g, &focus.offers);
+    }
     research::draw_over(frame, g);
+}
+
+/// The rectangle the chat is drawn in now: the dock at rest (the table's), and while the player
+/// types the box over the foot of the world and the side (`screen::open_chat`). None without a dock.
+pub(crate) fn chat_rect(g: &Game) -> Option<Rect> {
+    let dock = g.screen.dock?;
+    Some(if say::typing(g) { crate::screen::open_chat(g.screen.frame) } else { dock })
+}
+
+/// True when the key strip is drawn this frame, with the prompt and card that come with it
+/// (`hints::draw`). Not while the player types: the strip would lie over the open chat, and
+/// its keys are on the input row (`say::draw`).
+pub(crate) fn strip_drawn(g: &Game) -> bool {
+    !say::typing(g)
+}
+
+/// True when the chat has no line in its stream (the thread `Here`, which holds what was said,
+/// heard and overheard).
+fn stream_is_empty(chat: &Chat) -> bool {
+    chat.threads().iter().find(|t| t.id == ThreadId::Here).is_none_or(|t| t.lines.is_empty())
+}
+
+/// Draws the chat in `area` as one stream: the thread `Here`, with no tab row. While the player
+/// types, the input row is at the foot of `area` (`say::draw`) and the box is outlined. An
+/// empty stream shows a faint "Press T to chat." in place of the widget's "Nothing yet.".
+fn draw_chat(ui: &mut Ui, area: Rect, g: &Game, chat: &Chat, focused: bool, scroll: &mut i32) {
+    let old = ui.p.set_clip(area);
+    let t = *ui.theme;
+    let font = ui.font;
+    let typing = say::typing(g);
+    ui.p.fill(area, t.frame);
+    let input_h = if typing { say::box_height(font) } else { 0 };
+    // The full label of a name the head cut sits between the stream and the input row.
+    let note = if typing { say::note(g) } else { None };
+    let note_h = if note.is_some() { say::note_height(font) } else { 0 };
+    let stream = Rect::new(area.x, area.y, area.w, area.h - input_h - note_h);
+    if stream_is_empty(chat) {
+        ui.p.fill(stream, t.paper);
+        ui.label(stream.x + 6, stream.y + (stream.h - font.line) / 2, "Press T to chat.", t.faint);
+    } else {
+        let mut here = chat.clone();
+        here.open(ThreadId::Here);
+        let _ = widgets::lines(ui, stream, &here, focused, scroll);
+    }
+    if typing {
+        let foot = stream.y + stream.h;
+        if let Some(text) = &note {
+            say::draw_note(ui, Rect::new(area.x, foot, area.w, note_h), text);
+        }
+        say::draw(ui, Rect::new(area.x, foot + note_h, area.w, input_h), g, true);
+        ui.p.outline(area, t.accent);
+    }
+    ui.p.set_clip(old);
 }
 
 /// A tab letter while the side takes the keys: the book opens that page (0 self .. 4 journal).
@@ -95,6 +155,16 @@ pub(crate) fn book_cursor(g: &mut Game, k: platform::Key) {
 /// Enter while the book has the keys.
 pub(crate) fn book_confirm(g: &mut Game) {
     book::confirm(g);
+}
+
+/// PageUp (`down` false) or PageDown (`down` true) while the dock has the keys (the book, the
+/// chat or the composer of a talk, the typed line included): the chat's stream moves by a page.
+/// The world and a window keep the keys, so the page keys do nothing there.
+pub(crate) fn chat_page(g: &mut Game, down: bool) {
+    use crate::focus::Holder;
+    if matches!(g.focus.holder(), Holder::Book | Holder::Chat | Holder::Composer) {
+        chat::page(g, down);
+    }
 }
 
 /// An arrow while the chat has the keys: Up and Down scroll its lines as the wheel does,
@@ -146,6 +216,19 @@ pub(crate) fn click(g: &mut Game, x: i32, y: i32) -> bool {
             return true;
         }
     }
+    // A click on the chat (its dock, or the open box over the world while typing) never reaches
+    // the world. On the dock it opens typing when the free line is on; otherwise it puts the keys
+    // on the chat's lines.
+    if chat_rect(g).is_some_and(|a| a.contains(x, y)) {
+        if !say::typing(g) {
+            if g.say.on && !g.busy() && crate::windows::kind(g).is_none() {
+                g.open_line();
+            } else {
+                g.focus.give(crate::focus::Holder::Chat);
+            }
+        }
+        return true;
+    }
     if !g.screen.side.contains(x, y) {
         return false;
     }
@@ -153,12 +236,6 @@ pub(crate) fn click(g: &mut Game, x: i32, y: i32) -> bool {
     if let Some(r) = at("book") {
         let hit = book::hit(g, g.screen.frame, r, x, y);
         book::click(g, hit);
-    } else if g.say.on && at("composer").is_some() {
-        // A click on the free line puts the keys there.
-        g.say.line = true;
-        g.focus.give(crate::focus::Holder::Composer);
-    } else if at("threads").or(at("lines")).or(at("composer")).is_some() {
-        g.focus.give(crate::focus::Holder::Chat);
     }
     true
 }
@@ -169,8 +246,9 @@ mod tests {
     use crate::game::Target;
     use crate::lines::{Source, Thread};
     use crate::screen::Screen;
+    use crate::focus::Holder;
     use kernel::PersonId;
-    use platform::{DEFAULT_H, DEFAULT_W};
+    use platform::{Key, DEFAULT_H, DEFAULT_W};
     use present::canvas::Canvas;
     use world::Params;
 
@@ -178,8 +256,234 @@ mod tests {
     fn noon() -> Game {
         let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
         g.sim.advance(6 * 3600);
-        g.screen = Screen::from_table(pane::layout::DEFAULT).unwrap();
+        g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
         g
+    }
+
+    /// The noon town with the living world on (the free line exists) at a frame of `w` by `h`.
+    fn living_at(w: i32, h: i32) -> Game {
+        let mut g = noon();
+        g.enable_living();
+        g.screen = Screen::from_table_at(crate::screen::TABLE, w, h).unwrap();
+        g
+    }
+
+    /// The frame's pixels as drawn now.
+    fn picture(g: &Game) -> Vec<u8> {
+        let (w, h) = (g.screen.frame.w as usize, g.screen.frame.h as usize);
+        let mut f = platform::Frame::new(w, h);
+        present::palette::apply(&present::palette::PALETTES[0], &mut f);
+        draw(&mut f, g);
+        f.pixels
+    }
+
+    #[test]
+    fn typing_unfolds_the_chat_to_a_third_of_the_frame_with_eight_lines() {
+        let font = Font::proportional();
+        for (w, h) in [(640, 480), (960, 540)] {
+            let mut g = living_at(w, h);
+            assert_eq!(chat_rect(&g), g.screen.dock, "at rest the chat is the dock");
+            g.open_line();
+            assert!(say::typing(&g));
+            let r = chat_rect(&g).unwrap();
+            assert_eq!(r.y + r.h, h, "{w}x{h}: the box stands on the foot");
+            assert!(r.h * 100 >= h * 30, "{w}x{h}: the chat is {} high", r.h);
+            // The stream above the input row keeps eight text rows (the widget insets 3 px each side).
+            let stream = r.h - say::box_height(&font);
+            assert!((stream - 6) / font.line >= 8, "{w}x{h}: the stream is {stream} high");
+        }
+    }
+
+    #[test]
+    fn the_open_chat_leaves_the_status_and_focus_cards_and_the_player_in_view() {
+        for (w, h) in [(640, 480), (960, 540)] {
+            let mut g = living_at(w, h);
+            g.open_line();
+            let r = chat_rect(&g).unwrap();
+            let placed = crate::screen::solve(g.screen.table, g.screen.frame).unwrap();
+            for id in ["status", "focus"] {
+                let card = pane::layout::find(&placed, id).unwrap().rect;
+                assert!(card.y + card.h <= r.y, "{w}x{h}: {id} {card:?} meets the open chat {r:?}");
+            }
+            // The player is drawn with the feet at the middle of the world, a quarter tile down.
+            let v = g.screen.world;
+            let feet = v.y + v.h / 2 + g.tile / 4;
+            assert!(feet + 8 <= r.y, "{w}x{h}: the player at {feet} is under the open chat from {}", r.y);
+        }
+    }
+
+    #[test]
+    fn opening_the_chat_draws_only_the_foot_of_the_frame() {
+        let mut g = living_at(640, 480);
+        g.hints_on = false;
+        let closed = picture(&g);
+        g.open_line();
+        let open = picture(&g);
+        let (w, r) = (g.screen.frame.w, chat_rect(&g).unwrap());
+        assert_ne!(closed, open, "the box shows while typing");
+        for y in 0..r.y {
+            for x in 0..w {
+                let i = (y * w + x) as usize;
+                assert_eq!(closed[i], open[i], "drawn above the open chat at {x},{y}");
+            }
+        }
+    }
+
+    #[test]
+    fn while_typing_no_key_strip_is_drawn_over_the_open_chat() {
+        for (w, h) in [(640, 480), (960, 540)] {
+            let mut g = living_at(w, h);
+            assert!(strip_drawn(&g), "{w}x{h}: at rest the strip is drawn");
+            g.open_line();
+            assert!(!strip_drawn(&g), "{w}x{h}: no strip while typing");
+            let r = chat_rect(&g).unwrap();
+            // The strip would sit at the foot of the world, inside the open chat: the skip matters.
+            let (v, sh) = (g.screen.world, crate::hints::strip_height(&g));
+            assert!(sh > 0, "{w}x{h}: the strip has keys to show");
+            assert!(v.y + v.h > r.y && v.y + v.h - sh < r.y + r.h, "{w}x{h}: the strip would not meet the open chat");
+            // The pixels of the open chat are the same with the strip on and off.
+            let with = picture(&g);
+            g.hints_on = false;
+            let without = picture(&g);
+            let fw = g.screen.frame.w;
+            for y in r.y..r.y + r.h {
+                for x in 0..fw {
+                    let i = (y * fw + x) as usize;
+                    assert_eq!(with[i], without[i], "{w}x{h}: a key strip is drawn in the open chat at {x},{y}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn enter_and_esc_fold_the_chat_back_to_its_resting_dock() {
+        let mut g = living_at(640, 480);
+        let dock = g.screen.dock;
+        g.open_line();
+        g.typed('h');
+        g.typed('i');
+        assert_eq!(g.say.editor.text(), "hi");
+        assert_eq!(chat_rect(&g).map(|r| r.h), Some(168), "open at 35 % of 480");
+        g.typed('\r');
+        assert!(!say::typing(&g));
+        assert_eq!(chat_rect(&g), dock, "Enter sends and folds back");
+        let here = chat::model(&g);
+        assert!(here.threads().iter().find(|t| t.id == ThreadId::Here).is_some_and(|t| t.lines.iter().any(|l| l.text == "hi")));
+        g.open_line();
+        g.typed('x');
+        assert!(say::key(&mut g, Key::Cancel, true));
+        assert!(!say::typing(&g) && g.say.editor.text().is_empty());
+        assert_eq!(chat_rect(&g), dock, "Esc drops the draft and folds back");
+    }
+
+    #[test]
+    fn a_click_on_the_dock_opens_typing_when_the_free_line_is_on() {
+        let mut g = living_at(640, 480);
+        let d = g.screen.dock.unwrap();
+        let (x, y) = (d.x + d.w / 2, d.y + d.h / 2);
+        assert!(click(&mut g, x, y));
+        assert!(say::typing(&g), "a click on the dock opens the typed line");
+        // While typing, a click on the box over the world is kept from the world (no walk).
+        let r = chat_rect(&g).unwrap();
+        assert!(click(&mut g, 5, r.y + 2));
+        assert!(say::typing(&g));
+
+        let mut quiet = noon();
+        quiet.screen = Screen::from_table_at(crate::screen::TABLE, 640, 480).unwrap();
+        assert!(!quiet.say.on);
+        assert!(click(&mut quiet, x, y));
+        assert!(!say::typing(&quiet));
+        assert_eq!(quiet.focus.holder(), Holder::Chat, "without the free line the dock takes the keys");
+    }
+
+    /// Thirty lines in the stream, so that a page has room to move.
+    fn thirty_lines(g: &mut Game) {
+        for i in 0..30 {
+            g.note_line(Thread::Here, Source::Saw, None, format!("thing {i}"), None);
+        }
+    }
+
+    #[test]
+    fn page_keys_scroll_the_stream_while_typing_and_neither_walk_nor_type() {
+        let mut g = living_at(640, 480);
+        thirty_lines(&mut g);
+        picture(&g);
+        g.open_line();
+        g.typed('h');
+        let tile = g.player_tile();
+        g.key(Key::PageUp, true);
+        g.key(Key::PageUp, false);
+        assert_eq!(g.side.scroll.get(), chat::PAGE_LINES, "PageUp moves the stream back by a page");
+        assert!(crate::side::say::typing(&g), "the typed line keeps the keys");
+        assert_eq!(g.say.editor.text(), "h", "a page key is not typed");
+        // The draw keeps the view: the open thread is unchanged, so the scroll stays.
+        picture(&g);
+        assert_eq!(g.side.scroll.get(), chat::PAGE_LINES, "the drawn stream keeps the view");
+        // Steps come after the draws: the world may write a line into another thread, and the
+        // next draw then starts that thread's scroll again (side/chat.rs `show`).
+        for _ in 0..5 {
+            g.step();
+        }
+        assert_eq!(g.player_tile(), tile, "a page key does not move the player");
+        assert_eq!(g.say.editor.text(), "h");
+        g.key(Key::PageDown, true);
+        g.key(Key::PageDown, false);
+        assert_eq!(g.side.scroll.get(), 0, "PageDown moves it forward again, never below the newest line");
+        assert_eq!(g.say.editor.text(), "h");
+    }
+
+    #[test]
+    fn page_keys_scroll_the_stream_while_the_dock_has_the_keys_and_the_world_keeps_them() {
+        let mut g = living_at(640, 480);
+        thirty_lines(&mut g);
+        picture(&g);
+        let tile = g.player_tile();
+        g.key(Key::PageUp, true);
+        g.key(Key::PageUp, false);
+        assert_eq!(g.side.scroll.get(), 0, "the world holds the keys: the page keys do nothing there");
+        g.focus.give(Holder::Chat);
+        g.key(Key::PageUp, true);
+        g.key(Key::PageUp, false);
+        picture(&g);
+        assert_eq!(g.side.scroll.get(), chat::PAGE_LINES, "the chat has the keys: PageUp pages back");
+        for _ in 0..5 {
+            g.step();
+        }
+        assert_eq!(g.player_tile(), tile, "a page key does not move the player");
+        g.key(Key::PageDown, true);
+        g.key(Key::PageDown, false);
+        assert_eq!(g.side.scroll.get(), 0);
+        assert!(!crate::side::say::typing(&g) && g.say.editor.text().is_empty(), "nothing typed");
+    }
+
+    #[test]
+    fn the_wheel_scrolls_the_stream_while_typing() {
+        let mut g = living_at(640, 480);
+        thirty_lines(&mut g);
+        g.open_line();
+        picture(&g);
+        let r = chat_rect(&g).unwrap();
+        g.pointer.shown = true;
+        (g.pointer.x, g.pointer.y) = (r.x + r.w / 2, r.y + 12);
+        picture(&g);
+        assert_eq!(g.side.scroll.get(), 0);
+        g.wheel(2);
+        picture(&g);
+        assert_eq!(g.side.scroll.get(), 2, "the wheel over the stream scrolls it while the player types");
+        assert!(crate::side::say::typing(&g));
+        assert!(g.say.editor.text().is_empty());
+    }
+
+    #[test]
+    fn the_resting_stream_is_empty_until_a_line_is_said_or_heard() {
+        assert!(stream_is_empty(&Chat::new()), "the hint 'Press T to chat.' shows");
+        let mut c = Chat::new();
+        let line = |source| pane::chat::Line { day: 1, minute: 0, speaker: "You".into(), text: "hi".into(), source, entry: None };
+        // A line read on the board is not in the stream.
+        c.push(ThreadId::Here, "", line(pane::chat::Source::Read));
+        assert!(stream_is_empty(&c));
+        c.push(ThreadId::Here, "", line(pane::chat::Source::Said));
+        assert!(!stream_is_empty(&c));
     }
 
     fn within(v: pane::Rect, (x, y, w, h): (i32, i32, i32, i32)) -> bool {
@@ -187,18 +491,20 @@ mod tests {
     }
 
     #[test]
-    fn the_default_table_gives_the_world_six_tenths() {
-        let s = Screen::from_table(pane::layout::DEFAULT).unwrap();
-        let w = DEFAULT_W as i32;
+    fn the_default_table_gives_the_world_six_tenths_and_the_dock_the_foot() {
+        let s = Screen::from_table(crate::screen::TABLE).unwrap();
+        let (w, h) = (DEFAULT_W as i32, DEFAULT_H as i32);
+        let dock = s.dock.unwrap();
         assert!((s.world.w - w * 60 / 100).abs() <= 1, "world {}", s.world.w);
-        assert_eq!((s.world.x, s.world.y, s.world.h), (0, 0, DEFAULT_H as i32));
+        assert_eq!((s.world.x, s.world.y, s.world.h), (0, 0, h - dock.h));
         assert_eq!(s.side.x, s.world.x + s.world.w);
         assert_eq!(s.side.x + s.side.w, w);
-        assert_eq!(s.side.h, DEFAULT_H as i32);
+        assert_eq!(s.side.h, h - dock.h);
+        assert_eq!((dock.x, dock.w, dock.y + dock.h), (0, w, h));
     }
 
     #[test]
-    fn the_side_draws_nothing_inside_the_world_and_fills_its_own_part() {
+    fn the_side_draws_nothing_inside_the_world_and_fills_its_own_part_and_the_dock() {
         const SENTINEL: u8 = 250;
         let mut g = noon();
         // The teaching mode draws its strip and cards in the world (hints.rs); it is off here.
@@ -207,16 +513,18 @@ mod tests {
         present::palette::apply(&present::palette::PALETTES[0], &mut frame);
         frame.pixels.fill(SENTINEL);
         draw(&mut frame, &g);
-        let (v, s) = (g.screen.world, g.screen.side);
+        let (v, s, d) = (g.screen.world, g.screen.side, g.screen.dock.unwrap());
         let w = DEFAULT_W as i32;
         let at = |x: i32, y: i32| frame.pixels[(y * w + x) as usize];
-        for y in 0..DEFAULT_H as i32 {
+        for y in v.y..v.y + v.h {
             for x in v.x..v.x + v.w {
                 assert_eq!(at(x, y), SENTINEL, "the side drew at {x},{y} in the world");
             }
         }
-        let touched = (s.y..s.y + s.h).flat_map(|y| (s.x..s.x + s.w).map(move |x| (x, y))).filter(|&(x, y)| at(x, y) != SENTINEL).count();
-        assert_eq!(touched as i32, s.w * s.h, "the side leaves part of its rectangle undrawn");
+        for r in [s, d] {
+            let touched = (r.y..r.y + r.h).flat_map(|y| (r.x..r.x + r.w).map(move |x| (x, y))).filter(|&(x, y)| at(x, y) != SENTINEL).count();
+            assert_eq!(touched as i32, r.w * r.h, "a part of {r:?} is left undrawn");
+        }
     }
 
     #[test]

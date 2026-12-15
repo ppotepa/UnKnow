@@ -2,6 +2,12 @@
 
 What was done in this project, newest first.
 
+## 2026-12-14 · A plan for organic speech
+
+- The owner's specification (OS-01) and the brainstorm [brief](docs/organic-speech-brief.md) became an [implementation plan](docs/organic-speech-implementation.md): waves O00 to O11, 27 packets routed to Sonnet (medium) and Haiku (high), the coordinator holding contracts, joining code and gates, and the 42 acceptance fixtures in short form.
+- The specification was written against an older public tree; the plan starts from the local checkout (`e60abf4`), where `mind`, `Chat`/`Conv`, the probe and the living world exist and `HeardSpeech` and `--speech` do not.
+- Nothing is built. The owner starts it and decides the interface questions, written messages and the flour item.
+
 ## 2026-12-14 · Roads that finish, minds that choose to answer, a probe that explains itself
 
 - The road crews now finish: a holder of a tool the crew lacks is asked first, the kit is passed around inside a step, and one road is built at a time. Done in 16 of 16 seeds in 30 days (it was 4). Paired controls (`--without axe|spade|food|wood`): without an axe, a spade or food the road is never finished (0 of 16, no phantom tiles, the ledger reconciles in all 80 runs); without wood it finishes (nothing in the road needs it). Food in the world still runs out about day 66.
@@ -566,3 +572,21 @@ The blind test of the entry below was repeated after each change, always with fr
 - [docs/FOUNDATION.md](docs/FOUNDATION.md) was written: the brief expanded sentence by sentence, the design, the architecture, budgets, tests, a roadmap from M0 to M6, risks, fifteen owner decisions recorded and twelve proposals awaiting confirmation.
 - Side effect on the machine: the `rust-src` component was added to the nightly Rust toolchain, which the size-tuned build needs.
 - Not done: no game code, no model call, no remote repository. The repository is local only until the owner names it.
+
+
+## Organic speech, waves O00–O10
+
+All speech is written. In `--speech organic` every line is one emission heard by whoever is in reach. Lines are perceived with gaps over distance and walls, and they carry a motive. A fact passes only through a line the listener understood.
+
+What was built:
+- **Chat:** a bottom dock at 15 % of the height. T opens the typing box, Enter sends, `/w` whispers, `/c` calls, and `/to NAME` addresses someone. E → Talk only opens the addressed box.
+- **Knowledge:** beliefs are time-scoped, and an honest error is kept apart from a lie by a research-only audit.
+- **Motives:** shortage, news, hearsay, muttering into the air, greetings and replies. Decision heads are learnt only from observed outcomes.
+- **Groups:** a floor that one person holds at a time, with joining and leaving.
+- **Social:** tastes, gift appraisal with suspicion, and directed trust.
+- **Language:** per-resident vocabulary and cultural variants.
+- **The Missing Flour slice:** a request, a price, haggling and a sale, by typing.
+
+Checked by tests (workspace 1354 passing), by text through the probe and the speech log validator, and by preregistered runs on reserved seeds. Several of those runs gave null results; they are written down in `docs/organic-speech-*.md`.
+
+Old speech stays the default and keeps its hashes and ui baseline. Progress and open points are in `docs/organic-speech-implementation.md`.

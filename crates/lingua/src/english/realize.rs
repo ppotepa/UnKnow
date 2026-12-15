@@ -21,7 +21,34 @@ struct Subj {
     per: Per,
 }
 
+/// Which cultural variant of a greeting and of an item word the speaker uses (organic speech,
+/// packet K1b). The default, all zeros, is the plain wording.
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+pub struct Variation {
+    /// 0 the usual greeting; 1 "greetings"; 2 "hello"; 3 "hey".
+    pub greeting: u8,
+    /// Even: the usual word; odd: a synonym of the lexicon where there is one (flour, timber).
+    pub item: u8,
+}
+
+impl Variation {
+    /// Whether the concept has a second word that an odd item variant would use.
+    pub fn item_varies(c: super::lexicon::Concept) -> bool {
+        item_synonym(c).is_some()
+    }
+}
+
+/// A second word for a concept, one the analyser reads back as the same concept.
+fn item_synonym(c: Concept) -> Option<&'static str> {
+    match c {
+        Concept::Wheat => Some("flour"),
+        Concept::Wood => Some("timber"),
+        _ => None,
+    }
+}
+
 struct R<'a> {
+    var: Variation,
     cx: &'a LanguageContext,
     used: Vec<Concept>,
     lost: Vec<Role>,
@@ -150,10 +177,15 @@ impl<'a> R<'a> {
                 let loaf = concept == Concept::Bread && (qty.is_some() || *det == Det::A);
                 let noun: String = if loaf {
                     (if plural { "loaves" } else { "loaf" }).to_string()
+                } else if let (1, Some(w)) = (self.var.item % 2, item_synonym(concept)) {
+                    w.to_string()
                 } else {
                     lex::noun_word(concept, plural && !e.mass).to_string()
                 };
                 let (unit, noun) = match qty {
+                    Some(_) if e.mass && !loaf && concept == Concept::Wheat => {
+                        (Some(if plural { "measures of" } else { "measure of" }), noun)
+                    }
                     Some(_) if e.mass && !loaf => (Some(if plural { "pieces of" } else { "piece of" }), noun),
                     _ => (None, noun),
                 };
@@ -341,7 +373,12 @@ impl<'a> R<'a> {
         let h = holder(c) == Holder::Thing;
         let qty = if h { c.qty } else { None };
         let owner = if h { c.owner.clone() } else { Arg::None };
-        if holder(c) == Holder::Nobody {
+        // "two for six coins": a trade names the amount when the thing is the topic
+        let bare_qty = holder(c) == Holder::Nobody
+            && c.thing == Arg::None
+            && matches!(pred, Concept::Sell | Concept::Give | Concept::Buy)
+            && c.qty.is_some();
+        if holder(c) == Holder::Nobody && !bare_qty {
             if c.qty.is_some() {
                 self.lose(Role::Qty);
             }
@@ -393,6 +430,8 @@ impl<'a> R<'a> {
                 }
             }
             t
+        } else if bare_qty {
+            c.qty.map(lex::say_number)
         } else {
             None
         };
@@ -515,6 +554,9 @@ impl<'a> R<'a> {
                     Some(t) => parts.push(t),
                     None => self.lose(Role::Thing),
                 }
+            }
+            if let Some(q) = c.quality {
+                parts.push(quality_word(q).to_string());
             }
             self.tail(c, &mut parts, true);
             return Some(parts.join(" "));
@@ -893,8 +935,22 @@ impl<'a> R<'a> {
             Act::Greet => {
                 lose_content(self, c);
                 let name = self.cx.addressee_name.clone();
+                let form = match self.var.greeting {
+                    1 => Some("greetings"),
+                    2 => Some("hello"),
+                    3 => Some("hey"),
+                    _ => None,
+                };
                 match reg {
                     Register::Curt => ("hi".into(), '.'),
+                    Register::Warm | Register::Plain | Register::Polite if form.is_some() => {
+                        let word = form.unwrap_or("hello");
+                        match (reg, name) {
+                            (Register::Warm, Some(n)) => (format!("{word}, {n}"), '!'),
+                            (Register::Warm, None) => (word.into(), '!'),
+                            _ => (word.into(), '.'),
+                        }
+                    }
                     Register::Warm => {
                         let word = self.cx.daypart.map_or("hello", greeting_for);
                         (
@@ -961,11 +1017,20 @@ impl<'a> R<'a> {
                 )
             }
             Act::Accept => {
+                // A seller closing a deal: the goods change hands, the buyer's "yes" is not echoed.
+                if c.is_some_and(|k| k.pred == Concept::Sell && k.agent == Arg::Speaker && !k.neg) {
+                    lose_content(self, c);
+                    let t = match reg {
+                        Register::Curt | Register::Plain => "done",
+                        Register::Warm | Register::Polite => "here you are",
+                    };
+                    return Some((t.into(), '.'));
+                }
                 lose_content(self, c);
                 (
                     match reg {
                         Register::Curt => "ok",
-                        Register::Warm => "yes gladly",
+                        Register::Warm => "yes, gladly",
                         Register::Polite => "yes of course",
                         Register::Plain => "yes",
                     }
@@ -974,6 +1039,16 @@ impl<'a> R<'a> {
                 )
             }
             Act::Refuse => {
+                // A quoted price refused: "that is too much".
+                if c.is_some_and(|k| k.pred == Concept::Buy && k.agent == Arg::Speaker && !k.neg) {
+                    lose_content(self, c);
+                    return Some((if self.curt { "too much" } else { "that is too much" }.into(), '.'));
+                }
+                // "I only have two": a sale refused for want of stock.
+                if let Some(n) = c.filter(|k| k.pred == Concept::Have && !k.neg && k.agent == Arg::Speaker && k.thing == Arg::None).and_then(|k| k.qty) {
+                    lose_content(self, c);
+                    return Some((format!("i only have {}", lex::say_number(n)), '.'));
+                }
                 let can_say = |k: &&Content| {
                     !k.neg && k.agent == Arg::Speaker && !matches!(k.pred, Concept::Be | Concept::Name | Concept::Cost)
                 };
@@ -996,6 +1071,23 @@ impl<'a> R<'a> {
                 )
             }
             Act::Clarify => {
+                // "Are you looking for me?": a stranger's greeting to the air, taken as meant for me.
+                if c.is_some_and(|k| k.pred == Concept::Look && k.agent == Arg::Addressee && k.patient == Arg::Speaker) {
+                    lose_content(self, c);
+                    return Some((
+                        match reg {
+                            Register::Curt => "looking for me",
+                            Register::Polite => "excuse me, are you looking for me",
+                            Register::Warm => "oh, are you looking for me",
+                            Register::Plain => "are you looking for me",
+                        }
+                        .into(),
+                        '?',
+                    ));
+                }
+                if c.is_some_and(|k| k.thing == Arg::Asked) {
+                    return Some(("which one do you mean".into(), '?'));
+                }
                 if let Some(k) = c.filter(|k| real_arg(&k.thing)) {
                     if let Some(t) = self.np(&k.thing, k.qty, &k.owner, false) {
                         return Some((format!("do you mean {t}"), '?'));
@@ -1013,6 +1105,17 @@ impl<'a> R<'a> {
                     '?',
                 )
             }
+            Act::Warn => match c {
+                None => ("careful".into(), '!'),
+                Some(k) if k.quality.is_some() => (format!("be careful, {}", self.decl(k, None)?), '!'),
+                Some(k) => {
+                    let t = self.np(&k.agent, k.qty, &Arg::None, false).or_else(|| {
+                        self.lose(Role::Agent);
+                        None
+                    })?;
+                    (format!("watch out for {t}"), '!')
+                }
+            },
             Act::Exclaim => match c {
                 Some(k) => (format!("oh, {}", self.decl(k, None)?), '!'),
                 None => ("oh".into(), '!'),
@@ -1179,7 +1282,206 @@ fn cue_text(c: Cue) -> String {
 }
 
 pub(super) fn realize(plan: &SpeechPlan, cx: &LanguageContext) -> Realization {
-    let mut r = R { cx, used: Vec::new(), lost: Vec::new(), curt: plan.register == Register::Curt };
+    realize_with(plan, cx, Variation::default(), 0)
+}
+
+/// How many surface forms a statement, greeting or request has (form 0 is the plain wording).
+pub const PHRASES: u32 = 12;
+
+/// How many discourse markers ("well,", "say,", "just so you know,", "really", "indeed") a line carries.
+#[cfg(test)]
+pub fn marker_count(text: &str) -> usize {
+    let mut rest = text;
+    let mut n = 0;
+    'lead: loop {
+        for m in ["Well, ", "Say, ", "Just so you know, ", "well, ", "say, ", "just so you know, "] {
+            if let Some(r) = rest.strip_prefix(m) {
+                rest = r;
+                n += 1;
+                continue 'lead;
+            }
+        }
+        break;
+    }
+    n + rest.split(|c: char| !c.is_alphabetic()).filter(|w| matches!(*w, "really" | "indeed")).count()
+}
+
+fn lower_first(s: &str) -> String {
+    let keep = s.starts_with("I ") || s.starts_with("I'") || s.chars().next().is_none_or(|c| !c.is_uppercase());
+    let first = s.split([' ', ',']).next().unwrap_or("");
+    let name_like = !["The", "This", "That", "There", "It", "They", "We", "A", "An", "Can", "Could", "Would", "Will", "Good", "Hello", "Hey", "Greetings", "Someone", "Bring", "What", "Nice"].contains(&first);
+    if keep || name_like {
+        return s.to_string();
+    }
+    let mut ch = s.chars();
+    ch.next().map(|f| f.to_lowercase().chain(ch).collect()).unwrap_or_default()
+}
+
+/// Other clauses with the meaning of a stock statement ("the inn has four pieces of wood").
+fn stock_clauses(clause: &str) -> Vec<String> {
+    let Some(rest) = clause.strip_prefix("the ") else { return Vec::new() };
+    if let Some((place, what)) = rest.split_once(" doesn't have ") {
+        return vec![format!("there is no {what} at the {place}"), format!("the {place} has no {what}"), format!("the {place} is out of {what}")];
+    }
+    let Some((place, what)) = rest.split_once(" has ") else { return Vec::new() };
+    let one = what.starts_with("one ") || what.starts_with("a ");
+    vec![
+        format!("there {} {what} at the {place}", if one { "is" } else { "are" }),
+        format!("the {place} is holding {what}"),
+        format!("the {place} keeps {what}"),
+    ]
+}
+
+/// Different sentences with the same meaning as `body` (no end mark), by shape. The analyser
+/// filters them afterwards; a form it cannot read back is not used.
+fn paraphrases(body: &str, plan: &SpeechPlan, cx: &LanguageContext) -> Vec<String> {
+    let mut v: Vec<String> = Vec::new();
+    let name = cx.addressee_name.as_deref();
+    match plan.utt.act {
+        Act::Greet => {
+            let bare = body.split(',').next().unwrap_or(body).to_string();
+            let mut heads = vec![bare.clone(), format!("{bare} there")];
+            if bare == "Good day" || bare == "Good morning" || bare == "Good evening" {
+                heads.push(format!("{bare} to you"));
+            }
+            for h in heads {
+                if let Some(n) = name {
+                    v.push(format!("{h}, {n}"));
+                }
+                v.push(h);
+            }
+            if let Some(n) = name {
+                v.push(format!("{n}, {}", lower_first(&bare)));
+            }
+        }
+        Act::Assert | Act::Exclaim => {
+            if let Some(rest) = body.strip_prefix("I heard that ") {
+                let mut clauses = vec![rest.to_string()];
+                clauses.extend(stock_clauses(rest));
+                for (j, c) in clauses.iter().enumerate() {
+                    for (i, pre) in ["I heard that ", "I heard ", "Someone told me ", "They say ", "I was told that "].iter().enumerate() {
+                        if (i + j) % 2 == 0 || j == 0 {
+                            v.push(format!("{pre}{c}"));
+                        }
+                    }
+                }
+            } else if body.starts_with("The ") && (body.contains(" has ") || body.contains(" doesn't have ")) {
+                for c in stock_clauses(&lower_first(body)) {
+                    v.push(c);
+                }
+            } else if let Some(w) = body.strip_prefix("I need to ") {
+                v.extend([format!("I must {w}"), format!("I have to {w}")]);
+                v.push(format!("I need some {w}"));
+            } else if let Some(w) = body.strip_prefix("I need ") {
+                v.extend([format!("I need some {w}"), format!("I am short of {w}"), format!("I am out of {w}"), format!("I could use {w}"), format!("I must have {w}")]);
+            } else if let Some(w) = body.strip_prefix("I want to ") {
+                v.extend([format!("I would like to {w}"), format!("I wish to {w}")]);
+            } else if let Some(w) = body.strip_prefix("I want ") {
+                v.extend([format!("I would like {w}"), format!("I would like some {w}"), format!("I want some {w}")]);
+            } else if let Some(w) = body.strip_prefix("The ").and_then(|b| b.strip_suffix(" is fine")) {
+                v.extend([format!("This {w} is fine"), format!("The {w} is good"), format!("The {w} is nice")]);
+                if w != "work" {
+                    v.extend([format!("The {w} is pleasant"), format!("The {w} is lovely")]);
+                }
+            }
+        }
+        Act::Request => {
+            {
+                if let Some(rest) = body.strip_prefix("Can you ") {
+                    for t in ["Could you ", "Would you ", "Will you ", "Can you please "] {
+                        v.push(format!("{t}{rest}"));
+                    }
+                    v.push(format!("Please {rest}."));
+                    v.push(format!("{}, please.", cap_first(rest)));
+                }
+            }
+        }
+        _ => {}
+    }
+    v
+}
+
+/// A reading with what a paraphrase may change set aside: who is quoted, "some" against nothing,
+/// "this" against "the", "there are N W at the P" against "the P has N W", and any word of praise
+/// ("good", "nice", "pleasant") against "fine" said of a time of day or work.
+fn canon(u: &Utterance) -> Utterance {
+    let mut u = u.clone();
+    if let Some(c) = u.content.as_mut() {
+        c.source = Arg::None;
+        if let Arg::Thing { det, .. } = &mut c.thing {
+            if *det == Det::Some {
+                *det = Det::Bare;
+            }
+        }
+        if c.pred == Concept::Be {
+            if let (Arg::Thing { concept: w, det, referent }, Arg::Thing { .. }, Arg::None, None) = (&c.agent, &c.place, &c.thing, c.quality) {
+                let thing = Arg::Thing { concept: *w, det: *det, referent: *referent };
+                c.pred = Concept::Have;
+                c.agent = std::mem::replace(&mut c.place, Arg::None);
+                c.thing = thing;
+            } else if let Arg::Thing { det, .. } = &mut c.agent {
+                if *det == Det::This {
+                    *det = Det::The;
+                }
+                if matches!(c.quality, Some(Quality::Good | Quality::Fine)) || (c.quality.is_none() && c.thing == Arg::Unknown) {
+                    c.quality = Some(Quality::Fine);
+                    c.thing = Arg::None;
+                }
+            }
+        }
+    }
+    u
+}
+
+/// The text in the form `phrase` names (organic speech M5, M6). Form 0 is the plain wording. The
+/// forms 1 to 8 are different sentences of the same meaning (word order, another verb, another way
+/// to hear of it); the last three carry one discourse marker ("well,", "say,", "just so you know,",
+/// "really", "indeed"), never on a greeting and never two to a line. Every form reads back through
+/// the analyser as the plain wording does; a form that does not is left out.
+fn dress(text: String, plan: &SpeechPlan, cx: &LanguageContext, phrase: u32) -> String {
+    let phrase = (phrase % PHRASES) as usize;
+    if phrase == 0 || text.is_empty() {
+        return text;
+    }
+    let (body, end) = match text.char_indices().last() {
+        Some((i, c @ ('.' | '!' | '?'))) => (&text[..i], c.to_string()),
+        _ => (&text[..], String::new()),
+    };
+    let Some(want) = Engine.analyze(&text, cx).readings.into_iter().next() else { return text };
+    let want_c = canon(&want.utt);
+    let reads = |t: &str| Engine.analyze(t, cx).readings.first().is_some_and(|r| canon(&r.utt) == want_c && r.certainty == want.certainty);
+    let mut alts: Vec<String> = Vec::new();
+    for p in paraphrases(body, plan, cx) {
+        let full = if p.ends_with(['.', '?', '!']) { p } else { format!("{}{end}", cap_first(&p)) };
+        if full != text && !alts.contains(&full) && reads(&full) {
+            alts.push(full);
+        }
+    }
+    let marked = phrase >= PHRASES as usize - 3;
+    if !marked || matches!(plan.utt.act, Act::Greet | Act::AskIf | Act::AskWh(_)) {
+        return match alts.len() {
+            0 => text,
+            n => alts[(phrase - 1) % n].clone(),
+        };
+    }
+    let base = if alts.is_empty() || phrase % 2 == 1 { text.clone() } else { alts[phrase % alts.len()].clone() };
+    let (b, e) = match base.char_indices().last() {
+        Some((i, c @ ('.' | '!' | '?'))) => (base[..i].to_string(), c.to_string()),
+        _ => (base.clone(), String::new()),
+    };
+    let stock = b.contains(" has ") && !b.contains("heard") && !b.contains("told") && !b.contains("say");
+    let cand = match phrase - (PHRASES as usize - 3) {
+        0 => format!("Well, {}{e}", lower_first(&b)),
+        1 if plan.utt.act == Act::Request => format!("Well, {}{e}", lower_first(&b)),
+        1 => format!("{b}, {}{e}", if stock { "indeed" } else { "really" }),
+        _ if stock => format!("Just so you know, {}{e}", lower_first(&b)),
+        _ => format!("Say, {}{e}", lower_first(&b)),
+    };
+    if reads(&cand) { cand } else { base }
+}
+
+pub(super) fn realize_with(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32) -> Realization {
+    let mut r = R { var, cx, used: Vec::new(), lost: Vec::new(), curt: plan.register == Register::Curt };
     let mut text = String::new();
     // a plan that says "I don't know" says nothing else
     if plan.certainty == Certainty::DontKnow
@@ -1191,6 +1493,9 @@ pub(super) fn realize(plan: &SpeechPlan, cx: &LanguageContext) -> Realization {
         text = format!("{}{end}", cap_first(&body));
     } else if let Some(c) = &plan.utt.content {
         r.lose_all(c);
+    }
+    if phrase != 0 && r.lost.is_empty() {
+        text = dress(text, plan, cx, phrase);
     }
     let cue = plan.utt.cue.or(if plan.emoji { Some(Cue::Smile) } else { None });
     if let Some(cue) = cue {
@@ -1226,3 +1531,125 @@ fn greeting_for(d: Daypart) -> &'static str {
         Daypart::Evening | Daypart::Night => "good evening",
     }
 }
+
+#[cfg(test)]
+mod variation_tests {
+    use super::super::{Act, Arg, Content, Det, Engine, LanguageContext, LanguageEngine, Register, Utterance};
+    use super::*;
+    use crate::english::Certainty;
+
+    fn plan(act: Act, c: Option<Content>, register: Register) -> SpeechPlan {
+        SpeechPlan { utt: Utterance { act, content: c, cue: None }, certainty: Certainty::Sure, register, emoji: false }
+    }
+
+    #[test]
+    fn every_variant_reads_back_the_same() {
+        let mut cx = LanguageContext::everything();
+        cx.addressee_name = Some("Ada".into());
+        let mut greetings = Vec::new();
+        for reg in [Register::Plain, Register::Warm, Register::Polite] {
+            let p = plan(Act::Greet, None, reg);
+            let base = Engine.realize(&p, &cx);
+            assert_eq!(base.text, Engine.realize_varied(&p, &cx, Variation::default()).text, "variant 0 is today's wording");
+            for id in 0..4u8 {
+                let t = Engine.realize_varied(&p, &cx, Variation { greeting: id, item: 0 }).text;
+                let a = Engine.analyze(&t, &cx);
+                assert_eq!(a.readings[0].utt.act, Act::Greet, "{t}");
+                greetings.push(t);
+            }
+        }
+        greetings.sort();
+        greetings.dedup();
+        assert!(greetings.len() >= 6, "at least three forms: {greetings:?}");
+        for concept in [Concept::Wheat, Concept::Wood] {
+            let mut c = Content::new(Concept::Need);
+            c.agent = Arg::Speaker;
+            c.thing = Arg::Thing { concept, det: Det::Bare, referent: None };
+            let p = plan(Act::Assert, Some(c), Register::Plain);
+            let (t0, t1) = (
+                Engine.realize_varied(&p, &cx, Variation { greeting: 0, item: 0 }).text,
+                Engine.realize_varied(&p, &cx, Variation { greeting: 0, item: 1 }).text,
+            );
+            assert_ne!(t0, t1);
+            let (a0, a1) = (Engine.analyze(&t0, &cx), Engine.analyze(&t1, &cx));
+            assert_eq!(a0.readings[0].utt, a1.readings[0].utt, "{t0} / {t1}");
+        }
+    }
+
+    fn thing(concept: Concept) -> Arg {
+        Arg::Thing { concept, det: Det::Bare, referent: None }
+    }
+
+    #[test]
+    fn every_phrase_reads_back_the_same_and_the_first_is_the_plain_wording() {
+        let mut cx = LanguageContext::everything();
+        cx.addressee_name = Some("Ada".into());
+        let the = |concept| Arg::Thing { concept, det: Det::The, referent: None };
+        let mut plans = Vec::new();
+        for pred in [Concept::Need, Concept::Want] {
+            for what in [Concept::Wheat, Concept::Sleep, Concept::Food] {
+                let mut c = Content::new(pred);
+                c.agent = Arg::Speaker;
+                c.thing = if what == Concept::Sleep { thing(Concept::Sleep) } else { thing(what) };
+                plans.push(plan(Act::Assert, Some(c), Register::Plain));
+            }
+        }
+        for w in [Concept::Morning, Concept::Day, Concept::Evening, Concept::Work] {
+            let mut c = Content::new(Concept::Be);
+            c.agent = the(w);
+            c.quality = Some(crate::english::Quality::Fine);
+            plans.push(plan(Act::Assert, Some(c), Register::Plain));
+        }
+        for (inn, qty) in [(Concept::Inn, Some(4)), (Concept::Farm, Some(10)), (Concept::Inn, None)] {
+            let mut c = Content::new(Concept::Have);
+            c.agent = the(inn);
+            c.thing = thing(Concept::Wood);
+            c.qty = qty;
+            c.neg = qty.is_none();
+            let mut p = plan(Act::Assert, Some(c.clone()), Register::Plain);
+            plans.push(p.clone());
+            p.certainty = Certainty::Heard;
+            plans.push(p);
+        }
+        let mut c = Content::new(Concept::Have);
+        c.agent = Arg::Speaker;
+        c.thing = thing(Concept::Work);
+        plans.push(plan(Act::Assert, Some(c), Register::Plain));
+        for qty in [1u32, 3] {
+            let mut c = Content::new(Concept::Bring);
+            c.agent = Arg::Addressee;
+            c.patient = Arg::Speaker;
+            c.thing = Arg::Thing { concept: Concept::Wood, det: if qty > 1 { Det::Bare } else { Det::Some }, referent: None };
+            c.qty = (qty > 1).then_some(qty);
+            plans.push(plan(Act::Request, Some(c), Register::Plain));
+        }
+        for reg in [Register::Plain, Register::Warm, Register::Polite] {
+            plans.push(plan(Act::Greet, None, reg));
+        }
+        for p in &plans {
+            let base = Engine.realize_varied(p, &cx, Variation::default());
+            assert_eq!(base.text, Engine.realize_phrased(p, &cx, Variation::default(), 0).text, "form 0 is today's wording");
+            assert_eq!(base.text, Engine.realize_phrased(p, &cx, Variation::default(), PHRASES).text);
+            assert!(!Engine.analyze(&base.text, &cx).readings.is_empty(), "no reading of {:?}", base.text);
+            let want = Engine.analyze(&base.text, &cx).readings[0].utt.clone();
+            let mut seen = Vec::new();
+            for ph in 0..PHRASES {
+                let t = Engine.realize_phrased(p, &cx, Variation::default(), ph).text;
+                let a = Engine.analyze(&t, &cx);
+                assert!(!a.readings.is_empty(), "form {ph}: no reading of {t:?}");
+                let r = &a.readings[0];
+                assert_eq!(canon(&r.utt), canon(&want), "form {ph}: {t} / {}", base.text);
+                assert_eq!(r.certainty, Engine.analyze(&base.text, &cx).readings[0].certainty, "form {ph}: {t}");
+                assert!(marker_count(&t) <= 1, "form {ph}: two markers in {t:?}");
+                assert!(p.utt.act != Act::Greet || marker_count(&t) == 0, "form {ph}: a marker in a greeting {t:?}");
+                seen.push(t);
+            }
+            println!("FORMS {seen:?}");
+            seen.sort();
+            seen.dedup();
+            let n = seen.len();
+            assert!(n >= if p.utt.act == Act::Greet { 3 } else { 4 }, "at least three or four forms of {}: {seen:?}", base.text);
+        }
+    }
+}
+

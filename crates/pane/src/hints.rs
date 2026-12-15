@@ -32,7 +32,7 @@ pub struct Hint {
 /// One hint per trigger.
 pub const HINTS: &[Hint] = &[
     Hint { id: "grey-bubble", trigger: Trigger::GreyBubble, text: "A grey bubble means someone is saying something you cannot make out yet. Stand closer.", about: None },
-    Hint { id: "stranger", trigger: Trigger::Stranger, text: "You have not met this person. Press T to talk to them.", about: Some("people") },
+    Hint { id: "stranger", trigger: Trigger::Stranger, text: "You have not met this person. Press T to chat.", about: Some("people") },
     Hint { id: "board", trigger: Trigger::Board, text: "This is the town board. Press E to read what is posted.", about: Some("chat") },
     Hint { id: "request", trigger: Trigger::Request, text: "Someone asked you for something. It is kept under Requests (R).", about: Some("requests") },
     Hint { id: "night", trigger: Trigger::Night, text: "It is night. People keep their own hours, and not everyone is about.", about: None },
@@ -144,11 +144,11 @@ impl Hints {
     }
 }
 
-/// The prompt by the ring: each offered action with its key. "Talk" gets T;
+/// The prompt by the ring: each offered action with its key. "Talk" or "Chat" gets T;
 /// the first other offer gets E, labelled "+n" when n more remain, for E opens a list.
 pub fn prompt(offers: &[&str]) -> Vec<(char, String)> {
     let mut out = Vec::new();
-    let talk = offers.iter().position(|o| o.eq_ignore_ascii_case("talk"));
+    let talk = offers.iter().position(|o| o.eq_ignore_ascii_case("talk") || o.eq_ignore_ascii_case("chat"));
     if let Some(i) = talk {
         out.push(('T', offers[i].to_string()));
     }
@@ -238,6 +238,7 @@ mod tests {
     #[test]
     fn prompts() {
         assert_eq!(prompt(&["Talk", "Trade"]), vec![('T', "Talk".to_string()), ('E', "Trade".to_string())]);
+        assert_eq!(prompt(&["Chat", "Trade"]), vec![('T', "Chat".to_string()), ('E', "Trade".to_string())]);
         assert_eq!(prompt(&["Read"]), vec![('E', "Read".to_string())]);
         assert_eq!(
             prompt(&["Talk", "Trade", "Give a cut of meat"]),

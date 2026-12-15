@@ -295,6 +295,8 @@ fn map_vkey(vk: usize) -> Option<Key> {
         0x2E => Key::Delete,
         0x24 => Key::Home,
         0x23 => Key::End,
+        0x21 => Key::PageUp,
+        0x22 => Key::PageDown,
         _ => return None,
     })
 }
@@ -1034,6 +1036,8 @@ mod tests {
         assert_eq!(map_vkey(0x2E), Some(Key::Delete));
         assert_eq!(map_vkey(0x24), Some(Key::Home));
         assert_eq!(map_vkey(0x23), Some(Key::End));
+        assert_eq!(map_vkey(0x21), Some(Key::PageUp));
+        assert_eq!(map_vkey(0x22), Some(Key::PageDown));
         assert_eq!(map_vkey(0x51), None);
     }
 

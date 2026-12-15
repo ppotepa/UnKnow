@@ -1,7 +1,7 @@
 //! The free line of the chat: typing, saying, the thread and examining a table.
 
 use crate::focus::Holder;
-use crate::game::Game;
+use crate::game::{Game, Offer, Target};
 use crate::lines::{Source, Thread};
 use crate::room::Furn;
 use crate::{feed, parse_options, session, Options};
@@ -41,32 +41,37 @@ fn frames(g: &mut Game, n: u32) {
 #[test]
 fn a_greeting_typed_in_the_tavern_is_kept_byte_for_byte_and_answered_in_time() {
     let mut g = in_the_tavern();
-    feed(&mut g, "Tab");
+    feed(&mut g, "T");
     assert_eq!(g.focus.holder(), Holder::Composer);
     assert!(g.typing());
+    // A greeting to the room (not addressed): anyone in the tavern may answer it.
+    g.say.to = None;
     let words = "Hello 🙂";
     feed(&mut g, &format!("type:{words}"));
     assert_eq!(g.say.editor.text(), words);
     let said_at = g.sim.now();
+    // The town talks on its own in the tavern, so what is new after the line is what it caused.
+    let before = thread(&g);
     feed(&mut g, "Z");
     assert_eq!(g.say.editor.text(), "", "the line is empty after it is said");
+    let said_line = thread(&g).into_iter().find(|l| l.0 == Source::Said && l.2 == words).expect("the line is in the thread");
+    assert_eq!(said_line, (Source::Said, Some(g.player), words.to_string()), "the player's line, as typed");
+    assert_eq!(said_line.2.as_bytes(), words.as_bytes());
+    let fresh = |g: &Game| thread(g).into_iter().filter(|l| !before.contains(l)).collect::<Vec<_>>();
     let mut answered = None;
-    for _ in 0..30 {
-        g.step();
-        if thread(&g).iter().any(|l| l.0 == Source::Heard) {
+    for _ in 0..120 {
+        if fresh(&g).iter().any(|l| l.0 == Source::Heard) {
             answered = Some(g.sim.now().since(said_at));
             break;
         }
+        g.step();
     }
-    let waited = answered.expect("nobody answered within thirty seconds");
+    let waited = answered.expect("nobody answered within two game minutes");
     assert!(waited <= 12, "the reply took {waited} game seconds");
-    let lines = thread(&g);
-    assert_eq!(lines[0], (Source::Said, Some(g.player), words.to_string()), "the player's line, as typed");
-    assert_eq!(lines[0].2.as_bytes(), words.as_bytes());
     // Every reply is by someone in the room, and nothing but words and what can be seen is in the thread.
-    for (source, who, text) in &lines[1..] {
+    for (source, who, text) in fresh(&g).iter().filter(|l| l.0 != Source::Said).cloned() {
         assert!(matches!(source, Source::Heard | Source::Saw), "{source:?}");
-        if *source == Source::Heard {
+        if source == Source::Heard {
             assert!(g.with_player(who.unwrap()));
             assert!(!text.is_empty());
         } else {
@@ -75,9 +80,10 @@ fn a_greeting_typed_in_the_tavern_is_kept_byte_for_byte_and_answered_in_time() {
             }
         }
     }
-    // Nobody is named before the player has learnt the name.
+    // Nobody is named before the player has learnt the name (checked on what the line brought;
+    // the town's own talk before it is not this test's).
     let names: Vec<String> = g.sim.world().people.iter().flat_map(|p| p.name.split(' ').map(str::to_string).collect::<Vec<_>>()).collect();
-    for (_, _, text) in &lines {
+    for (_, _, text) in fresh(&g) {
         for n in &names {
             assert!(!text.split(|c: char| !c.is_alphabetic()).any(|w| w == n), "{text} names {n}");
         }
@@ -87,7 +93,7 @@ fn a_greeting_typed_in_the_tavern_is_kept_byte_for_byte_and_answered_in_time() {
 #[test]
 fn backspace_takes_a_whole_emoji_with_a_skin_tone_or_a_family_in_one_press() {
     let mut g = in_the_tavern();
-    feed(&mut g, "Tab");
+    feed(&mut g, "T");
     feed(&mut g, "type:ok 👍🏽");
     g.key(Key::Backspace, true);
     g.key(Key::Backspace, false);
@@ -116,17 +122,20 @@ fn a_line_said_far_from_everyone_gets_no_reply_and_the_thread_has_only_the_line(
     g.hints_on = false;
     (g.x, g.y) = (-40_000, -40_000);
     g.sim.set_player(g.player_tile());
-    feed(&mut g, "Tab|type:Is anyone out there?|Z");
+    feed(&mut g, "T|type:Is anyone out there?|Z");
+    let sent = thread(&g).len();
     frames(&mut g, 90);
     let lines = thread(&g);
-    assert_eq!(lines.len(), 1, "{lines:?}");
-    assert_eq!(lines[0], (Source::Said, Some(g.player), "Is anyone out there?".to_string()));
+    let said: Vec<_> = lines.iter().filter(|l| l.0 == Source::Said).collect();
+    assert_eq!(said.len(), 1, "{lines:?}");
+    assert_eq!(*said[0], (Source::Said, Some(g.player), "Is anyone out there?".to_string()));
+    assert!(lines.iter().skip(sent).all(|l| l.0 != Source::Heard), "a reply came: {:?}", &lines[sent..]);
 }
 
 #[test]
 fn the_free_line_is_off_without_the_living_world_and_the_menu_talk_stays() {
     let mut o = options("", 0);
-    o.living = None;
+    o.living = Some(false);
     let mut g = session(&o, false);
     assert!(!g.say.on);
     g.key(Key::Menu, true);
@@ -134,18 +143,85 @@ fn the_free_line_is_off_without_the_living_world_and_the_menu_talk_stays() {
     assert_eq!(g.focus.holder(), Holder::Book, "Tab goes to the book as before");
     feed(&mut g, "type:ignored");
     assert_eq!(g.say.editor.text(), "");
-    // With the line on, T still opens the menu composer next to a person.
+    // With the line on (organic normal play), T opens the box to type in, and no person offers a menu talk.
     let mut g = in_the_tavern();
-    let who = g.nearest().or_else(|| {
-        let id = (0..g.player.0).map(PersonId).find(|&p| g.with_player(p))?;
-        (g.x, g.y) = g.feet(id);
-        g.nearest()
-    });
-    assert!(who.is_some());
+    let who = someone_in_reach(&mut g);
     g.key(Key::Talk, true);
     g.key(Key::Talk, false);
-    assert!(g.conv.is_some(), "T does not open the menu composer");
-    assert!(crate::side::composer::talking(&g));
+    assert!(g.conv.is_none() && g.typing(), "T opens the box to type in");
+    g.key(Key::Cancel, true);
+    g.key(Key::Cancel, false);
+    assert!(!g.typing());
+    assert!(!g.offers(Target::Person(who)).contains(&Offer::Talk), "a person offers no menu talk");
+}
+
+/// Puts the player at the feet of someone outdoors or in the room, so that they are in reach.
+fn someone_in_reach(g: &mut Game) -> PersonId {
+    let who = (0..g.player.0).map(PersonId).find(|&p| g.with_player(p)).expect("someone with the player");
+    (g.x, g.y) = g.feet(who);
+    g.nearest().expect("someone in reach")
+}
+
+#[test]
+fn t_in_organic_play_opens_the_typed_line_addressed_to_the_nearest_person() {
+    let mut g = in_the_tavern();
+    assert!(g.typed_talk());
+    let near = someone_in_reach(&mut g);
+    feed(&mut g, "T");
+    assert!(g.typing() && g.conv.is_none() && g.offer.is_none(), "T opens the typed line, not a menu talk");
+    assert_eq!(g.say.to, Some(near), "the line is addressed to the nearest person");
+}
+
+#[test]
+fn t_in_organic_play_with_nobody_in_reach_opens_the_line_to_nobody() {
+    let mut g = session(&options("", 120), false);
+    (g.x, g.y) = (-40_000, -40_000);
+    g.sim.set_player(g.player_tile());
+    assert!(g.nearest().is_none());
+    feed(&mut g, "T");
+    assert!(g.typing() && g.conv.is_none());
+    assert_eq!(g.say.to, None);
+}
+
+#[test]
+fn in_organic_play_a_person_offers_no_talk_and_a_keeper_still_trades() {
+    let g = session(&options("", 360), false);
+    assert!(g.typed_talk());
+    let mut keepers = 0;
+    for i in 0..g.player.0 {
+        let p = PersonId(i);
+        let offers = g.offers(Target::Person(p));
+        assert!(!offers.contains(&Offer::Talk), "{p:?} offers a menu talk: {offers:?}");
+        if g.is_keeper(p) {
+            keepers += 1;
+            assert!(offers.contains(&Offer::Trade), "{p:?} does not trade: {offers:?}");
+        }
+    }
+    assert!(keepers > 0, "no keeper in the town to check");
+}
+
+#[test]
+fn with_old_speech_t_opens_the_menu_talk_and_a_person_offers_talk() {
+    let mut g = in_the_tavern();
+    g.life.set_speech_mode(town::organic::SpeechMode::Old);
+    assert!(!g.typed_talk());
+    let near = someone_in_reach(&mut g);
+    assert!(g.offers(Target::Person(near)).contains(&Offer::Talk), "a person offers the menu talk");
+    feed(&mut g, "T");
+    assert!(!g.typing(), "no typed line with old speech");
+    assert!(g.conv.is_some() && crate::side::composer::talking(&g), "T opens the menu talk");
+    assert_eq!(g.conv.as_ref().map(|c| c.who), Some(near));
+}
+
+#[test]
+fn the_ring_says_chat_in_organic_play_and_talk_with_old_speech() {
+    let mut g = in_the_tavern();
+    let near = someone_in_reach(&mut g);
+    let t = Target::Person(near);
+    assert!(crate::side::focus::offers(&g, t).contains(&('T', "Chat".to_string())), "{:?}", crate::side::focus::offers(&g, t));
+    assert!(!crate::side::focus::offers(&g, t).iter().any(|(_, w)| w == "Talk"));
+    g.life.set_speech_mode(town::organic::SpeechMode::Old);
+    assert!(crate::side::focus::offers(&g, t).contains(&('T', "Talk".to_string())));
 }
 
 #[test]
@@ -231,4 +307,120 @@ fn what_is_typed_is_perception_and_changes_no_terrain() {
         g.life.living().unwrap().terrain.rev()
     };
     assert_eq!(run(true), run(false), "a typed line changed the terrain");
+}
+
+/// How many lines the player has said in the Here thread.
+fn said(g: &Game) -> usize {
+    thread(g).iter().filter(|l| l.0 == Source::Said).count()
+}
+
+#[test]
+fn t_opens_the_box_enter_sends_one_line_and_closes_it() {
+    let mut g = in_the_tavern();
+    assert!(!g.typing());
+    feed(&mut g, "T");
+    assert!(g.typing() && g.focus.holder() == Holder::Composer);
+    feed(&mut g, "type:Good day");
+    assert_eq!(g.say.editor.text(), "Good day");
+    feed(&mut g, "Z");
+    assert_eq!(said(&g), 1, "one line is sent");
+    assert!(!g.typing() && g.focus.holder() == Holder::World, "Enter closes the box");
+    assert_eq!(g.say.editor.text(), "");
+    // Closed, T opens it again and nothing else happens.
+    feed(&mut g, "T");
+    assert!(g.typing() && g.conv.is_none() && g.offer.is_none());
+}
+
+#[test]
+fn esc_closes_the_box_and_drops_the_draft_unsent() {
+    let mut g = in_the_tavern();
+    let before = thread(&g).len();
+    feed(&mut g, "T|type:never said");
+    feed(&mut g, "X");
+    assert!(!g.typing() && g.focus.holder() == Holder::World);
+    assert_eq!(g.say.editor.text(), "", "the draft is dropped");
+    frames(&mut g, 60);
+    assert_eq!(said(&g), 0);
+    assert!(thread(&g).iter().all(|l| l.2 != "never said"));
+    assert!(thread(&g).len() >= before);
+    // Opened again, the box is empty.
+    feed(&mut g, "T");
+    assert_eq!(g.say.editor.text(), "");
+}
+
+#[test]
+fn movement_keys_type_while_the_box_is_open_and_walk_after_it_closes() {
+    let mut g = in_the_tavern();
+    feed(&mut g, "T");
+    let at = (g.x, g.y);
+    feed(&mut g, "W:20,A:20,S:20,D:20");
+    assert_eq!((g.x, g.y), at, "typing walked the player");
+    feed(&mut g, "X|W:20");
+    assert_ne!((g.x, g.y), at, "the player does not walk after the box closed");
+    // A key held when the box opens does not go on walking.
+    let mut h = in_the_tavern();
+    h.key(Key::WalkUp, true);
+    feed(&mut h, "T");
+    let at = (h.x, h.y);
+    frames(&mut h, 30);
+    assert_eq!((h.x, h.y), at);
+}
+
+#[test]
+fn the_world_goes_on_while_the_box_is_open() {
+    let mut g = in_the_tavern();
+    feed(&mut g, "T|type:half a thought");
+    assert!(g.typing() && !g.busy());
+    let (t0, age) = (g.sim.now(), g.age);
+    frames(&mut g, 120);
+    assert!(g.sim.now() > t0, "game time stood still while typing");
+    assert!(g.age > age);
+    assert_eq!(g.say.editor.text(), "half a thought");
+    assert_eq!(said(&g), 0, "an unsent draft is never speech");
+}
+
+#[test]
+fn slash_commands_still_go_through_the_box_and_a_bad_one_stays_open() {
+    let mut g = in_the_tavern();
+    feed(&mut g, "T|type:/s hello there|Z");
+    assert!(!g.typing());
+    assert_eq!(said(&g), 1);
+    assert!(thread(&g).iter().any(|l| l.0 == Source::Said && l.2.contains("hello there")));
+    feed(&mut g, "T|type:/zz nope|Z");
+    assert!(g.typing(), "a line that cannot go leaves the box open");
+    assert_eq!(g.say.editor.text(), "/zz nope");
+    assert_eq!(said(&g), 1);
+}
+
+#[test]
+fn the_dock_is_a_row_of_the_chat_and_the_box_is_drawn_only_while_typing() {
+    let mut g = in_the_tavern();
+    for (w, h) in [(640, 480), (960, 540)] {
+        g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, w, h).unwrap();
+        let d = g.screen.dock.unwrap();
+        assert!((d.h - h * 15 / 100).abs() <= 1);
+        let shot = |g: &Game| {
+            let mut f = platform::Frame::new(w as usize, h as usize);
+            present::palette::apply(&present::palette::PALETTES[0], &mut f);
+            crate::side::draw(&mut f, g);
+            f.pixels
+        };
+        g.say.line = false;
+        let closed = shot(&g);
+        g.open_line();
+        g.say.editor.insert('x');
+        let open = shot(&g);
+        assert_ne!(closed, open, "{w}x{h}: the box shows while typing");
+        // Nothing outside the box changed: the box is the open chat (`side::chat_rect`), over the foot of the world and the side.
+        let boxed = crate::side::chat_rect(&g).expect("a dock");
+        for y in 0..h {
+            for x in 0..w {
+                if !boxed.contains(x, y) {
+                    assert_eq!(closed[(y * w + x) as usize], open[(y * w + x) as usize], "{w}x{h}: drawn at {x},{y}");
+                }
+            }
+        }
+        g.close_line();
+        g.focus.give(Holder::World);
+    }
 }

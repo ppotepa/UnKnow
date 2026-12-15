@@ -15,6 +15,7 @@ param(
     [ValidateRange(1, 65535)][int]$Port = 47110,
     [switch]$NoWindow,
     # Passed through to the game, for example "--living on --seed 3" or "--probe-log D:\Temp\p.log".
+    # A flagless game runs organic speech with the living world on; "--speech old --living off" is the old game.
     [string]$GameArgs = '',
     # Commands, sent in order: "state","look" or one string per command.
     [string[]]$Command = @(),

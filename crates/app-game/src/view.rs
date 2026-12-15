@@ -293,7 +293,9 @@ pub fn game(c: &mut Canvas, g: &Game) {
         counts(c, g, cam_x, cam_y);
     }
 
-    for b in &g.bubbles {
+    // In organic speech the bubbles are the projection of what the player perceived (bubbles.rs).
+    let legacy = g.life.speech_mode() != town::organic::SpeechMode::Organic;
+    for b in g.bubbles.iter().filter(|_| legacy) {
         let (x, y) = g.feet(b.who);
         // A speaker who went indoors or walked off the screen takes the bubble along.
         let seen = (v.x..v.x + v.w).contains(&(x - cam_x)) && (v.y..v.y + v.h + t).contains(&(y - cam_y));

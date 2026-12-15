@@ -131,7 +131,21 @@ impl Lines {
 impl Game {
     /// Records a line at the present game time.
     pub(crate) fn note_line(&mut self, thread: Thread, source: Source, speaker: Option<PersonId>, text: String, claim: Option<Frame>) {
+        // In organic speech what is said and heard around the character reaches the chat only
+        // as the projection of an emission (`note_speech_line`): no transcript-only speech.
+        if thread == Thread::Here
+            && matches!(source, Source::Said | Source::Heard)
+            && self.life.speech_mode() == town::organic::SpeechMode::Organic
+        {
+            return;
+        }
         let line = self.line_at(self.sim.now(), thread, source, speaker, text, claim);
+        self.lines.push(line);
+    }
+
+    /// Records the line of one emission as the player perceived it, at the time it was said.
+    pub(crate) fn note_speech_line(&mut self, at: GameTime, source: Source, speaker: Option<PersonId>, text: String) {
+        let line = self.line_at(at, Thread::Here, source, speaker, text, None);
         self.lines.push(line);
     }
 
@@ -226,11 +240,11 @@ mod tests {
 
     fn evening() -> Game {
         let args: Vec<String> = "--demo evening".split_whitespace().map(str::to_string).collect();
-        crate::session(&crate::parse_options(&args), false)
+        crate::session_old(&crate::parse_options(&args), false)
     }
 
     fn town() -> Game {
-        crate::session(&crate::parse_options(&[]), false)
+        crate::session_old(&crate::parse_options(&[]), false)
     }
 
     /// Words of a text, split at anything that is not a letter.
@@ -258,7 +272,10 @@ mod tests {
         let mut checked = 0;
         for frame in 0..9000 {
             if frame == 40 {
-                if let Some(who) = g.nearest() {
+                if g.typed_talk() {
+                    // Organic play has no menu talk: the player greets the square in plain words.
+                    assert!(g.send("Hello there.").is_some());
+                } else if let Some(who) = g.nearest() {
                     g.begin_talk(who);
                     let claim = g.soc.minds.beliefs(g.player).first().map(|b| b.claim);
                     let before = g.lines.today().len();
@@ -285,6 +302,13 @@ mod tests {
                     shown.push((b.who, b.text.clone(), b.until));
                 }
             }
+            for b in &g.hearing.speech.bubbles {
+                if let (crate::bubbles::Mark::Words(w), true) = (&b.mark, b.who != g.player) {
+                    if !shown.iter().any(|s| s.0 == b.who && &s.1 == w && s.2 == b.until) {
+                        shown.push((b.who, w.clone(), b.until));
+                    }
+                }
+            }
             check_names(g, checked);
             checked = g.lines.today().len();
         }
@@ -293,11 +317,12 @@ mod tests {
 
     #[test]
     fn every_bubble_and_reply_of_an_evening_is_in_the_record_once() {
-        let mut g = town();
+        let mut g = crate::session(&crate::parse_options(&[]), false);
         let bubbles = play_square(&mut g);
         assert!(!bubbles.is_empty(), "no bubble in the evening");
         let lines = g.lines.today();
-        assert!(lines.iter().any(|l| matches!(l.thread, Thread::Person(_)) && l.source == Source::Heard), "no reply");
+        let replied = |l: &&Line| l.source == Source::Heard && (matches!(l.thread, Thread::Person(_)) || (g.typed_talk() && l.thread == Thread::Here));
+        assert!(lines.iter().any(|l| replied(&l)), "no reply");
         for (who, text) in &bubbles {
             let here = lines.iter().filter(|l| l.thread == Thread::Here && l.source == Source::Heard && l.speaker == Some(*who) && &l.text == text).count();
             let group = lines.iter().filter(|l| matches!(l.thread, Thread::Group(_)) && l.speaker == Some(*who) && text.ends_with(l.text.as_str())).count();

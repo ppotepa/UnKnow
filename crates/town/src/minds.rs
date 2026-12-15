@@ -47,7 +47,13 @@
 
 use kernel::fx::Fx;
 use kernel::hash::Hash64;
-use kernel::PersonId;
+use kernel::{GameTime, PersonId};
+use mind::heads::{self, Feats, Head, HEADS};
+/// What a driver needs to read the predictions and the heads without a dependency of its own.
+pub use mind::heads::{Head as HeadName, N as HEAD_FEATURES};
+pub use mind::predict::Resolved;
+use mind::predict::{self, Kind as PKind, Predictor};
+pub use mind::predict::Resolution;
 use mind::{Explain, Learner, Mask, MindId, MindState, Module, Outcome, Prediction, Profile, Topology};
 
 use crate::intent::{Choice, Intent, Kind, Rules, Weighing, Will, KINDS};
@@ -291,6 +297,26 @@ fn same(a: &[Choice], b: &[Choice]) -> bool {
     a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.intent == y.intent)
 }
 
+/// What the decision heads have counted over organic decisions that had something to say.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct HeadTally {
+    pub decisions: u32,
+    /// By head: decisions whose chosen kind or listener changes when the head is left out.
+    pub differs: [u32; HEADS],
+    /// Decisions whose chosen kind or listener is not the one the rules alone would take.
+    pub net_vs_rules: u32,
+    /// Floor scores that held a line back for a recorded reason: the listener busy, or the motive
+    /// cooling. A hold is at most one look (a game minute) and the line is revalidated then.
+    pub floor_held_busy: u32,
+    pub floor_held_cooling: u32,
+    /// Floor scores below zero with no such reason, made zero: a line is not held for nothing.
+    pub floor_freed: u32,
+}
+
+/// The longest the floor head may hold a line back: the scheduler looks again every minute, so a
+/// held line is looked at again then (`motive` turns a score above -1/3 into one minute).
+const FLOOR_HOLD: Fx = Fx(-(1 << 16) / 3);
+
 /// Every townsperson's mind.
 pub struct Minds {
     cfg: Config,
@@ -304,14 +330,23 @@ pub struct Minds {
     feel: Vec<[Fx; AFFECT_FEATURES]>,
     affect: bool,
     last_speak: Option<SpeakNote>,
+    head_tally: HeadTally,
+    /// Each resident's open predictions and what they taught (organic speech only).
+    preds: Vec<Predictor>,
+    /// The candidates of each resident's latest organic decision, with what the heads saw.
+    seen: Vec<Vec<Seen>>,
 }
+
+/// One scored candidate, remembered until a line is said: its key, features, head scores, decision.
+const SEEN_MAX: usize = 24;
+type Seen = (u64, Feats, [Fx; HEADS], u64);
 
 impl Minds {
     pub fn new(cfg: Config, seed: u64, folk: usize) -> Minds {
         let topo = Topology::build(cfg.profile, seed);
         let n = if cfg.mode == Mode::Rules { 0 } else { folk };
         let states = (0..n).map(|i| MindState::new(&topo, seed, MindId(i as u32))).collect();
-        Minds { cfg, topo, states, decisions: 0, explains: Vec::new(), agreed: 0, total: 0, feel: vec![[Fx::ZERO; AFFECT_FEATURES]; folk], affect: false, last_speak: None }
+        Minds { cfg, topo, states, decisions: 0, explains: Vec::new(), agreed: 0, total: 0, feel: vec![[Fx::ZERO; AFFECT_FEATURES]; folk], affect: false, last_speak: None, head_tally: HeadTally::default(), preds: (0..n).map(|_| Predictor::new()).collect(), seen: vec![Vec::new(); n] }
     }
 
     /// Lets the minds read affect features. A profile with too few inputs is replaced by the
@@ -428,6 +463,11 @@ impl Minds {
         for s in &self.states {
             s.digest(h);
         }
+        // Only what learning changed: a run that learns nothing hashes as it did.
+        for (i, p) in self.preds.iter().enumerate().filter(|(_, p)| p.learned()) {
+            h.u32(i as u32);
+            p.digest(h);
+        }
     }
 
     /// True when the net's choices, not the rules', are the ones taken.
@@ -486,6 +526,171 @@ impl Minds {
         (out, Some(id))
     }
 
+    /// True when the decision heads score a resident's candidates: a mind exists for them and the
+    /// mode is not `Rules`.
+    pub fn heads_on(&self, who: PersonId) -> bool {
+        self.cfg.mode != Mode::Rules && who.index() < self.states.len()
+    }
+
+    /// True when the heads' scores, not only their record, decide organic speech.
+    pub fn heads_decide(&self) -> bool {
+        self.cfg.mode == Mode::Net
+    }
+
+    /// The five heads' scores of each candidate's features, from `who`'s own state. The mind
+    /// steps once on the candidates' context first, so that the scores come from its present
+    /// state. Nothing is written to the world; in no mode do the heads create anything.
+    pub fn head_scores(&mut self, who: PersonId, feats: &[Feats], now_day: u32) -> Vec<[Fx; HEADS]> {
+        let Some(st) = self.states.get_mut(who.index()) else { return vec![[Fx::ZERO; HEADS]; feats.len()] };
+        st.expire(now_day);
+        st.step(&self.topo, &heads::context(feats), &self.cfg.mask);
+        let learned = self.preds.get(who.index()).filter(|p| p.learned());
+        let tally = &mut self.head_tally;
+        feats
+            .iter()
+            .map(|f| {
+                let mut s = heads::scores(&self.topo, st, &self.cfg.mask, f);
+                // What this resident has learned from its own observed outcomes, on top of the prior.
+                if let Some(p) = learned {
+                    for h in Head::ALL {
+                        if !self.cfg.mask.is_off(h.module()) {
+                            s[h as usize] = s[h as usize] + p.bonus(h, f);
+                        }
+                    }
+                }
+                // The floor head may put a line off only for a reason the features show: the one
+                // spoken to is busy or away, or the motive has just been spoken. Otherwise the
+                // floor is free and the line goes at the next look; a hold lasts one look.
+                let fl = Head::Floor as usize;
+                if s[fl] < Fx::ZERO {
+                    let busy = !f.is_unknown(heads::at::AVAILABLE) && f.get(heads::at::AVAILABLE) < Fx::from_ratio(1, 2);
+                    let cooling = f.get(heads::at::COOLDOWN) > Fx::ZERO;
+                    if busy || cooling {
+                        tally.floor_held_busy += u32::from(busy);
+                        tally.floor_held_cooling += u32::from(!busy && cooling);
+                        s[fl] = s[fl].max(FLOOR_HOLD);
+                    } else {
+                        tally.floor_freed += 1;
+                        s[fl] = Fx::ZERO;
+                    }
+                }
+                s
+            })
+            .collect()
+    }
+
+    /// True when outcomes the resident observes move its heads: the net decides and a learner is set.
+    pub fn learns(&self) -> bool {
+        self.cfg.mode == Mode::Net && self.cfg.learner != Learner::Off
+    }
+
+    /// Keeps what the heads saw of each candidate (by key) until one is said.
+    pub fn remember_scores(&mut self, who: PersonId, seen: Vec<(u64, Feats, [Fx; HEADS])>) {
+        let decision = self.head_tally.decisions as u64;
+        if let Some(slot) = self.seen.get_mut(who.index()) {
+            // Scheduled lines are said a little after the decision: the latest of each key is kept.
+            slot.retain(|o| !seen.iter().any(|n| n.0 == o.0));
+            slot.extend(seen.into_iter().map(|(k, f, p)| (k, f, p, decision)));
+            if slot.len() > SEEN_MAX {
+                slot.drain(..slot.len() - SEEN_MAX);
+            }
+        }
+    }
+
+    /// Opens a prediction for a line just said: the head of `kind` stated how likely it is that
+    /// the outcome follows, from what it saw of the candidate `key`. Nothing when the heads did not
+    /// score that candidate (Rules mode, a visitor, a line from before the decision).
+    #[allow(clippy::too_many_arguments)]
+    pub fn open_prediction(&mut self, who: PersonId, key: u64, kind: PKind, now: u64, deadline: u64, target: u32, tag: u16) -> Option<predict::PredictionId> {
+        if self.cfg.mode == Mode::Rules {
+            return None;
+        }
+        let &(_, f, per, decision) = self.seen.get(who.index())?.iter().find(|s| s.0 == key)?;
+        let p = predict::probability(per[kind.head() as usize]);
+        let pr = self.preds.get_mut(who.index())?;
+        pr.set_now(now);
+        // A repeated line makes the earlier prediction of the same thing moot.
+        let stale: Vec<_> = pr.open_predictions().iter().filter(|q| q.kind == kind && q.target == target && q.tag == tag).map(|q| q.id).collect();
+        for id in stale {
+            pr.resolve(id, Resolution::Cancelled, 0, false);
+        }
+        Some(pr.open(who.0, decision, kind, p, f, now, deadline, target, tag).0)
+    }
+
+    /// Opens a prediction that a promise or a loan said will be kept: the head of `kind` states how
+    /// likely, from the resident's own trust in the other and what the head learnt. `id` is the
+    /// commitment, kept in the tag. Nothing in Rules mode or for one with no mind.
+    #[allow(clippy::too_many_arguments)]
+    pub fn open_commitment_prediction(&mut self, who: PersonId, kind: PKind, id: u32, with: PersonId, trust: i8, liking: i8, now: u64, deadline: u64) -> Option<predict::PredictionId> {
+        if self.cfg.mode == Mode::Rules {
+            return None;
+        }
+        let pct = |v: i8| Fx::from_ratio(i32::from(v), 100);
+        let f = Feats::new().set(heads::at::KIND_REPLY, Fx::ONE).set(heads::at::TRUST, pct(trust)).set(heads::at::LIKING, pct(liking));
+        let pr = self.preds.get_mut(who.index())?;
+        pr.set_now(now);
+        let p = predict::probability(pr.bonus(kind.head(), &f));
+        let decision = u64::from(id);
+        Some(pr.open(who.0, decision, kind, p, f, now, deadline, with.0, id as u16).0)
+    }
+
+    /// The resident's open predictions.
+    pub fn open_predictions(&self, who: PersonId) -> Vec<predict::Prediction> {
+        self.preds.get(who.index()).map_or_else(Vec::new, |p| p.open_predictions().to_vec())
+    }
+
+    /// Resolves one of the resident's predictions from what it perceived. Only observed labels
+    /// train, and only when `learns`; the head's module being masked off freezes it.
+    pub fn resolve_prediction(&mut self, who: PersonId, id: predict::PredictionId, res: Resolution, outcome: u64) -> Option<predict::Resolved> {
+        let kind = self.preds.get(who.index())?.open_predictions().iter().find(|q| q.id == id)?.kind;
+        let learn = self.learns() && !self.cfg.mask.is_off(kind.head().module());
+        self.preds.get_mut(who.index())?.resolve(id, res, outcome, learn)
+    }
+
+    /// Tells the resident's predictor the moment (game seconds), to stamp what it resolves.
+    pub fn tell_now(&mut self, who: PersonId, now: u64) {
+        if let Some(p) = self.preds.get_mut(who.index()) {
+            p.set_now(now);
+        }
+    }
+
+    /// Censors the resident's predictions whose deadline has passed.
+    pub fn expire_predictions(&mut self, who: PersonId, now: u64) {
+        if let Some(p) = self.preds.get_mut(who.index()) {
+            p.expire(now);
+        }
+    }
+
+    /// The resident's predictor, for the research view and the tests.
+    pub fn predictor(&self, who: PersonId) -> Option<&Predictor> {
+        self.preds.get(who.index())
+    }
+
+    /// What the heads add to a candidate's rule score, in points: their sum, held within
+    /// `net_max` as `weigh` holds the net's. `without` leaves one head out (an ablation).
+    pub fn head_points(&self, per: &[Fx; HEADS], without: Option<usize>) -> Fx {
+        let m = i32::from(self.cfg.net_max.min(40));
+        let sum = per.iter().enumerate().filter(|(i, _)| Some(*i) != without).fold(Fx::ZERO, |a, (_, v)| a + *v);
+        // Five heads' sums reach about two in the extreme; `net_max` is met there.
+        Fx(((i64::from(sum.0) * i64::from(m)) >> 1).clamp(i64::from(-m) << 16, i64::from(m) << 16) as i32)
+    }
+
+    /// Counts one organic decision: for each head whether leaving it out would have changed what
+    /// was chosen (its kind or its listener), and whether the heads' choice is not the rules'.
+    pub fn note_heads(&mut self, differs: [bool; HEADS], net_vs_rules: bool) {
+        let t = &mut self.head_tally;
+        t.decisions += 1;
+        t.net_vs_rules += u32::from(net_vs_rules);
+        for (n, d) in t.differs.iter_mut().zip(differs) {
+            *n += u32::from(d);
+        }
+    }
+
+    /// What the heads have counted. In no hash.
+    pub fn head_tally(&self) -> HeadTally {
+        self.head_tally
+    }
+
     /// The last speak decision (rule willingness, net contribution, final, delay), if any.
     pub fn last_speak(&self) -> Option<&SpeakNote> {
         self.last_speak.as_ref()
@@ -511,7 +716,149 @@ pub(crate) fn credit_meals(m: &mut Minds, entries: &[crate::ledger::Entry], firs
     }
 }
 
+/// How long after a line its outcome still counts: two game hours.
+const PREDICT_FOR: u64 = 2 * kernel::GameTime::HOUR;
+
+/// What names a candidate among those of one decision: its kind, target and motive.
+fn candidate_key(c: &crate::motive::Candidate) -> u64 {
+    use crate::motive::Motive;
+    use crate::organic::SpeechTarget;
+    let motive = match c.motive {
+        Motive::Shortage(k) => 0x100 | k as u64,
+        Motive::Hunger => 1,
+        Motive::HeardNeed => 2,
+        Motive::Question => 3,
+        Motive::Greeting => 4,
+    };
+    let to = match c.target {
+        SpeechTarget::Person(p) => u64::from(p.0) + 2,
+        SpeechTarget::SelfTalk => 1,
+        _ => 0,
+    };
+    (c.kind as u64) << 48 | to << 16 | motive
+}
+
+/// An outcome id from the parts of the event it came from.
+fn outcome_key(parts: &[u64]) -> u64 {
+    let mut h = Hash64::new();
+    for p in parts {
+        h.u64(*p);
+    }
+    h.finish()
+}
+
+/// What `who` perceived that settles prediction `p`, with the id of the event: the answer it heard
+/// to its request, or how the sale it was party to ended.
+fn observed(mo: &crate::motive::Motives, who: PersonId, p: &predict::Prediction) -> Option<(Resolution, u64)> {
+    use crate::motive::{Answer, Ending};
+    let to = PersonId(p.target);
+    let opened = kernel::GameTime(p.opened_at);
+    let sale = |buyer: PersonId, seller: PersonId, any_kind: bool| {
+        mo.outcomes().iter().find(|o| o.who == buyer && o.to == seller && o.at >= opened && (any_kind || o.kind as u16 == p.tag)).map(|o| {
+            let res = if matches!(o.ending, Ending::Bought { .. }) { Resolution::ObservedSuccess } else { Resolution::ObservedFailure };
+            (res, outcome_key(&[2, u64::from(buyer.0), u64::from(seller.0), o.kind as u64, o.at.0, matches!(o.ending, Ending::Bought { .. }) as u64]))
+        })
+    };
+    match p.kind {
+        PKind::RequestAnswered => {
+            let thing = ASKED.iter().copied().find(|&t| t as u16 == p.tag)?;
+            let a = mo.asked(who, to, thing).filter(|a| a.at >= opened)?;
+            let res = match a.answer? {
+                Answer::Has(n) if n > 0 => Resolution::ObservedSuccess,
+                Answer::Quoted { .. } => Resolution::ObservedSuccess,
+                Answer::Has(_) | Answer::NoStock | Answer::Refused => Resolution::ObservedFailure,
+            };
+            Some((res, outcome_key(&[1, u64::from(who.0), u64::from(to.0), u64::from(p.tag), p.opened_at])))
+        }
+        PKind::SaleMade => sale(who, to, false),
+        PKind::OfferTaken => sale(to, who, true),
+        // A promise or a loan said: resolved only for one who saw how it ended.
+        PKind::PromiseKept | PKind::LoanReturned => {
+            let c = mo.spoken().all().iter().find(|c| c.id as u16 == p.tag && c.made_at.0 <= p.opened_at && ((c.promiser == who && c.promisee == to) || (c.promisee == who && c.promiser == to)))?;
+            if !c.seen_by.contains(&who) {
+                return None;
+            }
+            let res = match c.fate {
+                crate::commitment::Fate::Kept(_) => Resolution::ObservedSuccess,
+                crate::commitment::Fate::Broken(_) => Resolution::ObservedFailure,
+                crate::commitment::Fate::Open => return None,
+            };
+            Some((res, outcome_key(&[5, u64::from(c.id), u64::from(who.0), u64::from(c.promiser.0), c.made_at.0])))
+        }
+    }
+}
+
+/// The things a request may be about.
+const ASKED: [world::things::Kind; 22] = {
+    use world::things::Kind::*;
+    [Table, Shelf, Counter, Barrel, Chest, Basket, Bowl, Cup, Loaf, Stew, Grain, Flour, Seed, Wood, Plank, Axe, Saw, Hammer, Spade, Notebook, Key, Lamp]
+};
+
 impl Life {
+    /// Keeps what the heads saw of each candidate of `who`'s decision, so that a line said from one
+    /// of them can state what it expects (organic speech; a no-op without minds).
+    pub(crate) fn remember_candidates(&mut self, who: PersonId, cands: &[crate::motive::Candidate], feats: &[Feats], per: &[[Fx; HEADS]]) {
+        if let Some(m) = self.minds.as_mut() {
+            m.remember_scores(who, cands.iter().zip(feats).zip(per).map(|((c, f), p)| (candidate_key(c), *f, *p)).collect());
+        }
+    }
+
+    /// A line was said from `c`: the resident states what it expects of it. A request for a thing
+    /// expects an answer and a sale; an offer of stock expects to be taken up.
+    pub(crate) fn open_predictions_for(&mut self, who: PersonId, c: &crate::motive::Candidate, now: GameTime) {
+        use crate::motive::{CandKind, Motive};
+        use crate::organic::SpeechTarget;
+        let Some(m) = self.minds.as_mut() else { return };
+        let SpeechTarget::Person(to) = c.target else { return };
+        let key = candidate_key(c);
+        let deadline = now.0 + PREDICT_FOR;
+        match (c.kind, c.motive) {
+            (CandKind::ExpressNeed, Motive::Shortage(k)) => {
+                for kind in [PKind::RequestAnswered, PKind::SaleMade] {
+                    m.open_prediction(who, key, kind, now.0, deadline, to.0, k as u16);
+                }
+            }
+            (CandKind::Volunteer, Motive::HeardNeed) => {
+                m.open_prediction(who, key, PKind::OfferTaken, now.0, deadline, to.0, 0);
+            }
+            _ => {}
+        }
+    }
+
+    /// Both who took part in a commitment said in speech state whether they expect it kept.
+    pub(crate) fn open_commitment_predictions(&mut self, c: &crate::commitment::Spoken, soc: &overmind::Society) {
+        use crate::commitment::SpokenKind;
+        let Some(m) = self.minds.as_mut() else { return };
+        let deadline = c.deadline.0 + crate::commitment::GRACE + kernel::GameTime::HOUR;
+        // The one who owes expects to keep its word; the one owed, that it will be kept.
+        let owed = if matches!(c.kind, SpokenKind::Loan(_)) { PKind::LoanReturned } else { PKind::PromiseKept };
+        for (who, with, kind) in [(c.promiser, c.promisee, PKind::PromiseKept), (c.promisee, c.promiser, owed)] {
+            if who.index() >= self.folk {
+                continue;
+            }
+            let r = soc.minds.relation(who, with);
+            m.open_commitment_prediction(who, kind, c.id, with, r.trust, r.liking, c.made_at.0, deadline);
+        }
+    }
+
+    /// The resident looks at what it perceived since it spoke: a reply it heard, a sale it was party
+    /// to. Each open prediction that those settle is resolved, and the ones past their deadline are
+    /// censored. Nothing the resident did not perceive is read.
+    pub(crate) fn resolve_predictions(&mut self, who: PersonId, now: GameTime) {
+        let Some(m) = self.minds.as_mut() else { return };
+        m.tell_now(who, now.0);
+        let open = m.open_predictions(who);
+        if open.is_empty() {
+            return;
+        }
+        let mo = self.chat.motives();
+        let settled: Vec<_> = open.iter().filter_map(|p| observed(mo, who, p).map(|(r, o)| (p.id, r, o))).collect();
+        for (id, r, o) in settled {
+            m.resolve_prediction(who, id, r, o);
+        }
+        m.expire_predictions(who, now.0);
+    }
+
     /// Gives each townsperson a mind; the rules remain behind them.
     pub fn set_minds(&mut self, mut m: Minds) {
         if self.affect {
@@ -910,4 +1257,136 @@ mod tests {
         let (_, _, _, on) = run_town(1, None, 2, Feel::On, true);
         assert_eq!(off.iter().sum::<u32>(), on.iter().sum::<u32>());
     }
+
+    /// One organic town for `days` days with the given minds; the domain hash and the totals of
+    /// what the residents predicted and learned.
+    fn organic(seed: u64, cfg: Config, days: u32) -> (u64, predict::Stats, u32) {
+        let world = genesis::generate(&Params { seed, ..Params::default() });
+        let mut board = Board::on_square(&world);
+        let mut sim = Sim::new(world);
+        let mut soc = Society::from_world(sim.world(), persona(), sim.now());
+        let mut life = Life::new(&sim, &mut soc);
+        life.set_minds(Minds::new(cfg, seed, sim.world().people.len()));
+        life.set_living(&sim);
+        life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        for _ in 0..days * 24 * 60 {
+            sim.advance(60);
+            let mut timed = Vec::new();
+            sim.drain_timed(&mut timed);
+            let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+            for t in &timed {
+                life.happening(t, None, &mut cx);
+            }
+            life.tick(&mut cx);
+            if cx.sim.now().day() > cx.board.day && cx.sim.now().hour() >= 6 {
+                life.morning(&mut cx);
+            }
+            life.take();
+        }
+        let hash = crate::domain_hash(&sim, &soc, &life, &board);
+        let m = life.minds().expect("minds");
+        let mut total = predict::Stats::default();
+        let mut learned = 0;
+        for i in 0..sim.world().people.len() {
+            let p = m.predictor(PersonId(i as u32)).expect("predictor");
+            let s = p.stats();
+            total.opened += s.opened;
+            total.success += s.success;
+            total.failure += s.failure;
+            total.censored += s.censored;
+            total.cancelled += s.cancelled;
+            total.duplicates += s.duplicates;
+            total.trained += s.trained;
+            total.brier_n += s.brier_n;
+            learned += u32::from(p.learned());
+        }
+        (hash, total, learned)
+    }
+
+    #[test]
+    fn organic_net_with_learning_is_deterministic_and_learns_from_observed_outcomes() {
+        let cfg = || Config::with(Mode::Net, true);
+        let (h1, s1, l1) = organic(201, cfg(), 2);
+        let (h2, s2, _) = organic(201, cfg(), 2);
+        assert_eq!(h1, h2);
+        assert_eq!(s1, s2);
+        eprintln!("opened {} success {} failure {} censored {} cancelled {} duplicates {} trained {} residents learned {l1}", s1.opened, s1.success, s1.failure, s1.censored, s1.cancelled, s1.duplicates, s1.trained);
+        assert!(s1.opened > 0, "lines were said with predictions");
+        // Nothing trains that was not observed, and an outcome trains once.
+        assert!(s1.trained <= s1.success + s1.failure - s1.duplicates);
+        assert!(s1.trained > 0 && l1 > 0, "something was observed and learned");
+    }
+
+    #[test]
+    fn organic_compare_records_predictions_and_learns_nothing() {
+        let (_, s, learned) = organic(201, Config::with(Mode::Compare, true), 2);
+        assert!(s.opened > 0);
+        assert_eq!((s.trained, learned), (0, 0));
+        // Net with no learner records too and does not learn.
+        let (_, s, learned) = organic(201, Config::with(Mode::Net, false), 2);
+        assert!(s.opened > 0);
+        assert_eq!((s.trained, learned), (0, 0));
+    }
+
+
+    /// Seeds 201 to 203: after a warm-up of three days (with learning on or off), three days in
+    /// which each head is left out in turn; the share of decisions it changes. Run with
+    /// `--ignored --nocapture`.
+    #[test]
+    #[ignore = "a measurement: prints the per-head ablation shares with and without learning"]
+    fn ablation_share_with_learning() {
+        for learning in [false, true] {
+            let (mut total, mut differs, mut net_vs_rules) = (0u32, [0u32; HEADS], 0u32);
+            let (mut opened, mut labels, mut trained, mut brier, mut brier_n, mut wins) = (0u32, 0u32, 0u32, 0i64, 0u32, 0u32);
+            for seed in 201..=203u64 {
+                let world = genesis::generate(&Params { seed, ..Params::default() });
+                let mut board = Board::on_square(&world);
+                let mut sim = Sim::new(world);
+                let mut soc = Society::from_world(sim.world(), persona(), sim.now());
+                let mut life = Life::new(&sim, &mut soc);
+                life.set_minds(Minds::new(Config::with(Mode::Net, learning), seed, sim.world().people.len()));
+                life.set_living(&sim);
+                life.set_speech_mode(crate::organic::SpeechMode::Organic);
+                let mut warm = HeadTally::default();
+                for step in 0..6 * 24 * 60 {
+                    if step == 3 * 24 * 60 {
+                        warm = life.minds().expect("minds").head_tally();
+                    }
+                    sim.advance(60);
+                    let mut timed = Vec::new();
+                    sim.drain_timed(&mut timed);
+                    let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+                    for t in &timed {
+                        life.happening(t, None, &mut cx);
+                    }
+                    life.tick(&mut cx);
+                    if cx.sim.now().day() > cx.board.day && cx.sim.now().hour() >= 6 {
+                        life.morning(&mut cx);
+                    }
+                    life.take();
+                }
+                let m = life.minds().expect("minds");
+                let t = m.head_tally();
+                total += t.decisions - warm.decisions;
+                net_vs_rules += t.net_vs_rules - warm.net_vs_rules;
+                for h in 0..HEADS {
+                    differs[h] += t.differs[h] - warm.differs[h];
+                }
+                for i in 0..sim.world().people.len() {
+                    let s = m.predictor(PersonId(i as u32)).expect("predictor").stats();
+                    opened += s.opened;
+                    labels += s.success + s.failure;
+                    wins += s.success;
+                    trained += s.trained;
+                    brier += s.brier_sum;
+                    brier_n += s.brier_n;
+                }
+            }
+            eprintln!("learning {learning}: decisions {total} net!=rules {net_vs_rules} | predictions opened {opened} labels {labels} (successes {wins}) trained {trained} brier mean {}/65536 over {brier_n}", brier / i64::from(brier_n.max(1)));
+            for h in Head::ALL {
+                eprintln!("  {:14} differs {:5} = {} per 10000 decisions", h.name(), differs[h as usize], differs[h as usize] * 10000 / total.max(1));
+            }
+        }
+    }
+
 }

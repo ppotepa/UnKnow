@@ -30,11 +30,21 @@ foreach ($p in @($Target, $Out)) {
 }
 New-Item -ItemType Directory -Force $Out | Out-Null
 
-# Pictures: shot.ps1 builds the game and takes every named game shot, at each size.
+# The player's default is organic speech with the living world on. The baseline was taken with the old
+# speech and the living world off, so every row passes both flags explicitly.
+$OldFlags = @('--speech', 'old', '--living', 'off')
+
+# Pictures: shot.ps1 builds the game and takes every named game shot, at each size. It takes no game
+# arguments, so a copy of it in $Out adds the old flags to its game shots; shot.ps1 itself is not changed.
+$ShotOld = Join-Path $Out 'shot-old-flags.ps1'
+$shotText = [System.IO.File]::ReadAllText($ShotScript)
+$shotPatched = $shotText.Replace("'--no-log', '--mute', '1',", "'--no-log', '--mute', '1', '--speech', 'old', '--living', 'off',")
+if ($shotPatched -eq $shotText) { Fail 'shot.ps1 changed: its game arguments line was not found, so the pictures cannot keep the old flags' }
+[System.IO.File]::WriteAllText($ShotOld, $shotPatched, (New-Object System.Text.UTF8Encoding $false))
 $Sizes = @('960x540', '640x480')
 foreach ($size in $Sizes) {
     $pics = Join-Path $Out "split-$size"
-    & pwsh -NoProfile -File $ShotScript -Game -Size $size -Target $Target -Out $pics | Out-Null
+    & pwsh -NoProfile -File $ShotOld -Game -Size $size -Target $Target -Out $pics | Out-Null
     if ($LASTEXITCODE -ne 0) { Fail 'shot.ps1 failed (build or run); run it by hand to see the text.' }
 }
 $exe = Join-Path $Target 'game\release\uknown.exe'
@@ -60,7 +70,7 @@ function Run-Row($r) {
     $o = Join-Path $Out 'digest-out.txt'; $e = Join-Path $Out 'digest-err.txt'
     Remove-Item $o, $e -Force -ErrorAction SilentlyContinue
     # The digest does not depend on the layout or the frame: the default split is used.
-    $a = @('--seed', $r.seed, '--demo', $r.mode, '--scenario', $r.script) | ForEach-Object { '"' + $_ + '"' }
+    $a = @('--seed', $r.seed, '--demo', $r.mode, '--scenario', $r.script) + $OldFlags | ForEach-Object { '"' + $_ + '"' }
     # GUI-subsystem exe: Start-Process -Wait, output redirected to files.
     $pr = Start-Process -FilePath $exe -ArgumentList $a -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $o -RedirectStandardError $e
     $out = (Get-Content $o -Raw -ErrorAction SilentlyContinue)

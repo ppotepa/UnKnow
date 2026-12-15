@@ -64,11 +64,11 @@ const fn card(first: First, text: &'static str, about: Option<&'static str>) -> 
 /// One card per first.
 pub(crate) const CARDS: &[Card] = &[
     card(First::Target, "The ring shows what you can act on. Press E to act.", None),
-    card(First::Person, "You have not met this person. Press T to talk to them.", Some("people")),
+    card(First::Person, "You have not met this person. Press T to chat.", Some("people")),
     card(First::GreyBubble, "A grey bubble means someone is saying something you cannot make out yet. Stand closer.", None),
     card(First::Board, "This is the town board. Press E to read what is posted.", None),
     card(First::BoardRead, "What you read is kept in your journal. Press J to look at it.", Some("journal")),
-    card(First::Talk, "In a talk, the arrows move between lines and E says one. Esc goes back.", None),
+    card(First::Talk, "Type a line and press Enter to say it. Esc folds the chat.", None),
     card(First::Shop, "At the counter, the arrows choose a ware and E buys it. Esc leaves.", None),
     card(First::Bought, "You bought something. Your things are under I.", None),
     card(First::Name, "You learnt a name. The people you know are listed under P.", Some("people")),
@@ -197,6 +197,9 @@ fn firsts(g: &Game, before: Option<&Snap>, now: &Snap) -> Vec<First> {
                 out.push(First::Request);
             }
         }
+    } else if g.say.line && new(First::Talk) {
+        // The typed line is open: its card says how to say a line.
+        out.push(First::Talk);
     }
     if g.reading.is_some() {
         out.push(First::BoardRead);
@@ -231,7 +234,7 @@ pub(crate) fn check(g: &mut Game) {
         return;
     }
     // Once the player talks, the card that says to talk to a stranger has done its work.
-    if g.conv.is_some() {
+    if g.conv.is_some() || g.say.line {
         g.teach.drop(First::Person);
     }
     if !held(g) {
@@ -301,13 +304,21 @@ pub(crate) fn strip_pairs(g: &Game) -> Vec<(&'static str, &'static str)> {
         out.push(("H", "hints"));
         return out;
     }
+    // The typed line takes the letters, H among them: only what the line does is named.
+    if crate::side::say::typing(g) {
+        return if g.say.editor.text().is_empty() { vec![("Esc", "cancel")] } else { vec![("Enter", "say"), ("Esc", "cancel")] };
+    }
     let mut out: Vec<(&'static str, &'static str)> = Vec::new();
     if matches!(holder, Holder::World | Holder::Book | Holder::Chat) {
         out.push(("WASD", "walk"));
-        if g.target().is_some() {
+        // E acts on the target only when it offers something (in organic play a person may offer nothing).
+        if g.target().is_some_and(|t| !g.offers(t).is_empty()) {
             out.push(("E", "act"));
         }
-        if g.nearest().is_some() {
+        // In organic normal play T opens the typed line, whoever is near (`Game::typed_talk`).
+        if g.typed_talk() {
+            out.push(("T", "chat"));
+        } else if g.nearest().is_some() {
             out.push(("T", "talk"));
         }
     }
@@ -379,7 +390,7 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game, offers: &[(char, Strin
     if !shown(g) {
         return;
     }
-    let v = g.screen.world;
+    let v = crate::winter_view::strip_area(g);
     let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
     let theme = Theme::generate(g.sim.world().params.seed, &colors);
     let font = Font::proportional();
@@ -436,7 +447,7 @@ mod tests {
     fn noon() -> Game {
         let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
         g.sim.advance(6 * 3600);
-        g.screen = crate::screen::Screen::from_table(pane::layout::DEFAULT).unwrap();
+        g.screen = crate::screen::Screen::from_table(crate::screen::TABLE).unwrap();
         g
     }
 
@@ -620,7 +631,7 @@ mod tests {
     fn the_longest_strip_fits_one_row_at_the_two_frame_sizes() {
         for (w, h) in [(640, 480), (960, 540)] {
             let mut g = noon();
-            g.screen = crate::screen::Screen::from_table_at(pane::layout::DEFAULT, w, h).unwrap();
+            g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, w, h).unwrap();
             in_the_ring(&mut g);
             assert!(g.nearest().is_some());
             let pairs = strip_pairs(&g);
@@ -723,5 +734,51 @@ mod tests {
         for (k, _) in &pairs {
             assert!(!matches!(*k, "Z" | "X"), "an old key: {k}");
         }
+    }
+
+    /// The noon game with the living world on and organic speech: organic normal play.
+    fn organic_noon() -> Game {
+        let mut g = noon();
+        g.enable_living();
+        g.life.set_speech_mode(town::organic::SpeechMode::Organic);
+        g
+    }
+
+    #[test]
+    fn in_organic_play_the_strip_always_says_t_chat_and_the_stranger_card_says_chat() {
+        let mut g = organic_noon();
+        assert!(g.typed_talk());
+        (g.x, g.y) = (-40_000, -40_000);
+        assert!(g.nearest().is_none());
+        assert!(strip_pairs(&g).contains(&("T", "chat")), "{:?}", strip_pairs(&g));
+        assert!(!strip_pairs(&g).contains(&("T", "talk")));
+        in_the_ring(&mut g);
+        check(&mut g);
+        assert_eq!(g.teach.card().map(|c| c.text), Some("You have not met this person. Press T to chat."));
+        assert_eq!(card_of(First::Person).text, "You have not met this person. Press T to chat.");
+    }
+
+    #[test]
+    fn with_old_speech_the_strip_says_t_talk_only_in_reach() {
+        let mut g = noon();
+        assert!(!g.typed_talk());
+        (g.x, g.y) = (-40_000, -40_000);
+        assert!(!strip_pairs(&g).contains(&("T", "talk")));
+        in_the_ring(&mut g);
+        assert!(strip_pairs(&g).contains(&("T", "talk")));
+        assert!(!strip_pairs(&g).contains(&("T", "chat")));
+    }
+
+    #[test]
+    fn the_typed_line_shows_its_card_once_and_the_person_card_goes() {
+        let mut g = organic_noon();
+        in_the_ring(&mut g);
+        check(&mut g);
+        assert_eq!(g.teach.card().map(|c| c.first), Some(First::Person));
+        g.open_line();
+        check(&mut g);
+        assert!(hint_lines(&g).iter().any(|l| l == card_of(First::Talk).text), "{:?}", hint_lines(&g));
+        assert_ne!(g.teach.card().map(|c| c.first), Some(First::Person));
+        assert_eq!(card_of(First::Talk).text, "Type a line and press Enter to say it. Esc folds the chat.");
     }
 }

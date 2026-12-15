@@ -398,12 +398,27 @@ impl Game {
         })
     }
 
-    /// What a target offers: a person talks, and a keeper trades too.
+    /// Organic normal play: the living world is on, speech is organic and the winter demo is not
+    /// running. There T opens the typed line and no person offers the menu talk.
+    pub(crate) fn typed_talk(&self) -> bool {
+        self.say.on && self.winter.is_none() && self.life.speech_mode() == town::organic::SpeechMode::Organic
+    }
+
+    /// What a target offers: a person talks (by the menu, outside organic normal play), and a
+    /// keeper trades too.
     pub fn offers(&self, target: Target) -> Vec<Offer> {
         let meat = self.soc.goods[self.player.index()].count(Item::Meat) > 0;
         let mut list = match target {
-            Target::Person(p) if self.is_keeper(p) => vec![Offer::Talk, Offer::Trade],
-            Target::Person(_) => vec![Offer::Talk],
+            Target::Person(p) => {
+                let mut v = Vec::new();
+                if !self.typed_talk() {
+                    v.push(Offer::Talk);
+                }
+                if self.is_keeper(p) {
+                    v.push(Offer::Trade);
+                }
+                v
+            }
             Target::Board => vec![Offer::Read],
             Target::Beast(_) => vec![Offer::Strike],
             Target::Exit => vec![Offer::Leave],
@@ -477,6 +492,14 @@ impl Game {
     }
 
     fn key_inner(&mut self, key: Key, down: bool) {
+        // PageUp and PageDown turn the chat stream by a page while the side has the keys; they
+        // never walk and are never typed, so they are taken before the typed line sees them.
+        if matches!(key, Key::PageUp | Key::PageDown) {
+            if down {
+                crate::side::chat_page(self, key == Key::PageDown);
+            }
+            return;
+        }
         // While the free line has the keys, they are its own (side/say.rs).
         if crate::side::say::key(self, key, down) {
             return;
@@ -501,7 +524,15 @@ impl Game {
         }
     }
 
-    /// T opens a talk with the nearest person.
+    /// T in organic normal play opens the typed line, addressed to the nearest person in reach.
+    fn type_to_nearest(&mut self) {
+        match self.nearest() {
+            Some(who) => self.open_line_to(who),
+            None => self.open_line(),
+        }
+    }
+
+    /// T opens a talk with the nearest person (the menu talk: old speech and the winter demo).
     fn talk_to_nearest(&mut self) {
         if let Some(who) = self.nearest() {
             self.held = [false; 4];
@@ -527,6 +558,9 @@ impl Game {
             return;
         }
         match key {
+            // In organic normal play T opens the box to type in, addressed to the nearest person.
+            // Old speech and the winter demo keep the menu talk with the nearest person.
+            Key::Talk if self.typed_talk() => return self.type_to_nearest(),
             Key::Talk => return self.talk_to_nearest(),
             // In the demo, Tab opens the winter register as it always has.
             Key::Menu if self.winter.is_some() => return self.press(key),
@@ -535,8 +569,6 @@ impl Game {
         match self.focus.press(key, self.conv.is_some()) {
             Outcome::Pass => self.press(key.plain()),
             Outcome::Page(n) => crate::side::open_page(self, n),
-            // Tab from the world to the free line.
-            Outcome::Focus(Holder::Composer) if !crate::side::composer::talking(self) => self.say.line = true,
             Outcome::Cursor(Holder::Book, k) => crate::side::book_cursor(self, k),
             Outcome::Cursor(Holder::Chat, k) => crate::side::chat_cursor(self, k),
             Outcome::Confirm(Holder::Book) => crate::side::book_confirm(self),
@@ -595,7 +627,10 @@ impl Game {
                 if let Some(target) = self.target() {
                     self.held = [false; 4];
                     self.walked = 0;
-                    self.offer = Some(OfferMenu { target, cursor: 0 });
+                    // A person with nothing to offer (organic normal play, no meat) has no list.
+                    if !self.offers(target).is_empty() {
+                        self.offer = Some(OfferMenu { target, cursor: 0 });
+                    }
                 }
             }
             Key::Dev2 => self.overlay = !self.overlay,
@@ -817,7 +852,14 @@ impl Game {
         self.hears(who) && self.bubbles.len() < 4 && !crowded && !self.talking_near(who)
     }
 
+    /// In organic speech a resident's line exists only as an emission of `Chat`: the template
+    /// voice, the legacy chat and the passing remarks are silent (their motive arrives in O03).
+    fn legacy_voice_off(&self) -> bool {
+        self.life.speech_mode() == town::organic::SpeechMode::Organic
+    }
+
     fn say(&mut self, who: PersonId, other: Option<PersonId>, occasion: Occasion) {
+        if self.legacy_voice_off() { return; }
         if self.hears(who) {
             let (text, named) = self.line(who, other, occasion);
             self.say_line(who, text, other.filter(|_| named));
@@ -826,7 +868,7 @@ impl Game {
 
     /// The limit on drawn bubbles cannot hide an audible name from memory.
     fn say_line(&mut self, who: PersonId, text: String, named: Option<PersonId>) {
-        if !self.hears(who) { return; }
+        if self.legacy_voice_off() || !self.hears(who) { return; }
         if let Some(person) = named {
             self.hear_name(person, crate::known::How::Overheard, false);
         }
@@ -840,6 +882,7 @@ impl Game {
     /// one who stands well above them by name; news from a heeded teller is
     /// repeated aloud by the listener, naming the teller.
     fn chat(&mut self, a: PersonId, b: PersonId, told: Option<Frame>) {
+        if self.legacy_voice_off() { return; }
         // A telling in view has its own bubble.
         if self.talked_now(a, b) {
             return;
@@ -903,7 +946,7 @@ impl Game {
         self.neighbour_approach();
         crate::side::say::pulse(self);
 
-        if self.age.is_multiple_of(PASSING_EVERY) {
+        if self.age.is_multiple_of(PASSING_EVERY) && !self.legacy_voice_off() {
             let near: Vec<PersonId> = (0..self.sim.bodies().len() as u32)
                 .map(PersonId)
                 .filter(|&who| self.hears(who))
@@ -1283,6 +1326,49 @@ mod tests {
 }
 /// How a stranger takes a first move after a greeting, over the people of
 /// ten demo towns. A report for tuning `talk`; one bound is checked.
+#[cfg(test)]
+mod organic_talk {
+    use super::*;
+    use crate::lines::{Source, Thread};
+
+    /// Runs the seeded town two days and counts the resident lines the player could see, each
+    /// with whether the speech channel of the town emitted it.
+    fn two_days(mode: town::organic::SpeechMode) -> (u32, u32, u64) {
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        g.life.set_speech_mode(mode);
+        g.pace = 30;
+        let end = g.sim.now().plus(2 * GameTime::DAY);
+        let (mut shown, mut unemitted) = (0, 0);
+        while g.sim.now() < end {
+            g.step();
+            shown += g.bubbles.len() as u32;
+            let said: Vec<String> = g.life.chat().emissions().iter().map(|e| e.surface.clone()).collect();
+            for line in g.lines.today() {
+                if line.source == Source::Heard && line.thread == Thread::Here && line.speaker.is_some() {
+                    shown += 1;
+                    unemitted += u32::from(!said.contains(&line.text));
+                }
+            }
+        }
+        (shown, unemitted, g.hash())
+    }
+
+    #[test]
+    fn organic_mode_has_no_line_outside_emissions() {
+        let (shown, unemitted, _) = two_days(town::organic::SpeechMode::Organic);
+        assert_eq!((shown, unemitted), (0, 0), "no template, chat or passing line may reach the player");
+        // The old talk of the same town does speak, so the silence above is the mode's.
+        let (old, _, _) = two_days(town::organic::SpeechMode::Old);
+        assert!(old > 0, "the control town says something in two days");
+    }
+
+    #[test]
+    fn organic_runs_are_deterministic() {
+        let a = two_days(town::organic::SpeechMode::Organic).2;
+        assert_eq!(a, two_days(town::organic::SpeechMode::Organic).2);
+    }
+}
+
 #[cfg(test)]
 mod stranger {
     use super::*;

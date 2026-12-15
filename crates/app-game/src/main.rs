@@ -13,6 +13,8 @@ mod winter_view;
 mod trial;
 mod scenario;
 #[cfg(test)]
+mod vocative_tests;
+#[cfg(test)]
 mod demo_tests;
 #[cfg(test)]
 mod qa_tests;
@@ -46,6 +48,8 @@ mod stage6d;
 mod stage6d2;
 #[cfg(test)]
 mod stage6e;
+#[cfg(test)]
+mod organic_tests;
 mod room;
 mod request;
 mod scribe;
@@ -122,7 +126,8 @@ struct Options {
     group_conversations: bool,
     scenario: Option<String>,
     no_trial: bool,
-    /// `--living on|off`: the town's real things and the free chat line. Unset: on for the road only.
+    /// `--living on|off`: the town's real things and the free chat line. Unset: on with organic
+    /// speech (the player's default) or on the road; see `living_on`.
     living: Option<bool>,
     /// `--scenario road`: the road scenario's world instead of the ordinary town.
     road: bool,
@@ -130,6 +135,26 @@ struct Options {
 
 fn options() -> Options {
     parse_options(&std::env::args().skip(1).collect::<Vec<_>>())
+}
+
+/// The speech system of the player: `--speech old|organic` among the process's arguments.
+/// Organic unless the run is the winter demo (`demo`, that is `--demo`), which keeps the old
+/// speech. Read from the arguments here, as `research_options` reads them: `Options` has no
+/// field for it, since the option literals of the test modules must stay as they are.
+fn speech_of(args: &[String], demo: bool) -> Result<town::organic::SpeechMode, String> {
+    match args.iter().position(|a| a == "--speech") {
+        None => Ok(if demo { town::organic::SpeechMode::Old } else { town::organic::SpeechMode::Organic }),
+        Some(i) => {
+            let word = args.get(i + 1).ok_or("Missing value for --speech")?;
+            town::organic::SpeechMode::parse(word).ok_or(format!("unknown --speech {word}; use old or organic"))
+        }
+    }
+}
+
+/// Whether the living world is on: `--living on|off` when given; otherwise on with organic
+/// speech and on the road. `--speech old` alone leaves it off, as before.
+fn living_on(o: &Options, speech: town::organic::SpeechMode) -> bool {
+    o.living.unwrap_or(o.road || speech == town::organic::SpeechMode::Organic)
 }
 
 fn parse_options(args: &[String]) -> Options {
@@ -215,7 +240,7 @@ fn layout_of(args: &[String], (w, h): (usize, usize)) -> Result<screen::Screen, 
     let (w, h) = (w as i32, h as i32);
     let value = args.iter().position(|a| a == "--layout").map(|i| args.get(i + 1).map(String::as_str).ok_or("Missing value for --layout"));
     match value.transpose()?.unwrap_or("split") {
-        "split" => screen::Screen::from_table_at(pane::layout::DEFAULT, w, h),
+        "split" => screen::Screen::from_table_at(crate::screen::TABLE, w, h),
         path => {
             let text = std::fs::read_to_string(path).map_err(|e| format!("Cannot read the layout table {path}: {e}"))?;
             // Read once per run and kept for the whole of it.
@@ -392,21 +417,33 @@ fn run_options(o: &Options) -> String {
 /// Starts a session from the options, at noon plus the warp; it keeps a
 /// chronicle when `logged`.
 fn session(o: &Options, logged: bool) -> Game {
+    session_with(o, logged, None)
+}
+
+/// `session` with the speech given; `None` reads `--speech` from the arguments (organic by default).
+fn session_with(o: &Options, logged: bool, speech: Option<town::organic::SpeechMode>) -> Game {
     let journal = if logged { journal::Journal::on(&run_options(o)) } else { journal::Journal::off() };
     let scenario = if o.road { world::Scenario::Road } else { world::Scenario::Town };
     let mut game = Game::start(&Params { seed: o.seed, size: o.size, people: o.people, scenario }, o.tile, journal);
-    let research = research_options(&args()).unwrap_or_else(|e| {
+    let speech = speech.map(Ok).unwrap_or_else(|| speech_of(&args(), o.demo.is_some())).unwrap_or_else(|e: String| {
         eprintln!("{e}");
         std::process::exit(2)
     });
+    let mut research = research_options(&args()).unwrap_or_else(|e| {
+        eprintln!("{e}");
+        std::process::exit(2)
+    });
+    research.speech = speech;
     research.apply(&mut game, o.seed);
-    if o.living.unwrap_or(o.road) {
+    if living_on(o, speech) {
         game.enable_living();
     }
     if o.demo.is_some() || o.group_conversations {
         game.life.enable_group_conversations();
     }
     game.resize_board(o.board);
+    // The town speaks while it catches up: it may name only those the player knows (no one yet).
+    game.sync_known();
     if let Some(span) = o.demo {
         game.sim.set_tidings(false);
         game.catch_up_town(NOON);
@@ -431,6 +468,8 @@ struct ResearchOptions {
     research: bool,
     minds: Option<town::minds::Config>,
     affect: bool,
+    /// `--speech old|organic`: organic unless `--demo` (see `speech_of`); `session` sets it.
+    speech: town::organic::SpeechMode,
 }
 
 impl ResearchOptions {
@@ -443,6 +482,7 @@ impl ResearchOptions {
         if self.affect {
             game.life.set_affect(true, &mut game.soc);
         }
+        game.life.set_speech_mode(self.speech);
         if self.research {
             game.enable_research();
         }
@@ -468,7 +508,8 @@ fn research_options(args: &[String]) -> Result<ResearchOptions, String> {
         Some("on") => true,
         Some(other) => return Err(format!("unknown --affect {other}; use off or on")),
     };
-    Ok(ResearchOptions { research: args.iter().any(|a| a == "--research"), minds: (mode != Mode::Rules).then(|| Config::with(mode, bandit)), affect })
+    let speech = speech_of(args, args.iter().any(|a| a == "--demo"))?;
+    Ok(ResearchOptions { research: args.iter().any(|a| a == "--research"), minds: (mode != Mode::Rules).then(|| Config::with(mode, bandit)), affect, speech })
 }
 
 /// Draws the world, the side (and the research panel over it) and the pointer.
@@ -529,6 +570,8 @@ fn parse_keys(spec: &str) -> Vec<(Option<Key>, u32)> {
             "delete" | "del" => Some(Key::Delete),
             "home" => Some(Key::Home),
             "end" => Some(Key::End),
+            "pageup" => Some(Key::PageUp),
+            "pagedown" => Some(Key::PageDown),
             "tab" | "menu" => Some(Key::Menu),
             "w" => Some(Key::WalkUp),
             "s" => Some(Key::WalkDown),
@@ -577,7 +620,7 @@ fn feed(game: &mut Game, spec: &str) {
         // "!research" turns research mode on with the net's minds and the affect model, for
         // pictures taken without `--research --will net --affect on`.
         if part.trim() == "!research" {
-            ResearchOptions { research: true, minds: Some(town::minds::Config::with(town::minds::Mode::Net, true)), affect: true }.apply(game, game.sim.world().params.seed);
+            ResearchOptions { research: true, minds: Some(town::minds::Config::with(town::minds::Mode::Net, true)), affect: true, speech: town::organic::SpeechMode::Old }.apply(game, game.sim.world().params.seed);
             continue;
         }
         match part.trim().strip_prefix('@') {
@@ -855,6 +898,12 @@ mod tests {
     }
 
     #[test]
+    fn the_page_key_words_parse() {
+        let keys = parse_keys("PageUp, pagedown:3,PAGEUP");
+        assert_eq!(keys, vec![(Some(Key::PageUp), 1), (Some(Key::PageDown), 3), (Some(Key::PageUp), 1)]);
+    }
+
+    #[test]
     fn the_frame_size_is_read_apart_from_the_maps_size() {
         let args = |list: &[&str]| list.iter().map(|a| a.to_string()).collect::<Vec<_>>();
         assert_eq!(frame_size_of(&args(&[])), Ok((platform::DEFAULT_W, platform::DEFAULT_H)));
@@ -873,8 +922,51 @@ mod tests {
     }
 
     #[test]
+    fn the_player_is_organic_and_living_unless_told_otherwise() {
+        use town::organic::SpeechMode::{Old, Organic};
+        let args = |list: &[&str]| list.iter().map(|a| a.to_string()).collect::<Vec<_>>();
+        // No flags: organic speech and the living world on.
+        let plain = args(&[]);
+        let o = parse_options(&plain);
+        assert_eq!(speech_of(&plain, o.demo.is_some()), Ok(Organic));
+        assert!(living_on(&o, Organic), "a plain launch has the living world on");
+        // `--speech old` restores the old speech, and the living world stays off.
+        let old = args(&["--speech", "old"]);
+        let o = parse_options(&old);
+        assert_eq!(speech_of(&old, o.demo.is_some()), Ok(Old));
+        assert!(!living_on(&o, Old));
+        // `--living off` turns the living world off and keeps organic speech.
+        let off = args(&["--living", "off"]);
+        let o = parse_options(&off);
+        assert_eq!(speech_of(&off, o.demo.is_some()), Ok(Organic));
+        assert!(!living_on(&o, Organic), "--living off is explicit");
+        // `--speech old --living on` is old speech with the living world on.
+        let mixed = args(&["--speech", "old", "--living", "on"]);
+        let o = parse_options(&mixed);
+        assert!(living_on(&o, speech_of(&mixed, false).unwrap()));
+        // `--demo` keeps the old speech and the living world off, as before.
+        let demo = args(&["--demo", "evening"]);
+        let o = parse_options(&demo);
+        assert_eq!(speech_of(&demo, o.demo.is_some()), Ok(Old));
+        assert!(!living_on(&o, Old));
+        // The road is living on, with or without `--speech`.
+        let road = args(&["--scenario", "road", "--speech", "old"]);
+        let o = parse_options(&road);
+        assert!(living_on(&o, speech_of(&road, false).unwrap()));
+        // A bad word or a missing value is an error, not a silent default.
+        assert!(speech_of(&args(&["--speech", "loud"]), false).is_err());
+        assert!(speech_of(&args(&["--speech"]), false).is_err());
+    }
+
+    #[test]
     fn keys_parse_with_holds_and_waits() {
         let keys = parse_keys("Z, Down,Right:30,wait:5,bogus,Esc");
         assert_eq!(keys, vec![(Some(Key::Confirm), 1), (Some(Key::Down), 1), (Some(Key::Right), 30), (None, 5), (Some(Key::Cancel), 1)]);
     }
+}
+
+/// A session with the old speech, for the tests of the menu talk and the old voices.
+#[cfg(test)]
+pub(crate) fn session_old(o: &Options, logged: bool) -> Game {
+    session_with(o, logged, Some(town::organic::SpeechMode::Old))
 }

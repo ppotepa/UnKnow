@@ -10,6 +10,7 @@
 //! It reads the same models the side draws (decision 37: only what the character can know),
 //! and drives the game through its keys, as `--keys` does.
 
+use crate::bubbles::{self, Mark};
 use crate::focus::Holder;
 use crate::game::Game;
 use crate::lines::{Line, Source};
@@ -22,6 +23,7 @@ use std::fmt::Display;
 use std::io::{Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use town::handle::{self, Stand};
+use town::organic::{PerceivedAddress, PerceivedSpeaker, SpeechMode, SpeechTarget};
 use world::things::At;
 use world::{PlaceKind, Pos, Tile};
 
@@ -33,6 +35,10 @@ const STUCK: u32 = 40;
 const STATE_LINES: usize = 12;
 /// The longest request line taken.
 const MAX_LINE: usize = 1 << 16;
+/// The `speech` lines a `speech` command lists when it is not told how many.
+const SPEECH_LINES: u32 = 10;
+/// The most `speech` lines one command may ask for (the game keeps this many records).
+const SPEECH_MOST: u32 = 256;
 
 // ---------------------------------------------------------------------------------------
 // Options.
@@ -232,6 +238,7 @@ pub(crate) enum Cmd {
     WaitReply(u32),
     Step(u32),
     Research(u32),
+    Speech(u32),
     Shot(String),
     Quit,
 }
@@ -340,6 +347,14 @@ pub(crate) fn parse(line: &str) -> Result<Cmd, String> {
             let w = words(rest)?;
             Ok(Cmd::Research(number(&w, "id")?.ok_or("research needs id=N")?))
         }
+        "speech" => {
+            let w = words(rest)?;
+            let n = number(&w, "n")?.unwrap_or(SPEECH_LINES);
+            if !(1..=SPEECH_MOST).contains(&n) {
+                return Err(format!("speech n must be from 1 to {SPEECH_MOST}"));
+            }
+            Ok(Cmd::Speech(n))
+        }
         "shot" => Ok(Cmd::Shot(need(text()?, "a path")?.trim().to_string())),
         other => Err(format!("unknown command {other}")),
     }
@@ -429,6 +444,128 @@ fn record_row(g: &Game, l: &Line) -> String {
     Row::new("line").kv("t", clock(l.second)).kv("who", who).kv("text", text).kv("src", src).done()
 }
 
+/// The organic records the player perceived, oldest first, each as a `speech` line. Own lines
+/// are the words as sent; another's are the words as heard, from whom the player took them and
+/// to whom. Never the original words, never a person's internal id: the research view has those.
+fn perceived_speech(g: &Game) -> Vec<String> {
+    let player = g.player;
+    let chat = g.life.chat();
+    let mut out = Vec::new();
+    for em in chat.emissions() {
+        let heard = if em.speaker == player { None } else { chat.heard_log().iter().rev().find(|h| h.speech == em.id && h.listener == player) };
+        // The projection decides what the player perceived: nothing, when they heard none of it.
+        if bubbles::project(player, em, heard, false).line.is_none() {
+            continue;
+        }
+        let (from, text, to) = match heard {
+            Some(h) => (perceived_speaker(g, &h.perceived_speaker), h.perceived_surface.clone(), perceived_address(&h.perceived_address)),
+            None => (chat::speaker(g, player), em.surface.clone(), sent_to(em.target)),
+        };
+        out.push(
+            Row::new("speech")
+                .kv("id", em.id.0)
+                .kv("at", clock((em.at.0 % GameTime::DAY) as u32))
+                .kv("from", from)
+                .kv("to", to)
+                .kv("volume", format!("{:?}", em.volume).to_lowercase())
+                .kv("text", text)
+                .done(),
+        );
+    }
+    out
+}
+
+/// Who the player took the speaker of a heard line to be: a known name, a description, or no one seen.
+fn perceived_speaker(g: &Game, who: &PerceivedSpeaker) -> String {
+    match who {
+        PerceivedSpeaker::Known(p) => chat::speaker(g, *p),
+        PerceivedSpeaker::Seen(description) => description.clone(),
+        PerceivedSpeaker::Unseen => "someone unseen".to_string(),
+    }
+}
+
+/// Whom the player took a heard line to be for.
+fn perceived_address(a: &PerceivedAddress) -> &'static str {
+    match a {
+        PerceivedAddress::ToMe => "me",
+        PerceivedAddress::ToOther(_) => "other",
+        PerceivedAddress::Open => "open",
+        PerceivedAddress::Unknown => "unknown",
+    }
+}
+
+/// Whom the player's own line was for, as sent. A line said to oneself has no listener to name.
+fn sent_to(t: SpeechTarget) -> &'static str {
+    match t {
+        SpeechTarget::Person(_) => "other",
+        SpeechTarget::Open | SpeechTarget::Group(_) => "open",
+        SpeechTarget::SelfTalk => "unknown",
+    }
+}
+
+/// One `bubble` line for each bubble standing over a head: the perceived speaker, and the kind.
+fn bubble_rows(g: &Game) -> Vec<String> {
+    g.hearing
+        .speech
+        .bubbles
+        .iter()
+        .map(|b| {
+            let kind = match (&b.mark, b.whisper) {
+                (_, true) => "whisper",
+                (Mark::Words(_), false) => "text",
+                (Mark::Talking, false) => "marker",
+            };
+            Row::new("bubble").kv("id", b.id.0).kv("over", chat::speaker(g, b.who)).kv("kind", kind).done()
+        })
+        .collect()
+}
+
+/// The research view of organic speech: every record with its speaker, target and place, and
+/// every delivery to a listener, clarity included. Only with `--research`.
+fn research_rows(g: &Game) -> Vec<String> {
+    let chat = g.life.chat();
+    let mut out = Vec::new();
+    for em in chat.emissions() {
+        let mut row = Row::new("emit")
+            .kv("id", em.id.0)
+            .kv("speaker", em.speaker.0)
+            .kv("target", format!("{:?}", em.target))
+            .kv("place", format!("{},{}", em.place.tile.x, em.place.tile.y));
+        if let Some(room) = em.place.room {
+            row = row.kv("room", format!("{room:?}"));
+        }
+        out.push(row.kv("text", &em.surface).done());
+    }
+    for h in chat.heard_log() {
+        out.push(Row::new("delivery").kv("id", h.speech.0).kv("listener", h.listener.0).kv("clarity", h.clarity.0).done());
+    }
+    out
+}
+
+/// The organic lines of `state`: the last few records the player perceived, the bubbles standing,
+/// and, with `--research`, every record. Nothing at all in the old mode.
+fn speech_view(g: &Game) -> Vec<String> {
+    if g.life.speech_mode() != SpeechMode::Organic {
+        return Vec::new();
+    }
+    let perceived = perceived_speech(g);
+    let mut out = perceived[perceived.len().saturating_sub(STATE_LINES)..].to_vec();
+    out.extend(bubble_rows(g));
+    if g.research.is_some() {
+        out.extend(research_rows(g));
+    }
+    out
+}
+
+/// The last `n` player-view `speech` lines, oldest first. `err` in the old mode.
+fn speech_reply(g: &Game, n: u32) -> Result<Vec<String>, String> {
+    if g.life.speech_mode() != SpeechMode::Organic {
+        return Err("speech is off; start with --speech organic".to_string());
+    }
+    let lines = perceived_speech(g);
+    Ok(lines[lines.len().saturating_sub(n as usize)..].to_vec())
+}
+
 /// The card of what is in the ring, as one line.
 fn card_row(g: &Game) -> String {
     let c = card::model(g);
@@ -456,6 +593,7 @@ pub(crate) fn help() -> Vec<String> {
         "wait minutes=N | frames=N | reply secs=N",
         "step frames=N              advance frames (no-window mode)",
         "research ID                the research model of a person (needs --research)",
+        "speech [n=N]               the last N organic lines the player perceived (needs --speech organic)",
         "shot PATH                  a picture, only when the look matters",
         "quit                       close the game",
     ]
@@ -541,6 +679,7 @@ pub(crate) fn state(g: &Game) -> Vec<String> {
     for l in &lines[lines.len().saturating_sub(STATE_LINES)..] {
         out.push(chat_row(l.minute, &l.speaker, &l.text, &format!("{:?}", l.source).to_lowercase()));
     }
+    out.extend(speech_view(g));
     if let Some((text, _)) = &g.toast {
         out.push(Row::new("toast").kv("text", text).done());
     }
@@ -1204,7 +1343,7 @@ impl Machine {
         if self.job.is_some() {
             return Submit::Reply(vec!["err busy: a command is still running".to_string()]);
         }
-        if !matches!(cmd, Cmd::Ping | Cmd::Help | Cmd::State | Cmd::Look | Cmd::Inventory | Cmd::Research(_) | Cmd::Shot(_)) {
+        if !matches!(cmd, Cmd::Ping | Cmd::Help | Cmd::State | Cmd::Look | Cmd::Inventory | Cmd::Research(_) | Cmd::Speech(_) | Cmd::Shot(_)) {
             self.note(g, line);
         }
         let one = |s: &str| Submit::Reply(vec![s.to_string()]);
@@ -1221,6 +1360,7 @@ impl Machine {
             Cmd::Inventory => Submit::Reply(inventory(g)),
             Cmd::Quit => Submit::Quit,
             Cmd::Research(id) => research(g, id).map_or_else(|e| err(&e), Submit::Reply),
+            Cmd::Speech(n) => speech_reply(g, n).map_or_else(|e| err(&e), Submit::Reply),
             Cmd::Shot(path) => take_shot(g, self.palette, &path).map_or_else(|e| err(&e), |l| Submit::Reply(vec![l])),
             Cmd::Walk(dir, tiles) => job(self, Box::new(Walk::new(dir, tiles))),
             Cmd::Face(dir) => {

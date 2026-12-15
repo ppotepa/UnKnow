@@ -1,0 +1,256 @@
+//! The native game's organic town talks through the day like the headless one (packet G2).
+
+use super::*;
+use crate::lines::Source;
+use kernel::GameTime;
+
+/// Emissions per two-hour window from 06:00, stepping like the native loop.
+fn windows(params: Params, until_hour: u32) -> Vec<u64> {
+    let mut g = Game::start(&params, 32, journal::Journal::off());
+    let args: Vec<String> = "--living on --speech organic --research".split(' ').map(String::from).collect();
+    research_options(&args).expect("the options parse").apply(&mut g, params.seed);
+    g.enable_living();
+    g.resize_board(board::DEFAULT_SIZE);
+    let day0 = g.sim.now().0 / GameTime::DAY * GameTime::DAY;
+    let end = day0 + u64::from(until_hour) * GameTime::HOUR;
+    let mut out = vec![0u64; ((until_hour - 6) / 2) as usize];
+    let mut seen = g.life.chat().totals().0;
+    let mut frames = 0u32;
+    // Like the start of a native session: six hours are lived out of the player's sight.
+    while g.sim.now().0 < day0 + 12 * GameTime::HOUR {
+        g.catch_up_town(60);
+        let total = g.life.chat().totals().0;
+        let hour = ((g.sim.now().0 - day0) / GameTime::HOUR) as u32;
+        if hour >= 6 { out[((hour - 6) / 2) as usize] += total - seen; }
+        seen = total;
+    }
+    while g.sim.now().0 < end && frames < 2_000_000 {
+        g.step();
+        frames += 1;
+        let total = g.life.chat().totals().0;
+        let hour = ((g.sim.now().0 - day0) / GameTime::HOUR) as u32;
+        if hour >= 6 && hour < until_hour {
+            out[((hour - 6) / 2) as usize] += total - seen;
+        }
+        seen = total;
+    }
+    out
+}
+
+/// The game's own town (44 tiles, 16 people): the headless run of the same seed says 47 lines
+/// from 06:00 to 14:00 of the first day, none from 14:00 to 18:00 (a quiet afternoon of a small
+/// town, not a stalled tick), and the game says the same.
+#[test]
+fn game_organic_town_keeps_talking_through_the_afternoon() {
+    let w = windows(Params { seed: 1, size: 44, people: 16, ..Params::default() }, 16);
+    for (i, n) in w[..4].iter().enumerate() {
+        assert!(*n > 0, "no emission between {:02}:00 and {:02}:00: {w:?}", 6 + 2 * i, 8 + 2 * i);
+    }
+    let total: u64 = w.iter().sum();
+    assert!((24..=94).contains(&total), "the lines {total} are far from the headless 47: {w:?}");
+}
+
+/// A larger town (the headless default) talks in every two-hour window to 16:00, as headless does.
+#[test]
+fn game_organic_large_town_talks_in_every_window() {
+    let w = windows(Params { seed: 1, ..Params::default() }, 16);
+    for (i, n) in w.iter().enumerate() {
+        assert!(*n > 0, "no emission between {:02}:00 and {:02}:00: {w:?}", 6 + 2 * i, 8 + 2 * i);
+    }
+    let total: u64 = w.iter().sum();
+    assert!((40..=160).contains(&total), "the lines {total} are far from headless: {w:?}");
+}
+
+// ---------------------------------------------------------------- typed buying (the probe's sessions)
+
+/// A flagless game (`--seed 1`: organic speech, living world on) at noon, the probe's own start.
+fn flagless() -> Game {
+    let list: Vec<String> = ["--seed", "1"].iter().map(|a| a.to_string()).collect();
+    let mut g = crate::session(&crate::parse_options(&list), false);
+    g.screen = crate::screen::Screen::from_table(crate::screen::TABLE).unwrap();
+    g
+}
+
+/// The player stands in front of a building's door, goes through it (`Game::enter`, the step
+/// the probe's `goto` ends with, inside), and the clock is taken on to 12:03, the probe's
+/// arrival time. The probe walks a planned path; the tests set the player down at the door.
+fn enter(g: &mut Game, name: &str) {
+    let (id, door) = {
+        let place = g.sim.world().places.iter().find(|p| p.name == name).unwrap_or_else(|| panic!("no place named {name}"));
+        (place.id, place.entry)
+    };
+    g.place_player(&format!("{},{}", door.x, door.y + 1));
+    g.enter(id);
+    assert_eq!(g.room_place(), Some(id), "the player is inside {name}");
+    let start = g.sim.now().0;
+    while g.sim.now().0 < start + 180 {
+        g.step();
+    }
+}
+
+/// One typed line, as a client sends it: T opens the box, the text is typed, Z sends it, and
+/// the town is given time to answer (`wait reply`: a line from someone else, or 30 seconds).
+fn typed(g: &mut Game, text: &str) {
+    crate::feed(g, "T");
+    crate::feed(g, &format!("type:{text}"));
+    crate::feed(g, "Z");
+    let start = g.sim.now().0;
+    let seen = g.lines.today().len();
+    let mut frames = 0u32;
+    loop {
+        let today = g.lines.today();
+        let replied = today[seen.min(today.len())..].iter().any(|l| l.source == Source::Heard && l.speaker.is_some_and(|p| p != g.player));
+        if replied || g.sim.now().0 - start >= 30 || frames > 30 * 4 + 600 {
+            return;
+        }
+        g.step();
+        frames += 1;
+    }
+}
+
+/// True when the town has said exactly `words` to the player (a line from someone else).
+fn said(g: &Game, words: &str) -> bool {
+    g.lines.today().iter().any(|l| l.text == words && l.speaker.is_some_and(|p| p != g.player))
+}
+
+/// The player's purse, as the ledger holds it (the `purse` of `inventory`).
+fn purse(g: &Game) -> u32 {
+    match g.life.living() {
+        Some(l) => l.ledger.coins(town::ledger::Account::Person(g.player)),
+        None => g.soc.goods[g.player.index()].coins,
+    }
+}
+
+/// How many things the player holds in hand (the `held` lines of `inventory`).
+fn held(g: &Game) -> usize {
+    g.life.living().map_or(0, |l| l.things.held_by(g.player).len())
+}
+
+/// Session (a), the store: its seller has no bread (the shelves hold seeds, cups, baskets and
+/// lamps), so the typed sale does not go through; the seller says so, and the purse is unchanged.
+#[test]
+fn typed_bread_at_the_store_is_not_for_sale_and_the_purse_is_unchanged() {
+    let mut g = flagless();
+    enter(&mut g, "Sarner Goods");
+    assert_eq!(g.life.living().map(|l| l.ledger.coins(town::ledger::Account::Person(g.player))), Some(40));
+    typed(&mut g, "Do you have bread?");
+    assert!(said(&g, "I don't have bread."), "{:?}", g.lines.today().iter().map(|l| &l.text).collect::<Vec<_>>());
+    typed(&mut g, "How much is it?");
+    assert!(said(&g, "I don't know."));
+    typed(&mut g, "I'll take two loaves");
+    assert_eq!(held(&g), 0);
+    assert_eq!(purse(&g), 40);
+}
+
+/// Session (a), the inn: the bread is quoted at two coins and the typed "I'll take two loaves"
+/// closes the sale ("Here you are."), so the purse falls and a loaf is held. The quantity is not
+/// asserted here: "two loaves" delivers one loaf (`reply::buy` takes the quoted count, one).
+#[test]
+fn typed_bread_at_the_inn_is_quoted_and_the_typed_sale_goes_through() {
+    let mut g = flagless();
+    enter(&mut g, "The Ember Plow");
+    typed(&mut g, "Do you have bread?");
+    assert!(said(&g, "I have eight loaves."));
+    typed(&mut g, "How much is it?");
+    assert!(said(&g, "The bread costs 2 coins."));
+    typed(&mut g, "I'll take two loaves");
+    assert!(said(&g, "Here you are."));
+    assert!(purse(&g) < 40, "the purse {}", purse(&g));
+    assert!(held(&g) >= 1);
+}
+
+/// Session (b), flour haggled by typed lines at the inn: the price is three coins, "That is too
+/// much." brings it to two, and "How about two coins?" closes the sale for one measure. The
+/// `--fixture flour` option is not read by the native game, so this is the flagless town's inn.
+#[test]
+fn typed_flour_haggled_down_to_two_coins_is_sold_at_the_inn() {
+    let mut g = flagless();
+    enter(&mut g, "The Ember Plow");
+    typed(&mut g, "Do you have flour?");
+    assert!(said(&g, "I have ten measures of flour."));
+    typed(&mut g, "How much is it?");
+    assert!(said(&g, "The flour costs 3 coins."));
+    typed(&mut g, "That is too much.");
+    assert!(said(&g, "The flour costs 2 coins."));
+    typed(&mut g, "How about two coins?");
+    assert!(said(&g, "Here you are."));
+    assert_eq!(purse(&g), 38);
+    assert_eq!(held(&g), 1);
+}
+
+/// Session (c), a thing the store does not have: the typed request makes no sale, and the purse
+/// and the things held are the same as before.
+#[test]
+fn typed_request_for_zorbleberries_makes_no_sale() {
+    let mut g = flagless();
+    enter(&mut g, "Sarner Goods");
+    typed(&mut g, "Do you have zorbleberries?");
+    assert!(!said(&g, "Here you are."));
+    assert_eq!(held(&g), 0);
+    assert_eq!(purse(&g), 40);
+}
+
+/// Packet U11: the quantity a buyer names is the quantity sold, at the quoted unit price.
+mod quantity {
+    use super::*;
+
+    /// How many things the player holds, counting each stack's quantity.
+    fn held(g: &Game) -> usize {
+        g.life.living().map_or(0, |l| l.things.held_by(g.player).iter().filter_map(|id| l.things.get(*id)).map(|t| usize::from(t.qty)).sum())
+    }
+
+    fn lines(g: &Game) -> Vec<String> {
+        g.lines.today().iter().map(|l| l.text.clone()).collect()
+    }
+
+    fn at_inn(first: &str) -> Game {
+        let mut g = flagless();
+        enter(&mut g, "The Ember Plow");
+        typed(&mut g, "Do you have bread?");
+        typed(&mut g, "How much is it?");
+        typed(&mut g, first);
+        g
+    }
+
+    #[test]
+    fn two_loaves_move_two_loaves_and_four_coins() {
+        let g = at_inn("I'll take two loaves");
+        assert!(said(&g, "Here you are."), "{:?}", lines(&g));
+        assert_eq!(purse(&g), 36);
+        assert_eq!(held(&g), 2);
+    }
+
+    #[test]
+    fn a_couple_of_loaves_and_digits_likewise() {
+        let g = at_inn("I'll take a couple of loaves");
+        assert_eq!((purse(&g), held(&g)), (36, 2), "{:?}", lines(&g));
+        let g = at_inn("I'll take 3 loaves");
+        assert_eq!((purse(&g), held(&g)), (34, 3), "{:?}", lines(&g));
+    }
+
+    #[test]
+    fn more_than_the_seller_has_is_refused_with_the_count() {
+        let g = at_inn("I'll take twelve loaves");
+        assert!(said(&g, "I only have eight."), "{:?}", lines(&g));
+        assert_eq!((purse(&g), held(&g)), (40, 0));
+    }
+
+    #[test]
+    fn a_keeper_at_a_store_always_answers() {
+        let mut g = flagless();
+        enter(&mut g, "Sarner Goods");
+        typed(&mut g, "Hello");
+        typed(&mut g, "I'll take two loaves");
+        assert!(said(&g, "I don't have bread."), "{:?}", lines(&g));
+        typed(&mut g, "Do you have zorbleberries?");
+        assert!(said(&g, "What is a zorbleberry?"), "{:?}", lines(&g));
+        assert_eq!((purse(&g), held(&g)), (40, 0));
+    }
+
+    #[test]
+    fn the_same_seed_gives_the_same_lines() {
+        let a = at_inn("I'll take two loaves");
+        let b = at_inn("I'll take two loaves");
+        assert_eq!(lines(&a), lines(&b));
+    }
+}

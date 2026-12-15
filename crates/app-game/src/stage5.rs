@@ -22,7 +22,7 @@ fn temp(name: &str) -> String {
 
 /// The demo town at noon with a chronicle kept in memory.
 fn journaled() -> Game {
-    crate::session(&options("", None), true)
+    crate::session_old(&options("", None), true)
 }
 
 /// Every line of the game's chronicle so far, read back.
@@ -255,7 +255,7 @@ fn a_snapshot_every_morning_holds_the_stores_and_mood_of_the_simulation() {
 fn warp_resolves_conversations_before_the_next_morning() {
     let mut o = options("", None);
     o.warp = 3 * 24 * 60;
-    let mut g = crate::session(&o, true);
+    let mut g = crate::session_old(&o, true);
     g.step();
     let log = log_of(&g);
     let mornings: Vec<_> = log.events().iter()

@@ -29,7 +29,16 @@ pub mod living;
 pub mod project;
 pub mod reply;
 pub mod speech;
+pub mod organic;
+pub mod repertoire;
+pub mod delivery;
+pub mod admit;
+pub mod motive;
+pub mod scheduler;
+pub mod floor;
+pub mod snapshot;
 pub mod culture;
+pub mod variants;
 mod drive;
 mod happen;
 mod hunt;
@@ -52,6 +61,8 @@ mod timeline;
 pub use timeline::{advance, Timeline};
 mod weigh;
 pub mod wait;
+#[cfg(any(test, feature = "fixtures"))]
+pub mod fixtures;
 
 #[cfg(test)]
 mod tests;
@@ -164,6 +175,10 @@ pub struct Life {
     chat: speech::Chat,
     /// Learned social expectations, when `--culture on` (`culture.rs`).
     culture: Option<culture::Culture>,
+    /// Which speech system runs (`--speech`); `Old` changes nothing.
+    speech_mode: organic::SpeechMode,
+    /// The one picture of each resident per instant (`snapshot.rs`); a cache, never saved.
+    snaps: snapshot::Snapshots,
 }
 
 impl Life {
@@ -180,7 +195,7 @@ impl Life {
         soc.minds.watch_changes(true);
         let seed = world.params.seed;
         let vectors = world.people.iter().map(|p| Vector::of(&p.temperament, seed, p.id)).collect();
-        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat: speech::Chat::new(), culture: None }
+        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat: speech::Chat::new(), culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default() }
     }
 
     /// Puts another mind behind the door of choosing.
@@ -235,6 +250,20 @@ impl Life {
     }
 
     /// The expectations, when on.
+    /// Chooses the speech system (`--speech old|organic`); call it right after the town starts.
+    pub fn set_speech_mode(&mut self, mode: organic::SpeechMode) {
+        self.speech_mode = mode;
+        // Tastes and appraisal of gifts take part only in organic speech.
+        self.chat.set_tastes(if mode == organic::SpeechMode::Organic { overmind::Tastes::on(self.seed) } else { overmind::Tastes::off() });
+        // Every resident comes from the one settlement; travellers get their own origin on arrival.
+        self.chat.set_variants(if mode == organic::SpeechMode::Organic { variants::Variants::new(self.seed, &vec![0; self.folk]) } else { variants::Variants::off() });
+    }
+
+    /// The speech system that runs.
+    pub fn speech_mode(&self) -> organic::SpeechMode {
+        self.speech_mode
+    }
+
     pub fn culture(&self) -> Option<&culture::Culture> {
         self.culture.as_ref()
     }
@@ -283,6 +312,9 @@ impl Life {
     /// recovers in `sim` by itself, so only `Feelings` move here.
     pub(crate) fn feel_hour(&mut self, cx: &mut Ctx) {
         self.chat_tick(cx);
+        if self.speech_mode == organic::SpeechMode::Organic {
+            self.motive_tick(cx);
+        }
         let now = cx.sim.now();
         if !self.affect || now < self.feel_next {
             return;
@@ -308,6 +340,7 @@ impl Life {
     pub fn say(&mut self, u: speech::Utter, cx: &mut Ctx) -> Vec<speech::Delivery> {
         let now = cx.sim.now();
         let g = speech::Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: self.chat_stands(cx.sim), quote: None };
+        self.chat.set_mode(self.speech_mode);
         self.chat.say_with(u, now, &g, self.minds.as_mut())
     }
 
@@ -328,6 +361,11 @@ impl Life {
     /// The chat, for reading what it counts.
     pub fn chat(&self) -> &speech::Chat {
         &self.chat
+    }
+
+    /// Tells the speech whose names the player has learnt: a resident names no one else.
+    pub fn set_known_names(&mut self, who: Vec<u32>) {
+        self.chat.set_known_names(who);
     }
 
     /// A fresh id for a line someone is about to say.
@@ -521,6 +559,12 @@ impl Life {
             c.hash_into(&mut h);
         }
         self.hash_wait(&mut h);
+        if self.speech_mode == organic::SpeechMode::Organic {
+            h.u8(0x0A);
+            self.chat.tastes().hash_into(&mut h);
+            self.chat.motives().hash_suspicion(&mut h);
+            self.chat.variants().hash_into(&mut h);
+        }
         if self.chat.used() {
             h.u8(0xC4);
             self.chat.hash_into(&mut h);
@@ -574,8 +618,18 @@ impl Life {
         if press.iter().copied().max().unwrap_or(0) < MIN_PRESS {
             return;
         }
+        // A mind other than the rules reads the picture every decider shares; the rule arm the world itself.
+        let snap = self.shared_picture(who).then(|| {
+            // Learning something is what a weighing is for: the picture is taken anew from here on.
+            self.forget_picture(who);
+            self.snap(who, snapshot::Reader::Will, cx)
+        });
         if self.affect {
-            if let (Some(m), Some(a)) = (self.minds.as_mut(), cx.soc.affect_of(who, cx.sim.tension(who))) {
+            let feel = match snap {
+                Some(s) => s.affect,
+                None => cx.soc.affect_of(who, cx.sim.tension(who)),
+            };
+            if let (Some(m), Some(a)) = (self.minds.as_mut(), feel) {
                 m.set_feel(who, minds::feel_features(&a));
             }
         }
@@ -587,7 +641,7 @@ impl Life {
             who,
             frame: f,
             press,
-            pressure: pressure(who, cx.sim, cx.soc),
+            pressure: snap.map_or_else(|| pressure(who, cx.sim, cx.soc), |s| s.pressure),
             vector: self.vectors[who.index()],
             options,
             own: cx.soc.minds.concerns(who, &f),

@@ -38,11 +38,17 @@ fn args(list: &[&str]) -> Vec<String> {
 fn the_world_is_six_tenths_of_the_width_within_a_pixel_at_every_size_and_table() {
     let more = [(800, 600), (1366, 768), (2560, 1440), (3840, 2160)];
     for (w, h) in SIZES.into_iter().chain(more) {
-        for table in [pane::layout::DEFAULT, SWAPPED] {
+        for table in [crate::screen::TABLE, SWAPPED] {
             let s = Screen::from_table_at(table, w, h).unwrap();
             assert!((s.world.w - w * 60 / 100).abs() <= 1, "{w}x{h}: world {}", s.world.w);
-            assert_eq!((s.world.x, s.world.y, s.world.h), (0, 0, h), "{w}x{h}");
-            assert_eq!((s.side.x, s.side.x + s.side.w, s.side.h), (s.world.w, w, h), "{w}x{h}: the side is the rest");
+            // The dock, when the table has one, takes its share of the height under both.
+            let above = h - s.dock.map_or(0, |d| d.h);
+            assert_eq!((s.world.x, s.world.y, s.world.h), (0, 0, above), "{w}x{h}");
+            assert_eq!((s.side.x, s.side.x + s.side.w, s.side.h), (s.world.w, w, above), "{w}x{h}: the side is the rest");
+            if let Some(d) = s.dock {
+                assert!((d.h - h * 15 / 100).abs() <= 1, "{w}x{h}: dock {}", d.h);
+                assert_eq!((d.x, d.w, d.y + d.h), (0, w, h), "{w}x{h}: the dock is along the foot");
+            }
         }
     }
 }
@@ -71,8 +77,8 @@ fn every_row_of_both_digest_tables_gives_its_line_at_two_sizes_and_with_the_swap
     let rows = live_rows();
     assert_eq!((base, rows.len()), (21, 24));
     let screens = [
-        ("default 960x540", Screen::from_table_at(pane::layout::DEFAULT, 960, 540).unwrap()),
-        ("default 640x480", Screen::from_table_at(pane::layout::DEFAULT, 640, 480).unwrap()),
+        ("default 960x540", Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap()),
+        ("default 640x480", Screen::from_table_at(crate::screen::TABLE, 640, 480).unwrap()),
         ("swapped 1280x720", Screen::from_table_at(SWAPPED, 1280, 720).unwrap()),
     ];
     for [seed, mode, script, line] in rows {
@@ -159,7 +165,7 @@ struct Player {
 
 fn new_game((w, h): (i32, i32)) -> Game {
     let mut g = crate::session(&crate::parse_options(&args(&["--seed", "1"])), false);
-    g.screen = Screen::from_table_at(pane::layout::DEFAULT, w, h).unwrap();
+    g.screen = Screen::from_table_at(crate::screen::TABLE, w, h).unwrap();
     g
 }
 
@@ -398,9 +404,10 @@ fn play_by_the_screen(size: (i32, i32)) -> Player {
     }
     assert!(p.g.conv.is_none(), "Esc leaves the trade");
 
-    // A talk: walk towards the nearest person outdoors until T is shown, then T.
+    // A chat: walk towards the nearest person outdoors until one is in reach, then T opens the
+    // typed line addressed to them (organic normal play has no menu talk).
     for _ in 0..20 {
-        if p.can(Key::Talk) {
+        if p.g.nearest().is_some() {
             break;
         }
         let here = p.g.player_tile();
@@ -408,24 +415,18 @@ fn play_by_the_screen(size: (i32, i32)) -> Player {
         let to = p.g.tile_of(who);
         p.walk_to(to, &|g| g.nearest().is_some());
     }
-    assert!(p.can(Key::Talk), "T is shown near someone");
+    let near = p.g.nearest();
+    assert!(near.is_some(), "someone is in reach");
+    assert!(p.can(Key::Talk), "T is shown");
     p.press(Key::Talk);
-    assert!(crate::side::composer::talking(&p.g), "T opens a talk in the side");
-    p.mark("a talk, the composer has the keys");
-    p.press(Key::Act);
-    assert!(p.g.conv.is_some());
-    if p.press_if(Key::Menu, "from the composer to the chat") {
-        assert_eq!(p.g.focus.holder(), Holder::Chat);
-        p.mark("a talk, the chat has borrowed the keys");
-        p.press_if(Key::Menu, "from the chat back to the composer");
-    }
-    for _ in 0..10 {
-        if p.g.conv.is_none() {
-            break;
-        }
-        p.press(Key::Cancel);
-    }
-    assert!(p.g.conv.is_none(), "Esc takes leave");
+    assert!(p.g.typing() && p.g.conv.is_none(), "T opens the typed chat, not a menu talk");
+    assert_eq!(p.g.say.to, near, "the line is addressed to the nearest person");
+    p.mark("a chat, the box has the keys");
+    // The box names its own keys (Enter says, Esc cancels), so Esc is not in the strip while it is open.
+    let esc = Press(Key::Cancel, 1);
+    run(&mut p.g, esc);
+    p.done.push(esc);
+    assert!(!p.g.typing(), "Esc closes the box");
     p
 }
 
@@ -564,8 +565,10 @@ fn steps(g: &mut Game, frames: u32) {
 /// The same talk with one person: a short pause and a line, a long pause and a line, then
 /// an overlong pause. None when the person cannot be talked to here.
 fn talk_with(seed: &str, warp: &str, who: PersonId) -> Option<Waited> {
-    let mut g = crate::session(&crate::parse_options(&args(&["--seed", seed, "--warp", warp])), true);
-    g.screen = Screen::from_table_at(pane::layout::DEFAULT, 960, 540).unwrap();
+    // The menu talk of old speech, with the living world off as it was before organic speech.
+    let mut g = crate::session(&crate::parse_options(&args(&["--seed", seed, "--warp", warp, "--living", "off"])), true);
+    g.life.set_speech_mode(town::organic::SpeechMode::Old);
+    g.screen = Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap();
     if !g.with_player(who) || g.sim.bodies()[who.index()].inside.is_some() {
         return None;
     }

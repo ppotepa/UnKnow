@@ -27,6 +27,8 @@ pub(crate) const KEYS: &[(&str, &str)] = &[("Arrows", "choose"), ("E", "say"), (
 pub(crate) const CHAT_KEYS: &[(&str, &str)] = &[("Arrows", "scroll"), ("Tab", "talk"), ("Esc", "back")];
 /// The least height left to the chat's lines when the composer grows into them.
 const LINES_LEAST: i32 = 24;
+/// The least height of the composer laid over the side while a talk is open.
+const COMPOSER_LEAST: i32 = 44;
 
 /// True while the open talk is one the composer shows: a talk or a group talk whose keys
 /// go to `talk_key`, not a trade or the terms of a request (those are windows over the
@@ -194,14 +196,21 @@ fn wanted(g: &Game, font: &Font, w: i32) -> i32 {
     head_h(font, note_lines(g, font, w).len(), question_lines(g, font, w).len()) + body_extra(font) + rows * CHIP_ROW
 }
 
-/// While a talk is in the side, the composer grows upward into the chat's lines as far as
-/// its rows need, leaving the lines at least `LINES_LEAST` pixels. Only when the lines
-/// stand right above the composer, as in `layout::DEFAULT`. Gives the composer's rectangle.
+/// While a talk is in the side, the composer shows its rows. In a table with a `composer` node
+/// it grows upward into the chat's lines as far as its rows need, leaving the lines at least
+/// `LINES_LEAST` pixels, when the lines stand right above it. In the docked table
+/// (`screen::TABLE`), where the chat is a dock along the foot of the window, the composer is
+/// laid over the foot of the side, as high as its rows need (not past three quarters of the
+/// side), and the chat's dock stays in view. Gives the composer's rectangle.
 pub(crate) fn place(g: &Game, font: &Font, placed: &mut [Placed]) -> Option<Rect> {
     if !shown(g) {
         return None;
     }
-    let ci = placed.iter().position(|p| p.id == "composer")?;
+    let Some(ci) = placed.iter().position(|p| p.id == "composer") else {
+        let side = placed.iter().find(|p| p.id == "side")?.rect;
+        let h = wanted(g, font, side.w).max(COMPOSER_LEAST).min(side.h * 3 / 4).min(side.h);
+        return Some(Rect::new(side.x, side.y + side.h - h, side.w, h));
+    };
     let c = placed[ci].rect;
     let want = wanted(g, font, c.w);
     if let Some(li) = placed.iter().position(|p| p.id == "lines") {
@@ -325,12 +334,12 @@ mod tests {
     }
 
     fn split() -> Screen {
-        Screen::from_table_at(pane::layout::DEFAULT, 960, 540).unwrap()
+        Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap()
     }
 
     /// The same table at a smaller frame.
     fn small() -> Screen {
-        Screen::from_table_at(pane::layout::DEFAULT, 640, 480).unwrap()
+        Screen::from_table_at(crate::screen::TABLE, 640, 480).unwrap()
     }
 
     /// The baseline's talk shots: the register's rows down to a person, then into the talk.
@@ -501,12 +510,13 @@ mod tests {
             assert!(talking(&g), "{keys}");
             let n = g.menu().len();
             for (w, h) in [(640, 480), (960, 540), (1280, 720)] {
-                g.screen = Screen::from_table_at(pane::layout::DEFAULT, w, h).unwrap();
+                g.screen = Screen::from_table_at(crate::screen::TABLE, w, h).unwrap();
                 let mut placed = crate::screen::solve(g.screen.table, g.screen.frame).unwrap();
-                let before = pane::layout::find(&placed, "lines").unwrap().rect;
                 let r = place(&g, &font, &mut placed).expect("the composer shows");
-                let lines = pane::layout::find(&placed, "lines").unwrap().rect;
-                assert!(lines.h >= LINES_LEAST.min(before.h) && lines.y + lines.h <= r.y, "{w}x{h}");
+                let side = g.screen.side;
+                assert!(side.contains(r.x, r.y) && side.contains(r.x + r.w - 1, r.y + r.h - 1), "{w}x{h}: the composer lies in the side");
+                let dock = g.screen.dock.expect("the table has a dock");
+                assert!(r.y + r.h <= dock.y, "{w}x{h}: the dock stays in view");
                 for cursor in [0, n / 2, n - 1] {
                     g.conv.as_mut().unwrap().cursor = cursor;
                     let f = drawn(&g, (w, h), r);
@@ -556,7 +566,7 @@ mod tests {
         };
         let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
         g.sim.advance(6 * 3600);
-        g.screen = Screen::from_table(pane::layout::DEFAULT).unwrap();
+        g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
         let claim = g.hunt_claim();
         let now = g.sim.now();
         g.soc.minds.learn(g.player, world::Belief {

@@ -16,6 +16,12 @@ pub const HIGH: u8 = 60;
 const TOLD_STRENGTH: i8 = 3;
 
 impl Life {
+    /// True in `--speech organic`: the legacy talk paths do not run, and no fact passes between
+    /// residents except through a delivered line (`Chat`), so none passes here.
+    pub(crate) fn organic_speech(&self) -> bool {
+        self.speech_mode() == crate::organic::SpeechMode::Organic
+    }
+
     /// Called only after reach and availability have been checked. A remembered
     /// telling never enters the pool of witnessed deeds or fulfilled requests.
     pub fn recall(&mut self, from: PersonId, to: PersonId, cause: Cause, cx: &Ctx) -> bool {
@@ -38,6 +44,7 @@ impl Life {
     }
 
     pub(crate) fn pass_on_inner(&mut self, a: PersonId, b: PersonId, talk: Option<EventId>, cx: &mut Ctx) -> Option<Frame> {
+        if self.organic_speech() { return None; }
         let held = self.tellable(a, b, cx)?;
         let (_, told) = self.tell(a, b, held, Cause::event(talk), cx);
         Some(told)
@@ -88,6 +95,10 @@ impl Life {
     /// news passed through before counts as two points of Wits less.
     /// Gives the mark of the telling and the frame as told.
     pub(crate) fn tell(&mut self, a: PersonId, b: PersonId, f: Frame, cause: Cause, cx: &mut Ctx) -> (u32, Frame) {
+        if self.organic_speech() {
+            // No line was delivered, so nothing is learnt: the mark is that of no report.
+            return (u32::MAX, f);
+        }
         let now = cx.sim.now();
         let memory = cx.soc.minds.holds(a, &f);
         let first_hand = memory.is_some_and(|h| h.evidence >= world::Evidence::Witnessed);
@@ -218,5 +229,30 @@ mod tests {
         assert_eq!(life.tellable(A, B, &cx), None);
         cx.soc.minds.adjust(PersonId(2), A, 1, 0, 100);
         assert_eq!(life.tellable(A, B, &cx), Some(unshared));
+    }
+
+    #[test]
+    fn organic_mode_no_fact_without_delivery() {
+        use crate::organic::SpeechMode;
+        for mode in [SpeechMode::Old, SpeechMode::Organic] {
+            let (mut sim, mut soc, mut board, mut life) = town();
+            life.set_speech_mode(mode);
+            let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+            let claim = deed(0);
+            learn(&mut cx, A, claim, 0, 0);
+            let talk = sim::Timed { at: cx.sim.now(), what: sim::Happening::Talk { a: A, b: B, heated: false } };
+            let step = life.happening(&talk, None, &mut cx);
+            if mode == SpeechMode::Old {
+                assert!(cx.soc.minds.holds(B, &claim).is_some() && step.told.is_some(), "the old talk passes the news");
+            } else {
+                let direct = life.tell(A, B, claim, Cause::None, &mut cx).1;
+                let passed = life.pass_on(A, B, None, &mut cx);
+                let learnt = cx.soc.minds.holds(B, &claim).is_some();
+                assert!(!learnt, "no line was delivered, so B learns nothing");
+                assert!(step.told.is_none() && step.speaker.is_none() && passed.told.is_none());
+                assert_eq!(direct, claim);
+                assert!(step.reports.iter().chain(&passed.reports).all(|r| !matches!(r.what, What::Told { .. } | What::Tale { .. })));
+            }
+        }
     }
 }

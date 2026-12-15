@@ -45,6 +45,8 @@ fn key_word(key: Key) -> &'static str {
         Key::Delete => "Delete",
         Key::Home => "Home",
         Key::End => "End",
+        Key::PageUp => "PageUp",
+        Key::PageDown => "PageDown",
     }
 }
 

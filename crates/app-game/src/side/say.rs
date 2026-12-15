@@ -8,11 +8,14 @@
 //! worded as the character knows them (decision 37). Nothing typed is a command: the line
 //! is perception only (rule W6).
 //!
-//! The menu composer (`composer.rs`) stays: T opens it as always, and it takes the keys
-//! from the line while a talk is open.
+//! The chat unfolds while the player types (chat plan U6): the dock grows upward as an overlay
+//! over the foot of the world and the side, to 35 % of the frame's height, with the stream
+//! above and the input row at its foot (`side::mod` draws it; `screen::open_chat` places it).
+//! T opens it, Enter sends and folds it back, Esc folds it back and drops the draft; nothing
+//! unsent is speech. The world goes on while it is open and the player stands. The menu talk (`composer.rs`) is opened from the ring's offers (E, then
+//! Talk), and it takes the keys from the line while a talk is open.
 //!
-//! Keys. Tab from the world moves to the line, Tab again to the book; Esc leaves it. In the
-//! line Left and Right move the cursor by one grapheme cluster, Home and End go to its start
+//! Keys. In the box Left and Right move the cursor by one grapheme cluster, Home and End go to its start
 //! and end, Backspace and Delete remove a cluster, Ctrl+V pastes the clipboard's text (the
 //! adapter delivers it as `InputEvent::Paste`), Enter says the line, Shift+Enter calls it out.
 //!
@@ -221,6 +224,8 @@ pub(crate) struct State {
     pub(crate) on: bool,
     /// True while the player has given the line the keys (the composer's holder, no talk open).
     pub(crate) line: bool,
+    /// Who the open box is addressed to (opened by Talk on a person); a plain line goes to them.
+    pub(crate) to: Option<PersonId>,
     pub(crate) editor: Editor,
     /// Where the chat last placed the player's body.
     stand: Option<Stand>,
@@ -258,13 +263,16 @@ pub(crate) fn key(g: &mut Game, key: Key, down: bool) -> bool {
         Key::End => g.say.editor.end(),
         Key::Backspace => g.say.editor.backspace(),
         Key::Delete => g.say.editor.delete(),
+        // Enter sends and closes the box; a line that cannot go stays in it, open.
         Key::Confirm => g.send_line(),
+        // Esc cancels: the draft is dropped and nothing is sent.
         Key::Cancel => {
-            g.say.line = false;
+            g.close_line();
             g.focus.press(Key::Cancel, false);
         }
+        // Tab leaves the box for the book, the draft dropped.
         Key::Menu => {
-            g.say.line = false;
+            g.close_line();
             g.focus.give(Holder::Book);
         }
         _ => {}
@@ -280,7 +288,6 @@ impl Game {
         }
         self.life.set_living(&self.sim);
         self.say.on = true;
-        self.focus.line_on = true;
         self.sync_stand();
     }
 
@@ -328,6 +335,12 @@ impl Game {
         Stand { who: self.player, place, tile }
     }
 
+    /// Tells the town's speech whose names the player has learnt: a resident says no other.
+    pub(crate) fn sync_known(&mut self) {
+        let known: Vec<u32> = (0..self.player.0).filter(|&i| self.known.named(PersonId(i))).collect();
+        self.life.set_known_names(known);
+    }
+
     /// Tells the chat where the player stands, when that changed.
     fn sync_stand(&mut self) {
         let stand = self.chat_stand();
@@ -343,8 +356,31 @@ impl Game {
     fn send_line(&mut self) {
         let raw = self.say.editor.text().to_string();
         if self.send(&raw).is_some() {
-            self.say.editor.take();
+            self.close_line();
+            self.focus.give(Holder::World);
         }
+    }
+
+    /// Closes the box to type in, dropping what was typed: an unsent draft is never speech.
+    pub(crate) fn close_line(&mut self) {
+        self.say.line = false;
+        self.say.to = None;
+        self.say.editor.take();
+    }
+
+    /// T opens the box to type in and gives it the keys. Anything held or walked towards stops,
+    /// so that typing never moves the player; the world goes on.
+    pub(crate) fn open_line(&mut self) {
+        self.held = [false; 4];
+        self.stop_walk();
+        self.say.line = true;
+        self.focus.give(Holder::Composer);
+    }
+
+    /// Talk on a person in organic speech: opens the box to type in, addressed to them.
+    pub(crate) fn open_line_to(&mut self, who: PersonId) {
+        self.open_line();
+        self.say.to = Some(who);
     }
 
     /// The path of a sent line, apart from the editor: parses it, finds the addressee among
@@ -370,9 +406,11 @@ impl Game {
                     return None;
                 }
             },
+            None if parsed.plain => slash::vocative(self, &parsed.text).or(self.say.to),
             None => None,
         };
         let volume = if parsed.plain && self.running { Volume::Call } else { parsed.volume };
+        self.sync_known();
         self.sync_stand();
         let from = self.chat_stand();
         let id = self.life.next_line_id();
@@ -449,6 +487,7 @@ impl Game {
 /// One frame of the chat: the player's place is kept up to date, a reply that is due is
 /// let out (the town's own tick comes only once a minute), and what was said is heard.
 pub(crate) fn pulse(g: &mut Game) {
+    g.sync_known();
     if !g.say.on {
         return;
     }
@@ -597,42 +636,108 @@ pub(crate) fn click_furniture(g: &mut Game, x: i32, y: i32) -> bool {
 // Drawing the line.
 // ---------------------------------------------------------------------------------------
 
-/// The keys under the line while it has them, as many as fit.
-fn help(g: &Game, width: i32, font: &pane::Font) -> String {
-    let all = if typing(g) {
-        ["Enter say", "Esc leave", "Shift+Enter call", "Tab next", "/w name"].as_slice()
-    } else {
-        ["Tab to speak", "T menu talk"].as_slice()
-    };
-    for n in (1..=all.len()).rev() {
-        let s = all[..n].join("  ");
-        if font.measure(&s, 1) <= width {
-            return s;
-        }
-    }
-    String::new()
+/// The height of the input row of the box to type in: one row of text with a rule around it.
+pub(crate) fn box_height(font: &pane::Font) -> i32 {
+    font.line + 8
 }
 
-/// Draws the free line in `r`: what the line does, the text with its cursor, the keys.
+/// The key hints of the box, the longest of the three that fits in `width` pixels (the
+/// fullest, then "Enter say  Esc cancel", then "Esc cancel"). Empty when none fits.
+pub(crate) fn keys_for(font: &pane::Font, width: i32) -> &'static str {
+    ["Enter say  Shift+Enter call  Esc cancel", "Enter say  Esc cancel", "Esc cancel"]
+        .into_iter()
+        .find(|k| font.measure(k, 1) <= width)
+        .unwrap_or("")
+}
+
+/// The longest name the head of the box shows; a longer one is cut to 16 characters and "..".
+pub(crate) const HEAD_NAME: usize = 18;
+
+/// The least share of the row's width the text box keeps, in percent (chat plan U6).
+pub(crate) const BOX_PERCENT: i32 = 60;
+
+/// A name as the head shows it: at most `HEAD_NAME` characters, the last two ".." when cut.
+pub(crate) fn head_name(name: &str) -> String {
+    if name.chars().count() <= HEAD_NAME {
+        name.to_string()
+    } else {
+        format!("{}..", name.chars().take(HEAD_NAME - 2).collect::<String>())
+    }
+}
+
+/// The head of the input row: "To NAME:" to someone in reach, else "Call:" or "Say:".
+pub(crate) fn head_text(name: Option<&str>, running: bool) -> String {
+    match name {
+        Some(n) => format!("To {}:", head_name(n)),
+        None => (if running { "Call:" } else { "Say:" }).to_string(),
+    }
+}
+
+/// The full label above the input row, when the head cut the name: "To NAME:" in full, faint.
+pub(crate) fn note_text(name: Option<&str>) -> Option<String> {
+    name.filter(|n| n.chars().count() > HEAD_NAME).map(|n| format!("To {n}:"))
+}
+
+/// The name the box is addressed to, as the speech of the world knows it, if someone is in reach.
+fn target_name(g: &Game) -> Option<String> {
+    g.say.to.map(|p| g.known.short_label(g.sim.world(), p))
+}
+
+/// The full label the box shows above its row, when the head had to cut the name (None otherwise).
+pub(crate) fn note(g: &Game) -> Option<String> {
+    note_text(target_name(g).as_deref())
+}
+
+/// The height of the faint line above the input row, when there is one.
+pub(crate) fn note_height(font: &pane::Font) -> i32 {
+    font.line + 4
+}
+
+/// The parts of the input row, solved for a row `r` wide: the box is at least `BOX_PERCENT` of it.
+pub(crate) struct Row {
+    /// The box to type in: a rule around the text.
+    pub boxr: Rect,
+    /// The key hints of the box (empty when they do not fit beside the box) and where they start.
+    pub keys: &'static str,
+    pub keys_x: i32,
+    /// The count of characters, and where it starts.
+    pub count_x: i32,
+}
+
+/// Solves the row `r` for a `head` at its left and a `count` at its right. The keys take what
+/// is left beside the box, if the box keeps its share and `keys_allowed` (the note line above
+/// the row holds them otherwise, `draw_note`).
+pub(crate) fn row_layout(font: &pane::Font, r: Rect, head: &str, count: &str, keys_allowed: bool) -> Row {
+    // The box starts at the same x for every head, as wide as the widest of them.
+    let hw = font.measure(head, 1).max(font.measure("Call:", 1));
+    let count_x = r.x + r.w - 6 - font.measure(count, 1);
+    let bx = r.x + 6 + hw + 6;
+    let box_min = r.w * BOX_PERCENT / 100;
+    let keys = if keys_allowed { keys_for(font, count_x - 12 - bx - box_min) } else { "" };
+    let kw = if keys.is_empty() { 0 } else { font.measure(keys, 1) + 6 };
+    let boxr = Rect::new(bx, r.y + 2, (count_x - kw - 6 - bx).max(0), (r.h - 3).max(0));
+    Row { boxr, keys, keys_x: count_x - kw, count_x }
+}
+
+/// Draws the box to type in, in `r`: what the line does, the text with its cursor and how many
+/// characters are left. It is drawn only while the player types (Enter says, Esc cancels).
 pub(crate) fn draw(ui: &mut Ui, r: Rect, g: &Game, focused: bool) {
     let old = ui.p.set_clip(r);
     let t = *ui.theme;
     let font = ui.font;
     ui.p.fill(r, t.paper);
-    ui.p.fill(Rect::new(r.x + 2, r.y, (r.w - 4).max(0), 1), t.frame);
-    let x = r.x + 6;
-    let room = (r.w - 12).max(0);
-    let head = if g.running { "You call out" } else { "You say, to anyone near" };
-    ui.label(x, r.y + 3, &pane::widgets::fit(font, head, room), t.faint);
+    ui.p.fill(Rect::new(r.x, r.y, r.w, 1), t.accent);
+    let head = head_text(target_name(g).as_deref(), g.running);
     let n = g.say.editor.text().chars().count();
-    if focused {
-        let count = format!("{n}/{MAX_CHARS}");
-        let w = font.measure(&count, 1);
-        ui.label(r.x + r.w - 6 - w, r.y + 3, &count, t.faint);
-    }
+    let count = format!("{n}/{MAX_CHARS}");
+    // With a note above the row, its keys are on the note line (`draw_note`).
+    let row = row_layout(font, r, &head, &count, note(g).is_none());
+    let mid = r.y + (r.h - font.line) / 2;
+    ui.label(r.x + 6, mid, &head, t.faint);
+    ui.label(row.count_x, mid, &count, t.faint);
+    ui.label(row.keys_x, mid, row.keys, t.faint);
     // The box: a rule around the text, the text scrolled to keep the cursor in view.
-    let by = r.y + 3 + font.line + 2;
-    let boxr = Rect::new(r.x + 4, by, (r.w - 8).max(0), font.line + 4);
+    let boxr = row.boxr;
     ui.p.fill(boxr, if focused { t.accent } else { t.frame });
     let inner = Rect::new(boxr.x + 1, boxr.y + 1, (boxr.w - 2).max(0), (boxr.h - 2).max(0));
     ui.p.fill(inner, t.paper);
@@ -648,25 +753,29 @@ pub(crate) fn draw(ui: &mut Ui, r: Rect, g: &Game, focused: bool) {
         start += 1;
     }
     let tx = inner.x + 3;
-    if glyphs.is_empty() && !focused {
-        ui.label(tx, inner.y + 2, "Tab, then type here", t.faint);
-    } else {
-        let visible: String = glyphs[start..].iter().collect();
-        font.draw(ui.p, tx, inner.y + 2, &visible, t.ink, 1, false);
-        if focused {
-            let cx = tx + adv[start..cursor].iter().sum::<i32>();
-            ui.p.fill(Rect::new(cx, inner.y + 1, 1, font.line + 1), t.accent);
-        }
+    let ty = inner.y + (inner.h - font.line) / 2;
+    let visible: String = glyphs[start..].iter().collect();
+    font.draw(ui.p, tx, ty, &visible, t.ink, 1, false);
+    if focused {
+        let cx = tx + adv[start..cursor].iter().sum::<i32>();
+        ui.p.fill(Rect::new(cx, inner.y + 1, 1, (inner.h - 2).max(1)), t.accent);
     }
     ui.p.set_clip(inside);
-    let hy = by + font.line + 4 + 3;
-    if hy + font.line <= r.y + r.h {
-        ui.label(x, hy, &help(g, room, font), t.faint);
-    }
-    if focused {
-        ui.p.fill(Rect::new(r.x, r.y, 3.min(r.w), r.h), t.accent);
-        ui.p.fill(Rect::new(r.x, r.y, r.w, 2.min(r.h)), t.accent);
-    }
+    ui.p.set_clip(old);
+}
+
+/// Draws the faint line above the input row, in `r`: the full label of a name the head cut, and
+/// the key hints of the box at its right end, the longest that fit beside the label.
+pub(crate) fn draw_note(ui: &mut Ui, r: Rect, text: &str) {
+    let old = ui.p.set_clip(r);
+    let t = *ui.theme;
+    let font = ui.font;
+    ui.p.fill(r, t.paper);
+    let mid = r.y + (r.h - font.line) / 2;
+    let tw = font.measure(text, 1);
+    ui.label(r.x + 6, mid, text, t.faint);
+    let keys = keys_for(font, r.w - 6 - tw - 12 - 6);
+    ui.label(r.x + r.w - 6 - font.measure(keys, 1), mid, keys, t.faint);
     ui.p.set_clip(old);
 }
 
@@ -781,6 +890,57 @@ mod tests {
         assert_eq!(shown("Hi 👍🏽!"), "Hi ?!");
         assert_eq!(shown("zażółć"), "za????");
         assert_eq!(shown("🇵🇱 👨\u{200D}👩\u{200D}👧"), "? ?");
+    }
+
+    #[test]
+    fn the_key_hints_fit_the_third_of_the_width_and_always_name_esc() {
+        let font = pane::Font::proportional();
+        assert_eq!(keys_for(&font, 10_000), "Enter say  Shift+Enter call  Esc cancel");
+        assert_eq!(keys_for(&font, 0), "");
+        for w in [640, 960] {
+            let keys = keys_for(&font, w / 3);
+            assert!(keys.contains("Esc"), "{w}: {keys:?}");
+            assert!(font.measure(keys, 1) <= w / 3, "{w}: {keys:?} is wider than its third");
+        }
+    }
+
+    #[test]
+    fn the_head_is_short_and_a_long_name_is_cut_with_two_dots() {
+        let long = "a broad middle-aged balding stranger in yellow";
+        assert_eq!(head_name("Kan"), "Kan");
+        assert_eq!(head_name("abcdefghijklmnopqr"), "abcdefghijklmnopqr");
+        assert_eq!(head_name("abcdefghijklmnopqrs"), "abcdefghijklmnop..");
+        assert_eq!(head_name(long), "a broad middle-a..");
+        assert!(head_name(long).chars().count() <= HEAD_NAME);
+        assert_eq!(head_text(None, false), "Say:");
+        assert_eq!(head_text(None, true), "Call:");
+        assert_eq!(head_text(Some("Kan"), false), "To Kan:");
+        assert_eq!(head_text(Some(long), false), "To a broad middle-a..:");
+        // The full label is shown above the row only when the head had to cut the name.
+        assert_eq!(note_text(Some("Kan")), None);
+        assert_eq!(note_text(None), None);
+        assert_eq!(note_text(Some(long)), Some(format!("To {long}:")));
+    }
+
+    #[test]
+    fn the_box_keeps_sixty_percent_of_the_row_with_a_long_name() {
+        let font = pane::Font::proportional();
+        let long = "a broad middle-aged balding stranger in yellow";
+        for (w, h) in [(640, 480), (960, 540)] {
+            let r = Rect::new(0, 0, w, box_height(&font));
+            for name in [Some("Kan"), Some(long), None] {
+                let head = head_text(name.map(head_name).as_deref(), false);
+                let row = row_layout(&font, r, &head, "17/200", true);
+                assert!(row.boxr.w * 100 >= w * BOX_PERCENT, "{w}x{h} {head:?}: the box is {} wide", row.boxr.w);
+                assert!(row.boxr.x + row.boxr.w <= row.count_x, "{w}x{h} {head:?}: the box runs into the count");
+                if !row.keys.is_empty() {
+                    assert!(row.keys_x >= row.boxr.x + row.boxr.w, "{w}x{h}: the keys run into the box");
+                }
+                // With the keys held back (a note line has them) the box takes their room.
+                let bare = row_layout(&font, r, &head, "17/200", false);
+                assert!(bare.keys.is_empty() && bare.boxr.w >= row.boxr.w, "{w}x{h} {head:?}");
+            }
+        }
     }
 
     #[test]

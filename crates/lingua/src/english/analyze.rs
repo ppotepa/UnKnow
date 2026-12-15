@@ -44,7 +44,7 @@ fn make_word(t: &Tok, cx: &LanguageContext) -> W {
         return w;
     }
     w.num = lex::number_word(&t.t);
-    w.fw = lex::is_function(&t.t);
+    w.fw = lex::is_function(&t.t) || matches!(t.t.as_str(), "couple" | "few" | "another");
     let hit = lex::lookup(&t.t);
     w.nn = hit.noun.filter(|(c, _)| known(*c));
     w.vb = hit.verb.filter(|(c, _)| known(*c));
@@ -118,6 +118,29 @@ const PRONOUNS: [&str; 17] = [
 ];
 const DETS: [&str; 13] =
     ["the", "a", "an", "this", "that", "these", "those", "my", "your", "his", "their", "our", "its"];
+
+fn quality_of(t: &str) -> Option<Quality> {
+    Some(match t {
+        "good" => Quality::Good,
+        "fine" => Quality::Fine,
+        "bad" => Quality::Bad,
+        "ready" => Quality::Ready,
+        "dangerous" | "unsafe" => Quality::Dangerous,
+        "broken" => Quality::Broken,
+        _ => return None,
+    })
+}
+
+pub(super) fn quality_word(q: Quality) -> &'static str {
+    match q {
+        Quality::Good => "good",
+        Quality::Fine => "fine",
+        Quality::Bad => "bad",
+        Quality::Ready => "ready",
+        Quality::Dangerous => "dangerous",
+        Quality::Broken => "broken",
+    }
+}
 
 fn modal_of(t: &str) -> Option<Modal> {
     match t {
@@ -193,7 +216,7 @@ impl<'a> P<'a> {
 
     fn np_start(&self, k: usize) -> bool {
         let t = self.t(k);
-        PRONOUNS.contains(&t) || DETS.contains(&t) || matches!(t, "some" | "any") || self.nominal(k)
+        PRONOUNS.contains(&t) || DETS.contains(&t) || matches!(t, "some" | "any" | "another") || self.nominal(k)
     }
 
     fn name_arg(&self, name: String) -> Arg {
@@ -331,6 +354,13 @@ impl<'a> P<'a> {
             "the" => det = Det::The,
             "a" | "an" => det = Det::A,
             "some" | "any" => det = Det::Some,
+            // "another loaf": one more.
+            "another" if self.nominal(1) => {
+                self.i += 1;
+                let mut np = self.np()?;
+                np.qty.get_or_insert(1);
+                return Some(np);
+            }
             "this" | "that" | "these" | "those" => {
                 if !self.nominal(1) {
                     self.i += 1;
@@ -363,9 +393,17 @@ impl<'a> P<'a> {
         let mut qty = None;
         if self.w.get(self.i).is_some_and(|w| w.num.is_some()) {
             qty = self.number();
+        } else if det == Det::A && self.t(0) == "couple" && self.t(1) == "of" && self.nominal(2) {
+            // "a couple of loaves"
+            self.i += 2;
+            qty = Some(2);
+        } else if det == Det::A && self.t(0) == "few" && self.nominal(1) {
+            // "a few loaves"
+            self.i += 1;
+            qty = Some(3);
         }
         // "two pieces of wood"
-        if qty.is_some() && matches!(self.t(0), "piece" | "pieces") && self.t(1) == "of" {
+        if qty.is_some() && matches!(self.t(0), "piece" | "pieces" | "measure" | "measures") && self.t(1) == "of" {
             self.i += 2;
         }
         // Unknown words before the head are adjectives.
@@ -848,6 +886,74 @@ impl<'a> P<'a> {
         say(Act::Assert, c)
     }
 
+    /// "how about four", "what about 4 coins": a counter-offer in coins for
+    /// the thing last spoken of. Anything else after the number is not a price.
+    fn counter_number(&mut self) -> Option<Utterance> {
+        let save = self.i;
+        let n = self.number()?;
+        let coin = self.w.get(self.i).is_some_and(|w| w.nn.is_some_and(|(c, _)| c == Concept::Coin));
+        if coin {
+            self.i += 1;
+        }
+        if self.t(0) == "for" && matches!(self.t(1), "it" | "that" | "this" | "them") {
+            self.i += 2;
+        }
+        if !self.end() {
+            self.i = save;
+            return None;
+        }
+        let mut amb = false;
+        let mut c = Content::new(Concept::Pay);
+        c.agent = Arg::Speaker;
+        c.patient = Arg::Addressee;
+        c.thing = self.resolve_it(&mut amb);
+        c.coins = Some(n);
+        self.ambiguous |= amb;
+        say(Act::Propose, c)
+    }
+
+    /// "I have no wheat" is "I do not have wheat".
+    fn have_no(&mut self) {
+        if matches!(self.t(0), "i" | "we" | "you" | "they" | "he" | "she") && self.t(1) == "have" && self.t(2) == "no" {
+            let mut have = self.w[self.i + 1].clone();
+            let mut d = have.clone();
+            d.t = "do".into();
+            d.vb = None;
+            let mut n = have.clone();
+            n.t = "not".into();
+            n.vb = None;
+            n.nn = None;
+            d.nn = None;
+            have.s = have.s.min(have.e);
+            self.w.splice(self.i + 1..self.i + 3, [d, n, have]);
+        }
+    }
+
+    fn too_dear_ahead(&mut self) -> bool {
+        let save = self.i;
+        let ok = self.too_dear().is_some();
+        self.i = save;
+        ok
+    }
+
+    /// "too much", "that is too expensive": the price named is refused.
+    fn too_dear(&mut self) -> Option<Utterance> {
+        let k = if matches!(self.t(0), "that" | "it" | "this") && self.is_be(1) { 2 } else { 0 };
+        if self.t(k) != "too" || !matches!(self.t(k + 1), "much" | "expensive" | "dear" | "high" | "pricey" | "steep") {
+            return None;
+        }
+        if self.i + k + 2 != self.w.len() {
+            return None;
+        }
+        self.i = self.w.len();
+        let mut amb = false;
+        let mut c = Content::new(Concept::Buy);
+        c.agent = Arg::Speaker;
+        c.thing = self.resolve_it(&mut amb);
+        self.ambiguous |= amb;
+        say(Act::Refuse, c)
+    }
+
     fn follow_up_about(&mut self) -> Option<Utterance> {
         // "what about X" / "how about X"
         let last = self.cx.last.clone();
@@ -865,6 +971,9 @@ impl<'a> P<'a> {
                 finalize(&mut p);
                 return say(Act::Propose, p);
             }
+        }
+        if let Some(u) = self.counter_number() {
+            return Some(u);
         }
         let mut frag = Content::new(Concept::Be);
         if !self.args(&mut frag, &m) {
@@ -994,7 +1103,7 @@ impl<'a> P<'a> {
         }
         // the noun a wh-word carries
         let mut carried = false;
-        if matches!(wh, Wh::Whose | Wh::HowMany) && self.nominal(0) {
+        if (matches!(wh, Wh::Whose | Wh::HowMany) || (wh == Wh::HowMuch && !self.is_be(0))) && self.nominal(0) {
             if let Some(np) = self.np() {
                 carried = true;
                 c.thing = np.arg;
@@ -1210,6 +1319,80 @@ impl<'a> P<'a> {
         say(Act::Request, c)
     }
 
+    /// A predicate adjective after "is": "good", "very ready".
+    fn quality(&mut self, c: &mut Content) {
+        let mut k = 0;
+        while IGNORE.contains(&self.t(k)) || self.t(k) == "so" {
+            k += 1;
+        }
+        let Some(q) = quality_of(self.t(k)) else { return };
+        let after = self.t(k + 1);
+        if self.i + k + 1 >= self.w.len() || matches!(after, "," | "and" | "but" | "now") {
+            self.i += k + 1;
+            c.quality = Some(q);
+        }
+    }
+
+    fn warn_ahead(&self) -> bool {
+        matches!(
+            (self.t(0), self.t(1)),
+            ("beware", _) | ("careful", _) | ("watch", "out") | ("be", "careful")
+        )
+    }
+
+    /// "Watch out for the river.", "Beware of the boar.", "Be careful, the bridge is broken."
+    fn warning(&mut self, end: char) -> Option<Utterance> {
+        self.i += if matches!(self.t(0), "watch" | "be") { 2 } else { 1 };
+        while self.t(0) == "," {
+            self.i += 1;
+        }
+        if matches!(self.t(0), "of" | "for" | "with") {
+            self.i += 1;
+        }
+        if self.end() {
+            return Some(Utterance { act: Act::Warn, content: None, cue: None });
+        }
+        let save = self.i;
+        if let Some(np) = self.np() {
+            if self.end() {
+                self.note(&np);
+                let mut c = Content::new(Concept::Be);
+                c.agent = np.arg;
+                c.qty = np.qty;
+                return say(Act::Warn, c);
+            }
+        }
+        self.i = save;
+        let (u, _) = self.content_sentence(end)?;
+        let c = u.content?;
+        say(Act::Warn, c)
+    }
+
+    /// "The baker said ...", "they said ...", "someone told me ...": the source
+    /// of a report, with the words consumed up to the reported clause.
+    fn report_source(&mut self) -> Option<Arg> {
+        let k = (1..=4).find(|k| matches!(self.t(*k), "said" | "says" | "told"))?;
+        let (save, was_ambiguous) = (self.i, self.ambiguous);
+        let told = self.t(k) == "told";
+        let ok = self.np().filter(|np| self.i == save + k && np.arg != Arg::Speaker && np.arg != Arg::Addressee);
+        let Some(np) = ok else {
+            self.i = save;
+            self.ambiguous = was_ambiguous;
+            return None;
+        };
+        self.i += 1;
+        if told && !(self.eat("me") || self.eat("us") || self.eat("you")) {
+            self.i = save;
+            self.ambiguous = was_ambiguous;
+            return None;
+        }
+        self.eat("that");
+        while self.t(0) == "," {
+            self.i += 1;
+        }
+        Some(np.arg)
+    }
+
     fn decl(&mut self, end: char) -> Option<Utterance> {
         let mut c = Content::new(Concept::Be);
         let mut m = Meta::default();
@@ -1254,6 +1437,9 @@ impl<'a> P<'a> {
             }
             finalize(&mut c);
             return say(Act::Assert, c);
+        }
+        if has_verb && c.pred == Concept::Be && m.be && !there {
+            self.quality(&mut c);
         }
         if !has_verb {
             // "No, I won't." / "I can't.": a refusal with nothing refused
@@ -1302,6 +1488,10 @@ impl<'a> P<'a> {
         let act = if refusing {
             c.neg = false;
             Act::Refuse
+        } else if subj == Arg::Speaker && !m.promise && m.modal == Some(Modal::Will) && !c.neg && !future && c.pred == Concept::Sell
+            && (c.patient != Arg::None || c.coins.is_some()) {
+            // "I will sell you two loaves for six coins": an offer, not a promise
+            Act::Offer
         } else if subj == Arg::Speaker && (m.promise || m.modal == Some(Modal::Will)) {
             Act::Promise
         } else if subj == Arg::Speaker && m.modal == Some(Modal::Can) {
@@ -1427,8 +1617,29 @@ impl<'a> P<'a> {
         if cert != Certainty::Sure && self.end() {
             return None;
         }
+        if cert == Certainty::Sure {
+            if let Some(source) = self.report_source() {
+                if self.end() {
+                    return None;
+                }
+                let (mut u, _) = self.content_sentence(end)?;
+                if let Some(c) = u.content.as_mut() {
+                    c.source = source;
+                }
+                return Some((u, Certainty::Heard));
+            }
+        }
+        self.have_no();
         let first = self.t(0).to_string();
         let u = match first.as_str() {
+            "which" if self.t(1) == "one" && self.w.len() == self.i + 5 && self.t(2) == "do" && self.t(3) == "you" && self.t(4) == "mean" => {
+                self.i += 5;
+                let mut c = Content::new(Concept::Be);
+                c.thing = Arg::Asked;
+                say(Act::Clarify, c)
+            }
+            _ if self.too_dear_ahead() => self.too_dear(),
+            "beware" | "careful" | "watch" | "be" if self.warn_ahead() => self.warning(end),
             "because" => {
                 self.i += 1;
                 let inner = self.clause_decl()?;
@@ -1551,6 +1762,13 @@ impl<'a> P<'a> {
                 if prefix == Some(Act::Exclaim) && u.act == Act::Assert {
                     u.act = Act::Exclaim;
                 }
+                if prefix == Some(Act::Accept)
+                    && u.act == Act::Promise
+                    && u.content.as_ref().is_some_and(|c| c.agent == Arg::Speaker && matches!(c.pred, Concept::Buy | Concept::Take | Concept::Pay))
+                {
+                    // "Yes, I will buy it.": an acceptance, not a promise
+                    u = Utterance { act: Act::Accept, content: None, cue: None };
+                }
                 Some((u, cert))
             }
             None => {
@@ -1597,7 +1815,7 @@ fn social(words: &[&str], end: char) -> Option<Act> {
         | "i apologize" | "sorry about that" => Act::Apologize,
         "yes" | "yeah" | "ok" | "okay" | "sure" | "of course" | "certainly" | "agreed" | "deal" | "all right"
         | "alright" | "gladly" | "yes please" | "yes of course" | "yes sure" | "i accept" | "fine" | "yes gladly"
-        | "sure thing" => Act::Accept,
+        | "sure thing" | "done" | "here you are" => Act::Accept,
         "no" | "nope" | "no thanks" | "no thank you" | "i refuse" | "never" | "no way" | "certainly not"
         | "of course not" => Act::Refuse,
         "what" | "what do you mean" | "i do not understand" | "say that again" | "say again" | "what was that"
@@ -1632,7 +1850,7 @@ fn finalize(c: &mut Content) {
 fn roles_missing(u: &Utterance) -> Vec<Role> {
     let Some(c) = &u.content else { return Vec::new() };
     let mut out = Vec::new();
-    if !matches!(c.pred, Concept::Cost | Concept::Name) && c.agent == Arg::None && c.reason.is_none() && !(c.pred == Concept::Build && c.patient == Arg::Asked) {
+    if !matches!(c.pred, Concept::Cost | Concept::Name) && c.agent == Arg::None && c.reason.is_none() && !(u.act == Act::Clarify && c.thing == Arg::Asked) && !(c.pred == Concept::Build && c.patient == Arg::Asked) {
         out.push(Role::Agent);
     }
     let needs_thing = matches!(

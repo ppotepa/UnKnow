@@ -28,6 +28,11 @@
 //!   with no content ("No, I won't.", "I can't.") is `Refuse` with none. A
 //!   A second negation ("I won't not help") is unsupported, never a reading.
 //!   A negated `Offer` is therefore read back as a `Refuse`.
+//! * A predicate adjective of `Be` is the clause's `quality` ("the bread is
+//!   good" is `Be`, agent bread, quality `Good`). Reported speech ("the baker
+//!   said the bread is ready", "they say ...", "someone told me ...") is the
+//!   inner clause with certainty `Heard` and the speaker in `source`. A warning
+//!   is `Act::Warn` over a `Be` clause whose agent is the danger.
 //! * `LanguageContext::daypart` is the time of day for greetings and farewells:
 //!   "Good morning.", "Good day.", "Good evening." and, at night, the farewell
 //!   "Good night.". With `None` the wording is as before. Analysis reads all of
@@ -37,8 +42,16 @@ mod analyze;
 mod lexicon;
 mod realize;
 mod token;
+mod vocative;
 
 pub use lexicon::Concept;
+pub use realize::{Variation, PHRASES};
+pub use vocative::{vocatives, Vocative};
+
+/// The word for a quality, as said.
+pub fn quality_word(q: Quality) -> &'static str {
+    analyze::quality_word(q)
+}
 
 use crate::frame::Frame;
 use crate::parts::{Ref, Thing as FThing, When};
@@ -62,6 +75,8 @@ pub enum Act {
     Refuse,
     Clarify,
     Exclaim,
+    /// A warning of a danger: "Watch out for the river." Its content is a `Be` clause whose agent is the danger, with a `quality` when one was said.
+    Warn,
 }
 
 /// What a question asks for.
@@ -135,6 +150,21 @@ pub struct Content {
     pub coins: Option<u32>,
     pub neg: bool,
     pub reason: Option<Box<Content>>,
+    /// A predicate adjective of a `Be` clause: "the bread is good".
+    pub quality: Option<Quality>,
+    /// Who said it, when the clause is reported speech: "the baker said ...".
+    pub source: Arg,
+}
+
+/// A quality said of something with "is": the closed set of predicate adjectives.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Quality {
+    Good,
+    Fine,
+    Bad,
+    Ready,
+    Dangerous,
+    Broken,
 }
 
 impl Content {
@@ -152,6 +182,8 @@ impl Content {
             coins: None,
             neg: false,
             reason: None,
+            quality: None,
+            source: Arg::None,
         }
     }
 }
@@ -319,6 +351,96 @@ impl LanguageEngine for Engine {
     }
 }
 
+impl Engine {
+    /// Realizes with a cultural variation; `Variation::default()` gives exactly `realize`.
+    pub fn realize_varied(&self, plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> Realization {
+        realize::realize_with(plan, cx, var, 0)
+    }
+
+    /// As `realize_varied`, in one of `PHRASES` surface forms of the same meaning (packet M5);
+    /// form 0, and any multiple of `PHRASES`, is exactly `realize_varied`.
+    pub fn realize_phrased(&self, plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32) -> Realization {
+        realize::realize_with(plan, cx, var, phrase)
+    }
+}
+
+/// An offer that is open in a conversation, for resolving a bare "yes".
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct OpenOffer {
+    pub id: u32,
+    pub item: Concept,
+    pub qty: u32,
+    pub coins: u32,
+}
+
+/// What must be asked again before a line can be acted on.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Repair {
+    /// A word the listener does not know (byte span in the line).
+    UnknownWord((usize, usize)),
+    /// "it" or "that" with nothing spoken of.
+    UnresolvedReferent,
+    /// "it" fitted more than one thing.
+    AmbiguousReferent,
+    /// A bare acceptance while several offers are open: which one.
+    WhichOffer(Vec<u32>),
+}
+
+fn names_arg(c: &Content, f: impl Fn(&Arg) -> bool) -> bool {
+    [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].into_iter().any(f)
+}
+
+/// What must be repaired before the best reading can be used; none when it is
+/// clear. Nothing is invented: an unknown word or an unresolved pronoun is
+/// reported, never replaced by a guess. A bare "yes" or "OK, deal" with two or
+/// more `offers` open is `WhichOffer`, never an acceptance of one.
+pub fn repair(a: &Analysis, offers: &[OpenOffer]) -> Option<Repair> {
+    let best = a.readings.first()?;
+    let c = best.utt.content.as_ref();
+    if best.utt.act == Act::Accept && c.is_none() && offers.len() > 1 {
+        return Some(Repair::WhichOffer(offers.iter().map(|o| o.id).collect()));
+    }
+    if let (Some(span), Some(c)) = (a.unknown.first(), c) {
+        if names_arg(c, |x| *x == Arg::Unknown) {
+            return Some(Repair::UnknownWord(*span));
+        }
+    }
+    if let Some(c) = c {
+        if names_arg(c, |x| matches!(x, Arg::Third(2))) {
+            return Some(Repair::UnresolvedReferent);
+        }
+    }
+    a.ambiguous_ref.then_some(Repair::AmbiguousReferent)
+}
+
+/// The offer a bare acceptance takes: only when exactly one is open.
+pub fn accepted_offer(a: &Analysis, offers: &[OpenOffer]) -> Option<u32> {
+    let best = a.readings.first()?;
+    match offers {
+        [one] if best.utt.act == Act::Accept && best.utt.content.is_none() => Some(one.id),
+        _ => None,
+    }
+}
+
+/// The question that asks for a repair, in words the line itself supplied:
+/// "What is a zorbleberry?" for an unknown word, "Which one do you mean?"
+/// otherwise. `line` is the text the repair was found in.
+pub fn repair_question(r: &Repair, line: &str) -> String {
+    match r {
+        Repair::UnknownWord((s, e)) => {
+            let w = line.get(*s..*e).unwrap_or("").trim().to_lowercase();
+            let w = match (w.strip_suffix("ies"), w.strip_suffix('s')) {
+                (Some(stem), _) => format!("{stem}y"),
+                (None, Some(stem)) if !w.ends_with("ss") => stem.to_string(),
+                _ => w,
+            };
+            let art = if w.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
+            format!("What is {art} {w}?")
+        }
+        _ => "Which one do you mean?".to_string(),
+    }
+}
+
 fn someone(a: &Arg) -> Option<Ref> {
     match a {
         Arg::Speaker | Arg::Addressee | Arg::Third(0 | 1 | 3 | 4) | Arg::Name(_) => Some(Ref::Someone),
@@ -368,3 +490,9 @@ pub fn to_frame(c: &Content) -> Option<Frame> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod trade_tests;
+
+#[cfg(test)]
+mod coverage;

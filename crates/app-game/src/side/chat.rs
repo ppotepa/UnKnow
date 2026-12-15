@@ -152,22 +152,29 @@ pub(crate) fn entry_in_view(g: &Game) -> Option<u32> {
     lines[..end].iter().rev().find_map(|l| l.entry)
 }
 
-/// The chat thread a line lands in, as `pane::chat::Chat::push` routes it.
+/// The chat thread a line of the dock's stream lands in. What was read joins Here, so the
+/// stream is one list in the order of the record; a hint is not in the stream at all.
 fn target(t: Thread, source: chat::Source) -> Thread {
     match source {
-        chat::Source::Overheard => Thread::Here,
-        chat::Source::Read => Thread::Board,
+        chat::Source::Overheard | chat::Source::Read => Thread::Here,
         chat::Source::Hint => Thread::Hints,
         _ => t,
     }
 }
 
+/// Whether a line the player said was called out: `say.rs` writes the channel first,
+/// "call: " or "call to NAME: ".
+fn is_call(text: &str) -> bool {
+    text.starts_with("call: ") || text.starts_with("call to ")
+}
+
 /// One line of the record as the chat shows it. A talk too far to make out has no words.
 fn line(g: &Game, entries: &Entries, l: &Line) -> (chat::Line, chat::Source) {
     let source = match (l.source, l.thread) {
+        (Source::Said, _) if is_call(&l.text) => chat::Source::Called,
         (Source::Said, _) => chat::Source::Said,
         (Source::Read, _) => chat::Source::Read,
-        (Source::Saw, _) => chat::Source::Happened,
+        (Source::Saw, _) => chat::Source::Seen,
         (Source::Hint, _) => chat::Source::Hint,
         (Source::Heard, Thread::Here) | (Source::TooFar, _) => chat::Source::Overheard,
         (Source::Heard, _) => chat::Source::Told,
@@ -234,7 +241,7 @@ fn runs(lines: &[Line]) -> Vec<(&Line, u32, usize)> {
     let mut out: Vec<(&Line, u32, usize)> = Vec::new();
     // For each thread: how many lines it has had, and the run its latest line is in.
     let mut seen: Vec<(Thread, usize, usize)> = Vec::new();
-    for l in lines {
+    for l in lines.iter().filter(|l| l.source != Source::Hint) {
         let at = match seen.iter().position(|s| s.0 == l.thread) {
             Some(i) => i,
             None => {
@@ -259,7 +266,9 @@ fn runs(lines: &[Line]) -> Vec<(&Line, u32, usize)> {
 }
 
 /// Today's threads and lines. A thread has a mark when it holds lines the player has not
-/// had open; the open thread (see `open_thread`) never has one.
+/// had open; the open thread (see `open_thread`) never has one. The dock shows the thread
+/// Here alone, which holds every line said, heard and read, in the order of the record; hints
+/// are left out (the hint card shows them).
 ///
 /// The widget keeps its threads in the order of first contact (Here, people, Board, Hints).
 pub(crate) fn model(g: &Game) -> Chat {
@@ -269,19 +278,19 @@ pub(crate) fn model(g: &Game) -> Chat {
     }
     let entries = Entries::of(g);
     for (l, repeats, n) in runs(g.lines.today()) {
-        let (id, title) = thread(g, l.thread);
         let (mut shown, source) = line(g, &entries, l);
         if repeats > 1 {
             shown.text = format!("{} x{repeats}", shown.text);
         }
-        let to = thread(g, target(l.thread, source)).0;
+        let (id, title) = thread(g, target(l.thread, source));
+        let to = id;
         // The widget counts a line as new in every thread but the open one, so the open one
         // is chosen to make this line count, or not, as the player has seen it.
         let seen = n < g.side.seen_of(l.thread);
         let known = c.threads().iter().any(|t| t.id == to);
         let apart = if seen && known { to } else if seen { ThreadId::Here } else { quiet(&c, to) };
         c.open(apart);
-        c.push(id, &title, shown);
+        c.push_in(id, &title, shown);
         if seen {
             // A thread made by this line could not be opened before it.
             c.open(to);
@@ -289,6 +298,17 @@ pub(crate) fn model(g: &Game) -> Chat {
     }
     c.open(thread(g, open_thread(g)).0);
     c
+}
+
+/// Lines a page of PageUp or PageDown moves the stream by.
+pub(crate) const PAGE_LINES: i32 = 8;
+
+/// PageUp (`down` false) or PageDown (`down` true) while the chat is open or has the keys: the
+/// stream moves back or forward by a page. The widget keeps the view within its lines when drawn.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn page(g: &Game, down: bool) {
+    let by = if down { -PAGE_LINES } else { PAGE_LINES };
+    g.side.scroll.set((g.side.scroll.get() + by).max(0));
 }
 
 /// The composer: nothing to choose while nobody is in talk, only how to begin one.
@@ -305,7 +325,7 @@ mod tests {
     fn game() -> Game {
         let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
         g.sim.advance(6 * 3600);
-        g.screen = crate::screen::Screen::from_table(pane::layout::DEFAULT).unwrap();
+        g.screen = crate::screen::Screen::from_table(crate::screen::TABLE).unwrap();
         g
     }
 
@@ -330,9 +350,10 @@ mod tests {
         said(&mut g, Thread::Person(b), Source::Heard, Some(b), "Well met.");
         let c = model(&g);
         assert_eq!(ids(&c), [ThreadId::Here, ThreadId::Person(1), ThreadId::Person(2), ThreadId::Board, ThreadId::Hints]);
-        // Nothing has been had open yet: the newest line's thread is open and has no mark.
+        // Nothing has been had open yet: the newest line's thread is open and has no mark. What was
+        // read is in the stream, so Here carries the mark and Board never does.
         assert_eq!(c.opened().id, ThreadId::Person(2));
-        assert_eq!(marked(&c), [ThreadId::Here, ThreadId::Person(1), ThreadId::Board]);
+        assert_eq!(marked(&c), [ThreadId::Here, ThreadId::Person(1)]);
         // Once a thread has been in view its lines no longer count; a later line does.
         for t in [Thread::Person(a), Thread::Board, Thread::Here, Thread::Person(b)] {
             g.side.see(&g, t);
@@ -471,9 +492,75 @@ mod tests {
         }
         assert_eq!(g.side.scroll.get(), 29, "the first of thirty lines");
         // Another thread starts at the newest line again.
-        said(&mut g, Thread::Board, Source::Read, None, "a note");
+        said(&mut g, Thread::Person(PersonId(1)), Source::Heard, Some(PersonId(1)), "a note");
         drawn(&g);
         assert_eq!(g.side.scroll.get(), 0);
+    }
+
+    #[test]
+    fn the_stream_is_one_list_in_the_order_of_the_record() {
+        let mut g = game();
+        let (a, b) = (PersonId(1), PersonId(2));
+        said(&mut g, Thread::Here, Source::Heard, Some(a), "Fine weather.");
+        said(&mut g, Thread::Person(a), Source::Heard, Some(a), "Good day.");
+        said(&mut g, Thread::Board, Source::Read, None, "Bread is short.");
+        said(&mut g, Thread::Person(b), Source::Heard, Some(b), "Well met.");
+        said(&mut g, Thread::Here, Source::Saw, None, "A cart goes by.");
+        let c = model(&g);
+        let stream: Vec<&str> = c.threads().iter().find(|t| t.id == ThreadId::Here).unwrap().lines.iter().map(|l| l.text.as_str()).collect();
+        assert_eq!(stream, ["Fine weather.", "Good day.", "Read: Bread is short.", "Well met.", "Saw: A cart goes by."]);
+        // The newest line is in Here, so Here is the open thread.
+        assert_eq!(c.opened().id, ThreadId::Here);
+    }
+
+    #[test]
+    fn no_hint_lines_in_the_dock_stream() {
+        let mut g = game();
+        said(&mut g, Thread::Hints, Source::Hint, None, "Press H for the hints.");
+        said(&mut g, Thread::Here, Source::Saw, None, "A cart goes by.");
+        let c = model(&g);
+        assert!(c.threads().iter().flat_map(|t| &t.lines).all(|l| !l.text.contains("Press H")), "{:?}", c.threads());
+        let stream = &c.threads()[0].lines;
+        assert_eq!(stream.len(), 1);
+        assert_eq!(stream[0].text, "Saw: A cart goes by.");
+        // The record keeps the hint; only the dock leaves it out.
+        assert!(g.lines.today().iter().any(|l| l.source == Source::Hint));
+    }
+
+    #[test]
+    fn calls_and_seen_lines_keep_their_own_sources() {
+        let mut g = game();
+        let me = g.player;
+        said(&mut g, Thread::Here, Source::Said, Some(me), "call: Bread is ready!");
+        said(&mut g, Thread::Here, Source::Said, Some(me), "Hello.");
+        said(&mut g, Thread::Here, Source::Saw, None, "A cart goes by.");
+        let c = model(&g);
+        let lines = &c.threads()[0].lines;
+        assert_eq!(lines.iter().map(|l| l.source).collect::<Vec<_>>(), [chat::Source::Called, chat::Source::Said, chat::Source::Seen]);
+        assert_eq!(lines[1].speaker, "You");
+    }
+
+    #[test]
+    fn page_keys_move_the_stream_by_a_page_and_stop_at_the_newest() {
+        let mut g = game();
+        for i in 0..30 {
+            said(&mut g, Thread::Here, Source::Saw, None, &format!("thing {i}"));
+        }
+        drawn(&g); // the first draw starts the scroll of this thread at the newest line
+        page(&g, false);
+        assert_eq!(g.side.scroll.get(), PAGE_LINES);
+        page(&g, false);
+        assert_eq!(g.side.scroll.get(), 2 * PAGE_LINES);
+        page(&g, true);
+        assert_eq!(g.side.scroll.get(), PAGE_LINES);
+        page(&g, true);
+        page(&g, true);
+        assert_eq!(g.side.scroll.get(), 0, "never below the newest line");
+        for _ in 0..4 {
+            page(&g, false);
+        }
+        drawn(&g);
+        assert_eq!(g.side.scroll.get(), 29, "the widget keeps the view on the first of thirty lines");
     }
 
     #[test]
@@ -485,7 +572,7 @@ mod tests {
             said(&mut full, t, Source::Heard, Some(PersonId(1 + i % 5)), "A long remark about the weather, the well and the bread that wraps over a few lines of the chat.");
         }
         let placed = crate::screen::solve(empty.screen.table, empty.screen.frame).unwrap();
-        let rects: Vec<pane::Rect> = ["threads", "lines", "composer"].iter().map(|id| pane::layout::find(&placed, id).unwrap().rect).collect();
+        let rects: Vec<pane::Rect> = ["threads", "lines"].iter().map(|id| pane::layout::find(&placed, id).unwrap().rect).collect();
         let (a, b) = (drawn(&empty), drawn(&full));
         let w = platform::DEFAULT_W as i32;
         let inside = |x: i32, y: i32| rects.iter().any(|r| x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h);

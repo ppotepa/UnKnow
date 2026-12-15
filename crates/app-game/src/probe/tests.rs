@@ -9,7 +9,7 @@ use world::Params;
 fn noon() -> Game {
     let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
     g.sim.advance(6 * 3600);
-    g.screen = Screen::from_table(pane::layout::DEFAULT).unwrap();
+    g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
     g
 }
 
@@ -17,7 +17,7 @@ fn noon() -> Game {
 fn busy_tavern() -> Game {
     for hour in 0..11 {
         let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
-        g.screen = Screen::from_table(pane::layout::DEFAULT).unwrap();
+        g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
         g.catch_up_town((6 + hour) * 3600);
         let id = tavern(&g);
         if (10..23).contains(&g.sim.now().hour()) && g.inside(id).len() >= 2 {
@@ -350,7 +350,7 @@ fn a_client_on_loopback_is_answered_line_by_line_and_the_game_closes_on_quit() {
 #[test]
 fn help_lists_every_command_word() {
     let text = super::help().join("\n");
-    for word in ["help", "ping", "state", "look", "inventory", "walk", "goto", "face", "act", "examine", "key", "type", "say", "call", "wait", "step", "research", "shot", "quit"] {
+    for word in ["help", "ping", "state", "look", "inventory", "walk", "goto", "face", "act", "examine", "key", "type", "say", "call", "wait", "step", "research", "speech", "shot", "quit"] {
         assert!(text.contains(word), "help does not mention {word}");
     }
 }
@@ -398,7 +398,7 @@ fn a_whisper_refusal_is_no_chat_line() {
 #[test]
 fn state_has_terrain_and_project_lines_with_the_living_world() {
     let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, scenario: world::Scenario::Road, ..Params::default() }, 32);
-    g.screen = Screen::from_table(pane::layout::DEFAULT).unwrap();
+    g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
     g.enable_living();
     g.catch_up_town(20 * 86400);
     let s = machine().run(&mut g, "state");
@@ -454,4 +454,88 @@ fn examine_lists_every_surface_in_front() {
         }
     }
     assert!(best >= 1);
+}
+
+#[test]
+fn speech_is_parsed_with_its_count() {
+    assert_eq!(parse("speech"), Ok(Cmd::Speech(10)));
+    assert_eq!(parse("speech n=5"), Ok(Cmd::Speech(5)));
+    assert_eq!(parse("speech 3"), Ok(Cmd::Speech(3)));
+    assert!(parse("speech n=0").is_err() && parse("speech n=999").is_err() && parse("speech n=x").is_err());
+}
+
+/// The living town with the player beside somebody in the tavern, and the speech mode given.
+fn organic_tavern(mode: SpeechMode) -> (Game, Machine) {
+    let mut g = busy_tavern();
+    g.life.set_speech_mode(mode);
+    g.enable_living();
+    let mut m = machine();
+    assert!(m.run(&mut g, "goto tavern")[0].starts_with("arrived"));
+    near_person(&mut g, &mut m);
+    (g, m)
+}
+
+#[test]
+fn the_player_sees_own_organic_speech_as_text_with_its_address() {
+    let (mut g, mut m) = organic_tavern(SpeechMode::Organic);
+    assert_eq!(m.run(&mut g, "say Good day"), ["said text=\"Good day\""]);
+    let s = m.run(&mut g, "state");
+    let speech: Vec<&String> = s.iter().filter(|l| l.starts_with("speech ")).collect();
+    assert!(speech.iter().any(|l| l.contains(" to=open ") && l.contains(" from=You ") && l.contains("text=\"Good day\"")), "{s:?}");
+    // The player view names no internal id of a person, and no original emission.
+    assert!(!text(&s).contains("PersonId") && !text(&s).contains("emit "), "{s:?}");
+}
+
+#[test]
+fn speech_n_lists_the_last_player_view_lines() {
+    let (mut g, mut m) = organic_tavern(SpeechMode::Organic);
+    for line in ["say One", "say Two", "say Three"] {
+        m.run(&mut g, line);
+    }
+    let all: Vec<String> = m.run(&mut g, "state").into_iter().filter(|l| l.starts_with("speech ")).collect();
+    assert!(all.len() >= 3, "{all:?}");
+    assert_eq!(m.run(&mut g, "speech n=2"), all[all.len() - 2..].to_vec());
+    assert_eq!(m.run(&mut g, "speech"), all[all.len().saturating_sub(10)..].to_vec());
+    // The player's three lines are there, in the order said (a townsperson may answer among them).
+    let own: Vec<&String> = all.iter().filter(|l| l.contains(" from=You ")).collect();
+    assert!(own.len() >= 3 && own[own.len() - 3].ends_with(" text=One") && own[own.len() - 1].ends_with(" text=Three"), "{all:?}");
+}
+
+#[test]
+fn the_player_view_has_no_emit_or_delivery_lines_without_research() {
+    let (mut g, mut m) = organic_tavern(SpeechMode::Organic);
+    m.run(&mut g, "say Good day");
+    m.run(&mut g, "wait reply secs=10");
+    let s = m.run(&mut g, "state");
+    assert!(has(&s, "speech "), "{s:?}");
+    assert!(!s.iter().any(|l| l.starts_with("emit ") || l.starts_with("delivery ")), "{s:?}");
+    assert!(!m.run(&mut g, "speech").iter().any(|l| l.starts_with("emit ") || l.starts_with("delivery ")));
+
+    // With --research the same game also shows every record, the original words included.
+    g.enable_research();
+    m.run(&mut g, "say Good evening");
+    let r = m.run(&mut g, "state");
+    assert!(r.iter().any(|l| l.starts_with("emit ") && l.contains("text=\"Good evening\"")), "{r:?}");
+    assert!(r.iter().filter(|l| l.starts_with("delivery ")).all(|l| l.contains(" listener=") && l.contains(" clarity=")), "{r:?}");
+}
+
+#[test]
+fn a_line_said_in_view_shows_a_bubble_over_its_speaker_as_text() {
+    let (mut g, mut m) = organic_tavern(SpeechMode::Organic);
+    m.run(&mut g, "say Good day");
+    m.run(&mut g, "step frames=2");
+    let s = m.run(&mut g, "state");
+    assert!(s.iter().any(|l| l.starts_with("bubble ") && l.contains(" over=You ") && l.contains(" kind=text")), "{s:?}");
+}
+
+#[test]
+fn old_speech_shows_no_speech_or_bubble_lines() {
+    let (mut g, mut m) = organic_tavern(SpeechMode::Old);
+    m.run(&mut g, "say Good day");
+    m.run(&mut g, "wait reply secs=10");
+    m.run(&mut g, "step frames=2");
+    let s = m.run(&mut g, "state");
+    assert!(has(&s, "line "), "the chat still works: {s:?}");
+    assert!(!s.iter().any(|l| ["speech ", "bubble ", "emit ", "delivery "].iter().any(|h| l.starts_with(h))), "{s:?}");
+    assert!(m.run(&mut g, "speech")[0].starts_with("err speech is off"));
 }

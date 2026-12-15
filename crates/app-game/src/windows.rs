@@ -487,7 +487,7 @@ mod tests {
 
     /// A session from the command line's words, without a chronicle.
     fn session(list: &[&str]) -> Game {
-        crate::session(&crate::parse_options(&args(list)), false)
+        crate::session_old(&crate::parse_options(&args(list)), false)
     }
 
     fn within(outer: Rect, r: Rect) -> bool {
@@ -526,7 +526,7 @@ mod tests {
         for (want, mut g) in every_window() {
             assert_eq!(state(&g), Some(want));
             for (w, h) in SIZES {
-                g.screen = Screen::from_table_at(pane::layout::DEFAULT, w, h).unwrap();
+                g.screen = Screen::from_table_at(crate::screen::TABLE, w, h).unwrap();
                 let v = g.screen.world;
                 let l = layout(&g, &font).expect("a window");
                 assert!(within(v, l.win), "{want:?} {w}x{h}: {:?} in {v:?}", l.win);
@@ -575,7 +575,7 @@ mod tests {
         let font = Font::proportional();
         let mut g = session(&["--at", "board", "--board", "40"]);
         crate::feed(&mut g, "Z,Z");
-        g.screen = Screen::from_table_at(pane::layout::DEFAULT, 640, 480).unwrap();
+        g.screen = Screen::from_table_at(crate::screen::TABLE, 640, 480).unwrap();
         let n = g.board.shown(crate::notices::section(&g)).len();
         assert!(n > 1);
         for _ in 0..n - 1 {
@@ -590,7 +590,7 @@ mod tests {
         let font = Font::proportional();
         let mut g = session(&["--at", "board", "--board", "40"]);
         crate::feed(&mut g, "Z,Z");
-        g.screen = Screen::from_table_at(pane::layout::DEFAULT, 640, 320).unwrap();
+        g.screen = Screen::from_table_at(crate::screen::TABLE, 640, 320).unwrap();
         // A world too short for the page.
         g.screen.world.h = 260;
         let n = g.board.shown(crate::notices::section(&g)).len();
@@ -649,8 +649,8 @@ mod tests {
 
     #[test]
     fn the_board_and_the_shop_give_the_same_state_at_two_frame_sizes() {
-        let large = Screen::from_table_at(pane::layout::DEFAULT, 960, 540).unwrap();
-        let small = Screen::from_table_at(pane::layout::DEFAULT, 640, 480).unwrap();
+        let large = Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap();
+        let small = Screen::from_table_at(crate::screen::TABLE, 640, 480).unwrap();
         // The board's shot, then reading two entries and closing; the shop's shot, then a purchase.
         for (at, keys) in [("board", "Z,Z,Z,Down,Z,Right,Z,X"), ("store", "Z,Down,Z,Z,Z,X")] {
             let (a, windows) = played(&["--at", at], keys, large);
@@ -685,8 +685,8 @@ mod tests {
         for (mode, script) in scripts {
             let o = crate::parse_options(&args(&["--seed", "1", "--demo", mode, "--scenario", script]));
             let run = |s: Screen| crate::try_play_in(&o, s).expect("scripted play");
-            let large = run(Screen::from_table_at(pane::layout::DEFAULT, 960, 540).unwrap());
-            let small = run(Screen::from_table_at(pane::layout::DEFAULT, 640, 480).unwrap());
+            let large = run(Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap());
+            let small = run(Screen::from_table_at(crate::screen::TABLE, 640, 480).unwrap());
             assert_eq!(large.hash(), small.hash(), "{mode} {script}");
             assert_eq!(large.winter_summary(), small.winter_summary(), "{mode} {script}");
         }
@@ -698,7 +698,7 @@ mod tests {
     #[test]
     fn a_click_on_a_row_chooses_it_as_before() {
         let font = Font::proportional();
-        let split = Screen::from_table_at(pane::layout::DEFAULT, 960, 540).unwrap();
+        let split = Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap();
         // The board: a click on the second entry reads it.
         let mut g = session(&["--at", "board"]);
         crate::feed(&mut g, "Z,Z");

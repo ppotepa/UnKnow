@@ -23,6 +23,9 @@ mod stage;
 mod verify;
 mod run_record;
 mod chat_script;
+mod metrics;
+mod speechlog;
+mod predictlog;
 mod save;
 mod probe;
 
@@ -79,6 +82,10 @@ pub struct Town {
     captured_choices: Vec<String>,
     /// Per-tick wall-clock samples, only with `--timing`; never read by the simulation.
     timing: Option<Timing>,
+    /// Legacy lines collected for `--speech-metrics`; read-only, never in the hash.
+    metrics: Option<metrics::Collector>,
+    /// How many ledger entries the journal has already written as transfer lines.
+    ledger_seen: usize,
 }
 
 /// Wall-clock samples of one kind of step, in microseconds. At most `Samples::CAP` are kept:
@@ -165,11 +172,50 @@ impl Town {
         if let Some(cfg) = minds { life.set_minds(town::minds::Minds::new(cfg, params.seed, sim.world().people.len())); }
         life.record_choices(choices.is_some() || run_choices.is_some() || capture_choices);
         journal.begin(sim.world(), sim.now());
-        let mut town = Town { sim, soc, board, life, journal, file, choices, run_choices, capture_choices, captured_choices: Vec::new(), timing: None };
+        let mut town = Town { sim, soc, board, life, journal, file, choices, run_choices, capture_choices, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen: 0 };
         let mut tally = Tally::default();
         town.drained(&mut tally);
         town.morning();
         Ok(town)
+    }
+
+    /// A town started from the Missing Flour fixture (`--fixture flour`): its own world, at noon
+    /// of the second day. It takes the same options as a generated town: the minds (`--will`),
+    /// the journal and its file, and the decision records.
+    pub fn from_flour(f: town::fixtures::Flour, seed: u64, mut journal: Journal, file: Option<LogFile>, minds: Option<town::minds::Config>, choices: Option<BufWriter<std::fs::File>>, capture: bool) -> Town {
+        let town::fixtures::Flour { sim, soc, board, mut life, .. } = f;
+        if let Some(cfg) = minds { life.set_minds(town::minds::Minds::new(cfg, seed, sim.world().people.len())); }
+        life.record_choices(choices.is_some() || capture);
+        journal.begin(sim.world(), sim.now());
+        let ledger_seen = life.living().map_or(0, |l| l.ledger.entries().len());
+        Town { sim, soc, board, life, journal, file, choices, run_choices: None, capture_choices: capture, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen }
+    }
+
+    /// Writes one journal line for each transfer of goods or coins the ledger holds since the last call.
+    fn write_transfers(&mut self) {
+        let Some(l) = self.life.living() else { return };
+        let entries = l.ledger.entries();
+        if self.ledger_seen >= entries.len() { return; }
+        self.journal.at = self.sim.now();
+        let from = self.ledger_seen;
+        self.ledger_seen = entries.len();
+        if !self.journal.on { return; }
+        let acct = |j: &Journal, a: town::ledger::Account| match a { town::ledger::Account::Person(p) => j.name(p), other => format!("{other:?}").to_lowercase() };
+        let owner = |j: &Journal, o: world::things::Owner| match o { world::things::Owner::Person(p) => j.name(p), other => format!("{other:?}").to_lowercase() };
+        let mut lines = Vec::new();
+        let mut last_pay: Option<(String, String, u32)> = None;
+        for e in &entries[from..] {
+            match e {
+                town::ledger::Entry::Pay { from, to, coins, .. } => last_pay = Some((acct(&self.journal, *from), acct(&self.journal, *to), *coins)),
+                town::ledger::Entry::Moved { id, qty, from, to } => {
+                    let kind = l.things.get(*id).map_or("goods".to_string(), |t| format!("{:?}", t.kind).to_lowercase());
+                    let price = match last_pay.take() { Some((_, _, c)) => c, None => 0 };
+                    lines.push(format!("TRADE {} {} {kind} qty:{qty} price:{price}", owner(&self.journal, *from), owner(&self.journal, *to)));
+                }
+                _ => {}
+            }
+        }
+        for text in lines { self.journal.push(Kind::Op, None, &text, &[]); }
     }
 
     /// Turns the living world on (`--living on`); call it right after `start`.
@@ -180,6 +226,11 @@ impl Town {
     /// Takes resources away at day 0 (`--without`); call it right after `enable_living`.
     pub fn set_without(&mut self, list: &[town::living::Without]) {
         self.life.set_without(list);
+    }
+
+    /// Turns organic speech on (`--speech organic`); call it right after `start`.
+    pub fn enable_organic_speech(&mut self) {
+        self.life.set_speech_mode(town::organic::SpeechMode::Organic);
     }
 
     /// Turns the learned expectations on (`--culture on`); call it right after `start`.
@@ -218,6 +269,15 @@ impl Town {
         }
     }
 
+    /// Turns the speech measures on (`--speech-metrics`); call it right after `start`.
+    pub fn enable_metrics(&mut self) {
+        self.metrics = Some(if self.life.speech_mode() == town::organic::SpeechMode::Organic {
+            metrics::Collector::organic_from(self.sim.now(), self.life.chat())
+        } else {
+            metrics::Collector::from(self.sim.now())
+        });
+    }
+
     /// Turns the per-tick timing on (`--timing`); call it right after `start`.
     pub fn enable_timing(&mut self) {
         self.timing = Some(Timing { mark: std::time::Instant::now(), minutes: Samples::default(), mornings: Samples::default() });
@@ -240,6 +300,7 @@ impl Town {
             let event = self.journal.timed_happening(&t, &self.sim, None);
             let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
             let step = self.life.happening(&t, event, &mut cx);
+            if let Some(m) = &mut self.metrics { m.happening(t.at, &t.what, cx.sim); }
             self.journal.at = t.at;
             if self.journal.on && !step.reports.is_empty() {
                 let trouble = self.sim.trouble().is_some();
@@ -260,8 +321,13 @@ impl Town {
     fn advance(&mut self, mut seconds: u32, tally: &mut Tally) -> std::io::Result<()> {
         while seconds != 0 {
             if let Some(t) = &mut self.timing { t.mark = std::time::Instant::now(); }
-            let span = if self.file.is_some() || self.choices.is_some() || self.run_choices.is_some() || self.capture_choices { seconds.min(GameTime::MINUTE as u32) } else { seconds };
+            let organic_metrics = self.metrics.as_ref().is_some_and(|m| m.organic);
+            let span = if self.file.is_some() || self.choices.is_some() || self.run_choices.is_some() || self.capture_choices || organic_metrics { seconds.min(GameTime::MINUTE as u32) } else { seconds };
             town::advance(&mut Driver { town: self, tally }, span);
+            if let Some(m) = &mut self.metrics {
+                m.emissions(self.life.chat(), self.sim.world().people.len() as u32);
+            }
+            self.write_transfers();
             if let Some(file) = &mut self.file {
                 file.batch(&mut self.journal)?;
             }
@@ -277,6 +343,13 @@ impl Town {
     /// A hash of the whole state: the simulation, the minds and goods, the town's life.
     pub fn hash(&self) -> u64 {
         town::domain_hash(&self.sim, &self.soc, &self.life, &self.board)
+    }
+
+    /// Runs `seconds` from where it stands, without printing (tests of the speech log).
+    #[cfg(test)]
+    pub fn run_days_seconds(&mut self, seconds: u32) {
+        let mut tally = Tally::default();
+        self.advance(seconds, &mut tally).expect("run without a file");
     }
 
     /// Runs whole days from where it stands, without printing.
@@ -298,6 +371,20 @@ impl Town {
     }
 
     fn take_captured_choices(&mut self) -> Vec<String> { std::mem::take(&mut self.captured_choices) }
+}
+
+/// Advances like `Town::advance`, but in steps of a minute while a speech log is open, writing
+/// what is new after each, so the town's bounded record never drops a line. A split inside a
+/// minute cannot change the state (see `town::advance`).
+fn advance_logged(town: &mut Town, mut seconds: u32, tally: &mut Tally, log: &mut Option<speechlog::SpeechLog>) -> std::io::Result<()> {
+    let Some(log) = log else { return town.advance(seconds, tally) };
+    while seconds != 0 {
+        let span = seconds.min(GameTime::MINUTE as u32);
+        town.advance(span, tally)?;
+        log.append(town)?;
+        seconds -= span;
+    }
+    Ok(())
 }
 
 struct Driver<'a> {
@@ -399,6 +486,7 @@ fn main() -> std::io::Result<()> {
   --learn off|bandit        Whether the minds learn from outcomes (default off)\n\
   --affect off|on           The affect model: appraisal, recovery, effects on talk (default off)\n\
   --scenario town|road      The world to generate; road is The Road to Somewhere and turns --living on (default town)\n\
+  --speech old|organic      Which speech system runs: the old talk paths, or one perceived emission path (default old; recorded in saves)\n\
   --culture off|on          Learned social expectations of each person, slowly moved by what they live (default off; recorded in saves)\n\
   --probe                   With --scenario road and --days D: matched probes of the expectations; --swap-starts swaps the two localities' start values\n\
   --living off|on           Real things, mutable terrain and a ledger with daily work and meals (default off)\n\
@@ -406,6 +494,10 @@ fn main() -> std::io::Result<()> {
   --script FILE             Run a chat script with a visitor in the town (turns --living on): HH:MM say|whisper|call [to NAME] TEXT, HH:MM goto PLACE; +N HH:MM is N days after the first day; times must not go back\n\
   --save-at DAY:HH:MM PATH  Save the run at that game time (day 0 is the first day, from 06:00) and stop\n\
   --resume PATH             Resume a save (options come from it); --days N runs on to the end of day N\n\
+  --predict-log PATH        Write every resolved prediction (pred ...) and a summary per day (pred-day ...), with the Brier term scored before the update; read-only, no hash change\n\
+  --speech-log PATH         Write the organic speech records (emit and heard lines) at the end of each day; check them with trace speech PATH\n\
+  --fixture flour|flour-no-player|flour-far|flour-far-no-player  Start from the Missing Flour fixture (six people, the inn at noon of day 2) instead of a generated town; use with --speech organic\n\
+  --speech-metrics          Print measures of speech at the end: lines per resident per day, exact repeats, distinct share, no-motive share, chat answers (per-mille)\n\
   --timing                  Print wall-clock latency per game-minute tick and per morning (microseconds)\n\
   --retain-log              Retain written log lines in memory\n\
   --verify-record PATH      Verify a decision record or run\n\
@@ -424,6 +516,8 @@ fn main() -> std::io::Result<()> {
     args.retain(|a| a != "--retain-log");
     let timing = args.iter().any(|a| a == "--timing");
     args.retain(|a| a != "--timing");
+    let speech_metrics = args.iter().any(|a| a == "--speech-metrics");
+    args.retain(|a| a != "--speech-metrics");
     let group_conversations = args.iter().any(|a| a == "--group-conversations");
     args.retain(|a| a != "--group-conversations");
     let (will, learn) = (take_word(&mut args, "--will")?, take_word(&mut args, "--learn")?);
@@ -448,6 +542,18 @@ fn main() -> std::io::Result<()> {
         Some(_) => return Err(std::io::Error::other("--save-at needs DAY:HH:MM and a path")),
     };
     let without = without_flag(take_word(&mut args, "--without")?.as_deref())?;
+    let speech = match take_word(&mut args, "--speech")?.as_deref() {
+        None => town::organic::SpeechMode::Old,
+        Some(w) => town::organic::SpeechMode::parse(w).ok_or_else(|| std::io::Error::other("unknown --speech; use old or organic"))?,
+    };
+    let speech_log_path = take_word(&mut args, "--speech-log")?;
+    let predict_log_path = take_word(&mut args, "--predict-log")?;
+    let fixture_word = take_word(&mut args, "--fixture")?;
+    let fixture = match fixture_word.as_deref() {
+        None => None,
+        Some(w @ ("flour" | "flour-no-player" | "flour-far" | "flour-far-no-player")) => Some((w == "flour" || w == "flour-far", w.starts_with("flour-far"))),
+        Some(_) => return Err(std::io::Error::other("unknown --fixture; use flour, flour-no-player, flour-far or flour-far-no-player")),
+    };
     let living = affect_flag(take_word(&mut args, "--living")?.as_deref())? || scenario == world::Scenario::Road || script.is_some();
     params.scenario = scenario;
     let opts = save::Options {
@@ -458,6 +564,7 @@ fn main() -> std::io::Result<()> {
         group: group_conversations,
         culture,
         visitor: script.is_some(),
+        speech: speech == town::organic::SpeechMode::Organic,
     };
     for pair in args.chunks(2) {
         let value = pair.get(1).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
@@ -488,7 +595,7 @@ fn main() -> std::io::Result<()> {
         return Err(std::io::Error::other("--without needs a living run (--living on, --scenario road or --script)"));
     }
     if let Some((at, path)) = save_at {
-        return save::cli_save(&params, &opts, &without, script.as_deref(), at, &path);
+        return save::cli_save(&params, &opts, &without, script.as_deref(), fixture_word.as_deref(), at, &path);
     }
     ensure_record_modes(record_path.as_deref(), record_run_path.as_deref())?;
     let decision_path = record_path.as_deref().or(record_run_path.as_deref());
@@ -499,7 +606,7 @@ fn main() -> std::io::Result<()> {
         }
     }
     // A run with options is written as a TOWN-RUN-3 record, which carries them and the day digests.
-    if let Some(path) = record_run_path.as_deref().filter(|_| minds.is_some() || affect || living || culture || scenario != world::Scenario::Town || !without.is_empty()) {
+    if let Some(path) = record_run_path.as_deref().filter(|_| minds.is_some() || affect || living || culture || speech == town::organic::SpeechMode::Organic || scenario != world::Scenario::Town || !without.is_empty()) {
         return verify::record_options_run(&params, &opts, &without, script.as_deref(), days, path);
     }
     let mut file = log_path.as_deref().map(LogFile::create).transpose()?;
@@ -509,14 +616,25 @@ fn main() -> std::io::Result<()> {
     if let Some(output) = &mut file { output.retain = retain; }
     let journal = if file.is_some() { Journal::on(&format!("days:{days} headless ")) } else { Journal::off() };
     let setup = RunSetup { days, capture_choices: false, group_conversations, minds };
-    let mut town = Town::start(&params, journal, file, choices, run_choices, setup)?;
+    let mut town = match fixture {
+        Some((with_player, far)) => Town::from_flour(town::fixtures::flour_with(with_player, params.seed, far), params.seed, journal, file, minds, choices, false),
+        None => Town::start(&params, journal, file, choices, run_choices, setup)?,
+    };
     if affect { town.enable_affect(); }
-    if living { town.enable_living(); town.set_without(&without); }
+    // The fixture carries its own living world, history included.
+    if living && fixture.is_none() { town.enable_living(); town.set_without(&without); }
     if culture { town.enable_culture(); }
+    if speech == town::organic::SpeechMode::Organic { town.enable_organic_speech(); }
     if timing { town.enable_timing(); }
+    if speech_metrics { town.enable_metrics(); }
     if let Some(path) = script {
+        if speech_metrics {
+            return metrics::run_script(&mut town, &path);
+        }
         return chat_script::run(&mut town, &path);
     }
+    let mut speech_log = speech_log_path.as_deref().map(speechlog::SpeechLog::create).transpose()?;
+    let mut predict_log = predict_log_path.as_deref().map(predictlog::PredictLog::create).transpose()?;
     let world = town.sim.world();
     println!("world {} seed {} hash {:016x}", world.name, params.seed, world.hash());
     println!("places {} people {}", world.places.len(), world.people.len());
@@ -528,12 +646,13 @@ fn main() -> std::io::Result<()> {
     for day in 1..=days {
         let mut tally = Tally::default();
         // The run starts at 06:00, so six hours in is noon.
-        town.advance(6 * 3600, &mut tally)?;
+        advance_logged(&mut town, 6 * 3600, &mut tally, &mut speech_log)?;
         let outdoors = town.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
         // Seven and a half hours later it is 19:30, when people are out for the evening.
-        town.advance(27_000, &mut tally)?;
+        advance_logged(&mut town, 27_000, &mut tally, &mut speech_log)?;
         let evening = town.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
-        town.advance(18 * 3600 - 27_000, &mut tally)?;
+        advance_logged(&mut town, 18 * 3600 - 27_000, &mut tally, &mut speech_log)?;
+        if let Some(log) = &mut predict_log { log.append(&town, day)?; }
         let m = town.sim.mood();
         let Tally { talks, quarrels, incidents, tellings, attacks } = tally;
         println!(
@@ -545,6 +664,8 @@ fn main() -> std::io::Result<()> {
         );
         println!("     stores {} strain {}% trouble {}", town.sim.stores(), percent(town.sim.strain().level()), town.sim.trouble().is_some());
     }
+    if let Some(log) = speech_log { log.finish()?; }
+    if let Some(log) = predict_log { log.finish()?; }
     println!("groups {} world mood level {}%", town.sim.groups().len(), percent(town.sim.world_mood().level()));
     if let Some(receipt) = town.end()? { println!("{}", receipt.recorded_line()); }
     if let Some(l) = town.life.living() {
@@ -557,6 +678,7 @@ fn main() -> std::io::Result<()> {
         println!("living: reconcile {}", match l.reconcile() { Ok(()) => "ok".to_string(), Err(e) => e });
     }
     println!("state hash {:016x}", town.hash());
+    if speech_metrics { metrics::report(&town, None); }
     if let Some(t) = &town.timing {
         println!("{}", t.minutes.line("game_minute"));
         println!("{}", t.mornings.line("morning"));
@@ -687,5 +809,50 @@ mod affect_tests {
         assert_eq!(without_flag(None).unwrap(), vec![]);
         assert_eq!(without_flag(Some("axe,spade")).unwrap(), vec![Without::Axe, Without::Spade]);
         assert!(without_flag(Some("axe,sword")).is_err());
+    }
+
+    fn flour_town(seed: u64, far: bool, minds: Option<town::minds::Config>, journal: Journal) -> Town {
+        Town::from_flour(town::fixtures::flour_with(false, seed, far), seed, journal, None, minds, None, true)
+    }
+
+    #[test]
+    fn the_flour_fixture_takes_the_seed_and_each_seed_is_deterministic() {
+        let run = |seed| { let mut t = flour_town(seed, false, None, Journal::off()); t.run_days(1); t.hash() };
+        assert_eq!(run(201), run(201));
+        let all: Vec<u64> = (201..=204).map(run).collect();
+        for a in 0..all.len() { for b in a + 1..all.len() { assert_ne!(all[a], all[b], "seeds {} and {}", 201 + a, 201 + b); } }
+    }
+
+    #[test]
+    fn the_flour_fixture_attaches_minds_when_asked() {
+        let net = Some(minds_config(Some("net"), None).unwrap().expect("net is a mind config"));
+        let mut t = flour_town(201, false, net, Journal::off());
+        t.run_days(1);
+        assert!(!t.take_captured_choices().is_empty() || !t.life.take_records().is_empty(), "a decision record exists");
+        let mut rules = flour_town(201, false, None, Journal::off());
+        rules.run_days(1);
+        assert_ne!(t.hash(), rules.hash(), "--will net takes effect");
+    }
+
+    #[test]
+    fn the_flour_journal_has_run_and_transfer_lines() {
+        let mut t = flour_town(201, false, None, Journal::on("fixture "));
+        t.ledger_seen = 0;
+        t.run_days(1);
+        let lines = t.journal.lines_from(0).to_vec();
+        assert!(lines.iter().any(|l| l.contains(" RUN ") || l.contains("RUN")), "a RUN line");
+        assert!(lines.iter().any(|l| l.contains("TRADE") && l.contains("flour") && l.contains("qty:6") && l.contains("price:12")), "a transfer line: {lines:?}");
+    }
+
+    #[test]
+    fn the_far_farmer_does_not_hear_the_keeper() {
+        let near = town::fixtures::flour_with(false, 201, false);
+        let far = town::fixtures::flour_with(false, 201, true);
+        let place = |f: &town::fixtures::Flour| town::speech::resident_stands(&f.sim)[town::fixtures::FARMER.index()].place;
+        assert_eq!(place(&near), Some(near.at.inn));
+        assert_ne!(place(&far), Some(far.at.inn));
+        let at = |f: &town::fixtures::Flour, w: kernel::PersonId| town::speech::resident_stands(&f.sim)[w.index()].tile;
+        let (k, p) = (at(&far, town::fixtures::KEEPER), at(&far, town::fixtures::FARMER));
+        assert!((k.x - p.x).abs().max((k.y - p.y).abs()) > 12, "the farmer is far from the keeper: {k:?} {p:?}");
     }
 }

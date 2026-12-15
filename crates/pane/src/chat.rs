@@ -3,11 +3,17 @@
 /// Who said it to whom, as the player met it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Source {
+    /// What the player said: drawn in the accent colour.
     Said,
     Told,
+    /// Heard in the same place, dimmed.
     Overheard,
     Read,
     Happened,
+    /// "Saw: ..." lines: what the character saw, dimmed.
+    Seen,
+    /// A call, said loudly by the player: drawn in the dark frame tone.
+    Called,
     Hint,
 }
 
@@ -109,6 +115,22 @@ impl Chat {
             Source::Hint => ThreadId::Hints,
             _ => to,
         };
+        self.place(to, title, line);
+    }
+
+    /// Like `push`, for a stream that holds what was read: a Read line goes to the thread
+    /// given (the dock passes Here, so that the stream is one list). Overheard and Hint lines
+    /// still go to Here and Hints.
+    pub fn push_in(&mut self, to: ThreadId, title: &str, line: Line) {
+        let to = match line.source {
+            Source::Overheard => ThreadId::Here,
+            Source::Hint => ThreadId::Hints,
+            _ => to,
+        };
+        self.place(to, title, line);
+    }
+
+    fn place(&mut self, to: ThreadId, title: &str, line: Line) {
         let i = self.ensure(to, title);
         if matches!(to, ThreadId::Person(_)) {
             let seen = i == self.open;
@@ -137,12 +159,12 @@ impl Chat {
 
     /// A mark in the line's margin. A picture review found two-letter codes for every
     /// source unreadable, so only a hint carries one; the other sources show in the line
-    /// itself: the speaker's name before what was said, a faint line for what was
-    /// overheard, and the words "Read:" or "Saw:" given by the caller.
+    /// itself: the speaker's name before what was said, a dimmed line for what was
+    /// overheard or seen, and the words "Read:" or "Saw:" given by the caller.
     pub fn mark(source: Source) -> &'static str {
         match source {
             Source::Hint => "?",
-            Source::Said | Source::Told | Source::Overheard | Source::Read | Source::Happened => "",
+            Source::Said | Source::Told | Source::Overheard | Source::Read | Source::Happened | Source::Seen | Source::Called => "",
         }
     }
 
@@ -212,6 +234,17 @@ mod tests {
         assert_eq!(c.tail(ThreadId::Board, 9).len(), 1);
         assert_eq!(c.tail(ThreadId::Hints, 9).len(), 1);
         assert_eq!(c.threads().len(), 3);
+    }
+
+    #[test]
+    fn push_in_keeps_a_read_line_in_the_thread_given() {
+        let mut c = Chat::new();
+        c.push_in(ThreadId::Here, "", line(1, "sign", Source::Read));
+        c.push_in(ThreadId::Here, "", line(1, "psst", Source::Overheard));
+        c.push_in(ThreadId::Here, "", line(1, "tip", Source::Hint));
+        assert_eq!(c.tail(ThreadId::Here, 9).len(), 2);
+        assert_eq!(c.tail(ThreadId::Board, 9).len(), 0);
+        assert_eq!(c.tail(ThreadId::Hints, 9).len(), 1);
     }
 
     #[test]

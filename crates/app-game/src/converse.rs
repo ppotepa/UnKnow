@@ -233,7 +233,14 @@ impl Game {
     }
 
     /// Opens a talk with a person: the player greets them and they answer.
+    ///
+    /// In organic speech there is one speech path: the box to type in opens, addressed to the
+    /// person, and what the player types goes out through `Life::say`. No topic composer.
     pub fn begin_talk(&mut self, who: PersonId) {
+        if self.typed_talk() {
+            self.open_line_to(who);
+            return;
+        }
         self.open(who, false);
     }
 

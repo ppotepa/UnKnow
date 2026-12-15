@@ -7,6 +7,7 @@
 
 #![deny(clippy::float_arithmetic)]
 
+pub mod heads;
 mod learn;
 mod mask;
 mod net;
@@ -16,6 +17,7 @@ mod topo;
 #[cfg(test)]
 mod tests;
 
+pub mod predict;
 pub use learn::{Learner, Outcome, Prediction, Update};
 pub use mask::Mask;
 pub use net::Explain;

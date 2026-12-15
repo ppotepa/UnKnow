@@ -78,7 +78,8 @@ cargo run --profile bulk -p app-headless -- --living on --days 10 --seed 3 --log
 | `--record PATH` | off | Decision record (`--log` and `--record` need separate files) |
 | `--demo evening\|week` | off | Demo spans |
 | `--scenario town\|road` | town | `road` turns living on. Any other value is read as a demo script name |
-| `--living on\|off` | off; on for `road` | Real things, terrain and the free chat line |
+| `--living on\|off` | on with organic speech (the default); off with `--speech old` and under `--demo`; on for `road` | Real things, terrain and the free chat line |
+| `--speech old\|organic` | organic; old under `--demo` | Which speech runs. `--speech old --living off` is the game as it was before the chat became the default |
 | `--research` | off | Research panel: affect, module bars, decision explanation, deliveries, ledger, CPU time. GPU shows "unavailable" |
 | `--will`, `--learn`, `--affect` | rules, off, off | As in headless; they apply with `--research` as well |
 | `--group-conversations` | off | Player-facing group conversation actions |
@@ -104,21 +105,21 @@ cargo run --release -p app-game -- --scenario road --research --will net --learn
 | W A S D | Walk up, left, down, right (while the world, book or chat has the keys) |
 | Arrows | Move the side's cursor; from the world they give the side the keys. They never walk |
 | E | Act on what is in reach |
-| T | Open a talk with the nearest person (the menu composer, below) |
-| Tab | Move the keys: world, then free line (when living is on), book, chat, world again |
-| Esc | Step back; in the free line, leave it |
+| T | With living on (the default): open the box to type in (below). With living off: open a talk with the nearest person (the menu composer) |
+| Tab | Move the keys: world, book, chat, world again |
+| Esc | Step back; in the box, close it and drop the draft |
 | Enter | Confirm the selected row; with nobody in reach next to a table, counter or shelf, examines it |
-| Shift | Held with Enter in the free line, calls the line out |
+| Shift | Held with Enter in the box, calls the line out |
 | C I P R J | Book pages: C self, I things, P people, R requests, J journal |
 | H | Show or hide hints |
 
 Mouse: a left click on a table, counter or shelf examines it; a click on the side is handled by the side (`--keys` accepts `Click:X:Y`, `RClick`, `Wheel:N`, `Move:X:Y`).
 
-**The free chat line** (`crates/app-game/src/side/say.rs`). It exists only with living on. From the world, Tab moves the keys to the line; Tab again goes to the book.
+**The chat dock and the box to type in** (`crates/app-game/src/side/say.rs`). The chat is a dock along the foot of the window, 15 % of its height and its full width. The line to type in is a box that exists only with living on and only while you type: **T** opens it over the foot of the dock, **Enter** sends and closes it, **Esc** closes it and drops the draft (nothing is sent). While it is open, W A S D, E, T and the other keys are letters, not commands, and the player stands; the world goes on. A draft that is not sent is never speech.
 
 - Type English (Unicode and emoji included). Nothing typed is a command: it is perception, heard by people by distance, room and attention.
 - **Enter** says the line into space. **Shift+Enter** calls it out (a louder volume). Empty lines are not sent.
-- **Esc** leaves the line. **Tab** moves on to the book.
+- **Esc** cancels. **Tab** closes the box (draft dropped) and moves the keys to the book. A line that cannot go (an unknown command, nobody near by that name) stays in the open box.
 - Left and Right move the cursor by one character cluster; Home and End go to the start and end; Backspace and Delete remove one cluster (an emoji with modifiers counts as one); **Ctrl+V** pastes the clipboard text, cut at a cluster boundary.
 - A line holds at most **200 characters** (code points); control characters are not kept.
 - The thread shows what you said, who turned to look, and the replies that reached you. Characters the font lacks are drawn as `?`; the text keeps what you typed.
@@ -127,7 +128,7 @@ Mouse: a left click on a table, counter or shelf examines it; a click on the sid
 
 **Examine a table.** Stand within one step of a table, counter or shelf and press Enter, or click it. The thread lists what is on it, for example "On the table: bowl x2, notebook." (`side/say.rs`, `examine`). Closed containers hide their contents.
 
-**The menu composer (T).** T opens a talk with the nearest person. The composer shows the talk's current choices as chips: Arrows choose, E say, Esc back, Tab to the chat. Choosing costs game time as the talk defines it (`converse.rs`).
+**The menu composer.** With living on, E next to a person opens the ring's offers and Talk opens the talk (T is the box, above); with living off T opens it as before. It is laid over the foot of the side while the talk is open. The composer shows the talk's current choices as chips: Arrows choose, E say, Esc back, Tab to the chat. Choosing costs game time as the talk defines it (`converse.rs`).
 
 **Research mode** (`--research`, game). The panel shows the model state (section 2). Its toggle key is **not verified**; with `--research` it is on from the start.
 
