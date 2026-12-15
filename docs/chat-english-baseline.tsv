@@ -1,0 +1,121 @@
+set	line	reading (act, predicate, confidence)	unknown words	unsupported span	reply in the game
+smalltalk	Good morning!	Greet 92			Hello.
+smalltalk	Hello there, how are you doing today?	Greet 92		how are you doing today	Sorry, what do you mean?
+smalltalk	Nice to meet you.	NONE		to meet you	(silence)
+smalltalk	How's it going?	NONE		How's it going	(silence)
+smalltalk	Lovely weather today, isn't it?	NONE	weather	isn't it	(silence)
+smalltalk	It's been a long day.	NONE	long	been a long day	(silence)
+smalltalk	I hope I'm not bothering you.	NONE	hope,bothering	I'm not bothering you	(silence)
+smalltalk	Sorry to interrupt, do you have a minute?	Apologize 56	interrupt,minute	do you have a minute	(silence)
+smalltalk	That's good to hear.	NONE	hear	good to hear	(silence)
+smalltalk	You look busy.	Assert(Look) 74	busy		What is a busy?
+smalltalk	Thank you, that's very kind of you.	Thank 74	kind	of you	Sorry, what do you mean?
+smalltalk	See you later!	Farewell(See) 92			Farewell.
+intro	What's your name?	AskWh(What)(Name) 92			My name is Lemon Marler.
+intro	My name is Pawel.	Assert(Name) 92			Hello.
+intro	I'm new here, I arrived this morning.	NONE	new,arrived	this morning	Sorry, what do you mean?
+intro	Where are you from?	NONE		from	(silence)
+intro	What do you do for a living?	NONE		for a living	(silence)
+intro	How long have you lived in this town?	NONE	long	How long have you lived in this town	(silence)
+intro	Do you have a family?	AskIf(Have) 74	family		What is a family?
+intro	I come from a village in the north.	Assert(Come) 74	north		What is a north?
+intro	I used to be a carpenter before I came here.	NONE	used,carpenter before	to be a carpenter before I came here	Sorry, what do you mean?
+intro	Do you remember my name?	NONE	remember	remember my name	(silence)
+intro	Who is the man in red?	AskWh(Who)(Name) 74	red		What is a red?
+intro	Do you know the baker?	AskIf(Know) 92			I don't know.
+place	Where am I?	AskWh(Where)(Be) 92			(silence)
+place	What is this place called?	AskWh(What)(Be) 74	called		(silence)
+place	Where can I find the smith?	AskWh(Where)(Find) 86			(silence)
+place	How do I get to the well?	NONE		How do I get to the well	(silence)
+place	Is there a shop nearby?	AskIf(Be) 74	nearby		(silence)
+place	Where could I sleep tonight?	AskWh(Where)(Sleep) 92			(silence)
+place	Could you tell me where the nearest farm is?	NONE	nearest	where the nearest farm is	(silence)
+place	Who runs this inn?	NONE	runs	runs this inn	(silence)
+place	What time is it?	NONE	time	time is it	(silence)
+place	What is there to do around here?	NONE		there to do around here	(silence)
+place	Is the forest far from here?	NONE	far	from here	(silence)
+place	Which way is the river?	NONE	way	Which way is the river	(silence)
+trade	Do you have any bread?	AskIf(Have) 92			I have eight loaves.
+trade	How much is a loaf of bread?	AskWh(HowMuch)(Cost) 92			The bread costs 2 coins.
+trade	That's too expensive.	Refuse(Buy) 92			The bread costs 2 coins.
+trade	Could you sell it to me for three coins?	Request(Sell) 92; AskIf(Sell) 67			No thanks.
+trade	I'd like to buy two loaves, please.	NONE		I'd like to buy two loaves, please	Sorry, what do you mean?
+trade	What else do you sell?	NONE		else do you sell	(silence)
+trade	I only have ten coins on me.	NONE		only have ten coins on me	(silence)
+trade	Can I pay you tomorrow?	Request(Pay) 86			(silence)
+trade	I have some hides, would you buy them?	NONE	hides	would you buy them	(silence)
+trade	How much would you give me for a hide?	AskWh(HowMuch)(Give) 74	hide		What is a hide?
+trade	Never mind, I'll take just one loaf.	NONE	mind	Never mind, I'll take just one loaf	Sorry, what do you mean?
+trade	Here you are.	Accept 92			Here you are.
+work	I'm looking for work.	Assert(Look) 92			(silence)
+work	Is there anything I could help you with?	NONE		could help you with	(silence)
+work	Do you know anyone who needs a hand?	NONE	hand	who needs a hand	(silence)
+work	I can chop wood if you need some.	NONE		if you need some	(silence)
+work	How much would you pay me for a day's work?	AskWh(HowMuch)(Pay) 92			I don't know.
+work	Could I borrow an axe?	Request(Borrow) 92			I don't have axes.
+work	I'll bring it back tomorrow, I promise.	NONE		back tomorrow, I promise	Sorry, what do you mean?
+work	What needs to be done in this town?	NONE		done in this town	(silence)
+work	I've finished the job.	NONE		finished the job	(silence)
+work	Could you do me a favour?	Request(Do) 74; AskIf(Do) 49	favour		What is a favour?
+work	I need a place to stay and something to eat.	NONE		to stay and something to eat	Sorry, what do you mean?
+work	Would you mind lending me a few coins?	NONE	mind	lending me a few coins	(silence)
+news	What's new in town?	AskWh(What)(Be) 74	new		(silence)
+news	Has anything interesting happened lately?	NONE	interesting happened lately	Has anything interesting happened lately	(silence)
+news	What do you think about the mayor?	NONE		think about the mayor	(silence)
+news	Who is in charge here?	AskWh(Who)(Be) 74	charge		(silence)
+news	Is it safe here at night?	NONE		safe here at night	(silence)
+news	I heard there was some trouble at the farm.	Assert(Be) 74	trouble		(silence)
+news	Do people here get along with each other?	NONE	along,each	here get along with each other	(silence)
+news	What are people talking about these days?	AskWh(What)(Be) 74	talking		(silence)
+news	Is winter hard here?	AskIf(Be) 74	winter hard		(silence)
+news	Do you like living here?	NONE		like living here	(silence)
+news	Who should I talk to if I want to settle here?	NONE	talk,settle	to if I want to settle here	(silence)
+news	What is on the notice board?	AskWh(What)(Be) 74	notice		(silence)
+grammarB2	I have been walking since dawn.	NONE	walking since dawn	been walking since dawn	(silence)
+grammarB2	I was told that the inn serves hot meals.	NONE	serves hot	told that the inn serves hot meals	(silence)
+grammarB2	If I had more money, I would rent a room.	NONE	money,rent	If I had more money, I would rent a room	(silence)
+grammarB2	If it rains tomorrow, I will stay here.	NONE	rains	If it rains tomorrow, I will stay here	(silence)
+grammarB2	The man who sold me this bread said you could help me.	NONE		who sold me this bread said you could help me	(silence)
+grammarB2	I wonder whether the shop is still open.	NONE	wonder whether	is still open	(silence)
+grammarB2	Do you know if the smith is working today?	NONE		if the smith is working today	(silence)
+grammarB2	I should have come earlier.	NONE	earlier	come earlier	(silence)
+grammarB2	The bridge was built last year, wasn't it?	NONE	last year	built last year, wasn't it	(silence)
+grammarB2	I am going to look for a job tomorrow.	Assert(Look) 92			(silence)
+grammarB2	She told me that you were looking for a helper.	Assert(Look) 74	helper		(silence)
+grammarB2	I haven't eaten anything since yesterday.	NONE	since	haven't eaten anything since yesterday	(silence)
+grammarC1	I was wondering if you could possibly spare some bread.	NONE	wondering,spare	if you could possibly spare some bread	(silence)
+grammarC1	Had I known the prices, I would have brought more coins.	NONE		Had I known the prices, I would have brought more coins	(silence)
+grammarC1	To be honest, I'm not quite sure what I'm looking for.	NONE	honest,quite	To be honest, I'm not quite sure what I'm looking for	(silence)
+grammarC1	As far as I can tell, nobody here trusts strangers.	NONE	far as,nobody,trusts	can tell, nobody here trusts strangers	(silence)
+grammarC1	I'd rather not talk about it, if you don't mind.	NONE	rather,talk,mind	not talk about it, if you don't mind	(silence)
+grammarC1	It goes without saying that I'll pay you back.	NONE	without	saying that I'll pay you back	(silence)
+grammarC1	Not only am I hungry, but I'm also exhausted.	NONE	hungry,exhausted	Not only am I hungry, but I'm also exhausted	(silence)
+grammarC1	What I really need is a warm bed and a decent meal.	NONE	warm,decent	I really need is a warm bed and a decent meal	(silence)
+grammarC1	I can't help thinking that I've made a mistake coming here.	NONE	thinking,mistake	I've made a mistake coming here	(silence)
+grammarC1	Would it be all right if I waited here until the rain stops?	NONE	waited,rain stops	all right if I waited here until the rain stops	(silence)
+grammarC1	I gather you've been running this place for quite a while.	NONE	gather,running,quite	you've been running this place for quite a while	(silence)
+grammarC1	Let's cut to the chase: what's your best price?	NONE	chase,best	what's your best price	(silence)
+followup	Do you have any bread?	AskIf(Have) 92			I have eight loaves.
+followup	And how much is it?	NONE		And how much is it	Sorry, what do you mean?
+followup	Why?	AskWh(Why) 57			I don't know.
+followup	Really?	NONE		Really	Sorry, what do you mean?
+followup	What do you mean?	Clarify 92			(silence)
+followup	Can you say that again?	Request(Say) 92; AskIf(Say) 67			Which one do you mean?
+followup	Are you sure?	NONE		sure	Sorry, what do you mean?
+followup	Yes.	Accept 92			(silence)
+followup	No, thank you.	Refuse 92			(silence)
+followup	Maybe later.	NONE		Maybe later	(silence)
+followup	And you?	NONE		And you	(silence)
+followup	Never mind.	NONE	mind	Never mind	(silence)
+self	I'm hungry.	Assert(Be) 74	hungry		(silence)
+self	I'm tired and I need to rest.	NONE	tired,rest	and I need to rest	(silence)
+self	I lost my axe in the forest.	NONE	lost	in the forest	(silence)
+self	I don't know anyone here.	Assert 92			(silence)
+self	I'm afraid I can't pay you right now.	NONE		afraid I can't pay you right now	(silence)
+self	I think I'm lost.	Assert(Be) 74	lost		(silence)
+self	I like this place.	NONE		like this place	(silence)
+self	I don't like the way he looked at me.	NONE	way	don't like the way he looked at me	(silence)
+self	I'm sorry, I didn't mean to be rude.	NONE	rude	sorry, I didn't mean to be rude	(silence)
+self	You're right.	NONE		right	(silence)
+self	I disagree.	NONE	disagree	I disagree	(silence)
+self	That's not what I meant.	NONE	meant	what I meant	(silence)

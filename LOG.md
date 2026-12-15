@@ -2,6 +2,14 @@
 
 What was done in this project, newest first.
 
+## 2026-12-15 · Talking at B2/C1: measured, reviewed, and a graph of fixes
+
+- The owner asked whether the typed chat keeps up, then for a full analysis so that a conversation at B2/C1 level of English works (spelling assumed correct), a review of what exists and a graph of fixes. Written as [the analysis](docs/chat-english-analysis.md); no code was changed.
+- Measured: 120 sentences a B2/C1 writer would type, through the analyser and through the game by probe ([table](docs/chat-english-baseline.tsv)). The analyser reads 45, the game answers 32, 9 to 12 answers are adequate; all 24 grammar sentences get silence. At the keeper's counter seven trade lines got no reply.
+- Reviewed by three smaller workers, read-only: the analyser (a cascade over 115 concepts; any "and", "if" or "who" drops the sentence), the reply path (an open line needs a greeting or "you"; questions outside trade get "I don't know"; statements get silence), and the chat on screen (filler lines, a fixed empty box, keyboard faults read from code).
+- The graph: 39 packets, measure first, then quick fixes without redesign, words, a clause grammar that reduces sentences to the moves the world understands, things for villagers to say, and proof on a reserved set. Seven decisions are the owner's; the first is which session owns these files.
+- Not checked: anything on a real window; the predictions (35, 55, 80 percent adequate after waves 1, 2, 3) are estimates.
+
 ## 2026-12-14 · A plan for organic speech
 
 - The owner's specification (OS-01) and the brainstorm [brief](docs/organic-speech-brief.md) became an [implementation plan](docs/organic-speech-implementation.md): waves O00 to O11, 27 packets routed to Sonnet (medium) and Haiku (high), the coordinator holding contracts, joining code and gates, and the 42 acceptance fixtures in short form.
