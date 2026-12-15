@@ -1368,6 +1368,11 @@ fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mut Context, 
     // A statement is acknowledged, never accepted (the acceptance answers a request): a loss or a harm
     // to the speaker is met with sympathy, a liking or a good thing with gladness, any other fact with "I see".
     use lingua::english::Quality;
+    if let Some(c) = c {
+        if let Some((p, d, l)) = meet_wish(me, asker, c, ctx, g, reg, latency, tr) {
+            return Turn::one(p, d, l);
+        }
+    }
     let own = c.filter(|c| c.agent == Arg::Speaker && !c.neg);
     // Agreement with the listener ("You are right.") is answered in kind.
     let agreed = c.is_some_and(|c| c.pred == Concept::Be && c.quality == Some(Quality::Right) && !c.neg);
@@ -1404,6 +1409,83 @@ fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mut Context, 
     }
     plans.truncate(PARTS);
     Turn::of(plans, 0, None, latency)
+}
+
+/// "What do you need?": the open question to one whose want or need cannot be met from here.
+fn ask_need(reg: Register) -> SpeechPlan {
+    let mut k = Content::new(Concept::Need);
+    k.agent = Arg::Addressee;
+    k.thing = Arg::Asked;
+    plan(Act::AskWh(Wh::What), Some(k), Certainty::Sure, reg)
+}
+
+fn is_thing(a: &Arg, concept: Concept) -> bool {
+    matches!(a, Arg::Thing { concept: c, .. } if *c == concept)
+}
+
+/// A need of rest or sleep, alone ("I need to rest") or joined to a feeling ("I am tired and I need to rest").
+fn needs_rest(c: &Content) -> bool {
+    let own = |k: &Content| k.agent == Arg::Speaker && !k.neg && k.pred == Concept::Need && (is_thing(&k.place, Concept::Rest) || is_thing(&k.thing, Concept::Rest) || is_thing(&k.thing, Concept::Sleep));
+    own(c) || c.link.as_ref().is_some_and(|l| l.others.iter().any(own))
+}
+
+/// What ten coins buy of what the seller keeps for sale: the most that the coins reach (one, with its price, when
+/// they reach none). The kind is the open quote's, else loaves.
+fn budget(me: PersonId, asker: PersonId, coins: u32, g: &Ground, reg: Register, tr: &Trade) -> Option<SpeechPlan> {
+    let kind = g.quote.filter(|q| q.me == me && q.asker == asker).and_then(|q| g.living?.things.get(q.thing).map(|t| t.kind)).unwrap_or(Kind::Loaf);
+    let concept = concept_of(kind)?;
+    let mine = own_things(g, me, kind);
+    let (id, _) = *mine.first()?;
+    let stock: u32 = mine.iter().map(|m| u32::from(m.1)).sum();
+    let n = (1..=stock.min(99) as u16).rev().find(|&n| ask_for(kind, n, stock, me, asker, g, tr).is_some_and(|p| p <= coins)).unwrap_or(1);
+    let total = ask_for(kind, n, stock, me, asker, g, tr)?;
+    Some(cost_plan(concept, id, n, total, reg))
+}
+
+/// A wish, a need or a claim the listener can meet is met: "I'd like two loaves" is a purchase (the price, as a
+/// request for it is), "I have ten coins" is answered with what they buy, a need of rest is pointed to the inn,
+/// "someone said you could help me" and news of a place are asked after. What cannot be met here is not
+/// invented: None, and the plain acknowledgement stands.
+#[allow(clippy::too_many_arguments)]
+fn meet_wish(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, latency: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
+    let slow = latency.saturating_sub(2);
+    // "I'd like to buy two loaves": the thing wanted is the patient, and the thing is the act of buying.
+    if c.pred == Concept::Want && c.agent == Arg::Speaker && !c.neg && is_thing(&c.thing, Concept::Buy) && matches!(c.patient, Arg::Thing { .. }) {
+        let mut k = Content::new(Concept::Buy);
+        k.thing = c.patient.clone();
+        k.qty = c.qty;
+        return unquoted(me, asker, &k, ctx, g, reg, slow, tr);
+    }
+    // "I only have ten coins on me."
+    if c.pred == Concept::Have && c.agent == Arg::Speaker && !c.neg && c.thing == Arg::None {
+        let coins = c.coins?;
+        return budget(me, asker, coins, g, reg, tr).map(|p| (p, None, latency + 2));
+    }
+    // "I'm tired and I need to rest.": where one can sleep, as the answer to "Where can I sleep?" gives it.
+    if needs_rest(c) {
+        let mut k = Content::new(Concept::Sleep);
+        k.agent = Arg::Speaker;
+        k.place = Arg::Asked;
+        let ask = answers::place::Ask { me, asker, now: g.sim.now(), reg, g };
+        let said = answers::place::reply(&ask, Act::AskWh(Wh::Where), &k).filter(|p| p.certainty != Certainty::DontKnow);
+        let mut said = said.unwrap_or_else(|| ask_need(reg));
+        said.register = direct(reg);
+        return Some((said, None, latency + 1));
+    }
+    // "The man who sold me this bread said you could help me.": what is needed is asked.
+    if c.pred == Concept::HelpV && c.agent == Arg::Addressee && c.patient == Arg::Speaker && !c.neg {
+        return Some((ask_need(direct(reg)), None, latency));
+    }
+    // "I heard there was some trouble at the farm.": told from what is held about that place, else "I don't know."
+    if c.pred == Concept::Be && is_thing(&c.agent, Concept::Trouble) && matches!(c.place, Arg::Thing { .. }) {
+        let ask = answers::news::Ask { me, asker, now: g.sim.now(), reg, g };
+        let held = answers::news::tell(&ask, answers::news::Want::News);
+        let about = held.utt.content.as_ref().is_some_and(|k| k.place == c.place);
+        let mut said = if about { held } else { plan(Act::Assert, None, Certainty::DontKnow, reg) };
+        said.register = direct(reg);
+        return Some((said, None, latency + 1));
+    }
+    None
 }
 
 #[cfg(test)]
@@ -1537,5 +1619,30 @@ mod sell_tests {
         assert!(sell_from_place(&mut l, &world, &stands, loaf, 1, me, buyer, 2, 0));
         assert_eq!((l.ledger.coins(Account::Person(buyer)), l.ledger.coins(Account::Place(inn))), (purse - 2, till + 2));
         assert_eq!(l.things.get(loaf).map(|t| t.owner), Some(Owner::Person(buyer)));
+    }
+}
+
+#[cfg(test)]
+mod wish_tests {
+    use super::*;
+    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+
+    fn content(line: &str) -> Content {
+        let a = Engine.analyze(line, &LanguageContext::everything());
+        a.readings.first().and_then(|r| r.utt.content.clone()).unwrap_or_else(|| panic!("no reading of {line:?}"))
+    }
+
+    #[test]
+    fn a_need_of_rest_is_found_alone_or_joined() {
+        assert!(needs_rest(&content("I'm tired and I need to rest.")));
+        assert!(!needs_rest(&content("I only have ten coins on me.")));
+    }
+
+    #[test]
+    fn a_wish_to_buy_has_the_shape_the_purchase_path_takes() {
+        let c = content("I'd like to buy two loaves, please.");
+        assert!(c.pred == Concept::Want && is_thing(&c.thing, Concept::Buy) && is_thing(&c.patient, Concept::Bread) && c.qty == Some(2));
+        let h = content("The man who sold me this bread said you could help me.");
+        assert!(h.pred == Concept::HelpV && h.agent == Arg::Addressee && h.patient == Arg::Speaker);
     }
 }
