@@ -465,6 +465,10 @@ pub fn game(c: &mut Canvas, g: &Game) {
 
     // The marks of what can be acted on: in reach, chosen, walked to, done or failed (hover.rs).
     crate::hover::marks(c, g, (cam_x, cam_y));
+    // The developer's view of the world (devview.rs): clipped to the world, under the panels below.
+    if g.developer_view() {
+        crate::devview::draw(c, g, (cam_x, cam_y));
+    }
 
     if g.overlay && g.room.is_none() {
         counts(c, g, cam_x, cam_y);
@@ -492,10 +496,6 @@ pub fn game(c: &mut Canvas, g: &Game) {
     }
     if g.overlay {
         overlay(c, g);
-    }
-    // The developer's tools (speeds.rs, devview.rs): only with `--dev`.
-    if g.developer_view() {
-        crate::devview::draw(c, g, (cam_x, cam_y));
     }
     if crate::windows::kind(g).is_none() {
         crate::winter_view::draw(c, g);

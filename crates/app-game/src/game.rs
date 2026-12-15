@@ -125,8 +125,9 @@ pub struct Game {
     pub(crate) dev: bool,
     /// The developer view is on (collisions, paths, points, ids, seed, timings). Needs `dev`.
     pub(crate) dev_view: bool,
-    /// Microseconds the last frame took to step and to draw, for the developer view.
-    pub(crate) frame_us: (u32, u32),
+    /// Microseconds the last frame took to step and to draw by the platform's clock, for the developer
+    /// view. None until the play loop has timed a frame (a picture has no loop and shows "-").
+    pub(crate) frame_us: Option<(u32, u32)>,
     pub overlay: bool,
     /// Whether the hints show. Not part of the game's state, so not in the hash.
     pub(crate) hints_on: bool,
@@ -311,7 +312,7 @@ impl Game {
             anim: 0,
             dev: false,
             dev_view: false,
-            frame_us: (0, 0),
+            frame_us: None,
             overlay: false,
             hints_on: true,
             fold: false,
