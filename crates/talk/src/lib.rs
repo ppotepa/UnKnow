@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 use kernel::{PersonId, Unit};
 use world::{Frame, Relation, Sheet, Skill, Temperament, Tension};
+mod mclact;
 
 /// The seven rows of the menu.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
