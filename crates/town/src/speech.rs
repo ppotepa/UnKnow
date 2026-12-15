@@ -29,6 +29,7 @@ use crate::motive::{Motive, Motives};
 use crate::repertoire::{self, Gain, Repertoire};
 pub use lingua::english::{vocatives, Vocative};
 use crate::variants::{Domain, Variant, Variants};
+use crate::answer;
 use crate::reply::{self, Deed};
 
 /// How far a line carries.
@@ -385,6 +386,34 @@ pub struct Counters {
     pub cut_in: u32,
 }
 
+/// How the plans of the replies were worded: through the adapter, passed as the decision made them,
+/// or as a text made without a plan. In no hash; read by tests only.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ViaCounts {
+    pub adapter: u32,
+    pub passed: u32,
+    pub text: u32,
+}
+
+impl ViaCounts {
+    fn note(&mut self, v: answer::Via) {
+        match v {
+            answer::Via::Adapter => self.adapter += 1,
+            answer::Via::Passed => self.passed += 1,
+            answer::Via::Text => self.text += 1,
+        }
+    }
+}
+
+/// The answer that replaces a reply when its deed fails: an apology, said to whom the reply was.
+fn apology(plan: &SpeechPlan, was: Option<&answer::Said>) -> answer::Said {
+    let to = was.and_then(|s| match &s.op {
+        lingua::mcl::Operation::Say { to, .. } => *to,
+        _ => None,
+    });
+    answer::Said::of(plan.clone(), to)
+}
+
 /// The cultural variants one line carries: found when it is realized, read when it is heard.
 #[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
 pub(crate) struct LineVar {
@@ -435,6 +464,8 @@ pub struct Chat {
     promised: Vec<Promised>,
     supports: Vec<(u32, PersonId)>,
     counters: Counters,
+    /// How the lines of replies were worded (3S7d); in no hash and in no output.
+    via: ViaCounts,
     visitors: Vec<Stand>,
     outbox: Vec<(Spoken, Vec<Delivery>)>,
     next_promise: u32,
@@ -492,6 +523,7 @@ impl Chat {
             promised: Vec::new(),
             supports: Vec::new(),
             counters: Counters::default(),
+            via: ViaCounts::default(),
             visitors: Vec::new(),
             outbox: Vec::new(),
             next_promise: 1,
@@ -608,6 +640,10 @@ impl Chat {
 
     pub fn used(&self) -> bool {
         self.used
+    }
+
+    pub fn via_counts(&self) -> ViaCounts {
+        self.via
     }
 
     pub fn counters(&self) -> Counters {
@@ -1533,7 +1569,7 @@ impl Chat {
             self.counters.cancelled += 1;
             return None;
         };
-        let reply::Turn { plans: mut parts, main, deed, .. } = turn;
+        let reply::Turn { plans: mut parts, main, deed, said: mut answers, .. } = turn;
         let mut plan = parts[main].clone();
         if self.mode == SpeechMode::Organic {
             // A resident asks "Pardon?" once in an exchange, and calls a price too much a few times at most.
@@ -1569,6 +1605,7 @@ impl Chat {
             } else {
                 plan = SpeechPlan { utt: Utterance { act: Act::Apologize, content: None, cue: None }, ..plan };
                 parts = vec![plan.clone()];
+                answers = vec![apology(&plan, answers.get(main))];
             }
         }
         let mut cx = {
@@ -1592,11 +1629,21 @@ impl Chat {
         }
         let at = main.min(parts.len() - 1);
         parts[at] = plan.clone();
+        // The plans are worded as the answer gives them: each part's `wording()` (equal to the plan
+        // of the decision, so the realizer is handed what it was handed before).
+        let wording: Vec<(SpeechPlan, answer::Via)> = if answers.len() == parts.len() {
+            answers.iter().map(|a| a.wording()).map(|(p, v)| (p.clone(), v)).collect()
+        } else {
+            parts.iter().map(|p| (p.clone(), answer::Via::Passed)).collect()
+        };
+        debug_assert!(wording.iter().zip(&parts).all(|(w, p)| w.0 == *p), "the answer says the plan of the decision");
+        let counted = if said.is_some() { vec![answer::Via::Text] } else { wording.iter().map(|w| w.1).collect() };
         let mut text = said.unwrap_or_else(|| {
             if parts.len() > 1 {
-                Engine.realize_many(&parts, &cx, var).text
+                let planned: Vec<SpeechPlan> = wording.iter().map(|w| w.0.clone()).collect();
+                Engine.realize_many(&planned, &cx, var).text
             } else {
-                Engine.realize_varied(&plan, &cx, var).text
+                Engine.realize_varied(&wording[0].0, &cx, var).text
             }
         });
         // A name the player gave is used when a turn opens or closes with a greeting or a farewell.
@@ -1616,6 +1663,9 @@ impl Chat {
             return None;
         }
         self.next_line_var = Some(lv);
+        for v in counted {
+            self.via.note(v);
+        }
         let id = self.fresh_id();
         let line = Utter { id, speaker: p.me, from, text, volume: p.volume, to: Some(p.speaker) };
         // Remember what was said, for "it" and for the next line.
@@ -3642,4 +3692,50 @@ mod tests {
         assert!(said.utter.text.contains("Ada"), "{said:?}");
         assert!(said.utter.text.trim_end().ends_with('.') || said.utter.text.trim_end().ends_with('!'), "{said:?}");
     }
+
+    // --- 3S7d: a reply is worded from its answer ---
+
+    #[test]
+    fn a_failed_deed_apology_is_a_said() {
+        let sorry = SpeechPlan { utt: Utterance { act: Act::Apologize, content: None, cue: None }, certainty: Certainty::Sure, register: Register::Warm, emoji: false };
+        let was = answer::Said::of(sorry.clone(), Some(1));
+        let said = apology(&sorry, Some(&was));
+        assert!(matches!(said.op, lingua::mcl::Operation::Say { to: Some(1), .. }));
+        let (w, via) = said.wording();
+        assert_eq!((w, via), (&sorry, answer::Via::Adapter));
+        assert!(matches!(apology(&sorry, None).op, lingua::mcl::Operation::Say { to: None, .. }));
+    }
+
+    #[test]
+    fn repair_text_is_via_text() {
+        let mut f = at_the_counter(1);
+        let before = f.life.chat().via_counts();
+        // The first "Pardon?" is a plan of Clarify; the second time a short line is said as a text.
+        let first = only(tell_host(&mut f, "zork blat quux."));
+        let mid = f.life.chat().via_counts();
+        assert_eq!((mid.text, mid.adapter, mid.passed), (before.text, before.adapter + 1, before.passed), "{first:?}");
+        let second = only(tell_host(&mut f, "zork blat quux."));
+        assert!(SHORT_LINES.contains(&second.utter.text.as_str()));
+        let after = f.life.chat().via_counts();
+        assert_eq!((after.text, after.adapter, after.passed), (before.text + 1, mid.adapter, mid.passed));
+    }
+
+    #[test]
+    fn via_counts_equal_the_kinds_pin() {
+        // The counts of the chat are those of the same plans read from the outbox as the pin of
+        // kinds reads them: `Passed` where the adapter's plan differs, the rest `Adapter` or `Text`.
+        let mut f = at_the_counter(1);
+        let before = f.life.chat().via_counts();
+        let mut spoken = Vec::new();
+        for l in TRADE_SEVEN.iter().chain(["Hello", "How much is bread?", "zork blat quux."].iter()) {
+            spoken.extend(tell_host(&mut f, l));
+        }
+        assert!(!spoken.is_empty());
+        let passed = spoken.iter().filter(|s| answer::Said::of(s.plan.clone(), None).wording().1 == answer::Via::Passed).count() as u32;
+        let after = f.life.chat().via_counts();
+        let lines = (after.adapter - before.adapter) + (after.passed - before.passed) + (after.text - before.text);
+        assert_eq!(after.passed - before.passed, passed);
+        assert!(lines >= spoken.len() as u32);
+    }
+
 }
