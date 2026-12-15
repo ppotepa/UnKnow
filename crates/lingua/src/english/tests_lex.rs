@@ -661,3 +661,20 @@ fn present_lexicon_is_covered() {
     }
     assert!(missing.is_empty(), "no entry has these forms: {missing:?}");
 }
+
+/// Packet 3L vocabulary: the sense of an existing concept that the reader reads ("needs a hand"), as the
+/// concept: the spelling the composer says is "help".
+#[test]
+fn help_has_its_senses() {
+    use super::lexicon::{lookup, noun_word};
+    use crate::concepts::Concept;
+    use super::{Engine, LanguageEngine};
+    assert_eq!(noun_word(Concept::Help, false), "help");
+    for w in ["help", "hand"] {
+        assert_eq!(lookup(w).noun, Some((Concept::Help, false)), "{w}");
+    }
+    let cx = super::LanguageContext::everything();
+    let a = Engine.analyze("Do you know anyone who needs a hand?", &cx);
+    assert!(a.unknown.is_empty(), "unknown {:?}", a.unknown);
+    assert!(a.class_only.is_empty(), "class-only {:?}", a.class_only);
+}
