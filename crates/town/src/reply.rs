@@ -706,7 +706,15 @@ fn respond_one(
             if tr.organic && open_quote(g, me, asker).is_none() {
                 return unquoted(me, asker, c?, ctx, g, reg, slow, tr);
             }
-            buy(me, asker, wanted, ctx, g, reg, slow, tr)
+            // "I'll take the cheaper one": the reader has named the thing, and its price is the one open
+            let named = c.and_then(|c| match c.thing {
+                Arg::Thing { referent: Some(r), .. } => tr.open.iter().find(|q| q.thing.0 == r && q.me == me && q.asker == asker).copied(),
+                _ => None,
+            });
+            match named {
+                Some(q) if g.quote != Some(q) => buy(me, asker, wanted, ctx, &g.with_quote(Some(q)), reg, slow, tr),
+                _ => buy(me, asker, wanted, ctx, g, reg, slow, tr),
+            }
         }
         // "Here you are." or "Yes" with no price open (the deal is done, or none was asked): a word to the
         // player, never silence; the villagers do not thank one another.
