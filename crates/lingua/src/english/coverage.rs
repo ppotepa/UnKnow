@@ -343,7 +343,7 @@ pub fn outcome(c: &Cell) -> Result<(), String> {
     }
     if let Some(f) = w.fix {
         let got = repair(&a, &open).map(|x| match x {
-            Repair::UnknownWord(_) => Fix::Unknown,
+            Repair::UnknownWord(_) | Repair::ClassWord(_) => Fix::Unknown,
             Repair::UnresolvedReferent => Fix::Unresolved,
             Repair::AmbiguousReferent => Fix::Ambiguous,
             Repair::WhichOffer(_) => Fix::WhichOffer,

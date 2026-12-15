@@ -359,3 +359,37 @@ fn pins_run_twice_alike() {
     assert_eq!(again.kinds, said().kinds);
     assert_eq!(corpus(), corpus());
 }
+
+/// What a fresh scene says back to one line: the acts and the whole text.
+fn back_to(said: &str) -> (Vec<String>, String) {
+    let back = Scene::new().ask(said);
+    (back.iter().map(|(a, _)| a.clone()).collect(), back.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join(" / "))
+}
+
+#[test]
+fn i_disagree_is_not_accepted() {
+    let (acts, text) = back_to("I disagree.");
+    assert!(!acts.iter().any(|a| a == "Accept"), "{acts:?} {text}");
+    assert_eq!(acts, ["Clarify"], "{text}");
+    assert_eq!(text, "What do you mean, disagree?");
+}
+
+#[test]
+fn a_favour_is_not_refused() {
+    let (acts, text) = back_to("Could you do me a favour?");
+    assert!(!acts.iter().any(|a| a == "Refuse"), "{acts:?} {text}");
+    assert!(acts.iter().any(|a| a == "Clarify"), "{acts:?} {text}");
+    assert!(text.ends_with("What is a favour?"), "{text}");
+}
+
+#[test]
+fn a_class_only_word_never_commits_a_reply() {
+    // Each line rests on a word the general table gives by class only (disagree, favour, stole, attack,
+    // wander); none of them is met with an acceptance, a refusal, a promise or an asserted fact.
+    for said in ["I disagree.", "Could you do me a favour?", "Bran stole the bread yesterday.", "I will wander to the mill.", "Please attack the baker."] {
+        let (acts, text) = back_to(said);
+        for a in &acts {
+            assert!(!matches!(a.as_str(), "Accept" | "Refuse" | "Promise" | "Assert" | "Offer"), "{said:?} -> {acts:?} {text}");
+        }
+    }
+}

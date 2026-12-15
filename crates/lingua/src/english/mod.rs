@@ -447,6 +447,9 @@ pub struct Analysis {
     pub readings: Vec<Reading>,
     /// Byte spans of words not understood.
     pub unknown: Vec<(usize, usize)>,
+    /// Byte spans of words known only by their class (the general table of 5L7, not the lexicon):
+    /// read, but only as a guess, so no reply commits to what rests on them.
+    pub class_only: Vec<(usize, usize)>,
     /// Roles the best reading needs and does not have.
     pub missing: Vec<Role>,
     /// Byte span of syntax that is not supported.
@@ -542,6 +545,8 @@ pub struct OpenOffer {
 pub enum Repair {
     /// A word the listener does not know (byte span in the line).
     UnknownWord((usize, usize)),
+    /// A word known only by its class (the general table): asked about before the line is acted on.
+    ClassWord((usize, usize)),
     /// "it" or "that" with nothing spoken of.
     UnresolvedReferent,
     /// "it" fitted more than one thing.
@@ -574,7 +579,20 @@ pub fn repair(a: &Analysis, offers: &[OpenOffer]) -> Option<Repair> {
             return Some(Repair::UnresolvedReferent);
         }
     }
+    // A word known only by its class, in a reading that is not settled by a formula, is asked about.
+    if let Some(span) = a.class_only.first() {
+        if rests_on_class(best.utt.act) {
+            return Some(Repair::ClassWord(*span));
+        }
+    }
     a.ambiguous_ref.then_some(Repair::AmbiguousReferent)
+}
+
+/// Whether a reading of this act, with a word known only by its class in the line, must be asked
+/// about before it is answered: every act but the formulas of greeting, farewell, thanks, apology and exclamation
+/// ("Cheers!"), which a class word cannot change.
+pub fn rests_on_class(act: Act) -> bool {
+    !matches!(act, Act::Greet | Act::Farewell | Act::Thank | Act::Apologize | Act::Exclaim)
 }
 
 /// The offer a bare acceptance takes: only when exactly one is open.
@@ -604,8 +622,12 @@ fn askable(w: &str) -> bool {
 /// reference. `line` is the text the repair was found in.
 pub fn repair_question(r: &Repair, line: &str) -> String {
     match r {
-        Repair::UnknownWord((s, e)) => {
+        Repair::UnknownWord((s, e)) | Repair::ClassWord((s, e)) => {
             let w = line.get(*s..*e).unwrap_or("").trim().to_lowercase();
+            // A verb known by class: "What do you mean, disagree?", never "What is a disagree?".
+            if matches!(r, Repair::ClassWord(_)) && !w.is_empty() && general::after(lexicon::lookup(&w), &w).noun.is_none() {
+                return format!("What do you mean, {w}?");
+            }
             if !askable(&w) {
                 return "What do you mean?".to_string();
             }

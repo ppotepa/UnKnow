@@ -985,7 +985,7 @@ impl Chat {
             let cx = self.lang(s.who, u.speaker, g);
             let a = Engine.analyze(&text, &cx);
             let clear = a.readings.first().is_some_and(|r| r.confidence >= 50)
-                && a.unknown.is_empty()
+                && a.unknown.is_empty() && a.class_only.is_empty()
                 && a.unsupported.is_none();
             if organic && clear && !blurred {
                 self.motives.note_heard(s.who, u.speaker, &a, now);
@@ -1606,7 +1606,7 @@ impl Chat {
             let repairing = if organic { lingua::english::repair(&p.heard, &reply::open_offers(&open, &g2)) } else { None };
             // An unknown word is asked about once for each speaker and day; after that, silence.
             let repairing = repairing.filter(|r| match r {
-                lingua::english::Repair::UnknownWord(_) => {
+                lingua::english::Repair::UnknownWord(_) | lingua::english::Repair::ClassWord(_) => {
                     let key = repertoire::word_key(&lingua::english::repair_question(r, &p.line));
                     hush = !self.repertoires.entry(p.me.0).or_default().ask(p.speaker.0, key, day);
                     !hush
@@ -1616,7 +1616,7 @@ impl Chat {
             let repair = if organic {
                 repairing.map(|r| {
                     let words = lingua::english::repair_question(&r, &p.line);
-                    let content = if matches!(r, lingua::english::Repair::UnknownWord(_)) {
+                    let content = if matches!(r, lingua::english::Repair::UnknownWord(_) | lingua::english::Repair::ClassWord(_)) {
                         None
                     } else {
                         let mut c = Content::new(Concept::Be);
