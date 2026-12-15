@@ -117,8 +117,13 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
             return Err(Invalid::NeedsRole(id, word));
         }
     }
+    // "How long have you lived here?": an amount may be added to an event whose time is a Duration
+    let long = roles.iter().any(|(r, n)| {
+        *r == Role::Time && matches!(&m.nodes[n.0 as usize], Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == "Duration")
+    });
     for (i, (role, child)) in roles.iter().enumerate() {
         let allowed = matches!(role, Role::Time | Role::Place)
+            || (*role == Role::Amount && long)
             || sig.may.contains(role)
             || sig.needs.iter().any(|alt| alt.contains(role));
         if !allowed || roles[..i].iter().any(|(r, _)| r == role) {
