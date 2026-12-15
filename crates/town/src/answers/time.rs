@@ -223,12 +223,23 @@ mod tests {
     }
 
     #[test]
+    fn the_reader_reads_the_questions_of_time_and_weather() {
+        // 5L3: the lines of the gap list, now read, are answered from the clock and the calendar.
+        assert_eq!(ask("What time is it?", at(60, 9)), "It is the morning.");
+        assert_eq!(ask("What time is it?", at(60, 19)), "It is the evening.");
+        assert_eq!(ask("What day is it?", at(60, 9)), "It is day 61.");
+        assert_eq!(ask("Is it winter?", at(28, 9)), "It is summer.");
+        assert_eq!(ask("Will it rain?", at(60, 9)), DONT);
+        assert_eq!(ask("How is the weather?", at(60, 9)), DONT);
+    }
+
+    #[test]
     fn other_questions_are_not_taken() {
         assert_eq!(ask("Is it cold?", at(60, 9)), "(not a question of the time)");
         assert_eq!(ask("Where do you work?", at(60, 9)), "(not a question of the time)");
         assert_eq!(ask("Is it hot?", at(60, 9)), "(not a question of the time)");
-        // A line the reader does not read gives no plan of this file.
-        assert_eq!(ask("What time is it?", at(60, 9)), "(not a question of the time)");
+        // A line the reader does not read gives no plan of this file: the legend has no season concept.
+        assert_eq!(ask("What season is it?", at(60, 9)), "(not a question of the time)");
     }
 
     #[test]

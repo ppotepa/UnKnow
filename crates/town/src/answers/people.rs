@@ -459,6 +459,21 @@ mod tests {
     }
 
     #[test]
+    fn three_ways_of_asking_what_is_thought_give_the_same_answer() {
+        let mut t = town();
+        let (me, asker, tom) = trio(&t);
+        let f = t.first(tom);
+        t.set(me, asker, 10, 0, 60);
+        t.set(me, tom, 30, 40, 0);
+        let told = t.ask(me, asker, &format!("Tell me about {f}."), 2);
+        for line in [format!("What do you think of {f}?"), format!("Do you like {f}?"), format!("What is {f} like?")] {
+            assert_eq!(t.ask(me, asker, &line, 2), told, "{line}");
+        }
+        t.set(me, asker, 10, 0, -10);
+        assert_eq!(t.ask(me, asker, &format!("What do you think of {f}?"), 2), "I won't say.");
+    }
+
+    #[test]
     fn an_opinion_comes_from_what_is_held() {
         let mut t = town();
         let (me, asker, tom) = trio(&t);

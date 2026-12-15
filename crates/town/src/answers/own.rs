@@ -248,6 +248,17 @@ mod tests {
         assert_eq!(t.ask(p.id, "What is your name?"), "(not a question of this file)");
         assert!(!t.is_question("What are you doing?"));
         assert!(!t.is_question("How long have you lived here?"));
+        // 5L3: the roles of these lines are read, and the concept each lacks is named; the answers wait for it.
+        for (line, lacks) in [
+            ("What are you doing?", "progressive"),
+            ("What do you like?", "like"),
+            ("Do you have a family?", "family"),
+            ("How long have you lived here?", "duration"),
+        ] {
+            let r = lingua::english::roles::assign(line).unwrap_or_else(|| panic!("no roles of {line}"));
+            let why = lingua::english::read::gap(&r, &LanguageContext::everything()).unwrap_or_else(|| panic!("no gap named for {line}"));
+            assert!(why.contains(lacks), "{line}: {why}");
+        }
     }
 
     /// Two residents of seed 1 are asked about themselves: the lines are printed for the record.
