@@ -6,7 +6,7 @@ use super::figure::scarf;
 use super::head::{self, Head, View};
 use super::layers::{behind, Canvas, Layer};
 use super::{torso, Accessory, Age, Build, HeadWear, Held, Person};
-use crate::cell::{tier, Cell, Dice, Pen};
+use crate::cell::{tier, Cell, Dice, Pen, CLEAR};
 use present::palette as p;
 
 /// The portrait's pen grid, in units.
@@ -97,7 +97,7 @@ fn layers(person: &Person, seed: u64, size: i32, t: u8) -> Vec<(Layer, Cell)> {
         equip::draw(&mut cv.pen(&mut held), person.held, grip);
     }
 
-    vec![
+    let mut parts = vec![
         (Layer::Skin, skin),
         (Layer::Face, face),
         (Layer::Hair, hair),
@@ -106,7 +106,30 @@ fn layers(person: &Person, seed: u64, size: i32, t: u8) -> Vec<(Layer, Cell)> {
         (Layer::Headwear, headwear),
         (Layer::Accessory, accessory),
         (Layer::Held, held),
-    ]
+    ];
+    // The eyes are the face's: no layer above the face covers an eye pixel. At small sizes a hood's
+    // or a helmet's shade, or a scarf, reached the eyes; those pixels are cleared above the face.
+    // An eye is the face's pixels in the eye rows, beside each eye's column (`head::face`).
+    let eye_y = cy * size / GRID + if child { rp / 4 + 1 } else { rp / 8 };
+    let cxp = 32 * size / GRID;
+    let gap = (rp * 2 / 5).max(1);
+    let half = if rp < 10 { 0 } else { (3 + (rp - 10) / 5) / 2 };
+    let mut eyes = Vec::new();
+    for y in eye_y - 1..=eye_y + 2 {
+        for e in [cxp - gap, cxp + gap] {
+            for x in e - half - 1..=e + half + 1 {
+                if parts[1].1.get(x, y) != CLEAR {
+                    eyes.push((x, y));
+                }
+            }
+        }
+    }
+    for (_, c) in parts.iter_mut().skip(2) {
+        for &(x, y) in &eyes {
+            c.set(x, y, CLEAR);
+        }
+    }
+    parts
 }
 
 /// Where an item sits at the shoulder of a portrait. None when nothing is held.
@@ -139,4 +162,46 @@ fn frame(bg: &mut Cell, fg: Cell, size: i32, t: u8) -> Cell {
         bg.rect(size - 1 - i, i, 1, size - 2 * i, if i == 0 { p::INK } else { p::SHADE });
     }
     bg.clone()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::layers::compose;
+    use super::*;
+
+    /// No layer above the face covers the eyes: over 256 people and six portrait sizes (the chat's
+    /// 10 pixels up to the sheet's 96), every eye pixel of the face layer is the face's pixel in the
+    /// composed portrait. The eye pixels are those of `head::face`: the face's own pixels in the eye rows,
+    /// beside each eye's column.
+    #[test]
+    fn no_layer_covers_the_eyes() {
+        let mut checked = 0;
+        for size in [10, 16, 24, 32, 48, 96] {
+            for seed in 1..=256u64 {
+                let person = Person::from_seed(seed);
+                let parts = layers(&person, seed, size, tier(size));
+                let face = parts.iter().find(|(l, _)| *l == Layer::Face).map(|(_, c)| c.clone()).expect("a face layer");
+                let out = compose(&parts, size, size);
+                let child = person.age == Age::Child;
+                let (r, cy) = if child { (17, 36) } else { (16, 32) };
+                let rp = r * size / GRID;
+                let cxp = 32 * size / GRID;
+                let eye_y = cy * size / GRID + if child { rp / 4 + 1 } else { rp / 8 };
+                let gap = (rp * 2 / 5).max(1);
+                let half = if rp < 10 { 0 } else { (3 + (rp - 10) / 5) / 2 };
+                for y in eye_y - 1..=eye_y + 2 {
+                    for e in [cxp - gap, cxp + gap] {
+                        for x in e - half - 1..=e + half + 1 {
+                            let v = face.get(x, y);
+                            if v != CLEAR {
+                                checked += 1;
+                                assert_eq!(out.get(x, y), v, "size {size} seed {seed}: a layer above the face covers the eye at ({x},{y})");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(checked > 256 * 6, "the eyes were checked: {checked}");
+    }
 }
