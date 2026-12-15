@@ -2353,6 +2353,22 @@ pub const CLASSES: &[Class] = &[
             ("plain", "Bad", &[]),
         ],
     },
+    Class {
+        name: "state adjective",
+        cat: Cat::Adj,
+        concept: "Shut",
+        reading: None,
+        plain: &[
+            "sealed", "locked",
+        ],
+        own: &[
+            ("open", "Free", &[]),
+            ("vacant", "Empty", &[]),
+            ("occupied", "Full", &[]),
+            ("crowded", "Full", &[]),
+            ("packed", "Full", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
