@@ -14,7 +14,7 @@ use world::{rooms, Activity, Expression, Pos, Tile};
 /// Which of the four neighbours of a fence tile are fences too: the neighbour rule of `world::joint`,
 /// the same one the studio's fence sheets are drawn from.
 fn fence_mask(map: &world::Map, x: i32, y: i32) -> u8 {
-    world::joint::mask_at(map, Pos::new(x, y), |t| t == Tile::Fence)
+    world::joint::mask_at(map, Pos::new(x, y), |t| matches!(t, Tile::Fence | Tile::Gate))
 }
 
 fn art(tile: Tile) -> TileArt {
@@ -34,6 +34,9 @@ fn art(tile: Tile) -> TileArt {
         Tile::Well => TileArt::Well,
         Tile::Stall => TileArt::Stall,
         Tile::Bridge => TileArt::Bridge,
+        // A gate is drawn as its fence until the game draws the art crate's gates; open it is a way through.
+        Tile::Gate => TileArt::Fence,
+        Tile::GateOpen => TileArt::Path,
     }
 }
 
@@ -184,10 +187,10 @@ fn percent(value: kernel::Unit) -> u32 {
 /// measures this against the art.
 pub(crate) fn tall(tile: Tile) -> u8 {
     match tile {
-        Tile::Grass | Tile::Tuft | Tile::Dirt | Tile::Path | Tile::Water | Tile::Field | Tile::Bridge => 0,
+        Tile::Grass | Tile::Tuft | Tile::Dirt | Tile::Path | Tile::Water | Tile::Field | Tile::Bridge | Tile::GateOpen => 0,
         Tile::Tree => 15,
         Tile::Rock => 11,
-        Tile::Fence => 16,
+        Tile::Fence | Tile::Gate => 16,
         Tile::Well => 16,
         Tile::Stall => 16,
         Tile::Wall | Tile::Roof | Tile::Door => 16,
@@ -198,7 +201,7 @@ pub(crate) fn tall(tile: Tile) -> u8 {
 /// empty for a tile that is solid all over.
 pub(crate) fn ground(tile: Tile) -> &'static [u8] {
     match tile {
-        Tile::Tree | Tile::Rock | Tile::Fence | Tile::Well | Tile::Stall => &[pal::GRASS, pal::GRASS_ALT],
+        Tile::Tree | Tile::Rock | Tile::Fence | Tile::Gate | Tile::Well | Tile::Stall => &[pal::GRASS, pal::GRASS_ALT],
         _ => &[],
     }
 }
@@ -358,7 +361,7 @@ pub fn game(c: &mut Canvas, g: &Game) {
                 let variant = draw(world.params.seed, stream::TERRAIN, tx as i64 as u64, ty as i64 as u64, 0) as u32;
                 let here = world.map.get(Pos::new(tx, ty));
                 let mask = match here {
-                    Tile::Fence => fence_mask(&world.map, tx, ty),
+                    Tile::Fence | Tile::Gate => fence_mask(&world.map, tx, ty),
                     Tile::Wall if lit.iter().any(|p| in_footprint(p, tx, ty)) => tiles::LIT,
                     _ => 0,
                 };
@@ -672,6 +675,7 @@ pub(crate) fn ring_point(g: &Game) -> Option<(i32, i32)> {
         Target::Board => g.board.at,
         Target::Beast(i) => g.beasts[i].at,
         Target::Exit => g.room.as_ref().map(|r| r.door_tile())?,
+        Target::Object(at) => at,
     };
     Some((at.x * t + t / 2 - cam_x, at.y * t + t - cam_y))
 }
@@ -700,6 +704,8 @@ pub(crate) fn offer_layout(g: &Game, target: Target) -> ((i32, i32, i32, i32), i
         (Target::Store(id), Some(k)) => format!("{}, kept by {}", world.place(id).name, g.known.short_label(world, k)),
         (Target::Board, _) => format!("The notice board of {}", world.name),
         (Target::Beast(i), _) => crate::beasts::title(g.beasts[i].beast).to_string(),
+        (Target::Object(_), _) => crate::hover::capital(&crate::hover::under(g, crate::hover::goal_of(target)).map_or_else(String::new, |(label, _)| label)),
+        (Target::Door(_) | Target::Exit, _) => crate::side::focus::title(g, target),
         _ => "Nobody keeps it now".to_string(),
     };
     let rows = g.offers(target).len() as i32;

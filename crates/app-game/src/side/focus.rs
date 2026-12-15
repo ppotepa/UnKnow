@@ -46,6 +46,7 @@ pub(crate) fn title(g: &Game, t: Target) -> String {
         (Target::Door(id), _) if world.place(id).kind == PlaceKind::Home => "The door of a home".to_string(),
         (Target::Door(_), _) => "A door".to_string(),
         (Target::Exit, _) => "The way out".to_string(),
+        (Target::Object(p), _) => crate::hover::under(g, crate::hover::goal_of(Target::Object(p))).map_or_else(|| "Something".to_string(), |(label, _)| label),
     }
 }
 
@@ -92,6 +93,7 @@ fn lines(g: &Game, t: Target) -> Vec<String> {
         }
         Target::Beast(_) => vec!["A wild animal. It may hurt you.".to_string()],
         Target::Exit => vec![format!("Back out to {}.", world.name)],
+        Target::Object(p) => vec![crate::hover::about(g, crate::hover::goal_of(Target::Object(p)))],
     }
 }
 

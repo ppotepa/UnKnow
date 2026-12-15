@@ -100,6 +100,14 @@ impl Game {
     /// What a shut public door says, on the card and in the toast alike: the name and the hours.
     /// None for a door that is open now and for a place with no hours (a home).
     pub fn shut_words(&self, place: PlaceId) -> Option<String> {
+        if self.used.shut.contains(&place) {
+            return Some("You have shut the door.".to_string());
+        }
+        self.hours_shut(place)
+    }
+
+    /// The words for a place that its hours keep shut now, not counting a door the player shut.
+    pub(crate) fn hours_shut(&self, place: PlaceId) -> Option<String> {
         let (open, close) = hours(self, place)?;
         (!self.public_open(place)).then(|| format!("{} is shut. Open from {open} to {close}.", self.sim.world().place(place).name))
     }
