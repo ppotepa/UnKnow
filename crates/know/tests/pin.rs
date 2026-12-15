@@ -79,7 +79,7 @@ fn ids(list: &[PersonId]) -> String {
 }
 
 fn witnessed(w: &Witnessed) -> String {
-    let took = w.took.iter().map(|f| f.spell()).collect::<Vec<_>>().join(" ; ");
+    let took = w.took.iter().map(|f| f.spell_view()).collect::<Vec<_>>().join(" ; ");
     format!("seen [{}] newly [{}] took [{took}]", ids(&w.seen), ids(&w.newly))
 }
 
@@ -98,7 +98,7 @@ fn learnt(l: Learnt) -> String {
 
 /// The deed a witness saw, as the world holds it.
 fn deed_at(c: &Claim) -> Deed {
-    Deed { frame: *c.view(), at: Pos { x: 0, y: 0 } }
+    Deed::new(c.message().clone(), Pos { x: 0, y: 0 })
 }
 
 /// A telling, and what the listener made of it.

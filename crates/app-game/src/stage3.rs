@@ -65,7 +65,7 @@ fn holding(g: &Game, c: &Frame) -> Vec<(PersonId, Evidence)> {
 }
 
 fn hunt(g: &Game) -> Frame {
-    g.carrying.map(|(d, _)| d.claim()).expect("a kill carried")
+    g.carrying.as_ref().and_then(|(d, _)| d.view()).expect("a kill carried")
 }
 
 #[test]

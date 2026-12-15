@@ -64,7 +64,7 @@ impl Minds {
     // ---- seeing and telling ----
 
     pub(crate) fn witness_inner(&mut self, deed: &Deed, onlookers: &[Onlooker], dark: bool, seed: u64, now: GameTime, account: Option<AccountId>) -> Witnessed {
-        let claim = Claim::from_frame(&deed.claim());
+        let claim = Claim::of(deed.claim());
         for p in deed.parties() {
             self.store(p, Held::own(claim.clone(), Evidence::Own, Unit::ONE, now), false, account, None);
         }
@@ -92,7 +92,7 @@ impl Minds {
         }
         seen.sort();
         newly.sort();
-        Witnessed { seen: seen.iter().map(|s| s.0).collect(), newly, took: seen.iter().map(|s| *s.1.view()).collect() }
+        Witnessed { seen: seen.iter().map(|s| s.0).collect(), newly, took: seen.iter().map(|s| s.1.clone()).collect() }
     }
 
     /// Step 3, and says what changed: whether the belief is new to the listener and, for

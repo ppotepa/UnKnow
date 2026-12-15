@@ -21,5 +21,6 @@ town = { path = "../town", features = ["fixtures"] }
 voice = { path = "../voice" }
 
 [dev-dependencies]
+overmind = { path = "../overmind", features = ["fx"] }
 know = { path = "../know", features = ["fx"] }
 golden = { path = "../golden" }

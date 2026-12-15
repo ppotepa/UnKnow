@@ -5,8 +5,11 @@ use crate::{Act, Cause, Ctx, Life, What};
 use kernel::{AccountId, Hash64, PersonId, PlaceId, Unit};
 use know::claim::Claim;
 use know::{contradicts_claims, BeliefChange};
+#[cfg(test)]
 use overmind::claim_of;
-use world::{Evidence, Mode};
+#[cfg(test)]
+use world::Mode;
+use world::Evidence;
 #[cfg(test)]
 use world::Frame;
 
@@ -31,7 +34,7 @@ impl Reason {
         if old.evidence >= Evidence::Witnessed {
             return true;
         }
-        let denial = claim_of(&self.claim.view().mode(Mode::Not));
+        let denial = self.claim.denial();
         if held(&denial).is_some_and(|b| b.evidence >= Evidence::Told && b.confidence > old.confidence) {
             return false;
         }
