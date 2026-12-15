@@ -358,12 +358,13 @@ impl Society {
 
     /// Builds the situation of `me` facing a move that was weighed.
     pub fn situation(&self, me: PersonId, mv: Move, reading: Reading, weight: Weight, outcome: Outcome, m: &Moment) -> Situation {
-        self.situation_of(me, mv, mv.topic.as_ref().map(claim_of).as_ref(), reading, weight, outcome, m)
+        let topic = mv.topic.clone();
+        self.situation_of(me, &mv, topic.as_ref(), reading, weight, outcome, m)
     }
 
     #[allow(clippy::too_many_arguments)]
     /// `situation` with the topic already a claim, converted once by the caller.
-    fn situation_of(&self, me: PersonId, mv: Move, topic: Option<&Claim>, reading: Reading, weight: Weight, outcome: Outcome, m: &Moment) -> Situation {
+    fn situation_of(&self, me: PersonId, mv: &Move, topic: Option<&Claim>, reading: Reading, weight: Weight, outcome: Outcome, m: &Moment) -> Situation {
         let (toward, met) = self.standing(me, mv.actor);
         let about_who = Society::about(mv.target, topic);
         let persona = self.people[me.index()];
@@ -377,16 +378,16 @@ impl Society {
             toward,
             met,
             view: self.town.view(mv.actor),
-            mv,
+            mv: mv.clone(),
             reading,
             weight,
             outcome,
             about: about_who.map(|p| (p, self.minds.relation(me, p))),
-            bears: self.bears(me, &mv, topic, about_who),
+            bears: self.bears(me, mv, topic, about_who),
             mood: m.mood,
             earshot: Vec::new(),
             overheard: me != mv.target,
-            heard: mv.topic,
+            heard: mv.topic.as_ref().map(|c| *c.view()),
             place: m.place,
             today: m.now.day() as u32,
             deal: m.deal,
@@ -420,7 +421,7 @@ impl Society {
             .filter(|(p, steps)| *p != mv.actor && *p != mv.target && hears(m.seed, *p, *steps, self.sense(*p), salt))
             .map(|(p, _)| *p)
             .collect();
-        let topic = mv.topic.as_ref().map(claim_of);
+        let topic = mv.topic.clone();
         let topic_false = topic.as_ref().is_some_and(|c| self.known_false_claim(c));
         let reading = read(&mv, topic_false, earshot.len().min(255) as u8);
         let (relation, _) = self.standing(mv.target, mv.actor);
@@ -429,7 +430,7 @@ impl Society {
             tension: m.tension[mv.target.index()],
             temperament: self.people[mv.target.index()].temperament,
             mood: m.mood.level(),
-            pushed: talk.pushed(mv.topic),
+            pushed: talk.pushed(mv.topic.as_ref()),
             contradicts: topic.as_ref().is_some_and(|t| self.minds.held_of(mv.target).iter().any(|b| may_meet(b.claim.view(), t.view()) && clashes(&b.claim, t))),
         };
         let speaker = self.people[mv.actor.index()].sheet;
@@ -444,20 +445,20 @@ impl Society {
         if self.affect.is_some() {
             self.feel_move(&mv, standing.contradicts, reading.honest, &earshot, m);
         }
-        let mut s = self.situation_of(mv.target, mv, topic.as_ref(), reading, weight, outcome, m);
+        let mut s = self.situation_of(mv.target, &mv, topic.as_ref(), reading, weight, outcome, m);
         s.kept = kept;
         s.earshot = earshot.clone();
         let mut log = Vec::new();
         let done = self.decide_and_apply(policy, &s, m, &mut log);
         let mut heard = Vec::new();
         for &p in &earshot {
-            let mut o = self.situation_of(p, mv, topic.as_ref(), reading, weight, outcome, m);
+            let mut o = self.situation_of(p, &mv, topic.as_ref(), reading, weight, outcome, m);
             o.earshot = earshot.clone();
             let steps = m.near.iter().find(|n| n.0 == p).map_or(0, |n| n.1);
             o.heard = topic.as_ref().map(|t| self.caught(t, p, steps, m, salt));
             heard.push((p, self.decide_and_apply(policy, &o, m, &mut log)));
         }
-        let mut own = self.situation_of(mv.actor, mv, topic.as_ref(), reading, weight, outcome, m);
+        let mut own = self.situation_of(mv.actor, &mv, topic.as_ref(), reading, weight, outcome, m);
         own.overheard = false;
         let reply = done.iter().find_map(|d| match (d.op, d.note) {
             (Op::Say { act, .. }, Note::Done) => Some(act),
@@ -496,7 +497,7 @@ impl Society {
     /// Carries out operations a person decides alone, outside any talk, such as using an item.
     pub fn alone(&mut self, who: PersonId, ops: &[Op], m: &mut Moment) -> Vec<Done> {
         let mv = Move { actor: who, target: who, act: Act::Give, tone: Tone::Plain, topic: None };
-        let s = self.situation(who, mv, read(&mv, false, 0), Weight { power: 0, resistance: 0 }, Outcome::Yields, m);
+        let s = self.situation(who, mv.clone(), read(&mv, false, 0), Weight { power: 0, resistance: 0 }, Outcome::Yields, m);
         self.carried(ops, &s, m)
     }
 

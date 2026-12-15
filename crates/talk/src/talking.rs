@@ -1,7 +1,6 @@
 //! One conversation between two people: what was asked and pushed, and whether it can go on
 //! (3S3a: moved out of `lib.rs` without a change of body).
 use know::claim::Claim;
-use world::Frame;
 use crate::{Act, Move, Outcome};
 
 /// How one conversation stands: what was asked, pushed, and whether it can go on.
@@ -36,7 +35,7 @@ impl Talk {
 
     /// False for a move the rules forbid: the same Ask or Request with the same topic a second time, or any move once the talk is over.
     pub fn admits(&self, mv: &Move) -> bool {
-        let repeat = matches!(mv.act, Act::Ask | Act::Request) && self.asked.iter().any(|(a, t)| *a == mv.act && t.as_ref().map(Claim::view) == mv.topic.as_ref());
+        let repeat = matches!(mv.act, Act::Ask | Act::Request) && self.asked.iter().any(|(a, t)| *a == mv.act && t == &mv.topic);
         !self.over() && !repeat
     }
 
@@ -46,7 +45,7 @@ impl Talk {
         self.unchanged = if changed { 0 } else { self.unchanged + 1 };
         self.left |= matches!(mv.act, Act::TakeLeave | Act::Dismiss);
         self.recent = [self.recent[1], Some(outcome)];
-        let topic = mv.topic.as_ref().map(Claim::from_frame);
+        let topic = mv.topic.clone();
         if matches!(mv.act, Act::Ask | Act::Request) {
             self.asked.push((mv.act, topic.clone()));
         }
@@ -56,13 +55,8 @@ impl Talk {
     pub fn exchanges(&self) -> u8 { self.exchanges }
 
     /// How often this topic was pushed so far, for `Standing::pushed`.
-    pub fn pushed(&self, topic: Option<Frame>) -> u8 {
-        self.topics.iter().filter(|t| t.as_ref().map(Claim::view) == topic.as_ref()).count() as u8
-    }
-
-    /// `pushed`, on a claim.
-    pub fn pushed_claim(&self, topic: Option<&Claim>) -> u8 {
-        self.topics.iter().filter(|t| t.as_ref().map(Claim::view) == topic.map(Claim::view)).count() as u8
+    pub fn pushed(&self, topic: Option<&Claim>) -> u8 {
+        self.topics.iter().filter(|t| t.as_ref() == topic).count() as u8
     }
 
     /// True when the last two exchanges ended Holds or Hardens: the wall the player must be shown.

@@ -2,28 +2,26 @@
 //! records the moves of a circle (3S3a: moved out of `lib.rs` without a change of body).
 use kernel::PersonId;
 use know::claim::Claim;
-use world::Frame;
 use crate::{Act, Tone};
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Move {
     pub actor: PersonId,
     pub target: PersonId,
     pub act: Act,
     pub tone: Tone,
-    pub topic: Option<Frame>,
+    pub topic: Option<Claim>,
 }
 
 impl Move {
-    /// The move with its topic taken from a claim: the same value as the struct expression
-    /// with the claim's view as the topic.
+    /// The move with its topic cloned from a claim.
     pub fn new(actor: PersonId, target: PersonId, act: Act, tone: Tone, topic: Option<&Claim>) -> Move {
-        Move { actor, target, act, tone, topic: topic.map(|c| *c.view()) }
+        Move { actor, target, act, tone, topic: topic.cloned() }
     }
 
-    /// The topic as a claim (`None` for none).
-    pub fn claim(&self) -> Option<Claim> {
-        self.topic.as_ref().map(Claim::from_frame)
+    /// The topic (`None` for none).
+    pub fn claim(&self) -> Option<&Claim> {
+        self.topic.as_ref()
     }
 }
 
@@ -124,7 +122,7 @@ impl Circle {
                 .u8(mv.act as u8)
                 .u8(mv.tone as u8)
                 .u8(mv.topic.is_some() as u8);
-            if let Some(topic) = mv.topic {
+            if let Some(topic) = &mv.topic {
                 topic.hash_into(h);
             }
         }

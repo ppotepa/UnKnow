@@ -27,7 +27,7 @@ pub struct Speaker {
 pub struct Utterance {
     pub act: Act,
     pub tone: Tone,
-    pub claim: Option<Frame>,
+    pub claim: Option<Claim>,
     pub evidence: Option<Evidence>,
     pub source: Option<PersonId>,
     pub confidence: Unit,
@@ -427,8 +427,8 @@ fn dress(mut ss: Vec<String>, b: (bool, bool), tone: Tone, (l, tense): (usize, b
 pub fn say(frame: &Utterance, speaker: &Speaker, listener: PersonId, today: u32, names: &dyn Names, seed: u64) -> String {
     let (lv, tense) = level(speaker);
     let cx = Cx { f: frame, sp: speaker, li: listener, today, n: names, seed, lv, front: true };
-    let b = match frame.claim {
-        Some(c) => cx.claim_line(&c),
+    let b = match &frame.claim {
+        Some(c) => cx.claim_line(face(c)),
         None => Built { ss: cx.plain_line(), opened: false, closed: false },
     };
     dress(b.ss, (b.opened, b.closed), frame.tone, (lv, tense))
@@ -565,14 +565,14 @@ pub fn heed(h: &Heed, speaker: PersonId, names: &dyn Names, seed: u64) -> String
 
 /// One entry of a notice board, as facts. `notice` words it. The board speaks
 /// to nobody in particular: every person is named, none is "I" or "you".
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Notice {
     /// The town's trouble: a boar ruining the fields by a place, since a day.
     Trouble { place: PlaceId, since: u32 },
     /// A frame the board states as fact: a deed or an incident.
-    Fact(Frame),
+    Fact(Claim),
     /// A frame the town's talk holds strongly, given as talk.
-    Talk(Frame),
+    Talk(Claim),
     /// Two people quarrelled on a day.
     Quarrel { a: PersonId, b: PersonId, day: u32 },
     /// The price of one of an item at a place moved between yesterday and today.
@@ -588,35 +588,35 @@ pub enum Notice {
 }
 
 impl Notice {
-    /// `Notice::Fact` of a claim's view.
+    /// `Notice::Fact` of a claim.
     pub fn fact(c: &Claim) -> Notice {
-        Notice::Fact(*face(c))
+        Notice::Fact(c.clone())
     }
 
-    /// `Notice::Talk` of a claim's view.
+    /// `Notice::Talk` of a claim.
     pub fn talk(c: &Claim) -> Notice {
-        Notice::Talk(*face(c))
+        Notice::Talk(c.clone())
     }
 
     /// The claim of a `Fact` or a `Talk`; none for the other kinds.
-    pub fn claim(&self) -> Option<Claim> {
+    pub fn claim(&self) -> Option<&Claim> {
         match self {
-            Notice::Fact(f) | Notice::Talk(f) => Some(Claim::from_frame(f)),
+            Notice::Fact(c) | Notice::Talk(c) => Some(c),
             _ => None,
         }
     }
 }
 
 impl Utterance {
-    /// This utterance about a claim (its view is stored).
+    /// This utterance about a claim.
     pub fn with_claim(mut self, c: &Claim) -> Utterance {
-        self.claim = Some(*face(c));
+        self.claim = Some(c.clone());
         self
     }
 
     /// The claim this utterance is about, if any.
-    pub fn claim_of(&self) -> Option<Claim> {
-        self.claim.as_ref().map(Claim::from_frame)
+    pub fn claim_of(&self) -> Option<&Claim> {
+        self.claim.as_ref()
     }
 }
 
@@ -629,46 +629,42 @@ pub fn notice(n: &Notice, today: u32, names: &dyn Names, seed: u64) -> String {
     let sp = Speaker { id: BOARD, wits: 5, warmth: 5, tension: Tension::default() };
     let cx = Cx { f: &frame, sp: &sp, li: PersonId(u32::MAX), today, n: names, seed, lv: 1, front: true };
     let k = draw_below(seed, stream::VOICE, 0x4E4F_5449, 0, today as u64, 2);
-    let line = match *n {
-        Notice::Trouble { place, since } => {
+    let line = match n {
+        &Notice::Trouble { place, since } => {
             let when = cx.when(since);
             [format!("A boar is ruining the fields by {}. It was first seen {when}", names.place(place)),
              format!("Beware: a boar is loose in the fields by {}, first seen {when}", names.place(place))][k as usize].clone()
         }
-        Notice::Fact(c) => cx.clause(&c, false, false),
-        Notice::Talk(c) => format!("{}: {}", ["It is said", "Talk in the town has it"][k as usize], cx.clause(&c, false, false)),
-        Notice::Quarrel { a, b, day } => format!("{} and {} quarrelled {}", names.person(a), names.person(b), cx.when(day)),
-        Notice::Price { item, place, before, now } => {
+        Notice::Fact(c) => cx.clause(face(c), false, false),
+        Notice::Talk(c) => format!("{}: {}", ["It is said", "Talk in the town has it"][k as usize], cx.clause(face(c), false, false)),
+        &Notice::Quarrel { a, b, day } => format!("{} and {} quarrelled {}", names.person(a), names.person(b), cx.when(day)),
+        &Notice::Price { item, place, before, now } => {
             let (way, article) = (if now > before { "up" } else { "down" }, if item.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" });
             format!("{article} {item} costs {} at {}, {way} from {}", coins(now), names.place(place), num(before))
         }
-        Notice::Stores { days } => match days {
+        &Notice::Stores { days } => match days {
             0 => "The common stores are empty".to_string(),
             1 => "The common stores hold food for one more day".to_string(),
             d => format!("The common stores hold food for about {} days", num(d as u32)),
         },
-        Notice::Hours { place, open, close } => format!("{} is open from {open}:00 to {close}:00", names.place(place)),
-        Notice::Quiet { day } => format!("Nothing out of the ordinary was reported {}", cx.when(day)),
-        Notice::Folk { count } => format!("{} people live in the town", num(count as u32)),
+        &Notice::Hours { place, open, close } => format!("{} is open from {open}:00 to {close}:00", names.place(place)),
+        &Notice::Quiet { day } => format!("Nothing out of the ordinary was reported {}", cx.when(day)),
+        &Notice::Folk { count } => format!("{} people live in the town", num(count as u32)),
     };
     format!("{}.", cap(split(&line).0))
 }
 
-/// A frame said plainly by nobody in particular, as one sentence: "Someone
+/// A claim said plainly by nobody in particular, as one sentence: "Someone
 /// was attacked outside the town, not long ago." Every mode and every level
 /// of detail; a question ends in a question mark.
-pub fn plain(f: &Frame, today: u32, names: &dyn Names) -> String {
-    let frame = Utterance { act: Act::Tell, tone: Tone::Plain, claim: Some(*f), evidence: None, source: None, confidence: Unit::ONE, about: None };
+pub fn plain(c: &Claim, today: u32, names: &dyn Names) -> String {
+    let f = face(c);
+    let frame = Utterance { act: Act::Tell, tone: Tone::Plain, claim: Some(c.clone()), evidence: None, source: None, confidence: Unit::ONE, about: None };
     let sp = Speaker { id: BOARD, wits: 5, warmth: 5, tension: Tension::default() };
     let cx = Cx { f: &frame, sp: &sp, li: PersonId(u32::MAX), today, n: names, seed: 0, lv: 1, front: false };
     let line = cx.sentence(f, false, false);
     let (core, mark) = split(&line);
     format!("{}{mark}", cap(core))
-}
-
-/// `plain` of a claim, through its view.
-pub fn plain_claim(c: &Claim, today: u32, names: &dyn Names) -> String {
-    plain(face(c), today, names)
 }
 
 #[cfg(test)]
@@ -916,15 +912,15 @@ mod tests {
     fn the_board_names_everyone_and_ends_each_line() {
         let hunt = deed(Verb::Kill, PersonId(1), Ref::Beast(beast::BOAR), Stuff::None, PlaceId(2), 9);
         let all = [
-            Notice::Trouble { place: PlaceId(2), since: 7 },
+            &Notice::Trouble { place: PlaceId(2), since: 7 },
             Notice::Fact(hunt),
             Notice::Talk(did(2, Some(3))),
-            Notice::Quarrel { a: PersonId(4), b: PersonId(5), day: 9 },
-            Notice::Price { item: "loaf of bread", place: PlaceId(3), before: 2, now: 3 },
-            Notice::Stores { days: 4 },
-            Notice::Hours { place: PlaceId(3), open: 9, close: 17 },
-            Notice::Quiet { day: 9 },
-            Notice::Folk { count: 16 },
+            &Notice::Quarrel { a: PersonId(4), b: PersonId(5), day: 9 },
+            &Notice::Price { item: "loaf of bread", place: PlaceId(3), before: 2, now: 3 },
+            &Notice::Stores { days: 4 },
+            &Notice::Hours { place: PlaceId(3), open: 9, close: 17 },
+            &Notice::Quiet { day: 9 },
+            &Notice::Folk { count: 16 },
         ];
         for (i, n) in all.iter().enumerate() {
             let line = notice(n, 10, &N, i as u64);

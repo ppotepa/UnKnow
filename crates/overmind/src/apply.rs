@@ -161,7 +161,7 @@ fn conflicts_with_deal(op: &Op, deal: Deal) -> bool {
 fn may_state(minds: &Minds, s: &Situation, from: PersonId, claim: &Claim) -> bool {
     let v = claim.view();
     let own_feeling = v.is_feeling() && v.doer() == Some(from);
-    let said = from == s.mv.actor && s.mv.topic.is_some_and(|t| claim_of(&t) == *claim || minds.fits(&t, v));
+    let said = from == s.mv.actor && s.mv.topic.as_ref().is_some_and(|t| t == claim || minds.fits(t.view(), v));
     minds.held(from, claim).is_some() || own_feeling || said
 }
 

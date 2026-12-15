@@ -31,7 +31,7 @@ impl Situation {
         t.push(format!("move:{}", act_word(mv.act)));
         t.push(format!("tone:{} levers:{}", tone, levers));
         t.push(format!("from:{} to:{}", name(mv.actor), name(mv.target)));
-        t.push(mv.topic.map_or("topic:-".to_string(), |c| format!("topic:{}", claim(&c))));
+        t.push(mv.topic.as_ref().map_or("topic:-".to_string(), |c| format!("topic:{}", claim(c.view()))));
         t.push(heard.map_or("heard:-".to_string(), |c| format!("heard:{}", claim(&c))));
         t.push(format!("honest:{} outcome:{}", reading.honest as u8, format!("{outcome:?}").to_lowercase()));
         t.push(about.map_or("about:-".to_string(), |(p, r)| format!("about({}):{}", name(p), rel(&r))));
@@ -133,7 +133,7 @@ pub(crate) fn record_phase_as(s: &Situation, n: &dyn Names, ops: &[Op], phase: R
     let frame = |f| raw_frame_as(f, legacy);
     let tag = if legacy { "P1" } else { "P2" };
     use std::fmt::Write as _;
-    let _ = write!(out, "{tag}|phase={phase_key}|me={}|actor={}|target={}|act={}|tone={}|topic={}|warmth={}|tension={},{},{}|toward={}|met={}|honest={}|levers={},{}|specificity={}|heard_by={}|outcome={}|about=", s.me.0, s.mv.actor.0, s.mv.target.0, s.mv.act as u8, s.mv.tone as u8, frame(s.mv.topic), t.warmth.0, tension.anxiety.0, tension.irritability.0, tension.suspicion.0, rel(s.toward), s.met as u8, s.reading.honest as u8, s.reading.levers[0].map_or(-1i16, |l| l as i16), s.reading.levers[1].map_or(-1i16, |l| l as i16), s.reading.specificity, s.reading.heard_by, s.outcome as u8);
+    let _ = write!(out, "{tag}|phase={phase_key}|me={}|actor={}|target={}|act={}|tone={}|topic={}|warmth={}|tension={},{},{}|toward={}|met={}|honest={}|levers={},{}|specificity={}|heard_by={}|outcome={}|about=", s.me.0, s.mv.actor.0, s.mv.target.0, s.mv.act as u8, s.mv.tone as u8, frame(s.mv.topic.as_ref().map(|c| *c.view())), t.warmth.0, tension.anxiety.0, tension.irritability.0, tension.suspicion.0, rel(s.toward), s.met as u8, s.reading.honest as u8, s.reading.levers[0].map_or(-1i16, |l| l as i16), s.reading.levers[1].map_or(-1i16, |l| l as i16), s.reading.specificity, s.reading.heard_by, s.outcome as u8);
     match s.about { Some((p, r)) => { let _ = write!(out, "{},{}", p.0, rel(r)); }, None => out.push('-') }
     let _ = write!(out, "|bears=");
     for (i, b) in s.bears.iter().enumerate() {

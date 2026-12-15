@@ -293,7 +293,7 @@ fn two_different_strangers_have_different_labels_everywhere() {
     let claim = world::Frame::new(world::Verb::Attack).agent(world::Ref::Person(a)).patient(world::Ref::Person(b));
     let belief = Belief { claim, confidence: Unit::from_percent(80), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now(), worn: 0 };
     g.soc.minds.learn(g.player, belief);
-    let sentence = phrase::plain(&claim, 0, &g.mind_names()).to_lowercase();
+    let sentence = phrase::plain(&know::claim::Claim::from_frame(&claim), 0, &g.mind_names()).to_lowercase();
     assert!(sentence.contains(&la) && sentence.contains(&lb), "{sentence} / {la} / {lb}");
     let heads: Vec<String> = g.people_entries(560).iter().map(|e| e.lines[0].0.to_lowercase()).collect();
     assert!(heads.contains(&la.to_lowercase()) && heads.contains(&lb.to_lowercase()), "{heads:?}");

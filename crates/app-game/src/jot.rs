@@ -247,7 +247,7 @@ impl Game {
         if !self.journal.on {
             return;
         }
-        let mv = ex.mv;
+        let mv = &ex.mv;
         let n = |p: PersonId| self.journal.name(p);
         let topic_claim = mv.claim();
         let topic = topic_claim.as_ref().map_or("-".to_string(), |c| self.said_claim(c));
@@ -290,7 +290,7 @@ impl Game {
                     Some(c) if reads::feeling_of(&c, mv.target) => (None, reads::done_to(&c)),
                     other => (other, None),
                 };
-                self.words_claim(mv.actor, mv.target, mv.act, mv.tone, claim.as_ref(), about)
+                self.words_claim(mv.actor, mv.target, mv.act, mv.tone, claim, about)
             }
         };
         crate::journal::quoted(&words)

@@ -146,10 +146,10 @@ impl Life {
                     ranking = 0;
                 }
                 let already_told = |claim: &Claim| self.conversations.active[index].circle.turns()
-                    .iter().any(|turn| turn.actor == who && turn.topic == Some(*claim.view()));
+                    .iter().any(|turn| turn.actor == who && turn.topic.as_ref() == Some(claim));
                 if let Some(claim) = claim.filter(|claim| !already_told(claim)
                     && !self.keeps_for_own_claim(who, PersonId(u32::MAX), claim, cx)) {
-                    if next.is_none_or(|(priority, _)| priority < ranking) {
+                    if next.as_ref().is_none_or(|(priority, _)| *priority < ranking) {
                         next = Some((ranking, Move::new(
                             who, speech.actor, if ranking == 0 { Act::Tell } else { Act::Confirm },
                             Tone::Plain, Some(&claim),
@@ -332,11 +332,11 @@ impl Conversations {
                 .u64(conversation.next_turn.0)
                 .u8(u8::from(conversation.changed_topic));
             conversation.circle.hash_into(hash);
-            if let Some(speech) = conversation.pending {
+            if let Some(speech) = &conversation.pending {
                 hash.u8(1).u32(speech.actor.0).u32(speech.target.0)
                     .u8(speech.act as u8).u8(speech.tone as u8);
                 hash.u8(u8::from(speech.topic.is_some()));
-                if let Some(frame) = speech.topic { frame.hash_into(hash); }
+                if let Some(claim) = &speech.topic { claim.hash_into(hash); }
             } else {
                 hash.u8(0);
             }
