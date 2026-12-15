@@ -12,6 +12,9 @@
 
 use crate::game::Game;
 use crate::known::How;
+use crate::{claims, reads};
+use know::claim::Claim;
+use overmind::claim_of;
 use kernel::rng::stream;
 use kernel::{draw, draw_below, EventId, GameTime, PersonId, Unit};
 use present::canvas::Canvas;
@@ -21,7 +24,7 @@ use talk::{Act, Tone};
 use town::organic::{HeardSpeech, PerceivedAddress, PerceivedSpeaker, SpeechEmission, SpeechId, SpeechMode, SpeechTarget};
 use town::speech::Volume;
 use town::{Report, What};
-use world::{Attribute, Belief, Evidence, Frame, Skill, Verb};
+use world::{Attribute, Evidence, Frame, Skill, Verb};
 
 /// Frames a talk bubble stays up: four seconds.
 pub const SHOW: u64 = 240;
@@ -211,7 +214,12 @@ impl Hearing {
 
     /// How the player came by a belief, if by overhearing: from whom, when known.
     pub fn of(&self, claim: &Frame) -> Option<Option<PersonId>> {
-        self.heard.iter().rev().find(|o| o.claim.covers(claim)).map(|o| o.from)
+        self.of_claim(&claim_of(claim))
+    }
+
+    /// `of`, on a claim: what was overheard is read newest first, and the first that covers it counts.
+    pub fn of_claim(&self, claim: &Claim) -> Option<Option<PersonId>> {
+        self.heard.iter().rev().find(|o| o.claim.covers(claim.view())).map(|o| o.from)
     }
 }
 
@@ -340,10 +348,15 @@ impl Game {
     /// What the speaker says when telling `claim` to `to`: a sentence by the
     /// speaker's own manner, firmer for a warning.
     pub(crate) fn tell_words(&self, from: PersonId, to: PersonId, claim: Frame, mark: u32) -> String {
+        self.tell_words_claim(from, to, &claim_of(&claim), mark)
+    }
+
+    /// `tell_words`, on a claim.
+    pub(crate) fn tell_words_claim(&self, from: PersonId, to: PersonId, claim: &Claim, mark: u32) -> String {
         let sheet = self.soc.people[from.index()].sheet;
-        let held = self.soc.minds.holds(from, &claim);
-        let tone = if loudness(&claim) > 0 { Tone::Firm } else { Tone::Plain };
-        let said = phrase::Utterance { act: Act::Tell, tone, claim: Some(claim), evidence: held.map(|b| b.evidence).or(Some(Evidence::Told)), source: None, confidence: held.map_or(Unit::from_percent(80), |b| b.confidence), about: None };
+        let held = self.soc.minds.held(from, claim);
+        let tone = if reads::loudness(claim) > 0 { Tone::Firm } else { Tone::Plain };
+        let said = phrase::Utterance { act: Act::Tell, tone, claim: None, evidence: held.as_ref().map(|h| h.evidence).or(Some(Evidence::Told)), source: None, confidence: held.as_ref().map_or(Unit::from_percent(80), |h| h.confidence), about: None }.with_claim(claim);
         let tension = if from == self.player { self.player_tension } else { self.sim.tension(from) };
         let sp = phrase::Speaker { id: from, wits: sheet.attribute(Attribute::Wits), warmth: sheet.attribute(Attribute::Warmth), tension };
         let seed = draw(self.sim.world().params.seed, stream::VOICE, from.0 as u64, mark as u64, self.sim.now().0);
@@ -355,15 +368,14 @@ impl Game {
     pub(crate) fn speak_town(&mut self, reports: &[Report]) -> Vec<Spoken> {
         let mut out = Vec::new();
         for r in reports {
-            if let What::Told { from, to, claim, .. }
-                | What::GroupTold { from, to, claim, private: false, primary: true, .. } = &r.what
-            {
-                let words = self.tell_words(*from, *to, *claim, r.mark);
+            if let What::Told { from, to, .. } | What::GroupTold { from, to, private: false, primary: true, .. } = &r.what {
+                let claim = r.claim().expect("a telling carries a claim");
+                let words = self.tell_words_claim(*from, *to, &claim, r.mark);
                 if self.journal.on {
-                    self.journal.spoken.push((*from, *to, *claim, words.clone()));
+                    self.journal.spoken.push((*from, *to, *claim.view(), words.clone()));
                 }
                 if *from != self.player {
-                    out.push((r.mark, *from, *to, *claim, words));
+                    out.push((r.mark, *from, *to, *claim.view(), words));
                 }
             }
         }
@@ -508,35 +520,35 @@ impl Game {
         if band <= t.caught {
             return;
         }
-        let (speaker, other, claim, mark, event, began) = (t.speaker, t.other, t.claim, t.mark, t.event, t.began);
+        let (speaker, other, told, mark, event, began) = (t.speaker, t.other, t.claim, t.mark, t.event, t.began);
         self.hearing.talks[i].caught = band;
         if band < Band::Middle {
             if band == Band::Far {
-                self.note_catch(began, crate::lines::Source::TooFar, speaker, String::new(), None);
+                self.note_catch_claim(began, crate::lines::Source::TooFar, speaker, String::new(), None);
             }
             return;
         }
+        // The talk's frame becomes a claim once, here; what the mind lowers is the frame's, wrapped.
         let now = self.sim.now();
         let seed = self.sim.world().params.seed;
-        let frame = if band == Band::Near {
-            claim
+        let claim = if band == Band::Near {
+            claim_of(&told)
         } else {
             let steps = 1 + draw_below(seed, stream::TALK, self.player.0 as u64, mark as u64, 0x4845_4152, 2);
             let d = know::Draw { seed, who: self.player, salt: mark as u64 };
-            self.soc.minds.lower(&claim, steps, d, now.day() as u32)
+            claim_of(&self.soc.minds.lower(&told, steps, d, now.day() as u32))
         };
-        self.hear_spoken_claim(&frame, speaker, other, How::Overheard, false);
+        self.hear_spoken_of(&claim, speaker, other, How::Overheard, false);
         let words = self.shown(&self.hearing.talks[i], band);
-        self.note_catch(began, crate::lines::Source::Heard, speaker, words, Some(frame));
-        if self.soc.minds.holds(self.player, &frame).is_some() {
+        self.note_catch_claim(began, crate::lines::Source::Heard, speaker, words, Some(&claim));
+        if self.soc.minds.held(self.player, &claim).is_some() {
             return;
         }
-        let belief = Belief { claim: frame, confidence: Unit::from_percent(60), evidence: Evidence::Hearsay, teller: None, via: None, hops: 1, acquired: now, worn: 0 };
-        self.soc.minds.absorb(self.player, belief);
+        self.soc.minds.absorb_held(self.player, claims::learned(&claim, 60, Evidence::Hearsay, 1, now));
         let from = self.known.get(speaker).filter(|a| a.face.is_some()).map(|_| speaker);
-        self.hearing.heard.push(Overheard { claim: frame, from, mark });
+        self.hearing.heard.push(Overheard { claim: *claim.view(), from, mark });
         let how = format!("overheard:{}{}", if band == Band::Near { "near" } else { "middle" }, from.map_or(String::new(), |p| format!(" from:{}", self.journal.name(p))));
-        self.jot_learnt(self.player, &frame, &how, &[event]);
+        self.jot_learnt_claim(self.player, &claim, &how, &[event]);
     }
 }
 
@@ -1021,5 +1033,164 @@ mod speech_tests {
         assert!(!names_in(w, 16, &format!("{n} is late.")).contains(&p), "an opening word needs a comma");
         assert!(!names_in(w, 16, &format!("ask {} about it.", n.to_lowercase())).contains(&p));
         assert!(names_in(w, 16, "The well is low.").is_empty());
+    }
+}
+
+#[cfg(test)]
+mod claim_tests {
+    use super::*;
+    use crate::journal::Journal;
+    use world::{Belief, Params, Pos, Ref, Thing, When};
+
+    fn noon(seed: u64) -> Game {
+        let mut g = Game::start(&Params { seed, size: 44, people: 16, scenario: world::Scenario::Town }, 32, Journal::on("test"));
+        g.sim.advance(6 * 3600);
+        g.prejot();
+        g
+    }
+
+    fn pair(g: &Game) -> (PersonId, PersonId) {
+        let out: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside.is_none()).collect();
+        for &a in &out {
+            for &b in &out {
+                if a != b && g.tile_of(a).steps_to(g.tile_of(b)) <= 3 {
+                    return (a, b);
+                }
+            }
+        }
+        panic!("nobody stands near anybody");
+    }
+
+    /// Deeds whole and blurred, feelings, a warning and a confidence.
+    fn set(a: PersonId, b: PersonId) -> Vec<Frame> {
+        let place = kernel::PlaceId(1);
+        let mut out = vec![
+            world::social::deed(Verb::Kill, a, Ref::Beast(world::beast::BOAR), Thing::None, place, 3),
+            world::social::deed(Verb::Attack, b, Ref::Person(a), Thing::None, place, 2),
+            world::social::deed(Verb::Give, a, Ref::Person(b), Thing::Item(world::items::Item::Meat as u8), place, 4),
+            world::social::deed(Verb::Steal, b, Ref::Person(a), Thing::Item(world::items::Item::Meat as u8), place, 4),
+            world::social::asks_feeling(a, b),
+            Frame::new(Verb::Feel).agent(Ref::Person(a)).patient(Ref::Person(b)),
+            Frame::new(Verb::Lie).agent(Ref::Person(b)).patient(Ref::Person(a)).on(When::Day(1)),
+        ];
+        let blurred: Vec<Frame> = out.iter().map(|f| Frame { place: world::Where::Unknown, time: When::Unknown, ..*f }).collect();
+        out.extend(blurred);
+        out
+    }
+
+    #[test]
+    fn tell_words_claim_equals_tell_words_over_the_set_and_three_seeds() {
+        for seed in 1..=3 {
+            let mut g = noon(seed);
+            let (a, b) = pair(&g);
+            for (i, f) in set(a, b).iter().enumerate() {
+                if i % 2 == 0 {
+                    let belief = Belief { claim: *f, confidence: Unit::from_percent(70), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now(), worn: 0 };
+                    g.soc.minds.learn(a, belief);
+                }
+                for mark in [0, 7, 31] {
+                    assert_eq!(g.tell_words(a, b, *f, mark), g.tell_words_claim(a, b, &claim_of(f), mark), "seed {seed} {f:?}");
+                    assert_eq!(loudness(f), reads::loudness(&claim_of(f)));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn of_claim_equals_of_over_a_set_with_blurred_claims() {
+        let mut g = noon(1);
+        let (a, b) = pair(&g);
+        let fs = set(a, b);
+        for (i, f) in fs.iter().enumerate().filter(|(i, _)| i % 3 != 2) {
+            g.hearing.heard.push(Overheard { claim: *f, from: (i % 2 == 0).then_some(a), mark: i as u32 });
+        }
+        for f in &fs {
+            assert_eq!(g.hearing.of(f), g.hearing.of_claim(&claim_of(f)));
+        }
+        assert!(fs.iter().any(|f| g.hearing.of(f).is_some()) && fs.iter().any(|f| g.hearing.of(f).is_none()));
+    }
+
+    impl Game {
+        /// `catch_up` as it was on frames: the oracle.
+        fn old_catch_up(&mut self, i: usize) {
+            let t = &self.hearing.talks[i];
+            let band = self.band(t);
+            if band <= t.caught {
+                return;
+            }
+            let (speaker, other, claim, mark, event, began) = (t.speaker, t.other, t.claim, t.mark, t.event, t.began);
+            self.hearing.talks[i].caught = band;
+            if band < Band::Middle {
+                if band == Band::Far {
+                    self.note_catch(began, crate::lines::Source::TooFar, speaker, String::new(), None);
+                }
+                return;
+            }
+            let now = self.sim.now();
+            let seed = self.sim.world().params.seed;
+            let frame = if band == Band::Near {
+                claim
+            } else {
+                let steps = 1 + draw_below(seed, stream::TALK, self.player.0 as u64, mark as u64, 0x4845_4152, 2);
+                let d = know::Draw { seed, who: self.player, salt: mark as u64 };
+                self.soc.minds.lower(&claim, steps, d, now.day() as u32)
+            };
+            self.hear_spoken_claim(&frame, speaker, other, How::Overheard, false);
+            let words = self.shown(&self.hearing.talks[i], band);
+            self.note_catch(began, crate::lines::Source::Heard, speaker, words, Some(frame));
+            if self.soc.minds.holds(self.player, &frame).is_some() {
+                return;
+            }
+            let belief = Belief { claim: frame, confidence: Unit::from_percent(60), evidence: Evidence::Hearsay, teller: None, via: None, hops: 1, acquired: now, worn: 0 };
+            self.soc.minds.absorb(self.player, belief);
+            let from = self.known.get(speaker).filter(|a| a.face.is_some()).map(|_| speaker);
+            self.hearing.heard.push(Overheard { claim: frame, from, mark });
+            let how = format!("overheard:{}{}", if band == Band::Near { "near" } else { "middle" }, from.map_or(String::new(), |p| format!(" from:{}", self.journal.name(p))));
+            self.jot_learnt(self.player, &frame, &how, &[event]);
+        }
+    }
+
+    /// After the same scripted talks, heard from every distance, the hearing, its hash, the
+    /// mind, the chat's lines and the chronicle are what the frame form made.
+    #[test]
+    fn catch_up_leaves_what_the_frame_form_left() {
+        let mut bands = [0u32; 4];
+        for seed in 1..=3 {
+            let (mut old, mut new) = (noon(seed), noon(seed));
+            let (a, b) = pair(&old);
+            let fs = set(a, b);
+            let at = old.tile_of(a);
+            for (k, f) in fs.iter().enumerate() {
+                // Walk the player out from the speaker, one tile at a time, as the player approaches.
+                for dx in [14, 9, 6, 3, 1] {
+                    for g in [&mut old, &mut new] {
+                        let p = Pos::new(at.x + dx, at.y);
+                        (g.x, g.y) = (p.x * g.tile + g.tile / 2, p.y * g.tile + g.tile * 3 / 4);
+                        if dx == 14 {
+                            let (began, mark) = (g.sim.now(), 100 + k as u32);
+                            let sentence = g.tell_words(a, b, *f, mark);
+                            g.hearing.talks.push(Talk { speaker: a, other: b, claim: *f, sentence, born: 0, until: 1 << 40, began, mark, event: None, caught: Band::Out });
+                        }
+                    }
+                    let i = old.hearing.talks.len() - 1;
+                    bands[old.band(&old.hearing.talks[i]) as usize] += 1;
+                    old.old_catch_up(i);
+                    new.catch_up(i);
+                    assert_eq!(old.hearing.talks[i].caught, new.hearing.talks[i].caught);
+                }
+            }
+            let hash = |g: &Game| {
+                let mut h = kernel::Hash64::new();
+                g.hearing.hash_into(&mut h);
+                h.finish()
+            };
+            assert_eq!(hash(&old), hash(&new), "seed {seed}");
+            assert_eq!(old.hearing.heard, new.hearing.heard);
+            assert_eq!(old.soc.minds.beliefs(old.player), new.soc.minds.beliefs(new.player));
+            assert_eq!(old.lines.today().len(), new.lines.today().len());
+            assert_eq!(old.journal.lines_from(0), new.journal.lines_from(0));
+            assert!(!old.hearing.heard.is_empty());
+        }
+        assert!(bands[Band::Near as usize] > 0 && bands[Band::Middle as usize] > 0, "{bands:?}");
     }
 }

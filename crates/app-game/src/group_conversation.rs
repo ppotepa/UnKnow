@@ -68,13 +68,14 @@ impl Game {
     pub(crate) fn observe_group_reports(&mut self, reports: &[town::Report]) {
         if !self.observing { return; }
         for report in reports {
-            let What::GroupTold { id, from, to, claim, private, primary, .. } = &report.what else { continue };
+            let What::GroupTold { id, from, to, private, primary, .. } = &report.what else { continue };
             if *to != self.player { continue; }
-            let (id, from, to, claim, private, primary) = (*id, *from, *to, *claim, *private, *primary);
-            let text = self.words(from, to, Act::Tell, Tone::Plain, Some(claim), None);
+            let (id, from, to, private, primary) = (*id, *from, *to, *private, *primary);
+            let claim = report.claim().expect("a group telling carries a claim");
+            let text = self.words_claim(from, to, Act::Tell, Tone::Plain, Some(&claim), None);
             let label = self.mind_names().seen(from);
-            self.note_line(crate::lines::Thread::Group(id), crate::lines::Source::Heard, Some(from), text.clone(), Some(claim));
-            let line = GroupLine { id, from, to, claim, private, text: format!("{label}: {text}") };
+            self.note_line_claim(crate::lines::Thread::Group(id), crate::lines::Source::Heard, Some(from), text.clone(), Some(&claim));
+            let line = GroupLine { id, from, to, claim: *claim.view(), private, text: format!("{label}: {text}") };
             self.group_lines.push(line);
             if self.group_lines.len() > MAX_TRANSCRIPT {
                 self.group_lines.remove(0);
@@ -139,8 +140,8 @@ pub(crate) fn menu(game: &Game, conv: &Conversation) -> Vec<Item> {
         Stage::Topic => {
             let names = game.mind_names();
             let day = game.sim.now().day() as u32;
-            let mut rows: Vec<_> = game.soc.minds.beliefs(game.player).iter()
-                .map(|belief| Item { label: names.label(&belief.claim, day), pick: Pick::GroupClaim(belief.claim) })
+            let mut rows: Vec<_> = game.soc.minds.all_held(game.player).iter()
+                .map(|held| Item { label: names.label_claim(&held.claim, day), pick: Pick::GroupClaim(*held.claim.view()) })
                 .collect();
             if rows.is_empty() { rows.push(Item { label: "You know no claim to share".into(), pick: Pick::Nothing }); }
             rows
@@ -245,7 +246,9 @@ fn leave(game: &mut Game, id: u32) {
 fn share(game: &mut Game, id: u32, private: bool) {
     let Some(conv) = game.conv.as_ref() else { return };
     let (Some(target), Some(claim)) = (conv.group_target, conv.group_claim) else { return };
-    if !game.soc.minds.beliefs(game.player).iter().any(|belief| belief.claim == claim) {
+    let claim = overmind::claim_of(&claim);
+    // The belief must be the exact claim: one that only covers it does not count (13.5 loss 3).
+    if !game.soc.minds.all_held(game.player).iter().any(|held| held.claim == claim) {
         game.toast = Some(("You no longer know that claim.".into(), game.age + 180));
         return;
     }
@@ -261,7 +264,7 @@ fn share(game: &mut Game, id: u32, private: bool) {
         return;
     }
     let before = game.sim.now();
-    let mv = Move { actor: game.player, target, act: Act::Tell, tone: Tone::Plain, topic: Some(claim) };
+    let mv = Move::new(game.player, target, Act::Tell, Tone::Plain, Some(&claim));
     game.life.set_group_player_earshot(game.near_player(game.player));
     let mut cx = Ctx { sim: &mut game.sim, soc: &mut game.soc, board: &mut game.board };
     let spoke = game.life.group_turn(id, mv, private, &mut cx);
@@ -270,9 +273,9 @@ fn share(game: &mut Game, id: u32, private: bool) {
     if spoke {
         let speaker = game.mind_names().seen(game.player);
         let recipient = game.mind_names().seen(target);
-        let sentence = game.words(game.player, target, Act::Tell, Tone::Plain, Some(claim), None);
+        let sentence = game.words_claim(game.player, target, Act::Tell, Tone::Plain, Some(&claim), None);
         // The player's own turn is a line of the group's thread in the chat.
-        game.note_line(crate::lines::Thread::Group(id), crate::lines::Source::Said, Some(game.player), sentence.clone(), Some(claim));
+        game.note_line_claim(crate::lines::Thread::Group(id), crate::lines::Source::Said, Some(game.player), sentence.clone(), Some(&claim));
         let transcript = game.transcript(id);
         if let Some(conv) = game.conv.as_mut() {
             conv.said = format!("{speaker} to {recipient}: {sentence}");
@@ -367,5 +370,42 @@ mod tests {
         tap(&mut game, Key::Cancel);
         assert!(game.conv.is_none());
         assert!(!game.life.group_at(game.place_here(), false).unwrap().1.contains(&game.player));
+    }
+}
+
+#[cfg(test)]
+mod claim_tests {
+    use super::*;
+    use kernel::Unit;
+    use world::{Belief, Evidence, Params, Where};
+
+    /// A claim that only a covering belief holds is refused; the exact claim is not (13.5 loss 3).
+    #[test]
+    fn share_refuses_a_claim_that_only_a_covering_belief_holds() {
+        let mut game = Game::start(&Params { seed: 122, size: 44, people: 16, ..Params::default() }, 32, crate::journal::Journal::off());
+        game.life.enable_group_conversations();
+        game.catch_up_town(6 * 3600 + 70 * 60);
+        game.place_player("board");
+        let (id, members) = game.group_conversation_here().expect("a group in earshot at the board");
+        let whole = game.hunt_claim();
+        let part = world::Frame { place: Where::Unknown, ..whole };
+        assert!(whole.covers(&part) && whole != part);
+        game.soc.minds.learn(game.player, Belief { claim: whole, confidence: Unit::ONE, evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: game.sim.now(), worn: 0 });
+        assert!(game.soc.minds.holds(game.player, &part).is_some(), "the mind holds the part by covering");
+        game.begin_group_conversation(id);
+        let target = members.into_iter().find(|&p| p != game.player).unwrap();
+        let refusal = "You no longer know that claim.";
+        let set = |game: &mut Game, claim| {
+            let conv = game.conv.as_mut().expect("the group is open");
+            conv.group_target = Some(target);
+            conv.group_claim = Some(claim);
+            game.toast = None;
+        };
+        set(&mut game, part);
+        share(&mut game, id, false);
+        assert_eq!(game.toast.as_ref().map(|t| t.0.as_str()), Some(refusal));
+        set(&mut game, whole);
+        share(&mut game, id, false);
+        assert_ne!(game.toast.as_ref().map(|t| t.0.as_str()), Some(refusal));
     }
 }

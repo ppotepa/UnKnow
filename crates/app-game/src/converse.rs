@@ -9,8 +9,9 @@ use overmind::{Deal, Moment, Op, Policy, Rules, Situation};
 use world::items::Item as Thing;
 use platform::Key;
 use talk::{Act, Move, Talk, Tone};
-use world::social::asks_feeling;
-use world::{About, Attribute, Feeling, Frame, Tension, World};
+use crate::{claims, reads};
+use know::claim::Claim;
+use world::{Attribute, Feeling, Frame, Tension, World};
 
 /// Where the composer stands.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -210,8 +211,13 @@ impl Names<'_> {
     /// A frame in a few words, for a menu row: the plain sentence with short
     /// names and no closing mark.
     pub fn label(&self, c: &Frame, today: u32) -> String {
+        self.label_claim(&overmind::claim_of(c), today)
+    }
+
+    /// `label`, on a claim.
+    pub fn label_claim(&self, c: &Claim, today: u32) -> String {
         let short = Names { style: Style::Menu, ..*self };
-        let line = phrase::plain(c, today, &short);
+        let line = phrase::plain_claim(c, today, &short);
         line.trim_end_matches(['.', '?']).to_string()
     }
 }
@@ -306,9 +312,14 @@ impl Game {
 
     /// The player makes a move in the open talk. False when the talk does not admit it.
     pub fn make_move(&mut self, act: Act, tone: Tone, topic: Option<Frame>) -> bool {
+        self.make_move_claim(act, tone, topic.as_ref().map(overmind::claim_of).as_ref())
+    }
+
+    /// `make_move`, the topic a claim.
+    pub fn make_move_claim(&mut self, act: Act, tone: Tone, topic: Option<&Claim>) -> bool {
         let Some(who) = self.conv.as_ref().map(|c| c.who) else { return false };
         let near = self.near_player(who);
-        self.exchange_with(Move { actor: self.player, target: who, act, tone, topic }, &near, None)
+        self.exchange_with(Move::new(self.player, who, act, tone, topic), &near, None)
     }
 
     /// The player puts a bargain to the keeper of the open trade.
@@ -317,7 +328,7 @@ impl Game {
         let near = self.near_player(who);
         let meat = |g: &Game| g.soc.goods[g.player.index()].count(Thing::Meat);
         let before = meat(self);
-        let made = self.exchange_with(Move { actor: self.player, target: who, act: Act::Offer, tone, topic: None }, &near, Some(deal));
+        let made = self.exchange_with(Move::new(self.player, who, Act::Offer, tone, None), &near, Some(deal));
         if deal.seller == self.player && meat(self) < before {
             self.sold_meat(who);
         }
@@ -369,16 +380,18 @@ impl Game {
             None if mv.act == Act::Greet => String::new(),
             None => self.player_line(&mv),
         };
-        conv.line = match (ex.reply(), deal) {
-            (Some((act, tone, _)), Some(d)) => self.trade_words(mv.target, act, tone, &d),
-            (Some((act, tone, claim)), None) => self.words(mv.target, mv.actor, act, tone, claim, about_of(&mv)),
+        let reply = ex.reply_claim();
+        conv.line = match (&reply, deal) {
+            (Some((act, tone, _)), Some(d)) => self.trade_words(mv.target, *act, *tone, &d),
+            (Some((act, tone, claim)), None) => self.words_claim(mv.target, mv.actor, *act, *tone, claim.as_ref(), about_of(&mv)),
             (None, _) => "...".to_string(),
         };
-        if let (None, Some((act, _, claim))) = (deal, ex.reply()) {
+        if let (None, Some((act, _, claim))) = (deal, &reply) {
+            let act = *act;
             let how = crate::known::How::Told(mv.target);
             if let Some(claim) = claim {
-                self.hear_spoken_claim(&claim, mv.target, mv.actor, how, act == Act::Introduce);
-                let source = self.soc.minds.holds(mv.target, &claim).and_then(|b| b.teller);
+                self.hear_spoken_of(claim, mv.target, mv.actor, how, act == Act::Introduce);
+                let source = self.soc.minds.held(mv.target, claim).and_then(|h| h.teller);
                 if let Some(source) = source.filter(|&p| p != mv.target) {
                     self.hear_name(source, how, false);
                 }
@@ -392,10 +405,10 @@ impl Game {
         }
         let who = mv.target;
         if let Some(said) = conv.said.strip_prefix("You: ").filter(|s| !s.is_empty()) {
-            self.note_line(crate::lines::Thread::Person(who), crate::lines::Source::Said, Some(self.player), said.to_string(), mv.topic);
+            self.note_line_claim(crate::lines::Thread::Person(who), crate::lines::Source::Said, Some(self.player), said.to_string(), mv.claim().as_ref());
         }
-        self.note_line(crate::lines::Thread::Person(who), crate::lines::Source::Heard, Some(who), conv.line.clone(), ex.reply().and_then(|r| r.2));
-        conv.reply = ex.reply().map(|r| r.0);
+        self.note_line_claim(crate::lines::Thread::Person(who), crate::lines::Source::Heard, Some(who), conv.line.clone(), reply.as_ref().and_then(|r| r.2.as_ref()));
+        conv.reply = reply.as_ref().map(|r| r.0);
         conv.overheard = ex.heard.iter().map(|(p, _)| *p).collect();
         for &p in &conv.overheard {
             self.marks.retain(|m| m.0 != p);
@@ -431,24 +444,33 @@ impl Game {
 
     /// The player's move in words.
     fn player_line(&self, mv: &Move) -> String {
-        let (claim, about) = match mv.topic {
-            Some(c) if c.verb == world::Verb::Feel && c.doer() == Some(mv.target) => (None, c.done_to()),
+        let (claim, about) = match mv.claim() {
+            Some(c) if reads::feeling_of(&c, mv.target) => (None, reads::done_to(&c)),
             other => (other, None),
         };
-        format!("You: {}", self.words(mv.actor, mv.target, mv.act, mv.tone, claim, about))
+        format!("You: {}", self.words_claim(mv.actor, mv.target, mv.act, mv.tone, claim.as_ref(), about))
     }
 
     /// One line from `speaker` to `listener` through `phrase`.
     pub fn words(&self, speaker: PersonId, listener: PersonId, act: Act, tone: Tone, claim: Option<Frame>, about: Option<PersonId>) -> String {
-        let belief = claim.and_then(|c| self.soc.minds.holds(speaker, &c).copied());
-        let frame = phrase::Utterance {
+        self.words_claim(speaker, listener, act, tone, claim.as_ref().map(overmind::claim_of).as_ref(), about)
+    }
+
+    /// `words`, the claim a claim.
+    pub fn words_claim(&self, speaker: PersonId, listener: PersonId, act: Act, tone: Tone, claim: Option<&Claim>, about: Option<PersonId>) -> String {
+        let belief = claim.and_then(|c| self.soc.minds.held(speaker, c));
+        let said = phrase::Utterance {
             act,
             tone,
-            claim,
-            evidence: belief.map(|b| b.evidence),
-            source: belief.and_then(|b| b.teller),
-            confidence: belief.map_or(Unit::ONE, |b| b.confidence),
+            claim: None,
+            evidence: belief.as_ref().map(|h| h.evidence),
+            source: belief.as_ref().and_then(|h| h.teller),
+            confidence: belief.as_ref().map_or(Unit::ONE, |h| h.confidence),
             about: if claim.is_none() { about } else { None },
+        };
+        let frame = match claim {
+            Some(c) => said.with_claim(c),
+            None => said,
         };
         let sheet = self.soc.people[speaker.index()].sheet;
         let tension = if speaker == self.player { self.player_tension } else { self.sim.tension(speaker) };
@@ -480,7 +502,7 @@ impl Game {
     fn topics(&self, who: PersonId, act: Act) -> Vec<Item> {
         let names = self.mind_names();
         let today = self.sim.now().day() as u32;
-        let mine = self.soc.minds.beliefs(self.player);
+        let mine = self.soc.minds.all_held(self.player);
         let mut items = Vec::new();
         match act {
             Act::Ask | Act::Insist => {
@@ -490,22 +512,22 @@ impl Game {
                 }
                 for p in self.known_people() {
                     if p != who {
-                        let claim = asks_feeling(who, p);
-                        items.push(Item { label: format!("about {}", names.short(p)), pick: Pick::Topic(Some(claim)) });
+                        let claim = claims::asks_about(who, p);
+                        items.push(Item { label: format!("about {}", names.short(p)), pick: Pick::Topic(Some(*claim.view())) });
                     }
                 }
-                for b in mine.iter().filter(|b| !b.claim.is_feeling() && b.claim.verb != world::Verb::Owe) {
-                    items.push(Item { label: format!("is it true: {}", names.label(&b.claim, today)), pick: Pick::Topic(Some(b.claim)) });
+                for h in mine.iter().filter(|h| !reads::is_feeling(&h.claim) && !reads::owes(&h.claim)) {
+                    items.push(Item { label: format!("is it true: {}", names.label_claim(&h.claim, today)), pick: Pick::Topic(Some(*h.claim.view())) });
                 }
             }
             Act::Tell | Act::Gossip | Act::Warn => {
-                for b in mine {
-                    items.push(Item { label: names.label(&b.claim, today), pick: Pick::Topic(Some(b.claim)) });
+                for h in &mine {
+                    items.push(Item { label: names.label_claim(&h.claim, today), pick: Pick::Topic(Some(*h.claim.view())) });
                 }
                 // A claim of one's own kill can be made whether it is true or not.
-                let boast = self.hunt_claim();
-                if act == Act::Tell && self.soc.minds.holds(self.player, &boast).is_none() && self.sim.world().lair.is_some() {
-                    items.push(Item { label: "I killed the boar".to_string(), pick: Pick::Topic(Some(boast)) });
+                let boast = claims::boar_kill(self.player, self.hunt_place(), self.sim.now().day() as u32);
+                if act == Act::Tell && self.soc.minds.held(self.player, &boast).is_none() && self.sim.world().lair.is_some() {
+                    items.push(Item { label: "I killed the boar".to_string(), pick: Pick::Topic(Some(*boast.view())) });
                 }
                 if items.is_empty() {
                     items.push(Item { label: "(nothing yet)".to_string(), pick: Pick::Topic(None) });
@@ -522,8 +544,8 @@ impl Game {
             .map(PersonId)
             .filter(|&p| self.soc.minds.relation(self.player, p).familiarity > 0)
             .collect();
-        for b in self.soc.minds.beliefs(self.player) {
-            let named = [b.claim.doer(), b.claim.done_to()];
+        for h in self.soc.minds.all_held(self.player) {
+            let named = [reads::doer(&h.claim), reads::done_to(&h.claim)];
             out.extend(named.into_iter().flatten().filter(|p| *p != self.player && p.index() < self.sim.bodies().len()));
         }
         out.retain(|&p| self.known.named(p));
@@ -779,10 +801,229 @@ mod live_tests;
 
 /// The person a move asks about.
 fn about_of(mv: &Move) -> Option<PersonId> {
-    let c = mv.topic?;
-    if c.verb == world::Verb::Feel && c.doer() == Some(mv.target) {
-        c.done_to()
+    let c = mv.claim()?;
+    if reads::feeling_of(&c, mv.target) {
+        reads::done_to(&c)
     } else {
-        c.subject()
+        reads::subject(&c)
+    }
+}
+
+#[cfg(test)]
+mod claim_tests {
+    use super::*;
+    use crate::journal::Journal;
+    use world::social::{asks_feeling, deed, About};
+    use world::{Belief, Evidence, Params, Ref, Thing, Verb, When, Where};
+
+    fn noon(seed: u64) -> Game {
+        let mut g = Game::start(&Params { seed, size: 44, people: 16, scenario: world::Scenario::Town }, 32, Journal::on("test"));
+        g.sim.advance(6 * 3600);
+        g.prejot();
+        g
+    }
+
+    /// Deeds, feelings, a debt, a question and blurred parts of some.
+    fn set(a: PersonId, b: PersonId) -> Vec<Frame> {
+        let place = PlaceId(1);
+        let mut out = vec![
+            deed(Verb::Kill, a, Ref::Beast(world::beast::BOAR), Thing::None, place, 3),
+            deed(Verb::Give, a, Ref::Person(b), Thing::Item(world::items::Item::Meat as u8), place, 4),
+            deed(Verb::Attack, b, Ref::Person(a), Thing::None, place, 2),
+            asks_feeling(a, b),
+            Frame::new(Verb::Feel).agent(Ref::Person(a)).patient(Ref::Person(b)),
+            Frame::new(Verb::Feel).agent(Ref::Person(b)).patient(Ref::Person(a)),
+            Frame::new(Verb::Owe).agent(Ref::Person(b)).patient(Ref::Person(a)),
+        ];
+        let blurred: Vec<Frame> = out.iter().take(3).map(|f| Frame { place: Where::Unknown, time: When::Unknown, ..*f }).collect();
+        out.extend(blurred);
+        out
+    }
+
+    fn give(g: &mut Game, who: PersonId, f: Frame, percent: u8) {
+        let belief = Belief { claim: f, confidence: Unit::from_percent(percent), evidence: Evidence::Witnessed, teller: Some(PersonId(0)), via: None, hops: 1, acquired: g.sim.now(), worn: 0 };
+        g.soc.minds.learn(who, belief);
+    }
+
+    /// `topics` and `known_people` as they were on frames: the oracles.
+    fn old_topics(g: &Game, who: PersonId, act: Act) -> Vec<(String, Pick)> {
+        let names = g.mind_names();
+        let today = g.sim.now().day() as u32;
+        let mine = g.soc.minds.beliefs(g.player);
+        let mut items = Vec::new();
+        match act {
+            Act::Ask | Act::Insist => {
+                items.push(("what is new".to_string(), Pick::Topic(None)));
+                if act == Act::Ask {
+                    items.push(("who do people heed?".to_string(), Pick::Town));
+                }
+                for p in old_known_people(g) {
+                    if p != who {
+                        items.push((format!("about {}", names.short(p)), Pick::Topic(Some(world::social::asks_feeling(who, p)))));
+                    }
+                }
+                for b in mine.iter().filter(|b| !b.claim.is_feeling() && b.claim.verb != Verb::Owe) {
+                    items.push((format!("is it true: {}", names.label(&b.claim, today)), Pick::Topic(Some(b.claim))));
+                }
+            }
+            Act::Tell | Act::Gossip | Act::Warn => {
+                for b in mine {
+                    items.push((names.label(&b.claim, today), Pick::Topic(Some(b.claim))));
+                }
+                let boast = g.hunt_claim();
+                if act == Act::Tell && g.soc.minds.holds(g.player, &boast).is_none() && g.sim.world().lair.is_some() {
+                    items.push(("I killed the boar".to_string(), Pick::Topic(Some(boast))));
+                }
+                if items.is_empty() {
+                    items.push(("(nothing yet)".to_string(), Pick::Topic(None)));
+                }
+            }
+            _ => items.push(("-".to_string(), Pick::Topic(None))),
+        }
+        items
+    }
+
+    fn old_known_people(g: &Game) -> Vec<PersonId> {
+        let mut out: Vec<PersonId> = (0..g.sim.bodies().len() as u32).map(PersonId).filter(|&p| g.soc.minds.relation(g.player, p).familiarity > 0).collect();
+        for b in g.soc.minds.beliefs(g.player) {
+            let named = [b.claim.doer(), b.claim.done_to()];
+            out.extend(named.into_iter().flatten().filter(|p| *p != g.player && p.index() < g.sim.bodies().len()));
+        }
+        out.retain(|&p| g.known.named(p));
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    fn rows(items: Vec<Item>) -> Vec<(String, Pick)> {
+        items.into_iter().map(|i| (i.label, i.pick)).collect()
+    }
+
+    fn same_pick(a: Pick, b: Pick) -> bool {
+        match (a, b) {
+            (Pick::Topic(x), Pick::Topic(y)) => x == y,
+            (Pick::Town, Pick::Town) => true,
+            _ => false,
+        }
+    }
+
+    fn compare(a: &[(String, Pick)], b: &[(String, Pick)]) {
+        assert_eq!(a.len(), b.len());
+        for (x, y) in a.iter().zip(b) {
+            assert_eq!(x.0, y.0);
+            assert!(same_pick(x.1, y.1), "{}", x.0);
+        }
+    }
+
+    fn acts() -> [Act; 6] {
+        [Act::Ask, Act::Insist, Act::Tell, Act::Gossip, Act::Warn, Act::Greet]
+    }
+
+    /// A game whose player holds a spread of beliefs and has named some people.
+    fn stocked(seed: u64) -> (Game, PersonId, PersonId) {
+        let mut g = noon(seed);
+        let (a, b) = (PersonId(1), PersonId(2));
+        for (i, f) in set(a, b).into_iter().enumerate() {
+            if i % 3 != 2 {
+                let me = g.player;
+                give(&mut g, me, f, 60 + i as u8);
+            }
+        }
+        for p in [a, b, PersonId(3)] {
+            g.known.introduce(p, crate::known::How::Greeted, 0);
+        }
+        (g, a, b)
+    }
+
+    #[test]
+    fn the_menu_rows_equal_the_frame_form_over_seeds_and_every_act() {
+        let mut offered = 0;
+        for seed in 1..=3 {
+            let (g, a, b) = stocked(seed);
+            for act in acts() {
+                for who in [a, b] {
+                    let (new, old) = (rows(g.topics(who, act)), old_topics(&g, who, act));
+                    offered += new.len();
+                    compare(&new, &old);
+                }
+            }
+            assert_eq!(g.known_people(), old_known_people(&g));
+            assert!(!g.known_people().is_empty());
+        }
+        assert!(offered > 50, "{offered}");
+    }
+
+    #[test]
+    fn words_claim_and_label_claim_equal_their_frame_forms() {
+        let (mut g, a, b) = stocked(2);
+        for (i, f) in set(a, b).into_iter().enumerate() {
+            if i % 2 == 0 {
+                give(&mut g, a, f, 75);
+            }
+            let c = overmind::claim_of(&f);
+            assert_eq!(g.mind_names().label(&f, 5), g.mind_names().label_claim(&c, 5));
+            for act in [Act::Tell, Act::Warn, Act::Ask, Act::Gossip] {
+                assert_eq!(g.words(a, b, act, Tone::Plain, Some(f), None), g.words_claim(a, b, act, Tone::Plain, Some(&c), None));
+                assert_eq!(g.words(a, b, act, Tone::Firm, Some(f), Some(b)), g.words_claim(a, b, act, Tone::Firm, Some(&c), Some(b)));
+            }
+        }
+        assert_eq!(g.words(a, b, Act::Ask, Tone::Plain, None, Some(b)), g.words_claim(a, b, Act::Ask, Tone::Plain, None, Some(b)));
+    }
+
+    /// The same moves made through the frame form and through the twin leave the same talk, lines,
+    /// chat and chronicle.
+    #[test]
+    fn make_move_claim_equals_make_move() {
+        for seed in 1..=3 {
+            let (mut old, a, b) = stocked(seed);
+            let (mut new, ..) = stocked(seed);
+            let who = (0..old.player.0).map(PersonId).find(|&p| old.sim.bodies()[p.index()].inside.is_none()).unwrap();
+            old.begin_talk(who);
+            new.begin_talk(who);
+            assert!(old.conv.is_some());
+            let topics: Vec<Option<Frame>> = [None].into_iter().chain(set(a, b).into_iter().map(Some)).collect();
+            for (i, t) in topics.iter().enumerate() {
+                let act = [Act::Tell, Act::Ask, Act::Warn, Act::Gossip][i % 4];
+                if old.conv.is_none() {
+                    break;
+                }
+                let (x, y) = (old.make_move(act, Tone::Plain, *t), new.make_move_claim(act, Tone::Plain, t.as_ref().map(overmind::claim_of).as_ref()));
+                assert_eq!(x, y);
+                let (c, d) = (old.conv.as_ref(), new.conv.as_ref());
+                assert_eq!((c.map(|c| (c.said.clone(), c.line.clone(), c.reply)), c.is_some()), (d.map(|c| (c.said.clone(), c.line.clone(), c.reply)), d.is_some()));
+            }
+            assert_eq!(old.hash(), new.hash());
+            assert_eq!(old.journal.lines_from(0), new.journal.lines_from(0));
+            assert_eq!(old.lines.today().len(), new.lines.today().len());
+            assert!(old.journal.lines_from(0).len() > 5);
+        }
+    }
+
+    /// 1,000 calls of `menu()` at the topic stage with 40 beliefs: the new and the frame form, in
+    /// release: `cargo test -p app-game --features probe --release -- --ignored --nocapture menu_time`.
+    #[test]
+    #[ignore]
+    fn menu_time() {
+        let (mut g, a, b) = stocked(1);
+        for k in 0..40u32 {
+            let f = deed(Verb::Give, a, Ref::Person(b), Thing::Item(world::items::Item::Meat as u8), PlaceId(1), 10 + k);
+            let me = g.player;
+            give(&mut g, me, f, 70);
+        }
+        g.begin_talk(a);
+        let c = g.conv.as_mut().unwrap();
+        c.stage = Stage::Topic;
+        c.act = Act::Tell;
+        let t = std::time::Instant::now();
+        let mut n = 0;
+        for _ in 0..1000 {
+            n += g.menu().len();
+        }
+        let new = t.elapsed();
+        let t = std::time::Instant::now();
+        for _ in 0..1000 {
+            n += old_topics(&g, a, Act::Tell).len();
+        }
+        println!("menu x1000: {new:?} on claims, {:?} on frames ({n})", t.elapsed());
     }
 }
