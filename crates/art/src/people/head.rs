@@ -1,9 +1,12 @@
 //! The head, shared by the figure and the portrait: skin, hair, face, beard and what is worn on top.
 //! Every rule reads the head's size in pixels, so a larger head simply shows more.
 
-use super::{Age, HairStyle, HeadWear, Person};
+use super::{Age, HairStyle, Person};
 use crate::cell::{Cell, Dice, Pen};
 use present::palette as p;
+
+// The head is drawn in the layers of `layers`: skin (`skin`), face (`beard`, `face`), hair
+// (`hair_behind`, then `hair_front`) and headwear (`hat`, `helmet`, `hood`).
 
 /// How the head is seen.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -28,35 +31,9 @@ impl Head {
     }
 }
 
-/// Draws the whole head: hair behind, skin, beard, face, hair in front, headwear.
-pub fn draw(pen: &mut Pen, person: &Person, g: &Head, seed: u64) {
-    let mut d = Dice::new(seed, 41);
-    let rp = pen.wpx(g.r);
-    if person.head == HeadWear::Hood {
-        hood(pen, person, g, true);
-    } else {
-        hair_behind(pen, person, g);
-    }
-    skin(pen, person, g, rp);
-    if person.beard && g.view != View::Back {
-        beard(pen, person, g);
-    }
-    if g.view != View::Back {
-        face(pen, person, g, rp, &mut d);
-    }
-    if person.head != HeadWear::Hood {
-        hair_front(pen, person, g, rp, &mut d);
-    }
-    match person.head {
-        HeadWear::Bare => {}
-        HeadWear::Hat => hat(pen, person, g, rp),
-        HeadWear::Helmet => helmet(pen, g, rp),
-        HeadWear::Hood => hood(pen, person, g, false),
-    }
-}
-
 /// Skin: with a shaded rim at sizes where a rim is wider than nothing, ears, and a neck-side nose bump.
-fn skin(pen: &mut Pen, person: &Person, g: &Head, rp: i32) {
+pub fn skin(pen: &mut Pen, person: &Person, g: &Head) {
+    let rp = pen.wpx(g.r);
     let (sk, sh) = (person.skin_color(), person.skin_shade());
     let ry = g.ry();
     if rp >= 5 && g.view == View::Front {
@@ -79,7 +56,7 @@ fn skin(pen: &mut Pen, person: &Person, g: &Head, rp: i32) {
 }
 
 /// Eyes, brows, nose, mouth and the marks of age or youth.
-fn face(pen: &mut Pen, person: &Person, g: &Head, rp: i32, d: &mut Dice) {
+pub fn face(pen: &mut Pen, person: &Person, g: &Head, rp: i32, d: &mut Dice) {
     let (cxp, cyp) = (pen.x(g.cx), pen.y(g.cy));
     let child = person.age == Age::Child;
     let eye_y = cyp + if child { rp / 4 + 1 } else { rp / 8 };
@@ -223,7 +200,7 @@ fn marks(c: &mut Cell, person: &Person, cx: i32, cy: i32, rp: i32, d: &mut Dice)
 }
 
 /// A beard along the jaw, in the hair colour.
-fn beard(pen: &mut Pen, person: &Person, g: &Head) {
+pub fn beard(pen: &mut Pen, person: &Person, g: &Head) {
     let col = person.hair_color();
     let shift = if g.view == View::Side { g.r / 2 } else { 0 };
     pen.ellipse_between(g.cx + shift / 2, g.cy + g.r / 8, g.r - shift / 2, g.ry() + 1, col, g.cy + g.r * 3 / 10, g.cy + g.ry() + 3);
@@ -231,7 +208,7 @@ fn beard(pen: &mut Pen, person: &Person, g: &Head) {
 }
 
 /// The parts of the hair that lie behind the head: long hair down the back, a tail, a bun.
-fn hair_behind(pen: &mut Pen, person: &Person, g: &Head) {
+pub fn hair_behind(pen: &mut Pen, person: &Person, g: &Head) {
     let col = person.hair_color();
     let side = g.view == View::Side;
     match person.hair_style {
@@ -251,7 +228,7 @@ fn hair_behind(pen: &mut Pen, person: &Person, g: &Head) {
 }
 
 /// The hair that lies on the head: a cap down to the brow, locks at the sides, a mass at the back.
-fn hair_front(pen: &mut Pen, person: &Person, g: &Head, rp: i32, d: &mut Dice) {
+pub fn hair_front(pen: &mut Pen, person: &Person, g: &Head, rp: i32, d: &mut Dice) {
     let col = person.hair_color();
     let (ry, style) = (g.ry(), person.hair_style);
     if style == HairStyle::Bald {
@@ -340,7 +317,7 @@ fn sheen(pen: &mut Pen, person: &Person, g: &Head, rp: i32) {
 }
 
 /// A wide-brimmed hat with a band.
-fn hat(pen: &mut Pen, person: &Person, g: &Head, rp: i32) {
+pub fn hat(pen: &mut Pen, person: &Person, g: &Head, rp: i32) {
     let (main, dark) = (p::CLOTH + person.head_color.min(7), p::CLOTH_DARK + person.head_color.min(7));
     let top = g.cy - g.ry() * 6 / 10;
     pen.ellipse(g.cx, top - g.r / 3, g.r * 7 / 10, g.r * 7 / 10, dark);
@@ -357,7 +334,7 @@ fn hat(pen: &mut Pen, person: &Person, g: &Head, rp: i32) {
 }
 
 /// A steel helmet: dome, rim, nasal bar, cheek guards and rivets as the size allows.
-fn helmet(pen: &mut Pen, g: &Head, rp: i32) {
+pub fn helmet(pen: &mut Pen, g: &Head, rp: i32) {
     let rim = g.cy - g.r / 6;
     let ry = g.ry();
     pen.ellipse_between(g.cx, g.cy - 1, g.r + 2, ry + 2, p::ROCK_DARK, g.cy - ry - 4, rim + 1);
@@ -384,7 +361,7 @@ fn helmet(pen: &mut Pen, g: &Head, rp: i32) {
 }
 
 /// A hood: cloth round the face; drawn once behind the head and once as the frame of the face.
-fn hood(pen: &mut Pen, person: &Person, g: &Head, behind: bool) {
+pub fn hood(pen: &mut Pen, person: &Person, g: &Head, behind: bool) {
     let (main, dark) = (p::CLOTH + person.head_color.min(7), p::CLOTH_DARK + person.head_color.min(7));
     let ry = g.ry();
     if behind {

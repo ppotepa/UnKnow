@@ -1,5 +1,6 @@
 //! The garment on the upper body, shared by the figure and the portrait: cut, shade, belt,
-//! collar, buttons and whatever is worn over it (a leather jerkin, a mail shirt).
+//! collar and buttons (the clothing layer), and what is worn over it (the armour layer: a leather
+//! jerkin, a mail shirt).
 
 use super::head::View;
 use super::{BodyWear, Clothing, Person};
@@ -17,8 +18,8 @@ pub struct Region {
     pub flare: i32,
 }
 
-/// Draws the garment and what is worn over it.
-pub fn draw(pen: &mut Pen, person: &Person, r: &Region, view: View) {
+/// Draws the garment: the cut, its shade, and its belt, hem, collar and buttons.
+pub fn garment(pen: &mut Pen, person: &Person, r: &Region, view: View) {
     let (main, shade) = (person.cloth_color(), person.cloth_shade());
     let wp = pen.wpx(2 * r.hw);
     let flare = match person.clothing {
@@ -33,6 +34,11 @@ pub fn draw(pen: &mut Pen, person: &Person, r: &Region, view: View) {
         pen.cell.recolor_if(main, shade, |x, y| x >= split && y >= x0 && y < x1);
     }
     garment_details(pen, person, r, flare, wp, view);
+}
+
+/// Draws what is worn over the garment, if anything: a jerkin or a mail shirt.
+pub fn armour(pen: &mut Pen, person: &Person, r: &Region, view: View) {
+    let wp = pen.wpx(2 * r.hw);
     match person.body {
         BodyWear::Nothing => {}
         BodyWear::Jerkin => jerkin(pen, r, wp, view),

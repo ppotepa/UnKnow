@@ -6,7 +6,7 @@ use crate::buildings::{self, Part};
 use crate::cell::Cell;
 use crate::effects::{self, Effect};
 use crate::ground::{self, Ground};
-use crate::people::{self, Age, Build, BodyWear, Clothing, Facing, HairStyle, Held, HeadWear, Person};
+use crate::people::{self, Accessory, Age, Build, BodyWear, Clothing, Facing, HairStyle, Held, HeadWear, Person};
 use crate::plants::{self, Plant};
 use crate::things::{self, Thing};
 use platform::Frame;
@@ -44,6 +44,7 @@ pub fn woodcutter() -> Person {
         head: HeadWear::Hat,
         head_color: 1,
         body: BodyWear::Jerkin,
+        accessory: Accessory::Pouch,
     }
 }
 
@@ -62,6 +63,7 @@ pub fn villager() -> Person {
         head: HeadWear::Bare,
         head_color: 0,
         body: BodyWear::Nothing,
+        accessory: Accessory::Scarf,
     }
 }
 
