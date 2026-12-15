@@ -8,7 +8,7 @@
 use super::super::super::segment::{Inversion, Link, Segmentation};
 use super::super::super::chunk::Form;
 use super::super::super::plan::{Modal, Tense};
-use super::super::super::{Act, Arg, Concept, Content, Link as CLink};
+use super::super::super::{Arg, Concept, Content, Link as CLink};
 use super::*;
 use crate::mcl::{IfKind, Op};
 

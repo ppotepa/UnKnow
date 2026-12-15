@@ -5,7 +5,6 @@
 //! loaves." The manner is polite in each.
 
 use super::super::super::morph::{analyse, Cat, Features, VForm};
-use super::super::super::Act;
 use super::*;
 
 /// The line as the direct request or wish, or none: the words and the mark.
@@ -52,9 +51,7 @@ pub(super) fn read(ctx: &Ctx, _: &Segmentation) -> Option<Built> {
     let mark = if ctx.text.trim_end().ends_with('?') { '?' } else { '.' };
     let line = direct(&words, mark)?;
     let sub = ctx.sub(&line)?;
-    if sub.content().is_none() {
-        return None;
-    }
+    sub.content()?;
     let mut b = built("request", sub.reading.utt.clone(), sub.reading.certainty, &[&sub]);
     b.manner = manner(Register::Polite);
     Some(b)

@@ -100,10 +100,8 @@ fn adverb(w: &str) -> Option<(Option<Certainty>, bool)> {
 
 fn trim_start(s: &str) -> &str {
     let mut s = s.trim_start_matches(|c: char| c.is_whitespace() || ",;:".contains(c));
-    for w in ["that "] {
-        if let Some(r) = s.strip_prefix(w) {
-            s = r;
-        }
+    if let Some(r) = s.strip_prefix("that ") {
+        s = r;
     }
     s
 }

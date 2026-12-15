@@ -37,8 +37,6 @@ mod tense;
 #[cfg(test)]
 mod tests;
 
-use std::ops::Range;
-
 use super::super::segment::{segment, Inversion, Link, Segment, Segmentation};
 use super::super::token::tokenize;
 use super::super::{read, Analysis, Certainty, Content, Reading, Utterance};
@@ -287,11 +285,6 @@ pub(super) fn children(s: &Segmentation, i: usize) -> Vec<usize> {
     (0..s.segments.len()).filter(|j| s.segments[*j].parent == Some(i)).collect()
 }
 
-/// The lemma of a clause's verb.
-pub(super) fn lemma(seg: &Segment) -> Option<&'static str> {
-    seg.readings.first().map(|r| r.group.lemma)
-}
-
 /// Whether one of the readings of the clause's verb has the lemma.
 pub(super) fn has_lemma(seg: &Segment, names: &[&str]) -> bool {
     seg.readings.iter().any(|r| names.contains(&r.group.lemma))
@@ -401,11 +394,6 @@ pub fn read(text: &str, cx: &LanguageContext) -> Option<Built> {
         b.manner = manner(Register::Polite);
     }
     Some(b)
-}
-
-/// The words of a clause between two positions, as owned strings.
-pub(super) fn slice(words: &[String], r: Range<usize>) -> Vec<String> {
-    words[r].to_vec()
 }
 
 /// A clause's act, when the reading is a plain statement or a request: not a question.

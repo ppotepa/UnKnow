@@ -461,9 +461,9 @@ fn the_same_line_is_understood_differently() {
 #[test]
 fn unsupported_syntax_gives_no_reading() {
     let cx = LanguageContext::everything();
+    // a condition is read since packet 5L4; a list with an article after "and" is not
     let a = Engine.analyze("If you give me bread then I will pay.", &cx);
-    assert!(a.readings.is_empty());
-    assert!(a.unsupported.is_some());
+    assert!(a.readings.first().is_some_and(|r| r.utt.content.as_ref().is_some_and(|c| c.link.is_some())));
     let a = Engine.analyze("I need a hammer and a saw.", &cx);
     assert!(a.readings.is_empty());
     assert_eq!(a.unsupported.map(|s| &"I need a hammer and a saw."[s.0..s.1]), Some("and a saw"));
