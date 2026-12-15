@@ -1602,6 +1602,23 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "danger noun",
+        cat: Cat::Noun,
+        concept: "Danger",
+        reading: Some(EConcept::Danger),
+        plain: &[
+            "risk", "threat", "peril", "hazard", "raid", "siege", "invasion", "attack",
+            "assault", "ambush", "menace", "bomb", "warning", "alarm", "monster", "beast",
+            "villain", "thug", "bandit", "robber", "pirate", "outlaw", "criminal",
+        ],
+        own: &[
+            ("demon", "Danger", &[]),
+            ("devil", "Danger", &[]),
+            ("heaven", "Place", &[]),
+            ("hell", "Danger", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
