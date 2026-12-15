@@ -6,6 +6,8 @@ publish.workspace = true
 
 [features]
 reference-standing = []
+# The frame doors for tests (`overmind::claim_of`, `group_catch`, ...); a dependant's dev-dependencies ask for it.
+fx = []
 
 [dependencies]
 kernel = { path = "../kernel" }
@@ -15,6 +17,7 @@ lingua = { path = "../lingua" }
 know = { path = "../know" }
 
 [dev-dependencies]
+overmind = { path = ".", features = ["fx"] }
 world = { path = "../world", features = ["fx"] }
 know = { path = "../know", features = ["fx"] }
 genesis = { path = "../genesis" }

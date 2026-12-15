@@ -135,6 +135,7 @@ dependencies = [
  "kernel",
  "know",
  "lingua",
+ "overmind",
  "talk",
  "world",
 ]

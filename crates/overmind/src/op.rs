@@ -142,7 +142,7 @@ pub fn spell_claim(c: &Claim, n: &dyn Names) -> String {
     } else {
         // A question that names the role it asks and also fills it: the message cannot hold the
         // value, the view does; this goes with the view at 4L1h.
-        crate::doors::spell_view(c.view(), n)
+        crate::spell::spell_view(c.view(), n)
     }
 }
 
