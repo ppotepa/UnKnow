@@ -2,6 +2,14 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · 7G2: day and night continuous; the time in the world's words
+
+- `present/src/palette.rs`: `daylight(minute)` is a smoothstep (whole numbers) from 05:00 to 08:00 and 17:00 to 20:00; `warmth` peaks at dawn and dusk; `light(minute)` blends the night, day and dusk palettes in 1/256 steps. The hour-stepped `for_hour` and `windows_lit` are gone; `PALETTES` stays for the palette key and the art tools. Tests: `light_is_continuous` (no colour moves more than 6 of 255 in a minute), `night_is_darker_than_noon`, `windows_glow_warm_at_night_and_not_by_day`, `full_day_is_the_day_palette_and_full_night_the_night_one`.
+- `app-game`: `paint_palette` paints the light each frame when the palette setting is automatic. `lit_places` lights a building with someone inside who is awake, and a public place while `room::hours` says it is open (the inn). Tests: `a_window_glows_when_its_people_are_home_at_night`, `the_inn_glows_while_open` (`view.rs`).
+- The header (pane `status`, side `status.rs`): the hour and the part of the day in the world's words ("early morning", "morning", "midday", "afternoon", "dusk", "evening", "night", "small hours"), refining the town's four parts. The word is left out when the place name would be cut at the narrowest strip. Tests: `the_header_names_the_part_of_the_day_in_the_worlds_words`, `the_part_of_the_day_is_told_where_the_place_has_room...`.
+- Pictures: seed 1, the street, 24 game hours, `--warp` ((h+12) mod 24) * 60 minutes from the 06:00 start. In `D:\Temp\w-7G2-pics` with a contact sheet (`contact-sheet.png`). The sheet shows smooth steps, the player and paths visible at night, the lit windows of the occupied houses and the inn at 19:00 to 23:00.
+- Not done: lamps, torches and fires (7G3, 5G1 lighting); the stall awnings stay bright at night (L4, 7G3); the picture baseline changes at dusk and night (see the report of the check run).
+
 ## 2026-12-15 · 4S2: answers about places come from what the person knows
 
 - `town/src/answers/place.rs` (new; `answers` is a module with a file for each family of questions, 4S3 to 4S7 add theirs) answers "Where is the inn / the shop / the smith / Mara?", "Where can I sleep / eat / find ...?", "Where am I?" and "What is this place called?". `reply.rs` dispatches one arm (organic mode only). A resident knows the public places, their own home and work, those of the people they have met, the place they stand in, and every place a held claim puts someone at; a stranger out of doors knows none, and says "I don't know.". A person is told as seen now, or from the latest held claim with "I think" and the day when it was not today. The world is never read for an answer.
