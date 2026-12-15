@@ -2,13 +2,14 @@
 //! the people the simulation holds there standing at seeded spots. The player
 //! enters by a door, which may be shut, and entering a home uninvited is a deed.
 
+use crate::claims;
 use crate::game::Game;
 use chronicle::Kind;
 use kernel::rng::stream;
 use kernel::{draw_below, GameTime, PersonId, PlaceId};
 use know::Onlooker;
 use overmind::{Bond, Op};
-use world::{Attribute, Deed, PlaceKind, Pos, Ref, Thing, Verb, World};
+use world::{Attribute, PlaceKind, Pos, World};
 
 pub use world::rooms::Furn;
 
@@ -188,12 +189,12 @@ impl Game {
         let inside = self.inside(place);
         let Some(&owner) = inside.iter().find(|&&p| self.sim.world().person(p).home == place).or(inside.first()) else { return };
         let now = self.sim.now();
-        let frame = world::social::deed(Verb::Insult, self.player, Ref::Person(owner), Thing::None, place, now.day() as u32);
-        let deed = Deed { frame, at: self.sim.world().place(place).entry };
+        let claim = claims::insulted(self.player, owner, place, now.day() as u32);
+        let deed = claims::deed_of(&claim, self.sim.world().place(place).entry);
         let onlookers: Vec<Onlooker> = inside.iter().map(|&p| Onlooker { who: p, steps: 1, senses: self.soc.people[p.index()].sheet.attribute(Attribute::Senses), busy: false }).collect();
         let seed = self.sim.world().params.seed;
-        let event = self.jot_deed(Some(&deed.claim()), "uninvited", self.journal.cause());
-        let w = self.soc.minds.witness_reported(&deed, &onlookers, false, seed, now);
+        let event = self.jot_deed_claim(Some(&claim), "uninvited", self.journal.cause());
+        let w = self.soc.minds.witness_held(&deed, &onlookers, false, seed, now);
         let witnessed = self.jot_seen(event, &w);
         let seen = w.seen;
         for (k, &p) in seen.iter().enumerate() {
@@ -210,9 +211,9 @@ impl Game {
             self.journal.close(cause);
         }
         let by = 2 * seen.len().min(5) as i8;
-        let before = self.soc.town.strength(&deed.claim());
-        let after = self.soc.town.add(deed.claim(), by);
-        self.jot_rumour(&deed.claim(), by, before, after, event);
+        let before = self.soc.town.strength_of(&claim);
+        let after = self.soc.town.add_claim(&claim, by);
+        self.jot_rumour_claim(&claim, by, before, after, event);
         let name = self.names().short(owner);
         let seen = match seen.len() {
             1 => "One person sees you.".to_string(),
@@ -247,18 +248,18 @@ impl Game {
         let Some(host) = host else { return };
         self.soc.goods[host.index()].coins += fee;
         self.life.one_purse_because(&mut self.soc, town::purse::WHY_FEE);
-        let claim = world::social::deed(Verb::Rescue, host, Ref::Person(self.player), Thing::None, tavern, now.day() as u32);
-        let deed = Deed { frame: claim, at: entry };
-        let event = self.jot_deed(Some(&claim), &format!("fee:{fee} coins:{coins}>{} health:30", coins - fee), fell);
+        let claim = claims::rescued(host, self.player, tavern, now.day() as u32);
+        let deed = claims::deed_of(&claim, entry);
+        let event = self.jot_deed_claim(Some(&claim), &format!("fee:{fee} coins:{coins}>{} health:30", coins - fee), fell);
         self.jot_go(self.player, true, tavern, event);
-        self.soc.minds.witness(&deed, &[], false, self.sim.world().params.seed, self.sim.now());
-        let before = self.soc.town.strength(&claim);
-        let after = self.soc.town.add(claim, 20);
-        self.jot_rumour(&claim, 20, before, after, event);
+        self.soc.minds.witness_held(&deed, &[], false, self.sim.world().params.seed, self.sim.now());
+        let before = self.soc.town.strength_of(&claim);
+        let after = self.soc.town.add_claim(&claim, 20);
+        self.jot_rumour_claim(&claim, 20, before, after, event);
         for p in (0..self.player.0).map(PersonId).filter(|&p| p != host).collect::<Vec<_>>() {
-            if self.soc.minds.holds(p, &claim).is_none() && draw_below(self.sim.world().params.seed, stream::TALK, p.0 as u64, 0x4641_4C4C, now.0, 3) > 0 {
-                let told = self.soc.minds.tell_reported(host, p, claim, self.sim.now());
-                self.jot_tell(host, p, &claim, told, event);
+            if self.soc.minds.held(p, &claim).is_none() && draw_below(self.sim.world().params.seed, stream::TALK, p.0 as u64, 0x4641_4C4C, now.0, 3) > 0 {
+                let told = self.soc.minds.tell_held(host, p, &claim, self.sim.now());
+                self.jot_tell_claim(host, p, &claim, told, event);
             }
         }
         let name = self.names().short(host);
