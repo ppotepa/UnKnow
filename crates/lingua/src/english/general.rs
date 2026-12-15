@@ -586,6 +586,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "clothing verb",
+        cat: Cat::Verb,
+        concept: "Make",
+        reading: Some(EConcept::Make),
+        plain: &[
+            "dress", "undress", "button", "unbutton", "zip", "hem", "stitch", "knit",
+            "darn", "embroider", "don", "doff", "lace", "buckle", "wrap",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
