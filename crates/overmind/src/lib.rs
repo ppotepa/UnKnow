@@ -20,6 +20,7 @@ mod replay;
 mod rules;
 mod said;
 mod society;
+mod spell;
 mod standing;
 mod taste;
 mod town;

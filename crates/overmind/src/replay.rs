@@ -33,8 +33,8 @@ fn lever(v: i16) -> Option<Option<Lever>> {
 }
 fn item(v: u8) -> Option<Item> { Item::ALL.get(v as usize).copied() }
 fn skill(v: u8) -> Option<Skill> { Skill::ALL.get(v as usize).copied() }
-fn frame(v: &str) -> Option<world::Frame> { know::claim::Claim::decode(v).map(|c| *c.view()) }
-fn opt_frame(v: &str) -> Option<Option<world::Frame>> { if v == "-" { Some(None) } else { frame(v).map(Some) } }
+fn claim(v: &str) -> Option<Claim> { Claim::decode(v) }
+fn opt_claim(v: &str) -> Option<Option<Claim>> { if v == "-" { Some(None) } else { claim(v).map(Some) } }
 fn relation(v: &str) -> Option<Relation> {
     let p = list::<i16>(v, ',', 3)?;
     Some(Relation { familiarity: u8::try_from(p[0]).ok()?, liking: i8::try_from(p[1]).ok()?, trust: i8::try_from(p[2]).ok()? })
@@ -47,13 +47,13 @@ pub(crate) fn parse_op(v: &str) -> Option<Op> {
     let p = v.split(',').collect::<Vec<_>>();
     let tag = num::<u8>(p.first()?)?;
     Some(match tag {
-        0 if p.len() == 4 => Op::Say { act: act(num(p[1])?)?, tone: tone(num(p[2])?)?, topic: opt_frame(p[3])? },
-        1 if p.len() == 4 => Op::Tell { from: PersonId(num(p[1])?), to: PersonId(num(p[2])?), claim: frame(p[3])? },
-        2 if p.len() == 4 => Op::Believe { who: PersonId(num(p[1])?), claim: frame(p[2])?, by: num(p[3])? },
+        0 if p.len() == 4 => Op::Say { act: act(num(p[1])?)?, tone: tone(num(p[2])?)?, topic: opt_claim(p[3])? },
+        1 if p.len() == 4 => Op::Tell { from: PersonId(num(p[1])?), to: PersonId(num(p[2])?), claim: claim(p[3])? },
+        2 if p.len() == 4 => Op::Believe { who: PersonId(num(p[1])?), claim: claim(p[2])?, by: num(p[3])? },
         3 if p.len() == 5 => Op::Relate { from: PersonId(num(p[1])?), to: PersonId(num(p[2])?), bond: match num::<u8>(p[3])? { 0 => Bond::Familiarity, 1 => Bond::Liking, 2 => Bond::Trust, _ => return None }, by: num(p[4])? },
         4 if p.len() == 4 => Op::Tense { who: PersonId(num(p[1])?), strand: match num::<u8>(p[2])? { 0 => Strand::Anxiety, 1 => Strand::Irritability, 2 => Strand::Suspicion, _ => return None }, by: num(p[3])? },
-        5 if p.len() == 3 => Op::Rumour { claim: frame(p[1])?, by: num(p[2])? },
-        6 if p.len() == 3 => Op::Remember { who: PersonId(num(p[1])?), claim: frame(p[2])? },
+        5 if p.len() == 3 => Op::Rumour { claim: claim(p[1])?, by: num(p[2])? },
+        6 if p.len() == 3 => Op::Remember { who: PersonId(num(p[1])?), claim: claim(p[2])? },
         7 if p.len() == 1 => Op::End,
         8 if p.len() == 5 => Op::Give { from: PersonId(num(p[1])?), to: PersonId(num(p[2])?), item: item(num(p[3])?)?, n: num(p[4])? },
         9 if p.len() == 4 => Op::Pay { from: PersonId(num(p[1])?), to: PersonId(num(p[2])?), n: num(p[3])? },
@@ -112,7 +112,7 @@ pub fn decode_record_phase(record: &str) -> Option<(Situation, RecordPhase, Vec<
             let p = encoded.split(',').collect::<Vec<_>>();
             if p.len() != 8 { return None; }
             let acquired: u64 = num(p[6])?;
-            bears.push(Held { claim: Claim::from_frame(&frame(p[0])?), confidence: Unit(num(p[1])?), evidence: match num::<u8>(p[2])? { 0 => Evidence::Hearsay, 1 => Evidence::Told, 2 => Evidence::Witnessed, 3 => Evidence::Own, _ => return None }, teller: optional_id(p[3])?, via: optional_id(p[4])?, hops: num(p[5])?, acquired: GameTime(acquired), worn: num(p[7])? });
+            bears.push(Held { claim: claim(p[0])?, confidence: Unit(num(p[1])?), evidence: match num::<u8>(p[2])? { 0 => Evidence::Hearsay, 1 => Evidence::Told, 2 => Evidence::Witnessed, 3 => Evidence::Own, _ => return None }, teller: optional_id(p[3])?, via: optional_id(p[4])?, hops: num(p[5])?, acquired: GameTime(acquired), worn: num(p[7])? });
         }
     }
     let earshot = if get("earshot")?.is_empty() { Vec::new() } else { get("earshot")?.split(',').map(|x| num::<u32>(x).map(PersonId)).collect::<Option<Vec<_>>>()? };
@@ -127,10 +127,10 @@ pub fn decode_record_phase(record: &str) -> Option<(Situation, RecordPhase, Vec<
         me: PersonId(me), sheet: Sheet { attributes: attrs.try_into().ok()?, skills: skills.try_into().ok()?, practice: practice.try_into().ok()? },
         temperament: Temperament { warmth: Unit(traits[4]), openness: Unit(traits[0]), discipline: Unit(traits[1]), sociability: Unit(traits[2]), neuroticism: Unit(traits[3]) }, tension,
         toward: towards, met: parse_bool(get("met")?)?, view: num(get("view")?)?,
-        mv: Move { actor: PersonId(actor), target: PersonId(target), act: act(num(get("act")?)?)?, tone: tone(num(get("tone")?)?)?, topic: opt_frame(get("topic")?)? },
+        mv: Move { actor: PersonId(actor), target: PersonId(target), act: act(num(get("act")?)?)?, tone: tone(num(get("tone")?)?)?, topic: opt_claim(get("topic")?)? },
         reading: Reading { levers, specificity: num(get("specificity")?)?, honest: parse_bool(get("honest")?)?, heard_by: num(get("heard_by")?)? },
         weight: Weight { power: weight[0], resistance: weight[1] }, outcome: outcome(num(get("outcome")?)?)?, about, bears, mood, earshot,
-        overheard: parse_bool(get("overheard")?)?, heard: opt_frame(get("heard")?)?, place: PlaceId(num(get("place")?)?), today: num(get("today")?)?, deal,
+        overheard: parse_bool(get("overheard")?)?, heard: opt_claim(get("heard")?)?, place: PlaceId(num(get("place")?)?), today: num(get("today")?)?, deal,
         stock: num(get("stock")?)?, wants: parse_bool(get("wants")?)?, purse: num(get("purse")?)?, rank: num(get("rank")?)?,
         kept,
     };
