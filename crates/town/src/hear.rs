@@ -6,7 +6,7 @@ use kernel::{GameTime, PersonId, Unit};
 use know::claim::Claim;
 use know::Held;
 use lingua::english::adapt::reading_to_mcl;
-use lingua::english::{Act, Certainty, Content, Reading};
+use lingua::english::{Act, Arg, Certainty, Content, Reading, Time};
 use know::Minds;
 use lingua::mcl::legend::{self, Class};
 use lingua::mcl::{self, Attrs, Ent, Message, Modality, Node, NodeId, Op, Role, Source, Tense};
@@ -220,7 +220,24 @@ pub fn recall_plan(r: &Reading, h: &Hearing, minds: &Minds) -> Option<(Content, 
     } else {
         Certainty::Guess
     };
-    Some((r.utt.content.clone()?, certainty))
+    // The answer is said from the listener's side: the asker is "you" and the listener "I" or "me", so the
+    // speaker and the addressee of the question swap; anyone else keeps the name the question gave them.
+    let mut c = r.utt.content.clone()?;
+    for a in [&mut c.agent, &mut c.patient, &mut c.owner, &mut c.place, &mut c.thing, &mut c.source] {
+        *a = match std::mem::replace(a, Arg::None) {
+            Arg::Speaker => Arg::Addressee,
+            Arg::Addressee => Arg::Speaker,
+            other => other,
+        };
+    }
+    // The day is the held claim's, from now: yesterday is the past ("gave"); the realiser has no other past.
+    c.time = match held.claim.view().time {
+        world::When::Day(d) if d.saturating_add(1) == h.now.day() as u32 => Time::Yesterday,
+        world::When::Day(d) if d == h.now.day() as u32 => Time::Today,
+        world::When::Day(d) => Time::Day(d),
+        _ => Time::None,
+    };
+    Some((c, certainty))
 }
 
 /// The person a report is made through: a person, or a name the listener knows, or the speaker.
@@ -481,6 +498,47 @@ mod tests {
     fn asked(minds: &Minds, text: &str) -> Option<(Content, Certainty)> {
         let k = known;
         recall_plan(&read(text), &hearing(&k), minds)
+    }
+
+    #[test]
+    fn persons_are_resolved_when_kept() {
+        let k = known;
+        let heard = normalise(&read("I gave you the bread yesterday."), &hearing(&k)).expect("kept");
+        let view = heard.held.claim.view();
+        // "I" is the one who spoke (the player), "you" the listener (the villager): people, not roles.
+        assert_eq!(view.agent, world::Ref::Person(SPEAKER));
+        assert_eq!(view.patient, world::Ref::Person(LISTENER));
+        assert_eq!(view.time, world::When::Day(9));
+    }
+
+    #[test]
+    fn recall_speaks_from_the_listeners_side() {
+        let minds = told_to_listener("I gave you the bread yesterday.", 0);
+        let (c, certainty) = asked(&minds, "Did I give you the bread yesterday?").expect("answered");
+        // The asker is "you" to the villager, the villager "me".
+        assert_eq!(c.agent, Arg::Addressee);
+        assert_eq!(c.patient, Arg::Speaker);
+        assert_eq!(c.time, Time::Yesterday);
+        assert_eq!(certainty, Certainty::Think);
+    }
+
+    #[test]
+    fn recall_keeps_the_past_tense() {
+        let minds = told_to_listener("I gave you the bread yesterday.", 0);
+        // Asked with no day: the answer is still past, and says yesterday as the day told.
+        let (c, _) = asked(&minds, "Did I give you the bread?").expect("answered");
+        assert_eq!(c.pred, Concept::Give);
+        assert_eq!(c.time, Time::Yesterday);
+    }
+
+    #[test]
+    fn recall_names_the_third_person() {
+        let minds = told_to_listener("Bran gave Ilse the bread yesterday.", 0);
+        let (c, _) = asked(&minds, "Did Bran give Ilse the bread yesterday?").expect("answered");
+        // Neither is the asker nor the listener: they keep the names the question gave.
+        assert_eq!(c.agent, Arg::Name("Bran".into()));
+        assert_eq!(c.patient, Arg::Name("Ilse".into()));
+        assert_eq!(c.time, Time::Yesterday);
     }
 
     #[test]

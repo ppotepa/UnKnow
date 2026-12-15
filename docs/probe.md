@@ -200,8 +200,8 @@ The run that wrote these lines (seed 1, the inn of the start town; the player st
 
 - `What is your name?` gets `My name is Lemon Marler.`, and the player learns the name.
 - `I gave you the bread yesterday.` gets `Yes of course.` (the telling is not held in the reply; the reply is an acknowledgement, which A4 will make a rule).
-- `Did I give you the bread yesterday?` gets `I think I gave you the bread yesterday.`: the question is covered by the held telling and answered with the sureness of its confidence (Think, 70 percent).
-- `Did I give you the bread?` gets `I think I give you the bread.`: the question with no day is covered too.
+- `Did I give you the bread yesterday?` gets `I think you gave me the bread yesterday.`: the question is covered by the held telling; the answer is said from the villager's side (the player is "you", the villager "me") in the past, with the sureness of the confidence (Think, 70 percent).
+- `Did I give you the bread?` gets `I think you gave me the bread yesterday.`: the question with no day is covered too, and the answer gives the day the telling had.
 - After `wait minutes=1440` the stranger has left the inn, so the two questions asked the next day get `err Nobody near answers to that.` and a timeout. The day-later check is not reached by this session; it is covered in-process by the test `hear::tests::a_fact_told_to_a_villager_comes_back`, which brings the stranger back to the counter a day later and gets a recalled answer on seeds 1 to 3.
 - A question about `Mira`, a person never told of, was not reached in this run (the day-later lines were refused), so the control "I don't know" is not shown by this session; the test checks it for the same stranger.
 
