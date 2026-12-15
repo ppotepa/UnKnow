@@ -1,0 +1,734 @@
+//! The mapping of one proposition to a clause plan (packet 4L7). See the module notes of
+//! [`super`] for the rules; the shapes of the acts are the table [`super::shapes`].
+
+use super::{shapes, Gap, Kind, Piece, Shape, Who};
+use crate::english::entry::ENTRIES;
+use crate::english::frames::{valency, Comp};
+use crate::english::irregular::UNCOUNTABLE;
+use crate::english::morph::Cat;
+use crate::english::noungroup::choose_pronoun;
+use crate::english::plan::{
+    AdjunctKind, Arg, Case, Clause, ClauseType, Det, Function, Modal, NounGroup, NounHead, Number, Person, Prep,
+    Pronoun, Tense, VerbGroup,
+};
+use crate::mcl::legend;
+use crate::mcl::{Act, Aspect, Concept, Ent, Message, Modality, Node, NodeId, Op, Role, Tense as MTense};
+
+/// The adjectives of needs and feelings, which the lexicon holds without a concept.
+const FEELING_WORDS: [(&str, &str); 6] = [
+    ("Hunger", "hungry"),
+    ("Rest", "tired"),
+    ("Joy", "happy"),
+    ("Fear", "afraid"),
+    ("Sadness", "sad"),
+    ("Anger", "angry"),
+];
+
+/// A time said in a word or two: the legend's name and the words.
+const TIME_WORDS: [(&str, &str); 11] = [
+    ("Today", "today"),
+    ("Tomorrow", "tomorrow"),
+    ("Yesterday", "yesterday"),
+    ("Morning", "in the morning"),
+    ("Evening", "in the evening"),
+    ("Night", "at night"),
+    ("Noon", "at noon"),
+    ("Spring", "in spring"),
+    ("Summer", "in summer"),
+    ("Autumn", "in autumn"),
+    ("Winter", "in winter"),
+];
+
+/// "on day one" to "on day twelve".
+const DAY_WORDS: [&str; 13] = [
+    "on day zero",
+    "on day one",
+    "on day two",
+    "on day three",
+    "on day four",
+    "on day five",
+    "on day six",
+    "on day seven",
+    "on day eight",
+    "on day nine",
+    "on day ten",
+    "on day eleven",
+    "on day twelve",
+];
+
+/// The pieces of a message.
+pub(super) fn construct(m: &Message, who: &Who) -> Result<Vec<Piece>, Gap> {
+    let shape = shapes().into_iter().find(|s| s.act == m.act).ok_or(Gap::NoConstruction(m.act))?;
+    let prop = proposition(m)?;
+    if matches!(m.act, Act::Greet | Act::Farewell) {
+        return Ok(vec![Piece::Formula(greeting(m, prop.is_some()))]);
+    }
+    let Some(p) = prop else {
+        return match shape.bare {
+            "" => Err(Gap::NoConstruction(m.act)),
+            f => Ok(vec![Piece::Formula(f)]),
+        };
+    };
+    if shape.kind == Kind::Formula {
+        return Ok(vec![Piece::Formula(shape.bare)]);
+    }
+    check_certainty(m, &shape)?;
+    let b = B { m, who };
+    let clause = b.clause(p.id, p.negated, &shape)?;
+    let mut out = Vec::new();
+    if !shape.lead.is_empty() {
+        out.push(Piece::Formula(shape.lead));
+    }
+    out.push(Piece::Clause(clause));
+    Ok(out)
+}
+
+/// The one proposition of a message: its event, and whether a `Not` stands over it.
+struct Prop {
+    id: NodeId,
+    negated: bool,
+}
+
+/// The proposition of the root, if there is one; more than one, or an attitude, is a gap.
+fn proposition(m: &Message) -> Result<Option<Prop>, Gap> {
+    match m.nodes.first() {
+        None | Some(Node::En(_) | Node::Nx { .. } | Node::Nu { .. }) => Ok(None),
+        Some(Node::Ev { .. }) => Ok(Some(Prop { id: NodeId(0), negated: false })),
+        Some(Node::Op { op, args }) => match op {
+            Op::Not => match args.first().and_then(|a| m.nodes.get(a.0 as usize).map(|n| (*a, n))) {
+                Some((a, Node::Ev { .. })) => Ok(Some(Prop { id: a, negated: true })),
+                _ => Err(Gap::Unsupported("a negation of something that is not an event")),
+            },
+            Op::And | Op::Or | Op::If(_) | Op::Because | Op::SoThat | Op::Before | Op::After | Op::While => {
+                Err(Gap::TwoPropositions)
+            }
+            _ => Err(Gap::Unsupported("an attitude of the speaker or of someone else (packet 4L9)")),
+        },
+    }
+}
+
+/// How sure the speaker is: sure and think everywhere; not knowing in a question; hearing in a
+/// report; a guess in a doubt.
+fn check_certainty(m: &Message, shape: &Shape) -> Result<(), Gap> {
+    use crate::mcl::Certainty as C;
+    let ok = match m.certainty {
+        C::Sure | C::Think => true,
+        C::DontKnow => matches!(shape.kind, Kind::YesNo | Kind::Wh),
+        C::Heard => m.act == Act::Report,
+        C::Guess => m.act == Act::Doubt,
+    };
+    if ok {
+        Ok(())
+    } else {
+        Err(Gap::Unsupported("a certainty other than sure or think"))
+    }
+}
+
+/// The formula of a greeting or a farewell: by the part of the day when the message names it.
+fn greeting(m: &Message, has_event: bool) -> &'static str {
+    let part = match m.nodes.first() {
+        Some(Node::En(Ent::Desc { concept, .. })) => legend::name_of(*concept),
+        _ => "",
+    };
+    match (m.act, part) {
+        (Act::Greet, _) if has_event => "Nice to meet you.",
+        (Act::Greet, "Morning") => "Good morning.",
+        (Act::Greet, "Day") => "Good day.",
+        (Act::Greet | Act::Farewell, "Evening") => "Good evening.",
+        (Act::Greet | Act::Farewell, "Night") => "Good night.",
+        (Act::Farewell, _) => "Goodbye.",
+        _ => "Hello.",
+    }
+}
+
+/// What a node gives a role.
+enum Got {
+    /// Nothing is said of it.
+    Skip,
+    /// The role asks for it.
+    Asked,
+    /// A noun group or pronoun.
+    Arg(Arg),
+}
+
+/// The building of one clause from a message.
+struct B<'a> {
+    m: &'a Message,
+    who: &'a Who<'a>,
+}
+
+fn placeholder() -> Arg {
+    Arg::Noun(NounGroup {
+        det: Det::None,
+        adjectives: Vec::new(),
+        head: NounHead::Noun("?"),
+        number: Number::Singular,
+        quantity: None,
+        of: None,
+        relative: None,
+    })
+}
+
+fn bare_noun(lemma: &'static str) -> Arg {
+    Arg::Noun(NounGroup {
+        det: Det::None,
+        adjectives: Vec::new(),
+        head: NounHead::Noun(lemma),
+        number: Number::Singular,
+        quantity: None,
+        of: None,
+        relative: None,
+    })
+}
+
+fn pronoun_arg(p: Pronoun) -> Arg {
+    Arg::Noun(NounGroup {
+        det: Det::None,
+        adjectives: Vec::new(),
+        head: NounHead::Pronoun(p),
+        number: Number::Singular,
+        quantity: None,
+        of: None,
+        relative: None,
+    })
+}
+
+/// The lemma of a verb concept: the first verb of the lexicon that has it.
+fn verb_lemma(c: Concept) -> Option<&'static str> {
+    ENTRIES.iter().find(|e| e.cat == Cat::Verb && e.concept == Some(c)).map(|e| e.lemma)
+}
+
+/// The lemma of a noun concept; with a count, a countable noun is preferred ("loaf" for "bread").
+fn noun_lemma(c: Concept, counted: bool) -> Option<&'static str> {
+    let mut nouns = ENTRIES.iter().filter(|e| e.cat == Cat::Noun && e.concept == Some(c));
+    if counted {
+        if let Some(e) = ENTRIES.iter().find(|e| e.cat == Cat::Noun && e.concept == Some(c) && !UNCOUNTABLE.contains(&e.lemma)) {
+            return Some(e.lemma);
+        }
+    }
+    nouns.next().map(|e| e.lemma)
+}
+
+/// The adjective of a quality, need or feeling.
+fn adjective(c: Concept) -> Option<&'static str> {
+    if let Some(e) = ENTRIES.iter().find(|e| e.cat == Cat::Adj && e.concept == Some(c)) {
+        return Some(e.lemma);
+    }
+    let name = legend::name_of(c);
+    FEELING_WORDS.iter().find(|(n, _)| *n == name).map(|(_, w)| *w)
+}
+
+/// The preposition of a place: "on the table", "in the town", "at the inn".
+fn place_prep(c: Concept) -> Prep {
+    match legend::name_of(c) {
+        "Table" | "Shelf" | "Counter" | "Bench" | "Altar" | "Anvil" => Prep::On,
+        "Chest" | "Barrel" | "Basket" | "Bowl" | "Cup" | "Bag" | "Crate" | "Town" | "Forest" | "Field" | "Room"
+        | "Square" | "River" | "Home" => Prep::In,
+        _ => Prep::At,
+    }
+}
+
+/// Whether the verb has a pattern with no complement at all ("eat", "go").
+fn intransitive(lemma: &str) -> bool {
+    valency(lemma).is_some_and(|v| v.patterns.iter().any(|p| p.comps.is_empty()))
+}
+
+impl<'a> B<'a> {
+    fn node(&self, id: NodeId) -> Option<&'a Node> {
+        self.m.nodes.get(id.0 as usize)
+    }
+
+    /// The pronoun of an entity that has one, as the subject or the object.
+    fn pronoun_of(&self, e: &Ent, case: Case, we: bool) -> Option<Pronoun> {
+        let speaker = *e == Ent::Speaker || e == self.who.speaker;
+        let addressee = *e == Ent::Addressee || e == self.who.addressee;
+        if speaker {
+            let number = if we { Number::Plural } else { Number::Singular };
+            return Some(choose_pronoun(true, false, None, number, case));
+        }
+        if addressee {
+            return Some(choose_pronoun(false, true, None, Number::Singular, case));
+        }
+        match e {
+            Ent::Person(_) => Some(choose_pronoun(false, false, (self.who.sex)(e), Number::Singular, case)),
+            Ent::Record(_) => match (self.who.sex)(e) {
+                Some(s) => Some(choose_pronoun(false, false, Some(s), Number::Singular, case)),
+                None => Some(Pronoun { person: Person::Third, number: Number::Singular, case, sex: None }),
+            },
+            Ent::Thing(_) | Ent::Place(_) => {
+                Some(Pronoun { person: Person::Third, number: Number::Singular, case, sex: None })
+            }
+            _ => None,
+        }
+    }
+
+    /// What a node is, as an argument of a clause in this case.
+    fn got(&self, id: NodeId, case: Case, depth: u8) -> Result<Got, Gap> {
+        match self.node(id) {
+            None => Err(Gap::Unsupported("a node that is not there")),
+            Some(Node::Ev { .. } | Node::Op { .. }) => Err(Gap::TwoPropositions),
+            Some(Node::Nx { .. }) => Ok(Got::Skip),
+            Some(Node::Nu { n, coins: true }) => Ok(Got::Arg(Arg::Noun(NounGroup {
+                det: Det::None,
+                adjectives: Vec::new(),
+                head: NounHead::Noun("coin"),
+                number: if *n == 1 { Number::Singular } else { Number::Plural },
+                quantity: Some(*n),
+                of: None,
+                relative: None,
+            }))),
+            Some(Node::Nu { .. }) => Err(Gap::Unsupported("a number that is not coins")),
+            Some(Node::En(e)) => match e {
+                Ent::Unknown => Ok(Got::Skip),
+                Ent::Asked => Ok(Got::Asked),
+                Ent::Name(k) => match self.m.names.get(*k as usize) {
+                    Some(n) => Ok(Got::Arg(Arg::Noun(NounGroup {
+                        det: Det::None,
+                        adjectives: Vec::new(),
+                        head: NounHead::Name(n.clone()),
+                        number: Number::Singular,
+                        quantity: None,
+                        of: None,
+                        relative: None,
+                    }))),
+                    None => Err(Gap::Unsupported("a name that the message does not carry")),
+                },
+                Ent::Desc { concept, count, qualities, of, given } => {
+                    Ok(Got::Arg(Arg::Noun(self.desc(*concept, *count, qualities, *of, *given, depth)?)))
+                }
+                other => match self.pronoun_of(other, case, false) {
+                    Some(p) => Ok(Got::Arg(pronoun_arg(p))),
+                    None => Err(Gap::Unsupported("an entity with no pronoun")),
+                },
+            },
+        }
+    }
+
+    /// A description as a noun group.
+    fn desc(
+        &self,
+        concept: Concept,
+        count: Option<u16>,
+        qualities: &[Concept],
+        of: Option<NodeId>,
+        given: bool,
+        depth: u8,
+    ) -> Result<NounGroup, Gap> {
+        if depth > 3 {
+            return Err(Gap::Unsupported("descriptions nested too deep"));
+        }
+        let lemma = noun_lemma(concept, count.is_some()).ok_or(Gap::NoWord(concept))?;
+        let mut adjectives = Vec::new();
+        for q in qualities {
+            adjectives.push(adjective(*q).ok_or(Gap::NoWord(*q))?);
+        }
+        let mut det = if given {
+            Det::The
+        } else if count.is_some() || UNCOUNTABLE.contains(&lemma) {
+            Det::None
+        } else {
+            Det::A
+        };
+        let mut quantity = None;
+        let mut number = Number::Singular;
+        if let Some(n) = count {
+            if n == 1 && !given {
+                det = Det::A;
+            } else if n != 1 {
+                quantity = Some(u32::from(n));
+                number = Number::Plural;
+            }
+        }
+        let mut of_group = None;
+        if let Some(o) = of {
+            match self.node(o) {
+                Some(Node::En(Ent::Desc { concept, count, qualities, of, given })) => {
+                    of_group = Some(Box::new(self.desc(*concept, *count, qualities, *of, *given, depth + 1)?));
+                    det = Det::The;
+                }
+                Some(Node::En(Ent::Name(k))) => {
+                    let name = self.m.names.get(*k as usize).ok_or(Gap::Unsupported("a name that is not carried"))?;
+                    of_group = Some(Box::new(NounGroup {
+                        det: Det::None,
+                        adjectives: Vec::new(),
+                        head: NounHead::Name(name.clone()),
+                        number: Number::Singular,
+                        quantity: None,
+                        of: None,
+                        relative: None,
+                    }));
+                    det = Det::The;
+                }
+                Some(Node::En(e)) => match self.pronoun_of(e, Case::Possessive, false) {
+                    Some(p) => det = Det::Possessive(p),
+                    None => return Err(Gap::Unsupported("an owner that cannot be named")),
+                },
+                _ => return Err(Gap::Unsupported("an owner that is not an entity")),
+            }
+        }
+        Ok(NounGroup { det, adjectives, head: NounHead::Noun(lemma), number, quantity, of: of_group, relative: None })
+    }
+
+    /// The time of a clause as an adjunct, if it says anything.
+    fn time(&self, id: NodeId) -> Result<Option<Arg>, Gap> {
+        match self.node(id) {
+            Some(Node::En(Ent::Asked)) => Ok(Some(placeholder())),
+            Some(Node::En(Ent::Unknown) | Node::Nx { .. }) => Ok(None),
+            Some(Node::En(Ent::Desc { concept, .. })) => {
+                let name = legend::name_of(*concept);
+                Ok(TIME_WORDS.iter().find(|(n, _)| *n == name).map(|(_, w)| Arg::Adj(w)))
+            }
+            Some(Node::Nu { n, coins: false }) => match DAY_WORDS.get(*n as usize) {
+                Some(w) => Ok(Some(Arg::Adj(w))),
+                None => Err(Gap::Unsupported("a day number above twelve")),
+            },
+            _ => Err(Gap::Unsupported("a time that is not a day or a part of the day")),
+        }
+    }
+
+    /// The clause of an event.
+    fn clause(&self, id: NodeId, negated: bool, shape: &Shape) -> Result<Clause, Gap> {
+        let Some(Node::Ev { concept, roles, attrs }) = self.node(id) else {
+            return Err(Gap::Unsupported("the proposition is not an event"));
+        };
+        let get = |r: Role| roles.iter().find(|(k, _)| *k == r).map(|(_, n)| *n);
+        let is_asked = |n: NodeId| matches!(self.node(n), Some(Node::En(Ent::Asked)));
+        let asked: Vec<Role> = roles.iter().filter(|(_, n)| is_asked(*n)).map(|(r, _)| *r).collect();
+        match (shape.kind, asked.len()) {
+            (Kind::Wh, 1) => {}
+            (Kind::Wh, _) => return Err(Gap::Unsupported("a question that does not ask exactly one thing")),
+            (_, 0) => {}
+            _ => return Err(Gap::Unsupported("an asked role outside a wh-question")),
+        }
+        let concept_name = legend::name_of(*concept);
+        let theme_node = get(Role::Theme);
+        let name_theme = concept_name == "Have"
+            && theme_node.is_some_and(|t| match self.node(t) {
+                Some(Node::En(Ent::Desc { concept: c, .. })) => legend::name_of(*c) == "Name",
+                Some(Node::En(Ent::Name(_))) => true,
+                Some(Node::En(Ent::Asked)) => shape.kind == Kind::Wh,
+                _ => false,
+            });
+        let feel_be = concept_name == "Feel" && get(Role::Quality).is_some();
+        let cost_be = concept_name == "Cost" && get(Role::Amount).is_some_and(is_asked);
+ if feel_be && get(Role::Patient).is_some() {
+            return Err(Gap::Unsupported("a feeling about someone"));
+        }
+        let be_like = concept_name == "Be" || name_theme || feel_be || cost_be;
+        let lemma: &'static str = if be_like {
+            "be"
+        } else {
+            verb_lemma(*concept).ok_or(Gap::NoWord(*concept))?
+        };
+        let negative = attrs.negative || negated || shape.negate;
+        let mut args: Vec<(Function, Arg)> = Vec::new();
+        let mut adjuncts: Vec<(AdjunctKind, Arg)> = Vec::new();
+
+        // The subject.
+        let command = shape.kind == Kind::Command
+            && get(Role::Agent).is_some_and(|a| matches!(self.node(a), Some(Node::En(e)) if *e == Ent::Addressee || e == self.who.addressee));
+        let subject_role = if matches!(concept_name, "Be" | "Cost") { Role::Theme } else { Role::Agent };
+        if name_theme {
+            let holder = get(Role::Agent).ok_or(Gap::Unsupported("a name of no one"))?;
+            let owner = match self.node(holder) {
+                Some(Node::En(e)) => self.pronoun_of(e, Case::Possessive, false).ok_or(Gap::Unsupported("the owner of a name"))?,
+                _ => return Err(Gap::Unsupported("the owner of a name")),
+            };
+            args.push((
+                Function::Subject,
+                Arg::Noun(NounGroup {
+                    det: Det::Possessive(owner),
+                    adjectives: Vec::new(),
+                    head: NounHead::Noun("name"),
+                    number: Number::Singular,
+                    quantity: None,
+                    of: None,
+                    relative: None,
+                }),
+            ));
+            let t = theme_node.ok_or(Gap::Unsupported("a name that is not there"))?;
+            match self.node(t) {
+                Some(Node::En(Ent::Asked)) => args.push((Function::Complement, placeholder())),
+                Some(Node::En(Ent::Name(_))) => match self.got(t, Case::Subject, 0)? {
+                    Got::Arg(a) => args.push((Function::Complement, a)),
+                    _ => return Err(Gap::Unsupported("a name that is not there")),
+                },
+                _ => return Err(Gap::Unsupported("the name of the speaker is not known to the message")),
+            }
+        } else if let Some(sn) = get(subject_role) {
+            let we = shape.we && matches!(self.node(sn), Some(Node::En(e)) if *e == Ent::Speaker || *e == Ent::Addressee || e == self.who.speaker || e == self.who.addressee);
+            let subject = match self.node(sn) {
+                Some(Node::En(e)) if we => pronoun_arg(
+                    self.pronoun_of(e, Case::Subject, true).ok_or(Gap::Unsupported("a subject with no pronoun"))?,
+                ),
+                _ => match self.got(sn, Case::Subject, 0)? {
+                    Got::Arg(a) => a,
+                    Got::Asked => placeholder(),
+                    Got::Skip => bare_noun(if subject_role == Role::Theme { "something" } else { "someone" }),
+                },
+            };
+            if !command {
+                args.push((Function::Subject, subject));
+            }
+        }
+
+        // The complements and adjuncts, by role.
+        let theme_pronoun = theme_node.is_some_and(|t| {
+            matches!(self.node(t), Some(Node::En(Ent::Speaker | Ent::Addressee | Ent::Person(_) | Ent::Thing(_) | Ent::Place(_) | Ent::Record(_))))
+        });
+        let mut recipient: Option<Arg> = None;
+        let mut has_second_noun = false;
+        for r in Role::ALL {
+            let Some(n) = get(r) else { continue };
+            if r == subject_role || (name_theme && matches!(r, Role::Agent | Role::Theme)) {
+                continue;
+            }
+            let got = if matches!(r, Role::Quality | Role::Time) { Got::Skip } else { self.got(n, Case::Object, 0)? };
+            let unknown = matches!(self.node(n), Some(Node::En(Ent::Unknown)));
+            if r == Role::Theme && matches!(self.node(n), Some(Node::Nx { .. })) {
+                return Err(Gap::Unsupported("a part not understood"));
+            }
+            match r {
+                Role::Agent | Role::Patient | Role::Theme | Role::Topic => {
+                    let object_like = r != Role::Topic || matches!(lemma, "know" | "remember" | "believe" | "learn");
+                    let f = match (r, lemma) {
+                        (Role::Theme, "look") => Function::Prep(Prep::For),
+                        _ if object_like => Function::Object,
+                        _ => Function::Prep(Prep::About),
+                    };
+                    match got {
+                        Got::Arg(a) => {
+                            if r == Role::Theme || r == Role::Patient {
+                                has_second_noun = true;
+                            }
+                            args.push((f, a));
+                        }
+                        Got::Asked => {
+                            if r == Role::Theme || r == Role::Patient {
+                                has_second_noun = true;
+                            }
+                            args.push((f, placeholder()));
+                        }
+                        Got::Skip if unknown && r != Role::Topic && !intransitive(lemma) && !be_like => {
+                            has_second_noun = true;
+                            args.push((f, bare_noun(if negative { "anything" } else { "something" })));
+                        }
+                        Got::Skip => {}
+                    }
+                }
+                Role::Recipient => match got {
+                    Got::Arg(a) => recipient = Some(a),
+                    Got::Asked => recipient = Some(placeholder()),
+                    _ => {}
+                },
+                Role::Source => match got {
+                    Got::Arg(a) => args.push((Function::Prep(Prep::From), a)),
+                    Got::Asked => args.push((Function::Prep(Prep::From), placeholder())),
+                    Got::Skip => {}
+                },
+                Role::Goal | Role::Place => {
+                    let nd = self.node(n);
+                    match nd {
+                        Some(Node::En(Ent::Record(_) | Ent::Place(_))) if asked.contains(&Role::Source) => {}
+                        Some(Node::En(Ent::Record(_))) => adjuncts.push((AdjunctKind::Place, Arg::Adj("here"))),
+                        Some(Node::En(Ent::Place(_))) => adjuncts.push((AdjunctKind::Place, Arg::Adj("there"))),
+                        _ => match got {
+                            Got::Asked => adjuncts.push((AdjunctKind::Place, placeholder())),
+                            Got::Arg(a) => {
+                                let prep = match nd {
+                                    Some(Node::En(Ent::Desc { concept: pc, .. })) if r == Role::Place || lemma == "arrive" => place_prep(*pc),
+                                    _ if r == Role::Goal => Prep::To,
+                                    _ => Prep::At,
+                                };
+                                args.push((Function::Prep(prep), a));
+                            }
+                            Got::Skip => {}
+                        },
+                    }
+                }
+                Role::Time => {
+                    if let Some(a) = self.time(n)? {
+                        adjuncts.push((AdjunctKind::Time, a));
+                    }
+                }
+                Role::Instrument => match got {
+                    Got::Arg(a) => args.push((Function::Prep(Prep::With), a)),
+                    Got::Asked => adjuncts.push((AdjunctKind::Manner, placeholder())),
+                    _ => {}
+                },
+                Role::Cause | Role::Purpose => match got {
+                    Got::Arg(a) if r == Role::Purpose => args.push((Function::Prep(Prep::For), a)),
+                    Got::Asked => adjuncts.push((AdjunctKind::Reason, placeholder())),
+                    Got::Skip => {}
+                    _ => return Err(Gap::Unsupported("a cause")),
+                },
+                Role::Amount => {
+                    let f = if be_like {
+                        Function::Complement
+                    } else if matches!(lemma, "cost" | "pay" | "owe") {
+                        Function::Object
+                    } else {
+                        Function::Prep(Prep::For)
+                    };
+                    match got {
+                        Got::Arg(a) => {
+                            has_second_noun |= f == Function::Object;
+                            args.push((f, a));
+                        }
+                        Got::Asked => {
+                            has_second_noun |= f == Function::Object;
+                            args.push((f, placeholder()));
+                        }
+                        _ => {}
+                    }
+                }
+                Role::Quality => {
+                    if let Some(a) = self.quality(n, concept_name == "Feel", asked.contains(&Role::Theme))? {
+                        args.push((Function::Complement, a));
+                    }
+                }
+            }
+        }
+        if let Some(a) = recipient {
+            let asked_recipient = matches!(&a, Arg::Noun(NounGroup { head: NounHead::Noun("?"), .. }));
+            let f = self.recipient_function(lemma, has_second_noun, theme_pronoun, asked_recipient);
+            // Before the other prepositional complements: "sell it to me for three coins".
+            let at = args.iter().position(|(g, _)| matches!(g, Function::Prep(_))).unwrap_or(args.len());
+            args.insert(at, (f, a));
+        }
+        // Objects and complements before prepositional complements; the order rules do the rest.
+        args.sort_by_key(|(f, _)| match f {
+            Function::Subject => 0,
+            Function::SecondObject => 1,
+            Function::Object => 2,
+            Function::Complement => 3,
+            Function::Prep(_) => 4,
+        });
+
+        // The verb group.
+        let verb = self.verb_group(lemma, attrs, negative, shape, command)?;
+        let kind = match shape.kind {
+            // "Who is the mayor?": the thing asked is a person, said of a person.
+            Kind::Wh if asked[0] == Role::Theme && who_is_asked(self, get(Role::Quality)) => ClauseType::Wh(Role::Agent),
+            Kind::Wh => ClauseType::Wh(asked[0]),
+            Kind::YesNo => ClauseType::YesNo,
+            Kind::Command if command => ClauseType::Command,
+            _ => ClauseType::Statement,
+        };
+        Ok(Clause { kind, verb, args, adjuncts, joined: Vec::new() })
+    }
+
+    /// The function of the recipient: by the pattern of the verb in the lexicon.
+    fn recipient_function(&self, lemma: &str, has_other_noun: bool, other_is_pronoun: bool, asked: bool) -> Function {
+        if asked {
+            return Function::Prep(Prep::To);
+        }
+        let patterns = valency(lemma).map(|v| v.patterns).unwrap_or(&[]);
+        if patterns.iter().any(|p| p.comps == [Comp::Np] && p.roles == [Role::Recipient]) {
+            return Function::Object;
+        }
+        let double = patterns.iter().any(|p| p.comps == [Comp::Np, Comp::Np2] && p.roles.first() == Some(&Role::Recipient));
+        if double && !has_other_noun {
+            Function::Object
+        } else if double && !other_is_pronoun {
+            Function::SecondObject
+        } else {
+            Function::Prep(Prep::To)
+        }
+    }
+
+    /// A quality of the subject, as a complement.
+    fn quality(&self, id: NodeId, feel: bool, definite: bool) -> Result<Option<Arg>, Gap> {
+        match self.node(id) {
+            Some(Node::En(Ent::Asked)) => Ok(Some(placeholder())),
+            Some(Node::En(Ent::Unknown)) | Some(Node::Nx { .. }) => Ok(None),
+            Some(Node::En(Ent::Desc { concept, count, qualities, of, given })) => {
+                if feel && legend::name_of(*concept) == "Good" {
+                    return Ok(Some(Arg::Adj("well")));
+                }
+                if let Some(w) = adjective(*concept) {
+                    return Ok(Some(Arg::Adj(w)));
+                }
+                if noun_lemma(*concept, false).is_some() {
+                    let mut g = self.desc(*concept, *count, qualities, *of, *given, 0)?;
+                    if definite {
+                        g.det = Det::The;
+                    }
+                    return Ok(Some(Arg::Noun(g)));
+                }
+                Err(Gap::NoWord(*concept))
+            }
+            _ => Err(Gap::Unsupported("a quality that is not a description")),
+        }
+    }
+
+    /// The verb group from the attributes of the event and the act.
+    fn verb_group(
+        &self,
+        lemma: &'static str,
+        attrs: &crate::mcl::Attrs,
+        negative: bool,
+        shape: &Shape,
+        command: bool,
+    ) -> Result<VerbGroup, Gap> {
+        if command {
+            return Ok(VerbGroup {
+                lemma,
+                tense: Tense::Present,
+                perfect: false,
+                progressive: false,
+                passive: false,
+                modal: None,
+                negative,
+            });
+        }
+        let given = attrs.tense.map(|(t, _)| t);
+        let mut tense = match given {
+            Some(MTense::Past) => Tense::Past,
+            Some(MTense::Future) => Tense::Future,
+            Some(MTense::Now) | None => Tense::Present,
+        };
+        if shape.future && tense == Tense::Present {
+            tense = Tense::Future;
+        }
+        let modal = match attrs.modality {
+            Modality::None => shape.modal.clone(),
+            Modality::May => Some(Modal::May),
+            Modality::Can => Some(Modal::Can),
+            Modality::Must => Some(Modal::Must),
+            Modality::Should => Some(Modal::Should),
+            Modality::Intend => {
+                if tense == Tense::Present {
+                    tense = Tense::Future;
+                }
+                None
+            }
+        };
+        let mut perfect = false;
+        if modal.is_some() {
+            match (tense.clone(), modal.clone()) {
+                (Tense::Future, _) => tense = Tense::Present,
+                (Tense::Past, Some(Modal::Should | Modal::Must | Modal::May)) => {
+                    tense = Tense::Present;
+                    perfect = true;
+                }
+                _ => {}
+            }
+        }
+        let progressive = attrs.aspect == Some(Aspect::Ongoing);
+        if attrs.aspect == Some(Aspect::Done) && tense != Tense::Past {
+            perfect = true;
+        }
+        Ok(VerbGroup { lemma, tense, perfect, progressive, passive: false, modal, negative })
+    }
+}
+
+/// Whether the quality of a clause is a person or a trade: "the mayor".
+fn who_is_asked(b: &B, quality: Option<NodeId>) -> bool {
+    match quality.and_then(|q| b.node(q)) {
+        Some(Node::En(Ent::Desc { concept, .. })) => {
+            matches!(legend::get(*concept).map(|e| e.class), Some(legend::Class::Person | legend::Class::Trade))
+        }
+        _ => false,
+    }
+}
