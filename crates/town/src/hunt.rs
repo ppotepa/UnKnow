@@ -11,12 +11,14 @@
 
 use kernel::rng::stream;
 use kernel::{draw_below, GameTime, PersonId, Unit};
-use know::Onlooker;
+use know::claim::Claim;
+use know::{Held, Onlooker};
 use overmind::{strike, Beast, Blow, Op};
 use sim::Goal;
-use world::{Attribute, Belief, Deed, Evidence, Frame, Pos, Ref, When, Where};
+use world::{Attribute, Deed, Evidence, Pos};
 
 use crate::board::hunt_place;
+use crate::claims::kills;
 use crate::intent::{Intent, Kind};
 use crate::drive::Drive;
 use crate::report::{Act, Cause, What};
@@ -126,11 +128,11 @@ impl Life {
             Blow::Wounded(by) => format!("wounded:{by}"),
         };
         let beast = self.request(h.request).map_or(world::beast::BOAR, crate::request::beast);
-        let claim = Frame::new(world::Verb::Kill).agent(Ref::Person(who)).patient(Ref::Beast(beast)).at(Where::At(place)).on(When::Day(now.day() as u32));
-        let done = (blow == Blow::Killed).then_some(claim);
+        let claim = kills(who, beast, place, now.day() as u32);
+        let done = (blow == Blow::Killed).then_some(*claim.view());
         let deed = self.note(at, What::Deed { who, claim: done, text: format!("strike boar {word}") }, [Cause::Mark(h.mark), Cause::None]);
         match blow {
-            Blow::Killed => self.killed(k, claim, deed, cx),
+            Blow::Killed => self.killed(k, &claim, deed, cx),
             Blow::Fled => {
                 self.hunts[k].next = now.plus(12 * GameTime::HOUR);
                 cx.sim.end_errand(who);
@@ -156,22 +158,22 @@ impl Life {
 
     /// The beast is dead: the trouble ends, the hunter holds the deed, those
     /// near see it, and the hunter sets out to tell the one they agreed with.
-    fn killed(&mut self, k: usize, claim: Frame, deed: u32, cx: &mut Ctx) {
+    fn killed(&mut self, k: usize, claim: &Claim, deed: u32, cx: &mut Ctx) {
         let h = self.hunts.remove(k);
         let now = cx.sim.now();
         cx.sim.end_trouble();
         cx.sim.end_errand(h.who);
-        cx.soc.minds.learn(h.who, Belief { claim, confidence: Unit::from_percent(95), evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
+        cx.soc.minds.learn_held(h.who, Held { claim: claim.clone(), confidence: Unit::from_percent(95), evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
         let b = cx.sim.bodies()[h.who.index()];
         let at = Pos::new(b.x.div_euclid(256), b.y.div_euclid(256));
         let onlookers = self.near(h.who, at, cx);
         let dark = !(6..21).contains(&now.hour());
-        let w = cx.soc.minds.witness_reported(&Deed { frame: claim, at }, &onlookers, dark, self.seed, now);
+        let w = cx.soc.minds.witness_held(&Deed { frame: *claim.view(), at }, &onlookers, dark, self.seed, now);
         for (i, &p) in w.seen.iter().enumerate() {
             let place = self.place_of(p, cx.sim);
             self.note(place, What::Seen { who: p, took: w.took[i], new: w.newly.contains(&p) }, [Cause::Mark(deed), Cause::None]);
         }
-        let intent = Intent::Tell { to: h.with, claim };
+        let intent = Intent::tell(h.with, claim);
         let place = self.place_of(h.who, cx.sim);
         let mark = self.note(place, What::Intent { who: h.who, intent, score: 100, drive: Drive::Regard }, [Cause::Mark(deed), Cause::None]);
         let plans = &mut self.plans[h.who.index()];

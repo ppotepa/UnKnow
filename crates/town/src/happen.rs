@@ -9,6 +9,7 @@ use sim::{Happening, Sim, Timed};
 use world::{Attribute, Deed, Frame, Pos, Ref, Verb, When, Where};
 
 use crate::board::nearest_place;
+use crate::claims::attack_claim;
 use crate::report::{Cause, What};
 use crate::{Ctx, Life, Step};
 
@@ -88,7 +89,8 @@ impl Life {
     /// holds the frame weighs it.
     fn attacked(&mut self, who: PersonId, beast: u8, at: Pos, hurt: u8, event: Option<EventId>, cx: &mut Ctx) {
         let now = cx.sim.now();
-        let frame = attack_frame(cx.sim, beast, who, at, now.day() as u32);
+        let claim = attack_claim(cx.sim, beast, who, at, now.day() as u32);
+        let frame = *claim.view();
         let deed = Deed { frame, at };
         let onlookers = self.onlookers(who, at, cx);
         let dark = !(6..21).contains(&now.hour());

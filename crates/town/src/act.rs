@@ -10,9 +10,10 @@
 //! - offer: find the person, offer; they warm to the one who offered.
 
 use kernel::{GameTime, PersonId};
+use know::claim::Claim;
 use overmind::{Bond, Op};
 use sim::Goal;
-use world::{Frame, PlaceKind, Pos, Thing};
+use world::{PlaceKind, Pos, Thing};
 
 use crate::intent::Intent;
 use crate::report::{Act, Cause, What};
@@ -85,10 +86,10 @@ impl Life {
         }
         let done = match plan.intent {
             Intent::Tell { to, claim } => self.meet(who, to, &plan, cx).then(|| self.tell(who, to, claim, Cause::Mark(plan.mark), cx)).is_some(),
-            Intent::Warn { claim } => self.warn(who, claim, &plan, cx),
-            Intent::Ask { of, claim } => self.meet(who, of, &plan, cx) && self.asked(who, of, claim, plan.mark, cx),
-            Intent::Post { claim } => self.at_board(who, &plan, cx) && self.posted_up(who, claim, None, plan.mark, cx),
-            Intent::Request { want, reward } => self.at_board(who, &plan, cx) && self.posted_up(who, want, Some(reward), plan.mark, cx),
+            Intent::Warn { claim } => self.warn(who, &Claim::from_frame(&claim), &plan, cx),
+            Intent::Ask { of, claim } => self.meet(who, of, &plan, cx) && self.asked(who, of, &Claim::from_frame(&claim), plan.mark, cx),
+            Intent::Post { claim } => self.at_board(who, &plan, cx) && self.posted_up(who, &Claim::from_frame(&claim), None, plan.mark, cx),
+            Intent::Request { want, reward } => self.at_board(who, &plan, cx) && self.posted_up(who, &Claim::from_frame(&want), Some(reward), plan.mark, cx),
             Intent::Offer { to, thing } => self.meet(who, to, &plan, cx) && self.offered(who, to, thing, plan.mark, cx),
             Intent::Avoid { .. } | Intent::Nothing => true,
         };
@@ -140,8 +141,8 @@ impl Life {
 
     /// One step of a warning: each of one's own near now is told; else the
     /// nearest who does not know is sought. Done when none is left to tell.
-    fn warn(&mut self, who: PersonId, claim: Frame, plan: &Plan, cx: &mut Ctx) -> bool {
-        let left: Vec<PersonId> = cx.soc.minds.kin_of(who).iter().copied().filter(|&k| k.index() < self.folk && !plan.told.contains(&k) && cx.soc.minds.holds(k, &claim).is_none()).collect();
+    fn warn(&mut self, who: PersonId, claim: &Claim, plan: &Plan, cx: &mut Ctx) -> bool {
+        let left: Vec<PersonId> = cx.soc.minds.kin_of(who).iter().copied().filter(|&k| k.index() < self.folk && !plan.told.contains(&k) && cx.soc.minds.held(k, claim).is_none()).collect();
         let Some(&nearest) = left.iter().min_by_key(|&&k| (steps(cx, who, k), k)) else { return true };
         let near: Vec<PersonId> = left.iter().copied().filter(|&k| cx.sim.close(who, k)).collect();
         if near.is_empty() {
@@ -149,7 +150,7 @@ impl Life {
             return false;
         }
         for k in near {
-            self.tell(who, k, claim, Cause::Mark(plan.mark), cx);
+            self.tell(who, k, *claim.view(), Cause::Mark(plan.mark), cx);
             if let Some(p) = self.plans[who.index()].first_mut() {
                 p.told.push(k);
             }
@@ -159,12 +160,17 @@ impl Life {
 
     /// `of` is asked about a vague frame: they tell the fuller frame of it
     /// they hold, if any.
-    fn asked(&mut self, who: PersonId, of: PersonId, claim: Frame, mark: u32, cx: &mut Ctx) -> bool {
-        let fuller = cx.soc.minds.beliefs(of).iter().map(|b| b.claim).filter(|c| c.merge(&claim).is_some() && c.specificity() > claim.specificity()).max_by_key(|c| (c.specificity(), *c));
+    fn asked(&mut self, who: PersonId, of: PersonId, claim: &Claim, mark: u32, cx: &mut Ctx) -> bool {
+        // The views are read first; only a belief that is fuller than the question is converted.
+        let fuller = cx.soc.minds.beliefs(of).iter()
+            .filter(|b| b.claim.specificity() > claim.specificity())
+            .map(|b| Claim::from_frame(&b.claim))
+            .filter(|c| c.merge(claim).is_some())
+            .max_by_key(|c| (c.specificity(), c.clone()));
         let place = self.place_of(who, cx.sim);
-        let act = self.note(place, What::Act(Act::Asked { who, of, got: fuller }), [Cause::Mark(mark), Cause::None]);
+        let act = self.note(place, What::Act(Act::Asked { who, of, got: fuller.as_ref().map(|c| *c.view()) }), [Cause::Mark(mark), Cause::None]);
         if let Some(f) = fuller {
-            self.tell(of, who, f, Cause::Mark(act), cx);
+            self.tell(of, who, *f.view(), Cause::Mark(act), cx);
         }
         true
     }
@@ -187,25 +193,25 @@ impl Life {
     /// At the board: a warning goes up, or a wish with coins is posted or backs the same wish.
     /// One who comes to the board with a request after being attacked today
     /// puts up the warning of it as well, unless they have already.
-    fn posted_up(&mut self, who: PersonId, claim: Frame, reward: Option<u16>, mark: u32, cx: &mut Ctx) -> bool {
+    fn posted_up(&mut self, who: PersonId, claim: &Claim, reward: Option<u16>, mark: u32, cx: &mut Ctx) -> bool {
         match reward {
             Some(coins) => {
-                self.post_request(who, claim, coins, mark, cx);
-                if let Some(attack) = self.own_attack_today(who, cx).filter(|a| !self.posted().iter().any(|p| p.author == who && p.claim == *a)) {
-                    self.post(who, attack, mark, cx);
+                self.post_request(who, *claim.view(), coins, mark, cx);
+                if let Some(attack) = self.own_attack_today(who, cx).filter(|a| !self.posted().iter().any(|p| p.author == who && p.claim == *a.view())) {
+                    self.post(who, *attack.view(), mark, cx);
                 }
             }
-            None => self.post(who, claim, mark, cx),
+            None => self.post(who, *claim.view(), mark, cx),
         }
         true
     }
 
     /// The attack on `who` today, with the place, as they hold it.
-    fn own_attack_today(&self, who: PersonId, cx: &Ctx) -> Option<Frame> {
+    fn own_attack_today(&self, who: PersonId, cx: &Ctx) -> Option<Claim> {
         let today = cx.sim.now().day() as u32;
         cx.soc.minds.beliefs(who).iter().map(|b| b.claim).find(|c| {
             c.verb == world::Verb::Attack && c.patient == world::Ref::Person(who) && matches!(c.place, world::Where::Near(_)) && c.time == world::When::Day(today)
-        })
+        }).map(|c| Claim::from_frame(&c))
     }
 
     /// An offer made: reported, and the one offered to warms to the one who
