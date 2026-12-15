@@ -154,3 +154,7 @@ The board holds twelve notices instead of six, so `game-board.png` at both sizes
 ## Pictures, 2026-12-15 (packet 3G6)
 
 A person in reach now offers "Give a loaf of bread" beside Talk, in the ring and on the card, so 36 pictures were taken again by `check.ps1`. The digests did not change.
+
+## Pictures, 2026-12-15 (packet 7G1)
+
+Ten palette entries changed so that every terrain pair passes the contrast test and water's ripples differ from grass in mono: 42 pictures were taken again (34 differ only in the embedded palette, 8 in pixels: the map and three winter scenes, both sizes). The digests did not change.
