@@ -1,0 +1,420 @@
+//! What is heard is kept (docs/lingua.md 13.7, step 3S8b): the normaliser from the listener's
+//! reading of a line to the `Held` that its memory takes. Pure: no caller yet (3S8c calls it),
+//! and the reader's message is never stored, only the narrow claim that `Claim::try_from_message`
+//! accepts.
+use kernel::{GameTime, PersonId, Unit};
+use know::claim::Claim;
+use know::Held;
+use lingua::english::adapt::reading_to_mcl;
+use lingua::english::{Certainty, Reading};
+use lingua::mcl::legend::{self, Class};
+use lingua::mcl::{self, Attrs, Ent, Message, Modality, Node, NodeId, Op, Role, Source, Tense};
+use world::Evidence;
+
+/// Every reason a line is refused. A refusal changes nothing: the line is understood, and
+/// answered or not as before. The last nine are `try_from_message`'s own reasons (lingua's
+/// `to_frame`), passed on as they come.
+pub const REASONS: [&str; 22] = [
+    "dont_know", "act", "stock", "lost", "via", "wish", "condition", "asked", "name", "place", "future", "time",
+    "modality", "header", "source", "shape", "concept", "attribute", "role", "participant", "thing", "certainty",
+];
+
+/// What the listener knows at the moment of the line.
+pub struct Hearing<'a> {
+    /// The one who hears.
+    pub listener: PersonId,
+    /// The one who spoke to the listener (the player's person id for the player).
+    pub speaker: PersonId,
+    /// The listener's trust in the speaker, from -100 to 100 (`Relation::trust`).
+    pub trust: i8,
+    /// The moment of the line.
+    pub now: GameTime,
+    /// A name the listener knows, turned into the person it stands for; None when the listener
+    /// has not met anyone of that name.
+    pub known: &'a dyn Fn(&str) -> Option<PersonId>,
+}
+
+/// A line that is kept: the claim, and the person it was reported through, if any.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Heard {
+    pub held: Held,
+    pub via_said: Option<PersonId>,
+}
+
+/// A line that is not kept, with the reason from `REASONS`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Refused {
+    pub reason: &'static str,
+}
+
+fn refuse(reason: &'static str) -> Refused {
+    Refused { reason }
+}
+
+fn pct(p: i32) -> i32 {
+    i32::from(Unit::from_percent(p as u8).0)
+}
+
+/// The claim a reading makes for the listener, or the reason it makes none.
+pub fn normalise(r: &Reading, h: &Hearing) -> Result<Heard, Refused> {
+    if r.certainty == Certainty::DontKnow {
+        return Err(refuse("dont_know"));
+    }
+    let (m, lost) = reading_to_mcl(r);
+    let reported = m.act == mcl::Act::Report;
+    if !(reported || m.act == mcl::Act::Assert) {
+        return Err(refuse("act"));
+    }
+    // Who said it, and the event it is about: a report is the proposition inside its `Says`.
+    let (root, via, hops, evidence, base) = match m.nodes.first() {
+        Some(Node::Op { op: Op::Says, args }) if reported && args.len() == 2 => {
+            let Some(via) = holder(&m, args[0], h) else { return Err(refuse("via")) };
+            (usize::from(args[1].0), Some(via), 2u8, Evidence::Hearsay, 45)
+        }
+        Some(_) if !reported => (0, None, 1u8, Evidence::Told, 70),
+        _ => return Err(refuse("act")),
+    };
+    if is_stock(&m, root) {
+        return Err(refuse("stock"));
+    }
+    if !lost.0.is_empty() {
+        return Err(refuse("lost"));
+    }
+    let mut nodes = m.nodes.clone();
+    if root != 0 {
+        nodes[0] = nodes.get(root).cloned().ok_or(refuse("shape"))?;
+    }
+    let live = reachable(&nodes);
+    // "I" in a report is the one reported, "you" is the listener; names become the people the
+    // listener knows.
+    let me = via.unwrap_or(h.speaker);
+    for i in 0..nodes.len() {
+        if !live[i] {
+            continue;
+        }
+        let rewritten = match &nodes[i] {
+            Node::En(Ent::Name(k)) => {
+                let name = m.names.get(usize::from(*k)).ok_or(refuse("name"))?;
+                let who = (h.known)(name).ok_or(refuse("name"))?;
+                Node::En(Ent::Person(who.0))
+            }
+            Node::En(Ent::Speaker) => Node::En(Ent::Person(me.0)),
+            Node::En(Ent::Addressee) => Node::En(Ent::Person(h.listener.0)),
+            Node::En(Ent::Asked) => return Err(refuse("asked")),
+            Node::Op { op, .. } => return Err(refuse(if i == 0 && *op == Op::Wants { "wish" } else { "condition" })),
+            _ => continue,
+        };
+        nodes[i] = rewritten;
+    }
+    if live.iter().enumerate().any(|(i, &l)| l && i != 0 && matches!(nodes[i], Node::Ev { .. })) {
+        return Err(refuse("shape"));
+    }
+    let Some(Node::Ev { concept, roles, attrs }) = nodes.first().cloned() else { return Err(refuse("shape")) };
+    if attrs.modality != Modality::None {
+        return Err(refuse("modality"));
+    }
+    for (role, id) in &roles {
+        let node = nodes.get(usize::from(id.0)).ok_or(refuse("shape"))?;
+        match role {
+            Role::Agent | Role::Patient | Role::Recipient | Role::Source | Role::Goal => {
+                if let Node::En(Ent::Desc { concept, .. }) = node {
+                    if legend::get(*concept).is_some_and(|e| matches!(e.class, Class::Person | Class::Trade)) {
+                        return Err(refuse("name"));
+                    }
+                }
+            }
+            Role::Place if !matches!(node, Node::En(Ent::Place(_))) => return Err(refuse("place")),
+            _ => {}
+        }
+    }
+    let time = roles.iter().find(|(r, _)| *r == Role::Time).and_then(|(_, id)| nodes.get(usize::from(id.0)));
+    let day = when(attrs.tense, time, h.now).map_err(refuse)?;
+    let mut roles: Vec<(Role, NodeId)> = roles.into_iter().filter(|(r, _)| *r != Role::Time).collect();
+    // Coins said of a deed are the thing it is about ("gave Ilse 5 coins"): they take the theme,
+    // which the reader filled with an unknown thing when nothing was said.
+    if let Some(a) = roles.iter().position(|(r, id)| *r == Role::Amount && matches!(nodes.get(usize::from(id.0)), Some(Node::Nu { coins: true, .. }))) {
+        let coins = roles[a].1;
+        match roles.iter().position(|(r, _)| *r == Role::Theme) {
+            Some(t) if matches!(nodes.get(usize::from(roles[t].1 .0)), Some(Node::En(Ent::Unknown))) => {
+                roles[t].1 = coins;
+                roles.remove(a);
+            }
+            None => roles[a].0 = Role::Theme,
+            Some(_) => {}
+        }
+    }
+    if let Some(n) = day {
+        let id = NodeId(u8::try_from(nodes.len()).map_err(|_| refuse("shape"))?);
+        nodes.push(Node::Nu { n, coins: false });
+        roles.push((Role::Time, id));
+    }
+    nodes[0] = Node::Ev { concept, roles, attrs: Attrs { tense: None, aspect: attrs.aspect, negative: attrs.negative, modality: Modality::None } };
+    // The narrow message: an Assert, sure, from no source, between the speaker and the addressee.
+    let narrow = Message {
+        act: mcl::Act::Assert,
+        speaker: Ent::Speaker,
+        addressee: Ent::Addressee,
+        certainty: mcl::Certainty::Sure,
+        source: Source::None,
+        nodes,
+        names: Vec::new(),
+    }
+    .canonical();
+    let claim = Claim::try_from_message(&narrow).map_err(|e| refuse(e.first().copied().unwrap_or("shape")))?;
+    // The town's rule for a telling (know's `version`): 70 percent first-hand, 45 hearsay, scaled
+    // by trust, minus 8 for each hop after the first; then the reader's own doubt.
+    let trust = i32::from(h.trust);
+    let factor = if trust >= 0 { 100 + 30 * trust / 100 } else { 100 + 50 * trust / 100 };
+    let mut c = pct(base) * factor / 100 - pct(8) * (i32::from(hops) - 1);
+    c = match r.certainty {
+        Certainty::Think => c * 4 / 5,
+        Certainty::Heard | Certainty::Guess => c * 3 / 5,
+        Certainty::Sure | Certainty::DontKnow => c,
+    };
+    let conf = c.clamp(pct(5), pct(95));
+    let held = Held {
+        claim,
+        confidence: Unit(conf as u16),
+        evidence,
+        teller: Some(h.speaker),
+        via,
+        hops,
+        acquired: h.now,
+        worn: 0,
+    };
+    Ok(Heard { held, via_said: via })
+}
+
+/// The person a report is made through: a person, or a name the listener knows, or the speaker.
+fn holder(m: &Message, id: NodeId, h: &Hearing) -> Option<PersonId> {
+    match m.nodes.get(usize::from(id.0))? {
+        Node::En(Ent::Person(p)) => Some(PersonId(*p)),
+        Node::En(Ent::Name(k)) => (h.known)(m.names.get(usize::from(*k))?),
+        Node::En(Ent::Speaker) => Some(h.speaker),
+        _ => None,
+    }
+}
+
+/// A statement of stock: `Have` or `Cost` with a number (a count on the thing, or coins). It is
+/// kept by the state path, not as a claim.
+fn is_stock(m: &Message, root: usize) -> bool {
+    let event = matches!(m.nodes.get(root), Some(Node::Ev { concept, .. }) if matches!(legend::name_of(*concept), "Have" | "Cost"));
+    event && m.nodes.iter().any(|n| matches!(n, Node::Nu { .. } | Node::En(Ent::Desc { count: Some(_), .. })))
+}
+
+/// The nodes a walk from the root reaches.
+fn reachable(nodes: &[Node]) -> Vec<bool> {
+    let mut live = vec![false; nodes.len()];
+    let mut todo = vec![0usize];
+    while let Some(i) = todo.pop() {
+        let Some(n) = nodes.get(i) else { continue };
+        if live[i] {
+            continue;
+        }
+        live[i] = true;
+        match n {
+            Node::Ev { roles, .. } => todo.extend(roles.iter().map(|(_, id)| usize::from(id.0))),
+            Node::Op { args, .. } => todo.extend(args.iter().map(|id| usize::from(id.0))),
+            Node::En(Ent::Desc { of: Some(id), .. }) => todo.push(usize::from(id.0)),
+            _ => {}
+        }
+    }
+    live
+}
+
+/// The day of the claim, absolute: `None` is the unknown day. A past tense with no day is the
+/// unknown day, never today; a future is refused.
+fn when(tense: Option<(Tense, Option<i16>)>, time: Option<&Node>, now: GameTime) -> Result<Option<u32>, &'static str> {
+    if matches!(tense, Some((Tense::Future, _))) {
+        return Err("future");
+    }
+    let today = u32::try_from(now.day()).unwrap_or(u32::MAX);
+    match time {
+        Some(Node::Nu { n, coins: false }) => Ok(Some(*n)),
+        Some(Node::En(Ent::Desc { concept, count: None, qualities, of: None, .. })) if qualities.is_empty() => {
+            match legend::name_of(*concept) {
+                "Today" => Ok(Some(today)),
+                "Yesterday" => today.checked_sub(1).map(Some).ok_or("time"),
+                "Tomorrow" => Err("future"),
+                _ => Err("time"),
+            }
+        }
+        Some(_) => Err("time"),
+        None => Ok(match tense {
+            Some((Tense::Now, _)) => Some(today),
+            _ => None,
+        }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+
+    const LISTENER: PersonId = PersonId(1);
+    const SPEAKER: PersonId = PersonId(4);
+    const BRAN: PersonId = PersonId(2);
+    const ILSE: PersonId = PersonId(3);
+
+    fn known(name: &str) -> Option<PersonId> {
+        match name {
+            "Bran" => Some(BRAN),
+            "Ilse" => Some(ILSE),
+            _ => None,
+        }
+    }
+
+    /// The first reading of a line, as the listener's analysis gives it.
+    fn read(text: &str) -> Reading {
+        Engine.analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading")
+    }
+
+    fn hearing<'a>(known: &'a dyn Fn(&str) -> Option<PersonId>) -> Hearing<'a> {
+        Hearing { listener: LISTENER, speaker: SPEAKER, trust: 0, now: GameTime(10 * GameTime::DAY), known }
+    }
+
+    fn refusal(text: &str) -> &'static str {
+        normalise(&read(text), &hearing(&known)).expect_err("refused").reason
+    }
+
+    #[test]
+    fn each_field_of_the_table() {
+        let k = known;
+        let h = hearing(&k);
+        // A first-hand telling, yesterday: the claim, the day, Told, one hop, 70 percent.
+        let heard = normalise(&read("Bran gave Ilse the bread yesterday."), &h).expect("kept");
+        let held = &heard.held;
+        let view = held.claim.view();
+        assert_eq!(view.verb, world::Verb::Give);
+        assert_eq!(view.agent, world::Ref::Person(BRAN));
+        assert_eq!(view.patient, world::Ref::Person(ILSE));
+        assert_eq!(view.thing, world::Thing::Item(0));
+        assert_eq!(view.time, world::When::Day(9));
+        assert_eq!(view.mode, world::Mode::Fact);
+        assert_eq!(held.evidence, Evidence::Told);
+        assert_eq!(held.teller, Some(SPEAKER));
+        assert_eq!(held.via, None);
+        assert_eq!(held.hops, 1);
+        assert_eq!(held.confidence, Unit(pct(70) as u16));
+        assert_eq!(held.acquired, h.now);
+        assert_eq!(held.worn, 0);
+        assert_eq!(heard.via_said, None);
+        // Coins said of a deed are its thing.
+        assert_eq!(normalise(&read("Bran gave Ilse 5 coins."), &h).expect("kept").held.claim.view().thing, world::Thing::Coins(5));
+        // A negative line is a negative claim.
+        assert_eq!(normalise(&read("Bran does not give Ilse the bread."), &h).expect("kept").held.claim.view().mode, world::Mode::Not);
+        // Reported speech, sure as the reader says it: hearsay, through the one who said it, two hops,
+        // 45 percent less 8 for the second hop.
+        let mut sure = read("Ilse said Bran gave Ilse the bread.");
+        sure.certainty = Certainty::Sure;
+        let heard = normalise(&sure, &h).expect("kept");
+        assert_eq!(heard.held.evidence, Evidence::Hearsay);
+        assert_eq!(heard.held.via, Some(ILSE));
+        assert_eq!(heard.via_said, Some(ILSE));
+        assert_eq!(heard.held.hops, 2);
+        assert_eq!(heard.held.confidence, Unit((pct(45) - pct(8)) as u16));
+        // The reader's own "Heard" takes two fifths off.
+        let heard = normalise(&read("Ilse said Bran gave Ilse the bread."), &h).expect("kept");
+        assert_eq!(heard.held.confidence, Unit(((pct(45) - pct(8)) * 3 / 5) as u16));
+        // Trust at full adds 30 percent of the base.
+        let full = Hearing { trust: 100, ..hearing(&k) };
+        assert_eq!(normalise(&read("Bran gave Ilse the bread."), &full).expect("kept").held.confidence, Unit((pct(70) * 130 / 100) as u16));
+        // The reader's Think takes a fifth off, Guess two fifths.
+        let mut thought = read("Bran gave Ilse the bread.");
+        thought.certainty = Certainty::Think;
+        assert_eq!(normalise(&thought, &h).expect("kept").held.confidence, Unit((pct(70) * 4 / 5) as u16));
+        let mut guessed = read("Bran gave Ilse the bread.");
+        guessed.certainty = Certainty::Guess;
+        assert_eq!(normalise(&guessed, &h).expect("kept").held.confidence, Unit((pct(70) * 3 / 5) as u16));
+        // A deed the speaker did, said of self: the speaker is the giver, Told.
+        let own = normalise(&read("I gave Ilse the bread."), &h).expect("kept");
+        assert_eq!(own.held.claim.view().agent, world::Ref::Person(SPEAKER));
+        assert_eq!(own.held.evidence, Evidence::Told);
+        // Today is the day of the line; no day said is the unknown day.
+        assert_eq!(normalise(&read("Bran gave Ilse the bread today."), &h).expect("kept").held.claim.view().time, world::When::Day(10));
+        assert_eq!(normalise(&read("Bran gave Ilse the bread."), &h).expect("kept").held.claim.view().time, world::When::Unknown);
+    }
+
+    #[test]
+    fn each_refusal_has_a_case() {
+        let k = known;
+        let h = hearing(&k);
+        assert_eq!(refusal("Did Bran give Ilse the bread?"), "act");
+        assert_eq!(refusal("Hello."), "act");
+        let mut doubtful = read("Bran gave Ilse the bread.");
+        doubtful.certainty = Certainty::DontKnow;
+        assert_eq!(normalise(&doubtful, &h).expect_err("refused").reason, "dont_know");
+        assert_eq!(refusal("Bran has 3 loaves."), "stock");
+        assert_eq!(refusal("The bread costs 2 coins."), "stock");
+        assert_eq!(refusal("He gave Ilse the bread."), "lost");
+        assert_eq!(refusal("Zed said Bran gave Ilse the bread."), "via");
+        assert_eq!(refusal("Bran wants to give Ilse the bread."), "wish");
+        assert_eq!(refusal("Bran needs to give Ilse the bread."), "modality");
+        assert_eq!(refusal("Bran gives Ilse the bread tomorrow."), "future");
+        assert_eq!(refusal("Bran gave Mira the bread."), "name");
+        assert_eq!(refusal("Bran gave the baker the bread."), "name");
+        assert_eq!(refusal("Bran gave Ilse the bread in the town."), "place");
+        assert_eq!(refusal("Bran ate the bread."), "concept");
+        assert_eq!(refusal("Bran gave Ilse the bread for 2 coins."), "role");
+        assert_eq!(refusal("The bread gave Ilse the bread."), "participant");
+        assert_eq!(refusal("Bran gave Ilse the stone."), "thing");
+        assert_eq!(refusal("Bran gave Ilse the bread because Ilse was hungry."), "condition");
+        let early = Hearing { now: GameTime(0), ..hearing(&k) };
+        assert_eq!(normalise(&read("Bran gave Ilse the bread yesterday."), &early).expect_err("refused").reason, "time");
+        // The reasons no reading of these lines reaches: this module writes the header, the source,
+        // the sureness and the aspect itself; `reading_to_mcl` turns an unfilled question word into an
+        // unknown; and a root that is not an event does not come from these lines.
+        const NOT_REACHED: [&str; 6] = ["header", "source", "certainty", "attribute", "asked", "shape"];
+        let covered = [
+            "dont_know", "act", "stock", "lost", "via", "wish", "modality", "future", "name", "place", "concept",
+            "role", "participant", "thing", "condition", "time",
+        ];
+        for reason in REASONS {
+            assert!(covered.contains(&reason) || NOT_REACHED.contains(&reason), "no case for {reason}");
+        }
+    }
+
+    #[test]
+    fn a_relative_day_is_absolute() {
+        let k = known;
+        let h = hearing(&k);
+        let day = |text: &str| normalise(&read(text), &h).expect("kept").held.claim.view().time;
+        assert_eq!(day("Bran gave Ilse the bread yesterday."), world::When::Day(9));
+        assert_eq!(day("Bran gave Ilse the bread today."), world::When::Day(10));
+        assert_eq!(day("Bran gave Ilse the bread."), world::When::Unknown);
+        // Yesterday of the first day has no day before it: refused, not taken as today.
+        let first = Hearing { now: GameTime(0), ..hearing(&k) };
+        assert!(normalise(&read("Bran gave Ilse the bread yesterday."), &first).is_err());
+    }
+
+    #[test]
+    fn a_name_not_met_is_refused() {
+        assert_eq!(refusal("Bran gave Mira the bread."), "name");
+        let k = known;
+        let heard = normalise(&read("Bran gave Ilse the bread."), &hearing(&k)).expect("kept");
+        assert_eq!(heard.held.claim.view().agent, world::Ref::Person(BRAN));
+    }
+
+    #[test]
+    fn stock_is_not_a_claim() {
+        assert_eq!(refusal("Bran has 3 loaves."), "stock");
+        assert_eq!(refusal("The bread costs 2 coins."), "stock");
+    }
+
+    #[test]
+    fn message_never_stored() {
+        let k = known;
+        let h = hearing(&k);
+        let heard = normalise(&read("Ilse said Bran gave Ilse the bread yesterday."), &h).expect("kept");
+        // The claim keeps the narrow message: no source, no tense, no names, the header of a telling.
+        let msg = heard.held.claim.message();
+        assert_eq!(msg.act, mcl::Act::Assert);
+        assert_eq!(msg.certainty, mcl::Certainty::Sure);
+        assert_eq!(msg.source, Source::None);
+        assert!(msg.names.is_empty());
+        assert_eq!(msg.speaker, Ent::Speaker);
+        assert_eq!(msg.addressee, Ent::Addressee);
+        assert!(msg.nodes.iter().all(|n| !matches!(n, Node::Op { .. } | Node::En(Ent::Name(_)))));
+    }
+}
