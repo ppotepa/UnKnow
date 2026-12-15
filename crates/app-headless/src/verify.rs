@@ -33,7 +33,7 @@ fn verify_legacy(mut reader: impl BufRead, first: String) -> io::Result<()> {
             text
         };
         line_no += 1;
-        let town = *family.get_or_insert_with(|| text.starts_with("TOWN-CHOICE-1|"));
+        let town = *family.get_or_insert_with(|| text.starts_with("TOWN-CHOICE-1|") || text.starts_with("TOWN-CHOICE-2|"));
         if town {
             let record = town::ChoiceRecord::decode(&text).map_err(|e| invalid(line_no, e))?;
             if !record.replay(&mut town::Rules) { return Err(invalid(line_no, "town choice replay mismatch")); }
@@ -43,7 +43,7 @@ fn verify_legacy(mut reader: impl BufRead, first: String) -> io::Result<()> {
         } else if start.is_some() && text.starts_with("  ") {
             // Legacy human-readable operation row; P1 is the typed source when present.
             continue;
-        } else if start.is_some() && text.starts_with("P1|") {
+        } else if start.is_some() && (text.starts_with("P1|") || text.starts_with("P2|")) {
             if overmind::replay_record_phase(&text).is_none() { return Err(invalid(line_no, "conversation policy replay mismatch or malformed P1 record")); }
             start = None;
             count += 1;
@@ -116,10 +116,10 @@ fn intent_ok(intent: town::Intent, people: u16) -> bool {
 
 fn read_header(line: &str, line_no: usize) -> io::Result<(world::Params, u32, u64, bool)> {
     let p: Vec<_> = line.split('|').collect();
-    if p.first() == Some(&"TOWN-RUN-1") { return Err(invalid(line_no, "historical domain v1 needs the original replay engine")); }
+    if matches!(p.first(), Some(&("TOWN-RUN-1" | "TOWN-RUN-2"))) { return Err(invalid(line_no, "historical domain v1 needs the original replay engine")); }
     let (seed, size, people, days, world, group_conversations) = match p.as_slice() {
-        ["TOWN-RUN-2", seed, size, people, days, world, "town-rules-1"] => (*seed, *size, *people, *days, *world, false),
-        ["TOWN-RUN-2", seed, size, people, days, world, "town-rules-1", "group-conversations-1"] => (*seed, *size, *people, *days, *world, true),
+        ["TOWN-RUN-5", seed, size, people, days, world, "town-rules-1"] => (*seed, *size, *people, *days, *world, false),
+        ["TOWN-RUN-5", seed, size, people, days, world, "town-rules-1", "group-conversations-1"] => (*seed, *size, *people, *days, *world, true),
         _ => return Err(invalid(line_no, "malformed or unsupported run header")),
     };
     let seed = canonical_decimal::<u64>(seed).ok_or_else(|| invalid(line_no, "invalid canonical seed"))?;
@@ -141,7 +141,7 @@ fn compare_rows_for(reader: &mut impl BufRead, line_no: &mut usize, expected: &[
     for wanted in expected {
         *line_no += 1;
         let row = read_lf(reader, *line_no)?.ok_or_else(|| invalid(*line_no, "missing expected choice row"))?;
-        if !row.starts_with("TOWN-CHOICE-1|") { return Err(invalid(*line_no, "expected choice row before trailer")); }
+        if !row.starts_with("TOWN-CHOICE-2|") { return Err(invalid(*line_no, "expected choice row before trailer")); }
         let record = town::ChoiceRecord::decode(&row).map_err(|e| invalid(*line_no, e))?;
         if record.encode() != row { return Err(invalid(*line_no, "noncanonical choice row")); }
         if (rules_only && record.policy != "town-rules-1") || (record.policy == "town-rules-1" && !record.replay(&mut town::Rules)) { return Err(invalid(*line_no, "choice policy replay mismatch")); }
@@ -188,8 +188,11 @@ pub(crate) fn verify_run(path: &str) -> io::Result<()> {
     let mut reader = BufReader::new(File::open(path)?);
     let mut line_no = 1usize;
     let header = read_lf(&mut reader, line_no)?.ok_or_else(|| invalid(1, "empty run file"))?;
-    if header.starts_with("TOWN-RUN-3|") { return verify_options_run(reader, header, false); }
-    if header.starts_with("TOWN-RUN-4|") { return verify_options_run(reader, header, true); }
+    // Records of 2 to 4 were made before 4L1a, when a claim's bytes were the frame's: their day
+    // digests cannot be taken again, so they are refused (the choice rows alone would still decode).
+    if ["TOWN-RUN-3|", "TOWN-RUN-4|"].iter().any(|t| header.starts_with(t)) { return Err(invalid(1, "historical domain v1 needs the original replay engine")); }
+    if header.starts_with("TOWN-RUN-6|") { return verify_options_run(reader, header, false); }
+    if header.starts_with("TOWN-RUN-7|") { return verify_options_run(reader, header, true); }
     let (params, days, world_hash, group_conversations) = read_header(&header, line_no)?;
     let mut hash = Hash64::new();
     hash.bytes(header.as_bytes()).u8(b'\n');
@@ -228,9 +231,14 @@ pub(crate) fn verify_run(path: &str) -> io::Result<()> {
 }
 
 
-// ---- Run records that carry options (TOWN-RUN-3) ----
+// ---- Run records that carry options (TOWN-RUN-6) ----
 //
-// A plain run keeps the `TOWN-RUN-2` record, so old records and old readers are unchanged. A run
+// Since 4L1a the three records are `TOWN-RUN-5` (plain), `-6` (options) and `-7` (with the speech
+// decisions): their rows are `TOWN-CHOICE-2` and their day digests are taken over the new bytes.
+// What this section says of `TOWN-RUN-3` and `-4` is now said of `-6` and `-7`; a record of `-2`
+// to `-4` is refused at its header, as `TOWN-RUN-1` is, because its digests cannot be taken again.
+//
+// A plain run keeps the plain record, so old readers refuse the others. A run
 // made with `--will`, `--learn`, `--affect`, `--living`, `--culture`, `--scenario road`,
 // `--without` or `--script` is written as `TOWN-RUN-3`, which an old reader refuses at the header:
 //
@@ -311,7 +319,7 @@ pub(crate) fn write_options_run_as(file: File, params: &world::Params, opts: &Op
         let base = START / kernel::GameTime::DAY * kernel::GameTime::DAY;
         Ok(crate::chat_script::parse_script(&text, names, path)?.into_iter().map(|c| c.shifted(base)).collect())
     };
-    let version = if said { 4 } else { 3 };
+    let version = if said { 7 } else { 6 };
     let state = drive(params, &opts, without, days, said, &mut read_script, &mut |step| {
         match step {
             Step::Start { world, inputs } => {
@@ -326,7 +334,7 @@ pub(crate) fn write_options_run_as(file: File, params: &world::Params, opts: &Op
             }
             Step::Rows(rows) => {
                 for row in rows {
-                    if !row.starts_with("TOWN-CHOICE-1|") || row.contains(['\n', '\r']) { return Err(Error::new(ErrorKind::InvalidData, "noncanonical town decision row")); }
+                    if !row.starts_with("TOWN-CHOICE-2|") || row.contains(['\n', '\r']) { return Err(Error::new(ErrorKind::InvalidData, "noncanonical town decision row")); }
                     writeln!(out, "{row}")?;
                     hash.bytes(row.as_bytes()).u8(b'\n');
                     count += 1;
@@ -365,7 +373,7 @@ fn verify_options_run(mut reader: BufReader<File>, header: String, said: bool) -
     let mut line_no = 1usize;
     let p: Vec<_> = header.split('|').collect();
     let [tag, seed, size, people, days, world, minds, n] = p.as_slice() else { return Err(invalid(1, "malformed run header")); };
-    if *tag != if said { "TOWN-RUN-4" } else { "TOWN-RUN-3" } { return Err(invalid(1, "malformed run header")); }
+    if *tag != if said { "TOWN-RUN-7" } else { "TOWN-RUN-6" } { return Err(invalid(1, "malformed run header")); }
     let seed = canonical_decimal::<u64>(seed).ok_or_else(|| invalid(1, "invalid canonical seed"))?;
     let size = canonical_decimal::<u16>(size).filter(|v| (32..=128).contains(v)).ok_or_else(|| invalid(1, "invalid size parameter"))?;
     let people = canonical_decimal::<u16>(people).filter(|v| (1..=200).contains(v)).ok_or_else(|| invalid(1, "invalid people parameter"))?;
@@ -496,7 +504,7 @@ mod tests {
     #[test]
     fn producer_and_strict_verifier_roundtrip_a_complete_run() {
         let (contents, receipt) = make_run(active_params(), 1, false);
-        assert!(contents.starts_with("TOWN-RUN-2|1|32|12|1|"));
+        assert!(contents.starts_with("TOWN-RUN-5|1|32|12|1|"));
         assert!(!receipt.group_conversations);
         assert_eq!(
             receipt.recorded_line(),
@@ -507,7 +515,7 @@ mod tests {
             )
         );
         assert!(contents.ends_with('\n'));
-        assert_eq!(contents.lines().filter(|l| l.starts_with("TOWN-CHOICE-1|")).count() as u64, receipt.choices);
+        assert_eq!(contents.lines().filter(|l| l.starts_with("TOWN-CHOICE-2|")).count() as u64, receipt.choices);
         with_file(&contents, |path| {
             assert!(verify_run(path).is_ok());
             assert!(verify(path).is_ok());
@@ -517,7 +525,7 @@ mod tests {
     #[test]
     fn group_conversation_run_is_marked_and_strictly_replayed() {
         let (contents, receipt) = make_run(active_params(), 1, true);
-        assert!(contents.starts_with("TOWN-RUN-2|1|32|12|1|"));
+        assert!(contents.starts_with("TOWN-RUN-5|1|32|12|1|"));
         assert!(contents.lines().next().unwrap().ends_with("|group-conversations-1"));
         assert!(receipt.group_conversations);
         assert!(receipt.recorded_line().ends_with("policy:town-rules-1 group-conversations:on"));
@@ -541,7 +549,7 @@ mod tests {
     fn strict_run_rejects_dropped_reordered_modified_and_duplicate_rows() {
         let (contents, receipt) = make_run(active_params(), 1, false);
         let rows = contents.lines().map(str::to_string).collect::<Vec<_>>();
-        let indices = rows.iter().enumerate().filter_map(|(i, line)| line.starts_with("TOWN-CHOICE-1|").then_some(i)).collect::<Vec<_>>();
+        let indices = rows.iter().enumerate().filter_map(|(i, line)| line.starts_with("TOWN-CHOICE-2|").then_some(i)).collect::<Vec<_>>();
         assert!(indices.len() >= 2, "expected rows for mutation probes, got {}", receipt.choices);
 
         let mut mutation = rows.clone(); mutation.remove(indices[0]); invalid(&format!("{}\n", mutation.join("\n")));
@@ -554,9 +562,9 @@ mod tests {
     fn strict_run_requires_canonical_header_trailer_and_final_lf() {
         let (contents, _) = make_run(active_params(), 1, false);
         let rows = contents.lines().map(str::to_string).collect::<Vec<_>>();
-        invalid(&contents.replacen("TOWN-RUN-2", "TOWN-RUN-1", 1));
+        invalid(&contents.replacen("TOWN-RUN-5", "TOWN-RUN-1", 1));
         let mut mutation = contents.clone(); mutation.pop(); invalid(&mutation);
-        let mut mutation = rows.clone(); mutation[0] = mutation[0].replace("TOWN-RUN-2|1|", "TOWN-RUN-2|2|"); invalid(&format!("{}\n", mutation.join("\n")));
+        let mut mutation = rows.clone(); mutation[0] = mutation[0].replace("TOWN-RUN-5|1|", "TOWN-RUN-5|2|"); invalid(&format!("{}\n", mutation.join("\n")));
         let mut mutation = rows.clone(); mutation[0] = mutation[0].replace("|32|", "|31|"); invalid(&format!("{}\n", mutation.join("\n")));
         for field in 1..=3 {
             let mut mutation = rows.clone();
@@ -606,7 +614,7 @@ mod tests {
     #[test]
     fn a_run_with_every_option_records_and_verifies_over_ten_days() {
         let contents = options_run(&road(), &everything(), &[], None, 10);
-        assert!(contents.starts_with("TOWN-RUN-4|1|"), "{}", contents.lines().next().unwrap());
+        assert!(contents.starts_with("TOWN-RUN-7|1|"), "{}", contents.lines().next().unwrap());
         for line in ["scenario=road", "will=net", "learn=bandit", "affect=on", "living=on", "culture=on"] {
             assert!(contents.lines().any(|l| l == line), "{line}");
         }
@@ -666,7 +674,7 @@ mod tests {
     #[test]
     fn a_plain_run_still_writes_the_old_record_and_it_verifies() {
         let (contents, _) = make_run(active_params(), 2, false);
-        assert!(contents.starts_with("TOWN-RUN-2|"));
+        assert!(contents.starts_with("TOWN-RUN-5|"));
         assert!(!contents.contains("TOWN-DAY-1"));
         with_file(&contents, |path| verify(path).unwrap());
     }
@@ -681,7 +689,7 @@ mod tests {
         for seed in 1..=3u64 {
             let params = world::Params { seed, ..world::Params::default() };
             let contents = options_run(&params, &speech_options(), &[], None, 10);
-            assert!(contents.starts_with("TOWN-RUN-4|"));
+            assert!(contents.starts_with("TOWN-RUN-7|"));
             let rows: Vec<&str> = contents.lines().filter(|l| l.starts_with("TOWN-SAID-1|")).collect();
             assert!(rows.iter().any(|r| r.contains("|r|")) && rows.iter().any(|r| r.contains("|s|")), "seed {seed}: a reply and a self-started line are recorded");
             said += rows.len();
@@ -735,19 +743,29 @@ mod tests {
     }
 
     #[test]
+    fn a_run_record_of_before_4l1a_is_refused_with_the_historical_message() {
+        for tag in ["TOWN-RUN-2", "TOWN-RUN-3", "TOWN-RUN-4"] {
+            with_file(&format!("{tag}|1|32|12|1|0000000000000000|town-rules-1\nTOWN-CHOICE-1|x\n"), |path| {
+                let e = verify_run(path).unwrap_err().to_string();
+                assert!(e.contains("historical domain"), "{tag}: {e}");
+            });
+        }
+    }
+
+    #[test]
     fn a_run_record_of_before_the_speech_rows_still_verifies() {
         let params = world::Params { seed: 2, ..world::Params::default() };
         let path = path();
         write_options_run_as(File::create_new(&path).unwrap(), &params, &speech_options(), &[], None, 3, false).unwrap();
         let old = std::fs::read_to_string(&path).unwrap();
         let _ = std::fs::remove_file(path);
-        assert!(old.starts_with("TOWN-RUN-3|") && !old.contains("TOWN-SAID-1"));
+        assert!(old.starts_with("TOWN-RUN-6|") && !old.contains("TOWN-SAID-1"));
         with_file(&old, |path| {
             verify_run(path).unwrap();
             verify(path).unwrap();
         });
         // The reader of a version does not take the other's rows or header.
-        assert!(!rejected(&old.replacen("TOWN-RUN-3|", "TOWN-RUN-4|", 1)).is_empty());
+        assert!(!rejected(&old.replacen("TOWN-RUN-6|", "TOWN-RUN-7|", 1)).is_empty());
     }
 
     #[test]

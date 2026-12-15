@@ -66,7 +66,7 @@ impl ChoiceRecord {
         let w = &self.weighing;
         let options = w.options.iter().map(|&i| intent(i)).collect::<Vec<_>>().join(";");
         let choices = self.choices.iter().map(|c| format!("{},{},{}", c.score, c.drive as u8, intent(c.intent))).collect::<Vec<_>>().join(";");
-        format!("TOWN-CHOICE-1|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", self.policy, w.who.0, token(&w.frame), list(&w.press), list(&w.pressure), list(&w.vector.weight), list(&w.vector.bias), u8::from(w.own), w.roll, options, choices)
+        format!("TOWN-CHOICE-2|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", self.policy, w.who.0, token(&w.frame), list(&w.press), list(&w.pressure), list(&w.vector.weight), list(&w.vector.bias), u8::from(w.own), w.roll, options, choices)
     }
 
     pub fn decode(line: &str) -> Result<Self, String> {
@@ -75,7 +75,10 @@ impl ChoiceRecord {
 
     fn read(line: &str) -> Option<Self> {
         let p: Vec<_> = line.split('|').collect();
-        let ["TOWN-CHOICE-1", policy, who, frame, press, pressure, weight, bias, own, roll, options, choices] = p.as_slice() else { return None };
+        // Version 2 (4L1a) holds claims as the message's text in hex; version 1 held the frame's
+        // token, which `Claim::decode` still reads, and the row re-encodes as version 2.
+        let [tag @ ("TOWN-CHOICE-1" | "TOWN-CHOICE-2"), policy, who, frame, press, pressure, weight, bias, own, roll, options, choices] = p.as_slice() else { return None };
+        let _ = tag;
         if policy.is_empty() || !policy.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') { return None; }
         let options = if options.is_empty() { Vec::new() } else { options.split(';').map(read_intent).collect::<Option<Vec<_>>>()? };
         let choices = if choices.is_empty() { Vec::new() } else {
@@ -102,11 +105,11 @@ impl ChoiceRecord {
 mod tests {
     use super::*;
     use crate::{Rules, KINDS};
-    use world::{Mode, Ref, Role, Thing, When, Where};
+    use world::{Mode, Ref, Role, Thing, When};
 
     #[test]
     fn every_intent_and_complete_weighing_round_trip_and_replay() {
-        let frame = Frame::new(Verb::Give).agent(Ref::Person(PersonId(77))).patient(Ref::Beast(3)).thing(Thing::Coins(65535)).at(Where::Near(PlaceId(9))).on(When::About(u32::MAX)).mode(Mode::Asks(Role::Agent));
+        let frame = Frame::new(Verb::Give).agent(Ref::Person(PersonId(77))).patient(Ref::Beast(3)).thing(Thing::Coins(65535)).on(When::About(65535)).mode(Mode::Asks(Role::Place));
         let options = vec![
             Intent::Tell { to: PersonId(8), claim: frame }, Intent::Warn { claim: frame },
             Intent::Avoid { place: PlaceId(2), until: u32::MAX }, Intent::Ask { of: PersonId(7), claim: frame },
@@ -124,19 +127,23 @@ mod tests {
         assert!(!wrong.replay(&mut rules));
         wrong.policy = "unknown-policy".into();
         assert!(!wrong.replay(&mut rules));
-        assert!(ChoiceRecord::decode(&line.replace("TOWN-CHOICE-1", "TOWN-CHOICE-2")).is_err());
+        assert!(ChoiceRecord::decode(&line.replace("TOWN-CHOICE-2", "TOWN-CHOICE-3")).is_err());
         assert!(ChoiceRecord::decode(&(line.clone() + "|extra")).is_err());
         assert!(ChoiceRecord::decode(&line.replace("|1|18446744073709551615|", "|2|18446744073709551615|")).is_err());
         for i in &record.weighing.options { assert_eq!(read_intent(&intent(*i)), Some(*i)); }
     }
 
-    /// A line `main` wrote with the encoder before 3S4b (a constant: the frames' tokens are the same bytes).
+    /// A line `main` wrote with the encoder before 3S4b (a constant: the frames' tokens of version 1).
     const MAIN_LINE: &str = "TOWN-CHOICE-1|town-rules-1|123|61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929|0,100,1,25,99|100,0,42,17,81|1,2,3,4,5|-10,-10,-10,-10,-10,-10,-10,-10|1|18446744073709551615|0,8,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929;1,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929;2,2,4294967295;3,7,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929;4,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929;5,65535,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929;6,42,67697665287468696e673a6665656c696e6732353529;7|34,4,3,7,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929";
 
     #[test]
     fn a_line_from_main_decodes_re_encodes_to_the_same_bytes_and_replays() {
+        // 4L1a: a row of version 1 still decodes and replays, and is written again as version 2.
         let record = ChoiceRecord::decode(MAIN_LINE).unwrap();
-        assert_eq!(record.encode(), MAIN_LINE);
+        let again = record.encode();
+        assert!(again.starts_with("TOWN-CHOICE-2|") && again != MAIN_LINE);
+        assert_eq!(ChoiceRecord::decode(&again).unwrap(), record);
+        assert_eq!(ChoiceRecord::decode(&again).unwrap().encode(), again);
         assert!(record.replay(&mut Rules));
     }
 
@@ -173,7 +180,7 @@ mod tests {
         cases.push(with(11, &format!("{};", parts[11])));
         cases.push(with(1, "bad policy"));
         cases.push(with(1, ""));
-        for v in ["TOWN-CHOICE-2", "TOWN-CHOICE-0", "town-choice-1"] { cases.push(with(0, v)); }
+        for v in ["TOWN-CHOICE-3", "TOWN-CHOICE-0", "town-choice-1"] { cases.push(with(0, v)); }
         cases.push(format!("{MAIN_LINE}|x"));
         cases.push(String::new());
         assert_eq!(cases.len(), 50);

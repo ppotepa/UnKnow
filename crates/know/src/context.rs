@@ -315,9 +315,9 @@ mod tests {
     }
 
     #[test]
-    fn a_question_about_a_filled_role_hashes_as_its_frame() {
+    fn a_question_about_a_filled_role_hashes_as_its_message() {
         // Asks who the agent is, and also names the agent: the message cannot hold that
-        // (13.1, loss 3), so the claim is not exact, and its bytes are the frame's.
+        // (13.1, loss 3), so the claim is not exact, and its bytes are the message's (4L1a).
         let q = Frame::new(Verb::Attack)
             .agent(Ref::Person(PersonId(9)))
             .patient(Ref::Person(PersonId(3)))
@@ -328,16 +328,16 @@ mod tests {
         c.ask(Question { asker: PersonId(1), frame: claim(q), turn: 1 });
         let mut got = Hash64::new();
         c.digest(&mut got);
-        // The digest written from the frame: conv, turn, owner, topic, no referents, pending.
+        // The digest written from the claim: conv, turn, owner, topic, no referents, pending.
         let mut want = Hash64::new();
         want.u32(3).u32(1);
         want.u8(1).u32(1);
         want.u8(1);
-        q.hash_into(&mut want);
+        claim(q).hash_into(&mut want);
         want.u8(1);
         want.u32(0);
         want.u32(1).u32(1).u32(1);
-        q.hash_into(&mut want);
+        claim(q).hash_into(&mut want);
         assert_eq!(got.finish(), want.finish());
     }
 }
