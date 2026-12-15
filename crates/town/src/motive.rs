@@ -477,6 +477,10 @@ pub struct Motives {
     sched: Scheduler,
     /// Promises and loans said and admitted, and how they ended (packet L5).
     spoken: crate::commitment::Promises,
+    /// The fingerprint of the context of the last decision of a resident's own line, and how many
+    /// such decisions built one (packet 3S6). Read by 3S9; in no hash.
+    pub last_print: u64,
+    pub prints: u32,
 }
 
 impl Motives {
@@ -556,6 +560,15 @@ impl Motives {
     /// What requests ended in, oldest first (bounded).
     pub fn outcomes(&self) -> &[Outcome] {
         &self.outcomes
+    }
+
+    /// What `who` asked of whom for what, still unanswered today (for the context of a decision).
+    pub(crate) fn asks_by(&self, who: PersonId, now: GameTime) -> Vec<(PersonId, Thing, GameTime)> {
+        self.asked
+            .range((who.0, 0, 0)..=(who.0, u32::MAX, u16::MAX))
+            .filter(|(_, a)| a.answer.is_none() && a.at.day() == now.day())
+            .map(|(&(_, to, _), a)| (PersonId(to), a.kind, a.at))
+            .collect()
     }
 
     /// What `who` asked of `to` for `kind` today, if anything.
@@ -1295,6 +1308,32 @@ impl Life {
         let mut delays = vec![0u64; cands.len()];
         // A decision is live when something could be said that is not held back by its cooldown.
         let live = cands.iter().zip(&rule).any(|(c, &r)| !c.kind.silent() && r > Fx::from_int(-50));
+        // The context of this decision, built and fingerprinted; the decision does not read it yet (3S6).
+        // Only a live decision has one: a look with nothing to say, or only held back by a cooldown, builds none.
+        let print = live.then(|| {
+            let m = self.chat.motives();
+            let asked = m.asks_by(who, now);
+            let suspicion = |o: PersonId| m.suspicion(who, o, now);
+            let input = crate::context::Input {
+                me: who,
+                now,
+                sim: &*cx.sim,
+                soc: &*cx.soc,
+                living: self.living.as_ref(),
+                projects: &self.projects,
+                stands,
+                facing: None,
+                heard: &[],
+                quotes: &[],
+                spoken: m.spoken().all(),
+                asked: &asked,
+                suspicion: &suspicion,
+                silence: silent_for,
+                cooldown: RATE.saturating_sub(silent_for),
+                candidates: &cands,
+            };
+            crate::context::print(&crate::context::build(&input))
+        });
         if heads_on && live {
             let feats: Vec<Feats> = cands.iter().map(|c| self.features(&snap, &me, stands, c, &state(c), cx)).collect();
             let per = self.minds.as_mut().expect("heads on").head_scores(who, &feats, now.day() as u32);
@@ -1322,6 +1361,11 @@ impl Life {
             if decide {
                 acting = full;
             }
+        }
+        if let Some(p) = print {
+            let m = self.chat.motives_mut();
+            m.last_print = p;
+            m.prints += 1;
         }
         let schedule = heads_on && self.minds.as_ref().is_some_and(|m| m.heads_decide());
         let order = scores_order(&cands, &acting, &ties);

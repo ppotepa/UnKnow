@@ -21,6 +21,7 @@ mod act;
 pub mod approach;
 mod board;
 pub mod commitment;
+pub mod context;
 pub mod conversation;
 pub mod demo;
 pub mod handle;

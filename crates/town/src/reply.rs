@@ -450,6 +450,17 @@ pub const PLAN_CAP: usize = 3;
 /// the order said ("Hello. The bread costs 2 coins."); a sentence nothing can be said to is passed
 /// over. An understood statement from the player is met with a reaction, never with silence.
 pub fn respond(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
+    // The context of this decision, built and fingerprinted; the decision does not read it yet (3S6).
+    {
+        let facing = ctx.owner.filter(|&a| a != me);
+        let mut quotes = tr.open.to_vec();
+        if let Some(q) = g.quote.filter(|q| !quotes.contains(q)) {
+            quotes.push(q);
+        }
+        let suspicion = |o: PersonId| if Some(o) == facing { tr.suspicion } else { 0 };
+        let input = crate::context::Input::of_ground(g, me, now, facing, crate::context::readings_of(heard), &quotes, &suspicion);
+        crate::context::keep_reply(crate::context::print(&crate::context::build(&input)));
+    }
     if tr.organic && heard.sentences.len() >= 2 {
         let mut parts: Vec<Turn> = Vec::new();
         for r in heard.sentences.iter().take(PARTS) {
