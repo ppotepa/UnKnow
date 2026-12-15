@@ -205,6 +205,15 @@ pub fn figure(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
     figure::draw(person, facing, step, seed, size)
 }
 
+/// The mark of a shadow's pixels in the cell `shadow` returns.
+pub const SHADOW_MARK: u8 = 1;
+
+/// The shadow of a standing figure of this size, in the figure's cell: the pixels to darken on the
+/// ground under the feet (`SHADOW_MARK`), none of them the figure's.
+pub fn shadow(person: &Person, size: i32) -> Cell {
+    figure::shadow(person, size)
+}
+
 /// The portrait of a person, `size` pixels square.
 pub fn portrait(person: &Person, seed: u64, size: i32) -> Cell {
     portrait::draw(person, seed, size)

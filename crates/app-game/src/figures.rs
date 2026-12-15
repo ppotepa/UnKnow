@@ -13,6 +13,7 @@ use art::Cell;
 use kernel::PersonId;
 use pane::model::Portrait;
 use present::canvas::Canvas;
+use present::palette as pal;
 use std::cell::RefCell;
 use world::items::{Holdings, Item};
 use world::Look;
@@ -147,7 +148,17 @@ pub(crate) fn bounds(x: i32, y: i32, t: i32) -> (i32, i32, i32, i32) {
 pub(crate) fn draw(c: &mut Canvas, x: i32, y: i32, t: i32, d: &Dress) {
     let key = person_key("figure", d.seed, t, d.facing, d.step, &d.who);
     let (left, top, _, _) = bounds(x, y, t);
+    let shadow = art::people::shadow(&d.who, t);
     cached(&key, |cell| {
+        // The ground under the feet takes one step darker, whatever it is; the figure is drawn over it.
+        for (k, &m) in shadow.px.iter().enumerate() {
+            if m == art::people::SHADOW_MARK {
+                let (i, j) = (k as i32 % shadow.w, k as i32 / shadow.w);
+                if let Some(v) = c.at(left + i, top + j).and_then(pal::shaded) {
+                    c.pixel(left + i, top + j, v);
+                }
+            }
+        }
         for j in 0..cell.h {
             for i in 0..cell.w {
                 let v = cell.px[(j * cell.w + i) as usize];
@@ -174,6 +185,16 @@ pub(crate) fn card(who: &Person, seed: u64) -> Portrait {
         px[(y * w) as usize..((y + 1) * w) as usize].fill(present::palette::PATH);
     }
     let (left, top, _, _) = bounds(w / 2, h - 4, CARD_TILE);
+    let shadow = art::people::shadow(who, CARD_TILE);
+    for (k, &m) in shadow.px.iter().enumerate() {
+        let (x, y) = (left + k as i32 % shadow.w, top + k as i32 / shadow.w);
+        if m == art::people::SHADOW_MARK && (0..w).contains(&x) && (0..h).contains(&y) {
+            let at = (y * w + x) as usize;
+            if let Some(v) = pal::shaded(px[at]) {
+                px[at] = v;
+            }
+        }
+    }
     cached(&key, |cell| {
         for j in 0..cell.h {
             for i in 0..cell.w {
@@ -296,6 +317,37 @@ mod tests {
         assert_eq!(me.who.held, Held::Knife);
         g.soc.goods[g.player.index()].wielded = None;
         assert_eq!(before, crate::side::focus::model(&g).portrait.unwrap(), "put away, the card is as it was");
+    }
+
+    /// The shadow is the ground beneath the feet one step darker: on grass it is the grass's shade,
+    /// on the path the path's, and never the old green of the figure's own shadow.
+    #[test]
+    fn the_shadow_takes_the_colour_of_the_ground_beneath() {
+        let who = person_of(PersonId(2), Look { skin: 0, hair: 1, hair_style: 1, cloth: 5, build: 2 }, 40, &Holdings::default());
+        let (t, d) = (32, dress(who));
+        let shadow = art::people::shadow(&who, t);
+        let figure = art::people::figure(&who, Facing::Down, 0, d.seed, t);
+        let (left, top, _, _) = bounds(32, 60, t);
+        let under = |ground: u8| -> Vec<(u8, u8)> {
+            let mut f = platform::Frame::new(64, 80);
+            let mut c = Canvas::new(&mut f);
+            c.clear(ground);
+            draw(&mut c, 32, 60, t, &d);
+            let mut out = Vec::new();
+            for j in 0..shadow.h {
+                for i in 0..shadow.w {
+                    if shadow.get(i, j) == art::people::SHADOW_MARK && figure.get(i, j) == art::CLEAR {
+                        out.push((ground, f.pixels[((top + j) * 64 + left + i) as usize]));
+                    }
+                }
+            }
+            out
+        };
+        let (grass, path) = (under(present::palette::GRASS), under(present::palette::PATH));
+        assert!(grass.len() > 10, "the figure has a shadow beyond its own pixels: {}", grass.len());
+        assert!(grass.iter().all(|&(_, p)| p == present::palette::SHADE_GRASS), "grass shadow {grass:?}");
+        assert!(path.iter().all(|&(_, p)| p == present::palette::SHADE_PATH), "path shadow {path:?}");
+        assert!(grass.iter().chain(&path).all(|&(_, p)| p != present::palette::LEAF_ALT));
     }
 
     #[test]

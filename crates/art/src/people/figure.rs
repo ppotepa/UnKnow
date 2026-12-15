@@ -64,19 +64,26 @@ fn view_of(facing: Facing) -> View {
     }
 }
 
-/// Draws a figure: `step` is 0 to 3 in the walk (0 and 2 stand, 1 and 3 stride).
+/// Draws a figure: `step` is 0 to 3 in the walk (0 and 2 stand, 1 and 3 stride). The figure has
+/// no shadow of its own: the shadow is `shadow`, which the drawing puts on the ground beneath.
 pub fn draw(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -> Cell {
     if facing == Facing::Left {
         return draw(person, Facing::Right, step, seed, size).mirrored();
     }
-    let (w, h) = super::figure_size(size);
     let mut out = body(person, facing, step, seed, size);
     out.outline(p::INK);
+    out
+}
+
+/// The shadow of a figure of this size: a flat ellipse under the feet, marked `SHADOW_MARK` in
+/// its cell (the figure's size, the feet at `foot_row`). Its pixels are not the figure's, so the
+/// drawing darkens the ground there and then draws the figure over it.
+pub fn shadow(person: &Person, size: i32) -> Cell {
+    let (w, h) = super::figure_size(size);
     let sh = shape(person, size);
-    let mut shadow = Cell::new(w, h);
-    Pen::new(&mut shadow, GRID.0, GRID.1).ellipse(32, FOOT, sh.hw + 7, 3, p::LEAF_ALT);
-    shadow.blit(&out, 0, 0);
-    shadow
+    let mut cell = Cell::new(w, h);
+    Pen::new(&mut cell, GRID.0, GRID.1).ellipse(32, FOOT, sh.hw + 7, 3, super::SHADOW_MARK);
+    cell
 }
 
 /// The figure before its outline and shadow: every layer painted in order.
