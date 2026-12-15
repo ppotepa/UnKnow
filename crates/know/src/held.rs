@@ -2,7 +2,7 @@
 //! (docs/lingua.md 13.1 section 2, step 3S1m). Each twin is its frame function with the
 //! conversion removed; `tests` below prove them equal over a scripted run.
 use crate::claim::Claim;
-use crate::{Minds, Onlooker, Told, Witnessed, Learnt};
+use crate::{Heard, Minds, Onlooker, Origin, Origins, Told, Witnessed, Learnt};
 use kernel::{AccountId, GameTime, PersonId, Unit};
 use world::{Belief, Deed, Evidence};
 
@@ -83,6 +83,19 @@ impl Minds {
         let source = self.held_index(teller, c).filter(|_| self.fits_claims(c, c));
         let account = source.and_then(|i| self.memories[teller.index()][i].account);
         self.tell_reported_inner(teller, listener, c, now, account, source.map(|i| (i, c.clone())))
+    }
+
+    /// Like `tell_held`, for a telling the reader made of a line that was said: the belief is
+    /// `h` as it was read (its confidence, evidence, teller, via and hops), stored at `now`.
+    /// The teller need not hold the claim and need not be one of the town's folk: the teller's
+    /// memory is never read. It goes through the same clash, corroboration and found-out path
+    /// as a telling by a resident (`take_in`). A `Held` without a teller is taken as told by
+    /// the listener. Nothing calls this yet (lingua.md 13.7, step 3S8a).
+    pub fn hear_held(&mut self, listener: PersonId, h: Held, now: GameTime) -> Heard {
+        let teller = h.teller.unwrap_or(listener);
+        let mut nb = h.belief();
+        nb.acquired = now;
+        self.take_in(teller, listener, &h.claim, now, None, None, Origins::one(Origin::Asserted(teller)), nb)
     }
 
     /// Like `tell_account_reported`.
