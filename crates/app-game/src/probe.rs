@@ -254,6 +254,8 @@ pub(crate) enum Cmd {
     Hover(Point),
     Click(Point),
     RClick(Point),
+    /// Carry an item of the open page of the book to the figure or the world.
+    Drag(String, bool),
     Choose(u32),
     Shot(String),
     Quit,
@@ -391,6 +393,16 @@ pub(crate) fn parse(line: &str) -> Result<Cmd, String> {
         "hover" => Ok(Cmd::Hover(point(rest, "hover")?)),
         "click" => Ok(Cmd::Click(point(rest, "click")?)),
         "rclick" => Ok(Cmd::RClick(point(rest, "rclick")?)),
+        "drag" => {
+            let w = words(rest)?;
+            let find = |k: &str| w.iter().find_map(|x| x.strip_prefix(k).map(str::to_string));
+            let item = find("item=").ok_or("drag needs item=NAME, an item on the open page of the book")?;
+            match find("to=").as_deref() {
+                Some("figure") => Ok(Cmd::Drag(item, true)),
+                Some("world") => Ok(Cmd::Drag(item, false)),
+                _ => Err("drag needs to=figure or to=world".to_string()),
+            }
+        }
         "choose" => {
             let w = words(rest)?;
             Ok(Cmd::Choose(number(&w, "n")?.ok_or("choose needs n: the row's number, from 1")?))
@@ -637,6 +649,7 @@ pub(crate) fn help() -> Vec<String> {
         "hover tile=X,Y | at=PX,PY  point at a tile (its middle) or a screen pixel; says what is under it",
         "click tile=X,Y | at=PX,PY  a left click there; says the walk or the act it began",
         "rclick tile=X,Y | at=PX,PY a right click; opens the thing's menu and lists its rows",
+        "drag item=NAME to=figure|world  carries an item of the book's open page (things or gear) to the figure on the card or the world",
         "choose N                   chooses row N of the open menu (rows count from 1)",
         "shot PATH                  a picture, only when the look matters",
         "quit                       close the game",
@@ -1420,6 +1433,7 @@ impl Machine {
             Cmd::Hover(p) => hover_cmd(g, p).map_or_else(|e| err(&e), |l| one(&l)),
             Cmd::Click(p) => click_cmd(g, p).map_or_else(|e| err(&e), |l| one(&l)),
             Cmd::RClick(p) => rclick_cmd(g, p).map_or_else(|e| err(&e), Submit::Reply),
+            Cmd::Drag(item, to_figure) => drag_cmd(g, &item, to_figure).map_or_else(|e| err(&e), |l| one(&l)),
             Cmd::Choose(n) => choose_cmd(g, n).map_or_else(|e| err(&e), |l| one(&l)),
             Cmd::Shot(path) => take_shot(g, self.palette, &path).map_or_else(|e| err(&e), |l| Submit::Reply(vec![l])),
             Cmd::Walk(dir, tiles) => job(self, Box::new(Walk::new(dir, tiles))),
@@ -1735,6 +1749,16 @@ fn click_cmd(g: &mut Game, p: Point) -> Result<String, String> {
     } else {
         Ok(format!("act {act}"))
     }
+}
+
+/// `drag`: presses on the row of an item on the open page of the book, carries the pointer to the
+/// character's figure on the card (`to_figure`) or to the middle of the world, and lets go. The
+/// book's page must be things or gear (keys I and G). Says where it went; the toast, the
+/// holdings and the figure's look say what came of it.
+fn drag_cmd(g: &mut Game, name: &str, to_figure: bool) -> Result<String, String> {
+    let item = world::items::Item::ALL.into_iter().find(|i| i.name() == name).ok_or_else(|| format!("no item is called {name}"))?;
+    crate::side::drag(g, item, to_figure)?;
+    Ok(format!("drag {name} to {}", if to_figure { "figure" } else { "world" }))
 }
 
 /// `rclick`: a right click there. Opens the menu of what is under the point and lists its rows;

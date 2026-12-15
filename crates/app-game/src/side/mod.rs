@@ -16,6 +16,7 @@ pub(crate) mod focus;
 pub(crate) mod research;
 pub(crate) mod status;
 
+pub(crate) use book::Hand;
 pub(crate) use chat::State as ChatState;
 
 use crate::game::Game;
@@ -87,6 +88,31 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
         crate::hints::draw(frame, g, &focus.offers);
     }
     research::draw_over(frame, g);
+    draw_grab(frame, g, &theme, &font);
+}
+
+/// An item being dragged from the book: its mark and name by the pointer, and the card of the
+/// character outlined while the pointer is over it (where the item would be put on).
+fn draw_grab(frame: &mut platform::Frame, g: &Game, theme: &Theme, font: &Font) {
+    let Some((item, _, _)) = g.hand.grab.filter(|_| book::carrying(g)) else { return };
+    let (x, y) = (g.pointer.x, g.pointer.y);
+    let mut surface = FrameSurface::new(frame);
+    let mut painter = Painter::new(&mut surface);
+    let bounds = painter.bounds();
+    painter.set_clip(bounds);
+    if book::figure_at(g, x, y) {
+        if let Some(card) = book::card_rect(g) {
+            painter.outline(card, theme.accent);
+            painter.outline(card.inset(1), theme.accent);
+        }
+    }
+    let name = item.name();
+    let w = font.measure(name, 1) + 22;
+    let at = Rect::new((x + 8).min(bounds.w - w).max(0), (y + 8).min(bounds.h - 14).max(0), w, 14);
+    painter.fill(at, theme.frame);
+    painter.fill(at.inset(1), theme.paper);
+    painter.bits(at.x + 3, at.y + 3, &pane::icon(theme.seed, &item.count_words(1)), 1, theme.ink);
+    font.draw(&mut painter, at.x + 14, at.y + 3, name, theme.ink, 1, false);
 }
 
 /// The rectangle the chat is drawn in now: the dock at rest (the table's), and while the player
@@ -212,6 +238,44 @@ pub(crate) fn chat_confirm(g: &mut Game) {
     g.focus.row = row as usize;
 }
 
+/// The mouse as the window reports it for one frame: a press on the side is the side's (the
+/// pointer still follows), the button coming up ends a drag from the book, and the game reads
+/// the rest.
+pub(crate) fn mouse(g: &mut Game, mut m: platform::Mouse) {
+    if m.over && m.left.pressed && click(g, m.x, m.y) {
+        m.left.pressed = false;
+    }
+    if m.left.released {
+        release(g, m.x, m.y);
+    }
+    g.mouse(m);
+}
+
+/// The left button comes up at a frame pixel. True when it ended a drag of an item from the
+/// book (onto the figure or the world, or put back), which the game then does not read as a
+/// click.
+pub(crate) fn release(g: &mut Game, x: i32, y: i32) -> bool {
+    book::release(g, x, y)
+}
+
+/// Carries an item of the book's open page (things or gear) to the figure on the card or to the
+/// world, as the mouse does: a press on its row, the pointer carried over, the button let go. For
+/// the probe and for scripted pictures.
+pub(crate) fn drag(g: &mut Game, item: world::items::Item, to_figure: bool) -> Result<(), String> {
+    let (x, y) = book::row_pixel(g, item).ok_or_else(|| format!("{} is not on the open page of the book (open things or gear with I or G)", item.name()))?;
+    let (u, v) = if to_figure {
+        let card = book::card_rect(g).ok_or("the card is not on the screen")?;
+        (card.x + 14, card.y + card.h / 2)
+    } else {
+        (g.screen.world.x + g.screen.world.w / 2, g.screen.world.y + g.screen.world.h / 2)
+    };
+    if click(g, x, y) {
+        g.word(crate::pointer::Word::Move(u, v));
+        release(g, u, v);
+    }
+    Ok(())
+}
+
 /// A left click at a frame pixel. True when it fell on the side, which then takes it: a
 /// tab or row of the book acts as in `book::click`, the chat takes the keys. A click on
 /// the world is left to the pointer.
@@ -254,7 +318,7 @@ pub(crate) fn click(g: &mut Game, x: i32, y: i32) -> bool {
     let at = |id: &str| pane::layout::find(&placed, id).map(|p| p.rect).filter(|r| r.contains(x, y));
     if let Some(r) = at("book") {
         let hit = book::hit(g, g.screen.frame, r, x, y);
-        book::click(g, hit);
+        book::click(g, hit, x, y);
     }
     true
 }

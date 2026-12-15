@@ -8,6 +8,10 @@ What was done in this project, newest first. Entries before the document cleanup
 - 3S5 done in part: a candidate line carries its state as an MCL message, read through `from_message`. The plan's own message cannot yet say which shelf ("I need wheat" is about the work place's stock), so the message still travels beside the plan; 4L11 takes the rest.
 - 3S8 started: only what the player tells a villager will be kept; the residents' own talk already reaches memory through telling.
 
+## 2026-12-15 · The inventory by mouse
+
+- 3G5: on the Things and Gear pages a click chooses an item, a second click soon after uses or equips it, a drag onto the card puts it on or uses it and a drag onto the world drops it where the player stands; each goes through `check` first, so a refusal is the key's toast. While an item is carried the card shows the character, whoever is in the ring, and the portrait shows the jerkin or coat worn and the knife, spear or bow in hand in the same frame. Drop had no operation: `Operation::Drop` exists in `check`, and the player's drop is a pile on `Game::ground` (in the hash only once something lies there), not yet a thing of the world, and nothing picks it up. The probe has `drag item=NAME to=figure|world`. The state hashes of five seeds and the baseline pictures did not move.
+
 ## 2026-12-15 · Every record replays; speech recorded and verified
 
 - 3S9: the replay refused the speaker's own react record, 133 of 1,322 in a pinned run, because it asked every record for as many earshot entries as listeners, and a react record carries none. The replay was wrong, not the record (giving the speaker an earshot would have changed what the policy reads). Every record replays now; overmind's pins were re-recorded once, every "replay none" became "replay true" and nothing else moved but the tallies and digests. A run's record (`TOWN-RUN-4`) now carries each speech decision: the context's fingerprint, the answer and a fingerprint of the words; verifying a run fails at the first changed line and says whether the context, the answer or the words differ. `TOWN-RUN-3` still verifies.

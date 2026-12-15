@@ -201,6 +201,46 @@ impl Game {
         }
         changed
     }
+
+    /// Whether the player may put one of an item on the ground where they stand; a refusal is
+    /// said in a toast.
+    pub fn may_drop(&mut self, item: Item) -> bool {
+        self.permitted(&Operation::Drop(Lot::Count(item, 1)), &[])
+    }
+
+    /// The player drops one of an item where they stand, after the check (the mouse's drag to
+    /// the world). The item leaves their holdings and lies on the tile; what was wielded or
+    /// worn is put down with the last one (`Holdings::take`).
+    pub fn drop_item(&mut self, item: Item) -> bool {
+        if !self.may_drop(item) || !self.soc.goods[self.player.index()].take(item, 1) {
+            return false;
+        }
+        let (place, at) = (self.room_place(), self.player_tile());
+        self.ground.push((place, at, item));
+        self.log.push(format!("You drop {}.", item.count_words(1)));
+        self.say_toast(format!("You drop {}.", item.count_words(1)));
+        true
+    }
+
+    /// Whether the player has an item on (wielded or worn).
+    pub fn is_on(&self, item: Item) -> bool {
+        let held = &self.soc.goods[self.player.index()];
+        held.wielded == Some(item) || held.worn == Some(item)
+    }
+
+    /// The player lays an item on their figure, as the mouse's drag does: food and potions are
+    /// used, weapons and armour taken up or put on, through the same check as the key. What is
+    /// on already stays on, and the toast says so; goods are refused with the check's words.
+    pub fn dress_item(&mut self, item: Item) -> bool {
+        if !self.may_use(item) {
+            return false;
+        }
+        if matches!(item.kind(), Kind::Weapon | Kind::Armour) && self.is_on(item) {
+            self.say_toast("That is on already.".to_string());
+            return false;
+        }
+        self.use_item(item)
+    }
 }
 
 #[cfg(test)]
