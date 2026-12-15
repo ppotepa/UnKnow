@@ -400,6 +400,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "selling verb",
+        cat: Cat::Verb,
+        concept: "Sell",
+        reading: Some(EConcept::Sell),
+        plain: &[
+            "barter", "peddle", "hawk", "vend", "auction", "market", "retail", "wholesale",
+            "export", "haggle",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
