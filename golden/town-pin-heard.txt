@@ -31,10 +31,10 @@ baseline 028 "Is there a shop nearby?" -> read AskIf Be confidence 74 certainty 
 baseline 029 "Where could I sleep tonight?" -> read AskWh(Where) Sleep confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
 baseline 030 "Could you tell me where the nearest farm is?" -> no reading
 baseline 031 "Who runs this inn?" -> no reading
-baseline 032 "What time is it?" -> no reading
+baseline 032 "What time is it?" -> read AskWh(When) Be confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost [pronoun]
 baseline 033 "What is there to do around here?" -> no reading
 baseline 034 "Is the forest far from here?" -> no reading
-baseline 035 "Which way is the river?" -> no reading
+baseline 035 "Which way is the river?" -> read AskWh(Where) Be confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 baseline 036 "Do you have any bread?" -> read AskIf Have confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
 baseline 037 "How much is a loaf of bread?" -> read AskWh(HowMuch) Cost confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 baseline 038 "That's too expensive." -> read Refuse Buy confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Refuse certainty Sure source None nodes 3 valid true lost [pronoun]
@@ -182,10 +182,10 @@ corpus 058 "Is there a shop nearby?" -> read AskIf Be confidence 74 certainty Su
 corpus 059 "Where could I sleep tonight?" -> read AskWh(Where) Sleep confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
 corpus 060 "Could you tell me where the nearest farm is?" -> no reading
 corpus 061 "Who runs this inn?" -> no reading
-corpus 062 "What time is it?" -> no reading
+corpus 062 "What time is it?" -> read AskWh(When) Be confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost [pronoun]
 corpus 063 "What is there to do around here?" -> no reading
 corpus 064 "Is the forest far from here?" -> no reading
-corpus 065 "Which way is the river?" -> no reading
+corpus 065 "Which way is the river?" -> read AskWh(Where) Be confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 066 "Where is the inn?" -> read AskWh(Where) Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 067 "wheres the smith" -> read AskWh(Where) Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 068 "Is the bridge safe?" -> no reading

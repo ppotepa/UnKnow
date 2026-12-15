@@ -31,8 +31,8 @@ lines 120
 029 place "Where could I sleep tonight?" -> [Offer] You can sleep at The Mossy Plow.
 030 place "Could you tell me where the nearest farm is?" -> [Clarify] Sorry, what do you mean?
 031 place "Who runs this inn?" -> [Clarify] I didn't catch that.
-032 place "What time is it?" -> [Clarify] I didn't catch that.
-033 place "What is there to do around here?" -> [Clarify] Sorry?
+032 place "What time is it?" -> [Assert] It is the morning.
+033 place "What is there to do around here?" -> [Clarify] Sorry, what do you mean?
 034 place "Is the forest far from here?" -> [Clarify] Hm?
 035 place "Which way is the river?" -> [Clarify] Come again?
 036 trade "Do you have any bread?" -> [Assert] I have eight loaves.

@@ -30,10 +30,10 @@ S029 | Is there a shop nearby? | read | AskIf | mcl1 AskIf sp:speaker ad:address
 S030 | Where could I sleep tonight? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 t:now | n1 En speaker | n2 En asked | n3 En D Today
 S031 | Could you tell me where the nearest farm is? | unread | - | lost: no reading
 S032 | Who runs this inn? | unread | - | lost: no reading
-S033 | What time is it? | unread | - | lost: no reading
+S033 | What time is it? | read | AskWh(When) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En unknown | n2 En asked | n3 En unknown lost: pronoun
 S034 | What is there to do around here? | unread | - | lost: no reading
 S035 | Is the forest far from here? | unread | - | lost: no reading
-S036 | Which way is the river? | unread | - | lost: no reading
+S036 | Which way is the river? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D River given | n2 En asked
 S037 | Do you have any bread? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
 S038 | How much is a loaf of bread? | read | AskWh(HowMuch) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
 S039 | That's too expensive. | read | Refuse | mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown lost: pronoun
@@ -118,4 +118,4 @@ S117 | I'm sorry, I didn't mean to be rude. | read | Apologize | mcl1 Apologise 
 S118 | You're right. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En unknown lost: quality
 S119 | I disagree. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 S120 | That's not what I meant. | unread | - | lost: no reading
-read 57 of 120
+read 59 of 120

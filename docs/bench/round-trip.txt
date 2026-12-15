@@ -28,7 +28,7 @@ E32 | Where did you come from? | differs: no reading of the text | back: none
 E33 | Where am I? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En speaker | n2 En asked
 E34 | What is its name? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En unknown | n2 En asked
 E35 | Where can I find the smith? | differs: word 14: wanted "t:now", read back "|" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
-E36 | Where is the well? | differs: no reading of the text | back: none
+E36 | Where is the well? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
 E37 | Do you have bread? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
 E38 | How much is a loaf? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
 E39 | It's dear. | differs: no reading of the text | back: none
