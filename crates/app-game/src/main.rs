@@ -192,7 +192,7 @@ fn parse_options(args: &[String]) -> Options {
     };
     let mut i = 0;
     while i < args.len() {
-        if matches!(args[i].as_str(), "--dev" | "--no-log" | "--no-trial" | "--group-conversations" | "--research" | "--no-window") {
+        if matches!(args[i].as_str(), "--dev" | "--no-log" | "--no-trial" | "--group-conversations" | "--research" | "--no-window" | "--typewriter") {
             o.no_trial |= args[i] == "--no-trial";
             o.dev |= args[i] == "--dev";
             o.no_log |= args[i] == "--no-log";
