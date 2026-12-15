@@ -53,7 +53,7 @@ $Test = @($Test | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 if ($Test -contains 'full') {
     $gateOut = pwsh -NoProfile -File (Join-Path $PSScriptRoot 'gate.ps1') -Full -Target $Target
     $gateCode = $LASTEXITCODE
-    $gateOut | Select-String -Pattern 'test result:|gate:|FAILED|^error' | ForEach-Object { Write-Host $_ }
+    $gateOut | Select-String -CaseSensitive -Pattern 'test result:|gate:|FAILED|^error' | ForEach-Object { Write-Host $_ }
     git log --oneline -1
     if ($gateCode -ne 0) { exit 2 } else { exit 0 }
 }
