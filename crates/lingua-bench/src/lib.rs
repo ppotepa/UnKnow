@@ -8,6 +8,10 @@
 //!
 //! Only the public interface of `lingua` is used. `english::b2c1` (the development corpus)
 //! is private, so the baseline is read from `docs/chat-english-baseline.tsv` directly.
+//!
+//! In the round trip, `content-same` can include pairs with a not-understood part: lingua's mcl
+//! compare (`crates/lingua/src/mcl/compare.rs`, lines 162 to 164) lets an unknown entity and an
+//! `Nx` node (a span not understood) cover any node on the other side.
 
 use lingua::english::adapt::reading_to_mcl;
 use lingua::english::compose::Style;
@@ -208,7 +212,7 @@ fn round_trip_lines(examples: &[Example], cx: &LanguageContext) -> Vec<String> {
         };
         out.push(format!("{} | {text} | {label} | back: {back_text}", ex.id));
     }
-    out.push(format!("same {same} of {total} composed; content-same {content} of {total}"));
+    out.push(format!("same {same} of {total} composed; same in content (same included) {content} of {total}"));
     out
 }
 
@@ -240,7 +244,8 @@ pub fn write_reports(dir: &Path, reports: &[Report]) -> io::Result<()> {
     Ok(())
 }
 
-/// Compares the reports with the files in `dir` line by line. A missing file counts as empty.
+/// Compares the reports with the files in `dir`, line by line and then the whole text (its final
+/// newline included). A missing file counts as empty.
 pub fn check(dir: &Path, reports: &[Report]) -> io::Result<Vec<Diff>> {
     let mut diffs = Vec::new();
     for r in reports {
@@ -250,6 +255,7 @@ pub fn check(dir: &Path, reports: &[Report]) -> io::Result<Vec<Diff>> {
             Err(e) => return Err(e),
         };
         let (a, b): (Vec<&str>, Vec<&str>) = (old.lines().collect(), r.text.lines().collect());
+        let before = diffs.len();
         for i in 0..a.len().max(b.len()) {
             let (x, y) = (a.get(i), b.get(i));
             if x != y {
@@ -261,6 +267,24 @@ pub fn check(dir: &Path, reports: &[Report]) -> io::Result<Vec<Diff>> {
                 });
             }
         }
+        // The whole text counts, final newline included: a file that differs only there is a difference.
+        if diffs.len() == before && old != r.text {
+            diffs.push(Diff {
+                file: r.file,
+                line: b.len() + 1,
+                old: format!("(whole file: {})", ending(&old)),
+                new: format!("(whole file: {})", ending(&r.text)),
+            });
+        }
     }
     Ok(diffs)
+}
+
+/// How a text ends, for the report of a difference that lies past its last line.
+fn ending(text: &str) -> &'static str {
+    if text.ends_with('\n') {
+        "ends with a newline"
+    } else {
+        "no final newline"
+    }
 }
