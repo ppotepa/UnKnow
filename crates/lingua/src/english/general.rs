@@ -167,6 +167,19 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "insulting verb",
+        cat: Cat::Verb,
+        concept: "Insult",
+        reading: Some(EConcept::Do),
+        plain: &[
+            "mock", "taunt", "tease", "jeer", "sneer", "scold", "curse", "abuse",
+            "humiliate", "belittle", "slander", "libel", "lampoon", "ridicule", "deride", "scoff",
+            "heckle", "goad", "rebuke", "reprimand", "chide", "berate", "upbraid", "admonish",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
