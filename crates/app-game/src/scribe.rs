@@ -70,30 +70,30 @@ impl Journal {
     }
 
     /// The event a cause names, when the chronicle knows it.
-    fn resolve(&self, c: Cause, trouble: bool) -> Option<EventId> {
+    fn resolve(&self, c: &Cause, trouble: bool) -> Option<EventId> {
         match c {
             Cause::None => None,
-            Cause::Event(id) => Some(id),
-            Cause::Mark(m) => self.marks.binary_search_by_key(&m, |e| e.0).ok().map(|i| self.marks[i].1),
-            Cause::Source(who, _) => self.source_claim(who, &c.claim()?),
-            Cause::Claim(_) => self.claim_cause_claim(&c.claim()?, trouble),
+            Cause::Event(id) => Some(*id),
+            Cause::Mark(m) => self.marks.binary_search_by_key(m, |e| e.0).ok().map(|i| self.marks[i].1),
+            Cause::Source(who, claim) => self.source_claim(*who, claim),
+            Cause::Claim(claim) => self.claim_cause_claim(claim, trouble),
             Cause::Snap => self.snap,
             Cause::Trouble => self.trouble.or(self.snap),
-            Cause::Board(id) => self.entry_event(id),
-            Cause::Talk(who) => self.talked(who),
+            Cause::Board(id) => self.entry_event(*id),
+            Cause::Talk(who) => self.talked(*who),
         }
     }
 
     fn write_report(&mut self, r: &Report, trouble: bool) -> Option<EventId> {
-        let causes = [self.resolve(r.because[0], trouble), self.resolve(r.because[1], trouble)];
+        let causes = [self.resolve(&r.because[0], trouble), self.resolve(&r.because[1], trouble)];
         let n = |j: &Journal, p: PersonId| j.name(p);
         let names = LogNames { journal: self };
         // The claim a report is about and the fuller one it merged into, read once.
         let claim = r.claim();
         let whole = r.what.whole();
-        let own = || claim.as_ref().expect("a report of this kind carries a claim");
+        let own = || claim.expect("a report of this kind carries a claim");
         match &r.what {
-            What::Learnt { who, how, .. } => self.learnt_claim(*who, own(), whole.as_ref(), how, r.place, &causes),
+            What::Learnt { who, how, .. } => self.learnt_claim(*who, own(), whole, how, r.place, &causes),
             What::Seen { who, new, .. } => {
                 let took = own();
                 let text = format!("{} {}{}", n(self, *who), self.said_claim(took), if *new { "" } else { " knew" });
@@ -108,7 +108,7 @@ impl Journal {
                 self.push(Kind::Op, r.place, &text, &causes)
             }
             What::Paper { from, to, told, .. } => self.tell_claim(*from, *to, own(), told.clone(), None, r.place, causes),
-            What::Told { from, to, told, .. } => self.tell_claim(*from, *to, own(), told.clone(), whole.as_ref(), r.place, causes),
+            What::Told { from, to, told, .. } => self.tell_claim(*from, *to, own(), told.clone(), whole, r.place, causes),
             What::Rumour { by, before, after, .. } => self.rumour_claim(own(), *by, *before, *after, causes[0]),
             What::Op { op, before, after } => {
                 let text = format!("{} [{before}>{after}]", op.spell(&names));
@@ -139,7 +139,7 @@ impl Journal {
             What::Down { id, why } => self.push(Kind::Board, r.place, &format!("down e{id} why:{why}"), &causes),
             What::Deed { who, text, .. } => {
                 let id = self.push(Kind::Deed, r.place, &format!("{} {text}", n(self, *who)), &causes);
-                if let (Some(c), Some(e)) = (&claim, id) {
+                if let (Some(c), Some(e)) = (claim, id) {
                     self.deeds.push((c.clone(), e));
                     self.set_source_claim(*who, c, id);
                 }

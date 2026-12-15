@@ -213,7 +213,7 @@ pub(crate) fn register_text(g: &Game) -> Option<[String; 4]> {
         else { format!("Return to the square to file a claim. From here go {} {} and {} {}.", x.abs(), if x < 0 { "west" } else { "east" }, y.abs(), if y < 0 { "north" } else { "south" }) }
     } else if !w.reply.is_empty() {
         w.reply.clone()
-    } else if let Some(case) = w.case {
+    } else if let Some(case) = &w.case {
         format!("{} fears a thief took bread at {} and won't go back. {} insists the count was right.", g.winter_name_start(case.worker), g.sim.world().place(case.work).name, g.winter_name_start(case.witness))
     } else {
         "The cold has driven everyone downstairs. Sign here for a place or take your bowl to the public bench.".into()

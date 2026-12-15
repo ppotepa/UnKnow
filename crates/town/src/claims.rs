@@ -99,10 +99,10 @@ pub(crate) fn wish_to_kill(beast: u8, by: PersonId) -> Claim {
 
 /// Lib: what a request wants, as one of its backers wishes it.
 pub(crate) fn wish_of(r: &Request, backer: PersonId) -> Claim {
-    if !r.want_claim().exact() {
-        return claim_of(&r.want.mode(Mode::Wants(Ref::Person(backer))));
+    if !r.want.exact() {
+        return claim_of(&r.want.view().mode(Mode::Wants(Ref::Person(backer))));
     }
-    claim(&edit::wanted_by(r.want_claim().message(), &edit::person(backer.0)))
+    claim(&edit::wanted_by(r.want.message(), &edit::person(backer.0)))
 }
 
 /// Register: a guest gives help to a worker.
@@ -138,8 +138,7 @@ pub(crate) fn kills(who: PersonId, beast: u8, place: PlaceId, day: u32) -> Claim
 }
 
 /// Happen: a beast attacked a person at a tile, on a day, near the place whose door is nearest
-/// the tile; built from the message (`attack_frame` is the old expression and stays for its
-/// callers in `app-game` until 4L1f).
+/// the tile; built from the message.
 pub fn attack_claim(sim: &Sim, beast: u8, who: PersonId, at: Pos, day: u32) -> Claim {
     let place = crate::board::nearest_place(sim.world(), at, None);
     let m = edit::event("Attack");
@@ -171,6 +170,17 @@ pub(crate) fn deed_by_claim(want: &Claim, doer: PersonId) -> Claim {
     let m = edit::with_role(&m, MRole::Agent, &edit::person(doer.0));
     let m = edit::without_role(&m, MRole::Place);
     claim(&edit::without_role(&m, MRole::Time))
+}
+
+/// The claim denied: the same message, held as not so (`Frame::mode(Mode::Not)`).
+pub(crate) fn denied(c: &Claim) -> Claim {
+    claim(&edit::as_not(c.message()))
+}
+
+/// Register: the signed receipt of a help given, dated and placed at the square.
+pub(crate) fn receipt(help: &Claim, day: u32, place: PlaceId) -> Claim {
+    let m = edit::with_role(help.message(), MRole::Time, &edit::day(day));
+    claim(&edit::with_role(&m, MRole::Place, &edit::place(place.0)))
 }
 
 /// True when `held` says the deed of `deed` was done: same verb and victim, the same exact doer, held as so.
@@ -233,9 +243,14 @@ mod tests {
         assert!(c.exact(), "{f:?}");
     }
 
+    /// The same wish, whoever wishes it, as the frame function said it.
+    fn old_same_wish(a: &Frame, b: &Frame) -> bool {
+        a.mode(Mode::Fact) == b.mode(Mode::Fact) && matches!(a.mode, Mode::Wants(_)) && matches!(b.mode, Mode::Wants(_))
+    }
+
     /// A request of which only the `want` matters.
     fn request(want: Frame) -> Request {
-        Request { id: 0, want, author: P, backers: vec![(P, 5)], day: 1, mark: 0, terms: Vec::new(), done: None, by: None, lapsed: false, false_claim: false, gone: None }
+        Request { id: 0, want: claim_of(&want), author: P, backers: vec![(P, 5)], day: 1, mark: 0, terms: Vec::new(), done: None, by: None, lapsed: false, false_claim: false, gone: None }
     }
 
     /// Frames of every shape the town meets, with the vague references.
@@ -309,7 +324,9 @@ mod tests {
     fn deed_by_equals_request_deed_by_over_the_set() {
         for f in set() {
             let r = request(f);
-            same(deed_by_claim(&claim_of(&f), Q), r.deed_by(Q));
+            let old = Frame { agent: Ref::Person(Q), mode: Mode::Fact, place: Where::Unknown, time: When::Unknown, ..f };
+            same(deed_by_claim(&claim_of(&f), Q), old);
+            assert_eq!(r.deed_by(Q), claim_of(&old));
         }
     }
 
@@ -318,7 +335,7 @@ mod tests {
         let fs = set();
         for a in fs.iter().step_by(7) {
             for b in fs.iter().step_by(11) {
-                assert_eq!(same_wish_claim(&claim_of(a), &claim_of(b)), crate::same_wish(a, b));
+                assert_eq!(same_wish_claim(&claim_of(a), &claim_of(b)), old_same_wish(a, b));
             }
         }
         let claim = Frame::new(Verb::Kill).agent(Ref::Person(P)).patient(Ref::Beast(beast::BOAR));
@@ -343,13 +360,19 @@ mod tests {
         assert_eq!(q.view().mode, Mode::Asks(Role::Agent));
     }
 
+    /// The old expression of the claim: the test of `attack_claim`.
+    fn attack_frame(sim: &Sim, beast: u8, who: PersonId, at: Pos, day: u32) -> Frame {
+        let place = crate::board::nearest_place(sim.world(), at, None);
+        Frame::new(Verb::Attack).agent(Ref::Beast(beast)).patient(Ref::Person(who)).at(Where::Near(place)).on(When::Day(day))
+    }
+
     #[test]
     fn attack_claim_equals_attack_frame_for_three_seeds() {
         for seed in 1..=3 {
             let sim = Sim::new(genesis::generate(&world::Params { seed, size: 44, people: 16, ..world::Params::default() }));
             for (i, who) in [PersonId(0), PersonId(5)].into_iter().enumerate() {
                 let at = Pos::new(3 + i as i32 * 9, 7 + i as i32 * 4);
-                same(attack_claim(&sim, beast::BOAR, who, at, 11), crate::attack_frame(&sim, beast::BOAR, who, at, 11));
+                same(attack_claim(&sim, beast::BOAR, who, at, 11), attack_frame(&sim, beast::BOAR, who, at, 11));
             }
         }
     }

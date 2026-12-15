@@ -11,14 +11,14 @@ use kernel::{EventId, PersonId, PlaceId};
 use know::claim::Claim;
 use know::Told;
 use overmind::Op;
-use world::{Frame, Names, Thing};
+use world::{Names, Thing};
 
 use crate::board::Section;
 use crate::drive::Drive;
 use crate::intent::Intent;
 
 /// What a report follows from.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Cause {
     None,
     /// An event the driver wrote and gave the town.
@@ -26,9 +26,9 @@ pub enum Cause {
     /// An earlier report, by its mark.
     Mark(u32),
     /// The event that gave a person this frame.
-    Source(PersonId, Frame),
+    Source(PersonId, Box<Claim>),
     /// The event a frame on the board reports: its deed, incident or quarrel.
-    Claim(Frame),
+    Claim(Box<Claim>),
     /// This morning's snapshot of the town.
     Snap,
     /// The event that began the town's trouble.
@@ -47,7 +47,7 @@ impl Cause {
 }
 
 /// Something a person did in carrying out an intent.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Act {
     /// Set out to find a person. `SEEK edda bram`
     Seek { who: PersonId, to: PersonId },
@@ -58,7 +58,7 @@ pub enum Act {
     /// Withdrew one reason for staying away. Another reason may remain.
     Review { who: PersonId, place: PlaceId, still: bool },
     /// Asked a person and got a fuller frame, or nothing. `ASKED edda bram got:-`
-    Asked { who: PersonId, of: PersonId, got: Option<Frame> },
+    Asked { who: PersonId, of: PersonId, got: Option<Claim> },
     /// Offered a person help, work or goods. `OFFER edda bram help`
     Offered { who: PersonId, to: PersonId, thing: Thing },
     /// Gave up an intent that could not be carried out in time. `GAVEUP edda warn`
@@ -111,9 +111,9 @@ impl Answer {
 
 impl Cause {
     /// The frame the cause names (`Source` or `Claim`), as a claim.
-    pub fn claim(&self) -> Option<Claim> {
+    pub fn claim(&self) -> Option<&Claim> {
         match self {
-            Cause::Source(_, f) | Cause::Claim(f) => Some(Claim::from_frame(f)),
+            Cause::Source(_, f) | Cause::Claim(f) => Some(f),
             _ => None,
         }
     }
@@ -123,21 +123,21 @@ impl What {
     /// The frame a report is about, as a claim: the `claim` of `Learnt`, `Told`,
     /// `Paper`, `Rumour`, `GroupTold`, `Entry` and `Deed`, the `took` of `Seen`
     /// and the `was` of `Faded`.
-    pub fn claim(&self) -> Option<Claim> {
+    pub fn claim(&self) -> Option<&Claim> {
         match self {
-            What::Learnt { claim, .. } | What::Told { claim, .. } | What::Paper { claim, .. } | What::Rumour { claim, .. } | What::GroupTold { claim, .. } => Some(Claim::from_frame(claim)),
-            What::Seen { took, .. } => Some(Claim::from_frame(took)),
-            What::Faded { was, .. } => Some(Claim::from_frame(was)),
-            What::Entry { claim, .. } | What::Deed { claim, .. } => claim.as_ref().map(Claim::from_frame),
+            What::Learnt { claim, .. } | What::Told { claim, .. } | What::Paper { claim, .. } | What::Rumour { claim, .. } | What::GroupTold { claim, .. } => Some(claim),
+            What::Seen { took, .. } => Some(took),
+            What::Faded { was, .. } => Some(was),
+            What::Entry { claim, .. } | What::Deed { claim, .. } => claim.as_ref(),
             _ => None,
         }
     }
 
     /// The fuller frame: `Learnt.whole`, `Told.whole` and `Faded.now`.
-    pub fn whole(&self) -> Option<Claim> {
+    pub fn whole(&self) -> Option<&Claim> {
         match self {
-            What::Learnt { whole, .. } | What::Told { whole, .. } => whole.as_ref().map(Claim::from_frame),
-            What::Faded { now, .. } => now.as_ref().map(Claim::from_frame),
+            What::Learnt { whole, .. } | What::Told { whole, .. } => whole.as_ref(),
+            What::Faded { now, .. } => now.as_ref(),
             _ => None,
         }
     }
@@ -145,7 +145,7 @@ impl What {
 
 impl Report {
     /// The frame of the report's `what`, as a claim.
-    pub fn claim(&self) -> Option<Claim> {
+    pub fn claim(&self) -> Option<&Claim> {
         self.what.claim()
     }
 }
@@ -159,8 +159,8 @@ impl Act {
             Act::Go { who, to } => format!("GOTO {} {}", name(who), n.place(to)),
             Act::Review { who, place, still } => format!("REVIEW {} {} {}", name(who), n.place(place), if still { "keep-away" } else { "resume" }),
             Act::Avoid { who, place, until } => format!("AVOID {} {} until:d{until}", name(who), n.place(place)),
-            Act::Asked { who, of, got } => {
-                let got = got.map_or("-".to_string(), |f| overmind::spell_claim(&Claim::from_frame(&f), n));
+            Act::Asked { who, of, ref got } => {
+                let got = got.as_ref().map_or("-".to_string(), |f| overmind::spell_claim(f, n));
                 format!("ASKED {} {} got:{got}", name(who), name(of))
             }
             Act::Offered { who, to, thing } => {
@@ -189,29 +189,29 @@ impl Act {
 pub enum What {
     /// A person gained a belief; `how` says how (`saw`, `attacked`,
     /// `from:board entry:2`); `whole` is the fuller frame it merged into.
-    Learnt { who: PersonId, claim: Frame, whole: Option<Frame>, how: String },
+    Learnt { who: PersonId, claim: Claim, whole: Option<Claim>, how: String },
     /// A person saw a deed and took in this much of it; `new` when they did not hold it.
-    Seen { who: PersonId, took: Frame, new: bool },
+    Seen { who: PersonId, took: Claim, new: bool },
     /// One person told another a frame, and how it was taken.
-    Told { from: PersonId, to: PersonId, claim: Frame, told: Told, whole: Option<Frame> },
+    Told { from: PersonId, to: PersonId, claim: Claim, told: Told, whole: Option<Claim> },
     /// A remembered story, with its original teller for the developer's log.
     Tale { from: PersonId, to: PersonId, origin: PersonId, words: String },
     /// A signed account was read or delivered. It has no audible speakers.
-    Paper { from: PersonId, to: PersonId, claim: Frame, told: Told },
+    Paper { from: PersonId, to: PersonId, claim: Claim, told: Told },
     /// The strength of a frame in the town's talk moved.
-    Rumour { claim: Frame, by: i8, before: u8, after: u8 },
+    Rumour { claim: Claim, by: i8, before: u8, after: u8 },
     /// An operation carried out, with the value it moved.
     Op { op: Op, before: i32, after: i32 },
     /// A memory lost detail with age, or was forgotten (`now` none).
-    Faded { who: PersonId, was: Frame, now: Option<Frame> },
+    Faded { who: PersonId, was: Claim, now: Option<Claim> },
     /// An entry put up on the board, by its id, in its section; `backers` are
     /// those who added coins to a request besides its author.
-    Entry { id: u32, section: Section, claim: Option<Frame>, author: Option<PersonId>, backers: Vec<PersonId>, reward: u16, text: String },
+    Entry { id: u32, section: Section, claim: Option<Claim>, author: Option<PersonId>, backers: Vec<PersonId>, reward: u16, text: String },
     /// An entry taken down, and why: `old`, `ended`, `done`, `sold`, `stocked`, `back`, `over`, `expired`.
     Down { id: u32, why: &'static str },
     /// A deed done in the town's own life, as a strike at a beast by a
     /// townsperson: who, the frame when it came to something, and the rest of the line.
-    Deed { who: PersonId, claim: Option<Frame>, text: String },
+    Deed { who: PersonId, claim: Option<Claim>, text: String },
     /// A person read the board.
     Read { who: PersonId, entries: usize },
     /// A person formed an intent from what they learnt.
@@ -221,7 +221,7 @@ pub enum What {
     /// One transition or reception in a group conversation.
     Group(crate::conversation::GroupEvent),
     /// What a particular listener caught from a group utterance.
-    GroupTold { id: u32, from: PersonId, to: PersonId, claim: Frame, told: Told, private: bool, primary: bool },
+    GroupTold { id: u32, from: PersonId, to: PersonId, claim: Claim, told: Told, private: bool, primary: bool },
     /// A person the player talked to left the talk: they waited `waited` game seconds
     /// for the next line, and left for `why`. `TALK_LEFT edda you why:patience waited:420`
     Waited { who: PersonId, with: PersonId, waited: u32, why: crate::wait::Why },
@@ -239,30 +239,26 @@ pub struct Report {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Step;
-    use world::{Ref, Verb};
+    use world::{Frame, Ref, Verb};
 
     #[test]
     fn claim_readers_give_the_field_and_none_where_there_is_none() {
-        let f = Frame::new(Verb::Kill).agent(Ref::Person(PersonId(1))).patient(Ref::Beast(2));
-        let g = Frame::new(Verb::Attack).agent(Ref::Person(PersonId(3)));
+        let f = Claim::from_frame(&Frame::new(Verb::Kill).agent(Ref::Person(PersonId(1))).patient(Ref::Beast(2)));
+        let g = Claim::from_frame(&Frame::new(Verb::Attack).agent(Ref::Person(PersonId(3))));
         let who = PersonId(0);
-        let learnt = What::Learnt { who, claim: f, whole: Some(g), how: String::new() };
-        assert_eq!(learnt.claim().map(|c| *c.view()), Some(f));
-        assert_eq!(learnt.whole().map(|c| *c.view()), Some(g));
-        let faded = What::Faded { who, was: f, now: None };
-        assert_eq!(faded.claim().map(|c| *c.view()), Some(f));
+        let learnt = What::Learnt { who, claim: f.clone(), whole: Some(g.clone()), how: String::new() };
+        assert_eq!(learnt.claim(), Some(&f));
+        assert_eq!(learnt.whole(), Some(&g));
+        let faded = What::Faded { who, was: f.clone(), now: None };
+        assert_eq!(faded.claim(), Some(&f));
         assert!(faded.whole().is_none());
         let entry = What::Entry { id: 1, section: Section::News, claim: None, author: None, backers: Vec::new(), reward: 0, text: String::new() };
         assert!(entry.claim().is_none() && entry.whole().is_none());
         assert!(What::Read { who, entries: 1 }.claim().is_none());
-        let r = Report { mark: 1, place: None, what: learnt, because: [Cause::Source(who, g), Cause::None] };
-        assert_eq!(r.claim().map(|c| *c.view()), Some(f));
-        assert_eq!(r.because[0].claim().map(|c| *c.view()), Some(g));
+        let r = Report { mark: 1, place: None, what: learnt, because: [Cause::Source(who, Box::new(g.clone())), Cause::None] };
+        assert_eq!(r.claim(), Some(&f));
+        assert_eq!(r.because[0].claim(), Some(&g));
         assert!(r.because[1].claim().is_none());
-        assert_eq!(Cause::Claim(f).claim().map(|c| *c.view()), Some(f));
-        let step = Step { reports: Vec::new(), told: Some(f), speaker: None };
-        assert_eq!(step.told_claim().map(|c| *c.view()), Some(f));
-        assert!(Step::default().told_claim().is_none());
+        assert_eq!(Cause::Claim(Box::new(f.clone())).claim(), Some(&f));
     }
 }

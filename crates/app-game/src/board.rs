@@ -87,7 +87,7 @@ impl Game {
         let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
         let step = self.life.happening(timed, event, &mut cx);
         self.write_town(&step.reports);
-        step.speaker.zip(step.told_claim())
+        step.speaker.zip(step.told)
     }
 
     /// The people take the next step of their intents, and a beast a
@@ -108,7 +108,7 @@ impl Game {
         let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
         let step = self.life.pass_on(a, b, talk, &mut cx);
         self.write_town(&step.reports);
-        step.told_claim()
+        step.told
     }
 
     /// `pass_on_claim` as the frame told (the frame form, for tests).
@@ -122,7 +122,7 @@ impl Game {
         let now = self.sim.now();
         let Some(note) = self.board.notes.get_mut(i) else { return };
         note.read = true;
-        let claim = note.claim_of();
+        let claim = note.claim.clone();
         let words = note.text.clone();
         let author = note.author;
         let backers = note.backers.clone();

@@ -7,7 +7,7 @@ use know::claim::Claim;
 use know::Held;
 use overmind::Society;
 use sim::{Sim, STORES_FULL};
-use world::{About, Activity, Frame, Mode, Ref, Thing, Verb};
+use world::{About, Activity, Mode, Ref, Thing, Verb};
 use world::items::Item;
 
 const PROMPT_SECONDS: u64 = 2 * GameTime::MINUTE;
@@ -23,10 +23,10 @@ fn in_mood(who: PersonId, sim: &Sim, soc: &Society) -> bool {
     soc.willing_to_talk(who, sim.tension(who)).is_none_or(|w| w >= MIN_WILLING)
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Appeal {
     pub who: PersonId,
-    pub subject: Frame,
+    pub subject: Claim,
     pub until: GameTime,
 }
 
@@ -69,7 +69,7 @@ fn subject(who: PersonId, player: PersonId, sim: &Sim, soc: &Society) -> Option<
             || frame.mode == Mode::Wants(Ref::Person(who));
         let need = own_need && need_remains(who, &belief.claim, sim, soc);
         let warning = now.since(belief.acquired) <= GameTime::DAY
-            && crate::threat(&frame) >= 50 && !frame.is_hunt()
+            && crate::threat_claim(&belief.claim) >= 50 && !frame.is_hunt()
             && frame.spot().is_some_and(|place| place.index() < sim.world().places.len())
             && soc.minds.held(player, &belief.claim).is_none();
         need || warning
@@ -79,7 +79,7 @@ fn subject(who: PersonId, player: PersonId, sim: &Sim, soc: &Society) -> Option<
 impl Approaches {
     /// The prompt most recently offered, until resolved or revalidated by
     /// `offer`. Call `offer` with current presence before displaying it.
-    pub fn pending(&self) -> Option<Appeal> { self.pending.as_ref().map(|pending| pending.appeal) }
+    pub fn pending(&self) -> Option<Appeal> { self.pending.as_ref().map(|pending| pending.appeal.clone()) }
 
     /// Offers a new prompt once. Repeated polls do not repeat it. Supplying
     /// an empty `near` list also cancels a resident's outstanding approach.
@@ -108,8 +108,8 @@ impl Approaches {
                 && subject(who, player, sim, soc).is_some()
         }).min()?;
         let belief = subject(who, player, sim, soc)?;
-        let appeal = Appeal { who, subject: *belief.claim.view(), until };
-        self.pending = Some(Pending { appeal, listener: player, belief });
+        let appeal = Appeal { who, subject: belief.claim.clone(), until };
+        self.pending = Some(Pending { appeal: appeal.clone(), listener: player, belief });
         self.next = now.plus(BETWEEN);
         Some(appeal)
     }
@@ -171,7 +171,7 @@ mod tests {
     }
 
     fn need(soc: &mut Society, who: PersonId, now: GameTime) -> Held {
-        let belief = Held { claim: Claim::from_frame(&Frame::new(Verb::Need).agent(Ref::Person(who)).thing(Thing::Coins(5))),
+        let belief = Held { claim: Claim::from_frame(&world::Frame::new(Verb::Need).agent(Ref::Person(who)).thing(Thing::Coins(5))),
             confidence: Unit::from_percent(95), evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
         soc.minds.learn_held(who, belief.clone());
         belief
@@ -181,12 +181,12 @@ mod tests {
     fn need_remains_reads_the_view_of_a_claim() {
         let (sim, mut soc, _) = setup();
         let who = PersonId(1);
-        let coins = Claim::from_frame(&Frame::new(Verb::Need).agent(Ref::Person(who)).thing(Thing::Coins(5)));
+        let coins = Claim::from_frame(&world::Frame::new(Verb::Need).agent(Ref::Person(who)).thing(Thing::Coins(5)));
         soc.goods[who.index()].coins = 4;
         assert!(need_remains(who, &coins, &sim, &soc));
         soc.goods[who.index()].coins = 5;
         assert!(!need_remains(who, &coins, &sim, &soc));
-        let kill = Claim::from_frame(&Frame::new(Verb::Kill).patient(Ref::Beast(world::beast::BOAR)));
+        let kill = Claim::from_frame(&world::Frame::new(Verb::Kill).patient(Ref::Beast(world::beast::BOAR)));
         assert_eq!(need_remains(who, &kill, &sim, &soc), sim.trouble().is_some());
     }
 
@@ -259,7 +259,7 @@ mod tests {
         soc.minds.learn_held(who, warning.clone());
         let mut approaches = Approaches::default();
         let appeal = approaches.offer(&sim, &soc, player, &[who]).unwrap();
-        assert_eq!(appeal.subject, claim);
+        assert_eq!(appeal.subject, Claim::from_frame(&claim));
         sim.advance(PROMPT_SECONDS as u32);
         approaches.resolve(who, sim.now(), true);
         assert_eq!(approaches.cooldowns[0].1, sim.now().plus(CANCELLED), "late acceptance is expiry");
@@ -277,7 +277,7 @@ mod tests {
             soc.minds.learn_held(who, altered);
             assert!(Approaches::default().offer(&sim, &soc, player, &[who]).is_none());
         }
-        soc.minds.learn_held(who, Held { claim: Claim::from_frame(&Frame::new(Verb::Attack).agent(Ref::SomeBeast).patient(Ref::Person(who))),
+        soc.minds.learn_held(who, Held { claim: Claim::from_frame(&world::Frame::new(Verb::Attack).agent(Ref::SomeBeast).patient(Ref::Person(who))),
             confidence: Unit::from_percent(80), evidence: Evidence::Told, acquired: sim.now(), ..belief.clone() });
         assert!(Approaches::default().offer(&sim, &soc, player, &[who]).is_none(), "a warning must name a local place");
         let mut approaches = Approaches::default();

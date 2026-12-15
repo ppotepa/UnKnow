@@ -451,14 +451,6 @@ mod tests {
     use town::{Act, Cause, Report, Section, What};
     use world::{Evidence, Feeling};
 
-    /// What a report of `town` holds of a claim today: the town's own form of it. One place to
-    /// change when `town`'s reports hold claims (4L1e).
-    macro_rules! town_form {
-        ($c:expr) => {
-            *$c.view()
-        };
-    }
-
     struct Lcg(u64);
     impl Lcg {
         fn next(&mut self, n: usize) -> usize {
@@ -600,19 +592,19 @@ mod tests {
                 7 => {
                     // A batch of reports of every kind that carries a claim.
                     mark += 1;
-                    let whole_form = whole.as_ref().map(|w| town_form!(w));
-                    let (f, g_form) = (town_form!(c), town_form!(g));
+                    let whole_form = whole.clone();
+                    let (f, g_form) = (c.clone(), g.clone());
                     let kinds = vec![
-                        What::Learnt { who: a, claim: f, whole: whole_form, how: "from:board".into() },
-                        What::Seen { who: b, took: g_form, new: step % 2 == 0 },
-                        What::Told { from: a, to: b, claim: f, told: told.clone(), whole: whole_form },
-                        What::Paper { from: b, to: a, claim: g_form, told: told.clone() },
-                        What::Rumour { claim: f, by: -2, before: 9, after: 7 },
-                        What::Faded { who: a, was: f, now: whole_form },
+                        What::Learnt { who: a, claim: f.clone(), whole: whole_form.clone(), how: "from:board".into() },
+                        What::Seen { who: b, took: g_form.clone(), new: step % 2 == 0 },
+                        What::Told { from: a, to: b, claim: f.clone(), told: told.clone(), whole: whole_form.clone() },
+                        What::Paper { from: b, to: a, claim: g_form.clone(), told: told.clone() },
+                        What::Rumour { claim: f.clone(), by: -2, before: 9, after: 7 },
+                        What::Faded { who: a, was: f.clone(), now: whole_form.clone() },
                         What::Entry { id: mark, section: Section::News, claim: whole_form, author: Some(a), backers: vec![b], reward: 4, text: "word".into() },
-                        What::Deed { who: b, claim: Some(g_form), text: "struck".into() },
+                        What::Deed { who: b, claim: Some(g_form.clone()), text: "struck".into() },
                         What::Deed { who: b, claim: None, text: "struck".into() },
-                        What::GroupTold { id: 1, from: a, to: b, claim: g_form, told, private: false, primary: true },
+                        What::GroupTold { id: 1, from: a, to: b, claim: g_form.clone(), told, private: false, primary: true },
                     ];
                     let list: Vec<Report> = kinds
                         .into_iter()
@@ -621,7 +613,7 @@ mod tests {
                             mark: mark * 20 + i as u32,
                             place,
                             what,
-                            because: [if i % 3 == 0 { Cause::Claim(g_form) } else { Cause::Source(a, f) }, if i % 4 == 0 { Cause::Event(EventId(0)) } else { Cause::Claim(f) }],
+                            because: [if i % 3 == 0 { Cause::Claim(Box::new(g_form.clone())) } else { Cause::Source(a, Box::new(f.clone())) }, if i % 4 == 0 { Cause::Event(EventId(0)) } else { Cause::Claim(Box::new(f.clone())) }],
                         })
                         .collect();
                     j.write_reports(&list, trouble);
@@ -656,11 +648,11 @@ mod tests {
     fn the_report_kinds_without_a_frame_are_written_the_same() {
         let mut j = journal_of_three();
         let list = vec![
-            Report { mark: 1, place: None, what: What::Tale { from: PersonId(0), to: PersonId(1), origin: PersonId(2), words: "a \"tale\"".into() }, because: [Cause::None; 2] },
+            Report { mark: 1, place: None, what: What::Tale { from: PersonId(0), to: PersonId(1), origin: PersonId(2), words: "a \"tale\"".into() }, because: [Cause::None, Cause::None] },
             Report { mark: 2, place: None, what: What::Down { id: 3, why: "old" }, because: [Cause::Snap, Cause::None] },
-            Report { mark: 3, place: None, what: What::Read { who: PersonId(1), entries: 4 }, because: [Cause::None; 2] },
-            Report { mark: 4, place: None, what: What::Act(Act::Seek { who: PersonId(0), to: PersonId(1) }), because: [Cause::None; 2] },
-            Report { mark: 5, place: None, what: What::Op { op: overmind::Op::End, before: 0, after: 1 }, because: [Cause::None; 2] },
+            Report { mark: 3, place: None, what: What::Read { who: PersonId(1), entries: 4 }, because: [Cause::None, Cause::None] },
+            Report { mark: 4, place: None, what: What::Act(Act::Seek { who: PersonId(0), to: PersonId(1) }), because: [Cause::None, Cause::None] },
+            Report { mark: 5, place: None, what: What::Op { op: overmind::Op::End, before: 0, after: 1 }, because: [Cause::None, Cause::None] },
         ];
         j.write_reports(&list, false);
         let lines = j.lines_from(0).to_vec();

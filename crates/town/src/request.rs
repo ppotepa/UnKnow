@@ -19,8 +19,7 @@ use kernel::{draw_below, PersonId, Unit};
 use overmind::{Bond, Op, DISTRUST};
 use know::claim::Claim;
 use know::Held;
-use overmind::claim_of;
-use world::{About, Attribute, Evidence, Frame, Mode, Names, Ref, Verb, When, Where};
+use world::{About, Attribute, Evidence, Mode, Names, Verb};
 
 use crate::board::{beast_of, Draft, Section, Source};
 use crate::claims::{belies_kill, deed_by_claim, does, lie_of, offered_on, same_wish_claim};
@@ -60,7 +59,7 @@ pub struct Terms {
 pub struct Request {
     pub id: u32,
     /// The wish, in the author's name: `wants(cas kill(agent:someone patient:boar))`.
-    pub want: Frame,
+    pub want: Claim,
     pub author: PersonId,
     /// Everyone who put coins in, the author first, with their share.
     pub backers: Vec<(PersonId, u16)>,
@@ -71,7 +70,7 @@ pub struct Request {
     /// The mark of the report that it was done, once it is.
     pub done: Option<u32>,
     /// Who did it, and the frame the one who came to know of it held.
-    pub by: Option<(PersonId, Frame)>,
+    pub by: Option<(PersonId, Claim)>,
     /// True when it lapsed: its cause went away with nobody known to have done it.
     pub lapsed: bool,
     /// True when it was paid on a claim that was not so; false once found out.
@@ -98,7 +97,7 @@ impl Request {
 
     /// The beast it asks to be killed is dead: the town's trouble is over.
     pub fn beast_gone(&self, sim: &sim::Sim) -> bool {
-        self.want.verb == Verb::Kill && sim.trouble().is_none()
+        self.want.view().verb == Verb::Kill && sim.trouble().is_none()
     }
 
     /// The terms a taker holds, the latest first.
@@ -114,29 +113,9 @@ impl Request {
     }
 
     /// The deed that does it, by a doer: `kill(agent:you patient:boar)`.
-    pub fn deed_by(&self, doer: PersonId) -> Frame {
-        Frame { agent: Ref::Person(doer), mode: Mode::Fact, place: Where::Unknown, time: When::Unknown, ..self.want }
+    pub fn deed_by(&self, doer: PersonId) -> Claim {
+        deed_by_claim(&self.want, doer)
     }
-
-    /// The wish as a claim.
-    pub fn want_claim(&self) -> Claim {
-        claim_of(&self.want)
-    }
-
-    /// `deed_by` as a claim.
-    pub fn deed_by_claim(&self, doer: PersonId) -> Claim {
-        deed_by_claim(&self.want_claim(), doer)
-    }
-
-    /// Who did it and the claim the one who came to know of it held.
-    pub fn by_claim(&self) -> Option<(PersonId, Claim)> {
-        self.by.as_ref().map(|(who, f)| (*who, claim_of(f)))
-    }
-}
-
-/// The same wish, whoever wishes it.
-pub fn same_wish(a: &Frame, b: &Frame) -> bool {
-    same_wish_claim(&claim_of(a), &claim_of(b))
 }
 
 impl Life {
@@ -160,7 +139,7 @@ impl Life {
     pub(crate) fn request_text(&self, r: &Request, sim: &sim::Sim) -> String {
         let names = SpeechNames { world: sim.world() };
         let today = sim.now().day() as u32;
-        let said = phrase::notice(&phrase::Notice::fact(&r.want_claim()), today, &names, self.seed ^ (r.mark as u64) << 8);
+        let said = phrase::notice(&phrase::Notice::fact(&r.want), today, &names, self.seed ^ (r.mark as u64) << 8);
         let others: Vec<String> = r.backers.iter().skip(1).map(|b| names.person(b.0)).collect();
         let with = match others.len() {
             0 => String::new(),
@@ -178,7 +157,7 @@ impl Life {
             .map(|r| Draft {
                 section: Section::Requests,
                 source: Source::Request(r.id),
-                claim: Some(r.want),
+                claim: Some(r.want.clone()),
                 text: self.request_text(r, sim),
                 author: Some(r.author),
                 backers: r.backers.iter().skip(1).map(|b| b.0).collect(),
@@ -190,11 +169,10 @@ impl Life {
 
     /// A person at the board with a wish and coins for it: when the same wish
     /// is up, they back it and are listed on it; else it goes up as a new request.
-    pub(crate) fn post_request(&mut self, who: PersonId, want: Frame, coins: u16, mark: u32, cx: &mut Ctx) {
+    pub(crate) fn post_request(&mut self, who: PersonId, want: Claim, coins: u16, mark: u32, cx: &mut Ctx) {
         let day = cx.sim.now().day() as u32;
         let place = self.place_of(who, cx.sim);
-        let wanted = claim_of(&want);
-        let same = self.requests.iter().position(|r| r.open() && same_wish_claim(&r.want_claim(), &wanted));
+        let same = self.requests.iter().position(|r| r.open() && same_wish_claim(&r.want, &want));
         let Some(k) = same else {
             let id = self.requests.last().map_or(1, |r| r.id + 1);
             let r = Request { id, want, author: who, backers: vec![(who, coins)], day, mark, terms: Vec::new(), done: None, by: None, lapsed: false, false_claim: false, gone: None };
@@ -314,7 +292,7 @@ impl Life {
     fn remember_terms(&mut self, taker: PersonId, with: PersonId, k: usize, mark: u32, cx: &mut Ctx) {
         let now = cx.sim.now();
         let r = &self.requests[k];
-        let thing = if matches!(r.want.verb, Verb::Kill | Verb::Hunt) { world::Thing::Help } else { r.want.thing };
+        let thing = if matches!(r.want.view().verb, Verb::Kill | Verb::Hunt) { world::Thing::Help } else { r.want.view().thing };
         let claim = offered_on(taker, with, thing, now.day() as u32);
         for who in [with, taker] {
             if who.index() < cx.soc.people.len() {
@@ -368,7 +346,7 @@ impl Life {
     fn known_done(&self, k: usize, cx: &Ctx) -> Option<(PersonId, PersonId, Claim)> {
         let r = &self.requests[k];
         for t in r.terms.iter().filter(|t| t.answer == Answer::Agree) {
-            let deed = r.deed_by_claim(t.taker);
+            let deed = r.deed_by(t.taker);
             for &(who, _) in r.backers.iter().filter(|b| b.0 != t.taker) {
                 // Reject on the views first; convert only the beliefs that pass.
                 let found = cx.soc.minds.held_of(who).iter().filter(|b| b.claim.view().verb == deed.view().verb && b.claim.view().mode == Mode::Fact)
@@ -387,7 +365,7 @@ impl Life {
     fn done(&mut self, k: usize, by: PersonId, known: PersonId, held: &Claim, cx: &mut Ctx) {
         let id = self.requests[k].id;
         let place = self.place_of(known, cx.sim);
-        let mark = self.note(place, What::Act(Act::Done { request: id, by, known }), [Cause::Source(known, *held.view()), Cause::Mark(self.requests[k].terms_of(by).map_or(0, |t| t.mark))]);
+        let mark = self.note(place, What::Act(Act::Done { request: id, by, known }), [Cause::Source(known, Box::new(held.clone())), Cause::Mark(self.requests[k].terms_of(by).map_or(0, |t| t.mark))]);
         let r = self.requests[k].clone();
         let terms = r.terms_of(by).copied();
         for &(who, share) in &r.backers {
@@ -403,7 +381,7 @@ impl Life {
         let truly = cx.sim.trouble().is_none();
         let r = &mut self.requests[k];
         r.done = Some(mark);
-        r.by = Some((by, *held.view()));
+        r.by = Some((by, held.clone()));
         r.false_claim = !truly;
         for t in r.terms.iter_mut().filter(|t| t.answer == Answer::Agree) {
             t.answer = if t.taker == by { Answer::Paid } else { Answer::Void };
@@ -446,7 +424,7 @@ impl Life {
     pub(crate) fn find_out(&mut self, cx: &mut Ctx) {
         for k in 0..self.requests.len() {
             let r = &self.requests[k];
-            let Some((liar, claim)) = r.by_claim().filter(|_| r.false_claim) else { continue };
+            let Some((liar, claim)) = r.by.clone().filter(|_| r.false_claim) else { continue };
             let backers: Vec<PersonId> = r.backers.iter().map(|b| b.0).collect();
             let seen = backers.iter().find_map(|&who| cx.soc.minds.held_of(who).iter().filter(|b| b.evidence >= Evidence::Witnessed).map(|b| b.claim.clone()).find(|c| belies_kill(c, &claim)).map(|c| (who, c)));
             let Some((who, belied)) = seen else { continue };
@@ -457,7 +435,7 @@ impl Life {
     fn found_out(&mut self, k: usize, who: PersonId, liar: PersonId, belied: Claim, backers: &[PersonId], cx: &mut Ctx) {
         let id = self.requests[k].id;
         let place = self.place_of(who, cx.sim);
-        let mark = self.note(place, What::Act(Act::FoundOut { who, liar, request: id }), [Cause::Source(who, *belied.view()), Cause::Mark(self.requests[k].done.unwrap_or(0))]);
+        let mark = self.note(place, What::Act(Act::FoundOut { who, liar, request: id }), [Cause::Source(who, Box::new(belied)), Cause::Mark(self.requests[k].done.unwrap_or(0))]);
         let now = cx.sim.now();
         for &p in backers {
             self.relate(p, liar, Bond::Liking, LIE.0, mark, cx);
@@ -478,6 +456,8 @@ impl Life {
 
 #[test]
 fn a_blurred_kill_cannot_collect_a_named_bounty() {
+    use overmind::claim_of;
+    use world::{Frame, Ref};
     let claim = Frame::new(Verb::Kill).agent(Ref::Person(PersonId(1))).patient(Ref::Beast(world::beast::BOAR));
     assert!(does(&claim_of(&claim), &claim_of(&claim)));
     for vague in [Ref::Unknown, Ref::SomeBeast, Ref::Unspecified, Ref::Someone] {

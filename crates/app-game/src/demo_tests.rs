@@ -190,7 +190,7 @@ fn a_change_of_household_refunds_the_right_payer_or_keeps_the_old_bed() {
     scenario::run(&mut g, "choose:Ask,choose:Share,choose:Change,choose:Sponsor").unwrap();
     assert_ne!(g.winter_place().unwrap(), first);
     assert_eq!(g.soc.goods[player].count(Item::Bread), 1);
-    let worker = g.winter.as_ref().unwrap().case.unwrap().worker;
+    let worker = g.winter.as_ref().unwrap().case.as_ref().unwrap().worker;
     let paid = g.soc.goods[worker.index()].count(Item::Bread);
     scenario::run(&mut g, "choose:Change,choose:Bread").unwrap();
     assert_eq!(g.winter_place(), Some(first));
@@ -212,9 +212,9 @@ fn an_approach_can_be_declined_without_learning_the_warning() {
         g.key(Key::Cancel, true);
         g.neighbour_approach();
         let pending = g.winter.as_ref().unwrap().approaches.pending().expect("a nearby speaker with a reason");
-        assert!(g.soc.minds.holds(g.player, &pending.subject).is_none());
+        assert!(g.soc.minds.held(g.player, &pending.subject).is_none());
         scenario::run(&mut g, if yes { "choose:Hear" } else { "choose:Refuse" }).unwrap();
-        assert_eq!(g.soc.minds.holds(g.player, &pending.subject).is_some(), yes);
+        assert_eq!(g.soc.minds.held(g.player, &pending.subject).is_some(), yes);
         assert!(g.winter.as_ref().unwrap().approaches.pending().is_none());
         assert_eq!(g.conv.is_some(), yes);
     }

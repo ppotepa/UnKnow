@@ -129,7 +129,7 @@ impl Life {
         };
         let beast = self.request(h.request).map_or(world::beast::BOAR, crate::request::beast);
         let claim = kills(who, beast, place, now.day() as u32);
-        let done = (blow == Blow::Killed).then_some(*claim.view());
+        let done = (blow == Blow::Killed).then(|| claim.clone());
         let deed = self.note(at, What::Deed { who, claim: done, text: format!("strike boar {word}") }, [Cause::Mark(h.mark), Cause::None]);
         match blow {
             Blow::Killed => self.killed(k, &claim, deed, cx),
@@ -171,11 +171,11 @@ impl Life {
         let w = cx.soc.minds.witness_held(&Deed { frame: *claim.view(), at }, &onlookers, dark, self.seed, now);
         for (i, &p) in w.seen.iter().enumerate() {
             let place = self.place_of(p, cx.sim);
-            self.note(place, What::Seen { who: p, took: w.took[i], new: w.newly.contains(&p) }, [Cause::Mark(deed), Cause::None]);
+            self.note(place, What::Seen { who: p, took: Claim::from_frame(&w.took[i]), new: w.newly.contains(&p) }, [Cause::Mark(deed), Cause::None]);
         }
-        let intent = Intent::tell(h.with, claim);
+        let intent = Intent::tell(h.with, &claim);
         let place = self.place_of(h.who, cx.sim);
-        let mark = self.note(place, What::Intent { who: h.who, intent, score: 100, drive: Drive::Regard }, [Cause::Mark(deed), Cause::None]);
+        let mark = self.note(place, What::Intent { who: h.who, intent: intent.clone(), score: 100, drive: Drive::Regard }, [Cause::Mark(deed), Cause::None]);
         let plans = &mut self.plans[h.who.index()];
         if !plans.iter().any(|p| p.intent.kind() == Kind::Tell && p.intent == intent) {
             plans.insert(0, Plan { intent, mark, until: now.plus(GameTime::DAY), told: Vec::new(), sought: None });
