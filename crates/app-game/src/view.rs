@@ -705,6 +705,7 @@ pub(crate) fn offer_layout(g: &Game, target: Target) -> ((i32, i32, i32, i32), i
         (Target::Board, _) => format!("The notice board of {}", world.name),
         (Target::Beast(i), _) => crate::beasts::title(g.beasts[i].beast).to_string(),
         (Target::Object(_), _) => crate::hover::capital(&crate::hover::under(g, crate::hover::goal_of(target)).map_or_else(String::new, |(label, _)| label)),
+        (Target::Door(_) | Target::Exit, _) => crate::side::focus::title(g, target),
         _ => "Nobody keeps it now".to_string(),
     };
     let rows = g.offers(target).len() as i32;
