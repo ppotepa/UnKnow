@@ -1767,6 +1767,23 @@ pub const CLASSES: &[Class] = &[
             ("household", "Home", &[]),
         ],
     },
+    Class {
+        name: "religion noun",
+        cat: Cat::Noun,
+        concept: "Thing",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "god", "goddess", "spirit", "soul", "angel", "prayer", "blessing", "ritual",
+            "rite", "offering", "sacrifice", "relic", "amulet", "idol", "statue", "hymn",
+            "psalm",
+        ],
+        own: &[
+            ("ghost", "Fear", &[]),
+            ("saint", "Acolyte", &[]),
+            ("sin", "Mistake", &[]),
+            ("curse", "Trouble", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
