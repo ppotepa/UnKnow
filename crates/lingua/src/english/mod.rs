@@ -46,6 +46,7 @@ mod analyze;
 pub mod entry;
 pub mod formula;
 pub mod frames;
+mod general;
 pub mod irregular;
 pub mod manner;
 mod lexicon;
