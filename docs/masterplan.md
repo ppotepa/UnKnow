@@ -83,7 +83,7 @@ graph LR
 | 1 | Specifications and the chat's quick fixes | MCL specified and accepted; the chat answers open lines, repairs without nonsense, shows whom it reaches |
 | 2 | MCL exists, feelings on, the world holds | MCL in code with text and bytes; the feelings model on by default; no walking through walls; the mouse on every element |
 | 3 | done: 3L4 (word forms both ways: 186 irregular verbs, 44 nouns, 1,264 forms checked), 3L6 (valency of 298 verbs, 613 patterns), 3L7 (958 lexicon entries, 242 with an MCL concept), 3L1 and 3L2 (concepts and acts defined in the core, English maps onto them), 3L5 (legend version 2: 283 concepts, a word for every kind code) | The frame replaced in every crate; a mind is given a context and returns an answer; what is heard is remembered; items never lost |
-| 4 | done: 4L2 (the clause plan's types and the trait of a language module, lingua.md 8.1) | Sentences composed from MCL with tense, clauses and manner; villagers answer about places, people, themselves, news; camera, type and board |
+| 4 | The composer, and feelings in what is said | Sentences composed from MCL with tense, clauses and manner; villagers answer about places, people, themselves, news; camera, type and board |
 | 5 | The reader, and the network decides | Text read into MCL through the same tables; "and", "if", "who" read; the network chooses; assets and figures complete |
 | 6 | The whole path, governance, movement | Only the new language path remains; levels of English per person; a leader with powers; tasks that arise; animation, use of objects, combat |
 | 7 | Proof and training | The reserved set run; rewards and a trainer; light, shadow, palettes, speeds |
@@ -665,7 +665,7 @@ The aim and the "when it is done" list of gameplay.md (sections 1 and 5) are che
 | 1 | specified: 1L4 to 1L9, 1L11 (lingua.md 7.4, 8.1; mcl-legend.tsv); done: 1L1 to 1L3, 1L10 (mcl-examples.txt, lingua.md 15) | specified: 1S1 to 1S3 (overmind.md 6, 7.1, 11, 12, 13.1, 15); done: 1S4 to 1S9 (organic speech only; the name is kept by the chat, not in `know`) | specified: 1G8 (gameplay.md 7); done: 1G1 to 1G6 (no real window yet: the owner's check; the head repeats the addressee before the draft, to tidy in 2G7); 1G7 not started | |
 | 2 | done: 2L1 to 2L5, 2L10 (`lingua::mcl`: types, canonical form, text, bytes, validity, 10,000 generated round trips), 2L6 to 2L9 (ladders, compare, context, answer, frame conversion, English adapters), 2L11: lane L of stage 2 complete | done: 2S7 (bread), 2S1 (feelings on by default), 2S8 (a shortage is felt, partly: food-seeking falls when the inn is empty); 2S6 (fear, hostility, dependency, shared events, last meeting: the model only, read by nothing until 2S2); 2S9 (the town feeds itself: nobody hungry on a median day; the inn's takings shared out daily stand in for wages until 3S10) | done: 2G1 (one rule of standing: `Game::standable`), 2G2 (faults W1 to W7, each with a test), I1 in part (the window and the state agree; the ledger is 3S10); 2G8 first part (six invariants over 50 seeds: doors, reachability, furniture, room spots, homes and work, determinism; all hold) | |
 | 3 | not started | not started | not started | |
-| 4 | not started | not started | not started | |
+| 4 | done: 4L2 (the clause plan's types and the trait of a language module, lingua.md 8.1) | not started | not started | |
 | 5 | not started | not started | not started | |
 | 6 | not started | not started | not started | |
 | 7 | not started | not started | not started | |
