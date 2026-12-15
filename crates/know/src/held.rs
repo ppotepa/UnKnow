@@ -94,10 +94,11 @@ impl Minds {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fx::*;
-    use kernel::{draw_below, stream, PlaceId};
-    use world::social::{deed, feels, Feeling};
-    use world::{Frame, Pos, Ref, Thing, Verb};
+    use crate::claim::build::{deed, feels};
+    use crate::Draw;
+    use golden::check;
+    use kernel::{draw_below, stream, Hash64, PlaceId};
+    use world::{Deed, Feeling, Pos, Ref, Thing, Verb};
 
     fn p(n: u32) -> PersonId {
         PersonId(n)
@@ -105,7 +106,7 @@ mod tests {
     fn pick(seed: u64, a: u64, b: u64, n: u32) -> u32 {
         draw_below(seed, stream::TALK, a, b, 0x4845_4C44, n)
     }
-    fn random_frame(seed: u64, call: u32, day: u32) -> Frame {
+    fn random_claim(seed: u64, call: u32, day: u32) -> Claim {
         let s = |slot: u64, n: u32| pick(seed, 1000 + u64::from(call), slot, n);
         let actor = s(1, 6);
         let victim = (actor + 1 + s(2, 5)) % 6;
@@ -119,99 +120,111 @@ mod tests {
         }
     }
 
+    /// The account's absorb over 120 calls, and what each holder knows of the account: the
+    /// golden `golden/know-held-absorb.txt`, written from the frame's forms before claims.
     #[test]
-    fn absorb_account_held_equals_absorb_account() {
+    fn absorb_account_held_is_the_golden_of_the_frame_forms() {
+        let mut lines = Vec::new();
         for seed in 1..=3u64 {
-            let (mut a, mut b) = (Minds::new(6), Minds::new(6));
+            let mut m = Minds::new(6);
             for n in 0..120u32 {
-                let f = random_frame(seed, n, n / 6);
+                let f = random_claim(seed, n, n / 6);
                 let who = p(pick(seed, 7000 + u64::from(n), 1, 6));
                 let account = AccountId(pick(seed, 7000 + u64::from(n), 2, 4));
                 let origin = SourceId(pick(seed, 7000 + u64::from(n), 3, 5));
-                let bel = Belief { claim: f, confidence: Unit::from_percent(50 + pick(seed, 7000 + u64::from(n), 4, 40) as u8), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: GameTime(u64::from(n)), worn: 0 };
-                assert_eq!(a.absorb_account(who, bel, account, origin), b.absorb_account_held(who, Held::from(&bel), account, origin));
-                assert_eq!(a.hash(), b.hash());
+                let bel = Held { claim: f.clone(), confidence: Unit::from_percent(50 + pick(seed, 7000 + u64::from(n), 4, 40) as u8), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: GameTime(u64::from(n)), worn: 0 };
+                let got = m.absorb_account_held(who, bel, account, origin);
+                let mut line = format!("A {seed} {n} {got:?} hash {:016x}", m.hash());
                 for w in 0..6 {
-                    assert_eq!(a.account_of(p(w), &f), b.account_of_claim(p(w), &Claim::from_frame(&f)));
-                    assert_eq!(a.has_seen(p(w), &f), b.has_seen_claim(p(w), &Claim::from_frame(&f)));
+                    line += &format!(" {:?}/{}", m.account_of_claim(p(w), &f), m.has_seen_claim(p(w), &f));
                 }
+                lines.push(line);
             }
         }
+        check("know-held-absorb", &lines.join("\n"));
     }
 
+    /// The lowering, muffling and wearing of one claim, and what the holders know of it: the
+    /// golden `golden/know-held-lower.txt`.
     #[test]
-    fn claim_twins_equal_the_frame_forms_over_the_set() {
-        use crate::Draw;
+    fn claim_twins_are_the_golden_of_the_frame_forms() {
         let mut m = Minds::new(6);
         m.set_kinds(&[0, 1, 0, 1, 2, 2]);
+        let mut lines = Vec::new();
         for n in 0..90u32 {
-            let f = random_frame(2, n, n / 5);
-            let c = Claim::from_frame(&f);
+            let f = random_claim(2, n, n / 5);
             let who = p(pick(2, 8000 + u64::from(n), 1, 6));
-            let bel = Belief { claim: f, confidence: Unit::from_percent(80), evidence: if n % 3 == 0 { Evidence::Witnessed } else { Evidence::Told }, teller: None, via: None, hops: 0, acquired: GameTime(u64::from(n)), worn: 0 };
-            m.learn(who, bel);
+            let bel = Held { claim: f.clone(), confidence: Unit::from_percent(80), evidence: if n % 3 == 0 { Evidence::Witnessed } else { Evidence::Told }, teller: None, via: None, hops: 0, acquired: GameTime(u64::from(n)), worn: 0 };
+            m.learn_held(who, bel);
             let d = Draw { seed: u64::from(n), who, salt: u64::from(n / 3) };
             for steps in 0..4 {
-                assert_eq!(*m.lower_claim(&c, steps, d, n / 5).view(), m.lower(&f, steps, d, n / 5));
+                lines.push(format!("B {n} lower {steps} {}", m.lower_claim(&f, steps, d, n / 5).spell_view()));
             }
-            assert_eq!(*m.muffled_claim(&c, n % 4, (n % 9) as u8, d, n / 5).view(), m.muffled(&f, n % 4, (n % 9) as u8, d, n / 5));
-            assert_eq!(*m.worn_in_telling_claim(&c, (n % 10) as u8, d, n / 5).view(), m.worn_in_telling(&f, (n % 10) as u8, d, n / 5));
+            let mut line = format!(
+                "B {n} muffled {} worn {}",
+                m.muffled_claim(&f, n % 4, (n % 9) as u8, d, n / 5).spell_view(),
+                m.worn_in_telling_claim(&f, (n % 10) as u8, d, n / 5).spell_view()
+            );
             for w in 0..6 {
-                assert_eq!(m.account_of_claim(p(w), &c), m.account_of(p(w), &f));
-                assert_eq!(m.has_seen_claim(p(w), &c), m.has_seen(p(w), &f));
-                assert_eq!(m.concerns_claim(p(w), &c), m.concerns(p(w), &f));
+                line += &format!(" {:?}/{}/{}", m.account_of_claim(p(w), &f), m.has_seen_claim(p(w), &f), m.concerns_claim(p(w), &f));
             }
+            lines.push(line);
         }
+        check("know-held-lower", &lines.join("\n"));
     }
 
     #[test]
-    fn belief_round_trips() {
+    fn held_keeps_its_claim_and_its_history() {
         let f = deed(Verb::Attack, p(1), Ref::Person(p(2)), Thing::None, PlaceId(1), 3);
-        let b = Belief { claim: f, confidence: Unit::from_percent(70), evidence: Evidence::Witnessed, teller: Some(p(3)), via: None, hops: 2, acquired: GameTime(4 * GameTime::DAY), worn: 1 };
-        assert_eq!(Belief::from(&Held::from(&b)), b);
+        let h = Held { claim: f.clone(), confidence: Unit::from_percent(70), evidence: Evidence::Witnessed, teller: Some(p(3)), via: None, hops: 2, acquired: GameTime(4 * GameTime::DAY), worn: 1 };
+        assert_eq!(h.clone(), h);
+        assert_eq!(h.claim, f);
+        assert_eq!((h.teller, h.hops, h.worn), (Some(p(3)), 2, 1));
+        assert_eq!(Held::own(f.clone(), Evidence::Witnessed, Unit::from_percent(70), GameTime(4 * GameTime::DAY)).claim, f);
     }
 
+    /// The witnessing, the learning and the telling over 900 calls, with the holders' beliefs
+    /// after each: the golden `golden/know-held-calls.txt`.
     #[test]
-    fn twins_equal_the_frame_functions() {
+    fn twins_are_the_golden_of_the_frame_functions() {
+        let mut lines = Vec::new();
         for seed in 1..=3u64 {
-            let (mut a, mut b) = (Minds::new(6), Minds::new(6));
+            let mut m = Minds::new(6);
             for day in 0..30u32 {
                 let now = GameTime(u64::from(day) * GameTime::DAY);
                 for call in 0..10u32 {
                     let n = day * 10 + call;
-                    let f = random_frame(seed, n, day);
+                    let f = random_claim(seed, n, day);
                     let (x, y) = (p(pick(seed, 5000 + u64::from(n), 1, 6)), p(pick(seed, 5000 + u64::from(n), 2, 6)));
-                    let c = Claim::from_frame(&f);
-                    match call % 5 {
+                    let outcome = match call % 5 {
                         0 | 1 => {
-                            let d = Deed { frame: f, at: Pos::new(0, 0) };
+                            let d = Deed { frame: *f.view(), at: Pos::new(0, 0) };
                             let ons: Vec<Onlooker> = (0..6).filter(|i| p(*i) != x).map(|i| Onlooker { who: p(i), steps: i * 2, senses: 5, busy: i == 3 }).collect();
-                            let r1 = a.witness_reported(&d, &ons, call % 2 == 0, seed, now);
-                            let r2 = b.witness_held(&d, &ons, call % 2 == 0, seed, now);
-                            assert_eq!(r1, r2);
+                            format!("{:?}", m.witness_held(&d, &ons, call % 2 == 0, seed, now))
                         }
                         2 => {
-                            let bel = Belief { claim: f, confidence: Unit::from_percent(80), evidence: Evidence::Told, teller: Some(y), via: None, hops: 1, acquired: now, worn: 0 };
-                            assert_eq!(a.learn(x, bel), b.learn_held(x, Held::from(&bel)));
-                            assert_eq!(a.absorb(y, bel), b.absorb_held(y, Held::from(&bel)));
+                            let bel = Held { claim: f.clone(), confidence: Unit::from_percent(80), evidence: Evidence::Told, teller: Some(y), via: None, hops: 1, acquired: now, worn: 0 };
+                            format!("{:?} {:?}", m.learn_held(x, bel.clone()), m.absorb_held(y, bel))
                         }
                         _ => {
                             if x != y {
-                                let held = a.beliefs(x).first().map(|b| b.claim).unwrap_or(f);
-                                let hc = Claim::from_frame(&held);
-                                assert_eq!(a.tell_reported(x, y, held, now), b.tell_held(x, y, &hc, now));
+                                let held = m.held_of(x).first().map(|h| h.claim.clone()).unwrap_or_else(|| f.clone());
+                                format!("{:?}", m.tell_held(x, y, &held, now))
+                            } else {
+                                String::from("-")
                             }
                         }
-                    }
+                    };
+                    let mut holds = Hash64::new();
+                    let mut all = Hash64::new();
                     for w in 0..6 {
-                        let w = p(w);
-                        assert_eq!(a.holds(w, &f).map(Held::from).as_ref(), b.held(w, &c));
-                        let all: Vec<Held> = a.beliefs(w).iter().map(Held::from).collect();
-                        assert_eq!(all, b.all_held(w));
+                        holds.bytes(format!("{:?}", m.held(p(w), &f).cloned()).as_bytes());
+                        all.bytes(format!("{:?}", m.held_of(p(w)).iter().collect::<Vec<_>>()).as_bytes());
                     }
-                    assert_eq!(a.hash(), b.hash());
+                    lines.push(format!("C {seed} {n} {outcome} hash {:016x} holds {:016x} all {:016x}", m.hash(), holds.finish(), all.finish()));
                 }
             }
         }
+        check("know-held-calls", &lines.join("\n"));
     }
 }
