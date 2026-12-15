@@ -101,17 +101,17 @@ SIT person0 ids:me=0 actor=0 target=1 warmth:74 tension:0/0/0 standing(person0):
   PRACTISE person0 guile
   TENSE person0 anxiety -2
 P1|phase=react:17|me=0|actor=0|target=1|act=4|tone=0|topic=737465616c286167656e743a50302070617469656e743a5031207468696e673a636f696e733620706c6163653a6174287032292074696d653a643829|warmth=48496|tension=0,0,0|toward=0,-1,-1|met=0|honest=0|levers=1,-1|specificity=14|heard_by=2|outcome=0|about=0,0,0,0|bears=737465616c286167656e743a50302070617469656e743a5031207468696e673a636f696e733620706c6163653a6174287032292074696d653a643829,62258,2,-1,-1,0,820800,0|mood=0,0,0|earshot=|overheard=0|heard=737465616c286167656e743a50302070617469656e743a5031207468696e673a636f696e733620706c6163653a6174287032292074696d653a643829|place=2|today=9|deal=-|stock=0|wants=0|purse=36|rank=50|view=-4|weight=98,60|sheet=1,5,1,8,9,6,2;38,28,59,39,24,37;0,0,0,0,0,0|traits=63569,19005,35389,64880,48496|ops=11,0,3;4,0,0,-2
-  replay none
+  replay true
   hash society 0b36a35c67f020f6 town e971c3755f2a0aa4
-edge seed 1 round 1 society 9465342d144c8d85 town e971c3755f2a0aa4 digest f294754bd1a47d3f
-edge seed 1 round 2 society 87ad41e6a017e7f3 town e971c3755f2a0aa4 digest 61b8cda232da439e
-edge seed 1 round 3 society 94eab17a0b8d29b2 town e971c3755f2a0aa4 digest 8ac03a92a67f482c
-edge seed 1 round 4 society 2641eeaf196d16c8 town e971c3755f2a0aa4 digest 74cfc94d54b0c15f
-edge seed 1 round 5 society 35ff991d3cbe9bcb town e971c3755f2a0aa4 digest 9a45e92eff5b1e06
-edge seed 1 round 6 society 0c5f3da00629563a town e971c3755f2a0aa4 digest 3858e082c6aacb48
-edge seed 1 round 7 society 2f0bafef94f9ec7b town e971c3755f2a0aa4 digest 8625e12ec9413e5c
-edge seed 1 round 8 society ad4e34442b7169f6 town e971c3755f2a0aa4 digest 8a80dc148849203f
-edge seed 1 round 9 society 79e10c456399f7a8 town cd4c234c501f0cdc digest 0aff15cb55b16dc7
+edge seed 1 round 1 society 9465342d144c8d85 town e971c3755f2a0aa4 digest c31e285592b2c935
+edge seed 1 round 2 society 87ad41e6a017e7f3 town e971c3755f2a0aa4 digest c3e74e9b9b04f488
+edge seed 1 round 3 society 94eab17a0b8d29b2 town e971c3755f2a0aa4 digest 7183dd735b2a6039
+edge seed 1 round 4 society 2641eeaf196d16c8 town e971c3755f2a0aa4 digest 24221db7bebce689
+edge seed 1 round 5 society 35ff991d3cbe9bcb town e971c3755f2a0aa4 digest b3034a5a3bd3ddab
+edge seed 1 round 6 society 0c5f3da00629563a town e971c3755f2a0aa4 digest f2f7b5449e900d19
+edge seed 1 round 7 society 2f0bafef94f9ec7b town e971c3755f2a0aa4 digest 74f6ba94ef9c24d3
+edge seed 1 round 8 society ad4e34442b7169f6 town e971c3755f2a0aa4 digest aa4a468ed2bc2cd3
+edge seed 1 round 9 society 79e10c456399f7a8 town cd4c234c501f0cdc digest acd18cabea59f1d8
 edge seed 2 round 0
   overheard by 2 steal(agent:P0 patient:P1 thing:coins6 place:at(p2) time:d8)
   overheard by 3 steal(agent:P0 patient:P1 thing:coins6 place:at(p2) time:d8)
@@ -167,17 +167,17 @@ SIT person0 ids:me=0 actor=0 target=1 warmth:48 tension:0/0/0 standing(person0):
   PRACTISE person0 guile
   TENSE person0 anxiety -2
 P1|phase=react:17|me=0|actor=0|target=1|act=4|tone=0|topic=737465616c286167656e743a50302070617469656e743a5031207468696e673a636f696e733620706c6163653a6174287032292074696d653a643829|warmth=32112|tension=0,0,0|toward=0,-2,-2|met=0|honest=0|levers=1,-1|specificity=14|heard_by=3|outcome=0|about=0,0,0,0|bears=737465616c286167656e743a50302070617469656e743a5031207468696e673a636f696e733620706c6163653a6174287032292074696d653a643829,62258,2,-1,-1,0,820800,0|mood=0,0,0|earshot=|overheard=0|heard=737465616c286167656e743a50302070617469656e743a5031207468696e673a636f696e733620706c6163653a6174287032292074696d653a643829|place=2|today=9|deal=-|stock=0|wants=0|purse=11|rank=50|view=-4|weight=117,60|sheet=8,9,5,10,4,5,10;36,55,38,45,51,38;0,0,0,0,0,0|traits=27525,27525,64880,12452,32112|ops=11,0,3;4,0,0,-2
-  replay none
+  replay true
   hash society f895e7230bc213ac town e971c3755f2a0aa4
-edge seed 2 round 1 society 1c0e4ef2f7190147 town e971c3755f2a0aa4 digest e0a21bcd2de97526
-edge seed 2 round 2 society 2e474a148949722e town e971c3755f2a0aa4 digest b7cca626efcdacc5
-edge seed 2 round 3 society cd96fe16ba56ea3e town e971c3755f2a0aa4 digest f9a3a15addfd84dd
-edge seed 2 round 4 society 9d75631de78dd01c town e971c3755f2a0aa4 digest 72db5bb0d2c59f0e
-edge seed 2 round 5 society 2e620f77e439f66e town e971c3755f2a0aa4 digest ca7af07313283c19
-edge seed 2 round 6 society 35c57c9dc0cb0f1c town e971c3755f2a0aa4 digest 4656f900a85e228d
-edge seed 2 round 7 society d4efcc0047bafcc0 town e971c3755f2a0aa4 digest 907b2938441123fa
-edge seed 2 round 8 society 015bd1d20ba6e07b town e971c3755f2a0aa4 digest 4d8e3351aa1a15da
-edge seed 2 round 9 society b6a8bcca498e73c4 town e971c3755f2a0aa4 digest 1ed55fb574d28b63
+edge seed 2 round 1 society 1c0e4ef2f7190147 town e971c3755f2a0aa4 digest 54518badad686253
+edge seed 2 round 2 society 2e474a148949722e town e971c3755f2a0aa4 digest 0ffc61ba3eb2610c
+edge seed 2 round 3 society cd96fe16ba56ea3e town e971c3755f2a0aa4 digest 41b9b901db4f8956
+edge seed 2 round 4 society 9d75631de78dd01c town e971c3755f2a0aa4 digest 92ffc0dd728ef2da
+edge seed 2 round 5 society 2e620f77e439f66e town e971c3755f2a0aa4 digest 4f41d509c7c18f1a
+edge seed 2 round 6 society 35c57c9dc0cb0f1c town e971c3755f2a0aa4 digest 4c11a0a86a78e1e6
+edge seed 2 round 7 society d4efcc0047bafcc0 town e971c3755f2a0aa4 digest 2009b1b412e56ae7
+edge seed 2 round 8 society 015bd1d20ba6e07b town e971c3755f2a0aa4 digest c822bb0ad857f29a
+edge seed 2 round 9 society b6a8bcca498e73c4 town e971c3755f2a0aa4 digest 5c6810d6119f68d6
 edge seed 3 round 0
   overheard by 2 steal(agent:P0 patient:P1 thing:coins6 place:at(p2) time:d8)
   overheard by 3 steal(agent:P0 patient:P1 thing:coins6 place:at(p2) time:d8)
@@ -233,16 +233,16 @@ SIT person0 ids:me=0 actor=0 target=1 warmth:3 tension:0/0/0 standing(person0):5
   PRACTISE person0 guile
   TENSE person0 anxiety -2
 P1|phase=react:17|me=0|actor=0|target=1|act=4|tone=0|topic=737465616c286167656e743a50302070617469656e743a5031207468696e673a636f696e733620706c6163653a6174287032292074696d653a643829|warmth=2621|tension=0,0,0|toward=0,-1,-1|met=0|honest=0|levers=1,-1|specificity=14|heard_by=3|outcome=0|about=0,0,0,0|bears=737465616c286167656e743a50302070617469656e743a5031207468696e673a636f696e733620706c6163653a6174287032292074696d653a643829,62258,2,-1,-1,0,820800,0|mood=0,0,0|earshot=|overheard=0|heard=737465616c286167656e743a50302070617469656e743a5031207468696e673a636f696e733620706c6163653a6174287032292074696d653a643829|place=2|today=9|deal=-|stock=0|wants=0|purse=8|rank=50|view=-4|weight=122,60|sheet=1,10,8,4,10,6,5;50,49,53,38,24,61;0,0,0,0,0,0|traits=64224,64880,16384,22282,2621|ops=11,0,3;4,0,0,-2
-  replay none
+  replay true
   hash society c9346632bb8a1ba8 town e971c3755f2a0aa4
-edge seed 3 round 1 society 079f9c5094ed565e town e971c3755f2a0aa4 digest 2672f127d34868ff
-edge seed 3 round 2 society b8f06cce870634dc town e971c3755f2a0aa4 digest b6e1114716e860a4
-edge seed 3 round 3 society a6167695b590bb57 town e971c3755f2a0aa4 digest f75f1a7705c2be5a
-edge seed 3 round 4 society cf8a9139bc64bd69 town e971c3755f2a0aa4 digest 2c95b3cdc7f319ea
-edge seed 3 round 5 society e59560bdd0db5c21 town e971c3755f2a0aa4 digest 9780e431b0e381cd
-edge seed 3 round 6 society 66dc7cd1fa16231b town e971c3755f2a0aa4 digest 2d8e2906336081c2
-edge seed 3 round 7 society f240563a6b22a132 town e971c3755f2a0aa4 digest 6301690237182b00
-edge seed 3 round 8 society bfd00ad7a04ffdf9 town e971c3755f2a0aa4 digest ab7ee9e04052603a
-edge seed 3 round 9 society 0e20c257257c0ccd town e971c3755f2a0aa4 digest 04dc607bc918311b
-replay tally none react heard_by!=earshot: 30
+edge seed 3 round 1 society 079f9c5094ed565e town e971c3755f2a0aa4 digest f583387ad41a9360
+edge seed 3 round 2 society b8f06cce870634dc town e971c3755f2a0aa4 digest b4dde86c76944b6e
+edge seed 3 round 3 society a6167695b590bb57 town e971c3755f2a0aa4 digest a258b4866879ce80
+edge seed 3 round 4 society cf8a9139bc64bd69 town e971c3755f2a0aa4 digest 6f141a03c2eb8261
+edge seed 3 round 5 society e59560bdd0db5c21 town e971c3755f2a0aa4 digest e523c3bf4ca8ad08
+edge seed 3 round 6 society 66dc7cd1fa16231b town e971c3755f2a0aa4 digest f80e6f5f72a47125
+edge seed 3 round 7 society f240563a6b22a132 town e971c3755f2a0aa4 digest 32ac668c3c1f9054
+edge seed 3 round 8 society bfd00ad7a04ffdf9 town e971c3755f2a0aa4 digest ed546d16aad4e630
+edge seed 3 round 9 society 0e20c257257c0ccd town e971c3755f2a0aa4 digest d93d98e67d0d12a3
 replay tally true decide: 100
+replay tally true react: 30

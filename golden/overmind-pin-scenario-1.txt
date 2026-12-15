@@ -46,9 +46,9 @@ SIT person2 ids:me=2 actor=2 target=1 warmth:30 tension:0/0/0 standing(person2):
 P1|phase=react:14|me=2|actor=2|target=1|act=12|tone=2|topic=61736b286167656e742067697665286167656e743a50322070617469656e743a5030207468696e673a6974656d3720706c6163653a6174287034292074696d653a64312929|warmth=19661|tension=0,0,0|toward=0,-16,-19|met=0|honest=1|levers=5,9|specificity=14|heard_by=0|outcome=0|about=2,0,0,0|bears=61747461636b286167656e743a50322070617469656e743a503320706c6163653a6174287033292074696d653a643029,62258,2,-1,-1,0,43200,0|mood=23593,9175,10486|earshot=|overheard=0|heard=61736b286167656e742067697665286167656e743a50322070617469656e743a5030207468696e673a6974656d3720706c6163653a6174287034292074696d653a64312929|place=2|today=1|deal=2,1,7,1,6|stock=2|wants=0|purse=24|rank=0|view=-26|weight=217,93|sheet=4,9,4,8,3,5,5;34,34,47,28,43,51;0,0,0,0,0,0|traits=36044,65535,38010,31457,19661|ops=11,2,2;11,2,4;4,2,1,3;4,2,0,2
   replay true
   hash society 6d5f6206c22c7e69 town 350db40edd281de2
-call 2 day 2 seed 1 society 3a8b481fd004a334 town 350db40edd281de2 digest 7c70c5abdb947417
-call 3 day 3 seed 1 society 64857a53aec08f11 town 350db40edd281de2 digest ed7c7a4e7124c762
-call 4 day 4 seed 1 society 6d9268106be6a638 town 6e9b0fbeea1907ef digest 6a157d43f5ee9676
+call 2 day 2 seed 1 society 3a8b481fd004a334 town 350db40edd281de2 digest e5600002962be52f
+call 3 day 3 seed 1 society 64857a53aec08f11 town 350db40edd281de2 digest 97db121c033bb444
+call 4 day 4 seed 1 society 6d9268106be6a638 town 6e9b0fbeea1907ef digest 723527bf5b5368f6
 call 5 day 5 seed 1 society c221b28e62bb8efb town 6e9b0fbeea1907ef digest cfefb3495055b07a
 call 6 day 6 seed 1 society c221b28e62bb8efb town 6e9b0fbeea1907ef digest a9aad56e42aa7960
 call 7 day 7 seed 1 society c221b28e62bb8efb town 6e9b0fbeea1907ef digest 370ee1bb0db7c07c
@@ -84,13 +84,13 @@ P1|phase=react:5|me=2|actor=2|target=0|act=24|tone=3|topic=737465616c286167656e7
   hash society cf76fd19109922d8 town 34b3aabc7c01e783
 call 10 day 10 seed 1 society 677d0e4bdfa30270 town 34b3aabc7c01e783 digest 22b88068b4d10f95
 call 11 day 11 seed 1 society 677d0e4bdfa30270 town 34b3aabc7c01e783 digest 0de643ac38d0a22e
-call 12 day 12 seed 1 society af074e527806124d town ff84c54583fe7730 digest 9aa7ec1d657553f1
+call 12 day 12 seed 1 society af074e527806124d town ff84c54583fe7730 digest c22e4eab87e3fc81
 call 13 day 13 seed 1 society 303fe274e26bff03 town ff84c54583fe7730 digest 74e2f0214f4c26f8
-call 14 day 14 seed 1 society a38970f68fd3db97 town ff84c54583fe7730 digest 3909747e80450d97
-call 15 day 15 seed 1 society a207900e90fbe102 town ff84c54583fe7730 digest f867840ab1bbad16
+call 14 day 14 seed 1 society a38970f68fd3db97 town ff84c54583fe7730 digest 07d9b5c9aa775c7f
+call 15 day 15 seed 1 society a207900e90fbe102 town ff84c54583fe7730 digest a54976547f747b0e
 call 16 day 16 seed 1 society be4256dd552fffe7 town 0f2f55176aec9789 digest 62a4b2ff728c981c
-call 17 day 17 seed 1 society 49b84113ce1e317d town dbd07992abf58dcf digest 20decf9de96105a6
-call 18 day 18 seed 1 society 9523b61ad61d6636 town dbd07992abf58dcf digest d8f5d678e4c8eb36
+call 17 day 17 seed 1 society 49b84113ce1e317d town dbd07992abf58dcf digest 13b1e69b78afbec2
+call 18 day 18 seed 1 society 9523b61ad61d6636 town dbd07992abf58dcf digest 50cc1db052bd9469
 call 19 day 19 seed 1
   move praise Plain 5>2 topic breakpromise(agent:P4 patient:someone place:at(p3) time:d17)
   outcome Yields ended false earshot [4] weight 97/67 honest false specificity 11 heard_by 1
@@ -119,30 +119,29 @@ SIT person5 ids:me=5 actor=5 target=2 warmth:62 tension:0/0/0 standing(person5):
   PRACTISE person5 guile
   TENSE person5 anxiety -2
 P1|phase=react:17|me=5|actor=5|target=2|act=18|tone=0|topic=627265616b70726f6d697365286167656e743a50342070617469656e743a736f6d656f6e6520706c6163653a6174287033292074696d653a64313729|warmth=41287|tension=0,0,0|toward=0,-5,-6|met=0|honest=0|levers=4,-1|specificity=11|heard_by=1|outcome=0|about=4,1,0,0|bears=627265616b70726f6d697365286167656e743a50342070617469656e743a503120706c6163653a6174287033292074696d653a64313729,45875,1,4,-1,1,1512000,0|mood=11141,19005,20971|earshot=|overheard=0|heard=627265616b70726f6d697365286167656e743a50342070617469656e743a736f6d656f6e6520706c6163653a6174287033292074696d653a64313729|place=2|today=19|deal=-|stock=0|wants=0|purse=8|rank=0|view=-8|weight=97,67|sheet=10,8,8,1,10,5,9;61,28,47,36,40,57;0,0,1,2,1,1|traits=20971,56360,34078,3932,41287|ops=11,5,3;4,5,0,-2
-  replay none
+  replay true
   hash society 469cd8abd4eec16e town dbd07992abf58dcf
 call 20 day 20 seed 1 society 4ad6cb3fe61ca6cd town 2cbb589ea94f446c digest 5a498b210ced02c1
-call 21 day 21 seed 1 society 359f88f9454086f2 town 2cbb589ea94f446c digest 71c05747fe12547a
-call 22 day 22 seed 1 society cbe2e0565e399ab9 town 5da554cc2f57b380 digest 6b016ff459f1703c
+call 21 day 21 seed 1 society 359f88f9454086f2 town 2cbb589ea94f446c digest 733e9420074d4d08
+call 22 day 22 seed 1 society cbe2e0565e399ab9 town 5da554cc2f57b380 digest 2e96b79cbea0f1b7
 call 23 day 23 seed 1 society 49bc1d1f3d3133a6 town 1f5313138367d424 digest 99d2200865770d2e
-call 24 day 24 seed 1 society 00a03e07cfbf8686 town a63843071b1e4495 digest c7626053c2b0a82f
-call 25 day 25 seed 1 society 3335769a308fac52 town d6abc71090b10ebf digest ea4f07bb7a1abb9b
-call 26 day 26 seed 1 society 9915723478639b45 town d6abc71090b10ebf digest a247a3ea6b78532a
-call 27 day 27 seed 1 society a18d2502d4720e56 town d6abc71090b10ebf digest ae55cbb409a40d48
+call 24 day 24 seed 1 society 00a03e07cfbf8686 town a63843071b1e4495 digest 7e6c5a8dac0cd2ee
+call 25 day 25 seed 1 society 3335769a308fac52 town d6abc71090b10ebf digest 78863796c1b1a411
+call 26 day 26 seed 1 society 9915723478639b45 town d6abc71090b10ebf digest d04abaced50ae5e5
+call 27 day 27 seed 1 society a18d2502d4720e56 town d6abc71090b10ebf digest 59d9281c3b5fda5a
 call 28 day 28 seed 1 society 671519749bf98950 town 2dd81002c1c4350f digest a6ce44ffdfe7b9a7
 call 29 day 29 seed 1 society 95e97d626a13349c town 2dd81002c1c4350f digest f0bb3379816e6a89
-call 30 day 30 seed 1 society f6f58ec5a653d1bb town 2dd81002c1c4350f digest 33624b1d625f6142
+call 30 day 30 seed 1 society f6f58ec5a653d1bb town 2dd81002c1c4350f digest 6a133610575a1a2f
 call 31 day 31 seed 1 society 8fe1649f8fa3ce8e town 2dd81002c1c4350f digest e77f15e92c2ce5b6
 call 32 day 32 seed 1 society 01006942836ea376 town ecf614ed22e37ba6 digest 9ffaeecc57737785
 call 33 day 33 seed 1 society 0cc22c223cd90ed6 town ecf614ed22e37ba6 digest 03040d0b90189fb2
 call 34 day 34 seed 1 society 0cc22c223cd90ed6 town ecf614ed22e37ba6 digest c8e102997ec6c292
 call 35 day 35 seed 1 society 0cc22c223cd90ed6 town ecf614ed22e37ba6 digest 1f7836537389c951
 call 36 day 36 seed 1 society 75567565cb99f4cc town 34f88e85ba1eda1d digest e5eedc8ac6cf582b
-call 37 day 37 seed 1 society c72f3ea29ece1b4d town 34f88e85ba1eda1d digest 4c7be022da078699
+call 37 day 37 seed 1 society c72f3ea29ece1b4d town 34f88e85ba1eda1d digest e3e6f39707269d34
 call 38 day 38 seed 1 society 4b8ec8e268290191 town 34f88e85ba1eda1d digest 3283a2c51029e23f
 call 39 day 39 seed 1
   none
-replay tally none react heard_by!=earshot: 17
 replay tally true decide: 63
-replay tally true react: 15
+replay tally true react: 32
 end society 4b8ec8e268290191 minds deaf93f399df6f8c town 34f88e85ba1eda1d rumours 14
