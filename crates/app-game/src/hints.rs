@@ -957,7 +957,7 @@ mod tests {
         g.conv = None;
         let who = in_the_ring(&mut g);
         assert!(g.give_bread(who));
-        let name = g.names().short(who);
+        let name = g.known.short_label(g.sim.world(), who);
         let text: Vec<String> = g.journal_entries(80).iter().map(|e| e.lines.iter().map(|l| l.0.clone()).collect::<Vec<_>>().join(" ")).collect();
         let coins = if deal.coins == 1 { "1 coin".to_string() } else { format!("{} coins", deal.coins) };
         assert!(text.iter().any(|t| *t == format!("You gave {name} a loaf.")), "{text:?}");

@@ -275,7 +275,7 @@ impl Game {
             self.alone(m, &thanks_claim(m, self.player, &gift, m == who));
         }
         self.journal.close(event);
-        let name = self.names().short(who);
+        let name = self.known.short_label(self.sim.world(), who);
         let hungry = self.life.living().is_some_and(|l| l.hunger(who) >= HUNGRY);
         let thanks = if hungry { "Thank you, I was hungry." } else { "Thank you, that is kind of you." };
         self.thank(who, thanks);
