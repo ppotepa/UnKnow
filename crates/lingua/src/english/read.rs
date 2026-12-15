@@ -196,6 +196,7 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     if a.readings.is_empty() || !a.unknown.is_empty() || a.unsupported.is_some() {
         if let Some(r) = read_question(text, cx) {
             a = Analysis {
+                class_only: Vec::new(),
                 readings: vec![r.clone()],
                 unknown: Vec::new(),
                 missing: Vec::new(),
