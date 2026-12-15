@@ -44,6 +44,13 @@ if (-not $CleanOnly) {
         exit 1
     }
 }
+# A branch whose commits are not in HEAD is never removed (2026-12-15: -CleanOnly given before the
+# merge deleted a worker's branch; its commits were found again by id).
+git merge-base --is-ancestor $Branch HEAD 2>$null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "refused: $Branch is not merged into HEAD; merge it first (without -CleanOnly)"
+    exit 3
+}
 Remove-Worker
 
 $Test = @($Test | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
