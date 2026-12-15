@@ -1784,6 +1784,20 @@ pub const CLASSES: &[Class] = &[
             ("curse", "Trouble", &[]),
         ],
     },
+    Class {
+        name: "art and toy noun",
+        cat: Cat::Noun,
+        concept: "Thing",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "tune", "melody", "chant", "ballad", "drum", "flute", "fiddle", "harp",
+            "pipe", "horn", "lute", "toy", "doll", "ball", "top", "hoop",
+            "puzzle", "riddle", "dice", "cards", "painting", "picture", "sculpture", "poem",
+            "dance", "bell",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
