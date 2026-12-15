@@ -66,6 +66,7 @@ pub mod fixtures;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)] mod pin;
 
 pub use board::{hours, holders, hunt_place, incident_code, is_keeper, nearest_place, store_hours, Board, DayLog, Days, Note, Posted, Section, Source, DEFAULT_SIZE, MAX_SIZE};
 pub use hunt::Hunt;
