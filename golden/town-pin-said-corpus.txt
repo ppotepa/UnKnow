@@ -16,9 +16,9 @@ lines 120
 014 intro "I'm new here, I arrived this morning." -> [Clarify] Sorry, what do you mean?
 015 intro "Where are you from?" -> [Clarify Clarify] What do you mean? / Hm?
 016 intro "What do you do for a living?" -> [Clarify] Come again?
-017 intro "How long have you lived in this town?" -> [Clarify] I didn't catch that.
-018 intro "Do you have a family?" -> [Clarify] What do you mean?
-019 intro "I come from a village in the north." -> [Clarify] Come again?
+017 intro "How long have you lived in this town?" -> [Refuse] I won't say.
+018 intro "Do you have a family?" -> [Refuse] I won't say.
+019 intro "I come from a village in the north." -> [Clarify] What do you mean?
 020 intro "I used to be a carpenter before I came here." -> [Clarify] Sorry, what do you mean?
 021 intro "Do you remember my name?" -> [Clarify] Come again?
 022 intro "Who is the man in red?" -> [Clarify] I didn't catch that.

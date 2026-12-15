@@ -15,8 +15,8 @@ S014 | My name is Pawel. | read | Assert | mcl1 Assert sp:speaker ad:addressee c
 S015 | I'm new here, I arrived this morning. | unread | - | lost: no reading
 S016 | Where are you from? | unread | - | lost: no reading
 S017 | What do you do for a living? | unread | - | lost: no reading
-S018 | How long have you lived in this town? | unread | - | lost: no reading
-S019 | Do you have a family? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+S018 | How long have you lived in this town? | read | AskWh(HowMuch) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 time:n3 amount:n4 | n1 En addressee | n2 En D Town given | n3 En D Duration | n4 En asked
+S019 | Do you have a family? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
 S020 | I come from a village in the north. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En unknown
 S021 | I used to be a carpenter before I came here. | unread | - | lost: no reading
 S022 | Do you remember my name? | unread | - | lost: no reading
@@ -118,4 +118,4 @@ S117 | I'm sorry, I didn't mean to be rude. | read | Apologize | mcl1 Apologise 
 S118 | You're right. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En unknown lost: quality
 S119 | I disagree. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 S120 | That's not what I meant. | unread | - | lost: no reading
-read 59 of 120
+read 60 of 120
