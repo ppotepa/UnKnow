@@ -202,6 +202,10 @@ pub fn content_of(r: &Roles, cx: &LanguageContext) -> Option<(Act, Content)> {
             let w = r.words[c.clone()].last()?;
             // is it far, is the inn near
             if matches!(w.as_str(), "far" | "near" | "close") {
+                // "Is it far to the next town?" says more than this reading holds: nothing is dropped
+                if r.filled.iter().any(|f| !matches!(f.role, Role::Agent | Role::Quality)) {
+                    return None;
+                }
                 let mut k = Content::new(Concept::Be);
                 k.agent = arg_of(r, r.subject.as_ref()?, cx, Det::The)?;
                 k.quality = Some(if w == "far" { Quality::Far } else { Quality::Near });
