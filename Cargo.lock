@@ -68,6 +68,7 @@ version = "0.0.0"
 name = "chronicle"
 version = "0.0.0"
 dependencies = [
+ "golden",
  "kernel",
  "world",
 ]
@@ -144,6 +145,7 @@ dependencies = [
 name = "phrase"
 version = "0.0.0"
 dependencies = [
+ "golden",
  "kernel",
  "talk",
  "world",
@@ -180,6 +182,7 @@ dependencies = [
 name = "talk"
 version = "0.0.0"
 dependencies = [
+ "golden",
  "kernel",
  "world",
 ]

@@ -1,0 +1,123 @@
+# sixty frames said (Tell, plain, wits 5, calm, seed 1): 60 lines
+0 attack(agent:P0 patient:P1 place:at(p4) time:d8) => I attacked you at the store two days ago, as I saw for myself.
+1 not(attack(agent:P2 patient:someone)) => Edda did not attack someone, as I saw for myself.
+2 wants(P3 attack(agent:someone patient:P1 place:at(p4) time:d8)) => Boris wants someone to attack you at the store two days ago, as I saw for myself.
+3 ask(agent flee(agent:P0 patient:P1 place:at(p4) time:d8)) => Who fled from you at the store two days ago?
+4 askif(flee(agent:P2)) => Did Edda flee?
+5 flee(agent:P0 place:outside time:longago) => I fled outside the town, long ago, as I saw for myself.
+6 maybe(kill(agent:P0 patient:P1 place:at(p4) time:d8)) => Perhaps I killed you at the store two days ago, as I saw for myself.
+7 wants(P3 kill(patient:someone)) => Boris wants someone to kill someone, as I saw for myself.
+8 askif(kill(agent:someone patient:P1 place:at(p4) time:d8)) => Did someone kill you at the store two days ago?
+9 hunt(agent:P0 patient:P1 place:at(p4) time:d8) => I hunted you at the store two days ago, as I saw for myself.
+10 not(hunt(agent:P2 patient:someone)) => Edda did not hunt someone, as I saw for myself.
+11 wants(P3 hunt(agent:someone patient:P1 place:at(p4) time:d8)) => Boris wants someone to hunt you at the store two days ago, as I saw for myself.
+12 ask(agent steal(agent:P0 patient:P1 thing:coins5 place:at(p4) time:d8)) => Who stole five coins from you at the store two days ago?
+13 askif(steal(agent:P2 thing:item1)) => Did Edda steal bread?
+14 steal(agent:P0 thing:coins5 place:outside time:longago) => I stole five coins outside the town, long ago, as I saw for myself.
+15 maybe(give(agent:P0 patient:P1 thing:coins5 place:at(p4) time:d8)) => Perhaps I gave five coins to you at the store two days ago, as I saw for myself.
+16 wants(P3 give(agent:P2 patient:someone thing:item1)) => Boris wants Edda to give bread to someone, as I saw for myself.
+17 askif(give(agent:someone patient:P1 thing:coins5 place:at(p4) time:d8)) => Did someone give five coins to you at the store two days ago?
+18 rescue(agent:P0 patient:P1 place:at(p4) time:d8) => I saved you at the store two days ago, as I saw for myself.
+19 not(rescue(agent:P2 patient:someone)) => Edda did not save someone, as I saw for myself.
+20 wants(P3 rescue(agent:someone patient:P1 place:at(p4) time:d8)) => Boris wants someone to save you at the store two days ago, as I saw for myself.
+21 ask(agent insult(agent:P0 patient:P1 place:at(p4) time:d8)) => Who insulted you at the store two days ago?
+22 askif(insult(agent:P2 patient:someone)) => Did Edda insult someone?
+23 not(insult(agent:someone patient:P1 place:at(p4) time:d8)) => Someone did not insult you at the store two days ago, as I saw for myself.
+24 maybe(lie(agent:P0 patient:P1 place:at(p4) time:d8)) => Perhaps I lied to you at the store two days ago, as I saw for myself.
+25 wants(P3 lie(agent:P2)) => Boris wants Edda to lie, as I saw for myself.
+26 ask(agent lie(agent:P0 place:outside time:longago)) => Who lied outside the town, long ago?
+27 breakpromise(agent:P0 patient:P1 place:at(p4) time:d8) => I broke a promise to you at the store two days ago, as I saw for myself.
+28 not(breakpromise(agent:P2)) => Edda did not break a promise, as I saw for myself.
+29 maybe(breakpromise(agent:P0 place:outside time:longago)) => Perhaps I broke a promise outside the town, long ago, as I saw for myself.
+30 ask(agent trespass(agent:P0 place:at(p4) time:d8)) => Who trespassed at the store two days ago?
+31 askif(trespass(agent:P2 place:outside)) => Did Edda trespass outside the town?
+32 trespass(agent:P0 place:outside time:longago) => I trespassed outside the town, long ago, as I saw for myself.
+33 maybe(quarrel(agent:P0 patient:P1 place:at(p4) time:d8)) => Perhaps I quarrelled with you at the store two days ago, as I saw for myself.
+34 wants(P3 quarrel(agent:P2 patient:someone)) => Boris wants Edda to quarrel with someone, as I saw for myself.
+35 askif(quarrel(agent:someone patient:P1 place:at(p4) time:d8)) => Did someone quarrel with you at the store two days ago?
+36 fright(agent:P0 patient:P1 place:at(p4) time:d8) => I frightened you at the store two days ago, as I saw for myself.
+37 not(fright(patient:someone)) => Someone was not frightened, as I saw for myself.
+38 wants(P3 fright(agent:someone patient:P1 place:at(p4) time:d8)) => Boris wants someone to frighten you at the store two days ago, as I saw for myself.
+39 ask(agent ruin(agent:P0 thing:coins5 place:at(p4) time:d8)) => What ruined five coins at the store two days ago?
+40 askif(ruin(agent:P2 thing:item1 place:outside)) => Did Edda ruin bread outside the town?
+41 ruin(agent:P0 thing:coins5 place:outside time:longago) => I ruined five coins outside the town, long ago, as I saw for myself.
+42 maybe(feel(agent:P0 patient:P1 thing:coins5 place:at(p4) time:d8)) => Perhaps I felt five coins about you at the store two days ago, as I saw for myself.
+43 wants(P3 feel(agent:P2 thing:item1)) => Boris wants Edda to feel bread, as I saw for myself.
+44 ask(agent feel(agent:P0 thing:coins5 place:outside time:longago)) => Who felt five coins outside the town, long ago?
+45 owe(agent:P0 patient:P1 thing:coins5 time:d8) => I owed you five coins two days ago, as I saw for myself.
+46 not(owe(agent:P2 patient:someone thing:item1)) => Edda does not owe someone bread, as I saw for myself.
+47 wants(P3 owe(agent:someone patient:P1 thing:coins5 time:d8)) => Boris wants someone to owe you five coins two days ago, as I saw for myself.
+48 ask(agent need(agent:P0 thing:coins5 place:at(p4) time:d8)) => Who needed five coins at the store two days ago?
+49 askif(need(agent:P2 thing:item1)) => Does Edda need bread?
+50 need(agent:P0 thing:coins5 place:outside time:longago) => I needed five coins outside the town, long ago, as I saw for myself.
+51 maybe(offer(agent:P0 patient:P1 thing:coins5 place:at(p4) time:d8)) => Perhaps I offered five coins to you at the store two days ago, as I saw for myself.
+52 wants(P3 offer(agent:P2 thing:item1)) => Boris wants Edda to offer bread, as I saw for myself.
+53 ask(agent offer(agent:P0 thing:coins5 place:outside time:longago)) => Who offered five coins outside the town, long ago?
+54 seek(agent:P0 patient:P1 thing:coins5 place:at(p4) time:d8) => I sought five coins from you at the store two days ago, as I saw for myself.
+55 not(seek(agent:P2 thing:item1)) => Edda does not seek bread, as I saw for myself.
+56 maybe(seek(agent:P0 thing:coins5 place:outside time:longago)) => Perhaps I sought five coins outside the town, long ago, as I saw for myself.
+57 ask(agent dwell(agent:P0 place:at(p4) time:d8)) => Who was at the store two days ago?
+58 askif(dwell(agent:P2 place:outside)) => Is Edda outside the town?
+59 dwell(agent:P0 place:outside time:longago) => I was outside the town, long ago, as I saw for myself.
+# sixty frames plain: 60 lines
+0 Tom attacked Anna at the store two days ago.
+1 Edda did not attack someone.
+2 Boris wants someone to attack Anna at the store two days ago.
+3 Who fled from Anna at the store two days ago?
+4 Did Edda flee?
+5 Tom fled outside the town, long ago.
+6 Perhaps Tom killed Anna at the store two days ago.
+7 Boris wants someone to kill someone.
+8 Did someone kill Anna at the store two days ago?
+9 Tom hunted Anna at the store two days ago.
+10 Edda did not hunt someone.
+11 Boris wants someone to hunt Anna at the store two days ago.
+12 Who stole five coins from Anna at the store two days ago?
+13 Did Edda steal bread?
+14 Tom stole five coins outside the town, long ago.
+15 Perhaps Tom gave five coins to Anna at the store two days ago.
+16 Boris wants Edda to give bread to someone.
+17 Did someone give five coins to Anna at the store two days ago?
+18 Tom saved Anna at the store two days ago.
+19 Edda did not save someone.
+20 Boris wants someone to save Anna at the store two days ago.
+21 Who insulted Anna at the store two days ago?
+22 Did Edda insult someone?
+23 Someone did not insult Anna at the store two days ago.
+24 Perhaps Tom lied to Anna at the store two days ago.
+25 Boris wants Edda to lie.
+26 Who lied outside the town, long ago?
+27 Tom broke a promise to Anna at the store two days ago.
+28 Edda did not break a promise.
+29 Perhaps Tom broke a promise outside the town, long ago.
+30 Who trespassed at the store two days ago?
+31 Did Edda trespass outside the town?
+32 Tom trespassed outside the town, long ago.
+33 Perhaps Tom quarrelled with Anna at the store two days ago.
+34 Boris wants Edda to quarrel with someone.
+35 Did someone quarrel with Anna at the store two days ago?
+36 Tom frightened Anna at the store two days ago.
+37 Someone was not frightened.
+38 Boris wants someone to frighten Anna at the store two days ago.
+39 What ruined five coins at the store two days ago?
+40 Did Edda ruin bread outside the town?
+41 Tom ruined five coins outside the town, long ago.
+42 Perhaps Tom felt five coins about Anna at the store two days ago.
+43 Boris wants Edda to feel bread.
+44 Who felt five coins outside the town, long ago?
+45 Tom owed Anna five coins two days ago.
+46 Edda does not owe someone bread.
+47 Boris wants someone to owe Anna five coins two days ago.
+48 Who needed five coins at the store two days ago?
+49 Does Edda need bread?
+50 Tom needed five coins outside the town, long ago.
+51 Perhaps Tom offered five coins to Anna at the store two days ago.
+52 Boris wants Edda to offer bread.
+53 Who offered five coins outside the town, long ago?
+54 Tom sought five coins from Anna at the store two days ago.
+55 Edda does not seek bread.
+56 Perhaps Tom sought five coins outside the town, long ago.
+57 Who was at the store two days ago?
+58 Is Edda outside the town?
+59 Tom was outside the town, long ago.
+# distinct lines of the sixty: 60
