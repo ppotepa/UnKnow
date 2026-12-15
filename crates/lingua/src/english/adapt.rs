@@ -79,6 +79,10 @@ fn eng_certainty(c: mcl::Certainty) -> Certainty {
     }
 }
 
+fn is_day_word(c: EConcept) -> bool {
+    matches!(c, EConcept::Morning | EConcept::Day | EConcept::Evening | EConcept::Night)
+}
+
 fn nx() -> Node {
     Node::Nx { start: 0, len: 0 }
 }
@@ -115,6 +119,14 @@ impl Bld {
             Arg::Speaker => Ent::Speaker,
             Arg::Addressee => Ent::Addressee,
             Arg::Asked => Ent::Asked,
+            // "they" of nobody in particular: the people, two or more, whom the hearer knows.
+            Arg::Third(3) => match to_legend(EConcept::Person) {
+                Some(c) => Ent::Desc { concept: c, count: Some(2), qualities: Vec::new(), of: None, given: true },
+                None => {
+                    self.lose("pronoun");
+                    Ent::Unknown
+                }
+            },
             Arg::Third(_) => {
                 self.lose("pronoun");
                 Ent::Unknown
@@ -151,7 +163,8 @@ impl Bld {
                     // the number is not said, and the composer cannot say a kind from a number.
                     (_, Some(c)) => Ent::Desc {
                         concept: c,
-                        count: qty.and_then(|n| u16::try_from(n).ok()),
+                        // "this morning": the one morning that is now.
+                        count: if *det == Det::This && is_day_word(*concept) { Some(1) } else { qty.and_then(|n| u16::try_from(n).ok()) },
                         qualities: Vec::new(),
                         of,
                         given: matches!(det, Det::The | Det::This | Det::That | Det::My | Det::Your | Det::His | Det::Her | Det::Their),
@@ -545,11 +558,19 @@ impl<'a> Rd<'a> {
                     *det_of = Some(owner);
                 }
                 self.count = *count;
+                if *given && *count == Some(2) && from_legend(*concept) == Some(EConcept::Person) && of.is_none() {
+                    self.count = None;
+                    return Arg::Third(3);
+                }
                 match from_legend(*concept) {
                     Some(c) => {
                         // The determiner is the English side's own choice: the hearer knows it, it is
                         // counted, it is a mass ("some" asked for, else none) or one of a kind.
-                        let det = if *given {
+                        let this = *given && *count == Some(1) && is_day_word(c);
+                        let det = if this {
+                            self.count = None;
+                            Det::This
+                        } else if *given {
                             Det::The
                         } else if count.is_some() {
                             Det::Bare
@@ -703,13 +724,6 @@ impl<'a> Rd<'a> {
             c.thing = Arg::Thing { concept: pred, det: Det::Bare, referent: None };
             c.pred = EConcept::Need;
             c.qty = None;
-        }
-        if c.pred == EConcept::Be {
-            if let Arg::Thing { concept: EConcept::Morning | EConcept::Day | EConcept::Evening | EConcept::Night, det, .. } = &mut c.agent {
-                if *det == Det::The {
-                    *det = Det::This;
-                }
-            }
         }
         if have_name {
             // "I have a name" read back as the clause with the predicate Name.

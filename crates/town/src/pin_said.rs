@@ -98,11 +98,6 @@ impl Kinds {
         let pred = plan.utt.content.as_ref().map_or("-".to_string(), |c| format!("{:?}", c.pred));
         let key = (source, format!("{:?} {pred}", plan.utt.act));
         let v = via(plan);
-        if v != Via::Adapter && std::env::var("DIAG4L11").is_ok() {
-            let (msg, _) = reading_to_mcl(&Reading { utt: plan.utt.clone(), confidence: 100, certainty: plan.certainty });
-            let back = mcl_to_plan(&msg).0;
-            println!("DIAG {source} {v:?} | {:?} | {:?} | {}", plan.utt, back.map(|b| b.utt), msg.spell());
-        }
         let slot = &mut self.table.entry(key).or_default()[v as usize];
         *slot += 1;
     }
