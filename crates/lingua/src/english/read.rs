@@ -130,7 +130,7 @@ pub fn content_of(r: &Roles, cx: &LanguageContext) -> Option<(Act, Content)> {
             Some((Act::AskWh(Wh::Where), k))
         }
         // what do you think of X
-        (Some(Asked::Opinion), "think") if is_you(r, Role::Agent) => opinion(r, r.get(Role::Topic)?, cx).map(|(a, c)| (a, c)),
+        (Some(Asked::Opinion), "think") if is_you(r, Role::Agent) => opinion(r, r.get(Role::Topic)?, cx),
         // what is X like
         (Some(Asked::Like), _) => opinion(r, r.get(Role::Theme)?, cx),
         // do you like X

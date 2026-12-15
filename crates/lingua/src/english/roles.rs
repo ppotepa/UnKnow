@@ -433,7 +433,7 @@ pub fn assign(text: &str) -> Option<Roles> {
     if r.lemma.is_none() {
         let verbs = &w[verb_at..rest_start];
         let main = verbs.iter().rev().find_map(|v| verb_lemma(v)).or_else(|| ops_be.then_some("be"));
-        let main = main.or_else(|| match r.op.as_deref() {
+        let main = main.or(match r.op.as_deref() {
             Some("is" | "are" | "am" | "was" | "were") => Some("be"),
             Some("have" | "has" | "had") if verbs.is_empty() => Some("have"),
             _ => None,
