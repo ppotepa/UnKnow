@@ -1555,6 +1555,8 @@ fn goal_of(g: &Game, dest: &Dest) -> Result<Goal, String> {
             }
             Ok(Goal::Tile(t, g.room.is_some()))
         }
+        // The tile below the board, from which the player meets it.
+        Dest::Place(q) if q.eq_ignore_ascii_case("board") => Ok(Goal::Tile(Pos::new(g.board.at.x, g.board.at.y + 1), g.room.is_some())),
         Dest::Place(q) => {
             let found = places_named(g, q);
             if found.is_empty() {

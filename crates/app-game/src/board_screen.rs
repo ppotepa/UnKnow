@@ -48,6 +48,17 @@ pub(crate) fn tab_title(s: Section, short: bool) -> &'static str {
     if short { brief[s as usize] } else { long[s as usize] }
 }
 
+/// The labels of the four tabs, each with how many papers it holds. The selected tab is drawn
+/// bold, which `pane` does not measure, so its label carries a little room at its end.
+fn tab_labels(g: &Game, short: bool) -> Vec<String> {
+    Section::ALL.iter().enumerate().map(|(i, s)| {
+        let n = g.board.notes.iter().filter(|n| n.section == *s).count();
+        let text = format!("{} ({n})", tab_title(*s, short));
+        let room = if i == g.board_tab.min(Section::ALL.len() - 1) { text.len() / 4 } else { 0 };
+        format!("{text}{}", " ".repeat(room))
+    }).collect()
+}
+
 /// One paper as the board shows it.
 #[derive(Clone, Debug)]
 pub(crate) struct Paper {
@@ -251,21 +262,35 @@ impl Game {
     }
 }
 
-/// The screen's layout for the game as it stands.
+/// The least height of the cork, so that a paper open in full has room.
+const SHEET_MIN: i32 = 190;
+
+/// The screen's layout for the game as it stands: as tall as the most papers of any tab need
+/// (and a paper open in full), but no taller than the world leaves room for.
 pub(crate) fn layout(g: &Game, font: &Font) -> Layout {
+    // Clear of the key strip over the foot of the world.
+    let most = TALL.min(g.screen.world.h - 2 * MARGIN - crate::hints::strip_height(g));
+    let l = layout_at(g, font, most);
+    let cols = ((l.cork.inset(6).w + GAP) / (PAPER_W + GAP)).max(1) as usize;
+    let rows = Section::ALL.iter().map(|s| g.board.shown(*s).len().div_ceil(cols)).max().unwrap_or(0) as i32;
+    let want = (rows * (PAPER_H + GAP) + 16).max(SHEET_MIN);
+    if l.cork.h > want { layout_at(g, font, most - (l.cork.h - want)) } else { l }
+}
+
+/// The layout in a window `h` tall.
+fn layout_at(g: &Game, font: &Font, h: i32) -> Layout {
     let v = g.screen.world;
     let w = WIDE.min(v.w - 2 * MARGIN);
-    let h = TALL.min(v.h - 2 * MARGIN);
     let win = v.centred(w, h, MARGIN);
     let mut content = Rect::new(win.x + 5, win.y + 5 + pane::TITLE, win.w - 10, win.h - 10 - pane::TITLE);
-    let full: i32 = Section::ALL.iter().map(|s| font.measure_as(&crate::notices::tab_label(g, *s), Role::Body) + 22).sum();
+    let full: i32 = tab_labels(g, false).iter().map(|t| font.measure_as(t, Role::Body) + 24).sum();
     let short_tabs = full > content.w;
     let tabs = content.take_top(TABS_H);
     content.take_top(4);
     let keys = crate::hints::words(&crate::notices::KEYS);
-    let mut foot = font.wrap_as("Read opens a paper. Note writes it in your journal. Accept takes on a job or a request.", content.w, Role::Body);
+    let mut foot = font.wrap_as("Read opens it. Note writes it in your journal. Accept takes on a job or request.", content.w, Role::Body);
     foot.extend(font.wrap_as(&keys, content.w, Role::Body));
-    let foot_h = foot.len() as i32 * font.line + 2;
+    let foot_h = foot.len() as i32 * font.line + 4;
     content.take_bottom(foot_h);
     let bar = content.take_bottom(BAR_H);
     content.take_bottom(4);
@@ -376,10 +401,7 @@ pub(crate) fn paint(p: &mut Painter, g: &Game, theme: &Theme, pointer: Pointer) 
     let mut hit = Hit { close, ..Hit::default() };
     let t = *theme;
     // The tabs.
-    let labels: Vec<String> = Section::ALL.iter().map(|s| {
-        let n = g.board.notes.iter().filter(|n| n.section == *s).count();
-        format!("{} ({n})", tab_title(*s, l.short_tabs))
-    }).collect();
+    let labels = tab_labels(g, l.short_tabs);
     let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
     let mut sel = g.board_tab.min(labels.len() - 1);
     if ui.tabs(l.tabs, &labels, &mut sel) {
@@ -412,10 +434,10 @@ pub(crate) fn paint(p: &mut Painter, g: &Game, theme: &Theme, pointer: Pointer) 
             }
         }
     }
-    if l.above {
+    if l.above && open.is_none() {
         font.draw_as(ui.p, l.cork.x + l.cork.w - 50, l.cork.y + 8, "^ more", pal::PAPER, Role::Body);
     }
-    if l.below {
+    if l.below && open.is_none() {
         font.draw_as(ui.p, l.cork.x + l.cork.w - 50, l.cork.y + l.cork.h - 14, "v more", pal::PAPER, Role::Body);
     }
     // The three actions, told apart: each has its own button and key.
@@ -443,7 +465,7 @@ pub(crate) fn paint(p: &mut Painter, g: &Game, theme: &Theme, pointer: Pointer) 
             font.draw_as(ui.p, r.x + (r.w - w) / 2, r.y + (r.h - 8) / 2, label, t.faint, Role::Body);
         }
     }
-    let mut y = l.bar.y + l.bar.h + 4;
+    let mut y = l.bar.y + l.bar.h + 3;
     for (k, line) in l.foot.iter().enumerate() {
         let c = if k + 1 == l.foot.len() { t.faint } else { t.ink };
         font.draw_as(ui.p, ui.area.x, y, line, c, Role::Body);
@@ -532,11 +554,7 @@ fn sheet(ui: &mut pane::Ui, g: &Game, font: &Font, l: &Layout, p: &Paper) -> Rec
     y += 24;
     ui.p.fill(Rect::new(inner.x, y, inner.w, 1), pal::SHADE);
     y += 5;
-    let n = &g.board.notes[p.note];
-    let mut standing = g.standing(p);
-    if n.reward > 0 {
-        standing.insert(0, format!("Reward: {} coins.", n.reward));
-    }
+    let standing = g.standing(p);
     let room = ((inner.y + inner.h - y) / font.line - standing.len() as i32 - 1).max(1) as usize;
     let lines = font.wrap_as(&p.text, inner.w, Role::Body);
     for (k, line) in lines.iter().take(room).enumerate() {
