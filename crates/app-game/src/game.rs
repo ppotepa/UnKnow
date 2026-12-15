@@ -44,6 +44,8 @@ pub enum Target {
     Door(PlaceId),
     /// The door of the room the player is in, from inside.
     Exit,
+    /// A thing of the street or the room that offers actions (a tree, a chest, a bed...), by its tile.
+    Object(Pos),
 }
 
 /// An action a target offers.
@@ -65,6 +67,8 @@ pub enum Offer {
     /// Enter a home nobody asked the player into.
     Intrude,
     Leave,
+    /// An action on an object of `world::capabilities`.
+    Use(world::capabilities::Action),
 }
 
 impl Offer {
@@ -81,6 +85,7 @@ impl Offer {
             Offer::Enter => "Enter",
             Offer::Intrude => "Enter uninvited",
             Offer::Leave => "Leave",
+            Offer::Use(a) => a.label(),
         }
     }
 }
@@ -222,6 +227,8 @@ pub struct Game {
     /// The places the player has learned of (seen from the street or entered), for the map page.
     /// In no hash.
     pub(crate) learned: Vec<kernel::PlaceId>,
+    /// What the player did to objects that the world does not keep (`objects.rs`). In the hash once used.
+    pub(crate) used: crate::objects::Used,
 }
 
 /// Where the player's tension settles when nothing happens.
@@ -350,6 +357,7 @@ impl Game {
             hand: crate::side::Hand::default(),
             ground: Vec::new(),
             learned: Vec::new(),
+            used: Default::default(),
         };
         game.jot_run();
         // What the simulation reported as it began, such as the trouble, is
@@ -459,7 +467,7 @@ impl Game {
     pub fn keeper(&self, target: Target) -> Option<PersonId> {
         let (spot, place) = match target {
             Target::Person(p) => return Some(p).filter(|&p| self.is_keeper(p)),
-            Target::Board | Target::Beast(_) | Target::Door(_) | Target::Exit => return None,
+            Target::Board | Target::Beast(_) | Target::Door(_) | Target::Exit | Target::Object(_) => return None,
             Target::Stall(at) => (at, None),
             Target::Store(id) => (self.sim.world().place(id).entry, Some(id)),
         };
@@ -494,8 +502,9 @@ impl Game {
             Target::Board => vec![Offer::Read],
             Target::Beast(_) => vec![Offer::Strike],
             Target::Exit => vec![Offer::Leave],
-            Target::Door(id) if self.sim.world().place(id).kind == PlaceKind::Home && !self.invited(id) => vec![Offer::Intrude],
-            Target::Door(_) => vec![Offer::Enter],
+            Target::Object(_) => crate::objects::offers(self, target),
+            Target::Door(id) if self.sim.world().place(id).kind == PlaceKind::Home && !self.invited(id) => [vec![Offer::Intrude], crate::objects::offers(self, target)].concat(),
+            Target::Door(_) => [vec![Offer::Enter], crate::objects::offers(self, target)].concat(),
             Target::Stall(_) => vec![Offer::Trade],
             Target::Store(_) if self.keeper(target).is_some() => vec![Offer::Enter, Offer::Trade],
             Target::Store(_) => vec![Offer::Enter],
@@ -728,9 +737,21 @@ impl Game {
                 if self.pick_up_near() {
                     return;
                 }
-                // Acting on a table, counter or shelf with nobody and nothing else in reach.
-                if self.target().is_none() && self.act_facing() {
-                    return;
+                // Acting on a table, counter or shelf with nobody and nothing else in reach; an object at hand
+                // (a tree, a bed, a table, a chest) opens the list of what it offers.
+                if self.target().is_none() {
+                    let said = self.act_facing();
+                    if let Some(goal) = crate::objects::in_reach(self) {
+                        if let Some(t) = self.target_of(goal) {
+                            self.held = [false; 4];
+                            self.walked = 0;
+                            self.offer = Some(OfferMenu { target: t, cursor: 0 });
+                            return;
+                        }
+                    }
+                    if said {
+                        return;
+                    }
                 }
                 if let Some(target) = self.target() {
                     self.held = [false; 4];
@@ -801,6 +822,9 @@ impl Game {
                     (_, Offer::Read) => self.reading = Some(0),
                     (Target::Store(id) | Target::Door(id), Offer::Enter | Offer::Intrude) => self.enter(id),
                     (_, Offer::Leave) => self.leave(),
+                    (t, Offer::Use(a)) => {
+                        crate::objects::perform_offer(self, t, a);
+                    }
                     (Target::Beast(i), Offer::Strike) => self.strike(i),
                     _ => {}
                 }
@@ -1183,6 +1207,7 @@ impl Game {
         let mut h = Hash64::new();
         h.bytes(b"session-v3").u64(town::domain_hash(&self.sim, &self.soc, &self.life, &self.board)).i32(self.x).i32(self.y).u64(self.age);
         h.u32(self.pace).i32(self.tile).u8(self.facing as u8).u8(self.running as u8).u64(self.faded.0);
+        self.used.hash_into(&mut h);
         for key in self.held { h.u8(key as u8); }
         // The word before the board's cursor held the old full-screen book's cursor (shut:
         // u64::MAX) and the last word its scroll (0). Both stay as constants, so that the
@@ -1203,6 +1228,7 @@ impl Game {
                 Target::Beast(k) => h.u8(4).u64(k as u64),
                 Target::Door(p) => h.u8(5).u32(p.0),
                 Target::Exit => h.u8(6),
+                Target::Object(p) => h.u8(7).i32(p.x).i32(p.y),
             };
         }
         let t = self.player_tension;

@@ -236,6 +236,7 @@ impl Game {
                 overmind::Beast::Squirrel => "squirrel",
             })),
             Target::Exit => "target:exit".to_string(),
+            Target::Object(at) => format!("target:object({},{})", at.x, at.y),
         }
     }
 

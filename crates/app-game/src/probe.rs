@@ -238,6 +238,10 @@ pub(crate) enum Cmd {
     Goto(Dest),
     Face(Dir),
     Act,
+    /// `act NAME`: an action on the object in reach, by its word (`fell`, `open`, `sleep`).
+    Do(String),
+    /// `grant axe`: the probe puts an axe in the player's hands, to try felling.
+    Grant,
     Examine,
     /// The journal page, newest first, one `entry` row each.
     Journal,
@@ -314,7 +318,10 @@ pub(crate) fn parse(line: &str) -> Result<Cmd, String> {
         "state" => Ok(Cmd::State),
         "look" => Ok(Cmd::Look),
         "inventory" | "inv" => Ok(Cmd::Inventory),
-        "act" => Ok(Cmd::Act),
+        "act" if rest.trim().is_empty() => Ok(Cmd::Act),
+        "act" => Ok(Cmd::Do(words(rest)?.first().cloned().unwrap_or_default())),
+        "grant" if rest.trim().eq_ignore_ascii_case("axe") => Ok(Cmd::Grant),
+        "grant" => Err("grant needs: axe".to_string()),
         "examine" => Ok(Cmd::Examine),
         "journal" => Ok(Cmd::Journal),
         "close" => Ok(Cmd::Close),
@@ -641,6 +648,8 @@ pub(crate) fn help() -> Vec<String> {
         "goto PLACE|KIND|X,Y        walk a planned path (inn, workshop, store, farm, square, well, shrine, home)",
         "journal   the journal page, newest first, as `entry n=N text=\"...\"`",
         "face DIR | act | examine   face, act on the nearest target, list what lies on the tables ahead",
+        "act NAME                   do an action of the object in reach: look, fell, open, close, sleep, sit, drink, warm, put, take (state lists them as `action`)",
+        "grant axe                  put an axe in the player's hands (a probe aid, to try felling)",
         "close                      press Escape until the world has the keys again (max 4)",
         "key NAME [frames=N]        press a key",
         "type TEXT | say TEXT       type into the chat line, or type and send (/w /to /c /s work)",
@@ -719,6 +728,7 @@ pub(crate) fn state(g: &Game) -> Vec<String> {
     out.push(Row::new("focus").kv("part", part).done());
     out.push(hover_line(g));
     out.extend(menu_lines(g));
+    out.extend(crate::objects::probe_lines(g));
     out.extend(crate::board_screen::probe_lines(g));
     out.extend(trade_lines(g));
     if let Some(l) = g.life.living() {
@@ -1451,6 +1461,14 @@ impl Machine {
                 Err(e) => err(&e),
             },
             Cmd::Act => job(self, Box::new(Tap { key: Some(Key::Act), hold: 1, stage: 0, base: None, head: Row::new("acted") })),
+            Cmd::Do(word) => match crate::objects::do_named(g, &word) {
+                Ok(line) => Submit::Reply(vec![format!("acted {line}"), g.toast.as_ref().map_or_else(String::new, |(t, _)| Row::new("toast").kv("text", t).done())].into_iter().filter(|l| !l.is_empty()).collect()),
+                Err(e) => err(&e),
+            },
+            Cmd::Grant => match crate::objects::grant_axe(g) {
+                Ok(()) => one("granted axe"),
+                Err(e) => err(&e),
+            },
             Cmd::Examine => examine(g),
             Cmd::Journal => Submit::Reply(
                 g.journal_entries(crate::side::book::UNWRAPPED).iter().enumerate().map(|(i, e)| {
