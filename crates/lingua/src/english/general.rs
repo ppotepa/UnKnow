@@ -2568,18 +2568,16 @@ fn table_hit(word: &str) -> Hit {
     out
 }
 
-/// The reader's lookup: what the lexicon gives, and for each channel it does not give, what this
-/// table gives.
-pub(super) fn after(mut hit: Hit, word: &str) -> Hit {
+/// The reader's lookup: its own lexicon first; this table only for a word the lexicon does not
+/// know at all (a word it knows as one part of speech is not given a second one here, which would
+/// change how the reader parses it: "cost" is a verb of the lexicon, not a noun as well).
+pub(super) fn after(hit: Hit, word: &str) -> Hit {
     // A quality of the lexicon is read as a quality (an unknown word placed where a quality goes),
     // so the table never takes it: "cool" stays a quality, as before.
-    if (hit.noun.is_some() && hit.verb.is_some()) || lex::quality_word(word).is_some() {
+    if hit.noun.is_some() || hit.verb.is_some() || lex::quality_word(word).is_some() {
         return hit;
     }
-    let general = table_hit(word);
-    hit.noun = hit.noun.or(general.noun);
-    hit.verb = hit.verb.or(general.verb);
-    hit
+    table_hit(word)
 }
 
 #[cfg(test)]
