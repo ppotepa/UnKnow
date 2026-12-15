@@ -36,6 +36,19 @@ const MOST: usize = 4;
 const VIEW_HALF: (i32, i32) = (320 - 8, 240 - 24);
 /// Share of a sentence's words heard in the middle band, in percent.
 const HEARD: u32 = 50;
+/// Frames over which a talk's bubble fades before it goes: four steps of a quarter each.
+pub const FADE: u64 = 30;
+/// The ordered-dither thresholds of a 2 by 2 cell: a pixel is kept at fade level `l` when its
+/// threshold is below `l`, so level 4 keeps all, level 2 half and level 1 a quarter.
+const DITHER: [u8; 4] = [0, 2, 3, 1];
+
+/// How much of a bubble that is up until frame `until` is drawn at frame `age`, in quarters: 4
+/// whole, falling over its last `FADE` frames, and `None` once it is gone.
+pub(crate) fn fade_of(until: u64, age: u64) -> Option<u8> {
+    let left = until.checked_sub(age)?;
+    let level = (left * 4 / FADE).min(4) as u8;
+    (level > 0).then_some(level)
+}
 
 /// How well the player hears a talk, from nothing to all.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -322,9 +335,15 @@ impl Game {
         band_for(steps, self.ear(), reads::loudness(&t.claim))
     }
 
+    /// How much of a talk's bubble is drawn now, in quarters (4 whole, 1 a quarter): it fades in
+    /// the last `FADE` frames of its time and is `None` once gone.
+    pub fn talk_fade(&self, t: &Talk) -> Option<u8> {
+        fade_of(t.until, self.age)
+    }
+
     pub(crate) fn visible_talks(&self) -> impl Iterator<Item = (Band, &Talk)> {
         self.hearing.talks.iter().filter_map(|t| {
-            if t.until <= self.age || !self.in_view(t.speaker) || !self.in_view(t.other) {
+            if self.talk_fade(t).is_none() || !self.in_view(t.speaker) || !self.in_view(t.other) {
                 return None;
             }
             let band = self.band(t);
@@ -640,9 +659,11 @@ fn draw_pop(c: &mut Canvas, pop: &Pop, whisper: bool) {
 /// What is shown over heads now: the bubbles of organic speech, the dots of replies due, and the
 /// talks of villagers, each placed to cover none of those before it.
 struct Layout {
-    speech: Vec<(usize, Pop)>,
-    /// The small marker over a speaker seen to talk, or the dots of a reply due: its box.
-    marks: Vec<(usize, R)>,
+    /// Each bubble of words with its fade level (4 whole).
+    speech: Vec<(usize, Pop, u8)>,
+    /// A dimmed bubble with moving dots over a speaker seen to talk and not heard: its index,
+    /// box, tail x and fade level.
+    marks: Vec<(usize, R, i32, u8)>,
     talks: Vec<Placed>,
     /// The villagers a reply is due from, with the box of their dots.
     pending: Vec<(PersonId, R)>,
@@ -654,7 +675,8 @@ fn layout(c: &Canvas, g: &Game, cam: (i32, i32)) -> Layout {
     let mut taken: Vec<R> = Vec::new();
     if g.life.speech_mode() == SpeechMode::Organic {
         for (i, b) in g.hearing.speech.bubbles.iter().enumerate() {
-            if b.until <= g.age || !(b.who == g.player || (g.with_player(b.who) && g.in_view(b.who))) {
+            let Some(level) = fade_of(b.until, g.age) else { continue };
+            if !(b.who == g.player || (g.with_player(b.who) && g.in_view(b.who))) {
                 continue;
             }
             let (x, y) = if b.who == g.player { (g.x, g.y) } else { g.feet(b.who) };
@@ -666,12 +688,12 @@ fn layout(c: &Canvas, g: &Game, cam: (i32, i32)) -> Layout {
                 Mark::Words(text) => {
                     let pop = place(c, v, sx, sy, bubble_lines(text), &taken);
                     taken.push(pop.rect);
-                    out.speech.push((i, pop));
+                    out.speech.push((i, pop, level));
                 }
                 Mark::Talking => {
-                    let r = talking_rect(v, sx, sy);
+                    let r = grey_rect(v, sx, sy);
                     taken.push(r);
-                    out.marks.push((i, r));
+                    out.marks.push((i, r, sx, level));
                 }
             }
         }
@@ -701,7 +723,7 @@ fn layout(c: &Canvas, g: &Game, cam: (i32, i32)) -> Layout {
 /// not cover.
 pub(crate) fn rects(c: &Canvas, g: &Game, cam: (i32, i32)) -> Vec<(i32, i32, i32, i32)> {
     let l = layout(c, g, cam);
-    l.speech.iter().map(|(_, p)| p.rect).chain(l.marks.iter().map(|m| m.1)).chain(l.pending.iter().map(|m| m.1)).chain(l.talks.iter().map(|t| t.4)).collect()
+    l.speech.iter().map(|(_, p, _)| p.rect).chain(l.marks.iter().map(|m| m.1)).chain(l.pending.iter().map(|m| m.1)).chain(l.talks.iter().map(|t| t.4)).collect()
 }
 
 /// Draws the bubbles over the heads: the speech the player perceived, the three dots of a reply
@@ -709,34 +731,33 @@ pub(crate) fn rects(c: &Canvas, g: &Game, cam: (i32, i32)) -> Vec<(i32, i32, i32
 /// game only; the dots move with the frame counter.
 pub fn draw_talks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
     let l = layout(c, g, cam);
-    for (i, pop) in &l.speech {
-        draw_pop(c, pop, g.hearing.speech.bubbles[*i].whisper);
+    for (i, pop, level) in &l.speech {
+        let whisper = g.hearing.speech.bubbles[*i].whisper;
+        fade_paint(c, *level, pop.rect, |c| draw_pop(c, pop, whisper));
     }
-    for &(_, (bx, by, w, h)) in &l.marks {
-        c.fill(bx, by, w, h, pal::INK);
-        c.fill(bx + 1, by + 1, w - 2, h - 2, pal::PAPER);
-        for k in 0..3 {
-            c.fill(bx + 4 + k * 4, by + h / 2 - 1, 2, 2, pal::INK);
-        }
+    for &(_, r, tx, level) in &l.marks {
+        fade_paint(c, level, r, |c| draw_grey(c, r, tx, g.age));
     }
     for &(who, r) in &l.pending {
         let (x, _) = g.feet(who);
         pending_dots(c, r, x - cam.0, g.age);
     }
-    for (band, sx, sy, text, rect) in &l.talks {
-        if *band == Band::Far {
-            grey_bubble(c, g.screen.world, *sx, *sy, g.age);
-        } else {
-            let pop = Pop { rect: *rect, tx: (*sx).clamp(rect.0 + 8, rect.0 + rect.2 - 9), above: rect.1 + rect.3 <= *sy + 1, lines: bubble_lines(text) };
-            draw_pop(c, &pop, false);
-        }
+    for &(band, sx, sy, ref text, rect, level) in &l.talks {
+        fade_paint(c, level, rect, |c| {
+            if band == Band::Far {
+                grey_bubble(c, g.screen.world, sx, sy, g.age);
+            } else {
+                let pop = Pop { rect, tx: sx.clamp(rect.0 + 8, rect.0 + rect.2 - 9), above: rect.1 + rect.3 <= sy + 1, lines: bubble_lines(text) };
+                draw_pop(c, &pop, false);
+            }
+        });
     }
 }
 
-/// A talk bubble placed on the frame: band, tail point, text and box (x, y, w, h).
-pub(crate) type Placed = (Band, i32, i32, String, (i32, i32, i32, i32));
+/// A talk bubble placed on the frame: band, tail point, text, box (x, y, w, h) and fade level.
+pub(crate) type Placed = (Band, i32, i32, String, (i32, i32, i32, i32), u8);
 
-/// The talk bubbles to draw: band, tail point on the frame, text and box (x, y, w, h),
+/// The talk bubbles to draw: band, tail point on the frame, text, box (x, y, w, h) and fade level,
 /// the best heard first, each kept inside the world and none covering another or a box in
 /// `taken`. A speaker whose feet are outside the world is left out.
 fn talk_rects(c: &Canvas, g: &Game, cam: (i32, i32), taken: &[R]) -> Vec<Placed> {
@@ -757,9 +778,31 @@ fn talk_rects(c: &Canvas, g: &Game, cam: (i32, i32), taken: &[R]) -> Vec<Placed>
             continue;
         }
         speakers.push(t.speaker);
-        out.push((band, sx, sy, text, rect));
+        let level = g.talk_fade(t).unwrap_or(4);
+        out.push((band, sx, sy, text, rect, level));
     }
     out
+}
+
+/// Paints a talk bubble at `level` quarters: whole at 4; below that, its pixels are kept by the
+/// ordered dither of `DITHER`, so the bubble thins out and goes. `(x, y, w, h)` is its box.
+fn fade_paint(c: &mut Canvas, level: u8, (x, y, w, h): R, paint: impl FnOnce(&mut Canvas)) {
+    if level >= 4 {
+        paint(c);
+        return;
+    }
+    let (cw, ch) = c.size();
+    let mut scratch = platform::Frame::new(cw.max(1) as usize, ch.max(1) as usize);
+    paint(&mut Canvas::new(&mut scratch));
+    // The box, its tail and a margin for the outline.
+    for py in (y - TAIL - 2).max(0)..(y + h + TAIL + 2).min(ch) {
+        for px in (x - 2).max(0)..(x + w + 2).min(cw) {
+            let p = scratch.pixels[py as usize * scratch.w + px as usize];
+            if p != 0 && DITHER[((py & 1) * 2 + (px & 1)) as usize] < level {
+                c.pixel(px, py, p);
+            }
+        }
+    }
 }
 
 /// True when two rectangles (x, y, w, h) come within a few pixels of one another.
@@ -795,9 +838,14 @@ fn grey_rect(v: pane::Rect, x: i32, y: i32) -> (i32, i32, i32, i32) {
     (bx, by, w, h)
 }
 
-/// A grey bubble with three dots, one of them lifting in turn.
+/// A grey bubble with three dots, one of them lifting in turn, over the point (x, y).
 fn grey_bubble(c: &mut Canvas, v: pane::Rect, x: i32, y: i32, age: u64) {
-    let (bx, by, w, h) = grey_rect(v, x, y);
+    draw_grey(c, grey_rect(v, x, y), x, age);
+}
+
+/// The grey bubble in box `r`, its tail at x `x`: dimmed, its dots moving every ten frames.
+fn draw_grey(c: &mut Canvas, r: R, x: i32, age: u64) {
+    let (bx, by, w, h) = r;
     c.fill(bx, by, w, h, pal::INK);
     c.fill(bx + 1, by + 1, w - 2, h - 2, pal::SHADE);
     let tx = x.clamp(bx + 6, bx + w - 7);
@@ -814,14 +862,6 @@ fn grey_bubble(c: &mut Canvas, v: pane::Rect, x: i32, y: i32, age: u64) {
     }
 }
 
-/// Where the small talking marker over a point stands: (x, y, w, h), kept inside the world.
-fn talking_rect(v: pane::Rect, x: i32, y: i32) -> (i32, i32, i32, i32) {
-    let (w, h) = (18, 10);
-    let bx = (x - w / 2).clamp(v.x + 2, (v.x + v.w - w - 2).max(v.x + 2));
-    let by = (y - h - 3).clamp(v.y + 2, (v.y + v.h - h - 2).max(v.y + 2));
-    (bx, by, w, h)
-}
-
 #[cfg(test)]
 mod speech_tests {
     use super::*;
@@ -834,7 +874,7 @@ mod speech_tests {
     const ME: PersonId = PersonId(9);
     const A: PersonId = PersonId(3);
 
-    fn emission(id: u64, speaker: PersonId, surface: &str, volume: Volume) -> SpeechEmission {
+    pub(super) fn emission(id: u64, speaker: PersonId, surface: &str, volume: Volume) -> SpeechEmission {
         SpeechEmission {
             id: SpeechId(id),
             speaker,
@@ -848,7 +888,7 @@ mod speech_tests {
         }
     }
 
-    fn heard(id: u64, who: PerceivedSpeaker, surface: &str, clarity: u16, tone: Volume) -> HeardSpeech {
+    pub(super) fn heard(id: u64, who: PerceivedSpeaker, surface: &str, clarity: u16, tone: Volume) -> HeardSpeech {
         HeardSpeech {
             speech: SpeechId(id),
             listener: ME,
@@ -1034,14 +1074,14 @@ mod claim_tests {
         }
     }
 
-    fn noon(seed: u64) -> Game {
+    pub(super) fn noon(seed: u64) -> Game {
         let mut g = Game::start(&Params { seed, size: 44, people: 16, scenario: world::Scenario::Town }, 32, Journal::on("test"));
         g.sim.advance(6 * 3600);
         g.prejot();
         g
     }
 
-    fn pair(g: &Game) -> (PersonId, PersonId) {
+    pub(super) fn pair(g: &Game) -> (PersonId, PersonId) {
         let out: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside.is_none()).collect();
         for &a in &out {
             for &b in &out {
@@ -1185,5 +1225,306 @@ mod claim_tests {
             assert!(!old.hearing.heard.is_empty());
         }
         assert!(bands[Band::Near as usize] > 0 && bands[Band::Middle as usize] > 0, "{bands:?}");
+    }
+}
+
+/// The states of a villager's speech as the player sees it, through a real game at noon on seed 1:
+/// out of range (nothing), detected (seen, nothing heard: a dimmed bubble with moving dots), partly
+/// heard (the game's blurred words), fully heard (the line) and ended (the bubble fades and goes).
+/// The bubble of each state is what `project` makes of what the player perceived.
+#[cfg(test)]
+mod state_tests {
+    use super::speech_tests::{emission, heard};
+    use super::claim_tests::{noon, pair};
+    use super::*;
+    use crate::screen::test_frame;
+    use world::Pos;
+
+    const SURFACE_FULL: &str = "We have flour for two coins";
+    const SURFACE_BLURRED: &str = "We have ... for two ...";
+
+    /// The game at noon, its screen laid out as a session's, organic speech; `a` is a villager
+    /// with no bubble yet.
+    fn scene() -> (Game, PersonId) {
+        let mut g = noon(1);
+        g.screen = crate::screen::Screen::from_table(crate::screen::TABLE).unwrap();
+        g.life.set_speech_mode(SpeechMode::Organic);
+        g.hearing.speech.show = true;
+        let (a, _) = pair(&g);
+        g.hearing.speech.bubbles.clear();
+        (g, a)
+    }
+
+    /// Puts a bubble of `mark` over `who`, for `SHOW` frames from now.
+    fn bubble(g: &mut Game, who: PersonId, mark: Mark) {
+        let id = SpeechId(1000 + g.hearing.speech.bubbles.len() as u64);
+        g.hearing.speech.bubbles.push(SpeechBubble { id, who, mark, whisper: false, until: g.age + SHOW });
+    }
+
+    /// The mark the game makes of a line `said` by `who` that the player heard as `words` at
+    /// `clarity` (0 is nothing heard), with `who` seen or not.
+    fn perceive(g: &Game, who: PersonId, said: &str, words: &str, clarity: u16, seen: bool) -> Option<Mark> {
+        let e = emission(1, who, said, Volume::Say);
+        let h = (clarity > 0).then(|| heard(1, PerceivedSpeaker::Known(who), words, clarity, Volume::Say));
+        project(g.player, &e, h.as_ref(), seen).bubble
+    }
+
+    /// Puts the player `dx` and `dy` tiles from `from`.
+    fn stand(g: &mut Game, from: PersonId, dx: i32, dy: i32) {
+        let at = g.tile_of(from);
+        let p = Pos::new(at.x + dx, at.y + dy);
+        (g.x, g.y) = (p.x * g.tile + g.tile / 2, p.y * g.tile + g.tile * 3 / 4);
+    }
+
+    /// The boxes and text of what is drawn over heads now.
+    fn laid_out(g: &Game) -> Layout {
+        let mut f = test_frame();
+        let c = Canvas::new(&mut f);
+        layout(&c, g, g.camera())
+    }
+
+    /// The nearest place round `a` where `shown` holds of what is laid out.
+    fn spot(g: &mut Game, a: PersonId, shown: impl Fn(&Layout) -> bool) {
+        let mut cands: Vec<(i32, i32)> = (-8..=8).flat_map(|dx| (-6..=6).map(move |dy| (dx, dy))).collect();
+        cands.sort_by_key(|&(dx, dy)| (dx.abs() + dy.abs(), dx, dy));
+        for (dx, dy) in cands {
+            stand(g, a, dx, dy);
+            if shown(&laid_out(g)) {
+                return;
+            }
+        }
+        panic!("no place where it is shown");
+    }
+
+    fn picture(g: &Game) -> platform::Frame {
+        let mut f = test_frame();
+        draw_talks(&mut Canvas::new(&mut f), g, g.camera());
+        f
+    }
+
+    fn lit(f: &platform::Frame) -> usize {
+        f.pixels.iter().filter(|&&p| p != 0).count()
+    }
+
+    fn count(f: &platform::Frame, colour: u8) -> usize {
+        f.pixels.iter().filter(|&&p| p == colour).count()
+    }
+
+    #[test]
+    fn out_of_range_draws_nothing() {
+        let (mut g, a) = scene();
+        bubble(&mut g, a, Mark::Words(SURFACE_FULL.to_string()));
+        bubble(&mut g, a, Mark::Talking);
+        stand(&mut g, a, 14, 0);
+        let l = laid_out(&g);
+        assert!(l.speech.is_empty() && l.marks.is_empty() && l.talks.is_empty());
+        assert_eq!(lit(&picture(&g)), 0);
+        assert_eq!(perceive(&g, a, SURFACE_FULL, SURFACE_FULL, 0, false), None, "unseen and unheard: no mark");
+    }
+
+    #[test]
+    fn detected_draws_dimmed_dots() {
+        let (mut g, a) = scene();
+        assert_eq!(perceive(&g, a, SURFACE_FULL, SURFACE_FULL, 0, true), Some(Mark::Talking));
+        bubble(&mut g, a, Mark::Talking);
+        spot(&mut g, a, |l| !l.marks.is_empty());
+        let f = picture(&g);
+        assert!(count(&f, pal::SHADE) > 0, "a dimmed bubble");
+        assert_eq!(count(&f, pal::PAPER), 3 * 16, "three dots of four by four");
+        assert!(laid_out(&g).speech.is_empty(), "no words are shown");
+    }
+
+    #[test]
+    fn the_dots_move() {
+        let (mut g, a) = scene();
+        bubble(&mut g, a, Mark::Talking);
+        spot(&mut g, a, |l| !l.marks.is_empty());
+        let first = picture(&g);
+        g.age += 10;
+        let second = picture(&g);
+        assert_ne!(first.pixels, second.pixels, "one dot lifts in turn every ten frames");
+        assert_eq!(count(&second, pal::PAPER), 3 * 16);
+    }
+
+    #[test]
+    fn partly_heard_blurs() {
+        let (mut g, a) = scene();
+        let mark = perceive(&g, a, SURFACE_FULL, SURFACE_BLURRED, 40_000, true).expect("heard in part");
+        assert_eq!(mark, Mark::Words(SURFACE_BLURRED.to_string()));
+        bubble(&mut g, a, mark);
+        spot(&mut g, a, |l| !l.speech.is_empty());
+        let l = laid_out(&g);
+        let text = l.speech[0].1.lines.join(" ");
+        assert_eq!(text, SURFACE_BLURRED, "the words the game blurred, and no others");
+        assert!(lit(&picture(&g)) > 0);
+    }
+
+    #[test]
+    fn fully_heard_shows_the_line() {
+        let (mut g, a) = scene();
+        let mark = perceive(&g, a, SURFACE_FULL, SURFACE_FULL, 65_535, true).expect("heard whole");
+        assert_eq!(mark, Mark::Words(SURFACE_FULL.to_string()));
+        bubble(&mut g, a, mark);
+        spot(&mut g, a, |l| !l.speech.is_empty());
+        assert_eq!(laid_out(&g).speech[0].1.lines.join(" "), SURFACE_FULL);
+    }
+
+    #[test]
+    fn an_ended_talk_fades() {
+        let (mut g, a) = scene();
+        bubble(&mut g, a, Mark::Words(SURFACE_FULL.to_string()));
+        spot(&mut g, a, |l| !l.speech.is_empty());
+        let until = g.hearing.speech.bubbles[0].until;
+        // Frames left, from the whole bubble down to none: the lit pixels never grow, and go.
+        let mut lit_by_left = Vec::new();
+        for left in (0..=FADE + 2).rev() {
+            g.age = until - left;
+            lit_by_left.push(lit(&picture(&g)));
+        }
+        assert!(lit_by_left.windows(2).all(|w| w[1] <= w[0]), "{lit_by_left:?}");
+        // Index i is `FADE + 2 - i` frames left; a quarter level (8 frames left) shows less than the whole.
+        let at = |left: u64| lit_by_left[(FADE + 2 - left) as usize];
+        assert!(at(FADE) > at(8) && at(8) > 0, "{lit_by_left:?}");
+        assert_eq!(*lit_by_left.last().unwrap(), 0, "gone at its end");
+    }
+}
+
+/// The talks of townspeople from the town's telling (the hearing path, in old speech mode and
+/// the demo): out of range, detected, partly heard, fully heard and ended, through a real game.
+#[cfg(test)]
+mod talk_state_tests {
+    use super::claim_tests::{noon, pair};
+    use super::*;
+    use crate::screen::test_frame;
+    use world::Pos;
+
+    const SENTENCE: &str = "The grain is late and the cart has not come since the snow began to fall.";
+
+    /// A talk from `a` to `b` begun now, to be shown for `SHOW` frames.
+    fn talk_of(g: &Game, a: PersonId, b: PersonId, sentence: &str) -> Talk {
+        let claim = claim_of(&world::social::asks_feeling(a, b));
+        Talk { speaker: a, other: b, claim, sentence: sentence.to_string(), born: g.age, until: g.age + SHOW, began: g.sim.now(), mark: 7, event: None, caught: Band::Out }
+    }
+
+    /// The game with only this talk in hearing.
+    fn with_talk(seed: u64, sentence: &str) -> (Game, PersonId) {
+        let mut g = noon(seed);
+        g.screen = crate::screen::Screen::from_table(crate::screen::TABLE).unwrap();
+        let (a, b) = pair(&g);
+        g.hearing.talks = vec![talk_of(&g, a, b, sentence)];
+        (g, a)
+    }
+
+    /// Puts the player `dx` and `dy` tiles from `from`.
+    fn stand(g: &mut Game, from: PersonId, dx: i32, dy: i32) {
+        let at = g.tile_of(from);
+        let p = Pos::new(at.x + dx, at.y + dy);
+        (g.x, g.y) = (p.x * g.tile + g.tile / 2, p.y * g.tile + g.tile * 3 / 4);
+    }
+
+    /// The nearest place round `a` where the talk is drawn in `band`.
+    fn spot(g: &mut Game, a: PersonId, band: Band) {
+        let mut cands: Vec<(i32, i32)> = (-14..=14).flat_map(|dx| (-8..=8).map(move |dy| (dx, dy))).collect();
+        cands.sort_by_key(|&(dx, dy)| (dx.abs() + dy.abs(), dx, dy));
+        for (dx, dy) in cands {
+            stand(g, a, dx, dy);
+            if placed(g).iter().any(|p| p.0 == band) {
+                return;
+            }
+        }
+        panic!("no place in {band:?}");
+    }
+
+    /// The frame as the bubbles draw it over an empty world.
+    fn picture(g: &Game) -> platform::Frame {
+        let mut f = test_frame();
+        draw_talks(&mut Canvas::new(&mut f), g, g.camera());
+        f
+    }
+
+    fn lit(f: &platform::Frame) -> usize {
+        f.pixels.iter().filter(|&&p| p != 0).count()
+    }
+
+    fn count(f: &platform::Frame, colour: u8) -> usize {
+        f.pixels.iter().filter(|&&p| p == colour).count()
+    }
+
+    /// The talks as placed on the frame now.
+    fn placed(g: &Game) -> Vec<Placed> {
+        let mut f = test_frame();
+        let c = Canvas::new(&mut f);
+        layout(&c, g, g.camera()).talks
+    }
+
+    #[test]
+    fn out_of_range_draws_nothing() {
+        let (mut g, a) = with_talk(1, SENTENCE);
+        // Fourteen tiles east is past the view's edge: the talk is not seen at all.
+        stand(&mut g, a, 14, 0);
+        assert!(g.visible_talks().next().is_none());
+        assert_eq!(lit(&picture(&g)), 0);
+    }
+
+    #[test]
+    fn detected_draws_dimmed_dots() {
+        let (mut g, a) = with_talk(1, SENTENCE);
+        spot(&mut g, a, Band::Far);
+        let f = picture(&g);
+        assert!(count(&f, pal::SHADE) > 0, "the grey bubble");
+        assert_eq!(count(&f, pal::PAPER), 3 * 16, "three dots of four by four");
+        assert!(g.shown(&g.hearing.talks[0], Band::Far).is_empty(), "nothing is heard");
+    }
+
+    #[test]
+    fn the_dots_move() {
+        let (mut g, a) = with_talk(1, SENTENCE);
+        spot(&mut g, a, Band::Far);
+        let first = picture(&g);
+        g.age += 10;
+        let second = picture(&g);
+        assert_ne!(first.pixels, second.pixels, "one dot lifts in turn every ten frames");
+        assert_eq!(count(&second, pal::PAPER), 3 * 16);
+    }
+
+    #[test]
+    fn partly_heard_blurs() {
+        let (mut g, a) = with_talk(1, SENTENCE);
+        spot(&mut g, a, Band::Middle);
+        let words = g.shown(&g.hearing.talks[0], Band::Middle);
+        assert!(words.contains("..."), "{words}");
+        assert_ne!(words, SENTENCE);
+        let on_frame = placed(&g);
+        assert_eq!(on_frame.len(), 1);
+        assert_eq!((on_frame[0].0, on_frame[0].3.as_str()), (Band::Middle, words.as_str()));
+        assert!(lit(&picture(&g)) > 0);
+    }
+
+    #[test]
+    fn fully_heard_shows_the_line() {
+        let (mut g, a) = with_talk(1, SENTENCE);
+        spot(&mut g, a, Band::Near);
+        assert_eq!(g.shown(&g.hearing.talks[0], Band::Near), SENTENCE);
+        let on_frame = placed(&g);
+        assert_eq!((on_frame[0].0, on_frame[0].3.as_str()), (Band::Near, SENTENCE));
+    }
+
+    #[test]
+    fn an_ended_talk_fades() {
+        let (mut g, a) = with_talk(1, SENTENCE);
+        spot(&mut g, a, Band::Near);
+        let until = g.hearing.talks[0].until;
+        // Frames left, from the whole talk down to none: the lit pixels never grow, and go.
+        let mut lit_by_left = Vec::new();
+        for left in (0..=FADE + 2).rev() {
+            g.age = until - left;
+            lit_by_left.push(lit(&picture(&g)));
+        }
+        assert!(lit_by_left.windows(2).all(|w| w[1] <= w[0]), "{lit_by_left:?}");
+        // Index i is `FADE + 2 - i` frames left; a quarter level (8 frames left) shows less than the whole.
+        let at = |left: u64| lit_by_left[(FADE + 2 - left) as usize];
+        assert!(at(FADE) > at(8) && at(8) > 0, "{lit_by_left:?}");
+        assert_eq!(*lit_by_left.last().unwrap(), 0, "gone at its end");
+        assert_eq!(g.talk_fade(&g.hearing.talks[0]), None);
     }
 }

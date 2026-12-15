@@ -69,6 +69,15 @@ $gameShots = [ordered]@{
     'talk-ask'      = @{ keys = 'Down,Down,Down,Down,Down,Down,Down,Down,Z,Z,Z,Z'; at = ''; demo = 'evening' }
     'talk-how'      = @{ keys = 'Down,Down,Down,Down,Down,Down,Down,Down,Z,Z,Z,Z,Z'; at = ''; demo = 'evening' }
     'talk-reply'    = @{ keys = 'Down,Down,Down,Down,Down,Down,Down,Down,Z,Z,Z,Z,Z,Z'; at = ''; demo = 'evening' }
+    # Villagers talking at seed 1 (organic speech; a pair by the inn, the player at four distances). The
+    # walk comes after 5000 frames, before their line at about frame 5400, and X holds the frames on.
+    # Near: about 4 tiles, the line whole. Middle: about 7, the line blurred. Far: about 9, seen and not
+    # heard. Out: 4 tiles south, out of view, nothing. Fade: 16 frames later, the bubbles fading.
+    'talk-near'     = @{ keys = 'X:5000,A:64,W:48,X:420'; at = '' }
+    'talk-mid'      = @{ keys = 'X:5000,A:16,X:420'; at = '' }
+    'talk-far'      = @{ keys = 'X:5000,X:420'; at = '' }
+    'talk-out'      = @{ keys = 'X:5000,S:64,X:420'; at = '' }
+    'talk-fade'     = @{ keys = 'X:5000,A:16,X:614'; at = '' }
 }
 $jobs = @()   # each: name, exe, args, bmp
 $env:CARGO_TARGET_DIR = $null
