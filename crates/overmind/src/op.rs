@@ -1,5 +1,6 @@
 //! The instruction set: fifteen operations, each with one exact effect and no free text.
 
+use know::claim::Claim;
 use kernel::PersonId;
 use talk::{Act, Tone};
 use world::items::Item;
@@ -156,6 +157,15 @@ fn spell_when(t: When) -> String {
 /// nothing are left out; a mode other than fact wraps the frame, as in
 /// `not(...)`, `maybe(...)`, `wants(edda kill(...))`, `ask(agent attack(...))`.
 pub fn spell_frame(f: &Frame, n: &dyn Names) -> String {
+    spell_view(f, n)
+}
+
+/// A claim spelled with names: the text of its view, as `spell_frame` gives it.
+pub fn spell_claim(c: &Claim, n: &dyn Names) -> String {
+    spell_view(c.view(), n)
+}
+
+fn spell_view(f: &Frame, n: &dyn Names) -> String {
     let mut args: Vec<String> = Vec::new();
     if f.agent != Ref::Unknown {
         args.push(format!("agent:{}", spell_ref(f.agent, n)));
@@ -204,20 +214,52 @@ impl Strand {
 }
 
 impl Op {
+    /// `Say`, its topic stored as the claim's view.
+    pub fn say(act: Act, tone: Tone, topic: Option<&Claim>) -> Op {
+        Op::Say { act, tone, topic: topic.map(|c| *c.view()) }
+    }
+
+    pub fn tell(from: PersonId, to: PersonId, claim: &Claim) -> Op {
+        Op::Tell { from, to, claim: *claim.view() }
+    }
+
+    pub fn believe(who: PersonId, claim: &Claim, by: i8) -> Op {
+        Op::Believe { who, claim: *claim.view(), by }
+    }
+
+    pub fn rumour(claim: &Claim, by: i8) -> Op {
+        Op::Rumour { claim: *claim.view(), by }
+    }
+
+    pub fn remember(who: PersonId, claim: &Claim) -> Op {
+        Op::Remember { who, claim: *claim.view() }
+    }
+
+    /// The claim of `Tell`, `Believe`, `Rumour` and `Remember`; the topic of `Say`.
+    pub fn claim(&self) -> Option<Claim> {
+        match self {
+            Op::Say { topic, .. } => topic.as_ref().map(Claim::from_frame),
+            Op::Tell { claim, .. } | Op::Believe { claim, .. } | Op::Rumour { claim, .. } | Op::Remember { claim, .. } => {
+                Some(Claim::from_frame(claim))
+            }
+            _ => None,
+        }
+    }
+
     /// The one-line spelling for the log, with names from `n`.
     pub fn spell(&self, n: &dyn Names) -> String {
         let name = |p: PersonId| token(&n.person(p));
         match *self {
             Op::Say { act, tone, topic } => {
-                let topic = topic.map_or(String::new(), |c| format!(" {}", spell_frame(&c, n)));
+                let topic = topic.map_or(String::new(), |c| format!(" {}", spell_claim(&Claim::from_frame(&c), n)));
                 format!("SAY {} {}{}", act_word(act), tone_word(tone), topic)
             }
-            Op::Tell { from, to, claim } => format!("TELL {} {} {}", name(from), name(to), spell_frame(&claim, n)),
-            Op::Believe { who, claim, by } => format!("BELIEVE {} {} {:+}", name(who), spell_frame(&claim, n), by),
+            Op::Tell { from, to, claim } => format!("TELL {} {} {}", name(from), name(to), spell_claim(&Claim::from_frame(&claim), n)),
+            Op::Believe { who, claim, by } => format!("BELIEVE {} {} {:+}", name(who), spell_claim(&Claim::from_frame(&claim), n), by),
             Op::Relate { from, to, bond, by } => format!("REL {} {} {} {:+}", name(from), name(to), bond.word(), by),
             Op::Tense { who, strand, by } => format!("TENSE {} {} {:+}", name(who), strand.word(), by),
-            Op::Rumour { claim, by } => format!("RUMOUR {} {:+}", spell_frame(&claim, n), by),
-            Op::Remember { who, claim } => format!("REMEMBER {} {}", name(who), spell_frame(&claim, n)),
+            Op::Rumour { claim, by } => format!("RUMOUR {} {:+}", spell_claim(&Claim::from_frame(&claim), n), by),
+            Op::Remember { who, claim } => format!("REMEMBER {} {}", name(who), spell_claim(&Claim::from_frame(&claim), n)),
             Op::End => "END".to_string(),
             Op::Give { from, to, item, n } => format!("GIVE {} {} {} {}", name(from), name(to), item_word(item), n),
             Op::Pay { from, to, n } => format!("PAY {} {} {}", name(from), name(to), n),
