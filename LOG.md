@@ -2,6 +2,13 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · `know` and `overmind` on MCL; register and manner in the wording
+
+- 3S1 and 3S2 are done: `know` and `overmind` keep a claim (an MCL message with its frame as the view) beside every frame they hold, compare and blur on the message, and read and hash the view. Twenty-one steps by workers, each merged alone; after every one the state hashes of five seeds, the pins (1,626 lines for `know`, 260 KB for `overmind`) and the golden values stayed the same. The design's aims for the count of the frame's names were wrong: `know` went from 127 to 93 (the public doors alone hold 36), `overmind` rose from 119 to 130 with its twins. The rest goes when 4L1 deletes the frame. Nothing ran slower; `Society::bears` got faster behind a filter on the views.
+- Found on the way: 133 of 1,322 recorded decisions of a pinned run do not replay (the speaker's own reaction is recorded with an empty earshot; for 3S9); a mutter's "I need wheat" is claimed against the work place's state, not the speaker's (for 3S5's second half, after 3S7); the legend has no "tired".
+- 3S5, first half: a state is an MCL fact of having.
+- 4L9: certainty, source and register in the wording ("I think", "I guess", "Mara told me that ..., I think", families of formulas in four registers). 4L10, under review repairs: whole, short and broken speech.
+
 ## 2026-12-15 · The town's faults closed, joined clauses, the first steps of `know` on MCL
 
 - Wave W is finished. W9 closed the five faults of the food chain: almost every meal is now eaten from the home chest (871 of 900 in 30 days on five seeds), the till holds a day of meals, stews stack, the oven fires only when the bread has a place, and the host pays out the day's takings read from the ledger since the last wages. The review found that wages between hosts and sales in talk were miscounted, and the coordinator found that the wage mark was not saved (a game loaded mid-day paid differently); the living save is at version 2.
