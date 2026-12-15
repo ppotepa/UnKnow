@@ -191,7 +191,7 @@ corpus 067 "wheres the smith" -> read AskWh(Where) Be confidence 92 certainty Su
 corpus 068 "Is the bridge safe?" -> no reading
 corpus 069 "Is there a room free tonight?" -> read AskIf Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 4 valid true lost []
 corpus 070 "Where can I buy a rope?" -> read AskWh(Where) Buy confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
-corpus 071 "Can you show me the way to the farm?" -> read Request Do confidence 41 certainty Sure unknown 2 unsupported false missing [] | message Request certainty Sure source None nodes 4 valid true lost [role]
+corpus 071 "Can you show me the way to the farm?" -> read Request Do confidence 59 certainty Sure unknown 1 unsupported false missing [] | message Request certainty Sure source None nodes 4 valid true lost [role]
 corpus 072 "How far is the river?" -> read AskWh(What) Be confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
 corpus 073 "Is it far to the next town?" -> read AskIf Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message AskIf certainty Sure source None nodes 4 valid true lost [pronoun]
 corpus 074 "Which road leads to the mill?" -> no reading
