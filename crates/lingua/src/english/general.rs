@@ -527,6 +527,17 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "arriving verb",
+        cat: Cat::Verb,
+        concept: "Arrive",
+        reading: Some(EConcept::Come),
+        plain: &[
+            "land", "dock", "berth", "moor", "alight", "disembark", "dismount", "reappear",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
