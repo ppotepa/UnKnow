@@ -1299,7 +1299,7 @@ fn the_road_status_is_asked_and_answered() {
 #[test]
 fn warnings_name_the_danger_and_ask_about_an_unknown_one() {
     let cx = LanguageContext::everything();
-    let a = Engine.analyze("Beware of the boar.", &cx);
+    let a = Engine.analyze("Beware of the grunnel.", &cx);
     let r = &a.readings[0].utt;
     assert_eq!(r.act, Act::Warn);
     assert_eq!(r.content.as_ref().map(|c| c.agent.clone()), Some(Arg::Unknown));
