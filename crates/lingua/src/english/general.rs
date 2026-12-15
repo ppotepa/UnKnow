@@ -574,6 +574,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "cleaning verb",
+        cat: Cat::Verb,
+        concept: "Make",
+        reading: Some(EConcept::Make),
+        plain: &[
+            "scrub", "scour", "rinse", "dust", "mop", "hose", "brush", "launder",
+            "sluice", "flush", "sponge", "bleach", "disinfect", "sanitise",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
