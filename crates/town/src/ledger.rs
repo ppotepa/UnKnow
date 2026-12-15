@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use world::terrain::{Edit, Terrain};
 use crate::handle::{at_lot, hands, vet};
 use world::things::{At, Kind, Lot, Operation, Owner, Reason, Refuse, ThingId, Things};
-use world::Pos;
+use world::{Pos, World};
 
 /// Who holds coins.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -293,7 +293,7 @@ impl Ledger {
     /// Runs a recipe for `by` working at `at`. Inputs and the tool must be held by `by`, or lie
     /// at `at` owned by `by` or by the place `at` is in. Outputs take the owner and the spot of
     /// the first input.
-    pub fn make(&mut self, things: &mut Things, r: Recipe, by: PersonId, at: At, has_oven: bool) -> Result<Vec<ThingId>, No> {
+    pub fn make(&mut self, world: &World, things: &mut Things, r: Recipe, by: PersonId, at: At, has_oven: bool) -> Result<Vec<ThingId>, No> {
         let info = r.info();
         if r == Recipe::Bake && !has_oven {
             return Err(No::NoTool);
@@ -328,7 +328,7 @@ impl Ledger {
         };
         if let Some(t) = tool {
             let stand = at_lot(things, by, t);
-            vet(things, stand, &[], Operation::Take(Lot::Thing(t, 1))).map_err(no_of)?;
+            vet(world, things, stand, &[], Operation::Take(Lot::Thing(t, 1))).map_err(no_of)?;
         }
         let first = things.get(plan[0].0).copied().ok_or(No::Missing(info.inputs[0].0))?;
         let snap = things.clone();
@@ -368,12 +368,13 @@ impl Ledger {
     }
 
     /// Fells the mature tree at `at` with an axe held by `by`; the yield lands in `by`'s hands.
-    pub fn fell(&mut self, things: &mut Things, terrain: &mut Terrain, by: PersonId, axe: ThingId, at: Pos, day: u32) -> Result<ThingId, No> {
+    #[allow(clippy::too_many_arguments)]
+    pub fn fell(&mut self, world: &World, things: &mut Things, terrain: &mut Terrain, by: PersonId, axe: ThingId, at: Pos, day: u32) -> Result<ThingId, No> {
         match things.get(axe) {
             Some(t) if t.kind == Kind::Axe && t.at == At::Held(by) && t.condition > 0 => {}
             _ => return Err(No::NoTool),
         }
-        vet(things, hands(by), &[], Operation::Equip(Lot::Thing(axe, 1))).map_err(no_of)?;
+        vet(world, things, hands(by), &[], Operation::Equip(Lot::Thing(axe, 1))).map_err(no_of)?;
         let wood = terrain.yield_of(at);
         let snap = things.clone();
         let tsnap = terrain.clone();
@@ -393,8 +394,8 @@ impl Ledger {
     }
 
     /// `by` eats one of `food`, which `by` must hold.
-    pub fn eat(&mut self, things: &mut Things, by: PersonId, food: ThingId) -> Result<(), No> {
-        vet(things, hands(by), &[], Operation::Consume(Lot::Thing(food, 1))).map_err(no_of)?;
+    pub fn eat(&mut self, world: &World, things: &mut Things, by: PersonId, food: ThingId) -> Result<(), No> {
+        vet(world, things, hands(by), &[], Operation::Consume(Lot::Thing(food, 1))).map_err(no_of)?;
         let kind = things.get(food).ok_or(No::Store(Refuse::Missing))?.kind;
         things.consume(food, 1).map_err(No::Store)?;
         self.entries.push(Entry::Eaten { by, kind, qty: 1 });
@@ -429,7 +430,7 @@ impl Ledger {
 
     /// `seller` hands `qty` of `item` to `buyer` for `coins`: goods and coins move together or not at all.
     #[allow(clippy::too_many_arguments)]
-    pub fn sell(&mut self, things: &mut Things, item: ThingId, qty: u16, seller: PersonId, buyer: PersonId, coins: u32, why: u32) -> Result<(), No> {
+    pub fn sell(&mut self, world: &World, things: &mut Things, item: ThingId, qty: u16, seller: PersonId, buyer: PersonId, coins: u32, why: u32) -> Result<(), No> {
         let t = *things.get(item).ok_or(No::Store(Refuse::Missing))?;
         if t.at != At::Held(seller) && t.owner != Owner::Person(seller) {
             return Err(No::NotYours);
@@ -438,7 +439,7 @@ impl Ledger {
             return Err(No::Store(Refuse::TooFew));
         }
         let stand = at_lot(things, seller, item);
-        vet(things, stand, &[], Operation::Take(Lot::Thing(item, qty))).map_err(no_of)?;
+        vet(world, things, stand, &[], Operation::Take(Lot::Thing(item, qty))).map_err(no_of)?;
         let (from, to) = (Account::Person(buyer), Account::Person(seller));
         if self.coins(from) < coins || (from != to && self.coins(to).checked_add(coins).is_none()) {
             return Err(No::Funds);
@@ -775,6 +776,10 @@ mod tests {
     const HOME: PlaceId = PlaceId(1);
     const ROOM: At = At::Room(HOME, Pos { x: 2, y: 2 });
 
+    fn town() -> World {
+        genesis::generate(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() })
+    }
+
     fn forest() -> Terrain {
         let mut m = Map::new(40, Tile::Grass);
         for x in 0..20 {
@@ -796,19 +801,20 @@ mod tests {
 
     #[test]
     fn fell_needs_an_axe_and_wears_it() {
+        let world = town();
         let mut things = Things::new();
         let mut terrain = forest();
         let mut l = Ledger::new();
         let spade = things.spawn(Kind::Spade, At::Held(P1), 1, Owner::Person(P1)).unwrap();
         let p = Pos::new(3, 5);
         let (t0, th0, l0) = (terrain.clone(), things.clone(), l.clone());
-        assert_eq!(l.fell(&mut things, &mut terrain, P1, spade, p, 1), Err(No::NoTool));
-        assert_eq!(l.fell(&mut things, &mut terrain, P1, ThingId(99), p, 1), Err(No::NoTool));
+        assert_eq!(l.fell(&world, &mut things, &mut terrain, P1, spade, p, 1), Err(No::NoTool));
+        assert_eq!(l.fell(&world, &mut things, &mut terrain, P1, ThingId(99), p, 1), Err(No::NoTool));
         assert!(terrain == t0 && dig(&l, &things) == dig(&l0, &th0));
         let axe = things.spawn(Kind::Axe, At::Held(P1), 1, Owner::Person(P1)).unwrap();
         let y = terrain.yield_of(p);
         assert!(y > 0 && !terrain.map().walkable(p));
-        let wood = l.fell(&mut things, &mut terrain, P1, axe, p, 1).unwrap();
+        let wood = l.fell(&world, &mut things, &mut terrain, P1, axe, p, 1).unwrap();
         assert!(terrain.map().walkable(p));
         assert_eq!(things.get(wood).unwrap().qty, y);
         assert_eq!(things.get(wood).unwrap().at, At::Held(P1));
@@ -816,24 +822,25 @@ mod tests {
         assert_eq!(l.entries(), &[Entry::Felled { by: P1, at: p, wood: y }]);
         // The same tile again: the terrain refuses and nothing changes.
         let (t1, d1) = (terrain.clone(), dig(&l, &things));
-        assert_eq!(l.fell(&mut things, &mut terrain, P1, axe, p, 1), Err(No::Terrain(world::terrain::Refuse::NotTree)));
+        assert_eq!(l.fell(&world, &mut things, &mut terrain, P1, axe, p, 1), Err(No::Terrain(world::terrain::Refuse::NotTree)));
         assert!(terrain == t1 && dig(&l, &things) == d1);
         l.reconcile(&things, &[(Kind::Axe, 1), (Kind::Spade, 1)]).unwrap_or_else(|e| panic!("{e}"));
     }
 
     #[test]
     fn saw_bake_and_missing() {
+        let world = town();
         let mut things = Things::new();
         let mut l = Ledger::new();
         let table = things.spawn(Kind::Table, ROOM, 1, Owner::Place(HOME)).unwrap();
         let wood = things.spawn(Kind::Wood, At::On(table), 1, Owner::Place(HOME)).unwrap();
         let saw = things.spawn(Kind::Saw, At::Held(P1), 1, Owner::Person(P1)).unwrap();
         let before = dig(&l, &things);
-        assert_eq!(l.make(&mut things, Recipe::Saw, P1, ROOM, false), Err(No::Missing(Kind::Wood)));
+        assert_eq!(l.make(&world, &mut things, Recipe::Saw, P1, ROOM, false), Err(No::Missing(Kind::Wood)));
         assert_eq!(dig(&l, &things), before);
         things.spawn(Kind::Wood, At::Held(P1), 1, Owner::Person(P1)).unwrap();
         let start = starts(&things);
-        let out = l.make(&mut things, Recipe::Saw, P1, ROOM, false).unwrap();
+        let out = l.make(&world, &mut things, Recipe::Saw, P1, ROOM, false).unwrap();
         assert_eq!(out.len(), 1);
         assert_eq!(things.get(out[0]).unwrap().qty, 3);
         assert_eq!(things.get(out[0]).unwrap().kind, Kind::Plank);
@@ -843,29 +850,30 @@ mod tests {
         l.reconcile(&things, &start).unwrap();
         // No saw: refused.
         things.spawn(Kind::Wood, At::Held(P2), 2, Owner::Person(P2)).unwrap();
-        assert_eq!(l.make(&mut things, Recipe::Saw, P2, ROOM, false), Err(No::NoTool));
+        assert_eq!(l.make(&world, &mut things, Recipe::Saw, P2, ROOM, false), Err(No::NoTool));
         // Bake without an oven.
         things.spawn(Kind::Flour, At::Held(P2), 1, Owner::Person(P2)).unwrap();
         let d = dig(&l, &things);
-        assert_eq!(l.make(&mut things, Recipe::Bake, P2, ROOM, false), Err(No::NoTool));
+        assert_eq!(l.make(&world, &mut things, Recipe::Bake, P2, ROOM, false), Err(No::NoTool));
         assert_eq!(dig(&l, &things), d);
-        assert_eq!(l.make(&mut things, Recipe::Bake, P2, ROOM, true).map(|v| things.get(v[0]).unwrap().qty), Ok(3));
+        assert_eq!(l.make(&world, &mut things, Recipe::Bake, P2, ROOM, true).map(|v| things.get(v[0]).unwrap().qty), Ok(3));
     }
 
     #[test]
     fn sell_is_atomic() {
+        let world = town();
         let mut things = Things::new();
         let mut l = Ledger::new();
         l.open(Account::Person(P1), 5);
         l.open(Account::Person(P2), 3);
         let grain = things.spawn(Kind::Grain, At::Held(P1), 10, Owner::Person(P1)).unwrap();
         let d = dig(&l, &things);
-        assert_eq!(l.sell(&mut things, grain, 4, P1, P2, 4, 7), Err(No::Funds));
+        assert_eq!(l.sell(&world, &mut things, grain, 4, P1, P2, 4, 7), Err(No::Funds));
         assert_eq!(dig(&l, &things), d);
-        assert_eq!(l.sell(&mut things, grain, 4, P2, P1, 1, 7), Err(No::NotYours));
-        assert_eq!(l.sell(&mut things, grain, 11, P1, P2, 1, 7), Err(No::Store(Refuse::TooFew)));
+        assert_eq!(l.sell(&world, &mut things, grain, 4, P2, P1, 1, 7), Err(No::NotYours));
+        assert_eq!(l.sell(&world, &mut things, grain, 11, P1, P2, 1, 7), Err(No::Store(Refuse::TooFew)));
         assert_eq!(dig(&l, &things), d);
-        l.sell(&mut things, grain, 4, P1, P2, 3, 7).unwrap();
+        l.sell(&world, &mut things, grain, 4, P1, P2, 3, 7).unwrap();
         assert_eq!(l.coins(Account::Person(P1)), 8);
         assert_eq!(l.coins(Account::Person(P2)), 0);
         assert_eq!(things.get(grain).unwrap().qty, 6);
@@ -876,6 +884,7 @@ mod tests {
 
     #[test]
     fn random_operations_reconcile() {
+        let world = town();
         let mut things = Things::new();
         let mut terrain = forest();
         let mut l = Ledger::new();
@@ -911,15 +920,15 @@ mod tests {
                     Ok(())
                 }
                 2 => l.sink(acct, r(5, 40), 2),
-                3 | 4 => l.make(&mut things, Recipe::ALL[r(5, 4) as usize], person, ROOM, r(6, 2) == 0).map(|_| ()),
-                5 => l.eat(&mut things, person, pick),
+                3 | 4 => l.make(&world, &mut things, Recipe::ALL[r(5, 4) as usize], person, ROOM, r(6, 2) == 0).map(|_| ()),
+                5 => l.eat(&world, &mut things, person, pick),
                 6 => l.spoil(&mut things, pick, 1 + r(5, 3) as u16),
                 7 => {
                     let at = if r(6, 2) == 0 { At::Held(person) } else { ROOM };
                     l.import(&mut things, imports[r(5, 5) as usize], 1 + r(7, 4) as u16, at, Owner::Person(person)).map(|_| ())
                 }
-                8 => l.sell(&mut things, pick, 1 + r(5, 4) as u16, person, PersonId(1 + r(6, 3)), r(7, 30), 3),
-                _ => l.fell(&mut things, &mut terrain, person, pick, Pos::new(r(5, 20) as i32, 5), step as u32).map(|_| ()),
+                8 => l.sell(&world, &mut things, pick, 1 + r(5, 4) as u16, person, PersonId(1 + r(6, 3)), r(7, 30), 3),
+                _ => l.fell(&world, &mut things, &mut terrain, person, pick, Pos::new(r(5, 20) as i32, 5), step as u32).map(|_| ()),
             };
             match res {
                 Ok(()) => ok += 1,
@@ -946,21 +955,23 @@ mod tests {
 
     #[test]
     fn eat_refuses_ruined_food() {
+        let world = town();
         let mut things = Things::new();
         let mut l = Ledger::new();
         let loaf = things.spawn(Kind::Loaf, At::Held(P1), 2, Owner::Person(P1)).unwrap();
         things.wear(loaf, 100);
         let before = dig(&l, &things);
-        assert_eq!(l.eat(&mut things, P1, loaf), Err(No::Store(Refuse::Different)));
+        assert_eq!(l.eat(&world, &mut things, P1, loaf), Err(No::Store(Refuse::Different)));
         assert_eq!(dig(&l, &things), before);
         assert!(l.entries().is_empty());
         let fresh = things.spawn(Kind::Loaf, At::Held(P1), 1, Owner::Person(P1)).unwrap();
-        l.eat(&mut things, P1, fresh).unwrap();
+        l.eat(&world, &mut things, P1, fresh).unwrap();
         assert!(matches!(l.entries(), [Entry::Eaten { by: P1, kind: Kind::Loaf, qty: 1 }]));
     }
 
     #[test]
     fn sell_refuses_an_item_in_a_closed_chest() {
+        let world = town();
         let mut things = Things::new();
         let mut l = Ledger::new();
         l.open(Account::Person(P2), 10);
@@ -968,10 +979,10 @@ mod tests {
         let grain = things.spawn(Kind::Grain, At::In(barrel), 2, Owner::Person(P1)).unwrap();
         things.set_open(barrel, false).unwrap();
         let before = dig(&l, &things);
-        assert_eq!(l.sell(&mut things, grain, 2, P1, P2, 5, 0), Err(No::Store(Refuse::Closed)));
+        assert_eq!(l.sell(&world, &mut things, grain, 2, P1, P2, 5, 0), Err(No::Store(Refuse::Closed)));
         assert_eq!(dig(&l, &things), before);
         things.set_open(barrel, true).unwrap();
-        l.sell(&mut things, grain, 2, P1, P2, 5, 0).unwrap();
+        l.sell(&world, &mut things, grain, 2, P1, P2, 5, 0).unwrap();
         assert_eq!(things.get(grain).unwrap().owner, Owner::Person(P2));
     }
 
@@ -991,6 +1002,7 @@ mod tests {
 
     #[test]
     fn a_small_chain_is_explained() {
+        let world = town();
         let mut things = Things::new();
         let mut terrain = forest();
         let mut l = Ledger::new();
@@ -998,12 +1010,12 @@ mod tests {
         let axe = things.spawn(Kind::Axe, At::Held(P1), 1, Owner::Person(P1)).unwrap();
         things.spawn(Kind::Saw, At::Held(P1), 1, Owner::Person(P1)).unwrap();
         let start = starts(&things);
-        l.fell(&mut things, &mut terrain, P1, axe, Pos::new(1, 5), 1).unwrap(); // 8 wood
-        l.make(&mut things, Recipe::Saw, P1, ROOM, false).unwrap(); // -2 wood, +3 plank
+        l.fell(&world, &mut things, &mut terrain, P1, axe, Pos::new(1, 5), 1).unwrap(); // 8 wood
+        l.make(&world, &mut things, Recipe::Saw, P1, ROOM, false).unwrap(); // -2 wood, +3 plank
         l.import(&mut things, Kind::Grain, 4, At::Held(P1), Owner::Person(P1)).unwrap();
-        l.make(&mut things, Recipe::Mill, P1, ROOM, false).unwrap(); // -2 grain +1 flour
-        let loaves = l.make(&mut things, Recipe::Bake, P1, ROOM, true).unwrap(); // -1 flour -1 wood +3 loaf
-        l.eat(&mut things, P1, loaves[0]).unwrap();
+        l.make(&world, &mut things, Recipe::Mill, P1, ROOM, false).unwrap(); // -2 grain +1 flour
+        let loaves = l.make(&world, &mut things, Recipe::Bake, P1, ROOM, true).unwrap(); // -1 flour -1 wood +3 loaf
+        l.eat(&world, &mut things, P1, loaves[0]).unwrap();
         l.reconcile(&things, &start).unwrap();
         let b = l.balance(&things);
         let row = |k: Kind| b.kinds.iter().find(|r| r.0 == k).copied().unwrap();
@@ -1017,6 +1029,7 @@ mod tests {
 
     #[test]
     fn round_trip_and_digest() {
+        let world = town();
         let mut things = Things::new();
         let mut terrain = forest();
         let mut l = Ledger::new();
@@ -1027,11 +1040,11 @@ mod tests {
         l.sink(Account::Place(HOME), 2, 2).unwrap();
         let axe = things.spawn(Kind::Axe, At::Held(P1), 1, Owner::Person(P1)).unwrap();
         things.spawn(Kind::Saw, At::Held(P1), 1, Owner::Person(P1)).unwrap();
-        l.fell(&mut things, &mut terrain, P1, axe, Pos::new(0, 5), 1).unwrap();
-        l.make(&mut things, Recipe::Saw, P1, ROOM, false).unwrap();
+        l.fell(&world, &mut things, &mut terrain, P1, axe, Pos::new(0, 5), 1).unwrap();
+        l.make(&world, &mut things, Recipe::Saw, P1, ROOM, false).unwrap();
         let g = l.import(&mut things, Kind::Grain, 3, At::Held(P1), Owner::Nobody).unwrap();
         l.spoil(&mut things, g, 1).unwrap();
-        l.sell(&mut things, g, 1, P1, P2, 0, 0).unwrap_or(());
+        l.sell(&world, &mut things, g, 1, P1, P2, 0, 0).unwrap_or(());
         let mut bytes = Vec::new();
         l.encode(&mut bytes);
         let back = Ledger::decode(&bytes).unwrap();

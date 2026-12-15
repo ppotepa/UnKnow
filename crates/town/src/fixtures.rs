@@ -215,7 +215,7 @@ pub fn flour_with(with_player: bool, seed: u64, far: bool) -> Flour {
     advance_to(&mut sim, start, SALE);
     let lot = living.things.held_by(STRANGER).into_iter().find(|&i| living.things.get(i).is_some_and(|t| t.kind == STAPLE));
     if let Some(lot) = lot {
-        let _ = living.ledger.sell(&mut living.things, lot, FARMER_BOUGHT, STRANGER, FARMER, u32::from(FARMER_BOUGHT) * PAID, 1);
+        let _ = living.ledger.sell(sim.world(), &mut living.things, lot, FARMER_BOUGHT, STRANGER, FARMER, u32::from(FARMER_BOUGHT) * PAID, 1);
     }
     let held = |living: &Living, who: PersonId| -> i32 {
         living.things.held_by(who).into_iter().filter_map(|i| living.things.get(i)).filter(|t| t.kind == STAPLE).map(|t| i32::from(t.qty)).sum()
@@ -232,9 +232,10 @@ pub fn flour_with(with_player: bool, seed: u64, far: bool) -> Flour {
     for &b in &barrels {
         let _ = living.things.set_open(b, true);
     }
+    let world = sim.world().clone();
     let cook = |living: &mut Living, recipe: Recipe, times: u16| {
         for _ in 0..times {
-            let _ = living.ledger.make(&mut living.things, recipe, KEEPER, inn_spot, true);
+            let _ = living.ledger.make(&world, &mut living.things, recipe, KEEPER, inn_spot, true);
         }
     };
     cook(&mut living, Recipe::Mill, USED);
@@ -410,12 +411,12 @@ mod tests {
         let price = 2 * FARMER_PRICE;
         assert!(l.ledger.coins(Account::Person(KEEPER)) >= price);
         let (mut things, mut ledger) = (l.things.clone(), l.ledger.clone());
-        assert_eq!(ledger.sell(&mut things, lot, 2, FARMER, KEEPER, price, 9), Ok(()));
+        assert_eq!(ledger.sell(f.sim.world(), &mut things, lot, 2, FARMER, KEEPER, price, 9), Ok(()));
         // The stranger's three are a second, dearer path.
         let spare = l.things.held_by(STRANGER).into_iter().find(|&i| l.things.get(i).is_some_and(|t| t.kind == STAPLE)).expect("the stranger has three");
         assert_eq!(l.things.get(spare).unwrap().qty, STRANGER_BROUGHT - FARMER_BOUGHT);
         let (mut things, mut ledger) = (l.things.clone(), l.ledger.clone());
-        assert_eq!(ledger.sell(&mut things, spare, 2, STRANGER, KEEPER, 2 * ASKED, 9), Ok(()));
+        assert_eq!(ledger.sell(f.sim.world(), &mut things, spare, 2, STRANGER, KEEPER, 2 * ASKED, 9), Ok(()));
         // And it is not guaranteed: the keeper holds no belief that the farmer has any.
         assert!(f.soc.minds.state(KEEPER, person_key(STAPLE, FARMER), f.sim.now()).is_none());
         // The scene itself is untouched by the check.
@@ -436,15 +437,15 @@ mod tests {
         let lot = l.things.held_by(FARMER).into_iter().find(|&i| l.things.get(i).is_some_and(|t| t.kind == STAPLE)).unwrap();
         // The keeper has none to give: a sale by the keeper of what the keeper does not hold.
         let (mut things, mut ledger) = (l.things.clone(), l.ledger.clone());
-        assert_eq!(ledger.sell(&mut things, lot, 1, KEEPER, FARMER, 3, 9), Err(No::NotYours));
+        assert_eq!(ledger.sell(f.sim.world(), &mut things, lot, 1, KEEPER, FARMER, 3, 9), Err(No::NotYours));
         assert!(same(&things, &ledger));
         // More than the seller holds.
-        assert_eq!(ledger.sell(&mut things, lot, FARMER_BOUGHT + 1, FARMER, KEEPER, 3, 9), Err(No::Store(world::things::Refuse::TooFew)));
+        assert_eq!(ledger.sell(f.sim.world(), &mut things, lot, FARMER_BOUGHT + 1, FARMER, KEEPER, 3, 9), Err(No::Store(world::things::Refuse::TooFew)));
         assert!(same(&things, &ledger));
         // A buyer without the coins: the child has none to spare.
         let (mut things, mut ledger) = (l.things.clone(), l.ledger.clone());
         let poor = ledger.coins(Account::Person(CHILD)) + 1;
-        assert_eq!(ledger.sell(&mut things, lot, 1, FARMER, CHILD, poor, 9), Err(No::Funds));
+        assert_eq!(ledger.sell(f.sim.world(), &mut things, lot, 1, FARMER, CHILD, poor, 9), Err(No::Funds));
         assert!(same(&things, &ledger));
         // A payment without the coins moves nothing either.
         let rich = ledger.coins(Account::Person(KEEPER)) + 1;

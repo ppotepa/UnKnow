@@ -290,6 +290,9 @@ Step D splits `spoil` in two: a food check, and `discard` for the tool strip in 
 
 The five faults go to 3G3 ("nothing lost, nothing doubled"), which checks the totals against the ledger and is the packet that may change what `apply` does; until then `check` stands in front of every caller in the game and the town (steps B and D), so no caller reaches the faults of `apply`.
 
+- `sell_from_place` (`reply.rs`) is not yet checked; it goes to 3S7b, which owns `reply.rs`.
+- The worn axe of seed 1, day 43: `spoil` refused it (`Store(Different)`, the tool test), so `axe_of` could not replace it. It now calls `discard`, which writes the same `Spoiled` entry.
+
 **(4) What moves.**
 - Golden values: none expected from A, C, D or E's logic, since no operation changes state. The golden transcript `golden/headless-probe.txt` and the digests in `docs/ui-baseline/digests*.csv` move only where a new line or toast enters them (B and E). The coordinator re-records them once with `UPDATE_GOLDEN=1`; a worker leaves them and says so in its report.
 - State hashes: `pwsh -NoProfile -File scripts/gate.ps1 -Measure -Days 10` (seeds 1 to 5), run before step A and after each merge. This packet did not record the baseline. Expected: identical. If a hash moves, one operation that was allowed is now refused, and the report names it; that is a finding, not an error to hide.

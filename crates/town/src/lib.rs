@@ -513,7 +513,7 @@ impl Life {
                 }
             }
             self.projects.set_ties(ties);
-            pev = self.projects.day(l, &people, &walked, now.day() as u32, self.seed);
+            pev = self.projects.day(world, l, &people, &walked, now.day() as u32, self.seed);
             if l.take_terrain_change() {
                 cx.sim.set_terrain(&l.terrain);
             }
