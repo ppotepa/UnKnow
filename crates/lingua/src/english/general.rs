@@ -346,6 +346,22 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "making verb",
+        cat: Cat::Verb,
+        concept: "Make",
+        reading: Some(EConcept::Make),
+        plain: &[
+            "knead", "roast", "fry", "boil", "grill", "simmer", "toast", "mash",
+            "grate", "whisk", "stir", "mix", "blend", "pour", "bottle", "pickle",
+            "craft", "forge", "shape", "mould", "whittle", "polish", "sand", "varnish",
+            "glaze", "glue", "weld", "solder", "smoke", "cure", "ferment", "distil",
+            "churn", "ladle", "season", "sweeten", "infuse", "steep", "soak", "marinate",
+            "stuff", "dye", "tan", "strain", "engrave",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
