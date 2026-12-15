@@ -17,6 +17,7 @@ use crate::hover;
 use crate::lines::{Line, Source};
 use crate::pointer::{self, Act, Goal as Spot, LeftClick, Word};
 use crate::side::{chat, composer, focus as card, say, status};
+use crate::windows;
 use kernel::{GameTime, PersonId, PlaceId};
 use platform::Key;
 use sim::Facing;
@@ -701,6 +702,7 @@ pub(crate) fn state(g: &Game) -> Vec<String> {
     out.push(Row::new("focus").kv("part", part).done());
     out.push(hover_line(g));
     out.extend(menu_lines(g));
+    out.extend(trade_lines(g));
     if let Some(l) = g.life.living() {
         out.push(Row::new("terrain").kv("rev", l.terrain.rev()).done());
         for p in g.life.projects().list() {
@@ -1685,6 +1687,17 @@ fn menu_lines(g: &Game) -> Vec<String> {
     out
 }
 
+/// The trade window's rows while it is open at its wares or its bid, as `trade n=N label="..."`
+/// from 1: the buy and sell rows with their prices (`buy bread (2)  8c`, `sell knife  9c`), or the
+/// bid rows of a bargain. Nothing when no trade window is open.
+fn trade_lines(g: &Game) -> Vec<String> {
+    let trading = g.conv.as_ref().is_some_and(|c| matches!(c.stage, crate::converse::Stage::Wares | crate::converse::Stage::Bid));
+    if !trading || windows::state(g) != Some(windows::Win::Trade) {
+        return Vec::new();
+    }
+    g.menu().iter().enumerate().map(|(i, row)| Row::new("trade").kv("n", i + 1).kv("label", &row.label).done()).collect()
+}
+
 /// What a left click on a goal does on arrival, as the pointer does it with no act chosen: the
 /// list of offers, else a chat, else a look at a thing, else nothing.
 fn left_act(g: &Game, goal: Spot) -> &'static str {
@@ -1921,6 +1934,37 @@ pub(crate) fn serve_headless(o: &crate::Options, a: &Args) -> std::io::Result<()
         } else {
             std::thread::sleep(std::time::Duration::from_millis(2));
         }
+    }
+}
+
+#[cfg(test)]
+mod trade_rows {
+    use super::*;
+
+    /// The game `--seed 1 --living on` starts, built as `serve_headless` builds it.
+    fn town() -> Game {
+        let o = crate::parse_options(&["--seed", "1", "--living", "on"].map(String::from));
+        let mut g = crate::session(&o, false);
+        g.screen = crate::layout(crate::frame_size());
+        g
+    }
+
+    #[test]
+    fn probe_lists_the_trade_rows() {
+        let mut g = town();
+        let mut m = Machine::new(0, None).unwrap();
+        for line in ["goto inn", "goto 2,3", "walk n tiles=1", "act", "key Z"] {
+            m.run(&mut g, line);
+        }
+        let state = m.run(&mut g, "state");
+        let rows: Vec<&String> = state.iter().filter(|l| l.starts_with("trade ")).collect();
+        assert!(!rows.is_empty(), "no trade rows while the trade window is open: {state:?}");
+        assert!(rows.iter().any(|l| l.contains("label=\"buy ") && l.contains("c\"")), "no buy row with a price: {rows:?}");
+        assert!(rows.iter().any(|l| l.contains("label=\"sell ") && l.contains("c\"")), "no sell row with a price: {rows:?}");
+        assert!(rows.iter().enumerate().all(|(i, l)| l.starts_with(&format!("trade n={}", i + 1))), "rows are not numbered from 1: {rows:?}");
+        // With the window shut, no trade rows appear.
+        m.run(&mut g, "close");
+        assert!(m.run(&mut g, "state").iter().all(|l| !l.starts_with("trade ")));
     }
 }
 
