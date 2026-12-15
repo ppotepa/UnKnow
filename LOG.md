@@ -2,6 +2,13 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · Items checked in one place; the answer; `app-game` on MCL begun
+
+- 3G2: every item operation of the player and of the residents asks `world::things::check` first; a refusal is worded ("That is for trade, not for use."), and the operation is not run. Using an item from the book now says what was used (I2), and the probe lists the trade window's rows (I3); one purse had already closed I1. The first version took a give across the tavern counter away; a give reaches over a counter again and not over a wall. Residents' checks were first run against an empty world, which skipped every rule that needs the map; they get the real one now. A test against overmind's `apply` found seven cases where `apply` lets through what `check` refuses: two are expected (overmind has no map), five are faults of `apply` and go to 3G3.
+- 3G4: the book has a Gear page; the 40 baseline pictures were taken again for the new tab, the digests did not move.
+- 3S7, five of seven steps: a reply and a self-started line now carry their answer, a `say` operation with an MCL message, worded through the adapter where it can and through the old plan where it cannot; every line said is pinned and the same text. The adapter words from the message only about half of the self-started lines (quantities, determiners, want, need to, named things fall back): that count is now the measure of 4L11.
+- 3G1, six of ten steps: what the player knows, the journal, the notes, the bubbles and the conversation carry claims; app-game's pins and the pictures unchanged.
+
 ## 2026-12-15 · The context of a decision; `town` half on MCL; two designs
 
 - 3S6: before a person speaks, the town builds the context of the decision: numbered records of thirteen kinds (self, facing, near, thing, place, heard, memory, relation, open, need, feeling, now, candidate), at most 64, and a fingerprint over them sorted by content, so their order changes nothing. It is built only when something could be said (building it at every look made a run ten times slower) and nothing reads it yet: 3S7 will answer from it and 3S9 will record the fingerprint. The first version kept the reply's fingerprint in a thread-local; it now travels on the turn.

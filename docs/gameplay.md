@@ -159,10 +159,10 @@ Found by a worker through the probe and pictures on seeds 1, 2, 3, 7 and 42 (def
 
 | Id | Req | Fault | How to see it | Severity | Packet |
 |---|---|---|---|---|---|
-| I1 | 19 | A purchase in the trade window gives the goods and takes no coins: the window's rows are the old holdings while the purse is the ledger's, and the two are not kept equal | seed 1, 7 or 42: `goto inn`, `goto 2,3`, `walk n tiles=1`, `act`, `key Z`, `key E`, `key E`, `inv`: a draught gained, purse still 40 ten hours later | blocks | 3G2 |
+| I1 | 19 | A purchase in the trade window gives the goods and takes no coins: the window's rows are the old holdings while the purse is the ledger's, and the two are not kept equal | seed 1, 7 or 42: `goto inn`, `goto 2,3`, `walk n tiles=1`, `act`, `key Z`, `key E`, `key E`, `inv`: a draught gained, purse still 40 ten hours later | blocks | 3S10, repaired 2026-12-15 (the probe: purse 40 to 30 on a purchase, the draught gained) |
 | W1 | 7, 12 | After walking into a solid tile from the north, the player's tile is reported as the solid tile (the feet pixel is on its edge); the planner starts inside the obstacle and every later `goto` fails | seed 1: `goto 19,24`, `walk s tiles=1`, `goto 19,26` gives "blocked at 19,25" | visible | 2G2 |
 | W2 | 7 | Walking south onto a door tile from inside stops with the feet below it: no "way out" card, E does nothing until the player taps north | seed 1: `goto 13,21`, `walk n tiles=1`, `key S frames=40`, `act` | visible | 2G2 |
-| I2 | 18, 19 | Down then Z in the world uses the first item of the book: the only loaf disappears with no word | seed 1: `key Down`, `key Z`, `inv` | visible | 3G5 |
+| I2 | 18, 19 | Down then Z in the world uses the first item of the book: the only loaf disappears with no word | seed 1: `key Down`, `key Z`, `inv` | visible | 3G2, repaired 2026-12-15 (the toast "You eat a loaf of bread.") |
 | I4 | 18 | Acting on a stall, the well, a tree or an empty tile gives nothing at all | seed 1: `goto 22,22`, `walk n tiles=1`, `act` | visible | 6G3 |
 | L1 | 23 | Day and night change in steps; dawn is almost as bright as noon (world brightness: noon 141, dusk 122, night 115, dawn 135) | `--warp` to 05:00, 06:30, 08:30, 18:30 | visible | 7G2 |
 | L2 | 21 | In the mono palette water and grass have almost the same tone | probe `--palette 2`, `goto 9,22`, `shot` | visible | 7G1 |
@@ -172,7 +172,7 @@ Found by a worker through the probe and pictures on seeds 1, 2, 3, 7 and 42 (def
 | W5 | 7 | The probe's `walk` through a door reports 13 tiles for one | seed 1: `goto 13,21`, `walk n tiles=1` | minor | 2G2 |
 | W6 | 7 | The tavern keeper's spot is sealed by the counter and barrels on every seed; speech reaches only from against the counter | every seed: `goto inn`, `goto 2,3` | minor | 1S4, 2G2 |
 | W7 | 7 | Acting at an empty counter says "Nothing is on the counter." even facing bare floor; one toast gives five "Saw" lines | seeds 2 and 3: `goto inn`, `goto 2,3`, `walk n`, `act` | minor | 1G1, 2G6 |
-| I3 | 18 | The trade window cannot be read through the probe; the first E only passes the greeting | seed 1 | minor | 3G2 |
+| I3 | 18 | The trade window cannot be read through the probe; the first E only passes the greeting | seed 1 | minor | 3G2, repaired 2026-12-15 (`state` lists the trade rows with their prices) |
 | I5 | 19 | Typed lines cannot move items ("I give you 5 coins." only speaks) | seed 1 | minor | 4S7, 6S6 |
 | L3 | 21 | Palettes recolour the world only, not the side and the dock | mono and night pictures | minor | 7G1 |
 | L4 | 21 | At night stall awnings stay bright | night picture | minor | 7G3 |
@@ -180,7 +180,7 @@ Found by a worker through the probe and pictures on seeds 1, 2, 3, 7 and 42 (def
 | L7 | 17 | The board window covers the player and those it was opened beside | board picture | minor | 4G6 |
 | L8 | 26 | Standing, office and town mood show only in the developer overlay | F2 | minor | 4G5 |
 | L9 | 20 | A fight is a toast; animals cannot be told apart | `--at lair`, act | minor | 6G2, 6G4 |
-| L10 | 4 | Nothing can be worn; the book has no equipment page | the shop | minor | 3G4 |
+| L10 | 4 | Nothing can be worn; the book has no equipment page | the shop | minor | 3G4, repaired 2026-12-15 (the Gear page; wearing is shown, the mouse is 3G5) |
 | L11 | 25 | Fast time speeds the player 3 times against the world's 60 | F4 | minor | 7G5 |
 | B1 | 6, 27 | Bread stopped after about a month on every seed (the saw took all wood, grain reached the oven only on harvest days) | 100 days without a window | blocks | 2S7, repaired 2026-12-15 |
 
