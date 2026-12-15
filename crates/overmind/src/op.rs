@@ -343,16 +343,12 @@ impl Op {
 #[cfg(test)]
 mod say_twin_tests {
     use super::*;
-    use world::{Frame, Mode, Verb};
+    use world::{Mode, Verb};
 
     const TONES: [Tone; 4] = [Tone::Plain, Tone::Warm, Tone::Firm, Tone::Sly];
 
     fn topics() -> Vec<Option<Claim>> {
-        let mut asks = Frame::new(Verb::Steal);
-        asks.mode = Mode::Asks(world::Role::Agent);
-        let mut maybe = Frame::new(Verb::Steal);
-        maybe.mode = Mode::Maybe;
-        vec![None, Some(Claim::from_frame(&Frame::new(Verb::Steal))), Some(Claim::from_frame(&asks)), Some(Claim::from_frame(&maybe))]
+        vec![None, Some(Claim::event(Verb::Steal)), Some(Claim::event(Verb::Steal).asks(world::Role::Agent)), Some(Claim::event(Verb::Steal).maybe())]
     }
 
     #[test]
