@@ -55,7 +55,7 @@ S054 | Could I borrow an axe? | read | Request | mcl1 Request sp:speaker ad:addr
 S055 | I'll bring it back tomorrow, I promise. | unread | - | lost: no reading
 S056 | What needs to be done in this town? | unread | - | lost: no reading
 S057 | I've finished the job. | unread | - | lost: no reading
-S058 | Could you do me a favour? | read | Request | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En unknown lost: role
+S058 | Could you do me a favour? | read | Request | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En D Help lost: role
 S059 | I need a place to stay and something to eat. | unread | - | lost: no reading
 S060 | Would you mind lending me a few coins? | unread | - | lost: no reading
 S061 | What's new in town? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En unknown | n2 En D Town | n3 En asked lost: quality
@@ -116,6 +116,6 @@ S115 | I like this place. | unread | - | lost: no reading
 S116 | I don't like the way he looked at me. | unread | - | lost: no reading
 S117 | I'm sorry, I didn't mean to be rude. | read | Apologize | mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 S118 | You're right. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En unknown lost: quality
-S119 | I disagree. | unread | - | lost: no reading
+S119 | I disagree. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 S120 | That's not what I meant. | unread | - | lost: no reading
-read 56 of 120
+read 57 of 120
