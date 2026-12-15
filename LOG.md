@@ -2,6 +2,17 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · 7G3: local light at dusk and night, stopped by walls
+
+- `present/src/light.rs` (new): `Source` (a tile and a reach in tiles), `strength(minute)` (rings showing: 0 by day, 4 at full night, rounded up as the light falls), `depth` (the ring of a point in fixed point, four rings, the outer at the reach), `sees` (a Bresenham line on the tile grid, the two ends aside), `seen_by`, `depth_at`. Integers only; the ring of a pixel is the deepest source that sees its tile. Tests: `local_light_falls_off`, `walls_stop_light`, `no_local_light_by_day`, `light_is_deterministic` (the same rings for any order of the sources).
+- `art/src/lighting.rs`: `ring_colour(depth, x, y)`, the dithered ring rule the glow already used, now public; the glow calls it.
+- `app-game`: `view.rs` gains `light_sources` (a window is a wall tile of a lit building's front row, reach 2; the door of a lit building whose room has a hearth, reach 3, through `world::rooms::lay`), `ring_tile` (flat tiles only, drawn in the tile loop under the figures). Stopped by walls, roofs, doors, trees and rocks. `lit_places` now returns the places. `art` is a new dependency of `app-game`.
+- The world has no lamps, torches or fires outside buildings (only hearths inside rooms: the inn, the workshop and homes, `world::rooms`), so none are lit; adding them would move the state hashes, so they are not added.
+- Pictures (seed 1, the street, 960x540, `--warp` in minutes: 360 is 18:00, 480 20:00, 600 22:00, 840 02:00): `D:\Temp\w-7G3-pics\street-1800.png`, `street-2000.png`, `street-2200.png`, `street-0200.png`. At 18:00 the rings are faint at the building edges; at 20:00 the lit windows glow over the ground in front of them; at 22:00 the lit building off the left edge; at 02:00 no lit building is in view, so none shows.
+- Baseline (`docs/ui-baseline/check.ps1`, not re-recorded): all 21 digests same. 6 of 42 pictures differ, 3 at each size: `game-winter-bell` (20:00, the bench, rings at the lit windows; 2,194 pixels at 960x540, all in the world) and `game-winter-dawn` and `game-winter-end` (07:00, 659 pixels each at 960x540, in the world's margins): the rings fade with the light, so they still show at 07:00 when the light is about three-quarters up. This is the dawn, not dusk or night: a deviation from the packet's expectation, to confirm or to cut by a time rule.
+- Measured state hashes unchanged, seeds 1 to 5, 10 days (`gate.ps1 -Measure`): b0b3444cc4289768, 5d716f455aece932, a530cc39d374a9ed, f7e23e11886407c3, 6dc02af4dc436b46. `gate.ps1 -Fast`: 568 tests pass, clippy clean in the changed files.
+- Not done: the stall awnings stay bright at night (L4); shadows (7G4); the window and door light is not drawn on the roofs or the walls themselves.
+
 ## 2026-12-15 · 7G2: day and night continuous; the time in the world's words
 
 - `present/src/palette.rs`: `daylight(minute)` is a smoothstep (whole numbers) from 05:00 to 08:00 and 17:00 to 20:00; `warmth` peaks at dawn and dusk; `light(minute)` blends the night, day and dusk palettes in 1/256 steps. The hour-stepped `for_hour` and `windows_lit` are gone; `PALETTES` stays for the palette key and the art tools. Tests: `light_is_continuous` (no colour moves more than 6 of 255 in a minute), `night_is_darker_than_noon`, `windows_glow_warm_at_night_and_not_by_day`, `full_day_is_the_day_palette_and_full_night_the_night_one`.
