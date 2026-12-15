@@ -1344,6 +1344,7 @@ mod state_tests {
         spot(&mut g, a, |l| !l.marks.is_empty());
         let first = picture(&g);
         g.age += 10;
+        g.anim += 10;
         let second = picture(&g);
         assert_ne!(first.pixels, second.pixels, "one dot lifts in turn every ten frames");
         assert_eq!(count(&second, pal::PAPER), 3 * 16);
@@ -1485,6 +1486,7 @@ mod talk_state_tests {
         spot(&mut g, a, Band::Far);
         let first = picture(&g);
         g.age += 10;
+        g.anim += 10;
         let second = picture(&g);
         assert_ne!(first.pixels, second.pixels, "one dot lifts in turn every ten frames");
         assert_eq!(count(&second, pal::PAPER), 3 * 16);
