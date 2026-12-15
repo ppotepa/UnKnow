@@ -156,9 +156,16 @@ pub fn spell_frame(f: &Frame, n: &dyn Names) -> String {
     spell_view(f, n)
 }
 
-/// A claim spelled with names, read from its message: the text `spell_frame` gives its frame.
+/// A claim spelled with names, read from its message: the text `spell_frame` gives its frame
+/// (equal over the whole set of `tests/spell_diff.rs`).
 pub fn spell_claim(c: &Claim, n: &dyn Names) -> String {
-    crate::spell::spell_message(c.message(), n)
+    if c.exact() {
+        crate::spell::spell_message(c.message(), n)
+    } else {
+        // A question that names the role it asks and also fills it: the message cannot hold the
+        // value, the view does; this goes with the view at 4L1h.
+        spell_view(c.view(), n)
+    }
 }
 
 fn spell_view(f: &Frame, n: &dyn Names) -> String {
@@ -390,12 +397,12 @@ mod say_twin_tests {
 
     const TONES: [Tone; 4] = [Tone::Plain, Tone::Warm, Tone::Firm, Tone::Sly];
 
-    fn topics() -> Vec<Option<Frame>> {
+    fn topics() -> Vec<Option<Claim>> {
         let mut asks = Frame::new(Verb::Steal);
         asks.mode = Mode::Asks(world::Role::Agent);
         let mut maybe = Frame::new(Verb::Steal);
         maybe.mode = Mode::Maybe;
-        vec![None, Some(Frame::new(Verb::Steal)), Some(asks), Some(maybe)]
+        vec![None, Some(Claim::from_frame(&Frame::new(Verb::Steal))), Some(Claim::from_frame(&asks)), Some(Claim::from_frame(&maybe))]
     }
 
     #[test]
@@ -403,7 +410,7 @@ mod say_twin_tests {
         for act in Act::ALL {
             for tone in TONES {
                 for topic in topics() {
-                    let op = Op::Say { act, tone, topic };
+                    let op = Op::Say { act, tone, topic: topic.clone() };
                     let out = op.say_operation(Some(3));
                     if act == Act::Give {
                         assert!(out.is_none());
@@ -420,7 +427,7 @@ mod say_twin_tests {
                     assert_eq!(message.speaker, Ent::Speaker);
                     assert_eq!(message.addressee, Ent::Addressee);
                     // A question word belongs to a question: the one invalid pair is the others' with it.
-                    let asks = matches!(topic, Some(f) if matches!(f.mode, Mode::Asks(_)));
+                    let asks = matches!(&topic, Some(c) if matches!(c.view().mode, Mode::Asks(_)));
                     // (an `Ask` with no topic is an AskWh with nothing asked: not valid, and said so.)
                     if (!asks && !(act == Act::Ask && topic.is_none())) || (asks && act == Act::Ask) {
                         assert_eq!(message.validate(), Ok(()), "{act:?} {topic:?}");
@@ -439,13 +446,13 @@ mod say_twin_tests {
         for act in Act::ALL {
             for tone in TONES {
                 for topic in topics() {
-                    let op = Op::Say { act, tone, topic };
+                    let op = Op::Say { act, tone, topic: topic.clone() };
                     let Some(text) = op.say_record(Some(2)) else { continue };
                     let (back, answer) = Op::read_say_record(&text).unwrap_or_else(|| panic!("{act:?} {tone:?} {topic:?}"));
                     assert_eq!(back, op, "the record gives the Say as it was");
                     assert_eq!(Some(answer.clone()), op.say_operation(Some(2)));
                     kept += 1;
-                    if Op::from_say_operation(&answer) != Some(op) {
+                    if Op::from_say_operation(&answer).as_ref() != Some(&op) {
                         lost += 1;
                     }
                 }
@@ -453,12 +460,12 @@ mod say_twin_tests {
         }
         assert!(kept > 100 && lost > 0, "{kept} {lost}");
         // The four things the reverse loses: each is back from the record.
-        let maybe = topics()[3];
-        for op in [Op::Say { act: Act::Vouch, tone: Tone::Plain, topic: topics()[1] }, Op::Say { act: Act::AskToJoin, tone: Tone::Plain, topic: None }, Op::Say { act: Act::Tell, tone: Tone::Sly, topic: topics()[1] }, Op::Say { act: Act::DontKnow, tone: Tone::Plain, topic: maybe }] {
+        let maybe = topics()[3].clone();
+        for op in [Op::Say { act: Act::Vouch, tone: Tone::Plain, topic: topics()[1].clone() }, Op::Say { act: Act::AskToJoin, tone: Tone::Plain, topic: None }, Op::Say { act: Act::Tell, tone: Tone::Sly, topic: topics()[1].clone() }, Op::Say { act: Act::DontKnow, tone: Tone::Plain, topic: maybe }] {
             let text = op.say_record(None).unwrap_or_else(|| panic!("{op:?}"));
             let (back, answer) = Op::read_say_record(&text).unwrap();
             assert_eq!(back, op);
-            assert_ne!(Op::from_say_operation(&answer), Some(op), "{op:?} is lost by the reverse");
+            assert_ne!(Op::from_say_operation(&answer).as_ref(), Some(&op), "{op:?} is lost by the reverse");
         }
         // Another operation, a changed tone and a changed message are refused.
         assert!(Op::End.say_record(None).is_none());
@@ -476,17 +483,17 @@ mod say_twin_tests {
             }
             for tone in [Tone::Plain, Tone::Warm, Tone::Firm] {
                 for topic in topics() {
-                    let op = Op::Say { act, tone, topic };
+                    let op = Op::Say { act, tone, topic: topic.clone() };
                     let Some(said) = op.say_operation(None) else { panic!("{act:?}") };
                     if matches!(&said, Operation::Say { message, .. } if message.validate().is_err()) {
                         continue;
                     }
                     // An `Ask` about a statement is the question whether it holds: it comes back as `AsksIf`.
-                    if act == Act::Ask && matches!(topic, Some(f) if !matches!(f.mode, Mode::Asks(_))) {
+                    if act == Act::Ask && matches!(&topic, Some(c) if !matches!(c.view().mode, Mode::Asks(_))) {
                         continue;
                     }
                     // `DontKnow` puts its certainty over the frame's `Maybe`: the mode is lost.
-                    if act == Act::DontKnow && matches!(topic, Some(f) if f.mode == Mode::Maybe) {
+                    if act == Act::DontKnow && matches!(&topic, Some(c) if c.view().mode == Mode::Maybe) {
                         continue;
                     }
                     let back = Op::from_say_operation(&said);

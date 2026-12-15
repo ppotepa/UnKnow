@@ -29,6 +29,7 @@ mod trade;
 pub use hunt::{strike, thanks, thanks_claim, Beast, Blow};
 pub use group::{group_catch, group_catch_claim, group_correction, group_correction_claim, group_hear, group_hear_claim};
 pub use apply::{apply, Book, Change, Done, Note, MAX_OPS};
+pub use spell::spell_message;
 pub use op::{item_word, spell_claim, spell_frame, Bond, Op, Strand};
 pub use past::{past, Roots};
 pub use record::{record, record_phase, RecordPhase};

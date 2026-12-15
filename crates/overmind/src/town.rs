@@ -100,7 +100,7 @@ impl Town {
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
         for r in &self.rumours {
-            r.claim.hash_into(&mut h);
+            r.claim.view().hash_into(&mut h);
             h.u8(r.strength);
         }
         h.finish()

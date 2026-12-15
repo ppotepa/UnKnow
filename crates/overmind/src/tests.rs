@@ -1,5 +1,6 @@
 //! Golden tests: each names a consequence the owner asked for.
 
+use know::claim::Claim;
 use crate::*;
 use kernel::{GameTime, PersonId, PlaceId, Unit};
 use talk::{read, Act, Move, Outcome, Talk, Tone, Weight};
@@ -61,7 +62,7 @@ fn run(soc: &mut Society, me: PersonId, m: Move, outcome: Outcome, tension: &mut
 }
 
 fn ops_of(done: &[Done]) -> Vec<Op> {
-    done.iter().map(|d| d.op).collect()
+    done.iter().map(|d| d.op.clone()).collect()
 }
 
 /// Short names for the tests' people, places as ids.
@@ -200,12 +201,12 @@ fn a_policy_can_be_wrong_but_not_illegal() {
         Op::Relate { from: EDDA, to: YOU, bond: Bond::Liking, by: 100 },
         Op::Relate { from: TOM, to: YOU, bond: Bond::Liking, by: 5 },
         Op::Tense { who: TOM, strand: Strand::Anxiety, by: 5 },
-        Op::Tell { from: EDDA, to: YOU, claim: theft(TOM) },
-        Op::Believe { who: EDDA, claim: theft(TOM), by: 5 },
-        Op::Remember { who: TOM, claim: theft(TOM) },
+        Op::tell(EDDA, YOU, &Claim::from_frame(&theft(TOM))),
+        Op::believe(EDDA, &Claim::from_frame(&theft(TOM)), 5),
+        Op::remember(TOM, &Claim::from_frame(&theft(TOM))),
         Op::Relate { from: EDDA, to: PersonId(99), bond: Bond::Trust, by: 5 },
     ];
-    ops.extend([Op::End; MAX_OPS]);
+    ops.extend(std::iter::repeat_n(Op::End, MAX_OPS));
     let mut book = soc.book(&mut t);
     let done = apply(&ops, &s, &mut book, NOW);
     let notes: Vec<Note> = done.iter().map(|d| d.note).collect();
@@ -220,7 +221,7 @@ fn a_policy_can_be_wrong_but_not_illegal() {
 fn operations_spell_in_one_line() {
     let op = Op::Relate { from: EDDA, to: YOU, bond: Bond::Trust, by: 6 };
     assert_eq!(op.spell(&N), "REL edda you trust +6");
-    let say = Op::Say { act: Act::TakeLeave, tone: Tone::Warm, topic: Some(theft(TOM)) };
+    let say = Op::say(Act::TakeLeave, Tone::Warm, Some(theft(TOM)).as_ref().map(Claim::from_frame).as_ref());
     assert_eq!(say.spell(&N), "SAY take-leave warm steal(agent:tom patient:ada thing:4-coins place:at(p1) time:d0)");
     assert_eq!(Op::Tense { who: TOM, strand: Strand::Anxiety, by: -3 }.spell(&N), "TENSE tom anxiety -3");
 }
@@ -396,7 +397,7 @@ fn a_deal_cannot_be_interleaved_with_another_payment_or_duplicated() {
     let theft = Op::Pay { from: YOU, to: TOM, n: 50 };
     let accept = Op::Say { act: Act::Accept, tone: Tone::Plain, topic: None };
 
-    let (soc, done) = run(&[transaction, theft, payment, accept]);
+    let (soc, done) = run(&[transaction.clone(), theft, payment.clone(), accept.clone()]);
     assert_eq!(soc.goods[YOU.index()].coins, 50);
     assert_eq!(soc.goods[TOM.index()].coins, 0);
     assert_eq!(soc.goods[YOU.index()].count(Item::Bread), 0);
@@ -404,7 +405,7 @@ fn a_deal_cannot_be_interleaved_with_another_payment_or_duplicated() {
     assert!(done.iter().filter(|d| matches!(d.op, Op::Give { .. } | Op::Pay { .. })).all(|d| d.note == Note::Dropped));
     assert!(done.iter().any(|d| d.op == Op::Say { act: Act::Refuse, tone: Tone::Plain, topic: None }));
 
-    let (soc, done) = run(&[transaction, transaction, payment, accept]);
+    let (soc, done) = run(&[transaction.clone(), transaction, payment, accept]);
     assert_eq!(soc.goods[YOU.index()].coins, 50);
     assert_eq!(soc.goods[YOU.index()].count(Item::Bread), 0);
     assert_eq!(soc.goods[EDDA.index()].count(Item::Bread), 1);
@@ -722,13 +723,13 @@ fn every_operation_and_enum_tag_roundtrips_losslessly() {
     let s = facing(&soc, EDDA, move_, Outcome::Yields, &mut calm(3));
     let c = theft(TOM);
     let mut ops = vec![
-        Op::Say { act: Act::Vouch, tone: Tone::Sly, topic: Some(c) },
-        Op::Tell { from: EDDA, to: YOU, claim: c },
-        Op::Believe { who: EDDA, claim: c, by: -30 },
+        Op::say(Act::Vouch, Tone::Sly, Some(c).as_ref().map(Claim::from_frame).as_ref()),
+        Op::tell(EDDA, YOU, &Claim::from_frame(&c)),
+        Op::believe(EDDA, &Claim::from_frame(&c), -30),
         Op::Relate { from: EDDA, to: YOU, bond: Bond::Trust, by: 20 },
         Op::Tense { who: EDDA, strand: Strand::Suspicion, by: -15 },
-        Op::Rumour { claim: c, by: 12 },
-        Op::Remember { who: EDDA, claim: c },
+        Op::rumour(&Claim::from_frame(&c), 12),
+        Op::remember(EDDA, &Claim::from_frame(&c)),
         Op::End,
         Op::Give { from: EDDA, to: YOU, item: Item::Bread, n: 1 },
         Op::Pay { from: YOU, to: EDDA, n: 4 },
@@ -822,8 +823,8 @@ fn a_bond_a_strand_a_belief_and_a_rumour_report_before_and_after() {
             Op::Relate { from: YOU, to: EDDA, bond: Bond::Trust, by: 6 },
             Op::Relate { from: YOU, to: EDDA, bond: Bond::Trust, by: 90 },
             Op::Tense { who: YOU, strand: Strand::Anxiety, by: 10 },
-            Op::Believe { who: YOU, claim, by: 20 },
-            Op::Rumour { claim, by: 5 },
+            Op::believe(YOU, &Claim::from_frame(&claim), 20),
+            Op::rumour(&Claim::from_frame(&claim), 5),
         ],
     );
     assert_eq!(moved(&done[0]), Some((0, 6)));
@@ -862,7 +863,7 @@ fn a_telling_reports_what_it_changed() {
     let mut soc = society(3);
     let claim = theft(TOM);
     soc.minds.learn(YOU, saw(claim));
-    let done = alone_with(&mut soc, YOU, &[Op::Tell { from: YOU, to: EDDA, claim }, Op::Tell { from: YOU, to: EDDA, claim }]);
+    let done = alone_with(&mut soc, YOU, &[Op::tell(YOU, EDDA, &Claim::from_frame(&claim)), Op::tell(YOU, EDDA, &Claim::from_frame(&claim))]);
     let first = done[0].told.clone().expect("a telling reports");
     assert_eq!((first.heard, first.new_belief), (know::Heard::New, true));
     assert_eq!(done[1].told.clone().map(|t| (t.heard, t.new_belief)), Some((know::Heard::Known, false)));
