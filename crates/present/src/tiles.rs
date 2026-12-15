@@ -505,4 +505,72 @@ mod tests {
         tile(&mut Canvas::new(&mut b), 0, 0, 32, TileArt::Water, 0, 24);
         assert!(a.pixels != b.pixels);
     }
+
+    /// A tile as a grey picture: the brightness of each of its pixels in `palette`, 32 by 32.
+    fn grey(art: TileArt, palette: &crate::palette::Palette, variant: u32, age: u64) -> Vec<u8> {
+        let mut f = Frame::new(640, 480);
+        tile(&mut Canvas::new(&mut f), 0, 0, 32, art, variant, age);
+        let mut out = Vec::with_capacity(32 * 32);
+        for y in 0..32usize {
+            for x in 0..32usize {
+                let c = palette.colors[f.pixels[y * SCREEN_W + x] as usize];
+                out.push(((c.r as u32 * 30 + c.g as u32 * 59 + c.b as u32 * 11) / 100) as u8);
+            }
+        }
+        out
+    }
+
+    /// The texture of a grey tile: its mean brightness, and its edges, the pixels whose right or
+    /// lower neighbour differs in brightness by at least 24, in thousandths of its pixels.
+    fn texture(grey: &[u8]) -> (i32, i32) {
+        let mean = grey.iter().map(|&v| v as i32).sum::<i32>() / grey.len() as i32;
+        let mut edges = 0i32;
+        for y in 0..32usize {
+            for x in 0..32usize {
+                let a = grey[y * 32 + x] as i32;
+                let right = x + 1 < 32 && (a - grey[y * 32 + x + 1] as i32).abs() >= 24;
+                let below = y + 1 < 32 && (a - grey[(y + 1) * 32 + x] as i32).abs() >= 24;
+                if right || below {
+                    edges += 1;
+                }
+            }
+        }
+        (mean, edges * 1000 / 1024)
+    }
+
+    /// Two kinds read apart without colour when their mean brightness differs by 24 (the bound
+    /// of the palettes) or their edges differ by 100 thousandths (a texture of its own). The
+    /// ground kinds are compared with each other; the tree stands on grass and is compared with
+    /// grass. A tree and water are not compared: their canopy and their ripples are the same
+    /// brightness and the same edge count, and only the shape of the canopy tells them apart.
+    #[test]
+    fn every_terrain_reads_without_colour() {
+        let ground = [("grass", TileArt::Grass), ("dirt", TileArt::Dirt), ("path", TileArt::Path), ("water", TileArt::Water), ("field", TileArt::Field)];
+        let mut pairs: Vec<(&str, &str, TileArt, TileArt)> = Vec::new();
+        for (i, (na, a)) in ground.iter().enumerate() {
+            for (nb, b) in &ground[i + 1..] {
+                pairs.push((na, nb, *a, *b));
+            }
+        }
+        pairs.push(("tree", "grass", TileArt::Tree, TileArt::Grass));
+        let mut bad = Vec::new();
+        for p in crate::palette::PALETTES {
+            for (na, nb, a, b) in &pairs {
+                let (ma, ea) = texture(&grey(*a, p, 0, 0));
+                let (mb, eb) = texture(&grey(*b, p, 0, 0));
+                if (ma - mb).abs() < 24 && (ea - eb).abs() < 100 {
+                    bad.push(format!("{}: {na} and {nb} (mean {ma}/{mb}, edges {ea}/{eb})", p.name));
+                }
+            }
+        }
+        assert!(bad.is_empty(), "not told apart without colour: {bad:?}");
+    }
+
+    /// Water moves: its grey picture changes between two frames in every palette.
+    #[test]
+    fn water_moves_in_every_palette() {
+        for p in crate::palette::PALETTES {
+            assert!(grey(TileArt::Water, p, 0, 0) != grey(TileArt::Water, p, 0, 24), "{}: still water", p.name);
+        }
+    }
 }
