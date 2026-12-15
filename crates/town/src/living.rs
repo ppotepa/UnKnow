@@ -1009,7 +1009,7 @@ impl Living {
     // --- Digest and save ---------------------------------------------------------------
 
     pub fn digest(&self, h: &mut Hash64) {
-        h.bytes(b"living").u8(self.last.is_some() as u8).u32(self.last.unwrap_or(0)).u32(self.seen_rev);
+        h.bytes(b"living").u8(self.last.is_some() as u8).u32(self.last.unwrap_or(0)).u32(self.seen_rev).u32(self.wage_mark as u32);
         h.u32(self.hunger.len() as u32).bytes(&self.hunger);
         for j in &self.job {
             h.u32(j.0);
@@ -1028,7 +1028,7 @@ impl Living {
     }
 
     pub fn encode(&self, out: &mut Vec<u8>) {
-        out.push(1);
+        out.push(2);
         out.push(self.last.is_some() as u8);
         out.extend_from_slice(&self.last.unwrap_or(0).to_le_bytes());
         out.extend_from_slice(&self.seen_rev.to_le_bytes());
@@ -1046,6 +1046,7 @@ impl Living {
             out.push(k as u8);
             out.extend_from_slice(&n.to_le_bytes());
         }
+        out.extend_from_slice(&(self.wage_mark as u32).to_le_bytes());
         for blob in [blob(|o| self.things.encode(o)), blob(|o| self.terrain.encode(o)), blob(|o| self.ledger.encode(o))] {
             out.extend_from_slice(&(blob.len() as u32).to_le_bytes());
             out.extend_from_slice(&blob);
@@ -1054,7 +1055,9 @@ impl Living {
 
     pub fn decode(b: &[u8]) -> Option<Living> {
         let mut r = Rd { b, i: 0 };
-        if r.u8()? != 1 {
+        // Version 1 had no wage mark: wages then count from the end of the loaded ledger.
+        let version = r.u8()?;
+        if version != 1 && version != 2 {
             return None;
         }
         let has_last = match r.u8()? {
@@ -1079,6 +1082,7 @@ impl Living {
             let k = *KINDS.get(r.u8()? as usize)?;
             start.push((k, r.u32()?));
         }
+        let mark = if version == 2 { Some(r.u32()? as usize) } else { None };
         let len = r.u32()? as usize;
         let things = Things::decode(r.take(len)?)?;
         let len = r.u32()? as usize;
@@ -1088,7 +1092,11 @@ impl Living {
         if r.i != b.len() {
             return None;
         }
-        let wage_mark = ledger.entries().len();
+        let wage_mark = match mark {
+            Some(m) if m <= ledger.entries().len() => m,
+            Some(_) => return None,
+            None => ledger.entries().len(),
+        };
         let l = Living { things, terrain, ledger, last: has_last.then_some(last), hunger, job, ovens, seen_rev, start, wage_mark };
         l.reconcile().ok()?;
         Some(l)
@@ -1557,6 +1565,25 @@ mod tests {
         l.ledger.sell(&mut l.things, loaf, 1, host, buyer, 50, 3).unwrap();
         assert_eq!(l.takings(host, &w), 50);
         l.reconcile().unwrap();
+    }
+
+    /// The wage mark is saved: a sale made before a save is in the takings after a load.
+    #[test]
+    fn takings_survive_a_save() {
+        let w = default_town(1);
+        let mut l = Living::seed(&w, 1);
+        let host = host_of(&w, &l);
+        let tavern = l.ovens[0];
+        let buyer = w.people.iter().find(|p| p.id != host).unwrap().id;
+        l.ledger.mint(Account::Person(buyer), 50, 0);
+        let loaf = l.surfaces(tavern).into_iter().flat_map(|s| l.things.contents(s)).find(|&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Loaf)).unwrap();
+        l.things.set_owner(loaf, Owner::Person(host)).unwrap();
+        l.ledger.sell(&mut l.things, loaf, 1, host, buyer, 50, 3).unwrap();
+        let mut bytes = Vec::new();
+        l.encode(&mut bytes);
+        let back = Living::decode(&bytes).expect("decodes");
+        assert_eq!(back.takings(host, &w), l.takings(host, &w));
+        assert_eq!(back.takings(host, &w), 50);
     }
 
     /// Packet W9: what one host pays another as wages is not takings.
