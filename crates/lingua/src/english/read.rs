@@ -209,3 +209,19 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     }
     a
 }
+
+/// Whether the "it" of a clause is the empty "it" of time and weather ("What time is it?", "Is it
+/// winter?", "Will it rain?"), which refers to nothing and so is no referent to ask about.
+pub fn expletive_it(act: Act, c: &Content) -> bool {
+    if c.pred != Concept::Be || c.agent != Arg::Third(2) {
+        return false;
+    }
+    match act {
+        Act::AskWh(Wh::When) => true,
+        Act::AskIf => matches!(
+            c.thing,
+            Arg::Thing { concept: Concept::Winter | Concept::Spring | Concept::Summer | Concept::Autumn | Concept::Rain | Concept::Weather, .. }
+        ),
+        _ => false,
+    }
+}

@@ -580,7 +580,7 @@ pub fn repair(a: &Analysis, offers: &[OpenOffer]) -> Option<Repair> {
         }
     }
     if let Some(c) = c {
-        if names_arg(c, |x| matches!(x, Arg::Third(2))) {
+        if names_arg(c, |x| matches!(x, Arg::Third(2))) && !read::expletive_it(best.utt.act, c) {
             return Some(Repair::UnresolvedReferent);
         }
     }
