@@ -66,11 +66,11 @@ impl Minds {
                 m.sources.retain_mut(|b| {
                     let aged = self.aged(who, b.belief, now);
                     let next = aged.map(|n| n.claim);
-                    if next != Some(b.claim) {
-                        out.push(Faded { who, was: b.claim, now: next });
+                    if next != Some(b.belief.claim) {
+                        out.push(Faded { who, was: b.belief.claim, now: next });
                     }
                     if let Some(aged) = aged {
-                        b.belief = aged;
+                        b.replace(aged);
                         b.recompute_confidence();
                     }
                     aged.is_some()
@@ -85,12 +85,13 @@ impl Minds {
                 let mut groups: Vec<Memory> = Vec::new();
                 for b in m.sources {
                     let group = groups.iter_mut().find_map(|g| {
-                        if !self.kinds_agree(&g.view.claim, &b.claim) { return None; }
-                        g.view.claim.merge(&b.claim).map(|combined| (g, combined))
+                        if !self.kinds_agree(&g.claim, &b.claim) { return None; }
+                        g.claim.merge(&b.claim).map(|combined| (g, combined))
                     });
                     if let Some((group, combined)) = group {
                         group.sources.push(b);
-                        group.view.claim = combined;
+                        group.view.claim = *combined.view();
+                        group.claim = combined;
                     } else {
                         let id = if groups.is_empty() { m.id } else { new_memory_id(&mut self.next_memory) };
                         groups.push(Memory::new(id, m.account, b));

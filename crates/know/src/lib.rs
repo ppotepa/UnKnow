@@ -28,7 +28,7 @@ mod rules;
 mod telling;
 
 pub use rules::contradicts;
-use memory::{new_memory_id, one_role, uncontested, with_role, Memory};
+use memory::{new_memory_id, one_role, uncontested, Memory};
 
 /// Separates the draws of knowing less from every other use of the talk stream.
 const BLUR: u64 = 0x424C_5552;

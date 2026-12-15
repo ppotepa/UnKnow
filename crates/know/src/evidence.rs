@@ -1,6 +1,8 @@
 //! Evidence carried by one contribution and changes to a holder's memory.
 
-use super::{with_role, Memory};
+use super::Memory;
+use crate::claim::Claim;
+use crate::memory::with_role_frame;
 use kernel::{AccountId, Hash64, PersonId, SourceId, Unit};
 use std::{collections::BTreeMap, ops::Deref};
 use world::{Belief, Frame, Role};
@@ -10,9 +12,10 @@ const ALL_ROLES: u8 = (1 << Role::ALL.len()) - 1;
 
 pub(super) fn role_bit(role: Role) -> u8 { 1 << role as u8 }
 
-pub(super) fn role_is_stated(claim: &Frame, role: Role) -> bool {
+pub(super) fn role_is_stated(claim: &Claim, role: Role) -> bool {
+    let claim = claim.view();
     let blank = Frame::new(claim.verb);
-    with_role(blank, claim, role) != blank
+    with_role_frame(blank, claim, role) != blank
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -126,6 +129,8 @@ impl Origins {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub(super) struct Source {
     pub(super) belief: Belief,
+    /// Always `Claim::from_frame(&belief.claim)`; kept equal by `new`, `replace` and `set_claim`.
+    pub(super) claim: Claim,
     pub(super) origins: Origins,
     pub(super) credited: Origins,
     confidence: [Unit; Role::ALL.len()],
@@ -137,8 +142,10 @@ impl Deref for Source {
 }
 
 impl Source {
-    pub(super) fn new(belief: Belief, origins: Origins) -> Self {
-        Self { belief, origins, credited: Origins::default(), confidence: [belief.confidence; Role::ALL.len()] }
+    /// `claim` must be the claim of `belief.claim`.
+    pub(super) fn with_claim(belief: Belief, claim: Claim, origins: Origins) -> Self {
+        debug_assert!(claim.view() == &belief.claim);
+        Self { belief, claim, origins, credited: Origins::default(), confidence: [belief.confidence; Role::ALL.len()] }
     }
 
     pub(super) fn role_confidence(&self, role: Role) -> Unit { self.confidence[role as usize] }
@@ -152,7 +159,15 @@ impl Source {
         if self.belief.confidence != belief.confidence {
             self.confidence.fill(belief.confidence);
         }
+        if self.belief.claim != belief.claim {
+            self.claim = Claim::from_frame(&belief.claim);
+        }
         self.belief = belief;
+    }
+
+    pub(super) fn set_claim(&mut self, claim: Claim) {
+        self.belief.claim = *claim.view();
+        self.claim = claim;
     }
 
     pub(super) fn combine(&mut self, other: &Self) {
