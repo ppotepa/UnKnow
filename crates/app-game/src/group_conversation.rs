@@ -140,7 +140,7 @@ pub(crate) fn menu(game: &Game, conv: &Conversation) -> Vec<Item> {
         Stage::Topic => {
             let names = game.mind_names();
             let day = game.sim.now().day() as u32;
-            let mut rows: Vec<_> = game.soc.minds.all_held(game.player).iter()
+            let mut rows: Vec<_> = game.soc.minds.held_of(game.player).iter()
                 .map(|held| Item { label: names.label_claim(&held.claim, day), pick: Pick::GroupClaim(held.claim.clone()) })
                 .collect();
             if rows.is_empty() { rows.push(Item { label: "You know no claim to share".into(), pick: Pick::Nothing }); }
@@ -247,7 +247,7 @@ fn share(game: &mut Game, id: u32, private: bool) {
     let Some(conv) = game.conv.as_ref() else { return };
     let (Some(target), Some(claim)) = (conv.group_target, conv.group_claim.clone()) else { return };
     // The belief must be the exact claim: one that only covers it does not count (13.5 loss 3).
-    if !game.soc.minds.all_held(game.player).iter().any(|held| held.claim == claim) {
+    if !game.soc.minds.held_of(game.player).iter().any(|held| held.claim == claim) {
         game.toast = Some(("You no longer know that claim.".into(), game.age + 180));
         return;
     }

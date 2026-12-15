@@ -133,10 +133,10 @@ struct Entries {
 
 impl Entries {
     fn of(g: &Game) -> Entries {
-        let mut held = g.soc.minds.all_held(g.player);
+        let mut held: Vec<&know::Held> = g.soc.minds.held_of(g.player).iter().collect();
         held.sort_by(|a, b| (b.acquired, &b.claim).cmp(&(a.acquired, &a.claim)));
         let before = usize::from(g.winter.is_some()) + usize::from(g.life.tales.heard(g.player).is_some());
-        Entries { held: held.into_iter().map(|h| h.claim).collect(), before }
+        Entries { held: held.into_iter().map(|h| h.claim.clone()).collect(), before }
     }
 
     /// The row of a line's claim: the view is compared with the claims held (`Claim`'s `==` is the view's).

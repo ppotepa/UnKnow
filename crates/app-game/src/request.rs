@@ -170,7 +170,7 @@ impl Game {
             };
             out.push(vec![(wish, true), (terms, false)]);
         }
-        for b in self.soc.minds.all_held(self.player).iter().filter(|b| reads::wants(&b.claim)) {
+        for b in self.soc.minds.held_of(self.player).iter().filter(|b| reads::wants(&b.claim)) {
             if mine.iter().any(|r| reads::same_wish(&r.want_claim(), &b.claim)) {
                 continue;
             }

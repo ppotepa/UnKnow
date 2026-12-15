@@ -549,7 +549,7 @@ impl Game {
             .map(PersonId)
             .filter(|&p| self.soc.minds.relation(self.player, p).familiarity > 0)
             .collect();
-        for h in self.soc.minds.all_held(self.player) {
+        for h in self.soc.minds.held_of(self.player) {
             let named = [reads::doer(&h.claim), reads::done_to(&h.claim)];
             out.extend(named.into_iter().flatten().filter(|p| *p != self.player && p.index() < self.sim.bodies().len()));
         }
