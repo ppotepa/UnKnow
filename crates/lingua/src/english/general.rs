@@ -1619,6 +1619,18 @@ pub const CLASSES: &[Class] = &[
             ("hell", "Danger", &[]),
         ],
     },
+    Class {
+        name: "mistake noun",
+        cat: Cat::Noun,
+        concept: "Mistake",
+        reading: Some(EConcept::Mistake),
+        plain: &[
+            "error", "fault", "flaw", "blunder", "accident", "failure", "slip", "oversight",
+            "omission", "mishap", "miscalculation", "lapse", "gaffe", "folly",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
