@@ -20,6 +20,7 @@
 mod act;
 pub mod approach;
 mod board;
+mod claims;
 pub mod commitment;
 pub mod conversation;
 pub mod demo;
