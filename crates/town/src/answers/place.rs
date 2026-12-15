@@ -5,12 +5,16 @@
 //! (the public places, their own home and work, those of the people they have met) or from a
 //! claim they hold (where someone was, and when).
 //!
-//! Gaps, for the language lane: the reader gives no reading for "How do I get to...", "Who runs...",
-//! "Which way is..." and has no word for "far", "called" and "nearby" (the line is asked about as an
-//! unknown word before it reaches a reply); the language has no compass concept, so an answer names
-//! the place and does not say in which direction it lies.
+//! 5L3b: "How far is the inn?" and "Is the inn far?" are read (the quality `Far`, the concept `Distance`) and
+//! answered from the map: the larger of the tile differences between where the asker stands and the place's
+//! door is "near" up to `NEAR` tiles, "a short walk" up to `WALK`, "far" beyond; an asker who stands nowhere the
+//! town knows, or a place the listener does not know ("it" names none), is "I don't know.".
+//!
+//! Gaps, for the language lane: the reader gives no reading for "How do I get to...", "Who runs..." and has no
+//! word for "called" and "nearby" (the line is asked about as an unknown word before it reaches a reply); the
+//! language has no compass concept, so an answer names the place and does not say in which direction it lies.
 use kernel::{GameTime, PersonId, PlaceId};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Register, SpeechPlan, Time, Utterance, Wh};
+use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Time, Utterance, Wh};
 use world::{PlaceKind, Place, Where, When};
 
 use crate::speech::Ground;
@@ -25,6 +29,8 @@ const THINK_AT: u32 = 50;
 /// What the one asked is, and the moment.
 pub struct Ask<'a> {
     pub me: PersonId,
+    /// Who asked: the distance is told from where they stand.
+    pub asker: PersonId,
     pub now: GameTime,
     pub reg: Register,
     pub g: &'a Ground<'a>,
@@ -41,7 +47,14 @@ enum Target {
     Person(String),
     Sleep,
     Eat,
+    /// "How far is the inn?", "Is the inn far?": the distance from the asker to a kind of place.
+    Distance(Arg),
 }
+
+/// Up to this many tiles from the asker, in a straight count of the larger of the two differences, a place
+/// is "near"; up to `WALK` it is "a short walk"; beyond it is "far". The map is 96 tiles wide.
+pub const NEAR: i32 = 10;
+pub const WALK: i32 = 30;
 
 fn kinds_of(c: Concept) -> Option<Vec<PlaceKind>> {
     Some(match c {
@@ -91,6 +104,12 @@ fn target(act: Act, c: &Content) -> Option<Target> {
             Concept::Find if c.agent == Arg::Speaker => target_of(&c.patient).or_else(|| target_of(&c.thing)),
             _ => None,
         },
+        Act::AskWh(Wh::What)
+            if c.pred == Concept::Be && c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Distance, .. }) =>
+        {
+            Some(Target::Distance(c.place.clone()))
+        }
+        Act::AskIf if c.pred == Concept::Be && matches!(c.quality, Some(Quality::Far | Quality::Near)) => Some(Target::Distance(c.agent.clone())),
         Act::AskWh(Wh::What)
             if c.pred == Concept::Be && c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Place, .. }) =>
         {
@@ -303,6 +322,29 @@ fn told(a: &Ask, t: Target) -> Told {
             sure(where_content(the(concept), p))
         }
         Target::Person(name) => person(a, &name),
+        Target::Distance(arg) => {
+            // the place asked about, as far as the one asked knows it; "it" has no place the town can name
+            let p = match target_of(&arg)? {
+                Target::Kind(kinds, _) => nearest(a, &known, |p| kinds.contains(&p.kind))?,
+                Target::Trade(trades, _) => {
+                    let works: Vec<PlaceId> = world.people.iter().filter(|p| trades.contains(&p.trade.as_str())).map(|p| p.work).collect();
+                    nearest(a, &known, |p| works.contains(&p.id))?
+                }
+                _ => return None,
+            };
+            let from = at(g, a.asker)?.tile;
+            let tiles = dist(from, p.entry);
+            let mut k = Content::new(Concept::Be);
+            k.agent = Arg::Third(2);
+            if tiles <= NEAR {
+                k.quality = Some(Quality::Near);
+            } else if tiles <= WALK {
+                k.thing = Arg::Name("a short walk".to_string());
+            } else {
+                k.quality = Some(Quality::Far);
+            }
+            sure(k)
+        }
         Target::Sleep => Some((doing(Concept::Sleep, nearest(a, &known, |p| p.kind == PlaceKind::Tavern)?), Certainty::Sure)),
         Target::Eat => {
             let p = nearest(a, &known, |p| p.kind == PlaceKind::Tavern).or_else(|| nearest(a, &known, |p| p.kind == PlaceKind::Store))?;
@@ -368,7 +410,7 @@ mod tests {
             let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None };
             let analysis = Engine.analyze(line, &LanguageContext::everything());
             let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
-            let a = Ask { me, now: GameTime(u64::from(day) * 86_400 + 40_000), reg: Register::Plain, g: &g };
+            let a = Ask { me, asker: me, now: GameTime(u64::from(day) * 86_400 + 40_000), reg: Register::Plain, g: &g };
             match r.utt.content.as_ref().and_then(|c| reply(&a, r.utt.act, c)) {
                 Some(plan) => Engine.realize(&plan, &LanguageContext::everything()).text,
                 None => "(not a question of the place)".to_string(),
@@ -491,7 +533,7 @@ mod tests {
         let c = a.readings[0].utt.content.clone().expect("a clause");
         let said = |t: &Town, who| {
             let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None };
-            let ask = Ask { me: who, now: GameTime(0), reg: Register::Plain, g: &g };
+            let ask = Ask { me: who, asker: who, now: GameTime(0), reg: Register::Plain, g: &g };
             reply(&ask, a.readings[0].utt.act, &c).map(|p| Engine.realize(&p, &LanguageContext::everything()).text)
         };
         assert_eq!(said(&t, me), Some(format!("The place is {here}.")));
@@ -542,5 +584,37 @@ mod tests {
         assert_eq!(t.ask(me, &line, 1), format!("{full} is at {} today.", elsewhere.name));
         // And a question that is not about a place is not taken.
         assert_eq!(t.ask(me, "Where do you work?", 1), "(not a question of the place)");
+    }
+
+    /// What `me` says to `asker`, who stands at `tile`, to a line (the reader's reading, the answer of this file).
+    fn ask_from(t: &mut Town, asker: PersonId, tile: Option<Pos>, me: PersonId, line: &str) -> String {
+        t.stands.retain(|s| s.who != asker);
+        if let Some(tile) = tile {
+            t.stands.push(Stand { who: asker, place: None, tile });
+        }
+        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None };
+        let analysis = Engine.analyze(line, &LanguageContext::everything());
+        let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
+        let a = Ask { me, asker, now: GameTime(40_000), reg: Register::Plain, g: &g };
+        match r.utt.content.as_ref().and_then(|c| reply(&a, r.utt.act, c)) {
+            Some(plan) => Engine.realize(&plan, &LanguageContext::everything()).text,
+            None => "(not a question of the place)".to_string(),
+        }
+    }
+
+    #[test]
+    fn how_far_is_told_from_the_map_in_three_steps() {
+        let mut t = town();
+        let door = t.place(PlaceKind::Tavern).entry;
+        let (me, v) = (PersonId(0), t.visitor);
+        let at = |dx: i32| Some(Pos::new(door.x + dx, door.y));
+        for (dx, said) in [(0, "It is near."), (NEAR, "It is near."), (NEAR + 1, "It is a short walk."), (WALK, "It is a short walk."), (WALK + 1, "It is far.")] {
+            assert_eq!(ask_from(&mut t, v, at(dx), me, "How far is the inn?"), said, "{dx} tiles");
+            assert_eq!(ask_from(&mut t, v, at(dx), me, "Is the inn far?"), said, "{dx} tiles");
+        }
+        // unknown: an asker who stands nowhere, "it", a place the one asked does not know
+        assert_eq!(ask_from(&mut t, v, None, me, "How far is the inn?"), DONT);
+        assert_eq!(ask_from(&mut t, v, at(3), me, "Is it far?"), DONT);
+        assert_eq!(ask_from(&mut t, v, at(3), v, "How far is the inn?"), DONT);
     }
 }

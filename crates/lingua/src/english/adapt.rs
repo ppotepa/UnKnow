@@ -260,7 +260,10 @@ impl Bld {
             self.put(&mut roles, cands, &ok, id, "role");
         }
         if let Some(id) = self.arg(&c.patient, None, None) {
-            self.put(&mut roles, &[Role::Recipient, Role::Patient, Role::Goal, Role::Source, Role::Theme], &ok, id, "role");
+            // "Do you have a family?": the family a person has is the theme of `Have`
+            let kin = matches!(c.patient, Arg::Thing { concept: EConcept::Family, .. });
+            let cands: &[Role] = if kin { &[Role::Theme] } else { &[Role::Recipient, Role::Patient, Role::Goal, Role::Source] };
+            self.put(&mut roles, cands, &ok, id, "role");
         }
         let long = !be && matches!(c.thing, Arg::Thing { concept: EConcept::Duration, .. });
         let thing_is_desc = matches!(c.thing, Arg::Thing { .. });

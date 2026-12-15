@@ -4,18 +4,21 @@
 //! how long they have lived in the town, or what they like, so those are never invented: a question of kin
 //! is refused ("I won't say.": the realizer has no "I would rather not say.", and a bare refusal reads "No.").
 //!
-//! Gaps, for the language lane: the reader gives no reading for "What are you doing?" or "What do you like?"
-//! (the verbs are unsupported), and has no word for "family" or "long" ("Do you have a family?" and "How long
-//! have you lived here?" are asked about as unknown words), so those lines are not answered here. "How are you?"
-//! is answered by `reply.rs` (`how_i_am`), from hunger, tension and the hour.
-use kernel::PersonId;
+//! 5L3b: the reader now reads "What are you doing?", "What do you like?", "Do you have a family?" and "How long
+//! have you lived here?". What are you doing is the routine's activity now (`world::Person::slot_at`), told
+//! with the progressive ("I am going to work." away from the place of work, "I am working at X." there); likes,
+//! kin and the years in the town are not modelled, so they are refused the same way. "How are you?" is
+//! answered by `reply.rs` (`how_i_am`), from hunger, tension and the hour.
+use kernel::{GameTime, PersonId};
 use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Register, SpeechPlan, Utterance, Wh};
+use world::Activity;
 
 use crate::speech::Ground;
 
 /// The one asked and the register of the answer.
 pub struct Ask<'a> {
     pub me: PersonId,
+    pub now: GameTime,
     pub reg: Register,
     pub g: &'a Ground<'a>,
 }
@@ -30,13 +33,26 @@ enum Want {
     Sleep,
     /// "Where do you work?": the workplace.
     Workplace,
-    /// "Do you have a child?": kin, which the world does not model.
+    /// "Do you have a child?", "Do you have a family?": kin, which the world does not model.
     Kin,
+    /// "What are you doing?": the activity of the routine now.
+    Doing,
+    /// "What do you like?", "Do you like bread?": likes, which the world does not model.
+    Likes,
+    /// "How long have you lived here?": the arrival, which the world does not model.
+    Years,
 }
 
 fn want(act: Act, c: &Content) -> Option<Want> {
     match (act, c.pred) {
+        (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked && c.ongoing => Some(Want::Doing),
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked => Some(Want::Trade),
+        (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee => Some(Want::Likes),
+        (Act::AskWh(Wh::HowMuch), Concept::Live)
+            if c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { concept: Concept::Duration, .. }) =>
+        {
+            Some(Want::Years)
+        }
         (Act::AskWh(Wh::Where), Concept::Live) if c.agent == Arg::Addressee && c.place == Arg::Asked => Some(Want::Home),
         (Act::AskWh(Wh::Where), Concept::Be)
             if c.place == Arg::Asked && c.owner == Arg::Addressee && matches!(c.agent, Arg::Thing { concept: Concept::Home, .. }) =>
@@ -45,7 +61,9 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         }
         (Act::AskWh(Wh::Where), Concept::Sleep) if c.agent == Arg::Addressee && c.place == Arg::Asked => Some(Want::Sleep),
         (Act::AskWh(Wh::Where), Concept::WorkV) if c.agent == Arg::Addressee && c.place == Arg::Asked => Some(Want::Workplace),
-        (Act::AskIf, Concept::Have) if c.agent == Arg::Addressee && matches!(c.patient, Arg::Thing { concept: Concept::Child, .. }) => {
+        (Act::AskIf, Concept::Have)
+            if c.agent == Arg::Addressee && matches!(c.patient, Arg::Thing { concept: Concept::Child | Concept::Family, .. }) =>
+        {
             Some(Want::Kin)
         }
         _ => None,
@@ -102,6 +120,39 @@ fn trade(a: &Ask) -> SpeechPlan {
     }
 }
 
+/// "I am going to work.", "I am sleeping.": the activity of the routine at this minute of the day, with
+/// the progressive; away from the place the routine puts them at, they are going there.
+fn doing(a: &Ask) -> Option<SpeechPlan> {
+    let world = a.g.sim.world();
+    let p = world.people.get(a.me.index())?;
+    let minute = (a.now.hour() * 60 + a.now.minute()) as u16;
+    if p.routine.is_empty() {
+        return None;
+    }
+    let slot = p.slot_at(minute);
+    let place = world.place(slot.place);
+    let here = a.g.stands.iter().find(|s| s.who == a.me).and_then(|s| s.place);
+    let mut k = match (slot.activity, here == Some(slot.place)) {
+        (Activity::Sleep, true) => Content::new(Concept::Sleep),
+        (Activity::Meal, true) => Content::new(Concept::Eat),
+        (Activity::Work, true) => Content::new(Concept::WorkV),
+        (Activity::Home | Activity::Social | Activity::Worship | Activity::Errand, true) => Content::new(Concept::Stay),
+        (Activity::Work, false) => {
+            // "I am going to work."
+            let mut k = Content::new(Concept::Go);
+            k.place = Arg::Thing { concept: Concept::Work, det: Det::Bare, referent: None };
+            k.agent = Arg::Speaker;
+            k.ongoing = true;
+            return Some(assert(k, a.reg));
+        }
+        _ => Content::new(Concept::Go),
+    };
+    k.agent = Arg::Speaker;
+    k.ongoing = true;
+    k.place = Arg::Name(place.name.clone());
+    Some(assert(k, a.reg))
+}
+
 /// "I won't say.": kin is not in the world, so it is not told.
 fn refuse_kin(_a: &Ask) -> SpeechPlan {
     let mut say = Content::new(Concept::Say);
@@ -118,7 +169,8 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
         Want::Home => at(a, Concept::Live, Arg::Name(world.place(p.home).name.clone())),
         Want::Sleep => at(a, Concept::Sleep, Arg::Name(world.place(p.home).name.clone())),
         Want::Workplace => at(a, Concept::WorkV, Arg::Name(world.place(p.work).name.clone())),
-        Want::Kin => refuse_kin(a),
+        Want::Kin | Want::Likes | Want::Years => refuse_kin(a),
+        Want::Doing => doing(a)?,
     })
 }
 
@@ -132,6 +184,7 @@ mod tests {
     use overmind::{Persona, Society};
     use sim::Sim;
     use world::things::Stand;
+    use kernel::PlaceId;
     use world::{Params, Pos, Sheet, Skill, Temperament};
 
     struct Town {
@@ -139,17 +192,22 @@ mod tests {
         soc: Society,
         projects: Projects,
         stands: Vec<Stand>,
+        now: GameTime,
     }
 
     fn town() -> Town {
-        let world = genesis::generate(&Params { seed: 1, ..Params::default() });
+        town_of(genesis::generate(&Params { seed: 1, ..Params::default() }))
+    }
+
+    fn town_of(world: world::World) -> Town {
         let sim = Sim::new(world);
         let h = Unit::HALF;
         let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
         let soc = Society::from_world(sim.world(), persona, sim.now());
         let mut stands = resident_stands(&sim);
         stands.push(Stand { who: PersonId(sim.world().people.len() as u32), place: None, tile: Pos::new(0, 0) });
-        Town { sim, soc, projects: Projects::new(), stands }
+        let now = sim.now();
+        Town { sim, soc, projects: Projects::new(), stands, now }
     }
 
     impl Town {
@@ -158,7 +216,7 @@ mod tests {
             let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None };
             let analysis = Engine.analyze(line, &LanguageContext::everything());
             let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
-            let a = Ask { me, reg: Register::Plain, g: &g };
+            let a = Ask { me, now: self.now, reg: Register::Plain, g: &g };
             match r.utt.content.as_ref().and_then(|c| reply(&a, r.utt.act, c)) {
                 Some(p) => Engine.realize(&p, &LanguageContext::everything()).text,
                 None => "(not a question of this file)".to_string(),
@@ -246,19 +304,52 @@ mod tests {
         let p = &t.sim.world().people[0];
         // "What is your name?" is answered by `reply.rs`; a line the reader has no reading of is no question of this file.
         assert_eq!(t.ask(p.id, "What is your name?"), "(not a question of this file)");
-        assert!(!t.is_question("What are you doing?"));
-        assert!(!t.is_question("How long have you lived here?"));
-        // 5L3: the roles of these lines are read, and the concept each lacks is named; the answers wait for it.
-        for (line, lacks) in [
-            ("What are you doing?", "progressive"),
-            ("What do you like?", "like"),
-            ("Do you have a family?", "family"),
-            ("How long have you lived here?", "duration"),
-        ] {
-            let r = lingua::english::roles::assign(line).unwrap_or_else(|| panic!("no roles of {line}"));
-            let why = lingua::english::read::gap(&r, &LanguageContext::everything()).unwrap_or_else(|| panic!("no gap named for {line}"));
-            assert!(why.contains(lacks), "{line}: {why}");
+    }
+
+    /// What the reader reads of the four lines of 5L3b, and what is answered of each.
+    #[test]
+    fn the_four_questions_of_5l3b_are_read_and_answered() {
+        let t = town();
+        let p = &t.sim.world().people[0];
+        for line in ["What are you doing?", "What do you like?", "Do you like bread?", "Do you have a family?", "How long have you lived here?"] {
+            assert!(t.is_question(line), "{line}");
         }
+        // not modelled: refused, never invented
+        for line in ["What do you like?", "Do you like bread?", "Do you have a family?", "How long have you lived here?"] {
+            assert_eq!(t.ask(p.id, line), "I won't say.", "{line}");
+        }
+        // what are you doing: the routine's slot of this minute, away from the place or at it
+        let slot = p.slot_at((t.now.hour() * 60 + t.now.minute()) as u16);
+        let said = t.ask(p.id, "What are you doing?");
+        let place = t.sim.world().place(slot.place).name.clone();
+        println!("seed 1 {} at {:02}:{:02}, {:?} at {place}: {said}", p.name, t.now.hour(), t.now.minute(), slot.activity);
+        assert!(said.starts_with("I am ") && said.ends_with('.'), "{said}");
+    }
+
+    #[test]
+    fn what_are_you_doing_follows_the_routine() {
+        let mut world = genesis::generate(&Params { seed: 1, ..Params::default() });
+        let p = world.people[0].clone();
+        let work = world.place(p.work).clone();
+        let home = world.place(p.home).clone();
+        // pin the routine: work from 06:00 to 22:00 at the workplace, sleep after at home
+        let slot = |minute, activity, place| world::Slot { minute, activity, place };
+        world.people[0].routine = vec![slot(360, Activity::Work, work.id), slot(1320, Activity::Sleep, home.id)];
+        let mut t = town_of(world);
+        let stand = |place: Option<PlaceId>| Stand { who: p.id, place, tile: Pos::new(0, 0) };
+        let at = |t: &mut Town, hour: u64, place| {
+            t.now = GameTime(hour * GameTime::HOUR);
+            t.stands.retain(|s| s.who != p.id);
+            t.stands.push(stand(place));
+        };
+        at(&mut t, 9, Some(work.id));
+        assert_eq!(t.ask(p.id, "What are you doing?"), format!("I am working at {}.", work.name));
+        at(&mut t, 9, Some(home.id));
+        assert_eq!(t.ask(p.id, "What are you doing?"), "I am going to work.");
+        at(&mut t, 23, Some(home.id));
+        assert_eq!(t.ask(p.id, "What are you doing?"), format!("I am sleeping at {}.", home.name));
+        at(&mut t, 23, None);
+        assert_eq!(t.ask(p.id, "What are you doing?"), format!("I am going to {}.", home.name));
     }
 
     /// Two residents of seed 1 are asked about themselves: the lines are printed for the record.

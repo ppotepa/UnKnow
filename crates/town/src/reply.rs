@@ -647,8 +647,8 @@ fn respond_one(
         }
         // Organic: where a place or a person is, where to sleep or eat, what this place is called: from what the
         // listener knows (answers/place.rs); the other families of questions get their own arms beside it.
-        Act::AskWh(Wh::Where | Wh::What) if tr.organic && answers::place::asks(utt.act, c) => {
-            let ask = answers::place::Ask { me, now, reg, g };
+        Act::AskWh(Wh::Where | Wh::What) | Act::AskIf if tr.organic && answers::place::asks(utt.act, c) => {
+            let ask = answers::place::Ask { me, asker, now, reg, g };
             let mut said = answers::place::reply(&ask, utt.act, c?)?;
             said.register = direct(reg);
             Some((said, None, 3 + slow))
@@ -668,8 +668,8 @@ fn respond_one(
             Some((said, None, 3 + slow))
         }
         // Organic: the one asked, about themselves: trade, home, workplace, kin (answers/own.rs).
-        Act::AskWh(Wh::What | Wh::Where) | Act::AskIf if tr.organic && answers::own::asks(utt.act, c) => {
-            let ask = answers::own::Ask { me, reg, g };
+        Act::AskWh(Wh::What | Wh::Where | Wh::HowMuch) | Act::AskIf if tr.organic && answers::own::asks(utt.act, c) => {
+            let ask = answers::own::Ask { me, now, reg, g };
             let mut said = answers::own::reply(&ask, utt.act, c?)?;
             said.register = direct(reg);
             Some((said, None, 3 + slow))
