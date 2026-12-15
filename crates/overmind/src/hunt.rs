@@ -98,11 +98,6 @@ impl Blow {
 
 /// How a person takes a gift made to them or to their household: they like the
 /// giver more, the more so when it was given to them, and remember it.
-pub fn thanks(me: PersonId, giver: PersonId, gift: world::Frame, to_me: bool) -> Vec<Op> {
-    thanks_claim(me, giver, &crate::said::claim_of(&gift), to_me)
-}
-
-/// `thanks` for a gift held as a claim.
 pub fn thanks_claim(me: PersonId, giver: PersonId, gift: &know::claim::Claim, to_me: bool) -> Vec<Op> {
     use crate::op::Bond;
     let by = if to_me { 8 } else { 5 };
@@ -116,6 +111,7 @@ pub fn thanks_claim(me: PersonId, giver: PersonId, gift: &know::claim::Claim, to
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::doors::thanks;
 
     fn tally(beast: Beast, attack: u8, guard: u8) -> [u32; 3] {
         let mut out = [0; 3];
@@ -151,7 +147,7 @@ mod tests {
     fn thanks_claim_is_thanks() {
         use world::{Frame, Ref, Verb};
         let gift = Frame::new(Verb::Kill).agent(Ref::Person(PersonId(2)));
-        let c = crate::said::claim_of(&gift);
+        let c = crate::doors::claim_of(&gift);
         for to_me in [true, false] {
             assert_eq!(thanks(PersonId(1), PersonId(2), gift, to_me), thanks_claim(PersonId(1), PersonId(2), &c, to_me));
         }

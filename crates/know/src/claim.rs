@@ -323,6 +323,74 @@ impl Claim {
         self.view.hash_into(h);
     }
 
+    /// True when the claim is a deed (something done by a person to a thing or a person).
+    pub fn is_deed(&self) -> bool {
+        self.view.is_deed()
+    }
+
+    /// True when the claim is a person's feeling toward another.
+    pub fn is_feeling(&self) -> bool {
+        self.view.is_feeling()
+    }
+
+    /// The person who does it, when one is named.
+    pub fn doer(&self) -> Option<PersonId> {
+        self.view.doer()
+    }
+
+    /// The person it is done to, when one is named.
+    pub fn done_to(&self) -> Option<PersonId> {
+        self.view.done_to()
+    }
+
+    /// The person it is about: its doer.
+    pub fn subject(&self) -> Option<PersonId> {
+        self.view.subject()
+    }
+
+    /// True for a harmful deed.
+    pub fn wrong(&self) -> bool {
+        self.view.wrong()
+    }
+
+    /// How grave a deed is, 0 to 100.
+    pub fn gravity(&self) -> u8 {
+        self.view.gravity()
+    }
+
+    /// The day it happened, when one is named.
+    pub fn day(&self) -> Option<u32> {
+        self.view.day()
+    }
+
+    /// True when the place is a named place.
+    pub fn at_a_place(&self) -> bool {
+        matches!(self.view.place, Where::At(_))
+    }
+
+    /// True when both name one place, or both none.
+    pub fn same_place(&self, o: &Claim) -> bool {
+        self.view.place == o.view.place
+    }
+
+    /// True when this one, seen, shows the claimed kill `said` false.
+    pub fn belies(&self, said: &Claim) -> bool {
+        self.view.belies(&said.view)
+    }
+
+    /// True when it is a feeling of `who` (the question "how do I feel about X").
+    pub fn feeling_of(&self, who: PersonId) -> bool {
+        self.view.verb == Verb::Feel && self.view.doer() == Some(who)
+    }
+
+    /// False only when no rule of covering or clashing can hold between the two: both need the
+    /// same verb, except the rival incidents, and every rival rule needs two facts.
+    pub fn may_meet(&self, o: &Claim) -> bool {
+        let incident = |v: Verb| matches!(v, Verb::Fright | Verb::Quarrel | Verb::Steal | Verb::Ruin);
+        let (h, t) = (&self.view, &o.view);
+        h.verb == t.verb || (h.mode == Mode::Fact && t.mode == Mode::Fact && incident(h.verb) && incident(t.verb))
+    }
+
     /// True when the claim is stated as so (not denied, wanted, doubted or asked).
     pub fn is_fact(&self) -> bool {
         self.view.mode == Mode::Fact

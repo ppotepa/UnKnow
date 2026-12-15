@@ -4,10 +4,10 @@ use know::claim::Claim;
 use kernel::PersonId;
 use lingua::mcl::{Manner, Message, Node, Operation, Register};
 use lingua::mcl::Ent;
-use crate::spell::{token, COMPASS};
+use crate::spell::token;
 use talk::{Act, Tone};
 use world::items::Item;
-use world::{Frame, Mode, Names, Ref, Skill, Thing, When, Where};
+use world::{Names, Skill};
 
 /// One part of how a person stands toward another.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -133,98 +133,16 @@ fn tone_word(t: Tone) -> &'static str {
     }
 }
 
-fn spell_ref(r: Ref, n: &dyn Names) -> String {
-    match r {
-        Ref::Unknown => "unknown".into(),
-        Ref::Someone => "someone".into(),
-        Ref::SomeBeast => "some-beast".into(),
-        Ref::Unspecified => "unspecified".into(),
-        Ref::Kind(k) => format!("a-{}", token(&n.kind(k))),
-        Ref::Person(p) => token(&n.person(p)),
-        Ref::Beast(b) => token(&n.beast(b)),
-        Ref::Town => "town".into(),
-    }
-}
-
-fn spell_thing(t: Thing, n: &dyn Names) -> String {
-    match t {
-        Thing::None => "none".into(),
-        Thing::Item(i) => token(&n.item(i)),
-        Thing::Coins(c) => format!("{c}-coins"),
-        Thing::Fields => "fields".into(),
-        Thing::Stores => "stores".into(),
-        Thing::Help => "help".into(),
-        Thing::Work => "work".into(),
-        Thing::Feeling(f) => token(&n.feeling(f)),
-    }
-}
-
-fn spell_where(w: Where, n: &dyn Names) -> String {
-    match w {
-        Where::Unknown => "unknown".into(),
-        Where::Outside => "outside".into(),
-        Where::InTown => "intown".into(),
-        Where::Wild(d) => format!("wild-{}", COMPASS[usize::from(d % 8)]),
-        Where::Near(p) => format!("near({})", token(&n.place(p))),
-        Where::At(p) => format!("at({})", token(&n.place(p))),
-    }
-}
-
-fn spell_when(t: When) -> String {
-    match t {
-        When::Unknown => "unknown".into(),
-        When::LongAgo => "longago".into(),
-        When::Lately => "lately".into(),
-        When::About(d) => format!("about(d{d})"),
-        When::Day(d) => format!("d{d}"),
-    }
-}
-
-/// A frame in the project's context language, with names in place of ids:
-/// `kill(agent:you patient:boar place:at(p4) time:d60)`. Roles that say
-/// nothing are left out; a mode other than fact wraps the frame, as in
-/// `not(...)`, `maybe(...)`, `wants(edda kill(...))`, `ask(agent attack(...))`.
-pub fn spell_frame(f: &Frame, n: &dyn Names) -> String {
-    spell_view(f, n)
-}
-
 /// A claim spelled with names, read from its message: the text `spell_frame` gives its frame
-/// (equal over the whole set of `tests/spell_diff.rs`).
+/// (equal over the whole set of `tests/spell_diff.rs`), as
+/// `kill(agent:you patient:boar place:at(p4) time:d60)`.
 pub fn spell_claim(c: &Claim, n: &dyn Names) -> String {
     if c.exact() {
         crate::spell::spell_message(c.message(), n)
     } else {
         // A question that names the role it asks and also fills it: the message cannot hold the
         // value, the view does; this goes with the view at 4L1h.
-        spell_view(c.view(), n)
-    }
-}
-
-fn spell_view(f: &Frame, n: &dyn Names) -> String {
-    let mut args: Vec<String> = Vec::new();
-    if f.agent != Ref::Unknown {
-        args.push(format!("agent:{}", spell_ref(f.agent, n)));
-    }
-    if f.patient != Ref::Unknown {
-        args.push(format!("patient:{}", spell_ref(f.patient, n)));
-    }
-    if f.thing != Thing::None {
-        args.push(format!("thing:{}", spell_thing(f.thing, n)));
-    }
-    if f.place != Where::Unknown {
-        args.push(format!("place:{}", spell_where(f.place, n)));
-    }
-    if f.time != When::Unknown {
-        args.push(format!("time:{}", spell_when(f.time)));
-    }
-    let body = format!("{}({})", f.verb.name(), args.join(" "));
-    match f.mode {
-        Mode::Fact => body,
-        Mode::Not => format!("not({body})"),
-        Mode::Maybe => format!("maybe({body})"),
-        Mode::Wants(r) => format!("wants({} {body})", spell_ref(r, n)),
-        Mode::Asks(role) => format!("ask({} {body})", role.name()),
-        Mode::AsksIf => format!("askif({body})"),
+        crate::doors::spell_view(c.view(), n)
     }
 }
 
@@ -425,7 +343,7 @@ impl Op {
 #[cfg(test)]
 mod say_twin_tests {
     use super::*;
-    use world::Verb;
+    use world::{Frame, Mode, Verb};
 
     const TONES: [Tone; 4] = [Tone::Plain, Tone::Warm, Tone::Firm, Tone::Sly];
 

@@ -5,11 +5,11 @@
 use lingua::mcl::frame_conv::to_frame;
 use lingua::mcl::Message;
 use kernel::{chance, draw_below, stream, GameTime, PersonId, PlaceId, Unit};
-use crate::said::{claim_from, claim_of};
+use crate::said::claim_from;
 use know::{Held, Minds};
 use world::items::Item;
 use world::social::{deed_message, owes_message};
-use world::{About, Deed, Evidence, Pos, Ref, Temperament, Thing, Verb};
+use world::{Deed, Evidence, Pos, Ref, Temperament, Thing, Verb};
 
 /// Where a person lives and works: what makes people kin or workmates.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -97,11 +97,11 @@ fn feelings(roots: &[Roots], minds: &mut Minds, seed: u64) {
 /// who knows tells one of their own; the one done to now feels it.
 fn spread(deed: &Deed, roots: &[Roots], minds: &mut Minds, seed: u64, k: u64, now: GameTime) {
     let n = roots.len() as u32;
-    let claim = claim_of(&deed.claim());
+    let claim = crate::doors::claim_of(&deed.claim());
     let then = GameTime(deed.day() as u64 * GameTime::DAY + 12 * GameTime::HOUR).min(now);
     let own = Held { claim: claim.clone(), confidence: Unit::ONE, evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: then, worn: 0 };
-    let who = claim.view().doer().unwrap_or(PersonId(0));
-    let to = claim.view().done_to().unwrap_or(who);
+    let who = claim.doer().unwrap_or(PersonId(0));
+    let to = claim.done_to().unwrap_or(who);
     minds.learn_held(who, own.clone());
     minds.learn_held(to, own.clone());
     let mut knowers = vec![to];
@@ -118,7 +118,7 @@ fn spread(deed: &Deed, roots: &[Roots], minds: &mut Minds, seed: u64, k: u64, no
             minds.tell_held(p, PersonId(q as u32), &claim, now);
         }
     }
-    let (liking, trust) = if claim.view().wrong() { (-20, -25) } else { (20, 20) };
+    let (liking, trust) = if claim.wrong() { (-20, -25) } else { (20, 20) };
     minds.adjust(to, who, 10, liking, trust);
 }
 

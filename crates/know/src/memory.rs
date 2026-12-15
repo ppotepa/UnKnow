@@ -123,7 +123,7 @@ pub(crate) fn uncontested(old: &Claim, correction: &Claim) -> Option<Claim> {
 }
 
 impl Minds {
-    pub(crate) fn fits_claims(&self, held: &Claim, f: &Claim) -> bool {
+    pub fn fits_claims(&self, held: &Claim, f: &Claim) -> bool {
         held.covers(f) && self.kinds_agree(held, f)
     }
 
