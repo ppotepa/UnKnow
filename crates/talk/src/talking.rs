@@ -1,5 +1,6 @@
 //! One conversation between two people: what was asked and pushed, and whether it can go on
 //! (3S3a: moved out of `lib.rs` without a change of body).
+use know::claim::Claim;
 use world::Frame;
 use crate::{Act, Move, Outcome};
 
@@ -10,8 +11,8 @@ pub struct Talk {
     unchanged: u8,
     left: bool,
     recent: [Option<Outcome>; 2],
-    asked: Vec<(Act, Option<Frame>)>,
-    topics: Vec<Option<Frame>>,
+    asked: Vec<(Act, Option<Claim>)>,
+    topics: Vec<Option<Claim>>,
 }
 
 impl Talk {
@@ -24,18 +25,18 @@ impl Talk {
         h.u32(self.asked.len() as u32);
         for (act, topic) in &self.asked {
             h.u8(*act as u8).u8(topic.is_some() as u8);
-            if let Some(f) = topic { f.hash_into(h); }
+            if let Some(c) = topic { c.hash_into(h); }
         }
         h.u32(self.topics.len() as u32);
         for topic in &self.topics {
             h.u8(topic.is_some() as u8);
-            if let Some(f) = topic { f.hash_into(h); }
+            if let Some(c) = topic { c.hash_into(h); }
         }
     }
 
     /// False for a move the rules forbid: the same Ask or Request with the same topic a second time, or any move once the talk is over.
     pub fn admits(&self, mv: &Move) -> bool {
-        let repeat = matches!(mv.act, Act::Ask | Act::Request) && self.asked.contains(&(mv.act, mv.topic));
+        let repeat = matches!(mv.act, Act::Ask | Act::Request) && self.asked.iter().any(|(a, t)| *a == mv.act && t.as_ref().map(Claim::view) == mv.topic.as_ref());
         !self.over() && !repeat
     }
 
@@ -45,17 +46,23 @@ impl Talk {
         self.unchanged = if changed { 0 } else { self.unchanged + 1 };
         self.left |= matches!(mv.act, Act::TakeLeave | Act::Dismiss);
         self.recent = [self.recent[1], Some(outcome)];
-        self.topics.push(mv.topic);
+        let topic = mv.topic.as_ref().map(Claim::from_frame);
         if matches!(mv.act, Act::Ask | Act::Request) {
-            self.asked.push((mv.act, mv.topic));
+            self.asked.push((mv.act, topic.clone()));
         }
+        self.topics.push(topic);
     }
 
     pub fn exchanges(&self) -> u8 { self.exchanges }
 
     /// How often this topic was pushed so far, for `Standing::pushed`.
     pub fn pushed(&self, topic: Option<Frame>) -> u8 {
-        self.topics.iter().filter(|t| **t == topic).count() as u8
+        self.topics.iter().filter(|t| t.as_ref().map(Claim::view) == topic.as_ref()).count() as u8
+    }
+
+    /// `pushed`, on a claim.
+    pub fn pushed_claim(&self, topic: Option<&Claim>) -> u8 {
+        self.topics.iter().filter(|t| t.as_ref().map(Claim::view) == topic.map(Claim::view)).count() as u8
     }
 
     /// True when the last two exchanges ended Holds or Hardens: the wall the player must be shown.
