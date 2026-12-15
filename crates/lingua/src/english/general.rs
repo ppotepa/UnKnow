@@ -235,6 +235,19 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "perception verb",
+        cat: Cat::Verb,
+        concept: "See",
+        reading: Some(EConcept::See),
+        plain: &[
+            "glance", "gaze", "stare", "peer", "peek", "glimpse", "spot", "sight",
+            "view", "witness", "eye", "survey", "scan", "ogle", "squint", "leer",
+            "discern", "distinguish", "descry", "spy", "espy", "observe",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
