@@ -924,6 +924,19 @@ fn usable(stock: &Stock<'_>, lot: Lot) -> Result<(), Reason> {
     }
 }
 
+/// Whether two people in one room, two tiles apart in a straight line, have a counter
+/// between them: a hand can pass over a counter, as speech does (fault W6). A wall or open
+/// floor between does not count. Only the room's plan is read, and only when the line is straight.
+fn across_counter(world: &World, place: PlaceId, a: Pos, b: Pos) -> bool {
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    let straight = (dx == 0 && dy.abs() == 2) || (dy == 0 && dx.abs() == 2);
+    if !straight || world.places.get(place.index()).is_none() {
+        return false;
+    }
+    let mid = Pos::new(a.x + dx / 2, a.y + dy / 2);
+    crate::rooms::lay(world, place).furniture.iter().any(|&(f, p)| p == mid && f == crate::rooms::Furn::Counter)
+}
+
 /// Whether the operation may run, and if not, why. Pure: it reads `world` and
 /// `stock` and changes nothing. `others` are the other people standing about.
 pub fn check(world: &World, stock: &Stock<'_>, who: Stand, others: &[Stand], op: &Operation) -> Result<(), Reason> {
@@ -935,9 +948,9 @@ pub fn check(world: &World, stock: &Stock<'_>, who: Stand, others: &[Stand], op:
         }
         Operation::Give(lot, to) => {
             grip(stock, &who, lot, false)?;
-            let taker = others
-                .iter()
-                .any(|o| o.who == to && o.who != who.who && o.place == who.place && near(o.tile, who.tile, REACH));
+            let taker = others.iter().any(|o| {
+                o.who == to && o.who != who.who && o.place == who.place && (near(o.tile, who.tile, REACH) || who.place.is_some_and(|pl| across_counter(world, pl, who.tile, o.tile)))
+            });
             if taker {
                 Ok(())
             } else {
@@ -1185,6 +1198,22 @@ mod tests {
         assert_eq!(check(&w, &stock, me, &[stand(2, None, 4, 4)], &give), Ok(()));
         let two = Operation::Give(Lot::Count(Item::Bread, 3), PersonId(2));
         assert_eq!(check(&w, &stock, me, &[stand(2, None, 4, 4)], &two), Err(Reason::TooFew));
+    }
+
+    #[test]
+    fn check_allows_a_give_across_a_counter() {
+        let w = town();
+        let things = Things::new();
+        let h = holds(1, Item::Bread, 2);
+        let stock = Stock { things: &things, holds: &h };
+        let give = Operation::Give(Lot::Count(Item::Bread, 1), PersonId(2));
+        // The inn's counter is the row y = 2: the keeper stands behind it at (2, 1), the player in front at (2, 3).
+        assert_eq!(check(&w, &stock, stand(1, Some(1), 2, 3), &[stand(2, Some(1), 2, 1)], &give), Ok(()));
+        // A wall between them, or open floor, still refuses: the tile between is no counter.
+        assert_eq!(check(&w, &stock, stand(1, Some(1), 2, 1), &[stand(2, Some(1), 2, -1)], &give), Err(Reason::NoTaker));
+        assert_eq!(check(&w, &stock, stand(1, Some(1), 6, 3), &[stand(2, Some(1), 8, 3)], &give), Err(Reason::NoTaker));
+        // Two tiles apart but not in a straight line: no counter can be between them.
+        assert_eq!(check(&w, &stock, stand(1, Some(1), 2, 3), &[stand(2, Some(1), 4, 1)], &give), Err(Reason::NoTaker));
     }
 
     #[test]
