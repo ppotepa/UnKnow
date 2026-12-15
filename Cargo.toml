@@ -19,3 +19,9 @@ strip = true
 [profile.bulk]
 inherits = "release"
 opt-level = 3
+
+# Tests run the simulation for days: at opt-level 1 the town and headless tests run about five
+# times faster (36 s to 7 s) for 20 s more of a cold build, with the same results (measured
+# 2026-12-15). Overflow checks and debug assertions stay on.
+[profile.test]
+opt-level = 1
