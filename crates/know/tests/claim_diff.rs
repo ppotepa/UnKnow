@@ -164,7 +164,7 @@ fn fold(name: &str, items: impl IntoIterator<Item = String>) -> String {
     let mut n = 0usize;
     for s in items {
         h.bytes(s.as_bytes());
-        h.bytes(&[b'\n']);
+        h.bytes(b"\n");
         n += 1;
     }
     format!("{name} {n} {:016x}", h.finish())

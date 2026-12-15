@@ -87,7 +87,7 @@ mod tests {
         let mut sp = Hash64::new();
         for c in &set {
             sp.bytes(c.spell_view().as_bytes());
-            sp.bytes(&[b'\n']);
+            sp.bytes(b"\n");
         }
         let (mut yes, mut rival, mut pairs) = (0usize, 0usize, 0usize);
         let mut hc = Hash64::new();
