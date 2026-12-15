@@ -155,11 +155,7 @@ impl UnknownCount {
 
 /// `part * 1000 / whole` in whole numbers, 0 when `whole` is 0.
 pub fn per_mille(part: usize, whole: usize) -> usize {
-    if whole == 0 {
-        0
-    } else {
-        part * 1000 / whole
-    }
+    (part * 1000).checked_div(whole).unwrap_or(0)
 }
 
 /// Counts the unknown tokens of `lines` (id, text) as the reader analyses each line.
