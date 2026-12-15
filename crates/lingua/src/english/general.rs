@@ -1322,6 +1322,20 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "tree noun",
+        cat: Cat::Noun,
+        concept: "Tree",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "oak", "elm", "birch", "pine", "willow", "beech", "maple", "poplar",
+            "cedar", "holly", "yew", "hazel", "alder", "rowan", "aspen", "larch",
+            "spruce", "fir", "sycamore", "cypress", "juniper", "hawthorn", "sapling", "stump",
+            "branch", "bough", "twig", "root",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
