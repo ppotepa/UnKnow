@@ -1,12 +1,14 @@
 //! One layered generator for everything that is drawn, a first form for study.
 //!
-//! The tree of kinds: `ground` (grass, water, soil, field, road), `plants` (tree, bush, flower),
-//! `buildings` (wall, roof, door, window, fence), `people` (figure and portrait, built from one
-//! description in the layers of `people::layers`: skin, face, hair, clothing, armour, headwear,
-//! accessory, held item), `beasts`,
-//! `things` and `effects`. Every leaf takes a description, a seed and a native size and returns a
-//! `Cell` of palette indexes. Detail follows the size by rules (see `cell::tier` and the pixel
-//! measures used in the leaves): larger sizes get more features, never an enlarged small picture.
+//! The hierarchy has ten categories, each a set of leaves (see `Category`): `ground` (terrain),
+//! `plants` (vegetation), `buildings` (architecture: wall, roof, door, window, fence), `people`
+//! (characters, built from one description in the layers of `people::layers`: skin, face, hair,
+//! clothing, armour, headwear, accessory, held item), `beasts` (creatures), `things` (items),
+//! `effects` (flame and sparkle), `lighting` (lamp, torch, window glow, fire), `particles` (smoke,
+//! sparks, dust, falling leaves, rain) and `interface` (frame, button, icon). Every leaf takes a
+//! description, a seed and a native size and returns a `Cell` of palette indexes. The shared style
+//! is in `style`. Detail follows the size by rules (see `cell::tier` and the pixel measures used in
+//! the leaves): larger sizes get more features, never an enlarged small picture.
 //! Nothing here uses floating point or image files; all colours are indexes of `present::palette`.
 #![forbid(unsafe_code)]
 
@@ -15,11 +17,15 @@ pub mod buildings;
 pub mod cell;
 pub mod effects;
 pub mod ground;
+pub mod interface;
+pub mod lighting;
+pub mod particles;
 pub mod people;
 pub mod plants;
 pub mod png;
 pub mod scene;
 pub mod sheet;
+pub mod style;
 pub mod things;
 
 pub use cell::{Cell, CLEAR};
@@ -30,11 +36,26 @@ pub enum Leaf {
     Ground(ground::Ground),
     Plant(plants::Plant),
     Building(buildings::Part),
-    Figure(people::Person, people::Facing, u8),
-    Portrait(people::Person),
+    /// A person made from the seed, at a facing and a walk step.
+    Figure(people::Facing, u8),
+    /// The portrait of the person made from the seed.
+    Portrait,
     Beast(beasts::Beast, u8),
     Thing(things::Thing),
     Effect(effects::Effect, u8),
+    Light(lighting::Light, u8),
+    Particle(particles::Particle, u8),
+    Piece(interface::Piece),
+}
+
+impl Leaf {
+    /// How many frames the leaf has: four for a walk or a loop, one for a still picture.
+    pub fn frames(self) -> u8 {
+        match self {
+            Leaf::Figure(..) | Leaf::Beast(..) | Leaf::Effect(..) | Leaf::Light(..) | Leaf::Particle(..) => 4,
+            _ => 1,
+        }
+    }
 }
 
 /// Draws a leaf at a native tile size.
@@ -43,27 +64,83 @@ pub fn draw(leaf: Leaf, seed: u64, size: i32) -> Cell {
         Leaf::Ground(g) => ground::draw(g, seed, size),
         Leaf::Plant(k) => plants::draw(k, seed, size),
         Leaf::Building(k) => buildings::draw(k, seed, size),
-        Leaf::Figure(who, facing, step) => people::figure(&who, facing, step, seed, size),
-        Leaf::Portrait(who) => people::portrait(&who, seed, size * 2),
+        Leaf::Figure(facing, step) => people::figure(&people::Person::from_seed(seed), facing, step, seed, size),
+        Leaf::Portrait => people::portrait(&people::Person::from_seed(seed), seed, size * 2),
         Leaf::Beast(k, step) => beasts::draw(k, seed, step, size),
         Leaf::Thing(k) => things::draw(k, seed, size),
-        Leaf::Effect(k, step) => effects::draw(k, step, size),
+        Leaf::Effect(k, step) => effects::draw(k, step, seed, size),
+        Leaf::Light(k, step) => lighting::draw(k, step, seed, size),
+        Leaf::Particle(k, step) => particles::draw(k, step, seed, size),
+        Leaf::Piece(k) => interface::draw(k, seed, size),
     }
 }
 
-/// Every leaf kind once (people from a fixed seed), for tests and sheets.
+/// The categories of the hierarchy, named as the brief names them.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Category {
+    Terrain,
+    Vegetation,
+    Architecture,
+    Characters,
+    Creatures,
+    Items,
+    Effects,
+    Lighting,
+    Particles,
+    Interface,
+}
+
+/// Every category, in the order of the sheets.
+pub const CATEGORIES: [Category; 10] = [
+    Category::Terrain,
+    Category::Vegetation,
+    Category::Architecture,
+    Category::Characters,
+    Category::Creatures,
+    Category::Items,
+    Category::Effects,
+    Category::Lighting,
+    Category::Particles,
+    Category::Interface,
+];
+
+impl Category {
+    /// The name of the category and of its sheet file.
+    pub fn name(self) -> &'static str {
+        match self {
+            Category::Terrain => "terrain",
+            Category::Vegetation => "vegetation",
+            Category::Architecture => "architecture",
+            Category::Characters => "characters",
+            Category::Creatures => "creatures",
+            Category::Items => "items",
+            Category::Effects => "effects",
+            Category::Lighting => "lighting",
+            Category::Particles => "particles",
+            Category::Interface => "interface",
+        }
+    }
+
+    /// Every leaf of the category: each kind once, at a walk or loop step of 1 for animated kinds.
+    pub fn leaves(self) -> Vec<Leaf> {
+        match self {
+            Category::Terrain => ground::ALL.iter().map(|&k| Leaf::Ground(k)).collect(),
+            Category::Vegetation => plants::ALL.iter().map(|&k| Leaf::Plant(k)).collect(),
+            Category::Architecture => buildings::ALL.iter().map(|&k| Leaf::Building(k)).collect(),
+            Category::Characters => people::FACINGS.iter().map(|&f| Leaf::Figure(f, 1)).chain([Leaf::Portrait]).collect(),
+            Category::Creatures => beasts::ALL.iter().map(|&k| Leaf::Beast(k, 1)).collect(),
+            Category::Items => things::ALL.iter().map(|&k| Leaf::Thing(k)).collect(),
+            Category::Effects => effects::ALL.iter().map(|&k| Leaf::Effect(k, 1)).collect(),
+            Category::Lighting => lighting::ALL.iter().map(|&k| Leaf::Light(k, 1)).collect(),
+            Category::Particles => particles::ALL.iter().map(|&k| Leaf::Particle(k, 1)).collect(),
+            Category::Interface => interface::ALL.iter().map(|&k| Leaf::Piece(k)).collect(),
+        }
+    }
+}
+
+/// Every leaf of every category, once.
 pub fn all_leaves() -> Vec<Leaf> {
-    let who = people::Person::from_seed(7);
-    let mut v: Vec<Leaf> = Vec::new();
-    v.extend(ground::ALL.iter().map(|&g| Leaf::Ground(g)));
-    v.extend(plants::ALL.iter().map(|&g| Leaf::Plant(g)));
-    v.extend(buildings::ALL.iter().map(|&g| Leaf::Building(g)));
-    v.extend(people::FACINGS.iter().map(|&f| Leaf::Figure(who, f, 1)));
-    v.push(Leaf::Portrait(who));
-    v.extend(beasts::ALL.iter().map(|&g| Leaf::Beast(g, 1)));
-    v.extend(things::ALL.iter().map(|&g| Leaf::Thing(g)));
-    v.extend(effects::ALL.iter().map(|&g| Leaf::Effect(g, 1)));
-    v
+    CATEGORIES.iter().flat_map(|c| c.leaves()).collect()
 }
 
 #[cfg(test)]

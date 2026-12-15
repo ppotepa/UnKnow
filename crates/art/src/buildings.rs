@@ -24,7 +24,7 @@ pub fn draw(part: Part, seed: u64, size: i32) -> Cell {
         Part::Roof => roof(seed, size),
         Part::Door => door(seed, size),
         Part::Window { lit } => window(seed, size, lit),
-        Part::Fence { north, east, south, west } => fence(size, [north, east, south, west]),
+        Part::Fence { north, east, south, west } => fence(seed, size, [north, east, south, west]),
     }
 }
 
@@ -66,8 +66,10 @@ fn roof(seed: u64, s: i32) -> Cell {
     let (mut c, mut d, t) = (Cell::filled(s, s, p::ROOF), Dice::new(seed, 21), tier(s));
     let rh = 3 + s / 8;
     let sw = rh + 1;
+    // The seams of the shingles start at a seeded phase, so every roof is laid a little differently.
+    let phase = d.below(sw as u32);
     for (row, y) in (0..s).step_by(rh as usize).enumerate() {
-        let shift = if row % 2 == 0 { 0 } else { sw / 2 };
+        let shift = phase + if row % 2 == 0 { 0 } else { sw / 2 };
         if t >= 3 {
             for x in (-shift..s).step_by(sw as usize) {
                 if d.chance(1, 4) {
@@ -167,8 +169,10 @@ fn window(seed: u64, s: i32, lit: bool) -> Cell {
 }
 
 /// A fence: a post in the middle with two rails towards every marked side.
-fn fence(s: i32, sides: [bool; 4]) -> Cell {
+fn fence(seed: u64, s: i32, sides: [bool; 4]) -> Cell {
     let (mut c, t) = (Cell::new(s, s), tier(s));
+    // The post's cap sits at one of three seeded heights.
+    let cap = 20 + 2 * Dice::new(seed, 22).below(3);
     let mut pen = Pen::new(&mut c, 64, 64);
     let [n, e, so, w] = sides;
     let rail = if t >= 1 { 3 } else { 4 };
@@ -186,10 +190,10 @@ fn fence(s: i32, sides: [bool; 4]) -> Cell {
             pen.rect(34, y0, 35, y1, p::TRUNK);
         }
     }
-    pen.rect(28, 22, 36, 56, p::FENCE);
-    pen.rect(34, 22, 36, 56, p::TRUNK);
+    pen.rect(28, cap + 2, 36, 56, p::FENCE);
+    pen.rect(34, cap + 2, 36, 56, p::TRUNK);
     if t >= 1 {
-        pen.rect(28, 20, 36, 24, p::WALL_ALT);
+        pen.rect(28, cap, 36, cap + 4, p::WALL_ALT);
     }
     if t >= 3 {
         pen.dot(31, 36, p::INK);
