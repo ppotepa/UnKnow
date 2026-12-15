@@ -477,7 +477,7 @@ pub fn known_pred(name: &str) -> bool {
 pub const FLOOR: usize = 149;
 
 /// The name of an act as `Debug` prints it, with or without the question word.
-fn act_matches(want: &str, got: Act) -> bool {
+pub fn act_matches(want: &str, got: Act) -> bool {
     let got = format!("{got:?}");
     if want.contains('(') {
         want == got

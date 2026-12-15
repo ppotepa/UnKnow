@@ -319,6 +319,16 @@ pub fn base(text: &str, cx: &LanguageContext) -> Analysis {
 /// unknown words that a construction reads without (packet 5L4), the reading of the construction
 /// ([`super::constructions::read`]).
 pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
+    // A follow-up that points back (packet 5L5) is read against the records first, then the rest.
+    if let Some(a) = super::reference::resolve(text, cx) {
+        return a;
+    }
+    let mut a = analyze_lines(text, cx);
+    super::reference::fill(&mut a, cx);
+    a
+}
+
+fn analyze_lines(text: &str, cx: &LanguageContext) -> Analysis {
     let a = base(text, cx);
     if !a.readings.is_empty() && a.unknown.is_empty() && a.unsupported.is_none() {
         return a;

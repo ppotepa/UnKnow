@@ -55,6 +55,7 @@ pub mod noungroup;
 pub mod order;
 pub mod plan;
 pub mod read;
+pub mod reference;
 pub mod roles;
 mod topics;
 #[cfg(test)]
@@ -429,6 +430,8 @@ pub struct LanguageContext {
     /// Most recent last.
     pub referents: Vec<Referent>,
     pub last: Option<Utterance>,
+    /// What was mentioned in the conversation, newest first (packet 5L5, [`reference`]).
+    pub mentions: Vec<reference::Mention>,
     pub speaker_name: Option<String>,
     pub addressee_name: Option<String>,
     /// The time of day, when it should colour greetings and farewells.
@@ -443,6 +446,7 @@ impl LanguageContext {
             says: Concept::ALL.to_vec(),
             referents: Vec::new(),
             last: None,
+            mentions: Vec::new(),
             speaker_name: None,
             addressee_name: None,
             daypart: None,
@@ -704,3 +708,6 @@ mod tests_lex;
 #[cfg(test)] mod compose_tests;
 #[cfg(test)] mod manner_tests;
 #[cfg(test)] mod composer_tests;
+
+#[cfg(test)]
+mod reference_tests;
