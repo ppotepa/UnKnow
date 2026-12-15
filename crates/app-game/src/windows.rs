@@ -423,11 +423,10 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     };
     let mut c = Canvas::new(frame);
     for (r, who) in portraits {
-        let person = g.sim.world().person(who);
-        let f = crate::view::figure(person.look, sim::Facing::Down, crate::view::face(g.sim.tension(who).expression()), 0);
         c.fill(r.x, r.y, r.w, r.h, pal::GRASS);
         c.outline(r.x, r.y, r.w, r.h, pal::INK);
-        present::sprite::person(&mut c, r.x + r.w / 2, r.y + r.h - 2, 1, &f);
+        let d = crate::figures::Dress { who: crate::figures::of(g, who), seed: crate::figures::seed_of(who), facing: art::people::Facing::Down, step: 0 };
+        crate::figures::draw(&mut c.part(r.x, r.y, r.w, r.h), r.w / 2, r.h - 2, (r.h * 2 / 3).max(16), &d);
     }
 }
 

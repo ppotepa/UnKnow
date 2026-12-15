@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 /// Smallest and largest native size accepted by `draw` (and by the studio's `--lod`).
-pub const LOD_RANGE: std::ops::RangeInclusive<i32> = 8..=256;
+pub const LOD_RANGE: std::ops::RangeInclusive<i32> = 6..=256;
 
 /// The identity of one asset. Keys are totally ordered: by category, then kind, seed, level of
 /// detail and parameters (by name, then value).
@@ -108,6 +108,43 @@ pub fn draw(key: &Key) -> Result<Cell, String> {
     };
     let who = person(key.seed, &key.params);
     Ok(draw_tile(at(leaf, facing, step), &who, key.seed, key.lod))
+}
+
+/// The key of a person's figure (`kind` "figure", with a facing and a frame) or portrait (`kind`
+/// "portrait"): every value of the person is a parameter, so `person(key.seed, &key.params)` is the
+/// person again. The game draws its people through the cache with these keys.
+pub fn person_key(kind: &str, seed: u64, lod: i32, facing: Facing, step: u8, who: &Person) -> Key {
+    let mut key = Key::new(Category::Characters, kind, seed, lod);
+    if kind == "figure" {
+        let f = match facing {
+            Facing::Down => "down",
+            Facing::Up => "up",
+            Facing::Left => "left",
+            Facing::Right => "right",
+        };
+        key = key.with("facing", f).with("step", &step.to_string());
+    }
+    let build = ["slight", "average", "stocky"][who.build as usize];
+    let age = ["child", "adult", "old"][who.age as usize];
+    let hair_style = ["bald", "short", "long", "tied", "curly"][who.hair_style as usize];
+    let clothing = ["tunic", "coat", "dress", "robe"][who.clothing as usize];
+    let held = ["nothing", "axe", "spear", "knife", "bow", "basket"][who.held as usize];
+    let head = ["bare", "hat", "helmet", "hood"][who.head as usize];
+    let body = ["nothing", "jerkin", "mail"][who.body as usize];
+    let accessory = ["nothing", "pouch", "scarf"][who.accessory as usize];
+    key.with("build", build)
+        .with("age", age)
+        .with("skin", &who.skin.to_string())
+        .with("hair_style", hair_style)
+        .with("hair", &who.hair.to_string())
+        .with("beard", if who.beard { "yes" } else { "no" })
+        .with("clothing", clothing)
+        .with("cloth", &who.cloth.to_string())
+        .with("held", held)
+        .with("head", head)
+        .with("head_color", &who.head_color.to_string())
+        .with("body", body)
+        .with("accessory", accessory)
 }
 
 /// A parameter of a kind and the values it accepts.
@@ -277,6 +314,19 @@ mod tests {
         let (usual, background, _) = look(cat);
         let (w, h, rgb) = picture(cell, &PALETTES[usual], background, 2);
         png::encode_rgb(w, h, &rgb)
+    }
+
+    #[test]
+    fn a_person_is_its_key_and_the_key_is_the_person() {
+        for seed in 0..200u64 {
+            let who = Person::from_seed(seed);
+            for (kind, facing) in [("figure", Facing::Left), ("portrait", Facing::Down)] {
+                let key = person_key(kind, seed, 24, facing, 3, &who);
+                assert_eq!(person(seed, &key.params), who, "seed {seed} {kind}");
+                let plain = if kind == "figure" { Key::new(Category::Characters, kind, seed, 24).with("facing", "left").with("step", "3") } else { Key::new(Category::Characters, kind, seed, 24) };
+                assert_eq!(draw(&key).unwrap(), draw(&plain).unwrap(), "seed {seed} {kind}: the full key draws the seed's person");
+            }
+        }
     }
 
     #[test]

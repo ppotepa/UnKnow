@@ -354,8 +354,7 @@ pub(crate) fn model(g: &Game) -> Chat {
             }
         }
         if let Some(who) = shown.who.filter(|&w| c.portrait(w).is_none()) {
-            let (look, expression) = if who == g.player.0 { (g.look, g.player_tension.expression()) } else { (g.sim.world().person(PersonId(who)).look, g.sim.tension(PersonId(who)).expression()) };
-            c.set_portrait(who, super::focus::chip(look, crate::view::face(expression)));
+            c.set_portrait(who, crate::figures::chip(&crate::figures::of(g, PersonId(who)), crate::figures::seed_of(PersonId(who))));
         }
         if repeats > 1 {
             shown.text = format!("{} x{repeats}", shown.text);

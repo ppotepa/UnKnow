@@ -22,6 +22,11 @@ pub(super) struct Shape {
 
 const FOOT: i32 = 90;
 
+/// The pixel row of the feet in a cell `h` pixels high.
+pub(super) fn foot_row(h: i32) -> i32 {
+    (FOOT * h).div_euclid(GRID.1)
+}
+
 /// The pen grid of a figure, in units.
 const GRID: (i32, i32) = (64, 96);
 

@@ -4,14 +4,7 @@
 
 use crate::game::{Game, Offer, Target};
 use pane::model::{Focus, Portrait};
-use present::palette as pal;
-use world::items::Item;
 use world::PlaceKind;
-
-/// The width and height of the small picture on the card.
-const FACE: (i32, i32) = (42, 60);
-/// Pixels of the figure per unit of the sprite.
-const UNIT: i32 = 2;
 
 /// What is in the ring: the person in a talk shown in the side, the target of an open list
 /// of offers, else the nearest target.
@@ -168,108 +161,18 @@ fn yourself(g: &Game) -> Focus {
         let (day, span) = (w.clock.day(g.sim.now()), w.clock.span.days());
         lines.push(format!("Day {day} of {span}. The bell rings at {:02}:{:02}.", w.clock.bell.hour(), w.clock.bell.minute()));
     }
-    let figure = crate::view::figure(g.look, sim::Facing::Down, crate::view::face(g.player_tension.expression()), 0);
-    let held = g.soc.goods[g.player.index()];
     Focus {
         title: "You".to_string(),
         lines,
         offers: Vec::new(),
-        portrait: Some(picture(&figure, g.look.build, held.worn, held.wielded)),
+        portrait: Some(crate::figures::card(&crate::figures::of(g, g.player), crate::figures::seed_of(g.player))),
     }
 }
 
 /// The picture of a person in the ring, as the street shows them; none for anything else.
 fn portrait(g: &Game, t: Target) -> Option<Portrait> {
     let Target::Person(who) = t else { return None };
-    let look = g.sim.world().person(who).look;
-    let face = crate::view::face(g.sim.tension(who).expression());
-    Some(picture(&crate::view::figure(look, sim::Facing::Down, face, 0), look.build, None, None))
-}
-
-/// The head and shoulders of a person cut from the same figure as the card's portrait, at
-/// half the size: 10 by 10 pixels, with the background left clear. The chat's margin has it
-/// beside a speaker's lines.
-pub(crate) fn chip(look: world::Look, face: present::sprite::Face) -> Portrait {
-    const CLEAR: u8 = 255;
-    let (w, h) = FACE;
-    let mut scratch = platform::Frame::new(w as usize, h as usize);
-    scratch.pixels.fill(CLEAR);
-    let (fx, fy) = (w / 2, h - 4);
-    let figure = crate::view::figure(look, sim::Facing::Down, face, 0);
-    present::sprite::person(&mut present::canvas::Canvas::new(&mut scratch), fx, fy, UNIT, &figure);
-    // The head and the shoulders lie in the top 20 rows of the figure, which is 44 rows tall.
-    let (left, top) = (fx - 10, fy - 22 * UNIT);
-    let mut px = Vec::with_capacity(100);
-    for j in 0..10 {
-        for i in 0..10 {
-            px.push(scratch.pixels[((top + 2 * j + 1) * w + left + 2 * i + 1) as usize]);
-        }
-    }
-    Portrait { w: 10, px, clear: CLEAR }
-}
-
-/// What is worn and in hand drawn over a figure standing at (fx, fy), on the sprite's own grid
-/// (see `present::sprite::person`): armour over the body, a weapon at the right hand. A figure
-/// with neither is not touched, so the picture of one who carries nothing on is the sprite's.
-fn dress(c: &mut present::canvas::Canvas, fx: i32, fy: i32, build: u8, worn: Option<Item>, wielded: Option<Item>) {
-    let (left, top) = (fx - 5 * UNIT, fy - 22 * UNIT);
-    let mut r = |x: i32, y: i32, w: i32, h: i32, color: u8| c.fill(left + x * UNIT, top + y * UNIT, w * UNIT, h * UNIT, color);
-    let (bx, bw) = [(2, 6), (1, 8), (0, 10)][(build % 3) as usize];
-    match worn {
-        Some(Item::Jerkin) => {
-            r(bx, 9, bw, 6, pal::DOOR);
-            r(bx + bw / 2 - 1, 9, 2, 6, pal::TRUNK);
-            r(bx, 14, bw, 1, pal::TRUNK);
-        }
-        Some(Item::Coat) => {
-            r(bx, 9, bw, 7, pal::ROCK);
-            r(bx + bw / 2 - 1, 9, 1, 7, pal::ROCK_DARK);
-            r(bx + bw / 2 + 1, 9, 1, 7, pal::ROCK_LIGHT);
-            r(bx, 15, bw, 1, pal::ROCK_DARK);
-        }
-        _ => {}
-    }
-    // The hand is at the body's right edge, rows 13 and 14.
-    let hx = bx + bw;
-    match wielded {
-        Some(Item::Knife) => {
-            r(hx, 8, 1, 5, pal::ROCK_LIGHT);
-            r(hx, 7, 1, 1, pal::PAPER);
-            r(hx - 1, 12, 3, 1, pal::ROCK_DARK);
-        }
-        Some(Item::Spear) => {
-            r(hx, 1, 1, 21, pal::TRUNK);
-            r(hx - 1, 0, 3, 2, pal::ROCK_LIGHT);
-        }
-        Some(Item::Bow) => {
-            r(hx, 5, 1, 2, pal::TRUNK);
-            r(hx + 1, 7, 1, 12, pal::TRUNK);
-            r(hx, 19, 1, 2, pal::TRUNK);
-            r(hx, 7, 1, 12, pal::PAPER);
-        }
-        _ => {}
-    }
-}
-
-/// A figure standing on grass, cut out as a block of palette indexes, with what it wears.
-fn picture(f: &present::sprite::Figure, build: u8, worn: Option<Item>, wielded: Option<Item>) -> Portrait {
-    const CLEAR: u8 = 255;
-    let (w, h) = FACE;
-    let mut scratch = platform::Frame::new(w as usize, h as usize);
-    scratch.pixels.fill(CLEAR);
-    // The feet stand at (fx, fy) on a scratch frame large enough for the figure.
-    let (fx, fy) = (w / 2, h - 4);
-    present::sprite::person(&mut present::canvas::Canvas::new(&mut scratch), fx, fy, UNIT, f);
-    dress(&mut present::canvas::Canvas::new(&mut scratch), fx, fy, build, worn, wielded);
-    let stride = w;
-    let mut px = vec![pal::GRASS; (w * h) as usize];
-    for y in 0..h {
-        for x in 0..w {
-            let c = scratch.pixels[(y * stride + x) as usize];
-            px[(y * w + x) as usize] = if c != CLEAR { c } else if y >= h - 6 { pal::PATH } else { pal::GRASS };
-        }
-    }
-    Portrait { w, px, clear: CLEAR }
+    Some(crate::figures::card(&crate::figures::of(g, who), crate::figures::seed_of(who)))
 }
 
 #[cfg(test)]
