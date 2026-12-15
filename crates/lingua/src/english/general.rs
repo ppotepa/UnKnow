@@ -757,6 +757,20 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "hand verb",
+        cat: Cat::Verb,
+        concept: "Do",
+        reading: Some(EConcept::Do),
+        plain: &[
+            "grip", "squeeze", "clasp", "tap", "pat", "stroke", "knock", "rap",
+            "nudge", "poke", "prod", "shove", "elbow", "jab", "tug", "yank",
+            "jerk", "wrench", "twist", "hurl", "toss", "lob", "sling", "chuck",
+            "flick",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
