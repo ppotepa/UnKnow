@@ -2,12 +2,13 @@
 //! few old deeds that some people know of. Enough that two people asked about
 //! a third give two different answers.
 
+use lingua::mcl::frame_conv::to_frame;
 use lingua::mcl::Message;
 use kernel::{chance, draw_below, stream, GameTime, PersonId, PlaceId, Unit};
 use crate::said::{claim_from, claim_of};
 use know::{Held, Minds};
 use world::items::Item;
-use world::social::{deed, deed_message, owes_message};
+use world::social::{deed_message, owes_message};
 use world::{About, Deed, Evidence, Pos, Ref, Temperament, Thing, Verb};
 
 /// Where a person lives and works: what makes people kin or workmates.
@@ -61,7 +62,8 @@ pub fn past(roots: &[Roots], minds: &mut Minds, seed: u64, now: GameTime) -> Vec
         // Between one and forty-five days before today, as far as the calendar reaches back.
         let day = (now.day() as u32).saturating_sub(1 + roll(seed, k, 13, 0, 45) as u32);
         let thing = thing_for(what, seed, k, 14, 0);
-        let frame = deed(what, PersonId(who as u32), Ref::Person(PersonId(to as u32)), thing, place, day);
+        // The deed's truth is still a frame (4L1h holds a message there); it is read from the message, which a test of `world` pins equal to the old builder for these deeds.
+        let frame = to_frame(&deed_message(what, PersonId(who as u32), Ref::Person(PersonId(to as u32)), thing, place, day)).expect("a deed of the past reads back as a frame");
         let deed = Deed { frame, at: Pos::default() };
         spread(&deed, roots, minds, seed, k, now);
         deeds.push(deed);

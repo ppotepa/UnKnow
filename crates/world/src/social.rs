@@ -14,7 +14,7 @@ use lingua::mcl::Message;
 use lingua::{Frame, Mode, Ref, Thing, Verb, When, Where};
 
 /// The codes of the incidents the simulation reports, and of the trouble.
-/// `incident` turns one into a frame.
+/// `incident_message` turns one into a message.
 pub mod incident {
     pub const FRIGHT: u8 = 0;
     pub const QUARREL: u8 = 1;
@@ -90,18 +90,6 @@ impl Feeling {
     }
 }
 
-/// The frame of an incident of a code at a place on a day. No person is named
-/// in it. A theft says nothing of what was taken.
-pub fn incident(what: u8, place: PlaceId, day: u32) -> Frame {
-    let f = match what {
-        incident::FRIGHT => Frame::new(Verb::Fright).patient(Ref::Someone),
-        incident::QUARREL => Frame::new(Verb::Quarrel).agent(Ref::Someone).patient(Ref::Someone),
-        incident::THEFT => Frame::new(Verb::Steal).agent(Ref::Someone),
-        _ => Frame::new(Verb::Ruin).agent(Ref::Beast(beast::BOAR)).thing(Thing::Fields),
-    };
-    f.at(Where::At(place)).on(When::Day(day))
-}
-
 /// The MCL twin of `incident`: the same event as a message, built without a frame (13.8).
 pub fn incident_message(what: u8, place: PlaceId, day: u32) -> Message {
     let (verb, agent, patient, thing) = match what {
@@ -113,19 +101,9 @@ pub fn incident_message(what: u8, place: PlaceId, day: u32) -> Message {
     event_message(verb, agent, patient, thing, Some(place), Some(day), None)
 }
 
-/// A deed of a person: `verb` done by `who` to `to`, with a thing, at a place on a day.
-pub fn deed(verb: Verb, who: PersonId, to: Ref, thing: Thing, place: PlaceId, day: u32) -> Frame {
-    Frame::new(verb).agent(Ref::Person(who)).patient(to).thing(thing).at(Where::At(place)).on(When::Day(day))
-}
-
 /// The MCL twin of `deed`.
 pub fn deed_message(verb: Verb, who: PersonId, to: Ref, thing: Thing, place: PlaceId, day: u32) -> Message {
     event_message(verb, Ref::Person(who), to, thing, Some(place), Some(day), None)
-}
-
-/// `who` feels a feeling toward another person.
-pub fn feels(who: PersonId, feeling: Feeling, toward: PersonId) -> Frame {
-    Frame::new(Verb::Feel).agent(Ref::Person(who)).patient(Ref::Person(toward)).thing(Thing::Feeling(feeling.code()))
 }
 
 /// The MCL twin of `feels`.
@@ -133,25 +111,59 @@ pub fn feels_message(who: PersonId, feeling: Feeling, toward: PersonId) -> Messa
     event_message(Verb::Feel, Ref::Person(who), Ref::Person(toward), Thing::Feeling(feeling.code()), None, None, None)
 }
 
-/// The question "how does `who` feel about `toward`?".
-pub fn asks_feeling(who: PersonId, toward: PersonId) -> Frame {
-    Frame::new(Verb::Feel).agent(Ref::Person(who)).patient(Ref::Person(toward)).mode(Mode::Asks(lingua::Role::Thing))
-}
-
 /// The MCL twin of `asks_feeling`.
 pub fn asks_feeling_message(who: PersonId, toward: PersonId) -> Message {
     event_message(Verb::Feel, Ref::Person(who), Ref::Person(toward), Thing::None, None, None, Some(lingua::Role::Thing))
-}
-
-/// `who` owes `to` a sum of coins.
-pub fn owes(who: PersonId, to: PersonId, coins: u16) -> Frame {
-    Frame::new(Verb::Owe).agent(Ref::Person(who)).patient(Ref::Person(to)).thing(Thing::Coins(coins))
 }
 
 /// The MCL twin of `owes`.
 pub fn owes_message(who: PersonId, to: PersonId, coins: u16) -> Message {
     event_message(Verb::Owe, Ref::Person(who), Ref::Person(to), Thing::Coins(coins), None, None, None)
 }
+
+/// The frame builders the twins replaced (4L1g): tests only, behind the feature `fx`, for the
+/// crates whose old tests still build frames. 4L1h deletes this module with the frame.
+#[cfg(feature = "fx")]
+mod fx {
+    use super::{beast, incident as code, Feeling};
+    use kernel::PlaceId;
+    use kernel::PersonId;
+    use lingua::{Frame, Mode, Ref, Thing, Verb, When, Where};
+
+    /// The frame of an incident of a code at a place on a day. No person is named
+    /// in it. A theft says nothing of what was taken.
+    pub fn incident(what: u8, place: PlaceId, day: u32) -> Frame {
+        let f = match what {
+            code::FRIGHT => Frame::new(Verb::Fright).patient(Ref::Someone),
+            code::QUARREL => Frame::new(Verb::Quarrel).agent(Ref::Someone).patient(Ref::Someone),
+            code::THEFT => Frame::new(Verb::Steal).agent(Ref::Someone),
+            _ => Frame::new(Verb::Ruin).agent(Ref::Beast(beast::BOAR)).thing(Thing::Fields),
+        };
+        f.at(Where::At(place)).on(When::Day(day))
+    }
+
+    /// A deed of a person: `verb` done by `who` to `to`, with a thing, at a place on a day.
+    pub fn deed(verb: Verb, who: PersonId, to: Ref, thing: Thing, place: PlaceId, day: u32) -> Frame {
+        Frame::new(verb).agent(Ref::Person(who)).patient(to).thing(thing).at(Where::At(place)).on(When::Day(day))
+    }
+
+    /// `who` feels a feeling toward another person.
+    pub fn feels(who: PersonId, feeling: Feeling, toward: PersonId) -> Frame {
+        Frame::new(Verb::Feel).agent(Ref::Person(who)).patient(Ref::Person(toward)).thing(Thing::Feeling(feeling.code()))
+    }
+
+    /// The question "how does `who` feel about `toward`?".
+    pub fn asks_feeling(who: PersonId, toward: PersonId) -> Frame {
+        Frame::new(Verb::Feel).agent(Ref::Person(who)).patient(Ref::Person(toward)).mode(Mode::Asks(lingua::Role::Thing))
+    }
+
+    /// `who` owes `to` a sum of coins.
+    pub fn owes(who: PersonId, to: PersonId, coins: u16) -> Frame {
+        Frame::new(Verb::Owe).agent(Ref::Person(who)).patient(Ref::Person(to)).thing(Thing::Coins(coins))
+    }
+}
+#[cfg(feature = "fx")]
+pub use fx::{asks_feeling, deed, feels, incident, owes};
 
 /// The person a participant names, if it names one.
 fn person(r: Ref) -> Option<PersonId> {
@@ -350,14 +362,42 @@ mod tests {
         assert_eq!(kind_code("juggler"), 0);
     }
 
-    /// 13.8: each twin gives the message `from_frame` gives the frame of the same roles.
+    /// A deed's message read back as a frame is the frame `deed` builds, for the deeds the
+    /// simulation makes: a person does one of six things to another person (what `past` draws,
+    /// and what `Deed.frame` is made from until 4L1h holds a message there).
     #[test]
-    fn the_message_builders_equal_the_frames() {
-        use lingua::mcl::frame_conv::from_frame;
+    fn a_deed_message_reads_back_as_its_frame() {
+        use lingua::mcl::frame_conv::to_frame;
         let (a, b, pl) = (PersonId(2), PersonId(3), PlaceId(4));
+        let mut cases = Vec::new();
+        for v in [Verb::Attack, Verb::Rescue, Verb::BreakPromise, Verb::Insult] {
+            cases.push((v, Thing::None));
+        }
+        cases.extend((2..11).map(|n| (Verb::Steal, Thing::Coins(n))));
+        cases.extend((0..8).map(|i| (Verb::Give, Thing::Item(i))));
+        let mut bad = Vec::new();
+        for (v, t) in cases {
+            let (m, f) = (deed_message(v, a, Ref::Person(b), t, pl, 6), deed(v, a, Ref::Person(b), t, pl, 6));
+            if to_frame(&m) != Ok(f) {
+                bad.push(format!("{v:?} {t:?}"));
+            }
+        }
+        assert!(bad.is_empty(), "{} differ: {:?}", bad.len(), &bad[..bad.len().min(8)]);
+    }
+
+    /// The twins' text, recorded from the frame builders while they stood (4L1g): the spelled
+    /// message of every incident, every deed over a set of roles, every feeling, the question
+    /// and the debts. The frames are gone; this golden is the oracle that is left.
+    #[test]
+    fn the_message_builders_say_what_the_frames_said() {
+        let (a, b, pl) = (PersonId(2), PersonId(3), PlaceId(4));
+        let mut out = String::new();
+        let mut line = |name: &str, m: Message| {
+            out.push_str(&format!("{name} | {}\n", m.spell()));
+        };
         for what in 0..=incident::COUNT {
             for day in [0, 7, 400] {
-                assert_eq!(incident_message(what, pl, day), from_frame(&incident(what, pl, day)), "incident {what}");
+                line(&format!("incident {what} d{day}"), incident_message(what, pl, day));
             }
         }
         let refs = [Ref::Person(b), Ref::Town, Ref::Someone, Ref::Beast(beast::BOAR), Ref::Beast(beast::SQUIRREL), Ref::Kind(3), Ref::Unknown];
@@ -366,18 +406,17 @@ mod tests {
         for v in verbs {
             for r in refs {
                 for t in things {
-                    let (m, f) = (deed_message(v, a, r, t, pl, 6), from_frame(&deed(v, a, r, t, pl, 6)));
-                    assert_eq!(m, f, "{v:?} {r:?} {t:?}");
-                    assert_eq!(m.spell(), f.spell());
+                    line(&format!("deed {v:?} {r:?} {t:?}"), deed_message(v, a, r, t, pl, 6));
                 }
             }
         }
         for fe in Feeling::ALL {
-            assert_eq!(feels_message(a, fe, b), from_frame(&feels(a, fe, b)));
+            line(&format!("feels {fe:?}"), feels_message(a, fe, b));
         }
-        assert_eq!(asks_feeling_message(a, b), from_frame(&asks_feeling(a, b)));
+        line("asks_feeling", asks_feeling_message(a, b));
         for n in [0, 5, 65535] {
-            assert_eq!(owes_message(a, b, n), from_frame(&owes(a, b, n)));
+            line(&format!("owes {n}"), owes_message(a, b, n));
         }
+        golden::check("world-pin-messages", &out);
     }
 }
