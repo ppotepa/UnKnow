@@ -154,6 +154,19 @@ pub const CLASSES: &[Class] = &[
             ("harm", "", &[]),
         ],
     },
+    Class {
+        name: "frightening verb",
+        cat: Cat::Verb,
+        concept: "Frighten",
+        reading: Some(EConcept::Do),
+        plain: &[
+            "terrify", "scare", "alarm", "startle", "unsettle", "threaten", "intimidate", "bully",
+            "menace", "shock", "horrify", "petrify", "daunt", "unnerve", "spook", "dismay",
+            "appal", "disturb", "haunt", "torment", "panic",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
