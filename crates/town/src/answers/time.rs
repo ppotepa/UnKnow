@@ -6,12 +6,12 @@
 //! Parts of the day are the town's own (as `motive.rs` and `speech.rs` keep them): morning from 5 to
 //! 10, day from 11 to 16, evening from 17 to 20, night otherwise. "Late" is evening or night.
 //!
-//! Gaps, for the language lane: the reader reads neither "What time is it?" (no word for "time"), nor
-//! "What day is it?" (unsupported span), "What season is it?", "Is it winter?", "Is it summer?" (the
-//! season words are not read as predicates) nor "Will it rain?", "How is the weather?" (no reading
-//! of "weather" or "rain" as a predicate). So the answers to those are kept for the shapes the reader
-//! does give once it reads them, and the lines themselves stay silent. The realizer has no season or
-//! weather word as a predicate either: a season is named as a name ("It is summer.").
+//! The language gives a reading of each of these lines (the reader of `lingua/.../read.rs`, or the
+//! older parser for "Is it late?"), so each is answered: "What time is it?", "What
+//! day is it?", "What season is it?", "Is it winter?", "Is it summer?" and "Is it late?". "Will it rain?"
+//! and "How is the weather?" are read too (the reader's rain and weather), and answered "I don't know."
+//! as above. No time line is unread. The realizer has no season or weather word as a predicate:
+//! a season is named as a name ("It is summer.").
 //! The answer to a yes-or-no question is the fact stated ("It is late.", "It isn't late."), since no
 //! plan says "Yes, it is evening.": "Yes" comes with no clause, and a bare part of the day plural.
 //! Weather is answered "I don't know.", not "I can't say.": no plan says "can't" with "say".
@@ -200,8 +200,8 @@ mod tests {
 
     #[test]
     fn the_season_is_modelled_and_told() {
-        // The reader does not read "Is it winter?" yet ("winter" is unknown as a predicate), so the
-        // content is built as the reader would give it: the shape of "Is it morning?" with a season.
+        // The content is built as the reader gives "Is it winter?" (`read.rs`: "is it winter, is it
+        // evening"): the shape of "Is it morning?" with a season.
         let mut k = Content::new(Concept::Be);
         k.agent = Arg::Third(2);
         k.thing = Arg::Thing { concept: Concept::Winter, det: Det::Bare, referent: None };
@@ -215,7 +215,7 @@ mod tests {
 
     #[test]
     fn the_weather_is_not_modelled() {
-        // "Will it rain?" is not read yet; the shape of a question about rain gives "I don't know.".
+        // "Will it rain?" is read (`read.rs`: the rain of an `AskIf`); the world models no rain, so it gives "I don't know.".
         let mut k = Content::new(Concept::Be);
         k.agent = Arg::Third(2);
         k.thing = Arg::Thing { concept: Concept::Rain, det: Det::Bare, referent: None };
