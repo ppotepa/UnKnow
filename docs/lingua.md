@@ -637,6 +637,12 @@ Twelve steps for workers and one for the coordinator. Order: 3S1p, 3S1a, 3S1b an
 
 **Built (3S1a, 2026-12-15).** `mcl/frame_blur.rs` changes the message's nodes, but reads the verb and whether it needs the role through `to_frame`; 4L1, which deletes the frame, must read both from the legend's signature instead. Its trades list copies `world`'s sixteen and must follow it. 3S1b reads the five roles off the nodes with its own copies of the trades and animals (the decoders of `frame_conv` are private): one table for all three files is a small cleanup. 3S1c: over the 7,121 frames of the differential set, 2,869 are not exact (a question about a filled role) and fall back to the frame; 4L1 needs a form in MCL for them before the frame can go.
 
+**The count after 3S1m (2026-12-15).** Every step but 3S1n merged; the state hashes of `-Measure` stayed the same on five seeds after each, and the pins never moved. Shipped code of `know` names the frame's types 93 times (127 before 3S1; the aim was 45): `rules.rs` 22, `memory.rs` 17, `telling.rs` 13, `lib.rs` 11, `context.rs` 11, `claim.rs` 7, `fading.rs` 6, `episode.rs` 4, `evidence.rs` 2. Most are reads of the view (`Where::At`, `Ref::Person`, `Mode::Fact`, `Verb::Steal` in the rival rules, `When::Day`) and the public doors. One more step closes the gap:
+
+| Id | What it does | Owns | Its test | Done when | Model |
+|---|---|---|---|---|---|
+| 3S1o | Readers on `Claim` for what `know` reads off the view: `day() -> Option<u32>`, `spot() -> Option<PlaceId>`, `person(role) -> Option<PersonId>`, `is_fact()`, `is_denial()`, `is_question()`, `verb_is(&[Verb])` (the one place a verb is named), and the like; every read of the view in `rules.rs`, `memory.rs`, `telling.rs`, `context.rs`, `fading.rs` and `episode.rs` goes through them | `know/src/claim.rs` and those files | the pins; each reader equal to the view's field over the differential set of 3S1c | shipped count at most 45, the rest in `claim.rs`, the doors and `held.rs` | small |
+
 #### 5. The risks
 
 | Risk | Where | Guard |
