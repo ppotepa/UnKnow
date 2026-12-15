@@ -294,7 +294,7 @@ The five faults go to 3G3 ("nothing lost, nothing doubled"), which checks the to
 
 **The balance of 3G3 (2026-12-15).** `uknown-headless --player-script all --days 30 --seed N` puts a scripted player in the living town (the slot after the townsfolk, 80 coins and a kit) and, every day at fixed hours, does take, buy, give, store, use, sell, eat and equip of counted items (through overmind's operations) and buy, eat, drop, take and give of a physical thing (through the ledger and `town::handle`; drop and take of things exist only there, the book has no drop). At each midnight the total of coins (every ledger account), of each item (everyone's holdings and the common store) and of each thing (wherever it lies) is compared with the previous day's total plus what the entries say (Init, Mint, Sink, Made, Felled, Import, Eaten, Spoiled) and, for counted items, what `Society::flow` says `apply` made (a take) and used up (food, potions). A difference is printed with its kind, day and the last six operations, and the run exits 1. Seeds 1 to 5, 30 days: no difference. The check reads, and `Society::flow` is neither hashed nor saved.
 
-- `sell_from_place` (`reply.rs`) is not yet checked; it goes to 3S7b, which owns `reply.rs`.
+- Done (3G2): `sell_from_place` (`reply.rs`) goes through `check` as a take by the seller; a place's keeper (`Person.work`) takes its stock from anywhere inside, opening its closed containers, and anyone else is refused (`NotYours`).
 - The worn axe of seed 1, day 43: `spoil` refused it (`Store(Different)`, the tool test), so `axe_of` could not replace it. It now calls `discard`, which writes the same `Spoiled` entry.
 
 **(4) What moves.**
