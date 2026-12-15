@@ -2434,6 +2434,20 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "place adverb",
+        cat: Cat::Adv,
+        concept: "Place",
+        reading: None,
+        plain: &[
+            "abroad", "ahead", "apart", "aside", "across", "around", "along", "underneath",
+            "above", "below", "beneath", "beyond", "within", "without", "uphill", "downhill",
+            "indoors", "outdoors", "westward", "eastward", "northward", "southward", "homeward", "backwards",
+            "forwards", "sideways",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
