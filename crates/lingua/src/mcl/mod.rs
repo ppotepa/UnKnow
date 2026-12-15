@@ -23,10 +23,12 @@ mod ladder;
 pub mod answer;
 pub mod context;
 pub mod edit;
-pub mod frame_blur;
-pub mod frame_conv;
-pub mod frame_rules;
-pub mod token_v1;
+
+mod codes;
+pub mod gist;
+pub mod rungs;
+
+
 
 pub use answer::{Answer, DeedKind, Manner, Operation, RelPart, Register, Silence, Subject};
 pub use context::{Context, Held, OpenKind, Record};
@@ -37,9 +39,7 @@ mod tests;
 #[cfg(test)]
 mod tests_b;
 #[cfg(test)]
-mod tests_c;
-#[cfg(test)]
-mod tests_d;
+mod tests_gist;
 
 use kernel::Hash64;
 
