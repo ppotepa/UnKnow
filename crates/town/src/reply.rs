@@ -1,5 +1,5 @@
 //! What a listener answers to a line they understood: only from what they
-//! can know. Every answer is a speech plan (what to mean); the words come from
+//!     if let Some(lost) = own.filter(|c| c.pred == Concept::Lose && c.place == Arg::None) {an know. Every answer is a speech plan (what to mean); the words come from
 //! `lingua` with the speaker's own productive vocabulary. A deed is only
 //! proposed here; the chat applies it through the ledger or the handling rules
 //! when the reply is spoken. See docs/overmind.md, wave 5.
@@ -1342,11 +1342,52 @@ fn food_step(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, reg: 
     out
 }
 
+/// "I am sorry to hear that." (`Bad`) or "I am glad." (`Good`): the acknowledgement of a feeling.
+fn acknowledge(quality: lingua::english::Quality, reg: Register) -> SpeechPlan {
+    let mut k = Content::new(Concept::Be);
+    k.agent = Arg::Third(2);
+    k.quality = Some(quality);
+    SpeechPlan { utt: Utterance { act: Act::Exclaim, content: Some(k), cue: None }, certainty: Certainty::Sure, register: reg, emoji: false }
+}
+
+/// "I see.": the acknowledgement of a plain statement.
+fn understood(reg: Register) -> SpeechPlan {
+    let mut k = Content::new(Concept::See);
+    k.agent = Arg::Speaker;
+    k.thing = Arg::Third(2);
+    SpeechPlan { utt: Utterance { act: Act::Exclaim, content: Some(k), cue: None }, certainty: Certainty::Sure, register: reg, emoji: false }
+}
+
 /// What is said to an understood statement of the player's: an acknowledgement, and where the world
 /// offers a next step, one clause more. Never silence.
 #[allow(clippy::too_many_arguments)]
 fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mut Context, g: &Ground, reg: Register, latency: u32, tr: &Trade) -> Turn {
-    let mut plans = vec![plan(Act::Accept, None, Certainty::Sure, reg)];
+    // A statement is acknowledged, never accepted (the acceptance answers a request): a loss or a harm
+    // to the speaker is met with sympathy, a liking or a good thing with gladness, any other fact with "I see".
+    use lingua::english::Quality;
+    let own = c.filter(|c| c.agent == Arg::Speaker && !c.neg);
+    // Agreement with the listener ("You are right.") is answered in kind.
+    let agreed = c.is_some_and(|c| c.pred == Concept::Be && c.quality == Some(Quality::Right) && !c.neg);
+    let lead = if agreed {
+        plan(Act::Accept, None, Certainty::Sure, reg)
+    } else if own.is_some_and(|c| c.pred == Concept::Lose || (c.pred == Concept::Be && c.quality == Some(Quality::Bad))) {
+        acknowledge(Quality::Bad, reg)
+    } else if own.is_some_and(|c| c.pred == Concept::Like || (c.pred == Concept::Be && c.quality == Some(Quality::Good))) {
+        acknowledge(Quality::Good, reg)
+    } else {
+        understood(reg)
+    };
+    let mut plans = vec![lead];
+    // Where the thing was lost is asked, when the speaker did not say.
+    if let Some(lost) = own.filter(|c| c.pred == Concept::Lose && c.place == Arg::None) {
+        if let Arg::Thing { concept, .. } = lost.thing {
+            let mut k = Content::new(Concept::Be);
+            k.agent = Arg::Thing { concept, det: Det::Your, referent: None };
+            k.owner = Arg::Addressee;
+            k.place = Arg::Asked;
+            plans.push(plan(Act::AskWh(Wh::Where), Some(k), Certainty::Sure, reg));
+        }
+    }
     if let Some(c) = c.filter(|c| c.agent == Arg::Speaker && !c.neg && matches!(c.pred, Concept::Need | Concept::Want | Concept::Look | Concept::Find)) {
         let thing = match &c.thing {
             Arg::Thing { concept, .. } => Some(*concept),

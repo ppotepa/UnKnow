@@ -1948,6 +1948,30 @@ pub(super) fn reassurance() -> Content {
     c
 }
 
+/// "I am sorry to hear that", "that is too bad": an `Exclaim` over `Be`, agent "it", quality `Bad`.
+pub(super) fn pity() -> Content {
+    let mut c = Content::new(Concept::Be);
+    c.agent = Arg::Third(2);
+    c.quality = Some(Quality::Bad);
+    c
+}
+
+/// "I am glad", "that is good": an `Exclaim` over `Be`, agent "it", quality `Good`.
+pub(super) fn gladness() -> Content {
+    let mut c = Content::new(Concept::Be);
+    c.agent = Arg::Third(2);
+    c.quality = Some(Quality::Good);
+    c
+}
+
+/// "I see": an `Exclaim` over `See`, the speaker seeing "it".
+pub(super) fn understanding() -> Content {
+    let mut c = Content::new(Concept::See);
+    c.agent = Arg::Speaker;
+    c.thing = Arg::Third(2);
+    c
+}
+
 /// "Are you sure?": `AskIf` over `Be`, agent the addressee, quality `Sure`.
 pub(super) fn sure_question() -> Content {
     let mut c = Content::new(Concept::Be);
@@ -2054,6 +2078,13 @@ fn social(words: &[&str], end: char) -> Option<Utterance> {
         | "do not worry about it" | "do not worry" | "it is alright" | "that is alright" => {
             with(Act::Exclaim, reassurance())
         }
+        "i am sorry to hear that" | "i am sorry to hear it" | "i am so sorry to hear that" | "i am very sorry to hear that" | "that is too bad" | "what a shame" | "that is a pity" | "too bad" => {
+            with(Act::Exclaim, pity())
+        }
+        "i am glad" | "i am so glad" | "i am very glad" | "i am glad to hear that" => {
+            with(Act::Exclaim, gladness())
+        }
+        "i see" | "oh i see" => with(Act::Exclaim, understanding()),
         "congratulations" | "good luck" | "well done" | "cheers" | "bless you" | "well met" | "hooray" | "bravo"
         | "nice one" | "good for you" | "all the best" | "best of luck" => bare(Act::Exclaim),
         "maybe later" | "maybe another time" | "not now" | "another time" | "perhaps later" | "some other time" => {
