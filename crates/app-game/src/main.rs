@@ -93,9 +93,15 @@ const STEP_MICROS: u64 = 16_667;
 /// The palette setting that follows the hour of the game.
 const AUTO: usize = usize::MAX;
 
-/// The palette in use for a setting: the one chosen by hand, or the one of the hour.
-fn palette_for(setting: usize, game: &Game) -> usize {
-    if setting == AUTO { present::palette::for_hour(game.sim.now().hour()) } else { setting }
+/// Paints the frame's palette for a setting: the light of the game's minute when the setting
+/// follows the time (it changes at every minute), else the palette chosen by hand.
+fn paint_palette(setting: usize, game: &Game, frame: &mut Frame) {
+    if setting == AUTO {
+        let now = game.sim.now();
+        apply(&present::palette::light(now.hour() * 60 + now.minute()), frame);
+    } else {
+        apply(&PALETTES[setting], frame);
+    }
 }
 
 /// The next setting when the palette key is pressed: each palette in turn, then back to the hour.
@@ -792,7 +798,7 @@ fn shoot(o: &Options, path: &str) -> bool {
             return false;
         }
     };
-    apply(&PALETTES[palette_for(o.palette, &game)], &mut frame);
+    paint_palette(o.palette, &game, &mut frame);
     game.zoom = zoom_of(&args());
     game.side.typewriter.set(args().iter().any(|a| a == "--typewriter"));
     print_log(&mut game, o.dev);
@@ -837,8 +843,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
     game.side.typewriter.set(args().iter().any(|a| a == "--typewriter"));
     game.fold = chosen.layout != screen::Layout::Side;
     feed(&mut game, &o.keys);
-    let mut applied = palette_for(setting, &game);
-    apply(&PALETTES[applied], &mut frame);
+    paint_palette(setting, &game, &mut frame);
     let mut file = path.as_deref().map(journal::LogFile::create).transpose()?;
     let mut events = Vec::new();
     let mut sounds = Sound::new(&game);
@@ -889,7 +894,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
         let (w, h) = window.frame_size();
         if (w, h) != (frame.w, frame.h) {
             frame = Frame::new(w, h);
-            apply(&PALETTES[applied], &mut frame);
+            paint_palette(setting, &game, &mut frame);
             chosen = chosen.at(w as i32, h as i32);
         }
         game.screen = chosen.viewed(game.side_hidden());
@@ -908,11 +913,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
         if let Some(f) = file.as_mut() {
             f.keep(&mut game.journal, game.sim.now())?;
         }
-        let want = palette_for(setting, &game);
-        if want != applied {
-            applied = want;
-            apply(&PALETTES[applied], &mut frame);
-        }
+        paint_palette(setting, &game, &mut frame);
         // The drawing rate (speeds.rs): the game steps on every frame, but a frame is drawn only on
         // every n-th. At the default of one, every frame is drawn, as before.
         let drawing = shown.is_multiple_of(u64::from(game.speeds().of(speeds::Rate::Drawing)));

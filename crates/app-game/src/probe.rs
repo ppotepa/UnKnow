@@ -1638,10 +1638,9 @@ fn examine(g: &mut Game) -> Submit {
 
 /// `shot PATH`: the frame as the shot code writes it.
 fn take_shot(g: &mut Game, palette: usize, path: &str) -> Result<String, String> {
-    use present::palette::{apply, PALETTES};
     let (w, h) = (g.screen.frame.w.max(64) as usize, g.screen.frame.h.max(64) as usize);
     let mut frame = platform::Frame::new(w, h);
-    apply(&PALETTES[crate::palette_for(palette, g)], &mut frame);
+    crate::paint_palette(palette, g, &mut frame);
     crate::draw_frame(&mut frame, g);
     std::fs::write(path, crate::shot::bmp(&frame)).map_err(|e| format!("cannot write {}: {e}", value(path)))?;
     Ok(Row::new("shot").kv("path", path).kv("w", w).kv("h", h).done())

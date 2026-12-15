@@ -497,14 +497,17 @@ pub fn game(c: &mut Canvas, g: &Game) {
     }
 }
 
-/// The footprints (x, y, width, height) of the buildings that show a light: at dusk and
-/// at night, those with someone inside who is awake.
+/// The footprints (x, y, width, height) of the buildings that show a light: those with someone
+/// inside who is awake, and a public place while it is open (the inn at its hours). Their
+/// windows take the warm colour from the palette, which follows the light of the minute, so a
+/// glow fades in as the light falls. Nothing is lit by full day, where the colours are the same.
 fn lit_places(g: &Game) -> Vec<(i32, i32, i32, i32)> {
-    if !pal::windows_lit(g.sim.now().hour()) {
+    let now = g.sim.now();
+    if !pal::glows(now.hour() * 60 + now.minute()) {
         return Vec::new();
     }
     let awake = |p: &world::Place| g.sim.bodies().iter().any(|b| b.inside == Some(p.id) && b.activity != Activity::Sleep);
-    g.sim.world().places.iter().filter(|p| p.indoor && awake(p)).map(|p| (p.corner.x, p.corner.y, p.width, p.height)).collect()
+    g.sim.world().places.iter().filter(|p| p.indoor && (awake(p) || g.public_open(p.id))).map(|p| (p.corner.x, p.corner.y, p.width, p.height)).collect()
 }
 
 /// A line about what just happened, over the hint at the foot of the world.
@@ -1080,5 +1083,62 @@ mod tests {
         g.zoom = 2;
         g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap();
         assert_eq!(g.view().w, g.screen.world.w / 2);
+    }
+
+    /// Advances the town to a game hour of the day, however far that is ahead.
+    fn clock_at(g: &mut Game, hour: u64) {
+        let now = g.sim.now().0 % kernel::GameTime::DAY;
+        let want = hour * kernel::GameTime::HOUR;
+        g.sim.advance(((want + kernel::GameTime::DAY - now) % kernel::GameTime::DAY) as u32);
+    }
+
+    fn footprint(p: &world::Place) -> (i32, i32, i32, i32) {
+        (p.corner.x, p.corner.y, p.width, p.height)
+    }
+
+    #[test]
+    fn a_window_glows_when_its_people_are_home_at_night() {
+        let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+        let mut seen = 0;
+        for hour in [19, 20, 21, 22] {
+            clock_at(&mut g, hour);
+            let lit = lit_places(&g);
+            for b in g.sim.bodies() {
+                let Some(place) = b.inside else { continue };
+                let p = g.sim.world().place(place);
+                if !p.indoor || b.activity == Activity::Sleep {
+                    continue;
+                }
+                seen += 1;
+                assert!(lit.contains(&footprint(p)), "{} awake at {hour}:00 and not lit", p.name);
+            }
+        }
+        assert!(seen > 0, "nobody awake indoors at night on seed 1");
+        // Asleep: a house whose only people are asleep is dark at 2 o'clock.
+        clock_at(&mut g, 2);
+        let lit = lit_places(&g);
+        let mut asleep_alone = 0;
+        for p in g.sim.world().places.iter().filter(|p| p.indoor && !g.public_open(p.id)) {
+            let inside: Vec<_> = g.sim.bodies().iter().filter(|b| b.inside == Some(p.id)).collect();
+            if !inside.is_empty() && inside.iter().all(|b| b.activity == Activity::Sleep) {
+                asleep_alone += 1;
+                assert!(!lit.contains(&footprint(p)), "{} asleep at 2:00 and lit", p.name);
+            }
+        }
+        assert!(asleep_alone > 0, "nobody asleep indoors at 2:00 on seed 1");
+    }
+
+    #[test]
+    fn the_inn_glows_while_open() {
+        let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+        let inn = g.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).expect("an inn").id;
+        let name = g.sim.world().place(inn).name.clone();
+        let shown = |g: &Game| lit_places(g).contains(&footprint(g.sim.world().place(inn)));
+        clock_at(&mut g, 19);
+        assert!(g.public_open(inn) && shown(&g), "open at 19:00 and not lit");
+        clock_at(&mut g, 23);
+        assert!(!g.public_open(inn), "shut at 23:00");
+        let awake_inside = g.sim.bodies().iter().any(|b| b.inside == Some(inn) && b.activity != Activity::Sleep);
+        assert_eq!(shown(&g), awake_inside, "{name} shut at 23:00 lit by the hours");
     }
 }

@@ -103,7 +103,7 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
 /// time, how the character feels, coins.
 fn draw_bar(p: &mut Painter, g: &Game, s: &pane::model::Status, theme: &Theme, font: &Font) {
     let world = g.screen.world;
-    let text = format!("{}   Day {}  {:02}:{:02}   {}   {} coins", s.place, s.day, s.hour, s.minute, s.health_word, s.coins);
+    let text = format!("{}   Day {}  {:02}:{:02} {}   {}   {} coins", s.place, s.day, s.hour, s.minute, s.part, s.health_word, s.coins);
     let bar = Rect::new(world.x, world.y, world.w, 14);
     p.set_clip(bar);
     p.fill(bar, theme.frame);
