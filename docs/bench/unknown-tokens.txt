@@ -22,8 +22,12 @@
    2 | north | D036 "I come from a village in the north."
    2 | time | D025 "Long time no see!"
    2 | used | D037 "I used to be a carpenter before I came here."
+   2 | while [class-only] | D290 "I gather you've been running this place for quite a while."
    1 | afford [class-only] | D105 "I'm afraid I can't afford it."
+   1 | after | D258 "You must be tired after the road."
    1 | agree | D179 "I agree with you."
+   1 | already | D261 "She must have left already."
+   1 | always | D026 "Is it always this quiet here?"
    1 | apologies | D328 "My apologies, I didn't see you."
    1 | appreciate | D318 "I really appreciate it."
    1 | baked | D271 "Bread is baked every morning."
@@ -45,6 +49,7 @@
    1 | decent | D287 "What I really need is a warm bed and a decent meal."
    1 | disagree [class-only] | D197 "I disagree."
    1 | drink | D183 "Is the water safe to drink?"
+   1 | every | D271 "Bread is baked every morning."
    1 | failed | D304 "The harvest having failed, many left the town."
    1 | favour [class-only] | D124 "Could you do me a favour?"
    1 | feel | D208 "I feel sick."
@@ -110,4 +115,4 @@
    1 | wonder [class-only] | D246 "I wonder whether the shop is still open."
    1 | year | D249 "The bridge was built last year, wasn't it?"
    1 | years | D273 "I've lived here for ten years."
-tokens 1938 | unknown 141 (class-only 12) | 72 per mille (7.2 percent) | under 2 percent: no
+tokens 1938 | unknown 147 (class-only 14) | 75 per mille (7.5 percent) | under 2 percent: no

@@ -460,8 +460,8 @@ const FUNCTION: &[&str] = &[
     "still", "even", "only", "refuse", "enough", "like", "would", "indeed", "just", "fine", "away", "back",
     "bad", "dangerous", "broken", "safe", "careful", "beware", "watch", "out",
     // Grammatical words of the 5L7 corpus: prepositions, conjunctions, quantifiers and adverbs, with no concept.
-    "as", "before", "after", "since", "whether", "without", "down", "along", "quite", "such", "each", "every", "ever",
-    "always", "already", "hardly", "rather", "seldom", "neither", "nor", "nobody", "anywhere", "goodnight",
+    "as", "before", "since", "whether", "without", "down", "along", "quite", "such", "each", "ever",
+    "hardly", "rather", "seldom", "neither", "nor", "nobody", "anywhere", "goodnight",
     "congratulations", "cheers",
 ];
 
