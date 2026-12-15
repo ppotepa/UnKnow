@@ -2100,6 +2100,23 @@ pub const CLASSES: &[Class] = &[
             ("tepid", "Warm", &[]),
         ],
     },
+    Class {
+        name: "sound adjective",
+        cat: Cat::Adj,
+        concept: "Loud",
+        reading: None,
+        plain: &[
+            "booming", "ringing", "deafening",
+        ],
+        own: &[
+            ("silent", "Quiet", &[]),
+            ("hushed", "Quiet", &[]),
+            ("muffled", "Quiet", &[]),
+            ("faint", "Quiet", &[]),
+            ("shrill", "Loud", &[]),
+            ("harsh", "Loud", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
