@@ -67,11 +67,13 @@ const H: &str = "sp:speaker ad:addressee";
 
 #[test]
 fn every_act_has_a_wording() {
-    assert_eq!(CONSTRUCTIONS.len(), Act::ALL.len());
-    for (c, a) in CONSTRUCTIONS.iter().zip(Act::ALL) {
+    // One entry for each act, in order, then the joined constructions of packet 4L8.
+    let (per_act, joined) = CONSTRUCTIONS.split_at(Act::ALL.len());
+    for (c, a) in per_act.iter().zip(Act::ALL) {
         assert_eq!(c.act, a, "{}", c.id);
         assert!(!c.example.is_empty() && !c.level.is_empty());
     }
+    assert!(joined.iter().all(|c| c.level == "B1" && !c.example.is_empty()));
     let formula = [Act::Greet, Act::Farewell, Act::Thank, Act::Apologise, Act::NotUnderstood, Act::Dismiss, Act::Cancel];
     for act in Act::ALL {
         let name = act.name();
@@ -245,6 +247,11 @@ const ROWS: &[(&str, &str)] = &[
     ("I will come on day three.", "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 time:n3 t:fut | n1 En speaker | n2 En unknown | n3 Nu 3"),
     ("Give it to me.", "mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En T1 | n3 En speaker"),
     ("Is the bread good?", "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Good"),
+    // The B1 rows that the joined constructions (packet 4L8) and the simple ones compose exactly.
+    ("She said that she was tired.", "mcl1 Report sp:speaker ad:addressee c:Heard s:Told(P2) | n0 Op Says n1 n2 | n1 En P2 | n2 Ev Feel agent:n1 quality:n3 t:now a:state | n3 En D Rest"),
+    ("I want you to help me.", "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Aid agent:n3 recipient:n1 t:now | n3 En addressee"),
+    ("I can help you.", "mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 m:can | n1 En speaker | n2 En addressee"),
+    ("You must see the baker.", "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 m:must | n1 En addressee | n2 En D Baker given"),
 ];
 
 #[test]
@@ -253,7 +260,7 @@ fn table_rows_marked_written_are_composed() {
     for line in TABLE.lines().skip(1) {
         let f: Vec<&str> = line.split('\t').collect();
         // Column 7, "composed", is the new composer's; column 6, "written", records the old one.
-        if f.len() < 7 || !matches!(f[0], "A1" | "A2") {
+        if f.len() < 7 || !matches!(f[0], "A1" | "A2" | "B1") {
             continue;
         }
         let (example, written) = (f[3], f[6]);
