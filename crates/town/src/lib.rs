@@ -122,6 +122,13 @@ pub struct Step {
     pub speaker: Option<PersonId>,
 }
 
+impl Step {
+    /// The frame told, as a claim.
+    pub fn told_claim(&self) -> Option<know::claim::Claim> {
+        self.told.as_ref().map(know::claim::Claim::from_frame)
+    }
+}
+
 /// An intent being carried out.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Plan {
@@ -661,7 +668,7 @@ impl Life {
     /// Each open request counts once for every backer, in their name, so a
     /// backer does not back it twice and another who wishes the same does.
     fn on_board(&self, board: &Board) -> Vec<Frame> {
-        let wishes = self.requests.iter().filter(|r| r.open()).flat_map(|r| r.backers.iter().map(move |b| r.want.mode(world::Mode::Wants(world::Ref::Person(b.0)))));
+        let wishes = self.requests.iter().filter(|r| r.open()).flat_map(|r| r.backers.iter().map(move |b| *claims::wish_of(r, b.0).view()));
         board.notes.iter().filter_map(|n| n.claim).chain(self.posted.iter().map(|p| p.claim)).chain(wishes).collect()
     }
 
@@ -669,10 +676,17 @@ impl Life {
     /// which intents fit, and which they take up. Each intent is reported,
     /// caused by the event that gave them the frame, and set going.
     pub(crate) fn weigh(&mut self, who: PersonId, f: Frame, cx: &mut Ctx) {
+        self.weigh_claim(who, &know::claim::Claim::from_frame(&f), cx);
+    }
+
+    /// `weigh` for a claim: the code lives here. The frame the weighing, the
+    /// cause and the record carry is the claim's view.
+    pub(crate) fn weigh_claim(&mut self, who: PersonId, c: &know::claim::Claim, cx: &mut Ctx) {
+        let f = *c.view();
         if who.index() >= self.folk {
             return;
         }
-        let press = press(who, &f, cx.sim, cx.soc);
+        let press = weigh::press_claim(who, c, cx.sim, cx.soc);
         if press.iter().copied().max().unwrap_or(0) < MIN_PRESS {
             return;
         }
@@ -694,7 +708,7 @@ impl Life {
         let now = cx.sim.now();
         let posted = self.on_board(cx.board);
         let scene = Scene { sim: cx.sim, soc: cx.soc, office: cx.soc.office().filter(|p| p.index() < self.folk), posted: &posted };
-        let options = scene.options(who, &f, now.day() as u32);
+        let options = scene.options_claim(who, c, now.day() as u32);
         let w = Weighing {
             who,
             frame: f,
@@ -717,14 +731,14 @@ impl Life {
             };
             self.records.push(ChoiceRecord { policy, weighing: w.clone(), choices: choices.clone() }.encode());
         }
-        for (n, c) in choices.into_iter().enumerate() {
-            if self.plans[who.index()].iter().any(|p| p.intent == c.intent) {
+        for (n, choice) in choices.into_iter().enumerate() {
+            if self.plans[who.index()].iter().any(|p| p.intent == choice.intent) {
                 continue;
             }
-            let mark = self.note(place, What::Intent { who, intent: c.intent, score: c.score, drive: c.drive }, [Cause::Source(who, f), Cause::None]);
-            self.start(who, c.intent, mark, f, cx);
+            let mark = self.note(place, What::Intent { who, intent: choice.intent, score: choice.score, drive: choice.drive }, [Cause::Source(who, f), Cause::None]);
+            self.start(who, choice.intent, mark, c, cx);
             if let (0, Some(d)) = (n, decision) {
-                match c.intent {
+                match choice.intent {
                     Intent::Avoid { .. } => self.credit_now(who, d, now.day() as u32),
                     Intent::Nothing => {}
                     _ => self.tag_decision(who, mark, d),
@@ -735,11 +749,11 @@ impl Life {
 
     /// Sets an intent going: a place is avoided at once; doing nothing is
     /// done; the rest wait in hand to be carried out.
-    fn start(&mut self, who: PersonId, intent: Intent, mark: u32, reason: Frame, cx: &mut Ctx) {
+    fn start(&mut self, who: PersonId, intent: Intent, mark: u32, reason: &know::claim::Claim, cx: &mut Ctx) {
         match intent {
             Intent::Nothing => {}
             Intent::Avoid { place, until } => {
-                self.stay_away(who, place, until, mark, reason, cx);
+                self.stay_away_claim(who, place, until, mark, reason, cx);
             }
             Intent::Offer { to, thing: Thing::Help | Thing::Work } if self.plans[who.index()].len() < MOST_PLANS => {
                 let until = cx.sim.now().plus(PLAN_DAYS * GameTime::DAY);

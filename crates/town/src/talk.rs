@@ -94,12 +94,6 @@ impl Life {
         direct.map(|(_, claim)| claim)
     }
 
-    /// True when `a` means to warn their own people of a frame and `b` is not
-    /// one of them: they keep it for their own first.
-    pub(crate) fn keeps_for_own(&self, a: PersonId, b: PersonId, f: &Frame, cx: &Ctx) -> bool {
-        self.keeps_for_own_claim(a, b, &claim_of(f), cx)
-    }
-
     /// `keeps_for_own` for a claim: the code lives here. A warning is turned into a claim only
     /// when its verb and mode are the claim's, which `covers` asks first.
     pub(crate) fn keeps_for_own_claim(&self, a: PersonId, b: PersonId, c: &Claim, cx: &Ctx) -> bool {
@@ -418,7 +412,6 @@ mod tests {
         for place in 0..4 {
             let f = deed(place);
             let want = life.plans(A).iter().any(|p| matches!(p.intent, Intent::Warn { claim } if claim.covers(&f) || f.covers(&claim)));
-            assert_eq!(life.keeps_for_own(A, B, &f, &cx), want);
             assert_eq!(life.keeps_for_own_claim(A, B, &claim_of(&f), &cx), want);
         }
     }
