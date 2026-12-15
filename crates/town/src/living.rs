@@ -73,6 +73,8 @@ pub struct LivingReport {
     pub eaten: u32,
     /// Of `eaten`, the meals taken from the household's own store at home.
     pub eaten_home: u32,
+    /// Times the cook could not fire the oven for want of a place on the surfaces while the counter was short.
+    pub blocked: u32,
     pub hungry: Vec<PersonId>,
     pub made: Vec<(PersonId, Recipe)>,
     pub felled: Vec<(PersonId, Pos)>,
@@ -128,6 +130,9 @@ pub struct Living {
     ovens: Vec<PlaceId>,
     seen_rev: u32,
     start: Vec<(Kind, u32)>,
+    /// Length of the ledger when wages were last paid: the entries after it are the day's takings.
+    /// Not saved (a loaded town starts a new count at its first wage day).
+    wage_mark: usize,
 }
 
 // --- Choices that minds will take over later -------------------------------------------
@@ -242,6 +247,7 @@ impl Living {
             ovens: Vec::new(),
             seen_rev: 0,
             start: Vec::new(),
+            wage_mark: 0,
         };
         for p in &world.people {
             l.ledger.open(Account::Person(p.id), default_coins(&p.trade));
@@ -484,10 +490,10 @@ impl Living {
         let work = self.job[p.id.index()];
         let found = self.things.ids().into_iter().find(|&id| {
             let Some(t) = self.things.get(id) else { return false };
-            let Some(closed) = self.closed_around(id) else { return false };
             if !edible(t.kind) {
                 return false;
             }
+            let Some(closed) = self.closed_around(id) else { return false };
             match self.things.root(id) {
                 At::Held(w) => w == p.id && closed.is_empty(),
                 At::Room(pl, _) if pl == p.home || pl == work => {
@@ -618,13 +624,13 @@ impl Living {
     }
 
     /// Food lying on a surface of a tavern: the only food that can be bought there (a loaf in the
-    /// barrel is not for sale, packet W9).
+    /// barrel is not for sale, packet W9), and owned by a person: `buy_food` buys only from one.
     fn for_sale(&self, tavern: PlaceId) -> u32 {
         self.things
             .ids()
             .into_iter()
             .filter_map(|id| self.things.get(id))
-            .filter(|t| edible(t.kind) && matches!(t.at, At::On(_)) && matches!(self.things.root(t.id), At::Room(p, _) if p == tavern))
+            .filter(|t| edible(t.kind) && matches!(t.owner, Owner::Person(_)) && matches!(t.at, At::On(_)) && matches!(self.things.root(t.id), At::Room(p, _) if p == tavern))
             .map(|t| u32::from(t.qty))
             .sum()
     }
@@ -837,6 +843,7 @@ impl Living {
             let max_runs = cook_runs(world);
             let mut runs = 0u16;
             let mut lacking = None;
+            let mut blocked = 0u32;
             while runs < max_runs && self.for_sale(tavern) < wanted {
                 let order = if runs.is_multiple_of(2) { [Recipe::Bake, Recipe::Stew] } else { [Recipe::Stew, Recipe::Bake] };
                 let mut done = false;
@@ -845,6 +852,7 @@ impl Living {
                     // stack of the same food to join (packet W9: the loaves fell into the barrel).
                     let out = if r == Recipe::Stew { Kind::Stew } else { Kind::Loaf };
                     if self.room_for_food(tavern) < 1 && self.stack_on_surface(tavern, out, seller).is_none() {
+                        blocked += 1;
                         continue;
                     }
                     match self.cook_once(rep, cook, seller, tavern, at, r) {
@@ -860,6 +868,7 @@ impl Living {
                 }
                 runs += 1;
             }
+            rep.blocked += blocked;
             if runs == 0 {
                 if let Some(k) = lacking {
                     rep.idle_for_lack.push((cook, k));
@@ -962,7 +971,7 @@ impl Living {
         for tavern in self.ovens.clone() {
             let Some(host) = seller_of(world, &self.job, tavern) else { continue };
             let from = Account::Person(host);
-            let takings = self.takings(host, day);
+            let takings = self.takings(host, world);
             let share = self.ledger.coins(from).saturating_sub(till).min(takings).checked_div(others).unwrap_or(0);
             if share == 0 {
                 continue;
@@ -971,17 +980,20 @@ impl Living {
                 let _ = self.ledger.pay(from, Account::Person(p.id), share, day);
             }
         }
+        self.wage_mark = self.ledger.entries().len();
     }
 
-    /// Coins others paid `who` on `day`, read back from the ledger (the day's entries are its tail).
-    fn takings(&self, who: PersonId, day: u32) -> u32 {
+    /// Coins customers paid `who` since the last wages, read from the ledger entries after
+    /// `wage_mark` and independent of their `why` (a talk sale records a counter, not the day).
+    /// Payments from the hosts themselves are wages, not takings.
+    fn takings(&self, who: PersonId, world: &World) -> u32 {
+        let hosts: Vec<PersonId> = self.ovens.iter().filter_map(|&t| seller_of(world, &self.job, t)).collect();
         self.ledger
             .entries()
             .iter()
-            .rev()
-            .take_while(|e| !matches!(e, crate::ledger::Entry::Pay { why, .. } if *why < day))
+            .skip(self.wage_mark)
             .map(|e| match e {
-                crate::ledger::Entry::Pay { from, to, coins, why } if *to == Account::Person(who) && *from != *to && *why == day => *coins,
+                crate::ledger::Entry::Pay { from: Account::Person(f), to, coins, .. } if *to == Account::Person(who) && *f != who && !hosts.contains(f) => *coins,
                 _ => 0,
             })
             .sum()
@@ -1076,7 +1088,8 @@ impl Living {
         if r.i != b.len() {
             return None;
         }
-        let l = Living { things, terrain, ledger, last: has_last.then_some(last), hunger, job, ovens, seen_rev, start };
+        let wage_mark = ledger.entries().len();
+        let l = Living { things, terrain, ledger, last: has_last.then_some(last), hunger, job, ovens, seen_rev, start, wage_mark };
         l.reconcile().ok()?;
         Some(l)
     }
@@ -1515,14 +1528,53 @@ mod tests {
             let mut l = Living::seed(&w, seed);
             let tavern = l.ovens[0];
             let wanted = meals_wanted(&w);
+            let mut blocked = 0;
             for d in 1..=30u32 {
-                l.day(&w, d, seed);
+                blocked += l.day(&w, d, seed).blocked;
                 let stacks = l.surfaces(tavern).into_iter().flat_map(|s| l.things.contents(s)).filter(|&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Stew)).count();
                 assert!(stacks <= 2, "seed {seed} day {d}: {stacks} stacks of stew");
-                assert!(l.for_sale(tavern) >= wanted || l.room_for_food(tavern) >= 1, "seed {seed} day {d}: no place on the surfaces while the counter is short");
                 l.reconcile().unwrap();
             }
+            assert_eq!(blocked, 0, "seed {seed}: the cook skipped a firing for want of a place");
+            let _ = wanted;
         }
+    }
+
+    /// Packet W9: a sale made in talk (its `why` is not the day) is in the day's takings, and what
+    /// one host pays another as wages is not.
+    #[test]
+    fn a_talk_sale_is_in_the_days_takings() {
+        let w = default_town(1);
+        let mut l = Living::seed(&w, 1);
+        let host = host_of(&w, &l);
+        let tavern = l.ovens[0];
+        let buyer = w.people.iter().find(|p| p.id != host).unwrap().id;
+        l.ledger.mint(Account::Person(buyer), 50, 0);
+        let loaf = l.surfaces(tavern).into_iter().flat_map(|s| l.things.contents(s)).find(|&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Loaf)).unwrap();
+        let owner = l.things.get(loaf).unwrap().owner;
+        l.things.set_owner(loaf, Owner::Person(host)).unwrap();
+        let _ = owner;
+        l.ledger.sell(&mut l.things, loaf, 1, host, buyer, 50, 3).unwrap();
+        assert_eq!(l.takings(host, &w), 50);
+        l.reconcile().unwrap();
+    }
+
+    /// Packet W9: what one host pays another as wages is not takings.
+    #[test]
+    fn wages_between_hosts_are_not_takings() {
+        // The towns have one tavern: a second oven is made of the workshop, staffed by its worker.
+        let w = default_town(1);
+        let mut l = Living::seed(&w, 1);
+        let second = w.places.iter().find(|p| p.kind == PlaceKind::Workshop).unwrap().id;
+        let worker = w.people.iter().find(|p| l.job[p.id.index()] == second).expect("a worker at the workshop").id;
+        l.ovens.push(second);
+        let hosts: Vec<PersonId> = l.ovens.iter().filter_map(|&t| seller_of(&w, &l.job, t)).collect();
+        assert_eq!(hosts.len(), 2);
+        assert!(hosts.contains(&worker));
+        assert_ne!(hosts[0], hosts[1]);
+        l.ledger.pay(Account::Person(hosts[1]), Account::Person(hosts[0]), 10, 5).unwrap();
+        assert_eq!(l.takings(hosts[0], &w), 0, "{hosts:?}");
+        l.reconcile().unwrap();
     }
 
     /// Packet W9: with the surfaces full the loaves fell into the barrel and were never sold. They
