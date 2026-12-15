@@ -1,4 +1,4 @@
-//! Hearing the town. Moment two townspeople talk (the town reports a telling)
+//! Hearing the town. When two townspeople talk (the town reports a telling)
 //! while both are in the player's view, a bubble rises over the speaker. From
 //! far away it is grey with three moving dots; nearer it shows some of the
 //! words and dots for the rest; near enough it shows the whole sentence.
@@ -591,7 +591,7 @@ fn near(a: R, b: R) -> bool {
 
 /// Places a bubble whose tail points at (x, y), inside `v`: centred over the point if it can,
 /// else shifted to either side of it, else below it, taking the first place that covers none of
-/// the boxes in `avoid`. Moment none is free it stays centred.
+/// the boxes in `avoid`. When none is free it stays centred.
 fn place(c: &Canvas, v: pane::Rect, x: i32, y: i32, lines: Vec<String>, avoid: &[R]) -> Pop {
     let widest = lines.iter().map(|l| c.text_width(l, 1)).max().unwrap_or(0);
     let (w, h) = ((widest + 12).max(24), lines.len().max(1) as i32 * 10 + 8);
@@ -792,7 +792,7 @@ fn fade_paint(c: &mut Canvas, level: u8, (x, y, w, h): R, paint: impl FnOnce(&mu
         return;
     }
     let (cw, ch) = c.size();
-    let mut scratch = platform::Gist::new(cw.max(1) as usize, ch.max(1) as usize);
+    let mut scratch = platform::Frame::new(cw.max(1) as usize, ch.max(1) as usize);
     paint(&mut Canvas::new(&mut scratch));
     // The box, its tail and a margin for the outline.
     for py in (y - TAIL - 2).max(0)..(y + h + TAIL + 2).min(ch) {
@@ -830,7 +830,7 @@ fn pending_dots(c: &mut Canvas, r: R, x: i32, age: u64) {
     }
 }
 
-/// Site the grey bubble over a point stands: (x, y, w, h), kept inside the world `v`.
+/// Where the grey bubble over a point stands: (x, y, w, h), kept inside the world `v`.
 fn grey_rect(v: pane::Rect, x: i32, y: i32) -> (i32, i32, i32, i32) {
     let (w, h) = (34, 18);
     let bx = (x - w / 2).clamp(v.x + 2, (v.x + v.w - w - 2).max(v.x + 2));
@@ -1299,17 +1299,17 @@ mod state_tests {
         panic!("no place where it is shown");
     }
 
-    fn picture(g: &Game) -> platform::Gist {
+    fn picture(g: &Game) -> platform::Frame {
         let mut f = test_frame();
         draw_talks(&mut Canvas::new(&mut f), g, g.camera());
         f
     }
 
-    fn lit(f: &platform::Gist) -> usize {
+    fn lit(f: &platform::Frame) -> usize {
         f.pixels.iter().filter(|&&p| p != 0).count()
     }
 
-    fn count(f: &platform::Gist, colour: u8) -> usize {
+    fn count(f: &platform::Frame, colour: u8) -> usize {
         f.pixels.iter().filter(|&&p| p == colour).count()
     }
 
@@ -1440,17 +1440,17 @@ mod talk_state_tests {
     }
 
     /// The frame as the bubbles draw it over an empty world.
-    fn picture(g: &Game) -> platform::Gist {
+    fn picture(g: &Game) -> platform::Frame {
         let mut f = test_frame();
         draw_talks(&mut Canvas::new(&mut f), g, g.camera());
         f
     }
 
-    fn lit(f: &platform::Gist) -> usize {
+    fn lit(f: &platform::Frame) -> usize {
         f.pixels.iter().filter(|&&p| p != 0).count()
     }
 
-    fn count(f: &platform::Gist, colour: u8) -> usize {
+    fn count(f: &platform::Frame, colour: u8) -> usize {
         f.pixels.iter().filter(|&&p| p == colour).count()
     }
 

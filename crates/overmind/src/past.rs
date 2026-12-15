@@ -11,7 +11,7 @@ use world::items::Item;
 use world::social::{deed_message, owes_message};
 use world::{Deed, Evidence, Pos, Temperament};
 
-/// Site a person lives and works: what makes people kin or workmates.
+/// Where a person lives and works: what makes people kin or workmates.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Roots {
     pub home: PlaceId,

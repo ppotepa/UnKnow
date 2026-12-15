@@ -23,7 +23,7 @@
 //! `from_tension(t).tension() == t` holds exactly while nothing else has changed.
 //! Mood is seeded from the tension level but is not part of the projection.
 //!
-//! # Site each part lives in the running town (packet E1)
+//! # Where each part lives in the running town (packet E1)
 //! No channel is stored twice. The three tension axes stay authoritative in `sim`; every other
 //! part of an `Affect` lives in a per-person [`Feelings`] in `Society::affect`:
 //!

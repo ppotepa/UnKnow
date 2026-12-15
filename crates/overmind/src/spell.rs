@@ -90,7 +90,7 @@ fn spell_ent(e: &Ent, n: &dyn Namer) -> Option<String> {
         }
         _ if plain(e, "Person") => "someone".into(),
         _ if plain(e, "Town") => "town".into(),
-        _ if plain(e, "Stuff") => "unspecified".into(),
+        _ if plain(e, "Thing") => "unspecified".into(),
         _ => {
             if let Some(k) = code(e, &TRADES, "Person") {
                 format!("a-{}", token(&n.kind(k)))
@@ -110,7 +110,7 @@ fn spell_thing(node: &Node, n: &dyn Namer) -> Option<String> {
                     return Some(word.into());
                 }
             }
-            if let Some(i) = code(e, &ITEMS, "Stuff") {
+            if let Some(i) = code(e, &ITEMS, "Thing") {
                 return Some(token(&n.item(i)));
             }
             code(e, &FEELINGS, "Joy").map(|f| token(&n.feeling(f)))

@@ -551,7 +551,7 @@ mod tests {
     fn other_questions_are_not_taken() {
         let t = town();
         let (me, asker, ..) = t.ids();
-        for line in ["Site do you work?", "Is it late?", "What is the bread?", "Who is Mara?", "Is it good?"] {
+        for line in ["Where do you work?", "Is it late?", "What is the bread?", "Who is Mara?", "Is it good?"] {
             let a = Engine.analyze(line, &LanguageContext::everything());
             let taken = a.readings.first().is_some_and(|r| asks(r.utt.act, r.utt.content.as_ref()));
             assert!(!taken, "{line}");

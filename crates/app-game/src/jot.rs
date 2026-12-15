@@ -84,7 +84,7 @@ impl Game {
         self.journal.push(kind, place, text, causes)
     }
 
-    /// Site a person is, for the place of an event about them: the place
+    /// Where a person is, for the place of an event about them: the place
     /// they are inside, or the one whose door is nearest; the player's talk place for the player.
     pub(crate) fn place_of(&self, who: PersonId) -> Option<PlaceId> {
         if who == self.player {
@@ -310,7 +310,7 @@ impl Game {
         done.iter().zip(ids).find(|(d, _)| matches!(d.op, Op::Say { .. })).and_then(|(_, id)| id)
     }
 
-    /// Moment a decision finds a claim false, writes `REFUTED` naming the move
+    /// When a decision finds a claim false, writes `REFUTED` naming the move
     /// (or the overhearing of it) and the event that gave the belief contradicting it.
     fn jot_refutation(&mut self, s: &Situation, done: &[Done], mv: Option<EventId>) -> Option<EventId> {
         // The rules catch a lie when what the mind saw belies the claim.

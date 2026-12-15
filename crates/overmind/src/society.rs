@@ -56,7 +56,7 @@ pub struct Situation {
     /// What reached me of the move's topic: the whole of it, or less of it
     /// when I overheard it from the edge of earshot.
     pub heard: Option<Claim>,
-    /// Site the talk takes place, and the day.
+    /// Where the talk takes place, and the day.
     pub place: PlaceId,
     pub today: u32,
     /// The bargain on the table, when the move is an offer to trade.

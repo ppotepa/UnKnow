@@ -435,7 +435,7 @@ pub fn say(frame: &Utterance, speaker: &Speaker, listener: PersonId, today: u32,
 }
 
 /// What is traded: a singular name ("loaf", "pair of boots", "bread"), how many, and the price in coins for all of them.
-pub struct Stuff<'a> { pub name: &'a str, pub count: u16, pub price: Option<u32> }
+pub struct Thing<'a> { pub name: &'a str, pub count: u16, pub price: Option<u32> }
 
 fn plural(name: &str) -> String {
     let (head, rest) = name.find(" of ").map_or((name, ""), |i| name.split_at(i));
@@ -465,7 +465,7 @@ fn coins(p: u32) -> String {
 }
 
 /// The thing as a noun phrase: counted ("three loaves"), with an article for one, or definite.
-fn noun_phrase(t: &Stuff, how: u8) -> String {
+fn noun_phrase(t: &Thing, how: u8) -> String {
     let mass = MASS.iter().any(|m| t.name.ends_with(m));
     let n = t.count as u32;
     let (unit, many) = if mass { ("portion".to_string(), format!("{} of {}", plural("portion"), t.name)) } else { (t.name.to_string(), plural(t.name)) };
@@ -483,7 +483,7 @@ fn noun_phrase(t: &Stuff, how: u8) -> String {
 /// One line of trade talk: a thing, how many, perhaps what it costs, said by
 /// someone with these Wits and this tension. Acts of trade only; any other act
 /// is spoken as an offer.
-pub fn say_trade(act: Act, tone: Tone, thing: &Stuff, speaker: &Speaker, seed: u64) -> String {
+pub fn say_trade(act: Act, tone: Tone, thing: &Thing, speaker: &Speaker, seed: u64) -> String {
     let lv = level(speaker);
     let pick = |salt: u64, n: u32| draw_below(seed, stream::VOICE, speaker.id.0 as u64, (act as u64) << 8 | tone as u64, salt, n) as usize;
     let (n1, na, nd) = (noun_phrase(thing, 0), noun_phrase(thing, 1), noun_phrase(thing, 2));
@@ -691,7 +691,7 @@ mod tests {
     use kernel::PlaceId;
     use std::collections::BTreeSet;
     use know::claim::build::{deed, feels};
-    use world::{beast, Feeling, Who, Facet, Stuff as Stuff, Moment, Site};
+    use world::{beast, Feeling, Who, Facet, Stuff, Moment, Site};
 
     struct N;
     const P: [&str; 8] = ["Tom", "Anna", "Edda", "Boris", "Mira", "Joss", "Olga", "Finn"];
@@ -872,12 +872,12 @@ mod tests {
             }
         }
     }
-    fn th(name: &str, count: u16, price: Option<u32>) -> Stuff<'_> { Stuff { name, count, price } }
+    fn th(name: &str, count: u16, price: Option<u32>) -> Thing<'_> { Thing { name, count, price } }
 
     #[test]
     fn trade_numbers_and_plurals() {
         for seed in 0..9 {
-            let l = |t: &Stuff| say_trade(Act::Offer, Tone::Plain, t, &sp(5), seed).to_lowercase();
+            let l = |t: &Thing| say_trade(Act::Offer, Tone::Plain, t, &sp(5), seed).to_lowercase();
             assert!(l(&th("loaf", 1, Some(2))).contains("one loaf for two coins"));
             assert!(l(&th("loaf", 3, Some(6))).contains("three loaves for six coins"));
             assert!(l(&th("knife", 2, Some(1))).contains("two knives for one coin"));
@@ -975,7 +975,7 @@ mod tests {
         assert_eq!(plain_of(&stole.mode(Stance::Not), 10, &N), "A farmer did not steal bread from Edda at the store yesterday.");
         assert_eq!(plain_of(&stole.mode(Stance::AsksIf), 10, &N), "Did a farmer steal bread from Edda at the store yesterday?");
         assert_eq!(plain_of(&stole.mode(Stance::Asks(Facet::Thing)), 10, &N), "What did a farmer steal from Edda at the store yesterday?");
-        assert_eq!(plain_of(&stole.mode(Stance::Asks(Facet::Place)), 10, &N), "Site did a farmer steal bread from Edda yesterday?");
+        assert_eq!(plain_of(&stole.mode(Stance::Asks(Facet::Place)), 10, &N), "Where did a farmer steal bread from Edda yesterday?");
         assert_eq!(plain_of(&stole.mode(Stance::Maybe), 10, &N), "Perhaps a farmer stole bread from Edda at the store yesterday.");
         let fear = feels(EDDA, Feeling::Fear, PersonId(0));
         assert_eq!(plain_of(&fear.mode(Stance::Asks(Facet::Thing)), 10, &N), "How does Edda feel about Tom?");

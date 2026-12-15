@@ -165,7 +165,7 @@ impl Cx<'_> {
         }
     }
 
-    /// Site, in words; empty when unknown.
+    /// Where, in words; empty when unknown.
     fn where_words(&self, w: Site) -> String {
         match w {
             Site::Unknown => String::new(),
@@ -177,7 +177,7 @@ impl Cx<'_> {
         }
     }
 
-    /// Moment, in words; empty when unknown. A vague time follows a comma.
+    /// When, in words; empty when unknown. A vague time follows a comma.
     fn when_words(&self, t: Moment) -> String {
         match t {
             Moment::Unknown => String::new(),

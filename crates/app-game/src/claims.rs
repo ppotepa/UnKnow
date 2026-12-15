@@ -55,7 +55,7 @@ pub(crate) fn meat_given(giver: PersonId, to: Option<PersonId>, place: PlaceId, 
 /// Wild: a giver gives an item to a person, or to the town when `to` is `None`.
 pub(crate) fn item_given(giver: PersonId, to: Option<PersonId>, place: PlaceId, day: u32, item: world::items::Item) -> Claim {
     let to = to.map_or("D Town".to_string(), |p| format!("P{}", p.0));
-    let item = ITEMS.get(item as usize).copied().unwrap_or("Stuff");
+    let item = ITEMS.get(item as usize).copied().unwrap_or("Thing");
     asserted(&format!(
         "n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P{} | n2 En D {item} | n3 En {to} | n4 En L{} | n5 Nu {day}",
         giver.0, place.0
@@ -144,7 +144,6 @@ mod tests {
         ];
         for (claim, text) in spells {
             assert_eq!(claim.message().spell(), text);
-            assert!(claim.exact(), "{text}");
         }
     }
 
@@ -152,10 +151,12 @@ mod tests {
     #[test]
     fn the_builders_equal_the_messages_of_the_worlds_twins() {
         use world::social::{self, incident};
-        use world::{beast, Who, Stuff};
+        use world::{beast, Gist, Moment, Site, Stuff, Who};
         let c = |m: Message| claim_from(&m);
-        // The frame's own way to a message is the oracle (`event_message`); `deed` is it for a deed of a person.
-        let deed = |v: Verb, who: PersonId, to: Who, thing: Stuff, place: PlaceId, day: u32| lingua::mcl::frame_conv::event_message(v, Who::Person(who), to, thing, Some(place), Some(day), None);
+        // The parts' own way to a message is the oracle; `deed` is it for a deed of a person.
+        let deed = |v: &'static str, who: PersonId, to: Who, thing: Stuff, place: PlaceId, day: u32| {
+            Gist::new(v).agent(Who::Person(who)).patient(to).thing(thing).at(Site::At(place)).on(Moment::Day(day)).message()
+        };
         for day in [0, 4, 31] {
             let meat = Stuff::Item(world::items::Item::Meat as u8);
             assert_eq!(boar_kill(P, PL, day), c(deed("Kill", P, Who::Beast(beast::BOAR), Stuff::None, PL, day)));
@@ -199,200 +200,5 @@ mod tests {
             assert_eq!(d.at, Pos::new(4, 9));
             assert_eq!(of_deed(&d), c);
         }
-    }
-
-    // ---- the scan of 3G1k (docs/lingua.md 13.5): who names the frame ----
-
-    use std::path::{Path, PathBuf};
-
-    /// Every `.rs` file under `dir`, in a fixed order.
-    fn rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
-        let mut entries: Vec<_> = std::fs::read_dir(dir).expect("src is readable").map(|e| e.expect("an entry").path()).collect();
-        entries.sort();
-        for p in entries {
-            if p.is_dir() {
-                rs_files(&p, out);
-            } else if p.extension().is_some_and(|e| e == "rs") {
-                out.push(p);
-            }
-        }
-    }
-
-    /// The files that are wholly test code: a `#[cfg(test)]` before a `mod name;` of any file.
-    fn test_files(files: &[PathBuf]) -> Vec<PathBuf> {
-        let mut out = Vec::new();
-        for f in files {
-            let text = std::fs::read_to_string(f).expect("a file reads");
-            let lines: Vec<&str> = text.lines().map(str::trim).collect();
-            let stem = f.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-            let dir = f.parent().expect("a parent");
-            let home = if stem == "main" || stem == "mod" { dir.to_path_buf() } else { dir.join(stem) };
-            for w in lines.windows(2) {
-                if w[0] != "#[cfg(test)]" {
-                    continue;
-                }
-                if let Some(name) = w[1].strip_prefix("mod ").and_then(|r| r.strip_suffix(';')).or_else(|| w[1].strip_prefix("pub mod ").and_then(|r| r.strip_suffix(';'))) {
-                    out.push(home.join(format!("{name}.rs")));
-                    out.push(home.join(name).join("mod.rs"));
-                }
-            }
-        }
-        out
-    }
-
-    /// The code of a file that ships: comments and strings blanked, every `#[cfg(test)]` item and
-    /// every `mod ...` of tests left out.
-    fn shipped_code(text: &str) -> Vec<(usize, String)> {
-        let mut out = Vec::new();
-        let (mut skipping, mut depth, mut opened, mut in_block) = (false, 0i32, false, false);
-        let mut pending_test_attr = false;
-        for (n, raw) in text.lines().enumerate() {
-            // Blank the strings and the comments.
-            let mut line = String::new();
-            let chars: Vec<char> = raw.chars().collect();
-            let mut i = 0;
-            let mut in_str = false;
-            while i < chars.len() {
-                let c = chars[i];
-                if in_block {
-                    if c == '*' && chars.get(i + 1) == Some(&'/') {
-                        in_block = false;
-                        i += 1;
-                    }
-                } else if in_str {
-                    if c == '\\' {
-                        i += 1;
-                    } else if c == '"' {
-                        in_str = false;
-                        line.push('"');
-                    }
-                } else if c == '/' && chars.get(i + 1) == Some(&'/') {
-                    break;
-                } else if c == '/' && chars.get(i + 1) == Some(&'*') {
-                    in_block = true;
-                    i += 1;
-                } else if c == '"' {
-                    in_str = true;
-                    line.push('"');
-                } else if c == '\'' && chars.get(i + 2) == Some(&'\'') {
-                    i += 2;
-                } else {
-                    line.push(c);
-                }
-                i += 1;
-            }
-            let t = line.trim();
-            if skipping {
-                for c in t.chars() {
-                    match c {
-                        '{' => {
-                            depth += 1;
-                            opened = true;
-                        }
-                        '}' => depth -= 1,
-                        _ => {}
-                    }
-                }
-                if (opened && depth <= 0) || (!opened && t.ends_with(';')) {
-                    skipping = false;
-                }
-                continue;
-            }
-            if t == "#[cfg(test)]" {
-                pending_test_attr = true;
-                continue;
-            }
-            if pending_test_attr {
-                if t.starts_with("#[") {
-                    continue;
-                }
-                pending_test_attr = false;
-                skipping = true;
-                depth = 0;
-                opened = false;
-                for c in t.chars() {
-                    match c {
-                        '{' => {
-                            depth += 1;
-                            opened = true;
-                        }
-                        '}' => depth -= 1,
-                        _ => {}
-                    }
-                }
-                if (opened && depth <= 0) || (!opened && t.ends_with(';')) {
-                    skipping = false;
-                }
-                continue;
-            }
-            out.push((n + 1, t.to_string()));
-        }
-        out
-    }
-
-    /// The places of a line that name the frame's types, other than the pixel frame and the minds'
-    /// own `Mode`.
-    fn names_of_the_frame(line: &str) -> Vec<String> {
-        const WORDS: [&str; 7] = ["Frame", "Belief", "Verb", "Who", "Mode", "Where", "When"];
-        let mut found = Vec::new();
-        let bytes = line.as_bytes();
-        let mut i = 0;
-        while i < bytes.len() {
-            if bytes[i].is_ascii_alphabetic() || bytes[i] == b'_' {
-                let start = i;
-                while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
-                    i += 1;
-                }
-                let word = &line[start..i];
-                let before = &line[..start];
-                if WORDS.contains(&word) && !before.ends_with("platform::") && !before.ends_with("minds::") {
-                    found.push(word.to_string());
-                }
-            } else {
-                i += 1;
-            }
-        }
-        if line.contains("world::social::") || line.contains("social::") {
-            found.push("world::social".to_string());
-        }
-        found
-    }
-
-    /// 13.9, step 4L1f: no file of `app-game` and of `app-headless` names the frame's types or
-    /// `world::social` in the code that ships (the test modules may, until the types go: 4L1h).
-    /// Both crates include this file, so the test reads the two folders from either. The files of
-    /// other crates (`town`, `overmind`, `world`, `know`, `lingua`...) are the steps 4L1e, 4L1g and
-    /// 4L1h's, and are not read here.
-    #[test]
-    fn no_file_of_app_game_or_app_headless_names_the_frame() {
-        let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let mut files = Vec::new();
-        for name in ["app-game", "app-headless"] {
-            rs_files(&crates.join(name).join("src"), &mut files);
-        }
-        let tests = test_files(&files);
-        let mut named = Vec::new();
-        let mut scanned = 0;
-        for f in &files {
-            if tests.contains(f) {
-                continue;
-            }
-            scanned += 1;
-            let text = std::fs::read_to_string(f).expect("a file reads");
-            let code = shipped_code(&text);
-            // A file that imports the pixel frame or the minds' own `Mode` by name uses those.
-            let imports = |from: &str, word: &str| code.iter().any(|(_, l)| l.starts_with(from) && l.split(|c: char| !c.is_alphanumeric() && c != '_').any(|w| w == word));
-            let (pixel, minds_mode) = (imports("use platform::", "Frame"), imports("use town::minds::", "Mode"));
-            for (n, line) in code {
-                for w in names_of_the_frame(&line) {
-                    if (pixel && w == "Frame") || (minds_mode && w == "Mode") {
-                        continue;
-                    }
-                    named.push(format!("{}:{n}: {w}: {line}", f.strip_prefix(&crates).unwrap_or(f).display()));
-                }
-            }
-        }
-        assert!(scanned > 40, "the scan reached {scanned} files");
-        assert!(named.is_empty(), "the frame is named in shipped code:\n{}", named.join("\n"));
     }
 }

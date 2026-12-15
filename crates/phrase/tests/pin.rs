@@ -8,7 +8,7 @@
 use golden::check;
 use kernel::{Hash64, PersonId, PlaceId, Unit};
 use know::claim::Claim;
-use phrase::{greet_up, heed, notice, plain, say, say_trade, Heed, Notice, Speaker, Stuff as Goods, Utterance};
+use phrase::{greet_up, heed, notice, plain, say, say_trade, Heed, Notice, Speaker, Thing as Goods, Utterance};
 use talk::{Act, Tone};
 use know::claim::build::{deed, feels};
 use world::{beast, Evidence, Feeling, Stance, Namer, Who, Facet, Tension, Stuff, Moment, Site};

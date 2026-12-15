@@ -564,7 +564,7 @@ mod tests {
     }
 
     /// Draws the side and gives back the frame.
-    fn drawn(g: &Game) -> platform::Gist {
+    fn drawn(g: &Game) -> platform::Frame {
         let mut frame = crate::screen::test_frame();
         present::palette::apply(&present::palette::PALETTES[0], &mut frame);
         frame.pixels.fill(250);

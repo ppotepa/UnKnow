@@ -15,7 +15,7 @@ use world::{Attribute, Feeling, Tension, World};
 #[cfg(test)]
 use world::Gist;
 
-/// Site the composer stands.
+/// Where the composer stands.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Stage {
     Group,

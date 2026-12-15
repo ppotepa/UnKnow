@@ -1,7 +1,7 @@
 //! Who knows what: the belief store, witnessing a deed, telling, finding a
 //! lie out, and knowing less (FOUNDATION 7.1, 7.4; decision 35).
 //!
-//! What is believed is a `Gist`. A person who holds an exact frame also holds
+//! What is believed is a `Frame`. A person who holds an exact frame also holds
 //! every blurring of it. Two compatible fragments make a fuller view while
 //! keeping their own sources. A bystander at the
 //! edge of hearing, news worn down in the telling and a memory fading with age
