@@ -15,3 +15,4 @@ know = { path = "../know" }
 
 [dev-dependencies]
 genesis = { path = "../genesis" }
+golden = { path = "../golden" }

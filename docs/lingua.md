@@ -531,7 +531,7 @@ Written 2026-12-15 for packet 3S1 of the master plan (lane S, stage 3; done when
 **Measured for the record (2026-12-15, `main` at 8179d18).** The command of section 13 (the occurrences of `Frame`, `Verb`, `Mode`, `Ref`, `When` and `Where`, comments included, in the files of `crates/know` that import the frame), as PowerShell from the repository root:
 
 ```
-(Select-String -Path crates\know\src\*.rs,crates\know\tests\*.rs -Pattern '\b(Frame|Verb|Mode|Ref|When|Where)\b' -AllMatches).Matches.Count
+(Select-String -CaseSensitive -Path crates\know\src\*.rs,crates\know\tests\*.rs -Pattern '\b(Frame|Verb|Mode|Ref|When|Where)\b' -AllMatches).Matches.Count
 ```
 
 It gives 275, as section 13 says. By file and by kind (test code is what follows `mod tests` and `tests/`):
@@ -635,7 +635,7 @@ The model is the smallest that can do the step with its interface and test given
 
 Twelve steps for workers and one for the coordinator. Order: 3S1p, 3S1a, 3S1b and 3S1d at once (four branches, disjoint files); then 3S1c; then 3S1e, 3S1g and 3S1i at once; then 3S1h, 3S1f and 3S1j at once (`telling.rs`, `fading.rs` and `context.rs`, which 3S1d made separate); then 3S1m. Each step merges alone and leaves everything passing, since until 3S1g nothing reads the claims.
 
-**Built (3S1a, 2026-12-15).** `mcl/frame_blur.rs` changes the message's nodes, but reads the verb and whether it needs the role through `to_frame`; 4L1, which deletes the frame, must read both from the legend's signature instead. Its trades list copies `world`'s sixteen and must follow it.
+**Built (3S1a, 2026-12-15).** `mcl/frame_blur.rs` changes the message's nodes, but reads the verb and whether it needs the role through `to_frame`; 4L1, which deletes the frame, must read both from the legend's signature instead. Its trades list copies `world`'s sixteen and must follow it. 3S1b reads the five roles off the nodes with its own copies of the trades and animals (the decoders of `frame_conv` are private): one table for all three files is a small cleanup. 3S1c: over the 7,121 frames of the differential set, 2,869 are not exact (a question about a filled role) and fall back to the frame; 4L1 needs a form in MCL for them before the frame can go.
 
 #### 5. The risks
 
@@ -651,6 +651,150 @@ Twelve steps for workers and one for the coordinator. Order: 3S1p, 3S1a, 3S1b an
 | A frame that does not round-trip is stored | questions, `About(65536)` | `exact` and the fallback; the guard of 3S1b |
 | Two steps edit one file | `lib.rs` of `know` | 3S1d moves the code first; the steps after it own different files |
 | Saves | `Episodes::encode` | version 1, the frame's token; decoding a buffer from `main` is a test of 3S1i |
+
+### 13.2 Moving `overmind` onto MCL (design of 3S2)
+
+Written 2026-12-15 for packet 3S2 of the master plan (lane S, stage 3; done when everything is the same). It is a design: no code changed with it. Read with 13.1 (the claim, which this reuses), 7.2, and `mcl/frame_conv.rs` and `mcl/frame_rules.rs`. 3S2 needs 3S1c (`Claim`) and 3S1e (`contradicts_claims`), and for one step 3S1m (`Held`); it changes `overmind` only.
+
+**Measured for the record (2026-12-15, `main` at 998b5c7).** The command of 13.1 over `overmind`, comments included, case-sensitive, as PowerShell from the repository root:
+
+```
+(Select-String -Path crates\overmind\src\*.rs -Pattern '\b(Frame|Verb|Mode|Ref|When|Where)\b' -CaseSensitive -AllMatches).Matches.Count
+```
+
+It gives 142; section 13 says 141 because its script counts only files that import the frame, and the one use in `affect.rs` is the word "Where" in a heading. `overmind` has no `tests/` folder. By file and by kind (test code is `tests.rs`, `affect_tests.rs` and what follows `#[cfg(test)]`):
+
+| File | Uses | Of them in tests |
+|---|---|---|
+| `op.rs` | 43 | 0 |
+| `past.rs` | 23 | 0 |
+| `rules.rs` | 16 | 0 |
+| `group.rs` | 23 | 11 |
+| `tests.rs` | 12 | 12 |
+| `society.rs` | 10 | 0 |
+| `town.rs` | 5 | 0 |
+| `apply.rs` | 3 | 0 |
+| `replay.rs` | 3 | 0 |
+| `record.rs` | 2 | 0 |
+| `hunt.rs`, `affect.rs` | 1 each | 0 |
+| all | 142 | 23 |
+
+So 119 uses are in code that ships and 23 in tests. Steps report both numbers. The aim of 3S2 is at most 95 in shipped code. It is higher than the aim of 3S1 on purpose: 43 of the 119 are in `op.rs`, where the public operations and the spelling of a frame stay on the frame (below), and 21 in `past.rs`, which names verbs only to call the builders of `world::social`. The count is a floor for the work, not the measure of it; the measure is the list of boundary places at the end of section 2, which is exactly what 3S4, 3S3, 3S7 and 4L1 must still do for `overmind`. Beside the count: the older talk's `Act` is named 8 times in `society.rs`, 62 in `rules.rs` and 47 in `tests.rs` (9 files). What is hashed: `Town::hash` (each rumour's frame by `Frame::hash_into`, then its strength) and `Society::hash` (which takes `Minds::hash`, `Town::hash`, the stores and the affect model). What is saved: nothing in a save file; but a recorded run holds the text of `record_phase`: the readable `SIT` and operation lines (a frame spelled with names by `spell_frame`) and the `P1|` line, in which every frame is `Frame::encode`'s token and every act and tone is the number of the older talk's enum. `app-headless` verifies those lines through `replay_record_phase`, which decodes them and runs `Rules` again; a line written by an older build must still verify.
+
+#### 1. What `overmind` holds, and what each becomes
+
+| Type or function | Holds today | In 3S2 |
+|---|---|---|
+| `Op` (`op.rs`), 5 of 15 variants | `Say.topic`, `Tell.claim`, `Believe.claim`, `Rumour.claim`, `Remember.claim`: `Frame`; the type is `Copy`, `Eq`, matched and built by `town` and `app-game` (`Op::Remember`, `Op::Tell`, `Op::Say` patterns in `jot.rs`, constructors in `request.rs`) | unchanged: still `Copy`, still frames; new constructors and readers on `Claim` (below) |
+| `Rumour`, `Town` (`town.rs`) | `claim: Frame` sorted by the frame's order, hashed by `Frame::hash_into` | storage unchanged; twins that take and give claims |
+| `Situation.bears: Vec<Belief>`, `.heard: Option<Frame>`; `Move.topic` (the older talk's) | frames of `world::Belief` and of `talk::Move` | unchanged; every function that reads them converts once at the door (`Claim::from_frame`) |
+| `Exchange::reply`, `Done`, `Told` | `Option<Frame>`, `Op` | unchanged; `reply_claim` twin |
+| `group_catch`, `group_hear`, `group_correction`, `thanks` | `Frame` in and out | unchanged; claim twins |
+| `rules.rs` (`says`, `own_wrong`, `deed_about`, `place_day`, `answer`, `hear`, `judge`) | `&Frame`, `Frame` | `&Claim`, `Claim` inside; the policy still returns `Vec<Op>` |
+| `society.rs` (`bears`, `about`, `known_false`, `caught`, `situation`) | the same | the same, on claims inside |
+| `apply.rs` (`may_state`, `party`, `carry`) | `&Frame` | `&Claim` inside |
+| `record.rs`, `replay.rs` | `spell_frame`; `Frame::encode` and `decode` | `spell_claim`; `Claim::encode` and `decode` (the frame's token, version 1) |
+| `past.rs` (`past`, `web`) | builds frames with `world::social::{deed, owes}`, writes `Belief`s with `Minds::learn` | builders unchanged; the writing goes through `Held` (3S1m) |
+| `affect.rs`, `taste.rs`, `standing.rs`, `trade.rs`, `affect_tests.rs` | no frame | untouched |
+
+**Choice: no new type. `overmind` uses the `Claim` of 3S1c as it is, and the public operations stay frames.** The reasons are three. First, `Op` is `Copy` and `Eq`, and the callers copy it, compare it and match its fields (`ops.iter().position(|op| *op == give)` in `apply`, `d.op` by value in `jot.rs`); a `Claim` holds a message and is not `Copy`, so an `Op` of claims would change every caller at once and could not merge alone. Second, `overmind` computes little on meaning: about a dozen sites compare two claims (`says`, `contradicts`, the filter of `bears`, `group_correction`); everything else reads a role of one claim, or carries it from one place to another. The reads go to the view and the comparisons to the message, which is the rule of 13.1. Third, the claim already gives the frame's order, hash bytes and token, which is what `Town`, the record and the replay need; a second type would be the frame under another name. So the frame stays in the signatures that callers hold until they move (3S4 for `town`, 3G1 for `app-game`, 3S3 for `talk` and `chronicle`, 3S7 for `Say`) and 4L1 deletes it; what 3S2 does is make every function inside `overmind` take and return claims, and add twins at each public place so that those callers can move without design.
+
+What is added to `Op` (3S2b), all in `op.rs`:
+
+```rust
+impl Op {
+    pub fn say(act: Act, tone: Tone, topic: Option<&Claim>) -> Op;          // topic.map(|c| *c.view())
+    pub fn tell(from: PersonId, to: PersonId, claim: &Claim) -> Op;
+    pub fn believe(who: PersonId, claim: &Claim, by: i8) -> Op;
+    pub fn rumour(claim: &Claim, by: i8) -> Op;
+    pub fn remember(who: PersonId, claim: &Claim) -> Op;
+    pub fn claim(&self) -> Option<Claim>;          // the claim of Tell, Believe, Rumour, Remember; the topic of Say
+}
+pub fn spell_claim(c: &Claim, n: &dyn Names) -> String;   // = spell_frame(c.view(), n)
+```
+
+Each constructor builds the same `Op` as the struct expression does (it stores the view). `spell_claim` reads the view and gives the same text as `spell_frame`; spelling from the message is not done in 3S2, because the text of the log and of the `SIT` lines is what the chronicle and the recorded runs keep ("the chronicle's lines stay the same text", 3S3) and moving its source buys nothing until the frame is deleted; 4L1 writes it from the message and the differential test of 3S2b is then the oracle.
+
+The small shared helpers (3S2a, `crates/overmind/src/said.rs`, private to the crate except the three marked `pub`):
+
+```rust
+pub fn claim_of(f: &Frame) -> Claim;                       // Claim::from_frame; the one door
+pub(crate) fn says(held: &Claim, asked: &Claim) -> bool;   // held == asked || held.covers(asked)   (rules.rs `says`)
+pub(crate) fn belies(seen: &Claim, said: &Claim) -> bool;  // seen.view().belies(said.view())      (a game rule over roles, like the three rival rules of know)
+pub(crate) fn own_wrong(me: PersonId, c: &Claim) -> bool;
+pub(crate) fn clashes(a: &Claim, b: &Claim) -> bool;       // know::contradicts_claims
+pub(crate) fn bears_on(minds: &Minds, held: &Claim, topic: &Claim, about: Option<PersonId>) -> bool; // the filter of Society::bears
+```
+
+Reads go through the view as `c.view().doer()`, `.is_deed()`, `.wrong()`, `.gravity()`, `.involves(p)`, `.spot()`, `.day()`. A line `impl About for Claim` in `know/src/claim.rs` would shorten these to `c.doer()`; it cannot be written in `overmind` (neither the trait nor the type is its own), so it is not assumed; the coordinator may ask 3S1c's owner for it, and the steps below are the same either way.
+
+**Which hashes move: none in 3S2.** `Town::hash`, `Society::hash`, the `SIT` and operation lines, the `P1|` line and `replay_record_phase` give the same bytes and the same result after every step; `golden/` and `docs/ui-baseline` stay; every pin of 3S2p stays. A step that moves one is wrong and is not merged. The one move belongs to 4L1: when the frame is deleted `Town::hash` and `Society::hash` take their claim bytes from the message (as 13.1 says for `Minds::hash`), the record's token is written in a new line tag `P2|` from the message's text, and the reader keeps `P1|` through a legacy reader of the frame's token that lingua keeps for that one purpose, so that an older recorded run still verifies; the coordinator re-records once. 3S2h prepares it: `Claim::encode` and `decode` are the only places in `overmind` that read a token, each with a test that pins it.
+
+#### 2. The boundary
+
+3S2 touches `overmind` only (and one `Cargo.toml` line if a step needs it; none does: every message operation goes through `know::Claim`, so `overmind` takes no dependency on `lingua`). No caller changes. Every public signature stays. Twins, added so that callers can move later:
+
+| Function | In 3S2 | Later |
+|---|---|---|
+| `spell_frame(&Frame, &dyn Names)`; `Op::spell`; `Situation::spell`; `record`; `record_phase` | same; call `spell_claim` | callers (`town/intent.rs`, `report.rs`, `app-game/scribe.rs`, `jot.rs`, `game.rs`) move with 3S4 and 3G1 |
+| `group_catch`, `group_hear`, `group_correction` (`Frame`) | same; each calls its twin `group_catch_claim`, `group_hear_claim`, `group_correction_claim` (`&Claim`, `Option<Claim>`) | `town/conversation.rs` moves with 3S4 |
+| `thanks(me, giver, Frame, to_me)` | same; calls `thanks_claim(.., &Claim, ..)` | `app-game/wild.rs` moves with 3G1 |
+| `Town::{strength, add}`; `Rumour.claim` | same; twins `strength_of(&Claim)`, `add_claim(&Claim, by)`, `Rumour::claim() -> Claim` | `town/board.rs`, `talk.rs` with 3S4 |
+| `Society::known_false(&Frame)`; `Exchange::reply` | same; `known_false_claim`, `reply_claim` | 3S4 and 3G1 |
+| `Op` and its variants | same; the constructors and `Op::claim` above | 3S7 changes `Say`; 4L1 changes the rest |
+| `Policy::react(.., Option<talk::Act>)`, `Op::Say.act`, `Situation.mv` | same | 3S3 and 3S7 |
+
+The places where a frame, a verb or an act must still be touched after 3S2, and who does it: `Op`'s five fields (3S4 and 3G1 move the callers to the constructors, 4L1 changes the fields to `Claim` and drops `Copy`, which the two callers' patterns then follow); `Rumour.claim` and the order of `Town` (4L1); the three `spell_*` helpers of `op.rs` (4L1, from the message); `Situation.bears` (`Belief`, with 4L1; `Held` is the replacement) and `Situation.heard`; `Move.topic` and `talk::Act` (3S3: when `Move.topic` becomes a claim, the `claim_of(&topic)` at each door of `society.rs`, `rules.rs`, `apply.rs` and `record.rs` is deleted; each is one line, listed in the report of 3S2d); the builders of `world::social` that `past.rs`, `rules.rs` and `hunt.rs` call (`deed`, `feels`, `owes`: they return frames, and the wrapped result is `claim_of(&deed(..))`; 3L3 gives them MCL builders and the `Verb` and `Ref` names in `past.rs` go then).
+
+**The older talk's `Act` is part of 3S3, not 3S2.** The owns column of the master plan gives `talk` to 3S3, and the type is `talk`'s: `talk::Act` has 28 values that overlap `english::Act` (section 13), and what it becomes (the acts of 7.1 and the table of 3L2, with `Give` an operation and not an act) is a decision about `talk`, `phrase` and the chronicle's lines, not about `overmind`. In `overmind` the `Act` is read as a label in a match (`rules.rs`), stored in `Op::Say` (3S7 moves that) and written as its index in `P1|` (`act as u8`, decoded by `Act::ALL.get(v)`), which pins the order of `talk::Act::ALL` until 3S3 either keeps it or versions the line. Moving it in 3S2 would force 3S3's decision first and change a recorded token for no gain in meaning. The two packets are independent: either can merge first; the only common place is `Move.topic`, described above.
+
+#### 3. What the conversion loses that `overmind` needs
+
+The losses of 13.1 section 3 are closed by 3S1a to 3S1c and apply here as they are. Those that `overmind` meets, and the ones that are new:
+
+| # | Loss or gap | Why `overmind` needs it | Closed by |
+|---|---|---|---|
+| 1 | `Frame::belies` (a beast seen ruining the fields on or after the day of a claimed kill) has no message form; it is a game rule over roles, like the three rival rules of `know` | `Rules::hear` (a witnessed belief can show a told one false), `Society::bears` | `said::belies` reads the views; it is not lowered to a message and its test is the old method over a set with a beast, a ruin before, on and after the kill day, a non-beast agent, and every mode |
+| 2 | `contradicts` of a message is broader than the frame's (13.1, loss 2) | `rules.rs` (answer, hear), `society.rs` (the `contradicts` flag, `bears`), `group.rs` (`group_correction`) | `said::clashes` calls `know::contradicts_claims` (3S1e), never `Message::contradicts`; 3S2a tests it equal to the old function over the set of 3S1b |
+| 3 | A claim is not `Copy`, and `from_frame` builds a message | `Society::bears` runs over every belief of a person at every exchange, and `group_correction` over a listener's beliefs: one conversion per belief per call | the filter first rejects on the views, with the same test `Claim::covers` starts with (verb, mode), and converts only the beliefs that pass; `-Measure` for 3S2d over seeds 1 to 5 within 1.5 times the time of `main`; if over, the fix is a cheaper pre-filter, never a cache keyed by frames |
+| 4 | `know` has no claim-taking `muffled`, `fits`, `holds_account`, `account_of`, `has_seen` or `retell_reported` (13.1 section 2 adds twins for `held`, `learn`, `tell` and `witness` only) | `group.rs`, `society.rs` (`caught`, `bears`), `apply.rs` (`may_state`) | `overmind` calls them with `c.view()` and converts the frame that comes back with `claim_of`. This is the rule "the view is read": the answer is the frame's by construction. The coordinator may add the twins to 3S1m if they want the calls to be on claims; the steps below do not wait for it, and 4L1 deletes the frame functions once the callers use the twins |
+| 5 | A frame that does not round-trip (a question about a filled role, `About(65536)`) | `Move.topic` can be a question (`ask(...)`) | `claim_of` is total; `exact` is false for the two corners and every operation falls back to the view, so `says` and `clashes` equal the frame's; 3S2a includes a topic of each corner |
+| 6 | The order of claims and of frames | `Town` keeps rumours sorted by the frame's order and binary-searches it; `bears` and `group_correction` break ties by it | `Claim` orders by its view (13.1); `Town` keeps its frames, so nothing there compares messages; the sorts of `bears` and `group_correction` compare claims, tested equal to the sort of frames |
+| 7 | The older talk's `Move.topic` is a `Frame`, an `Act` a number in `P1|` | `Society::situation`, `record_phase`, `replay` | doors, not a loss: `claim_of` at each; the token and the number stay as they are |
+
+#### 4. The steps
+
+The model is the smallest that can do the step with its interface and test given here. Every step finishes with `scripts/gate.ps1 -Fast` clean, the pins of 3S2p unchanged, `golden/` and `docs/ui-baseline` unchanged (the coordinator runs `-Full`, and `-Measure` for 3S2d and 3S2e), and reports the count of the command above, split as in the table. Every function moved keeps its old frame form as a test oracle until the end of its step.
+
+| Id | What it does | Owns | Its test | Done when | Model |
+|---|---|---|---|---|---|
+| 3S2p | Pins the present behaviour before anything moves: a scenario of 6 personas over 40 days and 3 seeds with `Society::new` and `Society::from_world` (a world from `genesis` for each seed, which runs `past` and `web`); every `talk::Act` of `Act::ALL` with no topic, a deed, a feeling, a question, a denial, a topic the listener holds, one it contradicts, one only partly covered; `Rules::decide` and `react`, `apply`, `Society::exchange` and `alone`; overheard moves at the edge of earshot; `group_catch`, `group_hear` and `group_correction` over held beliefs with and without an account; `thanks`; `Town::gather`, `add`, `view`; `hunt::strike` | `overmind/tests/pin.rs` (new), `overmind/Cargo.toml` only if `genesis` is not yet a dev-dependency (it is) | after each move `Society::hash` and `Town::hash`; for every exchange `record_phase` text whole (the `SIT` lines, the operations and the `P1|` line), `Exchange::reply`, every `Done`; every returned `Told`; the minds after `from_world` as `Minds::hash` and the deeds of `past` spelled; `replay_record_phase` of each `P1|` line equals the recorded operations; the values recorded once from `main` and written into the test as constants | passes on `main`; this file never changes again unless a step says so | small |
+| 3S2a | `said.rs`: the helpers of section 1, with `lib.rs` getting `mod said;` and `pub use said::claim_of;` (two lines) | `overmind/src/said.rs`, `overmind/tests/said_diff.rs` (new) | over the 2L8 set of frames and the frames `past` and `web` make: `says` equals the old `held == asked \|\| held.covers(asked)`; `belies` equals `Frame::belies` (the cases of loss 1); `clashes` equals `know::contradicts` including the rival cases of 13.1 (two killers, two doers of one attack on one day, two places of one deed, a pleasant and an unpleasant feeling, two incidents at one place on one day); `own_wrong` equal; `bears_on` equal to the filter of `Society::bears` for each belief of a minds set; `claim_of` of a question about a filled role and of `About(65536)` gives `exact() == false` and the same answers | needs 3S1c, 3S1e; all equal | strong |
+| 3S2b | The constructors, `Op::claim` and `spell_claim` of section 1; `spell_frame` and `Op::spell` call it | `overmind/src/op.rs`, `overmind/tests/op_diff.rs` (new) | for every variant that carries a frame and each of 200 frames: the constructor equals the struct expression; `Op::claim` gives `Some` for exactly those five variants and its view equals the field; `spell_claim(c, n) == spell_frame(c.view(), n)` for every frame of the set and a `Names` that names places, beasts and kinds; `Op` is still `Copy` and the size of the enum is unchanged (`size_of`) | needs 3S1c | small |
+| 3S2c | `rules.rs` on claims: `says`, `own_wrong`, `deed_about`, `place_day`, `reveal`, `answer`, `hear`, `judge` take and return `&Claim` and `Claim`; the topic and each `b.claim` are converted once at the top of `decide` and `answer`; operations are built with the constructors; the bodies keep their order, constants and draws | `overmind/src/rules.rs` | the pins; a test that `Rules::decide` and `react` give the same `Vec<Op>` as the old code over the pin scenario (the old file kept as `rules_old` in the test) | needs 3S2a, 3S2b; shipped count in `rules.rs` at most 6 | small |
+| 3S2d | `society.rs` on claims: `bears` (the filter by `bears_on`, the sort by confidence and then claim, `truncate(6)`), `about`, `known_false` (plus `known_false_claim`), `caught`, `situation` (the topic and `heard` converted once), `exchange_kept`, `Exchange::reply_claim` | `overmind/src/society.rs` | the pins; `bears` of every person at every exchange of the pin scenario equals the old function's list and order | needs 3S2a; `-Measure` over seeds 1 to 5 within 1.5 times the time of `main`, the same table otherwise | strong |
+| 3S2e | `group.rs` on claims: the twins of section 2 hold the code; the frame functions convert and call them; `group_correction_claim` sorts by `(contradiction, Reverse(evidence), Reverse(confidence), claim)` with `Claim`'s order | `overmind/src/group.rs` | the pins and the four tests of the file, each also run on the twin; for each belief set of the pin scenario the frame function and the twin give the same result | needs 3S2a | small |
+| 3S2f | `apply.rs` (`party`, `may_state`, the `Tell`, `Believe`, `Remember` and `Rumour` arms read `Op::claim`), `hunt.rs` (`thanks_claim`), `town.rs` (`strength_of`, `add_claim`, `Rumour::claim`); the storage of `Town` stays | `overmind/src/apply.rs`, `hunt.rs`, `town.rs` | the pins; each twin equal to its frame function, the order of `rumours()` after 400 random `add` calls the same through both | needs 3S2a, 3S2b | small |
+| 3S2g | `past.rs` on `Held`: `spread` and `learn_deed` write with `Minds::learn_held`, `tell_held` and read with `held`; the builders and the draws stay | `overmind/src/past.rs` | the pins (`from_world`'s `Minds::hash` and the deeds of `past` over 3 seeds) | needs 3S1m; the hash of the minds after `past` and `web` the same | small |
+| 3S2h | `record.rs` and `replay.rs`: `spell_claim`, and `Claim::encode` and `Claim::decode` for the token; the `P1|` line and the readable line the same | `overmind/src/record.rs`, `replay.rs` | the pins; a `P1|` line written by `main` (a constant in the test) decodes and replays to the recorded operations; a question about a filled role and `About(65536)` survive `encode` then `decode`; `decode` refuses what the frame's decoder refuses (a test over 50 malformed tokens, equal) | needs 3S2b | small |
+| 3S2n | The count and the record: the command of this section in the table of section 13 with the new number, a line in `LOG.md` and in the master plan row (done by the coordinator when merging; not a worker's step) | `docs/lingua.md`, `LOG.md` | none | the count of shipped code at most 95 | coordinator |
+
+Nine steps for workers and one for the coordinator. Order: 3S2p first. Then 3S2a and 3S2b at once (two branches, disjoint files; they need 3S1c and 3S1e, which the merge of 3S1 settles). Then 3S2c, 3S2d, 3S2e, 3S2f and 3S2h at once (five branches, five disjoint sets of files; only the lines of `lib.rs` for the twins can meet, and the merge settles them). 3S2g runs when 3S1m has merged and is independent of the rest. Each step merges alone and leaves everything passing, since until 3S2c nothing in the policy reads a claim, and every twin is called by no one outside `overmind` until 3S4 and 3G1 move. 3S4 needs 3S2 done as the master plan says, and also uses the constructors and `Op::claim` of 3S2b and the twins, which is why they are in 3S2 and not left to it.
+
+#### 5. The risks
+
+| Risk | Where | Guard |
+|---|---|---|
+| An operation list that changes by one element | `Rules::decide`, `react`; `apply` compares `Op` by `==` and counts them (`MAX_OPS`, the bargain's `position`) | `Op` keeps its fields and `Copy`; 3S2c runs the old policy beside the new over the pin scenario; the record text of every exchange is pinned whole |
+| The record or the replay moves | `P1|` token and `Act` index; the `SIT` text | `Claim::encode` is the frame's token; `spell_claim` calls the frame's spelling; a line written by `main` is a constant of 3S2h; `talk::Act::ALL` is not reordered (3S3 must keep it or version the line) |
+| `bears` is slower | one conversion per belief per exchange | pre-filter on the views; `-Measure` for 3S2d within 1.5 times |
+| A broader contradiction | `contradicts_as_frame` is the one that must be used | `said::clashes` is the only caller of `contradicts_claims`; no code in `overmind` calls `Message::contradicts` |
+| A claim with a different order | `group_correction`'s tie by claim; `bears`' sort | `Claim` orders by its view; both sorts tested against the frame's |
+| `town` and `app-game` pattern-match on `Op` | `jot.rs`, `request.rs` | `Op` unchanged; any variant change is 4L1's, with the callers in the same packet |
+| Two steps edit one file | `lib.rs` (the twin exports) | each step adds only its own `pub use` lines; the merge settles them; every other file has one owner |
+| 3S3 changes `Move.topic` or `Act::ALL` while 3S2 is open | the doors of `society.rs`, `rules.rs`, `apply.rs`, `record.rs`; `P1|` | 3S2d lists each door in its report; a `Move.topic` that is a claim deletes one line per door; `P1|` is pinned and 3S3's own packet must keep it equal |
+| The aim of 95 is missed | the verbs of `past.rs`, the spelling in `op.rs` | they are named above as staying; a count over 95 is reported with the places, not hidden by moving names into a type alias |
+| `world::Belief` still carries a frame | `Situation.bears`, `Minds::beliefs` | out of 3S2; `Held` replaces it for callers that move, and 4L1 deletes the rest |
 
 ## 14. Not checked
 
