@@ -2145,6 +2145,24 @@ pub const CLASSES: &[Class] = &[
             ("adult", "Young", &[]),
         ],
     },
+    Class {
+        name: "speed adjective",
+        cat: Cat::Adj,
+        concept: "Busy",
+        reading: None,
+        plain: &[
+            "swift", "rapid", "quick", "brisk", "speedy", "hasty",
+        ],
+        own: &[
+            ("sluggish", "Quiet", &[]),
+            ("leisurely", "Quiet", &[]),
+            ("instant", "Early", &[]),
+            ("prompt", "Early", &[]),
+            ("punctual", "Early", &[]),
+            ("tardy", "Late", &[]),
+            ("belated", "Late", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
