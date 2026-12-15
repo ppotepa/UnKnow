@@ -272,6 +272,17 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "remembering verb",
+        cat: Cat::Verb,
+        concept: "Remember",
+        reading: Some(EConcept::Know),
+        plain: &[
+            "recall", "memorise", "recollect", "commemorate", "reminisce", "retain", "record",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
