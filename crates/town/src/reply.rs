@@ -558,7 +558,7 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
     let (grudge, heated) = stance(me, asker, g, tr.suspicion);
     // Never silence for an understood statement: one unwilling, with a grudge or heated, answers curtly.
     if (w < 25 && !keeper) || grudge || heated {
-        return Some(Turn::one(plan(Act::Accept, None, Certainty::Sure, Register::Curt), None, 2 + slowness(me, g)));
+        return Some(Turn::one(understood(Register::Curt), None, 2 + slowness(me, g)));
     }
     let reg = cooler(register_for(me, asker, g), tr.suspicion);
     Some(react(me, asker, r.utt.content.as_ref(), ctx, g, reg, 2 + slowness(me, g), tr))
