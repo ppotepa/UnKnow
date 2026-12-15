@@ -1,0 +1,121 @@
+lines 120
+000 smalltalk "Good morning!" -> [Greet] Greetings.
+001 smalltalk "Hello there, how are you doing today?" -> [Assert Greet Greet Greet] I am well. / Hey. / Greetings, Mata Nesk! / Greetings, Dad Woldham!
+002 smalltalk "Nice to meet you." -> [Clarify] Sorry, what do you mean?
+003 smalltalk "How's it going?" -> [Clarify] Which one do you mean?
+004 smalltalk "Lovely weather today, isn't it?" -> [Clarify Greet] Sorry, what do you mean? / Greetings, Elric Vennley!
+005 smalltalk "It's been a long day." -> [Clarify] Sorry?
+006 smalltalk "I hope I'm not bothering you." -> [Clarify] Say that again?
+007 smalltalk "Sorry to interrupt, do you have a minute?" -> [Clarify] Hm?
+008 smalltalk "That's good to hear." -> [Clarify] Which one do you mean?
+009 smalltalk "You look busy." -> [] (silence)
+010 smalltalk "Thank you, that's very kind of you." -> [Clarify Greet] Sorry, what do you mean? / Hey, Pavin Woldham!
+011 smalltalk "See you later!" -> [Farewell] Farewell.
+012 intro "What's your name?" -> [Assert] My name is Vana Dray.
+013 intro "My name is Pawel." -> [Greet] Greetings, Pawel.
+014 intro "I'm new here, I arrived this morning." -> [Clarify] Sorry, what do you mean?
+015 intro "Where are you from?" -> [Greet Clarify] Hey. / Sorry?
+016 intro "What do you do for a living?" -> [Clarify] I don't follow.
+017 intro "How long have you lived in this town?" -> [Clarify] Come again?
+018 intro "Do you have a family?" -> [Clarify] What do you mean?
+019 intro "I come from a village in the north." -> [Clarify] Come again?
+020 intro "I used to be a carpenter before I came here." -> [Clarify] Sorry, what do you mean?
+021 intro "Do you remember my name?" -> [Clarify] Hm?
+022 intro "Who is the man in red?" -> [Clarify] Say that again?
+023 intro "Do you know the baker?" -> [Assert] I don't know.
+024 place "Where am I?" -> [Assert] I don't know.
+025 place "What is this place called?" -> [Clarify] Hm?
+026 place "Where can I find the smith?" -> [Clarify] I didn't catch that.
+027 place "How do I get to the well?" -> [Clarify] Sorry, what do you mean?
+028 place "Is there a shop nearby?" -> [Clarify] What is a nearby?
+029 place "Where could I sleep tonight?" -> [Assert] I don't know.
+030 place "Could you tell me where the nearest farm is?" -> [Clarify] Sorry, what do you mean?
+031 place "Who runs this inn?" -> [Clarify] I don't follow.
+032 place "What time is it?" -> [Clarify] Come again?
+033 place "What is there to do around here?" -> [Clarify] Say that again?
+034 place "Is the forest far from here?" -> [Clarify] Say that again?
+035 place "Which way is the river?" -> [Clarify] Sorry?
+036 trade "Do you have any bread?" -> [Assert] I have eight loaves.
+037 trade "How much is a loaf of bread?" -> [Assert] The bread costs 2 coins.
+038 trade "That's too expensive." -> [Assert] The bread costs 2 coins.
+039 trade "Could you sell it to me for three coins?" -> [Refuse] No thanks.
+040 trade "I'd like to buy two loaves, please." -> [Clarify] Sorry, what do you mean?
+041 trade "What else do you sell?" -> [Clarify] Hm?
+042 trade "I only have ten coins on me." -> [Clarify] Come again?
+043 trade "Can I pay you tomorrow?" -> [Clarify] I don't follow.
+044 trade "I have some hides, would you buy them?" -> [Clarify] I didn't catch that.
+045 trade "How much would you give me for a hide?" -> [Clarify] I don't follow.
+046 trade "Never mind, I'll take just one loaf." -> [Clarify Greet] Sorry, what do you mean? / Greetings.
+047 trade "Here you are." -> [Accept] Here you are.
+048 work "I'm looking for work." -> [Accept] Yes of course. Could you ask Hera Jorlley, please?
+049 work "Is there anything I could help you with?" -> [Clarify] Sorry, what do you mean?
+050 work "Do you know anyone who needs a hand?" -> [Clarify] Come again?
+051 work "I can chop wood if you need some." -> [Clarify] Hm?
+052 work "How much would you pay me for a day's work?" -> [Assert] I don't know.
+053 work "Could I borrow an axe?" -> [Assert] I don't have axes.
+054 work "I'll bring it back tomorrow, I promise." -> [Clarify] Sorry, what do you mean?
+055 work "What needs to be done in this town?" -> [Clarify] Come again?
+056 work "I've finished the job." -> [Clarify] I didn't catch that.
+057 work "Could you do me a favour?" -> [Greet Clarify] Greetings, Elta Tarn! / What is a favour?
+058 work "I need a place to stay and something to eat." -> [Clarify] Sorry, what do you mean?
+059 work "Would you mind lending me a few coins?" -> [Clarify] Say that again?
+060 news "What's new in town?" -> [Assert] I don't know.
+061 news "Has anything interesting happened lately?" -> [Clarify] Sorry, what do you mean?
+062 news "What do you think about the mayor?" -> [Clarify] Come again?
+063 news "Who is in charge here?" -> [Clarify] What is a charge?
+064 news "Is it safe here at night?" -> [Clarify] Sorry, what do you mean?
+065 news "I heard there was some trouble at the farm." -> [Clarify] What is a trouble?
+066 news "Do people here get along with each other?" -> [Clarify] Sorry, what do you mean?
+067 news "What are people talking about these days?" -> [Clarify] Come again?
+068 news "Is winter hard here?" -> [Clarify] I don't follow.
+069 news "Do you like living here?" -> [Clarify] Sorry, what do you mean?
+070 news "Who should I talk to if I want to settle here?" -> [Clarify] I didn't catch that.
+071 news "What is on the notice board?" -> [Clarify] I didn't catch that.
+072 grammarB2 "I have been walking since dawn." -> [Clarify] Come again?
+073 grammarB2 "I was told that the inn serves hot meals." -> [Clarify] Say that again?
+074 grammarB2 "If I had more money, I would rent a room." -> [Clarify] Come again?
+075 grammarB2 "If it rains tomorrow, I will stay here." -> [Clarify] Come again?
+076 grammarB2 "The man who sold me this bread said you could help me." -> [Clarify] Say that again?
+077 grammarB2 "I wonder whether the shop is still open." -> [Clarify] I didn't catch that.
+078 grammarB2 "Do you know if the smith is working today?" -> [Clarify] I didn't catch that.
+079 grammarB2 "I should have come earlier." -> [Clarify] I didn't catch that.
+080 grammarB2 "The bridge was built last year, wasn't it?" -> [Clarify] Sorry?
+081 grammarB2 "I am going to look for a job tomorrow." -> [Accept] Yes of course. Could you ask Hera Jorlley, please?
+082 grammarB2 "She told me that you were looking for a helper." -> [Clarify Greet] What is a helper? / Greetings.
+083 grammarB2 "I haven't eaten anything since yesterday." -> [Clarify] Sorry, what do you mean?
+084 grammarC1 "I was wondering if you could possibly spare some bread." -> [Clarify] I didn't catch that.
+085 grammarC1 "Had I known the prices, I would have brought more coins." -> [Clarify] Say that again?
+086 grammarC1 "To be honest, I'm not quite sure what I'm looking for." -> [Clarify] Say that again?
+087 grammarC1 "As far as I can tell, nobody here trusts strangers." -> [Clarify] I don't follow.
+088 grammarC1 "I'd rather not talk about it, if you don't mind." -> [Clarify] Say that again?
+089 grammarC1 "It goes without saying that I'll pay you back." -> [Clarify] Sorry?
+090 grammarC1 "Not only am I hungry, but I'm also exhausted." -> [Clarify] Say that again?
+091 grammarC1 "What I really need is a warm bed and a decent meal." -> [Clarify] Sorry?
+092 grammarC1 "I can't help thinking that I've made a mistake coming here." -> [Clarify] Say that again?
+093 grammarC1 "Would it be all right if I waited here until the rain stops?" -> [Clarify] Come again?
+094 grammarC1 "I gather you've been running this place for quite a while." -> [Clarify] Sorry?
+095 grammarC1 "Let's cut to the chase: what's your best price?" -> [Clarify] Hm?
+096 followup "Do you have any bread?" -> [Assert] I have seven loaves.
+097 followup "And how much is it?" -> [Assert] The bread costs 2 coins.
+098 followup "Why?" -> [Assert] I don't know.
+099 followup "Really?" -> [Assert] I don't know.
+100 followup "What do you mean?" -> [Clarify] Sorry, what do you mean?
+101 followup "Can you say that again?" -> [Clarify] Which one do you mean?
+102 followup "Are you sure?" -> [Assert] I don't know.
+103 followup "Yes." -> [Accept] Here you are.
+104 followup "No, thank you." -> [Clarify] Sorry, what do you mean?
+105 followup "Maybe later." -> [Clarify] Sorry?
+106 followup "And you?" -> [Assert] I am well.
+107 followup "Never mind." -> [Clarify] Which one do you mean?
+108 self "I'm hungry." -> [Clarify] What is a hungry?
+109 self "I'm tired and I need to rest." -> [Clarify] Sorry, what do you mean?
+110 self "I lost my axe in the forest." -> [Clarify] Say that again?
+111 self "I don't know anyone here." -> [Accept] Yes of course.
+112 self "I'm afraid I can't pay you right now." -> [Clarify] Sorry, what do you mean?
+113 self "I think I'm lost." -> [Clarify] Sorry?
+114 self "I like this place." -> [Clarify] Sorry, what do you mean?
+115 self "I don't like the way he looked at me." -> [Clarify] Hm?
+116 self "I'm sorry, I didn't mean to be rude." -> [Clarify] I didn't catch that.
+117 self "You're right." -> [Accept] Yes of course.
+118 self "I disagree." -> [Clarify] Sorry, what do you mean?
+119 self "That's not what I meant." -> [Clarify] I didn't catch that.

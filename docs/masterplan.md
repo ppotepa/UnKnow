@@ -264,7 +264,7 @@ Nothing changes in behaviour except repairs of the build.
 |---|---|---|---|---|---|
 | 3G1 | `app-game` on MCL: what the player knows, the journal, the board's windows, bubbles, the older demo | `app-game` | 2L8 | = ; pictures unchanged | D-45 |
 | 3G2 | Item operations validated in one place: drop, place, give, store, equip, use, consume; range, receiver, state | `world/src/things.rs`, `app-game/src/game.rs` | 0G6 | the catalogue's item faults are closed | G-19, R-04 |
-| 3G3 | Nothing lost, nothing doubled: 30 days on 5 seeds with a scripted player doing every operation, checked against the ledger | `app-headless` (script), tests | 3G2 | the totals balance | G-19, G-27 |
+| 3G3 | Nothing lost, nothing doubled: 30 days on 5 seeds with a scripted player doing every operation, checked against the ledger; the five disagreements of `check` and `apply` that 3G2's step C found (gameplay.md 9) are closed | `app-headless` (script), tests | 3G2 | the totals balance | G-19, G-27 |
 | 3G4 | The book: an equipment page; every item with a name, an icon, a category and a use | `app-game/src/book.rs`, `side` | | pictures at both sizes | G-11, R-07 |
 | 3G5 | The inventory by mouse: click, drag, equip, use, drop; the figure's preview changes at once | `app-game/src/side`, `pane`, `art` | 3G4, 3G2 | probe and pictures | G-11, G-4, R-07 |
 | 3G6 | The starting coins and loaf have a purpose the game shows: a first purchase and a first gift | `app-game`, `genesis` | 3G2 | probe: both can be done in the first minutes | G-11 |
@@ -288,7 +288,7 @@ Nothing changes in behaviour except repairs of the build.
 | 4L8 | Constructions, joined and embedded: and, but, or; because; three kinds of if; when; "that" clauses; reported speech; relative clauses; lists; comparisons | `english/constructions/` | 4L7 | the worked answers of 1L10 compose | C-K8, LS-6 |
 | 4L9 | Certainty, source and hedging in the wording; register; families of paraphrase in place of the twelve fixed phrasings | `english/constructions/` | 4L7 | the same message in four registers and five certainties | C-K9, LI-2 |
 | 4L10 | Manner: brevity, dropped words, broken and cut-off sentences | `english/compose.rs` | 4L6 | the same message whole, short and broken; each still reads back | D-41 |
-| 4L11 | The composer behind the adapter's interface for everything the town says; the old one behind a switch; the paired cases pass | `english/adapt.rs`, `english/mod.rs` | 4L8, 4L9, 4L10 | every line of a 30-day run composes; pairs of 0L2 pass | LS-4, LS-6 |
+| 4L11 | The composer behind the adapter's interface for everything the town says; the old one behind a switch; the paired cases pass (measured by the design of 3S7, 2026-12-15, seeds 1 to 5 over 10 days: the adapter words from the message 1,724 of 3,542 self-started lines and 1,467 of 1,619 replies; the rest fall back to the old plan: quantities, determiners, `Want`, `Need` with an infinitive, named things such as "the two loaves"; 4L11 is done when none falls back) | `english/adapt.rs`, `english/mod.rs` | 4L8, 4L9, 4L10 | every line of a 30-day run composes; pairs of 0L2 pass | LS-4, LS-6 |
 
 **Lane S**
 
