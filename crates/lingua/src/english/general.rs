@@ -1198,6 +1198,32 @@ pub const CLASSES: &[Class] = &[
             ("creel", "Basket", &[]),
         ],
     },
+    Class {
+        name: "furniture noun",
+        cat: Cat::Noun,
+        concept: "Bench",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "stool", "settle", "couch", "sofa",
+        ],
+        own: &[
+            ("cot", "Bed", &[]),
+            ("cradle", "Bed", &[]),
+            ("blanket", "Bed", &[]),
+            ("pillow", "Bed", &[]),
+            ("cushion", "Bed", &[]),
+            ("mattress", "Bed", &[]),
+            ("trestle", "Table", &[]),
+            ("desk", "Table", &[]),
+            ("stand", "Counter", &[]),
+            ("bookcase", "Shelf", &[]),
+            ("rack", "Shelf", &[]),
+            ("peg", "Tool", &[]),
+            ("hanger", "Tool", &[]),
+            ("mirror", "Thing", &[]),
+            ("clock", "Thing", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
