@@ -385,10 +385,10 @@ pub fn game(c: &mut Canvas, g: &Game) {
         crate::interior::room_with(c, r, (cam_x, cam_y), t, crate::screen::tuple(v), g.life.living().map(|l| &l.things));
     } else {
         let lit = lit_places(g);
-        // The local light at this minute: none by day (`light::strength`), its sources from the lit places.
+        // The local light at this minute: none by day (`light::fade`), its sources from the lit places.
         let now = g.sim.now();
-        let strength = light::strength(now.hour() * 60 + now.minute());
-        let sources = if strength > 0 { light_sources(g, &lit) } else { Vec::new() };
+        let fade = light::fade(now.hour() * 60 + now.minute());
+        let sources = if fade > 0 { light_sources(g, &lit) } else { Vec::new() };
         let (first_x, first_y) = ((cam_x + v.x).div_euclid(t), (cam_y + v.y).div_euclid(t));
         for ty in first_y..=first_y + v.h / t + 1 {
             for tx in first_x..=first_x + v.w / t + 1 {
@@ -403,7 +403,7 @@ pub fn game(c: &mut Canvas, g: &Game) {
                 if tall(here) > 0 {
                     uprights.push((tx, ty, here, variant, mask));
                 } else if !sources.is_empty() {
-                    ring_tile(c, v, &sources, &world.map, (tx, ty), (tx * t - cam_x, ty * t - cam_y), t, strength);
+                    lift_tile(c, v, &sources, &world.map, (tx, ty), (tx * t - cam_x, ty * t - cam_y), t, fade);
                 }
             }
         }
@@ -553,11 +553,12 @@ fn stops_light(map: &world::Map, x: i32, y: i32) -> bool {
     matches!(map.get(Pos::new(x, y)), Tile::Wall | Tile::Roof | Tile::Door | Tile::Tree | Tile::Rock)
 }
 
-/// Draws the local light over one flat tile at its place on the screen `at`, `t` pixels a tile:
-/// each pixel takes the ring of the deepest source that sees the tile, less the rings the
-/// strength of the night does not yet show. The pattern is fixed to the world, not the camera.
+/// Lifts the ground of one flat tile at its place on the screen `at`, `t` pixels a tile, where the
+/// local light reaches it: the intensity from the sources that see the tile, scaled by the fade of
+/// the minute, decides by a dither (`art::lighting::lit_pixel`) which pixels take the lifted colour of
+/// their ground (`palette::lifted`). The pattern is fixed to the world, not the camera.
 #[allow(clippy::too_many_arguments)]
-fn ring_tile(c: &mut Canvas, v: pane::Rect, sources: &[light::Source], map: &world::Map, tile: (i32, i32), at: (i32, i32), t: i32, strength: u8) {
+fn lift_tile(c: &mut Canvas, v: pane::Rect, sources: &[light::Source], map: &world::Map, tile: (i32, i32), at: (i32, i32), t: i32, fade: u32) {
     let seen = light::seen_by(sources, tile, |x, y| stops_light(map, x, y));
     if seen.is_empty() {
         return;
@@ -569,9 +570,12 @@ fn ring_tile(c: &mut Canvas, v: pane::Rect, sources: &[light::Source], map: &wor
                 continue;
             }
             let (wx, wy) = (tile.0 * t + px, tile.1 * t + py);
-            let depth = light::depth_at(&seen, t, wx, wy).saturating_sub(light::RINGS - strength);
-            if let Some(colour) = art::lighting::ring_colour(depth, wx, wy) {
-                c.pixel(sx, sy, colour);
+            let f = light::intensity_at(&seen, t, wx, wy) * fade / light::FULL;
+            if f == 0 || !art::lighting::lit_pixel(f, wx, wy) {
+                continue;
+            }
+            if let Some(lifted) = c.at(sx, sy).and_then(pal::lifted) {
+                c.pixel(sx, sy, lifted);
             }
         }
     }
