@@ -14,7 +14,7 @@ use crate::game::Game;
 use pane::layout::Placed;
 use pane::model::Composer;
 use pane::widgets::{self, CHIP_ROW};
-use pane::{Font, Rect, Ui};
+use pane::{Font, Rect, Role, Ui};
 use platform::Key;
 
 /// The exchanges a talk allows, as the old talk screen counted them.
@@ -156,7 +156,7 @@ fn labels(g: &Game) -> Vec<String> {
 
 /// The note wrapped to a composer `w` wide: every word of it, none cut.
 fn note_lines(g: &Game, font: &Font, w: i32) -> Vec<String> {
-    font.wrap(&note(g), (w - 12).max(1), 1)
+    font.wrap_as(&note(g), (w - 12).max(1), Role::Body)
 }
 
 /// The question wrapped to a composer `w` wide, leaving room for the count of the row on
@@ -166,8 +166,8 @@ fn question_lines(g: &Game, font: &Font, w: i32) -> Vec<String> {
     let n = g.menu().len();
     let cursor = g.conv.as_ref().map_or(0, |c| c.cursor);
     let count = if n > 1 { format!("{}/{n}", cursor.min(n - 1) + 1) } else { String::new() };
-    let count_w = if count.is_empty() { 0 } else { font.measure(&count, 1) + 6 };
-    let mut out = font.wrap(&question(g), (room - count_w).max(1), 1);
+    let count_w = if count.is_empty() { 0 } else { font.measure_as(&count, Role::Body) + 6 };
+    let mut out = font.wrap_as(&question(g), (room - count_w).max(1), Role::Body);
     if out.is_empty() {
         out.push(String::new());
     }
@@ -247,7 +247,7 @@ fn help(font: &Font, w: i32) -> String {
     let close = |n: usize| KEYS[..n].iter().map(|(k, d)| format!("{k} {d}")).collect::<Vec<_>>().join("  ");
     let mut helps = vec![crate::hints::words(KEYS), close(KEYS.len())];
     helps.extend((1..KEYS.len()).rev().map(close));
-    helps.iter().find(|h| font.measure(h, 1) <= room).unwrap_or(&helps[helps.len() - 1]).clone()
+    helps.iter().find(|h| font.measure_as(h, Role::Body) <= room).unwrap_or(&helps[helps.len() - 1]).clone()
 }
 
 /// The chips' model in the part `body` of the composer: the options that fit, the cursor
@@ -286,10 +286,10 @@ pub(crate) fn draw(ui: &mut Ui, r: Rect, g: &Game, focused: bool) -> Option<usiz
     let cursor = g.conv.as_ref().map_or(0, |c| c.cursor);
     let count = if n > 1 { format!("{}/{n}", cursor.min(n - 1) + 1) } else { String::new() };
     for (i, l) in question_lines(g, font, r.w).iter().enumerate() {
-        font.draw(ui.p, x, qy + i as i32 * font.line, l, t.ink, 1, true);
+        font.draw_as(ui.p, x, qy + i as i32 * font.line, l, t.ink, Role::Heading);
     }
     if !count.is_empty() {
-        ui.label(r.x + r.w - 6 - font.measure(&count, 1), qy, &count, t.faint);
+        ui.label(r.x + r.w - 6 - font.measure_as(&count, Role::Body), qy, &count, t.faint);
     }
     let body = body_of(g, font, r);
     let (m, start) = model(g, font, body);
@@ -536,7 +536,7 @@ mod tests {
                     if r.h >= wanted(&g, &font, r.w) {
                         assert_eq!(m.options.len(), n, "{keys} {w}x{h}: every row shows when there is room");
                     }
-                    assert!(font.measure(&m.hint, 1) <= body.w - 12, "{keys} {w}x{h}: the help fits");
+                    assert!(font.measure_as(&m.hint, Role::Body) <= body.w - 12, "{keys} {w}x{h}: the help fits");
                 }
             }
         }
@@ -554,7 +554,7 @@ mod tests {
             let ask: Vec<String> = question(&g).split_whitespace().map(str::to_string).collect();
             assert_eq!(words(&question_lines(&g, &font, w)), ask, "{w}: the question is whole");
             for l in note_lines(&g, &font, w).iter().chain(question_lines(&g, &font, w).iter()) {
-                assert!(!l.ends_with("..") && font.measure(l, 1) <= w - 12, "{w}: {l}");
+                assert!(!l.ends_with("..") && font.measure_as(l, Role::Body) <= w - 12, "{w}: {l}");
             }
         }
     }

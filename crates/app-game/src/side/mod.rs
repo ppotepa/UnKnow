@@ -22,7 +22,7 @@ pub(crate) use chat::State as ChatState;
 use crate::game::Game;
 use pane::chat::{Chat, ThreadId};
 use pane::widgets::{self, Side};
-use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Theme, Ui};
+use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Role, Theme, Ui};
 
 /// The pointer as the side reads it: where the game's mouse is in frame pixels, far away
 /// when it is not over the frame. Clicks are not passed yet.
@@ -108,7 +108,7 @@ fn draw_bar(p: &mut Painter, g: &Game, s: &pane::model::Status, theme: &Theme, f
     p.set_clip(bar);
     p.fill(bar, theme.frame);
     p.fill(Rect::new(bar.x, bar.y, bar.w, 13), theme.paper);
-    font.draw(p, bar.x + 4, bar.y + 3, &text, theme.ink, 1, false);
+    font.draw_as(p, bar.x + 4, bar.y + 3, &text, theme.ink, Role::Body);
 }
 
 /// An item being dragged from the book: its mark and name by the pointer, and the card of the
@@ -127,12 +127,12 @@ fn draw_grab(frame: &mut platform::Frame, g: &Game, theme: &Theme, font: &Font) 
         }
     }
     let name = item.name();
-    let w = font.measure(name, 1) + 22;
+    let w = font.measure_as(name, Role::Body) + 22;
     let at = Rect::new((x + 8).min(bounds.w - w).max(0), (y + 8).min(bounds.h - 14).max(0), w, 14);
     painter.fill(at, theme.frame);
     painter.fill(at.inset(1), theme.paper);
     painter.bits(at.x + 3, at.y + 3, &pane::icon(theme.seed, &item.count_words(1)), 1, theme.ink);
-    font.draw(&mut painter, at.x + 14, at.y + 3, name, theme.ink, 1, false);
+    font.draw_as(&mut painter, at.x + 14, at.y + 3, name, theme.ink, Role::Body);
 }
 
 /// The rectangle the chat is drawn in now: the dock at rest (the table's), and while the player

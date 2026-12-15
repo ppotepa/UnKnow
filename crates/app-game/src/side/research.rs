@@ -16,7 +16,7 @@ use kernel::{Fx, PersonId};
 use mind::{Module, Profile, Topology};
 use overmind::affect::{Channel, CHANNELS};
 use pane::widgets::{fit, wrap2};
-use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Theme, Ui};
+use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Role, Theme, Ui};
 use town::speech::Reach;
 
 /// What the research panel keeps between frames: the shared topology of the minds, to read
@@ -370,7 +370,7 @@ fn bar(ui: &mut Ui, x: i32, y: i32, w: i32, label_w: i32, b: &Bar) {
     let label = fit(ui.font, &b.label, label_w - 2);
     ui.label(x, y, &label, t.ink);
     let num = if b.signed { format!("{:+}", b.value) } else { b.value.to_string() };
-    let num_w = ui.font.measure("-100", 1);
+    let num_w = ui.font.measure_as("-100", Role::Body);
     let track = Rect::new(x + label_w, y + 1, (w - label_w - num_w - 3).max(8), 7);
     ui.p.fill(track, t.frame);
     let inner = track.inset(1);
@@ -413,7 +413,7 @@ pub(crate) fn draw(ui: &mut Ui, r: Rect, m: &Model) {
     for row in &all[..shown] {
         match row {
             Row::Head(s) => {
-                ui.font.draw(ui.p, c.x, y + 2, s, t.ink, 1, true);
+                ui.font.draw_as(ui.p, c.x, y + 2, s, t.ink, Role::Heading);
             }
             Row::Text(s) => {
                 ui.label(c.x, y, s, t.ink);
