@@ -34,6 +34,8 @@ mod focus;
 mod jot;
 mod journal;
 mod known;
+mod claims;
+mod reads;
 mod hints;
 mod lines;
 mod looks;
