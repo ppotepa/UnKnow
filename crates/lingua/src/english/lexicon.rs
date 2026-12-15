@@ -96,7 +96,9 @@ pub const LEX: &[Lex] = &[
     noun(Price, "price", "prices", Thing),
     mass(Work, "work", Thing),
     noun(Job, "job", "jobs", Work),
-    mass(Help, "help", Thing),
+    // "a hand" (as in "needs a hand") is the sense of help. "favour" is not a sense here: as help it is
+    // answered with a refusal ("No thanks."), where it is asked about now (pin_said).
+    mass(Help, "help", Thing).alt(&["hand"]),
     noun(Town, "town", "towns", Place).alt(&["village"]).alt_pl(&["villages"]),
     noun(Inn, "inn", "inns", Place).alt(&["tavern"]).alt_pl(&["taverns"]),
     noun(Farm, "farm", "farms", Place),

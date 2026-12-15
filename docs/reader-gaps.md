@@ -54,7 +54,7 @@ Sources: the bench `docs/bench/read-corpus.txt` (120 lines), `golden/town-pin-he
 | 045 | How much would you give me for a hide? | read with unknown words, answered Clarify | gate: `hide` (`Concept::Hide` is in `MORE`; the lexicon has the word) | none yet |
 | 046 | Never mind, I'll take just one loaf. | not read | construction: formula "Never mind, I'll" not read (5L8 is wired by 5L4) | 5L4 |
 | 049 | Is there anything I could help you with? | not read | construction: "could help you with" unsupported | 5L4 |
-| 050 | Do you know anyone who needs a hand? | not read | word: `hand` ("needs a hand") is in `entry.rs` only; "who needs" relative clause unsupported | 3L vocabulary; 5L4 |
+| 050 | Do you know anyone who needs a hand? | not read | word: `hand` ("needs a hand") is in `entry.rs` only; "who needs" relative clause unsupported | 3L vocabulary; 5L4 | fixed by vocabulary, 2026-12-15 in part: `hand` is the sense of help (the line stays unread until 5L4: "who needs") |
 | 051 | I can chop wood if you need some. | not read | construction: "if you need some" (conditional) unsupported | 5L4 |
 | 054 | I'll bring it back tomorrow, I promise. | not read | construction: phrasal "bring ... back" and "I promise" unsupported | 5L4 |
 | 055 | What needs to be done in this town? | not read | construction: passive "needs to be done" unsupported | 5L4 |
@@ -150,3 +150,17 @@ The gate is the largest single block of lines that no packet covers: 004, 006, 0
 3. **No concept for family (concept lines).** `entry.rs` 623 sets `concept: None` for "family", and `concepts.rs` has no Family. So "Do you have a family?" reads with "family" unknown, and the answer on kin cannot be given (the 4S3 note says kin is not modelled). The same holds for "north" (`entry.rs` 733), "nearby" (997), and "minute", which `general.rs` 2042 files under the quality class Small.
 4. **Tag questions not wired (construction lines).** `segment::segment` (`english/segment.rs` 1235) reads ", isn't it?" and ", wasn't it?", but it is called only from the tests in `mod tests` (line 1407). `analyze.rs` and `read.rs` never call it, so the tag lines 004 and 080 stay unread. 5L4 wires it.
 5. **Reply fall-through (answer lines).** In `crates/town/src/reply.rs` 747 to 753, a refusal or a proposal has no arm, so the line is answered Clarify once it has 25 or more weight. "No, thank you." (104) and "Maybe later." (105) read cleanly and get Clarify. Lines 002 and 009 also read cleanly and get Clarify, but their path is not traced. Separately, `reply.rs` 600 to 605 makes a reading that rests on a class-only word ask instead of commit: 057 and 118.
+
+## Vocabulary packet (3L vocabulary), 2026-12-15
+
+Added: `hand` as a sense of `Help` (`lexicon.rs`), with the test `help_has_its_senses`. Corpus 120: read 59 before and after; no line changed. Pins (`pin_heard`, `pin_said`): one line changed, heard 138 ("Do you need a hand with the harvest?"): unknown words 2 to 1, confidence 56 to 74, judged better; said pins unchanged.
+
+Tried and withdrawn: `favour` as a sense of `Help`. The line "Could you do me a favour?" was answered "What is a favour?" (asked about, 5L7) and became "No thanks." (a refusal): worse. The reader's answer to a request for help is not a vocabulary matter.
+
+Not added, the concept is missing from the English `Concept` enum (`concepts.rs`, owned by the MCL work), so no word can carry it: arrive (`Arrive`), remember (`Remember`), lose and lost (`Lose`), happen and happened (`Happen`), far (`Far`, a quality). The entry table names these concepts (`entry.rs`: arrive 58, remember 52, lose 232, happen 233, far 224).
+
+Not added, no MCL concept for the word: hear (008), red (022), run (031, "Keeper" would be a wrong sense), interesting (061), charge (063), talk and talking (067, 070), hard (068), earlier (079), since (083), best and chase (095), rude (116), disagree (118), mean in "meant" (119; the entry is a verb with no concept). Hungry (108) has no quality in the legend.
+
+Not wired: the entry table (`entry.rs`) read by `lookup` and `general::after`. A scan finds no entry whose concept the English enum has and whose word `LEX` lacks, so wiring the table adds no meaning to any word; it would only make words known with no concept, the class-only risk of 5L7. Not done. The note of 5L7 that says a wiring dropped the corpus to 147 could not be found in the repository (LOG.md, the commit messages, docs).
+
+Notice board (071): the reader has no multi-word entry; `board` reads as a plank. "news" is already in `LEX` (`News`). Still unread after this packet: all 21 lines other than 050, which waits for 5L4.
