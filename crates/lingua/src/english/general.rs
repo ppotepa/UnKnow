@@ -1631,6 +1631,19 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "news noun",
+        cat: Cat::Noun,
+        concept: "News",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "report", "announcement", "gossip", "tale", "account", "statement", "bulletin", "proclamation",
+            "herald", "joke", "decree", "edict", "verdict", "hearsay", "legend", "miracle",
+            "omen",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
