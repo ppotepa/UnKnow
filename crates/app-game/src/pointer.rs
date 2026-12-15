@@ -264,6 +264,8 @@ impl Game {
             }
         } else if self.offer.is_some() {
             self.click_offer(x, y);
+        } else if self.click_pile(x, y) {
+            // A pile of what was dropped, within reach, is picked up.
         } else if crate::side::say::click_furniture(self, x, y) {
             // A table, counter or shelf in a room: what the character sees on it.
         } else {

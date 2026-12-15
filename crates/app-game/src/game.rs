@@ -660,6 +660,10 @@ impl Game {
                 }
             }
             Key::Confirm => {
+                // A pile of what was dropped, underfoot or in front, is picked up.
+                if self.pick_up_near() {
+                    return;
+                }
                 // Acting on a table, counter or shelf with nobody and nothing else in reach.
                 if self.target().is_none() && self.act_facing() {
                     return;

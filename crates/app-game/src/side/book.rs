@@ -690,6 +690,79 @@ mod tests {
     }
 
     #[test]
+    fn wielding_says_in_hand() {
+        let mut g = armed();
+        let row = gear_row(&g, Item::Knife);
+        g.focus.row = row;
+        tap(&mut g, Key::Confirm);
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("You take the knife in hand."));
+        tap(&mut g, Key::Confirm);
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("You put the knife away."));
+    }
+
+    #[test]
+    fn wearing_says_put_on() {
+        let mut g = armed();
+        g.focus.row = gear_row(&g, Item::Jerkin);
+        tap(&mut g, Key::Confirm);
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("You put on the leather jerkin."));
+        tap(&mut g, Key::Confirm);
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("You take off the leather jerkin."));
+        let mut h = split();
+        tap(&mut h, Key::Page(1));
+        tap(&mut h, Key::Confirm);
+        assert!(h.toast.as_ref().is_some_and(|t| t.0.starts_with("You eat ")), "{:?}", h.toast);
+    }
+
+    /// Drops the item of the open page's first row by the mouse, and gives the world the keys.
+    fn drop_first(g: &mut Game) -> Item {
+        let (item, _) = g.inventory()[0];
+        let (x, y) = at_item(g, item);
+        press(g, x, y);
+        let (u, v) = world_middle(g);
+        lift(g, u, v);
+        tap(g, Key::Cancel);
+        item
+    }
+
+    #[test]
+    fn a_dropped_pile_is_picked_up() {
+        // By E, standing on it.
+        let mut g = split();
+        tap(&mut g, Key::Page(1));
+        let item = drop_first(&mut g);
+        assert_eq!(g.focus.holder(), Holder::World);
+        assert_eq!(g.ground.len(), 1);
+        tap(&mut g, Key::Act);
+        assert!(g.ground.is_empty(), "the pile is gone");
+        assert_eq!(g.toast.as_ref().map(|t| t.0.clone()), Some(format!("You pick up {}.", item.count_words(1))));
+        // By a click on its tile.
+        let mut h = split();
+        tap(&mut h, Key::Page(1));
+        drop_first(&mut h);
+        let (place, at) = (h.ground[0].0, h.ground[0].1);
+        assert_eq!(place, h.room_place());
+        let (cx, cy) = h.camera();
+        let (px, py) = (at.x * h.tile + h.tile / 2 - cx, at.y * h.tile + h.tile / 2 - cy);
+        press(&mut h, px, py);
+        lift(&mut h, px, py);
+        assert!(h.ground.is_empty(), "a click on the pile takes it");
+    }
+
+    #[test]
+    fn a_drop_then_pick_up_leaves_the_counts_unchanged() {
+        let mut g = split();
+        let me = g.player.index();
+        let before = g.soc.goods[me];
+        tap(&mut g, Key::Page(1));
+        drop_first(&mut g);
+        assert_ne!(g.soc.goods[me], before);
+        tap(&mut g, Key::Act);
+        assert_eq!(g.soc.goods[me], before);
+        assert!(g.ground.is_empty());
+    }
+
+    #[test]
     fn drag_to_world_drops() {
         let mut g = split();
         tap(&mut g, Key::Page(1));

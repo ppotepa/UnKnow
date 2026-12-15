@@ -46,12 +46,16 @@ fn use_op(item: Item) -> Operation {
 }
 
 /// What the player says of an item used from the book.
-fn used_words(item: Item) -> String {
+fn used_words(item: Item, was_on: bool) -> String {
     let what = item.count_words(1);
-    match item.kind() {
-        Kind::Food => format!("You eat {what}."),
-        Kind::Potion => format!("You drink {what}."),
-        Kind::Weapon | Kind::Armour | Kind::Goods => format!("You use {what}."),
+    match (item.kind(), was_on) {
+        (Kind::Food, _) => format!("You eat {what}."),
+        (Kind::Potion, _) => format!("You drink {what}."),
+        (Kind::Weapon, false) => format!("You take the {} in hand.", item.name()),
+        (Kind::Weapon, true) => format!("You put the {} away.", item.name()),
+        (Kind::Armour, false) => format!("You put on the {}.", item.name()),
+        (Kind::Armour, true) => format!("You take off the {}.", item.name()),
+        (Kind::Goods, _) => format!("You use {what}."),
     }
 }
 
@@ -184,6 +188,7 @@ impl Game {
         if !self.may_use(item) {
             return false;
         }
+        let was_on = self.is_on(item);
         let n = self.sim.bodies().len();
         let mut tension: Vec<Tension> = (0..n as u32).map(|i| self.sim.tension(PersonId(i))).collect();
         tension.push(self.player_tension);
@@ -197,7 +202,7 @@ impl Game {
         self.log.push(line);
         let changed = done[0].changed();
         if changed {
-            self.say_toast(used_words(item));
+            self.say_toast(used_words(item, was_on));
         }
         changed
     }
@@ -220,6 +225,55 @@ impl Game {
         self.log.push(format!("You drop {}.", item.count_words(1)));
         self.say_toast(format!("You drop {}.", item.count_words(1)));
         true
+    }
+
+    /// The pile the player stands on or faces, as an index into `ground`: in the same place, on
+    /// their tile or the tile in front of them.
+    pub(crate) fn pile_near(&self) -> Option<usize> {
+        let (place, here) = (self.room_place(), self.player_tile());
+        let (dx, dy) = match self.facing {
+            sim::Facing::Up => (0, -1),
+            sim::Facing::Down => (0, 1),
+            sim::Facing::Left => (-1, 0),
+            sim::Facing::Right => (1, 0),
+        };
+        let front = world::Pos::new(here.x + dx, here.y + dy);
+        let on = |p: world::Pos| self.ground.iter().position(|&(pl, at, _)| pl == place && at == p);
+        on(here).or_else(|| on(front))
+    }
+
+    /// The player picks up the pile at `ground[i]` after the check's Take; the toast says what.
+    pub(crate) fn pick_up(&mut self, i: usize) -> bool {
+        let Some(&(_, _, item)) = self.ground.get(i) else { return false };
+        if !self.permitted(&Operation::Take(Lot::Count(item, 1)), &[]) {
+            return false;
+        }
+        self.ground.remove(i);
+        self.soc.goods[self.player.index()].add(item, 1);
+        self.log.push(format!("You pick up {}.", item.count_words(1)));
+        self.say_toast(format!("You pick up {}.", item.count_words(1)));
+        true
+    }
+
+    /// E: picks up the pile underfoot or in front. False when there is none.
+    pub(crate) fn pick_up_near(&mut self) -> bool {
+        match self.pile_near() {
+            Some(i) => self.pick_up(i),
+            None => false,
+        }
+    }
+
+    /// A click on a pile of the world, within reach, picks it up. False when the click is not on
+    /// a pile in reach (the click then goes on as it did: a walk there).
+    pub(crate) fn click_pile(&mut self, x: i32, y: i32) -> bool {
+        let Some((wx, wy)) = self.to_world(x, y) else { return false };
+        let at = world::Pos::new(wx.div_euclid(self.tile), wy.div_euclid(self.tile));
+        let place = self.room_place();
+        let here = self.player_tile();
+        match self.ground.iter().position(|&(pl, p, _)| pl == place && p == at && p.steps_to(here) <= 1) {
+            Some(i) => self.pick_up(i),
+            None => false,
+        }
     }
 
     /// Whether the player has an item on (wielded or worn).

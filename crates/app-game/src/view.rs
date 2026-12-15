@@ -294,6 +294,29 @@ fn overlaps(a: (i32, i32, i32, i32), b: (i32, i32, i32, i32)) -> bool {
     a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3
 }
 
+/// A dropped item on the tile at (x, y): a shadow, and a few blocks in the colours of what it is.
+fn pile(c: &mut Canvas, v: pane::Rect, (x, y): (i32, i32), t: i32, item: world::items::Item) {
+    use present::palette as pal;
+    use world::items::Item;
+    if !v.contains(x, y) || !v.contains(x + t - 1, y + t - 1) {
+        return;
+    }
+    let u = (t / 16).max(1);
+    let (main, edge) = match item {
+        Item::Bread => (pal::CROP, pal::TRUNK),
+        Item::Meat => (pal::ROOF, pal::ROOF_ALT),
+        Item::Hide => (pal::DOOR, pal::TRUNK),
+        Item::Knife | Item::Spear | Item::Bow => (pal::ROCK_LIGHT, pal::ROCK_DARK),
+        Item::Jerkin | Item::Coat => (pal::TRUNK, pal::INK),
+        Item::Draught | Item::Tonic => (pal::WATER, pal::WATER_ALT),
+    };
+    let (bx, by) = (x + 4 * u, y + 8 * u);
+    c.fill(bx - u, by + 3 * u, 10 * u, u, pal::SHADE);
+    c.fill(bx, by, 8 * u, 3 * u, edge);
+    c.fill(bx + u, by - u, 6 * u, 3 * u, main);
+    c.fill(bx + 2 * u, by - u, 2 * u, u, pal::PAPER);
+}
+
 /// Draws a scene: the list from the back to the front, with the ring on the ground. Outdoors the
 /// ring is in the list (over the tiles, under whatever stands on its tile); indoors it is drawn
 /// first, under every figure, as it always was.
@@ -382,6 +405,11 @@ pub fn game(c: &mut Canvas, g: &Game) {
                 }
             }
         }
+    }
+
+    // What was dropped lies on its tile, under the figures.
+    for &(_, at, item) in g.ground.iter().filter(|e| e.0 == g.room_place()) {
+        pile(c, v, (at.x * t - cam_x, at.y * t - cam_y), t, item);
     }
 
     // People and the player, drawn from the back of the scene to the front.
