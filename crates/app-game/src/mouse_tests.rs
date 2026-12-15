@@ -57,6 +57,21 @@ fn on_screen(g: &Game, p: Pos) -> Option<(i32, i32)> {
     g.screen.world.contains(x, y).then_some((x, y))
 }
 
+/// The hover card names a person as the focus card does: the same title, and its first letter a
+/// capital, as the focus card's title has.
+#[test]
+fn the_hover_card_names_a_person_as_the_focus_card_does() {
+    let g = game(1, (960, 540));
+    let who = (0..g.player.0).map(kernel::PersonId).find(|p| g.sim.bodies()[p.index()].inside.is_none()).expect("somebody outdoors");
+    let goal = Goal::Person(who);
+    let (label, _) = hover::under(&g, goal).expect("a label");
+    let title = crate::side::focus::title(&g, Target::Person(who));
+    assert_eq!(label, title, "the hover names the person as the focus card's title does");
+    let head = hover::capital(&label);
+    assert!(head.chars().next().is_some_and(char::is_uppercase), "{head}");
+    assert!(hover::look(&g, goal).starts_with(&head), "{}", hover::look(&g, goal));
+}
+
 /// Moves the clock on until some public door is shut, and gives that place.
 fn shut_door(g: &mut Game) -> kernel::PlaceId {
     for _ in 0..12 {

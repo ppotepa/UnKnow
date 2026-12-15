@@ -22,6 +22,7 @@ mod compare;
 mod ladder;
 pub mod answer;
 pub mod context;
+pub mod frame_blur;
 pub mod frame_conv;
 
 pub use answer::{Answer, DeedKind, Manner, Operation, RelPart, Register, Silence, Subject};
@@ -32,6 +33,8 @@ pub use ladder::Part;
 mod tests;
 #[cfg(test)]
 mod tests_b;
+#[cfg(test)]
+mod tests_c;
 
 use kernel::Hash64;
 

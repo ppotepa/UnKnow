@@ -15,7 +15,7 @@ use crate::focus::Holder;
 use crate::game::Game;
 use crate::hover;
 use crate::lines::{Line, Source};
-use crate::pointer::{self, Act, Goal as Spot, Word};
+use crate::pointer::{self, Act, Goal as Spot, LeftClick, Word};
 use crate::side::{chat, composer, focus as card, say, status};
 use kernel::{GameTime, PersonId, PlaceId};
 use platform::Key;
@@ -1689,11 +1689,11 @@ fn menu_lines(g: &Game) -> Vec<String> {
 /// What a left click on a goal does on arrival, as the pointer does it with no act chosen: the
 /// list of offers, else a chat, else a look at a thing, else nothing.
 fn left_act(g: &Game, goal: Spot) -> &'static str {
-    match g.target_of(goal) {
-        Some(t) if !g.offers(t).is_empty() => "list",
-        _ if matches!(goal, Spot::Person(_)) && g.typed_talk() => "chat",
-        _ if matches!(goal, Spot::Thing(_)) => "look",
-        _ => "none",
+    match g.left_click_act(goal) {
+        LeftClick::List(_) => "list",
+        LeftClick::Chat => "chat",
+        LeftClick::Look => "look",
+        LeftClick::Nothing => "none",
     }
 }
 

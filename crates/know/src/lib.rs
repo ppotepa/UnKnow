@@ -182,9 +182,10 @@ pub struct Minds {
     next_origin: u32,
     changes: Option<Changes>,
     relations: BTreeMap<(PersonId, PersonId), Relation>,
-    /// The same relations by holder, each row sorted by the other person: a lookup is a binary
-    /// search over a contiguous row. Derived from `relations`; never hashed.
-    rows: Vec<Vec<(u32, Relation)>>,
+    /// The same relations by holder: the holders sorted by id, each row sorted by the other person,
+    /// so a lookup is two binary searches. Only holders with a relation have a row, so a far id
+    /// costs one row, not every id below it. Derived from `relations`; never hashed.
+    rows: Vec<(u32, Vec<(u32, Relation)>)>,
     /// Derived trust-graph scores; not simulation state and never hashed.
     standing: std::cell::OnceCell<Vec<u8>>,
     /// The kind code of each person, for blurring a person to their kind.
@@ -603,7 +604,8 @@ impl Minds {
 
     /// How `from` stands toward `to`. `Relation::STRANGER` until something changes it.
     pub fn relation(&self, from: PersonId, to: PersonId) -> Relation {
-        let Some(row) = self.rows.get(from.index()) else { return Relation::STRANGER };
+        let Ok(h) = self.rows.binary_search_by_key(&from.0, |e| e.0) else { return Relation::STRANGER };
+        let row = &self.rows[h].1;
         row.binary_search_by_key(&to.0, |e| e.0).map_or(Relation::STRANGER, |i| row[i].1)
     }
 
@@ -619,8 +621,14 @@ impl Minds {
             self.standing.take();
         }
         self.relations.insert((from, to), new);
-        if self.rows.len() <= from.index() { self.rows.resize_with(from.index() + 1, Vec::new); }
-        let row = &mut self.rows[from.index()];
+        let h = match self.rows.binary_search_by_key(&from.0, |e| e.0) {
+            Ok(h) => h,
+            Err(h) => {
+                self.rows.insert(h, (from.0, Vec::new()));
+                h
+            }
+        };
+        let row = &mut self.rows[h].1;
         match row.binary_search_by_key(&to.0, |e| e.0) { Ok(i) => row[i].1 = new, Err(i) => row.insert(i, (to.0, new)) }
     }
 
@@ -1644,6 +1652,19 @@ mod less_tests {
         let not = attack().mode(Mode::Not);
         assert!(contradicts(&attack(), &not));
         let _ = Thing::None;
+    }
+
+    #[test]
+    fn a_far_id_allocates_nothing_much() {
+        // A far id costs one row, and nothing else changes: no row is made for the ids below it.
+        let mut m = Minds::new(3);
+        let far = p(u32::MAX);
+        m.adjust(far, p(1), 5, 7, -3);
+        assert_eq!(m.relation(far, p(1)), Relation { familiarity: 5, liking: 7, trust: -3 });
+        assert_eq!(m.relation(p(1), far), Relation::STRANGER);
+        assert_eq!(m.relation(p(0), p(1)), Relation::STRANGER);
+        assert_eq!(m.relation(far, p(2)), Relation::STRANGER);
+        assert_eq!(m.rows.len(), 1, "one row, for the one holder with a relation");
     }
 
     #[test]
