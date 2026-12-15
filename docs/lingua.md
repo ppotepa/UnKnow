@@ -363,7 +363,7 @@ mcl1 Report sp:speaker ad:addressee c:Heard s:Told(P4) | n0 Op Says n1 n2 | n1 E
 
 **Validity.** A message is valid when every node is reached from the root, every reference points forward to an existing node or back to an ancestor's sibling (no cycles), every event has the roles its signature needs (a needed role may be `unknown` or `asked`), only AskWh has an `asked` entity and has exactly one, a role holds a node of the class its signature allows, and it is within the bounds of size.
 
-**The context (1L8).** For one decision of one person, a numbered list of records, built by the engine (overmind.md section 13.1 lists what each decision is given today; every input there has a record here):
+**The context (1L8).** For one decision of one person, a numbered list of records, built by the engine (overmind.md section 13.1 lists what each decision is given today; its inputs have a record here, except the two open ones named after the table):
 
 | Record | Fields |
 |---|---|
@@ -380,8 +380,33 @@ mcl1 Report sp:speaker ad:addressee c:Heard s:Told(P4) | n0 Op Says n1 n2 | n1 E
 | `feeling` | one of the 16 feelings and its strength; tension's three parts |
 | `now` | time of day, day, season; silence since the person's last line; cooldown left |
 | `candidate` | a line the rules propose: its motive, urgency, relevance and cost, as a message |
+| `drives` | the person's own weight of each of the five drives (safety, food, belonging, regard, curiosity), 0 to 100: how much each counts for this person |
+| `draw` | the seeded roll of one weighing: 64 bits drawn from the seed, the person, the weighing and the moment |
+| `affect` | when feelings are on: valence (-100 to 100), arousal (0 to 100), control (-100 to 100), and the two strongest of the 16 channels |
+| `willing` | the person's own willingness to talk toward the speaker, 0 to 100, before the network adds its points |
+| `competence` | toward the target: the thing the line is about, and whether the person believes the target has it (has, lacks, believed to know and trusted, or unknown) |
+| `society` | the moment as the rules see it: the locality's mood, 0 to 100; who else heard the move and whether only overheard; the speaker's rank, 0 to 100; the town's view of the speaker, -50 to 50; whether the person has met the speaker; whether the speaker kept them waiting |
+| `prompt` | the frame that prompted a weighing: the event as a message, and whether it names the person or one of their own |
+
+The last seven records are the inputs of overmind.md 13.1 that had none (audit of stage 1, R6); their fields are in the table above, and their code today in the table below.
 
 A context has at most 64 records. Its fingerprint hashes the records sorted by their content, so that the order they are given in changes nothing.
+
+Where the seven come from today (1L8, 2026-12-15; each place read in the code):
+
+| Record | From today (file:function) | Used by (file:function) |
+|---|---|---|
+| `drives` | `crates/town/src/drive.rs:Vector::of`, set for each person in `crates/town/src/lib.rs:Life::new` | `crates/town/src/intent.rs:Rules::score` (`w.vector.weight`), through `Weighing.vector` built in `crates/town/src/lib.rs:weigh_claim` |
+| `draw` | `crates/town/src/lib.rs:weigh_claim` (`roll: draw(self.seed, stream::TALK, ...)`) | `crates/town/src/intent.rs:Rules::score` (`w.roll`) |
+| `affect` | `crates/overmind/src/society.rs:affect_of` (fields of `crates/overmind/src/affect.rs:Affect`), called in `crates/town/src/lib.rs:weigh_claim` | `crates/town/src/minds.rs:feel_features` |
+| `willing` | `crates/town/src/reply.rs:willing_toward` (base `reply.rs:willing`, from `crates/overmind/src/society.rs:willing_to_talk`, 60 when unknown) | `SpeakFeatures.willing` in `crates/town/src/speech.rs:engage` |
+| `competence` | `crates/town/src/motive.rs:features`: `believed` (`motive.rs:believed`) for the sign, `knows_and_trusted` (`motive.rs:knows_and_trusted`) for the half step | the `COMPETENCE` feature of the candidate's head in `crates/mind/src/heads.rs` |
+| `society` | `crates/overmind/src/society.rs:situation`, which builds the `Situation` (`society.rs:Situation`) | `Policy::decide` in `crates/overmind/src/lib.rs` (`rules::aftermath` for the reaction) |
+| `prompt` | `crates/town/src/lib.rs:weigh_claim` (`frame: f` from `crates/know/src/claim.rs:view`; `own` from `crates/know/src/rules.rs:concerns`); as a message, `crates/lingua/src/mcl/frame_conv.rs:from_frame` | `Weighing.frame` and `Weighing.own` in `crates/town/src/intent.rs` |
+
+Two inputs that overmind.md 13.1 does not list are read by the same decisions and have no record: the lean of each person toward each intent kind (`Vector.bias`, read by `Rules::score`), and the five drives' pressure (`crates/town/src/drive.rs:pressure`, from tension, health, trouble, stores, friends, standing and beliefs; the `need` record holds the needs, not the drives). They are open: 13.1 should name them, and a record for each is not added here, since they are not among the seven.
+
+Recount (1L8, 2026-12-15): the 15 variants of `Op` (`crates/overmind/src/op.rs`) each have a place in the answer table above: Say, Tell and Rumour under `say`, Tense under `feel`, End under `leave` and `end`, Believe, Remember, Relate, Give, Pay, Use, Practise, Wound, Take and Store under their own names. That is 15 of 15. The inputs of 13.1 that had no record are the seven above, each now placed. Still open and not added: the five drives' pressure and the lean toward each intent kind (named above), and, in the reply row, the reader's confidence per reading and the unsupported parts of a line, which `heard` holds only as clarity and `Nx` spans (not checked field by field).
 
 **The answer (1L8).** A list of at most 12 operations, each pointing at records by number:
 
