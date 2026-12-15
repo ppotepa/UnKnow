@@ -15,7 +15,7 @@ param(
     [switch]$Record
 )
 $ErrorActionPreference = 'Continue'
-$Repo = 'D:\Git\uknown'
+$Repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 $Here = $PSScriptRoot
 $ShotScript = Join-Path $Repo '.claude\skills\ui-shot\shot.ps1'
 $Csv = Join-Path $Here 'digests.csv'
@@ -39,6 +39,7 @@ $OldFlags = @('--speech', 'old', '--living', 'off')
 $ShotOld = Join-Path $Out 'shot-old-flags.ps1'
 $shotText = [System.IO.File]::ReadAllText($ShotScript)
 $shotPatched = $shotText.Replace("'--no-log', '--mute', '1',", "'--no-log', '--mute', '1', '--speech', 'old', '--living', 'off',")
+$shotPatched = $shotPatched.Replace('(Resolve-Path "$PSScriptRoot\..\..\..").Path', "'$Repo'")
 if ($shotPatched -eq $shotText) { Fail 'shot.ps1 changed: its game arguments line was not found, so the pictures cannot keep the old flags' }
 [System.IO.File]::WriteAllText($ShotOld, $shotPatched, (New-Object System.Text.UTF8Encoding $false))
 $Sizes = @('960x540', '640x480')
