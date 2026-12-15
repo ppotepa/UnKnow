@@ -11,7 +11,7 @@
 //!   anything happened lately?" (a time, when said, is "now": today, yesterday and a day are not read, for the
 //!   answer tells the newest thing held and not the thing of that day).
 //! * The talk of the town: "What are people talking about these days?".
-//! * The board: "What is on the notice board?", "What does the notice board say?".
+//! * The board: "What is on the notice board?" (and "at").
 //! * Who needs help: "Do you know anyone who needs a hand?", "Is there anyone who needs help?".
 //! * A name given: "What is this place called?", "What are you called?": `Name` with the owner and the
 //!   thing asked, as "What is your name?" is read. "the man called Bran" is Bran, as the name says who it is.
@@ -119,7 +119,7 @@ fn shape(l: &Line) -> Option<Reading> {
         }
         ["has" | "did", "anything", "happened" | "happen", rest @ ..] => {
             let mut k = content(Concept::Happen);
-            k.thing = thing(Concept::Thing, Det::Some);
+            k.thing = Arg::Unknown;
             k.time = time_of(rest)?;
             say(Act::AskIf, k)
         }
@@ -137,12 +137,6 @@ fn shape(l: &Line) -> Option<Reading> {
             let mut k = content(Concept::Be);
             k.agent = Arg::Asked;
             k.place = thing(Concept::NoticeBoard, Det::The);
-            say(Act::AskWh(Wh::What), k)
-        }
-        ["what", "does", "the", "notice board", "say"] => {
-            let mut k = content(Concept::Say);
-            k.agent = thing(Concept::NoticeBoard, Det::The);
-            k.thing = Arg::Asked;
             say(Act::AskWh(Wh::What), k)
         }
         // who needs help
@@ -300,7 +294,6 @@ mod tests {
         let r = is("What are people talking about these days?", Act::AskWh(Wh::What), Concept::Talk);
         assert_eq!(r.utt.content.as_ref().map(|c| (c.time.clone(), c.thing.clone())), Some((Time::Now, Arg::Asked)));
         is("What is on the notice board?", Act::AskWh(Wh::What), Concept::Be);
-        is("What does the notice board say?", Act::AskWh(Wh::What), Concept::Say);
         is("Do you know anyone who needs a hand?", Act::AskWh(Wh::Who), Concept::Need);
         is("Is there anyone who needs help?", Act::AskIf, Concept::Need);
     }
@@ -331,6 +324,36 @@ mod tests {
             let a = Engine.analyze(line, &cx());
             let named = a.readings.first().is_some_and(|r| r.confidence >= 50 && a.unknown.is_empty() && a.unsupported.is_none());
             assert!(!named || shape(&line_of(line).unwrap()).is_none(), "{line}: {a:?}");
+        }
+    }
+
+    /// Each reading of this file's survives the legend and back: nothing is lost on the way to MCL.
+    #[test]
+    fn the_readings_go_to_mcl_and_back() {
+        for line in [
+            "What news is there?",
+            "What happened?",
+            "Has anything happened lately?",
+            "What are people talking about these days?",
+            "Do you know anyone who needs a hand?",
+        ] {
+            let r = read_of(line);
+            let (m, lost) = adapt::reading_to_mcl(&r);
+            assert!(lost.0.is_empty(), "{line}: {lost:?} {m:?}");
+            let (plan, lost) = adapt::mcl_to_plan(&m);
+            assert!(lost.0.is_empty(), "{line}: back {lost:?}");
+            let back = plan.unwrap_or_else(|| panic!("{line}: no plan"));
+            assert_eq!(back.utt.act, r.utt.act, "{line}");
+            // MCL has no bare plural: "people" comes back with an article
+            let bare = |c: Option<Content>| {
+                c.map(|mut c| {
+                    if let Arg::Thing { det, .. } = &mut c.agent {
+                        *det = Det::Bare;
+                    }
+                    c
+                })
+            };
+            assert_eq!(bare(back.utt.content), bare(r.utt.content), "{line}");
         }
     }
 }
