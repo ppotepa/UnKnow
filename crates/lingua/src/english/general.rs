@@ -492,6 +492,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "living verb",
+        cat: Cat::Verb,
+        concept: "Live",
+        reading: Some(EConcept::Live),
+        plain: &[
+            "inhabit", "occupy", "populate", "colonise", "squat", "subsist", "survive", "endure",
+            "persist", "thrive", "flourish", "prosper", "breathe",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
