@@ -49,6 +49,9 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     }
     // The dock's thread row is hidden: the chat is one stream, drawn by `draw_chat` below.
     placed.retain(|p| !matches!(p.id.as_str(), "threads" | "lines"));
+    if g.screen.hidden {
+        placed.retain(|p| !matches!(p.id.as_str(), "side" | "status" | "focus" | "book"));
+    }
     let input = Input { pointer: pointer(g), nav: Vec::new() };
     let (status, focus, book, chat, composer) = (status::model(g), focus::model(g), book::model(g), chat::model(g), chat::composer(g));
     let side = g.screen.side;
@@ -62,6 +65,9 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     let models = Side { status: &status, focus: &focus, book: &book, chat: &chat, composer: &composer };
     // The book is drawn apart, with its cursor; the dock's widgets in their own clip; everything else as one call.
     let (books, rest): (Vec<_>, Vec<_>) = placed.into_iter().partition(|p| p.id == "book");
+    if g.screen.layout == crate::screen::Layout::Full && g.screen.hidden {
+        draw_bar(ui.p, g, &status, &theme, &font);
+    }
     // The widgets a hint card is about pulse while the card is up (hints.rs).
     let pulses = crate::hints::pulses(g);
     widgets::side_pulsing(&mut ui, &rest, &models, g.focus.widget(), &pulses, &mut scroll);
@@ -74,7 +80,8 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
         composer::draw(&mut ui, r, g, g.focus.holder() != crate::focus::Holder::Chat);
     }
     // The chat: the dock at rest, or the open box over the foot of the world and the side.
-    if let Some(area) = chat_rect_for(g, &chat) {
+    let resting = g.screen.layout == crate::screen::Layout::Overlay && g.screen.hidden && !say::typing(g);
+    if let Some(area) = chat_rect_for(g, &chat).filter(|_| !resting) {
         draw_chat(&mut ui, area, g, &chat, g.focus.widget() == "lines", &mut scroll);
     }
     g.side.scroll.set(scroll);
@@ -89,6 +96,18 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     }
     research::draw_over(frame, g);
     draw_grab(frame, g, &theme, &font);
+}
+
+/// The one-line status bar of the `Full` layout, along the top of the world: place, day and
+/// time, how the character feels, coins.
+fn draw_bar(p: &mut Painter, g: &Game, s: &pane::model::Status, theme: &Theme, font: &Font) {
+    let world = g.screen.world;
+    let text = format!("{}   Day {}  {:02}:{:02}   {}   {} coins", s.place, s.day, s.hour, s.minute, s.health_word, s.coins);
+    let bar = Rect::new(world.x, world.y, world.w, 14);
+    p.set_clip(bar);
+    p.fill(bar, theme.frame);
+    p.fill(Rect::new(bar.x, bar.y, bar.w, 13), theme.paper);
+    font.draw(p, bar.x + 4, bar.y + 3, &text, theme.ink, 1, false);
 }
 
 /// An item being dragged from the book: its mark and name by the pointer, and the card of the
@@ -197,6 +216,9 @@ pub(crate) use book::learn_places;
 
 /// The wheel at a frame pixel: over the book it moves the chosen row. True when the book took it.
 pub(crate) fn book_wheel(g: &mut Game, x: i32, y: i32, steps: i32) -> bool {
+    if g.screen.hidden {
+        return false;
+    }
     let Ok(placed) = crate::screen::solve(g.screen.table, g.screen.frame) else { return false };
     if pane::layout::find(&placed, "book").is_some_and(|p| p.rect.contains(x, y)) && steps != 0 {
         book::wheel(g, steps);
