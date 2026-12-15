@@ -18,6 +18,7 @@
 //! are the plain register; [`say_in`] and [`construct_in`] take another.
 
 mod joined;
+pub mod read;
 mod register;
 mod simple;
 mod voice;
