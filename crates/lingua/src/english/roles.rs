@@ -174,7 +174,7 @@ const DET: [&str; 15] = ["the", "a", "an", "my", "your", "his", "her", "its", "o
 const PREP: [&str; 11] = ["in", "at", "on", "to", "for", "from", "with", "about", "of", "by", "into"];
 /// Adverbs of place and time that fill a role by themselves.
 const ADV_PLACE: [&str; 3] = ["here", "there", "nearby"];
-const ADV_TIME: [&str; 6] = ["now", "today", "tomorrow", "yesterday", "tonight", "later"];
+const ADV_TIME: [&str; 9] = ["now", "today", "tomorrow", "yesterday", "tonight", "later", "these days", "lately", "recently"];
 /// Verbs of the weather: their subject is the empty "it".
 pub const WEATHER_VERBS: [&str; 2] = ["rain", "snow"];
 

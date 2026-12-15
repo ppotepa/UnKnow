@@ -287,3 +287,5 @@ Family	relation	-	kin; 5L3b
 Like	event	agent patient|theme|topic	english Like; 5L3b
 Distance	thing	[amount holder place]	map distance; 5L3b
 Duration	time	-	years in the town; 5L3b
+Talk	event	agent topic [recipient]	english Talk; 5L3c
+NoticeBoard	thing	[amount holder place]	board; 5L3c

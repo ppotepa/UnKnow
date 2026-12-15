@@ -271,7 +271,32 @@ pub const LEX: &[Lex] = &[
     verb(Like, ["like", "likes", "liked", "liked", "liking"], Some(Want)),
     noun(Distance, "distance", "distances", Thing),
     noun(Duration, "duration", "durations", Thing),
+    // The words of the news and of the talk of the town (5L3c). "notice board" is one entry of two words:
+    // the tokenizer joins the words of a line that spell it (`UNITS`), so "board" alone stays a plank.
+    verb(Happen, ["happen", "happens", "happened", "happened", "happening"], None),
+    verb(Talk, ["talk", "talks", "talked", "talked", "talking"], Some(Say)),
+    noun(NoticeBoard, "notice board", "notice boards", Thing),
+    verb(Arrive, ["arrive", "arrives", "arrived", "arrived", "arriving"], Some(Come)),
+    verb(Remember, ["remember", "remembers", "remembered", "remembered", "remembering"], Some(Know)),
+    verb(Lose, ["lose", "loses", "lost", "lost", "losing"], None),
 ];
+
+/// The spellings of two words that are read as one unit before any single word: the entries of `LEX`
+/// that hold a space, and the times of `TIME_UNITS`. The tokenizer joins them; a test keeps this list the
+/// same as the two tables, so the composer, which writes from `LEX`, spells what the reader reads.
+pub const UNITS: &[&str] = &["notice board", "notice boards", "these days"];
+
+/// The times that are spelled by more than one word, and the time they are: "these days" is now.
+pub const TIME_UNITS: &[(&str, super::Time)] = &[("these days", super::Time::Now)];
+
+/// The time a word or unit spells among those of `TIME_UNITS` and the single words that mean a period
+/// up to now ("lately", "recently").
+pub fn time_unit(t: &str) -> Option<super::Time> {
+    if matches!(t, "lately" | "recently") {
+        return Some(super::Time::Now);
+    }
+    TIME_UNITS.iter().find(|(w, _)| *w == t).map(|(_, k)| k.clone())
+}
 
 /// The entry of a concept.
 pub fn entry(c: Concept) -> &'static Lex {
@@ -346,7 +371,7 @@ pub fn lookup(word: &str) -> Hit {
 /// Words that are always understood and always available: they carry no
 /// concept of the lexicon.
 pub fn is_function(t: &str) -> bool {
-    FUNCTION.contains(&t) || number_word(t).is_some()
+    FUNCTION.contains(&t) || number_word(t).is_some() || time_unit(t).is_some()
 }
 
 /// The spellings of the qualities added with legend version 2: said after "is" ("the bread is
@@ -398,6 +423,7 @@ pub const QUALITY_WORDS: &[(&str, Quality)] = &[
     ("far", Quality::Far),
     ("near", Quality::Near),
     ("close", Quality::Near),
+    ("nearby", Quality::Near),
 ];
 
 /// The quality a word spells, among those of [`QUALITY_WORDS`].

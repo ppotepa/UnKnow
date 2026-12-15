@@ -246,6 +246,7 @@ pub fn gap(r: &Roles, cx: &LanguageContext) -> Option<&'static str> {
 
 /// The reading of a line that is one question, when roles give one.
 pub fn read_question(text: &str, cx: &LanguageContext) -> Option<Reading> {
+    if let Some(r) = super::topics::read(text, cx) { return Some(r); } // 5L3c: news, board, naming (topics.rs)
     let r = assign(text)?;
     let (act, content) = content_of(&r, cx)?;
     Some(Reading { utt: Utterance { act, content: Some(content), cue: None }, confidence: 80, certainty: Certainty::Sure })
