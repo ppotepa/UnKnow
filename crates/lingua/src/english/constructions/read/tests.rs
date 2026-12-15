@@ -211,3 +211,14 @@ fn long_lines() {
         println!("{l}: segs {} seg {seg:?} peel {t_peel:?} base {base:?} kinds {k:?} read {r:?}", c.segs.len());
     }
 }
+
+#[test]
+#[ignore = "a probe"]
+fn request_forms() {
+    let cx = LanguageContext::everything();
+    for l in ["Can you bring me some bread?", "Could you bring me some bread?", "Would you bring me some bread?", "Will you bring me some bread?", "Can you please bring me some bread?", "Please bring me some bread.", "Bring me some bread, please."] {
+        let b = crate::english::read::base(l, &cx);
+        let a = crate::english::read::analyze(l, &cx);
+        println!("{l}\n   base {:?}\n   new  {:?}", b.readings.first().map(|r| (&r.utt.act, r.utt.content.as_ref().map(|c| (c.pred, c.patient.clone(), c.thing.clone())))), a.readings.first().map(|r| (&r.utt.act, r.utt.content.as_ref().map(|c| (c.pred, c.patient.clone(), c.thing.clone())))));
+    }
+}

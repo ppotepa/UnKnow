@@ -708,7 +708,10 @@ fn respond_one(
             }
             buy(me, asker, wanted, ctx, g, reg, slow, tr)
         }
-        Act::Accept => buy(me, asker, None, ctx, g, reg, slow, tr),
+        // "Here you are." or "Yes" with no price open (the deal is done, or none was asked): a word to the
+        // player, never silence; the villagers do not thank one another.
+        Act::Accept => buy(me, asker, None, ctx, g, reg, slow, tr)
+            .or_else(|| (asker.index() >= g.sim.bodies().len()).then(|| (sure(Act::Thank, None), None, 2 + slow))),
         // "Too much": the seller comes down by a bounded step, or holds. Nothing changes hands.
         Act::Refuse if c.is_some_and(|c| c.pred == Concept::Buy) && open_quote(g, me, asker).is_some() => {
             come_down(me, asker, ctx, g, reg, slow, tr)
