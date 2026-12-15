@@ -12,54 +12,66 @@ Whenever building work is handed to a worker agent. The worker builds from the p
 ## Before writing
 
 1. The mechanism must already be described in `docs/FOUNDATION.md`, `docs/overmind.md`, `docs/lingua.md` or `docs/gameplay.md` (AGENTS.md rule 2). If it is not, write it there first; do not add a document for the packet. Record every decision in section 4 of the foundation with its date.
-2. The coordinator writes the public interface the worker must implement, up front, as Rust signatures. The worker does not design it.
-3. A packet is one crate or one module. Packets that run at the same time own different files.
+2. The coordinator writes the public interface the worker must implement, up front, as Rust signatures, after reading the types it names (an interface that names a field the type lacks costs a round of repairs). The worker does not design it.
+3. A packet is one crate or one module. Each worker runs in its own git worktree (the agent's `isolation: "worktree"`), so packets that run at once may touch the same file in different places; the merge settles it. Prefer different files anyway.
 4. Prefer fewer, larger packets. Do not spend a turn only to report status.
+5. Write example sentences, numbers and English forms as they must come out, and check them yourself ("cannot", not "can not"; "who", not "whom", in villagers' speech).
+
+## Lanes
+
+Pick the template part for the lane (docs/masterplan.md section 6a, W7):
+
+- **Lane L** (`lingua`, a core library, no game): tests in the crate and the corpus bench (`cargo run --release -p lingua-bench -- --check`); no hashes move. Two or three at once. A small model does it well when the interface is exact.
+- **Lane S** (`town`, `overmind`, `sim`): behaviour shows in measurements, not only tests: `scripts/gate.ps1 -Measure` before and after. Recorded hashes will move; the worker reports it and does not re-record them.
+- **Lane G** (`app-game`, `art`, `genesis`, `world`, `pane`): pictures with the ui-shot skill checked with ui-review; the probe for behaviour (it has `hover`, `click`, `rclick`, `choose`).
 
 ## Template
 
-Fill in every part and send the text to the worker as it is.
+Fill in every part, write it to a file in the scratchpad, and send the worker the file's path.
 
 ```
+You are a worker in the Rust repository uknown, in your own git worktree (your current directory; `git branch --show-current` names your branch).
+
 Goal: <one or two sentences on what the crate or module must do>
 
-Read first, in full: AGENTS.md; docs/FOUNDATION.md section 1; <exact sections of docs/overmind.md or docs/gameplay.md>; <any other exact files and sections>.
+Read first, in full: AGENTS.md; docs/FOUNDATION.md section 1; <exact sections of the briefs>; <exact files, with the types the interface uses>.
 
-You own and may edit only: <exact crate or folder paths>. Nothing else is touched.
+You own and may edit only: <exact paths>. Nothing else is touched.
 
 Interface (implement exactly these; add only what the tests need):
 <Rust signatures>
 
-Tests must show: <numbered list of behaviours, each one checkable>
+Tests must show (named): <numbered list of behaviours, each one checkable>
 
-Build and test from the repository root, in your own target folder, for your crate only:
-  $env:CARGO_TARGET_DIR = "D:\Temp\<name>"
-  cargo test -p <crate>
-  cargo clippy -p <crate>
-Finish with tests and clippy clean. If a crate that is not yours fails to compile, wait a minute and try again.
+<Lane S: the measurement before and after. Lane G: the pictures and probe commands.>
+
+Build and test inside your worktree, in your own target folder:
+  Copy-Item -Recurse D:\Temp\lead D:\Temp\w-<id>   (skip if it fails)
+  $env:CARGO_TARGET_DIR = "D:\Temp\w-<id>"
+  pwsh -NoProfile -File scripts/gate.ps1 -Fast   (until it exists: cargo test -p <crate>; cargo clippy -p <crate> --tests)
+Always set the variable before cargo. Finish with the gate clean. Commit on your branch: an English title, a body, and the line Co-Authored-By: <your model> <noreply@anthropic.com>. Delete the target folder at the end.
 
 Standing rules (AGENTS.md):
-- Never commit, push, stash or reset.
+- Commit only on your branch. Never push, never touch main, never stash, reset or rebase.
 - Never edit another packet's files. If an interface must change, say so in your report and do not change it.
-- Core crates: no floating point, no HashMap or HashSet iteration, no wall clock, no threads, no files, no network. Chance only through kernel::draw and its relatives; random draws are pure functions of the seed.
-- No external crates.
-- English in documents, code and game text.
-- Originality: do not copy names, characters, art, music or layouts from any existing game.
-- Do not name non-public repositories in files.
-- No cost figures in reports.
-- Build only into a target folder outside the repository, on a drive with at least 5 GB free (check C: and D: first; several sessions build at once and either can fill up), and delete it at the end. Never start a program that waits for typed input (a bare `python`, any prompt) and never leave a command running in the background whose output has no end: the output of a background command is written to C:, and on 2026-12-14 one such command filled the drive.
+- If this packet is wrong somewhere obvious (an English form, a field a type lacks, a test against its own rule), do the right thing and name the deviation.
+- Recorded hashes and digests (golden/, docs/ui-baseline/digests*.csv): do not re-record; report which moved.
+- Core crates: no floating point, no HashMap or HashSet iteration, no wall clock, no threads, no files, no network. Chance only through kernel::draw and its relatives.
+- No external crates. English in documents, code and game text. Originality. Do not name non-public repositories. No cost figures.
+- Build only outside the repository on a drive with at least 5 GB free. Never start a program that waits for typed input; never leave a command running in the background.
 
-Report back in at most 150 words: files changed, deviations from this packet, tests run with totals, anything left undone. No questions back.
+Report back in at most 150 words: branch and commit, files, deviations, tests with totals, hashes that moved, anything left undone. No questions back.
 ```
 
 ## Choosing the model
 
-Use the cheapest model that can do the packet. Small models suit tables, fixtures and documents. Stronger models suit unsafe code, numerics and integration. Unsafe code belongs only in the platform adapter.
+Use the cheapest model that can do the packet. Small models suit tables, fixtures, documents, a crate with an exact interface, and read-only reviews. Stronger models suit integration across crates, unsafe code and numerics. Unsafe code belongs only in the platform adapter.
 
 ## After the worker reports
 
-1. Read the whole diff yourself.
-2. Run the full checks yourself: `cargo test --workspace` and clippy.
-3. If the packet draws something, look at the pictures.
-4. Update the documents: decisions in section 4 of `docs/FOUNDATION.md` with dates, the state of what changed in `docs/overmind.md` or `docs/gameplay.md`, and what was done in LOG.md. Log entries carry no cost figures (decision 34).
-5. Only then commit.
+1. A reviewer (a small model, read-only) reads the branch's diff by the checklist in `.claude/skills/review-branch/SKILL.md`, before the merge.
+2. Read the diff and the review yourself; send real defects back to the worker (SendMessage) or repair small ones.
+3. Merge the branch into `main` (`git merge --no-ff w/<branch>`), run `scripts/gate.ps1 -Full`, re-record moved hashes once with `UPDATE_GOLDEN=1`, and read the difference of the golden files: every change must be one the packet meant.
+4. If the packet draws something, look at the pictures.
+5. Update the documents: decisions in section 4 of `docs/FOUNDATION.md` with dates, the state in the brief, the state table of `docs/masterplan.md`, and LOG.md. No cost figures.
+6. Commit, push (`gh auth switch -u ppotepa`, push, `gh auth switch -u clickbytes`), and remove the worktree and branch.
