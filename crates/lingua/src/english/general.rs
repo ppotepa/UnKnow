@@ -1445,6 +1445,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "month noun",
+        cat: Cat::Noun,
+        concept: "Week",
+        reading: Some(EConcept::Day),
+        plain: &[
+            "january", "february", "march", "april", "june", "july", "august", "september",
+            "october", "november", "december",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
