@@ -232,7 +232,7 @@ const fn build(fixed: &[(u8, u8, u8); 28], level: u8) -> [Rgb; 64] {
         out[CLOTH_DARK as usize + i] = rgb((c.0 / 8 * 5, c.1 / 8 * 5, c.2 / 8 * 5));
         i += 1;
     }
-    lift_all(out)
+    out
 }
 
 /// One channel `n` eighths of the way from `p` to `q`, plus `w`, kept in range.
@@ -259,7 +259,7 @@ const fn blend(a: &[Rgb; 64], b: &[Rgb; 64], n: i32, warm: i32) -> [Rgb; 64] {
         }
         i += 1;
     }
-    lift_all(out)
+    out
 }
 
 /// Six-shade monochrome version of `src`, chosen by brightness: enough steps to keep
@@ -371,7 +371,13 @@ pub fn light(minute: u32) -> Palette {
         colors[i] = Rgb { r: mix256(b.r, u.r, warm), g: mix256(b.g, u.g, warm), b: mix256(b.b, u.b, warm) };
         i += 1;
     }
-    Palette { name: "light", colors: lift_all(colors) }
+    let lift = crate::light::fade(minute) as i32;
+    let mut lifted = lift_all(colors);
+    for i in [LIT_GRASS, LIT_DIRT, LIT_PATH, LIT_FIELD] {
+        let c = lifted[i as usize];
+        lifted[i as usize] = Rgb { r: mix256(0, c.r, lift), g: mix256(0, c.g, lift), b: mix256(0, c.b, lift) };
+    }
+    Palette { name: "light", colors: lifted }
 }
 
 /// True when the windows of a lit room glow at this minute: from the time the light starts to
@@ -483,8 +489,8 @@ mod tests {
 
     #[test]
     fn full_day_is_the_day_palette_and_full_night_the_night_one() {
-        assert!(light(12 * 60).colors == DAYLIGHT);
-        assert!(light(2 * 60).colors == NIGHT);
+        assert!(light(12 * 60).colors == DAYLIGHT, "by day the lifted ground is black, so the palette is the same as before");
+        assert!(light(2 * 60).colors[..LIT_GRASS as usize] == NIGHT[..LIT_GRASS as usize]);
     }
 
     #[test]
