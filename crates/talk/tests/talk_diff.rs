@@ -38,7 +38,7 @@ impl TalkOld {
         }
     }
     fn admits(&self, mv: &Move) -> bool {
-        let repeat = matches!(mv.act, Act::Ask | Act::Request) && self.asked.contains(&(mv.act, mv.topic));
+        let repeat = matches!(mv.act, Act::Ask | Act::Request) && self.asked.contains(&(mv.act, frame_of(mv)));
         !self.over() && !repeat
     }
     fn note(&mut self, mv: &Move, outcome: Outcome, changed: bool) {
@@ -46,9 +46,9 @@ impl TalkOld {
         self.unchanged = if changed { 0 } else { self.unchanged + 1 };
         self.left |= matches!(mv.act, Act::TakeLeave | Act::Dismiss);
         self.recent = [self.recent[1], Some(outcome)];
-        self.topics.push(mv.topic);
+        self.topics.push(frame_of(mv));
         if matches!(mv.act, Act::Ask | Act::Request) {
-            self.asked.push((mv.act, mv.topic));
+            self.asked.push((mv.act, frame_of(mv)));
         }
     }
     fn pushed(&self, topic: Option<Frame>) -> u8 {
@@ -60,6 +60,10 @@ impl TalkOld {
     fn over(&self) -> bool {
         self.left || self.unchanged >= 2 || self.exchanges >= 6
     }
+}
+
+fn frame_of(mv: &Move) -> Option<Frame> {
+    mv.topic.as_ref().map(|c| *c.view())
 }
 
 fn topics() -> Vec<Option<Frame>> {
@@ -123,7 +127,7 @@ fn talk_on_claims_equals_the_frame_form() {
         let act = if next() % 3 == 0 { [Act::Ask, Act::Request][(next() % 2) as usize] } else { act };
         let narrow = matches!(act, Act::Ask | Act::Request) && next() % 2 == 0;
         let topic = set[(next() as usize) % if narrow { 3 } else { set.len() }];
-        let mv = Move { actor: PersonId(1), target: PersonId(2), act, tone: Tone::Plain, topic };
+        let mv = Move { actor: PersonId(1), target: PersonId(2), act, tone: Tone::Plain, topic: topic.as_ref().map(Claim::from_frame) };
         assert_eq!(old.admits(&mv), new.admits(&mv), "admits, move {moves}");
         if old.admits(&mv) {
             admitted += 1;
@@ -135,9 +139,8 @@ fn talk_on_claims_equals_the_frame_form() {
         }
         moves += 1;
         for t in [None, topic, set[(next() as usize) % set.len()]] {
-            assert_eq!(old.pushed(t), new.pushed(t), "pushed, move {moves}");
             let c = t.as_ref().map(Claim::from_frame);
-            assert_eq!(old.pushed(t), new.pushed_claim(c.as_ref()), "pushed_claim, move {moves}");
+            assert_eq!(old.pushed(t), new.pushed(c.as_ref()), "pushed, move {moves}");
         }
         assert_eq!(old.wall(), new.wall(), "wall, move {moves}");
         assert_eq!(old.over(), new.over(), "over, move {moves}");

@@ -9,8 +9,9 @@
 use golden::check;
 use kernel::{draw_below, stream, Hash64, PersonId, PlaceId, Unit};
 use talk::{contest, read, weigh, Act, Circle, Group, Move, Outcome, Standing, Talk, Tone, CIRCLE_MEMBER_LIMIT, CIRCLE_TURN_LIMIT};
+use know::claim::Claim;
 use world::social::{deed, feels};
-use world::{Frame, Mode, Ref, Relation, Role, Sheet, Skill, Temperament, Tension, Thing, Verb};
+use world::{Mode, Ref, Relation, Role, Sheet, Skill, Temperament, Tension, Thing, Verb};
 
 /// The tag of this file's draws.
 const TAG: u64 = 0x5441_4C50;
@@ -38,16 +39,16 @@ fn group(name: &str, lines: &[String], stride: usize, out: &mut String) {
 }
 
 /// The six kinds of topic, and none.
-fn topics() -> [Option<Frame>; 7] {
+fn topics() -> [Option<Claim>; 7] {
     let steal = deed(Verb::Steal, p(1), Ref::Person(p(2)), Thing::Coins(3), PlaceId(2), 5);
     [
         None,
-        Some(steal),
-        Some(feels(p(3), world::Feeling::Trust, p(1))),
-        Some(steal.mode(Mode::AsksIf)),
-        Some(steal.mode(Mode::Asks(Role::Agent))),
-        Some(steal.mode(Mode::Not)),
-        Some(world::social::incident(1, PlaceId(0), 3)),
+        Some(Claim::from_frame(&steal)),
+        Some(Claim::from_frame(&feels(p(3), world::Feeling::Trust, p(1)))),
+        Some(Claim::from_frame(&steal.mode(Mode::AsksIf))),
+        Some(Claim::from_frame(&steal.mode(Mode::Asks(Role::Agent)))),
+        Some(Claim::from_frame(&steal.mode(Mode::Not))),
+        Some(Claim::from_frame(&world::social::incident(1, PlaceId(0), 3))),
     ]
 }
 
@@ -79,12 +80,12 @@ fn standing(seed: u64, k: u64) -> Standing {
     }
 }
 
-fn mv(act: Act, tone: Tone, topic: Option<Frame>) -> Move {
+fn mv(act: Act, tone: Tone, topic: Option<Claim>) -> Move {
     Move { actor: p(1), target: p(2), act, tone, topic }
 }
 
-fn tell(f: &Option<Frame>) -> String {
-    f.map_or("-".to_string(), |f| f.spell())
+fn tell(c: &Option<Claim>) -> String {
+    c.as_ref().map_or("-".to_string(), |c| c.view().spell())
 }
 
 fn hash_of_talk(t: &Talk) -> u64 {
@@ -135,7 +136,7 @@ fn read_weigh_and_contest_over_the_grid() {
                 for (ai, act) in Act::ALL.iter().enumerate() {
                     for (fi, known_false) in [false, true].into_iter().enumerate() {
                         let audience = (ai % 3) as u8;
-                        let m = mv(*act, tone, *topic);
+                        let m = mv(*act, tone, topic.clone());
                         let r = read(&m, known_false, audience);
                         let tag = format!("s{seed} t{ti} {tone:?} {act:?} f{fi} a{audience}");
                         reads.push(format!("{tag} -> {r:?}"));
@@ -180,10 +181,10 @@ fn a_talk_over_scripted_moves() {
         for i in 0..100u64 {
             let act = Act::ALL[pick(seed, i, 1, 28) as usize];
             let tone = TONES[pick(seed, i, 2, 4) as usize];
-            let topic = tops[pick(seed, i, 3, 7) as usize];
-            let m = mv(act, tone, topic);
+            let topic = tops[pick(seed, i, 3, 7) as usize].clone();
+            let m = mv(act, tone, topic.clone());
             let admits = t.admits(&m);
-            let mut line = format!("s{seed} #{i} {act:?} {tone:?} {} admits {admits} over {} pushed {}", tell(&topic), t.over(), t.pushed(topic));
+            let mut line = format!("s{seed} #{i} {act:?} {tone:?} {} admits {admits} over {} pushed {}", tell(&topic), t.over(), t.pushed(topic.as_ref()));
             if admits {
                 let outcome = [Outcome::Yields, Outcome::Partly, Outcome::Holds, Outcome::Hardens][pick(seed, i, 4, 4) as usize];
                 let changed = pick(seed, i, 5, 3) != 0;
@@ -220,10 +221,11 @@ fn a_circle_over_scripted_moves() {
                 1 if i % 2 == 0 => format!("leave {} {}", who.0, c.leave(who)),
                 _ => {
                     let act = Act::ALL[pick(seed, i, 3, 28) as usize];
-                    let m = Move { actor: who, target: p(pick(seed, i, 4, 7)), act, tone: TONES[pick(seed, i, 5, 4) as usize], topic: tops[pick(seed, i, 6, 7) as usize] };
+                    let m = Move { actor: who, target: p(pick(seed, i, 4, 7)), act, tone: TONES[pick(seed, i, 5, 4) as usize], topic: tops[pick(seed, i, 6, 7) as usize].clone() };
                     let admits = c.admits(&m);
+                    let line = (m.actor.0, m.target.0, m.tone, tell(&m.topic));
                     let noted = c.note(m);
-                    format!("move {}>{} {act:?} {:?} {} admits {admits} noted {noted}", m.actor.0, m.target.0, m.tone, tell(&m.topic))
+                    format!("move {}>{} {act:?} {:?} {} admits {admits} noted {noted}", line.0, line.1, line.2, line.3)
                 }
             };
             let members: Vec<String> = c.members().iter().map(|m| m.0.to_string()).collect();

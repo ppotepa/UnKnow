@@ -336,7 +336,7 @@ impl Conversations {
                 hash.u8(1).u32(speech.actor.0).u32(speech.target.0)
                     .u8(speech.act as u8).u8(speech.tone as u8);
                 hash.u8(u8::from(speech.topic.is_some()));
-                if let Some(claim) = &speech.topic { claim.hash_into(hash); }
+                if let Some(claim) = &speech.topic { claim.view().hash_into(hash); }
             } else {
                 hash.u8(0);
             }

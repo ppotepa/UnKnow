@@ -173,15 +173,15 @@ mod tests {
         assert!(c.join(PersonId(3)));
         let topic = Some(claim());
         let first = Move { actor: PersonId(1), target: PersonId(2), act: Act::Ask, tone: Tone::Plain, topic };
-        assert!(c.note(first));
+        assert!(c.note(first.clone()));
         assert!(!c.admits(&first));
-        assert!(c.admits(&Move { target: PersonId(3), ..first }));
-        assert!(c.admits(&Move { actor: PersonId(3), ..first }));
-        assert!(c.admits(&Move { act: Act::Request, ..first }));
-        assert!(c.admits(&Move { topic: None, ..first }));
-        assert!(c.admits(&Move { act: Act::Tell, ..first }));
-        assert!(!c.admits(&Move { target: PersonId(8), ..first }));
-        assert!(!c.admits(&Move { actor: PersonId(2), target: PersonId(2), ..first }));
+        assert!(c.admits(&Move { target: PersonId(3), ..first.clone() }));
+        assert!(c.admits(&Move { actor: PersonId(3), ..first.clone() }));
+        assert!(c.admits(&Move { act: Act::Request, ..first.clone() }));
+        assert!(c.admits(&Move { topic: None, ..first.clone() }));
+        assert!(c.admits(&Move { act: Act::Tell, ..first.clone() }));
+        assert!(!c.admits(&Move { target: PersonId(8), ..first.clone() }));
+        assert!(!c.admits(&Move { actor: PersonId(2), target: PersonId(2), ..first.clone() }));
         assert!(c.leave(PersonId(2)));
         assert!(!c.admits(&first));
     }

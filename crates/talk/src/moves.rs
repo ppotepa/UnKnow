@@ -123,7 +123,9 @@ impl Circle {
                 .u8(mv.tone as u8)
                 .u8(mv.topic.is_some() as u8);
             if let Some(topic) = &mv.topic {
-                topic.hash_into(h);
+                // The circle's bytes are the frame's, as every recorded hash has them; the claim's own
+                // bytes would move the state hashes (4L1h writes them, with a re-record).
+                topic.view().hash_into(h);
             }
         }
     }
