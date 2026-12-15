@@ -43,28 +43,20 @@ fn sources_agree_through_frames_and_twins() {
         let claim = Claim::from_frame(&f);
         let ev = EventId(i);
         let want = reference.get(&(who, f)).copied();
-        if i % 2 == 0 {
-            assert_eq!(c.source(who, &f), want);
-            assert_eq!(c.source_claim(who, &claim), want);
-        } else {
-            assert_eq!(c.source_claim(who, &claim), want);
-            assert_eq!(c.source(who, &f), want);
-        }
+        assert_eq!(c.source(who, &claim), want);
         hits += usize::from(want.is_some());
         match i % 3 {
-            0 => c.set_source(who, &f, ev),
-            1 => c.set_source_claim(who, &claim, ev),
+            0 | 1 => c.set_source(who, &claim, ev),
             _ => {
-                c.set_source(who, &f, ev);
-                c.set_source_claim(who, &claim, EventId(i + 1000));
+                c.set_source(who, &claim, ev);
+                c.set_source(who, &claim, EventId(i + 1000));
             }
         }
         reference.entry((who, f)).or_insert(ev);
     }
     assert!(hits > 100);
     for ((who, f), ev) in &reference {
-        assert_eq!(c.source(*who, f), Some(*ev));
-        assert_eq!(c.source_claim(*who, &Claim::from_frame(f)), Some(*ev));
+        assert_eq!(c.source(*who, &Claim::from_frame(f)), Some(*ev));
     }
 }
 
@@ -74,10 +66,10 @@ fn discarding_lines_keeps_sources_and_text() {
     let f = Frame::new(Verb::Dwell).agent(Ref::Person(PersonId(1)));
     let claim = Claim::from_frame(&f);
     let id = c.push(Kind::Key, GameTime::default(), None, "Z", &[]);
-    c.set_source_claim(PersonId(1), &claim, id);
+    c.set_source(PersonId(1), &claim, id);
     let before = c.lines_from(0).to_vec();
     c.discard_through(1);
-    assert_eq!(c.source(PersonId(1), &f), Some(id));
+    assert_eq!(c.source(PersonId(1), &claim), Some(id));
     assert_eq!(c.len(), before.len());
     assert!(c.lines_from(0).is_empty());
 }

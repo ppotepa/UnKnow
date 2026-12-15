@@ -9,6 +9,7 @@
 use chronicle::{parse, spell, Chronicle, Event, Fault, Kind, Log};
 use golden::check;
 use kernel::{draw_below, stream, EventId, GameTime, Hash64, PersonId, PlaceId};
+use know::claim::Claim;
 use std::collections::BTreeMap;
 use world::social::{deed, feels};
 use world::{Feeling, Frame, Mode, Ref, Thing, Verb};
@@ -186,16 +187,17 @@ fn sources_and_the_retained_lines_against_a_reference() {
     for i in 0..400u64 {
         let who = PersonId(pick(1, i, 1, 5));
         let f = frame(pick(1, i, 2, 40));
-        let was = c.source(who, &f);
+        let fc = Claim::from_frame(&f);
+        let was = c.source(who, &fc);
         assert_eq!(was, reference.get(&(who, f)).copied(), "call {i}: the source before");
         let event = EventId(pick(1, i, 3, 1000));
-        let kept = c.source(who, &f).is_some();
-        c.set_source(who, &f, event);
+        let kept = c.source(who, &fc).is_some();
+        c.set_source(who, &fc, event);
         reference.entry((who, f)).or_insert(event);
-        let now = c.source(who, &f);
+        let now = c.source(who, &fc);
         assert_eq!(now, reference.get(&(who, f)).copied(), "call {i}: the source after");
         let other = frame(pick(1, i, 4, 40));
-        let looked = c.source(PersonId(pick(1, i, 5, 5)), &other).map(|e| e.0);
+        let looked = c.source(PersonId(pick(1, i, 5, 5)), &Claim::from_frame(&other)).map(|e| e.0);
         let mut line = format!("#{i} {} {} before {:?} set {} kept {kept} after {:?} other {:?}", who.0, f.spell(), was.map(|e| e.0), event.0, now.map(|e| e.0), looked);
         // Lines go in as events, and are released in blocks.
         if i % 7 == 0 {
@@ -209,7 +211,7 @@ fn sources_and_the_retained_lines_against_a_reference() {
             line.push_str(&format!(" discard_through {upto} len {} from0 {} from{upto} {}", c.len(), c.lines_from(0).len(), c.lines_from(upto).len()));
             // Sources survive a discard.
             for (k, v) in reference.iter().step_by(11) {
-                assert_eq!(c.source(k.0, &k.1), Some(*v));
+                assert_eq!(c.source(k.0, &Claim::from_frame(&k.1)), Some(*v));
             }
         }
         lines.push(line);
