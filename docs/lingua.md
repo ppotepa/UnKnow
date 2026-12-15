@@ -531,7 +531,7 @@ Written 2026-12-15 for packet 3S1 of the master plan (lane S, stage 3; done when
 **Measured for the record (2026-12-15, `main` at 8179d18).** The command of section 13 (the occurrences of `Frame`, `Verb`, `Mode`, `Ref`, `When` and `Where`, comments included, in the files of `crates/know` that import the frame), as PowerShell from the repository root:
 
 ```
-(Select-String -Path crates\know\src\*.rs,crates\know\tests\*.rs -Pattern '\b(Frame|Verb|Mode|Ref|When|Where)\b' -AllMatches).Matches.Count
+(Select-String -CaseSensitive -Path crates\know\src\*.rs,crates\know\tests\*.rs -Pattern '\b(Frame|Verb|Mode|Ref|When|Where)\b' -AllMatches).Matches.Count
 ```
 
 It gives 275, as section 13 says. By file and by kind (test code is what follows `mod tests` and `tests/`):
