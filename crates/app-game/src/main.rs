@@ -479,6 +479,7 @@ fn session_with(o: &Options, logged: bool, speech: Option<town::organic::SpeechM
         game.catch_up_town(NOON + o.warp * 60);
     }
     game.place_player(&o.at);
+    // The town overlay is on from the start under `--dev`, so that a key (F2) given to a picture can turn it off.
     game.overlay = o.dev;
     game.dev = o.dev;
     if o.record.is_some() {
@@ -790,7 +791,6 @@ fn shoot(o: &Options, path: &str) -> bool {
         }
     };
     apply(&PALETTES[palette_for(o.palette, &game)], &mut frame);
-    game.overlay = o.dev || o.scale == 1;
     game.zoom = zoom_of(&args());
     game.side.typewriter.set(args().iter().any(|a| a == "--typewriter"));
     print_log(&mut game, o.dev);
@@ -920,7 +920,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
         }
         let draw_us = clock.micros() - drawn_from;
         if drawing {
-            game.frame_us = (step_us.min(u64::from(u32::MAX)) as u32, draw_us.min(u64::from(u32::MAX)) as u32);
+            game.frame_us = Some((step_us.min(u64::from(u32::MAX)) as u32, draw_us.min(u64::from(u32::MAX)) as u32));
             if let Some(r) = game.research.as_mut() { r.time(step_us, draw_us); }
             window.present(&frame);
         }

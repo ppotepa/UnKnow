@@ -19,8 +19,6 @@ use know::fx::Belief;
 #[cfg(test)]
 use world::Frame;
 
-/// How many times faster the player walks in the fast mode of the developer's run.
-const FAST_WALK: i32 = 3;
 /// Frames a speech bubble stays up.
 const BUBBLE_FRAMES: u64 = 210;
 /// Frames between remarks made in passing near the player.
@@ -125,8 +123,9 @@ pub struct Game {
     pub(crate) dev: bool,
     /// The developer view is on (collisions, paths, points, ids, seed, timings). Needs `dev`.
     pub(crate) dev_view: bool,
-    /// Microseconds the last frame took to step and to draw, for the developer view.
-    pub(crate) frame_us: (u32, u32),
+    /// Microseconds the last frame took to step and to draw by the platform's clock, for the developer
+    /// view. None until the play loop has timed a frame (a picture has no loop and shows "-").
+    pub(crate) frame_us: Option<(u32, u32)>,
     pub overlay: bool,
     /// Whether the hints show. Not part of the game's state, so not in the hash.
     pub(crate) hints_on: bool,
@@ -311,7 +310,7 @@ impl Game {
             anim: 0,
             dev: false,
             dev_view: false,
-            frame_us: (0, 0),
+            frame_us: None,
             overlay: false,
             hints_on: true,
             fold: false,
@@ -738,7 +737,12 @@ impl Game {
                     }
                 }
             }
-            Key::Dev2 => self.overlay = !self.overlay,
+            // The town overlay (F2) is a developer's tool: without `--dev` the key does nothing.
+            Key::Dev2 => {
+                if self.dev {
+                    self.overlay = !self.overlay;
+                }
+            }
             Key::Dev3 => {
                 self.journal.awaits("shock", self.journal.cause());
                 self.sim.shock(ShockKind::Fright, self.spot(), Unit::from_percent(80));
@@ -876,11 +880,11 @@ impl Game {
         [(x - half, top), (x + half - 1, top), (x - half, y - 1), (x + half - 1, y - 1)].iter().any(|&(px, py)| !self.standable(Pos::new(px.div_euclid(self.tile), py.div_euclid(self.tile))))
     }
 
-    /// Pixels the player walks in one frame. Running doubles it, and the fast
-    /// mode of the developer's run multiplies it.
+    /// Pixels the player walks in one frame. Running doubles it, and the player's rate (speeds.rs)
+    /// multiplies it. Fast time (F4, `pace`) does not: it speeds the world, not the walk.
     pub fn walk_speed(&self) -> i32 {
         let base = (self.tile / 16).max(1);
-        base * if self.running { 2 } else { 1 } * if self.pace > 1 { FAST_WALK } else { 1 } * self.speeds.of(crate::speeds::Rate::Player) as i32
+        base * if self.running { 2 } else { 1 } * self.speeds.of(crate::speeds::Rate::Player) as i32
     }
 
     /// The player starts or stops running, as the run key goes down or up.
