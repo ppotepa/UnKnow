@@ -32,7 +32,7 @@ fn lever(v: i16) -> Option<Option<Lever>> {
 }
 fn item(v: u8) -> Option<Item> { Item::ALL.get(v as usize).copied() }
 fn skill(v: u8) -> Option<Skill> { Skill::ALL.get(v as usize).copied() }
-fn frame(v: &str) -> Option<world::Frame> { world::Frame::decode(v) }
+fn frame(v: &str) -> Option<world::Frame> { know::claim::Claim::decode(v).map(|c| *c.view()) }
 fn opt_frame(v: &str) -> Option<Option<world::Frame>> { if v == "-" { Some(None) } else { frame(v).map(Some) } }
 fn relation(v: &str) -> Option<Relation> {
     let p = list::<i16>(v, ',', 3)?;
