@@ -727,6 +727,21 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "changing verb",
+        cat: Cat::Verb,
+        concept: "Make",
+        reading: Some(EConcept::Make),
+        plain: &[
+            "alter", "adjust", "modify", "adapt", "transform", "convert", "reform", "reshape",
+            "tweak", "upgrade", "update", "enlarge", "expand", "widen", "narrow", "lengthen",
+            "shorten", "deepen", "toughen", "soften", "harden", "thicken", "thin", "straighten",
+            "flatten", "smooth", "roughen", "tighten", "loosen", "weaken", "strengthen", "brighten",
+            "darken", "dim", "correct", "edit",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
