@@ -3,6 +3,7 @@
 //! runner include this file, so a run without a window writes the same lines.
 
 use crate::journal::Journal;
+use crate::reads;
 use chronicle::Kind;
 use kernel::{EventId, PersonId, PlaceId};
 use know::claim::Claim;
@@ -10,7 +11,7 @@ use know::{Heard, Told};
 use overmind::spell_claim;
 use town::{Cause, Report, What};
 use world::items::Item;
-use world::{About, Feeling, Ref, Verb};
+use world::Feeling;
 
 /// The chronicle's names: short names for people ("you" for the player),
 /// `p3` for places, and the game's words for kinds, beasts, items and feelings.
@@ -224,22 +225,21 @@ impl Journal {
 
     /// The event a claim on the board reports: the deed, the incident or the quarrel of this run,
     /// the trouble, whoever first learnt it, or this morning's snapshot for what the town has
-    /// long said. The reads of the view (the feeling, who did it and to whom, a
-    /// beast ruining the fields) stay here, in one of the files that name the frame.
+    /// long said. What it reads of the claim (the feeling, who did it and to whom, a beast
+    /// ruining the fields) it takes through `reads`.
     pub fn claim_cause_claim(&self, claim: &Claim, trouble: bool) -> Option<EventId> {
         if let Some(e) = self.deed_event_claim(claim) {
             return Some(e);
         }
-        let c = claim.view();
         if let Some(&(_, e)) = self.incidents.iter().rev().find(|(i, _)| i == claim) {
             return Some(e);
         }
-        if let (Some(Feeling::Contempt), Some(who), Some(toward)) = (c.feeling(), c.doer(), c.done_to()) {
+        if let (Some(Feeling::Contempt), Some(who), Some(toward)) = (reads::feeling(claim), reads::doer(claim), reads::done_to(claim)) {
             if let Some(&(_, e)) = self.quarrels.iter().rev().find(|(q, _)| *q == (who, toward)) {
                 return Some(e);
             }
         }
-        if c.verb == Verb::Ruin && matches!(c.agent, Ref::Beast(_)) && self.trouble.is_some() && trouble {
+        if reads::ruined_by_a_beast(claim) && self.trouble.is_some() && trouble {
             return self.trouble;
         }
         self.anyone_source_claim(claim).or(self.snap)

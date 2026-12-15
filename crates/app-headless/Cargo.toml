@@ -16,6 +16,7 @@ sim = { path = "../sim" }
 chronicle = { path = "../chronicle" }
 overmind = { path = "../overmind" }
 know = { path = "../know" }
+lingua = { path = "../lingua" }
 town = { path = "../town", features = ["fixtures"] }
 voice = { path = "../voice" }
 

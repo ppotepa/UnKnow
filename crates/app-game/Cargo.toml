@@ -25,6 +25,7 @@ talk = { path = "../talk" }
 overmind = { path = "../overmind" }
 phrase = { path = "../phrase" }
 know = { path = "../know" }
+lingua = { path = "../lingua" }
 chronicle = { path = "../chronicle" }
 town = { path = "../town" }
 pane = { path = "../pane" }

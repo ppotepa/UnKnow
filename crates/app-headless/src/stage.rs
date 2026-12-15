@@ -5,15 +5,29 @@
 //! goes up on the board with its author; a request with a reward appears.
 //! Every link is found in the chronicle by its causes.
 
-use know::fx::FrameForms;
 use std::collections::BTreeSet;
 
 use chronicle::{Event, Kind, Log};
 use kernel::{EventId, PersonId};
-use world::{About, Params};
+use lingua::mcl::{legend, Ent, Node, Role};
+use world::Params;
 
 use crate::journal::Journal;
 use crate::Town;
+
+/// True when a claim is an attack on `who` with a place told as near somewhere: the patient of an
+/// `Attack` event is that person, and its place is a place described as near another (read through
+/// the message's roles).
+fn attack_near(c: &know::claim::Claim, who: PersonId) -> bool {
+    let m = c.message();
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return false };
+    let role = |r: Role| roles.iter().find(|(k, _)| *k == r).and_then(|(_, id)| m.nodes.get(id.0 as usize));
+    let near = matches!(
+        role(Role::Place),
+        Some(Node::En(Ent::Desc { concept, qualities, of: Some(_), .. })) if legend::name_of(*concept) == "Place" && qualities.iter().any(|q| legend::name_of(*q) == "Near")
+    );
+    legend::name_of(*concept) == "Attack" && near && matches!(role(Role::Patient), Some(Node::En(Ent::Person(p))) if *p == who.0)
+}
 
 /// A small town with a wild and its trouble.
 fn params(seed: u64) -> Params {
@@ -87,7 +101,7 @@ fn scenario(seed: u64) -> bool {
     let frame = learnt_frame(held).to_string();
     assert!(frame.contains(&format!("patient:{victim}")) && frame.contains("place:near(p"), "seed {seed}: {frame}");
     let id = (0..town.sim.bodies().len() as u32).map(PersonId).find(|&p| town.journal.name(p) == victim).expect("the victim");
-    let own = town.soc.minds.beliefs(id).iter().any(|b| matches!(b.claim.place, world::Where::Near(_)) && b.claim.verb == world::Verb::Attack && b.claim.done_to() == Some(id));
+    let own = town.soc.minds.held_of(id).iter().any(|h| attack_near(&h.claim, id));
     assert!(own, "seed {seed}: the victim still holds the attack with its place");
 
     // Back in town they tell their own first, as they meant to.
@@ -186,7 +200,7 @@ fn a_town_left_alone_holds_many_minds_and_many_intents() {
     let mut town = Town::new(&params(4), Journal::on("test "), None);
     town.run_days(10);
     let folk = town.sim.bodies().len();
-    let sets: BTreeSet<Vec<world::Frame>> = (0..folk as u32).map(|p| town.soc.minds.beliefs(PersonId(p)).iter().map(|b| b.claim).collect()).collect();
+    let sets: BTreeSet<Vec<know::claim::Claim>> = (0..folk as u32).map(|p| town.soc.minds.held_of(PersonId(p)).iter().map(|h| h.claim.clone()).collect()).collect();
     assert!(sets.len() >= folk - 1, "{} different sets of beliefs among {folk}", sets.len());
     let text = town.journal.lines_from(0).join("\n");
     let log = Log::read(&text).unwrap();
