@@ -988,6 +988,27 @@ pub const CLASSES: &[Class] = &[
             ("vegetables", "", &["vegetables"]),
         ],
     },
+    Class {
+        name: "meat noun",
+        cat: Cat::Noun,
+        concept: "Meat",
+        reading: Some(EConcept::Food),
+        plain: &[
+            "lamb", "duck", "sausage", "chop", "joint", "steak",
+        ],
+        own: &[
+            ("beef", "Meat", &["beef"]),
+            ("pork", "Meat", &["pork"]),
+            ("mutton", "Meat", &["mutton"]),
+            ("venison", "Meat", &["venison"]),
+            ("offal", "Meat", &["offal"]),
+            ("tripe", "Meat", &["tripe"]),
+            ("gammon", "Meat", &["gammon"]),
+            ("bacon", "Meat", &["bacon"]),
+            ("ham", "Meat", &["ham"]),
+            ("chicken", "Meat", &["chicken"]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
