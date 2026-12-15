@@ -365,6 +365,30 @@ mod tests {
         assert!(map.walkable(Pos::new(3, 3)));
     }
 
+    /// Each decoration kind and whether it blocks movement, by `Tile::walkable` (the one definition):
+    /// the standing ones (tree, rock, fence, gate shut, well, stall) block, the flat ones (tuft, bridge,
+    /// gate open) do not.
+    #[test]
+    fn each_decoration_blocks_or_does_not_by_its_definition() {
+        let table = [
+            (Tile::Tuft, false),
+            (Tile::Tree, true),
+            (Tile::Rock, true),
+            (Tile::Fence, true),
+            (Tile::Gate, true),
+            (Tile::GateOpen, false),
+            (Tile::Well, true),
+            (Tile::Stall, true),
+            (Tile::Bridge, false),
+        ];
+        for (tile, blocks) in table {
+            assert_eq!(!tile.walkable(), blocks, "{tile:?} blocks: {blocks}");
+            let mut map = Map::new(4, Tile::Grass);
+            map.set(Pos::new(1, 1), tile);
+            assert_eq!(map.walkable(Pos::new(1, 1)), !blocks, "{tile:?} on the map");
+        }
+    }
+
     #[test]
     fn the_strongest_part_of_tension_shows_on_the_face() {
         let pct = Unit::from_percent;
