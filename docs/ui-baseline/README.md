@@ -162,3 +162,5 @@ Ten palette entries changed so that every terrain pair passes the contrast test 
 ## Pictures, 2026-12-15 (packet 4G5)
 
 The self page names each line in plain words (Condition, Trade, Feeling, Relations, Reputation, Position, Skill): `game-book-self.png` at both sizes taken again.
+
+2026-12-15, 4G7: the talk, talk-ask, talk-how, talk-reply and shop pictures re-taken at both sizes: a named speaker's chat line now carries a 10-pixel portrait. Nothing else moved.
