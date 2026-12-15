@@ -120,7 +120,7 @@ const FIXED_DAY: [(u8, u8, u8); 28] = [
     (136, 100, 64),
     (236, 222, 176),
     (48, 96, 176),
-    (96, 160, 236),
+    (150, 200, 250),
     (128, 128, 136),
     (28, 70, 34),
     (56, 128, 56),
@@ -136,7 +136,7 @@ const FIXED_DAY: [(u8, u8, u8); 28] = [
     (208, 96, 80),
     (84, 84, 96),
     (184, 184, 192),
-    (214, 170, 100),
+    (218, 174, 104),
     (152, 208, 232),
 ];
 
@@ -151,7 +151,7 @@ const FIXED_DUSK: [(u8, u8, u8); 28] = [
     (96, 80, 80),
     (200, 184, 176),
     (44, 74, 140),
-    (84, 120, 184),
+    (120, 160, 220),
     (96, 96, 112),
     (24, 52, 50),
     (44, 76, 72),
@@ -167,7 +167,7 @@ const FIXED_DUSK: [(u8, u8, u8); 28] = [
     (160, 84, 96),
     (60, 60, 80),
     (130, 130, 150),
-    (164, 134, 104),
+    (170, 140, 108),
     (250, 196, 104),
 ];
 
@@ -181,9 +181,9 @@ const FIXED_NIGHT: [(u8, u8, u8); 28] = [
     (70, 106, 112),
     (60, 96, 104),
     (84, 76, 92),
-    (160, 160, 184),
-    (38, 70, 148),
-    (74, 110, 200),
+    (166, 166, 190),
+    (36, 66, 140),
+    (110, 150, 220),
     (96, 100, 120),
     (20, 44, 56),
     (34, 66, 74),
@@ -258,7 +258,7 @@ const fn blend(a: &[Rgb; 64], b: &[Rgb; 64], n: i32, warm: i32) -> [Rgb; 64] {
 /// Six-shade monochrome version of `src`, chosen by brightness: enough steps to keep
 /// tree, water, grass, field and path apart without colour.
 const fn mono(src: &[Rgb; 64]) -> [Rgb; 64] {
-    const SHADES: [(u8, u8, u8); 6] = [(16, 24, 16), (60, 76, 56), (104, 120, 92), (150, 166, 130), (196, 210, 176), (236, 244, 220)];
+    const SHADES: [(u8, u8, u8); 6] = [(16, 24, 16), (60, 76, 56), (104, 120, 92), (150, 166, 130), (196, 210, 176), (250, 252, 242)];
     let mut out = [Rgb { r: 0, g: 0, b: 0 }; 64];
     let mut i = 0;
     while i < 64 {
@@ -386,5 +386,109 @@ mod tests {
         for i in 64..256 {
             assert_eq!(f.palette[i], Rgb::default());
         }
+    }
+
+    /// WCAG 2.x linearisation of an 8-bit sRGB channel, times 100000 and rounded: the value of
+    /// `((c / 255 + 0.055) / 1.055) ^ 2.4`, or `c / 255 / 12.92` up to 0.04045. Generated once with
+    /// those formulas; the contrast test below uses integers only.
+    const LINEAR: [u32; 256] = [
+        0, 30, 61, 91, 121, 152, 182, 212, 243, 273, 304, 335, 368, 402, 439, 478, 518, 561, 605, 651, 700, 750, 802, 857, 913, 972,
+        1033, 1096, 1161, 1229, 1298, 1370, 1444, 1521, 1600, 1681, 1764, 1850, 1938, 2029, 2122, 2217, 2315, 2416, 2519, 2624,
+        2732, 2843, 2956, 3071, 3190, 3310, 3434, 3560, 3689, 3820, 3955, 4092, 4231, 4374, 4519, 4667, 4817, 4971, 5127, 5286,
+        5448, 5613, 5781, 5951, 6125, 6301, 6480, 6663, 6848, 7036, 7227, 7421, 7619, 7819, 8022, 8228, 8438, 8650, 8866, 9084,
+        9306, 9531, 9759, 9990, 10224, 10462, 10702, 10946, 11193, 11444, 11697, 11954, 12214, 12477, 12744, 13014, 13287,
+        13563, 13843, 14126, 14413, 14703, 14996, 15293, 15593, 15896, 16203, 16513, 16827, 17144, 17465, 17789, 18116, 18447,
+        18782, 19120, 19462, 19807, 20156, 20508, 20864, 21223, 21586, 21953, 22323, 22697, 23074, 23455, 23840, 24228, 24620,
+        25016, 25415, 25818, 26225, 26636, 27050, 27468, 27889, 28315, 28744, 29177, 29614, 30054, 30499, 30947, 31399, 31855,
+        32314, 32778, 33245, 33716, 34191, 34670, 35153, 35640, 36131, 36625, 37124, 37626, 38133, 38643, 39157, 39676, 40198,
+        40724, 41254, 41789, 42327, 42869, 43415, 43966, 44520, 45079, 45641, 46208, 46778, 47353, 47932, 48515, 49102, 49693,
+        50289, 50888, 51492, 52100, 52712, 53328, 53948, 54572, 55201, 55834, 56471, 57112, 57758, 58408, 59062, 59720, 60383,
+        61050, 61721, 62396, 63076, 63760, 64448, 65141, 65837, 66539, 67244, 67954, 68669, 69387, 70110, 70838, 71569, 72306,
+        73046, 73791, 74540, 75294, 76052, 76815, 77582, 78354, 79130, 79910, 80695, 81485, 82279, 83077, 83880, 84687, 85499,
+        86316, 87137, 87962, 88792, 89627, 90466, 91310, 92158, 93011, 93869, 94731, 95597, 96469, 97345, 98225, 99110, 100000,
+    ];
+
+    /// Relative luminance times 100000: the channels weighted 2126, 7152 and 722 (WCAG's
+    /// 0.2126, 0.7152 and 0.0722), each divided by 10000 at the end.
+    fn luminance(c: Rgb) -> u32 {
+        (2126 * LINEAR[c.r as usize] + 7152 * LINEAR[c.g as usize] + 722 * LINEAR[c.b as usize]) / 10000
+    }
+
+    /// The contrast ratio of two colours times 1000, rounded down: (lighter + 0.05) / (darker + 0.05).
+    /// The 0.05 is 5000 in the units of `luminance`.
+    fn contrast_x1000(a: Rgb, b: Rgb) -> u32 {
+        let (p, q) = (luminance(a), luminance(b));
+        let (hi, lo) = if p > q { (p, q) } else { (q, p) };
+        (hi + 5000) * 1000 / (lo + 5000)
+    }
+
+    /// Lists every pair whose contrast is under `min` (times 1000), by palette and names.
+    fn failing(pairs: &[(&str, &str, Rgb, Rgb)], min: u32) -> Vec<String> {
+        let mut out = Vec::new();
+        for (a, b, x, y) in pairs {
+            let r = contrast_x1000(*x, *y);
+            if r < min {
+                out.push(format!("{a} on {b}: {}.{:03}", r / 1000, r % 1000));
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn contrast_function_matches_the_known_extremes() {
+        let black = Rgb { r: 0, g: 0, b: 0 };
+        let white = Rgb { r: 255, g: 255, b: 255 };
+        assert_eq!(contrast_x1000(black, white), 21000);
+        assert_eq!(contrast_x1000(white, white), 1000);
+    }
+
+    /// Text is read at 4.5 to 1 (WCAG AA for normal text); the accent is a picture of its own,
+    /// so it needs 3 to 1 against the side (WCAG's graphic objects).
+    #[test]
+    fn text_and_the_accent_have_enough_contrast_in_every_palette() {
+        let mut bad = Vec::new();
+        for p in PALETTES {
+            let c = |i: u8| p.colors[i as usize];
+            let pairs = [("text ink", "paper", c(INK), c(PAPER)), ("accent", "side", c(ACCENT), c(PAPER))];
+            for f in failing(&pairs[..1], 4500).into_iter().chain(failing(&pairs[1..], 3000)) {
+                bad.push(format!("{}: {f}", p.name));
+            }
+        }
+        assert!(bad.is_empty(), "contrast below the bound: {bad:?}");
+    }
+
+    /// The five kinds of ground that must never be mistaken for one another, and the colour of
+    /// each: tree (its canopy), water, grass, field and path. Every pair needs 1.5 to 1, so that
+    /// they differ in brightness and not only in hue.
+    #[test]
+    fn terrain_colours_differ_in_brightness_in_every_palette() {
+        let mut bad = Vec::new();
+        for p in PALETTES {
+            let kinds = [("tree", LEAF), ("water", WATER), ("grass", GRASS), ("field", FIELD), ("path", PATH)];
+            for (i, (na, a)) in kinds.iter().enumerate() {
+                for (nb, b) in &kinds[i + 1..] {
+                    let pair = [(*na, *nb, p.colors[*a as usize], p.colors[*b as usize])];
+                    for f in failing(&pair, 1500) {
+                        bad.push(format!("{}: {f}", p.name));
+                    }
+                }
+            }
+        }
+        assert!(bad.is_empty(), "terrain pairs under 1.5 to 1: {bad:?}");
+    }
+
+    /// The ripples of water are a tone of their own: their brightness differs from grass by at
+    /// least the bound the palettes keep for the ground (24). This is the mono fault: the ripples
+    /// had the tone of grass, so in mono water read as grass with dark gaps.
+    #[test]
+    fn water_ripples_differ_from_grass_in_every_palette() {
+        let mut bad = Vec::new();
+        for p in PALETTES {
+            let d = (luma(p.colors[WATER_ALT as usize]) - luma(p.colors[GRASS as usize])).abs();
+            if d < 24 {
+                bad.push(format!("{}: ripples and grass differ by {d}", p.name));
+            }
+        }
+        assert!(bad.is_empty(), "{bad:?}");
     }
 }
