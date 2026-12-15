@@ -57,6 +57,9 @@ fn layers(person: &Person, seed: u64, size: i32, t: u8) -> Vec<(Layer, Cell)> {
         head::face(&mut pen, person, &g, rp, &mut d);
     }
 
+    let mut expression = cv.cell();
+    head::expression(&mut cv.pen(&mut expression), person, &g, rp);
+
     let mut hair = cv.cell();
     if person.head != HeadWear::Hood {
         let mut back = cv.cell();
@@ -100,6 +103,7 @@ fn layers(person: &Person, seed: u64, size: i32, t: u8) -> Vec<(Layer, Cell)> {
     let mut parts = vec![
         (Layer::Skin, skin),
         (Layer::Face, face),
+        (Layer::Expression, expression),
         (Layer::Hair, hair),
         (Layer::Clothing, clothing),
         (Layer::Armour, armour),
@@ -167,6 +171,7 @@ fn frame(bg: &mut Cell, fg: Cell, size: i32, t: u8) -> Cell {
 #[cfg(test)]
 mod tests {
     use super::super::layers::compose;
+    use super::super::Mood;
     use super::*;
 
     /// No layer above the face covers the eyes: over 256 people and six portrait sizes (the chat's
@@ -178,24 +183,26 @@ mod tests {
         let mut checked = 0;
         for size in [10, 16, 24, 32, 48, 96] {
             for seed in 1..=256u64 {
-                let person = Person::from_seed(seed);
-                let parts = layers(&person, seed, size, tier(size));
-                let face = parts.iter().find(|(l, _)| *l == Layer::Face).map(|(_, c)| c.clone()).expect("a face layer");
-                let out = compose(&parts, size, size);
-                let child = person.age == Age::Child;
-                let (r, cy) = if child { (17, 36) } else { (16, 32) };
-                let rp = r * size / GRID;
-                let cxp = 32 * size / GRID;
-                let eye_y = cy * size / GRID + if child { rp / 4 + 1 } else { rp / 8 };
-                let gap = (rp * 2 / 5).max(1);
-                let half = if rp < 10 { 0 } else { (3 + (rp - 10) / 5) / 2 };
-                for y in eye_y - 1..=eye_y + 2 {
-                    for e in [cxp - gap, cxp + gap] {
-                        for x in e - half - 1..=e + half + 1 {
-                            let v = face.get(x, y);
-                            if v != CLEAR {
-                                checked += 1;
-                                assert_eq!(out.get(x, y), v, "size {size} seed {seed}: a layer above the face covers the eye at ({x},{y})");
+                for (mood, blink) in MOODS.iter().flat_map(|&m| [(m, false), (m, true)]) {
+                    let person = Person { mood, blink, ..Person::from_seed(seed) };
+                    let parts = layers(&person, seed, size, tier(size));
+                    let face = layer(&parts, Layer::Face);
+                    let out = compose(&parts, size, size);
+                    let child = person.age == Age::Child;
+                    let (r, cy) = if child { (17, 36) } else { (16, 32) };
+                    let rp = r * size / GRID;
+                    let cxp = 32 * size / GRID;
+                    let eye_y = cy * size / GRID + if child { rp / 4 + 1 } else { rp / 8 };
+                    let gap = (rp * 2 / 5).max(1);
+                    let half = if rp < 10 { 0 } else { (3 + (rp - 10) / 5) / 2 };
+                    for y in eye_y - 1..=eye_y + 2 {
+                        for e in [cxp - gap, cxp + gap] {
+                            for x in e - half - 1..=e + half + 1 {
+                                let v = face.get(x, y);
+                                if v != CLEAR {
+                                    checked += 1;
+                                    assert_eq!(out.get(x, y), v, "size {size} seed {seed} {mood:?} blink {blink}: a layer above the face covers the eye at ({x},{y})");
+                                }
                             }
                         }
                     }
@@ -203,5 +210,46 @@ mod tests {
             }
         }
         assert!(checked > 256 * 6, "the eyes were checked: {checked}");
+    }
+
+    const MOODS: [Mood; 5] = [Mood::Neutral, Mood::Smile, Mood::Frown, Mood::Surprise, Mood::Wary];
+
+    fn layer(parts: &[(Layer, Cell)], which: Layer) -> Cell {
+        parts.iter().find(|(l, _)| *l == which).map(|(_, c)| c.clone()).expect("a layer")
+    }
+
+    /// The expression is the expression layer alone: the eyes of the face layer are the same at every
+    /// mood, and each mood draws its own brows and mouth, at every size where a face has them.
+    #[test]
+    fn each_mood_draws_its_own_brows_and_mouth_and_the_eyes_stay() {
+        for size in [48, 96] {
+            for seed in 1..=32u64 {
+                let base = Person::from_seed(seed);
+                let at = |m: Mood| layers(&Person { mood: m, ..base }, seed, size, tier(size));
+                let calm = at(Mood::Neutral);
+                for m in MOODS {
+                    let parts = at(m);
+                    assert_eq!(layer(&parts, Layer::Face), layer(&calm, Layer::Face), "seed {seed}: the eyes change with {m:?}");
+                    let same = layer(&parts, Layer::Expression) == layer(&calm, Layer::Expression);
+                    assert_eq!(same, m == Mood::Neutral, "seed {seed} size {size}: {m:?}");
+                }
+            }
+        }
+    }
+
+    /// A shut eye is drawn in the face layer, and nothing away from the face changes.
+    #[test]
+    fn a_blink_shuts_the_eyes_and_leaves_the_rest_of_the_picture() {
+        for seed in 1..=32u64 {
+            let base = Person::from_seed(seed);
+            let open = draw(&base, seed, 96);
+            let shut = draw(&Person { blink: true, ..base }, seed, 96);
+            assert_ne!(layer(&layers(&base, seed, 96, tier(96)), Layer::Face), layer(&layers(&Person { blink: true, ..base }, seed, 96, tier(96)), Layer::Face));
+            for y in 70..96 {
+                for x in 0..96 {
+                    assert_eq!(open.get(x, y), shut.get(x, y), "seed {seed}: the picture below the face changes at ({x},{y})");
+                }
+            }
+        }
     }
 }

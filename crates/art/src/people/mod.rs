@@ -84,6 +84,23 @@ pub enum Accessory {
     Scarf,
 }
 
+/// What a face shows: the expression of the person's feelings, drawn by the expression layer (brows and
+/// mouth) and by the eyes of the face layer. The game maps its own expressions onto these.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Mood {
+    /// Calm and flat.
+    #[default]
+    Neutral,
+    /// Corners of the mouth up, at ease.
+    Smile,
+    /// Brows down toward the nose, corners of the mouth down.
+    Frown,
+    /// Brows up, mouth open: alarm or surprise.
+    Surprise,
+    /// One brow up, the mouth to one side.
+    Wary,
+}
+
 /// Which way a figure faces.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Facing {
@@ -116,6 +133,12 @@ pub struct Person {
     pub head_color: u8,
     pub body: BodyWear,
     pub accessory: Accessory,
+    /// The expression now. The game sets it from the person's feelings; a person made from a seed is calm.
+    pub mood: Mood,
+    /// The eyes are shut in this picture (a blink).
+    pub blink: bool,
+    /// The upper body is a pixel higher in this picture (a breath), for a standing figure.
+    pub breath: bool,
 }
 
 impl Person {
@@ -143,6 +166,9 @@ impl Person {
             head_color: d.below(8) as u8,
             body: if adult { d.pick(&[BodyWear::Nothing, BodyWear::Nothing, BodyWear::Jerkin, BodyWear::Mail]) } else { BodyWear::Nothing },
             accessory: d.pick(&[Accessory::Nothing, Accessory::Nothing, Accessory::Nothing, Accessory::Pouch, Accessory::Scarf]),
+            mood: Mood::Neutral,
+            blink: false,
+            breath: false,
         }
     }
 
@@ -203,6 +229,15 @@ pub fn foot_row(size: i32) -> i32 {
 /// The figure of a person in the world.
 pub fn figure(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -> Cell {
     figure::draw(person, facing, step, seed, size)
+}
+
+/// The mark of a shadow's pixels in the cell `shadow` returns.
+pub const SHADOW_MARK: u8 = 1;
+
+/// The shadow of a standing figure of this size, in the figure's cell: the pixels to darken on the
+/// ground under the feet (`SHADOW_MARK`), none of them the figure's.
+pub fn shadow(person: &Person, size: i32) -> Cell {
+    figure::shadow(person, size)
 }
 
 /// The portrait of a person, `size` pixels square.

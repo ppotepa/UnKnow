@@ -1,7 +1,7 @@
 //! The head, shared by the figure and the portrait: skin, hair, face, beard and what is worn on top.
 //! Every rule reads the head's size in pixels, so a larger head simply shows more.
 
-use super::{Age, HairStyle, Person};
+use super::{Age, HairStyle, Mood, Person};
 use crate::cell::{Cell, Dice, Pen};
 use present::palette as p;
 
@@ -55,40 +55,71 @@ pub fn skin(pen: &mut Pen, person: &Person, g: &Head) {
     }
 }
 
-/// Eyes, brows, nose, mouth and the marks of age or youth.
+/// The row of the eyes: a child's are lower, and every face's rise with the head's size.
+fn eye_row(person: &Person, cyp: i32, rp: i32) -> i32 {
+    cyp + if person.age == Age::Child { rp / 4 + 1 } else { rp / 8 }
+}
+
+/// The face layer: eyes (shut when `blink`), nose and the marks of age or youth. The brows and the
+/// mouth are the expression's (`expression`).
 pub fn face(pen: &mut Pen, person: &Person, g: &Head, rp: i32, d: &mut Dice) {
     let (cxp, cyp) = (pen.x(g.cx), pen.y(g.cy));
-    let child = person.age == Age::Child;
-    let eye_y = cyp + if child { rp / 4 + 1 } else { rp / 8 };
+    let eye_y = eye_row(person, cyp, rp);
     let gap = (rp * 2 / 5).max(1);
     let sh = person.skin_shade();
     let iris = [p::INK, p::TRUNK, p::WATER, p::LEAF_ALT][(g.cx as u64 / 2 % 4) as usize];
     let c = &mut *pen.cell;
     match g.view {
         View::Front => {
-            eye(c, cxp - gap, eye_y, -1, rp, iris);
-            eye(c, cxp + gap, eye_y, 1, rp, iris);
-            brows(c, person, cxp, eye_y, gap, rp);
+            eye(c, cxp - gap, eye_y, -1, rp, iris, person.blink);
+            eye(c, cxp + gap, eye_y, 1, rp, iris, person.blink);
             nose(c, cxp, cyp + rp * 3 / 10, rp, sh);
-            mouth(c, person, cxp, cyp + rp * 3 / 5 + if child { 0 } else { 1 }, rp);
         }
         _ => {
             let ex = cxp + rp / 2;
-            eye(c, ex, eye_y, 1, rp, iris);
-            brows(c, person, ex - 1, eye_y, 0, rp);
+            eye(c, ex, eye_y, 1, rp, iris, person.blink);
             if rp >= 4 {
                 c.set(cxp + rp, cyp + rp / 3, person.skin_color());
                 c.set(cxp + rp + (rp >= 9) as i32, cyp + rp / 3 + 1, person.skin_color());
             }
-            mouth(c, person, cxp + rp / 2, cyp + rp * 3 / 5 + 1, rp / 2 + 1);
         }
     }
     marks(c, person, cxp, cyp, rp, d);
 }
 
+/// The expression layer: the brows and the mouth, as the person's mood draws them.
+pub fn expression(pen: &mut Pen, person: &Person, g: &Head, rp: i32) {
+    let (cxp, cyp) = (pen.x(g.cx), pen.y(g.cy));
+    let eye_y = eye_row(person, cyp, rp);
+    let gap = (rp * 2 / 5).max(1);
+    let mood = person.mood;
+    let c = &mut *pen.cell;
+    match g.view {
+        View::Front => {
+            brows(c, person, cxp, eye_y, gap, rp, mood);
+            mouth(c, person, cxp, cyp + rp * 3 / 5 + if person.age == Age::Child { 0 } else { 1 }, rp, mood);
+        }
+        _ => {
+            let ex = cxp + rp / 2;
+            brows(c, person, ex - 1, eye_y, 0, rp, mood);
+            mouth(c, person, cxp + rp / 2, cyp + rp * 3 / 5 + 1, rp / 2 + 1, mood);
+        }
+    }
+}
+
 /// One eye: a dark dot, then with a white at the outer side, then a lid line, white and iris that
-/// grow wider and taller with the head, and a glint in the iris at large sizes.
-fn eye(c: &mut Cell, x: i32, y: i32, side: i32, rp: i32, iris: u8) {
+/// grow wider and taller with the head, and a glint in the iris at large sizes. Shut, it is only
+/// a line where the lid meets (none at the smallest size, where the eye is a dot).
+fn eye(c: &mut Cell, x: i32, y: i32, side: i32, rp: i32, iris: u8, blink: bool) {
+    if blink {
+        if rp >= 6 {
+            let half = if rp < 10 { 1 } else { (3 + (rp - 10) / 5) / 2 };
+            for dx in -half..=half {
+                c.set(x + dx, y, p::INK);
+            }
+        }
+        return;
+    }
     if rp < 6 {
         c.set(x, y, p::INK);
     } else if rp < 10 {
@@ -119,7 +150,7 @@ fn eye(c: &mut Cell, x: i32, y: i32, side: i32, rp: i32, iris: u8) {
 }
 
 /// Eyebrows in the hair colour (kept dark enough to read).
-fn brows(c: &mut Cell, person: &Person, x: i32, eye_y: i32, gap: i32, rp: i32) {
+fn brows(c: &mut Cell, person: &Person, x: i32, eye_y: i32, gap: i32, rp: i32, mood: Mood) {
     if rp < 7 {
         return;
     }
@@ -129,9 +160,18 @@ fn brows(c: &mut Cell, person: &Person, x: i32, eye_y: i32, gap: i32, rp: i32) {
     let w = 1 + rp / 4;
     let thick = 1 + (rp >= 18) as i32;
     for s in if gap == 0 { vec![0] } else { vec![-1, 1] } {
+        // Surprise raises both brows, wary the left one; a frown lowers the end of each brow nearest
+        // the nose (only where the brow is apart from the eye's rows).
+        let up = match mood {
+            Mood::Surprise => 1,
+            Mood::Wary => (s < 0) as i32,
+            _ => 0,
+        };
         for i in 0..w {
+            let inner = (s < 0 && i >= w / 2) || (s > 0 && i < w / 2);
+            let drop = (mood == Mood::Frown && inner && rp >= 10) as i32;
             for t in 0..thick {
-                c.set(x + s * gap + i - w / 2, y - t, col);
+                c.set(x + s * gap + i - w / 2, y - up + drop - t, col);
             }
         }
     }
@@ -155,24 +195,51 @@ fn nose(c: &mut Cell, x: i32, y: i32, rp: i32, sh: u8) {
 }
 
 /// A mouth: one dot, a short line, then a lip with a shadow below.
-fn mouth(c: &mut Cell, person: &Person, x: i32, y: i32, rp: i32) {
+fn mouth(c: &mut Cell, person: &Person, x: i32, y: i32, rp: i32, mood: Mood) {
     if rp < 5 {
         return;
     }
     let col = if person.skin >= 3 { p::INK } else { p::ACCENT };
     let col = if person.beard { p::SHADE } else { col };
-    let w = if rp < 9 { 1 } else { 2 + rp * 3 / 10 };
-    for i in 0..w {
-        c.set(x + i - w / 2, y, col);
-    }
-    if rp >= 13 {
-        for i in 0..w - 2 {
-            c.set(x + i - w / 2 + 1, y + 1, if rp >= 18 { col } else { person.skin_shade() });
+    match mood {
+        Mood::Neutral => {
+            let w = if rp < 9 { 1 } else { 2 + rp * 3 / 10 };
+            for i in 0..w {
+                c.set(x + i - w / 2, y, col);
+            }
+            if rp >= 13 {
+                for i in 0..w - 2 {
+                    c.set(x + i - w / 2 + 1, y + 1, if rp >= 18 { col } else { person.skin_shade() });
+                }
+            }
+            if rp >= 18 {
+                for i in 0..w - 4 {
+                    c.set(x + i - w / 2 + 2, y + 2, person.skin_shade());
+                }
+            }
         }
-    }
-    if rp >= 18 {
-        for i in 0..w - 4 {
-            c.set(x + i - w / 2 + 2, y + 2, person.skin_shade());
+        Mood::Surprise => {
+            // The mouth open: two rows, and at a larger size two columns.
+            c.set(x, y, col);
+            c.set(x, y + 1, col);
+            if rp >= 7 {
+                c.set(x - 1, y, col);
+                c.set(x - 1, y + 1, col);
+            }
+        }
+        // A line of three or more: the ends up for a smile, down for a frown, the right half up for
+        // a wary mouth.
+        Mood::Smile | Mood::Frown | Mood::Wary => {
+            let w = if rp < 9 { 3 } else { 2 + rp * 3 / 10 };
+            for i in 0..w {
+                let end = i == 0 || i == w - 1;
+                let dy = match mood {
+                    Mood::Smile => -(end as i32),
+                    Mood::Frown => end as i32,
+                    _ => -((i >= w / 2) as i32),
+                };
+                c.set(x + i - w / 2, y + dy, col);
+            }
         }
     }
 }

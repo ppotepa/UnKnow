@@ -8,14 +8,15 @@
 
 use art::asset::person_key;
 use art::cache::Cache;
-use art::people::{self, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Person};
+use art::people::{self, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Mood, Person};
 use art::Cell;
 use kernel::PersonId;
 use pane::model::Portrait;
 use present::canvas::Canvas;
+use present::palette as pal;
 use std::cell::RefCell;
 use world::items::{Holdings, Item};
-use world::Look;
+use world::{Expression, Look};
 
 /// How old the player's character is.
 pub(crate) const PLAYER_AGE: u8 = 28;
@@ -72,18 +73,43 @@ pub(crate) fn person_of(id: PersonId, look: Look, age: u8, goods: &Holdings) -> 
             _ => BodyWear::Nothing,
         },
         accessory: [Accessory::Nothing, Accessory::Nothing, Accessory::Nothing, Accessory::Pouch, Accessory::Scarf][((h >> 24) % 5) as usize],
+        mood: Mood::Neutral,
+        blink: false,
+        breath: false,
     }
 }
 
-/// The description of a person of the game, the player included.
+/// The description of a person of the game, the player included: their record, and the expression
+/// their feelings show now (the player's own tension for the player).
 pub(crate) fn of(g: &crate::game::Game, who: PersonId) -> Person {
     let goods = g.soc.goods[who.index()];
     if who == g.player {
-        person_of(who, g.look, PLAYER_AGE, &goods)
+        Person { mood: mood_of(g.player_tension.expression()), ..person_of(who, g.look, PLAYER_AGE, &goods) }
     } else {
         let p = g.sim.world().person(who);
-        person_of(who, p.look, p.age, &goods)
+        Person { mood: mood_of(g.sim.tension(who).expression()), ..person_of(who, p.look, p.age, &goods) }
     }
+}
+
+/// The art crate's expression for a face of the game: a content face smiles, a worried one shows
+/// surprise (brows up, mouth open), an angry one frowns, and a wary one is wary.
+pub(crate) fn mood_of(e: Expression) -> Mood {
+    match e {
+        Expression::Content => Mood::Smile,
+        Expression::Neutral => Mood::Neutral,
+        Expression::Worried => Mood::Surprise,
+        Expression::Angry => Mood::Frown,
+        Expression::Wary => Mood::Wary,
+    }
+}
+
+/// The blink and the breath of a figure at the animation frame `anim`, each person out of step with
+/// the rest by their id. Only a standing figure (`standing`) breathes and blinks. A blink shuts the
+/// eyes for one frame in 210; a breath lifts the body for 45 frames, then lets it down for 45.
+pub(crate) fn alive(who: &mut Person, anim: u64, id: PersonId, standing: bool) {
+    let n = id.0 as u64;
+    who.breath = standing && (anim + 37 * n) / 45 % 2 == 1;
+    who.blink = standing && (anim + 53 * n).is_multiple_of(210);
 }
 
 /// The seed the art crate draws a person's small details from.
@@ -147,7 +173,17 @@ pub(crate) fn bounds(x: i32, y: i32, t: i32) -> (i32, i32, i32, i32) {
 pub(crate) fn draw(c: &mut Canvas, x: i32, y: i32, t: i32, d: &Dress) {
     let key = person_key("figure", d.seed, t, d.facing, d.step, &d.who);
     let (left, top, _, _) = bounds(x, y, t);
+    let shadow = art::people::shadow(&d.who, t);
     cached(&key, |cell| {
+        // The ground under the feet takes one step darker, whatever it is; the figure is drawn over it.
+        for (k, &m) in shadow.px.iter().enumerate() {
+            if m == art::people::SHADOW_MARK {
+                let (i, j) = (k as i32 % shadow.w, k as i32 / shadow.w);
+                if let Some(v) = c.at(left + i, top + j).and_then(pal::shaded) {
+                    c.pixel(left + i, top + j, v);
+                }
+            }
+        }
         for j in 0..cell.h {
             for i in 0..cell.w {
                 let v = cell.px[(j * cell.w + i) as usize];
@@ -174,6 +210,16 @@ pub(crate) fn card(who: &Person, seed: u64) -> Portrait {
         px[(y * w) as usize..((y + 1) * w) as usize].fill(present::palette::PATH);
     }
     let (left, top, _, _) = bounds(w / 2, h - 4, CARD_TILE);
+    let shadow = art::people::shadow(who, CARD_TILE);
+    for (k, &m) in shadow.px.iter().enumerate() {
+        let (x, y) = (left + k as i32 % shadow.w, top + k as i32 / shadow.w);
+        if m == art::people::SHADOW_MARK && (0..w).contains(&x) && (0..h).contains(&y) {
+            let at = (y * w + x) as usize;
+            if let Some(v) = pal::shaded(px[at]) {
+                px[at] = v;
+            }
+        }
+    }
     cached(&key, |cell| {
         for j in 0..cell.h {
             for i in 0..cell.w {
@@ -231,8 +277,51 @@ mod tests {
             let who = PersonId(i);
             assert_eq!(of(&g, who), of(&g, who));
             let p = g.sim.world().person(who);
-            assert_eq!(of(&g, who), person_of(who, p.look, p.age, &g.soc.goods[i as usize]));
+            let described = person_of(who, p.look, p.age, &g.soc.goods[i as usize]);
+            assert_eq!(of(&g, who), Person { mood: of(&g, who).mood, ..described }, "the record, and the face it shows");
         }
+    }
+
+    #[test]
+    fn each_expression_of_the_game_has_its_own_face() {
+        let moods: Vec<Mood> = [Expression::Content, Expression::Neutral, Expression::Worried, Expression::Angry, Expression::Wary].into_iter().map(mood_of).collect();
+        assert_eq!(moods, [Mood::Smile, Mood::Neutral, Mood::Surprise, Mood::Frown, Mood::Wary]);
+        // Each mood draws its own face in the figure; the calm one is the neutral face.
+        let bare = person_of(PersonId(4), Look { skin: 1, hair: 2, hair_style: 0, cloth: 3, build: 1 }, 30, &Holdings::default());
+        let calm = pixels(&dress(bare), 32);
+        for m in moods {
+            assert_eq!(pixels(&dress(Person { mood: m, ..bare }), 32) == calm, m == Mood::Neutral, "{m:?} draws its own face");
+        }
+    }
+
+    #[test]
+    fn a_blink_is_one_frame_in_210_and_out_of_step_by_id() {
+        let who = person_of(PersonId(2), Look::default(), 30, &Holdings::default());
+        let blinks = |id: u32| -> Vec<u64> {
+            (0..2100).filter(|&a| {
+                let mut p = who;
+                alive(&mut p, a, PersonId(id), true);
+                p.blink
+            }).collect()
+        };
+        let (a, b) = (blinks(1), blinks(2));
+        assert_eq!(a.len(), 10, "one frame in 210");
+        assert_ne!(a, b, "people blink out of step");
+        let mut walking = who;
+        alive(&mut walking, 0, PersonId(1), false);
+        assert!(!walking.blink && !walking.breath, "a walker neither blinks nor breathes");
+    }
+
+    #[test]
+    fn a_standing_figure_breathes_on_a_slow_cycle() {
+        let who = person_of(PersonId(2), Look::default(), 30, &Holdings::default());
+        let breath: Vec<bool> = (0..360).map(|a| {
+            let mut p = who;
+            alive(&mut p, a, PersonId(3), true);
+            p.breath
+        }).collect();
+        let runs = breath.windows(2).filter(|w| w[0] != w[1]).count();
+        assert!((6..=8).contains(&runs), "a breath every 90 frames: {runs} changes in 360 frames");
     }
 
     #[test]
@@ -296,6 +385,37 @@ mod tests {
         assert_eq!(me.who.held, Held::Knife);
         g.soc.goods[g.player.index()].wielded = None;
         assert_eq!(before, crate::side::focus::model(&g).portrait.unwrap(), "put away, the card is as it was");
+    }
+
+    /// The shadow is the ground beneath the feet one step darker: on grass it is the grass's shade,
+    /// on the path the path's, and never the old green of the figure's own shadow.
+    #[test]
+    fn the_shadow_takes_the_colour_of_the_ground_beneath() {
+        let who = person_of(PersonId(2), Look { skin: 0, hair: 1, hair_style: 1, cloth: 5, build: 2 }, 40, &Holdings::default());
+        let (t, d) = (32, dress(who));
+        let shadow = art::people::shadow(&who, t);
+        let figure = art::people::figure(&who, Facing::Down, 0, d.seed, t);
+        let (left, top, _, _) = bounds(32, 60, t);
+        let under = |ground: u8| -> Vec<(u8, u8)> {
+            let mut f = platform::Frame::new(64, 80);
+            let mut c = Canvas::new(&mut f);
+            c.clear(ground);
+            draw(&mut c, 32, 60, t, &d);
+            let mut out = Vec::new();
+            for j in 0..shadow.h {
+                for i in 0..shadow.w {
+                    if shadow.get(i, j) == art::people::SHADOW_MARK && figure.get(i, j) == art::CLEAR {
+                        out.push((ground, f.pixels[((top + j) * 64 + left + i) as usize]));
+                    }
+                }
+            }
+            out
+        };
+        let (grass, path) = (under(present::palette::GRASS), under(present::palette::PATH));
+        assert!(grass.len() > 10, "the figure has a shadow beyond its own pixels: {}", grass.len());
+        assert!(grass.iter().all(|&(_, p)| p == present::palette::SHADE_GRASS), "grass shadow {grass:?}");
+        assert!(path.iter().all(|&(_, p)| p == present::palette::SHADE_PATH), "path shadow {path:?}");
+        assert!(grass.iter().chain(&path).all(|&(_, p)| p != present::palette::LEAF_ALT));
     }
 
     #[test]

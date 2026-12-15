@@ -65,6 +65,13 @@ pub const LIT_GRASS: u8 = 28;
 pub const LIT_DIRT: u8 = 29;
 pub const LIT_PATH: u8 = 30;
 pub const LIT_FIELD: u8 = 31;
+/// The shadow under a figure: the ground beneath it, one step darker (five eighths of each
+/// channel), in the indexes 36 to 39 that the skin tones leave free (`SKIN` has four). Grass,
+/// dirt, path and field each have one; `shaded` says which.
+pub const SHADE_GRASS: u8 = 36;
+pub const SHADE_DIRT: u8 = 37;
+pub const SHADE_PATH: u8 = 38;
+pub const SHADE_FIELD: u8 = 39;
 /// First of 4 skin tones.
 pub const SKIN: u8 = 32;
 /// First of 8 hair colours.
@@ -223,6 +230,13 @@ const fn build(fixed: &[(u8, u8, u8); 28], level: u8) -> [Rgb; 64] {
         out[SKIN as usize + i] = rgb(if level > 0 { dim(SKIN_DAY[i], level > 1) } else { SKIN_DAY[i] });
         i += 1;
     }
+    let pairs = [(SHADE_GRASS, GRASS), (SHADE_DIRT, DIRT), (SHADE_PATH, PATH), (SHADE_FIELD, FIELD)];
+    i = 0;
+    while i < 4 {
+        let g = out[pairs[i].1 as usize];
+        out[pairs[i].0 as usize] = Rgb { r: g.r / 8 * 5, g: g.g / 8 * 5, b: g.b / 8 * 5 };
+        i += 1;
+    }
     i = 0;
     while i < 8 {
         let h = if level > 0 { dim(HAIR_DAY[i], level > 1) } else { HAIR_DAY[i] };
@@ -289,6 +303,18 @@ pub fn lifted(index: u8) -> Option<u8> {
         DIRT => Some(LIT_DIRT),
         PATH => Some(LIT_PATH),
         FIELD => Some(LIT_FIELD),
+        _ => None,
+    }
+}
+
+/// The shadow index of a ground index: the step darker that a figure's shadow takes on that ground,
+/// lifted ground (a window's light) included, or none for ground that has no shadow of its own.
+pub fn shaded(index: u8) -> Option<u8> {
+    match index {
+        GRASS | GRASS_ALT | LIT_GRASS => Some(SHADE_GRASS),
+        DIRT | LIT_DIRT => Some(SHADE_DIRT),
+        PATH | LIT_PATH => Some(SHADE_PATH),
+        FIELD | LIT_FIELD => Some(SHADE_FIELD),
         _ => None,
     }
 }
@@ -632,5 +658,28 @@ mod tests {
             }
         }
         assert!(bad.is_empty(), "{bad:?}");
+    }
+
+    /// A figure's shadow is one step darker than the ground under it, in every palette and at
+    /// every light of the day, and each ground has its own shadow index.
+    #[test]
+    fn every_shadow_is_a_step_darker_than_its_ground() {
+        let mut palettes: Vec<Palette> = PALETTES.iter().map(|p| Palette { name: p.name, colors: p.colors }).collect();
+        for minute in (0..24 * 60).step_by(37) {
+            palettes.push(light(minute));
+        }
+        for p in &palettes {
+            for g in [GRASS, GRASS_ALT, DIRT, PATH, FIELD] {
+                let s = shaded(g).expect("ground has a shadow");
+                let (gl, sl) = (luma(p.colors[g as usize]), luma(p.colors[s as usize]));
+                assert!(sl < gl && sl * 4 >= gl, "{}: ground {g} luma {gl}, shadow {s} luma {sl}", p.name);
+            }
+            // Lifted ground (black by day) shades as the ground it lifts.
+            for (lit, g) in [(LIT_GRASS, GRASS), (LIT_DIRT, DIRT), (LIT_PATH, PATH), (LIT_FIELD, FIELD)] {
+                assert_eq!(shaded(lit), shaded(g));
+            }
+            assert!(shaded(WATER).is_none() && shaded(TRUNK).is_none());
+            assert_ne!(shaded(GRASS), shaded(PATH));
+        }
     }
 }

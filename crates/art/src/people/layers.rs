@@ -9,8 +9,10 @@ use crate::cell::{Cell, Pen, CLEAR};
 pub enum Layer {
     /// Bare skin: the head, the neck and the hands.
     Skin,
-    /// Beard, eyes, brows, nose, mouth and the marks of age.
+    /// Beard, eyes, nose and the marks of age. The eyes are the face's: no layer above it covers them.
     Face,
+    /// The expression over the face: brows and mouth, as the mood draws them.
+    Expression,
     /// Hair behind the head and on it.
     Hair,
     /// The garment, the sleeves and the legs.
@@ -26,9 +28,10 @@ pub enum Layer {
 }
 
 /// The painting order, bottom first.
-pub const ORDER: [Layer; 8] = [
+pub const ORDER: [Layer; 9] = [
     Layer::Skin,
     Layer::Face,
+    Layer::Expression,
     Layer::Hair,
     Layer::Clothing,
     Layer::Armour,
