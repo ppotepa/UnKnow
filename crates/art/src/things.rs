@@ -30,7 +30,7 @@ pub fn draw(thing: Thing, seed: u64, size: i32) -> Cell {
 
 fn barrel(pen: &mut Pen, t: u8, seed: u64) {
     // The upper hoop sits at one of four seeded heights; the lower one keeps its distance.
-    let hoop = 24 + 2 * Dice::new(seed, 23).below(4) as i32;
+    let hoop = 24 + 2 * Dice::new(seed, 23).below(4);
     pen.ellipse(32, 36, 17, 21, p::TRUNK);
     pen.rect(15, 24, 49, 50, p::TRUNK);
     pen.ellipse(32, 36, 15, 19, p::FENCE);
@@ -50,7 +50,7 @@ fn barrel(pen: &mut Pen, t: u8, seed: u64) {
 
 fn crate_(pen: &mut Pen, t: u8, seed: u64) {
     // The cross plank sits at one of four seeded heights.
-    let plank = 30 + 2 * Dice::new(seed, 24).below(4) as i32;
+    let plank = 30 + 2 * Dice::new(seed, 24).below(4);
     pen.rect(10, 14, 54, 54, p::TRUNK);
     pen.rect(12, 16, 52, 52, p::FENCE);
     pen.rect(12, plank, 52, plank + 2, p::TRUNK);

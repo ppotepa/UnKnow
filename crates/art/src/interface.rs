@@ -33,7 +33,7 @@ pub fn draw(piece: Piece, seed: u64, size: i32) -> Cell {
 fn frame(seed: u64, size: i32) -> Cell {
     let mut c = Cell::filled(size, size, p::PAPER);
     let mut d = Dice::new(seed, 90);
-    let bar = 20 + 2 * d.below(3) as i32;
+    let bar = 20 + 2 * d.below(3);
     let title = p::CLOTH + d.below(8) as u8;
     {
         let mut pen = Pen::new(&mut c, 64, 64);

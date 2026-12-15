@@ -25,10 +25,10 @@ pub fn draw(effect: Effect, step: u8, seed: u64, size: i32) -> Cell {
         Effect::Flame => {
             pen.line(14, 54, 50, 48, 5, p::TRUNK);
             pen.line(14, 48, 50, 54, 5, p::DOOR);
-            let lean = d.below(3) as i32 - 1;
+            let lean = d.below(3) - 1;
             let sway = [0, 2, 0, -2][k as usize] + lean * 3;
             pen.ellipse(32, 38, 12, 16, p::ACCENT);
-            pen.ellipse(32 + sway, 26 - d.below(3) as i32, 7, 13, p::ACCENT);
+            pen.ellipse(32 + sway, 26 - d.below(3), 7, 13, p::ACCENT);
             pen.ellipse(32, 40, 8, 11, p::CROP);
             if t >= 1 {
                 pen.ellipse(32 + sway / 2, 44, 4, 6, p::PAPER);
@@ -38,7 +38,7 @@ pub fn draw(effect: Effect, step: u8, seed: u64, size: i32) -> Cell {
             }
         }
         Effect::Sparkle => {
-            let arm = 5 + d.below(3) as i32;
+            let arm = 5 + d.below(3);
             let r = arm + k * 2;
             pen.rect(32 - 1, 32 - r, 32 + 1, 32 + r, p::PAPER);
             pen.rect(32 - r, 32 - 1, 32 + r, 32 + 1, p::PAPER);

@@ -31,10 +31,10 @@ pub fn draw(light: Light, step: u8, seed: u64, size: i32) -> Cell {
     let (t, k) = (tier(size), (step % 4) as i32);
     let mut d = Dice::new(seed, 70);
     let (cx, cy, reach) = match light {
-        Light::Lamp => (32, 26, 22 + d.below(5) as i32),
-        Light::Torch => (33, 24, 20 + d.below(4) as i32),
-        Light::Window => (32, 34, 26 + d.below(4) as i32),
-        Light::Fire => (32, 46, 24 + d.below(4) as i32),
+        Light::Lamp => (32, 26, 22 + d.below(5)),
+        Light::Torch => (33, 24, 20 + d.below(4)),
+        Light::Window => (32, 34, 26 + d.below(4)),
+        Light::Fire => (32, 46, 24 + d.below(4)),
     };
     let flicker = if light == Light::Window { 0 } else { [0, 2, 0, -2][k as usize] };
     glow(&mut out, cx, cy, reach + flicker, size);
@@ -99,7 +99,7 @@ fn lamp(pen: &mut Pen, d: &mut Dice, t: u8) {
 /// A torch: a stick with a flame at the top that leans with the flicker and with the seed.
 fn torch(pen: &mut Pen, k: i32, d: &mut Dice, t: u8) {
     pen.line(30, 60, 34, 30, 4, p::TRUNK);
-    let lean = [0, 2, 0, -2][k as usize] + (d.below(3) as i32 - 1) * 2;
+    let lean = [0, 2, 0, -2][k as usize] + (d.below(3) - 1) * 2;
     pen.ellipse(33 + lean / 2, 24, 5, 7, p::ACCENT);
     pen.ellipse(33 + lean / 2, 27, 3, 4, p::CROP);
     if t >= 1 {
@@ -125,7 +125,7 @@ fn window(pen: &mut Pen, d: &mut Dice, t: u8) {
 fn fire(pen: &mut Pen, k: i32, d: &mut Dice, t: u8) {
     pen.line(20, 56, 44, 50, 4, p::TRUNK);
     pen.line(20, 50, 44, 56, 4, p::DOOR);
-    let tongues = 2 + d.below(2) as i32;
+    let tongues = 2 + d.below(2);
     for i in 0..tongues {
         let x = 26 + i * 12 - 6 * (tongues - 1) + (k - 2) * (i % 2);
         let y = 38 - (i % 2) * 3 - (k % 2) * 2;
@@ -151,6 +151,6 @@ mod tests {
         }
         // Each ring's colour appears, and a see-through outer edge shows the scene through.
         assert!(c.count(RAMP[0]) > 0 && c.count(RAMP[1]) > 0 && c.count(RAMP[2]) > 0);
-        assert!(c.px.iter().any(|&v| v == CLEAR));
+        assert!(c.px.contains(&CLEAR));
     }
 }

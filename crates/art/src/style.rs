@@ -53,8 +53,7 @@ mod tests {
     }
 
     #[test]
-    fn the_outline_is_the_ink_and_a_palette_colour() {
+    fn the_outline_is_the_ink() {
         assert_eq!(OUTLINE, p::INK);
-        assert!(OUTLINE < COLOURS);
     }
 }

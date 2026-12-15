@@ -67,7 +67,7 @@ fn roof(seed: u64, s: i32) -> Cell {
     let rh = 3 + s / 8;
     let sw = rh + 1;
     // The seams of the shingles start at a seeded phase, so every roof is laid a little differently.
-    let phase = d.below(sw as u32) as i32;
+    let phase = d.below(sw as u32);
     for (row, y) in (0..s).step_by(rh as usize).enumerate() {
         let shift = phase + if row % 2 == 0 { 0 } else { sw / 2 };
         if t >= 3 {
@@ -172,7 +172,7 @@ fn window(seed: u64, s: i32, lit: bool) -> Cell {
 fn fence(seed: u64, s: i32, sides: [bool; 4]) -> Cell {
     let (mut c, t) = (Cell::new(s, s), tier(s));
     // The post's cap sits at one of three seeded heights.
-    let cap = 20 + 2 * Dice::new(seed, 22).below(3) as i32;
+    let cap = 20 + 2 * Dice::new(seed, 22).below(3);
     let mut pen = Pen::new(&mut c, 64, 64);
     let [n, e, so, w] = sides;
     let rail = if t >= 1 { 3 } else { 4 };
