@@ -18,7 +18,7 @@ use present::canvas::Canvas;
 use present::palette as pal;
 use present::ui;
 use talk::{Act, Tone};
-use town::organic::{HeardSpeech, PerceivedSpeaker, SpeechEmission, SpeechId, SpeechMode};
+use town::organic::{HeardSpeech, PerceivedAddress, PerceivedSpeaker, SpeechEmission, SpeechId, SpeechMode, SpeechTarget};
 use town::speech::Volume;
 use town::{Report, What};
 use world::{Attribute, Belief, Evidence, Frame, Skill, Verb};
@@ -115,6 +115,10 @@ pub(crate) struct Shown {
     pub line: Option<Said>,
     pub bubble: Option<Mark>,
     pub whisper: bool,
+    /// How the line was said, as the player took it.
+    pub volume: Volume,
+    /// The line was taken to be for the player: a reply, not talk overheard.
+    pub to_me: bool,
 }
 
 /// A bubble of organic speech standing over a head for a while.
@@ -136,11 +140,30 @@ pub struct SpeechView {
     pub(crate) bubbles: Vec<SpeechBubble>,
     /// Whether bubbles are drawn at all (a test-only switch).
     pub(crate) show: bool,
+    /// The lines of the record that were taken to be for the player (day, second, speaker): the
+    /// stream words them as replies, in plain ink, and not as talk overheard.
+    to_me: Vec<(u32, u32, PersonId)>,
+}
+
+/// The most replies the view remembers having been for the player.
+const REPLIES: usize = 256;
+
+impl SpeechView {
+    /// Marks a line as a reply to the player, as a test does without an emission.
+    #[cfg(test)]
+    pub(crate) fn mark_reply_for_test(&mut self, day: u32, second: u32, who: PersonId) {
+        self.to_me.push((day, second, who));
+    }
+
+    /// Whether the line of the record at (`day`, `second`) by `who` was a reply to the player.
+    pub(crate) fn was_to_me(&self, day: u32, second: u32, who: PersonId) -> bool {
+        self.to_me.contains(&(day, second, who))
+    }
 }
 
 impl Default for SpeechView {
     fn default() -> SpeechView {
-        SpeechView { done: Vec::new(), bubbles: Vec::new(), show: true }
+        SpeechView { done: Vec::new(), bubbles: Vec::new(), show: true, to_me: Vec::new() }
     }
 }
 
@@ -151,19 +174,22 @@ pub(crate) fn project(player: PersonId, em: &SpeechEmission, heard: Option<&Hear
     let whisper = em.volume == Volume::Whisper;
     if em.speaker == player {
         let text = em.surface.clone();
-        return Shown { line: Some(Said { speaker: Some(player), text: text.clone() }), bubble: Some(Mark::Words(text)), whisper };
+        return Shown { line: Some(Said { speaker: Some(player), text: text.clone() }), bubble: Some(Mark::Words(text)), whisper, volume: em.volume, to_me: false };
     }
     let Some(h) = heard.filter(|h| h.clarity.0 > 0) else {
         let bubble = speaker_seen.then_some(Mark::Talking);
-        return Shown { line: None, bubble, whisper };
+        return Shown { line: None, bubble, whisper, volume: em.volume, to_me: false };
     };
     let words = h.perceived_surface.clone();
+    // A speaker seen and not known is told by what can be seen of them, which the stream words
+    // from the record (`known`), so that two strangers are told apart by the end of it.
     let (speaker, text, seen) = match &h.perceived_speaker {
         PerceivedSpeaker::Known(p) => (Some(*p), words.clone(), speaker_seen),
-        PerceivedSpeaker::Seen(d) => (None, format!("{d}: {words}"), speaker_seen),
+        PerceivedSpeaker::Seen(_) => (Some(em.speaker), words.clone(), speaker_seen),
         PerceivedSpeaker::Unseen => (None, format!("Someone (unseen): {words}"), false),
     };
-    Shown { line: Some(Said { speaker, text }), bubble: seen.then_some(Mark::Words(words)), whisper: h.tone == Volume::Whisper }
+    let to_me = h.perceived_address == PerceivedAddress::ToMe;
+    Shown { line: Some(Said { speaker, text }), bubble: seen.then_some(Mark::Words(words)), whisper: h.tone == Volume::Whisper, volume: h.tone, to_me }
 }
 
 impl Hearing {
@@ -196,6 +222,45 @@ pub fn loudness(f: &Frame) -> i32 {
         Verb::Feel | Verb::Owe | Verb::Steal | Verb::Lie | Verb::BreakPromise | Verb::Trespass => -1,
         _ => 0,
     }
+}
+
+/// The frames a bubble of words stays up: the time to read it, four seconds for a short line and
+/// four frames more for each character past forty, to twelve seconds.
+pub(crate) fn stay(text: &str) -> u64 {
+    (SHOW + 4 * (text.chars().count() as u64).saturating_sub(40)).min(3 * SHOW)
+}
+
+/// The people of the town (the first `upto` ids) whose first name `words` holds: a capitalised
+/// word equal to it. A word that opens a sentence counts only when a comma follows it ("Ada,
+/// come in"), so that "Will you stay?" names nobody.
+pub(crate) fn names_in(world: &world::World, upto: u32, words: &str) -> Vec<PersonId> {
+    let chars: Vec<char> = words.chars().collect();
+    let mut found: Vec<String> = Vec::new();
+    let mut i = 0;
+    let mut initial = true;
+    while i < chars.len() {
+        if !chars[i].is_alphabetic() {
+            if matches!(chars[i], '.' | '!' | '?') {
+                initial = true;
+            }
+            i += 1;
+            continue;
+        }
+        let from = i;
+        while i < chars.len() && (chars[i].is_alphabetic() || chars[i] == '\'' || chars[i] == '-') {
+            i += 1;
+        }
+        let word: String = chars[from..i].iter().collect();
+        let next = chars.get(i).copied();
+        if word.chars().next().is_some_and(char::is_uppercase) && (!initial || next == Some(',')) {
+            found.push(word);
+        }
+        initial = false;
+    }
+    (0..upto)
+        .map(PersonId)
+        .filter(|p| world.people.get(p.index()).is_some_and(|x| x.name.split_whitespace().next().is_some_and(|f| found.iter().any(|w| w == f))))
+        .collect()
 }
 
 /// The band for a distance in tiles, given how far the player hears whole
@@ -365,8 +430,33 @@ impl Game {
             let seen = em.speaker.index() < self.sim.bodies().len() && self.with_player(em.speaker) && self.in_view(em.speaker);
             let shown = project(player, &em, heard.as_ref(), seen || em.speaker == player);
             if let Some(l) = shown.line {
-                let source = if em.speaker == player { crate::lines::Source::Said } else { crate::lines::Source::Heard };
-                self.note_speech_line(em.at, source, l.speaker, l.text);
+                let own = em.speaker == player;
+                let source = if own { crate::lines::Source::Said } else { crate::lines::Source::Heard };
+                // A whisper or a call is marked in the stream by its channel, as the line is
+                // written; a reply to the player is a line of that person's thread.
+                let to = match em.target {
+                    SpeechTarget::Person(p) if own => Some(self.known.short_label(self.sim.world(), p)),
+                    _ => None,
+                };
+                let text = match crate::side::say::channel(shown.volume, to.as_deref()) {
+                    Some(c) if l.speaker.is_some() => format!("{c}: {}", l.text),
+                    _ => l.text.clone(),
+                };
+                let at = em.at;
+                let (day, second) = (at.day() as u32, at.second_of_day() as u32);
+                if let (Some(p), true) = (l.speaker, shown.to_me && !own) {
+                    let view = &mut self.hearing.speech;
+                    view.to_me.push((day, second, p));
+                    if view.to_me.len() > REPLIES {
+                        view.to_me.remove(0);
+                    }
+                }
+                self.lines.push(crate::lines::Line { day, second, thread: crate::lines::Thread::Here, source, speaker: l.speaker, text, claim: None });
+                if !own {
+                    if let Some(h) = heard.as_ref().filter(|h| h.clarity.0 > 0) {
+                        self.learn_names(em.speaker, &h.perceived_surface, shown.to_me, seen);
+                    }
+                }
             }
             if let (Some(mark), true) = (shown.bubble, self.hearing.speech.show) {
                 let bubbles = &mut self.hearing.speech.bubbles;
@@ -375,12 +465,30 @@ impl Game {
                 if bubbles.len() >= MOST {
                     bubbles.remove(0);
                 }
-                bubbles.push(SpeechBubble { id: em.id, who: em.speaker, mark, whisper: shown.whisper, until: age + SHOW });
+                let stay = match &mark {
+                    Mark::Words(t) => stay(t),
+                    Mark::Talking => SHOW,
+                };
+                bubbles.push(SpeechBubble { id: em.id, who: em.speaker, mark, whisper: shown.whisper, until: age + stay });
             }
             self.hearing.speech.done.push(em.id);
         }
         let live: Vec<SpeechId> = self.life.chat().emissions().iter().map(|e| e.id).collect();
         self.hearing.speech.done.retain(|id| live.contains(id));
+    }
+
+    /// The player takes in the names a villager said in their hearing. The speaker's own name
+    /// ("My name is Ada") ties to the face when the speaker is near and seen; a name said of
+    /// another is heard, told by the speaker when the line was for the player, else overheard.
+    pub(crate) fn learn_names(&mut self, speaker: PersonId, words: &str, to_me: bool, seen: bool) {
+        let named = names_in(self.sim.world(), self.player.0, words);
+        for who in named {
+            if who == speaker {
+                self.hear_name(who, if to_me { How::Greeted } else { How::Overheard }, seen);
+            } else {
+                self.hear_name(who, if to_me { How::Told(speaker) } else { How::Overheard }, false);
+            }
+        }
     }
 
     /// What of a talk is shown now: the whole sentence, some of it, or nothing.
@@ -432,18 +540,200 @@ impl Game {
     }
 }
 
-/// Draws the bubbles of the talks in view over their speakers, the best heard
-/// first; one that would cover a bubble already drawn is left out. Reads the
+/// A box on the frame: x, y, width, height.
+type R = (i32, i32, i32, i32);
+
+/// The most lines of text a bubble holds; more are cut, the last ending in "..".
+const MAX_LINES: usize = 5;
+/// The width the words of a bubble wrap to, in pixels, and the height of its tail.
+const WRAP_PX: i32 = 160;
+const TAIL: i32 = 6;
+
+/// The lines a bubble holds for `text`: wrapped, at most `MAX_LINES`.
+pub(crate) fn bubble_lines(text: &str) -> Vec<String> {
+    let mut lines = ui::wrap(text, WRAP_PX);
+    if lines.len() > MAX_LINES {
+        lines.truncate(MAX_LINES);
+        if let Some(last) = lines.last_mut() {
+            let keep = (WRAP_PX / 8 - 2).max(1) as usize;
+            let cut: String = last.chars().take(keep).collect();
+            *last = format!("{}..", cut.trim_end());
+        }
+    }
+    lines
+}
+
+/// A bubble of words placed: its box, the tail's x, whether it stands above its point, its lines.
+struct Pop {
+    rect: R,
+    tx: i32,
+    above: bool,
+    lines: Vec<String>,
+}
+
+fn near(a: R, b: R) -> bool {
+    a.0 < b.0 + b.2 + 2 && b.0 < a.0 + a.2 + 2 && a.1 < b.1 + b.3 + 2 && b.1 < a.1 + a.3 + 2
+}
+
+/// Places a bubble whose tail points at (x, y), inside `v`: centred over the point if it can,
+/// else shifted to either side of it, else below it, taking the first place that covers none of
+/// the boxes in `avoid`. When none is free it stays centred.
+fn place(c: &Canvas, v: pane::Rect, x: i32, y: i32, lines: Vec<String>, avoid: &[R]) -> Pop {
+    let widest = lines.iter().map(|l| c.text_width(l, 1)).max().unwrap_or(0);
+    let (w, h) = ((widest + 12).max(24), lines.len().max(1) as i32 * 10 + 8);
+    let x = x.clamp(v.x - v.w, v.x + 2 * v.w);
+    let y = y.clamp(v.y - v.h, v.y + 2 * v.h);
+    let mut first = None;
+    for above in [true, false] {
+        let top = if above { y - h - TAIL + 1 } else { y + TAIL };
+        if above && top < v.y + 2 {
+            continue;
+        }
+        let by = top.clamp(v.y + 2, (v.y + v.h - h - 2).max(v.y + 2));
+        for left in [x - w / 2, x - w + 14, x - 14] {
+            let bx = left.clamp(v.x + 2, (v.x + v.w - w - 2).max(v.x + 2));
+            let pop = Pop { rect: (bx, by, w, h), tx: x.clamp(bx + 8, bx + w - 9), above, lines: Vec::new() };
+            if first.is_none() {
+                first = Some((bx, by, above));
+            }
+            if !avoid.iter().any(|&a| near(a, pop.rect)) {
+                return Pop { lines, ..pop };
+            }
+        }
+    }
+    let (bx, by, above) = first.unwrap_or((v.x + 2, v.y + 2, true));
+    Pop { rect: (bx, by, w, h), tx: x.clamp(bx + 8, bx + w - 9), above, lines }
+}
+
+/// Draws a placed bubble: a plain one with an ink border, a whisper dotted on a shaded face.
+fn draw_pop(c: &mut Canvas, pop: &Pop, whisper: bool) {
+    let (bx, by, w, h) = pop.rect;
+    let face = if whisper { pal::SHADE } else { pal::PAPER };
+    c.fill(bx, by, w, h, if whisper { face } else { pal::INK });
+    if whisper {
+        for i in (0..w).step_by(2) {
+            c.fill(bx + i, by, 1, 1, pal::INK);
+            c.fill(bx + i, by + h - 1, 1, 1, pal::INK);
+        }
+        for j in (0..h).step_by(2) {
+            c.fill(bx, by + j, 1, 1, pal::INK);
+            c.fill(bx + w - 1, by + j, 1, 1, pal::INK);
+        }
+    } else {
+        c.fill(bx + 1, by + 1, w - 2, h - 2, face);
+    }
+    let reach = if whisper { 3 } else { TAIL };
+    for i in 0..=reach {
+        let hw = reach - i;
+        let ty = if pop.above { by + h - 1 + i } else { by - i };
+        if whisper {
+            c.fill(pop.tx - hw, ty, 2 * hw + 1, 1, face);
+            c.fill(pop.tx - hw, ty, 1, 1, pal::INK);
+            c.fill(pop.tx + hw, ty, 1, 1, pal::INK);
+        } else {
+            c.fill(pop.tx - hw, ty, 2 * hw + 1, 1, pal::INK);
+            if hw >= 1 {
+                c.fill(pop.tx - hw + 1, ty, 2 * hw - 1, 1, pal::PAPER);
+            }
+        }
+    }
+    for (i, line) in pop.lines.iter().enumerate() {
+        c.text(bx + 6, by + 4 + i as i32 * 10, line, pal::INK, 1);
+    }
+}
+
+/// What is shown over heads now: the bubbles of organic speech, the dots of replies due, and the
+/// talks of villagers, each placed to cover none of those before it.
+struct Layout {
+    speech: Vec<(usize, Pop)>,
+    /// The small marker over a speaker seen to talk, or the dots of a reply due: its box.
+    marks: Vec<(usize, R)>,
+    talks: Vec<Placed>,
+    /// The villagers a reply is due from, with the box of their dots.
+    pending: Vec<(PersonId, R)>,
+}
+
+fn layout(c: &Canvas, g: &Game, cam: (i32, i32)) -> Layout {
+    let v = g.screen.world;
+    let mut out = Layout { speech: Vec::new(), marks: Vec::new(), talks: Vec::new(), pending: Vec::new() };
+    let mut taken: Vec<R> = Vec::new();
+    if g.life.speech_mode() == SpeechMode::Organic {
+        for (i, b) in g.hearing.speech.bubbles.iter().enumerate() {
+            if b.until <= g.age || !(b.who == g.player || (g.with_player(b.who) && g.in_view(b.who))) {
+                continue;
+            }
+            let (x, y) = if b.who == g.player { (g.x, g.y) } else { g.feet(b.who) };
+            let (sx, sy) = (x - cam.0, y - cam.1 - g.tile * 23 / 16);
+            if !v.contains(sx, sy.min(v.y + v.h - 1)) {
+                continue;
+            }
+            match &b.mark {
+                Mark::Words(text) => {
+                    let pop = place(c, v, sx, sy, bubble_lines(text), &taken);
+                    taken.push(pop.rect);
+                    out.speech.push((i, pop));
+                }
+                Mark::Talking => {
+                    let r = talking_rect(v, sx, sy);
+                    taken.push(r);
+                    out.marks.push((i, r));
+                }
+            }
+        }
+        // The dots of a reply due: over each villager the line was for, until one speaks.
+        if g.life.chat().reply_pending(g.player) {
+            for &who in &g.say.waiting {
+                let speaking = g.hearing.speech.bubbles.iter().any(|b| b.who == who && b.until > g.age);
+                if speaking || who.index() >= g.sim.bodies().len() || !g.with_player(who) || !g.in_view(who) {
+                    continue;
+                }
+                let (x, y) = g.feet(who);
+                let (sx, sy) = (x - cam.0, y - cam.1 - g.tile * 23 / 16);
+                if !v.contains(sx, sy.min(v.y + v.h - 1)) {
+                    continue;
+                }
+                let r = grey_rect(v, sx, sy);
+                taken.push(r);
+                out.pending.push((who, r));
+            }
+        }
+    }
+    out.talks = talk_rects(c, g, cam, &taken);
+    out
+}
+
+/// The boxes of every bubble, dot and marker over heads now, on the frame: what a hint card must
+/// not cover.
+pub(crate) fn rects(c: &Canvas, g: &Game, cam: (i32, i32)) -> Vec<(i32, i32, i32, i32)> {
+    let l = layout(c, g, cam);
+    l.speech.iter().map(|(_, p)| p.rect).chain(l.marks.iter().map(|m| m.1)).chain(l.pending.iter().map(|m| m.1)).chain(l.talks.iter().map(|t| t.4)).collect()
+}
+
+/// Draws the bubbles over the heads: the speech the player perceived, the three dots of a reply
+/// due and the talks of villagers in view, the best heard first. None covers another. Reads the
 /// game only; the dots move with the frame counter.
 pub fn draw_talks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
-    if g.life.speech_mode() == SpeechMode::Organic {
-        draw_speech(c, g, cam);
+    let l = layout(c, g, cam);
+    for (i, pop) in &l.speech {
+        draw_pop(c, pop, g.hearing.speech.bubbles[*i].whisper);
     }
-    for (band, sx, sy, text, _) in talk_rects(c, g, cam) {
-        if band == Band::Far {
-            grey_bubble(c, g.screen.world, sx, sy, g.age);
+    for &(_, (bx, by, w, h)) in &l.marks {
+        c.fill(bx, by, w, h, pal::INK);
+        c.fill(bx + 1, by + 1, w - 2, h - 2, pal::PAPER);
+        for k in 0..3 {
+            c.fill(bx + 4 + k * 4, by + h / 2 - 1, 2, 2, pal::INK);
+        }
+    }
+    for &(who, r) in &l.pending {
+        let (x, _) = g.feet(who);
+        pending_dots(c, r, x - cam.0, g.age);
+    }
+    for (band, sx, sy, text, rect) in &l.talks {
+        if *band == Band::Far {
+            grey_bubble(c, g.screen.world, *sx, *sy, g.age);
         } else {
-            ui::bubble_in(c, crate::screen::tuple(g.screen.world), sx, sy, &text);
+            let pop = Pop { rect: *rect, tx: (*sx).clamp(rect.0 + 8, rect.0 + rect.2 - 9), above: rect.1 + rect.3 <= *sy + 1, lines: bubble_lines(text) };
+            draw_pop(c, &pop, false);
         }
     }
 }
@@ -452,9 +742,9 @@ pub fn draw_talks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
 pub(crate) type Placed = (Band, i32, i32, String, (i32, i32, i32, i32));
 
 /// The talk bubbles to draw: band, tail point on the frame, text and box (x, y, w, h),
-/// the best heard first, each kept inside the world and none covering another.
-/// A speaker whose feet are outside the world is left out.
-pub(crate) fn talk_rects(c: &Canvas, g: &Game, cam: (i32, i32)) -> Vec<Placed> {
+/// the best heard first, each kept inside the world and none covering another or a box in
+/// `taken`. A speaker whose feet are outside the world is left out.
+fn talk_rects(c: &Canvas, g: &Game, cam: (i32, i32), taken: &[R]) -> Vec<Placed> {
     let v = g.screen.world;
     let mut shown: Vec<(Band, &Talk)> = g.visible_talks().collect();
     shown.sort_by_key(|(b, t)| (std::cmp::Reverse(*b), t.born));
@@ -467,8 +757,8 @@ pub(crate) fn talk_rects(c: &Canvas, g: &Game, cam: (i32, i32)) -> Vec<Placed> {
         if !v.contains(x - cam.0, (y - cam.1).min(v.y + v.h - 1)) { continue; }
         let (sx, sy) = (x - cam.0, y - cam.1 - g.tile * 23 / 16);
         let text = g.shown(t, band);
-        let rect = if band == Band::Far { grey_rect(v, sx, sy) } else { ui::bubble_rect_in(c, crate::screen::tuple(v), sx, sy, &text) };
-        if out.iter().any(|r| overlap(r.4, rect)) {
+        let rect = if band == Band::Far { grey_rect(v, sx, sy) } else { place(c, v, sx, sy, bubble_lines(&text), taken).rect };
+        if out.iter().any(|r| overlap(r.4, rect)) || taken.iter().any(|&r| near(r, rect)) {
             continue;
         }
         speakers.push(t.speaker);
@@ -480,6 +770,26 @@ pub(crate) fn talk_rects(c: &Canvas, g: &Game, cam: (i32, i32)) -> Vec<Placed> {
 /// True when two rectangles (x, y, w, h) come within a few pixels of one another.
 fn overlap(a: (i32, i32, i32, i32), b: (i32, i32, i32, i32)) -> bool {
     a.0 < b.0 + b.2 + 6 && b.0 < a.0 + a.2 + 6 && a.1 < b.1 + b.3 + 14 && b.1 < a.1 + a.3 + 14
+}
+
+/// The three dots of a reply that is due, in a small bubble over the villager (box `r`, the
+/// tail at x `x`): one dot lifts in turn, so that the dots are seen to move.
+fn pending_dots(c: &mut Canvas, r: R, x: i32, age: u64) {
+    let (bx, by, w, h) = r;
+    c.fill(bx, by, w, h, pal::INK);
+    c.fill(bx + 1, by + 1, w - 2, h - 2, pal::PAPER);
+    let tx = x.clamp(bx + 6, bx + w - 7);
+    for i in 0..4 {
+        c.fill(tx - (4 - i), by + h + i, 2 * (4 - i) + 1, 1, pal::INK);
+        if 3 - i > 0 {
+            c.fill(tx - (3 - i), by + h - 1 + i, 2 * (3 - i) + 1, 1, pal::PAPER);
+        }
+    }
+    let lift = (age / 12 % 3) as i32;
+    for k in 0..3 {
+        let up = if k == lift { 3 } else { 0 };
+        c.fill(bx + 7 + k * 9, by + 9 - up, 4, 4, pal::INK);
+    }
 }
 
 /// Where the grey bubble over a point stands: (x, y, w, h), kept inside the world `v`.
@@ -509,73 +819,12 @@ fn grey_bubble(c: &mut Canvas, v: pane::Rect, x: i32, y: i32, age: u64) {
     }
 }
 
-/// Draws the bubbles of organic speech over the heads that spoke. A whisper has a dotted
-/// border, a dim face and dim words; a speaker only seen to talk has a small bubble of three dots.
-fn draw_speech(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
-    let v = g.screen.world;
-    for b in &g.hearing.speech.bubbles {
-        if b.until <= g.age || !(b.who == g.player || (g.with_player(b.who) && g.in_view(b.who))) {
-            continue;
-        }
-        let (x, y) = if b.who == g.player { (g.x, g.y) } else { g.feet(b.who) };
-        let (sx, sy) = (x - cam.0, y - cam.1 - g.tile * 23 / 16);
-        if !v.contains(sx, sy.min(v.y + v.h - 1)) {
-            continue;
-        }
-        match &b.mark {
-            Mark::Words(text) => words_bubble(c, v, sx, sy, text, b.whisper),
-            Mark::Talking => {
-                let (bx, by, w, h) = talking_rect(v, sx, sy);
-                c.fill(bx, by, w, h, pal::INK);
-                c.fill(bx + 1, by + 1, w - 2, h - 2, pal::PAPER);
-                for k in 0..3 {
-                    c.fill(bx + 4 + k * 4, by + h / 2 - 1, 2, 2, pal::INK);
-                }
-            }
-        }
-    }
-}
-
 /// Where the small talking marker over a point stands: (x, y, w, h), kept inside the world.
 fn talking_rect(v: pane::Rect, x: i32, y: i32) -> (i32, i32, i32, i32) {
     let (w, h) = (18, 10);
     let bx = (x - w / 2).clamp(v.x + 2, (v.x + v.w - w - 2).max(v.x + 2));
     let by = (y - h - 3).clamp(v.y + 2, (v.y + v.h - h - 2).max(v.y + 2));
     (bx, by, w, h)
-}
-
-/// A bubble of words; a whisper is drawn with a dotted border, a shaded face and a short tail.
-fn words_bubble(c: &mut Canvas, v: pane::Rect, x: i32, y: i32, text: &str, whisper: bool) {
-    let bounds = crate::screen::tuple(v);
-    if !whisper {
-        ui::bubble_in(c, bounds, x, y, text);
-        return;
-    }
-    let (bx, by, w, h) = ui::bubble_rect_in(c, bounds, x, y, text);
-    c.fill(bx, by, w, h, pal::SHADE);
-    for i in 0..w {
-        if i % 2 == 0 {
-            c.fill(bx + i, by, 1, 1, pal::INK);
-            c.fill(bx + i, by + h - 1, 1, 1, pal::INK);
-        }
-    }
-    for j in 0..h {
-        if j % 2 == 0 {
-            c.fill(bx, by + j, 1, 1, pal::INK);
-            c.fill(bx + w - 1, by + j, 1, 1, pal::INK);
-        }
-    }
-    let above = by + h <= y + 1;
-    let tx = x.clamp(bx + 8, bx + w - 9);
-    for i in 0..3 {
-        let ty = if above { by + h + i } else { by - 1 - i };
-        c.fill(tx - (2 - i), ty, 2 * (2 - i) + 1, 1, pal::SHADE);
-        c.fill(tx - (2 - i), ty, 1, 1, pal::INK);
-        c.fill(tx + (2 - i), ty, 1, 1, pal::INK);
-    }
-    for (row, line) in ui::wrap(text, 160).iter().enumerate() {
-        c.text(bx + 6, by + 4 + row as i32 * 10, line, pal::INK, 1);
-    }
 }
 
 #[cfg(test)]
@@ -647,8 +896,10 @@ mod speech_tests {
         assert_eq!(s.bubble, None);
         // Even when the speaker happens to stand in view, an unseen perception shows no bubble.
         assert_eq!(project(ME, &e, Some(&h), true).bubble, None);
+        // A speaker seen and not known is worded by the stream from what the character has seen of
+        // them (`known`), so the line carries the speaker and only the words.
         let d = heard(1, PerceivedSpeaker::Seen("a tall woman".into()), "Mind ...", 20_000, Volume::Call);
-        assert_eq!(project(ME, &e, Some(&d), false).line.unwrap().text, "a tall woman: Mind ...");
+        assert_eq!(project(ME, &e, Some(&d), false).line.unwrap(), Said { speaker: Some(A), text: "Mind ...".into() });
     }
 
     #[test]
@@ -722,5 +973,53 @@ mod speech_tests {
         assert!(!on.hearing.speech.bubbles.is_empty() || on.age > 0);
         // The transcript is kept either way.
         assert_eq!(on.lines.today().len(), off.lines.today().len());
+    }
+
+    #[test]
+    fn a_bubble_stays_by_the_length_of_its_line_up_to_a_limit() {
+        assert_eq!(stay("Hello."), SHOW);
+        assert_eq!(stay(&"a".repeat(40)), SHOW);
+        let mid = stay(&"a".repeat(100));
+        assert!(mid > SHOW && mid < 3 * SHOW, "{mid}");
+        assert!(stay(&"a".repeat(200)) > mid);
+        assert_eq!(stay(&"a".repeat(2000)), 3 * SHOW, "the limit");
+    }
+
+    #[test]
+    fn a_bubble_is_capped_in_height_and_shows_that_it_was_cut() {
+        let long = "the grain is late and the cart has not come since the snow began to fall over the valley ".repeat(6);
+        let lines = bubble_lines(&long);
+        assert_eq!(lines.len(), MAX_LINES);
+        assert!(lines.last().unwrap().ends_with(".."), "{lines:?}");
+        assert_eq!(bubble_lines("Good day."), ["Good day."]);
+    }
+
+    #[test]
+    fn a_bubble_keeps_clear_of_the_boxes_given_and_stays_in_the_world() {
+        let mut frame = crate::screen::test_frame();
+        let c = Canvas::new(&mut frame);
+        let v = pane::Rect::new(0, 0, 400, 300);
+        let first = place(&c, v, 200, 150, bubble_lines("Good day to you, friend."), &[]);
+        let second = place(&c, v, 210, 150, bubble_lines("And to you, a fine morning."), &[first.rect]);
+        assert!(!near(first.rect, second.rect), "{:?} {:?}", first.rect, second.rect);
+        for r in [first.rect, second.rect] {
+            assert!(r.0 >= 0 && r.1 >= 0 && r.0 + r.2 <= 400 && r.1 + r.3 <= 300, "{r:?}");
+        }
+        // Near the top edge a bubble goes below its point.
+        let top = place(&c, v, 200, 6, bubble_lines("Hello"), &[]);
+        assert!(!top.above && top.rect.1 >= 2);
+    }
+
+    #[test]
+    fn names_are_found_by_capitalised_first_names_and_an_opening_word_needs_a_comma() {
+        let g = crate::session(&crate::parse_options(&[]), false);
+        let w = g.sim.world();
+        let p = PersonId(2);
+        let n = w.person(p).name.split(' ').next().unwrap().to_string();
+        assert!(names_in(w, 16, &format!("Ask {n} about it.")).contains(&p));
+        assert!(names_in(w, 16, &format!("{n}, come in.")).contains(&p));
+        assert!(!names_in(w, 16, &format!("{n} is late.")).contains(&p), "an opening word needs a comma");
+        assert!(!names_in(w, 16, &format!("ask {} about it.", n.to_lowercase())).contains(&p));
+        assert!(names_in(w, 16, "The well is low.").is_empty());
     }
 }

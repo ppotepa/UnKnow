@@ -374,7 +374,7 @@ impl Sound {
     }
 
     /// Turns what just happened in the game into notes: steps and speech on the effect
-    /// voices, and the director's orders to the music (docs/music-implementation.md).
+    /// voices, and the director's orders to the music (docs/music-knowledge.md).
     fn cues(&mut self, game: &Game) {
         if game.walked % 16 == 1 {
             self.music.effect(0, audio::footstep(false));
@@ -781,6 +781,8 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
     let mut samples = [0i16; 368];
     let mut next = clock.micros();
     let mut shown = 0u64;
+    // Set when a press of T has opened the typed line: the "t" the window sends next is not typed.
+    let mut skip_t = false;
     loop {
         events.clear();
         window.poll(&mut events);
@@ -791,13 +793,20 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
                 InputEvent::Press(Key::Dev1) => {
                     setting = next_setting(setting);
                 }
+                // Shift is held to run. While the line has the keys it changes nothing: Enter says.
+                InputEvent::Press(Key::Run) | InputEvent::Release(Key::Run) if game.typing() => {}
                 InputEvent::Press(Key::Run) => game.set_running(true),
                 InputEvent::Release(Key::Run) => game.set_running(false),
                 // While the free line has the keys, Z and X are letters: the window reports the
                 // key and then the character, where Enter and Esc come with no character.
                 InputEvent::Press(key) if game.typing() && side::say::is_letter(*key, events.get(at + 1)) => {}
-                InputEvent::Press(key) => game.key(*key, true),
+                InputEvent::Press(key) => {
+                    let was_typing = game.typing();
+                    game.key(*key, true);
+                    skip_t = side::say::is_opening_letter(*key, was_typing, game.typing(), events.get(at + 1));
+                }
                 InputEvent::Release(key) => game.key(*key, false),
+                InputEvent::Char(_) if std::mem::take(&mut skip_t) => {}
                 InputEvent::Char(c) => game.typed(*c),
                 InputEvent::Paste(text) => game.pasted(text),
             }
@@ -866,6 +875,12 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
             next = now;
         }
     }
+}
+
+/// A session with the old speech, for the tests of the menu talk and the old voices.
+#[cfg(test)]
+pub(crate) fn session_old(o: &Options, logged: bool) -> Game {
+    session_with(o, logged, Some(town::organic::SpeechMode::Old))
 }
 
 #[cfg(test)]
@@ -963,10 +978,4 @@ mod tests {
         let keys = parse_keys("Z, Down,Right:30,wait:5,bogus,Esc");
         assert_eq!(keys, vec![(Some(Key::Confirm), 1), (Some(Key::Down), 1), (Some(Key::Right), 30), (None, 5), (Some(Key::Cancel), 1)]);
     }
-}
-
-/// A session with the old speech, for the tests of the menu talk and the old voices.
-#[cfg(test)]
-pub(crate) fn session_old(o: &Options, logged: bool) -> Game {
-    session_with(o, logged, Some(town::organic::SpeechMode::Old))
 }

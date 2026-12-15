@@ -1,6 +1,6 @@
 //! The teaching mode: the prompt by the ring, the key strip at the foot of the world and a
 //! card at each first (the first person met, the first talk, the first board, the first
-//! night ...). Packet HINT of `docs/ui-implementation.md`.
+//! night ...). Packet HINT of the interface brief (`docs/gameplay.md`).
 //!
 //! Each frame `check` compares the player's state with the last frame's snapshot and fires a
 //! card for a first that has not been shown. Cards are counted in frames, drawn in the
@@ -391,6 +391,8 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game, offers: &[(char, Strin
         return;
     }
     let v = crate::winter_view::strip_area(g);
+    // What stands over heads, which the card keeps clear of.
+    let avoid = if g.teach.card().is_some() { crate::bubbles::rects(&present::canvas::Canvas::new(frame), g, g.camera()) } else { Vec::new() };
     let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
     let theme = Theme::generate(g.sim.world().params.seed, &colors);
     let font = Font::proportional();
@@ -408,13 +410,22 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game, offers: &[(char, Strin
         }
     }
     if let Some(c) = g.teach.card().filter(|_| !held(g)) {
-        draw_card(&mut ui, above, c.text);
+        draw_card(&mut ui, above, c.text, &avoid);
     }
     widgets::keys_from(&mut ui, Rect::new(v.x, v.y + v.h - strip_h, v.w, strip_h), &pairs);
 }
 
-/// The card, top left of `r`, as pane's hint widget draws it.
-fn draw_card(ui: &mut Ui, r: Rect, text: &str) {
+/// The place of a card `w` by `h` in `r`: the top left, else the top right, the foot left or the
+/// foot right, the first that covers none of the boxes in `avoid`; the top left when all do.
+pub(crate) fn card_place(r: Rect, w: i32, h: i32, avoid: &[(i32, i32, i32, i32)]) -> (i32, i32) {
+    let spots = [(r.x + 8, r.y + 8), (r.x + r.w - w - 8, r.y + 8), (r.x + 8, r.y + r.h - h - 8), (r.x + r.w - w - 8, r.y + r.h - h - 8)];
+    let clear = |&(x, y): &(i32, i32)| !avoid.iter().any(|a| x < a.0 + a.2 + 2 && a.0 < x + w + 2 && y < a.1 + a.3 + 2 && a.1 < y + h + 2);
+    spots.iter().copied().find(clear).unwrap_or(spots[0])
+}
+
+/// The card, by default top left of `r` and moved aside from the boxes in `avoid`, as pane's hint
+/// widget draws it.
+fn draw_card(ui: &mut Ui, r: Rect, text: &str, avoid: &[(i32, i32, i32, i32)]) {
     let t = *ui.theme;
     let font = ui.font;
     let cw = (r.w * 55 / 100).clamp(60, 190).min((r.w - 16).max(0));
@@ -429,7 +440,9 @@ fn draw_card(ui: &mut Ui, r: Rect, text: &str) {
             *last = widgets::fit(font, &format!("{last} .."), cw - 16);
         }
     }
-    let b = Rect::new(r.x + 8, r.y + 8, cw, lines.len() as i32 * font.line + 8);
+    let bh = lines.len() as i32 * font.line + 8;
+    let (bx, by) = card_place(r, cw, bh, avoid);
+    let b = Rect::new(bx, by, cw, bh);
     ui.p.fill(b, t.ink);
     ui.p.fill(b.inset(1), t.paper);
     ui.p.fill(Rect::new(b.x + 1, b.y + 1, 3, (b.h - 2).max(0)), t.faint);
@@ -780,5 +793,21 @@ mod tests {
         assert!(hint_lines(&g).iter().any(|l| l == card_of(First::Talk).text), "{:?}", hint_lines(&g));
         assert_ne!(g.teach.card().map(|c| c.first), Some(First::Person));
         assert_eq!(card_of(First::Talk).text, "Type a line and press Enter to say it. Esc folds the chat.");
+    }
+
+    #[test]
+    fn a_card_moves_aside_from_a_bubble_and_stays_top_left_when_nothing_is_there() {
+        let r = Rect::new(0, 0, 576, 300);
+        assert_eq!(card_place(r, 150, 40, &[]), (8, 8));
+        // A bubble over the top left moves the card to the top right, then the foot.
+        let bubble = (10, 10, 120, 40);
+        assert_eq!(card_place(r, 150, 40, &[bubble]), (576 - 150 - 8, 8));
+        let right = (500, 20, 60, 30);
+        assert_eq!(card_place(r, 150, 40, &[bubble, right]), (8, 300 - 40 - 8));
+        let foot = (20, 260, 100, 30);
+        assert_eq!(card_place(r, 150, 40, &[bubble, right, foot]), (576 - 150 - 8, 300 - 40 - 8));
+        // Every corner taken: the top left, as before.
+        let all = [bubble, right, foot, (500, 260, 60, 30)];
+        assert_eq!(card_place(r, 150, 40, &all), (8, 8));
     }
 }

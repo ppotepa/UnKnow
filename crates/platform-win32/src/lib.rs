@@ -185,6 +185,7 @@ const SWP_SIZE_ONLY: u32 = 0x0016; // no move, z-order or activation
 const VK_F11: usize = 0x7A;
 const VK_V: usize = 0x56;
 const VK_CONTROL: i32 = 0x11;
+const VK_MENU: i32 = 0x12;
 const CF_UNICODETEXT: u32 = 13;
 /// The most UTF-16 units taken from the clipboard (the line holds far fewer).
 const MAX_PASTE_UNITS: usize = 4096;
@@ -301,15 +302,36 @@ fn map_vkey(vk: usize) -> Option<Key> {
     })
 }
 
-/// The text of a clipboard block of UTF-16 units: read up to the first zero unit,
-/// invalid pairs become U+FFFD, control characters are dropped. The block is not
-/// trusted to end in a zero, so the units given are all that is read.
+/// Whether holding the key `vk` sends it again, as the window's key repeat does: the keys of
+/// the line editor (Backspace, Delete) and the arrows.
+fn repeats(vk: usize) -> bool {
+    matches!(vk, 0x08 | 0x2E | 0x25..=0x28)
+}
+
+/// Whether a press of `vk` is a letter typed with AltGr (Ctrl and Alt down together, as the
+/// Windows layouts with an AltGr key report it), as the Polish layout types "ż" with AltGr and
+/// Z. It is a character, which `WM_CHAR` delivers, and not the key Z, which means Enter.
+fn altgr_letter(vk: usize, ctrl: bool, alt: bool) -> bool {
+    ctrl && alt && (0x41..=0x5A).contains(&vk)
+}
+
+/// The text of a clipboard block of UTF-16 units: read up to the first zero unit, invalid
+/// pairs become U+FFFD, each line break (a CR LF pair too) or tab is one space, and other
+/// control characters are dropped. The block is not trusted to end in a zero, so the units
+/// given are all that is read.
 fn clip_text(units: &[u16]) -> String {
     let end = units.iter().position(|&u| u == 0).unwrap_or(units.len());
-    char::decode_utf16(units[..end].iter().copied())
-        .map(|r| r.unwrap_or('\u{FFFD}'))
-        .filter(|c| !c.is_control())
-        .collect()
+    let mut out = String::new();
+    let mut cs = char::decode_utf16(units[..end].iter().copied()).map(|r| r.unwrap_or('\u{FFFD}')).peekable();
+    while let Some(c) = cs.next() {
+        match c {
+            '\r' if cs.peek() == Some(&'\n') => {}
+            '\r' | '\n' | '\t' => out.push(' '),
+            c if c.is_control() => {}
+            c => out.push(c),
+        }
+    }
+    out
 }
 
 /// The text on the clipboard, or none when it holds none or cannot be opened.
@@ -444,21 +466,33 @@ unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> L
         }
         WM_ERASEBKGND => 1,
         WM_KEYDOWN => {
-            // Bit 30 of lParam is set when the key was already down: a repeat.
-            if (l >> 30) & 1 == 0 {
-                if w == VK_F11 {
-                    st.events.push(InputEvent::ToggleFullscreen);
-                } else if w == VK_V && GetKeyState(VK_CONTROL) < 0 {
-                    if let Some(text) = read_clipboard(h) {
-                        st.events.push(InputEvent::Paste(text));
+            // AltGr and a letter is a character (`WM_CHAR`), not a key of the game.
+            if altgr_letter(w, GetKeyState(VK_CONTROL) < 0, GetKeyState(VK_MENU) < 0) {
+                return 0;
+            }
+            // Bit 30 of lParam is set when the key was already down: a repeat. Only the keys of
+            // the line editor and the arrows repeat; the rest are pressed once.
+            if (l >> 30) & 1 != 0 {
+                if repeats(w) {
+                    if let Some(k) = map_vkey(w) {
+                        st.events.push(InputEvent::Press(k));
                     }
-                } else if let Some(k) = map_vkey(w) {
-                    st.events.push(InputEvent::Press(k));
                 }
+            } else if w == VK_F11 {
+                st.events.push(InputEvent::ToggleFullscreen);
+            } else if w == VK_V && GetKeyState(VK_CONTROL) < 0 {
+                if let Some(text) = read_clipboard(h) {
+                    st.events.push(InputEvent::Paste(text));
+                }
+            } else if let Some(k) = map_vkey(w) {
+                st.events.push(InputEvent::Press(k));
             }
             0
         }
         WM_KEYUP => {
+            if altgr_letter(w, GetKeyState(VK_CONTROL) < 0, GetKeyState(VK_MENU) < 0) {
+                return 0;
+            }
             if let Some(k) = map_vkey(w) {
                 st.events.push(InputEvent::Release(k));
             }
@@ -1042,13 +1076,37 @@ mod tests {
     }
 
     #[test]
-    fn clipboard_text_is_utf16_to_string_without_control_characters() {
+    fn clipboard_text_is_utf16_to_string_with_line_breaks_as_spaces() {
         let units: Vec<u16> = "Hi 👍🏽 zażółć\r\n\tok".encode_utf16().chain([0, b'x' as u16]).collect();
-        assert_eq!(clip_text(&units), "Hi 👍🏽 zażółćok");
+        assert_eq!(clip_text(&units), "Hi 👍🏽 zażółć  ok");
         // A surrogate pair is one character; a lone surrogate is the replacement character.
         assert_eq!(clip_text(&[0xD83D, 0xDC4D]), "👍");
         assert_eq!(clip_text(&[0x61, 0xD83D, 0x62]), "a\u{FFFD}b");
         assert_eq!(clip_text(&[]), "");
         assert_eq!(clip_text(&[0x41, 0x42]), "AB");
+        // A pasted line break joins no two words: CR LF, LF and CR are one space each.
+        let two: Vec<u16> = "one\r\ntwo\nthree\rfour\u{1}".encode_utf16().collect();
+        assert_eq!(clip_text(&two), "one two three four");
+    }
+
+    #[test]
+    fn only_the_editing_keys_and_the_arrows_repeat_when_held() {
+        for vk in [0x08, 0x2E, 0x25, 0x26, 0x27, 0x28] {
+            assert!(repeats(vk), "{vk:#x}");
+        }
+        // Enter, Escape, Tab, letters, Shift and the function keys press once.
+        for vk in [0x0D, 0x1B, 0x09, 0x54, 0x57, 0x10, 0x70, 0x24, 0x23] {
+            assert!(!repeats(vk), "{vk:#x}");
+        }
+    }
+
+    #[test]
+    fn a_letter_with_altgr_is_a_character_and_not_a_key() {
+        // AltGr is Ctrl and Alt together: AltGr+Z types "ż", it must not press Enter.
+        assert!(altgr_letter(0x5A, true, true));
+        assert!(altgr_letter(0x58, true, true));
+        assert!(!altgr_letter(0x5A, false, false), "a plain Z is Enter's other key");
+        assert!(!altgr_letter(0x5A, true, false), "Ctrl alone is a shortcut");
+        assert!(!altgr_letter(0x0D, true, true), "Enter stays Enter");
     }
 }

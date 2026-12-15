@@ -162,8 +162,8 @@ fn target(t: Thread, source: chat::Source) -> Thread {
     }
 }
 
-/// Whether a line the player said was called out: `say.rs` writes the channel first,
-/// "call: " or "call to NAME: ".
+/// Whether a line was called out, by the player or by someone heard: the line's text starts
+/// with its channel, "call: " or "call to NAME: " (`say::channel`).
 fn is_call(text: &str) -> bool {
     text.starts_with("call: ") || text.starts_with("call to ")
 }
@@ -171,11 +171,13 @@ fn is_call(text: &str) -> bool {
 /// One line of the record as the chat shows it. A talk too far to make out has no words.
 fn line(g: &Game, entries: &Entries, l: &Line) -> (chat::Line, chat::Source) {
     let source = match (l.source, l.thread) {
-        (Source::Said, _) if is_call(&l.text) => chat::Source::Called,
+        (Source::Said | Source::Heard, _) if is_call(&l.text) => chat::Source::Called,
         (Source::Said, _) => chat::Source::Said,
         (Source::Read, _) => chat::Source::Read,
         (Source::Saw, _) => chat::Source::Seen,
         (Source::Hint, _) => chat::Source::Hint,
+        // A reply to the player is told in plain ink; talk between others is overheard, dimmed.
+        (Source::Heard, Thread::Here) if l.speaker.is_some_and(|p| g.hearing.speech.was_to_me(l.day, l.second, p)) => chat::Source::Told,
         (Source::Heard, Thread::Here) | (Source::TooFar, _) => chat::Source::Overheard,
         (Source::Heard, _) => chat::Source::Told,
     };
@@ -185,7 +187,6 @@ fn line(g: &Game, entries: &Entries, l: &Line) -> (chat::Line, chat::Source) {
     let text = match l.source {
         Source::TooFar => "(too far to hear)".to_string(),
         Source::Read => format!("Read: {words}"),
-        Source::Saw => format!("Saw: {words}"),
         _ => words,
     };
     let line = chat::Line {
@@ -508,7 +509,7 @@ mod tests {
         said(&mut g, Thread::Here, Source::Saw, None, "A cart goes by.");
         let c = model(&g);
         let stream: Vec<&str> = c.threads().iter().find(|t| t.id == ThreadId::Here).unwrap().lines.iter().map(|l| l.text.as_str()).collect();
-        assert_eq!(stream, ["Fine weather.", "Good day.", "Read: Bread is short.", "Well met.", "Saw: A cart goes by."]);
+        assert_eq!(stream, ["Fine weather.", "Good day.", "Read: Bread is short.", "Well met.", "A cart goes by."]);
         // The newest line is in Here, so Here is the open thread.
         assert_eq!(c.opened().id, ThreadId::Here);
     }
@@ -522,7 +523,7 @@ mod tests {
         assert!(c.threads().iter().flat_map(|t| &t.lines).all(|l| !l.text.contains("Press H")), "{:?}", c.threads());
         let stream = &c.threads()[0].lines;
         assert_eq!(stream.len(), 1);
-        assert_eq!(stream[0].text, "Saw: A cart goes by.");
+        assert_eq!(stream[0].text, "A cart goes by.");
         // The record keeps the hint; only the dock leaves it out.
         assert!(g.lines.today().iter().any(|l| l.source == Source::Hint));
     }

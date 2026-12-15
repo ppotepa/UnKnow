@@ -73,7 +73,7 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
         composer::draw(&mut ui, r, g, g.focus.holder() != crate::focus::Holder::Chat);
     }
     // The chat: the dock at rest, or the open box over the foot of the world and the side.
-    if let Some(area) = chat_rect(g) {
+    if let Some(area) = chat_rect_for(g, &chat) {
         draw_chat(&mut ui, area, g, &chat, g.focus.widget() == "lines", &mut scroll);
     }
     g.side.scroll.set(scroll);
@@ -93,7 +93,23 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
 /// types the box over the foot of the world and the side (`screen::open_chat`). None without a dock.
 pub(crate) fn chat_rect(g: &Game) -> Option<Rect> {
     let dock = g.screen.dock?;
-    Some(if say::typing(g) { crate::screen::open_chat(g.screen.frame) } else { dock })
+    if !say::typing(g) {
+        return Some(dock);
+    }
+    chat_rect_for(g, &chat::model(g))
+}
+
+/// As `chat_rect`, with the chat's model already built: the open box is as high as the lines of
+/// the stream and the rows of the input need, within the share of the frame it may take.
+fn chat_rect_for(g: &Game, chat: &Chat) -> Option<Rect> {
+    let dock = g.screen.dock?;
+    if !say::typing(g) {
+        return Some(dock);
+    }
+    let font = Font::proportional();
+    let frame = g.screen.frame;
+    let want = widgets::lines_height(&font, chat, frame.w) + say::input_height(g, &font, frame.w);
+    Some(crate::screen::open_chat(frame, dock.h, want))
 }
 
 /// True when the key strip is drawn this frame, with the prompt and card that come with it
@@ -118,9 +134,10 @@ fn draw_chat(ui: &mut Ui, area: Rect, g: &Game, chat: &Chat, focused: bool, scro
     let font = ui.font;
     let typing = say::typing(g);
     ui.p.fill(area, t.frame);
-    let input_h = if typing { say::box_height(font) } else { 0 };
+    let inp = typing.then(|| say::Input::of(g, font, area.w));
+    let input_h = inp.as_ref().map_or(0, |i| say::box_height_rows(font, i.shown));
     // The full label of a name the head cut sits between the stream and the input row.
-    let note = if typing { say::note(g) } else { None };
+    let note = inp.as_ref().and_then(|i| i.note.clone());
     let note_h = if note.is_some() { say::note_height(font) } else { 0 };
     let stream = Rect::new(area.x, area.y, area.w, area.h - input_h - note_h);
     if stream_is_empty(chat) {
@@ -279,20 +296,59 @@ mod tests {
         f.pixels
     }
 
+    /// Lines for the stream: `n` remarks of a villager, each of one row.
+    fn fill(g: &mut Game, n: usize) {
+        for i in 0..n {
+            g.note_line(Thread::Here, Source::Heard, Some(PersonId(1)), format!("Remark {i}."), None);
+        }
+    }
+
     #[test]
-    fn typing_unfolds_the_chat_to_a_third_of_the_frame_with_eight_lines() {
+    fn typing_unfolds_the_chat_as_high_as_its_lines_and_at_most_a_third_of_the_frame() {
         let font = Font::proportional();
         for (w, h) in [(640, 480), (960, 540)] {
             let mut g = living_at(w, h);
             assert_eq!(chat_rect(&g), g.screen.dock, "at rest the chat is the dock");
             g.open_line();
             assert!(say::typing(&g));
+            let dock = g.screen.dock.unwrap();
+            // Nothing said yet: the box is no higher than the dock.
             let r = chat_rect(&g).unwrap();
-            assert_eq!(r.y + r.h, h, "{w}x{h}: the box stands on the foot");
-            assert!(r.h * 100 >= h * 30, "{w}x{h}: the chat is {} high", r.h);
-            // The stream above the input row keeps eight text rows (the widget insets 3 px each side).
+            assert_eq!((r.y + r.h, r.h), (h, dock.h), "{w}x{h}: the box stands on the foot");
+            // Three lines fit the dock; more make the box grow by exactly their rows, to the cap.
+            fill(&mut g, 3);
+            assert_eq!(chat_rect(&g).unwrap().h, dock.h, "{w}x{h}: three lines fit");
+            fill(&mut g, 4);
+            let seven = chat_rect(&g).unwrap().h;
+            assert!(seven > dock.h && seven <= h * 35 / 100, "{w}x{h}: seven lines make it {seven}");
+            fill(&mut g, 60);
+            let r = chat_rect(&g).unwrap();
+            assert_eq!((r.y + r.h, r.h), (h, h * 35 / 100), "{w}x{h}: many lines stop at 35 percent");
+            // At the cap the stream above the input row keeps eight text rows.
             let stream = r.h - say::box_height(&font);
             assert!((stream - 6) / font.line >= 8, "{w}x{h}: the stream is {stream} high");
+        }
+    }
+
+    #[test]
+    fn a_long_draft_wraps_and_grows_the_box_without_passing_the_cap() {
+        let font = Font::proportional();
+        for (w, h) in [(640, 480), (960, 540)] {
+            let mut g = living_at(w, h);
+            fill(&mut g, 12);
+            g.open_line();
+            let short = chat_rect(&g).unwrap().h;
+            for _ in 0..6 {
+                g.say.editor.paste("the grain is late and the cart has not come ");
+            }
+            let inp = say::Input::of(&g, &font, w);
+            assert!(inp.rows.len() > 1 && inp.shown > 1, "{w}x{h}: the draft is one row");
+            assert!(inp.shown <= say::DRAFT_ROWS);
+            let long = chat_rect(&g).unwrap().h;
+            assert!(long >= short && long <= h * 35 / 100, "{w}x{h}: {short} then {long}");
+            // The row the cursor is in is drawn, and every drawn row is whole inside the box.
+            assert!(inp.first + inp.shown <= inp.rows.len());
+            assert_eq!(inp.rows.last().unwrap().1, inp.glyphs.len());
         }
     }
 
@@ -336,6 +392,7 @@ mod tests {
         for (w, h) in [(640, 480), (960, 540)] {
             let mut g = living_at(w, h);
             assert!(strip_drawn(&g), "{w}x{h}: at rest the strip is drawn");
+            fill(&mut g, 40);
             g.open_line();
             assert!(!strip_drawn(&g), "{w}x{h}: no strip while typing");
             let r = chat_rect(&g).unwrap();
@@ -365,7 +422,7 @@ mod tests {
         g.typed('h');
         g.typed('i');
         assert_eq!(g.say.editor.text(), "hi");
-        assert_eq!(chat_rect(&g).map(|r| r.h), Some(168), "open at 35 % of 480");
+        assert_eq!(chat_rect(&g).map(|r| r.h), dock.map(|d| d.h), "open with nothing said, as high as the dock");
         g.typed('\r');
         assert!(!say::typing(&g));
         assert_eq!(chat_rect(&g), dock, "Enter sends and folds back");

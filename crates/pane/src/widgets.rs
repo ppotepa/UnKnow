@@ -818,12 +818,13 @@ impl Tone {
 }
 
 /// Most characters of a speaker's label in the stream, the ".." included.
-const LABEL_MOST: usize = 22;
+pub const LABEL_MOST: usize = 22;
 
 /// A speaker's label as the stream writes it. A name stays whole. A description the character
 /// has no name for loses its article ("a ", "an ") and, when it is longer than `LABEL_MOST`,
-/// is cut after the last whole word that fits, with "..". Only a single word too long for that
-/// is cut inside. The record keeps the full label.
+/// keeps its END, the words that tell one stranger from another ("keeper in orange"), behind
+/// a ".." mark. Only a single word too long for that is cut inside. The record keeps the
+/// full label.
 pub fn short_speaker(full: &str) -> String {
     let Some(words) = full.strip_prefix("a ").or_else(|| full.strip_prefix("an ")) else {
         return full.to_string();
@@ -832,18 +833,29 @@ pub fn short_speaker(full: &str) -> String {
         return words.to_string();
     }
     let room = LABEL_MOST - 2;
-    let mut cut = String::new();
-    for w in words.split(' ') {
-        let next = if cut.is_empty() { w.to_string() } else { format!("{cut} {w}") };
+    let mut tail = String::new();
+    for w in words.rsplit(' ') {
+        let next = if tail.is_empty() { w.to_string() } else { format!("{w} {tail}") };
         if next.chars().count() > room {
             break;
         }
-        cut = next;
+        tail = next;
     }
-    if cut.is_empty() {
-        cut = words.chars().take(room).collect();
+    if tail.is_empty() {
+        let n = words.chars().count();
+        tail = words.chars().skip(n - room).collect();
     }
-    format!("{cut}..")
+    format!("..{tail}")
+}
+
+/// The height the stream needs for every line of the thread `Here` (up to the most drawn at
+/// once) in a box `w` wide, as `lines` draws them, with its frame. The caller caps it.
+pub fn lines_height(font: &Font, chat: &Chat, w: i32) -> i32 {
+    let inner_w = (w - 4 - 6).max(0);
+    let th = chat.threads().iter().find(|t| t.id == crate::chat::ThreadId::Here).unwrap_or_else(|| chat.opened());
+    let from = th.lines.len().saturating_sub(LINES_SHOWN);
+    let rows: i32 = th.lines[from..].iter().map(|l| ent(font, l, inner_w).ls.len() as i32 * font.line + 3).sum();
+    rows + 6
 }
 
 struct Ent {
@@ -1471,22 +1483,35 @@ mod tests {
     #[test]
     fn stream_labels_cut_descriptions_and_keep_names() {
         assert_eq!(short_speaker("Ada Vance"), "Ada Vance");
-        assert_eq!(short_speaker("a broad middle-aged balding stranger in orange"), "broad middle-aged..");
         assert_eq!(short_speaker("an old woman"), "old woman");
         assert_eq!(short_speaker("a tall, thin man"), "tall, thin man");
-        assert_eq!(short_speaker("an old woman in a grey shawl with a basket"), "old woman in a grey..");
-        for full in ["a broad middle-aged balding stranger in orange", "an old woman in a grey shawl with a basket", "a man in a long brown coat"] {
+        // Two strangers of one build are told apart by the end of the description.
+        let a = short_speaker("a broad middle-aged balding keeper in orange");
+        let b = short_speaker("a broad middle-aged balding stranger in yellow");
+        assert_ne!(a, b);
+        assert_eq!(a, "..keeper in orange");
+        assert!(b.ends_with("in yellow"), "{b}");
+        for full in ["a broad middle-aged balding stranger in orange", "an old woman in a grey shawl with a basket", "a man in a long brown coat with a hat"] {
             let s = short_speaker(full);
             assert!(s.chars().count() <= LABEL_MOST, "{s}");
-            assert!(s.ends_with(".."), "{s}");
-            // Every word kept is a whole word of the description.
-            let rest = full.split_once(' ').unwrap().1;
-            for w in s.trim_end_matches("..").split(' ') {
-                assert!(rest.split(' ').any(|x| x == w), "{s} cuts {w} in {full}");
-            }
+            assert!(s.starts_with(".."), "{s}");
+            assert!(full.ends_with(s.trim_start_matches("..")), "{s} is not the end of {full}");
         }
         // A single word too long for the room is cut inside: the only case that is.
         assert_eq!(short_speaker("a supercalifragilisticexpialidocious").chars().count(), LABEL_MOST);
+    }
+
+    #[test]
+    fn the_stream_height_grows_with_its_lines() {
+        let font = Font::proportional();
+        let mut c = Chat::new();
+        let empty = lines_height(&font, &c, 400);
+        c.push(ThreadId::Here, "", line("You", "Hello.", Source::Said, None));
+        let one = lines_height(&font, &c, 400);
+        assert_eq!(one, empty + font.line + 3);
+        c.push(ThreadId::Here, "", line("You", &"word ".repeat(80), Source::Said, None));
+        assert!(lines_height(&font, &c, 400) > one + 2 * font.line);
+        assert!(lines_height(&font, &c, 200) > lines_height(&font, &c, 400));
     }
 
     #[test]

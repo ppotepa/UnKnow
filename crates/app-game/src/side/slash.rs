@@ -9,8 +9,37 @@ use crate::game::Game;
 use kernel::PersonId;
 use town::speech::Volume;
 
-/// People farther than this are not "near": the reach of a call.
-const NEAR_TILES: i32 = 14;
+/// How far, in tiles, a line is said: the one rule of reach of the chat. Outdoors a person
+/// farther than this does not hear a say, the head of the box does not count them, the focus
+/// card does not show them and a name typed does not find them. Indoors the whole room is in
+/// reach, as in the town's own speech (`town::speech::hearing`).
+pub(crate) const REACH_TILES: i32 = 6;
+
+/// Whether `p` stands within the reach of a line said by the player.
+pub(crate) fn in_reach(g: &Game, p: PersonId) -> bool {
+    p != g.player && g.with_player(p) && (g.room.is_some() || g.tile_of(p).steps_to(g.player_tile()) as i32 <= REACH_TILES)
+}
+
+/// How many people stand in reach.
+pub(crate) fn in_reach_count(g: &Game) -> usize {
+    (0..g.player.0).map(PersonId).filter(|&p| in_reach(g, p)).count()
+}
+
+/// Who a line is for: the one a command names (`/w`, `/to`), the one a plain line names at its
+/// start or end ("Mara, do you have flour?"), else `open_to`, the person the box was opened on.
+/// An empty line is for `open_to`; a command that names no one or one who is not in reach is for
+/// no one.
+pub(crate) fn addressee(g: &Game, raw: &str, open_to: Option<PersonId>) -> Option<PersonId> {
+    if raw.trim().is_empty() {
+        return open_to.filter(|&p| in_reach(g, p));
+    }
+    let parsed = parse(raw).ok()?;
+    match &parsed.to {
+        Some(name) => resolve(g, name),
+        None if parsed.plain => vocative(g, &parsed.text).or(open_to.filter(|&p| in_reach(g, p))),
+        None => None,
+    }
+}
 
 /// A parsed line of the free line.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -97,10 +126,9 @@ pub(crate) fn resolve(g: &Game, query: &str) -> Option<PersonId> {
         return None;
     }
     let world = g.sim.world();
-    let here = g.player_tile();
     let near: Vec<PersonId> = (0..g.player.0)
         .map(PersonId)
-        .filter(|&p| g.with_player(p) && g.tile_of(p).steps_to(here) as i32 <= NEAR_TILES)
+        .filter(|&p| in_reach(g, p))
         .collect();
     let named: Vec<PersonId> = near.iter().copied().filter(|&p| g.known.named(p) && covers(&words(&world.person(p).name), &q)).collect();
     if !named.is_empty() {
@@ -208,7 +236,8 @@ mod tests {
         // Organic speech shows the own line as the projection of its emission, with the words as sent.
         g.project_speech();
         let last: Vec<String> = g.lines.in_thread(Thread::Here).filter(|l| l.source == Source::Said).map(|l| l.text.clone()).collect();
-        assert_eq!(last, ["psst".to_string()]);
+        // The line is marked in the stream as a whisper, to the one it was whispered to.
+        assert_eq!(last, [format!("whisper to {}: psst", g.known.short_label(g.sim.world(), a))]);
     }
 
     #[test]

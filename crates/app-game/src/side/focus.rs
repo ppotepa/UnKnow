@@ -15,6 +15,12 @@ const UNIT: i32 = 2;
 /// What is in the ring: the person in a talk shown in the side, the target of an open list
 /// of offers, else the nearest target.
 pub(crate) fn target(g: &Game) -> Option<Target> {
+    // While the box is open the card shows who the line is for, wherever the ring is.
+    if super::say::typing(g) {
+        if let Some(who) = super::say::addressee(g) {
+            return Some(Target::Person(who));
+        }
+    }
     if let Some(c) = g.conv.as_ref().filter(|_| super::composer::talking(g)) {
         return Some(Target::Person(c.who));
     }

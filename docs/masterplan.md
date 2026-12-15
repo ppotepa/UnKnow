@@ -660,7 +660,7 @@ The aim and the "when it is done" list of gameplay.md (sections 1 and 5) are che
 | Stage | Lane L | Lane S | Lane G | Gate |
 |---|---|---|---|---|
 | 0 | done: 0L1 to 0L6 | done: 0S1 to 0S6 | done: 0G1, 0G7; 0G5 written as the owner's check (gameplay.md 8); done: 0G2 to 0G4, 0G6 (catalogue: gameplay.md 9) | |
-| 1 | specified: 1L4 to 1L9, 1L11 (lingua.md 7.4, 8.1; mcl-legend.tsv); done: 1L1 to 1L3, 1L10 (mcl-examples.txt, lingua.md 15) | specified: 1S1 to 1S3 (overmind.md 6, 7.1, 11, 12, 13.1, 15); done: 1S4 to 1S9 (organic speech only; the name is kept by the chat, not in `know`) | specified: 1G8 (gameplay.md 7); 1G1 to 1G6 with a worker; 1G7 not started | |
+| 1 | specified: 1L4 to 1L9, 1L11 (lingua.md 7.4, 8.1; mcl-legend.tsv); done: 1L1 to 1L3, 1L10 (mcl-examples.txt, lingua.md 15) | specified: 1S1 to 1S3 (overmind.md 6, 7.1, 11, 12, 13.1, 15); done: 1S4 to 1S9 (organic speech only; the name is kept by the chat, not in `know`) | specified: 1G8 (gameplay.md 7); done: 1G1 to 1G6 (no real window yet: the owner's check; the head repeats the addressee before the draft, to tidy in 2G7); 1G7 not started | |
 | 2 | done: 2L11 (casual forms) | done: 2S7 (bread) | not started | |
 | 3 | not started | not started | not started | |
 | 4 | not started | not started | not started | |

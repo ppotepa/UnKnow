@@ -72,14 +72,16 @@ pub(crate) fn solve(table: &str, frame: Rect) -> Result<Vec<pane::layout::Placed
     Ok(pane::layout::solve(&root, frame, 0))
 }
 
-/// The chat's box while the player types, as a share of the frame's height (owner request,
-/// chat plan U6). It grows upward from the dock over the foot of the world and the side.
+/// The most the chat's box takes while the player types, as a share of the frame's height (owner
+/// request, chat plan U6). It grows upward from the dock over the foot of the world and the side.
 pub(crate) const OPEN_PERCENT: i32 = 35;
 
-/// The rectangle the open chat fills: the foot `OPEN_PERCENT` of the frame, the full width.
-/// Draw-only: the table's dock (`Screen::dock`) and the simulation are not changed by it.
-pub(crate) fn open_chat(frame: Rect) -> Rect {
-    let h = frame.h * OPEN_PERCENT / 100;
+/// The rectangle the open chat fills: as high as its lines and its input row need (`want`), at
+/// least the resting dock (`least`) and at most `OPEN_PERCENT` of the frame, the full width, on the
+/// foot. Draw-only: the table's dock (`Screen::dock`) and the simulation are not changed by it.
+pub(crate) fn open_chat(frame: Rect, least: i32, want: i32) -> Rect {
+    let most = frame.h * OPEN_PERCENT / 100;
+    let h = want.max(least).min(most.max(least));
     Rect::new(frame.x, frame.y + frame.h - h, frame.w, h)
 }
 
@@ -131,15 +133,22 @@ mod tests {
     }
 
     #[test]
-    fn the_open_chat_is_thirty_five_percent_along_the_foot_and_covers_the_dock() {
+    fn the_open_chat_is_as_high_as_its_lines_between_the_dock_and_thirty_five_percent() {
         for (w, h) in [(640, 480), (960, 540), (1280, 720)] {
             let s = Screen::from_table_at(TABLE, w, h).unwrap();
-            let open = open_chat(s.frame);
             let dock = s.dock.unwrap();
-            assert_eq!((open.x, open.w, open.y + open.h), (0, w, h), "{w}x{h}");
-            assert!(open.h * 100 >= h * 30 && open.h * 100 <= h * 40, "{w}x{h}: open {}", open.h);
-            assert!(open.contains(dock.x, dock.y) && open.contains(dock.x + dock.w - 1, dock.y + dock.h - 1), "{w}x{h}");
-            assert!(open.y < s.side.y + s.side.h, "the box starts within the side and the world");
+            let most = h * 35 / 100;
+            // Few lines: the box is the dock's height, so that it folds and unfolds in place.
+            let few = open_chat(s.frame, dock.h, 10);
+            assert_eq!((few.x, few.w, few.y + few.h, few.h), (0, w, h, dock.h), "{w}x{h}");
+            // Lines that fit between the two: the box is exactly as high as they are.
+            let mid = open_chat(s.frame, dock.h, dock.h + 5);
+            assert_eq!(mid.h, dock.h + 5, "{w}x{h}");
+            // Many lines: the box stops at 35 percent of the frame.
+            let many = open_chat(s.frame, dock.h, 10_000);
+            assert_eq!((many.h, many.y + many.h), (most, h), "{w}x{h}");
+            assert!(many.contains(dock.x, dock.y) && many.contains(dock.x + dock.w - 1, dock.y + dock.h - 1), "{w}x{h}");
+            assert!(many.y < s.side.y + s.side.h, "the box starts within the side and the world");
         }
     }
 
