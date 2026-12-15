@@ -137,6 +137,23 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "damage verb",
+        cat: Cat::Verb,
+        concept: "Ruin",
+        reading: Some(EConcept::Do),
+        plain: &[
+            "damage", "wreck", "destroy", "smash", "shatter", "crush", "vandalise", "deface",
+            "scratch", "scar", "dent", "sabotage", "corrupt", "mar", "blemish", "gouge",
+            "chip", "crack", "snap", "splinter", "fracture", "rip", "shred", "tatter",
+        ],
+        own: &[
+            ("betray", "BreakPromise", &[]),
+            ("cheat", "Lie", &[]),
+            ("deceive", "Lie", &[]),
+            ("harm", "", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
