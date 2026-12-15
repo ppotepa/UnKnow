@@ -2,6 +2,12 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · The context of a decision; `town` half on MCL; two designs
+
+- 3S6: before a person speaks, the town builds the context of the decision: numbered records of thirteen kinds (self, facing, near, thing, place, heard, memory, relation, open, need, feeling, now, candidate), at most 64, and a fingerprint over them sorted by content, so their order changes nothing. It is built only when something could be said (building it at every look made a run ten times slower) and nothing reads it yet: 3S7 will answer from it and 3S9 will record the fingerprint. The first version kept the reply's fingerprint in a thread-local; it now travels on the turn.
+- 3S4: seven of its steps merged (pins, the builders, intents and their record, weighing, acting, the board, reasons and telling); every state hash equal after each.
+- The designs of 3G1 (`app-game` on MCL, lingua.md 13.5) and 3G2 (item operations in one place, gameplay.md 9) are written. The probe confirms that one purse closed fault I1; I2 and I3 are open.
+
 ## 2026-12-15 · One purse; `talk`, `phrase` and `chronicle` on MCL
 
 - 3S10: a person has one purse. `overmind` cannot see the town's ledger, so its holdings keep a mirror of the coins, and `Life::one_purse` turns every change of the mirror into ledger entries after each step that can move coins, then writes the balance back. The first version made unmatched changes into mints and sinks; the review found that a trial wage, request rewards and the rescue fee went through that hole and that two payments in one step could be paired with the wrong people. Now an unmatched change is a fault: a test drives a window purchase, a reward, a trial shift and a winter bed through a real game and finds none; the only mint is the adoption at day 0. Golden values re-recorded once (the road rows and the eight lines).
