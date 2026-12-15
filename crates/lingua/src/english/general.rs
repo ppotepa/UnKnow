@@ -1297,6 +1297,19 @@ pub const CLASSES: &[Class] = &[
             ("cod", "Thing", &["cod"]),
         ],
     },
+    Class {
+        name: "insect noun",
+        cat: Cat::Noun,
+        concept: "Thing",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "bee", "wasp", "ant", "beetle", "fly", "moth", "butterfly", "spider",
+            "mosquito", "flea", "cricket", "grasshopper", "locust", "dragonfly", "ladybird", "caterpillar",
+            "earwig", "worm", "maggot", "tick", "midge", "gnat", "hornet", "bumblebee",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
