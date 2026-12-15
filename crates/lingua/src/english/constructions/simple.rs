@@ -66,6 +66,15 @@ pub(super) fn construct(m: &Message, who: &Who, style: Style, reg: Register) -> 
         return joined::construct(m, who, style);
     }
     let shape = shapes().into_iter().find(|s| s.act == m.act).ok_or(Gap::NoConstruction(m.act))?;
+    if m.act == Act::Assert && m.certainty == Certainty::DontKnow && matches!(m.nodes.first(), Some(Node::En(Ent::Unknown))) {
+        let text = if style.contract && reg != Register::Curt { "I don't know." } else { "I do not know." };
+        return Ok(vec![Piece::Text(text.to_string())]);
+    }
+    if let Some(set) = super::voice::current() {
+        if let Some(piece) = super::voice::bare(m, reg, &set) {
+            return Ok(vec![piece]);
+        }
+    }
     let prop = proposition(m)?;
     if matches!(m.act, Act::Greet | Act::Farewell) {
         return Ok(vec![formula_piece(m.act, greeting(m, prop.is_some()), reg, style)]);
@@ -87,6 +96,18 @@ pub(super) fn construct(m: &Message, who: &Who, style: Style, reg: Register) -> 
     if let Some(text) = request_or_offer(&b, &p, style, reg)? {
         return Ok(vec![Piece::Text(text)]);
     }
+    if super::voice::current().is_some() {
+        if let Some(text) = need_to(&b, &p, style)? {
+            return Ok(vec![Piece::Text(text)]);
+        }
+        if m.act == Act::Exclaim {
+            let c = b.clause(p.id, p.negated, &assert_shape()?)?;
+            let t = crate::english::compose::compose(&c, style).map_err(Gap::Unsupported)?;
+            let t = t.trim_end_matches('.');
+            let t = if t.starts_with("I ") || t.starts_with("I'") { t.to_string() } else { lower_first(t) };
+            return Ok(vec![Piece::Text(format!("Oh, {t}!"))]);
+        }
+    }
     let clause = b.clause(p.id, p.negated, &shape)?;
     let mut out = Vec::new();
     if !shape.lead.is_empty() {
@@ -94,6 +115,40 @@ pub(super) fn construct(m: &Message, who: &Who, style: Style, reg: Register) -> 
     }
     out.push(Piece::Clause(clause));
     Ok(out)
+}
+
+/// "I need to sleep.": an assertion of a duty is worded with "need to" and the same subject (the town's
+/// voice; the modal "must" of the clause plan says it too, but a villager says what it needs).
+fn need_to(b: &B, p: &Prop, style: Style) -> Result<Option<String>, Gap> {
+    if b.m.act != Act::Assert || b.m.certainty != Certainty::Sure {
+        return Ok(None);
+    }
+    let Some(Node::Ev { attrs, .. }) = b.node(p.id) else { return Ok(None) };
+    if attrs.modality != Modality::Must {
+        return Ok(None);
+    }
+    let mut inner = b.clause(p.id, p.negated, &assert_shape()?)?;
+    if inner.verb.tense != Tense::Present || inner.verb.perfect || inner.verb.progressive {
+        return Ok(None);
+    }
+    let Some(at) = inner.args.iter().position(|(f, _)| *f == Function::Subject) else { return Ok(None) };
+    let subject = inner.args.remove(at);
+    let negative = inner.verb.negative;
+    inner.verb.negative = false;
+    inner.verb.modal = None;
+    inner.kind = ClauseType::Command;
+    let outer = Clause {
+        kind: ClauseType::Statement,
+        verb: VerbGroup { lemma: "need", tense: Tense::Present, perfect: false, progressive: false, passive: false, modal: None, negative },
+        args: vec![subject],
+        adjuncts: Vec::new(),
+        joined: Vec::new(),
+    };
+    outer.check().map_err(Gap::Unsupported)?;
+    let mut words = clause_words(&outer).map_err(Gap::Unsupported)?;
+    words.push("to".to_string());
+    words.extend(clause_words(&inner).map_err(Gap::Unsupported)?);
+    Ok(Some(sentence_text(&words.join(" "), style.contract)))
 }
 
 /// The one proposition of a message: its event, and whether a `Not` stands over it.
@@ -439,10 +494,11 @@ impl<'a> B<'a> {
             Some(Node::Nx { .. }) => Ok(Got::Skip),
             Some(Node::Nu { n, coins: true }) => Ok(Got::Arg(Arg::Noun(NounGroup {
                 det: Det::None,
-                adjectives: Vec::new(),
+                // The town writes a price in digits: "3 coins".
+                adjectives: if super::voice::current().is_some() { vec![super::voice::digits(*n)] } else { Vec::new() },
                 head: NounHead::Noun("coin"),
                 number: if *n == 1 { Number::Singular } else { Number::Plural },
-                quantity: Some(*n),
+                quantity: if super::voice::current().is_some() { None } else { Some(*n) },
                 of: None,
                 relative: None,
             }))),
@@ -462,6 +518,12 @@ impl<'a> B<'a> {
                     }))),
                     None => Err(Gap::Unsupported("a name that the message does not carry")),
                 },
+                Ent::Desc { concept, count: Some(2), qualities, of: None, given: true }
+                    if qualities.is_empty() && legend::name_of(*concept) == "Person" && super::voice::current().is_some() =>
+                {
+                    // The reading of "they": two people, known.
+                    Ok(Got::Arg(pronoun_arg(choose_pronoun(false, false, None, Number::Plural, case))))
+                }
                 Ent::Desc { concept, count, qualities, of, given } => {
                     Ok(Got::Arg(Arg::Noun(self.desc(*concept, *count, qualities, *of, *given, depth)?)))
                 }
@@ -486,14 +548,33 @@ impl<'a> B<'a> {
         if depth > 3 {
             return Err(Gap::Unsupported("descriptions nested too deep"));
         }
-        let lemma = noun_lemma(concept, count.is_some()).ok_or(Gap::NoWord(concept))?;
+        let set = super::voice::current();
+        // A thing counted that has no plural of its own is counted in a unit: "six pieces of wood",
+        // "ten measures of wheat" (the town's lexicon says which things are mass).
+        let unit_of: Option<(&'static str, &'static str)> = match (count, crate::english::adapt::from_legend(concept)) {
+            (Some(_), Some(e)) if set.is_some() && crate::english::lexicon::entry(e).mass && e != crate::concepts::Concept::Bread => {
+                let mass_word = crate::english::lexicon::noun_word(e, false);
+                Some((if e == crate::concepts::Concept::Wheat { "measure" } else { "piece" }, mass_word))
+            }
+            _ => None,
+        };
+        let mut lemma = match unit_of {
+            Some((_, w)) => w,
+            None => noun_lemma(concept, count.is_some()).ok_or(Gap::NoWord(concept))?,
+        };
+        let mass_lemma = lemma;
+        if set.as_ref().is_some_and(|s| s.item % 2 == 1) {
+            if let Some(w) = super::voice::synonym(lemma) {
+                lemma = w;
+            }
+        }
         let mut adjectives = Vec::new();
         for q in qualities {
             adjectives.push(adjective(*q).ok_or(Gap::NoWord(*q))?);
         }
         let mut det = if given {
             Det::The
-        } else if count.is_some() || UNCOUNTABLE.contains(&lemma) {
+        } else if count.is_some() || UNCOUNTABLE.contains(&mass_lemma) {
             Det::None
         } else {
             Det::A
@@ -502,13 +583,37 @@ impl<'a> B<'a> {
         let mut number = Number::Singular;
         if let Some(n) = count {
             if n == 1 && !given {
-                det = Det::A;
+                if set.is_some() {
+                    // A count of one that was said ("one loaf") is not the article.
+                    det = Det::None;
+                    quantity = Some(1);
+                } else {
+                    det = Det::A;
+                }
+            } else if n == 1 && given && set.is_some() {
+                // One singled out and known: "this morning".
+                det = Det::This;
             } else if n != 1 {
                 quantity = Some(u32::from(n));
                 number = Number::Plural;
             }
         }
+        if set.is_some() && !given && count.is_none() && self.m.act == Act::Request && det == Det::None && depth == 0 {
+            det = Det::Some;
+        }
         let mut of_group = None;
+        if let Some((unit, word)) = unit_of {
+            of_group = Some(Box::new(NounGroup {
+                det: Det::None,
+                adjectives: Vec::new(),
+                head: NounHead::Noun(if set.as_ref().is_some_and(|s| s.item % 2 == 1) { super::voice::synonym(word).unwrap_or(word) } else { word }),
+                number: Number::Singular,
+                quantity: None,
+                of: None,
+                relative: None,
+            }));
+            lemma = unit;
+        }
         if let Some(o) = of {
             match self.node(o) {
                 // "the baker's workshop" would be the English; the possessive of a noun is not written
@@ -757,11 +862,18 @@ impl<'a> B<'a> {
                     }
                 }
                 Role::Quality => {
-                    if let Some(a) = self.quality(n, concept_name == "Feel", asked.contains(&Role::Theme))? {
+                    // The town's speaker says of its own state "I am well" (the message's Good is both).
+                    let well = concept_name == "Feel"
+                        || (concept_name == "Be" && super::voice::current().is_some() && theme_node.is_some_and(|t| matches!(self.node(t), Some(Node::En(Ent::Speaker)))));
+                    if let Some(a) = self.quality(n, well, asked.contains(&Role::Theme))? {
                         args.push((Function::Complement, a));
                     }
                 }
             }
+        }
+        // A present that is said of this moment and of no state: "They don't bring me wood now."
+        if super::voice::current().is_some() && matches!(attrs.tense, Some((MTense::Now, _))) && attrs.aspect.is_none() && get(Role::Time).is_none() && !command {
+            adjuncts.push((AdjunctKind::Time, Arg::Adj("now")));
         }
         if let Some(a) = recipient {
             let asked_recipient = matches!(&a, Arg::Noun(NounGroup { head: NounHead::Noun("?"), .. }));
@@ -769,6 +881,17 @@ impl<'a> B<'a> {
             // Before the other prepositional complements: "sell it to me for three coins".
             let at = args.iter().position(|(g, _)| matches!(g, Function::Prep(_))).unwrap_or(args.len());
             args.insert(at, (f, a));
+        }
+        // The town says what it lacks in the plural: "I don't have axes".
+        if negative && super::voice::current().is_some() {
+            for (f, a) in args.iter_mut() {
+                if let (Function::Object, Arg::Noun(g)) = (f, a) {
+                    if g.det == Det::A && g.quantity.is_none() && matches!(g.head, NounHead::Noun(_)) && g.of.is_none() {
+                        g.det = Det::None;
+                        g.number = Number::Plural;
+                    }
+                }
+            }
         }
         // Objects and complements before prepositional complements; the order rules do the rest.
         args.sort_by_key(|(f, _)| match f {

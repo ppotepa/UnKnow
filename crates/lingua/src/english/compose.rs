@@ -192,7 +192,7 @@ pub fn contract(words: &[String]) -> Vec<String> {
             }
             // A pronoun before an auxiliary that takes "not" leaves the pair to the negation.
             let negated = not_pair(&lower[i + 1], &lower[i + 2]).is_some();
-            if !negated {
+            if !negated && !super::constructions::town_voice() {
                 if let Some(suffix) = clitic(&lower[i], &lower[i + 1], lower.get(i + 2).map_or("", String::as_str)) {
                     out.push(format!("{}{suffix}", words[i]));
                     i += 2;

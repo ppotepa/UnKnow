@@ -80,8 +80,13 @@ fn value(field: Diff, utt: &Utterance, certainty: Certainty) -> String {
 
 /// Checks one case; `Err` says what failed.
 pub fn outcome(case: &Case) -> Result<(), String> {
+    outcome_by(case, |p, cx| Engine.realize(p, cx).text)
+}
+
+/// As [`outcome`], with the text of a plan said by `say` (the composer of packet 4L11 is tried so).
+pub fn outcome_by(case: &Case, say: impl Fn(&SpeechPlan, &LanguageContext) -> String) -> Result<(), String> {
     let cx = LanguageContext::everything();
-    let (ra, rb) = (Engine.realize(&case.a, &cx), Engine.realize(&case.b, &cx));
+    let (ra, rb) = (Realization { text: say(&case.a, &cx), used: Vec::new(), lost: Vec::new() }, Realization { text: say(&case.b, &cx), used: Vec::new(), lost: Vec::new() });
     if ra.text.is_empty() || rb.text.is_empty() {
         return Err(format!("nothing said: A {:?}, B {:?}", ra.text, rb.text));
     }
