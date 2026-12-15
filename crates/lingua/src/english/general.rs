@@ -1361,6 +1361,21 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "grass and grain noun",
+        cat: Cat::Noun,
+        concept: "Grain",
+        reading: Some(EConcept::Food),
+        plain: &[
+            "barley", "rye", "corn", "maize", "millet", "spelt", "straw", "bran",
+            "chaff", "husk",
+        ],
+        own: &[
+            ("grass", "Field", &[]),
+            ("moss", "Field", &[]),
+            ("sedge", "Field", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
