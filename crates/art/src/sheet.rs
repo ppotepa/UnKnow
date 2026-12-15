@@ -58,7 +58,7 @@ fn block(p: &Palette, out: &mut [u8], y0: usize) {
     for y in 0..BLOCK {
         for x in 0..WIDTH {
             let grey_row = (26..37).contains(&y) || (90..122).contains(&y);
-            let colour = if y < 12 || y >= 122 { None } else { Some(px(x, y)) };
+            let colour = if (12..122).contains(&y) { Some(px(x, y)) } else { None };
             let c = match colour {
                 Some(c) if grey_row => {
                     let g = luma(c);
