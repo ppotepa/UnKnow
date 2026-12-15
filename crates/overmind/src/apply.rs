@@ -12,7 +12,7 @@ use crate::op::{Bond, Op, Strand};
 use crate::society::{Persona, Situation};
 use crate::trade::Deal;
 use crate::town::Town;
-use kernel::{GameTime, PersonId, Unit};
+use kernel::{GameTime, PersonId, PlaceId, Unit};
 use know::claim::Claim;
 use know::{Heard, Held, Minds, Told};
 use talk::Act;
@@ -43,6 +43,8 @@ pub struct Book<'a> {
     pub people: &'a mut [Persona],
     /// The town's common store, which anyone may give to and nobody takes from here.
     pub common: &'a mut Holdings,
+    /// The places that are stores; a store into any other place is refused (as `world::things::check`: NotAStore).
+    pub stores: &'a [PlaceId],
     /// Feelings and relation side fields, when the affect model is on.
     pub affect: Option<&'a mut AffectStore>,
 }
@@ -345,8 +347,8 @@ fn carry(op: &Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, r
             book.goods[who.index()].add(item, n);
             Note::Done
         }
-        Op::Store { from, item, n } => {
-            if from != me || !real(from) || n == 0 || !book.goods[from.index()].take(item, n) {
+        Op::Store { from, item, n, at } => {
+            if from != me || !real(from) || n == 0 || !book.stores.contains(&at) || !book.goods[from.index()].take(item, n) {
                 return Note::Dropped;
             }
             book.common.add(item, n);

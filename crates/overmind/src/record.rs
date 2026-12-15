@@ -98,7 +98,7 @@ pub(crate) fn raw_op(op: &Op) -> String {
         Op::Practise { who, skill } => format!("11,{},{}", who.0, skill as u8),
         Op::Wound { who, by } => format!("12,{},{}", who.0, by),
         Op::Take { who, item, n } => format!("13,{},{},{}", who.0, item as u8, n),
-        Op::Store { from, item, n } => format!("14,{},{},{}", from.0, item as u8, n),
+        Op::Store { from, item, n, at } => format!("14,{},{},{},{}", from.0, item as u8, n, at.0),
     }
 }
 

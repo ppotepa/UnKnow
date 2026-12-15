@@ -145,6 +145,30 @@ fn a_figure_in_front_of_a_tree_covers_it() {
     assert_eq!(front, alone, "the tree does not take away a pixel of the figure in front of it");
 }
 
+fn roof() -> Layer {
+    Layer { base: 32, rank: 0, x: 16, what: What::Tile(Tile::Roof, 0, 0, 16) }
+}
+
+#[test]
+fn a_figure_behind_a_roof_is_hidden_by_it() {
+    // Feet 4 pixels into the roof's tile, so the figure is north of the roof's base.
+    let alone = figure_pixels(Some(Tile::Roof), vec![who(20)], TREE_TILE, true);
+    assert!(alone > 0, "without the roof the figure shows over the roof tile");
+    let behind = figure_pixels(Some(Tile::Roof), vec![who(20), roof()], (21, 17, 6, 3), true);
+    assert_eq!(behind, 0, "the roof covers the figure's feet");
+    // The list is sorted whatever the order it is given in.
+    let swapped = figure_pixels(Some(Tile::Roof), vec![roof(), who(20)], (21, 17, 6, 3), true);
+    assert_eq!(swapped, 0);
+}
+
+#[test]
+fn a_figure_in_front_of_a_roof_is_not_hidden_by_it() {
+    let alone = figure_pixels(Some(Tile::Roof), vec![who(33)], TREE_TILE, true);
+    let front = figure_pixels(Some(Tile::Roof), vec![who(33), roof()], TREE_TILE, true);
+    assert!(front > 0);
+    assert_eq!(front, alone, "the roof does not take away a pixel of the figure in front of it");
+}
+
 #[test]
 fn the_board_post_hides_a_figure_behind_it() {
     let post = || Layer { base: 32, rank: 2, x: 16, what: What::Post };

@@ -300,7 +300,7 @@ impl Game {
         if !self.permitted(&Operation::Store(Lot::Count(Item::Meat, n), place), &[]) {
             return false;
         }
-        let (done, ids) = self.alone_ids(self.player, &[Op::Store { from: self.player, item: Item::Meat, n }]);
+        let (done, ids) = self.alone_ids(self.player, &[Op::Store { from: self.player, item: Item::Meat, n, at: place }]);
         if done[0].note != overmind::Note::Done {
             return false;
         }

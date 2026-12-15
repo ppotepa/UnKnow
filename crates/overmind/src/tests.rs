@@ -23,7 +23,9 @@ fn persona(warmth: u8) -> Persona {
 }
 
 fn society(n: usize) -> Society {
-    Society::new((0..n).map(|_| persona(50)).collect())
+    let mut soc = Society::new((0..n).map(|_| persona(50)).collect());
+    soc.stores = vec![PlaceId(0)];
+    soc
 }
 
 fn calm(n: usize) -> Vec<Tension> {
@@ -737,7 +739,7 @@ fn every_operation_and_enum_tag_roundtrips_losslessly() {
         Op::Practise { who: EDDA, skill: Skill::Charm },
         Op::Wound { who: EDDA, by: 40 },
         Op::Take { who: EDDA, item: Item::Meat, n: 4 },
-        Op::Store { from: EDDA, item: Item::Hide, n: 2 },
+        Op::Store { from: EDDA, item: Item::Hide, n: 2, at: PlaceId(0) },
     ];
     for bond in [Bond::Familiarity, Bond::Liking, Bond::Trust] {
         ops.push(Op::Relate { from: EDDA, to: YOU, bond, by: 1 });
@@ -844,7 +846,7 @@ fn goods_coins_and_health_report_before_and_after() {
         &[
             Op::Pay { from: YOU, to: EDDA, n: 8 },
             Op::Take { who: YOU, item: Item::Meat, n: 3 },
-            Op::Store { from: YOU, item: Item::Meat, n: 2 },
+            Op::Store { from: YOU, item: Item::Meat, n: 2, at: PlaceId(0) },
             Op::Wound { who: YOU, by: 12 },
             Op::Give { from: YOU, to: EDDA, item: Item::Meat, n: 1 },
             Op::Pay { from: YOU, to: EDDA, n: 999 },
