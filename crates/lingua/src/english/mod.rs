@@ -54,7 +54,13 @@ pub mod morph;
 pub mod noungroup;
 pub mod order;
 pub mod plan;
+pub mod read;
+pub mod roles;
+#[cfg(test)]
+mod roles_tests;
 pub mod segment;
+#[cfg(test)]
+mod probe_tmp;
 pub mod verbgroup;
 mod realize;
 mod token;
@@ -484,7 +490,7 @@ pub struct Engine;
 
 impl LanguageEngine for Engine {
     fn analyze(&self, text: &str, cx: &LanguageContext) -> Analysis {
-        analyze::analyze(text, cx)
+        read::analyze(text, cx)
     }
 
     fn realize(&self, plan: &SpeechPlan, cx: &LanguageContext) -> Realization {
