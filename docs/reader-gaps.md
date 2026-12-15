@@ -37,10 +37,10 @@ Sources: the bench `docs/bench/read-corpus.txt` (120 lines), `golden/town-pin-he
 | 020 | I used to be a carpenter before I came here. | not read | construction: "used to be" and the clause with "before" unsupported; `used`, `before` in no table | 5L4 |
 | 021 | Do you remember my name? | not read | word: `remember` is in `entry.rs` only; the answer needs the player's memory | 3L vocabulary; 4S7 |
 | 022 | Who is the man in red? | read with unknown words, answered Clarify | word: `red` is in `entry.rs` only | 3L vocabulary |
-| 025 | What is this place called? | read with unknown words, answered Clarify | construction: "is called" (a name given) unsupported; `called` in no table | 5L4 |
+| 025 | What is this place called? | read with unknown words, answered Clarify | construction: "is called" (a name given) unsupported; `called` in no table | 5L4 | | fixed by 5L3c, 2026-12-15: "called" is the `Name` of the place (the thing asked, the place its owner); "The place is <name>."
 | 026 | Where can I find the smith? | read but answered Clarify | construction: "find" with a person ("the smith") gets no Thing role (heard: missing Thing) | 5L4 |
 | 027 | How do I get to the well? | not read | concept: route question "How do I get to" and direction: no compass or distance concept (4S2 notes) | 5L3b |
-| 028 | Is there a shop nearby? | read with unknown words, answered Clarify | concept: `nearby` (`entry.rs` 997, concept None): no distance concept | 5L3b |
+| 028 | Is there a shop nearby? | read with unknown words, answered Clarify | concept: `nearby` (`entry.rs` 997, concept None): no distance concept | 5L3b | | fixed by 5L3c, 2026-12-15: "nearby" is the quality `Near`; "Is there a shop nearby?" -> "The shop is a short walk." (near up to 10 tiles of the asker)
 | 030 | Could you tell me where the nearest farm is? | not read | concept: `nearest` is in no table; distance concept missing | 5L3b |
 | 031 | Who runs this inn? | not read | word: `runs` (run a place): no entry for `run`; `Keeper` is the nearest concept, in `MORE` | 3L vocabulary |
 | 033 | What is there to do around here? | not read | construction: "there to do around here" unsupported; the answer on what there is to do is 4S6 | 5L4; 4S6 |
@@ -54,7 +54,7 @@ Sources: the bench `docs/bench/read-corpus.txt` (120 lines), `golden/town-pin-he
 | 045 | How much would you give me for a hide? | read with unknown words, answered Clarify | gate: `hide` (`Concept::Hide` is in `MORE`; the lexicon has the word) | none yet |
 | 046 | Never mind, I'll take just one loaf. | not read | construction: formula "Never mind, I'll" not read (5L8 is wired by 5L4) | 5L4 |
 | 049 | Is there anything I could help you with? | not read | construction: "could help you with" unsupported | 5L4 |
-| 050 | Do you know anyone who needs a hand? | not read | word: `hand` ("needs a hand") is in `entry.rs` only; "who needs" relative clause unsupported | 3L vocabulary; 5L4 | fixed by vocabulary, 2026-12-15 in part: `hand` is the sense of help (the line stays unread until 5L4: "who needs") |
+| 050 | Do you know anyone who needs a hand? | not read | word: `hand` ("needs a hand") is in `entry.rs` only; "who needs" relative clause unsupported | 3L vocabulary; 5L4 | fixed by vocabulary, 2026-12-15 in part: `hand` is the sense of help (the line stays unread until 5L4: "who needs") | | fixed by 5L3c, 2026-12-15: read as "Who needs help?" (`AskWh(Who)` of `Need`); answered from the needs held
 | 051 | I can chop wood if you need some. | not read | construction: "if you need some" (conditional) unsupported | 5L4 |
 | 054 | I'll bring it back tomorrow, I promise. | not read | construction: phrasal "bring ... back" and "I promise" unsupported | 5L4 |
 | 055 | What needs to be done in this town? | not read | construction: passive "needs to be done" unsupported | 5L4 |
@@ -62,17 +62,17 @@ Sources: the bench `docs/bench/read-corpus.txt` (120 lines), `golden/town-pin-he
 | 057 | Could you do me a favour? | read but answered Clarify | word: `favour` is class-only (`general.rs`); the reading is a guess and is asked about (`reply.rs` 600 to 605) | 3L vocabulary |
 | 058 | I need a place to stay and something to eat. | not read | construction: "a place to stay" (infinitive after a noun) unsupported | 5L4 |
 | 059 | Would you mind lending me a few coins? | not read | concept: `mind` ("would you mind") has no concept; "lending me" unsupported | 5L3b; 5L4 |
-| 061 | Has anything interesting happened lately? | not read | word: `happened` is in no table, `interesting` in `entry.rs` only; the news answer is 4S6 | 3L vocabulary; 4S6 |
+| 061 | Has anything interesting happened lately? | not read | word: `happened` is in no table, `interesting` in `entry.rs` only; the news answer is 4S6 | 3L vocabulary; 4S6 | | in part, 5L3c, 2026-12-15: "What happened?" and "Has anything happened lately?" are read and answered as the news; "interesting" has no quality in the legend, so this line stays unread
 | 062 | What do you think about the mayor? | not read | construction: "think about the mayor" (opinion with "about") unsupported; the opinion answer is 4S3, in part | 5L4 |
 | 063 | Who is in charge here? | read with unknown words, answered Clarify | word: `charge` ("in charge") is in no table; `Keeper` or `Mayor` the nearest concept | 3L vocabulary |
 | 064 | Is it safe here at night? | not read | construction: "safe here at night" (quality with place and time) unsupported; `safe` is a quality the reader has | 5L4 |
 | 065 | I heard there was some trouble at the farm. | read with unknown words, answered Clarify | gate: `trouble` (`Concept::Trouble` is in `MORE`; the lexicon has the word) | none yet |
 | 066 | Do people here get along with each other? | not read | word: `along`, `each` read by no table; "get along with each other" unsupported | 3L vocabulary; 5L4 |
-| 067 | What are people talking about these days? | read with unknown words, answered Clarify | word: `talking`: `talk` is in `entry.rs` only, with no concept | 3L vocabulary |
+| 067 | What are people talking about these days? | read with unknown words, answered Clarify | word: `talking`: `talk` is in `entry.rs` only, with no concept | 3L vocabulary | | fixed by 5L3c, 2026-12-15: `Talk` (speech with a topic), time "these days" = now; answered as the news
 | 068 | Is winter hard here? | read with unknown words, answered Clarify | gate: `winter` (`Concept::Winter` is in `MORE`); `hard` is in `entry.rs` only, with no concept | none yet; 3L vocabulary |
 | 069 | Do you like living here? | not read | concept: the verb `like` has no concept (5L3 notes); "like living here" | 5L3b |
 | 070 | Who should I talk to if I want to settle here? | not read | word: `talk` (`entry.rs` only), `settle` (class-only); "if I want to" unsupported | 3L vocabulary; 5L4 |
-| 071 | What is on the notice board? | read with unknown words, answered Clarify | answer: `notice` is unknown in "notice board"; the reading is What-is-on-the-board, and the board news is not answered (4S6) | 4S6 |
+| 071 | What is on the notice board? | read with unknown words, answered Clarify | answer: `notice` is unknown in "notice board"; the reading is What-is-on-the-board, and the board news is not answered (4S6) | 4S6 | | fixed by 5L3c, 2026-12-15: "notice board" is one entry (`NoticeBoard`); answered by the board read
 | 072 | I have been walking since dawn. | not read | construction: "have been walking since dawn" (perfect progressive) unsupported; `walking`, `since`, `dawn` unread | 5L4 |
 | 073 | I was told that the inn serves hot meals. | not read | construction: reported speech "I was told that" unsupported; `serves` in no table | 5L4 |
 | 074 | If I had more money, I would rent a room. | not read | construction: conditional "If I had more money, I would rent a room"; `rent` is in `entry.rs` only | 5L4 |
@@ -164,3 +164,16 @@ Not added, no MCL concept for the word: hear (008), red (022), run (031, "Keeper
 Not wired: the entry table (`entry.rs`) read by `lookup` and `general::after`. A scan finds no entry whose concept the English enum has and whose word `LEX` lacks, so wiring the table adds no meaning to any word; it would only make words known with no concept, the class-only risk of 5L7. Not done. The note of 5L7 that says a wiring dropped the corpus to 147 could not be found in the repository (LOG.md, the commit messages, docs).
 
 Notice board (071): the reader has no multi-word entry; `board` reads as a plank. "news" is already in `LEX` (`News`). Still unread after this packet: all 21 lines other than 050, which waits for 5L4.
+
+## 5L3c, 2026-12-15: concepts and multi-word entries
+
+Added: the MCL rows `Talk` (event) and `NoticeBoard` (thing), 290 concepts; the English concepts `Happen`, `Talk`, `NoticeBoard`, `Arrive`, `Remember`, `Lose` (the last three rows existed, `lingua.md` 15.9 note 10); the multi-word entries "notice board" and "notice boards" (one entry of `LEX`, joined by the tokenizer before any word is read, so "board" alone is a plank) and the time "these days" (with "lately" and "recently", all `Time::Now`); "nearby" as the quality `Near`; the reader `english/topics.rs`. Corpus 120: read 60 before, 61 after (050); unknown words in the heard pin: four lines from 1 to 0 (025, 028, 067, 071), and 050 from no reading to a reading.
+
+Read and answered now (4S6's five questions, all of them): "What news is there?", "What happened?", "What is on the notice board?", "What are people talking about these days?", "Do you know anyone who needs a hand?"; also "Is there any news?", "Has anything happened lately?", "What is the inn called?", "What is this town called?", "What are you called?" (the old answer of "What is your name?"), "Is there an inn nearby?", "the man called Bran" as Bran.
+
+Not done, and why:
+
+- 014 arrived, 021 remember, 110 and 113 lost: `Arrive`, `Remember` and `Lose` are English concepts now, but the older parser knows only the 115 concepts of `Concept::ALL`; the rest of `MORE` stay unknown to it (the gate of the notes above), so no line is read by them until that decision is taken. 021 also waits for 4S7.
+- 008 hear, 022 red, 031 run, 063 charge, 068 hard, 079 earlier, 083 since, 095 best, 116 rude, 118 disagree, 119 meant, 108 hungry: no MCL concept (a plain one would be a new row each; `hungry` has `Hunger` the need only, not a quality). Not added, to keep the legend to what a line asks for.
+- 061 "interesting", 059 "mind", 006 "bothering", 007 "interrupt", 082 "helper", 015 origin, 019 north, 027 route, 030 "nearest", 035 direction: each needs a concept of its own that is not plain (a compass, a route, a role of origin).
+- "nearby" answers a place of the kind within the near distance of the asker (10 tiles); "What is on the notice board?" is read with the asked thing as agent, so the adapter reads it back as "who"; the other readings of the file go to MCL and back unchanged.

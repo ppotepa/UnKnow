@@ -21,14 +21,13 @@
 //! heard ("I heard that Bran took the bread yesterday."); the teller rides in the plan's `source`
 //! but the realiser says no name: "Mara says ..." waits for the language lane.
 //!
-//! Gaps, for the language lane: the reader gives no reading for "What news is there?", "What
-//! happened?", "Has anything interesting happened lately?", "Is there any news?" ("news", "happened"
-//! unknown), "What are people talking about these days?" (read as a question of people and days),
-//! "What is on the notice board?" ("notice" unknown, "board" read as a plank), "What is there to do
-//! around here?", "Is there anything I could help you with?" and "Do you know anyone who needs a
-//! hand?" (unsupported spans). The questions it does read are "What's new in town?", "Does anyone
-//! need help?", "Who needs help?", "Is there work?", "Is there any work here?". The shapes the
-//! reader would give for the others are not guessed; each want is tested on the plan directly.
+//! 5L3c: the reader reads "What news is there?", "Is there any news?", "What happened?", "Has anything
+//! happened lately?", "What are people talking about these days?" (the news), "What is on the notice
+//! board?" (the board) and "Do you know anyone who needs a hand?" (who needs help), besides "What's
+//! new in town?", "Does anyone need help?", "Who needs help?", "Is there work?" and "Is there any
+//! work here?". Not read yet, for the language lane: "Has anything interesting happened lately?"
+//! ("interesting" is no quality of the legend), "What is there to do around here?" and "Is there
+//! anything I could help you with?" (constructions of 5L4).
 use kernel::{GameTime, PersonId};
 use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Register, SpeechPlan, Time, Utterance, Wh};
 use world::{Evidence, Frame, Ref, Thing, Verb, When, Where};
@@ -55,8 +54,7 @@ pub struct Ask<'a> {
 pub enum Want {
     /// "What's new in town?": what happened.
     News,
-    /// "What is on the notice board?": what was read there. No reading of that question yet, so only a test asks it.
-    #[allow(dead_code)]
+    /// "What is on the notice board?": what was read there.
     Board,
     /// "Does anyone need help?": who needs a hand.
     Help,
@@ -79,6 +77,18 @@ pub fn want(act: Act, c: &Content) -> Option<Want> {
                 None
             }
         }
+        // "What happened?", "What is happening?", "What are people talking about these days?": the news. What
+        // happened on a day, and not lately, is not read (the reader gives no such shape), so no time is asked.
+        (Act::AskWh(Wh::What), Concept::Happen) if !c.neg && c.thing == Arg::Asked && matches!(c.time, Time::None | Time::Now) => Some(Want::News),
+        (Act::AskWh(Wh::What), Concept::Talk)
+            if !c.neg && c.thing == Arg::Asked && is_thing(&c.agent, &[Concept::Person]) && matches!(c.time, Time::None | Time::Now) =>
+        {
+            Some(Want::News)
+        }
+        // "Has anything happened lately?"
+        (Act::AskIf, Concept::Happen) if !c.neg && c.thing == Arg::Unknown && matches!(c.time, Time::None | Time::Now) => Some(Want::News),
+        // "What is on the notice board?": the thing asked is on the board.
+        (Act::AskWh(Wh::What), Concept::Be) if !c.neg && c.agent == Arg::Asked && is_thing(&c.place, &[Concept::NoticeBoard]) => Some(Want::Board),
         // "Is there any news?", "Is there work?", "Is there any work here?".
         (Act::AskIf, Concept::Be) if !c.neg && c.thing == Arg::None && c.quality.is_none() => {
             if is_thing(&c.agent, &[Concept::News]) {
@@ -507,6 +517,34 @@ mod tests {
         }
         t.hold(me, theft(yora, asker, DAY - 1), 95, Evidence::Witnessed, None, 0);
         assert_eq!(t.ask(me, asker, "What's new in town?"), format!("{} took your bread yesterday.", t.name(yora)));
+    }
+
+    /// 5L3c: the five questions of 4S6 that the reader could not read are read and get the answer of their want.
+    #[test]
+    fn the_five_questions_of_the_news_are_read_and_answered() {
+        let mut t = town();
+        let (me, asker, yora, mara) = t.ids();
+        let (place, pname) = t.place_name();
+        for line in [
+            "What news is there?",
+            "What happened?",
+            "What is on the notice board?",
+            "What are people talking about these days?",
+            "Do you know anyone who needs a hand?",
+            "Has anything happened lately?",
+            "Is there any news?",
+        ] {
+            assert_eq!(t.ask(me, asker, line), DONT, "{line}");
+        }
+        t.hold(me, Frame::new(Verb::Need).agent(Ref::Person(yora)).thing(Thing::Help).at(Where::At(place)), 95, Evidence::Witnessed, None, 0);
+        t.hold(me, theft(yora, mara, DAY - 1), 95, Evidence::Witnessed, None, 0);
+        t.hold(me, Frame::new(Verb::Offer).agent(Ref::Person(mara)).thing(Thing::Work).at(Where::At(place)).on(When::Day(DAY - 2)), 60, Evidence::Told, None, 1);
+        let (y, m) = (t.name(yora), t.name(mara));
+        for line in ["What news is there?", "What happened?", "What are people talking about these days?", "Has anything happened lately?", "Is there any news?"] {
+            assert_eq!(t.ask(me, asker, line), format!("{y} took {m}'s bread yesterday."), "{line}");
+        }
+        assert_eq!(t.ask(me, asker, "Do you know anyone who needs a hand?"), format!("{y} needs help at {pname}."));
+        assert_eq!(t.ask(me, asker, "What is on the notice board?"), format!("A job is at {pname}."));
     }
 
     #[test]

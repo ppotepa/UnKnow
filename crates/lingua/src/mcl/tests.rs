@@ -38,8 +38,8 @@ fn invalid_of(text: &str) -> Invalid {
 #[test]
 fn legend_matches_the_tsv() {
     let rows: Vec<Vec<&str>> = TSV.lines().skip(1).filter(|l| !l.is_empty()).map(|l| l.split('\t').collect()).collect();
-    assert_eq!(rows.len(), 288);
-    assert_eq!(legend::CONCEPTS.len(), 288);
+    assert_eq!(rows.len(), 290);
+    assert_eq!(legend::CONCEPTS.len(), 290);
     for (i, (row, e)) in rows.iter().zip(legend::CONCEPTS.iter()).enumerate() {
         assert_eq!(row.len(), 4, "row {i}");
         assert_eq!(row[0], e.name, "row {i}");

@@ -10,8 +10,13 @@
 //! door is "near" up to `NEAR` tiles, "a short walk" up to `WALK`, "far" beyond; an asker who stands nowhere the
 //! town knows, or a place the listener does not know ("it" names none), is "I don't know.".
 //!
-//! Gaps, for the language lane: the reader gives no reading for "How do I get to...", "Who runs..." and has no
-//! word for "called" and "nearby" (the line is asked about as an unknown word before it reaches a reply); the
+//! 5L3c: "What is this place called?" and "What is the inn called?" are read as the `Name` of the place (the
+//! thing asked, the place its owner) and answered with the place's name; "Is there an inn nearby?" is read as
+//! an inn and the quality `Near` and answered from the map as the distance is ("The inn is near.", "The inn is
+//! a short walk.", "The inn is far."), so whether a place of that kind is within `NEAR` tiles of the asker is
+//! told by the first of the three.
+//!
+//! Gaps, for the language lane: the reader gives no reading for "How do I get to..." and "Who runs..."; the
 //! language has no compass concept, so an answer names the place and does not say in which direction it lies.
 use kernel::{GameTime, PersonId, PlaceId};
 use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Time, Utterance, Wh};
@@ -42,6 +47,8 @@ enum Target {
     Here,
     /// "What is this place called?"
     Called,
+    /// "What is this town called?"
+    TownCalled,
     Kind(Vec<PlaceKind>, Concept),
     Trade(&'static [&'static str], Concept),
     Person(String),
@@ -110,6 +117,13 @@ fn target(act: Act, c: &Content) -> Option<Target> {
             Some(Target::Distance(c.place.clone()))
         }
         Act::AskIf if c.pred == Concept::Be && matches!(c.quality, Some(Quality::Far | Quality::Near)) => Some(Target::Distance(c.agent.clone())),
+        // "What is this place called?", "What is the inn called?": the name of the place
+        Act::AskWh(Wh::What) if c.pred == Concept::Name && c.thing == Arg::Asked => match &c.owner {
+            Arg::Thing { concept: Concept::Place, .. } => Some(Target::Called),
+            Arg::Thing { concept: Concept::Town, .. } => Some(Target::TownCalled),
+            Arg::Thing { concept, .. } => kinds_of(*concept).map(|k| Target::Kind(k, *concept)),
+            _ => None,
+        },
         Act::AskWh(Wh::What)
             if c.pred == Concept::Be && c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Place, .. }) =>
         {
@@ -311,6 +325,16 @@ fn told(a: &Ask, t: Target) -> Told {
             k.thing = Arg::Name(name);
             sure(k)
         }
+        Target::TownCalled => {
+            // a resident knows the name of the town; a stranger who is not of it does not
+            if a.me.index() >= g.sim.bodies().len() {
+                return None;
+            }
+            let mut k = Content::new(Concept::Be);
+            k.agent = the(Concept::Town);
+            k.thing = Arg::Name(world.name.clone());
+            sure(k)
+        }
         Target::Kind(kinds, concept) => {
             let p = nearest(a, &known, |p| kinds.contains(&p.kind))?;
             sure(named(the(concept), p))
@@ -335,7 +359,11 @@ fn told(a: &Ask, t: Target) -> Told {
             let from = at(g, a.asker)?.tile;
             let tiles = dist(from, p.entry);
             let mut k = Content::new(Concept::Be);
-            k.agent = Arg::Third(2);
+            // "Is there an inn nearby?" names the place that is there; "Is the inn near?" says "it"
+            k.agent = match &arg {
+                Arg::Thing { concept, det: Det::A, .. } => the(*concept),
+                _ => Arg::Third(2),
+            };
             if tiles <= NEAR {
                 k.quality = Some(Quality::Near);
             } else if tiles <= WALK {
@@ -616,5 +644,28 @@ mod tests {
         assert_eq!(ask_from(&mut t, v, None, me, "How far is the inn?"), DONT);
         assert_eq!(ask_from(&mut t, v, at(3), me, "Is it far?"), DONT);
         assert_eq!(ask_from(&mut t, v, at(3), v, "How far is the inn?"), DONT);
+    }
+
+    /// 5L3c: "called" is the name of a place; "nearby" is a place within the near distance of the asker.
+    #[test]
+    fn a_place_called_and_a_place_nearby() {
+        let mut t = town();
+        let door = t.place(PlaceKind::Tavern).entry;
+        let (inn, shop) = (t.place(PlaceKind::Tavern).name.clone(), t.place(PlaceKind::Store).name.clone());
+        let (me, v) = (PersonId(0), t.visitor);
+        let here = t.sim.world().place(t.stands[0].place.expect("at home at the start")).name.clone();
+        assert_eq!(t.ask(me, "What is this place called?", 1), format!("The place is {here}."));
+        assert_eq!(t.ask(t.visitor, "What is this place called?", 1), DONT);
+        assert_eq!(t.ask(me, "What is the inn called?", 1), format!("The inn is {inn}."));
+        assert_eq!(t.ask(me, "What is the shop called?", 1), format!("The shop is {shop}."));
+        let town_name = t.sim.world().name.clone();
+        assert_eq!(t.ask(me, "What is this town called?", 1), format!("The town is {town_name}."));
+        assert_eq!(t.ask(v, "What is this town called?", 1), DONT);
+        // nearby: the place of the kind is within NEAR tiles of the asker, or it is a walk, or far
+        let at = |dx: i32| Some(Pos::new(door.x + dx, door.y));
+        for (dx, said) in [(0, "The inn is near."), (NEAR, "The inn is near."), (NEAR + 1, "The inn is a short walk."), (WALK + 1, "The inn is far.")] {
+            assert_eq!(ask_from(&mut t, v, at(dx), me, "Is there an inn nearby?"), said, "{dx} tiles");
+        }
+        assert_eq!(ask_from(&mut t, v, None, me, "Is there an inn nearby?"), DONT);
     }
 }

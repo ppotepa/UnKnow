@@ -243,6 +243,13 @@ pub enum Concept {
     Like,
     Distance,
     Duration,
+    // More: the words of the news and of the talk of the town (5L3c)
+    Happen,
+    Talk,
+    NoticeBoard,
+    Arrive,
+    Remember,
+    Lose,
 }
 
 use Concept::*;
@@ -259,8 +266,8 @@ pub const ALL: [Concept; 115] = [
         Go, Come, Live, Do, Own, Find, Look, Eat, Sleep, WorkV, Promise, See, Say, Ask, HelpV, Stay, Meet, Open,
     ];
 
-    /// The 94 concepts the reader understands that a villager does not yet say, in order of the enum.
-    pub const MORE: [Concept; 94] = [
+    /// The 100 concepts the reader understands that a villager does not yet say, in order of the enum.
+    pub const MORE: [Concept; 100] = [
         Newcomer, Host, Keeper, Clerk, Acolyte, Weaver, Potter, Tailor, Cooper, Basketmaker, Seed, Spade, Spear, Bow,
         Jerkin, Coat, Draught, Tonic, Meat, Hide, Lamp, Shelf, Counter, Barrel, Chest, Bench, Hearth, Altar, Anvil,
         Crate, Bush, Flower, Stores, Iron, Clay, Cloth, Paper, Grain, Shrine, Square, Well, Boar, Wolf, Deer,
@@ -268,7 +275,7 @@ pub const ALL: [Concept; 115] = [
         Surprise, Sadness, Frustration, Anger, Shame, Guilt, Interest, Boredom, Liking, Trust, Contempt, Safety,
         Hunger, Belonging, Regard, Curiosity, Rest, ReadSkill, SpeakSkill, CharmSkill, GuileSkill, GritSkill,
         LoreSkill, News, Illness, Mistake, Rain, Weather, Trouble, Danger, Shortage, Season, Family, Like, Distance,
-        Duration,
+        Duration, Happen, Talk, NoticeBoard, Arrive, Remember, Lose,
     ];
 
     /// Every concept: [`Concept::ALL`] and [`Concept::MORE`].
@@ -280,7 +287,7 @@ pub const ALL: [Concept; 115] = [
 
     /// True for the verbs.
     pub fn is_verb(self) -> bool {
-        ((self as u16) >= (Be as u16) && (self as u16) <= (Open as u16)) || self == Like
+        ((self as u16) >= (Be as u16) && (self as u16) <= (Open as u16)) || matches!(self, Like | Happen | Talk | Arrive | Remember | Lose)
     }
 
     /// The concept of this number in `ALL`.
@@ -503,6 +510,12 @@ pub const ALL: [Concept; 115] = [
             Like => 285,
             Distance => 286,
             Duration => 287,
+            Happen => 233,
+            Talk => 288,
+            NoticeBoard => 289,
+            Arrive => 58,
+            Remember => 52,
+            Lose => 232,
         })
     }
 }

@@ -547,6 +547,9 @@ impl<'a> P<'a> {
             Time::Yesterday
         } else if w.t == "now" {
             Time::Now
+        } else if let Some(t) = lex::time_unit(&w.t) {
+            // "these days", "lately": a period up to now
+            t
         } else if w.t == "later" || w.t == "soon" {
             Time::Later
         } else if w.t == "tonight" {

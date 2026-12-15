@@ -155,7 +155,28 @@ pub fn tokenize(text: &str) -> Vec<Tok> {
         prev = Some(c);
     }
     settle_contractions(text, &mut out);
+    join_units(&mut out);
     out
+}
+
+/// Joins the words of a line that spell a unit of two words (`lexicon::UNITS`, "notice board") into one
+/// token: the unit is read before the words in it, so "board" alone stays what it was.
+fn join_units(out: &mut Vec<Tok>) {
+    let mut i = 0;
+    while i + 1 < out.len() {
+        let pair = (out[i].k == TK::Word && out[i + 1].k == TK::Word).then(|| format!("{} {}", out[i].t, out[i + 1].t));
+        if let Some(p) = pair {
+            // a unit is also read in its plural: "notice boards" is a unit, "notice board" and "s" is not
+            if super::lexicon::UNITS.contains(&p.as_str()) {
+                let next = out.remove(i + 1);
+                let first = &mut out[i];
+                first.orig = format!("{} {}", first.orig, next.orig);
+                first.t = p;
+                first.e = next.e;
+            }
+        }
+        i += 1;
+    }
 }
 
 fn is_regional(c: char) -> bool {

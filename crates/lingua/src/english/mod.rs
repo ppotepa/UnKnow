@@ -56,6 +56,7 @@ pub mod order;
 pub mod plan;
 pub mod read;
 pub mod roles;
+mod topics;
 #[cfg(test)]
 mod roles_tests;
 pub mod segment;

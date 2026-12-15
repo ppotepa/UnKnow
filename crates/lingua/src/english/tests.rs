@@ -1532,13 +1532,15 @@ fn casual_forms_read_as_their_full_forms() {
 
 #[test]
 fn a_known_compound_is_not_split() {
-    // "board" is the lexicon's; "notice" is only in the general table: it is the front of a compound,
-    // not a second thing, so no word is known by class alone and the reading is the lexicon's.
+    // "notice board" is one unit of the lexicon (5L3c): no word is known by class alone, and the board is
+    // the notice board, where "board" alone stays a plank.
     let a = Engine.analyze("What is on the notice board?", &LanguageContext::everything());
     assert!(a.class_only.is_empty(), "{a:?}");
     let c = a.readings[0].utt.content.as_ref().unwrap();
     assert_eq!(c.quality, None);
-    assert!(matches!(c.place, Arg::Thing { concept: Concept::Plank, .. }), "{c:?}");
+    assert!(matches!(c.place, Arg::Thing { concept: Concept::NoticeBoard, .. }), "{c:?}");
+    let p = Engine.analyze("Where is the board?", &LanguageContext::everything());
+    assert!(format!("{:?}", p.readings[0].utt.content).contains("Plank"), "{p:?}");
     // a word known only by class is marked
     let b = Engine.analyze("I disagree.", &LanguageContext::everything());
     assert_eq!(b.class_only.len(), 1);

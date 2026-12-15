@@ -563,7 +563,7 @@ fn valency_is_well_formed() {
 }
 
 fn is_lower(s: &str) -> bool {
-    !s.is_empty() && s.bytes().all(|b| b.is_ascii_lowercase())
+    !s.is_empty() && !s.starts_with(' ') && !s.ends_with(' ') && s.bytes().all(|b| b.is_ascii_lowercase() || b == b' ')
 }
 
 #[test]
