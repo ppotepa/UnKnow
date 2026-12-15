@@ -1266,6 +1266,22 @@ pub const CLASSES: &[Class] = &[
             ("swine", "Boar", &["swine"]),
         ],
     },
+    Class {
+        name: "bird noun",
+        cat: Cat::Noun,
+        concept: "Thing",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "crow", "raven", "rook", "magpie", "pigeon", "dove", "sparrow", "finch",
+            "robin", "swallow", "starling", "lark", "thrush", "blackbird", "swan", "heron",
+            "stork", "eagle", "hawk", "falcon", "kite", "vulture", "pheasant", "grouse",
+            "partridge", "quail", "peacock", "owl", "woodpecker", "wren", "jay", "nightingale",
+            "cuckoo", "plover", "gull", "tern", "cormorant", "pelican", "chick", "rooster",
+            "cockerel", "turkey",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
