@@ -7,3 +7,6 @@ publish.workspace = true
 [dependencies]
 platform = { path = "../platform" }
 present = { path = "../present" }
+
+[dev-dependencies]
+art = { path = "../art" }

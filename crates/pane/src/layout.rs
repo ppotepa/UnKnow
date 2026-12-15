@@ -9,7 +9,7 @@ use crate::Rect;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Height of one text line, and the padding added to a run of lines.
-const LINE: i32 = 10;
+const LINE: i32 = crate::Role::Body.spec().line;
 const PAD: i32 = 4;
 
 /// How long a child is along its parent's axis.

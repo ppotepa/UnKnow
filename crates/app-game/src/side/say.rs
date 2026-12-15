@@ -39,9 +39,10 @@ use world::Pos;
 
 /// The most characters (code points) a line holds.
 pub(crate) const MAX_CHARS: usize = 200;
-/// What is drawn for a cluster the font has no glyph for, such as an emoji or a letter
-/// outside ASCII. The text itself is kept as typed.
-pub(crate) const FALLBACK: char = '?';
+/// What is drawn for a cluster of several characters, such as an emoji with a skin tone or a flag:
+/// the font's box. A single character is drawn as typed (the font draws the box for one it lacks).
+/// The text itself is kept as typed.
+pub(crate) const FALLBACK: char = present::font::BOX;
 /// Frames a reply's speech bubble stays up.
 const BUBBLE_FRAMES: u64 = 210;
 
@@ -108,8 +109,9 @@ pub(crate) fn boundaries(s: &str) -> Vec<usize> {
     out
 }
 
-/// The text as the font draws it: one glyph for each cluster, the fallback glyph for a
-/// cluster that is not plain printable ASCII. Plain text comes back unchanged.
+/// The text as the font draws it: one glyph for each cluster. A single character is drawn as
+/// itself (the font draws its box when it has no glyph for it); a cluster of several characters
+/// is drawn as one fallback glyph. Plain text comes back unchanged.
 pub(crate) fn shown(s: &str) -> String {
     if s.chars().all(|c| (' '..='~').contains(&c)) {
         return s.to_string();
@@ -120,7 +122,7 @@ pub(crate) fn shown(s: &str) -> String {
             let cluster = &s[w[0]..w[1]];
             let mut cs = cluster.chars();
             match (cs.next(), cs.next()) {
-                (Some(c), None) if (' '..='~').contains(&c) => c,
+                (Some(c), None) => c,
                 _ => FALLBACK,
             }
         })
@@ -1053,11 +1055,23 @@ mod tests {
     }
 
     #[test]
-    fn what_the_font_lacks_is_drawn_as_one_fallback_glyph_per_cluster() {
+    fn what_the_font_lacks_is_drawn_as_one_box_per_cluster() {
         assert_eq!(shown("Hello"), "Hello");
-        assert_eq!(shown("Hi 👍🏽!"), "Hi ?!");
-        assert_eq!(shown("zażółć"), "za????");
-        assert_eq!(shown("🇵🇱 👨\u{200D}👩\u{200D}👧"), "? ?");
+        assert_eq!(shown("Hi 👍🏽!"), "Hi \u{FFFD}!");
+        assert_eq!(shown("zażółć"), "zażółć");
+        assert_eq!(shown("🇵🇱 👨\u{200D}👩\u{200D}👧"), "\u{FFFD} \u{FFFD}");
+        assert_eq!(shown("😀"), "😀", "a single character the font lacks is drawn as the box by the font");
+    }
+
+    #[test]
+    fn typed_text_keeps_non_ascii() {
+        let mut e = Editor::default();
+        typed(&mut e, "Zażółć gęślą ßæø “ok” – …");
+        assert_eq!(e.text(), "Zażółć gęślą ßæø “ok” – …");
+        assert_eq!(e.cursor(), e.text().len());
+        let drawn = shown(e.text());
+        assert_eq!(drawn, e.text(), "every letter is drawn as itself");
+        assert!(drawn.chars().all(present::font::covers), "a letter of the line has no glyph");
     }
 
     #[test]

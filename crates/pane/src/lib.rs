@@ -14,7 +14,6 @@ pub mod model;
 pub mod widgets;
 
 use platform::Rgb;
-use present::font::GLYPHS;
 use present::palette as pal;
 
 // ---------------------------------------------------------------- geometry
@@ -249,49 +248,87 @@ pub fn take_texts() -> Vec<String> {
     DRAWN.with(|d| d.borrow_mut().as_mut().map(std::mem::take).unwrap_or_default())
 }
 
+/// A type role: what a line of text is for. Each role has one definition, `Role::spec`, with its
+/// size, bold flag, line height and letter spacing. The 8-pixel cell is the smallest size, so the
+/// scale is 1 for the body and the heading and 2 for the title.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role {
+    /// Display text, two cells high.
+    Title,
+    /// Bold body text: window titles, names, the status strip's place.
+    Heading,
+    /// The ordinary text of every widget, labels included.
+    Body,
+}
+
+/// The numbers of a role: the glyph scale (1 is the 8-pixel cell), bold, the line height and the
+/// letter spacing in pixels added after every glyph (0 is the glyph's own one-pixel side gap).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Spec {
+    pub name: &'static str,
+    pub scale: i32,
+    pub bold: bool,
+    pub line: i32,
+    pub tracking: i32,
+}
+
+impl Role {
+    /// Every role, in the order of the type sheet.
+    pub const ALL: [Role; 3] = [Role::Title, Role::Heading, Role::Body];
+
+    /// The one definition of every role's numbers.
+    pub const fn spec(self) -> Spec {
+        match self {
+            Role::Title => Spec { name: "title", scale: 2, bold: false, line: 18, tracking: 0 },
+            Role::Heading => Spec { name: "heading", scale: 1, bold: true, line: 10, tracking: 0 },
+            Role::Body => Spec { name: "body", scale: 1, bold: false, line: 10, tracking: 0 },
+        }
+    }
+
+    /// The role of a line of body text: heading when `bold`, body otherwise.
+    pub const fn text(bold: bool) -> Role {
+        if bold {
+            Role::Heading
+        } else {
+            Role::Body
+        }
+    }
+}
+
 /// The project's 8x8 font, spaced by the ink of each glyph instead of a fixed cell.
 pub struct Font {
-    left: [u8; 95],
-    width: [u8; 95],
-    /// Pixels between lines at scale 1.
+    /// Every glyph takes the same width (the old fixed font, kept for comparison in tests).
+    fixed: bool,
+    /// Pixels between lines at scale 1: the body role's line height.
     pub line: i32,
 }
 
-fn glyph(ch: char) -> usize {
-    let c = ch as u32;
-    if (32..=126).contains(&c) {
-        (c - 32) as usize
-    } else {
-        ('?' as u32 - 32) as usize
+/// The ink columns of a glyph: its leftmost set column and its width. A glyph with no ink is
+/// three wide, a space.
+fn ink(ch: char) -> (i32, i32) {
+    let bits = present::font::bits(ch).iter().fold(0u8, |a, b| a | b);
+    if bits == 0 {
+        return (0, 3);
     }
+    let l = bits.leading_zeros() as i32;
+    let r = 8 - bits.trailing_zeros() as i32;
+    (l, r - l)
 }
 
 impl Font {
-    /// Measures every glyph's leftmost and rightmost set column.
+    /// Spaces every glyph by its ink: one pixel of space after the widest part of each.
     pub fn proportional() -> Font {
-        let mut f = Font { left: [0; 95], width: [8; 95], line: 10 };
-        for (i, g) in GLYPHS.iter().enumerate() {
-            let bits = g.iter().fold(0u8, |a, b| a | b);
-            if bits == 0 {
-                f.left[i] = 0;
-                f.width[i] = 3;
-                continue;
-            }
-            let l = bits.leading_zeros() as u8;
-            let r = 8 - bits.trailing_zeros() as u8;
-            f.left[i] = l;
-            f.width[i] = r - l;
-        }
-        f
+        Font { fixed: false, line: Role::Body.spec().line }
     }
     /// The font as the game draws it now: every glyph 8 wide.
     pub fn fixed() -> Font {
-        Font { left: [0; 95], width: [8; 95], line: 10 }
+        Font { fixed: true, line: Role::Body.spec().line }
     }
     pub fn advance(&self, ch: char, scale: i32) -> i32 {
-        let i = glyph(ch);
-        let gap = if self.width[i] == 8 && self.left[i] == 0 { 0 } else { 1 };
-        (self.width[i] as i32 + gap) * scale
+        if self.fixed {
+            return 8 * scale;
+        }
+        (ink(ch).1 + 1) * scale
     }
     pub fn measure(&self, s: &str, scale: i32) -> i32 {
         s.chars().map(|c| self.advance(c, scale)).sum()
@@ -299,31 +336,61 @@ impl Font {
     /// Draws text and returns the x after it. `bold` draws each glyph twice, a pixel apart.
     #[allow(clippy::too_many_arguments)] // a text call takes position, colour, scale and weight together
     pub fn draw(&self, p: &mut Painter, x: i32, y: i32, s: &str, c: u8, scale: i32, bold: bool) -> i32 {
+        self.draw_spec(p, x, y, s, c, Spec { name: "", scale, bold, line: self.line, tracking: 0 })
+    }
+    /// Draws text in a role and returns the x after it.
+    pub fn draw_as(&self, p: &mut Painter, x: i32, y: i32, s: &str, c: u8, role: Role) -> i32 {
+        self.draw_spec(p, x, y, s, c, role.spec())
+    }
+    /// The width of text in a role, bold glyphs counting their second pixel.
+    pub fn measure_as(&self, s: &str, role: Role) -> i32 {
+        let sp = role.spec();
+        s.chars().map(|c| self.step(c, sp)).sum()
+    }
+    /// The advance of one glyph in a role.
+    pub fn advance_as(&self, ch: char, role: Role) -> i32 {
+        self.step(ch, role.spec())
+    }
+    /// Breaks text into lines no wider than `width` pixels, at spaces, in a role.
+    pub fn wrap_as(&self, text: &str, width: i32, role: Role) -> Vec<String> {
+        self.wrap_with(text, width, |s| self.measure_as(s, role), self.advance_as(' ', role))
+    }
+    /// Breaks text into lines no wider than `width` pixels, at spaces.
+    pub fn wrap(&self, text: &str, width: i32, scale: i32) -> Vec<String> {
+        self.wrap_with(text, width, |s| self.measure(s, scale), self.advance(' ', scale))
+    }
+
+    /// One glyph's advance in a spec: the ink advance, the bold second pixel and the tracking.
+    fn step(&self, ch: char, sp: Spec) -> i32 {
+        self.advance(ch, sp.scale) + sp.bold as i32 + sp.tracking * sp.scale
+    }
+
+    fn draw_spec(&self, p: &mut Painter, x: i32, y: i32, s: &str, c: u8, sp: Spec) -> i32 {
         DRAWN.with(|d| {
             if let Some(v) = d.borrow_mut().as_mut() {
                 v.push(s.to_string());
             }
         });
+        let lift = present::font::LIFT as i32 * sp.scale;
         let mut cx = x;
         for ch in s.chars() {
-            let i = glyph(ch);
-            let gx = cx - self.left[i] as i32 * scale;
-            p.bits(gx, y, &GLYPHS[i], scale, c);
-            if bold {
-                p.bits(gx + 1, y, &GLYPHS[i], scale, c);
+            let gx = cx - ink(ch).0 * sp.scale;
+            let bits = present::font::bits(ch);
+            p.bits(gx, y - lift, &bits, sp.scale, c);
+            if sp.bold {
+                p.bits(gx + 1, y - lift, &bits, sp.scale, c);
             }
-            cx += self.advance(ch, scale) + bold as i32;
+            cx += self.step(ch, sp);
         }
         cx
     }
-    /// Breaks text into lines no wider than `width` pixels, at spaces.
-    pub fn wrap(&self, text: &str, width: i32, scale: i32) -> Vec<String> {
-        let space = self.advance(' ', scale);
+
+    fn wrap_with(&self, text: &str, width: i32, measure: impl Fn(&str) -> i32, space: i32) -> Vec<String> {
         let mut lines = Vec::new();
         let mut line = String::new();
         let mut lw = 0;
         for word in text.split_whitespace() {
-            let ww = self.measure(word, scale);
+            let ww = measure(word);
             if lw > 0 && lw + space + ww > width {
                 lines.push(std::mem::take(&mut line));
                 lw = 0;
@@ -663,7 +730,7 @@ pub fn window_frame(p: &mut Painter, t: &Theme, f: &Font, r: Rect, title: &str, 
     p.fill(Rect::new(edge.x + k, edge.y + edge.h - 1, (edge.w - 2 * k).max(0), 1), t.frame_light);
     let bar = Rect::new(inner.x, inner.y, inner.w, TITLE);
     p.bits(bar.x + 3, bar.y + 3, &icon(t.seed, title), 1, if focused { t.frame_light } else { t.faint });
-    f.draw(p, bar.x + 13, bar.y + 3, title, fg, 1, false);
+    f.draw_as(p, bar.x + 13, bar.y + 3, title, fg, Role::Body);
     // Close mark: a small drawn cross.
     let cb = Rect::new(r.x + r.w - TITLE - 2, r.y + 2, TITLE, TITLE);
     if close_hot {
@@ -738,13 +805,13 @@ impl Ui<'_, '_> {
         self.hovered(r) && self.pointer.released
     }
     pub fn label(&mut self, x: i32, y: i32, s: &str, c: u8) -> i32 {
-        self.font.draw(self.p, x, y, s, c, 1, false)
+        self.font.draw_as(self.p, x, y, s, c, Role::Body)
     }
     /// Wrapped text in a rectangle; returns the height used.
     pub fn text(&mut self, r: Rect, s: &str, c: u8) -> i32 {
-        let lines = self.font.wrap(s, r.w, 1);
+        let lines = self.font.wrap_as(s, r.w, Role::Body);
         for (i, l) in lines.iter().enumerate() {
-            self.font.draw(self.p, r.x, r.y + i as i32 * self.font.line, l, c, 1, false);
+            self.font.draw_as(self.p, r.x, r.y + i as i32 * self.font.line, l, c, Role::Body);
         }
         lines.len() as i32 * self.font.line
     }
@@ -775,7 +842,7 @@ impl Ui<'_, '_> {
             }
         }
         *sel = (*sel).min(labels.len() - 1);
-        let full: Vec<i32> = labels.iter().map(|l| self.font.measure(l, 1) + 22).collect();
+        let full: Vec<i32> = labels.iter().map(|l| self.font.measure_as(l, Role::Body) + 22).collect();
         let total: i32 = full.iter().map(|w| w + 2).sum::<i32>() - 2;
         let icon_w = 16;
         // Widths: full when they fit; else the selected one full and the rest icon-only.
@@ -829,7 +896,7 @@ impl Ui<'_, '_> {
                 self.p.bits(tr.x + (tr.w - 8) / 2, ty, &icon(t.seed, l), 1, t.faint);
             } else {
                 self.p.bits(tr.x + 4, ty, &icon(t.seed, l), 1, if on { t.accent } else { t.faint });
-                self.font.draw(self.p, tr.x + 14, ty, l, t.ink, 1, on);
+                self.font.draw_as(self.p, tr.x + 14, ty, l, t.ink, Role::text(on));
             }
         }
         *sel != old
@@ -958,7 +1025,7 @@ impl Ui<'_, '_> {
         self.p.fill(Rect::new(r.x + 1 + k, r.y + 1, (r.w - 2 - 2 * k).max(0), 1), t.frame_light);
         let mut c = r.inset(4);
         if let Some(s) = title {
-            self.font.draw(self.p, c.x + 1, c.y, s, t.ink, 1, true);
+            self.font.draw_as(self.p, c.x + 1, c.y, s, t.ink, Role::Heading);
             self.p.fill(Rect::new(r.x + 4, c.y + 10, r.w - 8, 1), t.paper_dark);
             c.take_top(13);
         }
@@ -978,27 +1045,27 @@ impl Ui<'_, '_> {
             self.p.fill(Rect::new(r.x + 1 + k, r.y + 1, (r.w - 2 - 2 * k).max(0), 1), t.paper);
             self.p.fill(Rect::new(r.x + 1 + k, r.y + r.h - 2, (r.w - 2 - 2 * k).max(0), 1), t.paper_dark);
         }
-        let w = self.font.measure(label, 1);
+        let w = self.font.measure_as(label, Role::Body);
         let o = down as i32;
-        self.font.draw(self.p, r.x + (r.w - w) / 2 + o, r.y + (r.h - 8) / 2 + o, label, t.ink, 1, false);
+        self.font.draw_as(self.p, r.x + (r.w - w) / 2 + o, r.y + (r.h - 8) / 2 + o, label, t.ink, Role::Body);
         self.clicked(r)
     }
     /// A key such as E or WASD as a small cap; returns its width.
     pub fn key_cap(&mut self, x: i32, y: i32, key: &str) -> i32 {
         let t = *self.theme;
-        let w = self.font.measure(key, 1) + 8;
+        let w = self.font.measure_as(key, Role::Body) + 8;
         let r = Rect::new(x, y, w, 11);
         round_fill(self.p, r, 2, t.frame);
         round_fill(self.p, Rect::new(x + 1, y + 1, w - 2, 8), 1, t.paper);
         self.p.fill(Rect::new(x + 2, y + 1, w - 4, 1), t.frame_light);
-        self.font.draw(self.p, x + 4, y + 1, key, t.ink, 1, false);
+        self.font.draw_as(self.p, x + 4, y + 1, key, t.ink, Role::Body);
         w
     }
     /// A cap and its word; returns the width used.
     pub fn key_hint(&mut self, x: i32, y: i32, key: &str, what: &str) -> i32 {
         let t = *self.theme;
         let w = self.key_cap(x, y, key);
-        let end = self.font.draw(self.p, x + w + 4, y + 1, what, t.faint, 1, false);
+        let end = self.font.draw_as(self.p, x + w + 4, y + 1, what, t.faint, Role::Body);
         end - x
     }
     /// A row of small rounded chips (chat threads); a dot on those with unread.
@@ -1018,7 +1085,7 @@ impl Ui<'_, '_> {
         let mut x = r.x;
         for (i, l) in labels.iter().enumerate() {
             let dot = unread.get(i).copied().unwrap_or(false);
-            let w = self.font.measure(l, 1) + 12 + if dot { 6 } else { 0 };
+            let w = self.font.measure_as(l, Role::Body) + 12 + if dot { 6 } else { 0 };
             let c = Rect::new(x, r.y, w, r.h);
             if c.x + c.w > r.x + r.w {
                 break;
@@ -1037,7 +1104,7 @@ impl Ui<'_, '_> {
                 round_fill(self.p, Rect::new(tx, c.y + c.h / 2 - 1, 3, 3), 1, if on { t.on_accent } else { t.accent });
                 tx += 6;
             }
-            self.font.draw(self.p, tx, c.y + (c.h - 8) / 2, l, fg, 1, false);
+            self.font.draw_as(self.p, tx, c.y + (c.h - 8) / 2, l, fg, Role::Body);
             x += w + 3;
         }
         *sel != old
@@ -1045,15 +1112,15 @@ impl Ui<'_, '_> {
     /// A hint card: an accent stripe on the left and a wrapped body; returns the height used.
     pub fn card(&mut self, r: Rect, title: &str, body: &str) -> i32 {
         let t = *self.theme;
-        let lines = self.font.wrap(body, (r.w - 14).max(8), 1);
+        let lines = self.font.wrap_as(body, (r.w - 14).max(8), Role::Body);
         let h = 8 + self.font.line + lines.len() as i32 * self.font.line;
         let c = Rect::new(r.x, r.y, r.w, h);
         round_fill(self.p, c, t.corner, t.paper_dark);
         round_fill_sides(self.p, Rect::new(c.x, c.y, 4, c.h), t.corner, t.accent, true, true);
         self.p.fill(Rect::new(c.x + 3, c.y, 1, c.h), t.paper_dark);
-        self.font.draw(self.p, c.x + 9, c.y + 4, title, t.ink, 1, true);
+        self.font.draw_as(self.p, c.x + 9, c.y + 4, title, t.ink, Role::Heading);
         for (i, l) in lines.iter().enumerate() {
-            self.font.draw(self.p, c.x + 9, c.y + 4 + (i as i32 + 1) * self.font.line, l, t.ink, 1, false);
+            self.font.draw_as(self.p, c.x + 9, c.y + 4 + (i as i32 + 1) * self.font.line, l, t.ink, Role::Body);
         }
         h
     }
@@ -1073,8 +1140,8 @@ pub fn draw_tips(p: &mut Painter, t: &Theme, f: &Font, tips: &[(i32, i32, String
     let b = p.bounds();
     let k = t.corner.min(3);
     for (x, y, s) in tips {
-        let lines = f.wrap(s, 200, 1);
-        let w = lines.iter().map(|l| f.measure(l, 1)).max().unwrap_or(0) + 10;
+        let lines = f.wrap_as(s, 200, Role::Body);
+        let w = lines.iter().map(|l| f.measure_as(l, Role::Body)).max().unwrap_or(0) + 10;
         let h = lines.len() as i32 * f.line + 7;
         let bx = (x + 12).min(b.w - w - 2);
         let by = (y + 14).min(b.h - h - 2);
@@ -1084,7 +1151,7 @@ pub fn draw_tips(p: &mut Painter, t: &Theme, f: &Font, tips: &[(i32, i32, String
         round_fill(p, r.inset(1), (k - 1).max(0), t.paper);
         p.fill(Rect::new(r.x + 1, r.y + 1 + k, 2, (r.h - 2 - 2 * k).max(0)), t.accent);
         for (i, l) in lines.iter().enumerate() {
-            f.draw(p, r.x + 6, r.y + 4 + i as i32 * f.line, l, t.ink, 1, false);
+            f.draw_as(p, r.x + 6, r.y + 4 + i as i32 * f.line, l, t.ink, Role::Body);
         }
     }
 }
@@ -1098,6 +1165,64 @@ pub fn dim(p: &mut Painter, t: &Theme) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The position of a role in `Role::ALL`, by an exhaustive match: a role added to the enum
+    /// fails to compile here until it is also listed in `ALL` and given its own definition.
+    fn slot(r: Role) -> usize {
+        match r {
+            Role::Title => 0,
+            Role::Heading => 1,
+            Role::Body => 2,
+        }
+    }
+
+    #[test]
+    fn every_role_has_one_definition() {
+        assert_eq!(Role::ALL.len(), 3);
+        for (i, r) in Role::ALL.iter().enumerate() {
+            assert_eq!(slot(*r), i, "{r:?} is listed out of order or twice");
+        }
+        let names: Vec<&str> = Role::ALL.iter().map(|r| r.spec().name).collect();
+        let mut unique = names.clone();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(unique.len(), names.len(), "two roles share a name: {names:?}");
+        for r in Role::ALL {
+            let s = r.spec();
+            assert!(s.scale >= 1 && s.scale <= 3, "{}: scale {}", s.name, s.scale);
+            assert!(s.line >= 8 * s.scale, "{}: a line of {} is shorter than its glyphs", s.name, s.line);
+            assert!(s.tracking >= 0, "{}: negative letter spacing", s.name);
+        }
+        // The body role is the font's line height, and the heading is the body set bold.
+        assert_eq!(Font::proportional().line, Role::Body.spec().line);
+        assert_eq!(Role::text(true), Role::Heading);
+        assert_eq!(Role::text(false), Role::Body);
+        let body = Role::Body.spec();
+        let heading = Role::Heading.spec();
+        assert_eq!((body.scale, body.tracking), (heading.scale, heading.tracking));
+    }
+
+    #[test]
+    fn the_roles_draw_the_pixels_the_scale_calls_drew() {
+        let f = Font::proportional();
+        let s = "Hello, Zażółć (1-2)";
+        let draw = |role: Option<Role>, scale: i32, bold: bool| {
+            let mut b = Buffer::new(400, 40);
+            let mut p = Painter::new(&mut b);
+            let end = match role {
+                Some(r) => f.draw_as(&mut p, 4, 12, s, 1, r),
+                None => f.draw(&mut p, 4, 12, s, 1, scale, bold),
+            };
+            (b.px, end)
+        };
+        assert_eq!(draw(Some(Role::Body), 0, false), draw(None, 1, false));
+        assert_eq!(draw(Some(Role::Heading), 0, false), draw(None, 1, true));
+        assert_eq!(f.measure_as("Hello", Role::Body), f.measure("Hello", 1));
+        assert_eq!(f.measure_as("Hello", Role::Heading), f.measure("Hello", 1) + 5);
+        // The title is the body's glyphs at twice the size, with the title's own line.
+        assert_eq!(f.measure_as("Hello", Role::Title), f.measure("Hello", 2));
+        assert!(Role::Title.spec().line > Role::Body.spec().line);
+    }
 
     #[test]
     fn proportional_font_is_narrower_and_wraps_by_pixels() {

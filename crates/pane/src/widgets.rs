@@ -7,7 +7,7 @@ use crate::chat::{Chat, Source, ThreadId};
 use crate::hints::Hints;
 use crate::layout::{self, Placed};
 use crate::model::{Book, Composer, Map, Focus, Portrait, Prompt, Status};
-use crate::{icon, round_fill_sides, Font, Nav, Rect, Theme, Ui, TITLE};
+use crate::{icon, round_fill_sides, Font, Nav, Rect, Role, Theme, Ui, TITLE};
 use present::palette as pal;
 
 /// What the player chose in one frame.
@@ -75,28 +75,28 @@ pub const WINDOW_CHROME: i32 = TITLE + 10;
 
 /// Cuts a text to `w` pixels with a visible mark (two dots) when it is cut.
 pub fn fit(font: &Font, s: &str, w: i32) -> String {
-    if font.measure(s, 1) <= w {
+    if font.measure_as(s, Role::Body) <= w {
         return s.to_string();
     }
     let mut out: String = s.to_string();
     while out.pop().is_some() {
         let t = format!("{}..", out.trim_end());
-        if font.measure(&t, 1) <= w {
+        if font.measure_as(&t, Role::Body) <= w {
             return t;
         }
     }
-    if font.measure("..", 1) <= w { "..".to_string() } else { String::new() }
+    if font.measure_as("..", Role::Body) <= w { "..".to_string() } else { String::new() }
 }
 
 /// The width of text drawn bold: each glyph twice, a pixel apart.
 fn bold_w(font: &Font, s: &str) -> i32 {
-    font.measure(s, 1) + s.chars().count() as i32
+    font.measure_as(s, Role::Heading)
 }
 
 /// Greedy wrap at spaces; the first line may be `w1` wide, the others `w2`. A word wider
 /// than a line is cut. No line is wider than its limit unless one glyph is.
 pub fn wrap2(font: &Font, text: &str, w1: i32, w2: i32) -> Vec<String> {
-    let space = font.advance(' ', 1);
+    let space = font.advance_as(' ', Role::Body);
     let mut lines: Vec<String> = Vec::new();
     let mut cur = String::new();
     let mut cw = 0;
@@ -104,7 +104,7 @@ pub fn wrap2(font: &Font, text: &str, w1: i32, w2: i32) -> Vec<String> {
     for word in text.split_whitespace() {
         let mut word = word.to_string();
         loop {
-            let ww = font.measure(&word, 1);
+            let ww = font.measure_as(&word, Role::Body);
             let sep = if cw > 0 { space } else { 0 };
             if cw + sep + ww <= lim {
                 if cw > 0 {
@@ -128,7 +128,7 @@ pub fn wrap2(font: &Font, text: &str, w1: i32, w2: i32) -> Vec<String> {
             }
             let (mut head, mut rest, mut hw, mut cutting) = (String::new(), String::new(), 0, true);
             for ch in word.chars() {
-                let a = font.advance(ch, 1);
+                let a = font.advance_as(ch, Role::Body);
                 if cutting && (hw + a <= lim || head.is_empty()) {
                     head.push(ch);
                     hw += a;
@@ -205,7 +205,7 @@ fn float_card(ui: &mut Ui, b: Rect, edge: u8) {
 }
 
 fn key_cap_w(font: &Font, key: char) -> i32 {
-    font.measure(&key.to_string(), 1) + 8
+    font.measure_as(&key.to_string(), Role::Body) + 8
 }
 
 // ---------------------------------------------------------------- status
@@ -224,8 +224,8 @@ const BAR_MIN: i32 = 24;
 /// its full width (`status_bar_width` shrinks it, so line two needs less at a narrow side).
 pub fn status_widths(font: &Font, m: &Status) -> (i32, i32) {
     let (d, tm, c) = status_parts(m);
-    let l1 = 6 + bold_w(font, &m.place) + 14 + font.measure(&d, 1) + 14 + font.measure(&tm, 1) + 6;
-    let l2 = 6 + font.measure("health", 1) + 8 + BAR_W + 6 + font.measure(&m.health_word, 1) + 14 + font.measure(&c, 1) + 6;
+    let l1 = 6 + bold_w(font, &m.place) + 14 + font.measure_as(&d, Role::Body) + 14 + font.measure_as(&tm, Role::Body) + 6;
+    let l2 = 6 + font.measure_as("health", Role::Body) + 8 + BAR_W + 6 + font.measure_as(&m.health_word, Role::Body) + 14 + font.measure_as(&c, Role::Body) + 6;
     (l1, l2)
 }
 
@@ -243,10 +243,10 @@ pub fn status(ui: &mut Ui, r: Rect, m: &Status) -> Choice {
         let font = ui.font;
         ui.p.fill(r, t.frame);
         let (d, tm, c) = status_parts(m);
-        let tail = 14 + font.measure(&d, 1) + 14 + font.measure(&tm, 1) + 6;
+        let tail = 14 + font.measure_as(&d, Role::Body) + 14 + font.measure_as(&tm, Role::Body) + 6;
         let room = r.w - 6 - tail - m.place.chars().count() as i32;
         let place = fit(font, &m.place, room.max(0));
-        let x = font.draw(ui.p, r.x + 6, r.y + 3, &place, t.paper, 1, true) + 14;
+        let x = font.draw_as(ui.p, r.x + 6, r.y + 3, &place, t.paper, Role::Heading) + 14;
         let x = ui.label(x, r.y + 3, &d, t.paper) + 14;
         ui.label(x, r.y + 3, &tm, t.paper);
         let y = r.y + 13;
@@ -256,7 +256,7 @@ pub fn status(ui: &mut Ui, r: Rect, m: &Status) -> Choice {
         ui.p.fill(bar.inset(1), t.frame);
         let w = (bar.w - 2) * m.health.min(100) as i32 / 100;
         ui.p.fill(Rect::new(bar.x + 1, bar.y + 1, w, 6), pal::CLOTH + 3);
-        let cw = font.measure(&c, 1);
+        let cw = font.measure_as(&c, Role::Body);
         let cx = r.x + r.w - 6 - cw;
         ui.label(cx, y, &c, t.paper);
         let wx = bar.x + bar.w + 6;
@@ -276,7 +276,7 @@ pub fn offer_rows(font: &Font, offers: &[(char, String)], w: i32) -> Vec<(usize,
     for (i, (k, label)) in offers.iter().enumerate() {
         let cap = key_cap_w(font, *k);
         let label = fit(font, label, (w - cap - 3).max(0));
-        let iw = cap + 3 + font.measure(&label, 1);
+        let iw = cap + 3 + font.measure_as(&label, Role::Body);
         if x > 0 && x + iw > w {
             row += 1;
             x = 0;
@@ -305,7 +305,7 @@ fn portrait(ui: &mut Ui, face: Rect, p: &Portrait, outer: Rect) {
 /// shortened (with a mark) only if two lines are not enough.
 pub fn title_lines(font: &Font, title: &str, w: i32) -> Vec<String> {
     let w = w.max(1);
-    let space = font.advance(' ', 1) + 1;
+    let space = font.advance_as(' ', Role::Body) + 1;
     let mut lines: Vec<String> = vec![String::new()];
     for word in title.split_whitespace() {
         let cur = lines.last().unwrap();
@@ -357,7 +357,7 @@ pub fn focus(ui: &mut Ui, r: Rect, m: &Focus, focused: bool) -> Choice {
         let tw = (r.x + r.w - tx - 4).max(8);
         let mut y = r.y + 5;
         for l in title_lines(font, &m.title, tw) {
-            font.draw(ui.p, tx, y, &l, t.ink, 1, true);
+            font.draw_as(ui.p, tx, y, &l, t.ink, Role::Heading);
             y += line;
         }
         y += 1;
@@ -444,7 +444,7 @@ fn map_page(ui: &mut Ui, a: Rect, m: &Map, cursor: Option<usize>) -> Option<usiz
             ui.p.fill(Rect::new(r.x, r.y, r.w, 1), t.accent);
         }
         let initial: String = p.name.trim_start_matches("The ").chars().take(1).collect();
-        if r.w >= ui.font.measure(&initial, 1) + 3 && r.h >= ui.font.line + 1 && !initial.is_empty() {
+        if r.w >= ui.font.measure_as(&initial, Role::Body) + 3 && r.h >= ui.font.line + 1 && !initial.is_empty() {
             ui.label(r.x + 2, r.y + 1, &initial, t.paper);
         }
         if ui.clicked(Rect::new(r.x - 1, r.y - 1, r.w + 2, r.h + 2)) {
@@ -572,7 +572,7 @@ fn page(ui: &mut Ui, a: Rect, list: &[Item], cursor: Option<usize>) -> Option<us
         }
         let mut ly = y + 1;
         for l in h {
-            font.draw(ui.p, x0, ly, l, ink, 1, true);
+            font.draw_as(ui.p, x0, ly, l, ink, Role::Heading);
             ly += line;
         }
         for l in b {
@@ -609,7 +609,7 @@ const PLAIN_GAP: i32 = 1;
 /// The least width of a plain tab (no icon): its label and a little room each side. The same
 /// in every state, so the row never shifts when another tab opens.
 fn plain_tab_w(font: &Font, label: &str) -> i32 {
-    font.measure(label, 1) + PLAIN_PAD
+    font.measure_as(label, Role::Body) + PLAIN_PAD
 }
 
 /// The widths of plain tabs in `w` pixels: each its least, and what is left over shared out
@@ -630,7 +630,7 @@ fn plain_tab_widths(font: &Font, labels: &[&str], w: i32) -> Vec<i32> {
 /// whole). Only when even those do not fit, the short labels with icons, which `Ui::tabs` then
 /// collapses to icons (the old behaviour, below the book's smallest width).
 pub fn book_tab_plan(font: &Font, w: i32) -> ([&'static str; 7], bool) {
-    let icons = |l: &[&str; 7]| l.iter().map(|s| font.measure(s, 1) + ICON_PAD + 2).sum::<i32>() - 2;
+    let icons = |l: &[&str; 7]| l.iter().map(|s| font.measure_as(s, Role::Body) + ICON_PAD + 2).sum::<i32>() - 2;
     let plain = |l: &[&str; 7]| l.iter().map(|s| plain_tab_w(font, s) + PLAIN_GAP).sum::<i32>() - PLAIN_GAP;
     if icons(&BOOK_TABS) <= w {
         (BOOK_TABS, true)
@@ -675,7 +675,7 @@ fn tab_rects(font: &Font, r: Rect, labels: &[&str], sel: usize, icons: bool) -> 
             .collect();
     }
     let sel = sel.min(labels.len() - 1);
-    let full: Vec<i32> = labels.iter().map(|l| font.measure(l, 1) + ICON_PAD).collect();
+    let full: Vec<i32> = labels.iter().map(|l| font.measure_as(l, Role::Body) + ICON_PAD).collect();
     let total: i32 = full.iter().map(|w| w + 2).sum::<i32>() - 2;
     let widths: Vec<i32> = if total <= r.w { full } else { full.iter().enumerate().map(|(i, w)| if i == sel { *w } else { 16 }).collect() };
     let span: i32 = widths.iter().map(|w| w + 2).sum::<i32>() - 2;
@@ -738,8 +738,8 @@ fn plain_tabs(ui: &mut Ui, r: Rect, labels: &[&str], sel: &mut usize) -> bool {
             ui.p.fill(Rect::new(tr.x + 2, tr.y + 3, tr.w - 4, 1), t.frame_light);
         }
         let ty = body.y + (body.h - 8) / 2 + 1;
-        let lw = ui.font.measure(l, 1);
-        ui.font.draw(ui.p, tr.x + (tr.w - lw) / 2, ty, l, t.ink, 1, false);
+        let lw = ui.font.measure_as(l, Role::Body);
+        ui.font.draw_as(ui.p, tr.x + (tr.w - lw) / 2, ty, l, t.ink, Role::Body);
     }
     *sel != old
 }
@@ -823,7 +823,7 @@ pub fn threads_pulsing(ui: &mut Ui, r: Rect, chat: &Chat, focused: bool, pulses:
         }
         let labels: Vec<String> = list.iter().map(|th| fit(font, &th.title, 60)).collect();
         let unread: Vec<bool> = list.iter().enumerate().map(|(i, th)| th.unread > 0 && i != sel).collect();
-        let widths: Vec<i32> = labels.iter().zip(&unread).map(|(l, d)| font.measure(l, 1) + 12 + if *d { 6 } else { 0 } + 3).collect();
+        let widths: Vec<i32> = labels.iter().zip(&unread).map(|(l, d)| font.measure_as(l, Role::Body) + 12 + if *d { 6 } else { 0 } + 3).collect();
         let tr = Rect::new(r.x + 2, r.y + 1, (r.w - 4).max(0), (r.h - 1).max(0));
         let all: i32 = widths.iter().sum();
         let mut start = 0;
@@ -955,7 +955,7 @@ fn ent(font: &Font, l: &crate::chat::Line, inner_w: i32) -> Ent {
     let said = matches!(l.source, Source::Said | Source::Told | Source::Overheard | Source::Called) && !l.speaker.is_empty();
     let who = short_speaker(&l.speaker);
     let prefix = if said { format!("{}:", fit(font, &who, tw / 2 - who.chars().count() as i32)) } else { String::new() };
-    let pw = if said { bold_w(font, &prefix) + font.advance(' ', 1) } else { 0 };
+    let pw = if said { bold_w(font, &prefix) + font.advance_as(' ', Role::Body) } else { 0 };
     let mut ls = wrap2(font, &l.text, tw - pw, tw);
     if ls.is_empty() {
         ls.push(String::new());
@@ -1082,10 +1082,10 @@ pub fn lines(ui: &mut Ui, r: Rect, chat: &Chat, focused: bool, scroll: &mut i32)
             for (k, l) in e.ls.iter().enumerate() {
                 let ly = y + k as i32 * line + 1;
                 if k == 0 && e.pw > 0 {
-                    font.draw(ui.p, x0, ly, &e.prefix, ink, 1, true);
-                    font.draw(ui.p, x0 + e.pw, ly, l, ink, 1, bold);
+                    font.draw_as(ui.p, x0, ly, &e.prefix, ink, Role::Heading);
+                    font.draw_as(ui.p, x0 + e.pw, ly, l, ink, Role::text(bold));
                 } else {
-                    font.draw(ui.p, x0, ly, l, ink, 1, bold);
+                    font.draw_as(ui.p, x0, ly, l, ink, Role::text(bold));
                 }
             }
             y += hs[i];
@@ -1184,7 +1184,7 @@ pub fn composer(ui: &mut Ui, r: Rect, m: &Composer, focused: bool) -> Choice {
                     }
                     ui.p.fill(b, t.frame);
                     ui.p.fill(b.inset(1), if on { t.accent } else if ui.hovered(b) { t.frame_light } else { t.paper_dark });
-                    font.draw(ui.p, b.x + 6, b.y + 3, label, if on { t.on_accent } else { t.ink }, 1, on);
+                    font.draw_as(ui.p, b.x + 6, b.y + 3, label, if on { t.on_accent } else { t.ink }, Role::text(on));
                     x += w + 3;
                 }
             }
@@ -1217,7 +1217,7 @@ pub fn prompt(ui: &mut Ui, r: Rect, m: &Prompt) -> Choice {
                 (*k, cap, fit(font, d, (max_label - cap).max(0)))
             })
             .collect();
-        let pw = rows.iter().map(|(_, cap, d)| cap + 4 + font.measure(d, 1)).max().unwrap_or(0) + 12;
+        let pw = rows.iter().map(|(_, cap, d)| cap + 4 + font.measure_as(d, Role::Body)).max().unwrap_or(0) + 12;
         let ph = rows.len() as i32 * 13 + 7;
         let (kx, ky) = (m.at.0 - r.x, m.at.1 - r.y);
         let mut px = if r.w - kx > kx { r.x + kx + 10 } else { r.x + kx - 10 - pw };
@@ -1264,9 +1264,9 @@ fn key_rows(font: &Font, items: &[(&str, &str)], w: i32) -> Vec<Vec<(i32, usize,
     let mut rows: Vec<Vec<(i32, usize, String)>> = vec![Vec::new()];
     let mut x = 4;
     for (i, (k, d)) in items.iter().enumerate() {
-        let cap = font.measure(k, 1) + 8;
+        let cap = font.measure_as(k, Role::Body) + 8;
         let d = fit(font, d, (w - 8 - cap - 4).max(0));
-        let iw = cap + 4 + font.measure(&d, 1);
+        let iw = cap + 4 + font.measure_as(&d, Role::Body);
         if x + iw > w - 4 && x > 4 {
             rows.push(Vec::new());
             x = 4;
@@ -1285,7 +1285,7 @@ type KeyRows = Vec<Vec<(i32, usize, String)>>;
 
 fn key_layout(font: &Font, pairs: &[(&str, &str)], w: i32, max_rows: usize) -> (KeyRows, usize, bool) {
     let n = pairs.len();
-    let mark = font.measure("..", 1);
+    let mark = font.measure_as("..", Role::Body);
     for k in (0..=n).rev() {
         let rows = key_rows(font, &pairs[..k], w);
         if rows.len() > max_rows {
@@ -1297,7 +1297,7 @@ fn key_layout(font: &Font, pairs: &[(&str, &str)], w: i32, max_rows: usize) -> (
         let end = rows
             .last()
             .and_then(|row| row.last())
-            .map(|(x, i, d)| x + font.measure(pairs[*i].0, 1) + 8 + 4 + font.measure(d, 1) + 6)
+            .map(|(x, i, d)| x + font.measure_as(pairs[*i].0, Role::Body) + 8 + 4 + font.measure_as(d, Role::Body) + 6)
             .unwrap_or(4);
         if end + mark <= w - 4 {
             return (rows, k, true);
