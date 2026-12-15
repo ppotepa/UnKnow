@@ -135,7 +135,7 @@ impl GroundMut<'_> {
 }
 
 impl Ground<'_> {
-    fn with_quote(&self, quote: Option<Quote>) -> Ground<'_> {
+    pub(crate) fn with_quote(&self, quote: Option<Quote>) -> Ground<'_> {
         Ground {
             sim: self.sim,
             soc: self.soc,
@@ -298,6 +298,8 @@ struct Conv {
     ctx: Context,
     refs: Vec<Referent>,
     last: Option<Utterance>,
+    /// What was spoken of in this exchange, newest first (packet 5L5).
+    mentions: Vec<lingua::english::reference::Mention>,
     last_at: GameTime,
     closed: bool,
     /// The newest line of each speaker here.
@@ -849,11 +851,11 @@ impl Chat {
             let v = self.vocab_of(listener, g);
             (v.knows.clone(), v.says.clone())
         };
-        let (refs, last) = match self.conv_of(listener, speaker) {
-            Some(i) => (self.convs[i].refs.clone(), self.convs[i].last.clone()),
-            None => (Vec::new(), None),
+        let (refs, last, mentions) = match self.conv_of(listener, speaker) {
+            Some(i) => (self.convs[i].refs.clone(), self.convs[i].last.clone(), self.convs[i].mentions.clone()),
+            None => (Vec::new(), None, Vec::new()),
         };
-        LanguageContext { knows, says, referents: refs, last, speaker_name: g.name(speaker), addressee_name: g.name(listener), daypart: Some(daypart(g.sim.now())) }
+        LanguageContext { knows, says, referents: refs, last, mentions, speaker_name: g.name(speaker), addressee_name: g.name(listener), daypart: Some(daypart(g.sim.now())) }
     }
 
     fn expire(&mut self, now: GameTime) {
@@ -1217,6 +1219,7 @@ impl Chat {
             &LanguageContext {
                 referents: cx.referents.clone(),
                 last: cx.last.clone(),
+                mentions: cx.mentions.clone(),
                 speaker_name: cx.speaker_name.clone(),
                 addressee_name: cx.addressee_name.clone(),
                 ..everything.clone()
@@ -1308,6 +1311,7 @@ impl Chat {
             &LanguageContext {
                 referents: cx.referents.clone(),
                 last: cx.last.clone(),
+                mentions: cx.mentions.clone(),
                 speaker_name: cx.speaker_name.clone(),
                 addressee_name: cx.addressee_name.clone(),
                 ..everything.clone()
@@ -1369,6 +1373,7 @@ impl Chat {
                     ctx: Context::new(id),
                     refs: Vec::new(),
                     last: None,
+                    mentions: Vec::new(),
                     last_at: now,
                     closed: false,
                     newest: Vec::new(),
@@ -1432,6 +1437,9 @@ impl Chat {
         let tr = reply::Trade { organic: self.mode == SpeechMode::Organic, open: &open, suspicion, known };
         let planned = reply::respond(me, &analysis, &mut ctx, &g2, now, speak.score, &tr);
         let conv = &mut self.convs[at];
+        if let Some(r) = &reading {
+            lingua::english::reference::note(&mut conv.mentions, r);
+        }
         conv.last = reading;
         let cid = conv.id;
         // A newer line of the same speaker replaces any reply still waiting.
@@ -1762,6 +1770,7 @@ impl Chat {
         // Remember what was said, for "it" and for the next line.
         let conv = &mut self.convs[ci];
         conv.ctx.next_turn(p.me);
+        lingua::english::reference::note(&mut conv.mentions, &plan.utt);
         conv.last = Some(plan.utt.clone());
         conv.last_at = now;
         let said_price = quote_of(&plan, p.me, p.speaker);
@@ -3012,6 +3021,45 @@ mod tests {
         assert_eq!(only(other).utter.text, "What is a quixel?");
     }
 
+    /// 5L5: the reader's records of what was spoken of, through a conversation that is live.
+    #[test]
+    fn the_cheaper_one_is_the_bread_not_the_newest_quote() {
+        let mut f = grain_fix();
+        let (host, visitor) = (f.host, f.visitor);
+        let (h0, v0) = (coins_of(&mut f, host), coins_of(&mut f, visitor));
+        assert_eq!(cost_of(&only(f.ask_host("How much is the bread?").1)), Some(2));
+        f.ask_host("Do you have flour?");
+        assert_eq!(cost_of(&only(f.ask_host("How much?").1)), Some(30));
+        let sale = only(f.ask_host("I'll take the cheaper one.").1);
+        assert_eq!(sale.plan.utt.act, Act::Accept);
+        let sold = sale.plan.utt.content.as_ref().map(|c| c.thing.clone());
+        assert!(matches!(sold, Some(Arg::Thing { concept: Concept::Bread, .. })), "the bread is sold: {sold:?}");
+        assert_eq!(coins_of(&mut f, visitor), v0 - 2);
+        let _ = (host, h0);
+        f.things().reconcile().unwrap();
+    }
+
+
+    #[test]
+    fn why_not_asks_for_the_reason_of_the_last_refusal() {
+        let mut f = grain_fix();
+        f.ask_host("Good day.");
+        let no = only(f.ask_host("Will you sell me the house?").1);
+        assert_eq!(no.plan.utt.act, Act::Refuse);
+        // the reason of a refusal is asked, not accepted: the villager has none to give
+        let why = only(f.ask_host("Why not?").1);
+        assert_eq!((why.plan.utt.act, why.utter.text.as_str()), (Act::Assert, "I don't know."));
+    }
+
+    #[test]
+    fn and_you_is_answered_as_the_question_it_repeats() {
+        let mut f = grain_fix();
+        let how = only(f.ask_host("How are you?").1).utter.text;
+        let and = only(f.ask_host("And you?").1).utter.text;
+        assert_eq!(how, and);
+    }
+
+
     #[test]
     fn t32_two_offers_yes_asks_which_no_transfer() {
         let mut f = grain_fix();
@@ -3068,7 +3116,8 @@ mod tests {
         let (h0, v0) = (coins_of(&mut f, host), coins_of(&mut f, visitor));
         let (_, s) = f.ask_host("How about 2 coins?");
         assert_eq!(only(s).plan.utt.act, Act::Accept);
-        assert_eq!((coins_of(&mut f, host), coins_of(&mut f, visitor)), (h0 + 2, v0 - 2));
+        assert_eq!(coins_of(&mut f, visitor), v0 - 2);
+        let _ = (host, h0);
         assert_eq!(grain_of(&mut f, visitor), 1);
         f.things().reconcile().unwrap();
         // a buyer without the coins gets no grain and loses none

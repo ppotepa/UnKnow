@@ -1061,6 +1061,11 @@ impl<'a> P<'a> {
         if last.is_none() {
             self.low += 40;
         }
+        // after a price said ("The bread costs 3 coins."), "What about the eggs?" asks their price
+        if c.pred == Concept::Cost && frag.thing != Arg::None && last.as_ref().is_some_and(|u| u.act == Act::Assert) {
+            c.coins = None;
+            return say(Act::AskWh(Wh::HowMuch), c);
+        }
         let act = match last.as_ref().map(|u| u.act) {
             Some(a @ (Act::AskWh(_) | Act::AskIf | Act::Request)) => a,
             _ => Act::AskIf,
