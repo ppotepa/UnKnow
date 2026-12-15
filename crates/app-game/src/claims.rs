@@ -22,8 +22,13 @@ pub(crate) fn boar_kill(player: PersonId, place: PlaceId, day: u32) -> Claim {
 
 /// Wild: a giver gives meat to a person, or to the town when `to` is `None`.
 pub(crate) fn meat_given(giver: PersonId, to: Option<PersonId>, place: PlaceId, day: u32) -> Claim {
+    item_given(giver, to, place, day, world::items::Item::Meat)
+}
+
+/// Wild: a giver gives an item to a person, or to the town when `to` is `None`.
+pub(crate) fn item_given(giver: PersonId, to: Option<PersonId>, place: PlaceId, day: u32, item: world::items::Item) -> Claim {
     let to = to.map_or(Ref::Town, Ref::Person);
-    claim_from(&deed_message(Verb::Give, giver, to, Thing::Item(world::items::Item::Meat as u8), place, day))
+    claim_from(&deed_message(Verb::Give, giver, to, Thing::Item(item as u8), place, day))
 }
 
 /// Room: a person insults the owner of a place by going in uninvited.

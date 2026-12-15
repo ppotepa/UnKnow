@@ -55,6 +55,8 @@ pub enum Offer {
     Listen,
     /// Give a cut of meat to the person.
     Give,
+    /// Give the loaf of bread the player carries to the person.
+    GiveBread,
     /// Give all the meat the player carries to the town's common store.
     Stores,
     Read,
@@ -72,6 +74,7 @@ impl Offer {
             Offer::Trade => "Trade",
             Offer::Listen => "Listen to the conversation",
             Offer::Give => "Give a cut of meat",
+            Offer::GiveBread => "Give a loaf of bread",
             Offer::Stores => "Give your meat to the stores",
             Offer::Read => "Read",
             Offer::Strike => "Strike",
@@ -184,6 +187,9 @@ pub struct Game {
     pub(crate) focus: crate::focus::Focus,
     /// The teaching mode's cards and the last frame's snapshot. In no hash; no rule reads it.
     pub(crate) teach: crate::hints::Teach,
+    /// The player's own firsts, in words, for the journal: the first purchase and the first
+    /// gift. Not hashed and no rule reads it.
+    pub(crate) diary: Vec<String>,
     /// The free line of the chat: its text, whether it exists and what the town heard. In no hash.
     pub(crate) say: crate::side::say::State,
     /// The research panel (`--research`): None in player mode. Reads state only; in no hash.
@@ -306,6 +312,7 @@ impl Game {
             side: crate::side::ChatState::default(),
             focus: crate::focus::Focus::default(),
             teach: crate::hints::Teach::default(),
+            diary: Vec::new(),
             say: crate::side::say::State::default(),
             research: None,
             hand: crate::side::Hand::default(),
@@ -462,6 +469,12 @@ impl Game {
         };
         if meat {
             self.meat_offers(target, &mut list);
+        }
+        if let Target::Person(p) = target {
+            let loaf = Operation::Give(Lot::Count(Item::Bread, 1), p);
+            if self.soc.goods[self.player.index()].count(Item::Bread) > 0 && self.allowed(&loaf, &[self.stand_of(p)]).is_ok() {
+                list.push(Offer::GiveBread);
+            }
         }
         if self.group_conversation_here().is_some() {
             list.push(Offer::Listen);
@@ -718,6 +731,9 @@ impl Game {
                     (Target::Person(who), Offer::Give) => {
                         self.give_meat(who);
                     }
+                    (Target::Person(who), Offer::GiveBread) => {
+                        self.give_bread(who);
+                    }
                     (Target::Store(id), Offer::Stores) => {
                         self.store_meat(id);
                     }
@@ -923,7 +939,7 @@ impl Game {
     }
 
     /// The limit on drawn bubbles cannot hide an audible name from memory.
-    fn say_line(&mut self, who: PersonId, text: String, named: Option<PersonId>) {
+    pub(crate) fn say_line(&mut self, who: PersonId, text: String, named: Option<PersonId>) {
         if self.legacy_voice_off() || !self.hears(who) { return; }
         if let Some(person) = named {
             self.hear_name(person, crate::known::How::Overheard, false);

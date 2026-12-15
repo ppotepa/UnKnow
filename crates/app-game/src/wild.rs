@@ -20,6 +20,8 @@ const STORES_PER_MEAT: u16 = 5;
 const TOAST_FRAMES: u64 = 240;
 /// How far, in steps, a person may see the player carry the kill.
 const SEEN_FROM: u32 = 10;
+/// The hunger (of 100) from which a person counts as hungry; the same as the town's own line.
+const HUNGRY: u8 = 60;
 
 /// A beast in the wild.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -252,6 +254,35 @@ impl Game {
         self.journal.close(event);
         let name = self.names().short(who);
         self.say_toast(format!("You give {name} a cut of meat. Their household will remember it."));
+        true
+    }
+
+    /// The player gives a loaf of bread to a person; their household warms to the player. The
+    /// person thanks them in a line, as the hungry do. The first gift is written in the journal.
+    pub fn give_bread(&mut self, who: PersonId) -> bool {
+        let taker = [self.stand_of(who)];
+        if !self.permitted(&Operation::Give(Lot::Count(Item::Bread, 1), who), &taker) {
+            return false;
+        }
+        let (done, ids) = self.alone_ids(self.player, &[Op::Give { from: self.player, to: who, item: Item::Bread, n: 1 }]);
+        if done[0].note != overmind::Note::Done {
+            return false;
+        }
+        let gift = claims::item_given(self.player, Some(who), self.place_here(), self.sim.now().day() as u32, Item::Bread);
+        let event = self.jot_deed_claim(Some(&gift), "bread:1", ids[0]);
+        self.journal.open(event);
+        for m in self.household(who) {
+            self.alone(m, &thanks_claim(m, self.player, &gift, m == who));
+        }
+        self.journal.close(event);
+        let name = self.names().short(who);
+        let hungry = self.life.living().is_some_and(|l| l.hunger(who) >= HUNGRY);
+        let thanks = if hungry { "Thank you, I was hungry." } else { "Thank you, that is kind of you." };
+        self.say_line(who, thanks.to_string(), None);
+        self.say_toast(format!("You give {name} a loaf of bread."));
+        if self.diary.iter().all(|l| !l.starts_with("You gave")) {
+            self.diary.push(format!("You gave {name} a loaf."));
+        }
         true
     }
 

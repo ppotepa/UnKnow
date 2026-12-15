@@ -105,6 +105,9 @@ impl Game {
             let text = format!("A story I heard. {}", tale.words(self.sim.world()));
             entries.push(Entry { lines: ui::wrap(&text, width).into_iter().map(|l| (l, pal::INK)).collect() });
         }
+        for line in self.diary.iter().rev() {
+            entries.push(Entry { lines: ui::wrap(line, width).into_iter().map(|l| (l, pal::INK)).collect() });
+        }
         entries.extend(self.beliefs_newest().iter().map(|b| self.belief_entry(b, width)));
         entries
     }
