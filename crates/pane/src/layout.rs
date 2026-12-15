@@ -47,7 +47,7 @@ pub struct Placed {
     pub parent_tabs: Option<String>,
 }
 
-/// The default table: docs/ui-layout.md section 2.
+/// The default table: docs/gameplay.md.
 pub const DEFAULT: &str = "\
 # The world on the left, the player's side on the right.
 root  = row     world:60 side:40

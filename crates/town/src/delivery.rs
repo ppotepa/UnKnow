@@ -1,4 +1,4 @@
-//! Delivery of organic speech (docs/organic-speech-contracts.md, section 4): how much of a
+//! Delivery of organic speech (docs/overmind.md): how much of a
 //! line each listener perceives, from volume, distance, walls and doors, noise and the
 //! listener's own sensitivity. Fixed point throughout; word loss is drawn per word from
 //! `kernel::rng`, so the same seed loses the same words, and a lost word is a gap ("..."),

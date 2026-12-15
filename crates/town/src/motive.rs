@@ -1,4 +1,4 @@
-//! Motivated speech (wave O03, packet M1; docs/organic-speech-implementation.md).
+//! Motivated speech (wave O03, packet M1; docs/overmind.md).
 //!
 //! In `--speech organic` a resident speaks because it has a reason. Each minute every resident
 //! who is awake looks at what it knows and needs and builds the legal things it could say or do

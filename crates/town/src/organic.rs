@@ -1,9 +1,9 @@
-//! Contracts of organic speech (docs/organic-speech-implementation.md, packet C0).
+//! Contracts of organic speech (docs/overmind.md, packet C0).
 //!
 //! Organic speech is off by default (`--speech old`): with `Old` the town behaves and hashes
 //! exactly as before. With `Organic`, every line goes through one emission path, and each
 //! listener receives only what it perceived. The types below are the shared vocabulary of the
-//! packets that build it; their full contracts are in docs/organic-speech-contracts.md.
+//! packets that build it; their full contracts are in docs/overmind.md.
 
 use kernel::{GameTime, PersonId, PlaceId, Unit};
 use world::Pos;

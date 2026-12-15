@@ -1,5 +1,5 @@
 //! Fixtures: small reproducible towns for the organic-speech slices
-//! (docs/organic-speech-implementation.md, wave O05, packet F1).
+//! (docs/overmind.md, wave O05, packet F1).
 //!
 //! `flour` is the Missing Flour scene: six people at the inn at noon of the second day. The
 //! keeper is short of the staple the inn bakes with. Everything the residents know comes from

@@ -1306,8 +1306,8 @@ mod tests {
     #[test]
     fn organic_net_with_learning_is_deterministic_and_learns_from_observed_outcomes() {
         let cfg = || Config::with(Mode::Net, true);
-        let (h1, s1, l1) = organic(201, cfg(), 2);
-        let (h2, s2, _) = organic(201, cfg(), 2);
+        let (h1, s1, l1) = organic(201, cfg(), 4);
+        let (h2, s2, _) = organic(201, cfg(), 4);
         assert_eq!(h1, h2);
         assert_eq!(s1, s2);
         eprintln!("opened {} success {} failure {} censored {} cancelled {} duplicates {} trained {} residents learned {l1}", s1.opened, s1.success, s1.failure, s1.censored, s1.cancelled, s1.duplicates, s1.trained);
@@ -1319,11 +1319,11 @@ mod tests {
 
     #[test]
     fn organic_compare_records_predictions_and_learns_nothing() {
-        let (_, s, learned) = organic(201, Config::with(Mode::Compare, true), 2);
+        let (_, s, learned) = organic(201, Config::with(Mode::Compare, true), 4);
         assert!(s.opened > 0);
         assert_eq!((s.trained, learned), (0, 0));
         // Net with no learner records too and does not learn.
-        let (_, s, learned) = organic(201, Config::with(Mode::Net, false), 2);
+        let (_, s, learned) = organic(201, Config::with(Mode::Net, false), 4);
         assert!(s.opened > 0);
         assert_eq!((s.trained, learned), (0, 0));
     }

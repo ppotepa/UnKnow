@@ -1,0 +1,229 @@
+level	area	construction	example	read	written
+A1	function	greeting	Hello.	yes	yes
+A1	function	farewell	Goodbye.	yes	yes
+A1	function	thanks	Thank you.	yes	yes
+A1	function	apology	Sorry.	yes	yes
+A1	function	acceptance	Yes.	yes	yes
+A1	function	refusal	No.	yes	yes
+A1	function	saying one's name	My name is Anna.	yes	yes
+A1	function	asking how someone is	How are you?	no	no
+A1	verb	be with a closed adjective	The bread is good.	yes	yes
+A1	verb	be with an open adjective	I am hungry.	yes	no
+A1	verb	be with a place	The axe is at the inn.	yes	yes
+A1	verb	have	I have bread.	yes	yes
+A1	verb	present simple, third person	He eats bread.	yes	yes
+A1	verb	negation with do	I don't have bread.	yes	yes
+A1	verb	imperative request	Give me bread.	yes	yes
+A1	verb	can for ability	I can sell bread.	yes	yes
+A1	question	yes-no question with do	Do you have bread?	yes	yes
+A1	question	where	Where is the inn?	yes	yes
+A1	question	what is the name	What is your name?	yes	yes
+A1	question	who as subject	Who has the axe?	yes	yes
+A1	question	how much is the price	How much is the bread?	yes	yes
+A1	noun	plural and number word	I have two loaves.	yes	yes
+A1	noun	number in digits	I have 12 eggs.	yes	yes
+A1	noun	possessive determiner	I need your help.	yes	yes
+A1	noun	this and that	I want this bread.	yes	yes
+A1	noun	a and an	I need an axe.	yes	yes
+A1	noun	two nouns joined with and	I have bread and milk.	no	no
+A1	noun	there is	There is bread.	yes	no
+A1	noun	adjective before a noun	I have fresh bread.	yes	no
+A1	pronoun	subject pronoun	She has the key.	yes	yes
+A1	adverb	a time word	I go tomorrow.	yes	yes
+A2	verb	past simple	I went to the farm yesterday.	yes	yes
+A2	verb	past of be	The bread was good yesterday.	no	yes
+A2	verb	past simple negated	I didn't eat yesterday.	yes	yes
+A2	verb	future with will	I will bring bread tomorrow.	yes	yes
+A2	verb	future with going to	I am going to buy bread.	yes	no
+A2	verb	present continuous	I am looking for work.	yes	no
+A2	verb	want followed by to	I want to buy bread.	yes	yes
+A2	verb	need followed by to	I need to sleep.	yes	yes
+A2	verb	refusal with won't	I won't lend it.	yes	yes
+A2	verb	like and dislike	I like bread.	no	no
+A2	modal	can I as a request	Can I borrow an axe?	yes	yes
+A2	modal	could you ... please	Could you sell it to me, please?	yes	yes
+A2	modal	may I for permission	May I come in?	no	yes
+A2	modal	let's for a suggestion	Let's build a wall.	yes	yes
+A2	modal	why don't we	Why don't we eat?	yes	yes
+A2	modal	would you like as an offer	Would you like some bread?	yes	no
+A2	question	when	When do you open?	yes	yes
+A2	question	why	Why do you need it?	yes	yes
+A2	question	how many	How many eggs are there?	yes	yes
+A2	question	whose	Whose axe is this?	yes	yes
+A2	question	yes-no question with be and an adjective	Is the bread good?	no	no
+A2	noun	from a source	I buy bread from the baker.	yes	yes
+A2	noun	for a price	I pay five coins for the axe.	yes	yes
+A2	noun	countable and mass	I need some wood.	yes	yes
+A2	preposition	place: on, in, at	The key is on the table.	yes	yes
+A2	preposition	time: on day N	I will come on day three.	yes	yes
+A2	connector	because with a clause	I need wood because the roof is broken.	no	yes
+A2	connector	but	I have bread but no milk.	no	no
+A2	adverb	frequency adverb	I always eat here.	no	no
+A2	adjective	comparative	This bread is better.	yes	no
+A2	adjective	superlative	This is the best bread.	yes	no
+A2	pronoun	object pronoun	Give it to me.	yes	no
+A2	pronoun	possessive pronoun	The axe is mine.	yes	no
+A2	function	warning	Watch out for the river.	yes	yes
+A2	function	wish for the day	Have a good day.	no	no
+A2	function	saying a price offer	I will give you four coins for the bread.	no	no
+B1	tense	present perfect	I have lost my axe.	no	no
+B1	tense	present perfect with for or since	I have lived here since spring.	no	no
+B1	tense	past continuous	I was walking home.	no	no
+B1	tense	present continuous for the future	I am meeting the baker tomorrow.	yes	no
+B1	tense	used to	I used to live in the north.	no	no
+B1	conditional	zero conditional	If it rains, the road is bad.	no	no
+B1	conditional	first conditional	If it rains, I will stay here.	no	no
+B1	clause	defining relative clause	The man who sold it is away.	no	no
+B1	clause	when and while clause	I will pay when I have the coins.	no	no
+B1	clause	so that	I save coins so that I can buy a room.	no	no
+B1	clause	although	Although it is late, I will work.	no	no
+B1	clause	that-clause after think	I think the bread is ready.	yes	yes
+B1	clause	that-clause after hear	I heard that the bridge is broken.	yes	yes
+B1	clause	maybe	Maybe the bread is ready.	yes	yes
+B1	clause	not knowing if	I don't know if the bread is ready.	yes	yes
+B1	clause	reported statement with said	She said that she was tired.	yes	no
+B1	clause	indirect question with where	I don't know where he lives.	no	no
+B1	passive	present passive	Bread is made here.	no	no
+B1	passive	past passive	The wall was built last year.	no	no
+B1	modal	must for obligation	You must see the baker.	yes	no
+B1	modal	have to	I have to leave.	no	no
+B1	modal	should for advice	You should ask the smith.	yes	no
+B1	modal	might for possibility	It might rain.	no	no
+B1	modal	shall I as an offer	Shall I carry it?	no	no
+B1	modal	I can help you	I can help you.	yes	yes
+B1	modal	promise to do something	I promise to bring bread.	yes	yes
+B1	modal	promise not to do something	I promise not to tell anyone.	yes	yes
+B1	question	negative yes-no question	Don't you have bread?	yes	yes
+B1	question	polite opening before a question	Excuse me, where is the inn?	yes	yes
+B1	question	do you mean	Do you mean the bread?	yes	yes
+B1	question	which one do you mean	Which one do you mean?	yes	yes
+B1	question	which with a noun	Which road goes to the farm?	no	no
+B1	question	what time	What time does the shop open?	no	no
+B1	question	how with an adjective	How far is the river?	no	no
+B1	question	wh-question with a preposition	Who do I talk to?	no	no
+B1	question	tag question	It is cold, isn't it?	no	no
+B1	question	short answer	Yes, I do.	no	no
+B1	verb	verb plus gerund	I like living here.	no	no
+B1	verb	verb plus object plus infinitive	I want you to help me.	yes	no
+B1	verb	infinitive of purpose	I came to buy bread.	no	no
+B1	verb	phrasal verb	I will pick up the bread.	no	no
+B1	noun	any and a few	I don't have any bread.	yes	no
+B1	adjective	too and enough	It is too expensive.	no	no
+B1	adjective	as ... as	The bread is as good as yours.	no	no
+B1	time	until a time	I will stay until tomorrow.	yes	yes
+B1	function	inviting	Would you like to eat with me?	no	no
+B1	function	suggesting with how about	How about some bread?	no	no
+B1	function	polite offer with shall I	Shall I bring the bread?	yes	yes
+B1	function	warm opening	Well, I have bread.	yes	yes
+B2	conditional	second conditional	If I had more money, I would rent a room.	no	no
+B2	conditional	third conditional	If you had told me, I would have come.	no	no
+B2	conditional	mixed conditional	If I had left earlier, I would be at home now.	no	no
+B2	conditional	unless	Unless it rains, we start tomorrow.	no	no
+B2	conditional	provided that	I will pay provided that the bread is fresh.	no	no
+B2	conditional	wish with the past	I wish I had more coins.	no	no
+B2	conditional	in case	Take a rope in case the road is wet.	no	no
+B2	conditional	as if	He talks as if he knew the mayor.	no	no
+B2	tense	past perfect	I had already eaten when you came.	no	no
+B2	tense	past perfect continuous	I had been waiting for an hour.	no	no
+B2	tense	present perfect continuous	I have been walking since dawn.	no	no
+B2	tense	future continuous	I will be working here next week.	no	no
+B2	tense	future perfect	By tomorrow I will have finished the work.	no	no
+B2	modal	must be as deduction	You must be tired.	yes	no
+B2	modal	can't be as deduction	He can't be the mayor.	yes	no
+B2	modal	might be as a guess	That might be the smith.	yes	no
+B2	modal	must have as past deduction	She must have left already.	no	no
+B2	modal	should have as regret	I should have come earlier.	no	no
+B2	modal	would rather	I'd rather stay here tonight.	no	no
+B2	modal	be supposed to	You are supposed to pay first.	no	no
+B2	modal	had better	You had better hurry.	no	no
+B2	passive	passive with a by-agent	The wall was built by the smith.	no	no
+B2	passive	present perfect passive	The bridge has been closed since the storm.	no	no
+B2	passive	passive progressive	The inn is being repaired.	no	no
+B2	passive	causative have	I had the roof repaired.	no	no
+B2	report	reported question with where	He asked me where I was going.	no	no
+B2	report	reported command	She told me not to go to the forest.	no	no
+B2	report	reported speech with backshift	The baker said he would be here tomorrow.	yes	no
+B2	report	passive reporting with told	I was told that the inn serves hot meals.	no	no
+B2	question	embedded wh-question	Do you remember who sold you the axe?	no	no
+B2	question	indirect polite question	Could you tell me what time the shop opens?	no	no
+B2	question	whether or if after wonder	I wonder whether the shop is open.	no	no
+B2	question	tag question with a past passive	The bridge was built last year, wasn't it?	no	no
+B2	clause	non-defining relative clause	The smith, who lives by the river, is away.	no	no
+B2	clause	relative clause with that	This is the road that leads to the farm.	no	no
+B2	clause	relative clause with where	This is the town where I was born.	no	no
+B2	clause	so ... that	The road was so wet that we turned back.	no	no
+B2	clause	even though	Even though it is late, I will work.	no	no
+B2	clause	as soon as	I will pay as soon as I can.	no	no
+B2	noun	neither ... nor	Neither the baker nor the smith knows him.	no	no
+B2	noun	both ... and	Both the baker and the smith know him.	no	no
+B2	verb	get used to	I am getting used to the quiet.	yes	no
+B2	verb	emphatic do	I do like this place.	no	no
+B2	function	agreeing with so do I	So do I.	no	no
+B2	function	hedging with I think	I think I'm lost.	yes	no
+B2	function	linking with however	The bread is fresh. However, it is dear.	yes	no
+C1	emphasis	it-cleft	It was the baker who told me, not the smith.	no	no
+C1	emphasis	wh-cleft	What I really need is a warm bed.	no	no
+C1	emphasis	all I want is	All I want is a bed.	no	no
+C1	emphasis	the thing is	The thing is, I have no coins.	no	no
+C1	inversion	not only ... but also	Not only am I hungry, but I'm also tired.	no	no
+C1	inversion	hardly ... when	Hardly had I arrived when it began to rain.	no	no
+C1	inversion	never have I	Never have I seen such a crowd.	no	no
+C1	inversion	little did I	Little did I know that the road was closed.	no	no
+C1	inversion	under no circumstances	Under no circumstances would I sell the field.	no	no
+C1	inversion	so ... that with inversion	So hungry was I that I ate it all.	no	no
+C1	inversion	had I known	Had I known the prices, I would have brought more.	no	no
+C1	inversion	were you to	Were you to lower the price, I would buy two.	no	no
+C1	inversion	should you need	Should you need anything, just ask.	no	no
+C1	mood	subjunctive after suggest	I suggest that he leave today.	no	no
+C1	mood	if it weren't for	If it weren't for the baker, we would be hungry.	no	no
+C1	mood	would have thought	I would have thought the road was busier.	no	no
+C1	report	it is said that	It is said that the mayor is not to be trusted.	no	no
+C1	report	he is said to	The mayor is said to be away.	no	no
+C1	hedge	I was wondering if	I was wondering if you could spare some bread.	no	no
+C1	hedge	I'd be grateful if	I'd be grateful if you could keep my bag.	no	no
+C1	hedge	as far as I can tell	As far as I can tell, nobody here trusts strangers.	no	no
+C1	hedge	it would appear that	It would appear that the shop is closed.	no	no
+C1	hedge	I gather	I gather you have run this place for a while.	no	no
+C1	hedge	to be honest	To be honest, I am not quite sure.	no	no
+C1	hedge	might I ask	Might I ask what you are building?	no	no
+C1	clause	participle clause	Having spent all my coins, I walked home.	no	no
+C1	clause	absolute construction	The harvest having failed, many left.	no	no
+C1	clause	comparative correlative	The longer I wait, the hungrier I get.	no	no
+C1	clause	no matter how	No matter how hard I try, I cannot find it.	no	no
+C1	clause	much as	Much as I would like to help, I cannot.	no	no
+C1	clause	whatever	Whatever you decide, I will accept it.	no	no
+C1	noun	it extraposition	It goes without saying that I will pay you back.	no	no
+C1	noun	gerund after can't help	I can't help thinking I made a mistake.	no	no
+C1	noun	the former and the latter	The baker and the smith came; the former stayed.	no	no
+C1	register	discourse marker mind you	Mind you, the bread is cheap.	no	no
+C1	register	to be fair	To be fair, the price is low.	no	no
+C1	register	come to think of it	Come to think of it, I have a spare axe.	no	no
+C1	register	let's cut to the chase	Let's cut to the chase: what is your price?	no	no
+C1	register	phrasal-prepositional verb	I look forward to meeting you.	no	no
+C2	inversion	seldom if ever	Seldom if ever does one meet such a trader.	no	no
+C2	inversion	rarely has	Rarely has the town seen such rain.	no	no
+C2	inversion	no sooner ... than	No sooner had I sat than the rain stopped.	no	no
+C2	inversion	so much as	He did not so much as look at me.	no	no
+C2	inversion	fronted predicate	Gone are the days of cheap bread.	no	no
+C2	mood	were it to	Were it to rain, the harvest would be saved.	no	no
+C2	mood	if need be	I will walk, if need be.	no	no
+C2	mood	so be it	So be it, I will go.	no	no
+C2	mood	far be it from me	Far be it from me to tell you your trade.	no	no
+C2	mood	lest	Take care lest you fall.	no	no
+C2	mood	come what may	Come what may, I will pay you.	no	no
+C2	clause	the man to whom	The man to whom I spoke is away.	no	no
+C2	clause	whomever	Give it to whomever you trust.	no	no
+C2	clause	be it ... or	Be it bread or fish, I will take it.	no	no
+C2	clause	to the extent that	I trust him to the extent that he is paid.	no	no
+C2	clause	inasmuch as	He is honest inasmuch as it suits him.	no	no
+C2	clause	for all that	For all that, I like the place.	no	no
+C2	register	shall in a rule	The tenant shall pay on day one.	yes	no
+C2	register	hereby	I hereby give you my word.	no	no
+C2	register	needless to say	Needless to say, I will return the axe.	no	no
+C2	register	suffice it to say	Suffice it to say, I was not pleased.	no	no
+C2	register	that being said	That being said, the price is fair.	no	no
+C2	register	I dare say	I dare say the bread will be ready soon.	no	no
+C2	register	understatement	The road is not unlike a river today.	yes	no
+C2	register	irony	Oh, what a pleasant surprise, another delay.	no	no
+C2	register	idiom with a proverb	A stitch in time saves nine, they say.	no	no
+C2	register	ellipsis of a whole clause	I would, if I could.	no	no

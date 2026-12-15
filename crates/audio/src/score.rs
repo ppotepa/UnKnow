@@ -2,7 +2,7 @@
 
 use crate::synth::Instrument;
 
-/// The eight themes of the score (docs/music-implementation.md §2).
+/// The eight themes of the score (docs/music-knowledge.md).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ThemeId {
     /// T1 · outdoors by day.

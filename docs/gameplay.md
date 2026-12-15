@@ -1,6 +1,6 @@
 # Gameplay: world, graphics, interface, and where the code stands
 
-Status: 2026-12-15. The owner's brief for refining the game, condensed, with the state of implementation of each requirement. The state was read from the code and from pictures taken on 2026-12-14 and 2026-12-15; where nothing was looked at it says **not audited**. Update the state with the work.
+Status: 2026-12-15. The owner's brief for refining the game, condensed, with the state of implementation of each requirement. The state was read from the code and from pictures taken on 2026-12-14 and 2026-12-15; where nothing was looked at it said **not audited**; the audit of 2026-12-15 (section 9) replaced every one. Update the state with the work.
 
 States used: **built**, **partial**, **missing**, **differs** (built another way than the brief asks), **not audited**.
 
@@ -23,23 +23,23 @@ The brief was written against an earlier state of the prototype. Where it names 
 | # | Requirement | State | What exists |
 |---|---|---|---|
 | 2 | Resolution and style: review the whole pipeline (native sprite and tile size, scale of figures to the world, logical and physical resolution, camera scale, interface scale apart from the world, pixel snapping); compare 16, 32, 48 and 64 pixels with pictures and measurements; an identity of its own | partial | Sprites are drawn by code at any tile size; the game uses 32. A comparison at 16, 24, 32 and 48 exists in [art-study](art-study/README.md). The frame is the screen divided by a whole number, so pixels stay square. No 64-pixel variant; no performance comparison; the interface does not scale apart from the world |
-| 3 | One procedural asset engine with a hierarchy (terrain, vegetation, architecture, characters, creatures, items, lighting, particles, interface assets), shared style, seed, layers, variants, levels of detail, cache, atlases, tests per category, export and preview; an Asset Studio tool | partial | The crate `art`: ground, plants, buildings (wall, roof, door, window, fence), people, beasts, things, effects, a scene; deterministic. Three preview programs (`closeup`, `measure`, `study`). No lighting, particles or interface assets; no studio tool; cache and atlases not audited |
-| 4 | A modular character generator in layers (body, skin, face, hair, clothing, armour, headwear, accessories, held equipment, animation state); changing equipment shows at once; portraits from the same parameters | partial | Layers exist: figure, head, torso, equipment, portrait, all from one description. Whether a change of equipment shows on the figure at once: not audited |
-| 5 | Animation states tied to the real state: idle, walk, run, talk, listen, work, carry, chop, attack, defend, hit, stunned, sleep, death; idle out of step; animals too | partial | Breathing and blinking out of step per person; a walk cycle in four facings. Nothing for talk, work, carry, chop, attack, hit, sleep or death. Animals: not audited |
-| 21 | Palettes: every terrain recognisable without colour (contrast, texture, edges, moving water); the same scenes under every palette; a generated reference sheet; contrast tests for a new palette | partial | Palettes: daylight, dusk, mono, night and blends between them. A sheet example exists in `present`. Contrast tests and the mono fault (water against grass): not audited |
+| 3 | One procedural asset engine with a hierarchy (terrain, vegetation, architecture, characters, creatures, items, lighting, particles, interface assets), shared style, seed, layers, variants, levels of detail, cache, atlases, tests per category, export and preview; an Asset Studio tool | partial | The crate `art`: ground, plants, buildings (wall, roof, door, window, fence), people, beasts, things, effects, a scene; deterministic. Three preview programs (`closeup`, `measure`, `study`). No lighting, particles or interface assets; no studio tool; no cache or atlas exists (read from the code, 2026-12-15) |
+| 4 | A modular character generator in layers (body, skin, face, hair, clothing, armour, headwear, accessories, held equipment, animation state); changing equipment shows at once; portraits from the same parameters | partial | Layers exist: figure, head, torso, equipment, portrait, all from one description. Whether a change of equipment shows on the figure at once: not testable, the book has no equipment page and nothing can be worn (audit L10) |
+| 5 | Animation states tied to the real state: idle, walk, run, talk, listen, work, carry, chop, attack, defend, hit, stunned, sleep, death; idle out of step; animals too | partial | Breathing and blinking out of step per person; a walk cycle in four facings. Nothing for talk, work, carry, chop, attack, hit, sleep or death. Animals: a small grey boar and tiny brown shapes that cannot be told apart (audit L9) |
+| 21 | Palettes: every terrain recognisable without colour (contrast, texture, edges, moving water); the same scenes under every palette; a generated reference sheet; contrast tests for a new palette | partial | Palettes: daylight, dusk, mono, night and blends between them. A sheet example exists in `present`. No contrast test. The mono fault is confirmed: water and grass have almost the same tone and are told apart only by ripples (audit L2); the side does not take the palette (L3) |
 | 22 | Typography with character: try technical, retro and pixel faces; check licence and glyph coverage; a system of sizes, spacing and hierarchy | differs | One 8-pixel font made by the project's own code, 95 printable ASCII glyphs; characters outside it draw as "?". Decision 24 forbids outside fonts (open question d in the foundation) |
-| 23 | A continuous day and night: dawn, day, dusk, night, changing gradually; ready to tie to schedules, opening hours, rest; time shown in the world's own style | partial | A clock, parts of the day, palettes that blend between night and day, lit windows at dusk and night where someone is awake inside. Whether the change is gradual in play: not audited. The clock is shown as numbers |
+| 23 | A continuous day and night: dawn, day, dusk, night, changing gradually; ready to tie to schedules, opening hours, rest; time shown in the world's own style | partial | A clock, parts of the day, palettes that blend between night and day, lit windows at dusk and night where someone is awake inside. The change is in steps, not gradual, and dawn looks like noon (audit L1). The clock is shown as numbers |
 | 24 | Light and shadow: global light by the time of day, shadows of buildings and trees that change length and direction, local lights (windows, lamps, torches, fires), light stopped by obstacles | missing | Lit windows only; shading drawn into the sprites |
 
 ### World
 
 | # | Requirement | State | What exists |
 |---|---|---|---|
-| 6 | A town that functions, not a scatter: districts, roads, public spaces, homes, shops, farms, services, nature; every building has an entrance, a road and room to use | partial | `genesis`: a layout, roads, people with homes and work, names. Tests on roads and reachability exist. Districts and "lived-in" structure: not audited |
-| 7 | Collisions: walls, corners, doors, entering and leaving, decorations, navigation, layers, roofs hiding figures; picture, collision and navigation from one definition of the object | not audited | Walkability is decided by the terrain and by rooms (`world`, `app-game::room`); the pointer and the probe plan paths with the same test. No audit of walking through walls has been made |
-| 8 | Fences joined by their neighbours: horizontal, vertical, corners, ends, T-joints, crossings, gates, posts, broken parts; the same mechanism for roads, walls, rivers, shores | partial | A fence piece is drawn from its four neighbours. Gates, broken parts and the same mechanism for other things: not audited |
+| 6 | A town that functions, not a scatter: districts, roads, public spaces, homes, shops, farms, services, nature; every building has an entrance, a road and room to use | partial | `genesis`: a layout, roads, people with homes and work, names. Tests on roads and reachability exist. On five seeds every door is reachable from the square and every room spot but one is reachable (audit, section 9). Districts and a lived-in structure: none; one cluster around a square |
+| 7 | Collisions: walls, corners, doors, entering and leaving, decorations, navigation, layers, roofs hiding figures; picture, collision and navigation from one definition of the object | partial | Walkability is decided by the terrain and by rooms; the pointer and the probe plan with the same test. Audited 2026-12-15: about 2,480 bumps into solid tiles on five seeds, none passed; faults W1 to W7 of section 9 (the feet reported on the solid tile after a bump, leaving a room needs a tap back, shut doors silent) |
+| 8 | Fences joined by their neighbours: horizontal, vertical, corners, ends, T-joints, crossings, gates, posts, broken parts; the same mechanism for roads, walls, rivers, shores | partial | A fence piece is drawn from its four neighbours. Joints are drawn whole on the seed 1 farms (audit L12). Gates and broken parts do not exist; roads, walls and rivers do not share the mechanism (read from the code) |
 | 18 | Objects that can be used through one general mechanism of capabilities: tree (look, fell), bush, flowers, stone, door, chest, bed, chair, well, fire, table, fence, gate | partial | The player's actions are a fixed list: talk, trade, listen, give, hand to the stores, read, strike, enter, intrude, leave; tables and shelves can be examined. No general mechanism of capabilities per object |
-| 19 | Item operations told apart and validated (drop, place, give, store, equip, use, consume): range, receiver, state; nothing lost or duplicated | partial | The world's things can be moved, split, merged, consumed, worn and owned, with a check of the whole (`world::things`); the town's ledger records every change. The reported fault (giving an item to a door): not audited |
+| 19 | Item operations told apart and validated (drop, place, give, store, equip, use, consume): range, receiver, state; nothing lost or duplicated | partial | The world's things can be moved, split, merged, consumed, worn and owned, with a check of the whole (`world::things`); the town's ledger records every change. Giving an item to a door cannot be done: no give action exists except meat. Fault I1: a purchase in the trade window gives the goods and takes no coins (section 9) |
 | 20 | Combat that can be read: start, target, attack, damage, end; animations of attack, hit, dodge; damage marks; the enemy's portrait; states such as "stunned" shown and named clearly | missing | An action "strike" and beasts drawn in the world. No presentation of a fight was found |
 | 27 | Tests over many seeds that find: unreachable buildings and doors, wrong collisions, broken fences and roads, objects inside objects, people outside reachable ground, stuck navigation, missing sprites, bad palettes, unreachable interactions, lost or duplicated items, slower runs; each fault with its seed and a minimal scenario; reference pictures | partial | About 1,300 tests in the code (971 ran in the last full run of 2026-12-14, one failing in `audio`); digests of whole runs; reference pictures at two sizes with a script that compares them; road and reachability tests in the generator. Not one suite organised by the list above |
 
@@ -50,14 +50,14 @@ The brief was written against an earlier state of the prototype. Where it names 
 | 9 | The whole window and real full screen: 16:9, 16:10, 21:9; adjustable zoom; a camera that follows smoothly and may lead in the direction of movement; pixel art scaled correctly; the interface scaled apart; the field of view extended, not stretched | partial | Full screen at the screen's resolution; the frame is the screen divided by a whole number; F11 switches. No zoom control; camera lead not built; the interface does not scale apart |
 | 10 | The interface redesigned: three layouts compared (a full-screen world with a minimal HUD; a world with an optional right panel; a world with temporary overlays), by legibility, ergonomics, space and ease; diagnostic elements out of the player's view | differs | A study compared ways to build the interface, and the owner chose a permanent split of 60 to 40 (decision 40). A chat dock at the foot was added later across the full width. The three layouts of the brief were not compared (open question e) |
 | 11 | Tab opens a character menu with tabs: inventory, equipment, character, quests, journal, perhaps people and map; clicking, dragging, equipping, using, details, dropping; the change shows on a preview of the figure; every item has a name, icon, category and use; the starting 40 coins and the loaf have a purpose | partial | A book in the side with five pages: self, things, people, requests, journal, opened by C, I, P, R, J; Tab moves between world, book and chat. No equipment page, no dragging, no preview of the figure; item descriptions were lost in the last rebuild |
-| 12 | The mouse everywhere: hover and click on every element; left click selects or acts, right click opens the actions of that object; click to move and walk up to the object first; W, A, S, D kept; Shift runs; Enter confirms; Esc closes; F11 full screen | partial | Click, right click and wheel; click to move with a planned path and arrival before the action; W, A, S, D, Enter, Esc, F11; Shift is the run key. Hover on every element: not audited |
+| 12 | The mouse everywhere: hover and click on every element; left click selects or acts, right click opens the actions of that object; click to move and walk up to the object first; W, A, S, D kept; Shift runs; Enter confirms; Esc closes; F11 full screen | partial | Click, right click and wheel; click to move with a planned path and arrival before the action; W, A, S, D, Enter, Esc, F11; Shift is the run key. Hover and clicks not audited: they need a real window (the owner's check, section 8) |
 | 13 | Animated context marks: fade, pulse, scale, float, highlight under the cursor, cursor change, confirmation, dimming of what is unavailable; a cycle hidden, available, hovered, selected, executing, done or failed | partial | A ring with the keys that work on the nearest target; signs over heads that grow in. No full cycle of states |
 | 14 | Unknown people are recognised by look or a general description; the name appears once learnt; a small panel on hover, approach or talk with portrait, learnt name, seen state, actions; the same in a fight; nothing the player should not know | built | Descriptions until a name is learnt; a focus card with portrait and actions; an audit of what the interface gives away, with four leaks fixed. Open: a name a villager says in typed talk is not learnt ([chat-english-analysis.md](chat-english-analysis.md)) |
 | 15 | Dialogue windows: animated opening, height by content, word wrap, a limit on width, scrolling, an optional typewriter effect with skip, answers by mouse and keys, the speaker marked, a portrait, the history of the talk; drawing kept apart from what generates the text | differs | Talk is typed in a chat dock (decision 42); there is no dialogue window. The stream wraps and scrolls. Faults of the dock are listed in the chat analysis |
 | 16 | Talk between villagers visible in the world: far away a dimmed bubble with moving dots; clearer as the player nears; states out of range, detected, partly heard, fully heard, ended; bubbles that do not pile up | partial | Bubbles; a mark for talk seen and not heard; words lost with distance; a dotted outline for a whisper. Bubbles do not avoid each other or the hint cards; a bubble stays a fixed time whatever its length |
-| 17 | The town's board as its own handsome screen, like a local paper or pinned papers; tabs news and rumours, jobs, requests, marketplace; each notice with layout, author, text, date, category, perhaps a portrait; reading leads to the author without starting a task; new notices marked; reading, noting and accepting are different things | partial | A window over the world with pages; authors shown as the player knows them. At most six notices; no paper style; the difference between reading, noting and accepting: not audited |
-| 25 | Speeds apart: simulation, world time, the player's movement, the villagers' movement, animation, drawing; developer controls for each; a developer view of collisions, paths, interaction points, ids, seed, timings; none of it visible in ordinary play | partial | F4 runs the simulation 60 times faster (the brief's "Fast"); a developer overlay on F2 and a `--dev` profile; a warp of the starting time; the probe and the runs without a window. One switch, not six separate speeds. The reported fault (fast time does not speed the player): not audited |
-| 26 | Names the player can understand: "Standing", "Office", "Town mood" do not say what they mean; keep apart reputation, trade, social position, relations, physical condition, emotional state; no internal names on screen; reconsider showing the town's mood at all | not audited | All three terms are still in the code; where the player sees them was not checked |
+| 17 | The town's board as its own handsome screen, like a local paper or pinned papers; tabs news and rumours, jobs, requests, marketplace; each notice with layout, author, text, date, category, perhaps a portrait; reading leads to the author without starting a task; new notices marked; reading, noting and accepting are different things | partial | A window over the world with pages; authors shown as the player knows them. At most six notices; no paper style; reading, noting and accepting are not told apart: the window only reads (audit L7; 18 notices exist on seed 1 where six are shown at once, with a scroll mark) |
+| 25 | Speeds apart: simulation, world time, the player's movement, the villagers' movement, animation, drawing; developer controls for each; a developer view of collisions, paths, interaction points, ids, seed, timings; none of it visible in ordinary play | partial | F4 runs the simulation 60 times faster (the brief's "Fast"); a developer overlay on F2 and a `--dev` profile; a warp of the starting time; the probe and the runs without a window. One switch, not six separate speeds. Fast time speeds the player three times while the world runs sixty times faster, so a walk of five tiles costs 27 game minutes against one (audit L11): likely the fault the brief means |
+| 26 | Names the player can understand: "Standing", "Office", "Town mood" do not say what they mean; keep apart reputation, trade, social position, relations, physical condition, emotional state; no internal names on screen; reconsider showing the town's mood at all | partial | The three terms show only in the developer overlay (F2), not in ordinary play; the side's Self page has none (audit L8; the overlay itself was not seen in a picture) |
 
 ## 3. Order of work
 
@@ -65,8 +65,8 @@ The brief's own order. Regression tests run after every step, not only at the en
 
 | Step | Priority | Scope | State |
 |---|---|---|---|
-| R01 | P0 | Audit of the code; reproduce the faults | not done; no catalogue of confirmed faults exists |
-| R02 | P0 | Collisions, doors, fences, navigation | not audited |
+| R01 | P0 | Audit of the code; reproduce the faults | done 2026-12-15: the catalogue is section 9 |
+| R02 | P0 | Collisions, doors, fences, navigation | audited: collisions hold; faults W1 to W7 |
 | R03 | P0 | Mouse and validation of interactions | partial |
 | R04 | P0 | Inventory and item operations | partial |
 | R05 | P1 | Camera, resolution, full screen | done, except zoom and interface scale |
@@ -78,7 +78,7 @@ The brief's own order. Regression tests run after every step, not only at the en
 | R11 | P2 | Animations of people and creatures | started: idle and walk |
 | R12 | P2 | Use of the environment; combat | started; combat missing |
 | R13 | P2 | The board | partial |
-| R14 | P2 | Palettes and legibility | not audited |
+| R14 | P2 | Palettes and legibility | audited: faults L2 to L4 |
 | R15 | P2 | Day and night, light, shadow | started: lit windows |
 | R16 | P2 | Optimisation and developer tools | partial |
 | R17 | P0 | Final integration and regression tests | not done |
@@ -87,8 +87,8 @@ The brief's own order. Regression tests run after every step, not only at the en
 
 | Deliverable | State |
 |---|---|
-| An audit of the code and architecture | missing |
-| A catalogue of confirmed faults | missing |
+| An audit of the code and architecture | partial: section 9 traces each fault to its code |
+| A catalogue of confirmed faults | section 9 |
 | A graph of how the systems depend on each other | missing; the foundation has a table of parts |
 | An analysis of the existing generators | missing |
 | A comparison of asset resolutions | exists: [art-study](art-study/README.md), without 64 pixels and without timings |
@@ -96,7 +96,7 @@ The brief's own order. Regression tests run after every step, not only at the en
 | A plan of modules | missing |
 | Acceptance criteria for each step | missing |
 | A strategy of automatic tests | partial: digests, reference pictures, the probe |
-| A baseline of performance | not audited |
+| A baseline of performance | measured without a window (section 9); frame time in the window not measured |
 
 ## 5. When it is done
 
@@ -110,3 +110,86 @@ The packets for all of this, in order and with their owners, are lane G of [mast
 2. **R02 to R04**, from the catalogue: collisions and doors, the mouse on every element, item operations.
 3. The owner's choice between a permanent side and a world that fills the screen (open question e), before more interface is built.
 4. Then the order of section 3.
+
+## 7. Acceptance criteria and the strategy of tests (packet 1G8, 2026-12-15)
+
+Each step is accepted when every line of its row holds. "Probe" means a script of probe commands whose text output is compared; "seeds" means the suite of 50 seeds of requirement 27; "pictures" means the two reference sizes (640x480 and 960x540) reviewed with the ui-review checklist.
+
+| Step | Accepted when |
+|---|---|
+| R01 | a catalogue of confirmed faults exists, each with a seed and steps; no "not audited" is left in this document |
+| R02 | for every object kind one definition answers drawing, collision and navigation; on the seeds no player, villager or pointer test disagrees with the picture; every door can be passed both ways; every fence joint has a sheet; no fault of the catalogue's world section is open |
+| R03 | every element that shows an action answers the mouse; right click on any object lists its actions; a test fails if a shown key or action does nothing |
+| R04 | every item operation is checked in one place with a reason on refusal; 30 days on 5 seeds with a scripted player doing each operation balance in the ledger |
+| R05 | zoom in whole steps; the camera leads movement; 16:9, 16:10 and 21:9 widen the view without stretching; the interface scale is apart from the world's; pictures at three shapes |
+| R06 | the owner's layout is built as its mock-up; one typographic system (sizes, spacing, hierarchy) is used by every widget; a sheet of every size and glyph; typed letters beyond ASCII draw |
+| R07 | the book has character, equipment, requests, journal, people and map pages, each reachable by key and mouse; every item has name, icon, category and use; equipping changes the figure at once |
+| R08 | the chat scrolls back, marks the speaker with a portrait, and has the optional letter-by-letter effect that a key skips |
+| R09 | every asset category of requirement 3 has a sheet; the same seed gives the same bytes; the studio draws any asset by seed |
+| R10 | every layer of the figure exists; 32 people with portraits on one sheet look different; an equipment change shows at once |
+| R11 | every state of requirement 5 has its animation; the probe's state matches the frame shown |
+| R12 | every object of requirement 18 offers and performs its actions; a fight with the boar is readable from start to end in pictures and probe |
+| R13 | the board is its own screen with tabs, authors, dates, categories and new marks; reading, noting and accepting are three actions |
+| R14 | a contrast test runs for every palette; every terrain is told apart without colour |
+| R15 | day and night are continuous and tied to opening hours; light from windows, lamps and fires is stopped by walls; shadows change with the hour; pictures every game hour |
+| R16 | each speed is set alone; the developer view shows collisions, paths, interaction points, ids, seed and timings, and none of it shows in ordinary play; no frame is slower than the baseline |
+| R17 | the seeds, the regression pictures, the probe acceptance script of section 5 and the release size all pass |
+
+**Strategy of tests.** Unit tests per crate for rules; the probe for behaviour, as text compared between runs; the digests of `docs/ui-baseline` for the state of a run; reference pictures for layout only; the seed suite (requirement 27) for generation; a ledger balance for items. A test that needs a person at the keyboard (the real window, requirement 9) is a checklist for the owner, run at gate 0 and gate 8.
+
+**Plan of modules.** World and its definitions: `world`, `genesis`; drawing: `present`, `art`; the screen and its widgets: `pane`, `app-game/src/side`, `app-game/src/view.rs`, `bubbles.rs`, `hints.rs`, `pointer.rs`, `book.rs`, `windows.rs`; input: `platform`, `platform-win32`; sound: `audio`; the probe: `app-game` with the `probe` feature and `scripts/probe.ps1`.
+
+## 8. A check for the owner at the keyboard (packet 0G5)
+
+What no probe can see, to be tried once on a real window and answered yes or no. Each "no" becomes a fault in the catalogue.
+
+1. Full screen fills a 16:9 screen with no bars, and on a 16:10 or 21:9 screen the world is wider, not stretched.
+2. T opens the chat without typing a "t"; Esc closes it; Enter sends; Shift+Enter also sends.
+3. Letters typed with AltGr (Polish ą, ę, ł, ż) appear as letters, not as nothing.
+4. Holding Backspace deletes letter after letter; holding Left and Right moves the cursor.
+5. Up recalls the line sent last; Tab does not clear the draft.
+6. A line pasted from the clipboard with a line break arrives as one line.
+7. The mouse cursor is visible; hovering a person or object shows what it is; a right click lists what can be done.
+8. F4 time ×60 and back; F11 leaves and returns to full screen without losing the picture.
+9. Walking by keyboard never passes through a wall, a fence or a closed door; every door you try lets you in and out.
+
+## 9. The catalogue of confirmed faults (packets 0G2 to 0G4 and 0G6, 2026-12-15)
+
+Found by a worker through the probe and pictures on seeds 1, 2, 3, 7 and 42 (default game, 16 people). Each has steps that show it again; the command files are kept outside the repository. Severity: **blocks** play, **visible**, **minor**.
+
+| Id | Req | Fault | How to see it | Severity | Packet |
+|---|---|---|---|---|---|
+| I1 | 19 | A purchase in the trade window gives the goods and takes no coins: the window's rows are the old holdings while the purse is the ledger's, and the two are not kept equal | seed 1, 7 or 42: `goto inn`, `goto 2,3`, `walk n tiles=1`, `act`, `key Z`, `key E`, `key E`, `inv`: a draught gained, purse still 40 ten hours later | blocks | 3G2 |
+| W1 | 7, 12 | After walking into a solid tile from the north, the player's tile is reported as the solid tile (the feet pixel is on its edge); the planner starts inside the obstacle and every later `goto` fails | seed 1: `goto 19,24`, `walk s tiles=1`, `goto 19,26` gives "blocked at 19,25" | visible | 2G2 |
+| W2 | 7 | Walking south onto a door tile from inside stops with the feet below it: no "way out" card, E does nothing until the player taps north | seed 1: `goto 13,21`, `walk n tiles=1`, `key S frames=40`, `act` | visible | 2G2 |
+| I2 | 18, 19 | Down then Z in the world uses the first item of the book: the only loaf disappears with no word | seed 1: `key Down`, `key Z`, `inv` | visible | 3G5 |
+| I4 | 18 | Acting on a stall, the well, a tree or an empty tile gives nothing at all | seed 1: `goto 22,22`, `walk n tiles=1`, `act` | visible | 6G3 |
+| L1 | 23 | Day and night change in steps; dawn is almost as bright as noon (world brightness: noon 141, dusk 122, night 115, dawn 135) | `--warp` to 05:00, 06:30, 08:30, 18:30 | visible | 7G2 |
+| L2 | 21 | In the mono palette water and grass have almost the same tone | probe `--palette 2`, `goto 9,22`, `shot` | visible | 7G1 |
+| L5 | 13, 6 | The prompt ring ("T Chat / E Trade") is drawn over the player's head | any street picture beside a villager | visible | 2G7 |
+| W3 | 7 | Walking into a closed home door gives no word | seed 1: `goto 19,15`, `walk n tiles=1` | minor | 2G2 |
+| W4 | 7 | Shut public doors say different things on the card and in the toast; the tavern gives no hours | seed 1 at night: `goto 13,21`, `walk n tiles=1` | minor | 2G2 |
+| W5 | 7 | The probe's `walk` through a door reports 13 tiles for one | seed 1: `goto 13,21`, `walk n tiles=1` | minor | 2G2 |
+| W6 | 7 | The tavern keeper's spot is sealed by the counter and barrels on every seed; speech reaches only from against the counter | every seed: `goto inn`, `goto 2,3` | minor | 1S4, 2G2 |
+| W7 | 7 | Acting at an empty counter says "Nothing is on the counter." even facing bare floor; one toast gives five "Saw" lines | seeds 2 and 3: `goto inn`, `goto 2,3`, `walk n`, `act` | minor | 1G1, 2G6 |
+| I3 | 18 | The trade window cannot be read through the probe; the first E only passes the greeting | seed 1 | minor | 3G2 |
+| I5 | 19 | Typed lines cannot move items ("I give you 5 coins." only speaks) | seed 1 | minor | 4S7, 6S6 |
+| L3 | 21 | Palettes recolour the world only, not the side and the dock | mono and night pictures | minor | 7G1 |
+| L4 | 21 | At night stall awnings stay bright | night picture | minor | 7G3 |
+| L6 | 16 | Bubbles cover heads behind them and can reach the frame's top | street and fast pictures | minor | 1G5 |
+| L7 | 17 | The board window covers the player and those it was opened beside | board picture | minor | 4G6 |
+| L8 | 26 | Standing, office and town mood show only in the developer overlay | F2 | minor | 4G5 |
+| L9 | 20 | A fight is a toast; animals cannot be told apart | `--at lair`, act | minor | 6G2, 6G4 |
+| L10 | 4 | Nothing can be worn; the book has no equipment page | the shop | minor | 3G4 |
+| L11 | 25 | Fast time speeds the player 3 times against the world's 60 | F4 | minor | 7G5 |
+| B1 | 6, 27 | Bread stopped after about a month on every seed (the saw took all wood, grain reached the oven only on harvest days) | 100 days without a window | blocks | 2S7, repaired 2026-12-15 |
+
+**Found right.** Collisions: about 2,480 walks into trees, rocks, walls, roofs, water, fences, wells and stalls from every free side on five seeds, none passed. Every public building entered and left on five seeds; homes refuse a walk and offer to enter uninvited. Opening hours hold. Every door tile is reachable from the square, no walkable tile is cut off, furniture is never on a doorstep or outside its room. No villager stuck in 24 hours on any seed. Fence joints drawn whole. Same seed and steps, same answers.
+
+**Not checked.** The mouse, hover and clicks (a real window: section 8); pictures with a held key (the shot tool hung on them, cause not found); equipment on the figure; giving meat; pictures beyond seed 1 and 960x540.
+
+**The generators, read.** `genesis` builds one cluster of buildings around a square with roads to each door, homes by household, workplaces by trade, and farms at the edge; the living world (`town::living`) furnishes rooms from `world::rooms` and stocks them. The checks above are its proof of reachability. It has no districts, no second settlement, and its stocks were the cause of B1.
+
+**How the systems depend on each other.** `kernel` (time, draws, hashing) under `world` (map, places, people, things) under `genesis` (makes a world) and `sim` (moves time and bodies); `know`, `mind`, `overmind` and `lingua` beside `sim`; `town` joins them into a living town; `app-headless` runs it without a window; `present`, `art` and `pane` draw; `app-game` joins the town, the drawing, `audio` and `platform`. A fault in the world's definitions (W1, W2) reaches the player, the pointer and the probe at once, since all three use `world` and `app-game::room`.
+
+**Baseline of speed (without a window, release build, seed 1, living world and organic speech, 10 days).** 30 people: 3.7 seconds, a game minute 0.10 ms at the median and 3.0 ms at the 99th percentile, a morning 2.3 ms. 200 people on a map of 128: 50 seconds, a game minute 2.4 ms median and 15 ms at the 99th percentile, a morning 28 ms. Frame time in the window was not measured.

@@ -931,6 +931,11 @@ impl<'a> R<'a> {
                 _ => s,
             }
         };
+        if let Some(k) = c {
+            if let Some(t) = social_wording(u.act, k, reg) {
+                return Some(t);
+            }
+        }
         Some(match u.act {
             Act::Greet => {
                 lose_content(self, c);
@@ -1264,6 +1269,52 @@ impl<'a> R<'a> {
         if c.qty.is_some() || c.coins.is_some() {
             self.lose(Role::Qty);
         }
+    }
+}
+
+/// The social lines that carry a small content (see `analyze::wellbeing` and its neighbours):
+/// "how are you", "how is it going", "nice to meet you", "you are welcome", "never mind",
+/// "are you sure", "say that again", "go on". Each reads back as the plan it came from.
+fn social_wording(act: Act, k: &Content, reg: Register) -> Option<(String, char)> {
+    let text = |plain: &str, warm: &str, polite: &str, curt: &str| match reg {
+        Register::Plain => plain.to_string(),
+        Register::Warm => warm.to_string(),
+        Register::Polite => polite.to_string(),
+        Register::Curt => curt.to_string(),
+    };
+    let plain_shape = |c: &Content| c.patient == Arg::None && c.thing == Arg::None && c.place == Arg::None && c.time == Time::None && !c.neg;
+    match (act, k.pred) {
+        (Act::Greet, Concept::Meet) if k.agent == Arg::Speaker && k.patient == Arg::Addressee => {
+            Some((text("nice to meet you", "nice to meet you", "pleased to meet you", "nice to meet you"), if reg == Register::Warm { '!' } else { '.' }))
+        }
+        (Act::Greet, Concept::See) if k.agent == Arg::Speaker && k.patient == Arg::Addressee => {
+            Some((text("long time no see", "good to see you", "nice to see you", "long time no see"), if reg == Register::Warm { '!' } else { '.' }))
+        }
+        (Act::AskWh(Wh::What), Concept::Be) if k.agent == Arg::Addressee && k.quality == Some(Quality::Fine) && plain_shape(k) => {
+            Some((text("how are you", "how are you doing", "how are you today", "how are you"), '?'))
+        }
+        (Act::AskWh(Wh::What), Concept::Go) if k.agent == Arg::Third(2) && plain_shape(k) => {
+            Some((text("how is it going", "how is it going", "how are things", "how is it going"), '?'))
+        }
+        (Act::AskIf, Concept::Be) if k.agent == Arg::Addressee && k.quality == Some(Quality::Sure) && plain_shape(k) => {
+            Some((text("are you sure", "are you sure", "are you certain", "are you sure"), '?'))
+        }
+        (Act::Exclaim, Concept::HelpV) if k.agent == Arg::Speaker && k.patient == Arg::Addressee => {
+            Some((text("you are welcome", "my pleasure", "you are very welcome", "no problem"), if reg == Register::Warm { '!' } else { '.' }))
+        }
+        (Act::Exclaim, Concept::Be) if k.agent == Arg::Third(2) && k.quality == Some(Quality::Fine) && plain_shape(k) => {
+            Some((text("no harm done", "never mind", "that is all right", "never mind"), if reg == Register::Warm { '!' } else { '.' }))
+        }
+        (Act::Request, Concept::Say) if k.agent == Arg::Addressee && k.patient == Arg::None && k.place == Arg::None => {
+            if k.thing == Arg::Third(2) {
+                Some((text("can you say that again", "would you say that again", "could you say that again, please", "say that again"), if reg == Register::Curt { '.' } else { '?' }))
+            } else if k.thing == Arg::None {
+                Some((text("go on", "go on", "go on", "go on"), '.'))
+            } else {
+                None
+            }
+        }
+        _ => None,
     }
 }
 

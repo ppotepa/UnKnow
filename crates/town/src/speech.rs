@@ -459,6 +459,9 @@ pub struct Chat {
     /// The people whose names the player has learnt, sorted (None: every name may be said). Residents
     /// name a person in their speech only when this lets them; in no hash.
     known_names: Option<Vec<u32>>,
+    /// The name each person was given by one they talk to, `(who hears, who gave it)`: a claim about the speaker kept per
+    /// villager (organic mode). In the hash only when there is one.
+    given_names: BTreeMap<(u32, u32), String>,
 }
 
 impl Default for Chat {
@@ -500,6 +503,7 @@ impl Chat {
             open_greets: Vec::new(),
             last_item: BTreeMap::new(),
             known_names: None,
+            given_names: BTreeMap::new(),
         }
     }
 
@@ -946,6 +950,8 @@ impl Chat {
                 vec![(i, false)]
             } else if greeting {
                 self.greeting_answerers(&u, &heard_by, g, seed)
+            } else if organic {
+                self.open_line(&u, &heard_by, g, now)
             } else {
                 // Nobody addressed, nobody engaged: the nearest who understood a greeting, or a question or
                 // request in the second person, notices it and answers; the rest are bystanders.
@@ -1000,6 +1006,65 @@ impl Chat {
             self.seen.remove(0);
         }
         out
+    }
+
+    /// Who answers a line said to nobody in particular when nobody is engaged (organic mode). First the
+    /// keeper standing in their own workplace, when the speaker stands in it too: they answer any
+    /// understood question, request or offer, and what stands between them does not stop it. Else the one
+    /// the speaker talked with last, within ten game minutes, if they heard it. Else the nearest who
+    /// understood a question, request or offer and faces the speaker (or is spoken to as "you"). The rest
+    /// are bystanders.
+    fn open_line(&self, u: &Utter, heard_by: &[(PersonId, Delivery, Option<Analysis>)], g: &Ground, now: GameTime) -> Vec<(usize, bool)> {
+        let reading = |h: &(PersonId, Delivery, Option<Analysis>)| h.2.as_ref().and_then(|a| a.readings.first()).cloned();
+        let understood = |h: &(PersonId, Delivery, Option<Analysis>)| matches!(h.1.reach, Reach::Understood | Reach::Attentive);
+        let asks = |act: Act| matches!(act, Act::AskIf | Act::AskWh(_) | Act::Request | Act::Offer);
+        let keeper = heard_by
+            .iter()
+            .enumerate()
+            .filter_map(|(i, h)| {
+                let r = reading(h)?;
+                let at = u.from.place?;
+                let s = g.stands.iter().find(|s| s.who == h.0)?;
+                let mine = g.resident(h.0) && s.place == Some(at) && reply::workplace(g.sim.world(), &g.stands, h.0) == Some(at);
+                (mine && understood(h) && asks(r.utt.act)).then_some((tiles(u.from.tile, s.tile), h.0 .0, i))
+            })
+            .min();
+        if let Some((_, _, i)) = keeper {
+            return vec![(i, false)];
+        }
+        let partner = self
+            .convs
+            .iter()
+            .filter(|c| now.since(c.last_at) <= STALE && c.members.iter().any(|m| m.who == u.speaker))
+            .max_by_key(|c| (c.last_at, c.id))
+            .and_then(|c| c.members.iter().map(|m| m.who).find(|&w| w != u.speaker));
+        if let Some(i) = partner.and_then(|w| heard_by.iter().position(|h| h.0 == w)) {
+            return vec![(i, false)];
+        }
+        heard_by
+            .iter()
+            .enumerate()
+            .filter_map(|(i, h)| {
+                let r = reading(h)?;
+                if !understood(h) {
+                    return None;
+                }
+                let second = r.utt.content.as_ref().is_some_and(|c| {
+                    [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Addressee)
+                });
+                let s = g.stands.iter().find(|s| s.who == h.0)?;
+                let faces = g.sim.bodies().get(h.0.index()).is_some_and(|b| faces_toward(b.facing, s, &u.from));
+                let ok = match r.utt.act {
+                    Act::Greet => true,
+                    act if asks(act) => second || faces,
+                    _ => false,
+                };
+                ok.then_some((std::cmp::Reverse(tiles(u.from.tile, s.tile)), reply::willing(h.0, g), std::cmp::Reverse(h.0 .0), i))
+            })
+            .max()
+            .map(|x| (x.3, false))
+            .into_iter()
+            .collect()
     }
 
     /// Who answers a greeting said to nobody in particular, each deciding alone from motive and
@@ -1226,7 +1291,14 @@ impl Chat {
         };
         let open = self.convs[at].open.clone();
         let suspicion = if self.mode == SpeechMode::Organic { self.motives.suspicion(me, u.speaker, now) } else { 0 };
-        let tr = reply::Trade { organic: self.mode == SpeechMode::Organic, open: &open, suspicion };
+        // A name the speaker gives is kept by the one who hears it, as a claim about the speaker.
+        if self.mode == SpeechMode::Organic && !g.resident(u.speaker) {
+            if let Some(name) = given_name(reading.as_ref()) {
+                self.given_names.insert((me.0, u.speaker.0), name);
+            }
+        }
+        let known = self.known_names.as_deref();
+        let tr = reply::Trade { organic: self.mode == SpeechMode::Organic, open: &open, suspicion, known };
         let planned = reply::respond(me, &analysis, &mut ctx, &g2, now, speak.score, &tr);
         let conv = &mut self.convs[at];
         conv.last = reading;
@@ -1244,7 +1316,8 @@ impl Chat {
         }
         match planned {
             None => false,
-            Some((_, _, latency)) => {
+            Some(turn) => {
+                let latency = turn.latency;
                 self.pending.push(Pending {
                     conv: cid,
                     me,
@@ -1302,6 +1375,16 @@ impl Chat {
     /// True while `who` has a reply of their own waiting to be spoken.
     pub(crate) fn replying(&self, who: PersonId) -> bool {
         self.pending.iter().any(|p| p.me == who)
+    }
+
+    /// True while some resident has a reply due to `to`: read-only, for the interface's dots.
+    pub fn reply_pending(&self, to: PersonId) -> bool {
+        self.pending.iter().any(|p| p.speaker == to)
+    }
+
+    /// The name `who` was given by `by`, when `who` was told it.
+    pub fn given_name(&self, who: PersonId, by: PersonId) -> Option<&str> {
+        self.given_names.get(&(who.0, by.0)).map(String::as_str)
     }
 
     /// Whether a reply is waiting for its deadline.
@@ -1380,7 +1463,7 @@ impl Chat {
             let organic = self.mode == SpeechMode::Organic;
             let open = self.convs[ci].open.clone();
             let suspicion = if organic { self.motives.suspicion(p.me, p.speaker, now) } else { 0 };
-            let tr = reply::Trade { organic, open: &open, suspicion };
+            let tr = reply::Trade { organic, open: &open, suspicion, known: self.known_names.as_deref() };
             // Organic: what cannot be acted on is asked about, never guessed at.
             let mut hush = false;
             let day = now.day() as u32;
@@ -1409,33 +1492,43 @@ impl Chat {
             } else {
                 None
             };
-            let planned = match repair {
+            let clarify = |content| SpeechPlan { utt: Utterance { act: Act::Clarify, content, cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
+            let seed = g.sim.world().params.seed;
+            let planned: Option<reply::Turn> = match repair {
                 Some((words, content)) => {
-                    let plan = SpeechPlan { utt: Utterance { act: Act::Clarify, content, cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
                     said = Some(words);
-                    Some((plan, None, 0))
+                    Some(reply::Turn { plans: vec![clarify(content)], main: 0, deed: None, latency: 0 })
                 }
-                None if hush => None,
-                None if p.looking => Some((looking_plan(), None, 0)),
+                // The word was asked about already today: never silence, a short line that asks again.
+                None if hush => {
+                    said = Some(short_line(seed, p.because));
+                    Some(reply::Turn { plans: vec![clarify(None)], main: 0, deed: None, latency: 0 })
+                }
+                None if p.looking => Some(reply::Turn { plans: vec![looking_plan()], main: 0, deed: None, latency: 0 }),
                 None => reply::respond(p.me, &p.heard, &mut ctx, &g2, now, p.bias, &tr),
             };
             self.convs[ci].ctx = ctx;
             (planned, me_at?)
         };
-        let Some((mut plan, deed, _)) = planned else {
+        let Some(turn) = planned else {
             self.counters.cancelled += 1;
             return None;
         };
+        let reply::Turn { plans: mut parts, main, deed, .. } = turn;
+        let mut plan = parts[main].clone();
         if self.mode == SpeechMode::Organic {
             // A resident asks "Pardon?" once in an exchange, and calls a price too much a few times at most.
+            // The second time they say a short line instead: an unreadable line is never met with silence.
             let conv = &mut self.convs[ci];
-            let pardon = plan.utt.act == Act::Clarify && said.is_none() && !p.looking;
+            let pardon = plan.utt.act == Act::Clarify && said.is_none() && !p.looking && parts.len() == 1;
             let haggle = plan.utt.act == Act::Refuse && plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Buy);
-            if (pardon && conv.pardoned.contains(&p.me)) || (haggle && conv.haggled >= HAGGLES) {
+            if haggle && conv.haggled >= HAGGLES {
                 self.counters.cancelled += 1;
                 return None;
             }
-            if pardon {
+            if pardon && conv.pardoned.contains(&p.me) {
+                said = Some(short_line(gm.ground().sim.world().params.seed, p.because));
+            } else if pardon {
                 conv.pardoned.push(p.me);
             } else {
                 conv.pardoned.retain(|&x| x != p.me);
@@ -1456,6 +1549,7 @@ impl Chat {
                 }
             } else {
                 plan = SpeechPlan { utt: Utterance { act: Act::Apologize, content: None, cue: None }, ..plan };
+                parts = vec![plan.clone()];
             }
         }
         let mut cx = {
@@ -1463,9 +1557,35 @@ impl Chat {
             self.lang(p.me, p.speaker, &g)
         };
         cx.speaker_name = gm.ground().name(p.me);
-        cx.addressee_name = gm.ground().name(p.speaker).filter(|_| self.nameable(p.speaker));
-        let (var, lv) = self.vary(p.me, &plan);
-        let text = said.unwrap_or_else(|| Engine.realize_varied(&plan, &cx, var).text);
+        cx.addressee_name = gm
+            .ground()
+            .name(p.speaker)
+            .filter(|_| self.nameable(p.speaker))
+            .or_else(|| self.given_name(p.me, p.speaker).map(str::to_string));
+        let (mut var, mut lv) = self.vary(p.me, &plan);
+        // A greeting that is a part of a longer turn is worded by its own variant.
+        if plan.utt.act != Act::Greet {
+            if let Some(gp) = parts.iter().find(|x| x.utt.act == Act::Greet) {
+                let (v2, lv2) = self.vary(p.me, gp);
+                var.greeting = v2.greeting;
+                lv.greeting = lv2.greeting;
+            }
+        }
+        let at = main.min(parts.len() - 1);
+        parts[at] = plan.clone();
+        let mut text = said.unwrap_or_else(|| {
+            if parts.len() > 1 {
+                Engine.realize_many(&parts, &cx, var).text
+            } else {
+                Engine.realize_varied(&plan, &cx, var).text
+            }
+        });
+        // A name the player gave is used when a turn opens or closes with a greeting or a farewell.
+        if let Some(name) = self.given_name(p.me, p.speaker) {
+            if matches!(parts[0].utt.act, Act::Greet | Act::Farewell) && !text.contains(name) {
+                text = call_by_name(&text, name);
+            }
+        }
         if text.trim().is_empty() {
             self.counters.cancelled += 1;
             return None;
@@ -1773,6 +1893,15 @@ impl Chat {
                 h.u32(*who).u8(v.id);
             }
         }
+        if !self.given_names.is_empty() {
+            h.u8(0x4E).u64(self.given_names.len() as u64);
+            for ((a, b), n) in &self.given_names {
+                h.u32(*a).u32(*b);
+                for byte in n.bytes() {
+                    h.u8(byte);
+                }
+            }
+        }
     }
 }
 
@@ -1808,6 +1937,45 @@ fn quote_of(plan: &SpeechPlan, me: PersonId, asker: PersonId) -> Option<Quote> {
     }
     let Arg::Thing { referent: Some(id), .. } = c.thing else { return None };
     Some(Quote { me, asker, thing: ThingId(id), qty: c.qty.unwrap_or(1).min(u32::from(u16::MAX)) as u16, coins: c.coins? })
+}
+
+/// `text` with `name` added to its first sentence: "Hello." becomes "Hello, Ada."
+fn call_by_name(text: &str, name: &str) -> String {
+    match text.find(['.', '!', '?']) {
+        Some(at) => format!("{}, {name}{}", &text[..at], &text[at..]),
+        None => format!("{text}, {name}"),
+    }
+}
+
+const SHORT_LINES: [&str; 6] = ["I didn't catch that.", "Say that again?", "Sorry?", "Come again?", "I don't follow.", "Hm?"];
+
+/// What is said to a line that cannot be read once the question for it was asked: a short line, by a
+/// draw keyed by the seed and the line.
+fn short_line(seed: u64, line: u64) -> String {
+    SHORT_LINES[draw_below(seed, stream::TALK, line, SHORT_SALT, 0, SHORT_LINES.len() as u32) as usize].to_string()
+}
+
+const SHORT_SALT: u64 = 0x5348_4F52;
+
+/// Whether one standing at `at` and looking `facing` has `to` in front of them (the same tile counts).
+fn faces_toward(facing: sim::Facing, at: &Stand, to: &Stand) -> bool {
+    let (dx, dy) = (to.tile.x - at.tile.x, to.tile.y - at.tile.y);
+    match facing {
+        sim::Facing::Right => dx > 0 || (dx == 0 && dy == 0),
+        sim::Facing::Left => dx < 0 || (dx == 0 && dy == 0),
+        sim::Facing::Down => dy > 0 || (dx == 0 && dy == 0),
+        sim::Facing::Up => dy < 0 || (dx == 0 && dy == 0),
+    }
+}
+
+/// The name a line gives for its own speaker ("My name is Ada", "I'm Ada", "Call me Ada").
+fn given_name(r: Option<&Utterance>) -> Option<String> {
+    let r = r.filter(|r| r.act == Act::Assert)?;
+    let c = r.content.as_ref().filter(|c| c.pred == Concept::Name && c.owner == Arg::Speaker)?;
+    let Arg::Name(n) = &c.thing else { return None };
+    let n = n.trim();
+    let ok = !n.is_empty() && n.chars().count() <= 24 && n.chars().all(|ch| ch.is_alphabetic() || matches!(ch, '\'' | '-' | ' '));
+    ok.then(|| n.to_string())
 }
 
 /// The part of the day a greeting or a farewell is worded for.
@@ -1982,7 +2150,7 @@ mod tests {
     }
 
     /// The eight lines on seeds 1 to 3 without a mind, taken before the speak decision existed.
-    const BASELINE: [u64; 3] = [0x373d45cbfdc288ae, 0xb5415e3fe389c811, 0x11083e613cfbfa79];
+    const BASELINE: [u64; 3] = [0x6801c6a615c89a04, 0x4863f9880a319079, 0x1961952998016adf];
 
     #[test]
     fn rules_and_no_minds_keep_the_eight_lines() {
@@ -2651,12 +2819,13 @@ mod tests {
     }
 
     #[test]
-    fn an_unknown_word_is_asked_about_once_a_day_then_met_with_silence() {
+    fn an_unknown_word_is_asked_about_once_a_day_then_met_with_a_short_line() {
         let mut f = grain_fix();
         let (_, first) = f.ask_host("Do you have zorbleberries?");
         assert_eq!(only(first).utter.text, "What is a zorbleberry?");
         let (_, again) = f.ask_host("Do you have zorbleberries?");
-        assert!(again.is_empty(), "the same word from the same speaker the same day is not asked twice");
+        let again = only(again).utter.text;
+        assert!(SHORT_LINES.contains(&again.as_str()), "the same word from the same speaker the same day is not asked twice: {again:?}");
         let (_, other) = f.ask_host("Do you have quixels?");
         assert_eq!(only(other).utter.text, "What is a quixel?");
     }
@@ -3033,5 +3202,205 @@ mod tests {
                 assert!(!people.iter().any(|n| n == w) || e.speaker == f.visitor, "{:?} names {w}", e.surface);
             }
         }
+    }
+
+    // --- Packets 1S4 to 1S9: the town's part of the chat's quick fixes ---
+
+    /// The visitor at the keeper's counter: two tiles from the keeper, in the inn, organic speech.
+    fn at_the_counter(seed: u64) -> Fix {
+        let mut f = Fix::seeded(seed);
+        f.life.set_speech_mode(SpeechMode::Organic);
+        let at = f.host_stand();
+        f.life.set_visitors(vec![Stand { who: f.visitor, place: at.place, tile: Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+        f
+    }
+
+    fn open_say(f: &mut Fix, text: &str) -> Vec<Spoken> {
+        f.say(text, Volume::Say, None);
+        let to = f.visitor;
+        f.wait(14).into_iter().filter(|s| s.utter.to == Some(to)).collect()
+    }
+
+    /// A line said to the host in organic speech, and what the host answers within the wait.
+    fn tell_host(f: &mut Fix, text: &str) -> Vec<Spoken> {
+        let to = Some(f.host);
+        f.say(text, Volume::Say, to);
+        let visitor = f.visitor;
+        f.wait(14).into_iter().filter(|s| s.utter.to == Some(visitor)).collect()
+    }
+
+    const TRADE_SEVEN: [&str; 7] = [
+        "Do you have any bread?",
+        "How much is a loaf of bread?",
+        "That's too expensive.",
+        "Could you sell it to me for three coins?",
+        "Can I pay you tomorrow?",
+        "How much would you give me for a hide?",
+        "Here you are.",
+    ];
+
+    #[test]
+    fn s1_the_seven_trade_lines_at_the_counter_are_answered_by_the_keeper() {
+        // In a row, as in the baseline.
+        let mut f = at_the_counter(1);
+        for l in TRADE_SEVEN {
+            let said = open_say(&mut f, l);
+            assert!(!said.is_empty() && said.iter().all(|s| s.utter.speaker == f.host), "{l:?}: {said:?}");
+        }
+        // Each of the questions and requests alone, with nobody addressed and nobody engaged: the keeper still answers.
+        for l in [TRADE_SEVEN[0], TRADE_SEVEN[1], TRADE_SEVEN[3], TRADE_SEVEN[4], "Can I buy some bread?", "How much for two loaves?"] {
+            let mut f = at_the_counter(1);
+            let said = open_say(&mut f, l);
+            assert!(!said.is_empty() && said.iter().all(|s| s.utter.speaker == f.host), "{l:?} alone: {said:?}");
+        }
+    }
+
+    /// Two idle residents near one another in the open, away from any workplace of theirs, with the
+    /// visitor standing one step in front of the first one.
+    fn open_pair(seed: u64) -> Option<(Fix, PersonId, PersonId)> {
+        let mut f = Fix::seeded(seed);
+        f.life.set_speech_mode(SpeechMode::Organic);
+        let crowd = crowd_at(&mut f, 2, true);
+        let stands = resident_stands(&f.sim);
+        let (a, b) = (stands[crowd[0].index()], stands[crowd[1].index()]);
+        let world = f.sim.world();
+        if [a, b].iter().any(|s| s.place.is_some_and(|p| world.people[s.who.index()].work == p)) {
+            return None;
+        }
+        let (dx, dy) = match f.sim.bodies()[a.who.index()].facing {
+            sim::Facing::Right => (1, 0),
+            sim::Facing::Left => (-1, 0),
+            sim::Facing::Down => (0, 1),
+            sim::Facing::Up => (0, -1),
+        };
+        f.life.set_visitors(vec![Stand { who: f.visitor, place: a.place, tile: Pos::new(a.tile.x + dx, a.tile.y + dy) }], 0);
+        Some((f, a.who, b.who))
+    }
+
+    #[test]
+    fn s2_an_open_question_goes_to_the_last_partner_when_near_else_to_the_nearest_facing_listener() {
+        let (mut tried, mut partnered) = (0, 0);
+        for seed in 1..=16u64 {
+            let Some((mut f, ..)) = open_pair(seed) else { continue };
+            let at = f.visitor_stand();
+            // Everyone who hears the line, awake, and whether they face the speaker.
+            let hearers: Vec<(PersonId, i32, bool)> = resident_stands(&f.sim)
+                .iter()
+                .filter(|s| s.place == at.place && tiles(at.tile, s.tile) <= 5 && !reply::asleep(&Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None }, s.who))
+                .map(|s| (s.who, tiles(at.tile, s.tile), faces_toward(f.sim.bodies()[s.who.index()].facing, s, &at)))
+                .collect();
+            let nearest = hearers.iter().filter(|h| h.2).map(|h| h.1).min();
+            let Some(nearest) = nearest else { continue };
+            let expect: Vec<PersonId> = hearers.iter().filter(|h| h.2 && h.1 == nearest).map(|h| h.0).collect();
+            if hearers.iter().any(|h| f.sim.world().people[h.0.index()].work == at.place.unwrap_or(kernel::PlaceId(u32::MAX))) {
+                continue;
+            }
+            tried += 1;
+            // No partner yet: the nearest who faces the speaker answers.
+            let said = open_say(&mut f, "Where is the inn?");
+            assert!(said.iter().all(|s| expect.contains(&s.utter.speaker)), "seed {seed}: {said:?} not by {expect:?}");
+            // A fresh scene: the speaker talks with one who is not the nearest facing, takes leave, and asks the open question.
+            let Some((mut f, a, b)) = open_pair(seed) else { continue };
+            let other = if expect.contains(&a) { b } else { a };
+            if tiles(at.tile, resident_stands(&f.sim)[other.index()].tile) > 4 || expect.contains(&other) {
+                continue;
+            }
+            f.say("Good day.", Volume::Say, Some(other));
+            f.wait(14);
+            f.say("Goodbye.", Volume::Say, Some(other));
+            f.wait(14);
+            let said = open_say(&mut f, "Where is the inn?");
+            assert!(!said.is_empty() && said.iter().all(|s| s.utter.speaker == other), "seed {seed}: the last partner answers: {said:?}");
+            partnered += 1;
+        }
+        assert!(tried > 0, "no seed gave residents with one facing the visitor");
+        assert!(partnered > 0, "no seed gave a last partner who is not the nearest facing");
+    }
+
+    #[test]
+    fn s3_a_reply_is_pending_between_a_question_and_its_answer() {
+        let mut f = at_the_counter(1);
+        assert!(!f.life.chat().reply_pending(f.visitor));
+        f.say("How much is a loaf of bread?", Volume::Say, None);
+        assert!(f.life.chat().reply_pending(f.visitor), "the keeper has a reply due");
+        assert!(!f.life.chat().reply_pending(f.host));
+        let said: Vec<Spoken> = f.wait(14).into_iter().filter(|s| s.utter.to == Some(f.visitor)).collect();
+        assert_eq!(said.len(), 1, "{said:?}");
+        assert!(!f.life.chat().reply_pending(f.visitor), "and none after it");
+    }
+
+    #[test]
+    fn s4_how_are_you_is_answered_from_need_or_mood_and_thanks_and_apology_rightly() {
+        let mut f = at_the_counter(1);
+        let how = only(open_say(&mut f, "How are you?"));
+        let k = content(&how);
+        let named = matches!(k.pred, Concept::Want | Concept::Need) || k.quality.is_some();
+        assert!(named && how.plan.utt.act == Act::Assert, "{how:?}");
+        let thanks = only(tell_host(&mut f, "Thanks!"));
+        assert_eq!(thanks.plan.utt.act, Act::Exclaim, "{thanks:?}");
+        assert!(thanks.utter.text.to_lowercase().contains("welcome") || thanks.utter.text.contains("pleasure") || thanks.utter.text.contains("problem"), "{thanks:?}");
+        let sorry = only(tell_host(&mut f, "Sorry about that."));
+        assert_eq!(sorry.plan.utt.act, Act::Exclaim, "{sorry:?}");
+    }
+
+    #[test]
+    fn s5_a_statement_of_need_gets_a_reaction_with_a_next_step() {
+        let mut f = at_the_counter(1);
+        let work = only(tell_host(&mut f, "I need work."));
+        let parts: Vec<&str> = work.utter.text.split(". ").collect();
+        assert!(parts.len() >= 2, "an acknowledgement and a next step: {work:?}");
+        assert!(work.utter.text.contains("needs help") || work.utter.text.contains("ask "), "{work:?}");
+        let mut f = at_the_counter(1);
+        let food = only(tell_host(&mut f, "I need bread."));
+        assert!(food.utter.text.contains("inn") && food.utter.text.contains("coins"), "{food:?}");
+        // A statement that was understood is never met with silence.
+        let mut f = at_the_counter(1);
+        let said = only(tell_host(&mut f, "I am a baker."));
+        assert_eq!(said.plan.utt.act, Act::Accept, "{said:?}");
+    }
+
+    #[test]
+    fn s6_a_name_given_is_kept_and_used_in_the_next_greeting() {
+        let mut f = at_the_counter(1);
+        let first = only(tell_host(&mut f, "My name is Ada."));
+        assert_eq!(first.plan.utt.act, Act::Greet);
+        assert_eq!(f.life.chat().given_name(f.host, f.visitor), Some("Ada"));
+        f.wait(60);
+        let next = only(tell_host(&mut f, "Good morning."));
+        assert_eq!(next.plan.utt.act, Act::Greet);
+        assert!(next.utter.text.contains("Ada"), "{next:?}");
+        // Per villager: nobody else was told.
+        let other = PersonId((f.host.0 + 1) % f.sim.world().people.len() as u32);
+        assert_eq!(f.life.chat().given_name(other, f.visitor), None);
+    }
+
+    #[test]
+    fn s7_an_unreadable_line_after_the_quota_gets_a_short_line_not_silence() {
+        let mut f = at_the_counter(1);
+        let mut lines = Vec::new();
+        for _ in 0..4 {
+            let said = only(tell_host(&mut f, "zork blat quux."));
+            lines.push(said.utter.text);
+            f.wait(40);
+        }
+        assert!(SHORT_LINES.contains(&lines[1].as_str()) && SHORT_LINES.contains(&lines[3].as_str()), "{lines:?}");
+        assert!(lines.iter().all(|l| l.len() < 30), "{lines:?}");
+        // The draw is keyed by the seed and the line: the same run gives the same lines.
+        let mut again = at_the_counter(1);
+        let mut second = Vec::new();
+        for _ in 0..4 {
+            second.push(only(tell_host(&mut again, "zork blat quux.")).utter.text);
+            again.wait(40);
+        }
+        assert_eq!(lines, second);
+    }
+
+    #[test]
+    fn s8_a_greeting_and_two_questions_get_three_parts_in_one_reply() {
+        let mut f = at_the_counter(1);
+        let said = only(tell_host(&mut f, "Hello. How much is bread? Where is the inn?"));
+        let marks = said.utter.text.matches(['.', '?', '!']).count();
+        assert_eq!(marks, 3, "{said:?}");
+        assert!(said.utter.text.contains("coins") && said.utter.text.ends_with("I don't know."), "{said:?}");
     }
 }

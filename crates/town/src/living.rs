@@ -53,9 +53,12 @@ const FOREST_REACH: u32 = 40;
 const HARVEST: u16 = 6;
 /// Grain of a harvest carried to the tavern barrel.
 const TO_BARREL: u16 = 4;
-/// Wood below which the tavern woodpile is topped up, and by how much.
-const WOOD_LOW: u32 = 3;
-const WOOD_TOP: u16 = 2;
+/// Wood the oven's pile is kept at before any goes to the saw (packet 2S7: the saw took it all).
+const WOOD_KEEP: u32 = 6;
+/// Grain the tavern barrel is kept at from the farms' chests, every day.
+const GRAIN_KEEP: u32 = 4;
+/// Planks in the workshop from which the carpenter stops sawing: nothing uses more yet.
+const PLANK_CAP: u32 = 12;
 /// A stream of draws of this module.
 const STREAM: u16 = 0x4C56;
 
@@ -290,7 +293,8 @@ impl Living {
             PlaceKind::Farm => {
                 let at = Pos::new(rooms::lay(world, id).w - 2, 2);
                 if let Some(chest) = self.put(Kind::Chest, At::Room(id, at), 1, place) {
-                    self.put(Kind::Grain, At::In(chest), 8, place);
+                    // Last season's grain, enough for the oven until the first harvest (day 24).
+                    self.put(Kind::Grain, At::In(chest), 40, place);
                     self.put(Kind::Seed, At::In(chest), 6, place);
                 }
             }
@@ -516,6 +520,7 @@ impl Living {
     // --- Work --------------------------------------------------------------------------
 
     fn harvest(&mut self, world: &World, day: u32, rep: &mut LivingReport) {
+        self.supply_grain(world);
         if !is_harvest_day(day) {
             return;
         }
@@ -540,6 +545,31 @@ impl Living {
                     self.carry(grain, u16::MAX, At::In(chest), Owner::Place(farm));
                 }
             }
+        }
+    }
+
+    /// Every day a farm sends grain from its chest to the tavern barrel, so that the barrel holds
+    /// `GRAIN_KEEP` (packet 2S7: grain reached the oven only on harvest days, so the oven stood
+    /// idle for three weeks of four while grain piled up at the farms).
+    fn supply_grain(&mut self, world: &World) {
+        let Some(&tavern) = self.ovens.first() else { return };
+        let Some(barrel) = self.find_at(Kind::Barrel, tavern) else { return };
+        for p in world.people.iter().filter(|p| p.trade == "farmer") {
+            let need = GRAIN_KEEP.saturating_sub(self.total_at(Kind::Grain, tavern));
+            if need == 0 {
+                return;
+            }
+            let farm = self.job[p.id.index()];
+            let Some(chest) = self.find_at(Kind::Chest, farm) else { continue };
+            let _ = self.things.set_open(chest, true);
+            let pile = self.find_at(Kind::Grain, farm);
+            if let Some(pile) = pile {
+                let qty = self.things.get(pile).map_or(0, |t| u32::from(t.qty)).min(need) as u16;
+                let _ = self.things.set_open(barrel, true);
+                self.carry(pile, qty, At::In(barrel), Owner::Place(tavern));
+                let _ = self.things.set_open(barrel, false);
+            }
+            let _ = self.things.set_open(chest, false);
         }
     }
 
@@ -594,9 +624,11 @@ impl Living {
         let _ = self.terrain.apply(Edit::Plant(tree), day);
         let qty = self.things.get(wood).map_or(0, |t| t.qty);
         if let Some(&tavern) = self.ovens.first() {
-            if self.total_at(Kind::Wood, tavern) < WOOD_LOW && qty > WOOD_TOP {
+            // The oven comes first: its pile is filled up to WOOD_KEEP before the saw gets any.
+            let need = WOOD_KEEP.saturating_sub(self.total_at(Kind::Wood, tavern)).min(u32::from(qty)) as u16;
+            if need > 0 {
                 let at = At::Room(tavern, spot(world, tavern, 4));
-                self.carry(wood, WOOD_TOP, at, Owner::Place(tavern));
+                self.carry(wood, need, at, Owner::Place(tavern));
             }
         }
         let shop = world.people.iter().filter(|p| p.trade == "carpenter").map(|p| self.job[p.id.index()]).next();
@@ -612,6 +644,18 @@ impl Living {
     fn saw_planks(&mut self, world: &World, rep: &mut LivingReport) {
         for p in world.people.iter().filter(|p| p.trade == "carpenter") {
             let shop = self.job[p.id.index()];
+            // Wood the oven lacks goes back to it from the workshop before anything is sawn.
+            if let Some(&tavern) = self.ovens.first() {
+                let need = WOOD_KEEP.saturating_sub(self.total_at(Kind::Wood, tavern));
+                if let Some(pile) = self.find_at(Kind::Wood, shop).filter(|_| need > 0) {
+                    let qty = self.things.get(pile).map_or(0, |t| u32::from(t.qty)).min(need) as u16;
+                    let at = At::Room(tavern, spot(world, tavern, 4));
+                    self.carry(pile, qty, at, Owner::Place(tavern));
+                }
+            }
+            if self.total_at(Kind::Plank, shop) >= PLANK_CAP {
+                continue;
+            }
             let at = At::Room(shop, spot(world, shop, 4));
             match self.ledger.make(&mut self.things, Recipe::Saw, p.id, at, false) {
                 Ok(ids) => {
@@ -938,6 +982,23 @@ mod tests {
         assert!(made(&l, Recipe::Mill) > 0 && made(&l, Recipe::Bake) > 0);
         assert_eq!(total_food(&l), start + 3 * made(&l, Recipe::Bake) as u32 - eaten);
         l.reconcile().unwrap();
+    }
+
+    /// Packet 2S7: the saw used to take every piece of wood, the oven went cold after about a
+    /// month and grain piled up. Over 100 days bread is baked in every week, on three seeds.
+    #[test]
+    fn bread_is_baked_every_week_for_a_hundred_days() {
+        for seed in 1..=3u64 {
+            let w = town(seed);
+            let mut l = Living::seed(&w, seed);
+            let mut week = [0u32; 15];
+            for d in 1..=100u32 {
+                let rep = l.day(&w, d, seed);
+                week[((d - 1) / 7) as usize] += rep.made.iter().filter(|&&(_, r)| r == Recipe::Bake).count() as u32;
+            }
+            l.reconcile().unwrap();
+            assert!(week[..14].iter().all(|&n| n > 0), "seed {seed}: bakes by week {week:?}");
+        }
     }
 
     #[test]

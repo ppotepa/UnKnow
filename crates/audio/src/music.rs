@@ -5,7 +5,7 @@
 //! stingers (`effect(1, ..)`). A layer's echo replays its notes on another music voice some rows
 //! later and quieter. Notes carry a delayed vibrato and an optional pulse-width sweep. The mix
 //! has a master gain of 2 ahead of the synth's soft limiter.
-//! The transition table is §3 of docs/music-implementation.md.
+//! The transition table is in docs/music-knowledge.md.
 
 use crate::score::{Cell, Layer, ThemeId};
 

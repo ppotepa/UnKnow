@@ -1,5 +1,5 @@
 //! Local culture as slowly learned social expectations (packets R2 and R3 of
-//! docs/living-world-implementation.md).
+//! docs/overmind.md).
 //!
 //! **What this is, and is not.** These are simulated cultural dynamics in a
 //! made-up town, not a model of any real society. Nothing here describes real

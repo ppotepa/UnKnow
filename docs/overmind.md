@@ -35,7 +35,7 @@ The loop: the world produces events; people perceive and interpret them, exchang
 | Nesting: a frame inside a frame | missing | "wants" and "asks" are modes of one frame, so one level only; "the baker said the smith wants bread" cannot be written |
 | Knowing less: the same frame with less exact roles | built | `Frame::blur` |
 | One line of text per frame | built | `lingua::parse`, `spell` |
-| A frame as bytes | not checked | |
+| A frame as bytes | missing | a frame is written as a text token (`Frame::encode`, `decode`); there is no byte form |
 | Belief with holder, source and firmness | built, outside the frame | `know` (`Told`, `Witnessed`, `Via`, evidence) |
 | Contradiction between frames | built | `know::contradicts` |
 | Quantity and state values ("the inn has four loaves") | built | `know::state` (`StateKey`, observed against heard) |
@@ -64,7 +64,7 @@ The owner calls this layer lingua (the brief says GoLingua); its own brief, stat
 | Narrative | recall, retell | partial (`town::recall`) |
 | Intentional | suggest, propose, recommend | propose built |
 | Administrative | order, permit, forbid | missing |
-| Manipulative | lie, conceal, exaggerate | the rules of the older talk mention lying (not checked in detail); not in typed speech |
+| Manipulative | lie, conceal, exaggerate | admission (`town::admit`) knows a deceiving intent and records it as one, but nothing in play ever chooses to deceive; not in typed speech |
 
 **Exists.** Typing is the default way to talk (decision 42). The reader knows 115 concepts and 16 acts. Measured on 2026-12-15 with 120 sentences a B2/C1 writer would type: 45 are read, 32 are answered, about 10 percent are answered adequately. The measurement, the causes and a graph of fixes are in [chat-english-analysis.md](chat-english-analysis.md).
 
@@ -106,6 +106,10 @@ The owner calls this layer lingua (the brief says GoLingua); its own brief, stat
 
 **Exists.** Five traits: openness, discipline, sociability, warmth, neuroticism. Neuroticism sets how hard an event hits and how slowly calm returns, and weights the drive for safety. **Missing:** the eleven further traits; reading unclear events worse; seeking confirmation.
 
+**Specified for 5S5 and 5S6 (packet 1S3, 2026-12-15).** Sixteen traits, each 0 to 100 from the seed: the five that exist and curiosity, patience, risk, honesty, empathy, ambition, loyalty, suspicion, independence, gossip, need for control. Each weighs named choices: curiosity raises Ask and approach to strangers; patience lengthens waiting and lowers interrupting; risk lowers the weight of the safety drive against gain; honesty raises the bar for a lie (a lie needs honesty under 40); empathy raises Comfort and Aid toward the troubled; ambition raises Propose, Offer and pledges; loyalty raises the weight of own family and friends; suspicion lowers trust gained from a telling; independence lowers following orders and advice; gossip raises Report of hearsay; need for control raises Order, Correct and refusing to delegate. Neuroticism in full: an event of unclear cause is read as one step worse on the ladder of danger; it raises asking to confirm (AskIf, Report heard); stress rises by the event's force times (50 + neuroticism) / 100 and falls with a half-life that grows with neuroticism.
+
+**Needs (eight).** Food, rest, warmth, safety, belonging, regard, curiosity, wealth: the five drives and three more. Each 0 to 100, rising by its own rate and falling when met (a meal, sleep, a fire, company, praise, news, coins).
+
 ## 7. Feelings as a moving state
 
 **Wanted.** Happiness, fear, anger, sadness, stress, curiosity, confidence, loneliness, frustration, changing with events: stress decays toward rest, rises by the event's force times the person's sensitivity, falls with rest and company. Feelings change behaviour and the way a person speaks: the same observation said calmly, in fear, or unsure.
@@ -119,11 +123,40 @@ The owner calls this layer lingua (the brief says GoLingua); its own brief, stat
 | Tension changes behaviour | partial: it weights the drives and raises a keeper's price |
 | Feelings change what is said and how | missing: the same words whatever the speaker feels; only certainty ("I think", "I heard") varies |
 
+### 7.1 How feelings shape speech (packet 1S2, specified 2026-12-15)
+
+Decision 41 asks that tension and feelings shape what is said (content) and how (manner). The rules below are what 2S3, 4S8 and 4S10 build; the network later learns to move the same choices. Each row is a cause read from the context (lingua.md section 7.4); "high" means 60 or more of 100, "low" 25 or less. Effects add up; the engine checks every result (a lie needs a contrary belief, decision 41 and `town::admit`).
+
+| Cause | Reveal | Conceal | Refuse | Lie | Approach | Manner |
+|---|---|---|---|---|---|---|
+| Trust in the listener high | tells memories of sureness 40 or more, and things about own people | | | | starts talk more readily | warm |
+| Trust low, or suspicion high | tells only what is public (the board, prices) | hides own stores, own people, what was told in confidence | declines requests to lend or give | may lie about own stores when gain is at stake | avoids | curt; shorter |
+| Liking high | adds a personal remark | | | covers for the listener's faults (Correct is not used against them) | greets, asks after them | warm |
+| Resentment or contempt high | tells what harms the listener's standing | | refuses favours | may lie to harm (motive mischief) when also low in trust | | curt, may Insult |
+| Obligation to the listener high | answers fully, even when tired | | does not refuse | does not lie | offers help | polite |
+| Fear of the listener high | answers, says what pleases | hides what could anger them | does not refuse openly; postpones | lies to protect self | avoids; leaves sooner | polite; broken when also anxious |
+| Anxiety high | speaks of the danger first (Warn) | | | | seeks company; asks for confirmation | short; sentences broken at 80 or more |
+| Irritability high | | | refuses small requests | | | curt; cuts the other off (does not wait for the turn) |
+| Fear (feeling) high | warns; asks | | | | approaches the trusted, avoids the cause | broken; brief |
+| Anger high | accuses the cause | | refuses the cause | | approaches the cause to quarrel | curt; may Insult or Threaten |
+| Sadness high | speaks of the loss | | | | fewer lines | short; slow (longer delay) |
+| Joy or relief high | tells good news | | | | more lines; greets | warm |
+| Shame or guilt high | | conceals the act it is about | | lies about that act when trust in the listener is low | avoids those it wronged | short |
+| Gratitude high toward the listener | | | does not refuse | | thanks, offers | warm |
+| Hope or interest high | asks questions | | | | approaches, asks | whole sentences |
+| Boredom high | | | | | approaches anyone near | plain |
+| Frustration high | complains | | refuses new requests | | | curt |
+| Surprise high | asks Clarify or AskIf on the surprising thing | | | | | exclaims |
+| Pride high | tells own deeds | | | exaggerates own deeds (amounts up one step of the ladder) | | plain |
+| Hunger or fatigue high | | | refuses long talk | | fewer lines | short |
+
+What is recorded (3S9): for each speech decision, the context's fingerprint and the answer, so that a line can be traced to the feeling that shaped it; a deception is also recorded by admission with its motive.
+
 ## 8. Memory
 
 **Wanted.** Sensory, working, episodic, semantic, procedural, social, spatial, emotional and prospective memory. A memory has an owner, an event, content, time, importance, confidence, emotional weight, source, recall count and tags. Memories fade at different rates; the weightier ones more slowly. A person may keep a fact and forget who told them, which is what makes rumour.
 
-**Exists.** Episodes with recall; state memory with the time it was held and the time it was learnt; sources (saw, heard, told by whom); fading (`know::Faded`, `Frame::blur`). **Not checked:** how fading is weighted by importance or feeling; whether a source can be forgotten while the fact stays. **Missing:** a recall count; emotional weight on a memory.
+**Exists.** Episodes with recall; state memory with the time it was held and the time it was learnt; sources (saw, heard, told by whom); fading (`know::Faded`, `Frame::blur`). Fading is weighted by importance and by source (read 2026-12-15): an episode of salience 128 or more never blurs, others lose one role a day from the third day (`know::episode`); what was only heard blurs from the fourth day and is dropped after twelve, after three when held weakly, what concerns oneself or one's own people wears far more slowly, and what was seen or done stays (`know::fade`). Feeling does not weigh in. **Missing:** a recall count; emotional weight on a memory; a fact kept after its source is forgotten: a belief is dropped together with its last source, so a rumour without a source cannot arise.
 
 ## 9. Knowledge, belief and reality
 
@@ -155,11 +188,19 @@ The owner calls this layer lingua (the brief says GoLingua); its own brief, stat
 
 **Exists: partial.** An office holder exists: the first present of a list of trades (warden, acolyte, keeper, host, stallkeeper). They write the board and speak for the town when a threat is fresh. Town projects exist (a road, with support and pledges). **Missing:** orders, hiring, taxes, stores managed by decision, rules, the leader's own picture of the town, and any effect of the leader's character on the town.
 
+**Specified for 6S3 to 6S7 (packet 1S3, 2026-12-15).**
+
+- **The town's state**, true and believed, each 0 to 100: food security (days of bread and grain per person), economic stability (coins moving, prices against their usual), public trust (mean trust in the office holder), felt safety (mean anxiety, inverted), cohesion (mean liking within groups), known threats (a list), public needs (a list of unmet needs reported). The true value is computed from the world; the leader's picture is built only from what reached the leader: reports, what they saw, the board. The two are kept apart so that a hidden shortage is absent from the picture.
+- **Powers**, each an operation of the answer (lingua.md section 7.4) checked by the engine: `post` a notice; `task` (below); `hire` a person for a task at a wage from the common stores; `order` a person (an Order message: the receiver's own mind answers Accept, Refuse, bargain with an Offer, postpone with a time, or Deny that it can be done); `store` from or to the common stores; `tax` (a share of coins per day, 0 to 10 percent, posted); `repair` (a task for a broken thing); `rule` (a local rule: a forbidden act at a place or time, posted; breaking it lowers standing); `warn` the town; `delegate` a power to a person for a number of days.
+- **The protocol of an order.** The leader says an Order to the receiver. The receiver's decision gets the order as a `heard` record and its relation to the leader; it answers with one of the five. Accepting creates an `open` record (a commitment with a deadline); failing it lowers reliability as seen by the leader.
+
 ## 12. Tasks that arise
 
 **Wanted.** A quest is not a basic object. It is the consequence of an unmet need, a problem or an intent of a particular person: the woodcutter falls ill, less wood arrives, the baker cannot work, bread runs short, people report it, the leader publishes a task, the player or another person takes it. A task has a cause, an author, a receiver, a budget, a deadline, consequences and conditions under which it lapses. The world does not wait for the player.
 
-**Exists: partial.** Requests and notices on the board have authors and come from the simulation; the town carries on without the player (the headless runs). Two worked chains exist: missing flour, and a road. **Missing:** a general chain from any shortage to a task; budget and deadline as fields; lapse when the cause is gone (not checked).
+**Exists: partial.** Requests and notices on the board have authors and come from the simulation; the town carries on without the player (the headless runs). Two worked chains exist: missing flour, and a road. **Missing:** a general chain from any shortage to a task; budget and deadline as fields; lapse when the cause is gone exists for road projects only (`project::Why::NotNeeded`), and commitments expire (`commitment::expire`).
+
+**The fields of a task (specified, packet 1S3).** Id; cause (a proposition: the unmet need or problem, with the record it came from); author (the leader or a person); receiver (anyone, a trade, or a person); what is to be done (a proposition: bring, make, repair, find, guard); budget (coins and goods from the common stores or the author); deadline (a day); consequences (what changes if done, and if not); lapse (the cause is gone, the deadline passed, or the author withdrew it); state (open, taken, done, failed, lapsed). A task is posted on the board and is a record of the context of anyone who reads it.
 
 ## 13. The network
 
@@ -190,6 +231,19 @@ Proposed first size, as a start for measurement: 128 to 256 inputs per person, a
 
 **A conflict to settle.** The brief proposes floating point and a graphics processor. Decision 28 and the deterministic core forbid both; the network today is fixed point on the processor.
 
+### 13.1 What a mind is given and returns today (packet 1S1, 2026-12-15)
+
+Read from the code. Four kinds of decision exist; each is given its inputs in its own shape, which is what the context of MCL (lingua.md section 7.4) replaces with one.
+
+| Decision | Where | Given | Returns |
+|---|---|---|---|
+| Weighing what to do | `town::weigh`, `town::minds` (`FEATURES` = 39) | the frame that prompted it; how it presses on each of the five drives; how hard each drive presses now and the person's own weight of each; whether it names the person or their own; which of the 8 intent kinds are options; the frame's verb; a seeded roll; with feelings on, valence, arousal, control and the two strongest of 16 channels | one intent of 8 kinds (tell, warn, avoid, ask, post, request, offer, nothing), chosen by the rules; the network adds at most 20 points to each option |
+| Whether and how to answer a line | `town::reply::respond`, `Minds::speak_score` (12 inputs) | the reader's analysis of the line (readings with confidence, unknown words, missing and unsupported parts, an unresolved reference); the asker; the rules' willingness; familiarity, liking and trust in the asker; suspicion (0 to 100); whether the line was addressed, a greeting, a question, a request or offer; arousal; hunger; open price quotes; whether the answerer keeps a shop the asker stands in | a speech plan (act and content, certainty, register), an optional deed (sell, lend, promise, support, leave) and a delay in game seconds; or silence. The network shifts willingness and delay |
+| Starting a line | `town::motive`, the heads of `mind::heads` (18 inputs, 5 heads) | candidates by motive (shortage, hunger, a need heard, a question, a greeting), each with kind, urgency, relevance and cost; liking, familiarity, trust and the competence believed of the target; whether the target is free and near; hunger and fatigue; valence; silence since the last line; cooldown | a candidate, its topic and listener, a hold of at most a minute, or silence (heads: motive, topic, recipient, floor, inhibit) |
+| What follows from an event | `overmind::rules` | the event as a frame, the people it touches, the society's state | a list of up to 12 operations of 15 kinds (say, tell, believe, relate, tense, rumour, remember, end, give, pay, use, practise, wound, take, store) |
+
+What none of them is given: the memories recalled for the moment, other than through the frame that prompted the weighing; the open promises and pledges; the parts of a relation beyond liking, familiarity and trust; the person's feelings, except one valence and two channels.
+
 ## 14. People need not think all the time
 
 **Wanted.** Levels of cognitive detail by distance from the player: in a talk 5 to 10 times a second; near the player 2 to 5; the rest of the town once or twice a second or less; far places by events only. An important event wakes anyone at once. History stays continuous.
@@ -202,20 +256,22 @@ Proposed first size, as a start for measurement: 128 to 256 inputs per person, a
 
 **Exists: missing.** There is no reward function and no training outside play. What exists is the small correction in play (section 13) and the chronicle, written always, as the data to learn from (decision 33). The world is sealed: learning uses only what happened in the simulation (decision 26).
 
+**The two rewards (specified for 7S2 and 7S3, packet 1S3).** A person's reward per day, in thousandths: health, safety (100 minus anxiety), needs met (mean of the eight), goals reached (intents carried out over intents formed), relations (mean liking and trust of those near), less the cost of acting (lines and errands); each term weighted by the person's traits (sociability weighs relations, ambition goals, neuroticism safety). The town's reward per day: food security, economic stability, felt safety, cohesion, and quality of information (the share of beliefs about the town's state that match the truth). Both are written to the chronicle each morning.
+
 ## 16. Experiments
 
 | # | Experiment | What is measured | Tooling today |
 |---|---|---|---|
-| E01 | A town with no leader | self-organisation | not checked |
+| E01 | A town with no leader | self-organisation | partial: the office holder has no powers, so every run is in effect a town without a leader; no run compares the two |
 | E02 | One leader | how well centralisation works | needs section 11 |
 | E03 | A council | group decisions | missing |
 | E04 | A highly neurotic leader | stability of decisions | needs section 11 |
 | E05 | A rumour spreading | speed and distortion | partial: reports pass and are logged (`--speech-log`) |
 | E06 | False information | ability to verify | partial: trust per domain, reports resolved against what is seen |
 | E07 | Food shortage | economic adaptation | partial: the flour chain |
-| E08 | Loss of an important person | social resilience | built: `--without` |
+| E08 | Loss of an important person | social resilience | partial: `--without` removes goods (axe, spade, food, wood) at day 0, not a person |
 | E09 | No communication | dependence on language | partial: two speech modes can be switched; none turns talk off |
-| E10 | Limited memory | quality of decisions | not checked |
+| E10 | Limited memory | quality of decisions | missing: the capacities are constants (64 recent and 32 kept episodes, 128 states), with no switch to lower them |
 | E11 | Different characters | variety of behaviour | built: `--swap-starts`, seeds |
 | E12 | No player for 100 days | autonomy | built: `--days` |
 | E13 | Change of leader | continuity | needs section 11 |
@@ -225,6 +281,33 @@ Proposed first size, as a start for measurement: 128 to 256 inputs per person, a
 
 E16 is the one to keep running. If the network does not improve behaviour, adaptation or speed over simpler means, the project must know why and where it is worth having.
 
+**First measurement (packet 0S3, 2026-12-15).** "Turn it on and look" (section 18, step 1): 30 days, seeds 1 to 5, living world on, organic speech, 30 people, every combination of the will (rules, net, compare), feelings (off, on) and learning (off, bandit). The headless tool now prints what the decision heads counted (`minds decisions ... net-vs-rules ...`; read-only, not in the hash). Sums over the five seeds:
+
+| Will | Feelings | Learning | Talks a day | Quarrels a day | Mood level | Loaves eaten | Lines said | Ledger balances | Speech decisions | Net's choice differs from the rules' |
+|---|---|---|---|---|---|---|---|---|---|---|
+| rules | off | off | 43.3 | 6.8 | 33.8 % | 652 | 67,857 | 5 of 5 | | |
+| rules | on | off | 43.3 | 6.8 | 33.8 % | 652 | 67,855 | 5 of 5 | | |
+| net | off | off | 43.9 | 6.8 | 33.8 % | 653 | 65,768 | 5 of 5 | 2,526,291 | 3,413 (1 per mille) |
+| net | off | bandit | 43.7 | 6.9 | 33.8 % | 652 | 65,275 | 5 of 5 | 2,536,365 | 39,740 (15 per mille) |
+| net | on | off | 44.1 | 7.0 | 33.8 % | 655 | 66,190 | 5 of 5 | 2,529,236 | 3,613 (1 per mille) |
+| net | on | bandit | 43.9 | 6.9 | 33.7 % | 654 | 65,262 | 5 of 5 | 2,537,818 | 38,528 (15 per mille) |
+| compare | off | off or bandit | 43.3 | 6.8 | 33.8 % | 652 | 67,857 | 5 of 5 | 2,543,621 | 7,252 (2 per mille) |
+| compare | on | off or bandit | 43.3 | 6.8 | 33.8 % | 652 | 67,855 | 5 of 5 | 2,543,625 | 7,400 (2 per mille) |
+
+What it shows. Nothing breaks: the town eats, trades and talks the same in every arm, and the ledger balances. The cost is that almost nothing changes either. Feelings on, with the rules deciding, change two lines in 68,000: the feelings model moves almost nothing that people do or say, which is the gap decision 41 names. The untrained network departs from the rules in 1 decision of 1,000; learning in play raises that to 15, and the net says about 3 percent fewer lines. Compare mode records what the net would prefer and changes nothing, so learning there has no effect. So turning both on (2S1) is safe, and by itself worth little: the work is in giving feelings a say (2S2 to 2S5, 4S8 to 4S10) and the network inputs worth reading (5S1 to 5S3).
+
+**Baselines of the experiments the tools allow (packet 0S4, 2026-12-15).** Living world on, organic speech, 30 people.
+
+| Experiment | Run | Result |
+|---|---|---|
+| E12, 100 days without a player | seeds 1 to 3 | runs to the end, the ledger balances; talks 38 to 55 a day, quarrels 7 to 9, mood level 31 to 40 percent. **Fault found:** bread stops. On seed 1, 134 loaves are baked by day 30 and 152 by day 40, then none: flour is milled 19 times in 40 days and never again, while grain grows from 330 to 906. Every seed ends with exactly 152 loaves eaten. Nobody complains or acts on hunger: the day's measures do not move |
+| E07 and E08, goods removed at day 0 | `--without food`, `wood`, `axe,spade`, seeds 1 to 3, 30 days | food removed: 15 fewer loaves eaten; axe and spade removed: 20 fewer; wood removed: no difference in 30 days. Talk, quarrels and mood do not change in any arm. A shortage is not felt |
+| E11, different characters | road scenario, 20 days, seeds 1 and 2, with and without `--swap-starts` | with culture off the swap does nothing (same run hash); with culture on the two localities differ (seed 1: trust +9, reciprocity +8, cooperation -7 between them) |
+| E05, a rumour | | not measured: the speech log records lines heard, but no tool follows one report through its retellings; 0S4 leaves it to 5S8, where a fact may outlive its source |
+| E01, no leader | | every run is one, since the office holder has no powers (section 16) |
+
+The cause of the bread fault: the carpenter saws all wood into planks that nothing uses (402 planks by day 100 on seed 1, none used), so the oven has no wood, and wood comes in at 256 in the first 30 days and only 32 in the next 70. It and the unfelt shortage are packets 2S7 and 2S8 of the master plan.
+
 ## 17. The first prototype, wanted and present
 
 | Parameter | Wanted | Present |
@@ -232,16 +315,16 @@ E16 is the one to keep running. If the network does not improve behaviour, adapt
 | Towns | 1 | 1 |
 | Leaders | 1 | an office holder without powers |
 | People | 32 | 16 in the game by default; up to 200 without a window |
-| Families | 8 | households exist; count not checked |
-| Trades | 10 | not checked |
-| Buildings | 16 | not checked |
-| Basic resources | 12 | not checked |
+| Families | 8 | households of 1 to 4 drawn from the seed, 2.3 people on average: about 7 for 16 people |
+| Trades | 10 | 16 trade words with codes (`world::social::TRADES`), one of them "newcomer" |
+| Buildings | 16 | 27 places on seed 1 with 30 people (8 kinds of place); not counted for 16 |
+| Basic resources | 12 | 7 kinds of goods in the living world (loaf, stew, grain, flour, seed, wood, plank) and coins |
 | Kinds of feeling | 8 | 16, off; 3 parts of tension, on |
 | Traits of character | 16 | 5 |
 | Basic needs | 8 | 5 drives |
 | Communicative intents | 32 | 16 acts |
-| Physical actions | 32 | a closed set of intents; count not checked |
-| Episodic memory per person | 256 entries | not checked |
+| Physical actions | 32 | 8 kinds of intent and 6 deeds on objects |
+| Episodic memory per person | 256 entries | 96: a recent ring of 64 and a kept store of 32 |
 | Network | 1 shared | 1 shared layout, a state per person, off |
 | Language | GoLingua | `lingua::english`, 115 concepts |
 | Context notation | MCL | the frame, and a second flat form for typed English |

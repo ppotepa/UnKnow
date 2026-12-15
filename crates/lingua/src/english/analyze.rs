@@ -127,6 +127,11 @@ fn quality_of(t: &str) -> Option<Quality> {
         "ready" => Quality::Ready,
         "dangerous" | "unsafe" => Quality::Dangerous,
         "broken" => Quality::Broken,
+        "great" | "excellent" | "lovely" | "delicious" | "tasty" | "wonderful" | "nice" | "superb" => Quality::Good,
+        "terrible" | "awful" | "horrible" | "poor" => Quality::Bad,
+        "right" | "correct" | "true" => Quality::Right,
+        "sure" | "certain" => Quality::Sure,
+        "well" => Quality::Well,
         _ => return None,
     })
 }
@@ -139,6 +144,9 @@ pub(super) fn quality_word(q: Quality) -> &'static str {
         Quality::Ready => "ready",
         Quality::Dangerous => "dangerous",
         Quality::Broken => "broken",
+        Quality::Right => "right",
+        Quality::Sure => "sure",
+        Quality::Well => "well",
     }
 }
 
@@ -1638,6 +1646,18 @@ impl<'a> P<'a> {
                 c.thing = Arg::Asked;
                 say(Act::Clarify, c)
             }
+            "what" if matches!(self.t(1), "a" | "an") && quality_of(self.t(2)).is_some() && self.nominal(3) && self.w.len() == self.i + 4 => {
+                let q = quality_of(self.t(2));
+                self.i += 3;
+                let np = self.np()?;
+                let mut c = Content::new(Concept::Be);
+                c.agent = np.arg;
+                if let Arg::Thing { det, .. } = &mut c.agent {
+                    *det = Det::The;
+                }
+                c.quality = q;
+                say(Act::Exclaim, c)
+            }
             _ if self.too_dear_ahead() => self.too_dear(),
             "beware" | "careful" | "watch" | "be" if self.warn_ahead() => self.warning(end),
             "because" => {
@@ -1705,6 +1725,29 @@ impl<'a> P<'a> {
         if n > 1 && self.w[n - 1].name && self.w[n - 2].t == "," {
             self.w.truncate(n - 2);
         }
+        // a vocative of address ("mate") and a thanks tacked on after a comma are dropped:
+        // "I'm fine, thanks." is a statement about oneself
+        while self.w.len() > 1 && matches!(self.w[self.w.len() - 1].t.as_str(), "mate" | "pal" | "buddy" | "mister" | "sir" | "madam" | "lad") {
+            self.w.pop();
+            if self.w.last().is_some_and(|w| w.t == ",") {
+                self.w.pop();
+            }
+        }
+        loop {
+            let n = self.w.len();
+            if n > 2 && self.w[n - 1].t == "then" {
+                self.w.pop();
+                if self.w.last().is_some_and(|w| w.t == ",") {
+                    self.w.pop();
+                }
+            } else if n > 2 && self.w[n - 2].t == "," && self.w[n - 1].t == "thanks" {
+                self.w.truncate(n - 2);
+            } else if n > 3 && self.w[n - 3].t == "," && self.w[n - 2].t == "thank" && self.w[n - 1].t == "you" {
+                self.w.truncate(n - 3);
+            } else {
+                break;
+            }
+        }
         let mut prefix: Option<Act> = None;
         for _ in 0..6 {
             let words: Vec<String> = self.w[self.i..].iter().filter(|w| w.t != ",").map(|w| w.t.clone()).collect();
@@ -1715,8 +1758,8 @@ impl<'a> P<'a> {
             if let Some(content) = see_you(&refs) {
                 return Some((Utterance { act: Act::Farewell, content: Some(content), cue: None }, Certainty::Sure));
             }
-            if let Some(a) = social(&refs, end) {
-                return Some((Utterance { act: a, content: None, cue: None }, Certainty::Sure));
+            if let Some(u) = social(&refs, end) {
+                return Some((u, Certainty::Sure));
             }
             let (n, act) = match (refs[0], refs.get(1).copied().unwrap_or("")) {
                 ("hello" | "hi" | "hey" | "greetings", "there" | "everyone") => (2, Some(Act::Greet)),
@@ -1733,6 +1776,7 @@ impl<'a> P<'a> {
                 ("no" | "nope", _) => (1, Some(Act::Refuse)),
                 ("oh" | "wow" | "ah", _) => (1, Some(Act::Exclaim)),
                 ("well" | "please", _) => (1, None),
+                ("and" | "so", _) if refs.len() > 1 => (1, None),
                 ("just", "so") if refs.get(2) == Some(&"you") && refs.get(3) == Some(&"know") => (4, None),
                 ("say", _) if self.w.get(self.i + 1).is_some_and(|w| w.t == ",") => (1, None),
                 _ => break,
@@ -1798,31 +1842,209 @@ fn see_you(words: &[&str]) -> Option<Content> {
     None
 }
 
-fn social(words: &[&str], end: char) -> Option<Act> {
+/// A social utterance with no content.
+fn bare(act: Act) -> Utterance {
+    Utterance { act, content: None, cue: None }
+}
+
+fn with(act: Act, c: Content) -> Utterance {
+    Utterance { act, content: Some(c), cue: None }
+}
+
+/// "How are you?": a question about the state of the addressee. The convention
+/// is `AskWh(What)` over `Be`, agent the addressee, quality `Fine`.
+pub(super) fn wellbeing() -> Content {
+    let mut c = Content::new(Concept::Be);
+    c.agent = Arg::Addressee;
+    c.quality = Some(Quality::Fine);
+    c
+}
+
+/// "How is it going?": `AskWh(What)` over `Go`, agent "it".
+pub(super) fn going() -> Content {
+    let mut c = Content::new(Concept::Go);
+    c.agent = Arg::Third(2);
+    c
+}
+
+/// "Nice to meet you": a `Greet` over `Meet` (speaker meets addressee).
+pub(super) fn meeting() -> Content {
+    let mut c = Content::new(Concept::Meet);
+    c.agent = Arg::Speaker;
+    c.patient = Arg::Addressee;
+    c
+}
+
+/// "Long time no see", "good to see you": a `Greet` over `See`.
+pub(super) fn seeing() -> Content {
+    let mut c = Content::new(Concept::See);
+    c.agent = Arg::Speaker;
+    c.patient = Arg::Addressee;
+    c
+}
+
+/// "You're welcome", "no problem", "happy to help": an `Exclaim` over `HelpV` (speaker helps addressee).
+pub(super) fn welcome() -> Content {
+    let mut c = Content::new(Concept::HelpV);
+    c.agent = Arg::Speaker;
+    c.patient = Arg::Addressee;
+    c
+}
+
+/// "Never mind", "no harm done", "it's fine": an `Exclaim` over `Be`, agent "it", quality `Fine`.
+pub(super) fn reassurance() -> Content {
+    let mut c = Content::new(Concept::Be);
+    c.agent = Arg::Third(2);
+    c.quality = Some(Quality::Fine);
+    c
+}
+
+/// "Are you sure?": `AskIf` over `Be`, agent the addressee, quality `Sure`.
+pub(super) fn sure_question() -> Content {
+    let mut c = Content::new(Concept::Be);
+    c.agent = Arg::Addressee;
+    c.quality = Some(Quality::Sure);
+    c
+}
+
+/// "Say that again": a `Clarify` or a `Request` over `Say`, agent the addressee, "it" the thing.
+fn repeat_it() -> Content {
+    let mut c = Content::new(Concept::Say);
+    c.agent = Arg::Addressee;
+    c.thing = Arg::Third(2);
+    c
+}
+
+const APOLOGY_HEADS: [&[&str]; 9] = [
+    &["i", "am", "so", "sorry"],
+    &["i", "am", "very", "sorry"],
+    &["i", "am", "sorry"],
+    &["my", "apologies"],
+    &["please", "forgive", "me"],
+    &["forgive", "me"],
+    &["apologies"],
+    &["sorry"],
+    &["excuse", "me"],
+];
+
+/// A line that is only a social act (or a social act with a short tail), as a reading.
+fn social(words: &[&str], end: char) -> Option<Utterance> {
     let line = words.join(" ");
     let question = end == '?';
+    // an apology followed by a clause: "Sorry, I didn't catch that." asks to hear it again
+    for head in APOLOGY_HEADS {
+        let rest = words.get(head.len()..).unwrap_or(&[]);
+        let about_me = matches!(rest, ["i", "did", "not", ..] | ["i", "was" | "forgot" | "am" | "should" | "could" | "made" | "broke", ..]);
+        if words.len() > head.len() && words[..head.len()] == *head && about_me {
+            let heard = rest.len() >= 4
+                && rest[1] == "did"
+                && rest[2] == "not"
+                && matches!(rest[3], "catch" | "hear" | "understand" | "get" | "follow");
+            return Some(bare(if heard { Act::Clarify } else { Act::Apologize }));
+        }
+    }
+    // thanks that refuse: "Thanks, but I'm fine."
+    if matches!(words.first(), Some(&"thanks")) && words.get(1) == Some(&"but") && words.len() > 2 {
+        return Some(bare(Act::Refuse));
+    }
+    if (words.starts_with(&["thanks", "for"]) || words.starts_with(&["thank", "you", "for"])) && words.len() > 3 {
+        return Some(bare(Act::Thank));
+    }
+    if words.starts_with(&["welcome", "to"]) && words.len() <= 5 {
+        return Some(bare(Act::Greet));
+    }
+    // "could you repeat that", "can you say that again, please"
+    if matches!(words.first(), Some(&("could" | "can" | "would" | "will"))) && words.get(1) == Some(&"you") {
+        let rest: Vec<&str> = words[2..].iter().copied().filter(|w| *w != "please").collect();
+        if matches!(rest.as_slice(), ["repeat", "that" | "it"] | ["say", "that" | "it", "again"] | ["say", "again"] | ["repeat"]) {
+            return Some(with(Act::Request, repeat_it()));
+        }
+    }
+    let go_on = matches!(line.as_str(), "go on" | "carry on" | "keep going" | "tell me more" | "continue" | "go ahead");
+    if go_on {
+        let mut c = Content::new(Concept::Say);
+        c.agent = Arg::Addressee;
+        return Some(with(Act::Request, c));
+    }
+    for head in [&["nice", "to", "meet", "you"][..], &["pleased", "to", "meet", "you"], &["good", "to", "meet", "you"], &["glad", "to", "meet", "you"]] {
+        if words.len() > head.len() && words.starts_with(head) && matches!(words[head.len()], "i" | "my") {
+            return Some(with(Act::Greet, meeting()));
+        }
+    }
+    if matches!(line.as_str(), "that is good to hear" | "good to hear" | "glad to hear it" | "that is good news" | "that is great to hear" | "i am glad to hear that" | "glad to hear that") {
+        let mut c = Content::new(Concept::Be);
+        c.agent = Arg::Third(2);
+        c.quality = Some(Quality::Good);
+        return Some(with(Act::Exclaim, c));
+    }
     Some(match line.as_str() {
+        "nice to meet you" | "pleased to meet you" | "good to meet you" | "glad to meet you" | "nice meeting you"
+        | "pleased to meet you too" | "nice to meet you too" | "it is nice to meet you" | "it is a pleasure"
+        | "a pleasure to meet you" | "pleasure to meet you" => with(Act::Greet, meeting()),
+        "long time no see" | "good to see you" | "nice to see you" | "good to see you again" | "nice to see you again"
+        | "it is good to see you" => with(Act::Greet, seeing()),
+        "how are you" | "how are you doing" | "how are you doing today" | "how are you today" | "how do you do"
+        | "how have you been" | "how is your day" | "how is your day going" | "how are you feeling"
+        | "and you" | "and how are you" | "what about you" | "how about you" | "how are you doing this morning" => {
+            with(Act::AskWh(Wh::What), wellbeing())
+        }
+        "how is it going" | "how is it going today" | "how are things" | "how is life" | "how is everything"
+        | "how is everything going" | "how are things going" | "what is up" | "what is new" | "what is going on"
+        | "how is business" => with(Act::AskWh(Wh::What), going()),
+        "how come" => bare(Act::AskWh(Wh::Why)),
+        "really" | "is that so" | "is that right" | "is that true" | "oh really" | "seriously" | "are you serious"
+        | "you do not say" | "truly" => bare(Act::AskIf),
+        "are you sure" | "are you certain" | "are you quite sure" | "are you really sure" => {
+            with(Act::AskIf, sure_question())
+        }
+        "no problem" | "not at all" | "you are welcome" | "you are very welcome" | "happy to help" | "glad to help"
+        | "my pleasure" | "with pleasure" | "any time" | "no worries" | "anytime" | "do not mention it"
+        | "it was nothing" | "pleased to help" | "glad i could help" => with(Act::Exclaim, welcome()),
+        "never mind" | "forget it" | "it does not matter" | "no harm done" | "it is fine" | "that is fine"
+        | "it is all right" | "that is all right" | "it is okay" | "that is okay" | "it is nothing"
+        | "do not worry about it" | "do not worry" | "it is alright" | "that is alright" => {
+            with(Act::Exclaim, reassurance())
+        }
+        "congratulations" | "good luck" | "well done" | "cheers" | "bless you" | "well met" | "hooray" | "bravo"
+        | "nice one" | "good for you" | "all the best" | "best of luck" => bare(Act::Exclaim),
+        "maybe later" | "maybe another time" | "not now" | "another time" | "perhaps later" | "some other time" => {
+            bare(Act::Propose)
+        }
         "hello" | "hi" | "hey" | "greetings" | "good morning" | "good day" | "good evening" | "good afternoon"
-        | "hello there" | "hi there" | "hey there" | "how are you" | "welcome" | "hello everyone" | "hi everyone" => {
-            Act::Greet
-        }
+        | "hello there" | "hi there" | "hey there" | "welcome" | "hello everyone" | "hi everyone" | "morning"
+        | "afternoon" | "evening" | "howdy" | "yo" | "hiya" | "well hello" | "well hello there" => bare(Act::Greet),
         "bye" | "goodbye" | "good bye" | "farewell" | "see you" | "see you later" | "see you soon" | "see you tomorrow"
-        | "good night" | "take care" | "bye bye" => Act::Farewell,
+        | "good night" | "goodnight" | "take care" | "bye bye" | "bye for now" | "bye now" | "have a good day"
+        | "have a nice day" | "have a good one" | "have a good evening" | "have a good night" | "safe travels"
+        | "safe journey" | "see you around" | "so long" | "until next time" | "until later" | "later" | "cheerio"
+        | "fare well" | "have a safe trip" | "take it easy" => bare(Act::Farewell),
         "thanks" | "thank you" | "thanks a lot" | "thank you very much" | "thank you so much" | "thanks so much"
-        | "many thanks" | "thanks very much" => Act::Thank,
-        "sorry" | "pardon" | "pardon me" if question => Act::Clarify,
+        | "many thanks" | "thanks very much" | "i really appreciate it" | "i appreciate it" | "much appreciated"
+        | "thank you kindly" | "i am grateful" | "i am very grateful" | "thanks again" | "thank you again"
+        | "thanks a million" | "i appreciate that" | "i really appreciate that" => bare(Act::Thank),
+        "sorry" | "pardon" | "pardon me" | "what" | "excuse me" if question => bare(Act::Clarify),
         "sorry" | "i am sorry" | "i am very sorry" | "i am so sorry" | "excuse me" | "pardon me" | "my apologies"
-        | "i apologize" | "sorry about that" => Act::Apologize,
-        "yes" | "yeah" | "ok" | "okay" | "sure" | "of course" | "certainly" | "agreed" | "deal" | "all right"
-        | "alright" | "gladly" | "yes please" | "yes of course" | "yes sure" | "i accept" | "fine" | "yes gladly"
-        | "sure thing" | "done" | "here you are" => Act::Accept,
-        "no" | "nope" | "no thanks" | "no thank you" | "i refuse" | "never" | "no way" | "certainly not"
-        | "of course not" => Act::Refuse,
-        "what" | "what do you mean" | "i do not understand" | "say that again" | "say again" | "what was that"
-        | "which one" | "which" | "huh" | "pardon" | "come again" | "again" | "i do not get it" => {
-            Act::Clarify
+        | "i apologize" | "i apologise" | "sorry about that" | "i am sorry about that" | "i am sorry for that"
+        | "sorry for that" | "please forgive me" | "forgive me" | "apologies" | "oops" | "my bad" | "my fault"
+        | "i am so sorry about that" | "sorry about this" | "i am sorry about this" | "sorry for the trouble" => {
+            bare(Act::Apologize)
         }
-        "oh" | "wow" | "ah" | "oh no" => Act::Exclaim,
+        "yes" | "ok" | "okay" | "sure" | "of course" | "certainly" | "agreed" | "deal" | "all right" | "alright"
+        | "gladly" | "yes please" | "yes of course" | "yes sure" | "i accept" | "fine" | "yes gladly" | "sure thing"
+        | "done" | "here you are" | "right" | "exactly" | "indeed" | "definitely" | "absolutely" | "i agree"
+        | "that is right" | "that is true" | "true" | "quite so" | "good idea" | "sounds good" | "why not"
+        | "very well" | "all right then" | "okay then" | "sure why not" | "by all means" | "naturally"
+        | "that sounds good" | "that works" => bare(Act::Accept),
+        "no" | "nope" | "no thanks" | "no thank you" | "i refuse" | "never" | "no way" | "certainly not"
+        | "of course not" | "not really" | "i do not think so" | "absolutely not" => bare(Act::Refuse),
+        "what do you mean" | "i do not understand" | "say that again" | "say again" | "what was that"
+        | "which one" | "which" | "what" | "huh" | "pardon" | "come again" | "again" | "i do not get it"
+        | "i beg your pardon" | "could you say that again" | "say it again"
+        | "i did not catch that" | "i did not hear that" | "what was that again" | "can you say that again"
+        | "repeat that" | "please repeat that" | "say that again please" | "sorry what" => bare(Act::Clarify),
+        "oh" | "wow" | "ah" | "oh no" | "oh dear" | "goodness" | "my goodness" | "oh my" | "hmm" | "uh oh" => {
+            bare(Act::Exclaim)
+        }
         _ => return None,
     })
 }
@@ -1883,14 +2105,14 @@ fn roles_missing(u: &Utterance) -> Vec<Role> {
 pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     let toks = tokenize(text);
     let mut cue = None;
-    let mut sentences: Vec<(Vec<W>, char)> = Vec::new();
+    let mut parts: Vec<(Vec<W>, char)> = Vec::new();
     let mut cur: Vec<W> = Vec::new();
     for t in &toks {
         match t.k {
             TK::Cue(c) => cue = Some(c),
             TK::Punct(p @ ('.' | '!' | '?')) => {
                 if !cur.is_empty() {
-                    sentences.push((std::mem::take(&mut cur), p));
+                    parts.push((std::mem::take(&mut cur), p));
                 }
             }
             TK::Punct(',' | ';' | ':' | '-') => {
@@ -1905,14 +2127,17 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
         }
     }
     if !cur.is_empty() {
-        sentences.push((cur, '\0'));
+        parts.push((cur, '\0'));
     }
     let mut unknown: Vec<(usize, usize)> = Vec::new();
     let mut unsupported = None;
     let mut ambiguous_ref = false;
     // (is social, reading)
     let mut found: Vec<(bool, Reading)> = Vec::new();
-    for (words, end) in sentences {
+    let mut sentences: Vec<Reading> = Vec::new();
+    let mut alternatives: Vec<Reading> = Vec::new();
+    let mut first_sentence = true;
+    for (words, end) in parts {
         let mut spans: Vec<(usize, usize)> = Vec::new();
         let mut prev_unk = false;
         for w in &words {
@@ -1941,20 +2166,26 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
                 u.act,
                 Act::Greet | Act::Farewell | Act::Thank | Act::Apologize | Act::Accept | Act::Refuse | Act::Exclaim
             );
-            found.push((social, Reading { utt: u, confidence, certainty }));
+            let main = Reading { utt: u, confidence, certainty };
+            sentences.push(main.clone());
+            found.push((social, main));
             if let Some(alt) = p.alt.take() {
                 let r = Reading {
                     utt: Utterance { cue, ..alt },
                     confidence: confidence.saturating_sub(25).max(3),
                     certainty,
                 };
+                if first_sentence {
+                    alternatives.push(r.clone());
+                }
                 found.push((social, r));
             }
         }
+        first_sentence = false;
     }
     // substantive readings first; the order within each group is kept
     let mut ordered: Vec<Reading> = found.iter().filter(|(s, _)| !*s).map(|(_, r)| r.clone()).collect();
     ordered.extend(found.iter().filter(|(s, _)| *s).map(|(_, r)| r.clone()));
     let missing = ordered.first().map(|r| roles_missing(&r.utt)).unwrap_or_default();
-    Analysis { readings: ordered, unknown, missing, unsupported, ambiguous_ref }
+    Analysis { readings: ordered, unknown, missing, unsupported, ambiguous_ref, sentences, alternatives }
 }

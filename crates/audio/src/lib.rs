@@ -1,6 +1,6 @@
 //! A small integer-only synthesizer, a sequencer and dynamic music made of eight themes.
 //!
-//! The plan is [docs/music-implementation.md](../../../docs/music-implementation.md).
+//! The plan is [docs/music-knowledge.md](../../../docs/music-knowledge.md).
 #![forbid(unsafe_code)]
 
 pub mod music;

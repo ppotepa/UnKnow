@@ -31,7 +31,7 @@ A packet that must touch a file of another lane names it in its "Owns" cell; no 
 
 ## 2. Decisions the owner still has to make
 
-Each has a default, so that no stage waits. A default is replaced the moment the owner decides.
+Each has a default, so that no stage waits. A default is replaced the moment the owner decides. Stages may overlap where a lane's next packet needs nothing still open in another lane; a gate is still checked in full.
 
 | # | Decision | Needed by | Default until decided |
 |---|---|---|---|
@@ -40,7 +40,7 @@ Each has a default, so that no stage waits. A default is replaced the moment the
 | OD3 | Training with outside tools and a graphics processor, if only integer weights ship; floating point in training | 7S4, 8L1 | our own trainer on the processor, integers in play |
 | OD4 | Typography: outside fonts or only our own | 4G4 | our own, a second face drawn by code |
 | OD5 | The screen: permanent side at 60 to 40, an optional side, or overlays on a full-screen world | 4G3 | keep 60 to 40, add a key that folds the side |
-| OD6 | MCL as specified in stage 1 | gate 1 | none: stage 2 lane L waits for this one |
+| OD6 | MCL as specified in stage 1 (lingua.md 7.4) | gate 1 | changed 2026-12-15, when the owner set the goal of carrying the plan to its end: work goes on with version 1 as written; any change the owner asks for raises the legend's version and is carried through |
 | OD7 | Where a small model's English may come from | 7L5 | lingua's output and lines typed in play only |
 | OD8 | First use of a small model: composer, reader's helper, or whichever the experiment favours | 8L1 | the experiment decides |
 | OD9 | A tiny second language as a test of independence from English | 8L4 | not built |
@@ -210,6 +210,8 @@ Nothing changes in behaviour except repairs of the build.
 | 2S4 | Admission wired into speech: a person asserts only what their knowledge supports, or a deception that is recorded as one; the audit goes to the chronicle | `town/src/admit.rs`, `speech.rs` | | no assertion without support in a 30-day run; deceptions counted | D-41, O-3, O-9 |
 | 2S5 | Feelings and tension weigh which self-started lines are chosen and when | `town/src/motive.rs` | 2S1 | the count and kind of started lines differ by mood in the log | D-41 |
 | 2S6 | The relation gains fear, hostility, dependency, shared events and the last meeting, with decay | `overmind/src/affect.rs` | 2S2 | each part moves on its events in a test | O-10 |
+| 2S7 | Bread does not stop. Cause found on 2026-12-15: the carpenter saws every piece of wood into planks that nothing uses (seed 1: 402 planks made, none used, in 100 days), so the bakery has no wood for its oven; and wood comes in at 256 in the first 30 days but only 32 in the next 70. Repair: saw only while planks are wanted (a stock below a cap, or a project asking), keep wood for the oven first, and find why gathering wood dwindles; a test over 100 days | `town` (living, ledger, shift) | 0S4 | on seeds 1 to 3 loaves are baked and eaten every week of 100 days | E-12, O-17 |
+| 2S8 | A shortage is felt: hunger and missing goods raise need and tension, change what people say (complaints, requests) and what they do (seek food, trade) | `town/src/drive.rs`, `motive.rs`, `sim` | 2S7 | with `--without food` talk, mood and requests differ from the control | E-07, O-5 |
 
 **Lane G**
 
@@ -557,12 +559,12 @@ Every item of the sources, and the packets that carry it.
 | E-04 | 6S10 |
 | E-05 | 0S4, 7S7 |
 | E-06 | 0S4, 7S7 |
-| E-07 | 7S7 |
+| E-07 | 2S8, 7S7 |
 | E-08 | 0S4, 7S7 |
 | E-09 | 7S7 |
 | E-10 | 0S5, 7S7 |
 | E-11 | 0S4, 7S7 |
-| E-12 | 0S4, 7S7, 8S4 |
+| E-12 | 0S4, 2S7, 7S7, 8S4 |
 | E-13 | 6S10 |
 | E-14 | 7S7 |
 | E-15 | 8S2, 8G5 |
@@ -592,7 +594,7 @@ Every item of the sources, and the packets that carry it.
 | LS-9 the experiment | 7L5, 8L1 |
 | LS-10 later options | 8L4, 8L5, 8L6 |
 
-Sections 3 and 5 of lingua.md describe and ask for nothing to be built. Its section 12, the questions for the owner, is section 2 here (OD3, OD6 to OD10). Of its section 13, the speed and size of a small model on this kind of processor are measured in 8L2.
+Sections 3, 5 and 13 of lingua.md describe and ask for nothing to be built. Its section 12, the questions for the owner, is section 2 here (OD3, OD6 to OD10). Of its section 14, the speed and size of a small model on this kind of processor are measured in 8L2.
 
 The aim and the "when it is done" list of gameplay.md (sections 1 and 5) are checked in 8G3. The open questions of the foundation are section 2 here: a is OD2, b is OD3, d is OD4, e is OD5, f is OD1, g is OD6 to OD10; c (the look of the game or the minds first) is answered by the lanes, which carry both at once.
 
@@ -657,9 +659,9 @@ The aim and the "when it is done" list of gameplay.md (sections 1 and 5) are che
 
 | Stage | Lane L | Lane S | Lane G | Gate |
 |---|---|---|---|---|
-| 0 | not started | not started | not started | |
-| 1 | not started | not started | not started | |
-| 2 | not started | not started | not started | |
+| 0 | done: 0L1 to 0L6 | done: 0S1 to 0S6 | done: 0G1, 0G7; 0G5 written as the owner's check (gameplay.md 8); done: 0G2 to 0G4, 0G6 (catalogue: gameplay.md 9) | |
+| 1 | specified: 1L4 to 1L9, 1L11 (lingua.md 7.4, 8.1; mcl-legend.tsv); done: 1L1 to 1L3, 1L10 (mcl-examples.txt, lingua.md 15) | specified: 1S1 to 1S3 (overmind.md 6, 7.1, 11, 12, 13.1, 15); done: 1S4 to 1S9 (organic speech only; the name is kept by the chat, not in `know`) | specified: 1G8 (gameplay.md 7); 1G1 to 1G6 with a worker; 1G7 not started | |
+| 2 | done: 2L11 (casual forms) | done: 2S7 (bread) | not started | |
 | 3 | not started | not started | not started | |
 | 4 | not started | not started | not started | |
 | 5 | not started | not started | not started | |

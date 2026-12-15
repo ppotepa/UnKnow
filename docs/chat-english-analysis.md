@@ -40,7 +40,7 @@ Related: [overmind.md](overmind.md) section 3 (what the language layer is for) a
 | about oneself | 12 | 3 | 1 | 0 |
 | **Total** | **120** | **45 (38 %)** | **26 (22 %)** | **32 (27 %)** |
 
-Adequate replies: 9 clear, 3 borderline, so 8 to 10 percent. Examples of each kind:
+Adequate replies: 9 clear, 3 borderline, so 8 to 10 percent. Reproduced on 2026-12-15 by one command, `python -I scripts/chat-corpus.py --corpus baseline` (packet 0S2 of the master plan): the same 32 replies set by set, and two runs byte-identical. The development corpus of 344 lines (`lingua/src/english/b2c1.rs`, packet 0L1) gives 98 lines read by the analyser and, in the game, 73 replies: 15 answers, 8 social, 8 honest unknowns, 3 reactions, 39 repairs and 271 silences; 21 lines get the class of reply they should. Examples of each kind:
 
 | The player types | The game answers | Verdict |
 |---|---|---|

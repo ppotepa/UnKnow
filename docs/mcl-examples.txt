@@ -1,0 +1,445 @@
+# MCL version 1: worked examples (packet 1L10, 2026-12-15)
+
+Written by hand from the baseline corpus (docs/chat-english-baseline.tsv): all 24 grammar lines and four lines of each other set, then 20 answers of a villager with the context they were given. The grammar, the legend and the rules of validity are in lingua.md section 7.4; the amendments these examples needed are in lingua.md section 15. Every message here was checked by the grammar and spelled in canonical form. A part with no concept in the legend is `Nx`, the span of the line it covers (start and length in bytes). The player is `speaker` in the lines and `addressee` in the answers; world ids (P, L, T) are those of the example's own context.
+
+Block format: `# id set`, `en:` the line, `mcl:` its message, `note:` what was lost or decided. An answer block has `heard:`, `context:` (records numbered r0 upwards, fields as in lingua.md 7.4) and `answer:` (operations; a `say` carries its message after `msg:`). A `rejected:` line is a first attempt that broke a rule, kept with the decision that replaced it.
+
+# E01 grammarB2
+en: I have been walking since dawn.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Ev Go agent:n1 goal:n2 time:n3 t:now a:ong | n1 En speaker | n2 En unknown | n3 En D Morning
+note: "since" is read as a time the walking runs from; no operator for a span of time. Dawn becomes Morning.
+
+# E02 grammarB2
+en: I was told that the inn serves hot meals.
+mcl: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Sell agent:n3 theme:n4 t:now a:hab | n3 En D Inn given | n4 En D Meal
+note: "hot" has no quality in the legend; dropped. The inn is the agent of selling (the keeper stands for the place).
+
+# E03 grammarB2
+en: If I had more money, I would rent a room.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Op If.unlikely n1 n4 | n1 Ev Have agent:n2 theme:n3 t:now | n2 En speaker | n3 En D Coin | n4 Ev Buy agent:n2 theme:n5 t:fut | n5 En D Room
+note: "more" (a comparison of amounts) is lost; "rent" becomes Buy, the nearest event.
+
+# E04 grammarB2
+en: If it rains tomorrow, I will stay here.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Nx 6+14 | n2 Ev Stay agent:n3 place:n4 time:n5 t:fut m:intend | n3 En speaker | n4 En #1 | n5 En D Tomorrow
+note: no weather in the legend: the condition is a part not understood. "here" is the place record of the context.
+
+# E05 grammarB2
+en: The man who sold me this bread said you could help me.
+mcl: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(#2) | n0 Op Says n1 n2 | n1 En #2 | n2 Ev Aid agent:n3 recipient:n4 t:fut m:can | n3 En addressee | n4 En speaker
+note: the relative clause "who sold me this bread" picks out the person: it becomes the record #2 the reader resolved, not a proposition of its own.
+
+# E06 grammarB2
+en: I wonder whether the shop is still open.
+mcl: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Shop given | n2 En D Ready
+note: "I wonder whether" is an indirect question: AskIf. "open" as a state has no quality; Ready is nearest. "still" is lost.
+
+# E07 grammarB2
+en: Do you know if the smith is working today?
+mcl: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 time:n2 t:now a:ong | n1 En D Smith given | n2 En D Today
+note: "Do you know if" is a polite AskIf about the smith, not about the addressee's knowledge.
+
+# E08 grammarB2
+en: I should have come earlier.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 t:past m:should neg | n1 En speaker | n2 En #1
+note: "should have" (a duty not done) is modality should, past, with the event not done; "earlier" is lost.
+
+# E09 grammarB2
+en: The bridge was built last year, wasn't it?
+mcl: mcl1 AskIf sp:speaker ad:addressee c:Think s:None | n0 Ev Build agent:n1 theme:n2 t:past a:done | n1 En unknown | n2 En D Bridge given
+note: a tag question asks for confirmation: AskIf with certainty Think. "last year" has no time concept; lost.
+
+# E10 grammarB2
+en: I am going to look for a job tomorrow.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 time:n3 t:fut m:intend | n1 En speaker | n2 En D Job | n3 En D Tomorrow
+note: "going to" is the future with an intention.
+
+# E11 grammarB2
+en: She told me that you were looking for a helper.
+mcl: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(#2) | n0 Op Says n1 n2 | n1 En #2 | n2 Ev Look agent:n3 theme:n4 t:past a:ong | n3 En addressee | n4 En D Person
+note: "helper" becomes a person; who helps whom is lost.
+
+# E12 grammarB2
+en: I haven't eaten anything since yesterday.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Ev Eat agent:n1 theme:n2 time:n3 t:past a:done neg | n1 En speaker | n2 En D Food | n3 En D Yesterday
+
+# E13 grammarC1
+en: I was wondering if you could possibly spare some bread.
+mcl: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 m:can | n1 En addressee | n2 En D Bread | n3 En speaker
+note: the hedged form is a polite Request; politeness rides on the manner, not in the message.
+
+# E14 grammarC1
+en: Had I known the prices, I would have brought more coins.
+rejected: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.counter n1 n2 | n1 Ev Know agent:n3 topic:n4 t:past | n3 En speaker | n4 Ev Cost theme:n5 amount:n6 t:now | n5 En unknown | n6 En asked | n2 Ev Bring agent:n3 theme:n7 goal:n8 t:past | n7 En D Coin | n8 En #1
+note: invalid as first written (an `asked` outside AskWh); the price known is an amount not said, so n6 is `unknown`: see the line below.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.counter n1 n6 | n1 Ev Know agent:n2 topic:n3 t:past | n2 En speaker | n3 Ev Cost theme:n4 amount:n5 t:now | n4 En unknown | n5 En unknown | n6 Ev Bring agent:n2 theme:n7 goal:n8 t:past | n7 En D Coin | n8 En #1
+
+# E15 grammarC1
+en: To be honest, I'm not quite sure what I'm looking for.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Op Knows n2 n3 | n2 En speaker | n3 Op AsksFor.theme n2 n4 | n4 Ev Look agent:n2 theme:n5 t:now a:ong | n5 En unknown
+note: "not sure what" is not knowing the answer to a question about the theme. "To be honest" and "quite" are manner.
+
+# E16 grammarC1
+en: As far as I can tell, nobody here trusts strangers.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Think s:Inferred | n0 Op Not n1 | n1 Ev Feel agent:n2 patient:n3 quality:n4 t:now a:hab | n2 En D Person | n3 En D Stranger | n4 En D Trust
+note: "nobody" is Not over "a person"; the quantifier is lost (no "any" or "every"). "As far as I can tell" is certainty Think from inference.
+
+# E17 grammarC1
+en: I'd rather not talk about it, if you don't mind.
+mcl: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:fut | n1 En speaker | n2 Nx 26+2
+note: a refusal of a topic. "it" refers back to the last topic of the context, which a reader with a context would give as a record; "if you don't mind" is manner.
+
+# E18 grammarC1
+en: It goes without saying that I'll pay you back.
+mcl: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:fut | n1 En speaker | n2 En addressee | n3 En unknown
+note: the frame "it goes without saying" is a promise with full certainty; the amount owed is in the context, if anywhere.
+
+# E19 grammarC1
+en: Not only am I hungry, but I'm also exhausted.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Feel agent:n2 quality:n3 t:now a:state | n2 En speaker | n3 En D Bad | n4 Ev Feel agent:n2 quality:n5 t:now a:state | n5 En D Hunger
+note: "not only ... but also" is And with emphasis (manner). "exhausted" has no need of rest in the legend; Bad is a loss.
+
+# E20 grammarC1
+en: What I really need is a warm bed and a decent meal.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Need agent:n2 theme:n3 t:now a:state | n2 En speaker | n3 En D Bed | n4 Ev Need agent:n2 theme:n5 t:now a:state | n5 En D Meal q:Good
+note: the cleft "What I need is" is a plain Need with emphasis; "warm" is lost, "decent" becomes Good.
+
+# E21 grammarC1
+en: I can't help thinking that I've made a mistake coming here.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Op Believes n1 n2 | n1 En speaker | n2 Ev Come agent:n1 goal:n3 t:past a:done | n3 En #1
+note: "a mistake" has no concept: the judgement of the coming is lost, only the belief about it is kept. A loss to record.
+
+# E22 grammarC1
+en: Would it be all right if I waited here until the rain stops?
+mcl: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Stay agent:n1 place:n2 t:fut m:may | n1 En speaker | n2 En #1
+note: asking permission is AskIf of "may I"; the time "until the rain stops" has no concept and is lost.
+
+# E23 grammarC1
+en: I gather you've been running this place for quite a while.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Think s:Inferred | n0 Ev Labour agent:n1 place:n2 t:now a:hab | n1 En addressee | n2 En #1
+note: "I gather" is certainty Think from inference; "running a place" is Labour there; "for quite a while" is lost.
+
+# E24 grammarC1
+en: Let's cut to the chase: what's your best price?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 amount:n3 t:fut m:can | n1 En addressee | n2 En #3 | n3 En asked
+note: "cut to the chase" is manner; "best price" is the lowest amount the addressee would sell for, read as the amount asked of a sale; the thing is the one in the context.
+
+# E25 smalltalk
+en: Good morning!
+mcl: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En D Morning
+note: a social act with no proposition; the root names the part of the day.
+
+# E26 smalltalk
+en: Hello there, how are you doing today?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Feel agent:n1 time:n2 quality:n3 t:now a:state | n1 En addressee | n2 En D Today | n3 En asked
+note: two acts in one line: the greeting is a separate message (lingua.md 7.4 has one act a message; the reader gives two sentences). This is the second.
+
+# E27 smalltalk
+en: Nice to meet you.
+mcl: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 t:now a:done | n1 En speaker | n2 En addressee
+
+# E28 smalltalk
+en: How's it going?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Feel agent:n1 quality:n2 t:now a:state | n1 En addressee | n2 En asked
+
+# E29 intro
+en: What's your name?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+note: the name asked is the theme of having; the class Name of the asked part is lost. Amendment: `asked` may carry a class (lingua.md 15).
+
+# E30 intro
+en: My name is Ilka.
+mcl: mcl1 Introduce sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En name:0 | names Ilka
+note: a name not yet known to the world is an entry of the message's names (`name:0`), spelled through `Names` (amendment, lingua.md 15). The corpus line has the owner's own name; an invented one is used here.
+
+# E31 intro
+en: I'm new here, I arrived this morning.
+mcl: mcl1 Introduce sp:speaker ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past a:done | n1 En speaker | n2 En #1 | n3 En D Morning
+note: "new here" is the arrival itself; Introduce as the act. "this" morning is today's: the time ladder's day is lost.
+
+# E32 intro
+en: Where are you from?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 source:n2 goal:n3 t:past | n1 En addressee | n2 En asked | n3 En #1
+
+# E33 place
+en: Where am I?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En speaker | n2 En asked
+
+# E34 place
+en: What is this place called?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En #1 | n2 En asked
+note: a place having a name; as E29.
+
+# E35 place
+en: Where can I find the smith?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Find agent:n1 theme:n2 place:n3 t:now m:can | n1 En speaker | n2 En D Smith given | n3 En asked
+
+# E36 place
+en: How do I get to the well?
+rejected: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Go agent:n1 goal:n2 instrument:n3 t:now m:can | n1 En speaker | n2 En D Well given | n3 En asked
+note: "how" as the way is not a role of the list; the instrument is the nearest and Go takes no instrument: see the invalid line and the decision under it.
+mcl: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Well given | n2 En asked
+note: decided: "how do I get to X" is asked as "where is X", which is what a villager answers today. A role `way` is left for the legend's next version.
+
+# E37 trade
+en: Do you have any bread?
+mcl: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Bread
+
+# E38 trade
+en: How much is a loaf of bread?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Bread x1 | n2 En asked
+
+# E39 trade
+en: That's too expensive.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En #3 | n2 En D Dear
+note: "too" (more than one wants) is lost; Dear is the quality. "That" is the thing priced, a record.
+
+# E40 trade
+en: Could you sell it to me for three coins?
+mcl: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 amount:n4 m:can | n1 En addressee | n2 En #3 | n3 En speaker | n4 Nu 3c
+
+# E41 work
+en: I'm looking for work.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now a:ong | n1 En speaker | n2 En D Work
+
+# E42 work
+en: Is there anything I could help you with?
+mcl: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 topic:n3 m:can | n1 En speaker | n2 En addressee | n3 Nx 9+8
+note: an offer of help; what to help with is open. A question that offers is Offer, not AskIf: the answer the speaker wants is a task.
+
+# E43 work
+en: Do you know anyone who needs a hand?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Help
+note: asked as "who needs help"; "Do you know" is politeness, as in E07.
+
+# E44 work
+en: I can chop wood if you need some.
+mcl: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n4 | n1 Ev Need agent:n2 theme:n3 t:now | n2 En addressee | n3 En D Wood | n4 Ev Cut agent:n5 theme:n3 t:fut m:can | n5 En speaker
+note: one node (the wood) reached twice keeps its first number.
+
+# E45 news
+en: What's new in town?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now | n1 En asked | n2 En D Town given
+note: "new" (news) is lost: asked as "what is in town". A concept News, or an operator of recent events, is wanted.
+
+# E46 news
+en: Has anything interesting happened lately?
+mcl: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 t:past a:done | n1 En unknown | n2 Nx 4+20
+note: no event "happen" in the legend; Do with an unknown agent. A loss to record.
+
+# E47 news
+en: What do you think about the mayor?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Believes n1 n2 | n1 En addressee | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En D Mayor given | n4 En asked
+
+# E48 news
+en: Who is in charge here?
+rejected: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 place:n3 t:now a:state | n1 En asked | n2 En D Mayor | n3 En #1
+note: invalid as written: Be takes quality or place, and a trade is not a quality. Decided: asked as "who is the mayor", the office the town has.
+mcl: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Mayor
+
+# E49 followup
+en: And how much is it?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En #3 | n2 En asked
+note: "it" is the thing of the line before (E37), the context's record #3.
+
+# E50 followup
+en: Why?
+rejected: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Because n1 n2 | n1 Nx "Why" | n2 Ev Do agent:n3 theme:n4 | n3 En unknown | n4 En asked
+note: invalid as first written. A bare "why" asks for the cause of the last proposition of the context; the cause is a proposition and a proposition cannot be `asked`. Decided: Clarify of the last line, see below; asking for a cause needs an `asked` proposition, left for the next version.
+mcl: mcl1 Clarify sp:speaker ad:addressee c:DontKnow s:None | n0 Nx 0+3
+
+# E51 followup
+en: Really?
+mcl: mcl1 Doubt sp:speaker ad:addressee c:Guess s:None | n0 Nx 0+6
+note: Doubt of the last line heard; the proposition is the context's, so the root is only the span.
+
+# E52 self
+en: I'm hungry.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Hunger
+
+# E53 self
+en: I'm tired and I need to rest.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Feel agent:n2 quality:n3 t:now a:state | n2 En speaker | n3 En D Bad | n4 Ev Need agent:n2 theme:n5 t:now | n5 En D Bed
+note: no need of rest; "rest" becomes a bed. The legend's five needs want a sixth, Rest.
+
+# E54 self
+en: I lost my axe in the forest.
+rejected: mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Ev Have agent:n1 theme:n2 place:n3 t:now neg | n1 En speaker | n2 En D Axe of:n1 | n3 En D Forest
+note: no event "lose"; "not having it in the forest" would say where it is not, which is wrong. Decided: "I no longer have my axe", the forest dropped, below; Lose wanted in the legend.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Ev Have agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Axe of:n1
+
+# E55 self
+en: I don't know anyone here.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Ev Meet agent:n2 patient:n3 place:n4 t:past a:done | n2 En speaker | n3 En D Person | n4 En #1
+note: knowing a person (familiarity) is not Know, which takes a proposition: read as having met nobody here.
+
+# E56 smalltalk
+en: Thanks, that helps a lot.
+mcl: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now | n1 En addressee | n2 En speaker
+note: "a lot" is manner.
+
+# E57 trade
+en: I'll take two loaves.
+mcl: mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Bread x2
+
+# E58 work
+en: I can bring you the planks tomorrow.
+mcl: mcl1 Promise sp:speaker ad:addressee c:Think s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut m:can | n1 En speaker | n2 En D Plank given | n3 En addressee | n4 En D Tomorrow
+
+# E59 news
+en: Mara says the smith took my axe yesterday.
+mcl: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(P4) | n0 Op Says n1 n2 | n1 En P4 | n2 Ev Take agent:n3 theme:n4 source:n5 t:past@-1 a:done | n3 En D Smith given | n4 En D Axe of:n5 given | n5 En speaker
+note: the example of lingua.md 7.4, checked.
+
+# E60 place
+en: The bakery is not open because the baker is ill.
+rejected: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Op Because n1 n2 | n1 Op Not n3 | n3 Ev Be theme:n4 quality:n5 t:now a:state | n4 En D Workshop q:Good | n5 En D Ready | n2 Ev Feel agent:n6 quality:n7 t:now a:state | n6 En D Baker given | n7 En D Bad
+note: no place "bakery" (Workshop of the baker; `q:Good` is a stand-in that should be `of:` the baker, see the line below) and no illness (Bad).
+mcl: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Op Because n1 n6 | n1 Op Not n2 | n2 Ev Be theme:n3 quality:n5 t:now a:state | n3 En D Workshop of:n4 given | n4 En D Baker given | n5 En D Ready | n6 Ev Feel agent:n4 quality:n7 t:now a:state | n7 En D Bad
+
+# A01 answer
+heard: Do you have any bread?
+context: r0 self P3 trade:Keeper place:L2 holds:T9(Bread x6) | r1 facing addressee familiarity:0 | r2 place L2 kind:Inn keeper:P3 open | r3 thing T9 Bread x6 holder:P3 price:2c | r4 heard from:r1 msg:E37 clarity:100 addressed
+answer:
+  say to:r1 manner:plain/1 delay:20 msg: mcl1 Confirm sp:speaker ad:addressee c:Sure s:Saw | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En T9
+  say to:r1 manner:plain/1 delay:0 msg: mcl1 Announce sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En T9 | n2 Nu 2c
+note: "Yes, I have bread. It is 2 coins." Two `say` in one answer, joined by the composer (realize_many).
+
+# A02 answer
+heard: How much is a loaf of bread?
+context: r0 self P3 trade:Keeper place:L2 | r1 facing addressee familiarity:10 | r2 thing T9 Bread x6 holder:P3 price:2c | r3 heard from:r1 msg:E38 clarity:100 addressed
+answer:
+  say to:r1 manner:plain/0 delay:15 msg: mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Bread x1 | n2 Nu 2c
+
+# A03 answer
+heard: Could you sell it to me for three coins?
+context: r0 self P3 trade:Keeper traits:greed:70 | r1 facing addressee familiarity:10 | r2 thing T9 Bread holder:P3 price:2c | r3 heard from:r1 msg:E40 clarity:100 addressed | r4 open offer msg:E40 from:r1 to:r0
+answer:
+  say to:r1 manner:warm/1 delay:20 msg: mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 amount:n4 t:fut | n1 En speaker | n2 En T9 | n3 En addressee | n4 Nu 3c
+  sell person:r1 thing:r2 amount:3
+note: an offer above the price is accepted; the deed goes with the words, and the engine checks it.
+
+# A04 answer
+heard: That's too expensive.
+context: r0 self P3 trade:Keeper traits:greed:80 | r1 facing addressee familiarity:5 | r2 thing T9 Bread price:2c | r3 heard from:r1 msg:E39 clarity:100 addressed
+answer:
+  say to:r1 manner:curt/2 delay:20 msg: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 amount:n3 t:fut neg | n1 En speaker | n2 En T9 | n3 Nu 1c
+  relate person:r1 part:liking change:-2
+note: "I won't sell it for less." Greed decides the refusal; the amount below the price is the one refused.
+
+# A05 answer
+heard: Where can I find the smith?
+context: r0 self P5 trade:Farmer | r1 facing addressee familiarity:0 | r2 memory Be theme:P7 place:L4 source:Saw sureness:80 day:0 | r3 place L4 kind:Workshop keeper:P7 | r4 heard from:r1 msg:E35 clarity:100 addressed
+answer:
+  say to:r1 manner:plain/1 delay:30 msg: mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En P7 | n2 En L4
+note: "Gerd is at the forge." The names come from the world ids through `Names`.
+
+# A06 answer
+heard: Where can I find the smith?
+context: r0 self P5 trade:Farmer | r1 facing addressee familiarity:0 | r2 memory Be theme:P7 place:L4 source:Told(P9) sureness:40 day:-2 | r3 heard from:r1 msg:E35 clarity:100 addressed
+answer:
+  say to:r1 manner:plain/1 delay:30 msg: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(P9) | n0 Op Says n1 n2 | n1 En P9 | n2 Ev Be theme:n3 place:n4 t:past a:state | n3 En P7 | n4 En L4
+note: the same question with a weaker memory: the ladder of the source keeps who said it, and the tense moves to the past.
+
+# A07 answer
+heard: Where can I find the smith?
+context: r0 self P5 trade:Farmer | r1 facing addressee familiarity:0 | r2 heard from:r1 msg:E35 clarity:100 addressed
+answer:
+  say to:r1 manner:plain/1 delay:30 msg: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 Op Not n1 | n1 Op Knows n2 n3 | n2 En speaker | n3 Op AsksFor.place n2 n4 | n4 Ev Be theme:n5 place:n6 t:now a:state | n5 En D Smith given | n6 En unknown
+note: "I don't know where the smith is." The honest unknown, with no memory to give.
+
+# A08 answer
+heard: What's your name?
+context: r0 self P5 trade:Farmer | r1 facing addressee familiarity:0 | r2 heard from:r1 msg:E29 clarity:100 addressed | r3 relation r1 trust:50
+answer:
+  say to:r1 manner:warm/1 delay:20 msg: mcl1 Introduce sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Name of:n1
+  remember proposition:"r1 asked my name"
+note: "I'm Tomas." The name itself is the speaker's world id spelled through `Names`; the description `Name of:speaker` is what the composer turns into it.
+
+# A09 answer
+heard: My name is Ilka.
+context: r0 self P5 | r1 facing addressee familiarity:0 | r2 heard from:r1 msg:E30 clarity:100 addressed
+answer:
+  believe proposition:"r1 has name:0" sureness:+90
+  say to:r1 manner:warm/1 delay:20 msg: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 t:now a:done | n1 En speaker | n2 En addressee
+note: "Nice to meet you, Ilka." The belief keeps the name (packet 1S9); the composer uses it as the address.
+
+# A10 answer
+heard: How are you?
+context: r0 self P5 | r1 facing addressee familiarity:20 | r2 need Hunger 70 | r3 feeling Anxiety 30 | r4 heard from:r1 msg:E28 clarity:100 addressed
+answer:
+  say to:r1 manner:plain/1 delay:20 msg: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Hunger
+note: "Hungry, to be honest." The strongest need answers (packet 1S6).
+
+# A11 answer
+heard: I'm looking for work.
+context: r0 self P5 trade:Farmer | r1 facing addressee | r2 open request msg:"P8 needs Aid" from:P8 to:all since:-1 | r3 heard from:r1 msg:E41 clarity:100 addressed
+answer:
+  say to:r1 manner:plain/1 delay:30 msg: mcl1 Advise sp:speaker ad:addressee c:Think s:Told(P8) | n0 Ev Aid agent:n1 recipient:n2 t:fut | n1 En addressee | n2 En P8
+note: "Ask Lena, she needs help." A statement understood gets a reaction with a next step (packet 1S7).
+
+# A12 answer
+heard: I'm looking for work.
+context: r0 self P5 trade:Farmer | r1 facing addressee | r2 place L1 kind:Square | r3 heard from:r1 msg:E41 clarity:100 addressed
+answer:
+  say to:r1 manner:plain/1 delay:30 msg: mcl1 Advise sp:speaker ad:addressee c:Think s:None | n0 Ev Look agent:n1 theme:n2 place:n3 t:fut | n1 En addressee | n2 En D Job | n3 En L1
+note: no one known in need: point at the board in the square.
+
+# A13 answer
+heard: I can chop wood if you need some.
+context: r0 self P3 trade:Keeper | r1 facing addressee | r2 need-of-place Wood 80 at:L2 | r3 heard from:r1 msg:E44 clarity:100 addressed
+answer:
+  say to:r1 manner:warm/1 delay:20 msg: mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 Ev Cut agent:n1 theme:n2 t:fut | n1 En addressee | n2 En D Wood
+  say to:r1 manner:plain/1 delay:0 msg: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:fut | n1 En speaker | n2 En addressee | n3 Nu 4c
+  promise proposition:"pay r1 4c for Wood" to:r1
+note: the record `need-of-place` is not in the 13 kinds of lingua.md 7.4 (a place's shortage); see section 15.
+
+# A14 answer
+heard: Mara says the smith took my axe yesterday.
+context: r0 self P5 | r1 facing addressee familiarity:30 | r2 relation P7 trust:70 | r3 relation P4 trust:20 | r4 heard from:r1 msg:E59 clarity:100 addressed
+answer:
+  doubt proposition:r4 change:-20
+  say to:r1 manner:plain/1 delay:30 msg: mcl1 Doubt sp:speaker ad:addressee c:Think s:None | n0 Op Not n1 | n1 Ev Take agent:n2 theme:n3 t:past a:done | n2 En P7 | n3 En D Axe
+note: "Gerd wouldn't take it." The trust in the smith above the trust in the one who told it decides the doubt.
+
+# A15 answer
+heard: Hello there, how are you doing today?
+context: r0 self P5 | r1 facing addressee familiarity:20 | r2 feeling Joy 60 | r3 heard from:r1 msg:E26 clarity:100 addressed
+answer:
+  say to:r1 manner:warm/1 delay:15 msg: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En D Day
+  say to:r1 manner:warm/1 delay:0 msg: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Good
+note: "Hello. I'm well." Every sentence of the line is answered, in order (packet 1S8).
+
+# A16 answer
+heard: What do you think about the mayor?
+context: r0 self P5 traits:candour:20 | r1 facing addressee familiarity:0 | r2 relation P1 liking:-40 | r3 heard from:r1 msg:E47 clarity:100 addressed
+answer:
+  silent reason:unwilling
+note: low candour to a stranger about a disliked mayor: a silence with a reason, not a line.
+
+# A17 answer
+heard: What do you think about the mayor?
+context: r0 self P5 traits:candour:80 | r1 facing addressee familiarity:40 | r2 relation P1 liking:-40 | r3 heard from:r1 msg:E47 clarity:100 addressed
+answer:
+  say to:r1 manner:curt/1 delay:30 msg: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Op Believes n1 n2 | n1 En speaker | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En P1 | n4 En D Bad
+
+# A18 answer
+heard: Is there anything I could help you with?
+context: r0 self P6 trade:Carpenter | r1 facing addressee | r2 open request msg:"bring Wood to L5" from:P6 to:all | r3 heard from:r1 msg:E42 clarity:100 addressed
+answer:
+  say to:r1 manner:plain/1 delay:20 msg: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 t:fut | n1 En addressee | n2 En D Wood | n3 En L5
+  intend kind:hire proposition:r2
+
+# A19 answer
+heard: Why?
+context: r0 self P3 | r1 facing addressee | r2 memory "Bread is Dear" because:"Flour is scarce" sureness:90 | r3 heard from:r1 msg:E50 clarity:60 addressed
+answer:
+  say to:r1 manner:plain/1 delay:20 msg: mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Op Because n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Bread | n3 En D Dear | n4 Op Not n5 | n5 Ev Have agent:n6 theme:n7 t:now a:state | n6 En speaker | n7 En D Flour
+note: the answer to a bare "why" gives the cause of the context's last proposition. "Scarce" is told as "I have no flour".
+
+# A20 answer
+heard: blorp snek wib?
+context: r0 self P5 | r1 facing addressee | r2 heard from:r1 msg:"mcl1 NotUnderstood sp:addressee ad:speaker c:DontKnow s:None | n0 Nx 0+15" clarity:0 addressed | r3 now silence:120 repairs-left:0
+answer:
+  say to:r1 manner:plain/0 delay:15 msg: mcl1 Clarify sp:speaker ad:addressee c:DontKnow s:None | n0 Nx 0+14
+note: no repair question left: a short line ("Say that again?"), never silence (packet 1S5).

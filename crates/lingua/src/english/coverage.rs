@@ -555,7 +555,7 @@ reserved {
     thanks_r2: "thanks", "r2", "Thank you kindly.", None, 0 => say(Act::Thank);
 
     // apology
-    apology_r1: "apology", "r1", "I'm sorry about that.", None, 0 => say(Act::Apologize), gap "known gap: about that after sorry gives no reading";
+    apology_r1: "apology", "r1", "I'm sorry about that.", None, 0 => say(Act::Apologize);
     apology_r2: "apology", "r2", "My apologies.", None, 0 => say(Act::Apologize);
 
     // stock question
@@ -634,7 +634,7 @@ reserved {
     pron_r2: "unresolved pronoun", "r2", "Take it.", None, 0 => say(Act::Request).pred(Take).thing(third(2)).fix(Fix::Unresolved);
 
     // follow-ups after a topic
-    follow_r1: "follow-up after topic", "r1", "And how much would it cost?", Some(Bread), 0 => say(Act::AskWh(Wh::HowMuch)).pred(Cost).thing(th(Bread)).referent(7).clear(), gap "known gap: would plus cost gives no reading";
+    follow_r1: "follow-up after topic", "r1", "And how much would it cost?", Some(Bread), 0 => say(Act::AskWh(Wh::HowMuch)).pred(Cost).thing(th(Bread)).referent(7).clear();
     follow_r2: "follow-up after topic", "r2", "Is it ready?", Some(Bread), 0 => say(Act::AskIf).pred(Be).thing(th(Bread)).referent(7).clear(), gap "known gap: predicate adjective ready gives no reading";
 
     // numbers

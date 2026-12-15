@@ -678,6 +678,12 @@ fn main() -> std::io::Result<()> {
         println!("living: reconcile {}", match l.reconcile() { Ok(()) => "ok".to_string(), Err(e) => e });
     }
     println!("state hash {:016x}", town.hash());
+    if let Some(m) = town.life.minds() {
+        // Read-only: what the network's decision heads counted; never in the hash.
+        let t = m.head_tally();
+        let heads: Vec<String> = town::minds::HeadName::ALL.iter().map(|h| format!("{}={}", h.name(), t.differs[*h as usize])).collect();
+        println!("minds decisions {} net-vs-rules {} differs-without {}", t.decisions, t.net_vs_rules, heads.join(" "));
+    }
     if speech_metrics { metrics::report(&town, None); }
     if let Some(t) = &town.timing {
         println!("{}", t.minutes.line("game_minute"));

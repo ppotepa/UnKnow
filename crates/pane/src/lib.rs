@@ -1,4 +1,4 @@
-//! `pane`: a prototype of an interface layer of our own (route C of docs/ui-study.md).
+//! `pane`: a prototype of an interface layer of our own (route C of docs/gameplay.md).
 //!
 //! Windows that stack, take focus and move; tabs, scrolling lists, wrapped
 //! proportional text, meters and tooltips; a look generated from a seed and the

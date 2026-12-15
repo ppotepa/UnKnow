@@ -1,4 +1,4 @@
-//! The floor (wave O08, packet G1; docs/organic-speech-implementation.md section 5.3).
+//! The floor (wave O08, packet G1; docs/overmind.md).
 //!
 //! When three or more people stand within hearing of each other, their talk has a floor: one
 //! audible turn at a time. A line may not start while another in the group is still being said,

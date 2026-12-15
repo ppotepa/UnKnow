@@ -154,6 +154,7 @@ pub fn tokenize(text: &str) -> Vec<Tok> {
         out.push(Tok { t: text[i..end].to_string(), orig: text[i..end].to_string(), s: i, e: end, cap: false, k: TK::Cue(cue_of(c)) });
         prev = Some(c);
     }
+    settle_contractions(text, &mut out);
     out
 }
 
@@ -175,11 +176,92 @@ fn push_word(out: &mut Vec<Tok>, w: &str, s: usize, e: usize) {
         return;
     }
     let lower: String = w.chars().flat_map(char::to_lowercase).collect::<String>().replace('\u{2019}', "'");
-    let parts = expand(&lower);
+    let parts = match casual(&lower) {
+        Some(p) => p,
+        None => expand(&lower),
+    };
     let split = parts.len() > 1;
     for (n, t) in parts.into_iter().enumerate() {
         let orig = if split && n == 0 { w.chars().take(t.chars().count()).collect() } else if split { t.clone() } else { w.to_string() };
         out.push(Tok { t, orig, s, e, cap: cap && n == 0, k: TK::Word });
+    }
+}
+
+/// "'s" and "'d" are two words each: "he's gone" is "he has gone" and "he's
+/// here" is "he is here"; "I'd been" is "I had been" and "I'd like" is "I would
+/// like". The next word decides; the text of the token shows which contraction it was.
+fn settle_contractions(text: &str, out: &mut [Tok]) {
+    const PARTICIPLES: [&str; 12] =
+        ["been", "got", "gone", "done", "had", "left", "taken", "seen", "lost", "found", "never", "just"];
+    for i in 0..out.len().saturating_sub(1) {
+        let src = text.get(out[i].s..out[i].e).unwrap_or("").to_lowercase().replace('\u{2019}', "'");
+        let next = out[i + 1].t.clone();
+        let tail_s = src.ends_with("'s");
+        let tail_d = src.ends_with("'d");
+        if out[i].t == "is" && tail_s && PARTICIPLES.contains(&next.as_str()) && next != "just" {
+            out[i].t = "has".into();
+        } else if out[i].t == "'s" && tail_s {
+            if PARTICIPLES.contains(&next.as_str()) && next != "just" {
+                out[i].t = "has".into();
+            } else if next.ends_with("ing") || matches!(next.as_str(), "not" | "very" | "so" | "too" | "ready" | "here" | "there") {
+                out[i].t = "is".into();
+            }
+        } else if out[i].t == "would" && tail_d && matches!(next.as_str(), "been" | "better" | "gone" | "done" | "seen" | "had") {
+            out[i].t = "had".into();
+        }
+    }
+}
+
+/// Casual spellings and short forms read as their full forms: a missing
+/// apostrophe ("dont", "im", "whats"), "gonna", "wanna", and the chat
+/// abbreviations. Only forms that are not words of their own are listed
+/// ("ill", "well", "were" and "its" are left as they are).
+fn casual(w: &str) -> Option<Vec<String>> {
+    let v = |a: &[&str]| Some(a.iter().map(|s| (*s).to_string()).collect::<Vec<_>>());
+    match w {
+        "dont" => v(&["do", "not"]),
+        "doesnt" => v(&["does", "not"]),
+        "didnt" => v(&["did", "not"]),
+        "cant" => v(&["can", "not"]),
+        "wont" => v(&["will", "not"]),
+        "isnt" => v(&["is", "not"]),
+        "arent" => v(&["are", "not"]),
+        "wasnt" => v(&["was", "not"]),
+        "werent" => v(&["were", "not"]),
+        "havent" => v(&["have", "not"]),
+        "hasnt" => v(&["has", "not"]),
+        "hadnt" => v(&["had", "not"]),
+        "shouldnt" => v(&["should", "not"]),
+        "wouldnt" => v(&["would", "not"]),
+        "couldnt" => v(&["could", "not"]),
+        "mustnt" => v(&["must", "not"]),
+        "im" => v(&["i", "am"]),
+        "ive" => v(&["i", "have"]),
+        "id" => v(&["i", "would"]),
+        "youre" => v(&["you", "are"]),
+        "youve" => v(&["you", "have"]),
+        "youll" => v(&["you", "will"]),
+        "theyre" => v(&["they", "are"]),
+        "theyve" => v(&["they", "have"]),
+        "weve" => v(&["we", "have"]),
+        "thats" => v(&["that", "is"]),
+        "whats" => v(&["what", "is"]),
+        "hows" => v(&["how", "is"]),
+        "wheres" => v(&["where", "is"]),
+        "whos" => v(&["who", "is"]),
+        "heres" => v(&["here", "is"]),
+        "theres" => v(&["there", "is"]),
+        "itll" => v(&["it", "will"]),
+        "gonna" => v(&["going", "to"]),
+        "wanna" => v(&["want", "to"]),
+        "gotta" => v(&["have", "to"]),
+        "dunno" => v(&["do", "not", "know"]),
+        "ty" | "thx" | "thnx" => v(&["thanks"]),
+        "sry" | "soz" => v(&["sorry"]),
+        "cya" | "seeya" => v(&["see", "you", "later"]),
+        "yep" | "yup" | "yeah" => v(&["yes"]),
+        "nah" => v(&["no"]),
+        _ => None,
     }
 }
 

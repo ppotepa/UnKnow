@@ -47,7 +47,7 @@ mod tests {
             .collect()
     }
 
-    /// The rules of docs/music-research.md §1 (F1, F2, F3, F5, F6): what made the first
+    /// The rules of docs/music-knowledge.md (F1, F2, F3, F5, F6): what made the first
     /// build sound like farting.
     fn sounds_clean(t: &crate::score::Theme) {
         let id = t.id;
@@ -87,7 +87,7 @@ mod tests {
         }
     }
 
-    /// Review of 2026-12-14 (docs/music-review.md): no theme is empty at the level the game plays
+    /// Review of 2026-12-14 (removed on 2026-12-15, in the git history): no theme is empty at the level the game plays
     /// it, each is ornamented like chip music, and every step of intensity adds something.
     #[test]
     fn every_theme_is_full_and_lively() {
@@ -110,7 +110,7 @@ mod tests {
         }
     }
 
-    /// Review iteration 2 (docs/music-review.md): accents, phrase dynamics, variation and a
+    /// Review iteration 2 (removed on 2026-12-15, in the git history): accents, phrase dynamics, variation and a
     /// human touch are written into every theme.
     #[test]
     fn every_theme_breathes() {

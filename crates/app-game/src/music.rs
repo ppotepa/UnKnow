@@ -1,5 +1,5 @@
 //! The music director: reads the situation each frame and says what the music should play.
-//! Pure: no `Game`, no sound. Packet DIR; the rules are §3 of docs/music-implementation.md.
+//! Pure: no `Game`, no sound. Packet DIR; the rules are in docs/music-knowledge.md.
 
 use audio::{Cue, ThemeId};
 
@@ -216,6 +216,27 @@ fn intensity(theme: ThemeId, s: &Situation, fear_age: u32) -> u8 {
             }
         }
         ThemeId::Tavern | ThemeId::Friend | ThemeId::Stranger | ThemeId::Hearth => 2,
+    }
+}
+
+/// Player anxiety from which a fright is heard in the music (half of the scale).
+const FRIGHT_ANXIETY: u16 = 32_768;
+
+/// Reads this frame's situation from the game. `last` is the game time of the previous frame,
+/// so that the dinner bell is heard once, on the frame its time is crossed.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn situation(g: &crate::game::Game, last: kernel::GameTime) -> Situation {
+    use kernel::GameTime;
+    let now = g.sim.now();
+    let world = g.sim.world();
+    Situation {
+        talking: g.conv.as_ref().map(|c| g.known.recognised(c.who)),
+        in_tavern: g.room.as_ref().is_some_and(|r| world.place(r.place).kind == world::PlaceKind::Tavern),
+        hour: ((now.0 % GameTime::DAY) / GameTime::HOUR) as u8,
+        tension: g.sim.mood().level().0,
+        fright: g.player_tension.anxiety.0 >= FRIGHT_ANXIETY,
+        bell: g.winter.as_ref().is_some_and(|w| last < w.clock.bell && now >= w.clock.bell),
+        title: g.age < 240,
     }
 }
 
@@ -475,26 +496,5 @@ mod tests {
                 ),
             ]
         );
-    }
-}
-
-/// Player anxiety from which a fright is heard in the music (half of the scale).
-const FRIGHT_ANXIETY: u16 = 32_768;
-
-/// Reads this frame's situation from the game. `last` is the game time of the previous frame,
-/// so that the dinner bell is heard once, on the frame its time is crossed.
-#[cfg_attr(not(windows), allow(dead_code))]
-pub fn situation(g: &crate::game::Game, last: kernel::GameTime) -> Situation {
-    use kernel::GameTime;
-    let now = g.sim.now();
-    let world = g.sim.world();
-    Situation {
-        talking: g.conv.as_ref().map(|c| g.known.recognised(c.who)),
-        in_tavern: g.room.as_ref().is_some_and(|r| world.place(r.place).kind == world::PlaceKind::Tavern),
-        hour: ((now.0 % GameTime::DAY) / GameTime::HOUR) as u8,
-        tension: g.sim.mood().level().0,
-        fright: g.player_tension.anxiety.0 >= FRIGHT_ANXIETY,
-        bell: g.winter.as_ref().is_some_and(|w| last < w.clock.bell && now >= w.clock.bell),
-        title: g.age < 240,
     }
 }

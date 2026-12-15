@@ -1,7 +1,7 @@
-//! Preregistered supplier experiment (packet L3 of docs/living-world-implementation.md).
+//! Preregistered supplier experiment (packet L3 of docs/overmind.md).
 //!
 //! One person chooses between supplier A and supplier B. The reliability reverses at trial 200.
-//! The protocol is fixed in docs/exp-supplier.md; do not tune it after seeing results.
+//! The protocol was fixed before the run (its document, removed on 2026-12-15, is in the git history); do not tune it after seeing results.
 //! Everything is a pure function of the seed: no clock, no files, no floating point.
 //! Dev seeds 1..=16 decide the hypotheses; held-out seeds 101..=116 are only reported.
 

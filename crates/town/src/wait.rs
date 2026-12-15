@@ -21,7 +21,7 @@ use crate::{Ctx, Life};
 
 /// Game seconds that pass in one second at the player's desk while a talk is open: one
 /// sixth of the walking pace, where a desk second is a game minute. The coordinator's
-/// provisional answer to question b of section 9 of `docs/ui-implementation.md`.
+/// provisional answer to an open question of `docs/gameplay.md`.
 pub const DESK_SECOND: u32 = 10;
 /// The shortest and the longest wait, in game seconds (6 and 60 desk seconds).
 pub const FLOOR: u32 = 6 * DESK_SECOND;

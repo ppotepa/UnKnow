@@ -1,0 +1,233 @@
+concept	class	signature	joins
+Be	event	theme quality|place [time]	english Be
+Have	event	agent theme [amount time]	english Have; StateKey has; Own
+Want	event	agent theme|topic	english Want; Mode::Wants
+Need	event	agent theme [amount purpose]	english Need; Verb::Need
+Know	event	agent topic	english Know
+Tell	event	agent recipient topic	english Tell; Op::Tell
+Say	event	agent topic [recipient]	english Say; Op::Say
+Ask	event	agent recipient topic	english Ask
+Give	event	agent theme recipient [amount]	english Give; Verb::Give; Op::Give; Deed::Give
+Take	event	agent theme [source]	english Take; Op::Take; Deed::Take
+Bring	event	agent theme goal|recipient	english Bring
+Borrow	event	agent theme source	english Borrow
+Lend	event	agent theme recipient	english Lend; reply::Deed::Lend
+Buy	event	agent theme [source amount]	english Buy
+Sell	event	agent theme [recipient amount]	english Sell; reply::Deed::Sell
+Pay	event	agent recipient amount [purpose]	english Pay; Op::Pay
+Cost	event	theme amount	english Cost; Price
+Build	event	agent theme [place]	english Build; project Road
+Cut	event	agent theme [instrument]	english Cut; Recipe::Saw
+Make	event	agent theme [source instrument]	english Make; Recipe::Mill Bake Stew
+Go	event	agent goal [source time]	english Go; report::Act::Go
+Come	event	agent goal [source time]	english Come
+Live	event	agent place	english Live; Verb::Dwell
+Do	event	agent theme	english Do
+Own	event	agent theme	english Own; Have
+Find	event	agent theme [place]	english Find; Verb::Seek
+Look	event	agent theme|place	english Look; Verb::Seek
+Eat	event	agent theme	english Eat; Op::Use on food
+Sleep	event	agent [place time]	english Sleep
+Labour	event	agent [place theme]	english WorkV; Op::Practise
+Promise	event	agent recipient topic	english Promise; commitment
+See	event	agent theme|topic	english See; Witnessed
+Aid	event	agent recipient [topic]	english HelpV; Verb::Rescue (help in danger)
+Stay	event	agent place [time]	english Stay
+Meet	event	agent patient [place time]	english Meet
+Open	event	agent theme	english Open; Deed::Open; Close is Open under not
+Attack	event	agent patient [instrument]	Verb::Attack; Op::Wound
+Flee	event	agent source	Verb::Flee
+Kill	event	agent patient	Verb::Kill
+Hunt	event	agent patient	Verb::Hunt
+Steal	event	agent theme source	Verb::Steal
+Insult	event	agent patient	Verb::Insult; Social::Insult
+Lie	event	agent recipient topic	Verb::Lie; admit::Intent::Deceive
+BreakPromise	event	agent recipient topic	Verb::BreakPromise; Social::BrokenPromise
+Trespass	event	agent place	Verb::Trespass
+Quarrel	event	agent patient [topic]	Verb::Quarrel
+Frighten	event	agent patient	Verb::Fright; Happening::Startle
+Ruin	event	agent theme	Verb::Ruin
+Feel	event	agent quality [topic patient]	Verb::Feel; Thing::Feeling
+Owe	event	agent recipient theme|amount	Verb::Owe; commitment
+Offer	event	agent theme recipient [amount]	Verb::Offer
+Store	event	agent theme place	Op::Store; Deed::Put
+Remember	event	agent topic	Op::Remember
+Believe	event	agent topic	Op::Believe
+Learn	event	agent topic [source]	Op::Practise; know Learnt
+Examine	event	agent theme	Deed::Examine
+Post	event	agent topic place	intent::Kind::Post; board
+Avoid	event	agent patient|place	intent::Kind::Avoid
+Arrive	event	agent goal [time]	Happening::Arrived
+Leave	event	agent source [time]	Happening::Departed; reply::Deed::Leave
+Shun	event	agent patient	Happening::Shunned
+Support	event	agent topic	reply::Deed::Support; project pledge
+Person	person	-	english Person
+Man	person	-	english Man
+Woman	person	-	english Woman
+Child	person	-	english Child
+Friend	person	-	english Friend
+Neighbour	person	-	english Neighbour
+Stranger	person	-	english Stranger
+Mayor	person	-	english Mayor
+Newcomer	trade	-	TRADES newcomer
+Host	trade	-	TRADES host
+Cook	trade	-	TRADES cook; english Cook
+Keeper	trade	-	TRADES keeper
+Clerk	trade	-	TRADES clerk
+Warden	trade	-	TRADES warden; english Guard
+Acolyte	trade	-	TRADES acolyte
+Smith	trade	-	TRADES smith; english Smith
+Carpenter	trade	-	TRADES carpenter; english Builder
+Farmer	trade	-	TRADES farmer; english Farmer
+Stallkeeper	trade	-	TRADES stallkeeper; english Trader
+Weaver	trade	-	TRADES weaver
+Potter	trade	-	TRADES potter
+Tailor	trade	-	TRADES tailor
+Cooper	trade	-	TRADES cooper
+Basketmaker	trade	-	TRADES basketmaker
+Baker	trade	-	english Baker (no trade code yet)
+Bread	thing	[amount holder place]	english Bread; things Loaf; items Bread
+Meal	thing	[amount holder place]	english Meal; things Stew
+Food	thing	[amount holder place]	english Food; items class Food
+Wheat	thing	[amount holder place]	english Wheat; things Grain
+Flour	thing	[amount holder place]	things Flour
+Seed	thing	[amount holder place]	things Seed
+Wood	thing	[amount holder place]	english Wood; things Wood; Material Wood
+Plank	thing	[amount holder place]	english Plank; things Plank
+Axe	thing	[amount holder place]	english Axe; things Axe
+Saw	thing	[amount holder place]	english Saw; things Saw
+Hammer	thing	[amount holder place]	english Hammer; things Hammer
+Spade	thing	[amount holder place]	things Spade
+Tool	thing	[amount holder place]	english Tool
+Knife	thing	[amount holder place]	english Knife; items Knife
+Spear	thing	[amount holder place]	items Spear
+Bow	thing	[amount holder place]	items Bow
+Jerkin	thing	[amount holder place]	items Jerkin
+Coat	thing	[amount holder place]	items Coat
+Draught	thing	[amount holder place]	items Draught
+Tonic	thing	[amount holder place]	items Tonic
+Meat	thing	[amount holder place]	items Meat
+Hide	thing	[amount holder place]	items Hide
+Notebook	thing	[amount holder place]	english Notebook; things Notebook
+Book	thing	[amount holder place]	english Book
+Letter	thing	[amount holder place]	english Letter
+Key	thing	[amount holder place]	english Key; things Key
+Lamp	thing	[amount holder place]	things Lamp; english Candle
+Candle	thing	[amount holder place]	english Candle
+Table	thing	[amount holder place]	english Table; things Table; Furn Table
+Shelf	thing	[amount holder place]	things Shelf; Furn Shelf
+Counter	thing	[amount holder place]	things Counter; Furn Counter
+Barrel	thing	[amount holder place]	things Barrel; Furn Barrel; art Barrel
+Chest	thing	[amount holder place]	things Chest
+Basket	thing	[amount holder place]	english Basket; things Basket
+Bowl	thing	[amount holder place]	english Bowl; things Bowl
+Cup	thing	[amount holder place]	english Cup; things Cup
+Bag	thing	[amount holder place]	english Bag
+Bed	thing	[amount holder place]	english Bed; Furn Bed
+Bench	thing	[amount holder place]	Furn Bench
+Hearth	thing	[amount holder place]	Furn Hearth
+Altar	thing	[amount holder place]	Furn Altar
+Anvil	thing	[amount holder place]	Furn Anvil
+Crate	thing	[amount holder place]	art Crate
+Coin	thing	[amount holder place]	english Coin; Thing::Coins
+Salt	thing	[amount holder place]	english Salt
+Milk	thing	[amount holder place]	english Milk
+Egg	thing	[amount holder place]	english Egg
+Fish	thing	[amount holder place]	english Fish
+Apple	thing	[amount holder place]	english Apple
+Water	thing	[amount holder place]	english Water
+Rope	thing	[amount holder place]	english Rope
+Stone	thing	[amount holder place]	english Stone; art Rock
+Cart	thing	[amount holder place]	english Cart
+Fire	thing	[amount holder place]	english Fire
+Door	thing	[amount holder place]	english Door
+Wall	thing	[amount holder place]	english Wall
+Roof	thing	[amount holder place]	english Roof
+Tree	thing	[amount holder place]	english Tree; art Tree
+Bush	thing	[amount holder place]	art Bush
+Flower	thing	[amount holder place]	art Flower
+Thing	thing	[amount holder place]	english Thing; Thing::Item
+Name	thing	[amount holder place]	english Name
+Price	thing	[amount holder place]	english Price
+Work	thing	[amount holder place]	english Work; Thing::Work
+Job	thing	[amount holder place]	english Job; shift Job
+Help	thing	[amount holder place]	english Help; Thing::Help
+Stores	thing	[amount holder place]	Thing::Stores; town stores
+Iron	material	-	Material Iron
+Clay	material	-	Material Clay
+Cloth	material	-	Material Cloth
+Paper	material	-	Material Paper
+Grain	material	-	Material Grain
+Home	place	[place]	english Home; PlaceKind Home
+Farm	place	[place]	english Farm; PlaceKind Farm
+Workshop	place	[place]	english Workshop; PlaceKind Workshop
+Shop	place	[place]	english Shop; PlaceKind Store
+Inn	place	[place]	english Inn; PlaceKind Tavern
+Shrine	place	[place]	PlaceKind Shrine
+Square	place	[place]	PlaceKind Square
+Well	place	[place]	PlaceKind Well
+Room	place	[place]	english Room
+Town	place	[place]	english Town
+Road	place	[place]	english Road; project Road
+Forest	place	[place]	english Forest
+Field	place	[place]	english Field; Thing::Fields
+River	place	[place]	english River
+Bridge	place	[place]	english Bridge
+Place	place	[place]	english Place
+Boar	animal	-	Beast Boar
+Wolf	animal	-	Beast Wolf
+Deer	animal	-	Beast Deer
+Squirrel	animal	-	Beast Squirrel
+Day	time	-	english Day
+Week	time	-	english Week
+Morning	time	-	english Morning; Daypart
+Evening	time	-	english Evening; Daypart
+Night	time	-	english Night; Daypart
+Noon	time	-	Daypart Day
+Today	time	-	english Today
+Tomorrow	time	-	english Tomorrow
+Yesterday	time	-	english Yesterday
+Spring	time	-	Season
+Summer	time	-	Season
+Autumn	time	-	Season
+Winter	time	-	Season
+Joy	feeling	-	affect Channel Joy
+Relief	feeling	-	affect Channel Relief
+Hope	feeling	-	affect Channel Hope
+Gratitude	feeling	-	affect Channel Gratitude
+Pride	feeling	-	affect Channel Pride
+Fear	feeling	-	affect Channel Fear; world::social::Feeling Fear
+Anxiety	feeling	-	affect Channel Anxiety
+Suspicion	feeling	-	affect Channel Suspicion
+Surprise	feeling	-	affect Channel Surprise
+Sadness	feeling	-	affect Channel Sadness
+Frustration	feeling	-	affect Channel Frustration
+Anger	feeling	-	affect Channel Anger
+Shame	feeling	-	affect Channel Shame
+Guilt	feeling	-	affect Channel Guilt
+Interest	feeling	-	affect Channel Interest
+Boredom	feeling	-	affect Channel Boredom
+Liking	relation	-	world::social::Feeling Liking
+Trust	relation	-	world::social::Feeling Trust
+Contempt	relation	-	world::social::Feeling Contempt
+Safety	need	-	Drive Safety
+Hunger	need	-	Drive Food
+Belonging	need	-	Drive Belonging
+Regard	need	-	Drive Regard
+Curiosity	need	-	Drive Curiosity
+Good	quality	-	english Quality Good
+Fine	quality	-	english Quality Fine
+Bad	quality	-	english Quality Bad
+Ready	quality	-	english Quality Ready
+Dangerous	quality	-	english Quality Dangerous
+Broken	quality	-	english Quality Broken
+Cheap	quality	-	new
+Dear	quality	-	new
+Far	quality	-	new
+Near	quality	-	new
+ReadSkill	skill	-	Skill Read
+SpeakSkill	skill	-	Skill Speak
+CharmSkill	skill	-	Skill Charm
+GuileSkill	skill	-	Skill Guile
+GritSkill	skill	-	Skill Grit
+LoreSkill	skill	-	Skill Lore

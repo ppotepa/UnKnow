@@ -1,6 +1,6 @@
-//! Packet QA of `docs/ui-implementation.md` (section 7): the checks of the QA table that
+//! Packet QA of the interface brief (`docs/gameplay.md`): the checks of the QA table that
 //! can be written as tests. Ratio, sameness, keys shown on the screen and waiting. The
-//! results and what the tests found are written down in `docs/ui-qa-tests.md`.
+//! results and what the tests found are written down in `docs/gameplay.md`.
 //!
 //! Nothing here reads a file at run time: the digest tables are taken in when the tests
 //! are compiled, and the `swapped` layout table is a constant here (the same text was
@@ -447,7 +447,7 @@ fn a_player_who_presses_only_shown_keys_reaches_every_page_the_board_a_trade_and
 /// every key of a shown label does nothing.
 #[test]
 fn no_shown_key_does_nothing() {
-    // Known and written down in docs/ui-qa-tests.md: the board's list of offers holds one row, so
+    // Known and written down in docs/gameplay.md: the board's list of offers holds one row, so
     // the arrows it shows move nothing. Any other shown key that does nothing fails here.
     assert_eq!(dead_labels((960, 540)), Vec::<String>::new(), "shown keys that do nothing");
 }

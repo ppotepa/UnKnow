@@ -20,5 +20,5 @@ genesis = { path = "../genesis", optional = true }
 genesis = { path = "../genesis" }
 
 [features]
-# Reproducible fixtures (docs/organic-speech-implementation.md, packet F1).
+# Reproducible fixtures (docs/overmind.md, packet F1).
 fixtures = ["dep:genesis"]

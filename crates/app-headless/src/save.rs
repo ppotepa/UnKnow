@@ -18,7 +18,7 @@
 //! construction, and the equality is checked every time.
 //!
 //! The cost is replay time: resuming day N costs about as much as running N days again. If that
-//! grows too long, a full state image is a later option (see `docs/living-world-implementation.md`,
+//! grows too long, a full state image is a later option (see `docs/overmind.md`,
 //! packets S1 and S2); the measured time to resume a 30-day road save is in the log.
 //!
 //! The file is text: the line `UKNOWN-SAVE-1`, `key=value` lines, one `in` line per input (tab

@@ -2,7 +2,7 @@
 //!
 //! It is not a save. Nothing is loaded from it. It exists so that any change
 //! in the town can be traced back to what caused it, and so that the decisions
-//! of minds can later be learnt from. See `docs/demo-stage5.md`.
+//! of minds can later be learnt from. See `docs/overmind.md`.
 //!
 //! This is a core crate: no files and no clock. The game writes the lines to a
 //! file; the `trace` tool reads them back.

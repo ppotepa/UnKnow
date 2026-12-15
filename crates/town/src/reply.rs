@@ -2,12 +2,12 @@
 //! can know. Every answer is a speech plan (what to mean); the words come from
 //! `lingua` with the speaker's own productive vocabulary. A deed is only
 //! proposed here; the chat applies it through the ledger or the handling rules
-//! when the reply is spoken. See docs/living-world-implementation.md, wave 5.
+//! when the reply is spoken. See docs/overmind.md, wave 5.
 
 use kernel::{GameTime, PersonId, PlaceId};
 use know::context::{Context, RefKind};
 use lingua::english::{
-    Act, Analysis, Arg, Certainty, Concept, Content, Det, Register, SpeechPlan, Time, Utterance, Wh,
+    Act, Analysis, Arg, Certainty, Concept, Content, Det, Reading, Register, SpeechPlan, Time, Utterance, Wh,
 };
 use overmind::ask;
 use world::items::Item;
@@ -35,11 +35,34 @@ pub struct Trade<'a> {
     pub open: &'a [Quote],
     /// How wary the one who answers is of the one asking, 0 to 100 (organic mode; zero otherwise).
     pub suspicion: i32,
+    /// Whose names the one asking knows (sorted ids); `None` when it is not tracked and every name may be said.
+    pub known: Option<&'a [u32]>,
 }
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { organic: false, open: &[], suspicion: 0 };
+    pub const OLD: Trade<'static> = Trade { organic: false, open: &[], suspicion: 0, known: None };
+}
+
+/// What a listener says to one line: the plans of the parts, in the order of the sentences
+/// answered (one part for most lines), the part that carries the deed, the deed, and the latency.
+#[derive(Clone, Debug)]
+pub struct Turn {
+    pub plans: Vec<SpeechPlan>,
+    pub main: usize,
+    pub deed: Option<Deed>,
+    pub latency: u32,
+}
+
+impl Turn {
+    fn one(plan: SpeechPlan, deed: Option<Deed>, latency: u32) -> Turn {
+        Turn { plans: vec![plan], main: 0, deed, latency }
+    }
+
+    /// The part that carries the reply: the plan of the turn that the deed and the rules work on.
+    pub fn plan(&self) -> &SpeechPlan {
+        &self.plans[self.main]
+    }
 }
 
 /// Coins one measure of grain is asked for (organic mode: grain has no item of its own).
@@ -298,12 +321,71 @@ fn needs_tool(me: PersonId, kind: Kind, g: &Ground) -> bool {
     })
 }
 
-/// Answers a line `me` understood (or did not), as one plan, an optional deed
+/// How many sentences of one line a turn answers.
+pub const PARTS: usize = 3;
+
+/// Answers a line `me` understood (or did not), as a turn of one plan or more, an optional deed
 /// and a latency in game seconds. `ctx.owner` is the asker. `None` is silence.
 /// `bias` is what the net adds to the willingness (zero without one).
-pub fn respond(
+///
+/// In organic mode a line of several sentences is answered sentence by sentence, up to `PARTS`, in
+/// the order said ("Hello. The bread costs 2 coins."); a sentence nothing can be said to is passed
+/// over. An understood statement from the player is met with a reaction, never with silence.
+pub fn respond(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
+    if tr.organic && heard.sentences.len() >= 2 {
+        let mut turn = Turn { plans: Vec::new(), main: 0, deed: None, latency: 0 };
+        let mut carries = None;
+        for r in heard.sentences.iter().take(PARTS) {
+            let Some(part) = reply_to(me, heard, Some(r), false, ctx, g, now, bias, tr) else { continue };
+            // One deed to a turn: a part that would do a second thing is left unsaid.
+            if part.deed.is_some() && turn.deed.is_some() {
+                continue;
+            }
+            if part.deed.is_some() {
+                carries = Some(turn.plans.len() + part.main);
+                turn.deed = part.deed;
+            }
+            turn.latency = turn.latency.max(part.latency);
+            turn.plans.extend(part.plans);
+        }
+        turn.plans.truncate(PARTS);
+        turn.main = carries.filter(|&i| i < turn.plans.len()).or_else(|| turn.plans.iter().position(|p| p.utt.act != Act::Greet)).unwrap_or(0);
+        return (!turn.plans.is_empty()).then_some(turn);
+    }
+    reply_to(me, heard, heard.readings.first(), true, ctx, g, now, bias, tr)
+}
+
+/// The answer to one reading: the plan of `respond_one`, or for a statement of the player's that
+/// the rules above leave unanswered, a reaction.
+#[allow(clippy::too_many_arguments)]
+fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bool, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
+    let said = respond_one(me, heard, reading, whole, ctx, g, now, bias, tr);
+    if said.is_some() || !tr.organic {
+        return said.map(|(p, d, l)| Turn::one(p, d, l));
+    }
+    let asker = ctx.owner.filter(|&a| a != me)?;
+    let r = reading.filter(|r| r.utt.act == Act::Assert && r.confidence >= 50)?;
+    let clear = !whole || (heard.unknown.is_empty() && heard.unsupported.is_none() && heard.missing.is_empty() && !heard.ambiguous_ref);
+    let unknown = r.utt.content.as_ref().is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown));
+    // A reaction is for the player only: residents do not acknowledge one another's statements.
+    if !clear || unknown || asker.index() < g.sim.bodies().len() {
+        return None;
+    }
+    let w = (i16::from(willing(me, g)) + i16::from(bias) - tr.suspicion.clamp(0, 100) as i16 / 2).clamp(0, 100) as u8;
+    let keeper = workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
+    if w < 25 && !keeper {
+        return None;
+    }
+    let reg = cooler(register_for(me, asker, g), tr.suspicion);
+    Some(react(me, asker, r.utt.content.as_ref(), ctx, g, reg, 2 + slowness(me, g), tr))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn respond_one(
     me: PersonId,
     heard: &Analysis,
+    reading: Option<&Reading>,
+    whole: bool,
     ctx: &mut Context,
     g: &Ground,
     now: GameTime,
@@ -317,17 +399,18 @@ pub fn respond(
     let slow = slowness(me, g);
     let today = now.day() as u32;
     let rel = g.soc.minds.relation(me, asker);
-    let reading = heard.readings.first();
+    // A line of several sentences is read by parts: what is unclear in another sentence does not unsettle this one.
     let clear = reading.is_some_and(|r| r.confidence >= 50)
-        && heard.unknown.is_empty()
-        && heard.unsupported.is_none()
-        && heard.missing.is_empty()
-        && !heard.ambiguous_ref;
+        && (!whole
+            || (heard.unknown.is_empty() && heard.unsupported.is_none() && heard.missing.is_empty() && !heard.ambiguous_ref))
+        && (whole
+            || !reading.and_then(|r| r.utt.content.as_ref()).is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown)));
     ctx.mention(RefKind::Person(asker));
     // A keeper in their own shop, with the asker standing there, is addressed: they always answer.
     let keeper = tr.organic && workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
     if !clear {
-        if w < 25 && !keeper {
+        // Of several sentences, one that cannot be read is passed over: the others are answered.
+        if !whole || (w < 25 && !keeper) {
             return None;
         }
         return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow));
@@ -349,6 +432,18 @@ pub fn respond(
             Some((p, None, 1 + slow))
         }
         Act::Farewell => Some((sure(Act::Farewell, None), Some(Deed::Leave), 1 + slow)),
+        // Organic: thanks is met with "You're welcome", an apology with "No harm done", and "How are you?"
+        // is answered from the person's needs and mood.
+        Act::Thank if tr.organic => Some((welcome(reg), None, 1 + slow)),
+        Act::Apologize if tr.organic => Some((forgive(reg), None, 1 + slow)),
+        Act::AskWh(Wh::What)
+            if tr.organic && c.is_some_and(|c| c.pred == Concept::Be && c.agent == Arg::Addressee && c.quality.is_some() && c.thing == Arg::None) =>
+        {
+            if w < 25 {
+                return None;
+            }
+            Some((how_i_am(me, g, now, reg), None, 2 + slow))
+        }
         Act::Thank | Act::Apologize => Some((sure(Act::Accept, None), None, 1 + slow)),
         Act::AskWh(Wh::What | Wh::Who) if c.is_some_and(|c| c.pred == Concept::Name && c.owner == Arg::Addressee) => {
             let who = g.sim.world().people.get(me.index())?;
@@ -876,3 +971,146 @@ fn ask_price(me: PersonId, c: &Content, g: &Ground, now: GameTime, reg: Register
     Some((plan(Act::AskWh(Wh::HowMuch), Some(k), Certainty::Sure, reg), None, 3 + slow))
 }
 
+
+/// "You are welcome": the answer to thanks, warmer or shorter by the register.
+fn welcome(reg: Register) -> SpeechPlan {
+    let mut k = Content::new(Concept::HelpV);
+    k.agent = Arg::Speaker;
+    k.patient = Arg::Addressee;
+    SpeechPlan { utt: Utterance { act: Act::Exclaim, content: Some(k), cue: None }, certainty: Certainty::Sure, register: reg, emoji: false }
+}
+
+/// "No harm done": the answer to an apology.
+fn forgive(reg: Register) -> SpeechPlan {
+    let mut k = Content::new(Concept::Be);
+    k.agent = Arg::Third(2);
+    k.quality = Some(lingua::english::Quality::Fine);
+    SpeechPlan { utt: Utterance { act: Act::Exclaim, content: Some(k), cue: None }, certainty: Certainty::Sure, register: reg, emoji: false }
+}
+
+/// How `me` is, said from what is true of them now: an empty stomach first, then the late hour,
+/// then a troubled mind; else well.
+fn how_i_am(me: PersonId, g: &Ground, now: GameTime, reg: Register) -> SpeechPlan {
+    let thing = |c: Concept| Arg::Thing { concept: c, det: Det::Bare, referent: None };
+    let hour = (now.0 % GameTime::DAY) / GameTime::HOUR;
+    let mut k = Content::new(Concept::Be);
+    k.agent = Arg::Speaker;
+    if g.living.is_some_and(|l| l.hunger(me) > 70) {
+        k = Content::new(Concept::Want);
+        k.agent = Arg::Speaker;
+        k.thing = thing(Concept::Eat);
+    } else if !(5..22).contains(&hour) {
+        k = Content::new(Concept::Want);
+        k.agent = Arg::Speaker;
+        k.thing = thing(Concept::Sleep);
+    } else if g.sim.tension(me).anxiety.0 >= 32_768 {
+        k = Content::new(Concept::Need);
+        k.agent = Arg::Speaker;
+        k.thing = thing(Concept::Help);
+    } else {
+        k.quality = Some(if reg == Register::Curt { lingua::english::Quality::Fine } else { lingua::english::Quality::Well });
+    }
+    plan(Act::Assert, Some(k), Certainty::Sure, reg)
+}
+
+/// The concept of a person's trade, when the language has a word for it.
+fn trade_concept(trade: &str) -> Option<Concept> {
+    Some(match trade {
+        "smith" => Concept::Smith,
+        "farmer" => Concept::Farmer,
+        "carpenter" => Concept::Builder,
+        "cook" => Concept::Cook,
+        "warden" => Concept::Guard,
+        "keeper" => Concept::Trader,
+        _ => return None,
+    })
+}
+
+/// A person as the player may be told of them: by name when the player knows it, else by trade.
+fn person_arg(g: &Ground, tr: &Trade, who: PersonId) -> Option<Arg> {
+    let p = g.sim.world().people.get(who.index())?;
+    if tr.known.is_none_or(|k| k.binary_search(&who.0).is_ok()) {
+        return Some(Arg::Name(p.name.clone()));
+    }
+    Some(Arg::Thing { concept: trade_concept(&p.trade)?, det: Det::The, referent: None })
+}
+
+/// Who, as the world stands, needs a hand: the one who stays at a place while the other worker keeps
+/// away from it, as the board's work section says, else the one who proposed a road still open.
+fn needs_a_hand(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade) -> Option<Arg> {
+    let world = g.sim.world();
+    let short = world.people.iter().find_map(|p| {
+        let stays = world.people.iter().find(|o| o.work == p.work && o.id != p.id && o.id != me && !g.sim.avoids(o.id, p.work))?;
+        (p.id != asker && g.sim.avoids(p.id, p.work)).then_some(stays.id)
+    });
+    let who = short.or_else(|| {
+        g.projects
+            .list()
+            .iter()
+            .find(|pr| !matches!(pr.state, project::State::Done | project::State::Abandoned(_)) && pr.proposer != me && pr.proposer != asker)
+            .map(|pr| pr.proposer)
+    })?;
+    person_arg(g, tr, who)
+}
+
+/// A work-seeker is sent on: to one who needs a hand, else to one who may know of work.
+fn work_step(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Register) -> Option<SpeechPlan> {
+    if let Some(who) = needs_a_hand(me, asker, g, tr) {
+        let mut k = Content::new(Concept::Need);
+        k.agent = who;
+        k.thing = Arg::Thing { concept: Concept::Help, det: Det::Bare, referent: None };
+        return Some(plan(Act::Assert, Some(k), Certainty::Sure, reg));
+    }
+    let world = g.sim.world();
+    let farmer = world.people.iter().find(|p| p.id != me && p.id != asker && trade_concept(&p.trade) == Some(Concept::Farmer))?;
+    let who = person_arg(g, tr, farmer.id)?;
+    let mut k = Content::new(Concept::Ask);
+    k.agent = Arg::Addressee;
+    k.patient = who;
+    Some(plan(Act::Request, Some(k), Certainty::Sure, reg))
+}
+
+/// A hungry player is told where the bread is and, when `me` sells it, its price.
+fn food_step(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Vec<SpeechPlan> {
+    let world = g.sim.world();
+    let Some(inn) = world.places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id) else { return Vec::new() };
+    let Some(l) = g.living else { return Vec::new() };
+    let in_stock = l.things.ids().into_iter().filter_map(|id| l.things.get(id)).any(|t| {
+        t.kind == Kind::Loaf && t.qty > 0 && matches!(l.things.root(t.id), world::things::At::Room(r, _) if r == inn)
+    });
+    if !in_stock {
+        return Vec::new();
+    }
+    let mut at = Content::new(Concept::Have);
+    at.agent = Arg::Thing { concept: Concept::Inn, det: Det::The, referent: None };
+    at.thing = Arg::Thing { concept: Concept::Bread, det: Det::Bare, referent: None };
+    let mut out = vec![plan(Act::Assert, Some(at), Certainty::Sure, reg)];
+    let mut ask = Content::new(Concept::Cost);
+    ask.thing = Arg::Thing { concept: Concept::Bread, det: Det::Bare, referent: None };
+    if !own_things(g, me, Kind::Loaf).is_empty() {
+        if let Some((p, _, _)) = price(me, asker, &ask, ctx, g, reg, slow, tr) {
+            out.push(p);
+        }
+    }
+    out
+}
+
+/// What is said to an understood statement of the player's: an acknowledgement, and where the world
+/// offers a next step, one clause more. Never silence.
+#[allow(clippy::too_many_arguments)]
+fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mut Context, g: &Ground, reg: Register, latency: u32, tr: &Trade) -> Turn {
+    let mut plans = vec![plan(Act::Accept, None, Certainty::Sure, reg)];
+    if let Some(c) = c.filter(|c| c.agent == Arg::Speaker && !c.neg && matches!(c.pred, Concept::Need | Concept::Want | Concept::Look | Concept::Find)) {
+        let thing = match &c.thing {
+            Arg::Thing { concept, .. } => Some(*concept),
+            _ => None,
+        };
+        match thing {
+            Some(Concept::Work | Concept::Job) => plans.extend(work_step(me, asker, g, tr, reg)),
+            Some(Concept::Bread | Concept::Food | Concept::Meal) => plans.extend(food_step(me, asker, ctx, g, reg, latency, tr)),
+            _ => {}
+        }
+    }
+    plans.truncate(PARTS);
+    Turn { plans, main: 0, deed: None, latency }
+}

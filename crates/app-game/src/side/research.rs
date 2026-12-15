@@ -3,7 +3,7 @@
 //! reached each listener, the living world's ledger and projects, and what a frame cost.
 //!
 //! It reads state and changes none, and no decision of the town reads it (rule W7 of
-//! docs/living-world-implementation.md). Without the flag `Game::research` is `None`, no
+//! docs/overmind.md). Without the flag `Game::research` is `None`, no
 //! model is built and nothing is drawn, so every digest and picture is as it was. Numbers
 //! are shown here on purpose; the player's side keeps none of other people's feelings.
 //!

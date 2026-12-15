@@ -226,6 +226,128 @@ Rules it must keep:
 | `english::Act`, `talk::Act` | one set of acts |
 | `overmind::Op` and its record | L2; the record of a decision is L1 and L2 with the legend's version |
 
+### 7.4 Specification, version 1 (stage 1, 2026-12-15)
+
+Written for packets 1L4 to 1L9 of the master plan. It is what 2L1 builds; changes after the owner reads it raise the legend's version.
+
+**The legend: acts (1L4).** 36 acts in six groups. "Asserts" means the speaker puts the proposition forward as so; "asks" means it is put as open; "commits" means the speaker binds themself.
+
+| Group | Acts | What the act does to its proposition |
+|---|---|---|
+| Social | Greet, Farewell, Thank, Apologise, Introduce, Praise, Comfort, Tease, Insult, Exclaim | none asserted; Introduce asserts a name; Praise, Tease and Insult assert a quality of the addressee or a third |
+| Information | Assert, Report, Confirm, Deny, Correct, Warn, Announce, Doubt | Assert and Announce assert; Report asserts that a source said it (the proposition sits under `says`); Confirm and Deny assert or deny a proposition already in the context; Correct replaces one; Warn asserts a danger to the addressee; Doubt marks one as not believed |
+| Questions | AskWh, AskIf, Clarify | AskWh asks for one role, marked `asked`; AskIf asks whether; Clarify asks what a part not understood meant |
+| Directive | Request, Order, Permit, Forbid, Advise, Invite, Dismiss, Threaten, Insist | the proposition is an action of the addressee; Order and Forbid carry authority, Request and Advise do not; Threaten asserts a consequence under `if not`; Insist repeats an earlier directive |
+| Commissive | Offer, Promise, Propose, Accept, Refuse, Cancel | Offer and Promise commit the speaker; Propose puts a joint action; Accept and Refuse answer an offer, request or proposal in the context; Cancel withdraws the speaker's own |
+| Meta | NotUnderstood | the reader's act for a line it could not read at all |
+
+They join the 16 acts of `english::Act` and the 28 of `talk::Act` (DontKnow becomes certainty `DontKnow` on an Assert; Gossip becomes Report; Vouch becomes Assert of trust; Console becomes Comfort; AskToJoin becomes Invite; TakeLeave becomes Farewell; Give is an operation, not an act) and the acts listed in overmind.md section 3 (Suggest is Propose, Recommend is Advise, Explain is Assert with `because`, Describe is Assert, Assign and Delegate are Order, Verify is AskIf, Recall and Retell are Report).
+
+Every act carries **certainty** (Sure, Think, Heard, Guess, DontKnow) and **source** (Saw, Did, Told(entity), Inferred, Rumour, None).
+
+**The legend: concepts (1L5).** One inventory, in [mcl-legend.tsv](mcl-legend.tsv): 232 concepts in 13 classes (62 events, 67 things, 17 trades, 16 places, 16 feelings, 13 times, 10 qualities, 8 kinds of person, 6 skills, 5 materials, 5 needs, 4 animals, 3 parts of a relation). Each row names the codes it joins (the English concept, the frame's verb, the kind of thing, place, trade or feeling). An event's signature lists the roles it needs and, in brackets, those it may take; a role written `a|b` needs one of the two. The English verbs "work" and "help" are the events Labour and Aid, so that the nouns Work and Help stay things. Every one of the 115 English concepts, the 20 verbs, the 22 kinds of thing, the 10 items, the 8 kinds of place, the 16 trades, the 16 feelings and the 5 needs has its row.
+
+**Roles.** 14: agent, patient, theme, recipient, source, goal, place, time, instrument, cause, purpose, amount, quality, topic. `topic` holds a proposition (what is told, known, asked).
+
+**Attributes of an event (1L6).** Tense relative to the moment of speech: Past, Present, Future, with a day when known. Aspect: State, Ongoing, Done, Habit. Polarity: yes or no. Modality: None, May, Can, Must, Should, Intend.
+
+**Operators (1L6).** Each takes propositions and gives a proposition:
+
+| Operator | Arguments | Worked line |
+|---|---|---|
+| Not | 1 | "The bakery is not open." |
+| And, Or | 2 to 4 | "I need flour and salt." / "Bread or a meal?" |
+| If | condition, consequence; kind Open, Unlikely or Counterfactual | "If you bring wood, I will pay." / "If I were you, I would wait." / "Had I known, I would have come." |
+| Because | effect, cause | "The road is closed because the bridge fell." |
+| SoThat | action, purpose | "I came so that I could buy bread." |
+| Before, After, While | 2 | "Come before night." |
+| Says, Believes, Knows, Wants | holder, proposition | "Mara says the smith left." / "I think he lied." |
+| AsksWhether, AsksFor(role) | holder, proposition | "He asked whether you were coming." |
+
+**Entities (1L7).** An entity is, from most to least known: a record of the context (`#n`); a world id (person `P`, place `L`, thing `T`, with a number); a description (a concept of class person, trade, thing, place or animal, with an amount, up to three qualities, a holder, and whether the hearer is expected to know it: Given or New); `speaker`; `addressee`; `unknown`; `asked` (the role a question asks for). A number is a node of its own: a count, or coins.
+
+**Ladders of knowing less (1L7).** Each step keeps the shape and makes one part vaguer; blurring never adds:
+
+| Part | Steps |
+|---|---|
+| Person | world id → description by trade or kind and sex → "a person" → unknown |
+| Place | world id → description by kind of place → "a place" → unknown |
+| Thing | world id → kind with amount → kind → class (food, tool, goods) → unknown |
+| Time | day and hour → day → before, now or after → unknown |
+| Amount | exact → about (rounded to 5, 10, 50) → some → unknown |
+| Event | concept → its class (an event, a deed against someone, a trade) → unknown |
+| Source | Saw or Did → Told(person) → Told(someone) → Rumour |
+
+**The message.** A header and a table of nodes:
+
+- Header: legend version; act; speaker and addressee (entities); certainty; source; the root node.
+- Nodes, at most 32, depth at most 6: `Ev` (an event: concept, roles to nodes, attributes), `Op` (an operator and its argument nodes), `En` (an entity), `Nu` (a number, `Nu 3` or `Nu 3c` for coins), `Nx` (a part not understood: the span of the text as start and length in bytes).
+- Manner is not in the message; it rides on the `say` operation of the answer (7.1), because it is how a mind chooses to speak, not what is meant.
+
+**Canonical form.** Nodes are numbered by a walk from the root in which an event's roles go in the order of the role list above and an operator's arguments in their order; for And and Or, arguments are first sorted by their own canonical text. A node reached twice keeps its first number. Two messages are equal when their canonical forms are equal.
+
+**The text form (1L9).** One line, total in both directions:
+
+```
+message   = "mcl1 " act " sp:" ent " ad:" ent " c:" certainty " s:" source " | " node *(" | " node)
+node      = "n" num " " ( event / op / entity / number / notread )
+event     = "Ev " concept *(" " role ":n" num) *(" " attr)
+attr      = "t:" ("past" / "now" / "fut") ["@" day] / "a:" ("state" / "ong" / "done" / "hab") / "neg" / "m:" ("may" / "can" / "must" / "should" / "intend")
+op        = "Op " opname *(" n" num)
+entity    = "En " ( "#" num / ("P" / "L" / "T") num / "speaker" / "addressee" / "unknown" / "asked" / "D " concept ["x" num] *(" q:" concept) [" of:n" num] [" given"] )
+number    = "Nu " num ["c"]
+notread   = "Nx " num "+" num
+```
+
+Node `n0` is the root. Example, "Mara says the smith took my axe yesterday", as Report by the speaker:
+
+```
+mcl1 Report sp:speaker ad:addressee c:Heard s:Told(P4) | n0 Op Says n1 n2 | n1 En P4 | n2 Ev Take agent:n3 theme:n4 source:n5 t:past@-1 a:done | n3 En D Smith given | n4 En D Axe of:n5 given | n5 En speaker
+```
+
+**The byte form (1L9).** Little-endian: version (2 bytes), act, certainty, source tag (1 byte each) and its entity, speaker and addressee, node count (1 byte), then each node as a tag byte and its fields, numbers as unsigned variable-length integers (7 bits a byte). Decoding a byte form and spelling it as text gives exactly the canonical text; a byte string that does not decode to a valid message is refused.
+
+**Validity.** A message is valid when every node is reached from the root, every reference points forward to an existing node or back to an ancestor's sibling (no cycles), every event has the roles its signature needs (a needed role may be `unknown` or `asked`), only AskWh has an `asked` entity and has exactly one, a role holds a node of the class its signature allows, and it is within the bounds of size.
+
+**The context (1L8).** For one decision of one person, a numbered list of records, built by the engine (overmind.md section 13.1 lists what each decision is given today; every input there has a record here):
+
+| Record | Fields |
+|---|---|
+| `self` | the person: id, trade, place, what they hold, their five traits |
+| `facing` | the person spoken with or the target: id or description, familiarity |
+| `near` | a person within hearing: id or description, free or busy, distance |
+| `thing` | a thing at hand or asked about: entity, amount, holder, price if quoted |
+| `place` | the place stood in or named: entity, kind, keeper, open or shut |
+| `heard` | a line just heard: from whom, the message as the reader gave it (with parts not understood), clarity, whether addressed |
+| `memory` | a memory recalled for the moment: a proposition, its source, sureness 0 to 100, day |
+| `relation` | to one person: liking, trust, familiarity, respect, resentment, obligation, reliability, suspicion |
+| `open` | an open offer, request, question, promise, pledge or loan: its proposition, who to whom, since when |
+| `need` | one of the needs and how hard it presses, 0 to 100 |
+| `feeling` | one of the 16 feelings and its strength; tension's three parts |
+| `now` | time of day, day, season; silence since the person's last line; cooldown left |
+| `candidate` | a line the rules propose: its motive, urgency, relevance and cost, as a message |
+
+A context has at most 64 records. Its fingerprint hashes the records sorted by their content, so that the order they are given in changes nothing.
+
+**The answer (1L8).** A list of at most 12 operations, each pointing at records by number:
+
+| Operation | Arguments | Replaces |
+|---|---|---|
+| `say` | to (a record or "all near"), a message, manner (register: plain, warm, curt, polite; brevity 0 to 3; broken; cut off), delay in game seconds | speech plans, `Op::Say`, `Op::Tell`, `Op::Rumour` (a Report with source Rumour) |
+| `silent` | the reason (busy, cooling, not addressed, unwilling, not understood) | silence without a reason |
+| `hold` | minutes, at most 1 | the floor head's hold |
+| `believe`, `doubt`, `remember` | a proposition or a record; a change of sureness | `Op::Believe`, `Op::Remember` |
+| `relate` | a person, a part of the relation, a change | `Op::Relate` |
+| `feel` | a feeling, a change | `Op::Tense` |
+| `intend` | one of the 8 intent kinds, with a proposition | the weighing's choice |
+| `give`, `pay`, `sell`, `lend`, `take`, `store`, `use`, `practise`, `wound` | records of person, thing and amount | the deeds and the other operations |
+| `promise`, `pledge`, `cancel` | a proposition, to whom | the reply's deed Promise and Support, commitments |
+| `leave`, `end` | | the deed Leave, `Op::End` |
+
+The engine checks every operation as it does today: a mind proposes, the engine disposes. The record of a decision is the context's fingerprint, the answer and the legend's version.
+
+**Worked examples (1L10).** 60 corpus lines (all 24 grammar lines of the baseline) and 20 answers with their context are in [mcl-examples.txt](mcl-examples.txt), each checked by `scripts/mcl-check.py` and in canonical form; the amendments they needed are in section 15.
+
 ## 8. Two levels, and a language as a module
 
 ```
@@ -239,6 +361,28 @@ Rules it must keep:
 - **The clause plan** is the language's own abstract syntax: a predicate word with its arguments by grammatical function and the features of the verb group. It is where the brief's constructions live.
 - A language is a **Rust module of constant tables** behind one trait, compiled with the game: a core crate reads no files and nothing comes from outside, so the brief's folder of YAML and binary package are not used. The trait speaks only MCL and text; `Det`, pronoun codes and every other English notion move inside the English module.
 - **A second, tiny language early** is the only honest test that the engine is not an English compiler. The owner has said the language alone for now; this stays a question.
+
+### 8.1 The English clause plan, specified (packet 1L11, 2026-12-15)
+
+**The trait of a language.** Only MCL, the plan and text cross it:
+
+```rust
+pub trait Language {
+    type Plan;
+    fn plan(&self, m: &Message, cx: &Context, manner: Manner) -> Option<Self::Plan>; // MCL to a clause plan
+    fn words(&self, p: &Self::Plan) -> String;                                      // the plan to text
+    fn read(&self, text: &str, cx: &Context) -> Vec<(Self::Plan, Span)>;            // text to plans, one per sentence or reading
+    fn meaning(&self, p: &Self::Plan, cx: &Context) -> Message;                     // a plan back to MCL
+}
+```
+
+**The English plan.** A clause: a type (statement, yes-no question, wh-question with the role asked, command, exclamation); a subject and complements by grammatical function (subject, object, second object, complement, prepositional complements with their preposition); a verb group; adjuncts (time, place, manner, reason); and joined or embedded clauses (coordination with and, but, or, so; subordination with a conjunction; a relative clause on a noun group; a "that", "whether" or question-word clause as an argument). A noun group: determiner, up to three adjectives, the noun, an "of" phrase or a possessive, number, a quantity, or a pronoun chosen from the context (person, number, case). Determiners, pronouns and prepositions live here and nowhere else.
+
+**The verb group.** From the event's attributes and modality: tense (past, present, future by "will"), perfect, progressive, passive, a modal (can, could, may, might, must, should, would), negation, and "do" where a question or negation needs it. Every combination English allows is composed; those it does not (a progressive of a stative verb such as "know") are refused by a table of verb classes.
+
+**Word forms.** Regular forms by rule (plural, third person, past, participle, "-ing", comparative, superlative, with doubling and "y" to "i"), irregular ones listed (about 180 verbs, 40 nouns, 10 adjectives). The reader turns a form into a lemma with features, several candidates where a form is ambiguous ("read", "cut", "left").
+
+**Constructions by stage.** The 228 rows of [lingua-constructions.tsv](lingua-constructions.tsv): A1 (31 rows) and A2 (36) are composed in 4L3 to 4L7 and read in 5L1 to 5L4; B1 (49), with its clauses, conditionals and passives, in 4L8 and 5L2 to 5L5; B2 (46) in 6L1; C1 (39) and C2 (27) in 6L2. Each packet marks its rows written and read in the table.
 
 ## 9. Who composes the sentence: rules or a small model
 
@@ -322,8 +466,80 @@ Answered on 2026-12-15: what MCL is (section 6), that it replaces the frame, and
 | e | A tiny second language early, as a test of the engine's independence from English? |
 | f | Is lingua to become a project of its own outside the game, as the brief recommends, or stay a crate here? |
 
-## 13. Not checked
+## 13. Maps for the migration (stage 0, 2026-12-15)
+
+**Who uses what (packet 0L3).** Counted by a script over `crates/*/src` and `tests`: a file counts for the frame when it imports `Frame` from `world`, `lingua`, `crate` or `super`, or names `lingua::Frame` or `world::Frame`; its uses are the occurrences of `Frame`, `Verb`, `Mode`, `Ref`, `When` and `Where` in it. The English types are `Content`, `Utterance`, `SpeechPlan` and `Analysis` in files outside `lingua` that name `english::`. Crates that draw pixels (`present`, `pane`, `art`, `platform*`) have their own `Frame` and are left out. A file reached only through a glob import is missed, so the counts are a floor.
+
+| Crate | Files with the frame | Uses | Files with English types | Uses | Files with `StateKey` or `Claim` | Uses | Files with the older talk's `Act` |
+|---|---|---|---|---|---|---|---|
+| `app-game` | 17 | 200 | 0 | 0 | 2 | 2 | 13 |
+| `app-headless` | 2 | 13 | 0 | 0 | 0 | 0 | 0 |
+| `chronicle` | 1 | 5 | 0 | 0 | 0 | 0 | 0 |
+| `know` | 5 | 275 | 0 | 0 | 4 | 62 | 0 |
+| `lingua` | 6 | 249 | | | 0 | 0 | 0 |
+| `overmind` | 11 | 141 | 0 | 0 | 0 | 0 | 9 |
+| `phrase` | 2 | 253 | 0 | 0 | 0 | 0 | 1 |
+| `talk` | 1 | 7 | 0 | 0 | 0 | 0 | 0 |
+| `town` | 17 | 427 | 5 | 132 | 5 | 46 | 4 |
+| `world` | 2 | 97 | 0 | 0 | 0 | 0 | 0 |
+| all | 64 | 1,667 | 5 | 132 | 11 | 110 | 27 |
+
+The English types stay inside `town` (`reply.rs`, `motive.rs`, `speech.rs`, `admit.rs`, `floor.rs`): that is where the adapter of 2L9 sits. The frame is everywhere the town keeps or passes a meaning, heaviest in `town`, `know`, `phrase` and `lingua` itself.
+
+**Every concept-like code (packet 0L4).** Enums that name kinds of meaning, by crate, with their sizes.
+
+| Enum | Where | Size | What it names |
+|---|---|---|---|
+| `Verb` | `lingua/src/verb.rs` | 20 | events and states of the frame |
+| `Mode` | `lingua/src/frame.rs` | 6 | fact, not, maybe, wants, asks, asks if |
+| `Thing` | `lingua/src/parts.rs` | 8 | the frame's thing: item, coins, fields, stores, help, work, feeling |
+| `Concept` | `lingua/src/english/lexicon.rs` | 115 | the English predicates and nouns |
+| `english::Act` | `lingua/src/english/mod.rs` | 16 | acts of typed speech |
+| `Wh`, `Quality`, `Certainty`, `Register`, `Daypart` | `lingua/src/english/mod.rs` | 8, 6, 5, 4, 4 | question words, qualities, certainty, register, parts of the day |
+| `talk::Act` | `talk/src/lib.rs` | 28 | acts of the older talk |
+| `Tone` | `talk/src/lib.rs` | 4 | manner of the older talk |
+| `Op` | `overmind/src/op.rs` | 15 | operations a decision returns |
+| `Channel` | `overmind/src/affect.rs` | 16 | feelings |
+| `Social` | `overmind/src/affect.rs` | 10 | social events that move feelings |
+| `Feeling` | `world/src/social.rs` | 4 | parts of a relation: liking, trust, contempt, fear |
+| `TRADES` | `world/src/social.rs` | 16 | trades, a list of words with codes |
+| `PlaceKind` | `world/src/lib.rs` | 8 | kinds of place |
+| `Furn` | `world/src/rooms.rs` | 9 | furniture |
+| `things::Kind` | `world/src/things.rs` | 22 | kinds of object |
+| `Material` | `world/src/things.rs` | 7 | materials |
+| `Item`, `items::Kind` | `world/src/items.rs` | 10, 5 | items of the older inventory and their classes |
+| `Skill` | `world/src/sheet.rs` | 6 | skills |
+| `Season` | `kernel/src/time.rs` | 4 | seasons |
+| `Drive` | `town/src/drive.rs` | 5 | needs |
+| `intent::Kind` | `town/src/intent.rs` | 8 | what a person means to do |
+| `admit::Intent`, `admit::Motive` | `town/src/admit.rs` | 5, 4 | sincerity and motive of an assertion |
+| `motive::Motive` | `town/src/motive.rs` | 5 | why a person starts a line |
+| `report::Act`, `report::What` | `town/src/report.rs` | 13, 17 | errands and what a report is about |
+| `handle::Deed`, `reply::Deed` | `town/src/handle.rs`, `reply.rs` | 6, 5 | handling objects; trade deeds |
+| `Recipe` | `town/src/ledger.rs` | 4 | work that turns goods into goods |
+| `Notice` | `phrase/src/lib.rs` | 9 | kinds of notice |
+| `Happening` | `sim/src/lib.rs` | 18 | events of the simulation |
+| `TrustDomain`, `other::Claim` | `know/src/other.rs` | 5, 3 | what one is trusted about; what one knows of another |
+| `Beast` | `overmind/src/hunt.rs`, `art/src/beasts.rs` | 2, 3 | animals, named twice and differently |
+
+Duplicates the one inventory of 1L5 must join: the objects are named three times (`things::Kind`, `Item`, and nouns of `Concept` such as bread, axe, saw, hammer, wood, plank, notebook, bowl, cup), and the frame's `Thing` a fourth time at a coarser grain; acts are named by `english::Act` (16) and `talk::Act` (28), which overlap in greeting, thanks, apology, request, offer, acceptance, refusal, promise and warning, while `intent::Kind` and `Op` name what a decision does rather than what is said; feelings are `Channel` (16), the four parts of a relation in `Feeling`, and six `Quality` words; places are `PlaceKind` and the place nouns of `Concept`; trades are `TRADES` and the trade nouns of `Concept` (baker, smith, farmer, builder, guard, trader, mayor, cook), which do not match; animals are two different enums; `Verb` overlaps `Concept` in give, offer, need, seek and feel.
+
+## 14. Not checked
 
 - The outside sources were read as search summaries, except the public MCL repository (read in the parts named in section 6.1), the TinyStories paper (the first third in its own text, the rest summarised by the tool that fetched it) and four pages of the E2E report. The specification of agent communication acts (FIPA) could not be fetched; its shape (an act, a sender, a receiver, a content, the language and vocabulary of the content) is taken from summaries.
 - No figure for the speed or size of a small model on this project's kind of processor was found or measured.
 - Nothing proposed in sections 7 to 10 has been written as code or tried against the corpus.
+
+## 15. Amendments from the worked examples (packet 1L10, 2026-12-15)
+
+Writing 60 lines and 20 answers by hand against section 7.4 broke these rules; each is decided as follows and belongs to version 1.
+
+1. **Spelling of operator kinds.** The kind of If is part of its name: `If.open`, `If.unlikely`, `If.counter`; AsksFor carries its role: `AsksFor.place`.
+2. **Time and place are adjuncts of every event.** A signature lists what an event needs and may take beyond them; `time` and `place` may be added to any event (five examples broke the rule without it: "working today", "eat since yesterday").
+3. **Descriptions of more classes.** A role of quality or time holds a description of a quality, feeling, need, time, skill or relation (`En D Hunger`, `En D Tomorrow`); section 7.4 allowed descriptions only of persons, trades, things, places and animals.
+4. **A name the world does not know** is an entity `name:k`, the k-th entry of the message's names. The text form ends with a segment ` | names Ilka,Tom` when there are any (a capital and up to 23 letters each; at most 4); the byte form carries them after the nodes as length and bytes. Names the world knows stay ids, spelled through `Names` ("My name is Ilka").
+5. **Sources.** `Told(unknown)` is allowed ("I was told that..."); a day is relative to today, `t:past@-1`.
+6. **One act a message.** A line of two sentences is two messages (a greeting and a question); an answer joins them by two `say` (realize_many).
+
+**What the examples lost, wanted in the legend's next version** (none blocks stage 2; each is an `Nx` or a nearer concept today): weather (rain); the events Lose and Happen; the concepts News, Illness, Mistake and the need Rest; qualities Hot, Warm, Open; comparison (more, too, earlier, best); quantifiers (any, every, nobody); spans of time (since, until, for a while); a role `way` ("how do I get to"); an `asked` proposition ("why?") and an `asked` with a class ("what's your name" asks for a Name); a place for each trade's workshop (the bakery). The context wants a fourteenth record, a place's shortage (answer A13).
+

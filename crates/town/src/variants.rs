@@ -1,4 +1,4 @@
-//! Cultural variants (docs/organic-speech-implementation.md, packet K1, wave O10).
+//! Cultural variants (docs/overmind.md, packet K1, wave O10).
 //!
 //! A variant is a way of saying or doing something: a greeting form, a word for a thing, a
 //! price custom, a saying. Each person holds sparse, bounded preferences (fixed point).

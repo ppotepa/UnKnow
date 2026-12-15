@@ -165,6 +165,12 @@ pub enum Quality {
     Ready,
     Dangerous,
     Broken,
+    /// "You are right", "that is true".
+    Right,
+    /// "Are you sure?"
+    Sure,
+    /// "I am well."
+    Well,
 }
 
 impl Content {
@@ -321,6 +327,14 @@ pub struct Analysis {
     pub unsupported: Option<(usize, usize)>,
     /// A pronoun fitted two referents.
     pub ambiguous_ref: bool,
+    /// One reading for each sentence of the line that was read, in the order said
+    /// ("Hello! How much is bread?" gives a greeting and a question). A sentence that
+    /// gave no reading has no entry. `readings` keeps its meaning: best first, with
+    /// the readings of social sentences after the substantive ones.
+    pub sentences: Vec<Reading>,
+    /// Other readings of the first sentence ("Could you pass the salt?" is a request or a
+    /// question about ability): a choice, where `sentences` is a sequence. Also in `readings`.
+    pub alternatives: Vec<Reading>,
 }
 
 /// What was said, with what it used and what it could not say.
@@ -352,6 +366,30 @@ impl LanguageEngine for Engine {
 }
 
 impl Engine {
+    /// Joins up to three worded plans in order into one turn ("Hello. The bread costs 2 coins.").
+    /// Plans past the third are dropped. `used` and `lost` are those of all the plans.
+    pub fn realize_many(&self, plans: &[SpeechPlan], cx: &LanguageContext, var: Variation) -> Realization {
+        let mut out = Realization { text: String::new(), used: Vec::new(), lost: Vec::new() };
+        for plan in plans.iter().take(3) {
+            let r = realize::realize_with(plan, cx, var, 0);
+            if r.text.is_empty() {
+                out.lost.extend(r.lost);
+                continue;
+            }
+            if !out.text.is_empty() {
+                out.text.push(' ');
+            }
+            out.text.push_str(&r.text);
+            out.used.extend(r.used);
+            out.lost.extend(r.lost);
+        }
+        out.used.sort();
+        out.used.dedup();
+        out.lost.sort_by_key(|r| *r as u8);
+        out.lost.dedup();
+        out
+    }
+
     /// Realizes with a cultural variation; `Variation::default()` gives exactly `realize`.
     pub fn realize_varied(&self, plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> Realization {
         realize::realize_with(plan, cx, var, 0)
@@ -422,13 +460,29 @@ pub fn accepted_offer(a: &Analysis, offers: &[OpenOffer]) -> Option<u32> {
     }
 }
 
+/// A word that can be asked about as "What is a ...?": one whole word, a noun-like
+/// shape. Adjectives, adverbs, verb forms and short words are not repeated, and
+/// the word is never altered unless a long plural can be made singular.
+fn askable(w: &str) -> bool {
+    const ADVERBS: [&str; 9] = ["always", "sometimes", "perhaps", "besides", "otherwise", "nowadays", "anyways", "towards", "afterwards"];
+    !ADVERBS.contains(&w)
+        && w.chars().count() >= 6
+        && w.chars().all(|c| c.is_alphabetic())
+        && !["ly", "ful", "ous", "ive", "ing", "ed", "ish", "able", "less"].iter().any(|x| w.ends_with(x))
+}
+
 /// The question that asks for a repair, in words the line itself supplied:
-/// "What is a zorbleberry?" for an unknown word, "Which one do you mean?"
-/// otherwise. `line` is the text the repair was found in.
+/// "What is a zorbleberry?" for an unknown word that is one whole noun-like word,
+/// "What do you mean?" for any other unknown span (a pair of words, a short word,
+/// an adjective: nothing is merged or invented), "Which one do you mean?" for a
+/// reference. `line` is the text the repair was found in.
 pub fn repair_question(r: &Repair, line: &str) -> String {
     match r {
         Repair::UnknownWord((s, e)) => {
             let w = line.get(*s..*e).unwrap_or("").trim().to_lowercase();
+            if !askable(&w) {
+                return "What do you mean?".to_string();
+            }
             let w = match (w.strip_suffix("ies"), w.strip_suffix('s')) {
                 (Some(stem), _) => format!("{stem}y"),
                 (None, Some(stem)) if !w.ends_with("ss") => stem.to_string(),
@@ -496,3 +550,14 @@ mod trade_tests;
 
 #[cfg(test)]
 mod coverage;
+
+#[cfg(test)]
+mod b2c1;
+
+#[cfg(test)]
+mod pairs;
+
+#[cfg(test)]
+mod checklist;
+#[cfg(test)]
+mod b2c1_reserved;

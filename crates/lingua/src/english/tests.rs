@@ -118,7 +118,8 @@ fn table() -> Vec<Row> {
         social("Good morning.", Greet),
         social("Hey there", Greet),
         social("Hello 🙂", Greet),
-        social("How are you?", Greet),
+        // 1L2: "how are you" asks about the addressee's state
+        row("How are you?", AskWh(What), Some(super::analyze::wellbeing())),
         social("Hello, Ada.", Greet),
         social("Goodbye.", Farewell),
         social("Bye!", Farewell),
@@ -1364,4 +1365,183 @@ fn quantity_words_are_read_on_the_thing() {
         assert_eq!(r.act, Act::Promise, "{text}");
         assert_eq!(r.content.as_ref().and_then(|c| c.qty), Some(want), "{text}");
     }
+}
+
+// ---- 1L1 to 1L3 and 2L11: repair, social lines, sentences against choices, casual forms ----
+
+fn first(text: &str) -> Option<Utterance> {
+    Engine.analyze(text, &LanguageContext::everything()).readings.into_iter().next().map(|r| r.utt)
+}
+
+fn say_text(act: Act, c: Option<Content>) -> String {
+    let p = SpeechPlan { utt: Utterance { act, content: c, cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
+    Engine.realize(&p, &LanguageContext::everything()).text
+}
+
+/// 1L1: no question that asks for a repair repeats a word the line does not contain.
+#[test]
+fn repair_questions_repeat_only_whole_words_of_the_line() {
+    let cx = LanguageContext::everything();
+    let mut asked = 0;
+    for line in super::b2c1::DEV {
+        let a = Engine.analyze(line.text, &cx);
+        let Some(r) = repair(&a, &[]) else { continue };
+        let q = repair_question(&r, line.text);
+        if let Some(w) = q.strip_prefix("What is a ").or_else(|| q.strip_prefix("What is an ")) {
+            let w = w.trim_end_matches('?');
+            let words: Vec<String> = line.text.split(|c: char| !c.is_alphanumeric() && c != '\'').map(str::to_lowercase).collect();
+            assert!(words.iter().any(|x| x == w), "{:?} asks about {w:?}", line.text);
+            asked += 1;
+        } else {
+            assert!(matches!(q.as_str(), "What do you mean?" | "Which one do you mean?"), "{:?}: {q}", line.text);
+        }
+    }
+    let _ = asked;
+    // the old nonsense
+    for line in ["what's up", "You look busy.", "Hi! What do you have to eat today, and how much is a loaf of bread? I am very hungry after the road"] {
+        let a = Engine.analyze(line, &cx);
+        if let Some(r) = repair(&a, &[]) {
+            let q = repair_question(&r, line);
+            assert!(!q.contains(" up?") && !q.contains("busy") && !q.contains("hungry after"), "{line}: {q}");
+        }
+    }
+    // two unknown words together are never one phrase; a short or adjective-like word is not asked about
+    assert_eq!(repair_question(&Repair::UnknownWord((0, 12)), "hungry after"), "What do you mean?");
+    assert_eq!(repair_question(&Repair::UnknownWord((0, 2)), "up"), "What do you mean?");
+    assert_eq!(repair_question(&Repair::UnknownWord((0, 5)), "busy"), "What do you mean?");
+    assert_eq!(repair_question(&Repair::UnknownWord((12, 25)), "Do you have zorbleberries?"), "What is a zorbleberry?");
+}
+
+/// 1L2: each social line has a reading, and the realizer words a fitting answer that reads back.
+#[test]
+fn social_lines_are_read_and_answered() {
+    use Act::*;
+    for (line, act) in [
+        ("Thanks!", Thank),
+        ("Thank you very much.", Thank),
+        ("I really appreciate it.", Thank),
+        ("Sorry.", Apologize),
+        ("I'm sorry about that.", Apologize),
+        ("Please forgive me.", Apologize),
+        ("How are you?", AskWh(Wh::What)),
+        ("How are you doing today?", AskWh(Wh::What)),
+        ("How's it going?", AskWh(Wh::What)),
+        ("hows it going mate", AskWh(Wh::What)),
+        ("Hello there, how are you doing today?", AskWh(Wh::What)),
+        ("And you?", AskWh(Wh::What)),
+        ("Nice to meet you.", Greet),
+        ("Pleased to meet you, I'm Tom.", Greet),
+        ("Yes.", Accept),
+        ("Right.", Accept),
+        ("Of course.", Accept),
+        ("Really?", AskIf),
+        ("Are you sure?", AskIf),
+        ("Say that again.", Clarify),
+        ("Sorry, I didn't catch that.", Clarify),
+        ("Never mind.", Exclaim),
+        ("You're welcome.", Exclaim),
+        ("No problem.", Exclaim),
+    ] {
+        let u = first(line).unwrap_or_else(|| panic!("{line}: no reading"));
+        assert_eq!(u.act, act, "{line}: {u:?}");
+    }
+    // a compliment is a statement of quality
+    let u = first("This bread is good.").unwrap();
+    assert_eq!((u.act, u.content.as_ref().and_then(|c| c.quality)), (Assert, Some(Quality::Good)));
+    let u = first("You're right.").unwrap();
+    assert_eq!((u.act, u.content.as_ref().and_then(|c| c.quality)), (Assert, Some(Quality::Right)));
+    // "I'm fine, thanks." is about oneself, not a thanks
+    let u = first("I'm fine, thanks.").unwrap();
+    assert_eq!((u.act, u.content.as_ref().and_then(|c| c.quality)), (Assert, Some(Quality::Fine)));
+    // the answers: worded, and read back as what they were meant to be
+    let welcome = say_text(Exclaim, Some(super::analyze::welcome()));
+    assert_eq!(welcome, "You are welcome.");
+    assert_eq!(first(&welcome).unwrap().act, Exclaim);
+    let fine = say_text(Exclaim, Some(super::analyze::reassurance()));
+    assert_eq!(fine, "No harm done.");
+    assert_eq!(first(&fine).unwrap().content.map(|c| c.quality), Some(Some(Quality::Fine)));
+    for c in [super::analyze::wellbeing(), super::analyze::going()] {
+        let q = say_text(AskWh(Wh::What), Some(c.clone()));
+        assert!(q == "How are you?" || q == "How is it going?", "{q}");
+        assert_eq!(first(&q).unwrap().content, Some(c));
+    }
+    assert_eq!(say_text(Greet, Some(super::analyze::meeting())), "Nice to meet you.");
+    assert_eq!(first("Nice to meet you.").unwrap().content, Some(super::analyze::meeting()));
+    assert_eq!(say_text(AskIf, Some(super::analyze::sure_question())), "Are you sure?");
+    // a mood for "how are you"
+    let mut mood = Content::new(Concept::Be);
+    mood.agent = Arg::Speaker;
+    mood.quality = Some(Quality::Well);
+    assert_eq!(say_text(Assert, Some(mood)), "I am well.");
+    let mut tired = Content::new(Concept::Be);
+    tired.agent = Arg::Speaker;
+    tired.quality = Some(Quality::Bad);
+    assert_eq!(say_text(Assert, Some(tired)), "I am bad.");
+}
+
+/// 1L3: a line of several sentences is a sequence; an ambiguous sentence is a choice.
+#[test]
+fn several_sentences_are_told_from_an_ambiguous_one() {
+    let cx = LanguageContext::everything();
+    let a = Engine.analyze("Hello! How much is a loaf of bread? Do you have eggs?", &cx);
+    let acts: Vec<Act> = a.sentences.iter().map(|r| r.utt.act).collect();
+    assert_eq!(acts, vec![Act::Greet, Act::AskWh(Wh::HowMuch), Act::AskIf]);
+    assert!(a.alternatives.is_empty());
+    // `readings` keeps its meaning: best first, the social sentence after the substantive ones
+    assert_eq!(a.readings[0].utt.act, Act::AskWh(Wh::HowMuch));
+    assert_eq!(a.readings.len(), 3);
+
+    let a = Engine.analyze("Could you pass the salt?", &cx);
+    assert_eq!(a.sentences.len(), 1);
+    assert_eq!(a.alternatives.len(), 1);
+    assert_eq!(a.sentences[0].utt.act, Act::Request);
+    assert_eq!(a.alternatives[0].utt.act, Act::AskIf);
+    assert_eq!(a.readings.len(), 2, "the choice is also in readings, as before");
+
+    // the composer joins up to three plans in order
+    let plan = |act, c| SpeechPlan { utt: Utterance { act, content: c, cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
+    let mut price = Content::new(Concept::Cost);
+    price.thing = a_thing(Concept::Bread);
+    price.coins = Some(2);
+    let plans = [plan(Act::Greet, None), plan(Act::Assert, Some(price)), plan(Act::Thank, None), plan(Act::Farewell, None)];
+    let r = Engine.realize_many(&plans, &cx, Variation::default());
+    assert_eq!(r.text, "Hello. The bread costs 2 coins. Thank you.");
+    assert_eq!(Engine.realize_many(&plans[..1], &cx, Variation::default()).text, Engine.realize(&plans[0], &cx).text);
+    assert_eq!(Engine.realize_many(&[], &cx, Variation::default()).text, "");
+}
+
+fn a_thing(c: Concept) -> Arg {
+    Arg::Thing { concept: c, det: Det::The, referent: None }
+}
+
+/// 2L11: casual spellings read as the full forms.
+#[test]
+fn casual_forms_read_as_their_full_forms() {
+    let same = |casual: &str, full: &str| {
+        let (c, f) = (first(casual), first(full));
+        assert!(f.is_some(), "{full}: no reading");
+        assert_eq!(c, f, "{casual:?} against {full:?}");
+    };
+    same("i dont have bread", "I don't have bread.");
+    same("whats your name", "What's your name?");
+    same("hows the road going", "How is the road going?");
+    same("i cant sell it", "I can't sell it.");
+    same("im hungry", "I am hungry.");
+    same("i wanna buy bread", "I want to buy bread.");
+    same("im gonna sell bread tomorrow", "I am going to sell bread tomorrow.");
+    same("do you have bread", "Do you have bread?");
+    same("where is the inn", "Where is the inn?");
+    same("how much is bread", "How much is bread?");
+    // "'s" is "is", "has" or a possessive by what follows
+    same("The baker's here.", "The baker is here.");
+    let words = |t: &str| super::token::tokenize(t).into_iter().map(|k| k.t).collect::<Vec<_>>().join(" ");
+    assert_eq!(words("She's been to the inn."), "she has been to the inn .");
+    assert_eq!(words("It's good."), "it is good .");
+    assert_eq!(words("Ada's axe"), "ada 's axe");
+    assert_eq!(words("I'd been there"), "i had been there");
+    assert_eq!(words("I'd like it"), "i would like it");
+    let u = first("Ada's axe is here.").unwrap();
+    assert_eq!(u.content.as_ref().map(|c| c.owner.clone()), Some(Arg::Name("Ada".into())));
+    // names and "I" in lower case
+    assert!(first("my name is pawel").is_some());
 }
