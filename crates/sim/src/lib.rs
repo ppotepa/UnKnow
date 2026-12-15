@@ -500,6 +500,15 @@ impl Sim {
         &self.bodies
     }
 
+    /// The tiles a person is walking through now: the tile they leave first, then the rest of
+    /// the route. Empty while they stand. For the developer's view only; nothing here changes.
+    pub fn route(&self, who: PersonId) -> Vec<Pos> {
+        match self.walkers.get(who.index()).and_then(|w| w.as_ref()) {
+            Some(w) => std::iter::once(w.from).chain(w.path.iter().copied()).collect(),
+            None => Vec::new(),
+        }
+    }
+
     /// A person's tension right now.
     pub fn tension(&self, who: PersonId) -> Tension {
         self.evaluate(who.index(), self.now.0)
