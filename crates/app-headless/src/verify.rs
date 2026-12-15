@@ -33,7 +33,7 @@ fn verify_legacy(mut reader: impl BufRead, first: String) -> io::Result<()> {
             text
         };
         line_no += 1;
-        let town = *family.get_or_insert_with(|| (text.starts_with("TOWN-CHOICE-1|") || text.starts_with("TOWN-CHOICE-2|")));
+        let town = *family.get_or_insert_with(|| text.starts_with("TOWN-CHOICE-1|") || text.starts_with("TOWN-CHOICE-2|"));
         if town {
             let record = town::ChoiceRecord::decode(&text).map_err(|e| invalid(line_no, e))?;
             if !record.replay(&mut town::Rules) { return Err(invalid(line_no, "town choice replay mismatch")); }
