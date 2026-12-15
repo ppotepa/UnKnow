@@ -2117,6 +2117,19 @@ pub const CLASSES: &[Class] = &[
             ("harsh", "Loud", &[]),
         ],
     },
+    Class {
+        name: "touch and smell adjective",
+        cat: Cat::Adj,
+        concept: "Dirty",
+        reading: None,
+        plain: &[
+            "stinky", "smelly", "musty", "rancid", "slippery", "sticky", "greasy", "oily",
+            "damp", "moist", "soggy", "sodden", "slimy", "prickly", "fluffy", "furry",
+            "woolly", "silky", "velvety", "bumpy", "lumpy", "mouldy",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
