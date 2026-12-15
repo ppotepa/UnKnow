@@ -99,6 +99,9 @@ pub(crate) fn wish_to_kill(beast: u8, by: PersonId) -> Claim {
 
 /// Lib: what a request wants, as one of its backers wishes it.
 pub(crate) fn wish_of(r: &Request, backer: PersonId) -> Claim {
+    if !r.want_claim().exact() {
+        return claim_of(&r.want.mode(Mode::Wants(Ref::Person(backer))));
+    }
     claim(&edit::wanted_by(r.want_claim().message(), &edit::person(backer.0)))
 }
 
@@ -159,6 +162,11 @@ pub(crate) fn feeling_claim(a: PersonId, f: Feeling, b: PersonId) -> Claim {
 /// `Request::deed_by` on a claim: the deed that does what is wanted, by a doer: a fact, the
 /// doer's, with no place and no time.
 pub(crate) fn deed_by_claim(want: &Claim, doer: PersonId) -> Claim {
+    if !want.exact() {
+        // A claim that does not hold all its frame says (13.3): the view is the claim, until 4L1h.
+        let w = want.view();
+        return claim_of(&Frame { agent: Ref::Person(doer), mode: Mode::Fact, place: Where::Unknown, time: When::Unknown, ..*w });
+    }
     let m = edit::as_fact(want.message());
     let m = edit::with_role(&m, MRole::Agent, &edit::person(doer.0));
     let m = edit::without_role(&m, MRole::Place);
@@ -198,6 +206,10 @@ pub fn same_wish_claim(a: &Claim, b: &Claim) -> bool {
 pub fn question_of(c: &Claim) -> Claim {
     let f = c.view();
     let m = c.message();
+    if !c.exact() {
+        // A claim that does not hold all its frame says (13.3): the view is the claim, until 4L1h.
+        return claim_of(&crate::question(f));
+    }
     if !matches!(f.agent, Ref::Person(_) | Ref::Beast(_)) {
         claim(&edit::ask_role(m, MRole::Agent))
     } else if !matches!(f.place, Where::At(_) | Where::Near(_) | Where::Wild(_)) && f.verb.takes(world::Role::Place) {
