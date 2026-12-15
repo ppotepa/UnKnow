@@ -27,7 +27,7 @@ pub enum Strand {
 
 /// One operation. Amounts are in points: relation points from -100 to 100,
 /// percent for tension, confidence and rumour strength.
-#[derive(Clone, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum Op {
     /// The deciding mind answers with an act, a tone and perhaps a topic. `SAY tell warm steal(...)`
     Say { act: Act, tone: Tone, topic: Option<Claim> },
@@ -59,6 +59,38 @@ pub enum Op {
     Take { who: PersonId, item: Item, n: u16 },
     /// A person puts `n` of an item into the town's common store. `STORE you meat 2`
     Store { from: PersonId, item: Item, n: u16 },
+}
+
+/// A claim shown as its view, so that an operation prints as it did when it held a frame: the
+/// text of a report, and the hashes that take it, do not move (lingua.md 13.9, step 4L1d).
+pub(crate) struct Shown<'a>(pub(crate) &'a Claim);
+
+impl std::fmt::Debug for Shown<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Debug::fmt(self.0.view(), f)
+    }
+}
+
+impl std::fmt::Debug for Op {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Op::Say { act, tone, topic } => f.debug_struct("Say").field("act", act).field("tone", tone).field("topic", &topic.as_ref().map(Shown)).finish(),
+            Op::Tell { from, to, claim } => f.debug_struct("Tell").field("from", from).field("to", to).field("claim", &Shown(claim)).finish(),
+            Op::Believe { who, claim, by } => f.debug_struct("Believe").field("who", who).field("claim", &Shown(claim)).field("by", by).finish(),
+            Op::Relate { from, to, bond, by } => f.debug_struct("Relate").field("from", from).field("to", to).field("bond", bond).field("by", by).finish(),
+            Op::Tense { who, strand, by } => f.debug_struct("Tense").field("who", who).field("strand", strand).field("by", by).finish(),
+            Op::Rumour { claim, by } => f.debug_struct("Rumour").field("claim", &Shown(claim)).field("by", by).finish(),
+            Op::Remember { who, claim } => f.debug_struct("Remember").field("who", who).field("claim", &Shown(claim)).finish(),
+            Op::End => f.write_str("End"),
+            Op::Give { from, to, item, n } => f.debug_struct("Give").field("from", from).field("to", to).field("item", item).field("n", n).finish(),
+            Op::Pay { from, to, n } => f.debug_struct("Pay").field("from", from).field("to", to).field("n", n).finish(),
+            Op::Use { who, item } => f.debug_struct("Use").field("who", who).field("item", item).finish(),
+            Op::Practise { who, skill } => f.debug_struct("Practise").field("who", who).field("skill", skill).finish(),
+            Op::Wound { who, by } => f.debug_struct("Wound").field("who", who).field("by", by).finish(),
+            Op::Take { who, item, n } => f.debug_struct("Take").field("who", who).field("item", item).field("n", n).finish(),
+            Op::Store { from, item, n } => f.debug_struct("Store").field("from", from).field("item", item).field("n", n).finish(),
+        }
+    }
 }
 
 /// An item in one short token.

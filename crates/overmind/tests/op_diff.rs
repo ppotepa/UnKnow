@@ -127,3 +127,13 @@ fn op_is_clone_not_copy_and_its_size_is_pinned() {
     let size = std::mem::size_of::<Op>();
     assert_eq!(size, 288, "the size of Op moved");
 }
+
+#[test]
+fn debug_of_an_op_shows_the_frame_as_before() {
+    for f in frames().iter().take(60) {
+        let c = Claim::from_frame(f);
+        assert_eq!(format!("{:?}", Op::tell(PersonId(1), PersonId(2), &c)), format!("Tell {{ from: PersonId(1), to: PersonId(2), claim: {f:?} }}"));
+        assert_eq!(format!("{:?}", Op::say(Act::Tell, Tone::Warm, Some(&c))), format!("Say {{ act: Tell, tone: Warm, topic: Some({f:?}) }}"));
+        assert_eq!(format!("{:?}", Op::rumour(&c, 6)), format!("Rumour {{ claim: {f:?}, by: 6 }}"));
+    }
+}
