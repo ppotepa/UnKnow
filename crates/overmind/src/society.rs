@@ -4,15 +4,17 @@
 use crate::affect::{self, Affect, AffectStore, Appraisal, Social};
 use crate::apply::{apply, Book, Done, Note};
 use crate::op::Op;
+use crate::said::{bears_on, claim_of, clashes};
 use crate::past::{past, web, Roots};
 use crate::town::{impression, Town};
 use crate::trade::Deal;
 use crate::Policy;
 use kernel::{chance, draw, draw_below, stream, GameTime, Hash64, PersonId, PlaceId, Unit};
-use know::{contradicts, Minds};
+use know::claim::Claim;
+use know::Minds;
 use talk::{contest, read, weigh, Act, Move, Outcome, Reading, Standing, Talk, Tone, Weight};
 use world::items::{stock_for, wanted_by, Holdings};
-use world::{kind_code, About, Attribute, Belief, Evidence, Frame, Relation, Sheet, Temperament, Tension, Verb, World};
+use world::{kind_code, About, Attribute, Belief, Evidence, Frame, Mode, Relation, Sheet, Temperament, Tension, Verb, World};
 
 /// What does not change about a person during a talk.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -108,6 +110,11 @@ pub struct Exchange {
 }
 
 impl Exchange {
+    /// `reply`, the topic as a claim.
+    pub fn reply_claim(&self) -> Option<(Act, Tone, Option<Claim>)> {
+        self.reply().map(|(act, tone, topic)| (act, tone, topic.as_ref().map(claim_of)))
+    }
+
     /// The listener's answer: the first `Say` carried out.
     pub fn reply(&self) -> Option<(Act, Tone, Option<Frame>)> {
         self.done.iter().find_map(|d| match d.op {
@@ -295,13 +302,18 @@ impl Society {
     /// True when a frame of a deed is false as far as the engine knows: nobody
     /// holds it as their own doing or undergoing.
     pub fn known_false(&self, claim: &Frame) -> bool {
-        claim.is_deed()
-            && (0..self.people.len()).all(|i| self.minds.holds(PersonId(i as u32), claim).is_none_or(|b| b.evidence != Evidence::Own))
+        self.known_false_claim(&claim_of(claim))
     }
 
-    /// The person a frame is about, seen from `me`: for "how do I feel about X", X.
-    fn about(me: PersonId, topic: Option<Frame>) -> Option<PersonId> {
-        let c = topic?;
+    /// `known_false` of a claim: read from its view.
+    pub fn known_false_claim(&self, claim: &Claim) -> bool {
+        let f = claim.view();
+        f.is_deed() && (0..self.people.len()).all(|i| self.minds.holds(PersonId(i as u32), f).is_none_or(|b| b.evidence != Evidence::Own))
+    }
+
+    /// The person a claim is about, seen from `me`: for "how do I feel about X", X.
+    fn about(me: PersonId, topic: Option<&Claim>) -> Option<PersonId> {
+        let c = topic?.view();
         if c.verb == Verb::Feel && c.doer() == Some(me) {
             c.done_to()
         } else {
@@ -309,19 +321,25 @@ impl Society {
         }
     }
 
-    /// What `me` believes that bears on the move.
-    fn bears(&self, me: PersonId, mv: &Move, about: Option<PersonId>) -> Vec<Belief> {
+    /// What `me` believes that bears on the move. A belief is converted to a claim only when
+    /// the views leave it open: the cheap tests of the views come first.
+    fn bears(&self, me: PersonId, mv: &Move, topic: Option<&Claim>, about: Option<PersonId>) -> Vec<Belief> {
         let mine = self.minds.beliefs(me);
-        let mut list: Vec<Belief> = match mv.topic {
+        let mut list: Vec<Belief> = match topic {
             None if mv.act == Act::Ask => mine.iter().filter(|b| self.minds.holds(mv.actor, &b.claim).is_none()).copied().collect(),
             None => Vec::new(),
-            Some(t) => mine
-                .iter()
-                .filter(|b| self.minds.fits(&b.claim, &t) || t.covers(&b.claim) || contradicts(&b.claim, &t) || b.claim.belies(&t) || about.is_some_and(|p| b.claim.involves(p)))
-                .copied()
-                .collect(),
+            Some(t) => {
+                let tv = t.view();
+                mine.iter()
+                    .filter(|b| {
+                        let h = &b.claim;
+                        self.minds.fits(h, tv) || h.belies(tv) || about.is_some_and(|p| h.involves(p)) || (may_meet(h, tv) && bears_on(&self.minds, &claim_of(h), t, about))
+                    })
+                    .copied()
+                    .collect()
+            }
         };
-        // Strongest first; ties by claim so that the order is fixed.
+        // Strongest first; ties by claim so that the order is fixed (a claim orders by its view).
         list.sort_by(|a, b| b.confidence.cmp(&a.confidence).then(a.claim.cmp(&b.claim)));
         list.truncate(6);
         list
@@ -329,8 +347,14 @@ impl Society {
 
     /// Builds the situation of `me` facing a move that was weighed.
     pub fn situation(&self, me: PersonId, mv: Move, reading: Reading, weight: Weight, outcome: Outcome, m: &Moment) -> Situation {
+        self.situation_of(me, mv, mv.topic.as_ref().map(claim_of).as_ref(), reading, weight, outcome, m)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    /// `situation` with the topic already a claim, converted once by the caller.
+    fn situation_of(&self, me: PersonId, mv: Move, topic: Option<&Claim>, reading: Reading, weight: Weight, outcome: Outcome, m: &Moment) -> Situation {
         let (toward, met) = self.standing(me, mv.actor);
-        let about_who = Society::about(mv.target, mv.topic);
+        let about_who = Society::about(mv.target, topic);
         let persona = self.people[me.index()];
         let held = self.goods[me.index()];
         let item = m.deal.map(|d| d.item);
@@ -347,7 +371,7 @@ impl Society {
             weight,
             outcome,
             about: about_who.map(|p| (p, self.minds.relation(me, p))),
-            bears: self.bears(me, &mv, about_who),
+            bears: self.bears(me, &mv, topic, about_who),
             mood: m.mood,
             earshot: Vec::new(),
             overheard: me != mv.target,
@@ -385,7 +409,8 @@ impl Society {
             .filter(|(p, steps)| *p != mv.actor && *p != mv.target && hears(m.seed, *p, *steps, self.sense(*p), salt))
             .map(|(p, _)| *p)
             .collect();
-        let topic_false = mv.topic.is_some_and(|c| self.known_false(&c));
+        let topic = mv.topic.as_ref().map(claim_of);
+        let topic_false = topic.as_ref().is_some_and(|c| self.known_false_claim(c));
         let reading = read(&mv, topic_false, earshot.len().min(255) as u8);
         let (relation, _) = self.standing(mv.target, mv.actor);
         let standing = Standing {
@@ -394,7 +419,7 @@ impl Society {
             temperament: self.people[mv.target.index()].temperament,
             mood: m.mood.level(),
             pushed: talk.pushed(mv.topic),
-            contradicts: mv.topic.is_some_and(|t| self.minds.beliefs(mv.target).iter().any(|b| contradicts(&b.claim, &t))),
+            contradicts: topic.as_ref().is_some_and(|t| self.minds.beliefs(mv.target).iter().any(|b| may_meet(&b.claim, t.view()) && clashes(&claim_of(&b.claim), t))),
         };
         let speaker = self.people[mv.actor.index()].sheet;
         let listener = self.people[mv.target.index()].sheet;
@@ -408,20 +433,20 @@ impl Society {
         if self.affect.is_some() {
             self.feel_move(&mv, standing.contradicts, reading.honest, &earshot, m);
         }
-        let mut s = self.situation(mv.target, mv, reading, weight, outcome, m);
+        let mut s = self.situation_of(mv.target, mv, topic.as_ref(), reading, weight, outcome, m);
         s.kept = kept;
         s.earshot = earshot.clone();
         let mut log = Vec::new();
         let done = self.decide_and_apply(policy, &s, m, &mut log);
         let mut heard = Vec::new();
         for &p in &earshot {
-            let mut o = self.situation(p, mv, reading, weight, outcome, m);
+            let mut o = self.situation_of(p, mv, topic.as_ref(), reading, weight, outcome, m);
             o.earshot = earshot.clone();
             let steps = m.near.iter().find(|n| n.0 == p).map_or(0, |n| n.1);
-            o.heard = mv.topic.map(|t| self.caught(&t, p, steps, m, salt));
+            o.heard = topic.as_ref().map(|t| self.caught(t, p, steps, m, salt));
             heard.push((p, self.decide_and_apply(policy, &o, m, &mut log)));
         }
-        let mut own = self.situation(mv.actor, mv, reading, weight, outcome, m);
+        let mut own = self.situation_of(mv.actor, mv, topic.as_ref(), reading, weight, outcome, m);
         own.overheard = false;
         let reply = done.iter().find_map(|d| match (d.op, d.note) {
             (Op::Say { act, .. }, Note::Done) => Some(act),
@@ -475,13 +500,21 @@ impl Society {
         self.people[p.index()].sheet.attribute(Attribute::Senses)
     }
 
-    /// What an overhearer `steps` away caught of a frame: all of it within a
-    /// clear distance that sharp senses lengthen, less of it beyond.
-    fn caught(&self, f: &Frame, who: PersonId, steps: u32, m: &Moment, salt: u64) -> Frame {
+    /// What an overhearer `steps` away caught of a claim: all of it within a
+    /// clear distance that sharp senses lengthen, less of it beyond. `heard` stays a frame.
+    fn caught(&self, c: &Claim, who: PersonId, steps: u32, m: &Moment, salt: u64) -> Frame {
         let senses = self.sense(who);
         let clear = 2 + senses as u32 / 3;
-        self.minds.muffled(f, steps.saturating_sub(clear), senses, know::Draw { seed: m.seed, who, salt }, m.now.day() as u32)
+        self.minds.muffled(c.view(), steps.saturating_sub(clear), senses, know::Draw { seed: m.seed, who, salt }, m.now.day() as u32)
     }
+}
+
+/// False only when no rule of `covers` or `clashes` can hold between a held claim and a topic:
+/// both need the same verb, except the rival incidents, which need two incident verbs, and
+/// every rival rule needs two facts. The test of `bears_on` is run on the claims only past it.
+fn may_meet(h: &Frame, t: &Frame) -> bool {
+    let incident = |v: Verb| matches!(v, Verb::Fright | Verb::Quarrel | Verb::Steal | Verb::Ruin);
+    h.verb == t.verb || (h.mode == Mode::Fact && t.mode == Mode::Fact && incident(h.verb) && incident(t.verb))
 }
 
 #[cfg(test)]
@@ -491,5 +524,58 @@ impl Society {
         if self.affect.is_some() {
             self.feel_move(mv, false, reading.honest, &[], &mut m);
         }
+    }
+}
+
+#[cfg(test)]
+mod bears_tests {
+    use super::*;
+
+    /// The frame form of `bears` before 3S2d, kept as the oracle.
+    fn old_bears(s: &Society, me: PersonId, mv: &Move, about: Option<PersonId>) -> Vec<Belief> {
+        let mine = s.minds.beliefs(me);
+        let mut list: Vec<Belief> = match mv.topic {
+            None if mv.act == Act::Ask => mine.iter().filter(|b| s.minds.holds(mv.actor, &b.claim).is_none()).copied().collect(),
+            None => Vec::new(),
+            Some(t) => mine
+                .iter()
+                .filter(|b| s.minds.fits(&b.claim, &t) || t.covers(&b.claim) || know::contradicts(&b.claim, &t) || b.claim.belies(&t) || about.is_some_and(|p| b.claim.involves(p)))
+                .copied()
+                .collect(),
+        };
+        list.sort_by(|a, b| b.confidence.cmp(&a.confidence).then(a.claim.cmp(&b.claim)));
+        list.truncate(6);
+        list
+    }
+
+    #[test]
+    fn bears_is_the_frame_function_for_every_person_and_topic() {
+        let (mut lists, mut nonempty) = (0usize, 0usize);
+        for seed in [1u64, 2, 3] {
+            let w = genesis::generate(&world::Params { seed, size: 44, people: 16, ..world::Params::default() });
+            let player = Persona { sheet: w.people[0].sheet, temperament: w.people[0].temperament };
+            let s = Society::from_world(&w, player, GameTime(40 * GameTime::DAY + 12 * GameTime::HOUR));
+            let n = s.people.len() as u32;
+            let mut topics: Vec<Frame> = Vec::new();
+            for i in 0..n {
+                topics.extend(s.minds.beliefs(PersonId(i)).iter().map(|b| b.claim));
+            }
+            topics.sort();
+            topics.dedup();
+            let step = (topics.len() / 40).max(1);
+            for me in (0..n).map(PersonId) {
+                let actor = PersonId((me.0 + 1) % n);
+                for t in std::iter::once(None).chain(topics.iter().step_by(step).map(|t| Some(*t))) {
+                    let mv = Move { actor, target: me, act: Act::Ask, tone: Tone::Plain, topic: t };
+                    let tc = t.as_ref().map(claim_of);
+                    let about = Society::about(me, tc.as_ref());
+                    let want = old_bears(&s, me, &mv, about);
+                    assert_eq!(s.bears(me, &mv, tc.as_ref(), about), want, "{me:?} {t:?}");
+                    lists += 1;
+                    nonempty += usize::from(!want.is_empty());
+                }
+            }
+        }
+        assert!(nonempty > 100, "{nonempty} of {lists}");
     }
 }
