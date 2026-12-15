@@ -2,6 +2,12 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · One purse; `talk`, `phrase` and `chronicle` on MCL
+
+- 3S10: a person has one purse. `overmind` cannot see the town's ledger, so its holdings keep a mirror of the coins, and `Life::one_purse` turns every change of the mirror into ledger entries after each step that can move coins, then writes the balance back. The first version made unmatched changes into mints and sinks; the review found that a trial wage, request rewards and the rescue fee went through that hole and that two payments in one step could be paired with the wrong people. Now an unmatched change is a fault: a test drives a window purchase, a reward, a trial shift and a winter bed through a real game and finds none; the only mint is the adoption at day 0. Golden values re-recorded once (the road rows and the eight lines).
+- 3S3: `talk`, `phrase` and `chronicle` carry claims; the chronicle's lines of a real run are pinned and stayed the same text.
+- 3S4 and 3S6 started: `town` on MCL is designed (13.4), and the context builder is being built.
+
 ## 2026-12-15 · `know` and `overmind` on MCL; register and manner in the wording
 
 - 3S1 and 3S2 are done: `know` and `overmind` keep a claim (an MCL message with its frame as the view) beside every frame they hold, compare and blur on the message, and read and hash the view. Twenty-one steps by workers, each merged alone; after every one the state hashes of five seeds, the pins (1,626 lines for `know`, 260 KB for `overmind`) and the golden values stayed the same. The design's aims for the count of the frame's names were wrong: `know` went from 127 to 93 (the public doors alone hold 36), `overmind` rose from 119 to 130 with its twins. The rest goes when 4L1 deletes the frame. Nothing ran slower; `Society::bears` got faster behind a filter on the views.
