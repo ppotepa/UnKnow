@@ -28,6 +28,7 @@ mod speechlog;
 mod predictlog;
 mod save;
 mod probe;
+#[cfg(test)] mod lines_pin;
 
 use std::io::{BufWriter, Write};
 use chronicle::Kind;
