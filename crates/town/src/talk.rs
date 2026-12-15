@@ -4,6 +4,8 @@
 //! they have.
 
 use kernel::{EventId, GameTime, PersonId};
+use know::claim::Claim;
+use overmind::claim_of;
 use world::{About, Attribute, Frame};
 
 use crate::intent::Intent;
@@ -45,36 +47,46 @@ impl Life {
 
     pub(crate) fn pass_on_inner(&mut self, a: PersonId, b: PersonId, talk: Option<EventId>, cx: &mut Ctx) -> Option<Frame> {
         if self.organic_speech() { return None; }
-        let held = self.tellable(a, b, cx)?;
-        let (_, told) = self.tell(a, b, held, Cause::event(talk), cx);
-        Some(told)
+        let held = self.tellable_claim(a, b, cx)?;
+        let (_, told) = self.tell_claim(a, b, &held, Cause::event(talk), cx);
+        Some(*told.view())
     }
 
     /// Eligibility is read before either participant's knowledge changes.
     pub(crate) fn tellable(&self, a: PersonId, b: PersonId, cx: &Ctx) -> Option<Frame> {
+        self.tellable_claim(a, b, cx).map(|c| *c.view())
+    }
+
+    /// `tellable` for a claim: the code lives here.
+    pub(crate) fn tellable_claim(&self, a: PersonId, b: PersonId, cx: &Ctx) -> Option<Claim> {
         self.tellable_with_rank(a, b, cx, || cx.soc.standing_of(a))
     }
 
-    fn tellable_with_rank(&self, a: PersonId, b: PersonId, cx: &Ctx, rank: impl FnOnce() -> u8) -> Option<Frame> {
+    fn tellable_with_rank(&self, a: PersonId, b: PersonId, cx: &Ctx, rank: impl FnOnce() -> u8) -> Option<Claim> {
         if a.index() >= self.folk || b.index() >= self.folk || a == b {
             return None;
         }
         let now = cx.sim.now();
         let minds = &cx.soc.minds;
-        let mut direct = None;
-        let mut relayed = None;
+        let mut direct: Option<(GameTime, Claim)> = None;
+        let mut relayed: Option<(GameTime, Claim)> = None;
+        // The cheap tests run on the stored frame; a claim is made only for a candidate that passes them.
         for bel in minds.beliefs(a) {
             if bel.hops >= 5 || !bel.claim.is_deed() || now.since(bel.acquired) > GameTime::DAY {
                 continue;
             }
             let best = if bel.hops < 3 { &mut direct } else { &mut relayed };
-            let key = (bel.acquired, bel.claim);
-            if best.is_none_or(|old| key > old) && minds.holds(b, &bel.claim).is_none() && !self.keeps_for_own(a, b, &bel.claim, cx) {
-                *best = Some(key);
+            if !best.as_ref().is_none_or(|old| (bel.acquired, bel.claim) > (old.0, *old.1.view())) {
+                continue;
+            }
+            let c = claim_of(&bel.claim);
+            if minds.held(b, &c).is_none() && !self.keeps_for_own_claim(a, b, &c, cx) {
+                *best = Some((bel.acquired, c));
             }
         }
         // Standing matters only when a rank-dependent claim could win.
-        if let Some(key) = relayed.filter(|&key| direct.is_none_or(|other| key > other)) {
+        let beats = |key: &(GameTime, Claim), other: &(GameTime, Claim)| (key.0, *key.1.view()) > (other.0, *other.1.view());
+        if let Some(key) = relayed.filter(|key| direct.as_ref().is_none_or(|other| beats(key, other))) {
             if rank() >= HIGH {
                 return Some(key.1);
             }
@@ -85,7 +97,20 @@ impl Life {
     /// True when `a` means to warn their own people of a frame and `b` is not
     /// one of them: they keep it for their own first.
     pub(crate) fn keeps_for_own(&self, a: PersonId, b: PersonId, f: &Frame, cx: &Ctx) -> bool {
-        let warns = self.plans(a).iter().any(|p| matches!(p.intent, Intent::Warn { claim } if claim.covers(f) || f.covers(&claim)));
+        self.keeps_for_own_claim(a, b, &claim_of(f), cx)
+    }
+
+    /// `keeps_for_own` for a claim: the code lives here. A warning is turned into a claim only
+    /// when its verb and mode are the claim's, which `covers` asks first.
+    pub(crate) fn keeps_for_own_claim(&self, a: PersonId, b: PersonId, c: &Claim, cx: &Ctx) -> bool {
+        let v = c.view();
+        let warns = self.plans(a).iter().any(|p| match p.intent {
+            Intent::Warn { claim } if claim.verb == v.verb && claim.mode == v.mode => {
+                let w = claim_of(&claim);
+                w.covers(c) || c.covers(&w)
+            }
+            _ => false,
+        });
         warns && !cx.soc.minds.kin_of(a).contains(&b)
     }
 
@@ -95,46 +120,54 @@ impl Life {
     /// news passed through before counts as two points of Wits less.
     /// Gives the mark of the telling and the frame as told.
     pub(crate) fn tell(&mut self, a: PersonId, b: PersonId, f: Frame, cause: Cause, cx: &mut Ctx) -> (u32, Frame) {
+        let (mark, news) = self.tell_claim(a, b, &claim_of(&f), cause, cx);
+        (mark, *news.view())
+    }
+
+    /// `tell` for a claim: the code lives here.
+    pub(crate) fn tell_claim(&mut self, a: PersonId, b: PersonId, f: &Claim, cause: Cause, cx: &mut Ctx) -> (u32, Claim) {
         if self.organic_speech() {
             // No line was delivered, so nothing is learnt: the mark is that of no report.
-            return (u32::MAX, f);
+            return (u32::MAX, f.clone());
         }
         let now = cx.sim.now();
-        let memory = cx.soc.minds.holds(a, &f);
-        let first_hand = memory.is_some_and(|h| h.evidence >= world::Evidence::Witnessed);
-        let source = memory.map_or(Cause::None, |h| Cause::Source(a, h.claim));
-        let hops = memory.map_or(0, |h| h.hops);
+        let fv = *f.view();
+        let memory = cx.soc.minds.held(a, f);
+        let first_hand = memory.as_ref().is_some_and(|h| h.evidence >= world::Evidence::Witnessed);
+        let source = memory.as_ref().map_or(Cause::None, |h| Cause::Source(a, *h.claim.view()));
+        let hops = memory.as_ref().map_or(0, |h| h.hops);
         let wits = cx.soc.people[a.index()].sheet.attribute(Attribute::Wits).saturating_sub(hops.saturating_mul(2));
         let draw = know::Draw { seed: self.seed, who: a, salt: now.0 ^ (b.0 as u64) << 40 };
-        let news = cx.soc.minds.worn_in_telling(&f, wits, draw, now.day() as u32);
-        let account = cx.soc.minds.account_of(a, &f);
-        let told = cx.soc.minds.retell_reported(a, b, f, news, now);
+        let news = claim_of(&cx.soc.minds.worn_in_telling(&fv, wits, draw, now.day() as u32));
+        let account = cx.soc.minds.account_of(a, &fv);
+        let told = cx.soc.minds.retell_reported(a, b, fv, *news.view(), now);
         let whole = match account {
-            Some(id) => cx.soc.minds.holds_account(b, &news, id),
-            None => cx.soc.minds.holds(b, &news),
+            Some(id) => cx.soc.minds.held_account(b, &news, id),
+            None => cx.soc.minds.held(b, &news),
         }.map(|h| h.claim).filter(|c| *c != news);
         let place = self.place_of(a, cx.sim);
-        let mark = self.note(place, What::Told { from: a, to: b, claim: news, told, whole }, [cause, source]);
-        let before = cx.soc.town.strength(&news);
-        let after = cx.soc.town.add(news, TOLD_STRENGTH);
-        self.note(None, What::Rumour { claim: news, by: TOLD_STRENGTH, before, after }, [Cause::Mark(mark), Cause::None]);
+        let mark = self.note(place, What::Told { from: a, to: b, claim: *news.view(), told, whole: whole.as_ref().map(|c| *c.view()) }, [cause, source]);
+        let before = cx.soc.town.strength_of(&news);
+        let after = cx.soc.town.add_claim(&news, TOLD_STRENGTH);
+        self.note(None, What::Rumour { claim: *news.view(), by: TOLD_STRENGTH, before, after }, [Cause::Mark(mark), Cause::None]);
         if told.new_belief {
-            self.weigh(b, whole.unwrap_or(news), cx);
+            self.weigh(b, *whole.as_ref().unwrap_or(&news).view(), cx);
         }
-        if first_hand && news.patient == world::Ref::SomeBeast
-            && matches!(f.patient, world::Ref::Beast(_)) && news.agent == world::Ref::Person(a)
-            && f.verb == world::Verb::Kill && f.mode == world::Mode::Fact && told.new_belief
+        let nv = news.view();
+        if first_hand && nv.patient == world::Ref::SomeBeast
+            && matches!(fv.patient, world::Ref::Beast(_)) && nv.agent == world::Ref::Person(a)
+            && fv.verb == world::Verb::Kill && fv.mode == world::Mode::Fact && told.new_belief
             && cx.sim.close(a, b)
         {
             // A backer can ask the contracted person once, while both are
             // present. Recognition still depends on what the backer retains.
-            let agreement = self.requests.iter().filter(|r| r.open() && r.backs(b) && r.want.verb == f.verb && r.want.patient == f.patient)
-                .filter_map(|r| r.terms_of(a)).find(|t| t.answer == crate::Answer::Agree && f.day().is_some_and(|d| d >= t.day));
+            let agreement = self.requests.iter().filter(|r| r.open() && r.backs(b) && r.want.verb == fv.verb && r.want.patient == fv.patient)
+                .filter_map(|r| r.terms_of(a)).find(|t| t.answer == crate::Answer::Agree && fv.day().is_some_and(|d| d >= t.day));
             if let Some(terms) = agreement {
-                let question = self.note(place, What::Act(crate::Act::Asked { who: b, of: a, got: Some(f) }),
+                let question = self.note(place, What::Act(crate::Act::Asked { who: b, of: a, got: Some(fv) }),
                     [Cause::Mark(mark), Cause::Mark(terms.mark)]);
-                let answer = cx.soc.minds.retell_reported(a, b, f, f, now);
-                self.note(place, What::Told { from: a, to: b, claim: f, told: answer, whole: None },
+                let answer = cx.soc.minds.tell_held(a, b, f, now);
+                self.note(place, What::Told { from: a, to: b, claim: fv, told: answer, whole: None },
                     [Cause::Mark(question), source]);
             }
         }
@@ -187,7 +220,7 @@ mod tests {
                     rank
                 });
                 let expected = hops < 3 || (hops < 5 && rank >= HIGH);
-                assert_eq!(selected, expected.then_some(claim), "hops {hops} and rank {rank}");
+                assert_eq!(selected.map(|c| *c.view()), expected.then_some(claim), "hops {hops} and rank {rank}");
                 assert_eq!(called.get(), u32::from(matches!(hops, 3 | 4)));
             }
         }
@@ -202,11 +235,12 @@ mod tests {
         learn(&mut cx, A, direct, 2, 0);
         learn(&mut cx, A, same_time_lower, 3, 0);
         learn(&mut cx, A, older, 4, 1);
-        assert_eq!(life.tellable_with_rank(A, B, &cx, || panic!("a direct claim wins")), Some(direct));
+        let view = |c: Option<Claim>| c.map(|c| *c.view());
+        assert_eq!(view(life.tellable_with_rank(A, B, &cx, || panic!("a direct claim wins"))), Some(direct));
 
         learn(&mut cx, A, same_time_higher, 4, 0);
-        assert_eq!(life.tellable_with_rank(A, B, &cx, || HIGH), Some(same_time_higher));
-        assert_eq!(life.tellable_with_rank(A, B, &cx, || HIGH - 1), Some(direct));
+        assert_eq!(view(life.tellable_with_rank(A, B, &cx, || HIGH)), Some(same_time_higher));
+        assert_eq!(view(life.tellable_with_rank(A, B, &cx, || HIGH - 1)), Some(direct));
     }
 
     #[test]
@@ -214,7 +248,7 @@ mod tests {
         let (mut sim, mut soc, mut board, mut life) = town();
         let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
         let no_rank = || panic!("there is no eligible claim");
-        assert_eq!(life.tellable_with_rank(A, B, &cx, no_rank), None);
+        assert!(life.tellable_with_rank(A, B, &cx, no_rank).is_none());
 
         let (known, stale, unshared) = (deed(0), deed(1), deed(2));
         learn(&mut cx, A, known, 3, 0);
@@ -223,7 +257,7 @@ mod tests {
         learn(&mut cx, A, unshared, 4, 0);
         cx.soc.minds.set_kin(A, Vec::new());
         life.plans[A.index()].push(Plan { intent: Intent::Warn { claim: unshared }, mark: 0, until: cx.sim.now().plus(GameTime::DAY), told: Vec::new(), sought: None });
-        assert_eq!(life.tellable_with_rank(A, B, &cx, no_rank), None);
+        assert!(life.tellable_with_rank(A, B, &cx, no_rank).is_none());
 
         cx.soc.minds.set_kin(A, vec![B]);
         assert_eq!(life.tellable(A, B, &cx), None);
@@ -253,6 +287,139 @@ mod tests {
                 assert_eq!(direct, claim);
                 assert!(step.reports.iter().chain(&passed.reports).all(|r| !matches!(r.what, What::Told { .. } | What::Tale { .. })));
             }
+        }
+    }
+
+    /// The frame forms as they were before 3S4d: the oracle the twins are tested against.
+    impl Life {
+        fn tellable_old(&self, a: PersonId, b: PersonId, cx: &Ctx) -> Option<Frame> {
+            if a.index() >= self.folk || b.index() >= self.folk || a == b {
+                return None;
+            }
+            let now = cx.sim.now();
+            let minds = &cx.soc.minds;
+            let mut direct = None;
+            let mut relayed = None;
+            for bel in minds.beliefs(a) {
+                if bel.hops >= 5 || !bel.claim.is_deed() || now.since(bel.acquired) > GameTime::DAY {
+                    continue;
+                }
+                let best = if bel.hops < 3 { &mut direct } else { &mut relayed };
+                let key = (bel.acquired, bel.claim);
+                let warns = self.plans(a).iter().any(|p| matches!(p.intent, Intent::Warn { claim } if claim.covers(&bel.claim) || bel.claim.covers(&claim)))
+                    && !minds.kin_of(a).contains(&b);
+                if best.is_none_or(|old| key > old) && minds.holds(b, &bel.claim).is_none() && !warns {
+                    *best = Some(key);
+                }
+            }
+            if let Some(key) = relayed.filter(|&key| direct.is_none_or(|other| key > other)) {
+                if cx.soc.standing_of(a) >= HIGH {
+                    return Some(key.1);
+                }
+            }
+            direct.map(|(_, claim)| claim)
+        }
+
+        fn tell_old(&mut self, a: PersonId, b: PersonId, f: Frame, cause: Cause, cx: &mut Ctx) -> (u32, Frame) {
+            if self.organic_speech() {
+                // No line was delivered, so nothing is learnt: the mark is that of no report.
+                return (u32::MAX, f);
+            }
+            let now = cx.sim.now();
+            let memory = cx.soc.minds.holds(a, &f);
+            let first_hand = memory.is_some_and(|h| h.evidence >= world::Evidence::Witnessed);
+            let source = memory.map_or(Cause::None, |h| Cause::Source(a, h.claim));
+            let hops = memory.map_or(0, |h| h.hops);
+            let wits = cx.soc.people[a.index()].sheet.attribute(Attribute::Wits).saturating_sub(hops.saturating_mul(2));
+            let draw = know::Draw { seed: self.seed, who: a, salt: now.0 ^ (b.0 as u64) << 40 };
+            let news = cx.soc.minds.worn_in_telling(&f, wits, draw, now.day() as u32);
+            let account = cx.soc.minds.account_of(a, &f);
+            let told = cx.soc.minds.retell_reported(a, b, f, news, now);
+            let whole = match account {
+                Some(id) => cx.soc.minds.holds_account(b, &news, id),
+                None => cx.soc.minds.holds(b, &news),
+            }.map(|h| h.claim).filter(|c| *c != news);
+            let place = self.place_of(a, cx.sim);
+            let mark = self.note(place, What::Told { from: a, to: b, claim: news, told, whole }, [cause, source]);
+            let before = cx.soc.town.strength(&news);
+            let after = cx.soc.town.add(news, TOLD_STRENGTH);
+            self.note(None, What::Rumour { claim: news, by: TOLD_STRENGTH, before, after }, [Cause::Mark(mark), Cause::None]);
+            if told.new_belief {
+                self.weigh(b, whole.unwrap_or(news), cx);
+            }
+            if first_hand && news.patient == world::Ref::SomeBeast
+                && matches!(f.patient, world::Ref::Beast(_)) && news.agent == world::Ref::Person(a)
+                && f.verb == world::Verb::Kill && f.mode == world::Mode::Fact && told.new_belief
+                && cx.sim.close(a, b)
+            {
+                // A backer can ask the contracted person once, while both are
+                // present. Recognition still depends on what the backer retains.
+                let agreement = self.requests.iter().filter(|r| r.open() && r.backs(b) && r.want.verb == f.verb && r.want.patient == f.patient)
+                    .filter_map(|r| r.terms_of(a)).find(|t| t.answer == crate::Answer::Agree && f.day().is_some_and(|d| d >= t.day));
+                if let Some(terms) = agreement {
+                    let question = self.note(place, What::Act(crate::Act::Asked { who: b, of: a, got: Some(f) }),
+                        [Cause::Mark(mark), Cause::Mark(terms.mark)]);
+                    let answer = cx.soc.minds.retell_reported(a, b, f, f, now);
+                    self.note(place, What::Told { from: a, to: b, claim: f, told: answer, whole: None },
+                        [Cause::Mark(question), source]);
+                }
+            }
+            (mark, news)
+        }
+    }
+
+    /// Two identical towns, the old forms on one and the twins on the other, over a scripted
+    /// scenario: the same choice of what to tell, the same telling, the same reports and the
+    /// same state hash.
+    #[test]
+    fn tellable_and_tell_equal_the_old_forms_over_a_scenario() {
+        let mut told = 0;
+        for seed_shift in 0..6u32 {
+            let (mut sim1, mut soc1, mut board1, mut life1) = town();
+            let (mut sim2, mut soc2, mut board2, mut life2) = town();
+            let mut c1 = Ctx { sim: &mut sim1, soc: &mut soc1, board: &mut board1 };
+            let mut c2 = Ctx { sim: &mut sim2, soc: &mut soc2, board: &mut board2 };
+            for k in 0..8u32 {
+                let f = world::social::deed(Verb::Attack, PersonId(2 + (k + seed_shift) % 4), Ref::Person(PersonId(7)), Thing::None, PlaceId(k % 3), 60 + k % 2);
+                let who = PersonId((k + seed_shift) % 3);
+                learn(&mut c1, who, f, (k % 5) as u8, u64::from(k) * 1000);
+                learn(&mut c2, who, f, (k % 5) as u8, u64::from(k) * 1000);
+            }
+            if seed_shift % 2 == 1 {
+                let w = deed(1);
+                c1.soc.minds.set_kin(A, Vec::new());
+                c2.soc.minds.set_kin(A, Vec::new());
+                life1.plans[A.index()].push(Plan { intent: Intent::Warn { claim: w }, mark: 0, until: c1.sim.now().plus(GameTime::DAY), told: Vec::new(), sought: None });
+                life2.plans[A.index()].push(Plan { intent: Intent::Warn { claim: w }, mark: 0, until: c2.sim.now().plus(GameTime::DAY), told: Vec::new(), sought: None });
+            }
+            for (a, b) in [(0u32, 1u32), (1, 0), (0, 2), (2, 1), (1, 2)] {
+                let (a, b) = (PersonId(a), PersonId(b));
+                let old = life1.tellable_old(a, b, &c1);
+                assert_eq!(old, life2.tellable(a, b, &c2), "tellable {a:?} {b:?}");
+                let Some(f) = old else { continue };
+                told += 1;
+                                let r1 = life1.tell_old(a, b, f, Cause::None, &mut c1);
+                let r2 = life2.tell_claim(a, b, &claim_of(&f), Cause::None, &mut c2);
+                assert_eq!((r1.0, r1.1), (r2.0, *r2.1.view()));
+                assert_eq!(life1.take(), life2.take());
+                assert_eq!(c1.soc.hash(), c2.soc.hash());
+                assert_eq!(life1.hash(), life2.hash());
+            }
+        }
+        assert!(told > 10, "the scenario tells something: {told}");
+    }
+
+    #[test]
+    fn keeps_for_own_claim_is_the_frame_form_over_the_set() {
+        let (mut sim, mut soc, mut board, mut life) = town();
+        let cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+        cx.soc.minds.set_kin(A, Vec::new());
+        life.plans[A.index()].push(Plan { intent: Intent::Warn { claim: deed(1) }, mark: 0, until: cx.sim.now().plus(GameTime::DAY), told: Vec::new(), sought: None });
+        for place in 0..4 {
+            let f = deed(place);
+            let want = life.plans(A).iter().any(|p| matches!(p.intent, Intent::Warn { claim } if claim.covers(&f) || f.covers(&claim)));
+            assert_eq!(life.keeps_for_own(A, B, &f, &cx), want);
+            assert_eq!(life.keeps_for_own_claim(A, B, &claim_of(&f), &cx), want);
         }
     }
 }

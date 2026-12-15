@@ -17,9 +17,13 @@
 use kernel::rng::stream;
 use kernel::{draw_below, PersonId, Unit};
 use overmind::{Bond, Op, DISTRUST};
-use world::{About, Attribute, Belief, Evidence, Frame, Mode, Names, Ref, Verb, When, Where};
+use know::claim::Claim;
+use know::Held;
+use overmind::claim_of;
+use world::{About, Attribute, Evidence, Frame, Mode, Names, Ref, Verb, When, Where};
 
 use crate::board::{beast_of, Draft, Section, Source};
+use crate::claims::{belies_kill, deed_by_claim, does, lie_of, offered_on, same_wish_claim};
 use crate::names::SpeechNames;
 use crate::report::{Act, Answer, Cause, What};
 use crate::{Ctx, Life};
@@ -113,16 +117,26 @@ impl Request {
     pub fn deed_by(&self, doer: PersonId) -> Frame {
         Frame { agent: Ref::Person(doer), mode: Mode::Fact, place: Where::Unknown, time: When::Unknown, ..self.want }
     }
+
+    /// The wish as a claim.
+    pub fn want_claim(&self) -> Claim {
+        claim_of(&self.want)
+    }
+
+    /// `deed_by` as a claim.
+    pub fn deed_by_claim(&self, doer: PersonId) -> Claim {
+        deed_by_claim(&self.want_claim(), doer)
+    }
+
+    /// Who did it and the claim the one who came to know of it held.
+    pub fn by_claim(&self) -> Option<(PersonId, Claim)> {
+        self.by.as_ref().map(|(who, f)| (*who, claim_of(f)))
+    }
 }
 
 /// The same wish, whoever wishes it.
 pub fn same_wish(a: &Frame, b: &Frame) -> bool {
-    a.mode(Mode::Fact) == b.mode(Mode::Fact) && matches!(a.mode, Mode::Wants(_)) && matches!(b.mode, Mode::Wants(_))
-}
-
-/// True when `held` says the deed of `deed` was done: same verb and victim, the same exact doer, held as so.
-fn does(held: &Frame, deed: &Frame) -> bool {
-    held.verb == deed.verb && held.patient == deed.patient && held.agent == deed.agent && held.mode == Mode::Fact
+    same_wish_claim(&claim_of(a), &claim_of(b))
 }
 
 impl Life {
@@ -179,7 +193,8 @@ impl Life {
     pub(crate) fn post_request(&mut self, who: PersonId, want: Frame, coins: u16, mark: u32, cx: &mut Ctx) {
         let day = cx.sim.now().day() as u32;
         let place = self.place_of(who, cx.sim);
-        let same = self.requests.iter().position(|r| r.open() && same_wish(&r.want, &want));
+        let wanted = claim_of(&want);
+        let same = self.requests.iter().position(|r| r.open() && same_wish_claim(&r.want_claim(), &wanted));
         let Some(k) = same else {
             let id = self.requests.last().map_or(1, |r| r.id + 1);
             let r = Request { id, want, author: who, backers: vec![(who, coins)], day, mark, terms: Vec::new(), done: None, by: None, lapsed: false, false_claim: false, gone: None };
@@ -300,12 +315,12 @@ impl Life {
         let now = cx.sim.now();
         let r = &self.requests[k];
         let thing = if matches!(r.want.verb, Verb::Kill | Verb::Hunt) { world::Thing::Help } else { r.want.thing };
-        let claim = Frame::new(Verb::Offer).agent(Ref::Person(taker)).patient(Ref::Person(with)).thing(thing).on(When::Day(now.day() as u32));
+        let claim = offered_on(taker, with, thing, now.day() as u32);
         for who in [with, taker] {
             if who.index() < cx.soc.people.len() {
-                cx.soc.minds.learn(who, Belief { claim, confidence: Unit::from_percent(95), evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
+                cx.soc.minds.learn_held(who, Held { claim: claim.clone(), confidence: Unit::from_percent(95), evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
                 let place = self.place_of(who, cx.sim);
-                self.note(place, What::Op { op: Op::Remember { who, claim }, before: 0, after: 0 }, [Cause::Mark(mark), Cause::None]);
+                self.note(place, What::Op { op: Op::remember(who, &claim), before: 0, after: 0 }, [Cause::Mark(mark), Cause::None]);
             }
         }
     }
@@ -330,7 +345,7 @@ impl Life {
                 continue;
             }
             if let Some((by, known, held)) = self.known_done(k, cx) {
-                self.done(k, by, known, held, cx);
+                self.done(k, by, known, &held, cx);
                 continue;
             }
             let r = &mut self.requests[k];
@@ -350,13 +365,16 @@ impl Life {
 
     /// A taker who agreed and is held by one who backs the request to have
     /// done it: the taker, who knows, and the frame they hold.
-    fn known_done(&self, k: usize, cx: &Ctx) -> Option<(PersonId, PersonId, Frame)> {
+    fn known_done(&self, k: usize, cx: &Ctx) -> Option<(PersonId, PersonId, Claim)> {
         let r = &self.requests[k];
         for t in r.terms.iter().filter(|t| t.answer == Answer::Agree) {
-            let deed = r.deed_by(t.taker);
+            let deed = r.deed_by_claim(t.taker);
             for &(who, _) in r.backers.iter().filter(|b| b.0 != t.taker) {
-                if let Some(b) = cx.soc.minds.beliefs(who).iter().find(|b| does(&b.claim, &deed)) {
-                    return Some((t.taker, who, b.claim));
+                // Reject on the views first; convert only the beliefs that pass.
+                let found = cx.soc.minds.beliefs(who).iter().filter(|b| b.claim.verb == deed.view().verb && b.claim.mode == Mode::Fact)
+                    .map(|b| claim_of(&b.claim)).find(|c| does(c, &deed));
+                if let Some(claim) = found {
+                    return Some((t.taker, who, claim));
                 }
             }
         }
@@ -366,10 +384,10 @@ impl Life {
     /// A request done and known: reported, each backer pays their share and
     /// the one agreed with any raise, each backer warms to the doer, the
     /// other terms lapse. When the deed was not so, it is marked to be found out.
-    fn done(&mut self, k: usize, by: PersonId, known: PersonId, held: Frame, cx: &mut Ctx) {
+    fn done(&mut self, k: usize, by: PersonId, known: PersonId, held: &Claim, cx: &mut Ctx) {
         let id = self.requests[k].id;
         let place = self.place_of(known, cx.sim);
-        let mark = self.note(place, What::Act(Act::Done { request: id, by, known }), [Cause::Source(known, held), Cause::Mark(self.requests[k].terms_of(by).map_or(0, |t| t.mark))]);
+        let mark = self.note(place, What::Act(Act::Done { request: id, by, known }), [Cause::Source(known, *held.view()), Cause::Mark(self.requests[k].terms_of(by).map_or(0, |t| t.mark))]);
         let r = self.requests[k].clone();
         let terms = r.terms_of(by).copied();
         for &(who, share) in &r.backers {
@@ -385,7 +403,7 @@ impl Life {
         let truly = cx.sim.trouble().is_none();
         let r = &mut self.requests[k];
         r.done = Some(mark);
-        r.by = Some((by, held));
+        r.by = Some((by, *held.view()));
         r.false_claim = !truly;
         for t in r.terms.iter_mut().filter(|t| t.answer == Answer::Agree) {
             t.answer = if t.taker == by { Answer::Paid } else { Answer::Void };
@@ -428,25 +446,25 @@ impl Life {
     pub(crate) fn find_out(&mut self, cx: &mut Ctx) {
         for k in 0..self.requests.len() {
             let r = &self.requests[k];
-            let Some((liar, claim)) = r.by.filter(|_| r.false_claim) else { continue };
+            let Some((liar, claim)) = r.by_claim().filter(|_| r.false_claim) else { continue };
             let backers: Vec<PersonId> = r.backers.iter().map(|b| b.0).collect();
-            let seen = backers.iter().find_map(|&who| cx.soc.minds.beliefs(who).iter().find(|b| b.evidence >= Evidence::Witnessed && belies(&b.claim, &claim)).map(|b| (who, b.claim)));
+            let seen = backers.iter().find_map(|&who| cx.soc.minds.beliefs(who).iter().filter(|b| b.evidence >= Evidence::Witnessed).map(|b| claim_of(&b.claim)).find(|c| belies_kill(c, &claim)).map(|c| (who, c)));
             let Some((who, belied)) = seen else { continue };
             self.found_out(k, who, liar, belied, &backers, cx);
         }
     }
 
-    fn found_out(&mut self, k: usize, who: PersonId, liar: PersonId, belied: Frame, backers: &[PersonId], cx: &mut Ctx) {
+    fn found_out(&mut self, k: usize, who: PersonId, liar: PersonId, belied: Claim, backers: &[PersonId], cx: &mut Ctx) {
         let id = self.requests[k].id;
         let place = self.place_of(who, cx.sim);
-        let mark = self.note(place, What::Act(Act::FoundOut { who, liar, request: id }), [Cause::Source(who, belied), Cause::Mark(self.requests[k].done.unwrap_or(0))]);
+        let mark = self.note(place, What::Act(Act::FoundOut { who, liar, request: id }), [Cause::Source(who, *belied.view()), Cause::Mark(self.requests[k].done.unwrap_or(0))]);
         let now = cx.sim.now();
         for &p in backers {
             self.relate(p, liar, Bond::Liking, LIE.0, mark, cx);
             self.relate(p, liar, Bond::Trust, LIE.1, mark, cx);
-            let lie = Frame::new(Verb::Lie).agent(Ref::Person(liar)).patient(Ref::Person(p)).on(When::Day(now.day() as u32));
-            cx.soc.minds.learn(p, Belief { claim: lie, confidence: Unit::from_percent(95), evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
-            self.note(place, What::Op { op: Op::Remember { who: p, claim: lie }, before: 0, after: 0 }, [Cause::Mark(mark), Cause::None]);
+            let lie = lie_of(liar, p, now.day() as u32);
+            cx.soc.minds.learn_held(p, Held { claim: lie.clone(), confidence: Unit::from_percent(95), evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
+            self.note(place, What::Op { op: Op::remember(p, &lie), before: 0, after: 0 }, [Cause::Mark(mark), Cause::None]);
         }
         let r = &mut self.requests[k];
         r.done = None;
@@ -458,24 +476,12 @@ impl Life {
     }
 }
 
-/// True when `seen` shows that the claimed kill was not so: the beast it
-/// names did harm on or after the day of the claim.
-fn belies(seen: &Frame, claim: &Frame) -> bool {
-    let Ref::Beast(b) = seen.agent else { return false };
-    let harm = matches!(seen.verb, Verb::Ruin | Verb::Attack) && seen.mode == Mode::Fact;
-    let kill = claim.verb == Verb::Kill && claim.patient == Ref::Beast(b);
-    match (seen.day(), claim.day()) {
-        (Some(s), Some(d)) => harm && kill && s >= d,
-        _ => false,
-    }
-}
-
 #[test]
 fn a_blurred_kill_cannot_collect_a_named_bounty() {
     let claim = Frame::new(Verb::Kill).agent(Ref::Person(PersonId(1))).patient(Ref::Beast(world::beast::BOAR));
-    assert!(does(&claim, &claim));
+    assert!(does(&claim_of(&claim), &claim_of(&claim)));
     for vague in [Ref::Unknown, Ref::SomeBeast, Ref::Unspecified, Ref::Someone] {
-        assert!(!does(&claim.patient(vague), &claim));
+        assert!(!does(&claim_of(&claim.patient(vague)), &claim_of(&claim)));
     }
 }
 

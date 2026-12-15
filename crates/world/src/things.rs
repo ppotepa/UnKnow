@@ -7,7 +7,8 @@
 //! only through `consume`. The contents index is a cache rebuilt from `at`;
 //! it is never part of the digest or of the encoding.
 
-use crate::Pos;
+use crate::items::{Holdings, Item, Kind as ItemKind};
+use crate::{PlaceKind, Pos, World};
 use kernel::hash::Hash64;
 use kernel::id::{PersonId, PlaceId};
 use std::collections::BTreeMap;
@@ -708,6 +709,261 @@ impl Reader<'_> {
     }
 }
 
+/// Where a person stands: `place` is `None` outdoors; `tile` is in whole tiles.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Stand {
+    pub who: PersonId,
+    pub place: Option<PlaceId>,
+    pub tile: Pos,
+}
+
+/// What an operation takes: one thing with a quantity, or a count of an item a person holds.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Lot {
+    Thing(ThingId, u16),
+    Count(Item, u16),
+}
+
+/// One operation on items, as the game asks for it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Operation {
+    Drop(Lot),
+    Place(Lot, At),
+    Give(Lot, PersonId),
+    Store(Lot, PlaceId),
+    Equip(Lot),
+    Use(Lot),
+    Consume(Lot),
+    Take(Lot),
+}
+
+/// What a check reads: the things of the town, and every person's holdings indexed by `PersonId`.
+#[derive(Clone, Copy, Debug)]
+pub struct Stock<'a> {
+    pub things: &'a Things,
+    pub holds: &'a [Holdings],
+}
+
+/// Why a check refuses an operation. Carries the id the game needs to word it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Reason {
+    Missing,
+    NotHeld,
+    NotYours,
+    OutOfReach,
+    NoTaker,
+    NotAStore,
+    Closed(ThingId),
+    Ruined(ThingId),
+    TooFew,
+    NotUsable,
+    NotFood,
+    NotEquippable,
+    /// A storage refusal from `Things`, passed on as it is.
+    Refused(Refuse),
+}
+
+const REACH: i32 = 1;
+
+fn near(a: Pos, b: Pos, d: i32) -> bool {
+    (a.x - b.x).abs().max((a.y - b.y).abs()) <= d
+}
+
+/// Whether `who` can lay a hand on a thing: its root is within reach in the same
+/// place, or it is held by `who`. Same rule as `town::handle::reachable`.
+fn reachable(things: &Things, who: &Stand, id: ThingId) -> bool {
+    match things.root(id) {
+        At::Room(pl, p) => who.place == Some(pl) && near(p, who.tile, REACH),
+        At::Tile(p) => who.place.is_none() && near(p, who.tile, REACH),
+        At::Held(w) => w == who.who,
+        _ => false,
+    }
+}
+
+/// Whether `who` may take a thing: nobody owns it, or `who` owns it, or a place
+/// owns it and it lies on one of its surfaces with `who` there.
+fn may_take(things: &Things, who: &Stand, id: ThingId) -> bool {
+    things.get(id).is_some_and(|t| match t.owner {
+        Owner::Nobody => true,
+        Owner::Person(p) => p == who.who,
+        Owner::Place(pl) => who.place == Some(pl) && matches!(t.at, At::On(_)),
+    })
+}
+
+/// The nearest closed container the thing is inside, if any.
+fn hidden_by(things: &Things, id: ThingId) -> Option<ThingId> {
+    let mut cur = things.get(id)?.at;
+    for _ in 0..=things.slots.len() {
+        match cur {
+            At::In(p) => {
+                let pt = things.get(p)?;
+                if pt.kind.info().openable && !pt.open {
+                    return Some(p);
+                }
+                cur = pt.at;
+            }
+            At::On(p) => cur = things.get(p)?.at,
+            _ => return None,
+        }
+    }
+    None
+}
+
+/// The closed container a thing would go into: itself, or one it is inside.
+fn sealed(things: &Things, id: ThingId) -> Option<ThingId> {
+    let t = things.get(id)?;
+    if t.kind.info().openable && !t.open {
+        Some(id)
+    } else {
+        hidden_by(things, id)
+    }
+}
+
+/// The lot must be in the actor's hands; when `take` is set it may instead lie
+/// within reach and be one the actor may take. Counts are only ever in hands.
+fn grip(stock: &Stock<'_>, who: &Stand, lot: Lot, take: bool) -> Result<(), Reason> {
+    match lot {
+        Lot::Count(item, n) => {
+            let have = stock.holds.get(who.who.index()).map_or(0, |h| h.count(item));
+            if n == 0 {
+                return Err(Reason::TooFew);
+            }
+            if have == 0 {
+                return Err(Reason::NotHeld);
+            }
+            if have < n {
+                return Err(Reason::TooFew);
+            }
+            Ok(())
+        }
+        Lot::Thing(id, n) => {
+            let t = stock.things.get(id).ok_or(Reason::Missing)?;
+            match t.at {
+                At::Held(h) if h == who.who => {}
+                At::Held(_) => return Err(Reason::NotYours),
+                _ if !take => return Err(Reason::NotHeld),
+                _ => {
+                    if !reachable(stock.things, who, id) {
+                        return Err(Reason::OutOfReach);
+                    }
+                    if !may_take(stock.things, who, id) {
+                        return Err(Reason::NotYours);
+                    }
+                }
+            }
+            if let Some(c) = hidden_by(stock.things, id) {
+                return Err(Reason::Closed(c));
+            }
+            if n == 0 || n > t.qty {
+                return Err(Reason::TooFew);
+            }
+            Ok(())
+        }
+    }
+}
+
+/// Whether a thing may be set at `to`: a container or surface within reach that is not
+/// sealed, or a tile or room spot within reach, or the actor's own hands.
+fn place_ok(stock: &Stock<'_>, who: &Stand, to: At) -> Result<(), Reason> {
+    match to {
+        At::In(p) | At::On(p) => {
+            stock.things.get(p).ok_or(Reason::Missing)?;
+            if !reachable(stock.things, who, p) {
+                return Err(Reason::OutOfReach);
+            }
+            match sealed(stock.things, p) {
+                Some(c) => Err(Reason::Closed(c)),
+                None => Ok(()),
+            }
+        }
+        At::Room(pl, q) if who.place == Some(pl) && near(q, who.tile, REACH) => Ok(()),
+        At::Tile(q) if who.place.is_none() && near(q, who.tile, REACH) => Ok(()),
+        At::Held(w) if w == who.who => Ok(()),
+        _ => Err(Reason::OutOfReach),
+    }
+}
+
+/// A lot that can be equipped: a weapon or armour, or a tool that is not ruined.
+fn equippable(stock: &Stock<'_>, lot: Lot) -> Result<(), Reason> {
+    match lot {
+        Lot::Count(item, _) => match item.kind() {
+            ItemKind::Weapon | ItemKind::Armour => Ok(()),
+            _ => Err(Reason::NotEquippable),
+        },
+        Lot::Thing(id, _) => {
+            let t = stock.things.get(id).ok_or(Reason::Missing)?;
+            if t.condition == 0 {
+                Err(Reason::Ruined(id))
+            } else if t.kind.info().tool {
+                Ok(())
+            } else {
+                Err(Reason::NotEquippable)
+            }
+        }
+    }
+}
+
+/// A lot that can be used up: food or a potion; goods are not usable, and a ruined thing is not.
+fn usable(stock: &Stock<'_>, lot: Lot) -> Result<(), Reason> {
+    match lot {
+        Lot::Count(item, _) => match item.kind() {
+            ItemKind::Food | ItemKind::Potion => Ok(()),
+            ItemKind::Goods => Err(Reason::NotUsable),
+            ItemKind::Weapon | ItemKind::Armour => Err(Reason::NotFood),
+        },
+        Lot::Thing(id, _) => {
+            let t = stock.things.get(id).ok_or(Reason::Missing)?;
+            if t.condition == 0 {
+                Err(Reason::Ruined(id))
+            } else if t.kind.info().food {
+                Ok(())
+            } else {
+                Err(Reason::NotFood)
+            }
+        }
+    }
+}
+
+/// Whether the operation may run, and if not, why. Pure: it reads `world` and
+/// `stock` and changes nothing. `others` are the other people standing about.
+pub fn check(world: &World, stock: &Stock<'_>, who: Stand, others: &[Stand], op: &Operation) -> Result<(), Reason> {
+    match *op {
+        Operation::Drop(lot) => grip(stock, &who, lot, false),
+        Operation::Place(lot, to) => {
+            grip(stock, &who, lot, true)?;
+            place_ok(stock, &who, to)
+        }
+        Operation::Give(lot, to) => {
+            grip(stock, &who, lot, false)?;
+            let taker = others
+                .iter()
+                .any(|o| o.who == to && o.who != who.who && o.place == who.place && near(o.tile, who.tile, REACH));
+            if taker {
+                Ok(())
+            } else {
+                Err(Reason::NoTaker)
+            }
+        }
+        Operation::Store(lot, p) => {
+            let place = world.places.get(p.index()).filter(|pl| pl.kind == PlaceKind::Store).ok_or(Reason::NotAStore)?;
+            let at_door = who.place == Some(p) || (who.place.is_none() && place.entry.steps_to(who.tile) <= 1);
+            if !at_door {
+                return Err(Reason::OutOfReach);
+            }
+            grip(stock, &who, lot, false)
+        }
+        Operation::Equip(lot) => {
+            grip(stock, &who, lot, false)?;
+            equippable(stock, lot)
+        }
+        Operation::Use(lot) | Operation::Consume(lot) => {
+            grip(stock, &who, lot, false)?;
+            usable(stock, lot)
+        }
+        Operation::Take(lot) => grip(stock, &who, lot, true),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -873,6 +1129,202 @@ mod tests {
         w.wear(ThingId(0), 5);
         if w.get(ThingId(0)).is_some() {
             assert_ne!(dig(&t), dig(&w));
+        }
+    }
+
+    use crate::{Map, Params, Place, Tile};
+
+    /// Place 0 is a store with its door at (5, 7); place 1 is an inn with its door at (11, 7).
+    fn town() -> World {
+        let place = |id: u32, kind: PlaceKind, corner: Pos, entry: Pos| Place {
+            id: PlaceId(id),
+            kind,
+            name: format!("place {id}"),
+            corner,
+            width: 3,
+            height: 3,
+            entry,
+            indoor: true,
+        };
+        World {
+            params: Params::default(),
+            name: "test".to_string(),
+            map: Map::new(16, Tile::Grass),
+            places: vec![
+                place(0, PlaceKind::Store, Pos::new(4, 4), Pos::new(5, 7)),
+                place(1, PlaceKind::Tavern, Pos::new(10, 4), Pos::new(11, 7)),
+            ],
+            people: Vec::new(),
+            lair: None,
+            wild: Vec::new(),
+        }
+    }
+
+    /// Holdings for four people, with `n` of `item` held by person `who`.
+    fn holds(who: u32, item: Item, n: u16) -> Vec<Holdings> {
+        let mut v = vec![Holdings::default(); 4];
+        v[who as usize].add(item, n);
+        v
+    }
+
+    fn stand(who: u32, place: Option<u32>, x: i32, y: i32) -> Stand {
+        Stand { who: PersonId(who), place: place.map(PlaceId), tile: Pos::new(x, y) }
+    }
+
+    #[test]
+    fn check_refuses_a_give_to_nobody_in_reach() {
+        let w = town();
+        let things = Things::new();
+        let h = holds(1, Item::Bread, 2);
+        let stock = Stock { things: &things, holds: &h };
+        let me = stand(1, None, 3, 3);
+        let give = Operation::Give(Lot::Count(Item::Bread, 1), PersonId(2));
+        assert_eq!(check(&w, &stock, me, &[], &give), Err(Reason::NoTaker));
+        assert_eq!(check(&w, &stock, me, &[stand(2, None, 9, 9)], &give), Err(Reason::NoTaker));
+        assert_eq!(check(&w, &stock, me, &[stand(2, Some(1), 4, 3)], &give), Err(Reason::NoTaker));
+        assert_eq!(check(&w, &stock, me, &[stand(2, None, 4, 4)], &give), Ok(()));
+        let two = Operation::Give(Lot::Count(Item::Bread, 3), PersonId(2));
+        assert_eq!(check(&w, &stock, me, &[stand(2, None, 4, 4)], &two), Err(Reason::TooFew));
+    }
+
+    #[test]
+    fn check_refuses_goods_to_use() {
+        let w = town();
+        let things = Things::new();
+        let mut h = holds(1, Item::Hide, 1);
+        h[1].add(Item::Knife, 1);
+        h[1].add(Item::Bread, 1);
+        let stock = Stock { things: &things, holds: &h };
+        let me = stand(1, None, 3, 3);
+        assert_eq!(check(&w, &stock, me, &[], &Operation::Use(Lot::Count(Item::Hide, 1))), Err(Reason::NotUsable));
+        assert_eq!(check(&w, &stock, me, &[], &Operation::Use(Lot::Count(Item::Knife, 1))), Err(Reason::NotFood));
+        assert_eq!(check(&w, &stock, me, &[], &Operation::Use(Lot::Count(Item::Bread, 1))), Ok(()));
+    }
+
+    #[test]
+    fn check_refuses_ruined_food_to_eat() {
+        let w = town();
+        let mut things = Things::new();
+        let loaf = things.spawn(Kind::Loaf, At::Held(PersonId(1)), 1, Owner::Nobody).unwrap();
+        let cup = things.spawn(Kind::Cup, At::Held(PersonId(1)), 1, Owner::Nobody).unwrap();
+        let h = vec![Holdings::default(); 4];
+        let me = stand(1, None, 3, 3);
+        let eat = Operation::Consume(Lot::Thing(loaf, 1));
+        {
+            let stock = Stock { things: &things, holds: &h };
+            assert_eq!(check(&w, &stock, me, &[], &eat), Ok(()));
+            assert_eq!(check(&w, &stock, me, &[], &Operation::Consume(Lot::Thing(cup, 1))), Err(Reason::NotFood));
+        }
+        things.wear(loaf, 100);
+        let stock = Stock { things: &things, holds: &h };
+        assert_eq!(check(&w, &stock, me, &[], &eat), Err(Reason::Ruined(loaf)));
+    }
+
+    #[test]
+    fn check_refuses_a_store_away_from_its_door() {
+        let w = town();
+        let things = Things::new();
+        let h = holds(1, Item::Meat, 2);
+        let stock = Stock { things: &things, holds: &h };
+        let store = Operation::Store(Lot::Count(Item::Meat, 1), PlaceId(0));
+        let outside = stand(1, None, 20, 20);
+        assert_eq!(check(&w, &stock, outside, &[], &store), Err(Reason::OutOfReach));
+        assert_eq!(check(&w, &stock, stand(1, None, 5, 7), &[], &store), Ok(()));
+        assert_eq!(check(&w, &stock, stand(1, Some(0), 5, 5), &[], &store), Ok(()));
+        assert_eq!(check(&w, &stock, stand(1, Some(1), 11, 7), &[], &store), Err(Reason::OutOfReach));
+        let inn = Operation::Store(Lot::Count(Item::Meat, 1), PlaceId(1));
+        assert_eq!(check(&w, &stock, stand(1, None, 11, 7), &[], &inn), Err(Reason::NotAStore));
+        assert_eq!(check(&w, &stock, stand(1, None, 5, 7), &[], &Operation::Store(Lot::Count(Item::Meat, 1), PlaceId(9))), Err(Reason::NotAStore));
+    }
+
+    #[test]
+    fn check_refuses_a_take_from_a_closed_chest() {
+        let w = town();
+        let mut things = Things::new();
+        let room = At::Room(PlaceId(1), Pos::new(11, 8));
+        let chest = things.spawn(Kind::Chest, room, 1, Owner::Nobody).unwrap();
+        let cup = things.spawn(Kind::Cup, At::In(chest), 1, Owner::Nobody).unwrap();
+        things.set_open(chest, false).unwrap();
+        let h = vec![Holdings::default(); 4];
+        let me = stand(1, Some(1), 11, 9);
+        let take = Operation::Take(Lot::Thing(cup, 1));
+        {
+            let stock = Stock { things: &things, holds: &h };
+            assert_eq!(check(&w, &stock, me, &[], &take), Err(Reason::Closed(chest)));
+            assert_eq!(check(&w, &stock, me, &[], &Operation::Take(Lot::Thing(chest, 1))), Ok(()));
+        }
+        things.set_open(chest, true).unwrap();
+        let stock = Stock { things: &things, holds: &h };
+        assert_eq!(check(&w, &stock, me, &[], &take), Ok(()));
+    }
+
+    #[test]
+    fn check_refuses_what_another_person_holds() {
+        let w = town();
+        let mut things = Things::new();
+        let loaf = things.spawn(Kind::Loaf, At::Held(PersonId(2)), 1, Owner::Nobody).unwrap();
+        let mine = things.spawn(Kind::Loaf, At::Held(PersonId(1)), 1, Owner::Nobody).unwrap();
+        let h = vec![Holdings::default(); 4];
+        let stock = Stock { things: &things, holds: &h };
+        let me = stand(1, Some(1), 11, 8);
+        let other = stand(3, Some(1), 11, 8);
+        let theirs = Lot::Thing(loaf, 1);
+        assert_eq!(check(&w, &stock, me, &[other], &Operation::Give(theirs, PersonId(3))), Err(Reason::NotYours));
+        assert_eq!(check(&w, &stock, me, &[other], &Operation::Drop(theirs)), Err(Reason::NotYours));
+        assert_eq!(check(&w, &stock, me, &[other], &Operation::Take(theirs)), Err(Reason::NotYours));
+        assert_eq!(check(&w, &stock, me, &[other], &Operation::Drop(Lot::Thing(mine, 1))), Ok(()));
+        assert_eq!(check(&w, &stock, me, &[other], &Operation::Give(Lot::Thing(mine, 1), PersonId(3))), Ok(()));
+    }
+
+    #[test]
+    fn check_is_pure_over_seeded_random_states() {
+        let w = town();
+        for seed in 0..8u64 {
+            let (things, _) = build_random(seed);
+            let n = things.slots.len() as u32;
+            let h: Vec<Holdings> = (0..4u64)
+                .map(|p| {
+                    let mut x = Holdings::default();
+                    for (i, item) in Item::ALL.into_iter().enumerate() {
+                        x.add(item, kernel::draw_below(seed, 98, p, i as u64, 0, 3) as u16);
+                    }
+                    x
+                })
+                .collect();
+            let before = dig(&things);
+            let stock = Stock { things: &things, holds: &h };
+            for step in 0..300u64 {
+                let r = |k: u64, m: u32| kernel::draw_below(seed, 97, step, k, 0, m);
+                let who = Stand {
+                    who: PersonId(r(0, 4)),
+                    place: if r(1, 3) == 0 { None } else { Some(PlaceId(r(2, 2))) },
+                    tile: Pos::new(r(3, 16) as i32, r(4, 16) as i32),
+                };
+                let other = Stand { who: PersonId(r(5, 4)), place: who.place, tile: Pos::new(r(6, 16) as i32, r(7, 16) as i32) };
+                let lot = if r(8, 2) == 0 {
+                    Lot::Thing(ThingId(r(9, n.max(1))), 1 + r(10, 3) as u16)
+                } else {
+                    Lot::Count(Item::ALL[r(11, 10) as usize], r(12, 4) as u16)
+                };
+                let to = match r(13, 3) {
+                    0 => At::Tile(Pos::new(r(14, 16) as i32, r(15, 16) as i32)),
+                    1 => At::Room(PlaceId(r(14, 2)), Pos::new(r(15, 16) as i32, r(16, 16) as i32)),
+                    _ => At::In(ThingId(r(14, n.max(1)))),
+                };
+                let op = match r(17, 8) {
+                    0 => Operation::Drop(lot),
+                    1 => Operation::Place(lot, to),
+                    2 => Operation::Give(lot, PersonId(r(18, 4))),
+                    3 => Operation::Store(lot, PlaceId(r(18, 3))),
+                    4 => Operation::Equip(lot),
+                    5 => Operation::Use(lot),
+                    6 => Operation::Consume(lot),
+                    _ => Operation::Take(lot),
+                };
+                let first = check(&w, &stock, who, &[other], &op);
+                assert_eq!(first, check(&w, &stock, who, &[other], &op), "seed {seed} step {step}");
+            }
+            assert_eq!(dig(&things), before, "seed {seed}");
         }
     }
 }

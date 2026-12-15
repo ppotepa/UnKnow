@@ -4,6 +4,8 @@ use kernel::{chance, stream, GameTime, Hash64, PersonId, PlaceId, Unit};
 
 use crate::{Cause, Ctx, Life, What};
 use talk::{Act, Move, Tone};
+use know::claim::Claim;
+use overmind::{claim_of, group_catch_claim, group_correction_claim, group_hear_claim};
 use world::{About, Frame, Pos};
 
 const TURN_SECONDS: u64 = 120;
@@ -56,9 +58,10 @@ impl Life {
     pub(crate) fn begin_public_telling(
         &mut self, from: PersonId, to: PersonId, frame: Frame, cause: Cause, cx: &mut Ctx,
     ) -> bool {
+        let topic = claim_of(&frame);
         if !self.conversations.enabled
             || self.organic_speech()
-            || self.keeps_for_own(from, PersonId(u32::MAX), &frame, cx)
+            || self.keeps_for_own_claim(from, PersonId(u32::MAX), &topic, cx)
             || !self.in_mood(from, cx, u64::from(to.0)) {
             return false;
         }
@@ -72,7 +75,7 @@ impl Life {
         if listeners.is_empty() || !cx.sim.close(from, to) { return false; }
         let Some(id) = self.start_group(place, inside, from, to, cx.sim.now(), cause) else { return false; };
         for who in listeners { self.join_group(id, who, cause); }
-        self.group_turn(id, Move { actor: from, target: to, act: Act::Tell, tone: Tone::Plain, topic: Some(frame) }, false, cx)
+        self.group_turn(id, Move::new(from, to, Act::Tell, Tone::Plain, Some(&topic)), false, cx)
     }
 
     pub fn group_turn(&mut self, id: u32, speech: Move, private: bool, cx: &mut Ctx) -> bool {
@@ -80,7 +83,7 @@ impl Life {
         let Some(index) = self.conversations.active.iter().position(|group| group.id == id) else {
             return false;
         };
-        let Some(frame) = speech.topic else { return false; };
+        let Some(frame) = speech.claim() else { return false; };
         let group = &self.conversations.active[index];
         let now = cx.sim.now();
         if !self.group_ready(id, now) || !group.circle.admits(&speech)
@@ -90,7 +93,7 @@ impl Life {
             } else {
                 !self.group_distance(cx, speech.actor, speech.target).is_some_and(|steps| steps <= 3)
             })
-            || cx.soc.minds.holds(speech.actor, &frame).is_none() {
+            || cx.soc.minds.held(speech.actor, &frame).is_none() {
             return false;
         }
         let (place, anchor) = (group.place, group.last_mark);
@@ -109,48 +112,48 @@ impl Life {
         }
         let mark = self.note(Some(place), What::Group(GroupEvent::Turn {
             id, ordinal, speaker: speech.actor, target: speech.target, private,
-        }), [Cause::Mark(anchor), Cause::Source(speech.actor, frame)]);
-        let account = cx.soc.minds.account_of(speech.actor, &frame);
+        }), [Cause::Mark(anchor), Cause::Source(speech.actor, *frame.view())]);
+        let account = cx.soc.minds.account_of(speech.actor, frame.view());
         let mut next = None;
         for who in audience {
             if who == speech.actor || (private && who != speech.target) { continue; }
             let heard = if who == speech.target {
-                frame
+                frame.clone()
             } else {
                 let Some(steps) = self.group_distance(cx, speech.actor, who) else { continue; };
-                let Some(caught) = overmind::group_catch(cx.soc, &frame, who, steps, now, self.seed, (u64::from(id) << 8) | u64::from(ordinal)) else { continue; };
+                let Some(caught) = group_catch_claim(cx.soc, &frame, who, steps, now, self.seed, (u64::from(id) << 8) | u64::from(ordinal)) else { continue; };
                 caught
             };
             let candidate = !private && who.index() < self.folk && members.contains(&who);
-            let correction = candidate.then(|| overmind::group_correction(cx.soc, who, heard, account)).flatten();
+            let correction = candidate.then(|| group_correction_claim(cx.soc, who, &heard, account)).flatten();
             let firsthand = candidate && correction.is_none() && match account {
-                Some(id) => cx.soc.minds.holds_account(who, &heard, id)
+                Some(id) => cx.soc.minds.held_account(who, &heard, id)
                     .is_some_and(|belief| belief.evidence >= world::Evidence::Witnessed),
-                None => heard.day().is_some() && matches!(heard.place, world::Where::At(_))
-                    && cx.soc.minds.has_seen(who, &heard),
+                None => heard.view().day().is_some() && matches!(heard.view().place, world::Where::At(_))
+                    && cx.soc.minds.has_seen(who, heard.view()),
             };
-            let Some(told) = overmind::group_hear(cx.soc, speech.actor, who, frame, heard, now) else { continue; };
+            let Some(told) = group_hear_claim(cx.soc, speech.actor, who, &frame, &heard, now) else { continue; };
             let hear = self.note(Some(place), What::Group(GroupEvent::Hear { id, ordinal, who }), [Cause::Mark(mark), Cause::None]);
-            self.note(Some(place), What::GroupTold { id, from: speech.actor, to: who, claim: heard, told, private, primary: who == speech.target },
-                [Cause::Mark(hear), Cause::Source(speech.actor, frame)]);
-            if told.new_belief { self.weigh(who, heard, cx); }
+            self.note(Some(place), What::GroupTold { id, from: speech.actor, to: who, claim: *heard.view(), told, private, primary: who == speech.target },
+                [Cause::Mark(hear), Cause::Source(speech.actor, *frame.view())]);
+            if told.new_belief { self.weigh(who, *heard.view(), cx); }
             if candidate {
                 let mut ranking = if correction.is_some() { 2 } else { 1 };
-                let mut claim = correction.or_else(|| firsthand.then_some(heard));
+                let mut claim = correction.or_else(|| firsthand.then(|| heard.clone()));
                 if claim.is_none() && may_change_topic {
-                    claim = self.tellable(who, speech.actor, cx)
-                        .filter(|&other| topics_overlap(heard, other));
+                    claim = self.tellable_claim(who, speech.actor, cx)
+                        .filter(|other| topics_overlap(heard.view(), other.view()));
                     ranking = 0;
                 }
-                let already_told = |claim| self.conversations.active[index].circle.turns()
-                    .iter().any(|turn| turn.actor == who && turn.topic == Some(claim));
-                if let Some(claim) = claim.filter(|&claim| !already_told(claim)
-                    && !self.keeps_for_own(who, PersonId(u32::MAX), &claim, cx)) {
+                let already_told = |claim: &Claim| self.conversations.active[index].circle.turns()
+                    .iter().any(|turn| turn.actor == who && turn.topic == Some(*claim.view()));
+                if let Some(claim) = claim.filter(|claim| !already_told(claim)
+                    && !self.keeps_for_own_claim(who, PersonId(u32::MAX), claim, cx)) {
                     if next.is_none_or(|(priority, _)| priority < ranking) {
-                        next = Some((ranking, Move {
-                            actor: who, target: speech.actor, act: if ranking == 0 { Act::Tell } else { Act::Confirm },
-                            tone: Tone::Plain, topic: Some(claim),
-                        }));
+                        next = Some((ranking, Move::new(
+                            who, speech.actor, if ranking == 0 { Act::Tell } else { Act::Confirm },
+                            Tone::Plain, Some(&claim),
+                        )));
                     }
                 }
             }
@@ -195,7 +198,7 @@ impl Life {
     }
 }
 
-fn topics_overlap(a: Frame, b: Frame) -> bool {
+fn topics_overlap(a: &Frame, b: &Frame) -> bool {
     a.verb != b.verb && [a.agent, a.patient].into_iter().any(|reference|
         matches!(reference, world::Ref::Person(_)) && (reference == b.agent || reference == b.patient)
     )

@@ -22,6 +22,7 @@ pub mod approach;
 mod board;
 mod claims;
 pub mod commitment;
+pub mod context;
 pub mod conversation;
 pub mod demo;
 pub mod handle;
