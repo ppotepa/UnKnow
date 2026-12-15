@@ -480,6 +480,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "staying verb",
+        cat: Cat::Verb,
+        concept: "Stay",
+        reading: Some(EConcept::Stay),
+        plain: &[
+            "lodge", "camp", "linger", "loiter", "tarry", "wait", "pause", "halt",
+            "idle", "sojourn", "bide", "procrastinate", "dally", "delay", "postpone",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
