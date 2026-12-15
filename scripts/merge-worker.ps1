@@ -51,9 +51,11 @@ $Test = @($Test | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 # API other branches use (2026-12-15: 4L1b removed `claim_of` and `world::Belief` from tests that
 # two parallel branches had just written; only a workspace build showed it).
 if ($Test -contains 'full') {
-    pwsh -NoProfile -File (Join-Path $PSScriptRoot 'gate.ps1') -Full -Target $Target | Select-String -Pattern 'test result:|gate:|FAILED|^error' | ForEach-Object { Write-Host $_ }
+    $gateOut = pwsh -NoProfile -File (Join-Path $PSScriptRoot 'gate.ps1') -Full -Target $Target
+    $gateCode = $LASTEXITCODE
+    $gateOut | Select-String -Pattern 'test result:|gate:|FAILED|^error' | ForEach-Object { Write-Host $_ }
     git log --oneline -1
-    if ($LASTEXITCODE -ne 0) { exit 2 } else { exit 0 }
+    if ($gateCode -ne 0) { exit 2 } else { exit 0 }
 }
 $failed = $false
 if ($Test.Count -gt 0) {
