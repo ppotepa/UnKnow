@@ -333,8 +333,9 @@ mod tests {
     }
 
     #[test]
-    fn intent_size_is_pinned() {
-        eprintln!("SIZES {} {} {}", std::mem::size_of::<Intent>(), std::mem::size_of::<know::claim::Claim>(), std::mem::size_of::<crate::What>());
+    fn an_intent_is_a_claim_and_a_tag() {
+        // An intent holds its claim in line: no more than the claim and a tag.
+        assert!(std::mem::size_of::<Intent>() <= std::mem::size_of::<Claim>() + 8);
     }
 
     #[test]
