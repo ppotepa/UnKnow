@@ -217,7 +217,8 @@ impl Player {
                 format!("give 1 meat to person {}: {a:?}", r.0)
             }
             Step::Store => {
-                let a = Self::alone(town, me, &[Op::Store { from: me, item: Item::Meat, n: 1 }]);
+                let at = town.soc.stores.first().copied().unwrap_or(PlaceId(0));
+                let a = Self::alone(town, me, &[Op::Store { from: me, item: Item::Meat, n: 1, at }]);
                 format!("store 1 meat: {a:?}")
             }
             Step::Use => {

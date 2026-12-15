@@ -31,8 +31,9 @@ fn persona() -> Persona {
 
 /// Two people, `YOU` (0) and `EDDA` (1), with nothing held.
 fn society() -> Society {
-    Society::new(vec![persona(), persona()])
-}
+    let mut soc = Society::new(vec![persona(), persona()]);
+    soc.stores = vec![STORE];
+    soc}
 
 /// A town with a store (place 0, door at (5, 7)) and an inn (place 1, door at (11, 7)).
 fn town() -> World {
@@ -136,7 +137,7 @@ fn agreeing() -> Vec<Case> {
             who: Stand { who: YOU, place: Some(STORE), tile: Pos::new(5, 6) },
             others: Vec::new(),
             op: Operation::Store(Lot::Count(Item::Meat, 2), STORE),
-            act: Op::Store { from: YOU, item: Item::Meat, n: 2 },
+            act: Op::Store { from: YOU, item: Item::Meat, n: 2, at: STORE },
             allowed: true,
         },
         Case {
@@ -145,7 +146,7 @@ fn agreeing() -> Vec<Case> {
             who: Stand { who: YOU, place: None, tile: Pos::new(5, 8) },
             others: Vec::new(),
             op: Operation::Store(Lot::Count(Item::Meat, 1), STORE),
-            act: Op::Store { from: YOU, item: Item::Meat, n: 1 },
+            act: Op::Store { from: YOU, item: Item::Meat, n: 1, at: STORE },
             allowed: true,
         },
         Case {
@@ -154,7 +155,7 @@ fn agreeing() -> Vec<Case> {
             who: Stand { who: YOU, place: Some(STORE), tile: Pos::new(5, 6) },
             others: Vec::new(),
             op: Operation::Store(Lot::Count(Item::Meat, 2), STORE),
-            act: Op::Store { from: YOU, item: Item::Meat, n: 2 },
+            act: Op::Store { from: YOU, item: Item::Meat, n: 2, at: STORE },
             allowed: false,
         },
         Case {
@@ -163,7 +164,7 @@ fn agreeing() -> Vec<Case> {
             who: Stand { who: YOU, place: Some(STORE), tile: Pos::new(5, 6) },
             others: Vec::new(),
             op: Operation::Store(Lot::Count(Item::Meat, 1), STORE),
-            act: Op::Store { from: YOU, item: Item::Meat, n: 1 },
+            act: Op::Store { from: YOU, item: Item::Meat, n: 1, at: STORE },
             allowed: false,
         },
         Case {
@@ -172,7 +173,7 @@ fn agreeing() -> Vec<Case> {
             who: Stand { who: YOU, place: Some(STORE), tile: Pos::new(5, 6) },
             others: Vec::new(),
             op: Operation::Store(Lot::Count(Item::Meat, 0), STORE),
-            act: Op::Store { from: YOU, item: Item::Meat, n: 0 },
+            act: Op::Store { from: YOU, item: Item::Meat, n: 0, at: STORE },
             allowed: false,
         },
         // Use: food is eaten; goods and items not held are refused.
@@ -299,21 +300,17 @@ fn store_away_from_the_door_is_done_by_apply_only() {
         who: Stand { who: YOU, place: None, tile: Pos::new(20, 20) },
         others: Vec::new(),
         op: Operation::Store(Lot::Count(Item::Meat, 2), STORE),
-        act: Op::Store { from: YOU, item: Item::Meat, n: 2 },
+        act: Op::Store { from: YOU, item: Item::Meat, n: 2, at: STORE },
         allowed: true,
     };
     let (verdict, note) = outcome(&c, &world);
     assert_eq!(verdict.is_ok(), note == Note::Done, "{}: check {:?}, apply {:?}", c.name, verdict, note);
 }
 
-/// Expected, not a fault: `Op::Store` names no place (the record format carries none), so `apply`
-/// cannot refuse a place that is not a store; `check` stands in front of it. Closing it would
-/// change the record, which is not 3G3's to do.
-/// `apply` stores into any place, an inn included; `check` refuses a place
-/// that is not a store with NotAStore.
+/// Closed by 3G3: `Op::Store` names the place it stores into, and `apply` refuses one that is
+/// not a store as `check` does (NotAStore). The inn is not a store, so both refuse.
 #[test]
-#[ignore = "expected: Op::Store names no place, so check stands in front of apply for a store into an inn"]
-fn store_into_an_inn_is_done_by_apply_only() {
+fn store_into_an_inn_is_refused_by_both() {
     let world = town();
     let c = Case {
         name: "store one meat inside the inn",
@@ -321,11 +318,12 @@ fn store_into_an_inn_is_done_by_apply_only() {
         who: Stand { who: YOU, place: Some(INN), tile: Pos::new(11, 6) },
         others: Vec::new(),
         op: Operation::Store(Lot::Count(Item::Meat, 1), INN),
-        act: Op::Store { from: YOU, item: Item::Meat, n: 1 },
-        allowed: true,
+        act: Op::Store { from: YOU, item: Item::Meat, n: 1, at: INN },
+        allowed: false,
     };
     let (verdict, note) = outcome(&c, &world);
-    assert_eq!(verdict.is_ok(), note == Note::Done, "{}: check {:?}, apply {:?}", c.name, verdict, note);
+    assert_eq!(verdict, Err(Reason::NotAStore));
+    assert_eq!(note, Note::Dropped);
 }
 
 /// Closed by 3G3, as a mistake of the case: overmind's `Op::Use` of a weapon or armour is the

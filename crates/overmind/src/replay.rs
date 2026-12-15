@@ -61,7 +61,9 @@ pub(crate) fn parse_op(v: &str) -> Option<Op> {
         11 if p.len() == 3 => Op::Practise { who: PersonId(num(p[1])?), skill: skill(num(p[2])?)? },
         12 if p.len() == 3 => Op::Wound { who: PersonId(num(p[1])?), by: num(p[2])? },
         13 if p.len() == 4 => Op::Take { who: PersonId(num(p[1])?), item: item(num(p[2])?)?, n: num(p[3])? },
-        14 if p.len() == 4 => Op::Store { from: PersonId(num(p[1])?), item: item(num(p[2])?)?, n: num(p[3])? },
+        14 if p.len() == 5 => Op::Store { from: PersonId(num(p[1])?), item: item(num(p[2])?)?, n: num(p[3])?, at: PlaceId(num(p[4])?) },
+        // Written before 3G3, with no place: read as a store into no place, which `apply` refuses.
+        14 if p.len() == 4 => Op::Store { from: PersonId(num(p[1])?), item: item(num(p[2])?)?, n: num(p[3])?, at: PlaceId(u32::MAX) },
         _ => return None,
     })
 }

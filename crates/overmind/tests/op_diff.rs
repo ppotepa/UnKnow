@@ -97,7 +97,7 @@ fn claim_is_some_for_exactly_the_five_variants() {
         Op::Practise { who: PersonId(0), skill: world::Skill::Charm },
         Op::Wound { who: PersonId(0), by: 1 },
         Op::Take { who: PersonId(0), item: Item::Meat, n: 1 },
-        Op::Store { from: PersonId(0), item: Item::Meat, n: 1 },
+        Op::Store { from: PersonId(0), item: Item::Meat, n: 1, at: PlaceId(0) },
     ];
     for op in without {
         assert!(op.claim().is_none(), "{op:?}");
