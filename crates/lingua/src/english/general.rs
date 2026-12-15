@@ -2383,6 +2383,18 @@ pub const CLASSES: &[Class] = &[
             ("sheltered", "Safe", &[]),
         ],
     },
+    Class {
+        name: "jewel noun",
+        cat: Cat::Noun,
+        concept: "Thing",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "gem", "jewel", "ring", "necklace", "bracelet", "brooch", "pendant", "beads",
+            "pearl", "ruby", "emerald", "sapphire", "diamond", "sceptre",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
