@@ -1,245 +1,338 @@
-//! What `app-game` reads off a claim (docs/lingua.md 13.5, step 3G1a). Each reader looks at the
-//! claim's view once and builds nothing: the view is read, the message is changed. A rule of the
-//! game over verbs, modes and roles lives here and nowhere else in `app-game` (apart from the two
-//! files `app-headless` shares, which cannot name this module).
+//! What the game reads off a claim (docs/lingua.md 13.5, 13.9: step 4L1f). A claim is a message;
+//! each reader looks at the message's event once and builds nothing. A rule of the game over
+//! events and roles lives here and nowhere else in `app-game` and `app-headless`; no other file
+//! reads a claim's nodes, and none names the frame (the scan in `claims.rs`).
+//!
+//! The event of a claim is its root, or the second argument of a root `Wants` (the holder is the
+//! first). Which role holds "the one it was done to" and "the thing" depends on the concept, as
+//! the legend's signatures give them (`patient_role`, `thing_role`); the tables of codes that ride
+//! in descriptions (animals, feelings) are those of `lingua::mcl::frame_conv`.
+//!
+//! Both `app-game` and `app-headless` include this file, so it names nothing of either crate.
 
-// The readers have no caller until the later steps of 3G1 move onto them.
+// A reader has no caller in some of the programs that include this file.
 #![allow(dead_code)]
 
 use kernel::PersonId;
 use know::claim::Claim;
-use world::{About, Mode, Ref, Verb};
+use lingua::mcl::{legend, Act, Certainty, Ent, Message, Node, NodeId, Role};
+use world::Feeling;
 
-/// The people a claim is about: its agent, its patient and the one who wants it.
-pub(crate) fn persons_of(c: &Claim) -> Vec<PersonId> {
-    let f = c.view();
-    let mut refs = vec![f.agent, f.patient];
-    if let Mode::Wants(r) = f.mode {
-        refs.push(r);
+/// The animals, by their code.
+const ANIMALS: [&str; 4] = ["Boar", "Wolf", "Deer", "Squirrel"];
+/// The feelings, by their code.
+const FEELINGS: [&str; 16] = [
+    "Joy", "Relief", "Hope", "Gratitude", "Pride", "Fear", "Anxiety", "Suspicion", "Surprise", "Sadness",
+    "Frustration", "Anger", "Shame", "Guilt", "Interest", "Boredom",
+];
+
+/// The role that holds the one an event is done to, by the event's concept.
+fn patient_role(concept: &str) -> Option<Role> {
+    match concept {
+        "Attack" | "Hunt" | "Insult" | "Quarrel" | "Kill" | "Frighten" | "Feel" => Some(Role::Patient),
+        "Flee" | "Steal" | "Borrow" => Some(Role::Source),
+        "Give" | "Offer" | "Aid" | "Lie" | "BreakPromise" | "Owe" => Some(Role::Recipient),
+        _ => None,
     }
-    refs.into_iter().filter_map(|r| if let Ref::Person(p) = r { Some(p) } else { None }).collect()
+}
+
+/// The role that holds the thing an event is about, by the event's concept.
+fn thing_role(concept: &str) -> Option<Role> {
+    match concept {
+        "Steal" | "Give" | "Offer" | "Owe" | "Ruin" | "Need" | "Look" | "Find" | "Borrow" => Some(Role::Theme),
+        "Feel" => Some(Role::Quality),
+        _ => None,
+    }
+}
+
+/// A claim's event, read once.
+struct Read<'a> {
+    m: &'a Message,
+    concept: &'static str,
+    roles: &'a [(Role, NodeId)],
+    negative: bool,
+    /// The node of the one who wishes it, when the claim is a wish.
+    wish: Option<&'a Node>,
+}
+
+impl<'a> Read<'a> {
+    fn of(c: &'a Claim) -> Option<Read<'a>> {
+        let m = c.message();
+        let (ev, wish) = match m.nodes.first()? {
+            Node::Ev { .. } => (m.nodes.first()?, None),
+            Node::Op { op: lingua::mcl::Op::Wants, args } if args.len() == 2 => (m.nodes.get(args[1].0 as usize)?, m.nodes.get(args[0].0 as usize)),
+            _ => return None,
+        };
+        let Node::Ev { concept, roles, attrs } = ev else { return None };
+        Some(Read { m, concept: legend::name_of(*concept), roles, negative: attrs.negative, wish })
+    }
+
+    fn node(&self, role: Role) -> Option<&'a Node> {
+        let (_, id) = self.roles.iter().find(|(r, _)| *r == role)?;
+        self.m.nodes.get(id.0 as usize)
+    }
+
+    /// The node of the one it was done to.
+    fn patient(&self) -> Option<&'a Node> {
+        self.node(patient_role(self.concept)?)
+    }
+
+    /// The node of the thing.
+    fn thing(&self) -> Option<&'a Node> {
+        self.node(thing_role(self.concept)?)
+    }
+
+    /// Asserted, sure, not denied and not a wish.
+    fn fact(&self) -> bool {
+        self.m.act == Act::Assert && self.m.certainty == Certainty::Sure && !self.negative && self.wish.is_none()
+    }
+
+    /// The exact day the claim names.
+    fn day(&self) -> Option<u32> {
+        match self.node(Role::Time)? {
+            Node::Nu { n, coins: false } => Some(*n),
+            _ => None,
+        }
+    }
+}
+
+/// The person a node names, if it names one.
+fn person(n: Option<&Node>) -> Option<PersonId> {
+    match n? {
+        Node::En(Ent::Person(p)) => Some(PersonId(*p)),
+        _ => None,
+    }
+}
+
+/// The beast a node names by its code (a vague beast has none).
+fn beast(n: Option<&Node>) -> Option<u8> {
+    let Node::En(Ent::Desc { concept, count, qualities, of: None, .. }) = n? else { return None };
+    if !qualities.is_empty() {
+        return None;
+    }
+    let name = legend::name_of(*concept);
+    match count {
+        None => ANIMALS.iter().position(|a| *a == name).map(|i| i as u8),
+        Some(k) if name == "Boar" && usize::from(*k) >= ANIMALS.len() => u8::try_from(*k).ok(),
+        _ => None,
+    }
+}
+
+/// The people a claim is about: its agent, the one it was done to and the one who wants it.
+pub(crate) fn persons_of(c: &Claim) -> Vec<PersonId> {
+    let Some(r) = Read::of(c) else { return Vec::new() };
+    [r.node(Role::Agent), r.patient(), r.wish].into_iter().filter_map(person).collect()
 }
 
 /// How loud a deed is when overheard: 1 for a warning, -1 for a confidence, 0 otherwise.
 pub(crate) fn loudness(c: &Claim) -> i32 {
-    match c.view().verb {
-        Verb::Attack | Verb::Kill | Verb::Flee | Verb::Fright | Verb::Ruin | Verb::Quarrel | Verb::Insult | Verb::Rescue => 1,
-        Verb::Feel | Verb::Owe | Verb::Steal | Verb::Lie | Verb::BreakPromise | Verb::Trespass => -1,
+    match Read::of(c).map(|r| r.concept) {
+        Some("Attack" | "Kill" | "Flee" | "Frighten" | "Ruin" | "Quarrel" | "Insult" | "Aid") => 1,
+        Some("Feel" | "Owe" | "Steal" | "Lie" | "BreakPromise" | "Trespass") => -1,
         _ => 0,
     }
 }
 
 /// The person who did it, if named.
 pub(crate) fn doer(c: &Claim) -> Option<PersonId> {
-    c.view().doer()
+    person(Read::of(c)?.node(Role::Agent))
 }
 
 /// The person it was done to, if named.
 pub(crate) fn done_to(c: &Claim) -> Option<PersonId> {
-    c.view().done_to()
+    person(Read::of(c)?.patient())
 }
 
 /// The person the claim is about.
 pub(crate) fn subject(c: &Claim) -> Option<PersonId> {
-    c.view().subject()
+    doer(c)
+}
+
+/// The feeling a claim holds as its thing, if it holds one.
+pub(crate) fn feeling(c: &Claim) -> Option<Feeling> {
+    let Node::En(Ent::Desc { concept, count, qualities, of: None, .. }) = Read::of(c)?.thing()? else { return None };
+    if !qualities.is_empty() {
+        return None;
+    }
+    let name = legend::name_of(*concept);
+    let code = match count {
+        None => FEELINGS.iter().position(|f| *f == name)? as u8,
+        Some(k) if name == "Joy" && usize::from(*k) >= FEELINGS.len() => u8::try_from(*k).ok()?,
+        _ => return None,
+    };
+    Some(Feeling::from_code(code))
 }
 
 /// A feeling of one person toward another.
 pub(crate) fn is_feeling(c: &Claim) -> bool {
-    c.view().is_feeling()
+    Read::of(c).is_some_and(|r| r.concept == "Feel") && feeling(c).is_some()
 }
 
-/// A deed done to someone or something, held as so.
+/// A deed done to someone or something, held as so: a grave event, a fact, with a patient named.
 pub(crate) fn is_deed(c: &Claim) -> bool {
-    c.view().is_deed()
+    let Some(r) = Read::of(c) else { return false };
+    let grave = matches!(r.concept, "Attack" | "Aid" | "Kill" | "Steal" | "Give" | "BreakPromise" | "Lie" | "Insult");
+    grave && r.fact() && matches!(r.patient(), Some(Node::En(e)) if !matches!(e, Ent::Unknown | Ent::Asked))
 }
 
 /// A debt.
 pub(crate) fn owes(c: &Claim) -> bool {
-    c.view().verb == Verb::Owe
+    Read::of(c).is_some_and(|r| r.concept == "Owe")
 }
 
 /// A lie.
 pub(crate) fn is_lie(c: &Claim) -> bool {
-    c.view().verb == Verb::Lie
+    Read::of(c).is_some_and(|r| r.concept == "Lie")
 }
 
-/// The mode is a wish (`Wants(_)`).
+/// The claim is a wish.
 pub(crate) fn wants(c: &Claim) -> bool {
-    matches!(c.view().mode, Mode::Wants(_))
+    Read::of(c).is_some_and(|r| r.wish.is_some())
 }
 
-/// A feeling of `who`: `Feel`, with `who` as the doer.
+/// A feeling of `who`: a claim of a feeling, with `who` as the doer.
 pub(crate) fn feeling_of(c: &Claim, who: PersonId) -> bool {
-    let f = c.view();
-    f.verb == Verb::Feel && f.doer() == Some(who)
+    Read::of(c).is_some_and(|r| r.concept == "Feel") && doer(c) == Some(who)
 }
 
 /// The beast of a kill or a hunt of a beast.
 pub(crate) fn hunted(c: &Claim) -> Option<u8> {
-    let f = c.view();
-    match (f.verb, f.patient) {
-        (Verb::Kill | Verb::Hunt, Ref::Beast(b)) => Some(b),
-        _ => None,
+    let r = Read::of(c)?;
+    if matches!(r.concept, "Kill" | "Hunt") {
+        beast(r.patient())
+    } else {
+        None
     }
 }
 
-/// True when what was seen shows a claimed kill false (`Frame::belies`, a game rule over roles).
+/// A beast ruining something: a ruin whose agent is a beast of a known kind.
+pub(crate) fn ruined_by_a_beast(c: &Claim) -> bool {
+    Read::of(c).is_some_and(|r| r.concept == "Ruin" && beast(r.node(Role::Agent)).is_some())
+}
+
+/// True when what was seen shows a claimed kill false: the beast was seen ruining the fields on
+/// the day of the claimed kill or later (a game rule over roles).
 pub(crate) fn belies(seen: &Claim, said: &Claim) -> bool {
-    seen.view().belies(said.view())
+    let (Some(s), Some(d)) = (Read::of(seen), Read::of(said)) else { return false };
+    let Some(b) = beast(s.node(Role::Agent)) else { return false };
+    let ruin = s.concept == "Ruin" && s.fact();
+    let kill = d.concept == "Kill" && beast(d.patient()) == Some(b) && d.fact();
+    match (s.day(), d.day()) {
+        (Some(seen), Some(day)) => ruin && kill && seen >= day,
+        _ => false,
+    }
 }
 
 /// The same wish, whoever wishes it: `town`'s one rule.
+#[allow(unused_imports)]
 pub(crate) use town::same_wish_claim as same_wish;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::claims;
     use kernel::PlaceId;
-    use overmind::claim_of;
-    use world::social::{asks_feeling, feels, Feeling};
-    use world::{beast, Frame, Role, Thing, When, Where};
+    use world::Feeling;
 
     const P: PersonId = PersonId(3);
     const Q: PersonId = PersonId(7);
     const PL: PlaceId = PlaceId(5);
 
-    /// The old function of `known.rs`, kept as the oracle.
-    fn old_persons_of(f: &Frame) -> Vec<PersonId> {
-        let mut refs = vec![f.agent, f.patient];
-        if let Mode::Wants(r) = f.mode {
-            refs.push(r);
-        }
-        refs.into_iter().filter_map(|r| if let Ref::Person(p) = r { Some(p) } else { None }).collect()
+    /// A claim from its text.
+    fn c(text: &str) -> Claim {
+        Claim::try_from_message(&Message::parse(&format!("mcl1 {text}")).expect("the text parses")).expect("a claim")
     }
 
-    /// The old function of `bubbles.rs`.
-    fn old_loudness(f: &Frame) -> i32 {
-        match f.verb {
-            Verb::Attack | Verb::Kill | Verb::Flee | Verb::Fright | Verb::Ruin | Verb::Quarrel | Verb::Insult | Verb::Rescue => 1,
-            Verb::Feel | Verb::Owe | Verb::Steal | Verb::Lie | Verb::BreakPromise | Verb::Trespass => -1,
-            _ => 0,
-        }
+    /// An asserted event: `Kill agent:P3 patient:boar ...`, written as roles over nodes.
+    const FACT: &str = "Assert sp:speaker ad:addressee c:Sure s:None |";
+
+    #[test]
+    fn the_readers_read_a_hunt_a_gift_and_a_feeling() {
+        let kill = claims::boar_kill(P, PL, 3);
+        assert_eq!(persons_of(&kill), [P]);
+        assert_eq!((doer(&kill), done_to(&kill), subject(&kill)), (Some(P), None, Some(P)));
+        assert_eq!((loudness(&kill), hunted(&kill)), (1, Some(world::beast::BOAR)));
+        assert!(is_deed(&kill) && !is_feeling(&kill) && !owes(&kill) && !is_lie(&kill) && !wants(&kill));
+
+        let gift = claims::meat_given(P, Some(Q), PL, 4);
+        assert_eq!(persons_of(&gift), [P, Q]);
+        assert_eq!((doer(&gift), done_to(&gift), loudness(&gift), hunted(&gift)), (Some(P), Some(Q), 0, None));
+        assert!(is_deed(&gift));
+        let town_gift = claims::meat_given(P, None, PL, 4);
+        assert_eq!((persons_of(&town_gift), done_to(&town_gift)), (vec![P], None));
+        assert!(is_deed(&town_gift));
+
+        let felt = claims::felt(P, Feeling::Contempt, Q);
+        assert!(is_feeling(&felt) && !is_deed(&felt));
+        assert_eq!((feeling(&felt), loudness(&felt)), (Some(Feeling::Contempt), -1));
+        assert!(feeling_of(&felt, P) && !feeling_of(&felt, Q));
+        assert_eq!((doer(&felt), done_to(&felt)), (Some(P), Some(Q)));
+        assert_eq!(feeling(&kill), None);
     }
 
-    /// The old match of `request.rs`'s `job_name`.
-    fn old_hunted(f: &Frame) -> Option<u8> {
-        match (f.verb, f.patient) {
-            (Verb::Kill | Verb::Hunt, Ref::Beast(b)) => Some(b),
-            _ => None,
-        }
-    }
+    /// The two builders that are exact questions and the grave verbs of `loudness`.
+    #[test]
+    fn a_question_about_a_feeling_names_both_and_is_no_feeling() {
+        let ask = claims::asks_about(P, Q);
+        assert!(feeling_of(&ask, P) && !feeling_of(&ask, Q));
+        assert_eq!(done_to(&ask), Some(Q));
+        assert!(!is_feeling(&ask) && !is_deed(&ask));
+        assert_eq!(loudness(&ask), -1);
+        assert!(ask.exact());
 
-    /// Frames of every shape the game meets, with the vague references.
-    fn set() -> Vec<Frame> {
-        let mut out = Vec::new();
-        let verbs = [Verb::Kill, Verb::Hunt, Verb::Attack, Verb::Ruin, Verb::Steal, Verb::Give, Verb::Feel, Verb::Owe, Verb::Lie, Verb::Insult, Verb::Rescue, Verb::Need];
-        let refs = [Ref::Unknown, Ref::SomeBeast, Ref::Someone, Ref::Town, Ref::Person(P), Ref::Person(Q), Ref::Beast(beast::BOAR)];
-        let times = [When::Unknown, When::Day(4), When::Day(9)];
-        let places = [Where::Unknown, Where::At(PL), Where::Near(PL)];
-        let modes = [Mode::Fact, Mode::Wants(Ref::Person(P)), Mode::Wants(Ref::Person(Q)), Mode::Not, Mode::AsksIf, Mode::Asks(Role::Thing)];
-        let things = [Thing::None, Thing::Help, Thing::Fields, Thing::Feeling(Feeling::Liking.code()), Thing::Coins(5)];
-        for &verb in &verbs {
-            for &agent in &refs {
-                for &patient in &refs {
-                    for (i, &time) in times.iter().enumerate() {
-                        let thing = things[(i + verb as usize) % things.len()];
-                        let mode = modes[(i + agent_index(agent) + verb as usize) % modes.len()];
-                        let f = Frame { agent, patient, time, place: places[i], mode, thing, ..Frame::new(verb) };
-                        let blank = Frame::new(verb);
-                        let fits = (verb.takes(Role::Agent) || agent == blank.agent)
-                            && (verb.takes(Role::Patient) || patient == blank.patient)
-                            && (verb.takes(Role::Place) || f.place == blank.place)
-                            && (verb.takes(Role::Time) || time == blank.time)
-                            && (verb.takes(Role::Thing) || thing == blank.thing);
-                        if fits {
-                            out.push(f);
-                        }
-                    }
-                }
-            }
-        }
-        out
-    }
-
-    fn agent_index(r: Ref) -> usize {
-        match r {
-            Ref::Person(p) => p.0 as usize,
-            _ => 1,
+        assert_eq!(loudness(&claims::insulted(P, Q, PL, 1)), 1);
+        assert_eq!(loudness(&claims::rescued(P, Q, PL, 1)), 1);
+        assert!(is_deed(&claims::insulted(P, Q, PL, 1)) && is_deed(&claims::rescued(P, Q, PL, 1)));
+        for kind in 0..4 {
+            let incident = claims::incident_seen(kind, PL, 4);
+            assert!(!is_deed(&incident), "an incident names no one it was done to (kind {kind})");
         }
     }
 
     #[test]
-    fn each_reader_equals_the_frames_method_or_the_old_function() {
-        let fs = set();
-        assert!(fs.len() > 200, "{}", fs.len());
-        for f in &fs {
-            let c = claim_of(f);
-            assert_eq!(persons_of(&c), old_persons_of(f), "{f:?}");
-            assert_eq!(loudness(&c), old_loudness(f));
-            assert_eq!(doer(&c), f.doer());
-            assert_eq!(done_to(&c), f.done_to());
-            assert_eq!(subject(&c), f.subject());
-            assert_eq!(is_feeling(&c), f.is_feeling());
-            assert_eq!(is_deed(&c), f.is_deed());
-            assert_eq!(owes(&c), f.verb == Verb::Owe);
-            assert_eq!(is_lie(&c), f.verb == Verb::Lie);
-            assert_eq!(wants(&c), matches!(f.mode, Mode::Wants(_)));
-            assert_eq!(hunted(&c), old_hunted(f));
-            for who in [P, Q] {
-                assert_eq!(feeling_of(&c, who), f.verb == Verb::Feel && f.doer() == Some(who));
-            }
-        }
+    fn a_wish_names_its_wisher_and_a_debt_and_a_lie_are_what_they_are() {
+        // Someone wants a boar killed, wished by Q.
+        let wish = c(&format!("{FACT} n0 Op Wants n1 n2 | n1 En P7 | n2 Ev Kill agent:n3 patient:n4 | n3 En D Person | n4 En D Boar"));
+        assert!(wants(&wish) && !is_deed(&wish));
+        assert_eq!(persons_of(&wish), [Q]);
+        assert_eq!((hunted(&wish), loudness(&wish)), (Some(world::beast::BOAR), 1));
+        let fact = c(&format!("{FACT} n0 Ev Kill agent:n1 patient:n2 | n1 En D Person | n2 En D Boar"));
+        assert!(!wants(&fact) && same_wish(&wish, &wish) && !same_wish(&wish, &fact));
+
+        let debt = c(&format!("{FACT} n0 Ev Owe agent:n1 recipient:n2 theme:n3 | n1 En P3 | n2 En P7 | n3 Nu 5c"));
+        assert!(owes(&debt) && !is_lie(&debt) && !is_feeling(&debt));
+        assert_eq!((persons_of(&debt), loudness(&debt)), (vec![P, Q], -1));
+        let lie = c(&format!("{FACT} n0 Ev Lie agent:n1 recipient:n2 topic:n3 | n1 En P3 | n2 En P7 | n3 Nx 0+0"));
+        assert!(is_lie(&lie) && !owes(&lie) && is_deed(&lie));
+        assert_eq!((doer(&lie), done_to(&lie), loudness(&lie)), (Some(P), Some(Q), -1));
     }
 
+    /// A kill is belied by the same beast seen ruining the fields on the day or after.
     #[test]
-    fn belies_equals_the_frames_over_the_set() {
-        let fs = set();
-        for s in fs.iter().step_by(3) {
-            for c in fs.iter().step_by(5) {
-                let (a, b) = (claim_of(s), claim_of(c));
-                assert_eq!(belies(&a, &b), s.belies(c));
-            }
-        }
-        // And one belied kill by hand: the boar seen ruining the fields on the claimed day.
-        let kill = Frame::new(Verb::Kill).agent(Ref::Person(P)).patient(Ref::Beast(beast::BOAR)).on(When::Day(5));
-        let ruin = Frame::new(Verb::Ruin).agent(Ref::Beast(beast::BOAR)).thing(Thing::Fields).on(When::Day(6));
-        assert!(belies(&claim_of(&ruin), &claim_of(&kill)) && ruin.belies(&kill));
-        assert!(!belies(&claim_of(&kill), &claim_of(&ruin)));
+    fn belies_a_claimed_kill_by_a_ruin_of_the_same_beast_on_or_after_that_day() {
+        let kill = |beast: &str, day: u32| c(&format!("{FACT} n0 Ev Kill agent:n1 patient:n2 time:n3 | n1 En P3 | n2 En D {beast} | n3 Nu {day}"));
+        let ruin = |beast: &str, day: u32| c(&format!("{FACT} n0 Ev Ruin agent:n1 theme:n2 time:n3 | n1 En D {beast} | n2 En D Field | n3 Nu {day}"));
+        assert!(belies(&ruin("Boar", 6), &kill("Boar", 5)));
+        assert!(belies(&ruin("Boar", 5), &kill("Boar", 5)));
+        assert!(!belies(&ruin("Boar", 4), &kill("Boar", 5)), "before the claimed day");
+        assert!(!belies(&ruin("Wolf", 6), &kill("Boar", 5)), "another beast");
+        assert!(!belies(&kill("Boar", 5), &ruin("Boar", 6)), "the wrong way round");
+        assert!(ruined_by_a_beast(&ruin("Boar", 6)) && !ruined_by_a_beast(&kill("Boar", 6)));
+        let blurred_day = c(&format!("{FACT} n0 Ev Ruin agent:n1 theme:n2 | n1 En D Boar | n2 En D Field"));
+        assert!(!belies(&blurred_day, &kill("Boar", 5)), "no day, no proof");
+        // The town's incident of a ruin is a ruin by a boar.
+        assert!(ruined_by_a_beast(&claims::incident_seen(3, PL, 4)) && !ruined_by_a_beast(&claims::incident_seen(2, PL, 4)));
+        assert!(belies(&claims::incident_seen(3, PL, 6), &claims::boar_kill(P, PL, 5)));
     }
 
-    /// The three tests of "a feeling of the person addressed" in `converse` and `jot`:
-    /// `c.verb == Verb::Feel && c.doer() == Some(target)`.
+    /// The concepts of the old verbs: a loud one, a quiet one and a plain one, by their text.
     #[test]
-    fn feeling_of_the_person_addressed_is_exact_for_asks_and_facts() {
-        let ask = claim_of(&asks_feeling(P, Q));
-        let fact = claim_of(&feels(P, Feeling::Trust, Q));
-        for c in [&ask, &fact] {
-            assert!(feeling_of(c, P) && !feeling_of(c, Q));
-            assert_eq!(done_to(c), Some(Q));
-        }
-        assert!(!is_feeling(&ask) && is_feeling(&fact));
-        // `asks_about` is exact: the question survives the claim.
-        assert!(ask.exact() && fact.exact());
-        assert_eq!(ask.view().mode, Mode::Asks(Role::Thing));
-    }
-
-    /// `same_wish` is `town::same_wish` over the set, and the set has wishes that are the same
-    /// and wishes that are not, and a fact that is not a wish.
-    #[test]
-    fn same_wish_equals_the_towns_over_the_set() {
-        let fs = set();
-        let (mut same, mut other) = (0, 0);
-        for s in fs.iter().step_by(3) {
-            for c in fs.iter().step_by(5) {
-                let got = same_wish(&claim_of(s), &claim_of(c));
-                assert_eq!(got, town::same_wish(s, c), "{s:?} / {c:?}");
-                if got { same += 1 } else { other += 1 }
-            }
-        }
-        assert!(same > 0 && other > 0, "{same} {other}");
-        let wish = Frame::new(Verb::Kill).agent(Ref::Person(P)).patient(Ref::Beast(beast::BOAR)).mode(Mode::Wants(Ref::Person(Q)));
-        let fact = Frame::new(Verb::Kill).agent(Ref::Person(P)).patient(Ref::Beast(beast::BOAR));
-        assert!(same_wish(&claim_of(&wish), &claim_of(&wish)) && !same_wish(&claim_of(&wish), &claim_of(&fact)));
+    fn loudness_of_each_event_the_game_reads() {
+        let of = |text: &str| loudness(&c(&format!("{FACT} {text}")));
+        assert_eq!(of("n0 Ev Attack agent:n1 patient:n2 | n1 En P3 | n2 En P7"), 1);
+        assert_eq!(of("n0 Ev Flee agent:n1 source:n2 | n1 En P3 | n2 En D Boar"), 1);
+        assert_eq!(of("n0 Ev Trespass agent:n1 | n1 En P3"), -1);
+        assert_eq!(of("n0 Ev Offer agent:n1 recipient:n2 theme:n3 | n1 En P3 | n2 En P7 | n3 En D Help"), 0);
+        assert_eq!(of("n0 Ev Need agent:n1 theme:n2 | n1 En P3 | n2 En D Help"), 0);
     }
 }

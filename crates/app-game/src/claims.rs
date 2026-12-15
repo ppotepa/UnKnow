@@ -1,23 +1,50 @@
 //! The claims `app-game` builds: one builder for each deed and question the game makes itself,
-//! and the helpers that turn a claim into what `world` still takes (docs/lingua.md 13.5, step
-//! 3G1a). Each builder gives the claim of the frame the old expression gave, so its view equals
-//! that frame; nothing here builds a message by hand. The later steps of 3G1 move the callers
-//! onto it. `town`'s own builders are crate-private, so the one wrapper that `town` exports
-//! (`attack_claim`) is called where it is needed and the rest are built here from `world::social`.
+//! and the two helpers that turn a claim into what `world` still takes and back (docs/lingua.md
+//! 13.5 and 13.9, step 4L1f). Each builder is a message in the text form of lingua.md 7.4, filled
+//! with the people, places and days it is given; its text is pinned in the tests below, where it
+//! equals what the frame's builders gave before the frame went. Nothing here names a frame.
+//!
+//! Both `app-game` and `app-headless` include this file (the chronicle's two shared files build
+//! incidents and read claims), so it names nothing of either crate.
 
-// The builders have no caller until the later steps of 3G1 move onto them.
+// A builder has no caller in some of the programs that include this file.
 #![allow(dead_code)]
 
 use kernel::{GameTime, PersonId, PlaceId, Unit};
 use know::claim::Claim;
 use know::Held;
+use lingua::mcl::Message;
 use overmind::{claim_from, claim_of};
-use world::social::{asks_feeling_message, deed_message, feels_message, incident_message};
-use world::{beast, Deed, Evidence, Feeling, Pos, Ref, Thing, Verb};
+use world::{Deed, Evidence, Feeling, Pos};
+
+/// The items, by the code a claim carries: the order of `lingua::mcl::frame_conv`'s table, which
+/// is not the order of `world::items::Item` (a gift of bread is worded as a tonic: the old
+/// frames' mistake, kept so that every hash stays; docs/lingua.md 13.9, 4L1f).
+const ITEMS: [&str; 10] = ["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"];
+/// The feelings, by the code a claim carries.
+const FEELINGS: [&str; 16] = [
+    "Joy", "Relief", "Hope", "Gratitude", "Pride", "Fear", "Anxiety", "Suspicion", "Surprise", "Sadness",
+    "Frustration", "Anger", "Shame", "Guilt", "Interest", "Boredom",
+];
+
+/// The codes of the incidents the sim reports (those of `world::social::incident`).
+const FRIGHT: u8 = 0;
+const QUARREL: u8 = 1;
+const THEFT: u8 = 2;
+
+/// The claim of an event: the header of an asserted sure message over `nodes`.
+fn asserted(nodes: &str) -> Claim {
+    said("Assert", nodes)
+}
+
+fn said(act: &str, nodes: &str) -> Claim {
+    let text = format!("mcl1 {act} sp:speaker ad:addressee c:Sure s:None | {nodes}");
+    claim_from(&Message::parse(&text).expect("a builder's text is in the grammar"))
+}
 
 /// Board: the player's claim of a boar hunt, at a place on a day (`Game::hunt_claim`).
 pub(crate) fn boar_kill(player: PersonId, place: PlaceId, day: u32) -> Claim {
-    claim_from(&deed_message(Verb::Kill, player, Ref::Beast(beast::BOAR), Thing::None, place, day))
+    asserted(&format!("n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P{} | n2 En D Boar | n3 En L{} | n4 Nu {day}", player.0, place.0))
 }
 
 /// Wild: a giver gives meat to a person, or to the town when `to` is `None`.
@@ -27,36 +54,49 @@ pub(crate) fn meat_given(giver: PersonId, to: Option<PersonId>, place: PlaceId, 
 
 /// Wild: a giver gives an item to a person, or to the town when `to` is `None`.
 pub(crate) fn item_given(giver: PersonId, to: Option<PersonId>, place: PlaceId, day: u32, item: world::items::Item) -> Claim {
-    let to = to.map_or(Ref::Town, Ref::Person);
-    claim_from(&deed_message(Verb::Give, giver, to, Thing::Item(item as u8), place, day))
+    let to = to.map_or("D Town".to_string(), |p| format!("P{}", p.0));
+    let item = ITEMS.get(item as usize).copied().unwrap_or("Thing");
+    asserted(&format!(
+        "n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P{} | n2 En D {item} | n3 En {to} | n4 En L{} | n5 Nu {day}",
+        giver.0, place.0
+    ))
 }
 
 /// Room: a person insults the owner of a place by going in uninvited.
 pub(crate) fn insulted(who: PersonId, owner: PersonId, place: PlaceId, day: u32) -> Claim {
-    claim_from(&deed_message(Verb::Insult, who, Ref::Person(owner), Thing::None, place, day))
+    asserted(&format!("n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P{} | n2 En P{} | n3 En L{} | n4 Nu {day}", who.0, owner.0, place.0))
 }
 
 /// Room: a host rescues a person at the tavern.
 pub(crate) fn rescued(host: PersonId, who: PersonId, place: PlaceId, day: u32) -> Claim {
-    claim_from(&deed_message(Verb::Rescue, host, Ref::Person(who), Thing::None, place, day))
+    asserted(&format!("n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P{} | n2 En P{} | n3 En L{} | n4 Nu {day}", host.0, who.0, place.0))
 }
 
 /// Converse: the question "how does `of` feel about `whom`?".
 pub(crate) fn asks_about(of: PersonId, whom: PersonId) -> Claim {
-    claim_from(&asks_feeling_message(of, whom))
+    said("AskWh", &format!("n0 Ev Feel agent:n1 patient:n2 quality:n3 | n1 En P{} | n2 En P{} | n3 En asked", of.0, whom.0))
 }
 
 /// Game: one person's feeling toward another, as the player sees a talk between them.
 pub(crate) fn felt(who: PersonId, feeling: Feeling, toward: PersonId) -> Claim {
-    claim_from(&feels_message(who, feeling, toward))
+    let word = FEELINGS.get(feeling.code() as usize).copied().unwrap_or("Joy");
+    asserted(&format!("n0 Ev Feel agent:n1 patient:n2 quality:n3 | n1 En P{} | n2 En P{} | n3 En D {word}", who.0, toward.0))
 }
 
-/// Game: the incident the player sees, of a kind code, at a place, on a day.
+/// Game and the chronicle: the incident the player sees, of a kind code, at a place, on a day.
 pub(crate) fn incident_seen(code: u8, place: PlaceId, day: u32) -> Claim {
-    claim_from(&incident_message(code, place, day))
+    let (event, nodes) = match code {
+        FRIGHT => ("Frighten agent:n1 patient:n2", "n1 En unknown | n2 En D Person"),
+        QUARREL => ("Quarrel agent:n1 patient:n2", "n1 En D Person | n2 En D Person"),
+        THEFT => ("Steal agent:n1 theme:n2 source:n3", "n1 En D Person | n2 En unknown | n3 En unknown"),
+        _ => ("Ruin agent:n1 theme:n2", "n1 En D Boar | n2 En D Field"),
+    };
+    // The place and the day ride after the roles of the kind, in the next two nodes.
+    let k = nodes.matches(" | ").count() + 2;
+    asserted(&format!("n0 Ev {event} place:n{} time:n{} | {nodes} | n{} En L{} | n{} Nu {day}", k, k + 1, k, place.0, k + 1))
 }
 
-/// Game: a beast attacked a person at a tile, on a day (`town` exports the frame, not the claim).
+/// Game: a beast attacked a person at a tile, on a day (`town` builds it from the world).
 pub(crate) fn attacked(sim: &sim::Sim, beast: u8, who: PersonId, at: Pos, day: u32) -> Claim {
     town::attack_claim(sim, beast, who, at, day)
 }
@@ -66,12 +106,12 @@ pub(crate) fn learned(c: &Claim, percent: u8, evidence: Evidence, hops: u8, now:
     Held { claim: c.clone(), confidence: Unit::from_percent(percent), evidence, teller: None, via: None, hops, acquired: now, worn: 0 }
 }
 
-/// The deed of a claim, done at a tile: `world`'s `Deed` takes a frame.
+/// The deed of a claim, done at a tile: `world`'s `Deed` still holds the view (4L1g).
 pub(crate) fn deed_of(c: &Claim, at: Pos) -> Deed {
     Deed { frame: *c.view(), at }
 }
 
-/// The claim of a deed's true frame.
+/// The claim of a deed's true event.
 pub(crate) fn of_deed(d: &Deed) -> Claim {
     claim_of(&d.claim())
 }
@@ -79,49 +119,74 @@ pub(crate) fn of_deed(d: &Deed) -> Claim {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use world::social;
-    use world::{Frame, Mode, When, Where};
 
     const P: PersonId = PersonId(3);
     const Q: PersonId = PersonId(7);
     const PL: PlaceId = PlaceId(5);
 
-    fn same(c: Claim, f: Frame) {
-        assert_eq!(*c.view(), f);
-        assert!(c.exact(), "{f:?}");
-    }
-
+    /// What each builder gave before the frame went: the spelling of the message of
+    /// `world::social`'s twin of the old frame, recorded at 4L1f.
     #[test]
-    fn each_builder_equals_the_frame_it_twins() {
-        for day in [0, 4, 31] {
-            same(boar_kill(P, PL, day), social::deed(Verb::Kill, P, Ref::Beast(beast::BOAR), Thing::None, PL, day));
-            same(meat_given(P, Some(Q), PL, day), social::deed(Verb::Give, P, Ref::Person(Q), Thing::Item(world::items::Item::Meat as u8), PL, day));
-            same(meat_given(P, None, PL, day), social::deed(Verb::Give, P, Ref::Town, Thing::Item(world::items::Item::Meat as u8), PL, day));
-            same(insulted(P, Q, PL, day), social::deed(Verb::Insult, P, Ref::Person(Q), Thing::None, PL, day));
-            same(rescued(P, Q, PL, day), social::deed(Verb::Rescue, P, Ref::Person(Q), Thing::None, PL, day));
+    fn each_builder_is_the_message_the_frames_twin_gave() {
+        let spells = [
+            (boar_kill(P, PL, 3), "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P3 | n2 En D Boar | n3 En L5 | n4 Nu 3"),
+            (meat_given(P, Some(Q), PL, 4), "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P3 | n2 En D Meat | n3 En P7 | n4 En L5 | n5 Nu 4"),
+            (meat_given(P, None, PL, 4), "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P3 | n2 En D Meat | n3 En D Town | n4 En L5 | n5 Nu 4"),
+            (item_given(P, None, PL, 4, world::items::Item::Bread), "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P3 | n2 En D Tonic | n3 En D Town | n4 En L5 | n5 Nu 4"),
+            (insulted(P, Q, PL, 1), "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P3 | n2 En P7 | n3 En L5 | n4 Nu 1"),
+            (rescued(P, Q, PL, 1), "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P3 | n2 En P7 | n3 En L5 | n4 Nu 1"),
+            (asks_about(P, Q), "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 patient:n2 quality:n3 | n1 En P3 | n2 En P7 | n3 En asked"),
+            (felt(P, Feeling::Contempt, Q), "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 patient:n2 quality:n3 | n1 En P3 | n2 En P7 | n3 En D Hope"),
+            (incident_seen(FRIGHT, PL, 4), "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Frighten agent:n1 patient:n2 place:n3 time:n4 | n1 En unknown | n2 En D Person | n3 En L5 | n4 Nu 4"),
+            (incident_seen(QUARREL, PL, 4), "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 place:n3 time:n4 | n1 En D Person | n2 En D Person | n3 En L5 | n4 Nu 4"),
+            (incident_seen(THEFT, PL, 4), "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En D Person | n2 En unknown | n3 En unknown | n4 En L5 | n5 Nu 4"),
+            (incident_seen(3, PL, 4), "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ruin agent:n1 theme:n2 place:n3 time:n4 | n1 En D Boar | n2 En D Field | n3 En L5 | n4 Nu 4"),
+        ];
+        for (claim, text) in spells {
+            assert_eq!(claim.message().spell(), text);
+            assert!(claim.exact(), "{text}");
         }
-        same(asks_about(P, Q), social::asks_feeling(P, Q));
-        same(felt(P, Feeling::Contempt, Q), social::feels(P, Feeling::Contempt, Q));
-        same(incident_seen(social::incident::THEFT, PL, 4), social::incident(social::incident::THEFT, PL, 4));
     }
 
-    /// The builders also equal the frame written out field by field, not through `deed`.
+    /// The builders still equal the frame's twins of `world::social`, which 4L1g removes.
     #[test]
-    fn the_builders_equal_the_frames_written_out() {
-        same(boar_kill(P, PL, 3), Frame::new(Verb::Kill).agent(Ref::Person(P)).patient(Ref::Beast(beast::BOAR)).at(Where::At(PL)).on(When::Day(3)));
-        same(asks_about(P, Q), Frame::new(Verb::Feel).agent(Ref::Person(P)).patient(Ref::Person(Q)).mode(Mode::Asks(world::Role::Thing)));
+    fn the_builders_equal_the_messages_of_the_worlds_twins() {
+        use world::social::{self, incident};
+        use world::{beast, Ref, Thing, Verb};
+        let c = |m: Message| claim_from(&m);
+        for day in [0, 4, 31] {
+            let meat = Thing::Item(world::items::Item::Meat as u8);
+            assert_eq!(boar_kill(P, PL, day), c(social::deed_message(Verb::Kill, P, Ref::Beast(beast::BOAR), Thing::None, PL, day)));
+            assert_eq!(meat_given(P, Some(Q), PL, day), c(social::deed_message(Verb::Give, P, Ref::Person(Q), meat, PL, day)));
+            assert_eq!(meat_given(P, None, PL, day), c(social::deed_message(Verb::Give, P, Ref::Town, meat, PL, day)));
+            assert_eq!(insulted(P, Q, PL, day), c(social::deed_message(Verb::Insult, P, Ref::Person(Q), Thing::None, PL, day)));
+            assert_eq!(rescued(P, Q, PL, day), c(social::deed_message(Verb::Rescue, P, Ref::Person(Q), Thing::None, PL, day)));
+            for what in 0..incident::COUNT {
+                assert_eq!(incident_seen(what, PL, day), c(social::incident_message(what, PL, day)), "incident {what}");
+            }
+        }
+        for item in world::items::Item::ALL {
+            assert_eq!(
+                item_given(P, Some(Q), PL, 2, item),
+                c(social::deed_message(Verb::Give, P, Ref::Person(Q), Thing::Item(item as u8), PL, 2)),
+                "{item:?}"
+            );
+        }
+        for feeling in Feeling::ALL {
+            assert_eq!(felt(P, feeling, Q), c(social::feels_message(P, feeling, Q)));
+        }
+        assert_eq!(asks_about(P, Q), c(social::asks_feeling_message(P, Q)));
+        assert_eq!((FRIGHT, QUARREL, THEFT), (incident::FRIGHT, incident::QUARREL, incident::THEFT));
     }
 
     #[test]
-    fn learned_equals_the_old_literal_field_by_field() {
+    fn learned_holds_the_claim_with_no_teller_and_nothing_worn() {
         let c = boar_kill(P, PL, 2);
         let now = GameTime(1234);
         for (percent, evidence, hops) in [(70, Evidence::Told, 1), (60, Evidence::Hearsay, 1), (90, Evidence::Witnessed, 0)] {
-            let old = know::fx::Belief { claim: *c.view(), confidence: Unit::from_percent(percent), evidence, teller: None, via: None, hops, acquired: now, worn: 0 };
             let h = learned(&c, percent, evidence, hops, now);
             assert_eq!(h.claim, c);
-            assert_eq!(know::fx::Belief::from(&h), old);
-            assert_eq!(Held::from(&old), h);
+            assert_eq!((h.confidence, h.evidence, h.teller, h.via, h.hops, h.acquired, h.worn), (Unit::from_percent(percent), evidence, None, None, hops, now, 0));
         }
     }
 
@@ -129,10 +194,8 @@ mod tests {
     fn deed_of_then_of_deed_is_the_identity() {
         for c in [boar_kill(P, PL, 2), meat_given(P, None, PL, 9), insulted(P, Q, PL, 1), rescued(Q, P, PL, 6)] {
             let d = deed_of(&c, Pos::new(4, 9));
-            assert_eq!(d.frame, *c.view());
             assert_eq!(d.at, Pos::new(4, 9));
             assert_eq!(of_deed(&d), c);
-            assert_eq!(of_deed(&d).view(), &d.claim());
         }
     }
 
@@ -293,21 +356,22 @@ mod tests {
         found
     }
 
-    /// 13.5, step 3G1k: outside `reads.rs`, `claims.rs`, the two files `app-headless` shares and
-    /// the test modules, no file of `src` names the frame's types or `world::social`.
+    /// 13.9, step 4L1f: no file of `app-game` and of `app-headless` names the frame's types or
+    /// `world::social` in the code that ships (the test modules may, until the types go: 4L1h).
+    /// Both crates include this file, so the test reads the two folders from either. The files of
+    /// other crates (`town`, `overmind`, `world`, `know`, `lingua`...) are the steps 4L1e, 4L1g and
+    /// 4L1h's, and are not read here.
     #[test]
-    fn only_the_four_files_name_the_frame() {
-        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    fn no_file_of_app_game_or_app_headless_names_the_frame() {
+        let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let mut files = Vec::new();
-        rs_files(&src, &mut files);
+        for name in ["app-game", "app-headless"] {
+            rs_files(&crates.join(name).join("src"), &mut files);
+        }
         let tests = test_files(&files);
         let mut named = Vec::new();
         let mut scanned = 0;
         for f in &files {
-            let name = f.file_name().and_then(|n| n.to_str()).unwrap_or("");
-            if ["reads.rs", "claims.rs", "journal.rs", "scribe.rs"].contains(&name) && f.parent() == Some(src.as_path()) {
-                continue;
-            }
             if tests.contains(f) {
                 continue;
             }
@@ -322,11 +386,11 @@ mod tests {
                     if (pixel && w == "Frame") || (minds_mode && w == "Mode") {
                         continue;
                     }
-                    named.push(format!("{}:{n}: {w}: {line}", f.strip_prefix(&src).unwrap_or(f).display()));
+                    named.push(format!("{}:{n}: {w}: {line}", f.strip_prefix(&crates).unwrap_or(f).display()));
                 }
             }
         }
-        assert!(scanned > 30, "the scan reached {scanned} files");
-        assert!(named.is_empty(), "the frame is named outside its four files:\n{}", named.join("\n"));
+        assert!(scanned > 40, "the scan reached {scanned} files");
+        assert!(named.is_empty(), "the frame is named in shipped code:\n{}", named.join("\n"));
     }
 }

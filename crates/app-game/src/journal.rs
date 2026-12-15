@@ -174,7 +174,7 @@ impl Journal {
         if let Happening::Incident { kind, at } = t.what {
             let place = town::nearest_place(sim.world(), at, None);
             let code = town::incident_code(sim, kind, place);
-            self.incidents.push((overmind::claim_from(&world::social::incident_message(code, place, t.at.day() as u32)), id));
+            self.incidents.push((crate::claims::incident_seen(code, place, t.at.day() as u32), id));
         }
         Some(id)
     }
@@ -438,164 +438,25 @@ mod tests {
         assert!(chronicle::Log::read(&text).unwrap().check_complete().is_empty());
     }
 
-    // ---- 3G1b: the twins on claims against the old frame code, kept here as the oracle ----
+    // ---- the writer on claims, over 400 calls, pinned ----
+    //
+    // Until 4L1f this test drove the old code on frames and the code on claims side by side and
+    // required equal lines, causes and queries over the same 400 calls. They were equal (the
+    // last run of the old oracle, with `claim_cause_claim` reading through `reads`), and the
+    // lines of the claim code are pinned here as a digest, so that the old code could go.
 
-    use crate::scribe::{heard_word, LogNames};
+    use crate::claims;
+    use crate::scribe::LogNames;
     use know::Told;
-    use overmind::{claim_of, spell_frame};
     use town::{Act, Cause, Report, Section, What};
-    use world::social::{self, incident};
-    use world::{About, Evidence, Feeling, Frame, Ref, Thing, Verb, When, Where};
+    use world::{Evidence, Feeling};
 
-    fn old_source(j: &Journal, who: PersonId, f: &Frame) -> Option<EventId> {
-        j.source_claim(who, &claim_of(f))
-    }
-
-    fn old_set_source(j: &mut Journal, who: PersonId, f: &Frame, id: Option<EventId>) {
-        if id.is_some() {
-            j.set_source_claim(who, &claim_of(f), id);
-        }
-    }
-
-    fn old_said(j: &Journal, f: &Frame) -> String {
-        spell_frame(f, &LogNames { journal: j })
-    }
-
-    fn old_learnt(j: &mut Journal, who: PersonId, claim: &Frame, whole: Option<Frame>, how: &str, place: Option<PlaceId>, causes: &[Option<EventId>]) -> Option<EventId> {
-        let text = format!("{} {} {how}", j.name(who), old_said(j, claim));
-        let id = j.push(Kind::Learnt, place, &text, causes);
-        old_set_source(j, who, claim, id);
-        if let Some(w) = whole.filter(|w| w != claim) {
-            old_set_source(j, who, &w, id);
-        }
-        id
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn old_tell(j: &mut Journal, teller: PersonId, listener: PersonId, claim: &Frame, told: Told, whole: Option<Frame>, place: Option<PlaceId>, causes: [Option<EventId>; 2]) -> Option<EventId> {
-        let said = j.spoken.iter().position(|s| s.0 == teller && s.1 == listener && s.2.view() == claim).map_or(String::new(), |i| quoted(&j.spoken.remove(i).3));
-        let text = format!("{} {} tell plain {} heard:{}{said}", j.name(teller), j.name(listener), old_said(j, claim), heard_word(told.heard));
-        let source = causes[1].or_else(|| old_source(j, teller, claim));
-        let id = j.push(Kind::Move, place, &text, &[causes[0], source]);
-        match told.heard {
-            know::Heard::Refuted { liar } => {
-                old_refuted(j, listener, claim, liar, told.contradicted.map(|b| *b.claim.view()), place, id);
-            }
-            _ if told.new_belief => {
-                let how = format!("from:{}{}", j.name(teller), if told.heard == know::Heard::Doubted { " doubted" } else { "" });
-                old_learnt(j, listener, claim, whole, &how, place, &[id]);
-            }
-            _ => {}
-        }
-        id
-    }
-
-    fn old_refuted(j: &mut Journal, who: PersonId, claim: &Frame, liar: PersonId, held: Option<Frame>, place: Option<PlaceId>, cause: Option<EventId>) -> Option<EventId> {
-        let held_word = held.map_or("-".to_string(), |h| old_said(j, &h));
-        let text = format!("{} {} liar:{} held:{}", j.name(who), old_said(j, claim), j.name(liar), held_word);
-        let source = held.and_then(|h| old_source(j, who, &h));
-        j.push(Kind::Refuted, place, &text, &[cause, source])
-    }
-
-    fn old_rumour(j: &mut Journal, claim: &Frame, by: i8, before: u8, after: u8, cause: Option<EventId>) -> Option<EventId> {
-        let text = format!("RUMOUR {} {by:+} [{before}>{after}]", old_said(j, claim));
-        j.push(Kind::Op, None, &text, &[cause])
-    }
-
-    fn old_deed_event(j: &Journal, claim: &Frame) -> Option<EventId> {
-        j.deeds.iter().rev().find(|(c, _)| c.view() == claim || c.view().covers(claim)).map(|&(_, e)| e)
-    }
-
-    fn old_claim_cause(j: &Journal, c: &Frame, trouble: bool) -> Option<EventId> {
-        if let Some(e) = old_deed_event(j, c) {
-            return Some(e);
-        }
-        if let Some(&(_, e)) = j.incidents.iter().rev().find(|(i, _)| i.view() == c) {
-            return Some(e);
-        }
-        if let (Some(Feeling::Contempt), Some(who), Some(toward)) = (c.feeling(), c.doer(), c.done_to()) {
-            if let Some(&(_, e)) = j.quarrels.iter().rev().find(|(q, _)| *q == (who, toward)) {
-                return Some(e);
-            }
-        }
-        if c.verb == Verb::Ruin && matches!(c.agent, Ref::Beast(_)) && j.trouble.is_some() && trouble {
-            return j.trouble;
-        }
-        (0..=j.names.len() as u32).filter_map(|p| old_source(j, PersonId(p), c)).min().or(j.snap)
-    }
-
-    fn old_resolve(j: &Journal, c: Cause, trouble: bool) -> Option<EventId> {
-        match c {
-            Cause::None => None,
-            Cause::Event(id) => Some(id),
-            Cause::Mark(m) => j.marks.binary_search_by_key(&m, |e| e.0).ok().map(|i| j.marks[i].1),
-            Cause::Source(who, f) => old_source(j, who, &f),
-            Cause::Claim(f) => old_claim_cause(j, &f, trouble),
-            Cause::Snap => j.snap,
-            Cause::Trouble => j.trouble.or(j.snap),
-            Cause::Board(id) => j.entry_event(id),
-            Cause::Talk(who) => j.talked(who),
-        }
-    }
-
-    /// The old `write_report` for the kinds of report that carry a frame, and the ones beside them
-    /// that the new one reads no claim for (they are written by the same code, copied).
-    fn old_write_reports(j: &mut Journal, list: &[Report], trouble: bool) {
-        for r in list {
-            let causes = [old_resolve(j, r.because[0], trouble), old_resolve(j, r.because[1], trouble)];
-            let n = |j: &Journal, p: PersonId| j.name(p);
-            let id = match &r.what {
-                What::Learnt { who, claim, whole, how } => old_learnt(j, *who, claim, *whole, how, r.place, &causes),
-                What::Seen { who, took, new } => {
-                    let text = format!("{} {}{}", n(j, *who), old_said(j, took), if *new { "" } else { " knew" });
-                    let id = j.push(Kind::Seen, r.place, &text, &causes);
-                    if *new {
-                        old_set_source(j, *who, took, id);
-                    }
-                    id
-                }
-                What::Paper { from, to, claim, told } => old_tell(j, *from, *to, claim, told.clone(), None, r.place, causes),
-                What::Told { from, to, claim, told, whole } => old_tell(j, *from, *to, claim, told.clone(), *whole, r.place, causes),
-                What::Rumour { claim, by, before, after } => old_rumour(j, claim, *by, *before, *after, causes[0]),
-                What::Faded { who, was, now } => {
-                    let now_word = now.map_or("-".to_string(), |f| old_said(j, &f));
-                    let text = format!("{} {now_word} was:{}", n(j, *who), old_said(j, was));
-                    let id = j.push(Kind::Faded, None, &text, &causes);
-                    if let Some(f) = now {
-                        old_set_source(j, *who, f, id);
-                    }
-                    id
-                }
-                What::Entry { id, section, claim, author, backers, reward, text } => {
-                    let about = claim.map_or("-".to_string(), |c| old_said(j, &c));
-                    let by = author.map_or(String::new(), |a| format!(" by:{}", n(j, a)));
-                    let with = if backers.is_empty() { String::new() } else { format!(" with:{}", backers.iter().map(|&b| n(j, b)).collect::<Vec<_>>().join(",")) };
-                    let pay = if *reward > 0 { format!(" reward:{reward}") } else { String::new() };
-                    let line = format!("e{id} {} about:{about}{by}{with}{pay} says:{text}", section.word());
-                    let cause = if causes[0].is_none() && claim.is_none() { [j.snap, None] } else { causes };
-                    let event = j.push(Kind::Board, r.place, &line, &cause);
-                    if let Some(e) = event {
-                        j.board.push((*id, e));
-                    }
-                    event
-                }
-                What::Deed { who, claim, text } => {
-                    let id = j.push(Kind::Deed, r.place, &format!("{} {text}", n(j, *who)), &causes);
-                    if let (Some(c), Some(e)) = (claim, id) {
-                        j.deeds.push((claim_of(c), e));
-                        old_set_source(j, *who, c, id);
-                    }
-                    id
-                }
-                What::GroupTold { from, to, claim, told, .. } => old_tell(j, *from, *to, claim, told.clone(), None, r.place, causes),
-                // The reports with no frame are written by code this step did not change; they go
-                // through the new writer on both sides of the test, so they are not part of it.
-                _ => continue,
-            };
-            if let Some(id) = id {
-                j.marks.push((r.mark, id));
-            }
-        }
+    /// What a report of `town` holds of a claim today: the town's own form of it. One place to
+    /// change when `town`'s reports hold claims (4L1e).
+    macro_rules! town_form {
+        ($c:expr) => {
+            *$c.view()
+        };
     }
 
     struct Lcg(u64);
@@ -606,37 +467,59 @@ mod tests {
         }
     }
 
+    /// A claim of the shape of the deed builders, with the place and the day left out as asked.
+    fn deed(concept: &str, recipient_role: &str, theme: bool, who: u32, to: &str, place: Option<u32>, day: Option<u32>) -> Claim {
+        let mut nodes = format!("n0 Ev {concept} agent:n1 {recipient_role}:n2");
+        let mut rest = format!(" | n1 En P{who} | n2 En {to}");
+        let mut next = 3;
+        if theme {
+            nodes += &format!(" theme:n{next}");
+            rest += &format!(" | n{next} En unknown");
+            next += 1;
+        }
+        if let Some(p) = place {
+            nodes += &format!(" place:n{next}");
+            rest += &format!(" | n{next} En L{p}");
+            next += 1;
+        }
+        if let Some(d) = day {
+            nodes += &format!(" time:n{next}");
+            rest += &format!(" | n{next} Nu {d}");
+        }
+        let text = format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | {nodes}{rest}");
+        overmind::claim_from(&lingua::mcl::Message::parse(&text).expect("the pool's text parses"))
+    }
+
     /// Deeds, blurred deeds, feelings, incidents, the ruin of a beast and the question of a feeling.
-    fn pool() -> Vec<Frame> {
+    fn pool() -> Vec<Claim> {
         let mut out = Vec::new();
-        let verbs = [Verb::Kill, Verb::Give, Verb::Steal, Verb::Insult, Verb::Rescue];
-        for (i, &v) in verbs.iter().enumerate() {
+        let events = [("Kill", "patient", false), ("Give", "recipient", true), ("Steal", "source", true), ("Insult", "patient", false), ("Aid", "recipient", false)];
+        for (i, (concept, role, theme)) in events.into_iter().enumerate() {
             for who in 0..3u32 {
                 for day in 0..2u32 {
-                    let to = if i % 2 == 0 { Ref::Person(PersonId((who + 1) % 3)) } else { Ref::Beast(world::beast::BOAR) };
-                    let f = social::deed(v, PersonId(who), to, Thing::None, PlaceId(who % 2), day);
-                    out.push(f);
-                    out.push(Frame { place: Where::Unknown, ..f });
-                    out.push(Frame { time: When::Unknown, place: Where::Unknown, ..f });
+                    let to = if i % 2 == 0 { format!("P{}", (who + 1) % 3) } else { "D Boar".to_string() };
+                    out.push(deed(concept, role, theme, who, &to, Some(who % 2), Some(day)));
+                    out.push(deed(concept, role, theme, who, &to, None, Some(day)));
+                    out.push(deed(concept, role, theme, who, &to, None, None));
                 }
             }
         }
         for a in 0..3u32 {
             for b in 0..3u32 {
                 if a != b {
-                    out.push(social::feels(PersonId(a), Feeling::Contempt, PersonId(b)));
-                    out.push(social::feels(PersonId(a), Feeling::Liking, PersonId(b)));
-                    out.push(social::asks_feeling(PersonId(a), PersonId(b)));
+                    out.push(claims::felt(PersonId(a), Feeling::Contempt, PersonId(b)));
+                    out.push(claims::felt(PersonId(a), Feeling::Liking, PersonId(b)));
+                    out.push(claims::asks_about(PersonId(a), PersonId(b)));
                 }
             }
         }
-        for code in [incident::FRIGHT, incident::QUARREL, incident::THEFT, incident::BOAR] {
+        for code in 0..4 {
             for day in 0..2u32 {
-                out.push(social::incident(code, PlaceId(1), day));
+                out.push(claims::incident_seen(code, PlaceId(1), day));
             }
         }
         for day in 0..3u32 {
-            out.push(Frame::new(Verb::Ruin).agent(Ref::Beast(world::beast::BOAR)).thing(Thing::Fields).on(When::Day(day)));
+            out.push(claims::incident_seen(3, PlaceId(1), day));
         }
         out
     }
@@ -649,19 +532,27 @@ mod tests {
         j
     }
 
+    /// FNV-1a over the lines and the sources, to pin a long run in one number.
+    fn digest(parts: &[String]) -> u64 {
+        let mut h = 0xcbf2_9ce4_8422_2325u64;
+        for b in parts.iter().flat_map(|p| p.bytes().chain(std::iter::once(b'\n'))) {
+            h = (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        h
+    }
+
     #[test]
-    fn the_twins_on_claims_equal_the_frame_forms_over_400_calls() {
+    fn the_claim_writer_over_400_calls_is_pinned() {
         let fs = pool();
         let mut rng = Lcg(7);
-        // `old` is driven by the old code on frames, `new` by the claim code.
-        let (mut old, mut new) = (journal_of_three(), journal_of_three());
+        let mut j = journal_of_three();
         let mut mark = 0u32;
+        let mut answers: Vec<String> = Vec::new();
         for step in 0..400 {
-            let f = fs[rng.next(fs.len())];
-            let g = fs[rng.next(fs.len())];
+            let c = fs[rng.next(fs.len())].clone();
+            let g = fs[rng.next(fs.len())].clone();
             let (a, b) = (PersonId(rng.next(3) as u32), PersonId(rng.next(3) as u32));
             let trouble = rng.next(2) == 0;
-            let c = claim_of(&f);
             let told = Told {
                 heard: match rng.next(4) {
                     0 => know::Heard::New,
@@ -670,73 +561,58 @@ mod tests {
                     _ => know::Heard::Refuted { liar: a },
                 },
                 new_belief: rng.next(2) == 0,
-                contradicted: (rng.next(2) == 0).then_some(know::Held { claim: know::claim::Claim::from_frame(&g), confidence: kernel::Unit::from_percent(60), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: GameTime(5), worn: 0 }),
+                contradicted: (rng.next(2) == 0).then_some(know::Held { claim: g.clone(), confidence: kernel::Unit::from_percent(60), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: GameTime(5), worn: 0 }),
             };
-            let whole = (rng.next(2) == 0).then_some(g);
-            let wholec = whole.as_ref().map(claim_of);
+            let whole = (rng.next(2) == 0).then(|| g.clone());
             let (place, cause) = ((rng.next(2) == 0).then_some(PlaceId(1)), (rng.next(2) == 0).then_some(EventId(0)));
             match rng.next(9) {
                 0 => {
-                    let id = old.push(Kind::Op, None, "tick", &[]);
-                    new.push(Kind::Op, None, "tick", &[]);
-                    old_set_source(&mut old, a, &f, id);
-                    new.set_source_claim(a, &c, id);
+                    let id = j.push(Kind::Op, None, "tick", &[]);
+                    j.set_source_claim(a, &c, id);
                 }
                 1 => {
-                    let causes = [cause, None];
-                    old_learnt(&mut old, a, &f, whole, "saw", place, &causes);
-                    new.learnt_claim(a, &c, wholec.as_ref(), "saw", place, &causes);
+                    j.learnt_claim(a, &c, whole.as_ref(), "saw", place, &[cause, None]);
                 }
                 2 => {
                     let causes = [cause, rng.next(2).checked_sub(1).map(|_| EventId(0))];
-                    old_tell(&mut old, a, b, &f, told.clone(), whole, place, causes);
-                    new.tell_claim(a, b, &c, told, wholec.as_ref(), place, causes);
+                    j.tell_claim(a, b, &c, told, whole.as_ref(), place, causes);
                 }
                 3 => {
-                    old_refuted(&mut old, a, &f, b, whole, place, cause);
-                    new.refuted_claim(a, &c, b, wholec.as_ref(), place, cause);
+                    j.refuted_claim(a, &c, b, whole.as_ref(), place, cause);
                 }
                 4 => {
-                    old_rumour(&mut old, &f, 3, 10, 13, cause);
-                    new.rumour_claim(&c, 3, 10, 13, cause);
+                    j.rumour_claim(&c, 3, 10, 13, cause);
                 }
                 5 => {
                     // A deed, an incident, a quarrel and a trouble reported by an event.
-                    let id = old.push(Kind::Deed, None, "deed", &[]);
-                    new.push(Kind::Deed, None, "deed", &[]);
-                    let id = id.unwrap();
-                    let which = rng.next(4);
-                    for j in [&mut old, &mut new] {
-                        match which {
-                            0 => j.deeds.push((claim_of(&f), id)),
-                            1 => j.incidents.push((claim_of(&f), id)),
-                            2 => j.quarrels.push(((a, b), id)),
-                            _ => {
-                                j.trouble = Some(id);
-                                j.snap = Some(id);
-                            }
+                    let id = j.push(Kind::Deed, None, "deed", &[]).unwrap();
+                    match rng.next(4) {
+                        0 => j.deeds.push((c.clone(), id)),
+                        1 => j.incidents.push((c.clone(), id)),
+                        2 => j.quarrels.push(((a, b), id)),
+                        _ => {
+                            j.trouble = Some(id);
+                            j.snap = Some(id);
                         }
                     }
                 }
-                6 => {
-                    for j in [&mut old, &mut new] {
-                        j.spoken.push((a, b, claim_of(&f), "some words".to_string()));
-                    }
-                }
+                6 => j.spoken.push((a, b, c.clone(), "some words".to_string())),
                 7 => {
-                    // A batch of reports of every kind that carries a frame, old and new.
+                    // A batch of reports of every kind that carries a claim.
                     mark += 1;
+                    let whole_form = whole.as_ref().map(|w| town_form!(w));
+                    let (f, g_form) = (town_form!(c), town_form!(g));
                     let kinds = vec![
-                        What::Learnt { who: a, claim: f, whole, how: "from:board".into() },
-                        What::Seen { who: b, took: g, new: step % 2 == 0 },
-                        What::Told { from: a, to: b, claim: f, told: told.clone(), whole },
-                        What::Paper { from: b, to: a, claim: g, told: told.clone() },
+                        What::Learnt { who: a, claim: f, whole: whole_form, how: "from:board".into() },
+                        What::Seen { who: b, took: g_form, new: step % 2 == 0 },
+                        What::Told { from: a, to: b, claim: f, told: told.clone(), whole: whole_form },
+                        What::Paper { from: b, to: a, claim: g_form, told: told.clone() },
                         What::Rumour { claim: f, by: -2, before: 9, after: 7 },
-                        What::Faded { who: a, was: f, now: whole },
-                        What::Entry { id: mark, section: Section::News, claim: whole, author: Some(a), backers: vec![b], reward: 4, text: "word".into() },
-                        What::Deed { who: b, claim: Some(g), text: "struck".into() },
+                        What::Faded { who: a, was: f, now: whole_form },
+                        What::Entry { id: mark, section: Section::News, claim: whole_form, author: Some(a), backers: vec![b], reward: 4, text: "word".into() },
+                        What::Deed { who: b, claim: Some(g_form), text: "struck".into() },
                         What::Deed { who: b, claim: None, text: "struck".into() },
-                        What::GroupTold { id: 1, from: a, to: b, claim: g, told, private: false, primary: true },
+                        What::GroupTold { id: 1, from: a, to: b, claim: g_form, told, private: false, primary: true },
                     ];
                     let list: Vec<Report> = kinds
                         .into_iter()
@@ -745,48 +621,36 @@ mod tests {
                             mark: mark * 20 + i as u32,
                             place,
                             what,
-                            because: [if i % 3 == 0 { Cause::Claim(g) } else { Cause::Source(a, f) }, if i % 4 == 0 { Cause::Event(EventId(0)) } else { Cause::Claim(f) }],
+                            because: [if i % 3 == 0 { Cause::Claim(g_form) } else { Cause::Source(a, f) }, if i % 4 == 0 { Cause::Event(EventId(0)) } else { Cause::Claim(f) }],
                         })
                         .collect();
-                    old_write_reports(&mut old, &list, trouble);
-                    new.write_reports(&list, trouble);
-                    // The two agree on the lines, the marks and what they remember.
-                    assert_eq!(old.lines_from(0), new.lines_from(0), "step {step}");
+                    j.write_reports(&list, trouble);
                 }
                 _ => {
-                    let id = old.push(Kind::Op, None, "x", &[]);
-                    new.push(Kind::Op, None, "x", &[]);
-                    for j in [&mut old, &mut new] {
-                        j.trouble = id;
-                    }
+                    let id = j.push(Kind::Op, None, "x", &[]);
+                    j.trouble = id;
                 }
             }
-            // The queries agree after every call.
-            let (qf, qg) = (fs[rng.next(fs.len())], fs[rng.next(fs.len())]);
-            for q in [qf, qg, f, g] {
-                let qc = claim_of(&q);
-                for who in 0..4u32 {
-                    let who = PersonId(who);
-                    assert_eq!(old_source(&old, who, &q), new.source_claim(who, &qc), "step {step}");
-                }
-                assert_eq!(old.anyone_source_claim(&qc), new.anyone_source_claim(&qc));
-                assert_eq!(old_deed_event(&old, &q), new.deed_event_claim(&qc), "step {step}: {q:?}");
-                for t in [false, true] {
-                    assert_eq!(old_claim_cause(&old, &q, t), new.claim_cause_claim(&qc, t), "step {step}: {q:?}");
-                }
-                assert_eq!(old_said(&old, &q), new.said_claim(&qc));
+            // The queries, after every call, for four claims.
+            let (qf, qg) = (fs[rng.next(fs.len())].clone(), fs[rng.next(fs.len())].clone());
+            for q in [qf, qg, c, g] {
+                let sources: Vec<Option<EventId>> = (0..4u32).map(|who| j.source_claim(PersonId(who), &q)).collect();
+                answers.push(format!("{sources:?} {:?} {:?} {:?} {:?} {}", j.anyone_source_claim(&q), j.deed_event_claim(&q), j.claim_cause_claim(&q, false), j.claim_cause_claim(&q, true), j.said_claim(&q)));
             }
         }
-        // 400 calls later the two journals hold the same.
-        assert_eq!(old.lines_from(0), new.lines_from(0));
-        assert!(old.lines_from(0).len() > 400);
-        assert_eq!(old.deeds, new.deeds);
-        assert_eq!(old.incidents, new.incidents);
-        assert_eq!(old.spoken, new.spoken);
-        assert_eq!(old.marks, new.marks);
-        assert_eq!(old.board, new.board);
-        assert_eq!(old.trouble, new.trouble);
+        assert!(j.lines_from(0).len() > 400);
+        let lines = j.lines_from(0).to_vec();
+        assert_eq!(digest(&lines), PINNED_LINES, "the lines the writer wrote ({} of them)", lines.len());
+        assert_eq!(digest(&answers), PINNED_ANSWERS, "what the queries answered");
+        // The names the lines carry are the journal's.
+        let _ = LogNames { journal: &j };
     }
+
+    /// Recorded at 4L1f from this code. The same driver over a pool of frames gave the same lines
+    /// and answers from the old frame code and from the claim code (the oracle test of 3G1b, last
+    /// run at 4L1f's first step), which is what these two numbers stand on.
+    const PINNED_LINES: u64 = 17535293033432055238;
+    const PINNED_ANSWERS: u64 = 6664414915631320745;
 
     #[test]
     fn the_report_kinds_without_a_frame_are_written_the_same() {

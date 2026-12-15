@@ -15,6 +15,13 @@ mod journal;
 #[allow(dead_code)]
 #[path = "../../app-game/src/scribe.rs"]
 mod scribe;
+// What the two files above read and build: claims, as the game's own.
+#[allow(dead_code)]
+#[path = "../../app-game/src/reads.rs"]
+mod reads;
+#[allow(dead_code)]
+#[path = "../../app-game/src/claims.rs"]
+mod claims;
 #[cfg(test)]
 mod requests;
 #[cfg(test)]
