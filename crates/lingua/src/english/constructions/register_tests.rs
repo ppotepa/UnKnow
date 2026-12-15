@@ -20,7 +20,7 @@ fn parity(e: &Ent) -> Option<bool> {
 /// The English of a message in a register, with contractions.
 fn said(text: &str, reg: Register) -> String {
     let m = Message::parse(text).unwrap_or_else(|e| panic!("{text}: {e:?}"));
-    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity };
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &crate::english::constructions::nobody };
     say_in(&m, &who, ON, reg).unwrap_or_else(|g| panic!("{text}: {g:?}"))
 }
 
@@ -174,7 +174,46 @@ fn bare_formulas_contract_except_polite() {
     assert_eq!(said(farewell, Register::Polite), "Goodbye.");
     // With no contraction asked for, the warm formula keeps its full forms.
     let m = Message::parse(apologise).unwrap();
-    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity };
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &crate::english::constructions::nobody };
     let full = Style { contract: false };
     assert_eq!(say_in(&m, &who, full, Register::Warm).unwrap(), "I am so sorry.");
+}
+
+#[test]
+fn every_certainty_has_its_wording_of_a_statement() {
+    // The hedge of each level, in the plain register: the rule is the table's, not a case per line.
+    for (c, want) in [
+        ("Sure", "The bread is ready."),
+        ("Think", "I think the bread is ready."),
+        ("Guess", "I guess the bread is ready."),
+        ("Heard", "I heard that the bread is ready."),
+        ("DontKnow", "I don't know if the bread is ready."),
+    ] {
+        assert_eq!(said(&bread(c), Register::Plain), want, "{c}");
+    }
+}
+
+#[test]
+fn not_knowing_is_said_by_its_content_whatever_the_certainty_is_called() {
+    // "I don't know where the smith is." under DontKnow, and the same words under Sure: the
+    // certainty adds no hedge to a content that already denies knowing.
+    for c in ["DontKnow", "Sure"] {
+        let m = format!(
+            "mcl1 Assert sp:speaker ad:addressee c:{c} s:None | n0 Op Not n1 | n1 Op Knows n2 n3 | n2 En speaker | n3 Op AsksFor.place n2 n4 | n4 Ev Be theme:n5 place:n6 t:now a:state | n5 En D Smith given | n6 En unknown"
+        );
+        assert_eq!(said(&m, Register::Plain), "I don't know where the smith is.", "{c}");
+    }
+    let what = "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 Op Not n1 | n1 Op Knows n2 n3 | n2 En speaker | n3 Op AsksFor.theme n2 n4 | n4 Ev Look agent:n2 theme:n5 t:now a:ong | n5 En unknown";
+    assert_eq!(said(what, Register::Plain), "I don't know what I'm looking for.");
+}
+
+#[test]
+fn the_name_of_the_speaker_is_the_name_the_world_gives() {
+    let m = Message::parse("mcl1 Introduce sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Name of:n1").unwrap();
+    let tomas = |e: &Ent| (*e == Ent::Speaker).then(|| "Tomas".to_string());
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &tomas };
+    assert_eq!(say_in(&m, &who, ON, Register::Plain).unwrap(), "My name is Tomas.");
+    // a world that names no one: a gap, as before
+    let none = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &nobody };
+    assert!(say_in(&m, &none, ON, Register::Plain).is_err());
 }

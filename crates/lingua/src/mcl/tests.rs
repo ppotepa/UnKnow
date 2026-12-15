@@ -663,7 +663,7 @@ fn tired_composes_and_reads_back() {
     assert_eq!(legend::concept("Tired"), Some(Concept(251)));
     let tired = Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Tired").unwrap();
     let sex = |_: &Ent| -> Option<bool> { None };
-    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &sex };
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &sex, name: &crate::english::constructions::nobody };
     assert_eq!(say(&tired, &who, Style { contract: true }), Ok("I'm tired.".to_string()));
     let analysis = Engine.analyze("I'm tired.", &LanguageContext::everything());
     let back = analysis.readings.first().map(|r| reading_to_mcl(r).0).expect("I'm tired. has a reading");

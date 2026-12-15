@@ -354,9 +354,23 @@ fn attitude(b: &B, op: Op, args: &[NodeId], shape: &Shape, neg: bool) -> Result<
         Op::Believes => "believe",
         _ => "know",
     };
-    let (pid, pneg) = prop(b.m, *event)?;
     let report = b.m.act == Act::Report;
     let verb = reporting_verb(lemma, report, shape, neg);
+    // "I don't know where the smith is.": what is known is the answer to a question about one role.
+    if let Some(Node::Op { op: Op::AsksFor(role), args: ask }) = b.m.nodes.get(event.0 as usize) {
+        let inner = embedded_question(b, *role, ask)?;
+        return Ok(Clause {
+            kind: ClauseType::Statement,
+            verb,
+            args: vec![
+                (Function::Subject, who_arg(b, *holder, Case::Subject)?),
+                (Function::Object, Arg::Clause(Box::new(inner), Embed::Wh(*role))),
+            ],
+            adjuncts: Vec::new(),
+            joined: Vec::new(),
+        });
+    }
+    let (pid, pneg) = prop(b.m, *event)?;
     if report && is_habit(b.m, pid) {
         return Err(Gap::Unsupported("a habit reported in the past: the backshift of a habit is not written yet"));
     }
@@ -374,6 +388,24 @@ fn attitude(b: &B, op: Op, args: &[NodeId], shape: &Shape, neg: bool) -> Result<
         adjuncts: Vec::new(),
         joined: Vec::new(),
     })
+}
+
+/// The clause of a question about one role of an event ("where the smith is"): the event with that
+/// role asked, in the order of a wh-question.
+fn embedded_question(b: &B, role: Role, ask: &[NodeId]) -> Result<Clause, Gap> {
+    let [_, ev] = ask else {
+        return Err(Gap::Unsupported("a question with no event"));
+    };
+    let mut m = b.m.clone();
+    match m.nodes.get_mut(ev.0 as usize) {
+        Some(Node::Ev { roles, .. }) => match roles.iter().find(|(r, _)| *r == role).map(|(_, n)| n.0 as usize) {
+            Some(n) if matches!(m.nodes.get(n), Some(Node::En(Ent::Unknown | Ent::Asked))) => m.nodes[n] = Node::En(Ent::Asked),
+            _ => return Err(Gap::Unsupported("a question about a role that is not open")),
+        },
+        _ => return Err(Gap::Unsupported("a question about something that is not an event")),
+    }
+    let wh = shapes().into_iter().find(|s| s.act == Act::AskWh).ok_or(Gap::NoConstruction(Act::AskWh))?;
+    B { m: &m, who: b.who }.clause(*ev, false, &wh)
 }
 
 /// Wants: the holder as subject, "wants", and the event as an infinitive ("to go"), with the agent of

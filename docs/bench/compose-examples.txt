@@ -12,7 +12,7 @@ E11 | mcl1 Report sp:speaker ad:addressee c:Heard s:Told(#2) | n0 Op Says n1 n2 
 E12 | mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Ev Eat agent:n1 theme:n2 time:n3 t:past a:done neg | n1 En speaker | n2 En D Food | n3 En D Yesterday | I didn't eat food yesterday. | en: I haven't eaten anything since yesterday.
 E13 | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 m:can | n1 En addressee | n2 En D Bread | n3 En speaker | Can you give me bread? | en: I was wondering if you could possibly spare some bread.
 E14 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.counter n1 n6 | n1 Ev Know agent:n2 topic:n3 t:past | n2 En speaker | n3 Ev Cost theme:n4 amount:n5 t:now | n4 En unknown | n5 En unknown | n6 Ev Bring agent:n2 theme:n7 goal:n8 t:past | n7 En D Coin | n8 En #1 | gap: TwoPropositions | en: Had I known the prices, I would have brought more coins.
-E15 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Op Knows n2 n3 | n2 En speaker | n3 Op AsksFor.theme n2 n4 | n4 Ev Look agent:n2 theme:n5 t:now a:ong | n5 En unknown | gap: Unsupported("a proposition under an operator that is not written yet") | en: To be honest, I'm not quite sure what I'm looking for.
+E15 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Op Knows n2 n3 | n2 En speaker | n3 Op AsksFor.theme n2 n4 | n4 Ev Look agent:n2 theme:n5 t:now a:ong | n5 En unknown | I don't know what I'm looking for. | en: To be honest, I'm not quite sure what I'm looking for.
 E16 | mcl1 Assert sp:speaker ad:addressee c:Think s:Inferred | n0 Op Not n1 | n1 Ev Feel agent:n2 patient:n3 quality:n4 t:now a:hab | n2 En D Person | n3 En D Stranger | n4 En D Trust | gap: Unsupported("a feeling about someone") | en: As far as I can tell, nobody here trusts strangers.
 E17 | mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:fut | n1 En speaker | n2 Nx 26+2 | I won't say. | en: I'd rather not talk about it, if you don't mind.
 E18 | mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:fut | n1 En speaker | n2 En addressee | n3 En unknown | I'll pay you. | en: It goes without saying that I'll pay you back.
@@ -65,8 +65,8 @@ A03.1 | mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 
 A04.1 | mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 amount:n3 t:fut neg | n1 En speaker | n2 En T9 | n3 Nu 1c | I won't sell it for one coin. | en: -
 A05.1 | mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En P7 | n2 En L4 | I saw that he's there. | en: -
 A06.1 | mcl1 Report sp:speaker ad:addressee c:Heard s:Told(P9) | n0 Op Says n1 n2 | n1 En P9 | n2 Ev Be theme:n3 place:n4 t:past a:state | n3 En P7 | n4 En L4 | He said that he'd been there. | en: -
-A07.1 | mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 Op Not n1 | n1 Op Knows n2 n3 | n2 En speaker | n3 Op AsksFor.place n2 n4 | n4 Ev Be theme:n5 place:n6 t:now a:state | n5 En D Smith given | n6 En unknown | gap: Unsupported("a certainty other than sure or think") | en: -
-A08.1 | mcl1 Introduce sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Name of:n1 | gap: Unsupported("the name of the speaker is not known to the message") | en: -
+A07.1 | mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 Op Not n1 | n1 Op Knows n2 n3 | n2 En speaker | n3 Op AsksFor.place n2 n4 | n4 Ev Be theme:n5 place:n6 t:now a:state | n5 En D Smith given | n6 En unknown | I don't know where the smith is. | en: -
+A08.1 | mcl1 Introduce sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Name of:n1 | My name is Tomas. | en: -
 A09.1 | mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 t:now a:done | n1 En speaker | n2 En addressee | Nice to meet you. | en: -
 A10.1 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Hunger | I'm hungry. | en: -
 A11.1 | mcl1 Advise sp:speaker ad:addressee c:Think s:Told(P8) | n0 Ev Aid agent:n1 recipient:n2 t:fut | n1 En addressee | n2 En P8 | You should help her. | en: -
@@ -80,4 +80,4 @@ A17.1 | mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Op Believes n1 n
 A18.1 | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 t:fut | n1 En addressee | n2 En D Wood | n3 En L5 | Can you bring wood there? | en: -
 A19.1 | mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Op Because n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Bread | n3 En D Dear | n4 Op Not n5 | n5 Ev Have agent:n6 theme:n7 t:now a:state | n6 En speaker | n7 En D Flour | Bread is dear because I don't have flour. | en: -
 A20.1 | mcl1 Clarify sp:speaker ad:addressee c:DontKnow s:None | n0 Nx 0+14 | What do you mean? | en: -
-composed 72 of 82 messages
+composed 75 of 82 messages
