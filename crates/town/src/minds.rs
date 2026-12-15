@@ -1248,7 +1248,7 @@ mod tests {
     }
 
     #[test]
-    fn affect_on_with_no_events_starts_as_many_conversations_as_off() {
+    fn affect_on_starts_a_few_fewer_conversations_than_off_since_quarrels_count() {
         // A person at rest is always in the mood, so the gate costs nothing until feelings move. Since W10
         // quarrels move them (an insult each), so the town with affect starts a few fewer, never more,
         // and not much fewer.

@@ -473,3 +473,19 @@ fn hostility_does_not_run_away_in_thirty_days() {
     assert!(curve.iter().all(|&h| h * 5 <= pairs), "hostile pairs by day 10, 20, 30: {curve:?} of {pairs}");
     assert!(curve[2] > 0, "the quarrels do reach the relation: {curve:?}");
 }
+
+#[test]
+fn a_quarrels_resentment_fades() {
+    let (mut sim, mut soc, mut board, mut life) = felt_town(1);
+    let (a, b) = (PersonId(0), PersonId(1));
+    let quarrel = sim::Timed { at: sim.now(), what: sim::Happening::Talk { a, b, heated: true } };
+    life.happening(&quarrel, None, &mut Ctx { sim: &mut sim, soc: &mut soc, board: &mut board });
+    let r = soc.relation_view(a, b).unwrap().resentment;
+    assert!(r > Unit::ZERO);
+    assert!(soc.stirred(a), "resentment alone keeps a person stirred, so that it is recovered");
+    soc.recover_feelings(a, 30 * 24 * 60);
+    let after = soc.relation_view(a, b).unwrap().resentment;
+    assert!(after < r && after.0 >= r.0 / 3, "about a half after its half-life: {} -> {}", r.0, after.0);
+    soc.recover_feelings(a, 12 * 30 * 24 * 60);
+    assert_eq!(soc.relation_view(a, b).unwrap().resentment, Unit::ZERO, "a year later it is gone");
+}
