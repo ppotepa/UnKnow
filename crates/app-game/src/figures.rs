@@ -307,3 +307,36 @@ mod tests {
         assert_ne!(c, chip(&of(&g, PersonId(4)), seed_of(PersonId(4))));
     }
 }
+
+/// Writes the player's street and card without and with a knife in hand, as BMP files, to the folder
+/// named by the environment variable `PICS` (`cargo test -p app-game --release knife_pictures -- --ignored`).
+#[cfg(test)]
+#[test]
+#[ignore]
+fn knife_pictures() {
+    let dir = std::env::var("PICS").expect("PICS names the folder");
+    let mut g = crate::game::Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+    for (w, h) in [(960usize, 540usize), (640, 480)] {
+        g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, w as i32, h as i32).unwrap();
+        for (name, item) in [("bare", None), ("knife", Some(Item::Knife)), ("jerkin", Some(Item::Jerkin))] {
+            let goods = &mut g.soc.goods[g.player.index()];
+            (goods.wielded, goods.worn) = match item {
+                Some(Item::Jerkin) => (Some(Item::Knife), item),
+                _ => (item, None),
+            };
+            let mut frame = platform::Frame::new(w, h);
+            present::palette::apply(&present::palette::PALETTES[0], &mut frame);
+            crate::view::frame(&mut frame, &mut g);
+            std::fs::write(format!("{dir}/player-{name}-{w}x{h}.bmp"), crate::shot::bmp(&frame)).unwrap();
+            // The card's picture of the player, four times the size, on its own.
+            let card = card(&of(&g, g.player), seed_of(g.player));
+            let mut small = platform::Frame::new(CARD.0 as usize * 4, CARD.1 as usize * 4);
+            present::palette::apply(&present::palette::PALETTES[0], &mut small);
+            for (i, &p) in card.px.iter().enumerate() {
+                let (x, y) = (i as i32 % CARD.0, i as i32 / CARD.0);
+                Canvas::new(&mut small).fill(x * 4, y * 4, 4, 4, p);
+            }
+            std::fs::write(format!("{dir}/card-{name}-{w}x{h}.bmp"), crate::shot::bmp(&small)).unwrap();
+        }
+    }
+}
