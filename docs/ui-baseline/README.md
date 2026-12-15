@@ -2,6 +2,10 @@
 
 Pictures and digests of the game as it is before the interface is rebuilt (packet BASE of the interface plan, now in the git history; the present state of the interface is in [gameplay.md](../gameplay.md)). Later packets must give the same pictures and the same digests; `check.ps1` in this folder compares them.
 
+## Correction, 2026-12-15
+
+The pictures of 3G4 below were taken with `shot.ps1 -Game`, which now starts the game with organic speech; `check.ps1` takes its pictures with the flags of the baseline (`shot-old-flags.ps1` in its output), so 15 of them differed ("Talk" against "Chat", the hint line, the dock's first line) on unchanged code. They were replaced by the pictures `check.ps1` takes. Take new baseline pictures with `check.ps1` (its `-Out` folder), never with `shot.ps1 -Game`.
+
 ## New pictures, 2026-12-15 (packet 3G4)
 
 The book gained a sixth tab, Gear, so every picture that shows the side moved; all 40 split pictures were taken again (`shot.ps1 -Game -Size 960x540` and `-Size 640x480`, seed 1). The 21 digests did not change. The pictures had also drifted before this packet (the one purse of 3S10 and the merged speech changes), which this new set takes in.
