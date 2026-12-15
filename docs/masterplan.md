@@ -1,0 +1,675 @@
+# Master plan
+
+Status: written 2026-12-15 on the owner's order. Nothing in it is started. It gathers everything agreed in [FOUNDATION.md](FOUNDATION.md) (decisions 41 to 45), [overmind.md](overmind.md), [lingua.md](lingua.md), [gameplay.md](gameplay.md) and [chat-english-analysis.md](chat-english-analysis.md) into one graph of packets, to be carried out stage by stage with three agents per stage. The state of each packet is kept in section 6 and updated with the work.
+
+How it was checked: a script read this file and confirmed that every packet named in a "Needs" cell, in section 2 or in the coverage tables exists, that no packet needs one from a later stage or a later one of its own lane, that the needs form no cycle, and that every packet appears in the coverage tables. It did not check that the packets are enough for each requirement; that is a judgement, made by reading the briefs.
+
+## 1. How a stage runs
+
+**Three lanes, one agent each.** The crates are split so that three agents never edit the same file.
+
+| Lane | Agent's work | Owns |
+|---|---|---|
+| **L** Language | lingua: MCL, the composer, the reader, the lexicon | `lingua` |
+| **S** Society | minds, feelings, knowledge, the town, governance, runs without a window | `know`, `mind`, `overmind`, `town`, `talk`, `phrase`, `voice`, `chronicle`, `sim`, `app-headless`, `app-trace` |
+| **G** Game | world, graphics, interface, controls, sound, the probe | `app-game`, `pane`, `present`, `art`, `genesis`, `world`, `audio`, `platform`, `platform-win32`, `kernel`, `scripts`, `docs/ui-baseline` |
+
+A packet that must touch a file of another lane names it in its "Owns" cell; no other crossing is allowed. Where two lanes name the same crate in one stage (`sim` in stage 7, `app-game/src/main.rs` in stages 2 and 5, `world` in stage 3), the coordinator lists the exact files in both contracts before either starts, and if one file is shared the two packets run one after the other.
+
+**The coordinator** writes each packet's contract from its row (the packet skill), answers nothing in a worker's place, reads every diff, runs the gate, updates the state in the briefs and the log. Specification packets marked "coordinator" are written by the coordinator and checked by the lane's agent.
+
+**Rules for every packet.**
+
+1. Workers are the smaller model. They never commit, push, stash or reset, and edit only what the packet owns.
+2. A lane's packets run in the listed order. "Needs" lists what must be finished in another lane or an earlier stage. A need inside the same stage is a hand-off: the giving lane does that packet first.
+3. The core stays deterministic: integers only, no hash-map iteration, no clock, no threads, no files, no network.
+4. A worker runs its own crate's tests. The coordinator runs the gate after every packet: `cargo test --workspace --no-fail-fast`; the corpus score may not fall; `docs/ui-baseline/check.ps1`; for a packet that draws, pictures at 640x480 and 960x540 against the ui-review checklist.
+5. A packet that changes what people say or do re-records its fixtures and says so. A packet marked **D** draws only and may change no digest. A packet marked **=** changes representation only: every digest must stay the same.
+6. The reserved corpus is never read by an agent who changes the reader.
+7. At the end of a stage each lane's whole diff is read by another lane's agent, read-only (L reads S, S reads G, G reads L), and by the coordinator.
+8. Behaviour is checked through the probe and text state; pictures are for layout.
+
+## 2. Decisions the owner still has to make
+
+Each has a default, so that no stage waits. A default is replaced the moment the owner decides.
+
+| # | Decision | Needed by | Default until decided |
+|---|---|---|---|
+| OD1 | A remote for the repository, so that work can be pushed | stage 0 | local only |
+| OD2 | How far the network replaces the rules: adds to them, decides with the rules as a check, or decides alone | 5S2 | decides among what the rules propose; rules check and fall back |
+| OD3 | Training with outside tools and a graphics processor, if only integer weights ship; floating point in training | 7S4, 8L1 | our own trainer on the processor, integers in play |
+| OD4 | Typography: outside fonts or only our own | 4G4 | our own, a second face drawn by code |
+| OD5 | The screen: permanent side at 60 to 40, an optional side, or overlays on a full-screen world | 4G3 | keep 60 to 40, add a key that folds the side |
+| OD6 | MCL as specified in stage 1 | gate 1 | none: stage 2 lane L waits for this one |
+| OD7 | Where a small model's English may come from | 7L5 | lingua's output and lines typed in play only |
+| OD8 | First use of a small model: composer, reader's helper, or whichever the experiment favours | 8L1 | the experiment decides |
+| OD9 | A tiny second language as a test of independence from English | 8L4 | not built |
+| OD10 | Lingua as a project of its own | 8L6 | stays a crate here |
+| OD11 | The older demo and the older speech path: converted and kept, or retired | 6S1 | converted and kept |
+| OD12 | Committing at each gate without asking again | gate 0 | ask at each gate |
+
+Taken as decided from earlier documents unless the owner says otherwise: general vocabulary is written class by class with no outside list; lower case, missing apostrophes and missing full stops count as correct spelling; the reply's delay is shown only, not simulated; the baseline pictures are retaken once at a gate that changed them; both the look of the game and the minds go forward at once, in separate lanes.
+
+## 3. The stages
+
+```mermaid
+graph LR
+  subgraph "Lane L: language"
+    L0[0 corpus, maps] --> L1[1 MCL specified] --> L2[2 MCL built] --> L3[3 one inventory, words] --> L4[4 composer] --> L5[5 reader] --> L6[6 levels, old path out] --> L7[7 proof] --> L8[8 model, options]
+  end
+  subgraph "Lane S: society"
+    S0[0 runs, baselines] --> S1[1 chat fixes, specs] --> S2[2 feelings on] --> S3[3 town on MCL] --> S4[4 things to say, feelings in speech] --> S5[5 the network decides] --> S6[6 governance] --> S7[7 training] --> S8[8 experiments]
+  end
+  subgraph "Lane G: game"
+    G0[0 audit] --> G1[1 chat on screen] --> G2[2 collisions, mouse] --> G3[3 items, book] --> G4[4 camera, type, board] --> G5[5 assets, figures] --> G6[6 animation, use, combat] --> G7[7 light, legibility] --> G8[8 integration]
+  end
+  L1 -. hand-offs .- S1
+  L2 --> S3
+  L2 --> G3
+  S3 --> L4
+  G3 --> L4
+  L3 --> S4
+  L4 --> L5
+  L5 --> S6
+  S6 --> L6
+  S6 --> G7
+  L6 --> L7
+  S5 --> S7
+```
+
+| Stage | Name | What exists at its gate |
+|---|---|---|
+| 0 | Ground | Every "not audited" and "not checked" resolved; a catalogue of faults; baselines of language, minds and speed; a green build |
+| 1 | Specifications and the chat's quick fixes | MCL specified and accepted; the chat answers open lines, repairs without nonsense, shows whom it reaches |
+| 2 | MCL exists, feelings on, the world holds | MCL in code with text and bytes; the feelings model on by default; no walking through walls; the mouse on every element |
+| 3 | One representation | The frame replaced in every crate; a mind is given a context and returns an answer; what is heard is remembered; items never lost |
+| 4 | The composer, and feelings in what is said | Sentences composed from MCL with tense, clauses and manner; villagers answer about places, people, themselves, news; camera, type and board |
+| 5 | The reader, and the network decides | Text read into MCL through the same tables; "and", "if", "who" read; the network chooses; assets and figures complete |
+| 6 | The whole path, governance, movement | Only the new language path remains; levels of English per person; a leader with powers; tasks that arise; animation, use of objects, combat |
+| 7 | Proof and training | The reserved set run; rewards and a trainer; light, shadow, palettes, speeds |
+| 8 | Integration and options | The seed suite and regression; the experiments reported; a small model, a second language, two towns if the owner wants them |
+
+**Predictions carried from the chat analysis**, on its 120-line baseline (adequate replies were about 10 percent): 35 percent or more at gate 1; 55 percent or more at gate 4; 80 percent or more at gate 6. On the reserved set at 7L1: form read 80 percent, unknown tokens under 2 percent, adequate replies 85 percent.
+
+## 4. The packets
+
+Columns: the packet's id (stage, lane, number); what it does; what it owns; what it needs; when it is done; where it comes from. Sources: G-n is requirement n of gameplay.md, R-nn its order of work, GD its deliverables; O-n is section n of overmind.md, E-nn its experiments; LI-n is section n of lingua.md, LS-n its step; C-xx is packet xx of chat-english-analysis.md, CF its list of faults; D-n is decision n.
+
+### Stage 0: Ground
+
+Nothing changes in behaviour except repairs of the build.
+
+**Lane L**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 0L1 | Development corpus as tests: about 300 lines, a construction by a function each, the expected meaning written before the first run; one command prints the score per construction and per function | `lingua/src/english/b2c1.rs` | | two runs give the same score; recorded in lingua.md | C-M1 |
+| 0L2 | Paired cases for the present composer and reader: 40 pairs in which one changed field must change the sentence and the sentence must read back; failing pairs ignored with a reason | `lingua/src/english/pairs.rs` | | count of passing pairs recorded | LI-11 |
+| 0L3 | Migration map: every use of `Frame`, `Mode`, `Ref`, `Thing`, `When`, `Where`, `Verb`, `Content`, `Utterance`, `SpeechPlan`, both `Act`s, `StateKey` and `Claim`, by crate and file with counts | lingua.md (a table) | | the counts come from one command, given with the table | LI-4, D-45 |
+| 0L4 | One list of every concept-like code in the game: the 20 verbs, the 115 concepts, kinds of thing, place and trade, state kinds, feelings, drives, intents; which duplicate which | lingua.md (a table) | | every enum named with its size | LI-7 |
+| 0L5 | Checklist of constructions by level, A1 to C2, about 200 rows in our own words, each marked read or not, written or not, today | `docs/lingua-constructions.tsv` | 0L1 | every row has both marks from a test or the corpus | LI-10, LS-8 |
+| 0L6 | Comments in `lingua` that name removed documents point to the briefs | `lingua` (comments) | | no removed document named | D-43 |
+
+**Lane S**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 0S1 | Reserved corpus, about 150 lines, written without reading the reader's code | `lingua/src/english/b2c1_reserved.rs` (new file only) | | file exists, sealed from lane L | C-M1 |
+| 0S2 | The corpus played in the game by script: who answered, with which class of reply (answer, honest unknown, social, reaction, repair, silence with reason, nonsense) | `app-headless` (script, scorer) | | the 120-line baseline is reproduced by one command, twice the same | C-M2 |
+| 0S3 | Network against rules as they stand: 30 days on 5 seeds, rules, network and compare, feelings off and on, learning off and on; where choices differ and whether the town still eats, trades and talks | runs only; overmind.md | | a table of differences and of the town's health | O-18.1, E-16 |
+| 0S4 | Baselines of the experiments the tools already allow: no office holder, a person removed, starts swapped, 100 days without a player, a report's spread and distortion from the speech log | runs only; overmind.md | | numbers in overmind.md section 16 | E-01, E-05, E-06, E-08, E-11, E-12 |
+| 0S5 | Every "not checked" in overmind.md resolved by reading: fading by importance, a source forgotten, lapse of a task, the frame as bytes, counts of families, trades, buildings, resources, intents, episodic capacity, limited memory | overmind.md | | no "not checked" left | O-8, O-12, O-17, E-10 |
+| 0S6 | Comments in lane S crates that name removed documents | lane S (comments) | | none left | D-43 |
+
+**Lane G**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 0G1 | Green build: the failing test of the score's themes repaired; the warning in `app-game` removed | `audio`, `app-game` | | all workspace tests pass; clippy clean | R-01 |
+| 0G2 | Audit by probe on 5 seeds: walls, corners, doors, entering and leaving, decorations, roofs, navigation | none (report) | | each fault with a seed and steps | G-7, R-01 |
+| 0G3 | Audit by probe: every item operation and every action offered; an item given to a door; loss or duplication | none (report) | | each fault with a seed and steps | G-18, G-19, R-01 |
+| 0G4 | Audit by pictures: every palette (water against grass in mono), the change of day, animals, equipment on the figure, fence joints, the board, hover, where "Standing", "Office", "Town mood" show, fast time and the player | none (report) | | each finding with a picture | G-4, G-5, G-8, G-12, G-17, G-21, G-23, G-25, G-26 |
+| 0G5 | Audit on a real window: the keyboard faults of the chat, full screen at 16:9, 16:10 and 21:9, the mouse | none (report) | | each fault confirmed or cleared | CF, G-9, G-12 |
+| 0G6 | The catalogue of confirmed faults; every "not audited" in gameplay.md replaced; a short audit of the code and architecture of lane G; the graph of how systems depend on each other; the analysis of the generators; the baseline of speed (frame time at two sizes, days per second without a window) | gameplay.md | 0G2, 0G3, 0G4, 0G5 | no "not audited" left; numbers recorded | GD, R-01 |
+| 0G7 | Comments in lane G crates that name removed documents | lane G (comments) | | none left | D-43 |
+
+**Gate 0.** All three baselines recorded; the briefs carry no "not audited" or "not checked"; the build is green.
+
+### Stage 1: Specifications and the chat's quick fixes
+
+**Lane L**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 1L1 | Repair without nonsense, language part: unknown words are not merged; a usable reading is kept and the unknown extras dropped; the repair repeats what was understood | `english/mod.rs` (repair), `analyze.rs` (unknown spans) | 0L1 | corpus score not lower; "What is an up?" cannot occur | C-A2 |
+| 1L2 | Social lines read and worded: thanks, apology, "how are you", "nice to meet you", compliments, agreement, "really?", "are you sure?", "say that again", "never mind", "and you?" | `analyze.rs` (`social`), `realize.rs` | 0L1 | each has a reading and a wording, tested | C-A3 |
+| 1L3 | A line of several sentences is a sequence, an ambiguous sentence a choice: the two are told apart; the composer joins up to three clauses in one turn | `analyze.rs`, `english/mod.rs`, `realize.rs` | 1L1 | tests for both; old callers unchanged | C-A5, LI-2 |
+| 1L4 | MCL legend, coordinator: the final list of acts with what each asserts, asks or commits; certainty and source | lingua.md section 7 | | list complete; every act of overmind.md section 3 placed | LS-1, O-3 |
+| 1L5 | MCL, coordinator: the role set; the one inventory of concepts from 0L4, each with the roles it takes and needs and its class | lingua.md | 0L4 | every present concept and verb has a row | LS-1, O-2 |
+| 1L6 | MCL, coordinator: attributes (time, aspect, polarity, modality) and operators (not, and, or, three kinds of if, because, so that, before, after, while, says, believes, knows, wants, asks) | lingua.md | | each with a worked line | LS-1, O-2 |
+| 1L7 | MCL, coordinator: entities and references: a record of the context, a world id, a description, speaker and addressee; the ladder of knowing less for each | lingua.md | | ladders written for every kind | LS-1, O-9 |
+| 1L8 | MCL, coordinator: the context's kinds of record and the answer's operations, with `say` and manner; the fifteen present operations placed | lingua.md | 1S1 | every present operation and input of a mind has a place | LS-1, D-28 |
+| 1L9 | MCL, coordinator: the one-line text form as a grammar, the byte form, the canonical order, validity, the bound on size, the legend's version | lingua.md | 1L4, 1L5, 1L6, 1L7 | grammar complete | LS-1 |
+| 1L10 | Worked examples by hand: 60 corpus lines in MCL, among them the 24 grammar lines, and 20 answers of a villager with their context | lingua.md (annex) | 1L9, 0L1 | every example is valid by the grammar of 1L9 | LS-1 |
+| 1L11 | The clause plan of English specified: its types, the operators of the verb group and their constraints, the constructions for stages 4 and 5, the trait of a language module | lingua.md section 8 | 0L5 | every construction of 0L5 assigned to a packet of stage 4, 5 or 6 | LS-4, LI-8 |
+
+**Lane S**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 1S1 | Specified: what a mind is given today for each kind of decision (weighing, reply, self-started line) and what it returns, as the record kinds and operations for 1L8 | overmind.md | | every input and output listed with its place in the code | O-13, D-28 |
+| 1S2 | Specified: feelings in speech: for each feeling, tension and part of a relation, what it does to revealing, concealing, refusing, lying, approaching, and to manner; what is recorded | overmind.md section 7 | | a table with no empty cell | D-41, O-7 |
+| 1S3 | Specified: the leader and the town's state: the leader's picture, powers, the protocol of an order, the fields of a task; the terms of the two rewards; the eight needs and sixteen traits | overmind.md sections 6, 11, 12, 15 | | each power and field named | O-6, O-11, O-12, O-15 |
+| 1S4 | An open line is answered: the keeper in their own place answers any understood question, request or offer; else the last partner of ten minutes; else the nearest listener faced; a counter does not hide the keeper. Exposes read-only whether a reply is pending | `town/src/speech.rs` (answerer choice) | 0S2 | the seven trade lines at the counter are answered | C-A1 |
+| 1S5 | Repair, town part: the gate uses the new repair; after the quota a varied short line and not silence | `town/src/speech.rs` (repair gate) | 1L1 | no silence without a reason in the baseline | C-A2 |
+| 1S6 | Social replies: "how are you" answered from the person's needs and mood; thanks and apology answered rightly | `town/src/reply.rs` (social arm) | 1L2 | each social line of 1L2 gets its reply | C-A3 |
+| 1S7 | An understood statement gets a reaction: an acknowledgement and, where the world offers one, a next step | `town/src/reply.rs` (statement arm) | 1S6 | the 22 read and unanswered lines are answered | C-A4 |
+| 1S8 | One turn answers every sentence of the line, up to three | `reply.rs` (`respond`), `speech.rs` (`engage`) | 1L3 | a greeting with two questions gets three parts | C-A5 |
+| 1S9 | The villager stores the name the player gives and uses it | `know` (a claim about the player), `reply.rs` | 1S4 | the name comes back in a later line | C-A6 |
+
+**Lane G**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 1G1 | The stream: no "Saw" lines; replies to the player in normal ink; whisper and call marked; strangers told apart by the end of their description. D | `side/chat.rs`, `pane/src/widgets.rs`, `bubbles.rs` (`project`) | | pictures | C-I1, CF |
+| 1G2 | The open chat is as high as its lines, at most 35 percent; the draft wraps. D | `side/mod.rs`, `screen.rs`, `side/say.rs` (draw) | | pictures at both sizes | C-I2, CF |
+| 1G3 | Keyboard: no stray "t"; AltGr letters are letters; Shift does not change Enter; Tab keeps the draft; Backspace and arrows repeat; Up recalls; a pasted line break is a space | `platform-win32`, `app-game/src/main.rs` (events), `side/say.rs` (keys) | 0G5 | each fault of 0G5 has a test or a probe check | C-I5, CF |
+| 1G4 | The head shows who will hear the line and follows a typed name; the focus card shows the person talked to; one rule of reach in place of three | `side/say.rs` (`head_text`), `focus.rs`, `side/slash.rs` | 1G1 | pictures; one constant of reach | C-I3, CF, G-14 |
+| 1G5 | A pending reply shows as dots over the villager; a bubble stays by its length, is capped in height, avoids other bubbles and hint cards. D | `bubbles.rs`, `hints.rs` | 1S4, 1G4 | pictures with three bubbles and a card | C-I4, G-16 |
+| 1G6 | The player learns a name a villager says in their hearing | `bubbles.rs` (`project_speech`), `known.rs` | 1G1 | probe: the stranger becomes named | C-A6, G-14 |
+| 1G7 | Three layouts as pictures at both sizes: a full-screen world with a minimal HUD; a world with an optional right side; a world with temporary overlays; compared for legibility, ergonomics and space | `docs/ui-baseline` (pictures), gameplay.md | | the owner can choose from them | G-10, GD |
+| 1G8 | Acceptance criteria for every step R-01 to R-17, the strategy of automatic tests, the plan of modules | gameplay.md | 0G6 | each step has criteria that a probe or test can check | GD |
+
+**Gate 1.** Adequate replies 35 percent or more; the owner accepts the MCL specification (OD6) and chooses a layout (OD5); baseline pictures retaken once.
+
+### Stage 2: MCL exists, feelings on, the world holds
+
+**Lane L**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 2L1 | MCL types: the table of nodes, ids, the bound on size; the legend's enums and version | `lingua/src/mcl/` | 1L9 | every type of the specification exists | LS-2 |
+| 2L2 | Canonical order, equality, ordering, hashing | `mcl/` | 2L1 | the same meaning built two ways is equal | LS-2 |
+| 2L3 | The text form: spelling and parsing, total; names through `Names` | `mcl/` | 2L1 | every example of 1L10 parses and spells back | LS-2 |
+| 2L4 | The byte form with the legend's version | `mcl/` | 2L1 | round trip over generated messages | LS-2, O-2 |
+| 2L5 | Validity by signature; the part marked "not understood" with its span | `mcl/` | 2L1 | invalid messages of a test list are refused with a reason | LS-2 |
+| 2L6 | Knowing less: the ladders; covers, merge and contradicts over MCL | `mcl/` | 2L2 | the frame's tests of blur, merge and contradiction pass on MCL | LS-2, O-8 |
+| 2L7 | The context and the answer: records, references by id, the snapshot's fingerprint; the operations with `say` and manner | `mcl/` | 2L1, 1L8 | a context reordered gives the same fingerprint of content and the same resolved answer | LS-2, D-28 |
+| 2L8 | Frame to MCL and back | `mcl/`, `lingua/src/frame.rs` | 2L1 | every frame of the existing tests converts and returns | LS-2, D-45 |
+| 2L9 | Adapters: a present reading into MCL; MCL into a present speech plan for what it can say, the rest reported as lost | `english/adapt.rs` | 2L7 | every corpus reading converts; losses listed | LS-7 |
+| 2L10 | Property tests: text and bytes round trips; no change under reordered records; the examples of 1L10 | `mcl/` (tests) | 2L3, 2L4, 2L7 | all pass on 10,000 generated messages | LI-11 |
+| 2L11 | Casual forms read as their full forms: lower-case "i" and names, missing apostrophes, missing final punctuation, "gonna", "wanna", "'d", "'s" | `english/token.rs` | 1L1 | the casual lines of the corpus read | C-L1 |
+
+**Lane S**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 2S1 | The feelings model on by default in the game and without a window; the switch to turn it off stays; fixtures re-recorded | `app-game/src/main.rs` (one default), `app-headless`, `town` | 0S3 | the town's health on 5 seeds is no worse than in 0S3 | D-41, O-7 |
+| 2S2 | The fuller relation (respect, resentment, obligation, reliability) feeds willingness to talk, patience and interruption on the present speech path | `overmind/src/affect.rs`, `town/src/reply.rs` | 2S1 | the speech log shows the difference between two pairs | O-10, D-41 |
+| 2S3 | Refusal and curtness from feelings in the present reply rules: a resentful or suspicious person declines or answers shortly | `town/src/reply.rs` | 2S2, 1S2 | probe: the same question to two people in two moods | D-41 |
+| 2S4 | Admission wired into speech: a person asserts only what their knowledge supports, or a deception that is recorded as one; the audit goes to the chronicle | `town/src/admit.rs`, `speech.rs` | | no assertion without support in a 30-day run; deceptions counted | D-41, O-3, O-9 |
+| 2S5 | Feelings and tension weigh which self-started lines are chosen and when | `town/src/motive.rs` | 2S1 | the count and kind of started lines differ by mood in the log | D-41 |
+| 2S6 | The relation gains fear, hostility, dependency, shared events and the last meeting, with decay | `overmind/src/affect.rs` | 2S2 | each part moves on its events in a test | O-10 |
+
+**Lane G**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 2G1 | One definition per object for its picture, its collision and its navigation | `world`, `app-game/src/room.rs`, `sim` (movement) | 0G6 | the same test answers for the player, the pointer, the probe and villagers | G-7, R-02 |
+| 2G2 | Every collision and door fault of the catalogue repaired, each with a test on its seed | `world`, `app-game` | 2G1 | the catalogue's section is empty | G-7, R-02 |
+| 2G3 | Roofs hide figures; layers; a decoration blocks or does not by its definition | `app-game/src/view.rs`, `art` | 2G1 | pictures and probe | G-7 |
+| 2G4 | Fences: gates, ends, T-joints, crossings, posts, broken parts; the same neighbour rule for roads, walls, rivers and shores | `art`, `genesis`, `world` | 2G1 | a sheet of every joint; gates open | G-8, R-02 |
+| 2G5 | The town as a place that functions: districts, a public space, farms, services, nature; every building has an entrance, a road and room to use | `genesis` | 2G1 | tests on 50 seeds | G-6 |
+| 2G6 | The mouse on every element: hover; right click opens the actions of any object; running; an action offered is an action that works | `app-game/src/pointer.rs`, `hints.rs`, `pane` | 0G6 | the test "no shown key does nothing" extended to the mouse | G-12, R-03 |
+| 2G7 | Context marks in a cycle: hidden, available, hovered, selected, executing, done or failed; fade and pulse; cursor change; dimming of what is unavailable | `app-game/src/hints.rs`, `view.rs` | 2G6 | pictures of each state | G-13 |
+| 2G8 | Seed suite, first part: over 50 seeds, unreachable buildings and doors, objects inside objects, people outside reachable ground, broken fences and roads, stuck navigation; a failure prints its seed and a minimal scenario | `genesis` (tests), `app-headless` | 2G5 | the suite runs in the gate | G-27 |
+
+**Gate 2.** MCL round trips pass; the feelings model is on and the town is healthy; no fault of collision or door remains.
+
+### Stage 3: One representation
+
+**Lane L**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 3L1 | One inventory of concepts in the core; the English lexicon maps its words onto it | `mcl/`, `english/lexicon.rs` | 2L1, 1L5 | no concept is defined in the English module. = | LS-3 |
+| 3L2 | One set of acts in the core; the English acts map onto it | `mcl/`, `english/mod.rs` | 2L1, 1L4 | = | LS-3 |
+| 3L3 | The frame's users inside `lingua` moved to MCL; what `world` re-exports becomes MCL | `lingua`, `world/src/lib.rs` (the export) | 2L8 | = | LS-3, D-45 |
+| 3L4 | Word forms by rule, both ways: regular plural, past, participle, "-ing", third person, comparative and superlative; about 180 irregular verbs and 40 irregular nouns; a word read is a lemma with features, several candidates where the form is ambiguous | `english/morph.rs`, `lexicon.rs` | | written forms correct on the lexicon at 99.5 percent or more; tense, aspect and number kept by the reader | C-L2, LI-2, LS-4 |
+| 3L5 | A concept for everything the town models and does not yet name: every kind of thing, place and trade, parts of the day, seasons, needs, feelings, about forty qualities before a noun and after "is" | `mcl/`, `english/lexicon.rs` | 3L1 | every kind code of 0L4 has a word | C-L3 |
+| 3L6 | Valency: for about 250 verbs the complements they take and their particles; classes of verbs that share the constructions they allow | `english/frames.rs` | 3L4 | "give" has four patterns from one entry | C-L6, LI-2 |
+| 3L7 | The lexicon's entry: lemma, category, paradigm, exceptions, class, valency, register, level | `english/lexicon.rs` | 3L4, 3L6 | every entry valid by a test | LI-2 |
+
+**Lane S**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 3S1 | `know` on MCL: beliefs, episodes, telling, witnessing, contradiction | `know` | 2L8, 2L6 | = | D-45, LS-3 |
+| 3S2 | `overmind` on MCL: operations, rules, the record, the society | `overmind` | 2L8 | = | D-45 |
+| 3S3 | `talk`, `phrase` and `chronicle` on MCL; the chronicle's lines stay the same text | `talk`, `phrase`, `chronicle`, `app-trace` | 2L8 | = | D-45 |
+| 3S4 | `town` on MCL: the board, recall, reports, the living world | `town` | 3S1, 3S2 | = | D-45 |
+| 3S5 | A state is an MCL fact: a state key with its value becomes "has"; the claim passed beside a plan is read from the message | `know/src/state.rs`, `town/src/admit.rs` | 3S1 | = ; the side-passed claim is gone | LI-4 |
+| 3S6 | The context builder: for one decision of one person the numbered records (self, facing, near, recalled, heard, open offers and promises, needs and feelings) with a fingerprint | `town/src/context.rs` | 2L7, 1S1 | reordering the records changes no decision on 5 seeds | LS-7, D-28 |
+| 3S7 | The answer: a reply and a self-started line return operations with `say` in MCL, worded through the adapter | `town/src/reply.rs`, `motive.rs`, `overmind/src/op.rs` | 3S6, 2L9 | = for what was said before | LS-7, D-28 |
+| 3S8 | What is heard is kept: the reader's output, through the adapter, enters the listener's memory as MCL with its source and sureness; an understood statement is remembered | `town/src/speech.rs`, `know` | 3S1, 2L9 | probe: a fact told to a villager comes back when asked | LS-7, O-9 |
+| 3S9 | The record of a speech decision: the context's fingerprint and the answer in the chronicle; recording and verifying a run cover speech | `chronicle`, `town`, `app-headless` | 3S7 | a recorded run verifies; one speech decision can be replayed | D-41, O-13 |
+
+**Lane G**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 3G1 | `app-game` on MCL: what the player knows, the journal, the board's windows, bubbles, the older demo | `app-game` | 2L8 | = ; pictures unchanged | D-45 |
+| 3G2 | Item operations validated in one place: drop, place, give, store, equip, use, consume; range, receiver, state | `world/src/things.rs`, `app-game/src/game.rs` | 0G6 | the catalogue's item faults are closed | G-19, R-04 |
+| 3G3 | Nothing lost, nothing doubled: 30 days on 5 seeds with a scripted player doing every operation, checked against the ledger | `app-headless` (script), tests | 3G2 | the totals balance | G-19, G-27 |
+| 3G4 | The book: an equipment page; every item with a name, an icon, a category and a use | `app-game/src/book.rs`, `side` | | pictures at both sizes | G-11, R-07 |
+| 3G5 | The inventory by mouse: click, drag, equip, use, drop; the figure's preview changes at once | `app-game/src/side`, `pane`, `art` | 3G4, 3G2 | probe and pictures | G-11, G-4, R-07 |
+| 3G6 | The starting coins and loaf have a purpose the game shows: a first purchase and a first gift | `app-game`, `genesis` | 3G2 | probe: both can be done in the first minutes | G-11 |
+| 3G7 | The book's pages completed: character, requests, journal, people, a map | `app-game/src/book.rs`, `side` | 3G4 | each page reachable by key and mouse | G-11, R-07 |
+
+**Gate 3.** Every digest unchanged by the packets marked =; the frame has no user left outside its conversion; nothing is lost in 30 days.
+
+### Stage 4: The composer, and feelings in what is said
+
+**Lane L**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 4L1 | The frame deleted | `lingua`, `world/src/lib.rs` (the export) | 3L3, 3S4, 3S3, 3G1 | the type does not exist | D-45 |
+| 4L2 | The clause plan's types and the trait of a language module; determiners and pronoun codes live inside the English module | `lingua/src/plan/`, `english/` | 1L11 | the trait mentions only MCL, the plan and text | LS-4, LI-8 |
+| 4L3 | The verb group from operators: modal, perfect, progressive, passive, negation, "do" where English needs it; which combinations are allowed | `english/verbgroup.rs` | 4L2, 3L4 | one verb gives the twelve forms of the brief and refuses the wrong ones | LS-4, LI-2 |
+| 4L4 | The noun group: determiner, adjectives, noun, "of", possessive, number, quantity; the pronoun chosen from the context | `english/noungroup.rs` | 4L2, 3L5 | tests | LS-4 |
+| 4L5 | The order of a clause: statement, yes-no and wh question, command; constraints as data in three strengths: required, preferred, by context | `english/order.rs` | 4L3, 4L4 | tests | LS-4, LI-1 |
+| 4L6 | Words out: a clause plan to text through the forms of 3L4; punctuation, contractions | `english/compose.rs` | 4L5 | the corpus of 0L2 composes | LS-4 |
+| 4L7 | Constructions as data, simple clauses: MCL to a clause plan for every act with one proposition | `english/constructions/` | 4L6, 3L6 | every act of the legend has a wording | LS-6, LI-1 |
+| 4L8 | Constructions, joined and embedded: and, but, or; because; three kinds of if; when; "that" clauses; reported speech; relative clauses; lists; comparisons | `english/constructions/` | 4L7 | the worked answers of 1L10 compose | C-K8, LS-6 |
+| 4L9 | Certainty, source and hedging in the wording; register; families of paraphrase in place of the twelve fixed phrasings | `english/constructions/` | 4L7 | the same message in four registers and five certainties | C-K9, LI-2 |
+| 4L10 | Manner: brevity, dropped words, broken and cut-off sentences | `english/compose.rs` | 4L6 | the same message whole, short and broken; each still reads back | D-41 |
+| 4L11 | The composer behind the adapter's interface for everything the town says; the old one behind a switch; the paired cases pass | `english/adapt.rs`, `english/mod.rs` | 4L8, 4L9, 4L10 | every line of a 30-day run composes; pairs of 0L2 pass | LS-4, LS-6 |
+
+**Lane S**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 4S1 | The board shows more than six notices and gives each its category, date and whether it is new | `town/src/board.rs` | | a board of twelve in a test | G-17 |
+| 4S2 | Answers from what the person knows: where a place or a person is, how to get there, whether it is far, where to sleep or eat, what this place is called, who runs it | `town/src/answers/place.rs`, `reply.rs` (dispatch) | 3S7 | the corpus lines on places | C-K1 |
+| 4S3 | People and opinions: who someone is, whether they are known, what is thought of them; how much is told depends on trust in the asker | `town/src/answers/people.rs` | 3S7 | the same question at two levels of trust | C-K2 |
+| 4S4 | Oneself: trade, home, family, how long in the town, how they are, what they are doing, what they like | `town/src/answers/own.rs` | 3S7 | the corpus lines on the person | C-K3 |
+| 4S5 | Time, day, season and weather, as far as the world models them | `town/src/answers/time.rs` | 3S7, 3L5 | the corpus lines on time | C-K4 |
+| 4S6 | News and work: what happened that was seen or heard, what is on the board, who needs help, what there is to do | `town/src/answers/news.rs` | 3S7, 3S8 | the corpus lines on news, none silent | C-K5 |
+| 4S7 | Memory of the player: what the player claimed (name, origin, trade, needs, promises) is kept per person, recalled, and travels as hearsay; a villager asks an open question and reads the answer | `know`, `town/src/reply.rs`, `motive.rs` | 3S8, 1S9 | a claim made to one villager is heard back from another | C-K6 |
+| 4S8 | Feelings shape what is said: reveal or conceal by trust, suspicion and the weight of the matter; refuse; exaggerate; lie, recorded by admission | `town/src/reply.rs`, `motive.rs`, `admit.rs` | 3S7, 2S4, 1S2 | paired runs: one changed feeling changes the content, as the table of 1S2 says | D-41, O-3, O-7 |
+| 4S9 | Villagers start talk with the player: a greeting to a newcomer, a question from curiosity, a follow-up, a keeper's offer; weighed by feelings | `town/src/motive.rs` | 4S7, 2S5 | in a 10-minute probe play the player is approached | C-K7, D-41 |
+| 4S10 | Manner chosen by the mind: register, brevity and brokenness from tension and feelings; wording varies with character and mood | `town/src/reply.rs`, `speech.rs`, `repertoire.rs` | 2L7, 1S2 | the same answer from a calm and a rattled person differs in manner only | D-41, C-K9, O-7 |
+| 4S11 | Measured: the corpus in the game; network against rules with speech decisions | runs; overmind.md | 4S2, 4S3, 4S4, 4S5, 4S6, 3S9 | numbers recorded against the prediction | E-16 |
+
+**Lane G**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 4G1 | Zoom in whole steps; the camera follows smoothly and leads in the direction of movement; at 16:10 and 21:9 the view is wider, not stretched | `app-game/src/view.rs`, `main.rs` | | pictures at three shapes of screen | G-9, R-05 |
+| 4G2 | The interface scales apart from the world | `pane`, `app-game/src/screen.rs` | 4G1 | text stays readable at every zoom | G-2, G-9, R-05 |
+| 4G3 | The layout the owner chose | `app-game/src/side`, `screen.rs` | 1G7 | pictures against the chosen mock-up | G-10, R-06 |
+| 4G4 | Typography: sizes, spacing and hierarchy as a system; a second face if wanted; letters beyond ASCII, so that typed text draws | `present/src/font.rs`, `pane` | | a sheet of every size and glyph | G-22, CF, R-06 |
+| 4G5 | Names the player understands: "Standing", "Office" and "Town mood" renamed or taken from view; reputation, trade, position, relations, condition and feeling kept apart; no internal name on screen | `app-game`, `pane` | 0G6 | a search of the screen texts finds none | G-26 |
+| 4G6 | The board as its own screen: pinned papers; tabs for news and rumours, jobs, requests, market; author, date, category, a portrait; new notices marked; reading, noting and accepting told apart | `app-game/src/windows.rs`, `art` | 4S1 | pictures; probe for the three actions | G-17, R-13 |
+| 4G7 | The chat's history scrolls; the speaker is marked with a portrait; an optional letter-by-letter effect that a key skips | `app-game/src/side/chat.rs`, `pane/src/chat.rs` | 1G2 | pictures | G-15, R-08 |
+
+**Gate 4.** Adequate replies 55 percent or more; a rattled person visibly speaks otherwise than a calm one; the frame is gone.
+
+### Stage 5: The reader, and the network decides
+
+**Lane L**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 5L1 | Groups read from the composer's own tables: the noun group and the verb group, giving tense, aspect, voice, modality, negation | `english/chunk.rs` | 4L3, 4L4 | every verb group of 4L3 reads back | C-G1, LS-5 |
+| 5L2 | Clause boundaries: and, but, or, so; because, if, unless, when, while, although, until, before, after, since; "that", "whether" and question-word clauses; relative clauses; tag questions; inversion | `english/segment.rs` | 5L1 | the grammar lines of the corpus are segmented | C-G2, LS-5 |
+| 5L3 | Roles from valency, and every kind of question: how long, how far, how often, which, what time, what kind, whose | `english/roles.rs` | 5L2, 3L6 | tests per verb class and question | C-G3, LS-5 |
+| 5L4 | Constructions recognised: a clause plan to MCL; an indirect request or question to its direct act; a conditional to its operator; reported speech to "says" with its source; a cleft to focus; hedges to certainty; politeness to manner | `english/constructions/`, `english/read.rs` | 5L3, 4L8 | each construction of 4L7 and 4L8 reads back | C-G4, LS-6 |
+| 5L5 | Reference to the context: mentions become records; "And you?", "Why not?", "the cheaper one", "they", "we" resolve | `english/read.rs` | 5L4, 2L7 | the follow-up set of the corpus | C-G5, LS-6 |
+| 5L6 | A line gives a sequence of messages; an ambiguity gives alternatives with what tells them apart; parts not understood keep their spans | `english/read.rs`, `mcl/` | 5L4 | "I saw the man with a telescope" gives two | LI-2, LS-5 |
+| 5L7 | General vocabulary: about 3,000 lemmas with a part of speech, a class and the nearest concept, written class by class; a word known only by class never breaks a reading | `english/general.rs` | 3L7 | unknown tokens of the development corpus under 2 percent | C-L4 |
+| 5L8 | Formulas: about 300 fixed expressions and discourse markers with what they do | `english/formula.rs` | 2L11 | each has a reading | C-L5 |
+| 5L9 | The gate: everything the composer can say reads back as the same MCL, exhaustively to depth two and by sample beyond | `english/` (tests) | 5L5, 4L11 | all of it, with no exception list | D-45, LI-6, LI-11 |
+| 5L10 | The new reader takes over when it scores higher on the development set and loses no cell of the coverage tests; the old one stays behind a switch | `english/mod.rs`, `adapt.rs` | 5L9, 5L7, 5L8 | score recorded; the switch works | C-G6, LS-5 |
+
+**Lane S**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 5S1 | The network's inputs come from the context's records: counts, a summary of relations, the act heard, needs and feelings | `town/src/minds.rs`, `mind` | 3S6 | the old inputs are a subset; compare mode still runs | O-13, O-4 |
+| 5S2 | The network decides, to the extent of OD2, among the answers the rules propose; the rules check and fall back; both choices recorded | `town/src/minds.rs`, `weigh.rs` | 5S1, 0S3 | a 30-day run on 5 seeds is healthy; differences counted | D-41, O-13, O-18.4 |
+| 5S3 | Heads for speech: whether, when, to whom, which act, and which record to speak of, as a pointer over the context | `mind`, `town/src/minds.rs` | 5S1, 3S7 | choices are record ids; a reordered context gives the same choice | O-13, LI-6 |
+| 5S4 | Learning in play on by default if 0S3 and 5S2 show no harm; otherwise off, with the reason written | `app-game/src/main.rs` (one default), `town` | 5S2 | decision recorded with its numbers | O-5, O-13 |
+| 5S5 | Character: the eleven further traits, drawn from the seed and used in weighing | `world` (temperament), `genesis`, `town/src/weigh.rs` | 1S3 | two people in the same situation choose differently by trait, in a test per trait | O-6 |
+| 5S6 | Neuroticism in full: an unclear event is read worse; confirmation is sought; rates of growth and recovery of stress | `sim`, `town` | 5S5 | the boar example of the brief gives the five reactions | O-6, D-14 |
+| 5S7 | Needs extended to the eight of the brief, with physiology | `town/src/drive.rs`, `sim` | 1S3 | each need moves and is acted on | O-5, O-17 |
+| 5S8 | Memory: a count of recalls, an emotional weight, fading by importance and feeling, a fact kept after its source is forgotten; 256 episodes a person | `know` | 3S1 | a rumour without a source arises in a 30-day run | O-8 |
+| 5S9 | Belief about belief to any depth the operators allow; attention and working memory as limits on what enters a context | `know`, `town/src/context.rs` | 3S6 | "A believes B believes X" is held and used in a test | O-9, O-5 |
+| 5S10 | Network against rules again: behaviour, adaptation, speed | runs; overmind.md | 5S2, 5S3 | reported against 0S3 | E-16 |
+
+**Lane G**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 5G1 | The asset engine's hierarchy completed: lighting, particles and interface assets as categories; shared style, variants, levels of detail | `art` | | each category has a sheet | G-3, R-09 |
+| 5G2 | Cache and atlases; a test of determinism per category; export of sheets | `art`, `present` | 5G1 | the same seed gives the same bytes | G-3 |
+| 5G3 | An asset studio: a program that shows any asset by seed and parameters | `art` (a program) | 5G1 | it runs and writes a picture | G-3 |
+| 5G4 | The figure's layers completed: skin, face, hair, clothing, armour, headwear, accessories, what is held, the state of animation; a change of equipment shows at once; portraits from the same parameters | `art` | | a sheet of 32 people with their portraits | G-4, R-10 |
+| 5G5 | A 64-pixel variant, and timings of 16, 24, 32, 48 and 64; the choice of size recorded | `art`, `docs/art-study` | 5G2 | the comparison has pictures and times | G-2, GD |
+| 5G6 | Reference sheets regenerated; the note of the art study brought up to date | `docs/art-study` | 5G4, 5G5 | every sheet matches the current generator; the note names the chosen size | G-2 |
+
+**Gate 5.** Everything composed reads back; the grammar lines of the corpus are read; the network's choices are recorded beside the rules'.
+
+### Stage 6: The whole path, governance, movement
+
+**Lane L**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 6L1 | B2 constructions, both ways: mixed conditionals, modal deduction and criticism, reported speech in full, embedded questions, indirect requests, reduced relatives, concession, discourse markers | `english/constructions/` | 5L10 | their rows of 0L5 marked read and written | LI-10, LS-8 |
+| 6L2 | C1 constructions, both ways: inversion, clefts, participial clauses, hedging, the subjunctive, ellipsis, nominalisation, complex modality | `english/constructions/` | 6L1 | their rows of 0L5 marked | LI-10, LS-8 |
+| 6L3 | A language profile per person: levels of understanding and of speaking, sizes of vocabulary, accuracy, wordiness, depth of embedding; the composer and the reader keep to it | `mcl/` (profile), `english/` | 6L1 | one message at six levels, as a fixture | LI-2, LS-8 |
+| 6L4 | Errors by profile: a dropped article, agreement, tense, an irregular form made regular, a preposition | `english/compose.rs` | 6L3 | each error appears at its rate and never above the profile's level | LI-2, LS-8 |
+| 6L5 | The adapters, the old reader, the old composer and their types removed | `lingua` | 6S1 | they do not exist | D-45, LS-7 |
+
+**Lane S**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 6S1 | Every speech path emits `say` in MCL and stores what is heard as MCL; the older talk and demo converted or retired by OD11 | `town`, `talk`, `phrase`, `voice` | 5L10 | no caller of the adapters | D-45, LS-7 |
+| 6S2 | Acts handled by minds: order, permit, forbid, advise, complain, praise, comfort, confirm, deny, introduce, report, correct, explain, describe, announce, assign, delegate, cancel, suggest, recommend, doubt, verify, recall, retell | `town/src/reply.rs`, `motive.rs`, `answers/` | 6S1 | each has a reply and can be started, in a test | O-3 |
+| 6S3 | The town's state, true and believed: food security, economic stability, public trust, felt safety, cohesion, known threats, public needs; the leader's picture built only from what reaches them | `overmind/src/town.rs`, `town` | 1S3 | a hidden shortage is absent from the leader's picture | O-10, O-1 |
+| 6S4 | Collective belief and the town's memory as a thing of its own, apart from the chronicle and the board | `overmind`, `know` | 6S3 | the town can hold something false | O-10, O-9 |
+| 6S5 | The leader: an ordinary mind with other information and other actions; notices and tasks with a cause, an author, a receiver, a budget, a deadline, consequences and a lapse | `overmind/src/standing.rs`, `town/src/project.rs`, `board.rs` | 6S3 | a task is published from a reported need and lapses when the cause is gone | O-11, O-12 |
+| 6S6 | Orders through MCL: the receiver may accept, refuse, bargain, postpone or judge it impossible | `town` | 6S5, 6S2 | all five outcomes occur in a 30-day run | O-11 |
+| 6S7 | The leader's economy: common stores by decision, hiring and organising work, taxes, repairs, local rules, reaction to shortage, warnings, delegation | `town`, `sim` | 6S5 | each power used at least once in 100 days on 5 seeds, through the ledger | O-11 |
+| 6S8 | Tasks that arise: the general chain from any unmet need through reports to a task that the player or a villager takes; the world does not wait | `town/src/intent.rs`, `project.rs` | 6S5 | the woodcutter's chain of the brief happens from a removed person | O-12, D-13 |
+| 6S9 | Groups and localities with their own mood and standing | `overmind/src/group.rs` | 6S3 | two groups of one town differ and persist | O-10, D-10 |
+| 6S10 | One leader, a highly neurotic leader, a change of leader: the same seed gives different histories | runs; overmind.md | 6S7 | reported | E-02, E-04, E-13 |
+
+**Lane G**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 6G1 | Animation tied to the real state: idle, walk, run, talk, listen, work, carry, chop | `art`, `app-game/src/view.rs` | 5G4 | a sheet of each; probe state matches the picture | G-5, R-11 |
+| 6G2 | Animation: attack, defend, hit, stunned, sleep, death; animals | `art`, `app-game/src/beasts.rs` | 6G1 | a sheet of each | G-5, R-11 |
+| 6G3 | Objects used through one mechanism of capabilities: tree (look, fell), bush, flowers, stone, door, chest, bed, chair, well, fire, table, fence, gate | `world` (capabilities), `app-game/src/game.rs` | 2G6 | each object offers and performs its actions by key and mouse | G-18, R-12 |
+| 6G4 | Combat that can be read: start, target, attack, damage, end; marks of damage; the enemy's portrait; states named | `app-game`, `art` | 6G2 | a fight with the boar by probe and pictures | G-20, R-12 |
+| 6G5 | Talk between villagers seen in the world: out of range, detected, partly heard, fully heard, ended; far off a dimmed bubble with moving dots | `app-game/src/bubbles.rs` | 1G5 | pictures at four distances | G-16 |
+
+**Gate 6.** Adequate replies 80 percent or more; only the new language path exists; a task arises from a need and is taken.
+
+### Stage 7: Proof and training
+
+**Lane L**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 7L1 | The reserved set run once and reported as found: form read, unknown tokens, adequate replies | runs; lingua.md | 6L5 | the three numbers stated, met or not | C-Q1 |
+| 7L2 | A sheet of 60 exchanges for the owner to grade from 1 to 5 | `docs/lingua-sheet.tsv` | 7L1 | the owner's grades recorded | C-Q1 |
+| 7L3 | Ten long plays by probe, thirty lines each, several villagers, two seeds, read as text | `scripts` (probe files) | 6L5 | no nonsense; every silence has a reason the player can see | C-Q2 |
+| 7L4 | The targets of lingua.md measured: written forms, known forms read, the round trip, the paired cases, coverage of the checklist by level, time per line | runs; lingua.md | 6L2 | the table filled | LI-11 |
+| 7L5 | The experiment of rules against a small model written down before it is run: arms, measures, predictions, where the text comes from | lingua.md section 9 | 7L4 | the owner has settled OD7 and OD3 or the defaults are named | LI-9, LS-9 |
+| 7L6 | A generator of training pairs: MCL and text from the composer with its variety; typed lines with their readings and repairs from the logs | `lingua` (a tool), `app-headless` | 7L5 | pairs written for 100 days on 5 seeds | LI-9 |
+| 7L7 | Optional: a word one edit from a known word is read as it, and the reply shows the corrected word | `english/read.rs` | 7L1 | the score on a misspelt copy of the corpus | C-Q3 |
+
+**Lane S**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 7S1 | Levels of cognitive detail by distance from the player; an important event wakes anyone; history stays continuous | `town`, `sim` | 5S2 | far people think less often and the 30-day outcome is within a stated margin | O-14 |
+| 7S2 | The reward of a person: health, safety, needs met, goals reached, relations, less the cost of acting, weighted by character | `mind`, `town` | 5S7, 5S5 | computed per person per day in the chronicle | O-15 |
+| 7S3 | The reward of the town: food, economic stability, safety, well-being, quality of information; kept apart from the person's | `overmind` | 6S3 | computed per day in the chronicle | O-15 |
+| 7S4 | A trainer for the shared weights from the chronicles of many runs, within OD3; play stays on integers | a tool outside the core | 7S2, 7S3 | weights written from 100 runs; the same input gives the same weights | O-15, O-18.6 |
+| 7S5 | Trained against untrained against rules | runs; overmind.md | 7S4 | reported with the two rewards | E-16 |
+| 7S6 | The prototype town as a named setting: 32 people, 8 families, 10 trades, 16 buildings, 12 resources; the counts of acts and of physical actions set against the brief's 32 and 32, with the difference explained | `app-headless`, `town` | 7G6 | the setting runs 100 days; the table of overmind.md section 17 has no open cell | O-17 |
+| 7S7 | Experiments run and reported: no leader, a rumour, false information, shortage, a lost person, no communication (a switch that turns talk off), limited memory, different characters, no player, a newcomer | runs; overmind.md | 7S6 | each with its measure | E-01, E-05, E-06, E-07, E-08, E-09, E-10, E-11, E-12, E-14 |
+
+**Lane G**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 7G1 | Palettes: a test of contrast for any new palette; every terrain told apart without colour by texture, edge and moving water; a reference sheet | `present/src/palette.rs`, `art` | 0G6 | the test runs in the gate; the mono fault is closed | G-21, R-14 |
+| 7G2 | Day and night continuous, tied to schedules and opening hours; the time shown in the world's own style | `present`, `app-game`, `sim` | | pictures every game hour | G-23, R-15 |
+| 7G3 | Light: global by the time of day; local from windows, lamps, torches and fires; stopped by obstacles | `present`, `art`, `app-game/src/view.rs` | 7G2, 5G1 | pictures at dusk and night | G-24, R-15 |
+| 7G4 | Shadows of buildings and trees that change length and direction | `art`, `app-game/src/view.rs` | 7G3 | pictures at four hours | G-24 |
+| 7G5 | Speeds apart: simulation, world time, the player, villagers, animation, drawing; developer controls for each; a developer view of collisions, paths, points of interaction, ids, seed and timings; none of it in ordinary play | `app-game`, `sim` | 0G6 | each speed set alone by a key or option | G-25, R-16 |
+| 7G6 | The generator's setting for the prototype town | `genesis` | 2G5 | the town of 7S6 generates on 50 seeds | O-17 |
+| 7G7 | Faster where the baseline of 0G6 shows a cost | lane G | 7G3 | not slower than the baseline at either size | R-16, GD |
+| 7G8 | Tasks on screen: those of 6S8 in the requests page and on the board; taking and declining | `app-game/src/book.rs`, `windows.rs` | 6S8, 4G6 | a task taken and finished by probe | G-11, G-17, O-12 |
+
+**Gate 7.** The reserved set's three numbers stated; trained weights exist and are compared; the town is lit.
+
+### Stage 8: Integration and options
+
+**Lane L**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 8L1 | A small model in its first use by OD8: inference in our own integer code; every line it writes passes the reader's gate or the rules' wording is used | `lingua` (a module behind a switch) | 7L6, 7S4 | the game plays the same without it | LI-9, LS-9 |
+| 8L2 | The experiment run and set against its predictions | runs; lingua.md | 8L1, 7L5 | reported | LI-9 |
+| 8L3 | The model as the reader's helper: ranking of readings, an unseen wording mapped to the nearest MCL, its output held to MCL's grammar | `lingua` (behind a switch) | 8L1 | recorded cases; score on the reserved set with and without | C-Q4, LI-9 |
+| 8L4 | Optional by OD9: a second language of a few dozen words with another word order and case, through the same engine | `lingua/src/second/` | 6L5 | it composes and reads its own sentences; the engine needed no change, or the changes are listed | LI-8, LS-10 |
+| 8L5 | Optional: a text format for language modules and a tool that turns it into tables, outside the core | a tool | 8L4 | English rebuilt from the format gives the same tables | LI-8, LS-10 |
+| 8L6 | Optional research, each on the owner's word: rules discovered from a corpus; a language invented for a town; lingua as a project of its own by OD10 | to be set | 8L5 | a written proposal per item | LI-1, LS-10 |
+
+**Lane S**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 8S1 | A council in place of one leader | `overmind`, `town` | 6S7 | reported beside 6S10 | E-03 |
+| 8S2 | Two towns: relations between communities, traders, news that crosses | `sim`, `town`, `overmind` | 8G5 | 100 days of two towns | E-15 |
+| 8S3 | The final report of the experiments, E-01 to E-16, with the answer to whether the network earns its place | overmind.md | 7S5, 7S7, 8S1 | every experiment has a result or a reason for none | E-16, O-16 |
+| 8S4 | The town for 100 days without a player on 10 seeds, as a regression | `app-headless` (test) | 6S8 | it runs in the gate | E-12, G-27 |
+| 8S5 | The speed of minds: thinking rates at 32 and at 200 people against the brief's 1 to 5 a second | runs; overmind.md | 7S1 | measured | O-13, O-14 |
+
+**Lane G**
+
+| ID | Packet | Owns | Needs | Done when | Source |
+|---|---|---|---|---|---|
+| 8G1 | The seed suite completed by the brief's list: missing sprites, bad palettes, unreachable interactions, lost or doubled items, slower runs | tests, `app-headless` | 2G8, 3G3, 7G1 | every item of the list has a check | G-27, R-17 |
+| 8G2 | Regression: reference pictures at both sizes retaken and each change explained; the audit of what the interface gives away run again | `docs/ui-baseline` | 7G4 | the check script passes | R-17, D-37, G-14 |
+| 8G3 | Acceptance: the "when it is done" list of gameplay.md by a probe script and by the owner's play | `scripts` | 8G1 | each line of the list checked | R-17 |
+| 8G4 | The release build with its size reported against the first target; the README brought up to date | `scripts`, README | 8G2 | size recorded | D-38 |
+| 8G5 | Two towns in the generator and on the map | `genesis`, `world` | 7G6 | two towns generate with a road between | E-15 |
+
+**Gate 8.** The seed suite and regression pass; the experiments are reported; the briefs' states say "built" or give the reason.
+
+## 5. Coverage
+
+Every item of the sources, and the packets that carry it.
+
+### Gameplay brief
+
+| Item | Packets |
+|---|---|
+| G-2 resolution and style | 0G6, 4G2, 5G5, 5G6 |
+| G-3 asset engine | 5G1, 5G2, 5G3 |
+| G-4 character generator | 0G4, 3G5, 5G4 |
+| G-5 animation | 0G4, 6G1, 6G2 |
+| G-6 a town that functions | 2G5 |
+| G-7 collisions | 0G2, 2G1, 2G2, 2G3 |
+| G-8 fences | 0G4, 2G4 |
+| G-9 window and camera | 0G5, 4G1, 4G2 |
+| G-10 interface layouts | 1G7, 4G3 |
+| G-11 character menu | 3G4, 3G5, 3G6, 3G7, 7G8 |
+| G-12 mouse | 0G4, 0G5, 2G6 |
+| G-13 context marks | 2G7 |
+| G-14 identification | 1G4, 1G6, 8G2 |
+| G-15 dialogue | 4G7, 1G1, 1G2 |
+| G-16 talk in the world | 1G5, 6G5 |
+| G-17 board | 0G4, 4S1, 4G6, 7G8 |
+| G-18 use of objects | 0G3, 6G3 |
+| G-19 item operations | 0G3, 3G2, 3G3 |
+| G-20 combat | 6G4 |
+| G-21 palettes | 0G4, 7G1 |
+| G-22 typography | 4G4 |
+| G-23 day and night | 0G4, 7G2 |
+| G-24 light and shadow | 7G3, 7G4 |
+| G-25 speeds and developer tools | 0G4, 7G5 |
+| G-26 names | 0G4, 4G5 |
+| G-27 tests over seeds | 2G8, 3G3, 8S4, 8G1 |
+| GD deliverables before building | 0G6, 1G7, 1G8, 5G5, 7G7 |
+| R-01 | 0G1, 0G2, 0G3, 0G6 |
+| R-02 | 2G1, 2G2, 2G4 |
+| R-03 | 2G6 |
+| R-04 | 3G2 |
+| R-05 | 4G1, 4G2 |
+| R-06 | 4G3, 4G4 |
+| R-07 | 3G4, 3G5, 3G7 |
+| R-08 | 4G7 |
+| R-09 | 5G1 |
+| R-10 | 5G4 |
+| R-11 | 6G1, 6G2 |
+| R-12 | 6G3, 6G4 |
+| R-13 | 4G6 |
+| R-14 | 7G1 |
+| R-15 | 7G2, 7G3 |
+| R-16 | 7G5, 7G7 |
+| R-17 | 8G1, 8G2, 8G3 |
+
+### Overmind brief
+
+| Item | Packets |
+|---|---|
+| O-1 three levels of intelligence | 5S2, 6S3 |
+| O-2 MCL as notation | 1L5, 1L6, 2L4 |
+| O-3 acts of communication | 1L4, 2S4, 4S8, 6S2 |
+| O-4 one shared model | 5S1 |
+| O-5 anatomy of a mind | 5S4, 5S7, 5S9 |
+| O-6 personality and neuroticism | 1S3, 5S5, 5S6 |
+| O-7 feelings | 1S2, 2S1, 4S8, 4S10 |
+| O-8 memory | 0S5, 2L6, 5S8 |
+| O-9 knowledge, belief, reality | 1L7, 2S4, 3S8, 5S9, 6S4 |
+| O-10 relations and the town as an organism | 2S2, 2S6, 6S3, 6S4, 6S9 |
+| O-11 the leader | 1S3, 6S5, 6S6, 6S7 |
+| O-12 tasks that arise | 0S5, 1S3, 6S5, 6S8, 7G8 |
+| O-13 the network | 1S1, 3S9, 5S1, 5S2, 5S3, 5S4, 8S5 |
+| O-14 levels of cognitive detail | 7S1, 8S5 |
+| O-15 learning | 1S3, 7S2, 7S3, 7S4 |
+| O-16 experiments as a whole | 8S3 |
+| O-17 the prototype's parameters | 0S5, 5S7, 7S6, 7G6 |
+| O-18 first steps | 0S3, 5S2, 7S4 |
+| E-01 | 0S4, 7S7 |
+| E-02 | 6S10 |
+| E-03 | 8S1 |
+| E-04 | 6S10 |
+| E-05 | 0S4, 7S7 |
+| E-06 | 0S4, 7S7 |
+| E-07 | 7S7 |
+| E-08 | 0S4, 7S7 |
+| E-09 | 7S7 |
+| E-10 | 0S5, 7S7 |
+| E-11 | 0S4, 7S7 |
+| E-12 | 0S4, 7S7, 8S4 |
+| E-13 | 6S10 |
+| E-14 | 7S7 |
+| E-15 | 8S2, 8G5 |
+| E-16 | 0S3, 4S11, 5S10, 7S5, 8S3 |
+
+### Lingua brief
+
+| Item | Packets |
+|---|---|
+| LI-1 the brief's ideas | 4L5, 4L7, 8L6 |
+| LI-2 the parts and their state | 1L3, 3L4, 3L6, 3L7, 4L3, 4L9, 5L6, 6L3, 6L4 |
+| LI-4 the review of representations | 0L3, 3S5 |
+| LI-6 what MCL is here | 5L9, 5S3 |
+| LI-7 MCL proposed | 0L4 |
+| LI-8 two levels and a language as a module | 1L11, 4L2, 8L4, 8L5 |
+| LI-9 rules or a small model | 7L5, 7L6, 8L1, 8L2, 8L3 |
+| LI-10 order of work | 0L5, 6L1, 6L2 |
+| LI-11 targets | 0L2, 2L10, 5L9, 7L4 |
+| LS-1 MCL specified | 1L4, 1L5, 1L6, 1L7, 1L8, 1L9, 1L10 |
+| LS-2 MCL in the core | 2L1, 2L2, 2L3, 2L4, 2L5, 2L6, 2L7, 2L8 |
+| LS-3 the frame replaced, one inventory | 3L1, 3L2, 3L3, 3S1 |
+| LS-4 the clause plan and a composer | 1L11, 3L4, 4L2, 4L3, 4L4, 4L5, 4L6, 4L11 |
+| LS-5 the reader | 5L1, 5L2, 5L3, 5L6, 5L10 |
+| LS-6 constructions and the gate | 4L7, 4L8, 4L11, 5L4, 5L5 |
+| LS-7 the town on the three channels | 2L9, 3S6, 3S7, 3S8, 6S1, 6L5 |
+| LS-8 levels | 0L5, 6L1, 6L2, 6L3, 6L4 |
+| LS-9 the experiment | 7L5, 8L1 |
+| LS-10 later options | 8L4, 8L5, 8L6 |
+
+Sections 3 and 5 of lingua.md describe and ask for nothing to be built. Its section 12, the questions for the owner, is section 2 here (OD3, OD6 to OD10). Of its section 13, the speed and size of a small model on this kind of processor are measured in 8L2.
+
+The aim and the "when it is done" list of gameplay.md (sections 1 and 5) are checked in 8G3. The open questions of the foundation are section 2 here: a is OD2, b is OD3, d is OD4, e is OD5, f is OD1, g is OD6 to OD10; c (the look of the game or the minds first) is answered by the lanes, which carry both at once.
+
+### Chat analysis
+
+| Item | Packets |
+|---|---|
+| C-M1 | 0L1, 0S1 |
+| C-M2 | 0S2 |
+| C-A1 | 1S4 |
+| C-A2 | 1L1, 1S5 |
+| C-A3 | 1L2, 1S6 |
+| C-A4 | 1S7 |
+| C-A5 | 1L3, 1S8 |
+| C-A6 | 1S9, 1G6 |
+| C-I1 | 1G1 |
+| C-I2 | 1G2 |
+| C-I3 | 1G4 |
+| C-I4 | 1G5 |
+| C-I5 | 1G3 |
+| C-L1 | 2L11 |
+| C-L2 | 3L4 |
+| C-L3 | 3L5 |
+| C-L4 | 5L7 |
+| C-L5 | 5L8 |
+| C-L6 | 3L6 |
+| C-G0, the contract | 1L11 |
+| C-G1 | 5L1 |
+| C-G2 | 5L2 |
+| C-G3 | 5L3 |
+| C-G4 | 5L4 |
+| C-G5 | 5L5 |
+| C-G6 | 5L10 |
+| C-K1 | 4S2 |
+| C-K2 | 4S3 |
+| C-K3 | 4S4 |
+| C-K4 | 4S5 |
+| C-K5 | 4S6 |
+| C-K6 | 4S7 |
+| C-K7 | 4S9 |
+| C-K8 | 4L8 |
+| C-K9 | 4L9, 4S10 |
+| C-Q1 | 7L1, 7L2 |
+| C-Q2 | 7L3 |
+| C-Q3 | 7L7 |
+| C-Q4 | 8L3 |
+| CF faults on screen and keyboard | 0G5, 1G1, 1G2, 1G3, 1G4, 4G4 |
+
+### Decisions
+
+| Item | Packets |
+|---|---|
+| D-41 minds that feel; feelings in content and form; the decision recorded | 1S2, 2S1, 2S2, 2S3, 2S4, 2S5, 3S9, 4S8, 4S9, 4S10, 4L10, 5S2 |
+| D-42 the player types; B2/C1 | 0L1, 0L5, 6L1, 6L2, 7L1 |
+| D-43 few documents that carry the state | 0L6, 0S6, 0G7 |
+| D-44 lingua, in Rust, with an intermediate language | 1L9, 2L1 |
+| D-45 MCL replaces the frame; text is the source of truth | 0L3, 2L8, 3L3, 3S1, 3S2, 3S3, 3S4, 3G1, 4L1, 5L9, 6S1, 6L5 |
+| D-28 a decision as a list of operations | 1S1, 1L8, 2L7, 3S6, 3S7 |
+| D-10, D-13, D-14, D-37, D-38 | 6S9, 6S8, 5S6, 8G2, 8G4 |
+
+## 6. State
+
+| Stage | Lane L | Lane S | Lane G | Gate |
+|---|---|---|---|---|
+| 0 | not started | not started | not started | |
+| 1 | not started | not started | not started | |
+| 2 | not started | not started | not started | |
+| 3 | not started | not started | not started | |
+| 4 | not started | not started | not started | |
+| 5 | not started | not started | not started | |
+| 6 | not started | not started | not started | |
+| 7 | not started | not started | not started | |
+| 8 | not started | not started | not started | |
+
+## 7. What this plan does not settle
+
+- The size of a packet is not estimated. Stages 4 to 6 of lane L and stage 6 of lane S hold the largest ones; each will be split when its specification exists.
+- Packets of stage 0 can remove or add later packets: an audit that finds no fault closes the repair that waits for it, and a fault nobody listed opens a new one. The graph is corrected at every gate.
+- The predictions are carried from the chat analysis and were estimates there.
+- Whether three lanes stay evenly loaded was not measured; lane G is lighter in stages 5 and 8.

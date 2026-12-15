@@ -2,7 +2,7 @@
 
 Status: analysis and plan, 2026-12-15. Nothing in the code was changed. Owner request: the player types as in an online RPG ("T, Hi, what's up? :), Enter"), and a conversation at CEFR B2/C1 level of English should work. Spelling is assumed correct for now. This document measures the present state, reviews the code, says what B2/C1 can mean in a game without a language model, and gives the graph of fixes.
 
-Related: [chat interface plan](chat-interface-plan.md) (the typed chat, built by another session), [organic speech: English coverage](organic-speech-english.md) (the 170-cell matrix), [organic speech implementation](organic-speech-implementation.md), foundation 19.8 L4.
+Related: [overmind.md](overmind.md) section 3 (what the language layer is for) and decision 42 in the [foundation](FOUNDATION.md). The plans this document cites for the typed chat and for organic speech were removed on 2026-12-15 and are in the git history; the 170-cell coverage matrix lives on as tests in `crates/lingua/src/english/coverage.rs`.
 
 ## 1. Summary
 

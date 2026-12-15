@@ -8,7 +8,7 @@ description: Write or change a theme of the game's chiptune score (crates/audio/
 ## Read first
 
 - `docs/music-knowledge.md`: the house sound, the drum kit, the grooves and the effect conventions.
-- `docs/music-review.md`: what went wrong before (farting noise, emptiness, no accents, monotony), and the measurements.
+- What went wrong before: farting noise, emptiness, no accents, monotony. The review with its measurements was removed on 2026-12-15 and is in the git history (`docs/music-review.md`).
 - `crates/audio/src/score.rs`: every `Cell`.
 - `crates/audio/src/themes/mod.rs`: the tests M1 to M8.
 
@@ -36,7 +36,7 @@ description: Write or change a theme of the game's chiptune score (crates/audio/
    - `Grace` cuts on long notes, different in rows and in alt;
    - delayed `Vib` on long notes only.
 6. Call and response: a counter-line or stab answers the lead in its rests.
-7. Its mood, key, mode, meter and leitmotif cell, as in `docs/music-implementation.md`. Leitmotifs: DAY 0 2 4 7 9 7, TENSION 0 1 3 7 8 7, HEARTH 0 4 7 9 7 4 2 0.
+7. Its mood, key, mode, meter and leitmotif cell, as the theme's own file states them. Leitmotifs: DAY 0 2 4 7 9 7, TENSION 0 1 3 7 8 7, HEARTH 0 4 7 9 7 4 2 0.
 
 ## Never
 
@@ -50,5 +50,5 @@ description: Write or change a theme of the game's chiptune score (crates/audio/
 
 - Run `cargo test -p audio` and Clippy, with CARGO_TARGET_DIR on D:.
 - Use the music-listen skill for the numbers and the files to hear.
-- Write the result into `docs/music-review.md` and `LOG.md`.
+- Write the result into `LOG.md`.
 - Several themes at once: one worker per two themes, with the packet skill. Each worker owns only its own theme files.

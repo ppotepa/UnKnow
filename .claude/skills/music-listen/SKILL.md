@@ -27,7 +27,7 @@ What `listen` writes:
 
 Keep earlier sets for comparison. Folders `D:/Temp/music-wav-v4` and `v5` hold iterations 2 and 3.
 
-## Targets (docs/music-knowledge.md, docs/music-review.md)
+## Targets (docs/music-knowledge.md)
 
 - RMS at game level from −16 to −21 dBFS, with all themes within about 5 dB of each other.
 - Peak at or below about 27000 (−1.7 dBFS); clip% 0.

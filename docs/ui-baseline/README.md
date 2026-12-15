@@ -1,6 +1,6 @@
 # UI baseline, 2026-12-14
 
-Pictures and digests of the game as it is before the interface is rebuilt (packet BASE of [ui-implementation.md](../ui-implementation.md)). Later packets must give the same pictures and the same digests; `check.ps1` in this folder compares them.
+Pictures and digests of the game as it is before the interface is rebuilt (packet BASE of the interface plan, now in the git history; the present state of the interface is in [gameplay.md](../gameplay.md)). Later packets must give the same pictures and the same digests; `check.ps1` in this folder compares them.
 
 ## New pictures, 2026-12-14 (packet CLEAN)
 
