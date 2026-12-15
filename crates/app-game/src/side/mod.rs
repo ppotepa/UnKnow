@@ -125,7 +125,9 @@ fn draw_chat(ui: &mut Ui, area: Rect, g: &Game, chat: &Chat, focused: bool, scro
     let stream = Rect::new(area.x, area.y, area.w, area.h - input_h - note_h);
     if stream_is_empty(chat) {
         ui.p.fill(stream, t.paper);
-        ui.label(stream.x + 6, stream.y + (stream.h - font.line) / 2, "Press T to chat.", t.faint);
+        // T opens the chat only in organic play; the old speech and the demo keep no free line.
+        let empty = if g.typed_talk() { "Press T to chat." } else { "Nothing yet." };
+        ui.label(stream.x + 6, stream.y + (stream.h - font.line) / 2, empty, t.faint);
     } else {
         let mut here = chat.clone();
         here.open(ThreadId::Here);
