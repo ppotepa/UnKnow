@@ -2,6 +2,10 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · A re-record is checked line by line
+
+- `scripts/golden-diff.py` masks hashes, the token form and version digits and fails if any changed golden line differs beyond them. Its first use, on 4L1a's re-record: 1,225 of 1,233 lines differed only so; 8 showed a topic chosen differently in the overmind world scenario, which the run comparison could not see. The re-record waits for the fix.
+
 ## 2026-12-15 · The full gate runs its tests side by side
 
 - Each step of the gate prints its seconds and the crates compiled, and appends them to `D:\Temp\gate-times.csv`, so where the time goes is measured, not guessed.
