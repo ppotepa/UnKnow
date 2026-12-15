@@ -10,7 +10,7 @@ use know::{Heard, Told};
 use overmind::{claim_of, spell_claim};
 use town::{Cause, Report, What};
 use world::items::Item;
-use world::{About, Feeling, Frame, Ref, Verb};
+use world::{About, Feeling, Ref, Verb};
 
 /// The chronicle's names: short names for people ("you" for the player),
 /// `p3` for places, and the game's words for kinds, beasts, items and feelings.
@@ -50,11 +50,6 @@ pub fn heard_word(h: Heard) -> &'static str {
 }
 
 impl Journal {
-    /// A frame in the operations' spelling, with the chronicle's names.
-    pub fn said(&self, c: &Frame) -> String {
-        self.said_claim(&claim_of(c))
-    }
-
     /// A claim in the operations' spelling, with the chronicle's names.
     pub fn said_claim(&self, c: &Claim) -> String {
         spell_claim(c, &LogNames { journal: self })
@@ -144,7 +139,7 @@ impl Journal {
             What::Deed { who, text, .. } => {
                 let id = self.push(Kind::Deed, r.place, &format!("{} {text}", n(self, *who)), &causes);
                 if let (Some(c), Some(e)) = (&claim, id) {
-                    self.deeds.push((*c.view(), e));
+                    self.deeds.push((c.clone(), e));
                     self.set_source_claim(*who, c, id);
                 }
                 id
@@ -172,12 +167,7 @@ impl Journal {
     }
 
     /// A person gained a belief; the event is noted as where they got it, and
-    /// as where they got the fuller frame it merged into.
-    pub fn learnt(&mut self, who: PersonId, claim: &Frame, whole: Option<Frame>, how: &str, place: Option<PlaceId>, causes: &[Option<EventId>]) -> Option<EventId> {
-        self.learnt_claim(who, &claim_of(claim), whole.as_ref().map(claim_of).as_ref(), how, place, causes)
-    }
-
-    /// `learnt`, on claims.
+    /// as where they got the fuller claim it merged into.
     pub fn learnt_claim(&mut self, who: PersonId, claim: &Claim, whole: Option<&Claim>, how: &str, place: Option<PlaceId>, causes: &[Option<EventId>]) -> Option<EventId> {
         let text = format!("{} {} {how}", self.name(who), self.said_claim(claim));
         let id = self.push(Kind::Learnt, place, &text, causes);
@@ -188,17 +178,11 @@ impl Journal {
         id
     }
 
-    /// One person tells another a claim outside the player's talks; `told` is
-    /// how the listener took it, `whole` the fuller frame it merged into.
-    #[allow(clippy::too_many_arguments)]
-    pub fn tell(&mut self, teller: PersonId, listener: PersonId, claim: &Frame, told: Told, whole: Option<Frame>, place: Option<PlaceId>, causes: [Option<EventId>; 2]) -> Option<EventId> {
-        self.tell_claim(teller, listener, &claim_of(claim), told, whole.as_ref().map(claim_of).as_ref(), place, causes)
-    }
-
-    /// `tell`, on claims. What was said is kept as the frame the telling was written with.
+    /// One person tells another a claim outside the player's talks; `told` is how the listener
+    /// took it, `whole` the fuller claim it merged into.
     #[allow(clippy::too_many_arguments)]
     pub fn tell_claim(&mut self, teller: PersonId, listener: PersonId, claim: &Claim, told: Told, whole: Option<&Claim>, place: Option<PlaceId>, causes: [Option<EventId>; 2]) -> Option<EventId> {
-        let said = self.spoken.iter().position(|s| s.0 == teller && s.1 == listener && s.2 == *claim.view()).map_or(String::new(), |i| crate::journal::quoted(&self.spoken.remove(i).3));
+        let said = self.spoken.iter().position(|s| s.0 == teller && s.1 == listener && s.2 == *claim).map_or(String::new(), |i| crate::journal::quoted(&self.spoken.remove(i).3));
         let text = format!("{} {} tell plain {} heard:{}{said}", self.name(teller), self.name(listener), self.said_claim(claim), heard_word(told.heard));
         let source = causes[1].or_else(|| self.source_claim(teller, claim));
         let id = self.push(Kind::Move, place, &text, &[causes[0], source]);
@@ -219,12 +203,6 @@ impl Journal {
 
     /// `who` found `claim` false, knowing `held`; `liar` is who they blame.
     #[allow(clippy::too_many_arguments)]
-    pub fn refuted(&mut self, who: PersonId, claim: &Frame, liar: PersonId, held: Option<Frame>, place: Option<PlaceId>, cause: Option<EventId>) -> Option<EventId> {
-        self.refuted_claim(who, &claim_of(claim), liar, held.as_ref().map(claim_of).as_ref(), place, cause)
-    }
-
-    /// `refuted`, on claims.
-    #[allow(clippy::too_many_arguments)]
     pub fn refuted_claim(&mut self, who: PersonId, claim: &Claim, liar: PersonId, held: Option<&Claim>, place: Option<PlaceId>, cause: Option<EventId>) -> Option<EventId> {
         let held_word = held.map_or("-".to_string(), |h| self.said_claim(h));
         let text = format!("{} {} liar:{} held:{}", self.name(who), self.said_claim(claim), self.name(liar), held_word);
@@ -233,43 +211,27 @@ impl Journal {
     }
 
     /// A claim's strength in the town's talk moved outside any decision.
-    pub fn rumour(&mut self, claim: &Frame, by: i8, before: u8, after: u8, cause: Option<EventId>) -> Option<EventId> {
-        self.rumour_claim(&claim_of(claim), by, before, after, cause)
-    }
-
-    /// `rumour`, on a claim.
     pub fn rumour_claim(&mut self, claim: &Claim, by: i8, before: u8, after: u8, cause: Option<EventId>) -> Option<EventId> {
         let text = format!("RUMOUR {} {by:+} [{before}>{after}]", self.said_claim(claim));
         self.push(Kind::Op, None, &text, &[cause])
     }
 
-    /// The event that reported a deed of this run, if it was one, the whole
-    /// of it or a blurred part.
-    pub fn deed_event(&self, claim: &Frame) -> Option<EventId> {
-        self.deed_event_claim(&claim_of(claim))
-    }
-
-    /// `deed_event`, on a claim. The deeds are stored as frames, so the claim is read by its view.
+    /// The event that reported a deed of this run, if it was one, the whole of it or a blurred
+    /// part.
     pub fn deed_event_claim(&self, claim: &Claim) -> Option<EventId> {
-        let f = claim.view();
-        self.deeds.iter().rev().find(|(c, _)| c == f || c.covers(f)).map(|&(_, e)| e)
+        self.deeds.iter().rev().find(|(c, _)| c == claim || c.covers(claim)).map(|&(_, e)| e)
     }
 
-    /// The event a claim on the board reports: the deed, the incident or the
-    /// quarrel of this run, the trouble, whoever first learnt it, or this
-    /// morning's snapshot for what the town has long said.
-    pub fn claim_cause(&self, c: &Frame, trouble: bool) -> Option<EventId> {
-        self.claim_cause_claim(&claim_of(c), trouble)
-    }
-
-    /// `claim_cause`, on a claim: the reads of the view (the feeling, who did it and to whom, a
+    /// The event a claim on the board reports: the deed, the incident or the quarrel of this run,
+    /// the trouble, whoever first learnt it, or this morning's snapshot for what the town has
+    /// long said. The reads of the view (the feeling, who did it and to whom, a
     /// beast ruining the fields) stay here, in one of the files that name the frame.
     pub fn claim_cause_claim(&self, claim: &Claim, trouble: bool) -> Option<EventId> {
         if let Some(e) = self.deed_event_claim(claim) {
             return Some(e);
         }
         let c = claim.view();
-        if let Some(&(_, e)) = self.incidents.iter().rev().find(|(i, _)| i == c) {
+        if let Some(&(_, e)) = self.incidents.iter().rev().find(|(i, _)| i == claim) {
             return Some(e);
         }
         if let (Some(Feeling::Contempt), Some(who), Some(toward)) = (c.feeling(), c.doer(), c.done_to()) {

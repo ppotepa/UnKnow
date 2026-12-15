@@ -243,7 +243,7 @@ pub(crate) fn check(g: &mut Game) {
     }
     for f in firsts(g, before.as_ref(), &now) {
         if let Some(card) = g.teach.fire(f) {
-            g.note_line(Thread::Hints, Source::Hint, None, card.text.to_string(), None);
+            g.note_line_claim(Thread::Hints, Source::Hint, None, card.text.to_string(), None);
         }
     }
 }

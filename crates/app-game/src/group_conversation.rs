@@ -5,7 +5,7 @@ use crate::game::{Bubble, Game};
 use kernel::PersonId;
 use talk::{Act, Move, Tone};
 use town::{Cause, Ctx, What};
-use world::Frame;
+use know::claim::Claim;
 
 const PLAYER_REACH: u32 = 5;
 const MAX_TRANSCRIPT: usize = 48;
@@ -15,7 +15,7 @@ pub(crate) struct GroupLine {
     pub id: u32,
     pub from: PersonId,
     pub to: PersonId,
-    pub claim: Frame,
+    pub claim: Claim,
     pub private: bool,
     pub text: String,
 }
@@ -75,7 +75,7 @@ impl Game {
             let text = self.words_claim(from, to, Act::Tell, Tone::Plain, Some(&claim), None);
             let label = self.mind_names().seen(from);
             self.note_line_claim(crate::lines::Thread::Group(id), crate::lines::Source::Heard, Some(from), text.clone(), Some(&claim));
-            let line = GroupLine { id, from, to, claim: *claim.view(), private, text: format!("{label}: {text}") };
+            let line = GroupLine { id, from, to, claim: claim.clone(), private, text: format!("{label}: {text}") };
             self.group_lines.push(line);
             if self.group_lines.len() > MAX_TRANSCRIPT {
                 self.group_lines.remove(0);
@@ -141,7 +141,7 @@ pub(crate) fn menu(game: &Game, conv: &Conversation) -> Vec<Item> {
             let names = game.mind_names();
             let day = game.sim.now().day() as u32;
             let mut rows: Vec<_> = game.soc.minds.all_held(game.player).iter()
-                .map(|held| Item { label: names.label_claim(&held.claim, day), pick: Pick::GroupClaim(*held.claim.view()) })
+                .map(|held| Item { label: names.label_claim(&held.claim, day), pick: Pick::GroupClaim(held.claim.clone()) })
                 .collect();
             if rows.is_empty() { rows.push(Item { label: "You know no claim to share".into(), pick: Pick::Nothing }); }
             rows
@@ -245,8 +245,7 @@ fn leave(game: &mut Game, id: u32) {
 
 fn share(game: &mut Game, id: u32, private: bool) {
     let Some(conv) = game.conv.as_ref() else { return };
-    let (Some(target), Some(claim)) = (conv.group_target, conv.group_claim) else { return };
-    let claim = overmind::claim_of(&claim);
+    let (Some(target), Some(claim)) = (conv.group_target, conv.group_claim.clone()) else { return };
     // The belief must be the exact claim: one that only covers it does not count (13.5 loss 3).
     if !game.soc.minds.all_held(game.player).iter().any(|held| held.claim == claim) {
         game.toast = Some(("You no longer know that claim.".into(), game.age + 180));
@@ -356,7 +355,7 @@ mod tests {
         tap(&mut game, Key::Confirm);
         // The claim is selected from the player's actual belief list.
         let rows = game.menu();
-        let claim_row = rows.iter().position(|row| matches!(row.pick, Pick::GroupClaim(frame) if frame == claim))
+        let claim_row = rows.iter().position(|row| matches!(&row.pick, Pick::GroupClaim(c) if *c.view() == claim))
             .expect("the composer offers a claim from the player's own mind");
         for _ in 0..claim_row { tap(&mut game, Key::Down); }
         let before = game.sim.now().0;
@@ -398,7 +397,7 @@ mod claim_tests {
         let set = |game: &mut Game, claim| {
             let conv = game.conv.as_mut().expect("the group is open");
             conv.group_target = Some(target);
-            conv.group_claim = Some(claim);
+            conv.group_claim = Some(overmind::claim_of(&claim));
             game.toast = None;
         };
         set(&mut game, part);

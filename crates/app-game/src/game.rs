@@ -758,18 +758,18 @@ impl Game {
         let here = self.player_tile();
         match h {
             Happening::Attacked { who, beast, at, .. } if self.room.is_none() && at.steps_to(here) <= SIGHT => {
-                let claim = claim_of(&town::attack_frame(&self.sim, beast, who, at, self.sim.now().day() as u32));
+                let claim = claims::attacked(&self.sim, beast, who, at, self.sim.now().day() as u32);
                 self.witness_claim(&claim, at.steps_to(here), event);
             }
             Happening::Talk { a, b, heated } if self.with_player(a) && self.tile_of(a).steps_to(here) <= SIGHT => {
                 let feeling = if heated { Feeling::Contempt } else { Feeling::Liking };
                 let steps = self.tile_of(a).steps_to(here);
-                self.witness_claim(&claim_of(&world::social::feels(a, feeling, b)), steps, event);
+                self.witness_claim(&claims::felt(a, feeling, b), steps, event);
             }
             Happening::Incident { kind, at } if self.room.is_none() && at.steps_to(here) <= SIGHT => {
                 let place = crate::board::nearest_place(self.sim.world(), at, None);
                 let what = self.incident_code(kind, place);
-                let claim = claim_of(&world::social::incident(what, place, self.sim.now().day() as u32));
+                let claim = claims::incident_seen(what, place, self.sim.now().day() as u32);
                 self.witness_claim(&claim, at.steps_to(here), event);
             }
             _ => {}
@@ -917,7 +917,7 @@ impl Game {
         if let Some(person) = named {
             self.hear_name(person, crate::known::How::Overheard, false);
         }
-        self.note_line(crate::lines::Thread::Here, crate::lines::Source::Heard, Some(who), text.clone(), None);
+        self.note_line_claim(crate::lines::Thread::Here, crate::lines::Source::Heard, Some(who), text.clone(), None);
         if self.room_to_speak(who) {
             self.bubbles.push(Bubble { who, text, until: self.age + BUBBLE_FRAMES });
         }
@@ -1097,9 +1097,9 @@ impl Game {
             h.u32(c.group_id.unwrap_or(u32::MAX))
                 .u32(c.group_target.map_or(u32::MAX, |p| p.0))
                 .u8(c.group_claim.is_some() as u8);
-            if let Some(claim) = c.group_claim { claim.hash_into(&mut h); }
+            if let Some(claim) = &c.group_claim { claim.hash_into(&mut h); }
             h.u8(c.reply.map_or(u8::MAX, |a| a as u8)).u8(c.topic.is_some() as u8);
-            if let Some(f) = c.topic { f.hash_into(&mut h); }
+            if let Some(f) = &c.topic { f.hash_into(&mut h); }
             c.talk.hash_into(&mut h);
             h.u8(c.deal.is_some() as u8);
             if let Some(d) = c.deal {
@@ -1125,7 +1125,7 @@ impl Game {
         h.u32(self.strikes).u32(self.ended.unwrap_or(u32::MAX)).u8(self.carrying.is_some() as u8);
         h.u32(self.room_place().map_or(u32::MAX, |p| p.0));
         if let Some((deed, until)) = self.carrying {
-            deed.claim().hash_into(&mut h);
+            claims::of_deed(&deed).hash_into(&mut h);
             h.i32(deed.at.x).i32(deed.at.y).u64(until.0);
         }
         h.i32(self.outside.0).i32(self.outside.1);
