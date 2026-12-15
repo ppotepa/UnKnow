@@ -1548,14 +1548,24 @@ pub fn composer_on() -> bool {
 pub(super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> Result<String, super::constructions::Gap> {
     use super::constructions::{say_set, Setting, Who};
     let reading = Reading { utt: plan.utt.clone(), confidence: 100, certainty: plan.certainty };
-    let (message, _) = super::adapt::reading_to_mcl(&reading);
+    let (message, lost) = super::adapt::reading_to_mcl(&reading);
+    // What the message could not carry the composer cannot say (the cue is written after the text).
+    if lost.0.iter().any(|l| *l != "cue") {
+        return Err(super::constructions::Gap::Unsupported("the message lost part of the plan"));
+    }
     let sex = |_: &crate::mcl::Ent| None;
     let who = Who { speaker: &crate::mcl::Ent::Speaker, addressee: &crate::mcl::Ent::Addressee, sex: &sex };
     let set = Setting { greeting: var.greeting, item: var.item, daypart: cx.daypart, addressee: cx.addressee_name.clone() };
-    say_set(&message, &who, super::compose::Style { contract: true }, plan.register, &set)
+    say_set(&message, &who, super::compose::Style { contract: plan.register != Register::Curt }, plan.register, &set)
 }
 
 pub(super) fn realize_with(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32) -> Realization {
+    realize_by(plan, cx, var, phrase, composer_on())
+}
+
+/// As [`realize_with`], the text of the plan from the composer when `composer` is set and the
+/// plan's message holds all of it.
+pub(super) fn realize_by(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32, composer: bool) -> Realization {
     let mut r = R { var, cx, used: Vec::new(), lost: Vec::new(), curt: plan.register == Register::Curt };
     let mut text = String::new();
     // a plan that says "I don't know" says nothing else
@@ -1569,7 +1579,7 @@ pub(super) fn realize_with(plan: &SpeechPlan, cx: &LanguageContext, var: Variati
     } else if let Some(c) = &plan.utt.content {
         r.lose_all(c);
     }
-    if composer_on() && r.lost.is_empty() && !text.is_empty() {
+    if composer && r.lost.is_empty() && !text.is_empty() {
         match composed(plan, cx, var) {
             Ok(t) => {
                 if t != text && std::env::var_os("UKNOWN_COMPOSER_LOG").is_some() {

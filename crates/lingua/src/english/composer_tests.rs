@@ -1,25 +1,81 @@
-//! The composer against the old realizer, line by line (packet 4L11, second half).
+//! The composer against the old realizer, line by line (packet 4L11, second half): the town's own
+//! lines (`composer_lines.txt`, taken from seeds 1 to 5 over 10 days) and the settings of a speaker.
 use super::*;
 
-/// The lines the town said, one for each text (names left out); see `composer_matches_the_old_lines`.
+/// The lines the town said, one for each text (names left out).
 const LINES: &str = include_str!("composer_lines.txt");
 
+fn plan_of(text: &str, cx: &LanguageContext, register: Register) -> Option<SpeechPlan> {
+    let a = Engine.analyze(text, cx);
+    let r = a.readings.first()?;
+    Some(SpeechPlan { utt: r.utt.clone(), certainty: r.certainty, register, emoji: false })
+}
+
 #[test]
-#[ignore = "a probe: prints each line the old realizer says that the composer says otherwise"]
-fn composer_probe() {
+fn composer_says_the_lines_of_the_town() {
     let cx = LanguageContext::everything();
-    let mut n = 0;
+    let mut differ = Vec::new();
     for line in LINES.lines().filter(|l| !l.is_empty()) {
-        let a = Engine.analyze(line, &cx);
-        let Some(r) = a.readings.first() else { println!("NOREAD\t{line}"); continue };
-        let plan = SpeechPlan { utt: r.utt.clone(), certainty: r.certainty, register: Register::Plain, emoji: false };
-        let msg = adapt::reading_to_mcl(&Reading { utt: plan.utt.clone(), confidence: 100, certainty: plan.certainty }).0.spell();
+        let Some(plan) = plan_of(line, &cx, Register::Plain) else { continue };
         let old = Engine.realize(&plan, &cx).text;
-        match realize::composed(&plan, &cx, Variation::default()) {
-            Ok(t) if t == old => {}
-            Ok(t) => { n += 1; println!("DIFF\t{line}\told={old}\tnew={t}\n\t{msg}"); }
-            Err(g) => { n += 1; println!("GAP\t{line}\told={old}\t{g:?}\n\t{msg}"); }
+        let new = realize::composed(&plan, &cx, Variation::default());
+        if new.as_deref() != Ok(old.as_str()) {
+            differ.push(format!("{line}: old {old:?} new {new:?}"));
         }
     }
-    println!("{n} differ");
+    assert!(differ.is_empty(), "{differ:#?}");
+}
+
+#[test]
+fn composer_says_the_greetings_of_every_setting() {
+    for reg in [Register::Plain, Register::Warm, Register::Curt, Register::Polite] {
+        for name in [None, Some("Ada".to_string())] {
+            for daypart in [None, Some(Daypart::Morning), Some(Daypart::Day), Some(Daypart::Evening), Some(Daypart::Night)] {
+                for greeting in 0..4 {
+                    let mut cx = LanguageContext::everything();
+                    cx.addressee_name = name.clone();
+                    cx.daypart = daypart;
+                    let var = Variation { greeting, item: 0 };
+                    for act in [Act::Greet, Act::Farewell, Act::Thank, Act::Apologize, Act::Accept, Act::Refuse, Act::Clarify] {
+                        let plan = SpeechPlan { utt: Utterance { act, content: None, cue: None }, certainty: Certainty::Sure, register: reg, emoji: false };
+                        let old = realize::realize_with(&plan, &cx, var, 0).text;
+                        assert_eq!(realize::composed(&plan, &cx, var).as_deref(), Ok(old.as_str()), "{act:?} {reg:?} {name:?} {daypart:?} {greeting}");
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn composer_says_the_second_words_of_items() {
+    let cx = LanguageContext::everything();
+    for item in 0..2 {
+        for line in ["The inn has six pieces of wood.", "The inn has ten measures of wheat.", "I need wood.", "I need wheat.", "Can you bring me some wood?"] {
+            let Some(plan) = plan_of(line, &cx, Register::Plain) else { panic!("{line}") };
+            let var = Variation { greeting: 0, item };
+            let old = realize::realize_with(&plan, &cx, var, 0).text;
+            assert_eq!(realize::composed(&plan, &cx, var).as_deref(), Ok(old.as_str()), "{line} {item}");
+        }
+    }
+}
+
+#[test]
+fn composer_passes_the_pairs_the_old_realizer_passes() {
+    let said = |p: &SpeechPlan, cx: &LanguageContext| realize::realize_by(p, cx, Variation::default(), 0, true).text;
+    let mut worse = Vec::new();
+    let mut gaps = 0;
+    for case in pairs::cases() {
+        if case.gap.is_some() {
+            continue;
+        }
+        if pairs::outcome(&case).is_ok() {
+            if let Err(e) = pairs::outcome_by(&case, said) {
+                worse.push(format!("{}: {e}", case.id));
+            }
+        }
+        gaps += 1;
+    }
+    assert!(gaps > 0);
+    assert!(worse.is_empty(), "{worse:#?}");
 }

@@ -562,6 +562,7 @@ impl<'a> B<'a> {
             Some((_, w)) => w,
             None => noun_lemma(concept, count.is_some()).ok_or(Gap::NoWord(concept))?,
         };
+        let mass_lemma = lemma;
         if set.as_ref().is_some_and(|s| s.item % 2 == 1) {
             if let Some(w) = super::voice::synonym(lemma) {
                 lemma = w;
@@ -573,7 +574,7 @@ impl<'a> B<'a> {
         }
         let mut det = if given {
             Det::The
-        } else if count.is_some() || UNCOUNTABLE.contains(&lemma) {
+        } else if count.is_some() || UNCOUNTABLE.contains(&mass_lemma) {
             Det::None
         } else {
             Det::A
