@@ -2,6 +2,9 @@
 
 use know::claim::Claim;
 use kernel::PersonId;
+use lingua::mcl::frame_conv;
+use lingua::mcl::{Manner, Message, Node, Operation, Register};
+use lingua::mcl::Ent;
 use talk::{Act, Tone};
 use world::items::Item;
 use world::{Frame, Mode, Names, Ref, Skill, Thing, When, Where};
@@ -246,6 +249,83 @@ impl Op {
         }
     }
 
+    /// The twin of `Say` in the answer of lingua.md 7.4 (13.6, step 3S7e): the act through
+    /// `talk::Act::mcl`, the tone as the register (`Plain` and `Sly` to `Plain`, `Warm` to `Warm`,
+    /// `Firm` to `Curt`), the topic as the message's proposition (none: an entity `unknown`, a
+    /// message with nothing to say). `None` for an operation that is not `Say`, and for the act
+    /// `Give`, which is an operation and not an act. The delay is 0.
+    pub fn say_operation(&self, to: Option<u8>) -> Option<Operation> {
+        let Op::Say { act, tone, topic } = self else { return None };
+        let topic_claim = topic.as_ref().map(Claim::from_frame);
+        let (mcl_act, certainty) = act.mcl(topic_claim.as_ref())?;
+        let mut message = match topic {
+            Some(f) => frame_conv::from_frame(f),
+            None => Message {
+                act: mcl_act,
+                speaker: Ent::Speaker,
+                addressee: Ent::Addressee,
+                certainty,
+                source: lingua::mcl::Source::None,
+                nodes: vec![Node::En(Ent::Unknown)],
+                names: Vec::new(),
+            },
+        };
+        message.act = mcl_act;
+        if certainty != lingua::mcl::Certainty::Sure {
+            message.certainty = certainty;
+        }
+        let register = match tone {
+            Tone::Plain | Tone::Sly => Register::Plain,
+            Tone::Warm => Register::Warm,
+            Tone::Firm => Register::Curt,
+        };
+        Some(Operation::Say {
+            to,
+            message: message.canonical(),
+            manner: Manner { register, brevity: 0, broken: false, cut_off: false },
+            delay: 0,
+        })
+    }
+
+    /// The reverse of [`Op::say_operation`], for the record of 3S9: the first act of
+    /// `talk::Act::ALL` that maps to the message's act and certainty (so `Vouch` comes back as
+    /// `Tell`), the tone from the register (`Polite` as `Plain`), the topic from the proposition.
+    /// `None` for an operation that is not `Say`, or whose message no act of the old talk says.
+    pub fn from_say_operation(op: &Operation) -> Option<Op> {
+        let Operation::Say { message, manner, .. } = op else { return None };
+        let topic = match message.nodes.first() {
+            Some(Node::En(_)) => None,
+            _ => {
+                // The frame reads only an Assert, an AskIf or an AskWh: the act of the old talk
+                // is found below from the message's own act, so the proposition is read as one.
+                let mut m = message.clone();
+                let asked = m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Asked)));
+                if asked {
+                    m.act = lingua::mcl::Act::AskWh;
+                } else if m.act != lingua::mcl::Act::AskIf {
+                    m.act = lingua::mcl::Act::Assert;
+                }
+                if m.certainty != lingua::mcl::Certainty::Guess {
+                    m.certainty = lingua::mcl::Certainty::Sure;
+                }
+                Some(frame_conv::to_frame(&m).ok()?)
+            }
+        };
+        let claim = topic.as_ref().map(Claim::from_frame);
+        let guess = message.certainty == lingua::mcl::Certainty::Guess;
+        let act = Act::ALL.iter().copied().find(|a| {
+            a.mcl(claim.as_ref()).is_some_and(|(act, c)| {
+                act == message.act && (c == message.certainty || (guess && c == lingua::mcl::Certainty::Sure))
+            })
+        })?;
+        let tone = match manner.register {
+            Register::Plain | Register::Polite => Tone::Plain,
+            Register::Warm => Tone::Warm,
+            Register::Curt => Tone::Firm,
+        };
+        Some(Op::Say { act, tone, topic })
+    }
+
     /// The one-line spelling for the log, with names from `n`.
     pub fn spell(&self, n: &dyn Names) -> String {
         let name = |p: PersonId| token(&n.person(p));
@@ -268,6 +348,84 @@ impl Op {
             Op::Wound { who, by } => format!("WOUND {} {}", name(who), by),
             Op::Take { who, item, n } => format!("TAKE {} {} {}", name(who), item_word(item), n),
             Op::Store { from, item, n } => format!("STORE {} {} {}", name(from), item_word(item), n),
+        }
+    }
+}
+
+#[cfg(test)]
+mod say_twin_tests {
+    use super::*;
+    use world::Verb;
+
+    const TONES: [Tone; 4] = [Tone::Plain, Tone::Warm, Tone::Firm, Tone::Sly];
+
+    fn topics() -> Vec<Option<Frame>> {
+        let mut asks = Frame::new(Verb::Steal);
+        asks.mode = Mode::Asks(world::Role::Agent);
+        let mut maybe = Frame::new(Verb::Steal);
+        maybe.mode = Mode::Maybe;
+        vec![None, Some(Frame::new(Verb::Steal)), Some(asks), Some(maybe)]
+    }
+
+    #[test]
+    fn say_operation_is_total_over_acts_and_tones() {
+        for act in Act::ALL {
+            for tone in TONES {
+                for topic in topics() {
+                    let op = Op::Say { act, tone, topic };
+                    let out = op.say_operation(Some(3));
+                    if act == Act::Give {
+                        assert!(out.is_none());
+                        continue;
+                    }
+                    let Some(Operation::Say { to, message, manner, delay }) = out else { panic!("{act:?} {tone:?}") };
+                    assert_eq!((to, delay, manner.brevity, manner.broken, manner.cut_off), (Some(3), 0, 0, false, false));
+                    let want = match tone {
+                        Tone::Plain | Tone::Sly => Register::Plain,
+                        Tone::Warm => Register::Warm,
+                        Tone::Firm => Register::Curt,
+                    };
+                    assert_eq!(manner.register, want);
+                    assert_eq!(message.speaker, Ent::Speaker);
+                    assert_eq!(message.addressee, Ent::Addressee);
+                    // A question word belongs to a question: the one invalid pair is the others' with it.
+                    let asks = matches!(topic, Some(f) if matches!(f.mode, Mode::Asks(_)));
+                    // (an `Ask` with no topic is an AskWh with nothing asked: not valid, and said so.)
+                    if (!asks && !(act == Act::Ask && topic.is_none())) || (asks && act == Act::Ask) {
+                        assert_eq!(message.validate(), Ok(()), "{act:?} {topic:?}");
+                    }
+                }
+            }
+        }
+        assert!(Op::End.say_operation(None).is_none());
+    }
+
+    #[test]
+    fn say_operation_round_trips() {
+        for act in Act::ALL {
+            // Vouch says what Tell says, and Ask-to-join what Invite says: the first of them comes back.
+            if matches!(act, Act::Give | Act::Vouch | Act::AskToJoin) {
+                continue;
+            }
+            for tone in [Tone::Plain, Tone::Warm, Tone::Firm] {
+                for topic in topics() {
+                    let op = Op::Say { act, tone, topic };
+                    let Some(said) = op.say_operation(None) else { panic!("{act:?}") };
+                    if matches!(&said, Operation::Say { message, .. } if message.validate().is_err()) {
+                        continue;
+                    }
+                    // An `Ask` about a statement is the question whether it holds: it comes back as `AsksIf`.
+                    if act == Act::Ask && matches!(topic, Some(f) if !matches!(f.mode, Mode::Asks(_))) {
+                        continue;
+                    }
+                    // `DontKnow` puts its certainty over the frame's `Maybe`: the mode is lost.
+                    if act == Act::DontKnow && matches!(topic, Some(f) if f.mode == Mode::Maybe) {
+                        continue;
+                    }
+                    let back = Op::from_say_operation(&said);
+                    assert_eq!(back, Some(op), "{act:?} {tone:?} {topic:?}");
+                }
+            }
         }
     }
 }

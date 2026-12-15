@@ -130,6 +130,7 @@ dependencies = [
  "golden",
  "kernel",
  "know",
+ "lingua",
  "talk",
  "world",
 ]
