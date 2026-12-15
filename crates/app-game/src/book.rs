@@ -200,7 +200,7 @@ impl Game {
         // Each line begins with its own heading, a word the player knows: condition (the body),
         // trade (the purse), feeling (the nerves and the temper), relations (trust in others),
         // reputation (how high the town holds them) and position (who speaks for the town).
-        let standing = match self.soc.standing_of(self.player) {
+        let esteem = match self.soc.standing_of(self.player) {
             60.. => "the town thinks well of you",
             30..=59 => "some in town think well of you",
             _ => "few in town think well of you",
@@ -215,7 +215,7 @@ impl Game {
             format!("Trade: you carry {} coins.", self.life.coins(&self.soc, self.player)),
             format!("Feeling: your nerves are {} and your temper {}.", level(t.anxiety, "calm", "uneasy", "frayed"), level(t.irritability, "even", "short", "hot")),
             format!("Relations: you feel {} of others.", level(t.suspicion, "trusting", "wary", "suspicious")),
-            format!("Reputation: {standing}."),
+            format!("Reputation: {esteem}."),
             format!("Position: {post}."),
         ];
         let sheet = self.soc.people[self.player.index()].sheet;
