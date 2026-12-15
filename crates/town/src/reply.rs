@@ -595,6 +595,14 @@ fn respond_one(
             || (heard.unknown.is_empty() && heard.unsupported.is_none() && missing(&heard.missing) && !heard.ambiguous_ref))
         && (whole
             || !reading.and_then(|r| r.utt.content.as_ref()).is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown)));
+    // A reading that rests on a word known only by its class, or that has a role of no known thing, never
+    // leads to a reply that commits (an acceptance, a refusal, a promise, a fact): it is asked about.
+    let committing = |a: Act| matches!(a, Act::Assert | Act::Request | Act::Offer | Act::Propose | Act::Promise | Act::Accept | Act::Refuse | Act::Exclaim | Act::Warn);
+    let guessed = reading.is_some_and(|r| {
+        let unknown_role = r.utt.content.as_ref().is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown));
+        (whole && !heard.class_only.is_empty() && lingua::english::rests_on_class(r.utt.act)) || (unknown_role && committing(r.utt.act))
+    });
+    let clear = clear && !guessed;
     ctx.mention(RefKind::Person(asker));
     // A keeper in their own shop, with the asker standing there, is addressed: they always answer.
     let keeper = tr.organic && workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));

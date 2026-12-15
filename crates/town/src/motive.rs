@@ -648,7 +648,7 @@ impl Motives {
     /// A line `listener` understood from `speaker`: what it says of stock is learnt as told by the
     /// speaker (at the next look), and it answers any request the listener put to the speaker.
     pub(crate) fn note_heard(&mut self, listener: PersonId, speaker: PersonId, a: &lingua::english::Analysis, now: GameTime) {
-        let Some(r) = a.readings.first().filter(|r| r.confidence >= 50 && a.unknown.is_empty()) else { return };
+        let Some(r) = a.readings.first().filter(|r| r.confidence >= 50 && a.unknown.is_empty() && a.class_only.is_empty()) else { return };
         let Some(c) = r.utt.content.as_ref() else { return };
         let concept = match &c.thing {
             Arg::Thing { concept, .. } => *concept,
