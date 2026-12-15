@@ -152,6 +152,24 @@ Decision 41 asks that tension and feelings shape what is said (content) and how 
 
 What is recorded (3S9): for each speech decision, the context's fingerprint and the answer, so that a line can be traced to the feeling that shaped it; a deception is also recorded by admission with its motive.
 
+### 7.2 The relation between two people: fear, hostility, dependency, shared events, last meeting (packet 2S6, specified 2026-12-15)
+
+The relation one person holds toward another (`overmind::affect::Relation`) gains five parts. Each moves only on its own events and has its own decay. Nothing reads them yet (packet 2S2 wires the relation into speech), so no decision, line or digest changes.
+
+| Part | Moves on (percent of the change, before damping and temperament) | Half-life |
+|---|---|---|
+| `fear` (of the other) | Threat 60, Attack 70 | 240 minutes (4 hours) |
+| `hostility` | Insult 40, Theft 50, Broken promise 30, Attack 50 | 10,080 minutes (7 days) |
+| `dependency` (on the other for food, work or coin) | Gift 30, Provision 40 (a meal bought, a wage, a loan) | 1,440 minutes (1 day, the pace of the food need, which rises 25 points a day) |
+| `shared` (events lived together, saturating) | +1 for every social event that is done toward a known other | never |
+| `last_met` (game minute; 0 = never) | the minute of that event; the later minute is kept | a time, not a level: never decays |
+
+Rules:
+* Attack, Theft and Provision are new kinds of social event, since no existing kind fitted: an Attack is a blow struck by a named person, a Theft something taken by a named other, a Provision food, work or coin the person relies on. Each has a standard reading of its own, as the others do.
+* The new changes use the same scaling as the older relation parts: the intensity of the event, the damping of old bonds, the gain by temperament, and the resentment already held.
+* `Relation::recover(minutes)` moves fear, hostility and dependency toward zero, each by its half-life, never past zero; a remainder under 64 of 65,535 snaps to zero, as the channels do.
+* The new parts are in no digest, save or decision. `Relation::digest` hashes the parts it hashed before, and `AffectStore` saves only the older four side fields. The running town does not keep the new parts yet: `view` reads them as zero, and the social reading passes no minute (`social_appraisal` dates an event at 0), so no meeting is dated in play until a later packet gives the side store and the event clock these parts.
+
 ## 8. Memory
 
 **Wanted.** Sensory, working, episodic, semantic, procedural, social, spatial, emotional and prospective memory. A memory has an owner, an event, content, time, importance, confidence, emotional weight, source, recall count and tags. Memories fade at different rates; the weightier ones more slowly. A person may keep a fact and forget who told them, which is what makes rumour.

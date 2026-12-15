@@ -109,6 +109,16 @@ pub struct Relation {
     pub resentment: Unit,
     pub obligation: Fx,
     pub reliability: Fx,
+    /// Fear of the other: threats and attacks. Fades within hours (`FEAR_HALF_LIFE`).
+    pub fear: Unit,
+    /// Hostility toward the other: insults, thefts, broken promises, attacks. Lingers (`HOSTILITY_HALF_LIFE`).
+    pub hostility: Unit,
+    /// How much one relies on the other for food, work or coin. Fades at the pace of the need (`DEPENDENCY_HALF_LIFE`).
+    pub dependency: Unit,
+    /// Events lived together, saturating. Never decays.
+    pub shared: u16,
+    /// Game minute of the last meeting; 0 = never. A time, not a level: it does not decay.
+    pub last_met: u32,
 }
 
 /// Who an event is attributed to.
@@ -132,6 +142,12 @@ pub enum Social {
     Loss,
     Lie,
     Praise,
+    /// A blow struck by a named person (2S6). Not a threat: the harm is done.
+    Attack,
+    /// Something taken from the person by a named other (2S6).
+    Theft,
+    /// The other supplies food, work or coin the person relies on: a meal bought, a wage, a loan (2S6).
+    Provision,
 }
 
 /// How an event looks to the one it happens to.
@@ -151,6 +167,8 @@ pub struct Appraisal {
     pub social: Social,
     /// How much it matters.
     pub intensity: Unit,
+    /// Game minute of the event, which dates the last meeting; 0 when not known.
+    pub at: u32,
 }
 
 /// A change to an `Affect`.
@@ -172,6 +190,13 @@ pub struct RelationDelta {
     pub resentment: Fx,
     pub obligation: Fx,
     pub reliability: Fx,
+    pub fear: Fx,
+    pub hostility: Fx,
+    pub dependency: Fx,
+    /// Events added to `shared` (1 for an event lived together).
+    pub shared: u16,
+    /// A meeting at this game minute: `last_met` becomes the later of the two.
+    pub last_met: Option<u32>,
 }
 
 /// What others can see.
@@ -333,9 +358,24 @@ pub fn appraise(a: &Appraisal, toward: Option<&Relation>, temper: &Temperament) 
             add(Joy, sp * q(30));
             add(Shame, -(sp * q(20)));
         }
+        Social::Attack => {
+            add(Fear, sn * q(70));
+            add(Anger, sn * q(50));
+            add(Anxiety, sn * q(30));
+        }
+        Social::Theft => {
+            add(Anger, sn * q(50));
+            add(Frustration, sn * q(40));
+            add(Suspicion, sn * q(40));
+        }
+        Social::Provision => {
+            add(Gratitude, sp * q(50));
+            add(Relief, sp * q(40));
+            add(Joy, sp * q(20));
+        }
     }
     // Hurt: a negative social act by someone liked and trusted also saddens and surprises.
-    if matches!(a.social, Social::BrokenPromise | Social::Insult | Social::Lie | Social::Threat) {
+    if matches!(a.social, Social::BrokenPromise | Social::Insult | Social::Lie | Social::Threat | Social::Attack | Social::Theft) {
         let hurt = pos(rel.liking) * (q(50) + pos(rel.trust) * q(50));
         add(Sadness, sn * hurt * q(40));
         add(Surprise, sn * hurt * q(30));
@@ -347,14 +387,30 @@ pub fn appraise(a: &Appraisal, toward: Option<&Relation>, temper: &Temperament) 
     d.control = ctl * inten * q(12);
 
     let rd = if toward.is_some() && a.social != Social::None {
-        Some(relation_delta(a.social, inten, rel, gain_neg, gain_pos))
+        Some(relation_delta(a.social, inten, rel, gain_neg, gain_pos, a.at))
     } else {
         None
     };
     (d, rd)
 }
 
-fn relation_delta(s: Social, inten: Fx, rel: &Relation, gain_neg: Fx, gain_pos: Fx) -> RelationDelta {
+/// The fear, hostility and dependency an event adds, in percent (before the damping and the
+/// gain of `relation_delta`). Only these events move the new parts; the rest move none.
+fn reliance(s: Social) -> (i32, i32, i32) {
+    match s {
+        Social::None | Social::Help | Social::KeptPromise | Social::Loss | Social::Lie | Social::Praise => (0, 0, 0),
+        // (fear, hostility, dependency)
+        Social::Threat => (60, 0, 0),
+        Social::Attack => (70, 50, 0),
+        Social::Insult => (0, 40, 0),
+        Social::Theft => (0, 50, 0),
+        Social::BrokenPromise => (0, 30, 0),
+        Social::Gift => (0, 0, 30),
+        Social::Provision => (0, 0, 40),
+    }
+}
+
+fn relation_delta(s: Social, inten: Fx, rel: &Relation, gain_neg: Fx, gain_pos: Fx, at: u32) -> RelationDelta {
     // (trust, liking, respect, resentment, obligation, reliability), in percent.
     let (t, l, r, re, o, rl): (i32, i32, i32, i32, i32, i32) = match s {
         Social::None | Social::Loss => (0, 0, 0, 0, 0, 0),
@@ -366,7 +422,11 @@ fn relation_delta(s: Social, inten: Fx, rel: &Relation, gain_neg: Fx, gain_pos: 
         Social::Threat => (-30, -20, 0, 20, 0, 0),
         Social::Lie => (-40, -10, -20, 10, 0, -30),
         Social::Praise => (5, 15, 5, 0, 0, 0),
+        Social::Attack => (-40, -30, 0, 30, 0, 0),
+        Social::Theft => (-30, -20, -10, 20, 0, -20),
+        Social::Provision => (5, 10, 0, 0, 10, 10),
     };
+    let (fe, ho, de) = reliance(s);
     let negative = t < 0 || l < 0;
     // Old bonds are sticky, strangers move easily.
     let damp = Fx::ONE - rel.familiarity.to_fx() * q(50);
@@ -380,6 +440,11 @@ fn relation_delta(s: Social, inten: Fx, rel: &Relation, gain_neg: Fx, gain_pos: 
         resentment: k * q(re),
         obligation: k * q(o),
         reliability: k * q(rl),
+        fear: k * q(fe),
+        hostility: k * q(ho),
+        dependency: k * q(de),
+        shared: 1,
+        last_met: Some(at),
     }
 }
 
@@ -723,6 +788,12 @@ pub fn assemble_relation(base: world::Relation, x: &Extra) -> Relation {
         resentment: x.resentment,
         obligation: x.obligation,
         reliability: x.reliability,
+        // The side store does not hold the 2S6 parts yet: they read as none (see `Relation::digest`).
+        fear: Unit::ZERO,
+        hostility: Unit::ZERO,
+        dependency: Unit::ZERO,
+        shared: 0,
+        last_met: 0,
     }
 }
 
@@ -740,6 +811,9 @@ pub fn social_appraisal(social: Social, by: Option<PersonId>, intensity: Unit) -
         Social::Loss => (-70, 50, -40),
         Social::Lie => (-50, 30, -10),
         Social::Praise => (50, 30, 30),
+        Social::Attack => (-80, 60, -60),
+        Social::Theft => (-60, 50, -40),
+        Social::Provision => (50, 10, 30),
     };
     Appraisal {
         congruence: q(cong),
@@ -750,6 +824,8 @@ pub fn social_appraisal(social: Social, by: Option<PersonId>, intensity: Unit) -
         agency: by.map_or(Agency::Nobody, Agency::Other),
         social,
         intensity,
+        // This reading has no clock: the event is undated here (0).
+        at: 0,
     }
 }
 
@@ -871,6 +947,16 @@ impl AffectStore {
     }
 }
 
+/// Half-life in minutes of fear toward someone: it fades within a few hours.
+pub const FEAR_HALF_LIFE: u32 = 240;
+/// Half-life in minutes of hostility: it lingers, about a week to halve.
+pub const HOSTILITY_HALF_LIFE: u32 = 10_080;
+/// Half-life in minutes of dependency: the pace of the food need, which rises 25 points a
+/// day in the living town, so reliance on a supplier fades in about a day.
+pub const DEPENDENCY_HALF_LIFE: u32 = 1_440;
+/// Distances this small (of 65535) snap to zero, as `SNAP` does for the channels.
+const RELATION_SNAP: i64 = 64;
+
 impl Relation {
     /// Someone never met: nothing known, nothing owed.
     pub fn stranger() -> Relation {
@@ -882,6 +968,11 @@ impl Relation {
             resentment: Unit::ZERO,
             obligation: Fx::ZERO,
             reliability: Fx::ZERO,
+            fear: Unit::ZERO,
+            hostility: Unit::ZERO,
+            dependency: Unit::ZERO,
+            shared: 0,
+            last_met: 0,
         }
     }
 
@@ -894,11 +985,44 @@ impl Relation {
         self.resentment = unit_add(self.resentment, d.resentment);
         self.obligation = fx_add(self.obligation, d.obligation, NEG1, Fx::ONE);
         self.reliability = fx_add(self.reliability, d.reliability, NEG1, Fx::ONE);
+        self.fear = unit_add(self.fear, d.fear);
+        self.hostility = unit_add(self.hostility, d.hostility);
+        self.dependency = unit_add(self.dependency, d.dependency);
+        self.shared = self.shared.saturating_add(d.shared);
+        if let Some(m) = d.last_met {
+            self.last_met = self.last_met.max(m);
+        }
     }
 
+    /// Lets `minutes` pass: fear, hostility and dependency move toward zero, each with its own
+    /// half-life. Shared events and the last meeting do not decay. Never overshoots.
+    pub fn recover(&mut self, minutes: u32) {
+        if minutes == 0 {
+            return;
+        }
+        self.fear = decay_part(self.fear, minutes, FEAR_HALF_LIFE);
+        self.hostility = decay_part(self.hostility, minutes, HOSTILITY_HALF_LIFE);
+        self.dependency = decay_part(self.dependency, minutes, DEPENDENCY_HALF_LIFE);
+    }
+
+    /// Hashes the parts that were hashed before 2S6. Fear, hostility, dependency, shared events
+    /// and the last meeting are deliberately not in it: nothing reads them yet, and a digest
+    /// change would show in every run.
     pub fn digest(&self, h: &mut Hash64) {
         h.u16(self.familiarity.0).i32(self.trust.0).i32(self.liking.0).i32(self.respect.0);
         h.u16(self.resentment.0).i32(self.obligation.0).i32(self.reliability.0);
+    }
+}
+
+/// Decays one relation part toward zero by the rule of `Affect::recover`: it always makes
+/// progress, and a remainder under `RELATION_SNAP` is zero.
+fn decay_part(v: Unit, minutes: u32, half_life: u32) -> Unit {
+    let d = decay_toward(v, Unit::ZERO, minutes as u64, half_life as u64);
+    let d = if d == v && v != Unit::ZERO { v.toward(Unit::ZERO, Unit(1)) } else { d };
+    if (d.0 as i64) < RELATION_SNAP {
+        Unit::ZERO
+    } else {
+        d
     }
 }
 
@@ -922,6 +1046,7 @@ mod tests {
             agency,
             social,
             intensity: Unit::ONE,
+            at: 0,
         }
     }
 
@@ -936,6 +1061,7 @@ mod tests {
             resentment: Unit::ZERO,
             obligation: Fx::ZERO,
             reliability: q(60),
+            ..Relation::stranger()
         }
     }
 
