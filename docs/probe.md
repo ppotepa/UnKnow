@@ -70,6 +70,10 @@ Each command opens its own connection, so a crashed exchange never blocks the ne
 | `step frames=N` | Runs N frames of the game loop. | `time ...` |
 | `research id=N` | Reports research item N as the research panel shows it. Needs `--research`. | `card ...` |
 | `speech [n=N]` | Lists the last N (default 10, at most 256) organic records the player perceived, as the `speech` lines of `state` (see above). Needs organic speech (the default outside `--demo`); `err` with `--speech old`. | `speech id=14 at=08:02 from="You" to=open volume=say text="Good day"` |
+| `hover tile=X,Y` / `hover at=PX,PY` | Moves the mouse pointer to a world tile (its middle) or to a pixel of the screen, and says what is under it. `hover none` on bare ground. | `hover person "a broad middle-aged balding stranger in orange"` |
+| `click tile=X,Y` / `click at=PX,PY` | A left click there, as the window's click does. Says the walk it began (`walk to X,Y then <act>`), or the act it did at once (`act <act>`, `act none`; `list` opens the list of offers). A click that lands in a window, a talk or an open list says `act none`; read `state` for what it did. | `walk to 12,8 then look` |
+| `rclick tile=X,Y` / `rclick at=PX,PY` | A right click there: opens the menu of what is there (an open menu is put away first). One `menu <kind> <name>` line, then one `row <n> <label> <ok\|dimmed: reason>` line per row, numbered from 1. `err` when nothing there offers anything. | `row 2 Chat ok` |
+| `choose N` | Chooses row N of the open menu, as a click on that row does: a walk up first when the act needs one. Answers as `click` does. `err no menu` when no menu is open. | `walk to 12,8 then chat` |
 | `shot PATH` | Writes a picture of the screen to PATH (a last resort). | `shot "D:\Temp\x.bmp"` |
 | `quit` | Ends the game. | `end` |
 
@@ -82,6 +86,8 @@ The examples in the table are illustrative; the field names of a response are th
 - `time` - the clock: `time day=61 clock=08:00 frame=1200`. The day counts from the calendar the game was seeded with (the seeded calendar starts at day 61), not from 1.
 - `player` - where the player is and what it holds: `player x=4 y=7 place="The Inn" inside=1 facing=s health=well coins=38`. With `--living on` the line also has `purse=N`, the balance the town's ledger holds for the player. With the living world on, `coins` is the same number as `purse` (the ledger is what the game spends; `purse` is the truth); without it `coins` is the old holdings.
 - `focus` - who has the keys: `focus part=world` (`world`, `book`, `chat` or `line`). A talk menu or a window shows as `world`; send `close` to leave it.
+- `hover` - what the mouse pointer is over: `hover person "..."`, `hover thing "a well"`, or `hover none`.
+- `menu` - while the right-click menu is open: `menu <kind> <name>`, then one `row <n> <label> <ok|dimmed: reason>` line for each row, as `rclick` answers.
 - `terrain rev=N` - with `--living on`: the revision of the town's terrain, which rises when a road tile or a felled tree changes it.
 - `project id=N kind=road state=Working tiles=K/M day=D` - with `--living on`: one line per shared project; `state` is `Proposed`, `Gathering`, `Working`, `Stalled(..)`, `Done` or `Abandoned(..)`; `tiles` is the tiles done of the plan; `day` is the day the project last changed state.
 - `person …` - one line per person in view: `person id=3 desc="..." x=2 y=1 dist=3 activity=work expression=neutral` (as `look`).

@@ -520,7 +520,7 @@ impl Game {
     }
 
     /// Why a row cannot be done now, in a line, or none when it can.
-    fn why_not(&self, goal: Goal, act: Act) -> Option<String> {
+    pub(crate) fn why_not(&self, goal: Goal, act: Act) -> Option<String> {
         match (goal, act) {
             (Goal::Door(id), Act::Do(Offer::Enter | Offer::Intrude)) => self.shut_words(id),
             _ => None,

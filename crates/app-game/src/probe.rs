@@ -13,7 +13,9 @@
 use crate::bubbles::{self, Mark};
 use crate::focus::Holder;
 use crate::game::Game;
+use crate::hover;
 use crate::lines::{Line, Source};
+use crate::pointer::{self, Act, Goal as Spot, Word};
 use crate::side::{chat, composer, focus as card, say, status};
 use kernel::{GameTime, PersonId, PlaceId};
 use platform::Key;
@@ -216,6 +218,13 @@ pub(crate) enum Dest {
     Place(String),
 }
 
+/// Where a mouse command points: a world tile (its middle) or a pixel of the screen.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Point {
+    Tile(i32, i32),
+    Px(i32, i32),
+}
+
 /// One command of the protocol.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub(crate) enum Cmd {
@@ -241,6 +250,10 @@ pub(crate) enum Cmd {
     Step(u32),
     Research(u32),
     Speech(u32),
+    Hover(Point),
+    Click(Point),
+    RClick(Point),
+    Choose(u32),
     Shot(String),
     Quit,
 }
@@ -255,6 +268,23 @@ fn number(rest: &[String], name: &str) -> Result<Option<u32>, String> {
         }
     }
     Ok(None)
+}
+
+/// The point of a mouse command: `tile=x,y` or `at=px,py` among its words.
+fn point(rest: &str, head: &str) -> Result<Point, String> {
+    let pair = |v: &str| -> Option<(i32, i32)> {
+        let (x, y) = v.split_once(',')?;
+        Some((x.trim().parse().ok()?, y.trim().parse().ok()?))
+    };
+    for w in words(rest)? {
+        if let Some(v) = w.strip_prefix("tile=") {
+            return pair(v).map(|(x, y)| Point::Tile(x, y)).ok_or_else(|| format!("{head} tile must be x,y, not {v}"));
+        }
+        if let Some(v) = w.strip_prefix("at=") {
+            return pair(v).map(|(x, y)| Point::Px(x, y)).ok_or_else(|| format!("{head} at must be px,py, not {v}"));
+        }
+    }
+    Err(format!("{head} needs tile=x,y or at=px,py"))
 }
 
 /// Reads one request line.
@@ -356,6 +386,13 @@ pub(crate) fn parse(line: &str) -> Result<Cmd, String> {
                 return Err(format!("speech n must be from 1 to {SPEECH_MOST}"));
             }
             Ok(Cmd::Speech(n))
+        }
+        "hover" => Ok(Cmd::Hover(point(rest, "hover")?)),
+        "click" => Ok(Cmd::Click(point(rest, "click")?)),
+        "rclick" => Ok(Cmd::RClick(point(rest, "rclick")?)),
+        "choose" => {
+            let w = words(rest)?;
+            Ok(Cmd::Choose(number(&w, "n")?.ok_or("choose needs n: the row's number, from 1")?))
         }
         "shot" => Ok(Cmd::Shot(need(text()?, "a path")?.trim().to_string())),
         other => Err(format!("unknown command {other}")),
@@ -596,6 +633,10 @@ pub(crate) fn help() -> Vec<String> {
         "step frames=N              advance frames (no-window mode)",
         "research ID                the research model of a person (needs --research)",
         "speech [n=N]               the last N organic lines the player perceived (needs --speech organic)",
+        "hover tile=X,Y | at=PX,PY  point at a tile (its middle) or a screen pixel; says what is under it",
+        "click tile=X,Y | at=PX,PY  a left click there; says the walk or the act it began",
+        "rclick tile=X,Y | at=PX,PY a right click; opens the thing's menu and lists its rows",
+        "choose N                   chooses row N of the open menu (rows count from 1)",
         "shot PATH                  a picture, only when the look matters",
         "quit                       close the game",
     ]
@@ -659,6 +700,8 @@ pub(crate) fn state(g: &Game) -> Vec<String> {
         Holder::Composer => "chat",
     };
     out.push(Row::new("focus").kv("part", part).done());
+    out.push(hover_line(g));
+    out.extend(menu_lines(g));
     if let Some(l) = g.life.living() {
         out.push(Row::new("terrain").kv("rev", l.terrain.rev()).done());
         for p in g.life.projects().list() {
@@ -1373,6 +1416,10 @@ impl Machine {
             Cmd::Quit => Submit::Quit,
             Cmd::Research(id) => research(g, id).map_or_else(|e| err(&e), Submit::Reply),
             Cmd::Speech(n) => speech_reply(g, n).map_or_else(|e| err(&e), Submit::Reply),
+            Cmd::Hover(p) => hover_cmd(g, p).map_or_else(|e| err(&e), |l| one(&l)),
+            Cmd::Click(p) => click_cmd(g, p).map_or_else(|e| err(&e), |l| one(&l)),
+            Cmd::RClick(p) => rclick_cmd(g, p).map_or_else(|e| err(&e), Submit::Reply),
+            Cmd::Choose(n) => choose_cmd(g, n).map_or_else(|e| err(&e), |l| one(&l)),
             Cmd::Shot(path) => take_shot(g, self.palette, &path).map_or_else(|e| err(&e), |l| Submit::Reply(vec![l])),
             Cmd::Walk(dir, tiles) => job(self, Box::new(Walk::new(dir, tiles))),
             Cmd::Face(dir) => {
@@ -1573,6 +1620,151 @@ fn take_shot(g: &mut Game, palette: usize, path: &str) -> Result<String, String>
     crate::draw_frame(&mut frame, g);
     std::fs::write(path, crate::shot::bmp(&frame)).map_err(|e| format!("cannot write {}: {e}", value(path)))?;
     Ok(Row::new("shot").kv("path", path).kv("w", w).kv("h", h).done())
+}
+
+// ---------------------------------------------------------------------------------------
+// The mouse: hover, click, right click and the menu, as text.
+// ---------------------------------------------------------------------------------------
+
+/// The pixel of a point of the screen, in the frame. A tile's pixel is its middle, through the
+/// camera the way `to_world` reads a frame pixel back: a frame pixel plus the camera is a world pixel.
+fn pixel(g: &Game, p: Point) -> Result<(i32, i32), String> {
+    let (x, y, what) = match p {
+        Point::Px(x, y) => (x, y, format!("at={x},{y}")),
+        Point::Tile(tx, ty) => {
+            let (cx, cy) = g.camera();
+            (tx * g.tile + g.tile / 2 - cx, ty * g.tile + g.tile / 2 - cy, format!("tile={tx},{ty}"))
+        }
+    };
+    if g.screen.world.contains(x, y) { Ok((x, y)) } else { Err(format!("{what} is not on the screen")) }
+}
+
+/// The world tile under a frame pixel of the world, if it is in the world.
+fn tile_at(g: &Game, x: i32, y: i32) -> Option<Pos> {
+    g.to_world(x, y).map(|(wx, wy)| Pos::new(wx.div_euclid(g.tile), wy.div_euclid(g.tile)))
+}
+
+/// The kind word of a goal, as the probe writes it.
+fn goal_kind(goal: Spot) -> &'static str {
+    match goal {
+        Spot::Person(_) => "person",
+        Spot::Beast(_) => "beast",
+        Spot::Door(_) => "door",
+        Spot::Board => "board",
+        Spot::Exit => "exit",
+        Spot::Thing(_) => "thing",
+        Spot::Tile(_) => "tile",
+    }
+}
+
+/// The name of a goal, as its card gives it (the label of the pointer's mark).
+fn goal_name(g: &Game, goal: Spot) -> String {
+    hover::under(g, goal).map_or_else(String::new, |(label, _)| label)
+}
+
+/// What the pointer is over, as `hover <kind> <name>`, or `hover none`.
+fn hover_line(g: &Game) -> String {
+    match hover::hovered(g) {
+        Some(goal) => format!("hover {} {}", goal_kind(goal), value(&goal_name(g, goal))),
+        None => "hover none".to_string(),
+    }
+}
+
+/// Why a row of the menu cannot be done now: the pointer's own rule.
+fn why_not(g: &Game, goal: Spot, act: Act) -> String {
+    g.why_not(goal, act).unwrap_or_else(|| "That cannot be done just now.".to_string())
+}
+
+/// The open menu, as `menu <kind> <name>` and one `row <n> <label> <ok|dimmed: reason>` a row, from 1.
+fn menu_lines(g: &Game) -> Vec<String> {
+    let Some(m) = &g.pointer.menu else { return Vec::new() };
+    let mut out = vec![format!("menu {} {}", goal_kind(m.goal), value(&goal_name(g, m.goal)))];
+    for (i, (act, can)) in m.rows.iter().enumerate() {
+        let how = if *can { "ok".to_string() } else { format!("dimmed: {}", why_not(g, m.goal, *act)) };
+        out.push(format!("row {} {} {how}", i + 1, value(act.label())));
+    }
+    out
+}
+
+/// What a left click on a goal does on arrival, as the pointer does it with no act chosen: the
+/// list of offers, else a chat, else a look at a thing, else nothing.
+fn left_act(g: &Game, goal: Spot) -> &'static str {
+    match g.target_of(goal) {
+        Some(t) if !g.offers(t).is_empty() => "list",
+        _ if matches!(goal, Spot::Person(_)) && g.typed_talk() => "chat",
+        _ if matches!(goal, Spot::Thing(_)) => "look",
+        _ => "none",
+    }
+}
+
+/// `hover`: moves the pointer there and says what is under it.
+fn hover_cmd(g: &mut Game, p: Point) -> Result<String, String> {
+    let (x, y) = pixel(g, p)?;
+    g.word(Word::Move(x, y));
+    Ok(hover_line(g))
+}
+
+/// `click`: a left click there. Answers the walk it began (`walk to x,y then <act>`) or the act
+/// done at once (`act <act>`, `act none`). A click that goes to a window, a talk, an open list
+/// or a menu answers `act none`; the state says what it did.
+fn click_cmd(g: &mut Game, p: Point) -> Result<String, String> {
+    let (x, y) = pixel(g, p)?;
+    let tile = tile_at(g, x, y).ok_or("not on the screen")?;
+    let goal = if g.busy() || g.offer.is_some() || g.pointer.menu.is_some() { None } else { g.to_world(x, y).map(|(wx, wy)| g.hit(wx, wy)) };
+    g.word(Word::Click(x, y));
+    let Some(goal) = goal else { return Ok("act none".to_string()) };
+    let act = left_act(g, goal);
+    if g.pointer.route.is_some() {
+        Ok(format!("walk to {},{} then {act}", tile.x, tile.y))
+    } else if act == "none" {
+        Ok("act none".to_string())
+    } else if g.pointer.ended.is_some_and(|e| !e.ok) {
+        Ok(format!("act {act} failed"))
+    } else {
+        Ok(format!("act {act}"))
+    }
+}
+
+/// `rclick`: a right click there. Opens the menu of what is under the point and lists its rows;
+/// an open menu is put away first. `err` when nothing there offers anything.
+fn rclick_cmd(g: &mut Game, p: Point) -> Result<Vec<String>, String> {
+    if g.busy() {
+        return Err("busy: a talk or a window has the keys (send `close`)".to_string());
+    }
+    let (x, y) = pixel(g, p)?;
+    let goal = g.to_world(x, y).map(|(wx, wy)| g.hit(wx, wy)).ok_or("not on the screen")?;
+    if g.menu_rows(goal).is_empty() {
+        return Err("no menu: nothing there offers anything".to_string());
+    }
+    g.pointer.menu = None;
+    g.word(Word::Move(x, y));
+    g.word(Word::RClick);
+    let lines = menu_lines(g);
+    if lines.is_empty() { Err("no menu opened".to_string()) } else { Ok(lines) }
+}
+
+/// `choose N`: a click on row N of the open menu, found through the menu's own row rule. Answers
+/// the walk it began or the act done, as `click` does, and `err no menu` when none is open.
+fn choose_cmd(g: &mut Game, n: u32) -> Result<String, String> {
+    let Some(menu) = g.pointer.menu.clone() else { return Err("no menu".to_string()) };
+    let rows = menu.rows.len();
+    if n == 0 || n as usize > rows {
+        return Err(format!("no row {n}: the menu has rows 1 to {rows}"));
+    }
+    let i = n as usize - 1;
+    let (rect, _, _) = pointer::menu_layout(g, &menu);
+    let x = rect.0 + rect.2 / 2;
+    let y = (rect.1..rect.1 + rect.3).find(|&y| pointer::menu_row(g, &menu, x, y) == Some(i)).ok_or("the row is not on the screen")?;
+    let (act, _) = menu.rows[i];
+    let tile = tile_at(g, menu.at.0, menu.at.1).ok_or("the menu is not on the screen")?;
+    g.word(Word::Click(x, y));
+    if g.pointer.route.is_some() {
+        Ok(format!("walk to {},{} then {}", tile.x, tile.y, act.label().to_lowercase()))
+    } else if g.pointer.ended.is_some_and(|e| !e.ok) {
+        Ok(format!("act {} failed", act.label().to_lowercase()))
+    } else {
+        Ok(format!("act {}", act.label().to_lowercase()))
+    }
 }
 
 // ---------------------------------------------------------------------------------------

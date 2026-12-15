@@ -21,6 +21,8 @@ mod qa_tests;
 #[cfg(test)]
 mod mouse_tests;
 #[cfg(test)]
+mod probe_mouse_tests;
+#[cfg(test)]
 mod collision_tests;
 mod hover;
 mod interior;
