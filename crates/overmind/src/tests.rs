@@ -4,9 +4,9 @@ use know::claim::Claim;
 use crate::*;
 use kernel::{GameTime, PersonId, PlaceId, Unit};
 use talk::{read, Act, Move, Outcome, Talk, Tone, Weight};
-use world::social::{asks_feeling, deed, feels, incident};
-use know::fx::{Belief, FrameForms};
-use world::{Evidence, Feeling, Frame, Names, Ref, Relation, Sheet, Skill, Temperament, Tension, Thing, Verb};
+use know::claim::build::{asks_feeling, deed, feels, incident};
+use know::Held;
+use world::{Evidence, Feeling, Names, Ref, Relation, Sheet, Skill, Temperament, Tension, Thing, Verb};
 
 const NOW: GameTime = GameTime(12 * GameTime::HOUR);
 const YOU: PersonId = PersonId(0);
@@ -35,16 +35,16 @@ fn tense(level: u8) -> Tension {
     Tension { anxiety: u, irritability: u, suspicion: u }
 }
 
-fn mv(act: Act, tone: Tone, topic: Option<Frame>) -> Move {
-    Move { actor: YOU, target: EDDA, act, tone, topic: topic.as_ref().map(know::claim::Claim::from_frame) }
+fn mv(act: Act, tone: Tone, topic: Option<Claim>) -> Move {
+    Move { actor: YOU, target: EDDA, act, tone, topic }
 }
 
-fn theft(who: PersonId) -> Frame {
+fn theft(who: PersonId) -> Claim {
     deed(Verb::Steal, who, Ref::Person(PersonId(3)), Thing::Coins(4), PlaceId(1), 0)
 }
 
-fn saw(claim: Frame) -> Belief {
-    Belief { claim, confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: NOW, worn: 0 }
+fn saw(claim: &Claim) -> Held {
+    Held { claim: claim.clone(), confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: NOW, worn: 0 }
 }
 
 /// The situation of `me` facing `m` with a given outcome.
@@ -95,7 +95,7 @@ fn a_friend_and_a_stranger_get_different_operations() {
     let mut friendly = society(3);
     friendly.minds.adjust(EDDA, YOU, 60, 50, 40);
     let mut strange = society(3);
-    strange.town.add(theft(YOU), 60);
+    strange.town.add_claim(&theft(YOU), 60);
     let a = ops_of(&run(&mut friendly, EDDA, greet.clone(), Outcome::Yields, &mut calm(3)));
     let b = ops_of(&run(&mut strange, EDDA, greet, Outcome::Yields, &mut calm(3)));
     assert_ne!(a, b);
@@ -105,17 +105,17 @@ fn a_friend_and_a_stranger_get_different_operations() {
 #[test]
 fn a_lie_against_what_the_listener_saw_is_refuted() {
     let mut soc = society(4);
-    soc.minds.learn(EDDA, saw(theft(TOM)));
+    soc.minds.learn_held(EDDA, saw(&theft(TOM)));
     let lie = theft(PersonId(3));
-    let done = run(&mut soc, EDDA, mv(Act::Tell, Tone::Plain, Some(lie)), Outcome::Yields, &mut calm(4));
+    let done = run(&mut soc, EDDA, mv(Act::Tell, Tone::Plain, Some(lie.clone())), Outcome::Yields, &mut calm(4));
     let ops = ops_of(&done);
     assert!(ops.iter().any(|o| matches!(o, Op::Say { act: Act::Deny, .. })), "{ops:?}");
     assert!(soc.minds.relation(EDDA, YOU).trust < 0);
-    assert!(soc.minds.holds(EDDA, &lie).is_none());
+    assert!(soc.minds.held(EDDA, &lie).is_none());
     let lied = deed(Verb::Lie, YOU, Ref::Person(EDDA), Thing::None, PlaceId(1), 0);
-    assert_eq!(soc.minds.holds(EDDA, &lied).unwrap().evidence, Evidence::Own);
+    assert_eq!(soc.minds.held(EDDA, &lied).unwrap().evidence, Evidence::Own);
     // The speaker hears the truth back.
-    assert!(soc.minds.holds(YOU, &theft(TOM)).is_some());
+    assert!(soc.minds.held(YOU, &theft(TOM)).is_some());
 }
 
 #[test]
@@ -152,36 +152,36 @@ fn pressure_hardens_a_tense_person() {
 fn an_overhearer_gains_a_belief_about_what_was_said() {
     let mut soc = society(4);
     let claim = theft(TOM);
-    soc.minds.learn(YOU, saw(claim));
+    soc.minds.learn_held(YOU, saw(&claim));
     let near = [(PersonId(3), 0)];
     let mut t = calm(4);
     let mut m = Moment { now: NOW, seed: 1, mood: Tension::ZERO, place: PlaceId(0), tension: &mut t, near: &near, deal: None };
-    let ex = soc.exchange(&mut Rules, &mut Talk::new(), mv(Act::Tell, Tone::Plain, Some(claim)), &mut m).unwrap();
+    let ex = soc.exchange(&mut Rules, &mut Talk::new(), mv(Act::Tell, Tone::Plain, Some(claim.clone())), &mut m).unwrap();
     assert_eq!(ex.heard.len(), 1);
-    assert!(soc.minds.holds(PersonId(3), &claim).is_some());
+    assert!(soc.minds.held(PersonId(3), &claim).is_some());
 
     let mut soc = society(4);
     let mut m = Moment { now: NOW, seed: 1, mood: Tension::ZERO, place: PlaceId(0), tension: &mut t, near: &near, deal: None };
     soc.exchange(&mut Rules, &mut Talk::new(), mv(Act::Praise, Tone::Warm, None), &mut m).unwrap();
     let fond = feels(YOU, Feeling::Liking, EDDA);
-    assert_eq!(soc.minds.holds(PersonId(3), &fond).unwrap().evidence, Evidence::Witnessed);
+    assert_eq!(soc.minds.held(PersonId(3), &fond).unwrap().evidence, Evidence::Witnessed);
 }
 
 #[test]
 fn a_told_claim_strengthens_the_rumour() {
     let mut soc = society(4);
     let claim = theft(TOM);
-    soc.minds.learn(YOU, saw(claim));
-    let before = soc.town.strength(&claim);
-    run(&mut soc, EDDA, mv(Act::Gossip, Tone::Plain, Some(claim)), Outcome::Yields, &mut calm(4));
-    assert!(soc.town.strength(&claim) > before);
-    assert!(soc.minds.holds(EDDA, &claim).is_some());
+    soc.minds.learn_held(YOU, saw(&claim));
+    let before = soc.town.strength_of(&claim);
+    run(&mut soc, EDDA, mv(Act::Gossip, Tone::Plain, Some(claim.clone())), Outcome::Yields, &mut calm(4));
+    assert!(soc.town.strength_of(&claim) > before);
+    assert!(soc.minds.held(EDDA, &claim).is_some());
 }
 
 #[test]
 fn a_stranger_is_met_with_the_towns_view() {
     let mut soc = society(4);
-    soc.town.add(theft(YOU), 80);
+    soc.town.add_claim(&theft(YOU), 80);
     assert!(soc.town.view(YOU) < 0);
     let done = run(&mut soc, EDDA, mv(Act::Greet, Tone::Plain, None), Outcome::Yields, &mut calm(4));
     assert!(ops_of(&done).iter().any(|o| matches!(o, Op::Relate { bond: Bond::Trust, by, .. } if *by < 0)));
@@ -201,9 +201,9 @@ fn a_policy_can_be_wrong_but_not_illegal() {
         Op::Relate { from: EDDA, to: YOU, bond: Bond::Liking, by: 100 },
         Op::Relate { from: TOM, to: YOU, bond: Bond::Liking, by: 5 },
         Op::Tense { who: TOM, strand: Strand::Anxiety, by: 5 },
-        Op::tell(EDDA, YOU, &Claim::from_frame(&theft(TOM))),
-        Op::believe(EDDA, &Claim::from_frame(&theft(TOM)), 5),
-        Op::remember(TOM, &Claim::from_frame(&theft(TOM))),
+        Op::tell(EDDA, YOU, &theft(TOM)),
+        Op::believe(EDDA, &theft(TOM), 5),
+        Op::remember(TOM, &theft(TOM)),
         Op::Relate { from: EDDA, to: PersonId(99), bond: Bond::Trust, by: 5 },
     ];
     ops.extend(std::iter::repeat_n(Op::End, MAX_OPS));
@@ -221,7 +221,7 @@ fn a_policy_can_be_wrong_but_not_illegal() {
 fn operations_spell_in_one_line() {
     let op = Op::Relate { from: EDDA, to: YOU, bond: Bond::Trust, by: 6 };
     assert_eq!(op.spell(&N), "REL edda you trust +6");
-    let say = Op::say(Act::TakeLeave, Tone::Warm, Some(theft(TOM)).as_ref().map(Claim::from_frame).as_ref());
+    let say = Op::say(Act::TakeLeave, Tone::Warm, Some(&theft(TOM)));
     assert_eq!(say.spell(&N), "SAY take-leave warm steal(agent:tom patient:ada thing:4-coins place:at(p1) time:d0)");
     assert_eq!(Op::Tense { who: TOM, strand: Strand::Anxiety, by: -3 }.spell(&N), "TENSE tom anxiety -3");
 }
@@ -249,7 +249,7 @@ fn two_people_asked_about_a_third_answer_differently() {
     let soc = generated(5);
     let mut answers = Vec::new();
     for asked in 1..13u32 {
-        let question = Move { actor: PersonId(12), target: PersonId(asked), act: Act::Ask, tone: Tone::Plain, topic: Some(know::claim::Claim::from_frame(&asks_feeling(PersonId(asked), PersonId(0)))) };
+        let question = Move { actor: PersonId(12), target: PersonId(asked), act: Act::Ask, tone: Tone::Plain, topic: Some(asks_feeling(PersonId(asked), PersonId(0))) };
         let s = facing(&soc, PersonId(asked), question, Outcome::Yields, &mut calm(13));
         let said: Vec<Op> = Rules.decide(&s).into_iter().filter(|o| matches!(o, Op::Say { .. })).collect();
         answers.push(said);
@@ -540,8 +540,8 @@ fn a_lie_found_out_lowers_the_liars_standing() {
     for i in 0..soc.people.len() as u32 {
         let p = PersonId(i);
         if p != liar {
-            soc.minds.learn(p, saw(seen));
-            soc.minds.tell(liar, p, lie, NOW);
+            soc.minds.learn_held(p, saw(&seen));
+            soc.minds.tell_held(liar, p, &lie, NOW);
         }
     }
     let after = soc.standing_of(liar);
@@ -569,7 +569,7 @@ fn a_vouch_raises_trust_in_the_stranger_by_the_vouchers_standing() {
     let after = |idol| {
         let mut soc = trusted_by_all(idol);
         soc.minds.adjust(EDDA, YOU, 0, 0, 20);
-        let m = mv(Act::Vouch, Tone::Plain, Some(said));
+        let m = mv(Act::Vouch, Tone::Plain, Some(said.clone()));
         run(&mut soc, EDDA, m, Outcome::Yields, &mut calm(5));
         soc.minds.relation(EDDA, PersonId(3)).trust
     };
@@ -582,8 +582,8 @@ fn a_high_standing_teller_is_believed_more() {
     let claim = theft(TOM);
     let believed = |idol| {
         let mut soc = trusted_by_all(idol);
-        run(&mut soc, EDDA, mv(Act::Tell, Tone::Plain, Some(claim)), Outcome::Yields, &mut calm(5));
-        soc.minds.holds(EDDA, &claim).unwrap().confidence
+        run(&mut soc, EDDA, mv(Act::Tell, Tone::Plain, Some(claim.clone())), Outcome::Yields, &mut calm(5));
+        soc.minds.held(EDDA, &claim).unwrap().confidence
     };
     assert!(believed(Some(YOU)) > believed(Some(TOM)));
 }
@@ -593,8 +593,8 @@ fn a_high_standing_teller_is_repeated_more() {
     let claim = theft(TOM);
     let said = |idol| {
         let mut soc = trusted_by_all(idol);
-        run(&mut soc, EDDA, mv(Act::Tell, Tone::Plain, Some(claim)), Outcome::Yields, &mut calm(5));
-        soc.town.strength(&claim)
+        run(&mut soc, EDDA, mv(Act::Tell, Tone::Plain, Some(claim.clone())), Outcome::Yields, &mut calm(5));
+        soc.town.strength_of(&claim)
     };
     assert!(said(Some(YOU)) > said(Some(TOM)));
 }
@@ -646,7 +646,7 @@ fn the_spelling_holds_what_rules_reads_and_nothing_else() {
         Box::new(|s| s.reading.honest = !s.reading.honest),
         Box::new(|s| s.outcome = Outcome::Hardens),
         Box::new(|s| s.about = None),
-        Box::new(|s| s.bears.push(saw(theft(YOU)).into())),
+        Box::new(|s| s.bears.push(saw(&theft(YOU)).into())),
         Box::new(|s| s.mood = tense(70)),
         Box::new(|s| s.earshot.push(TOM)),
         Box::new(|s| s.overheard = !s.overheard),
@@ -723,13 +723,13 @@ fn every_operation_and_enum_tag_roundtrips_losslessly() {
     let s = facing(&soc, EDDA, move_, Outcome::Yields, &mut calm(3));
     let c = theft(TOM);
     let mut ops = vec![
-        Op::say(Act::Vouch, Tone::Sly, Some(c).as_ref().map(Claim::from_frame).as_ref()),
-        Op::tell(EDDA, YOU, &Claim::from_frame(&c)),
-        Op::believe(EDDA, &Claim::from_frame(&c), -30),
+        Op::say(Act::Vouch, Tone::Sly, Some(&c)),
+        Op::tell(EDDA, YOU, &c.clone()),
+        Op::believe(EDDA, &c.clone(), -30),
         Op::Relate { from: EDDA, to: YOU, bond: Bond::Trust, by: 20 },
         Op::Tense { who: EDDA, strand: Strand::Suspicion, by: -15 },
-        Op::rumour(&Claim::from_frame(&c), 12),
-        Op::remember(EDDA, &Claim::from_frame(&c)),
+        Op::rumour(&c.clone(), 12),
+        Op::remember(EDDA, &c.clone()),
         Op::End,
         Op::Give { from: EDDA, to: YOU, item: Item::Bread, n: 1 },
         Op::Pay { from: YOU, to: EDDA, n: 4 },
@@ -777,7 +777,7 @@ fn every_operation_and_enum_tag_roundtrips_losslessly() {
     }
     for evidence in [Evidence::Hearsay, Evidence::Told, Evidence::Witnessed, Evidence::Own] {
         let mut input = s.clone();
-        let mut belief = saw(c);
+        let mut belief = saw(&c);
         belief.evidence = evidence;
         input.bears.push(belief.into());
         let encoded = record_phase(&input, &N, &[], RecordPhase::Decide);
@@ -815,7 +815,7 @@ fn moved(d: &Done) -> Option<(i32, i32)> {
 fn a_bond_a_strand_a_belief_and_a_rumour_report_before_and_after() {
     let mut soc = society(3);
     let claim = theft(TOM);
-    soc.minds.learn(YOU, Belief { confidence: Unit::from_percent(50), ..saw(claim) });
+    soc.minds.learn_held(YOU, Held { confidence: Unit::from_percent(50), ..saw(&claim) });
     let done = alone_with(
         &mut soc,
         YOU,
@@ -823,8 +823,8 @@ fn a_bond_a_strand_a_belief_and_a_rumour_report_before_and_after() {
             Op::Relate { from: YOU, to: EDDA, bond: Bond::Trust, by: 6 },
             Op::Relate { from: YOU, to: EDDA, bond: Bond::Trust, by: 90 },
             Op::Tense { who: YOU, strand: Strand::Anxiety, by: 10 },
-            Op::believe(YOU, &Claim::from_frame(&claim), 20),
-            Op::rumour(&Claim::from_frame(&claim), 5),
+            Op::believe(YOU, &claim, 20),
+            Op::rumour(&claim, 5),
         ],
     );
     assert_eq!(moved(&done[0]), Some((0, 6)));
@@ -862,8 +862,8 @@ fn goods_coins_and_health_report_before_and_after() {
 fn a_telling_reports_what_it_changed() {
     let mut soc = society(3);
     let claim = theft(TOM);
-    soc.minds.learn(YOU, saw(claim));
-    let done = alone_with(&mut soc, YOU, &[Op::tell(YOU, EDDA, &Claim::from_frame(&claim)), Op::tell(YOU, EDDA, &Claim::from_frame(&claim))]);
+    soc.minds.learn_held(YOU, saw(&claim));
+    let done = alone_with(&mut soc, YOU, &[Op::tell(YOU, EDDA, &claim), Op::tell(YOU, EDDA, &claim)]);
     let first = done[0].told.clone().expect("a telling reports");
     assert_eq!((first.heard, first.new_belief), (know::Heard::New, true));
     assert_eq!(done[1].told.clone().map(|t| (t.heard, t.new_belief)), Some((know::Heard::Known, false)));
@@ -873,7 +873,7 @@ fn a_telling_reports_what_it_changed() {
 fn an_exchange_reports_the_move_and_who_overheard() {
     let mut soc = society(4);
     let claim = theft(TOM);
-    soc.minds.learn(YOU, saw(claim));
+    soc.minds.learn_held(YOU, saw(&claim));
     let near = [(PersonId(3), 0)];
     let mut t = calm(4);
     let mut m = Moment { now: NOW, seed: 1, mood: Tension::ZERO, place: PlaceId(0), tension: &mut t, near: &near, deal: None };
@@ -895,15 +895,15 @@ fn an_overhearer_at_the_edge_of_earshot_takes_away_less() {
         for p in [4, 5] {
             soc.people[p].sheet.attributes[world::Attribute::Senses as usize] = 3;
         }
-        soc.minds.learn(YOU, saw(claim));
+        soc.minds.learn_held(YOU, saw(&claim));
         let near = [(PersonId(4), 1), (PersonId(5), 4)];
         let mut t = calm(6);
         let mut m = Moment { now: NOW, seed, mood: Tension::ZERO, place: PlaceId(0), tension: &mut t, near: &near, deal: None };
-        let ex = soc.exchange(&mut Rules, &mut Talk::new(), mv(Act::Tell, Tone::Plain, Some(claim)), &mut m).unwrap();
-        assert_eq!(soc.minds.holds(PersonId(4), &claim).map(|b| b.claim), Some(claim), "near and clear: the whole of it");
+        let ex = soc.exchange(&mut Rules, &mut Talk::new(), mv(Act::Tell, Tone::Plain, Some(claim.clone())), &mut m).unwrap();
+        assert_eq!(soc.minds.held(PersonId(4), &claim).map(|b| b.claim.clone()), Some(claim.clone()), "near and clear: the whole of it");
         if ex.earshot.contains(&PersonId(5)) {
             heard += 1;
-            let took = soc.minds.beliefs(PersonId(5)).iter().map(|b| b.claim).find(|c| claim.covers(c)).expect("something taken away");
+            let took: Claim = soc.minds.held_of(PersonId(5)).iter().map(|b| b.claim.clone()).find(|c| claim.covers(c)).expect("something taken away");
             if took != claim {
                 less += 1;
             }
