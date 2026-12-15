@@ -89,13 +89,8 @@ pub(crate) fn belies(seen: &Claim, said: &Claim) -> bool {
     seen.view().belies(said.view())
 }
 
-/// The same wish, whoever wishes it: both are wishes and are the same once each is put as a fact.
-/// `town`'s `same_wish_claim` is the same rule, but it is crate-private there, so the rule is
-/// written here, and the test below holds it to `town::same_wish` over the set.
-pub(crate) fn same_wish(a: &Claim, b: &Claim) -> bool {
-    let (a, b) = (a.view(), b.view());
-    a.mode(Mode::Fact) == b.mode(Mode::Fact) && matches!(a.mode, Mode::Wants(_)) && matches!(b.mode, Mode::Wants(_))
-}
+/// The same wish, whoever wishes it: `town`'s one rule.
+pub(crate) use town::same_wish_claim as same_wish;
 
 #[cfg(test)]
 mod tests {

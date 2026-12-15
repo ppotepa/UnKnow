@@ -278,7 +278,7 @@ Nothing changes in behaviour except repairs of the build.
 
 | ID | Packet | Owns | Needs | Done when | Source |
 |---|---|---|---|---|---|
-| 4L1 | The frame deleted (found by the design of 3G1, 2026-12-15: the 13 uses of the frame in `app-headless`'s own files belong to no earlier packet and are moved here) | `lingua`, `world/src/lib.rs` (the export), `app-headless` | 3L3, 3S4, 3S3, 3G1 | the type does not exist | D-45 |
+| 4L1 | The frame deleted (found by 3G1f, 2026-12-15: `know`'s `all_held` converts every belief at each call, so the chat model became about 80 times slower, 72 microseconds a call; a belief that stores its claim removes the conversion; found by the design of 3G1, 2026-12-15: the 13 uses of the frame in `app-headless`'s own files belong to no earlier packet and are moved here) | `lingua`, `world/src/lib.rs` (the export), `app-headless` | 3L3, 3S4, 3S3, 3G1 | the type does not exist | D-45 |
 | 4L2 | The clause plan's types and the trait of a language module; determiners and pronoun codes live inside the English module | `lingua/src/plan/`, `english/` | 1L11 | the trait mentions only MCL, the plan and text | LS-4, LI-8 |
 | 4L3 | The verb group from operators: modal, perfect, progressive, passive, negation, "do" where English needs it; which combinations are allowed | `english/verbgroup.rs` | 4L2, 3L4 | one verb gives the twelve forms of the brief and refuses the wrong ones | LS-4, LI-2 |
 | 4L4 | The noun group: determiner, adjectives, noun, "of", possessive, number, quantity; the pronoun chosen from the context | `english/noungroup.rs` | 4L2, 3L5 | tests | LS-4 |
