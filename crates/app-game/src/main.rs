@@ -79,6 +79,8 @@ mod devview;
 #[cfg(test)]
 mod speeds_tests;
 #[cfg(test)]
+mod draw_bench;
+#[cfg(test)]
 mod type_tests;
 
 use audio::Music;
