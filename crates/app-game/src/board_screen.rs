@@ -287,7 +287,7 @@ fn layout_at(g: &Game, font: &Font, h: i32) -> Layout {
     let short_tabs = full > content.w;
     let tabs = content.take_top(TABS_H);
     content.take_top(4);
-    let keys = crate::hints::words(&crate::notices::KEYS);
+    let keys = crate::hints::words(crate::notices::KEYS);
     let mut foot = font.wrap_as("Read opens it. Note writes it in your journal. Accept takes on a job or request.", content.w, Role::Body);
     foot.extend(font.wrap_as(&keys, content.w, Role::Body));
     let foot_h = foot.len() as i32 * font.line + 4;

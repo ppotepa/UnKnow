@@ -10,12 +10,6 @@ pub fn section(g: &Game) -> Section {
     Section::ALL[g.board_tab.min(Section::ALL.len() - 1)]
 }
 
-/// The label of a section's tab, with how many papers it holds.
-pub(crate) fn tab_label(g: &Game, s: Section) -> String {
-    let n = g.board.notes.iter().filter(|n| n.section == s).count();
-    format!("{} ({n})", crate::board_screen::tab_title(s, false))
-}
-
 impl Game {
     /// The board index of the paper under the cursor of the open section.
     pub fn board_cursor(&self) -> Option<usize> {
