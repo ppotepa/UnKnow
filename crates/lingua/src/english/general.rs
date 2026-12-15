@@ -1376,6 +1376,17 @@ pub const CLASSES: &[Class] = &[
             ("sedge", "Field", &[]),
         ],
     },
+    Class {
+        name: "wood noun",
+        cat: Cat::Noun,
+        concept: "Wood",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "bark", "log", "post", "pole", "stick", "stake", "sawdust",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
