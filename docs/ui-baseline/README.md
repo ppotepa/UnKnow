@@ -164,3 +164,5 @@ Ten palette entries changed so that every terrain pair passes the contrast test 
 The self page names each line in plain words (Condition, Trade, Feeling, Relations, Reputation, Position, Skill): `game-book-self.png` at both sizes taken again.
 
 2026-12-15, 4G7: the talk, talk-ask, talk-how, talk-reply and shop pictures re-taken at both sizes: a named speaker's chat line now carries a 10-pixel portrait. Nothing else moved.
+
+2026-12-15, 7G2: 52 pictures re-taken: the header names the part of the day beside the digits (48), and the dawn of the winter demo takes the light of its minute (winter-dawn, winter-end at both sizes).
