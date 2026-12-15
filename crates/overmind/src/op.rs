@@ -1,7 +1,7 @@
 //! The instruction set: fifteen operations, each with one exact effect and no free text.
 
 use know::claim::Claim;
-use kernel::PersonId;
+use kernel::{PersonId, PlaceId};
 use lingua::mcl::{Manner, Message, Node, Operation, Register};
 use lingua::mcl::Ent;
 use crate::spell::token;
@@ -57,8 +57,8 @@ pub enum Op {
     Wound { who: PersonId, by: u8 },
     /// A person takes `n` of an item from the land, as from a beast they killed. `TAKE you meat 4`
     Take { who: PersonId, item: Item, n: u16 },
-    /// A person puts `n` of an item into the town's common store. `STORE you meat 2`
-    Store { from: PersonId, item: Item, n: u16 },
+    /// A person puts `n` of an item into the town's common store. `at` is the place stored into; `apply` refuses it unless it is a store. `STORE you meat 2`
+    Store { from: PersonId, item: Item, n: u16, at: PlaceId },
 }
 
 /// A claim shown as its view, so that an operation prints as it did when it held a frame: the
@@ -88,7 +88,7 @@ impl std::fmt::Debug for Op {
             Op::Practise { who, skill } => f.debug_struct("Practise").field("who", who).field("skill", skill).finish(),
             Op::Wound { who, by } => f.debug_struct("Wound").field("who", who).field("by", by).finish(),
             Op::Take { who, item, n } => f.debug_struct("Take").field("who", who).field("item", item).field("n", n).finish(),
-            Op::Store { from, item, n } => f.debug_struct("Store").field("from", from).field("item", item).field("n", n).finish(),
+            Op::Store { from, item, n, at } => f.debug_struct("Store").field("from", from).field("item", item).field("n", n).field("at", at).finish(),
         }
     }
 }
@@ -335,7 +335,7 @@ impl Op {
             Op::Practise { who, skill } => format!("PRACTISE {} {}", name(*who), skill_word(*skill)),
             Op::Wound { who, by } => format!("WOUND {} {}", name(*who), by),
             Op::Take { who, item, n } => format!("TAKE {} {} {}", name(*who), item_word(*item), n),
-            Op::Store { from, item, n } => format!("STORE {} {} {}", name(*from), item_word(*item), n),
+            Op::Store { from, item, n, .. } => format!("STORE {} {} {}", name(*from), item_word(*item), n),
         }
     }
 }

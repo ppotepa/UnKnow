@@ -95,6 +95,7 @@ fn persona(seed: u64, i: u32) -> Persona {
 
 fn society(seed: u64, n: u32) -> Society {
     let mut soc = Society::new((0..n).map(|i| persona(seed, i)).collect());
+    soc.stores = vec![PlaceId(0)];
     for i in 0..n as usize {
         soc.goods[i].coins = 5 + pick(seed, 90, i as u64, 40);
         soc.goods[i].add(Item::Bread, 1 + pick(seed, 91, i as u64, 3) as u16);
@@ -592,7 +593,7 @@ fn the_town_the_hunt_the_thanks_and_what_is_done_alone() {
         Op::Give { from: p(1), to: p(2), item: Item::Bread, n: 1 },
         Op::Give { from: p(1), to: p(2), item: Item::Hide, n: 3 },
         Op::Take { who: p(1), item: Item::Meat, n: 4 },
-        Op::Store { from: p(1), item: Item::Meat, n: 2 },
+        Op::Store { from: p(1), item: Item::Meat, n: 2, at: PlaceId(0) },
         Op::Wound { who: p(1), by: 12 },
         Op::believe(p(1), &bad.clone(), -15),
         Op::Relate { from: p(1), to: p(2), bond: Bond::Trust, by: 40 },

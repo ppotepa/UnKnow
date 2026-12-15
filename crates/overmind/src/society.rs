@@ -139,6 +139,8 @@ pub struct Society {
     pub trades: Vec<String>,
     /// The town's common store: what people gave to it.
     pub common: Holdings,
+    /// The places that are stores (set from the world); `Op::Store` into any other place is refused.
+    pub stores: Vec<PlaceId>,
     /// Feelings and the side fields of relations, when the affect model is on; `None` keeps
     /// the society exactly as it was (see `affect`).
     pub affect: Option<AffectStore>,
@@ -159,12 +161,12 @@ impl Society {
     /// A society with no past.
     pub fn new(people: Vec<Persona>) -> Society {
         let n = people.len();
-        Society { people, minds: Minds::new(n), town: Town::new(), goods: vec![Holdings::default(); n], health: vec![100; n], trades: vec![String::new(); n], common: Holdings::default(), affect: None, flow: Flow::default() }
+        Society { people, minds: Minds::new(n), town: Town::new(), goods: vec![Holdings::default(); n], health: vec![100; n], trades: vec![String::new(); n], common: Holdings::default(), stores: Vec::new(), affect: None, flow: Flow::default() }
     }
 
     /// What `apply` may change, with everybody's tension from the engine.
     pub fn book<'a>(&'a mut self, tension: &'a mut [Tension]) -> Book<'a> {
-        Book { minds: &mut self.minds, town: &mut self.town, tension, goods: &mut self.goods, health: &mut self.health, people: &mut self.people, common: &mut self.common, affect: self.affect.as_mut() }
+        Book { minds: &mut self.minds, town: &mut self.town, tension, goods: &mut self.goods, health: &mut self.health, people: &mut self.people, common: &mut self.common, stores: &self.stores, affect: self.affect.as_mut() }
     }
 
     /// The people of a generated world, the player last, with a past drawn
@@ -181,6 +183,7 @@ impl Society {
         let temps: Vec<Temperament> = world.people.iter().map(|p| p.temperament).collect();
         web(&roots, &trades, &temps, &mut s.minds, world.params.seed, now);
         s.town = Town::gather(&s.minds, s.people.len());
+        s.stores = world.places.iter().filter(|p| p.kind == world::PlaceKind::Store).map(|p| p.id).collect();
         for (i, p) in world.people.iter().enumerate() {
             let held = &mut s.goods[i];
             held.coins = 10 + draw_below(world.params.seed, stream::TALK, i as u64, 0x434F_494E, 0, 31);
