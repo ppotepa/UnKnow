@@ -228,6 +228,10 @@ fn np_end(w: &[&str], cap: &[bool], i: usize) -> Option<usize> {
             if j > i + 1 && verb_form(w[j]).is_some() && !is_noun(w[j]) {
                 break;
             }
+            // "the bread fresh": a quality after the noun is the complement
+            if j > i + 1 && lex::QUALITY_WORDS.iter().any(|(q, _)| *q == w[j]) {
+                break;
+            }
             j += 1;
         }
         return if j > i + 1 {
@@ -536,6 +540,15 @@ fn fill(r: &mut Roles, comps: &[Comps]) {
             }
         };
         r.filled.push(Filled { role, span });
+    }
+    // "Who did you give the bread?": the person asked is the recipient the verb's pattern leaves open
+    if let Some(Asked::Who(Role::Patient)) = r.asked {
+        let open = r.lemma.as_deref().and_then(valency).and_then(|v| {
+            v.patterns.iter().flat_map(|p| p.roles.iter()).map(|x| Role::from(*x)).find(|x| matches!(x, Role::Recipient) && r.get(*x).is_none())
+        });
+        if let Some(role) = open {
+            r.asked = Some(Asked::Who(role));
+        }
     }
     // the opinion: "what do you think of X": the thing thought of is the topic
     if r.lemma.as_deref() == Some("think") && matches!(r.asked, Some(Asked::Role(Role::Theme))) && r.get(Role::Topic).is_some() {

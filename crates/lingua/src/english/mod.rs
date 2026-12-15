@@ -59,8 +59,6 @@ pub mod roles;
 #[cfg(test)]
 mod roles_tests;
 pub mod segment;
-#[cfg(test)]
-mod probe_tmp;
 pub mod verbgroup;
 mod realize;
 mod token;

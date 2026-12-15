@@ -1,3 +1,6 @@
+//! Tests of the roles (packet 5L3): one per verb class, one per kind of question, and one per line
+//! of the acceptance list (the reading it gives, or the gap that stops it).
+
 use super::read::{content_of, gap};
 use super::roles::{assign, Asked, Role, Roles};
 use super::*;
@@ -5,15 +8,246 @@ use super::*;
 fn roles(l: &str) -> Roles {
     assign(l).unwrap_or_else(|| panic!("no roles for {l:?}"))
 }
-fn text(r: &Roles, role: Role) -> String {
+
+/// The words that fill a role.
+fn at(r: &Roles, role: Role) -> String {
     r.text(r.get(role).unwrap_or_else(|| panic!("no {role:?} in {r:?}")))
 }
 
+fn read(l: &str) -> Option<(Act, Content)> {
+    content_of(&roles(l), &LanguageContext::everything())
+}
+
+fn gap_of(l: &str) -> Option<&'static str> {
+    gap(&roles(l), &LanguageContext::everything())
+}
+
+// ---- one line for each class of verb ----
+
 #[test]
-fn probe() {
-    let cx = LanguageContext::everything();
-    for l in ["What time is it?","What day is it?","What season is it?","Is it winter?","Will it rain?","How is the weather?","What do you think of Anna?","Do you like Anna?","What is Anna like?","What are you doing?","What do you like?","Do you have a family?","How long have you lived here?","Is it far?","How far is the inn?","Which way is the well?","How often do you bake?","Whose bread is this?","Which bread is fresh?","What kind of bread is it?","How many loaves do you bake?","Where is the inn?","Who sells bread?"] {
-        let r = assign(l);
-        println!("{l:34} => {:?}\n      {:?} gap={:?}", r.as_ref().map(|r| (&r.asked, &r.lemma, &r.class, &r.filled, &r.subject)), r.as_ref().and_then(|r| content_of(r,&cx)).map(|(a,c)|(a,c.pred,c.agent,c.thing,c.place)), r.as_ref().and_then(|r| gap(r,&cx)));
+fn transfer_gives_theme_and_recipient() {
+    let r = roles("Will you sell the bread to Anna?");
+    assert_eq!(r.class, Some(frames::VerbClass::Transfer));
+    assert_eq!((at(&r, Role::Agent), at(&r, Role::Theme), at(&r, Role::Recipient)), ("you".into(), "the bread".into(), "anna".into()));
+    let r = roles("Did you give Anna bread?");
+    assert_eq!((at(&r, Role::Recipient), at(&r, Role::Theme)), ("anna".into(), "bread".into()));
+}
+
+#[test]
+fn motion_gives_goal_and_source() {
+    let r = roles("Did you go to the inn?");
+    assert_eq!(r.class, Some(frames::VerbClass::Motion));
+    assert_eq!(at(&r, Role::Goal), "the inn");
+    assert_eq!(at(&roles("Do you come from the farm?"), Role::Source), "the farm");
+}
+
+#[test]
+fn communication_gives_recipient_and_topic() {
+    let r = roles("Did you tell Anna about the bread?");
+    assert_eq!(r.class, Some(frames::VerbClass::Communication));
+    assert_eq!((at(&r, Role::Recipient), at(&r, Role::Topic)), ("anna".into(), "the bread".into()));
+}
+
+#[test]
+fn cognition_and_perception() {
+    let r = roles("Do you know the baker?");
+    assert_eq!(r.class, Some(frames::VerbClass::Cognition));
+    assert_eq!(at(&r, Role::Topic), "the baker");
+    let r = roles("Did you see the baker?");
+    assert_eq!(r.class, Some(frames::VerbClass::Perception));
+    assert_eq!(at(&r, Role::Theme), "the baker");
+}
+
+#[test]
+fn creation_gives_theme_and_beneficiary() {
+    let r = roles("Do you bake bread for Anna?");
+    assert_eq!(r.class, Some(frames::VerbClass::Creation));
+    assert_eq!((at(&r, Role::Theme), at(&r, Role::Recipient)), ("bread".into(), "anna".into()));
+}
+
+#[test]
+fn change_possession_consumption() {
+    let r = roles("Will you open the door?");
+    assert_eq!((r.class, at(&r, Role::Theme)), (Some(frames::VerbClass::Change), "the door".into()));
+    let r = roles("Do you own a farm?");
+    assert_eq!((r.class, at(&r, Role::Theme)), (Some(frames::VerbClass::Possession), "a farm".into()));
+    let r = roles("Did you eat the bread?");
+    assert_eq!((r.class, at(&r, Role::Theme)), (Some(frames::VerbClass::Consumption), "the bread".into()));
+}
+
+#[test]
+fn contact_labour_social_stative() {
+    let r = roles("Do you use the axe for wood?");
+    assert_eq!((r.class, at(&r, Role::Theme), at(&r, Role::Purpose)), (Some(frames::VerbClass::Contact), "the axe".into(), "wood".into()));
+    let r = roles("Do you work at the farm?");
+    assert_eq!((r.class, at(&r, Role::Place)), (Some(frames::VerbClass::Labour), "the farm".into()));
+    let r = roles("Will you meet Anna?");
+    assert_eq!((r.class, at(&r, Role::Patient)), (Some(frames::VerbClass::Social), "anna".into()));
+    let r = roles("Do you live in the town?");
+    assert_eq!((r.class, at(&r, Role::Place)), (Some(frames::VerbClass::Stative), "the town".into()));
+}
+
+#[test]
+fn emotion_gives_the_patient_and_be_the_quality() {
+    let r = roles("Do you like Anna?");
+    assert_eq!((r.class, at(&r, Role::Patient)), (Some(frames::VerbClass::Emotion), "anna".into()));
+    let r = roles("Is the bread fresh?");
+    assert_eq!((at(&r, Role::Agent), at(&r, Role::Quality)), ("the bread".into(), "fresh".into()));
+}
+
+#[test]
+fn the_verb_group_is_read() {
+    let r = roles("Have you lived here?");
+    let g = r.group.expect("a group");
+    assert!(g.perfect && g.lemma == "live");
+    assert!(roles("What are you doing?").group.expect("a group").progressive);
+    assert_eq!(at(&roles("Have you lived here?"), Role::Place), "here");
+}
+
+// ---- one line for each kind of question ----
+
+#[test]
+fn who_what_where_when_why() {
+    assert_eq!(roles("Who sells bread?").asked, Some(Asked::Who(Role::Agent)));
+    assert_eq!(roles("Who did you give the bread?").asked, Some(Asked::Who(Role::Recipient)));
+    assert_eq!(roles("What do you need?").asked, Some(Asked::Role(Role::Theme)));
+    assert_eq!(roles("Where do you live?").asked, Some(Asked::Role(Role::Place)));
+    assert_eq!(roles("When will you open the shop?").asked, Some(Asked::Role(Role::Time)));
+    assert_eq!(roles("Why did you sell the axe?").asked, Some(Asked::Role(Role::Cause)));
+}
+
+#[test]
+fn how_long_far_often() {
+    assert_eq!(roles("How long have you lived here?").asked, Some(Asked::Duration));
+    assert_eq!(roles("How far is the inn?").asked, Some(Asked::Distance));
+    assert_eq!(roles("How often do you bake?").asked, Some(Asked::Frequency));
+}
+
+#[test]
+fn how_much_many_and_manner() {
+    assert_eq!(roles("How much does the bread cost?").asked, Some(Asked::Amount));
+    assert!(matches!(roles("How many loaves do you bake?").asked, Some(Asked::Count(Some(_)))));
+    assert_eq!(roles("How are you?").asked, Some(Asked::Manner));
+}
+
+#[test]
+fn which_whose_kind_and_time_point() {
+    let r = roles("Which bread is fresh?");
+    assert!(matches!(r.asked, Some(Asked::Selection(_))));
+    assert_eq!((at(&r, Role::Theme), at(&r, Role::Quality)), ("bread".into(), "fresh".into()));
+    let r = roles("Whose axe is that?");
+    assert!(matches!(r.asked, Some(Asked::Owner(_))));
+    assert_eq!(at(&r, Role::Agent), "that");
+    let r = roles("What kind of bread is it?");
+    assert!(matches!(r.asked, Some(Asked::Kind(Some(_)))));
+    assert_eq!(at(&r, Role::Theme), "bread");
+    assert_eq!(roles("What time is it?").asked, Some(Asked::TimePoint));
+}
+
+#[test]
+fn opinion_and_quality() {
+    let r = roles("What do you think of Anna?");
+    assert_eq!((r.asked.clone(), at(&r, Role::Topic)), (Some(Asked::Opinion), "anna".into()));
+    let r = roles("What is Anna like?");
+    assert_eq!((r.asked.clone(), at(&r, Role::Theme)), (Some(Asked::Like), "anna".into()));
+}
+
+#[test]
+fn yes_no_has_no_asked_role() {
+    let r = roles("Do you have a family?");
+    assert!(r.yes_no && r.asked.is_none());
+    assert!(!roles("Where is the inn?").yes_no);
+}
+
+#[test]
+fn what_is_not_a_question_gives_none() {
+    assert!(assign("The bread is fresh.").is_none());
+    assert!(assign("Hello. Is it far?").is_none());
+}
+
+// ---- the acceptance list: the reading each line gives, or why it gives none ----
+
+#[test]
+fn what_time_is_it() {
+    assert_eq!(read("What time is it?").map(|(a, c)| (a, c.pred, c.agent)), Some((Act::AskWh(Wh::When), Concept::Be, Arg::Third(2))));
+}
+
+#[test]
+fn what_day_is_it() {
+    let (a, c) = read("What day is it?").expect("a reading");
+    assert_eq!(a, Act::AskWh(Wh::What));
+    assert!(matches!(c.agent, Arg::Thing { concept: Concept::Day, .. }) && c.thing == Arg::Asked);
+}
+
+#[test]
+fn what_season_is_it_waits_for_a_season_concept() {
+    assert!(read("What season is it?").is_none());
+    assert!(gap_of("What season is it?").is_some_and(|g| g.starts_with("season")));
+}
+
+#[test]
+fn is_it_winter() {
+    let (a, c) = read("Is it winter?").expect("a reading");
+    assert_eq!((a, c.pred, c.agent), (Act::AskIf, Concept::Be, Arg::Third(2)));
+    assert!(matches!(c.thing, Arg::Thing { concept: Concept::Winter, .. }));
+}
+
+#[test]
+fn will_it_rain() {
+    let (a, c) = read("Will it rain?").expect("a reading");
+    assert_eq!((a, c.pred), (Act::AskIf, Concept::Be));
+    assert!(matches!(c.thing, Arg::Thing { concept: Concept::Rain, .. }));
+}
+
+#[test]
+fn how_is_the_weather() {
+    let (a, c) = read("How is the weather?").expect("a reading");
+    assert_eq!(a, Act::AskIf);
+    assert!(matches!(c.thing, Arg::Thing { concept: Concept::Weather, .. }));
+}
+
+#[test]
+fn the_opinion_lines_ask_what_is_thought() {
+    for l in ["What do you think of Anna?", "Do you like Anna?", "What is Anna like?"] {
+        let (a, c) = read(l).unwrap_or_else(|| panic!("no reading of {l}"));
+        assert_eq!((a, c.pred, c.agent, c.patient, c.thing), (Act::Request, Concept::Tell, Arg::Addressee, Arg::Speaker, Arg::Name("Anna".into())), "{l}");
     }
+}
+
+#[test]
+fn which_way_is_the_well() {
+    let (a, c) = read("Which way is the well?").expect("a reading");
+    assert_eq!((a, c.pred, c.place), (Act::AskWh(Wh::Where), Concept::Be, Arg::Asked));
+    assert!(matches!(c.agent, Arg::Thing { concept: Concept::Well, .. }));
+}
+
+#[test]
+fn lines_the_legend_cannot_carry_say_why() {
+    let why = |l: &str| gap_of(l).unwrap_or_else(|| panic!("no gap for {l}"));
+    assert!(read("What are you doing?").is_none() && why("What are you doing?").contains("progressive"));
+    assert!(read("What do you like?").is_none() && why("What do you like?").contains("like"));
+    assert!(read("Do you have a family?").is_none() && why("Do you have a family?").contains("family"));
+    assert!(read("How long have you lived here?").is_none() && why("How long have you lived here?").contains("duration"));
+    assert!(read("Is it far?").is_none() && why("Is it far?").contains("distance"));
+    assert!(read("How far is the inn?").is_none() && why("How far is the inn?").contains("distance"));
+    assert!(why("How often do you bake?").contains("frequency"));
+    assert!(why("What kind of bread is it?").contains("kind"));
+}
+
+// ---- through the engine: the older parser's reading is replaced only where it fails ----
+
+#[test]
+fn the_engine_reads_the_acceptance_lines() {
+    let cx = LanguageContext::everything();
+    for l in ["What time is it?", "What day is it?", "Is it winter?", "Will it rain?", "How is the weather?", "What do you think of Anna?", "Do you like Anna?", "What is Anna like?", "Which way is the well?"] {
+        let a = Engine.analyze(l, &cx);
+        assert!(!a.readings.is_empty() && a.unknown.is_empty() && a.unsupported.is_none(), "{l}: {a:?}");
+    }
+}
+
+#[test]
+fn a_line_the_older_parser_reads_is_left_alone() {
+    let cx = LanguageContext::everything();
+    let a = Engine.analyze("Where is the inn?", &cx);
+    assert_eq!(a, super::analyze::analyze("Where is the inn?", &cx));
 }
