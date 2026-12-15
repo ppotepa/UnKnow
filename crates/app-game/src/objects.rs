@@ -654,3 +654,35 @@ mod reach_tests {
         assert_eq!(g.sim.world().map.get(tree), Tile::Dirt);
     }
 }
+
+#[cfg(test)]
+mod requirement_18 {
+    use super::*;
+    use world::capabilities::OBJECTS;
+
+    /// Every object of the table has a rule that does something for some state of the player and the
+    /// thing; the kinds the town has are offered and performed in the tests of `tests` above (tree,
+    /// door, chest, bed, chair, well, fire, table, gate); a stone and a fence offer a look.
+    #[test]
+    fn every_object_of_requirement_18_offers_its_actions() {
+        let rich = Ctx { axe: true, mature: true, minute: 22 * 60, open: false, shut_by: None, welcome: true, holds: true, lies: true };
+        for o in OBJECTS {
+            let acts = cap::actions(o);
+            assert!(acts.len() >= 1 && acts[0] == Action::Look, "{}", o.name());
+            let doable = acts.iter().filter(|&&a| cap::rule(o, a, &rich).is_ok() || cap::rule(o, a, &Ctx { open: true, ..rich }).is_ok()).count();
+            assert_eq!(doable, acts.len(), "{}: an action offered that no state allows", o.name());
+        }
+        let mut g = crate::session(&crate::parse_options(&["--seed".to_string(), "1".to_string()]), false);
+        g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap();
+        let map = g.sim.world().map.clone();
+        let all = |t: world::Tile| (0..map.size()).flat_map(|y| (0..map.size()).map(move |x| Pos::new(x, y))).find(|&p| map.get(p) == t);
+        for (tile, want) in [(world::Tile::Rock, Object::Stone), (world::Tile::Fence, Object::Fence)] {
+            if let Some(p) = all(tile) {
+                assert_eq!(object_of(&g, Goal::Thing(p)), Some(want));
+                assert_eq!(offered(&g, Goal::Thing(p)), vec![Action::Look]);
+                assert!(perform(&mut g, Goal::Thing(p), Action::Look));
+                assert!(g.toast.as_ref().is_some_and(|t| !t.0.is_empty()));
+            }
+        }
+    }
+}
