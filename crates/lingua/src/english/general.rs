@@ -2163,6 +2163,22 @@ pub const CLASSES: &[Class] = &[
             ("belated", "Late", &[]),
         ],
     },
+    Class {
+        name: "strength adjective",
+        cat: Cat::Adj,
+        concept: "Fine",
+        reading: None,
+        plain: &[
+            "mighty", "powerful", "tough", "robust", "solid",
+        ],
+        own: &[
+            ("frail", "Bad", &[]),
+            ("feeble", "Bad", &[]),
+            ("fragile", "Broken", &[]),
+            ("delicate", "Broken", &[]),
+            ("brittle", "Broken", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
