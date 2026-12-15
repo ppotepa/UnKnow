@@ -2,6 +2,14 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · The town's faults closed, joined clauses, the first steps of `know` on MCL
+
+- Wave W is finished. W9 closed the five faults of the food chain: almost every meal is now eaten from the home chest (871 of 900 in 30 days on five seeds), the till holds a day of meals, stews stack, the oven fires only when the bread has a place, and the host pays out the day's takings read from the ledger since the last wages. The review found that wages between hosts and sales in talk were miscounted, and the coordinator found that the wage mark was not saved (a game loaded mid-day paid differently); the living save is at version 2.
+- W10 gave hostility a natural source: a heated talk insults both speakers, a broken promise the one promised. Resentment did not fade at first (303 resentful pairs at day 90 on one seed); it now has a half-life of 30 days. Curt answers rose from about 10 to 164 a seed in 30 days, all from willingness lowered by quarrels.
+- Golden values re-recorded once for W9 and W10: the road rows of the probe, the eight lines of speech and the UI digests; the rows without the living world stayed the same. `gate -Full` passes.
+- 4L8: the composer joins clauses (and, but, so, because; if in three kinds; reported speech; want ... to; lists): 72 of 82 meanings of the corpus composed, from 60. The review caught "I want to be ready" for "I want the bread to be ready", "it" for a person and "if it was"; repaired before the merge.
+- 3S1, `know` on MCL, is designed in lingua.md 13.1 (a claim keeps its frame as the view: the view is read, the message changed; no hash moves until the frame is deleted in 4L1) and built in steps: 3S1p pins the present behaviour (1,374 lines of a scripted run, 252 of episodes), 3S1a and 3S1b put the frame's ladders and contradiction on the message, equal to the frame's over 427,260 blurs and 27.9 million pairs.
+
 ## 2026-12-15 · Wave W: the work made faster
 
 A review of the session found where the time went (docs/masterplan.md section 6a) and the repairs were built the new way: each worker in its own git worktree and branch, a reviewer reading the branch by a fixed checklist before the merge, the coordinator merging.
