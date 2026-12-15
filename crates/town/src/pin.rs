@@ -166,7 +166,7 @@ impl Namer for Spell {
 }
 
 /// What a deed of this verb takes, as the game's own past draws it.
-fn thing_for(verb: Verb, n: u32) -> Stuff {
+fn thing_for(verb: &'static str, n: u32) -> Stuff {
     match verb {
         "Steal" => Stuff::Coins(2 + n as u16),
         "Give" => Stuff::Item(Item::Bread as u8),
@@ -373,7 +373,7 @@ fn weigh_scene(out: &mut String, seed: u64) {
     line(out, format!("-- weigh seed {seed}"));
     let mut t = town(seed);
     let places = [PlaceId(0), PlaceId(1), PlaceId(2)];
-    let mut frames: Vec<Gist> = "ALL"
+    let mut frames: Vec<Gist> = world::Gist::VERBS
         .iter()
         .enumerate()
         .map(|(i, &v)| Gist::new(v).agent(Who::Person(PersonId(1))).patient(Who::Person(PersonId(2))).thing(thing_for(v, i as u32)).at(Site::At(places[i % 3])).on(Moment::Day(60)))
@@ -406,7 +406,7 @@ fn weigh_scene(out: &mut String, seed: u64) {
 fn question_scene(out: &mut String) {
     line(out, "-- questions".to_string());
     let refs = [Who::Someone, Who::SomeBeast, Who::Unknown, Who::Unspecified];
-    for (i, &v) in "ALL".iter().enumerate() {
+    for (i, &v) in world::Gist::VERBS.iter().enumerate() {
         let place = if i % 2 == 0 { Site::Unknown } else { Site::At(PlaceId(i as u32)) };
         let f = Gist::new(v).agent(refs[i % 4]).patient(refs[(i + 1) % 4]).thing(thing_for(v, i as u32)).at(place).on(Moment::Unknown);
         line(out, format!("question {i} {f:?} -> {:?}", crate::intent::question(&f)));

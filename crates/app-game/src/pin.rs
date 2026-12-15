@@ -222,7 +222,7 @@ fn hearing_text(g: &Game, told: &[Gist]) -> String {
     let mut frames: Vec<Gist> = told.to_vec();
     frames.extend(g.hearing.heard.iter().map(|o| *o.claim.gist()));
     for i in 0..30u32 {
-        let verb = "ALL"[i as usize % 20];
+        let verb = world::Gist::VERBS[i as usize % 20];
         let f = Gist::new(verb).agent(Who::Person(PersonId(i % 5))).patient(if i % 3 == 0 { Who::Someone } else { Who::Person(PersonId(i % 7)) });
         frames.push(f);
     }
@@ -582,7 +582,7 @@ fn scene_view(p: &mut Pins, seed: u64, want: Band, whole: bool) {
 fn loudness_table() -> String {
     let modes = [Stance::Fact, Stance::Not, Stance::Maybe, Stance::Wants(Who::Someone), Stance::Asks(Facet::Agent), Stance::AsksIf];
     let mut s = String::new();
-    for verb in "ALL" {
+    for verb in world::Gist::VERBS {
         let _ = write!(s, "{verb:?}:");
         for m in modes {
             let _ = write!(s, " {}", crate::reads::loudness(&overmind::claim_of(&Gist::new(verb).mode(m))));

@@ -262,10 +262,10 @@ mod tests {
                         let f = Gist { agent, patient, time, place, mode, ..Gist::new(verb) };
                         // Only frames a verb can mean: a role it does not take stays as `Frame::new` left it.
                         let blank = Gist::new(verb);
-                        let fits = (verb.takes(Facet::Agent) || agent == blank.agent)
-                            && (verb.takes(Facet::Patient) || patient == blank.patient)
-                            && (verb.takes(Facet::Place) || place == blank.place)
-                            && (verb.takes(Facet::Time) || time == blank.time);
+                        let fits = (world::takes(verb, Facet::Agent) || agent == blank.agent)
+                            && (world::takes(verb, Facet::Patient) || patient == blank.patient)
+                            && (world::takes(verb, Facet::Place) || place == blank.place)
+                            && (world::takes(verb, Facet::Time) || time == blank.time);
                         if fits {
                             out.push(f);
                         }

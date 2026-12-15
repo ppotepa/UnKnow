@@ -4,19 +4,19 @@
 //! written from the frame oracle that stood here before the frame went).
 use kernel::{Hash64, PersonId, PlaceId};
 use know::claim::Claim;
-use lingua::mcl::frame_conv::event_message;
+use lingua::mcl::gist::event_message;
 use talk::{Act, Move, Outcome, Talk, Tone};
 use world::{Who, Facet, Stuff};
 
 fn topics() -> Vec<Option<Claim>> {
     let mut out = vec![None];
-    for v in "ALL" {
+    for v in world::Gist::VERBS {
         let full = |agent, patient, thing, place: Option<PlaceId>, day| Claim::of(&event_message(v, agent, patient, thing, place, day, None));
-        let a = if v.takes(Facet::Agent) { Who::Beast(0) } else { Who::Unknown };
-        let p = if v.takes(Facet::Patient) { Who::Person(PersonId(12)) } else { Who::Unknown };
-        let t = if v.takes(Facet::Thing) { Stuff::Coins(5) } else { Stuff::None };
-        let place = v.takes(Facet::Place).then_some(PlaceId(4));
-        let day = v.takes(Facet::Time).then_some(61);
+        let a = if world::takes(v, Facet::Agent) { Who::Beast(0) } else { Who::Unknown };
+        let p = if world::takes(v, Facet::Patient) { Who::Person(PersonId(12)) } else { Who::Unknown };
+        let t = if world::takes(v, Facet::Thing) { Stuff::Coins(5) } else { Stuff::None };
+        let place = world::takes(v, Facet::Place).then_some(PlaceId(4));
+        let day = world::takes(v, Facet::Time).then_some(61);
         let f = full(a, p, t, place, day);
         let bare = full(Who::Unknown, Who::Unknown, Stuff::None, None, None);
         for g in [f.clone(), bare, f.not(), f.maybe(), f.asks_if(), f.asks(Facet::Agent), f.asks(Facet::Patient)] {

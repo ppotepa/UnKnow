@@ -453,34 +453,34 @@ mod tests {
 
     /// The set of `know/tests/claim_diff.rs` (3S1a), copied: for each verb,
     /// every rung of every role in every mode, with the vague references.
-    fn base(v: Verb) -> Gist {
+    fn base(v: &'static str) -> Gist {
         let mut f = Gist::new(v);
-        if v.takes(Facet::Agent) {
+        if world::takes(v, Facet::Agent) {
             f = f.agent(Who::Beast(0));
         }
-        if v.takes(Facet::Patient) {
+        if world::takes(v, Facet::Patient) {
             f = f.patient(Who::Person(PersonId(12)));
         }
-        if v.takes(Facet::Thing) {
+        if world::takes(v, Facet::Thing) {
             f = f.thing(Stuff::Coins(5));
         }
-        if v.takes(Facet::Place) {
+        if world::takes(v, Facet::Place) {
             f = f.at(Site::At(PlaceId(4)));
         }
-        if v.takes(Facet::Time) {
+        if world::takes(v, Facet::Time) {
             f = f.on(Moment::Day(61));
         }
         f
     }
 
-    fn frames(v: Verb) -> Vec<Gist> {
+    fn frames(v: &'static str) -> Vec<Gist> {
         let mut out = Vec::new();
         for start in [base(v), Gist::new(v)] {
             for r in REFS {
-                if v.takes(Facet::Agent) {
+                if world::takes(v, Facet::Agent) {
                     out.push(start.agent(r));
                 }
-                if v.takes(Facet::Patient) {
+                if world::takes(v, Facet::Patient) {
                     out.push(start.patient(r));
                 }
             }
@@ -509,7 +509,7 @@ mod tests {
     }
 
     fn set() -> Vec<Gist> {
-        let mut v: Vec<Gist> = "ALL".into_iter().flat_map(frames).collect();
+        let mut v: Vec<Gist> = world::Gist::VERBS.into_iter().flat_map(frames).collect();
         v.sort();
         v.dedup();
         v

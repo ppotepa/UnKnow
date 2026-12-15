@@ -60,21 +60,21 @@ fn whole(name: &str, lines: &[String], out: &mut String) {
     }
 }
 
-fn base(v: Verb) -> Claim {
+fn base(v: &'static str) -> Claim {
     let mut f = Claim::event(v);
-    if v.takes(Facet::Agent) {
+    if world::takes(v, Facet::Agent) {
         f = f.agent(Who::Person(PersonId(0)));
     }
-    if v.takes(Facet::Patient) {
+    if world::takes(v, Facet::Patient) {
         f = f.patient(Who::Person(PersonId(1)));
     }
-    if v.takes(Facet::Thing) {
+    if world::takes(v, Facet::Thing) {
         f = f.thing(Stuff::Coins(5));
     }
-    if v.takes(Facet::Place) {
+    if world::takes(v, Facet::Place) {
         f = f.at(Site::At(PlaceId(4)));
     }
-    if v.takes(Facet::Time) {
+    if world::takes(v, Facet::Time) {
         f = f.on(Moment::Day(8));
     }
     f
@@ -94,12 +94,12 @@ const MODES: [fn(&Claim) -> Claim; 6] = [
 /// and one with someone for the doer.
 fn frames60() -> Vec<Claim> {
     let mut out = Vec::new();
-    for (i, v) in "ALL".into_iter().enumerate() {
+    for (i, v) in world::Gist::VERBS.into_iter().enumerate() {
         let mut mine = Vec::new();
         let full = base(v);
         let mut bare = Claim::event(v);
         for role in Facet::ALL {
-            if v.needs(role) {
+            if world::needs(v, role) {
                 bare = match role {
                     Facet::Agent => bare.agent(Who::Person(PersonId(2))),
                     Facet::Patient => bare.patient(Who::Someone),
@@ -110,16 +110,16 @@ fn frames60() -> Vec<Claim> {
             }
         }
         let mut vague = base(v);
-        if v.takes(Facet::Patient) {
+        if world::takes(v, Facet::Patient) {
             vague = vague.patient(Who::Unknown);
         }
-        if v.takes(Facet::Place) {
+        if world::takes(v, Facet::Place) {
             vague = vague.at(Site::Outside);
         }
-        if v.takes(Facet::Time) {
+        if world::takes(v, Facet::Time) {
             vague = vague.on(Moment::LongAgo);
         }
-        let someone = if v.takes(Facet::Agent) { full.agent(Who::Someone) } else { full.clone() };
+        let someone = if world::takes(v, Facet::Agent) { full.agent(Who::Someone) } else { full.clone() };
         for (j, f) in [full, bare, vague, someone].into_iter().enumerate() {
             // The mode that comes round for this frame, or the next that makes a valid frame.
             if let Some(g) = (0..6).map(|k| MODES[(i * 4 + j + k) % 6](&f)).find(|g| g.valid()) {
@@ -206,22 +206,22 @@ fn the_sixty_frames_said_whole() {
 #[test]
 fn plain_of_every_verb_in_every_mode() {
     let mut lines = Vec::new();
-    for v in "ALL" {
+    for v in world::Gist::VERBS {
         let mut set = vec![base(v), Claim::event(v)];
-        if v.takes(Facet::Agent) {
+        if world::takes(v, Facet::Agent) {
             set.push(Claim::event(v).agent(Who::Someone));
             set.push(base(v).agent(Who::Kind(3)));
             set.push(base(v).agent(Who::Beast(beast::BOAR)));
         }
-        if v.takes(Facet::Patient) {
+        if world::takes(v, Facet::Patient) {
             set.push(base(v).patient(Who::Unknown));
             set.push(base(v).patient(Who::Town));
         }
-        if v.takes(Facet::Time) {
+        if world::takes(v, Facet::Time) {
             set.push(base(v).on(Moment::Lately));
             set.push(base(v).on(Moment::About(6)));
         }
-        if v.takes(Facet::Place) {
+        if world::takes(v, Facet::Place) {
             set.push(base(v).at(Site::InTown));
             set.push(base(v).at(Site::Wild(2)));
         }

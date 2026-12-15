@@ -12,7 +12,7 @@ use kernel::{draw_below, stream, EventId, GameTime, Hash64, PersonId, PlaceId};
 use know::claim::Claim;
 use std::collections::BTreeMap;
 use know::claim::build::{deed, feels, incident};
-use world::{Feeling, Ref, Thing};
+use world::{Feeling, Who, Stuff};
 
 const TAG: u64 = 0x4348_5250;
 
@@ -169,12 +169,12 @@ fn pick(seed: u64, a: u64, b: u64, n: u32) -> u32 {
 fn frame(k: u32) -> Claim {
     let p = |n: u32| PersonId(n % 5);
     match k % 6 {
-        0 => deed(Verb::Steal, p(k), Ref::Person(p(k / 6 + 1)), Thing::Coins((k % 4) as u16 + 1), PlaceId(k % 3), 4),
-        1 => deed(Verb::Attack, p(k), Ref::Person(p(k + 2)), Thing::None, PlaceId(k % 3), 5),
+        0 => deed("Steal", p(k), Who::Person(p(k / 6 + 1)), Stuff::Coins((k % 4) as u16 + 1), PlaceId(k % 3), 4),
+        1 => deed("Attack", p(k), Who::Person(p(k + 2)), Stuff::None, PlaceId(k % 3), 5),
         2 => feels(p(k), Feeling::Trust, p(k + 1)),
-        3 => deed(Verb::Insult, p(k), Ref::Person(p(k + 3)), Thing::None, PlaceId(1), 6).not(),
+        3 => deed("Insult", p(k), Who::Person(p(k + 3)), Stuff::None, PlaceId(1), 6).not(),
         4 => incident((k % 4) as u8, PlaceId(k % 3), k % 5),
-        _ => deed(Verb::Steal, p(k), Ref::Person(p(k + 1)), Thing::None, PlaceId(2), 7).maybe(),
+        _ => deed("Steal", p(k), Who::Person(p(k + 1)), Stuff::None, PlaceId(2), 7).maybe(),
     }
 }
 

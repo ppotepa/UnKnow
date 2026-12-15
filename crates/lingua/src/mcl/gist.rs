@@ -180,7 +180,36 @@ impl Stuff {
     }
 }
 
+/// The message of an event built part by part: an Assert, or an AskWh when `asks` names the facet
+/// asked. A facet the concept does not take is left out, a facet the legend needs and nothing fills
+/// is `unknown`.
+pub fn event_message(
+    verb: &'static str,
+    agent: Who,
+    patient: Who,
+    thing: Stuff,
+    place: Option<PlaceId>,
+    day: Option<u32>,
+    asks: Option<Facet>,
+) -> Message {
+    let mode = asks.map_or(Stance::Fact, Stance::Asks);
+    let g = Gist::new(verb)
+        .agent(agent)
+        .patient(patient)
+        .thing(thing)
+        .at(place.map_or(Site::Unknown, Site::At))
+        .on(day.map_or(Moment::Unknown, Moment::Day))
+        .mode(mode);
+    g.message()
+}
+
 impl Gist {
+    /// The twenty concepts the town's claims use, in the old order of its verbs.
+    pub const VERBS: [&'static str; 20] = [
+        "Attack", "Flee", "Kill", "Hunt", "Steal", "Give", "Aid", "Insult", "Lie", "BreakPromise", "Trespass", "Quarrel",
+        "Frighten", "Ruin", "Feel", "Owe", "Need", "Offer", "Borrow", "Live",
+    ];
+
     /// A gist of the concept with nothing said, held as so.
     pub fn new(concept: &'static str) -> Gist {
         Gist {

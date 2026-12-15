@@ -989,12 +989,12 @@ mod tests {
     fn every_verb_in_every_mode_at_every_detail_is_well_formed() {
         let modes = [Stance::Fact, Stance::Not, Stance::Maybe, Stance::Wants(Who::Person(EDDA)), Stance::AsksIf, Stance::Asks(Facet::Agent), Stance::Asks(Facet::Patient), Stance::Asks(Facet::Thing), Stance::Asks(Facet::Place), Stance::Asks(Facet::Time)];
         let mut seen = BTreeSet::new();
-        for verb in "ALL" {
+        for verb in world::Gist::VERBS {
             let mut f = Claim::event(verb).agent(Who::Person(PersonId(0))).at(Site::At(STORE)).on(Moment::Day(7));
-            if verb.takes(Facet::Patient) {
+            if world::takes(verb, Facet::Patient) {
                 f = f.patient(Who::Person(PersonId(3)));
             }
-            if verb.takes(Facet::Thing) {
+            if world::takes(verb, Facet::Thing) {
                 f = f.thing(if verb == "Feel" { Stuff::Feeling(1) } else { Stuff::Item(0) });
             }
             for steps in 0..12u32 {
@@ -1002,7 +1002,7 @@ mod tests {
                 let blurred = (0..steps).fold(f.clone(), |g, k| g.blur(order[k as usize % 5], &|_| 9, 10));
                 for mode in modes {
                     if let Stance::Asks(r) = mode {
-                        if !verb.takes(r) {
+                        if !world::takes(verb, r) {
                             continue;
                         }
                     }

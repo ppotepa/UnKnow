@@ -2,29 +2,29 @@
 //! constructor equals the struct expression and the reader gives the topic.
 use kernel::{PersonId, PlaceId};
 use know::claim::Claim;
-use lingua::mcl::frame_conv::event_message;
+use lingua::mcl::gist::event_message;
 use talk::{Act, Move, Tone};
 use world::{Who, Facet, Stuff};
 
-fn base(v: Verb) -> Claim {
-    let a = if v.takes(Facet::Agent) { Who::Beast(0) } else { Who::Unknown };
-    let p = if v.takes(Facet::Patient) { Who::Person(PersonId(12)) } else { Who::Unknown };
-    let t = if v.takes(Facet::Thing) { Stuff::Coins(5) } else { Stuff::None };
-    Claim::of(&event_message(v, a, p, t, v.takes(Facet::Place).then_some(PlaceId(4)), v.takes(Facet::Time).then_some(61), None))
+fn base(v: &'static str) -> Claim {
+    let a = if world::takes(v, Facet::Agent) { Who::Beast(0) } else { Who::Unknown };
+    let p = if world::takes(v, Facet::Patient) { Who::Person(PersonId(12)) } else { Who::Unknown };
+    let t = if world::takes(v, Facet::Thing) { Stuff::Coins(5) } else { Stuff::None };
+    Claim::of(&event_message(v, a, p, t, world::takes(v, Facet::Place).then_some(PlaceId(4)), world::takes(v, Facet::Time).then_some(61), None))
 }
 
 fn all_claims() -> Vec<Claim> {
     let mut out = Vec::new();
-    for v in "ALL" {
+    for v in world::Gist::VERBS {
         for start in [base(v), Claim::event(v)] {
             for m in [start.clone(), start.not(), start.maybe(), start.wanted_by(Who::Person(PersonId(3))), start.asks(Facet::Agent), start.asks_if()] {
                 out.push(m);
             }
             for r in [Who::Unknown, Who::Someone, Who::Kind(3), Who::Person(PersonId(0)), Who::Town] {
-                if v.takes(Facet::Agent) {
+                if world::takes(v, Facet::Agent) {
                     out.push(start.edited(|f| f.agent(r)));
                 }
-                if v.takes(Facet::Patient) {
+                if world::takes(v, Facet::Patient) {
                     out.push(start.edited(|f| f.patient(r)));
                 }
             }
