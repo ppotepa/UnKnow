@@ -206,24 +206,24 @@ pub fn apply(ops: &[Op], s: &Situation, book: &mut Book, now: GameTime) -> Vec<D
     let has_deal = s.deal.is_some();
     // The payment for a bargain goes only after its goods changed hands.
     let mut handed = false;
-    for (i, &op) in ops.iter().enumerate() {
-        let bargain_give = matches!(op, Op::Give { from, to, item, n } if s.deal.is_some_and(|d| d.seller == from && d.buyer == to && d.item == item && d.count == n));
-        let bargain_pay = matches!(op, Op::Pay { from, to, n } if s.deal.is_some_and(|d| d.buyer == from && d.seller == to && d.coins == n));
-        let invalid_bargain = has_deal && deal_transfer.is_none() && (bargain_give || bargain_pay || s.deal.is_some_and(|d| conflicts_with_deal(&op, d)));
+    for (i, op) in ops.iter().enumerate() {
+        let bargain_give = matches!(*op, Op::Give { from, to, item, n } if s.deal.is_some_and(|d| d.seller == from && d.buyer == to && d.item == item && d.count == n));
+        let bargain_pay = matches!(*op, Op::Pay { from, to, n } if s.deal.is_some_and(|d| d.buyer == from && d.seller == to && d.coins == n));
+        let invalid_bargain = has_deal && deal_transfer.is_none() && (bargain_give || bargain_pay || s.deal.is_some_and(|d| conflicts_with_deal(op, d)));
         let unpaid = bargain_pay && (!handed || deal_transfer.is_none());
-        let before = gauge(&op, book);
+        let before = gauge(op, book);
         let mut told = None;
-        let mut applied_op = op;
+        let mut applied_op = op.clone();
         let mut note = if i >= MAX_OPS || unpaid || invalid_bargain { Note::Dropped } else { carry(op, s, book, now, me, &real, &mut told) };
         if i < MAX_OPS && has_deal && deal_transfer.is_none() {
             if let Op::Say { act: Act::Accept, tone, topic } = op {
-                applied_op = Op::Say { act: Act::Refuse, tone, topic };
+                applied_op = Op::Say { act: Act::Refuse, tone: *tone, topic: topic.clone() };
                 note = Note::Done;
             }
         }
         let change = match (before, note) {
             (_, Note::Dropped) => None,
-            (Some(before), _) => gauge(&op, book).map(|after| Change { before, after }),
+            (Some(before), _) => gauge(op, book).map(|after| Change { before, after }),
             _ => None,
         };
         handed |= note == Note::Done && bargain_give;
@@ -232,23 +232,23 @@ pub fn apply(ops: &[Op], s: &Situation, book: &mut Book, now: GameTime) -> Vec<D
     out
 }
 
-fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, real: &dyn Fn(PersonId) -> bool, told: &mut Option<Told>) -> Note {
-    match op {
+fn carry(op: &Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, real: &dyn Fn(PersonId) -> bool, told: &mut Option<Told>) -> Note {
+    match *op {
         Op::Say { .. } | Op::End => Note::Done,
         Op::Tell { from, to, .. } => {
-            let Some(claim) = op.claim() else { return Note::Dropped };
-            let ok = from != to && real(from) && real(to) && (from == me || to == me) && may_state(book.minds, s, from, &claim);
+            let Some(claim) = op.claim_ref() else { return Note::Dropped };
+            let ok = from != to && real(from) && real(to) && (from == me || to == me) && may_state(book.minds, s, from, claim);
             if !ok {
                 return Note::Dropped;
             }
-            let t = book.minds.tell_held(from, to, &claim, now);
+            let t = book.minds.tell_held(from, to, claim, now);
             let heard = t.heard;
             *told = Some(t);
             Note::Heard(heard)
         }
         Op::Believe { who, by, .. } => {
-            let Some(claim) = op.claim() else { return Note::Dropped };
-            let Some(old) = book.minds.held(who, &claim).cloned().filter(|_| who == me) else {
+            let Some(claim) = op.claim_ref() else { return Note::Dropped };
+            let Some(old) = book.minds.held(who, claim).cloned().filter(|_| who == me) else {
                 return Note::Dropped;
             };
             let (by, cut) = bound(by, MAX_BELIEVE);
@@ -283,17 +283,17 @@ fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, re
             noted(cut)
         }
         Op::Rumour { by, .. } => {
-            let Some(claim) = op.claim() else { return Note::Dropped };
+            let Some(claim) = op.claim_ref() else { return Note::Dropped };
             let (by, cut) = bound(by, MAX_RUMOUR);
-            book.town.add_claim(&claim, by);
+            book.town.add_claim(claim, by);
             noted(cut)
         }
         Op::Remember { who, .. } => {
-            let Some(claim) = op.claim() else { return Note::Dropped };
+            let Some(claim) = op.claim_ref() else { return Note::Dropped };
             if who != me {
                 return Note::Dropped;
             }
-            let (evidence, confidence) = if party(who, &claim) { (Evidence::Own, Unit::ONE) } else { (Evidence::Witnessed, Unit::from_percent(95)) };
+            let (evidence, confidence) = if party(who, claim) { (Evidence::Own, Unit::ONE) } else { (Evidence::Witnessed, Unit::from_percent(95)) };
             let belief = Held { claim: claim.clone(), confidence, evidence, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
             book.minds.absorb_held(who, belief);
             Note::Done
@@ -403,7 +403,7 @@ fn percent(u: Unit) -> i32 {
 fn gauge(op: &Op, book: &Book) -> Option<i32> {
     let at = |p: PersonId| p.index() < book.tension.len();
     match *op {
-        Op::Believe { who, .. } => book.minds.held(who, &op.claim()?).map(|b| percent(b.confidence)),
+        Op::Believe { who, .. } => book.minds.held(who, op.claim_ref()?).map(|b| percent(b.confidence)),
         Op::Relate { from, to, bond, .. } if at(from) && at(to) => {
             let r = book.minds.relation(from, to);
             Some(match bond {
@@ -420,7 +420,7 @@ fn gauge(op: &Op, book: &Book) -> Option<i32> {
                 Strand::Suspicion => t.suspicion,
             }))
         }
-        Op::Rumour { .. } => Some(book.town.strength_of(&op.claim()?) as i32),
+        Op::Rumour { .. } => Some(book.town.strength_of(op.claim_ref()?) as i32),
         Op::Give { from, item, .. } | Op::Store { from, item, .. } if at(from) => Some(book.goods[from.index()].count(item) as i32),
         Op::Take { who, item, .. } if at(who) => Some(book.goods[who.index()].count(item) as i32),
         Op::Pay { from, .. } if at(from) => Some(book.goods[from.index()].coins as i32),

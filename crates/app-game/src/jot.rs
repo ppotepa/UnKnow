@@ -311,8 +311,8 @@ impl Game {
     /// (or the overhearing of it) and the event that gave the belief contradicting it.
     fn jot_refutation(&mut self, s: &Situation, done: &[Done], mv: Option<EventId>) -> Option<EventId> {
         // The rules catch a lie when what the mind saw belies the claim.
-        let caught = done.iter().find_map(|d| match (d.op, d.note, d.op.claim()) {
-            (Op::Remember { who, .. }, Note::Done, Some(claim)) if who == s.me && reads::is_lie(&claim) => reads::doer(&claim),
+        let caught = done.iter().find_map(|d| match (&d.op, d.note, d.op.claim_ref()) {
+            (&Op::Remember { who, .. }, Note::Done, Some(claim)) if who == s.me && reads::is_lie(claim) => reads::doer(claim),
             _ => None,
         });
         if let (Some(liar), Some(claim)) = (caught, s.mv.claim()) {
@@ -327,7 +327,7 @@ impl Game {
         }
         // A telling that the listener's own knowledge refutes.
         for d in done {
-            if let (Op::Tell { to, .. }, Some(Told { heard: Heard::Refuted { liar }, contradicted, .. })) = (d.op, d.told.clone()) {
+            if let (&Op::Tell { to, .. }, Some(Told { heard: Heard::Refuted { liar }, contradicted, .. })) = (&d.op, d.told.clone()) {
                 let claim = d.op.claim().expect("a telling carries a claim");
                 let held = contradicted.map(|b| b.claim);
                 return self.jot_refuted_claim(to, &claim, liar, held.as_ref(), mv);
@@ -364,15 +364,15 @@ impl Game {
             }
             let text = self.op_text(d);
             let id = self.jot(Kind::Op, &text, &causes);
-            match (d.op, d.told.clone()) {
-                (Op::Tell { from, to, .. }, Some(t)) if t.new_belief => {
+            match (&d.op, d.told.clone()) {
+                (&Op::Tell { from, to, .. }, Some(t)) if t.new_belief => {
                     let how = if t.heard == Heard::Doubted { " doubted" } else { "" };
                     let from = self.journal.name(from);
                     if let Some(claim) = d.op.claim() {
                         self.jot_learnt_claim(to, &claim, &format!("from:{from}{how}"), &[id]);
                     }
                 }
-                (Op::Remember { who, .. }, _) => {
+                (&Op::Remember { who, .. }, _) => {
                     if let Some(claim) = d.op.claim() {
                         self.jot_learnt_claim(who, &claim, "remembers", &[id]);
                     }

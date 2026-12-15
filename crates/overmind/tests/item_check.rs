@@ -84,7 +84,7 @@ fn outcome(c: &Case, world: &World) -> (Result<(), Reason>, Note) {
     let verdict = check(world, &Stock { things: &things, holds: &soc.goods }, c.who, &c.others, &c.op);
     let mut tension = vec![Tension::ZERO; soc.people.len()];
     let mut m = Moment { now: NOW, seed: 7, mood: Tension::ZERO, place: PlaceId(0), tension: &mut tension, near: &[], deal: None };
-    let done = soc.alone(YOU, &[c.act], &mut m);
+    let done = soc.alone(YOU, &[c.act.clone()], &mut m);
     (verdict, done[0].note)
 }
 

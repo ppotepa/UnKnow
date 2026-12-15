@@ -399,7 +399,7 @@ pub fn game(c: &mut Canvas, g: &Game) {
                     Tile::Wall if lit.iter().any(|r| (r.0..r.0 + r.2).contains(&tx) && (r.1..r.1 + r.3).contains(&ty)) => tiles::LIT,
                     _ => 0,
                 };
-                tiles::tile_joined(c, tx * t - cam_x, ty * t - cam_y, t, art(here), variant, g.age, mask);
+                tiles::tile_joined(c, tx * t - cam_x, ty * t - cam_y, t, art(here), variant, g.anim, mask);
                 if tall(here) > 0 {
                     uprights.push((tx, ty, here, variant, mask));
                 }
@@ -427,18 +427,18 @@ pub fn game(c: &mut Canvas, g: &Game) {
         let look = world.person(who).look;
         let expression = g.sim.tension(who).expression();
         let (turn, walking) = if g.room.is_some() { (sim::Facing::Down, false) } else { (body.facing, body.moving) };
-        let figure = alive(figure(look, turn, face(expression), if walking { stride(g.age, who.0) } else { 0 }), g.age, who.0);
+        let figure = alive(figure(look, turn, face(expression), if walking { stride(g.anim, who.0) } else { 0 }), g.anim, who.0);
         let heard = g.marks.iter().any(|m| m.0 == who);
         actors.push((y, x, figure, kind_of(expression, heard), who));
     }
-    let step = if g.walked > 0 { (g.walked / 6) % 4 + 1 } else { 0 };
-    actors.push((g.y, g.x, alive(figure(g.look, g.facing, Face::Neutral, step), g.age, g.player.0), 0, g.player));
+    let step = if g.walked > 0 { (g.walked / (6 * g.speeds.of(crate::speeds::Rate::Animation))) % 4 + 1 } else { 0 };
+    actors.push((g.y, g.x, alive(figure(g.look, g.facing, Face::Neutral, step), g.anim, g.player.0), 0, g.player));
     actors.sort_by_key(|a| (a.0, a.1));
     // One list, from the back of the scene to the front, by the base of each thing: a figure
     // north of a tall tile is under its standing part, a figure south of it is over it.
     let mut list: Vec<Layer> = Vec::new();
     for (y, x, f, kind, who) in &actors {
-        let sign = track(who.0, *kind, g.age).and_then(|(k, eighths)| match sign_rows(k) {
+        let sign = track(who.0, *kind, g.anim).and_then(|(k, eighths)| match sign_rows(k) {
             (Some(rows), ink) => Some((rows, ink, eighths)),
             _ => None,
         });
@@ -448,7 +448,7 @@ pub fn game(c: &mut Canvas, g: &Game) {
         let post = (g.board.at.x * t, g.board.at.y * t);
         list.push(Layer { base: post.1 + t, rank: 2, x: post.0, what: What::Post });
         for (i, b) in g.beasts.iter().enumerate().filter(|(_, b)| b.alive) {
-            let what = What::Beast(b.beast, g.age + 31 * i as u64);
+            let what = What::Beast(b.beast, g.anim + 31 * i as u64);
             list.push(Layer { base: b.at.y * t + t, rank: 2, x: b.at.x * t, what });
         }
         // Only the tall tiles a mover overlaps need drawing again.
@@ -492,6 +492,10 @@ pub fn game(c: &mut Canvas, g: &Game) {
     }
     if g.overlay {
         overlay(c, g);
+    }
+    // The developer's tools (speeds.rs, devview.rs): only with `--dev`.
+    if g.developer_view() {
+        crate::devview::draw(c, g, (cam_x, cam_y));
     }
     if crate::windows::kind(g).is_none() {
         crate::winter_view::draw(c, g);
@@ -832,6 +836,7 @@ pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
         game(&mut Canvas::new(frame), g);
         crate::side::draw(frame, g);
         crate::pointer::draw(&mut Canvas::new(frame), g);
+        crate::devview::top(&mut Canvas::new(frame), g);
         return;
     }
     let (real, view) = (g.screen, g.view());
@@ -857,6 +862,7 @@ pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
     if !pointer_in_world {
         crate::pointer::draw(&mut Canvas::new(frame), g);
     }
+    crate::devview::top(&mut Canvas::new(frame), g);
 }
 
 #[cfg(test)]

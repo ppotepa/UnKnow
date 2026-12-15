@@ -1,6 +1,6 @@
 //! Things that stand about: barrels, crates and rocks.
 
-use crate::cell::{tier, Cell, Pen};
+use crate::cell::{tier, Cell, Dice, Pen};
 use present::palette as p;
 
 /// The kinds of thing.
@@ -21,21 +21,23 @@ pub fn draw(thing: Thing, seed: u64, size: i32) -> Cell {
     let mut pen = Pen::new(&mut c, 64, 64);
     pen.ellipse(32, 56, 24, 6, p::LEAF_ALT);
     match thing {
-        Thing::Barrel => barrel(&mut pen, t),
-        Thing::Crate => crate_(&mut pen, t),
+        Thing::Barrel => barrel(&mut pen, t, seed),
+        Thing::Crate => crate_(&mut pen, t, seed),
         Thing::Rock => rock(&mut pen, t, seed),
     }
     c
 }
 
-fn barrel(pen: &mut Pen, t: u8) {
+fn barrel(pen: &mut Pen, t: u8, seed: u64) {
+    // The upper hoop sits at one of four seeded heights; the lower one keeps its distance.
+    let hoop = 24 + 2 * Dice::new(seed, 23).below(4);
     pen.ellipse(32, 36, 17, 21, p::TRUNK);
     pen.rect(15, 24, 49, 50, p::TRUNK);
     pen.ellipse(32, 36, 15, 19, p::FENCE);
     pen.rect(32, 20, 46, 52, p::DOOR);
     pen.ellipse(32, 18, 15, 6, p::TRUNK);
     pen.ellipse(32, 18, 13, 4, p::WALL_ALT);
-    for y in [26, 44] {
+    for y in [hoop, hoop + 18] {
         pen.rect(15, y, 49, y + 3, p::ROCK_DARK);
     }
     if t >= 2 {
@@ -46,10 +48,12 @@ fn barrel(pen: &mut Pen, t: u8) {
     }
 }
 
-fn crate_(pen: &mut Pen, t: u8) {
+fn crate_(pen: &mut Pen, t: u8, seed: u64) {
+    // The cross plank sits at one of four seeded heights.
+    let plank = 30 + 2 * Dice::new(seed, 24).below(4);
     pen.rect(10, 14, 54, 54, p::TRUNK);
     pen.rect(12, 16, 52, 52, p::FENCE);
-    pen.rect(12, 33, 52, 35, p::TRUNK);
+    pen.rect(12, plank, 52, plank + 2, p::TRUNK);
     if t >= 1 {
         pen.line(13, 17, 51, 51, 3, p::DOOR);
     }

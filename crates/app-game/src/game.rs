@@ -116,6 +116,17 @@ pub struct Game {
     pub age: u64,
     /// Game seconds per frame.
     pub pace: u32,
+    /// The developer's rates (speeds.rs). Each is at today's value unless a developer key moved it.
+    pub(crate) speeds: crate::speeds::Speeds,
+    /// The counter the animation reads (figures, signs, the walk cycle). It moves with `age` at the
+    /// default animation rate. Not part of the game's state.
+    pub(crate) anim: u64,
+    /// True when the game was started with `--dev`; the developer keys need it.
+    pub(crate) dev: bool,
+    /// The developer view is on (collisions, paths, points, ids, seed, timings). Needs `dev`.
+    pub(crate) dev_view: bool,
+    /// Microseconds the last frame took to step and to draw, for the developer view.
+    pub(crate) frame_us: (u32, u32),
     pub overlay: bool,
     /// Whether the hints show. Not part of the game's state, so not in the hash.
     pub(crate) hints_on: bool,
@@ -296,6 +307,11 @@ impl Game {
             look,
             age: 0,
             pace: 1,
+            speeds: crate::speeds::Speeds::default(),
+            anim: 0,
+            dev: false,
+            dev_view: false,
+            frame_us: (0, 0),
             overlay: false,
             hints_on: true,
             fold: false,
@@ -864,7 +880,7 @@ impl Game {
     /// mode of the developer's run multiplies it.
     pub fn walk_speed(&self) -> i32 {
         let base = (self.tile / 16).max(1);
-        base * if self.running { 2 } else { 1 } * if self.pace > 1 { FAST_WALK } else { 1 }
+        base * if self.running { 2 } else { 1 } * if self.pace > 1 { FAST_WALK } else { 1 } * self.speeds.of(crate::speeds::Rate::Player) as i32
     }
 
     /// The player starts or stops running, as the run key goes down or up.
@@ -1033,6 +1049,9 @@ impl Game {
     fn step_world(&mut self) {
         if self.winter_finished() { return; }
         self.age += 1;
+        if self.age.is_multiple_of(u64::from(self.speeds.of(crate::speeds::Rate::Animation))) {
+            self.anim += 1;
+        }
         self.refresh_known();
         crate::side::learn_places(self);
         crate::hints::check(self);
@@ -1053,9 +1072,16 @@ impl Game {
                 self.sim.set_player(self.player_tile());
             }
         }
+        // The developer's simulation rate: at zero the world stands still; the player and the frame do not.
+        let rate = self.speeds.of(crate::speeds::Rate::Simulation);
+        if rate == 0 {
+            self.settle_frame();
+            return;
+        }
         self.keep_group_reach();
         self.hear_step();
-        if !town::advance(self, if talking { 1 } else { self.pace }) { return; }
+        let seconds = (if talking { 1 } else { self.pace }) * rate;
+        if !town::advance(self, seconds) { return; }
         if talking {
             self.watch_talk();
         }
@@ -1077,6 +1103,11 @@ impl Game {
                 self.say(near[pick as usize], None, Occasion::Passing);
             }
         }
+        self.settle_frame();
+    }
+
+    /// What ends a frame whatever the world did: bubbles, marks and the toast run out by the frame count.
+    fn settle_frame(&mut self) {
         let age = self.age;
         self.bubbles.retain(|b| b.until > age);
         self.marks.retain(|m| m.1 > age);

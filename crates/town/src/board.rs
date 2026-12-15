@@ -422,9 +422,9 @@ impl Life {
         for &(a, b) in log.quarrels.iter().take(2) {
             out.push((Notice::Quarrel { a, b, day: yesterday }, Some(feeling_claim(a, Feeling::Contempt, b))));
         }
-        let mut talk: Vec<_> = soc.town.rumours().iter().filter(|r| r.claim.is_deed()).collect();
+        let mut talk: Vec<_> = soc.town.rumours().iter().filter(|r| r.claim.view().is_deed()).collect();
         talk.sort_by(|a, b| b.strength.cmp(&a.strength).then(a.claim.cmp(&b.claim)));
-        let said: Vec<Claim> = talk.iter().map(|r| r.claim()).filter(|c| !out.iter().any(|(_, o)| o.as_ref() == Some(c))).take(2).collect();
+        let said: Vec<Claim> = talk.iter().map(|r| r.claim.clone()).filter(|c| !out.iter().any(|(_, o)| o.as_ref() == Some(c))).take(2).collect();
         out.extend(said.into_iter().map(|c| (Notice::talk(&c), Some(c))));
         if log.day > 0 && log.incidents.is_empty() && log.quarrels.is_empty() {
             out.push((Notice::Quiet { day: yesterday }, None));
@@ -439,8 +439,8 @@ impl Life {
         // When little happened, more of what the town talks about fills the board.
         let more: Vec<Claim> = talk
             .iter()
-            .map(|r| r.claim())
-            .chain(soc.town.rumours().iter().filter(|r| r.claim.is_feeling()).map(|r| r.claim()))
+            .map(|r| r.claim.clone())
+            .chain(soc.town.rumours().iter().filter(|r| r.claim.view().is_feeling()).map(|r| r.claim.clone()))
             .filter(|c| !out.iter().any(|(_, o)| o.as_ref() == Some(c)))
             .collect();
         out.extend(more.into_iter().map(|c| (Notice::talk(&c), Some(c))));

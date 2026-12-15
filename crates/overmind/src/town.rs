@@ -8,17 +8,10 @@ use std::collections::BTreeMap;
 use world::{About, Frame, Relation, Temperament};
 
 /// A claim the town talks about, with a strength from 1 to 100.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Rumour {
-    pub claim: Frame,
+    pub claim: Claim,
     pub strength: u8,
-}
-
-impl Rumour {
-    /// The claim as a claim.
-    pub fn claim(&self) -> Claim {
-        Claim::from_frame(&self.claim)
-    }
 }
 
 /// The Overmind's shared store of what people say.
@@ -39,10 +32,10 @@ impl Town {
     /// The town as its people's minds make it. A claim one person holds is
     /// private and not yet talk; two or more holders make a rumour.
     pub fn gather(minds: &Minds, people: usize) -> Town {
-        let mut holders: BTreeMap<Frame, u32> = BTreeMap::new();
+        let mut holders: BTreeMap<Claim, u32> = BTreeMap::new();
         for i in 0..people {
             for b in minds.held_of(PersonId(i as u32)) {
-                *holders.entry(*b.claim.view()).or_insert(0) += 1;
+                *holders.entry(b.claim.clone()).or_insert(0) += 1;
             }
         }
         let rumours = holders
@@ -59,26 +52,26 @@ impl Town {
     }
 
     /// How strongly the town talks of a claim, 0 when it does not.
-    pub fn strength(&self, claim: &Frame) -> u8 {
+    pub fn strength_of(&self, claim: &Claim) -> u8 {
         self.rumours.iter().find(|r| r.claim == *claim).map_or(0, |r| r.strength)
     }
 
-    /// `strength` for a claim.
-    pub fn strength_of(&self, claim: &Claim) -> u8 {
-        self.strength(claim.view())
+    /// `strength_of` for a frame (a door for callers that still hold one).
+    pub fn strength(&self, claim: &Frame) -> u8 {
+        self.strength_of(&Claim::from_frame(claim))
     }
 
-    /// `add` for a claim.
-    pub fn add_claim(&mut self, claim: &Claim, by: i8) -> u8 {
-        self.add(*claim.view(), by)
+    /// `add_claim` for a frame (a door for callers that still hold one).
+    pub fn add(&mut self, claim: Frame, by: i8) -> u8 {
+        self.add_claim(&Claim::from_frame(&claim), by)
     }
 
     /// Moves a claim's strength, kept from 0 to 100. Returns the new strength.
-    pub fn add(&mut self, claim: Frame, by: i8) -> u8 {
-        let i = match self.rumours.binary_search_by(|r| r.claim.cmp(&claim)) {
+    pub fn add_claim(&mut self, claim: &Claim, by: i8) -> u8 {
+        let i = match self.rumours.binary_search_by(|r| r.claim.cmp(claim)) {
             Ok(i) => i,
             Err(i) => {
-                self.rumours.insert(i, Rumour { claim, strength: 0 });
+                self.rumours.insert(i, Rumour { claim: claim.clone(), strength: 0 });
                 i
             }
         };
@@ -95,7 +88,7 @@ impl Town {
     pub fn view(&self, who: PersonId) -> i8 {
         let mut sum = 0i32;
         for r in &self.rumours {
-            let c = r.claim;
+            let c = r.claim.view();
             if c.is_deed() && c.doer() == Some(who) {
                 let sign = if c.wrong() { -1 } else { 1 };
                 sum += sign * c.gravity() as i32 * r.strength as i32 / 6;
@@ -107,7 +100,7 @@ impl Town {
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
         for r in &self.rumours {
-            r.claim.hash_into(&mut h);
+            r.claim.view().hash_into(&mut h);
             h.u8(r.strength);
         }
         h.finish()
@@ -140,6 +133,6 @@ mod twin_tests {
             assert_eq!(a.strength(&f), b.strength_of(&Claim::from_frame(&f)));
         }
         assert_eq!(a, b);
-        assert!(a.rumours().iter().all(|r| *r.claim().view() == r.claim));
+        assert!(a.rumours().windows(2).all(|w| w[0].claim.view() < w[1].claim.view()));
     }
 }

@@ -1376,7 +1376,8 @@ fn repair_questions_repeat_only_whole_words_of_the_line() {
             assert!(words.iter().any(|x| x == w), "{:?} asks about {w:?}", line.text);
             asked += 1;
         } else {
-            assert!(matches!(q.as_str(), "What do you mean?" | "Which one do you mean?"), "{:?}: {q}", line.text);
+            let word_of_line = q.strip_prefix("What do you mean, ").and_then(|w| w.strip_suffix('?')).is_some_and(|w| line.text.to_lowercase().contains(w));
+            assert!(word_of_line || matches!(q.as_str(), "What do you mean?" | "Which one do you mean?"), "{:?}: {q}", line.text);
         }
     }
     let _ = asked;
@@ -1527,4 +1528,18 @@ fn casual_forms_read_as_their_full_forms() {
     assert_eq!(u.content.as_ref().map(|c| c.owner.clone()), Some(Arg::Name("Ada".into())));
     // names and "I" in lower case
     assert!(first("my name is pawel").is_some());
+}
+
+#[test]
+fn a_known_compound_is_not_split() {
+    // "board" is the lexicon's; "notice" is only in the general table: it is the front of a compound,
+    // not a second thing, so no word is known by class alone and the reading is the lexicon's.
+    let a = Engine.analyze("What is on the notice board?", &LanguageContext::everything());
+    assert!(a.class_only.is_empty(), "{a:?}");
+    let c = a.readings[0].utt.content.as_ref().unwrap();
+    assert_eq!(c.quality, None);
+    assert!(matches!(c.place, Arg::Thing { concept: Concept::Plank, .. }), "{c:?}");
+    // a word known only by class is marked
+    let b = Engine.analyze("I disagree.", &LanguageContext::everything());
+    assert_eq!(b.class_only.len(), 1);
 }

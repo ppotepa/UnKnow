@@ -1,4 +1,4 @@
-reply lines 1645 adapter 1645 passed 0 noplan 0
+reply lines 1634 adapter 1634 passed 0 noplan 0
 self lines 3538 adapter 3538 passed 0 noplan 0
 unplanned lines (said by neither path) 0
 reply Accept -: adapter 40 passed 0 noplan 0
@@ -6,10 +6,10 @@ reply Accept Sell: adapter 39 passed 0 noplan 0
 reply Assert -: adapter 1 passed 0 noplan 0
 reply Assert Cost: adapter 42 passed 0 noplan 0
 reply Assert Have: adapter 67 passed 0 noplan 0
-reply Clarify -: adapter 253 passed 0 noplan 0
+reply Clarify -: adapter 246 passed 0 noplan 0
 reply Exclaim HelpV: adapter 26 passed 0 noplan 0
-reply Greet -: adapter 1164 passed 0 noplan 0
-reply Refuse -: adapter 13 passed 0 noplan 0
+reply Greet -: adapter 1165 passed 0 noplan 0
+reply Refuse -: adapter 8 passed 0 noplan 0
 self Assert Be: adapter 677 passed 0 noplan 0
 self Assert Bring: adapter 5 passed 0 noplan 0
 self Assert Have: adapter 585 passed 0 noplan 0

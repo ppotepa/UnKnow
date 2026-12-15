@@ -736,16 +736,16 @@ pub fn draw_talks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
         fade_paint(c, *level, pop.rect, |c| draw_pop(c, pop, whisper));
     }
     for &(_, r, tx, level) in &l.marks {
-        fade_paint(c, level, r, |c| draw_grey(c, r, tx, g.age));
+        fade_paint(c, level, r, |c| draw_grey(c, r, tx, g.anim));
     }
     for &(who, r) in &l.pending {
         let (x, _) = g.feet(who);
-        pending_dots(c, r, x - cam.0, g.age);
+        pending_dots(c, r, x - cam.0, g.anim);
     }
     for &(band, sx, sy, ref text, rect, level) in &l.talks {
         fade_paint(c, level, rect, |c| {
             if band == Band::Far {
-                grey_bubble(c, g.screen.world, sx, sy, g.age);
+                grey_bubble(c, g.screen.world, sx, sy, g.anim);
             } else {
                 let pop = Pop { rect, tx: sx.clamp(rect.0 + 8, rect.0 + rect.2 - 9), above: rect.1 + rect.3 <= sy + 1, lines: bubble_lines(text) };
                 draw_pop(c, &pop, false);
@@ -1344,6 +1344,7 @@ mod state_tests {
         spot(&mut g, a, |l| !l.marks.is_empty());
         let first = picture(&g);
         g.age += 10;
+        g.anim += 10;
         let second = picture(&g);
         assert_ne!(first.pixels, second.pixels, "one dot lifts in turn every ten frames");
         assert_eq!(count(&second, pal::PAPER), 3 * 16);
@@ -1485,6 +1486,7 @@ mod talk_state_tests {
         spot(&mut g, a, Band::Far);
         let first = picture(&g);
         g.age += 10;
+        g.anim += 10;
         let second = picture(&g);
         assert_ne!(first.pixels, second.pixels, "one dot lifts in turn every ten frames");
         assert_eq!(count(&second, pal::PAPER), 3 * 16);

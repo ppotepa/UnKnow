@@ -74,6 +74,10 @@ mod side;
 mod view;
 mod wild;
 mod windows;
+mod speeds;
+mod devview;
+#[cfg(test)]
+mod speeds_tests;
 
 use audio::Music;
 use platform::{AudioSink, Clock, Frame, InputEvent, Key, Window};
@@ -476,6 +480,7 @@ fn session_with(o: &Options, logged: bool, speech: Option<town::organic::SpeechM
     }
     game.place_player(&o.at);
     game.overlay = o.dev;
+    game.dev = o.dev;
     if o.record.is_some() {
         game.records = Some(Vec::new());
     }
@@ -676,6 +681,12 @@ fn feed(game: &mut Game, spec: &str) {
 
 fn press_keys(game: &mut Game, spec: &str) {
     for token in spec.split(',').map(str::trim).filter(|t| !t.is_empty()) {
+        // "dev:8" is the developer key 8 (speeds.rs): it does nothing without `--dev`.
+        if let Some(c) = token.strip_prefix("dev:").and_then(|c| c.chars().next()) {
+            game.developer_key(c);
+            game.step();
+            continue;
+        }
         // "Click:320:200", "RClick", "Wheel:-1" and "Move:320:200" are the mouse.
         if let Some(word) = pointer::parse_word(token) {
             // A click on the side is the side's; any other goes to the pointer.
@@ -865,6 +876,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
                 InputEvent::Char(_) if std::mem::take(&mut skip_t) => {}
                 InputEvent::Char('+' | '=') if !game.typing() => game.zoom_by(1),
                 InputEvent::Char('-' | '_') if !game.typing() => game.zoom_by(-1),
+                InputEvent::Char(c) if !game.typing() && game.developer_key(*c) => {}
                 InputEvent::Char(c) => game.typed(*c),
                 InputEvent::Paste(text) => game.pasted(text),
             }
@@ -899,11 +911,19 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
             applied = want;
             apply(&PALETTES[applied], &mut frame);
         }
+        // The drawing rate (speeds.rs): the game steps on every frame, but a frame is drawn only on
+        // every n-th. At the default of one, every frame is drawn, as before.
+        let drawing = shown.is_multiple_of(u64::from(game.speeds().of(speeds::Rate::Drawing)));
         let drawn_from = clock.micros();
-        draw_frame(&mut frame, &mut game);
+        if drawing {
+            draw_frame(&mut frame, &mut game);
+        }
         let draw_us = clock.micros() - drawn_from;
-        if let Some(r) = game.research.as_mut() { r.time(step_us, draw_us); }
-        window.present(&frame);
+        if drawing {
+            game.frame_us = (step_us.min(u64::from(u32::MAX)) as u32, draw_us.min(u64::from(u32::MAX)) as u32);
+            if let Some(r) = game.research.as_mut() { r.time(step_us, draw_us); }
+            window.present(&frame);
+        }
         if let Some(sink) = sound.as_deref_mut() {
             sounds.cues(&game);
             // Keep about a tenth of a second queued, one frame's worth at a time.

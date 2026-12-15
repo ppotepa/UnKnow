@@ -2,7 +2,7 @@
 //! the outcome of the contest and the listener's state choose the operations.
 
 use crate::op::{Bond, Op, Strand};
-use crate::said::{belies, claim_from, claim_of, clashes, own_wrong, says};
+use crate::said::{belies, claim_from, clashes, own_wrong, says};
 use crate::society::Situation;
 use crate::standing::vouch_gain;
 use crate::trade::{ask, bid, give_way, Deal, DISTRUST};
@@ -377,12 +377,11 @@ fn press(s: &Situation, ops: &mut Vec<Op>) {
 fn overhear(s: &Situation) -> Vec<Op> {
     let mut ops = vec![rel(s, Bond::Familiarity, 1)];
     let (speaker, target) = (s.mv.actor, s.mv.target);
-    match (s.mv.act, s.heard) {
+    match (s.mv.act, &s.heard) {
         (Act::Tell | Act::Gossip | Act::Warn | Act::Confirm | Act::Vouch, Some(c)) => {
-            let c = claim_of(&c);
-            ops.push(Op::tell(speaker, s.me, &c));
+            ops.push(Op::tell(speaker, s.me, c));
             if s.toward.trust < 0 {
-                ops.push(Op::believe(s.me, &c, -15));
+                ops.push(Op::believe(s.me, c, -15));
             }
         }
         (Act::Praise, _) => ops.push(Op::remember(s.me, &claim_from(&feels_message(speaker, Feeling::Liking, target)))),

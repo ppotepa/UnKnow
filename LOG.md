@@ -763,3 +763,7 @@ Old speech stays the default and keeps its hashes and ui baseline. Progress and 
 ## 2026-12-15 Typed chat as the default interface
 
 The player binary is organic and living by default. T opens a chat that unfolds over the foot of the frame (about 35 %, the resting dock stays 15 %), Enter sends, Esc cancels, PageUp and PageDown scroll. Addressing is by name or description in the text; unaddressed greetings are answered by context; typed buying honours the quantity. The menu talk stays for `--speech old` and the winter demo. Plan: docs/chat-interface-plan.md. Open: the ui-baseline retake (owner), `--fixture` in app-game, the remote for pushing.
+
+## 2026-12-15 Workers start from origin/main
+
+A worker's worktree is cut from `origin/main`, not from the local `main`. While the coordinator held main back (waiting for the 5L7 fix), two workers started 176 commits behind and one before 4L1c; each had to merge main first. Rule: push main after every merge that passes the gate; if main must be held, tell each new worker to `git merge main` first. A breaking merge is better reverted locally than held unpushed.

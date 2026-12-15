@@ -25,6 +25,9 @@ struct W {
     /// A quality of the lexicon that would otherwise be an unknown word: understood, and placed
     /// where an unknown word was placed.
     qual: Option<Quality>,
+    /// Known only by its class, from the general table (5L7), not by the lexicon: what it gives is
+    /// a guess at the concept, so no reply commits to it.
+    cls: bool,
 }
 
 impl W {
@@ -48,6 +51,7 @@ fn make_word(t: &Tok, cx: &LanguageContext) -> W {
         name: false,
         unk: false,
         qual: None,
+        cls: false,
     };
     if let TK::Num(n) = t.k {
         w.num = Some(n);
@@ -56,10 +60,16 @@ fn make_word(t: &Tok, cx: &LanguageContext) -> W {
     }
     w.num = lex::number_word(&t.t);
     w.fw = lex::is_function(&t.t) || matches!(t.t.as_str(), "couple" | "few" | "another");
-    let hit = super::general::after(lex::lookup(&t.t), &t.t);
+    let own = lex::lookup(&t.t);
+    let by_class = own.noun.is_none() && own.verb.is_none();
+    // A capitalised word the table gives only as a noun is a name ("Bran", "Rook"), as it was before the table.
+    // A predicate quality of the reader ("fine", "nice") is never read as a noun or verb of the table.
+    let name_like = t.cap && t.t != "i" && super::general::after(own, &t.t).verb.is_none();
+    let hit = if by_class && (name_like || quality_of(&t.t).is_some()) { own } else { super::general::after(own, &t.t) };
     w.nn = hit.noun.filter(|(c, _)| known(*c));
     w.vb = hit.verb.filter(|(c, _)| known(*c));
     let in_lexicon = hit.noun.is_some() || hit.verb.is_some();
+    w.cls = by_class && (w.nn.is_some() || w.vb.is_some());
     if !w.fw {
         if in_lexicon {
             w.unk = w.nn.is_none() && w.vb.is_none();
@@ -2164,6 +2174,7 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
         parts.push((cur, '\0'));
     }
     let mut unknown: Vec<(usize, usize)> = Vec::new();
+    let mut class_only: Vec<(usize, usize)> = Vec::new();
     let mut unsupported = None;
     let mut ambiguous_ref = false;
     // (is social, reading)
@@ -2172,6 +2183,29 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     let mut alternatives: Vec<Reading> = Vec::new();
     let mut first_sentence = true;
     for (words, end) in parts {
+        let mut words = words;
+        // A noun the general table gives, directly before a noun of the lexicon, is the front of a
+        // compound the lexicon knows by its head ("notice board"): it is not split into two things.
+        // A verb of the table in the passive ("was robbed") is not offered to the reader, which has no clause for it
+        // and read the word as unknown before.
+        for i in 1..words.len() {
+            if words[i].cls && words[i].nn.is_none() && words[i].vb.is_some_and(|(_, f)| f == Form::Past) && BE.contains(&words[i - 1].t.as_str()) {
+                words[i].vb = None;
+                words[i].cls = false;
+                words[i].unk = true;
+            }
+        }
+        for i in 0..words.len().saturating_sub(1) {
+            let next_own = !words[i + 1].fw && !words[i + 1].cls && words[i + 1].nn.is_some();
+            if words[i].cls && words[i].vb.is_none() && words[i].nn.is_some() && next_own {
+                words[i].nn = None;
+                words[i].cls = false;
+                words[i].unk = true;
+            }
+        }
+        for w in words.iter().filter(|w| w.cls) {
+            class_only.push((w.s, w.e));
+        }
         let mut spans: Vec<(usize, usize)> = Vec::new();
         let mut prev_unk = false;
         for w in &words {
@@ -2224,5 +2258,5 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     let mut ordered: Vec<Reading> = found.iter().filter(|(s, _)| !*s).map(|(_, r)| r.clone()).collect();
     ordered.extend(found.iter().filter(|(s, _)| *s).map(|(_, r)| r.clone()));
     let missing = ordered.first().map(|r| roles_missing(&r.utt)).unwrap_or_default();
-    Analysis { readings: ordered, unknown, missing, unsupported, ambiguous_ref, sentences, alternatives }
+    Analysis { readings: ordered, unknown, class_only, missing, unsupported, ambiguous_ref, sentences, alternatives }
 }

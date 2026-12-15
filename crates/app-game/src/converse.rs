@@ -389,7 +389,7 @@ impl Game {
             None if mv.act == Act::Greet => String::new(),
             None => self.player_line(&mv),
         };
-        let reply = ex.reply_claim();
+        let reply = ex.reply();
         conv.line = match (&reply, deal) {
             (Some((act, tone, _)), Some(d)) => self.trade_words(mv.target, *act, *tone, &d),
             (Some((act, tone, claim)), None) => self.words_claim(mv.target, mv.actor, *act, *tone, claim.as_ref(), about_of(&mv)),

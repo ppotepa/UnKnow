@@ -338,7 +338,7 @@ pub(crate) fn marks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
             Mark::Available => {
                 let since = g.pointer.reach.map_or(0, |r| r.1);
                 let level = (((g.age.saturating_sub(since)) * 4 / FADE_FRAMES) + 1).min(4) as u8;
-                let bob = ((g.age / 24) % 2) as i32;
+                let bob = ((g.anim / 24) % 2) as i32;
                 sign(c, mid, up - bob * u, &DIAMOND, pal::ACCENT, level, u);
             }
             Mark::Selected => {

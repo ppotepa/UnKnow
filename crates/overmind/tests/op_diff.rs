@@ -64,12 +64,12 @@ fn constructors_equal_the_struct_expressions() {
     let (a, b) = (PersonId(1), PersonId(2));
     for f in &set {
         let c = Claim::from_frame(f);
-        assert_eq!(Op::say(Act::Tell, Tone::Warm, Some(&c)), Op::Say { act: Act::Tell, tone: Tone::Warm, topic: Some(*f) });
+        assert_eq!(Op::say(Act::Tell, Tone::Warm, Some(&c)), Op::Say { act: Act::Tell, tone: Tone::Warm, topic: Some(c.clone()) });
         assert_eq!(Op::say(Act::Greet, Tone::Plain, None), Op::Say { act: Act::Greet, tone: Tone::Plain, topic: None });
-        assert_eq!(Op::tell(a, b, &c), Op::Tell { from: a, to: b, claim: *f });
-        assert_eq!(Op::believe(a, &c, -15), Op::Believe { who: a, claim: *f, by: -15 });
-        assert_eq!(Op::rumour(&c, 6), Op::Rumour { claim: *f, by: 6 });
-        assert_eq!(Op::remember(b, &c), Op::Remember { who: b, claim: *f });
+        assert_eq!(Op::tell(a, b, &c), Op::Tell { from: a, to: b, claim: c.clone() });
+        assert_eq!(Op::believe(a, &c, -15), Op::Believe { who: a, claim: c.clone(), by: -15 });
+        assert_eq!(Op::rumour(&c, 6), Op::Rumour { claim: c.clone(), by: 6 });
+        assert_eq!(Op::remember(b, &c), Op::Remember { who: b, claim: c.clone() });
     }
 }
 
@@ -121,9 +121,19 @@ fn spell_claim_equals_spell_frame() {
 }
 
 #[test]
-fn op_is_still_copy_and_its_size_is_pinned() {
-    fn copy<T: Copy>() {}
-    copy::<Op>();
+fn op_is_clone_not_copy_and_its_size_is_pinned() {
+    fn clone<T: Clone>() {}
+    clone::<Op>();
     let size = std::mem::size_of::<Op>();
-    assert_eq!(size, 60, "the size of Op moved");
+    assert_eq!(size, 288, "the size of Op moved");
+}
+
+#[test]
+fn debug_of_an_op_shows_the_frame_as_before() {
+    for f in frames().iter().take(60) {
+        let c = Claim::from_frame(f);
+        assert_eq!(format!("{:?}", Op::tell(PersonId(1), PersonId(2), &c)), format!("Tell {{ from: PersonId(1), to: PersonId(2), claim: {f:?} }}"));
+        assert_eq!(format!("{:?}", Op::say(Act::Tell, Tone::Warm, Some(&c))), format!("Say {{ act: Tell, tone: Warm, topic: Some({f:?}) }}"));
+        assert_eq!(format!("{:?}", Op::rumour(&c, 6)), format!("Rumour {{ claim: {f:?}, by: 6 }}"));
+    }
 }
