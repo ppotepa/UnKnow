@@ -1142,13 +1142,14 @@ impl<'a> R<'a> {
             Act::Offer => {
                 let k = c?;
                 let mut k2 = k.clone();
-                if k.agent != Arg::Speaker {
+                // "You can sleep at the inn": an offer of where the addressee may do something keeps its agent (4S2).
+                if k.agent != Arg::Speaker && !(k.agent == Arg::Addressee && k.place != Arg::None) {
                     if real_arg(&k.agent) {
                         self.lose(Role::Agent);
                     }
                     k2.agent = Arg::Speaker;
                 }
-                if reg == Register::Polite && !k.neg {
+                if reg == Register::Polite && !k.neg && k2.agent == Arg::Speaker {
                     let vp = self.vp(&Content { agent: Arg::None, ..k2.clone() })?;
                     return Some((self.certain(plan, Some(format!("shall I {vp}")))?, '?'));
                 }

@@ -180,6 +180,14 @@ fn where_content(subject: Arg, place: &Place) -> Content {
     k
 }
 
+/// A kind asked, a name answered: "The inn is The Ember Plow."
+fn named(subject: Arg, place: &Place) -> Content {
+    let mut k = Content::new(Concept::Be);
+    k.agent = subject;
+    k.thing = Arg::Name(place.name.clone());
+    k
+}
+
 fn doing(pred: Concept, place: &Place) -> Content {
     let mut k = Content::new(pred);
     k.agent = Arg::Addressee;
@@ -286,7 +294,7 @@ fn told(a: &Ask, t: Target) -> Told {
         }
         Target::Kind(kinds, concept) => {
             let p = nearest(a, &known, |p| kinds.contains(&p.kind))?;
-            sure(where_content(the(concept), p))
+            sure(named(the(concept), p))
         }
         Target::Trade(trades, concept) => {
             // The place of work of someone of the trade, as far as the place is known.
@@ -295,7 +303,7 @@ fn told(a: &Ask, t: Target) -> Told {
             sure(where_content(the(concept), p))
         }
         Target::Person(name) => person(a, &name),
-        Target::Sleep => sure(doing(Concept::Sleep, nearest(a, &known, |p| p.kind == PlaceKind::Tavern)?)),
+        Target::Sleep => Some((doing(Concept::Sleep, nearest(a, &known, |p| p.kind == PlaceKind::Tavern)?), Certainty::Sure)),
         Target::Eat => {
             let p = nearest(a, &known, |p| p.kind == PlaceKind::Tavern).or_else(|| nearest(a, &known, |p| p.kind == PlaceKind::Store))?;
             sure(doing(Concept::Eat, p))
@@ -311,7 +319,10 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
         Some((k, cert)) => (Some(k), cert),
         None => (None, Certainty::DontKnow),
     };
-    Some(SpeechPlan { utt: Utterance { act: Act::Assert, content, cue: None }, certainty, register: a.reg, emoji: false })
+    // What the asker may do is offered ("You can sleep at ..."); the rest is asserted.
+    let offer = content.as_ref().is_some_and(|k| matches!(k.pred, Concept::Sleep | Concept::Eat));
+    let act = if offer { Act::Offer } else { Act::Assert };
+    Some(SpeechPlan { utt: Utterance { act, content, cue: None }, certainty, register: a.reg, emoji: false })
 }
 
 #[cfg(test)]
@@ -402,8 +413,8 @@ mod tests {
         let me = PersonId(0);
         let inn = t.place(PlaceKind::Tavern).name.clone();
         let shop = t.place(PlaceKind::Store).name.clone();
-        assert_eq!(t.ask(me, "Where is the inn?", 1), format!("The inn is at {inn}."));
-        assert_eq!(t.ask(me, "Where is the shop?", 1), format!("The shop is at {shop}."));
+        assert_eq!(t.ask(me, "Where is the inn?", 1), format!("The inn is {inn}."));
+        assert_eq!(t.ask(me, "Where is the shop?", 1), format!("The shop is {shop}."));
         // A stranger to the town, out of doors, knows no place.
         assert_eq!(t.ask(t.visitor, "Where is the inn?", 1), DONT);
         assert_eq!(t.ask(t.visitor, "Where is the shop?", 1), DONT);
@@ -423,18 +434,39 @@ mod tests {
     }
 
     #[test]
+    fn a_kind_is_answered_by_its_name() {
+        let mut t = town();
+        let inn = t.place(PlaceKind::Tavern).name.clone();
+        assert_eq!(t.ask(PersonId(0), "Where is the inn?", 1), format!("The inn is {inn}."));
+        // A person or a thing located at a place is "at" it.
+        let smith = t.sim.world().people.iter().find(|p| p.trade == "smith").expect("a smith");
+        let (work, smith) = (t.sim.world().place(smith.work).name.clone(), smith.id);
+        t.soc.minds.adjust(PersonId(0), smith, 20, 0, 0);
+        assert_eq!(t.ask(PersonId(0), "Where can I find the smith?", 1), format!("The smith is at {work}."));
+    }
+
+    #[test]
+    fn sleep_answer_keeps_can() {
+        let t = town();
+        let inn = t.place(PlaceKind::Tavern).name.clone();
+        assert_eq!(t.ask(PersonId(0), "Where can I sleep?", 1), format!("You can sleep at {inn}."));
+        assert_eq!(t.ask(PersonId(0), "Where could I sleep tonight?", 1), format!("You can sleep at {inn}."));
+        assert_eq!(t.ask(PersonId(0), "Where can I eat?", 1), format!("You can eat at {inn}."));
+    }
+
+    #[test]
     fn where_to_sleep_and_eat_known_and_unknown() {
         let mut t = town();
         let inn = t.place(PlaceKind::Tavern).clone();
         let me = PersonId(0);
-        assert_eq!(t.ask(me, "Where can I sleep?", 1), format!("You sleep at {}.", inn.name));
-        assert_eq!(t.ask(me, "Where can I eat?", 1), format!("You eat at {}.", inn.name));
+        assert_eq!(t.ask(me, "Where can I sleep?", 1), format!("You can sleep at {}.", inn.name));
+        assert_eq!(t.ask(me, "Where can I eat?", 1), format!("You can eat at {}.", inn.name));
         assert_eq!(t.ask(t.visitor, "Where can I sleep?", 1), DONT);
         assert_eq!(t.ask(t.visitor, "Where can I eat?", 1), DONT);
         // A stranger who was told where someone was knows that place, and no other.
         t.hold(t.visitor, me, inn.id, 1, 90);
-        assert_eq!(t.ask(t.visitor, "Where can I sleep?", 1), format!("You sleep at {}.", inn.name));
-        assert_eq!(t.ask(t.visitor, "Where can I eat?", 1), format!("You eat at {}.", inn.name));
+        assert_eq!(t.ask(t.visitor, "Where can I sleep?", 1), format!("You can sleep at {}.", inn.name));
+        assert_eq!(t.ask(t.visitor, "Where can I eat?", 1), format!("You can eat at {}.", inn.name));
     }
 
     #[test]
