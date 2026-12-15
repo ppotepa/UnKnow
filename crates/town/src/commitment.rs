@@ -552,6 +552,7 @@ pub fn feel_pact(cx: &mut crate::Ctx, pact: &Pact) -> bool {
     if !cx.soc.affect_on() || o.host.index() >= folk {
         return false;
     }
+    cx.soc.set_clock(cx.sim.now());
     let before = cx.sim.tension(o.host);
     let after = cx.soc.feel_social(o.host, social, Some(o.guest), kernel::Unit::from_percent(percent), before);
     cx.sim.set_tension(o.host, after);

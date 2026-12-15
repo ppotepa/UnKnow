@@ -30,6 +30,9 @@ impl Life {
         let mut speaker = None;
         // In organic speech the legacy talk is silent and passes nothing on.
         let talk = !self.organic_speech();
+        if let Happening::Talk { a, b, heated: true } = t.what {
+            self.feel_quarrel(a, b, cx);
+        }
         if let (Happening::Talk { a, b, heated }, true) = (t.what, talk) {
             self.culture_talk(a, b, heated, cx.sim.now().day() as u32);
         }

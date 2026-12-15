@@ -384,3 +384,92 @@ fn every_store_has_its_keepers_hours() {
         }
     }
 }
+
+/// A town with the affect model on.
+fn felt_town(seed: u64) -> (Sim, Society, Board, Life) {
+    let (sim, mut soc, board, mut life) = town(seed);
+    life.set_affect(true, &mut soc);
+    (sim, soc, board, life)
+}
+
+#[test]
+fn a_quarrel_raises_hostility_between_the_two() {
+    let (mut sim, mut soc, mut board, mut life) = felt_town(1);
+    let (a, b, bystander) = (PersonId(0), PersonId(1), PersonId(2));
+    let now = sim.now();
+    let quarrel = sim::Timed { at: now, what: sim::Happening::Talk { a, b, heated: true } };
+    life.happening(&quarrel, None, &mut Ctx { sim: &mut sim, soc: &mut soc, board: &mut board });
+    for (me, other) in [(a, b), (b, a)] {
+        let r = soc.relation_view(me, other).unwrap();
+        assert!(r.hostility > Unit::ZERO, "{me:?} holds hostility toward {other:?}");
+        assert!(r.resentment > Unit::ZERO);
+    }
+    // Nobody else holds anything toward either, and neither toward the bystander.
+    for (me, other) in [(bystander, a), (bystander, b), (a, bystander), (b, bystander)] {
+        let r = soc.relation_view(me, other).unwrap();
+        assert_eq!((r.hostility, r.fear), (Unit::ZERO, Unit::ZERO), "{me:?} toward {other:?}");
+    }
+    // A calm talk raises none.
+    let (mut sim, mut soc, mut board, mut life) = felt_town(1);
+    let calm = sim::Timed { at: now, what: sim::Happening::Talk { a, b, heated: false } };
+    life.happening(&calm, None, &mut Ctx { sim: &mut sim, soc: &mut soc, board: &mut board });
+    assert_eq!(soc.relation_view(a, b).unwrap().hostility, Unit::ZERO);
+}
+
+#[test]
+fn a_broken_promise_raises_hostility_in_the_promisee() {
+    use crate::commitment::{Condition, Ledger, Offer, Resolution};
+    let (mut sim, mut soc, mut board, _life) = felt_town(1);
+    let (promiser, promisee) = (PersonId(1), PersonId(0));
+    soc.goods[promiser.index()].add(world::items::Item::Bread, 1);
+    let offer = Offer {
+        id: kernel::CommitmentId(1), guest: promiser, host: promisee, home: kernel::PlaceId(3),
+        condition: Condition::Deliver { payer: promiser, item: world::items::Item::Bread, count: 1, by: kernel::GameTime(1000) },
+        contributions: Vec::new(),
+    };
+    let mut ledger = Ledger::default();
+    ledger.accept(&mut soc.goods, offer).unwrap();
+    ledger.settle(&mut soc.goods, kernel::CommitmentId(1), kernel::GameTime(500), Resolution::Breached).unwrap();
+    let pact = ledger.get(kernel::CommitmentId(1)).unwrap().clone();
+    assert_eq!(soc.relation_view(promisee, promiser).unwrap().hostility, Unit::ZERO);
+    assert!(crate::commitment::feel_pact(&mut Ctx { sim: &mut sim, soc: &mut soc, board: &mut board }, &pact));
+    assert!(soc.relation_view(promisee, promiser).unwrap().hostility > Unit::ZERO, "the promisee holds it against the promiser");
+    assert_eq!(soc.relation_view(promiser, promisee).unwrap().hostility, Unit::ZERO, "not the other way");
+}
+
+#[test]
+fn the_clock_dates_social_events() {
+    let (mut sim, mut soc, mut board, mut life) = felt_town(1);
+    run(&mut sim, &mut soc, &mut board, &mut life, 180);
+    let (a, b) = (PersonId(0), PersonId(1));
+    let quarrel = sim::Timed { at: sim.now(), what: sim::Happening::Talk { a, b, heated: true } };
+    life.happening(&quarrel, None, &mut Ctx { sim: &mut sim, soc: &mut soc, board: &mut board });
+    let minute = (sim.now().0 / kernel::GameTime::MINUTE) as u32;
+    let met = soc.relation_view(a, b).unwrap().last_met;
+    assert!(met > 0, "last_met is dated");
+    assert!(met <= minute && minute - met <= 1, "last_met {met} is the minute of the event {minute}");
+}
+
+#[test]
+fn hostility_does_not_run_away_in_thirty_days() {
+    let (mut sim, mut soc, mut board, mut life) = felt_town(4);
+    let folk = sim.bodies().len() as u32;
+    let mut curve = Vec::new();
+    for day in 1..=30 {
+        run(&mut sim, &mut soc, &mut board, &mut life, 24 * 60);
+        life.take();
+        if day % 10 == 0 {
+            let mut hostile = 0u32;
+            for me in 0..folk {
+                for other in (0..folk).filter(|&o| o != me) {
+                    hostile += u32::from(soc.relation_view(PersonId(me), PersonId(other)).unwrap().hostility >= Unit::from_percent(50));
+                }
+            }
+            curve.push(hostile);
+        }
+    }
+    // One in five of the ordered pairs is a generous bound: the town quarrels, it does not fall apart.
+    let pairs = folk * (folk - 1);
+    assert!(curve.iter().all(|&h| h * 5 <= pairs), "hostile pairs by day 10, 20, 30: {curve:?} of {pairs}");
+    assert!(curve[2] > 0, "the quarrels do reach the relation: {curve:?}");
+}

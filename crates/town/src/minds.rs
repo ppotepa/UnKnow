@@ -1249,10 +1249,13 @@ mod tests {
 
     #[test]
     fn affect_on_with_no_events_starts_as_many_conversations_as_off() {
-        // A person at rest is always in the mood, so the gate costs nothing until feelings move.
+        // A person at rest is always in the mood, so the gate costs nothing until feelings move. Since W10
+        // quarrels move them (an insult each), so the town with affect starts a few fewer, never more,
+        // and not much fewer.
         let (_, _, _, off) = run_town(1, None, 2, Feel::Off, true);
         let (_, _, _, on) = run_town(1, None, 2, Feel::On, true);
-        assert_eq!(off.iter().sum::<u32>(), on.iter().sum::<u32>());
+        let (off, on) = (off.iter().sum::<u32>(), on.iter().sum::<u32>());
+        assert!(on <= off && on * 4 >= off * 3, "off {off}, on {on}");
     }
 
     /// One organic town for `days` days with the given minds; the domain hash and the totals of
