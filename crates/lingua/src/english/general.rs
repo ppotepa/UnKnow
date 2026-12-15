@@ -3,11 +3,12 @@
 //! 3L7 writes them (past and participle for a verb, plural for a noun, comparative and superlative
 //! for an adjective).
 //!
-//! The reader looks a word up here after its own lexicon ([`super::lexicon`]), through [`after`].
-//! A word known only by its class therefore never breaks a reading: a noun or verb of the table
-//! takes its legend concept where the reader's 115 concepts have a word for it, and otherwise the
-//! concept of its class. Adjectives and adverbs are written and checked here; the reader does not
-//! take them yet (its quality path is in `lexicon.rs`, outside this packet).
+//! The reader looks a word up here after its own lexicon ([`super::lexicon`]), through [`after`],
+//! and only for a word that lexicon does not know at all. A word known only by its class therefore
+//! never breaks a reading: a noun or verb of the table takes its legend concept where the reader's
+//! 115 concepts have a word for it, and otherwise the concept of its class. Adjectives and adverbs
+//! are written and checked here; the reader does not take them yet (its quality path is in
+//! `lexicon.rs`, outside this packet).
 //!
 //! The words are written class by class from the writer's own knowledge, with no outside list. A
 //! lemma is written once: not in `lexicon.rs`, not among the 3L7 entries of `entry.rs`, except the
@@ -2684,10 +2685,17 @@ mod tests {
 
     #[test]
     fn a_word_known_by_class_reads() {
+        // "tanner" is in the table only (a trade noun, no word of the reader's lexicon).
+        let r = Engine.analyze("Mara met the tanner.", &LanguageContext::everything());
+        let first = r.readings.first().expect("a reading");
+        assert_eq!(first.utt.content.as_ref().expect("a clause").pred, EConcept::Meet);
+        assert!(r.unknown.is_empty());
+    }
+
+    #[test]
+    fn mara_stole_the_bread_reads_as_taking() {
         let r = Engine.analyze("Mara stole the bread.", &LanguageContext::everything());
         let first = r.readings.first().expect("a reading");
-        let pred = first.utt.content.as_ref().expect("a clause").pred;
-        assert_eq!(pred, EConcept::Take);
-        assert!(r.unknown.is_empty());
+        assert_eq!(first.utt.content.as_ref().expect("a clause").pred, EConcept::Take);
     }
 }
