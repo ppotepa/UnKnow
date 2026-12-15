@@ -5,7 +5,7 @@ What was done in this project, newest first. Entries before the document cleanup
 ## 2026-12-15 · The context of a decision; `town` half on MCL; two designs
 
 - 3S6: before a person speaks, the town builds the context of the decision: numbered records of thirteen kinds (self, facing, near, thing, place, heard, memory, relation, open, need, feeling, now, candidate), at most 64, and a fingerprint over them sorted by content, so their order changes nothing. It is built only when something could be said (building it at every look made a run ten times slower) and nothing reads it yet: 3S7 will answer from it and 3S9 will record the fingerprint. The first version kept the reply's fingerprint in a thread-local; it now travels on the turn.
-- 3S4: seven of its steps merged (pins, the builders, intents and their record, weighing, acting, the board, reasons and telling); every state hash equal after each.
+- 3S4 done: `town` carries claims in ten steps (pins, the builders, intents and their record, weighing, acting, the board, reasons and telling, requests and the dispute, the group telling, the weighing door and the reports); every state hash equal after each. Two workers wrote the same helper at once (`question_of`); it is one function now. The frame stays where it is stored, hashed or copied, for 4L1.
 - The designs of 3G1 (`app-game` on MCL, lingua.md 13.5) and 3G2 (item operations in one place, gameplay.md 9) are written. The probe confirms that one purse closed fault I1; I2 and I3 are open.
 
 ## 2026-12-15 · One purse; `talk`, `phrase` and `chronicle` on MCL

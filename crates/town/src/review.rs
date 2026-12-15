@@ -6,7 +6,9 @@ use kernel::{AccountId, Hash64, PersonId, PlaceId, Unit};
 use know::claim::Claim;
 use know::{contradicts_claims, BeliefChange};
 use overmind::claim_of;
-use world::{Evidence, Frame, Mode};
+use world::{Evidence, Mode};
+#[cfg(test)]
+use world::Frame;
 
 #[derive(Clone)]
 pub(super) struct Reason {
@@ -38,6 +40,7 @@ impl Reason {
 }
 
 impl Life {
+    #[cfg(test)]
     pub(super) fn stay_away(&mut self, who: PersonId, place: PlaceId, until: u32, mark: u32, claim: Frame, cx: &mut Ctx) {
         self.stay_away_claim(who, place, until, mark, &claim_of(&claim), cx);
     }
