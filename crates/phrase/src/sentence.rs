@@ -9,7 +9,7 @@
 
 use crate::{join, Cx, MASS, NUMS};
 use crate::face::Reading;
-use world::{Feeling, Mode, Ref, Role, Thing, Verb, When, Where};
+use world::{Feeling, Stance, Who, Facet, Stuff, Verb, Moment, Site};
 
 /// How a verb is said: base, third person present, past, past participle,
 /// and the word before the patient ("" when the patient is the direct object).
@@ -29,34 +29,34 @@ const fn lx(base: &'static str, third: &'static str, past: &'static str, part: &
 /// The plain word of a verb, or the wider one an educated speaker uses.
 fn lex(v: Verb, wide: bool) -> Lex {
     match (v, wide) {
-        (Verb::Attack, false) => lx("attack", "attacks", "attacked", "attacked", ""),
-        (Verb::Attack, true) => lx("assault", "assaults", "assaulted", "assaulted", ""),
-        (Verb::Flee, _) => lx("flee", "flees", "fled", "fled", "from"),
-        (Verb::Kill, false) => lx("kill", "kills", "killed", "killed", ""),
-        (Verb::Kill, true) => lx("slay", "slays", "slew", "slain", ""),
-        (Verb::Hunt, _) => lx("hunt", "hunts", "hunted", "hunted", ""),
-        (Verb::Steal, false) => lx("steal", "steals", "stole", "stolen", "from"),
-        (Verb::Steal, true) => lx("take", "takes", "took", "taken", "from"),
-        (Verb::Give, false) => lx("give", "gives", "gave", "given", "to"),
-        (Verb::Give, true) => lx("present", "presents", "presented", "presented", "to"),
-        (Verb::Rescue, false) => lx("save", "saves", "saved", "saved", ""),
-        (Verb::Rescue, true) => lx("rescue", "rescues", "rescued", "rescued", ""),
-        (Verb::Insult, false) => lx("insult", "insults", "insulted", "insulted", ""),
-        (Verb::Insult, true) => lx("offend", "offends", "offended", "offended", ""),
-        (Verb::Lie, false) => lx("lie", "lies", "lied", "lied", "to"),
-        (Verb::Lie, true) => lx("deceive", "deceives", "deceived", "deceived", ""),
-        (Verb::BreakPromise, false) => lx("break a promise", "breaks a promise", "broke a promise", "broken a promise", "to"),
-        (Verb::BreakPromise, true) => lx("break faith", "breaks faith", "broke faith", "broken faith", "with"),
-        (Verb::Trespass, _) => lx("trespass", "trespasses", "trespassed", "trespassed", ""),
-        (Verb::Quarrel, _) => lx("quarrel", "quarrels", "quarrelled", "quarrelled", "with"),
-        (Verb::Fright, _) => lx("frighten", "frightens", "frightened", "frightened", ""),
-        (Verb::Ruin, _) => lx("ruin", "ruins", "ruined", "ruined", ""),
-        (Verb::Feel, _) => lx("feel", "feels", "felt", "felt", "about"),
-        (Verb::Owe, _) => lx("owe", "owes", "owed", "owed", ""),
-        (Verb::Need, _) => lx("need", "needs", "needed", "needed", ""),
-        (Verb::Offer, _) => lx("offer", "offers", "offered", "offered", "to"),
-        (Verb::Seek, _) => lx("seek", "seeks", "sought", "sought", "from"),
-        (Verb::Dwell, _) => lx("be", "is", "was", "been", ""),
+        ("Attack", false) => lx("attack", "attacks", "attacked", "attacked", ""),
+        ("Attack", true) => lx("assault", "assaults", "assaulted", "assaulted", ""),
+        ("Flee", _) => lx("flee", "flees", "fled", "fled", "from"),
+        ("Kill", false) => lx("kill", "kills", "killed", "killed", ""),
+        ("Kill", true) => lx("slay", "slays", "slew", "slain", ""),
+        ("Hunt", _) => lx("hunt", "hunts", "hunted", "hunted", ""),
+        ("Steal", false) => lx("steal", "steals", "stole", "stolen", "from"),
+        ("Steal", true) => lx("take", "takes", "took", "taken", "from"),
+        ("Give", false) => lx("give", "gives", "gave", "given", "to"),
+        ("Give", true) => lx("present", "presents", "presented", "presented", "to"),
+        ("Aid", false) => lx("save", "saves", "saved", "saved", ""),
+        ("Aid", true) => lx("rescue", "rescues", "rescued", "rescued", ""),
+        ("Insult", false) => lx("insult", "insults", "insulted", "insulted", ""),
+        ("Insult", true) => lx("offend", "offends", "offended", "offended", ""),
+        ("Lie", false) => lx("lie", "lies", "lied", "lied", "to"),
+        ("Lie", true) => lx("deceive", "deceives", "deceived", "deceived", ""),
+        ("BreakPromise", false) => lx("break a promise", "breaks a promise", "broke a promise", "broken a promise", "to"),
+        ("BreakPromise", true) => lx("break faith", "breaks faith", "broke faith", "broken faith", "with"),
+        ("Trespass", _) => lx("trespass", "trespasses", "trespassed", "trespassed", ""),
+        ("Quarrel", _) => lx("quarrel", "quarrels", "quarrelled", "quarrelled", "with"),
+        ("Frighten", _) => lx("frighten", "frightens", "frightened", "frightened", ""),
+        ("Ruin", _) => lx("ruin", "ruins", "ruined", "ruined", ""),
+        ("Feel", _) => lx("feel", "feels", "felt", "felt", "about"),
+        ("Owe", _) => lx("owe", "owes", "owed", "owed", ""),
+        ("Need", _) => lx("need", "needs", "needed", "needed", ""),
+        ("Offer", _) => lx("offer", "offers", "offered", "offered", "to"),
+        ("Borrow", _) => lx("seek", "seeks", "sought", "sought", "from"),
+        ("Live", _) => lx("be", "is", "was", "been", ""),
     }
 }
 
@@ -76,7 +76,7 @@ fn feel_lex(f: Feeling, wide: bool) -> Lex {
 
 /// True for a verb of a lasting state rather than an event.
 fn state(v: Verb) -> bool {
-    matches!(v, Verb::Feel | Verb::Owe | Verb::Need | Verb::Seek | Verb::Offer | Verb::Dwell)
+    matches!(v, "Feel" | "Owe" | "Need" | "Borrow" | "Offer" | "Live")
 }
 
 const COMPASS: [&str; 8] = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
@@ -104,49 +104,49 @@ impl Cx<'_> {
     fn lexeme(&self, f: &Reading) -> (Lex, bool) {
         let wide = self.lv == 2;
         match (f.verb, f.thing, f.patient) {
-            (Verb::Feel, Thing::Feeling(c), p) if p != Ref::Unknown => (feel_lex(Feeling::from_code(c), wide), true),
+            ("Feel", Stuff::Feeling(c), p) if p != Who::Unknown => (feel_lex(Feeling::from_code(c), wide), true),
             _ => (lex(f.verb, wide), false),
         }
     }
 
-    fn me(&self, r: Ref) -> bool {
-        r == Ref::Person(self.sp.id)
+    fn me(&self, r: Who) -> bool {
+        r == Who::Person(self.sp.id)
     }
 
-    fn you(&self, r: Ref) -> bool {
-        r == Ref::Person(self.li)
+    fn you(&self, r: Who) -> bool {
+        r == Who::Person(self.li)
     }
 
     /// A participant as a subject: I, you, a name, "a farmer", "someone", "the boar".
-    pub(crate) fn nom(&self, r: Ref) -> String {
+    pub(crate) fn nom(&self, r: Who) -> String {
         match r {
-            Ref::Person(p) => self.subj(p),
-            Ref::Kind(k) => {
+            Who::Person(p) => self.subj(p),
+            Who::Kind(k) => {
                 let w = self.n.kind(k);
                 format!("{} {w}", article(&w))
             }
-            Ref::Unknown | Ref::Someone => "someone".into(),
-            Ref::SomeBeast => "an animal".into(),
-            Ref::Unspecified => "something".into(),
-            Ref::Beast(b) => format!("the {}", self.n.beast(b)),
-            Ref::Town => "the town".into(),
+            Who::Unknown | Who::Someone => "someone".into(),
+            Who::SomeBeast => "an animal".into(),
+            Who::Unspecified => "something".into(),
+            Who::Beast(b) => format!("the {}", self.n.beast(b)),
+            Who::Town => "the town".into(),
         }
     }
 
     /// A participant as an object; reflexive when it is the subject again.
-    fn acc(&self, r: Ref, subject: Ref) -> String {
+    fn acc(&self, r: Who, subject: Who) -> String {
         match (r, subject) {
-            (Ref::Person(p), Ref::Person(s)) => self.obj(p, s),
-            (Ref::Person(p), _) => self.obj(p, PersonId(u32::MAX - 2)),
+            (Who::Person(p), Who::Person(s)) => self.obj(p, s),
+            (Who::Person(p), _) => self.obj(p, PersonId(u32::MAX - 2)),
             _ => self.nom(r),
         }
     }
 
     /// A thing as a noun phrase: "bread", "a knife", "five coins", "the fields".
-    fn thing_words(&self, t: Thing) -> String {
+    fn thing_words(&self, t: Stuff) -> String {
         match t {
-            Thing::None => String::new(),
-            Thing::Item(i) => {
+            Stuff::None => String::new(),
+            Stuff::Item(i) => {
                 let w = self.n.item(i);
                 if MASS.iter().any(|m| w.ends_with(m)) {
                     w
@@ -154,50 +154,50 @@ impl Cx<'_> {
                     format!("{} {w}", article(&w))
                 }
             }
-            Thing::Coins(1) => "one coin".into(),
-            Thing::Coins(c) => format!("{} coins", NUMS.get(c as usize - 1).map_or(c.to_string(), |s| s.to_string())),
-            Thing::Fields => "the fields".into(),
-            Thing::Stores => "the stores".into(),
-            Thing::Help => "help".into(),
-            Thing::Work => "work".into(),
-            Thing::Feeling(c) => Feeling::from_code(c).word().into(),
+            Stuff::Coins(1) => "one coin".into(),
+            Stuff::Coins(c) => format!("{} coins", NUMS.get(c as usize - 1).map_or(c.to_string(), |s| s.to_string())),
+            Stuff::Fields => "the fields".into(),
+            Stuff::Stores => "the stores".into(),
+            Stuff::Help => "help".into(),
+            Stuff::Work => "work".into(),
+            Stuff::Feeling(c) => Feeling::from_code(c).word().into(),
         }
     }
 
-    /// Where, in words; empty when unknown.
-    fn where_words(&self, w: Where) -> String {
+    /// Site, in words; empty when unknown.
+    fn where_words(&self, w: Site) -> String {
         match w {
-            Where::Unknown => String::new(),
-            Where::Outside => "outside the town".into(),
-            Where::InTown => "in the town".into(),
-            Where::Wild(d) => format!("out in the wild to the {}", COMPASS[usize::from(d % 8)]),
-            Where::Near(p) => format!("near {}", self.n.place(p)),
-            Where::At(p) => format!("at {}", self.n.place(p)),
+            Site::Unknown => String::new(),
+            Site::Outside => "outside the town".into(),
+            Site::InTown => "in the town".into(),
+            Site::Wild(d) => format!("out in the wild to the {}", COMPASS[usize::from(d % 8)]),
+            Site::Near(p) => format!("near {}", self.n.place(p)),
+            Site::At(p) => format!("at {}", self.n.place(p)),
         }
     }
 
-    /// When, in words; empty when unknown. A vague time follows a comma.
-    fn when_words(&self, t: When) -> String {
+    /// Moment, in words; empty when unknown. A vague time follows a comma.
+    fn when_words(&self, t: Moment) -> String {
         match t {
-            When::Unknown => String::new(),
-            When::Day(d) => self.when(d),
-            When::About(d) => match self.today.saturating_sub(d) {
+            Moment::Unknown => String::new(),
+            Moment::Day(d) => self.when(d),
+            Moment::About(d) => match self.today.saturating_sub(d) {
                 0..=6 => ", a few days ago".into(),
                 7..=30 => ", some weeks ago".into(),
                 _ => ", long ago".into(),
             },
-            When::Lately => ", not long ago".into(),
-            When::LongAgo => ", long ago".into(),
+            Moment::Lately => ", not long ago".into(),
+            Moment::LongAgo => ", long ago".into(),
         }
     }
 
     /// The objects after the verb: patient and thing, in the verb's order.
-    fn objects(&self, f: &Reading, lx: Lex, feeling: bool, subject: Ref, skip: Skip) -> String {
-        let patient = if skip.patient || f.patient == Ref::Unknown { String::new() } else { self.acc(f.patient, subject) };
-        let needs_thing = f.verb.needs(Role::Thing) && f.verb != Verb::Owe;
+    fn objects(&self, f: &Reading, lx: Lex, feeling: bool, subject: Who, skip: Skip) -> String {
+        let patient = if skip.patient || f.patient == Who::Unknown { String::new() } else { self.acc(f.patient, subject) };
+        let needs_thing = f.verb.needs(Facet::Thing) && f.verb != "Owe";
         let thing = match f.thing {
             _ if feeling || skip.thing => String::new(),
-            Thing::None if needs_thing && patient.is_empty() && !skip.patient => "something".into(),
+            Stuff::None if needs_thing && patient.is_empty() && !skip.patient => "something".into(),
             t => self.thing_words(t),
         };
         if lx.prep.is_empty() {
@@ -217,7 +217,7 @@ impl Cx<'_> {
     }
 
     /// The present form agreeing with its subject (I attack, Tom attacks; I am, you are).
-    fn present(&self, subject: Ref, lx: Lex) -> &'static str {
+    fn present(&self, subject: Who, lx: Lex) -> &'static str {
         match (lx.base, self.me(subject), self.you(subject)) {
             ("be", true, _) => "am",
             ("be", _, true) => "are",
@@ -227,8 +227,8 @@ impl Cx<'_> {
     }
 
     /// The finite verb: present for a state with no time, past otherwise.
-    fn finite(&self, f: &Reading, subject: Ref, lx: Lex) -> &'static str {
-        if state(f.verb) && f.time == When::Unknown {
+    fn finite(&self, f: &Reading, subject: Who, lx: Lex) -> &'static str {
+        if state(f.verb) && f.time == Moment::Unknown {
             self.present(subject, lx)
         } else if lx.base == "be" && self.you(subject) {
             "were"
@@ -238,8 +238,8 @@ impl Cx<'_> {
     }
 
     /// The helping verb for a denial or a question: do, does, did; or a form of be.
-    fn aux(&self, f: &Reading, subject: Ref, lx: Lex) -> &'static str {
-        let now = state(f.verb) && f.time == When::Unknown;
+    fn aux(&self, f: &Reading, subject: Who, lx: Lex) -> &'static str {
+        let now = state(f.verb) && f.time == Moment::Unknown;
         if lx.base == "be" {
             return self.finite(f, subject, lx);
         }
@@ -251,8 +251,8 @@ impl Cx<'_> {
     }
 
     /// A form of "be" for a passive subject.
-    fn be(&self, f: &Reading, subject: Ref) -> &'static str {
-        let now = state(f.verb) && f.time == When::Unknown;
+    fn be(&self, f: &Reading, subject: Who) -> &'static str {
+        let now = state(f.verb) && f.time == Moment::Unknown;
         match (now, self.me(subject), self.you(subject)) {
             (true, true, _) => "am",
             (true, _, true) => "are",
@@ -265,7 +265,7 @@ impl Cx<'_> {
     /// True when the frame is said in the passive: nothing is said of the
     /// agent, and the patient is the direct object of the verb.
     fn passive(&self, f: &Reading, lx: Lex) -> bool {
-        f.agent == Ref::Unknown && lx.prep.is_empty() && f.patient != Ref::Unknown && lx.base != "be"
+        f.agent == Who::Unknown && lx.prep.is_empty() && f.patient != Who::Unknown && lx.base != "be"
     }
 
     /// The frame as a clause in its mode. `drop_place` and `drop_time` leave
@@ -273,12 +273,12 @@ impl Cx<'_> {
     pub(crate) fn sentence(&self, f: &Reading, drop_place: bool, drop_time: bool) -> String {
         let skip = Skip { place: drop_place, time: drop_time, ..Skip::default() };
         let line = match f.mode {
-            Mode::Fact => self.affirm(f, skip),
-            Mode::Maybe => format!("{} {}", if self.lv == 0 { "maybe" } else { "perhaps" }, self.affirm(f, skip)),
-            Mode::Not => self.deny(f, skip),
-            Mode::Wants(w) => self.wish(f, w, skip),
-            Mode::AsksIf => format!("{}?", self.ask_if(f, skip)),
-            Mode::Asks(role) => format!("{}?", self.ask_role(f, role, skip)),
+            Stance::Fact => self.affirm(f, skip),
+            Stance::Maybe => format!("{} {}", if self.lv == 0 { "maybe" } else { "perhaps" }, self.affirm(f, skip)),
+            Stance::Not => self.deny(f, skip),
+            Stance::Wants(w) => self.wish(f, w, skip),
+            Stance::AsksIf => format!("{}?", self.ask_if(f, skip)),
+            Stance::Asks(role) => format!("{}?", self.ask_role(f, role, skip)),
         };
         line.replace(" ,", ",")
     }
@@ -309,7 +309,7 @@ impl Cx<'_> {
     }
 
     /// "Edda wants someone to kill the boar", "Edda wants to leave".
-    fn wish(&self, f: &Reading, wanter: Ref, skip: Skip) -> String {
+    fn wish(&self, f: &Reading, wanter: Who, skip: Skip) -> String {
         let (lx, feeling) = self.lexeme(f);
         let wants = if self.me(wanter) || self.you(wanter) { "want" } else { "wants" };
         let doer = if f.agent == wanter { String::new() } else { self.acc(f.agent, wanter) };
@@ -331,30 +331,30 @@ impl Cx<'_> {
     }
 
     /// A question for one role: who, whom, what, how, where or when.
-    fn ask_role(&self, f: &Reading, role: Role, skip: Skip) -> String {
+    fn ask_role(&self, f: &Reading, role: Facet, skip: Skip) -> String {
         let (lx, feeling) = self.lexeme(f);
         let verb = if lx.base == "be" { "" } else { lx.base };
         match role {
-            Role::Agent => {
-                let who = if f.verb == Verb::Ruin { "what" } else { "who" };
-                let objs = self.objects(f, lx, feeling, Ref::Someone, skip);
-                join(&[who, self.finite(f, Ref::Someone, lx), &objs, &self.tail(f, skip)])
+            Facet::Agent => {
+                let who = if f.verb == "Ruin" { "what" } else { "who" };
+                let objs = self.objects(f, lx, feeling, Who::Someone, skip);
+                join(&[who, self.finite(f, Who::Someone, lx), &objs, &self.tail(f, skip)])
             }
-            Role::Patient => {
+            Facet::Patient => {
                 let objs = self.objects(f, lx, feeling, f.agent, Skip { patient: true, ..skip });
                 join(&["who", self.aux(f, f.agent, lx), &self.nom(f.agent), verb, &objs, lx.prep, &self.tail(f, skip)])
             }
-            Role::Thing if f.verb == Verb::Feel => {
+            Facet::Thing if f.verb == "Feel" => {
                 let about = self.acc(f.patient, f.agent);
                 join(&["how", self.aux(f, f.agent, lx), &self.nom(f.agent), "feel about", &about])
             }
-            Role::Thing => {
+            Facet::Thing => {
                 let objs = self.objects(f, lx, false, f.agent, Skip { thing: true, ..skip });
                 join(&["what", self.aux(f, f.agent, lx), &self.nom(f.agent), verb, &objs, &self.tail(f, skip)])
             }
-            Role::Place | Role::Time => {
-                let word = if role == Role::Place { "where" } else { "when" };
-                let skip = Skip { place: skip.place || role == Role::Place, time: skip.time || role == Role::Time, ..skip };
+            Facet::Place | Facet::Time => {
+                let word = if role == Facet::Place { "where" } else { "when" };
+                let skip = Skip { place: skip.place || role == Facet::Place, time: skip.time || role == Facet::Time, ..skip };
                 let tail = self.tail(f, skip);
                 if self.passive(f, lx) {
                     let objs = self.objects(f, lx, feeling, f.patient, Skip { patient: true, ..skip });
@@ -369,7 +369,7 @@ impl Cx<'_> {
     /// The deed as an infinitive with whose deed it is: ("you", "save Boris", false).
     pub(crate) fn infinitive(&self, f: &Reading) -> Option<(String, String, bool)> {
         use world::About;
-        if !f.is_deed() || f.agent == Ref::Unknown {
+        if !f.is_deed() || f.agent == Who::Unknown {
             return None;
         }
         let (lx, feeling) = self.lexeme(f);

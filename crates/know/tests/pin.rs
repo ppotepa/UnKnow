@@ -14,7 +14,7 @@ use know::claim::Claim;
 use know::episode::{Cue, Episode, Episodes};
 use know::{contradicts_claims, reach, Draw, Heard, Held, Learnt, Minds, Onlooker, Told, Witnessed};
 use world::social;
-use world::{Deed, Evidence, Feeling, Pos, Ref, Thing, Verb};
+use world::{Deed, Evidence, Feeling, Pos, Who, Stuff};
 
 const HOLDERS: u32 = 6;
 const DAYS: u32 = 40;
@@ -44,11 +44,11 @@ fn random_deed(seed: u64, call: u32, day: u32) -> Claim {
     let actor = s(1, HOLDERS);
     let victim = (actor + 1 + s(2, HOLDERS - 1)) % HOLDERS;
     let place = PlaceId(1 + s(3, 4));
-    let (a, v) = (p(actor), Ref::Person(p(victim)));
+    let (a, v) = (p(actor), Who::Person(p(victim)));
     match s(4, 5) {
-        0 => deed(Verb::Attack, a, v, Thing::None, place, day),
-        1 => deed(Verb::Steal, a, v, Thing::Coins(1 + s(5, 20) as u16), place, day),
-        2 => deed(Verb::Insult, a, v, Thing::None, place, day),
+        0 => deed("Attack", a, v, Stuff::None, place, day),
+        1 => deed("Steal", a, v, Stuff::Coins(1 + s(5, 20) as u16), place, day),
+        2 => deed("Insult", a, v, Stuff::None, place, day),
         3 => feels(a, Feeling::from_code(s(5, 4) as u8), p(victim)),
         _ => incident(s(5, u32::from(social::incident::COUNT)) as u8, place, day),
     }
@@ -112,13 +112,13 @@ fn seen(claim: Claim, now: GameTime) -> Held {
 
 /// The lies of every seed, at the start: one found out by a witness, one by two friends.
 fn lies(m: &mut Minds, now: GameTime, out: &mut String) {
-    let truth = deed(Verb::Attack, p(1), Ref::Person(p(3)), Thing::None, PlaceId(1), 0);
-    let lie = deed(Verb::Attack, p(0), Ref::Person(p(3)), Thing::None, PlaceId(1), 0);
+    let truth = deed("Attack", p(1), Who::Person(p(3)), Stuff::None, PlaceId(1), 0);
+    let lie = deed("Attack", p(0), Who::Person(p(3)), Stuff::None, PlaceId(1), 0);
     m.learn_held(p(1), seen(truth.clone(), now));
     line(out, format!("  lie told {:?}", tell(m, p(0), p(2), &lie, now)));
     line(out, format!("  lie refuted by a witness {:?}", tell(m, p(1), p(2), &truth, now)));
-    let x = deed(Verb::Steal, p(0), Ref::Person(p(5)), Thing::Coins(5), PlaceId(2), 0);
-    let y = deed(Verb::Steal, p(3), Ref::Person(p(5)), Thing::Coins(5), PlaceId(2), 0);
+    let x = deed("Steal", p(0), Who::Person(p(5)), Stuff::Coins(5), PlaceId(2), 0);
+    let y = deed("Steal", p(3), Who::Person(p(5)), Stuff::Coins(5), PlaceId(2), 0);
     line(out, format!("  lie to friend {:?}", tell(m, p(0), p(1), &x, now)));
     line(out, format!("  lie to second friend {:?}", tell(m, p(0), p(4), &y, now)));
     line(out, format!("  lie found out by two friends {:?}", tell(m, p(1), p(4), &x, now)));
@@ -329,7 +329,7 @@ fn episodes(seed: u64, out: &mut String) {
         assert_eq!(Episodes::decode(&buf), Some(eps.clone()), "the encoding reads back");
         let mut digest = Hash64::new();
         eps.digest(&mut digest);
-        let cue = Cue { who: Some(p(h)), place: Some(PlaceId(2)), frame: Some(deed(Verb::Attack, p(0), Ref::Person(p(3)), Thing::None, PlaceId(1), 30)), day: 60 };
+        let cue = Cue { who: Some(p(h)), place: Some(PlaceId(2)), frame: Some(deed("Attack", p(0), Who::Person(p(3)), Stuff::None, PlaceId(1), 30)), day: 60 };
         let recalled: Vec<u64> = eps.recall(&cue, 3).iter().map(|e| e.id).collect();
         let (recent, kept) = eps.len();
         let hex: String = buf.iter().map(|b| format!("{b:02x}")).collect();

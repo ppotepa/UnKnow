@@ -206,7 +206,7 @@ fn falls(reason: &Claim, corrected: &Claim) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use world::{Ref, Role, Thing, Verb, Where};
+    use world::{Who, Facet, Stuff, Site};
 
     fn object(n: u32) -> RefKind {
         RefKind::Thing(n)
@@ -232,24 +232,24 @@ mod tests {
     #[test]
     fn a_pending_question_is_answered_by_a_matching_claim() {
         let mut c = Context::new(1);
-        let q = Claim::event(Verb::Attack).patient(Ref::Person(PersonId(3))).asks(Role::Agent);
+        let q = Claim::event("Attack").patient(Who::Person(PersonId(3))).asks(Facet::Agent);
         c.ask(Question { asker: PersonId(1), frame: q, turn: 0 });
-        let other = Claim::event(Verb::Flee).agent(Ref::Person(PersonId(9)));
+        let other = Claim::event("Flee").agent(Who::Person(PersonId(9)));
         assert!(c.answer(&other).is_none());
-        let wrong_patient = Claim::event(Verb::Attack).agent(Ref::Person(PersonId(9))).patient(Ref::Person(PersonId(4)));
+        let wrong_patient = Claim::event("Attack").agent(Who::Person(PersonId(9))).patient(Who::Person(PersonId(4)));
         assert!(c.answer(&wrong_patient).is_none());
-        let a = Claim::event(Verb::Attack).agent(Ref::Person(PersonId(9))).patient(Ref::Person(PersonId(3)));
+        let a = Claim::event("Attack").agent(Who::Person(PersonId(9))).patient(Who::Person(PersonId(3)));
         assert_eq!(c.answer(&a).map(|q| q.asker), Some(PersonId(1)));
         assert!(c.answer(&a).is_none());
     }
 
     fn blocked() -> Claim {
-        Claim::event(Verb::Ruin).thing(Thing::Work).at(Where::At(PlaceId(4)))
+        Claim::event("Ruin").thing(Stuff::Work).at(Site::At(PlaceId(4)))
     }
 
     #[test]
     fn a_corrected_belief_drops_only_what_rested_on_it() {
-        let wolves = Claim::event(Verb::Fright).agent(Ref::SomeBeast).at(Where::Wild(2));
+        let wolves = Claim::event("Frighten").agent(Who::SomeBeast).at(Site::Wild(2));
         let correction = blocked().not();
         let only = Reasons { frames: vec![blocked()] };
         assert_eq!(reconsider(&only, &correction), Reconsider::Drop);
@@ -264,7 +264,7 @@ mod tests {
             let mut c = Context::new(3);
             c.next_turn(PersonId(1));
             c.mention(object(1));
-            c.ask(Question { asker: PersonId(1), frame: Claim::event(Verb::Flee).asks_if(), turn: 1 });
+            c.ask(Question { asker: PersonId(1), frame: Claim::event("Flee").asks_if(), turn: 1 });
             let mut h = Hash64::new();
             c.digest(&mut h);
             h.finish()
@@ -276,11 +276,11 @@ mod tests {
     fn a_question_about_a_filled_role_hashes_as_its_message() {
         // Asks who the agent is, and also names the agent: the message cannot hold that
         // (13.1, loss 3), so the claim is not exact, and its bytes are the message's (4L1a).
-        let q = Claim::event(Verb::Attack)
-            .agent(Ref::Person(PersonId(9)))
-            .patient(Ref::Person(PersonId(3)))
-            .asks(Role::Agent);
-        assert!(!q.exact());
+        let q = Claim::event("Attack")
+            .agent(Who::Person(PersonId(9)))
+            .patient(Who::Person(PersonId(3)))
+            .asks(Facet::Agent);
+        assert_eq!(q.gist().agent, Who::Unknown, "the asked role holds no value");
         let mut c = Context::new(3);
         c.next_turn(PersonId(1));
         c.ask(Question { asker: PersonId(1), frame: q.clone(), turn: 1 });

@@ -1,7 +1,7 @@
 //! Who knows what: the belief store, witnessing a deed, telling, finding a
 //! lie out, and knowing less (FOUNDATION 7.1, 7.4; decision 35).
 //!
-//! What is believed is a `Frame`. A person who holds an exact frame also holds
+//! What is believed is a `Gist`. A person who holds an exact frame also holds
 //! every blurring of it. Two compatible fragments make a fuller view while
 //! keeping their own sources. A bystander at the
 //! edge of hearing, news worn down in the telling and a memory fading with age
@@ -21,18 +21,16 @@ pub use evidence::BeliefChange;
 use kernel::{chance, draw_below, stream, AccountId, GameTime, Hash64, PersonId, SourceId, Unit};
 use std::collections::BTreeMap;
 use crate::claim::Claim;
-use world::{Deed, Evidence, Relation, Role};
+use world::{Deed, Evidence, Facet, Relation};
 
 mod fading;
-#[cfg(any(test, feature = "fx"))]
-pub mod fx;
 mod held;
 mod memory;
 mod rules;
 mod telling;
 
 pub use held::Held;
-pub use claim::contradicts;
+
 pub use rules::contradicts_claims;
 use memory::{new_memory_id, one_role, uncontested, Memory};
 
@@ -296,7 +294,7 @@ mod tests {
     use crate::claim::build::deed;
     use crate::claim::Claim;
     use kernel::PlaceId;
-    use world::{Pos, Ref, Thing, Verb};
+    use world::{Pos, Who, Stuff};
 
     const fn p(n: u32) -> PersonId {
         PersonId(n)
@@ -304,7 +302,7 @@ mod tests {
     const NOW: GameTime = GameTime(5 * GameTime::DAY);
 
     fn theft(who: u32) -> Claim {
-        deed(Verb::Steal, p(who), Ref::Person(p(9)), Thing::Coins(5), PlaceId(1), 5)
+        deed("Steal", p(who), Who::Person(p(9)), Stuff::Coins(5), PlaceId(1), 5)
     }
     fn looker(who: u32, steps: u32, busy: bool) -> Onlooker {
         Onlooker { who: p(who), steps, senses: 0, busy }
@@ -326,7 +324,7 @@ mod tests {
     #[test]
     fn beating_in_an_alley() {
         let mut m = Minds::new(6);
-        let c = deed(Verb::Attack, p(0), Ref::Person(p(1)), Thing::None, PlaceId(1), 5);
+        let c = deed("Attack", p(0), Who::Person(p(1)), Stuff::None, PlaceId(1), 5);
         let seen = m.witness_held(&deed_of(&c), &[looker(3, 1, false), looker(2, 2, false), looker(4, 10, true)], false, 7, NOW).seen;
         assert_eq!(seen, vec![p(2), p(3)]);
         assert_eq!(m.held(p(0), &c).unwrap().evidence, Evidence::Own);
@@ -338,7 +336,7 @@ mod tests {
     #[test]
     fn no_onlookers_only_the_involved() {
         let mut m = Minds::new(4);
-        let c = deed(Verb::Steal, p(0), Ref::Person(p(1)), Thing::Coins(5), PlaceId(1), 5);
+        let c = deed("Steal", p(0), Who::Person(p(1)), Stuff::Coins(5), PlaceId(1), 5);
         assert!(m.witness_held(&deed_of(&c), &[], false, 1, NOW).seen.is_empty());
         let n = (0..4).filter(|&i| !m.held_of(p(i)).is_empty()).count();
         assert_eq!(n, 2);
@@ -366,7 +364,7 @@ mod tests {
         let r = tell(&mut m, p(1), p(4), &x, NOW);
         assert_eq!(r, Heard::Refuted { liar: p(0) });
         assert!(m.relation(p(4), p(0)).trust < 0 && m.relation(p(1), p(0)).trust < 0);
-        let lie = deed(Verb::Lie, p(0), Ref::Person(p(4)), Thing::None, PlaceId(1), 5);
+        let lie = deed("Lie", p(0), Who::Person(p(4)), Stuff::None, PlaceId(1), 5);
         assert!(m.held(p(4), &lie).is_some());
         assert!(m.held(p(4), &x).is_none());
     }
@@ -469,7 +467,7 @@ mod report_tests {
     use crate::claim::build::deed;
     use crate::claim::Claim;
     use kernel::PlaceId;
-    use world::{Pos, Ref, Thing, Verb};
+    use world::{Pos, Who, Stuff};
 
     const fn p(n: u32) -> PersonId {
         PersonId(n)
@@ -477,7 +475,7 @@ mod report_tests {
     const NOW: GameTime = GameTime(5 * GameTime::DAY);
 
     fn theft(who: u32) -> Claim {
-        deed(Verb::Steal, p(who), Ref::Person(p(9)), Thing::Coins(5), PlaceId(1), 5)
+        deed("Steal", p(who), Who::Person(p(9)), Stuff::Coins(5), PlaceId(1), 5)
     }
 
     #[test]
@@ -515,7 +513,7 @@ mod report_tests {
     #[test]
     fn witnessing_reports_who_gained_a_belief() {
         let mut m = Minds::new(5);
-        let c = deed(Verb::Attack, p(0), Ref::Person(p(1)), Thing::None, PlaceId(1), 5);
+        let c = deed("Attack", p(0), Who::Person(p(1)), Stuff::None, PlaceId(1), 5);
         let d = Deed::new(c.message().clone(), Pos { x: 0, y: 0 });
         let on = |who, steps| Onlooker { who: p(who), steps, senses: 0, busy: false };
         m.learn_held(p(3), Held { claim: c, confidence: Unit::ONE, evidence: Evidence::Told, teller: Some(p(0)), via: None, hops: 1, acquired: NOW, worn: 0 });
@@ -531,7 +529,7 @@ mod less_tests {
     use crate::claim::build::{feels, incident};
     use crate::claim::Claim;
     use kernel::PlaceId;
-    use world::{beast, social, Feeling, Pos, Ref, Role, Verb, When, Where};
+    use world::{beast, social, Feeling, Pos, Who, Facet, Moment, Site};
 
     const fn p(n: u32) -> PersonId {
         PersonId(n)
@@ -545,7 +543,7 @@ mod less_tests {
     }
 
     fn attack() -> Claim {
-        Claim::event(Verb::Attack).agent(Ref::Beast(beast::BOAR)).patient(Ref::Person(EDDA)).at(Where::At(MILL)).on(When::Day(9))
+        Claim::event("Attack").agent(Who::Beast(beast::BOAR)).patient(Who::Person(EDDA)).at(Site::At(MILL)).on(Moment::Day(9))
     }
 
     fn saw(c: Claim) -> Held {
@@ -557,27 +555,27 @@ mod less_tests {
         let mut m = Minds::new(4);
         m.set_kinds(&[3, 9, 9, 3]);
         m.learn_held(p(0), saw(attack()));
-        let vague = attack().blur(Role::Time, &|_| 0, 9).blur(Role::Place, &|_| 0, 9);
+        let vague = attack().blur(Facet::Time, &|_| 0, 9).blur(Facet::Place, &|_| 0, 9);
         assert!(m.held(p(0), &vague).is_some());
-        let farmer = attack().blur(Role::Patient, &|_| 9, 9);
-        assert_eq!(farmer.view().patient, Ref::Kind(9));
+        let farmer = attack().blur(Facet::Patient, &|_| 9, 9);
+        assert_eq!(farmer.gist().patient, Who::Kind(9));
         assert!(m.held(p(0), &farmer).is_some());
         // Edda is a farmer, not a keeper.
-        assert!(m.held(p(0), &attack().patient(Ref::Kind(3))).is_none());
+        assert!(m.held(p(0), &attack().patient(Who::Kind(3))).is_none());
     }
 
     #[test]
     fn two_fragments_from_two_tellers_merge_into_one_belief() {
         let mut m = Minds::new(5);
-        let a_beast_attacked_edda = Claim::event(Verb::Attack).agent(Ref::SomeBeast).patient(Ref::Person(EDDA));
-        let a_boar_attacked_someone = Claim::event(Verb::Attack).agent(Ref::Beast(beast::BOAR)).patient(Ref::Someone).at(Where::Near(MILL));
+        let a_beast_attacked_edda = Claim::event("Attack").agent(Who::SomeBeast).patient(Who::Person(EDDA));
+        let a_boar_attacked_someone = Claim::event("Attack").agent(Who::Beast(beast::BOAR)).patient(Who::Someone).at(Site::Near(MILL));
         m.learn_held(p(0), saw(a_beast_attacked_edda.clone()));
         m.learn_held(p(1), saw(a_boar_attacked_someone.clone()));
         assert_eq!(tell(&mut m, p(0), p(3), &a_beast_attacked_edda, NOW), Heard::New);
         assert_eq!(tell(&mut m, p(1), p(3), &a_boar_attacked_someone, NOW), Heard::New);
         let held = m.all_held(p(3));
         assert_eq!(held.len(), 1, "{held:?}");
-        let whole = Claim::event(Verb::Attack).agent(Ref::Beast(beast::BOAR)).patient(Ref::Person(EDDA)).at(Where::Near(MILL));
+        let whole = Claim::event("Attack").agent(Who::Beast(beast::BOAR)).patient(Who::Person(EDDA)).at(Site::Near(MILL));
         assert_eq!(held[0].claim, whole);
         assert_eq!(held[0].evidence, Evidence::Told);
         assert_eq!(m.held(p(3), &a_beast_attacked_edda).unwrap().teller, Some(p(0)));
@@ -612,8 +610,8 @@ mod less_tests {
     #[test]
     fn explicit_occurrences_keep_identical_claims_and_credited_roles_separate() {
         let (first, second) = (AccountId(101), AccountId(102));
-        let full = attack().agent(Ref::Person(p(0)));
-        let partial = full.agent(Ref::Someone);
+        let full = attack().agent(Who::Person(p(0)));
+        let partial = full.agent(Who::Someone);
         let mut m = Minds::new(8);
         m.absorb_account_held(p(1), saw(full.clone()), first, SourceId(11));
         m.absorb_account_held(p(2), saw(partial.clone()), first, SourceId(12));
@@ -637,9 +635,9 @@ mod less_tests {
     #[test]
     fn a_worn_retelling_keeps_the_selected_intact_account() {
         let (first, second) = (AccountId(101), AccountId(102));
-        let left = attack().agent(Ref::Person(p(0)));
-        let right = left.agent(Ref::Person(p(1)));
-        let blurred = right.agent(Ref::Someone);
+        let left = attack().agent(Who::Person(p(0)));
+        let right = left.agent(Who::Person(p(1)));
+        let blurred = right.agent(Who::Someone);
         let mut m = Minds::new(6);
         m.absorb_account_held(p(2), saw(left), first, SourceId(11));
         m.absorb_account_held(p(2), saw(right.clone()), second, SourceId(12));
@@ -717,9 +715,9 @@ mod less_tests {
     #[test]
     fn scoped_observation_and_unscoped_report_do_not_merge_in_either_order() {
         let account = AccountId(42);
-        let full = attack().agent(Ref::Person(p(0)));
-        let observed = full.agent(Ref::Someone);
-        let named = full.at(Where::Unknown);
+        let full = attack().agent(Who::Person(p(0)));
+        let observed = full.agent(Who::Someone);
+        let named = full.at(Site::Unknown);
         let report = Held { evidence: Evidence::Told, teller: Some(p(1)), hops: 1, ..saw(named.clone()) };
         for saw_first in [true, false] {
             let mut m = Minds::new(5);
@@ -783,8 +781,8 @@ mod less_tests {
     #[test]
     fn refuting_one_account_reports_what_changed_in_that_account() {
         let account = AccountId(18);
-        let wrong = attack().agent(Ref::Person(p(0)));
-        let right = wrong.agent(Ref::Person(p(4)));
+        let wrong = attack().agent(Who::Person(p(0)));
+        let right = wrong.agent(Who::Person(p(4)));
         let mut m = Minds::new(6);
         m.absorb_account_held(p(1), saw(right.clone()), account, SourceId(11));
         m.tell_account_held(p(2), p(3), &wrong, NOW, account);
@@ -799,9 +797,9 @@ mod less_tests {
 
     #[test]
     fn a_reported_name_stays_reported_beside_a_sighting_in_either_order() {
-        let full = attack().agent(Ref::Person(p(0)));
-        let partial = full.agent(Ref::Someone);
-        let rival = full.agent(Ref::Person(p(4)));
+        let full = attack().agent(Who::Person(p(0)));
+        let partial = full.agent(Who::Someone);
+        let rival = full.agent(Who::Person(p(4)));
         for sight_first in [true, false] {
             let mut m = Minds::new(6);
             if sight_first {
@@ -826,7 +824,7 @@ mod less_tests {
 
     #[test]
     fn a_later_direct_sighting_upgrades_a_reported_name() {
-        let full = attack().agent(Ref::Person(p(0)));
+        let full = attack().agent(Who::Person(p(0)));
         let mut m = Minds::new(5);
         tell(&mut m, p(1), p(3), &full, NOW);
         let deed = Deed::new(full.message().clone(), Pos::default());
@@ -841,9 +839,9 @@ mod less_tests {
 
     #[test]
     fn correcting_an_actor_keeps_reported_location_with_its_source_and_age() {
-        let wrong = attack().agent(Ref::Person(p(0)));
-        let right = wrong.agent(Ref::Person(p(4))).at(Where::Unknown);
-        let retained = wrong.agent(Ref::Unknown);
+        let wrong = attack().agent(Who::Person(p(0)));
+        let right = wrong.agent(Who::Person(p(4))).at(Site::Unknown);
+        let retained = wrong.agent(Who::Unknown);
         let mut m = Minds::new(6);
         tell(&mut m, p(1), p(3), &wrong, NOW);
         let original = m.held(p(3), &wrong).unwrap().clone();
@@ -853,7 +851,7 @@ mod less_tests {
         assert!(m.held(p(3), &wrong).is_none());
         let location = m.held(p(3), &retained).unwrap().clone();
         assert_eq!(location, Held { claim: retained.clone(), ..original });
-        assert!(m.held(p(3), &right.at(Where::At(MILL))).is_some());
+        assert!(m.held(p(3), &right.at(Site::At(MILL))).is_some());
         let total: usize = m.memories[p(3).index()].iter().map(|m| m.sources.len()).sum();
         for _ in 0..100 {
             tell(&mut m, p(5), p(3), &right, later);
@@ -865,10 +863,10 @@ mod less_tests {
 
     #[test]
     fn overlapping_deeds_keep_their_own_sources() {
-        let yesterday = attack().agent(Ref::Person(p(0))).on(When::Day(8));
-        let today = attack().agent(Ref::Person(p(1)));
-        let earlier_seen = yesterday.agent(Ref::Someone);
-        let later_seen = today.agent(Ref::Someone);
+        let yesterday = attack().agent(Who::Person(p(0))).on(Moment::Day(8));
+        let today = attack().agent(Who::Person(p(1)));
+        let earlier_seen = yesterday.agent(Who::Someone);
+        let later_seen = today.agent(Who::Someone);
         let mut m = Minds::new(6);
         m.learn_held(p(3), saw(earlier_seen.clone()));
         m.absorb_held(p(3), saw(later_seen.clone()));
@@ -883,13 +881,13 @@ mod less_tests {
     #[test]
     fn aging_can_split_compatible_time_descriptions() {
         let day = attack();
-        let around = day.on(When::About(12));
+        let around = day.on(Moment::About(12));
         let mut m = Minds::new(6);
         m.learn_held(p(3), saw(around.clone()));
         tell(&mut m, p(4), p(3), &day, NOW);
         assert_eq!(m.held_of(p(3)).len(), 1);
         m.fade(NOW.plus(5 * GameTime::DAY));
-        let faded = day.on(When::About(9));
+        let faded = day.on(Moment::About(9));
         assert_eq!(m.held_of(p(3)).len(), 2);
         assert_eq!(m.held(p(3), &faded).unwrap().teller, Some(p(4)));
         assert_eq!(m.held(p(3), &around).cloned(), Some(saw(around.clone())));
@@ -983,7 +981,7 @@ mod less_tests {
         let fright = incident(social::incident::FRIGHT, MILL, 3);
         let quarrel = incident(social::incident::QUARREL, MILL, 3);
         assert!(contradicts_claims(&fright, &quarrel) && !contradicts_claims(&fright, &fright));
-        let blurred = attack().agent(Ref::Someone);
+        let blurred = attack().agent(Who::Someone);
         assert!(!contradicts_claims(&attack(), &blurred));
         let not = attack().not();
         assert!(contradicts_claims(&attack(), &not));

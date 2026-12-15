@@ -4,27 +4,27 @@ use kernel::{PersonId, PlaceId};
 use know::claim::Claim;
 use lingua::mcl::frame_conv::event_message;
 use talk::{Act, Move, Tone};
-use world::{Ref, Role, Thing, Verb};
+use world::{Who, Facet, Stuff, Verb};
 
 fn base(v: Verb) -> Claim {
-    let a = if v.takes(Role::Agent) { Ref::Beast(0) } else { Ref::Unknown };
-    let p = if v.takes(Role::Patient) { Ref::Person(PersonId(12)) } else { Ref::Unknown };
-    let t = if v.takes(Role::Thing) { Thing::Coins(5) } else { Thing::None };
-    Claim::of(&event_message(v, a, p, t, v.takes(Role::Place).then_some(PlaceId(4)), v.takes(Role::Time).then_some(61), None))
+    let a = if v.takes(Facet::Agent) { Who::Beast(0) } else { Who::Unknown };
+    let p = if v.takes(Facet::Patient) { Who::Person(PersonId(12)) } else { Who::Unknown };
+    let t = if v.takes(Facet::Thing) { Stuff::Coins(5) } else { Stuff::None };
+    Claim::of(&event_message(v, a, p, t, v.takes(Facet::Place).then_some(PlaceId(4)), v.takes(Facet::Time).then_some(61), None))
 }
 
 fn all_claims() -> Vec<Claim> {
     let mut out = Vec::new();
-    for v in Verb::ALL {
+    for v in "ALL" {
         for start in [base(v), Claim::event(v)] {
-            for m in [start.clone(), start.not(), start.maybe(), start.wanted_by(Ref::Person(PersonId(3))), start.asks(Role::Agent), start.asks_if()] {
+            for m in [start.clone(), start.not(), start.maybe(), start.wanted_by(Who::Person(PersonId(3))), start.asks(Facet::Agent), start.asks_if()] {
                 out.push(m);
             }
-            for r in [Ref::Unknown, Ref::Someone, Ref::Kind(3), Ref::Person(PersonId(0)), Ref::Town] {
-                if v.takes(Role::Agent) {
+            for r in [Who::Unknown, Who::Someone, Who::Kind(3), Who::Person(PersonId(0)), Who::Town] {
+                if v.takes(Facet::Agent) {
                     out.push(start.edited(|f| f.agent(r)));
                 }
-                if v.takes(Role::Patient) {
+                if v.takes(Facet::Patient) {
                     out.push(start.edited(|f| f.patient(r)));
                 }
             }
@@ -37,7 +37,7 @@ fn all_claims() -> Vec<Claim> {
 }
 
 #[test]
-fn new_is_the_struct_expression_and_claim_is_from_frame() {
+fn new_is_the_struct_expression_and_claim_is_from_gist() {
     let claims = all_claims();
     assert!(claims.len() > 250, "the set is wide: {}", claims.len());
     let tones = [Tone::Plain, Tone::Warm, Tone::Firm, Tone::Sly];

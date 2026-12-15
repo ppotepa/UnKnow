@@ -6,7 +6,7 @@ use know::claim::Claim;
 use lingua::mcl::frame_conv::to_frame;
 use phrase::{notice, plain, say, Notice, Speaker, Utterance};
 use talk::{Act, Tone};
-use world::{beast, Evidence, Feeling, Mode, Names, Ref, Role as FRole, Tension, Thing as FThing, Verb, When, Where};
+use world::{beast, Evidence, Feeling, Stance, Names, Who, Facet as FRole, Tension, Stuff as FThing, Verb, Moment, Site};
 
 struct N;
 impl Names for N {
@@ -35,45 +35,45 @@ impl Names for N {
 fn base(v: Verb) -> Claim {
     let mut f = Claim::event(v);
     if v.takes(FRole::Agent) {
-        f = f.agent(Ref::Beast(0));
+        f = f.agent(Who::Beast(0));
     }
     if v.takes(FRole::Patient) {
-        f = f.patient(Ref::Person(PersonId(12)));
+        f = f.patient(Who::Person(PersonId(12)));
     }
     if v.takes(FRole::Thing) {
         f = f.thing(FThing::Coins(5));
     }
     if v.takes(FRole::Place) {
-        f = f.at(Where::At(PlaceId(4)));
+        f = f.at(Site::At(PlaceId(4)));
     }
     if v.takes(FRole::Time) {
-        f = f.on(When::Day(61));
+        f = f.on(Moment::Day(61));
     }
     f
 }
 
-const REFS: [Ref; 12] = [
-    Ref::Unknown,
-    Ref::Unspecified,
-    Ref::Someone,
-    Ref::SomeBeast,
-    Ref::Kind(0),
-    Ref::Kind(15),
-    Ref::Kind(200),
-    Ref::Person(PersonId(0)),
-    Ref::Person(PersonId(u32::MAX / 8)),
-    Ref::Beast(0),
-    Ref::Beast(3),
-    Ref::Town,
+const REFS: [Who; 12] = [
+    Who::Unknown,
+    Who::Unspecified,
+    Who::Someone,
+    Who::SomeBeast,
+    Who::Kind(0),
+    Who::Kind(15),
+    Who::Kind(200),
+    Who::Person(PersonId(0)),
+    Who::Person(PersonId(u32::MAX / 8)),
+    Who::Beast(0),
+    Who::Beast(3),
+    Who::Town,
 ];
-const PLACES: [Where; 7] =
-    [Where::Unknown, Where::Wild(7), Where::Outside, Where::InTown, Where::Near(PlaceId(5)), Where::At(PlaceId(4)), Where::At(PlaceId(0))];
-const TIMES: [When; 7] = [When::Unknown, When::LongAgo, When::Lately, When::About(40), When::About(61), When::Day(61), When::Day(0)];
+const PLACES: [Site; 7] =
+    [Site::Unknown, Site::Wild(7), Site::Outside, Site::InTown, Site::Near(PlaceId(5)), Site::At(PlaceId(4)), Site::At(PlaceId(0))];
+const TIMES: [Moment; 7] = [Moment::Unknown, Moment::LongAgo, Moment::Lately, Moment::About(40), Moment::About(61), Moment::Day(61), Moment::Day(0)];
 const THINGS: [FThing; 7] =
     [FThing::None, FThing::Item(1), FThing::Item(30), FThing::Coins(5), FThing::Fields, FThing::Help, FThing::Feeling(3)];
 
-fn modes() -> [Mode; 6] {
-    [Mode::Fact, Mode::Not, Mode::Maybe, Mode::Wants(Ref::Person(PersonId(3))), Mode::Asks(FRole::Agent), Mode::AsksIf]
+fn modes() -> [Stance; 6] {
+    [Stance::Fact, Stance::Not, Stance::Maybe, Stance::Wants(Who::Person(PersonId(3))), Stance::Asks(FRole::Agent), Stance::AsksIf]
 }
 
 /// For each verb: every rung of every role, one role at a time over a full frame and over an
@@ -105,7 +105,7 @@ fn frames(v: Verb) -> Vec<Claim> {
             more.push(f.mode(m));
         }
         for role in [FRole::Agent, FRole::Patient, FRole::Thing, FRole::Place, FRole::Time] {
-            more.push(f.mode(Mode::Asks(role)));
+            more.push(f.mode(Stance::Asks(role)));
         }
     }
     out.extend(more);
@@ -117,7 +117,7 @@ fn frames(v: Verb) -> Vec<Claim> {
 
 
 fn all_frames() -> Vec<Claim> {
-    let mut v: Vec<Claim> = Verb::ALL.into_iter().flat_map(frames).collect();
+    let mut v: Vec<Claim> = "ALL".into_iter().flat_map(frames).collect();
     v.sort();
     v.dedup();
     v
@@ -206,15 +206,15 @@ fn the_message_reads_back_as_the_face() {
         let c = f.clone();
         if c.exact() {
             let back = to_frame(c.message()).expect("an exact claim converts");
-            assert_eq!(&back, c.view(), "{f:?}");
-            assert_eq!(plain(&Claim::from_frame(&back), 10, &N), plain(&c, 10, &N), "{f:?}");
+            assert_eq!(&back, c.gist(), "{f:?}");
+            assert_eq!(plain(&Claim::from_gist(&back), 10, &N), plain(&c, 10, &N), "{f:?}");
         } else {
             inexact += 1;
             // 13.3 says the text is the same here; it is not for every asked role (a filled role
             // may set the tense or a pronoun), so the differing ones are counted and bound.
             match to_frame(c.message()) {
-                Ok(back) if plain(&Claim::from_frame(&back), 10, &N) != plain(&c, 10, &N) => {
-                    assert!(matches!(c.view().mode, Mode::Asks(_)), "{f:?}");
+                Ok(back) if plain(&Claim::from_gist(&back), 10, &N) != plain(&c, 10, &N) => {
+                    assert!(matches!(c.gist().mode, Stance::Asks(_)), "{f:?}");
                     differ += 1;
                 }
                 Ok(_) => {}

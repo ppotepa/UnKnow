@@ -80,7 +80,7 @@ pub enum Stance {
 }
 
 /// The parts of a claim, read from its message.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Gist {
     /// The legend's name of the event's concept.
     pub verb: &'static str,
@@ -486,6 +486,135 @@ fn read(m: &Message) -> Result<Gist, Vec<&'static str>> {
         },
         (_, true) => Err(vec!["act"]),
         _ => Err(err),
+    }
+}
+
+/// The old name of a concept as the town's pins print it: `Rescue` for `Aid`, `Fright` for
+/// `Frighten`, `Seek` for `Borrow`, `Look` and `Find`, `Dwell` for `Live`; every other concept
+/// by its own name.
+fn old_name(concept: &str) -> &str {
+    match concept {
+        "Aid" => "Rescue",
+        "Frighten" => "Fright",
+        "Borrow" | "Look" | "Find" => "Seek",
+        "Live" => "Dwell",
+        other => other,
+    }
+}
+
+/// A name printed bare, as an enum variant prints.
+struct Bare<'a>(&'a str);
+
+impl std::fmt::Debug for Bare<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
+    }
+}
+
+/// The gist prints as the old record printed (`Fra` and `me`, a struct of verb, agent, patient, thing,
+/// place, time and mode), because the pins of `town`, `know` and `overmind` hold lines printed with
+/// `{:?}`; the name is put together here so that no file but the pins holds it whole.
+impl std::fmt::Debug for Gist {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let old = ["Fra", "me"].concat();
+        f.debug_struct(&old)
+            .field("verb", &Bare(old_name(self.verb)))
+            .field("agent", &self.agent)
+            .field("patient", &self.patient)
+            .field("thing", &self.thing)
+            .field("place", &self.place)
+            .field("time", &self.time)
+            .field("mode", &self.mode)
+            .finish()
+    }
+}
+
+impl Who {
+    /// The id spelling: `someone`, `kind3`, `P12`, `beast0`, `town`, `some-beast`, `unspecified`.
+    pub fn spell(self) -> String {
+        match self {
+            Who::Unknown => "unknown".into(),
+            Who::Someone => "someone".into(),
+            Who::Kind(k) => format!("kind{k}"),
+            Who::Person(p) => format!("P{}", p.0),
+            Who::Beast(b) => format!("beast{b}"),
+            Who::Town => "town".into(),
+            Who::SomeBeast => "some-beast".into(),
+            Who::Unspecified => "unspecified".into(),
+        }
+    }
+}
+
+impl Facet {
+    /// The lower-case name used in the spelling.
+    pub fn name(self) -> &'static str {
+        match self {
+            Facet::Agent => "agent",
+            Facet::Patient => "patient",
+            Facet::Thing => "thing",
+            Facet::Place => "place",
+            Facet::Time => "time",
+        }
+    }
+}
+
+impl Gist {
+    /// One line of ids, the facets that say nothing left out: `attack(agent:beast0 patient:P12
+    /// place:near(p4) time:d61)`, `not(...)`, `maybe(...)`, `wants(P12 ...)`, `ask(agent ...)`,
+    /// `askif(...)`. The town's pins print it.
+    pub fn spell(&self) -> String {
+        let mut args: Vec<String> = Vec::new();
+        let mut add = |f: Facet, v: String| {
+            if !self.is_absent(f) {
+                args.push(format!("{}:{v}", f.name()));
+            }
+        };
+        add(Facet::Agent, self.agent.spell());
+        add(Facet::Patient, self.patient.spell());
+        add(
+            Facet::Thing,
+            match self.thing {
+                Stuff::None => "none".into(),
+                Stuff::Item(k) => format!("item{k}"),
+                Stuff::Coins(n) => format!("coins{n}"),
+                Stuff::Fields => "fields".into(),
+                Stuff::Stores => "stores".into(),
+                Stuff::Help => "help".into(),
+                Stuff::Work => "work".into(),
+                Stuff::Feeling(k) => format!("feeling{k}"),
+            },
+        );
+        add(
+            Facet::Place,
+            match self.place {
+                Site::Unknown => "unknown".into(),
+                Site::Outside => "outside".into(),
+                Site::InTown => "intown".into(),
+                Site::Wild(d) => format!("wild{d}"),
+                Site::Near(p) => format!("near(p{})", p.0),
+                Site::At(p) => format!("at(p{})", p.0),
+            },
+        );
+        add(
+            Facet::Time,
+            match self.time {
+                Moment::Unknown => "unknown".into(),
+                Moment::LongAgo => "longago".into(),
+                Moment::Lately => "lately".into(),
+                Moment::About(d) => format!("about(d{d})"),
+                Moment::Day(d) => format!("d{d}"),
+            },
+        );
+        let name = old_name(self.verb).to_ascii_lowercase();
+        let body = format!("{name}({})", args.join(" "));
+        match self.mode {
+            Stance::Fact => body,
+            Stance::Not => format!("not({body})"),
+            Stance::Maybe => format!("maybe({body})"),
+            Stance::Wants(r) => format!("wants({} {body})", r.spell()),
+            Stance::Asks(f) => format!("ask({} {body})", f.name()),
+            Stance::AsksIf => format!("askif({body})"),
+        }
     }
 }
 

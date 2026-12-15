@@ -52,7 +52,7 @@ impl Memory {
         let whole = self.sources.iter().skip(1).fold(self.sources[0].held.claim.clone(), |f, b| {
             f.merge(&b.held.claim).expect("sources of a memory agree")
         });
-        let roles = Role::ALL.map(|role| {
+        let roles = Facet::ALL.map(|role| {
             let (source, b) = self.support(&whole, role);
             (role, source, b, b.role_confidence(role))
         });
@@ -62,7 +62,7 @@ impl Memory {
         (Held { claim: whole, confidence, ..base.held.clone() }, source)
     }
 
-    pub(crate) fn support(&self, claim: &Claim, role: Role) -> (usize, &Source) {
+    pub(crate) fn support(&self, claim: &Claim, role: Facet) -> (usize, &Source) {
         self.sources.iter().enumerate()
             .filter(|(_, b)| claim.role_same(&b.held.claim, role))
             .max_by_key(|(_, b)| (b.evidence, b.role_confidence(role))).expect("the role comes from a source")
@@ -73,7 +73,7 @@ impl Memory {
     fn dispute(&self, other: &Claim) -> (usize, Held) {
         let claim = &self.view.claim;
         if claim.same_kind_as(other) {
-            let roles = Role::ALL.into_iter().filter(|&r| contradicts_claims(claim, &claim.with_role_of(other, r)));
+            let roles = Facet::ALL.into_iter().filter(|&r| contradicts_claims(claim, &claim.with_role_of(other, r)));
             if let Some((i, b, confidence)) = roles.map(|r| {
                 let (i, b) = self.support(&self.view.claim, r);
                 (i, b, b.role_confidence(r))
@@ -85,7 +85,7 @@ impl Memory {
     }
 }
 
-pub(crate) fn one_role(f: &Claim, role: Role) -> Claim {
+pub(crate) fn one_role(f: &Claim, role: Facet) -> Claim {
     f.only_role(role)
 }
 
@@ -114,7 +114,7 @@ pub(crate) fn uncontested(old: &Claim, correction: &Claim) -> Option<Claim> {
     if !before.same_kind_as(correction) {
         return None;
     }
-    for role in Role::ALL {
+    for role in Facet::ALL {
         if contradicts_claims(before, &before.with_role_of(correction, role)) {
             old = old.without_role(role);
         }
@@ -276,8 +276,8 @@ mod claim_tests {
     use super::*;
     use crate::claim::build::{deed, feels};
     use kernel::{draw_below, stream, PlaceId};
-    use world::{Deed, Feeling, Pos, Thing, Verb};
-    use world::Ref;
+    use world::{Deed, Feeling, Pos, Stuff};
+    use world::Who;
 
     const PEOPLE: u32 = 6;
 
@@ -312,10 +312,10 @@ mod claim_tests {
                 let victim = (actor + 1 + s(2, PEOPLE - 1)) % PEOPLE;
                 let place = PlaceId(1 + s(3, 3));
                 let fresh = match s(4, 4) {
-                    0 => deed(Verb::Attack, p(actor), Ref::Person(p(victim)), Thing::None, place, day),
-                    1 => deed(Verb::Steal, p(actor), Ref::Person(p(victim)), Thing::Coins(1 + s(5, 9) as u16), place, day),
+                    0 => deed("Attack", p(actor), Who::Person(p(victim)), Stuff::None, place, day),
+                    1 => deed("Steal", p(actor), Who::Person(p(victim)), Stuff::Coins(1 + s(5, 9) as u16), place, day),
                     2 => feels(p(actor), Feeling::from_code(s(5, 4) as u8), p(victim)),
-                    _ => deed(Verb::Attack, p(victim), Ref::Person(p(actor)), Thing::None, place, day),
+                    _ => deed("Attack", p(victim), Who::Person(p(actor)), Stuff::None, place, day),
                 };
                 let who = p(s(6, PEOPLE));
                 let other = p((who.0 + 1 + s(7, PEOPLE - 1)) % PEOPLE);

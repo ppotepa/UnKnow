@@ -6,20 +6,20 @@ use kernel::{Hash64, PersonId, PlaceId};
 use know::claim::Claim;
 use lingua::mcl::frame_conv::event_message;
 use talk::{Act, Move, Outcome, Talk, Tone};
-use world::{Ref, Role, Thing, Verb};
+use world::{Who, Facet, Stuff, Verb};
 
 fn topics() -> Vec<Option<Claim>> {
     let mut out = vec![None];
-    for v in Verb::ALL {
+    for v in "ALL" {
         let full = |agent, patient, thing, place: Option<PlaceId>, day| Claim::of(&event_message(v, agent, patient, thing, place, day, None));
-        let a = if v.takes(Role::Agent) { Ref::Beast(0) } else { Ref::Unknown };
-        let p = if v.takes(Role::Patient) { Ref::Person(PersonId(12)) } else { Ref::Unknown };
-        let t = if v.takes(Role::Thing) { Thing::Coins(5) } else { Thing::None };
-        let place = v.takes(Role::Place).then_some(PlaceId(4));
-        let day = v.takes(Role::Time).then_some(61);
+        let a = if v.takes(Facet::Agent) { Who::Beast(0) } else { Who::Unknown };
+        let p = if v.takes(Facet::Patient) { Who::Person(PersonId(12)) } else { Who::Unknown };
+        let t = if v.takes(Facet::Thing) { Stuff::Coins(5) } else { Stuff::None };
+        let place = v.takes(Facet::Place).then_some(PlaceId(4));
+        let day = v.takes(Facet::Time).then_some(61);
         let f = full(a, p, t, place, day);
-        let bare = full(Ref::Unknown, Ref::Unknown, Thing::None, None, None);
-        for g in [f.clone(), bare, f.not(), f.maybe(), f.asks_if(), f.asks(Role::Agent), f.asks(Role::Patient)] {
+        let bare = full(Who::Unknown, Who::Unknown, Stuff::None, None, None);
+        for g in [f.clone(), bare, f.not(), f.maybe(), f.asks_if(), f.asks(Facet::Agent), f.asks(Facet::Patient)] {
             if g.valid() {
                 out.push(Some(g));
             }

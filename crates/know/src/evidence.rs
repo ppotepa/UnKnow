@@ -5,14 +5,14 @@ use crate::claim::Claim;
 use kernel::{AccountId, Hash64, PersonId, SourceId, Unit};
 use std::{collections::BTreeMap, ops::Deref};
 use crate::held::Held;
-use world::Role;
+use world::Facet;
 
 const MAX_ORIGINS: usize = 4;
-const ALL_ROLES: u8 = (1 << Role::ALL.len()) - 1;
+const ALL_ROLES: u8 = (1 << Facet::ALL.len()) - 1;
 
-pub(super) fn role_bit(role: Role) -> u8 { 1 << role as u8 }
+pub(super) fn role_bit(role: Facet) -> u8 { 1 << role as u8 }
 
-pub(super) fn role_is_stated(claim: &Claim, role: Role) -> bool {
+pub(super) fn role_is_stated(claim: &Claim, role: Facet) -> bool {
     claim.role_stated(role)
 }
 
@@ -54,7 +54,7 @@ impl Origins {
 
     fn add(&mut self, origin: Origin, roles: u8) {
         let mut added = 0;
-        for role in Role::ALL {
+        for role in Facet::ALL {
             let bit = role_bit(role);
             if roles & bit == 0 { continue; }
             let sources = self.roots.iter().filter(|(_, seen)| seen & bit != 0);
@@ -70,7 +70,7 @@ impl Origins {
         }
     }
 
-    pub(super) fn join_role(&mut self, other: &Self, role: Role) {
+    pub(super) fn join_role(&mut self, other: &Self, role: Facet) {
         let bit = role_bit(role);
         self.overflow |= other.overflow & bit;
         for &(origin, roles) in &other.roots {
@@ -85,7 +85,7 @@ impl Origins {
         }
     }
 
-    pub(super) fn adds_independent(&self, known: &Self, role: Role) -> bool {
+    pub(super) fn adds_independent(&self, known: &Self, role: Facet) -> bool {
         let bit = role_bit(role);
         if (self.overflow | known.overflow) & bit != 0 { return false; }
         let carried = |&(_, mask): &&(Origin, u8)| mask & bit != 0;
@@ -102,7 +102,7 @@ impl Origins {
     /// as what is known, but one side's root is unknown, so independence is
     /// neither shown nor refuted. Only the incoming side's unknown root can
     /// earn it, and only while the known side holds no unknown root yet.
-    pub(super) fn adds_possible(&self, known: &Self, role: Role) -> bool {
+    pub(super) fn adds_possible(&self, known: &Self, role: Facet) -> bool {
         let bit = role_bit(role);
         if (self.overflow | known.overflow) & bit != 0 { return false; }
         let carried = |&(_, mask): &&(Origin, u8)| mask & bit != 0;
@@ -129,7 +129,7 @@ pub(super) struct Source {
     pub(super) held: Held,
     pub(super) origins: Origins,
     pub(super) credited: Origins,
-    confidence: [Unit; Role::ALL.len()],
+    confidence: [Unit; Facet::ALL.len()],
 }
 
 impl Deref for Source {
@@ -139,11 +139,11 @@ impl Deref for Source {
 
 impl Source {
     pub(super) fn new(held: Held, origins: Origins) -> Self {
-        let confidence = [held.confidence; Role::ALL.len()];
+        let confidence = [held.confidence; Facet::ALL.len()];
         Self { held, origins, credited: Origins::default(), confidence }
     }
 
-    pub(super) fn role_confidence(&self, role: Role) -> Unit { self.confidence[role as usize] }
+    pub(super) fn role_confidence(&self, role: Facet) -> Unit { self.confidence[role as usize] }
 
     pub(super) fn set_confidence(&mut self, confidence: Unit) {
         self.held.confidence = confidence;
@@ -168,7 +168,7 @@ impl Source {
         self.recompute_confidence();
     }
 
-    pub(super) fn corroborate(&mut self, role: Role, origins: &Origins, boost: Unit, cap: Unit) {
+    pub(super) fn corroborate(&mut self, role: Facet, origins: &Origins, boost: Unit, cap: Unit) {
         self.credited.join_role(origins, role);
         let confidence = &mut self.confidence[role as usize];
         *confidence = (*confidence).max(confidence.saturating_add(boost).min(cap));
@@ -176,7 +176,7 @@ impl Source {
     }
 
     pub(super) fn recompute_confidence(&mut self) {
-        if let Some(value) = Role::ALL.into_iter().filter(|&r| role_is_stated(&self.held.claim, r)).map(|r| self.role_confidence(r)).min() {
+        if let Some(value) = Facet::ALL.into_iter().filter(|&r| role_is_stated(&self.held.claim, r)).map(|r| self.role_confidence(r)).min() {
             self.held.confidence = value;
         }
     }

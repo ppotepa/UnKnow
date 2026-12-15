@@ -178,7 +178,7 @@ pub struct Chronicle {
     /// Absolute index of the first retained line.
     offset: usize,
     lines: Vec<String>,
-    /// Where each person got each frame, sorted by person and claim.
+    /// Site each person got each frame, sorted by person and claim.
     sources: Vec<((PersonId, Claim), EventId)>,
 }
 

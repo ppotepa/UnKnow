@@ -30,7 +30,7 @@
 use super::{Minds, Origin, Origins};
 use kernel::{GameTime, Hash64, PersonId, Unit};
 use std::collections::BTreeMap;
-use world::{Evidence, Role};
+use world::{Evidence, Facet};
 
 /// Rival accounts kept per state.
 pub const MAX_ACCOUNTS: usize = 4;
@@ -45,7 +45,7 @@ const CAP: u8 = 95;
 /// Mutable states: permille of support lost per whole day since `held_at`, and the floor.
 pub const DECAY_PERMILLE: u64 = 30;
 pub const DECAY_FLOOR: u64 = 250;
-const ROLE: Role = Role::Thing;
+const ROLE: Facet = Facet::Thing;
 
 /// What a state is about: a kind chosen by the caller (stock, whereabouts,
 /// mood) and a subject (a person, a building).
