@@ -1,0 +1,2380 @@
+seed 1: 3632 lines, state hash df9a3e11d65a1e89
+digest of all lines 8326ca56c166427f
+kinds, in Kind::ALL order:
+  RUN 1
+  END 0
+  KEY 0
+  SNAP 217
+  WORLD 519
+  GO 1714
+  MOVE 128
+  HEARD 0
+  SIT 0
+  OP 178
+  DEED 0
+  SEEN 0
+  LEARNT 331
+  REFUTED 0
+  BOARD 55
+  READ 100
+  FADED 180
+  INTEND 209
+  AUDIT 0
+the first line of each kind:
+  #0 d60 06:00 - RUN seed:1 size:96 people:30 days:6 headless build:e1de0e285041d94d
+  END none
+  KEY none
+  #1 d60 06:00 - SNAP mood:20/39/20 strain:0/19/0 stores:137 trouble:-
+  #141 d60 06:50 - WORLD talk kan alta
+  #113 d60 06:01 p7 GO fas out:p7
+  #117 d60 06:11 p14 MOVE fas jod tell plain attack(agent:wina patient:wiric place:near(p3) time:d21) heard:new because:#53,#52
+  HEARD none
+  SIT none
+  #68 d60 06:00 p10 OP AVOID lemon p3 until:d62 because:#67
+  DEED none
+  SEEN none
+  #52 d60 06:00 p7 LEARNT fas attack(agent:wina patient:wiric place:at(p3) time:d21) from:board entry:e7 because:#51,#38
+  REFUTED none
+  #32 d60 06:00 - BOARD e1 news about:steal(agent:bedre patient:kas thing:5-coins place:at(p2) time:d25) says:Talk in the town has it: long ago, Bedre Harlley stole five coins from Kas Yarr at The Ember Plow. because:#1
+  #51 d60 06:00 p7 READ fas entries:19 because:#32
+  #2375 d64 06:00 - FADED kana - was:attack(agent:mad patient:yora place:near(p15) time:d53) because:#291,#2344
+  #53 d60 06:00 p7 INTEND fas tell jod attack(agent:wina patient:wiric place:at(p3) time:d21) score:25 drive:belonging because:#52
+  AUDIT none
+day 60, 742 lines, whole:
+  #0 d60 06:00 - RUN seed:1 size:96 people:30 days:6 headless build:e1de0e285041d94d
+  #1 d60 06:00 - SNAP mood:20/39/20 strain:0/19/0 stores:137 trouble:-
+  #2 d60 06:00 - SNAP bedre in:p7 tension:20/30/22 health:100 beliefs:6
+  #3 d60 06:00 - SNAP fas in:p7 tension:18/25/19 health:100 beliefs:3
+  #4 d60 06:00 - SNAP yora in:p7 tension:18/27/21 health:100 beliefs:6
+  #5 d60 06:00 - SNAP bedre2 in:p8 tension:18/26/19 health:100 beliefs:6
+  #6 d60 06:00 - SNAP kana in:p8 tension:18/27/19 health:100 beliefs:3
+  #7 d60 06:00 - SNAP wiric in:p8 tension:22/28/19 health:100 beliefs:4
+  #8 d60 06:00 - SNAP kan in:p9 tension:20/28/21 health:100 beliefs:3
+  #9 d60 06:00 - SNAP alta in:p9 tension:22/29/19 health:100 beliefs:6
+  #10 d60 06:00 - SNAP jola in:p10 tension:23/32/20 health:100 beliefs:6
+  #11 d60 06:00 - SNAP lemon in:p10 tension:15/31/17 health:100 beliefs:9
+  #12 d60 06:00 - SNAP malin in:p10 tension:23/28/24 health:100 beliefs:6
+  #13 d60 06:00 - SNAP wila in:p11 tension:25/29/23 health:100 beliefs:5
+  #14 d60 06:00 - SNAP vad in:p12 tension:24/30/23 health:100 beliefs:10
+  #15 d60 06:00 - SNAP win in:p13 tension:18/27/18 health:100 beliefs:5
+  #16 d60 06:00 - SNAP fana in:p13 tension:16/28/19 health:100 beliefs:6
+  #17 d60 06:00 - SNAP elna in:p14 tension:16/26/19 health:100 beliefs:8
+  #18 d60 06:00 - SNAP jod in:p14 tension:17/28/18 health:100 beliefs:8
+  #19 d60 06:00 - SNAP heta in:p15 tension:22/32/19 health:100 beliefs:4
+  #20 d60 06:00 - SNAP mad in:p15 tension:20/26/18 health:100 beliefs:3
+  #21 d60 06:00 - SNAP cadre in:p16 tension:19/29/21 health:100 beliefs:3
+  #22 d60 06:00 - SNAP kas in:p16 tension:15/30/23 health:100 beliefs:6
+  #23 d60 06:00 - SNAP yodre in:p17 tension:21/32/20 health:100 beliefs:3
+  #24 d60 06:00 - SNAP fad in:p18 tension:17/30/20 health:100 beliefs:0
+  #25 d60 06:00 - SNAP wis in:p18 tension:19/30/17 health:100 beliefs:3
+  #26 d60 06:00 - SNAP hed in:p19 tension:20/29/20 health:100 beliefs:2
+  #27 d60 06:00 - SNAP lela in:p20 tension:20/27/18 health:100 beliefs:5
+  #28 d60 06:00 - SNAP orna in:p20 tension:20/32/20 health:100 beliefs:1
+  #29 d60 06:00 - SNAP wina in:p21 tension:17/27/19 health:100 beliefs:6
+  #30 d60 06:00 - SNAP sara in:p22 tension:22/31/23 health:100 beliefs:4
+  #31 d60 06:00 - SNAP gad in:p22 tension:23/33/25 health:100 beliefs:6
+  #32 d60 06:00 - BOARD e1 news about:steal(agent:bedre patient:kas thing:5-coins place:at(p2) time:d25) says:Talk in the town has it: long ago, Bedre Harlley stole five coins from Kas Yarr at The Ember Plow. because:#1
+  #33 d60 06:00 - BOARD e2 news about:attack(agent:mad patient:yora place:at(p15) time:d53) says:Talk in the town has it: Mad Venn attacked Yora Harlley at Venn house a week ago. because:#1
+  #34 d60 06:00 - BOARD e3 news about:- says:The common stores hold food for about 13 days. because:#1
+  #35 d60 06:00 - BOARD e4 news about:- says:Sarner Goods is open from 7:00 to 16:00. because:#1
+  #36 d60 06:00 - BOARD e5 news about:- says:Market Square is open from 7:00 to 19:00. because:#1
+  #37 d60 06:00 - BOARD e6 news about:- says:30 people live in the town. because:#1
+  #38 d60 06:00 - BOARD e7 news about:attack(agent:wina patient:wiric place:at(p3) time:d21) says:Talk in the town has it: long ago, Wina Drayley attacked Wiric Brantham at Sarner Goods. because:#1
+  #39 d60 06:00 - BOARD e8 news about:breakpromise(agent:yora patient:kana place:at(p24) time:d45) says:Talk in the town has it: Yora Harlley broke a promise to Kana Brantham at Woldley Farm some weeks ago. because:#1
+  #40 d60 06:00 p7 BOARD e9 goods about:need(agent:bedre thing:hide place:at(p2)) by:bedre says:Wanted at The Ember Plow: hides. Ask Bedre Harlley. because:#1
+  #41 d60 06:00 p9 BOARD e10 goods about:need(agent:alta thing:hide place:at(p5)) by:alta says:Wanted at Jorl Forge: hides. Ask Alta Garr. because:#1
+  #42 d60 06:00 p10 BOARD e11 goods about:offer(agent:jola thing:stores place:at(p0)) by:jola says:At Market Square: calming draughts, loaves of bread, cuts of meat and hides. Ask Jola Marler. because:#1
+  #43 d60 06:00 p7 BOARD e12 goods about:offer(agent:bedre thing:stores place:at(p2)) by:bedre says:At The Ember Plow: calming draughts, loaves of bread and cuts of meat. Ask Bedre Harlley. because:#1
+  #44 d60 06:00 p8 BOARD e13 goods about:offer(agent:kana thing:stores place:at(p3)) by:kana says:At Sarner Goods: leather jerkins, padded coats, calming draughts, tonics, loaves of bread and hides. Ask Kana Brantham. because:#1
+  #45 d60 06:00 p9 BOARD e14 goods about:offer(agent:alta thing:stores place:at(p5)) by:alta says:At Jorl Forge: knives and spears. Ask Alta Garr. because:#1
+  #46 d60 06:00 p8 BOARD e15 goods about:offer(agent:bedre2 thing:stores place:at(p6)) by:bedre2 says:At Venn Joinery: spears and bows. Ask Bedre Brantham. because:#1
+  #47 d60 06:00 p13 BOARD e16 goods about:offer(agent:win thing:stores place:at(p23)) by:win says:At Paskham Farm: loaves of bread, cuts of meat and hides. Ask Win Haskley. because:#1
+  #48 d60 06:00 p7 BOARD e17 goods about:offer(agent:yora thing:stores place:at(p24)) by:yora says:At Woldley Farm: loaves of bread, cuts of meat and hides. Ask Yora Harlley. because:#1
+  #49 d60 06:00 p15 BOARD e18 goods about:offer(agent:heta thing:stores place:at(p25)) by:heta says:At Drayer Farm: loaves of bread, cuts of meat and hides. Ask Heta Venn. because:#1
+  #50 d60 06:00 p8 BOARD e19 goods about:offer(agent:wiric thing:stores place:at(p26)) by:wiric says:At Drayley Farm: loaves of bread, cuts of meat and hides. Ask Wiric Brantham. because:#1
+  #51 d60 06:00 p7 READ fas entries:19 because:#32
+  #52 d60 06:00 p7 LEARNT fas attack(agent:wina patient:wiric place:at(p3) time:d21) from:board entry:e7 because:#51,#38
+  #53 d60 06:00 p7 INTEND fas tell jod attack(agent:wina patient:wiric place:at(p3) time:d21) score:25 drive:belonging because:#52
+  #54 d60 06:00 p7 READ yora entries:19 because:#32
+  #55 d60 06:00 p7 LEARNT yora attack(agent:wina patient:wiric place:at(p3) time:d21) from:board entry:e7 because:#54,#38
+  #56 d60 06:00 p7 INTEND yora nothing score:36 drive:curiosity because:#55
+  #57 d60 06:00 p8 READ kana entries:19 because:#32
+  #58 d60 06:00 p8 LEARNT kana steal(agent:bedre patient:kas thing:5-coins place:at(p2) time:d25) from:board entry:e1 because:#57,#32
+  #59 d60 06:00 p8 LEARNT kana attack(agent:wina patient:wiric place:at(p3) time:d21) from:board entry:e7 because:#57,#38
+  #60 d60 06:00 p8 INTEND kana warn kin attack(agent:wina patient:wiric place:at(p3) time:d21) score:58 drive:safety because:#59
+  #61 d60 06:00 p8 INTEND kana tell jod attack(agent:wina patient:wiric place:at(p3) time:d21) score:45 drive:belonging because:#59
+  #62 d60 06:00 p10 READ jola entries:19 because:#32
+  #63 d60 06:00 p10 READ lemon entries:19 because:#32
+  #64 d60 06:00 p10 LEARNT lemon steal(agent:bedre patient:kas thing:5-coins place:at(p2) time:d25) from:board entry:e1 because:#63,#32
+  #65 d60 06:00 p10 INTEND lemon tell jod steal(agent:bedre patient:kas thing:5-coins place:at(p2) time:d25) score:40 drive:belonging because:#64
+  #66 d60 06:00 p10 LEARNT lemon attack(agent:wina patient:wiric place:at(p3) time:d21) from:board entry:e7 because:#63,#38
+  #67 d60 06:00 p10 INTEND lemon avoid p3 until:d62 score:52 drive:safety because:#66
+  #68 d60 06:00 p10 OP AVOID lemon p3 until:d62 because:#67
+  #69 d60 06:00 p10 INTEND lemon warn kin attack(agent:wina patient:wiric place:at(p3) time:d21) score:47 drive:safety because:#66
+  #70 d60 06:00 p10 READ malin entries:19 because:#32
+  #71 d60 06:00 p10 LEARNT malin attack(agent:mad patient:yora place:at(p15) time:d53) from:board entry:e2 because:#70,#33
+  #72 d60 06:00 p10 INTEND malin avoid p15 until:d62 score:53 drive:safety because:#71
+  #73 d60 06:00 p10 OP AVOID malin p15 until:d62 because:#72
+  #74 d60 06:00 p10 LEARNT malin attack(agent:wina patient:wiric place:at(p3) time:d21) from:board entry:e7 because:#70,#38
+  #75 d60 06:00 p10 INTEND malin avoid p3 until:d62 score:34 drive:safety because:#74
+  #76 d60 06:00 p10 OP AVOID malin p3 until:d62 because:#75
+  #77 d60 06:00 p13 READ win entries:19 because:#32
+  #78 d60 06:00 p13 LEARNT win steal(agent:bedre patient:kas thing:5-coins place:at(p2) time:d25) from:board entry:e1 because:#77,#32
+  #79 d60 06:00 p13 LEARNT win attack(agent:wina patient:wiric place:at(p3) time:d21) from:board entry:e7 because:#77,#38
+  #80 d60 06:00 p13 INTEND win warn kin attack(agent:wina patient:wiric place:at(p3) time:d21) score:34 drive:safety because:#79
+  #81 d60 06:00 p13 READ fana entries:19 because:#32
+  #82 d60 06:00 p13 LEARNT fana steal(agent:bedre patient:kas thing:5-coins place:at(p2) time:d25) from:board entry:e1 because:#81,#32
+  #83 d60 06:00 p13 LEARNT fana attack(agent:wina patient:wiric place:at(p3) time:d21) from:board entry:e7 because:#81,#38
+  #84 d60 06:00 p13 INTEND fana avoid p3 until:d62 score:45 drive:safety because:#83
+  #85 d60 06:00 p13 OP AVOID fana p3 until:d62 because:#84
+  #86 d60 06:00 p13 LEARNT fana breakpromise(agent:yora patient:kana place:at(p24) time:d45) from:board entry:e8 because:#81,#39
+  #87 d60 06:00 p15 READ heta entries:19 because:#32
+  #88 d60 06:00 p15 LEARNT heta steal(agent:bedre patient:kas thing:5-coins place:at(p2) time:d25) from:board entry:e1 because:#87,#32
+  #89 d60 06:00 p15 LEARNT heta attack(agent:mad patient:yora place:at(p15) time:d53) from:board entry:e2 because:#87,#33
+  #90 d60 06:00 p15 INTEND heta warn kin attack(agent:mad patient:yora place:at(p15) time:d53) score:48 drive:safety because:#89
+  #91 d60 06:00 p15 LEARNT heta breakpromise(agent:yora patient:kana place:at(p24) time:d45) from:board entry:e8 because:#87,#39
+  #92 d60 06:00 p16 READ cadre entries:19 because:#32
+  #93 d60 06:00 p16 LEARNT cadre attack(agent:mad patient:yora place:at(p15) time:d53) from:board entry:e2 because:#92,#33
+  #94 d60 06:00 p16 INTEND cadre avoid p15 until:d62 score:32 drive:safety because:#93
+  #95 d60 06:00 p16 OP AVOID cadre p15 until:d62 because:#94
+  #96 d60 06:00 p16 LEARNT cadre attack(agent:wina patient:wiric place:at(p3) time:d21) from:board entry:e7 because:#92,#38
+  #97 d60 06:00 p16 INTEND cadre avoid p3 until:d62 score:30 drive:safety because:#96
+  #98 d60 06:00 p16 OP AVOID cadre p3 until:d62 because:#97
+  #99 d60 06:00 p16 LEARNT cadre breakpromise(agent:yora patient:kana place:at(p24) time:d45) from:board entry:e8 because:#92,#39
+  #100 d60 06:00 p16 READ kas entries:19 because:#32
+  #101 d60 06:00 p19 READ hed entries:19 because:#32
+  #102 d60 06:00 p19 LEARNT hed steal(agent:bedre patient:kas thing:5-coins place:at(p2) time:d25) from:board entry:e1 because:#101,#32
+  #103 d60 06:00 p19 LEARNT hed attack(agent:mad patient:yora place:at(p15) time:d53) from:board entry:e2 because:#101,#33
+  #104 d60 06:00 p19 INTEND hed avoid p15 until:d62 score:20 drive:safety because:#103
+  #105 d60 06:00 p19 OP AVOID hed p15 until:d62 because:#104
+  #106 d60 06:00 p19 LEARNT hed attack(agent:wina patient:wiric place:at(p3) time:d21) from:board entry:e7 because:#101,#38
+  #107 d60 06:00 p19 INTEND hed nothing score:25 drive:curiosity because:#106
+  #108 d60 06:00 p19 LEARNT hed breakpromise(agent:yora patient:kana place:at(p24) time:d45) from:board entry:e8 because:#101,#39
+  #109 d60 06:00 p20 READ lela entries:19 because:#32
+  #110 d60 06:00 p20 LEARNT lela attack(agent:mad patient:yora place:at(p15) time:d53) from:board entry:e2 because:#109,#33
+  #111 d60 06:00 p20 INTEND lela nothing score:26 drive:curiosity because:#110
+  #112 d60 06:01 p7 OP SEEK fas jod because:#53
+  #113 d60 06:01 p7 GO fas out:p7
+  #114 d60 06:06 p10 OP SEEK lemon jod because:#65
+  #115 d60 06:06 p10 GO lemon out:p10
+  #116 d60 06:08 p14 GO fas in:p14
+  #117 d60 06:11 p14 MOVE fas jod tell plain attack(agent:wina patient:wiric place:near(p3) time:d21) heard:new because:#53,#52
+  #118 d60 06:11 p14 LEARNT jod attack(agent:wina patient:wiric place:near(p3) time:d21) from:fas because:#117
+  #119 d60 06:11 - OP RUMOUR attack(agent:wina patient:wiric place:near(p3) time:d21) +3 [0>3] because:#117
+  #120 d60 06:11 p14 INTEND jod nothing score:33 drive:curiosity because:#118
+  #121 d60 06:11 p14 GO fas out:p14
+  #122 d60 06:18 p7 GO fas in:p7
+  #123 d60 06:19 p14 GO lemon in:p14
+  #124 d60 06:21 p14 MOVE lemon jod tell plain steal(agent:bedre patient:kas thing:5-coins place:at(p2) time:d25) heard:new because:#65,#64
+  #125 d60 06:21 p14 LEARNT jod steal(agent:bedre patient:kas thing:5-coins place:at(p2) time:d25) from:lemon because:#124
+  #126 d60 06:21 - OP RUMOUR steal(agent:bedre patient:kas thing:5-coins place:at(p2) time:d25) +3 [84>87] because:#124
+  #127 d60 06:21 p14 GO lemon out:p14
+  #128 d60 06:26 p3 OP SEEK lemon bedre because:#69
+  #129 d60 06:30:40 p7 GO lemon in:p7
+  #130 d60 06:31 p7 MOVE lemon bedre tell plain attack(agent:a-keeper patient:wiric place:at(p3) time:d21) heard:new because:#69,#66
+  #131 d60 06:31 p7 LEARNT bedre attack(agent:a-keeper patient:wiric place:at(p3) time:d21) from:lemon because:#130
+  #132 d60 06:31 - OP RUMOUR attack(agent:a-keeper patient:wiric place:at(p3) time:d21) +3 [0>3] because:#130
+  #133 d60 06:31 p7 INTEND bedre nothing score:31 drive:curiosity because:#131
+  #134 d60 06:36 p7 OP SEEK lemon jola because:#69
+  #135 d60 06:36 p7 GO lemon out:p7
+  #136 d60 06:45:20 p10 GO lemon in:p10
+  #137 d60 06:46 p10 MOVE lemon jola tell plain attack(agent:wina patient:wiric place:at(p3) time:about(d21)) heard:new because:#69,#66
+  #138 d60 06:46 p10 LEARNT jola attack(agent:wina patient:wiric place:at(p3) time:about(d21)) from:lemon because:#137
+  #139 d60 06:46 - OP RUMOUR attack(agent:wina patient:wiric place:at(p3) time:about(d21)) +3 [0>3] because:#137
+  #140 d60 06:46 p10 INTEND jola warn kin attack(agent:wina patient:wiric place:at(p3) time:about(d21)) score:32 drive:safety because:#138
+  #141 d60 06:50 - WORLD talk kan alta
+  #142 d60 06:50 p9 MOVE kan alta tell plain give(agent:bedre2 patient:kan thing:hide place:at(p6) time:about(d39)) heard:new because:#141
+  #143 d60 06:50 p9 LEARNT alta give(agent:bedre2 patient:kan thing:hide place:at(p6) time:about(d39)) from:kan because:#142
+  #144 d60 06:50 - OP RUMOUR give(agent:bedre2 patient:kan thing:hide place:at(p6) time:about(d39)) +3 [0>3] because:#142
+  #145 d60 06:50 p9 INTEND alta nothing score:33 drive:curiosity because:#143
+  #146 d60 06:51 p10 OP SEEK jola heta because:#140
+  #147 d60 06:51 p10 GO jola out:p10
+  #148 d60 06:51 p10 GO lemon out:p10
+  #149 d60 06:54:55 p8 GO wiric out:p8
+  #150 d60 06:56 p15 OP SEEK heta sara because:#90
+  #151 d60 06:56 p15 GO heta out:p15
+  #152 d60 06:57:40 p15 GO jola in:p15
+  #153 d60 07:01 p13 OP SEEK win vad because:#80
+  #154 d60 07:01 p15 GO jola out:p15
+  #155 d60 07:01 p13 GO win out:p13
+  #156 d60 07:04 p2 GO lemon in:p2
+  #157 d60 07:04 p12 GO win in:p12
+  #158 d60 07:06 p1 GO jola in:p1
+  #159 d60 07:06 p12 MOVE win vad tell plain attack(agent:wina patient:wiric place:at(p3) time:d21) heard:new because:#80,#79
+  #160 d60 07:06 p12 LEARNT vad attack(agent:wina patient:wiric place:at(p3) time:d21) from:win because:#159
+  #161 d60 07:06 - OP RUMOUR attack(agent:wina patient:wiric place:at(p3) time:d21) +3 [72>75] because:#159
+  #162 d60 07:06 p12 INTEND vad nothing score:27 drive:curiosity because:#160
+  #163 d60 07:06 p1 GO jola out:p1
+  #164 d60 07:07:40 p22 GO heta in:p22
+  #165 d60 07:08:14 p16 GO cadre out:p16
+  #166 d60 07:09:56 p17 GO yodre out:p17
+  #167 d60 07:11 p1 GO jola in:p1
+  #168 d60 07:11 p8 MOVE kana bedre2 tell plain attack(agent:wina patient:wiric place:at(p3) time:d21) heard:new because:#60,#59
+  #169 d60 07:11 p8 LEARNT bedre2 attack(agent:wina patient:wiric place:at(p3) time:d21) from:kana because:#168
+  #170 d60 07:11 - OP RUMOUR attack(agent:wina patient:wiric place:at(p3) time:d21) +3 [75>78] because:#168
+  #171 d60 07:11 p8 INTEND bedre2 tell jod attack(agent:wina patient:wiric place:at(p3) time:d21) score:40 drive:belonging because:#169
+  #172 d60 07:11 p22 MOVE heta sara tell plain attack(agent:mad patient:yora place:at(p15) time:d53) heard:new because:#90,#89
+  #173 d60 07:11 p22 LEARNT sara attack(agent:mad patient:yora place:at(p15) time:d53) from:heta because:#172
+  #174 d60 07:11 - OP RUMOUR attack(agent:mad patient:yora place:at(p15) time:d53) +3 [72>75] because:#172
+  #175 d60 07:11 p22 INTEND sara nothing score:41 drive:curiosity because:#173
+  #176 d60 07:11 p1 GO jola out:p1
+  #177 d60 07:11 p12 GO win out:p12
+  #178 d60 07:11:49 p10 GO malin out:p10
+  #179 d60 07:12:40 p22 GO jola in:p22
+  #180 d60 07:13:41 p21 GO wina out:p21
+  #181 d60 07:14 p13 GO win in:p13
+  #182 d60 07:14:34 p9 GO alta out:p9
+  #183 d60 07:16 p8 OP SEEK bedre2 jod because:#171
+  #184 d60 07:16 p8 OP SEEK kana wis because:#60
+  #185 d60 07:16 p22 MOVE jola heta tell plain attack(agent:wina patient:wiric place:at(p3) time:longago) heard:new because:#140,#138
+  #186 d60 07:16 p22 LEARNT heta attack(agent:wina patient:wiric place:at(p3) time:longago) from:jola because:#185
+  #187 d60 07:16 - OP RUMOUR attack(agent:wina patient:wiric place:at(p3) time:longago) +3 [0>3] because:#185
+  #188 d60 07:16 p22 INTEND heta nothing score:35 drive:curiosity because:#186
+  #189 d60 07:16 p8 GO bedre2 out:p8
+  #190 d60 07:16 p8 GO kana out:p8
+  #191 d60 07:16 p22 GO heta out:p22
+  #192 d60 07:18:05 p11 GO wila out:p11
+  #193 d60 07:20:33 p2 GO cadre in:p2
+  #194 d60 07:21 p3 GO wina in:p3
+  #195 d60 07:21 p22 GO jola out:p22
+  #196 d60 07:22:02 p13 GO win out:p13
+  #197 d60 07:22:35 p7 GO fas out:p7
+  #198 d60 07:23 p18 GO kana in:p18
+  #199 d60 07:23:33 p5 GO alta in:p5
+  #200 d60 07:23:40 p14 GO bedre2 in:p14
+  #201 d60 07:25:48 p24 GO malin in:p24
+  #202 d60 07:26 p14 MOVE bedre2 jod tell plain attack(agent:wina patient:wiric place:at(p3) time:d21) heard:new because:#171,#169
+  #203 d60 07:26 p14 LEARNT jod attack(agent:wina patient:wiric place:at(p3) time:d21) from:bedre2 because:#202
+  #204 d60 07:26 - OP RUMOUR attack(agent:wina patient:wiric place:at(p3) time:d21) +3 [78>81] because:#202
+  #205 d60 07:26 p14 INTEND jod nothing score:35 drive:curiosity because:#203
+  #206 d60 07:26 p18 MOVE kana wis tell plain attack(agent:a-keeper patient:wiric place:at(p3) time:d21) heard:new because:#60,#59
+  #207 d60 07:26 p18 LEARNT wis attack(agent:a-keeper patient:wiric place:at(p3) time:d21) from:kana because:#206
+  #208 d60 07:26 - OP RUMOUR attack(agent:a-keeper patient:wiric place:at(p3) time:d21) +3 [3>6] because:#206
+  #209 d60 07:26 p18 INTEND wis warn kin attack(agent:a-keeper patient:wiric place:at(p3) time:d21) score:41 drive:safety because:#207
+  #210 d60 07:26 p18 MOVE wis fad tell plain attack(agent:a-keeper patient:wiric place:at(p3) time:d21) heard:new because:#209,#207
+  #211 d60 07:26 p18 LEARNT fad attack(agent:a-keeper patient:wiric place:at(p3) time:d21) from:wis because:#210
+  #212 d60 07:26 - OP RUMOUR attack(agent:a-keeper patient:wiric place:at(p3) time:d21) +3 [6>9] because:#210
+  #213 d60 07:26 p18 INTEND fad ask wis ask(agent attack(patient:wiric place:at(p3) time:d21)) score:32 drive:curiosity because:#211
+  #214 d60 07:26 p14 GO bedre2 out:p14
+  #215 d60 07:26:40 p10 GO jola in:p10
+  #216 d60 07:27:14 p26 GO wiric in:p26
+  #217 d60 07:27:30 p20 GO lela out:p20
+  #218 d60 07:27:40 p15 GO heta in:p15
+  #219 d60 07:29:20 p19 GO hed out:p19
+  #220 d60 07:31 p18 OP ASKED fad wis got:- because:#213
+  #221 d60 07:31 p18 GO kana out:p18
+  #222 d60 07:31:34 p4 GO fas in:p4
+  #223 d60 07:33:40 p8 GO bedre2 in:p8
+  #224 d60 07:35:42 p22 GO gad out:p22
+  #225 d60 07:36 p7 OP SEEK kana jod because:#61
+  #226 d60 07:36:05 p7 GO bedre out:p7
+  #227 d60 07:37:09 p4 GO lela in:p4
+  #228 d60 07:37:55 p23 GO yodre in:p23
+  #229 d60 07:39:21 p23 GO win in:p23
+  #230 d60 07:40:24 p2 GO bedre in:p2
+  #231 d60 07:40:39 p18 GO wis out:p18
+  #232 d60 07:41:24 p26 GO wila in:p26
+  #233 d60 07:42:32 p8 GO bedre2 out:p8
+  #234 d60 07:44:20 p14 GO kana in:p14
+  #235 d60 07:44:47 p22 GO sara out:p22
+  #236 d60 07:46 p14 MOVE kana jod tell plain attack(agent:wina patient:wiric place:near(p3) time:d21) heard:known because:#61,#59
+  #237 d60 07:46 - OP RUMOUR attack(agent:wina patient:wiric place:near(p3) time:d21) +3 [3>6] because:#236
+  #238 d60 07:46 p14 GO kana out:p14
+  #239 d60 07:47:16 p16 GO kas out:p16
+  #240 d60 07:47:51 p6 GO bedre2 in:p6
+  #241 d60 07:48:01 p6 GO gad in:p6
+  #242 d60 07:48:23 p14 GO jod out:p14
+  #243 d60 07:49:28 p15 GO heta out:p15
+  #244 d60 07:49:58 p3 GO wis in:p3
+  #245 d60 07:50 - WORLD talk bedre2 gad
+  #246 d60 07:50 p6 MOVE bedre2 gad tell plain attack(agent:a-keeper patient:wiric place:at(p3) time:d21) heard:new because:#245,#169
+  #247 d60 07:50 p6 LEARNT gad attack(agent:a-keeper patient:wiric place:at(p3) time:d21) from:bedre2 because:#246
+  #248 d60 07:50 - OP RUMOUR attack(agent:a-keeper patient:wiric place:at(p3) time:d21) +3 [9>12] because:#246
+  #249 d60 07:50 p6 INTEND gad avoid p3 until:d62 score:34 drive:safety because:#247
+  #250 d60 07:50 p6 OP AVOID gad p3 until:d62 because:#249
+  #251 d60 07:52:48 p9 GO kan out:p9
+  #252 d60 07:52:55 p5 GO kas in:p5
+  #253 d60 07:54:39 p25 GO hed in:p25
+  #254 d60 07:55:26 p3 GO sara in:p3
+  #255 d60 07:56 p3 GO kana in:p3
+  #256 d60 07:56:12 p3 WORLD shun fana p3 because:#85
+  #257 d60 07:56:22 p4 GO jod in:p4
+  #258 d60 07:57:09 p10 GO jola out:p10
+  #259 d60 08:01:08 p12 GO vad out:p12
+  #260 d60 08:01:27 p6 GO kan in:p6
+  #261 d60 08:04:08 p0 GO jola in:p0
+  #262 d60 08:05:22 p14 GO elna out:p14
+  #263 d60 08:08:27 p6 GO vad in:p6
+  #264 d60 08:09:38 p7 GO yora out:p7
+  #265 d60 08:15:01 p6 GO elna in:p6
+  #266 d60 08:17:47 p25 GO heta in:p25
+  #267 d60 08:31:57 p24 GO yora in:p24
+  #268 d60 08:35 - WORLD talk bedre2 kan
+  #269 d60 08:35 p6 MOVE bedre2 kan tell plain breakpromise(agent:yora patient:kana place:at(p24) time:d45) heard:new because:#268
+  #270 d60 08:35 p6 LEARNT kan breakpromise(agent:yora patient:kana place:at(p24) time:d45) from:bedre2 because:#269
+  #271 d60 08:35 - OP RUMOUR breakpromise(agent:yora patient:kana place:at(p24) time:d45) +3 [72>75] because:#269
+  #272 d60 08:50 - WORLD talk kan gad
+  #273 d60 08:50 p6 MOVE kan gad tell plain breakpromise(agent:yora patient:kana place:near(p24) time:d45) heard:new because:#272,#270
+  #274 d60 08:50 p6 LEARNT gad breakpromise(agent:yora patient:kana place:near(p24) time:d45) from:kan because:#273
+  #275 d60 08:50 - OP RUMOUR breakpromise(agent:yora patient:kana place:near(p24) time:d45) +3 [0>3] because:#273
+  #276 d60 08:55 - WORLD talk bedre2 elna
+  #277 d60 08:55 p6 MOVE bedre2 elna tell plain attack(agent:wina patient:wiric place:at(p3) time:d21) heard:new because:#276,#169
+  #278 d60 08:55 p6 LEARNT elna attack(agent:wina patient:wiric place:at(p3) time:d21) from:bedre2 because:#277
+  #279 d60 08:55 - OP RUMOUR attack(agent:wina patient:wiric place:at(p3) time:d21) +3 [81>84] because:#277
+  #280 d60 08:55 p6 INTEND elna nothing score:35 drive:curiosity because:#278
+  #281 d60 08:55 - WORLD talk kan elna
+  #282 d60 08:55 p6 MOVE kan elna tell plain breakpromise(agent:yora patient:kana place:at(p24) time:d45) heard:new because:#281,#270
+  #283 d60 08:55 p6 LEARNT elna breakpromise(agent:yora patient:kana place:at(p24) time:d45) from:kan because:#282
+  #284 d60 08:55 - OP RUMOUR breakpromise(agent:yora patient:kana place:at(p24) time:d45) +3 [75>78] because:#282
+  #285 d60 09:00 - WORLD talk vad elna
+  #286 d60 09:00 p6 MOVE elna vad tell plain give(agent:wis patient:elna thing:cut-of-meat place:at(p3) time:d6) heard:new because:#285
+  #287 d60 09:00 p6 LEARNT vad give(agent:wis patient:elna thing:cut-of-meat place:at(p3) time:d6) from:elna because:#286
+  #288 d60 09:00 - OP RUMOUR give(agent:wis patient:elna thing:cut-of-meat place:at(p3) time:d6) +3 [24>27] because:#286
+  #289 d60 09:10 - WORLD talk kana sara
+  #290 d60 09:10 p3 MOVE sara kana tell plain attack(agent:mad patient:yora place:near(p15) time:d53) heard:new because:#289,#173
+  #291 d60 09:10 p3 LEARNT kana attack(agent:mad patient:yora place:near(p15) time:d53) from:sara because:#290
+  #292 d60 09:10 - OP RUMOUR attack(agent:mad patient:yora place:near(p15) time:d53) +3 [0>3] because:#290
+  #293 d60 09:10 p3 INTEND kana nothing score:34 drive:curiosity because:#291
+  #294 d60 09:25 - WORLD quarrel vad gad
+  #295 d60 10:15 - WORLD talk wis wina
+  #296 d60 10:15 p3 MOVE wina wis tell plain rescue(agent:vad patient:fana place:at(p6) time:d58) heard:new because:#295
+  #297 d60 10:15 p3 LEARNT wis rescue(agent:vad patient:fana place:at(p6) time:d58) from:wina because:#296
+  #298 d60 10:15 - OP RUMOUR rescue(agent:vad patient:fana place:at(p6) time:d58) +3 [60>63] because:#296
+  #299 d60 10:20 - WORLD talk alta kas
+  #300 d60 10:20 p5 MOVE kas alta tell plain give(agent:kas patient:wina thing:calming-draught place:at(p5) time:d7) heard:new because:#299
+  #301 d60 10:20 p5 LEARNT alta give(agent:kas patient:wina thing:calming-draught place:at(p5) time:d7) from:kas because:#300
+  #302 d60 10:20 - OP RUMOUR give(agent:kas patient:wina thing:calming-draught place:at(p5) time:d7) +3 [24>27] because:#300
+  #303 d60 10:20 - WORLD talk elna gad
+  #304 d60 10:20 p6 MOVE elna gad tell plain breakpromise(agent:yora patient:kana place:at(p24) time:d45) heard:new because:#303,#283
+  #305 d60 10:20 p6 LEARNT gad breakpromise(agent:yora patient:kana place:at(p24) time:d45) from:elna because:#304
+  #306 d60 10:20 - OP RUMOUR breakpromise(agent:yora patient:kana place:at(p24) time:d45) +3 [78>81] because:#304
+  #307 d60 10:28:03 p5 GO kas out:p5
+  #308 d60 10:33:22 p0 GO kas in:p0
+  #309 d60 10:34:04 p6 GO vad out:p6
+  #310 d60 10:34:09 p6 GO gad out:p6
+  #311 d60 10:35:11 p4 GO lela out:p4
+  #312 d60 10:36:10 p0 GO lela in:p0
+  #313 d60 10:37:01 p6 GO kan out:p6
+  #314 d60 10:45:28 p0 GO gad in:p0
+  #315 d60 10:46 p0 GO kan in:p0
+  #316 d60 10:46:21 p4 GO fas out:p4
+  #317 d60 10:47:03 p0 GO vad in:p0
+  #318 d60 10:48 p0 GO fas in:p0
+  #319 d60 10:50 - WORLD talk wis sara
+  #320 d60 10:50 p3 MOVE sara wis tell plain attack(agent:mad patient:yora place:near(p15) time:d53) heard:new because:#319,#173
+  #321 d60 10:50 p3 LEARNT wis attack(agent:mad patient:yora place:near(p15) time:d53) from:sara because:#320
+  #322 d60 10:50 - OP RUMOUR attack(agent:mad patient:yora place:near(p15) time:d53) +3 [3>6] because:#320
+  #323 d60 10:50 p3 INTEND wis warn kin attack(agent:mad patient:yora place:near(p15) time:d53) score:31 drive:safety because:#321
+  #324 d60 10:51 p3 MOVE wis wina tell plain attack(agent:mad patient:yora place:near(p15) time:d53) heard:new because:#323,#321
+  #325 d60 10:51 p3 LEARNT wina attack(agent:mad patient:yora place:near(p15) time:d53) from:wis because:#324
+  #326 d60 10:51 - OP RUMOUR attack(agent:mad patient:yora place:near(p15) time:d53) +3 [6>9] because:#324
+  #327 d60 10:51 p3 INTEND wina nothing score:29 drive:curiosity because:#325
+  #328 d60 10:55:54 p6 GO bedre2 out:p6
+  #329 d60 10:56 p3 OP SEEK wis fad because:#323
+  #330 d60 10:56 p3 GO wis out:p3
+  #331 d60 10:57:10 p2 GO bedre out:p2
+  #332 d60 10:58:24 p4 GO jod out:p4
+  #333 d60 10:59:23 p0 GO jod in:p0
+  #334 d60 11:04:09 p1 GO bedre in:p1
+  #335 d60 11:05:20 p18 GO wis in:p18
+  #336 d60 11:05:53 p0 GO bedre2 in:p0
+  #337 d60 11:06 p18 MOVE wis fad tell plain attack(agent:mad patient:yora place:near(p15) time:d53) heard:new because:#323,#321
+  #338 d60 11:06 p18 LEARNT fad attack(agent:mad patient:yora place:near(p15) time:d53) from:wis because:#337
+  #339 d60 11:06 - OP RUMOUR attack(agent:mad patient:yora place:near(p15) time:d53) +3 [9>12] because:#337
+  #340 d60 11:06 p18 INTEND fad nothing score:21 drive:curiosity because:#338
+  #341 d60 11:11 p18 GO wis out:p18
+  #342 d60 11:11:21 p2 GO cadre out:p2
+  #343 d60 11:18 p1 GO cadre in:p1
+  #344 d60 11:20:20 p3 GO wis in:p3
+  #345 d60 11:25 - WORLD talk kana sara
+  #346 d60 11:25 p3 MOVE sara kana tell plain attack(agent:mad patient:yora place:at(p15) time:d53) heard:new because:#345,#173
+  #347 d60 11:25 p3 LEARNT kana attack(agent:mad patient:yora place:at(p15) time:d53) from:sara because:#346
+  #348 d60 11:25 - OP RUMOUR attack(agent:mad patient:yora place:at(p15) time:d53) +3 [75>78] because:#346
+  #349 d60 11:25 p3 INTEND kana nothing score:30 drive:curiosity because:#347
+  #350 d60 11:30 - WORLD talk kas gad
+  #351 d60 11:30 p4 MOVE kas gad tell plain give(agent:kas patient:wina thing:calming-draught place:at(p5) time:d7) heard:new because:#350
+  #352 d60 11:30 p4 LEARNT gad give(agent:kas patient:wina thing:calming-draught place:at(p5) time:d7) from:kas because:#351
+  #353 d60 11:30 - OP RUMOUR give(agent:kas patient:wina thing:calming-draught place:at(p5) time:d7) +3 [27>30] because:#351
+  #354 d60 11:50 - WORLD talk bedre gad
+  #355 d60 11:50 p1 MOVE bedre gad tell plain give(agent:a-farmer patient:bedre thing:hide place:at(p23) time:d37) heard:new because:#354
+  #356 d60 11:50 p1 LEARNT gad give(agent:a-farmer patient:bedre thing:hide place:at(p23) time:d37) from:bedre because:#355
+  #357 d60 11:50 - OP RUMOUR give(agent:a-farmer patient:bedre thing:hide place:at(p23) time:d37) +3 [0>3] because:#355
+  #358 d60 11:50 p4 INTEND gad nothing score:20 drive:curiosity because:#356
+  #359 d60 11:58:58 p25 GO hed out:p25
+  #360 d60 11:59:57 p25 GO hed in:p25
+  #361 d60 12:03:03 p5 GO alta out:p5
+  #362 d60 12:03:08 p3 GO sara out:p3
+  #363 d60 12:12:02 p9 GO alta in:p9
+  #364 d60 12:13:47 p22 GO sara in:p22
+  #365 d60 12:15 - WORLD quarrel jola cadre
+  #366 d60 12:20 - WORLD quarrel bedre jod
+  #367 d60 12:20 - WORLD talk wis wina
+  #368 d60 12:20 p3 MOVE wis wina tell plain give(agent:wis patient:sara thing:cut-of-meat place:at(p3) time:d41) heard:new because:#367
+  #369 d60 12:20 p3 LEARNT wina give(agent:wis patient:sara thing:cut-of-meat place:at(p3) time:d41) from:wis because:#368
+  #370 d60 12:20 - OP RUMOUR give(agent:wis patient:sara thing:cut-of-meat place:at(p3) time:d41) +3 [24>27] because:#368
+  #371 d60 12:20:19 p24 GO yora out:p24
+  #372 d60 12:21:38 p24 GO yora in:p24
+  #373 d60 12:22:18 p18 GO fad out:p18
+  #374 d60 12:24:19 p23 GO win out:p23
+  #375 d60 12:25 - WORLD talk bedre fas
+  #376 d60 12:25 p1 MOVE fas bedre tell plain attack(agent:wina patient:a-farmer place:at(p3) time:d21) heard:new because:#375,#52
+  #377 d60 12:25 p1 LEARNT bedre attack(agent:wina patient:a-farmer place:at(p3) time:d21) from:fas because:#376
+  #378 d60 12:25 - OP RUMOUR attack(agent:wina patient:a-farmer place:at(p3) time:d21) +3 [0>3] because:#376
+  #379 d60 12:25 p1 INTEND bedre nothing score:28 drive:curiosity because:#377
+  #380 d60 12:26:18 p23 GO win in:p23
+  #381 d60 12:28:20 p23 GO yodre out:p23
+  #382 d60 12:29:39 p23 GO yodre in:p23
+  #383 d60 12:30:17 p2 GO fad in:p2
+  #384 d60 12:31:50 p2 GO lemon out:p2
+  #385 d60 12:32:33 p24 GO malin out:p24
+  #386 d60 12:33:13 p3 GO wis out:p3
+  #387 d60 12:38:26 p26 GO wila out:p26
+  #388 d60 12:39:58 p26 GO wiric out:p26
+  #389 d60 12:40:09 p3 GO kana out:p3
+  #390 d60 12:40:57 p26 GO wiric in:p26
+  #391 d60 12:41:13 p0 GO jola out:p0
+  #392 d60 12:42:12 p0 GO jola in:p0
+  #393 d60 12:42:32 p18 GO wis in:p18
+  #394 d60 12:44:49 p10 GO lemon in:p10
+  #395 d60 12:45:08 p8 GO kana in:p8
+  #396 d60 12:46:32 p10 GO malin in:p10
+  #397 d60 12:50:05 p25 GO heta out:p25
+  #398 d60 12:50:44 p25 GO heta in:p25
+  #399 d60 12:55:56 p6 GO elna out:p6
+  #400 d60 12:56:14 p15 GO mad out:p15
+  #401 d60 12:56:47 p22 GO sara out:p22
+  #402 d60 13:01:45 p11 GO wila in:p11
+  #403 d60 13:03:08 p25 GO hed out:p25
+  #404 d60 13:04:27 p25 GO hed in:p25
+  #405 d60 13:05:35 p14 GO elna in:p14
+  #406 d60 13:07:26 p3 GO sara in:p3
+  #407 d60 13:07:53 p2 GO mad in:p2
+  #408 d60 13:08:08 p23 GO win out:p23
+  #409 d60 13:08:47 p23 GO win in:p23
+  #410 d60 13:10:33 p0 GO jola out:p0
+  #411 d60 13:10:42 p2 GO fad out:p2
+  #412 d60 13:12:52 p0 GO jola in:p0
+  #413 d60 13:15:32 p9 GO alta out:p9
+  #414 d60 13:16:47 p24 GO yora out:p24
+  #415 d60 13:16:57 p8 GO kana out:p8
+  #416 d60 13:17:01 p3 WORLD shun fana p3 because:#85
+  #417 d60 13:17:26 p24 GO yora in:p24
+  #418 d60 13:18:11 p26 GO wiric out:p26
+  #419 d60 13:18:41 p18 GO fad in:p18
+  #420 d60 13:19:10 p26 GO wiric in:p26
+  #421 d60 13:20:11 p10 GO lemon out:p10
+  #422 d60 13:20:23 p2 GO mad out:p2
+  #423 d60 13:21:56 p3 GO kana in:p3
+  #424 d60 13:24:31 p5 GO alta in:p5
+  #425 d60 13:31:25 p18 GO wis out:p18
+  #426 d60 13:32:02 p15 GO mad in:p15
+  #427 d60 13:32:14 p23 GO yodre out:p23
+  #428 d60 13:33:01 p14 GO elna out:p14
+  #429 d60 13:33:10 p2 GO lemon in:p2
+  #430 d60 13:33:33 p23 GO yodre in:p23
+  #431 d60 13:35:57 p11 GO wila out:p11
+  #432 d60 13:37:43 p10 GO malin out:p10
+  #433 d60 13:39:22 p25 GO heta out:p25
+  #434 d60 13:39:41 p25 GO heta in:p25
+  #435 d60 13:40:44 p3 GO wis in:p3
+  #436 d60 13:42:40 p6 GO elna in:p6
+  #437 d60 13:50 - WORLD quarrel lela gad
+  #438 d60 13:51:22 p24 GO malin in:p24
+  #439 d60 13:58:56 p26 GO wila in:p26
+  #440 d60 14:05:18 p0 GO lela out:p0
+  #441 d60 14:10 - WORLD talk win yodre
+  #442 d60 14:10 p23 MOVE yodre win tell plain rescue(agent:yodre patient:a-cook place:at(p23) time:d3) heard:new because:#441
+  #443 d60 14:10 p23 LEARNT win rescue(agent:yodre patient:a-cook place:at(p23) time:d3) from:yodre because:#442
+  #444 d60 14:10 - OP RUMOUR rescue(agent:yodre patient:a-cook place:at(p23) time:d3) +3 [0>3] because:#442
+  #445 d60 14:10:07 p0 GO kan out:p0
+  #446 d60 14:13:22 p0 GO kas out:p0
+  #447 d60 14:13:46 p9 GO kan in:p9
+  #448 d60 14:13:59 p0 GO gad out:p0
+  #449 d60 14:14:32 p1 GO cadre out:p1
+  #450 d60 14:15:17 p20 GO lela in:p20
+  #451 d60 14:16:47 p0 GO vad out:p0
+  #452 d60 14:20 - WORLD talk kana wis
+  #453 d60 14:20 p3 MOVE kana wis tell plain rescue(agent:yora patient:kana place:at(p24) time:d51) heard:new because:#452
+  #454 d60 14:20 p3 LEARNT wis rescue(agent:yora patient:kana place:at(p24) time:d51) from:kana because:#453
+  #455 d60 14:20 - OP RUMOUR rescue(agent:yora patient:kana place:at(p24) time:d51) +3 [24>27] because:#453
+  #456 d60 14:20:11 p16 GO cadre in:p16
+  #457 d60 14:21:21 p2 GO kas in:p2
+  #458 d60 14:21:38 p22 GO gad in:p22
+  #459 d60 14:21:41 p0 GO bedre2 out:p0
+  #460 d60 14:22:30 p1 GO bedre out:p1
+  #461 d60 14:26:26 p12 GO vad in:p12
+  #462 d60 14:27 p8 GO bedre2 in:p8
+  #463 d60 14:30:29 p7 GO bedre in:p7
+  #464 d60 14:30:34 p0 GO jod out:p0
+  #465 d60 14:36:35 p0 GO fas out:p0
+  #466 d60 14:38:13 p14 GO jod in:p14
+  #467 d60 14:41:29 p22 GO gad out:p22
+  #468 d60 14:43:54 p7 GO fas in:p7
+  #469 d60 14:53:48 p6 GO gad in:p6
+  #470 d60 14:58:12 p20 GO lela out:p20
+  #471 d60 15:05:04 p7 GO fas out:p7
+  #472 d60 15:06:25 p2 GO kas out:p2
+  #473 d60 15:07:51 p4 GO lela in:p4
+  #474 d60 15:07:52 p9 GO kan out:p9
+  #475 d60 15:09:57 p8 GO bedre2 out:p8
+  #476 d60 15:10:40 p16 GO cadre out:p16
+  #477 d60 15:13:48 p7 GO bedre out:p7
+  #478 d60 15:14:03 p4 GO fas in:p4
+  #479 d60 15:15 - WORLD talk wina sara
+  #480 d60 15:15 p3 MOVE wina sara tell plain rescue(agent:vad patient:fana place:at(p6) time:d58) heard:new because:#479
+  #481 d60 15:15 p3 LEARNT sara rescue(agent:vad patient:fana place:at(p6) time:d58) from:wina because:#480
+  #482 d60 15:15 - OP RUMOUR rescue(agent:vad patient:fana place:at(p6) time:d58) +3 [63>66] because:#480
+  #483 d60 15:15:16 p6 GO bedre2 in:p6
+  #484 d60 15:16:31 p6 GO kan in:p6
+  #485 d60 15:18:07 p2 GO bedre in:p2
+  #486 d60 15:19:44 p5 GO kas in:p5
+  #487 d60 15:22:01 p12 GO vad out:p12
+  #488 d60 15:22:59 p2 GO cadre in:p2
+  #489 d60 15:24:42 p25 GO hed out:p25
+  #490 d60 15:27:47 p13 GO fana out:p13
+  #491 d60 15:29:20 p6 GO vad in:p6
+  #492 d60 15:35:46 p1 GO fana in:p1
+  #493 d60 15:35:57 p14 GO jod out:p14
+  #494 d60 15:38:28 p2 GO lemon out:p2
+  #495 d60 15:43:56 p4 GO jod in:p4
+  #496 d60 15:45 - WORLD talk win yodre
+  #497 d60 15:45 p23 MOVE yodre win tell plain rescue(agent:yodre patient:cadre place:near(p23) time:d3) heard:new because:#496
+  #498 d60 15:45 p23 LEARNT win rescue(agent:yodre patient:cadre place:near(p23) time:d3) from:yodre because:#497
+  #499 d60 15:45 - OP RUMOUR rescue(agent:yodre patient:cadre place:near(p23) time:d3) +3 [0>3] because:#497
+  #500 d60 15:45:07 p1 GO lemon in:p1
+  #501 d60 15:45:21 p3 GO hed in:p3
+  #502 d60 15:50 - WORLD talk hed wina
+  #503 d60 15:50 p3 MOVE wina hed tell plain give(agent:wis patient:sara thing:cut-of-meat place:at(p3) time:d41) heard:new because:#502,#369
+  #504 d60 15:50 p3 LEARNT hed give(agent:wis patient:sara thing:cut-of-meat place:at(p3) time:d41) from:wina because:#503
+  #505 d60 15:50 - OP RUMOUR give(agent:wis patient:sara thing:cut-of-meat place:at(p3) time:d41) +3 [27>30] because:#503
+  #506 d60 15:52:19 p23 GO yodre out:p23
+  #507 d60 15:55 - WORLD talk lemon fana
+  #508 d60 15:55 p1 MOVE lemon fana tell plain rescue(agent:lemon patient:malin place:at(p2) time:d59) heard:new because:#507
+  #509 d60 15:55 p1 LEARNT fana rescue(agent:lemon patient:malin place:at(p2) time:d59) from:lemon because:#508
+  #510 d60 15:55 - OP RUMOUR rescue(agent:lemon patient:malin place:at(p2) time:d59) +3 [24>27] because:#508
+  #511 d60 16:05 - WORLD talk hed sara
+  #512 d60 16:05 p3 MOVE sara hed tell plain rescue(agent:vad patient:fana place:at(p6) time:d58) heard:new because:#511,#481
+  #513 d60 16:05 p3 LEARNT hed rescue(agent:vad patient:fana place:at(p6) time:d58) from:sara because:#512
+  #514 d60 16:05 - OP RUMOUR rescue(agent:vad patient:fana place:at(p6) time:d58) +3 [66>69] because:#512
+  #515 d60 16:08:58 p3 GO yodre in:p3
+  #516 d60 16:14:50 p26 GO wiric out:p26
+  #517 d60 16:24:17 p24 GO malin out:p24
+  #518 d60 16:30 - WORLD talk bedre2 gad
+  #519 d60 16:30 p6 MOVE gad bedre2 tell plain give(agent:a-farmer patient:bedre thing:hide place:near(p23) time:d37) heard:new because:#518,#356
+  #520 d60 16:30 p6 LEARNT bedre2 give(agent:a-farmer patient:bedre thing:hide place:near(p23) time:d37) from:gad because:#519
+  #521 d60 16:30 - OP RUMOUR give(agent:a-farmer patient:bedre thing:hide place:near(p23) time:d37) +3 [0>3] because:#519
+  #522 d60 16:30 p6 INTEND bedre2 nothing score:28 drive:curiosity because:#520
+  #523 d60 16:31:43 p6 GO bedre2 out:p6
+  #524 d60 16:34:03 p26 GO wila out:p26
+  #525 d60 16:34:30 p5 GO alta out:p5
+  #526 d60 16:35 - WORLD talk fas jod
+  #527 d60 16:35 - WORLD quarrel wis hed
+  #528 d60 16:39:49 p4 GO alta in:p4
+  #529 d60 16:40 - WORLD talk elna gad
+  #530 d60 16:40 p6 MOVE elna gad tell plain attack(agent:wina patient:wiric place:near(p3) time:d21) heard:new because:#529,#278
+  #531 d60 16:40 p6 LEARNT gad attack(agent:wina patient:wiric place:near(p3) time:d21) from:elna because:#530
+  #532 d60 16:40 - OP RUMOUR attack(agent:wina patient:wiric place:near(p3) time:d21) +3 [6>9] because:#530
+  #533 d60 16:40 p6 INTEND gad avoid p3 until:d62 score:30 drive:safety because:#531
+  #534 d60 16:40 p6 OP AVOID gad p3 until:d62 because:#533
+  #535 d60 16:43:22 p4 GO bedre2 in:p4
+  #536 d60 16:43:54 p6 GO elna out:p6
+  #537 d60 16:44:09 p3 GO wiric in:p3
+  #538 d60 16:45:16 p1 GO malin in:p1
+  #539 d60 16:54:52 p1 GO lemon out:p1
+  #540 d60 16:55 - WORLD talk yodre hed
+  #541 d60 16:55 p3 MOVE yodre hed tell plain rescue(agent:yodre patient:cadre place:at(p23) time:d3) heard:new because:#540
+  #542 d60 16:55 p3 LEARNT hed rescue(agent:yodre patient:cadre place:at(p23) time:d3) from:yodre because:#541
+  #543 d60 16:55 - OP RUMOUR rescue(agent:yodre patient:cadre place:at(p23) time:d3) +3 [24>27] because:#541
+  #544 d60 16:55:33 p4 GO elna in:p4
+  #545 d60 16:56:51 p4 GO lemon in:p4
+  #546 d60 16:59:02 p4 GO wila in:p4
+  #547 d60 17:05 - WORLD talk jod lela
+  #548 d60 17:05 p4 MOVE lela jod tell plain give(agent:orna patient:lela thing:loaf-of-bread place:at(p20) time:d33) heard:new because:#547
+  #549 d60 17:05 p4 LEARNT jod give(agent:orna patient:lela thing:loaf-of-bread place:at(p20) time:d33) from:lela because:#548
+  #550 d60 17:05 - OP RUMOUR give(agent:orna patient:lela thing:loaf-of-bread place:at(p20) time:d33) +3 [24>27] because:#548
+  #551 d60 17:10 - WORLD talk bedre cadre
+  #552 d60 17:10 p2 MOVE cadre bedre tell plain breakpromise(agent:yora patient:kana place:at(p24) time:d45) heard:new because:#551,#99
+  #553 d60 17:10 p2 LEARNT bedre breakpromise(agent:yora patient:kana place:at(p24) time:d45) from:cadre because:#552
+  #554 d60 17:10 - OP RUMOUR breakpromise(agent:yora patient:kana place:at(p24) time:d45) +3 [81>84] because:#552
+  #555 d60 17:10 - WORLD talk alta lela
+  #556 d60 17:10 p4 MOVE alta lela tell plain give(agent:kas patient:wina thing:calming-draught place:at(p5) time:d7) heard:new because:#555,#301
+  #557 d60 17:10 p4 LEARNT lela give(agent:kas patient:wina thing:calming-draught place:at(p5) time:d7) from:alta because:#556
+  #558 d60 17:10 - OP RUMOUR give(agent:kas patient:wina thing:calming-draught place:at(p5) time:d7) +3 [30>33] because:#556
+  #559 d60 17:10 - WORLD talk elna jod
+  #560 d60 17:10 p4 MOVE jod elna tell plain give(agent:orna patient:lela thing:loaf-of-bread place:at(p20) time:d33) heard:new because:#559,#549
+  #561 d60 17:10 p4 LEARNT elna give(agent:orna patient:lela thing:loaf-of-bread place:at(p20) time:d33) from:jod because:#560
+  #562 d60 17:10 - OP RUMOUR give(agent:orna patient:lela thing:loaf-of-bread place:at(p20) time:d33) +3 [27>30] because:#560
+  #563 d60 17:15 - WORLD talk wiric hed
+  #564 d60 17:15 p3 MOVE hed wiric tell plain rescue(agent:yodre patient:cadre place:at(p23) time:about(d3)) heard:new because:#563,#542
+  #565 d60 17:15 p3 LEARNT wiric rescue(agent:yodre patient:cadre place:at(p23) time:about(d3)) from:hed because:#564
+  #566 d60 17:15 - OP RUMOUR rescue(agent:yodre patient:cadre place:at(p23) time:about(d3)) +3 [0>3] because:#564
+  #567 d60 17:15 p3 INTEND wiric nothing score:22 drive:curiosity because:#565
+  #568 d60 17:15 - WORLD talk lemon wila
+  #569 d60 17:15 p4 MOVE wila lemon tell plain rescue(agent:wiric patient:wila place:at(p26) time:d18) heard:new because:#568
+  #570 d60 17:15 p4 LEARNT lemon rescue(agent:wiric patient:wila place:at(p26) time:d18) from:wila because:#569
+  #571 d60 17:15 - OP RUMOUR rescue(agent:wiric patient:wila place:at(p26) time:d18) +3 [24>27] because:#569
+  #572 d60 17:15 - WORLD talk wina sara
+  #573 d60 17:15 p3 MOVE sara wina tell plain attack(agent:mad patient:yora place:at(p15) time:d53) heard:new because:#572,#173
+  #574 d60 17:15 p3 LEARNT wina attack(agent:mad patient:yora place:at(p15) time:d53) from:sara because:#573
+  #575 d60 17:15 - OP RUMOUR attack(agent:mad patient:yora place:at(p15) time:d53) +3 [78>81] because:#573
+  #576 d60 17:15 p3 INTEND wina nothing score:36 drive:curiosity because:#574
+  #577 d60 17:25 - WORLD talk hed wina
+  #578 d60 17:25 p3 MOVE hed wina tell plain rescue(agent:yodre patient:cadre place:near(p23) time:d3) heard:new because:#577,#542
+  #579 d60 17:25 p3 LEARNT wina rescue(agent:yodre patient:cadre place:near(p23) time:d3) from:hed because:#578
+  #580 d60 17:25 - OP RUMOUR rescue(agent:yodre patient:cadre place:near(p23) time:d3) +3 [3>6] because:#578
+  #581 d60 17:25 - WORLD talk hed sara
+  #582 d60 17:25 p3 MOVE hed sara tell plain rescue(agent:yodre patient:cadre place:at(p23) time:d3) heard:new because:#581,#542
+  #583 d60 17:25 p3 LEARNT sara rescue(agent:yodre patient:cadre place:at(p23) time:d3) from:hed because:#582
+  #584 d60 17:25 - OP RUMOUR rescue(agent:yodre patient:cadre place:at(p23) time:d3) +3 [27>30] because:#582
+  #585 d60 17:35 - WORLD talk alta jod
+  #586 d60 17:35 p4 MOVE alta jod tell plain give(agent:kas patient:wina thing:calming-draught place:at(p5) time:d7) heard:new because:#585,#301
+  #587 d60 17:35 p4 LEARNT jod give(agent:kas patient:wina thing:calming-draught place:at(p5) time:d7) from:alta because:#586
+  #588 d60 17:35 - OP RUMOUR give(agent:kas patient:wina thing:calming-draught place:at(p5) time:d7) +3 [33>36] because:#586
+  #589 d60 17:45 - WORLD talk vad gad
+  #590 d60 17:45 p6 MOVE vad gad tell plain give(agent:wis patient:elna thing:cut-of-meat place:at(p3) time:d6) heard:new because:#589,#287
+  #591 d60 17:45 p6 LEARNT gad give(agent:wis patient:elna thing:cut-of-meat place:at(p3) time:d6) from:vad because:#590
+  #592 d60 17:45 - OP RUMOUR give(agent:wis patient:elna thing:cut-of-meat place:at(p3) time:d6) +3 [27>30] because:#590
+  #593 d60 18:04:17 p3 GO wina out:p3
+  #594 d60 18:09:59 p25 GO heta out:p25
+  #595 d60 18:10 - WORLD talk wila lela
+  #596 d60 18:10 p4 MOVE wila lela tell plain rescue(agent:wiric patient:wila place:at(p26) time:d18) heard:new because:#595
+  #597 d60 18:10 p4 LEARNT lela rescue(agent:wiric patient:wila place:at(p26) time:d18) from:wila because:#596
+  #598 d60 18:10 - OP RUMOUR rescue(agent:wiric patient:wila place:at(p26) time:d18) +3 [27>30] because:#596
+  #599 d60 18:10:03 p3 GO yodre out:p3
+  #600 d60 18:11:36 p21 GO wina in:p21
+  #601 d60 18:13:03 p6 GO kan out:p6
+  #602 d60 18:13:20 p18 GO fad out:p18
+  #603 d60 18:13:22 p2 GO yodre in:p2
+  #604 d60 18:13:25 p24 GO yora out:p24
+  #605 d60 18:14:56 p6 GO vad out:p6
+  #606 d60 18:15:20 p4 GO jod out:p4
+  #607 d60 18:15:30 p3 GO sara out:p3
+  #608 d60 18:15:59 p0 GO jod in:p0
+  #609 d60 18:16:37 p3 GO hed out:p3
+  #610 d60 18:17:05 p4 GO alta out:p4
+  #611 d60 18:17:49 p1 GO fana out:p1
+  #612 d60 18:18:42 p2 GO kan in:p2
+  #613 d60 18:18:53 p1 GO malin out:p1
+  #614 d60 18:19:43 p4 GO fas out:p4
+  #615 d60 18:19:56 p2 GO hed in:p2
+  #616 d60 18:20:44 p9 GO alta in:p9
+  #617 d60 18:21:09 p4 GO wila out:p4
+  #618 d60 18:21:19 p2 GO fad in:p2
+  #619 d60 18:23:18 p5 GO kas out:p5
+  #620 d60 18:24:45 p23 GO win out:p23
+  #621 d60 18:25:48 p13 GO fana in:p13
+  #622 d60 18:26:09 p22 GO sara in:p22
+  #623 d60 18:26:12 p10 GO malin in:p10
+  #624 d60 18:26:15 p0 GO vad in:p0
+  #625 d60 18:27:05 p4 GO elna out:p4
+  #626 d60 18:28:24 p0 GO elna in:p0
+  #627 d60 18:28:42 p7 GO fas in:p7
+  #628 d60 18:29:08 p11 GO wila in:p11
+  #629 d60 18:30:37 p0 GO kas in:p0
+  #630 d60 18:32:59 p3 GO kana out:p3
+  #631 d60 18:33:24 p0 GO jola out:p0
+  #632 d60 18:33:40 p4 GO lela out:p4
+  #633 d60 18:36:39 p0 GO lela in:p0
+  #634 d60 18:37:04 p7 GO yora in:p7
+  #635 d60 18:37:58 p0 GO kana in:p0
+  #636 d60 18:38:38 p15 GO heta in:p15
+  #637 d60 18:40:23 p10 GO jola in:p10
+  #638 d60 18:41:24 p13 GO win in:p13
+  #639 d60 18:42:17 p3 GO wiric out:p3
+  #640 d60 18:42:51 p6 GO gad out:p6
+  #641 d60 18:45 - WORLD talk win fana
+  #642 d60 18:45 p13 MOVE win fana tell plain rescue(agent:yodre patient:cadre place:near(p23) time:d3) heard:new because:#641,#498
+  #643 d60 18:45 p13 LEARNT fana rescue(agent:yodre patient:cadre place:near(p23) time:d3) from:win because:#642
+  #644 d60 18:45 - OP RUMOUR rescue(agent:yodre patient:cadre place:near(p23) time:d3) +3 [6>9] because:#642
+  #645 d60 18:47:16 p8 GO wiric in:p8
+  #646 d60 18:47:50 p2 GO cadre out:p2
+  #647 d60 18:50 - WORLD talk fad hed
+  #648 d60 18:50 p2 MOVE hed fad tell plain rescue(agent:yodre patient:cadre place:at(p23) time:about(d3)) heard:new because:#647,#542
+  #649 d60 18:50 p2 LEARNT fad rescue(agent:yodre patient:cadre place:at(p23) time:about(d3)) from:hed because:#648
+  #650 d60 18:50 - OP RUMOUR rescue(agent:yodre patient:cadre place:at(p23) time:about(d3)) +3 [3>6] because:#648
+  #651 d60 18:50 p2 INTEND fad ask hed askif(rescue(agent:yodre patient:cadre place:at(p23) time:about(d3))) score:32 drive:curiosity because:#649
+  #652 d60 18:51 p2 OP ASKED fad hed got:rescue(agent:yodre patient:cadre place:at(p23) time:d3) because:#651
+  #653 d60 18:51 p2 MOVE hed fad tell plain rescue(agent:yodre patient:cadre place:at(p23) time:d3) heard:new because:#652,#542
+  #654 d60 18:51 p2 LEARNT fad rescue(agent:yodre patient:cadre place:at(p23) time:d3) from:hed because:#653
+  #655 d60 18:51 - OP RUMOUR rescue(agent:yodre patient:cadre place:at(p23) time:d3) +3 [30>33] because:#653
+  #656 d60 18:55:10 p22 GO gad in:p22
+  #657 d60 18:56:25 p4 GO lemon out:p4
+  #658 d60 18:56:36 p4 GO bedre2 out:p4
+  #659 d60 18:59:33 p3 GO wis out:p3
+  #660 d60 19:00:09 p16 GO cadre in:p16
+  #661 d60 19:02:04 p10 GO lemon in:p10
+  #662 d60 19:03:35 p8 GO bedre2 in:p8
+  #663 d60 19:08:52 p18 GO wis in:p18
+  #664 d60 19:30 - WORLD talk bedre fad
+  #665 d60 19:30 p2 MOVE bedre fad tell plain breakpromise(agent:yora patient:kana place:near(p24) time:d45) heard:new because:#664,#553
+  #666 d60 19:30 p2 LEARNT fad breakpromise(agent:yora patient:kana place:near(p24) time:d45) from:bedre because:#665
+  #667 d60 19:30 - OP RUMOUR breakpromise(agent:yora patient:kana place:near(p24) time:d45) +3 [3>6] because:#665
+  #668 d60 19:45 - WORLD talk kan hed
+  #669 d60 19:45 p2 MOVE hed kan tell plain rescue(agent:yodre patient:cadre place:at(p23) time:d3) heard:new because:#668,#542
+  #670 d60 19:45 p2 LEARNT kan rescue(agent:yodre patient:cadre place:at(p23) time:d3) from:hed because:#669
+  #671 d60 19:45 - OP RUMOUR rescue(agent:yodre patient:cadre place:at(p23) time:d3) +3 [33>36] because:#669
+  #672 d60 19:55 - WORLD talk yodre hed
+  #673 d60 19:55 p2 MOVE hed yodre tell plain give(agent:wis patient:sara thing:cut-of-meat place:near(p3) time:d41) heard:new because:#672,#504
+  #674 d60 19:55 p2 LEARNT yodre give(agent:wis patient:sara thing:cut-of-meat place:near(p3) time:d41) from:hed because:#673
+  #675 d60 19:55 - OP RUMOUR give(agent:wis patient:sara thing:cut-of-meat place:near(p3) time:d41) +3 [0>3] because:#673
+  #676 d60 20:00 p0 WORLD relief p0 eased:6 mood:1
+  #677 d60 20:00 p0 WORLD eased kana at:p0 because:#676
+  #678 d60 20:00 p0 WORLD eased vad at:p0 because:#676
+  #679 d60 20:00 p0 WORLD eased elna at:p0 because:#676
+  #680 d60 20:00 p0 WORLD eased jod at:p0 because:#676
+  #681 d60 20:00 p0 WORLD eased kas at:p0 because:#676
+  #682 d60 20:00 p0 WORLD eased lela at:p0 because:#676
+  #683 d60 20:00 p2 WORLD relief p2 eased:5 mood:0
+  #684 d60 20:00 p2 WORLD eased bedre at:p2 because:#683
+  #685 d60 20:00 p2 WORLD eased kan at:p2 because:#683
+  #686 d60 20:00 p2 WORLD eased yodre at:p2 because:#683
+  #687 d60 20:00 p2 WORLD eased fad at:p2 because:#683
+  #688 d60 20:00 p2 WORLD eased hed at:p2 because:#683
+  #689 d60 20:05 - WORLD talk kan fad
+  #690 d60 20:05 p2 MOVE kan fad tell plain breakpromise(agent:yora patient:kana place:at(p24) time:d45) heard:new because:#689,#270
+  #691 d60 20:05 p2 LEARNT fad breakpromise(agent:yora patient:kana place:at(p24) time:d45) from:kan because:#690
+  #692 d60 20:05 - OP RUMOUR breakpromise(agent:yora patient:kana place:at(p24) time:d45) +3 [84>87] because:#690
+  #693 d60 20:05 - WORLD talk yodre fad
+  #694 d60 20:05 p2 MOVE yodre fad tell plain give(agent:yodre patient:bedre thing:hide place:at(p23) time:d37) heard:new because:#693
+  #695 d60 20:05 p2 LEARNT fad give(agent:yodre patient:bedre thing:hide place:at(p23) time:d37) from:yodre because:#694
+  #696 d60 20:05 - OP RUMOUR give(agent:yodre patient:bedre thing:hide place:at(p23) time:d37) +3 [24>27] because:#694
+  #697 d60 20:20 - WORLD talk fad hed
+  #698 d60 20:20 p2 MOVE fad hed tell plain give(agent:yodre patient:bedre thing:hide place:at(p23) time:d37) heard:new because:#697,#695
+  #699 d60 20:20 p2 LEARNT hed give(agent:yodre patient:bedre thing:hide place:at(p23) time:d37) from:fad because:#698
+  #700 d60 20:20 - OP RUMOUR give(agent:yodre patient:bedre thing:hide place:at(p23) time:d37) +3 [27>30] because:#698
+  #701 d60 20:30 - WORLD talk kan yodre
+  #702 d60 20:30 p2 MOVE kan yodre tell plain breakpromise(agent:yora patient:kana place:at(p24) time:d45) heard:new because:#701,#270
+  #703 d60 20:30 p2 LEARNT yodre breakpromise(agent:yora patient:kana place:at(p24) time:d45) from:kan because:#702
+  #704 d60 20:30 - OP RUMOUR breakpromise(agent:yora patient:kana place:at(p24) time:d45) +3 [87>90] because:#702
+  #705 d60 20:30 - WORLD talk win fana
+  #706 d60 20:30 p13 MOVE win fana tell plain rescue(agent:yodre patient:cadre place:at(p23) time:d3) heard:new because:#705
+  #707 d60 20:30 p13 LEARNT fana rescue(agent:yodre patient:cadre place:at(p23) time:d3) from:win because:#706
+  #708 d60 20:30 - OP RUMOUR rescue(agent:yodre patient:cadre place:at(p23) time:d3) +3 [36>39] because:#706
+  #709 d60 20:40 - WORLD quarrel jola malin
+  #710 d60 21:05 - WORLD talk yodre fad
+  #711 d60 21:10 - WORLD talk yodre hed
+  #712 d60 21:10 p2 MOVE hed yodre tell plain give(agent:wis patient:a-clerk thing:cut-of-meat place:at(p3) time:d41) heard:new because:#711,#504
+  #713 d60 21:10 p2 LEARNT yodre give(agent:wis patient:a-clerk thing:cut-of-meat place:at(p3) time:d41) from:hed because:#712
+  #714 d60 21:10 - OP RUMOUR give(agent:wis patient:a-clerk thing:cut-of-meat place:at(p3) time:d41) +3 [0>3] because:#712
+  #715 d60 21:15 - WORLD talk bedre yodre
+  #716 d60 21:15 p2 MOVE yodre bedre tell plain rescue(agent:yodre patient:cadre place:at(p23) time:d3) heard:new because:#715
+  #717 d60 21:15 p2 LEARNT bedre rescue(agent:yodre patient:cadre place:at(p23) time:d3) from:yodre because:#716
+  #718 d60 21:15 - OP RUMOUR rescue(agent:yodre patient:cadre place:at(p23) time:d3) +3 [39>42] because:#716
+  #719 d60 21:18:35 p2 GO hed out:p2
+  #720 d60 21:25:34 p19 GO hed in:p19
+  #721 d60 21:28:21 p2 GO fad out:p2
+  #722 d60 21:33:19 p2 GO bedre out:p2
+  #723 d60 21:35 - WORLD quarrel sara gad
+  #724 d60 21:36:20 p18 GO fad in:p18
+  #725 d60 21:37:38 p7 GO bedre in:p7
+  #726 d60 21:38:26 p0 GO jod out:p0
+  #727 d60 21:45:45 p14 GO jod in:p14
+  #728 d60 21:47:43 p0 GO vad out:p0
+  #729 d60 21:50:40 p2 GO kan out:p2
+  #730 d60 21:51:52 p0 GO lela out:p0
+  #731 d60 21:54:23 p0 GO kas out:p0
+  #732 d60 21:55:05 p2 GO yodre out:p2
+  #733 d60 21:55:42 p12 GO vad in:p12
+  #734 d60 21:58:33 p0 GO kana out:p0
+  #735 d60 22:00:19 p9 GO kan in:p9
+  #736 d60 22:00:42 p16 GO kas in:p16
+  #737 d60 22:01:51 p20 GO lela in:p20
+  #738 d60 22:03:52 p8 GO kana in:p8
+  #739 d60 22:06:07 p0 GO elna out:p0
+  #740 d60 22:10:24 p17 GO yodre in:p17
+  #741 d60 22:12:46 p14 GO elna in:p14
+day 61, 570 lines, hash 1c54f9ce5c4a44bd
+day 62, 535 lines, hash 77049f11c21d5b6c
+day 63, 496 lines, hash 3cf47108537ee401
+day 64, 522 lines, hash ae912e2f2b8a3097
+day 65, 571 lines, hash 8fe820f61dc67c1d
+day 66, 196 lines, hash 2dac351d22832682
+seed 2: 3614 lines, state hash fd30418fe24eb65b
+digest of all lines 8a2df974dbd47aab
+kinds, in Kind::ALL order:
+  RUN 1
+  END 0
+  KEY 0
+  SNAP 217
+  WORLD 422
+  GO 1627
+  MOVE 128
+  HEARD 0
+  SIT 0
+  OP 217
+  DEED 0
+  SEEN 0
+  LEARNT 355
+  REFUTED 0
+  BOARD 75
+  READ 93
+  FADED 171
+  INTEND 308
+  AUDIT 0
+the first line of each kind:
+  #0 d60 06:00 - RUN seed:2 size:96 people:30 days:6 headless build:62b4b64bf11a8210
+  END none
+  KEY none
+  #1 d60 06:00 - SNAP mood:43/18/53 strain:23/0/32 stores:152 trouble:-
+  #121 d60 06:30 - WORLD talk levin palin
+  #113 d60 06:11 p13 GO bed out:p13
+  #115 d60 06:16 p11 MOVE bed paric tell plain attack(agent:wira patient:faric place:near(p6) time:d42) heard:new because:#92,#91
+  HEARD none
+  SIT none
+  #78 d60 06:00 p10 OP AVOID sana p6 until:d62 because:#77
+  DEED none
+  SEEN none
+  #52 d60 06:00 p7 LEARNT yodre attack(agent:mamon patient:ulmon place:at(p24) time:d43) from:board entry:e1 because:#51,#32
+  REFUTED none
+  #32 d60 06:00 - BOARD e1 news about:attack(agent:mamon patient:ulmon place:at(p24) time:d43) says:It is said: Mamon Rusk attacked Ulmon Nesk at Venner Farm some weeks ago. because:#1
+  #51 d60 06:00 p7 READ yodre entries:19 because:#32
+  #2415 d64 06:00 - FADED riric - was:attack(agent:wira patient:faric place:near(p6) time:d42) because:#683,#2384
+  #53 d60 06:00 p7 INTEND yodre warn kin attack(agent:mamon patient:ulmon place:at(p24) time:d43) score:29 drive:safety because:#52
+  AUDIT none
+day 60, 690 lines, whole:
+  #0 d60 06:00 - RUN seed:2 size:96 people:30 days:6 headless build:62b4b64bf11a8210
+  #1 d60 06:00 - SNAP mood:43/18/53 strain:23/0/32 stores:152 trouble:-
+  #2 d60 06:00 - SNAP yodre in:p7 tension:32/17/35 health:100 beliefs:8
+  #3 d60 06:00 - SNAP hera in:p7 tension:31/18/35 health:100 beliefs:7
+  #4 d60 06:00 - SNAP mamon in:p7 tension:33/19/41 health:100 beliefs:3
+  #5 d60 06:00 - SNAP cara in:p8 tension:30/16/34 health:100 beliefs:8
+  #6 d60 06:00 - SNAP pamon in:p8 tension:29/17/36 health:100 beliefs:5
+  #7 d60 06:00 - SNAP riric in:p9 tension:30/20/34 health:100 beliefs:2
+  #8 d60 06:00 - SNAP lela in:p9 tension:29/16/37 health:100 beliefs:7
+  #9 d60 06:00 - SNAP tolin in:p9 tension:29/17/37 health:100 beliefs:4
+  #10 d60 06:00 - SNAP san in:p10 tension:37/19/37 health:100 beliefs:6
+  #11 d60 06:00 - SNAP sana in:p10 tension:29/18/38 health:100 beliefs:6
+  #12 d60 06:00 - SNAP paric in:p11 tension:31/16/40 health:100 beliefs:6
+  #13 d60 06:00 - SNAP faric in:p12 tension:27/20/38 health:100 beliefs:7
+  #14 d60 06:00 - SNAP wita in:p12 tension:34/21/34 health:100 beliefs:7
+  #15 d60 06:00 - SNAP bed in:p13 tension:32/16/38 health:100 beliefs:4
+  #16 d60 06:00 - SNAP yovin in:p14 tension:33/16/37 health:100 beliefs:1
+  #17 d60 06:00 - SNAP salin in:p14 tension:33/21/39 health:100 beliefs:6
+  #18 d60 06:00 - SNAP gas in:p15 tension:30/17/36 health:100 beliefs:3
+  #19 d60 06:00 - SNAP yod in:p16 tension:28/17/33 health:100 beliefs:5
+  #20 d60 06:00 - SNAP hen in:p17 tension:31/19/39 health:100 beliefs:5
+  #21 d60 06:00 - SNAP fala in:p18 tension:30/19/34 health:100 beliefs:7
+  #22 d60 06:00 - SNAP ulmon in:p18 tension:32/17/39 health:100 beliefs:6
+  #23 d60 06:00 - SNAP ilvin in:p19 tension:30/18/34 health:100 beliefs:4
+  #24 d60 06:00 - SNAP pavin in:p19 tension:29/18/38 health:100 beliefs:5
+  #25 d60 06:00 - SNAP falin in:p20 tension:29/17/34 health:100 beliefs:6
+  #26 d60 06:00 - SNAP wira in:p21 tension:33/20/37 health:100 beliefs:6
+  #27 d60 06:00 - SNAP ild in:p21 tension:31/19/35 health:100 beliefs:4
+  #28 d60 06:00 - SNAP gala in:p21 tension:30/17/39 health:100 beliefs:3
+  #29 d60 06:00 - SNAP kas in:p22 tension:34/15/39 health:100 beliefs:6
+  #30 d60 06:00 - SNAP levin in:p22 tension:32/17/36 health:100 beliefs:8
+  #31 d60 06:00 - SNAP palin in:p22 tension:28/16/32 health:100 beliefs:1
+  #32 d60 06:00 - BOARD e1 news about:attack(agent:mamon patient:ulmon place:at(p24) time:d43) says:It is said: Mamon Rusk attacked Ulmon Nesk at Venner Farm some weeks ago. because:#1
+  #33 d60 06:00 - BOARD e2 news about:attack(agent:wira patient:faric place:at(p6) time:d42) says:It is said: Wira Tarn attacked Faric Marlham at Kellham Joinery some weeks ago. because:#1
+  #34 d60 06:00 - BOARD e3 news about:- says:The common stores hold food for about 15 days. because:#1
+  #35 d60 06:00 - BOARD e4 news about:- says:Jorl Goods is open from 6:00 to 19:00. because:#1
+  #36 d60 06:00 - BOARD e5 news about:- says:Market Square is open from 7:00 to 19:00. because:#1
+  #37 d60 06:00 - BOARD e6 news about:- says:30 people live in the town. because:#1
+  #38 d60 06:00 - BOARD e7 news about:steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) says:It is said: Fala Nesk stole eight coins from Bed Ruskham at Jorlley Farm some weeks ago. because:#1
+  #39 d60 06:00 - BOARD e8 news about:insult(agent:ild patient:hera place:at(p5) time:d26) says:It is said: long ago, Ild Tarn insulted Hera Rusk at Harler Forge. because:#1
+  #40 d60 06:00 p8 BOARD e9 goods about:need(agent:pamon thing:hide place:at(p2)) by:pamon says:Wanted at The Ember Barrel: hides. Ask Pamon Jorl. because:#1
+  #41 d60 06:00 p10 BOARD e10 goods about:need(agent:san thing:hide place:at(p5)) by:san says:Wanted at Harler Forge: hides. Ask San Dray. because:#1
+  #42 d60 06:00 p12 BOARD e11 goods about:offer(agent:wita thing:stores place:at(p0)) by:wita says:At Market Square: calming draughts, loaves of bread, cuts of meat and hides. Ask Wita Marlham. because:#1
+  #43 d60 06:00 p8 BOARD e12 goods about:offer(agent:pamon thing:stores place:at(p2)) by:pamon says:At The Ember Barrel: calming draughts, loaves of bread and cuts of meat. Ask Pamon Jorl. because:#1
+  #44 d60 06:00 p8 BOARD e13 goods about:offer(agent:cara thing:stores place:at(p3)) by:cara says:At Jorl Goods: leather jerkins, padded coats, calming draughts, tonics, loaves of bread and hides. Ask Cara Jorl. because:#1
+  #45 d60 06:00 p10 BOARD e14 goods about:offer(agent:san thing:stores place:at(p5)) by:san says:At Harler Forge: knives and spears. Ask San Dray. because:#1
+  #46 d60 06:00 p9 BOARD e15 goods about:offer(agent:tolin thing:stores place:at(p6)) by:tolin says:At Kellham Joinery: spears and bows. Ask Tolin Harler. because:#1
+  #47 d60 06:00 p12 BOARD e16 goods about:offer(agent:faric thing:stores place:at(p23)) by:faric says:At Sarn Farm: loaves of bread, cuts of meat and hides. Ask Faric Marlham. because:#1
+  #48 d60 06:00 p7 BOARD e17 goods about:offer(agent:mamon thing:stores place:at(p24)) by:mamon says:At Venner Farm: loaves of bread, cuts of meat and hides. Ask Mamon Rusk. because:#1
+  #49 d60 06:00 p7 BOARD e18 goods about:offer(agent:hera thing:stores place:at(p25)) by:hera says:At Jorlley Farm: loaves of bread, cuts of meat and hides. Ask Hera Rusk. because:#1
+  #50 d60 06:00 p9 BOARD e19 goods about:offer(agent:lela thing:stores place:at(p26)) by:lela says:At Sarn Farm: loaves of bread, cuts of meat and hides. Ask Lela Harler. because:#1
+  #51 d60 06:00 p7 READ yodre entries:19 because:#32
+  #52 d60 06:00 p7 LEARNT yodre attack(agent:mamon patient:ulmon place:at(p24) time:d43) from:board entry:e1 because:#51,#32
+  #53 d60 06:00 p7 INTEND yodre warn kin attack(agent:mamon patient:ulmon place:at(p24) time:d43) score:29 drive:safety because:#52
+  #54 d60 06:00 p7 LEARNT yodre attack(agent:wira patient:faric place:at(p6) time:d42) from:board entry:e2 because:#51,#33
+  #55 d60 06:00 p7 INTEND yodre nothing score:27 drive:curiosity because:#54
+  #56 d60 06:00 p7 LEARNT yodre steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) from:board entry:e7 because:#51,#38
+  #57 d60 06:00 p7 INTEND yodre nothing score:25 drive:curiosity because:#56
+  #58 d60 06:00 p7 LEARNT yodre insult(agent:ild patient:hera place:at(p5) time:d26) from:board entry:e8 because:#51,#39
+  #59 d60 06:00 p7 INTEND yodre warn kin insult(agent:ild patient:hera place:at(p5) time:d26) score:37 drive:belonging because:#58
+  #60 d60 06:00 p7 READ mamon entries:19 because:#32
+  #61 d60 06:00 p8 READ cara entries:19 because:#32
+  #62 d60 06:00 p8 LEARNT cara attack(agent:mamon patient:ulmon place:at(p24) time:d43) from:board entry:e1 because:#61,#32
+  #63 d60 06:00 p8 INTEND cara nothing score:33 drive:curiosity because:#62
+  #64 d60 06:00 p8 LEARNT cara attack(agent:wira patient:faric place:at(p6) time:d42) from:board entry:e2 because:#61,#33
+  #65 d60 06:00 p8 INTEND cara nothing score:38 drive:curiosity because:#64
+  #66 d60 06:00 p8 LEARNT cara insult(agent:ild patient:hera place:at(p5) time:d26) from:board entry:e8 because:#61,#39
+  #67 d60 06:00 p9 READ lela entries:19 because:#32
+  #68 d60 06:00 p9 LEARNT lela attack(agent:wira patient:faric place:at(p6) time:d42) from:board entry:e2 because:#67,#33
+  #69 d60 06:00 p9 INTEND lela nothing score:29 drive:curiosity because:#68
+  #70 d60 06:00 p9 LEARNT lela steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) from:board entry:e7 because:#67,#38
+  #71 d60 06:00 p9 INTEND lela nothing score:21 drive:curiosity because:#70
+  #72 d60 06:00 p9 LEARNT lela insult(agent:ild patient:hera place:at(p5) time:d26) from:board entry:e8 because:#67,#39
+  #73 d60 06:00 p10 READ sana entries:19 because:#32
+  #74 d60 06:00 p10 LEARNT sana attack(agent:mamon patient:ulmon place:at(p24) time:d43) from:board entry:e1 because:#73,#32
+  #75 d60 06:00 p10 INTEND sana nothing score:39 drive:curiosity because:#74
+  #76 d60 06:00 p10 LEARNT sana attack(agent:wira patient:faric place:at(p6) time:d42) from:board entry:e2 because:#73,#33
+  #77 d60 06:00 p10 INTEND sana avoid p6 until:d62 score:36 drive:safety because:#76
+  #78 d60 06:00 p10 OP AVOID sana p6 until:d62 because:#77
+  #79 d60 06:00 p10 LEARNT sana insult(agent:ild patient:hera place:at(p5) time:d26) from:board entry:e8 because:#73,#39
+  #80 d60 06:00 p11 READ paric entries:19 because:#32
+  #81 d60 06:00 p11 LEARNT paric attack(agent:mamon patient:ulmon place:at(p24) time:d43) from:board entry:e1 because:#80,#32
+  #82 d60 06:00 p11 INTEND paric nothing score:25 drive:curiosity because:#81
+  #83 d60 06:00 p11 LEARNT paric steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) from:board entry:e7 because:#80,#38
+  #84 d60 06:00 p11 INTEND paric nothing score:30 drive:curiosity because:#83
+  #85 d60 06:00 p11 LEARNT paric insult(agent:ild patient:hera place:at(p5) time:d26) from:board entry:e8 because:#80,#39
+  #86 d60 06:00 p12 READ wita entries:19 because:#32
+  #87 d60 06:00 p12 LEARNT wita attack(agent:mamon patient:ulmon place:at(p24) time:d43) from:board entry:e1 because:#86,#32
+  #88 d60 06:00 p12 INTEND wita nothing score:36 drive:curiosity because:#87
+  #89 d60 06:00 p12 LEARNT wita insult(agent:ild patient:hera place:at(p5) time:d26) from:board entry:e8 because:#86,#39
+  #90 d60 06:00 p13 READ bed entries:19 because:#32
+  #91 d60 06:00 p13 LEARNT bed attack(agent:wira patient:faric place:at(p6) time:d42) from:board entry:e2 because:#90,#33
+  #92 d60 06:00 p13 INTEND bed warn kin attack(agent:wira patient:faric place:at(p6) time:d42) score:28 drive:safety because:#91
+  #93 d60 06:00 p13 LEARNT bed insult(agent:ild patient:hera place:at(p5) time:d26) from:board entry:e8 because:#90,#39
+  #94 d60 06:00 p14 READ yovin entries:19 because:#32
+  #95 d60 06:00 p14 LEARNT yovin steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) from:board entry:e7 because:#94,#38
+  #96 d60 06:00 p14 INTEND yovin nothing score:32 drive:curiosity because:#95
+  #97 d60 06:00 p15 READ gas entries:19 because:#32
+  #98 d60 06:00 p15 LEARNT gas attack(agent:mamon patient:ulmon place:at(p24) time:d43) from:board entry:e1 because:#97,#32
+  #99 d60 06:00 p15 INTEND gas avoid p24 until:d62 score:29 drive:safety because:#98
+  #100 d60 06:00 p15 OP AVOID gas p24 until:d62 because:#99
+  #101 d60 06:00 p15 LEARNT gas attack(agent:wira patient:faric place:at(p6) time:d42) from:board entry:e2 because:#97,#33
+  #102 d60 06:00 p15 INTEND gas avoid p6 until:d62 score:28 drive:safety because:#101
+  #103 d60 06:00 p15 OP AVOID gas p6 until:d62 because:#102
+  #104 d60 06:00 p15 LEARNT gas insult(agent:ild patient:hera place:at(p5) time:d26) from:board entry:e8 because:#97,#39
+  #105 d60 06:00 p18 READ fala entries:19 because:#32
+  #106 d60 06:00 p18 LEARNT fala attack(agent:mamon patient:ulmon place:at(p24) time:d43) from:board entry:e1 because:#105,#32
+  #107 d60 06:00 p18 INTEND fala warn kin attack(agent:mamon patient:ulmon place:at(p24) time:d43) score:38 drive:safety because:#106
+  #108 d60 06:00 p18 READ ulmon entries:19 because:#32
+  #109 d60 06:00 p19 READ ilvin entries:19 because:#32
+  #110 d60 06:00 p19 LEARNT ilvin steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) from:board entry:e7 because:#109,#38
+  #111 d60 06:00 p19 INTEND ilvin warn kin steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) score:36 drive:safety because:#110
+  #112 d60 06:11 p13 OP SEEK bed paric because:#92
+  #113 d60 06:11 p13 GO bed out:p13
+  #114 d60 06:16 p11 GO bed in:p11
+  #115 d60 06:16 p11 MOVE bed paric tell plain attack(agent:wira patient:faric place:near(p6) time:d42) heard:new because:#92,#91
+  #116 d60 06:16 p11 LEARNT paric attack(agent:wira patient:faric place:near(p6) time:d42) from:bed because:#115
+  #117 d60 06:16 - OP RUMOUR attack(agent:wira patient:faric place:near(p6) time:d42) +3 [0>3] because:#115
+  #118 d60 06:16 p11 INTEND paric nothing score:26 drive:curiosity because:#116
+  #119 d60 06:21 p11 GO bed out:p11
+  #120 d60 06:26 p13 GO bed in:p13
+  #121 d60 06:30 - WORLD talk levin palin
+  #122 d60 06:30 p22 MOVE levin palin tell plain give(agent:levin patient:pamon thing:calming-draught place:at(p5) time:d38) heard:new because:#121
+  #123 d60 06:30 p22 LEARNT palin give(agent:levin patient:pamon thing:calming-draught place:at(p5) time:d38) from:levin because:#122
+  #124 d60 06:30 - OP RUMOUR give(agent:levin patient:pamon thing:calming-draught place:at(p5) time:d38) +3 [24>27] because:#122
+  #125 d60 06:35:06 p22 GO kas out:p22
+  #126 d60 06:36 p7 MOVE yodre hera tell plain attack(agent:mamon patient:ulmon place:at(p24) time:d43) heard:new because:#53,#52
+  #127 d60 06:36 p7 LEARNT hera attack(agent:mamon patient:ulmon place:at(p24) time:d43) from:yodre because:#126
+  #128 d60 06:36 - OP RUMOUR attack(agent:mamon patient:ulmon place:at(p24) time:d43) +3 [84>87] because:#126
+  #129 d60 06:36 p7 INTEND hera warn kin attack(agent:mamon patient:ulmon place:at(p24) time:d43) score:36 drive:belonging because:#127
+  #130 d60 06:36 p7 OP SEEK hera pavin because:#129
+  #131 d60 06:36 p7 GO hera out:p7
+  #132 d60 06:39:06 p19 GO pavin out:p19
+  #133 d60 06:41 p7 OP SEEK yodre lela because:#53
+  #134 d60 06:41 p7 GO yodre out:p7
+  #135 d60 06:46 p19 GO hera in:p19
+  #136 d60 06:46 p19 OP SEEK ilvin hera because:#111
+  #137 d60 06:46 p19 GO hera out:p19
+  #138 d60 06:46 p0 GO ilvin in:p0
+  #139 d60 06:46:25 p24 GO kas in:p24
+  #140 d60 06:50:18 p21 GO wira out:p21
+  #141 d60 06:51 p0 GO ilvin out:p0
+  #142 d60 06:51:12 p9 GO riric out:p9
+  #143 d60 06:53 p24 GO hera in:p24
+  #144 d60 06:54:17 p6 GO wira in:p6
+  #145 d60 06:54:19 p12 GO faric out:p12
+  #146 d60 06:54:51 p2 GO riric in:p2
+  #147 d60 06:55:23 p8 GO cara out:p8
+  #148 d60 06:56 p0 GO ilvin in:p0
+  #149 d60 06:56 p24 GO hera out:p24
+  #150 d60 06:56 p0 GO ilvin out:p0
+  #151 d60 06:57 p9 GO yodre in:p9
+  #152 d60 06:58 p24 GO ilvin in:p24
+  #153 d60 06:59:07 p18 GO ulmon out:p18
+  #154 d60 07:00:18 p11 GO paric out:p11
+  #155 d60 07:01 p9 MOVE yodre lela tell plain attack(agent:mamon patient:ulmon place:at(p24) time:d43) heard:new because:#53,#52
+  #156 d60 07:01 p9 LEARNT lela attack(agent:mamon patient:ulmon place:at(p24) time:d43) from:yodre because:#155
+  #157 d60 07:01 - OP RUMOUR attack(agent:mamon patient:ulmon place:at(p24) time:d43) +3 [87>90] because:#155
+  #158 d60 07:01 p9 INTEND lela nothing score:22 drive:curiosity because:#156
+  #159 d60 07:01 p24 GO ilvin out:p24
+  #160 d60 07:01:02 p3 GO cara in:p3
+  #161 d60 07:01:05 p25 GO pavin in:p25
+  #162 d60 07:01:26 p8 GO pamon out:p8
+  #163 d60 07:04:25 p22 GO levin out:p22
+  #164 d60 07:04:46 p21 GO gala out:p21
+  #165 d60 07:05:25 p2 GO pamon in:p2
+  #166 d60 07:06 p25 GO hera in:p25
+  #167 d60 07:06 p25 GO ilvin in:p25
+  #168 d60 07:06 p9 GO yodre out:p9
+  #169 d60 07:06 p25 GO hera out:p25
+  #170 d60 07:06 p25 GO ilvin out:p25
+  #171 d60 07:07:57 p5 GO paric in:p5
+  #172 d60 07:08:45 p6 GO gala in:p6
+  #173 d60 07:09:58 p23 GO faric in:p23
+  #174 d60 07:11 p25 GO hera in:p25
+  #175 d60 07:11 p25 GO ilvin in:p25
+  #176 d60 07:11 p25 MOVE hera pavin tell plain attack(agent:mamon patient:ulmon place:at(p24) time:d43) heard:new because:#129,#127
+  #177 d60 07:11 p25 LEARNT pavin attack(agent:mamon patient:ulmon place:at(p24) time:d43) from:hera because:#176
+  #178 d60 07:11 - OP RUMOUR attack(agent:mamon patient:ulmon place:at(p24) time:d43) +3 [90>93] because:#176
+  #179 d60 07:11 p25 INTEND pavin nothing score:41 drive:curiosity because:#177
+  #180 d60 07:11 p25 GO ilvin out:p25
+  #181 d60 07:12:24 p5 GO levin in:p5
+  #182 d60 07:15 - WORLD talk yovin salin
+  #183 d60 07:15 p14 MOVE yovin salin tell plain rescue(agent:yovin patient:faric place:near(p26) time:d25) heard:new because:#182
+  #184 d60 07:15 p14 LEARNT salin rescue(agent:yovin patient:faric place:near(p26) time:d25) from:yovin because:#183
+  #185 d60 07:15 - OP RUMOUR rescue(agent:yovin patient:faric place:near(p26) time:d25) +3 [0>3] because:#183
+  #186 d60 07:16 p25 GO ilvin in:p25
+  #187 d60 07:16 p25 MOVE ilvin hera tell plain steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) heard:new because:#111,#110
+  #188 d60 07:16 p25 LEARNT hera steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) from:ilvin because:#187
+  #189 d60 07:16 - OP RUMOUR steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) +3 [72>75] because:#187
+  #190 d60 07:16 p25 INTEND hera avoid p25 until:d62 score:38 drive:safety because:#188
+  #191 d60 07:16 p25 OP AVOID hera p25 until:d62 because:#190
+  #192 d60 07:16 p25 MOVE ilvin pavin tell plain steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) heard:new because:#111,#110
+  #193 d60 07:16 p25 LEARNT pavin steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) from:ilvin because:#192
+  #194 d60 07:16 - OP RUMOUR steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) +3 [75>78] because:#192
+  #195 d60 07:16 p25 INTEND pavin nothing score:35 drive:curiosity because:#193
+  #196 d60 07:16 p25 GO hera out:p25
+  #197 d60 07:16 p25 WORLD shun hera p25 because:#191
+  #198 d60 07:18:09 p25 GO ilvin out:p25
+  #199 d60 07:20:08 p25 GO ilvin in:p25
+  #200 d60 07:21 p25 GO ilvin out:p25
+  #201 d60 07:21:23 p20 GO falin out:p20
+  #202 d60 07:22 p7 GO yodre in:p7
+  #203 d60 07:22:20 p25 GO ilvin in:p25
+  #204 d60 07:23:06 p25 GO ulmon in:p25
+  #205 d60 07:25 p10 GO san out:p10
+  #206 d60 07:31:39 p22 GO palin out:p22
+  #207 d60 07:33:59 p5 GO san in:p5
+  #208 d60 07:34:12 p21 GO ild out:p21
+  #209 d60 07:34:34 p16 GO yod out:p16
+  #210 d60 07:34:41 p14 GO salin out:p14
+  #211 d60 07:34:56 p9 GO lela out:p9
+  #212 d60 07:38:31 p5 GO ild in:p5
+  #213 d60 07:39:02 p12 GO wita out:p12
+  #214 d60 07:39:20 p7 GO hera in:p7
+  #215 d60 07:39:33 p3 GO yod in:p3
+  #216 d60 07:41 p5 GO salin in:p5
+  #217 d60 07:42:02 p23 GO falin in:p23
+  #218 d60 07:42:13 p6 WORLD shun sana p6 because:#78
+  #219 d60 07:43:47 p7 GO mamon out:p7
+  #220 d60 07:44:41 p0 GO wita in:p0
+  #221 d60 07:46:05 p14 GO yovin out:p14
+  #222 d60 07:49:15 p17 GO hen out:p17
+  #223 d60 07:50 - WORLD talk paric ild
+  #224 d60 07:50 p5 MOVE ild paric tell plain give(agent:gala patient:ild thing:loaf-of-bread place:near(p6) time:d5) heard:new because:#223
+  #225 d60 07:50 p5 LEARNT paric give(agent:gala patient:ild thing:loaf-of-bread place:near(p6) time:d5) from:ild because:#224
+  #226 d60 07:50 - OP RUMOUR give(agent:gala patient:ild thing:loaf-of-bread place:near(p6) time:d5) +3 [0>3] because:#224
+  #227 d60 07:50:18 p23 GO palin in:p23
+  #228 d60 07:50:41 p9 GO tolin out:p9
+  #229 d60 07:57:46 p24 GO mamon in:p24
+  #230 d60 07:57:55 p7 GO yodre out:p7
+  #231 d60 08:01:15 p26 GO lela in:p26
+  #232 d60 08:04:20 p6 GO tolin in:p6
+  #233 d60 08:05:11 p18 GO fala out:p18
+  #234 d60 08:07:34 p4 GO yodre in:p4
+  #235 d60 08:10 - WORLD talk falin palin
+  #236 d60 08:10 p23 MOVE falin palin tell plain rescue(agent:yod patient:faric place:at(p3) time:d57) heard:new because:#235
+  #237 d60 08:10 p23 LEARNT palin rescue(agent:yod patient:faric place:at(p3) time:d57) from:falin because:#236
+  #238 d60 08:10 - OP RUMOUR rescue(agent:yod patient:faric place:at(p3) time:d57) +3 [60>63] because:#236
+  #239 d60 08:15:14 p26 GO hen in:p26
+  #240 d60 08:22:24 p26 GO yovin in:p26
+  #241 d60 08:30:10 p25 GO fala in:p25
+  #242 d60 08:45 - WORLD talk salin levin
+  #243 d60 08:45 p5 MOVE salin levin tell plain rescue(agent:yovin patient:faric place:near(p26) time:d25) heard:new because:#242,#184
+  #244 d60 08:45 p5 LEARNT levin rescue(agent:yovin patient:faric place:near(p26) time:d25) from:salin because:#243
+  #245 d60 08:45 - OP RUMOUR rescue(agent:yovin patient:faric place:near(p26) time:d25) +3 [3>6] because:#243
+  #246 d60 08:55 - WORLD talk san levin
+  #247 d60 08:55 p5 MOVE levin san tell plain rescue(agent:yovin patient:faric place:near(p26) time:d25) heard:new because:#246,#244
+  #248 d60 08:55 p5 LEARNT san rescue(agent:yovin patient:faric place:near(p26) time:d25) from:levin because:#247
+  #249 d60 08:55 - OP RUMOUR rescue(agent:yovin patient:faric place:near(p26) time:d25) +3 [6>9] because:#247
+  #250 d60 09:10 - WORLD talk tolin wira
+  #251 d60 09:10 p6 MOVE tolin wira tell plain insult(agent:tolin patient:yodre place:at(p6) time:d14) heard:new because:#250
+  #252 d60 09:10 p6 LEARNT wira insult(agent:tolin patient:yodre place:at(p6) time:d14) from:tolin because:#251
+  #253 d60 09:10 - OP RUMOUR insult(agent:tolin patient:yodre place:at(p6) time:d14) +3 [24>27] because:#251
+  #254 d60 09:25 - WORLD talk wira gala
+  #255 d60 09:25 p6 MOVE gala wira tell plain insult(agent:pamon patient:a-smith place:at(p2) time:d21) heard:new because:#254
+  #256 d60 09:25 p6 LEARNT wira insult(agent:pamon patient:a-smith place:at(p2) time:d21) from:gala because:#255
+  #257 d60 09:25 - OP RUMOUR insult(agent:pamon patient:a-smith place:at(p2) time:d21) +3 [0>3] because:#255
+  #258 d60 09:35 - WORLD talk san paric
+  #259 d60 09:35 p5 MOVE paric san tell plain give(agent:gala patient:ild thing:loaf-of-bread place:intown time:d5) heard:new because:#258,#225
+  #260 d60 09:35 p5 LEARNT san give(agent:gala patient:ild thing:loaf-of-bread place:intown time:d5) from:paric because:#259
+  #261 d60 09:35 - OP RUMOUR give(agent:gala patient:ild thing:loaf-of-bread place:intown time:d5) +3 [0>3] because:#259
+  #262 d60 09:35 p5 INTEND san nothing score:40 drive:curiosity because:#260
+  #263 d60 09:55 - WORLD talk paric salin
+  #264 d60 09:55 p5 MOVE paric salin tell plain give(agent:gala patient:ild thing:loaf-of-bread place:intown time:d5) heard:new because:#263,#225
+  #265 d60 09:55 p5 LEARNT salin give(agent:gala patient:ild thing:loaf-of-bread place:intown time:d5) from:paric because:#264
+  #266 d60 09:55 - OP RUMOUR give(agent:gala patient:ild thing:loaf-of-bread place:intown time:d5) +3 [3>6] because:#264
+  #267 d60 09:55 p5 INTEND salin nothing score:31 drive:curiosity because:#265
+  #268 d60 10:10 - WORLD talk pamon riric
+  #269 d60 10:10 p2 MOVE pamon riric tell plain give(agent:levin patient:pamon thing:calming-draught place:at(p5) time:d38) heard:new because:#268
+  #270 d60 10:10 p2 LEARNT riric give(agent:levin patient:pamon thing:calming-draught place:at(p5) time:d38) from:pamon because:#269
+  #271 d60 10:10 - OP RUMOUR give(agent:levin patient:pamon thing:calming-draught place:at(p5) time:d38) +3 [27>30] because:#269
+  #272 d60 10:15 - WORLD talk tolin wira
+  #273 d60 10:15 p6 MOVE wira tolin tell plain insult(agent:pamon patient:a-smith place:at(p2) time:d21) heard:new because:#272,#256
+  #274 d60 10:15 p6 LEARNT tolin insult(agent:pamon patient:a-smith place:at(p2) time:d21) from:wira because:#273
+  #275 d60 10:15 - OP RUMOUR insult(agent:pamon patient:a-smith place:at(p2) time:d21) +3 [3>6] because:#273
+  #276 d60 10:15 - WORLD talk fala pavin
+  #277 d60 10:15 p25 MOVE fala pavin tell plain insult(agent:ild patient:hera place:at(p5) time:d26) heard:new because:#276
+  #278 d60 10:15 p25 LEARNT pavin insult(agent:ild patient:hera place:at(p5) time:d26) from:fala because:#277
+  #279 d60 10:15 - OP RUMOUR insult(agent:ild patient:hera place:at(p5) time:d26) +3 [72>75] because:#277
+  #280 d60 10:15 p25 INTEND pavin nothing score:41 drive:curiosity because:#278
+  #281 d60 10:33:01 p4 GO yodre out:p4
+  #282 d60 10:36 p0 GO yodre in:p0
+  #283 d60 10:38:40 p6 GO gala out:p6
+  #284 d60 10:40:38 p5 GO san out:p5
+  #285 d60 10:45:37 p0 GO san in:p0
+  #286 d60 10:46:19 p0 GO gala in:p0
+  #287 d60 10:51:48 p2 GO riric out:p2
+  #288 d60 10:51:59 p5 GO paric out:p5
+  #289 d60 10:52:02 p10 GO sana out:p10
+  #290 d60 10:57:18 p0 GO paric in:p0
+  #291 d60 10:58:27 p1 GO riric in:p1
+  #292 d60 10:59:01 p0 GO sana in:p0
+  #293 d60 12:06:26 p25 GO ilvin out:p25
+  #294 d60 12:12:45 p2 GO pamon out:p2
+  #295 d60 12:16:44 p8 GO pamon in:p8
+  #296 d60 12:20:51 p6 GO wira out:p6
+  #297 d60 12:23:36 p25 GO pavin out:p25
+  #298 d60 12:23:54 p0 GO wita out:p0
+  #299 d60 12:23:57 p5 GO ild out:p5
+  #300 d60 12:24:47 p26 GO hen out:p26
+  #301 d60 12:24:55 p25 GO pavin in:p25
+  #302 d60 12:25:45 p5 GO salin out:p5
+  #303 d60 12:25:53 p0 GO wita in:p0
+  #304 d60 12:26:06 p26 GO hen in:p26
+  #305 d60 12:26:47 p25 WORLD shun hera p25 because:#191
+  #306 d60 12:27:35 p26 GO lela out:p26
+  #307 d60 12:28:16 p21 GO ild in:p21
+  #308 d60 12:29:14 p26 GO lela in:p26
+  #309 d60 12:30:15 p23 GO faric out:p23
+  #310 d60 12:31:14 p23 GO faric in:p23
+  #311 d60 12:32:04 p14 GO salin in:p14
+  #312 d60 12:33:19 p3 GO yod out:p3
+  #313 d60 12:33:30 p2 GO wira in:p2
+  #314 d60 12:37:25 p2 GO ilvin in:p2
+  #315 d60 12:38:18 p16 GO yod in:p16
+  #316 d60 12:39:31 p23 GO falin out:p23
+  #317 d60 12:39:51 p5 GO levin out:p5
+  #318 d60 12:40:30 p23 GO falin in:p23
+  #319 d60 12:41:45 p25 GO fala out:p25
+  #320 d60 12:43:44 p8 GO pamon out:p8
+  #321 d60 12:44:04 p25 GO fala in:p25
+  #322 d60 12:44:19 p25 GO ulmon out:p25
+  #323 d60 12:44:38 p25 GO ulmon in:p25
+  #324 d60 12:46:47 p26 GO yovin out:p26
+  #325 d60 12:47:06 p26 GO yovin in:p26
+  #326 d60 12:47:43 p2 GO pamon in:p2
+  #327 d60 12:48 p23 GO palin out:p23
+  #328 d60 12:48:59 p23 GO palin in:p23
+  #329 d60 12:49:42 p15 GO gas out:p15
+  #330 d60 12:50 - WORLD talk paric gala
+  #331 d60 12:50 p4 MOVE gala paric tell plain insult(agent:pamon patient:ild place:near(p2) time:d21) heard:new because:#330
+  #332 d60 12:50 p4 LEARNT paric insult(agent:pamon patient:ild place:near(p2) time:d21) from:gala because:#331
+  #333 d60 12:50 - OP RUMOUR insult(agent:pamon patient:ild place:near(p2) time:d21) +3 [0>3] because:#331
+  #334 d60 12:50 p4 INTEND paric warn kin insult(agent:pamon patient:ild place:near(p2) time:d21) score:35 drive:belonging because:#332
+  #335 d60 12:50:10 p2 GO levin in:p2
+  #336 d60 12:51 p4 OP SEEK paric salin because:#334
+  #337 d60 12:51 p0 GO paric out:p0
+  #338 d60 12:52:09 p24 GO mamon out:p24
+  #339 d60 12:52:48 p24 GO mamon in:p24
+  #340 d60 12:53:01 p2 GO gas in:p2
+  #341 d60 12:53:28 p2 GO ilvin out:p2
+  #342 d60 12:54:36 p2 GO wira out:p2
+  #343 d60 12:57:03 p24 GO kas out:p24
+  #344 d60 12:57:10 p26 GO hen out:p26
+  #345 d60 12:58:18 p6 GO tolin out:p6
+  #346 d60 12:58:22 p24 GO kas in:p24
+  #347 d60 12:58:29 p26 GO hen in:p26
+  #348 d60 12:59:16 p25 GO pavin out:p25
+  #349 d60 12:59:55 p25 GO pavin in:p25
+  #350 d60 13:01:20 p14 GO paric in:p14
+  #351 d60 13:04:50 p21 GO ild out:p21
+  #352 d60 13:06 p14 MOVE paric salin tell plain insult(agent:pamon patient:ild place:near(p2) time:d21) heard:new because:#334,#332
+  #353 d60 13:06 p14 LEARNT salin insult(agent:pamon patient:ild place:near(p2) time:d21) from:paric because:#352
+  #354 d60 13:06 - OP RUMOUR insult(agent:pamon patient:ild place:near(p2) time:d21) +3 [3>6] because:#352
+  #355 d60 13:07:01 p25 WORLD shun hera p25 because:#191
+  #356 d60 13:07:15 p6 GO wira in:p6
+  #357 d60 13:08:30 p23 GO faric out:p23
+  #358 d60 13:09:09 p5 GO ild in:p5
+  #359 d60 13:09:29 p23 GO faric in:p23
+  #360 d60 13:10 - WORLD talk sana wita
+  #361 d60 13:10 p0 MOVE sana wita tell plain rescue(agent:a-smith patient:sana place:at(p5) time:d32) heard:new because:#360
+  #362 d60 13:10 p0 LEARNT wita rescue(agent:a-smith patient:sana place:at(p5) time:d32) from:sana because:#361
+  #363 d60 13:10 - OP RUMOUR rescue(agent:a-smith patient:sana place:at(p5) time:d32) +3 [0>3] because:#361
+  #364 d60 13:10 p0 INTEND wita ask sana ask(agent rescue(patient:sana place:at(p5) time:d32)) score:35 drive:curiosity because:#362
+  #365 d60 13:10:57 p2 GO tolin in:p2
+  #366 d60 13:11 p0 OP ASKED wita sana got:rescue(agent:paric patient:sana place:at(p5) time:d32) because:#364
+  #367 d60 13:11 p0 MOVE sana wita tell plain rescue(agent:paric patient:sana place:at(p5) time:d32) heard:new because:#366
+  #368 d60 13:11 p0 LEARNT wita rescue(agent:paric patient:sana place:at(p5) time:d32) from:sana because:#367
+  #369 d60 13:11 - OP RUMOUR rescue(agent:paric patient:sana place:at(p5) time:d32) +3 [24>27] because:#367
+  #370 d60 13:11 p14 GO paric out:p14
+  #371 d60 13:17:24 p25 GO fala out:p25
+  #372 d60 13:17:45 p26 GO yovin out:p26
+  #373 d60 13:18:22 p26 GO lela out:p26
+  #374 d60 13:19:04 p26 GO yovin in:p26
+  #375 d60 13:19:43 p25 GO fala in:p25
+  #376 d60 13:20:01 p26 GO lela in:p26
+  #377 d60 13:20:20 p0 GO paric in:p0
+  #378 d60 13:24:27 p25 GO ilvin in:p25
+  #379 d60 13:25:33 p23 GO falin out:p23
+  #380 d60 13:25:39 p2 GO levin out:p2
+  #381 d60 13:26:52 p23 GO falin in:p23
+  #382 d60 13:29:18 p2 GO gas out:p2
+  #383 d60 13:32:37 p15 GO gas in:p15
+  #384 d60 13:34:53 p25 GO ulmon out:p25
+  #385 d60 13:35:02 p16 GO yod out:p16
+  #386 d60 13:35:58 p5 GO levin in:p5
+  #387 d60 13:36:32 p25 GO ulmon in:p25
+  #388 d60 13:38:26 p2 GO tolin out:p2
+  #389 d60 13:40:01 p3 GO yod in:p3
+  #390 d60 13:40:20 p14 GO salin out:p14
+  #391 d60 13:41:12 p24 GO mamon out:p24
+  #392 d60 13:42:11 p24 GO mamon in:p24
+  #393 d60 13:46:39 p5 GO salin in:p5
+  #394 d60 13:51:05 p6 GO tolin in:p6
+  #395 d60 13:53:04 p23 GO palin out:p23
+  #396 d60 13:53:23 p23 GO palin in:p23
+  #397 d60 13:54:28 p24 GO kas out:p24
+  #398 d60 13:55:07 p24 GO kas in:p24
+  #399 d60 13:56:58 p1 GO riric out:p1
+  #400 d60 14:03:37 p2 GO riric in:p2
+  #401 d60 14:09:02 p0 GO paric out:p0
+  #402 d60 14:10:34 p0 GO san out:p0
+  #403 d60 14:13:46 p0 GO gala out:p0
+  #404 d60 14:15:01 p2 GO paric in:p2
+  #405 d60 14:15:20 p0 GO yodre out:p0
+  #406 d60 14:16:33 p10 GO san in:p10
+  #407 d60 14:21:25 p21 GO gala in:p21
+  #408 d60 14:21:59 p7 GO yodre in:p7
+  #409 d60 14:30:01 p0 GO sana out:p0
+  #410 d60 14:37 p10 GO sana in:p10
+  #411 d60 14:45:06 p21 GO gala out:p21
+  #412 d60 14:48:48 p10 GO san out:p10
+  #413 d60 14:49:05 p6 GO gala in:p6
+  #414 d60 14:51:45 p2 GO paric out:p2
+  #415 d60 14:57:47 p5 GO san in:p5
+  #416 d60 15:02:04 p5 GO paric in:p5
+  #417 d60 15:14:13 p6 WORLD shun sana p6 because:#78
+  #418 d60 15:24:34 p7 GO yodre out:p7
+  #419 d60 15:29:36 p3 GO yod out:p3
+  #420 d60 15:31:21 p5 GO levin out:p5
+  #421 d60 15:34:13 p4 GO yodre in:p4
+  #422 d60 15:34:35 p16 GO yod in:p16
+  #423 d60 15:39:20 p22 GO levin in:p22
+  #424 d60 15:42:56 p25 GO pavin out:p25
+  #425 d60 15:50:06 p23 GO falin out:p23
+  #426 d60 16:05 - WORLD talk pamon riric
+  #427 d60 16:05 p2 MOVE riric pamon tell plain steal(agent:hera patient:riric thing:6-coins place:at(p25) time:d58) heard:new because:#426
+  #428 d60 16:05 p2 LEARNT pamon steal(agent:hera patient:riric thing:6-coins place:at(p25) time:d58) from:riric because:#427
+  #429 d60 16:05 - OP RUMOUR steal(agent:hera patient:riric thing:6-coins place:at(p25) time:d58) +3 [24>27] because:#427
+  #430 d60 16:05 p2 INTEND pamon post steal(agent:hera patient:riric thing:6-coins place:at(p25) time:d58) score:25 drive:regard because:#428
+  #431 d60 16:05:44 p23 GO palin out:p23
+  #432 d60 16:06 p2 OP GOTO pamon p0 because:#430
+  #433 d60 16:06 p2 GO pamon out:p2
+  #434 d60 16:09:35 p1 GO pavin in:p1
+  #435 d60 16:13:20 p0 GO pamon in:p0
+  #436 d60 16:15:25 p3 GO falin in:p3
+  #437 d60 16:16 p0 BOARD e20 news about:steal(agent:hera patient:riric thing:6-coins place:at(p25) time:d58) by:pamon says:Two days ago, Hera Rusk stole six coins from Riric Harler at Jorlley Farm. Posted by Pamon Jorl. because:#430
+  #438 d60 16:16 p0 GO pamon out:p0
+  #439 d60 16:16:06 p24 GO mamon out:p24
+  #440 d60 16:16:43 p25 GO fala out:p25
+  #441 d60 16:19:56 p6 GO tolin out:p6
+  #442 d60 16:23:20 p2 GO pamon in:p2
+  #443 d60 16:26:03 p1 GO palin in:p1
+  #444 d60 16:30:25 p7 GO mamon in:p7
+  #445 d60 16:33:22 p5 GO ild out:p5
+  #446 d60 16:33:35 p9 GO tolin in:p9
+  #447 d60 16:37:41 p21 GO ild in:p21
+  #448 d60 16:41:22 p1 GO fala in:p1
+  #449 d60 16:42:25 p13 GO bed out:p13
+  #450 d60 16:49:24 p4 GO bed in:p4
+  #451 d60 16:53:45 p21 GO ild out:p21
+  #452 d60 17:02:24 p4 GO ild in:p4
+  #453 d60 17:05 - WORLD talk yodre bed
+  #454 d60 17:05 p4 MOVE bed yodre tell plain give(agent:bed patient:falin thing:loaf-of-bread place:at(p13) time:d1) heard:new because:#453
+  #455 d60 17:05 p4 LEARNT yodre give(agent:bed patient:falin thing:loaf-of-bread place:at(p13) time:d1) from:bed because:#454
+  #456 d60 17:05 - OP RUMOUR give(agent:bed patient:falin thing:loaf-of-bread place:at(p13) time:d1) +3 [24>27] because:#454
+  #457 d60 17:11:48 p7 GO hera out:p7
+  #458 d60 17:21:27 p4 GO hera in:p4
+  #459 d60 17:22:38 p26 GO hen out:p26
+  #460 d60 17:30 - WORLD talk wira gala
+  #461 d60 17:30 p6 MOVE wira gala tell plain insult(agent:tolin patient:yodre place:at(p6) time:d14) heard:new because:#460,#252
+  #462 d60 17:30 p6 LEARNT gala insult(agent:tolin patient:yodre place:at(p6) time:d14) from:wira because:#461
+  #463 d60 17:30 - OP RUMOUR insult(agent:tolin patient:yodre place:at(p6) time:d14) +3 [27>30] because:#461
+  #464 d60 17:49:14 p3 GO falin out:p3
+  #465 d60 17:49:37 p4 GO hen in:p4
+  #466 d60 17:59:10 p1 GO fala out:p1
+  #467 d60 17:59:33 p20 GO falin in:p20
+  #468 d60 18:04:06 p5 GO paric out:p5
+  #469 d60 18:04:09 p18 GO fala in:p18
+  #470 d60 18:06:45 p26 GO yovin out:p26
+  #471 d60 18:10 - WORLD talk bed ild
+  #472 d60 18:10 p4 MOVE ild bed tell plain give(agent:gala patient:ild thing:loaf-of-bread place:at(p6) time:d5) heard:new because:#471
+  #473 d60 18:10 p4 LEARNT bed give(agent:gala patient:ild thing:loaf-of-bread place:at(p6) time:d5) from:ild because:#472
+  #474 d60 18:10 - OP RUMOUR give(agent:gala patient:ild thing:loaf-of-bread place:at(p6) time:d5) +3 [24>27] because:#472
+  #475 d60 18:10:42 p23 GO faric out:p23
+  #476 d60 18:12:42 p26 GO lela out:p26
+  #477 d60 18:14:25 p2 GO paric in:p2
+  #478 d60 18:14:36 p4 GO yodre out:p4
+  #479 d60 18:16:28 p24 GO kas out:p24
+  #480 d60 18:17:14 p1 GO palin out:p1
+  #481 d60 18:18:12 p5 GO salin out:p5
+  #482 d60 18:19:44 p3 GO cara out:p3
+  #483 d60 18:23:39 p5 GO san out:p5
+  #484 d60 18:24:15 p7 GO yodre in:p7
+  #485 d60 18:24:37 p2 GO pamon out:p2
+  #486 d60 18:25:54 p25 GO ilvin out:p25
+  #487 d60 18:26:03 p0 GO cara in:p0
+  #488 d60 18:26:21 p12 GO faric in:p12
+  #489 d60 18:26:29 p0 GO wita out:p0
+  #490 d60 18:27:47 p22 GO kas in:p22
+  #491 d60 18:28:04 p2 GO yovin in:p2
+  #492 d60 18:28:13 p22 GO palin in:p22
+  #493 d60 18:28:31 p2 GO salin in:p2
+  #494 d60 18:28:36 p8 GO pamon in:p8
+  #495 d60 18:32:38 p10 GO san in:p10
+  #496 d60 18:32:48 p12 GO wita in:p12
+  #497 d60 18:32:54 p6 GO wira out:p6
+  #498 d60 18:35 - WORLD talk hera ild
+  #499 d60 18:35 p4 MOVE hera ild tell plain steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) heard:new because:#498,#188
+  #500 d60 18:35 p4 LEARNT ild steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) from:hera because:#499
+  #501 d60 18:35 - OP RUMOUR steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) +3 [78>81] because:#499
+  #502 d60 18:35 p4 INTEND ild warn kin steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) score:19 drive:safety because:#500
+  #503 d60 18:35 - WORLD talk kas levin
+  #504 d60 18:35 p22 MOVE levin kas tell plain rescue(agent:yovin patient:faric place:near(p26) time:d25) heard:new because:#503,#244
+  #505 d60 18:35 p22 LEARNT kas rescue(agent:yovin patient:faric place:near(p26) time:d25) from:levin because:#504
+  #506 d60 18:35 - OP RUMOUR rescue(agent:yovin patient:faric place:near(p26) time:d25) +3 [9>12] because:#504
+  #507 d60 18:36 p4 OP SEEK ild san because:#502
+  #508 d60 18:36 p4 GO ild out:p4
+  #509 d60 18:36:53 p21 GO wira in:p21
+  #510 d60 18:38:38 p16 GO yod out:p16
+  #511 d60 18:38:40 p4 GO hera out:p4
+  #512 d60 18:39:01 p9 GO lela in:p9
+  #513 d60 18:39:08 p6 GO gala out:p6
+  #514 d60 18:40 - WORLD talk faric wita
+  #515 d60 18:40 p12 MOVE faric wita tell plain rescue(agent:yovin patient:faric place:at(p26) time:d25) heard:new because:#514
+  #516 d60 18:40 p12 LEARNT wita rescue(agent:yovin patient:faric place:at(p26) time:d25) from:faric because:#515
+  #517 d60 18:40 - OP RUMOUR rescue(agent:yovin patient:faric place:at(p26) time:d25) +3 [24>27] because:#515
+  #518 d60 18:40:40 p10 GO ild in:p10
+  #519 d60 18:41 p10 MOVE ild san tell plain steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) heard:new because:#502,#500
+  #520 d60 18:41 p10 LEARNT san steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) from:ild because:#519
+  #521 d60 18:41 - OP RUMOUR steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) +3 [81>84] because:#519
+  #522 d60 18:41 p10 INTEND san warn kin steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) score:33 drive:safety because:#520
+  #523 d60 18:41:57 p2 GO yod in:p2
+  #524 d60 18:42:27 p2 GO riric out:p2
+  #525 d60 18:43:07 p21 GO gala in:p21
+  #526 d60 18:46 p10 MOVE san sana tell plain steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) heard:new because:#522,#520
+  #527 d60 18:46 p10 LEARNT sana steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) from:san because:#526
+  #528 d60 18:46 - OP RUMOUR steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) +3 [84>87] because:#526
+  #529 d60 18:46 p10 INTEND sana nothing score:33 drive:curiosity because:#527
+  #530 d60 18:46 p10 OP SEEK ild wira because:#502
+  #531 d60 18:46 p10 GO ild out:p10
+  #532 d60 18:46:06 p9 GO riric in:p9
+  #533 d60 18:47:13 p19 GO ilvin in:p19
+  #534 d60 18:48:19 p7 GO hera in:p7
+  #535 d60 18:49:29 p4 GO hen out:p4
+  #536 d60 18:55:08 p17 GO hen in:p17
+  #537 d60 18:58:40 p21 GO ild in:p21
+  #538 d60 18:59 p1 GO pavin out:p1
+  #539 d60 19:00:35 p4 GO bed out:p4
+  #540 d60 19:01 p21 MOVE ild wira tell plain steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) heard:new because:#502,#500
+  #541 d60 19:01 p21 LEARNT wira steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) from:ild because:#540
+  #542 d60 19:01 - OP RUMOUR steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) +3 [87>90] because:#540
+  #543 d60 19:01 p21 INTEND wira nothing score:22 drive:curiosity because:#541
+  #544 d60 19:01 p21 MOVE ild gala tell plain steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) heard:new because:#502,#500
+  #545 d60 19:01 p21 LEARNT gala steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) from:ild because:#544
+  #546 d60 19:01 - OP RUMOUR steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) +3 [90>93] because:#544
+  #547 d60 19:01 p21 INTEND gala warn kin steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) score:25 drive:safety because:#545
+  #548 d60 19:01 p21 OP SEEK gala palin because:#547
+  #549 d60 19:01 p21 GO gala out:p21
+  #550 d60 19:02:40 p25 GO ulmon out:p25
+  #551 d60 19:03:39 p19 GO pavin in:p19
+  #552 d60 19:04:40 p22 GO gala in:p22
+  #553 d60 19:06 p22 MOVE gala palin tell plain steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) heard:new because:#547,#545
+  #554 d60 19:06 p22 LEARNT palin steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) from:gala because:#553
+  #555 d60 19:06 - OP RUMOUR steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) +3 [93>96] because:#553
+  #556 d60 19:06 p22 INTEND palin nothing score:21 drive:curiosity because:#554
+  #557 d60 19:06 p21 GO ild out:p21
+  #558 d60 19:07:34 p13 GO bed in:p13
+  #559 d60 19:11 p22 OP SEEK gala riric because:#547
+  #560 d60 19:11 p22 GO gala out:p22
+  #561 d60 19:15 - WORLD talk yodre mamon
+  #562 d60 19:15 p7 MOVE yodre mamon tell plain give(agent:bed patient:falin thing:loaf-of-bread place:at(p13) time:d1) heard:new because:#561,#455
+  #563 d60 19:15 p7 LEARNT mamon give(agent:bed patient:falin thing:loaf-of-bread place:at(p13) time:d1) from:yodre because:#562
+  #564 d60 19:15 - OP RUMOUR give(agent:bed patient:falin thing:loaf-of-bread place:at(p13) time:d1) +3 [27>30] because:#562
+  #565 d60 19:19:20 p2 GO ild in:p2
+  #566 d60 19:20 - WORLD talk levin palin
+  #567 d60 19:20 p22 MOVE levin palin tell plain rescue(agent:yovin patient:faric place:intown time:d25) heard:new because:#566,#244
+  #568 d60 19:20 p22 LEARNT palin rescue(agent:yovin patient:faric place:intown time:d25) from:levin because:#567
+  #569 d60 19:20 - OP RUMOUR rescue(agent:yovin patient:faric place:intown time:d25) +3 [0>3] because:#567
+  #570 d60 19:20 p22 INTEND palin ask levin ask(place rescue(agent:yovin patient:faric time:d25)) score:15 drive:curiosity because:#568
+  #571 d60 19:21 p22 OP ASKED palin levin got:rescue(agent:yovin patient:faric place:near(p26) time:d25) because:#570
+  #572 d60 19:21 p22 MOVE levin palin tell plain rescue(agent:yovin patient:faric place:near(p26) time:d25) heard:new because:#571,#244
+  #573 d60 19:21 p22 LEARNT palin rescue(agent:yovin patient:faric place:near(p26) time:d25) from:levin because:#572
+  #574 d60 19:21 - OP RUMOUR rescue(agent:yovin patient:faric place:near(p26) time:d25) +3 [12>15] because:#572
+  #575 d60 19:27:59 p18 GO ulmon in:p18
+  #576 d60 19:29:40 p9 GO gala in:p9
+  #577 d60 19:31 p9 MOVE gala riric tell plain steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) heard:new because:#547,#545
+  #578 d60 19:31 p9 LEARNT riric steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) from:gala because:#577
+  #579 d60 19:31 - OP RUMOUR steal(agent:fala patient:bed thing:8-coins place:at(p25) time:d34) +3 [96>99] because:#577
+  #580 d60 19:31 p9 INTEND riric nothing score:40 drive:curiosity because:#578
+  #581 d60 19:36 p9 GO gala out:p9
+  #582 d60 19:40 - WORLD talk paric yod
+  #583 d60 19:40 p2 MOVE paric yod tell plain insult(agent:pamon patient:ild place:near(p2) time:d21) heard:new because:#582,#332
+  #584 d60 19:40 p2 LEARNT yod insult(agent:pamon patient:ild place:near(p2) time:d21) from:paric because:#583
+  #585 d60 19:40 - OP RUMOUR insult(agent:pamon patient:ild place:near(p2) time:d21) +3 [6>9] because:#583
+  #586 d60 19:51 p21 GO gala in:p21
+  #587 d60 19:55 - WORLD talk san sana
+  #588 d60 19:55 p10 MOVE san sana tell plain give(agent:gala patient:ild thing:loaf-of-bread place:intown time:d5) heard:new because:#587,#260
+  #589 d60 19:55 p10 LEARNT sana give(agent:gala patient:ild thing:loaf-of-bread place:intown time:d5) from:san because:#588
+  #590 d60 19:55 - OP RUMOUR give(agent:gala patient:ild thing:loaf-of-bread place:intown time:d5) +3 [6>9] because:#588
+  #591 d60 19:55 p10 INTEND sana nothing score:25 drive:curiosity because:#589
+  #592 d60 20:00 p2 WORLD relief p2 eased:5 mood:1
+  #593 d60 20:00 p2 WORLD eased paric at:p2 because:#592
+  #594 d60 20:00 p2 WORLD eased yovin at:p2 because:#592
+  #595 d60 20:00 p2 WORLD eased salin at:p2 because:#592
+  #596 d60 20:00 p2 WORLD eased yod at:p2 because:#592
+  #597 d60 20:00 p2 WORLD eased ild at:p2 because:#592
+  #598 d60 20:05 - WORLD talk riric lela
+  #599 d60 20:05 p9 MOVE riric lela tell plain give(agent:levin patient:pamon thing:calming-draught place:near(p5) time:d38) heard:new because:#598,#270
+  #600 d60 20:05 p9 LEARNT lela give(agent:levin patient:pamon thing:calming-draught place:near(p5) time:d38) from:riric because:#599
+  #601 d60 20:05 - OP RUMOUR give(agent:levin patient:pamon thing:calming-draught place:near(p5) time:d38) +3 [0>3] because:#599
+  #602 d60 20:20 - WORLD talk riric tolin
+  #603 d60 20:20 p9 MOVE tolin riric tell plain insult(agent:tolin patient:yodre place:at(p6) time:d14) heard:new because:#602
+  #604 d60 20:20 p9 LEARNT riric insult(agent:tolin patient:yodre place:at(p6) time:d14) from:tolin because:#603
+  #605 d60 20:20 - OP RUMOUR insult(agent:tolin patient:yodre place:at(p6) time:d14) +3 [30>33] because:#603
+  #606 d60 20:35 - WORLD talk kas levin
+  #607 d60 20:35 p22 MOVE levin kas tell plain give(agent:palin patient:levin thing:loaf-of-bread place:at(p23) time:d41) heard:new because:#606
+  #608 d60 20:35 p22 LEARNT kas give(agent:palin patient:levin thing:loaf-of-bread place:at(p23) time:d41) from:levin because:#607
+  #609 d60 20:35 - OP RUMOUR give(agent:palin patient:levin thing:loaf-of-bread place:at(p23) time:d41) +3 [24>27] because:#607
+  #610 d60 20:50 - WORLD talk paric ild
+  #611 d60 20:50 p2 MOVE paric ild tell plain attack(agent:wira patient:faric place:near(p6) time:d42) heard:new because:#610,#116
+  #612 d60 20:50 p2 LEARNT ild attack(agent:wira patient:faric place:near(p6) time:d42) from:paric because:#611
+  #613 d60 20:50 - OP RUMOUR attack(agent:wira patient:faric place:near(p6) time:d42) +3 [3>6] because:#611
+  #614 d60 20:50 p2 INTEND ild warn kin attack(agent:wira patient:faric place:near(p6) time:d42) score:41 drive:safety because:#612
+  #615 d60 20:51 p2 OP SEEK ild san because:#614
+  #616 d60 20:51 p2 GO ild out:p2
+  #617 d60 20:55 - WORLD talk paric salin
+  #618 d60 20:55 p2 MOVE paric salin tell plain give(agent:gala patient:ild thing:loaf-of-bread place:near(p6) time:d5) heard:new because:#617,#225
+  #619 d60 20:55 p2 LEARNT salin give(agent:gala patient:ild thing:loaf-of-bread place:near(p6) time:d5) from:paric because:#618
+  #620 d60 20:55 - OP RUMOUR give(agent:gala patient:ild thing:loaf-of-bread place:near(p6) time:d5) +3 [3>6] because:#618
+  #621 d60 20:57 p10 GO ild in:p10
+  #622 d60 21:00 - WORLD talk lela tolin
+  #623 d60 21:00 p9 MOVE lela tolin tell plain give(agent:levin patient:pamon thing:calming-draught place:near(p5) time:d38) heard:new because:#622,#600
+  #624 d60 21:00 p9 LEARNT tolin give(agent:levin patient:pamon thing:calming-draught place:near(p5) time:d38) from:lela because:#623
+  #625 d60 21:00 - OP RUMOUR give(agent:levin patient:pamon thing:calming-draught place:near(p5) time:d38) +3 [3>6] because:#623
+  #626 d60 21:01 p10 MOVE ild san tell plain attack(agent:wira patient:faric place:near(p6) time:d42) heard:new because:#614,#612
+  #627 d60 21:01 p10 LEARNT san attack(agent:wira patient:faric place:near(p6) time:d42) from:ild because:#626
+  #628 d60 21:01 - OP RUMOUR attack(agent:wira patient:faric place:near(p6) time:d42) +3 [6>9] because:#626
+  #629 d60 21:01 p10 INTEND san nothing score:30 drive:curiosity because:#627
+  #630 d60 21:05 - WORLD talk paric yovin
+  #631 d60 21:05 p2 MOVE paric yovin tell plain insult(agent:pamon patient:ild place:near(p2) time:d21) heard:new because:#630,#332
+  #632 d60 21:05 p2 LEARNT yovin insult(agent:pamon patient:ild place:near(p2) time:d21) from:paric because:#631
+  #633 d60 21:05 - OP RUMOUR insult(agent:pamon patient:ild place:near(p2) time:d21) +3 [9>12] because:#631
+  #634 d60 21:05 - WORLD talk kas palin
+  #635 d60 21:05 p22 MOVE palin kas tell plain rescue(agent:yod patient:faric place:at(p3) time:d57) heard:new because:#634,#237
+  #636 d60 21:05 p22 LEARNT kas rescue(agent:yod patient:faric place:at(p3) time:d57) from:palin because:#635
+  #637 d60 21:05 - OP RUMOUR rescue(agent:yod patient:faric place:at(p3) time:d57) +3 [63>66] because:#635
+  #638 d60 21:06 p10 OP SEEK ild pavin because:#614
+  #639 d60 21:06 p10 GO ild out:p10
+  #640 d60 21:09:15 p2 GO paric out:p2
+  #641 d60 21:15 - WORLD talk levin palin
+  #642 d60 21:15 p22 MOVE palin levin tell plain rescue(agent:yod patient:faric place:at(p3) time:d57) heard:new because:#641,#237
+  #643 d60 21:15 p22 LEARNT levin rescue(agent:yod patient:faric place:at(p3) time:d57) from:palin because:#642
+  #644 d60 21:15 - OP RUMOUR rescue(agent:yod patient:faric place:at(p3) time:d57) +3 [66>69] because:#642
+  #645 d60 21:15:40 p19 GO ild in:p19
+  #646 d60 21:15:54 p0 GO cara out:p0
+  #647 d60 21:16 p19 MOVE ild pavin tell plain attack(agent:wira patient:faric place:near(p6) time:d42) heard:new because:#614,#612
+  #648 d60 21:16 p19 LEARNT pavin attack(agent:wira patient:faric place:near(p6) time:d42) from:ild because:#647
+  #649 d60 21:16 - OP RUMOUR attack(agent:wira patient:faric place:near(p6) time:d42) +3 [9>12] because:#647
+  #650 d60 21:16 p19 INTEND pavin nothing score:39 drive:curiosity because:#648
+  #651 d60 21:16:34 p11 GO paric in:p11
+  #652 d60 21:20 - WORLD talk faric wita
+  #653 d60 21:20 p12 MOVE wita faric tell plain rescue(agent:paric patient:sana place:at(p5) time:d32) heard:new because:#652,#368
+  #654 d60 21:20 p12 LEARNT faric rescue(agent:paric patient:sana place:at(p5) time:d32) from:wita because:#653
+  #655 d60 21:20 - OP RUMOUR rescue(agent:paric patient:sana place:at(p5) time:d32) +3 [27>30] because:#653
+  #656 d60 21:20:50 p2 GO salin out:p2
+  #657 d60 21:21 p19 OP SEEK ild gala because:#614
+  #658 d60 21:21 p19 GO ild out:p19
+  #659 d60 21:25:20 p21 GO ild in:p21
+  #660 d60 21:26 p21 MOVE ild gala tell plain attack(agent:wira patient:faric place:near(p6) time:d42) heard:new because:#614,#612
+  #661 d60 21:26 p21 LEARNT gala attack(agent:wira patient:faric place:near(p6) time:d42) from:ild because:#660
+  #662 d60 21:26 - OP RUMOUR attack(agent:wira patient:faric place:near(p6) time:d42) +3 [12>15] because:#660
+  #663 d60 21:26 p21 INTEND gala warn kin attack(agent:wira patient:faric place:near(p6) time:d42) score:47 drive:safety because:#661
+  #664 d60 21:26 p21 INTEND gala avoid p6 until:d62 score:46 drive:safety because:#661
+  #665 d60 21:26 p21 OP AVOID gala p6 until:d62 because:#664
+  #666 d60 21:26 p21 OP SEEK gala palin because:#663
+  #667 d60 21:26 p21 GO gala out:p21
+  #668 d60 21:27:13 p8 GO cara in:p8
+  #669 d60 21:29:40 p22 GO gala in:p22
+  #670 d60 21:29:56 p2 GO yovin out:p2
+  #671 d60 21:31 p22 MOVE gala palin tell plain attack(agent:wira patient:faric place:near(p6) time:about(d42)) heard:new because:#663,#661
+  #672 d60 21:31 p22 LEARNT palin attack(agent:wira patient:faric place:near(p6) time:about(d42)) from:gala because:#671
+  #673 d60 21:31 - OP RUMOUR attack(agent:wira patient:faric place:near(p6) time:about(d42)) +3 [0>3] because:#671
+  #674 d60 21:31 p22 INTEND palin nothing score:17 drive:curiosity because:#672
+  #675 d60 21:31 p21 GO ild out:p21
+  #676 d60 21:35:29 p14 GO salin in:p14
+  #677 d60 21:36 p22 OP SEEK gala riric because:#663
+  #678 d60 21:36 p22 GO gala out:p22
+  #679 d60 21:44:35 p14 GO yovin in:p14
+  #680 d60 21:50:20 p21 GO ild in:p21
+  #681 d60 21:54:40 p9 GO gala in:p9
+  #682 d60 21:56 p9 MOVE gala riric tell plain attack(agent:wira patient:faric place:near(p6) time:d42) heard:new because:#663,#661
+  #683 d60 21:56 p9 LEARNT riric attack(agent:wira patient:faric place:near(p6) time:d42) from:gala because:#682
+  #684 d60 21:56 - OP RUMOUR attack(agent:wira patient:faric place:near(p6) time:d42) +3 [15>18] because:#682
+  #685 d60 21:56 p9 INTEND riric nothing score:39 drive:curiosity because:#683
+  #686 d60 22:01 p9 GO gala out:p9
+  #687 d60 22:05:06 p2 GO yod out:p2
+  #688 d60 22:08:25 p16 GO yod in:p16
+  #689 d60 22:16 p21 GO gala in:p21
+day 61, 714 lines, hash 50c7048498f49ff4
+day 62, 497 lines, hash 10985fbae285c527
+day 63, 481 lines, hash b163a33c5e045877
+day 64, 436 lines, hash 848c90e7e37dcb91
+day 65, 568 lines, hash 009c2b51c8a37b64
+day 66, 228 lines, hash 7676e689f9ada691
+seed 3: 3913 lines, state hash 41db22459cb44539
+digest of all lines b7b0f4b2aecb3477
+kinds, in Kind::ALL order:
+  RUN 1
+  END 0
+  KEY 0
+  SNAP 217
+  WORLD 520
+  GO 1716
+  MOVE 182
+  HEARD 0
+  SIT 0
+  OP 267
+  DEED 0
+  SEEN 0
+  LEARNT 391
+  REFUTED 0
+  BOARD 58
+  READ 103
+  FADED 204
+  INTEND 254
+  AUDIT 0
+the first line of each kind:
+  #0 d60 06:00 - RUN seed:3 size:96 people:30 days:6 headless build:c8c704333527011e
+  END none
+  KEY none
+  #1 d60 06:00 - SNAP mood:20/23/25 strain:0/2/4 stores:148 trouble:-
+  #133 d60 06:50 - WORLD talk ild2 ulric
+  #111 d60 06:22:13 p19 GO vavin out:p19
+  #115 d60 06:36 p14 MOVE vad2 kan tell plain attack(agent:camon patient:ild place:at(p6) time:d38) heard:new because:#76,#75
+  HEARD none
+  SIT none
+  #55 d60 06:00 p10 OP AVOID cata p6 until:d62 because:#54
+  DEED none
+  SEEN none
+  #51 d60 06:00 p7 LEARNT belin insult(agent:calin patient:kavin place:at(p5) time:d16) from:board entry:e8 because:#50,#39
+  REFUTED none
+  #32 d60 06:00 - BOARD e1 news about:attack(agent:camon patient:ild place:at(p6) time:d38) says:Talk in the town has it: Camon Drayham attacked Ild Wold at Rusk Joinery some weeks ago. because:#1
+  #50 d60 06:00 p7 READ belin entries:18 because:#32
+  #2584 d64 06:00 - FADED yoric - was:insult(agent:calin patient:kavin place:intown time:d16) because:#589,#2553
+  #54 d60 06:00 p10 INTEND cata avoid p6 until:d62 score:31 drive:safety because:#53
+  AUDIT none
+day 60, 801 lines, whole:
+  #0 d60 06:00 - RUN seed:3 size:96 people:30 days:6 headless build:c8c704333527011e
+  #1 d60 06:00 - SNAP mood:20/23/25 strain:0/2/4 stores:148 trouble:-
+  #2 d60 06:00 - SNAP yoric in:p7 tension:19/20/21 health:100 beliefs:4
+  #3 d60 06:00 - SNAP belin in:p7 tension:20/21/20 health:100 beliefs:10
+  #4 d60 06:00 - SNAP vamon in:p8 tension:19/21/25 health:100 beliefs:6
+  #5 d60 06:00 - SNAP hera in:p9 tension:21/21/22 health:100 beliefs:8
+  #6 d60 06:00 - SNAP cas in:p9 tension:16/20/19 health:100 beliefs:4
+  #7 d60 06:00 - SNAP kavin in:p9 tension:22/25/23 health:100 beliefs:6
+  #8 d60 06:00 - SNAP cata in:p10 tension:21/21/20 health:100 beliefs:5
+  #9 d60 06:00 - SNAP saric in:p10 tension:19/20/27 health:100 beliefs:6
+  #10 d60 06:00 - SNAP sara in:p10 tension:20/22/24 health:100 beliefs:8
+  #11 d60 06:00 - SNAP jolin in:p10 tension:14/21/19 health:100 beliefs:5
+  #12 d60 06:00 - SNAP bes in:p11 tension:21/23/23 health:100 beliefs:7
+  #13 d60 06:00 - SNAP ild in:p12 tension:23/24/23 health:100 beliefs:9
+  #14 d60 06:00 - SNAP jota in:p12 tension:22/21/19 health:100 beliefs:13
+  #15 d60 06:00 - SNAP ild2 in:p13 tension:22/22/24 health:100 beliefs:5
+  #16 d60 06:00 - SNAP ulric in:p13 tension:19/19/21 health:100 beliefs:7
+  #17 d60 06:00 - SNAP vad in:p13 tension:21/23/22 health:100 beliefs:3
+  #18 d60 06:00 - SNAP vad2 in:p14 tension:20/21/25 health:100 beliefs:4
+  #19 d60 06:00 - SNAP kan in:p14 tension:18/17/20 health:100 beliefs:9
+  #20 d60 06:00 - SNAP camon in:p14 tension:23/22/25 health:100 beliefs:8
+  #21 d60 06:00 - SNAP calin in:p15 tension:20/24/24 health:100 beliefs:6
+  #22 d60 06:00 - SNAP wilin in:p15 tension:20/19/24 health:100 beliefs:3
+  #23 d60 06:00 - SNAP cala in:p15 tension:20/18/21 health:100 beliefs:6
+  #24 d60 06:00 - SNAP fan in:p15 tension:22/26/27 health:100 beliefs:6
+  #25 d60 06:00 - SNAP dalin in:p16 tension:17/16/21 health:100 beliefs:3
+  #26 d60 06:00 - SNAP led in:p17 tension:20/22/20 health:100 beliefs:3
+  #27 d60 06:00 - SNAP sara2 in:p18 tension:19/18/22 health:100 beliefs:3
+  #28 d60 06:00 - SNAP fala in:p18 tension:19/19/21 health:100 beliefs:10
+  #29 d60 06:00 - SNAP vavin in:p19 tension:26/21/24 health:100 beliefs:7
+  #30 d60 06:00 - SNAP rivin in:p19 tension:14/21/19 health:100 beliefs:1
+  #31 d60 06:00 - SNAP ormon in:p19 tension:22/21/24 health:100 beliefs:4
+  #32 d60 06:00 - BOARD e1 news about:attack(agent:camon patient:ild place:at(p6) time:d38) says:Talk in the town has it: Camon Drayham attacked Ild Wold at Rusk Joinery some weeks ago. because:#1
+  #33 d60 06:00 - BOARD e2 news about:steal(agent:camon patient:jota thing:3-coins place:at(p6) time:d51) says:Talk in the town has it: a week ago, Camon Drayham stole three coins from Jota Wold at Rusk Joinery. because:#1
+  #34 d60 06:00 - BOARD e3 news about:- says:The common stores hold food for about 14 days. because:#1
+  #35 d60 06:00 - BOARD e4 news about:- says:Lornley Goods is open from 7:00 to 18:00. because:#1
+  #36 d60 06:00 - BOARD e5 news about:- says:Market Square is open from 6:00 to 19:00. because:#1
+  #37 d60 06:00 - BOARD e6 news about:- says:30 people live in the town. because:#1
+  #38 d60 06:00 - BOARD e7 news about:give(agent:dalin patient:vavin thing:hide place:at(p16) time:d49) says:Talk in the town has it: Dalin Paskley gave a hide to Vavin Garrham at Paskley house a week ago. because:#1
+  #39 d60 06:00 - BOARD e8 news about:insult(agent:calin patient:kavin place:at(p5) time:d16) says:Talk in the town has it: Calin Jorl insulted Kavin Lorn at Pask Forge long ago. because:#1
+  #40 d60 06:00 p18 BOARD e9 goods about:need(agent:sara2 thing:hide place:at(p2)) by:sara2 says:Wanted at The Mossy Kettle: hides. Ask Sara Kellley. because:#1
+  #41 d60 06:00 p7 BOARD e10 goods about:need(agent:belin thing:hide place:at(p5)) by:belin says:Wanted at Pask Forge: hides. Ask Belin Hasker. because:#1
+  #42 d60 06:00 p7 BOARD e11 goods about:offer(agent:yoric thing:stores place:at(p0)) by:yoric says:At Market Square: calming draughts, loaves of bread, cuts of meat and hides. Ask Yoric Hasker. because:#1
+  #43 d60 06:00 p18 BOARD e12 goods about:offer(agent:sara2 thing:stores place:at(p2)) by:sara2 says:At The Mossy Kettle: calming draughts, loaves of bread and cuts of meat. Ask Sara Kellley. because:#1
+  #44 d60 06:00 p10 BOARD e13 goods about:offer(agent:sara thing:stores place:at(p3)) by:sara says:At Lornley Goods: leather jerkins, padded coats, calming draughts, tonics, loaves of bread and hides. Ask Sara Cord. because:#1
+  #45 d60 06:00 p7 BOARD e14 goods about:offer(agent:belin thing:stores place:at(p5)) by:belin says:At Pask Forge: knives and spears. Ask Belin Hasker. because:#1
+  #46 d60 06:00 p10 BOARD e15 goods about:offer(agent:jolin thing:stores place:at(p6)) by:jolin says:At Rusk Joinery: spears and bows. Ask Jolin Cord. because:#1
+  #47 d60 06:00 p9 BOARD e16 goods about:offer(agent:cas thing:stores place:at(p20)) by:cas says:At Yarr Farm: loaves of bread, cuts of meat and hides. Ask Cas Lorn. because:#1
+  #48 d60 06:00 p12 BOARD e17 goods about:offer(agent:ild thing:stores place:at(p21)) by:ild says:At Yarr Farm: loaves of bread, cuts of meat and hides. Ask Ild Wold. because:#1
+  #49 d60 06:00 p10 BOARD e18 goods about:offer(agent:cata thing:stores place:at(p22)) by:cata says:At Neskham Farm: loaves of bread, cuts of meat and hides. Ask Cata Cord. because:#1
+  #50 d60 06:00 p7 READ belin entries:18 because:#32
+  #51 d60 06:00 p7 LEARNT belin insult(agent:calin patient:kavin place:at(p5) time:d16) from:board entry:e8 because:#50,#39
+  #52 d60 06:00 p10 READ cata entries:18 because:#32
+  #53 d60 06:00 p10 LEARNT cata attack(agent:camon patient:ild place:at(p6) time:d38) from:board entry:e1 because:#52,#32
+  #54 d60 06:00 p10 INTEND cata avoid p6 until:d62 score:31 drive:safety because:#53
+  #55 d60 06:00 p10 OP AVOID cata p6 until:d62 because:#54
+  #56 d60 06:00 p10 LEARNT cata steal(agent:camon patient:jota thing:3-coins place:at(p6) time:d51) from:board entry:e2 because:#52,#33
+  #57 d60 06:00 p10 LEARNT cata give(agent:dalin patient:vavin thing:hide place:at(p16) time:d49) from:board entry:e7 because:#52,#38
+  #58 d60 06:00 p10 LEARNT cata insult(agent:calin patient:kavin place:at(p5) time:d16) from:board entry:e8 because:#52,#39
+  #59 d60 06:00 p10 INTEND cata tell led insult(agent:calin patient:kavin place:at(p5) time:d16) score:26 drive:belonging because:#58
+  #60 d60 06:00 p10 READ sara entries:18 because:#32
+  #61 d60 06:00 p11 READ bes entries:18 because:#32
+  #62 d60 06:00 p11 LEARNT bes attack(agent:camon patient:ild place:at(p6) time:d38) from:board entry:e1 because:#61,#32
+  #63 d60 06:00 p11 INTEND bes nothing score:41 drive:curiosity because:#62
+  #64 d60 06:00 p11 LEARNT bes give(agent:dalin patient:vavin thing:hide place:at(p16) time:d49) from:board entry:e7 because:#61,#38
+  #65 d60 06:00 p12 READ ild entries:18 because:#32
+  #66 d60 06:00 p12 LEARNT ild insult(agent:calin patient:kavin place:at(p5) time:d16) from:board entry:e8 because:#65,#39
+  #67 d60 06:00 p13 READ ild2 entries:18 because:#32
+  #68 d60 06:00 p13 READ vad entries:18 because:#32
+  #69 d60 06:00 p13 LEARNT vad attack(agent:camon patient:ild place:at(p6) time:d38) from:board entry:e1 because:#68,#32
+  #70 d60 06:00 p13 INTEND vad nothing score:26 drive:curiosity because:#69
+  #71 d60 06:00 p13 LEARNT vad steal(agent:camon patient:jota thing:3-coins place:at(p6) time:d51) from:board entry:e2 because:#68,#33
+  #72 d60 06:00 p13 LEARNT vad give(agent:dalin patient:vavin thing:hide place:at(p16) time:d49) from:board entry:e7 because:#68,#38
+  #73 d60 06:00 p13 LEARNT vad insult(agent:calin patient:kavin place:at(p5) time:d16) from:board entry:e8 because:#68,#39
+  #74 d60 06:00 p14 READ vad2 entries:18 because:#32
+  #75 d60 06:00 p14 LEARNT vad2 attack(agent:camon patient:ild place:at(p6) time:d38) from:board entry:e1 because:#74,#32
+  #76 d60 06:00 p14 INTEND vad2 warn kin attack(agent:camon patient:ild place:at(p6) time:d38) score:32 drive:safety because:#75
+  #77 d60 06:00 p14 LEARNT vad2 give(agent:dalin patient:vavin thing:hide place:at(p16) time:d49) from:board entry:e7 because:#74,#38
+  #78 d60 06:00 p14 LEARNT vad2 insult(agent:calin patient:kavin place:at(p5) time:d16) from:board entry:e8 because:#74,#39
+  #79 d60 06:00 p14 READ kan entries:18 because:#32
+  #80 d60 06:00 p14 LEARNT kan steal(agent:camon patient:jota thing:3-coins place:at(p6) time:d51) from:board entry:e2 because:#79,#33
+  #81 d60 06:00 p14 LEARNT kan insult(agent:calin patient:kavin place:at(p5) time:d16) from:board entry:e8 because:#79,#39
+  #82 d60 06:00 p15 READ calin entries:18 because:#32
+  #83 d60 06:00 p15 LEARNT calin give(agent:dalin patient:vavin thing:hide place:at(p16) time:d49) from:board entry:e7 because:#82,#38
+  #84 d60 06:00 p15 READ wilin entries:18 because:#32
+  #85 d60 06:00 p15 LEARNT wilin attack(agent:camon patient:ild place:at(p6) time:d38) from:board entry:e1 because:#84,#32
+  #86 d60 06:00 p15 INTEND wilin avoid p6 until:d62 score:36 drive:safety because:#85
+  #87 d60 06:00 p15 OP AVOID wilin p6 until:d62 because:#86
+  #88 d60 06:00 p15 LEARNT wilin steal(agent:camon patient:jota thing:3-coins place:at(p6) time:d51) from:board entry:e2 because:#84,#33
+  #89 d60 06:00 p15 LEARNT wilin insult(agent:calin patient:kavin place:at(p5) time:d16) from:board entry:e8 because:#84,#39
+  #90 d60 06:00 p18 READ sara2 entries:18 because:#32
+  #91 d60 06:00 p18 LEARNT sara2 attack(agent:camon patient:ild place:at(p6) time:d38) from:board entry:e1 because:#90,#32
+  #92 d60 06:00 p18 INTEND sara2 avoid p6 until:d62 score:38 drive:safety because:#91
+  #93 d60 06:00 p18 OP AVOID sara2 p6 until:d62 because:#92
+  #94 d60 06:00 p18 LEARNT sara2 steal(agent:camon patient:jota thing:3-coins place:at(p6) time:d51) from:board entry:e2 because:#90,#33
+  #95 d60 06:00 p18 LEARNT sara2 give(agent:dalin patient:vavin thing:hide place:at(p16) time:d49) from:board entry:e7 because:#90,#38
+  #96 d60 06:00 p18 LEARNT sara2 insult(agent:calin patient:kavin place:at(p5) time:d16) from:board entry:e8 because:#90,#39
+  #97 d60 06:00 p19 READ vavin entries:18 because:#32
+  #98 d60 06:00 p19 LEARNT vavin attack(agent:camon patient:ild place:at(p6) time:d38) from:board entry:e1 because:#97,#32
+  #99 d60 06:00 p19 INTEND vavin avoid p6 until:d62 score:30 drive:safety because:#98
+  #100 d60 06:00 p19 OP AVOID vavin p6 until:d62 because:#99
+  #101 d60 06:00 p19 LEARNT vavin steal(agent:camon patient:jota thing:3-coins place:at(p6) time:d51) from:board entry:e2 because:#97,#33
+  #102 d60 06:00 p19 READ rivin entries:18 because:#32
+  #103 d60 06:00 p19 LEARNT rivin attack(agent:camon patient:ild place:at(p6) time:d38) from:board entry:e1 because:#102,#32
+  #104 d60 06:00 p19 INTEND rivin avoid p6 until:d62 score:21 drive:safety because:#103
+  #105 d60 06:00 p19 OP AVOID rivin p6 until:d62 because:#104
+  #106 d60 06:00 p19 LEARNT rivin steal(agent:camon patient:jota thing:3-coins place:at(p6) time:d51) from:board entry:e2 because:#102,#33
+  #107 d60 06:00 p19 READ ormon entries:18 because:#32
+  #108 d60 06:00 p19 LEARNT ormon attack(agent:camon patient:ild place:at(p6) time:d38) from:board entry:e1 because:#107,#32
+  #109 d60 06:00 p19 INTEND ormon nothing score:32 drive:curiosity because:#108
+  #110 d60 06:00 p19 LEARNT ormon give(agent:dalin patient:vavin thing:hide place:at(p16) time:d49) from:board entry:e7 because:#107,#38
+  #111 d60 06:22:13 p19 GO vavin out:p19
+  #112 d60 06:26:11 p12 GO ild out:p12
+  #113 d60 06:32:32 p3 GO vavin in:p3
+  #114 d60 06:35:41 p19 GO ormon out:p19
+  #115 d60 06:36 p14 MOVE vad2 kan tell plain attack(agent:camon patient:ild place:at(p6) time:d38) heard:new because:#76,#75
+  #116 d60 06:36 p14 LEARNT kan attack(agent:camon patient:ild place:at(p6) time:d38) from:vad2 because:#115
+  #117 d60 06:36 - OP RUMOUR attack(agent:camon patient:ild place:at(p6) time:d38) +3 [84>87] because:#115
+  #118 d60 06:36 p14 INTEND kan tell led attack(agent:camon patient:ild place:at(p6) time:d38) score:37 drive:belonging because:#116
+  #119 d60 06:36 p14 OP SEEK kan led because:#118
+  #120 d60 06:36 p14 GO kan out:p14
+  #121 d60 06:40:05 p7 GO yoric out:p7
+  #122 d60 06:41:43 p9 GO hera out:p9
+  #123 d60 06:44:20 p22 GO ormon in:p22
+  #124 d60 06:44:40 p17 GO kan in:p17
+  #125 d60 06:46 p17 MOVE kan led tell plain attack(agent:camon patient:ild place:at(p6) time:d38) heard:new because:#118,#116
+  #126 d60 06:46 p17 LEARNT led attack(agent:camon patient:ild place:at(p6) time:d38) from:kan because:#125
+  #127 d60 06:46 - OP RUMOUR attack(agent:camon patient:ild place:at(p6) time:d38) +3 [87>90] because:#125
+  #128 d60 06:46 p17 INTEND led nothing score:25 drive:curiosity because:#126
+  #129 d60 06:46 p17 GO kan out:p17
+  #130 d60 06:46:02 p4 GO hera in:p4
+  #131 d60 06:48:04 p0 GO yoric in:p0
+  #132 d60 06:49:54 p12 GO jota out:p12
+  #133 d60 06:50 - WORLD talk ild2 ulric
+  #134 d60 06:50 p13 MOVE ulric ild2 tell plain insult(agent:fan patient:hera place:at(p15) time:d36) heard:new because:#133
+  #135 d60 06:50 p13 LEARNT ild2 insult(agent:fan patient:hera place:at(p15) time:d36) from:ulric because:#134
+  #136 d60 06:50 - OP RUMOUR insult(agent:fan patient:hera place:at(p15) time:d36) +3 [36>39] because:#134
+  #137 d60 06:50 p13 INTEND ild2 warn kin insult(agent:fan patient:hera place:at(p15) time:d36) score:36 drive:belonging because:#135
+  #138 d60 06:50:30 p21 GO ild in:p21
+  #139 d60 06:50:45 p13 GO vad out:p13
+  #140 d60 06:51 p13 OP SEEK ild2 vad because:#137
+  #141 d60 06:51 p13 GO ild2 out:p13
+  #142 d60 06:51:20 p0 GO ild2 in:p0
+  #143 d60 06:54:40 p14 GO kan in:p14
+  #144 d60 06:56 p10 OP SEEK cata led because:#59
+  #145 d60 06:56 p10 GO cata out:p10
+  #146 d60 06:56 p0 GO ild2 out:p0
+  #147 d60 07:01 p1 GO ild2 in:p1
+  #148 d60 07:01 p1 GO ild2 out:p1
+  #149 d60 07:01:04 p4 GO vad in:p4
+  #150 d60 07:01:17 p9 GO cas out:p9
+  #151 d60 07:01:45 p14 GO kan out:p14
+  #152 d60 07:02:33 p13 GO ulric out:p13
+  #153 d60 07:03 p17 GO cata in:p17
+  #154 d60 07:04:14 p18 GO fala out:p18
+  #155 d60 07:04:23 p9 GO kavin out:p9
+  #156 d60 07:05 - WORLD talk calin wilin
+  #157 d60 07:05 p15 MOVE calin wilin tell plain give(agent:dalin patient:vavin thing:hide place:at(p16) time:d49) heard:new because:#156,#83
+  #158 d60 07:05 p15 LEARNT wilin give(agent:dalin patient:vavin thing:hide place:at(p16) time:d49) from:calin because:#157
+  #159 d60 07:05 - OP RUMOUR give(agent:dalin patient:vavin thing:hide place:at(p16) time:d49) +3 [84>87] because:#157
+  #160 d60 07:05:24 p3 GO kan in:p3
+  #161 d60 07:06 p1 GO ild2 in:p1
+  #162 d60 07:06 p17 MOVE cata led tell plain insult(agent:calin patient:kavin place:at(p5) time:d16) heard:new because:#59,#58
+  #163 d60 07:06 p17 LEARNT led insult(agent:calin patient:kavin place:at(p5) time:d16) from:cata because:#162
+  #164 d60 07:06 - OP RUMOUR insult(agent:calin patient:kavin place:at(p5) time:d16) +3 [84>87] because:#162
+  #165 d60 07:06 p17 GO cata out:p17
+  #166 d60 07:06 p4 GO ild2 in:p4
+  #167 d60 07:06:20 p19 GO rivin out:p19
+  #168 d60 07:08:08 p8 GO vamon out:p8
+  #169 d60 07:11 p4 MOVE ild2 vad tell plain insult(agent:fan patient:hera place:at(p15) time:d36) heard:new because:#137,#135
+  #170 d60 07:11 p4 LEARNT vad insult(agent:fan patient:hera place:at(p15) time:d36) from:ild2 because:#169
+  #171 d60 07:11 - OP RUMOUR insult(agent:fan patient:hera place:at(p15) time:d36) +3 [39>42] because:#169
+  #172 d60 07:11 p4 INTEND vad warn kin insult(agent:fan patient:hera place:at(p15) time:d36) score:35 drive:belonging because:#170
+  #173 d60 07:11 p4 OP SEEK vad bes because:#172
+  #174 d60 07:11 p4 GO vad out:p4
+  #175 d60 07:11:47 p11 GO bes out:p11
+  #176 d60 07:12:52 p4 GO ulric in:p4
+  #177 d60 07:13 p10 GO cata in:p10
+  #178 d60 07:14:23 p15 GO calin out:p15
+  #179 d60 07:14:53 p21 GO jota in:p21
+  #180 d60 07:15:35 p4 GO ild2 out:p4
+  #181 d60 07:16:39 p3 GO rivin in:p3
+  #182 d60 07:16:47 p5 GO vamon in:p5
+  #183 d60 07:17:40 p11 GO vad in:p11
+  #184 d60 07:18:39 p10 GO sara out:p10
+  #185 d60 07:20:41 p14 GO vad2 out:p14
+  #186 d60 07:21 p11 GO vad out:p11
+  #187 d60 07:21:02 p17 GO led out:p17
+  #188 d60 07:21:16 p20 GO cas in:p20
+  #189 d60 07:22:22 p5 GO calin in:p5
+  #190 d60 07:23:26 p3 GO bes in:p3
+  #191 d60 07:23:42 p20 GO kavin in:p20
+  #192 d60 07:24:53 p6 GO fala in:p6
+  #193 d60 07:25:06 p7 GO belin out:p7
+  #194 d60 07:26:34 p13 GO ild2 in:p13
+  #195 d60 07:27:01 p4 GO led in:p4
+  #196 d60 07:27:41 p10 GO jolin out:p10
+  #197 d60 07:28:38 p3 GO sara in:p3
+  #198 d60 07:30:20 p1 GO vad in:p1
+  #199 d60 07:31 p1 GO vad out:p1
+  #200 d60 07:31:13 p18 GO sara2 out:p18
+  #201 d60 07:31:40 p5 GO vad2 in:p5
+  #202 d60 07:33:20 p3 GO vad in:p3
+  #203 d60 07:35 - WORLD talk sara kan
+  #204 d60 07:35 p3 MOVE kan sara tell plain attack(agent:camon patient:ild place:near(p6) time:d38) heard:new because:#203,#116
+  #205 d60 07:35 p3 LEARNT sara attack(agent:camon patient:ild place:near(p6) time:d38) from:kan because:#204
+  #206 d60 07:35 - OP RUMOUR attack(agent:camon patient:ild place:near(p6) time:d38) +3 [0>3] because:#204
+  #207 d60 07:35 p3 INTEND sara warn kin attack(agent:camon patient:ild place:near(p6) time:d38) score:24 drive:safety because:#205
+  #208 d60 07:35:45 p5 GO belin in:p5
+  #209 d60 07:36 p3 OP SEEK sara jolin because:#207
+  #210 d60 07:36 p3 MOVE vad bes tell plain insult(agent:fan patient:hera place:at(p15) time:d36) heard:new because:#172,#170
+  #211 d60 07:36 p3 LEARNT bes insult(agent:fan patient:hera place:at(p15) time:d36) from:vad because:#210
+  #212 d60 07:36 - OP RUMOUR insult(agent:fan patient:hera place:at(p15) time:d36) +3 [42>45] because:#210
+  #213 d60 07:36 p3 GO sara out:p3
+  #214 d60 07:39:20 p6 GO jolin in:p6
+  #215 d60 07:39:33 p10 GO saric out:p10
+  #216 d60 07:40 - WORLD talk yoric sara2
+  #217 d60 07:40 p1 MOVE sara2 yoric tell plain insult(agent:calin patient:kavin place:at(p5) time:about(d16)) heard:new because:#216,#96
+  #218 d60 07:40 p1 LEARNT yoric insult(agent:calin patient:kavin place:at(p5) time:about(d16)) from:sara2 because:#217
+  #219 d60 07:40 - OP RUMOUR insult(agent:calin patient:kavin place:at(p5) time:about(d16)) +3 [0>3] because:#217
+  #220 d60 07:40 p1 INTEND yoric nothing score:39 drive:curiosity because:#218
+  #221 d60 07:40 - WORLD talk cas kavin
+  #222 d60 07:40 p20 MOVE kavin cas tell plain give(agent:sara2 patient:kavin thing:cut-of-meat place:at(p2) time:d45) heard:new because:#221
+  #223 d60 07:40 p20 LEARNT cas give(agent:sara2 patient:kavin thing:cut-of-meat place:at(p2) time:d45) from:kavin because:#222
+  #224 d60 07:40 - OP RUMOUR give(agent:sara2 patient:kavin thing:cut-of-meat place:at(p2) time:d45) +3 [24>27] because:#222
+  #225 d60 07:41 p3 GO vad out:p3
+  #226 d60 07:41:40 p22 GO sara in:p22
+  #227 d60 07:42:43 p14 GO camon out:p14
+  #228 d60 07:46 p22 GO sara out:p22
+  #229 d60 07:47:20 p4 GO vad in:p4
+  #230 d60 07:47:52 p2 GO sara2 in:p2
+  #231 d60 07:49:20 p6 GO sara in:p6
+  #232 d60 07:50 - WORLD talk jolin fala
+  #233 d60 07:50 p6 MOVE jolin fala tell plain insult(agent:hera patient:jolin place:at(p4) time:d56) heard:new because:#232
+  #234 d60 07:50 p6 LEARNT fala insult(agent:hera patient:jolin place:at(p4) time:d56) from:jolin because:#233
+  #235 d60 07:50 - OP RUMOUR insult(agent:hera patient:jolin place:at(p4) time:d56) +3 [24>27] because:#233
+  #236 d60 07:50 p6 INTEND fala warn kin insult(agent:hera patient:jolin place:at(p4) time:d56) score:36 drive:belonging because:#234
+  #237 d60 07:51 p6 MOVE sara jolin tell plain attack(agent:camon patient:ild place:near(p6) time:d38) heard:new because:#207,#205
+  #238 d60 07:51 p6 LEARNT jolin attack(agent:camon patient:ild place:near(p6) time:d38) from:sara because:#237
+  #239 d60 07:51 - OP RUMOUR attack(agent:camon patient:ild place:near(p6) time:d38) +3 [3>6] because:#237
+  #240 d60 07:51 p6 INTEND jolin avoid p6 until:d62 score:36 drive:safety because:#238
+  #241 d60 07:51 p6 OP AVOID jolin p6 until:d62 because:#240
+  #242 d60 07:51 p6 OP SEEK fala camon because:#236
+  #243 d60 07:51 p6 WORLD shun jolin p6 because:#241
+  #244 d60 07:51 p6 GO jolin out:p6
+  #245 d60 07:51 p6 GO fala out:p6
+  #246 d60 07:52 p20 GO fala in:p20
+  #247 d60 07:52:02 p6 GO camon in:p6
+  #248 d60 07:55 - WORLD talk vamon vad2
+  #249 d60 07:55 p5 MOVE vamon vad2 tell plain give(agent:vamon patient:belin thing:calming-draught place:at(p5) time:d55) heard:new because:#248
+  #250 d60 07:55 p5 LEARNT vad2 give(agent:vamon patient:belin thing:calming-draught place:at(p5) time:d55) from:vamon because:#249
+  #251 d60 07:55 - OP RUMOUR give(agent:vamon patient:belin thing:calming-draught place:at(p5) time:d55) +3 [24>27] because:#249
+  #252 d60 07:56 p6 OP SEEK sara saric because:#207
+  #253 d60 07:56 p6 GO sara out:p6
+  #254 d60 07:56 p20 GO fala out:p20
+  #255 d60 07:57 p6 GO fala in:p6
+  #256 d60 08:00:30 p10 GO cata out:p10
+  #257 d60 08:01 p6 MOVE fala camon tell plain insult(agent:hera patient:jolin place:at(p4) time:d56) heard:new because:#236,#234
+  #258 d60 08:01 p6 LEARNT camon insult(agent:hera patient:jolin place:at(p4) time:d56) from:fala because:#257
+  #259 d60 08:01 - OP RUMOUR insult(agent:hera patient:jolin place:at(p4) time:d56) +3 [27>30] because:#257
+  #260 d60 08:01:20 p20 GO sara in:p20
+  #261 d60 08:02:40 p10 GO jolin in:p10
+  #262 d60 08:03:12 p20 GO saric in:p20
+  #263 d60 08:06 p6 OP SEEK fala sara2 because:#236
+  #264 d60 08:06 p20 GO sara out:p20
+  #265 d60 08:06 p6 GO fala out:p6
+  #266 d60 08:11:20 p2 GO fala in:p2
+  #267 d60 08:13:20 p20 GO sara in:p20
+  #268 d60 08:16 p20 MOVE sara saric tell plain attack(agent:camon patient:ild place:near(p6) time:d38) heard:new because:#207,#205
+  #269 d60 08:16 p20 LEARNT saric attack(agent:camon patient:ild place:near(p6) time:d38) from:sara because:#268
+  #270 d60 08:16 - OP RUMOUR attack(agent:camon patient:ild place:near(p6) time:d38) +3 [6>9] because:#268
+  #271 d60 08:16 p20 INTEND saric nothing score:37 drive:curiosity because:#269
+  #272 d60 08:16 p2 MOVE fala sara2 tell plain insult(agent:hera patient:jolin place:at(p4) time:about(d56)) heard:new because:#236,#234
+  #273 d60 08:16 p2 LEARNT sara2 insult(agent:hera patient:jolin place:at(p4) time:about(d56)) from:fala because:#272
+  #274 d60 08:16 - OP RUMOUR insult(agent:hera patient:jolin place:at(p4) time:about(d56)) +3 [0>3] because:#272
+  #275 d60 08:16 p2 INTEND sara2 nothing score:35 drive:curiosity because:#273
+  #276 d60 08:16:49 p22 GO cata in:p22
+  #277 d60 08:21 p20 OP SEEK sara ulric because:#207
+  #278 d60 08:21 p20 GO sara out:p20
+  #279 d60 08:21 p2 GO fala out:p2
+  #280 d60 08:26:20 p6 GO fala in:p6
+  #281 d60 08:40:20 p4 GO sara in:p4
+  #282 d60 08:41 p4 MOVE sara ulric tell plain attack(agent:camon patient:ild place:intown time:d38) heard:new because:#207,#205
+  #283 d60 08:41 p4 LEARNT ulric attack(agent:camon patient:ild place:intown time:d38) from:sara because:#282
+  #284 d60 08:41 - OP RUMOUR attack(agent:camon patient:ild place:intown time:d38) +3 [0>3] because:#282
+  #285 d60 08:41 p4 INTEND ulric warn kin attack(agent:camon patient:ild place:intown time:d38) score:52 drive:safety because:#283
+  #286 d60 08:41 p4 OP SEEK ulric ild2 because:#285
+  #287 d60 08:41 p4 GO ulric out:p4
+  #288 d60 08:45 - WORLD talk belin calin
+  #289 d60 08:45 p5 MOVE belin calin tell plain insult(agent:vavin patient:vamon place:at(p3) time:d35) heard:new because:#288
+  #290 d60 08:45 p5 LEARNT calin insult(agent:vavin patient:vamon place:at(p3) time:d35) from:belin because:#289
+  #291 d60 08:45 - OP RUMOUR insult(agent:vavin patient:vamon place:at(p3) time:d35) +3 [72>75] because:#289
+  #292 d60 08:45 p5 INTEND calin tell led insult(agent:vavin patient:vamon place:at(p3) time:d35) score:31 drive:belonging because:#290
+  #293 d60 08:46 p5 OP SEEK calin led because:#292
+  #294 d60 08:46 p4 GO sara out:p4
+  #295 d60 08:46 p5 GO calin out:p5
+  #296 d60 08:49 p4 GO calin in:p4
+  #297 d60 08:51 p4 MOVE calin led tell plain insult(agent:vavin patient:vamon place:at(p3) time:d35) heard:new because:#292,#290
+  #298 d60 08:51 p4 LEARNT led insult(agent:vavin patient:vamon place:at(p3) time:d35) from:calin because:#297
+  #299 d60 08:51 - OP RUMOUR insult(agent:vavin patient:vamon place:at(p3) time:d35) +3 [75>78] because:#297
+  #300 d60 08:51 p4 GO calin out:p4
+  #301 d60 08:51:20 p13 GO ulric in:p13
+  #302 d60 08:52:20 p3 GO sara in:p3
+  #303 d60 08:54 p5 GO calin in:p5
+  #304 d60 08:55 - WORLD talk bes vavin
+  #305 d60 08:55 p3 MOVE bes vavin tell plain rescue(agent:bes patient:dalin place:at(p3) time:d15) heard:new because:#304
+  #306 d60 08:55 p3 LEARNT vavin rescue(agent:bes patient:dalin place:at(p3) time:d15) from:bes because:#305
+  #307 d60 08:55 - OP RUMOUR rescue(agent:bes patient:dalin place:at(p3) time:d15) +3 [24>27] because:#305
+  #308 d60 08:56 p13 MOVE ulric ild2 tell plain attack(agent:camon patient:ild place:intown time:d38) heard:new because:#285,#283
+  #309 d60 08:56 p13 LEARNT ild2 attack(agent:camon patient:ild place:intown time:d38) from:ulric because:#308
+  #310 d60 08:56 - OP RUMOUR attack(agent:camon patient:ild place:intown time:d38) +3 [3>6] because:#308
+  #311 d60 08:56 p13 INTEND ild2 ask ulric ask(place attack(agent:camon patient:ild time:d38)) score:26 drive:curiosity because:#309
+  #312 d60 09:00 - WORLD talk bes kan
+  #313 d60 09:00 p3 MOVE bes kan tell plain rescue(agent:bes patient:dalin place:near(p3) time:d15) heard:new because:#312
+  #314 d60 09:00 p3 LEARNT kan rescue(agent:bes patient:dalin place:near(p3) time:d15) from:bes because:#313
+  #315 d60 09:00 - OP RUMOUR rescue(agent:bes patient:dalin place:near(p3) time:d15) +3 [0>3] because:#313
+  #316 d60 09:01 p13 OP ASKED ild2 ulric got:- because:#311
+  #317 d60 09:01 p13 GO ulric out:p13
+  #318 d60 09:11:20 p4 GO ulric in:p4
+  #319 d60 09:20 - WORLD talk hera led
+  #320 d60 09:20 p4 MOVE led hera tell plain give(agent:led patient:sara thing:hide place:at(p4) time:d53) heard:new because:#319
+  #321 d60 09:20 p4 LEARNT hera give(agent:led patient:sara thing:hide place:at(p4) time:d53) from:led because:#320
+  #322 d60 09:20 - OP RUMOUR give(agent:led patient:sara thing:hide place:at(p4) time:d53) +3 [24>27] because:#320
+  #323 d60 09:25 - WORLD talk wilin fan
+  #324 d60 09:25 p15 MOVE wilin fan tell plain give(agent:dalin patient:vavin thing:hide place:near(p16) time:d49) heard:new because:#323,#158
+  #325 d60 09:25 p15 LEARNT fan give(agent:dalin patient:vavin thing:hide place:near(p16) time:d49) from:wilin because:#324
+  #326 d60 09:25 - OP RUMOUR give(agent:dalin patient:vavin thing:hide place:near(p16) time:d49) +3 [0>3] because:#324
+  #327 d60 09:30 - WORLD talk camon fala
+  #328 d60 09:30 p6 MOVE camon fala tell plain rescue(agent:camon patient:kan place:at(p6) time:d0) heard:new because:#327
+  #329 d60 09:30 p6 LEARNT fala rescue(agent:camon patient:kan place:at(p6) time:d0) from:camon because:#328
+  #330 d60 09:30 - OP RUMOUR rescue(agent:camon patient:kan place:at(p6) time:d0) +3 [24>27] because:#328
+  #331 d60 09:55 - WORLD talk cas kavin
+  #332 d60 09:55 p20 MOVE kavin cas tell plain give(agent:hera patient:kavin thing:hide place:at(p4) time:d7) heard:new because:#331
+  #333 d60 09:55 p20 LEARNT cas give(agent:hera patient:kavin thing:hide place:at(p4) time:d7) from:kavin because:#332
+  #334 d60 09:55 - OP RUMOUR give(agent:hera patient:kavin thing:hide place:at(p4) time:d7) +3 [24>27] because:#332
+  #335 d60 10:00 - WORLD talk vavin rivin
+  #336 d60 10:00 p3 MOVE vavin rivin tell plain rescue(agent:bes patient:dalin place:at(p3) time:d15) heard:new because:#335,#306
+  #337 d60 10:00 p3 LEARNT rivin rescue(agent:bes patient:dalin place:at(p3) time:d15) from:vavin because:#336
+  #338 d60 10:00 - OP RUMOUR rescue(agent:bes patient:dalin place:at(p3) time:d15) +3 [27>30] because:#336
+  #339 d60 10:15 - WORLD talk kan rivin
+  #340 d60 10:15 p3 MOVE rivin kan tell plain rescue(agent:bes patient:dalin place:at(p3) time:d15) heard:new because:#339,#337
+  #341 d60 10:15 p3 LEARNT kan rescue(agent:bes patient:dalin place:at(p3) time:d15) from:rivin because:#340
+  #342 d60 10:15 - OP RUMOUR rescue(agent:bes patient:dalin place:at(p3) time:d15) +3 [30>33] because:#340
+  #343 d60 10:21:40 p5 GO belin out:p5
+  #344 d60 10:25:39 p0 GO belin in:p0
+  #345 d60 10:30 - WORLD talk sara rivin
+  #346 d60 10:30 p3 MOVE rivin sara tell plain rescue(agent:bes patient:dalin place:near(p3) time:d15) heard:new because:#345,#337
+  #347 d60 10:30 p3 LEARNT sara rescue(agent:bes patient:dalin place:near(p3) time:d15) from:rivin because:#346
+  #348 d60 10:30 - OP RUMOUR rescue(agent:bes patient:dalin place:near(p3) time:d15) +3 [3>6] because:#346
+  #349 d60 10:43:30 p4 GO ulric out:p4
+  #350 d60 10:44:54 p6 GO camon out:p6
+  #351 d60 10:46:49 p0 GO ulric in:p0
+  #352 d60 10:49:05 p4 GO vad out:p4
+  #353 d60 10:51:05 p5 GO vamon out:p5
+  #354 d60 10:51:45 p4 GO led out:p4
+  #355 d60 10:52:44 p0 GO vad in:p0
+  #356 d60 10:53:44 p0 GO led in:p0
+  #357 d60 10:55:24 p0 GO vamon in:p0
+  #358 d60 10:55:33 p0 GO camon in:p0
+  #359 d60 11:02:42 p4 GO hera out:p4
+  #360 d60 11:05 - WORLD talk ulric vad
+  #361 d60 11:05 p1 MOVE vad ulric tell plain insult(agent:calin patient:kavin place:at(p5) time:d16) heard:new because:#360,#73
+  #362 d60 11:05 p1 LEARNT ulric insult(agent:calin patient:kavin place:at(p5) time:d16) from:vad because:#361
+  #363 d60 11:05 - OP RUMOUR insult(agent:calin patient:kavin place:at(p5) time:d16) +3 [87>90] because:#361
+  #364 d60 11:05 - WORLD talk vavin rivin
+  #365 d60 11:05 p3 MOVE vavin rivin tell plain insult(agent:calin patient:kavin place:at(p5) time:d16) heard:new because:#364
+  #366 d60 11:05 p3 LEARNT rivin insult(agent:calin patient:kavin place:at(p5) time:d16) from:vavin because:#365
+  #367 d60 11:05 - OP RUMOUR insult(agent:calin patient:kavin place:at(p5) time:d16) +3 [90>93] because:#365
+  #368 d60 11:06:21 p0 GO hera in:p0
+  #369 d60 11:20 - WORLD talk sara bes
+  #370 d60 11:20 p3 MOVE sara bes tell plain rescue(agent:jota patient:sara place:at(p21) time:d11) heard:new because:#369
+  #371 d60 11:20 p3 LEARNT bes rescue(agent:jota patient:sara place:at(p21) time:d11) from:sara because:#370
+  #372 d60 11:20 - OP RUMOUR rescue(agent:jota patient:sara place:at(p21) time:d11) +3 [24>27] because:#370
+  #373 d60 11:30 - WORLD talk kan rivin
+  #374 d60 11:30 p3 MOVE kan rivin tell plain insult(agent:ild patient:kan place:near(p21) time:d32) heard:new because:#373
+  #375 d60 11:30 p3 LEARNT rivin insult(agent:ild patient:kan place:near(p21) time:d32) from:kan because:#374
+  #376 d60 11:30 - OP RUMOUR insult(agent:ild patient:kan place:near(p21) time:d32) +3 [0>3] because:#374
+  #377 d60 11:30 p3 INTEND rivin nothing score:26 drive:curiosity because:#375
+  #378 d60 11:40 - WORLD talk sara kan
+  #379 d60 11:40 p3 MOVE kan sara tell plain attack(agent:camon patient:ild place:at(p6) time:d38) heard:new because:#378,#116
+  #380 d60 11:40 p3 LEARNT sara attack(agent:camon patient:ild place:at(p6) time:d38) from:kan because:#379
+  #381 d60 11:40 - OP RUMOUR attack(agent:camon patient:ild place:at(p6) time:d38) +3 [90>93] because:#379
+  #382 d60 11:40 p3 INTEND sara warn kin attack(agent:camon patient:ild place:at(p6) time:d38) score:25 drive:safety because:#380
+  #383 d60 11:41 p3 OP SEEK sara ulric because:#382
+  #384 d60 11:41 p3 GO sara out:p3
+  #385 d60 11:44 p1 GO sara in:p1
+  #386 d60 11:46 p1 MOVE sara ulric tell plain attack(agent:camon patient:ild place:at(p6) time:d38) heard:new because:#382,#380
+  #387 d60 11:46 p1 LEARNT ulric attack(agent:camon patient:ild place:at(p6) time:d38) from:sara because:#386
+  #388 d60 11:46 - OP RUMOUR attack(agent:camon patient:ild place:at(p6) time:d38) +3 [93>96] because:#386
+  #389 d60 11:46 p1 INTEND ulric warn kin attack(agent:camon patient:ild place:at(p6) time:d38) score:55 drive:safety because:#387
+  #390 d60 11:46 p1 OP SEEK ulric ild2 because:#389
+  #391 d60 11:46 p0 GO ulric out:p0
+  #392 d60 11:48:18 p13 GO ild2 out:p13
+  #393 d60 11:51 p1 OP SEEK sara jolin because:#382
+  #394 d60 11:51 p1 GO sara out:p1
+  #395 d60 11:52:37 p2 GO ild2 in:p2
+  #396 d60 11:53 p13 GO ulric in:p13
+  #397 d60 11:56 p13 GO ulric out:p13
+  #398 d60 11:56:11 p22 GO cata out:p22
+  #399 d60 11:56:50 p22 GO cata in:p22
+  #400 d60 11:58:40 p10 GO sara in:p10
+  #401 d60 12:00:20 p2 GO ulric in:p2
+  #402 d60 12:01 p10 MOVE sara jolin tell plain attack(agent:camon patient:ild place:at(p6) time:d38) heard:new because:#382,#380
+  #403 d60 12:01 p10 LEARNT jolin attack(agent:camon patient:ild place:at(p6) time:d38) from:sara because:#402
+  #404 d60 12:01 - OP RUMOUR attack(agent:camon patient:ild place:at(p6) time:d38) +3 [96>99] because:#402
+  #405 d60 12:01 p10 INTEND jolin avoid p6 until:d62 score:31 drive:safety because:#403
+  #406 d60 12:01 p10 OP AVOID jolin p6 until:d62 because:#405
+  #407 d60 12:01 p2 MOVE ulric ild2 tell plain attack(agent:camon patient:ild place:at(p6) time:about(d38)) heard:new because:#389,#387
+  #408 d60 12:01 p2 LEARNT ild2 attack(agent:camon patient:ild place:at(p6) time:about(d38)) from:ulric because:#407
+  #409 d60 12:01 - OP RUMOUR attack(agent:camon patient:ild place:at(p6) time:about(d38)) +3 [0>3] because:#407
+  #410 d60 12:01 p2 INTEND ild2 avoid p6 until:d62 score:30 drive:safety because:#408
+  #411 d60 12:01 p2 OP AVOID ild2 p6 until:d62 because:#410
+  #412 d60 12:01 p2 OP REVIEW ild2 p6 resume because:#411
+  #413 d60 12:01 p0 BOARD e19 work about:need(agent:camon thing:help place:at(p6)) by:camon says:Hands wanted at Rusk Joinery: Jolin Cord keeps away until day 63. because:#406
+  #414 d60 12:05 - WORLD talk wilin cala
+  #415 d60 12:05 p15 MOVE wilin cala tell plain give(agent:dalin patient:a-clerk thing:hide place:at(p16) time:d49) heard:new because:#414,#158
+  #416 d60 12:05 p15 LEARNT cala give(agent:dalin patient:a-clerk thing:hide place:at(p16) time:d49) from:wilin because:#415
+  #417 d60 12:05 - OP RUMOUR give(agent:dalin patient:a-clerk thing:hide place:at(p16) time:d49) +3 [0>3] because:#415
+  #418 d60 12:06 p10 OP SEEK sara saric because:#382
+  #419 d60 12:06 p10 GO sara out:p10
+  #420 d60 12:06 p2 GO ulric out:p2
+  #421 d60 12:09:20 p21 GO jota out:p21
+  #422 d60 12:11:39 p21 GO jota in:p21
+  #423 d60 12:13:20 p0 GO ulric in:p0
+  #424 d60 12:13:42 p20 GO saric out:p20
+  #425 d60 12:15:01 p20 GO saric in:p20
+  #426 d60 12:15:40 p10 GO jolin out:p10
+  #427 d60 12:18:49 p0 GO yoric out:p0
+  #428 d60 12:19:52 p5 GO calin out:p5
+  #429 d60 12:20:28 p0 GO yoric in:p0
+  #430 d60 12:26:16 p6 GO fala out:p6
+  #431 d60 12:27:51 p15 GO calin in:p15
+  #432 d60 12:28:39 p2 GO jolin in:p2
+  #433 d60 12:29:40 p20 GO sara in:p20
+  #434 d60 12:31 p20 GO sara out:p20
+  #435 d60 12:31:37 p3 GO kan out:p3
+  #436 d60 12:32:20 p20 GO sara in:p20
+  #437 d60 12:33:23 p3 GO vavin out:p3
+  #438 d60 12:34:56 p22 GO ormon out:p22
+  #439 d60 12:35 - WORLD quarrel yoric led
+  #440 d60 12:35:16 p14 GO kan in:p14
+  #441 d60 12:36 p20 MOVE sara saric tell plain attack(agent:camon patient:ild place:at(p6) time:d38) heard:new because:#382,#380
+  #442 d60 12:36 p20 LEARNT saric attack(agent:camon patient:ild place:at(p6) time:d38) from:sara because:#441
+  #443 d60 12:36 - OP RUMOUR attack(agent:camon patient:ild place:at(p6) time:d38) +3 [99>100] because:#441
+  #444 d60 12:36 p20 INTEND saric nothing score:32 drive:curiosity because:#442
+  #445 d60 12:36:35 p22 GO ormon in:p22
+  #446 d60 12:40:04 p21 GO ild out:p21
+  #447 d60 12:40:21 p2 GO sara2 out:p2
+  #448 d60 12:41 p20 GO sara out:p20
+  #449 d60 12:41:23 p21 GO ild in:p21
+  #450 d60 12:42:35 p5 GO vad2 out:p5
+  #451 d60 12:43:42 p19 GO vavin in:p19
+  #452 d60 12:45:30 p22 GO cata out:p22
+  #453 d60 12:46:09 p22 GO cata in:p22
+  #454 d60 12:46:55 p18 GO fala in:p18
+  #455 d60 12:53 p2 GO sara in:p2
+  #456 d60 12:53:34 p14 GO vad2 in:p14
+  #457 d60 12:53:50 p6 WORLD shun jolin p6 because:#406
+  #458 d60 12:53:50 p2 GO jolin out:p2
+  #459 d60 12:55:59 p2 GO ild2 out:p2
+  #460 d60 12:56:01 p20 GO cas out:p20
+  #461 d60 12:56:06 p20 GO saric out:p20
+  #462 d60 12:57 p18 GO sara2 in:p18
+  #463 d60 12:57:20 p20 GO cas in:p20
+  #464 d60 12:59:25 p20 GO saric in:p20
+  #465 d60 12:59:40 p18 GO fala out:p18
+  #466 d60 13:00:29 p22 GO ormon out:p22
+  #467 d60 13:02:08 p22 GO ormon in:p22
+  #468 d60 13:04:01 p21 GO jota out:p21
+  #469 d60 13:05:01 p3 GO bes out:p3
+  #470 d60 13:06:22 p20 GO kavin out:p20
+  #471 d60 13:06:40 p21 GO jota in:p21
+  #472 d60 13:06:49 p10 GO jolin in:p10
+  #473 d60 13:08:21 p20 GO kavin in:p20
+  #474 d60 13:09:14 p18 GO sara2 out:p18
+  #475 d60 13:09:18 p22 GO ild2 in:p22
+  #476 d60 13:10:41 p15 GO calin out:p15
+  #477 d60 13:10:49 p14 GO kan out:p14
+  #478 d60 13:14:28 p3 GO kan in:p3
+  #479 d60 13:16:40 p11 GO bes in:p11
+  #480 d60 13:18:40 p5 GO calin in:p5
+  #481 d60 13:20:19 p6 GO fala in:p6
+  #482 d60 13:21:20 p19 GO vavin out:p19
+  #483 d60 13:25:53 p2 GO sara2 in:p2
+  #484 d60 13:26:16 p0 GO yoric out:p0
+  #485 d60 13:26:55 p0 GO yoric in:p0
+  #486 d60 13:27:42 p21 GO ild out:p21
+  #487 d60 13:29:21 p21 GO ild in:p21
+  #488 d60 13:30:23 p14 GO vad2 out:p14
+  #489 d60 13:31:39 p3 GO vavin in:p3
+  #490 d60 13:37:38 p11 GO bes out:p11
+  #491 d60 13:38:09 p20 GO kavin out:p20
+  #492 d60 13:38:56 p2 GO sara out:p2
+  #493 d60 13:39:48 p20 GO kavin in:p20
+  #494 d60 13:41:22 p5 GO vad2 in:p5
+  #495 d60 13:42:35 p3 GO sara in:p3
+  #496 d60 13:46:05 p20 GO cas out:p20
+  #497 d60 13:48:04 p20 GO cas in:p20
+  #498 d60 13:49:17 p3 GO bes in:p3
+  #499 d60 13:56:14 p0 GO ulric out:p0
+  #500 d60 14:05:13 p13 GO ulric in:p13
+  #501 d60 14:11:45 p0 GO vamon out:p0
+  #502 d60 14:12 p0 GO led out:p0
+  #503 d60 14:14:47 p0 GO belin out:p0
+  #504 d60 14:17:24 p8 GO vamon in:p8
+  #505 d60 14:19:19 p17 GO led in:p17
+  #506 d60 14:19:44 p0 GO camon out:p0
+  #507 d60 14:20:53 p0 GO vad out:p0
+  #508 d60 14:23:04 p0 GO hera out:p0
+  #509 d60 14:24:06 p7 GO belin in:p7
+  #510 d60 14:25:03 p14 GO camon in:p14
+  #511 d60 14:28:12 p13 GO vad in:p13
+  #512 d60 14:28:43 p2 GO hera in:p2
+  #513 d60 14:30 - WORLD talk sara bes
+  #514 d60 14:30 p3 MOVE sara bes tell plain rescue(agent:jolin patient:sara place:at(p6) time:d25) heard:new because:#513
+  #515 d60 14:30 p3 LEARNT bes rescue(agent:jolin patient:sara place:at(p6) time:d25) from:sara because:#514
+  #516 d60 14:30 - OP RUMOUR rescue(agent:jolin patient:sara place:at(p6) time:d25) +3 [24>27] because:#514
+  #517 d60 14:37:45 p7 GO belin out:p7
+  #518 d60 14:45 - WORLD talk wilin cala
+  #519 d60 14:45 p15 MOVE wilin cala tell plain give(agent:dalin patient:vavin thing:hide place:at(p16) time:d49) heard:new because:#518,#158
+  #520 d60 14:45 p15 LEARNT cala give(agent:dalin patient:vavin thing:hide place:at(p16) time:d49) from:wilin because:#519
+  #521 d60 14:45 - OP RUMOUR give(agent:dalin patient:vavin thing:hide place:at(p16) time:d49) +3 [87>90] because:#519
+  #522 d60 14:45:20 p13 GO ulric out:p13
+  #523 d60 14:48:24 p5 GO belin in:p5
+  #524 d60 14:55:39 p4 GO ulric in:p4
+  #525 d60 15:00:36 p13 GO vad out:p13
+  #526 d60 15:04:36 p17 GO led out:p17
+  #527 d60 15:08:03 p2 GO hera out:p2
+  #528 d60 15:10:35 p4 GO led in:p4
+  #529 d60 15:10:55 p4 GO vad in:p4
+  #530 d60 15:12:20 p14 GO camon out:p14
+  #531 d60 15:13:26 p8 GO vamon out:p8
+  #532 d60 15:17:22 p4 GO hera in:p4
+  #533 d60 15:21:39 p6 GO camon in:p6
+  #534 d60 15:22:05 p5 GO vamon in:p5
+  #535 d60 15:30 - WORLD talk ulric led
+  #536 d60 15:30 p4 MOVE ulric led tell plain insult(agent:fan patient:hera place:at(p15) time:d36) heard:new because:#535
+  #537 d60 15:30 p4 LEARNT led insult(agent:fan patient:hera place:at(p15) time:d36) from:ulric because:#536
+  #538 d60 15:30 - OP RUMOUR insult(agent:fan patient:hera place:at(p15) time:d36) +3 [45>48] because:#536
+  #539 d60 15:30 p4 INTEND led warn kin insult(agent:fan patient:hera place:at(p15) time:d36) score:24 drive:belonging because:#537
+  #540 d60 15:31 p4 OP SEEK led jota because:#539
+  #541 d60 15:31 p4 GO led out:p4
+  #542 d60 15:35 - WORLD talk sara kan
+  #543 d60 15:35 p3 MOVE kan sara tell plain insult(agent:calin patient:a-farmer place:at(p5) time:d16) heard:new because:#542,#81
+  #544 d60 15:35 p3 LEARNT sara insult(agent:calin patient:a-farmer place:at(p5) time:d16) from:kan because:#543
+  #545 d60 15:35 - OP RUMOUR insult(agent:calin patient:a-farmer place:at(p5) time:d16) +3 [0>3] because:#543
+  #546 d60 15:52:53 p5 GO vad2 out:p5
+  #547 d60 16:00:45 p15 GO fan out:p15
+  #548 d60 16:03:52 p14 GO vad2 in:p14
+  #549 d60 16:04:20 p21 GO led in:p21
+  #550 d60 16:04:24 p1 GO fan in:p1
+  #551 d60 16:06 p21 MOVE led jota tell plain insult(agent:fan patient:hera place:at(p15) time:d36) heard:new because:#539,#537
+  #552 d60 16:06 p21 LEARNT jota insult(agent:fan patient:hera place:at(p15) time:d36) from:led because:#551
+  #553 d60 16:06 - OP RUMOUR insult(agent:fan patient:hera place:at(p15) time:d36) +3 [48>51] because:#551
+  #554 d60 16:11 p21 GO led out:p21
+  #555 d60 16:16:17 p20 GO saric out:p20
+  #556 d60 16:21:38 p15 GO wilin out:p15
+  #557 d60 16:26:57 p3 GO wilin in:p3
+  #558 d60 16:36:51 p22 GO cata out:p22
+  #559 d60 16:38:36 p10 GO saric in:p10
+  #560 d60 16:38:49 p22 GO ormon out:p22
+  #561 d60 16:40 - WORLD talk vavin rivin
+  #562 d60 16:40 p3 MOVE vavin rivin tell plain give(agent:vavin patient:fala thing:loaf-of-bread place:at(p3) time:d10) heard:new because:#561
+  #563 d60 16:40 p3 LEARNT rivin give(agent:vavin patient:fala thing:loaf-of-bread place:at(p3) time:d10) from:vavin because:#562
+  #564 d60 16:40 - OP RUMOUR give(agent:vavin patient:fala thing:loaf-of-bread place:at(p3) time:d10) +3 [24>27] because:#562
+  #565 d60 16:40:33 p15 GO cala out:p15
+  #566 d60 16:42:40 p2 GO sara2 out:p2
+  #567 d60 16:44:20 p4 GO led in:p4
+  #568 d60 16:45 - WORLD talk bes vavin
+  #569 d60 16:45 p3 MOVE bes vavin tell plain rescue(agent:jolin patient:sara place:at(p6) time:d25) heard:new because:#568,#515
+  #570 d60 16:45 p3 LEARNT vavin rescue(agent:jolin patient:sara place:at(p6) time:d25) from:bes because:#569
+  #571 d60 16:45 - OP RUMOUR rescue(agent:jolin patient:sara place:at(p6) time:d25) +3 [27>30] because:#569
+  #572 d60 16:46:12 p4 GO cala in:p4
+  #573 d60 16:49:10 p3 GO cata in:p3
+  #574 d60 16:51:59 p4 GO sara2 in:p4
+  #575 d60 16:54:08 p1 GO ormon in:p1
+  #576 d60 16:55 - WORLD talk ulric cala
+  #577 d60 16:55 p4 MOVE ulric cala tell plain insult(agent:calin patient:kavin place:near(p5) time:d16) heard:new because:#576,#362
+  #578 d60 16:55 p4 LEARNT cala insult(agent:calin patient:kavin place:near(p5) time:d16) from:ulric because:#577
+  #579 d60 16:55 - OP RUMOUR insult(agent:calin patient:kavin place:near(p5) time:d16) +3 [0>3] because:#577
+  #580 d60 16:55 p4 INTEND cala warn kin insult(agent:calin patient:kavin place:near(p5) time:d16) score:33 drive:belonging because:#578
+  #581 d60 16:56 p4 OP SEEK cala yoric because:#580
+  #582 d60 16:56 p4 GO cala out:p4
+  #583 d60 16:58:40 p1 GO cala in:p1
+  #584 d60 17:00 - WORLD talk hera sara2
+  #585 d60 17:00 p4 MOVE sara2 hera tell plain give(agent:sara2 patient:kavin thing:cut-of-meat place:at(p2) time:d45) heard:new because:#584
+  #586 d60 17:00 p4 LEARNT hera give(agent:sara2 patient:kavin thing:cut-of-meat place:at(p2) time:d45) from:sara2 because:#585
+  #587 d60 17:00 - OP RUMOUR give(agent:sara2 patient:kavin thing:cut-of-meat place:at(p2) time:d45) +3 [27>30] because:#585
+  #588 d60 17:01 p1 MOVE cala yoric tell plain insult(agent:calin patient:kavin place:intown time:d16) heard:new because:#580,#578
+  #589 d60 17:01 p1 LEARNT yoric insult(agent:calin patient:kavin place:intown time:d16) from:cala because:#588
+  #590 d60 17:01 - OP RUMOUR insult(agent:calin patient:kavin place:intown time:d16) +3 [0>3] because:#588
+  #591 d60 17:01 p1 INTEND yoric nothing score:35 drive:curiosity because:#589
+  #592 d60 17:05 - WORLD talk cata sara
+  #593 d60 17:05 p3 MOVE cata sara tell plain insult(agent:calin patient:kavin place:at(p5) time:d16) heard:new because:#592,#58
+  #594 d60 17:05 p3 LEARNT sara insult(agent:calin patient:kavin place:at(p5) time:d16) from:cata because:#593
+  #595 d60 17:05 - OP RUMOUR insult(agent:calin patient:kavin place:at(p5) time:d16) +3 [93>96] because:#593
+  #596 d60 17:06 p1 OP SEEK cala fan because:#580
+  #597 d60 17:06 p1 GO cala out:p1
+  #598 d60 17:07:20 p1 GO cala in:p1
+  #599 d60 17:11 p1 MOVE cala fan tell plain insult(agent:calin patient:kavin place:near(p5) time:d16) heard:new because:#580,#578
+  #600 d60 17:11 p1 LEARNT fan insult(agent:calin patient:kavin place:near(p5) time:d16) from:cala because:#599
+  #601 d60 17:11 - OP RUMOUR insult(agent:calin patient:kavin place:near(p5) time:d16) +3 [3>6] because:#599
+  #602 d60 17:13:27 p5 GO vamon out:p5
+  #603 d60 17:14:55 p3 GO kan out:p3
+  #604 d60 17:16 p1 OP SEEK cala saric because:#580
+  #605 d60 17:16 p1 GO cala out:p1
+  #606 d60 17:16:26 p4 GO vamon in:p4
+  #607 d60 17:21:14 p4 GO kan in:p4
+  #608 d60 17:22:20 p10 GO cala in:p10
+  #609 d60 17:25 - WORLD talk hera kan
+  #610 d60 17:25 p4 MOVE kan hera tell plain attack(agent:camon patient:ild place:at(p6) time:d38) heard:new because:#609,#116
+  #611 d60 17:25 p4 LEARNT hera attack(agent:camon patient:ild place:at(p6) time:d38) from:kan because:#610
+  #612 d60 17:25 - OP RUMOUR attack(agent:camon patient:ild place:at(p6) time:d38) +3 [100>100] because:#610
+  #613 d60 17:25 p4 INTEND hera nothing score:34 drive:curiosity because:#611
+  #614 d60 17:26 p10 MOVE cala saric tell plain insult(agent:calin patient:kavin place:intown time:d16) heard:new because:#580,#578
+  #615 d60 17:26 p10 LEARNT saric insult(agent:calin patient:kavin place:intown time:d16) from:cala because:#614
+  #616 d60 17:26 - OP RUMOUR insult(agent:calin patient:kavin place:intown time:d16) +3 [3>6] because:#614
+  #617 d60 17:26 p10 INTEND saric nothing score:27 drive:curiosity because:#615
+  #618 d60 17:30 - WORLD talk jolin cala
+  #619 d60 17:30 p10 MOVE jolin cala tell plain insult(agent:calin patient:kavin place:at(p5) time:d16) heard:new because:#618
+  #620 d60 17:30 p10 LEARNT cala insult(agent:calin patient:kavin place:at(p5) time:d16) from:jolin because:#619
+  #621 d60 17:30 - OP RUMOUR insult(agent:calin patient:kavin place:at(p5) time:d16) +3 [96>99] because:#619
+  #622 d60 17:30 p10 INTEND cala nothing score:36 drive:curiosity because:#620
+  #623 d60 17:30:44 p6 GO camon out:p6
+  #624 d60 17:31 p10 GO cala out:p10
+  #625 d60 17:36 p4 GO cala in:p4
+  #626 d60 17:40 - WORLD talk sara bes
+  #627 d60 17:40 p3 MOVE sara bes tell plain give(agent:led patient:sara thing:hide place:near(p4) time:d53) heard:new because:#626
+  #628 d60 17:40 p3 LEARNT bes give(agent:led patient:sara thing:hide place:near(p4) time:d53) from:sara because:#627
+  #629 d60 17:40 - OP RUMOUR give(agent:led patient:sara thing:hide place:near(p4) time:d53) +3 [0>3] because:#627
+  #630 d60 17:43:23 p4 GO camon in:p4
+  #631 d60 17:50 - WORLD talk cata vavin
+  #632 d60 17:50 p3 MOVE vavin cata tell plain rescue(agent:jolin patient:sara place:at(p6) time:d25) heard:new because:#631,#570
+  #633 d60 17:50 p3 LEARNT cata rescue(agent:jolin patient:sara place:at(p6) time:d25) from:vavin because:#632
+  #634 d60 17:50 - OP RUMOUR rescue(agent:jolin patient:sara place:at(p6) time:d25) +3 [30>33] because:#632
+  #635 d60 17:50 - WORLD talk sara wilin
+  #636 d60 17:50 p3 MOVE sara wilin tell plain rescue(agent:bes patient:dalin place:near(p3) time:d15) heard:new because:#635,#347
+  #637 d60 17:50 p3 LEARNT wilin rescue(agent:bes patient:dalin place:near(p3) time:d15) from:sara because:#636
+  #638 d60 17:50 - OP RUMOUR rescue(agent:bes patient:dalin place:near(p3) time:d15) +3 [6>9] because:#636
+  #639 d60 17:55 - WORLD quarrel kan led
+  #640 d60 17:57:35 p20 GO kavin out:p20
+  #641 d60 17:58:54 p5 GO belin out:p5
+  #642 d60 18:04:16 p4 GO camon out:p4
+  #643 d60 18:07:33 p3 GO rivin out:p3
+  #644 d60 18:07:40 p4 GO kan out:p4
+  #645 d60 18:08:55 p4 GO vamon out:p4
+  #646 d60 18:09:31 p1 GO ormon out:p1
+  #647 d60 18:10:18 p3 GO sara out:p3
+  #648 d60 18:10:33 p2 GO belin in:p2
+  #649 d60 18:11:33 p21 GO ild out:p21
+  #650 d60 18:12:55 p14 GO camon in:p14
+  #651 d60 18:15:57 p0 GO sara in:p0
+  #652 d60 18:16:50 p2 GO ormon in:p2
+  #653 d60 18:16:54 p3 GO cata out:p3
+  #654 d60 18:16:59 p2 GO kan in:p2
+  #655 d60 18:17:36 p10 GO saric out:p10
+  #656 d60 18:17:52 p19 GO rivin in:p19
+  #657 d60 18:17:54 p9 GO kavin in:p9
+  #658 d60 18:18:14 p2 GO vamon in:p2
+  #659 d60 18:19:51 p3 GO bes out:p3
+  #660 d60 18:20 - WORLD talk wilin vavin
+  #661 d60 18:20 p3 MOVE wilin vavin tell plain give(agent:wilin patient:fan thing:hide place:near(p15) time:d11) heard:new because:#660
+  #662 d60 18:20 p3 LEARNT vavin give(agent:wilin patient:fan thing:hide place:near(p15) time:d11) from:wilin because:#661
+  #663 d60 18:20 - OP RUMOUR give(agent:wilin patient:fan thing:hide place:near(p15) time:d11) +3 [0>3] because:#661
+  #664 d60 18:22:51 p21 GO jota out:p21
+  #665 d60 18:23:30 p2 GO bes in:p2
+  #666 d60 18:24:27 p6 GO fala out:p6
+  #667 d60 18:25 - WORLD talk vamon ormon
+  #668 d60 18:25 p2 MOVE ormon vamon tell plain give(agent:ormon patient:hera thing:loaf-of-bread place:at(p22) time:d54) heard:new because:#667
+  #669 d60 18:25 p2 LEARNT vamon give(agent:ormon patient:hera thing:loaf-of-bread place:at(p22) time:d54) from:ormon because:#668
+  #670 d60 18:25 - OP RUMOUR give(agent:ormon patient:hera thing:loaf-of-bread place:at(p22) time:d54) +3 [24>27] because:#668
+  #671 d60 18:25:55 p0 GO saric in:p0
+  #672 d60 18:26:08 p4 GO hera out:p4
+  #673 d60 18:26:35 p3 GO vavin out:p3
+  #674 d60 18:26:53 p10 GO cata in:p10
+  #675 d60 18:27:40 p4 GO led out:p4
+  #676 d60 18:30:27 p9 GO hera in:p9
+  #677 d60 18:30:31 p4 GO cala out:p4
+  #678 d60 18:30:56 p10 GO jolin out:p10
+  #679 d60 18:33:39 p17 GO led in:p17
+  #680 d60 18:36:10 p15 GO cala in:p15
+  #681 d60 18:36:12 p12 GO ild in:p12
+  #682 d60 18:36:54 p19 GO vavin in:p19
+  #683 d60 18:37:13 p4 GO ulric out:p4
+  #684 d60 18:37:53 p1 GO fan out:p1
+  #685 d60 18:39:12 p0 GO fan in:p0
+  #686 d60 18:41:50 p3 GO wilin out:p3
+  #687 d60 18:42:21 p4 GO vad out:p4
+  #688 d60 18:43:44 p20 GO cas out:p20
+  #689 d60 18:43:55 p2 GO jolin in:p2
+  #690 d60 18:44:36 p0 GO yoric out:p0
+  #691 d60 18:45:06 p18 GO fala in:p18
+  #692 d60 18:45:18 p4 GO sara2 out:p4
+  #693 d60 18:45:20 p0 GO vad in:p0
+  #694 d60 18:45:49 p0 GO wilin in:p0
+  #695 d60 18:47:32 p13 GO ulric in:p13
+  #696 d60 18:48:10 p12 GO jota in:p12
+  #697 d60 18:48:17 p0 GO sara2 in:p0
+  #698 d60 18:50:55 p7 GO yoric in:p7
+  #699 d60 18:55:54 p22 GO ild2 out:p22
+  #700 d60 19:01:02 p5 GO calin out:p5
+  #701 d60 19:03:03 p9 GO cas in:p9
+  #702 d60 19:05 - WORLD talk bes ormon
+  #703 d60 19:05 p2 MOVE bes ormon tell plain give(agent:led patient:a-clerk thing:hide place:near(p4) time:d53) heard:new because:#702,#628
+  #704 d60 19:05 p2 LEARNT ormon give(agent:led patient:a-clerk thing:hide place:near(p4) time:d53) from:bes because:#703
+  #705 d60 19:05 - OP RUMOUR give(agent:led patient:a-clerk thing:hide place:near(p4) time:d53) +3 [0>3] because:#703
+  #706 d60 19:09:01 p15 GO calin in:p15
+  #707 d60 19:12:13 p13 GO ild2 in:p13
+  #708 d60 19:35 - WORLD talk belin jolin
+  #709 d60 19:35 p2 MOVE belin jolin tell plain insult(agent:vavin patient:vamon place:at(p3) time:about(d35)) heard:new because:#708
+  #710 d60 19:35 p2 LEARNT jolin insult(agent:vavin patient:vamon place:at(p3) time:about(d35)) from:belin because:#709
+  #711 d60 19:35 - OP RUMOUR insult(agent:vavin patient:vamon place:at(p3) time:about(d35)) +3 [0>3] because:#709
+  #712 d60 19:35 p2 INTEND jolin nothing score:34 drive:curiosity because:#710
+  #713 d60 19:45 - WORLD talk jolin ormon
+  #714 d60 19:45 p2 MOVE ormon jolin tell plain give(agent:led patient:a-clerk thing:hide place:near(p4) time:d53) heard:new because:#713,#704
+  #715 d60 19:45 p2 LEARNT jolin give(agent:led patient:a-clerk thing:hide place:near(p4) time:d53) from:ormon because:#714
+  #716 d60 19:45 - OP RUMOUR give(agent:led patient:a-clerk thing:hide place:near(p4) time:d53) +3 [3>6] because:#714
+  #717 d60 20:00 p0 WORLD relief p0 eased:6 mood:1
+  #718 d60 20:00 p0 WORLD eased saric at:p0 because:#717
+  #719 d60 20:00 p0 WORLD eased sara at:p0 because:#717
+  #720 d60 20:00 p0 WORLD eased vad at:p0 because:#717
+  #721 d60 20:00 p0 WORLD eased wilin at:p0 because:#717
+  #722 d60 20:00 p0 WORLD eased fan at:p0 because:#717
+  #723 d60 20:00 p0 WORLD eased sara2 at:p0 because:#717
+  #724 d60 20:00 p2 WORLD relief p2 eased:6 mood:0
+  #725 d60 20:00 p2 WORLD eased belin at:p2 because:#724
+  #726 d60 20:00 p2 WORLD eased vamon at:p2 because:#724
+  #727 d60 20:00 p2 WORLD eased jolin at:p2 because:#724
+  #728 d60 20:00 p2 WORLD eased bes at:p2 because:#724
+  #729 d60 20:00 p2 WORLD eased kan at:p2 because:#724
+  #730 d60 20:00 p2 WORLD eased ormon at:p2 because:#724
+  #731 d60 20:00 - WORLD talk cas kavin
+  #732 d60 20:00 p9 MOVE cas kavin tell plain rescue(agent:cata patient:cas place:near(p22) time:d20) heard:new because:#731
+  #733 d60 20:00 p9 LEARNT kavin rescue(agent:cata patient:cas place:near(p22) time:d20) from:cas because:#732
+  #734 d60 20:00 - OP RUMOUR rescue(agent:cata patient:cas place:near(p22) time:d20) +3 [0>3] because:#732
+  #735 d60 20:15 - WORLD talk saric sara
+  #736 d60 20:15 p0 MOVE saric sara tell plain give(agent:saric patient:hera thing:calming-draught place:at(p20) time:d17) heard:new because:#735
+  #737 d60 20:15 p0 LEARNT sara give(agent:saric patient:hera thing:calming-draught place:at(p20) time:d17) from:saric because:#736
+  #738 d60 20:15 - OP RUMOUR give(agent:saric patient:hera thing:calming-draught place:at(p20) time:d17) +3 [24>27] because:#736
+  #739 d60 20:25 - WORLD talk calin cala
+  #740 d60 20:25 p15 MOVE cala calin tell plain give(agent:cala patient:kan thing:loaf-of-bread place:at(p15) time:d49) heard:new because:#739
+  #741 d60 20:25 p15 LEARNT calin give(agent:cala patient:kan thing:loaf-of-bread place:at(p15) time:d49) from:cala because:#740
+  #742 d60 20:25 - OP RUMOUR give(agent:cala patient:kan thing:loaf-of-bread place:at(p15) time:d49) +3 [24>27] because:#740
+  #743 d60 20:35 - WORLD talk belin kan
+  #744 d60 20:35 p2 MOVE belin kan tell plain insult(agent:vavin patient:vamon place:at(p3) time:d35) heard:new because:#743
+  #745 d60 20:35 p2 LEARNT kan insult(agent:vavin patient:vamon place:at(p3) time:d35) from:belin because:#744
+  #746 d60 20:35 - OP RUMOUR insult(agent:vavin patient:vamon place:at(p3) time:d35) +3 [78>81] because:#744
+  #747 d60 20:50 - WORLD talk ild jota
+  #748 d60 20:50 p12 MOVE jota ild tell plain insult(agent:fan patient:hera place:at(p15) time:about(d36)) heard:new because:#747,#552
+  #749 d60 20:50 p12 LEARNT ild insult(agent:fan patient:hera place:at(p15) time:about(d36)) from:jota because:#748
+  #750 d60 20:50 - OP RUMOUR insult(agent:fan patient:hera place:at(p15) time:about(d36)) +3 [0>3] because:#748
+  #751 d60 20:50 p12 INTEND ild nothing score:22 drive:curiosity because:#749
+  #752 d60 21:00 - WORLD talk kan ormon
+  #753 d60 21:00 p2 MOVE ormon kan tell plain give(agent:led patient:a-clerk thing:hide place:intown time:d53) heard:new because:#752,#704
+  #754 d60 21:00 p2 LEARNT kan give(agent:led patient:a-clerk thing:hide place:intown time:d53) from:ormon because:#753
+  #755 d60 21:00 - OP RUMOUR give(agent:led patient:a-clerk thing:hide place:intown time:d53) +3 [0>3] because:#753
+  #756 d60 21:00 p2 INTEND kan ask ormon ask(place give(agent:led patient:a-clerk thing:hide time:d53)) score:32 drive:curiosity because:#754
+  #757 d60 21:01 p2 OP ASKED kan ormon got:give(agent:led patient:a-clerk thing:hide place:near(p4) time:d53) because:#756
+  #758 d60 21:01 p2 MOVE ormon kan tell plain give(agent:led patient:a-clerk thing:hide place:intown time:d53) heard:known because:#757,#704
+  #759 d60 21:01 - OP RUMOUR give(agent:led patient:a-clerk thing:hide place:intown time:d53) +3 [3>6] because:#758
+  #760 d60 21:05 - WORLD talk jolin bes
+  #761 d60 21:05 p2 MOVE bes jolin tell plain give(agent:led patient:sara thing:hide place:intown time:d53) heard:new because:#760,#628
+  #762 d60 21:05 p2 LEARNT jolin give(agent:led patient:sara thing:hide place:intown time:d53) from:bes because:#761
+  #763 d60 21:05 - OP RUMOUR give(agent:led patient:sara thing:hide place:intown time:d53) +3 [0>3] because:#761
+  #764 d60 21:05 p2 INTEND jolin nothing score:25 drive:curiosity because:#762
+  #765 d60 21:05 - WORLD talk bes ormon
+  #766 d60 21:05 p2 MOVE ormon bes tell plain give(agent:ormon patient:hera thing:loaf-of-bread place:at(p22) time:d54) heard:new because:#765
+  #767 d60 21:05 p2 LEARNT bes give(agent:ormon patient:hera thing:loaf-of-bread place:at(p22) time:d54) from:ormon because:#766
+  #768 d60 21:05 - OP RUMOUR give(agent:ormon patient:hera thing:loaf-of-bread place:at(p22) time:d54) +3 [27>30] because:#766
+  #769 d60 21:15 - WORLD talk belin jolin
+  #770 d60 21:15 p2 MOVE belin jolin tell plain insult(agent:vavin patient:vamon place:at(p3) time:d35) heard:new because:#769
+  #771 d60 21:15 p2 LEARNT jolin insult(agent:vavin patient:vamon place:at(p3) time:d35) from:belin because:#770
+  #772 d60 21:15 - OP RUMOUR insult(agent:vavin patient:vamon place:at(p3) time:d35) +3 [81>84] because:#770
+  #773 d60 21:15 - WORLD talk ild2 ulric
+  #774 d60 21:15 p13 MOVE ulric ild2 tell plain insult(agent:calin patient:kavin place:at(p5) time:d16) heard:new because:#773,#362
+  #775 d60 21:15 p13 LEARNT ild2 insult(agent:calin patient:kavin place:at(p5) time:d16) from:ulric because:#774
+  #776 d60 21:15 - OP RUMOUR insult(agent:calin patient:kavin place:at(p5) time:d16) +3 [99>100] because:#774
+  #777 d60 21:23:33 p2 GO ormon out:p2
+  #778 d60 21:28:11 p0 GO wilin out:p0
+  #779 d60 21:29:30 p15 GO wilin in:p15
+  #780 d60 21:31:32 p19 GO ormon in:p19
+  #781 d60 21:32:54 p2 GO jolin out:p2
+  #782 d60 21:34:20 p2 GO belin out:p2
+  #783 d60 21:36:31 p2 GO vamon out:p2
+  #784 d60 21:36:55 p0 GO vad out:p0
+  #785 d60 21:39:59 p7 GO belin in:p7
+  #786 d60 21:43:45 p0 GO sara out:p0
+  #787 d60 21:44:10 p8 GO vamon in:p8
+  #788 d60 21:44:28 p2 GO bes out:p2
+  #789 d60 21:44:54 p13 GO vad in:p13
+  #790 d60 21:45:53 p10 GO jolin in:p10
+  #791 d60 21:51:24 p10 GO sara in:p10
+  #792 d60 21:52:35 p2 GO kan out:p2
+  #793 d60 21:54:59 p0 GO fan out:p0
+  #794 d60 21:57:18 p15 GO fan in:p15
+  #795 d60 21:57:54 p14 GO kan in:p14
+  #796 d60 21:59:07 p11 GO bes in:p11
+  #797 d60 22:02 p0 GO sara2 out:p0
+  #798 d60 22:10:19 p18 GO sara2 in:p18
+  #799 d60 22:14:19 p0 GO saric out:p0
+  #800 d60 22:22:38 p10 GO saric in:p10
+day 61, 707 lines, hash 877f4455c629ac9c
+day 62, 546 lines, hash 92cff21e62716b0d
+day 63, 498 lines, hash 895c1cfa97a73c33
+day 64, 440 lines, hash e3da0329bc33dd07
+day 65, 709 lines, hash 43c146ca48f6af5b
+day 66, 212 lines, hash 0efa39b7b3fa4805

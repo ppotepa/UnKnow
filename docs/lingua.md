@@ -635,7 +635,7 @@ The model is the smallest that can do the step with its interface and test given
 
 Twelve steps for workers and one for the coordinator. Order: 3S1p, 3S1a, 3S1b and 3S1d at once (four branches, disjoint files); then 3S1c; then 3S1e, 3S1g and 3S1i at once; then 3S1h, 3S1f and 3S1j at once (`telling.rs`, `fading.rs` and `context.rs`, which 3S1d made separate); then 3S1m. Each step merges alone and leaves everything passing, since until 3S1g nothing reads the claims.
 
-**Built (3S1a, 2026-12-15).** `mcl/frame_blur.rs` changes the message's nodes, but reads the verb and whether it needs the role through `to_frame`; 4L1, which deletes the frame, must read both from the legend's signature instead. Its trades list copies `world`'s sixteen and must follow it. 3S1b reads the five roles off the nodes with its own copies of the trades and animals (the decoders of `frame_conv` are private): one table for all three files is a small cleanup. 3S1c: over the 7,121 frames of the differential set, 2,869 are not exact (a question about a filled role) and fall back to the frame; 4L1 needs a form in MCL for them before the frame can go.
+**Built (3S1a, 2026-12-15).** `mcl/frame_blur.rs` changes the message's nodes, but reads the verb and whether it needs the role through `to_frame`; 4L1, which deletes the frame, must read both from the legend's signature instead. Its trades list copies `world`'s sixteen and must follow it. 3S1b reads the five roles off the nodes with its own copies of the trades and animals (the decoders of `frame_conv` are private): one table for all three files is a small cleanup. 3S1c: over the 7,121 frames of the differential set, 2,869 are not exact (a question about a filled role) and fall back to the frame; 4L1 needs a form in MCL for them before the frame can go. 3S3e found that 198 of them (all questions about a filled role) say a different text when the frame is rebuilt from the message, so the view is the only source of their wording until then; the test of `phrase/tests/claim_diff.rs` counts them.
 
 **The count after 3S1m (2026-12-15).** Every step but 3S1n merged; the state hashes of `-Measure` stayed the same on five seeds after each, and the pins never moved. Shipped code of `know` names the frame's types 93 times (127 before 3S1; the aim was 45): `rules.rs` 22, `memory.rs` 17, `telling.rs` 13, `lib.rs` 11, `context.rs` 11, `claim.rs` 7, `fading.rs` 6, `episode.rs` 4, `evidence.rs` 2. Most are reads of the view (`Where::At`, `Ref::Person`, `Mode::Fact`, `Verb::Steal` in the rival rules, `When::Day`) and the public doors. One more step was to close the gap (below); its worker found, before changing anything, that the public signatures and fields that stay until 4L1 already hold 36 of the names and the readers themselves need about 20 more, so the aim of 45 was wrong. Decided 2026-12-15: 3S1 is done by its own measure (everything the same: the pins and the state hashes of five seeds unchanged after every step), at 93; 3S1o is dropped, and the reads of the view move with 4L1, which deletes the frame and must rewrite them anyway. The row is kept for the record:
 
@@ -803,6 +803,157 @@ Nine steps for workers and one for the coordinator. Order: 3S2p first. Then 3S2a
 | 3S3 changes `Move.topic` or `Act::ALL` while 3S2 is open | the doors of `society.rs`, `rules.rs`, `apply.rs`, `record.rs`; `P1|` | 3S2d lists each door in its report; a `Move.topic` that is a claim deletes one line per door; `P1|` is pinned and 3S3's own packet must keep it equal |
 | The aim of 95 is missed | the verbs of `past.rs`, the spelling in `op.rs` | they are named above as staying; a count over 95 is reported with the places, not hidden by moving names into a type alias |
 | `world::Belief` still carries a frame | `Situation.bears`, `Minds::beliefs` | out of 3S2; `Held` replaces it for callers that move, and 4L1 deletes the rest |
+
+### 13.3 Moving `talk`, `phrase` and `chronicle` onto MCL (design of 3S3)
+
+Written 2026-12-15 for packet 3S3 of the master plan (lane S, stage 3; done when everything is the same: the chronicle's lines stay the same text). It is a design: no code changed with it. Read with 13.1 (the claim, which this reuses), 13.2 (the same method on `overmind`), 7.1 to 7.3 and `mcl/frame_conv.rs`. 3S3 needs 3S1c (`Claim`) and nothing of 3S2: it changes `talk`, `phrase`, `chronicle` and adds one test file to `app-headless`; no file of `overmind`, `town` or `app-game`.
+
+**Measured for the record (2026-12-15, `main` at 2bb73a8).** The command of 13.1 over the three crates, comments included, case-sensitive, as PowerShell from the repository root:
+
+```
+(Select-String -Path crates\talk\src\*.rs,crates\phrase\src\*.rs,crates\chronicle\src\*.rs -Pattern '\b(Frame|Verb|Mode|Ref|When|Where)\b' -CaseSensitive -AllMatches).Matches.Count
+```
+
+It gives 265, which is section 13's 7 + 253 + 5. None of the three has a `tests/` folder. By file and by kind (test code is what follows `#[cfg(test)]`):
+
+| File | Uses | Of them in tests |
+|---|---|---|
+| `phrase/src/sentence.rs` | 115 | 0 |
+| `phrase/src/lib.rs` | 138 | 124 |
+| `talk/src/lib.rs` | 7 | 2 |
+| `chronicle/src/lib.rs` | 5 | 0 |
+| `chronicle/src/complete.rs` | 0 | 0 |
+| all | 265 | 126 |
+
+So 139 uses are in code that ships and 126 in tests. Steps report both numbers. Unlike 3S1 and 3S2 this packet sets **no aim for the count**, and the reason is measured, not guessed: 115 of the 139 are in `sentence.rs`, which is the rule table of the older composer (the verb forms, the roles in their places, the mode as statement, denial, wish or question), and it reads the fields of the frame to make text. "Everything the same" means that text, so those reads stay until 4L11 puts the composer behind the adapter and 6S1 retires `phrase` (the master plan says "the old one behind a switch"). The count will rise a little (a few new doors name `Frame`); it is reported with the places. The measure of 3S3 is the list of boundary places at the end of section 2. Beside the count: the older talk's `Act` is named in 27 files (section 13), and `Act::name()` is part of the chronicle's text (`MOVE you vad greet plain -`, and `app-trace`'s check `[from, to, "tell", "plain"]` reads it back). What is hashed: `Talk::hash_into` (`asked` and `topics`, each topic by `Frame::hash_into`) and `Circle::hash_into` (members, then each turn with its topic's bytes); both are taken by the state hash of `app-game` (`Game::hash`, the conversation's `c.talk`) and by the digest of the town's group conversations (`town/conversation.rs`). `phrase` hashes and saves nothing; its output is text. `chronicle` hashes and saves nothing: its `sources` is private, binary-searched and never walked or written. What is recorded: the lines (`Chronicle::push` of text built by the callers: `app-game/jot.rs` and `scribe.rs` spell moves with `Act::name()` and `overmind::spell_frame`, the `SIT` and operation lines by `record_phase`), and the `P1|` line of 13.2, in which every act is `act as u8`, the index in `talk::Act::ALL`.
+
+#### 1. What the three crates hold, and what each becomes
+
+| Type or function | Holds today | In 3S3 |
+|---|---|---|
+| `Move` (`talk`) | actor, target, act, tone, `topic: Option<Frame>`; `Copy`, `Eq`; built by struct literal in 26 places (5 in `town`, 6 in `app-game`, 15 in `overmind`) and matched or copied in about 90 more mentions of `topic` | unchanged: still `Copy`, still a frame; `Move::new` and `Move::claim` (below) |
+| `Circle` | members and `turns: Vec<Move>`, handed out by `turns()`; `admits` compares topics by `==`; `hash_into` writes each topic's frame bytes | unchanged (it stores and returns moves; equality and bytes are the view's) |
+| `Talk` | `asked: Vec<(Act, Option<Frame>)>`, `topics: Vec<Option<Frame>>`, both private | both hold `Option<Claim>`; `pushed_claim` twin; the hash is the claims' `hash_into`, the same bytes |
+| `read`, `weigh`, `contest`, `Reading`, `Standing`, `Weight`, `Outcome` | the topic's `specificity()` and nothing else of meaning | unchanged: a read of the view |
+| `Act`, `Tone`, `Group`, `Lever` | 28 acts in a fixed order, 4 tones, the menu rows and the lever of each act | unchanged, same order, same names; `Act::mcl` (below) |
+| `phrase::Utterance` | `claim: Option<Frame>`, `evidence`, `source`, `confidence`, `about`; no `Copy`; a struct literal in 3 callers of `app-game` | unchanged; `with_claim` and `claim_of` |
+| `phrase::Notice` | `Copy`, `Eq`; `Fact(Frame)` and `Talk(Frame)`; kept in the town's board state (`Source::Town(n)`) | unchanged; `Notice::fact`, `Notice::talk`, `Notice::claim` |
+| `plain`, `say`, `say_trade`, `notice`, `heed`, `greet_up`, `Cx`, `sentence.rs` | frames in, text out | unchanged text; `plain_claim`; one reader `face` |
+| `chronicle::Chronicle.sources` | `Vec<((PersonId, Frame), EventId)>`, sorted, first source kept | `((PersonId, Claim), EventId)`; twins `source_claim`, `set_source_claim` |
+| `Event`, `Kind` (19 words), `spell`, `parse`, `Log`, `Complete`, `Fault`, `Chronicle::{push, len, lines_from, discard_through}` | text only | untouched |
+| `app-trace` | reads lines | untouched (its reads are text) |
+
+**Choice: no new type; the `Claim` of 3S1c as it is; the frame stays in every signature a caller holds; and these crates never change a message.** Three reasons. First, `talk`, `phrase` and `chronicle` do no operation on meaning. Over the whole of them the only things done with a frame are: compare two for equality (`Circle::admits`, `Talk::admits`, `Talk::pushed`), hash one, read its specificity, use one as a sort key (`sources`), and read its fields to make English (`sentence.rs`). `covers`, `merge`, `contradicts` and `blur` are not called anywhere in them. By the rule of 13.1 ("the view is read, the message is changed") all of this goes to the view; no message is built or read in these crates, so none of the four losses of 13.1 can bite here. What 3S3 gives is the storage type and the doors, so that 4L1 changes one field and one function per crate. Second, `Move` and `Notice` are `Copy` and `Eq` and sit in 26 literals and in the board's state; a `Claim` holds a message and is not `Copy`, so a `Move` of claims would change `town`, `app-game` and `overmind` at once and could not merge alone. This is the reasoning of 13.2 for `Op`, and it **amends one sentence of 13.2**: there the `claim_of(&topic)` at each door of `overmind` was to be deleted by 3S3 when `Move.topic` becomes a claim; it becomes a claim in 4L1, together with the callers, and the doors stay until then (3S2d lists them). What 3S3 adds is `Move::new` and `Move::claim`, so that the callers can move first, as they do for `Op`. Third, the older composer is the one that is kept "behind a switch" (4L11) and retired with the older talk (6S1); building a message reader inside it would be work that is thrown away, while the oracle that 4L1 will need (below) costs one test.
+
+```rust
+// crates/talk/src/moves.rs (3S3b)
+impl Move {
+    pub fn new(actor: PersonId, target: PersonId, act: Act, tone: Tone, topic: Option<&Claim>) -> Move; // topic.map(|c| *c.view())
+    pub fn claim(&self) -> Option<Claim>;                                  // self.topic.as_ref().map(Claim::from_frame)
+}
+// crates/talk/src/talking.rs (3S3c)
+impl Talk { pub fn pushed_claim(&self, topic: Option<&Claim>) -> u8; }      // pushed(), on a claim
+// crates/talk/src/mclact.rs (3S3d)
+impl Act { pub fn mcl(self, topic: Option<&Claim>) -> Option<(lingua::mcl::Act, lingua::mcl::Certainty)>; }
+// crates/phrase/src/face.rs (3S3e)
+pub(crate) fn face(c: &Claim) -> &Frame;                                    // the one place a claim is read as a frame: c.view()
+impl Utterance { pub fn with_claim(self, c: &Claim) -> Utterance; pub fn claim_of(&self) -> Option<Claim>; }
+impl Notice    { pub fn fact(c: &Claim) -> Notice; pub fn talk(c: &Claim) -> Notice; pub fn claim(&self) -> Option<Claim>; }
+pub fn plain_claim(c: &Claim, today: u32, names: &dyn Names) -> String;     // plain(face(c), today, names)
+// crates/chronicle/src/lib.rs (3S3f)
+impl Chronicle {
+    pub fn source_claim(&self, who: PersonId, claim: &Claim) -> Option<EventId>;
+    pub fn set_source_claim(&mut self, who: PersonId, claim: &Claim, event: EventId);
+}
+```
+
+Each constructor builds the same value as the struct expression; each reader gives a claim whose view equals the field. The direction of the twins is the reverse of 13.2 on purpose: in `phrase` and `chronicle` the code is written on the frame, the twin reads the view and calls it, so a frame function never builds a message (the book, the board and the bubbles call `plain` and `say` at every redraw, and the chronicle's `source` at every learnt line). `Talk` is the one place where the stored form changes, and there too a lookup by frame compares through `Claim::view()` and builds nothing; a message is built once per `note` (once per exchange) and once per `set_source` that inserts.
+
+The map of acts (3S3d), by the sentence of 7.1 and `lingua::mcl::Act`; the certainty is Sure unless said:
+
+| `talk::Act` | `mcl::Act` | Note |
+|---|---|---|
+| Greet, Introduce, Thank, Praise, Tease, Insult, Warn, Confirm, Deny, Request, Offer, Accept, Refuse, Promise, Insist, Threaten, Invite, Dismiss | the act of the same name | |
+| Apologise | Apologise | |
+| TakeLeave | Farewell | |
+| Tell, Vouch | Assert | Vouch asserts trust: the content is the caller's, the map gives the act only |
+| DontKnow | Assert | certainty `DontKnow` |
+| Gossip | Report | |
+| Console | Comfort | |
+| AskToJoin | Invite | with Invite, the one place two acts map to one |
+| Ask | AskIf, or AskWh | AskWh when there is no topic or the topic's mode is `Asks(_)`; AskIf otherwise (a statement, or `AsksIf`) |
+| Give | none | an operation, not an act (7.1) |
+
+**Which hashes move: none in 3S3.** `Game::hash`, the town's digests, the `P1|` line, the lines of the chronicle (every word and every number) and `golden/` stay as they are after every step; a step that moves one is wrong and is not merged. The one move belongs to 4L1: when `Frame` is deleted `Talk::hash_into` and `Circle::hash_into` take their topic bytes from the message, so `Game::hash` and the group digest change once, the coordinator re-records them with `UPDATE_GOLDEN=1` together with the ones of 13.1 and 13.2, and `Move.topic` becomes `Option<Claim>` (so `Move` drops `Copy`, and the 26 literals and the doors of `overmind` follow in that packet). 3S3c prepares it: `Talk::hash_into` is the only place in these crates that reads a claim for its bytes, with a test that pins it.
+
+#### 2. The boundary
+
+3S3 touches `talk`, `phrase`, `chronicle` and their `Cargo.toml`, plus the pins. Each of `talk`, `phrase` and `chronicle` gains the dependency `know` (acyclic: `know` depends on `kernel`, `world` and `lingua` only), and `talk` also `lingua` (for the map of acts). `app-trace` takes `know` and `lingua` through `chronicle` without a line of its own changing; if the build weight of the trace tool matters, moving `Claim` below `know` is a cleanup for later and changes nothing here. No caller changes. Every public signature stays. Twins, added so that callers can move later:
+
+| Function | In 3S3 | Later |
+|---|---|---|
+| `Move { .. }` literals; `mv.topic` | same; `Move::new`, `Move::claim` | `town`, `app-game`, `overmind` (and its doors) move to them with 3S4, 3G1 and 3S7; `Move.topic` becomes a claim in 4L1 |
+| `Talk::pushed(Option<Frame>)`; `Talk::{admits, note}` (take `&Move`) | same; `pushed_claim` | `overmind/society.rs` with 3S7 or 4L1 |
+| `Circle::{admits, note, hash_into}` | same | 4L1 (bytes from the message) |
+| `read`, `weigh`, `contest` | same | none; they read `specificity` |
+| `Act::{name, group, ALL}`, `Tone` | same; `Act::mcl` | 3S7 (the `say` operation takes an MCL act through the map), 6S1 (the older talk retired) |
+| `phrase::plain(&Frame, ..)`, `say(&Utterance, ..)`, `notice(&Notice, ..)` | same; `plain_claim`, `Utterance::with_claim`, `Notice::fact` and `talk` | `app-game` (`book.rs`, `request.rs`, `converse.rs`, `bubbles.rs`, `game.rs`) with 3G1, `town` (`board.rs`, `request.rs`) with 3S4; the composer behind the adapter with 4L11 |
+| `Chronicle::{source, set_source}` (`&Frame`) | same; `source_claim`, `set_source_claim` | `app-game/journal.rs`, `scribe.rs`, `jot.rs` with 3G1 |
+
+The places where a frame, a verb or an act must still be touched after 3S3, and who does it: `Move.topic`, `Notice::{Fact, Talk}`, `Utterance.claim` (4L1, with their callers); `face` and every read of the frame's fields in `sentence.rs` (4L11 replaces the composer; if 4L1 comes first, `face` becomes `to_frame(c.message())` through the legacy reader that lingua keeps, and the oracle test of 3S3e is what says that this is safe); `Talk::hash_into` and `Circle::hash_into` (4L1); the `sources` order (4L1; it is not walked, so nothing else follows); `talk::Act` (below).
+
+**The older talk's `Act` stays, and gets a map: 3S3 decides, and does not replace it.** `talk::Act` is 28 values that give the menu its rows (`group`), the player its words (`name`), and the contest its lever (`lever`): a game type of the older talk, not a language type. It cannot be replaced by `mcl::Act` without losing the lever and the menu, and it cannot be re-ordered or re-numbered without moving `act as u8` in the `P1|` line, in `Talk::hash_into`, in `Circle::hash_into` and in `Game::hash`, and `Act::name()` in the text of the chronicle and the check of `app-trace`. So in 3S3: the type, its order, its names and its numbers are pinned and unchanged; `Act::mcl` is added as the total map above (one `None`, for `Give`); 7.3's "one set of acts" is reached when the callers speak `mcl::Act` (3S7 for `Op::Say`, 6S1 for the older talk), after which the type is deleted with the talk. The `Act` that `overmind` uses (in `rules.rs`, `society.rs`, `Op::Say`, `P1|`) is therefore part of 3S3 for the decision and of 3S7 and 6S1 for the move; it is not part of 3S2, because 3S2 would have forced this decision first and changed a recorded token for no gain in meaning (13.2 says the same), and 3S2 did not touch it.
+
+#### 3. What the conversion loses that the three crates need
+
+The losses of 13.1 section 3 apply as they are. Those the three crates meet, and the ones that are new:
+
+| # | Loss or gap | Why these crates need it | Closed by |
+|---|---|---|---|
+| 1 | A question about a role it also fills loses that value in the message (13.1, loss 3); `About(65536)` saturates | `Talk.asked` and `topics` count and compare questions (`pushed`, the repeat of an `Ask`); two questions that differ only in the filled role are two frames and one message. `plain` says questions | `Claim` equality is the view's, so `pushed` and the repeat rule count as the frame does; `phrase` never says the asked role (`ask_role` skips it), so the text is the same from the view and would be from a message; the oracle of 3S3e counts the inexact claims and asserts the number of 13.1 (2,869 of 7,121 for that set) so that a drift is seen |
+| 2 | `Message`'s `Eq`, `Ord` and `Hash` spell the text and its order is not the frame's | `sources` is sorted and binary-searched; `Circle::admits` and `Talk::admits` compare | `Claim` orders and compares by its view; no message is compared with `==` or `<` in these crates |
+| 3 | A claim hashes by the view's bytes only after 3S1c; a message has none that equal the frame's | `Talk::hash_into`, `Circle::hash_into` | `Claim::hash_into` (the frame's bytes, pinned by 3S1c); the hash of `Talk` is pinned by 3S3p and 3S3c |
+| 4 | The message has no source, sureness or evidence in a `Claim` | `Utterance.evidence`, `source`, `confidence` choose the hedge and the "I heard from" lead | they stay in `Utterance` beside the claim, as `Belief` does in 13.1; `Act::mcl` gives the certainty `DontKnow` for that one act and Sure for the rest |
+| 5 | `talk::Act` has no MCL twin for `Give`, and `Ask` and `Vouch` depend on content | `Act::mcl` | the map above, tested total with one `None`; `Vouch`'s content is the caller's; `Ask` is told by the topic |
+| 6 | The English wording is not in the message | `sentence.rs` | it stays in `phrase` over the view until 4L11; the lines are pinned as text, so a change that is not meant shows at once |
+| 7 | An act is a number in three places | `P1|`, `Talk::hash_into`, `Circle::hash_into` | `Act::ALL` is not reordered or extended in 3S3; a test pins the order and the 28 names |
+
+#### 4. The steps
+
+The model is the smallest that can do the step with its interface and test given here; every step in this packet is small because the interface is exact, and the risk is in the pins, which is why they come first. Every step finishes with `scripts/gate.ps1 -Fast` clean, the pins of 3S3p and 3S3q unchanged, `golden/` and `docs/ui-baseline` unchanged (the coordinator runs `-Full`, and `-Measure` for 3S3c and 3S3f), and reports the count of the command above, split as in the table. Every function moved keeps its old frame form as a test oracle until the end of its step. The differential set of frames is the one of `know/tests/claim_diff.rs` (the generator is copied into each test file that needs it; one shared copy is a cleanup).
+
+| Id | What it does | Owns | Its test | Done when | Model |
+|---|---|---|---|---|---|
+| 3S3p | Pins the present behaviour of the three crates before anything moves. `talk`: the 28 acts (name, group, lever through `read`, index in `ALL`) and 4 tones; `read`, `weigh` and `contest` over every act, tone, a topic of each kind (none, a deed, a feeling, a question, a question about a filled role, a denial) and 3 seeds of draws; `Talk` (`admits`, `note`, `pushed`, `wall`, `over`, `hash_into`) over 300 scripted moves; `Circle` (`join`, `leave`, `admits`, `note`, `hash_into`) over 300. `phrase`: `say` over every act, tone, wits in {0, 5, 8}, a tense and a calm speaker, evidence in {none and the four kinds}, confidence in {10, 40, 90}, a claim in {none and 60 frames covering every verb and every mode}, 3 seeds; `say_trade`, `notice` (all nine kinds), `plain` (every verb in every mode), `heed`, `greet_up`. `chronicle`: `spell` and `parse` of every kind in every shape, `Log::check` and `check_complete` on good and bad logs, `Chronicle` with `discard_through` and 400 random `set_source` calls against a reference map (first source kept) | `talk/tests/pin.rs`, `phrase/tests/pin.rs`, `chronicle/tests/pin.rs` (new), `golden/talk-pin-*.txt`, `phrase-pin-*.txt`, `chronicle-pin-*.txt`, and `golden` as a dev-dependency in the three `Cargo.toml` | per group one `Hash64` digest line and, beside it, a readable sample (every 50th line of the grid, so a diff shows what changed); `phrase` also writes every distinct line of the 60 frames at wits 5, calm, seed 1; values recorded once from `main` into the golden files with `golden::check` | passes on `main`; these files never change again unless a step says so | small |
+| 3S3q | Pins the lines of a real run: `Town::new(&Params { seed, .. }, Journal::on(..), None)` and `run_days(6)` for seeds 1 to 3 (the options as `main` passes them for `--log`), then the lines of `town.journal.lines_from(0)` | `app-headless/src/lines_pin.rs` (new; a test only, `#[cfg(test)] mod lines_pin;` is the one line added to `main.rs`), `golden/chronicle-pin-lines.txt` | the count of lines per `Kind` (in `Kind::ALL` order); the digest of all the lines; the first line of every kind present, whole; the first `MOVE`, `HEARD`, `LEARNT`, `OP` and `SIT` lines whole; `Log::read(..).check()` empty; the state hash of the run | passes on `main`; unchanged by every later step. It is a deviation from the owns column (`app-headless` is not 3S3's); it adds a test file only | small |
+| 3S3a | Splits `talk/src/lib.rs` into `act.rs` (`Group`, `Act`, `Tone`, `Lever`), `moves.rs` (`Move`, `Circle`), `contest.rs` (`Reading`, `Standing`, `Weight`, `Outcome`, `read`, `weigh`, `contest`, `scaled`) and `talking.rs` (`Talk`); `lib.rs` keeps the docs, `pub use` of every public name, and the tests; bodies byte for byte; adds `know` and `lingua` to `talk/Cargo.toml` (unused yet) | `talk/src/*.rs`, `talk/Cargo.toml` | the pins and `cargo test -p talk`; every public path (`talk::Act`, `talk::Move`, `talk::Talk`, `talk::read`, ...) still resolves, shown by `overmind`, `town`, `app-game` and `phrase` building untouched | the moved code is identical (the worker lists each item and its new file); the count does not change | small |
+| 3S3b | `Move::new` and `Move::claim` | `talk/src/moves.rs`, `talk/tests/move_diff.rs` (new) | over the set: `Move::new(.., Some(&c))` equals the struct expression, `Move::claim` is `Claim::from_frame` of the topic and `None` for none; `Move` is still `Copy` (a function that needs `T: Copy`) and `size_of::<Move>()` is unchanged | needs 3S3a, 3S1c; all equal | small |
+| 3S3c | `Talk` on claims: `asked` and `topics` hold `Option<Claim>`, built once in `note` (a lookup by frame compares through `Claim::view()` and builds nothing); `pushed_claim`; `hash_into` through `Claim::hash_into` | `talk/src/talking.rs`, `talk/tests/talk_diff.rs` (new) | over 400 scripted moves with topics from the set: the old `Talk` kept in the test as a copy (`TalkOld`) and the new give the same `admits`, `pushed`, `pushed_claim`, `wall`, `over`, `exchanges` and `hash_into` bytes after every move | the pins; needs 3S3a; `-Measure` over seeds 1 to 5 within 1.5 times the time of `main`, the same table otherwise | small |
+| 3S3d | `Act::mcl` | `talk/src/mclact.rs` (new), `talk/src/lib.rs` (`mod mclact;`, one line) | the table of section 1: total over `Act::ALL`; exactly one `None` (Give); every `Some` act is in `mcl::Act::ALL`; each row as written, `Ask` with no topic, a statement, `AsksIf` and `Asks(Role::Agent)`; `Act::ALL` order and the 28 names are those of the golden file of 3S3p | needs 3S3a | small |
+| 3S3e | `phrase` on claims: `face.rs` with `face`; `Utterance::{with_claim, claim_of}`, `Notice::{fact, talk, claim}`, `plain_claim`; `know` in `phrase/Cargo.toml`; `lib.rs` and `sentence.rs` read through `face` where they take a claim and are otherwise unchanged | `phrase/src/face.rs` (new), `phrase/src/lib.rs`, `phrase/Cargo.toml`, `phrase/tests/claim_diff.rs` (new) | over the set and every mode: `plain_claim(&from_frame(f))` equals `plain(f)`; `Utterance::with_claim` then `say` equals `say` of the literal over the grid of 3S3p; `Notice::fact(c)` equals `Notice::Fact(*c.view())`; **the oracle for 4L1**: for every exact claim `to_frame(c.message())` equals `face(c)`, and `plain` of it gives the same text; the count of inexact claims is asserted | the pins; needs 3S1c; the lines of 3S3p the same | small |
+| 3S3f | `chronicle` on claims: `sources` keyed by `(PersonId, Claim)`; `source_claim`, `set_source_claim`; `source` looks up by comparing views (no message built), `set_source` converts only when it inserts; `know` in `chronicle/Cargo.toml` | `chronicle/src/lib.rs`, `chronicle/Cargo.toml`, `chronicle/tests/claim_diff.rs` (new) | 400 random calls through the frame functions and through the twins against the reference map of 3S3p: the same answers, first source kept; `discard_through` keeps sources; `Chronicle` and every line spelled by `spell` unchanged | the pins, including the lines of 3S3q; needs 3S1c; `-Measure --log` within 1.5 times | small |
+| 3S3n | The count and the record: the command of this section in the table of section 13 with the new number, a line in `LOG.md` and in the master plan row (done by the coordinator when merging; not a worker's step) | `docs/lingua.md`, `LOG.md` | none | the count reported with its places; the list of boundary places at the end of section 2 is the measure | coordinator |
+
+**3S3 after its steps (2026-12-15).** All eight steps merged; the pins of the three crates, the lines of a real run (`golden/chronicle-pin-lines.txt`), the state hashes of five seeds and `gate -Full` unchanged. Shipped code names the frame's types 142 times (139 before): `phrase` 131 (the old composer's rules), `talk` 6, `chronicle` 5. Found: 198 questions about a filled role word differently from the message than from the view (counted in `phrase/tests/claim_diff.rs`), for 4L1.
+
+Eight steps for workers and one for the coordinator. Order: 3S3p and 3S3q at once (two branches, disjoint files; 3S3q does not need 3S3p). Then 3S3a, 3S3e and 3S3f at once (three branches in three crates; 3S3e and 3S3f need only the pin of their own crate and 3S1c). Then 3S3b, 3S3c and 3S3d at once (three branches, three files of `talk`, which 3S3a made separate; only the `mod` line of `lib.rs` is shared and the merge settles it). `Cargo.lock` changes in three places and the merge regenerates it. Each step merges alone and leaves everything passing: until a caller moves, nothing outside the three crates reads a twin, and every twin is a reader of the view. 3S4, 3G1 and 3S7 may use the constructors and twins as soon as they merge, which is why they are here and not left to those packets.
+
+#### 5. The risks
+
+| Risk | Where | Guard |
+|---|---|---|
+| The chronicle's text changes by a word | `Act::name()`, `Kind::word()`, `spell_frame`, `act_word`, the tone names | 3S3p pins the 28 act names, the 19 kind words and the format; 3S3q pins the lines of three real runs; no step touches `app-game` or `overmind` |
+| A hash moves | `Talk::hash_into`, `Circle::hash_into`, therefore `Game::hash` | 3S3c compares the bytes with the old `Talk` after every move and 3S3q pins the state hash of the run; `Claim::hash_into` is the frame's bytes (3S1c) |
+| The act numbers change | `P1|`, the two hashes | `Act::ALL` is pinned in order and in names; `Act` is not touched except by `mcl` (a new file) |
+| A recorded line stops verifying | `P1|` through `overmind::replay` | 3S3 changes nothing `overmind` reads except through unchanged signatures; the pins of 3S2p are run in the gate of each step |
+| The map of acts is taken for the whole of the move | `Act::mcl` | it gives the act and the certainty only; `Vouch`'s trust, `Gossip`'s source and `Give`'s operation are the content of 3S7; the note in the table says so |
+| A text that reads the message differs by one word | `face` at 4L1 | the oracle of 3S3e now, over every exact claim; the inexact ones (a question about a filled role) are counted; `ask_role` does not say the asked role, so the text is the same either way |
+| Slowness: a message built per call | `Talk::note`, `set_source`; `plain` at every redraw | frame functions compare through the view and build nothing; a message is built once per exchange and once per new source; `-Measure` for 3S3c and 3S3f (with `--log`) within 1.5 times |
+| `Move` copied across crates stops being `Copy` | the 26 literals | `Move` is not changed; 3S3b tests `Copy` and the size |
+| `app-trace` reads a word that moved | `semantic.rs` (`tell`, `plain`) | the words come from `Act::name` and the tone names, pinned |
+| The build of the three crates gets heavy | `talk`, `phrase`, `chronicle` now compile `know` and `lingua`; so does `app-trace` | accepted; no cycle; moving `Claim` lower is a later cleanup, not a step here |
+| Two steps edit one file | `talk/src/lib.rs` | 3S3a moves the code first; the steps after it own different files; only the `mod` line meets |
+| The count is read as the measure | 139 shipped, 126 in tests | stated above: no aim; a rise is reported with the places, and 115 of the uses are the old composer's rules |
 
 ## 14. Not checked
 

@@ -1,0 +1,37 @@
+# talk: 354 lines, digest 261b2dba15dfab9d, sample every 10
+0: s1 #0 Tell Plain - admits true over false pushed 0 noted Partly changed false | exchanges 1 wall false over false hash 7139fbca324ee6d6
+10: s1 #9 Accept Plain ask(agent steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5)) admits true over false pushed 0 noted Partly changed true | exchanges 5 wall false over false hash 65fb1a2301f93e8c
+20: s1 #18 Apologise Firm - admits false over true pushed 2 | exchanges 5 wall false over true hash 9a46dd404044d0e7
+30: s1 #26 Deny Warm not(steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5)) admits true over false pushed 2 noted Partly changed false | exchanges 5 wall false over false hash bf93199812615f13
+40: s1 #35 Refuse Warm feel(agent:P3 patient:P1 thing:feeling1) admits false over true pushed 2 | exchanges 5 wall false over true hash 225536c3cbeb6240
+50: s1 #43 Refuse Sly ask(agent steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5)) admits true over false pushed 0 noted Yields changed true | exchanges 1 wall false over false hash c39072d90ad979cf
+60: s1 #51 Confirm Warm steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5) admits true over false pushed 0 noted Holds changed false | exchanges 1 wall false over false hash 8fe05ee90b441c9e
+70: s1 #60 TakeLeave Sly ask(agent steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5)) admits true over false pushed 0 noted Holds changed false | exchanges 4 wall false over true hash e0deb15c3da38cf0
+80: s1 #68 Deny Warm not(steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5)) admits true over false pushed 1 noted Hardens changed true | exchanges 3 wall true over false hash 579b89bf18d6b3d5
+90: s1 new talk hash 001fafeb76c4a461
+100: s1 #85 Invite Warm quarrel(agent:someone patient:someone place:at(p0) time:d3) admits true over false pushed 0 noted Partly changed true | exchanges 2 wall false over false hash 4cbcc0a1e2773a76
+110: s1 #93 Invite Sly quarrel(agent:someone patient:someone place:at(p0) time:d3) admits true over false pushed 0 noted Hardens changed false | exchanges 1 wall false over false hash 0bc898d80da63e18
+120: s2 #2 Tease Sly quarrel(agent:someone patient:someone place:at(p0) time:d3) admits false over true pushed 0 | exchanges 2 wall false over true hash 450ec45905ba21fb
+130: s2 #10 AskToJoin Plain askif(steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5)) admits true over false pushed 0 noted Holds changed true | exchanges 2 wall false over false hash 4f05f3d5eed4c839
+140: s2 #19 Dismiss Sly quarrel(agent:someone patient:someone place:at(p0) time:d3) admits false over true pushed 0 | exchanges 5 wall false over true hash f3c6d1a846c1385c
+150: s2 #28 Introduce Plain askif(steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5)) admits true over false pushed 0 noted Holds changed false | exchanges 3 wall true over false hash a376bbfdf15bd16f
+160: s2 #36 AskToJoin Firm askif(steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5)) admits true over false pushed 0 noted Holds changed true | exchanges 4 wall false over false hash fca1324506cbfb48
+170: s2 #45 Invite Plain askif(steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5)) admits true over false pushed 1 noted Partly changed true | exchanges 6 wall false over true hash 0a51847eed8d39e9
+180: s2 #52 Request Plain not(steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5)) admits true over false pushed 0 noted Partly changed true | exchanges 1 wall false over false hash bba4ab48e91f3a52
+190: s2 #60 Warn Warm quarrel(agent:someone patient:someone place:at(p0) time:d3) admits true over false pushed 0 noted Hardens changed true | exchanges 3 wall false over false hash 7d32c5af7cba34f4
+200: s2 #69 Give Sly quarrel(agent:someone patient:someone place:at(p0) time:d3) admits true over false pushed 0 noted Holds changed true | exchanges 6 wall true over true hash b67136f615acd471
+210: s2 #77 Invite Warm - admits true over false pushed 0 noted Holds changed true | exchanges 2 wall false over false hash 58af51b764cec847
+220: s2 #86 DontKnow Sly - admits true over false pushed 0 noted Holds changed false | exchanges 4 wall false over false hash 4d04b410598dc2da
+230: s2 #95 Insist Plain quarrel(agent:someone patient:someone place:at(p0) time:d3) admits true over false pushed 1 noted Holds changed false | exchanges 5 wall true over false hash 84cc325ad807c936
+240: s3 #4 Insist Plain - admits true over false pushed 0 noted Hardens changed true | exchanges 5 wall true over false hash ead01b158664f9ee
+250: s3 new talk hash 001fafeb76c4a461
+260: s3 #22 Insult Sly askif(steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5)) admits false over true pushed 0 | exchanges 6 wall false over true hash 41053decaf9e11d9
+270: s3 #31 Tell Warm not(steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5)) admits false over true pushed 1 | exchanges 6 wall false over true hash dfc13515145c1f06
+280: s3 #39 Vouch Firm quarrel(agent:someone patient:someone place:at(p0) time:d3) admits true over false pushed 1 noted Hardens changed true | exchanges 2 wall false over false hash e403d320ef33f646
+290: s3 #48 Thank Plain askif(steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5)) admits true over false pushed 0 noted Holds changed true | exchanges 5 wall true over false hash b76ac425e7108c0e
+300: s3 #56 Insult Firm - admits true over false pushed 1 noted Partly changed true | exchanges 3 wall false over false hash 33553c7a07624e47
+310: s3 #64 Insult Firm quarrel(agent:someone patient:someone place:at(p0) time:d3) admits true over false pushed 0 noted Yields changed false | exchanges 1 wall false over false hash 4300b385798b617e
+320: s3 #72 Warn Sly - admits true over false pushed 0 noted Yields changed false | exchanges 2 wall false over true hash 29ae1eedf4c91f01
+330: s3 #80 Confirm Firm askif(steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5)) admits true over false pushed 0 noted Yields changed false | exchanges 1 wall false over false hash f3bf2c4ed95b36a6
+340: s3 #88 Insist Sly askif(steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5)) admits true over false pushed 0 noted Partly changed true | exchanges 2 wall false over false hash 5f4408b1c2edb9a6
+350: s3 #96 Tell Sly askif(steal(agent:P1 patient:P2 thing:coins3 place:at(p2) time:d5)) admits true over false pushed 0 noted Holds changed false | exchanges 1 wall false over false hash 5a7a89d40a24c097
