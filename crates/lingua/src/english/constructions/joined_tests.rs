@@ -16,7 +16,7 @@ fn parity(e: &Ent) -> Option<bool> {
 /// The text of a message, with the speech contractions on or off.
 fn say_in(text: &str, style: Style) -> Result<String, Gap> {
     let m = Message::parse(text).unwrap_or_else(|e| panic!("{text}: {e:?}"));
-    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity };
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &crate::english::constructions::nobody };
     say(&m, &who, style)
 }
 
@@ -65,7 +65,7 @@ fn and_or_and_lists() {
         "mcl1 Assert {H} | n0 Op Not n1 | n1 Op Or n2 n3 | n2 Ev Have agent:n4 theme:n5 t:now a:state | n3 Ev Have agent:n4 theme:n6 t:now a:state | n4 En speaker | n5 En D Bread | n6 En D Flour"
     ))
     .unwrap();
-    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity };
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &crate::english::constructions::nobody };
     assert!(say(&m, &who, Style { contract: true }).is_err());
 }
 
@@ -206,7 +206,7 @@ fn reported_speech_and_backshift() {
         "{report} | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Sell agent:n3 theme:n4 t:now a:hab | n3 En D Inn given | n4 En D Meal"
     ))
     .unwrap();
-    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity };
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &crate::english::constructions::nobody };
     assert!(say(&habit, &who, Style { contract: true }).is_err());
     // A negated report: the verb takes "do".
     check(

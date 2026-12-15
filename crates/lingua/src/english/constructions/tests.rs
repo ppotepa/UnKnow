@@ -20,7 +20,7 @@ fn parity(e: &Ent) -> Option<bool> {
 }
 
 fn say_with(m: &Message, sex: &dyn Fn(&Ent) -> Option<bool>) -> Result<String, Gap> {
-    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex };
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex, name: &crate::english::constructions::nobody };
     say(m, &who, ON)
 }
 
@@ -59,7 +59,7 @@ fn corpus() -> Vec<(String, Message)> {
 /// A row's example is written in full ("I am hungry.") unless it holds a contraction ("I don't have bread.").
 fn say_row(text: &str, example: &str) -> Result<String, Gap> {
     let m = Message::parse(text).unwrap_or_else(|e| panic!("{text}: {e:?}"));
-    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity };
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &crate::english::constructions::nobody };
     say(&m, &who, Style { contract: example.contains('\'') })
 }
 
@@ -174,7 +174,7 @@ fn pronouns_follow_who() {
     assert_eq!(say_with(&m, &sex).unwrap(), "They give her bread.");
     // A speaker that is a person of the world is still "I".
     let m = Message::parse(&give("P2", "addressee")).unwrap();
-    let who = Who { speaker: &Ent::Person(2), addressee: &Ent::Addressee, sex: &sex };
+    let who = Who { speaker: &Ent::Person(2), addressee: &Ent::Addressee, sex: &sex, name: &crate::english::constructions::nobody };
     assert_eq!(say(&m, &who, ON).unwrap(), "I give you bread.");
 }
 

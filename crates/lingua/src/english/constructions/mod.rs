@@ -58,6 +58,14 @@ pub struct Who<'a> {
     pub speaker: &'a Ent,
     pub addressee: &'a Ent,
     pub sex: &'a dyn Fn(&Ent) -> Option<bool>,
+    /// The name of an entity the message names only by a description ("the name of the speaker"): the
+    /// world knows it, the message does not.
+    pub name: &'a dyn Fn(&Ent) -> Option<String>,
+}
+
+/// A world that names no one: the name of a description is then a gap.
+pub fn nobody(_: &Ent) -> Option<String> {
+    None
 }
 
 /// Why a message is not worded.

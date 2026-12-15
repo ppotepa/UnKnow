@@ -28,7 +28,8 @@ fn parity(e: &Ent) -> Option<bool> {
 /// The English of a message in a manner, through the bench's own speaker, addressee and style.
 fn said(text: &str, m: Manner) -> Result<String, Gap> {
     let msg = Message::parse(text).unwrap_or_else(|e| panic!("{text}: {e:?}"));
-    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity };
+    let tomas = |e: &Ent| (*e == Ent::Speaker).then(|| "Tomas".to_string());
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &tomas };
     say_manner(&msg, &who, ON, m)
 }
 
@@ -173,7 +174,7 @@ fn every_manner_composes_or_gaps() {
             continue;
         };
         let Ok(msg) = Message::parse(text) else { continue };
-        let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity };
+        let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &crate::english::constructions::nobody };
         for m in [WHOLE, SHORT, BROKEN, CUT_OFF] {
             let _ = say_manner(&msg, &who, ON, m);
         }

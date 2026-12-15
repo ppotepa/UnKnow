@@ -24,7 +24,7 @@ fn parity(e: &Ent) -> Option<bool> {
 }
 
 fn say_message(m: &Message, contract: bool) -> Result<String, super::super::Gap> {
-    let who = super::super::Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity };
+    let who = super::super::Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &crate::english::constructions::nobody };
     super::super::say(m, &who, Style { contract })
 }
 

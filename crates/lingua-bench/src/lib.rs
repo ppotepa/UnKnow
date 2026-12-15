@@ -333,6 +333,11 @@ fn read_corpus(tsv: &str, cx: &LanguageContext) -> Vec<String> {
 }
 
 /// Sex for pronouns: odd person ids are men, even ids women (as the constructions' own tests).
+/// The world's names: the speaker of the worked answers is Tomas (A08).
+fn name(e: &Ent) -> Option<String> {
+    (*e == Ent::Speaker).then(|| "Tomas".to_string())
+}
+
 fn sex(e: &Ent) -> Option<bool> {
     match e {
         Ent::Person(n) => Some(n % 2 == 1),
@@ -368,7 +373,7 @@ fn examples(text: &str) -> io::Result<Vec<Example>> {
             continue;
         };
         let msg = Message::parse(body).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("{id}: {e:?}")))?;
-        let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &sex };
+        let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &sex, name: &name };
         let composed = say(&msg, &who, STYLE);
         out.push(Example { id, msg, english: english.clone(), composed });
     }
