@@ -2,6 +2,7 @@
 //! a telling (FOUNDATION 7.1, 7.4).
 
 use super::*;
+use crate::claim::Claim;
 
 #[derive(Clone, Copy)]
 struct ToldSource {
@@ -13,12 +14,12 @@ struct ToldSource {
 impl Minds {
     /// Each role uses only the roots of sources that support that role in
     /// the wording being passed on, even if the memory was combined.
-    fn origins_for(&self, who: PersonId, i: usize, claim: &Frame) -> Origins {
+    fn origins_for(&self, who: PersonId, i: usize, claim: &Claim) -> Origins {
         let mut origins = Origins::default();
         for role in Role::ALL.into_iter().filter(|&r| role_is_stated(claim, r)) {
             let part = one_role(claim, role);
             for source in &self.memories[who.index()][i].sources {
-                if self.fits(&source.claim, &part) {
+                if self.fits_claims(&source.claim, &part) {
                     origins.join_role(&source.origins, role);
                     origins.join_role(&source.credited, role);
                 }
@@ -29,7 +30,7 @@ impl Minds {
 
     /// Carry the source of the chosen version. Other information that raised
     /// the teller's confidence stays with the teller, as do omitted roles.
-    fn carried_origins(&self, who: PersonId, i: usize, intact: &Frame, spoken: &Frame) -> Origins {
+    fn carried_origins(&self, who: PersonId, i: usize, intact: &Claim, spoken: &Claim) -> Origins {
         let m = &self.memories[who.index()][i];
         let view = self.held_view(who, i, intact);
         let raw = m.sources.iter().find(|b| std::ptr::eq(&b.belief, view));
@@ -37,19 +38,20 @@ impl Minds {
         for role in Role::ALL.into_iter().filter(|&r| role_is_stated(spoken, r)) {
             let source = raw.or_else(|| {
                 let part = one_role(intact, role);
-                m.sources.iter().filter(|b| self.fits(&b.claim, &part)).max_by_key(|b| (b.evidence, b.role_confidence(role)))
+                m.sources.iter().filter(|b| self.fits_claims(&b.claim, &part)).max_by_key(|b| (b.evidence, b.role_confidence(role)))
             });
             if let Some(source) = source { origins.join_role(&source.origins, role); }
         }
         origins
     }
 
-    fn corroborate(&mut self, who: PersonId, i: usize, old: Belief, offered: &Frame, incoming: &Origins, known: &Origins) {
+    fn corroborate(&mut self, who: PersonId, i: usize, old: Belief, offered: &Claim, incoming: &Origins, known: &Origins) {
         let m = &self.memories[who.index()][i];
         let raw = m.sources.iter().position(|b| b.belief == old);
+        let old_claim = Claim::from_frame(&old.claim);
         let roles = Role::ALL.map(|role| {
-            let helps = role_is_stated(&old.claim, role) && self.fits(offered, &one_role(&old.claim, role)) && incoming.adds_independent(known, role);
-            helps.then(|| raw.unwrap_or_else(|| m.support(&old.claim, role).0))
+            let helps = role_is_stated(&old_claim, role) && self.fits_claims(offered, &one_role(&old_claim, role)) && incoming.adds_independent(known, role);
+            helps.then(|| raw.unwrap_or_else(|| m.support(&old_claim, role).0))
         });
         for (role, source) in Role::ALL.into_iter().zip(roles) {
             if let Some(source) = source {
@@ -96,8 +98,9 @@ impl Minds {
             let d = Draw { seed, who: o.who, salt: deed.day() as u64 };
             let took = self.muffled(&claim, o.steps.saturating_sub(reach), o.senses, d, today);
             seen.push((o.who, took));
-            let held = self.held_in(o.who, &took, |m| m.account == account);
-            if held.is_none_or(|i| !self.direct_source(o.who, i, &took)) {
+            let took_claim = Claim::from_frame(&took);
+            let held = self.held_in(o.who, &took_claim, |m| m.account == account);
+            if held.is_none_or(|i| !self.direct_source(o.who, i, &took_claim)) {
                 self.store(o.who, Self::own(took, Evidence::Witnessed, Unit::from_percent(95), now), true, account, None);
             }
             if held.is_none() {
@@ -119,23 +122,26 @@ impl Minds {
     /// Select the source before simplification, which can hide the difference
     /// between two occurrences or incompatible accounts.
     pub fn retell_reported(&mut self, teller: PersonId, listener: PersonId, intact: Frame, spoken: Frame, now: GameTime) -> Told {
-        let source = self.held_index(teller, &intact).filter(|_| self.fits(&intact, &spoken));
+        let (intact_c, spoken_c) = (Claim::from_frame(&intact), Claim::from_frame(&spoken));
+        let source = self.held_index(teller, &intact_c).filter(|_| self.fits_claims(&intact_c, &spoken_c));
         let account = source.and_then(|i| self.memories[teller.index()][i].account);
-        self.tell_reported_inner(teller, listener, spoken, now, account, source.map(|i| (i, intact)))
+        self.tell_reported_inner(teller, listener, spoken, now, account, source.map(|i| (i, intact_c)))
     }
 
     /// Pass on one identified occurrence without transferring support from a
     /// different occurrence with the same wording.
     pub fn tell_account_reported(&mut self, teller: PersonId, listener: PersonId, claim: Frame, now: GameTime, account: AccountId) -> Told {
-        let source = self.held_in(teller, &claim, |m| m.account == Some(account)).map(|i| (i, claim));
+        let claim_c = Claim::from_frame(&claim);
+        let source = self.held_in(teller, &claim_c, |m| m.account == Some(account)).map(|i| (i, claim_c));
         self.tell_reported_inner(teller, listener, claim, now, Some(account), source)
     }
 
-    fn tell_reported_inner(&mut self, teller: PersonId, listener: PersonId, claim: Frame, now: GameTime, account: Option<AccountId>, source: Option<(usize, Frame)>) -> Told {
-        let before = self.held_in(listener, &claim, |m| m.account == account).is_some();
-        let clash = self.clash(listener, &claim, account).map(|(_, _, b)| b);
+    fn tell_reported_inner(&mut self, teller: PersonId, listener: PersonId, claim: Frame, now: GameTime, account: Option<AccountId>, source: Option<(usize, Claim)>) -> Told {
+        let claim_c = Claim::from_frame(&claim);
+        let before = self.held_in(listener, &claim_c, |m| m.account == account).is_some();
+        let clash = self.clash(listener, &claim_c, account).map(|(_, _, b)| b);
         let heard = self.tell_inner(teller, listener, claim, now, account, source);
-        let new_belief = !before && self.held_in(listener, &claim, |m| m.account == account).is_some();
+        let new_belief = !before && self.held_in(listener, &claim_c, |m| m.account == account).is_some();
         let contradicted = match heard {
             Heard::Doubted | Heard::Refuted { .. } => clash,
             _ => None,
@@ -145,29 +151,31 @@ impl Minds {
 
     /// Step 3: `teller` states `claim` to `listener`.
     pub fn tell(&mut self, teller: PersonId, listener: PersonId, claim: Frame, now: GameTime) -> Heard {
-        let held = self.held_index(teller, &claim);
+        let claim_c = Claim::from_frame(&claim);
+        let held = self.held_index(teller, &claim_c);
         let account = held.and_then(|i| self.memories[teller.index()][i].account);
-        self.tell_inner(teller, listener, claim, now, account, held.map(|i| (i, claim)))
+        self.tell_inner(teller, listener, claim, now, account, held.map(|i| (i, claim_c)))
     }
 
-    fn tell_inner(&mut self, teller: PersonId, listener: PersonId, claim: Frame, now: GameTime, account: Option<AccountId>, source: Option<(usize, Frame)>) -> Heard {
-        let t = source.map(|(i, intact)| *self.held_view(teller, i, &intact));
-        let origins = source.map_or_else(|| Origins::one(Origin::Asserted(teller)), |(i, intact)| self.carried_origins(teller, i, &intact, &claim));
+    fn tell_inner(&mut self, teller: PersonId, listener: PersonId, claim: Frame, now: GameTime, account: Option<AccountId>, source: Option<(usize, Claim)>) -> Heard {
+        let claim_c = Claim::from_frame(&claim);
+        let t = source.as_ref().map(|(i, intact)| *self.held_view(teller, *i, intact));
+        let origins = source.as_ref().map_or_else(|| Origins::one(Origin::Asserted(teller)), |(i, intact)| self.carried_origins(teller, *i, intact, &claim_c));
         let nb = self.version(t, teller, listener, claim, now);
-        if let Some(i) = self.held_in(listener, &claim, |m| m.account == account) {
-            let old = *self.held_view(listener, i, &claim);
-            let known = self.origins_for(listener, i, &claim);
-            let independent = Role::ALL.into_iter().any(|r| role_is_stated(&claim, r) && origins.adds_independent(&known, r));
+        if let Some(i) = self.held_in(listener, &claim_c, |m| m.account == account) {
+            let old = *self.held_view(listener, i, &claim_c);
+            let known = self.origins_for(listener, i, &claim_c);
+            let independent = Role::ALL.into_iter().any(|r| role_is_stated(&claim_c, r) && origins.adds_independent(&known, r));
             let shorter = nb.evidence > old.evidence || nb.hops < old.hops;
             if independent {
-                self.corroborate(listener, i, old, &claim, &origins, &known);
+                self.corroborate(listener, i, old, &claim_c, &origins, &known);
             }
             if independent || shorter {
                 self.store(listener, nb, true, account, Some(origins));
             }
             return Heard::Known;
         }
-        let Some((memory, source, e)) = self.clash(listener, &claim, account) else {
+        let Some((memory, source, e)) = self.clash(listener, &claim_c, account) else {
             self.store(listener, nb, true, account, Some(origins));
             return Heard::New;
         };
@@ -181,8 +189,8 @@ impl Minds {
             if tb.evidence >= Evidence::Witnessed {
                 let memories = &mut self.memories[listener.index()];
                 let old = &mut memories[memory].sources[source];
-                if let Some(retained) = uncontested(old.claim, &claim) {
-                    old.belief.claim = retained;
+                if let Some(retained) = uncontested(&old.claim, &claim_c) {
+                    old.set_claim(retained);
                     old.recompute_confidence();
                 } else {
                     memories[memory].sources.remove(source);
