@@ -2,6 +2,17 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · Wave W: the work made faster
+
+A review of the session found where the time went (docs/masterplan.md section 6a) and the repairs were built the new way: each worker in its own git worktree and branch, a reviewer reading the branch by a fixed checklist before the merge, the coordinator merging.
+
+- Recorded hashes are text files in `golden/`, compared by the test-only crate `golden` and re-recorded by `UPDATE_GOLDEN=1`; the values were extracted before the change and did not move.
+- `scripts/gate.ps1`: `-Fast` (the crates changed, seconds), `-Full` (the workspace, 146 s), `-Measure` (5 seeds, one table).
+- The slow suite: one test of `know` gave a person the id u32::MAX, and `adjust` made a row for every id below it, four billion rows; with a far id of 2^20 the everyday run of the workspace went from about 130 s to 16 s. The rows are being made sparse (W12).
+- `lingua-bench` writes what the language does as text: 56 of the 120 corpus sentences are read, 60 of the 82 example messages compose, and 3 of those 60 read back to the same content. The reader loses the tense most often (18), takes "feel" for "be" (5) and drops "can" (3). These are the reader's next tasks.
+- Layers (2G3): what stands on a tile covers a figure behind it. The review before the merge found the ring drawn over the board post and beasts, indoor order changed, and signs drawn above other figures; all repaired on the branch before it was merged.
+- Reviews before the merge found real defects in two of three branches; none reached `main`.
+
 ## 2026-12-15 · Master plan, stage 0 and the first of stage 1
 
 - The owner set the goal of carrying the master plan to its end with at most two worker agents at a time. Three lanes are kept by packet ownership; the coordinator works one lane where no worker is free. Stages may overlap where nothing is open between lanes (the plan's section 2); work goes on with MCL version 1 as written (OD6 changed).

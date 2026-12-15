@@ -310,7 +310,7 @@ fn the_pointer_shows_what_it_is_over() {
     let goal = g.hit(fx, fy - 20);
     assert_eq!(goal, Goal::Person(who));
     let (label, (_, _, w, h)) = crate::hover::under(&g, goal).expect("a label");
-    assert_eq!(label, g.known.face_label(g.sim.world(), who));
+    assert_eq!(label, crate::side::focus::title(&g, crate::game::Target::Person(who)), "the hover names a person as the focus card does");
     assert!(w > 0 && h > 0);
     g.pointer.x = fx - cx;
     g.pointer.y = fy - cy - 20;

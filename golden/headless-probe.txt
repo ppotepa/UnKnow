@@ -1,0 +1,6 @@
+seed 1 town: 0x16e9f860096b26e9
+seed 1 road: 0x9bd83c2fa72784b4
+seed 2 town: 0x9b44f7105e3dd259
+seed 2 road: 0x08ef3d70249f1492
+seed 3 town: 0x2cc253f62d6a1de9
+seed 3 road: 0xcbc9ddf00052b0d7

@@ -18,3 +18,6 @@ overmind = { path = "../overmind" }
 know = { path = "../know" }
 town = { path = "../town", features = ["fixtures"] }
 voice = { path = "../voice" }
+
+[dev-dependencies]
+golden = { path = "../golden" }

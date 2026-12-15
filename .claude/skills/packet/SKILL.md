@@ -45,8 +45,7 @@ Tests must show (named): <numbered list of behaviours, each one checkable>
 
 <Lane S: the measurement before and after. Lane G: the pictures and probe commands.>
 
-Build and test inside your worktree, in your own target folder:
-  Copy-Item -Recurse D:\Temp\lead D:\Temp\w-<id>   (skip if it fails)
+Build and test inside your worktree, in your own target folder (a fresh one: a cache copied from another checkout does not help, since its paths differ):
   $env:CARGO_TARGET_DIR = "D:\Temp\w-<id>"
   pwsh -NoProfile -File scripts/gate.ps1 -Fast   (until it exists: cargo test -p <crate>; cargo clippy -p <crate> --tests)
 Always set the variable before cargo. Finish with the gate clean. Commit on your branch: an English title, a body, and the line Co-Authored-By: <your model> <noreply@anthropic.com>. Delete the target folder at the end.

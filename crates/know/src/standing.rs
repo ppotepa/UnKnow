@@ -142,7 +142,8 @@ mod tests {
         minds.adjust(p(0), p(2), 10, 0, -100);
         minds.adjust(p(1), p(2), 10, 0, 30);
         assert_eq!(minds.standing_scores(4).as_ref(), [100, 100, 0, 0]);
-        minds.adjust(p(u32::MAX), p(2), 10, 0, 100);
+        // A far id well outside the population: standing ignores it.
+        minds.adjust(p(1 << 20), p(2), 10, 0, 100);
         minds.adjust(p(0), p(99), 10, 0, 100);
         assert_eq!(minds.standing_scores(4).as_ref(), [100, 100, 0, 0]);
     }

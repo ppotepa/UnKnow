@@ -2186,15 +2186,15 @@ mod tests {
     }
 
     /// The eight lines on seeds 1 to 3 without a mind, taken before the speak decision existed.
-    // re-recorded for 2S9 (the town feeds itself)
-    const BASELINE: [u64; 3] = [0x547f898aba1924a5, 0x4cf8184995622f7a, 0xc363dfcacc3c3188];
+    /// The hashes are in golden/town-eight-lines.txt.
 
     #[test]
     fn rules_and_no_minds_keep_the_eight_lines() {
         use crate::minds::Mode;
+        let mut seen = String::new();
         for seed in 1..=3u64 {
             let (plain, h, _) = eight_lines(seed, None, true);
-            assert_eq!(h, BASELINE[seed as usize - 1], "seed {seed}: the hash is as before");
+            seen.push_str(&format!("seed {seed}: {h:#018x}\n"));
             assert!(plain.iter().all(|r| r.is_some()), "{plain:?}");
             let (rules, _, f) = eight_lines(seed, Some(cfg(Mode::Rules, mind::Mask::none())), true);
             assert_eq!(rules, plain, "seed {seed}: Rules mode answers as before");
@@ -2204,6 +2204,7 @@ mod tests {
             assert_eq!(cmp, plain, "seed {seed}: Compare mode changes nothing");
             assert!(f.life.minds().is_some_and(|m| m.last_speak().is_some_and(|n| !n.applied && n.fin == n.rule)));
         }
+        golden::check("town-eight-lines", &seen);
     }
 
     /// Lines whose answer or delay changed from the rules', over seeds 1 to 3, and how many

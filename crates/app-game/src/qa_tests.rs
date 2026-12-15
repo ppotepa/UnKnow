@@ -81,17 +81,23 @@ fn every_row_of_both_digest_tables_gives_its_line_at_two_sizes_and_with_the_swap
         ("default 640x480", Screen::from_table_at(crate::screen::TABLE, 640, 480).unwrap()),
         ("swapped 1280x720", Screen::from_table_at(SWAPPED, 1280, 720).unwrap()),
     ];
-    for [seed, mode, script, line] in rows {
+    let mut csv = String::from("\"seed\",\"mode\",\"script\",\"line\"\n");
+    for [seed, mode, script, mut line] in rows {
         let o = crate::parse_options(&args(&["--seed", &seed, "--demo", &mode, "--scenario", &script]));
         let mut first: Option<u64> = None;
         for (name, s) in screens {
             let g = crate::try_play_in(&o, s).expect("scripted play");
+            if golden::updating() && first.is_none() {
+                line = g.winter_summary(); // UPDATE_GOLDEN=1: the first size gives the recorded line
+            }
             assert_eq!(g.winter_summary(), line, "{name}: {seed} {mode} {script}");
             // The session's own digest, which holds more than the printed line.
             let h = g.hash();
             assert_eq!(*first.get_or_insert(h), h, "{name}: session digest of {seed} {mode} {script}");
         }
+        csv.push_str(&format!("\"{seed}\",\"{mode}\",\"{script}\",\"{line}\"\n"));
     }
+    golden::check_at("docs/ui-baseline/digests-live.csv", &csv);
 }
 
 // ---------------------------------------------------------------------------------------

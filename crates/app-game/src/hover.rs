@@ -75,8 +75,9 @@ pub fn under(g: &Game, goal: Goal) -> Option<(String, (i32, i32, i32, i32))> {
     let world = g.sim.world();
     match goal {
         Goal::Person(p) => {
+            // The name is the focus card's title of the person, so both cards name them alike.
             let (x, y) = g.feet(p);
-            Some((g.known.face_label(world, p), (x - t / 2 + 2, y - t * 3 / 2, t - 4, t * 3 / 2 + 3)))
+            Some((crate::side::focus::title(g, Target::Person(p)), (x - t / 2 + 2, y - t * 3 / 2, t - 4, t * 3 / 2 + 3)))
         }
         Goal::Beast(i) => {
             let b = g.beasts.get(i)?;
@@ -383,7 +384,7 @@ pub fn draw(c: &mut Canvas, g: &Game) {
     let line = about(g, goal);
     let v = g.screen.world;
     // A long label wraps to the world; the line of the card wraps to the label, or to a short width.
-    let heads = ui::wrap(&label, (v.w - 24).max(64));
+    let heads = ui::wrap(&capital(&label), (v.w - 24).max(64));
     let head_w = heads.iter().map(|l| c.text_width(l, 1)).max().unwrap_or(0);
     let lines = if line.is_empty() { Vec::new() } else { ui::wrap(&line, head_w.max(CARD_W)) };
     let width = lines.iter().map(|l| c.text_width(l, 1)).chain([head_w]).max().unwrap_or(0) + 12;
