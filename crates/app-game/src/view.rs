@@ -217,6 +217,110 @@ fn percent(value: kernel::Unit) -> u32 {
     value.0 as u32 * 100 / 65535
 }
 
+/// How many pixels of a tile drawn 16 pixels wide stand up from its base: the rows from its
+/// top down to the highest one that is not ground. 0 is flat (nothing stands on it and a figure
+/// is always over it). All art stays inside its own tile, so nothing reaches above the top
+/// edge; a fence with an arm to the north, a tree's crown, the well's roof and the stall's awning are rows of their own tile,
+/// and walls, roofs and doors are standing all the way up. `the_tall_table_matches_the_art`
+/// measures this against the art.
+pub(crate) fn tall(tile: Tile) -> u8 {
+    match tile {
+        Tile::Grass | Tile::Tuft | Tile::Dirt | Tile::Path | Tile::Water | Tile::Field | Tile::Bridge => 0,
+        Tile::Tree => 15,
+        Tile::Rock => 11,
+        Tile::Fence => 16,
+        Tile::Well => 16,
+        Tile::Stall => 16,
+        Tile::Wall | Tile::Roof | Tile::Door => 16,
+    }
+}
+
+/// The colours of the ground under a standing tile, which the standing part does not cover;
+/// empty for a tile that is solid all over.
+pub(crate) fn ground(tile: Tile) -> &'static [u8] {
+    match tile {
+        Tile::Tree | Tile::Rock | Tile::Fence | Tile::Well | Tile::Stall => &[pal::GRASS, pal::GRASS_ALT],
+        _ => &[],
+    }
+}
+
+/// How far above its base the board post reaches, at tile size 16: past the top of its tile.
+pub(crate) const POST_HEIGHT: i32 = 20;
+
+/// One thing in the depth order.
+pub(crate) enum What {
+    /// The standing part of a tile again: the tile, its variant, its mask, and its top in world pixels.
+    Tile(Tile, u32, u8, i32),
+    /// The bracket round a target, with its middle on the ground at the base.
+    Ring,
+    Post,
+    Beast(overmind::Beast, u64),
+    Person(Figure),
+}
+
+/// A thing with the world y of its base (a tile's bottom edge, a figure's feet), a rank that
+/// settles a tie (tiles, the ring, the post and beasts, people) and its world x (the left edge of a tile or
+/// the post, the middle of a figure).
+pub(crate) struct Layer {
+    pub base: i32,
+    pub rank: u8,
+    pub x: i32,
+    pub what: What,
+}
+
+impl Layer {
+    /// The box (x, y, w, h) in world pixels that it can cover.
+    fn bounds(&self, t: i32) -> (i32, i32, i32, i32) {
+        let u = (t / 16).max(1);
+        match self.what {
+            What::Person(_) => (self.x - 5 * u, self.base - 22 * u, 10 * u, 22 * u + 1),
+            What::Post => (self.x, self.base - POST_HEIGHT * u, t, (POST_HEIGHT + 1) * u),
+            What::Tile(..) => (self.x, self.base - t, t, t),
+            What::Ring => (self.x - 6 * u, self.base - 2 * u, 12 * u, 4 * u),
+            What::Beast(..) => (self.x, self.base + u - t, t, t),
+        }
+    }
+}
+
+fn overlaps(a: (i32, i32, i32, i32), b: (i32, i32, i32, i32)) -> bool {
+    a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3
+}
+
+/// Draws the list from the back to the front.
+pub(crate) fn paint(c: &mut Canvas, mut list: Vec<Layer>, cam: (i32, i32), t: i32) {
+    list.sort_by_key(|l| (l.base, l.rank, l.x));
+    let u = (t / 16).max(1);
+    for l in &list {
+        let (x, y) = (l.x - cam.0, l.base - cam.1);
+        match &l.what {
+            What::Person(f) => sprite::person(c, x, y, u, f),
+            What::Ring => ring(c, x, y, u),
+            What::Post => crate::beasts::board_post(c, x, y - t + u, t),
+            What::Beast(b, age) => crate::beasts::beast(c, *b, x, y - t + u, t, *age),
+            What::Tile(tile, variant, mask, top) => upright_again(c, *tile, x, top - cam.1, t, *variant, *mask),
+        }
+    }
+}
+
+/// Draws a tile again but for its ground, so that what is drawn under it shows round it.
+fn upright_again(c: &mut Canvas, tile: Tile, x: i32, y: i32, t: i32, variant: u32, mask: u8) {
+    let colours = ground(tile);
+    if colours.is_empty() {
+        tiles::tile_joined(c, x, y, t, art(tile), variant, 0, mask);
+        return;
+    }
+    let mut scratch = platform::Frame::new(t.max(1) as usize, t.max(1) as usize);
+    tiles::tile_joined(&mut Canvas::new(&mut scratch), 0, 0, t, art(tile), variant, 0, mask);
+    for py in 0..t {
+        for px in 0..t {
+            let colour = scratch.pixels[(py * t + px) as usize];
+            if !colours.contains(&colour) {
+                c.fill(x + px, y + py, 1, 1, colour);
+            }
+        }
+    }
+}
+
 /// One figure to draw: feet, the figure, and a sign over the head in a colour.
 type Actor = (i32, i32, Figure, u8, PersonId);
 
@@ -227,6 +331,8 @@ pub fn game(c: &mut Canvas, g: &Game) {
     let world = g.sim.world();
     // Everything below belongs to the world and is placed in its rectangle `v`.
     let v = g.screen.world;
+    // The tiles that stand up (trees, walls, the well...), to be drawn again in their place in the depth order.
+    let mut uprights: Vec<(i32, i32, Tile, u32, u8)> = Vec::new();
     // The camera keeps the player in the middle of the world, or shows the whole room.
     let (cam_x, cam_y) = g.camera();
     if let Some(r) = &g.room {
@@ -244,6 +350,9 @@ pub fn game(c: &mut Canvas, g: &Game) {
                     _ => 0,
                 };
                 tiles::tile_joined(c, tx * t - cam_x, ty * t - cam_y, t, art(here), variant, g.age, mask);
+                if tall(here) > 0 {
+                    uprights.push((tx, ty, here, variant, mask));
+                }
             }
         }
     }
@@ -271,17 +380,34 @@ pub fn game(c: &mut Canvas, g: &Game) {
     actors.push((g.y, g.x, alive(figure(g.look, g.facing, Face::Neutral, step), g.age, g.player.0), 0, g.player));
     actors.sort_by_key(|a| (a.0, a.1));
     let u = t / 16;
+    // One list, from the back of the scene to the front, by the base of each thing: a figure
+    // north of a tall tile is under its standing part, a figure south of it is over it.
+    let mut list: Vec<Layer> = Vec::new();
+    // The bracket round what can be acted on lies on the ground: over the tiles, under what stands there.
     if let Some((x, y)) = ring_point(g) {
-        ring(c, x, y, u);
+        list.push(Layer { base: y + cam_y, rank: 1, x: x + cam_x, what: What::Ring });
+    }
+    for (y, x, f, _, _) in &actors {
+        list.push(Layer { base: *y, rank: 3, x: *x, what: What::Person(*f) });
     }
     if g.room.is_none() {
-        crate::beasts::board_post(c, g.board.at.x * t - cam_x, g.board.at.y * t - cam_y, t);
+        let post = (g.board.at.x * t, g.board.at.y * t);
+        list.push(Layer { base: post.1 + t - u, rank: 2, x: post.0, what: What::Post });
         for (i, b) in g.beasts.iter().enumerate().filter(|(_, b)| b.alive) {
-            crate::beasts::beast(c, b.beast, b.at.x * t - cam_x, b.at.y * t - cam_y, t, g.age + 31 * i as u64);
+            let what = What::Beast(b.beast, g.age + 31 * i as u64);
+            list.push(Layer { base: b.at.y * t + t - u, rank: 2, x: b.at.x * t, what });
+        }
+        // Only the tall tiles a mover overlaps need drawing again.
+        let boxes: Vec<(i32, i32, i32, i32)> = list.iter().map(|l| l.bounds(t)).collect();
+        for (tx, ty, tile, variant, mask) in uprights {
+            let rect = (tx * t, ty * t, t, t);
+            if boxes.iter().any(|b| overlaps(*b, rect)) {
+                list.push(Layer { base: ty * t + t, rank: 0, x: tx * t, what: What::Tile(tile, variant, mask, ty * t) });
+            }
         }
     }
-    for (y, x, f, kind, who) in &actors {
-        sprite::person(c, x - cam_x, y - cam_y, u, f);
+    paint(c, list, (cam_x, cam_y), t);
+    for (y, x, _, kind, who) in &actors {
         if let Some((k, eighths)) = track(who.0, *kind, g.age) {
             if let (Some(rows), ink) = sign_rows(k) {
                 sign_box(c, x - cam_x, y - cam_y - 23 * u - 2, u, rows, ink, pal::INK, eighths);

@@ -24,6 +24,8 @@ mod mouse_tests;
 mod probe_mouse_tests;
 #[cfg(test)]
 mod collision_tests;
+#[cfg(test)]
+mod layer_tests;
 mod hover;
 mod interior;
 mod focus;
