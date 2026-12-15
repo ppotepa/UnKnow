@@ -1,0 +1,12 @@
+[package]
+name = "lingua-bench"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "lingua-bench"
+path = "src/main.rs"
+
+[dependencies]
+lingua = { path = "../lingua" }
