@@ -78,11 +78,20 @@ pub use report::{Act, Answer, Cause, Report, What};
 pub use talk::HIGH;
 pub use weigh::{could_fill, nearness, press, threat, Scene};
 
-use kernel::{draw, stream, GameTime, Hash64, PersonId, PlaceId};
+use kernel::{draw, stream, GameTime, Hash64, PersonId, PlaceId, Unit};
 use overmind::Society;
 use sim::{Goal, GroupKind, Sim};
 use world::{Activity, Frame, Thing};
 
+/// Percent intensity of the insult in the mildest quarrel (two calm people): a third of the strongest.
+const QUARREL_MILD: u8 = 20;
+/// Percent intensity of the insult in the strongest quarrel (two people at the top of irritability),
+/// about that of an insult in the other social events (60 to 80).
+const QUARREL_STRONG: u8 = 60;
+/// Hostility (percent) toward the other from which a quarrel adds less.
+const QUARREL_DAMPED_FROM: u8 = 50;
+/// Percent of the insult a quarrel keeps when the one who feels it already holds `QUARREL_DAMPED_FROM`.
+const QUARREL_DAMPED: u8 = 25;
 /// Below this, a frame presses on no drive enough to be weighed at all.
 const MIN_PRESS: u8 = 25;
 /// The most intents a person keeps in hand at once.
@@ -242,6 +251,29 @@ impl Life {
         c.set_known(pairs);
     }
 
+    /// A heated talk is a quarrel: each of the two feels an insult by the other, as strong as
+    /// the two are irritable (`QUARREL_MILD` to `QUARREL_STRONG`), and less when each already
+    /// holds hostility toward the other (`QUARREL_DAMPED`), so that hostility, which makes answers
+    /// curt, cannot feed itself to a runaway. Bystanders feel nothing. Does nothing while the
+    /// affect model is off.
+    pub(crate) fn feel_quarrel(&mut self, a: PersonId, b: PersonId, cx: &mut Ctx) {
+        if !self.affect || !cx.soc.affect_on() || a == b || a.index() >= self.folk || b.index() >= self.folk {
+            return;
+        }
+        cx.soc.set_clock(cx.sim.now());
+        let heat = u32::from(cx.sim.tension(a).irritability.0) + u32::from(cx.sim.tension(b).irritability.0);
+        let span = u32::from(QUARREL_STRONG - QUARREL_MILD);
+        let strong = u32::from(QUARREL_MILD) + span * heat / (2 * u32::from(u16::MAX));
+        for (who, by) in [(a, b), (b, a)] {
+            let holds = cx.soc.relation_view(who, by).is_some_and(|r| r.hostility >= Unit::from_percent(QUARREL_DAMPED_FROM));
+            let percent = if holds { strong * u32::from(QUARREL_DAMPED) / 100 } else { strong };
+            // The tension the insult would add is left out: the quarrel already raised irritability in
+            // `sim`, and counting it twice makes quarrels breed quarrels.
+            let before = cx.sim.tension(who);
+            cx.soc.feel_social(who, overmind::affect::Social::Insult, Some(by), Unit::from_percent(percent as u8), before);
+        }
+    }
+
     /// Two residents spoke (a quarrel when `heated`): both live it, when the culture is on.
     pub(crate) fn culture_talk(&mut self, a: PersonId, b: PersonId, heated: bool, day: u32) {
         if let Some(c) = self.culture.as_mut() {
@@ -316,6 +348,8 @@ impl Life {
             self.motive_tick(cx);
         }
         let now = cx.sim.now();
+        // Every social event felt from here until the next hour is dated by this clock.
+        cx.soc.set_clock(now);
         if !self.affect || now < self.feel_next {
             return;
         }

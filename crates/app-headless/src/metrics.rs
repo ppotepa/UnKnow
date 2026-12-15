@@ -294,6 +294,28 @@ pub fn run_script(town: &mut crate::Town, path: &str) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Part (percent) of a relation from which it counts in the `relations` line.
+const RELATION_AT: u8 = 50;
+
+/// `relations hostile_pairs=<n> fearful_pairs=<n> resentful_pairs=<n>`: how many ordered pairs
+/// (from, to) among the townsfolk hold hostility, fear or resentment at 50 percent or more.
+/// Zero each while the affect model is off.
+pub fn relations_line(town: &crate::Town) -> String {
+    let folk = town.sim.bodies().len() as u32;
+    let at = kernel::Unit::from_percent(RELATION_AT);
+    let (mut hostile, mut fearful, mut resentful) = (0u32, 0u32, 0u32);
+    for a in 0..folk {
+        for b in 0..folk {
+            if a == b { continue }
+            let Some(r) = town.soc.relation_view(kernel::PersonId(a), kernel::PersonId(b)) else { continue };
+            hostile += u32::from(r.hostility >= at);
+            fearful += u32::from(r.fear >= at);
+            resentful += u32::from(r.resentment >= at);
+        }
+    }
+    format!("relations hostile_pairs={hostile} fearful_pairs={fearful} resentful_pairs={resentful}")
+}
+
 /// Prints the metrics of a finished run. `stage` is the script run's log, when there was one.
 pub fn report(town: &crate::Town, stage: Option<&crate::chat_script::Stage>) {
     let people = town.sim.world().people.len() as u64;
@@ -309,6 +331,7 @@ pub fn report(town: &crate::Town, stage: Option<&crate::chat_script::Stage>) {
     let span = town.sim.now().0.saturating_sub(start);
     let days = (span / GameTime::DAY + u64::from(!span.is_multiple_of(GameTime::DAY))).max(1);
     measure(&lines, &asked, people, days).print(people, days);
+    println!("{}", relations_line(town));
     if town.life.speech_mode() == town::organic::SpeechMode::Organic {
         let t = town.life.chat().motives().tally();
         println!("speech-metrics organic_lines={} with_motive={} motive_share_pm={} silent={} deferred={} refused={}", t.lines, t.motived, pm(u64::from(t.motived), u64::from(t.lines)), t.silent, t.deferred, t.refused);

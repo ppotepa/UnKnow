@@ -789,11 +789,11 @@ impl Extra {
         last_met: 0,
     };
 
-    /// Lets `minutes` pass: fear, hostility and dependency fade, the rest stays.
+    /// Lets `minutes` pass: fear, hostility, dependency and resentment fade, the rest stays.
     fn recover(&mut self, minutes: u32) {
-        let mut r = Relation { fear: self.fear, hostility: self.hostility, dependency: self.dependency, ..Relation::stranger() };
+        let mut r = Relation { fear: self.fear, hostility: self.hostility, dependency: self.dependency, resentment: self.resentment, ..Relation::stranger() };
         r.recover(minutes);
-        (self.fear, self.hostility, self.dependency) = (r.fear, r.hostility, r.dependency);
+        (self.fear, self.hostility, self.dependency, self.resentment) = (r.fear, r.hostility, r.dependency, r.resentment);
     }
 }
 
@@ -884,7 +884,7 @@ impl AffectStore {
 
     /// True when `who` holds a fear, hostility or dependency that has not faded.
     pub fn relations_stirred(&self, who: PersonId) -> bool {
-        self.extra.range((who.0, 0)..=(who.0, u32::MAX)).any(|(_, x)| x.fear != Unit::ZERO || x.hostility != Unit::ZERO || x.dependency != Unit::ZERO)
+        self.extra.range((who.0, 0)..=(who.0, u32::MAX)).any(|(_, x)| x.fear != Unit::ZERO || x.hostility != Unit::ZERO || x.dependency != Unit::ZERO || x.resentment != Unit::ZERO)
     }
 
     /// Lets `minutes` pass for the fear, hostility and dependency `who` holds toward others.
@@ -1040,6 +1040,9 @@ pub const HOSTILITY_HALF_LIFE: u32 = 10_080;
 /// Half-life in minutes of dependency: the pace of the food need, which rises 25 points a
 /// day in the living town, so reliance on a supplier fades in about a day.
 pub const DEPENDENCY_HALF_LIFE: u32 = 1_440;
+/// Half-life in minutes of resentment: a grudge outlasts hostility, about a month to halve. Before
+/// W10 it never faded, which the quarrels of the town (an insult each) turned into grudges for good.
+pub const RESENTMENT_HALF_LIFE: u32 = 43_200;
 /// Distances this small (of 65535) snap to zero, as `SNAP` does for the channels.
 const RELATION_SNAP: i64 = 64;
 
@@ -1089,6 +1092,7 @@ impl Relation {
         self.fear = decay_part(self.fear, minutes, FEAR_HALF_LIFE);
         self.hostility = decay_part(self.hostility, minutes, HOSTILITY_HALF_LIFE);
         self.dependency = decay_part(self.dependency, minutes, DEPENDENCY_HALF_LIFE);
+        self.resentment = decay_part(self.resentment, minutes, RESENTMENT_HALF_LIFE);
     }
 
     /// Hashes every part, the fear, hostility, dependency, shared events and last meeting of
