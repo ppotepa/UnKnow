@@ -6,10 +6,9 @@ use kernel::{draw, PersonId};
 use std::cell::RefCell;
 use present::canvas::Canvas;
 use present::palette as pal;
-use present::sprite::{self, Face, Figure};
 use present::tiles::{self, TileArt};
 use present::ui;
-use world::{Activity, Expression, Look, Pos, Tile};
+use world::{Activity, Expression, Pos, Tile};
 
 /// Which of the four neighbours of a fence tile are fences too: the neighbour rule of `world::joint`,
 /// the same one the studio's fence sheets are drawn from.
@@ -37,40 +36,6 @@ fn art(tile: Tile) -> TileArt {
     }
 }
 
-pub(crate) fn face(expression: Expression) -> Face {
-    match expression {
-        Expression::Content => Face::Content,
-        Expression::Neutral => Face::Neutral,
-        Expression::Worried => Face::Worried,
-        Expression::Angry => Face::Angry,
-        Expression::Wary => Face::Wary,
-    }
-}
-
-fn facing(f: sim::Facing) -> sprite::Facing {
-    match f {
-        sim::Facing::Down => sprite::Facing::Down,
-        sim::Facing::Up => sprite::Facing::Up,
-        sim::Facing::Left => sprite::Facing::Left,
-        sim::Facing::Right => sprite::Facing::Right,
-    }
-}
-
-pub(crate) fn figure(look: Look, f: sim::Facing, face: Face, stride: u32) -> Figure {
-    Figure {
-        skin: look.skin,
-        hair: look.hair,
-        hair_style: look.hair_style,
-        cloth: look.cloth,
-        build: look.build,
-        facing: facing(f),
-        face,
-        stride,
-        dip: 0,
-        blink: false,
-    }
-}
-
 /// A small sign over the head, in the manner of handheld RPGs, so that a mood
 /// reads from across the screen where a face of a dozen pixels does not.
 /// Each byte is a row, the left pixel in the high bit. A neutral face gets none.
@@ -88,14 +53,10 @@ pub(crate) fn mark(expression: Expression) -> Option<&'static [u8; 8]> {
     }
 }
 
-/// A standing figure breathes and blinks, each person out of step with the rest by their id.
-/// Only the frame counter and the id decide, so the game is not touched.
-fn alive(mut f: Figure, age: u64, who: u32) -> Figure {
-    if f.stride == 0 {
-        f.dip = ((age + 37 * who as u64) / 45 % 2) as u8;
-        f.blink = (age + 53 * who as u64) % 210 < 7;
-    }
-    f
+/// The figure of a person for the world: their description, the way they face and the frame of
+/// their walk (0 stands; 1 to 4 round a step).
+fn dress(g: &Game, who: PersonId, facing: sim::Facing, stride: u32) -> crate::figures::Dress {
+    crate::figures::Dress { who: crate::figures::of(g, who), seed: crate::figures::seed_of(who), facing: crate::figures::facing_of(facing), step: stride.saturating_sub(1) as u8 }
 }
 
 /// The step frame, 1 to 4, of a walker: a new frame every six frames, people out of step by id.
@@ -253,7 +214,7 @@ pub(crate) enum What {
     /// A beast, with its age for the animation; its base is the bottom of its tile.
     Beast(overmind::Beast, u64),
     /// A figure and the sign over its head (rows, ink, eighths grown), drawn with it.
-    Person(Figure, Option<Sign>),
+    Person(crate::figures::Dress, Option<Sign>),
 }
 
 /// The sign over a head: the pattern rows, the ink and how many eighths it has grown.
@@ -275,7 +236,7 @@ impl Layer {
         let u = (t / 16).max(1);
         match self.what {
             // The arms of a broad build reach a column past the 10 of the body on each side.
-            What::Person(..) => (self.x - 6 * u, self.base - 23 * u, 12 * u, 23 * u + 1),
+            What::Person(..) => crate::figures::bounds(self.x, self.base, t),
             What::Post => (self.x, self.base - (POST_HEIGHT + 1) * u, t, (POST_HEIGHT + 1) * u),
             What::Tile(..) => (self.x, self.base - t, t, t),
             What::Ring => (self.x - 6 * u, self.base - 2 * u, 12 * u, 4 * u),
@@ -334,9 +295,9 @@ pub(crate) fn paint(c: &mut Canvas, mut list: Vec<Layer>, cam: (i32, i32), t: i3
         let (x, y) = (l.x - cam.0, l.base - cam.1);
         match &l.what {
             What::Person(f, sign) => {
-                sprite::person(c, x, y, u, f);
+                crate::figures::draw(c, x, y, t, f);
                 if let Some((rows, ink, eighths)) = sign {
-                    sign_box(c, x, y - 23 * u - 2, u, rows, *ink, pal::INK, *eighths);
+                    sign_box(c, x, y - 21 * t / 16 - 2, u, rows, *ink, pal::INK, *eighths);
                 }
             }
             What::Ring => ring(c, x, y, u),
@@ -367,7 +328,7 @@ fn upright_again(c: &mut Canvas, tile: Tile, x: i32, y: i32, t: i32, variant: u3
 }
 
 /// One figure to draw: feet, the figure, and a sign over the head in a colour.
-type Actor = (i32, i32, Figure, u8, PersonId);
+type Actor = (i32, i32, crate::figures::Dress, u8, PersonId);
 
 /// The world in `screen.world`. The board, trade, terms and the register are windows over
 /// it (windows.rs); a talk is in the side's composer (side/composer.rs).
@@ -419,15 +380,14 @@ pub fn game(c: &mut Canvas, g: &Game) {
         if x < left - t || x > left + v.w + t || y < top - t || y > top + v.h + 2 * t {
             continue;
         }
-        let look = world.person(who).look;
         let expression = g.sim.tension(who).expression();
         let (turn, walking) = if g.room.is_some() { (sim::Facing::Down, false) } else { (body.facing, body.moving) };
-        let figure = alive(figure(look, turn, face(expression), if walking { stride(g.anim, who.0) } else { 0 }), g.anim, who.0);
+        let figure = dress(g, who, turn, if walking { stride(g.anim, who.0) } else { 0 });
         let heard = g.marks.iter().any(|m| m.0 == who);
         actors.push((y, x, figure, kind_of(expression, heard), who));
     }
     let step = if g.walked > 0 { (g.walked / (6 * g.speeds.of(crate::speeds::Rate::Animation))) % 4 + 1 } else { 0 };
-    actors.push((g.y, g.x, alive(figure(g.look, g.facing, Face::Neutral, step), g.anim, g.player.0), 0, g.player));
+    actors.push((g.y, g.x, dress(g, g.player, g.facing, step), 0, g.player));
     actors.sort_by_key(|a| (a.0, a.1));
     // One list, from the back of the scene to the front, by the base of each thing: a figure
     // north of a tall tile is under its standing part, a figure south of it is over it.
@@ -932,14 +892,9 @@ mod tests {
     }
 
     #[test]
-    fn people_breathe_out_of_step_and_walkers_cycle() {
-        let base = figure(Look::default(), sim::Facing::Down, Face::Neutral, 0);
-        let dips: Vec<Vec<u8>> = (0..4).map(|who| (0..200).map(|a| alive(base, a, who).dip).collect()).collect();
-        assert!(dips.iter().all(|d| d.contains(&0) && d.contains(&1)));
-        assert!(dips[0] != dips[1] && dips[1] != dips[2]);
-        assert!((0..400).any(|a| alive(base, a, 3).blink));
+    fn walkers_cycle_through_four_frames() {
         assert_eq!((0..4).map(|a| stride(a * 6, 0)).collect::<Vec<_>>(), [1, 2, 3, 4]);
-        assert!(alive(figure(Look::default(), sim::Facing::Down, Face::Neutral, 2), 0, 0) == figure(Look::default(), sim::Facing::Down, Face::Neutral, 2));
+        assert_ne!(stride(0, 0), stride(0, 1), "people are out of step by id");
     }
 
     /// Writes the signs growing and going to `target-A/shots/signs.ppm` to look at.
