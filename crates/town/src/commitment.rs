@@ -833,16 +833,13 @@ mod spoken_tests {
             }
         }
 
-        fn things(&mut self) -> &mut crate::living::Living {
-            self.life.living.as_mut().expect("living")
-        }
-
         /// `a` holds a tool; lends it to `b` and `b` promises it back by the end of `due_day`.
         fn lend(&mut self, due_day: u32) -> (world::things::ThingId, u32) {
             let (a, b, near, far) = (self.a, self.b, self.near, self.far);
-            let l = self.things();
+            let world = self.sim.world();
+            let l = self.life.living.as_mut().expect("living");
             let axe = l.ledger.import(&mut l.things, Kind::Axe, 1, At::Held(a), Owner::Person(a)).unwrap();
-            l.ledger.sell(&mut l.things, axe, 1, a, b, 0, 0).unwrap();
+            l.ledger.sell(world, &mut l.things, axe, 1, a, b, 0, 0).unwrap();
             let mark = l.ledger.entries().len();
             let now = self.now();
             let id = self.life.chat.motives_mut().spoken_mut().open_loan(a, b, axe, now, due_day, mark, &[near, far]);
@@ -851,8 +848,9 @@ mod spoken_tests {
 
         fn give_back(&mut self, axe: world::things::ThingId) {
             let (a, b) = (self.a, self.b);
-            let l = self.things();
-            l.ledger.sell(&mut l.things, axe, 1, b, a, 0, 0).unwrap();
+            let world = self.sim.world();
+            let l = self.life.living.as_mut().expect("living");
+            l.ledger.sell(world, &mut l.things, axe, 1, b, a, 0, 0).unwrap();
         }
 
         /// Runs the looks, every ten minutes, until `until`.

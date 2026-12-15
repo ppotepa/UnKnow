@@ -1692,7 +1692,7 @@ impl Chat {
                 } else {
                     {
                         let seller = reply::seller_of_stock(l, *thing, me);
-                        l.ledger.sell(&mut l.things, *thing, *qty, seller, asker, *coins, self.next_id as u32).is_ok()
+                        l.ledger.sell(gm.sim.world(), &mut l.things, *thing, *qty, seller, asker, *coins, self.next_id as u32).is_ok()
                     }
                 };
                 self.counters.sales += ok as u32;
@@ -1717,7 +1717,7 @@ impl Chat {
                 let others: Vec<Stand> = gm.stands.iter().filter(|s| s.who != me).copied().collect();
                 let mine = gm.stands.iter().find(|s| s.who == me).copied();
                 let (Some(mine), Some(l)) = (mine, gm.living.as_deref_mut()) else { return false };
-                let ok = handle::act(&mut l.things, &mine, &others, &handle::Deed::Give(*thing, asker)).is_ok();
+                let ok = handle::act(gm.sim.world(), &mut l.things, &mine, &others, &handle::Deed::Give(*thing, asker)).is_ok();
                 if ok {
                     let today = gm.sim.now().day() as u32;
                     let decision = gm.minds.as_deref_mut().and_then(|m| m.predict(me, crate::intent::Kind::Offer, 50, today, *until_day + 2));
@@ -2519,9 +2519,10 @@ mod tests {
             let (_, s) = f.ask_host("I can bring wood tomorrow.");
             assert_eq!(only(s).plan.utt.act, Act::Thank);
             if keep {
-                let l = f.things();
+                let world = f.sim.world();
+                let l = f.life.living.as_mut().expect("living");
                 let wood = l.ledger.import(&mut l.things, Kind::Wood, 2, At::Held(visitor), Owner::Person(visitor)).unwrap();
-                l.ledger.sell(&mut l.things, wood, 2, visitor, host, 0, 0).expect("a gift through the ledger");
+                l.ledger.sell(world, &mut l.things, wood, 2, visitor, host, 0, 0).expect("a gift through the ledger");
             }
             f.later(3);
             let c = f.life.chat().counters();
@@ -2546,9 +2547,10 @@ mod tests {
         let (_, s) = f.ask_host("I can bring wood tomorrow.");
         assert_eq!(only(s).plan.utt.act, Act::Thank);
         if keep {
-            let l = f.things();
+            let world = f.sim.world();
+            let l = f.life.living.as_mut().expect("living");
             let wood = l.ledger.import(&mut l.things, Kind::Wood, 2, At::Held(visitor), Owner::Person(visitor)).unwrap();
-            l.ledger.sell(&mut l.things, wood, 2, visitor, host, 0, 0).expect("a gift through the ledger");
+            l.ledger.sell(world, &mut l.things, wood, 2, visitor, host, 0, 0).expect("a gift through the ledger");
         }
         f.later(3);
         f.later(6);

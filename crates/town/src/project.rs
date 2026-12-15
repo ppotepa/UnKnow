@@ -31,7 +31,7 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, VecDeque};
 use world::terrain::{Edit, Terrain, MATURE};
 use world::things::{Kind as Tool, ThingId};
-use world::{Map, Pos, Tile};
+use world::{Map, Pos, Tile, World};
 
 /// Detour times trips from which a resident proposes a road.
 const THRESHOLD: u64 = 100;
@@ -450,12 +450,12 @@ fn any_tool(living: &Living, who: PersonId) -> Option<ThingId> {
 }
 
 /// One step on tile `t` by `who`, through the ledger or the checked terrain.
-fn step(living: &mut Living, who: PersonId, t: Pos, day: u32) -> Result<(), Fail> {
+fn step(world: &World, living: &mut Living, who: PersonId, t: Pos, day: u32) -> Result<(), Fail> {
     let (need, act) = classify(&living.terrain, t).ok_or(Fail::Blocked)?;
     let tool = find_tool(living, who, need).ok_or(Fail::NoTool(need))?;
     match act {
         Act::Fell => {
-            living.ledger.fell(&mut living.things, &mut living.terrain, who, tool, t, day).map_err(|_| Fail::Blocked)?;
+            living.ledger.fell(world, &mut living.things, &mut living.terrain, who, tool, t, day).map_err(|_| Fail::Blocked)?;
         }
         Act::Clear | Act::Road => {
             let edit = if act == Act::Clear { Edit::Clear(t) } else { Edit::Road(t) };
@@ -504,7 +504,7 @@ impl Projects {
     }
 
     /// One day of the projects. Calling it again for the same or an earlier day does nothing.
-    pub fn day(&mut self, living: &mut Living, people: &[PersonId], walked: &[(PersonId, Pos, Pos)], day: u32, seed: u64) -> Vec<Event> {
+    pub fn day(&mut self, world: &World, living: &mut Living, people: &[PersonId], walked: &[(PersonId, Pos, Pos)], day: u32, seed: u64) -> Vec<Event> {
         let mut ev = Vec::new();
         if self.last.is_some_and(|d| d >= day) {
             return ev;
@@ -519,7 +519,7 @@ impl Projects {
         ppl.dedup();
         self.propose(&living.terrain, &ppl, walked, day, &mut ev);
         for i in 0..self.list.len() {
-            self.run(i, living, &ppl, walked, day, seed, &mut ev);
+            self.run(i, world, living, &ppl, walked, day, seed, &mut ev);
         }
         ev
     }
@@ -565,15 +565,15 @@ impl Projects {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn run(&mut self, idx: usize, living: &mut Living, ppl: &[PersonId], walked: &[(PersonId, Pos, Pos)], day: u32, seed: u64, ev: &mut Vec<Event>) {
-        self.work(idx, living, ppl, walked, day, seed, ev);
+    fn run(&mut self, idx: usize, world: &World, living: &mut Living, ppl: &[PersonId], walked: &[(PersonId, Pos, Pos)], day: u32, seed: u64, ev: &mut Vec<Event>) {
+        self.work(idx, world, living, ppl, walked, day, seed, ev);
         let p = &mut self.list[idx];
         let over = matches!(p.state, State::Done | State::Abandoned(_));
         give_back(p, living, over, ev);
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn work(&mut self, idx: usize, living: &mut Living, ppl: &[PersonId], walked: &[(PersonId, Pos, Pos)], day: u32, seed: u64, ev: &mut Vec<Event>) {
+    fn work(&mut self, idx: usize, world: &World, living: &mut Living, ppl: &[PersonId], walked: &[(PersonId, Pos, Pos)], day: u32, seed: u64, ev: &mut Vec<Event>) {
         // People with labour still owed to another live project have work pressing.
         let pressing: Vec<PersonId> = self
             .list
@@ -699,14 +699,14 @@ impl Projects {
                 continue;
             }
             let t = p.plan[p.done];
-            let mut res = step(living, who, t, day);
+            let mut res = step(world, living, who, t, day);
             // A crew shares its kit: a worker without the tool takes it from a fellow
             // pledged worker for this step and hands it straight back.
             if let Err(Fail::NoTool(k)) = res {
                 let from = p.pledges.iter().map(|pl| pl.who).filter(|&w| w != who).find_map(|w| find_tool(living, w, k).map(|id| (w, id)));
                 if let Some((mate, id)) = from {
                     if living.things.move_to(id, world::things::At::Held(who)).is_ok() {
-                        res = step(living, who, t, day);
+                        res = step(world, living, who, t, day);
                         let _ = living.things.move_to(id, world::things::At::Held(mate));
                     }
                 }
@@ -1039,7 +1039,7 @@ mod tests {
         for id in l.things.ids() {
             let Some(t) = l.things.get(id).copied() else { continue };
             if kinds.contains(&t.kind) {
-                l.ledger.spoil(&mut l.things, id, t.qty).unwrap();
+                l.ledger.discard(&mut l.things, id, t.qty).unwrap();
             }
         }
     }
@@ -1082,7 +1082,7 @@ mod tests {
         let (ppl, walks) = (f.ppl.clone(), walked(&f.ppl));
         let mut ev = Vec::new();
         for d in days {
-            ev.extend(pr.day(&mut f.l, &ppl, &walks, d, 7));
+            ev.extend(pr.day(&f.w, &mut f.l, &ppl, &walks, d, 7));
         }
         ev
     }
@@ -1144,13 +1144,13 @@ mod tests {
         let near = [(PersonId(0), Pos::new(5, 5), Pos::new(9, 5)), (PersonId(1), Pos::new(30, 5), Pos::new(33, 8))];
         let ppl = f.ppl.clone();
         for d in 1..=5 {
-            ev.extend(pr.day(&mut f.l, &ppl, &[], d, 3));
-            ev.extend(pr.day(&mut f.l, &ppl, &near, d + 10, 3));
+            ev.extend(pr.day(&f.w, &mut f.l, &ppl, &[], d, 3));
+            ev.extend(pr.day(&f.w, &mut f.l, &ppl, &near, d + 10, 3));
         }
         assert!(ev.is_empty());
         assert!(pr.list().is_empty());
         // Walkers who are not residents asked do not count either.
-        assert!(pr.day(&mut f.l, &[], &walked(&ppl), 40, 3).is_empty());
+        assert!(pr.day(&f.w, &mut f.l, &[], &walked(&ppl), 40, 3).is_empty());
     }
 
     #[test]
@@ -1166,7 +1166,7 @@ mod tests {
         let (ppl, walks) = (f.ppl.clone(), walked(&f.ppl));
         let mut ev = Vec::new();
         for d in 1..=5 {
-            ev.extend(pr.day(&mut f.l, &ppl, &walks, d, 2));
+            ev.extend(pr.day(&f.w, &mut f.l, &ppl, &walks, d, 2));
             f.l.day(&f.w, d, 2);
         }
         assert!(ev.contains(&Event::Stalled(ProjectId(0), Stall::Hungry)), "{ev:?}");
@@ -1177,7 +1177,7 @@ mod tests {
         }
         let mut after = Vec::new();
         for d in 6..=8 {
-            after.extend(pr.day(&mut f.l, &ppl, &walks, d, 2));
+            after.extend(pr.day(&f.w, &mut f.l, &ppl, &walks, d, 2));
             f.l.day(&f.w, d, 2);
         }
         assert!(after.contains(&Event::Resumed(ProjectId(0))), "{after:?}");
@@ -1191,7 +1191,7 @@ mod tests {
         let ev = run(&mut f, &mut pr, 1..=1);
         assert!(ev.contains(&Event::Pledged(ProjectId(0), f.axe)));
         let others: Vec<PersonId> = f.ppl.iter().copied().filter(|&p| p != f.axe).collect();
-        let ev = pr.day(&mut f.l, &others, &walked(&others), 2, 7);
+        let ev = pr.day(&f.w, &mut f.l, &others, &walked(&others), 2, 7);
         assert!(ev.contains(&Event::Broke(ProjectId(0), f.axe)));
         assert!(pr.list()[0].pledges.iter().all(|p| p.who != f.axe));
     }
@@ -1249,10 +1249,10 @@ mod tests {
         let (one, two) = ([(PersonId(1), A, B)], [(PersonId(1), A, B), (PersonId(2), near.0, near.1)]);
         let ppl = f.ppl.clone();
         let mut alone = Projects::new();
-        assert!(alone.day(&mut f.l, &ppl, &one, 1, 7).iter().all(|e| !matches!(e, Event::Proposed(..))));
+        assert!(alone.day(&f.w, &mut f.l, &ppl, &one, 1, 7).iter().all(|e| !matches!(e, Event::Proposed(..))));
         assert!(alone.list().is_empty());
         let mut pr = Projects::new();
-        let ev = pr.day(&mut f.l, &ppl, &two, 1, 7);
+        let ev = pr.day(&f.w, &mut f.l, &ppl, &two, 1, 7);
         let Some(Event::Proposed(_, who, n)) = ev.iter().find(|e| matches!(e, Event::Proposed(..))) else { panic!("{ev:?}") };
         assert!(n.detour < THRESHOLD as u32 && n.total >= THRESHOLD && n.trips == 2);
         // The larger own detour proposes: (10, 8) is farther from the gap.
@@ -1270,7 +1270,7 @@ mod tests {
         pr.set_ties(all_like(axe, &ppl, 100));
         let mut ev = Vec::new();
         for d in 1..=30 {
-            ev.extend(pr.day(&mut f.l, &ppl, &trips, d, 7));
+            ev.extend(pr.day(&f.w, &mut f.l, &ppl, &trips, d, 7));
         }
         assert!(ev.contains(&Event::Pledged(ProjectId(0), axe)), "{ev:?}");
         assert_eq!(pr.list()[0].state, State::Done);
@@ -1292,7 +1292,7 @@ mod tests {
         let trips = one_way(&walkers);
         let mut ev = Vec::new();
         for d in 1..=days {
-            ev.extend(pr.day(&mut f.l, &ppl, &trips, d, 7));
+            ev.extend(pr.day(&f.w, &mut f.l, &ppl, &trips, d, 7));
         }
         (f, pr, ev, id)
     }
@@ -1327,7 +1327,7 @@ mod tests {
         let trips = one_way(&walkers);
         let mut ev = Vec::new();
         for d in 1..=20 {
-            ev.extend(pr.day(&mut f.l, &ppl, &trips, d, 7));
+            ev.extend(pr.day(&f.w, &mut f.l, &ppl, &trips, d, 7));
         }
         assert!(ev.contains(&Event::Stalled(ProjectId(0), Stall::NoTool(Tool::Axe))), "{ev:?}");
         assert!(ev.contains(&Event::Abandoned(ProjectId(0), Why::StalledTooLong)));
@@ -1346,7 +1346,7 @@ mod tests {
         let trips = one_way(&ppl);
         let mut ev = Vec::new();
         for d in 1..=20 {
-            ev.extend(pr.day(&mut f.l, &ppl, &trips, d, 7));
+            ev.extend(pr.day(&f.w, &mut f.l, &ppl, &trips, d, 7));
         }
         assert!(ev.contains(&Event::Stalled(ProjectId(0), Stall::NoTool(Tool::Axe))));
         assert!(!ev.iter().any(|e| matches!(e, Event::Lent(..))));
@@ -1380,7 +1380,7 @@ mod tests {
         for d in 1..=days {
             f.l.day(&f.w, d, 7);
             if d > idle {
-                ev.extend(pr.day(&mut f.l, &ppl, &walks, d, 7));
+                ev.extend(pr.day(&f.w, &mut f.l, &ppl, &walks, d, 7));
             }
         }
         ev

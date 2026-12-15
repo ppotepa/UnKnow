@@ -382,7 +382,7 @@ impl Living {
         for id in self.things.ids() {
             let Some(t) = self.things.get(id).copied() else { continue };
             if what.kinds().contains(&t.kind) {
-                let _ = self.ledger.spoil(&mut self.things, id, t.qty);
+                let _ = self.ledger.discard(&mut self.things, id, t.qty);
             }
         }
     }
@@ -445,7 +445,7 @@ impl Living {
                 self.provision_home(world, p, day);
                 continue;
             }
-            let own = self.eat_own(p);
+            let own = self.eat_own(world, p);
             if own.is_some() || self.buy_meal(world, p, day) {
                 let h = &mut self.hunger[p.id.index()];
                 *h = h.saturating_sub(MEAL);
@@ -492,7 +492,7 @@ impl Living {
     /// closed container of their own home does not hide food from them: they open it, take one and
     /// close it again, as the shop's keeper does (packet W9: the bread bought for the household was
     /// shut in the home chest and nobody ate it). Gives `Some(true)` when the meal came from home.
-    fn eat_own(&mut self, p: &world::Person) -> Option<bool> {
+    fn eat_own(&mut self, world: &World, p: &world::Person) -> Option<bool> {
         let work = self.job[p.id.index()];
         let found = self.things.ids().into_iter().find(|&id| {
             let Some(t) = self.things.get(id) else { return false };
@@ -522,12 +522,12 @@ impl Living {
         for &c in &closed {
             let _ = self.things.set_open(c, false);
         }
-        self.ledger.eat(&mut self.things, p.id, one?).ok().map(|_| at_home)
+        self.ledger.eat(world, &mut self.things, p.id, one?).ok().map(|_| at_home)
     }
 
     fn buy_meal(&mut self, world: &World, p: &world::Person, day: u32) -> bool {
         match self.buy_food(world, p, day) {
-            Some(bought) => self.ledger.eat(&mut self.things, p.id, bought).is_ok(),
+            Some(bought) => self.ledger.eat(world, &mut self.things, p.id, bought).is_ok(),
             None => false,
         }
     }
@@ -555,7 +555,7 @@ impl Living {
             }
         }
         let (_, item, seller) = best?;
-        self.ledger.sell(&mut self.things, item, 1, seller, p.id, PRICE, day).ok()?;
+        self.ledger.sell(world, &mut self.things, item, 1, seller, p.id, PRICE, day).ok()?;
         self.things.held_by(p.id).into_iter().find(|&i| self.things.get(i).is_some_and(|t| edible(t.kind)))
     }
 
@@ -580,7 +580,7 @@ impl Living {
         let _ = self.things.set_open(chest, false);
         if !kept {
             // No room: it is eaten, as it would have been at the counter.
-            let _ = self.ledger.eat(&mut self.things, p.id, bought);
+            let _ = self.ledger.eat(world, &mut self.things, p.id, bought);
         }
     }
 
@@ -752,7 +752,7 @@ impl Living {
             return Some(axe);
         }
         let worn = self.things.held_by(who).into_iter().find(|&i| self.things.get(i).is_some_and(|t| t.kind == Kind::Axe))?;
-        self.ledger.spoil(&mut self.things, worn, 1).ok()?;
+        self.ledger.discard(&mut self.things, worn, 1).ok()?;
         self.ledger.import(&mut self.things, Kind::Axe, 1, At::Held(who), Owner::Person(who)).ok()
     }
 
@@ -777,7 +777,7 @@ impl Living {
     /// Fells the nearest tree and hauls its wood: to the oven first, the rest to the workshop.
     fn fell_one(&mut self, world: &World, who: PersonId, axe: ThingId, day: u32, rep: &mut LivingReport) -> bool {
         let Some(tree) = self.nearest_tree(world.place(self.job[who.index()]).entry) else { return false };
-        let Ok(wood) = self.ledger.fell(&mut self.things, &mut self.terrain, who, axe, tree, day) else { return false };
+        let Ok(wood) = self.ledger.fell(world, &mut self.things, &mut self.terrain, who, axe, tree, day) else { return false };
         rep.felled.push((who, tree));
         // A sapling takes the place of the tree.
         let _ = self.terrain.apply(Edit::Plant(tree), day);
@@ -817,7 +817,7 @@ impl Living {
                 continue;
             }
             let at = At::Room(shop, spot(world, shop, 4));
-            match self.ledger.make(&mut self.things, Recipe::Saw, p.id, at, false) {
+            match self.ledger.make(world, &mut self.things, Recipe::Saw, p.id, at, false) {
                 Ok(ids) => {
                     rep.made.push((p.id, Recipe::Saw));
                     for id in ids {
@@ -861,7 +861,7 @@ impl Living {
                         blocked += 1;
                         continue;
                     }
-                    match self.cook_once(rep, cook, seller, tavern, at, r) {
+                    match self.cook_once(world, rep, cook, seller, tavern, at, r) {
                         Ok(()) => {
                             done = true;
                             break;
@@ -936,16 +936,17 @@ impl Living {
 
     /// One run of the oven: bread (milling the flour first if there is none) or stew, the food
     /// set on the counter for the seller. Gives the kind that was missing, if one was, when it cannot be done.
-    fn cook_once(&mut self, rep: &mut LivingReport, cook: PersonId, seller: PersonId, tavern: PlaceId, at: At, r: Recipe) -> Result<(), Option<Kind>> {
-        let mut res = self.ledger.make(&mut self.things, r, cook, at, true);
+    #[allow(clippy::too_many_arguments)]
+    fn cook_once(&mut self, world: &World, rep: &mut LivingReport, cook: PersonId, seller: PersonId, tavern: PlaceId, at: At, r: Recipe) -> Result<(), Option<Kind>> {
+        let mut res = self.ledger.make(world, &mut self.things, r, cook, at, true);
         if r == Recipe::Bake && matches!(res, Err(No::Missing(Kind::Flour))) {
-            match self.ledger.make(&mut self.things, Recipe::Mill, cook, at, true) {
+            match self.ledger.make(world, &mut self.things, Recipe::Mill, cook, at, true) {
                 Ok(ids) => {
                     rep.made.push((cook, Recipe::Mill));
                     for id in ids {
                         self.absorb(id);
                     }
-                    res = self.ledger.make(&mut self.things, Recipe::Bake, cook, at, true);
+                    res = self.ledger.make(world, &mut self.things, Recipe::Bake, cook, at, true);
                 }
                 Err(e) => res = Err(e),
             }
@@ -1190,7 +1191,7 @@ mod tests {
         for id in l.things.ids() {
             let Some(t) = l.things.get(id).copied() else { continue };
             if kinds.contains(&t.kind) {
-                l.ledger.spoil(&mut l.things, id, t.qty).unwrap();
+                l.ledger.discard(&mut l.things, id, t.qty).unwrap();
             }
         }
     }
@@ -1407,7 +1408,7 @@ mod tests {
         for id in l.things.ids() {
             let Some(t) = l.things.get(id).copied() else { continue };
             if edible(t.kind) && matches!(l.things.root(id), At::Room(p, _) if p == home) {
-                l.ledger.spoil(&mut l.things, id, t.qty).unwrap();
+                l.ledger.discard(&mut l.things, id, t.qty).unwrap();
             }
         }
         let mut prev: Vec<u8> = w.people.iter().map(|p| l.hunger(p.id)).collect();
@@ -1592,7 +1593,7 @@ mod tests {
         let owner = l.things.get(loaf).unwrap().owner;
         l.things.set_owner(loaf, Owner::Person(host)).unwrap();
         let _ = owner;
-        l.ledger.sell(&mut l.things, loaf, 1, host, buyer, 50, 3).unwrap();
+        l.ledger.sell(&w, &mut l.things, loaf, 1, host, buyer, 50, 3).unwrap();
         assert_eq!(l.takings(host, &w), 50);
         l.reconcile().unwrap();
     }
@@ -1608,7 +1609,7 @@ mod tests {
         l.ledger.mint(Account::Person(buyer), 50, 0);
         let loaf = l.surfaces(tavern).into_iter().flat_map(|s| l.things.contents(s)).find(|&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Loaf)).unwrap();
         l.things.set_owner(loaf, Owner::Person(host)).unwrap();
-        l.ledger.sell(&mut l.things, loaf, 1, host, buyer, 50, 3).unwrap();
+        l.ledger.sell(&w, &mut l.things, loaf, 1, host, buyer, 50, 3).unwrap();
         let mut bytes = Vec::new();
         l.encode(&mut bytes);
         let back = Living::decode(&bytes).expect("decodes");

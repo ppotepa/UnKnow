@@ -7,10 +7,31 @@
 use kernel::id::PersonId;
 #[cfg(test)]
 use kernel::id::PlaceId;
-use world::things::{At, Kind, Owner, Refuse, ThingId, Things};
-use world::Pos;
+use world::things::{check, At, Kind, Lot, Operation, Owner, Reason, Refuse, Stock, ThingId, Things};
+use world::{Pos, World};
 
 pub use world::things::Stand;
+
+/// The stand of a holder: for an operation that reads no position (a lot in hands).
+pub fn hands(who: PersonId) -> Stand {
+    Stand { who, place: None, tile: Pos::new(0, 0) }
+}
+
+/// The stand of a lot's owner or user, placed where the lot lies. The ledger knows no positions,
+/// so reach is judged by the caller's talk or deed; `check` still judges holding, ownership,
+/// state and quantity.
+pub fn at_lot(things: &Things, who: PersonId, id: ThingId) -> Stand {
+    match things.root(id) {
+        At::Room(pl, p) => Stand { who, place: Some(pl), tile: p },
+        At::Tile(p) => Stand { who, place: None, tile: p },
+        _ => hands(who),
+    }
+}
+
+/// Whether `op` may run for residents, by the one validator. Reads and changes nothing.
+pub fn vet(world: &World, things: &Things, who: Stand, others: &[Stand], op: Operation) -> Result<(), Reason> {
+    check(world, &Stock { things, holds: &[] }, who, others, &op)
+}
 
 /// How a visible thing shows itself.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -165,6 +186,22 @@ fn refused(r: Refuse) -> Why {
     }
 }
 
+/// The deed's word for a refusal of `vet`.
+fn why(r: Reason) -> Why {
+    match r {
+        Reason::Missing => Why::Missing,
+        Reason::NotHeld | Reason::NotYours => Why::NotYours,
+        Reason::OutOfReach => Why::OutOfReach,
+        Reason::NoTaker => Why::NotSeen,
+        Reason::Closed(_) => Why::Closed,
+        Reason::TooFew => Why::Refused(Refuse::TooFew),
+        Reason::Refused(e) => refused(e),
+        Reason::Ruined(_) | Reason::NotUsable | Reason::NotFood | Reason::NotEquippable | Reason::NotAStore => {
+            Why::Refused(Refuse::Different)
+        }
+    }
+}
+
 fn near_dest(s: &Stand, at: At) -> bool {
     match at {
         At::Room(pl, p) => s.place == Some(pl) && near(p, s.tile, REACH),
@@ -174,7 +211,7 @@ fn near_dest(s: &Stand, at: At) -> bool {
 }
 
 /// Does one deed, or says why not.
-pub fn act(things: &mut Things, s: &Stand, others: &[Stand], d: &Deed) -> Result<Done, Why> {
+pub fn act(world: &World, things: &mut Things, s: &Stand, others: &[Stand], d: &Deed) -> Result<Done, Why> {
     match *d {
         Deed::Examine(id) => {
             let t = *things.get(id).ok_or(Why::Missing)?;
@@ -205,6 +242,7 @@ pub fn act(things: &mut Things, s: &Stand, others: &[Stand], d: &Deed) -> Result
             if qty == 0 || qty > have {
                 return Err(Why::Refused(Refuse::TooFew));
             }
+            vet(world, things, *s, others, Operation::Take(Lot::Thing(id, qty))).map_err(why)?;
             let to = At::Held(s.who);
             if qty == have {
                 things.move_to(id, to).map_err(refused)?;
@@ -231,6 +269,7 @@ pub fn act(things: &mut Things, s: &Stand, others: &[Stand], d: &Deed) -> Result
                 }
             }
             let qty = things.get(id).ok_or(Why::Missing)?.qty;
+            vet(world, things, *s, others, Operation::Place(Lot::Thing(id, qty), to)).map_err(why)?;
             things.move_to(id, to).map_err(refused)?;
             Ok(Done::Moved { id, qty, to })
         }
@@ -256,6 +295,7 @@ pub fn act(things: &mut Things, s: &Stand, others: &[Stand], d: &Deed) -> Result
                 return Err(Why::OutOfReach);
             }
             let dest = At::Held(to);
+            vet(world, things, *s, others, Operation::Give(Lot::Thing(id, qty), to)).map_err(why)?;
             things.move_to(id, dest).map_err(refused)?;
             Ok(Done::Moved { id, qty, to: dest })
         }
@@ -270,6 +310,10 @@ mod tests {
     const COOK: PersonId = PersonId(1);
     const NEW: PersonId = PersonId(2);
 
+    fn town() -> World {
+        genesis::generate(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() })
+    }
+
     fn stand(who: PersonId, place: Option<PlaceId>, x: i32, y: i32) -> Stand {
         Stand { who, place, tile: Pos::new(x, y) }
     }
@@ -280,6 +324,7 @@ mod tests {
         bowl: ThingId,
         loaf: ThingId,
         book: ThingId,
+        world: World,
     }
 
     fn inn() -> Inn {
@@ -288,7 +333,7 @@ mod tests {
         let bowl = t.spawn(Kind::Bowl, At::On(table), 1, Owner::Nobody).unwrap();
         let loaf = t.spawn(Kind::Loaf, At::On(table), 3, Owner::Place(INN)).unwrap();
         let book = t.spawn(Kind::Notebook, At::On(table), 1, Owner::Person(COOK)).unwrap();
-        Inn { t, table, bowl, loaf, book }
+        Inn { t, world: town(), table, bowl, loaf, book }
     }
 
     fn examined(r: Result<Done, Why>) -> Examined {
@@ -306,19 +351,20 @@ mod tests {
         for id in [w.table, w.bowl, w.loaf, w.book] {
             assert!(ids.contains(&id));
         }
-        let e = examined(act(&mut w.t, &new, &[], &Deed::Examine(w.table)));
+        let e = examined(act(&w.world, &mut w.t, &new, &[], &Deed::Examine(w.table)));
         let got: Vec<ThingId> = e.contents.iter().map(|c| c.0).collect();
         assert_eq!(got, vec![w.bowl, w.loaf, w.book]);
         assert_eq!(e.owner_seen, None);
-        let b = examined(act(&mut w.t, &new, &[], &Deed::Examine(w.book)));
+        let b = examined(act(&w.world, &mut w.t, &new, &[], &Deed::Examine(w.book)));
         assert_eq!(b.owner_seen, None);
         let cook = stand(COOK, Some(INN), 3, 3);
-        let b = examined(act(&mut w.t, &cook, &[], &Deed::Examine(w.book)));
+        let b = examined(act(&w.world, &mut w.t, &cook, &[], &Deed::Examine(w.book)));
         assert_eq!(b.owner_seen, Some(Owner::Person(COOK)));
     }
 
     #[test]
     fn closed_barrel_hides_its_contents() {
+        let world = town();
         let mut t = Things::new();
         let barrel = t.spawn(Kind::Barrel, At::Room(INN, Pos::new(4, 3)), 1, Owner::Nobody).unwrap();
         let grain = t.spawn(Kind::Grain, At::In(barrel), 5, Owner::Nobody).unwrap();
@@ -326,14 +372,14 @@ mod tests {
         let s = stand(NEW, Some(INN), 3, 3);
         let v = visible(&t, &s, &[]);
         assert_eq!(v, vec![(barrel, Seen::Closed)]);
-        assert!(examined(act(&mut t, &s, &[], &Deed::Examine(barrel))).contents.is_empty());
-        assert_eq!(act(&mut t, &s, &[], &Deed::Take(grain, 1)), Err(Why::NotSeen));
-        assert_eq!(act(&mut t, &s, &[], &Deed::Open(barrel)), Ok(Done::Opened(barrel)));
-        assert_eq!(examined(act(&mut t, &s, &[], &Deed::Examine(barrel))).contents, vec![(grain, Kind::Grain, 5)]);
+        assert!(examined(act(&world, &mut t, &s, &[], &Deed::Examine(barrel))).contents.is_empty());
+        assert_eq!(act(&world, &mut t, &s, &[], &Deed::Take(grain, 1)), Err(Why::NotSeen));
+        assert_eq!(act(&world, &mut t, &s, &[], &Deed::Open(barrel)), Ok(Done::Opened(barrel)));
+        assert_eq!(examined(act(&world, &mut t, &s, &[], &Deed::Examine(barrel))).contents, vec![(grain, Kind::Grain, 5)]);
         assert!(visible(&t, &s, &[]).contains(&(grain, Seen::Plain)));
-        assert_eq!(act(&mut t, &s, &[], &Deed::Close(barrel)), Ok(Done::Closed(barrel)));
+        assert_eq!(act(&world, &mut t, &s, &[], &Deed::Close(barrel)), Ok(Done::Closed(barrel)));
         let lamp = t.spawn(Kind::Lamp, At::Room(INN, Pos::new(3, 3)), 1, Owner::Nobody).unwrap();
-        assert_eq!(act(&mut t, &s, &[], &Deed::Put(lamp, At::In(barrel))), Err(Why::Closed));
+        assert_eq!(act(&world, &mut t, &s, &[], &Deed::Put(lamp, At::In(barrel))), Err(Why::Closed));
     }
 
     #[test]
@@ -341,7 +387,7 @@ mod tests {
         let mut w = inn();
         let far = stand(NEW, Some(INN), 1, 3);
         assert!(visible(&w.t, &far, &[]).contains(&(w.loaf, Seen::Far)));
-        assert_eq!(act(&mut w.t, &far, &[], &Deed::Take(w.loaf, 1)), Err(Why::OutOfReach));
+        assert_eq!(act(&w.world, &mut w.t, &far, &[], &Deed::Take(w.loaf, 1)), Err(Why::OutOfReach));
         let mut t = Things::new();
         let axe = t.spawn(Kind::Axe, At::Tile(Pos::new(10, 0)), 1, Owner::Nobody).unwrap();
         assert!(visible(&t, &stand(NEW, None, 6, 0), &[]).contains(&(axe, Seen::Far)));
@@ -353,8 +399,8 @@ mod tests {
     fn taking_splits_and_respects_owners() {
         let mut w = inn();
         let new = stand(NEW, Some(INN), 3, 3);
-        assert_eq!(act(&mut w.t, &new, &[], &Deed::Take(w.book, 1)), Err(Why::NotYours));
-        let Ok(Done::Moved { id, qty, to }) = act(&mut w.t, &new, &[], &Deed::Take(w.loaf, 1)) else {
+        assert_eq!(act(&w.world, &mut w.t, &new, &[], &Deed::Take(w.book, 1)), Err(Why::NotYours));
+        let Ok(Done::Moved { id, qty, to }) = act(&w.world, &mut w.t, &new, &[], &Deed::Take(w.loaf, 1)) else {
             panic!("take failed")
         };
         assert_eq!((qty, to), (1, At::Held(NEW)));
@@ -362,7 +408,7 @@ mod tests {
         assert_eq!(w.t.get(w.loaf).unwrap().qty, 2);
         assert_eq!(w.t.total(Kind::Loaf), 3);
         assert_eq!(w.t.get(id).unwrap().owner, Owner::Place(INN));
-        assert_eq!(act(&mut w.t, &new, &[], &Deed::Take(w.loaf, 9)), Err(Why::Refused(Refuse::TooFew)));
+        assert_eq!(act(&w.world, &mut w.t, &new, &[], &Deed::Take(w.loaf, 9)), Err(Why::Refused(Refuse::TooFew)));
         w.t.check().unwrap();
     }
 
@@ -370,12 +416,12 @@ mod tests {
     fn giving_needs_the_receiver_close() {
         let mut w = inn();
         let new = stand(NEW, Some(INN), 3, 3);
-        let Ok(Done::Moved { id, .. }) = act(&mut w.t, &new, &[], &Deed::Take(w.bowl, 1)) else { panic!() };
+        let Ok(Done::Moved { id, .. }) = act(&w.world, &mut w.t, &new, &[], &Deed::Take(w.bowl, 1)) else { panic!() };
         let near_cook = stand(COOK, Some(INN), 2, 3);
         let far_cook = stand(COOK, Some(INN), 6, 3);
-        assert_eq!(act(&mut w.t, &new, &[far_cook], &Deed::Give(id, COOK)), Err(Why::OutOfReach));
-        assert_eq!(act(&mut w.t, &new, &[], &Deed::Give(id, COOK)), Err(Why::NotSeen));
-        let r = act(&mut w.t, &new, &[near_cook], &Deed::Give(id, COOK));
+        assert_eq!(act(&w.world, &mut w.t, &new, &[far_cook], &Deed::Give(id, COOK)), Err(Why::OutOfReach));
+        assert_eq!(act(&w.world, &mut w.t, &new, &[], &Deed::Give(id, COOK)), Err(Why::NotSeen));
+        let r = act(&w.world, &mut w.t, &new, &[near_cook], &Deed::Give(id, COOK));
         assert_eq!(r, Ok(Done::Moved { id, qty: 1, to: At::Held(COOK) }));
         assert_eq!(w.t.get(id).unwrap().owner, Owner::Nobody);
         // Carried things of others are seen only when close.
@@ -389,7 +435,23 @@ mod tests {
         let mut w = inn();
         let elsewhere = stand(NEW, Some(PlaceId(2)), 4, 3);
         assert!(visible(&w.t, &elsewhere, &[]).is_empty());
-        assert_eq!(act(&mut w.t, &elsewhere, &[], &Deed::Examine(w.table)), Err(Why::NotSeen));
-        assert_eq!(act(&mut w.t, &elsewhere, &[], &Deed::Examine(ThingId(99))), Err(Why::Missing));
+        assert_eq!(act(&w.world, &mut w.t, &elsewhere, &[], &Deed::Examine(w.table)), Err(Why::NotSeen));
+        assert_eq!(act(&w.world, &mut w.t, &elsewhere, &[], &Deed::Examine(ThingId(99))), Err(Why::Missing));
+    }
+
+    #[test]
+    fn handle_give_checks_the_receiver_in_reach() {
+        let mut w = inn();
+        let new = stand(NEW, Some(INN), 3, 3);
+        let Ok(Done::Moved { id, .. }) = act(&w.world, &mut w.t, &new, &[], &Deed::Take(w.bowl, 1)) else { panic!() };
+        let near_cook = stand(COOK, Some(INN), 2, 3);
+        let far_cook = stand(COOK, Some(INN), 6, 3);
+        // The validator and the deed agree: a receiver out of reach is refused, one within reach is not.
+        assert_eq!(vet(&w.world, &w.t, new, &[far_cook], Operation::Give(Lot::Thing(id, 1), COOK)), Err(Reason::NoTaker));
+        assert_eq!(vet(&w.world, &w.t, new, &[near_cook], Operation::Give(Lot::Thing(id, 1), COOK)), Ok(()));
+        assert_eq!(act(&w.world, &mut w.t, &new, &[far_cook], &Deed::Give(id, COOK)), Err(Why::OutOfReach));
+        assert_eq!(w.t.get(id).unwrap().at, At::Held(NEW));
+        assert_eq!(act(&w.world, &mut w.t, &new, &[near_cook], &Deed::Give(id, COOK)), Ok(Done::Moved { id, qty: 1, to: At::Held(COOK) }));
+        w.t.check().unwrap();
     }
 }
