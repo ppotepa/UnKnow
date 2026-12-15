@@ -193,3 +193,91 @@ Found by a worker through the probe and pictures on seeds 1, 2, 3, 7 and 42 (def
 **How the systems depend on each other.** `kernel` (time, draws, hashing) under `world` (map, places, people, things) under `genesis` (makes a world) and `sim` (moves time and bodies); `know`, `mind`, `overmind` and `lingua` beside `sim`; `town` joins them into a living town; `app-headless` runs it without a window; `present`, `art` and `pane` draw; `app-game` joins the town, the drawing, `audio` and `platform`. A fault in the world's definitions (W1, W2) reaches the player, the pointer and the probe at once, since all three use `world` and `app-game::room`.
 
 **Baseline of speed (without a window, release build, seed 1, living world and organic speech, 10 days).** 30 people: 3.7 seconds, a game minute 0.10 ms at the median and 3.0 ms at the 99th percentile, a morning 2.3 ms. 200 people on a map of 128: 50 seconds, a game minute 2.4 ms median and 15 ms at the 99th percentile, a morning 28 ms. Frame time in the window was not measured.
+
+### The design of 3G2: item operations in one place
+
+Written by packet 3G2 on 2026-12-15 from commit `ac629b2`. Design only: no code changed. Probe runs are on seed 1 with `--living on`, the commands as written. Lines are `file:line` at that commit.
+
+**What exists.** Two models carry items. A person's counted holdings (`world::items::Holdings`, the player's `soc.goods`) change only through overmind's operations, applied in `overmind/src/apply.rs`. The town's physical things (`world::things::Things`) change through `move_to`, `split`, `merge`, `consume`, `wear`, `set_owner` and `set_open`. The player has no physical-thing operation: the book shows counts. Twenty operations exist, in the table below. Drop and place do not exist for the player. Give to a door does not either (a door offers only Enter and Intrude, `game.rs:445-449`), and a give in typed talk is no operation at all (fault I5).
+
+**(1) The operations that exist today.** Checks: R range (reach, or being in the place), Rc receiver, S state (closed, ruined, asleep), O ownership or holding, P purse, Q quantity or kind.
+
+| # | Operation | Decided at | Checks | Misses | Fault |
+|---|---|---|---|---|---|
+| 1 | Use from the book (Enter, click) | `side/book.rs:109-119` to `shop.rs:101-117` to `apply.rs:352`, `use_item` 365-385 | Q; goods refused (`shop.rs:102`, `apply.rs:382`) | any word, on success or refusal; the log only | I2 |
+| 2 | Equip weapon or armour (toggles) | `apply.rs:372-373` | Q | a word; a second item of a slot replaces the first silently | none |
+| 3 | Consume food or potion | `apply.rs:374-381` | Q | a word; no state check on the drinker | none |
+| 4 | Give meat to a person | `game.rs:694-696`, `wild.rs:232-250`, `apply.rs:302-312` | R only `room.rs:68-70` (same room or both outdoors, no distance); O; Q; Rc `real(to)` | distance (only the pointer's walk-up limits it); S (asleep, talking); a word, the refusal returns `false` (`wild.rs:237-239`) | none; R gap |
+| 5 | Store meat at a store | `game.rs:697-704`, `wild.rs:267-300`, `apply.rs:345-351`, `wild.rs:277` | R (`wild.rs:260-263`: a store, player at its door or inside); Q | the operation runs before the `n == 0` test (`wild.rs:271-273`); no keeper check; two records: `book.common` (`apply.rs:349`, written and hashed, read by nothing) and the sim's stores | none; 3G3 |
+| 6 | Buy from a keeper | `converse.rs:315-324`, `rules.rs:401-425`, `apply.rs:178-205` (Give and Pay as one) | R (`converse.rs:317`); P (`apply.rs:204`); O (stock); S (trust, in the rules) | the window's rows do not reach the probe; "too dear" only at `shop.rs:39` | I3 open; I1 closed |
+| 7 | Sell to a keeper | as 6; the keeper's coins at `shop.rs:27` | as 6 | as 6 | none |
+| 8 | Take spoils from a beast | `game.rs:708`, `wild.rs:100-120`, `struck` 123-148, `apply.rs:337-344` | beast alive (`wild.rs:101`); Q | no reach test in `strike` itself (the pointer chose the target); the spoil is a count | L9, a fight, not an item fault |
+| 9 | Give a thing in reach (gift, lend) | `speech.rs:1720`, `handle.rs:251-265` (`Deed::Give`) | R (`grasp`, reach 1); O (`handle.rs:254`); Rc (`handle.rs:258-261`); storage `Refuse` | receiver state; no hands capacity | none |
+| 10 | Take, put, open, close (handle deeds) | `handle.rs:203-250` | R, O, S (closed), Q, storage | no caller in the game: only the module's tests call them, so drop and place exist only here | G-19 gap |
+| 11 | Sell a thing | `ledger.rs:406-439`, called from `speech.rs:1695` | O by "held by seller or owned by seller" (`ledger.rs:408`); Q; P (`ledger.rs:415`); rollback | R (the caller); S (a closed chest, a ruined item); the "or" sells an owned item lying in another room | G-19 range, state |
+| 12 | Sell from a place's stock | `reply.rs:384-403` (`sell_from_place`) | owner is the place; the seller works there and stands in its room; the root is that room; Q; P; rollback | the buyer's reach; closed containers | none; the best check today |
+| 13 | Eat a thing | `ledger.rs:376-387` | O (`ledger.rs:378`); food (381); Q | S: a ruined food (condition 0) is eaten; no word | none |
+| 14 | Spoil | `ledger.rs:390-395`, called by `project.rs:1042` for the tool strip | Q only | no food check, so spoil also discards tools; the name says food | none; naming |
+| 15 | Make (craft) | `ledger.rs:281-349`, `usable` 204 | inputs present; tool held, in reach or on the same tile or room; oven; tool condition; rollback (`snap`) | the output goes to the first input's place without its own reach test | none |
+| 16 | Fell a tree | `ledger.rs:352-373` | axe held by `by`, kind, condition; rollback | reach to the tree (the caller's) | none |
+| 17 | Take one, merge, carry, serve | `living.rs:481-490`, `590-603`, `605`, `920-935` | `things` conservation only | reach and owner, left to the caller | none |
+| 18 | Lend, return, crew kit | `project.rs:708-711`, `958`, `970` | return checks `at == Held(borrower)` (970); lend and kit check only the plan | owner and reach | none |
+| 19 | Wear, set owner, set open | `things.rs:467-493`; callers `ledger.rs:338,363`, `living.rs:659`, `project.rs:463`, `reply.rs:398` | none in the call: `wear` ignores a missing id; `set_open` refuses only a non-openable | all of R, O, S | none |
+| 20 | Import (arrival of goods) | `ledger.rs:398-402` | storage checks (container, surface, capacity) | the arrival place (none needed) | none |
+
+Across the rows: no refusal reaches the player (rows 1, 4, 5, 13 return nothing or `false`); each site re-derives reach and ownership; range is the caller's job everywhere except rows 9, 10 and 12; the store has two records (row 5).
+
+**Probe check of the faults, 2026-12-15, seed 1.**
+- I1, closed by 3S10: `goto inn`, `goto 2,3`, `walk n tiles=1`, `act`, `key Z`, `key E`, `key E`, `inv`, `close`, `wait minutes=600`, `inv`. The purse fell from 40 to 30 with the purchase, the draught was gained, and after 600 minutes the purse still read 30 with the things unchanged. `close` is needed: without it the talk stays open and `wait` advances 0 minutes. The catalogue row should read closed.
+- I2, open: `inv`, `key Down`, `key Z`, `inv`. The loaf of bread went, the purse stayed 40, and the probe printed no line and no toast.
+- I3, open: after `key Z` (greeting) and one `key E` the card and the lines do not change; the purchase shows only on the second `E`. The probe prints no window rows.
+
+**(2) The one place.** A pure validator in `world/src/things.rs`. It reads the state, changes nothing, draws nothing, and uses no float or map iteration. `handle::Stand` moves here and `handle` re-exports it.
+
+```rust
+pub struct Stand { pub who: PersonId, pub place: Option<PlaceId>, pub tile: Pos }
+pub enum Lot { Thing(ThingId, u16), Count(Item, u16) }
+pub enum Operation {
+    Drop(Lot),
+    Place(Lot, At),
+    Give(Lot, PersonId),
+    Store(Lot, PlaceId),
+    Equip(Lot),
+    Use(Lot),
+    Consume(Lot),
+    Take(Lot),
+}
+pub struct Stock<'a> { pub things: &'a Things, pub holds: &'a [Holdings] }
+pub enum Reason {
+    Missing, NotHeld, NotYours, OutOfReach, NoTaker, NotAStore,
+    Closed(ThingId), Ruined(ThingId), TooFew, NotUsable, NotFood, NotEquippable,
+    Refused(Refuse),
+}
+pub fn check(world: &World, stock: &Stock, who: Stand, others: &[Stand], op: &Operation) -> Result<(), Reason>;
+```
+
+`Refuse` stays the storage error. `Reason` is what the game words; it carries the id it needs. The rules: a lot must be held by the actor (`NotHeld`, `NotYours`) or be in reach (`OutOfReach`); a give needs its receiver in `others` within reach (`NoTaker`); a store needs a store at the actor's door or inside it (`NotAStore`, `OutOfReach`); goods are `NotUsable`; a use needs food or a potion (`NotFood`); a ruined thing is `Ruined`; equipping needs a weapon, armour or tool (`NotEquippable`); a closed container is `Closed`; a count short is `TooFew`.
+
+Callers go through it:
+- App-game: `Game::stock(&self) -> Stock<'_>` (`soc.goods`, and the living things when the living world is on), and `Game::stand(&self) -> Stand`. Each of `use_item`, `give_meat`, `store_meat`, the book's confirm and the offer menu calls `check` first. A refusal becomes a toast worded in `shop.rs`, and the operation is not run. The offer menu lists only what `check` allows.
+- Residents: `handle::act`, and the ledger's `sell`, `eat`, `spoil`, `make` and `fell`, and `sell_from_place`, call `check` for their lot before they move anything.
+- Overmind keeps its own guards in `apply.rs`, so replays of old records still run; step C proves the two agree.
+
+**(3) Steps.** Each step owns its files and no other step's.
+
+| Step | Files (owner only) | Tests | Probe that shows the fault closed | Runs with |
+|---|---|---|---|---|
+| A. The validator | `world/src/things.rs` (the types, `check`, `Stand` moved) | `check_refuses_a_give_to_nobody_in_reach`, `check_refuses_goods_to_use`, `check_refuses_ruined_food_to_eat`, `check_refuses_a_store_away_from_its_door`, `check_refuses_a_take_from_a_closed_chest`, `check_refuses_what_another_person_holds`, `check_is_pure_over_seeded_random_states` | none: nothing changes yet | first; the rest need its signatures |
+| B. The player's operations and I2's word | `app-game/src/shop.rs`, `wild.rs`, `game.rs`, and `side/book.rs` (`confirm` only) | `use_refuses_goods_with_a_word`, `book_enter_says_what_was_used`, `give_meat_refuses_out_of_reach_with_a_word`, `store_meat_with_no_meat_is_refused_before_the_operation`, `offers_list_only_what_check_allows` | `inv`, `key Down`, `key Z`, `inv` on seed 1: the loaf goes and a line says so (I2) | C, D, E after A |
+| C. The agreement test | `overmind/tests/item_check.rs` (new) | `check_agrees_with_apply_on_pinned_scenarios` (Give, Store, Use, Take, Pay: `check` is Ok exactly when `apply` is Done) | none | B, D, E |
+| D. Residents | `town/src/handle.rs`, `town/src/ledger.rs`, one line in `town/src/project.rs` | `eat_refuses_ruined_food`, `sell_refuses_an_item_in_a_closed_chest`, `spoil_refuses_a_tool_and_discard_keeps_the_entry`, `handle_give_checks_the_receiver_in_reach` | none; the digests must not move | B, C, E |
+| E. The trade window in the probe (I3) | `app-game/src/probe.rs` only | `probe_lists_the_trade_rows` | `goto inn`, `goto 2,3`, `walk n tiles=1`, `act`, `key Z`, `state`: the buy and sell rows with prices appear | B, C, D |
+| F. Coordinator | none | `gate.ps1 -Full` | the catalogue rows I1, I2, I3 set in section 9 | last |
+
+Step D splits `spoil` in two: a food check, and `discard` for the tool strip in `project.rs:1042`. `discard` writes the same `Entry::Spoiled`, so the ledger and its digests do not change. Step B shares the book's `confirm` with lane G's book work (3G4 and 3G5 own the rest of `side/book.rs`): B changes that one function and 3G5 starts after it. Step E touches only `probe.rs`, so it shares no file with B. I2 is listed under 3G5 in section 9, but its word is the same path as row 1, so 3G2 closes the word and 3G5 keeps the book's mouse work.
+
+**(4) What moves.**
+- Golden values: none expected from A, C, D or E's logic, since no operation changes state. The golden transcript `golden/headless-probe.txt` and the digests in `docs/ui-baseline/digests*.csv` move only where a new line or toast enters them (B and E). The coordinator re-records them once with `UPDATE_GOLDEN=1`; a worker leaves them and says so in its report.
+- State hashes: `pwsh -NoProfile -File scripts/gate.ps1 -Measure -Days 10` (seeds 1 to 5), run before step A and after each merge. This packet did not record the baseline. Expected: identical. If a hash moves, one operation that was allowed is now refused, and the report names it; that is a finding, not an error to hide.
+- Pictures: none. Layout does not change; the new words and the trade rows are text, checked by the probe.
+- Why: 3G2 changes no state. It refuses only what the operations already refuse or what the pointer already forbids, and it adds the reasons that are missing. Unifying the store's two records (row 5) is left to 3G3, since it changes the store's count.
