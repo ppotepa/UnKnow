@@ -668,7 +668,7 @@ mod requirement_18 {
         let rich = Ctx { axe: true, mature: true, minute: 22 * 60, open: false, shut_by: None, welcome: true, holds: true, lies: true };
         for o in OBJECTS {
             let acts = cap::actions(o);
-            assert!(acts.len() >= 1 && acts[0] == Action::Look, "{}", o.name());
+            assert!(!acts.is_empty() && acts[0] == Action::Look, "{}", o.name());
             let doable = acts.iter().filter(|&&a| cap::rule(o, a, &rich).is_ok() || cap::rule(o, a, &Ctx { open: true, ..rich }).is_ok()).count();
             assert_eq!(doable, acts.len(), "{}: an action offered that no state allows", o.name());
         }
