@@ -2,14 +2,14 @@
 //! few old deeds that some people know of. Enough that two people asked about
 //! a third give two different answers.
 
-use lingua::mcl::frame_conv::to_frame;
+use lingua::mcl::edit::{self, Val};
 use lingua::mcl::Message;
 use kernel::{chance, draw_below, stream, GameTime, PersonId, PlaceId, Unit};
 use crate::said::claim_from;
 use know::{Held, Minds};
 use world::items::Item;
 use world::social::{deed_message, owes_message};
-use world::{Deed, Evidence, Pos, Ref, Temperament, Thing, Verb};
+use world::{Deed, Evidence, Pos, Temperament};
 
 /// Where a person lives and works: what makes people kin or workmates.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -22,18 +22,18 @@ pub struct Roots {
 const PAST: u64 = 0x5041_5354;
 
 /// The kinds of old deed, harmful and kind alike.
-const KINDS: [Verb; 6] = [Verb::Attack, Verb::Steal, Verb::Rescue, Verb::Give, Verb::BreakPromise, Verb::Insult];
+const KINDS: [&str; 6] = ["Attack", "Steal", "Aid", "Give", "BreakPromise", "Insult"];
 
 /// What a gift between neighbours is.
 const GIFTS: [Item; 4] = [Item::Bread, Item::Meat, Item::Draught, Item::Hide];
 
 /// The thing a deed of this verb takes, drawn from the seed with `a`, `b` and
 /// `what`: coins for a theft, an item for a gift, nothing for the rest.
-fn thing_for(verb: Verb, seed: u64, a: u64, b: u64, what: u64) -> Thing {
-    match verb {
-        Verb::Steal => Thing::Coins(2 + roll(seed, a, b, what, 9) as u16),
-        Verb::Give => Thing::Item(GIFTS[roll(seed, a, b, what, GIFTS.len() as u32) as usize] as u8),
-        _ => Thing::None,
+fn thing_for(concept: &str, seed: u64, a: u64, b: u64, what: u64) -> Val {
+    match concept {
+        "Steal" => edit::coins(2 + roll(seed, a, b, what, 9) as u16),
+        "Give" => edit::item(GIFTS[roll(seed, a, b, what, GIFTS.len() as u32) as usize] as u8),
+        _ => Val::Absent,
     }
 }
 
@@ -62,9 +62,7 @@ pub fn past(roots: &[Roots], minds: &mut Minds, seed: u64, now: GameTime) -> Vec
         // Between one and forty-five days before today, as far as the calendar reaches back.
         let day = (now.day() as u32).saturating_sub(1 + roll(seed, k, 13, 0, 45) as u32);
         let thing = thing_for(what, seed, k, 14, 0);
-        // The deed's truth is still a frame (4L1h holds a message there); it is read from the message, which a test of `world` pins equal to the old builder for these deeds.
-        let frame = to_frame(&deed_message(what, PersonId(who as u32), Ref::Person(PersonId(to as u32)), thing, place, day)).expect("a deed of the past reads back as a frame");
-        let deed = Deed { frame, at: Pos::default() };
+        let deed = Deed::new(deed_message(what, PersonId(who as u32), &edit::person(to as u32), &thing, place, day), Pos::default());
         spread(&deed, roots, minds, seed, k, now);
         deeds.push(deed);
     }
@@ -97,7 +95,7 @@ fn feelings(roots: &[Roots], minds: &mut Minds, seed: u64) {
 /// who knows tells one of their own; the one done to now feels it.
 fn spread(deed: &Deed, roots: &[Roots], minds: &mut Minds, seed: u64, k: u64, now: GameTime) {
     let n = roots.len() as u32;
-    let claim = crate::doors::claim_of(&deed.claim());
+    let claim = claim_from(deed.claim());
     let then = GameTime(deed.day() as u64 * GameTime::DAY + 12 * GameTime::HOUR).min(now);
     let own = Held { claim: claim.clone(), confidence: Unit::ONE, evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: then, worn: 0 };
     let who = claim.doer().unwrap_or(PersonId(0));
@@ -178,18 +176,18 @@ pub(crate) fn web(roots: &[Roots], trades: &[&str], temps: &[Temperament], minds
             // A favour, likelier from a warm person; harm, likelier from a cold or edgy one, and only between neighbours and workmates.
             let (helper, helped) = pair(flip);
             if roll(seed, a as u64, b as u64, 30, 100) < pc(temps[helper].warmth) / 4 {
-                let what = if roll(seed, a as u64, b as u64, 31, 4) == 0 { Verb::Rescue } else { Verb::Give };
+                let what = if roll(seed, a as u64, b as u64, 31, 4) == 0 { "Aid" } else { "Give" };
                 let thing = thing_for(what, seed, a as u64, b as u64, 34);
-                let claim = deed_message(what, PersonId(helper as u32), Ref::Person(PersonId(helped as u32)), thing, roots[helper].work, day);
+                let claim = deed_message(what, PersonId(helper as u32), &edit::person(helped as u32), &thing, roots[helper].work, day);
                 learn_deed(minds, &claim, helper, helped, now);
                 minds.adjust(PersonId(helped as u32), PersonId(helper as u32), 0, 12, 15);
             }
             let (doer, hurt) = pair(!flip);
             let edge = (100 - pc(temps[doer].warmth) + pc(temps[doer].neuroticism)) / 20;
             if (mates || near) && roll(seed, a as u64, b as u64, 32, 100) < edge {
-                let what = [Verb::Attack, Verb::Steal, Verb::Insult][roll(seed, a as u64, b as u64, 33, 3) as usize];
+                let what = ["Attack", "Steal", "Insult"][roll(seed, a as u64, b as u64, 33, 3) as usize];
                 let thing = thing_for(what, seed, a as u64, b as u64, 35);
-                let claim = deed_message(what, PersonId(doer as u32), Ref::Person(PersonId(hurt as u32)), thing, roots[doer].work, day);
+                let claim = deed_message(what, PersonId(doer as u32), &edit::person(hurt as u32), &thing, roots[doer].work, day);
                 learn_deed(minds, &claim, doer, hurt, now);
                 minds.adjust(PersonId(hurt as u32), PersonId(doer as u32), 0, -20, -30);
                 minds.adjust(PersonId(doer as u32), PersonId(hurt as u32), 0, 0, -5);

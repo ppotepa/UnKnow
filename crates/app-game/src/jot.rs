@@ -10,7 +10,9 @@ use kernel::{EventId, PersonId, PlaceId};
 use know::{Heard, Told};
 use crate::reads;
 use know::claim::Claim;
-use overmind::{claim_of, item_word, spell_claim, Deal, Done, Exchange, Note, Op, Situation};
+#[cfg(test)]
+use overmind::claim_of;
+use overmind::{item_word, spell_claim, Deal, Done, Exchange, Note, Op, Situation};
 use platform::Key;
 use sim::{Happening, StoresWhy, Timed};
 use talk::{Act, Move};
@@ -236,6 +238,7 @@ impl Game {
                 overmind::Beast::Squirrel => "squirrel",
             })),
             Target::Exit => "target:exit".to_string(),
+            Target::Object(at) => format!("target:object({},{})", at.x, at.y),
         }
     }
 
@@ -500,12 +503,11 @@ impl Game {
             return out;
         }
         for (&p, took) in w.seen.iter().zip(&w.took) {
-            let took = claim_of(took);
             let new = w.newly.contains(&p);
-            let text = format!("{} {}{}", self.journal.name(p), self.said_claim(&took), if new { "" } else { " knew" });
+            let text = format!("{} {}{}", self.journal.name(p), self.said_claim(took), if new { "" } else { " knew" });
             let id = self.jot_at(Kind::Seen, self.place_of(p), &text, &[deed]);
             if new {
-                self.journal.set_source_claim(p, &took, id);
+                self.journal.set_source_claim(p, took, id);
             }
             out.push((p, id));
         }
@@ -652,7 +654,7 @@ mod tests {
             let held = fs[(i + 1) % fs.len()];
             assert_eq!(old.jot_refuted(a, f, b, Some(held), e1), new.jot_refuted_claim(a, &c, b, Some(&claim_of(&held)), e2));
             assert_eq!(old.jot_refuted(a, f, b, None, e1), new.jot_refuted_claim(a, &c, b, None, e2));
-            let w = know::Witnessed { seen: vec![a, b], newly: vec![b], took: vec![*f, fs[(i + 2) % fs.len()]] };
+            let w = know::Witnessed { seen: vec![a, b], newly: vec![b], took: vec![claim_of(f), claim_of(&fs[(i + 2) % fs.len()])] };
             assert_eq!(old.jot_seen(e1, &w), new.jot_seen(e2, &w));
             assert_eq!(old.journal.deeds, new.journal.deeds);
         }

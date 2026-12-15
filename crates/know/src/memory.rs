@@ -323,7 +323,7 @@ mod claim_tests {
                 match call % 7 {
                     0 | 1 => {
                         let ons = [Onlooker { who, steps: s(9, 4), senses: 2, busy: false }, Onlooker { who: other, steps: 0, senses: 3, busy: false }];
-                        m.witness_held(&Deed { frame: *fresh.view(), at: Pos { x: 0, y: 0 } }, &ons, false, seed, now);
+                        m.witness_held(&Deed::new(fresh.message().clone(), Pos { x: 0, y: 0 }), &ons, false, seed, now);
                     }
                     2 | 3 => { m.tell_held(who, other, &held.unwrap_or_else(|| fresh.clone()), now); }
                     4 => {

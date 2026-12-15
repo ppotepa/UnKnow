@@ -8,10 +8,11 @@ use crate::standing::vouch_gain;
 use crate::trade::{ask, bid, give_way, Deal, DISTRUST};
 use crate::Policy;
 use kernel::{PersonId, Unit};
+use lingua::mcl::edit::{self, Val};
 use know::claim::Claim;
 use talk::{Act, Outcome, Tone};
 use world::social::{deed_message, feels_message};
-use world::{Evidence, Feeling, Ref, Relation, Skill, Thing, Verb};
+use world::{Evidence, Feeling, Relation, Skill};
 
 /// The hand-written policy.
 #[derive(Clone, Copy, Default, Debug)]
@@ -210,7 +211,7 @@ fn hear(s: &Situation, ops: &mut Vec<Op>) {
         ops.push(say(Act::Deny, Tone::Firm, Some(seen)));
         ops.push(rel(s, Bond::Trust, -15));
         ops.push(rel(s, Bond::Liking, -5));
-        ops.push(Op::remember(s.me, &claim_from(&deed_message(Verb::Lie, s.mv.actor, Ref::Person(s.me), Thing::None, place, day))));
+        ops.push(Op::remember(s.me, &claim_from(&deed_message("Lie", s.mv.actor, &edit::person(s.me.0), &Val::Absent, place, day))));
         ops.push(Op::tell(s.me, s.mv.actor, seen));
         return;
     }
@@ -323,7 +324,7 @@ fn regard(s: &Situation, ops: &mut Vec<Op>) {
 
 /// An insult is remembered as a deed, said about, and answered in kind by the irritable.
 fn insulted(s: &Situation, ops: &mut Vec<Op>) {
-    let insult = claim_from(&deed_message(Verb::Insult, s.mv.actor, Ref::Person(s.me), Thing::None, s.place, s.today));
+    let insult = claim_from(&deed_message("Insult", s.mv.actor, &edit::person(s.me.0), &Val::Absent, s.place, s.today));
     ops.push(rel(s, Bond::Liking, -(8 + (100 - pct(s.temperament.warmth)) / 15)));
     ops.push(tense(s, Strand::Irritability, 8));
     ops.push(Op::remember(s.me, &insult));

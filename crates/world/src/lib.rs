@@ -71,12 +71,16 @@ pub enum Tile {
     Well,
     Stall,
     Bridge,
+    /// A gate in a fence line, shut: it blocks as the fence does. The generator lays none.
+    Gate,
+    /// The same gate, open: it can be walked through.
+    GateOpen,
 }
 
 impl Tile {
     pub fn walkable(self) -> bool {
         use Tile::*;
-        matches!(self, Grass | Tuft | Dirt | Path | Field | Door | Bridge)
+        matches!(self, Grass | Tuft | Dirt | Path | Field | Door | Bridge | GateOpen)
     }
 }
 
@@ -400,6 +404,7 @@ mod tests {
     }
 }
 
+pub mod capabilities;
 pub mod items;
 pub mod joint;
 pub mod rooms;

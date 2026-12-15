@@ -168,10 +168,10 @@ impl Life {
         let at = Pos::new(b.x.div_euclid(256), b.y.div_euclid(256));
         let onlookers = self.near(h.who, at, cx);
         let dark = !(6..21).contains(&now.hour());
-        let w = cx.soc.minds.witness_held(&Deed { frame: *claim.view(), at }, &onlookers, dark, self.seed, now);
+        let w = cx.soc.minds.witness_held(&Deed::new(claim.message().clone(), at), &onlookers, dark, self.seed, now);
         for (i, &p) in w.seen.iter().enumerate() {
             let place = self.place_of(p, cx.sim);
-            self.note(place, What::Seen { who: p, took: Claim::from_frame(&w.took[i]), new: w.newly.contains(&p) }, [Cause::Mark(deed), Cause::None]);
+            self.note(place, What::Seen { who: p, took: w.took[i].clone(), new: w.newly.contains(&p) }, [Cause::Mark(deed), Cause::None]);
         }
         let intent = Intent::tell(h.with, &claim);
         let place = self.place_of(h.who, cx.sim);

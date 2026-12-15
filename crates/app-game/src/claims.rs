@@ -14,7 +14,7 @@ use kernel::{GameTime, PersonId, PlaceId, Unit};
 use know::claim::Claim;
 use know::Held;
 use lingua::mcl::Message;
-use overmind::{claim_from, claim_of};
+use overmind::claim_from;
 use world::{Deed, Evidence, Feeling, Pos};
 
 /// The items, by the code a claim carries: the order of `lingua::mcl::frame_conv`'s table, which
@@ -106,14 +106,14 @@ pub(crate) fn learned(c: &Claim, percent: u8, evidence: Evidence, hops: u8, now:
     Held { claim: c.clone(), confidence: Unit::from_percent(percent), evidence, teller: None, via: None, hops, acquired: now, worn: 0 }
 }
 
-/// The deed of a claim, done at a tile: `world`'s `Deed` still holds the view (4L1g).
+/// The deed of a claim, done at a tile.
 pub(crate) fn deed_of(c: &Claim, at: Pos) -> Deed {
-    Deed { frame: *c.view(), at }
+    Deed::new(c.message().clone(), at)
 }
 
 /// The claim of a deed's true event.
 pub(crate) fn of_deed(d: &Deed) -> Claim {
-    claim_of(&d.claim())
+    claim_from(d.claim())
 }
 
 #[cfg(test)]
@@ -154,13 +154,15 @@ mod tests {
         use world::social::{self, incident};
         use world::{beast, Ref, Thing, Verb};
         let c = |m: Message| claim_from(&m);
+        // The frame's own way to a message is the oracle (`event_message`); `deed` is it for a deed of a person.
+        let deed = |v: Verb, who: PersonId, to: Ref, thing: Thing, place: PlaceId, day: u32| lingua::mcl::frame_conv::event_message(v, Ref::Person(who), to, thing, Some(place), Some(day), None);
         for day in [0, 4, 31] {
             let meat = Thing::Item(world::items::Item::Meat as u8);
-            assert_eq!(boar_kill(P, PL, day), c(social::deed_message(Verb::Kill, P, Ref::Beast(beast::BOAR), Thing::None, PL, day)));
-            assert_eq!(meat_given(P, Some(Q), PL, day), c(social::deed_message(Verb::Give, P, Ref::Person(Q), meat, PL, day)));
-            assert_eq!(meat_given(P, None, PL, day), c(social::deed_message(Verb::Give, P, Ref::Town, meat, PL, day)));
-            assert_eq!(insulted(P, Q, PL, day), c(social::deed_message(Verb::Insult, P, Ref::Person(Q), Thing::None, PL, day)));
-            assert_eq!(rescued(P, Q, PL, day), c(social::deed_message(Verb::Rescue, P, Ref::Person(Q), Thing::None, PL, day)));
+            assert_eq!(boar_kill(P, PL, day), c(deed(Verb::Kill, P, Ref::Beast(beast::BOAR), Thing::None, PL, day)));
+            assert_eq!(meat_given(P, Some(Q), PL, day), c(deed(Verb::Give, P, Ref::Person(Q), meat, PL, day)));
+            assert_eq!(meat_given(P, None, PL, day), c(deed(Verb::Give, P, Ref::Town, meat, PL, day)));
+            assert_eq!(insulted(P, Q, PL, day), c(deed(Verb::Insult, P, Ref::Person(Q), Thing::None, PL, day)));
+            assert_eq!(rescued(P, Q, PL, day), c(deed(Verb::Rescue, P, Ref::Person(Q), Thing::None, PL, day)));
             for what in 0..incident::COUNT {
                 assert_eq!(incident_seen(what, PL, day), c(social::incident_message(what, PL, day)), "incident {what}");
             }
@@ -168,7 +170,7 @@ mod tests {
         for item in world::items::Item::ALL {
             assert_eq!(
                 item_given(P, Some(Q), PL, 2, item),
-                c(social::deed_message(Verb::Give, P, Ref::Person(Q), Thing::Item(item as u8), PL, 2)),
+                c(deed(Verb::Give, P, Ref::Person(Q), Thing::Item(item as u8), PL, 2)),
                 "{item:?}"
             );
         }

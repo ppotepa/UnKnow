@@ -59,6 +59,8 @@ Each command opens its own connection, so a crashed exchange never blocks the ne
 | `goto <place\|kind word\|x,y>` | Walks a planned path to a place, a kind word (inn, tavern, workshop, store, farm, square, well, shrine, home), the board (`goto board`, to its side) or a tile. | `arrived x=6 y=8 place="The Ember Plow"` |
 | `face DIR` | Turns the player without moving. | `face s` |
 | `act` | Acts on what is in front of the player (the game's `E`). | `act ok` |
+| `act NAME` | Does an action of the object in reach (a thing faced or beside the player, or the door at hand; or of the list that `act` opened): `look`, `fell`, `pick`, `open`, `close`, `sleep`, `sit`, `drink`, `warm`, `put`, `take`. The rule of `world::capabilities` decides; the answer is `acted done|refused OBJECT ACTION` and the `toast`. `err` when nothing in reach offers it. | `acted done tree fell` |
+| `grant axe` | A probe aid: an axe in the player's hands (the town gives the player none), to try felling. The ledger is not told, so a day-end balance of that run need not hold. | `granted axe` |
 | `close` | Presses Escape until the world has the keys again (at most 4 presses). Use it when `act` opened a talk menu and commands answer `err busy`. | `closed focus=world` |
 | `examine` | Lists everything on the tables, counters and shelves within four tiles in front (and within one tile) (needs `--living on`); never the hidden owner. | `examined text="On the table: bowl x2, notebook."` |
 | `journal` | Lists the journal page, newest first, one entry per line; the first purchase and the first gift are written there. | `entry n=1 text="You gave Mara a loaf."` |
@@ -90,6 +92,7 @@ The examples in the table are illustrative; the field names of a response are th
 - `focus` - who has the keys: `focus part=world` (`world`, `book`, `chat` or `line`). A talk menu or a window shows as `world`; send `close` to leave it.
 - `hover` - what the mouse pointer is over: `hover person "..."`, `hover thing "a well"`, or `hover none`.
 - `menu` - while the right-click menu is open: `menu <kind> <name>`, then one `row <n> <label> <ok|dimmed: reason>` line for each row, as `rclick` answers.
+- `object` and `action` - with an object in reach (a tree, a well, a chest, a bed, a chair, a fire, a table, a gate, the door at hand): `object tree`, then `action <n> <label> <ok|dimmed: reason>` for the look and each action it offers now.
 - `board` and `paper` - while the notice board is open: `board tab=requests papers=1 cursor=0 paper=open|shut`, then one `paper n=K id=N category=.. date=".." by=".." new=0|1 read=0|1 noted=0|1 text=".."` line for each paper of the open tab. On the board, `key Z` or `E` reads (opens the paper; again puts it back), `key J` notes it in the journal, `key T` accepts a job or request, `key Left`/`Right` change tab, `key Esc` closes.
 - `terrain rev=N` - with `--living on`: the revision of the town's terrain, which rises when a road tile or a felled tree changes it.
 - `project id=N kind=road state=Working tiles=K/M day=D` - with `--living on`: one line per shared project; `state` is `Proposed`, `Gathering`, `Working`, `Stalled(..)`, `Done` or `Abandoned(..)`; `tiles` is the tiles done of the plan; `day` is the day the project last changed state.
@@ -209,3 +212,88 @@ The run that wrote these lines (seed 1, the inn of the start town; the player st
 - A question about `Mira`, a person never told of, was not reached in this run (the day-later lines were refused), so the control "I don't know" is not shown by this session; the test checks it for the same stranger.
 
 The control on `main` (the same file, before 3S8d) was not run in this step: the expected line there is `I don't know` at the first two questions, and that is what the test `nothing_held_is_still_dont_know` checks at the unit level.
+
+### 5. Objects used through their actions (packet 6G3)
+
+Save this as `D:\Temp\objects.txt`:
+
+```
+# Packet 6G3: objects used by their actions. A tree, a well, a door, a bed.
+goto 22,4
+face n
+state
+act fell
+grant axe
+state
+act fell
+goto well
+state
+act drink
+goto 13,21
+state
+act close
+state
+act open
+wait minutes=470
+goto 23,9
+act
+key e
+goto 1,2
+face n
+state
+act sleep
+state
+```
+
+Then run `pwsh -NoProfile -File scripts/probe.ps1 -Start -NoWindow -GameArgs "--seed 1" -File D:\Temp\objects.txt -TimeoutSec 300 -Stop`. The run on seed 1 gave, among its lines:
+
+```
+object tree
+action 1 Look ok
+action 2 Fell dimmed: You need an axe to fell a tree.
+terrain rev=0
+acted refused tree fell
+toast text="You need an axe to fell a tree."
+granted axe
+object tree
+action 1 Look ok
+action 2 Fell ok
+terrain rev=0
+toast text="You need an axe to fell a tree."
+acted done tree fell
+toast text="You fell the tree and take 8 wood. It is 12:25."
+object well
+action 1 Look ok
+action 2 Drink ok
+terrain rev=1
+acted done well drink
+toast text="You drink the cold water. It is 12:31."
+object door
+action 1 Look ok
+action 2 Close ok
+terrain rev=1
+toast text="You drink the cold water. It is 12:31."
+acted done door close
+toast text="You close the door."
+object door
+action 1 Look ok
+action 2 Open ok
+terrain rev=1
+toast text="You close the door."
+acted done door open
+toast text="You open the door."
+acted
+object bed
+action 1 Look ok
+action 2 Sleep ok
+terrain rev=1
+acted done bed sleep
+toast text="You sleep until morning. It is 06:00."
+object bed
+action 1 Look ok
+action 2 Sleep dimmed: It is not your bed.
+terrain rev=1
+toast text="You sleep until morning. It is 06:00."
+```
+
+A tree refuses without an axe and falls with one (twenty minutes, eight wood, `terrain rev` 0 to 1); the well and the inn door act at once; a bed in an empty home at night passes the night to 06:00 of the next day, and the last `state`, at 06:00 with the household home again, shows the row dimmed: "It is not your bed." (the same refusal by day). The coordinates are seed 1 of the 44-tile town: the tree at 22,3 stands north of 22,4, the inn door is at 13,20, the home with no one in it at 20:30 is the one whose door is at 23,8.

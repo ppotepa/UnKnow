@@ -11,7 +11,7 @@
 use kernel::{PersonId, PlaceId};
 use lingua::mcl::legend;
 use lingua::mcl::{Act, Certainty, Concept, Ent, Message, Node, NodeId, Op as MOp, Role};
-use world::Names;
+use world::{Frame, Mode, Names, Ref, Thing, When, Where};
 
 const TRADES: [&str; 16] = [
     "Newcomer", "Host", "Cook", "Keeper", "Clerk", "Warden", "Acolyte", "Smith", "Carpenter", "Farmer",
@@ -242,3 +242,80 @@ fn spell_event(m: &Message, n: &dyn Names) -> Option<String> {
         _ => return None,
     })
 }
+
+// The frame's own spelling, kept as the oracle of `tests/spell_diff.rs` and read by `Claim::view` callers until 4L1h3.
+fn view_ref(r: Ref, n: &dyn Names) -> String {
+    match r {
+        Ref::Unknown => "unknown".into(),
+        Ref::Someone => "someone".into(),
+        Ref::SomeBeast => "some-beast".into(),
+        Ref::Unspecified => "unspecified".into(),
+        Ref::Kind(k) => format!("a-{}", token(&n.kind(k))),
+        Ref::Person(p) => token(&n.person(p)),
+        Ref::Beast(b) => token(&n.beast(b)),
+        Ref::Town => "town".into(),
+    }
+}
+
+fn view_thing(t: Thing, n: &dyn Names) -> String {
+    match t {
+        Thing::None => "none".into(),
+        Thing::Item(i) => token(&n.item(i)),
+        Thing::Coins(c) => format!("{c}-coins"),
+        Thing::Fields => "fields".into(),
+        Thing::Stores => "stores".into(),
+        Thing::Help => "help".into(),
+        Thing::Work => "work".into(),
+        Thing::Feeling(f) => token(&n.feeling(f)),
+    }
+}
+
+fn view_where(w: Where, n: &dyn Names) -> String {
+    match w {
+        Where::Unknown => "unknown".into(),
+        Where::Outside => "outside".into(),
+        Where::InTown => "intown".into(),
+        Where::Wild(d) => format!("wild-{}", COMPASS[usize::from(d % 8)]),
+        Where::Near(p) => format!("near({})", token(&n.place(p))),
+        Where::At(p) => format!("at({})", token(&n.place(p))),
+    }
+}
+
+fn view_when(t: When) -> String {
+    match t {
+        When::Unknown => "unknown".into(),
+        When::LongAgo => "longago".into(),
+        When::Lately => "lately".into(),
+        When::About(d) => format!("about(d{d})"),
+        When::Day(d) => format!("d{d}"),
+    }
+}
+
+pub(crate) fn spell_view(f: &Frame, n: &dyn Names) -> String {
+    let mut args: Vec<String> = Vec::new();
+    if f.agent != Ref::Unknown {
+        args.push(format!("agent:{}", view_ref(f.agent, n)));
+    }
+    if f.patient != Ref::Unknown {
+        args.push(format!("patient:{}", view_ref(f.patient, n)));
+    }
+    if f.thing != Thing::None {
+        args.push(format!("thing:{}", view_thing(f.thing, n)));
+    }
+    if f.place != Where::Unknown {
+        args.push(format!("place:{}", view_where(f.place, n)));
+    }
+    if f.time != When::Unknown {
+        args.push(format!("time:{}", view_when(f.time)));
+    }
+    let body = format!("{}({})", f.verb.name(), args.join(" "));
+    match f.mode {
+        Mode::Fact => body,
+        Mode::Not => format!("not({body})"),
+        Mode::Maybe => format!("maybe({body})"),
+        Mode::Wants(r) => format!("wants({} {body})", view_ref(r, n)),
+        Mode::Asks(role) => format!("ask({} {body})", role.name()),
+        Mode::AsksIf => format!("askif({body})"),
+    }
+}
+

@@ -10,10 +10,14 @@ use kernel::{PersonId, PlaceId};
 use know::claim::Claim;
 use lingua::mcl::edit::{self, Val};
 use lingua::mcl::{Message, Role as MRole};
-use overmind::{claim_from, claim_of};
+use overmind::claim_from;
+#[cfg(test)]
+use overmind::claim_of;
 use sim::Sim;
 use world::social::{self, Feeling};
-use world::{About, Frame, Mode, Pos, Ref, Thing, Verb, When, Where};
+#[cfg(test)]
+use world::{Frame, When};
+use world::{About, Mode, Pos, Ref, Thing, Verb, Where};
 
 use crate::request::Request;
 
@@ -100,7 +104,7 @@ pub(crate) fn wish_to_kill(beast: u8, by: PersonId) -> Claim {
 /// Lib: what a request wants, as one of its backers wishes it.
 pub(crate) fn wish_of(r: &Request, backer: PersonId) -> Claim {
     if !r.want.exact() {
-        return claim_of(&r.want.view().mode(Mode::Wants(Ref::Person(backer))));
+        return r.want.wished_by(backer);
     }
     claim(&edit::wanted_by(r.want.message(), &edit::person(backer.0)))
 }
@@ -162,9 +166,8 @@ pub(crate) fn feeling_claim(a: PersonId, f: Feeling, b: PersonId) -> Claim {
 /// doer's, with no place and no time.
 pub(crate) fn deed_by_claim(want: &Claim, doer: PersonId) -> Claim {
     if !want.exact() {
-        // A claim that does not hold all its frame says (13.3): the view is the claim, until 4L1h.
-        let w = want.view();
-        return claim_of(&Frame { agent: Ref::Person(doer), mode: Mode::Fact, place: Where::Unknown, time: When::Unknown, ..*w });
+        // A claim that does not hold all its frame says (13.3): the view is the claim, until 4L1h3.
+        return want.done_by(doer);
     }
     let m = edit::as_fact(want.message());
     let m = edit::with_role(&m, MRole::Agent, &edit::person(doer.0));
@@ -217,8 +220,8 @@ pub fn question_of(c: &Claim) -> Claim {
     let f = c.view();
     let m = c.message();
     if !c.exact() {
-        // A claim that does not hold all its frame says (13.3): the view is the claim, until 4L1h.
-        return claim_of(&crate::question(f));
+        // A claim that does not hold all its frame says (13.3): the view is the claim, until 4L1h3.
+        return c.question();
     }
     if !matches!(f.agent, Ref::Person(_) | Ref::Beast(_)) {
         claim(&edit::ask_role(m, MRole::Agent))

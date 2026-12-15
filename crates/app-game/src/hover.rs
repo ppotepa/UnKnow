@@ -27,17 +27,24 @@ pub enum Piece {
     Tree,
     Well,
     Stall,
+    Stone,
+    Fence,
+    Gate,
+    Chest,
     Furn(Furn),
 }
 
 /// What stands on a tile: a tree, a well or a stall on the street, the furniture in a room.
 pub fn piece(g: &Game, p: Pos) -> Option<Piece> {
     match &g.room {
-        Some(r) => r.thing(p).map(Piece::Furn),
+        Some(r) => r.thing(p).map(Piece::Furn).or_else(|| crate::objects::chest_at(g, p).map(|_| Piece::Chest)),
         None => match g.sim.world().map.get(p) {
             Tile::Tree => Some(Piece::Tree),
             Tile::Well => Some(Piece::Well),
             Tile::Stall => Some(Piece::Stall),
+            Tile::Rock => Some(Piece::Stone),
+            Tile::Fence => Some(Piece::Fence),
+            Tile::Gate | Tile::GateOpen => Some(Piece::Gate),
             _ => None,
         },
     }
@@ -49,6 +56,10 @@ fn name_of(p: Piece) -> &'static str {
         Piece::Tree => "a tree",
         Piece::Well => "a well",
         Piece::Stall => "a stall",
+        Piece::Stone => "a stone",
+        Piece::Fence => "a fence",
+        Piece::Gate => "a gate",
+        Piece::Chest => "a chest",
         Piece::Furn(f) => match f {
             Furn::Counter => "a counter",
             Furn::Shelf => "a shelf",
@@ -115,6 +126,10 @@ pub fn about(g: &Game, goal: Goal) -> String {
         Goal::Thing(p) => match piece(g, p) {
             Some(Piece::Tree) => "Its bark is rough.".to_string(),
             Some(Piece::Well) => "The water is cold.".to_string(),
+            Some(Piece::Stone) => "Too big to carry.".to_string(),
+            Some(Piece::Fence) => "Rails and posts.".to_string(),
+            Some(Piece::Gate) => "It swings on its post.".to_string(),
+            Some(Piece::Chest) => "It has an iron lock.".to_string(),
             Some(Piece::Stall) => match g.keeper(Target::Stall(p)) {
                 Some(k) => format!("Kept by {}.", g.known.short_label(world, k)),
                 None => "Nobody is selling now.".to_string(),
@@ -159,6 +174,7 @@ pub fn goal_of(t: Target) -> Goal {
         Target::Board => Goal::Board,
         Target::Beast(i) => Goal::Beast(i),
         Target::Exit => Goal::Exit,
+        Target::Object(p) => Goal::Thing(p),
     }
 }
 
@@ -182,7 +198,7 @@ pub fn reach_goal(g: &Game) -> Option<Goal> {
     };
     let ahead = Pos::new(here.x + fx, here.y + fy);
     let near = [(0, -1), (0, 1), (-1, 0), (1, 0)].into_iter().map(|(dx, dy)| Pos::new(here.x + dx, here.y + dy));
-    std::iter::once(ahead).chain(near).find(|&p| piece(g, p).is_some()).map(Goal::Thing)
+    std::iter::once(ahead).chain(near).find(|&p| piece(g, p).is_some_and(|k| !matches!(k, Piece::Stone | Piece::Fence))).map(Goal::Thing)
 }
 
 /// One frame of the marks: the thing in reach is followed, and an ended mark that is old goes.

@@ -30,6 +30,7 @@ mod collision_tests;
 #[cfg(test)]
 mod layer_tests;
 mod hover;
+mod objects;
 mod interior;
 mod focus;
 mod figures;

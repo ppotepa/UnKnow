@@ -36,7 +36,7 @@ fn saw(claim: Claim) -> Held {
 
 /// The deed a witness saw, as the world holds it.
 fn deed_of(c: &Claim) -> Deed {
-    Deed { frame: *c.view(), at: Pos { x: 0, y: 0 } }
+    Deed::new(c.message().clone(), Pos { x: 0, y: 0 })
 }
 
 fn onlooker(who: u32, steps: u32) -> Onlooker {

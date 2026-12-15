@@ -466,6 +466,7 @@ impl Game {
             Goal::Board => Target::Board,
             Goal::Exit => Target::Exit,
             Goal::Thing(p) if self.room.is_none() && world.map.get(p) == world::Tile::Stall && self.keeper(Target::Stall(p)).is_some() => Target::Stall(p),
+            Goal::Thing(p) if crate::objects::object_of(self, goal).is_some() => Target::Object(p),
             Goal::Thing(_) | Goal::Tile(_) => return None,
         })
     }
@@ -474,7 +475,7 @@ impl Game {
     /// a look at a thing, else nothing. The probe's `click` answers with the same rule.
     pub(crate) fn left_click_act(&self, goal: Goal) -> LeftClick {
         match self.target_of(goal) {
-            Some(t) if !self.offers(t).is_empty() => LeftClick::List(t),
+            Some(t) if !matches!(t, Target::Object(_)) && !self.offers(t).is_empty() => LeftClick::List(t),
             _ if matches!(goal, Goal::Person(_)) && self.typed_talk() => LeftClick::Chat,
             _ if matches!(goal, Goal::Thing(_)) => LeftClick::Look,
             _ => LeftClick::Nothing,
@@ -549,7 +550,7 @@ impl Game {
         if let Some(target) = self.target_of(goal) {
             for offer in self.offers(target) {
                 // Listening is to a talk where the player stands, not to the thing clicked.
-                if offer == Offer::Listen {
+                if offer == Offer::Listen || offer == Offer::Use(world::capabilities::Action::Look) {
                     continue;
                 }
                 rows.push((Act::Do(offer), self.why_not(goal, Act::Do(offer)).is_none()));
@@ -562,6 +563,7 @@ impl Game {
     pub(crate) fn why_not(&self, goal: Goal, act: Act) -> Option<String> {
         match (goal, act) {
             (Goal::Door(id), Act::Do(Offer::Enter | Offer::Intrude)) => self.shut_words(id),
+            (_, Act::Do(Offer::Use(a))) => crate::objects::why(self, goal, a),
             _ => None,
         }
     }
