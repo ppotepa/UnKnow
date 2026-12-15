@@ -361,7 +361,7 @@ fn pins_run_twice_alike() {
 }
 
 /// What a fresh scene says back to one line: the acts and the whole text.
-fn back_to(said: &str) -> (Vec<String>, String) {
+pub(crate) fn back_to(said: &str) -> (Vec<String>, String) {
     let back = Scene::new().ask(said);
     (back.iter().map(|(a, _)| a.clone()).collect(), back.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join(" / "))
 }

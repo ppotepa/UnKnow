@@ -4,3 +4,4 @@ pub mod place;
 pub mod people;
 pub mod own;
 pub mod time;
+pub mod news;

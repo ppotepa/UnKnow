@@ -1,0 +1,561 @@
+//! News and work, answered from what the listener holds (masterplan 4S6; docs/lingua.md 13.6): what
+//! happened that was seen or heard, what was read on the board, who needs help, what there is to do.
+//! Nothing is read from the world but the names of people and places a held claim names; the board
+//! itself is not on the ground of a reply, so "the board" is what the listener has read of it (a claim
+//! held as told by no one, one hop from the event: `Board::read` in `board.rs`).
+//!
+//! What a question wants (`Want`): `News` the newest, most confident event held; `Board` the newest
+//! thing read on the board; `Help` a need of help or of goods held of another; `Work` work offered, a
+//! place short of hands, else a need. One thing is told, not a list (a plan is one clause). A thing
+//! seen or done by the listener, or a deed the listener holds with less than `HELD_AT` percent, is
+//! not told. Nothing held is "I don't know.": the composer has no "Nothing much." or "Not that I
+//! know."
+//!
+//! An event is told only when it is from today or yesterday: the realiser has no past tense but
+//! "yesterday" ("takes ... on day 54" is the present), so an older one is passed over.
+//!
+//! Wording: an event is a clause only where the language has the verb: a theft (took), a gift
+//! (gave), a rescue (helped). A beast's ruin, a quarrel, a blow or a fright have no verb or noun in
+//! the legend (`boar`, `trouble`, `news` realise as "thing"), so such an event is passed over for
+//! the next one held, and told when the language lane adds the words. What was heard is said as
+//! heard ("I heard that Bran took the bread yesterday."); the teller rides in the plan's `source`
+//! but the realiser says no name: "Mara says ..." waits for the language lane.
+//!
+//! Gaps, for the language lane: the reader gives no reading for "What news is there?", "What
+//! happened?", "Has anything interesting happened lately?", "Is there any news?" ("news", "happened"
+//! unknown), "What are people talking about these days?" (read as a question of people and days),
+//! "What is on the notice board?" ("notice" unknown, "board" read as a plank), "What is there to do
+//! around here?", "Is there anything I could help you with?" and "Do you know anyone who needs a
+//! hand?" (unsupported spans). The questions it does read are "What's new in town?", "Does anyone
+//! need help?", "Who needs help?", "Is there work?", "Is there any work here?". The shapes the
+//! reader would give for the others are not guessed; each want is tested on the plan directly.
+use kernel::{GameTime, PersonId};
+use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Register, SpeechPlan, Time, Utterance, Wh};
+use world::{Evidence, Frame, Ref, Thing, Verb, When, Where};
+
+use crate::speech::Ground;
+
+/// Confidence in percent from which a claim is told as held; below it only what was heard is told, from here.
+const HELD_AT: u32 = 30;
+/// Confidence in percent from which it is told flat, and from which a thing read on the board is not "I think".
+const SURE_AT: u32 = 80;
+const THINK_AT: u32 = 50;
+
+/// The one asked, the asker and the moment.
+pub struct Ask<'a> {
+    pub me: PersonId,
+    pub asker: PersonId,
+    pub now: GameTime,
+    pub reg: Register,
+    pub g: &'a Ground<'a>,
+}
+
+/// What a question wants.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Want {
+    /// "What's new in town?": what happened.
+    News,
+    /// "What is on the notice board?": what was read there. No reading of that question yet, so only a test asks it.
+    #[allow(dead_code)]
+    Board,
+    /// "Does anyone need help?": who needs a hand.
+    Help,
+    /// "Is there work?": what there is to do.
+    Work,
+}
+
+fn is_thing(a: &Arg, concepts: &[Concept]) -> bool {
+    matches!(a, Arg::Thing { concept, .. } if concepts.contains(concept))
+}
+
+/// What the question wants, when it is one of this file's: the shapes the reader gives.
+pub fn want(act: Act, c: &Content) -> Option<Want> {
+    match (act, c.pred) {
+        // "What's new in town?", "What is the news?": the thing asked, new or news.
+        (Act::AskWh(Wh::What), Concept::Be) if c.thing == Arg::Asked && !c.neg => {
+            if c.quality == Some(lingua::english::Quality::New) && matches!(c.agent, Arg::Unknown | Arg::None) || is_thing(&c.agent, &[Concept::News]) {
+                Some(Want::News)
+            } else {
+                None
+            }
+        }
+        // "Is there any news?", "Is there work?", "Is there any work here?".
+        (Act::AskIf, Concept::Be) if !c.neg && c.thing == Arg::None && c.quality.is_none() => {
+            if is_thing(&c.agent, &[Concept::News]) {
+                Some(Want::News)
+            } else if is_thing(&c.agent, &[Concept::Work, Concept::Job]) {
+                Some(Want::Work)
+            } else {
+                None
+            }
+        }
+        // "Does anyone need help?", "Who needs help?".
+        (Act::AskIf, Concept::Need) if !c.neg && is_thing(&c.thing, &[Concept::Help]) && matches!(c.agent, Arg::Thing { det: Det::Some, .. }) => Some(Want::Help),
+        (Act::AskWh(Wh::Who), Concept::Need) if !c.neg && is_thing(&c.thing, &[Concept::Help]) && c.agent == Arg::Asked => Some(Want::Help),
+        _ => None,
+    }
+}
+
+/// Whether the line is a question of this file's.
+pub fn asks(act: Act, c: Option<&Content>) -> bool {
+    c.is_some_and(|c| want(act, c).is_some())
+}
+
+fn item_concept(t: Thing) -> Option<Concept> {
+    use world::items::Item as I;
+    Some(match t {
+        Thing::Coins(_) => Concept::Coin,
+        Thing::Item(i) if i == I::Bread as u8 => Concept::Bread,
+        Thing::Item(i) if i == I::Meat as u8 => Concept::Meat,
+        Thing::Item(i) if i == I::Knife as u8 => Concept::Knife,
+        Thing::Item(i) if i == I::Spear as u8 => Concept::Spear,
+        Thing::Item(i) if i == I::Bow as u8 => Concept::Bow,
+        Thing::Item(i) if i == I::Jerkin as u8 => Concept::Jerkin,
+        Thing::Item(i) if i == I::Coat as u8 => Concept::Coat,
+        Thing::Item(i) if i == I::Draught as u8 => Concept::Draught,
+        Thing::Item(i) if i == I::Tonic as u8 => Concept::Tonic,
+        Thing::Item(i) if i == I::Hide as u8 => Concept::Hide,
+        _ => return None,
+    })
+}
+
+fn bare(concept: Concept) -> Arg {
+    Arg::Thing { concept, det: Det::Bare, referent: None }
+}
+
+/// A person or the town as the listener says them: "I", "you", a name.
+fn who(a: &Ask, r: Ref) -> Option<Arg> {
+    match r {
+        Ref::Person(p) if p == a.me => Some(Arg::Speaker),
+        Ref::Person(p) if p == a.asker => Some(Arg::Addressee),
+        Ref::Person(p) => a.g.sim.world().people.get(p.index()).map(|q| Arg::Name(q.name.clone())),
+        Ref::Town => Some(Arg::Thing { concept: Concept::Town, det: Det::The, referent: None }),
+        _ => None,
+    }
+}
+
+fn place_of(a: &Ask, w: Where) -> Arg {
+    match w {
+        Where::At(p) | Where::Near(p) => Arg::Name(a.g.sim.world().place(p).name.clone()),
+        _ => Arg::None,
+    }
+}
+
+/// The day of a claim as a time to say, when the realiser can say it as past: yesterday, or today. An
+/// older day is "on day 54" in the present tense ("takes"), so an older event is not told.
+fn time_of(a: &Ask, w: When) -> Option<Time> {
+    let today = a.now.day() as u32;
+    match w {
+        When::Day(d) if d == today => Some(Time::Today),
+        When::Day(d) if d + 1 == today => Some(Time::Yesterday),
+        _ => None,
+    }
+}
+
+/// The day a claim is about, for ordering: later is newer, none the oldest.
+fn day_of(w: When) -> u32 {
+    match w {
+        When::Day(d) | When::About(d) => d + 1,
+        _ => 0,
+    }
+}
+
+/// What happened, as a clause, where the language has the verb.
+fn event(a: &Ask, f: &Frame) -> Option<Content> {
+    if f.mode != world::Mode::Fact {
+        return None;
+    }
+    let mut k;
+    match f.verb {
+        Verb::Steal => {
+            // The listener does not confess a theft of their own.
+            if f.agent == Ref::Person(a.me) {
+                return None;
+            }
+            k = Content::new(Concept::Take);
+            k.agent = who(a, f.agent).filter(|g| *g != Arg::Thing { concept: Concept::Town, det: Det::The, referent: None })?;
+            k.thing = bare(item_concept(f.thing)?);
+            if let Ref::Person(_) = f.patient {
+                k.owner = who(a, f.patient)?;
+            }
+        }
+        Verb::Give => {
+            k = Content::new(Concept::Give);
+            k.agent = who(a, f.agent).filter(|g| matches!(g, Arg::Name(_) | Arg::Speaker | Arg::Addressee))?;
+            k.patient = who(a, f.patient).filter(|g| matches!(g, Arg::Name(_) | Arg::Speaker | Arg::Addressee))?;
+            k.thing = bare(item_concept(f.thing)?);
+        }
+        Verb::Rescue => {
+            k = Content::new(Concept::HelpV);
+            k.agent = who(a, f.agent).filter(|g| matches!(g, Arg::Name(_) | Arg::Speaker | Arg::Addressee))?;
+            k.patient = who(a, f.patient).filter(|g| matches!(g, Arg::Name(_) | Arg::Speaker | Arg::Addressee))?;
+        }
+        _ => return None,
+    }
+    k.place = place_of(a, f.place);
+    k.time = time_of(a, f.time)?;
+    Some(k)
+}
+
+/// A need of help or of goods, held of another: "Yora needs help.", "Yora needs wood at the mill."
+fn need(a: &Ask, f: &Frame) -> Option<Content> {
+    if f.mode != world::Mode::Fact || f.verb != Verb::Need || f.agent == Ref::Person(a.me) {
+        return None;
+    }
+    let mut k = Content::new(Concept::Need);
+    k.agent = who(a, f.agent).filter(|g| *g != Arg::Speaker)?;
+    k.thing = match f.thing {
+        Thing::Help => bare(Concept::Help),
+        Thing::Work => bare(Concept::Work),
+        t => bare(item_concept(t)?),
+    };
+    k.place = place_of(a, f.place);
+    Some(k)
+}
+
+/// Work offered, or a place that wants hands: "A job is at the mill.", "Work is at the mill."
+fn job(a: &Ask, f: &Frame) -> Option<Content> {
+    if f.mode != world::Mode::Fact {
+        return None;
+    }
+    let place = place_of(a, f.place);
+    if place == Arg::None {
+        return None;
+    }
+    let mut k = Content::new(Concept::Be);
+    match (f.verb, f.thing) {
+        (Verb::Offer, Thing::Work) => k.agent = Arg::Thing { concept: Concept::Job, det: Det::A, referent: None },
+        (Verb::Need, Thing::Help | Thing::Work) if f.agent == Ref::Town => k.agent = bare(Concept::Work),
+        _ => return None,
+    }
+    k.place = place;
+    Some(k)
+}
+
+/// A thing read on the board: told by no one, one hop from what it says.
+fn from_board(h: &know::Held) -> bool {
+    h.evidence == Evidence::Told && h.teller.is_none() && h.hops == 1
+}
+
+/// How a held claim is told: sure, thought, heard, or guessed.
+fn certainty(h: &know::Held, board: bool) -> Certainty {
+    let pct = u32::from(h.confidence.0) * 100 / 65_535;
+    match h.evidence {
+        Evidence::Own | Evidence::Witnessed if pct >= SURE_AT => Certainty::Sure,
+        _ if board && pct >= THINK_AT => Certainty::Sure,
+        Evidence::Own | Evidence::Witnessed if pct >= THINK_AT => Certainty::Think,
+        Evidence::Told | Evidence::Hearsay if !board && pct >= THINK_AT => Certainty::Heard,
+        _ => Certainty::Guess,
+    }
+}
+
+fn assert(content: Content, certainty: Certainty, reg: Register) -> SpeechPlan {
+    SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(content), cue: None }, certainty, register: reg, emoji: false }
+}
+
+/// "I don't know.": nothing held that the question wants.
+fn nothing(reg: Register) -> SpeechPlan {
+    SpeechPlan { utt: Utterance { act: Act::Assert, content: None, cue: None }, certainty: Certainty::DontKnow, register: reg, emoji: false }
+}
+
+/// The best held claim that `make` can word: newest day first, then the most confident, then the
+/// strongest evidence, then the claim itself (a total order, so the answer is the same on each call).
+fn best(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Frame) -> Option<Content>]) -> Option<SpeechPlan> {
+    let mut held: Vec<&know::Held> = a.g.soc.minds.held_of(a.me).iter().filter(|h| u32::from(h.confidence.0) * 100 / 65_535 >= HELD_AT && (!board_only || from_board(h))).collect();
+    held.sort_by(|x, y| {
+        let key = |h: &know::Held| (day_of(h.claim.view().time), h.confidence.0, h.evidence);
+        key(y).cmp(&key(x)).then_with(|| y.claim.view().cmp(x.claim.view()))
+    });
+    for h in held {
+        let board = from_board(h);
+        for make in makers {
+            if let Some(mut k) = make(a, h.claim.view()) {
+                let c = certainty(h, board);
+                // A thing heard names who told it, when it is a person.
+                if c == Certainty::Heard {
+                    if let Some(t) = h.teller.and_then(|t| who(a, Ref::Person(t))).filter(|t| matches!(t, Arg::Name(_) | Arg::Addressee)) {
+                        k.source = t;
+                    }
+                }
+                return Some(assert(k, c, a.reg));
+            }
+        }
+    }
+    None
+}
+
+/// The plan of the answer to a question of this file's (`asks`), or none when it is not one.
+pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
+    Some(tell(a, want(act, c)?))
+}
+
+/// The answer to what is wanted: what is held, else "I don't know.".
+pub fn tell(a: &Ask, w: Want) -> SpeechPlan {
+    let plan = match w {
+        Want::News => best(a, false, &[event]),
+        Want::Board => best(a, true, &[event, job, need]),
+        Want::Help => best(a, false, &[need]),
+        Want::Work => best(a, false, &[job]).or_else(|| best(a, false, &[need])),
+    };
+    plan.unwrap_or_else(|| nothing(a.reg))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::project::Projects;
+    use crate::speech::resident_stands;
+    use kernel::Unit;
+    use know::fx::{Belief, FrameForms};
+    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use overmind::{Persona, Society};
+    use sim::Sim;
+    use world::things::Stand;
+    use world::{Params, Pos, Sheet, Skill, Temperament};
+
+    struct Town {
+        sim: Sim,
+        soc: Society,
+        projects: Projects,
+        stands: Vec<Stand>,
+    }
+
+    fn town() -> Town {
+        let world = genesis::generate(&Params { seed: 1, ..Params::default() });
+        let sim = Sim::new(world);
+        let h = Unit::HALF;
+        let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
+        let soc = Society::from_world(sim.world(), persona, sim.now());
+        let mut stands = resident_stands(&sim);
+        stands.push(Stand { who: PersonId(sim.world().people.len() as u32), place: None, tile: Pos::new(0, 0) });
+        Town { sim, soc, projects: Projects::new(), stands }
+    }
+
+    const DAY: u32 = 70;
+
+    impl Town {
+        fn said(&self, p: Option<SpeechPlan>) -> String {
+            Engine.realize(&p.expect("a plan"), &LanguageContext::everything()).text
+        }
+
+        fn with<R>(&self, me: PersonId, asker: PersonId, f: impl FnOnce(&Ask) -> R) -> R {
+            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None };
+            f(&Ask { me, asker, now: GameTime(u64::from(DAY) * 86_400 + 40_000), reg: Register::Plain, g: &g })
+        }
+
+        /// What `me` tells `asker` to a wanted thing.
+        fn tell(&self, me: PersonId, asker: PersonId, w: Want) -> String {
+            self.said(self.with(me, asker, |a| Some(tell(a, w))))
+        }
+
+        /// What `me` tells `asker` to a line, read by the reader.
+        fn ask(&self, me: PersonId, asker: PersonId, line: &str) -> String {
+            let analysis = Engine.analyze(line, &LanguageContext::everything());
+            let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
+            let said = self.with(me, asker, |a| r.utt.content.as_ref().and_then(|c| reply(a, r.utt.act, c)));
+            match said {
+                Some(p) => Engine.realize(&p, &LanguageContext::everything()).text,
+                None => "(not a question of news)".to_string(),
+            }
+        }
+
+        fn ids(&self) -> (PersonId, PersonId, PersonId, PersonId) {
+            let ids: Vec<PersonId> = self.sim.world().people.iter().map(|p| p.id).collect();
+            (ids[0], ids[1], ids[2], ids[3])
+        }
+
+        fn name(&self, p: PersonId) -> String {
+            self.sim.world().people[p.index()].name.clone()
+        }
+
+        fn hold(&mut self, who: PersonId, f: Frame, confidence: u8, evidence: Evidence, teller: Option<PersonId>, hops: u8) {
+            let b = Belief { claim: f, confidence: Unit::from_percent(confidence), evidence, teller, via: None, hops, acquired: GameTime(0), worn: 0 };
+            self.soc.minds.learn(who, b);
+        }
+
+        fn place_name(&self) -> (kernel::PlaceId, String) {
+            let p = &self.sim.world().places[1];
+            (p.id, p.name.clone())
+        }
+    }
+
+    fn bread() -> Thing {
+        Thing::Item(world::items::Item::Bread as u8)
+    }
+
+    fn theft(by: PersonId, from: PersonId, day: u32) -> Frame {
+        Frame::new(Verb::Steal).agent(Ref::Person(by)).patient(Ref::Person(from)).thing(bread()).on(When::Day(day))
+    }
+
+    const DONT: &str = "I don't know.";
+
+    #[test]
+    fn what_happened_is_the_newest_most_confident_thing_held() {
+        let mut t = town();
+        let (me, asker, bran, mara) = t.ids();
+        assert_eq!(t.tell(me, asker, Want::News), DONT, "nothing held");
+        let (b, m) = (t.name(bran), t.name(mara));
+        // One from five days ago cannot be said in the past: it is not told.
+        t.hold(me, theft(bran, mara, DAY - 5), 95, Evidence::Witnessed, None, 0);
+        assert_eq!(t.tell(me, asker, Want::News), DONT);
+        // Yesterday's is told, and today's before it.
+        t.hold(me, theft(mara, bran, DAY - 1), 90, Evidence::Witnessed, None, 0);
+        assert_eq!(t.tell(me, asker, Want::News), format!("{m} took {b}'s bread yesterday."));
+        t.hold(me, theft(bran, mara, DAY), 90, Evidence::Witnessed, None, 0);
+        assert_eq!(t.tell(me, asker, Want::News), format!("{b} takes {m}'s bread today."));
+        // Of one day, the more confident.
+        let mut t = town();
+        t.hold(me, theft(bran, mara, DAY - 1), 60, Evidence::Witnessed, None, 0);
+        t.hold(me, theft(mara, bran, DAY - 1), 95, Evidence::Witnessed, None, 0);
+        assert_eq!(t.tell(me, asker, Want::News), format!("{m} took {b}'s bread yesterday."));
+        let said = t.tell(me, asker, Want::News);
+        println!("{said}");
+    }
+
+    #[test]
+    fn what_was_heard_is_said_as_heard_and_a_weak_thing_is_not_told() {
+        let mut t = town();
+        let (me, asker, bran, mara) = t.ids();
+        t.hold(me, theft(bran, mara, DAY - 1), 70, Evidence::Told, Some(asker), 1);
+        let (b, m) = (t.name(bran), t.name(mara));
+        assert_eq!(t.tell(me, asker, Want::News), format!("I heard that {b} took {m}'s bread yesterday."));
+        // Thought, not known: a witnessed thing held at 60 percent.
+        let mut t = town();
+        t.hold(me, theft(bran, mara, DAY - 1), 60, Evidence::Witnessed, None, 0);
+        assert_eq!(t.tell(me, asker, Want::News), format!("I think {b} took {m}'s bread yesterday."));
+        // A rumour held under the floor is not told.
+        let mut t = town();
+        t.hold(me, theft(bran, mara, DAY - 1), 10, Evidence::Hearsay, None, 2);
+        assert_eq!(t.tell(me, asker, Want::News), DONT);
+    }
+
+    #[test]
+    fn what_cannot_be_worded_or_is_ones_own_is_passed_over() {
+        let mut t = town();
+        let (me, asker, bran, mara) = t.ids();
+        // A beast's ruin has no verb in the legend; the listener's own theft is not confessed.
+        t.hold(me, Frame::new(Verb::Quarrel).agent(Ref::Person(bran)).patient(Ref::Person(mara)).on(When::Day(DAY - 1)), 95, Evidence::Witnessed, None, 0);
+        t.hold(me, theft(me, mara, DAY - 1), 95, Evidence::Own, None, 0);
+        assert_eq!(t.tell(me, asker, Want::News), DONT);
+        // An older thing that can be told is told instead.
+        t.hold(me, Frame::new(Verb::Rescue).agent(Ref::Person(bran)).patient(Ref::Person(mara)).on(When::Day(DAY - 1)), 95, Evidence::Witnessed, None, 0);
+        assert_eq!(t.tell(me, asker, Want::News), format!("{} helped {} yesterday.", t.name(bran), t.name(mara)));
+    }
+
+    #[test]
+    fn the_board_is_what_was_read_there() {
+        let mut t = town();
+        let (me, asker, bran, mara) = t.ids();
+        let (place, pname) = t.place_name();
+        assert_eq!(t.tell(me, asker, Want::Board), DONT, "nothing read");
+        // An event witnessed is no board reading; a notice read (told by none, one hop) is.
+        t.hold(me, theft(bran, mara, DAY - 1), 95, Evidence::Witnessed, None, 0);
+        assert_eq!(t.tell(me, asker, Want::Board), DONT);
+        t.hold(me, Frame::new(Verb::Offer).agent(Ref::Person(bran)).thing(Thing::Work).at(Where::At(place)).on(When::Day(DAY - 2)), 60, Evidence::Told, None, 1);
+        assert_eq!(t.tell(me, asker, Want::Board), format!("A job is at {pname}."));
+        let said = t.tell(me, asker, Want::Board);
+        println!("{said}");
+    }
+
+    #[test]
+    fn who_needs_help_is_a_need_held() {
+        let mut t = town();
+        let (me, asker, yora, _) = t.ids();
+        let (place, pname) = t.place_name();
+        assert_eq!(t.tell(me, asker, Want::Help), DONT);
+        // One's own need is not told as another's; a need of another is.
+        t.hold(me, Frame::new(Verb::Need).agent(Ref::Person(me)).thing(Thing::Help), 95, Evidence::Own, None, 0);
+        assert_eq!(t.tell(me, asker, Want::Help), DONT);
+        t.hold(me, Frame::new(Verb::Need).agent(Ref::Person(yora)).thing(Thing::Help).at(Where::At(place)), 95, Evidence::Witnessed, None, 0);
+        assert_eq!(t.tell(me, asker, Want::Help), format!("{} needs help at {pname}.", t.name(yora)));
+        // Goods needed are told too, newest first.
+        t.hold(me, Frame::new(Verb::Need).agent(Ref::Person(yora)).thing(bread()).on(When::Day(DAY - 1)), 95, Evidence::Witnessed, None, 0);
+        assert_eq!(t.tell(me, asker, Want::Help), format!("{} needs bread.", t.name(yora)));
+    }
+
+    #[test]
+    fn what_there_is_to_do_is_work_offered_or_a_need() {
+        let mut t = town();
+        let (me, asker, yora, _) = t.ids();
+        let (place, pname) = t.place_name();
+        assert_eq!(t.tell(me, asker, Want::Work), DONT);
+        // Only a need held: the need is the work.
+        t.hold(me, Frame::new(Verb::Need).agent(Ref::Person(yora)).thing(Thing::Help), 95, Evidence::Witnessed, None, 0);
+        assert_eq!(t.tell(me, asker, Want::Work), format!("{} needs help.", t.name(yora)));
+        // A place short of hands, or work offered, comes first.
+        t.hold(me, Frame::new(Verb::Need).agent(Ref::Town).thing(Thing::Help).at(Where::At(place)), 90, Evidence::Witnessed, None, 0);
+        assert_eq!(t.tell(me, asker, Want::Work), format!("Work is at {pname}."));
+    }
+
+    #[test]
+    fn the_reader_reads_the_questions_it_can() {
+        let t = town();
+        let (me, asker, ..) = t.ids();
+        for line in ["What's new in town?", "Does anyone need help?", "Who needs help?", "Is there work?", "Is there any work here?"] {
+            assert_eq!(t.ask(me, asker, line), DONT, "{line}");
+        }
+        let mut t = town();
+        let (_, _, yora, _) = t.ids();
+        let (place, pname) = t.place_name();
+        t.hold(me, Frame::new(Verb::Need).agent(Ref::Person(yora)).thing(Thing::Help), 95, Evidence::Witnessed, None, 0);
+        t.hold(me, Frame::new(Verb::Offer).agent(Ref::Person(yora)).thing(Thing::Work).at(Where::At(place)), 95, Evidence::Witnessed, None, 0);
+        for line in ["Does anyone need help?", "Who needs help?"] {
+            assert_eq!(t.ask(me, asker, line), format!("{} needs help.", t.name(yora)), "{line}");
+        }
+        for line in ["Is there work?", "Is there any work here?"] {
+            assert_eq!(t.ask(me, asker, line), format!("A job is at {pname}."), "{line}");
+        }
+        t.hold(me, theft(yora, asker, DAY - 1), 95, Evidence::Witnessed, None, 0);
+        assert_eq!(t.ask(me, asker, "What's new in town?"), format!("{} took your bread yesterday.", t.name(yora)));
+    }
+
+    #[test]
+    fn other_questions_are_not_taken() {
+        let t = town();
+        let (me, asker, ..) = t.ids();
+        for line in ["Where do you work?", "Is it late?", "What is the bread?", "Who is Mara?", "Is it good?"] {
+            let a = Engine.analyze(line, &LanguageContext::everything());
+            let taken = a.readings.first().is_some_and(|r| asks(r.utt.act, r.utt.content.as_ref()));
+            assert!(!taken, "{line}");
+        }
+        let _ = (me, asker);
+    }
+
+    /// A probe-like run: two residents of seed 1 are asked the same questions, once with nothing
+    /// held beyond what the town began with, once with what each heard.
+    #[test]
+    fn two_villagers_are_asked() {
+        let mut t = town();
+        let (a, b, bran, mara) = t.ids();
+        let (place, _) = t.place_name();
+        t.hold(a, theft(bran, mara, DAY - 1), 95, Evidence::Witnessed, None, 0);
+        t.hold(b, theft(bran, mara, DAY - 1), 70, Evidence::Told, Some(a), 1);
+        t.hold(b, Frame::new(Verb::Need).agent(Ref::Person(mara)).thing(Thing::Help).at(Where::At(place)), 90, Evidence::Told, None, 1);
+        t.hold(b, Frame::new(Verb::Offer).agent(Ref::Person(bran)).thing(Thing::Work).at(Where::At(place)), 90, Evidence::Told, None, 1);
+        for (me, asker) in [(a, b), (b, a)] {
+            for line in ["What's new in town?", "Does anyone need help?", "Is there work?"] {
+                println!("NEWS {}: {line} -> {}", t.name(me), t.ask(me, asker, line));
+            }
+            println!("NEWS {}: board -> {}", t.name(me), t.tell(me, asker, Want::Board));
+        }
+        assert_ne!(t.ask(a, b, "What's new in town?"), t.ask(b, a, "What's new in town?"));
+    }
+
+    #[test]
+    fn no_news_line_is_silent() {
+        // Every line of the corpus on news, and the two on work, is answered by someone: a reply, if
+        // only to ask what is meant (never silence).
+        let rows: Vec<&str> = include_str!("../../../../docs/chat-english-baseline.tsv")
+            .lines()
+            .skip(1)
+            .filter(|l| l.starts_with("news\t") || l.starts_with("work\t"))
+            .map(|l| l.split('\t').nth(1).unwrap_or(""))
+            .collect();
+        assert!(rows.len() >= 14);
+        for line in rows {
+            let (_, text) = crate::pin_said::back_to(line);
+            println!("CORPUS {line:?} -> {text}");
+            assert!(!text.is_empty(), "silent: {line}");
+        }
+    }
+}
