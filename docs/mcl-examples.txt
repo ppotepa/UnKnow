@@ -96,8 +96,8 @@ note: the frame "it goes without saying" is a promise with full certainty; the a
 
 # E19 grammarC1
 en: Not only am I hungry, but I'm also exhausted.
-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Feel agent:n2 quality:n3 t:now a:state | n2 En speaker | n3 En D Bad | n4 Ev Feel agent:n2 quality:n5 t:now a:state | n5 En D Hunger
-note: "not only ... but also" is And with emphasis (manner). "exhausted" has no need of rest in the legend; Bad is a loss.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Feel agent:n2 quality:n3 t:now a:state | n2 En speaker | n3 En D Hunger | n4 Ev Feel agent:n2 quality:n5 t:now a:state | n5 En D Tired
+note: "not only ... but also" is And with emphasis (manner). "exhausted" has no word of its own in the lexicon and no degree of "tired"; Tired (the quality) stands for it.
 
 # E20 grammarC1
 en: What I really need is a warm bed and a decent meal.
@@ -259,8 +259,8 @@ mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 qua
 
 # E53 self
 en: I'm tired and I need to rest.
-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Feel agent:n2 quality:n3 t:now a:state | n2 En speaker | n3 En D Bad | n4 Ev Need agent:n2 theme:n5 t:now | n5 En D Bed
-note: no need of rest; "rest" becomes a bed. The legend's five needs want a sixth, Rest.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Feel agent:n2 quality:n3 t:now a:state | n2 En speaker | n3 En D Tired | n4 Ev Need agent:n2 theme:n5 t:now | n5 En D Bed
+note: "I need to rest" becomes "I need a bed"; the need Rest is in the legend (version 2) and is not used here.
 
 # E54 self
 en: I lost my axe in the forest.
