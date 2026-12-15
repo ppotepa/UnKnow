@@ -466,6 +466,9 @@ pub struct Chat {
     counters: Counters,
     /// How the lines of replies were worded (3S7d); in no hash and in no output.
     via: ViaCounts,
+    /// The records of the lines said (3S9), kept only when asked for; in no hash.
+    keep_said: bool,
+    said_rows: Vec<String>,
     visitors: Vec<Stand>,
     outbox: Vec<(Spoken, Vec<Delivery>)>,
     next_promise: u32,
@@ -524,6 +527,8 @@ impl Chat {
             supports: Vec::new(),
             counters: Counters::default(),
             via: ViaCounts::default(),
+            keep_said: false,
+            said_rows: Vec::new(),
             visitors: Vec::new(),
             outbox: Vec::new(),
             next_promise: 1,
@@ -712,6 +717,26 @@ impl Chat {
     pub fn heard_log(&self) -> &[HeardSpeech] {
         &self.heard_log
     }
+
+    /// Keeps the rows of the lines said from now on (3S9), or stops.
+    pub fn set_keep_said(&mut self, on: bool) {
+        self.keep_said = on;
+        if !on {
+            self.said_rows.clear();
+        }
+    }
+
+    pub(crate) fn keeps_said(&self) -> bool { self.keep_said }
+
+    /// Keeps the record of one line said, when records are asked for.
+    pub(crate) fn keep_said_row(&mut self, record: crate::said_record::SaidRecord) {
+        if self.keep_said {
+            self.said_rows.push(record.encode());
+        }
+    }
+
+    /// The rows kept since the last call.
+    pub fn take_said_rows(&mut self) -> Vec<String> { std::mem::take(&mut self.said_rows) }
 
     /// How many emissions and how many deliveries were ever made, however many the bounded
     /// logs still hold. Read-only, in no hash.
@@ -1569,7 +1594,7 @@ impl Chat {
             self.counters.cancelled += 1;
             return None;
         };
-        let reply::Turn { plans: mut parts, main, deed, said: mut answers, .. } = turn;
+        let reply::Turn { plans: mut parts, main, deed, said: mut answers, print, .. } = turn;
         let mut plan = parts[main].clone();
         if self.mode == SpeechMode::Organic {
             // A resident asks "Pardon?" once in an exchange, and calls a price too much a few times at most.
@@ -1638,6 +1663,12 @@ impl Chat {
         };
         debug_assert!(wording.iter().zip(&parts).all(|(w, p)| w.0 == *p), "the answer says the plan of the decision");
         let counted = if said.is_some() { vec![answer::Via::Text] } else { wording.iter().map(|w| w.1).collect() };
+        let kept_parts: Vec<crate::said_record::Part> = if self.keep_said && answers.len() == wording.len() {
+            let text_said = said.is_some();
+            answers.iter().zip(&wording).filter_map(|(a, w)| crate::said_record::Part::of(a, if text_said { answer::Via::Text } else { w.1 })).collect()
+        } else {
+            Vec::new()
+        };
         let mut text = said.unwrap_or_else(|| {
             if parts.len() > 1 {
                 let planned: Vec<SpeechPlan> = wording.iter().map(|w| w.0.clone()).collect();
@@ -1665,6 +1696,10 @@ impl Chat {
         self.next_line_var = Some(lv);
         for v in counted {
             self.via.note(v);
+        }
+        if self.keep_said {
+            let record = crate::said_record::SaidRecord { source: crate::said_record::Source::Reply, who: p.me, to: Some(p.speaker), at: now.0, print, text: crate::said_record::text_print(&text), parts: kept_parts };
+            self.keep_said_row(record);
         }
         let id = self.fresh_id();
         let line = Utter { id, speaker: p.me, from, text, volume: p.volume, to: Some(p.speaker) };

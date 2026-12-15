@@ -2145,6 +2145,12 @@ impl Life {
         let u = Utter { id, speaker: who, from: *me, text, volume: Volume::Say, to };
         #[cfg(test)]
         crate::pin_said::self_started(p);
+        if self.chat.keeps_said() {
+            let print = self.chat.motives().last_print;
+            let parts = crate::said_record::Part::of(&said, via).into_iter().collect();
+            let record = crate::said_record::SaidRecord { source: crate::said_record::Source::Own, who, to, at: now.0, print, text: crate::said_record::text_print(&u.text), parts };
+            self.chat.keep_said_row(record);
+        }
         self.chat.motives_mut().last_answer = Some((said.clone(), via));
         self.chat.set_next_motive(c.motive);
         self.chat.set_next_line_var(line_var);

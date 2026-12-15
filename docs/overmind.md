@@ -150,7 +150,7 @@ Decision 41 asks that tension and feelings shape what is said (content) and how 
 | Pride high | tells own deeds | | | exaggerates own deeds (amounts up one step of the ladder) | | plain |
 | Hunger or fatigue high | | | refuses long talk | | fewer lines | short |
 
-What is recorded (3S9): for each speech decision, the context's fingerprint and the answer, so that a line can be traced to the feeling that shaped it; a deception is also recorded by admission with its motive.
+What is recorded (3S9): for each speech decision, the context's fingerprint and the answer, so that a line can be traced to the feeling that shaped it; a deception is also recorded by admission with its motive. Done (3S9, 2026-12-15): a run record of version `TOWN-RUN-4` carries, after each day's choice rows, one `TOWN-SAID-1` row for each reply and each self-started line (the context's fingerprint, the answer: to, manner, the message's bytes, how it was worded and what the conversion lost, and the fingerprint of the words); `--verify-run` re-runs the town and refuses a row that differs, at its line, naming the context, the answer or the words. A `TOWN-RUN-3` record still verifies. `Op::say_record` keeps beside the operation what the reverse of `Op::say_operation` loses (`Vouch`, `AskToJoin`, `Sly`, a `Maybe` under `DontKnow`). The replay of a speaker's own `P1` react record no longer ties `heard_by` to a list it never carries, so every record replays.
 
 ### 7.2 The relation between two people: fear, hostility, dependency, shared events, last meeting (packet 2S6, specified 2026-12-15)
 

@@ -156,12 +156,40 @@ fn compare_rows_for(reader: &mut impl BufRead, line_no: &mut usize, expected: &[
     Ok(())
 }
 
+/// Compares the speech decisions of the re-run with the record's, one for one. A row that is not a
+/// canonical `TOWN-SAID-1` row, names a person outside the town, or differs from the re-run's is
+/// refused at its line, with what differs: the context, the answer or the words.
+fn compare_said(reader: &mut impl BufRead, line_no: &mut usize, expected: &[String], people: u16, hash: &mut Hash64) -> io::Result<()> {
+    use town::said_record::SaidRecord;
+    for wanted in expected {
+        *line_no += 1;
+        let row = read_lf(reader, *line_no)?.ok_or_else(|| invalid(*line_no, "missing expected speech decision row"))?;
+        if !row.starts_with("TOWN-SAID-1|") { return Err(invalid(*line_no, "expected a speech decision row")); }
+        let record = SaidRecord::decode(&row).ok_or_else(|| invalid(*line_no, "malformed or noncanonical speech decision row"))?;
+        if !person_ok(record.who, people) || record.to.is_some_and(|p| !person_ok(p, people)) { return Err(invalid(*line_no, "speech decision participant outside run population")); }
+        if row != *wanted {
+            let actual = SaidRecord::decode(wanted);
+            let what = match actual {
+                Some(a) if a.who != record.who || a.to != record.to || a.at != record.at || a.source != record.source => "another speaker, listener or time",
+                Some(a) if a.print != record.print => "the context fingerprint differs",
+                Some(a) if a.parts != record.parts => "the answer differs",
+                Some(a) if a.text != record.text => "the line said differs",
+                _ => "the row differs",
+            };
+            return Err(invalid(*line_no, format!("speech decision of person {} at {}: {what}", record.who.0, record.at)));
+        }
+        hash.bytes(row.as_bytes()).u8(b'\n');
+    }
+    Ok(())
+}
+
 /// Strictly verifies a complete run by replaying the simulation and comparing every row.
 pub(crate) fn verify_run(path: &str) -> io::Result<()> {
     let mut reader = BufReader::new(File::open(path)?);
     let mut line_no = 1usize;
     let header = read_lf(&mut reader, line_no)?.ok_or_else(|| invalid(1, "empty run file"))?;
-    if header.starts_with("TOWN-RUN-3|") { return verify_options_run(reader, header); }
+    if header.starts_with("TOWN-RUN-3|") { return verify_options_run(reader, header, false); }
+    if header.starts_with("TOWN-RUN-4|") { return verify_options_run(reader, header, true); }
     let (params, days, world_hash, group_conversations) = read_header(&header, line_no)?;
     let mut hash = Hash64::new();
     hash.bytes(header.as_bytes()).u8(b'\n');
@@ -213,6 +241,12 @@ pub(crate) fn verify_run(path: &str) -> io::Result<()> {
 //   TOWN-END-2|rows|digest|state
 //
 // A key the reader does not know is refused, not skipped.
+//
+// `TOWN-RUN-4` (packet 3S9) is the same record with the speech decisions: after each day's choice
+// rows come that day's `TOWN-SAID-1` rows, one for each reply and each self-started line (the
+// context's fingerprint, the answer, the fingerprint of the words), and then the day's digest.
+// The trailer is the same and its digest covers the said rows. A `TOWN-RUN-3` record, which has
+// none, still verifies as it did.
 
 use std::collections::BTreeMap;
 
@@ -223,18 +257,22 @@ use town::living::Without;
 enum Step<'a> {
     Start { world: u64, inputs: &'a [Cmd] },
     Rows(Vec<String>),
+    /// The rows of the lines said since the last step (only in a record that keeps them).
+    Said(Vec<String>),
     Day(u32, u64),
 }
 
 /// Runs the town as a record describes it and tells `sink` what happens, in order. The writer and
 /// the verifier both go through here, so they cannot differ.
-fn drive(params: &world::Params, opts: &Options, without: &[Without], days: u32, script: &mut dyn FnMut(&[String]) -> io::Result<Vec<Cmd>>, sink: &mut dyn FnMut(Step) -> io::Result<()>) -> io::Result<u64> {
+fn drive(params: &world::Params, opts: &Options, without: &[Without], days: u32, said: bool, script: &mut dyn FnMut(&[String]) -> io::Result<Vec<Cmd>>, sink: &mut dyn FnMut(Step) -> io::Result<()>) -> io::Result<u64> {
     let mut s = Session::new_without(params, opts, without, false)?;
+    s.town.life.record_said(said);
     let names = s.stage.as_ref().map(|g| g.names().to_vec()).unwrap_or_default();
     let inputs = script(&names)?;
     if !inputs.is_empty() && s.stage.is_none() { return Err(Error::new(ErrorKind::InvalidData, "the record holds inputs but no visitor")); }
     sink(Step::Start { world: s.world, inputs: &inputs })?;
     sink(Step::Rows(s.town.take_captured_choices()))?;
+    if said { sink(Step::Said(s.town.life.take_said_records()))?; }
     let mut next = 0;
     for day in 1..=days {
         let end = START + day as u64 * kernel::GameTime::DAY;
@@ -244,6 +282,7 @@ fn drive(params: &world::Params, opts: &Options, without: &[Without], days: u32,
         }
         s.advance_to(end);
         sink(Step::Rows(s.town.take_captured_choices()))?;
+        if said { sink(Step::Said(s.town.life.take_said_records()))?; }
         sink(Step::Day(day, s.town.hash()))?;
     }
     Ok(s.town.hash())
@@ -251,6 +290,12 @@ fn drive(params: &world::Params, opts: &Options, without: &[Without], days: u32,
 
 /// Writes a `TOWN-RUN-3` record of a run with these options (and the script's inputs) to `file`.
 pub(crate) fn write_options_run(file: File, params: &world::Params, opts: &Options, without: &[Without], script: Option<&str>, days: u32) -> io::Result<super::run_record::Receipt> {
+    write_options_run_as(file, params, opts, without, script, days, true)
+}
+
+/// `write_options_run`, as a `TOWN-RUN-4` record (with the speech decisions) or, with `said` false,
+/// as the `TOWN-RUN-3` record of before 3S9 (kept so that its reader stays tested).
+pub(crate) fn write_options_run_as(file: File, params: &world::Params, opts: &Options, without: &[Without], script: Option<&str>, days: u32, said: bool) -> io::Result<super::run_record::Receipt> {
     use std::io::Write;
     let mut out = io::BufWriter::new(file);
     let mut hash = Hash64::new();
@@ -266,13 +311,14 @@ pub(crate) fn write_options_run(file: File, params: &world::Params, opts: &Optio
         let base = START / kernel::GameTime::DAY * kernel::GameTime::DAY;
         Ok(crate::chat_script::parse_script(&text, names, path)?.into_iter().map(|c| c.shifted(base)).collect())
     };
-    let state = drive(params, &opts, without, days, &mut read_script, &mut |step| {
+    let version = if said { 4 } else { 3 };
+    let state = drive(params, &opts, without, days, said, &mut read_script, &mut |step| {
         match step {
             Step::Start { world, inputs } => {
                 world_hash = world;
                 let mut lines = opts.lines(params.scenario, without);
                 lines.extend(inputs.iter().map(input_line));
-                let header = format!("TOWN-RUN-3|{}|{}|{}|{}|{:016x}|{}|{}", params.seed, params.size, params.people, days, world, minds, lines.len());
+                let header = format!("TOWN-RUN-{version}|{}|{}|{}|{}|{:016x}|{}|{}", params.seed, params.size, params.people, days, world, minds, lines.len());
                 for line in std::iter::once(&header).chain(lines.iter()) {
                     writeln!(out, "{line}")?;
                     hash.bytes(line.as_bytes()).u8(b'\n');
@@ -284,6 +330,13 @@ pub(crate) fn write_options_run(file: File, params: &world::Params, opts: &Optio
                     writeln!(out, "{row}")?;
                     hash.bytes(row.as_bytes()).u8(b'\n');
                     count += 1;
+                }
+            }
+            Step::Said(rows) => {
+                for row in rows {
+                    if town::said_record::SaidRecord::decode(&row).is_none() { return Err(Error::new(ErrorKind::InvalidData, "noncanonical speech decision row")); }
+                    writeln!(out, "{row}")?;
+                    hash.bytes(row.as_bytes()).u8(b'\n');
                 }
             }
             Step::Day(day, state) => {
@@ -308,10 +361,11 @@ pub(crate) fn record_options_run(params: &world::Params, opts: &Options, without
     Ok(())
 }
 
-fn verify_options_run(mut reader: BufReader<File>, header: String) -> io::Result<()> {
+fn verify_options_run(mut reader: BufReader<File>, header: String, said: bool) -> io::Result<()> {
     let mut line_no = 1usize;
     let p: Vec<_> = header.split('|').collect();
-    let ["TOWN-RUN-3", seed, size, people, days, world, minds, n] = p.as_slice() else { return Err(invalid(1, "malformed run header")); };
+    let [tag, seed, size, people, days, world, minds, n] = p.as_slice() else { return Err(invalid(1, "malformed run header")); };
+    if *tag != if said { "TOWN-RUN-4" } else { "TOWN-RUN-3" } { return Err(invalid(1, "malformed run header")); }
     let seed = canonical_decimal::<u64>(seed).ok_or_else(|| invalid(1, "invalid canonical seed"))?;
     let size = canonical_decimal::<u16>(size).filter(|v| (32..=128).contains(v)).ok_or_else(|| invalid(1, "invalid size parameter"))?;
     let people = canonical_decimal::<u16>(people).filter(|v| (1..=200).contains(v)).ok_or_else(|| invalid(1, "invalid people parameter"))?;
@@ -348,12 +402,13 @@ fn verify_options_run(mut reader: BufReader<File>, header: String) -> io::Result
     let visible = people + opts.visitor as u16;
     let mut count = 0u64;
     let mut script = |_: &[String]| -> io::Result<Vec<Cmd>> { Ok(inputs.clone()) };
-    let state = drive(&params, &opts, &without, days, &mut script, &mut |step| {
+    let state = drive(&params, &opts, &without, days, said, &mut script, &mut |step| {
         match step {
             Step::Start { world, .. } => {
                 if world != world_hash { return Err(invalid(1, "world hash does not match parameters")); }
             }
             Step::Rows(rows) => compare_rows_for(&mut reader, &mut line_no, &rows, visible, false, &mut count, &mut hash)?,
+            Step::Said(rows) => compare_said(&mut reader, &mut line_no, &rows, visible, &mut hash)?,
             Step::Day(day, state) => {
                 line_no += 1;
                 let row = read_lf(&mut reader, line_no)?.ok_or_else(|| invalid(line_no, format!("missing digest of day {day}")))?;
@@ -551,7 +606,7 @@ mod tests {
     #[test]
     fn a_run_with_every_option_records_and_verifies_over_ten_days() {
         let contents = options_run(&road(), &everything(), &[], None, 10);
-        assert!(contents.starts_with("TOWN-RUN-3|1|"), "{}", contents.lines().next().unwrap());
+        assert!(contents.starts_with("TOWN-RUN-4|1|"), "{}", contents.lines().next().unwrap());
         for line in ["scenario=road", "will=net", "learn=bandit", "affect=on", "living=on", "culture=on"] {
             assert!(contents.lines().any(|l| l == line), "{line}");
         }
@@ -616,6 +671,85 @@ mod tests {
         with_file(&contents, |path| verify(path).unwrap());
     }
 
+    fn speech_options() -> Options {
+        Options { will: "rules".into(), learn: "off".into(), affect: false, living: true, group: false, culture: false, visitor: false, speech: true }
+    }
+
+    #[test]
+    fn a_recorded_run_with_speech_verifies() {
+        let mut said = 0;
+        for seed in 1..=3u64 {
+            let params = world::Params { seed, ..world::Params::default() };
+            let contents = options_run(&params, &speech_options(), &[], None, 10);
+            assert!(contents.starts_with("TOWN-RUN-4|"));
+            let rows: Vec<&str> = contents.lines().filter(|l| l.starts_with("TOWN-SAID-1|")).collect();
+            assert!(rows.iter().any(|r| r.contains("|r|")) && rows.iter().any(|r| r.contains("|s|")), "seed {seed}: a reply and a self-started line are recorded");
+            said += rows.len();
+            with_file(&contents, |path| {
+                verify_run(path).unwrap();
+                verify(path).unwrap();
+            });
+        }
+        assert!(said > 100, "{said}");
+    }
+
+    #[test]
+    fn a_changed_line_fails_verification() {
+        let params = world::Params { seed: 1, ..world::Params::default() };
+        let contents = options_run(&params, &speech_options(), &[], None, 10);
+        let rows: Vec<String> = contents.lines().map(str::to_string).collect();
+        let at = rows.iter().enumerate().filter(|(_, l)| l.starts_with("TOWN-SAID-1|")).map(|(i, _)| i).nth(40).expect("forty lines said");
+        let flip = |c: char| if c == '0' { '1' } else { '0' };
+        // The words of one line changed: the fingerprint of the text (the seventh field).
+        let mut changed = rows.clone();
+        let fields: Vec<String> = changed[at].split('|').map(str::to_string).collect();
+        let mut fields = fields;
+        let last = fields[6].pop().unwrap();
+        fields[6].push(flip(last));
+        changed[at] = fields.join("|");
+        let message = rejected(&format!("{}\n", changed.join("\n")));
+        assert!(message.contains(&format!("line {}:", at + 1)) && message.contains("the line said differs"), "{message}");
+        // The context's fingerprint changed: named as such.
+        let mut changed = rows.clone();
+        let mut fields: Vec<String> = changed[at].split('|').map(str::to_string).collect();
+        let last = fields[5].pop().unwrap();
+        fields[5].push(flip(last));
+        changed[at] = fields.join("|");
+        let message = rejected(&format!("{}\n", changed.join("\n")));
+        assert!(message.contains(&format!("line {}:", at + 1)) && message.contains("the context fingerprint differs"), "{message}");
+        // The register of the answer changed: the answer differs.
+        let mut changed = rows.clone();
+        let mut fields: Vec<String> = changed[at].split('|').map(str::to_string).collect();
+        let mut parts: Vec<String> = fields[7].split(';').map(str::to_string).collect();
+        let mut part: Vec<String> = parts[0].split(',').map(str::to_string).collect();
+        part[1] = if part[1] == "0" { "2".into() } else { "0".into() };
+        parts[0] = part.join(",");
+        fields[7] = parts.join(";");
+        changed[at] = fields.join("|");
+        let message = rejected(&format!("{}\n", changed.join("\n")));
+        assert!(message.contains(&format!("line {}:", at + 1)) && message.contains("the answer differs"), "{message}");
+        // A line dropped fails at it too.
+        let mut changed = rows.clone();
+        changed.remove(at);
+        assert!(!rejected(&format!("{}\n", changed.join("\n"))).is_empty());
+    }
+
+    #[test]
+    fn a_run_record_of_before_the_speech_rows_still_verifies() {
+        let params = world::Params { seed: 2, ..world::Params::default() };
+        let path = path();
+        write_options_run_as(File::create_new(&path).unwrap(), &params, &speech_options(), &[], None, 3, false).unwrap();
+        let old = std::fs::read_to_string(&path).unwrap();
+        let _ = std::fs::remove_file(path);
+        assert!(old.starts_with("TOWN-RUN-3|") && !old.contains("TOWN-SAID-1"));
+        with_file(&old, |path| {
+            verify_run(path).unwrap();
+            verify(path).unwrap();
+        });
+        // The reader of a version does not take the other's rows or header.
+        assert!(!rejected(&old.replacen("TOWN-RUN-3|", "TOWN-RUN-4|", 1)).is_empty());
+    }
+
     #[test]
     fn t35_record_and_verify_run_with_organic_learning() {
         let script = path();
@@ -646,7 +780,7 @@ mod tests {
         let head = cut[0].rsplit_once('|').unwrap().0.to_string();
         cut[0] = format!("{head}|{}", n - 1);
         let message = rejected(&format!("{}\n", cut.join("\n")));
-        assert!(message.contains("mismatch") || message.contains("digest") || message.contains("choice") || message.contains("expected"), "{message}");
+        assert!(message.contains("mismatch") || message.contains("digest") || message.contains("choice") || message.contains("expected") || message.contains("speech decision"), "{message}");
         // A truncated record (the last day and trailer cut) is rejected too.
         let short: Vec<&str> = lines[..lines.len() - 2].to_vec();
         assert!(!rejected(&format!("{}\n", short.join("\n"))).is_empty());

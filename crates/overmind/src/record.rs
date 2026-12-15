@@ -83,7 +83,7 @@ fn raw_claim(c: world::Frame) -> String {
     Claim::from_frame(&c).encode()
 }
 
-fn raw_op(op: Op) -> String {
+pub(crate) fn raw_op(op: Op) -> String {
     match op {
         Op::Say { act, tone, topic } => format!("0,{},{},{}", act as u8, tone as u8, raw_frame(topic)),
         Op::Tell { from, to, claim } => format!("1,{},{},{}", from.0, to.0, raw_claim(claim)),
