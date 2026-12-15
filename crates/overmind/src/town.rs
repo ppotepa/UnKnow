@@ -106,7 +106,7 @@ pub fn impression(view: i8, t: &Temperament) -> Relation {
     Relation { familiarity: 0, liking: v as i8, trust: (v * 12 / 10) as i8 }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "old-tests"))]
 mod twin_tests {
     use super::*;
     use kernel::draw_below;

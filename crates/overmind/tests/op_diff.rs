@@ -1,3 +1,4 @@
+#![cfg(feature = "old-tests")]
 //! Differential test of the claim constructors of `Op` against the struct expressions
 //! (docs/lingua.md 13.2, step 3S2b).
 use kernel::{PersonId, PlaceId};

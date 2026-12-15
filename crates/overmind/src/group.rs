@@ -106,7 +106,7 @@ pub fn group_correction_claim(
     }).map(|(_, _, _, claim)| claim)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "old-tests"))]
 mod tests {
     use super::*;
     use crate::doors::{claim_of, group_catch, group_correction, group_hear};

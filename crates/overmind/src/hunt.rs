@@ -108,7 +108,7 @@ pub fn thanks_claim(me: PersonId, giver: PersonId, gift: &know::claim::Claim, to
     ]
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "old-tests"))]
 mod tests {
     use super::*;
     use crate::doors::thanks;

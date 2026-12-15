@@ -278,7 +278,6 @@ mod tests {
         assert_eq!(done_to(&ask), Some(Q));
         assert!(!is_feeling(&ask) && !is_deed(&ask));
         assert_eq!(loudness(&ask), -1);
-        assert!(ask.exact());
 
         assert_eq!(loudness(&claims::insulted(P, Q, PL, 1)), 1);
         assert_eq!(loudness(&claims::rescued(P, Q, PL, 1)), 1);

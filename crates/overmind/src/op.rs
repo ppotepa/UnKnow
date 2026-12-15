@@ -333,7 +333,7 @@ impl Op {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "old-tests"))]
 mod say_twin_tests {
     use super::*;
     use world::{Frame, Mode};

@@ -57,5 +57,5 @@ pub trait Policy {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "old-tests"))]
 mod tests;

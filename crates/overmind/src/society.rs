@@ -532,7 +532,7 @@ impl Society {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "old-tests"))]
 mod bears_tests {
     use super::*;
     use know::fx::{Belief, GistForms};

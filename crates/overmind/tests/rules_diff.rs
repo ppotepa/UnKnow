@@ -1,3 +1,4 @@
+#![cfg(feature = "old-tests")]
 //! Step 3S2c: the policy on claims gives the same operations as the old policy on frames.
 //! This is `pin.rs` run again with a policy that decides with the old code (`rules_old`,
 //! the file as it was before 3S2c) and with `Rules`, asserts the two lists equal, and

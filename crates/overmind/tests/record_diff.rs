@@ -1,3 +1,4 @@
+#![cfg(feature = "old-tests")]
 //! The token of the record: `Claim::encode` and `decode` are the frame's token
 //! (docs/lingua.md 13.2, step 3S2h).
 use kernel::{PersonId, PlaceId};

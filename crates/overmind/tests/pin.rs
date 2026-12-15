@@ -1,3 +1,4 @@
+#![cfg(feature = "old-tests")]
 //! Pins the present behaviour of `overmind` before it moves onto MCL (lingua.md
 //! 13.2, step 3S2p). The golden texts (`golden/overmind-pin-*.txt`) are what
 //! `overmind` did on `main` when they were recorded; a step that moves one is

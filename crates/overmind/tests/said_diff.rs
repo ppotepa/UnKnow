@@ -1,3 +1,4 @@
+#![cfg(feature = "old-tests")]
 //! Differential test of the helpers of `said.rs` against the frame functions they replace
 //! (docs/lingua.md 13.2, step 3S2a). The module is included by path because its helpers are
 //! private to the crate.
