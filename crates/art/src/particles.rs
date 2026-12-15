@@ -43,8 +43,8 @@ fn smoke(pen: &mut Pen, d: &mut Dice, k: i32, t: u8) {
     let drift = d.below(9) as i32 - 4;
     let puffs = if t >= 2 { 4 } else { 3 };
     for i in 0..puffs {
-        let (x, y) = (30 + drift + i * 2 + k / 2, 56 - i * 14 - k * 3);
-        let r = 4 + i + k / 2;
+        let (x, y) = (30 + drift + i * 2 + k / 2, 54 - i * 13 - k * 3);
+        let r = 6 + i * 2 + k / 2;
         pen.ellipse(x, y, r, r, if i % 2 == 0 { p::PAPER } else { p::SHADE });
     }
 }
@@ -54,8 +54,9 @@ fn spark(pen: &mut Pen, d: &mut Dice, k: i32, t: u8) {
     let (x0, y0) = (24 + d.below(16) as i32, 44 + d.below(8) as i32);
     let lean = d.below(5) as i32 - 2;
     let (x, y) = (x0 + lean * k, y0 - k * 6);
-    pen.line(x - lean, y + 6, x, y, 1, p::ACCENT);
-    pen.ellipse(x, y, 2 + (t >= 2) as i32, 2 + (t >= 2) as i32, p::CROP);
+    pen.line(x - lean * 2, y + 10, x, y, 2, p::ACCENT);
+    let head = if t >= 2 { 4 } else { 3 };
+    pen.ellipse(x, y, head, head, p::CROP);
 }
 
 /// Motes of dust in a sunbeam: each drifts a little, some catch the light.
@@ -63,7 +64,7 @@ fn dust(pen: &mut Pen, d: &mut Dice, k: i32, t: u8) {
     for i in 0..4 + t as i32 {
         let (x, y) = (d.below(56) as i32 + 4, d.below(56) as i32 + 4);
         let (x, y) = (x + [0, 1, 2, 1][((i + k) % 4) as usize], y - k);
-        pen.dot(x, y, if (i + k) % 3 == 0 { p::PAPER } else { p::CROP });
+        pen.ellipse(x, y, 2, 2, if (i + k) % 3 == 0 { p::PAPER } else { p::CROP });
     }
 }
 
@@ -74,11 +75,11 @@ fn leaf(pen: &mut Pen, d: &mut Dice, k: i32) {
     let sway = [-4, 0, 4, 0][k as usize];
     let (x, y) = (x0 + sway, y0 + k * 12);
     if k % 2 == 0 {
-        pen.ellipse(x, y, 5, 3, colour);
-        pen.line(x - 4, y, x + 4, y, 1, p::TRUNK);
+        pen.ellipse(x, y, 7, 4, colour);
+        pen.line(x - 6, y, x + 6, y, 1, p::TRUNK);
     } else {
-        pen.ellipse(x, y, 3, 5, colour);
-        pen.line(x, y - 4, x, y + 4, 1, p::TRUNK);
+        pen.ellipse(x, y, 4, 7, colour);
+        pen.line(x, y - 6, x, y + 6, 1, p::TRUNK);
     }
 }
 
@@ -87,7 +88,7 @@ fn rain(pen: &mut Pen, d: &mut Dice, k: i32, t: u8) {
     for i in 0..2 + t as i32 {
         let x = d.below(60) as i32 + 2;
         let y = (d.below(40) as i32 + i * 10 + k * 12) % 64;
-        pen.line(x, y, x - 2, y + 6, 1, p::WATER_ALT);
+        pen.line(x, y, x - 2, y + 7, if t >= 1 { 2 } else { 1 }, p::WATER_ALT);
         if t >= 2 && i % 2 == 0 {
             pen.dot(x - 2, y + 6, p::PAPER);
         }

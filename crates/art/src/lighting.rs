@@ -128,7 +128,9 @@ fn fire(pen: &mut Pen, k: i32, d: &mut Dice, t: u8) {
     let tongues = 2 + d.below(2) as i32;
     for i in 0..tongues {
         let x = 26 + i * 12 - 6 * (tongues - 1) + (k - 2) * (i % 2);
-        pen.ellipse(x, 40 - (i % 2) * 3, 4, 8, p::ACCENT);
+        let y = 38 - (i % 2) * 3 - (k % 2) * 2;
+        pen.ellipse(x, y, 5, 9, p::ACCENT);
+        pen.ellipse(x, y + 3, 2, 5, p::CROP);
     }
     pen.ellipse(32, 46, 7, 6, p::CROP);
     if t >= 1 {
