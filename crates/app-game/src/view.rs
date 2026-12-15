@@ -5,10 +5,11 @@ use kernel::rng::stream;
 use kernel::{draw, PersonId};
 use std::cell::RefCell;
 use present::canvas::Canvas;
+use present::light;
 use present::palette as pal;
 use present::tiles::{self, TileArt};
 use present::ui;
-use world::{Activity, Expression, Pos, Tile};
+use world::{rooms, Activity, Expression, Pos, Tile};
 
 /// Which of the four neighbours of a fence tile are fences too: the neighbour rule of `world::joint`,
 /// the same one the studio's fence sheets are drawn from.
@@ -345,6 +346,10 @@ pub fn game(c: &mut Canvas, g: &Game) {
         crate::interior::room_with(c, r, (cam_x, cam_y), t, crate::screen::tuple(v), g.life.living().map(|l| &l.things));
     } else {
         let lit = lit_places(g);
+        // The local light at this minute: none by day (`light::fade`), its sources from the lit places.
+        let now = g.sim.now();
+        let fade = light::fade(now.hour() * 60 + now.minute());
+        let sources = if fade > 0 { light_sources(g, &lit) } else { Vec::new() };
         let (first_x, first_y) = ((cam_x + v.x).div_euclid(t), (cam_y + v.y).div_euclid(t));
         for ty in first_y..=first_y + v.h / t + 1 {
             for tx in first_x..=first_x + v.w / t + 1 {
@@ -352,12 +357,14 @@ pub fn game(c: &mut Canvas, g: &Game) {
                 let here = world.map.get(Pos::new(tx, ty));
                 let mask = match here {
                     Tile::Fence => fence_mask(&world.map, tx, ty),
-                    Tile::Wall if lit.iter().any(|r| (r.0..r.0 + r.2).contains(&tx) && (r.1..r.1 + r.3).contains(&ty)) => tiles::LIT,
+                    Tile::Wall if lit.iter().any(|p| in_footprint(p, tx, ty)) => tiles::LIT,
                     _ => 0,
                 };
                 tiles::tile_joined(c, tx * t - cam_x, ty * t - cam_y, t, art(here), variant, g.anim, mask);
                 if tall(here) > 0 {
                     uprights.push((tx, ty, here, variant, mask));
+                } else if !sources.is_empty() {
+                    lift_tile(c, v, &sources, &world.map, (tx, ty), (tx * t - cam_x, ty * t - cam_y), t, fade);
                 }
             }
         }
@@ -457,17 +464,81 @@ pub fn game(c: &mut Canvas, g: &Game) {
     }
 }
 
-/// The footprints (x, y, width, height) of the buildings that show a light: those with someone
-/// inside who is awake, and a public place while it is open (the inn at its hours). Their
-/// windows take the warm colour from the palette, which follows the light of the minute, so a
-/// glow fades in as the light falls. Nothing is lit by full day, where the colours are the same.
-fn lit_places(g: &Game) -> Vec<(i32, i32, i32, i32)> {
+/// The buildings that show a light: those with someone inside who is awake, and a public place
+/// while it is open (the inn at its hours). Their windows take the warm colour from the palette,
+/// which follows the light of the minute, so a glow fades in as the light falls. Nothing is lit by
+/// full day, where the colours are the same.
+fn lit_places(g: &Game) -> Vec<&world::Place> {
     let now = g.sim.now();
     if !pal::glows(now.hour() * 60 + now.minute()) {
         return Vec::new();
     }
     let awake = |p: &world::Place| g.sim.bodies().iter().any(|b| b.inside == Some(p.id) && b.activity != Activity::Sleep);
-    g.sim.world().places.iter().filter(|p| p.indoor && (awake(p) || g.public_open(p.id))).map(|p| (p.corner.x, p.corner.y, p.width, p.height)).collect()
+    g.sim.world().places.iter().filter(|p| p.indoor && (awake(p) || g.public_open(p.id))).collect()
+}
+
+/// Whether the tile (x, y) lies in the footprint of a building.
+fn in_footprint(p: &world::Place, x: i32, y: i32) -> bool {
+    (p.corner.x..p.corner.x + p.width).contains(&x) && (p.corner.y..p.corner.y + p.height).contains(&y)
+}
+
+/// Reach of a lit window's light, in tiles: the ground in front of the wall.
+const WINDOW_REACH: i32 = 2;
+/// Reach of a hearth's light through the door of its building, in tiles.
+const DOOR_REACH: i32 = 3;
+
+/// The sources of local light in view: each window of a lit building (a wall tile of its front
+/// row), and the door of a lit building whose room has a hearth, the fire seen through the door.
+/// Lamps, torches and fires outside are not in the world, so there are none.
+fn light_sources(g: &Game, lit: &[&world::Place]) -> Vec<light::Source> {
+    let world = g.sim.world();
+    let mut out = Vec::new();
+    for p in lit {
+        for y in p.corner.y..p.corner.y + p.height {
+            for x in p.corner.x..p.corner.x + p.width {
+                if world.map.get(Pos::new(x, y)) == Tile::Wall {
+                    out.push(light::Source { x, y, reach: WINDOW_REACH });
+                }
+            }
+        }
+        if rooms::lay(world, p.id).furniture.iter().any(|(f, _)| *f == rooms::Furn::Hearth) {
+            out.push(light::Source { x: p.entry.x, y: p.entry.y, reach: DOOR_REACH });
+        }
+    }
+    out
+}
+
+/// Whether a tile stops light: the walls and roofs of buildings, their doors, trees and rocks.
+fn stops_light(map: &world::Map, x: i32, y: i32) -> bool {
+    matches!(map.get(Pos::new(x, y)), Tile::Wall | Tile::Roof | Tile::Door | Tile::Tree | Tile::Rock)
+}
+
+/// Lifts the ground of one flat tile at its place on the screen `at`, `t` pixels a tile, where the
+/// local light reaches it: the intensity from the sources that see the tile, scaled by the fade of
+/// the minute, decides by a dither (`art::lighting::lit_pixel`) which pixels take the lifted colour of
+/// their ground (`palette::lifted`). The pattern is fixed to the world, not the camera.
+#[allow(clippy::too_many_arguments)]
+fn lift_tile(c: &mut Canvas, v: pane::Rect, sources: &[light::Source], map: &world::Map, tile: (i32, i32), at: (i32, i32), t: i32, fade: u32) {
+    let seen = light::seen_by(sources, tile, |x, y| stops_light(map, x, y));
+    if seen.is_empty() {
+        return;
+    }
+    for py in 0..t {
+        for px in 0..t {
+            let (sx, sy) = (at.0 + px, at.1 + py);
+            if !v.contains(sx, sy) {
+                continue;
+            }
+            let (wx, wy) = (tile.0 * t + px, tile.1 * t + py);
+            let f = light::intensity_at(&seen, t, wx, wy) * fade / light::FULL;
+            if f == 0 || !art::lighting::lit_pixel(f, wx, wy) {
+                continue;
+            }
+            if let Some(lifted) = c.at(sx, sy).and_then(pal::lifted) {
+                c.pixel(sx, sy, lifted);
+            }
+        }
+    }
 }
 
 /// A line about what just happened, over the hint at the foot of the world.
@@ -1047,10 +1118,6 @@ mod tests {
         g.sim.advance(((want + kernel::GameTime::DAY - now) % kernel::GameTime::DAY) as u32);
     }
 
-    fn footprint(p: &world::Place) -> (i32, i32, i32, i32) {
-        (p.corner.x, p.corner.y, p.width, p.height)
-    }
-
     #[test]
     fn a_window_glows_when_its_people_are_home_at_night() {
         let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
@@ -1065,7 +1132,7 @@ mod tests {
                     continue;
                 }
                 seen += 1;
-                assert!(lit.contains(&footprint(p)), "{} awake at {hour}:00 and not lit", p.name);
+                assert!(lit.iter().any(|q| q.id == p.id), "{} awake at {hour}:00 and not lit", p.name);
             }
         }
         assert!(seen > 0, "nobody awake indoors at night on seed 1");
@@ -1077,7 +1144,7 @@ mod tests {
             let inside: Vec<_> = g.sim.bodies().iter().filter(|b| b.inside == Some(p.id)).collect();
             if !inside.is_empty() && inside.iter().all(|b| b.activity == Activity::Sleep) {
                 asleep_alone += 1;
-                assert!(!lit.contains(&footprint(p)), "{} asleep at 2:00 and lit", p.name);
+                assert!(!lit.iter().any(|q| q.id == p.id), "{} asleep at 2:00 and lit", p.name);
             }
         }
         assert!(asleep_alone > 0, "nobody asleep indoors at 2:00 on seed 1");
@@ -1088,7 +1155,7 @@ mod tests {
         let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
         let inn = g.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).expect("an inn").id;
         let name = g.sim.world().place(inn).name.clone();
-        let shown = |g: &Game| lit_places(g).contains(&footprint(g.sim.world().place(inn)));
+        let shown = |g: &Game| lit_places(g).iter().any(|q| q.id == inn);
         clock_at(&mut g, 19);
         assert!(g.public_open(inn) && shown(&g), "open at 19:00 and not lit");
         clock_at(&mut g, 23);
