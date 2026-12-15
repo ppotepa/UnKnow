@@ -2555,7 +2555,9 @@ fn table_hit(word: &str) -> Hit {
                 }
                 match f {
                     Features::Noun(n) if out.noun.is_none() => out.noun = Some((r, n == NForm::Plural)),
-                    Features::Verb(v) if out.verb.is_none() => {
+                    // A participle that is not also a past form ("stolen") is not offered to the reader:
+                    // the reader's clause for "was" + participle fails on it, where an unknown word read.
+                    Features::Verb(v) if v != VForm::Participle && out.verb.is_none() => {
                         let f = match v {
                             VForm::Base => Form::Base,
                             VForm::Third => Form::Third,
