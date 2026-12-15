@@ -1,7 +1,7 @@
 <#
 Merges a worker's branch into the current branch and cleans up only after a clean merge.
 
-  pwsh -NoProfile -File scripts/merge-worker.ps1 -Branch worktree-agent-XXXX -Message "Merge 3S4d: ..." [-Test town,app-game] [-Target D:/Temp/lead]
+  pwsh -NoProfile -File scripts/merge-worker.ps1 -Branch worktree-agent-XXXX -Message "Merge 3S4d: ..." [-Test town,app-game | -Test full] [-Target D:/Temp/lead]
 
 - Merges with --no-ff and the message given (the Co-Authored-By line is added).
 - On a conflict it stops, lists the conflicted files and keeps the worktree and the branch:
@@ -47,6 +47,14 @@ if (-not $CleanOnly) {
 Remove-Worker
 
 $Test = @($Test | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+# -Test full: the whole gate (the workspace's tests, clippy, the bench), for a merge that changes an
+# API other branches use (2026-12-15: 4L1b removed `claim_of` and `world::Belief` from tests that
+# two parallel branches had just written; only a workspace build showed it).
+if ($Test -contains 'full') {
+    pwsh -NoProfile -File (Join-Path $PSScriptRoot 'gate.ps1') -Full -Target $Target | Select-String -Pattern 'test result:|gate:|FAILED|^error' | ForEach-Object { Write-Host $_ }
+    git log --oneline -1
+    if ($LASTEXITCODE -ne 0) { exit 2 } else { exit 0 }
+}
 $failed = $false
 if ($Test.Count -gt 0) {
     $env:CARGO_TARGET_DIR = $Target
