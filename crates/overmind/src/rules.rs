@@ -2,7 +2,7 @@
 //! the outcome of the contest and the listener's state choose the operations.
 
 use crate::op::{Bond, Op, Strand};
-use crate::said::{belies, claim_of, clashes, own_wrong, says};
+use crate::said::{belies, claim_from, claim_of, clashes, own_wrong, says};
 use crate::society::Situation;
 use crate::standing::vouch_gain;
 use crate::trade::{ask, bid, give_way, Deal, DISTRUST};
@@ -10,7 +10,7 @@ use crate::Policy;
 use kernel::{PersonId, Unit};
 use know::claim::Claim;
 use talk::{Act, Outcome, Tone};
-use world::social::{deed, feels};
+use world::social::{deed_message, feels_message};
 use world::{About, Evidence, Feeling, Ref, Relation, Skill, Thing, Verb};
 
 /// The hand-written policy.
@@ -168,7 +168,7 @@ fn answer(s: &Situation, willing: bool, ops: &mut Vec<Op>) {
             let felt = if r.familiarity > 0 { feeling(r) } else { None };
             let deed = deed_about(&held, p);
             match felt {
-                Some(f) => reveal(s, Act::Tell, &claim_of(&feels(s.me, f, p)), ops),
+                Some(f) => reveal(s, Act::Tell, &claim_from(&feels_message(s.me, f, p)), ops),
                 None if deed.is_none() => ops.push(say(Act::DontKnow, tone(s), None)),
                 None => {}
             }
@@ -210,7 +210,7 @@ fn hear(s: &Situation, ops: &mut Vec<Op>) {
         ops.push(say(Act::Deny, Tone::Firm, Some(seen)));
         ops.push(rel(s, Bond::Trust, -15));
         ops.push(rel(s, Bond::Liking, -5));
-        ops.push(Op::remember(s.me, &claim_of(&deed(Verb::Lie, s.mv.actor, Ref::Person(s.me), Thing::None, place, day))));
+        ops.push(Op::remember(s.me, &claim_from(&deed_message(Verb::Lie, s.mv.actor, Ref::Person(s.me), Thing::None, place, day))));
         ops.push(Op::tell(s.me, s.mv.actor, seen));
         return;
     }
@@ -324,7 +324,7 @@ fn regard(s: &Situation, ops: &mut Vec<Op>) {
 
 /// An insult is remembered as a deed, said about, and answered in kind by the irritable.
 fn insulted(s: &Situation, ops: &mut Vec<Op>) {
-    let insult = claim_of(&deed(Verb::Insult, s.mv.actor, Ref::Person(s.me), Thing::None, s.place, s.today));
+    let insult = claim_from(&deed_message(Verb::Insult, s.mv.actor, Ref::Person(s.me), Thing::None, s.place, s.today));
     ops.push(rel(s, Bond::Liking, -(8 + (100 - pct(s.temperament.warmth)) / 15)));
     ops.push(tense(s, Strand::Irritability, 8));
     ops.push(Op::remember(s.me, &insult));
@@ -363,7 +363,7 @@ fn press(s: &Situation, ops: &mut Vec<Op>) {
     }
     ops.push(rel(s, Bond::Trust, -3));
     if threat {
-        ops.push(Op::remember(s.me, &claim_of(&feels(s.me, Feeling::Fear, s.mv.actor))));
+        ops.push(Op::remember(s.me, &claim_from(&feels_message(s.me, Feeling::Fear, s.mv.actor))));
     }
     if s.mv.topic.is_some() {
         answer(s, true, ops);
@@ -385,9 +385,9 @@ fn overhear(s: &Situation) -> Vec<Op> {
                 ops.push(Op::believe(s.me, &c, -15));
             }
         }
-        (Act::Praise, _) => ops.push(Op::remember(s.me, &claim_of(&feels(speaker, Feeling::Liking, target)))),
+        (Act::Praise, _) => ops.push(Op::remember(s.me, &claim_from(&feels_message(speaker, Feeling::Liking, target)))),
         (Act::Insult | Act::Threaten, _) => {
-            ops.push(Op::remember(s.me, &claim_of(&feels(speaker, Feeling::Contempt, target))));
+            ops.push(Op::remember(s.me, &claim_from(&feels_message(speaker, Feeling::Contempt, target))));
             ops.push(rel(s, Bond::Liking, -4));
         }
         (Act::Insist, _) => ops.push(rel(s, Bond::Liking, -2)),

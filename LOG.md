@@ -2,6 +2,11 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · Two scripts for the coordinator's routine
+
+- `scripts/merge-worker.ps1`: merges a worker's branch, stops on a conflict with the worktree and branch kept (a branch deleted beside a conflicting merge cost a recovery through MERGE_HEAD), cleans up only after a clean merge, and runs the named crates' tests printing only failures and totals.
+- `scripts/time-pair.ps1`: times two builds alternately and gives the medians and the quiet pairs' medians, since single timings on a shared machine varied by half (6.6 against 4.4 s for one build).
+
 ## 2026-12-15 · `app-game` on MCL; a state is a message
 
 - 3G1 done: the fields `app-game` keeps are claims, and a scan test fails if the frame is named outside four files. Pins, golden files, the picture baseline and the state hashes did not move in nine steps.

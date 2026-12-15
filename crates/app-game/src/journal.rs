@@ -12,7 +12,6 @@
 use chronicle::{Chronicle, Kind};
 use kernel::{EventId, GameTime, PersonId, PlaceId, Unit};
 use know::claim::Claim;
-use overmind::claim_of;
 use sim::{Happening, Sim};
 use std::io::Write;
 use world::{Pos, World};
@@ -175,7 +174,7 @@ impl Journal {
         if let Happening::Incident { kind, at } = t.what {
             let place = town::nearest_place(sim.world(), at, None);
             let code = town::incident_code(sim, kind, place);
-            self.incidents.push((claim_of(&world::social::incident(code, place, t.at.day() as u32)), id));
+            self.incidents.push((overmind::claim_from(&world::social::incident_message(code, place, t.at.day() as u32)), id));
         }
         Some(id)
     }
@@ -443,7 +442,7 @@ mod tests {
 
     use crate::scribe::{heard_word, LogNames};
     use know::Told;
-    use overmind::spell_frame;
+    use overmind::{claim_of, spell_frame};
     use town::{Act, Cause, Report, Section, What};
     use world::social::{self, incident};
     use world::{About, Evidence, Feeling, Frame, Ref, Thing, Verb, When, Where};

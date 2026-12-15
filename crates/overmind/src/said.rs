@@ -15,6 +15,12 @@ pub fn claim_of(f: &Frame) -> Claim {
     Claim::from_frame(f)
 }
 
+/// The claim of a message a `world::social` builder made: those messages are exact (a test of
+/// `world` proves each equal to its frame's), so the view is read back from the message.
+pub fn claim_from(m: &lingua::mcl::Message) -> Claim {
+    Claim::try_from_message(m).expect("a builder's message is one a frame holds")
+}
+
 /// True when what I hold says what was asked, with as much detail or more.
 pub(crate) fn says(held: &Claim, asked: &Claim) -> bool {
     held == asked || held.covers(asked)

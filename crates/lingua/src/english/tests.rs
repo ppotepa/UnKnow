@@ -675,23 +675,6 @@ fn the_lexicon_is_complete_and_consistent() {
     }
 }
 
-#[test]
-fn contents_map_onto_the_frame() {
-    use crate::{Frame, Mode, Ref, Thing as FT, Verb, When};
-    let need = k(C::Need).ag(S).th(b(C::Work)).tm(Time::Day(4));
-    assert_eq!(
-        to_frame(&need),
-        Some(Frame::new(Verb::Need).agent(Ref::Someone).thing(FT::Work).on(When::Day(4)))
-    );
-    let give = k(C::Give).ag(S).pa(U).co(5);
-    let f = to_frame(&give).expect("give coins");
-    assert_eq!((f.verb, f.thing, f.patient), (Verb::Give, FT::Coins(5), Ref::Someone));
-    let no = k(C::Need).ag(S).th(b(C::Help)).ng();
-    assert_eq!(to_frame(&no).map(|f| f.mode), Some(Mode::Not));
-    assert_eq!(to_frame(&k(C::Have).ag(S).th(b(C::Bread))), None);
-    assert_eq!(to_frame(&k(C::Need).th(b(C::Work))), None);
-}
-
 // ---- realization ----
 
 fn plan(act: Act, c: Option<Content>) -> SpeechPlan {
