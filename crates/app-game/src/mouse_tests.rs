@@ -5,6 +5,7 @@
 
 use crate::game::{Game, Target};
 use crate::hover::{self, Mark, Piece};
+use pane::Role;
 use crate::pointer::{Goal, Word, ENDED_FRAMES};
 use crate::screen::Screen;
 use world::{Pos, Tile};
@@ -381,7 +382,7 @@ fn the_prompt_stands_beside_the_figure_and_never_over_the_players_head_or_a_bubb
             let region = pane::Rect::new(v.x, v.y, v.w, (v.h - crate::hints::strip_height(&g)).max(0));
             let (at, avoid) = crate::hints::prompt_keep_clear(&g, &bubbles).expect("in the ring");
             let font = pane::Font::proportional();
-            let (pw, ph) = (font.measure("Talk", 1) + 40, 20);
+            let (pw, ph) = (font.measure_as("Talk", Role::Body) + 40, 20);
             let b = crate::hints::prompt_place(region, at, pw, ph, &avoid);
             for a in avoid.iter().chain([&at]) {
                 assert!(b.x + b.w <= a.0 || a.0 + a.2 <= b.x || b.y + b.h <= a.1 || a.1 + a.3 <= b.y, "{size:?}: the prompt {b:?} is over {a:?}");

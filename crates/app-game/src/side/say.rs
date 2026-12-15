@@ -27,7 +27,7 @@ use crate::game::{Bubble, Game};
 use crate::lines::{Source, Thread};
 use crate::room::Furn;
 use kernel::PersonId;
-use pane::{Rect, Ui};
+use pane::{Rect, Role, Ui};
 use platform::{InputEvent, Key};
 use town::handle::{self, Stand};
 use town::speech::{Delivery, Reach, Utter, Volume};
@@ -726,7 +726,7 @@ pub(crate) const DRAFT_ROWS: usize = 4;
 pub(crate) fn keys_for(font: &pane::Font, width: i32) -> &'static str {
     ["Enter say  /c call  Esc cancel", "Enter say  Esc cancel", "Esc cancel"]
         .into_iter()
-        .find(|k| font.measure(k, 1) <= width)
+        .find(|k| font.measure_as(k, Role::Body) <= width)
         .unwrap_or("")
 }
 
@@ -816,12 +816,12 @@ pub(crate) struct Row {
 /// the row holds them otherwise, `draw_note`).
 pub(crate) fn row_layout(font: &pane::Font, r: Rect, head: &str, count: &str, keys_allowed: bool) -> Row {
     // The box starts at the same x for every head, as wide as the widest of them.
-    let hw = font.measure(head, 1).max(font.measure("Call:", 1));
-    let count_x = r.x + r.w - 6 - font.measure(count, 1);
+    let hw = font.measure_as(head, Role::Body).max(font.measure_as("Call:", Role::Body));
+    let count_x = r.x + r.w - 6 - font.measure_as(count, Role::Body);
     let bx = r.x + 6 + hw + 6;
     let box_min = r.w * BOX_PERCENT / 100;
     let keys = if keys_allowed { keys_for(font, count_x - 12 - bx - box_min) } else { "" };
-    let kw = if keys.is_empty() { 0 } else { font.measure(keys, 1) + 6 };
+    let kw = if keys.is_empty() { 0 } else { font.measure_as(keys, Role::Body) + 6 };
     let boxr = Rect::new(bx, r.y + 2, (count_x - kw - 6 - bx).max(0), (r.h - 3).max(0));
     Row { boxr, keys, keys_x: count_x - kw, count_x }
 }
@@ -833,12 +833,12 @@ pub(crate) fn draft_rows(font: &pane::Font, glyphs: &[char], width: i32) -> Vec<
     let (mut start, mut used, mut space) = (0, 0, None);
     let mut i = 0;
     while i < glyphs.len() {
-        let a = font.advance(glyphs[i], 1);
+        let a = font.advance_as(glyphs[i], Role::Body);
         if used + a > width && i > start {
             let end = space.filter(|&s| s > start).unwrap_or(i);
             rows.push((start, end));
             start = end;
-            used = glyphs[start..i].iter().map(|&c| font.advance(c, 1)).sum();
+            used = glyphs[start..i].iter().map(|&c| font.advance_as(c, Role::Body)).sum();
             space = None;
             continue;
         }
@@ -922,12 +922,12 @@ pub(crate) fn draw(ui: &mut Ui, r: Rect, g: &Game, focused: bool) {
     let top = inner.y + (inner.h - inp.shown as i32 * font.line) / 2;
     for (k, &(a, b)) in inp.rows[inp.first..inp.first + inp.shown].iter().enumerate() {
         let text: String = inp.glyphs[a..b].iter().collect();
-        font.draw(ui.p, tx, top + k as i32 * font.line, &text, t.ink, 1, false);
+        font.draw_as(ui.p, tx, top + k as i32 * font.line, &text, t.ink, Role::Body);
     }
     if focused {
         let at = inp.rows.iter().rposition(|r| r.0 <= inp.cursor).unwrap_or(0).clamp(inp.first, inp.first + inp.shown - 1);
         let from = inp.rows[at].0;
-        let cx = tx + inp.glyphs[from..inp.cursor.max(from)].iter().map(|&c| font.advance(c, 1)).sum::<i32>();
+        let cx = tx + inp.glyphs[from..inp.cursor.max(from)].iter().map(|&c| font.advance_as(c, Role::Body)).sum::<i32>();
         ui.p.fill(Rect::new(cx, top + (at - inp.first) as i32 * font.line - 1, 1, font.line + 1), t.accent);
     }
     ui.p.set_clip(inside);
@@ -942,10 +942,10 @@ pub(crate) fn draw_note(ui: &mut Ui, r: Rect, text: &str) {
     let font = ui.font;
     ui.p.fill(r, t.paper);
     let mid = r.y + (r.h - font.line) / 2;
-    let tw = font.measure(text, 1);
+    let tw = font.measure_as(text, Role::Body);
     ui.label(r.x + 6, mid, text, t.faint);
     let keys = keys_for(font, r.w - 6 - tw - 12 - 6);
-    ui.label(r.x + r.w - 6 - font.measure(keys, 1), mid, keys, t.faint);
+    ui.label(r.x + r.w - 6 - font.measure_as(keys, Role::Body), mid, keys, t.faint);
     ui.p.set_clip(old);
 }
 
@@ -1082,7 +1082,7 @@ mod tests {
         for w in [640, 960] {
             let keys = keys_for(&font, w / 3);
             assert!(keys.contains("Esc"), "{w}: {keys:?}");
-            assert!(font.measure(keys, 1) <= w / 3, "{w}: {keys:?} is wider than its third");
+            assert!(font.measure_as(keys, Role::Body) <= w / 3, "{w}: {keys:?} is wider than its third");
         }
     }
 
@@ -1171,7 +1171,7 @@ mod tests {
             assert_eq!(w[0].1, w[1].0);
         }
         for &(a, b) in &rows {
-            let w: i32 = text[a..b].iter().map(|&c| font.advance(c, 1)).sum();
+            let w: i32 = text[a..b].iter().map(|&c| font.advance_as(c, Role::Body)).sum();
             assert!(w <= 90, "a row of {w} px");
             // A break falls after a space where the row had one.
             if b < text.len() && text[a..b].contains(&' ') {

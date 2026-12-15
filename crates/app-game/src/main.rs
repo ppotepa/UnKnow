@@ -78,6 +78,8 @@ mod speeds;
 mod devview;
 #[cfg(test)]
 mod speeds_tests;
+#[cfg(test)]
+mod type_tests;
 
 use audio::Music;
 use platform::{AudioSink, Clock, Frame, InputEvent, Key, Window};
