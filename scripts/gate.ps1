@@ -35,8 +35,14 @@ function Stop-BadUse([string]$Text) {
 # One cargo call: prints the filtered lines, appends the whole output to the log, records a failure.
 function Invoke-Step([string]$Name, [string[]]$CargoArgs) {
     Say "-- $Name"
+    $t0 = Get-Date
     $out = @(& cargo @CargoArgs 2>&1 | ForEach-Object { $_.ToString() })
     $code = $LASTEXITCODE
+    $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds)
+    $built = @($out | Where-Object { $_ -match '^\s*Compiling ' }).Count
+    Say "   ($secs s, $built crates compiled)"
+    # Where the time goes, across every gate run of every worker: D:\Temp\gate-times.csv (outside the repository).
+    try { Add-Content -LiteralPath 'D:\Temp\gate-times.csv' -Value ("{0:yyyy-MM-dd HH:mm},{1},{2},{3},{4}" -f (Get-Date), (Split-Path -Leaf $dir), $Name, $secs, $built) -ErrorAction Stop } catch {}
     $out | Add-Content -LiteralPath $script:LogPath -Encoding utf8
     foreach ($line in $out) { if ($line -match $Keep) { Say $line } }
     if ($code -ne 0) { $script:Failures.Add($Name) }
