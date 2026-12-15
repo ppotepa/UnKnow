@@ -538,6 +538,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "aiding verb",
+        cat: Cat::Verb,
+        concept: "Aid",
+        reading: Some(EConcept::HelpV),
+        plain: &[
+            "aid", "relieve", "rescue", "nurse", "comfort", "soothe", "treat", "bandage",
+            "succour", "abet", "console",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
