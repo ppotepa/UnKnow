@@ -79,7 +79,7 @@ fn spell_and_parse_of_every_kind_in_every_shape() {
     whole("kinds", &words, &mut out);
     whole("lines that do not read, or read oddly", &bads, &mut out);
     group("spell and parse", &lines, 97, &mut out);
-    check("chronicle-pin-lines", &out);
+    check("chronicle-pin-spelled", &out);
 }
 
 /// A log of well-formed lines made through `Chronicle::push`, then damaged in named ways.
