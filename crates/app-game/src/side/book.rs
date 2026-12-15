@@ -87,21 +87,62 @@ fn rows(g: &Game) -> usize {
     }
 }
 
-/// The cursor to draw: the chosen row while the book has the keys.
-pub(crate) fn cursor(g: &Game) -> Option<usize> {
-    (g.focus.holder() == Holder::Book).then_some(g.focus.row)
+/// The rows of the gear page that hold an item: the only rows the cursor may choose. The
+/// two slot lines ("In hand", "Worn on the body") are headers and are never selected.
+fn gear_items(g: &Game) -> Vec<usize> {
+    g.gear_rows().iter().enumerate().filter(|(_, r)| r.item.is_some()).map(|(i, _)| i).collect()
 }
 
-/// Opens a tab of the side (0 self .. 4 journal) at its first row.
+/// Puts the gear page's cursor on an item row: the first item when the cursor is on a header
+/// or past the list. With no items the cursor stays at 0 and is not drawn (see `cursor`).
+fn gear_settle(g: &mut Game) {
+    let items = gear_items(g);
+    if !items.contains(&g.focus.row) {
+        g.focus.row = items.first().copied().unwrap_or(0);
+    }
+}
+
+/// The cursor to draw: the chosen row while the book has the keys. On the gear page it is
+/// drawn only when there is an item to choose.
+pub(crate) fn cursor(g: &Game) -> Option<usize> {
+    if g.focus.holder() != Holder::Book {
+        return None;
+    }
+    if tab(g) == GEAR && gear_items(g).is_empty() {
+        return None;
+    }
+    Some(g.focus.row)
+}
+
+/// Opens a tab of the side (0 self .. 4 journal) at its first row; on the gear page, the first item.
 pub(crate) fn open_tab(g: &mut Game, t: usize) {
     g.open_section(Game::page_section(t.min(TABS - 1) as u8));
     g.focus.row = 0;
+    if tab(g) == GEAR {
+        gear_settle(g);
+    }
 }
 
 /// An arrow while the book has the keys: Up and Down choose a row, Left and Right a tab.
+/// On the gear page Up and Down move over the item rows only, and stop at the ends.
 pub(crate) fn arrow(g: &mut Game, k: Key) {
-    let n = rows(g).max(1);
     let t = tab(g);
+    if t == GEAR {
+        let items = gear_items(g);
+        if items.is_empty() {
+            return;
+        }
+        let pos = items.iter().position(|&r| r == g.focus.row).unwrap_or(0);
+        match k {
+            Key::Up => g.focus.row = items[pos.saturating_sub(1)],
+            Key::Down => g.focus.row = items[(pos + 1).min(items.len() - 1)],
+            Key::Left => open_tab(g, (t + TABS - 1) % TABS),
+            Key::Right => open_tab(g, (t + 1) % TABS),
+            _ => {}
+        }
+        return;
+    }
+    let n = rows(g).max(1);
     match k {
         Key::Up => g.focus.row = (g.focus.row.min(n - 1) + n - 1) % n,
         Key::Down => g.focus.row = (g.focus.row + 1) % n,
@@ -127,8 +168,8 @@ pub(crate) fn confirm(g: &mut Game) {
         GEAR => {
             if let Some(item) = g.gear_rows().get(row).and_then(|r| r.item) {
                 g.use_item(item);
-                let left = g.gear_rows().len();
-                g.focus.row = row.min(left.saturating_sub(1));
+                g.focus.row = row;
+                gear_settle(g);
             }
         }
         _ => {}
@@ -158,9 +199,14 @@ pub(crate) fn click(g: &mut Game, hit: BookHit) {
     if let Choice::Tab(t) = hit.choice {
         open_tab(g, t);
     } else if let Some(row) = hit.row {
-        g.focus.row = row;
-        // The gear page only chooses a row by mouse: using it by mouse is the next packet.
-        if tab(g) != GEAR {
+        if tab(g) == GEAR {
+            // The gear page only chooses an item row by mouse (the slot lines are headers):
+            // using it by mouse is the next packet.
+            if gear_items(g).contains(&row) {
+                g.focus.row = row;
+            }
+        } else {
+            g.focus.row = row;
             confirm(g);
         }
     }
@@ -351,6 +397,28 @@ mod tests {
         assert_eq!(g.soc.goods[me].worn, None);
         assert_eq!(model(&g).gear[1].text, "Worn on the body: nothing.");
         assert_eq!(g.soc.goods[me].count(Item::Jerkin), 1, "taking off does not give the item away");
+    }
+
+    /// The cursor of the gear page is on an item row: the first item on opening, Down moves
+    /// to the next item, Up from the first item stays, and with no items there is no cursor.
+    #[test]
+    fn the_gear_cursor_moves_over_items_only() {
+        let mut g = split();
+        tap(&mut g, Key::Page(5));
+        let rows = g.gear_rows();
+        let loaf = rows.iter().position(|r| r.item == Some(Item::Bread)).expect("a loaf");
+        let hides = rows.iter().position(|r| r.item == Some(Item::Hide)).expect("hides");
+        assert_eq!(cursor(&g), Some(loaf), "opening selects the first item, not a slot line");
+        tap(&mut g, Key::Down);
+        assert_eq!(cursor(&g), Some(hides));
+        tap(&mut g, Key::Up);
+        assert_eq!(cursor(&g), Some(loaf));
+        tap(&mut g, Key::Up);
+        assert_eq!(cursor(&g), Some(loaf), "Up from the first item stays");
+        let me = g.player.index();
+        g.soc.goods[me] = world::items::Holdings::default();
+        tap(&mut g, Key::Page(5));
+        assert_eq!(cursor(&g), None, "no items, no bar");
     }
 
     #[test]
