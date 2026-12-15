@@ -11,10 +11,11 @@
 //! told with its reason), else liking (20 or more: good; -20 or less: not good), else "fine".
 //! "Who is" tells the trade at any trust and, from `OPEN_AT`, where the person works.
 //!
-//! Gaps, for the language lane: the reader gives no reading for "What do you think of X?",
-//! "What do you think about X?", "Do you like X?", "Do you trust X?", "Is X a good man?" or
-//! "What is X like?" (each is an unsupported span), so the opinion is reached only by "Tell me
-//! about X."; an answer is one clause (no "; she lives by the well"); the people have no sex in
+//! "What do you think of X?", "What do you think about X?", "Do you like X?" and "What is X like?" are
+//! read as the request to tell the opinion of X, so they get the answer of "Tell me about X." (the
+//! three ways of asking are one test). Gaps, for the language lane: the reader gives no reading for
+//! "Do you trust X?" (no predicate of trust) or "Is X a good man?" (no quality of a person), so those
+//! are not answered; an answer is one clause (no "; she lives by the well"); the people have no sex in
 //! the world, so no "he" or "she" is chosen, and the answer says "I won't say." where the plan
 //! would say "I would rather not say."
 use kernel::{GameTime, PersonId};
