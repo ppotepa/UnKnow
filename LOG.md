@@ -8,7 +8,9 @@ What was done in this project, newest first. Entries before the document cleanup
 - `app-game`: `paint_palette` paints the light each frame when the palette setting is automatic. `lit_places` lights a building with someone inside who is awake, and a public place while `room::hours` says it is open (the inn). Tests: `a_window_glows_when_its_people_are_home_at_night`, `the_inn_glows_while_open` (`view.rs`).
 - The header (pane `status`, side `status.rs`): the hour and the part of the day in the world's words ("early morning", "morning", "midday", "afternoon", "dusk", "evening", "night", "small hours"), refining the town's four parts. The word is left out when the place name would be cut at the narrowest strip. Tests: `the_header_names_the_part_of_the_day_in_the_worlds_words`, `the_part_of_the_day_is_told_where_the_place_has_room...`.
 - Pictures: seed 1, the street, 24 game hours, `--warp` ((h+12) mod 24) * 60 minutes from the 06:00 start. In `D:\Temp\w-7G2-pics` with a contact sheet (`contact-sheet.png`). The sheet shows smooth steps, the player and paths visible at night, the lit windows of the occupied houses and the inn at 19:00 to 23:00.
-- Not done: lamps, torches and fires (7G3, 5G1 lighting); the stall awnings stay bright at night (L4, 7G3); the picture baseline changes at dusk and night (see the report of the check run).
+- Picture baseline (`docs/ui-baseline/check.ps1`, not re-recorded): all digests same; 52 of 104 pictures differ. 48 differ only in the header's first line (the part-of-day word added after the hour, about 94 pixels). 4 differ across the frame: `winter-dawn` and `winter-end` at 960x540 and 640x480, the demo's dawn, where the palette now follows the light of the minute.
+- Measured state hashes unchanged, seeds 1 to 5, 10 days (`gate.ps1 -Measure`): b0b3444cc4289768, 5d716f455aece932, a530cc39d374a9ed, f7e23e11886407c3, 6dc02af4dc436b46. `gate.ps1 -Fast`: 582 tests pass.
+- Not done: lamps, torches and fires (7G3, 5G1 lighting); the stall awnings stay bright at night (L4, 7G3).
 
 ## 2026-12-15 · 4S2: answers about places come from what the person knows
 
