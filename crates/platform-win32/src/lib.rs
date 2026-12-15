@@ -284,6 +284,7 @@ fn map_vkey(vk: usize) -> Option<Key> {
         0x52 => Key::Page(3),
         0x4A => Key::Page(4),
         0x47 => Key::Page(5),
+        0x4D => Key::Page(6),
         0x48 => Key::Hints,
         0x5A | 0x0D => Key::Confirm,
         0x58 | 0x1B => Key::Cancel,
@@ -1059,6 +1060,7 @@ mod tests {
         assert_eq!(map_vkey(0x52), Some(Key::Page(3)));
         assert_eq!(map_vkey(0x4A), Some(Key::Page(4)));
         assert_eq!(map_vkey(0x47), Some(Key::Page(5)));
+        assert_eq!(map_vkey(0x4D), Some(Key::Page(6)));
         assert_eq!(map_vkey(0x48), Some(Key::Hints));
         assert_eq!(map_vkey(0x09), Some(Key::Menu));
         assert_eq!(map_vkey(0x5A), Some(Key::Confirm));

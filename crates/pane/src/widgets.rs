@@ -6,7 +6,7 @@
 use crate::chat::{Chat, Source, ThreadId};
 use crate::hints::Hints;
 use crate::layout::{self, Placed};
-use crate::model::{Book, Composer, Focus, Portrait, Prompt, Status};
+use crate::model::{Book, Composer, Map, Focus, Portrait, Prompt, Status};
 use crate::{icon, round_fill_sides, Font, Nav, Rect, Theme, Ui, TITLE};
 use present::palette as pal;
 
@@ -29,7 +29,7 @@ pub enum Choice {
 }
 
 /// The tabs of the book, in order.
-pub const BOOK_TABS: [&str; 6] = ["Self", "Things", "People", "Requests", "Journal", "Gear"];
+pub const BOOK_TABS: [&str; 7] = ["Self", "Things", "People", "Requests", "Journal", "Gear", "Map"];
 
 /// The smallest size at which a widget still shows everything it must.
 pub fn smallest(id: &str) -> Option<(i32, i32)> {
@@ -407,8 +407,51 @@ fn items(m: &Book, tab: usize) -> Vec<Item> {
         2 => m.people.iter().map(|p| Item { head: p.name.clone(), body: p.known.clone(), icon: true }).collect(),
         3 => plain(&m.requests),
         4 => plain(&m.journal),
-        _ => m.gear.iter().map(|g| Item { head: g.name.clone(), body: g.text.clone(), icon: !g.name.is_empty() }).collect(),
+        5 => m.gear.iter().map(|g| Item { head: g.name.clone(), body: g.text.clone(), icon: !g.name.is_empty() }).collect(),
+        _ => m.map.places.iter().map(|p| Item { head: p.name.clone(), body: if p.here { format!("{}. You are here.", p.kind) } else { format!("{}.", p.kind) }, icon: true }).collect(),
     }
+}
+
+/// The map page: the town drawn small (each learned place a block, the player a dot, the chosen
+/// place outlined in the accent), and the names of the places beneath it as a list. Returns the
+/// row of the list clicked this frame.
+fn map_page(ui: &mut Ui, a: Rect, m: &Map, cursor: Option<usize>) -> Option<usize> {
+    let t = *ui.theme;
+    let (tw, th) = (m.size.0.max(1), m.size.1.max(1));
+    let top = a.h * 55 / 100;
+    let s = (a.w / tw).min(top / th).max(1);
+    let (mw, mh) = ((tw * s).min(a.w), (th * s).min(top.max(1)));
+    let mr = Rect::new(a.x + (a.w - mw) / 2, a.y, mw, mh);
+    ui.p.fill(mr.inset(-1), t.frame);
+    ui.p.fill(mr, t.paper_dark);
+    let at = |x: i32, y: i32| (mr.x + x.clamp(0, tw) * s, mr.y + y.clamp(0, th) * s);
+    for (i, p) in m.places.iter().enumerate() {
+        let (x, y) = at(p.x, p.y);
+        let r = Rect::new(x, y, (p.w * s).max(3), (p.h * s).max(3)).intersect(mr);
+        ui.p.fill(r, if p.here { t.accent } else { t.frame_light });
+        if cursor == Some(i) {
+            ui.p.fill(Rect::new(r.x - 1, r.y - 1, r.w + 2, 1), t.accent);
+            ui.p.fill(Rect::new(r.x - 1, r.y + r.h, r.w + 2, 1), t.accent);
+            ui.p.fill(Rect::new(r.x - 1, r.y, 1, r.h), t.accent);
+            ui.p.fill(Rect::new(r.x + r.w, r.y, 1, r.h), t.accent);
+        }
+    }
+    let (px, py) = at(m.you.0, m.you.1);
+    ui.p.fill(Rect::new(px - 2, py - 2, 5, 5).intersect(mr), t.ink);
+    ui.p.fill(Rect::new(px - 1, py - 1, 3, 3).intersect(mr), t.paper);
+    ui.p.fill(Rect::new(px, py, 1, 1).intersect(mr), t.ink);
+    let gap = mh + 6;
+    ui.label(a.x + 2, a.y + mh + 2, "The dot with a ring is you.", t.faint);
+    let rest = Rect::new(a.x, a.y + gap + font_line(ui), a.w, (a.h - gap - font_line(ui)).max(0));
+    page(ui, rest, &items_of_map(m), cursor)
+}
+
+fn font_line(ui: &Ui) -> i32 {
+    ui.font.line
+}
+
+fn items_of_map(m: &Map) -> Vec<Item> {
+    items(&Book { tab: 6, map: m.clone(), ..Book::default() }, 6)
 }
 
 /// How many whole entries of these heights are drawn in `h` pixels, and how many are
@@ -515,11 +558,11 @@ pub fn book(ui: &mut Ui, r: Rect, m: &Book, focused: bool) -> Choice {
 }
 
 /// The short labels used when the full ones do not fit the row.
-pub const BOOK_TABS_SHORT: [&str; 6] = ["Self", "Things", "People", "Req", "Jrnl", "Gear"];
+pub const BOOK_TABS_SHORT: [&str; 7] = ["Self", "Things", "People", "Req", "Jrnl", "Gear", "Map"];
 
 /// Extra width of a tab with an icon, and of a tab without one: the room round the label.
 const ICON_PAD: i32 = 22;
-const PLAIN_PAD: i32 = 6;
+const PLAIN_PAD: i32 = 4;
 /// The most a plain tab is widened beyond its label and padding when the row has room to spare.
 const PLAIN_SPREAD: i32 = 8;
 /// The gap between plain tabs.
@@ -548,9 +591,9 @@ fn plain_tab_widths(font: &Font, labels: &[&str], w: i32) -> Vec<i32> {
 /// icons (`BOOK_TABS_SHORT`, which at a side of 200 to 260 pixels is what fits, every label
 /// whole). Only when even those do not fit, the short labels with icons, which `Ui::tabs` then
 /// collapses to icons (the old behaviour, below the book's smallest width).
-pub fn book_tab_plan(font: &Font, w: i32) -> ([&'static str; 6], bool) {
-    let icons = |l: &[&str; 6]| l.iter().map(|s| font.measure(s, 1) + ICON_PAD + 2).sum::<i32>() - 2;
-    let plain = |l: &[&str; 6]| l.iter().map(|s| plain_tab_w(font, s) + PLAIN_GAP).sum::<i32>() - PLAIN_GAP;
+pub fn book_tab_plan(font: &Font, w: i32) -> ([&'static str; 7], bool) {
+    let icons = |l: &[&str; 7]| l.iter().map(|s| font.measure(s, 1) + ICON_PAD + 2).sum::<i32>() - 2;
+    let plain = |l: &[&str; 7]| l.iter().map(|s| plain_tab_w(font, s) + PLAIN_GAP).sum::<i32>() - PLAIN_GAP;
     if icons(&BOOK_TABS) <= w {
         (BOOK_TABS, true)
     } else if plain(&BOOK_TABS_SHORT) <= w {
@@ -561,7 +604,7 @@ pub fn book_tab_plan(font: &Font, w: i32) -> ([&'static str; 6], bool) {
 }
 
 /// The labels the tab row shows in `w` pixels (see `book_tab_plan`).
-pub fn book_tab_labels(font: &Font, w: i32) -> [&'static str; 6] {
+pub fn book_tab_labels(font: &Font, w: i32) -> [&'static str; 7] {
     book_tab_plan(font, w).0
 }
 
@@ -710,7 +753,7 @@ pub fn book_at(ui: &mut Ui, r: Rect, m: &Book, focused: bool, pulses: &[&str], c
         }
         a.take_top(4);
         let old = ui.p.set_clip(a.intersect(r));
-        let row = page(ui, a, &items(m, sel), cursor);
+        let row = if sel == 6 { map_page(ui, a, &m.map, cursor) } else { page(ui, a, &items(m, sel), cursor) };
         ui.p.set_clip(old);
         BookHit { choice: if changed { Choice::Tab(sel) } else { Choice::None }, row }
     })
@@ -1365,6 +1408,7 @@ mod tests {
             requests: many("request"),
             journal: many("entry"),
             gear: vec![Gear { name: String::new(), text: "In hand: nothing.".into() }, Gear { name: "a loaf of bread".into(), text: "Food: eat.".into() }],
+            map: Default::default(),
         }
     }
 
@@ -2030,10 +2074,10 @@ mod tests {
     // ------------------------------------------------ the fixes
 
     #[test]
-    fn at_a_narrow_side_the_six_tabs_keep_a_readable_label() {
-        // Six plain labels need a side of about 235 pixels; under that the row falls back to icons.
+    fn at_a_narrow_side_the_seven_tabs_keep_a_readable_label() {
+        // Seven plain labels need a side of about 250 pixels (the 640 frame has 256); under that the row falls back to icons.
         let font = Font::proportional();
-        for sw in [240, 256, 260] {
+        for sw in [256, 260] {
             // The width of the tab row inside the book, as `book_at` cuts it.
             let tabs = Rect::new(0, 0, sw - 6 - 1, 18);
             let (labels, icons) = book_tab_plan(&font, tabs.w);
@@ -2055,7 +2099,7 @@ mod tests {
     #[test]
     fn the_tabs_drawn_at_a_narrow_side_show_every_label_and_no_icon() {
         let (th, font, inp) = (theme(), Font::proportional(), input());
-        for sw in [240, 260] {
+        for sw in [256, 260] {
             let r = Rect::new(10, 10, sw, 90);
             let ink = |m: &Book| {
                 let mut buf = Buffer::new(300, 120);
@@ -2088,7 +2132,7 @@ mod tests {
     #[test]
     fn a_click_on_a_plain_tab_opens_it() {
         let (th, font) = (theme(), Font::proportional());
-        let r = Rect::new(10, 10, 240, 100);
+        let r = Rect::new(10, 10, 256, 100);
         let tabs = Rect::new(r.x + 4, r.y + 3, r.w - 7, 18);
         let (labels, icons) = book_tab_plan(&font, tabs.w);
         assert!(!icons);

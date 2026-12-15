@@ -193,6 +193,9 @@ pub struct Game {
     /// What the player dropped, where it lies: the place (None outdoors), the tile and the item.
     /// In the hash once something lies there, so a game that dropped nothing hashes as before.
     pub(crate) ground: Vec<(Option<kernel::PlaceId>, Pos, Item)>,
+    /// The places the player has learned of (seen from the street or entered), for the map page.
+    /// In no hash.
+    pub(crate) learned: Vec<kernel::PlaceId>,
 }
 
 /// Where the player's tension settles when nothing happens.
@@ -310,6 +313,7 @@ impl Game {
             research: None,
             hand: crate::side::Hand::default(),
             ground: Vec::new(),
+            learned: Vec::new(),
         };
         game.jot_run();
         // What the simulation reported as it began, such as the trouble, is
@@ -616,7 +620,7 @@ impl Game {
         }
     }
 
-    /// The book's section for a page key: 0 self, 1 things, 2 people, 3 requests, 4 journal, 5 gear.
+    /// The book's section for a page key: 0 self, 1 things, 2 people, 3 requests, 4 journal, 5 gear, 6 map.
     pub(crate) fn page_section(page: u8) -> usize {
         match page {
             0 => 1,
@@ -624,7 +628,8 @@ impl Game {
             2 => 4,
             3 => 2,
             4 => 3,
-            _ => 5,
+            5 => 5,
+            _ => 6,
         }
     }
 
@@ -971,6 +976,7 @@ impl Game {
         if self.winter_finished() { return; }
         self.age += 1;
         self.refresh_known();
+        crate::side::learn_places(self);
         crate::hints::check(self);
         // A talk that ended, or that the bell cut short, lets the person addressed go.
         self.keep_talk();

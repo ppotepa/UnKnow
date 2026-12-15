@@ -1,4 +1,4 @@
-//! The book in the side: six docked tabs (self, things, people, requests, journal, gear)
+//! The book in the side: seven docked tabs (self, things, people, requests, journal, gear, map)
 //! with the words of each as the old book words them, a cursor row while the book has
 //! the keys, and what Enter or a click does on a row: on the things page the item is
 //! used, as Z did in the old book; on the gear page Enter uses the item too (armour is
@@ -8,7 +8,7 @@
 
 use crate::focus::Holder;
 use crate::game::Game;
-use pane::model::{Book, Gear as GearLine, Person};
+use pane::model::{Book, Gear as GearLine, Map, MapPlace, Person};
 use pane::widgets::{BookHit, Choice};
 use world::items::Item;
 use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Theme, Ui};
@@ -18,15 +18,18 @@ use platform::Key;
 /// comes back as whole sentences, and the side wraps them to its own width.
 const UNWRAPPED: i32 = 1 << 20;
 
+/// How near, in tiles, a place's door must be for the player to know of it from the street.
+const SIGHT: u32 = 8;
+
 /// The tabs of the side, in order.
-const TABS: usize = 6;
+const TABS: usize = 7;
 /// The tab of the things page.
 const THINGS: usize = 1;
 /// The tab of the gear page.
 const GEAR: usize = 5;
 
 /// The tab of the side for a section of the old book (Things, Self, Requests, Journal,
-/// People, Gear): 0 self, 1 things, 2 people, 3 requests, 4 journal, 5 gear.
+/// People, Gear, Map): 0 self, 1 things, 2 people, 3 requests, 4 journal, 5 gear, 6 map.
 fn tab_of(section: usize) -> usize {
     match section {
         0 => 1,
@@ -34,7 +37,8 @@ fn tab_of(section: usize) -> usize {
         2 => 3,
         3 => 4,
         4 => 2,
-        _ => 5,
+        5 => 5,
+        _ => 6,
     }
 }
 
@@ -72,6 +76,70 @@ pub(crate) fn model(g: &Game) -> Book {
         requests: g.request_entries(UNWRAPPED).iter().map(joined).collect(),
         journal: g.journal_entries(UNWRAPPED).iter().map(joined).collect(),
         gear: g.gear_rows().into_iter().map(|r| GearLine { name: r.name, text: r.text }).collect(),
+        map: map(g),
+    }
+}
+
+/// The map page: the places the player has learned of, with their names, and where the
+/// player stands. Nothing of a place not learned of is in it.
+fn map(g: &Game) -> Map {
+    let world = g.sim.world();
+    let here = g.room_place();
+    let places = g
+        .learned
+        .iter()
+        .map(|&id| {
+            let p = world.place(id);
+            let kind = format!("{:?}", p.kind);
+            // A home is shown as a house: its name would give away a family name not yet learnt.
+            let name = if p.kind == world::PlaceKind::Home { "A house".to_string() } else { p.name.clone() };
+            MapPlace { name, kind, x: p.corner.x, y: p.corner.y, w: p.width, h: p.height, here: here == Some(id) }
+        })
+        .collect();
+    let at = match g.room_place() {
+        Some(id) => world.place(id).entry,
+        None => g.player_tile(),
+    };
+    Map { size: (world.params.size as i32, world.params.size as i32), you: (at.x, at.y), places }
+}
+
+/// Notes the places the player can now be said to know of: the one they stand in and any whose
+/// door is within sight of them in the street. Kept in id order. In no hash.
+pub(crate) fn learn_places(g: &mut Game) {
+    if !g.observing {
+        return;
+    }
+    let (here, room) = (g.player_tile(), g.room_place());
+    let seen: Vec<_> = g
+        .sim
+        .world()
+        .places
+        .iter()
+        .filter(|p| room == Some(p.id) || (room.is_none() && p.entry.steps_to(here) <= SIGHT))
+        .map(|p| p.id)
+        .filter(|id| !g.learned.contains(id))
+        .collect();
+    if !seen.is_empty() {
+        g.learned.extend(seen);
+        g.learned.sort();
+    }
+}
+
+/// The wheel over the book (`steps` positive turns up): it moves the chosen row, one for each
+/// step, and stops at the ends; the page follows the row. Gives the book the keys.
+pub(crate) fn wheel(g: &mut Game, steps: i32) {
+    g.focus.give(Holder::Book);
+    let by = -steps.signum();
+    if tab(g) == GEAR {
+        let items = gear_items(g);
+        if items.is_empty() {
+            return;
+        }
+        let pos = items.iter().position(|&r| r == g.focus.row).unwrap_or(0) as i32;
+        g.focus.row = items[(pos + by).clamp(0, items.len() as i32 - 1) as usize];
+    } else {
+        let n = rows(g).max(1) as i32;
+        g.focus.row = (g.focus.row as i32 + by).clamp(0, n - 1) as usize;
     }
 }
 
@@ -84,7 +152,8 @@ fn rows(g: &Game) -> usize {
         2 => m.people.len(),
         3 => m.requests.len(),
         4 => m.journal.len(),
-        _ => m.gear.len(),
+        5 => m.gear.len(),
+        _ => m.map.places.len(),
     }
 }
 
@@ -928,6 +997,164 @@ mod regard_tests {
         assert!(text.contains("once today") && text.contains("Good day."), "{text}");
         for word in ["like", "trust", "dislike", "undecided"] {
             assert!(!text.contains(word), "{text}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod page_tests {
+    use super::*;
+    use crate::screen::Screen;
+    use platform::{Button, Mouse};
+    use world::Params;
+
+    const SIZES: [(i32, i32); 2] = [(960, 540), (640, 480)];
+
+    fn at(w: i32, h: i32) -> Game {
+        let mut g = Game::new(&Params::default(), 32);
+        g.screen = Screen::from_table_at(crate::screen::TABLE, w, h).unwrap();
+        g
+    }
+
+    fn tap(g: &mut Game, k: Key) {
+        g.key(k, true);
+        g.key(k, false);
+    }
+
+    fn click_at(g: &mut Game, x: i32, y: i32) {
+        let left = Button { down: true, pressed: true, released: false };
+        crate::side::mouse(g, Mouse { x, y, over: true, left, ..Mouse::default() });
+        g.step();
+        let left = Button { down: false, pressed: false, released: true };
+        crate::side::mouse(g, Mouse { x, y, over: true, left, ..Mouse::default() });
+    }
+
+    fn book_rect(g: &Game) -> Rect {
+        let placed = crate::screen::solve(g.screen.table, g.screen.frame).unwrap();
+        pane::layout::find(&placed, "book").unwrap().rect
+    }
+
+    /// A pixel on the tab of page `t`, found by asking the drawn book what a press there chooses.
+    fn tab_pixel(g: &Game, t: usize) -> (i32, i32) {
+        let r = book_rect(g);
+        for y in r.y..r.y + 26 {
+            for x in r.x..r.x + r.w {
+                if hit(g, g.screen.frame, r, x, y).choice == Choice::Tab(t) {
+                    return (x, y);
+                }
+            }
+        }
+        panic!("no tab {t} in the book");
+    }
+
+    /// A pixel on a row of the open page, found the same way.
+    fn row_at(g: &Game, row: usize) -> Option<(i32, i32)> {
+        let r = book_rect(g);
+        let x = r.x + r.w / 2;
+        (r.y..r.y + r.h).find(|&y| hit(g, g.screen.frame, r, x, y).row == Some(row)).map(|y| (x, y))
+    }
+
+    #[test]
+    fn every_page_opens_by_its_key_and_by_a_click_on_its_tab() {
+        let names = ["Self", "Things", "People", "Requests", "Journal", "Gear", "Map"];
+        for (w, h) in SIZES {
+            for (t, name) in names.iter().enumerate() {
+                let mut g = at(w, h);
+                tap(&mut g, Key::Page(t as u8));
+                assert_eq!((g.focus.holder(), tab(&g), model(&g).tab), (Holder::Book, t, t), "key {t} at {w}");
+                assert_eq!(crate::book::SECTIONS[g.book.section], *name);
+                // From another page, a click on the tab.
+                let mut g = at(w, h);
+                open_tab(&mut g, (t + 1) % TABS);
+                let (x, y) = tab_pixel(&g, t);
+                click_at(&mut g, x, y);
+                assert_eq!((g.focus.holder(), tab(&g)), (Holder::Book, t), "click {t} at {w}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_click_on_a_row_of_a_read_page_chooses_it() {
+        for (w, h) in SIZES {
+            let mut g = at(w, h);
+            tap(&mut g, Key::Page(0));
+            assert!(model(&g).self_lines.len() > 3);
+            let (x, y) = row_at(&g, 2).expect("row 2 is drawn");
+            click_at(&mut g, x, y);
+            assert_eq!(cursor(&g), Some(2), "at {w}");
+        }
+    }
+
+    #[test]
+    fn the_wheel_moves_down_a_list_longer_than_the_page_and_stops_at_its_ends() {
+        // The gear page at the small frame: every item has a line of words, so ten of them are
+        // taller than the page.
+        let mut g = at(640, 480);
+        let me = g.player.index();
+        for item in Item::ALL {
+            g.soc.goods[me].add(item, 1);
+        }
+        tap(&mut g, Key::Page(5));
+        let items = gear_items(&g);
+        assert!(items.len() >= 8);
+        let last = *items.last().unwrap();
+        assert!(row_at(&g, last).is_none(), "the list fits the page");
+        let r = book_rect(&g);
+        crate::side::mouse(&mut g, Mouse { x: r.x + r.w / 2, y: r.y + r.h / 2, over: true, ..Mouse::default() });
+        assert_eq!(g.focus.row, items[0]);
+        for (want, row) in items.iter().enumerate().take(4).skip(1) {
+            g.wheel(-1);
+            assert_eq!(g.focus.row, *row, "step {want}");
+        }
+        g.wheel(1);
+        assert_eq!(g.focus.row, items[2]);
+        for _ in 0..items.len() + 3 {
+            g.wheel(-1);
+        }
+        assert_eq!(g.focus.row, last, "stops at the last item");
+        assert!(row_at(&g, last).is_some(), "the page follows the row");
+        for _ in 0..items.len() + 3 {
+            g.wheel(1);
+        }
+        assert_eq!(g.focus.row, items[0]);
+        // The same on the things page, where every row is an item.
+        tap(&mut g, Key::Page(1));
+        g.wheel(-1);
+        g.wheel(-1);
+        assert_eq!(g.focus.row, 2);
+        // Off the book the wheel does not touch it.
+        let (x, y) = (g.screen.world.x + 20, g.screen.world.y + 20);
+        crate::side::mouse(&mut g, Mouse { x, y, over: true, ..Mouse::default() });
+        g.wheel(-1);
+        assert_eq!(g.focus.row, 2);
+    }
+
+    #[test]
+    fn the_map_shows_the_player_and_a_named_place_and_hides_places_not_learned_of() {
+        for (w, h) in SIZES {
+            let mut g = at(w, h);
+            tap(&mut g, Key::Page(6));
+            g.step();
+            let m = model(&g).map;
+            let here = g.player_tile();
+            assert_eq!(m.you, (here.x, here.y));
+            assert!(!m.places.is_empty(), "no place is known from the start square");
+            let world = g.sim.world();
+            for p in &m.places {
+                assert!(p.name == "A house" || world.places.iter().any(|q| q.name == p.name && !p.name.is_empty()), "{}", p.name);
+            }
+            let first = &m.places[0];
+            assert_eq!(model(&g).tab, 6);
+            // A place far from the player is not on the map until the player has been near it.
+            let far = world.places.iter().max_by_key(|p| p.entry.steps_to(here)).unwrap();
+            if far.entry.steps_to(here) > SIGHT {
+                assert!(!m.places.iter().any(|p| p.name == far.name), "{} is not learned of", far.name);
+            }
+            // The list of the page names the places, and a click on a row chooses it.
+            let (x, y) = row_at(&g, 0).expect("the first place has a row");
+            click_at(&mut g, x, y);
+            assert_eq!(cursor(&g), Some(0));
+            assert!(!first.name.is_empty());
         }
     }
 }

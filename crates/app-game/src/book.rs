@@ -1,5 +1,5 @@
-//! The words of the player's book: six sections (Things, Self, Requests, Journal,
-//! People, Gear), shown as the docked tabs of the side (`side/book.rs`). It says what the
+//! The words of the player's book: seven sections (Things, Self, Requests, Journal,
+//! People, Gear, Map), shown as the docked tabs of the side (`side/book.rs`). It says what the
 //! player knows and holds, never the true state of the world.
 
 use crate::game::Game;
@@ -12,7 +12,7 @@ use world::items::Item;
 use world::{Evidence, Skill};
 
 /// The names of the sections, in order.
-pub const SECTIONS: [&str; 6] = ["Things", "Self", "Requests", "Journal", "People", "Gear"];
+pub const SECTIONS: [&str; 7] = ["Things", "Self", "Requests", "Journal", "People", "Gear", "Map"];
 
 /// One row of the gear page: an item the player carries, or a worn slot (`item` None,
 /// `name` empty, `text` says what fills the slot).

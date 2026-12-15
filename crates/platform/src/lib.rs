@@ -61,7 +61,7 @@ pub enum Key {
     Act,
     /// T: talk to the nearest person.
     Talk,
-    /// C, I, P, R, J: a page of the book. 0 self, 1 things, 2 people, 3 requests, 4 journal.
+    /// C, I, P, R, J, G, M: a page of the book. 0 self, 1 things, 2 people, 3 requests, 4 journal, 5 gear, 6 map.
     Page(u8),
     /// H: show or hide the hints.
     Hints,
