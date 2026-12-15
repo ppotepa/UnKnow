@@ -405,6 +405,66 @@ impl Living {
         c
     }
 
+    /// Coins paid in the whole run, grouped for the trace: into a host from others, out of a host to
+    /// others, and all other payments, as (count, coins) each.
+    pub fn pay_summary(&self, world: &World) -> [(u32, u64); 3] {
+        let hosts: Vec<PersonId> = self.ovens.iter().filter_map(|&t| seller_of(world, &self.job, t)).collect();
+        let mut out = [(0u32, 0u64); 3];
+        for e in self.ledger.entries() {
+            if let crate::ledger::Entry::Pay { from, to, coins, .. } = e {
+                let i = match (from, to) {
+                    (Account::Person(f), Account::Person(t)) if hosts.contains(t) && !hosts.contains(f) => 0,
+                    (Account::Person(f), Account::Person(t)) if hosts.contains(f) && !hosts.contains(t) => 1,
+                    _ => 2,
+                };
+                out[i].0 += 1;
+                out[i].1 += u64::from(*coins);
+            }
+        }
+        out
+    }
+
+    /// One line of the food chain for the headless run's trace (packet S): food for sale at the taverns,
+    /// food at homes and in hands, grain at the tavern barrel and elsewhere, flour, wood, the host's
+    /// coins, the coins of the poorest and of the median person, how many cannot pay a meal.
+    pub fn trace(&self, world: &World) -> String {
+        let (mut sale, mut home, mut held, mut other) = (0u32, 0u32, 0u32, 0u32);
+        let (mut g_bar, mut g_farm, mut g_other, mut flour, mut wood) = (0u32, 0u32, 0u32, 0u32, 0u32);
+        for id in self.things.ids() {
+            let Some(t) = self.things.get(id) else { continue };
+            let q = u32::from(t.qty);
+            let root = self.things.root(id);
+            let tavern = |pl: PlaceId| world.place(pl).kind == PlaceKind::Tavern;
+            match t.kind {
+                Kind::Loaf | Kind::Stew => match root {
+                    At::Room(pl, _) if tavern(pl) && matches!(t.at, At::On(_)) && matches!(t.owner, Owner::Person(_)) => sale += q,
+                    At::Room(pl, _) if world.people.iter().any(|p| p.home == pl) => home += q,
+                    At::Held(_) => held += q,
+                    _ => other += q,
+                },
+                Kind::Grain => match root {
+                    At::Room(pl, _) if tavern(pl) => g_bar += q,
+                    At::Room(pl, _) if world.people.iter().any(|p| p.work == pl && p.trade == "farmer") => g_farm += q,
+                    _ => g_other += q,
+                },
+                Kind::Flour => flour += q,
+                Kind::Wood => wood += q,
+                _ => {}
+            }
+        }
+        let mut coins: Vec<u32> = world.people.iter().map(|p| self.ledger.coins(Account::Person(p.id))).collect();
+        let total: u32 = coins.iter().sum();
+        let host = world.people.iter().filter_map(|p| (p.trade == "host").then(|| self.ledger.coins(Account::Person(p.id)))).max().unwrap_or(0);
+        coins.sort_unstable();
+        let broke = coins.iter().filter(|&&c| c < PRICE).count();
+        let fed: usize = world.people.iter().filter(|p| self.hunger(p.id) >= HUNGRY).count();
+        format!(
+            "sale {sale} home {home} held {held} other {other} | grain barrel {g_bar} farms {g_farm} else {g_other} flour {flour} wood {wood} | coins {total} host {host} min {} med {} broke {broke} | hungry {fed}",
+            coins.first().copied().unwrap_or(0),
+            coins.get(coins.len() / 2).copied().unwrap_or(0)
+        )
+    }
+
     /// Whether the objects and the ledger agree with each other and with themselves.
     pub fn reconcile(&self) -> Result<(), String> {
         self.things.check().map_err(|e| e.to_string())?;
@@ -980,12 +1040,22 @@ impl Living {
             let Some(host) = seller_of(world, &self.job, tavern) else { continue };
             let from = Account::Person(host);
             let takings = self.takings(host, world);
-            let share = self.ledger.coins(from).saturating_sub(till).min(takings).checked_div(others).unwrap_or(0);
-            if share == 0 {
+            let pay = self.ledger.coins(from).saturating_sub(till).min(takings);
+            if others == 0 || pay == 0 {
                 continue;
             }
-            for p in world.people.iter().filter(|p| p.id != host) {
-                let _ = self.ledger.pay(from, Account::Person(p.id), share, day);
+            // Every coin of the pay goes out: equal shares, and the coins left by the division, one
+            // each, to the residents from a different starting place every day (packet S: shares
+            // were `pay / others`, so a day's takings under 29 coins paid nothing, the host kept all
+            // of them, and by day 60 held 690 of the town's 706 coins while nobody could buy bread).
+            let (share, extra) = (pay / others, (pay % others) as usize);
+            let others_list: Vec<PersonId> = world.people.iter().filter(|p| p.id != host).map(|p| p.id).collect();
+            let start = day as usize % others_list.len();
+            for (k, &p) in others_list.iter().cycle().skip(start).take(others_list.len()).enumerate() {
+                let coins = share + u32::from(k < extra);
+                if coins > 0 {
+                    let _ = self.ledger.pay(from, Account::Person(p), coins, day);
+                }
             }
         }
         self.wage_mark = self.ledger.entries().len();
@@ -1553,9 +1623,27 @@ mod tests {
         let host_before = l.ledger.coins(Account::Person(host));
         l.pay_wages(&w, 2);
         let paid = host_before - l.ledger.coins(Account::Person(host));
-        assert!(paid > 0 && paid <= 100, "paid {paid}");
-        assert_eq!(paid % others, 0);
+        assert_eq!(paid, 100, "every coin taken is paid out, none is lost to the division");
+        assert!(paid % others != 0, "the test must cover coins left over by the division");
         assert_eq!(l.ledger.balance(&l.things).coins_total, total + 600);
+        l.reconcile().unwrap();
+    }
+
+    /// Packet S: a day's takings under one coin for each resident used to pay nothing and stay with
+    /// the host, who by day 60 held nearly all the town's coins. Now every coin is paid out.
+    #[test]
+    fn small_takings_are_paid_out_too() {
+        let w = default_town(1);
+        let mut l = Living::seed(&w, 1);
+        let host = host_of(&w, &l);
+        l.ledger.mint(Account::Person(host), 500, 0);
+        l.pay_wages(&w, 1);
+        let buyer = w.people.iter().find(|p| p.id != host).unwrap().id;
+        l.ledger.mint(Account::Person(buyer), 10, 2);
+        l.ledger.pay(Account::Person(buyer), Account::Person(host), 10, 2).unwrap();
+        let host_before = l.ledger.coins(Account::Person(host));
+        l.pay_wages(&w, 2);
+        assert_eq!(host_before - l.ledger.coins(Account::Person(host)), 10);
         l.reconcile().unwrap();
     }
 
