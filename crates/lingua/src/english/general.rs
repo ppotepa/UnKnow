@@ -2301,6 +2301,23 @@ pub const CLASSES: &[Class] = &[
             ("eternal", "Old", &[]),
         ],
     },
+    Class {
+        name: "truth adjective",
+        cat: Cat::Adj,
+        concept: "Fine",
+        reading: None,
+        plain: &[
+            "real", "actual", "genuine", "accurate", "exact", "correct",
+        ],
+        own: &[
+            ("wrong", "Bad", &[]),
+            ("mistaken", "Bad", &[]),
+            ("untrue", "Bad", &[]),
+            ("doubtful", "Bad", &[]),
+            ("probable", "Fine", &[]),
+            ("likely", "Fine", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
