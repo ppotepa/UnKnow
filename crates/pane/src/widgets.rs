@@ -947,6 +947,7 @@ struct Ent {
     ls: Vec<String>,
     tone: Tone,
     entry: Option<u32>,
+    who: Option<u32>,
 }
 
 fn ent(font: &Font, l: &crate::chat::Line, inner_w: i32) -> Ent {
@@ -959,7 +960,7 @@ fn ent(font: &Font, l: &crate::chat::Line, inner_w: i32) -> Ent {
     if ls.is_empty() {
         ls.push(String::new());
     }
-    Ent { mark: Chat::mark(l.source), prefix, pw, ls, tone: Tone::of(l.source), entry: l.entry }
+    Ent { mark: Chat::mark(l.source), prefix, pw, ls, tone: Tone::of(l.source), entry: l.entry, who: l.who }
 }
 
 /// The most lines of a thread drawn at once, counted back from the one at the bottom.
@@ -1071,6 +1072,10 @@ pub fn lines(ui: &mut Ui, r: Rect, chat: &Chat, focused: bool, scroll: &mut i32)
                 out = Choice::Entry(id);
             }
             ui.label(inner.x, y + 1, e.mark, t.frame);
+            // The speaker's small portrait stands in the margin by the first row of the line.
+            if let Some(p) = e.who.and_then(|w| chat.portrait(w)).filter(|p| p.w > 0) {
+                ui.p.blit(inner.x + 3, y + 1, p.w, &p.px, p.clear);
+            }
             let ink = e.tone.ink(&t);
             let bold = e.tone == Tone::Call;
             let x0 = inner.x + 18;
@@ -1407,7 +1412,7 @@ mod tests {
     }
 
     fn line(speaker: &str, text: &str, source: Source, entry: Option<u32>) -> Line {
-        Line { day: 1, minute: 0, speaker: speaker.into(), text: text.into(), source, entry }
+        Line { day: 1, minute: 0, speaker: speaker.into(), text: text.into(), source, entry, who: None }
     }
 
     fn chat() -> Chat {
@@ -2240,6 +2245,30 @@ mod tests {
         let n = chat().opened().lines.len() as i32;
         assert_eq!(scrolled(&[], 3, over, true, n - 2).0, n - 1);
         assert!(scrolled(&[], 1, over, true, 0).1 != scrolled(&[], 0, over, true, 0).1);
+    }
+
+    #[test]
+    fn a_line_with_a_portrait_draws_it_in_the_margin() {
+        let (th, font, inp) = (theme(), Font::proportional(), Input::default());
+        let draw = |who: Option<u32>, with: bool| {
+            let mut c = Chat::new();
+            let mut l = line("Ada", "Good day.", Source::Told, None);
+            l.who = who;
+            c.push(ThreadId::Here, "", l);
+            if with {
+                c.set_portrait(7, Portrait { w: 10, px: vec![5; 100], clear: 0 });
+            }
+            let r = Rect::new(20, 20, 220, 120);
+            let mut buf = Buffer::new(300, 200);
+            let mut p = Painter::new(&mut buf);
+            let mut ui = Ui::docked(&mut p, &th, &font, &inp, r, true);
+            let mut s = 0;
+            lines(&mut ui, r, &c, false, &mut s);
+            buf.px
+        };
+        let plain = draw(None, true);
+        assert_eq!(plain, draw(Some(7), false), "a speaker without a portrait draws as none");
+        assert_ne!(plain, draw(Some(7), true));
     }
 
     #[test]

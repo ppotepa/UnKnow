@@ -84,7 +84,7 @@ impl Game {
     fn belief_entry(&self, b: &Held, width: i32) -> Entry {
         let today = self.sim.now().day() as u32;
         let ink = if b.worn > 0 { pal::SHADE } else { pal::INK };
-        let sentence = capital(&phrase::plain_claim(&b.claim, today, &self.mind_names()));
+        let sentence = capital(&phrase::plain(&b.claim, today, &self.mind_names()));
         let mut lines: Vec<(String, u8)> = ui::wrap(&sentence, width).into_iter().map(|l| (l, ink)).collect();
         lines.extend(ui::wrap(&self.learnt_line(b), width).into_iter().map(|l| (l, pal::SHADE)));
         Entry { lines }
@@ -150,7 +150,7 @@ impl Game {
                 (a.linked || a.name.is_none() && b.evidence >= Evidence::Witnessed) && reads::persons_of(&b.claim).contains(&who)
             }).collect();
             for b in about.iter().take(2) {
-                let text = format!("You know: {}", phrase::plain_claim(&b.claim, today, &names));
+                let text = format!("You know: {}", phrase::plain(&b.claim, today, &names));
                 lines.extend(ui::wrap(&text, width).into_iter().map(|l| (l, pal::INK)));
             }
             if about.len() > 2 {

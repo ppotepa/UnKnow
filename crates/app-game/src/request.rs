@@ -159,7 +159,7 @@ impl Game {
         for r in mine.iter().rev() {
             let Some(t) = r.terms_of(self.player) else { continue };
             let with = names.seen(t.with);
-            let wish = capital(&phrase::plain_claim(&r.want_claim(), today, &names));
+            let wish = capital(&phrase::plain(&r.want_claim(), today, &names));
             let terms = match t.answer {
                 Answer::Agree => format!("You agreed with {with} on day {}: {} coins when it is done and known.", t.day + 1, t.reward),
                 Answer::Counter => format!("{with} offered {} coins on day {}; you have not answered.", t.reward, t.day + 1),
@@ -179,7 +179,7 @@ impl Game {
                 Some(r) => format!("Reward: {} coins. Ask {} to take it up.", r.reward(), names.seen(r.author)),
                 None => self.learnt_line(b),
             };
-            out.push(vec![(capital(&phrase::plain_claim(&b.claim, today, &names)), true), (more, false)]);
+            out.push(vec![(capital(&phrase::plain(&b.claim, today, &names)), true), (more, false)]);
         }
         out
     }

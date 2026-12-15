@@ -160,7 +160,7 @@ impl Life {
     pub(crate) fn request_text(&self, r: &Request, sim: &sim::Sim) -> String {
         let names = SpeechNames { world: sim.world() };
         let today = sim.now().day() as u32;
-        let said = phrase::notice(&phrase::Notice::Fact(r.want), today, &names, self.seed ^ (r.mark as u64) << 8);
+        let said = phrase::notice(&phrase::Notice::fact(&r.want_claim()), today, &names, self.seed ^ (r.mark as u64) << 8);
         let others: Vec<String> = r.backers.iter().skip(1).map(|b| names.person(b.0)).collect();
         let with = match others.len() {
             0 => String::new(),

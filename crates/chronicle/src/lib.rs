@@ -24,7 +24,6 @@ use std::collections::BTreeMap;
 
 use kernel::{EventId, GameTime, PersonId, PlaceId};
 use know::claim::Claim;
-use world::Frame;
 
 /// The closed set of kinds of event.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -228,35 +227,21 @@ impl Chronicle {
         self.offset += count;
     }
 
-    /// The event that gave `who` this frame, when the chronicle knows it. Compares through
-    /// the claims' views; no message is built.
-    pub fn source(&self, who: PersonId, claim: &Frame) -> Option<EventId> {
+    /// The event that gave `who` this claim, when the chronicle knows it.
+    pub fn source(&self, who: PersonId, claim: &Claim) -> Option<EventId> {
         let i = self.find(who, claim).ok()?;
         Some(self.sources[i].1)
     }
 
-    /// Notes that `event` gave `who` this frame. The first source is kept; a claim is built
-    /// only when the frame is new.
-    pub fn set_source(&mut self, who: PersonId, claim: &Frame, event: EventId) {
+    /// Notes that `event` gave `who` this claim. The first source is kept.
+    pub fn set_source(&mut self, who: PersonId, claim: &Claim, event: EventId) {
         if let Err(i) = self.find(who, claim) {
-            self.sources.insert(i, ((who, Claim::from_frame(claim)), event));
-        }
-    }
-
-    /// `source`, on a claim.
-    pub fn source_claim(&self, who: PersonId, claim: &Claim) -> Option<EventId> {
-        self.source(who, claim.view())
-    }
-
-    /// `set_source`, on a claim.
-    pub fn set_source_claim(&mut self, who: PersonId, claim: &Claim, event: EventId) {
-        if let Err(i) = self.find(who, claim.view()) {
             self.sources.insert(i, ((who, claim.clone()), event));
         }
     }
 
-    fn find(&self, who: PersonId, claim: &Frame) -> Result<usize, usize> {
-        self.sources.binary_search_by(|(k, _)| k.0.cmp(&who).then_with(|| k.1.view().cmp(claim)))
+    fn find(&self, who: PersonId, claim: &Claim) -> Result<usize, usize> {
+        self.sources.binary_search_by(|(k, _)| k.0.cmp(&who).then_with(|| k.1.cmp(claim)))
     }
 }
 
@@ -465,7 +450,7 @@ mod tests {
     #[test]
     fn released_batches_keep_absolute_ids_counts_and_sources() {
         let mut c = Chronicle::new();
-        let claim = world::social::owes(PersonId(1), PersonId(2), 5);
+        let claim = Claim::try_from_message(&world::social::owes_message(PersonId(1), PersonId(2), 5)).unwrap();
         let first = c.push(Kind::Run, at(1, 0, 0), None, "seed:1", &[]);
         c.set_source(PersonId(1), &claim, first);
         let mut output = Vec::new();
@@ -542,8 +527,8 @@ mod tests {
     #[test]
     fn the_first_source_is_kept() {
         let mut c = Chronicle::new();
-        let claim = world::social::owes(PersonId(1), PersonId(2), 5);
-        let other = world::social::owes(PersonId(2), PersonId(1), 5);
+        let claim = Claim::try_from_message(&world::social::owes_message(PersonId(1), PersonId(2), 5)).unwrap();
+        let other = Claim::try_from_message(&world::social::owes_message(PersonId(2), PersonId(1), 5)).unwrap();
         assert_eq!(c.source(PersonId(3), &claim), None);
         c.set_source(PersonId(3), &claim, EventId(10));
         c.set_source(PersonId(3), &claim, EventId(20));

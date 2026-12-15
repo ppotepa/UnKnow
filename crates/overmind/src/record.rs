@@ -31,7 +31,7 @@ impl Situation {
         t.push(format!("move:{}", act_word(mv.act)));
         t.push(format!("tone:{} levers:{}", tone, levers));
         t.push(format!("from:{} to:{}", name(mv.actor), name(mv.target)));
-        t.push(mv.topic.map_or("topic:-".to_string(), |c| format!("topic:{}", claim(&c))));
+        t.push(mv.topic.as_ref().map_or("topic:-".to_string(), |c| format!("topic:{}", claim(c.view()))));
         t.push(heard.map_or("heard:-".to_string(), |c| format!("heard:{}", claim(&c))));
         t.push(format!("honest:{} outcome:{}", reading.honest as u8, format!("{outcome:?}").to_lowercase()));
         t.push(about.map_or("about:-".to_string(), |(p, r)| format!("about({}):{}", name(p), rel(&r))));

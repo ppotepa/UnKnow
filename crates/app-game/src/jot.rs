@@ -247,12 +247,12 @@ impl Game {
         if !self.journal.on {
             return;
         }
-        let mv = ex.mv;
+        let mv = &ex.mv;
         let n = |p: PersonId| self.journal.name(p);
         let topic_claim = mv.claim();
         let topic = topic_claim.as_ref().map_or("-".to_string(), |c| self.said_claim(c));
         let bargain = deal.map_or(String::new(), |d| format!(" deal:{}>{} {} {} {}c", n(d.seller), n(d.buyer), item_word(d.item), d.count, d.coins));
-        let said = self.move_words(&mv, deal);
+        let said = self.move_words(mv, deal);
         let text = format!("{} {} {} {} {}{}{said}", n(mv.actor), n(mv.target), act_word(mv.act), tone_name(mv.tone), topic, bargain);
         let source = topic_claim.as_ref().and_then(|c| self.journal.source_claim(mv.actor, c));
         let cause = self.journal.cause();
@@ -287,10 +287,10 @@ impl Game {
             Some(d) => self.trade_words(mv.actor, if d.buyer == mv.actor { Act::Request } else { Act::Offer }, mv.tone, &d),
             None => {
                 let (claim, about) = match mv.claim() {
-                    Some(c) if reads::feeling_of(&c, mv.target) => (None, reads::done_to(&c)),
+                    Some(c) if reads::feeling_of(c, mv.target) => (None, reads::done_to(c)),
                     other => (other, None),
                 };
-                self.words_claim(mv.actor, mv.target, mv.act, mv.tone, claim.as_ref(), about)
+                self.words_claim(mv.actor, mv.target, mv.act, mv.tone, claim, about)
             }
         };
         crate::journal::quoted(&words)
@@ -321,9 +321,9 @@ impl Game {
                 _ => None,
             });
             let held = denial.or_else(|| {
-                s.bears.iter().map(|b| b.claim.clone()).find(|b| know::contradicts_claims(b, &claim) || reads::belies(b, &claim))
+                s.bears.iter().map(|b| b.claim.clone()).find(|b| know::contradicts_claims(b, claim) || reads::belies(b, claim))
             });
-            return self.jot_refuted_claim(s.me, &claim, liar, held.as_ref(), mv);
+            return self.jot_refuted_claim(s.me, claim, liar, held.as_ref(), mv);
         }
         // A telling that the listener's own knowledge refutes.
         for d in done {

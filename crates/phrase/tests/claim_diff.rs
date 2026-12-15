@@ -4,7 +4,7 @@
 use kernel::{PersonId, PlaceId, Unit};
 use know::claim::Claim;
 use lingua::mcl::frame_conv::to_frame;
-use phrase::{notice, plain, plain_claim, say, Notice, Speaker, Utterance};
+use phrase::{notice, plain, say, Notice, Speaker, Utterance};
 use talk::{Act, Tone};
 use world::{beast, Evidence, Feeling, Frame, Mode, Names, Ref, Role as FRole, Tension, Thing as FThing, Verb, When, Where};
 
@@ -134,7 +134,7 @@ fn literal(act: Act, tone: Tone, f: Option<Frame>, i: usize) -> Utterance {
     Utterance {
         act,
         tone,
-        claim: f,
+        claim: f.as_ref().map(Claim::from_frame),
         evidence: [None, Some(Evidence::Hearsay), Some(Evidence::Told), Some(Evidence::Witnessed), Some(Evidence::Own)][i % 5],
         source: i.is_multiple_of(2).then_some(PersonId(i as u32 % 4 + 1)),
         confidence: Unit([10u16, 40, 90][i % 3] * 655),
@@ -143,13 +143,15 @@ fn literal(act: Act, tone: Tone, f: Option<Frame>, i: usize) -> Utterance {
 }
 
 #[test]
-fn plain_claim_is_plain() {
+fn plain_of_a_claim_made_from_its_message_is_the_same() {
     let set = all_frames();
     assert!(set.len() > 7000);
     for f in &set {
         let c = Claim::from_frame(f);
-        for today in [0u32, 8, 100] {
-            assert_eq!(plain_claim(&c, today, &N), plain(f, today, &N), "{f:?}");
+        if let (true, Ok(made)) = (c.exact(), Claim::try_from_message(c.message())) {
+            for today in [0u32, 8, 100] {
+                assert_eq!(plain(&c, today, &N), plain(&made, today, &N), "{f:?}");
+            }
         }
     }
 }
@@ -167,8 +169,8 @@ fn with_claim_then_say_is_say_of_the_literal() {
                 let seed = (k % 3 + 1) as u64;
                 let a = literal(act, tone, Some(*f), i);
                 let b = literal(act, tone, None, i).with_claim(&c);
-                assert_eq!(b.claim, Some(*f));
-                assert_eq!(b.claim_of(), Some(c.clone()));
+                assert_eq!(b.claim, Some(c.clone()));
+                assert_eq!(b.claim_of(), Some(&c));
                 assert_eq!(say(&a, &sp, PersonId(1), 10, &N, seed), say(&b, &sp, PersonId(1), 10, &N, seed), "{f:?} {act:?} {tone:?}");
                 i += 1;
             }
@@ -182,12 +184,12 @@ fn notices_on_claims() {
     let set = all_frames();
     for f in set.iter().step_by(5) {
         let c = Claim::from_frame(f);
-        assert_eq!(Notice::fact(&c), Notice::Fact(*c.view()));
-        assert_eq!(Notice::talk(&c), Notice::Talk(*c.view()));
-        assert_eq!(Notice::fact(&c).claim(), Some(c.clone()));
-        assert_eq!(Notice::talk(&c).claim(), Some(c.clone()));
+        assert_eq!(Notice::fact(&c), Notice::Fact(Box::new(c.clone())));
+        assert_eq!(Notice::talk(&c), Notice::Talk(Box::new(c.clone())));
+        assert_eq!(Notice::fact(&c).claim(), Some(&c));
+        assert_eq!(Notice::talk(&c).claim(), Some(&c));
         for seed in 0..3 {
-            assert_eq!(notice(&Notice::fact(&c), 10, &N, seed), notice(&Notice::Fact(*f), 10, &N, seed));
+            assert_eq!(notice(&Notice::fact(&c), 10, &N, seed), notice(&Notice::Fact(Box::new(c.clone())), 10, &N, seed));
         }
     }
     assert!(Notice::Quiet { day: 3 }.claim().is_none());
@@ -205,13 +207,13 @@ fn the_message_reads_back_as_the_face() {
         if c.exact() {
             let back = to_frame(c.message()).expect("an exact claim converts");
             assert_eq!(&back, c.view(), "{f:?}");
-            assert_eq!(plain(&back, 10, &N), plain_claim(&c, 10, &N), "{f:?}");
+            assert_eq!(plain(&Claim::from_frame(&back), 10, &N), plain(&c, 10, &N), "{f:?}");
         } else {
             inexact += 1;
             // 13.3 says the text is the same here; it is not for every asked role (a filled role
             // may set the tense or a pronoun), so the differing ones are counted and bound.
             match to_frame(c.message()) {
-                Ok(back) if plain(&back, 10, &N) != plain_claim(&c, 10, &N) => {
+                Ok(back) if plain(&Claim::from_frame(&back), 10, &N) != plain(&c, 10, &N) => {
                     assert!(matches!(f.mode, Mode::Asks(_)), "{f:?}");
                     differ += 1;
                 }

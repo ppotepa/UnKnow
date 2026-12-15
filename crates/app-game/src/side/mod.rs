@@ -58,6 +58,7 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     let open = chat::open_thread(g);
     g.side.show(open);
     let mut scroll = g.side.scroll.get();
+    g.side.anchor(chat.threads().iter().find(|t| t.id == ThreadId::Here).map_or(0, |t| t.lines.len()), &mut scroll);
     let mut surface = FrameSurface::new(frame);
     let mut painter = Painter::new(&mut surface);
     painter.set_clip(side);
@@ -637,7 +638,7 @@ mod tests {
     fn the_resting_stream_is_empty_until_a_line_is_said_or_heard() {
         assert!(stream_is_empty(&Chat::new()), "the hint 'Press T to chat.' shows");
         let mut c = Chat::new();
-        let line = |source| pane::chat::Line { day: 1, minute: 0, speaker: "You".into(), text: "hi".into(), source, entry: None };
+        let line = |source| pane::chat::Line { day: 1, minute: 0, speaker: "You".into(), text: "hi".into(), source, entry: None, who: None };
         // A line read on the board is not in the stream.
         c.push(ThreadId::Here, "", line(pane::chat::Source::Read));
         assert!(stream_is_empty(&c));

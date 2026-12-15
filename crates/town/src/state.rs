@@ -11,17 +11,17 @@ fn text(h: &mut Hash64, s: &str) {
     h.u64(s.len() as u64).bytes(s.as_bytes());
 }
 
-fn notice(h: &mut Hash64, n: Notice) {
+fn notice(h: &mut Hash64, n: &Notice) {
     match n {
-        Notice::Trouble { place, since } => { h.u8(0).u32(place.0).u32(since); }
-        Notice::Fact(f) => { h.u8(1); f.hash_into(h); }
-        Notice::Talk(f) => { h.u8(2); f.hash_into(h); }
-        Notice::Quarrel { a, b, day } => { h.u8(3).u32(a.0).u32(b.0).u32(day); }
-        Notice::Price { item, place, before, now } => { h.u8(4).u32(place.0).u32(before).u32(now); text(h, item); }
-        Notice::Stores { days } => { h.u8(5).u16(days); }
-        Notice::Hours { place, open, close } => { h.u8(6).u32(place.0).u8(open).u8(close); }
-        Notice::Quiet { day } => { h.u8(7).u32(day); }
-        Notice::Folk { count } => { h.u8(8).u16(count); }
+        &Notice::Trouble { place, since } => { h.u8(0).u32(place.0).u32(since); }
+        Notice::Fact(f) => { h.u8(1); f.view().hash_into(h); }
+        Notice::Talk(f) => { h.u8(2); f.view().hash_into(h); }
+        &Notice::Quarrel { a, b, day } => { h.u8(3).u32(a.0).u32(b.0).u32(day); }
+        &Notice::Price { item, place, before, now } => { h.u8(4).u32(place.0).u32(before).u32(now); text(h, item); }
+        &Notice::Stores { days } => { h.u8(5).u16(days); }
+        &Notice::Hours { place, open, close } => { h.u8(6).u32(place.0).u8(open).u8(close); }
+        &Notice::Quiet { day } => { h.u8(7).u32(day); }
+        &Notice::Folk { count } => { h.u8(8).u16(count); }
     }
 }
 
@@ -39,14 +39,14 @@ pub fn domain_hash(sim: &Sim, soc: &Society, life: &Life, board: &Board) -> u64 
         text(&mut h, &n.text);
         h.u64(n.backers.len() as u64);
         for who in &n.backers { h.u32(who.0); }
-        match n.source {
+        match &n.source {
             Source::Town(n) => { h.u8(0); notice(&mut h, n); }
-            Source::Warning(mark) => { h.u8(1).u32(mark); }
-            Source::Request(id) => { h.u8(2).u32(id); }
-            Source::Hands(place, who) => { h.u8(3).u32(place.0).u32(who.0); }
-            Source::Help(who, mark) => { h.u8(4).u32(who.0).u32(mark); }
-            Source::Sells(place) => { h.u8(5).u32(place.0); }
-            Source::Lacks(place, item) => { h.u8(6).u32(place.0).u8(item as u8); }
+            &Source::Warning(mark) => { h.u8(1).u32(mark); }
+            &Source::Request(id) => { h.u8(2).u32(id); }
+            &Source::Hands(place, who) => { h.u8(3).u32(place.0).u32(who.0); }
+            &Source::Help(who, mark) => { h.u8(4).u32(who.0).u32(mark); }
+            &Source::Sells(place) => { h.u8(5).u32(place.0); }
+            &Source::Lacks(place, item) => { h.u8(6).u32(place.0).u8(item as u8); }
         }
     }
     h.finish()

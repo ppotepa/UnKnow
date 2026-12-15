@@ -1,5 +1,7 @@
 //! The chat: threads of lines with their sources. Plain data, no drawing.
 
+use crate::model::Portrait;
+
 /// Who said it to whom, as the player met it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Source {
@@ -36,6 +38,9 @@ pub struct Line {
     pub source: Source,
     /// The journal entry this line opens.
     pub entry: Option<u32>,
+    /// Who said it, for the portrait in the margin (`Chat::set_portrait`); none when the
+    /// speaker is not known by sight or the line is nobody's.
+    pub who: Option<u32>,
 }
 
 /// A thread: its lines and how many are unread.
@@ -54,6 +59,8 @@ pub struct Chat {
     open: usize,
     /// Days before this one have already been folded.
     folded: u32,
+    /// The small portraits of speakers, by `Line::who`.
+    portraits: Vec<(u32, Portrait)>,
 }
 
 fn thread(id: ThreadId, title: &str) -> Thread {
@@ -77,6 +84,7 @@ impl Chat {
             ],
             open: 0,
             folded: 0,
+            portraits: Vec::new(),
         }
     }
 
@@ -152,6 +160,19 @@ impl Chat {
         &self.threads[self.open]
     }
 
+    /// Gives a speaker the small portrait drawn beside their lines.
+    pub fn set_portrait(&mut self, who: u32, p: Portrait) {
+        match self.portraits.iter_mut().find(|e| e.0 == who) {
+            Some(e) => e.1 = p,
+            None => self.portraits.push((who, p)),
+        }
+    }
+
+    /// The portrait of a speaker, if one was given.
+    pub fn portrait(&self, who: u32) -> Option<&Portrait> {
+        self.portraits.iter().find(|e| e.0 == who).map(|e| &e.1)
+    }
+
     /// All threads in order.
     pub fn threads(&self) -> &[Thread] {
         &self.threads
@@ -205,7 +226,7 @@ mod tests {
     use super::*;
 
     fn line(day: u32, text: &str, source: Source) -> Line {
-        Line { day, minute: 0, speaker: "A".into(), text: text.into(), source, entry: None }
+        Line { day, minute: 0, speaker: "A".into(), text: text.into(), source, entry: None, who: None }
     }
 
     fn ids(c: &Chat) -> Vec<ThreadId> {

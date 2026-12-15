@@ -35,7 +35,7 @@ fn tense(level: u8) -> Tension {
 }
 
 fn mv(act: Act, tone: Tone, topic: Option<Frame>) -> Move {
-    Move { actor: YOU, target: EDDA, act, tone, topic }
+    Move { actor: YOU, target: EDDA, act, tone, topic: topic.as_ref().map(know::claim::Claim::from_frame) }
 }
 
 fn theft(who: PersonId) -> Frame {
@@ -49,7 +49,7 @@ fn saw(claim: Frame) -> Belief {
 /// The situation of `me` facing `m` with a given outcome.
 fn facing(soc: &Society, me: PersonId, m: Move, outcome: Outcome, tension: &mut [Tension]) -> Situation {
     let moment = Moment { now: NOW, seed: 7, mood: Tension::ZERO, place: PlaceId(0), tension, near: &[], deal: None };
-    soc.situation(me, m, read(&m, false, 0), Weight { power: 0, resistance: 0 }, outcome, &moment)
+    soc.situation(me, m.clone(), read(&m, false, 0), Weight { power: 0, resistance: 0 }, outcome, &moment)
 }
 
 /// Decides and applies for `me`; returns the operations as carried out.
@@ -95,7 +95,7 @@ fn a_friend_and_a_stranger_get_different_operations() {
     friendly.minds.adjust(EDDA, YOU, 60, 50, 40);
     let mut strange = society(3);
     strange.town.add(theft(YOU), 60);
-    let a = ops_of(&run(&mut friendly, EDDA, greet, Outcome::Yields, &mut calm(3)));
+    let a = ops_of(&run(&mut friendly, EDDA, greet.clone(), Outcome::Yields, &mut calm(3)));
     let b = ops_of(&run(&mut strange, EDDA, greet, Outcome::Yields, &mut calm(3)));
     assert_ne!(a, b);
     assert!(a.contains(&Op::Say { act: Act::Greet, tone: Tone::Warm, topic: None }), "{a:?}");
@@ -248,7 +248,7 @@ fn two_people_asked_about_a_third_answer_differently() {
     let soc = generated(5);
     let mut answers = Vec::new();
     for asked in 1..13u32 {
-        let question = Move { actor: PersonId(12), target: PersonId(asked), act: Act::Ask, tone: Tone::Plain, topic: Some(asks_feeling(PersonId(asked), PersonId(0))) };
+        let question = Move { actor: PersonId(12), target: PersonId(asked), act: Act::Ask, tone: Tone::Plain, topic: Some(know::claim::Claim::from_frame(&asks_feeling(PersonId(asked), PersonId(0)))) };
         let s = facing(&soc, PersonId(asked), question, Outcome::Yields, &mut calm(13));
         let said: Vec<Op> = Rules.decide(&s).into_iter().filter(|o| matches!(o, Op::Say { .. })).collect();
         answers.push(said);
@@ -290,7 +290,7 @@ fn buy(soc: &mut Society, coins: u32, outcome: Outcome) -> Vec<Done> {
     let offer = mv(Act::Offer, Tone::Plain, None);
     let mut t = calm(3);
     let moment = Moment { now: NOW, seed: 7, mood: Tension::ZERO, place: PlaceId(0), tension: &mut t, near: &[], deal: Some(deal) };
-    let s = soc.situation(EDDA, offer, read(&offer, false, 0), Weight { power: 0, resistance: 0 }, outcome, &moment);
+    let s = soc.situation(EDDA, offer.clone(), read(&offer, false, 0), Weight { power: 0, resistance: 0 }, outcome, &moment);
     let ops = Rules.decide(&s);
     apply(&ops, &s, &mut soc.book(&mut t), NOW)
 }
@@ -877,7 +877,7 @@ fn an_exchange_reports_the_move_and_who_overheard() {
     let mut t = calm(4);
     let mut m = Moment { now: NOW, seed: 1, mood: Tension::ZERO, place: PlaceId(0), tension: &mut t, near: &near, deal: None };
     let said = mv(Act::Tell, Tone::Plain, Some(claim));
-    let ex = soc.exchange(&mut Rules, &mut Talk::new(), said, &mut m).unwrap();
+    let ex = soc.exchange(&mut Rules, &mut Talk::new(), said.clone(), &mut m).unwrap();
     assert_eq!(ex.mv, said);
     assert_eq!(ex.earshot, vec![PersonId(3)]);
     assert_eq!(ex.heard.iter().map(|(p, _)| *p).collect::<Vec<_>>(), ex.earshot);

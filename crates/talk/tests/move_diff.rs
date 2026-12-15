@@ -1,6 +1,6 @@
 //! Differential test of `Move::new` and `Move::claim` (docs/lingua.md 13.3, step 3S3b): over
 //! the set of frames of 3S1c, the constructor equals the struct expression and the reader is
-//! `Claim::from_frame` of the topic; `Move` stays `Copy` and keeps its size.
+//! `Claim::from_frame` of the topic.
 use kernel::{PersonId, PlaceId};
 use know::claim::Claim;
 use talk::{Act, Move, Tone};
@@ -50,7 +50,6 @@ fn all_frames() -> Vec<Frame> {
     out
 }
 
-fn needs_copy<T: Copy>() {}
 
 #[test]
 fn new_is_the_struct_expression_and_claim_is_from_frame() {
@@ -64,9 +63,9 @@ fn new_is_the_struct_expression_and_claim_is_from_frame() {
         let tone = tones[i % 4];
         let (a, b) = (PersonId(i as u32 % 7), PersonId(1 + i as u32 % 5));
         let made = Move::new(a, b, act, tone, Some(&c));
-        let lit = Move { actor: a, target: b, act, tone, topic: Some(*f) };
+        let lit = Move { actor: a, target: b, act, tone, topic: Some(Claim::from_frame(f)) };
         assert_eq!(made, lit);
-        assert_eq!(made.claim(), Some(Claim::from_frame(f)));
+        assert_eq!(made.claim(), Some(&Claim::from_frame(f)));
         assert_eq!(made.claim().unwrap().view(), f);
         n += 1;
     }
@@ -78,17 +77,4 @@ fn new_is_the_struct_expression_and_claim_is_from_frame() {
         }
     }
     assert_eq!(n, frames.len());
-}
-
-#[test]
-fn move_stays_copy_and_keeps_its_size() {
-    needs_copy::<Move>();
-    let frame_size = std::mem::size_of::<Option<Frame>>();
-    let m = std::mem::size_of::<Move>();
-    assert!(m >= frame_size);
-    // actor and target (4 each), act and tone (1 each), the topic, with alignment.
-    assert!(m <= frame_size + 16, "size_of::<Move>() is {m}");
-    let a = Move::new(PersonId(1), PersonId(2), Act::Tell, Tone::Plain, None);
-    let b = a;
-    assert_eq!(a, b);
 }

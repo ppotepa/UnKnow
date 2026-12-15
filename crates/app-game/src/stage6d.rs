@@ -90,7 +90,7 @@ fn a_name_told_in_talk_does_not_name_the_face() {
     assert!(!g.known.face_label(g.sim.world(), third).contains(&name));
     g.soc.minds.learn(g.player, belief(claim, Evidence::Told, Some(teller), &g));
     g.refresh_known();
-    let sentence = phrase::plain(&claim, 0, &g.mind_names());
+    let sentence = phrase::plain(&know::claim::Claim::from_frame(&claim), 0, &g.mind_names());
     assert!(sentence.contains(&first), "{sentence}");
 }
 
@@ -146,7 +146,7 @@ fn a_witnessed_deed_names_nobody_the_player_has_not_learnt() {
     g.soc.minds.learn(g.player, belief(claim, Evidence::Witnessed, None, &g));
     g.refresh_known();
     let first = g.sim.world().person(people[0]).name.split(' ').next().unwrap().to_string();
-    let sentence = phrase::plain(&claim, 0, &g.mind_names());
+    let sentence = phrase::plain(&know::claim::Claim::from_frame(&claim), 0, &g.mind_names());
     assert!(!sentence.contains(&first), "{sentence}");
     assert!(sentence.to_lowercase().contains("stranger"), "{sentence}");
 }

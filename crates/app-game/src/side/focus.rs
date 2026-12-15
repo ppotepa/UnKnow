@@ -186,6 +186,28 @@ fn portrait(g: &Game, t: Target) -> Option<Portrait> {
     Some(picture(&crate::view::figure(look, sim::Facing::Down, face, 0), look.build, None, None))
 }
 
+/// The head and shoulders of a person cut from the same figure as the card's portrait, at
+/// half the size: 10 by 10 pixels, with the background left clear. The chat's margin has it
+/// beside a speaker's lines.
+pub(crate) fn chip(look: world::Look, face: present::sprite::Face) -> Portrait {
+    const CLEAR: u8 = 255;
+    let (w, h) = FACE;
+    let mut scratch = platform::Frame::new(w as usize, h as usize);
+    scratch.pixels.fill(CLEAR);
+    let (fx, fy) = (w / 2, h - 4);
+    let figure = crate::view::figure(look, sim::Facing::Down, face, 0);
+    present::sprite::person(&mut present::canvas::Canvas::new(&mut scratch), fx, fy, UNIT, &figure);
+    // The head and the shoulders lie in the top 20 rows of the figure, which is 44 rows tall.
+    let (left, top) = (fx - 10, fy - 22 * UNIT);
+    let mut px = Vec::with_capacity(100);
+    for j in 0..10 {
+        for i in 0..10 {
+            px.push(scratch.pixels[((top + 2 * j + 1) * w + left + 2 * i + 1) as usize]);
+        }
+    }
+    Portrait { w: 10, px, clear: CLEAR }
+}
+
 /// What is worn and in hand drawn over a figure standing at (fx, fy), on the sprite's own grid
 /// (see `present::sprite::person`): armour over the body, a weapon at the right hand. A figure
 /// with neither is not touched, so the picture of one who carries nothing on is the sprite's.

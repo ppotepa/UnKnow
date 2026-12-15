@@ -18,7 +18,8 @@ mod tests {
     use super::*;
     use kernel::PlaceId;
     use kernel::{PersonId, Unit};
-    use world::{Frame, Relation, Sheet, Skill, Temperament, Tension};
+    use know::claim::Claim;
+    use world::{Relation, Sheet, Skill, Temperament, Tension};
 
     fn temper(v: u16) -> Temperament {
         Temperament { openness: Unit(v), discipline: Unit(v), sociability: Unit(v), warmth: Unit(v), neuroticism: Unit(v) }
@@ -30,11 +31,11 @@ mod tests {
         Standing { relation: Relation::STRANGER, tension: Tension::ZERO, temperament: temper(32768), mood: Unit::ZERO, pushed: 0, contradicts: false }
     }
 
-    fn mv(act: Act, tone: Tone, topic: Option<Frame>) -> Move {
+    fn mv(act: Act, tone: Tone, topic: Option<Claim>) -> Move {
         Move { actor: PersonId(1), target: PersonId(2), act, tone, topic }
     }
 
-    fn claim() -> Frame { world::social::incident(1, PlaceId(0), 3) }
+    fn claim() -> Claim { Claim::try_from_message(&world::social::incident_message(1, PlaceId(0), 3)).unwrap() }
 
     fn power_of(m: &Move, honest: bool, s: &Sheet, st: &Standing) -> u16 {
         weigh(m, &read(m, !honest, 0), s, Tension::ZERO, &sheet(), st).power
@@ -127,7 +128,7 @@ mod tests {
         let mut t = Talk::new();
         assert!(t.admits(&ask));
         t.note(&ask, Outcome::Holds, true);
-        assert!(!t.admits(&ask) && t.pushed(Some(claim())) == 1 && !t.wall());
+        assert!(!t.admits(&ask) && t.pushed(Some(&claim())) == 1 && !t.wall());
         t.note(&tell, Outcome::Hardens, true);
         assert!(t.wall());
         t.note(&tell, Outcome::Yields, true);
@@ -172,15 +173,15 @@ mod tests {
         assert!(c.join(PersonId(3)));
         let topic = Some(claim());
         let first = Move { actor: PersonId(1), target: PersonId(2), act: Act::Ask, tone: Tone::Plain, topic };
-        assert!(c.note(first));
+        assert!(c.note(first.clone()));
         assert!(!c.admits(&first));
-        assert!(c.admits(&Move { target: PersonId(3), ..first }));
-        assert!(c.admits(&Move { actor: PersonId(3), ..first }));
-        assert!(c.admits(&Move { act: Act::Request, ..first }));
-        assert!(c.admits(&Move { topic: None, ..first }));
-        assert!(c.admits(&Move { act: Act::Tell, ..first }));
-        assert!(!c.admits(&Move { target: PersonId(8), ..first }));
-        assert!(!c.admits(&Move { actor: PersonId(2), target: PersonId(2), ..first }));
+        assert!(c.admits(&Move { target: PersonId(3), ..first.clone() }));
+        assert!(c.admits(&Move { actor: PersonId(3), ..first.clone() }));
+        assert!(c.admits(&Move { act: Act::Request, ..first.clone() }));
+        assert!(c.admits(&Move { topic: None, ..first.clone() }));
+        assert!(c.admits(&Move { act: Act::Tell, ..first.clone() }));
+        assert!(!c.admits(&Move { target: PersonId(8), ..first.clone() }));
+        assert!(!c.admits(&Move { actor: PersonId(2), target: PersonId(2), ..first.clone() }));
         assert!(c.leave(PersonId(2)));
         assert!(!c.admits(&first));
     }
