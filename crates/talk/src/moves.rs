@@ -125,7 +125,7 @@ impl Circle {
             if let Some(topic) = &mv.topic {
                 // The circle's bytes are the frame's, as every recorded hash has them; the claim's own
                 // bytes would move the state hashes (4L1h writes them, with a re-record).
-                topic.view().hash_into(h);
+                topic.hash_view_into(h);
             }
         }
     }

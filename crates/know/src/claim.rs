@@ -316,6 +316,13 @@ impl Hash for Claim {
 // of the crate names the frame or its parts (docs/lingua.md 13.9, step 4L1h1). At 4L1h3 these
 // read the message; their callers do not change.
 impl Claim {
+    /// The bytes the frame hashed as, which two hash sites still write (the circle's turns in
+    /// `talk` and the town's rumours in `overmind`): the state hashes of every recorded run have
+    /// them. They move with the view at 4L1h3, with a re-record.
+    pub fn hash_view_into(&self, h: &mut Hash64) {
+        self.view.hash_into(h);
+    }
+
     /// True when the claim is stated as so (not denied, wanted, doubted or asked).
     pub fn is_fact(&self) -> bool {
         self.view.mode == Mode::Fact

@@ -7,12 +7,12 @@
 #![forbid(unsafe_code)]
 use kernel::{draw_below, stream, PersonId, PlaceId, Unit};
 use talk::{Act, Tone};
-use world::{About, Evidence, Frame, Mode, Names, Tension};
+use world::{About, Evidence, Mode, Names, Tension};
 
 mod face;
 mod sentence;
 
-use face::face;
+use face::{face, Reading};
 use know::claim::Claim;
 
 pub struct Speaker {
@@ -216,7 +216,7 @@ impl Cx<'_> {
 
     // Stage: who did what to whom, with place and time when wanted. A time
     // may come first when the frame is a plain statement.
-    fn clause(&self, c: &Frame, drop_place: bool, drop_time: bool) -> String {
+    fn clause(&self, c: &Reading, drop_place: bool, drop_time: bool) -> String {
         let front = self.front && c.mode == Mode::Fact && self.lv > 0 && self.hedge().is_empty() && self.pick(1, 2) == 1;
         let time = match c.time {
             world::When::Day(d) if front && !drop_time => self.when(d),
@@ -251,7 +251,7 @@ impl Cx<'_> {
     }
 
     // Stage: an act that does not assert the claim: the claim is what it is about.
-    fn other_line(&self, c: &Frame) -> Built {
+    fn other_line(&self, c: &Reading) -> Built {
         let (cl, lv) = (self.clause(c, false, false), self.lv);
         let (inf, act) = (self.infinitive(c), self.f.act);
         let t = |a: &str, b: &str, d: &str| [a, b, d][lv].replace("{c}", &cl);
@@ -280,7 +280,7 @@ impl Cx<'_> {
 
     // Stage: choose a construction for a frame and fill it. A question says
     // itself, whatever the act.
-    fn claim_line(&self, c: &Frame) -> Built {
+    fn claim_line(&self, c: &Reading) -> Built {
         let act = self.f.act;
         if matches!(c.mode, Mode::Asks(_) | Mode::AsksIf) {
             let q = self.clause(c, false, false);
@@ -428,7 +428,7 @@ pub fn say(frame: &Utterance, speaker: &Speaker, listener: PersonId, today: u32,
     let (lv, tense) = level(speaker);
     let cx = Cx { f: frame, sp: speaker, li: listener, today, n: names, seed, lv, front: true };
     let b = match &frame.claim {
-        Some(c) => cx.claim_line(face(c)),
+        Some(c) => cx.claim_line(&face(c)),
         None => Built { ss: cx.plain_line(), opened: false, closed: false },
     };
     dress(b.ss, (b.opened, b.closed), frame.tone, (lv, tense))
@@ -593,8 +593,8 @@ impl std::fmt::Debug for Notice {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Notice::Trouble { place, since } => f.debug_struct("Trouble").field("place", place).field("since", since).finish(),
-            Notice::Fact(c) => f.debug_tuple("Fact").field(c.view()).finish(),
-            Notice::Talk(c) => f.debug_tuple("Talk").field(c.view()).finish(),
+            Notice::Fact(c) => f.debug_tuple("Fact").field(c).finish(),
+            Notice::Talk(c) => f.debug_tuple("Talk").field(c).finish(),
             Notice::Quarrel { a, b, day } => f.debug_struct("Quarrel").field("a", a).field("b", b).field("day", day).finish(),
             Notice::Price { item, place, before, now } => f.debug_struct("Price").field("item", item).field("place", place).field("before", before).field("now", now).finish(),
             Notice::Stores { days } => f.debug_struct("Stores").field("days", days).finish(),
@@ -653,8 +653,8 @@ pub fn notice(n: &Notice, today: u32, names: &dyn Names, seed: u64) -> String {
             [format!("A boar is ruining the fields by {}. It was first seen {when}", names.place(place)),
              format!("Beware: a boar is loose in the fields by {}, first seen {when}", names.place(place))][k as usize].clone()
         }
-        Notice::Fact(c) => cx.clause(face(c), false, false),
-        Notice::Talk(c) => format!("{}: {}", ["It is said", "Talk in the town has it"][k as usize], cx.clause(face(c), false, false)),
+        Notice::Fact(c) => cx.clause(&face(c), false, false),
+        Notice::Talk(c) => format!("{}: {}", ["It is said", "Talk in the town has it"][k as usize], cx.clause(&face(c), false, false)),
         &Notice::Quarrel { a, b, day } => format!("{} and {} quarrelled {}", names.person(a), names.person(b), cx.when(day)),
         &Notice::Price { item, place, before, now } => {
             let (way, article) = (if now > before { "up" } else { "down" }, if item.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" });
@@ -676,7 +676,7 @@ pub fn notice(n: &Notice, today: u32, names: &dyn Names, seed: u64) -> String {
 /// was attacked outside the town, not long ago." Every mode and every level
 /// of detail; a question ends in a question mark.
 pub fn plain(c: &Claim, today: u32, names: &dyn Names) -> String {
-    let f = face(c);
+    let f = &face(c);
     let frame = Utterance { act: Act::Tell, tone: Tone::Plain, claim: Some(c.clone()), evidence: None, source: None, confidence: Unit::ONE, about: None };
     let sp = Speaker { id: BOARD, wits: 5, warmth: 5, tension: Tension::default() };
     let cx = Cx { f: &frame, sp: &sp, li: PersonId(u32::MAX), today, n: names, seed: 0, lv: 1, front: false };
@@ -688,6 +688,7 @@ pub fn plain(c: &Claim, today: u32, names: &dyn Names) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use world::Frame;
     use kernel::PlaceId;
     use std::collections::BTreeSet;
     use world::social::{deed, feels};
