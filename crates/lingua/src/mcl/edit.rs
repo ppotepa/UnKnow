@@ -1,7 +1,6 @@
 //! Building and editing a message without a frame (docs/lingua.md 13.4 and 13.9, step 4L1e).
 //!
-//! The town made its claims as frame expressions (`Frame::new(Verb::Need).agent(..).at(..)`) and
-//! edited them as frames (`Frame { agent: .., ..f }`, `f.mode(Mode::Wants(..))`). These are the
+//! The town once made its claims as expressions over a reading and edited them there. These are the
 //! same acts on a message: [`event`] is the empty event of a concept, [`with_role`],
 //! [`without_role`] and [`ask_role`] edit one role, [`as_fact`], [`as_not`], [`wanted_by`] and
 //! [`as_asks_if`] set what the message is (the frame's mode). Every function gives the canonical
@@ -72,8 +71,8 @@ pub fn near(place: u32) -> Val {
     Val::Near(place)
 }
 
-/// The roles a concept takes, in the canonical order: what the frame's `Verb::takes` allows,
-/// as the roles its patient and thing ride in (`frame_conv::verb_info`). A concept of none of
+/// The roles a concept takes, in the canonical order: what the old reading allowed,
+/// as the roles its patient and thing ride in (`codes::verb_info`). A concept of none of
 /// the twenty takes none.
 fn takes(name: &str) -> &'static [Role] {
     use Role::{Agent as A, Place as L, Quality as Q, Recipient as R, Source as S, Theme as T, Time as M};
@@ -134,7 +133,7 @@ fn is_asked(m: &Message, id: NodeId) -> bool {
 }
 
 /// The empty assertion of a concept: an Assert, sure, from the speaker to the addressee, with
-/// each role the concept needs `unknown`. It is the message of `Frame::new(verb)` for the verb of
+/// each role the concept needs `unknown`. It is the message of `Gist::new(verb)` for the concept of
 /// that concept.
 pub fn event(concept: &str) -> Message {
     let mut m = Message {
@@ -215,7 +214,7 @@ pub fn without_role(m: &Message, role: Role) -> Message {
 }
 
 /// What the message says, as a plain assertion: a fact, sure, not a wish and not a question. A role
-/// that was asked holds nothing now. This is the frame edit `mode(Mode::Fact)`.
+/// that was asked holds nothing now. This is the reading's `mode(Stance::Fact)`.
 pub fn as_fact(m: &Message) -> Message {
     let mut m = m.clone();
     let Some(ev) = event_at(&m) else { return m };
@@ -236,7 +235,7 @@ pub fn as_fact(m: &Message) -> Message {
     m.canonical()
 }
 
-/// The message denied: the same event, negative (`mode(Mode::Not)`).
+/// The message denied: the same event, negative (`mode(Stance::Not)`).
 pub fn as_not(m: &Message) -> Message {
     let mut m = as_fact(m);
     if let Node::Ev { attrs, .. } = &mut m.nodes[0] {
@@ -245,7 +244,7 @@ pub fn as_not(m: &Message) -> Message {
     m.canonical()
 }
 
-/// The message as a wish of a holder (`mode(Mode::Wants(holder))`); the holder is a node of an
+/// The message as a wish of a holder (`mode(Stance::Wants(holder))`); the holder is a node of an
 /// entity, or [`Val::Absent`] for none known.
 pub fn wanted_by(m: &Message, holder: &Val) -> Message {
     let mut m = as_fact(m);
@@ -260,14 +259,14 @@ pub fn wanted_by(m: &Message, holder: &Val) -> Message {
     m.canonical()
 }
 
-/// The message as the question whether it is so (`mode(Mode::AsksIf)`).
+/// The message as the question whether it is so (`mode(Stance::AsksIf)`).
 pub fn as_asks_if(m: &Message) -> Message {
     let mut m = as_fact(m);
     m.act = Act::AskIf;
     m.canonical()
 }
 
-/// The message as the question of one role (`mode(Mode::Asks(role))`): an AskWh whose role holds
+/// The message as the question of one role (`mode(Stance::Asks(role))`): an AskWh whose role holds
 /// `asked`, whatever it held. A role the concept does not take is not asked, as the frame's.
 pub fn ask_role(m: &Message, role: Role) -> Message {
     let mut m = as_fact(m);

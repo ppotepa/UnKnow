@@ -115,7 +115,7 @@ impl Certainty {
     }
 }
 
-/// Where the speaker has it from. `Told` holds no description and no `asked`.
+/// The place the speaker has it from. `Told` holds no description and no `asked`.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub enum Source { Saw, Did, Told(Ent), Inferred, Rumour, None }
 
@@ -147,7 +147,7 @@ impl Role {
     }
 }
 
-/// When, relative to the moment of speaking.
+/// The time, relative to the moment of speaking.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub enum Tense { Past, Now, Future }
 

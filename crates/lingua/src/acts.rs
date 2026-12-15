@@ -50,14 +50,14 @@ impl Wh {
     /// The role of an MCL event that the question asks for (the one marked `asked`).
     pub const fn role(self) -> mcl::Role {
         match self {
-            // "Who sells bread?": the doer. When the doer is given ("Who did you meet?") the
+            // "Who sells bread?": the doer. Once the doer is given ("Who did you meet?") the
             // content says which role is open; the word itself asks for a person in the agent's place.
             Wh::Who => mcl::Role::Agent,
             // "What do you need?": the thing the event is about.
             Wh::What => mcl::Role::Theme,
             // "Whose axe is it?": the holder, which an event reaches as the one the thing is from.
             Wh::Whose => mcl::Role::Source,
-            // "Where do you live?": the place.
+            // "Which place do you live in?": the place.
             Wh::Where => mcl::Role::Place,
             // "When do you open?": the time.
             Wh::When => mcl::Role::Time,
