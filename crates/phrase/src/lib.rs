@@ -688,10 +688,9 @@ pub fn plain(c: &Claim, today: u32, names: &dyn Names) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use world::Frame;
     use kernel::PlaceId;
     use std::collections::BTreeSet;
-    use world::social::{deed, feels};
+    use know::claim::build::{deed, feels};
     use world::{beast, Feeling, Ref, Role, Thing as Stuff, Verb, When, Where};
 
     struct N;
@@ -707,10 +706,10 @@ mod tests {
     }
 
     fn sp(wits: u8) -> Speaker { Speaker { id: PersonId(0), wits, warmth: 5, tension: Tension::default() } }
-    fn plain_of(f: &Frame, today: u32, names: &dyn Names) -> String { plain(&Claim::from_frame(f), today, names) }
-    fn did(who: u32, to: Option<u32>) -> Frame { deed(Verb::Steal, PersonId(who), to.map_or(Ref::Unknown, |t| Ref::Person(PersonId(t))), Stuff::None, PlaceId(0), 8) }
-    fn fr(act: Act, claim: Option<Frame>) -> Utterance {
-        Utterance { act, tone: Tone::Plain, claim: claim.as_ref().map(Claim::from_frame), evidence: Some(Evidence::Witnessed), source: None, confidence: Unit::ONE, about: Some(PersonId(3)) }
+    fn plain_of(f: &Claim, today: u32, names: &dyn Names) -> String { plain(f, today, names) }
+    fn did(who: u32, to: Option<u32>) -> Claim { deed(Verb::Steal, PersonId(who), to.map_or(Ref::Unknown, |t| Ref::Person(PersonId(t))), Stuff::None, PlaceId(0), 8) }
+    fn fr(act: Act, claim: Option<Claim>) -> Utterance {
+        Utterance { act, tone: Tone::Plain, claim: claim, evidence: Some(Evidence::Witnessed), source: None, confidence: Unit::ONE, about: Some(PersonId(3)) }
     }
 
     #[test]
@@ -750,9 +749,9 @@ mod tests {
             assert!(s.contains("I stole from you"), "{s}");
             assert!(!s.contains("Tom") && !s.contains("Anna"), "{s}");
         }
-        let f = Utterance { claim: Some(Claim::from_frame(&feels(PersonId(0), Feeling::Trust, PersonId(2)))), ..fr(Act::Tell, None) };
+        let f = Utterance { claim: Some(feels(PersonId(0), Feeling::Trust, PersonId(2))), ..fr(Act::Tell, None) };
         assert!(say(&f, &sp(5), PersonId(1), 10, &N, 1).contains("I trust Edda"));
-        let f = Utterance { claim: Some(Claim::from_frame(&feels(PersonId(2), Feeling::Trust, PersonId(1)))), ..f };
+        let f = Utterance { claim: Some(feels(PersonId(2), Feeling::Trust, PersonId(1))), ..f };
         assert!(say(&f, &sp(5), PersonId(1), 10, &N, 1).contains("Edda trusts you"));
     }
 
@@ -781,7 +780,7 @@ mod tests {
         for act in Act::ALL {
             for c in [None, Some(feels(PersonId(2), Feeling::Fear, PersonId(3)))] {
                 for seed in 0..6 {
-                    let s = say(&fr(act, c), &sp(5), PersonId(1), 10, &N, seed);
+                    let s = say(&fr(act, c.clone()), &sp(5), PersonId(1), 10, &N, seed);
                     assert!(L.iter().all(|l| !s.contains(l)), "{s}");
                 }
             }
@@ -852,7 +851,7 @@ mod tests {
         for (d, w) in [(0, "today"), (1, "yesterday"), (3, "three days ago"), (9, "a week ago"), (20, "some weeks ago"), (45, "long ago")] {
             let c = deed(Verb::Steal, PersonId(2), Ref::Unknown, Stuff::None, PlaceId(0), 100 - d);
             for seed in 0..6 {
-                let s = say(&fr(Act::Tell, Some(c)), &sp(5), PersonId(1), 100, &N, seed).to_lowercase();
+                let s = say(&fr(Act::Tell, Some(c.clone())), &sp(5), PersonId(1), 100, &N, seed).to_lowercase();
                 assert!(s.contains(w), "{w}: {s}");
             }
         }
@@ -864,7 +863,7 @@ mod tests {
         for act in Act::ALL {
             for wits in [2, 5, 9] {
                 for seed in 0..4 {
-                    let s = say(&fr(act, Some(c)), &sp(wits), PersonId(1), 10, &N, seed);
+                    let s = say(&fr(act, Some(c.clone())), &sp(wits), PersonId(1), 10, &N, seed);
                     assert!(s.contains("Boris"), "{act:?}: {s}");
                     if act == Act::Praise && wits == 5 {
                         assert!(s.contains("It was good of you to save Boris"), "{s}");
@@ -915,7 +914,7 @@ mod tests {
     #[test]
     fn samples() {
         for i in 0..18u32 {
-            let c = [did(2, Some(3)), feels(PersonId(2), Feeling::Fear, PersonId(0)), deed(Verb::Rescue, PersonId(1), Ref::Person(PersonId(3)), Stuff::None, PlaceId(2), 3)][i as usize % 3];
+            let c = [did(2, Some(3)), feels(PersonId(2), Feeling::Fear, PersonId(0)), deed(Verb::Rescue, PersonId(1), Ref::Person(PersonId(3)), Stuff::None, PlaceId(2), 3)][i as usize % 3].clone();
             let acts = [Act::Tell, Act::Gossip, Act::Praise, Act::Warn, Act::Apologise, Act::Tease];
             let f = Utterance { tone: TONES[i as usize % 4], source: Some(PersonId(4)), confidence: Unit([60000, 30000][i as usize % 2]), ..fr(acts[i as usize % 6], Some(c)) };
             let w = [2, 5, 9][i as usize / 6];
@@ -933,8 +932,8 @@ mod tests {
         let hunt = deed(Verb::Kill, PersonId(1), Ref::Beast(beast::BOAR), Stuff::None, PlaceId(2), 9);
         let all = [
             Notice::Trouble { place: PlaceId(2), since: 7 },
-            Notice::fact(&Claim::from_frame(&hunt)),
-            Notice::talk(&Claim::from_frame(&did(2, Some(3)))),
+            Notice::fact(&hunt),
+            Notice::talk(&did(2, Some(3))),
             Notice::Quarrel { a: PersonId(4), b: PersonId(5), day: 9 },
             Notice::Price { item: "loaf of bread", place: PlaceId(3), before: 2, now: 3 },
             Notice::Stores { days: 4 },
@@ -965,13 +964,13 @@ mod tests {
     #[test]
     fn frames_of_every_detail_and_mode_read_as_sentences() {
         let farmer = world::kind_code("farmer");
-        let attacked = Frame::new(Verb::Attack).patient(Ref::Someone).at(Where::Outside).on(When::Lately);
+        let attacked = Claim::event(Verb::Attack).patient(Ref::Someone).at(Where::Outside).on(When::Lately);
         assert_eq!(plain_of(&attacked, 10, &N), "Someone was attacked outside the town, not long ago.");
-        let stole = Frame::new(Verb::Steal).agent(Ref::Kind(farmer)).patient(Ref::Person(EDDA)).thing(Stuff::Item(1)).at(Where::At(STORE)).on(When::Day(9));
+        let stole = Claim::event(Verb::Steal).agent(Ref::Kind(farmer)).patient(Ref::Person(EDDA)).thing(Stuff::Item(1)).at(Where::At(STORE)).on(When::Day(9));
         assert_eq!(plain_of(&stole, 10, &N), "A farmer stole bread from Edda at the store yesterday.");
-        let kill = Frame::new(Verb::Kill).agent(Ref::Someone).patient(Ref::Beast(beast::BOAR));
+        let kill = Claim::event(Verb::Kill).agent(Ref::Someone).patient(Ref::Beast(beast::BOAR));
         assert_eq!(plain_of(&kill.mode(Mode::Wants(Ref::Person(EDDA))), 10, &N), "Edda wants someone to kill the boar.");
-        let who = Frame::new(Verb::Attack).patient(Ref::Person(EDDA)).mode(Mode::Asks(Role::Agent));
+        let who = Claim::event(Verb::Attack).patient(Ref::Person(EDDA)).mode(Mode::Asks(Role::Agent));
         assert_eq!(plain_of(&who, 10, &N), "Who attacked Edda?");
         assert_eq!(plain_of(&stole.mode(Mode::Not), 10, &N), "A farmer did not steal bread from Edda at the store yesterday.");
         assert_eq!(plain_of(&stole.mode(Mode::AsksIf), 10, &N), "Did a farmer steal bread from Edda at the store yesterday?");
@@ -981,9 +980,9 @@ mod tests {
         let fear = feels(EDDA, Feeling::Fear, PersonId(0));
         assert_eq!(plain_of(&fear.mode(Mode::Asks(Role::Thing)), 10, &N), "How does Edda feel about Tom?");
         assert_eq!(plain_of(&fear.mode(Mode::Not), 10, &N), "Edda does not fear Tom.");
-        let ruin = world::social::incident(world::social::incident::BOAR, PlaceId(2), 10);
+        let ruin = know::claim::build::incident(world::social::incident::BOAR, PlaceId(2), 10);
         assert_eq!(plain_of(&ruin, 10, &N), "The boar ruined the fields at the mill today.");
-        assert_eq!(plain_of(&world::social::incident(world::social::incident::THEFT, STORE, 8), 10, &N), "Someone stole something at the store two days ago.");
+        assert_eq!(plain_of(&know::claim::build::incident(world::social::incident::THEFT, STORE, 8), 10, &N), "Someone stole something at the store two days ago.");
     }
 
     #[test]
@@ -991,7 +990,7 @@ mod tests {
         let modes = [Mode::Fact, Mode::Not, Mode::Maybe, Mode::Wants(Ref::Person(EDDA)), Mode::AsksIf, Mode::Asks(Role::Agent), Mode::Asks(Role::Patient), Mode::Asks(Role::Thing), Mode::Asks(Role::Place), Mode::Asks(Role::Time)];
         let mut seen = BTreeSet::new();
         for verb in Verb::ALL {
-            let mut f = Frame::new(verb).agent(Ref::Person(PersonId(0))).at(Where::At(STORE)).on(When::Day(7));
+            let mut f = Claim::event(verb).agent(Ref::Person(PersonId(0))).at(Where::At(STORE)).on(When::Day(7));
             if verb.takes(Role::Patient) {
                 f = f.patient(Ref::Person(PersonId(3)));
             }
@@ -1000,7 +999,7 @@ mod tests {
             }
             for steps in 0..12u32 {
                 let order = [Role::Time, Role::Agent, Role::Place, Role::Patient, Role::Thing];
-                let blurred = (0..steps).fold(f, |g, k| g.blur(order[k as usize % 5], &|_| 9, 10));
+                let blurred = (0..steps).fold(f.clone(), |g, k| g.blur(order[k as usize % 5], &|_| 9, 10));
                 for mode in modes {
                     if let Mode::Asks(r) = mode {
                         if !verb.takes(r) {
@@ -1023,8 +1022,8 @@ mod tests {
 
     #[test]
     fn the_speaker_still_shapes_the_words_of_a_frame() {
-        let f = Frame::new(Verb::Attack).agent(Ref::Beast(beast::BOAR)).patient(Ref::Person(EDDA)).at(Where::Near(PlaceId(2))).on(When::Lately);
-        let lines: BTreeSet<String> = [2, 5, 9].iter().flat_map(|&w| (0..6).map(move |s| (w, s))).map(|(w, s)| say(&fr(Act::Tell, Some(f)), &sp(w), PersonId(1), 10, &N, s)).collect();
+        let f = Claim::event(Verb::Attack).agent(Ref::Beast(beast::BOAR)).patient(Ref::Person(EDDA)).at(Where::Near(PlaceId(2))).on(When::Lately);
+        let lines: BTreeSet<String> = [2, 5, 9].iter().flat_map(|&w| (0..6).map(move |s| (w, s))).map(|(w, s)| say(&fr(Act::Tell, Some(f.clone())), &sp(w), PersonId(1), 10, &N, s)).collect();
         assert!(lines.len() >= 6, "{lines:?}");
         assert!(lines.iter().all(|l| l.contains("Edda") && l.contains("boar")), "{lines:?}");
         assert!(lines.iter().any(|l| l.contains("assaulted")) && lines.iter().any(|l| l.contains("attacked")), "{lines:?}");
@@ -1036,13 +1035,13 @@ mod tests {
     fn frame_samples() {
         let farmer = world::kind_code("farmer");
         let samples = [
-            Frame::new(Verb::Flee).agent(Ref::Person(EDDA)).patient(Ref::Beast(beast::BOAR)).at(Where::Wild(2)),
-            Frame::new(Verb::Owe).agent(Ref::Person(PersonId(3))).patient(Ref::Person(EDDA)).thing(Stuff::Coins(5)),
-            Frame::new(Verb::Need).agent(Ref::Town).thing(Stuff::Help),
-            Frame::new(Verb::Give).agent(Ref::Person(PersonId(0))).patient(Ref::Town).thing(Stuff::Item(1)).on(When::Day(9)),
-            Frame::new(Verb::Lie).agent(Ref::Kind(farmer)).patient(Ref::Person(PersonId(1))).on(When::About(5)),
-            Frame::new(Verb::Dwell).agent(Ref::Person(EDDA)).at(Where::At(PlaceId(1))),
-            Frame::new(Verb::Quarrel).agent(Ref::Someone).patient(Ref::Someone).at(Where::At(PlaceId(0))).on(When::Day(9)),
+            Claim::event(Verb::Flee).agent(Ref::Person(EDDA)).patient(Ref::Beast(beast::BOAR)).at(Where::Wild(2)),
+            Claim::event(Verb::Owe).agent(Ref::Person(PersonId(3))).patient(Ref::Person(EDDA)).thing(Stuff::Coins(5)),
+            Claim::event(Verb::Need).agent(Ref::Town).thing(Stuff::Help),
+            Claim::event(Verb::Give).agent(Ref::Person(PersonId(0))).patient(Ref::Town).thing(Stuff::Item(1)).on(When::Day(9)),
+            Claim::event(Verb::Lie).agent(Ref::Kind(farmer)).patient(Ref::Person(PersonId(1))).on(When::About(5)),
+            Claim::event(Verb::Dwell).agent(Ref::Person(EDDA)).at(Where::At(PlaceId(1))),
+            Claim::event(Verb::Quarrel).agent(Ref::Someone).patient(Ref::Someone).at(Where::At(PlaceId(0))).on(When::Day(9)),
         ];
         for f in samples {
             for mode in [Mode::Fact, Mode::Not, Mode::AsksIf, Mode::Asks(Role::Agent)] {

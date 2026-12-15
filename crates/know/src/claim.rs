@@ -620,6 +620,32 @@ impl Claim {
         Claim::from_frame(&f(self.view))
     }
 
+    /// This claim with one role set (a doer, one done to, a thing, a place, a time, a mode): the
+    /// frame's setters, for tests, read as claims.
+    pub fn agent(&self, r: Ref) -> Claim {
+        self.edited(|f| f.agent(r))
+    }
+
+    pub fn patient(&self, r: Ref) -> Claim {
+        self.edited(|f| f.patient(r))
+    }
+
+    pub fn thing(&self, t: Thing) -> Claim {
+        self.edited(|f| f.thing(t))
+    }
+
+    pub fn at(&self, w: Where) -> Claim {
+        self.edited(|f| f.at(w))
+    }
+
+    pub fn on(&self, t: When) -> Claim {
+        self.edited(|f| f.on(t))
+    }
+
+    pub fn mode(&self, m: Mode) -> Claim {
+        self.edited(|f| f.mode(m))
+    }
+
     /// This claim denied.
     pub fn not(&self) -> Claim {
         self.edited(|f| f.mode(Mode::Not))
