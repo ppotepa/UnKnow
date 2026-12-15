@@ -391,6 +391,16 @@ impl Town {
     fn take_captured_choices(&mut self) -> Vec<String> { std::mem::take(&mut self.captured_choices) }
 }
 
+/// The hungry of the living world (packet 2S9): people whose hunger is `town::living::HUNGRY` (60) or
+/// more at this moment, which after a morning is their state at the end of that living day, and
+/// the town's population. `None` when the living world is off. Read-only: nothing enters the hash.
+fn hungry_count(town: &Town) -> Option<(usize, usize)> {
+    let living = town.life.living()?;
+    let people = &town.sim.world().people;
+    let hungry = people.iter().filter(|p| living.hunger(p.id) >= town::living::HUNGRY).count();
+    Some((hungry, people.len()))
+}
+
 /// Advances like `Town::advance`, but in steps of a minute while a speech log is open, writing
 /// what is new after each, so the town's bounded record never drops a line. A split inside a
 /// minute cannot change the state (see `town::advance`).
@@ -705,6 +715,7 @@ fn main() -> std::io::Result<()> {
             percent(m.level())
         );
         println!("     stores {} strain {}% trouble {}", town.sim.stores(), percent(town.sim.strain().level()), town.sim.trouble().is_some());
+        if let Some((hungry, people)) = hungry_count(&town) { println!("     hungry {hungry} of {people}"); }
     }
     for log in speech_logs { log.finish()?; }
     town.finish_events()?;
@@ -906,5 +917,29 @@ mod affect_tests {
         let at = |f: &town::fixtures::Flour, w: kernel::PersonId| town::speech::resident_stands(&f.sim)[w.index()].tile;
         let (k, p) = (at(&far, town::fixtures::KEEPER), at(&far, town::fixtures::FARMER));
         assert!((k.x - p.x).abs().max((k.y - p.y).abs()) > 12, "the farmer is far from the keeper: {k:?} {p:?}");
+    }
+}
+
+#[cfg(test)]
+mod hungry_tests {
+    use super::*;
+
+    /// Packet 2S9: the `hungry` line counts the people at hunger `town::living::HUNGRY` or more, and
+    /// prints nothing when the living world is off.
+    #[test]
+    fn the_hungry_count_is_none_without_the_living_world_and_counts_the_hungry_with_it() {
+        let params = Params { seed: 1, size: 64, people: 30, ..Params::default() };
+        let mut off = Town::new(&params, Journal::off(), None);
+        off.run_days(1);
+        assert_eq!(hungry_count(&off), None);
+        let mut on = Town::new(&params, Journal::off(), None);
+        on.enable_living();
+        on.run_days(3);
+        let (hungry, people) = hungry_count(&on).expect("the living world is on");
+        assert_eq!(people, 30);
+        let living = on.life.living().expect("living");
+        let direct = on.sim.world().people.iter().filter(|p| living.hunger(p.id) >= town::living::HUNGRY).count();
+        assert_eq!(hungry, direct);
+        assert!(hungry <= people);
     }
 }
