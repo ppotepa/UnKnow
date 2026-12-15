@@ -1197,11 +1197,11 @@ mod page_tests {
             assert!(m.streets.iter().filter(|&&r| r).count() > 40, "the streets are in the model");
             let (f, th) = drawn(&g);
             let z = map_zone(&g);
-            // The box: the pixels that are not page paper, in the zone.
+            // The box: the extent of its ground colour in the zone.
             let (mut x0, mut x1, mut y0, mut y1) = (i32::MAX, 0, i32::MAX, 0);
             for y in z.y..z.y + z.h {
                 for x in z.x..z.x + z.w {
-                    if f.pixels[y as usize * f.w + x as usize] != th.paper {
+                    if f.pixels[y as usize * f.w + x as usize] == th.paper_dark {
                         (x0, x1, y0, y1) = (x0.min(x), x1.max(x), y0.min(y), y1.max(y));
                     }
                 }

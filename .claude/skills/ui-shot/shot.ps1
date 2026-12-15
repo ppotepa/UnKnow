@@ -30,7 +30,7 @@ param(
     [switch]$Sheet
 )
 $ErrorActionPreference = 'Continue'
-$Repo = 'D:\Git\uknown'
+$Repo = (Resolve-Path "$PSScriptRoot\..\..\..").Path
 
 function Fail($step, $msg) { Write-Host "FAILED at step '$step': $msg" -ForegroundColor Red; exit 1 }
 
@@ -53,6 +53,7 @@ $gameShots = [ordered]@{
     'book-requests' = @{ keys = 'R'; at = '' }
     'book-journal'  = @{ keys = 'J'; at = '' }
     'book-people'   = @{ keys = 'P'; at = '' }
+    'game-map'      = @{ keys = 'M'; at = '' }
     'board'         = @{ keys = 'Z,Z'; at = 'board' }
     'shop'          = @{ keys = 'Z,Down,Z'; at = 'store' }
     # The demo evening starts on the winter register. Its menu: Down x7 then Z waits for the bell; Down x8 then Z goes back to town.
