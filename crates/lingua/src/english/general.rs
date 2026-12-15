@@ -51,17 +51,34 @@ pub const CLASSES: &[Class] = &[
         concept: "Go",
         reading: Some(EConcept::Go),
         plain: &[
-            "stroll", "trot", "march", "dash", "sprint", "rush", "dart", "bolt", "scramble", "crawl", "wade",
-            "paddle", "crouch", "tumble", "stumble", "trip", "limp", "hobble", "skip", "roam", "drift", "stray",
-            "circle", "detour", "retreat", "advance", "descend", "ascend", "dive", "plunge", "leap", "hop",
-            "vault", "hike", "trek", "commute", "tour", "cruise", "pace", "saunter", "amble", "tramp", "plod",
-            "shuffle", "sneak", "tiptoe", "slink", "prowl", "lurk", "pounce", "scurry", "scamper", "hurtle",
-            "zoom", "jog", "gallop", "canter", "trudge", "stagger", "lurch", "wobble", "sway", "bustle", "flock",
-            "stream", "flow", "navigate", "steer", "escort", "accompany", "shadow", "trail", "tail", "pursue",
+            "stroll", "trot", "march", "dash", "sprint", "rush", "dart", "bolt",
+            "scramble", "crawl", "wade", "paddle", "crouch", "tumble", "stumble", "trip",
+            "limp", "hobble", "skip", "roam", "drift", "stray", "circle", "detour",
+            "retreat", "advance", "descend", "ascend", "dive", "plunge", "leap", "hop",
+            "vault", "hike", "trek", "commute", "tour", "cruise", "pace", "saunter",
+            "amble", "tramp", "plod", "shuffle", "sneak", "tiptoe", "slink", "prowl",
+            "lurk", "pounce", "scurry", "scamper", "hurtle", "zoom", "jog", "gallop",
+            "canter", "trudge", "stagger", "lurch", "wobble", "sway", "bustle", "flock",
+            "stream", "flow", "navigate", "steer", "escort", "accompany", "shadow", "trail",
+            "tail", "pursue",
         ],
-        own: &[],
+        own: &[
+        ],
     },
-    // @@classes@@
+    Class {
+        name: "transfer verb",
+        cat: Cat::Verb,
+        concept: "Give",
+        reading: Some(EConcept::Give),
+        plain: &[
+            "bestow", "present", "entrust", "issue", "distribute", "dispense", "dole", "allot",
+            "allocate", "assign", "award", "endow", "provide", "furnish", "equip", "outfit",
+            "gift", "bequeath", "relinquish", "surrender", "yield", "cede", "forward", "ship",
+            "dispatch", "consign", "remit", "submit", "contribute",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
