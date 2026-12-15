@@ -925,4 +925,126 @@ mod tests {
         }
         std::fs::write("../../target-A/shots/signs.ppm", out).unwrap();
     }
+
+    fn street() -> Game {
+        let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+        g.sim.advance(6 * 3600);
+        g
+    }
+
+    #[test]
+    fn zoom_is_whole_steps() {
+        let mut g = street();
+        assert_eq!(g.zoom, 1);
+        let mut seen = vec![g.zoom];
+        for _ in 0..5 {
+            g.zoom_by(1);
+            seen.push(g.zoom);
+        }
+        for _ in 0..5 {
+            g.zoom_by(-1);
+            seen.push(g.zoom);
+        }
+        assert_eq!(seen, [1, 2, 3, 3, 3, 3, 2, 1, 1, 1, 1]);
+        g.zoom_by(1);
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("Zoom 2x"));
+        // The view always holds a whole share of the world, and a frame pixel is `zoom` square pixels.
+        for z in 1..=ZOOM_MAX {
+            g.zoom = z;
+            let (v, w) = (g.view(), g.screen.world);
+            assert!(v.w * z >= w.w && (v.w - 1) * z < w.w && v.h * z >= w.h && (v.h - 1) * z < w.h, "zoom {z}");
+        }
+        // The pointer over the world is read in the zoomed view, never at a fraction.
+        g.zoom = 2;
+        let w = g.screen.world;
+        let m = g.zoomed_mouse(platform::Mouse { x: w.x + 101, y: w.y + 51, over: true, ..Default::default() });
+        assert_eq!((m.x, m.y), (w.x + 50, w.y + 25));
+    }
+
+    #[test]
+    fn camera_never_overshoots() {
+        let mut cam = Cam::default();
+        let (t, room) = (32, (200, 120));
+        let max = t * CAM_STEP / 16;
+        let mut at = (1000, 1000);
+        cam.follow(at, t, room, false);
+        let mut centre = |cam: &Cam, at: (i32, i32)| (at.0 + cam.off.0, at.1 + cam.off.1);
+        let mut last = centre(&cam, at);
+        // Walk right and then down, fast and slow, stop, walk back.
+        let legs = [((2, 0), 90), ((0, 4), 40), ((0, 0), 60), ((-2, 0), 70), ((0, 0), 80)];
+        for (step, frames) in legs {
+            for i in 0..frames as u32 {
+                at = (at.0 + step.0, at.1 + step.1);
+                let before = cam.off;
+                cam.follow(at, t, room, false);
+                let now = centre(&cam, at);
+                assert!((now.0 - last.0).abs() <= max && (now.1 - last.1).abs() <= max, "moved too far at {step:?} {i}");
+                assert!(cam.off.0.abs() <= room.0 && cam.off.1.abs() <= room.1);
+                // Standing still, the offset goes straight to its goal and never crosses it.
+                if step == (0, 0) && i >= LEAD_HOLD {
+                    assert!(cam.off.0.abs() <= before.0.abs() && cam.off.1.abs() <= before.1.abs(), "backed off {before:?} -> {:?}", cam.off);
+                    assert!(cam.off.0 * before.0 >= 0 && cam.off.1 * before.1 >= 0, "crossed zero {before:?} -> {:?}", cam.off);
+                }
+                last = now;
+            }
+        }
+        let _ = &mut centre;
+        assert_eq!(cam.off, (0, 0), "settled on the player");
+    }
+
+    #[test]
+    fn camera_leads_the_walk_and_settles() {
+        let mut cam = Cam::default();
+        let (t, room) = (32, (200, 120));
+        let mut at = (500, 500);
+        cam.follow(at, t, room, false);
+        assert_eq!(cam.off, (0, 0));
+        for _ in 0..60 {
+            at.0 += 2;
+            cam.follow(at, t, room, false);
+        }
+        assert!(cam.off.0 > t, "led only {} px walking right", cam.off.0);
+        assert_eq!(cam.off.1, 0);
+        for _ in 0..200 {
+            cam.follow(at, t, room, false);
+        }
+        assert_eq!(cam.off, (0, 0));
+        // The same walk twice gives the same camera, and a door jump takes it with the player.
+        let again = |n: i32| {
+            let mut c = Cam::default();
+            let mut a = (0, 0);
+            for _ in 0..n {
+                a.1 -= 3;
+                c.follow(a, t, room, false);
+            }
+            c.off
+        };
+        assert_eq!(again(30), again(30));
+        assert!(again(30).1 < -t);
+        cam.follow((at.0 + 900, at.1), t, room, false);
+        assert_eq!(cam.off, (0, 0));
+    }
+
+    #[test]
+    fn wider_screen_shows_more_tiles_not_stretched() {
+        let count = |w: i32, h: i32| {
+            let mut g = street();
+            g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, w, h).unwrap();
+            let v = g.view();
+            // Whole and partial tiles across and down; a tile is `g.tile` pixels square at every shape.
+            ((v.w + g.tile - 1) / g.tile, (v.h + g.tile - 1) / g.tile, g.tile)
+        };
+        let (a, b, c) = (count(960, 540), count(960, 600), count(1260, 540));
+        let wide = count(2520, 1080);
+        // 16:10 at the same width is taller; 21:9 is wider than 16:9; the tile never changes.
+        assert_eq!((a.2, b.2, c.2, wide.2), (32, 32, 32, 32));
+        assert!(b.1 > a.1 && b.0 == a.0, "16:10 shows more rows: {a:?} {b:?}");
+        assert!(c.0 > a.0 && c.1 == a.1, "21:9 shows more columns: {a:?} {c:?}");
+        assert!(wide.0 > a.0 && wide.1 > a.1, "{a:?} {wide:?}");
+        // Zoomed by 2, a screen of the same shape shows half the tiles across, never a fraction of a pixel.
+        let mut g = street();
+        g.zoom = 2;
+        g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap();
+        assert_eq!(g.view().w, g.screen.world.w / 2);
+    }
 }

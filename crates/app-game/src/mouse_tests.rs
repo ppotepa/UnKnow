@@ -403,7 +403,9 @@ fn mouse_pictures() {
         let snap = |g: &Game, name: &str| {
             let mut frame = platform::Frame::new(size.0 as usize, size.1 as usize);
             present::palette::apply(&present::palette::PALETTES[0], &mut frame);
-            crate::draw_frame(&mut frame, g);
+            crate::view::game(&mut present::canvas::Canvas::new(&mut frame), g);
+            crate::side::draw(&mut frame, g);
+            crate::pointer::draw(&mut present::canvas::Canvas::new(&mut frame), g);
             std::fs::write(format!("{dir}\\{name}-{}x{}.bmp", size.0, size.1), crate::shot::bmp(&frame)).unwrap();
         };
         let mut g = game(1, size);

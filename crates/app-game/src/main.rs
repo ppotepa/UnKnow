@@ -106,8 +106,6 @@ struct Options {
     seed: u64,
     scale: u32,
     tile: i32,
-    /// The world's zoom, 1 to 3 (`--zoom N`).
-    zoom: i32,
     /// Stop after this many frames. Zero means run until closed.
     frames: u64,
     /// Palette to start with, or `AUTO` to follow the hour of the game.
@@ -177,7 +175,6 @@ fn parse_options(args: &[String]) -> Options {
         seed: 1,
         scale: 2,
         tile: 32,
-        zoom: 1,
         frames: 0,
         palette: AUTO,
         shot: None,
@@ -228,7 +225,6 @@ fn parse_options(args: &[String]) -> Options {
             "--seed" => o.seed = value,
             "--scale" => o.scale = value.clamp(1, 8) as u32,
             "--tile" => o.tile = (value.clamp(16, 64) as i32) & !1,
-            "--zoom" => o.zoom = (value as i32).clamp(1, view::ZOOM_MAX),
             "--frames" => o.frames = value,
             // `--size WxH` is the frame's size, read by `frame_size_of`.
             "--size" if !args[i + 1].contains('x') => o.size = value.clamp(40, 128) as u16,
@@ -287,6 +283,12 @@ fn frame_size_of(args: &[String]) -> Result<(usize, usize), String> {
 /// The process's arguments after the program's name.
 fn args() -> Vec<String> {
     std::env::args().skip(1).collect()
+}
+
+/// The world's zoom chosen by `--zoom N`, 1 to 3.
+fn zoom_of(args: &[String]) -> i32 {
+    let n = args.iter().position(|a| a == "--zoom").and_then(|i| args.get(i + 1)).and_then(|v| v.parse::<i32>().ok());
+    n.unwrap_or(1).clamp(1, view::ZOOM_MAX)
 }
 
 /// The frame size chosen on the command line; a bad choice ends the run.
@@ -778,7 +780,7 @@ fn shoot(o: &Options, path: &str) -> bool {
     };
     apply(&PALETTES[palette_for(o.palette, &game)], &mut frame);
     game.overlay = o.dev || o.scale == 1;
-    game.zoom = o.zoom;
+    game.zoom = zoom_of(&args());
     print_log(&mut game, o.dev);
     game.screen = chosen.viewed(game.side_hidden());
     #[cfg(windows)]
@@ -817,7 +819,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
     let mut chosen = layout_of(&args(), (w, h)).map_err(std::io::Error::other)?;
     let mut game = session(o, path.is_some());
     game.screen = chosen;
-    game.zoom = o.zoom;
+    game.zoom = zoom_of(&args());
     game.fold = chosen.layout != screen::Layout::Side;
     feed(&mut game, &o.keys);
     let mut applied = palette_for(setting, &game);
@@ -939,7 +941,7 @@ mod tests {
 
     /// A session from keys alone: walk to the board, read two entries, walk on, wait.
     fn keyed() -> u64 {
-        let o = Options { seed: 1, scale: 2, tile: 32, zoom: 1, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false, keys: String::new(), board: 8, at: String::new(), record: None, log: None, no_log: false, demo: None, group_conversations: false, scenario: None, no_trial: false, living: None, road: false };
+        let o = Options { seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false, keys: String::new(), board: 8, at: String::new(), record: None, log: None, no_log: false, demo: None, group_conversations: false, scenario: None, no_trial: false, living: None, road: false };
         let mut g = session(&o, false);
         let at = g.board.at;
         g.x = at.x * g.tile + g.tile / 2;
