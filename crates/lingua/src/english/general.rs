@@ -1556,6 +1556,24 @@ pub const CLASSES: &[Class] = &[
             ("sleep", "Rest", &[]),
         ],
     },
+    Class {
+        name: "body noun",
+        cat: Cat::Noun,
+        concept: "Thing",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "ankle", "wrist", "elbow", "shoulder", "neck", "knee", "thigh", "hip",
+            "spine", "rib", "skull", "jaw", "lip", "nose", "ear", "cheek",
+            "chin", "brow", "forehead", "throat", "stomach", "belly", "navel", "gut",
+            "lung", "liver", "kidney", "blood", "bone", "skin", "thumb", "finger",
+            "knuckle", "heel", "toe", "hair", "beard", "moustache", "tongue", "muscle",
+            "vein", "nerve", "brain", "eyelid", "eyebrow", "lash", "pulse", "breath",
+            "sweat", "tear", "spit", "saliva", "sinew", "shin", "sole", "scalp",
+            "waist", "groin", "buttock", "bottom",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
