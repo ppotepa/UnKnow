@@ -34,4 +34,5 @@ mind = { path = "../mind" }
 platform-win32 = { path = "../platform-win32" }
 
 [dev-dependencies]
+know = { path = "../know", features = ["fx"] }
 golden = { path = "../golden" }

@@ -154,7 +154,8 @@ mod tests {
     use super::*;
     use kernel::{PlaceId, SourceId, Unit};
     use world::social::deed;
-    use world::{Belief, Ref, Sheet, Skill, Temperament, Thing, Verb};
+    use know::fx::{Belief, FrameForms};
+    use world::{Ref, Sheet, Skill, Temperament, Thing, Verb};
 
     fn society() -> Society {
         let half = Unit::HALF;

@@ -2,12 +2,14 @@
 //! townspeople seen and overheard, what the player catches by distance and
 //! skill, the words in the chronicle, strangers told apart, and the pointer.
 
+use know::fx::FrameForms;
 use crate::bubbles::{band_for, partial, Band};
 use crate::game::Game;
 use crate::journal::Journal;
 use crate::pointer::Goal;
 use kernel::{PersonId, Unit};
-use world::{Belief, Evidence, Frame, Params, Pos, Sheet, Skill};
+use know::fx::Belief;
+use world::{Evidence, Frame, Params, Pos, Sheet, Skill};
 
 const DEMO: Params = Params { seed: 1, size: 44, people: 16, scenario: world::Scenario::Town };
 

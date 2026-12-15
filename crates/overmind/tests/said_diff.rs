@@ -6,12 +6,14 @@
 #[path = "../src/said.rs"]
 mod said;
 
+use know::fx::FrameForms;
 use kernel::{GameTime, PersonId, PlaceId, Unit};
 use know::claim::Claim;
 use know::{contradicts, Minds};
 use said::{bears_on, belies, claim_of, clashes, own_wrong, says};
 use world::social::{self, incident};
-use world::{About, Belief, Evidence, Feeling, Frame, Mode, Ref, Role, Thing, Verb, When, Where};
+use know::fx::Belief;
+use world::{About, Evidence, Feeling, Frame, Mode, Ref, Role, Thing, Verb, When, Where};
 
 fn p(n: u32) -> PersonId {
     PersonId(n)

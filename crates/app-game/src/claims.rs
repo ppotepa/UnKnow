@@ -112,10 +112,10 @@ mod tests {
         let c = boar_kill(P, PL, 2);
         let now = GameTime(1234);
         for (percent, evidence, hops) in [(70, Evidence::Told, 1), (60, Evidence::Hearsay, 1), (90, Evidence::Witnessed, 0)] {
-            let old = world::Belief { claim: *c.view(), confidence: Unit::from_percent(percent), evidence, teller: None, via: None, hops, acquired: now, worn: 0 };
+            let old = know::fx::Belief { claim: *c.view(), confidence: Unit::from_percent(percent), evidence, teller: None, via: None, hops, acquired: now, worn: 0 };
             let h = learned(&c, percent, evidence, hops, now);
             assert_eq!(h.claim, c);
-            assert_eq!(h.belief(), old);
+            assert_eq!(know::fx::Belief::from(&h), old);
             assert_eq!(Held::from(&old), h);
         }
     }

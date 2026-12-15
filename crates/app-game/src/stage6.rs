@@ -262,11 +262,13 @@ fn pictures() {
 // ---- packet B: knowing less in play ----
 
 mod knowing_less {
+    use know::fx::FrameForms;
     use crate::game::Game;
     use chronicle::{Kind, Log};
     use kernel::{PersonId, Unit};
     use world::social::deed;
-    use world::{Attribute, Belief, Evidence, Frame, Params, Ref, Thing, Verb};
+    use know::fx::Belief;
+    use world::{Attribute, Evidence, Frame, Params, Ref, Thing, Verb};
 
     fn journaled() -> Game {
         let o = crate::Options {

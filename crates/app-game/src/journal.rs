@@ -479,7 +479,7 @@ mod tests {
         let id = j.push(Kind::Move, place, &text, &[causes[0], source]);
         match told.heard {
             know::Heard::Refuted { liar } => {
-                old_refuted(j, listener, claim, liar, told.contradicted.map(|b| b.claim), place, id);
+                old_refuted(j, listener, claim, liar, told.contradicted.map(|b| *b.claim.view()), place, id);
             }
             _ if told.new_belief => {
                 let how = format!("from:{}{}", j.name(teller), if told.heard == know::Heard::Doubted { " doubted" } else { "" });
@@ -554,8 +554,8 @@ mod tests {
                     }
                     id
                 }
-                What::Paper { from, to, claim, told } => old_tell(j, *from, *to, claim, *told, None, r.place, causes),
-                What::Told { from, to, claim, told, whole } => old_tell(j, *from, *to, claim, *told, *whole, r.place, causes),
+                What::Paper { from, to, claim, told } => old_tell(j, *from, *to, claim, told.clone(), None, r.place, causes),
+                What::Told { from, to, claim, told, whole } => old_tell(j, *from, *to, claim, told.clone(), *whole, r.place, causes),
                 What::Rumour { claim, by, before, after } => old_rumour(j, claim, *by, *before, *after, causes[0]),
                 What::Faded { who, was, now } => {
                     let now_word = now.map_or("-".to_string(), |f| old_said(j, &f));
@@ -587,7 +587,7 @@ mod tests {
                     }
                     id
                 }
-                What::GroupTold { from, to, claim, told, .. } => old_tell(j, *from, *to, claim, *told, None, r.place, causes),
+                What::GroupTold { from, to, claim, told, .. } => old_tell(j, *from, *to, claim, told.clone(), None, r.place, causes),
                 // The reports with no frame are written by code this step did not change; they go
                 // through the new writer on both sides of the test, so they are not part of it.
                 _ => continue,
@@ -670,7 +670,7 @@ mod tests {
                     _ => know::Heard::Refuted { liar: a },
                 },
                 new_belief: rng.next(2) == 0,
-                contradicted: (rng.next(2) == 0).then_some(world::Belief { claim: g, confidence: kernel::Unit::from_percent(60), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: GameTime(5), worn: 0 }),
+                contradicted: (rng.next(2) == 0).then_some(know::Held { claim: know::claim::Claim::from_frame(&g), confidence: kernel::Unit::from_percent(60), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: GameTime(5), worn: 0 }),
             };
             let whole = (rng.next(2) == 0).then_some(g);
             let wholec = whole.as_ref().map(claim_of);
@@ -689,7 +689,7 @@ mod tests {
                 }
                 2 => {
                     let causes = [cause, rng.next(2).checked_sub(1).map(|_| EventId(0))];
-                    old_tell(&mut old, a, b, &f, told, whole, place, causes);
+                    old_tell(&mut old, a, b, &f, told.clone(), whole, place, causes);
                     new.tell_claim(a, b, &c, told, wholec.as_ref(), place, causes);
                 }
                 3 => {
@@ -729,8 +729,8 @@ mod tests {
                     let kinds = vec![
                         What::Learnt { who: a, claim: f, whole, how: "from:board".into() },
                         What::Seen { who: b, took: g, new: step % 2 == 0 },
-                        What::Told { from: a, to: b, claim: f, told, whole },
-                        What::Paper { from: b, to: a, claim: g, told },
+                        What::Told { from: a, to: b, claim: f, told: told.clone(), whole },
+                        What::Paper { from: b, to: a, claim: g, told: told.clone() },
                         What::Rumour { claim: f, by: -2, before: 9, after: 7 },
                         What::Faded { who: a, was: f, now: whole },
                         What::Entry { id: mark, section: Section::News, claim: whole, author: Some(a), backers: vec![b], reward: 4, text: "word".into() },

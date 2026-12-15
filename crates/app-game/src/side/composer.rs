@@ -323,6 +323,7 @@ pub(crate) fn hit(g: &Game, r: Rect, x: i32, y: i32) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
+    use know::fx::FrameForms;
     use super::*;
     use crate::lines::{Source, Thread};
     use crate::screen::Screen;
@@ -411,7 +412,7 @@ mod tests {
             g.screen = s;
             let claim = g.hunt_claim();
             let now = g.sim.now();
-            g.soc.minds.learn(g.player, world::Belief {
+            g.soc.minds.learn(g.player, know::fx::Belief {
                 claim, confidence: kernel::Unit::ONE, evidence: world::Evidence::Own, teller: None, via: None,
                 hops: 0, acquired: now, worn: 0,
             });
@@ -569,7 +570,7 @@ mod tests {
         g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
         let claim = g.hunt_claim();
         let now = g.sim.now();
-        g.soc.minds.learn(g.player, world::Belief {
+        g.soc.minds.learn(g.player, know::fx::Belief {
             claim, confidence: kernel::Unit::ONE, evidence: world::Evidence::Own, teller: None, via: None,
             hops: 0, acquired: now, worn: 0,
         });

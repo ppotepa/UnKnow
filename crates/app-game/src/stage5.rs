@@ -1,5 +1,6 @@
 //! Scripted plays of stage 5 without a window: the chronicle every run leaves.
 
+use know::fx::FrameForms;
 use crate::game::{Game, Target};
 use crate::Options;
 use chronicle::{Kind, Log};

@@ -770,10 +770,12 @@ pub(crate) fn beast_of(want: &Frame) -> u8 {
 
 #[cfg(test)]
 mod tests {
+    use know::fx::FrameForms;
     use super::*;
     use crate::fixtures::{flour, FARMER, KEEPER};
     use world::social::{deed, feels};
-    use world::{Belief, Verb};
+    use know::fx::Belief;
+    use world::{Verb};
 
     fn note(claim: Option<Frame>) -> Note {
         Note { id: 1, section: Section::News, source: Source::Warning(1), claim, text: String::new(), read: false, author: None, backers: Vec::new(), reward: 0, day: 1 }

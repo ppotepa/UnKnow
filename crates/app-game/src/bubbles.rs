@@ -1021,9 +1021,12 @@ mod speech_tests {
 
 #[cfg(test)]
 mod claim_tests {
+    use know::fx::FrameForms;
     use super::*;
     use crate::journal::Journal;
-    use world::{Belief, Frame, Params, Pos, Ref, Thing, Verb, When};
+    use know::fx::Belief;
+    use overmind::claim_of;
+    use world::{Frame, Params, Pos, Ref, Thing, Verb, When};
 
     /// The old `loudness` on a frame: the oracle of `reads::loudness`.
     fn loudness(f: &Frame) -> i32 {

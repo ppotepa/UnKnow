@@ -10,6 +10,7 @@
 //! reasons of a route, the group telling, the weighing of 30 frames, the
 //! questions of 20 vague frames, and the spelling of every intent and act);
 //! and the decision records of the run (the first 40 whole, the rest by digest).
+use know::fx::FrameForms;
 use crate::report::{Act, Answer};
 use crate::timeline::{advance, Timeline};
 use crate::*;
@@ -20,7 +21,8 @@ use sim::Sim;
 use std::collections::BTreeMap;
 use world::items::Item;
 use world::social::{asks_feeling, deed, feels, incident, Feeling};
-use world::{beast, Belief, Evidence, Frame, Mode, Names, Params, Ref, Role, Sheet, Skill, Temperament, Thing, Verb, When, Where};
+use know::fx::Belief;
+use world::{beast, Evidence, Frame, Mode, Names, Params, Ref, Role, Sheet, Skill, Temperament, Thing, Verb, When, Where};
 
 const SEEDS: [u64; 3] = [1, 2, 3];
 const DAYS: u32 = 8;

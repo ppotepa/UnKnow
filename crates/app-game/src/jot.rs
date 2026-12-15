@@ -580,12 +580,14 @@ impl Game {
 
 #[cfg(test)]
 mod tests {
+    use know::fx::FrameForms;
     use super::*;
     use crate::journal::Journal;
     use kernel::Unit;
     use know::{Heard, Told};
     use world::social::{asks_feeling, deed};
-    use world::{beast, Belief, Evidence, Params, Ref, Thing, Verb, When, Where};
+    use know::fx::Belief;
+    use world::{beast, Evidence, Params, Ref, Thing, Verb, When, Where};
 
     const DEMO: Params = Params { seed: 2, size: 44, people: 16, scenario: world::Scenario::Town };
 
@@ -614,7 +616,7 @@ mod tests {
 
     fn told(heard: Heard, claim: Frame) -> Told {
         let b = Belief { claim, confidence: Unit::from_percent(60), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: kernel::GameTime(0), worn: 0 };
-        Told { heard, new_belief: matches!(heard, Heard::New | Heard::Doubted), contradicted: matches!(heard, Heard::Doubted | Heard::Refuted { .. }).then_some(b) }
+        Told { heard, new_belief: matches!(heard, Heard::New | Heard::Doubted), contradicted: matches!(heard, Heard::Doubted | Heard::Refuted { .. }).then_some(b.into()) }
     }
 
     /// Each twin writes what its frame form writes: the same lines, the same sources, the same
@@ -640,7 +642,7 @@ mod tests {
             assert_eq!(old.deed_event(f), new.deed_event_claim(&c));
             for h in [Heard::New, Heard::Known, Heard::Doubted, Heard::Refuted { liar: a }] {
                 let t = told(h, *f);
-                assert_eq!(old.jot_tell(a, b, f, t, e1), new.jot_tell_claim(a, b, &c, t, e2));
+                assert_eq!(old.jot_tell(a, b, f, t.clone(), e1), new.jot_tell_claim(a, b, &c, t.clone(), e2));
             }
             assert_eq!(old.jot_learnt(a, f, "from:board", &[e1]), new.jot_learnt_claim(a, &c, "from:board", &[e2]));
             assert_eq!(old.jot_learnt(b, f, "saw", &[e1]), new.jot_learnt_claim(b, &c, "saw", &[e2]));

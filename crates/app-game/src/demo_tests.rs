@@ -1,4 +1,5 @@
 //! Player rehearsals drive the same menu, keys and timeline as the window.
+use know::fx::FrameForms;
 use crate::{game::Game, parse_options, scenario, session};
 use kernel::GameTime;
 use platform::Key;
@@ -198,7 +199,8 @@ fn a_change_of_household_refunds_the_right_payer_or_keeps_the_old_bed() {
 
 #[test]
 fn an_approach_can_be_declined_without_learning_the_warning() {
-    use world::{Belief, Evidence, Frame, Ref, Verb, Where, When};
+    use know::fx::Belief;
+    use world::{Evidence, Frame, Ref, Verb, Where, When};
     for yes in [false, true] {
         let mut g = arrive(EVENING, true);
         let who = g.nearest().unwrap();

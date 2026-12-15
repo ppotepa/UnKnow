@@ -298,11 +298,13 @@ fn share(game: &mut Game, id: u32, private: bool) {
 
 #[cfg(test)]
 mod tests {
+    use know::fx::FrameForms;
     use super::*;
     use crate::game::Offer;
     use kernel::Unit;
     use platform::Key;
-    use world::{Belief, Evidence, Params};
+    use know::fx::Belief;
+    use world::{Evidence, Params};
 
     fn tap(game: &mut Game, key: Key) {
         game.key(key, true);
@@ -374,9 +376,11 @@ mod tests {
 
 #[cfg(test)]
 mod claim_tests {
+    use know::fx::FrameForms;
     use super::*;
     use kernel::Unit;
-    use world::{Belief, Evidence, Params, Where};
+    use know::fx::Belief;
+    use world::{Evidence, Params, Where};
 
     /// A claim that only a covering belief holds is refused; the exact claim is not (13.5 loss 3).
     #[test]

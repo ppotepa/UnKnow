@@ -1,5 +1,7 @@
 //! Tests of the town's social life without a window.
 
+use know::fx::Belief;
+use know::fx::FrameForms;
 use crate::*;
 use kernel::{PersonId, Unit};
 use overmind::{Persona, Society};
@@ -31,7 +33,7 @@ fn private_group_turn_reaches_only_its_addressee() {
     let place = life.place_of(speaker, &sim).unwrap();
     let now = sim.now();
     let claim = deed(Verb::Attack, speaker, Ref::Person(target), Thing::None, place, now.day() as u32);
-    soc.minds.learn(speaker, world::Belief {
+    soc.minds.learn(speaker, Belief {
         claim, evidence: world::Evidence::Witnessed, confidence: Unit::ONE,
         teller: None, via: None, acquired: now, hops: 0, worn: 0,
     });
@@ -76,7 +78,7 @@ fn group_witness_case(witness_leaves: bool) {
     let now = sim.now();
     let precise = deed(Verb::Kill, speaker, Ref::Beast(0), Thing::None, place, now.day() as u32);
     let vague = precise.patient(Ref::SomeBeast);
-    let eyewitness = |claim| world::Belief {
+    let eyewitness = |claim| Belief {
         claim, evidence: world::Evidence::Witnessed, confidence: Unit::ONE,
         teller: None, via: None, acquired: now, hops: 0, worn: 0,
     };
@@ -118,7 +120,7 @@ fn signed_evidence_reopens_only_the_route_it_explains() {
         assert!(!case.read(&mut life, true, Cause::Snap, &mut cx));
         if other {
             let frame = deed(Verb::Attack, PersonId(12), Ref::Person(worker), Thing::None, case.work, 60);
-            cx.soc.minds.learn(worker, world::Belief { claim: frame, evidence: world::Evidence::Witnessed, confidence: Unit::ONE, hops: 0, worn: 0, teller: None, via: None, acquired: cx.sim.now() });
+            cx.soc.minds.learn(worker, Belief { claim: frame, evidence: world::Evidence::Witnessed, confidence: Unit::ONE, hops: 0, worn: 0, teller: None, via: None, acquired: cx.sim.now() });
             life.stay_away(worker, case.work, 63, 1, frame, &mut cx);
         }
         let stock = cx.sim.stores();
@@ -152,7 +154,7 @@ fn calm_talk_uses_the_informed_person_on_either_side() {
         soc.minds = know::Minds::new(soc.people.len());
         let claim = deed(Verb::Attack, PersonId(13), Ref::Person(PersonId(14)), Thing::None, kernel::PlaceId(0), 60);
         let now = sim.now();
-        soc.minds.learn(speaker, world::Belief { claim, confidence: Unit::ONE, evidence: world::Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
+        soc.minds.learn(speaker, Belief { claim, confidence: Unit::ONE, evidence: world::Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
         let step = life.happening(&sim::Timed { at: now, what: sim::Happening::Talk { a: PersonId(0), b: PersonId(1), heated: false } }, None, &mut Ctx { sim: &mut sim, soc: &mut soc, board: &mut board });
         assert_eq!(step.speaker, Some(speaker));
         assert!(step.told.is_some());
@@ -339,7 +341,7 @@ fn a_kill_claimed_and_paid_but_belied_next_morning_is_found_out() {
     let day = cx.sim.now().day() as u32;
     let claim = world::Frame::new(Verb::Kill).agent(Ref::Person(liar)).patient(Ref::Beast(beast::BOAR)).on(world::When::Day(day));
     let now = cx.sim.now();
-    cx.soc.minds.learn(author, world::Belief { claim, confidence: Unit::from_percent(70), evidence: world::Evidence::Told, teller: Some(liar), via: None, hops: 1, acquired: now, worn: 0 });
+    cx.soc.minds.learn(author, Belief { claim, confidence: Unit::from_percent(70), evidence: world::Evidence::Told, teller: Some(liar), via: None, hops: 1, acquired: now, worn: 0 });
     let before = cx.soc.goods[liar.index()].coins;
     let paid = life.settle(&mut cx);
     assert!(paid.iter().any(|r| matches!(r.what, What::Act(Act::Done { by, .. }) if by == liar)));

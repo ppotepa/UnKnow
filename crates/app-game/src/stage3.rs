@@ -1,6 +1,7 @@
 //! Scripted plays of stage 3 without a window: the board, the hunt, and who
 //! comes to know of it.
 
+use know::fx::FrameForms;
 use crate::game::Game;
 use kernel::PersonId;
 use overmind::Beast;

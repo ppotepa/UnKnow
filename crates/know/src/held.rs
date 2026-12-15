@@ -6,7 +6,7 @@ use kernel::{AccountId, GameTime, PersonId, SourceId, Unit};
 use world::{Deed, Evidence};
 
 /// One holder's copy of a claim. The holder is whoever's mind stores it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Held {
     /// What is held.
     pub claim: Claim,
@@ -21,6 +21,24 @@ pub struct Held {
     pub acquired: GameTime,
     /// How many steps of detail the memory has lost with age.
     pub worn: u8,
+}
+
+/// Prints as the `Belief` it replaces, the claim as its frame, so that every record that holds
+/// a `Debug` text of a report (the digests of `town`'s pins) reads as before; it changes at 4L1h
+/// with the frame.
+impl std::fmt::Debug for Held {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Belief")
+            .field("claim", self.claim.view())
+            .field("confidence", &self.confidence)
+            .field("evidence", &self.evidence)
+            .field("teller", &self.teller)
+            .field("via", &self.via)
+            .field("hops", &self.hops)
+            .field("acquired", &self.acquired)
+            .field("worn", &self.worn)
+            .finish()
+    }
 }
 
 impl Held {

@@ -8,7 +8,7 @@
 //! feelings, which incidents the simulation reports, and how grave a deed is.
 
 use crate::Pos;
-use kernel::{GameTime, PersonId, PlaceId, Unit};
+use kernel::{PersonId, PlaceId, Unit};
 use lingua::mcl::frame_conv::event_message;
 use lingua::mcl::Message;
 use lingua::{Frame, Mode, Ref, Thing, Verb, When, Where};
@@ -278,24 +278,6 @@ pub enum Evidence {
     Witnessed,
     /// The holder did it, or it was done to the holder.
     Own,
-}
-
-/// One holder's copy of a frame. The holder is whoever's mind stores it.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Belief {
-    /// What is believed.
-    pub claim: Frame,
-    pub confidence: Unit,
-    pub evidence: Evidence,
-    /// Who told the holder, if anyone.
-    pub teller: Option<PersonId>,
-    /// Who the teller had it from, as far as the holder knows.
-    pub via: Option<PersonId>,
-    /// Tellings between the event and the holder: 0 for own and witnessed.
-    pub hops: u8,
-    pub acquired: GameTime,
-    /// How many steps of detail the memory has lost with age.
-    pub worn: u8,
 }
 
 /// A deed as it happened. The truth; minds hold only beliefs about it.

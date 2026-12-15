@@ -10,13 +10,15 @@
 //! `genesis` (`Society::from_world`, `past`, `web`) and exchanges on them; the
 //! edge of earshot; the group functions; and the small ones (`Town`, `thanks`,
 //! `strike`, `alone`).
+use know::fx::FrameForms;
 use golden::check;
 use kernel::{draw_below, stream, AccountId, GameTime, PersonId, PlaceId, SourceId, Unit};
 use overmind::*;
 use talk::{read, Act, Move, Outcome, Talk, Tone, Weight};
 use world::items::Item;
 use world::social::{asks_feeling, deed, feels, About};
-use world::{Belief, Evidence, Feeling, Frame, Mode, Names, Ref, Role, Sheet, Skill, Temperament, Tension, Thing, Verb};
+use know::fx::Belief;
+use world::{Evidence, Feeling, Frame, Mode, Names, Ref, Role, Sheet, Skill, Temperament, Tension, Thing, Verb};
 
 const SEEDS: [u64; 3] = [1, 2, 3];
 const PEOPLE: u32 = 6;
@@ -126,7 +128,7 @@ fn ids(list: &[PersonId]) -> String {
 }
 
 fn told_text(t: &know::Told) -> String {
-    let clash = t.contradicted.map_or_else(|| "-".to_string(), |b| b.claim.spell());
+    let clash = t.contradicted.as_ref().map_or_else(|| "-".to_string(), |b| b.claim.view().spell());
     format!("{:?} new {} clash {clash}", t.heard, t.new_belief)
 }
 

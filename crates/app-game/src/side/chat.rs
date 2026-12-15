@@ -321,6 +321,7 @@ pub(crate) fn composer(_g: &Game) -> Composer {
 
 #[cfg(test)]
 mod tests {
+    use know::fx::FrameForms;
     use super::*;
     use kernel::PersonId;
     use world::Params;
@@ -463,7 +464,7 @@ mod tests {
         for i in 0..40u32 {
             let claim = world::Frame::new(world::Verb::Flee).agent(world::Ref::Person(PersonId(i % 14 + 1))).on(world::When::Day(i));
             let acquired = g.sim.now();
-            g.soc.minds.learn(g.player, world::Belief { claim, confidence: kernel::Unit::from_percent(80), evidence: world::Evidence::Told, teller: None, via: None, hops: 1, acquired, worn: 0 });
+            g.soc.minds.learn(g.player, know::fx::Belief { claim, confidence: kernel::Unit::from_percent(80), evidence: world::Evidence::Told, teller: None, via: None, hops: 1, acquired, worn: 0 });
         }
     }
 

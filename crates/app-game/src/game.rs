@@ -15,7 +15,9 @@ use world::items::{stock_for, Item};
 use world::things::{Lot, Operation};
 use world::{Evidence, Feeling, Look, Params, PlaceKind, Pos, Sheet, Skill, Temperament, Tension, Tile};
 #[cfg(test)]
-use world::{Belief, Frame};
+use know::fx::Belief;
+#[cfg(test)]
+use world::Frame;
 
 /// How many times faster the player walks in the fast mode of the developer's run.
 const FAST_WALK: i32 = 3;
@@ -766,7 +768,7 @@ impl Game {
     /// The frame form of `witness_claim`, for tests: the frame is taken as its claim.
     #[cfg(test)]
     pub(crate) fn witness(&mut self, claim: Frame, steps: u32, event: Option<kernel::EventId>) {
-        self.witness_claim(&claim_of(&claim), steps, event);
+        self.witness_claim(&overmind::claim_of(&claim), steps, event);
     }
 
     /// What the player takes from a happening near them; `event` is the happening's own.
@@ -1175,6 +1177,7 @@ impl town::Timeline for Game {
 
 #[cfg(test)]
 mod tests {
+    use know::fx::FrameForms;
     use super::*;
 
     /// Plays a fixed script: walk around, speed time up, frighten the square, talk.
@@ -1456,6 +1459,7 @@ mod organic_talk {
 
 #[cfg(test)]
 mod stranger {
+    use know::fx::FrameForms;
     use super::*;
     use world::About;
     use overmind::{Moment, Rules};

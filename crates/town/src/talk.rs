@@ -171,13 +171,15 @@ impl Life {
 
 #[cfg(test)]
 mod tests {
+    use know::fx::FrameForms;
     use super::*;
     use crate::{Board, Plan};
     use kernel::{PlaceId, Unit};
     use overmind::{Persona, Society};
     use sim::Sim;
     use std::cell::Cell;
-    use world::{Belief, Evidence, Params, Ref, Thing, Verb};
+    use know::fx::Belief;
+    use world::{Evidence, Params, Ref, Thing, Verb};
 
     const A: PersonId = PersonId(0);
     const B: PersonId = PersonId(1);
@@ -334,7 +336,7 @@ mod tests {
                 None => cx.soc.minds.holds(b, &news),
             }.map(|h| h.claim).filter(|c| *c != news);
             let place = self.place_of(a, cx.sim);
-            let mark = self.note(place, What::Told { from: a, to: b, claim: news, told, whole }, [cause, source]);
+            let mark = self.note(place, What::Told { from: a, to: b, claim: news, told: told.clone(), whole }, [cause, source]);
             let before = cx.soc.town.strength(&news);
             let after = cx.soc.town.add(news, TOLD_STRENGTH);
             self.note(None, What::Rumour { claim: news, by: TOLD_STRENGTH, before, after }, [Cause::Mark(mark), Cause::None]);
