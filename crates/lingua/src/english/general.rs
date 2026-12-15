@@ -516,6 +516,17 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "leaving verb",
+        cat: Cat::Verb,
+        concept: "Leave",
+        reading: Some(EConcept::Go),
+        plain: &[
+            "exit", "vacate", "abandon", "desert", "emigrate", "retire", "evacuate", "decamp",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
