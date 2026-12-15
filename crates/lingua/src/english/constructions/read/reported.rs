@@ -13,10 +13,15 @@ use crate::mcl::Op;
 pub(super) fn read(ctx: &Ctx, s: &Segmentation) -> Option<Built> {
     let r = root(s)?;
     let seg = &s.segments[r];
-    if seg.form != ClauseForm::Statement || s.segments.len() != 2 {
+    if seg.form != ClauseForm::Statement {
         return None;
     }
-    let kid = children(s, r).into_iter().find(|k| matches!(s.segments[*k].link, Link::Complement(Comp::That | Comp::Zero)))?;
+    let kids = children(s, r);
+    let kid = kids.iter().copied().find(|k| matches!(s.segments[*k].link, Link::Complement(Comp::That | Comp::Zero)))?;
+    // other clauses may only be relatives, which describe the one who said it
+    if s.segments.len() != 2 + kids.iter().filter(|k| matches!(s.segments[**k].link, Link::Relative(_))).count() {
+        return None;
+    }
     if s.segments[kid].form != ClauseForm::Statement {
         return None;
     }
@@ -24,7 +29,7 @@ pub(super) fn read(ctx: &Ctx, s: &Segmentation) -> Option<Built> {
     let (op, holder) = if has_lemma(seg, &["say", "tell", "report"]) {
         let holder = match (&seg.subject, passive) {
             (_, true) => Arg::Unknown,
-            (Some(sub), false) => arg_of_words(&s.words[sub.clone()], ctx.cx)?,
+            (Some(sub), false) => arg_of_words(&s.words[sub.clone()], ctx.cx).or_else(|| (kids.len() > 1).then_some(Arg::Unknown))?,
             (None, false) => return None,
         };
         (Op::Says, holder)

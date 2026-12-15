@@ -59,9 +59,9 @@ pub(super) fn read(ctx: &Ctx, s: &Segmentation) -> Option<Built> {
     for i in children(s, r) {
         let seg = &s.segments[i];
         let (unless, inverted) = match seg.link {
+            _ if seg.inversion == Some(Inversion::Conditional) => (false, true),
             Link::Subordinate("if") => (false, false),
             Link::Subordinate("unless") => (true, false),
-            _ if seg.inversion == Some(Inversion::Conditional) => (false, true),
             _ => continue,
         };
         if s.segments.len() != 2 || s.segments[r].form != super::super::super::segment::ClauseForm::Statement {

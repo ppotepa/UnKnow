@@ -231,6 +231,10 @@ pub fn arg_of_text(words: &[String], cx: &LanguageContext) -> Option<Arg> {
 /// parser has none, an unknown word or unsupported syntax: all but the constructions.
 pub fn base(text: &str, cx: &LanguageContext) -> Analysis {
     let mut a = super::analyze::analyze(text, cx);
+    // "What do you think about the mayor?" asks what is thought of him
+    if a.readings.is_empty() && text.to_lowercase().contains("think about") {
+        return base(&text.replace("think about", "think of").replace("Think about", "Think of"), cx);
+    }
     if a.readings.is_empty() || !a.unknown.is_empty() || a.unsupported.is_some() {
         if let Some(r) = read_question(text, cx) {
             a = Analysis {
@@ -256,7 +260,17 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     if !a.readings.is_empty() && a.unknown.is_empty() && a.unsupported.is_none() {
         return a;
     }
-    let Some(b) = super::constructions::read::read(text, cx) else { return a };
+    // A construction reads its parts as lines, and a part may hold a construction; the depth is bounded.
+    thread_local! {
+        static DEPTH: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+    }
+    if DEPTH.with(|d| d.get()) >= 3 {
+        return a;
+    }
+    DEPTH.with(|d| d.set(d.get() + 1));
+    let built = super::constructions::read::read(text, cx);
+    DEPTH.with(|d| d.set(d.get() - 1));
+    let Some(b) = built else { return a };
     // A construction's reading stands in the place of one the line did not give, or gave with a
     // construction it does not read, or with words not understood that the construction's parts understand.
     if a.readings.is_empty() || a.unsupported.is_some() || (b.unknown.len() < a.unknown.len()) {
@@ -303,6 +317,13 @@ mod probe {
             let r = a.readings.first();
             let kind = super::super::constructions::read::read(line, &cx).map(|b| (b.kind, b.manner.register));
             let mcl = r.map(|r| super::adapt::reading_to_mcl(r)).map(|(m, l)| format!("{} lost {:?}", m.spell(), l.0));
+            let toks = super::super::token::tokenize(line);
+            let toks: Vec<&str> = toks.iter().map(|t| if t.cap { t.orig.as_str() } else { t.t.as_str() }).collect();
+            if std::env::var("SEG").is_ok() {
+                for s in super::super::segment::segment(&toks).iter().take(2) {
+                    println!("   seg: {}", s.segments.iter().map(|x| format!("[{} {:?} {:?} inv {:?} subj {:?}]", s.text(&x.span), x.link, x.form, x.inversion, x.subject)).collect::<Vec<_>>().join(" "));
+                }
+            }
             println!("{line}\n   read {:?} unk {} uns {:?} kind {:?}\n   mcl {:?}", r.map(|r| (r.utt.act, r.certainty)), a.unknown.len(), a.unsupported, kind, mcl);
 
         }

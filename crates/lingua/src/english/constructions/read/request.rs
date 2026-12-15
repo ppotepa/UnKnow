@@ -32,6 +32,12 @@ fn direct(words: &[String], mark: char) -> Option<String> {
         ["would", "you", "be", "so", "kind", "as", "to", ..] => Some(could(rest(7))),
         ["i", "would", "like", "you", "to", ..] => Some(could(rest(5))),
         ["i", "would", "appreciate", "it", "if", "you", "could" | "would", ..] => Some(could(rest(7))),
+        ["is", "there", "anything", "i", "could" | "can", "help", "you", "with"] => Some(sentence(&["i".to_string(), "can".to_string(), "help".to_string(), "you".to_string()], '.')),
+        ["i", "would", "rather", "not", ..] => {
+            let mut v = vec!["i".to_string(), "will".to_string(), "not".to_string()];
+            v.extend(rest(4));
+            Some(sentence(&v, mark))
+        }
         ["i", "would", "like", ..] | ["i", "would", "love", ..] => {
             let mut v = vec!["i".to_string(), "want".to_string()];
             v.extend(rest(3));

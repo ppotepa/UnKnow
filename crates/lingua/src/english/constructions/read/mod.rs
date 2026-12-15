@@ -33,10 +33,11 @@ mod question;
 mod reported;
 mod request;
 mod tag;
+mod tense;
 
 use std::ops::Range;
 
-use super::super::segment::{segment, Link, Segment, Segmentation};
+use super::super::segment::{segment, Inversion, Link, Segment, Segmentation};
 use super::super::token::tokenize;
 use super::super::{read, Analysis, Certainty, Content, Reading, Utterance};
 use super::super::{Act, Arg, LanguageContext};
@@ -46,9 +47,50 @@ use super::super::verbgroup::verb_words;
 use crate::mcl::{Manner, Register};
 
 /// Adverbs a frame has no place for: left out, the clause says the same to it.
-const FILLERS: [&str; 7] = ["still", "really", "just", "quite", "actually", "simply", "also"];
+const FILLERS: [&str; 10] = ["still", "really", "just", "quite", "actually", "simply", "also", "else", "only", "ever"];
 
-pub use hedge::peel;
+/// Phrases a frame has no place for either.
+const PHRASES: [&str; 4] = ["for a living", "on me", "right now", "at the moment"];
+
+/// A line without its fillers and phrases ("right now" and "at the moment" are said as "now").
+pub(super) fn plain(text: &str) -> String {
+    let split = |w: &str| -> (String, String) {
+        let end = w.trim_end_matches(|c: char| ",.!?;:".contains(c)).len();
+        (w[..end].to_string(), w[end..].to_string())
+    };
+    let mut words: Vec<(String, String)> = text.split_whitespace().map(split).collect();
+    for p in PHRASES {
+        let want: Vec<&str> = p.split(' ').collect();
+        let mut i = 0;
+        while i + want.len() <= words.len() {
+            if (0..want.len()).all(|k| words[i + k].0.to_lowercase() == want[k]) {
+                let mark = words[i + want.len() - 1].1.clone();
+                words.drain(i..i + want.len());
+                if p == "right now" || p == "at the moment" {
+                    words.insert(i, ("now".to_string(), mark));
+                    i += 1;
+                } else if !mark.is_empty() && i > 0 {
+                    words[i - 1].1 = mark;
+                }
+            } else {
+                i += 1;
+            }
+        }
+    }
+    let mut out: Vec<(String, String)> = Vec::new();
+    for (w, mark) in words {
+        if FILLERS.contains(&w.to_lowercase().as_str()) {
+            if !mark.is_empty() {
+                if let Some(l) = out.last_mut() {
+                    l.1 = mark;
+                }
+            }
+            continue;
+        }
+        out.push((w, mark));
+    }
+    out.iter().map(|(w, m)| format!("{w}{m}")).collect::<Vec<_>>().join(" ")
+}
 
 /// A reading made by a construction, with what is said about how it was said.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -65,7 +107,7 @@ pub struct Built {
 }
 
 /// The kinds of construction, in the order the reader tries them.
-pub const KINDS: [&str; 9] = ["tag", "conditional", "cleft", "reported", "question", "request", "joined", "hedge", "polite"];
+pub const KINDS: [&str; 10] = ["tag", "conditional", "cleft", "reported", "question", "request", "joined", "tense", "hedge", "polite"];
 
 /// The plain manner of speech, in the register asked.
 pub fn manner(register: Register) -> Manner {
@@ -103,14 +145,24 @@ impl<'a> Ctx<'a> {
         Ctx { text, cx, tokens, segs }
     }
 
-    /// A part read as a line: the reading, with its unknown words found again in the line.
+    /// A part read as a line: the reading, with its unknown words found again in the line. A part
+    /// the reader does not read is tried again without the words and phrases a frame has no
+    /// place for ([`plain`]).
     pub fn sub(&self, part: &str) -> Option<Sub> {
-        let a: Analysis = read::analyze(part, self.cx);
-        if a.unsupported.is_some() {
-            return None;
+        let mut tries = vec![part.to_string()];
+        let stripped = plain(part);
+        if stripped != part {
+            tries.push(stripped);
         }
-        let reading = a.readings.first()?.clone();
-        Some(Sub { reading, unknown: self.find(part, &a.unknown), class_only: self.find(part, &a.class_only) })
+        for p in tries {
+            let a: Analysis = read::analyze(&p, self.cx);
+            if a.unsupported.is_some() {
+                continue;
+            }
+            let Some(reading) = a.readings.first().cloned() else { continue };
+            return Some(Sub { reading, unknown: self.find(&p, &a.unknown), class_only: self.find(&p, &a.class_only) });
+        }
+        None
     }
 
     /// A clause read as a line of its own: as it stands, or with its verb group made simple
@@ -122,11 +174,10 @@ impl<'a> Ctx<'a> {
         let words: Vec<String> = idx.iter().map(|w| s.words[*w].clone()).collect();
         let seg = &s.segments[i];
         let mut tries: Vec<Vec<String>> = vec![words.clone()];
-        let plain = |w: &[String]| -> Vec<String> {
-            w.iter().filter(|x| !FILLERS.contains(&x.to_lowercase().as_str())).cloned().collect()
-        };
-        tries.push(plain(&words));
-        if let Some(r) = seg.readings.iter().find(|r| r.form == Form::Statement).or(seg.readings.first()) {
+        let plain = |w: &[String]| -> Vec<String> { w.to_vec() };
+        let _ = plain;
+        tries.push(words.clone());
+        if let Some(r) = seg.readings.iter().find(|r| r.form == Form::Statement) {
             if r.group.perfect || r.group.progressive {
                 for (perfect, progressive) in [(false, r.group.progressive), (false, false)] {
                     let g = VerbGroup { perfect, progressive, ..r.group.clone() };
@@ -137,7 +188,7 @@ impl<'a> Ctx<'a> {
                             let mut w: Vec<String> = words[..a].to_vec();
                             w.extend(v.words);
                             w.extend(words[b + 1..].iter().cloned());
-                            tries.push(plain(&w));
+                            tries.push(w);
                         }
                     }
                 }
@@ -195,6 +246,9 @@ pub(super) fn own_words(s: &Segmentation, i: usize) -> Vec<String> {
 
 /// How many words of a clause's span are the word that links it.
 fn link_len(seg: &Segment) -> usize {
+    if seg.inversion == Some(Inversion::Conditional) {
+        return 0;
+    }
     match seg.link {
         Link::Subordinate(w) => w.split_whitespace().count().max(1),
         Link::Coordinate(_) | Link::Complement(super::super::segment::Comp::That) => 1,
@@ -261,7 +315,7 @@ pub fn kinds(text: &str, cx: &LanguageContext) -> Option<Built> {
     }
     let mark = ctx.segs[0].mark;
     for s in &ctx.segs {
-        let tries: [fn(&Ctx, &Segmentation) -> Option<Built>; 7] = [
+        let tries: [fn(&Ctx, &Segmentation) -> Option<Built>; 8] = [
             tag::read,
             conditional::read,
             cleft::read,
@@ -269,6 +323,7 @@ pub fn kinds(text: &str, cx: &LanguageContext) -> Option<Built> {
             question::read,
             request::read,
             joined::read,
+            tense::read,
         ];
         for t in tries {
             if let Some(b) = t(&ctx, s) {

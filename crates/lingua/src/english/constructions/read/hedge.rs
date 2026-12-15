@@ -56,14 +56,31 @@ const OPENERS: [&str; 7] = [
     "i'd appreciate it if",
 ];
 
+/// Lead-ins the table of formulas lacks, with the certainty each gives (none: it only frames the
+/// line, as "to be honest" and "never mind" do, and is left out).
+const EXTRA: [(&str, Option<Certainty>); 8] = [
+    ("it goes without saying", Some(Certainty::Sure)),
+    ("it goes without saying that", Some(Certainty::Sure)),
+    ("as far as i can tell", Some(Certainty::Think)),
+    ("to be honest", None),
+    ("to tell you the truth", None),
+    ("never mind", None),
+    ("i promise", None),
+    ("i gather", Some(Certainty::Think)),
+];
+
 /// What a text is when it is a hedge or a softener: a certainty, or politeness.
 fn kind_of(text: &str) -> Option<(Option<Certainty>, bool)> {
+    let key = text.trim().trim_end_matches(|c: char| ",.!?;:".contains(c)).to_lowercase().replace('\u{2019}', "'");
+    if let Some((_, c)) = EXTRA.iter().find(|(t, _)| *t == key) {
+        return Some((*c, false));
+    }
     let f = formula(text)?;
     if OPENERS.contains(&f.text.to_lowercase().as_str()) {
         return None;
     }
     match (f.kind, f.does) {
-        (Kind::Hedge, Does::Certainty(c)) => Some((Some(certainty(c)), false)),
+        (_, Does::Certainty(c)) => Some((Some(certainty(c)), false)),
         (Kind::Softener, Does::Register(Register::Polite)) => Some((None, true)),
         _ => None,
     }
