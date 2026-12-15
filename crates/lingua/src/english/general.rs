@@ -2409,6 +2409,19 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "degree adverb",
+        cat: Cat::Adv,
+        concept: "Good",
+        reading: None,
+        plain: &[
+            "barely", "hardly", "nearly", "fully", "partly", "entirely", "mostly", "mainly",
+            "chiefly", "completely", "utterly", "somewhat", "extremely", "highly", "terribly", "awfully",
+            "vastly", "hugely", "greatly",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
