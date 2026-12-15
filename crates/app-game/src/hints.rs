@@ -17,7 +17,7 @@ use std::collections::VecDeque;
 use crate::game::{Game, Target};
 use crate::lines::{Source, Thread};
 use pane::widgets;
-use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Theme, Ui};
+use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Role, Theme, Ui};
 
 /// The height of a key strip of one row; each further row takes `ROW_H` more.
 pub(crate) const STRIP_H: i32 = 16;
@@ -365,7 +365,7 @@ pub(crate) fn strip_pairs(g: &Game) -> Vec<(&'static str, &'static str)> {
 fn strip_rows(font: &Font, pairs: &[(&str, &str)], w: i32) -> usize {
     let (mut rows, mut x) = (1, 4);
     for (k, d) in pairs {
-        let iw = font.measure(k, 1) + 8 + 4 + font.measure(d, 1);
+        let iw = font.measure_as(k, Role::Body) + 8 + 4 + font.measure_as(d, Role::Body);
         if x + iw > w - 4 && x > 4 {
             rows += 1;
             x = 4;
@@ -467,11 +467,11 @@ fn prompt_size(font: &Font, offers: &[(char, String)], r: Rect) -> (i32, i32, Ve
     let rows: Vec<(char, i32, String)> = offers
         .iter()
         .map(|(k, d)| {
-            let cap = font.measure(&k.to_string(), 1) + 8;
+            let cap = font.measure_as(&k.to_string(), Role::Body) + 8;
             (*k, cap, widgets::fit(font, d, (max_label - cap).max(0)))
         })
         .collect();
-    let pw = rows.iter().map(|(_, cap, d)| cap + 4 + font.measure(d, 1)).max().unwrap_or(0) + 12;
+    let pw = rows.iter().map(|(_, cap, d)| cap + 4 + font.measure_as(d, Role::Body)).max().unwrap_or(0) + 12;
     (pw, rows.len() as i32 * 13 + 7, rows)
 }
 
