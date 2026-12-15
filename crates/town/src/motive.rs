@@ -481,6 +481,9 @@ pub struct Motives {
     /// such decisions built one (packet 3S6). Read by 3S9; in no hash.
     pub last_print: u64,
     pub prints: u32,
+    /// The answer of the last self-started line said, and how the adapter took its plan (3S7c).
+    /// Read by 3S9; in no hash.
+    pub last_answer: Option<(crate::answer::Said, crate::answer::Via)>,
 }
 
 impl Motives {
@@ -2098,11 +2101,14 @@ impl Life {
         // A fact told by a source the resident has found wanting is passed on as heard.
         let mut held = p.clone();
         held.certainty = admit::held_certainty(p, &admission, &cx.soc.minds, who);
-        let p = &held;
         let to = match c.target {
             SpeechTarget::Person(o) => Some(o),
             _ => None,
         };
+        // The answer of the decision: the held plan as a message (no record number: the context of
+        // the decision is not read here), worded from `wording()`, an equal plan either way.
+        let said = crate::answer::Said::of(held, None);
+        let (p, via) = said.wording();
         let (text, line_var) = {
             let g = Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: Vec::new(), quote: None };
             let (knows, says) = self.chat.words(who, &g);
@@ -2139,6 +2145,7 @@ impl Life {
         let u = Utter { id, speaker: who, from: *me, text, volume: Volume::Say, to };
         #[cfg(test)]
         crate::pin_said::self_started(p);
+        self.chat.motives_mut().last_answer = Some((said.clone(), via));
         self.chat.set_next_motive(c.motive);
         self.chat.set_next_line_var(line_var);
         self.say(u, cx);
@@ -2309,6 +2316,38 @@ mod tests {
         assert!(said.iter().any(|e| e.motive == Some(Motive::Question)), "the answer carries its motive");
         let t = f.life.chat().motives().tally();
         assert_eq!((t.lines, t.motived), (said.len() as u32, said.len() as u32), "the count agrees");
+    }
+
+    #[test]
+    fn a_self_started_line_carries_a_said() {
+        let mut f = Fix::new(&[]);
+        let me = crate::speech::resident_stands(&f.sim)[f.cook.index()];
+        let v = PersonId(f.sim.world().people.len() as u32);
+        let key = person_key(Thing::Flour, f.cook);
+        let cand = Candidate { id: 1, kind: CandKind::Volunteer, target: SpeechTarget::Person(v), motive: Motive::HeardNeed, evidence: Some(key), expected_cost: 0, urgency: 60, relevance: 90, plan: Some(have_plan(Concept::Wheat, 3)), claim: Some(Claim { key, value: Some(3) }), intent: Intent::Sincere, alt_of: None };
+        let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+        assert!(f.life.chat().motives().last_answer.is_none());
+        let now = cx.sim.now();
+        cx.soc.minds.observe_state(f.cook, key, 3, now, now, Stability::Mutable);
+        assert!(f.life.say_candidate(f.cook, &me, &cand, &mut cx));
+        let (said, _) = f.life.chat().motives().last_answer.clone().expect("a said");
+        // The held plan is the one converted: the certainty admit settled on is the message's, and
+        // the plan beside it is the candidate's own but for that.
+        assert_eq!(said.plan.utt, cand.plan.as_ref().unwrap().utt);
+        assert!(matches!(said.op, lingua::mcl::Operation::Say { .. }));
+        let (w, _) = said.wording();
+        assert_eq!(w, &said.plan, "the plan worded is equal to the held plan");
+    }
+
+    #[test]
+    fn the_held_plan_is_the_one_converted() {
+        // `Said::of` of a plan with a lowered certainty carries that certainty to the message and back.
+        let mut p = have_plan(Concept::Wheat, 3);
+        p.certainty = Certainty::Heard;
+        let said = crate::answer::Said::of(p.clone(), None);
+        assert_eq!(said.plan.certainty, Certainty::Heard);
+        let lingua::mcl::Operation::Say { message, .. } = &said.op else { panic!("not a Say") };
+        assert_eq!(message.certainty, lingua::english::adapt::reading_to_mcl(&lingua::english::Reading { utt: p.utt.clone(), confidence: 100, certainty: Certainty::Heard }).0.certainty);
     }
 
     #[test]
