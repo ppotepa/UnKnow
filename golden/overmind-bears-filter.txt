@@ -1,0 +1,1445 @@
+seed 1 PersonId(0) topic - len 4 066ed2ec06bbbad0
+seed 1 PersonId(0) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 1 ef00b5755da2f758
+seed 1 PersonId(0) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 4 066ed2ec06bbbad0
+seed 1 PersonId(0) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 2 ff1d12d7d855c6e9
+seed 1 PersonId(0) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 1 257ba88d5dfa1966
+seed 1 PersonId(0) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 1 ef00b5755da2f758
+seed 1 PersonId(0) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 1 ef00b5755da2f758
+seed 1 PersonId(0) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic owe(agent:P0 patient:P3 thing:coins6) len 4 066ed2ec06bbbad0
+seed 1 PersonId(0) topic owe(agent:P1 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic owe(agent:P7 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic owe(agent:P8 patient:P10 thing:coins11) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic owe(agent:P8 patient:P11 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic owe(agent:P10 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic owe(agent:P12 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic owe(agent:P12 patient:P10 thing:coins4) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic owe(agent:P13 patient:P9 thing:coins9) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic owe(agent:P13 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic owe(agent:P13 patient:P14 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(0) topic owe(agent:P13 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic - len 2 662eca18b15b54c6
+seed 1 PersonId(1) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 1 14ad7dbefe4a383f
+seed 1 PersonId(1) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 1 a078d4b9504f931b
+seed 1 PersonId(1) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 1 14ad7dbefe4a383f
+seed 1 PersonId(1) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 2 662eca18b15b54c6
+seed 1 PersonId(1) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 1 a078d4b9504f931b
+seed 1 PersonId(1) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 1 a078d4b9504f931b
+seed 1 PersonId(1) topic owe(agent:P0 patient:P3 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic owe(agent:P1 patient:P11 thing:coins14) len 2 662eca18b15b54c6
+seed 1 PersonId(1) topic owe(agent:P7 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic owe(agent:P8 patient:P10 thing:coins11) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic owe(agent:P8 patient:P11 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic owe(agent:P10 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic owe(agent:P12 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic owe(agent:P12 patient:P10 thing:coins4) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic owe(agent:P13 patient:P9 thing:coins9) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic owe(agent:P13 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic owe(agent:P13 patient:P14 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(1) topic owe(agent:P13 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(2) topic - len 4 7e4e886ebf777824
+seed 1 PersonId(2) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 1 d37d36013bb50cee
+seed 1 PersonId(2) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 1 e9ed43317b6fc0fa
+seed 1 PersonId(2) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 1 756b839bf35ee3a0
+seed 1 PersonId(2) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 2 66e275b3bfa24375
+seed 1 PersonId(2) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 1 78b7c8f2ef80104b
+seed 1 PersonId(2) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 0 efd01f60ba992926
+seed 1 PersonId(2) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 3 4913b90e68cb26a5
+seed 1 PersonId(2) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(2) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 1 d37d36013bb50cee
+seed 1 PersonId(2) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 1 e9ed43317b6fc0fa
+seed 1 PersonId(2) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 1 e9ed43317b6fc0fa
+seed 1 PersonId(2) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 0 efd01f60ba992926
+seed 1 PersonId(2) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 1 78b7c8f2ef80104b
+seed 1 PersonId(2) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 1 78b7c8f2ef80104b
+seed 1 PersonId(2) topic owe(agent:P0 patient:P3 thing:coins6) len 2 66e275b3bfa24375
+seed 1 PersonId(2) topic owe(agent:P1 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 1 PersonId(2) topic owe(agent:P7 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(2) topic owe(agent:P8 patient:P10 thing:coins11) len 0 efd01f60ba992926
+seed 1 PersonId(2) topic owe(agent:P8 patient:P11 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(2) topic owe(agent:P10 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(2) topic owe(agent:P12 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(2) topic owe(agent:P12 patient:P10 thing:coins4) len 0 efd01f60ba992926
+seed 1 PersonId(2) topic owe(agent:P13 patient:P9 thing:coins9) len 0 efd01f60ba992926
+seed 1 PersonId(2) topic owe(agent:P13 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 1 PersonId(2) topic owe(agent:P13 patient:P14 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(2) topic owe(agent:P13 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic - len 4 245787c365fea208
+seed 1 PersonId(3) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 1 6953d5c87627ca24
+seed 1 PersonId(3) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 2 ff1d12d7d855c6e9
+seed 1 PersonId(3) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 3 17b3881cbf6d5678
+seed 1 PersonId(3) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 1 6953d5c87627ca24
+seed 1 PersonId(3) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 1 e088a17eb405119a
+seed 1 PersonId(3) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 2 d7f8e33f53eb59c5
+seed 1 PersonId(3) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 2 d7f8e33f53eb59c5
+seed 1 PersonId(3) topic owe(agent:P0 patient:P3 thing:coins6) len 2 ff1d12d7d855c6e9
+seed 1 PersonId(3) topic owe(agent:P1 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic owe(agent:P7 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic owe(agent:P8 patient:P10 thing:coins11) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic owe(agent:P8 patient:P11 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic owe(agent:P10 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic owe(agent:P12 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic owe(agent:P12 patient:P10 thing:coins4) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic owe(agent:P13 patient:P9 thing:coins9) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic owe(agent:P13 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic owe(agent:P13 patient:P14 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(3) topic owe(agent:P13 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic - len 3 a1d1ff3632813df2
+seed 1 PersonId(4) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 1 9039122df95da295
+seed 1 PersonId(4) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 1 670927e1aaccdf14
+seed 1 PersonId(4) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 1 ff10b6a15b6423b2
+seed 1 PersonId(4) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 1 670927e1aaccdf14
+seed 1 PersonId(4) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 2 d088fbc9efb7934a
+seed 1 PersonId(4) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 1 9039122df95da295
+seed 1 PersonId(4) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 1 670927e1aaccdf14
+seed 1 PersonId(4) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 1 670927e1aaccdf14
+seed 1 PersonId(4) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic owe(agent:P0 patient:P3 thing:coins6) len 1 670927e1aaccdf14
+seed 1 PersonId(4) topic owe(agent:P1 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic owe(agent:P7 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic owe(agent:P8 patient:P10 thing:coins11) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic owe(agent:P8 patient:P11 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic owe(agent:P10 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic owe(agent:P12 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic owe(agent:P12 patient:P10 thing:coins4) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic owe(agent:P13 patient:P9 thing:coins9) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic owe(agent:P13 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic owe(agent:P13 patient:P14 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(4) topic owe(agent:P13 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(5) topic - len 4 32c8aa957c286f0e
+seed 1 PersonId(5) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 0 efd01f60ba992926
+seed 1 PersonId(5) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 1 cd080fb7917d3d78
+seed 1 PersonId(5) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 1 PersonId(5) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 1 cd080fb7917d3d78
+seed 1 PersonId(5) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 1 7988a6c96ca0964e
+seed 1 PersonId(5) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 0 efd01f60ba992926
+seed 1 PersonId(5) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 1 PersonId(5) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 2 ea67b8f8fce7c146
+seed 1 PersonId(5) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 0 efd01f60ba992926
+seed 1 PersonId(5) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 1 cd080fb7917d3d78
+seed 1 PersonId(5) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 1 cd080fb7917d3d78
+seed 1 PersonId(5) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 1 bcc00b05b9fbb899
+seed 1 PersonId(5) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 2 beeeb8f88e203030
+seed 1 PersonId(5) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 2 beeeb8f88e203030
+seed 1 PersonId(5) topic owe(agent:P0 patient:P3 thing:coins6) len 1 cd080fb7917d3d78
+seed 1 PersonId(5) topic owe(agent:P1 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 1 PersonId(5) topic owe(agent:P7 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(5) topic owe(agent:P8 patient:P10 thing:coins11) len 0 efd01f60ba992926
+seed 1 PersonId(5) topic owe(agent:P8 patient:P11 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(5) topic owe(agent:P10 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(5) topic owe(agent:P12 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(5) topic owe(agent:P12 patient:P10 thing:coins4) len 0 efd01f60ba992926
+seed 1 PersonId(5) topic owe(agent:P13 patient:P9 thing:coins9) len 0 efd01f60ba992926
+seed 1 PersonId(5) topic owe(agent:P13 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 1 PersonId(5) topic owe(agent:P13 patient:P14 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(5) topic owe(agent:P13 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic - len 0 efd01f60ba992926
+seed 1 PersonId(6) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 2 0f5138ee1aa2e52a
+seed 1 PersonId(6) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 2 0f5138ee1aa2e52a
+seed 1 PersonId(6) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic owe(agent:P0 patient:P3 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic owe(agent:P1 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic owe(agent:P7 patient:P9 thing:coins13) len 1 8151f48f0387d57f
+seed 1 PersonId(6) topic owe(agent:P8 patient:P10 thing:coins11) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic owe(agent:P8 patient:P11 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic owe(agent:P10 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic owe(agent:P12 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic owe(agent:P12 patient:P10 thing:coins4) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic owe(agent:P13 patient:P9 thing:coins9) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic owe(agent:P13 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic owe(agent:P13 patient:P14 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(6) topic owe(agent:P13 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic - len 3 4c31862737087e29
+seed 1 PersonId(7) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 2 07a573f45cc2938c
+seed 1 PersonId(7) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 2 75205b23b310b9df
+seed 1 PersonId(7) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 2 07a573f45cc2938c
+seed 1 PersonId(7) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 2 75205b23b310b9df
+seed 1 PersonId(7) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 2 75205b23b310b9df
+seed 1 PersonId(7) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic owe(agent:P0 patient:P3 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic owe(agent:P1 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic owe(agent:P7 patient:P9 thing:coins13) len 3 b64045eb71c31bbe
+seed 1 PersonId(7) topic owe(agent:P8 patient:P10 thing:coins11) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic owe(agent:P8 patient:P11 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic owe(agent:P10 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic owe(agent:P12 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic owe(agent:P12 patient:P10 thing:coins4) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic owe(agent:P13 patient:P9 thing:coins9) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic owe(agent:P13 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic owe(agent:P13 patient:P14 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(7) topic owe(agent:P13 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(8) topic - len 3 dda408008a1d984c
+seed 1 PersonId(8) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 1 1a6c8de79eaafaf9
+seed 1 PersonId(8) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 1 670927e1aaccdf14
+seed 1 PersonId(8) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 1 b1b0caf8f382668f
+seed 1 PersonId(8) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 1 670927e1aaccdf14
+seed 1 PersonId(8) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 0 efd01f60ba992926
+seed 1 PersonId(8) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 0 efd01f60ba992926
+seed 1 PersonId(8) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 1 b1b0caf8f382668f
+seed 1 PersonId(8) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 1 214e42e17794cf06
+seed 1 PersonId(8) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 1 1a6c8de79eaafaf9
+seed 1 PersonId(8) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 1 670927e1aaccdf14
+seed 1 PersonId(8) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 1 670927e1aaccdf14
+seed 1 PersonId(8) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 1 8939f9308e27fecd
+seed 1 PersonId(8) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 1 214e42e17794cf06
+seed 1 PersonId(8) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 1 214e42e17794cf06
+seed 1 PersonId(8) topic owe(agent:P0 patient:P3 thing:coins6) len 1 670927e1aaccdf14
+seed 1 PersonId(8) topic owe(agent:P1 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 1 PersonId(8) topic owe(agent:P7 patient:P9 thing:coins13) len 1 1a6c8de79eaafaf9
+seed 1 PersonId(8) topic owe(agent:P8 patient:P10 thing:coins11) len 2 55dc6acff98629a5
+seed 1 PersonId(8) topic owe(agent:P8 patient:P11 thing:coins6) len 2 55dc6acff98629a5
+seed 1 PersonId(8) topic owe(agent:P10 patient:P15 thing:coins8) len 1 fee884e75987b9e4
+seed 1 PersonId(8) topic owe(agent:P12 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(8) topic owe(agent:P12 patient:P10 thing:coins4) len 0 efd01f60ba992926
+seed 1 PersonId(8) topic owe(agent:P13 patient:P9 thing:coins9) len 0 efd01f60ba992926
+seed 1 PersonId(8) topic owe(agent:P13 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 1 PersonId(8) topic owe(agent:P13 patient:P14 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(8) topic owe(agent:P13 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(9) topic - len 6 950f8c4f7e2922b3
+seed 1 PersonId(9) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 0 efd01f60ba992926
+seed 1 PersonId(9) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 6 138f29bc929214e0
+seed 1 PersonId(9) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 1 2ed5ddaf5464b2f2
+seed 1 PersonId(9) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 1 ef00b5755da2f758
+seed 1 PersonId(9) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 0 efd01f60ba992926
+seed 1 PersonId(9) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 2 2be0c0cc6659ed06
+seed 1 PersonId(9) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 1 2ed5ddaf5464b2f2
+seed 1 PersonId(9) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 1 9acfefc53cb75446
+seed 1 PersonId(9) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 0 efd01f60ba992926
+seed 1 PersonId(9) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 6 138f29bc929214e0
+seed 1 PersonId(9) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 6 138f29bc929214e0
+seed 1 PersonId(9) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 0 efd01f60ba992926
+seed 1 PersonId(9) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 1 9acfefc53cb75446
+seed 1 PersonId(9) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 1 9acfefc53cb75446
+seed 1 PersonId(9) topic owe(agent:P0 patient:P3 thing:coins6) len 1 ef00b5755da2f758
+seed 1 PersonId(9) topic owe(agent:P1 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 1 PersonId(9) topic owe(agent:P7 patient:P9 thing:coins13) len 2 75205b23b310b9df
+seed 1 PersonId(9) topic owe(agent:P8 patient:P10 thing:coins11) len 0 efd01f60ba992926
+seed 1 PersonId(9) topic owe(agent:P8 patient:P11 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(9) topic owe(agent:P10 patient:P15 thing:coins8) len 1 06ebd16331b0c2c3
+seed 1 PersonId(9) topic owe(agent:P12 patient:P9 thing:coins13) len 2 2be0c0cc6659ed06
+seed 1 PersonId(9) topic owe(agent:P12 patient:P10 thing:coins4) len 2 2be0c0cc6659ed06
+seed 1 PersonId(9) topic owe(agent:P13 patient:P9 thing:coins9) len 1 5f5582cb2b40a4c3
+seed 1 PersonId(9) topic owe(agent:P13 patient:P12 thing:coins5) len 1 5f5582cb2b40a4c3
+seed 1 PersonId(9) topic owe(agent:P13 patient:P14 thing:coins13) len 1 5f5582cb2b40a4c3
+seed 1 PersonId(9) topic owe(agent:P13 patient:P15 thing:coins8) len 1 5f5582cb2b40a4c3
+seed 1 PersonId(10) topic - len 6 af062888743b945a
+seed 1 PersonId(10) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 1 8d05f18eff36b799
+seed 1 PersonId(10) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 1 06ebd16331b0c2c3
+seed 1 PersonId(10) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 1 6953d5c87627ca24
+seed 1 PersonId(10) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(10) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 0 efd01f60ba992926
+seed 1 PersonId(10) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 1 e15600208cac1245
+seed 1 PersonId(10) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 1 6953d5c87627ca24
+seed 1 PersonId(10) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(10) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 1 8d05f18eff36b799
+seed 1 PersonId(10) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 1 06ebd16331b0c2c3
+seed 1 PersonId(10) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 1 06ebd16331b0c2c3
+seed 1 PersonId(10) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 0 efd01f60ba992926
+seed 1 PersonId(10) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 1 6c11c18c129326ca
+seed 1 PersonId(10) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 1 6c11c18c129326ca
+seed 1 PersonId(10) topic owe(agent:P0 patient:P3 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(10) topic owe(agent:P1 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 1 PersonId(10) topic owe(agent:P7 patient:P9 thing:coins13) len 1 8d05f18eff36b799
+seed 1 PersonId(10) topic owe(agent:P8 patient:P10 thing:coins11) len 1 fee884e75987b9e4
+seed 1 PersonId(10) topic owe(agent:P8 patient:P11 thing:coins6) len 1 fee884e75987b9e4
+seed 1 PersonId(10) topic owe(agent:P10 patient:P15 thing:coins8) len 4 dd73eb4bb7829928
+seed 1 PersonId(10) topic owe(agent:P12 patient:P9 thing:coins13) len 1 e15600208cac1245
+seed 1 PersonId(10) topic owe(agent:P12 patient:P10 thing:coins4) len 1 e15600208cac1245
+seed 1 PersonId(10) topic owe(agent:P13 patient:P9 thing:coins9) len 0 efd01f60ba992926
+seed 1 PersonId(10) topic owe(agent:P13 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 1 PersonId(10) topic owe(agent:P13 patient:P14 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(10) topic owe(agent:P13 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic - len 4 43bcd8fe9da2bbbf
+seed 1 PersonId(11) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 1 bcc00b05b9fbb899
+seed 1 PersonId(11) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 4 43bcd8fe9da2bbbf
+seed 1 PersonId(11) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic owe(agent:P0 patient:P3 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic owe(agent:P1 patient:P11 thing:coins14) len 2 662eca18b15b54c6
+seed 1 PersonId(11) topic owe(agent:P7 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic owe(agent:P8 patient:P10 thing:coins11) len 1 8939f9308e27fecd
+seed 1 PersonId(11) topic owe(agent:P8 patient:P11 thing:coins6) len 1 8939f9308e27fecd
+seed 1 PersonId(11) topic owe(agent:P10 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic owe(agent:P12 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic owe(agent:P12 patient:P10 thing:coins4) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic owe(agent:P13 patient:P9 thing:coins9) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic owe(agent:P13 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic owe(agent:P13 patient:P14 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(11) topic owe(agent:P13 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(12) topic - len 3 25968f9d0bf1074d
+seed 1 PersonId(12) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 0 efd01f60ba992926
+seed 1 PersonId(12) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 2 2be0c0cc6659ed06
+seed 1 PersonId(12) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 1 PersonId(12) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(12) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 0 efd01f60ba992926
+seed 1 PersonId(12) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 4 0dd5837afb1aa8fd
+seed 1 PersonId(12) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 1 PersonId(12) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(12) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 0 efd01f60ba992926
+seed 1 PersonId(12) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 2 2be0c0cc6659ed06
+seed 1 PersonId(12) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 2 2be0c0cc6659ed06
+seed 1 PersonId(12) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 0 efd01f60ba992926
+seed 1 PersonId(12) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 0 efd01f60ba992926
+seed 1 PersonId(12) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 0 efd01f60ba992926
+seed 1 PersonId(12) topic owe(agent:P0 patient:P3 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(12) topic owe(agent:P1 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 1 PersonId(12) topic owe(agent:P7 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(12) topic owe(agent:P8 patient:P10 thing:coins11) len 0 efd01f60ba992926
+seed 1 PersonId(12) topic owe(agent:P8 patient:P11 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(12) topic owe(agent:P10 patient:P15 thing:coins8) len 1 e15600208cac1245
+seed 1 PersonId(12) topic owe(agent:P12 patient:P9 thing:coins13) len 4 0dd5837afb1aa8fd
+seed 1 PersonId(12) topic owe(agent:P12 patient:P10 thing:coins4) len 4 0dd5837afb1aa8fd
+seed 1 PersonId(12) topic owe(agent:P13 patient:P9 thing:coins9) len 1 14132bced17aa6ea
+seed 1 PersonId(12) topic owe(agent:P13 patient:P12 thing:coins5) len 1 14132bced17aa6ea
+seed 1 PersonId(12) topic owe(agent:P13 patient:P14 thing:coins13) len 1 14132bced17aa6ea
+seed 1 PersonId(12) topic owe(agent:P13 patient:P15 thing:coins8) len 1 14132bced17aa6ea
+seed 1 PersonId(13) topic - len 4 304df82c681b41d5
+seed 1 PersonId(13) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 1 85daf6ba02f37d2e
+seed 1 PersonId(13) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 1 5f5582cb2b40a4c3
+seed 1 PersonId(13) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 1 63d7b9d76f60df26
+seed 1 PersonId(13) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(13) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 0 efd01f60ba992926
+seed 1 PersonId(13) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 1 14132bced17aa6ea
+seed 1 PersonId(13) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 1 PersonId(13) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(13) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 1 85daf6ba02f37d2e
+seed 1 PersonId(13) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 1 5f5582cb2b40a4c3
+seed 1 PersonId(13) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 1 5f5582cb2b40a4c3
+seed 1 PersonId(13) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 0 efd01f60ba992926
+seed 1 PersonId(13) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 1 921bcf763d417db6
+seed 1 PersonId(13) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 1 921bcf763d417db6
+seed 1 PersonId(13) topic owe(agent:P0 patient:P3 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(13) topic owe(agent:P1 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 1 PersonId(13) topic owe(agent:P7 patient:P9 thing:coins13) len 1 85daf6ba02f37d2e
+seed 1 PersonId(13) topic owe(agent:P8 patient:P10 thing:coins11) len 0 efd01f60ba992926
+seed 1 PersonId(13) topic owe(agent:P8 patient:P11 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(13) topic owe(agent:P10 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(13) topic owe(agent:P12 patient:P9 thing:coins13) len 1 14132bced17aa6ea
+seed 1 PersonId(13) topic owe(agent:P12 patient:P10 thing:coins4) len 1 14132bced17aa6ea
+seed 1 PersonId(13) topic owe(agent:P13 patient:P9 thing:coins9) len 4 f9238621b9a61d1f
+seed 1 PersonId(13) topic owe(agent:P13 patient:P12 thing:coins5) len 4 f9238621b9a61d1f
+seed 1 PersonId(13) topic owe(agent:P13 patient:P14 thing:coins13) len 4 f9238621b9a61d1f
+seed 1 PersonId(13) topic owe(agent:P13 patient:P15 thing:coins8) len 4 f9238621b9a61d1f
+seed 1 PersonId(14) topic - len 2 968bb07ebdb01a6b
+seed 1 PersonId(14) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 2 968bb07ebdb01a6b
+seed 1 PersonId(14) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 1 756b839bf35ee3a0
+seed 1 PersonId(14) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic owe(agent:P0 patient:P3 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic owe(agent:P1 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic owe(agent:P7 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic owe(agent:P8 patient:P10 thing:coins11) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic owe(agent:P8 patient:P11 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic owe(agent:P10 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic owe(agent:P12 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic owe(agent:P12 patient:P10 thing:coins4) len 0 efd01f60ba992926
+seed 1 PersonId(14) topic owe(agent:P13 patient:P9 thing:coins9) len 1 63d7b9d76f60df26
+seed 1 PersonId(14) topic owe(agent:P13 patient:P12 thing:coins5) len 1 63d7b9d76f60df26
+seed 1 PersonId(14) topic owe(agent:P13 patient:P14 thing:coins13) len 1 63d7b9d76f60df26
+seed 1 PersonId(14) topic owe(agent:P13 patient:P15 thing:coins8) len 1 63d7b9d76f60df26
+seed 1 PersonId(15) topic - len 4 d65e56bf67a9f931
+seed 1 PersonId(15) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 1 00dc9f914e4be771
+seed 1 PersonId(15) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 1 2718f9e38c274a03
+seed 1 PersonId(15) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 4 d65e56bf67a9f931
+seed 1 PersonId(15) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 4 d65e56bf67a9f931
+seed 1 PersonId(15) topic owe(agent:P0 patient:P3 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic owe(agent:P1 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic owe(agent:P7 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic owe(agent:P8 patient:P10 thing:coins11) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic owe(agent:P8 patient:P11 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic owe(agent:P10 patient:P15 thing:coins8) len 1 6c11c18c129326ca
+seed 1 PersonId(15) topic owe(agent:P12 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic owe(agent:P12 patient:P10 thing:coins4) len 0 efd01f60ba992926
+seed 1 PersonId(15) topic owe(agent:P13 patient:P9 thing:coins9) len 1 921bcf763d417db6
+seed 1 PersonId(15) topic owe(agent:P13 patient:P12 thing:coins5) len 1 921bcf763d417db6
+seed 1 PersonId(15) topic owe(agent:P13 patient:P14 thing:coins13) len 1 921bcf763d417db6
+seed 1 PersonId(15) topic owe(agent:P13 patient:P15 thing:coins8) len 1 921bcf763d417db6
+seed 1 PersonId(16) topic - len 0 efd01f60ba992926
+seed 1 PersonId(16) topic attack(agent:P6 patient:P4 place:at(p2) time:d29) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic attack(agent:P9 patient:P0 place:at(p2) time:d33) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic attack(agent:P14 patient:P2 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic give(agent:P0 patient:P2 thing:item7 place:at(p16) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic give(agent:P3 patient:P0 thing:item8 place:at(p0) time:d8) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic give(agent:P12 patient:P9 thing:item9 place:at(p6) time:d27) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic rescue(agent:P2 patient:P4 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic rescue(agent:P5 patient:P11 place:at(p7) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic rescue(agent:P6 patient:P7 place:at(p2) time:d38) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic rescue(agent:P9 patient:P7 place:at(p2) time:d0) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic rescue(agent:P9 patient:P10 place:at(p2) time:d39) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic insult(agent:P11 patient:P1 place:at(p4) time:d18) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic insult(agent:P15 patient:P3 place:at(p3) time:d17) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic insult(agent:P15 patient:P5 place:at(p3) time:d14) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic owe(agent:P0 patient:P3 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic owe(agent:P1 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic owe(agent:P7 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic owe(agent:P8 patient:P10 thing:coins11) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic owe(agent:P8 patient:P11 thing:coins6) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic owe(agent:P10 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic owe(agent:P12 patient:P9 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic owe(agent:P12 patient:P10 thing:coins4) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic owe(agent:P13 patient:P9 thing:coins9) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic owe(agent:P13 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic owe(agent:P13 patient:P14 thing:coins13) len 0 efd01f60ba992926
+seed 1 PersonId(16) topic owe(agent:P13 patient:P15 thing:coins8) len 0 efd01f60ba992926
+seed 2 PersonId(0) topic - len 6 1d1ed46e5de0c0e4
+seed 2 PersonId(0) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(0) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 1 b407d14b9ab45342
+seed 2 PersonId(0) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 0 efd01f60ba992926
+seed 2 PersonId(0) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 0 efd01f60ba992926
+seed 2 PersonId(0) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 6 1d1ed46e5de0c0e4
+seed 2 PersonId(0) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 1 916a71dce2a5fef1
+seed 2 PersonId(0) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 2 5bf4544df05f0d55
+seed 2 PersonId(0) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(0) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 1 b407d14b9ab45342
+seed 2 PersonId(0) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 0 efd01f60ba992926
+seed 2 PersonId(0) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 0 efd01f60ba992926
+seed 2 PersonId(0) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 0 efd01f60ba992926
+seed 2 PersonId(0) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 0 efd01f60ba992926
+seed 2 PersonId(0) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 0 efd01f60ba992926
+seed 2 PersonId(0) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 2 PersonId(0) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 2 85006d6a400d868f
+seed 2 PersonId(0) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 6 1d1ed46e5de0c0e4
+seed 2 PersonId(0) topic owe(agent:P4 patient:P0 thing:coins12) len 2 5bf4544df05f0d55
+seed 2 PersonId(0) topic owe(agent:P4 patient:P3 thing:coins12) len 2 5bf4544df05f0d55
+seed 2 PersonId(0) topic owe(agent:P6 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 2 PersonId(0) topic owe(agent:P8 patient:P11 thing:coins3) len 1 b407d14b9ab45342
+seed 2 PersonId(0) topic owe(agent:P9 patient:P8 thing:coins6) len 0 efd01f60ba992926
+seed 2 PersonId(0) topic owe(agent:P12 patient:P7 thing:coins4) len 0 efd01f60ba992926
+seed 2 PersonId(0) topic owe(agent:P12 patient:P10 thing:coins10) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic - len 2 719393aed7583051
+seed 2 PersonId(1) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 2 719393aed7583051
+seed 2 PersonId(1) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 2 719393aed7583051
+seed 2 PersonId(1) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic owe(agent:P4 patient:P0 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic owe(agent:P4 patient:P3 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic owe(agent:P6 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic owe(agent:P8 patient:P11 thing:coins3) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic owe(agent:P9 patient:P8 thing:coins6) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic owe(agent:P12 patient:P7 thing:coins4) len 0 efd01f60ba992926
+seed 2 PersonId(1) topic owe(agent:P12 patient:P10 thing:coins10) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic - len 1 2180d3c2c05485dc
+seed 2 PersonId(2) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 1 2180d3c2c05485dc
+seed 2 PersonId(2) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 1 2180d3c2c05485dc
+seed 2 PersonId(2) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic owe(agent:P4 patient:P0 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic owe(agent:P4 patient:P3 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic owe(agent:P6 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic owe(agent:P8 patient:P11 thing:coins3) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic owe(agent:P9 patient:P8 thing:coins6) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic owe(agent:P12 patient:P7 thing:coins4) len 0 efd01f60ba992926
+seed 2 PersonId(2) topic owe(agent:P12 patient:P10 thing:coins10) len 0 efd01f60ba992926
+seed 2 PersonId(3) topic - len 2 2a95a9f53e15ecb4
+seed 2 PersonId(3) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(3) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 1 a0051dbf23901e5b
+seed 2 PersonId(3) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 0 efd01f60ba992926
+seed 2 PersonId(3) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 0 efd01f60ba992926
+seed 2 PersonId(3) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 1 916a71dce2a5fef1
+seed 2 PersonId(3) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 3 43bfd300b47c9c4f
+seed 2 PersonId(3) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 1 d96bc338c913b7e2
+seed 2 PersonId(3) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(3) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 1 a0051dbf23901e5b
+seed 2 PersonId(3) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 1 df5f069342b5ea75
+seed 2 PersonId(3) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 1 df5f069342b5ea75
+seed 2 PersonId(3) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 0 efd01f60ba992926
+seed 2 PersonId(3) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 1 df5f069342b5ea75
+seed 2 PersonId(3) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 0 efd01f60ba992926
+seed 2 PersonId(3) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 2 PersonId(3) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(3) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 1 916a71dce2a5fef1
+seed 2 PersonId(3) topic owe(agent:P4 patient:P0 thing:coins12) len 1 d96bc338c913b7e2
+seed 2 PersonId(3) topic owe(agent:P4 patient:P3 thing:coins12) len 1 d96bc338c913b7e2
+seed 2 PersonId(3) topic owe(agent:P6 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 2 PersonId(3) topic owe(agent:P8 patient:P11 thing:coins3) len 1 a0051dbf23901e5b
+seed 2 PersonId(3) topic owe(agent:P9 patient:P8 thing:coins6) len 0 efd01f60ba992926
+seed 2 PersonId(3) topic owe(agent:P12 patient:P7 thing:coins4) len 0 efd01f60ba992926
+seed 2 PersonId(3) topic owe(agent:P12 patient:P10 thing:coins10) len 0 efd01f60ba992926
+seed 2 PersonId(4) topic - len 5 2fde50c0aa9258e4
+seed 2 PersonId(4) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 1 f69ad4024308449e
+seed 2 PersonId(4) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 1 67b9355cb1e69fe4
+seed 2 PersonId(4) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 0 efd01f60ba992926
+seed 2 PersonId(4) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 1 f69ad4024308449e
+seed 2 PersonId(4) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 2 5bf4544df05f0d55
+seed 2 PersonId(4) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 1 d96bc338c913b7e2
+seed 2 PersonId(4) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 3 a3ad44222bc97ba4
+seed 2 PersonId(4) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(4) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 1 67b9355cb1e69fe4
+seed 2 PersonId(4) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 0 efd01f60ba992926
+seed 2 PersonId(4) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 0 efd01f60ba992926
+seed 2 PersonId(4) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 0 efd01f60ba992926
+seed 2 PersonId(4) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 0 efd01f60ba992926
+seed 2 PersonId(4) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 0 efd01f60ba992926
+seed 2 PersonId(4) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 2 PersonId(4) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(4) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 2 5bf4544df05f0d55
+seed 2 PersonId(4) topic owe(agent:P4 patient:P0 thing:coins12) len 3 a3ad44222bc97ba4
+seed 2 PersonId(4) topic owe(agent:P4 patient:P3 thing:coins12) len 3 a3ad44222bc97ba4
+seed 2 PersonId(4) topic owe(agent:P6 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 2 PersonId(4) topic owe(agent:P8 patient:P11 thing:coins3) len 1 67b9355cb1e69fe4
+seed 2 PersonId(4) topic owe(agent:P9 patient:P8 thing:coins6) len 0 efd01f60ba992926
+seed 2 PersonId(4) topic owe(agent:P12 patient:P7 thing:coins4) len 0 efd01f60ba992926
+seed 2 PersonId(4) topic owe(agent:P12 patient:P10 thing:coins10) len 0 efd01f60ba992926
+seed 2 PersonId(5) topic - len 2 ad454c70b3eb1e2f
+seed 2 PersonId(5) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 1 6331a308582335b2
+seed 2 PersonId(5) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(5) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 2 d0e95e2e47d3fcd7
+seed 2 PersonId(5) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 1 6331a308582335b2
+seed 2 PersonId(5) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(5) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 0 efd01f60ba992926
+seed 2 PersonId(5) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(5) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 1 9918b2f307138477
+seed 2 PersonId(5) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(5) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 0 efd01f60ba992926
+seed 2 PersonId(5) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 0 efd01f60ba992926
+seed 2 PersonId(5) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 1 e57191f17893a30d
+seed 2 PersonId(5) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 0 efd01f60ba992926
+seed 2 PersonId(5) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 0 efd01f60ba992926
+seed 2 PersonId(5) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 1 5bcb33bbb782ab6d
+seed 2 PersonId(5) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(5) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 0 efd01f60ba992926
+seed 2 PersonId(5) topic owe(agent:P4 patient:P0 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(5) topic owe(agent:P4 patient:P3 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(5) topic owe(agent:P6 patient:P9 thing:coins8) len 1 9918b2f307138477
+seed 2 PersonId(5) topic owe(agent:P8 patient:P11 thing:coins3) len 0 efd01f60ba992926
+seed 2 PersonId(5) topic owe(agent:P9 patient:P8 thing:coins6) len 1 e57191f17893a30d
+seed 2 PersonId(5) topic owe(agent:P12 patient:P7 thing:coins4) len 0 efd01f60ba992926
+seed 2 PersonId(5) topic owe(agent:P12 patient:P10 thing:coins10) len 0 efd01f60ba992926
+seed 2 PersonId(6) topic - len 3 5a8110e381af922f
+seed 2 PersonId(6) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 1 bd5f823382b9f843
+seed 2 PersonId(6) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(6) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 2 5218e14a70f83cf6
+seed 2 PersonId(6) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 1 bd5f823382b9f843
+seed 2 PersonId(6) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(6) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 0 efd01f60ba992926
+seed 2 PersonId(6) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(6) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 3 68c2a9fb543108d1
+seed 2 PersonId(6) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(6) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 0 efd01f60ba992926
+seed 2 PersonId(6) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 0 efd01f60ba992926
+seed 2 PersonId(6) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 2 b5e4681c70e6c873
+seed 2 PersonId(6) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 0 efd01f60ba992926
+seed 2 PersonId(6) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 0 efd01f60ba992926
+seed 2 PersonId(6) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 1 12a7f52cad3aa781
+seed 2 PersonId(6) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(6) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 0 efd01f60ba992926
+seed 2 PersonId(6) topic owe(agent:P4 patient:P0 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(6) topic owe(agent:P4 patient:P3 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(6) topic owe(agent:P6 patient:P9 thing:coins8) len 3 68c2a9fb543108d1
+seed 2 PersonId(6) topic owe(agent:P8 patient:P11 thing:coins3) len 0 efd01f60ba992926
+seed 2 PersonId(6) topic owe(agent:P9 patient:P8 thing:coins6) len 2 b5e4681c70e6c873
+seed 2 PersonId(6) topic owe(agent:P12 patient:P7 thing:coins4) len 0 efd01f60ba992926
+seed 2 PersonId(6) topic owe(agent:P12 patient:P10 thing:coins10) len 0 efd01f60ba992926
+seed 2 PersonId(7) topic - len 5 410d529f0dfab8d0
+seed 2 PersonId(7) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 1 addc5adae79dbe51
+seed 2 PersonId(7) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(7) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 1 f2e3f00a2c5a0997
+seed 2 PersonId(7) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 1 addc5adae79dbe51
+seed 2 PersonId(7) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 2 85006d6a400d868f
+seed 2 PersonId(7) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 0 efd01f60ba992926
+seed 2 PersonId(7) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(7) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 1 f2e3f00a2c5a0997
+seed 2 PersonId(7) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(7) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 0 efd01f60ba992926
+seed 2 PersonId(7) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 0 efd01f60ba992926
+seed 2 PersonId(7) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 1 066a7af7944d5f5c
+seed 2 PersonId(7) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 0 efd01f60ba992926
+seed 2 PersonId(7) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 0 efd01f60ba992926
+seed 2 PersonId(7) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 2 PersonId(7) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 3 7df6965cacce1a80
+seed 2 PersonId(7) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 2 85006d6a400d868f
+seed 2 PersonId(7) topic owe(agent:P4 patient:P0 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(7) topic owe(agent:P4 patient:P3 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(7) topic owe(agent:P6 patient:P9 thing:coins8) len 1 f2e3f00a2c5a0997
+seed 2 PersonId(7) topic owe(agent:P8 patient:P11 thing:coins3) len 0 efd01f60ba992926
+seed 2 PersonId(7) topic owe(agent:P9 patient:P8 thing:coins6) len 1 066a7af7944d5f5c
+seed 2 PersonId(7) topic owe(agent:P12 patient:P7 thing:coins4) len 1 28f678eee8ae5097
+seed 2 PersonId(7) topic owe(agent:P12 patient:P10 thing:coins10) len 1 28f678eee8ae5097
+seed 2 PersonId(8) topic - len 5 562cdc9f460e6389
+seed 2 PersonId(8) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 1 bd5f823382b9f843
+seed 2 PersonId(8) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 5 e27e4458dc963cc3
+seed 2 PersonId(8) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 0 efd01f60ba992926
+seed 2 PersonId(8) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 1 bd5f823382b9f843
+seed 2 PersonId(8) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 1 b407d14b9ab45342
+seed 2 PersonId(8) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 0 efd01f60ba992926
+seed 2 PersonId(8) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(8) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(8) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 5 e27e4458dc963cc3
+seed 2 PersonId(8) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 0 efd01f60ba992926
+seed 2 PersonId(8) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 0 efd01f60ba992926
+seed 2 PersonId(8) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 1 4fbb66bfab17bc79
+seed 2 PersonId(8) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 0 efd01f60ba992926
+seed 2 PersonId(8) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 0 efd01f60ba992926
+seed 2 PersonId(8) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 2 PersonId(8) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(8) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 1 b407d14b9ab45342
+seed 2 PersonId(8) topic owe(agent:P4 patient:P0 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(8) topic owe(agent:P4 patient:P3 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(8) topic owe(agent:P6 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 2 PersonId(8) topic owe(agent:P8 patient:P11 thing:coins3) len 5 e27e4458dc963cc3
+seed 2 PersonId(8) topic owe(agent:P9 patient:P8 thing:coins6) len 1 4fbb66bfab17bc79
+seed 2 PersonId(8) topic owe(agent:P12 patient:P7 thing:coins4) len 0 efd01f60ba992926
+seed 2 PersonId(8) topic owe(agent:P12 patient:P10 thing:coins10) len 0 efd01f60ba992926
+seed 2 PersonId(9) topic - len 3 e43ccb278c4af52b
+seed 2 PersonId(9) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(9) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 1 4fbb66bfab17bc79
+seed 2 PersonId(9) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 0 efd01f60ba992926
+seed 2 PersonId(9) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 0 efd01f60ba992926
+seed 2 PersonId(9) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(9) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 0 efd01f60ba992926
+seed 2 PersonId(9) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(9) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 2 b5e4681c70e6c873
+seed 2 PersonId(9) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 1 4fbb66bfab17bc79
+seed 2 PersonId(9) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 1 bb6917b3f86513eb
+seed 2 PersonId(9) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 1 bb6917b3f86513eb
+seed 2 PersonId(9) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 5 9229c3d0ba77ca9a
+seed 2 PersonId(9) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 1 bb6917b3f86513eb
+seed 2 PersonId(9) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 0 efd01f60ba992926
+seed 2 PersonId(9) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 2 PersonId(9) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(9) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 0 efd01f60ba992926
+seed 2 PersonId(9) topic owe(agent:P4 patient:P0 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(9) topic owe(agent:P4 patient:P3 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(9) topic owe(agent:P6 patient:P9 thing:coins8) len 2 b5e4681c70e6c873
+seed 2 PersonId(9) topic owe(agent:P8 patient:P11 thing:coins3) len 1 4fbb66bfab17bc79
+seed 2 PersonId(9) topic owe(agent:P9 patient:P8 thing:coins6) len 5 9229c3d0ba77ca9a
+seed 2 PersonId(9) topic owe(agent:P12 patient:P7 thing:coins4) len 0 efd01f60ba992926
+seed 2 PersonId(9) topic owe(agent:P12 patient:P10 thing:coins10) len 0 efd01f60ba992926
+seed 2 PersonId(10) topic - len 6 d63326f9e23abd0f
+seed 2 PersonId(10) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(10) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(10) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 2 78dd4ba31f2bcb8b
+seed 2 PersonId(10) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 0 efd01f60ba992926
+seed 2 PersonId(10) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(10) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 1 df5f069342b5ea75
+seed 2 PersonId(10) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(10) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 1 7f1f0fe1fd481380
+seed 2 PersonId(10) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(10) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 4 d52d0f1701388ce6
+seed 2 PersonId(10) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 4 d52d0f1701388ce6
+seed 2 PersonId(10) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 2 e6842e11ed21d7fa
+seed 2 PersonId(10) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 4 d52d0f1701388ce6
+seed 2 PersonId(10) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 0 efd01f60ba992926
+seed 2 PersonId(10) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 2 PersonId(10) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(10) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 0 efd01f60ba992926
+seed 2 PersonId(10) topic owe(agent:P4 patient:P0 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(10) topic owe(agent:P4 patient:P3 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(10) topic owe(agent:P6 patient:P9 thing:coins8) len 1 7f1f0fe1fd481380
+seed 2 PersonId(10) topic owe(agent:P8 patient:P11 thing:coins3) len 0 efd01f60ba992926
+seed 2 PersonId(10) topic owe(agent:P9 patient:P8 thing:coins6) len 2 e6842e11ed21d7fa
+seed 2 PersonId(10) topic owe(agent:P12 patient:P7 thing:coins4) len 1 a3688856006f04f0
+seed 2 PersonId(10) topic owe(agent:P12 patient:P10 thing:coins10) len 1 a3688856006f04f0
+seed 2 PersonId(11) topic - len 3 0c8bc371342bce49
+seed 2 PersonId(11) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 1 f49545a728509bce
+seed 2 PersonId(11) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 2 e80045e6d7ace0d7
+seed 2 PersonId(11) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 1 f49545a728509bce
+seed 2 PersonId(11) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 2 e80045e6d7ace0d7
+seed 2 PersonId(11) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 1 a7cec90f407e4a77
+seed 2 PersonId(11) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic owe(agent:P4 patient:P0 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic owe(agent:P4 patient:P3 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic owe(agent:P6 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic owe(agent:P8 patient:P11 thing:coins3) len 2 e80045e6d7ace0d7
+seed 2 PersonId(11) topic owe(agent:P9 patient:P8 thing:coins6) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic owe(agent:P12 patient:P7 thing:coins4) len 0 efd01f60ba992926
+seed 2 PersonId(11) topic owe(agent:P12 patient:P10 thing:coins10) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic - len 3 cbd6157902ac7880
+seed 2 PersonId(12) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 1 fc0c41b0d409bb70
+seed 2 PersonId(12) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 1 fc0c41b0d409bb70
+seed 2 PersonId(12) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 1 a3688856006f04f0
+seed 2 PersonId(12) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 1 a3688856006f04f0
+seed 2 PersonId(12) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 1 a3688856006f04f0
+seed 2 PersonId(12) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 1 28f678eee8ae5097
+seed 2 PersonId(12) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic owe(agent:P4 patient:P0 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic owe(agent:P4 patient:P3 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic owe(agent:P6 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic owe(agent:P8 patient:P11 thing:coins3) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic owe(agent:P9 patient:P8 thing:coins6) len 0 efd01f60ba992926
+seed 2 PersonId(12) topic owe(agent:P12 patient:P7 thing:coins4) len 2 fb27a397998c1b54
+seed 2 PersonId(12) topic owe(agent:P12 patient:P10 thing:coins10) len 2 fb27a397998c1b54
+seed 2 PersonId(13) topic - len 2 2fbda6b6c12c198d
+seed 2 PersonId(13) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(13) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(13) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 3 6eedf15bc74d4b64
+seed 2 PersonId(13) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 0 efd01f60ba992926
+seed 2 PersonId(13) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(13) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 0 efd01f60ba992926
+seed 2 PersonId(13) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(13) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 1 9e9d2a93c2a59d09
+seed 2 PersonId(13) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(13) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 1 1b0f391d066d01cd
+seed 2 PersonId(13) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 1 1b0f391d066d01cd
+seed 2 PersonId(13) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 0 efd01f60ba992926
+seed 2 PersonId(13) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 1 1b0f391d066d01cd
+seed 2 PersonId(13) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 0 efd01f60ba992926
+seed 2 PersonId(13) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 1 2180d3c2c05485dc
+seed 2 PersonId(13) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(13) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 0 efd01f60ba992926
+seed 2 PersonId(13) topic owe(agent:P4 patient:P0 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(13) topic owe(agent:P4 patient:P3 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(13) topic owe(agent:P6 patient:P9 thing:coins8) len 1 9e9d2a93c2a59d09
+seed 2 PersonId(13) topic owe(agent:P8 patient:P11 thing:coins3) len 0 efd01f60ba992926
+seed 2 PersonId(13) topic owe(agent:P9 patient:P8 thing:coins6) len 0 efd01f60ba992926
+seed 2 PersonId(13) topic owe(agent:P12 patient:P7 thing:coins4) len 0 efd01f60ba992926
+seed 2 PersonId(13) topic owe(agent:P12 patient:P10 thing:coins10) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic - len 1 a7cec90f407e4a77
+seed 2 PersonId(14) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 1 a876a214d4be3f66
+seed 2 PersonId(14) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 1 a876a214d4be3f66
+seed 2 PersonId(14) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 1 a7cec90f407e4a77
+seed 2 PersonId(14) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic owe(agent:P4 patient:P0 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic owe(agent:P4 patient:P3 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic owe(agent:P6 patient:P9 thing:coins8) len 1 a876a214d4be3f66
+seed 2 PersonId(14) topic owe(agent:P8 patient:P11 thing:coins3) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic owe(agent:P9 patient:P8 thing:coins6) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic owe(agent:P12 patient:P7 thing:coins4) len 0 efd01f60ba992926
+seed 2 PersonId(14) topic owe(agent:P12 patient:P10 thing:coins10) len 0 efd01f60ba992926
+seed 2 PersonId(15) topic - len 3 51bb51e99fbb8020
+seed 2 PersonId(15) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(15) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 2 12c2d5b737be31fb
+seed 2 PersonId(15) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 1 7f1f0fe1fd481380
+seed 2 PersonId(15) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 0 efd01f60ba992926
+seed 2 PersonId(15) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 1 b7b9a27026e5cc1e
+seed 2 PersonId(15) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 0 efd01f60ba992926
+seed 2 PersonId(15) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(15) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 1 7f1f0fe1fd481380
+seed 2 PersonId(15) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 2 12c2d5b737be31fb
+seed 2 PersonId(15) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 0 efd01f60ba992926
+seed 2 PersonId(15) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 0 efd01f60ba992926
+seed 2 PersonId(15) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 0 efd01f60ba992926
+seed 2 PersonId(15) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 0 efd01f60ba992926
+seed 2 PersonId(15) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 0 efd01f60ba992926
+seed 2 PersonId(15) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 2 PersonId(15) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(15) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 1 b7b9a27026e5cc1e
+seed 2 PersonId(15) topic owe(agent:P4 patient:P0 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(15) topic owe(agent:P4 patient:P3 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(15) topic owe(agent:P6 patient:P9 thing:coins8) len 1 7f1f0fe1fd481380
+seed 2 PersonId(15) topic owe(agent:P8 patient:P11 thing:coins3) len 2 12c2d5b737be31fb
+seed 2 PersonId(15) topic owe(agent:P9 patient:P8 thing:coins6) len 0 efd01f60ba992926
+seed 2 PersonId(15) topic owe(agent:P12 patient:P7 thing:coins4) len 0 efd01f60ba992926
+seed 2 PersonId(15) topic owe(agent:P12 patient:P10 thing:coins10) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic - len 0 efd01f60ba992926
+seed 2 PersonId(16) topic attack(agent:P1 patient:P11 place:at(p6) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic attack(agent:P8 patient:P15 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic attack(agent:P13 patient:P6 place:at(p13) time:d22) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic steal(agent:P1 patient:P5 thing:coins6 place:at(p6) time:d38) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic give(agent:P0 patient:P7 thing:item8 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic give(agent:P3 patient:P0 thing:item7 place:at(p18) time:d8) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic give(agent:P4 patient:P0 thing:item7 place:at(p5) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic give(agent:P6 patient:P9 thing:item9 place:at(p17) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic give(agent:P8 patient:P11 thing:item7 place:at(p5) time:d23) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic give(agent:P10 patient:P3 thing:item5 place:at(p2) time:d9) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic give(agent:P10 patient:P13 thing:item7 place:at(p2) time:d31) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic rescue(agent:P9 patient:P5 place:at(p15) time:d37) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic rescue(agent:P10 patient:P9 place:at(p2) time:d12) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic rescue(agent:P14 patient:P11 place:at(p14) time:d5) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic insult(agent:P2 patient:P13 place:at(p3) time:d1) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic insult(agent:P7 patient:P0 place:at(p0) time:d0) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic breakpromise(agent:P0 patient:P8 place:at(p16) time:d33) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic owe(agent:P4 patient:P0 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic owe(agent:P4 patient:P3 thing:coins12) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic owe(agent:P6 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic owe(agent:P8 patient:P11 thing:coins3) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic owe(agent:P9 patient:P8 thing:coins6) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic owe(agent:P12 patient:P7 thing:coins4) len 0 efd01f60ba992926
+seed 2 PersonId(16) topic owe(agent:P12 patient:P10 thing:coins10) len 0 efd01f60ba992926
+seed 3 PersonId(0) topic - len 2 378a15d1934a4d1b
+seed 3 PersonId(0) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 2 48f121a535063f5f
+seed 3 PersonId(0) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 2 48f121a535063f5f
+seed 3 PersonId(0) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 2 385a394156c31cb7
+seed 3 PersonId(0) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 2 faefc96e182e7cad
+seed 3 PersonId(0) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 0 efd01f60ba992926
+seed 3 PersonId(0) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(0) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 0 efd01f60ba992926
+seed 3 PersonId(0) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(0) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 2 62ea1555ee6eff39
+seed 3 PersonId(0) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 0 efd01f60ba992926
+seed 3 PersonId(0) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 2 385a394156c31cb7
+seed 3 PersonId(0) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 1 a3ceb8bcea06900a
+seed 3 PersonId(0) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 2 48f121a535063f5f
+seed 3 PersonId(0) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(0) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 0 efd01f60ba992926
+seed 3 PersonId(0) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(0) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 2 62ea1555ee6eff39
+seed 3 PersonId(0) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 2 385a394156c31cb7
+seed 3 PersonId(0) topic owe(agent:P0 patient:P14 thing:coins7) len 2 378a15d1934a4d1b
+seed 3 PersonId(0) topic owe(agent:P1 patient:P15 thing:coins9) len 2 faefc96e182e7cad
+seed 3 PersonId(0) topic owe(agent:P2 patient:P1 thing:coins12) len 0 efd01f60ba992926
+seed 3 PersonId(0) topic owe(agent:P2 patient:P12 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(0) topic owe(agent:P3 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(0) topic owe(agent:P3 patient:P15 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(0) topic owe(agent:P5 patient:P4 thing:coins7) len 1 9e387cc9db10fd1d
+seed 3 PersonId(0) topic owe(agent:P5 patient:P7 thing:coins14) len 1 9e387cc9db10fd1d
+seed 3 PersonId(0) topic owe(agent:P6 patient:P8 thing:coins10) len 1 a3ceb8bcea06900a
+seed 3 PersonId(0) topic owe(agent:P7 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 3 PersonId(0) topic owe(agent:P9 patient:P1 thing:coins11) len 2 48f121a535063f5f
+seed 3 PersonId(0) topic owe(agent:P9 patient:P12 thing:coins5) len 2 48f121a535063f5f
+seed 3 PersonId(0) topic owe(agent:P13 patient:P11 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(0) topic owe(agent:P13 patient:P12 thing:coins4) len 0 efd01f60ba992926
+seed 3 PersonId(1) topic - len 6 ca1241fd5d09b619
+seed 3 PersonId(1) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 3 bd3ada15c6558490
+seed 3 PersonId(1) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 3 bd3ada15c6558490
+seed 3 PersonId(1) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 1 8a016e689c39efe6
+seed 3 PersonId(1) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 6 da4ebdd414eab986
+seed 3 PersonId(1) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 2 4db910602c05e889
+seed 3 PersonId(1) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(1) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 0 efd01f60ba992926
+seed 3 PersonId(1) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(1) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 1 5e119ea6db49ed47
+seed 3 PersonId(1) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 0 efd01f60ba992926
+seed 3 PersonId(1) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 1 8a016e689c39efe6
+seed 3 PersonId(1) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 2 f55c994286ba7bd5
+seed 3 PersonId(1) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 3 bd3ada15c6558490
+seed 3 PersonId(1) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(1) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 0 efd01f60ba992926
+seed 3 PersonId(1) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(1) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 1 5e119ea6db49ed47
+seed 3 PersonId(1) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 1 8a016e689c39efe6
+seed 3 PersonId(1) topic owe(agent:P0 patient:P14 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(1) topic owe(agent:P1 patient:P15 thing:coins9) len 6 da4ebdd414eab986
+seed 3 PersonId(1) topic owe(agent:P2 patient:P1 thing:coins12) len 2 4db910602c05e889
+seed 3 PersonId(1) topic owe(agent:P2 patient:P12 thing:coins7) len 2 4db910602c05e889
+seed 3 PersonId(1) topic owe(agent:P3 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(1) topic owe(agent:P3 patient:P15 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(1) topic owe(agent:P5 patient:P4 thing:coins7) len 1 7e964fded8f66791
+seed 3 PersonId(1) topic owe(agent:P5 patient:P7 thing:coins14) len 1 7e964fded8f66791
+seed 3 PersonId(1) topic owe(agent:P6 patient:P8 thing:coins10) len 2 f55c994286ba7bd5
+seed 3 PersonId(1) topic owe(agent:P7 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 3 PersonId(1) topic owe(agent:P9 patient:P1 thing:coins11) len 3 bd3ada15c6558490
+seed 3 PersonId(1) topic owe(agent:P9 patient:P12 thing:coins5) len 3 bd3ada15c6558490
+seed 3 PersonId(1) topic owe(agent:P13 patient:P11 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(1) topic owe(agent:P13 patient:P12 thing:coins4) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic - len 4 b3d2aa30d3532131
+seed 3 PersonId(2) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 2 4db910602c05e889
+seed 3 PersonId(2) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 4 b3d2aa30d3532131
+seed 3 PersonId(2) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 1 404a1faee410d676
+seed 3 PersonId(2) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 1 404a1faee410d676
+seed 3 PersonId(2) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 1 e3e8fe0973b50f15
+seed 3 PersonId(2) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic owe(agent:P0 patient:P14 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic owe(agent:P1 patient:P15 thing:coins9) len 2 4db910602c05e889
+seed 3 PersonId(2) topic owe(agent:P2 patient:P1 thing:coins12) len 4 b3d2aa30d3532131
+seed 3 PersonId(2) topic owe(agent:P2 patient:P12 thing:coins7) len 4 b3d2aa30d3532131
+seed 3 PersonId(2) topic owe(agent:P3 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic owe(agent:P3 patient:P15 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic owe(agent:P5 patient:P4 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic owe(agent:P5 patient:P7 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic owe(agent:P6 patient:P8 thing:coins10) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic owe(agent:P7 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic owe(agent:P9 patient:P1 thing:coins11) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic owe(agent:P9 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic owe(agent:P13 patient:P11 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(2) topic owe(agent:P13 patient:P12 thing:coins4) len 0 efd01f60ba992926
+seed 3 PersonId(3) topic - len 6 e1cfb7d26e25c51c
+seed 3 PersonId(3) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 2 af0b966e723b5e43
+seed 3 PersonId(3) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 2 af0b966e723b5e43
+seed 3 PersonId(3) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 0 efd01f60ba992926
+seed 3 PersonId(3) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 0 efd01f60ba992926
+seed 3 PersonId(3) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 0 efd01f60ba992926
+seed 3 PersonId(3) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 6 e1cfb7d26e25c51c
+seed 3 PersonId(3) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 6 e1cfb7d26e25c51c
+seed 3 PersonId(3) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 1 71a744732e340168
+seed 3 PersonId(3) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 2 050b5f647be7b676
+seed 3 PersonId(3) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 0 efd01f60ba992926
+seed 3 PersonId(3) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(3) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(3) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 2 af0b966e723b5e43
+seed 3 PersonId(3) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(3) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 6 e1cfb7d26e25c51c
+seed 3 PersonId(3) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(3) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 2 050b5f647be7b676
+seed 3 PersonId(3) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 0 efd01f60ba992926
+seed 3 PersonId(3) topic owe(agent:P0 patient:P14 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(3) topic owe(agent:P1 patient:P15 thing:coins9) len 0 efd01f60ba992926
+seed 3 PersonId(3) topic owe(agent:P2 patient:P1 thing:coins12) len 0 efd01f60ba992926
+seed 3 PersonId(3) topic owe(agent:P2 patient:P12 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(3) topic owe(agent:P3 patient:P11 thing:coins14) len 6 e1cfb7d26e25c51c
+seed 3 PersonId(3) topic owe(agent:P3 patient:P15 thing:coins5) len 6 e1cfb7d26e25c51c
+seed 3 PersonId(3) topic owe(agent:P5 patient:P4 thing:coins7) len 2 0e1df80cd46df1f8
+seed 3 PersonId(3) topic owe(agent:P5 patient:P7 thing:coins14) len 2 0e1df80cd46df1f8
+seed 3 PersonId(3) topic owe(agent:P6 patient:P8 thing:coins10) len 0 efd01f60ba992926
+seed 3 PersonId(3) topic owe(agent:P7 patient:P9 thing:coins8) len 1 71a744732e340168
+seed 3 PersonId(3) topic owe(agent:P9 patient:P1 thing:coins11) len 2 af0b966e723b5e43
+seed 3 PersonId(3) topic owe(agent:P9 patient:P12 thing:coins5) len 2 af0b966e723b5e43
+seed 3 PersonId(3) topic owe(agent:P13 patient:P11 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(3) topic owe(agent:P13 patient:P12 thing:coins4) len 0 efd01f60ba992926
+seed 3 PersonId(4) topic - len 1 68232177d85d07a3
+seed 3 PersonId(4) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 1 a3ceb8bcea06900a
+seed 3 PersonId(4) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 1 a3ceb8bcea06900a
+seed 3 PersonId(4) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 2 efd393243f728bb2
+seed 3 PersonId(4) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 1 a652c3e80a9bb971
+seed 3 PersonId(4) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 1 b8406e0db9abda7a
+seed 3 PersonId(4) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(4) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 0 efd01f60ba992926
+seed 3 PersonId(4) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(4) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(4) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 1 de098f513e45d055
+seed 3 PersonId(4) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 2 efd393243f728bb2
+seed 3 PersonId(4) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 2 2e248ffecd6eef16
+seed 3 PersonId(4) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 1 a3ceb8bcea06900a
+seed 3 PersonId(4) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 1 de098f513e45d055
+seed 3 PersonId(4) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 0 efd01f60ba992926
+seed 3 PersonId(4) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 1 b8406e0db9abda7a
+seed 3 PersonId(4) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 0 efd01f60ba992926
+seed 3 PersonId(4) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 2 efd393243f728bb2
+seed 3 PersonId(4) topic owe(agent:P0 patient:P14 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(4) topic owe(agent:P1 patient:P15 thing:coins9) len 1 a652c3e80a9bb971
+seed 3 PersonId(4) topic owe(agent:P2 patient:P1 thing:coins12) len 1 b8406e0db9abda7a
+seed 3 PersonId(4) topic owe(agent:P2 patient:P12 thing:coins7) len 1 b8406e0db9abda7a
+seed 3 PersonId(4) topic owe(agent:P3 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(4) topic owe(agent:P3 patient:P15 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(4) topic owe(agent:P5 patient:P4 thing:coins7) len 1 441cfd5a7dbdc78d
+seed 3 PersonId(4) topic owe(agent:P5 patient:P7 thing:coins14) len 1 441cfd5a7dbdc78d
+seed 3 PersonId(4) topic owe(agent:P6 patient:P8 thing:coins10) len 2 2e248ffecd6eef16
+seed 3 PersonId(4) topic owe(agent:P7 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 3 PersonId(4) topic owe(agent:P9 patient:P1 thing:coins11) len 1 a3ceb8bcea06900a
+seed 3 PersonId(4) topic owe(agent:P9 patient:P12 thing:coins5) len 1 a3ceb8bcea06900a
+seed 3 PersonId(4) topic owe(agent:P13 patient:P11 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(4) topic owe(agent:P13 patient:P12 thing:coins4) len 0 efd01f60ba992926
+seed 3 PersonId(5) topic - len 4 14f8d8433f284bf1
+seed 3 PersonId(5) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 2 cbba98add393ff52
+seed 3 PersonId(5) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 2 cbba98add393ff52
+seed 3 PersonId(5) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 2 8246ae05a922a932
+seed 3 PersonId(5) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 1 cb8511ced351bb82
+seed 3 PersonId(5) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 1 c69c4f75e8f4873a
+seed 3 PersonId(5) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 1 6579089367fa0762
+seed 3 PersonId(5) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 1 6579089367fa0762
+seed 3 PersonId(5) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 1 5846075107265324
+seed 3 PersonId(5) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(5) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 1 70b33aacc402c1cc
+seed 3 PersonId(5) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 2 8246ae05a922a932
+seed 3 PersonId(5) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 1 8590244b461c7930
+seed 3 PersonId(5) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 2 cbba98add393ff52
+seed 3 PersonId(5) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 1 70b33aacc402c1cc
+seed 3 PersonId(5) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 1 6579089367fa0762
+seed 3 PersonId(5) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 1 c69c4f75e8f4873a
+seed 3 PersonId(5) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 0 efd01f60ba992926
+seed 3 PersonId(5) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 2 8246ae05a922a932
+seed 3 PersonId(5) topic owe(agent:P0 patient:P14 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(5) topic owe(agent:P1 patient:P15 thing:coins9) len 1 cb8511ced351bb82
+seed 3 PersonId(5) topic owe(agent:P2 patient:P1 thing:coins12) len 1 c69c4f75e8f4873a
+seed 3 PersonId(5) topic owe(agent:P2 patient:P12 thing:coins7) len 1 c69c4f75e8f4873a
+seed 3 PersonId(5) topic owe(agent:P3 patient:P11 thing:coins14) len 1 6579089367fa0762
+seed 3 PersonId(5) topic owe(agent:P3 patient:P15 thing:coins5) len 1 6579089367fa0762
+seed 3 PersonId(5) topic owe(agent:P5 patient:P4 thing:coins7) len 4 14f8d8433f284bf1
+seed 3 PersonId(5) topic owe(agent:P5 patient:P7 thing:coins14) len 4 14f8d8433f284bf1
+seed 3 PersonId(5) topic owe(agent:P6 patient:P8 thing:coins10) len 1 8590244b461c7930
+seed 3 PersonId(5) topic owe(agent:P7 patient:P9 thing:coins8) len 1 5846075107265324
+seed 3 PersonId(5) topic owe(agent:P9 patient:P1 thing:coins11) len 2 cbba98add393ff52
+seed 3 PersonId(5) topic owe(agent:P9 patient:P12 thing:coins5) len 2 cbba98add393ff52
+seed 3 PersonId(5) topic owe(agent:P13 patient:P11 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(5) topic owe(agent:P13 patient:P12 thing:coins4) len 0 efd01f60ba992926
+seed 3 PersonId(6) topic - len 6 c7fb03ab1701c64d
+seed 3 PersonId(6) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 1 147f87c3b76ebfb5
+seed 3 PersonId(6) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 1 147f87c3b76ebfb5
+seed 3 PersonId(6) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 2 e91d03b800310d35
+seed 3 PersonId(6) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 2 40d3699491d64128
+seed 3 PersonId(6) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 1 eb5dab6af1f47f12
+seed 3 PersonId(6) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(6) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 0 efd01f60ba992926
+seed 3 PersonId(6) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(6) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(6) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 1 de098f513e45d055
+seed 3 PersonId(6) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 2 e91d03b800310d35
+seed 3 PersonId(6) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 4 6c05af41e66f5740
+seed 3 PersonId(6) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 1 147f87c3b76ebfb5
+seed 3 PersonId(6) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 1 de098f513e45d055
+seed 3 PersonId(6) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 0 efd01f60ba992926
+seed 3 PersonId(6) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 1 eb5dab6af1f47f12
+seed 3 PersonId(6) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 0 efd01f60ba992926
+seed 3 PersonId(6) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 2 e91d03b800310d35
+seed 3 PersonId(6) topic owe(agent:P0 patient:P14 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(6) topic owe(agent:P1 patient:P15 thing:coins9) len 2 40d3699491d64128
+seed 3 PersonId(6) topic owe(agent:P2 patient:P1 thing:coins12) len 1 eb5dab6af1f47f12
+seed 3 PersonId(6) topic owe(agent:P2 patient:P12 thing:coins7) len 1 eb5dab6af1f47f12
+seed 3 PersonId(6) topic owe(agent:P3 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(6) topic owe(agent:P3 patient:P15 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(6) topic owe(agent:P5 patient:P4 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(6) topic owe(agent:P5 patient:P7 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(6) topic owe(agent:P6 patient:P8 thing:coins10) len 4 6c05af41e66f5740
+seed 3 PersonId(6) topic owe(agent:P7 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 3 PersonId(6) topic owe(agent:P9 patient:P1 thing:coins11) len 1 147f87c3b76ebfb5
+seed 3 PersonId(6) topic owe(agent:P9 patient:P12 thing:coins5) len 1 147f87c3b76ebfb5
+seed 3 PersonId(6) topic owe(agent:P13 patient:P11 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(6) topic owe(agent:P13 patient:P12 thing:coins4) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic - len 3 32944f15cc0e63af
+seed 3 PersonId(7) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 1 ca3c25e68e48bb33
+seed 3 PersonId(7) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 1 ca3c25e68e48bb33
+seed 3 PersonId(7) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 1 71a744732e340168
+seed 3 PersonId(7) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 1 71a744732e340168
+seed 3 PersonId(7) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 3 32944f15cc0e63af
+seed 3 PersonId(7) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 1 ca3c25e68e48bb33
+seed 3 PersonId(7) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 1 71a744732e340168
+seed 3 PersonId(7) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic owe(agent:P0 patient:P14 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic owe(agent:P1 patient:P15 thing:coins9) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic owe(agent:P2 patient:P1 thing:coins12) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic owe(agent:P2 patient:P12 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic owe(agent:P3 patient:P11 thing:coins14) len 1 71a744732e340168
+seed 3 PersonId(7) topic owe(agent:P3 patient:P15 thing:coins5) len 1 71a744732e340168
+seed 3 PersonId(7) topic owe(agent:P5 patient:P4 thing:coins7) len 1 5846075107265324
+seed 3 PersonId(7) topic owe(agent:P5 patient:P7 thing:coins14) len 1 5846075107265324
+seed 3 PersonId(7) topic owe(agent:P6 patient:P8 thing:coins10) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic owe(agent:P7 patient:P9 thing:coins8) len 3 32944f15cc0e63af
+seed 3 PersonId(7) topic owe(agent:P9 patient:P1 thing:coins11) len 1 ca3c25e68e48bb33
+seed 3 PersonId(7) topic owe(agent:P9 patient:P12 thing:coins5) len 1 ca3c25e68e48bb33
+seed 3 PersonId(7) topic owe(agent:P13 patient:P11 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(7) topic owe(agent:P13 patient:P12 thing:coins4) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic - len 3 9239fcf6a6eab028
+seed 3 PersonId(8) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 1 08718b4a7ffd929b
+seed 3 PersonId(8) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 1 08718b4a7ffd929b
+seed 3 PersonId(8) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 1 cb8511ced351bb82
+seed 3 PersonId(8) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 1 cb8511ced351bb82
+seed 3 PersonId(8) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 1 938d20c3643417e5
+seed 3 PersonId(8) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 1 cb8511ced351bb82
+seed 3 PersonId(8) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 1 afb5738a4d27c24c
+seed 3 PersonId(8) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 1 08718b4a7ffd929b
+seed 3 PersonId(8) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 1 938d20c3643417e5
+seed 3 PersonId(8) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 1 cb8511ced351bb82
+seed 3 PersonId(8) topic owe(agent:P0 patient:P14 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic owe(agent:P1 patient:P15 thing:coins9) len 1 cb8511ced351bb82
+seed 3 PersonId(8) topic owe(agent:P2 patient:P1 thing:coins12) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic owe(agent:P2 patient:P12 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic owe(agent:P3 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic owe(agent:P3 patient:P15 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic owe(agent:P5 patient:P4 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic owe(agent:P5 patient:P7 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic owe(agent:P6 patient:P8 thing:coins10) len 1 afb5738a4d27c24c
+seed 3 PersonId(8) topic owe(agent:P7 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic owe(agent:P9 patient:P1 thing:coins11) len 1 08718b4a7ffd929b
+seed 3 PersonId(8) topic owe(agent:P9 patient:P12 thing:coins5) len 1 08718b4a7ffd929b
+seed 3 PersonId(8) topic owe(agent:P13 patient:P11 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(8) topic owe(agent:P13 patient:P12 thing:coins4) len 0 efd01f60ba992926
+seed 3 PersonId(9) topic - len 6 c9932dc44249712c
+seed 3 PersonId(9) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 6 c9932dc44249712c
+seed 3 PersonId(9) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 6 c9932dc44249712c
+seed 3 PersonId(9) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 1 3ef0db22cf513596
+seed 3 PersonId(9) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 1 e19e641020c8c89b
+seed 3 PersonId(9) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 0 efd01f60ba992926
+seed 3 PersonId(9) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 1 c028ed9bacf19642
+seed 3 PersonId(9) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 1 c028ed9bacf19642
+seed 3 PersonId(9) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 1 ca3c25e68e48bb33
+seed 3 PersonId(9) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(9) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 2 d76527e32b87e454
+seed 3 PersonId(9) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 1 3ef0db22cf513596
+seed 3 PersonId(9) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 1 147f87c3b76ebfb5
+seed 3 PersonId(9) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 6 c9932dc44249712c
+seed 3 PersonId(9) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 2 d76527e32b87e454
+seed 3 PersonId(9) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 1 c028ed9bacf19642
+seed 3 PersonId(9) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(9) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 0 efd01f60ba992926
+seed 3 PersonId(9) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 1 3ef0db22cf513596
+seed 3 PersonId(9) topic owe(agent:P0 patient:P14 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(9) topic owe(agent:P1 patient:P15 thing:coins9) len 1 e19e641020c8c89b
+seed 3 PersonId(9) topic owe(agent:P2 patient:P1 thing:coins12) len 0 efd01f60ba992926
+seed 3 PersonId(9) topic owe(agent:P2 patient:P12 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(9) topic owe(agent:P3 patient:P11 thing:coins14) len 1 c028ed9bacf19642
+seed 3 PersonId(9) topic owe(agent:P3 patient:P15 thing:coins5) len 1 c028ed9bacf19642
+seed 3 PersonId(9) topic owe(agent:P5 patient:P4 thing:coins7) len 1 262ac8aa9e977c18
+seed 3 PersonId(9) topic owe(agent:P5 patient:P7 thing:coins14) len 1 262ac8aa9e977c18
+seed 3 PersonId(9) topic owe(agent:P6 patient:P8 thing:coins10) len 1 147f87c3b76ebfb5
+seed 3 PersonId(9) topic owe(agent:P7 patient:P9 thing:coins8) len 1 ca3c25e68e48bb33
+seed 3 PersonId(9) topic owe(agent:P9 patient:P1 thing:coins11) len 6 c9932dc44249712c
+seed 3 PersonId(9) topic owe(agent:P9 patient:P12 thing:coins5) len 6 c9932dc44249712c
+seed 3 PersonId(9) topic owe(agent:P13 patient:P11 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(9) topic owe(agent:P13 patient:P12 thing:coins4) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic - len 2 eba8bb53b2efd609
+seed 3 PersonId(10) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 1 342ebc4167959b46
+seed 3 PersonId(10) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 1 e3e8fe0973b50f15
+seed 3 PersonId(10) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 1 342ebc4167959b46
+seed 3 PersonId(10) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 2 eba8bb53b2efd609
+seed 3 PersonId(10) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 1 342ebc4167959b46
+seed 3 PersonId(10) topic owe(agent:P0 patient:P14 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic owe(agent:P1 patient:P15 thing:coins9) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic owe(agent:P2 patient:P1 thing:coins12) len 1 e3e8fe0973b50f15
+seed 3 PersonId(10) topic owe(agent:P2 patient:P12 thing:coins7) len 1 e3e8fe0973b50f15
+seed 3 PersonId(10) topic owe(agent:P3 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic owe(agent:P3 patient:P15 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic owe(agent:P5 patient:P4 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic owe(agent:P5 patient:P7 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic owe(agent:P6 patient:P8 thing:coins10) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic owe(agent:P7 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic owe(agent:P9 patient:P1 thing:coins11) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic owe(agent:P9 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic owe(agent:P13 patient:P11 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(10) topic owe(agent:P13 patient:P12 thing:coins4) len 0 efd01f60ba992926
+seed 3 PersonId(11) topic - len 5 530b04a7116903a1
+seed 3 PersonId(11) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 1 9e387cc9db10fd1d
+seed 3 PersonId(11) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 1 9e387cc9db10fd1d
+seed 3 PersonId(11) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 0 efd01f60ba992926
+seed 3 PersonId(11) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 1 5e119ea6db49ed47
+seed 3 PersonId(11) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 0 efd01f60ba992926
+seed 3 PersonId(11) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 2 050b5f647be7b676
+seed 3 PersonId(11) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 2 050b5f647be7b676
+seed 3 PersonId(11) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(11) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 5 530b04a7116903a1
+seed 3 PersonId(11) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 0 efd01f60ba992926
+seed 3 PersonId(11) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(11) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(11) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 1 9e387cc9db10fd1d
+seed 3 PersonId(11) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(11) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 2 050b5f647be7b676
+seed 3 PersonId(11) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(11) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 5 530b04a7116903a1
+seed 3 PersonId(11) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 0 efd01f60ba992926
+seed 3 PersonId(11) topic owe(agent:P0 patient:P14 thing:coins7) len 1 6761d6a2861df36d
+seed 3 PersonId(11) topic owe(agent:P1 patient:P15 thing:coins9) len 1 5e119ea6db49ed47
+seed 3 PersonId(11) topic owe(agent:P2 patient:P1 thing:coins12) len 0 efd01f60ba992926
+seed 3 PersonId(11) topic owe(agent:P2 patient:P12 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(11) topic owe(agent:P3 patient:P11 thing:coins14) len 2 050b5f647be7b676
+seed 3 PersonId(11) topic owe(agent:P3 patient:P15 thing:coins5) len 2 050b5f647be7b676
+seed 3 PersonId(11) topic owe(agent:P5 patient:P4 thing:coins7) len 1 9e387cc9db10fd1d
+seed 3 PersonId(11) topic owe(agent:P5 patient:P7 thing:coins14) len 1 9e387cc9db10fd1d
+seed 3 PersonId(11) topic owe(agent:P6 patient:P8 thing:coins10) len 0 efd01f60ba992926
+seed 3 PersonId(11) topic owe(agent:P7 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 3 PersonId(11) topic owe(agent:P9 patient:P1 thing:coins11) len 1 9e387cc9db10fd1d
+seed 3 PersonId(11) topic owe(agent:P9 patient:P12 thing:coins5) len 1 9e387cc9db10fd1d
+seed 3 PersonId(11) topic owe(agent:P13 patient:P11 thing:coins5) len 1 7f5f1d4d9964c695
+seed 3 PersonId(11) topic owe(agent:P13 patient:P12 thing:coins4) len 1 7f5f1d4d9964c695
+seed 3 PersonId(12) topic - len 4 1bbf133aaafadc34
+seed 3 PersonId(12) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 2 8faedb29e2c12ee5
+seed 3 PersonId(12) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 2 8faedb29e2c12ee5
+seed 3 PersonId(12) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 1 ed22cd764de05784
+seed 3 PersonId(12) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 0 efd01f60ba992926
+seed 3 PersonId(12) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 1 404a1faee410d676
+seed 3 PersonId(12) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(12) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 0 efd01f60ba992926
+seed 3 PersonId(12) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(12) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(12) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 5 4e780448285833c9
+seed 3 PersonId(12) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 1 ed22cd764de05784
+seed 3 PersonId(12) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(12) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 2 8faedb29e2c12ee5
+seed 3 PersonId(12) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 5 4e780448285833c9
+seed 3 PersonId(12) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 0 efd01f60ba992926
+seed 3 PersonId(12) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(12) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 0 efd01f60ba992926
+seed 3 PersonId(12) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 1 ed22cd764de05784
+seed 3 PersonId(12) topic owe(agent:P0 patient:P14 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(12) topic owe(agent:P1 patient:P15 thing:coins9) len 0 efd01f60ba992926
+seed 3 PersonId(12) topic owe(agent:P2 patient:P1 thing:coins12) len 1 404a1faee410d676
+seed 3 PersonId(12) topic owe(agent:P2 patient:P12 thing:coins7) len 1 404a1faee410d676
+seed 3 PersonId(12) topic owe(agent:P3 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(12) topic owe(agent:P3 patient:P15 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(12) topic owe(agent:P5 patient:P4 thing:coins7) len 1 d723ea2b5390edaf
+seed 3 PersonId(12) topic owe(agent:P5 patient:P7 thing:coins14) len 1 d723ea2b5390edaf
+seed 3 PersonId(12) topic owe(agent:P6 patient:P8 thing:coins10) len 0 efd01f60ba992926
+seed 3 PersonId(12) topic owe(agent:P7 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 3 PersonId(12) topic owe(agent:P9 patient:P1 thing:coins11) len 2 8faedb29e2c12ee5
+seed 3 PersonId(12) topic owe(agent:P9 patient:P12 thing:coins5) len 2 8faedb29e2c12ee5
+seed 3 PersonId(12) topic owe(agent:P13 patient:P11 thing:coins5) len 1 af3f5c7dc6fa0537
+seed 3 PersonId(12) topic owe(agent:P13 patient:P12 thing:coins4) len 1 af3f5c7dc6fa0537
+seed 3 PersonId(13) topic - len 3 96b7cae33074a0c6
+seed 3 PersonId(13) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 1 23cd9afc5962f668
+seed 3 PersonId(13) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 1 c69c4f75e8f4873a
+seed 3 PersonId(13) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 1 7f5f1d4d9964c695
+seed 3 PersonId(13) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 2 cbbd6bcf93cc4af5
+seed 3 PersonId(13) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 1 23cd9afc5962f668
+seed 3 PersonId(13) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 2 cbbd6bcf93cc4af5
+seed 3 PersonId(13) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 1 c69c4f75e8f4873a
+seed 3 PersonId(13) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 1 7f5f1d4d9964c695
+seed 3 PersonId(13) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 1 23cd9afc5962f668
+seed 3 PersonId(13) topic owe(agent:P0 patient:P14 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic owe(agent:P1 patient:P15 thing:coins9) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic owe(agent:P2 patient:P1 thing:coins12) len 1 c69c4f75e8f4873a
+seed 3 PersonId(13) topic owe(agent:P2 patient:P12 thing:coins7) len 1 c69c4f75e8f4873a
+seed 3 PersonId(13) topic owe(agent:P3 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic owe(agent:P3 patient:P15 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic owe(agent:P5 patient:P4 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic owe(agent:P5 patient:P7 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic owe(agent:P6 patient:P8 thing:coins10) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic owe(agent:P7 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic owe(agent:P9 patient:P1 thing:coins11) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic owe(agent:P9 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(13) topic owe(agent:P13 patient:P11 thing:coins5) len 2 93df5a3a5015f7db
+seed 3 PersonId(13) topic owe(agent:P13 patient:P12 thing:coins4) len 2 93df5a3a5015f7db
+seed 3 PersonId(14) topic - len 4 40c1cd5f1120211d
+seed 3 PersonId(14) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 5 2e002bc9c9770292
+seed 3 PersonId(14) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 1 8a016e689c39efe6
+seed 3 PersonId(14) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 1 ed22cd764de05784
+seed 3 PersonId(14) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 5 2e002bc9c9770292
+seed 3 PersonId(14) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 1 ed22cd764de05784
+seed 3 PersonId(14) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 1 342ebc4167959b46
+seed 3 PersonId(14) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 5 2e002bc9c9770292
+seed 3 PersonId(14) topic owe(agent:P0 patient:P14 thing:coins7) len 1 b52c207ae7d4f1de
+seed 3 PersonId(14) topic owe(agent:P1 patient:P15 thing:coins9) len 1 8a016e689c39efe6
+seed 3 PersonId(14) topic owe(agent:P2 patient:P1 thing:coins12) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic owe(agent:P2 patient:P12 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic owe(agent:P3 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic owe(agent:P3 patient:P15 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic owe(agent:P5 patient:P4 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic owe(agent:P5 patient:P7 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic owe(agent:P6 patient:P8 thing:coins10) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic owe(agent:P7 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic owe(agent:P9 patient:P1 thing:coins11) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic owe(agent:P9 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic owe(agent:P13 patient:P11 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(14) topic owe(agent:P13 patient:P12 thing:coins4) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic - len 3 cf066a2861c6d4b7
+seed 3 PersonId(15) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 1 f6ffb31a00a12d25
+seed 3 PersonId(15) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 1 0fccbec902de79a3
+seed 3 PersonId(15) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 1 be802e6bfc53dfb7
+seed 3 PersonId(15) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 1 be802e6bfc53dfb7
+seed 3 PersonId(15) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 1 f6ffb31a00a12d25
+seed 3 PersonId(15) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 1 be802e6bfc53dfb7
+seed 3 PersonId(15) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 1 f6ffb31a00a12d25
+seed 3 PersonId(15) topic owe(agent:P0 patient:P14 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic owe(agent:P1 patient:P15 thing:coins9) len 1 0fccbec902de79a3
+seed 3 PersonId(15) topic owe(agent:P2 patient:P1 thing:coins12) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic owe(agent:P2 patient:P12 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic owe(agent:P3 patient:P11 thing:coins14) len 1 be802e6bfc53dfb7
+seed 3 PersonId(15) topic owe(agent:P3 patient:P15 thing:coins5) len 1 be802e6bfc53dfb7
+seed 3 PersonId(15) topic owe(agent:P5 patient:P4 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic owe(agent:P5 patient:P7 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic owe(agent:P6 patient:P8 thing:coins10) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic owe(agent:P7 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic owe(agent:P9 patient:P1 thing:coins11) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic owe(agent:P9 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic owe(agent:P13 patient:P11 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(15) topic owe(agent:P13 patient:P12 thing:coins4) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic - len 0 efd01f60ba992926
+seed 3 PersonId(16) topic attack(agent:P9 patient:P5 place:at(p17) time:d18) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic steal(agent:P9 patient:P6 thing:coins3 place:at(p17) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic steal(agent:P14 patient:P10 thing:coins5 place:at(p4) time:d20) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic give(agent:P1 patient:P6 thing:item5 place:at(p0) time:d22) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic give(agent:P2 patient:P1 thing:item5 place:at(p6) time:d35) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic give(agent:P3 patient:P5 thing:item9 place:at(p8) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic give(agent:P3 patient:P11 thing:item9 place:at(p8) time:d26) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic give(agent:P7 patient:P3 thing:item5 place:at(p16) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic give(agent:P11 patient:P0 thing:item8 place:at(p8) time:d31) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic give(agent:P12 patient:P14 thing:item9 place:at(p4) time:d29) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic give(agent:P14 patient:P15 thing:item9 place:at(p4) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic rescue(agent:P6 patient:P4 place:at(p6) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic rescue(agent:P9 patient:P8 place:at(p17) time:d5) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic rescue(agent:P12 patient:P8 place:at(p4) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic insult(agent:P3 patient:P9 place:at(p8) time:d36) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic insult(agent:P10 patient:P2 place:at(p3) time:d0) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic insult(agent:P11 patient:P1 place:at(p8) time:d16) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic insult(agent:P14 patient:P1 place:at(p4) time:d15) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic owe(agent:P0 patient:P14 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic owe(agent:P1 patient:P15 thing:coins9) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic owe(agent:P2 patient:P1 thing:coins12) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic owe(agent:P2 patient:P12 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic owe(agent:P3 patient:P11 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic owe(agent:P3 patient:P15 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic owe(agent:P5 patient:P4 thing:coins7) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic owe(agent:P5 patient:P7 thing:coins14) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic owe(agent:P6 patient:P8 thing:coins10) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic owe(agent:P7 patient:P9 thing:coins8) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic owe(agent:P9 patient:P1 thing:coins11) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic owe(agent:P9 patient:P12 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic owe(agent:P13 patient:P11 thing:coins5) len 0 efd01f60ba992926
+seed 3 PersonId(16) topic owe(agent:P13 patient:P12 thing:coins4) len 0 efd01f60ba992926
