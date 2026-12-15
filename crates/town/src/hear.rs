@@ -6,7 +6,8 @@ use kernel::{GameTime, PersonId, Unit};
 use know::claim::Claim;
 use know::Held;
 use lingua::english::adapt::reading_to_mcl;
-use lingua::english::{Certainty, Reading};
+use lingua::english::{Act, Certainty, Content, Reading};
+use know::Minds;
 use lingua::mcl::legend::{self, Class};
 use lingua::mcl::{self, Attrs, Ent, Message, Modality, Node, NodeId, Op, Role, Source, Tense};
 use world::Evidence;
@@ -188,6 +189,40 @@ pub fn normalise(r: &Reading, h: &Hearing) -> Result<Heard, Refused> {
     Ok(Heard { held, via_said: via })
 }
 
+/// The names the listener knows, as `normalise` takes them: a resident the listener has met (a familiarity
+/// above zero) whose name, or first name, it is; one person only, else none (a name is not guessed).
+pub fn met<'a>(people: &'a [world::Person], minds: &'a Minds, listener: PersonId) -> impl Fn(&str) -> Option<PersonId> + 'a {
+    move |name: &str| {
+        let mut found = people.iter().enumerate().filter(|(i, p)| {
+            let first = p.name.split_whitespace().next().unwrap_or("");
+            (p.name == name || first == name) && minds.relation(listener, PersonId(*i as u32)).familiarity > 0
+        });
+        let (i, _) = found.next()?;
+        found.next().is_none().then_some(PersonId(i as u32))
+    }
+}
+
+/// What the listener answers to a yes-or-no question about what they were told (lingua.md 13.7, section 4):
+/// the question read as a claim, the way a telling is normalised (its act taken as an assertion). If a belief
+/// of the listener covers that claim, the content of the question is to be said as an Assert, with the
+/// sureness the belief's confidence gives: Sure from 80 percent, Think from 50, else Guess. None when the
+/// question is no claim or nothing held covers it: the answer is then "I don't know", as before.
+pub fn recall_plan(r: &Reading, h: &Hearing, minds: &Minds) -> Option<(Content, Certainty)> {
+    let mut asked = r.clone();
+    asked.utt.act = Act::Assert;
+    asked.certainty = Certainty::Sure;
+    let claim = normalise(&asked, h).ok()?.held.claim;
+    let held = minds.held(h.listener, &claim)?;
+    let certainty = if held.confidence.0 >= Unit::from_percent(80).0 {
+        Certainty::Sure
+    } else if held.confidence.0 >= Unit::from_percent(50).0 {
+        Certainty::Think
+    } else {
+        Certainty::Guess
+    };
+    Some((r.utt.content.clone()?, certainty))
+}
+
 /// The person a report is made through: a person, or a name the listener knows, or the speaker.
 fn holder(m: &Message, id: NodeId, h: &Hearing) -> Option<PersonId> {
     match m.nodes.get(usize::from(id.0))? {
@@ -253,7 +288,7 @@ fn when(tense: Option<(Tense, Option<i16>)>, time: Option<&Node>, now: GameTime)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use lingua::english::{Concept, Engine, LanguageContext, LanguageEngine};
 
     const LISTENER: PersonId = PersonId(1);
     const SPEAKER: PersonId = PersonId(4);
@@ -425,6 +460,59 @@ mod tests {
     fn stock_is_not_a_claim() {
         assert_eq!(refusal("Bran has 3 loaves."), "stock");
         assert_eq!(refusal("The bread costs 2 coins."), "stock");
+    }
+
+    /// A listener who was told the line, through the door of `know`, with the given trust in the teller.
+    fn told_to_listener(text: &str, trust: i8) -> Minds {
+        let k = known;
+        let h = Hearing { trust, ..hearing(&k) };
+        let mut minds = Minds::new(6);
+        let heard = normalise(&read(text), &h).expect("kept");
+        minds.hear_held(LISTENER, heard.held, h.now);
+        minds
+    }
+
+    fn asked(minds: &Minds, text: &str) -> Option<(Content, Certainty)> {
+        let k = known;
+        recall_plan(&read(text), &hearing(&k), minds)
+    }
+
+    #[test]
+    fn a_held_claim_is_answered() {
+        let minds = told_to_listener("Bran gave Ilse the bread yesterday.", 0);
+        let (content, certainty) = asked(&minds, "Did Bran give Ilse the bread yesterday?").expect("answered");
+        assert_eq!(certainty, Certainty::Think);
+        assert_eq!(content.pred, Concept::Give, "the answer says the question's content");
+        // Told to someone else, nothing is held by this listener.
+        assert!(asked(&Minds::new(6), "Did Bran give Ilse the bread yesterday?").is_none());
+    }
+
+    #[test]
+    fn a_covering_claim_is_answered() {
+        // A telling with a day covers the question with no day ("Did Bran give Ilse the bread?").
+        let minds = told_to_listener("Bran gave Ilse the bread yesterday.", 0);
+        assert!(asked(&minds, "Did Bran give Ilse the bread?").is_some());
+        // A question with another day is not covered: it is "I don't know".
+        assert!(asked(&minds, "Did Bran give Ilse the bread today?").is_none());
+    }
+
+    #[test]
+    fn nothing_held_is_still_dont_know() {
+        let minds = told_to_listener("Ilse gave Bran the bread yesterday.", 0);
+        assert!(asked(&minds, "Did Bran give Ilse the bread yesterday?").is_none());
+        assert!(asked(&Minds::new(6), "Did Bran give Ilse the bread?").is_none());
+        // A question that is no claim (an open question) is not recalled here.
+        assert!(asked(&minds, "Who gave Ilse the stone?").is_none());
+    }
+
+    #[test]
+    fn certainty_follows_confidence() {
+        let sure = told_to_listener("Bran gave Ilse the bread yesterday.", 100);
+        assert_eq!(asked(&sure, "Did Bran give Ilse the bread yesterday?").map(|a| a.1), Some(Certainty::Sure));
+        let think = told_to_listener("Bran gave Ilse the bread yesterday.", 0);
+        assert_eq!(asked(&think, "Did Bran give Ilse the bread yesterday?").map(|a| a.1), Some(Certainty::Think));
+        let guess = told_to_listener("Bran gave Ilse the bread yesterday.", -100);
+        assert_eq!(asked(&guess, "Did Bran give Ilse the bread yesterday?").map(|a| a.1), Some(Certainty::Guess));
     }
 
     #[test]
