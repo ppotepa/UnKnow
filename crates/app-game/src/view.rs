@@ -720,6 +720,145 @@ fn counts(c: &mut Canvas, g: &Game, cam_x: i32, cam_y: i32) {
     }
 }
 
+/// The most the camera moves in one frame, in sixteenths of a tile: half a tile, so that it
+/// keeps up with the player at a run.
+const CAM_STEP: i32 = 8;
+/// How many tiles the camera leads the player's walk.
+const LEAD_TILES: i32 = 2;
+/// Frames the lead is held after the last step before the camera settles back.
+const LEAD_HOLD: u32 = 12;
+/// The most the world is zoomed: whole steps of pixel scale, 1 to this.
+pub(crate) const ZOOM_MAX: i32 = 3;
+
+/// Where the camera stands against the player: `off` is the camera's centre minus the player's
+/// feet, in world pixels. It is a pure function of the player's moves, one frame at a time.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Cam {
+    pub off: (i32, i32),
+    prev: Option<(i32, i32)>,
+    dir: (i32, i32),
+    still: u32,
+}
+
+/// One easing step of an integer: a quarter of the way, at least one pixel, at most `max`, and
+/// never past the goal, so that the camera does not overshoot.
+fn ease(d: i32, max: i32) -> i32 {
+    if d == 0 {
+        return 0;
+    }
+    (d.abs() / 4).clamp(1, max).min(d.abs()) * d.signum()
+}
+
+impl Cam {
+    /// One frame. `at` is the player's feet; `jump` the move that is a jump and not a walk;
+    /// `room` how far the camera may stand from the player on each axis; `indoors` resets it.
+    pub(crate) fn follow(&mut self, at: (i32, i32), tile: i32, room: (i32, i32), indoors: bool) {
+        let prev = self.prev.replace(at);
+        let delta = prev.map_or((0, 0), |p| (at.0 - p.0, at.1 - p.1));
+        if indoors || delta.0.abs() > tile * 2 || delta.1.abs() > tile * 2 {
+            *self = Cam { prev: Some(at), ..Cam::default() };
+            return;
+        }
+        if delta == (0, 0) {
+            self.still = self.still.saturating_add(1);
+        } else {
+            self.dir = (delta.0.signum(), delta.1.signum());
+            self.still = 0;
+        }
+        let reach = |r: i32| (tile * LEAD_TILES).min(r * 3 / 4);
+        let lead = if self.still < LEAD_HOLD { (self.dir.0 * reach(room.0), self.dir.1 * reach(room.1)) } else { (0, 0) };
+        let max = (tile * CAM_STEP / 16).max(1);
+        let one = |off: i32, delta: i32, lead: i32, room: i32| {
+            let held = off - delta;
+            (held + ease(lead - held, max)).clamp(-room, room)
+        };
+        self.off = (one(self.off.0, delta.0, lead.0, room.0), one(self.off.1, delta.1, lead.1, room.1));
+    }
+}
+
+impl Game {
+    /// The part of the world's rectangle the world is drawn in at this zoom: one zoomed pixel
+    /// is `zoom` frame pixels, so the view holds a zoomth of the width and the height.
+    pub(crate) fn view(&self) -> pane::Rect {
+        let (v, z) = (self.screen.world, self.zoom.clamp(1, ZOOM_MAX));
+        pane::Rect::new(v.x, v.y, (v.w + z - 1) / z, (v.h + z - 1) / z)
+    }
+
+    /// The camera follows the player; called once a frame after the step.
+    pub(crate) fn follow(&mut self) {
+        let v = self.view();
+        let room = ((v.w / 2 - self.tile * 3 / 2).max(0), (v.h / 2 - self.tile * 3 / 2).max(0));
+        let at = (self.x, self.y);
+        self.cam.follow(at, self.tile, room, self.room.is_some());
+    }
+
+    /// Zoom one whole step in or out (`by` is +1 or -1), with a word in a toast. The same
+    /// step again at an end of the range changes nothing and says nothing.
+    pub(crate) fn zoom_by(&mut self, by: i32) {
+        let to = (self.zoom + by.signum()).clamp(1, ZOOM_MAX);
+        if to != self.zoom {
+            self.zoom = to;
+            self.toast = Some((format!("Zoom {to}x"), self.age + 120));
+        }
+    }
+
+    /// The mouse as the game reads it at this zoom: over the world a point of the frame is a
+    /// point of the zoomed view, and a wheel step with nothing open zooms.
+    pub(crate) fn zoomed_mouse(&mut self, mut m: platform::Mouse) -> platform::Mouse {
+        let s = self.screen;
+        let over_world = s.world.contains(m.x, m.y) && (self.side_hidden() || !s.side.contains(m.x, m.y)) && !s.dock.is_some_and(|d| d.contains(m.x, m.y));
+        if !m.over || !over_world {
+            return m;
+        }
+        let quiet = self.conv.is_none() && self.offer.is_none() && self.reading.is_none() && self.pointer.menu.is_none() && self.winter_cursor().is_none();
+        if m.wheel != 0 && quiet {
+            self.zoom_by(m.wheel);
+            m.wheel = 0;
+        }
+        if self.zoom > 1 {
+            m.x = s.world.x + (m.x - s.world.x) / self.zoom;
+            m.y = s.world.y + (m.y - s.world.y) / self.zoom;
+        }
+        m
+    }
+}
+
+/// Draws the world, the side and the pointer into `frame`. At a zoom above one the world is
+/// drawn at its smaller view and each pixel of it repeated `zoom` times each way, so that the
+/// scale is always whole and the pixels stay square; the side is drawn after, at its own scale.
+pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
+    let z = g.zoom.clamp(1, ZOOM_MAX);
+    if z == 1 {
+        game(&mut Canvas::new(frame), g);
+        crate::side::draw(frame, g);
+        crate::pointer::draw(&mut Canvas::new(frame), g);
+        return;
+    }
+    let (real, view) = (g.screen, g.view());
+    let mut small = platform::Frame::new(frame.w, frame.h);
+    small.palette = frame.palette;
+    g.screen.world = view;
+    g.zoom = 1;
+    game(&mut Canvas::new(&mut small), g);
+    let pointer_in_world = g.pointer.shown && view.contains(g.pointer.x, g.pointer.y);
+    if pointer_in_world {
+        crate::pointer::draw(&mut Canvas::new(&mut small), g);
+    }
+    g.screen = real;
+    g.zoom = z;
+    let w = real.world;
+    for y in w.y.max(0)..(w.y + w.h).min(frame.h as i32) {
+        let from = (w.y + (y - w.y) / z) as usize * small.w;
+        for x in w.x.max(0)..(w.x + w.w).min(frame.w as i32) {
+            frame.pixels[y as usize * frame.w + x as usize] = small.pixels[from + (w.x + (x - w.x) / z) as usize];
+        }
+    }
+    crate::side::draw(frame, g);
+    if !pointer_in_world {
+        crate::pointer::draw(&mut Canvas::new(frame), g);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -785,5 +924,127 @@ mod tests {
             out.extend([rgb.r, rgb.g, rgb.b]);
         }
         std::fs::write("../../target-A/shots/signs.ppm", out).unwrap();
+    }
+
+    fn street() -> Game {
+        let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+        g.sim.advance(6 * 3600);
+        g
+    }
+
+    #[test]
+    fn zoom_is_whole_steps() {
+        let mut g = street();
+        assert_eq!(g.zoom, 1);
+        let mut seen = vec![g.zoom];
+        for _ in 0..5 {
+            g.zoom_by(1);
+            seen.push(g.zoom);
+        }
+        for _ in 0..5 {
+            g.zoom_by(-1);
+            seen.push(g.zoom);
+        }
+        assert_eq!(seen, [1, 2, 3, 3, 3, 3, 2, 1, 1, 1, 1]);
+        g.zoom_by(1);
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("Zoom 2x"));
+        // The view always holds a whole share of the world, and a frame pixel is `zoom` square pixels.
+        for z in 1..=ZOOM_MAX {
+            g.zoom = z;
+            let (v, w) = (g.view(), g.screen.world);
+            assert!(v.w * z >= w.w && (v.w - 1) * z < w.w && v.h * z >= w.h && (v.h - 1) * z < w.h, "zoom {z}");
+        }
+        // The pointer over the world is read in the zoomed view, never at a fraction.
+        g.zoom = 2;
+        let w = g.screen.world;
+        let m = g.zoomed_mouse(platform::Mouse { x: w.x + 101, y: w.y + 51, over: true, ..Default::default() });
+        assert_eq!((m.x, m.y), (w.x + 50, w.y + 25));
+    }
+
+    #[test]
+    fn camera_never_overshoots() {
+        let mut cam = Cam::default();
+        let (t, room) = (32, (200, 120));
+        let max = t * CAM_STEP / 16;
+        let mut at = (1000, 1000);
+        cam.follow(at, t, room, false);
+        let mut centre = |cam: &Cam, at: (i32, i32)| (at.0 + cam.off.0, at.1 + cam.off.1);
+        let mut last = centre(&cam, at);
+        // Walk right and then down, fast and slow, stop, walk back.
+        let legs = [((2, 0), 90), ((0, 4), 40), ((0, 0), 60), ((-2, 0), 70), ((0, 0), 80)];
+        for (step, frames) in legs {
+            for i in 0..frames as u32 {
+                at = (at.0 + step.0, at.1 + step.1);
+                let before = cam.off;
+                cam.follow(at, t, room, false);
+                let now = centre(&cam, at);
+                assert!((now.0 - last.0).abs() <= max && (now.1 - last.1).abs() <= max, "moved too far at {step:?} {i}");
+                assert!(cam.off.0.abs() <= room.0 && cam.off.1.abs() <= room.1);
+                // Standing still, the offset goes straight to its goal and never crosses it.
+                if step == (0, 0) && i >= LEAD_HOLD {
+                    assert!(cam.off.0.abs() <= before.0.abs() && cam.off.1.abs() <= before.1.abs(), "backed off {before:?} -> {:?}", cam.off);
+                    assert!(cam.off.0 * before.0 >= 0 && cam.off.1 * before.1 >= 0, "crossed zero {before:?} -> {:?}", cam.off);
+                }
+                last = now;
+            }
+        }
+        let _ = &mut centre;
+        assert_eq!(cam.off, (0, 0), "settled on the player");
+    }
+
+    #[test]
+    fn camera_leads_the_walk_and_settles() {
+        let mut cam = Cam::default();
+        let (t, room) = (32, (200, 120));
+        let mut at = (500, 500);
+        cam.follow(at, t, room, false);
+        assert_eq!(cam.off, (0, 0));
+        for _ in 0..60 {
+            at.0 += 2;
+            cam.follow(at, t, room, false);
+        }
+        assert!(cam.off.0 > t, "led only {} px walking right", cam.off.0);
+        assert_eq!(cam.off.1, 0);
+        for _ in 0..200 {
+            cam.follow(at, t, room, false);
+        }
+        assert_eq!(cam.off, (0, 0));
+        // The same walk twice gives the same camera, and a door jump takes it with the player.
+        let again = |n: i32| {
+            let mut c = Cam::default();
+            let mut a = (0, 0);
+            for _ in 0..n {
+                a.1 -= 3;
+                c.follow(a, t, room, false);
+            }
+            c.off
+        };
+        assert_eq!(again(30), again(30));
+        assert!(again(30).1 < -t);
+        cam.follow((at.0 + 900, at.1), t, room, false);
+        assert_eq!(cam.off, (0, 0));
+    }
+
+    #[test]
+    fn wider_screen_shows_more_tiles_not_stretched() {
+        let count = |w: i32, h: i32| {
+            let mut g = street();
+            g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, w, h).unwrap();
+            let v = g.view();
+            // Whole and partial tiles across and down; a tile is `g.tile` pixels square at every shape.
+            ((v.w + g.tile - 1) / g.tile, (v.h + g.tile - 1) / g.tile, g.tile)
+        };
+        let (a, b, c) = (count(960, 540), count(960, 600), count(1260, 540));
+        let wide = count(2520, 1080);
+        // 16:10 at the same width is taller; 21:9 is wider than 16:9; the tile never changes.
+        assert_eq!((a.2, b.2, c.2, wide.2), (32, 32, 32, 32));
+        assert!(b.1 > a.1 && b.0 == a.0, "16:10 shows more rows: {a:?} {b:?}");
+        assert!(c.0 > a.0 && c.1 == a.1, "21:9 shows more columns: {a:?} {c:?}");
+        assert!(wide.0 > a.0 && wide.1 > a.1, "{a:?} {wide:?}");
+        // Zoomed by 2, a screen of the same shape shows half the tiles across, never a fraction of a pixel.
+        let mut g = street();
+        g.zoom = 2;
+        g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap();
+        assert_eq!(g.view().w, g.screen.world.w / 2);
     }
 }

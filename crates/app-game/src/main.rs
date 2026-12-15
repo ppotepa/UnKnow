@@ -77,7 +77,6 @@ mod windows;
 
 use audio::Music;
 use platform::{AudioSink, Clock, Frame, InputEvent, Key, Window};
-use present::canvas::Canvas;
 use present::palette::{apply, PALETTES};
 use game::Game;
 use world::Params;
@@ -284,6 +283,12 @@ fn frame_size_of(args: &[String]) -> Result<(usize, usize), String> {
 /// The process's arguments after the program's name.
 fn args() -> Vec<String> {
     std::env::args().skip(1).collect()
+}
+
+/// The world's zoom chosen by `--zoom N`, 1 to 3.
+fn zoom_of(args: &[String]) -> i32 {
+    let n = args.iter().position(|a| a == "--zoom").and_then(|i| args.get(i + 1)).and_then(|v| v.parse::<i32>().ok());
+    n.unwrap_or(1).clamp(1, view::ZOOM_MAX)
 }
 
 /// The frame size chosen on the command line; a bad choice ends the run.
@@ -530,10 +535,8 @@ fn research_options(args: &[String]) -> Result<ResearchOptions, String> {
 }
 
 /// Draws the world, the side (and the research panel over it) and the pointer.
-fn draw_frame(frame: &mut Frame, game: &Game) {
-    view::game(&mut Canvas::new(frame), game);
-    side::draw(frame, game);
-    pointer::draw(&mut Canvas::new(frame), game);
+fn draw_frame(frame: &mut Frame, game: &mut Game) {
+    view::frame(frame, game);
 }
 
 /// Research mode, for a picture: one step and one drawing, timed by the platform's clock, so
@@ -777,13 +780,14 @@ fn shoot(o: &Options, path: &str) -> bool {
     };
     apply(&PALETTES[palette_for(o.palette, &game)], &mut frame);
     game.overlay = o.dev || o.scale == 1;
+    game.zoom = zoom_of(&args());
     print_log(&mut game, o.dev);
     game.screen = chosen.viewed(game.side_hidden());
     #[cfg(windows)]
     if game.research.is_some() {
         time_frame(&mut game, &mut frame, &platform_win32::Win32Clock::new());
     }
-    draw_frame(&mut frame, &game);
+    draw_frame(&mut frame, &mut game);
     // Beside the image, the numbers a reader of the image is not shown.
     let mood = game.sim.mood();
     let outdoors = game.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
@@ -815,6 +819,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
     let mut chosen = layout_of(&args(), (w, h)).map_err(std::io::Error::other)?;
     let mut game = session(o, path.is_some());
     game.screen = chosen;
+    game.zoom = zoom_of(&args());
     game.fold = chosen.layout != screen::Layout::Side;
     feed(&mut game, &o.keys);
     let mut applied = palette_for(setting, &game);
@@ -856,6 +861,8 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
                 }
                 InputEvent::Release(key) => game.key(*key, false),
                 InputEvent::Char(_) if std::mem::take(&mut skip_t) => {}
+                InputEvent::Char('+' | '=') if !game.typing() => game.zoom_by(1),
+                InputEvent::Char('-' | '_') if !game.typing() => game.zoom_by(-1),
                 InputEvent::Char(c) => game.typed(*c),
                 InputEvent::Paste(text) => game.pasted(text),
             }
@@ -870,7 +877,8 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
             chosen = chosen.at(w as i32, h as i32);
         }
         game.screen = chosen.viewed(game.side_hidden());
-        side::mouse(&mut game, window.mouse());
+        let mouse = game.zoomed_mouse(window.mouse());
+        side::mouse(&mut game, mouse);
         if game.winter_finished() { return close_log(&mut game, &mut file); }
         #[cfg(feature = "probe")]
         if let Some(p) = probe.as_mut() {
@@ -890,7 +898,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
             apply(&PALETTES[applied], &mut frame);
         }
         let drawn_from = clock.micros();
-        draw_frame(&mut frame, &game);
+        draw_frame(&mut frame, &mut game);
         let draw_us = clock.micros() - drawn_from;
         if let Some(r) = game.research.as_mut() { r.time(step_us, draw_us); }
         window.present(&frame);

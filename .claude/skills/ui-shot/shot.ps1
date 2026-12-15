@@ -27,6 +27,8 @@ param(
     [string]$Layout = 'split',
     [string]$Target = 'D:\Temp\ui-shot-target',
     [string]$Out = 'D:\Temp\ui-shot',
+    # Further game options passed on as they are, for example --zoom 2.
+    [string[]]$Extra = @(),
     [switch]$Sheet
 )
 $ErrorActionPreference = 'Continue'
@@ -113,6 +115,7 @@ if ($Game) {
         if ($s.demo) { $a += @('--demo', $s.demo) }
         if ($s.at) { $a += @('--at', $s.at) }
         if ($s.keys) { $a += @('--keys', $s.keys) }
+        if ($Extra) { $a += $Extra }
         $a += @('--shot', $bmp)
         $jobs += @{ name = "game-$n"; exe = $exe; args = $a; bmp = $bmp }
     }

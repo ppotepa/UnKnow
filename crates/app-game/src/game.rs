@@ -121,6 +121,10 @@ pub struct Game {
     pub(crate) hints_on: bool,
     /// Whether the player has folded the side away (V). Not part of the game's state.
     pub(crate) fold: bool,
+    /// The world's pixel scale: 1, 2 or 3, whole steps. Not part of the game's state.
+    pub(crate) zoom: i32,
+    /// Where the camera stands against the player. Not part of the game's state.
+    pub(crate) cam: crate::view::Cam,
     pub bubbles: Vec<Bubble>,
     /// The people of the town as the Overmind sees them, the player last.
     pub soc: Society,
@@ -295,6 +299,8 @@ impl Game {
             overlay: false,
             hints_on: true,
             fold: false,
+            zoom: 1,
+            cam: Default::default(),
             bubbles: Vec::new(),
             voice: RuleVoice,
             held: [false; 4],
@@ -1018,6 +1024,11 @@ impl Game {
 
     /// Advances the session by one frame.
     pub fn step(&mut self) {
+        self.step_world();
+        self.follow();
+    }
+
+    fn step_world(&mut self) {
         if self.winter_finished() { return; }
         self.age += 1;
         self.refresh_known();
