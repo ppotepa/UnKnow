@@ -8,3 +8,6 @@ publish.workspace = true
 kernel = { path = "../kernel" }
 world = { path = "../world" }
 talk = { path = "../talk" }
+
+[dev-dependencies]
+golden = { path = "../golden" }
