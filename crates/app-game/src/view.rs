@@ -253,10 +253,16 @@ pub(crate) enum What {
     Tile(Tile, u32, u8, i32),
     /// The bracket round a target, with its middle on the ground at the base.
     Ring,
+    /// The board post; its base is the bottom of its tile.
     Post,
+    /// A beast, with its age for the animation; its base is the bottom of its tile.
     Beast(overmind::Beast, u64),
-    Person(Figure),
+    /// A figure and the sign over its head (rows, ink, eighths grown), drawn with it.
+    Person(Figure, Option<Sign>),
 }
+
+/// The sign over a head: the pattern rows, the ink and how many eighths it has grown.
+pub(crate) type Sign = (&'static [u8; 8], u8, i32);
 
 /// A thing with the world y of its base (a tile's bottom edge, a figure's feet), a rank that
 /// settles a tie (tiles, the ring, the post and beasts, people) and its world x (the left edge of a tile or
@@ -270,20 +276,36 @@ pub(crate) struct Layer {
 
 impl Layer {
     /// The box (x, y, w, h) in world pixels that it can cover.
-    fn bounds(&self, t: i32) -> (i32, i32, i32, i32) {
+    pub(crate) fn bounds(&self, t: i32) -> (i32, i32, i32, i32) {
         let u = (t / 16).max(1);
         match self.what {
-            What::Person(_) => (self.x - 5 * u, self.base - 22 * u, 10 * u, 22 * u + 1),
-            What::Post => (self.x, self.base - POST_HEIGHT * u, t, (POST_HEIGHT + 1) * u),
+            // The arms of a broad build reach a column past the 10 of the body on each side.
+            What::Person(..) => (self.x - 6 * u, self.base - 23 * u, 12 * u, 23 * u + 1),
+            What::Post => (self.x, self.base - (POST_HEIGHT + 1) * u, t, (POST_HEIGHT + 1) * u),
             What::Tile(..) => (self.x, self.base - t, t, t),
             What::Ring => (self.x - 6 * u, self.base - 2 * u, 12 * u, 4 * u),
-            What::Beast(..) => (self.x, self.base + u - t, t, t),
+            // The boar's snout is a pixel left of its tile.
+            What::Beast(..) => (self.x - u, self.base - t, t + u, t),
         }
     }
 }
 
 fn overlaps(a: (i32, i32, i32, i32), b: (i32, i32, i32, i32)) -> bool {
     a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3
+}
+
+/// Draws a scene: the list from the back to the front, with the ring on the ground. Outdoors the
+/// ring is in the list (over the tiles, under whatever stands on its tile); indoors it is drawn
+/// first, under every figure, as it always was.
+pub(crate) fn paint_scene(c: &mut Canvas, indoors: bool, ring_at: Option<(i32, i32)>, mut list: Vec<Layer>, cam: (i32, i32), t: i32) {
+    if let Some((x, y)) = ring_at {
+        if indoors {
+            ring(c, x - cam.0, y - cam.1, (t / 16).max(1));
+        } else {
+            list.push(Layer { base: y, rank: 1, x, what: What::Ring });
+        }
+    }
+    paint(c, list, cam, t);
 }
 
 /// Draws the list from the back to the front.
@@ -293,10 +315,15 @@ pub(crate) fn paint(c: &mut Canvas, mut list: Vec<Layer>, cam: (i32, i32), t: i3
     for l in &list {
         let (x, y) = (l.x - cam.0, l.base - cam.1);
         match &l.what {
-            What::Person(f) => sprite::person(c, x, y, u, f),
+            What::Person(f, sign) => {
+                sprite::person(c, x, y, u, f);
+                if let Some((rows, ink, eighths)) = sign {
+                    sign_box(c, x, y - 23 * u - 2, u, rows, *ink, pal::INK, *eighths);
+                }
+            }
             What::Ring => ring(c, x, y, u),
-            What::Post => crate::beasts::board_post(c, x, y - t + u, t),
-            What::Beast(b, age) => crate::beasts::beast(c, *b, x, y - t + u, t, *age),
+            What::Post => crate::beasts::board_post(c, x, y - t, t),
+            What::Beast(b, age) => crate::beasts::beast(c, *b, x, y - t, t, *age),
             What::Tile(tile, variant, mask, top) => upright_again(c, *tile, x, top - cam.1, t, *variant, *mask),
         }
     }
@@ -379,23 +406,22 @@ pub fn game(c: &mut Canvas, g: &Game) {
     let step = if g.walked > 0 { (g.walked / 6) % 4 + 1 } else { 0 };
     actors.push((g.y, g.x, alive(figure(g.look, g.facing, Face::Neutral, step), g.age, g.player.0), 0, g.player));
     actors.sort_by_key(|a| (a.0, a.1));
-    let u = t / 16;
     // One list, from the back of the scene to the front, by the base of each thing: a figure
     // north of a tall tile is under its standing part, a figure south of it is over it.
     let mut list: Vec<Layer> = Vec::new();
-    // The bracket round what can be acted on lies on the ground: over the tiles, under what stands there.
-    if let Some((x, y)) = ring_point(g) {
-        list.push(Layer { base: y + cam_y, rank: 1, x: x + cam_x, what: What::Ring });
-    }
-    for (y, x, f, _, _) in &actors {
-        list.push(Layer { base: *y, rank: 3, x: *x, what: What::Person(*f) });
+    for (y, x, f, kind, who) in &actors {
+        let sign = track(who.0, *kind, g.age).and_then(|(k, eighths)| match sign_rows(k) {
+            (Some(rows), ink) => Some((rows, ink, eighths)),
+            _ => None,
+        });
+        list.push(Layer { base: *y, rank: 3, x: *x, what: What::Person(*f, sign) });
     }
     if g.room.is_none() {
         let post = (g.board.at.x * t, g.board.at.y * t);
-        list.push(Layer { base: post.1 + t - u, rank: 2, x: post.0, what: What::Post });
+        list.push(Layer { base: post.1 + t, rank: 2, x: post.0, what: What::Post });
         for (i, b) in g.beasts.iter().enumerate().filter(|(_, b)| b.alive) {
             let what = What::Beast(b.beast, g.age + 31 * i as u64);
-            list.push(Layer { base: b.at.y * t + t - u, rank: 2, x: b.at.x * t, what });
+            list.push(Layer { base: b.at.y * t + t, rank: 2, x: b.at.x * t, what });
         }
         // Only the tall tiles a mover overlaps need drawing again.
         let boxes: Vec<(i32, i32, i32, i32)> = list.iter().map(|l| l.bounds(t)).collect();
@@ -406,14 +432,8 @@ pub fn game(c: &mut Canvas, g: &Game) {
             }
         }
     }
-    paint(c, list, (cam_x, cam_y), t);
-    for (y, x, _, kind, who) in &actors {
-        if let Some((k, eighths)) = track(who.0, *kind, g.age) {
-            if let (Some(rows), ink) = sign_rows(k) {
-                sign_box(c, x - cam_x, y - cam_y - 23 * u - 2, u, rows, ink, pal::INK, eighths);
-            }
-        }
-    }
+    let ring_at = ring_point(g).map(|(x, y)| (x + cam_x, y + cam_y));
+    paint_scene(c, g.room.is_some(), ring_at, list, (cam_x, cam_y), t);
 
     // The marks of what can be acted on: in reach, chosen, walked to, done or failed (hover.rs).
     crate::hover::marks(c, g, (cam_x, cam_y));
