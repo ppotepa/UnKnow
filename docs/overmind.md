@@ -129,26 +129,33 @@ Decision 41 asks that tension and feelings shape what is said (content) and how 
 
 | Cause | Reveal | Conceal | Refuse | Lie | Approach | Manner |
 |---|---|---|---|---|---|---|
-| Trust in the listener high | tells memories of sureness 40 or more, and things about own people | | | | starts talk more readily | warm |
+| Trust in the listener high | tells memories of sureness 40 or more, and things about own people | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | starts talk more readily | warm |
 | Trust low, or suspicion high | tells only what is public (the board, prices) | hides own stores, own people, what was told in confidence | declines requests to lend or give | may lie about own stores when gain is at stake | avoids | curt; shorter |
-| Liking high | adds a personal remark | | | covers for the listener's faults (Correct is not used against them) | greets, asks after them | warm |
-| Resentment or contempt high | tells what harms the listener's standing | | refuses favours | may lie to harm (motive mischief) when also low in trust | | curt, may Insult |
-| Obligation to the listener high | answers fully, even when tired | | does not refuse | does not lie | offers help | polite |
+| Liking high | adds a personal remark | none in code; 4S8 | none in code; 4S8 | covers for the listener's faults (Correct is not used against them) | greets, asks after them | warm |
+| Resentment or contempt high | tells what harms the listener's standing | none in code; 4S8 | refuses favours | may lie to harm (motive mischief) when also low in trust | none in code; 4S9 | curt, may Insult |
+| Obligation to the listener high | answers fully, even when tired | none in code; 4S8 | does not refuse | does not lie | offers help | polite |
 | Fear of the listener high | answers, says what pleases | hides what could anger them | does not refuse openly; postpones | lies to protect self | avoids; leaves sooner | polite; broken when also anxious |
-| Anxiety high | speaks of the danger first (Warn) | | | | seeks company; asks for confirmation | short; sentences broken at 80 or more |
-| Irritability high | | | refuses small requests | | | curt; cuts the other off (does not wait for the turn) |
-| Fear (feeling) high | warns; asks | | | | approaches the trusted, avoids the cause | broken; brief |
-| Anger high | accuses the cause | | refuses the cause | | approaches the cause to quarrel | curt; may Insult or Threaten |
-| Sadness high | speaks of the loss | | | | fewer lines | short; slow (longer delay) |
-| Joy or relief high | tells good news | | | | more lines; greets | warm |
-| Shame or guilt high | | conceals the act it is about | | lies about that act when trust in the listener is low | avoids those it wronged | short |
-| Gratitude high toward the listener | | | does not refuse | | thanks, offers | warm |
-| Hope or interest high | asks questions | | | | approaches, asks | whole sentences |
-| Boredom high | | | | | approaches anyone near | plain |
-| Frustration high | complains | | refuses new requests | | | curt |
-| Surprise high | asks Clarify or AskIf on the surprising thing | | | | | exclaims |
-| Pride high | tells own deeds | | | exaggerates own deeds (amounts up one step of the ladder) | | plain |
-| Hunger or fatigue high | | | refuses long talk | | fewer lines | short |
+| Anxiety high | speaks of the danger first (Warn) | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | seeks company; asks for confirmation | short; sentences broken at 80 or more |
+| Irritability high | none in code; 4S8 | none in code; 4S8 | refuses small requests | none in code; 4S8 | none in code; 4S9 | curt; cuts the other off (does not wait for the turn) |
+| Fear (feeling) high | warns; asks | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | approaches the trusted, avoids the cause | broken; brief |
+| Anger high | accuses the cause | none in code; 4S8 | refuses the cause | none in code; 4S8 | approaches the cause to quarrel | curt; may Insult or Threaten |
+| Sadness high | speaks of the loss | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | fewer lines | short; slow (longer delay) |
+| Joy or relief high | tells good news | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | more lines; greets | warm |
+| Shame or guilt high | none in code; 4S8 | conceals the act it is about | none in code; 4S8 | lies about that act when trust in the listener is low | avoids those it wronged | short |
+| Gratitude high toward the listener | none in code; 4S8 | none in code; 4S8 | does not refuse | none in code; 4S8 | thanks, offers | warm |
+| Hope or interest high | asks questions | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | approaches, asks | whole sentences |
+| Boredom high | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | approaches anyone near | plain |
+| Frustration high | complains | none in code; 4S8 | refuses new requests | none in code; 4S8 | none in code; 4S9 | curt |
+| Surprise high | asks Clarify or AskIf on the surprising thing | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | none in code; 4S9 | exclaims |
+| Pride high | tells own deeds | none in code; 4S8 | none in code; 4S8 | exaggerates own deeds (amounts up one step of the ladder) | none in code; 4S9 | plain |
+| Hunger or fatigue high | says it wants to eat when hunger is over 70, if asked how it is (`reply.rs:how_i_am`) | none in code; 4S8 | refuses long talk | none in code; 4S8 | fewer lines | short |
+| Familiarity high (60 or more) | none in code; 4S3 names trust, not familiarity | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | greets: a known person of familiarity 20 or more and liking 0 or more gets a greeting candidate (`motive.rs:Life::candidates`) | warm at 40 or more with liking 10 or more and willingness 60 or more; polite under 15 (`reply.rs:base_register`) |
+| Respect high (60 or more) | none in code; no packet names it | none in code; no packet names it | none in code; no packet names it | none in code; no packet names it | none in code; no packet names it | none in code; no packet names it |
+| Reliability low (25 or less) | none in code; no packet names it | none in code; no packet names it | none in code (`reply.rs:borrow` reads trust in promises, `reply.rs:promise_trust`, not reliability); section 11 of this file says a failed order lowers reliability, and no decision reads it | none in code; no packet names it | none in code; no packet names it | none in code; no packet names it |
+
+Reading the table. "none in code; 4S8" means that no decision reads this cause for this effect; 4S8 (feelings shape what is said: reveal, conceal, refuse, lie, exaggerate) is the packet that builds it, and "none in code; 4S9" is the same for starting a line (4S9, and 2S5 for the choice of started lines). "no packet names it" marks a cell that neither the code nor a packet covers. In the code, feelings reach speech only as willingness, patience and the cut-in (`overmind/src/affect.rs`: `Affect::willing_to_talk`, `patience`, `interrupt_threshold`), as heat (anger or fear of 60 or more: a curt answer, `town/src/reply.rs:stance`), as a grudge (the relation's resentment or hostility: a refusal of requests, `reply.rs:stance`), and as network input (`minds.rs:speak_input`). A lie is admitted only as `Intent::Deceive` (`town/src/admit.rs`), which no decision makes outside the tests. The manner in code is the register (`reply.rs:register_for`, `base_register`) and the pace (`reply.rs:pace`); brevity, broken and cut-off are fixed at 0, false and false (`answer.rs:Said::of`), so the manner cells "short", "broken" and "cut off" have no code beyond "curt".
+
+The relation parts. Familiarity, liking and trust are stored always, in `know/src/lib.rs:Minds` (`Minds::relation`, `Minds::adjust`). Respect, obligation, reliability, resentment, fear, hostility, dependency, shared events and the last meeting are stored only while the affect model is on, in `overmind/src/affect.rs:AffectStore` (`Extra`, read by `AffectStore::view`, updated by `AffectStore::feel` from social events). The context record carries all of them (`town/src/context.rs:Input::of_ground`), but no decision reads respect or reliability; the decisions read resentment, hostility, fear, obligation, liking, dependency and shared events through `reply.rs:relation_shift`, `patience_toward`, `pace` and `stance`.
 
 What is recorded (3S9): for each speech decision, the context's fingerprint and the answer, so that a line can be traced to the feeling that shaped it; a deception is also recorded by admission with its motive. Done (3S9, 2026-12-15): a run record of version `TOWN-RUN-4` carries, after each day's choice rows, one `TOWN-SAID-1` row for each reply and each self-started line (the context's fingerprint, the answer: to, manner, the message's bytes, how it was worded and what the conversion lost, and the fingerprint of the words); `--verify-run` re-runs the town and refuses a row that differs, at its line, naming the context, the answer or the words. A `TOWN-RUN-3` record still verifies. `Op::say_record` keeps beside the operation what the reverse of `Op::say_operation` loses (`Vouch`, `AskToJoin`, `Sly`, a `Maybe` under `DontKnow`). The replay of a speaker's own `P1` react record no longer ties `heard_by` to a list it never carries, so every record replays.
 
@@ -271,6 +278,108 @@ Read from the code. Four kinds of decision exist; each is given its inputs in it
 | What follows from an event | `overmind::rules` | the event as a frame, the people it touches, the society's state | a list of up to 12 operations of 15 kinds (say, tell, believe, relate, tense, rumour, remember, end, give, pay, use, practise, wound, take, store) |
 
 What none of them is given: the memories recalled for the moment, other than through the frame that prompted the weighing; the open promises and pledges; the parts of a relation beyond liking, familiarity and trust; the person's feelings, except one valence and two channels.
+
+### 13.2 Every input and output, with its place (packet 1S1)
+
+Paths are under `crates/`; `Type::fn` is the function in its `impl`, and a bare name is a free function. Each place was checked on 2026-12-15 to exist under that name. Names are the present ones: the weighing and the reply take claims (`*_claim`), and the old frame functions are kept only for the tests. "in" lists what a decision is given; "out" what it returns or changes.
+
+**Weighing** (`town/src/lib.rs:Life::weigh_claim`, which calls `Minds::weigh`; called from `board.rs:Life::sightings`, `board.rs:Life::readers`, `talk.rs:Life::tell_claim`, `conversation.rs:Life::group_turn` and `happen.rs:Life::attacked`)
+
+| | Input or output | Place |
+|---|---|---|
+| in | the frame (claim) that prompted it | `lib.rs:Life::weigh_claim` |
+| in | press: how the frame bears on each of the five drives | `weigh.rs:press_claim` |
+| in | pressure: how hard each drive presses now | `snapshot.rs:Life::snap` (`Snapshot.pressure`); `drive.rs:pressure` when no snapshot is taken |
+| in | the person's weights and bias | `drive.rs:Vector`, held in `lib.rs:Life` (`vectors`) |
+| in | the options: the intent kinds that fit, `Nothing` always | `weigh.rs:Scene::options_claim`, over the postings of `lib.rs:Life::on_board` |
+| in | the frame names the person or their own | `know/src/rules.rs:Minds::concerns` |
+| in | the seeded roll | `kernel/src/rng.rs:draw`, in `lib.rs:Life::weigh_claim` |
+| in | feelings, when the affect model is on: valence, arousal, control, two strongest channels | `overmind/src/society.rs:Society::affect_of`, then `minds.rs:feel_features`, set by `minds.rs:Minds::set_feel` |
+| in | the 39 network inputs | `minds.rs:features_with` (`FEATURES` = 39) |
+| out | the rule score of each option, and the drive that gave most of it | `intent.rs:Rules::score` |
+| out | the chosen intents: at most two, or three when about the person; score 0 to 100; drive | `intent.rs:Rules::choose` (`Will`); selected in `minds.rs:select` |
+| out | the network's points on each score | `minds.rs:Minds::weigh` (capped by `net_max`) |
+| out | the decision id, for its later outcome | `minds.rs:Minds::weigh` (`Option<u64>`) |
+| out | each intent started, with its cause | `lib.rs:Life::start` |
+| out | the record of the weighing | `record.rs:ChoiceRecord` (when recording) |
+
+**Reply** (`speech.rs:Chat::engage`, called from `Chat::route`; the answer is `reply.rs:respond`, and silence is `None`)
+
+| | Input or output | Place |
+|---|---|---|
+| in | the line as read: readings, unknown words, missing and unsupported parts, an ambiguous reference | `lingua/src/english/mod.rs:Engine::analyze` (`analyze.rs:analyze`); passed in by `Chat::route` |
+| in | the asker, and whether the line is addressed to me | `speech.rs:Utter` (`speaker`, `to`), read in `Chat::engage` |
+| in | the conversation the line is in, and its asker as owner | `know/src/context.rs:Context` (`owner`), built in `Chat::engage` |
+| in | the rules' willingness (60 when the affect model is off) | `reply.rs:willing`, from `overmind/src/society.rs:Society::willing_to_talk` and `affect.rs:Affect::willing_to_talk` |
+| in | willingness toward the asker: the relation's shift | `reply.rs:willing_toward`, `reply.rs:relation_shift`, over `Society::relation_view` |
+| in | liking, familiarity and trust of the asker | `know/src/lib.rs:Minds::relation` (in `Chat::engage`, `reply.rs:register_for`, `reply.rs:respond_one`) |
+| in | respect, obligation and reliability of the asker | `overmind/src/affect.rs:AffectStore::view` (affect on); read only into the context record, `context.rs:Input::of_ground`; no decision reads them |
+| in | suspicion of the asker | `motive.rs:Motives::suspicion`, as `reply.rs:Trade.suspicion` |
+| in | the prices open between them, and the quote of the talk | `Chat` (`convs`, `open`, `quote`), as `reply.rs:Trade.open` and `speech.rs:Ground.quote` |
+| in | the asker stands in the listener's own shop | `reply.rs:workplace` over `handle.rs:Stand`, in `respond_one` |
+| in | a grudge and heat | `reply.rs:stance` (resentment, hostility, suspicion; anger, fear) |
+| in | work pressing: pledged to a project | `reply.rs:pledged` |
+| in | the kind of line: greeting, question, request, other | `Chat::engage`, from `Reading.utt.act`, as `minds.rs:LineKind` |
+| in | arousal | `Chat::engage`, from `Society::affect_of` |
+| in | hunger | `Chat::engage`, from `living.rs:Living::hunger` |
+| in | silence since the last turn with this person | `Chat::engage` (`since`) |
+| in | the network's willingness points and delay | `minds.rs:Minds::speak_decision` (`speak_input`, 12 inputs), giving `Speak` |
+| in | the world as it stands: sim, society, living, projects, stands | `speech.rs:Ground` |
+| in | the time | the `now` argument of `Chat::engage` and `reply.rs:respond` |
+| out | silence | `reply.rs:respond` returns `None` |
+| out | the plans (act, content, certainty, register), up to three | `lingua/src/english/mod.rs:SpeechPlan`, built in `reply.rs:respond_one`, `reply.rs:react`, `reply.rs:welcome`, `reply.rs:forgive`, `reply.rs:how_i_am` and the other plan builders |
+| out | the plan that carries the reply | `reply.rs:Turn.main` |
+| out | the deed: sell, lend, promise, support, leave | `reply.rs:Deed`, carried out by `Chat::apply`, called from `Chat::speak` |
+| out | the latency in game seconds, and whether to cut in | `reply.rs:Turn.latency`, `reply.rs:pace` (`Pace.delay`, `Pace.cut_in`), `Speak.delay_secs` in `Chat::engage` |
+| out | the answer of each plan, as an MCL operation | `answer.rs:Said::of` |
+| out | the context's fingerprint and the record of the turn | `reply.rs:respond` (`Turn.print`, `context.rs:decide`); `said_record.rs:SaidRecord` |
+
+**Self-started line** (`motive.rs:Life::resident_turn`; candidates from `Life::candidates`; heads from `minds.rs:Minds::head_scores`)
+
+| | Input or output | Place |
+|---|---|---|
+| in | the resident's picture: tension, pressure, hunger, affect, asleep, busy, working | `snapshot.rs:Life::snap` |
+| in | who stands near, and where | `handle.rs:Stand`; `motive.rs:Grid::build`, `motive.rs:within`, `motive.rs:tile_gap` |
+| in | a believed shortage at the workplace, from what the resident has seen | `motive.rs:perceive`, `motive.rs:Stock::count`, `motive.rs:shortages`; a candidate in `Life::candidates` (`Motive::Shortage`) |
+| in | hunger | `Life::candidates` (`Motive::Hunger`), from `living.rs:Living::hunger` |
+| in | a need heard from someone the resident likes | `motive.rs:Life::learn_heard`, `motive.rs:Motives::note_heard` (`Motive::HeardNeed`) |
+| in | a question or line heard and understood | `Motive::Question`, set by the chat's reply path |
+| in | a greeting not yet given today | `motive.rs:Motives::may_greet`, `motive.rs:Motives::greeted_yesterday` |
+| in | liking, familiarity and trust of the target | `know/src/lib.rs:Minds::relation`; trust in stock reports `Minds::trust`; in `Life::features` |
+| in | competence believed of the target | `motive.rs:believed`; in `Life::features` |
+| in | availability of the target: awake, not on an errand | `lib.rs:asleep` and the sim's errand; in `Life::features` |
+| in | nearness of the target | `motive.rs:within`, `motive.rs:tile_gap`; in `Life::features` |
+| in | silence since the last line; hours awake; valence | `motive.rs:Motives` (`last_said`) as `ScoreState.silent_for`; `now.hour()` and `affect.rs:Affect.valence`, in `Life::features` |
+| in | cooldown left and repeats | `motive.rs:cooldown_of`, `motive.rs:Motives::repeat_state`, `ScoreState.since_motive` |
+| in | urgency, relevance and expected cost of each candidate | `motive.rs:Life::candidates`, `motive.rs:Life::murmur_candidates`, `motive.rs:Life::volunteer_candidates` |
+| in | the rules' score of each candidate | `motive.rs:score` |
+| in | the 18 head inputs, in the registry's order | `mind/src/heads.rs:REGISTRY`, filled by `motive.rs:Life::features` |
+| out | one candidate: kind, target, motive, plan, message, intent | `motive.rs:Candidate` |
+| out | the five head scores: speech motive, topic, recipient, floor, inhibit | `minds.rs:Minds::head_scores`; `mind/src/heads.rs:Head`, `mind/src/heads.rs:scores` |
+| out | the chosen candidate | `motive.rs:chosen`, `motive.rs:scores_order` |
+| out | silence, or a hold | silence: `CandKind::Wait` in `motive.rs:Life::resident_turn`; a hold: `scheduler.rs:Scheduler::propose` |
+| out | the line admitted: its claim and certainty | `admit.rs:admit`, `admit.rs:held_certainty` |
+| out | the words | `speech.rs:Chat::words`, `speech.rs:Chat::vary`, `answer.rs:Said::of`; sent by `lib.rs:Life::say` from `motive.rs:Life::say_candidate` |
+| out | the motive recorded with the line | `speech.rs:Chat::set_next_motive`, `motive.rs:Motives::said` |
+
+**The rules** (`overmind/src/rules.rs:Rules::decide`, the `Policy` trait of `overmind/src/lib.rs:Policy::decide`; `Policy::react` uses `rules.rs:aftermath`)
+
+| | Input or output | Place |
+|---|---|---|
+| in | the mind's own sheet, temperament, tension and mood | `society.rs:Situation` (`sheet`, `temperament`, `tension`, `mood`), built by `society.rs:Society::situation` and `Society::situation_of` |
+| in | how I stand toward the speaker; whether we have met; the town's view of the speaker | `society.rs:Situation` (`toward`, `met`, `view`) |
+| in | the move, its reading, its weight and its outcome | `society.rs:Situation` (`mv`, `reading`, `weight`, `outcome`) |
+| in | the person the move is about, and the beliefs that bear on it | `society.rs:Situation` (`about`, `bears`) |
+| in | earshot, overhearing and what of the topic was heard | `society.rs:Situation` (`earshot`, `overheard`, `heard`) |
+| in | the place and the day; the deal, the speaker's stock, wants, purse and rank; whether the speaker kept me waiting | `society.rs:Situation` (`place`, `today`, `deal`, `stock`, `wants`, `purse`, `rank`, kept waiting) |
+| out | a list of operations, of the fifteen kinds | `op.rs:Op`, from `rules.rs:Rules::decide`; applied by `apply.rs:apply` |
+
+**Rule-scored decisions outside the minds.** Checked for 1S1: `weigh_taker` and `weigh_pledge` are town rules, not minds. They use no `Will` and no heads, so they are not in the table of 13.1 as decisions of a mind; they are listed here so that the inputs and outputs are placed.
+
+| Decision | Input or output | Place |
+|---|---|---|
+| whether the one asked takes a taker's offer (`request.rs:Life::weigh_taker`, used by `Life::answer`) | in: trust and liking of the taker (`know/src/lib.rs:Minds::relation`), a lie by the taker (`Minds::beliefs`), the weapon held (`cx.soc.goods`), Body (`cx.soc.people`), health (`cx.soc.health`), standing (`cx.soc.standing_of`), a seeded draw (`kernel/src/rng.rs:draw_below`). out: a score, or none for a refusal; `Life::answer` returns Decline, Agree or a counter | `request.rs:Life::weigh_taker`, `request.rs:Life::answer` |
+| whether a worker pledges to a project (`project.rs:weigh_pledge`, used by `Projects::work`) | in: walks, hunger, strain, a tool in hand, a gap in the tools, busy, a jitter, liking of the proposer and of the pledged workers, the shared need, the culture's lean (`project.rs:Lean`, built in `Projects::work`). out: a score; a large negative value is a refusal | `project.rs:weigh_pledge`, `project.rs:Projects::work` |
 
 ## 14. People need not think all the time
 
