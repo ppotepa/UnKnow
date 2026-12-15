@@ -457,6 +457,17 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "possessing verb",
+        cat: Cat::Verb,
+        concept: "Have",
+        reading: Some(EConcept::Have),
+        plain: &[
+            "possess", "include", "comprise",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
