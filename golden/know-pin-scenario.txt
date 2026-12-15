@@ -10,7 +10,7 @@
   call 4 tell_reported New new true clash -
   call 5 retell spoken feel(agent:P0 patient:P5 thing:feeling2) New new true clash -
   call 6 corroborate seen [0,3] newly [] took [feel(agent:P0 patient:P3 thing:feeling1) ; feel(agent:P0 patient:P3 thing:feeling1)] New Known
-seed 1 day 0 hash 387726972c6fc057
+seed 1 day 0 hash f00c713218f3cc93
   fade day 0: 0 changed
   call 7 account new seen [4] newly [4] took [ruin(agent:beast0 thing:fields place:at(p3) time:d1)] has_seen false account_of Some(AccountId(10007)) holds_account Some(53083)
   call 8 lower feel(agent:someone patient:kind1 thing:feeling0) muffled feel(agent:kind2 patient:P1 thing:feeling0)
@@ -20,7 +20,7 @@ seed 1 day 0 hash 387726972c6fc057
   call 12 witness dark true steps 1 seen [0,4] newly [0] took [feel(agent:P4 patient:P5 thing:feeling0) ; feel(agent:P4 patient:P5 thing:feeling0)]
   call 13 tell New
   call 14 tell_reported New new true clash -
-seed 1 day 1 hash a3334536b3592c17
+seed 1 day 1 hash bfec5e703286d2cc
   fade day 1: 0 changed
   call 15 retell spoken insult(agent:P3 patient:kind2 place:at(p2) time:d0) Known new false clash -
   call 16 corroborate seen [2,3] newly [2,3] took [insult(agent:P5 patient:P4 place:at(p3) time:d2) ; insult(agent:P5 patient:P4 place:at(p3) time:d2)] New Known
@@ -29,7 +29,7 @@ seed 1 day 1 hash a3334536b3592c17
   call 19 absorb new contradicts_next false
   call 20 witness dark false steps 6 seen [1,4] newly [1,4] took [steal(agent:P0 patient:P3 thing:coins6 place:at(p3) time:d2) ; steal(agent:P0 patient:P3 thing:coins6 place:at(p3) time:d2)]
   call 21 witness dark false steps 7 seen [1] newly [1] took [steal(agent:someone place:near(p4) time:d2)]
-seed 1 day 2 hash 5fedf0853542f428
+seed 1 day 2 hash f5f1514419a82195
   fade day 2: 0 changed
   call 22 witness dark true steps 3 seen [3] newly [3] took [steal(agent:P1 patient:P0 thing:coins14 place:at(p2) time:d3)]
   call 23 tell Known
@@ -39,7 +39,7 @@ seed 1 day 2 hash 5fedf0853542f428
   call 27 account new seen [1] newly [1] took [insult(agent:P5 patient:P3 place:at(p1) time:d3)] has_seen true account_of Some(AccountId(10027)) holds_account Some(65535)
   call 28 lower quarrel(agent:someone patient:someone place:intown time:d3) muffled quarrel(agent:someone patient:someone place:at(p1) time:d3)
   call 29 learn new contradicts_next false
-seed 1 day 3 hash e5e8fa92bad87848
+seed 1 day 3 hash 0fd98f9f00903411
   fade day 3: 1 changed
   call 30 witness dark false steps 3 seen [1,3] newly [1,3] took [feel(agent:someone patient:kind0 thing:feeling2) ; feel(agent:P5 patient:P0 thing:feeling2)]
   call 31 witness dark false steps 5 seen [3,5] newly [5] took [steal(agent:someone patient:P3 thing:coins18 place:near(p2) time:d4) ; steal(agent:P1 patient:kind1 thing:coins18 place:at(p2) time:d4)]
@@ -48,7 +48,7 @@ seed 1 day 3 hash e5e8fa92bad87848
   call 34 tell_reported New new true clash -
   call 35 retell spoken insult(agent:P5 patient:kind2 place:at(p3) time:d2) Known new false clash -
   call 36 corroborate seen [1,3] newly [1] took [feel(agent:P3 patient:P2 thing:feeling0) ; feel(agent:P3 patient:P2 thing:feeling0)] New Known
-seed 1 day 4 hash f3f1864f566be8d4
+seed 1 day 4 hash 833ead2406ec6029
   fade day 4: 8 changed
   call 37 account new seen [4] newly [4] took [feel(agent:P0 patient:P1 thing:feeling3)] has_seen false account_of Some(AccountId(10037)) holds_account Some(53083)
   call 38 lower fright(patient:someone place:intown time:about(d5)) muffled fright(patient:someone place:at(p2) time:d5)
@@ -58,7 +58,7 @@ seed 1 day 4 hash f3f1864f566be8d4
   call 42 witness dark true steps 2 seen [2,3] newly [] took [steal(agent:P3 patient:P2 thing:coins2 place:at(p2) time:d5) ; steal(agent:P3 patient:P2 thing:coins2 place:at(p2) time:d5)]
   call 43 tell New
   call 44 tell_reported Known new false clash -
-seed 1 day 5 hash 939d24b96d7c47d5
+seed 1 day 5 hash a999da7b2e43e7f3
   fade day 5: 4 changed
   call 45 retell spoken steal(agent:P0 patient:P5 thing:coins5 place:at(p2) time:about(d0)) New new true clash -
   call 46 corroborate seen [0,5] newly [5] took [feel(agent:P3 patient:P0 thing:feeling2) ; feel(agent:P3 patient:P0 thing:feeling2)] Known Known
@@ -67,7 +67,7 @@ seed 1 day 5 hash 939d24b96d7c47d5
   call 49 learn new contradicts_next false
   call 50 witness dark false steps 3 seen [1,2,4] newly [2,4] took [feel(agent:P1 patient:P0 thing:feeling2) ; feel(agent:P1 patient:P0 thing:feeling2) ; feel(agent:P1 patient:P0 thing:feeling2)]
   call 51 witness dark false steps 7 seen [3] newly [3] took [feel(agent:someone patient:kind1 thing:feeling2)]
-seed 1 day 6 hash dd76d266472655a2
+seed 1 day 6 hash 6f8eeb50cb14945b
   fade day 6: 13 changed
   call 52 witness dark true steps 2 seen [3,4] newly [3,4] took [attack(agent:P0 patient:P5 place:at(p4) time:d7) ; attack(agent:P0 patient:P5 place:at(p4) time:d7)]
   call 53 tell Known
@@ -77,7 +77,7 @@ seed 1 day 6 hash dd76d266472655a2
   call 57 account new seen [5] newly [] took [steal(agent:P0 patient:P5 thing:coins19 place:at(p1) time:d7)] has_seen false account_of Some(AccountId(10057)) holds_account Some(39976)
   call 58 lower feel(agent:kind0 patient:P0 thing:feeling1) muffled feel(agent:P2 patient:P0 thing:feeling1)
   call 59 absorb new contradicts_next false
-seed 1 day 7 hash f6eb00ae6cae1677
+seed 1 day 7 hash 56978072ad3219bb
   fade day 7: 10 changed
   call 60 witness dark false steps 4 seen [2,3,5] newly [2,5] took [feel(agent:P3 patient:P1 thing:feeling0) ; feel(agent:P3 patient:P1 thing:feeling0) ; feel(agent:P3 patient:P1 thing:feeling0)]
   call 61 witness dark false steps 5 seen [] newly [] took []
@@ -86,7 +86,7 @@ seed 1 day 7 hash f6eb00ae6cae1677
   call 64 tell_reported New new true clash -
   call 65 retell spoken insult(agent:P0 patient:P2 place:at(p3) time:d5) New new true clash -
   call 66 corroborate seen [1,2] newly [1,2] took [fright(patient:someone place:at(p1) time:d8) ; fright(patient:someone place:at(p1) time:d8)] New Known
-seed 1 day 8 hash 6b1883744a469c75
+seed 1 day 8 hash 083baddf8ea715fb
   fade day 8: 16 changed
   call 67 account new seen [1] newly [] took [steal(agent:P1 patient:P5 thing:coins20 place:at(p4) time:d9)] has_seen true account_of Some(AccountId(10067)) holds_account Some(65535)
   call 68 lower steal(agent:someone place:near(p1) time:about(d9)) muffled steal(agent:someone time:lately)
@@ -96,7 +96,7 @@ seed 1 day 8 hash 6b1883744a469c75
   call 72 witness dark true steps 2 seen [1,4] newly [4] took [attack(agent:P1 patient:P2 place:at(p3) time:d9) ; attack(agent:P1 patient:P2 place:at(p3) time:d9)]
   call 73 tell New
   call 74 tell_reported New new true clash -
-seed 1 day 9 hash 2562ad42205ff122
+seed 1 day 9 hash f908842f7f0b1fc7
   fade day 9: 13 changed
   call 75 retell spoken fright(patient:someone place:at(p1) time:d9) New new true clash -
   call 76 corroborate seen [3,5] newly [3,5] took [ruin(agent:beast0 thing:fields place:at(p3) time:d10) ; ruin(agent:beast0 thing:fields place:at(p3) time:d10)] New Known
@@ -105,7 +105,7 @@ seed 1 day 9 hash 2562ad42205ff122
   call 79 absorb new contradicts_next false
   call 80 witness dark false steps 6 seen [1,4,5] newly [1,4,5] took [attack(agent:P3 patient:P2 place:at(p1) time:d10) ; attack(agent:P3 patient:P2 place:at(p1) time:d10) ; attack(agent:P3 patient:P2 place:at(p1) time:d10)]
   call 81 witness dark false steps 8 seen [4] newly [4] took [attack(agent:P0 patient:P3 place:near(p3) time:about(d10))]
-seed 1 day 10 hash 32a26acfee673b0a
+seed 1 day 10 hash 420d6111198960ba
   fade day 10: 16 changed
   call 82 witness dark true steps 3 seen [3,4] newly [4] took [feel(agent:P3 patient:P1 thing:feeling3) ; feel(agent:P3 patient:P1 thing:feeling3)]
   call 83 tell Known
@@ -115,7 +115,7 @@ seed 1 day 10 hash 32a26acfee673b0a
   call 87 account new seen [2] newly [2] took [steal(agent:P4 patient:P5 thing:coins1 place:at(p3) time:d11)] has_seen false account_of Some(AccountId(10087)) holds_account Some(54394)
   call 88 lower feel(agent:kind2 patient:kind0 thing:feeling2) muffled feel(agent:P5 patient:P2 thing:feeling2)
   call 89 learn new contradicts_next false
-seed 1 day 11 hash 506598fb685837f1
+seed 1 day 11 hash 5a72d027a5286810
   fade day 11: 18 changed
   call 90 witness dark false steps 4 seen [1,2,3] newly [2] took [feel(agent:P1 patient:P3 thing:feeling0) ; feel(agent:P1 patient:P3 thing:feeling0) ; feel(agent:P1 patient:P3 thing:feeling0)]
   call 91 witness dark false steps 7 seen [1] newly [] took [feel(agent:someone patient:kind2 thing:feeling0)]
@@ -124,7 +124,7 @@ seed 1 day 11 hash 506598fb685837f1
   call 94 tell_reported New new true clash -
   call 95 retell spoken steal(agent:P3 patient:P5 thing:coins15 place:at(p1) time:d8) New new true clash -
   call 96 corroborate seen [1,2] newly [1] took [attack(agent:P2 patient:P5 place:at(p2) time:d12) ; attack(agent:P2 patient:P5 place:at(p2) time:d12)] New Known
-seed 1 day 12 hash 535cc7d4fde5c193
+seed 1 day 12 hash b95f4fbe823c741e
   fade day 12: 20 changed
   call 97 account new seen [3] newly [3] took [attack(agent:P2 patient:P4 place:at(p2) time:d13)] has_seen false account_of Some(AccountId(10097)) holds_account Some(51773)
   call 98 lower insult(agent:P5 patient:P4 place:at(p3) time:d13) muffled insult(agent:kind2 patient:kind2 place:near(p3) time:about(d13))
@@ -134,7 +134,7 @@ seed 1 day 12 hash 535cc7d4fde5c193
   call 102 witness dark true steps 4 seen [] newly [] took []
   call 103 tell Known
   call 104 tell_reported Known new false clash -
-seed 1 day 13 hash f4b6f8296f499ac3
+seed 1 day 13 hash f313963f38310714
   fade day 13: 19 changed
   call 105 retell spoken attack(agent:P0 patient:P3 place:near(p3) time:lately) Known new false clash -
   call 106 corroborate seen [1,3] newly [1] took [insult(agent:P3 patient:P4 place:at(p2) time:d14) ; insult(agent:P3 patient:P4 place:at(p2) time:d14)] New Known
@@ -143,7 +143,7 @@ seed 1 day 13 hash f4b6f8296f499ac3
   call 109 learn new contradicts_next false
   call 110 witness dark false steps 3 seen [0,2] newly [0,2] took [fright(patient:someone place:at(p2) time:d14) ; fright(patient:someone place:at(p2) time:d14)]
   call 111 witness dark false steps 6 seen [5] newly [] took [steal(agent:P5 patient:kind1 thing:coins5 place:at(p4) time:d14)]
-seed 1 day 14 hash 2f18c6a02963e362
+seed 1 day 14 hash 640cf888988ecf8e
   fade day 14: 17 changed
   call 112 witness dark true steps 3 seen [1,3] newly [1,3] took [steal(agent:P0 patient:P4 thing:coins11 place:at(p3) time:d15) ; steal(agent:P0 patient:kind2 thing:coins11 place:near(p3) time:d15)]
   call 113 tell Known
@@ -153,7 +153,7 @@ seed 1 day 14 hash 2f18c6a02963e362
   call 117 account new seen [0] newly [0] took [steal(agent:P4 patient:P1 thing:coins19 place:at(p2) time:d15)] has_seen true account_of Some(AccountId(10117)) holds_account Some(65535)
   call 118 lower insult(agent:P0 patient:P2 place:at(p2) time:d15) muffled insult(agent:P0 patient:P2 place:at(p2) time:d15)
   call 119 absorb new contradicts_next false
-seed 1 day 15 hash 6f2a11698c883a47
+seed 1 day 15 hash 4b75f6d03f066521
   fade day 15: 22 changed
   call 120 witness dark false steps 3 seen [2,5] newly [5] took [feel(agent:P4 patient:P2 thing:feeling1) ; feel(agent:P4 patient:P2 thing:feeling1)]
   call 121 witness dark false steps 7 seen [1,5] newly [1] took [attack(agent:P5 patient:P0 place:at(p3) time:d16) ; attack(agent:P5 patient:kind0 place:near(p3) time:about(d16))]
@@ -162,7 +162,7 @@ seed 1 day 15 hash 6f2a11698c883a47
   call 124 tell_reported New new true clash -
   call 125 retell spoken attack(agent:P4 patient:P3 place:at(p1) time:d14) New new true clash -
   call 126 corroborate seen [1,4] newly [1,4] took [attack(agent:P0 patient:P3 place:at(p1) time:d16) ; attack(agent:P0 patient:P3 place:at(p1) time:d16)] Known Known
-seed 1 day 16 hash 4c00f0244482eab1
+seed 1 day 16 hash db2e597f6014caf9
   fade day 16: 18 changed
   call 127 account new seen [2] newly [] took [feel(agent:P2 patient:P0 thing:feeling1)] has_seen true account_of Some(AccountId(10127)) holds_account Some(65535)
   call 128 lower attack(agent:kind2 patient:P3 place:near(p1) time:about(d17)) muffled attack(agent:P4 patient:P3 place:at(p1) time:d17)
@@ -172,7 +172,7 @@ seed 1 day 16 hash 4c00f0244482eab1
   call 132 witness dark true steps 4 seen [1,3] newly [1] took [feel(agent:kind1 patient:P4 thing:feeling2) ; feel(agent:kind1 patient:P4 thing:feeling2)]
   call 133 tell New
   call 134 tell_reported New new true clash -
-seed 1 day 17 hash 7ce287116a8bb82c
+seed 1 day 17 hash 37961e4be69d8560
   fade day 17: 19 changed
   call 135 retell spoken attack(agent:P0 patient:P5 place:at(p1) time:d2) New new true clash -
   call 136 corroborate seen [0,3] newly [0,3] took [insult(agent:P5 patient:P4 place:at(p1) time:d18) ; insult(agent:P5 patient:P4 place:at(p1) time:d18)] Known Known
@@ -181,7 +181,7 @@ seed 1 day 17 hash 7ce287116a8bb82c
   call 139 absorb new contradicts_next false
   call 140 witness dark false steps 4 seen [2,5] newly [2] took [feel(agent:P4 patient:P5 thing:feeling3) ; feel(agent:P4 patient:P5 thing:feeling3)]
   call 141 witness dark false steps 7 seen [3] newly [] took [insult(agent:P3 patient:P4 place:at(p3) time:d18)]
-seed 1 day 18 hash d067873d24a0abe8
+seed 1 day 18 hash 0c1ed91e60fdc1bf
   fade day 18: 22 changed
   call 142 witness dark true steps 2 seen [3,5] newly [3,5] took [insult(agent:P2 patient:P4 place:at(p1) time:d19) ; insult(agent:P2 patient:P4 place:at(p1) time:d19)]
   call 143 tell New
@@ -191,7 +191,7 @@ seed 1 day 18 hash d067873d24a0abe8
   call 147 account new seen [3] newly [] took [feel(agent:P4 patient:P3 thing:feeling2)] has_seen false account_of Some(AccountId(10147)) holds_account Some(36700)
   call 148 lower feel(agent:P1 patient:P0 thing:feeling1) muffled feel(agent:kind1 patient:P0 thing:feeling1)
   call 149 learn new contradicts_next false
-seed 1 day 19 hash c318a30e1cf64da9
+seed 1 day 19 hash 836f1a28993e6c4f
   fade day 19: 22 changed
   call 150 witness dark false steps 6 seen [1,2] newly [1] took [steal(agent:P4 patient:P2 thing:coins17 place:at(p4) time:d20) ; steal(agent:P4 patient:P2 thing:coins17 place:at(p4) time:d20)]
   call 151 witness dark false steps 7 seen [] newly [] took []
@@ -200,7 +200,7 @@ seed 1 day 19 hash c318a30e1cf64da9
   call 154 tell_reported New new true clash -
   call 155 retell spoken insult(agent:P5 patient:P3 place:at(p2) time:d13) New new true clash -
   call 156 corroborate seen [0,5] newly [0,5] took [insult(agent:P1 patient:P4 place:at(p1) time:d20) ; insult(agent:P1 patient:P4 place:at(p1) time:d20)] New Known
-seed 1 day 20 hash 01d540327cb88d12
+seed 1 day 20 hash 1d90051c0598ec77
   fade day 20: 19 changed
   call 157 account new seen [4] newly [4] took [attack(agent:P0 patient:P1 place:at(p4) time:d21)] has_seen false account_of Some(AccountId(10157)) holds_account Some(48496)
   call 158 lower feel(agent:someone patient:kind1 thing:feeling0) muffled feel(agent:P2 patient:P3 thing:feeling0)
@@ -210,7 +210,7 @@ seed 1 day 20 hash 01d540327cb88d12
   call 162 witness dark true steps 2 seen [2,5] newly [2,5] took [insult(agent:P0 patient:P4 place:at(p3) time:d21) ; insult(agent:kind0 patient:P4 place:near(p3) time:d21)]
   call 163 tell Refuted { liar: PersonId(1) }
   call 164 tell_reported Known new false clash -
-seed 1 day 21 hash 7a1527d7076b6911
+seed 1 day 21 hash c9664a751ef60640
   fade day 21: 15 changed
   call 165 retell spoken insult(agent:P1 patient:P4 place:at(p1) time:d20) Known new false clash -
   call 166 corroborate seen [1,5] newly [1,5] took [insult(agent:P3 patient:P4 place:at(p2) time:d22) ; insult(agent:P3 patient:P4 place:at(p2) time:d22)] Known Known
@@ -219,7 +219,7 @@ seed 1 day 21 hash 7a1527d7076b6911
   call 169 learn new contradicts_next false
   call 170 witness dark false steps 4 seen [0,2,4] newly [0] took [attack(agent:P2 patient:P4 place:at(p3) time:d22) ; attack(agent:P2 patient:P4 place:at(p3) time:d22) ; attack(agent:P2 patient:P4 place:at(p3) time:d22)]
   call 171 witness dark false steps 4 seen [2] newly [] took [steal(agent:P2 patient:P5 thing:coins15 place:at(p3) time:d22)]
-seed 1 day 22 hash 9087b447ca5f2fcd
+seed 1 day 22 hash da8e8453f3a7dab2
   fade day 22: 18 changed
   call 172 witness dark true steps 3 seen [0,5] newly [] took [insult(agent:P5 patient:P0 place:at(p2) time:d23) ; insult(agent:P5 patient:P0 place:at(p2) time:d23)]
   call 173 tell New
@@ -229,7 +229,7 @@ seed 1 day 22 hash 9087b447ca5f2fcd
   call 177 account new seen [3] newly [3] took [feel(agent:P4 patient:P1 thing:feeling1)] has_seen true account_of Some(AccountId(10177)) holds_account Some(65535)
   call 178 lower quarrel(agent:someone patient:someone time:d23) muffled quarrel(agent:someone patient:someone place:intown time:d23)
   call 179 absorb new contradicts_next false
-seed 1 day 23 hash 4db58ad09f4a612b
+seed 1 day 23 hash 5bb18a1fbfe88644
   fade day 23: 18 changed
   call 180 witness dark false steps 3 seen [0,4] newly [0] took [steal(agent:P4 patient:P1 thing:coins13 place:at(p1) time:d24) ; steal(agent:P4 patient:P1 thing:coins13 place:at(p1) time:d24)]
   call 181 witness dark false steps 8 seen [] newly [] took []
@@ -238,7 +238,7 @@ seed 1 day 23 hash 4db58ad09f4a612b
   call 184 tell_reported Known new false clash -
   call 185 retell spoken insult(agent:P3 patient:P4 place:at(p3) time:d18) New new true clash -
   call 186 corroborate seen [4,5] newly [4,5] took [attack(agent:P0 patient:P3 place:at(p3) time:d24) ; attack(agent:P0 patient:P3 place:at(p3) time:d24)] Known Known
-seed 1 day 24 hash dba55a4f5b39a3ce
+seed 1 day 24 hash 7bd82e694863aa7a
   fade day 24: 17 changed
   call 187 account new seen [5] newly [5] took [attack(agent:P4 patient:P0 place:at(p4) time:d25)] has_seen false account_of Some(AccountId(10187)) holds_account Some(46530)
   call 188 lower steal(agent:P4 patient:P3 thing:coins15 place:at(p4) time:d25) muffled steal(agent:P4 patient:kind1 thing:coins15 place:at(p4) time:d25)
@@ -248,7 +248,7 @@ seed 1 day 24 hash dba55a4f5b39a3ce
   call 192 witness dark true steps 2 seen [] newly [] took []
   call 193 tell New
   call 194 tell_reported New new true clash -
-seed 1 day 25 hash ac8a6d5260e44336
+seed 1 day 25 hash 9a6d89fbded433f4
   fade day 25: 19 changed
   call 195 retell spoken feel(agent:P3 patient:P2 thing:feeling0) New new true clash -
   call 196 corroborate seen [0,1] newly [0] took [attack(agent:P3 patient:P1 place:at(p4) time:d26) ; attack(agent:P3 patient:P1 place:at(p4) time:d26)] New Known
@@ -257,7 +257,7 @@ seed 1 day 25 hash ac8a6d5260e44336
   call 199 absorb new contradicts_next false
   call 200 witness dark false steps 6 seen [2,3,4] newly [2,3] took [insult(agent:P5 patient:P4 place:at(p4) time:d26) ; insult(agent:P5 patient:P4 place:at(p4) time:d26) ; insult(agent:P5 patient:P4 place:at(p4) time:d26)]
   call 201 witness dark false steps 8 seen [5] newly [5] took [attack(agent:P0 patient:P2 place:at(p4) time:d26)]
-seed 1 day 26 hash 49393ee4e266ec3b
+seed 1 day 26 hash 2266e3680f59e257
   fade day 26: 15 changed
   call 202 witness dark true steps 3 seen [0,2,3] newly [0,2,3] took [ruin(agent:beast0 thing:fields place:at(p4) time:d27) ; ruin(agent:beast0 thing:fields place:at(p4) time:d27) ; ruin(agent:beast0 thing:fields place:at(p4) time:d27)]
   call 203 tell Known
@@ -267,7 +267,7 @@ seed 1 day 26 hash 49393ee4e266ec3b
   call 207 account new seen [5] newly [] took [steal(agent:P3 patient:P5 thing:coins8 place:at(p4) time:d27)] has_seen true account_of Some(AccountId(10207)) holds_account Some(65535)
   call 208 lower attack(agent:kind2 patient:kind1 place:near(p3) time:d27) muffled attack(agent:P4 patient:P1 place:near(p3) time:d27)
   call 209 learn new contradicts_next false
-seed 1 day 27 hash 3b79c50c32d9e26e
+seed 1 day 27 hash 516088d525867a0c
   fade day 27: 23 changed
   call 210 witness dark false steps 6 seen [3,4,5] newly [3,4,5] took [ruin(agent:beast0 thing:fields place:at(p3) time:d28) ; ruin(agent:beast0 thing:fields place:at(p3) time:d28) ; ruin(agent:beast0 thing:fields place:at(p3) time:d28)]
   call 211 witness dark false steps 4 seen [3] newly [3] took [steal(agent:kind1 patient:P0 thing:coins11 place:at(p3) time:about(d28))]
@@ -276,7 +276,7 @@ seed 1 day 27 hash 3b79c50c32d9e26e
   call 214 tell_reported New new true clash -
   call 215 retell spoken attack(agent:P4 patient:P2 place:at(p4) time:d27) Known new false clash -
   call 216 corroborate seen [3,4] newly [3,4] took [fright(patient:someone place:at(p4) time:d28) ; fright(patient:someone place:at(p4) time:d28)] New Known
-seed 1 day 28 hash 79d0d609b22f4716
+seed 1 day 28 hash 09ccef9690d03d10
   fade day 28: 17 changed
   call 217 account new seen [0] newly [0] took [insult(agent:P1 patient:P5 place:at(p3) time:d29)] has_seen false account_of Some(AccountId(10217)) holds_account Some(37355)
   call 218 lower attack(agent:P2 patient:P3 place:near(p2) time:d29) muffled attack(agent:P2 patient:P3 place:near(p2) time:d29)
@@ -286,7 +286,7 @@ seed 1 day 28 hash 79d0d609b22f4716
   call 222 witness dark true steps 2 seen [0,1] newly [0] took [insult(agent:P4 patient:P1 place:at(p1) time:d29) ; insult(agent:P4 patient:P1 place:at(p1) time:d29)]
   call 223 tell Known
   call 224 tell_reported New new true clash -
-seed 1 day 29 hash 38d486da7658a4f7
+seed 1 day 29 hash cb6b57525112e089
   fade day 29: 21 changed
   call 225 retell spoken attack(agent:P3 patient:P2 place:at(p2) time:d7) Known new false clash -
   call 226 corroborate seen [1,2] newly [1,2] took [ruin(agent:beast0 thing:fields place:at(p2) time:d30) ; ruin(agent:beast0 thing:fields place:at(p2) time:d30)] New Known
@@ -295,7 +295,7 @@ seed 1 day 29 hash 38d486da7658a4f7
   call 229 learn new contradicts_next false
   call 230 witness dark false steps 4 seen [2,4] newly [2,4] took [attack(agent:P3 patient:P5 place:at(p4) time:d30) ; attack(agent:P3 patient:P5 place:at(p4) time:d30)]
   call 231 witness dark false steps 9 seen [3] newly [] took [attack(agent:P0 patient:P3 place:near(p1) time:d30)]
-seed 1 day 30 hash 0c0f440f8430dc55
+seed 1 day 30 hash fbc2e153f96bb708
   fade day 30: 18 changed
   call 232 witness dark true steps 2 seen [3,4,5] newly [4,5] took [feel(agent:P3 patient:P2 thing:feeling1) ; feel(agent:P3 patient:P2 thing:feeling1) ; feel(agent:P3 patient:P2 thing:feeling1)]
   call 233 tell Known
@@ -305,7 +305,7 @@ seed 1 day 30 hash 0c0f440f8430dc55
   call 237 account new seen [1] newly [1] took [quarrel(agent:someone patient:someone place:at(p1) time:d31)] has_seen false account_of Some(AccountId(10237)) holds_account Some(58326)
   call 238 lower insult(agent:P2 patient:kind0 place:at(p2) time:d31) muffled insult(agent:P2 patient:kind0 place:at(p2) time:d31)
   call 239 absorb new contradicts_next false
-seed 1 day 31 hash 51a697cf26aba5c4
+seed 1 day 31 hash 26d4ef928e22fab9
   fade day 31: 26 changed
   call 240 witness dark false steps 6 seen [2,3] newly [3] took [feel(agent:P0 patient:P2 thing:feeling0) ; feel(agent:P0 patient:P2 thing:feeling0)]
   call 241 witness dark false steps 7 seen [] newly [] took []
@@ -314,7 +314,7 @@ seed 1 day 31 hash 51a697cf26aba5c4
   call 244 tell_reported New new true clash -
   call 245 retell spoken attack(agent:P3 patient:P2 place:at(p2) time:d7) New new true clash -
   call 246 corroborate seen [0,5] newly [0,5] took [fright(patient:someone place:at(p1) time:d32) ; fright(patient:someone place:at(p1) time:d32)] New Known
-seed 1 day 32 hash 365049ac17ca85fa
+seed 1 day 32 hash f41ecd292b484e58
   fade day 32: 18 changed
   call 247 account new seen [5] newly [5] took [ruin(agent:beast0 thing:fields place:at(p4) time:d33)] has_seen false account_of Some(AccountId(10247)) holds_account Some(56360)
   call 248 lower attack(agent:kind1 patient:someone place:at(p3) time:d33) muffled attack(agent:P3 patient:P2 place:at(p3) time:d33)
@@ -324,7 +324,7 @@ seed 1 day 32 hash 365049ac17ca85fa
   call 252 witness dark true steps 3 seen [] newly [] took []
   call 253 tell Known
   call 254 tell_reported Known new false clash -
-seed 1 day 33 hash d15bf386dbe82065
+seed 1 day 33 hash bdd0a75e14fbc7d9
   fade day 33: 23 changed
   call 255 retell spoken steal(agent:P1 patient:P2 thing:coins2 place:at(p3) time:d31) Known new false clash -
   call 256 corroborate seen [3,5] newly [5] took [attack(agent:P3 patient:P0 place:at(p4) time:d34) ; attack(agent:P3 patient:P0 place:at(p4) time:d34)] New Known
@@ -333,7 +333,7 @@ seed 1 day 33 hash d15bf386dbe82065
   call 259 absorb new contradicts_next false
   call 260 witness dark false steps 6 seen [3,5] newly [5] took [attack(agent:P0 patient:P3 place:at(p3) time:d34) ; attack(agent:P0 patient:P3 place:at(p3) time:d34)]
   call 261 witness dark false steps 7 seen [] newly [] took []
-seed 1 day 34 hash 976aa6f5185898ef
+seed 1 day 34 hash 6ba9407ddb3cab1e
   fade day 34: 17 changed
   call 262 witness dark true steps 2 seen [1,2] newly [1,2] took [steal(agent:P4 patient:P5 thing:coins8 place:intown time:d35) ; steal(agent:P4 patient:P5 thing:coins8 place:at(p3) time:d35)]
   call 263 tell Known
@@ -343,7 +343,7 @@ seed 1 day 34 hash 976aa6f5185898ef
   call 267 account new seen [5] newly [5] took [feel(agent:P2 patient:P4 thing:feeling2)] has_seen false account_of Some(AccountId(10267)) holds_account Some(55049)
   call 268 lower feel(agent:kind0 patient:P0 thing:feeling2) muffled feel(agent:someone patient:kind0 thing:feeling2)
   call 269 learn new contradicts_next false
-seed 1 day 35 hash d660bc73127d4595
+seed 1 day 35 hash 0d5203e690cbc213
   fade day 35: 23 changed
   call 270 witness dark false steps 3 seen [0,1,4] newly [0,1,4] took [quarrel(agent:someone patient:someone place:at(p4) time:d36) ; quarrel(agent:someone patient:someone place:at(p4) time:d36) ; quarrel(agent:someone patient:someone place:at(p4) time:d36)]
   call 271 witness dark false steps 7 seen [] newly [] took []
@@ -352,7 +352,7 @@ seed 1 day 35 hash d660bc73127d4595
   call 274 tell_reported New new true clash -
   call 275 retell spoken attack(agent:P3 patient:P2 place:at(p2) time:d7) Known new false clash -
   call 276 corroborate seen [1,4] newly [1] took [attack(agent:P3 patient:P4 place:at(p2) time:d36) ; attack(agent:P3 patient:P4 place:at(p2) time:d36)] New Known
-seed 1 day 36 hash fe7122e85eee90b3
+seed 1 day 36 hash 7a8420ab65bcbc47
   fade day 36: 24 changed
   call 277 account new seen [4] newly [4] took [steal(agent:P0 patient:P2 thing:coins14 place:at(p1) time:d37)] has_seen true account_of Some(AccountId(10277)) holds_account Some(65535)
   call 278 lower ruin(agent:some-beast thing:fields place:at(p1) time:d37) muffled ruin(agent:beast0 thing:fields place:at(p1) time:d37)
@@ -362,7 +362,7 @@ seed 1 day 36 hash fe7122e85eee90b3
   call 282 witness dark true steps 1 seen [1,4,5] newly [1,4,5] took [quarrel(agent:someone patient:someone place:at(p1) time:d37) ; quarrel(agent:someone patient:someone place:at(p1) time:d37) ; quarrel(agent:someone patient:someone place:at(p1) time:d37)]
   call 283 tell New
   call 284 tell_reported Known new false clash -
-seed 1 day 37 hash cb4a956650998f63
+seed 1 day 37 hash a32711bf2beded33
   fade day 37: 21 changed
   call 285 retell spoken steal(agent:P1 patient:P2 thing:coins9 place:at(p4) time:d17) New new true clash -
   call 286 corroborate seen [0,4] newly [0,4] took [fright(patient:someone place:at(p4) time:d38) ; fright(patient:someone place:at(p4) time:d38)] New Known
@@ -371,7 +371,7 @@ seed 1 day 37 hash cb4a956650998f63
   call 289 learn new contradicts_next false
   call 290 witness dark false steps 5 seen [1,3] newly [] took [attack(agent:P0 patient:P1 place:at(p3) time:d38) ; attack(agent:kind0 patient:kind1 place:at(p3) time:lately)]
   call 291 witness dark false steps 7 seen [3] newly [3] took [ruin(agent:beast0 thing:fields place:at(p4) time:about(d38))]
-seed 1 day 38 hash 1031912b34220c18
+seed 1 day 38 hash 7e03e46d9e2302b7
   fade day 38: 22 changed
   call 292 witness dark true steps 2 seen [0,2] newly [0] took [feel(agent:P4 patient:P2 thing:feeling3) ; feel(agent:P4 patient:P2 thing:feeling3)]
   call 293 tell New
@@ -381,7 +381,7 @@ seed 1 day 38 hash 1031912b34220c18
   call 297 account new seen [5] newly [5] took [feel(agent:P1 patient:P2 thing:feeling0)] has_seen true account_of None holds_account Some(57015)
   call 298 lower steal(agent:kind1 patient:P2 thing:coins5 place:near(p2) time:d39) muffled steal(agent:P3 patient:P2 thing:coins5 place:at(p2) time:d39)
   call 299 absorb new contradicts_next false
-seed 1 day 39 hash 851ed467451f8d6b
+seed 1 day 39 hash 42ca7f3ab45da614
   holder 0: attack(agent:kind2 patient:kind0 place:near(p4) time:about(d27)) ; attack(agent:P0 patient:P1 place:at(p3) time:d38) ; attack(agent:P0 patient:P1 place:at(p4) time:d21) ; attack(agent:P0 patient:P2 place:at(p1) time:d15) ; attack(agent:P0 patient:P2 place:at(p4) time:d26) ; attack(agent:P0 patient:P2 place:at(p4) time:d37) ; attack(agent:P0 patient:P3 place:at(p1) time:d16) ; attack(agent:P0 patient:P3 place:at(p1) time:d30) ; attack(agent:P0 patient:P3 place:at(p3) time:d10) ; attack(agent:P0 patient:P3 place:at(p3) time:d24) ; attack(agent:P0 patient:P3 place:at(p3) time:d34) ; attack(agent:P0 patient:P5 place:at(p1) time:d2) ; attack(agent:P0 patient:P5 place:at(p4) time:d7) ; attack(agent:P2 patient:P0 place:at(p4) time:d25) ; attack(agent:P2 patient:P4 place:at(p3) time:d22) ; attack(agent:P3 patient:P0 place:at(p3) time:d21) ; attack(agent:P3 patient:P0 place:at(p4) time:d34) ; attack(agent:P3 patient:P1 place:at(p4) time:d26) ; attack(agent:P3 patient:P2 place:at(p2) time:d7) ; attack(agent:P4 patient:P0 place:at(p4) time:d25) ; attack(agent:P5 patient:P0 place:at(p3) time:d16) ; steal(agent:P0 patient:P2 thing:coins14 place:at(p1) time:d37) ; steal(agent:P0 patient:P3 thing:coins6 place:at(p3) time:d2) ; steal(agent:P0 patient:P3 thing:coins16 place:at(p3) time:d34) ; steal(agent:P0 patient:P4 thing:coins11 place:at(p3) time:d15) ; steal(agent:P0 patient:P5 thing:coins19 place:at(p1) time:d7) ; steal(agent:P1 patient:P0 thing:coins11 place:at(p3) time:d28) ; steal(agent:P1 patient:P0 thing:coins14 place:at(p2) time:d3) ; steal(agent:P1 patient:P0 thing:coins20 place:at(p2) time:d28) ; steal(agent:P1 patient:P2 thing:coins2 place:at(p3) time:d31) ; steal(agent:P1 patient:P2 thing:coins9 place:at(p4) time:d17) ; steal(agent:P2 patient:P0 thing:coins13 place:at(p2) time:d11) ; steal(agent:P3 patient:P5 thing:coins18 place:at(p4) time:d4) ; steal(agent:P4 patient:kind0 thing:coins15 place:near(p3) time:about(d21)) ; steal(agent:P4 patient:P0 thing:coins9 place:at(p1) time:d36) ; steal(agent:P4 patient:P1 thing:coins13 place:at(p1) time:d24) ; steal(agent:P4 patient:P1 thing:coins19 place:at(p2) time:d15) ; insult(agent:P0 patient:P1 place:at(p4) time:d20) ; insult(agent:P0 patient:P4 place:at(p3) time:d21) ; insult(agent:P1 patient:P0 place:at(p3) time:d29) ; insult(agent:P1 patient:P0 place:at(p4) time:d9) ; insult(agent:P1 patient:P4 place:at(p1) time:d20) ; insult(agent:P1 patient:P5 place:at(p3) time:d29) ; insult(agent:P3 patient:P0 place:at(p2) time:d30) ; insult(agent:P3 patient:P4 place:at(p2) time:d0) ; insult(agent:P4 patient:P0 place:at(p1) time:d24) ; insult(agent:P4 patient:P1 place:at(p1) time:d29) ; insult(agent:P4 patient:P3 place:at(p3) time:d22) ; insult(agent:P5 patient:P0 place:at(p2) time:d23) ; insult(agent:P5 patient:P4 place:at(p1) time:d18) ; quarrel(agent:someone patient:someone place:at(p4) time:d36) ; fright(patient:someone place:at(p1) time:d32) ; fright(patient:someone place:at(p2) time:d14) ; fright(patient:someone place:at(p4) time:d38) ; ruin(agent:beast0 thing:fields place:at(p4) time:d27) ; feel(agent:P0 patient:P1 thing:feeling0) ; feel(agent:P0 patient:P1 thing:feeling2) ; feel(agent:P0 patient:P1 thing:feeling3) ; feel(agent:P0 patient:P2 thing:feeling0) ; feel(agent:P0 patient:P3 thing:feeling1) ; feel(agent:P0 patient:P4 thing:feeling1) ; feel(agent:P0 patient:P5 thing:feeling2) ; feel(agent:P1 patient:P0 thing:feeling2) ; feel(agent:P1 patient:P2 thing:feeling0) ; feel(agent:P1 patient:P3 thing:feeling0) ; feel(agent:P1 patient:P5 thing:feeling2) ; feel(agent:P2 patient:P0 thing:feeling1) ; feel(agent:P2 patient:P0 thing:feeling1) ; feel(agent:P3 patient:P0 thing:feeling2) ; feel(agent:P4 patient:P2 thing:feeling3) ; feel(agent:P4 patient:P5 thing:feeling0) ; feel(agent:P5 patient:P0 thing:feeling2) ; feel(agent:P5 patient:P1 thing:feeling1)
   holder 1: attack(agent:kind2 patient:kind0 place:near(p4) time:about(d25)) ; attack(agent:P0 patient:P1 place:at(p3) time:d38) ; attack(agent:P0 patient:P1 place:at(p4) time:d21) ; attack(agent:P0 patient:P2 place:at(p1) time:d15) ; attack(agent:P0 patient:P3 place:at(p1) time:d16) ; attack(agent:P1 patient:P2 place:at(p2) time:d34) ; attack(agent:P1 patient:P2 place:at(p3) time:d9) ; attack(agent:P1 patient:P3 place:at(p1) time:d0) ; attack(agent:P2 patient:P5 place:at(p2) time:d12) ; attack(agent:P3 patient:P0 place:at(p3) time:d21) ; attack(agent:P3 patient:P1 place:at(p1) time:d10) ; attack(agent:P3 patient:P1 place:at(p4) time:d26) ; attack(agent:P3 patient:P2 place:at(p1) time:d10) ; attack(agent:P3 patient:P4 place:at(p2) time:d36) ; attack(agent:P5 patient:P0 place:at(p3) time:d16) ; attack(agent:P5 patient:P2 place:at(p4) time:lately) ; steal(agent:someone place:near(p4) time:d2) ; steal(agent:P0 patient:P3 thing:coins6 place:at(p3) time:d2) ; steal(agent:P0 patient:P4 thing:coins11 place:at(p3) time:d15) ; steal(agent:P1 patient:P0 thing:coins11 place:at(p3) time:d28) ; steal(agent:P1 patient:P0 thing:coins14 place:at(p2) time:d3) ; steal(agent:P1 patient:P0 thing:coins20 place:at(p2) time:d28) ; steal(agent:P1 patient:P2 thing:coins2 place:at(p3) time:d31) ; steal(agent:P1 patient:P2 thing:coins9 place:at(p4) time:d17) ; steal(agent:P1 patient:P2 thing:coins18 place:at(p1) time:d24) ; steal(agent:P1 patient:P3 thing:coins18 place:at(p2) time:d4) ; steal(agent:P1 patient:P5 thing:coins20 place:at(p4) time:d9) ; steal(agent:P2 patient:P5 thing:coins17 place:at(p1) time:d16) ; steal(agent:P4 patient:P1 thing:coins13 place:at(p1) time:d24) ; steal(agent:P4 patient:P1 thing:coins19 place:at(p2) time:d15) ; steal(agent:P4 patient:P2 thing:coins17 place:at(p4) time:d20) ; steal(agent:P4 patient:P5 thing:coins8 place:intown time:d35) ; steal(agent:P5 patient:P1 thing:coins5 place:at(p4) time:d14) ; steal(agent:P5 patient:P4 thing:coins3 place:at(p3) time:d5) ; insult(agent:kind1 patient:kind0 place:near(p4) time:about(d27)) ; insult(agent:P0 patient:P1 place:at(p4) time:d20) ; insult(agent:P1 patient:P0 place:at(p3) time:d29) ; insult(agent:P1 patient:P0 place:at(p4) time:d9) ; insult(agent:P1 patient:P3 place:at(p2) time:d33) ; insult(agent:P1 patient:P4 place:at(p1) time:d20) ; insult(agent:P1 patient:P5 place:at(p3) time:d29) ; insult(agent:P3 patient:P4 place:at(p2) time:d14) ; insult(agent:P3 patient:P4 place:at(p2) time:d22) ; insult(agent:P4 patient:P1 place:at(p1) time:d29) ; insult(agent:P5 patient:P3 place:at(p1) time:d3) ; quarrel(agent:someone patient:someone place:at(p1) time:d31) ; quarrel(agent:someone patient:someone place:at(p1) time:d37) ; quarrel(agent:someone patient:someone place:at(p4) time:d36) ; fright(patient:someone place:near(p1) time:about(d32)) ; fright(patient:someone place:at(p1) time:d8) ; fright(patient:someone place:at(p4) time:d37) ; fright(patient:someone place:at(p4) time:d38) ; ruin(agent:beast0 thing:fields place:at(p2) time:d30) ; feel(agent:someone patient:kind0 thing:feeling2) ; feel(agent:kind1 patient:P4 thing:feeling2) ; feel(agent:P0 patient:P1 thing:feeling0) ; feel(agent:P0 patient:P1 thing:feeling2) ; feel(agent:P0 patient:P1 thing:feeling3) ; feel(agent:P0 patient:P2 thing:feeling0) ; feel(agent:P0 patient:P5 thing:feeling2) ; feel(agent:P1 patient:P0 thing:feeling2) ; feel(agent:P1 patient:P2 thing:feeling0) ; feel(agent:P1 patient:P2 thing:feeling0) ; feel(agent:P1 patient:P3 thing:feeling0) ; feel(agent:P1 patient:P5 thing:feeling2) ; feel(agent:P2 patient:P1 thing:feeling0) ; feel(agent:P2 patient:P1 thing:feeling2) ; feel(agent:P2 patient:P1 thing:feeling2) ; feel(agent:P2 patient:P1 thing:feeling3) ; feel(agent:P2 patient:P1 thing:feeling3) ; feel(agent:P3 patient:kind2 thing:feeling0) ; feel(agent:P3 patient:P1 thing:feeling0) ; feel(agent:P3 patient:P1 thing:feeling3) ; feel(agent:P3 patient:P2 thing:feeling0) ; feel(agent:P4 patient:P1 thing:feeling1) ; feel(agent:P5 patient:P1 thing:feeling1) ; feel(agent:P5 patient:P1 thing:feeling3)
   holder 2: attack(agent:P0 patient:P2 place:at(p1) time:d15) ; attack(agent:P0 patient:P2 place:at(p4) time:d26) ; attack(agent:P1 patient:P2 place:at(p2) time:d34) ; attack(agent:P1 patient:P2 place:at(p3) time:d9) ; attack(agent:P2 patient:P0 place:at(p4) time:d25) ; attack(agent:P2 patient:P4 place:at(p2) time:d13) ; attack(agent:P2 patient:P4 place:at(p3) time:d22) ; attack(agent:P2 patient:P5 place:at(p2) time:d12) ; attack(agent:P3 patient:P2 place:at(p1) time:d10) ; attack(agent:P3 patient:P2 place:at(p2) time:d7) ; attack(agent:P3 patient:P4 place:at(p2) time:d36) ; attack(agent:P3 patient:P5 place:at(p4) time:d30) ; attack(agent:P4 patient:P2 place:at(p1) time:d19) ; attack(agent:P4 patient:P2 place:at(p4) time:d27) ; attack(agent:P5 patient:P0 place:at(p3) time:d16) ; attack(agent:P5 patient:P2 place:at(p4) time:d32) ; steal(agent:someone place:at(p3) time:d1) ; steal(agent:P0 patient:P2 thing:coins14 place:at(p1) time:d37) ; steal(agent:P1 patient:P0 thing:coins20 place:at(p2) time:d28) ; steal(agent:P1 patient:P2 thing:coins2 place:at(p3) time:d31) ; steal(agent:P1 patient:P2 thing:coins9 place:at(p4) time:d17) ; steal(agent:P1 patient:P2 thing:coins18 place:at(p1) time:d24) ; steal(agent:P2 patient:P0 thing:coins13 place:at(p2) time:d11) ; steal(agent:P2 patient:P3 thing:coins16 place:near(p2) time:about(d18)) ; steal(agent:P2 patient:P5 thing:coins8 place:at(p3) time:d20) ; steal(agent:P2 patient:P5 thing:coins15 place:at(p3) time:d22) ; steal(agent:P2 patient:P5 thing:coins17 place:at(p1) time:d16) ; steal(agent:P3 patient:P2 thing:coins2 place:at(p2) time:d5) ; steal(agent:P3 patient:P4 thing:coins7 place:at(p2) time:d35) ; steal(agent:P3 patient:P5 thing:coins18 place:at(p4) time:d4) ; steal(agent:P4 patient:P2 thing:coins15 place:at(p3) time:d21) ; steal(agent:P4 patient:P2 thing:coins17 place:at(p4) time:d20) ; steal(agent:P4 patient:P5 thing:coins1 place:at(p3) time:d11) ; steal(agent:P4 patient:P5 thing:coins8 place:at(p3) time:d35) ; steal(agent:P5 patient:P2 thing:coins2 place:at(p4) time:d13) ; insult(agent:kind0 patient:kind0 place:near(p3) time:about(d5)) ; insult(agent:P0 patient:P4 place:at(p3) time:d21) ; insult(agent:P2 patient:P4 place:at(p1) time:d19) ; insult(agent:P3 patient:P0 place:at(p2) time:d30) ; insult(agent:P5 patient:P4 place:at(p3) time:d2) ; insult(agent:P5 patient:P4 place:at(p4) time:d26) ; lie(agent:P0 patient:P2 place:at(p1) time:d0) ; quarrel(agent:someone patient:someone place:at(p4) time:d38) ; fright(patient:someone place:at(p1) time:d8) ; fright(patient:someone place:at(p2) time:d14) ; ruin(agent:beast0 thing:fields place:at(p2) time:d30) ; ruin(agent:beast0 thing:fields place:at(p4) time:d12) ; ruin(agent:beast0 thing:fields place:at(p4) time:d27) ; feel(agent:kind1 patient:P2 thing:feeling2) ; feel(agent:P0 patient:P1 thing:feeling2) ; feel(agent:P0 patient:P1 thing:feeling3) ; feel(agent:P0 patient:P2 thing:feeling0) ; feel(agent:P1 patient:P0 thing:feeling2) ; feel(agent:P1 patient:P2 thing:feeling0) ; feel(agent:P1 patient:P2 thing:feeling0) ; feel(agent:P1 patient:P3 thing:feeling0) ; feel(agent:P1 patient:P5 thing:feeling2) ; feel(agent:P2 patient:P0 thing:feeling1) ; feel(agent:P2 patient:P1 thing:feeling0) ; feel(agent:P2 patient:P1 thing:feeling2) ; feel(agent:P2 patient:P1 thing:feeling2) ; feel(agent:P2 patient:P1 thing:feeling3) ; feel(agent:P2 patient:P1 thing:feeling3) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P2 patient:P4 thing:feeling3) ; feel(agent:P3 patient:P1 thing:feeling0) ; feel(agent:P3 patient:P2 thing:feeling0) ; feel(agent:P3 patient:P2 thing:feeling1) ; feel(agent:P3 patient:P5 thing:feeling1) ; feel(agent:P4 patient:P1 thing:feeling3) ; feel(agent:P4 patient:P2 thing:feeling1) ; feel(agent:P4 patient:P2 thing:feeling3) ; feel(agent:P4 patient:P5 thing:feeling3)
@@ -389,67 +389,67 @@ seed 1 day 39 hash 851ed467451f8d6b
   holder 4: attack(agent:kind2 patient:P4 place:near(p1) time:about(d13)) ; attack(agent:P0 patient:P1 place:at(p4) time:d21) ; attack(agent:P0 patient:P3 place:near(p3) time:about(d10)) ; attack(agent:P0 patient:P3 place:at(p1) time:d16) ; attack(agent:P0 patient:P3 place:at(p3) time:d24) ; attack(agent:P0 patient:P3 place:at(p3) time:d34) ; attack(agent:P0 patient:P5 place:at(p1) time:d2) ; attack(agent:P0 patient:P5 place:at(p4) time:d7) ; attack(agent:P1 patient:P2 place:at(p3) time:d9) ; attack(agent:P2 patient:P4 place:at(p2) time:d13) ; attack(agent:P2 patient:P4 place:at(p3) time:d22) ; attack(agent:P3 patient:P0 place:at(p3) time:d21) ; attack(agent:P3 patient:P0 place:at(p4) time:about(d34)) ; attack(agent:P3 patient:P1 place:at(p1) time:d10) ; attack(agent:P3 patient:P2 place:at(p1) time:d10) ; attack(agent:P3 patient:P2 place:at(p2) time:d7) ; attack(agent:P3 patient:P4 place:at(p2) time:d36) ; attack(agent:P3 patient:P5 place:at(p4) time:d30) ; attack(agent:P4 patient:P0 place:at(p4) time:d25) ; attack(agent:P4 patient:P2 place:at(p1) time:d19) ; attack(agent:P4 patient:P2 place:at(p4) time:d27) ; steal(agent:someone place:at(p3) time:d1) ; steal(agent:someone place:at(p4) time:d38) ; steal(agent:kind1 patient:P0 thing:coins11 place:near(p3) time:lately) ; steal(agent:P0 patient:P2 thing:coins14 place:at(p1) time:d37) ; steal(agent:P0 patient:P3 thing:coins6 place:at(p3) time:d2) ; steal(agent:P0 patient:P4 thing:coins11 place:at(p3) time:d15) ; steal(agent:P1 patient:P2 thing:coins2 place:at(p3) time:d31) ; steal(agent:P2 patient:P0 thing:coins13 place:at(p2) time:d11) ; steal(agent:P3 patient:P5 thing:coins18 place:at(p4) time:d4) ; steal(agent:P4 patient:P0 thing:coins9 place:at(p1) time:d36) ; steal(agent:P4 patient:P1 thing:coins13 place:at(p1) time:d24) ; steal(agent:P4 patient:P1 thing:coins19 place:at(p2) time:d15) ; steal(agent:P4 patient:P2 thing:coins15 place:at(p3) time:d21) ; steal(agent:P4 patient:P2 thing:coins17 place:at(p4) time:d20) ; steal(agent:P4 patient:P5 thing:coins1 place:at(p3) time:d11) ; steal(agent:P4 patient:P5 thing:coins8 place:at(p3) time:d35) ; steal(agent:P4 patient:P5 thing:coins11 place:near(p2) time:about(d15)) ; steal(agent:P5 patient:P4 thing:coins3 place:at(p3) time:d5) ; insult(agent:kind1 patient:P5 place:near(p3) time:about(d29)) ; insult(agent:P0 patient:P4 place:at(p3) time:d21) ; insult(agent:P0 patient:P5 place:at(p1) time:about(d34)) ; insult(agent:P1 patient:P4 place:at(p1) time:d20) ; insult(agent:P2 patient:P4 place:at(p1) time:d19) ; insult(agent:P3 patient:P4 place:at(p2) time:d0) ; insult(agent:P3 patient:P4 place:at(p2) time:d14) ; insult(agent:P3 patient:P4 place:at(p2) time:d22) ; insult(agent:P3 patient:P4 place:at(p3) time:d18) ; insult(agent:P4 patient:P0 place:at(p1) time:d24) ; insult(agent:P4 patient:P1 place:at(p1) time:d29) ; insult(agent:P4 patient:P3 place:at(p3) time:d22) ; insult(agent:P4 patient:P5 place:at(p3) time:d18) ; insult(agent:P5 patient:P4 place:at(p1) time:d18) ; insult(agent:P5 patient:P4 place:at(p3) time:d2) ; insult(agent:P5 patient:P4 place:at(p4) time:d26) ; lie(agent:P0 patient:P4 place:at(p2) time:d0) ; quarrel(agent:someone patient:someone place:at(p1) time:d37) ; quarrel(agent:someone patient:someone place:at(p4) time:d36) ; quarrel(agent:someone patient:someone place:at(p4) time:d38) ; fright(patient:someone place:near(p1) time:about(d8)) ; fright(patient:someone place:at(p1) time:d3) ; fright(patient:someone place:at(p4) time:d28) ; fright(patient:someone place:at(p4) time:d38) ; ruin(agent:beast0 thing:fields place:at(p2) time:d33) ; ruin(agent:beast0 thing:fields place:at(p3) time:d1) ; ruin(agent:beast0 thing:fields place:at(p3) time:d28) ; ruin(agent:some-beast thing:fields place:near(p2) time:about(d30)) ; feel(agent:P0 patient:P1 thing:feeling3) ; feel(agent:P0 patient:P4 thing:feeling1) ; feel(agent:P1 patient:P0 thing:feeling2) ; feel(agent:P1 patient:P2 thing:feeling0) ; feel(agent:P1 patient:P3 thing:feeling0) ; feel(agent:P2 patient:P1 thing:feeling3) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P3 patient:P1 thing:feeling3) ; feel(agent:P3 patient:P2 thing:feeling1) ; feel(agent:P3 patient:P4 thing:feeling2) ; feel(agent:P4 patient:P1 thing:feeling1) ; feel(agent:P4 patient:P2 thing:feeling1) ; feel(agent:P4 patient:P2 thing:feeling3) ; feel(agent:P4 patient:P3 thing:feeling2) ; feel(agent:P4 patient:P5 thing:feeling0) ; feel(agent:P4 patient:P5 thing:feeling3)
   holder 5: attack(agent:P0 patient:P2 place:at(p1) time:d15) ; attack(agent:P0 patient:P2 place:at(p4) time:d26) ; attack(agent:P0 patient:P3 place:at(p3) time:d24) ; attack(agent:P0 patient:P3 place:at(p3) time:d34) ; attack(agent:P0 patient:P5 place:at(p1) time:d2) ; attack(agent:P0 patient:P5 place:at(p4) time:d7) ; attack(agent:P2 patient:P5 place:at(p2) time:d12) ; attack(agent:P3 patient:P0 place:at(p4) time:d34) ; attack(agent:P3 patient:P2 place:near(p2) time:about(d7)) ; attack(agent:P3 patient:P2 place:at(p1) time:d10) ; attack(agent:P3 patient:P5 place:at(p4) time:d30) ; attack(agent:P4 patient:P0 place:at(p4) time:d25) ; attack(agent:P4 patient:P2 place:at(p4) time:d27) ; attack(agent:P5 patient:P0 place:at(p3) time:d16) ; attack(agent:P5 patient:P2 place:at(p4) time:d32) ; steal(agent:someone place:near(p3) time:about(d33)) ; steal(agent:someone place:at(p3) time:d1) ; steal(agent:kind1 patient:P2 thing:coins9 place:near(p4) time:d17) ; steal(agent:kind2 patient:P2 thing:coins15 place:near(p3) time:d21) ; steal(agent:P0 patient:P3 thing:coins16 place:at(p3) time:d34) ; steal(agent:P0 patient:P5 thing:coins19 place:at(p1) time:d7) ; steal(agent:P1 patient:kind1 thing:coins18 place:at(p2) time:d4) ; steal(agent:P1 patient:P0 thing:coins14 place:near(p2) time:about(d3)) ; steal(agent:P1 patient:P5 thing:coins20 place:at(p4) time:d9) ; steal(agent:P2 patient:P5 thing:coins8 place:at(p3) time:d20) ; steal(agent:P2 patient:P5 thing:coins15 place:at(p3) time:d22) ; steal(agent:P2 patient:P5 thing:coins17 place:at(p1) time:d16) ; steal(agent:P3 patient:P5 thing:coins8 place:at(p4) time:d27) ; steal(agent:P3 patient:P5 thing:coins15 place:at(p1) time:d8) ; steal(agent:P3 patient:P5 thing:coins18 place:at(p4) time:d4) ; steal(agent:P4 patient:P5 thing:coins1 place:at(p3) time:d11) ; steal(agent:P4 patient:P5 thing:coins8 place:at(p3) time:d35) ; steal(agent:P5 patient:P1 thing:coins5 place:at(p4) time:d14) ; steal(agent:P5 patient:P2 thing:coins2 place:at(p4) time:d13) ; steal(agent:P5 patient:P4 thing:coins3 place:at(p3) time:d5) ; insult(agent:kind0 patient:P1 place:near(p4) time:about(d20)) ; insult(agent:kind0 patient:P4 place:near(p3) time:d21) ; insult(agent:P1 patient:P0 place:at(p3) time:d29) ; insult(agent:P1 patient:P0 place:at(p4) time:d9) ; insult(agent:P1 patient:P4 place:at(p1) time:d20) ; insult(agent:P1 patient:P5 place:at(p3) time:d29) ; insult(agent:P2 patient:P4 place:at(p1) time:d19) ; insult(agent:P3 patient:P0 place:at(p2) time:d30) ; insult(agent:P3 patient:P4 place:at(p2) time:d0) ; insult(agent:P3 patient:P4 place:at(p2) time:d22) ; insult(agent:P4 patient:P5 place:at(p3) time:d18) ; insult(agent:P5 patient:P0 place:at(p2) time:d23) ; insult(agent:P5 patient:P3 place:at(p1) time:d3) ; insult(agent:P5 patient:P3 place:at(p2) time:d13) ; insult(agent:P5 patient:P4 place:at(p1) time:d18) ; insult(agent:P5 patient:P4 place:at(p3) time:d2) ; insult(agent:P5 patient:P4 place:at(p4) time:d26) ; lie(agent:P1 patient:P5 time:d21) ; quarrel(agent:someone patient:someone place:near(p1) time:about(d31)) ; quarrel(agent:someone patient:someone place:at(p1) time:d37) ; fright(patient:someone place:at(p1) time:d32) ; fright(patient:someone place:at(p4) time:d37) ; ruin(agent:beast0 thing:fields place:at(p3) time:d10) ; ruin(agent:beast0 thing:fields place:at(p3) time:d28) ; ruin(agent:beast0 thing:fields place:at(p4) time:d33) ; ruin(agent:some-beast thing:fields place:near(p4) time:lately) ; feel(agent:P0 patient:P5 thing:feeling2) ; feel(agent:P1 patient:P2 thing:feeling0) ; feel(agent:P1 patient:P5 thing:feeling2) ; feel(agent:P2 patient:P1 thing:feeling2) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P3 patient:P0 thing:feeling2) ; feel(agent:P3 patient:P1 thing:feeling0) ; feel(agent:P3 patient:P2 thing:feeling1) ; feel(agent:P3 patient:P5 thing:feeling0) ; feel(agent:P3 patient:P5 thing:feeling1) ; feel(agent:P4 patient:P2 thing:feeling1) ; feel(agent:P4 patient:P5 thing:feeling0) ; feel(agent:P4 patient:P5 thing:feeling3) ; feel(agent:P5 patient:P0 thing:feeling2) ; feel(agent:P5 patient:P1 thing:feeling1) ; feel(agent:P5 patient:P1 thing:feeling3) ; feel(agent:P5 patient:P2 thing:feeling3)
   fade day 39: 26 changed
-seed 1 day 40 hash 33727acc5a2ef7c8 faded 29
-seed 1 day 41 hash 4b6477cd37c82bc4 faded 23
-seed 1 day 42 hash 66611e72123d371d faded 27
-seed 1 day 43 hash dd3bee4589f781d3 faded 28
-seed 1 day 44 hash 75e2980f1afe9812 faded 21
-seed 1 day 45 hash 5be881d6309705bc faded 21
-seed 1 day 46 hash 0f5978eaa8bd2792 faded 20
-seed 1 day 47 hash 8be4e7be198da1ec faded 21
-seed 1 day 48 hash 72aa4eb90c02e7ac faded 16
-seed 1 day 49 hash 81f02c031fdbb6a0 faded 19
-seed 1 day 50 hash fd5883b6aa53a39e faded 8
-seed 1 day 51 hash 6f82006059a125d5 faded 12
-seed 1 day 52 hash 58b7efa8010b05ca faded 7
-seed 1 day 53 hash 5b3d31c1c685ac31 faded 5
-seed 1 day 54 hash a5cae0e64c6af20b faded 1
-seed 1 day 55 hash 6d042c70b70593a2 faded 5
-seed 1 day 56 hash afe539d5bbbd27fa faded 2
-seed 1 day 57 hash 7d8626eccd2f6e4c faded 2
-seed 1 day 58 hash fcd1045733a780f7 faded 3
-seed 1 day 59 hash 2211cede1e2fd2ce faded 3
-seed 1 day 60 hash 1b77da58451148e0 faded 3
-seed 1 day 61 hash 74f6d40efabf53f2 faded 5
-seed 1 day 62 hash 5038570e5d705e99 faded 4
-seed 1 day 63 hash 2d4379bbb291346c faded 2
-seed 1 day 64 hash fd554480080f34f2 faded 1
-seed 1 day 65 hash cde4883811727e42 faded 1
-seed 1 day 66 hash cde4883811727e42 faded 0
-seed 1 day 67 hash efb8b6c904c163bf faded 1
-seed 1 day 68 hash f314dd01723da0d2 faded 1
-seed 1 day 69 hash 212910dc10c2d061 faded 1
-seed 1 day 70 hash b3a193ffcdd55591 faded 1
-seed 1 day 71 hash b3a193ffcdd55591 faded 0
-seed 1 day 72 hash b3a193ffcdd55591 faded 0
-seed 1 day 73 hash b3a193ffcdd55591 faded 0
-seed 1 day 74 hash b3a193ffcdd55591 faded 0
-seed 1 day 75 hash b3a193ffcdd55591 faded 0
-seed 1 day 76 hash b3a193ffcdd55591 faded 0
-seed 1 day 77 hash b3a193ffcdd55591 faded 0
-seed 1 day 78 hash b3a193ffcdd55591 faded 0
-seed 1 day 79 hash b3a193ffcdd55591 faded 0
-seed 1 day 80 hash b3a193ffcdd55591 faded 0
-seed 1 day 81 hash b3a193ffcdd55591 faded 0
-seed 1 day 82 hash b3a193ffcdd55591 faded 0
-seed 1 day 83 hash b3a193ffcdd55591 faded 0
-seed 1 day 84 hash b3a193ffcdd55591 faded 0
-seed 1 day 85 hash b3a193ffcdd55591 faded 0
-seed 1 day 86 hash b3a193ffcdd55591 faded 0
-seed 1 day 87 hash b3a193ffcdd55591 faded 0
-seed 1 day 88 hash b3a193ffcdd55591 faded 0
-seed 1 day 89 hash b3a193ffcdd55591 faded 0
-seed 1 day 90 hash b3a193ffcdd55591 faded 0
-seed 1 day 91 hash b3a193ffcdd55591 faded 0
-seed 1 day 92 hash b3a193ffcdd55591 faded 0
-seed 1 day 93 hash b3a193ffcdd55591 faded 0
-seed 1 day 94 hash b3a193ffcdd55591 faded 0
-seed 1 day 95 hash b3a193ffcdd55591 faded 0
-seed 1 day 96 hash b3a193ffcdd55591 faded 0
-seed 1 day 97 hash b3a193ffcdd55591 faded 0
-seed 1 day 98 hash b3a193ffcdd55591 faded 0
-seed 1 day 99 hash b3a193ffcdd55591 faded 0
-seed 1 day 100 hash b3a193ffcdd55591
+seed 1 day 40 hash 38792c45ed47174b faded 29
+seed 1 day 41 hash 97103d89998f5e92 faded 23
+seed 1 day 42 hash 671ab7d4d5696d89 faded 27
+seed 1 day 43 hash 3a0ed661adf6eca9 faded 28
+seed 1 day 44 hash 6b6956dd0ebc8368 faded 21
+seed 1 day 45 hash 39c4bf3451f83dde faded 21
+seed 1 day 46 hash 198c3e3e458b3ba2 faded 20
+seed 1 day 47 hash 80930f4f01ab0c96 faded 21
+seed 1 day 48 hash b1784dc4fc843bf9 faded 16
+seed 1 day 49 hash f4ce57e731c5f71c faded 19
+seed 1 day 50 hash cd680f8825a282d5 faded 8
+seed 1 day 51 hash b6f206b70d91261f faded 12
+seed 1 day 52 hash 3f5cbb648356cfb5 faded 7
+seed 1 day 53 hash 564eb5c2e0c7f6b1 faded 5
+seed 1 day 54 hash cff64ed91d9aaeac faded 1
+seed 1 day 55 hash e637f6efe4e40bde faded 5
+seed 1 day 56 hash 85f9e91ad893bf2b faded 2
+seed 1 day 57 hash a54bc7945edd81ea faded 2
+seed 1 day 58 hash f9540ab541fa773b faded 3
+seed 1 day 59 hash 681ead2358b53c61 faded 3
+seed 1 day 60 hash 8006521cd9eb7ad1 faded 3
+seed 1 day 61 hash 461fa6a0830a5285 faded 5
+seed 1 day 62 hash 989d09b81eb6de7a faded 4
+seed 1 day 63 hash a3eec71156624464 faded 2
+seed 1 day 64 hash bc4385c96e8b23da faded 1
+seed 1 day 65 hash 047eccda0a7686ec faded 1
+seed 1 day 66 hash 047eccda0a7686ec faded 0
+seed 1 day 67 hash 10ad4d57c2cc1e39 faded 1
+seed 1 day 68 hash b255f1a52b827fa0 faded 1
+seed 1 day 69 hash 3d789c706ff34fbd faded 1
+seed 1 day 70 hash 394742d345a59f1b faded 1
+seed 1 day 71 hash 394742d345a59f1b faded 0
+seed 1 day 72 hash 394742d345a59f1b faded 0
+seed 1 day 73 hash 394742d345a59f1b faded 0
+seed 1 day 74 hash 394742d345a59f1b faded 0
+seed 1 day 75 hash 394742d345a59f1b faded 0
+seed 1 day 76 hash 394742d345a59f1b faded 0
+seed 1 day 77 hash 394742d345a59f1b faded 0
+seed 1 day 78 hash 394742d345a59f1b faded 0
+seed 1 day 79 hash 394742d345a59f1b faded 0
+seed 1 day 80 hash 394742d345a59f1b faded 0
+seed 1 day 81 hash 394742d345a59f1b faded 0
+seed 1 day 82 hash 394742d345a59f1b faded 0
+seed 1 day 83 hash 394742d345a59f1b faded 0
+seed 1 day 84 hash 394742d345a59f1b faded 0
+seed 1 day 85 hash 394742d345a59f1b faded 0
+seed 1 day 86 hash 394742d345a59f1b faded 0
+seed 1 day 87 hash 394742d345a59f1b faded 0
+seed 1 day 88 hash 394742d345a59f1b faded 0
+seed 1 day 89 hash 394742d345a59f1b faded 0
+seed 1 day 90 hash 394742d345a59f1b faded 0
+seed 1 day 91 hash 394742d345a59f1b faded 0
+seed 1 day 92 hash 394742d345a59f1b faded 0
+seed 1 day 93 hash 394742d345a59f1b faded 0
+seed 1 day 94 hash 394742d345a59f1b faded 0
+seed 1 day 95 hash 394742d345a59f1b faded 0
+seed 1 day 96 hash 394742d345a59f1b faded 0
+seed 1 day 97 hash 394742d345a59f1b faded 0
+seed 1 day 98 hash 394742d345a59f1b faded 0
+seed 1 day 99 hash 394742d345a59f1b faded 0
+seed 1 day 100 hash 394742d345a59f1b
   holder 0: attack(agent:P0 patient:P1 place:at(p3) time:d38) ; attack(agent:P0 patient:P1 place:at(p4) time:d21) ; attack(agent:P0 patient:P2 place:at(p1) time:d15) ; attack(agent:P0 patient:P2 place:at(p4) time:d26) ; attack(agent:P0 patient:P3 place:at(p1) time:d16) ; attack(agent:P0 patient:P3 place:at(p1) time:d30) ; attack(agent:P0 patient:P3 place:at(p3) time:d10) ; attack(agent:P0 patient:P3 place:at(p3) time:d24) ; attack(agent:P0 patient:P3 place:at(p3) time:d34) ; attack(agent:P0 patient:P5 place:at(p1) time:d2) ; attack(agent:P0 patient:P5 place:at(p4) time:d7) ; attack(agent:P2 patient:P0 place:at(p4) time:d25) ; attack(agent:P2 patient:P4 place:at(p3) time:d22) ; attack(agent:P3 patient:P0 place:at(p3) time:d21) ; attack(agent:P3 patient:P0 place:at(p4) time:d34) ; attack(agent:P3 patient:P1 place:at(p4) time:d26) ; attack(agent:P3 patient:P2 place:at(p2) time:d7) ; attack(agent:P4 patient:P0 place:at(p4) time:d25) ; attack(agent:P5 patient:P0 place:at(p3) time:d16) ; steal(agent:P0 patient:P2 thing:coins14 place:at(p1) time:d37) ; steal(agent:P0 patient:P3 thing:coins6 place:at(p3) time:d2) ; steal(agent:P0 patient:P3 thing:coins16 place:at(p3) time:d34) ; steal(agent:P0 patient:P4 thing:coins11 place:at(p3) time:d15) ; steal(agent:P0 patient:P5 thing:coins19 place:at(p1) time:d7) ; steal(agent:P1 patient:P0 thing:coins11 place:at(p3) time:d28) ; steal(agent:P1 patient:P0 thing:coins14 place:at(p2) time:d3) ; steal(agent:P1 patient:P0 thing:coins20 place:at(p2) time:d28) ; steal(agent:P1 patient:P2 thing:coins2 place:at(p3) time:d31) ; steal(agent:P2 patient:P0 thing:coins13 place:at(p2) time:d11) ; steal(agent:P3 patient:P5 thing:coins18 place:at(p4) time:d4) ; steal(agent:P4 patient:kind0 thing:coins15 place:near(p3) time:about(d21)) ; steal(agent:P4 patient:P0 thing:coins9 place:at(p1) time:d36) ; steal(agent:P4 patient:P1 thing:coins13 place:at(p1) time:d24) ; steal(agent:P4 patient:P1 thing:coins19 place:at(p2) time:d15) ; insult(agent:P0 patient:P1 place:at(p4) time:d20) ; insult(agent:P0 patient:P4 place:at(p3) time:d21) ; insult(agent:P1 patient:P0 place:at(p3) time:d29) ; insult(agent:P1 patient:P0 place:at(p4) time:d9) ; insult(agent:P1 patient:P4 place:at(p1) time:d20) ; insult(agent:P1 patient:P5 place:at(p3) time:d29) ; insult(agent:P3 patient:P0 place:at(p2) time:d30) ; insult(agent:P3 patient:P4 place:at(p2) time:d0) ; insult(agent:P4 patient:P0 place:at(p1) time:d24) ; insult(agent:P4 patient:P1 place:at(p1) time:d29) ; insult(agent:P4 patient:P3 place:at(p3) time:d22) ; insult(agent:P5 patient:P0 place:at(p2) time:d23) ; insult(agent:P5 patient:P4 place:at(p1) time:d18) ; quarrel(agent:someone patient:someone place:at(p4) time:d36) ; fright(patient:someone place:at(p1) time:d32) ; fright(patient:someone place:at(p2) time:d14) ; fright(patient:someone place:at(p4) time:d38) ; ruin(agent:beast0 thing:fields place:at(p4) time:d27) ; feel(agent:P0 patient:P1 thing:feeling0) ; feel(agent:P0 patient:P1 thing:feeling2) ; feel(agent:P0 patient:P1 thing:feeling3) ; feel(agent:P0 patient:P2 thing:feeling0) ; feel(agent:P0 patient:P3 thing:feeling1) ; feel(agent:P0 patient:P4 thing:feeling1) ; feel(agent:P0 patient:P5 thing:feeling2) ; feel(agent:P1 patient:P0 thing:feeling2) ; feel(agent:P1 patient:P2 thing:feeling0) ; feel(agent:P1 patient:P3 thing:feeling0) ; feel(agent:P1 patient:P5 thing:feeling2) ; feel(agent:P2 patient:P0 thing:feeling1) ; feel(agent:P3 patient:P0 thing:feeling2) ; feel(agent:P4 patient:P2 thing:feeling3) ; feel(agent:P4 patient:P5 thing:feeling0) ; feel(agent:P5 patient:P0 thing:feeling2) ; feel(agent:P5 patient:P1 thing:feeling1)
   holder 1: attack(agent:P0 patient:P1 place:at(p3) time:d38) ; attack(agent:P0 patient:P1 place:at(p4) time:d21) ; attack(agent:P0 patient:P2 place:at(p1) time:d15) ; attack(agent:P0 patient:P3 place:at(p1) time:d16) ; attack(agent:P1 patient:P2 place:at(p2) time:d34) ; attack(agent:P1 patient:P2 place:at(p3) time:d9) ; attack(agent:P1 patient:P3 place:at(p1) time:d0) ; attack(agent:P2 patient:P5 place:at(p2) time:d12) ; attack(agent:P3 patient:P0 place:at(p3) time:d21) ; attack(agent:P3 patient:P1 place:at(p1) time:d10) ; attack(agent:P3 patient:P1 place:at(p4) time:d26) ; attack(agent:P3 patient:P2 place:at(p1) time:d10) ; attack(agent:P3 patient:P4 place:at(p2) time:d36) ; attack(agent:P5 patient:P0 place:at(p3) time:d16) ; attack(agent:P5 patient:P2 place:at(p4) time:lately) ; steal(agent:someone place:near(p4) time:d2) ; steal(agent:P0 patient:P3 thing:coins6 place:at(p3) time:d2) ; steal(agent:P0 patient:P4 thing:coins11 place:at(p3) time:d15) ; steal(agent:P1 patient:P0 thing:coins11 place:at(p3) time:d28) ; steal(agent:P1 patient:P0 thing:coins14 place:at(p2) time:d3) ; steal(agent:P1 patient:P0 thing:coins20 place:at(p2) time:d28) ; steal(agent:P1 patient:P2 thing:coins2 place:at(p3) time:d31) ; steal(agent:P1 patient:P2 thing:coins9 place:at(p4) time:d17) ; steal(agent:P1 patient:P2 thing:coins18 place:at(p1) time:d24) ; steal(agent:P1 patient:P3 thing:coins18 place:at(p2) time:d4) ; steal(agent:P1 patient:P5 thing:coins20 place:at(p4) time:d9) ; steal(agent:P2 patient:P5 thing:coins17 place:at(p1) time:d16) ; steal(agent:P4 patient:P1 thing:coins13 place:at(p1) time:d24) ; steal(agent:P4 patient:P1 thing:coins19 place:at(p2) time:d15) ; steal(agent:P4 patient:P2 thing:coins17 place:at(p4) time:d20) ; steal(agent:P4 patient:P5 thing:coins8 place:intown time:d35) ; steal(agent:P5 patient:P1 thing:coins5 place:at(p4) time:d14) ; steal(agent:P5 patient:P4 thing:coins3 place:at(p3) time:d5) ; insult(agent:P0 patient:P1 place:at(p4) time:d20) ; insult(agent:P1 patient:P0 place:at(p3) time:d29) ; insult(agent:P1 patient:P0 place:at(p4) time:d9) ; insult(agent:P1 patient:P4 place:at(p1) time:d20) ; insult(agent:P1 patient:P5 place:at(p3) time:d29) ; insult(agent:P3 patient:P4 place:at(p2) time:d14) ; insult(agent:P3 patient:P4 place:at(p2) time:d22) ; insult(agent:P4 patient:P1 place:at(p1) time:d29) ; insult(agent:P5 patient:P3 place:at(p1) time:d3) ; quarrel(agent:someone patient:someone place:at(p1) time:d31) ; quarrel(agent:someone patient:someone place:at(p1) time:d37) ; quarrel(agent:someone patient:someone place:at(p4) time:d36) ; fright(patient:someone place:at(p1) time:d8) ; fright(patient:someone place:at(p4) time:d37) ; ruin(agent:beast0 thing:fields place:at(p2) time:d30) ; feel(agent:someone patient:kind0 thing:feeling2) ; feel(agent:someone patient:kind2 thing:feeling0) ; feel(agent:kind1 patient:P4 thing:feeling2) ; feel(agent:P0 patient:P1 thing:feeling0) ; feel(agent:P0 patient:P1 thing:feeling2) ; feel(agent:P0 patient:P1 thing:feeling3) ; feel(agent:P0 patient:P5 thing:feeling2) ; feel(agent:P1 patient:P0 thing:feeling2) ; feel(agent:P1 patient:P2 thing:feeling0) ; feel(agent:P1 patient:P2 thing:feeling0) ; feel(agent:P1 patient:P3 thing:feeling0) ; feel(agent:P1 patient:P5 thing:feeling2) ; feel(agent:P2 patient:P1 thing:feeling0) ; feel(agent:P2 patient:P1 thing:feeling2) ; feel(agent:P2 patient:P1 thing:feeling2) ; feel(agent:P2 patient:P1 thing:feeling3) ; feel(agent:P2 patient:P1 thing:feeling3) ; feel(agent:P3 patient:P1 thing:feeling0) ; feel(agent:P3 patient:P1 thing:feeling3) ; feel(agent:P3 patient:P2 thing:feeling0) ; feel(agent:P4 patient:P1 thing:feeling1) ; feel(agent:P5 patient:P1 thing:feeling1) ; feel(agent:P5 patient:P1 thing:feeling3)
   holder 2: attack(agent:P0 patient:P2 place:at(p1) time:d15) ; attack(agent:P0 patient:P2 place:at(p4) time:d26) ; attack(agent:P1 patient:P2 place:at(p2) time:d34) ; attack(agent:P1 patient:P2 place:at(p3) time:d9) ; attack(agent:P2 patient:P0 place:at(p4) time:d25) ; attack(agent:P2 patient:P4 place:at(p2) time:d13) ; attack(agent:P2 patient:P4 place:at(p3) time:d22) ; attack(agent:P2 patient:P5 place:at(p2) time:d12) ; attack(agent:P3 patient:P2 place:at(p1) time:d10) ; attack(agent:P3 patient:P2 place:at(p2) time:d7) ; attack(agent:P3 patient:P5 place:at(p4) time:d30) ; attack(agent:P4 patient:P2 place:at(p1) time:d19) ; attack(agent:P4 patient:P2 place:at(p4) time:d27) ; attack(agent:P5 patient:P2 place:at(p4) time:d32) ; steal(agent:someone place:at(p3) time:d1) ; steal(agent:P0 patient:P2 thing:coins14 place:at(p1) time:d37) ; steal(agent:P1 patient:P0 thing:coins20 place:at(p2) time:d28) ; steal(agent:P1 patient:P2 thing:coins2 place:at(p3) time:d31) ; steal(agent:P1 patient:P2 thing:coins9 place:at(p4) time:d17) ; steal(agent:P1 patient:P2 thing:coins18 place:at(p1) time:d24) ; steal(agent:P2 patient:P0 thing:coins13 place:at(p2) time:d11) ; steal(agent:P2 patient:P5 thing:coins8 place:at(p3) time:d20) ; steal(agent:P2 patient:P5 thing:coins15 place:at(p3) time:d22) ; steal(agent:P2 patient:P5 thing:coins17 place:at(p1) time:d16) ; steal(agent:P3 patient:P2 thing:coins2 place:at(p2) time:d5) ; steal(agent:P3 patient:P5 thing:coins18 place:at(p4) time:d4) ; steal(agent:P4 patient:P2 thing:coins15 place:at(p3) time:d21) ; steal(agent:P4 patient:P2 thing:coins17 place:at(p4) time:d20) ; steal(agent:P4 patient:P5 thing:coins1 place:at(p3) time:d11) ; steal(agent:P4 patient:P5 thing:coins8 place:at(p3) time:d35) ; steal(agent:P5 patient:P2 thing:coins2 place:at(p4) time:d13) ; insult(agent:P0 patient:P4 place:at(p3) time:d21) ; insult(agent:P2 patient:P4 place:at(p1) time:d19) ; insult(agent:P3 patient:P0 place:at(p2) time:d30) ; insult(agent:P5 patient:P4 place:at(p3) time:d2) ; insult(agent:P5 patient:P4 place:at(p4) time:d26) ; lie(agent:P0 patient:P2 place:at(p1) time:d0) ; fright(patient:someone place:at(p1) time:d8) ; fright(patient:someone place:at(p2) time:d14) ; ruin(agent:beast0 thing:fields place:at(p2) time:d30) ; ruin(agent:beast0 thing:fields place:at(p4) time:d12) ; ruin(agent:beast0 thing:fields place:at(p4) time:d27) ; feel(agent:P0 patient:P1 thing:feeling2) ; feel(agent:P0 patient:P2 thing:feeling0) ; feel(agent:P1 patient:P0 thing:feeling2) ; feel(agent:P1 patient:P2 thing:feeling0) ; feel(agent:P1 patient:P2 thing:feeling0) ; feel(agent:P1 patient:P3 thing:feeling0) ; feel(agent:P1 patient:P5 thing:feeling2) ; feel(agent:P2 patient:P0 thing:feeling1) ; feel(agent:P2 patient:P1 thing:feeling0) ; feel(agent:P2 patient:P1 thing:feeling2) ; feel(agent:P2 patient:P1 thing:feeling2) ; feel(agent:P2 patient:P1 thing:feeling3) ; feel(agent:P2 patient:P1 thing:feeling3) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P3 patient:P1 thing:feeling0) ; feel(agent:P3 patient:P2 thing:feeling0) ; feel(agent:P3 patient:P2 thing:feeling1) ; feel(agent:P3 patient:P5 thing:feeling1) ; feel(agent:P4 patient:P2 thing:feeling1) ; feel(agent:P4 patient:P2 thing:feeling3) ; feel(agent:P4 patient:P5 thing:feeling3)
@@ -468,7 +468,7 @@ seed 1 day 100 hash b3a193ffcdd55591
   call 4 tell_reported Known new false clash -
   call 5 retell spoken feel(agent:P4 patient:P2 thing:feeling2) Known new false clash -
   call 6 corroborate seen [2,4] newly [2,4] took [feel(agent:P0 patient:P1 thing:feeling2) ; feel(agent:P0 patient:P1 thing:feeling2)] New Known
-seed 2 day 0 hash 5b2bed30b7f1d1db
+seed 2 day 0 hash e6890873d1a28878
   fade day 0: 0 changed
   call 7 account new seen [3] newly [3] took [steal(agent:someone place:at(p4) time:d1)] has_seen false account_of Some(AccountId(10007)) holds_account Some(35389)
   call 8 lower steal(agent:P1 patient:P2 thing:coins3 place:intown time:d1) muffled steal(agent:P1 patient:P2 thing:coins3 time:d1)
@@ -478,7 +478,7 @@ seed 2 day 0 hash 5b2bed30b7f1d1db
   call 12 witness dark true steps 3 seen [5] newly [5] took [attack(agent:P1 patient:P3 place:at(p1) time:d1)]
   call 13 tell Known
   call 14 tell_reported Refuted { liar: PersonId(0) } new false clash steal(agent:P0 patient:P5 thing:coins5 place:at(p2) time:d0)
-seed 2 day 1 hash 006d545a5721b238
+seed 2 day 1 hash 24c4db6f2331e486
   fade day 1: 0 changed
   call 15 retell spoken fright(patient:someone place:at(p1) time:d0) New new true clash -
   call 16 corroborate seen [0,3] newly [0,3] took [feel(agent:P4 patient:P5 thing:feeling0) ; feel(agent:P4 patient:P5 thing:feeling0)] Known Known
@@ -487,7 +487,7 @@ seed 2 day 1 hash 006d545a5721b238
   call 19 absorb new contradicts_next false
   call 20 witness dark false steps 4 seen [0] newly [0] took [insult(agent:P2 patient:P5 place:at(p2) time:d2)]
   call 21 witness dark false steps 5 seen [3] newly [3] took [quarrel(agent:someone patient:someone place:at(p1) time:d2)]
-seed 2 day 2 hash 6610f552d5530bd8
+seed 2 day 2 hash d6ca17f5d988d4b4
   fade day 2: 0 changed
   call 22 witness dark true steps 2 seen [4,5] newly [5] took [attack(agent:P3 patient:P4 place:intown time:d3) ; attack(agent:P3 patient:P4 place:at(p2) time:d3)]
   call 23 tell Known
@@ -497,7 +497,7 @@ seed 2 day 2 hash 6610f552d5530bd8
   call 27 account new seen [4] newly [4] took [feel(agent:P5 patient:P2 thing:feeling2)] has_seen true account_of Some(AccountId(10027)) holds_account Some(65535)
   call 28 lower insult(agent:P1 patient:P3 place:at(p2) time:d3) muffled insult(agent:P1 patient:P3 place:at(p2) time:d3)
   call 29 learn new contradicts_next false
-seed 2 day 3 hash e56047d17c7d227a
+seed 2 day 3 hash c5b5c740577cef99
   fade day 3: 2 changed
   call 30 witness dark false steps 4 seen [1,2,4] newly [1,4] took [attack(agent:P2 patient:P3 place:at(p3) time:d4) ; attack(agent:P2 patient:P3 place:near(p3) time:d4) ; attack(agent:kind0 patient:kind1 place:at(p3) time:about(d4))]
   call 31 witness dark false steps 6 seen [2,3] newly [3] took [attack(agent:P0 patient:P2 place:near(p3) time:about(d4)) ; attack(agent:P0 patient:P2 place:near(p3) time:about(d4))]
@@ -506,7 +506,7 @@ seed 2 day 3 hash e56047d17c7d227a
   call 34 tell_reported New new true clash -
   call 35 retell spoken feel(agent:P0 patient:kind1 thing:feeling2) New new true clash -
   call 36 corroborate seen [0,4] newly [4] took [feel(agent:P1 patient:P0 thing:feeling0) ; feel(agent:P1 patient:P0 thing:feeling0)] Known Known
-seed 2 day 4 hash 9d401abf492d3f79
+seed 2 day 4 hash c0133785ba6a3521
   fade day 4: 5 changed
   call 37 account new seen [0] newly [0] took [insult(agent:P4 patient:P2 place:at(p1) time:d5)] has_seen true account_of Some(AccountId(10037)) holds_account Some(65535)
   call 38 lower steal(agent:P2 patient:P5 thing:coins6 place:at(p4) time:about(d5)) muffled steal(agent:P2 patient:P5 thing:coins6 place:near(p4) time:lately)
@@ -516,7 +516,7 @@ seed 2 day 4 hash 9d401abf492d3f79
   call 42 witness dark true steps 1 seen [2,5] newly [5] took [attack(agent:P2 patient:P3 place:at(p4) time:d5) ; attack(agent:P2 patient:P3 place:at(p4) time:d5)]
   call 43 tell New
   call 44 tell_reported New new true clash -
-seed 2 day 5 hash aa68981947c8dab8
+seed 2 day 5 hash 4db8fde7bec12ac5
   fade day 5: 4 changed
   call 45 retell spoken feel(agent:P5 patient:P2 thing:feeling2) New new true clash -
   call 46 corroborate seen [0,3] newly [0,3] took [fright(patient:someone place:at(p1) time:d6) ; fright(patient:someone place:at(p1) time:d6)] New Known
@@ -525,7 +525,7 @@ seed 2 day 5 hash aa68981947c8dab8
   call 49 learn new contradicts_next false
   call 50 witness dark false steps 5 seen [0,2] newly [0,2] took [feel(agent:P4 patient:P3 thing:feeling3) ; feel(agent:P4 patient:P3 thing:feeling3)]
   call 51 witness dark false steps 7 seen [] newly [] took []
-seed 2 day 6 hash d1321ca07fe38ef5
+seed 2 day 6 hash c535ec558d55d5bb
   fade day 6: 7 changed
   call 52 witness dark true steps 3 seen [1,4,5] newly [4,5] took [attack(agent:P2 patient:P1 place:at(p2) time:d7) ; attack(agent:P2 patient:P1 place:at(p2) time:d7) ; attack(agent:P2 patient:P1 place:at(p2) time:d7)]
   call 53 tell Known
@@ -535,7 +535,7 @@ seed 2 day 6 hash d1321ca07fe38ef5
   call 57 account new seen [2] newly [2] took [feel(agent:P1 patient:P4 thing:feeling3)] has_seen false account_of Some(AccountId(10057)) holds_account Some(48496)
   call 58 lower insult(agent:kind1 patient:P3 place:intown time:d7) muffled insult(agent:P1 patient:P3 place:at(p4) time:d7)
   call 59 absorb new contradicts_next false
-seed 2 day 7 hash 8ac1ff550a9f7251
+seed 2 day 7 hash 710a0b34de9fa79e
   fade day 7: 7 changed
   call 60 witness dark false steps 5 seen [0,3,5] newly [0,3] took [steal(agent:P5 patient:P4 thing:coins9 place:at(p2) time:d8) ; steal(agent:P5 patient:P4 thing:coins9 place:at(p2) time:d8) ; steal(agent:P5 patient:P4 thing:coins9 place:at(p2) time:d8)]
   call 61 witness dark false steps 8 seen [0,5] newly [5] took [steal(agent:kind0 patient:kind0 thing:coins20 place:near(p1) time:about(d8)) ; steal(agent:P2 patient:kind0 thing:coins20 place:at(p1) time:d8)]
@@ -544,7 +544,7 @@ seed 2 day 7 hash 8ac1ff550a9f7251
   call 64 tell_reported New new true clash -
   call 65 retell spoken feel(agent:someone patient:P1 thing:feeling2) Known new false clash -
   call 66 corroborate seen [1,3] newly [1,3] took [attack(agent:P5 patient:P2 place:at(p3) time:d8) ; attack(agent:P5 patient:P2 place:at(p3) time:d8)] Known Known
-seed 2 day 8 hash b6be6007446f9e7c
+seed 2 day 8 hash fd2a2eeb5949422f
   fade day 8: 7 changed
   call 67 account new seen [0] newly [] took [steal(agent:P1 patient:P0 thing:coins1 place:at(p1) time:d9)] has_seen false account_of Some(AccountId(10067)) holds_account Some(40632)
   call 68 lower insult(agent:kind2 patient:P0 place:at(p2) time:d9) muffled insult(agent:kind2 patient:P0 place:at(p2) time:d9)
@@ -554,7 +554,7 @@ seed 2 day 8 hash b6be6007446f9e7c
   call 72 witness dark true steps 4 seen [2] newly [2] took [steal(agent:P5 patient:kind0 thing:coins7 place:near(p2) time:d9)]
   call 73 tell Known
   call 74 tell_reported New new true clash -
-seed 2 day 9 hash 7d711b034d67f451
+seed 2 day 9 hash 1b8464f097acb977
   fade day 9: 9 changed
   call 75 retell spoken feel(agent:P1 patient:P5 thing:feeling0) New new true clash -
   call 76 corroborate seen [4,5] newly [4] took [insult(agent:P5 patient:P1 place:at(p1) time:d10) ; insult(agent:P5 patient:P1 place:at(p1) time:d10)] New Known
@@ -563,7 +563,7 @@ seed 2 day 9 hash 7d711b034d67f451
   call 79 absorb new contradicts_next false
   call 80 witness dark false steps 6 seen [0,5] newly [5] took [feel(agent:P4 patient:P0 thing:feeling3) ; feel(agent:P4 patient:P0 thing:feeling3)]
   call 81 witness dark false steps 9 seen [4] newly [4] took [insult(agent:P0 patient:P3 place:near(p3) time:d10)]
-seed 2 day 10 hash d3ce900f0486816d
+seed 2 day 10 hash 21b5a7e512cf266d
   fade day 10: 10 changed
   call 82 witness dark true steps 2 seen [0,4] newly [4] took [feel(agent:P3 patient:P0 thing:feeling1) ; feel(agent:P3 patient:P0 thing:feeling1)]
   call 83 tell New
@@ -573,7 +573,7 @@ seed 2 day 10 hash d3ce900f0486816d
   call 87 account new seen [5] newly [5] took [quarrel(agent:someone patient:someone place:at(p2) time:d11)] has_seen false account_of Some(AccountId(10087)) holds_account Some(34078)
   call 88 lower quarrel(agent:someone patient:someone place:near(p4) time:d11) muffled quarrel(agent:someone patient:someone place:near(p4) time:d11)
   call 89 learn new contradicts_next false
-seed 2 day 11 hash 74bde9eadaa0060b
+seed 2 day 11 hash 2d38a58177f223ad
   fade day 11: 10 changed
   call 90 witness dark false steps 4 seen [0,3,5] newly [0,3,5] took [attack(agent:P1 patient:P4 place:at(p3) time:d12) ; attack(agent:P1 patient:P4 place:at(p3) time:d12) ; attack(agent:P1 patient:P4 place:at(p3) time:d12)]
   call 91 witness dark false steps 8 seen [5] newly [5] took [insult(agent:P2 patient:P0 place:at(p3) time:d12)]
@@ -582,7 +582,7 @@ seed 2 day 11 hash 74bde9eadaa0060b
   call 94 tell_reported Known new false clash -
   call 95 retell spoken attack(agent:P1 patient:P3 place:at(p1) time:d1) Known new false clash -
   call 96 corroborate seen [0,1] newly [0,1] took [feel(agent:P5 patient:P3 thing:feeling1) ; feel(agent:P5 patient:P3 thing:feeling1)] New Known
-seed 2 day 12 hash c1bdfc8f1e268733
+seed 2 day 12 hash 0e206703474224d8
   fade day 12: 14 changed
   call 97 account new seen [5] newly [] took [insult(agent:P0 patient:P5 place:at(p4) time:d13)] has_seen false account_of Some(AccountId(10097)) holds_account Some(34078)
   call 98 lower steal(agent:P4 patient:P3 thing:coins15 place:at(p3) time:lately) muffled steal(agent:P4 patient:P3 thing:coins15 place:at(p3) time:d13)
@@ -592,7 +592,7 @@ seed 2 day 12 hash c1bdfc8f1e268733
   call 102 witness dark true steps 2 seen [1] newly [] took [attack(agent:P1 patient:P4 place:at(p2) time:d13)]
   call 103 tell New
   call 104 tell_reported Known new false clash -
-seed 2 day 13 hash 270e54daa0510d6a
+seed 2 day 13 hash 9a8d0a5d2150859f
   fade day 13: 14 changed
   call 105 retell spoken feel(agent:P2 patient:P4 thing:feeling3) New new true clash -
   call 106 corroborate seen [2,3] newly [3] took [insult(agent:P2 patient:P5 place:at(p4) time:d14) ; insult(agent:P2 patient:P5 place:at(p4) time:d14)] New Known
@@ -601,7 +601,7 @@ seed 2 day 13 hash 270e54daa0510d6a
   call 109 learn new contradicts_next false
   call 110 witness dark false steps 6 seen [2,3,4] newly [2,3] took [insult(agent:P4 patient:kind2 place:near(p3) time:d14) ; insult(agent:P4 patient:P5 place:intown time:about(d14)) ; insult(agent:P4 patient:P5 place:at(p3) time:d14)]
   call 111 witness dark false steps 8 seen [2,3,4] newly [2,4] took [attack(agent:P0 patient:someone place:near(p4) time:d14) ; attack(agent:P0 patient:P3 time:about(d14)) ; attack(agent:P0 patient:kind1 place:intown time:d14)]
-seed 2 day 14 hash a42646a9a71b5bea
+seed 2 day 14 hash 5dc41f61a6667a16
   fade day 14: 13 changed
   call 112 witness dark true steps 2 seen [1,4,5] newly [1,4,5] took [quarrel(agent:someone patient:someone place:at(p3) time:d15) ; quarrel(agent:someone patient:someone place:at(p3) time:d15) ; quarrel(agent:someone patient:someone place:at(p3) time:d15)]
   call 113 tell New
@@ -611,7 +611,7 @@ seed 2 day 14 hash a42646a9a71b5bea
   call 117 account new seen [1] newly [1] took [feel(agent:P4 patient:P0 thing:feeling1)] has_seen false account_of Some(AccountId(10117)) holds_account Some(45219)
   call 118 lower attack(agent:P3 patient:P4 place:at(p4) time:about(d15)) muffled attack(agent:P3 patient:P4 time:lately)
   call 119 absorb merged ruin(agent:some-beast thing:fields place:near(p1) time:lately) contradicts_next false
-seed 2 day 15 hash 0559dbdf493a07ac
+seed 2 day 15 hash a3075df59bc62a7f
   fade day 15: 19 changed
   call 120 witness dark false steps 3 seen [2,4] newly [2,4] took [insult(agent:P1 patient:P5 place:at(p2) time:d16) ; insult(agent:P1 patient:P5 place:at(p2) time:d16)]
   call 121 witness dark false steps 4 seen [0,1,3] newly [0,1,3] took [steal(agent:someone place:at(p1) time:d16) ; steal(agent:someone place:intown time:d16) ; steal(agent:someone place:near(p1) time:d16)]
@@ -620,7 +620,7 @@ seed 2 day 15 hash 0559dbdf493a07ac
   call 124 tell_reported New new true clash -
   call 125 retell spoken insult(agent:P0 patient:kind2 place:at(p4) time:d13) New new true clash -
   call 126 corroborate seen [1,5] newly [1,5] took [steal(agent:someone place:at(p3) time:d16) ; steal(agent:someone place:at(p3) time:d16)] New Known
-seed 2 day 16 hash 18b0011797f32e11
+seed 2 day 16 hash cc5990428b9b830c
   fade day 16: 17 changed
   call 127 account new seen [3] newly [] took [attack(agent:P5 patient:P3 place:at(p3) time:d17)] has_seen false account_of Some(AccountId(10127)) holds_account Some(39976)
   call 128 lower insult(agent:P1 patient:P0 place:near(p3) time:d17) muffled insult(agent:P1 patient:P0 place:at(p3) time:d17)
@@ -630,7 +630,7 @@ seed 2 day 16 hash 18b0011797f32e11
   call 132 witness dark true steps 3 seen [4] newly [4] took [attack(agent:P5 patient:P0 place:at(p2) time:d17)]
   call 133 tell Known
   call 134 tell_reported Known new false clash -
-seed 2 day 17 hash ae37cf462f050cc1
+seed 2 day 17 hash 23d5150dc491dc57
   fade day 17: 19 changed
   call 135 retell spoken feel(agent:someone patient:P4 thing:feeling3) Known new false clash -
   call 136 corroborate seen [0,1] newly [0,1] took [attack(agent:P3 patient:P5 place:at(p2) time:d18) ; attack(agent:P3 patient:P5 place:at(p2) time:d18)] New Known
@@ -639,7 +639,7 @@ seed 2 day 17 hash ae37cf462f050cc1
   call 139 absorb new contradicts_next false
   call 140 witness dark false steps 4 seen [1,2,3] newly [1,2,3] took [ruin(agent:beast0 thing:fields place:at(p3) time:d18) ; ruin(agent:beast0 thing:fields place:near(p3) time:d18) ; ruin(agent:beast0 thing:fields place:at(p3) time:d18)]
   call 141 witness dark false steps 5 seen [] newly [] took []
-seed 2 day 18 hash d7debadd4bc351df
+seed 2 day 18 hash afc02550e13ecc71
   fade day 18: 16 changed
   call 142 witness dark true steps 2 seen [3,4] newly [] took [attack(agent:P4 patient:P3 place:at(p2) time:d19) ; attack(agent:P4 patient:P3 place:at(p2) time:d19)]
   call 143 tell Known
@@ -649,7 +649,7 @@ seed 2 day 18 hash d7debadd4bc351df
   call 147 account new seen [4] newly [] took [attack(agent:P4 patient:P3 place:at(p4) time:d19)] has_seen false account_of Some(AccountId(10147)) holds_account Some(54394)
   call 148 lower insult(agent:P1 patient:kind0 place:at(p1) time:d19) muffled insult(agent:P1 patient:P0 place:at(p1) time:d19)
   call 149 learn new contradicts_next false
-seed 2 day 19 hash 99fe327f70769c5b
+seed 2 day 19 hash a53710f05f731d49
   fade day 19: 25 changed
   call 150 witness dark false steps 3 seen [0,4] newly [0,4] took [attack(agent:P2 patient:P5 place:at(p3) time:d20) ; attack(agent:P2 patient:P5 place:at(p3) time:d20)]
   call 151 witness dark false steps 6 seen [2] newly [2] took [attack(agent:P3 patient:P1 place:at(p2) time:d20)]
@@ -658,7 +658,7 @@ seed 2 day 19 hash 99fe327f70769c5b
   call 154 tell_reported Known new false clash -
   call 155 retell spoken attack(agent:P3 patient:P4 place:at(p2) time:d3) Known new false clash -
   call 156 corroborate seen [1,2] newly [1,2] took [ruin(agent:beast0 thing:fields place:at(p2) time:d20) ; ruin(agent:beast0 thing:fields place:at(p2) time:d20)] New Known
-seed 2 day 20 hash 75976bf59f25e4f8
+seed 2 day 20 hash 62a03e4bc9188875
   fade day 20: 21 changed
   call 157 account new seen [4] newly [4] took [steal(agent:P0 patient:P2 thing:coins12 place:at(p3) time:d21)] has_seen true account_of Some(AccountId(10157)) holds_account Some(65535)
   call 158 lower insult(agent:kind0 patient:P3 place:at(p2) time:d21) muffled insult(agent:P2 patient:P3 place:at(p2) time:d21)
@@ -668,7 +668,7 @@ seed 2 day 20 hash 75976bf59f25e4f8
   call 162 witness dark true steps 2 seen [0,2] newly [2] took [feel(agent:someone patient:P3 thing:feeling3) ; feel(agent:kind0 patient:P3 thing:feeling3)]
   call 163 tell New
   call 164 tell_reported New new true clash -
-seed 2 day 21 hash d3fdc6c48f81b3f4
+seed 2 day 21 hash 82f1124c98508677
   fade day 21: 21 changed
   call 165 retell spoken attack(agent:P2 patient:P1 place:at(p2) time:d7) New new true clash -
   call 166 corroborate seen [2,3] newly [2,3] took [steal(agent:P0 patient:P1 thing:coins19 place:at(p4) time:d22) ; steal(agent:P0 patient:P1 thing:coins19 place:at(p4) time:d22)] Known Known
@@ -677,7 +677,7 @@ seed 2 day 21 hash d3fdc6c48f81b3f4
   call 169 learn new contradicts_next false
   call 170 witness dark false steps 3 seen [2,3] newly [3] took [feel(agent:P2 patient:P4 thing:feeling0) ; feel(agent:P2 patient:P4 thing:feeling0)]
   call 171 witness dark false steps 7 seen [2] newly [] took [insult(agent:kind1 patient:P2 place:near(p4) time:about(d22))]
-seed 2 day 22 hash be00114e5836a435
+seed 2 day 22 hash 73d5317464e5e58b
   fade day 22: 21 changed
   call 172 witness dark true steps 3 seen [0,5] newly [] took [insult(agent:P5 patient:P0 place:at(p2) time:d23) ; insult(agent:P5 patient:P0 place:at(p2) time:d23)]
   call 173 tell New
@@ -687,7 +687,7 @@ seed 2 day 22 hash be00114e5836a435
   call 177 account new seen [4] newly [4] took [steal(agent:P3 patient:P0 thing:coins11 place:at(p1) time:d23)] has_seen false account_of Some(AccountId(10177)) holds_account Some(56360)
   call 178 lower steal(agent:kind0 patient:P2 thing:coins5 place:intown time:d23) muffled steal(agent:kind0 patient:P2 thing:coins5 place:intown time:d23)
   call 179 absorb new contradicts_next false
-seed 2 day 23 hash 31c4657ec9047c4f
+seed 2 day 23 hash b9ee1755b87b3476
   fade day 23: 23 changed
   call 180 witness dark false steps 4 seen [3,5] newly [5] took [insult(agent:P0 patient:P3 place:at(p3) time:d24) ; insult(agent:P0 patient:P3 place:at(p3) time:d24)]
   call 181 witness dark false steps 7 seen [] newly [] took []
@@ -696,7 +696,7 @@ seed 2 day 23 hash 31c4657ec9047c4f
   call 184 tell_reported Known new false clash -
   call 185 retell spoken feel(agent:kind0 patient:P1 thing:feeling3) New new true clash -
   call 186 corroborate seen [1,2] newly [1,2] took [steal(agent:P5 patient:P0 thing:coins20 place:at(p1) time:d24) ; steal(agent:P5 patient:P0 thing:coins20 place:at(p1) time:d24)] Known Known
-seed 2 day 24 hash 668516a51b9ae240
+seed 2 day 24 hash c1377c2ad55f2b9e
   fade day 24: 21 changed
   call 187 account new seen [1] newly [1] took [feel(agent:P0 patient:P5 thing:feeling0)] has_seen true account_of Some(AccountId(10187)) holds_account Some(65535)
   call 188 lower attack(agent:P0 patient:P5 time:d25) muffled attack(agent:P0 patient:P5 place:intown time:d25)
@@ -706,7 +706,7 @@ seed 2 day 24 hash 668516a51b9ae240
   call 192 witness dark true steps 4 seen [3] newly [3] took [ruin(agent:beast0 thing:fields place:near(p4) time:d25)]
   call 193 tell New
   call 194 tell_reported New new true clash -
-seed 2 day 25 hash edb124af0bd3f2dc
+seed 2 day 25 hash 87744d43dcfcb38a
   fade day 25: 24 changed
   call 195 retell spoken attack(agent:P3 patient:P5 place:near(p2) time:about(d18)) Known new false clash -
   call 196 corroborate seen [0,5] newly [0,5] took [steal(agent:someone place:at(p4) time:d26) ; steal(agent:someone place:at(p4) time:d26)] New Known
@@ -715,7 +715,7 @@ seed 2 day 25 hash edb124af0bd3f2dc
   call 199 absorb new contradicts_next false
   call 200 witness dark false steps 5 seen [1,2,3] newly [1] took [feel(agent:P2 patient:kind2 thing:feeling0) ; feel(agent:P2 patient:P4 thing:feeling0) ; feel(agent:P2 patient:P4 thing:feeling0)]
   call 201 witness dark false steps 7 seen [2,5] newly [2,5] took [ruin(agent:beast0 thing:fields place:at(p4) time:d26) ; ruin(agent:beast0 thing:fields place:at(p4) time:d26)]
-seed 2 day 26 hash 262d4e4c109c70cb
+seed 2 day 26 hash ceaced48ae9188e7
   fade day 26: 20 changed
   call 202 witness dark true steps 3 seen [0,1] newly [0,1] took [steal(agent:someone place:at(p1) time:d27) ; steal(agent:someone place:at(p1) time:d27)]
   call 203 tell New
@@ -725,7 +725,7 @@ seed 2 day 26 hash 262d4e4c109c70cb
   call 207 account new seen [3] newly [] took [steal(agent:P3 patient:P4 thing:coins12 place:at(p2) time:d27)] has_seen false account_of Some(AccountId(10207)) holds_account Some(51773)
   call 208 lower steal(agent:P1 patient:P4 thing:coins14 place:near(p1) time:about(d27)) muffled steal(agent:P1 patient:P4 thing:coins14 place:intown time:about(d27))
   call 209 learn new contradicts_next false
-seed 2 day 27 hash fd10fb770bf3c1d0
+seed 2 day 27 hash cfaab1afd37a43b8
   fade day 27: 22 changed
   call 210 witness dark false steps 3 seen [0,4] newly [0,4] took [feel(agent:P1 patient:P3 thing:feeling0) ; feel(agent:P1 patient:P3 thing:feeling0)]
   call 211 witness dark false steps 6 seen [] newly [] took []
@@ -734,7 +734,7 @@ seed 2 day 27 hash fd10fb770bf3c1d0
   call 214 tell_reported New new true clash -
   call 215 retell spoken ruin(agent:some-beast thing:fields place:near(p1) time:longago) Known new false clash -
   call 216 corroborate seen [3,5] newly [] took [insult(agent:P5 patient:P3 place:at(p4) time:d28) ; insult(agent:P5 patient:P3 place:at(p4) time:d28)] New Known
-seed 2 day 28 hash 1ccb63c89cb5b448
+seed 2 day 28 hash b132284a9ace9319
   fade day 28: 20 changed
   call 217 account new seen [2] newly [2] took [quarrel(agent:someone patient:someone place:at(p1) time:d29)] has_seen false account_of Some(AccountId(10217)) holds_account Some(53739)
   call 218 lower feel(agent:someone patient:kind0 thing:feeling1) muffled feel(agent:P5 patient:P0 thing:feeling1)
@@ -744,7 +744,7 @@ seed 2 day 28 hash 1ccb63c89cb5b448
   call 222 witness dark true steps 2 seen [1,2] newly [] took [attack(agent:kind1 patient:P2 place:at(p4) time:about(d29)) ; attack(agent:P1 patient:P2 place:at(p4) time:d29)]
   call 223 tell New
   call 224 tell_reported New new true clash -
-seed 2 day 29 hash cd13683028c36a02
+seed 2 day 29 hash 41249e1a2f6cc748
   fade day 29: 22 changed
   call 225 retell spoken feel(agent:P0 patient:P5 thing:feeling0) New new true clash -
   call 226 corroborate seen [1,4] newly [4] took [insult(agent:P2 patient:P1 place:at(p4) time:d30) ; insult(agent:P2 patient:P1 place:at(p4) time:d30)] New Known
@@ -753,7 +753,7 @@ seed 2 day 29 hash cd13683028c36a02
   call 229 learn new contradicts_next false
   call 230 witness dark false steps 5 seen [0,1,4] newly [4] took [steal(agent:P1 patient:P0 thing:coins12 place:at(p2) time:d30) ; steal(agent:P1 patient:P0 thing:coins12 place:at(p2) time:d30) ; steal(agent:P1 patient:P0 thing:coins12 place:at(p2) time:d30)]
   call 231 witness dark false steps 9 seen [5] newly [5] took [steal(agent:P3 patient:P2 thing:coins12 place:intown time:about(d30))]
-seed 2 day 30 hash d2c353839b5ea0dc
+seed 2 day 30 hash 8f7f56b45b77ab49
   fade day 30: 20 changed
   call 232 witness dark true steps 3 seen [2] newly [2] took [steal(agent:someone place:at(p2) time:d31)]
   call 233 tell New
@@ -763,7 +763,7 @@ seed 2 day 30 hash d2c353839b5ea0dc
   call 237 account new seen [1] newly [1] took [feel(agent:P2 patient:P4 thing:feeling2)] has_seen false account_of Some(AccountId(10237)) holds_account Some(54394)
   call 238 lower insult(agent:P2 patient:P4 place:at(p4) time:d31) muffled insult(agent:kind0 patient:P4 place:near(p4) time:d31)
   call 239 absorb new contradicts_next false
-seed 2 day 31 hash 73b3f9b88e6fb447
+seed 2 day 31 hash 1535359cc4ef8a5c
   fade day 31: 32 changed
   call 240 witness dark false steps 3 seen [0,1] newly [0,1] took [steal(agent:P2 patient:P3 thing:coins14 place:at(p2) time:d32) ; steal(agent:P2 patient:P3 thing:coins14 place:at(p2) time:d32)]
   call 241 witness dark false steps 6 seen [0,5] newly [5] took [steal(agent:someone place:intown time:lately) ; steal(agent:someone place:near(p4) time:about(d32))]
@@ -772,7 +772,7 @@ seed 2 day 31 hash 73b3f9b88e6fb447
   call 244 tell_reported New new true clash -
   call 245 retell spoken attack(agent:P2 patient:P3 place:at(p4) time:d5) Known new false clash -
   call 246 corroborate seen [1,2] newly [1,2] took [quarrel(agent:someone patient:someone place:at(p4) time:d32) ; quarrel(agent:someone patient:someone place:at(p4) time:d32)] New Known
-seed 2 day 32 hash 506c78e5529a33f9
+seed 2 day 32 hash 534b16b5c70a8221
   fade day 32: 19 changed
   call 247 account new seen [1] newly [1] took [attack(agent:P5 patient:P3 place:at(p4) time:d33)] has_seen true account_of Some(AccountId(10247)) holds_account Some(65535)
   call 248 lower ruin(agent:some-beast thing:fields place:intown time:d33) muffled ruin(agent:some-beast thing:fields place:intown time:d33)
@@ -782,7 +782,7 @@ seed 2 day 32 hash 506c78e5529a33f9
   call 252 witness dark true steps 4 seen [] newly [] took []
   call 253 tell New
   call 254 tell_reported Refuted { liar: PersonId(4) } new false clash insult(agent:P2 patient:P5 place:at(p4) time:d14)
-seed 2 day 33 hash 6a463ad360e39942
+seed 2 day 33 hash 1c18de4a2162248c
   fade day 33: 25 changed
   call 255 retell spoken insult(agent:P5 patient:P1 place:at(p1) time:d10) Known new false clash -
   call 256 corroborate seen [0,1] newly [0] took [feel(agent:P1 patient:P5 thing:feeling1) ; feel(agent:P1 patient:P5 thing:feeling1)] New Known
@@ -791,7 +791,7 @@ seed 2 day 33 hash 6a463ad360e39942
   call 259 absorb new contradicts_next false
   call 260 witness dark false steps 6 seen [1] newly [1] took [fright(patient:someone place:at(p4) time:d34)]
   call 261 witness dark false steps 6 seen [3,4] newly [3] took [attack(agent:P1 patient:P4 place:near(p4) time:about(d34)) ; attack(agent:P1 patient:P4 place:at(p4) time:d34)]
-seed 2 day 34 hash 717424a62e910c7e
+seed 2 day 34 hash 0016d5392fac75e9
   fade day 34: 18 changed
   call 262 witness dark true steps 3 seen [3,4,5] newly [3,4,5] took [fright(patient:someone place:near(p4) time:about(d35)) ; fright(patient:someone place:at(p4) time:d35) ; fright(patient:someone place:near(p4) time:lately)]
   call 263 tell Known
@@ -801,7 +801,7 @@ seed 2 day 34 hash 717424a62e910c7e
   call 267 account new seen [2] newly [2] took [ruin(agent:beast0 thing:fields place:at(p1) time:d35)] has_seen false account_of Some(AccountId(10267)) holds_account Some(39321)
   call 268 lower insult(agent:kind0 patient:P1 place:intown time:d35) muffled insult(agent:P0 patient:P1 place:at(p2) time:d35)
   call 269 learn replaced feel(agent:P0 patient:P1 thing:feeling2) contradicts_next false
-seed 2 day 35 hash 3e30508c006d9313
+seed 2 day 35 hash 16d3563a0386ca6f
   fade day 35: 30 changed
   call 270 witness dark false steps 3 seen [0,1,5] newly [0,1] took [attack(agent:P5 patient:P2 place:at(p2) time:d36) ; attack(agent:P5 patient:P2 place:at(p2) time:d36) ; attack(agent:P5 patient:P2 place:at(p2) time:d36)]
   call 271 witness dark false steps 8 seen [4,5] newly [4,5] took [ruin(agent:beast0 thing:fields place:near(p3) time:d36) ; ruin(agent:beast0 thing:fields place:near(p3) time:d36)]
@@ -810,7 +810,7 @@ seed 2 day 35 hash 3e30508c006d9313
   call 274 tell_reported New new true clash -
   call 275 retell spoken steal(agent:P2 patient:P4 thing:coins9 place:at(p3) time:d35) New new true clash -
   call 276 corroborate seen [2,3] newly [3] took [insult(agent:P4 patient:P2 place:at(p3) time:d36) ; insult(agent:P4 patient:P2 place:at(p3) time:d36)] Known Known
-seed 2 day 36 hash 7b4703f828da6668
+seed 2 day 36 hash 89fe59fbfcb6d9cc
   fade day 36: 21 changed
   call 277 account new seen [2] newly [2] took [feel(agent:P4 patient:P3 thing:feeling3)] has_seen true account_of None holds_account Some(49807)
   call 278 lower insult(agent:kind2 patient:kind1 place:near(p4) time:d37) muffled insult(agent:P4 patient:kind1 place:near(p4) time:d37)
@@ -820,7 +820,7 @@ seed 2 day 36 hash 7b4703f828da6668
   call 282 witness dark true steps 4 seen [1,4] newly [] took [feel(agent:P0 patient:P1 thing:feeling3) ; feel(agent:someone patient:kind1 thing:feeling3)]
   call 283 tell New
   call 284 tell_reported Known new false clash -
-seed 2 day 37 hash f9f8c1231a7839d3
+seed 2 day 37 hash 7b13b5369fe6f044
   fade day 37: 31 changed
   call 285 retell spoken fright(patient:someone place:at(p3) time:about(d26)) New new true clash -
   call 286 corroborate seen [1,2] newly [2] took [feel(agent:P5 patient:P3 thing:feeling1) ; feel(agent:P5 patient:P3 thing:feeling1)] Known Known
@@ -829,7 +829,7 @@ seed 2 day 37 hash f9f8c1231a7839d3
   call 289 learn new contradicts_next false
   call 290 witness dark false steps 6 seen [0,4,5] newly [5] took [feel(agent:someone patient:kind1 thing:feeling0) ; feel(agent:someone patient:kind1 thing:feeling0) ; feel(agent:P2 patient:P1 thing:feeling0)]
   call 291 witness dark false steps 7 seen [2,4] newly [2,4] took [steal(agent:P5 patient:P3 thing:coins3 place:intown time:about(d38)) ; steal(agent:P5 patient:P3 thing:coins3 place:near(p4) time:lately)]
-seed 2 day 38 hash f80cbd6e7ea874b2
+seed 2 day 38 hash fd34c0d9737526ab
   fade day 38: 26 changed
   call 292 witness dark true steps 4 seen [4] newly [4] took [quarrel(agent:someone patient:someone place:at(p2) time:d39)]
   call 293 tell Known
@@ -839,7 +839,7 @@ seed 2 day 38 hash f80cbd6e7ea874b2
   call 297 account new seen [4] newly [4] took [attack(agent:P0 patient:P1 place:at(p1) time:d39)] has_seen false account_of Some(AccountId(10297)) holds_account Some(37355)
   call 298 lower attack(agent:P3 patient:P1 place:at(p4) time:about(d39)) muffled attack(agent:P3 patient:P1 place:at(p4) time:longago)
   call 299 absorb merged attack(agent:kind0 patient:someone place:intown time:lately) contradicts_next false
-seed 2 day 39 hash 7c0a62057bf0905b
+seed 2 day 39 hash 0b41012f27e6413c
   holder 0: attack(agent:P0 patient:P1 place:at(p1) time:d39) ; attack(agent:P0 patient:P2 place:at(p3) time:d4) ; attack(agent:P0 patient:P3 place:at(p3) time:d21) ; attack(agent:P0 patient:P3 place:at(p4) time:d14) ; attack(agent:P0 patient:P4 place:at(p4) time:d15) ; attack(agent:P1 patient:P2 place:at(p3) time:d31) ; attack(agent:P1 patient:P2 place:at(p4) time:d7) ; attack(agent:P1 patient:P4 place:at(p3) time:d12) ; attack(agent:P1 patient:P5 place:at(p2) time:d1) ; attack(agent:P2 patient:P5 place:at(p3) time:d20) ; attack(agent:P3 patient:P5 place:at(p2) time:d18) ; attack(agent:P5 patient:P0 place:at(p1) time:d6) ; attack(agent:P5 patient:P0 place:at(p2) time:d17) ; attack(agent:P5 patient:P2 place:at(p2) time:d36) ; steal(agent:someone place:at(p1) time:d16) ; steal(agent:someone place:at(p1) time:d27) ; steal(agent:someone place:at(p4) time:d26) ; steal(agent:P0 patient:P1 thing:coins19 place:at(p4) time:d22) ; steal(agent:P0 patient:P2 thing:coins12 place:at(p3) time:d21) ; steal(agent:P1 patient:P0 thing:coins1 place:at(p1) time:d9) ; steal(agent:P1 patient:P0 thing:coins12 place:at(p2) time:d24) ; steal(agent:P1 patient:P0 thing:coins12 place:at(p2) time:d30) ; steal(agent:P2 patient:P0 thing:coins20 place:at(p1) time:d8) ; steal(agent:P2 patient:P3 thing:coins14 place:at(p2) time:d32) ; steal(agent:P2 patient:P4 thing:coins9 place:at(p3) time:d35) ; steal(agent:P3 patient:P0 thing:coins11 place:at(p1) time:d23) ; steal(agent:P4 patient:P0 thing:coins1 place:at(p1) time:d32) ; steal(agent:P4 patient:P1 thing:coins17 place:at(p1) time:about(d13)) ; steal(agent:P5 patient:P0 thing:coins7 place:at(p2) time:d9) ; steal(agent:P5 patient:P0 thing:coins20 place:at(p1) time:d24) ; steal(agent:P5 patient:P3 thing:coins6 place:at(p2) time:d24) ; steal(agent:P5 patient:P4 thing:coins9 place:at(p2) time:d8) ; insult(agent:kind2 patient:kind1 place:near(p4) time:about(d28)) ; insult(agent:P0 patient:P2 place:at(p3) time:d33) ; insult(agent:P0 patient:P3 place:at(p2) time:d1) ; insult(agent:P0 patient:P3 place:at(p2) time:d37) ; insult(agent:P0 patient:P3 place:at(p3) time:d10) ; insult(agent:P0 patient:P3 place:at(p3) time:d24) ; insult(agent:P0 patient:P5 place:at(p2) time:d33) ; insult(agent:P0 patient:P5 place:at(p4) time:d13) ; insult(agent:P1 patient:P0 place:at(p2) time:d0) ; insult(agent:P2 patient:P0 place:at(p1) time:d16) ; insult(agent:P2 patient:P0 place:at(p2) time:d33) ; insult(agent:P2 patient:P0 place:at(p3) time:d12) ; insult(agent:P2 patient:P5 place:at(p2) time:d2) ; insult(agent:P4 patient:P0 place:at(p2) time:d14) ; insult(agent:P4 patient:P0 place:at(p3) time:about(d22)) ; insult(agent:P4 patient:P2 place:at(p1) time:d5) ; insult(agent:P5 patient:P0 place:at(p2) time:d23) ; insult(agent:P5 patient:P0 place:at(p3) time:d27) ; quarrel(agent:someone patient:someone place:near(p1) time:lately) ; quarrel(agent:someone patient:someone place:at(p2) time:d39) ; quarrel(agent:someone patient:someone place:at(p4) time:d37) ; fright(patient:someone place:at(p1) time:d6) ; ruin(agent:beast0 thing:fields place:at(p1) time:d3) ; ruin(agent:beast0 thing:fields place:at(p1) time:d35) ; ruin(agent:beast0 thing:fields place:at(p2) time:about(d33)) ; feel(agent:someone patient:P4 thing:feeling3) ; feel(agent:P0 patient:P1 thing:feeling2) ; feel(agent:P0 patient:P1 thing:feeling3) ; feel(agent:P0 patient:P3 thing:feeling3) ; feel(agent:P0 patient:P4 thing:feeling3) ; feel(agent:P0 patient:P5 thing:feeling0) ; feel(agent:P0 patient:P5 thing:feeling3) ; feel(agent:P1 patient:P0 thing:feeling0) ; feel(agent:P1 patient:P0 thing:feeling1) ; feel(agent:P1 patient:P0 thing:feeling3) ; feel(agent:P1 patient:P3 thing:feeling0) ; feel(agent:P1 patient:P4 thing:feeling1) ; feel(agent:P1 patient:P5 thing:feeling0) ; feel(agent:P1 patient:P5 thing:feeling1) ; feel(agent:P2 patient:P3 thing:feeling0) ; feel(agent:P3 patient:P0 thing:feeling1) ; feel(agent:P4 patient:P0 thing:feeling1) ; feel(agent:P4 patient:P0 thing:feeling3) ; feel(agent:P4 patient:P3 thing:feeling3) ; feel(agent:P4 patient:P3 thing:feeling3) ; feel(agent:P4 patient:P5 thing:feeling0) ; feel(agent:P5 patient:P0 thing:feeling0) ; feel(agent:P5 patient:P3 thing:feeling1)
   holder 1: attack(agent:kind1 patient:kind0 place:near(p2) time:about(d27)) ; attack(agent:kind2 patient:kind1 place:near(p4) time:about(d19)) ; attack(agent:P0 patient:P1 place:at(p1) time:d39) ; attack(agent:P1 patient:P2 place:at(p4) time:d7) ; attack(agent:P1 patient:P2 place:at(p4) time:d29) ; attack(agent:P1 patient:P3 place:at(p1) time:d0) ; attack(agent:P1 patient:P3 place:at(p1) time:d1) ; attack(agent:P1 patient:P4 place:at(p2) time:d13) ; attack(agent:P1 patient:P4 place:at(p3) time:d12) ; attack(agent:P1 patient:P4 place:at(p4) time:d34) ; attack(agent:P1 patient:P5 place:at(p2) time:d1) ; attack(agent:P2 patient:P1 place:at(p2) time:d7) ; attack(agent:P2 patient:P1 place:at(p2) time:d17) ; attack(agent:P2 patient:P3 place:at(p3) time:d4) ; attack(agent:P2 patient:P5 place:at(p3) time:d39) ; attack(agent:P3 patient:P1 place:at(p2) time:d20) ; attack(agent:P3 patient:P5 place:at(p2) time:d18) ; attack(agent:P5 patient:P1 place:at(p1) time:d36) ; attack(agent:P5 patient:P2 place:at(p2) time:d36) ; attack(agent:P5 patient:P2 place:at(p3) time:d8) ; attack(agent:P5 patient:P3 place:at(p4) time:d33) ; steal(agent:someone place:at(p1) time:d27) ; steal(agent:someone place:at(p2) time:d31) ; steal(agent:someone place:at(p3) time:d16) ; steal(agent:kind1 patient:kind2 thing:coins12 place:near(p2) time:about(d27)) ; steal(agent:P0 patient:P1 thing:coins19 place:at(p4) time:d22) ; steal(agent:P1 patient:P0 thing:coins1 place:at(p1) time:d9) ; steal(agent:P1 patient:P0 thing:coins12 place:at(p2) time:d24) ; steal(agent:P1 patient:P0 thing:coins12 place:at(p2) time:d30) ; steal(agent:P1 patient:P3 thing:coins16 place:at(p4) time:d38) ; steal(agent:P2 patient:P3 thing:coins14 place:at(p2) time:d32) ; steal(agent:P2 patient:P4 thing:coins9 place:at(p3) time:d35) ; steal(agent:P3 patient:P1 thing:coins9 place:near(p1) time:about(d19)) ; steal(agent:P3 patient:P5 thing:coins6 place:at(p1) time:d25) ; steal(agent:P3 patient:P5 thing:coins8 place:at(p4) time:d34) ; steal(agent:P4 patient:P0 thing:coins1 place:at(p1) time:d32) ; steal(agent:P4 patient:P1 thing:coins17 place:at(p1) time:d13) ; steal(agent:P5 patient:P0 thing:coins20 place:at(p1) time:d24) ; insult(agent:kind2 patient:P4 place:near(p4) time:about(d11)) ; insult(agent:P0 patient:someone place:at(p2) time:about(d1)) ; insult(agent:P1 patient:P0 place:at(p2) time:d0) ; insult(agent:P1 patient:P5 place:at(p2) time:d16) ; insult(agent:P1 patient:P5 place:at(p3) time:d20) ; insult(agent:P2 patient:P0 place:at(p1) time:d16) ; insult(agent:P2 patient:P1 place:at(p4) time:d30) ; insult(agent:P3 patient:P2 place:at(p1) time:d17) ; insult(agent:P5 patient:P0 place:at(p3) time:d27) ; insult(agent:P5 patient:P1 place:at(p1) time:d10) ; lie(agent:P0 patient:P1 place:at(p2) time:d1) ; quarrel(agent:someone patient:someone place:at(p3) time:d15) ; quarrel(agent:someone patient:someone place:at(p4) time:d32) ; fright(patient:someone place:at(p4) time:d34) ; ruin(agent:beast0 thing:fields place:at(p2) time:d20) ; ruin(agent:beast0 thing:fields place:at(p3) time:d18) ; feel(agent:P0 patient:P1 thing:feeling2) ; feel(agent:P0 patient:P1 thing:feeling3) ; feel(agent:P0 patient:P5 thing:feeling0) ; feel(agent:P1 patient:P0 thing:feeling0) ; feel(agent:P1 patient:P0 thing:feeling1) ; feel(agent:P1 patient:P0 thing:feeling3) ; feel(agent:P1 patient:P3 thing:feeling0) ; feel(agent:P1 patient:P4 thing:feeling3) ; feel(agent:P1 patient:P5 thing:feeling0) ; feel(agent:P1 patient:P5 thing:feeling0) ; feel(agent:P1 patient:P5 thing:feeling1) ; feel(agent:P2 patient:kind2 thing:feeling0) ; feel(agent:P2 patient:kind2 thing:feeling2) ; feel(agent:P2 patient:P1 thing:feeling0) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P4 patient:kind0 thing:feeling2) ; feel(agent:P4 patient:P0 thing:feeling1) ; feel(agent:P5 patient:kind0 thing:feeling0) ; feel(agent:P5 patient:P3 thing:feeling1)
   holder 2: attack(agent:P0 patient:someone place:near(p4) time:d14) ; attack(agent:P0 patient:P1 place:at(p1) time:d39) ; attack(agent:P0 patient:P2 place:at(p3) time:d4) ; attack(agent:P0 patient:P3 place:at(p3) time:d21) ; attack(agent:P0 patient:P4 place:at(p4) time:d15) ; attack(agent:P1 patient:P2 place:at(p4) time:d7) ; attack(agent:P1 patient:P2 place:at(p4) time:d29) ; attack(agent:P1 patient:P4 place:at(p3) time:d12) ; attack(agent:P2 patient:P1 place:at(p2) time:d7) ; attack(agent:P2 patient:P1 place:at(p2) time:d17) ; attack(agent:P2 patient:P3 place:at(p3) time:d4) ; attack(agent:P2 patient:P3 place:at(p4) time:d5) ; attack(agent:P2 patient:P5 place:at(p3) time:d20) ; attack(agent:P3 patient:P1 place:at(p2) time:d20) ; attack(agent:P3 patient:P4 place:near(p4) time:about(d28)) ; attack(agent:P5 patient:P2 place:at(p2) time:d36) ; attack(agent:P5 patient:P2 place:at(p3) time:d8) ; steal(agent:someone place:at(p2) time:d31) ; steal(agent:kind2 patient:P2 thing:coins18 place:near(p4) time:about(d14)) ; steal(agent:P0 patient:P1 thing:coins19 place:at(p4) time:d22) ; steal(agent:P0 patient:P2 thing:coins12 place:at(p3) time:d21) ; steal(agent:P1 patient:P0 thing:coins12 place:at(p2) time:d24) ; steal(agent:P2 patient:P0 thing:coins20 place:at(p1) time:d8) ; steal(agent:P2 patient:P3 thing:coins14 place:at(p2) time:d32) ; steal(agent:P2 patient:P4 thing:coins9 place:at(p3) time:d35) ; steal(agent:P3 patient:P0 thing:coins11 place:at(p1) time:d23) ; steal(agent:P3 patient:P2 thing:coins12 place:at(p3) time:d30) ; steal(agent:P3 patient:P2 thing:coins19 place:at(p2) time:d25) ; steal(agent:P4 patient:P0 thing:coins1 place:at(p1) time:d32) ; steal(agent:P5 patient:kind0 thing:coins7 place:near(p2) time:d9) ; steal(agent:P5 patient:P0 thing:coins20 place:at(p1) time:d24) ; steal(agent:P5 patient:P3 thing:coins3 place:intown time:about(d38)) ; steal(agent:P5 patient:P4 thing:coins14 place:at(p4) time:d4) ; insult(agent:kind2 patient:kind0 place:near(p3) time:about(d27)) ; insult(agent:P0 patient:P2 place:at(p3) time:d33) ; insult(agent:P1 patient:P5 place:at(p2) time:d16) ; insult(agent:P2 patient:P0 place:at(p1) time:d16) ; insult(agent:P2 patient:P0 place:at(p2) time:d33) ; insult(agent:P2 patient:P0 place:at(p3) time:d12) ; insult(agent:P2 patient:P1 place:at(p4) time:d30) ; insult(agent:P2 patient:P5 place:at(p2) time:d2) ; insult(agent:P2 patient:P5 place:at(p4) time:d14) ; insult(agent:P3 patient:P2 place:at(p1) time:d17) ; insult(agent:P3 patient:P2 place:at(p4) time:d22) ; insult(agent:P4 patient:kind2 place:near(p3) time:d14) ; insult(agent:P4 patient:P2 place:at(p1) time:d5) ; insult(agent:P4 patient:P2 place:at(p3) time:d36) ; insult(agent:P5 patient:P3 place:at(p4) time:d5) ; lie(agent:P0 patient:P2 place:at(p1) time:d0) ; lie(agent:P4 patient:P2 place:at(p3) time:d33) ; quarrel(agent:someone patient:someone place:at(p1) time:d29) ; quarrel(agent:someone patient:someone place:at(p4) time:d32) ; ruin(agent:beast0 thing:fields place:intown time:about(d25)) ; ruin(agent:beast0 thing:fields place:near(p3) time:d18) ; ruin(agent:beast0 thing:fields place:at(p1) time:d13) ; ruin(agent:beast0 thing:fields place:at(p1) time:d35) ; ruin(agent:beast0 thing:fields place:at(p2) time:d20) ; ruin(agent:beast0 thing:fields place:at(p4) time:d26) ; feel(agent:kind0 patient:P3 thing:feeling3) ; feel(agent:kind1 patient:P0 thing:feeling3) ; feel(agent:kind1 patient:P5 thing:feeling1) ; feel(agent:P0 patient:P1 thing:feeling2) ; feel(agent:P0 patient:P4 thing:feeling3) ; feel(agent:P1 patient:P4 thing:feeling3) ; feel(agent:P1 patient:P5 thing:feeling0) ; feel(agent:P2 patient:P1 thing:feeling0) ; feel(agent:P2 patient:P3 thing:feeling0) ; feel(agent:P2 patient:P4 thing:feeling0) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P2 patient:P4 thing:feeling3) ; feel(agent:P2 patient:P5 thing:feeling0) ; feel(agent:P4 patient:P2 thing:feeling2) ; feel(agent:P4 patient:P3 thing:feeling3) ; feel(agent:P4 patient:P3 thing:feeling3) ; feel(agent:P5 patient:P2 thing:feeling2) ; feel(agent:P5 patient:P3 thing:feeling1)
@@ -847,67 +847,67 @@ seed 2 day 39 hash 7c0a62057bf0905b
   holder 4: attack(agent:kind0 patient:kind1 place:at(p3) time:about(d4)) ; attack(agent:kind1 patient:P0 place:near(p2) time:about(d29)) ; attack(agent:P0 patient:kind1 place:intown time:d14) ; attack(agent:P0 patient:P1 place:at(p1) time:d39) ; attack(agent:P0 patient:P3 place:at(p3) time:d21) ; attack(agent:P0 patient:P4 place:at(p4) time:d15) ; attack(agent:P1 patient:P4 place:at(p2) time:d13) ; attack(agent:P1 patient:P4 place:at(p3) time:d12) ; attack(agent:P1 patient:P4 place:at(p4) time:d34) ; attack(agent:P2 patient:P1 place:at(p2) time:d7) ; attack(agent:P2 patient:P5 place:at(p3) time:d20) ; attack(agent:P3 patient:P4 place:at(p2) time:d3) ; attack(agent:P3 patient:P4 place:at(p4) time:d28) ; attack(agent:P4 patient:P3 place:at(p2) time:d19) ; attack(agent:P4 patient:P3 place:at(p4) time:d19) ; attack(agent:P5 patient:P0 place:at(p2) time:d17) ; attack(agent:P5 patient:P1 place:at(p1) time:d36) ; steal(agent:someone place:at(p2) time:d31) ; steal(agent:P0 patient:P2 thing:coins12 place:at(p3) time:d21) ; steal(agent:P1 patient:P0 thing:coins12 place:at(p2) time:d30) ; steal(agent:P2 patient:P4 thing:coins9 place:at(p3) time:d35) ; steal(agent:P3 patient:P0 thing:coins11 place:at(p1) time:d23) ; steal(agent:P3 patient:P2 thing:coins19 place:at(p2) time:d25) ; steal(agent:P3 patient:P4 thing:coins7 place:at(p3) time:d29) ; steal(agent:P3 patient:P4 thing:coins12 place:at(p2) time:d27) ; steal(agent:P3 patient:P5 thing:coins6 place:at(p1) time:d25) ; steal(agent:P4 patient:P0 thing:coins1 place:at(p1) time:d32) ; steal(agent:P4 patient:P1 thing:coins17 place:at(p1) time:d13) ; steal(agent:P4 patient:P5 thing:coins15 place:at(p4) time:d30) ; steal(agent:P5 patient:P3 thing:coins3 place:near(p4) time:lately) ; steal(agent:P5 patient:P4 thing:coins9 place:at(p2) time:d8) ; steal(agent:P5 patient:P4 thing:coins14 place:at(p4) time:d4) ; insult(agent:P0 patient:P3 place:near(p3) time:d10) ; insult(agent:P1 patient:P5 place:at(p2) time:d16) ; insult(agent:P2 patient:P0 place:at(p1) time:d16) ; insult(agent:P2 patient:P1 place:at(p4) time:d30) ; insult(agent:P3 patient:P2 place:at(p1) time:d17) ; insult(agent:P4 patient:P0 place:at(p2) time:d14) ; insult(agent:P4 patient:P2 place:at(p1) time:d5) ; insult(agent:P4 patient:P2 place:at(p3) time:d36) ; insult(agent:P4 patient:P5 place:at(p3) time:d14) ; insult(agent:P5 patient:P1 place:at(p1) time:d10) ; insult(agent:P5 patient:P3 place:at(p4) time:d5) ; insult(agent:P5 patient:P4 place:at(p4) time:d11) ; lie(agent:P0 patient:P4 place:at(p2) time:d0) ; quarrel(agent:someone patient:someone place:at(p2) time:d39) ; quarrel(agent:someone patient:someone place:at(p3) time:d9) ; quarrel(agent:someone patient:someone place:at(p3) time:d15) ; fright(patient:someone place:at(p3) time:about(d26)) ; fright(patient:someone place:at(p4) time:d35) ; ruin(agent:beast0 thing:fields place:near(p3) time:d36) ; ruin(agent:beast0 thing:fields place:at(p1) time:d3) ; ruin(agent:beast0 thing:fields place:at(p3) time:d10) ; feel(agent:kind1 patient:P5 thing:feeling1) ; feel(agent:P0 patient:P1 thing:feeling2) ; feel(agent:P0 patient:P4 thing:feeling3) ; feel(agent:P1 patient:P0 thing:feeling0) ; feel(agent:P1 patient:P3 thing:feeling0) ; feel(agent:P1 patient:P4 thing:feeling3) ; feel(agent:P2 patient:P4 thing:feeling0) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P2 patient:P4 thing:feeling3) ; feel(agent:P3 patient:P0 thing:feeling1) ; feel(agent:P4 patient:P0 thing:feeling1) ; feel(agent:P4 patient:P0 thing:feeling3) ; feel(agent:P4 patient:P2 thing:feeling2) ; feel(agent:P4 patient:P3 thing:feeling2) ; feel(agent:P4 patient:P3 thing:feeling3) ; feel(agent:P4 patient:P3 thing:feeling3) ; feel(agent:P4 patient:P5 thing:feeling0) ; feel(agent:P5 patient:P2 thing:feeling2)
   holder 5: attack(agent:kind1 patient:kind0 place:near(p2) time:about(d27)) ; attack(agent:P0 patient:P3 place:at(p4) time:d38) ; attack(agent:P0 patient:P4 place:at(p4) time:d15) ; attack(agent:P1 patient:P2 place:at(p4) time:d7) ; attack(agent:P1 patient:P3 place:at(p1) time:d1) ; attack(agent:P1 patient:P4 place:at(p3) time:d12) ; attack(agent:P1 patient:P5 place:at(p2) time:d1) ; attack(agent:P2 patient:P1 place:at(p2) time:d7) ; attack(agent:P2 patient:P3 place:at(p4) time:d5) ; attack(agent:P2 patient:P5 place:at(p3) time:d20) ; attack(agent:P3 patient:P4 place:at(p2) time:d3) ; attack(agent:P3 patient:P5 place:at(p2) time:d18) ; attack(agent:P5 patient:P0 place:at(p1) time:d6) ; attack(agent:P5 patient:P0 place:at(p2) time:d17) ; attack(agent:P5 patient:P1 place:at(p1) time:d36) ; attack(agent:P5 patient:P2 place:at(p2) time:d36) ; attack(agent:P5 patient:P2 place:at(p3) time:d8) ; attack(agent:P5 patient:P3 place:at(p3) time:d17) ; attack(agent:P5 patient:P3 place:at(p4) time:d33) ; steal(agent:someone place:near(p4) time:about(d32)) ; steal(agent:someone place:at(p3) time:d16) ; steal(agent:someone place:at(p4) time:d26) ; steal(agent:P1 patient:P0 thing:coins12 place:at(p2) time:d24) ; steal(agent:P1 patient:P3 thing:coins16 place:at(p4) time:d38) ; steal(agent:P2 patient:kind0 thing:coins20 place:at(p1) time:d8) ; steal(agent:P3 patient:P0 thing:coins11 place:at(p1) time:about(d23)) ; steal(agent:P3 patient:P2 thing:coins12 place:intown time:about(d30)) ; steal(agent:P3 patient:P2 thing:coins19 time:d25) ; steal(agent:P3 patient:P5 thing:coins6 place:at(p1) time:d25) ; steal(agent:P3 patient:P5 thing:coins8 place:at(p4) time:d34) ; steal(agent:P4 patient:P1 thing:coins17 place:at(p1) time:d13) ; steal(agent:P4 patient:P5 thing:coins15 place:at(p4) time:d30) ; steal(agent:P5 patient:P0 thing:coins7 place:at(p2) time:d9) ; steal(agent:P5 patient:P0 thing:coins20 place:at(p1) time:d24) ; steal(agent:P5 patient:P3 thing:coins3 place:at(p4) time:d38) ; steal(agent:P5 patient:P3 thing:coins6 place:at(p2) time:d24) ; steal(agent:P5 patient:P4 thing:coins9 place:at(p2) time:d8) ; steal(agent:P5 patient:P4 thing:coins14 place:at(p4) time:d4) ; insult(agent:kind0 patient:P1 place:near(p4) time:about(d30)) ; insult(agent:P0 patient:P3 place:at(p3) time:d24) ; insult(agent:P0 patient:P5 place:at(p2) time:d33) ; insult(agent:P0 patient:P5 place:at(p4) time:d13) ; insult(agent:P1 patient:P5 place:at(p2) time:d16) ; insult(agent:P1 patient:P5 place:at(p3) time:d20) ; insult(agent:P2 patient:P0 place:at(p2) time:d33) ; insult(agent:P2 patient:P0 place:at(p3) time:d12) ; insult(agent:P2 patient:P5 place:at(p2) time:d2) ; insult(agent:P2 patient:P5 place:at(p4) time:d14) ; insult(agent:P4 patient:P5 place:at(p3) time:d14) ; insult(agent:P5 patient:P0 place:at(p2) time:d23) ; insult(agent:P5 patient:P0 place:at(p3) time:d27) ; insult(agent:P5 patient:P1 place:at(p1) time:d10) ; insult(agent:P5 patient:P3 place:at(p4) time:d5) ; insult(agent:P5 patient:P3 place:at(p4) time:d28) ; insult(agent:P5 patient:P4 place:at(p4) time:d11) ; quarrel(agent:someone patient:someone place:at(p2) time:d11) ; quarrel(agent:someone patient:someone place:at(p3) time:d9) ; quarrel(agent:someone patient:someone place:at(p3) time:d15) ; quarrel(agent:someone patient:someone place:at(p4) time:d37) ; fright(patient:someone place:near(p4) time:lately) ; fright(patient:someone place:at(p3) time:d22) ; fright(patient:someone place:at(p3) time:d26) ; ruin(agent:beast0 thing:fields place:near(p3) time:d36) ; ruin(agent:beast0 thing:fields place:at(p1) time:d13) ; ruin(agent:beast0 thing:fields place:at(p4) time:d26) ; feel(agent:someone patient:someone thing:feeling2) ; feel(agent:someone patient:P4 thing:feeling2) ; feel(agent:P0 patient:P5 thing:feeling0) ; feel(agent:P0 patient:P5 thing:feeling3) ; feel(agent:P1 patient:P0 thing:feeling1) ; feel(agent:P1 patient:P5 thing:feeling0) ; feel(agent:P1 patient:P5 thing:feeling0) ; feel(agent:P1 patient:P5 thing:feeling1) ; feel(agent:P2 patient:P1 thing:feeling0) ; feel(agent:P2 patient:P5 thing:feeling0) ; feel(agent:P4 patient:P0 thing:feeling3) ; feel(agent:P4 patient:P2 thing:feeling2) ; feel(agent:P4 patient:P5 thing:feeling0) ; feel(agent:P5 patient:P0 thing:feeling0) ; feel(agent:P5 patient:P2 thing:feeling2) ; feel(agent:P5 patient:P3 thing:feeling1)
   fade day 39: 22 changed
-seed 2 day 40 hash 697eb720847c0d8f faded 21
-seed 2 day 41 hash cd3b42a81512af07 faded 21
-seed 2 day 42 hash 4478aa41e3e96640 faded 25
-seed 2 day 43 hash 367f6f73c0ce659a faded 23
-seed 2 day 44 hash 8d21bd74f2597bdc faded 17
-seed 2 day 45 hash d69c031765bdae01 faded 16
-seed 2 day 46 hash 59b1d200ee694aaf faded 13
-seed 2 day 47 hash 1588c46a03d71739 faded 15
-seed 2 day 48 hash 2593d22ab104874e faded 16
-seed 2 day 49 hash da791d112959972c faded 15
-seed 2 day 50 hash 69e77c7724e62e56 faded 8
-seed 2 day 51 hash 2aa94eb144e59d38 faded 10
-seed 2 day 52 hash 1fe4d83e1d803e36 faded 7
-seed 2 day 53 hash 7b20117c4511b943 faded 7
-seed 2 day 54 hash 00dff61e583f179d faded 6
-seed 2 day 55 hash 0cb0ee7042964336 faded 5
-seed 2 day 56 hash ffa5ad52c95116b3 faded 5
-seed 2 day 57 hash c82b7317aada7e43 faded 3
-seed 2 day 58 hash 4d5641d963478365 faded 3
-seed 2 day 59 hash bc937465fe7fc742 faded 5
-seed 2 day 60 hash 122898587d257337 faded 5
-seed 2 day 61 hash 2074e171822219e7 faded 4
-seed 2 day 62 hash e5f11d656adddc09 faded 4
-seed 2 day 63 hash abdc7e79024ba1c2 faded 3
-seed 2 day 64 hash 4ea1a0e0d3eb0b89 faded 1
-seed 2 day 65 hash 7bc4ee0f56108c05 faded 3
-seed 2 day 66 hash 57033e284704ee70 faded 2
-seed 2 day 67 hash 57033e284704ee70 faded 0
-seed 2 day 68 hash 2202b80262c7de8e faded 1
-seed 2 day 69 hash 52f5c81e83bd3306 faded 2
-seed 2 day 70 hash 7dabe267491d354f faded 1
-seed 2 day 71 hash 7dabe267491d354f faded 0
-seed 2 day 72 hash 7dabe267491d354f faded 0
-seed 2 day 73 hash 7dabe267491d354f faded 0
-seed 2 day 74 hash 7dabe267491d354f faded 0
-seed 2 day 75 hash 7dabe267491d354f faded 0
-seed 2 day 76 hash 7dabe267491d354f faded 0
-seed 2 day 77 hash 7dabe267491d354f faded 0
-seed 2 day 78 hash 7dabe267491d354f faded 0
-seed 2 day 79 hash 7dabe267491d354f faded 0
-seed 2 day 80 hash 7dabe267491d354f faded 0
-seed 2 day 81 hash 7dabe267491d354f faded 0
-seed 2 day 82 hash 7dabe267491d354f faded 0
-seed 2 day 83 hash 7dabe267491d354f faded 0
-seed 2 day 84 hash 7dabe267491d354f faded 0
-seed 2 day 85 hash 7dabe267491d354f faded 0
-seed 2 day 86 hash 7dabe267491d354f faded 0
-seed 2 day 87 hash 7dabe267491d354f faded 0
-seed 2 day 88 hash 7dabe267491d354f faded 0
-seed 2 day 89 hash 7dabe267491d354f faded 0
-seed 2 day 90 hash 7dabe267491d354f faded 0
-seed 2 day 91 hash 7dabe267491d354f faded 0
-seed 2 day 92 hash 7dabe267491d354f faded 0
-seed 2 day 93 hash 7dabe267491d354f faded 0
-seed 2 day 94 hash 7dabe267491d354f faded 0
-seed 2 day 95 hash 7dabe267491d354f faded 0
-seed 2 day 96 hash 7dabe267491d354f faded 0
-seed 2 day 97 hash 7dabe267491d354f faded 0
-seed 2 day 98 hash 7dabe267491d354f faded 0
-seed 2 day 99 hash 7dabe267491d354f faded 0
-seed 2 day 100 hash 7dabe267491d354f
+seed 2 day 40 hash fff3a6c6326a91f9 faded 21
+seed 2 day 41 hash 8bff2eaca7a2ab39 faded 21
+seed 2 day 42 hash 64d004f039097a32 faded 25
+seed 2 day 43 hash 9f9e8ab6c92f207d faded 23
+seed 2 day 44 hash 0f954fdd0ce37d02 faded 17
+seed 2 day 45 hash a5b69cf4d6531d7d faded 16
+seed 2 day 46 hash 80e32ddd130b4ffb faded 13
+seed 2 day 47 hash 4bc4c64f5dd3bdba faded 15
+seed 2 day 48 hash 366fd5ceae675b89 faded 16
+seed 2 day 49 hash 39dac4c8512611b5 faded 15
+seed 2 day 50 hash 02380e3f1d22b82d faded 8
+seed 2 day 51 hash 9dca65e146327e3b faded 10
+seed 2 day 52 hash 822493f7996ee5dd faded 7
+seed 2 day 53 hash 7e86ad800786392e faded 7
+seed 2 day 54 hash 7468038d616c9dbc faded 6
+seed 2 day 55 hash de7ffa5f21d63d25 faded 5
+seed 2 day 56 hash 8a35dd7a6f6605e0 faded 5
+seed 2 day 57 hash 13450460036ac19b faded 3
+seed 2 day 58 hash db2d22d982c3e0ea faded 3
+seed 2 day 59 hash efe9d16e05f212a2 faded 5
+seed 2 day 60 hash f3ab571de80ae6e6 faded 5
+seed 2 day 61 hash 13448a0c94870e7a faded 4
+seed 2 day 62 hash 4aca241c4f1f164b faded 4
+seed 2 day 63 hash c9815530a7b70ce5 faded 3
+seed 2 day 64 hash ffc6365948ca6475 faded 1
+seed 2 day 65 hash 512060601c626cb2 faded 3
+seed 2 day 66 hash b04d692f955a0e20 faded 2
+seed 2 day 67 hash b04d692f955a0e20 faded 0
+seed 2 day 68 hash 2199a0bb84461b41 faded 1
+seed 2 day 69 hash 25a76c1f3ad9048a faded 2
+seed 2 day 70 hash 31cb7c3eea9aa02c faded 1
+seed 2 day 71 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 72 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 73 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 74 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 75 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 76 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 77 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 78 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 79 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 80 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 81 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 82 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 83 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 84 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 85 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 86 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 87 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 88 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 89 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 90 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 91 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 92 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 93 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 94 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 95 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 96 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 97 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 98 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 99 hash 31cb7c3eea9aa02c faded 0
+seed 2 day 100 hash 31cb7c3eea9aa02c
   holder 0: attack(agent:P0 patient:P1 place:at(p1) time:d39) ; attack(agent:P0 patient:P2 place:at(p3) time:d4) ; attack(agent:P0 patient:P3 place:at(p3) time:d21) ; attack(agent:P0 patient:P3 place:at(p4) time:d14) ; attack(agent:P0 patient:P4 place:at(p4) time:d15) ; attack(agent:P1 patient:P2 place:at(p4) time:d7) ; attack(agent:P1 patient:P4 place:at(p3) time:d12) ; attack(agent:P1 patient:P5 place:at(p2) time:d1) ; attack(agent:P2 patient:P5 place:at(p3) time:d20) ; attack(agent:P3 patient:P5 place:at(p2) time:d18) ; attack(agent:P5 patient:P0 place:at(p1) time:d6) ; attack(agent:P5 patient:P0 place:at(p2) time:d17) ; attack(agent:P5 patient:P2 place:at(p2) time:d36) ; steal(agent:someone place:at(p1) time:d16) ; steal(agent:someone place:at(p1) time:d27) ; steal(agent:someone place:at(p4) time:d26) ; steal(agent:P0 patient:P1 thing:coins19 place:at(p4) time:d22) ; steal(agent:P0 patient:P2 thing:coins12 place:at(p3) time:d21) ; steal(agent:P1 patient:P0 thing:coins1 place:at(p1) time:d9) ; steal(agent:P1 patient:P0 thing:coins12 place:at(p2) time:d24) ; steal(agent:P1 patient:P0 thing:coins12 place:at(p2) time:d30) ; steal(agent:P2 patient:P0 thing:coins20 place:at(p1) time:d8) ; steal(agent:P2 patient:P3 thing:coins14 place:at(p2) time:d32) ; steal(agent:P2 patient:P4 thing:coins9 place:at(p3) time:d35) ; steal(agent:P3 patient:P0 thing:coins11 place:at(p1) time:d23) ; steal(agent:P4 patient:P0 thing:coins1 place:at(p1) time:d32) ; steal(agent:P5 patient:P0 thing:coins7 place:at(p2) time:d9) ; steal(agent:P5 patient:P0 thing:coins20 place:at(p1) time:d24) ; steal(agent:P5 patient:P4 thing:coins9 place:at(p2) time:d8) ; insult(agent:P0 patient:P2 place:at(p3) time:d33) ; insult(agent:P0 patient:P3 place:at(p2) time:d1) ; insult(agent:P0 patient:P3 place:at(p2) time:d37) ; insult(agent:P0 patient:P3 place:at(p3) time:d10) ; insult(agent:P0 patient:P3 place:at(p3) time:d24) ; insult(agent:P0 patient:P5 place:at(p2) time:d33) ; insult(agent:P0 patient:P5 place:at(p4) time:d13) ; insult(agent:P1 patient:P0 place:at(p2) time:d0) ; insult(agent:P2 patient:P0 place:at(p1) time:d16) ; insult(agent:P2 patient:P0 place:at(p2) time:d33) ; insult(agent:P2 patient:P0 place:at(p3) time:d12) ; insult(agent:P2 patient:P5 place:at(p2) time:d2) ; insult(agent:P4 patient:P0 place:at(p2) time:d14) ; insult(agent:P4 patient:P2 place:at(p1) time:d5) ; insult(agent:P5 patient:P0 place:at(p2) time:d23) ; insult(agent:P5 patient:P0 place:at(p3) time:d27) ; quarrel(agent:someone patient:someone place:at(p4) time:d37) ; fright(patient:someone place:at(p1) time:d6) ; ruin(agent:beast0 thing:fields place:at(p1) time:d3) ; feel(agent:someone patient:P4 thing:feeling3) ; feel(agent:P0 patient:P1 thing:feeling2) ; feel(agent:P0 patient:P1 thing:feeling3) ; feel(agent:P0 patient:P3 thing:feeling3) ; feel(agent:P0 patient:P4 thing:feeling3) ; feel(agent:P0 patient:P5 thing:feeling0) ; feel(agent:P0 patient:P5 thing:feeling3) ; feel(agent:P1 patient:P0 thing:feeling0) ; feel(agent:P1 patient:P0 thing:feeling1) ; feel(agent:P1 patient:P0 thing:feeling3) ; feel(agent:P1 patient:P3 thing:feeling0) ; feel(agent:P1 patient:P5 thing:feeling1) ; feel(agent:P2 patient:P3 thing:feeling0) ; feel(agent:P3 patient:P0 thing:feeling1) ; feel(agent:P4 patient:P0 thing:feeling1) ; feel(agent:P4 patient:P0 thing:feeling3) ; feel(agent:P4 patient:P3 thing:feeling3) ; feel(agent:P4 patient:P5 thing:feeling0) ; feel(agent:P5 patient:P0 thing:feeling0) ; feel(agent:P5 patient:P3 thing:feeling1)
   holder 1: attack(agent:P0 patient:P1 place:at(p1) time:d39) ; attack(agent:P1 patient:P2 place:at(p4) time:d7) ; attack(agent:P1 patient:P2 place:at(p4) time:d29) ; attack(agent:P1 patient:P3 place:at(p1) time:d0) ; attack(agent:P1 patient:P3 place:at(p1) time:d1) ; attack(agent:P1 patient:P4 place:at(p2) time:d13) ; attack(agent:P1 patient:P4 place:at(p3) time:d12) ; attack(agent:P1 patient:P4 place:at(p4) time:d34) ; attack(agent:P1 patient:P5 place:at(p2) time:d1) ; attack(agent:P2 patient:P1 place:at(p2) time:d7) ; attack(agent:P2 patient:P1 place:at(p2) time:d17) ; attack(agent:P2 patient:P3 place:at(p3) time:d4) ; attack(agent:P3 patient:P1 place:at(p2) time:d20) ; attack(agent:P3 patient:P5 place:at(p2) time:d18) ; attack(agent:P5 patient:P1 place:at(p1) time:d36) ; attack(agent:P5 patient:P2 place:at(p2) time:d36) ; attack(agent:P5 patient:P2 place:at(p3) time:d8) ; attack(agent:P5 patient:P3 place:at(p4) time:d33) ; steal(agent:someone place:at(p1) time:d27) ; steal(agent:someone place:at(p2) time:d31) ; steal(agent:someone place:at(p3) time:d16) ; steal(agent:P0 patient:P1 thing:coins19 place:at(p4) time:d22) ; steal(agent:P1 patient:P0 thing:coins1 place:at(p1) time:d9) ; steal(agent:P1 patient:P0 thing:coins12 place:at(p2) time:d24) ; steal(agent:P1 patient:P0 thing:coins12 place:at(p2) time:d30) ; steal(agent:P1 patient:P3 thing:coins16 place:at(p4) time:d38) ; steal(agent:P2 patient:P3 thing:coins14 place:at(p2) time:d32) ; steal(agent:P3 patient:P5 thing:coins6 place:at(p1) time:d25) ; steal(agent:P3 patient:P5 thing:coins8 place:at(p4) time:d34) ; steal(agent:P4 patient:P0 thing:coins1 place:at(p1) time:d32) ; steal(agent:P4 patient:P1 thing:coins17 place:at(p1) time:d13) ; steal(agent:P5 patient:P0 thing:coins20 place:at(p1) time:d24) ; insult(agent:P0 patient:someone place:at(p2) time:about(d1)) ; insult(agent:P1 patient:P0 place:at(p2) time:d0) ; insult(agent:P1 patient:P5 place:at(p2) time:d16) ; insult(agent:P1 patient:P5 place:at(p3) time:d20) ; insult(agent:P2 patient:P0 place:at(p1) time:d16) ; insult(agent:P2 patient:P1 place:at(p4) time:d30) ; insult(agent:P3 patient:P2 place:at(p1) time:d17) ; insult(agent:P5 patient:P0 place:at(p3) time:d27) ; insult(agent:P5 patient:P1 place:at(p1) time:d10) ; lie(agent:P0 patient:P1 place:at(p2) time:d1) ; quarrel(agent:someone patient:someone place:at(p3) time:d15) ; quarrel(agent:someone patient:someone place:at(p4) time:d32) ; fright(patient:someone place:at(p4) time:d34) ; ruin(agent:beast0 thing:fields place:at(p2) time:d20) ; ruin(agent:beast0 thing:fields place:at(p3) time:d18) ; feel(agent:P0 patient:P1 thing:feeling2) ; feel(agent:P0 patient:P1 thing:feeling3) ; feel(agent:P0 patient:P5 thing:feeling0) ; feel(agent:P1 patient:P0 thing:feeling0) ; feel(agent:P1 patient:P0 thing:feeling1) ; feel(agent:P1 patient:P0 thing:feeling3) ; feel(agent:P1 patient:P3 thing:feeling0) ; feel(agent:P1 patient:P4 thing:feeling3) ; feel(agent:P1 patient:P5 thing:feeling0) ; feel(agent:P1 patient:P5 thing:feeling0) ; feel(agent:P1 patient:P5 thing:feeling1) ; feel(agent:P2 patient:kind2 thing:feeling0) ; feel(agent:P2 patient:kind2 thing:feeling2) ; feel(agent:P2 patient:P1 thing:feeling0) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P4 patient:kind0 thing:feeling2) ; feel(agent:P4 patient:P0 thing:feeling1) ; feel(agent:P5 patient:kind0 thing:feeling0) ; feel(agent:P5 patient:P3 thing:feeling1)
   holder 2: attack(agent:P0 patient:someone place:near(p4) time:d14) ; attack(agent:P0 patient:P2 place:at(p3) time:d4) ; attack(agent:P0 patient:P3 place:at(p3) time:d21) ; attack(agent:P0 patient:P4 place:at(p4) time:d15) ; attack(agent:P1 patient:P2 place:at(p4) time:d7) ; attack(agent:P1 patient:P2 place:at(p4) time:d29) ; attack(agent:P2 patient:P1 place:at(p2) time:d7) ; attack(agent:P2 patient:P1 place:at(p2) time:d17) ; attack(agent:P2 patient:P3 place:at(p3) time:d4) ; attack(agent:P2 patient:P3 place:at(p4) time:d5) ; attack(agent:P2 patient:P5 place:at(p3) time:d20) ; attack(agent:P3 patient:P1 place:at(p2) time:d20) ; attack(agent:P5 patient:P2 place:at(p2) time:d36) ; attack(agent:P5 patient:P2 place:at(p3) time:d8) ; steal(agent:someone place:at(p2) time:d31) ; steal(agent:P0 patient:P1 thing:coins19 place:at(p4) time:d22) ; steal(agent:P0 patient:P2 thing:coins12 place:at(p3) time:d21) ; steal(agent:P1 patient:P0 thing:coins12 place:at(p2) time:d24) ; steal(agent:P2 patient:P0 thing:coins20 place:at(p1) time:d8) ; steal(agent:P2 patient:P3 thing:coins14 place:at(p2) time:d32) ; steal(agent:P2 patient:P4 thing:coins9 place:at(p3) time:d35) ; steal(agent:P3 patient:P2 thing:coins12 place:at(p3) time:d30) ; steal(agent:P3 patient:P2 thing:coins19 place:at(p2) time:d25) ; steal(agent:P4 patient:P0 thing:coins1 place:at(p1) time:d32) ; steal(agent:P5 patient:kind0 thing:coins7 place:near(p2) time:d9) ; steal(agent:P5 patient:P0 thing:coins20 place:at(p1) time:d24) ; steal(agent:P5 patient:P3 thing:coins3 place:intown time:about(d38)) ; steal(agent:P5 patient:P4 thing:coins14 place:at(p4) time:d4) ; insult(agent:P0 patient:P2 place:at(p3) time:d33) ; insult(agent:P1 patient:P5 place:at(p2) time:d16) ; insult(agent:P2 patient:P0 place:at(p1) time:d16) ; insult(agent:P2 patient:P0 place:at(p2) time:d33) ; insult(agent:P2 patient:P0 place:at(p3) time:d12) ; insult(agent:P2 patient:P1 place:at(p4) time:d30) ; insult(agent:P2 patient:P5 place:at(p2) time:d2) ; insult(agent:P2 patient:P5 place:at(p4) time:d14) ; insult(agent:P3 patient:P2 place:at(p1) time:d17) ; insult(agent:P3 patient:P2 place:at(p4) time:d22) ; insult(agent:P4 patient:kind2 place:near(p3) time:d14) ; insult(agent:P4 patient:P2 place:at(p1) time:d5) ; insult(agent:P4 patient:P2 place:at(p3) time:d36) ; insult(agent:P5 patient:P3 place:at(p4) time:d5) ; lie(agent:P0 patient:P2 place:at(p1) time:d0) ; lie(agent:P4 patient:P2 place:at(p3) time:d33) ; quarrel(agent:someone patient:someone place:at(p1) time:d29) ; quarrel(agent:someone patient:someone place:at(p4) time:d32) ; ruin(agent:beast0 thing:fields place:near(p3) time:d18) ; ruin(agent:beast0 thing:fields place:at(p1) time:d13) ; ruin(agent:beast0 thing:fields place:at(p1) time:d35) ; ruin(agent:beast0 thing:fields place:at(p2) time:d20) ; ruin(agent:beast0 thing:fields place:at(p4) time:d26) ; feel(agent:kind0 patient:P3 thing:feeling3) ; feel(agent:kind1 patient:P0 thing:feeling3) ; feel(agent:kind1 patient:P5 thing:feeling1) ; feel(agent:P0 patient:P1 thing:feeling2) ; feel(agent:P0 patient:P4 thing:feeling3) ; feel(agent:P1 patient:P4 thing:feeling3) ; feel(agent:P1 patient:P5 thing:feeling0) ; feel(agent:P2 patient:P1 thing:feeling0) ; feel(agent:P2 patient:P3 thing:feeling0) ; feel(agent:P2 patient:P4 thing:feeling0) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P2 patient:P4 thing:feeling3) ; feel(agent:P2 patient:P5 thing:feeling0) ; feel(agent:P4 patient:P2 thing:feeling2) ; feel(agent:P4 patient:P3 thing:feeling3) ; feel(agent:P4 patient:P3 thing:feeling3) ; feel(agent:P5 patient:P2 thing:feeling2) ; feel(agent:P5 patient:P3 thing:feeling1)
@@ -926,7 +926,7 @@ seed 2 day 100 hash 7dabe267491d354f
   call 4 tell_reported Known new false clash -
   call 5 retell spoken attack(agent:P1 patient:P3 place:at(p1) time:d0) New new true clash -
   call 6 corroborate seen [2,3] newly [3] took [steal(agent:P2 patient:P5 thing:coins18 place:at(p4) time:d0) ; steal(agent:P2 patient:P5 thing:coins18 place:at(p4) time:d0)] Refuted { liar: PersonId(0) } Known
-seed 3 day 0 hash e7613e96b100e64b
+seed 3 day 0 hash 965b4d10c12213de
   fade day 0: 0 changed
   call 7 account new seen [0] newly [] took [steal(agent:P4 patient:P0 thing:coins20 place:at(p3) time:d1)] has_seen true account_of Some(AccountId(10007)) holds_account Some(65535)
   call 8 lower feel(agent:P1 patient:P0 thing:feeling0) muffled feel(agent:P1 patient:P0 thing:feeling0)
@@ -936,7 +936,7 @@ seed 3 day 0 hash e7613e96b100e64b
   call 12 witness dark true steps 3 seen [1,3] newly [1,3] took [insult(agent:P2 patient:P4 place:near(p4) time:d1) ; insult(agent:P2 patient:P4 place:at(p4) time:d1)]
   call 13 tell Known
   call 14 tell_reported Known new false clash -
-seed 3 day 1 hash 3aba0ad2c92c6932
+seed 3 day 1 hash 2ec537fa6e43ec27
   fade day 1: 0 changed
   call 15 retell spoken steal(agent:P0 patient:P5 thing:coins5 place:at(p2) time:d0) Doubted new true clash steal(agent:P2 patient:P5 thing:coins18 place:at(p4) time:d0)
   call 16 corroborate seen [2,4] newly [2,4] took [ruin(agent:beast0 thing:fields place:at(p1) time:d2) ; ruin(agent:beast0 thing:fields place:at(p1) time:d2)] New Known
@@ -945,7 +945,7 @@ seed 3 day 1 hash 3aba0ad2c92c6932
   call 19 absorb new contradicts_next false
   call 20 witness dark false steps 4 seen [2,3] newly [2] took [steal(agent:P3 patient:P5 thing:coins13 place:at(p3) time:d2) ; steal(agent:P3 patient:P5 thing:coins13 place:at(p3) time:d2)]
   call 21 witness dark false steps 6 seen [2] newly [2] took [quarrel(agent:someone patient:someone place:near(p2) time:d2)]
-seed 3 day 2 hash 5dcc22a897bfc4d7
+seed 3 day 2 hash bc66955f4a8805c3
   fade day 2: 0 changed
   call 22 witness dark true steps 2 seen [2,5] newly [5] took [attack(agent:P2 patient:P0 place:at(p2) time:d3) ; attack(agent:P2 patient:P0 place:at(p2) time:d3)]
   call 23 tell New
@@ -955,7 +955,7 @@ seed 3 day 2 hash 5dcc22a897bfc4d7
   call 27 account new seen [4] newly [4] took [feel(agent:P3 patient:P5 thing:feeling3)] has_seen false account_of Some(AccountId(10027)) holds_account Some(52428)
   call 28 lower feel(agent:kind1 patient:P0 thing:feeling0) muffled feel(agent:kind1 patient:kind0 thing:feeling0)
   call 29 learn new contradicts_next false
-seed 3 day 3 hash e92731de22f00493
+seed 3 day 3 hash 30c35665a23ad8c2
   fade day 3: 1 changed
   call 30 witness dark false steps 3 seen [0,1,4] newly [0,1] took [insult(agent:P5 patient:P4 place:at(p2) time:d4) ; insult(agent:P5 patient:P4 place:at(p2) time:d4) ; insult(agent:P5 patient:P4 place:at(p2) time:d4)]
   call 31 witness dark false steps 5 seen [3] newly [] took [insult(agent:P3 patient:kind1 place:near(p4) time:d4)]
@@ -964,7 +964,7 @@ seed 3 day 3 hash e92731de22f00493
   call 34 tell_reported New new true clash -
   call 35 retell spoken insult(agent:P5 patient:P4 place:at(p2) time:d4) Known new false clash -
   call 36 corroborate seen [1,4] newly [1,4] took [quarrel(agent:someone patient:someone place:at(p1) time:d4) ; quarrel(agent:someone patient:someone place:at(p1) time:d4)] New Known
-seed 3 day 4 hash bb251c551e7c001d
+seed 3 day 4 hash c561d12f16bf3686
   fade day 4: 7 changed
   call 37 account new seen [5] newly [5] took [steal(agent:P4 patient:P3 thing:coins6 place:at(p3) time:d5)] has_seen true account_of Some(AccountId(10037)) holds_account Some(65535)
   call 38 lower insult(agent:P5 patient:P1 place:at(p2) time:d5) muffled insult(agent:kind2 patient:P1 place:intown time:d5)
@@ -974,7 +974,7 @@ seed 3 day 4 hash bb251c551e7c001d
   call 42 witness dark true steps 1 seen [5] newly [5] took [attack(agent:P0 patient:P1 place:at(p1) time:d5)]
   call 43 tell Known
   call 44 tell_reported New new true clash -
-seed 3 day 5 hash 6828a7f0021b28fb
+seed 3 day 5 hash 6adaf12a808e8e02
   fade day 5: 2 changed
   call 45 retell spoken steal(agent:P5 patient:P4 thing:coins16 place:at(p4) time:d5) Known new false clash -
   call 46 corroborate seen [0,1] newly [0] took [steal(agent:P1 patient:P3 thing:coins16 place:at(p3) time:d6) ; steal(agent:P1 patient:P3 thing:coins16 place:at(p3) time:d6)] New Known
@@ -983,7 +983,7 @@ seed 3 day 5 hash 6828a7f0021b28fb
   call 49 learn new contradicts_next false
   call 50 witness dark false steps 3 seen [1,3,4] newly [3,4] took [attack(agent:P0 patient:P1 place:at(p3) time:d6) ; attack(agent:P0 patient:P1 place:at(p3) time:d6) ; attack(agent:P0 patient:P1 place:at(p3) time:d6)]
   call 51 witness dark false steps 6 seen [4] newly [4] took [attack(agent:P5 patient:kind0 place:at(p3) time:d6)]
-seed 3 day 6 hash 7774afc05a7794a6
+seed 3 day 6 hash a15c4eb8ebf0298f
   fade day 6: 10 changed
   call 52 witness dark true steps 2 seen [1] newly [1] took [attack(agent:P4 patient:P0 place:near(p3) time:d7)]
   call 53 tell New
@@ -993,7 +993,7 @@ seed 3 day 6 hash 7774afc05a7794a6
   call 57 account new seen [2] newly [2] took [feel(agent:P3 patient:P5 thing:feeling0)] has_seen false account_of Some(AccountId(10057)) holds_account Some(47841)
   call 58 lower insult(agent:P5 patient:P0 place:near(p2) time:about(d7)) muffled insult(agent:someone patient:P0 place:near(p2) time:about(d7))
   call 59 absorb new contradicts_next false
-seed 3 day 7 hash 86921019d5553aae
+seed 3 day 7 hash 7cf461fecc5fbb11
   fade day 7: 3 changed
   call 60 witness dark false steps 3 seen [0,2,4] newly [0,2] took [steal(agent:P3 patient:P4 thing:coins17 place:at(p1) time:d8) ; steal(agent:P3 patient:P4 thing:coins17 place:at(p1) time:d8) ; steal(agent:P3 patient:P4 thing:coins17 place:at(p1) time:d8)]
   call 61 witness dark false steps 8 seen [] newly [] took []
@@ -1002,7 +1002,7 @@ seed 3 day 7 hash 86921019d5553aae
   call 64 tell_reported New new true clash -
   call 65 retell spoken lie(agent:P0 patient:P2 place:at(p1) time:d0) New new true clash -
   call 66 corroborate seen [1,2] newly [1,2] took [feel(agent:P0 patient:P4 thing:feeling2) ; feel(agent:P0 patient:P4 thing:feeling2)] Known Known
-seed 3 day 8 hash c24f82a0dea1d9bc
+seed 3 day 8 hash 3d79f8edcdd0cc5e
   fade day 8: 15 changed
   call 67 account new seen [1] newly [1] took [feel(agent:P0 patient:P3 thing:feeling3)] has_seen false account_of Some(AccountId(10067)) holds_account Some(55049)
   call 68 lower insult(agent:P4 patient:P5 place:near(p4) time:lately) muffled insult(agent:P4 patient:P5 place:near(p4) time:lately)
@@ -1012,7 +1012,7 @@ seed 3 day 8 hash c24f82a0dea1d9bc
   call 72 witness dark true steps 2 seen [1,2,3] newly [1,2] took [insult(agent:P5 patient:P3 place:at(p1) time:d9) ; insult(agent:P5 patient:kind1 place:at(p1) time:about(d9)) ; insult(agent:P5 patient:P3 place:near(p1) time:d9)]
   call 73 tell New
   call 74 tell_reported New new true clash -
-seed 3 day 9 hash d08808df79f3a89f
+seed 3 day 9 hash 08dda7ed898814f5
   fade day 9: 5 changed
   call 75 retell spoken steal(agent:P2 patient:P5 thing:coins18 place:near(p4) time:d0) Known new false clash -
   call 76 corroborate seen [1,4] newly [1,4] took [insult(agent:P2 patient:P0 place:at(p4) time:d10) ; insult(agent:P2 patient:P0 place:at(p4) time:d10)] New Known
@@ -1021,7 +1021,7 @@ seed 3 day 9 hash d08808df79f3a89f
   call 79 absorb new contradicts_next false
   call 80 witness dark false steps 6 seen [1,5] newly [1] took [feel(agent:P5 patient:P2 thing:feeling2) ; feel(agent:P5 patient:P2 thing:feeling2)]
   call 81 witness dark false steps 5 seen [4,5] newly [4] took [steal(agent:P3 patient:P5 thing:coins7 place:at(p2) time:d10) ; steal(agent:P3 patient:P5 thing:coins7 place:at(p2) time:d10)]
-seed 3 day 10 hash ba41e6f9f8db33d3
+seed 3 day 10 hash 7ea20e219d1e8b65
   fade day 10: 16 changed
   call 82 witness dark true steps 3 seen [2,5] newly [] took [insult(agent:P5 patient:P2 place:intown time:d11) ; insult(agent:kind2 patient:P2 place:near(p1) time:about(d11))]
   call 83 tell New
@@ -1031,7 +1031,7 @@ seed 3 day 10 hash ba41e6f9f8db33d3
   call 87 account new seen [5] newly [5] took [attack(agent:P3 patient:P2 place:at(p1) time:d11)] has_seen true account_of Some(AccountId(10087)) holds_account Some(65535)
   call 88 lower steal(agent:P4 patient:kind1 thing:coins6 place:intown time:d11) muffled steal(agent:P4 patient:P1 thing:coins6 place:at(p1) time:d11)
   call 89 learn new contradicts_next false
-seed 3 day 11 hash bd193fcff583fcf2
+seed 3 day 11 hash 27b88d7af6876119
   fade day 11: 8 changed
   call 90 witness dark false steps 4 seen [3,5] newly [5] took [feel(agent:P0 patient:P3 thing:feeling3) ; feel(agent:someone patient:kind1 thing:feeling3)]
   call 91 witness dark false steps 9 seen [2,3,4] newly [2,4] took [insult(agent:P5 patient:P3 place:at(p1) time:d12) ; insult(agent:P5 patient:P3 place:at(p1) time:d12) ; insult(agent:P5 patient:P3 place:at(p1) time:d12)]
@@ -1040,7 +1040,7 @@ seed 3 day 11 hash bd193fcff583fcf2
   call 94 tell_reported New new true clash -
   call 95 retell spoken insult(agent:P5 patient:P3 place:at(p1) time:d12) Known new false clash -
   call 96 corroborate seen [0,4] newly [0,4] took [attack(agent:P1 patient:P5 place:at(p2) time:d12) ; attack(agent:P1 patient:P5 place:at(p2) time:d12)] Known Known
-seed 3 day 12 hash 09cb5ab5c2326165
+seed 3 day 12 hash 63f804c119a294a6
   fade day 12: 18 changed
   call 97 account new seen [0] newly [0] took [quarrel(agent:someone patient:someone place:at(p3) time:d13)] has_seen false account_of Some(AccountId(10097)) holds_account Some(44564)
   call 98 lower attack(agent:P0 patient:kind1 place:intown time:d13) muffled attack(agent:P0 patient:P1 place:at(p4) time:d13)
@@ -1050,7 +1050,7 @@ seed 3 day 12 hash 09cb5ab5c2326165
   call 102 witness dark true steps 2 seen [0,3,4] newly [0,3,4] took [quarrel(agent:someone patient:someone place:at(p4) time:d13) ; quarrel(agent:someone patient:someone place:at(p4) time:d13) ; quarrel(agent:someone patient:someone place:at(p4) time:d13)]
   call 103 tell New
   call 104 tell_reported New new true clash -
-seed 3 day 13 hash f5e45c184553dbeb
+seed 3 day 13 hash 2ad59cd48a6c5635
   fade day 13: 14 changed
   call 105 retell spoken attack(agent:P1 patient:P5 place:at(p2) time:d12) Known new false clash -
   call 106 corroborate seen [0,1] newly [0,1] took [fright(patient:someone place:at(p2) time:d14) ; fright(patient:someone place:at(p2) time:d14)] New Known
@@ -1059,7 +1059,7 @@ seed 3 day 13 hash f5e45c184553dbeb
   call 109 learn new contradicts_next false
   call 110 witness dark false steps 4 seen [0,2,4] newly [0,2] took [steal(agent:P1 patient:P4 thing:coins7 place:at(p4) time:d14) ; steal(agent:P1 patient:P4 thing:coins7 place:at(p4) time:d14) ; steal(agent:P1 patient:P4 thing:coins7 place:at(p4) time:d14)]
   call 111 witness dark false steps 4 seen [1,2,3] newly [1,2] took [steal(agent:P5 patient:P3 thing:coins18 place:near(p1) time:d14) ; steal(agent:P5 patient:P3 thing:coins18 place:at(p1) time:lately) ; steal(agent:P5 patient:kind1 thing:coins18 place:at(p1) time:d14)]
-seed 3 day 14 hash 2f0cc9aaa13549f3
+seed 3 day 14 hash 54b4497d91cb66f7
   fade day 14: 14 changed
   call 112 witness dark true steps 2 seen [3,5] newly [5] took [steal(agent:P2 patient:P3 thing:coins5 place:intown time:d15) ; steal(agent:P2 patient:P3 thing:coins5 place:at(p4) time:d15)]
   call 113 tell New
@@ -1069,7 +1069,7 @@ seed 3 day 14 hash 2f0cc9aaa13549f3
   call 117 account new seen [1] newly [1] took [feel(agent:P4 patient:P0 thing:feeling3)] has_seen false account_of Some(AccountId(10117)) holds_account Some(37355)
   call 118 lower steal(agent:P5 patient:P3 thing:coins15 place:near(p1) time:d15) muffled steal(agent:P5 patient:P3 thing:coins15 place:near(p1) time:d15)
   call 119 absorb new contradicts_next false
-seed 3 day 15 hash 670b37b9b25008a9
+seed 3 day 15 hash 9a9dc74a183cf198
   fade day 15: 16 changed
   call 120 witness dark false steps 6 seen [0,4] newly [4] took [steal(agent:P0 patient:P1 thing:coins8 place:at(p3) time:d16) ; steal(agent:P0 patient:P1 thing:coins8 place:near(p3) time:d16)]
   call 121 witness dark false steps 5 seen [3,4,5] newly [4,5] took [steal(agent:P3 patient:kind0 thing:coins13 place:near(p4) time:about(d16)) ; steal(agent:P3 patient:P2 thing:coins13 place:near(p4) time:d16) ; steal(agent:P3 patient:P2 thing:coins13 place:near(p4) time:d16)]
@@ -1078,7 +1078,7 @@ seed 3 day 15 hash 670b37b9b25008a9
   call 124 tell_reported Known new false clash -
   call 125 retell spoken steal(agent:P4 patient:P3 thing:coins6 place:at(p3) time:d5) New new true clash -
   call 126 corroborate seen [1,4] newly [] took [insult(agent:P1 patient:P4 place:at(p3) time:d16) ; insult(agent:P1 patient:P4 place:at(p3) time:d16)] New Known
-seed 3 day 16 hash f105d7922ab7f873
+seed 3 day 16 hash 219ea85aa1b7fbbc
   fade day 16: 15 changed
   call 127 account new seen [4] newly [4] took [attack(agent:P3 patient:P5 place:at(p4) time:d17)] has_seen false account_of Some(AccountId(10127)) holds_account Some(49151)
   call 128 lower fright(patient:someone place:intown time:d17) muffled fright(patient:someone place:near(p3) time:d17)
@@ -1088,7 +1088,7 @@ seed 3 day 16 hash f105d7922ab7f873
   call 132 witness dark true steps 4 seen [3,5] newly [5] took [steal(agent:P3 patient:P2 thing:coins16 place:near(p4) time:d17) ; steal(agent:P3 patient:P2 thing:coins16 place:at(p4) time:d17)]
   call 133 tell New
   call 134 tell_reported New new true clash -
-seed 3 day 17 hash 56193d9ddbeab3b0
+seed 3 day 17 hash 7aaa3fbddce1f229
   fade day 17: 16 changed
   call 135 retell spoken steal(agent:kind0 patient:P3 thing:coins7 place:at(p3) time:d0) New new true clash -
   call 136 corroborate seen [4,5] newly [4,5] took [feel(agent:P2 patient:P0 thing:feeling2) ; feel(agent:P2 patient:P0 thing:feeling2)] New Known
@@ -1097,7 +1097,7 @@ seed 3 day 17 hash 56193d9ddbeab3b0
   call 139 absorb new contradicts_next false
   call 140 witness dark false steps 3 seen [1,3] newly [3] took [steal(agent:P0 patient:P1 thing:coins14 place:at(p3) time:d18) ; steal(agent:P0 patient:P1 thing:coins14 place:at(p3) time:d18)]
   call 141 witness dark false steps 8 seen [1] newly [1] took [insult(agent:P0 patient:P5 place:at(p4) time:d18)]
-seed 3 day 18 hash dc74f368a0f2eef1
+seed 3 day 18 hash 7ca0c04283d23d96
   fade day 18: 17 changed
   call 142 witness dark true steps 2 seen [0] newly [0] took [steal(agent:P1 patient:P3 thing:coins9 place:intown time:d19)]
   call 143 tell New
@@ -1107,7 +1107,7 @@ seed 3 day 18 hash dc74f368a0f2eef1
   call 147 account new seen [4] newly [] took [feel(agent:P4 patient:P5 thing:feeling1)] has_seen false account_of Some(AccountId(10147)) holds_account Some(42598)
   call 148 lower steal(agent:someone patient:kind2 thing:coins4 place:at(p1) time:d19) muffled steal(agent:P4 patient:P5 thing:coins4 place:at(p1) time:d19)
   call 149 learn new contradicts_next false
-seed 3 day 19 hash d069ec8458f589b1
+seed 3 day 19 hash d35251c71cb2953e
   fade day 19: 27 changed
   call 150 witness dark false steps 6 seen [0,1] newly [1] took [attack(agent:P2 patient:P0 place:at(p3) time:d20) ; attack(agent:P2 patient:P0 place:at(p3) time:d20)]
   call 151 witness dark false steps 4 seen [3] newly [3] took [quarrel(agent:someone patient:someone place:near(p3) time:d20)]
@@ -1116,7 +1116,7 @@ seed 3 day 19 hash d069ec8458f589b1
   call 154 tell_reported New new true clash -
   call 155 retell spoken attack(agent:P2 patient:P0 place:at(p3) time:d20) Known new false clash -
   call 156 corroborate seen [1,4] newly [4] took [steal(agent:P1 patient:P0 thing:coins20 place:at(p3) time:d20) ; steal(agent:P1 patient:P0 thing:coins20 place:at(p3) time:d20)] New Known
-seed 3 day 20 hash 1adcbe11bafebb0e
+seed 3 day 20 hash e181cc5e5e61e709
   fade day 20: 20 changed
   call 157 account new seen [3] newly [] took [steal(agent:P4 patient:P3 thing:coins20 place:at(p3) time:d21)] has_seen false account_of Some(AccountId(10157)) holds_account Some(41942)
   call 158 lower fright(patient:someone place:at(p4) time:d21) muffled fright(patient:someone place:near(p4) time:about(d21))
@@ -1126,7 +1126,7 @@ seed 3 day 20 hash 1adcbe11bafebb0e
   call 162 witness dark true steps 2 seen [1,2,5] newly [1,2,5] took [insult(agent:P0 patient:P3 place:intown time:d21) ; insult(agent:P0 patient:P3 place:at(p2) time:d21) ; insult(agent:P0 patient:P3 place:at(p2) time:d21)]
   call 163 tell Known
   call 164 tell_reported New new true clash -
-seed 3 day 21 hash 2272f2e0a0421f84
+seed 3 day 21 hash e67d8c1d0ee273dc
   fade day 21: 25 changed
   call 165 retell spoken attack(agent:P5 patient:P3 place:at(p3) time:d6) New new true clash -
   call 166 corroborate seen [2,4] newly [2,4] took [ruin(agent:beast0 thing:fields place:at(p2) time:d22) ; ruin(agent:beast0 thing:fields place:at(p2) time:d22)] New Known
@@ -1135,7 +1135,7 @@ seed 3 day 21 hash 2272f2e0a0421f84
   call 169 learn new contradicts_next false
   call 170 witness dark false steps 4 seen [3,4] newly [3,4] took [quarrel(agent:someone patient:someone place:at(p4) time:d22) ; quarrel(agent:someone patient:someone place:at(p4) time:d22)]
   call 171 witness dark false steps 4 seen [0] newly [] took [steal(agent:P0 patient:P2 thing:coins1 place:at(p2) time:d22)]
-seed 3 day 22 hash 7a28859bee47b042
+seed 3 day 22 hash 27c9e0a4cecdb8eb
   fade day 22: 24 changed
   call 172 witness dark true steps 3 seen [2] newly [] took [attack(agent:P0 patient:P2 place:near(p2) time:d23)]
   call 173 tell New
@@ -1145,7 +1145,7 @@ seed 3 day 22 hash 7a28859bee47b042
   call 177 account new seen [4] newly [4] took [steal(agent:P0 patient:P5 thing:coins20 place:at(p2) time:d23)] has_seen false account_of Some(AccountId(10177)) holds_account Some(57671)
   call 178 lower feel(agent:kind0 patient:P2 thing:feeling1) muffled feel(agent:P0 patient:P2 thing:feeling1)
   call 179 absorb new contradicts_next false
-seed 3 day 23 hash 000859e7606a387b
+seed 3 day 23 hash de112a4279d5a9a9
   fade day 23: 25 changed
   call 180 witness dark false steps 3 seen [2,3,4] newly [2,3,4] took [steal(agent:P1 patient:P5 thing:coins5 place:at(p1) time:d24) ; steal(agent:P1 patient:P5 thing:coins5 place:at(p1) time:d24) ; steal(agent:P1 patient:P5 thing:coins5 place:at(p1) time:d24)]
   call 181 witness dark false steps 4 seen [0] newly [0] took [insult(agent:P1 patient:P3 place:at(p1) time:d24)]
@@ -1154,7 +1154,7 @@ seed 3 day 23 hash 000859e7606a387b
   call 184 tell_reported New new true clash -
   call 185 retell spoken feel(agent:P2 patient:P0 thing:feeling2) Known new false clash -
   call 186 corroborate seen [0,5] newly [0] took [steal(agent:P1 patient:P5 thing:coins20 place:at(p3) time:d24) ; steal(agent:P1 patient:P5 thing:coins20 place:at(p3) time:d24)] Refuted { liar: PersonId(5) } Refuted { liar: PersonId(0) }
-seed 3 day 24 hash c001b2f3670a5f2c
+seed 3 day 24 hash 9bfdeb457697bedc
   fade day 24: 28 changed
   call 187 account new seen [1] newly [1] took [attack(agent:P3 patient:P4 place:at(p2) time:d25)] has_seen false account_of Some(AccountId(10187)) holds_account Some(45875)
   call 188 lower steal(agent:someone place:near(p3) time:d25) muffled steal(agent:someone place:near(p3) time:d25)
@@ -1164,7 +1164,7 @@ seed 3 day 24 hash c001b2f3670a5f2c
   call 192 witness dark true steps 3 seen [0,2,3] newly [0,2,3] took [fright(patient:someone place:at(p4) time:d25) ; fright(patient:someone place:at(p4) time:d25) ; fright(patient:someone place:at(p4) time:d25)]
   call 193 tell Known
   call 194 tell_reported Known new false clash -
-seed 3 day 25 hash 58987f65e6305d0a
+seed 3 day 25 hash d16f716e3e63621f
   fade day 25: 30 changed
   call 195 retell spoken attack(agent:P4 patient:P0 place:at(p1) time:d2) Known new false clash -
   call 196 corroborate seen [0,4] newly [0] took [attack(agent:P3 patient:P4 place:at(p1) time:d26) ; attack(agent:P3 patient:P4 place:at(p1) time:d26)] New Known
@@ -1173,7 +1173,7 @@ seed 3 day 25 hash 58987f65e6305d0a
   call 199 absorb new contradicts_next false
   call 200 witness dark false steps 5 seen [1,4] newly [1,4] took [fright(patient:someone place:at(p4) time:d26) ; fright(patient:someone place:at(p4) time:d26)]
   call 201 witness dark false steps 7 seen [1,5] newly [5] took [insult(agent:P1 patient:P3 place:near(p2) time:longago) ; insult(agent:P1 patient:kind1 place:at(p2) time:d26)]
-seed 3 day 26 hash b2402f76b93543d8
+seed 3 day 26 hash 1609859750acf892
   fade day 26: 26 changed
   call 202 witness dark true steps 3 seen [0,3,5] newly [0,3,5] took [steal(agent:someone place:at(p1) time:d27) ; steal(agent:someone place:at(p1) time:d27) ; steal(agent:someone place:at(p1) time:d27)]
   call 203 tell New
@@ -1183,7 +1183,7 @@ seed 3 day 26 hash b2402f76b93543d8
   call 207 account new seen [4] newly [] took [attack(agent:P4 patient:P5 place:at(p3) time:d27)] has_seen false account_of Some(AccountId(10207)) holds_account Some(55705)
   call 208 lower feel(agent:P1 patient:someone thing:feeling1) muffled feel(agent:P1 patient:P0 thing:feeling1)
   call 209 learn new contradicts_next false
-seed 3 day 27 hash 5a5ed3dadaea23e2
+seed 3 day 27 hash df2426076751d5b5
   fade day 27: 28 changed
   call 210 witness dark false steps 3 seen [0,1,4] newly [0,1] took [feel(agent:P4 patient:P3 thing:feeling1) ; feel(agent:P4 patient:P3 thing:feeling1) ; feel(agent:P4 patient:P3 thing:feeling1)]
   call 211 witness dark false steps 8 seen [2] newly [2] took [attack(agent:P0 patient:P1 time:d28)]
@@ -1192,7 +1192,7 @@ seed 3 day 27 hash 5a5ed3dadaea23e2
   call 214 tell_reported New new true clash -
   call 215 retell spoken feel(agent:P0 patient:P5 thing:feeling2) New new true clash -
   call 216 corroborate seen [0,1] newly [0,1] took [steal(agent:P5 patient:P3 thing:coins15 place:at(p3) time:d28) ; steal(agent:P5 patient:P3 thing:coins15 place:at(p3) time:d28)] New Known
-seed 3 day 28 hash d4768b68b5cdc279
+seed 3 day 28 hash 2f984fe4840d9edf
   fade day 28: 27 changed
   call 217 account new seen [3] newly [3] took [attack(agent:P2 patient:P4 place:at(p4) time:d29)] has_seen false account_of Some(AccountId(10217)) holds_account Some(41287)
   call 218 lower quarrel(agent:someone patient:someone place:near(p4) time:d29) muffled quarrel(agent:someone patient:someone place:near(p4) time:d29)
@@ -1202,7 +1202,7 @@ seed 3 day 28 hash d4768b68b5cdc279
   call 222 witness dark true steps 2 seen [0] newly [0] took [steal(agent:P4 patient:P3 thing:coins6 place:near(p1) time:d29)]
   call 223 tell Known
   call 224 tell_reported New new true clash -
-seed 3 day 29 hash d4692d2e1a70e68a
+seed 3 day 29 hash 2b8e09991180288d
   fade day 29: 27 changed
   call 225 retell spoken steal(agent:P1 patient:P3 thing:coins17 place:at(p3) time:d21) Known new false clash -
   call 226 corroborate seen [3,4] newly [4] took [feel(agent:P0 patient:P3 thing:feeling1) ; feel(agent:P0 patient:P3 thing:feeling1)] New Known
@@ -1211,7 +1211,7 @@ seed 3 day 29 hash d4692d2e1a70e68a
   call 229 learn new contradicts_next false
   call 230 witness dark false steps 4 seen [0,1,3] newly [3] took [steal(agent:P0 patient:P1 thing:coins3 place:at(p2) time:d30) ; steal(agent:P0 patient:P1 thing:coins3 place:at(p2) time:d30) ; steal(agent:P0 patient:P1 thing:coins3 place:at(p2) time:d30)]
   call 231 witness dark false steps 7 seen [0] newly [0] took [ruin(agent:beast0 thing:fields place:intown time:d30)]
-seed 3 day 30 hash 1e9c8c995b58ce0c
+seed 3 day 30 hash 6b4eb6a7e5fd25de
   fade day 30: 26 changed
   call 232 witness dark true steps 2 seen [0,3] newly [0] took [insult(agent:P2 patient:P3 place:at(p2) time:d31) ; insult(agent:P2 patient:P3 place:near(p2) time:d31)]
   call 233 tell New
@@ -1221,7 +1221,7 @@ seed 3 day 30 hash 1e9c8c995b58ce0c
   call 237 account new seen [1] newly [1] took [insult(agent:P0 patient:P5 place:at(p3) time:d31)] has_seen true account_of Some(AccountId(10237)) holds_account Some(65535)
   call 238 lower quarrel(agent:someone patient:someone place:near(p3) time:d31) muffled quarrel(agent:someone patient:someone place:intown time:about(d31))
   call 239 absorb new contradicts_next false
-seed 3 day 31 hash de1c72e7371a0d13
+seed 3 day 31 hash 70e47da6f517b9c1
   fade day 31: 29 changed
   call 240 witness dark false steps 5 seen [1,2] newly [1,2] took [ruin(agent:beast0 thing:fields place:at(p4) time:d32) ; ruin(agent:beast0 thing:fields place:at(p4) time:d32)]
   call 241 witness dark false steps 8 seen [4] newly [] took [steal(agent:P4 patient:P3 thing:coins19 place:intown time:d32)]
@@ -1230,7 +1230,7 @@ seed 3 day 31 hash de1c72e7371a0d13
   call 244 tell_reported New new true clash -
   call 245 retell spoken insult(agent:P0 patient:P3 place:intown time:d21) Known new false clash -
   call 246 corroborate seen [1,4] newly [1,4] took [feel(agent:P0 patient:P5 thing:feeling3) ; feel(agent:P0 patient:P5 thing:feeling3)] New Known
-seed 3 day 32 hash d746f1e850be277e
+seed 3 day 32 hash bea251b198e97594
   fade day 32: 28 changed
   call 247 account new seen [5] newly [5] took [steal(agent:P1 patient:P3 thing:coins14 place:at(p2) time:d33)] has_seen true account_of Some(AccountId(10247)) holds_account Some(65535)
   call 248 lower feel(agent:kind0 patient:P1 thing:feeling1) muffled feel(agent:P2 patient:P1 thing:feeling1)
@@ -1240,7 +1240,7 @@ seed 3 day 32 hash d746f1e850be277e
   call 252 witness dark true steps 2 seen [4] newly [4] took [attack(agent:P0 patient:P1 place:near(p1) time:about(d33))]
   call 253 tell New
   call 254 tell_reported New new true clash -
-seed 3 day 33 hash e5d5a4dac02cc6ac
+seed 3 day 33 hash 1da43e8a535a6a1e
   fade day 33: 23 changed
   call 255 retell spoken feel(agent:someone patient:someone thing:feeling3) Known new false clash -
   call 256 corroborate seen [0,5] newly [0,5] took [fright(patient:someone place:at(p1) time:d34) ; fright(patient:someone place:at(p1) time:d34)] New Known
@@ -1249,7 +1249,7 @@ seed 3 day 33 hash e5d5a4dac02cc6ac
   call 259 absorb new contradicts_next false
   call 260 witness dark false steps 6 seen [1,2,3] newly [1] took [feel(agent:P3 patient:P2 thing:feeling0) ; feel(agent:P3 patient:P2 thing:feeling0) ; feel(agent:P3 patient:P2 thing:feeling0)]
   call 261 witness dark false steps 6 seen [4,5] newly [4] took [feel(agent:someone patient:P1 thing:feeling0) ; feel(agent:someone patient:kind1 thing:feeling0)]
-seed 3 day 34 hash 8ff956308f3aca4d
+seed 3 day 34 hash 71f560fa161a3ae3
   fade day 34: 23 changed
   call 262 witness dark true steps 2 seen [1,3,4] newly [1,3,4] took [fright(patient:someone place:at(p2) time:d35) ; fright(patient:someone place:at(p2) time:d35) ; fright(patient:someone place:at(p2) time:d35)]
   call 263 tell New
@@ -1259,7 +1259,7 @@ seed 3 day 34 hash 8ff956308f3aca4d
   call 267 account new seen [0] newly [0] took [attack(agent:P1 patient:P3 place:at(p4) time:d35)] has_seen false account_of Some(AccountId(10267)) holds_account Some(47185)
   call 268 lower feel(agent:someone patient:kind1 thing:feeling1) muffled feel(agent:someone patient:kind1 thing:feeling1)
   call 269 learn new contradicts_next false
-seed 3 day 35 hash fc6989b520e031d2
+seed 3 day 35 hash 00ba11b13343c313
   fade day 35: 24 changed
   call 270 witness dark false steps 4 seen [5] newly [5] took [ruin(agent:beast0 thing:fields place:at(p4) time:d36)]
   call 271 witness dark false steps 8 seen [] newly [] took []
@@ -1268,7 +1268,7 @@ seed 3 day 35 hash fc6989b520e031d2
   call 274 tell_reported New new true clash -
   call 275 retell spoken steal(agent:P5 patient:P3 thing:coins15 place:at(p3) time:d28) Known new false clash -
   call 276 corroborate seen [2,4] newly [2,4] took [steal(agent:P1 patient:P5 thing:coins7 place:at(p2) time:d36) ; steal(agent:P1 patient:P5 thing:coins7 place:at(p2) time:d36)] Known Known
-seed 3 day 36 hash b16a91def1aee340
+seed 3 day 36 hash d267cc3fdfc763f8
   fade day 36: 24 changed
   call 277 account new seen [0] newly [0] took [steal(agent:P2 patient:P5 thing:coins1 place:at(p2) time:d37)] has_seen false account_of Some(AccountId(10277)) holds_account Some(49807)
   call 278 lower attack(agent:P3 patient:P1 place:intown time:about(d37)) muffled attack(agent:P3 patient:P1 place:near(p4) time:about(d37))
@@ -1278,7 +1278,7 @@ seed 3 day 36 hash b16a91def1aee340
   call 282 witness dark true steps 2 seen [0,2,4] newly [0] took [insult(agent:P4 patient:P2 place:at(p2) time:d37) ; insult(agent:kind2 patient:P2 place:at(p2) time:about(d37)) ; insult(agent:P4 patient:P2 place:at(p2) time:d37)]
   call 283 tell New
   call 284 tell_reported Known new false clash -
-seed 3 day 37 hash 9df2e1c1ed63c539
+seed 3 day 37 hash 09e348349a22cd34
   fade day 37: 22 changed
   call 285 retell spoken steal(agent:P1 patient:P2 thing:coins14 place:at(p2) time:d35) Known new false clash -
   call 286 corroborate seen [0,4] newly [0,4] took [steal(agent:someone place:at(p2) time:d38) ; steal(agent:someone place:at(p2) time:d38)] New Known
@@ -1287,7 +1287,7 @@ seed 3 day 37 hash 9df2e1c1ed63c539
   call 289 learn new contradicts_next false
   call 290 witness dark false steps 5 seen [4] newly [4] took [feel(agent:P5 patient:P2 thing:feeling3)]
   call 291 witness dark false steps 5 seen [0,2] newly [0,2] took [fright(patient:someone place:at(p1) time:d38) ; fright(patient:someone place:intown time:d38)]
-seed 3 day 38 hash 662459a473e6f1d4
+seed 3 day 38 hash 8c265755bb9492f1
   fade day 38: 26 changed
   call 292 witness dark true steps 3 seen [1,2] newly [] took [insult(agent:P1 patient:P2 place:at(p2) time:d39) ; insult(agent:P1 patient:P2 place:at(p2) time:d39)]
   call 293 tell New
@@ -1297,7 +1297,7 @@ seed 3 day 38 hash 662459a473e6f1d4
   call 297 account new seen [3] newly [3] took [attack(agent:P1 patient:P0 place:at(p4) time:d39)] has_seen true account_of Some(AccountId(10297)) holds_account Some(65535)
   call 298 lower steal(agent:P0 patient:P4 thing:coins1 place:near(p4) time:about(d39)) muffled steal(agent:P0 patient:P4 thing:coins1 place:near(p4) time:d39)
   call 299 absorb new contradicts_next false
-seed 3 day 39 hash e5f9ecaae85f1269
+seed 3 day 39 hash 2447782698adf3b7
   holder 0: attack(agent:P0 patient:P1 place:at(p1) time:d5) ; attack(agent:P0 patient:P1 place:at(p1) time:d33) ; attack(agent:P0 patient:P1 place:at(p2) time:d28) ; attack(agent:P0 patient:P1 place:at(p3) time:d6) ; attack(agent:P0 patient:P1 place:at(p4) time:about(d22)) ; attack(agent:P0 patient:P2 place:at(p2) time:d23) ; attack(agent:P0 patient:P5 place:at(p2) time:d37) ; attack(agent:P1 patient:P0 place:at(p4) time:d39) ; attack(agent:P1 patient:P3 place:at(p4) time:d35) ; attack(agent:P1 patient:P5 place:at(p2) time:d12) ; attack(agent:P2 patient:P0 place:at(p2) time:d3) ; attack(agent:P2 patient:P0 place:at(p3) time:d20) ; attack(agent:P2 patient:P4 place:near(p4) time:about(d29)) ; attack(agent:P3 patient:P2 place:near(p1) time:about(d11)) ; attack(agent:P3 patient:P4 place:at(p1) time:d26) ; attack(agent:P3 patient:P4 place:at(p2) time:d0) ; attack(agent:P4 patient:P0 place:at(p1) time:d2) ; attack(agent:P4 patient:P0 place:at(p1) time:d30) ; attack(agent:P4 patient:P0 place:at(p3) time:d7) ; steal(agent:someone place:at(p1) time:d27) ; steal(agent:someone place:at(p2) time:d38) ; steal(agent:P0 patient:P1 thing:coins3 place:at(p2) time:d30) ; steal(agent:P0 patient:P1 thing:coins8 place:at(p1) time:d9) ; steal(agent:P0 patient:P1 thing:coins8 place:at(p3) time:d16) ; steal(agent:P0 patient:P1 thing:coins14 place:at(p3) time:d18) ; steal(agent:P0 patient:P2 thing:coins1 place:at(p2) time:d22) ; steal(agent:P0 patient:P3 thing:coins7 place:at(p3) time:d0) ; steal(agent:P0 patient:P3 thing:coins18 place:at(p3) time:d20) ; steal(agent:P0 patient:P5 thing:coins20 place:at(p2) time:d23) ; steal(agent:P1 patient:P0 thing:coins9 place:at(p4) time:d38) ; steal(agent:P1 patient:P0 thing:coins20 place:at(p3) time:d20) ; steal(agent:P1 patient:P3 thing:coins9 place:intown time:d19) ; steal(agent:P1 patient:P3 thing:coins16 place:at(p3) time:d6) ; steal(agent:P1 patient:P3 thing:coins17 place:at(p3) time:d21) ; steal(agent:P1 patient:P4 thing:coins7 place:at(p4) time:d14) ; steal(agent:P1 patient:P5 thing:coins20 place:at(p3) time:d24) ; steal(agent:P2 patient:P0 thing:coins10 place:at(p1) time:d3) ; steal(agent:P2 patient:P5 thing:coins1 place:at(p2) time:d37) ; steal(agent:P2 patient:P5 thing:coins18 place:near(p4) time:about(d0)) ; steal(agent:P3 patient:P4 thing:coins4 place:at(p1) time:d25) ; steal(agent:P3 patient:P4 thing:coins7 place:at(p2) time:d34) ; steal(agent:P3 patient:P4 thing:coins17 place:at(p1) time:d8) ; steal(agent:P4 patient:P0 thing:coins20 place:at(p3) time:d1) ; steal(agent:P4 patient:P3 thing:coins6 place:near(p1) time:d29) ; steal(agent:P4 patient:P3 thing:coins6 place:at(p3) time:about(d5)) ; steal(agent:P5 patient:P3 thing:coins11 place:at(p3) time:d39) ; steal(agent:P5 patient:P3 thing:coins15 place:at(p3) time:d28) ; insult(agent:P0 patient:P3 place:at(p2) time:d21) ; insult(agent:P0 patient:P5 place:at(p3) time:d31) ; insult(agent:P0 patient:P5 place:at(p4) time:d18) ; insult(agent:P1 patient:P3 place:at(p1) time:d7) ; insult(agent:P1 patient:P3 place:at(p1) time:d24) ; insult(agent:P2 patient:P0 place:at(p4) time:d10) ; insult(agent:P2 patient:P3 place:at(p2) time:d31) ; insult(agent:P2 patient:P4 place:intown time:d12) ; insult(agent:P2 patient:P4 place:at(p4) time:d1) ; insult(agent:P4 patient:P2 place:at(p2) time:d37) ; insult(agent:P5 patient:P0 place:at(p4) time:d15) ; insult(agent:P5 patient:P4 place:at(p2) time:d4) ; lie(agent:P4 patient:P0 place:at(p1) time:d27) ; quarrel(agent:someone patient:someone place:at(p3) time:d13) ; quarrel(agent:someone patient:someone place:at(p4) time:d13) ; fright(patient:someone place:near(p4) time:about(d5)) ; fright(patient:someone place:at(p1) time:d34) ; fright(patient:someone place:at(p1) time:d38) ; fright(patient:someone place:at(p2) time:d14) ; fright(patient:someone place:at(p4) time:d25) ; ruin(agent:beast0 thing:fields place:intown time:d30) ; ruin(agent:beast0 thing:fields place:at(p4) time:d23) ; feel(agent:someone patient:P5 thing:feeling1) ; feel(agent:P0 patient:P3 thing:feeling1) ; feel(agent:P0 patient:P3 thing:feeling3) ; feel(agent:P0 patient:P3 thing:feeling3) ; feel(agent:P0 patient:P4 thing:feeling2) ; feel(agent:P0 patient:P5 thing:feeling3) ; feel(agent:P1 patient:P0 thing:feeling0) ; feel(agent:P2 patient:P0 thing:feeling1) ; feel(agent:P2 patient:P0 thing:feeling2) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P4 patient:P0 thing:feeling2) ; feel(agent:P4 patient:P0 thing:feeling3) ; feel(agent:P4 patient:P3 thing:feeling1)
   holder 1: attack(agent:kind0 patient:P4 place:near(p4) time:about(d29)) ; attack(agent:P0 patient:P1 place:at(p1) time:d5) ; attack(agent:P0 patient:P1 place:at(p1) time:d33) ; attack(agent:P0 patient:P1 place:at(p2) time:d28) ; attack(agent:P0 patient:P1 place:at(p3) time:d6) ; attack(agent:P1 patient:P0 place:at(p4) time:d39) ; attack(agent:P1 patient:P3 place:at(p1) time:d0) ; attack(agent:P1 patient:P3 place:at(p4) time:d35) ; attack(agent:P1 patient:P5 place:at(p2) time:d12) ; attack(agent:P2 patient:P0 place:at(p3) time:d20) ; attack(agent:P3 patient:P1 place:at(p2) time:d18) ; attack(agent:P3 patient:P4 place:at(p2) time:d25) ; attack(agent:P4 patient:P0 place:near(p3) time:d7) ; attack(agent:P5 patient:P1 place:at(p3) time:d29) ; steal(agent:someone place:at(p2) time:d38) ; steal(agent:P0 patient:P1 thing:coins3 place:at(p2) time:d30) ; steal(agent:P0 patient:P1 thing:coins8 place:at(p1) time:d9) ; steal(agent:P0 patient:P1 thing:coins8 place:at(p3) time:d16) ; steal(agent:P0 patient:P1 thing:coins14 place:at(p3) time:d18) ; steal(agent:P0 patient:P3 thing:coins18 place:at(p3) time:d20) ; steal(agent:P1 patient:P0 thing:coins20 place:at(p3) time:d20) ; steal(agent:P1 patient:P2 thing:coins14 place:at(p2) time:d35) ; steal(agent:P1 patient:P3 thing:coins9 place:at(p1) time:d19) ; steal(agent:P1 patient:P3 thing:coins14 place:at(p2) time:d33) ; steal(agent:P1 patient:P3 thing:coins16 place:at(p3) time:d6) ; steal(agent:P1 patient:P3 thing:coins17 place:at(p3) time:d21) ; steal(agent:P1 patient:P4 thing:coins7 place:at(p4) time:d14) ; steal(agent:P1 patient:P4 thing:coins19 place:at(p1) time:d28) ; steal(agent:P1 patient:P5 thing:coins3 place:at(p2) time:d13) ; steal(agent:P1 patient:P5 thing:coins5 place:at(p1) time:d24) ; steal(agent:P1 patient:P5 thing:coins7 place:at(p2) time:d36) ; steal(agent:P1 patient:P5 thing:coins20 place:at(p3) time:d24) ; steal(agent:P2 patient:P5 thing:coins18 place:at(p4) time:d0) ; steal(agent:P3 patient:P4 thing:coins12 place:at(p4) time:about(d34)) ; steal(agent:P4 patient:P5 thing:coins14 place:at(p2) time:d11) ; steal(agent:P5 patient:P3 thing:coins15 place:at(p3) time:d28) ; steal(agent:P5 patient:P3 thing:coins18 place:near(p1) time:d14) ; insult(agent:kind2 patient:P3 place:near(p2) time:d24) ; insult(agent:P0 patient:P3 place:intown time:d21) ; insult(agent:P0 patient:P5 place:at(p3) time:d31) ; insult(agent:P0 patient:P5 place:at(p4) time:d18) ; insult(agent:P1 patient:P2 place:at(p2) time:d39) ; insult(agent:P1 patient:P3 place:at(p1) time:d7) ; insult(agent:P1 patient:P3 place:at(p1) time:d14) ; insult(agent:P1 patient:P3 place:at(p1) time:d24) ; insult(agent:P1 patient:P3 place:at(p2) time:d26) ; insult(agent:P1 patient:P4 place:at(p3) time:d16) ; insult(agent:P1 patient:P5 place:at(p4) time:d27) ; insult(agent:P2 patient:P0 place:at(p4) time:d10) ; insult(agent:P2 patient:P1 place:at(p4) time:d33) ; insult(agent:P2 patient:P4 place:near(p4) time:d1) ; insult(agent:P3 patient:P1 place:at(p4) time:d4) ; insult(agent:P5 patient:P3 place:at(p1) time:d9) ; insult(agent:P5 patient:P4 place:at(p2) time:d4) ; quarrel(agent:someone patient:someone place:at(p1) time:d4) ; fright(patient:someone place:at(p2) time:d14) ; fright(patient:someone place:at(p2) time:d35) ; fright(patient:someone place:at(p3) time:d19) ; fright(patient:someone place:at(p4) time:d26) ; ruin(agent:beast0 thing:fields place:at(p4) time:d32) ; feel(agent:someone patient:kind2 thing:feeling0) ; feel(agent:P0 patient:P3 thing:feeling3) ; feel(agent:P0 patient:P4 thing:feeling2) ; feel(agent:P0 patient:P5 thing:feeling3) ; feel(agent:P1 patient:P0 thing:feeling0) ; feel(agent:P3 patient:P2 thing:feeling0) ; feel(agent:P4 patient:P0 thing:feeling2) ; feel(agent:P4 patient:P0 thing:feeling3) ; feel(agent:P4 patient:P1 thing:feeling2) ; feel(agent:P4 patient:P3 thing:feeling1) ; feel(agent:P5 patient:P1 thing:feeling0) ; feel(agent:P5 patient:P1 thing:feeling2) ; feel(agent:P5 patient:P2 thing:feeling2)
   holder 2: attack(agent:kind2 patient:kind2 place:near(p3) time:about(d27)) ; attack(agent:P0 patient:P1 time:d28) ; attack(agent:P0 patient:P2 place:at(p2) time:d23) ; attack(agent:P2 patient:P0 place:at(p2) time:d3) ; attack(agent:P2 patient:P0 place:at(p3) time:d20) ; attack(agent:P2 patient:P3 place:at(p4) time:d30) ; attack(agent:P2 patient:P4 place:at(p4) time:d29) ; attack(agent:P3 patient:P2 place:at(p1) time:d11) ; attack(agent:P3 patient:P4 place:at(p2) time:d0) ; attack(agent:P4 patient:P2 place:at(p4) time:d36) ; attack(agent:P4 patient:P3 place:at(p1) time:d22) ; attack(agent:P5 patient:P2 place:at(p3) time:d6) ; steal(agent:kind1 patient:P3 thing:coins17 place:near(p3) time:about(d21)) ; steal(agent:P0 patient:P1 thing:coins8 place:near(p1) time:about(d9)) ; steal(agent:P0 patient:P2 thing:coins1 place:at(p2) time:d22) ; steal(agent:P0 patient:P3 thing:coins18 place:at(p3) time:d20) ; steal(agent:P1 patient:P2 thing:coins14 place:at(p2) time:d35) ; steal(agent:P1 patient:P4 thing:coins7 place:at(p4) time:d14) ; steal(agent:P1 patient:P4 thing:coins19 place:at(p1) time:d28) ; steal(agent:P1 patient:P5 thing:coins5 place:at(p1) time:d24) ; steal(agent:P1 patient:P5 thing:coins7 place:at(p2) time:d36) ; steal(agent:P2 patient:P0 thing:coins10 place:at(p1) time:d3) ; steal(agent:P2 patient:P3 thing:coins5 place:at(p4) time:d15) ; steal(agent:P2 patient:P5 thing:coins1 place:at(p2) time:d37) ; steal(agent:P2 patient:P5 thing:coins18 place:at(p4) time:d0) ; steal(agent:P3 patient:P2 thing:coins13 place:at(p4) time:d16) ; steal(agent:P3 patient:P2 thing:coins16 place:at(p4) time:d17) ; steal(agent:P3 patient:P4 thing:coins17 place:at(p1) time:d8) ; steal(agent:P3 patient:P5 thing:coins13 place:at(p3) time:d2) ; steal(agent:P4 patient:P3 thing:coins19 place:at(p2) time:d32) ; steal(agent:P5 patient:P3 thing:coins18 place:at(p1) time:lately) ; steal(agent:P5 patient:P4 thing:coins16 place:at(p4) time:d5) ; insult(agent:kind1 patient:P2 place:near(p1) time:about(d10)) ; insult(agent:P0 patient:P3 place:at(p2) time:d21) ; insult(agent:P1 patient:P2 place:at(p2) time:d39) ; insult(agent:P1 patient:P5 place:at(p4) time:d27) ; insult(agent:P2 patient:P0 place:at(p4) time:d10) ; insult(agent:P2 patient:P1 place:at(p4) time:d33) ; insult(agent:P2 patient:P3 place:at(p2) time:d31) ; insult(agent:P2 patient:P3 place:at(p3) time:d16) ; insult(agent:P2 patient:P4 place:at(p3) time:d12) ; insult(agent:P2 patient:P4 place:at(p4) time:d1) ; insult(agent:P4 patient:P2 place:at(p2) time:d37) ; insult(agent:P5 patient:P2 place:at(p1) time:d11) ; insult(agent:P5 patient:P3 place:at(p1) time:d12) ; lie(agent:P0 patient:P2 place:at(p1) time:d0) ; quarrel(agent:someone patient:someone place:near(p2) time:d2) ; quarrel(agent:someone patient:someone place:near(p3) time:longago) ; quarrel(agent:someone patient:someone place:at(p3) time:about(d33)) ; fright(patient:someone place:intown time:d38) ; fright(patient:someone place:at(p4) time:d25) ; ruin(agent:beast0 thing:fields place:at(p1) time:d2) ; ruin(agent:beast0 thing:fields place:at(p2) time:d22) ; ruin(agent:beast0 thing:fields place:at(p4) time:d32) ; feel(agent:someone patient:P5 thing:feeling3) ; feel(agent:P0 patient:P4 thing:feeling2) ; feel(agent:P2 patient:P0 thing:feeling1) ; feel(agent:P2 patient:P0 thing:feeling2) ; feel(agent:P2 patient:P3 thing:feeling1) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P2 patient:P5 thing:feeling1) ; feel(agent:P3 patient:P2 thing:feeling0) ; feel(agent:P3 patient:P5 thing:feeling0) ; feel(agent:P4 patient:P5 thing:feeling1) ; feel(agent:P5 patient:P2 thing:feeling2) ; feel(agent:P5 patient:P2 thing:feeling3)
@@ -1305,67 +1305,67 @@ seed 3 day 39 hash e5f9ecaae85f1269
   holder 4: attack(agent:P0 patient:P1 place:near(p1) time:about(d33)) ; attack(agent:P0 patient:P1 place:at(p3) time:d6) ; attack(agent:P0 patient:P5 place:at(p2) time:d37) ; attack(agent:P1 patient:P3 place:at(p4) time:d35) ; attack(agent:P1 patient:P5 place:at(p2) time:d12) ; attack(agent:P2 patient:P3 place:at(p4) time:d30) ; attack(agent:P2 patient:P4 place:at(p4) time:d29) ; attack(agent:P3 patient:P4 place:at(p1) time:d26) ; attack(agent:P3 patient:P4 place:at(p1) time:d35) ; attack(agent:P3 patient:P4 place:at(p2) time:d0) ; attack(agent:P3 patient:P4 place:at(p2) time:d25) ; attack(agent:P3 patient:P5 place:at(p4) time:d17) ; attack(agent:P4 patient:P0 place:at(p1) time:d2) ; attack(agent:P4 patient:P0 place:at(p3) time:d7) ; attack(agent:P4 patient:P2 place:at(p4) time:d36) ; attack(agent:P4 patient:P3 place:at(p1) time:d22) ; attack(agent:P4 patient:P5 place:at(p3) time:d27) ; attack(agent:P5 patient:kind0 place:at(p3) time:d6) ; steal(agent:someone place:at(p2) time:d38) ; steal(agent:kind2 patient:kind1 thing:coins15 place:near(p3) time:about(d28)) ; steal(agent:P0 patient:P1 thing:coins8 place:near(p3) time:d16) ; steal(agent:P0 patient:P5 thing:coins20 place:at(p2) time:d23) ; steal(agent:P1 patient:P0 thing:coins20 place:at(p3) time:d20) ; steal(agent:P1 patient:P4 thing:coins7 place:at(p4) time:d14) ; steal(agent:P1 patient:P4 thing:coins19 place:at(p1) time:d28) ; steal(agent:P1 patient:P5 thing:coins5 place:at(p1) time:d24) ; steal(agent:P1 patient:P5 thing:coins7 place:at(p2) time:d36) ; steal(agent:P2 patient:P0 thing:coins10 place:at(p1) time:d3) ; steal(agent:P2 patient:P5 thing:coins1 place:at(p2) time:d37) ; steal(agent:P2 patient:P5 thing:coins18 place:near(p4) time:about(d0)) ; steal(agent:P3 patient:P2 thing:coins13 place:near(p4) time:d16) ; steal(agent:P3 patient:P4 thing:coins4 place:at(p1) time:d25) ; steal(agent:P3 patient:P4 thing:coins7 place:at(p2) time:d34) ; steal(agent:P3 patient:P4 thing:coins17 place:at(p1) time:d8) ; steal(agent:P3 patient:P5 thing:coins7 place:at(p2) time:d10) ; steal(agent:P3 patient:P5 thing:coins8 place:at(p3) time:about(d4)) ; steal(agent:P4 patient:P0 thing:coins20 place:at(p3) time:d1) ; steal(agent:P4 patient:P3 thing:coins6 place:at(p1) time:d29) ; steal(agent:P4 patient:P3 thing:coins6 place:at(p3) time:d5) ; steal(agent:P4 patient:P3 thing:coins11 place:at(p1) time:d1) ; steal(agent:P4 patient:P3 thing:coins19 place:at(p2) time:d32) ; steal(agent:P4 patient:P3 thing:coins20 place:at(p3) time:d21) ; steal(agent:P4 patient:P5 thing:coins14 place:at(p2) time:d11) ; steal(agent:P5 patient:P3 thing:coins11 place:at(p3) time:d39) ; steal(agent:P5 patient:P4 thing:coins16 place:at(p4) time:d5) ; insult(agent:kind0 patient:kind1 time:about(d21)) ; insult(agent:kind0 patient:P1 place:near(p4) time:about(d33)) ; insult(agent:kind1 patient:kind1 place:near(p1) time:about(d24)) ; insult(agent:P1 patient:P4 place:at(p3) time:d16) ; insult(agent:P1 patient:P5 place:at(p4) time:d39) ; insult(agent:P2 patient:P0 place:at(p4) time:d10) ; insult(agent:P2 patient:P4 place:at(p3) time:d12) ; insult(agent:P2 patient:P4 place:at(p4) time:d1) ; insult(agent:P4 patient:P2 place:at(p2) time:d37) ; insult(agent:P4 patient:P3 place:at(p2) time:d25) ; insult(agent:P5 patient:P0 place:at(p4) time:d15) ; insult(agent:P5 patient:P3 place:at(p1) time:d12) ; insult(agent:P5 patient:P4 place:at(p2) time:d4) ; lie(agent:P0 patient:P4 place:at(p2) time:d0) ; lie(agent:P0 patient:P4 place:at(p3) time:d24) ; lie(agent:P0 patient:P4 place:at(p4) time:d0) ; lie(agent:P5 patient:P4 place:at(p3) time:d24) ; lie(agent:P5 patient:P4 place:at(p3) time:d31) ; quarrel(agent:someone patient:someone place:at(p1) time:d4) ; quarrel(agent:someone patient:someone place:at(p4) time:d13) ; quarrel(agent:someone patient:someone place:at(p4) time:d22) ; fright(patient:someone place:at(p2) time:d35) ; fright(patient:someone place:at(p4) time:d10) ; fright(patient:someone place:at(p4) time:d26) ; ruin(agent:beast0 thing:fields place:at(p1) time:d2) ; ruin(agent:beast0 thing:fields place:at(p2) time:d22) ; ruin(agent:beast0 thing:fields place:at(p3) time:d21) ; ruin(agent:beast0 thing:fields place:at(p4) time:d23) ; feel(agent:someone patient:P1 thing:feeling0) ; feel(agent:P0 patient:P3 thing:feeling1) ; feel(agent:P0 patient:P4 thing:feeling2) ; feel(agent:P0 patient:P5 thing:feeling3) ; feel(agent:P2 patient:P0 thing:feeling1) ; feel(agent:P2 patient:P0 thing:feeling2) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P3 patient:P5 thing:feeling3) ; feel(agent:P4 patient:P0 thing:feeling2) ; feel(agent:P4 patient:P0 thing:feeling3) ; feel(agent:P4 patient:P1 thing:feeling2) ; feel(agent:P4 patient:P3 thing:feeling1) ; feel(agent:P4 patient:P5 thing:feeling1) ; feel(agent:P4 patient:P5 thing:feeling1) ; feel(agent:P5 patient:P2 thing:feeling3)
   holder 5: attack(agent:P0 patient:P1 place:at(p1) time:d5) ; attack(agent:P0 patient:P5 place:at(p2) time:d37) ; attack(agent:P1 patient:P5 place:at(p2) time:d12) ; attack(agent:P2 patient:P0 place:at(p2) time:d3) ; attack(agent:P3 patient:P2 place:at(p1) time:d11) ; attack(agent:P3 patient:P5 place:at(p4) time:d17) ; attack(agent:P4 patient:P5 place:at(p3) time:d27) ; attack(agent:P5 patient:P1 place:at(p3) time:d29) ; attack(agent:P5 patient:P2 place:at(p3) time:d6) ; attack(agent:P5 patient:P3 place:at(p3) time:d6) ; steal(agent:someone place:at(p1) time:d27) ; steal(agent:kind0 patient:P3 thing:coins7 place:near(p3) time:d0) ; steal(agent:P0 patient:P1 thing:coins8 place:at(p1) time:d9) ; steal(agent:P0 patient:P2 thing:coins1 place:at(p2) time:d22) ; steal(agent:P0 patient:P5 thing:coins14 place:near(p4) time:about(d15)) ; steal(agent:P0 patient:P5 thing:coins20 place:at(p2) time:d23) ; steal(agent:P1 patient:P2 thing:coins14 place:at(p2) time:d35) ; steal(agent:P1 patient:P3 thing:coins14 place:at(p2) time:d33) ; steal(agent:P1 patient:P5 thing:coins3 place:at(p2) time:d13) ; steal(agent:P1 patient:P5 thing:coins5 place:at(p1) time:d24) ; steal(agent:P1 patient:P5 thing:coins7 place:at(p2) time:d36) ; steal(agent:P1 patient:P5 thing:coins20 place:at(p3) time:d24) ; steal(agent:P2 patient:P3 thing:coins5 place:at(p4) time:d15) ; steal(agent:P2 patient:P5 thing:coins1 place:at(p2) time:d37) ; steal(agent:P2 patient:P5 thing:coins18 place:at(p4) time:d0) ; steal(agent:P3 patient:P1 thing:coins1 place:at(p4) time:d37) ; steal(agent:P3 patient:P2 thing:coins13 place:near(p4) time:d16) ; steal(agent:P3 patient:P2 thing:coins16 place:at(p4) time:d17) ; steal(agent:P3 patient:P5 thing:coins7 place:at(p2) time:d10) ; steal(agent:P3 patient:P5 thing:coins8 place:at(p3) time:d4) ; steal(agent:P3 patient:P5 thing:coins13 place:at(p3) time:d2) ; steal(agent:P3 patient:P5 thing:coins20 place:at(p3) time:d36) ; steal(agent:P4 patient:P0 thing:coins20 place:at(p3) time:about(d1)) ; steal(agent:P4 patient:P3 thing:coins6 place:at(p3) time:d5) ; steal(agent:P4 patient:P5 thing:coins14 place:at(p2) time:d11) ; steal(agent:P5 patient:P3 thing:coins8 place:at(p3) time:d8) ; steal(agent:P5 patient:P3 thing:coins11 place:at(p3) time:d39) ; steal(agent:P5 patient:P3 thing:coins15 place:at(p3) time:d28) ; steal(agent:P5 patient:P3 thing:coins18 place:at(p1) time:d14) ; steal(agent:P5 patient:P4 thing:coins16 place:at(p4) time:d5) ; insult(agent:P0 patient:P3 place:at(p2) time:d21) ; insult(agent:P0 patient:P5 place:at(p3) time:d31) ; insult(agent:P0 patient:P5 place:at(p4) time:d18) ; insult(agent:P1 patient:kind1 place:at(p2) time:d26) ; insult(agent:P1 patient:P3 place:at(p1) time:d7) ; insult(agent:P1 patient:P5 place:at(p4) time:d27) ; insult(agent:P2 patient:kind2 place:at(p3) time:d12) ; insult(agent:P2 patient:P3 place:at(p3) time:d16) ; insult(agent:P3 patient:P1 place:at(p4) time:about(d4)) ; insult(agent:P5 patient:P0 place:at(p4) time:d15) ; insult(agent:P5 patient:P2 place:at(p1) time:d11) ; insult(agent:P5 patient:P3 place:at(p1) time:d9) ; insult(agent:P5 patient:P3 place:at(p1) time:d12) ; insult(agent:P5 patient:P3 place:at(p2) time:d24) ; insult(agent:P5 patient:P4 place:at(p2) time:d4) ; fright(patient:someone place:at(p1) time:d34) ; ruin(agent:beast0 thing:fields place:at(p4) time:d36) ; feel(agent:someone patient:kind1 thing:feeling1) ; feel(agent:someone patient:kind1 thing:feeling2) ; feel(agent:someone patient:kind1 thing:feeling3) ; feel(agent:P0 patient:P5 thing:feeling3) ; feel(agent:P2 patient:P0 thing:feeling2) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P2 patient:P5 thing:feeling1) ; feel(agent:P3 patient:P5 thing:feeling0) ; feel(agent:P3 patient:P5 thing:feeling3) ; feel(agent:P4 patient:P5 thing:feeling1) ; feel(agent:P4 patient:P5 thing:feeling1) ; feel(agent:P5 patient:P1 thing:feeling0) ; feel(agent:P5 patient:P1 thing:feeling2) ; feel(agent:P5 patient:P2 thing:feeling2) ; feel(agent:P5 patient:P2 thing:feeling3)
   fade day 39: 24 changed
-seed 3 day 40 hash 577e854a922bcf82 faded 20
-seed 3 day 41 hash 06414881742196d8 faded 25
-seed 3 day 42 hash 72aa2c55d82ec4ad faded 20
-seed 3 day 43 hash a94392aeca5eacbb faded 24
-seed 3 day 44 hash 6d7ba10a1d47e079 faded 15
-seed 3 day 45 hash d80b2f62081e7262 faded 23
-seed 3 day 46 hash bad26237ede8fb98 faded 12
-seed 3 day 47 hash 44c80f1c6572f8c4 faded 18
-seed 3 day 48 hash c7d7206b988d2fd6 faded 13
-seed 3 day 49 hash e2ff215703fbcab1 faded 12
-seed 3 day 50 hash 82b84a73cd3e1faf faded 9
-seed 3 day 51 hash 8a787f0b1813d60a faded 12
-seed 3 day 52 hash c804cc1239b16909 faded 4
-seed 3 day 53 hash 1f678260df16cbb5 faded 4
-seed 3 day 54 hash 999ab0e19cb11f02 faded 6
-seed 3 day 55 hash 9670ca108ba28daf faded 3
-seed 3 day 56 hash 50645ed55443234b faded 3
-seed 3 day 57 hash b6151751b007b8a1 faded 3
-seed 3 day 58 hash b7450bac3a9c4935 faded 1
-seed 3 day 59 hash 2604879ebfddc2b4 faded 2
-seed 3 day 60 hash f210f4892c5939d2 faded 5
-seed 3 day 61 hash bc61055cda2cf90f faded 3
-seed 3 day 62 hash bb8e84bff671cc64 faded 3
-seed 3 day 63 hash 5b2f6c8a3394468f faded 3
-seed 3 day 64 hash 1ed4a6377d51ec77 faded 3
-seed 3 day 65 hash 4452d38f9f162d92 faded 2
-seed 3 day 66 hash 6f0d6bffab356d71 faded 4
-seed 3 day 67 hash 2655e0d78723f7bd faded 4
-seed 3 day 68 hash 39e3d6aadb2c030d faded 2
-seed 3 day 69 hash fae29a0ce5650224 faded 1
-seed 3 day 70 hash fae29a0ce5650224 faded 0
-seed 3 day 71 hash fae29a0ce5650224 faded 0
-seed 3 day 72 hash fae29a0ce5650224 faded 0
-seed 3 day 73 hash fae29a0ce5650224 faded 0
-seed 3 day 74 hash fae29a0ce5650224 faded 0
-seed 3 day 75 hash fae29a0ce5650224 faded 0
-seed 3 day 76 hash fae29a0ce5650224 faded 0
-seed 3 day 77 hash fae29a0ce5650224 faded 0
-seed 3 day 78 hash fae29a0ce5650224 faded 0
-seed 3 day 79 hash fae29a0ce5650224 faded 0
-seed 3 day 80 hash fae29a0ce5650224 faded 0
-seed 3 day 81 hash fae29a0ce5650224 faded 0
-seed 3 day 82 hash fae29a0ce5650224 faded 0
-seed 3 day 83 hash fae29a0ce5650224 faded 0
-seed 3 day 84 hash fae29a0ce5650224 faded 0
-seed 3 day 85 hash fae29a0ce5650224 faded 0
-seed 3 day 86 hash fae29a0ce5650224 faded 0
-seed 3 day 87 hash fae29a0ce5650224 faded 0
-seed 3 day 88 hash fae29a0ce5650224 faded 0
-seed 3 day 89 hash fae29a0ce5650224 faded 0
-seed 3 day 90 hash fae29a0ce5650224 faded 0
-seed 3 day 91 hash fae29a0ce5650224 faded 0
-seed 3 day 92 hash fae29a0ce5650224 faded 0
-seed 3 day 93 hash fae29a0ce5650224 faded 0
-seed 3 day 94 hash fae29a0ce5650224 faded 0
-seed 3 day 95 hash fae29a0ce5650224 faded 0
-seed 3 day 96 hash fae29a0ce5650224 faded 0
-seed 3 day 97 hash fae29a0ce5650224 faded 0
-seed 3 day 98 hash fae29a0ce5650224 faded 0
-seed 3 day 99 hash fae29a0ce5650224 faded 0
-seed 3 day 100 hash fae29a0ce5650224
+seed 3 day 40 hash dc54d618ef195a73 faded 20
+seed 3 day 41 hash 222583ba8743cf0e faded 25
+seed 3 day 42 hash 44ab9cef387543b2 faded 20
+seed 3 day 43 hash 0298bfb8fb868036 faded 24
+seed 3 day 44 hash c0853250d9bc205a faded 15
+seed 3 day 45 hash d196a624b3f861ba faded 23
+seed 3 day 46 hash 8b1688ef141b937c faded 12
+seed 3 day 47 hash 608380f8d42eb7db faded 18
+seed 3 day 48 hash 4a1718af7e3425bd faded 13
+seed 3 day 49 hash eee3b398e8dac217 faded 12
+seed 3 day 50 hash 592fd69d0fda0c6d faded 9
+seed 3 day 51 hash b968731d90b42bb0 faded 12
+seed 3 day 52 hash 987182e18ec82b13 faded 4
+seed 3 day 53 hash e952fbcdfcb69821 faded 4
+seed 3 day 54 hash ea1495724bda132b faded 6
+seed 3 day 55 hash 69b55cbf1db49523 faded 3
+seed 3 day 56 hash fbd6ca123f61c16f faded 3
+seed 3 day 57 hash 66236a09ecfaecf9 faded 3
+seed 3 day 58 hash 7cc70e858fdd7be5 faded 1
+seed 3 day 59 hash c1a2453b3eac100a faded 2
+seed 3 day 60 hash d5215c3447175a41 faded 5
+seed 3 day 61 hash 22e5c408d306bfe5 faded 3
+seed 3 day 62 hash 1b5a30c600e6ec73 faded 3
+seed 3 day 63 hash 5b0f8d3732fc9bdb faded 3
+seed 3 day 64 hash 1d384a4e30dcdccb faded 3
+seed 3 day 65 hash 74b06f22fd4f3ea9 faded 2
+seed 3 day 66 hash af74edfd39ad3ccb faded 4
+seed 3 day 67 hash 6830dbb5ef00bf17 faded 4
+seed 3 day 68 hash cb9acf3e0424b56f faded 2
+seed 3 day 69 hash c1dbdf081d3a52c1 faded 1
+seed 3 day 70 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 71 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 72 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 73 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 74 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 75 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 76 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 77 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 78 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 79 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 80 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 81 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 82 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 83 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 84 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 85 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 86 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 87 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 88 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 89 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 90 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 91 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 92 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 93 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 94 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 95 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 96 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 97 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 98 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 99 hash c1dbdf081d3a52c1 faded 0
+seed 3 day 100 hash c1dbdf081d3a52c1
   holder 0: attack(agent:P0 patient:P1 place:at(p1) time:d5) ; attack(agent:P0 patient:P1 place:at(p1) time:d33) ; attack(agent:P0 patient:P1 place:at(p2) time:d28) ; attack(agent:P0 patient:P1 place:at(p3) time:d6) ; attack(agent:P0 patient:P2 place:at(p2) time:d23) ; attack(agent:P0 patient:P5 place:at(p2) time:d37) ; attack(agent:P1 patient:P0 place:at(p4) time:d39) ; attack(agent:P1 patient:P3 place:at(p4) time:d35) ; attack(agent:P1 patient:P5 place:at(p2) time:d12) ; attack(agent:P2 patient:P0 place:at(p2) time:d3) ; attack(agent:P2 patient:P0 place:at(p3) time:d20) ; attack(agent:P3 patient:P4 place:at(p1) time:d26) ; attack(agent:P3 patient:P4 place:at(p2) time:d0) ; attack(agent:P4 patient:P0 place:at(p1) time:d2) ; attack(agent:P4 patient:P0 place:at(p3) time:d7) ; steal(agent:someone place:at(p1) time:d27) ; steal(agent:someone place:at(p2) time:d38) ; steal(agent:P0 patient:P1 thing:coins3 place:at(p2) time:d30) ; steal(agent:P0 patient:P1 thing:coins8 place:at(p1) time:d9) ; steal(agent:P0 patient:P1 thing:coins8 place:at(p3) time:d16) ; steal(agent:P0 patient:P1 thing:coins14 place:at(p3) time:d18) ; steal(agent:P0 patient:P2 thing:coins1 place:at(p2) time:d22) ; steal(agent:P0 patient:P3 thing:coins7 place:at(p3) time:d0) ; steal(agent:P0 patient:P3 thing:coins18 place:at(p3) time:d20) ; steal(agent:P0 patient:P5 thing:coins20 place:at(p2) time:d23) ; steal(agent:P1 patient:P0 thing:coins20 place:at(p3) time:d20) ; steal(agent:P1 patient:P3 thing:coins9 place:intown time:d19) ; steal(agent:P1 patient:P3 thing:coins16 place:at(p3) time:d6) ; steal(agent:P1 patient:P3 thing:coins17 place:at(p3) time:d21) ; steal(agent:P1 patient:P4 thing:coins7 place:at(p4) time:d14) ; steal(agent:P1 patient:P5 thing:coins20 place:at(p3) time:d24) ; steal(agent:P2 patient:P0 thing:coins10 place:at(p1) time:d3) ; steal(agent:P2 patient:P5 thing:coins1 place:at(p2) time:d37) ; steal(agent:P3 patient:P4 thing:coins4 place:at(p1) time:d25) ; steal(agent:P3 patient:P4 thing:coins7 place:at(p2) time:d34) ; steal(agent:P3 patient:P4 thing:coins17 place:at(p1) time:d8) ; steal(agent:P4 patient:P0 thing:coins20 place:at(p3) time:d1) ; steal(agent:P4 patient:P3 thing:coins6 place:near(p1) time:d29) ; steal(agent:P5 patient:P3 thing:coins15 place:at(p3) time:d28) ; insult(agent:P0 patient:P3 place:at(p2) time:d21) ; insult(agent:P0 patient:P5 place:at(p3) time:d31) ; insult(agent:P0 patient:P5 place:at(p4) time:d18) ; insult(agent:P1 patient:P3 place:at(p1) time:d7) ; insult(agent:P1 patient:P3 place:at(p1) time:d24) ; insult(agent:P2 patient:P0 place:at(p4) time:d10) ; insult(agent:P2 patient:P3 place:at(p2) time:d31) ; insult(agent:P2 patient:P4 place:intown time:d12) ; insult(agent:P4 patient:P2 place:at(p2) time:d37) ; insult(agent:P5 patient:P0 place:at(p4) time:d15) ; insult(agent:P5 patient:P4 place:at(p2) time:d4) ; lie(agent:P4 patient:P0 place:at(p1) time:d27) ; quarrel(agent:someone patient:someone place:at(p3) time:d13) ; quarrel(agent:someone patient:someone place:at(p4) time:d13) ; fright(patient:someone place:near(p4) time:about(d5)) ; fright(patient:someone place:at(p1) time:d34) ; fright(patient:someone place:at(p1) time:d38) ; fright(patient:someone place:at(p2) time:d14) ; fright(patient:someone place:at(p4) time:d25) ; ruin(agent:beast0 thing:fields place:intown time:d30) ; ruin(agent:beast0 thing:fields place:at(p4) time:d23) ; feel(agent:someone patient:P5 thing:feeling1) ; feel(agent:P0 patient:P3 thing:feeling1) ; feel(agent:P0 patient:P3 thing:feeling3) ; feel(agent:P0 patient:P3 thing:feeling3) ; feel(agent:P0 patient:P4 thing:feeling2) ; feel(agent:P0 patient:P5 thing:feeling3) ; feel(agent:P1 patient:P0 thing:feeling0) ; feel(agent:P2 patient:P0 thing:feeling1) ; feel(agent:P2 patient:P0 thing:feeling2) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P4 patient:P0 thing:feeling2) ; feel(agent:P4 patient:P0 thing:feeling3) ; feel(agent:P4 patient:P3 thing:feeling1)
   holder 1: attack(agent:P0 patient:P1 place:at(p1) time:d5) ; attack(agent:P0 patient:P1 place:at(p1) time:d33) ; attack(agent:P0 patient:P1 place:at(p2) time:d28) ; attack(agent:P0 patient:P1 place:at(p3) time:d6) ; attack(agent:P1 patient:P0 place:at(p4) time:d39) ; attack(agent:P1 patient:P3 place:at(p1) time:d0) ; attack(agent:P1 patient:P3 place:at(p4) time:d35) ; attack(agent:P1 patient:P5 place:at(p2) time:d12) ; attack(agent:P2 patient:P0 place:at(p3) time:d20) ; attack(agent:P3 patient:P1 place:at(p2) time:d18) ; attack(agent:P3 patient:P4 place:at(p2) time:d25) ; attack(agent:P4 patient:P0 place:near(p3) time:d7) ; attack(agent:P5 patient:P1 place:at(p3) time:d29) ; steal(agent:P0 patient:P1 thing:coins3 place:at(p2) time:d30) ; steal(agent:P0 patient:P1 thing:coins8 place:at(p1) time:d9) ; steal(agent:P0 patient:P1 thing:coins8 place:at(p3) time:d16) ; steal(agent:P0 patient:P1 thing:coins14 place:at(p3) time:d18) ; steal(agent:P0 patient:P3 thing:coins18 place:at(p3) time:d20) ; steal(agent:P1 patient:P0 thing:coins20 place:at(p3) time:d20) ; steal(agent:P1 patient:P2 thing:coins14 place:at(p2) time:d35) ; steal(agent:P1 patient:P3 thing:coins9 place:at(p1) time:d19) ; steal(agent:P1 patient:P3 thing:coins14 place:at(p2) time:d33) ; steal(agent:P1 patient:P3 thing:coins16 place:at(p3) time:d6) ; steal(agent:P1 patient:P3 thing:coins17 place:at(p3) time:d21) ; steal(agent:P1 patient:P4 thing:coins7 place:at(p4) time:d14) ; steal(agent:P1 patient:P4 thing:coins19 place:at(p1) time:d28) ; steal(agent:P1 patient:P5 thing:coins3 place:at(p2) time:d13) ; steal(agent:P1 patient:P5 thing:coins5 place:at(p1) time:d24) ; steal(agent:P1 patient:P5 thing:coins7 place:at(p2) time:d36) ; steal(agent:P1 patient:P5 thing:coins20 place:at(p3) time:d24) ; steal(agent:P4 patient:P5 thing:coins14 place:at(p2) time:d11) ; steal(agent:P5 patient:P3 thing:coins15 place:at(p3) time:d28) ; steal(agent:P5 patient:P3 thing:coins18 place:near(p1) time:d14) ; insult(agent:kind2 patient:P3 place:near(p2) time:d24) ; insult(agent:P0 patient:P3 place:intown time:d21) ; insult(agent:P0 patient:P5 place:at(p3) time:d31) ; insult(agent:P0 patient:P5 place:at(p4) time:d18) ; insult(agent:P1 patient:P2 place:at(p2) time:d39) ; insult(agent:P1 patient:P3 place:at(p1) time:d7) ; insult(agent:P1 patient:P3 place:at(p1) time:d14) ; insult(agent:P1 patient:P3 place:at(p1) time:d24) ; insult(agent:P1 patient:P3 place:at(p2) time:d26) ; insult(agent:P1 patient:P4 place:at(p3) time:d16) ; insult(agent:P1 patient:P5 place:at(p4) time:d27) ; insult(agent:P2 patient:P0 place:at(p4) time:d10) ; insult(agent:P2 patient:P1 place:at(p4) time:d33) ; insult(agent:P2 patient:P4 place:near(p4) time:d1) ; insult(agent:P3 patient:P1 place:at(p4) time:d4) ; insult(agent:P5 patient:P3 place:at(p1) time:d9) ; insult(agent:P5 patient:P4 place:at(p2) time:d4) ; quarrel(agent:someone patient:someone place:at(p1) time:d4) ; fright(patient:someone place:at(p2) time:d14) ; fright(patient:someone place:at(p2) time:d35) ; fright(patient:someone place:at(p3) time:d19) ; fright(patient:someone place:at(p4) time:d26) ; ruin(agent:beast0 thing:fields place:at(p4) time:d32) ; feel(agent:P0 patient:P3 thing:feeling3) ; feel(agent:P0 patient:P4 thing:feeling2) ; feel(agent:P0 patient:P5 thing:feeling3) ; feel(agent:P1 patient:P0 thing:feeling0) ; feel(agent:P3 patient:P2 thing:feeling0) ; feel(agent:P4 patient:P0 thing:feeling2) ; feel(agent:P4 patient:P0 thing:feeling3) ; feel(agent:P4 patient:P1 thing:feeling2) ; feel(agent:P4 patient:P3 thing:feeling1) ; feel(agent:P5 patient:P1 thing:feeling0) ; feel(agent:P5 patient:P1 thing:feeling2) ; feel(agent:P5 patient:P2 thing:feeling2)
   holder 2: attack(agent:P0 patient:P1 time:d28) ; attack(agent:P0 patient:P2 place:at(p2) time:d23) ; attack(agent:P2 patient:P0 place:at(p2) time:d3) ; attack(agent:P2 patient:P0 place:at(p3) time:d20) ; attack(agent:P2 patient:P3 place:at(p4) time:d30) ; attack(agent:P2 patient:P4 place:at(p4) time:d29) ; attack(agent:P3 patient:P2 place:at(p1) time:d11) ; attack(agent:P3 patient:P4 place:at(p2) time:d0) ; attack(agent:P4 patient:P2 place:at(p4) time:d36) ; attack(agent:P4 patient:P3 place:at(p1) time:d22) ; attack(agent:P5 patient:P2 place:at(p3) time:d6) ; steal(agent:P0 patient:P2 thing:coins1 place:at(p2) time:d22) ; steal(agent:P0 patient:P3 thing:coins18 place:at(p3) time:d20) ; steal(agent:P1 patient:P2 thing:coins14 place:at(p2) time:d35) ; steal(agent:P1 patient:P4 thing:coins7 place:at(p4) time:d14) ; steal(agent:P1 patient:P4 thing:coins19 place:at(p1) time:d28) ; steal(agent:P1 patient:P5 thing:coins5 place:at(p1) time:d24) ; steal(agent:P1 patient:P5 thing:coins7 place:at(p2) time:d36) ; steal(agent:P2 patient:P0 thing:coins10 place:at(p1) time:d3) ; steal(agent:P2 patient:P3 thing:coins5 place:at(p4) time:d15) ; steal(agent:P2 patient:P5 thing:coins1 place:at(p2) time:d37) ; steal(agent:P2 patient:P5 thing:coins18 place:at(p4) time:d0) ; steal(agent:P3 patient:P2 thing:coins13 place:at(p4) time:d16) ; steal(agent:P3 patient:P2 thing:coins16 place:at(p4) time:d17) ; steal(agent:P3 patient:P4 thing:coins17 place:at(p1) time:d8) ; steal(agent:P3 patient:P5 thing:coins13 place:at(p3) time:d2) ; steal(agent:P5 patient:P3 thing:coins18 place:at(p1) time:lately) ; steal(agent:P5 patient:P4 thing:coins16 place:at(p4) time:d5) ; insult(agent:P0 patient:P3 place:at(p2) time:d21) ; insult(agent:P1 patient:P2 place:at(p2) time:d39) ; insult(agent:P1 patient:P5 place:at(p4) time:d27) ; insult(agent:P2 patient:P0 place:at(p4) time:d10) ; insult(agent:P2 patient:P1 place:at(p4) time:d33) ; insult(agent:P2 patient:P3 place:at(p2) time:d31) ; insult(agent:P2 patient:P3 place:at(p3) time:d16) ; insult(agent:P2 patient:P4 place:at(p3) time:d12) ; insult(agent:P2 patient:P4 place:at(p4) time:d1) ; insult(agent:P4 patient:P2 place:at(p2) time:d37) ; insult(agent:P5 patient:P2 place:at(p1) time:d11) ; insult(agent:P5 patient:P3 place:at(p1) time:d12) ; lie(agent:P0 patient:P2 place:at(p1) time:d0) ; quarrel(agent:someone patient:someone place:near(p2) time:d2) ; fright(patient:someone place:intown time:d38) ; fright(patient:someone place:at(p4) time:d25) ; ruin(agent:beast0 thing:fields place:at(p1) time:d2) ; ruin(agent:beast0 thing:fields place:at(p2) time:d22) ; ruin(agent:beast0 thing:fields place:at(p4) time:d32) ; feel(agent:P0 patient:P4 thing:feeling2) ; feel(agent:P2 patient:P0 thing:feeling1) ; feel(agent:P2 patient:P0 thing:feeling2) ; feel(agent:P2 patient:P3 thing:feeling1) ; feel(agent:P2 patient:P4 thing:feeling2) ; feel(agent:P2 patient:P5 thing:feeling1) ; feel(agent:P3 patient:P2 thing:feeling0) ; feel(agent:P3 patient:P5 thing:feeling0) ; feel(agent:P5 patient:P2 thing:feeling2) ; feel(agent:P5 patient:P2 thing:feeling3)

@@ -1,4 +1,4 @@
-seed 1: 3632 lines, state hash df9a3e11d65a1e89
+seed 1: 3632 lines, state hash 68f6323494275a4a
 digest of all lines 8326ca56c166427f
 kinds, in Kind::ALL order:
   RUN 1
@@ -789,7 +789,7 @@ day 63, 496 lines, hash 3cf47108537ee401
 day 64, 522 lines, hash ae912e2f2b8a3097
 day 65, 571 lines, hash 8fe820f61dc67c1d
 day 66, 196 lines, hash 2dac351d22832682
-seed 2: 3614 lines, state hash fd30418fe24eb65b
+seed 2: 3614 lines, state hash 623189426b024fe4
 digest of all lines 8a2df974dbd47aab
 kinds, in Kind::ALL order:
   RUN 1
@@ -1528,7 +1528,7 @@ day 63, 481 lines, hash b163a33c5e045877
 day 64, 436 lines, hash 848c90e7e37dcb91
 day 65, 568 lines, hash 009c2b51c8a37b64
 day 66, 228 lines, hash 7676e689f9ada691
-seed 3: 3913 lines, state hash 41db22459cb44539
+seed 3: 3913 lines, state hash 42fc389e5cd4f0b7
 digest of all lines b7b0f4b2aecb3477
 kinds, in Kind::ALL order:
   RUN 1

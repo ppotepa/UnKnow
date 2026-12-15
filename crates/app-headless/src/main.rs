@@ -790,10 +790,11 @@ mod affect_tests {
     }
 
     /// The state hashes the headless run printed for seeds 1 to 3 over three days before the
-    /// affect model existed.
+    /// affect model existed, re-recorded once by 4L1a (2026-12-15) when a claim's bytes came to be
+    /// the message's: the runs were shown equal by `scripts/same_run.ps1`, only the hashes moved.
     #[test]
     fn affect_off_keeps_the_state_hash_and_on_is_deterministic() {
-        for (seed, golden) in [(1, 0x11fe3e778c24bbb7u64), (2, 0x54f5187af9a3c4d2), (3, 0x8d74a2461edd5c17)] {
+        for (seed, golden) in [(1, 0xf267bb38b429e788u64), (2, 0x1a73dd5f88b6aaa2), (3, 0x1c7a64917e4759e2)] {
             assert_eq!(run(seed, false), golden, "seed {seed}");
             let on = run(seed, true);
             assert_eq!(on, run(seed, true), "seed {seed}");

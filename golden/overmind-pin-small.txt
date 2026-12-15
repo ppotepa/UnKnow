@@ -75,4 +75,4 @@ alone REMEMBER person1 rescue(agent:person2 patient:person4 place:at(place1) tim
 alone TELL person1 person2 attack(agent:person2 patient:person3 place:at(place1) time:d3)  (dropped) | - | -
 alone TELL person1 person2 steal(agent:person5 patient:person0 thing:2-coins place:at(place3) time:d4)  (dropped) | - | -
 alone END  (dropped) | - | -
-alone hash society 119ba961dc5d4d6e town efd01f60ba992926 coins 14 health 88
+alone hash society 5930cfb8cf7861c5 town efd01f60ba992926 coins 14 health 88
