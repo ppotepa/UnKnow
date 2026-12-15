@@ -124,6 +124,19 @@ pub const CLASSES: &[Class] = &[
             ("hit", "", &["hit", "hit"]),
         ],
     },
+    Class {
+        name: "killing verb",
+        cat: Cat::Verb,
+        concept: "Kill",
+        reading: Some(EConcept::Do),
+        plain: &[
+            "murder", "execute", "behead", "poison", "drown", "strangle", "suffocate", "massacre",
+            "slaughter", "butcher", "assassinate", "electrocute", "decapitate", "lynch", "eliminate", "exterminate",
+            "cull", "smother", "choke", "asphyxiate",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
