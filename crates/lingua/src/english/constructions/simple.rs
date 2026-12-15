@@ -677,6 +677,15 @@ impl<'a> B<'a> {
         }
         let concept_name = legend::name_of(*concept);
         let theme_node = get(Role::Theme);
+        // 5L3b: "What season is it?", "How far is the inn?" (the thing asked is the quality of a season or a
+        // distance) and "How long have you lived here?" (an amount of a duration) are said by the old
+        // realizer; the construction table has no row for them yet
+        let describes = |n: Option<NodeId>, names: &[&str]| {
+            n.is_some_and(|n| matches!(self.node(n), Some(Node::En(Ent::Desc { concept, .. })) if names.contains(&legend::name_of(*concept))))
+        };
+        if (asked == [Role::Quality] && describes(theme_node, &["Season", "Distance"])) || (asked == [Role::Amount] && describes(get(Role::Time), &["Duration"])) {
+            return Err(Gap::Unsupported("a question of the season, the distance or the duration"));
+        }
         let name_theme = concept_name == "Have"
             && theme_node.is_some_and(|t| match self.node(t) {
                 Some(Node::En(Ent::Desc { concept: c, .. })) => legend::name_of(*c) == "Name",
@@ -815,6 +824,8 @@ impl<'a> B<'a> {
                             Got::Asked => adjuncts.push((AdjunctKind::Place, placeholder())),
                             Got::Arg(a) => {
                                 let prep = match nd {
+                                    // "I am going to work": a place of a verb of going is where one goes to
+                                    Some(Node::En(Ent::Desc { .. })) if matches!(lemma, "go" | "come") => Prep::To,
                                     Some(Node::En(Ent::Desc { concept: pc, .. })) if r == Role::Place || lemma == "arrive" => place_prep(*pc),
                                     _ if r == Role::Goal => Prep::To,
                                     _ => Prep::At,

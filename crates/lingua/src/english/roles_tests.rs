@@ -309,3 +309,51 @@ fn the_six_questions_are_read_and_spelled_back() {
         }
     }
 }
+
+#[test]
+fn the_composer_and_the_old_realizer_say_the_new_concepts_alike() {
+    use super::realize::{realize_by, Variation};
+    let cx = LanguageContext::everything();
+    let say = says_all();
+    let mut plans: Vec<(String, SpeechPlan)> = Vec::new();
+    for l in ["What season is it?", "What are you doing?", "What do you like?", "Do you have a family?", "How long have you lived here?", "How far is the inn?", "Is the inn far?"] {
+        let a = Engine.analyze(l, &cx);
+        let r = a.readings.first().unwrap();
+        plans.push((l.to_string(), SpeechPlan { utt: r.utt.clone(), certainty: r.certainty, register: Register::Plain, emoji: false }));
+    }
+    let mut c = Content::new(Concept::Go);
+    c.agent = Arg::Speaker;
+    c.ongoing = true;
+    c.place = Arg::Thing { concept: Concept::Work, det: Det::Bare, referent: None };
+    plans.push(("going".into(), SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(c.clone()), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }));
+    c.place = Arg::Name("The Ember Plow".into());
+    plans.push(("going2".into(), SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(c.clone()), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }));
+    let mut c = Content::new(Concept::WorkV);
+    c.agent = Arg::Speaker;
+    c.ongoing = true;
+    c.place = Arg::Name("The Ember Plow".into());
+    plans.push(("working".into(), SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(c.clone()), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }));
+    for (cn, v) in [("Sleep", Concept::Sleep), ("Eat", Concept::Eat), ("Stay", Concept::Stay)] {
+        let mut c = Content::new(v);
+        c.agent = Arg::Speaker;
+        c.ongoing = true;
+        c.place = Arg::Name("Harlley house".into());
+        plans.push((cn.into(), SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(c), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }));
+    }
+    for (n, q, th) in [("near", Some(Quality::Near), Arg::None), ("walk", None, Arg::Name("a short walk".into())), ("far", Some(Quality::Far), Arg::None)] {
+        let mut c = Content::new(Concept::Be);
+        c.agent = Arg::Third(2);
+        c.quality = q;
+        c.thing = th;
+        plans.push((n.into(), SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(c), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }));
+    }
+    for (l, p) in plans {
+        let old = realize_by(&p, &say, Variation::default(), 0, false).text;
+        let new = realize_by(&p, &say, Variation::default(), 0, true).text;
+        assert_eq!(old, new, "{l}");
+        // a speaker who has the verbs of the answers says them whatever else they lack
+        if !matches!(l.as_str(), "What do you like?" | "Do you have a family?") {
+            assert_eq!(realize_by(&p, &cx, Variation::default(), 0, true).text, new, "{l}");
+        }
+    }
+}
