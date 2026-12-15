@@ -2,6 +2,7 @@
 //! age (FOUNDATION 7.4).
 
 use super::*;
+use crate::claim::Claim;
 
 impl Minds {
     // ---- knowing less ----
@@ -9,19 +10,19 @@ impl Minds {
     /// The frame with one role one step less exact, the role taken from
     /// `order` from position `start` on: the first whose blurring changes the
     /// frame. The frame itself when no role can lose more.
-    fn lower_one(&self, f: &Frame, start: usize, order: &[Role; 5], today: u32) -> Frame {
+    fn lower_one(&self, c: &Claim, start: usize, order: &[Role; 5], today: u32) -> Claim {
         let kind_of = |p: PersonId| self.kind_of(p);
-        (0..5).map(|i| f.blur(order[(start + i) % 5], &kind_of, today)).find(|g| g != f).unwrap_or(*f)
+        (0..5).map(|i| c.blur(order[(start + i) % 5], &kind_of, today)).find(|g| g != c).unwrap_or_else(|| c.clone())
     }
 
     /// The frame with `steps` single steps of detail lost, each on a role drawn by `d`.
     pub fn lower(&self, f: &Frame, steps: u32, d: Draw, today: u32) -> Frame {
-        let mut g = *f;
+        let mut g = Claim::from_frame(f);
         for k in 0..steps as u64 {
             let start = draw_below(d.seed, stream::TALK, d.who.0 as u64, BLUR + k, d.salt, 5) as usize;
             g = self.lower_one(&g, start, &Role::ALL, today);
         }
-        g
+        *g.view()
     }
 
     /// What reaches a person `over` steps beyond the distance at which they
@@ -120,10 +121,57 @@ impl Minds {
         }
         let due = if age > from * DAY { ((age - from * DAY) / (every * DAY) + 1) as u8 } else { 0 };
         const ORDER: [Role; 5] = [Role::Time, Role::Place, Role::Agent, Role::Patient, Role::Thing];
+        let mut c = Claim::from_frame(&b.claim);
         while b.worn < due {
-            b.claim = self.lower_one(&b.claim, b.worn as usize % 5, &ORDER, now.day() as u32);
+            c = self.lower_one(&c, b.worn as usize % 5, &ORDER, now.day() as u32);
             b.worn += 1;
         }
+        b.claim = *c.view();
         Some(b)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kernel::PlaceId;
+    use world::social::{deed, incident};
+    use world::{Thing, Verb};
+
+    /// `lower` as it was before claims: the frame's own blur, role by role.
+    fn old_lower(m: &Minds, f: &Frame, steps: u32, d: Draw, today: u32) -> Frame {
+        let kind_of = |p: PersonId| m.kind_of(p);
+        let mut g = *f;
+        for k in 0..steps as u64 {
+            let start = draw_below(d.seed, stream::TALK, d.who.0 as u64, BLUR + k, d.salt, 5) as usize;
+            g = (0..5).map(|i| g.blur(Role::ALL[(start + i) % 5], &kind_of, today)).find(|h| *h != g).unwrap_or(g);
+        }
+        g
+    }
+
+    #[test]
+    fn lower_on_claims_gives_the_frame_the_old_code_gave() {
+        let m = Minds::new(8);
+        let p = PersonId;
+        let frames = [
+            deed(Verb::Attack, p(0), world::Ref::Person(p(1)), Thing::None, PlaceId(2), 5),
+            deed(Verb::Steal, p(2), world::Ref::Person(p(3)), Thing::Coins(7), PlaceId(1), 9),
+            deed(Verb::Insult, p(4), world::Ref::Person(p(5)), Thing::None, PlaceId(3), 0),
+            world::social::feels(p(1), world::social::Feeling::from_code(1), p(2)),
+            incident(2, PlaceId(4), 6),
+        ];
+        let mut n = 0;
+        for f in &frames {
+            for seed in 0..12u64 {
+                for steps in 0..8 {
+                    for today in [0u32, 6, 20, 40, 1_000] {
+                        let d = Draw { seed, who: p(seed as u32 % 6), salt: u64::from(today) };
+                        assert_eq!(m.lower(f, steps, d, today), old_lower(&m, f, steps, d, today), "{}", f.spell());
+                        n += 1;
+                    }
+                }
+            }
+        }
+        assert!(n > 2000);
     }
 }
