@@ -7,7 +7,7 @@ use crate::game::Game;
 use kernel::rng::stream;
 use kernel::{draw_below, EventId, GameTime, PersonId, PlaceId};
 use know::Onlooker;
-use overmind::{strike, thanks, Beast, Blow, Moment, Op};
+use overmind::{strike, thanks_claim, Beast, Blow, Moment, Op};
 use world::items::Item;
 use world::things::{Lot, Operation};
 use world::{Attribute, Pos, Tension, World};
@@ -247,7 +247,7 @@ impl Game {
         self.journal.open(event);
         for m in self.household(who) {
             // `overmind::thanks_claim` is not exported; the gift's view is the frame `thanks` takes.
-            self.alone(m, &thanks(m, self.player, *gift.view(), m == who));
+            self.alone(m, &thanks_claim(m, self.player, &gift, m == who));
         }
         self.journal.close(event);
         let name = self.names().short(who);
@@ -292,7 +292,7 @@ impl Game {
         for p in seen {
             let cause = witnessed.iter().find(|s| s.0 == p).and_then(|s| s.1).or(event);
             self.journal.open(cause);
-            self.alone(p, &thanks(p, self.player, *claim.view(), false));
+            self.alone(p, &thanks_claim(p, self.player, &claim, false));
             self.journal.close(cause);
         }
         self.say_toast(format!("You give {} to the common store.", Item::Meat.count_words(n)));

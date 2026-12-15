@@ -77,7 +77,7 @@ mod tests;
 pub use board::{hours, holders, hunt_place, incident_code, is_keeper, nearest_place, store_hours, Board, DayLog, Days, Note, Posted, Section, Source, DEFAULT_SIZE, MAX_SIZE};
 pub use hunt::Hunt;
 pub use request::{same_wish, Request, Terms};
-pub use claims::same_wish_claim;
+pub use claims::{attack_claim, same_wish_claim};
 pub use drive::{friends, pressure, Drive, Vector};
 pub use happen::attack_frame;
 pub use intent::{question, Choice, Intent, Kind, Rules, Weighing, Will, KINDS};

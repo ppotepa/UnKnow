@@ -53,7 +53,7 @@ pub(crate) fn incident_seen(code: u8, place: PlaceId, day: u32) -> Claim {
 
 /// Game: a beast attacked a person at a tile, on a day (`town` exports the frame, not the claim).
 pub(crate) fn attacked(sim: &sim::Sim, beast: u8, who: PersonId, at: Pos, day: u32) -> Claim {
-    claim_of(&town::attack_frame(sim, beast, who, at, day))
+    town::attack_claim(sim, beast, who, at, day)
 }
 
 /// What the player learns, as a belief to give a mind: no teller, no go-between, nothing worn.
