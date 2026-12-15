@@ -309,6 +309,9 @@ impl Game {
             if let Some(m) = self.offer.as_mut() {
                 m.cursor = (m.cursor as i32 + by).clamp(0, n.saturating_sub(1) as i32) as usize;
             }
+        } else {
+            let (x, y) = (self.pointer.x, self.pointer.y);
+            crate::side::book_wheel(self, x, y, steps);
         }
         self.journal.close(event);
     }

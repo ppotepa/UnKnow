@@ -165,7 +165,7 @@ impl Game {
             (_, Some(c), _) if c.trade => "trade",
             (_, Some(_), _) => "talk",
             (_, _, Some(_)) => "menu",
-            _ if book => ["things", "self", "requests", "journal", "people"][self.book.section.min(4)],
+            _ if book => ["things", "self", "requests", "journal", "people", "gear", "map"][self.book.section.min(6)],
             _ => "walk",
         }
     }

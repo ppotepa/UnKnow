@@ -130,7 +130,7 @@ fn keys_of(label: &str) -> Vec<Key> {
     match label {
         "WASD" => vec![Key::WalkUp, Key::WalkDown, Key::WalkLeft, Key::WalkRight],
         "Arrows" => vec![Key::Up, Key::Down, Key::Left, Key::Right],
-        "CIPRJ" => (0..5).map(Key::Page).collect(),
+        "CIPRJGM" => (0..7).map(Key::Page).collect(),
         "E" => vec![Key::Act],
         "T" => vec![Key::Talk],
         "Tab" => vec![Key::Menu],
@@ -146,7 +146,7 @@ fn label_of(k: Key) -> &'static str {
     match k {
         Key::WalkUp | Key::WalkDown | Key::WalkLeft | Key::WalkRight => "WASD",
         Key::Up | Key::Down | Key::Left | Key::Right => "Arrows",
-        Key::Page(_) => "CIPRJ",
+        Key::Page(_) => "CIPRJGM",
         Key::Act => "E",
         Key::Talk => "T",
         Key::Menu => "Tab",
@@ -326,7 +326,7 @@ fn play_by_the_screen(size: (i32, i32)) -> Player {
     // Every page of the book, by its letter or else by Tab and the arrows.
     let mut pages: Vec<usize> = Vec::new();
     if p.can(Key::Page(0)) {
-        for page in 0..5u8 {
+        for page in 0..7u8 {
             if p.g.focus.holder() != Holder::World {
                 break;
             }
@@ -356,7 +356,7 @@ fn play_by_the_screen(size: (i32, i32)) -> Player {
     }
     pages.sort_unstable();
     pages.dedup();
-    assert_eq!(pages.len(), 5, "{size:?}: every page of the book");
+    assert_eq!(pages.len(), 7, "{size:?}: every page of the book");
     // The chat, by Tab, and back to the world.
     if p.g.focus.holder() == Holder::World {
         p.press_if(Key::Menu, "from the world to the book");
