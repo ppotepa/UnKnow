@@ -2237,6 +2237,24 @@ pub const CLASSES: &[Class] = &[
             ("bored", "Tired", &[]),
         ],
     },
+    Class {
+        name: "health adjective",
+        cat: Cat::Adj,
+        concept: "Fine",
+        reading: None,
+        plain: &[
+            "healthy", "hale", "able", "skilled", "gifted", "capable",
+        ],
+        own: &[
+            ("unwell", "Ill", &[]),
+            ("poorly", "Ill", &[]),
+            ("sore", "Ill", &[]),
+            ("dizzy", "Ill", &[]),
+            ("injured", "Broken", &[]),
+            ("wounded", "Broken", &[]),
+            ("bruised", "Broken", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
