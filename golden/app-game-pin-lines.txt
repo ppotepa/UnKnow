@@ -404,6 +404,7 @@ store_meat PlaceId(3) -> true stores 132>167
 60:43200 Here Saw None "You strike the boar. It falls. You take 4 cuts of meat and a hide." claim=-
 60:43200 Here Saw None "You give Bedre a cut of meat. Their household will remember it." claim=-
 60:43200 Here Saw None "You give 7 cuts of meat to the common store." claim=-
+60:43200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:43200 Hints Hint None "The ring shows what you can act on. Press E to act." claim=-
 60:43200 Hints Hint None "A grey bubble means someone is saying something you cannot make out yet. Stand closer." claim=-
 # uninvited s1 hash=c5b649b2ff3bcce7
@@ -477,6 +478,7 @@ PersonId(1) trust=-8 liking=-5
 == uninvited s1 chronicle lines=462 kinds: Board=17 Deed=1 Go=152 Intent=22 Learnt=28 Move=16 Op=31 Read=8 Run=1 Seen=2 Snap=155 World=29 
 == uninvited s1 chat lines
 60:79200 Here Saw None "You walk into Bedre's home uninvited. 2 people see you." claim=-
+60:79200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:79200 Hints Hint None "You have not met this person. Press T to chat." claim=-
 60:79200 Hints Hint None "It is night. People keep their own hours, and not everyone is about." claim=-
 # tavern s1 hash=5718808a50df3cb0
@@ -547,6 +549,7 @@ toast=Some("You wake at the tavern. Kan took 20 coins for the care, and the town
 == tavern s1 chronicle lines=874 kinds: Board=25 Deed=1 Go=199 Intent=72 Learnt=93 Move=45 Op=71 Read=16 Run=1 Snap=310 World=41 
 == tavern s1 chat lines
 61:25200 Here Saw None "You wake at the tavern. Kan took 20 coins for the care, and the town has heard." claim=-
+61:25200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 # neighbour accepted s1 hash=d37d3c3a17219bcb
 == neighbour accepted s1 script
 pending=Some((PersonId(11), "fright(patient:wila place:at(p0) time:d60)"))
@@ -616,6 +619,7 @@ holds=true conv=true
 == neighbour accepted s1 chronicle lines=344 kinds: Board=19 Go=63 Heard=1 Intent=18 Key=2 Learnt=22 Move=10 Op=35 Read=8 Run=1 Sit=3 Snap=155 World=7 
 == neighbour accepted s1 chat lines
 60:43200 Person(PersonId(11)) Heard Some(PersonId(11)) "Hello." claim=-
+60:43200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:43200 Hints Hint None "Type a line and press Enter to say it. Esc folds the chat." claim=-
 # neighbour refused s1 hash=3087b33c43e28010
 == neighbour refused s1 script
@@ -685,6 +689,7 @@ holds=false conv=false
 == neighbour refused s1 chronicle rest hash=adae822beae3022c lines=275
 == neighbour refused s1 chronicle lines=335 kinds: Board=19 Go=63 Intent=18 Key=3 Learnt=21 Move=8 Op=32 Read=8 Run=1 Snap=155 World=7 
 == neighbour refused s1 chat lines
+60:43200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:43200 Hints Hint None "You have not met this person. Press T to chat." claim=-
 # view Out s1 hash=ff80c22a6f055dfb
 == view Out s1 script
@@ -765,6 +770,7 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 60:43200 Here Heard Some(PersonId(7)) "Mark ... first-hand ... Lemon ... saved ... The Ember Plow ..." claim=rescue(agent:lemon patient:alta place:intown time:d8)
 60:43200 Here TooFar Some(PersonId(13)) "" claim=-
 60:43200 Here TooFar Some(PersonId(1)) "" claim=-
+60:43200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:43200 Hints Hint None "A grey bubble means someone is saying something you cannot make out yet. Stand closer." claim=-
 # view Far s1 hash=5677bf46f5415afa
 == view Far s1 script
@@ -845,6 +851,7 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 60:43200 Here TooFar Some(PersonId(7)) "" claim=-
 60:43200 Here TooFar Some(PersonId(13)) "" claim=-
 60:43200 Here TooFar Some(PersonId(1)) "" claim=-
+60:43200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:43200 Hints Hint None "A grey bubble means someone is saying something you cannot make out yet. Stand closer." claim=-
 # view Middle s1 hash=2d14e0dc4c3276ee
 == view Middle s1 script
@@ -925,6 +932,7 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 60:43200 Here TooFar Some(PersonId(7)) "" claim=-
 60:43200 Here TooFar Some(PersonId(13)) "" claim=-
 60:43200 Here Heard Some(PersonId(1)) "Look, the boar attacked Bedre Harlley near ... today. Saw ..." claim=attack(agent:some-beast patient:bedre place:intown time:d60)
+60:43200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:43200 Hints Hint None "A grey bubble means someone is saying something you cannot make out yet. Stand closer." claim=-
 # view Near s1 hash=bcf2f4515f8c32fe
 == view Near s1 script
@@ -1005,6 +1013,7 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 60:43200 Here TooFar Some(PersonId(7)) "" claim=-
 60:43200 Here TooFar Some(PersonId(13)) "" claim=-
 60:43200 Here Heard Some(PersonId(1)) "Look, the boar attacked Bedre Harlley near The Well today. Saw it!" claim=attack(agent:boar patient:bedre place:near(p1) time:d60)
+60:43200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:43200 Hints Hint None "You have not met this person. Press T to chat." claim=-
 60:43200 Hints Hint None "A grey bubble means someone is saying something you cannot make out yet. Stand closer." claim=-
 # talk s2 hash=27abf9554b3966f2
@@ -1030,47 +1039,47 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 == boar s2 script hash=d2b54b5aa810d9d1 lines=4
 == boar s2 chronicle hash=c93a17e5338af07e lines=417
 == boar s2 chronicle lines=417 kinds: Board=21 Deed=5 Go=42 Intent=25 Learnt=40 Move=5 Op=68 Read=9 Run=1 Seen=40 Snap=137 World=24 
-== boar s2 chat lines hash=7e29eac6b9acdb9f lines=13
+== boar s2 chat lines hash=c40f313063961097 lines=14
 # uninvited s2 hash=8513afd8d79a6b6f
 == uninvited s2 script hash=375d6f3b23dcad85 lines=5
 == uninvited s2 chronicle hash=286bf44be1cfbb25 lines=441
 == uninvited s2 chronicle lines=441 kinds: Board=21 Deed=1 Go=119 Intent=29 Learnt=38 Move=15 Op=29 Read=9 Run=1 Seen=3 Snap=137 World=39 
-== uninvited s2 chat lines hash=5ba1f5bd52024a59 lines=6
+== uninvited s2 chat lines hash=6b87704db14dab20 lines=7
 # tavern s2 hash=fc7d7aed812484cc
 == tavern s2 script hash=1197d2ffe12f8ec7 lines=1
 == tavern s2 chronicle hash=d425f443a0f051cf lines=798
 == tavern s2 chronicle lines=798 kinds: Board=29 Deed=1 Go=174 Intent=69 Learnt=97 Move=39 Op=55 Read=18 Run=1 Snap=274 World=41 
-== tavern s2 chat lines hash=10716b347e30cc36 lines=1
+== tavern s2 chat lines hash=84cb350f6999fed7 lines=2
 # neighbour accepted s2 hash=6a9c2c02ca3de310
 == neighbour accepted s2 script hash=cb76d25340e290a0 lines=2
 == neighbour accepted s2 chronicle hash=ff671069436dd467 lines=377
 == neighbour accepted s2 chronicle lines=377 kinds: Board=23 Go=63 Heard=1 Intent=33 Key=2 Learnt=37 Move=14 Op=39 Read=9 Run=1 Sit=3 Snap=137 World=15 
-== neighbour accepted s2 chat lines hash=a1b6d9784bb6e69e lines=2
+== neighbour accepted s2 chat lines hash=6075fbdd28d8a1c2 lines=3
 # neighbour refused s2 hash=e5a09102f9595a55
 == neighbour refused s2 script hash=9de77d5ae72babf6 lines=2
 == neighbour refused s2 chronicle hash=fcead0d6c34b19ac lines=367
 == neighbour refused s2 chronicle lines=367 kinds: Board=23 Go=63 Intent=33 Key=3 Learnt=36 Move=12 Op=35 Read=9 Run=1 Snap=137 World=15 
-== neighbour refused s2 chat lines hash=32d2c134a29cb118 lines=1
+== neighbour refused s2 chat lines hash=f84d08ce4f7c8a28 lines=2
 # view Out s2 hash=07928bafcc1b51a5
 == view Out s2 script hash=a0b7966a3f19c173 lines=9
 == view Out s2 chronicle hash=eadf0b39cebcb5ce lines=306
 == view Out s2 chronicle lines=306 kinds: Board=21 Go=42 Intent=26 Learnt=33 Move=6 Op=10 Read=9 Run=1 Snap=137 World=21 
-== view Out s2 chat lines hash=4ab3c8045fad1ab0 lines=10
+== view Out s2 chat lines hash=9daf70221d738351 lines=11
 # view Far s2 hash=11a5d30f395b46a6
 == view Far s2 script hash=60b448405c3e2eb4 lines=9
 == view Far s2 chronicle hash=eadf0b39cebcb5ce lines=306
 == view Far s2 chronicle lines=306 kinds: Board=21 Go=42 Intent=26 Learnt=33 Move=6 Op=10 Read=9 Run=1 Snap=137 World=21 
-== view Far s2 chat lines hash=4ab3c8045fad1ab0 lines=10
+== view Far s2 chat lines hash=9daf70221d738351 lines=11
 # view Middle s2 hash=6204a133e8ab7b8f
 == view Middle s2 script hash=91d53f34ba53cb03 lines=9
 == view Middle s2 chronicle hash=9bb336cfb863d65d lines=307
 == view Middle s2 chronicle lines=307 kinds: Board=21 Go=42 Intent=26 Learnt=34 Move=6 Op=10 Read=9 Run=1 Snap=137 World=21 
-== view Middle s2 chat lines hash=ea53cd60b5ab6a1d lines=9
+== view Middle s2 chat lines hash=906d4ec02ea24758 lines=10
 # view Near s2 hash=ac691482b65a2f24
 == view Near s2 script hash=03dd66ac430d5f78 lines=9
 == view Near s2 chronicle hash=199e69aa415d838e lines=307
 == view Near s2 chronicle lines=307 kinds: Board=21 Go=42 Intent=26 Learnt=34 Move=6 Op=10 Read=9 Run=1 Snap=137 World=21 
-== view Near s2 chat lines hash=ae670652de467efa lines=10
+== view Near s2 chat lines hash=0af6ff0f7f7dbf1a lines=11
 # talk s3 hash=ed9728176bc4bbf1
 == talk s3 script hash=c2ae50518f0c85ae lines=8
 == talk s3 chronicle hash=0a6522c57311e9b2 lines=425
@@ -1094,47 +1103,47 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 == boar s3 script hash=93303a28b715323d lines=4
 == boar s3 chronicle hash=56acbb09b14f0056 lines=474
 == boar s3 chronicle lines=474 kinds: Board=19 Deed=5 Go=47 Intent=18 Learnt=49 Move=12 Op=69 Read=7 Run=1 Seen=67 Snap=163 World=17 
-== boar s3 chat lines hash=676c83ef94d05e12 lines=17
+== boar s3 chat lines hash=0a258a3acacb9086 lines=18
 # uninvited s3 hash=027be7fd48a4bb56
 == uninvited s3 script hash=e13fdb980d00c45a lines=4
 == uninvited s3 chronicle hash=011e607d08210bd5 lines=483
 == uninvited s3 chronicle lines=483 kinds: Board=19 Deed=1 Go=151 Intent=18 Learnt=42 Move=20 Op=28 Read=7 Run=1 Seen=2 Snap=163 World=31 
-== uninvited s3 chat lines hash=d25c3a1afecb8a10 lines=7
+== uninvited s3 chat lines hash=8f9ad21b105f7315 lines=8
 # tavern s3 hash=d2d42d74b3bdbbe5
 == tavern s3 script hash=24cf678154480d94 lines=1
 == tavern s3 chronicle hash=b68e9ec2ddeef23b lines=1208
 == tavern s3 chronicle lines=1208 kinds: Board=23 Deed=1 Go=528 Intent=53 Learnt=96 Move=50 Op=72 Read=15 Run=1 Snap=326 World=43 
-== tavern s3 chat lines hash=19253f776c340c18 lines=1
+== tavern s3 chat lines hash=80b2c4ae75d98776 lines=2
 # neighbour accepted s3 hash=033881061654e4db
 == neighbour accepted s3 script hash=6a5c30f63cff1e33 lines=2
 == neighbour accepted s3 chronicle hash=149295e2181f901a lines=420
 == neighbour accepted s3 chronicle lines=420 kinds: Board=21 Go=76 Heard=1 Intent=21 Key=2 Learnt=40 Move=20 Op=53 Read=7 Run=1 Sit=3 Snap=163 World=12 
-== neighbour accepted s3 chat lines hash=c45fae746651fb24 lines=2
+== neighbour accepted s3 chat lines hash=87bd9521a9c359e5 lines=3
 # neighbour refused s3 hash=30679c79df77099c
 == neighbour refused s3 script hash=57eb22b206a01d1a lines=2
 == neighbour refused s3 chronicle hash=8f090998e8fd368c lines=411
 == neighbour refused s3 chronicle lines=411 kinds: Board=21 Go=76 Intent=21 Key=3 Learnt=39 Move=18 Op=50 Read=7 Run=1 Snap=163 World=12 
-== neighbour refused s3 chat lines hash=32d2c134a29cb118 lines=1
+== neighbour refused s3 chat lines hash=f84d08ce4f7c8a28 lines=2
 # view Out s3 hash=29864f478fcfb0a8
 == view Out s3 script hash=3eba44487f48b4c3 lines=9
 == view Out s3 chronicle hash=c2e3e210dc664676 lines=341
 == view Out s3 chronicle lines=341 kinds: Board=19 Go=47 Intent=18 Learnt=45 Move=13 Op=14 Read=7 Run=1 Snap=163 World=14 
-== view Out s3 chat lines hash=3f78315b83c49bb5 lines=13
+== view Out s3 chat lines hash=319e232fbdf63e72 lines=14
 # view Far s3 hash=77b6f885838289fa
 == view Far s3 script hash=07c838e16ecb2229 lines=9
 == view Far s3 chronicle hash=703d48025674dd32 lines=339
 == view Far s3 chronicle lines=339 kinds: Board=19 Go=47 Intent=18 Learnt=43 Move=13 Op=14 Read=7 Run=1 Snap=163 World=14 
-== view Far s3 chat lines hash=2c9fcc32b24a6673 lines=13
+== view Far s3 chat lines hash=d23b40e8a2739680 lines=14
 # view Middle s3 hash=71f9080e4088e89f
 == view Middle s3 script hash=c080984a2fbcb39e lines=9
 == view Middle s3 chronicle hash=0ffb55231c91366f lines=340
 == view Middle s3 chronicle lines=340 kinds: Board=19 Go=47 Intent=18 Learnt=44 Move=13 Op=14 Read=7 Run=1 Snap=163 World=14 
-== view Middle s3 chat lines hash=0220c4e94219e593 lines=13
+== view Middle s3 chat lines hash=13ea0c485087449b lines=14
 # view Near s3 hash=ff1ff6e1558df06a
 == view Near s3 script hash=523d50a9850ff951 lines=9
 == view Near s3 chronicle hash=f028ca20bf83cb61 lines=340
 == view Near s3 chronicle lines=340 kinds: Board=19 Go=47 Intent=18 Learnt=44 Move=13 Op=14 Read=7 Run=1 Snap=163 World=14 
-== view Near s3 chat lines hash=4ec9ea1449fbe448 lines=14
+== view Near s3 chat lines hash=e414041fe68afc23 lines=15
 # group s122 hash=1e50817253378c21
 == group s122 script
 group 2 members [PersonId(0), PersonId(2), PersonId(5), PersonId(7)]
@@ -1226,6 +1235,7 @@ group lines: []
 == group s122 chronicle rest hash=8d06156b54e5eaf1 lines=361
 == group s122 chronicle lines=421 kinds: Board=19 Go=86 Intent=21 Key=15 Learnt=40 Move=15 Op=42 Read=10 Run=1 Snap=165 World=7 
 == group s122 chat lines
+60:47400 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:47400 Hints Hint None "This is the town board. Press E to read what is posted." claim=-
 60:47401 Group(2) Said Some(PersonId(16)) "I know first-hand that today, I killed the boar at Harlley Farm." claim=kill(agent:you patient:boar place:at(p15) time:d60)
 60:47460 Here Heard Some(PersonId(12)) "Mark me, some weeks ago, Ulta Paskley saved Ridre Branter near Yarr Farm, as I was told!" claim=rescue(agent:ulta patient:ridre place:near(p14) time:d30)

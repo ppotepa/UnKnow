@@ -287,7 +287,7 @@ You saw it, day 61; sure |3
 == tavern s1 people page
 == tavern s1 request page
 == tavern s1 chat rows
-thread Here "Here" unread=0
+thread Here "Here" unread=1
   62:0 "" Happened "Earlier days: 3 lines; see the journal" entry=None
   62:420 "" Seen "You wake at the tavern. Kan took 20 coins for the care, and the town has heard." entry=None
 thread Board "Board" unread=0
@@ -466,7 +466,7 @@ thread Hints "Hints" unread=0
 == tavern s2 journal page hash=de69cba5d7d521d3 lines=18
 == tavern s2 people page hash=2b1602326990c79e lines=15
 == tavern s2 request page hash=4d33a93727192487 lines=0
-== tavern s2 chat rows hash=4dc9652eb309d79c lines=5
+== tavern s2 chat rows hash=c5c0c96a021a3521 lines=5
 == neighbour accepted s2 journal page hash=f13c50dfd506de34 lines=6
 == neighbour accepted s2 people page hash=b343b61e3b30bb89 lines=19
 == neighbour accepted s2 request page hash=4d33a93727192487 lines=0
@@ -486,7 +486,7 @@ thread Hints "Hints" unread=0
 == view Middle s2 journal page hash=939542db02b2685c lines=18
 == view Middle s2 people page hash=7c9c569dbf238045 lines=24
 == view Middle s2 request page hash=4d33a93727192487 lines=0
-== view Middle s2 chat rows hash=45bd3ac7963f50ad lines=12
+== view Middle s2 chat rows hash=e3e5f229af8d5d2d lines=12
 == view Near s2 journal page hash=808d5b933efcd3d2 lines=18
 == view Near s2 people page hash=83b2220b7a8dbce5 lines=26
 == view Near s2 request page hash=4d33a93727192487 lines=0
@@ -518,7 +518,7 @@ thread Hints "Hints" unread=0
 == tavern s3 journal page hash=88a0804092478010 lines=28
 == tavern s3 people page hash=5bad082fe302eb1a lines=12
 == tavern s3 request page hash=4d33a93727192487 lines=0
-== tavern s3 chat rows hash=970c6f3ae9bc419c lines=5
+== tavern s3 chat rows hash=a550bcadd0105c53 lines=5
 == neighbour accepted s3 journal page hash=4a8d624ccda6a330 lines=7
 == neighbour accepted s3 people page hash=e8df27449461aa7d lines=24
 == neighbour accepted s3 request page hash=4d33a93727192487 lines=0
