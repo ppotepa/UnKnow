@@ -48,7 +48,7 @@ impl Minds {
     fn corroborate(&mut self, who: PersonId, i: usize, old: Belief, offered: &Claim, incoming: &Origins, known: &Origins) {
         let m = &self.memories[who.index()][i];
         let raw = m.sources.iter().position(|b| b.belief == old);
-        let old_claim = Claim::from_frame(&old.claim);
+        let old_claim = raw.map_or_else(|| Claim::from_frame(&old.claim), |r| m.sources[r].claim.clone());
         let roles = Role::ALL.map(|role| {
             let helps = role_is_stated(&old_claim, role) && self.fits_claims(offered, &one_role(&old_claim, role)) && incoming.adds_independent(known, role);
             helps.then(|| raw.unwrap_or_else(|| m.support(&old_claim, role).0))
@@ -125,23 +125,22 @@ impl Minds {
         let (intact_c, spoken_c) = (Claim::from_frame(&intact), Claim::from_frame(&spoken));
         let source = self.held_index(teller, &intact_c).filter(|_| self.fits_claims(&intact_c, &spoken_c));
         let account = source.and_then(|i| self.memories[teller.index()][i].account);
-        self.tell_reported_inner(teller, listener, spoken, now, account, source.map(|i| (i, intact_c)))
+        self.tell_reported_inner(teller, listener, &spoken_c, now, account, source.map(|i| (i, intact_c)))
     }
 
     /// Pass on one identified occurrence without transferring support from a
     /// different occurrence with the same wording.
     pub fn tell_account_reported(&mut self, teller: PersonId, listener: PersonId, claim: Frame, now: GameTime, account: AccountId) -> Told {
         let claim_c = Claim::from_frame(&claim);
-        let source = self.held_in(teller, &claim_c, |m| m.account == Some(account)).map(|i| (i, claim_c));
-        self.tell_reported_inner(teller, listener, claim, now, Some(account), source)
+        let source = self.held_in(teller, &claim_c, |m| m.account == Some(account)).map(|i| (i, claim_c.clone()));
+        self.tell_reported_inner(teller, listener, &claim_c, now, Some(account), source)
     }
 
-    fn tell_reported_inner(&mut self, teller: PersonId, listener: PersonId, claim: Frame, now: GameTime, account: Option<AccountId>, source: Option<(usize, Claim)>) -> Told {
-        let claim_c = Claim::from_frame(&claim);
-        let before = self.held_in(listener, &claim_c, |m| m.account == account).is_some();
-        let clash = self.clash(listener, &claim_c, account).map(|(_, _, b)| b);
-        let heard = self.tell_inner(teller, listener, claim, now, account, source);
-        let new_belief = !before && self.held_in(listener, &claim_c, |m| m.account == account).is_some();
+    fn tell_reported_inner(&mut self, teller: PersonId, listener: PersonId, claim_c: &Claim, now: GameTime, account: Option<AccountId>, source: Option<(usize, Claim)>) -> Told {
+        let before = self.held_in(listener, claim_c, |m| m.account == account).is_some();
+        let clash = self.clash(listener, claim_c, account).map(|(_, _, b)| b);
+        let heard = self.tell_inner(teller, listener, claim_c, now, account, source);
+        let new_belief = !before && self.held_in(listener, claim_c, |m| m.account == account).is_some();
         let contradicted = match heard {
             Heard::Doubted | Heard::Refuted { .. } => clash,
             _ => None,
@@ -154,28 +153,27 @@ impl Minds {
         let claim_c = Claim::from_frame(&claim);
         let held = self.held_index(teller, &claim_c);
         let account = held.and_then(|i| self.memories[teller.index()][i].account);
-        self.tell_inner(teller, listener, claim, now, account, held.map(|i| (i, claim_c)))
+        self.tell_inner(teller, listener, &claim_c, now, account, held.map(|i| (i, claim_c.clone())))
     }
 
-    fn tell_inner(&mut self, teller: PersonId, listener: PersonId, claim: Frame, now: GameTime, account: Option<AccountId>, source: Option<(usize, Claim)>) -> Heard {
-        let claim_c = Claim::from_frame(&claim);
+    fn tell_inner(&mut self, teller: PersonId, listener: PersonId, claim_c: &Claim, now: GameTime, account: Option<AccountId>, source: Option<(usize, Claim)>) -> Heard {
         let t = source.as_ref().map(|(i, intact)| *self.held_view(teller, *i, intact));
-        let origins = source.as_ref().map_or_else(|| Origins::one(Origin::Asserted(teller)), |(i, intact)| self.carried_origins(teller, *i, intact, &claim_c));
-        let nb = self.version(t, teller, listener, claim, now);
-        if let Some(i) = self.held_in(listener, &claim_c, |m| m.account == account) {
-            let old = *self.held_view(listener, i, &claim_c);
-            let known = self.origins_for(listener, i, &claim_c);
-            let independent = Role::ALL.into_iter().any(|r| role_is_stated(&claim_c, r) && origins.adds_independent(&known, r));
+        let origins = source.as_ref().map_or_else(|| Origins::one(Origin::Asserted(teller)), |(i, intact)| self.carried_origins(teller, *i, intact, claim_c));
+        let nb = self.version(t, teller, listener, claim_c, now);
+        if let Some(i) = self.held_in(listener, claim_c, |m| m.account == account) {
+            let old = *self.held_view(listener, i, claim_c);
+            let known = self.origins_for(listener, i, claim_c);
+            let independent = Role::ALL.into_iter().any(|r| role_is_stated(claim_c, r) && origins.adds_independent(&known, r));
             let shorter = nb.evidence > old.evidence || nb.hops < old.hops;
             if independent {
-                self.corroborate(listener, i, old, &claim_c, &origins, &known);
+                self.corroborate(listener, i, old, claim_c, &origins, &known);
             }
             if independent || shorter {
                 self.store(listener, nb, true, account, Some(origins));
             }
             return Heard::Known;
         }
-        let Some((memory, source, e)) = self.clash(listener, &claim_c, account) else {
+        let Some((memory, source, e)) = self.clash(listener, claim_c, account) else {
             self.store(listener, nb, true, account, Some(origins));
             return Heard::New;
         };
@@ -183,13 +181,13 @@ impl Minds {
         let carrier = t.filter(|t| t.evidence < Evidence::Witnessed).and_then(|t| t.teller);
         if e.evidence >= Evidence::Witnessed {
             let liar = carrier.unwrap_or(teller);
-            return self.found_out(teller, listener, liar, told_source, claim, now);
+            return self.found_out(teller, listener, liar, told_source, claim_c, now);
         }
         if let (Some(tb), Some(liar)) = (t, e.teller) {
             if tb.evidence >= Evidence::Witnessed {
                 let memories = &mut self.memories[listener.index()];
                 let old = &mut memories[memory].sources[source];
-                if let Some(retained) = uncontested(&old.claim, &claim_c) {
+                if let Some(retained) = uncontested(&old.claim, claim_c) {
                     old.set_claim(retained);
                     old.recompute_confidence();
                 } else {
@@ -198,7 +196,7 @@ impl Minds {
                 memories.retain(|m| !m.sources.is_empty());
                 self.refresh(listener);
                 self.store(listener, nb, true, account, Some(origins));
-                return self.found_out(teller, listener, liar, told_source, claim, now);
+                return self.found_out(teller, listener, liar, told_source, claim_c, now);
             }
         }
         let mine = [e.teller, e.via];
@@ -209,7 +207,7 @@ impl Minds {
         if let Some(liar) = mine.iter().flatten().find(|p| theirs.contains(&Some(**p))).copied() {
             self.memories[listener.index()][memory].sources[source].set_confidence(Unit(e.confidence.0 / 2));
             self.refresh(listener);
-            return self.found_out(teller, listener, liar, told_source, claim, now);
+            return self.found_out(teller, listener, liar, told_source, claim_c, now);
         }
         self.memories[listener.index()][memory].sources[source].set_confidence(unit(e.confidence.0 as i32 * 6 / 10));
         self.refresh(listener);
@@ -220,7 +218,7 @@ impl Minds {
     }
 
     /// The listener's new belief in what the teller said.
-    fn version(&self, t: Option<Belief>, teller: PersonId, listener: PersonId, claim: Frame, now: GameTime) -> Belief {
+    fn version(&self, t: Option<Belief>, teller: PersonId, listener: PersonId, claim: &Claim, now: GameTime) -> Belief {
         let strong = t.is_none_or(|t| t.evidence >= Evidence::Witnessed);
         let hops = t.map_or(1, |t| t.hops.saturating_add(1));
         let base = if strong { pct(70) } else { pct(45) };
@@ -228,7 +226,7 @@ impl Minds {
         let factor = if trust >= 0 { 100 + 30 * trust / 100 } else { 100 + 50 * trust / 100 };
         let conf = base * factor / 100 - pct(8) * (hops as i32 - 1);
         Belief {
-            claim,
+            claim: *claim.view(),
             confidence: unit(conf.clamp(pct(5), pct(95))),
             evidence: if strong { Evidence::Told } else { Evidence::Hearsay },
             teller: Some(teller),
@@ -240,9 +238,9 @@ impl Minds {
     }
 
     /// Every `Refuted`: the listener loses trust in the culprit and remembers the lie.
-    fn found_out(&mut self, teller: PersonId, listener: PersonId, liar: PersonId, source: Option<ToldSource>, claim: Frame, now: GameTime) -> Heard {
+    fn found_out(&mut self, teller: PersonId, listener: PersonId, liar: PersonId, source: Option<ToldSource>, claim: &Claim, now: GameTime) -> Heard {
         self.adjust(listener, liar, 0, -15, -40);
-        let place = claim.spot().map_or(Where::Unknown, Where::At);
+        let place = claim.view().spot().map_or(Where::Unknown, Where::At);
         let lie = Frame::new(Verb::Lie).agent(Ref::Person(liar)).patient(Ref::Person(listener)).at(place).on(When::Day(now.day() as u32));
         self.learn(listener, Self::own(lie, Evidence::Own, Unit::from_percent(95), now));
         if teller != liar {
