@@ -1040,12 +1040,22 @@ impl Living {
             let Some(host) = seller_of(world, &self.job, tavern) else { continue };
             let from = Account::Person(host);
             let takings = self.takings(host, world);
-            let share = self.ledger.coins(from).saturating_sub(till).min(takings).checked_div(others).unwrap_or(0);
-            if share == 0 {
+            let pay = self.ledger.coins(from).saturating_sub(till).min(takings);
+            if others == 0 || pay == 0 {
                 continue;
             }
-            for p in world.people.iter().filter(|p| p.id != host) {
-                let _ = self.ledger.pay(from, Account::Person(p.id), share, day);
+            // Every coin of the pay goes out: equal shares, and the coins left by the division, one
+            // each, to the residents from a different starting place every day (packet S: shares
+            // were `pay / others`, so a day's takings under 29 coins paid nothing, the host kept all
+            // of them, and by day 60 held 690 of the town's 706 coins while nobody could buy bread).
+            let (share, extra) = (pay / others, (pay % others) as usize);
+            let others_list: Vec<PersonId> = world.people.iter().filter(|p| p.id != host).map(|p| p.id).collect();
+            let start = day as usize % others_list.len();
+            for (k, &p) in others_list.iter().cycle().skip(start).take(others_list.len()).enumerate() {
+                let coins = share + u32::from(k < extra);
+                if coins > 0 {
+                    let _ = self.ledger.pay(from, Account::Person(p), coins, day);
+                }
             }
         }
         self.wage_mark = self.ledger.entries().len();
