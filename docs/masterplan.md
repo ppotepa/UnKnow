@@ -264,7 +264,7 @@ Nothing changes in behaviour except repairs of the build.
 |---|---|---|---|---|---|
 | 3G1 | `app-game` on MCL: what the player knows, the journal, the board's windows, bubbles, the older demo | `app-game` | 2L8 | = ; pictures unchanged | D-45 |
 | 3G2 | Item operations validated in one place: drop, place, give, store, equip, use, consume; range, receiver, state | `world/src/things.rs`, `app-game/src/game.rs` | 0G6 | the catalogue's item faults are closed | G-19, R-04 |
-| 3G3 | Nothing lost, nothing doubled: 30 days on 5 seeds with a scripted player doing every operation, checked against the ledger | `app-headless` (script), tests | 3G2 | the totals balance | G-19, G-27 |
+| 3G3 | Nothing lost, nothing doubled: 30 days on 5 seeds with a scripted player doing every operation, checked against the ledger; the five disagreements of `check` and `apply` that 3G2's step C found (gameplay.md 9) are closed | `app-headless` (script), tests | 3G2 | the totals balance | G-19, G-27 |
 | 3G4 | The book: an equipment page; every item with a name, an icon, a category and a use | `app-game/src/book.rs`, `side` | | pictures at both sizes | G-11, R-07 |
 | 3G5 | The inventory by mouse: click, drag, equip, use, drop; the figure's preview changes at once | `app-game/src/side`, `pane`, `art` | 3G4, 3G2 | probe and pictures | G-11, G-4, R-07 |
 | 3G6 | The starting coins and loaf have a purpose the game shows: a first purchase and a first gift | `app-game`, `genesis` | 3G2 | probe: both can be done in the first minutes | G-11 |

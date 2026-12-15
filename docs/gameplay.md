@@ -276,6 +276,20 @@ Callers go through it:
 
 Step D splits `spoil` in two: a food check, and `discard` for the tool strip in `project.rs:1042`. `discard` writes the same `Entry::Spoiled`, so the ledger and its digests do not change. Step B shares the book's `confirm` with lane G's book work (3G4 and 3G5 own the rest of `side/book.rs`): B changes that one function and 3G5 starts after it. Step E touches only `probe.rs`, so it shares no file with B. I2 is listed under 3G5 in section 9, but its word is the same path as row 1, so 3G2 closes the word and 3G5 keeps the book's mouse work.
 
+**What step C found (2026-12-15).** `check` and overmind's `apply` agree on 16 pinned cases (give, store, use, take; pay is not compared, since an operation of `check` carries no coins). They disagree on 7, kept as ignored tests in `overmind/tests/item_check.rs`; in every one `apply` lets through what `check` refuses, or clamps where `check` allows:
+
+| Case | `check` | `apply` | Kind |
+|---|---|---|---|
+| a give out of reach | NoTaker | Done | expected: overmind has no places, so `check` stands in front of it |
+| a store away from the door | OutOfReach | Done | expected, the same |
+| a give of nothing | TooFew | Done | a fault of `apply`: an operation that moves nothing should not count as done |
+| a store into the tavern | NotAStore | Done | a fault of `apply` |
+| a use of a knife | NotFood | Done | a fault of `apply` |
+| a take from land when nothing is held | NotHeld | Done | a fault of `apply` |
+| a take of five from fewer | Ok | Clamped | a fault of `check`: it should say TooFew, or allow a part and say so |
+
+The five faults go to 3G3 ("nothing lost, nothing doubled"), which checks the totals against the ledger and is the packet that may change what `apply` does; until then `check` stands in front of every caller in the game and the town (steps B and D), so no caller reaches the faults of `apply`.
+
 **(4) What moves.**
 - Golden values: none expected from A, C, D or E's logic, since no operation changes state. The golden transcript `golden/headless-probe.txt` and the digests in `docs/ui-baseline/digests*.csv` move only where a new line or toast enters them (B and E). The coordinator re-records them once with `UPDATE_GOLDEN=1`; a worker leaves them and says so in its report.
 - State hashes: `pwsh -NoProfile -File scripts/gate.ps1 -Measure -Days 10` (seeds 1 to 5), run before step A and after each merge. This packet did not record the baseline. Expected: identical. If a hash moves, one operation that was allowed is now refused, and the report names it; that is a finding, not an error to hide.
