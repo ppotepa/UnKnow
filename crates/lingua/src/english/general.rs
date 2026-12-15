@@ -193,6 +193,22 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "speaking verb",
+        cat: Cat::Verb,
+        concept: "Say",
+        reading: Some(EConcept::Say),
+        plain: &[
+            "mumble", "murmur", "mutter", "sigh", "grumble", "chant", "gasp", "hiss",
+            "growl", "roar", "bellow", "yell", "scream", "shriek", "howl", "bark",
+            "sob", "babble", "stammer", "stutter", "drawl", "recite", "declare", "state",
+            "remark", "comment", "add", "respond", "retort", "exclaim", "cheer", "groan",
+            "whine", "moan", "warble", "chirp", "croon", "chat", "converse", "prattle",
+            "boast", "brag", "jest", "quip",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
