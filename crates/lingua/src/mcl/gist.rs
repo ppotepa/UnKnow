@@ -9,9 +9,9 @@
 
 use kernel::{PersonId, PlaceId};
 
-use super::codes::{verb_info, ANIMALS, FEELINGS, ITEMS, TRADES};
+use super::codes::{coded, counted, plain, verb_info, ANIMALS, FEELINGS, ITEMS, TRADES};
 use super::ladder::cn;
-use super::rungs::Facet;
+use super::rungs::{takes, Facet};
 use super::*;
 
 /// A participant, at some level of detail.
@@ -83,13 +83,13 @@ pub enum Stance {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Gist {
     /// The legend's name of the event's concept.
-    pub concept: &'static str,
-    pub doer: Who,
-    pub done: Who,
+    pub verb: &'static str,
+    pub agent: Who,
+    pub patient: Who,
     pub thing: Stuff,
     pub place: Site,
     pub time: Moment,
-    pub stance: Stance,
+    pub mode: Stance,
 }
 
 impl Who {
@@ -182,28 +182,70 @@ impl Stuff {
 
 impl Gist {
     /// A gist of the concept with nothing said, held as so.
-    fn new(concept: &'static str) -> Gist {
+    pub fn new(concept: &'static str) -> Gist {
         Gist {
-            concept,
-            doer: Who::Unknown,
-            done: Who::Unknown,
+            verb: concept,
+            agent: Who::Unknown,
+            patient: Who::Unknown,
             thing: Stuff::None,
             place: Site::Unknown,
             time: Moment::Unknown,
-            stance: Stance::Fact,
+            mode: Stance::Fact,
         }
+    }
+
+    /// Sets who did it.
+    pub fn agent(mut self, r: Who) -> Gist {
+        self.agent = r;
+        self
+    }
+
+    /// Sets to whom it was done.
+    pub fn patient(mut self, r: Who) -> Gist {
+        self.patient = r;
+        self
+    }
+
+    /// Sets what was given, taken, needed or felt.
+    pub fn thing(mut self, t: Stuff) -> Gist {
+        self.thing = t;
+        self
+    }
+
+    /// Sets where.
+    pub fn at(mut self, w: Site) -> Gist {
+        self.place = w;
+        self
+    }
+
+    /// Sets when.
+    pub fn on(mut self, t: Moment) -> Gist {
+        self.time = t;
+        self
+    }
+
+    /// Sets how it is held.
+    pub fn mode(mut self, m: Stance) -> Gist {
+        self.mode = m;
+        self
+    }
+
+    /// The message of the parts: an Assert, an AskIf or an AskWh by the mode, a wish as an
+    /// operator over the event. The parts a concept does not take are left out.
+    pub fn message(&self) -> Message {
+        gist_message(self)
     }
 
     /// How much is still known: the sum of the rungs of the five facets.
     pub fn specificity(&self) -> u8 {
-        self.doer.rank() + self.done.rank() + self.thing.rank() + self.place.rank() + self.time.rank()
+        self.agent.rank() + self.patient.rank() + self.thing.rank() + self.place.rank() + self.time.rank()
     }
 
     /// True when the facet says nothing.
     pub fn is_absent(&self, f: Facet) -> bool {
         match f {
-            Facet::Doer => self.doer == Who::Unknown,
-            Facet::Done => self.done == Who::Unknown,
+            Facet::Agent => self.agent == Who::Unknown,
+            Facet::Patient => self.patient == Who::Unknown,
             Facet::Thing => self.thing == Stuff::None,
             Facet::Place => self.place == Site::Unknown,
             Facet::Time => self.time == Moment::Unknown,
@@ -212,25 +254,25 @@ impl Gist {
 
     /// True for a fact or a denial only: a wish, a guess and a question assert nothing.
     pub fn asserts(&self) -> bool {
-        matches!(self.stance, Stance::Fact | Stance::Not)
+        matches!(self.mode, Stance::Fact | Stance::Not)
     }
 
     /// True when the message is well formed as the town holds it: nothing in a facet the concept
     /// does not take, every needed facet said (unless it is the one asked), a question asks for a
     /// facet the concept takes.
     pub fn valid(&self) -> bool {
-        use super::rungs::{needs, takes};
-        let asked = match self.stance {
+        use super::rungs::needs;
+        let asked = match self.mode {
             Stance::Asks(f) => Some(f),
             _ => None,
         };
-        if asked.is_some_and(|f| !takes(self.concept, f)) {
+        if asked.is_some_and(|f| !takes(self.verb, f)) {
             return false;
         }
         Facet::ALL.into_iter().all(|f| {
             let absent = self.is_absent(f);
-            let stray = absent || takes(self.concept, f);
-            let missing = absent && needs(self.concept, f) && asked != Some(f);
+            let stray = absent || takes(self.verb, f);
+            let missing = absent && needs(self.verb, f) && asked != Some(f);
             stray && !missing
         })
     }
@@ -377,10 +419,10 @@ fn read(m: &Message) -> Result<Gist, Vec<&'static str>> {
             continue;
         };
         let slot = match role {
-            Role::Agent => Some(Facet::Doer),
+            Role::Agent => Some(Facet::Agent),
             Role::Place => Some(Facet::Place),
             Role::Time => Some(Facet::Time),
-            r if Some(*r) == patient_role => Some(Facet::Done),
+            r if Some(*r) == patient_role => Some(Facet::Patient),
             r if Some(*r) == thing_role => Some(Facet::Thing),
             Role::Topic if matches!(node, Node::Nx { start: 0, len: 0 }) => continue,
             _ => None,
@@ -396,10 +438,10 @@ fn read(m: &Message) -> Result<Gist, Vec<&'static str>> {
             continue;
         }
         match slot {
-            Facet::Doer | Facet::Done => match node {
+            Facet::Agent | Facet::Patient => match node {
                 Node::En(e) => match ent_ref(e) {
-                    Some(r) if slot == Facet::Doer => f.doer = r,
-                    Some(r) => f.done = r,
+                    Some(r) if slot == Facet::Agent => f.agent = r,
+                    Some(r) => f.patient = r,
                     None => bad("participant", &mut err),
                 },
                 _ => bad("participant", &mut err),
@@ -439,10 +481,174 @@ fn read(m: &Message) -> Result<Gist, Vec<&'static str>> {
     };
     match (mode, err.is_empty()) {
         (Some(mode), true) => {
-            f.stance = mode;
+            f.mode = mode;
             Ok(f)
         },
         (_, true) => Err(vec!["act"]),
         _ => Err(err),
     }
 }
+
+fn near_far(name: &str) -> Vec<Concept> {
+    vec![cn(name)]
+}
+
+struct B {
+    nodes: Vec<Node>,
+}
+
+impl B {
+    fn push(&mut self, n: Node) -> NodeId {
+        self.nodes.push(n);
+        NodeId((self.nodes.len() - 1) as u8)
+    }
+}
+
+fn who_ent(r: Who) -> Option<Ent> {
+    Some(match r {
+        Who::Unknown => return None,
+        Who::Someone => plain("Person"),
+        Who::Kind(k) => coded(&TRADES, k, "Person"),
+        Who::Person(p) => Ent::Person(p.0),
+        Who::Beast(b) => coded(&ANIMALS, b, "Boar"),
+        Who::Town => plain("Town"),
+        Who::SomeBeast => counted("Boar", 0),
+        Who::Unspecified => plain("Thing"),
+    })
+}
+
+fn thing_node(t: Stuff) -> Option<Node> {
+    Some(match t {
+        Stuff::None => return None,
+        Stuff::Item(k) => Node::En(coded(&ITEMS, k, "Thing")),
+        Stuff::Coins(n) => Node::Nu { n: u32::from(n), coins: true },
+        Stuff::Fields => Node::En(plain("Field")),
+        Stuff::Stores => Node::En(plain("Stores")),
+        Stuff::Help => Node::En(plain("Help")),
+        Stuff::Work => Node::En(plain("Work")),
+        Stuff::Feeling(k) => Node::En(coded(&FEELINGS, k, "Joy")),
+    })
+}
+
+fn value(f: &Gist, fr: Facet, b: &mut B) -> Option<NodeId> {
+    let ent = |r: Who, b: &mut B| who_ent(r).map(|e| b.push(Node::En(e)));
+    match fr {
+        Facet::Agent => ent(f.agent, b),
+        Facet::Patient => ent(f.patient, b),
+        Facet::Thing => thing_node(f.thing).map(|n| b.push(n)),
+        Facet::Place => match f.place {
+            Site::Unknown => None,
+            Site::Outside => Some(b.push(Node::En(Ent::Desc {
+                concept: cn("Place"),
+                count: None,
+                qualities: near_far("Far"),
+                of: None,
+                given: false,
+            }))),
+            Site::InTown => Some(b.push(Node::En(plain("Town")))),
+            Site::Wild(n) => Some(b.push(Node::En(Ent::Desc {
+                concept: cn("Place"),
+                count: Some(u16::from(n)),
+                qualities: near_far("Far"),
+                of: None,
+                given: false,
+            }))),
+            Site::Near(p) => {
+                let x = b.push(Node::En(Ent::Place(p.0)));
+                Some(b.push(Node::En(Ent::Desc {
+                    concept: cn("Place"),
+                    count: None,
+                    qualities: near_far("Near"),
+                    of: Some(x),
+                    given: false,
+                })))
+            }
+            Site::At(p) => Some(b.push(Node::En(Ent::Place(p.0)))),
+        },
+        Facet::Time => match f.time {
+            Moment::Unknown => None,
+            Moment::Day(d) => Some(b.push(Node::Nu { n: d, coins: false })),
+            Moment::About(d) => Some(b.push(Node::En(counted("Day", u16::try_from(d).unwrap_or(u16::MAX))))),
+            Moment::Lately => Some(b.push(Node::En(Ent::Desc {
+                concept: cn("Day"),
+                count: None,
+                qualities: near_far("Near"),
+                of: None,
+                given: false,
+            }))),
+            Moment::LongAgo => Some(b.push(Node::En(Ent::Desc {
+                concept: cn("Day"),
+                count: None,
+                qualities: near_far("Far"),
+                of: None,
+                given: false,
+            }))),
+        },
+    }
+}
+
+fn build_event(f: &Gist, b: &mut B, at: usize) {
+    let name = f.verb;
+    let concept = cn(name);
+    let (patient_role, thing_role) = verb_info(name).unwrap_or((None, None));
+    let asked = match f.mode {
+        Stance::Asks(r) => Some(r),
+        _ => None,
+    };
+    let mut roles: Vec<(Role, NodeId)> = Vec::new();
+    for fr in Facet::ALL {
+        if !takes(f.verb, fr) {
+            continue;
+        }
+        let role = match fr {
+            Facet::Agent => Some(Role::Agent),
+            Facet::Patient => patient_role,
+            Facet::Thing => thing_role,
+            Facet::Place => Some(Role::Place),
+            Facet::Time => Some(Role::Time),
+        };
+        let Some(role) = role else { continue };
+        let id = if asked == Some(fr) { Some(b.push(Node::En(Ent::Asked))) } else { value(f, fr, b) };
+        if let Some(id) = id {
+            roles.push((role, id));
+        }
+    }
+    for alt in legend::signature(concept).needs {
+        if !alt.iter().any(|r| roles.iter().any(|(k, _)| k == r)) {
+            let r = alt[0];
+            let id = if r == Role::Topic { b.push(Node::Nx { start: 0, len: 0 }) } else { b.push(Node::En(Ent::Unknown)) };
+            roles.push((r, id));
+        }
+    }
+    let attrs = Attrs { negative: f.mode == Stance::Not, ..Attrs::NONE };
+    b.nodes[at] = Node::Ev { concept, roles, attrs };
+}
+
+pub(super) fn gist_message(f: &Gist) -> Message {
+    let mut b = B { nodes: vec![Node::Nx { start: 0, len: 0 }] };
+    let (act, certainty) = match f.mode {
+        Stance::Asks(_) => (Act::AskWh, Certainty::Sure),
+        Stance::AsksIf => (Act::AskIf, Certainty::Sure),
+        Stance::Maybe => (Act::Assert, Certainty::Guess),
+        _ => (Act::Assert, Certainty::Sure),
+    };
+    if let Stance::Wants(r) = f.mode {
+        let h = b.push(Node::En(who_ent(r).unwrap_or(Ent::Unknown)));
+        let ev = b.push(Node::Nx { start: 0, len: 0 });
+        build_event(f, &mut b, ev.0 as usize);
+        b.nodes[0] = Node::Op { op: Op::Wants, args: vec![h, ev] };
+    } else {
+        build_event(f, &mut b, 0);
+    }
+    Message {
+        act,
+        speaker: Ent::Speaker,
+        addressee: Ent::Addressee,
+        certainty,
+        source: Source::None,
+        nodes: b.nodes,
+        names: Vec::new(),
+    }
+    .canonical()
+}
+

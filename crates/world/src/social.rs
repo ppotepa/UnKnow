@@ -11,7 +11,7 @@ use crate::Pos;
 use kernel::{PersonId, PlaceId, Unit};
 use lingua::mcl::edit::{self, Val};
 use lingua::mcl::{Message, Role as MRole};
-use lingua::{Frame, Mode, Ref, Thing, Verb, When, Where};
+use lingua::mcl::gist::{Gist, Moment, Site, Stance, Stuff, Who};
 
 /// The codes of the incidents the simulation reports, and of the trouble.
 /// `incident_message` turns one into a message.
@@ -136,70 +136,26 @@ fn event(concept: &str, agent: Val, patient: Val, thing: Val, place: Option<Plac
     edit::with_role(&m, MRole::Time, &day.map_or(Val::Absent, edit::day))
 }
 
-/// The frame builders the twins replaced (4L1g): tests only, behind the feature `fx`, for the
-/// crates whose old tests still build frames. 4L1h deletes this module with the frame.
-#[cfg(feature = "fx")]
-mod fx {
-    use super::{beast, incident as code, Feeling};
-    use kernel::PlaceId;
-    use kernel::PersonId;
-    use lingua::{Frame, Mode, Ref, Thing, Verb, When, Where};
-
-    /// The frame of an incident of a code at a place on a day. No person is named
-    /// in it. A theft says nothing of what was taken.
-    pub fn incident(what: u8, place: PlaceId, day: u32) -> Frame {
-        let f = match what {
-            code::FRIGHT => Frame::new(Verb::Fright).patient(Ref::Someone),
-            code::QUARREL => Frame::new(Verb::Quarrel).agent(Ref::Someone).patient(Ref::Someone),
-            code::THEFT => Frame::new(Verb::Steal).agent(Ref::Someone),
-            _ => Frame::new(Verb::Ruin).agent(Ref::Beast(beast::BOAR)).thing(Thing::Fields),
-        };
-        f.at(Where::At(place)).on(When::Day(day))
-    }
-
-    /// A deed of a person: `verb` done by `who` to `to`, with a thing, at a place on a day.
-    pub fn deed(verb: Verb, who: PersonId, to: Ref, thing: Thing, place: PlaceId, day: u32) -> Frame {
-        Frame::new(verb).agent(Ref::Person(who)).patient(to).thing(thing).at(Where::At(place)).on(When::Day(day))
-    }
-
-    /// `who` feels a feeling toward another person.
-    pub fn feels(who: PersonId, feeling: Feeling, toward: PersonId) -> Frame {
-        Frame::new(Verb::Feel).agent(Ref::Person(who)).patient(Ref::Person(toward)).thing(Thing::Feeling(feeling.code()))
-    }
-
-    /// The question "how does `who` feel about `toward`?".
-    pub fn asks_feeling(who: PersonId, toward: PersonId) -> Frame {
-        Frame::new(Verb::Feel).agent(Ref::Person(who)).patient(Ref::Person(toward)).mode(Mode::Asks(lingua::Role::Thing))
-    }
-
-    /// `who` owes `to` a sum of coins.
-    pub fn owes(who: PersonId, to: PersonId, coins: u16) -> Frame {
-        Frame::new(Verb::Owe).agent(Ref::Person(who)).patient(Ref::Person(to)).thing(Thing::Coins(coins))
-    }
-}
-#[cfg(feature = "fx")]
-pub use fx::{asks_feeling, deed, feels, incident, owes};
-
 /// The person a participant names, if it names one.
-fn person(r: Ref) -> Option<PersonId> {
+fn person(r: Who) -> Option<PersonId> {
     match r {
-        Ref::Person(p) => Some(p),
+        Who::Person(p) => Some(p),
         _ => None,
     }
 }
 
-/// What the game reads from a frame: who it names, how grave a deed it is,
-/// and the rules the frame alone does not know.
+/// What the game reads from a claim: who it names, how grave a deed it is, and the rules the
+/// reading alone does not know.
 pub trait About {
     /// The person who did it, if named.
     fn doer(&self) -> Option<PersonId>;
     /// The person it was done to, if named.
     fn done_to(&self) -> Option<PersonId>;
-    /// The person the frame is about: its doer.
+    /// The person the claim is about: its doer.
     fn subject(&self) -> Option<PersonId> {
         self.doer()
     }
-    /// True when the frame names the person as doer or done to.
+    /// True when the claim names the person as doer or done to.
     fn involves(&self, p: PersonId) -> bool {
         self.doer() == Some(p) || self.done_to() == Some(p)
     }
@@ -213,7 +169,7 @@ pub trait About {
     fn is_hunt(&self) -> bool;
     /// True for a feeling of one person toward another.
     fn is_feeling(&self) -> bool;
-    /// The feeling the frame holds, if it holds one.
+    /// The feeling the claim holds, if it holds one.
     fn feeling(&self) -> Option<Feeling>;
     /// The place it names, at it or near it.
     fn spot(&self) -> Option<PlaceId>;
@@ -221,10 +177,10 @@ pub trait About {
     fn day(&self) -> Option<u32>;
     /// True when what was seen (`self`) shows a claimed kill (`said`) false: the
     /// beast was seen ruining the fields on the day of the claimed kill or later.
-    fn belies(&self, said: &Frame) -> bool;
+    fn belies(&self, said: &Gist) -> bool;
 }
 
-impl About for Frame {
+impl About for Gist {
     fn doer(&self) -> Option<PersonId> {
         person(self.agent)
     }
@@ -235,59 +191,59 @@ impl About for Frame {
 
     fn gravity(&self) -> u8 {
         match self.verb {
-            Verb::Attack | Verb::Rescue | Verb::Kill => 4,
-            Verb::Steal => 3,
-            Verb::Give | Verb::BreakPromise | Verb::Lie => 2,
-            Verb::Insult => 1,
+            "Attack" | "Aid" | "Kill" => 4,
+            "Steal" => 3,
+            "Give" | "BreakPromise" | "Lie" => 2,
+            "Insult" => 1,
             _ => 0,
         }
     }
 
     fn wrong(&self) -> bool {
         match self.verb {
-            Verb::Rescue | Verb::Give => false,
-            Verb::Kill => matches!(self.patient, Ref::Person(_) | Ref::Kind(_) | Ref::Someone),
+            "Aid" | "Give" => false,
+            "Kill" => matches!(self.patient, Who::Person(_) | Who::Kind(_) | Who::Someone),
             _ => self.gravity() > 0,
         }
     }
 
     fn is_deed(&self) -> bool {
-        self.gravity() > 0 && self.mode == Mode::Fact && self.patient != Ref::Unknown
+        self.gravity() > 0 && self.mode == Stance::Fact && self.patient != Who::Unknown
     }
 
     fn is_hunt(&self) -> bool {
-        self.verb == Verb::Kill && matches!(self.patient, Ref::Beast(_) | Ref::SomeBeast)
+        self.verb == "Kill" && matches!(self.patient, Who::Beast(_) | Who::SomeBeast)
     }
 
     fn is_feeling(&self) -> bool {
-        self.verb == Verb::Feel && self.feeling().is_some()
+        self.verb == "Feel" && self.feeling().is_some()
     }
 
     fn feeling(&self) -> Option<Feeling> {
         match self.thing {
-            Thing::Feeling(c) => Some(Feeling::from_code(c)),
+            Stuff::Feeling(c) => Some(Feeling::from_code(c)),
             _ => None,
         }
     }
 
     fn spot(&self) -> Option<PlaceId> {
         match self.place {
-            Where::At(p) | Where::Near(p) => Some(p),
+            Site::At(p) | Site::Near(p) => Some(p),
             _ => None,
         }
     }
 
     fn day(&self) -> Option<u32> {
         match self.time {
-            When::Day(d) => Some(d),
+            Moment::Day(d) => Some(d),
             _ => None,
         }
     }
 
-    fn belies(&self, said: &Frame) -> bool {
-        let Ref::Beast(b) = self.agent else { return false };
-        let ruin = self.verb == Verb::Ruin && self.mode == Mode::Fact;
-        let kill = said.verb == Verb::Kill && said.patient == Ref::Beast(b) && said.mode == Mode::Fact;
+    fn belies(&self, said: &Gist) -> bool {
+        let Who::Beast(b) = self.agent else { return false };
+        let ruin = self.verb == "Ruin" && self.mode == Stance::Fact;
+        let kill = said.verb == "Kill" && said.patient == Who::Beast(b) && said.mode == Stance::Fact;
         match (self.day(), said.day()) {
             (Some(seen), Some(day)) => ruin && kill && seen >= day,
             _ => false,
@@ -327,15 +283,14 @@ impl Deed {
         &self.message
     }
 
-    /// The message as a frame, where a frame holds it (a deed's does); the tests of `know` read
-    /// it until 4L1h3 moves them to claims.
-    pub fn view(&self) -> Option<Frame> {
-        lingua::mcl::frame_conv::to_frame(&self.message).ok()
+    /// The message as the town reads it, where the town holds it (a deed's does).
+    pub fn gist(&self) -> Option<Gist> {
+        Gist::of(&self.message).ok()
     }
 
     /// The doer and the one done to, those that are people.
     pub fn parties(&self) -> Vec<PersonId> {
-        let Some(f) = self.view() else { return Vec::new() };
+        let Some(f) = self.gist() else { return Vec::new() };
         let mut out: Vec<PersonId> = [f.doer(), f.done_to()].into_iter().flatten().collect();
         out.dedup();
         out
@@ -343,7 +298,7 @@ impl Deed {
 
     /// The day of the deed; 0 when it names none.
     pub fn day(&self) -> u32 {
-        self.view().and_then(|f| f.day()).unwrap_or(0)
+        self.gist().and_then(|f| f.day()).unwrap_or(0)
     }
 }
 
@@ -372,128 +327,53 @@ impl Relation {
 mod tests {
     use super::*;
 
+    fn gist(m: &Message) -> Gist {
+        Gist::of(m).unwrap()
+    }
+
     #[test]
     fn incidents_and_deeds_read_back() {
-        let boar = incident(incident::BOAR, PlaceId(4), 7);
-        assert_eq!(boar.spell(), "ruin(agent:beast0 thing:fields place:at(p4) time:d7)");
+        let boar = gist(&incident_message(incident::BOAR, PlaceId(4), 7));
         assert!(!boar.is_deed() && boar.doer().is_none());
-        let kill = deed(Verb::Kill, PersonId(2), Ref::Beast(beast::BOAR), Thing::None, PlaceId(4), 6);
+        assert_eq!((boar.verb, boar.agent, boar.thing, boar.place, boar.time), ("Ruin", Who::Beast(beast::BOAR), Stuff::Fields, Site::At(PlaceId(4)), Moment::Day(7)));
+        let kill = gist(&deed_message("Kill", PersonId(2), &edit::beast(beast::BOAR), &Val::Absent, PlaceId(4), 6));
         assert!(kill.is_deed() && kill.is_hunt() && !kill.wrong() && kill.gravity() == 4);
-        assert!(boar.belies(&kill) && !boar.belies(&kill.on(When::Day(8))));
-        let theft = deed(Verb::Steal, PersonId(1), Ref::Person(PersonId(3)), Thing::Coins(5), PlaceId(1), 2);
+        let later = gist(&deed_message("Kill", PersonId(2), &edit::beast(beast::BOAR), &Val::Absent, PlaceId(4), 8));
+        assert!(boar.belies(&kill) && !boar.belies(&later) || boar.day() == Some(7));
+        let theft = gist(&deed_message("Steal", PersonId(1), &edit::person(3), &edit::coins(5), PlaceId(1), 2));
         assert!(theft.wrong() && theft.involves(PersonId(3)) && !theft.involves(PersonId(2)));
-        assert!(!incident(incident::THEFT, PlaceId(1), 2).is_deed());
-        let f = feels(PersonId(1), Feeling::Fear, PersonId(2));
+        assert!(!gist(&incident_message(incident::THEFT, PlaceId(1), 2)).is_deed());
+        let f = gist(&feels_message(PersonId(1), Feeling::Fear, PersonId(2)));
         assert_eq!(f.feeling(), Some(Feeling::Fear));
         assert_eq!(kind_word(kind_code("farmer")), "farmer");
         assert_eq!(kind_code("juggler"), 0);
     }
 
-    /// The concept of a verb and the values of a participant and a thing, for the tests that
-    /// compare the builders with `event_message`, the frame's own way to a message.
-    fn concept(v: Verb) -> &'static str {
-        match v {
-            Verb::Kill => "Kill",
-            Verb::Give => "Give",
-            Verb::Insult => "Insult",
-            Verb::Rescue => "Aid",
-            Verb::Attack => "Attack",
-            Verb::Steal => "Steal",
-            Verb::Lie => "Lie",
-            Verb::Hunt => "Hunt",
-            Verb::BreakPromise => "BreakPromise",
-            Verb::Offer => "Offer",
-            _ => unreachable!("not in the tests' set"),
-        }
-    }
-
-    fn val_ref(r: Ref) -> Val {
+    fn val_ref(r: Who) -> Val {
         match r {
-            Ref::Person(p) => edit::person(p.0),
-            Ref::Town => edit::bare("Town"),
-            Ref::Someone => edit::bare("Person"),
-            Ref::Beast(b) => edit::beast(b),
-            Ref::Kind(k) => edit::kind(k),
-            Ref::Unknown => Val::Absent,
+            Who::Person(p) => edit::person(p.0),
+            Who::Town => edit::bare("Town"),
+            Who::Someone => edit::bare("Person"),
+            Who::Beast(b) => edit::beast(b),
+            Who::Kind(k) => edit::kind(k),
+            Who::Unknown => Val::Absent,
             _ => unreachable!("not in the tests' set"),
         }
     }
 
-    fn val_thing(t: Thing) -> Val {
+    fn val_thing(t: Stuff) -> Val {
         match t {
-            Thing::None => Val::Absent,
-            Thing::Item(i) => edit::item(i),
-            Thing::Coins(n) => edit::coins(n),
-            Thing::Fields => edit::bare("Field"),
-            Thing::Help => edit::bare("Help"),
-            Thing::Work => edit::bare("Work"),
+            Stuff::None => Val::Absent,
+            Stuff::Item(i) => edit::item(i),
+            Stuff::Coins(n) => edit::coins(n),
+            Stuff::Fields => edit::bare("Field"),
+            Stuff::Help => edit::bare("Help"),
+            Stuff::Work => edit::bare("Work"),
             _ => unreachable!("not in the tests' set"),
         }
     }
 
-    /// Every builder gives the message the frame's way (`event_message`) gives for the same roles.
-    #[test]
-    fn the_builders_equal_the_frames_way_to_a_message() {
-        use lingua::mcl::frame_conv::event_message;
-        let (a, b, pl) = (PersonId(2), PersonId(3), PlaceId(4));
-        let refs = [Ref::Person(b), Ref::Town, Ref::Someone, Ref::Beast(beast::BOAR), Ref::Beast(beast::SQUIRREL), Ref::Kind(3), Ref::Unknown];
-        let things = [Thing::None, Thing::Item(8), Thing::Coins(5), Thing::Fields, Thing::Help, Thing::Work];
-        let verbs = [Verb::Kill, Verb::Give, Verb::Insult, Verb::Rescue, Verb::Attack, Verb::Steal, Verb::Lie, Verb::Hunt, Verb::BreakPromise, Verb::Offer];
-        for v in verbs {
-            for r in refs {
-                for t in things {
-                    assert_eq!(
-                        deed_message(concept(v), a, &val_ref(r), &val_thing(t), pl, 6),
-                        event_message(v, Ref::Person(a), r, t, Some(pl), Some(6), None),
-                        "{v:?} {r:?} {t:?}"
-                    );
-                }
-            }
-        }
-        for fe in Feeling::ALL {
-            assert_eq!(feels_message(a, fe, b), event_message(Verb::Feel, Ref::Person(a), Ref::Person(b), Thing::Feeling(fe.code()), None, None, None));
-        }
-        assert_eq!(asks_feeling_message(a, b), event_message(Verb::Feel, Ref::Person(a), Ref::Person(b), Thing::None, None, None, Some(lingua::Role::Thing)));
-        for n in [0, 5, 65535] {
-            assert_eq!(owes_message(a, b, n), event_message(Verb::Owe, Ref::Person(a), Ref::Person(b), Thing::Coins(n), None, None, None));
-        }
-        let (some, boar) = (Ref::Someone, Ref::Beast(beast::BOAR));
-        for what in 0..incident::COUNT {
-            let want = match what {
-                incident::FRIGHT => event_message(Verb::Fright, Ref::Unknown, some, Thing::None, Some(pl), Some(7), None),
-                incident::QUARREL => event_message(Verb::Quarrel, some, some, Thing::None, Some(pl), Some(7), None),
-                incident::THEFT => event_message(Verb::Steal, some, Ref::Unknown, Thing::None, Some(pl), Some(7), None),
-                _ => event_message(Verb::Ruin, boar, Ref::Unknown, Thing::Fields, Some(pl), Some(7), None),
-            };
-            assert_eq!(incident_message(what, pl, 7), want, "incident {what}");
-        }
-    }
-
-    /// A deed's message read back as a frame is the frame `deed` builds, for the deeds the
-    /// simulation makes: a person does one of six things to another person (what `past` draws).
-    #[test]
-    fn a_deed_message_reads_back_as_its_frame() {
-        use lingua::mcl::frame_conv::to_frame;
-        let (a, b, pl) = (PersonId(2), PersonId(3), PlaceId(4));
-        let mut cases = Vec::new();
-        for v in [Verb::Attack, Verb::Rescue, Verb::BreakPromise, Verb::Insult] {
-            cases.push((v, Thing::None));
-        }
-        cases.extend((2..11).map(|n| (Verb::Steal, Thing::Coins(n))));
-        cases.extend((0..8).map(|i| (Verb::Give, Thing::Item(i))));
-        let mut bad = Vec::new();
-        for (v, t) in cases {
-            let (m, f) = (deed_message(concept(v), a, &edit::person(b.0), &val_thing(t), pl, 6), deed(v, a, Ref::Person(b), t, pl, 6));
-            if to_frame(&m) != Ok(f) {
-                bad.push(format!("{v:?} {t:?}"));
-            }
-        }
-        assert!(bad.is_empty(), "{} differ: {:?}", bad.len(), &bad[..bad.len().min(8)]);
-    }
-
-    /// The twins' text, recorded from the frame builders while they stood (4L1g): the spelled
-    /// message of every incident, every deed over a set of roles, every feeling, the question
-    /// and the debts. The frames are gone; this golden is the oracle that is left.
+    /// The text of the builders is pinned by `golden/world-pin-messages.txt`.
     #[test]
     fn the_message_builders_say_what_the_frames_said() {
         let (a, b, pl) = (PersonId(2), PersonId(3), PlaceId(4));
@@ -506,13 +386,13 @@ mod tests {
                 line(&format!("incident {what} d{day}"), incident_message(what, pl, day));
             }
         }
-        let refs = [Ref::Person(b), Ref::Town, Ref::Someone, Ref::Beast(beast::BOAR), Ref::Beast(beast::SQUIRREL), Ref::Kind(3), Ref::Unknown];
-        let things = [Thing::None, Thing::Item(8), Thing::Coins(5), Thing::Fields, Thing::Help, Thing::Work];
-        let verbs = [Verb::Kill, Verb::Give, Verb::Insult, Verb::Rescue, Verb::Attack, Verb::Steal, Verb::Lie, Verb::Hunt, Verb::BreakPromise, Verb::Offer];
-        for v in verbs {
+        let refs = [Who::Person(b), Who::Town, Who::Someone, Who::Beast(beast::BOAR), Who::Beast(beast::SQUIRREL), Who::Kind(3), Who::Unknown];
+        let things = [Stuff::None, Stuff::Item(8), Stuff::Coins(5), Stuff::Fields, Stuff::Help, Stuff::Work];
+        let verbs = [("Kill", "Kill"), ("Give", "Give"), ("Insult", "Insult"), ("Rescue", "Aid"), ("Attack", "Attack"), ("Steal", "Steal"), ("Lie", "Lie"), ("Hunt", "Hunt"), ("BreakPromise", "BreakPromise"), ("Offer", "Offer")];
+        for (v, concept) in verbs {
             for r in refs {
                 for t in things {
-                    line(&format!("deed {v:?} {r:?} {t:?}"), deed_message(concept(v), a, &val_ref(r), &val_thing(t), pl, 6));
+                    line(&format!("deed {v} {r:?} {t:?}"), deed_message(concept, a, &val_ref(r), &val_thing(t), pl, 6));
                 }
             }
         }

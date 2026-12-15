@@ -33,8 +33,8 @@ use super::*;
 /// The five facets of a claim.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub enum Facet {
-    Doer,
-    Done,
+    Agent,
+    Patient,
     Thing,
     Place,
     Time,
@@ -42,7 +42,7 @@ pub enum Facet {
 
 impl Facet {
     /// Every facet, in the order of the roles.
-    pub const ALL: [Facet; 5] = [Facet::Doer, Facet::Done, Facet::Thing, Facet::Place, Facet::Time];
+    pub const ALL: [Facet; 5] = [Facet::Agent, Facet::Patient, Facet::Thing, Facet::Place, Facet::Time];
 
     fn bit(self) -> u8 {
         1 << (self as u8)
@@ -87,8 +87,8 @@ pub fn needs(name: &str, f: Facet) -> bool {
 pub fn role_of(name: &str, f: Facet) -> Option<Role> {
     let (patient, thing) = verb_info(name)?;
     match f {
-        Facet::Doer => Some(Role::Agent),
-        Facet::Done => patient,
+        Facet::Agent => Some(Role::Agent),
+        Facet::Patient => patient,
         Facet::Thing => thing,
         Facet::Place => Some(Role::Place),
         Facet::Time => Some(Role::Time),
@@ -208,7 +208,7 @@ pub fn blur_role(m: &Message, facet: Facet, kind_of: &dyn Fn(PersonId) -> u8, to
     let node = &m.nodes[id.0 as usize];
     let step = match (node, facet) {
         (Node::En(Ent::Asked | Ent::Unknown), _) => Step::Same,
-        (_, Facet::Doer | Facet::Done) => match node {
+        (_, Facet::Agent | Facet::Patient) => match node {
             Node::En(e) => person_step(e, kind_of, needed),
             _ => Step::Same,
         },
@@ -254,17 +254,17 @@ pub fn contradicts(a: &Message, b: &Message) -> bool {
 
 /// The rule of [`contradicts`] on two readings.
 pub fn gist_contradicts(x: &Gist, y: &Gist) -> bool {
-    if x.concept != y.concept {
+    if x.verb != y.verb {
         return false;
     }
     let covers = |p: &Gist, q: &Gist| {
-        p.doer.covers(q.doer) && p.done.covers(q.done) && p.thing.covers(q.thing) && p.place.covers(q.place) && p.time.covers(q.time)
+        p.agent.covers(q.agent) && p.patient.covers(q.patient) && p.thing.covers(q.thing) && p.place.covers(q.place) && p.time.covers(q.time)
     };
-    match (x.stance, y.stance) {
+    match (x.mode, y.mode) {
         (Stance::Fact, Stance::Not) => covers(x, y),
         (Stance::Not, Stance::Fact) => covers(y, x),
         (Stance::Fact, Stance::Fact) => {
-            x.concept == "Kill" && x.done.is_exact() && x.done == y.done && x.doer.is_exact() && y.doer.is_exact() && x.doer != y.doer
+            x.verb == "Kill" && x.patient.is_exact() && x.patient == y.patient && x.agent.is_exact() && y.agent.is_exact() && x.agent != y.agent
         }
         _ => false,
     }
