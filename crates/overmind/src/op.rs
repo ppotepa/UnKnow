@@ -2,7 +2,6 @@
 
 use know::claim::Claim;
 use kernel::PersonId;
-use lingua::mcl::frame_conv;
 use lingua::mcl::{Manner, Message, Node, Operation, Register};
 use lingua::mcl::Ent;
 use crate::spell::{token, COMPASS};
@@ -338,7 +337,7 @@ impl Op {
         message.validate().ok()?;
         let hex: String = message.to_bytes().iter().map(|b| format!("{b:02x}")).collect();
         let to = to.map_or("-".to_string(), |t| t.to_string());
-        Some(format!("SAY-1|{}|{to}|{},{},{},{},{delay}|{hex}", crate::record::raw_op(*self), manner.register as u8, manner.brevity, u8::from(manner.broken), u8::from(manner.cut_off)))
+        Some(format!("SAY-1|{}|{to}|{},{},{},{},{delay}|{hex}", crate::record::raw_op(self), manner.register as u8, manner.brevity, u8::from(manner.broken), u8::from(manner.cut_off)))
     }
 
     /// Reads [`Op::say_record`]: the `Say` as it was and the operation of the answer. Strict: it is
