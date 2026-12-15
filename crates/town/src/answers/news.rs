@@ -535,9 +535,7 @@ mod tests {
             for line in ["What's new in town?", "Does anyone need help?", "Is there work?"] {
                 println!("NEWS {}: {line} -> {}", t.name(me), t.ask(me, asker, line));
             }
-            for w in [Want::Board] {
-                println!("NEWS {}: {w:?} -> {}", t.name(me), t.tell(me, asker, w));
-            }
+            println!("NEWS {}: board -> {}", t.name(me), t.tell(me, asker, Want::Board));
         }
         assert_ne!(t.ask(a, b, "What's new in town?"), t.ask(b, a, "What's new in town?"));
     }
