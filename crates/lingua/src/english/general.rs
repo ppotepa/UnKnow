@@ -715,6 +715,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "vehicle verb",
+        cat: Cat::Verb,
+        concept: "Go",
+        reading: Some(EConcept::Go),
+        plain: &[
+            "cycle", "pedal", "skate", "ski", "toboggan", "punt", "raft", "glide",
+            "taxi", "ferry", "shuttle",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
