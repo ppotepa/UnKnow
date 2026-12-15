@@ -86,7 +86,7 @@ fn face_block(w: i32, h: i32, f: &Figure, unit: i32) -> Portrait {
 fn build_chat(named: bool, mode: Mode, fired: &[&'static hints::Hint]) -> Chat {
     let mut c = Chat::new();
     let n = text::NEWS;
-    let line = |speaker: &str, t: &str, source: Source| Line { day: 61, minute: 720, speaker: speaker.into(), text: t.into(), source, entry: None };
+    let line = |speaker: &str, t: &str, source: Source| Line { day: 61, minute: 720, speaker: speaker.into(), text: t.into(), source, entry: None, who: None };
     c.push(ThreadId::Here, "", line("", n[1], Source::Overheard));
     c.push(ThreadId::Here, "", line("", n[2], Source::Overheard));
     if named {

@@ -192,7 +192,7 @@ fn parse_options(args: &[String]) -> Options {
     };
     let mut i = 0;
     while i < args.len() {
-        if matches!(args[i].as_str(), "--dev" | "--no-log" | "--no-trial" | "--group-conversations" | "--research" | "--no-window") {
+        if matches!(args[i].as_str(), "--dev" | "--no-log" | "--no-trial" | "--group-conversations" | "--research" | "--no-window" | "--typewriter") {
             o.no_trial |= args[i] == "--no-trial";
             o.dev |= args[i] == "--dev";
             o.no_log |= args[i] == "--no-log";
@@ -781,6 +781,7 @@ fn shoot(o: &Options, path: &str) -> bool {
     apply(&PALETTES[palette_for(o.palette, &game)], &mut frame);
     game.overlay = o.dev || o.scale == 1;
     game.zoom = zoom_of(&args());
+    game.side.typewriter.set(args().iter().any(|a| a == "--typewriter"));
     print_log(&mut game, o.dev);
     game.screen = chosen.viewed(game.side_hidden());
     #[cfg(windows)]
@@ -820,6 +821,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
     let mut game = session(o, path.is_some());
     game.screen = chosen;
     game.zoom = zoom_of(&args());
+    game.side.typewriter.set(args().iter().any(|a| a == "--typewriter"));
     game.fold = chosen.layout != screen::Layout::Side;
     feed(&mut game, &o.keys);
     let mut applied = palette_for(setting, &game);
