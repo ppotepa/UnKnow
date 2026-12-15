@@ -1,9 +1,20 @@
 //! Lossless, versioned town decisions. This is separate from conversation
 //! decisions: the complete ordered input to Will and its ordered output.
 
+use know::claim::Claim;
 use kernel::{PersonId, PlaceId};
 use world::{Frame, Verb};
 use crate::{Choice, Drive, Intent, Vector, Weighing, Will};
+
+/// The token of a frame: wrapped once as a claim here, at the door, and written as the claim's token.
+fn token(f: &Frame) -> String {
+    Claim::from_frame(f).encode()
+}
+
+/// The frame a token holds, read as a claim: its view.
+fn frame_of(t: &str) -> Option<Frame> {
+    Claim::decode(t).map(|c| *c.view())
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChoiceRecord {
@@ -18,13 +29,13 @@ fn list<T: ToString>(values: &[T]) -> String {
 
 fn intent(i: Intent) -> String {
     match i {
-        Intent::Tell { to, claim } => format!("0,{},{}", to.0, claim.encode()),
-        Intent::Warn { claim } => format!("1,{}", claim.encode()),
+        Intent::Tell { to, claim } => format!("0,{},{}", to.0, token(&claim)),
+        Intent::Warn { claim } => format!("1,{}", token(&claim)),
         Intent::Avoid { place, until } => format!("2,{},{}", place.0, until),
-        Intent::Ask { of, claim } => format!("3,{},{}", of.0, claim.encode()),
-        Intent::Post { claim } => format!("4,{}", claim.encode()),
-        Intent::Request { want, reward } => format!("5,{},{}", reward, want.encode()),
-        Intent::Offer { to, thing } => format!("6,{},{}", to.0, Frame::new(Verb::Give).thing(thing).encode()),
+        Intent::Ask { of, claim } => format!("3,{},{}", of.0, token(&claim)),
+        Intent::Post { claim } => format!("4,{}", token(&claim)),
+        Intent::Request { want, reward } => format!("5,{},{}", reward, token(&want)),
+        Intent::Offer { to, thing } => format!("6,{},{}", to.0, token(&Frame::new(Verb::Give).thing(thing))),
         Intent::Nothing => "7".to_string(),
     }
 }
@@ -38,13 +49,13 @@ fn array<T: std::str::FromStr, const N: usize>(s: &str) -> Option<[T; N]> {
 fn read_intent(s: &str) -> Option<Intent> {
     let p: Vec<_> = s.split(',').collect();
     Some(match p.as_slice() {
-        ["0", to, claim] => Intent::Tell { to: PersonId(number(to)?), claim: Frame::decode(claim)? },
-        ["1", claim] => Intent::Warn { claim: Frame::decode(claim)? },
+        ["0", to, claim] => Intent::Tell { to: PersonId(number(to)?), claim: frame_of(claim)? },
+        ["1", claim] => Intent::Warn { claim: frame_of(claim)? },
         ["2", place, until] => Intent::Avoid { place: PlaceId(number(place)?), until: number(until)? },
-        ["3", of, claim] => Intent::Ask { of: PersonId(number(of)?), claim: Frame::decode(claim)? },
-        ["4", claim] => Intent::Post { claim: Frame::decode(claim)? },
-        ["5", reward, want] => Intent::Request { reward: number(reward)?, want: Frame::decode(want)? },
-        ["6", to, thing] => Intent::Offer { to: PersonId(number(to)?), thing: Frame::decode(thing)?.thing },
+        ["3", of, claim] => Intent::Ask { of: PersonId(number(of)?), claim: frame_of(claim)? },
+        ["4", claim] => Intent::Post { claim: frame_of(claim)? },
+        ["5", reward, want] => Intent::Request { reward: number(reward)?, want: frame_of(want)? },
+        ["6", to, thing] => Intent::Offer { to: PersonId(number(to)?), thing: frame_of(thing)?.thing },
         ["7"] => Intent::Nothing,
         _ => return None,
     })
@@ -55,7 +66,7 @@ impl ChoiceRecord {
         let w = &self.weighing;
         let options = w.options.iter().map(|&i| intent(i)).collect::<Vec<_>>().join(";");
         let choices = self.choices.iter().map(|c| format!("{},{},{}", c.score, c.drive as u8, intent(c.intent))).collect::<Vec<_>>().join(";");
-        format!("TOWN-CHOICE-1|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", self.policy, w.who.0, w.frame.encode(), list(&w.press), list(&w.pressure), list(&w.vector.weight), list(&w.vector.bias), u8::from(w.own), w.roll, options, choices)
+        format!("TOWN-CHOICE-1|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", self.policy, w.who.0, token(&w.frame), list(&w.press), list(&w.pressure), list(&w.vector.weight), list(&w.vector.bias), u8::from(w.own), w.roll, options, choices)
     }
 
     pub fn decode(line: &str) -> Result<Self, String> {
@@ -76,7 +87,7 @@ impl ChoiceRecord {
             }).collect::<Option<Vec<_>>>()?
         };
         let own = match *own { "0" => false, "1" => true, _ => return None };
-        let weighing = Weighing { who: PersonId(number(who)?), frame: Frame::decode(frame)?, press: array(press)?, pressure: array(pressure)?, vector: Vector { weight: array(weight)?, bias: array(bias)? }, own, roll: number(roll)?, options };
+        let weighing = Weighing { who: PersonId(number(who)?), frame: frame_of(frame)?, press: array(press)?, pressure: array(pressure)?, vector: Vector { weight: array(weight)?, bias: array(bias)? }, own, roll: number(roll)?, options };
         Some(Self { policy: policy.to_string(), weighing, choices })
     }
 
@@ -117,5 +128,58 @@ mod tests {
         assert!(ChoiceRecord::decode(&(line.clone() + "|extra")).is_err());
         assert!(ChoiceRecord::decode(&line.replace("|1|18446744073709551615|", "|2|18446744073709551615|")).is_err());
         for i in &record.weighing.options { assert_eq!(read_intent(&intent(*i)), Some(*i)); }
+    }
+
+    /// A line `main` wrote with the encoder before 3S4b (a constant: the frames' tokens are the same bytes).
+    const MAIN_LINE: &str = "TOWN-CHOICE-1|town-rules-1|123|61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929|0,100,1,25,99|100,0,42,17,81|1,2,3,4,5|-10,-10,-10,-10,-10,-10,-10,-10|1|18446744073709551615|0,8,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929;1,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929;2,2,4294967295;3,7,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929;4,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929;5,65535,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929;6,42,67697665287468696e673a6665656c696e6732353529;7|34,4,3,7,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929";
+
+    #[test]
+    fn a_line_from_main_decodes_re_encodes_to_the_same_bytes_and_replays() {
+        let record = ChoiceRecord::decode(MAIN_LINE).unwrap();
+        assert_eq!(record.encode(), MAIN_LINE);
+        assert!(record.replay(&mut Rules));
+    }
+
+    #[test]
+    fn fifty_malformed_lines_are_refused() {
+        let parts: Vec<String> = MAIN_LINE.split('|').map(str::to_string).collect();
+        let with = |i: usize, v: &str| {
+            let mut p = parts.clone();
+            p[i] = v.to_string();
+            p.join("|")
+        };
+        let without = |i: usize| {
+            let mut p = parts.clone();
+            p.remove(i);
+            p.join("|")
+        };
+        // Fields: 0 tag, 1 policy, 2 who, 3 frame, 4 press, 5 pressure, 6 weight, 7 bias, 8 own, 9 roll, 10 options, 11 choices.
+        let mut cases: Vec<String> = Vec::new();
+        for v in ["2", "3", "4", "5", "6", "7", "8", "9", "-1", "true", "x"] { cases.push(with(8, v)); }
+        for i in 0..12 { cases.push(without(i)); }
+        for v in ["-5", "4294967296", "abc"] { cases.push(with(2, v)); }
+        for v in ["zz", ""] { cases.push(with(3, v)); }
+        for v in ["256,0,1,25,99", "1,2,3,4,5,6"] { cases.push(with(4, v)); }
+        cases.push(with(5, "100,0,42,17"));
+        cases.push(with(6, "1,2,3,4,5,6"));
+        cases.push(with(7, "x,-10,-10,-10,-10,-10,-10,-10"));
+        for v in ["-1", "18446744073709551616", ""] { cases.push(with(9, v)); }
+        cases.push(with(10, "9"));
+        cases.push(with(10, "5,1"));
+        cases.push(with(10, &format!("{};", parts[10])));
+        cases.push(with(11, "1,2"));
+        cases.push(with(11, "99,9,7"));
+        cases.push(with(11, "1,2,3,x"));
+        cases.push(with(11, &format!("{};", parts[11])));
+        cases.push(with(1, "bad policy"));
+        cases.push(with(1, ""));
+        for v in ["TOWN-CHOICE-2", "TOWN-CHOICE-0", "town-choice-1"] { cases.push(with(0, v)); }
+        cases.push(format!("{MAIN_LINE}|x"));
+        cases.push(String::new());
+        assert_eq!(cases.len(), 50);
+        for (k, line) in cases.iter().enumerate() {
+            assert_ne!(line, MAIN_LINE);
+            assert!(ChoiceRecord::decode(line).is_err(), "case {k} was accepted: {line}");
+        }
     }
 }

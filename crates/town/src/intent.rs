@@ -6,8 +6,9 @@
 //! weight and fit with a seeded draw. A network that weighs the same
 //! `Weighing` can stand behind it later, as `overmind::Policy` is for talk.
 
+use know::claim::Claim;
 use kernel::{PersonId, PlaceId};
-use overmind::spell_frame;
+use overmind::spell_claim;
 use world::{Frame, Names, Thing};
 
 use crate::drive::{Drive, Vector};
@@ -105,19 +106,54 @@ impl Intent {
         }
     }
 
+    /// Tell `to` the claim: the intent carries its view.
+    pub fn tell(to: PersonId, c: &Claim) -> Intent {
+        Intent::Tell { to, claim: *c.view() }
+    }
+
+    /// Warn one's own people of the claim.
+    pub fn warn(c: &Claim) -> Intent {
+        Intent::Warn { claim: *c.view() }
+    }
+
+    /// Ask `of` about the claim.
+    pub fn ask(of: PersonId, c: &Claim) -> Intent {
+        Intent::Ask { of, claim: *c.view() }
+    }
+
+    /// Post the claim on the board.
+    pub fn post(c: &Claim) -> Intent {
+        Intent::Post { claim: *c.view() }
+    }
+
+    /// Post a wish for `want`, with a reward in coins.
+    pub fn request(want: &Claim, reward: u16) -> Intent {
+        Intent::Request { want: *want.view(), reward }
+    }
+
+    /// The claim this intent carries: `Some` for `Tell`, `Warn`, `Ask`, `Post`
+    /// and `Request`, whose view is the field; `None` for the rest.
+    pub fn claim(&self) -> Option<Claim> {
+        match self {
+            Intent::Tell { claim, .. } | Intent::Warn { claim } | Intent::Ask { claim, .. } | Intent::Post { claim } => Some(Claim::from_frame(claim)),
+            Intent::Request { want, .. } => Some(Claim::from_frame(want)),
+            Intent::Avoid { .. } | Intent::Offer { .. } | Intent::Nothing => None,
+        }
+    }
+
     /// The intent in one line, in the manner of the operations:
     /// `tell bram attack(...)`, `warn kin attack(...)`, `avoid p15 until:d64`,
     /// `ask bram ask(agent attack(...))`, `post attack(...)`,
     /// `request wants(edda kill(patient:boar)) reward:8`, `offer bram help`, `nothing`.
     pub fn spell(&self, n: &dyn Names) -> String {
-        let f = |c: &Frame| spell_frame(c, n);
+        let f = |c: &Frame| spell_claim(&Claim::from_frame(c), n);
         let who = |p: PersonId| token(&n.person(p));
         let word = self.kind().word();
         match *self {
             Intent::Tell { to, claim } => format!("{word} {} {}", who(to), f(&claim)),
             Intent::Warn { claim } => format!("{word} kin {}", f(&claim)),
             Intent::Avoid { place, until } => format!("{word} {} until:d{until}", n.place(place)),
-            Intent::Ask { of, claim } => format!("{word} {} {}", who(of), f(&question(&claim))),
+            Intent::Ask { of, claim } => format!("{word} {} {}", who(of), spell_claim(&question_of(&Claim::from_frame(&claim)), n)),
             Intent::Post { claim } => format!("{word} {}", f(&claim)),
             Intent::Request { want, reward } => format!("{word} {} reward:{reward}", f(&want)),
             Intent::Offer { to, thing } => format!("{word} {} {}", who(to), thing_word(thing, n)),
@@ -144,6 +180,9 @@ pub fn question(f: &Frame) -> Frame {
     }
 }
 
+/// `question` on a claim: one function, in `claims.rs`.
+pub use crate::claims::question_of;
+
 /// What a mind weighs when a frame reaches it: the frame, how hard it presses
 /// on each drive, how hard each drive presses now, the person's own vector,
 /// the intents that fit with their exact fields, and a seeded draw.
@@ -162,6 +201,13 @@ pub struct Weighing {
     pub own: bool,
     /// A draw from the seed for this weighing.
     pub roll: u64,
+}
+
+impl Weighing {
+    /// The frame the weighing is about, as a claim.
+    pub fn claim(&self) -> Claim {
+        Claim::from_frame(&self.frame)
+    }
 }
 
 /// An intent chosen, with its score (0 to 100) and the drive that weighed most in it.
@@ -234,5 +280,97 @@ impl Will for Rules {
             }
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use overmind::spell_frame;
+    use world::{Mode, Ref, Role, Verb, When, Where};
+
+    /// The codes of the names the spelling uses (as the pin's).
+    struct Codes;
+
+    impl Names for Codes {
+        fn person(&self, p: PersonId) -> String { format!("person{}", p.0) }
+        fn place(&self, p: PlaceId) -> String { format!("place{}", p.0) }
+        fn kind(&self, k: u8) -> String { format!("kind{k}") }
+        fn beast(&self, b: u8) -> String { format!("beast{b}") }
+        fn item(&self, i: u8) -> String { format!("item{i}") }
+        fn feeling(&self, f: u8) -> String { format!("feeling{f}") }
+    }
+
+    /// Frames full and vague: a filled claim, a question's blanks, unknown doers.
+    fn frames() -> Vec<Frame> {
+        vec![
+            Frame::new(Verb::Kill).agent(Ref::Person(PersonId(77))).patient(Ref::Beast(3)).thing(Thing::Coins(65535)).at(Where::Near(PlaceId(9))).on(When::About(u32::MAX)).mode(Mode::Asks(Role::Agent)),
+            Frame::new(Verb::Give).agent(Ref::Person(PersonId(5))).patient(Ref::Person(PersonId(6))).thing(Thing::Work),
+            Frame::new(Verb::Attack).agent(Ref::Unknown).patient(Ref::SomeBeast).at(Where::Unknown),
+            Frame::new(Verb::Kill).agent(Ref::Someone).patient(Ref::Unspecified).mode(Mode::Maybe),
+            Frame::new(Verb::Steal).agent(Ref::Town).patient(Ref::Kind(2)).thing(Thing::Feeling(255)).mode(Mode::Not),
+        ]
+    }
+
+    #[test]
+    fn constructors_equal_the_literals() {
+        for f in frames() {
+            let c = Claim::from_frame(&f);
+            assert_eq!(Intent::tell(PersonId(8), &c), Intent::Tell { to: PersonId(8), claim: f });
+            assert_eq!(Intent::warn(&c), Intent::Warn { claim: f });
+            assert_eq!(Intent::ask(PersonId(7), &c), Intent::Ask { of: PersonId(7), claim: f });
+            assert_eq!(Intent::post(&c), Intent::Post { claim: f });
+            assert_eq!(Intent::request(&c, 9), Intent::Request { want: f, reward: 9 });
+        }
+    }
+
+    #[test]
+    fn claim_is_some_for_exactly_five_variants_and_its_view_is_the_field() {
+        for f in frames() {
+            let c = Claim::from_frame(&f);
+            let carried = [Intent::tell(PersonId(1), &c), Intent::warn(&c), Intent::ask(PersonId(2), &c), Intent::post(&c), Intent::request(&c, 3)];
+            for i in carried {
+                assert_eq!(i.claim().map(|x| *x.view()), Some(f));
+            }
+            let plain = [Intent::Avoid { place: PlaceId(2), until: 4 }, Intent::Offer { to: PersonId(1), thing: Thing::Work }, Intent::Nothing];
+            for i in plain {
+                assert!(i.claim().is_none());
+            }
+        }
+    }
+
+    #[test]
+    fn intent_is_still_copy_and_the_same_size() {
+        fn copy<T: Copy>() {}
+        copy::<Intent>();
+        assert_eq!(std::mem::size_of::<Intent>(), 56);
+    }
+
+    #[test]
+    fn weighing_claim_is_its_frame() {
+        for f in frames() {
+            let w = Weighing { who: PersonId(1), frame: f, press: [0; 5], pressure: [0; 5], vector: Vector { weight: [0; 5], bias: [0; KINDS] }, options: Vec::new(), own: false, roll: 0 };
+            assert_eq!(*w.claim().view(), f);
+        }
+    }
+
+    #[test]
+    fn question_of_is_the_question_on_the_view() {
+        for f in frames() {
+            assert_eq!(*question_of(&Claim::from_frame(&f)).view(), question(&f));
+        }
+    }
+
+    #[test]
+    fn spelling_is_the_frame_spelling() {
+        let n = Codes;
+        for f in frames() {
+            let c = Claim::from_frame(&f);
+            assert_eq!(Intent::tell(PersonId(8), &c).spell(&n), format!("tell person8 {}", spell_frame(&f, &n)));
+            assert_eq!(Intent::warn(&c).spell(&n), format!("warn kin {}", spell_frame(&f, &n)));
+            assert_eq!(Intent::ask(PersonId(7), &c).spell(&n), format!("ask person7 {}", spell_frame(&question(&f), &n)));
+            assert_eq!(Intent::post(&c).spell(&n), format!("post {}", spell_frame(&f, &n)));
+            assert_eq!(Intent::request(&c, 9).spell(&n), format!("request {} reward:9", spell_frame(&f, &n)));
+        }
     }
 }
