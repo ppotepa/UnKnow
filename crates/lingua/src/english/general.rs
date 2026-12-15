@@ -1860,6 +1860,22 @@ pub const CLASSES: &[Class] = &[
             ("speck", "Water", &[]),
         ],
     },
+    Class {
+        name: "direction and part noun",
+        cat: Cat::Noun,
+        concept: "Thing",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "edge", "rim", "front", "fringe", "border", "boundary", "limit", "frontier",
+            "base", "peak", "summit", "crest", "exterior", "interior", "surface",
+        ],
+        own: &[
+            ("corner", "Place", &[]),
+            ("centre", "Place", &[]),
+            ("middle", "Place", &[]),
+            ("outskirts", "Place", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
