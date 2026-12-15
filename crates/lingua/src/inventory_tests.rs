@@ -1,0 +1,428 @@
+//! Tests of the one inventory (packets 3L1, 3L2, 3L5): the concepts and the acts live in the
+//! core, and the English side maps its words onto them.
+
+use crate::acts::{Act, Wh};
+use crate::concepts::{from_mcl, Concept};
+use crate::english::{Arg, Engine, LanguageContext, LanguageEngine, Quality};
+use crate::mcl::legend;
+use crate::mcl::{self, Role};
+
+#[test]
+fn no_concept_is_defined_in_english() {
+    let files: [(&str, &str); 21] = [
+        ("adapt", include_str!("english/adapt.rs")),
+        ("analyze", include_str!("english/analyze.rs")),
+        ("b2c1", include_str!("english/b2c1.rs")),
+        ("b2c1_reserved", include_str!("english/b2c1_reserved.rs")),
+        ("checklist", include_str!("english/checklist.rs")),
+        ("coverage", include_str!("english/coverage.rs")),
+        ("entry", include_str!("english/entry.rs")),
+        ("frames", include_str!("english/frames.rs")),
+        ("irregular", include_str!("english/irregular.rs")),
+        ("lexicon", include_str!("english/lexicon.rs")),
+        ("mod", include_str!("english/mod.rs")),
+        ("morph", include_str!("english/morph.rs")),
+        ("pairs", include_str!("english/pairs.rs")),
+        ("realize", include_str!("english/realize.rs")),
+        ("tests", include_str!("english/tests.rs")),
+        ("tests_lex", include_str!("english/tests_lex.rs")),
+        ("token", include_str!("english/token.rs")),
+        ("trade_tests", include_str!("english/trade_tests.rs")),
+        ("vocative", include_str!("english/vocative.rs")),
+        ("acts", include_str!("acts.rs")),
+        ("concepts", include_str!("concepts.rs")),
+    ];
+    let needle = ["enum ", "Concept"].concat();
+    for (name, text) in &files[..19] {
+        assert!(!text.contains(&needle), "english/{name}.rs defines a concept enum");
+        assert!(!text.contains("enum Act "), "english/{name}.rs defines the acts");
+        assert!(!text.contains("enum Wh "), "english/{name}.rs defines the question words");
+    }
+    // The one definition is in the core.
+    assert!(files[20].1.contains(&needle));
+    assert!(files[19].1.contains("enum Act ") && files[19].1.contains("enum Wh "));
+    // And the English names still reach it.
+    let _: crate::english::Concept = Concept::Bread;
+    let _: crate::english::Act = Act::Greet;
+    let _: crate::english::Wh = Wh::Who;
+}
+
+/// The legend's name for a concept whose English word is not the legend's own.
+fn legend_name(c: Concept) -> String {
+    match c {
+        Concept::Builder => "Carpenter".to_string(),
+        Concept::Guard => "Warden".to_string(),
+        Concept::Trader => "Stallkeeper".to_string(),
+        Concept::WorkV => "Labour".to_string(),
+        Concept::HelpV => "Aid".to_string(),
+        other => format!("{other:?}"),
+    }
+}
+
+#[test]
+fn every_english_concept_maps_to_the_legend_and_back() {
+    let every = Concept::every();
+    assert_eq!(Concept::ALL.len(), 115, "the vocabulary of a villager is frozen");
+    assert!(every.len() >= 115 + Concept::MORE.len());
+    let mut seen = std::collections::BTreeSet::new();
+    for c in &every {
+        let m = c.mcl();
+        assert!(legend::get(m).is_some(), "{c:?} has no row");
+        assert_eq!(legend::name_of(m), legend_name(*c), "{c:?}");
+        assert_eq!(from_mcl(m), Some(*c), "{c:?}");
+        assert!(seen.insert(m), "{c:?} shares its row");
+    }
+    // A row that no English concept has maps to none.
+    let hot = legend::concept("Hot").unwrap();
+    assert_eq!(from_mcl(hot), None);
+    // Every thing, place, trade, person, material, animal, time, feeling, relation, need and
+    // skill of the legend is an English concept, except flour (the reader reads it as the wheat).
+    use legend::Class as K;
+    for (i, e) in legend::CONCEPTS.iter().enumerate() {
+        if matches!(
+            e.class,
+            K::Thing | K::Place | K::Trade | K::Person | K::Material | K::Animal | K::Time | K::Feeling | K::Relation | K::Need | K::Skill
+        ) && e.name != "Flour"
+        {
+            assert!(from_mcl(mcl::Concept(i as u16)).is_some(), "{} has no English concept", e.name);
+        }
+    }
+    // Every quality of the legend has a reader's quality, except the four of the lexicon that
+    // are not read as a quality (cheap, dear, far, near).
+    for (i, e) in legend::CONCEPTS.iter().enumerate() {
+        if e.class == K::Quality && !matches!(e.name, "Cheap" | "Dear" | "Far" | "Near") {
+            let q = Quality::from_mcl(mcl::Concept(i as u16));
+            assert!(q.is_some(), "{} has no quality", e.name);
+            assert_eq!(q.unwrap().mcl(), Some(mcl::Concept(i as u16)));
+        }
+    }
+    // The verbs are the verbs.
+    assert!(Concept::Open.is_verb() && Concept::Be.is_verb());
+    assert!(!Concept::Person.is_verb() && !Concept::Spade.is_verb() && !Concept::Rest.is_verb());
+}
+
+
+#[test]
+fn every_english_act_maps_to_mcl() {
+    // Completeness: this match has no wildcard, so a new act is a compile error here.
+    fn index(a: Act) -> usize {
+        match a {
+            Act::Greet => 0,
+            Act::Farewell => 1,
+            Act::Thank => 2,
+            Act::Apologize => 3,
+            Act::Assert => 4,
+            Act::AskWh(_) => 5,
+            Act::AskIf => 6,
+            Act::Request => 7,
+            Act::Offer => 8,
+            Act::Promise => 9,
+            Act::Propose => 10,
+            Act::Accept => 11,
+            Act::Refuse => 12,
+            Act::Clarify => 13,
+            Act::Exclaim => 14,
+            Act::Warn => 15,
+        }
+    }
+    let mut kinds: Vec<usize> = Act::ALL.iter().map(|a| index(*a)).collect();
+    kinds.dedup();
+    assert_eq!(kinds, (0..16).collect::<Vec<_>>(), "ALL lists every act in order");
+    assert_eq!(Act::ALL.iter().filter(|a| matches!(a, Act::AskWh(_))).count(), Wh::ALL.len());
+    // Total, and every result is an act of the legend.
+    let mut by_mcl: Vec<(mcl::Act, Vec<Act>)> = Vec::new();
+    for a in Act::ALL {
+        let m = a.mcl();
+        assert!(mcl::Act::ALL.contains(&m));
+        match by_mcl.iter_mut().find(|(k, _)| *k == m) {
+            Some((_, v)) => v.push(a),
+            None => by_mcl.push((m, vec![a])),
+        }
+    }
+    // Injective except where two English acts are one MCL act: the eight questions are `AskWh`.
+    for (m, v) in &by_mcl {
+        if *m == mcl::Act::AskWh {
+            assert_eq!(v.len(), 8);
+            assert!(v.iter().all(|a| matches!(a, Act::AskWh(_))));
+        } else {
+            assert_eq!(v.len(), 1, "{m:?} is the act of {v:?}");
+        }
+    }
+    assert_eq!(by_mcl.len(), 16);
+    assert_eq!(Act::Apologize.mcl(), mcl::Act::Apologise);
+    // The roles the question words ask for.
+    let roles: Vec<Role> = Wh::ALL.iter().map(|w| w.role()).collect();
+    assert_eq!(
+        roles,
+        [Role::Agent, Role::Theme, Role::Source, Role::Place, Role::Time, Role::Cause, Role::Amount, Role::Amount]
+    );
+    assert_eq!(Wh::HowMuch.role(), Wh::HowMany.role());
+}
+
+/// The kind codes of docs/lingua.md section 13 (things, places, trades, parts of the day, seasons,
+/// needs, feelings, and the rest of the table's codes), each as: the code's family, its legend
+/// concept, its English spelling, and the English concept the reader reads the spelling as when
+/// that is not the legend's own.
+const KIND_CODES: &[(&str, &str, &str, Option<&str>)] = &[
+    // things::Kind
+    ("things", "Table", "table", None),
+    ("things", "Shelf", "shelf", None),
+    ("things", "Counter", "counter", None),
+    ("things", "Barrel", "barrel", None),
+    ("things", "Chest", "chest", None),
+    ("things", "Basket", "basket", None),
+    ("things", "Bowl", "bowl", None),
+    ("things", "Cup", "cup", None),
+    ("things", "Bread", "loaf", None),
+    ("things", "Meal", "stew", None),
+    ("things", "Grain", "grain", None),
+    ("things", "Flour", "flour", Some("Wheat")),
+    ("things", "Seed", "seed", None),
+    ("things", "Wood", "wood", None),
+    ("things", "Plank", "plank", None),
+    ("things", "Axe", "axe", None),
+    ("things", "Saw", "saw", None),
+    ("things", "Hammer", "hammer", None),
+    ("things", "Spade", "spade", None),
+    ("things", "Notebook", "notebook", None),
+    ("things", "Key", "key", None),
+    ("things", "Lamp", "lamp", None),
+    // world::items::Item
+    ("items", "Knife", "knife", None),
+    ("items", "Spear", "spear", None),
+    ("items", "Bow", "bow", None),
+    ("items", "Jerkin", "jerkin", None),
+    ("items", "Coat", "coat", None),
+    ("items", "Draught", "draught", None),
+    ("items", "Tonic", "tonic", None),
+    ("items", "Bread", "bread", None),
+    ("items", "Meat", "meat", None),
+    ("items", "Hide", "hide", None),
+    // Material
+    ("materials", "Iron", "iron", None),
+    ("materials", "Clay", "clay", None),
+    ("materials", "Cloth", "cloth", None),
+    ("materials", "Paper", "paper", None),
+    // PlaceKind
+    ("places", "Home", "home", None),
+    ("places", "Farm", "farm", None),
+    ("places", "Workshop", "workshop", None),
+    ("places", "Shop", "store", None),
+    ("places", "Inn", "tavern", None),
+    ("places", "Shrine", "shrine", None),
+    ("places", "Square", "square", None),
+    ("places", "Well", "well", None),
+    // Furn
+    ("furniture", "Counter", "counter", None),
+    ("furniture", "Shelf", "shelf", None),
+    ("furniture", "Table", "table", None),
+    ("furniture", "Bench", "bench", None),
+    ("furniture", "Bed", "bed", None),
+    ("furniture", "Hearth", "hearth", None),
+    ("furniture", "Barrel", "barrel", None),
+    ("furniture", "Altar", "altar", None),
+    ("furniture", "Anvil", "anvil", None),
+    // TRADES
+    ("trades", "Newcomer", "newcomer", None),
+    ("trades", "Host", "host", None),
+    ("trades", "Cook", "cook", None),
+    ("trades", "Keeper", "keeper", None),
+    ("trades", "Clerk", "clerk", None),
+    ("trades", "Warden", "warden", Some("Guard")),
+    ("trades", "Acolyte", "acolyte", None),
+    ("trades", "Smith", "smith", None),
+    ("trades", "Carpenter", "carpenter", Some("Builder")),
+    ("trades", "Farmer", "farmer", None),
+    ("trades", "Stallkeeper", "stallkeeper", Some("Trader")),
+    ("trades", "Weaver", "weaver", None),
+    ("trades", "Potter", "potter", None),
+    ("trades", "Tailor", "tailor", None),
+    ("trades", "Cooper", "cooper", None),
+    ("trades", "Basketmaker", "basketmaker", None),
+    // Daypart
+    ("dayparts", "Morning", "morning", None),
+    ("dayparts", "Noon", "noon", None),
+    ("dayparts", "Evening", "evening", None),
+    ("dayparts", "Night", "night", None),
+    // Season
+    ("seasons", "Spring", "spring", None),
+    ("seasons", "Summer", "summer", None),
+    ("seasons", "Autumn", "autumn", None),
+    ("seasons", "Winter", "winter", None),
+    // Drive
+    ("needs", "Safety", "safety", None),
+    ("needs", "Hunger", "hunger", None),
+    ("needs", "Belonging", "belonging", None),
+    ("needs", "Regard", "regard", None),
+    ("needs", "Curiosity", "curiosity", None),
+    // Channel
+    ("feelings", "Joy", "joy", None),
+    ("feelings", "Relief", "relief", None),
+    ("feelings", "Hope", "hope", None),
+    ("feelings", "Gratitude", "gratitude", None),
+    ("feelings", "Pride", "pride", None),
+    ("feelings", "Fear", "fear", None),
+    ("feelings", "Anxiety", "anxiety", None),
+    ("feelings", "Suspicion", "suspicion", None),
+    ("feelings", "Surprise", "surprise", None),
+    ("feelings", "Sadness", "sadness", None),
+    ("feelings", "Frustration", "frustration", None),
+    ("feelings", "Anger", "anger", None),
+    ("feelings", "Shame", "shame", None),
+    ("feelings", "Guilt", "guilt", None),
+    ("feelings", "Interest", "interest", None),
+    ("feelings", "Boredom", "boredom", None),
+    // world::social::Feeling
+    ("relations", "Liking", "liking", None),
+    ("relations", "Trust", "trust", None),
+    ("relations", "Contempt", "contempt", None),
+    // Skill
+    ("skills", "ReadSkill", "reading", None),
+    ("skills", "SpeakSkill", "speech", None),
+    ("skills", "CharmSkill", "charm", None),
+    ("skills", "GuileSkill", "guile", None),
+    ("skills", "GritSkill", "grit", None),
+    ("skills", "LoreSkill", "lore", None),
+    // Beast
+    ("beasts", "Boar", "boar", None),
+    ("beasts", "Wolf", "wolf", None),
+    ("beasts", "Deer", "deer", None),
+    ("beasts", "Squirrel", "squirrel", None),
+    // What the town models besides, named by this packet
+    ("town", "Stores", "supply", None),
+    ("town", "Shortage", "shortage", None),
+    ("town", "Trouble", "trouble", None),
+    ("town", "Danger", "danger", None),
+    ("town", "News", "news", None),
+    ("town", "Rest", "rest", None),
+];
+
+fn every_cx() -> LanguageContext {
+    let mut cx = LanguageContext::everything();
+    cx.knows = Concept::every();
+    cx.knows.sort();
+    cx.says = cx.knows.clone();
+    cx
+}
+
+#[test]
+fn every_kind_code_has_a_word() {
+    let cx = every_cx();
+    for (family, name, word, reads_as) in KIND_CODES {
+        let row = legend::concept(name).unwrap_or_else(|| panic!("{family}: no legend concept {name}"));
+        // The lexicon has the word, with the legend's concept.
+        let entry = crate::english::entry::entries_for(word)
+            .find(|e| e.cat == crate::english::morph::Cat::Noun)
+            .unwrap_or_else(|| panic!("{family}: no entry for {word}"));
+        assert_eq!(entry.concept, Some(row), "{family} {name}: the entry {word}");
+        // The reader reads the word as a thing, and knows every word of it.
+        let line = format!("I see the {word}.");
+        let a = Engine.analyze(&line, &cx);
+        assert!(a.unknown.is_empty(), "{family} {name}: {line} has unknown words {:?}", a.unknown);
+        let c = a.readings[0].utt.content.as_ref().unwrap_or_else(|| panic!("{family} {name}: no content"));
+        // A person is the patient of "see", a thing its thing.
+        let arg = if matches!(c.thing, Arg::Thing { .. }) { &c.thing } else { &c.patient };
+        let Arg::Thing { concept, .. } = arg else { panic!("{family} {name}: {line} gave {c:?}") };
+        match reads_as {
+            None => assert_eq!(concept.mcl(), row, "{family} {name}: {word} reads as {concept:?}"),
+            Some(other) => assert_eq!(format!("{concept:?}"), *other, "{family} {name}: {word}"),
+        }
+    }
+    assert!(KIND_CODES.len() >= 110);
+}
+
+/// The qualities that can stand before a noun and after "is" (the 40 of legend version 2).
+const NEW_QUALITIES: &[(&str, Quality, &str)] = &[
+    ("hot", Quality::Hot, "Hot"),
+    ("cold", Quality::Cold, "Cold"),
+    ("warm", Quality::Warm, "Warm"),
+    ("cool", Quality::Cool, "Cool"),
+    ("shut", Quality::Shut, "Shut"),
+    ("full", Quality::Full, "Full"),
+    ("empty", Quality::Empty, "Empty"),
+    ("ill", Quality::Ill, "Ill"),
+    ("tired", Quality::Tired, "Tired"),
+    ("wet", Quality::Wet, "Wet"),
+    ("dry", Quality::Dry, "Dry"),
+    ("old", Quality::Old, "Old"),
+    ("new", Quality::New, "New"),
+    ("young", Quality::Young, "Young"),
+    ("big", Quality::Big, "Big"),
+    ("small", Quality::Small, "Small"),
+    ("heavy", Quality::Heavy, "Heavy"),
+    ("light", Quality::Light, "Light"),
+    ("sharp", Quality::Sharp, "Sharp"),
+    ("blunt", Quality::Blunt, "Blunt"),
+    ("clean", Quality::Clean, "Clean"),
+    ("dirty", Quality::Dirty, "Dirty"),
+    ("fresh", Quality::Fresh, "Fresh"),
+    ("stale", Quality::Stale, "Stale"),
+    ("quiet", Quality::Quiet, "Quiet"),
+    ("loud", Quality::Loud, "Loud"),
+    ("busy", Quality::Busy, "Busy"),
+    ("free", Quality::Free, "Free"),
+    ("kind", Quality::Kind, "Kind"),
+    ("cruel", Quality::Cruel, "Cruel"),
+    ("honest", Quality::Honest, "Honest"),
+    ("angry", Quality::Angry, "Angry"),
+    ("sad", Quality::Sad, "Sad"),
+    ("happy", Quality::Happy, "Happy"),
+    ("afraid", Quality::Afraid, "Afraid"),
+    ("safe", Quality::Safe, "Safe"),
+    ("poor", Quality::Poor, "Poor"),
+    ("rich", Quality::Rich, "Rich"),
+    ("late", Quality::Late, "Late"),
+    ("early", Quality::Early, "Early"),
+];
+
+#[test]
+fn qualities_read_before_a_noun_and_after_is() {
+    let cx = every_cx();
+    assert_eq!(NEW_QUALITIES.len(), Quality::MORE.len());
+    for (word, q, row) in NEW_QUALITIES {
+        assert!(Quality::MORE.contains(q));
+        // The legend row, the quality and the word agree.
+        assert_eq!(q.mcl(), legend::concept(row), "{word}");
+        assert_eq!(Quality::from_mcl(legend::concept(row).unwrap()), Some(*q), "{word}");
+        assert_eq!(crate::english::quality_word(*q), *word, "{word}");
+        // After "is".
+        let line = format!("The bread is {word}.");
+        let a = Engine.analyze(&line, &cx);
+        assert!(a.unknown.is_empty(), "{line}: unknown {:?}", a.unknown);
+        let c = a.readings.first().and_then(|r| r.utt.content.as_ref()).unwrap_or_else(|| panic!("{line}: no reading {a:?}"));
+        assert_eq!(c.quality, Some(*q), "{line}");
+        // Before a noun ("afraid" is not said so).
+        if *q == Quality::Afraid {
+            continue;
+        }
+        let line = format!("I need a {word} bread.");
+        let a = Engine.analyze(&line, &cx);
+        assert!(a.unknown.is_empty(), "{line}: unknown {:?}", a.unknown);
+        let c = a.readings.first().and_then(|r| r.utt.content.as_ref()).unwrap_or_else(|| panic!("{line}: no reading {a:?}"));
+        assert_eq!(c.quality, Some(*q), "{line}");
+        assert!(matches!(c.thing, Arg::Thing { concept: Concept::Bread, .. }), "{line}: {:?}", c.thing);
+        // The bare group of the packet, as a question: "a X bread?".
+        let line = format!("a {word} bread?");
+        let a = Engine.analyze(&line, &cx);
+        assert!(a.unknown.is_empty(), "{line}: unknown {:?}", a.unknown);
+        let c = a.readings.first().and_then(|r| r.utt.content.as_ref()).unwrap_or_else(|| panic!("{line}: no reading"));
+        assert_eq!(c.quality, Some(*q), "{line}");
+    }
+}
+
+#[test]
+fn legend_version_and_growth() {
+    assert_eq!(mcl::VERSION, 2);
+    assert_eq!(legend::CONCEPTS.len(), 283);
+    // The rows of version 1 keep their places.
+    assert_eq!(legend::name_of(mcl::Concept(0)), "Be");
+    assert_eq!(legend::name_of(mcl::Concept(231)), "LoreSkill");
+    assert_eq!(legend::name_of(mcl::Concept(232)), "Lose");
+    assert_eq!(legend::name_of(mcl::Concept(233)), "Happen");
+    // A version 1 byte form is refused.
+    let m = mcl::Message::parse("mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown").unwrap();
+    let mut b = m.to_bytes();
+    assert_eq!(&b[..2], &2u16.to_le_bytes());
+    b[..2].copy_from_slice(&1u16.to_le_bytes());
+    assert!(mcl::Message::from_bytes(&b).is_err());
+}

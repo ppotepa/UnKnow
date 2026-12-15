@@ -20,6 +20,8 @@
 //! ```
 #![forbid(unsafe_code)]
 
+pub mod acts;
+pub mod concepts;
 pub mod english;
 pub mod mcl;
 mod blur;
@@ -38,3 +40,5 @@ pub use verb::{Role, Verb};
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod inventory_tests;

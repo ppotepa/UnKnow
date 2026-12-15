@@ -49,7 +49,8 @@ mod realize;
 mod token;
 mod vocative;
 
-pub use lexicon::Concept;
+pub use crate::acts::{Act, Wh};
+pub use crate::concepts::Concept;
 pub use realize::{Variation, PHRASES};
 pub use vocative::{vocatives, Vocative};
 
@@ -61,41 +62,6 @@ pub fn quality_word(q: Quality) -> &'static str {
 use crate::frame::Frame;
 use crate::parts::{Ref, Thing as FThing, When};
 use crate::verb::Verb;
-
-/// What kind of thing is being done with the words.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Act {
-    Greet,
-    Farewell,
-    Thank,
-    Apologize,
-    Assert,
-    AskWh(Wh),
-    AskIf,
-    Request,
-    Offer,
-    Promise,
-    Propose,
-    Accept,
-    Refuse,
-    Clarify,
-    Exclaim,
-    /// A warning of a danger: "Watch out for the river." Its content is a `Be` clause whose agent is the danger, with a `quality` when one was said.
-    Warn,
-}
-
-/// What a question asks for.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Wh {
-    Who,
-    What,
-    Whose,
-    Where,
-    When,
-    Why,
-    HowMuch,
-    HowMany,
-}
 
 /// One participant or thing in a clause.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -176,6 +142,155 @@ pub enum Quality {
     Sure,
     /// "I am well."
     Well,
+    // The qualities of the legend that a thing or a person can have, said after "is" or before a noun.
+    Hot,
+    Cold,
+    Warm,
+    Cool,
+    Shut,
+    Full,
+    Empty,
+    Ill,
+    Tired,
+    Wet,
+    Dry,
+    Old,
+    New,
+    Young,
+    Big,
+    Small,
+    Heavy,
+    Light,
+    Sharp,
+    Blunt,
+    Clean,
+    Dirty,
+    Fresh,
+    Stale,
+    Quiet,
+    Loud,
+    Busy,
+    Free,
+    Kind,
+    Cruel,
+    Honest,
+    Angry,
+    Sad,
+    Happy,
+    Afraid,
+    Safe,
+    Poor,
+    Rich,
+    Late,
+    Early,
+}
+
+impl Quality {
+    /// The qualities added with legend version 2, in the order of the legend.
+    pub const MORE: [Quality; 40] = [
+        Quality::Hot,
+        Quality::Cold,
+        Quality::Warm,
+        Quality::Cool,
+        Quality::Shut,
+        Quality::Full,
+        Quality::Empty,
+        Quality::Ill,
+        Quality::Tired,
+        Quality::Wet,
+        Quality::Dry,
+        Quality::Old,
+        Quality::New,
+        Quality::Young,
+        Quality::Big,
+        Quality::Small,
+        Quality::Heavy,
+        Quality::Light,
+        Quality::Sharp,
+        Quality::Blunt,
+        Quality::Clean,
+        Quality::Dirty,
+        Quality::Fresh,
+        Quality::Stale,
+        Quality::Quiet,
+        Quality::Loud,
+        Quality::Busy,
+        Quality::Free,
+        Quality::Kind,
+        Quality::Cruel,
+        Quality::Honest,
+        Quality::Angry,
+        Quality::Sad,
+        Quality::Happy,
+        Quality::Afraid,
+        Quality::Safe,
+        Quality::Poor,
+        Quality::Rich,
+        Quality::Late,
+        Quality::Early,
+    ];
+
+    /// The row of the legend, for the qualities that have one: "right" and "sure" are not
+    /// qualities of a thing in the legend, and "well" is "good" said of a person.
+    pub const fn mcl(self) -> Option<crate::mcl::Concept> {
+        use crate::mcl::Concept as M;
+        Some(match self {
+            Quality::Good | Quality::Well => M(216),
+            Quality::Fine => M(217),
+            Quality::Bad => M(218),
+            Quality::Ready => M(219),
+            Quality::Dangerous => M(220),
+            Quality::Broken => M(221),
+            Quality::Right | Quality::Sure => return None,
+            Quality::Hot => M(243),
+            Quality::Cold => M(244),
+            Quality::Warm => M(245),
+            Quality::Cool => M(246),
+            Quality::Shut => M(247),
+            Quality::Full => M(248),
+            Quality::Empty => M(249),
+            Quality::Ill => M(250),
+            Quality::Tired => M(251),
+            Quality::Wet => M(252),
+            Quality::Dry => M(253),
+            Quality::Old => M(254),
+            Quality::New => M(255),
+            Quality::Young => M(256),
+            Quality::Big => M(257),
+            Quality::Small => M(258),
+            Quality::Heavy => M(259),
+            Quality::Light => M(260),
+            Quality::Sharp => M(261),
+            Quality::Blunt => M(262),
+            Quality::Clean => M(263),
+            Quality::Dirty => M(264),
+            Quality::Fresh => M(265),
+            Quality::Stale => M(266),
+            Quality::Quiet => M(267),
+            Quality::Loud => M(268),
+            Quality::Busy => M(269),
+            Quality::Free => M(270),
+            Quality::Kind => M(271),
+            Quality::Cruel => M(272),
+            Quality::Honest => M(273),
+            Quality::Angry => M(274),
+            Quality::Sad => M(275),
+            Quality::Happy => M(276),
+            Quality::Afraid => M(277),
+            Quality::Safe => M(278),
+            Quality::Poor => M(279),
+            Quality::Rich => M(280),
+            Quality::Late => M(281),
+            Quality::Early => M(282),
+        })
+    }
+
+    /// The quality of a legend row, if the reader has a word for it.
+    pub fn from_mcl(c: crate::mcl::Concept) -> Option<Quality> {
+        const CORE: [Quality; 6] =
+            [Quality::Good, Quality::Fine, Quality::Bad, Quality::Ready, Quality::Dangerous, Quality::Broken];
+        CORE.iter().chain(Quality::MORE.iter()).copied().find(|q| q.mcl() == Some(c))
+    }
 }
 
 impl Content {

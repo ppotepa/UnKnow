@@ -22,6 +22,16 @@ struct W {
     fw: bool,
     name: bool,
     unk: bool,
+    /// A quality of the lexicon that would otherwise be an unknown word: understood, and placed
+    /// where an unknown word was placed.
+    qual: Option<Quality>,
+}
+
+impl W {
+    /// An unknown word or a quality: what the parser takes for a word of no concept.
+    fn loose(&self) -> bool {
+        (self.unk && !self.fw) || self.qual.is_some()
+    }
 }
 
 fn make_word(t: &Tok, cx: &LanguageContext) -> W {
@@ -37,6 +47,7 @@ fn make_word(t: &Tok, cx: &LanguageContext) -> W {
         fw: false,
         name: false,
         unk: false,
+        qual: None,
     };
     if let TK::Num(n) = t.k {
         w.num = Some(n);
@@ -56,6 +67,12 @@ fn make_word(t: &Tok, cx: &LanguageContext) -> W {
             w.name = true;
         } else {
             w.unk = true;
+        }
+    }
+    if w.unk {
+        if let Some(q) = lex::quality_word(&t.t) {
+            w.qual = Some(q);
+            w.unk = false;
         }
     }
     w
@@ -128,11 +145,11 @@ fn quality_of(t: &str) -> Option<Quality> {
         "dangerous" | "unsafe" => Quality::Dangerous,
         "broken" => Quality::Broken,
         "great" | "excellent" | "lovely" | "delicious" | "tasty" | "wonderful" | "nice" | "superb" => Quality::Good,
-        "terrible" | "awful" | "horrible" | "poor" => Quality::Bad,
+        "terrible" | "awful" | "horrible" => Quality::Bad,
         "right" | "correct" | "true" => Quality::Right,
         "sure" | "certain" => Quality::Sure,
         "well" => Quality::Well,
-        _ => return None,
+        _ => return lex::quality_word(t),
     })
 }
 
@@ -147,6 +164,8 @@ pub(super) fn quality_word(q: Quality) -> &'static str {
         Quality::Right => "right",
         Quality::Sure => "sure",
         Quality::Well => "well",
+        // The first spelling of the table is the one that is said.
+        other => lex::QUALITY_WORDS.iter().find(|(_, q)| *q == other).map_or("", |(w, _)| w),
     }
 }
 
@@ -169,6 +188,8 @@ struct P<'a> {
     nothing: bool,
     low: u32,
     alt: Option<Utterance>,
+    /// The first quality said before a noun in the sentence ("a stale bread"), for the clause to carry.
+    attr: Option<Quality>,
 }
 
 type Sent = (Utterance, Certainty);
@@ -219,7 +240,7 @@ impl<'a> P<'a> {
     // ---- noun phrases ----
 
     fn nominal(&self, k: usize) -> bool {
-        self.w.get(self.i + k).is_some_and(|w| w.nn.is_some() || (w.unk && !w.fw) || w.num.is_some() || w.name)
+        self.w.get(self.i + k).is_some_and(|w| w.nn.is_some() || w.loose() || w.num.is_some() || w.name)
     }
 
     fn np_start(&self, k: usize) -> bool {
@@ -414,8 +435,18 @@ impl<'a> P<'a> {
         if qty.is_some() && matches!(self.t(0), "piece" | "pieces" | "measure" | "measures") && self.t(1) == "of" {
             self.i += 2;
         }
-        // Unknown words before the head are adjectives.
-        while self.w.get(self.i).is_some_and(|w| w.unk && !w.fw) && self.nominal(1) {
+        // Unknown words before the head are adjectives; so are the qualities of the lexicon
+        // ("a stale bread"), the first of which the clause keeps.
+        // "afraid" and "safe" are function words (the discourse "I am afraid I can't"); "safe"
+        // is a quality before a noun too, "afraid" is not.
+        while let Some(w) = self.w.get(self.i) {
+            let fw_quality = w.fw.then(|| lex::quality_word(&w.t)).flatten().filter(|q| *q != Quality::Afraid);
+            if !(w.loose() || fw_quality.is_some()) || !self.nominal(1) {
+                break;
+            }
+            if let Some(q) = w.qual.or(fw_quality) {
+                self.attr.get_or_insert(q);
+            }
             self.i += 1;
         }
         let head = self.w.get(self.i).cloned();
@@ -442,9 +473,12 @@ impl<'a> P<'a> {
                     }
                 }
             }
-            Some(h) if h.unk && !h.fw => {
+            Some(h) if h.loose() => {
                 self.i += 1;
-                while self.w.get(self.i).is_some_and(|w| w.unk && !w.fw) {
+                if let Some(q) = h.qual {
+                    self.attr.get_or_insert(q);
+                }
+                while self.w.get(self.i).is_some_and(W::loose) {
                     self.i += 1;
                 }
                 np.arg = Arg::Unknown;
@@ -738,7 +772,7 @@ impl<'a> P<'a> {
                     }
                 }
             }
-            if self.w[self.i].unk {
+            if self.w[self.i].unk || self.w[self.i].qual.is_some() {
                 self.i += 1;
                 continue;
             }
@@ -772,7 +806,7 @@ impl<'a> P<'a> {
         if let Some((v, _)) = w.vb {
             c.pred = v;
             self.i += 1;
-        } else if w.unk && !w.fw && m.modal.is_some() {
+        } else if w.loose() && m.modal.is_some() {
             c.pred = Concept::Do;
             self.i += 1;
             self.low += 15;
@@ -2149,7 +2183,7 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
             }
             prev_unk = w.unk;
         }
-        let mut p = P { cx, w: words, i: 0, ambiguous: false, unsup: None, nothing: false, low: 0, alt: None };
+        let mut p = P { cx, w: words, i: 0, ambiguous: false, unsup: None, nothing: false, low: 0, alt: None, attr: None };
         let res = p.sentence(end);
         let n_unknown = spans.len() as u32;
         unknown.extend(spans);
@@ -2159,6 +2193,9 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
         }
         if let Some((mut u, certainty)) = res {
             u.cue = cue;
+            if let (Some(c), Some(q)) = (u.content.as_mut(), p.attr) {
+                c.quality.get_or_insert(q);
+            }
             let miss = roles_missing(&u).len() as u32;
             let penalty = 18 * n_unknown + p.low + if p.ambiguous { 25 } else { 0 } + 6 * miss;
             let confidence = 92u32.saturating_sub(penalty).max(5) as u8;

@@ -33,7 +33,7 @@ pub struct Variation {
 
 impl Variation {
     /// Whether the concept has a second word that an odd item variant would use.
-    pub fn item_varies(c: super::lexicon::Concept) -> bool {
+    pub fn item_varies(c: crate::concepts::Concept) -> bool {
         item_synonym(c).is_some()
     }
 }

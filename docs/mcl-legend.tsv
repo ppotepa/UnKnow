@@ -231,3 +231,54 @@ CharmSkill	skill	-	Skill Charm
 GuileSkill	skill	-	Skill Guile
 GritSkill	skill	-	Skill Grit
 LoreSkill	skill	-	Skill Lore
+Lose	event	agent theme [recipient place time]	Happening::Stores Unworked; worked examples
+Happen	event	topic [place time]	Happening::Incident; worked examples
+News	thing	[amount holder place]	Happening::News; worked examples
+Illness	thing	[amount holder place]	worked examples
+Mistake	thing	[amount holder place]	worked examples
+Rain	thing	[amount holder place]	worked examples
+Weather	thing	[amount holder place]	worked examples
+Trouble	thing	[amount holder place]	sim Trouble; TroubleKind
+Danger	thing	[amount holder place]	english Warn; sim ShockKind
+Shortage	thing	[amount holder place]	town stores shortage; StoresWhy
+Rest	need	-	worked examples
+Hot	quality	-	new
+Cold	quality	-	new
+Warm	quality	-	new
+Cool	quality	-	new
+Shut	quality	-	new
+Full	quality	-	new
+Empty	quality	-	new
+Ill	quality	-	new
+Tired	quality	-	new
+Wet	quality	-	new
+Dry	quality	-	new
+Old	quality	-	new
+New	quality	-	new
+Young	quality	-	new
+Big	quality	-	new
+Small	quality	-	new
+Heavy	quality	-	new
+Light	quality	-	new
+Sharp	quality	-	new
+Blunt	quality	-	new
+Clean	quality	-	new
+Dirty	quality	-	new
+Fresh	quality	-	new
+Stale	quality	-	new
+Quiet	quality	-	new
+Loud	quality	-	new
+Busy	quality	-	new
+Free	quality	-	new
+Kind	quality	-	new
+Cruel	quality	-	new
+Honest	quality	-	new
+Angry	quality	-	new
+Sad	quality	-	new
+Happy	quality	-	new
+Afraid	quality	-	new
+Safe	quality	-	new
+Poor	quality	-	new
+Rich	quality	-	new
+Late	quality	-	new
+Early	quality	-	new

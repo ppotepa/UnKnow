@@ -52,27 +52,11 @@ fn good_name(s: &str) -> bool {
 }
 
 fn quality_concept(q: Quality) -> Option<&'static str> {
-    Some(match q {
-        Quality::Good | Quality::Well => "Good",
-        Quality::Fine => "Fine",
-        Quality::Bad => "Bad",
-        Quality::Ready => "Ready",
-        Quality::Dangerous => "Dangerous",
-        Quality::Broken => "Broken",
-        Quality::Right | Quality::Sure => return None,
-    })
+    q.mcl().map(legend::name_of)
 }
 
 fn quality_of(name: &str) -> Option<Quality> {
-    Some(match name {
-        "Good" => Quality::Good,
-        "Fine" => Quality::Fine,
-        "Bad" => Quality::Bad,
-        "Ready" => Quality::Ready,
-        "Dangerous" => Quality::Dangerous,
-        "Broken" => Quality::Broken,
-        _ => return None,
-    })
+    Quality::from_mcl(legend::concept(name)?)
 }
 
 fn mcl_certainty(c: Certainty) -> mcl::Certainty {

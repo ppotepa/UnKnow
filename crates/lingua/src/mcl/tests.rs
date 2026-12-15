@@ -38,8 +38,8 @@ fn invalid_of(text: &str) -> Invalid {
 #[test]
 fn legend_matches_the_tsv() {
     let rows: Vec<Vec<&str>> = TSV.lines().skip(1).filter(|l| !l.is_empty()).map(|l| l.split('\t').collect()).collect();
-    assert_eq!(rows.len(), 232);
-    assert_eq!(legend::CONCEPTS.len(), 232);
+    assert_eq!(rows.len(), 283);
+    assert_eq!(legend::CONCEPTS.len(), 283);
     for (i, (row, e)) in rows.iter().zip(legend::CONCEPTS.iter()).enumerate() {
         assert_eq!(row.len(), 4, "row {i}");
         assert_eq!(row[0], e.name, "row {i}");
@@ -644,7 +644,7 @@ fn version_is_checked() {
     let m = Message::parse(example_messages()[0]).unwrap();
     let b = m.to_bytes();
     assert_eq!(Message::from_bytes(&b).unwrap(), m);
-    for v in [0u16, 2, 256, 0xffff] {
+    for v in [0u16, 1, 3, 256, 0xffff] {
         let mut other = b.clone();
         other[..2].copy_from_slice(&v.to_le_bytes());
         assert_eq!(Message::from_bytes(&other), Err(Error::Bytes("another version")), "{v}");

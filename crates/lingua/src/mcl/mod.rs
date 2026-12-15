@@ -1,4 +1,4 @@
-//! MCL, version 1: the notation of meaning (docs/lingua.md, sections 7.4 and 15).
+//! MCL, version 2 of the legend (text tag `mcl1`): the notation of meaning (docs/lingua.md, sections 7.4 and 15).
 //!
 //! A [`Message`] is an act with who speaks to whom, how sure and from what
 //! source, and a table of at most 32 nodes whose first is the root. Nothing
@@ -35,8 +35,15 @@ mod tests_b;
 
 use kernel::Hash64;
 
-/// The version of the legend and of both forms.
-pub const VERSION: u16 = 1;
+/// The version of the legend, carried in the byte form: 2 since packet 3L5 added 51 concepts
+/// (qualities, needs, things and two events) at the end of the legend. The rows of version 1
+/// keep their places, so a version 1 message still means what it meant, but its byte form is
+/// refused: a version is a promise about the whole legend.
+pub const VERSION: u16 = 2;
+/// The tag that opens the text form. It stays `mcl1`: the worked examples and every spelled line
+/// of the first legend begin with it, and the append-only legend reads them unchanged. The
+/// legend's version rides in the byte form, not here.
+pub const TEXT_TAG: &str = "mcl1";
 /// The most nodes a valid message has.
 pub const MAX_NODES: usize = 32;
 /// The longest path from the root, counted in nodes, of a valid message.

@@ -8,8 +8,8 @@ use super::*;
 /// Spells a message as it stands, without renumbering.
 pub(super) fn spell(m: &Message) -> String {
     let mut s = format!(
-        "mcl{} {} sp:{} ad:{} c:{} s:{}",
-        VERSION,
+        "{} {} sp:{} ad:{} c:{} s:{}",
+        TEXT_TAG,
         m.act.name(),
         ent_text(&m.speaker, true),
         ent_text(&m.addressee, true),
@@ -264,7 +264,7 @@ pub(super) fn parse(text: &str) -> Result<Message, Error> {
     if toks.len() != 6 {
         return syn(0, "a header of six words");
     }
-    if toks[0] != "mcl1" {
+    if toks[0] != TEXT_TAG {
         return syn(0, "the version mcl1");
     }
     let Some(act) = Act::from_name(toks[1]) else { return syn(5, "an act") };
