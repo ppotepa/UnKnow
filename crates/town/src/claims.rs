@@ -8,6 +8,8 @@
 
 use kernel::{PersonId, PlaceId};
 use know::claim::Claim;
+use lingua::mcl::edit::{self, Val};
+use lingua::mcl::{Message, Role as MRole};
 use overmind::{claim_from, claim_of};
 use sim::Sim;
 use world::social::{self, Feeling};
@@ -15,81 +17,133 @@ use world::{About, Frame, Mode, Pos, Ref, Thing, Verb, When, Where};
 
 use crate::request::Request;
 
+fn claim(m: &Message) -> Claim {
+    claim_from(m)
+}
+
+/// The value of a thing in a role (what `Frame::thing` held).
+fn thing_val(t: Thing) -> Val {
+    match t {
+        Thing::None => Val::Absent,
+        Thing::Item(k) => edit::item(k),
+        Thing::Coins(n) => edit::coins(n),
+        Thing::Fields => edit::bare("Field"),
+        Thing::Stores => edit::bare("Stores"),
+        Thing::Help => edit::bare("Help"),
+        Thing::Work => edit::bare("Work"),
+        Thing::Feeling(k) => edit::feeling(k),
+    }
+}
+
 /// Board: a need for help, by a person or by the town, at a place.
 pub(crate) fn needs_help(by: Option<PersonId>, place: PlaceId) -> Claim {
-    claim_of(&Frame::new(Verb::Need).agent(by.map_or(Ref::Town, Ref::Person)).thing(Thing::Help).at(Where::At(place)))
+    let m = edit::event("Need");
+    let m = edit::with_role(&m, MRole::Agent, &by.map_or_else(|| edit::bare("Town"), |p| edit::person(p.0)));
+    let m = edit::with_role(&m, MRole::Theme, &edit::bare("Help"));
+    claim(&edit::with_role(&m, MRole::Place, &edit::place(place.0)))
 }
 
 /// Board: a person offers help to another.
 pub(crate) fn offers_help(who: PersonId, to: PersonId) -> Claim {
-    claim_of(&Frame::new(Verb::Offer).agent(Ref::Person(who)).patient(Ref::Person(to)).thing(Thing::Help))
+    let m = edit::event("Offer");
+    let m = edit::with_role(&m, MRole::Agent, &edit::person(who.0));
+    let m = edit::with_role(&m, MRole::Recipient, &edit::person(to.0));
+    claim(&edit::with_role(&m, MRole::Theme, &edit::bare("Help")))
 }
 
 /// Board: a person offers the stores of a place.
 pub(crate) fn offers_stores(who: PersonId, place: PlaceId) -> Claim {
-    claim_of(&Frame::new(Verb::Offer).agent(Ref::Person(who)).thing(Thing::Stores).at(Where::At(place)))
+    let m = edit::event("Offer");
+    let m = edit::with_role(&m, MRole::Agent, &edit::person(who.0));
+    let m = edit::with_role(&m, MRole::Theme, &edit::bare("Stores"));
+    claim(&edit::with_role(&m, MRole::Place, &edit::place(place.0)))
 }
 
 /// Board: a person needs an item at a place.
 pub(crate) fn needs_item(who: PersonId, item: u8, place: PlaceId) -> Claim {
-    claim_of(&Frame::new(Verb::Need).agent(Ref::Person(who)).thing(Thing::Item(item)).at(Where::At(place)))
+    let m = edit::event("Need");
+    let m = edit::with_role(&m, MRole::Agent, &edit::person(who.0));
+    let m = edit::with_role(&m, MRole::Theme, &edit::item(item));
+    claim(&edit::with_role(&m, MRole::Place, &edit::place(place.0)))
 }
 
 /// Board: the cause of a notice, that a beast was killed.
 pub(crate) fn killed_beast(beast: u8) -> Claim {
-    claim_of(&Frame::new(Verb::Kill).patient(Ref::Beast(beast)))
+    claim(&edit::with_role(&edit::event("Kill"), MRole::Patient, &edit::beast(beast)))
 }
 
 /// Request: a taker offers, to another, to do a thing, on a day.
 pub(crate) fn offered_on(taker: PersonId, with: PersonId, thing: Thing, day: u32) -> Claim {
-    claim_of(&Frame::new(Verb::Offer).agent(Ref::Person(taker)).patient(Ref::Person(with)).thing(thing).on(When::Day(day)))
+    let m = edit::event("Offer");
+    let m = edit::with_role(&m, MRole::Agent, &edit::person(taker.0));
+    let m = edit::with_role(&m, MRole::Recipient, &edit::person(with.0));
+    let m = edit::with_role(&m, MRole::Theme, &thing_val(thing));
+    claim(&edit::with_role(&m, MRole::Time, &edit::day(day)))
 }
 
 /// Request: a liar lied to a victim, on a day.
 pub(crate) fn lie_of(liar: PersonId, victim: PersonId, day: u32) -> Claim {
-    claim_of(&Frame::new(Verb::Lie).agent(Ref::Person(liar)).patient(Ref::Person(victim)).on(When::Day(day)))
+    let m = edit::event("Lie");
+    let m = edit::with_role(&m, MRole::Agent, &edit::person(liar.0));
+    let m = edit::with_role(&m, MRole::Recipient, &edit::person(victim.0));
+    claim(&edit::with_role(&m, MRole::Time, &edit::day(day)))
 }
 
 /// Weigh: the wish that someone kill a beast, wished by a person.
 pub(crate) fn wish_to_kill(beast: u8, by: PersonId) -> Claim {
-    claim_of(&Frame::new(Verb::Kill).agent(Ref::Someone).patient(Ref::Beast(beast)).mode(Mode::Wants(Ref::Person(by))))
+    let m = edit::event("Kill");
+    let m = edit::with_role(&m, MRole::Agent, &edit::bare("Person"));
+    let m = edit::with_role(&m, MRole::Patient, &edit::beast(beast));
+    claim(&edit::wanted_by(&m, &edit::person(by.0)))
 }
 
 /// Lib: what a request wants, as one of its backers wishes it.
 pub(crate) fn wish_of(r: &Request, backer: PersonId) -> Claim {
-    claim_of(&r.want.mode(Mode::Wants(Ref::Person(backer))))
+    claim(&edit::wanted_by(r.want_claim().message(), &edit::person(backer.0)))
 }
 
 /// Register: a guest gives help to a worker.
 pub(crate) fn gives_help(guest: PersonId, worker: PersonId) -> Claim {
-    claim_of(&Frame::new(Verb::Give).agent(Ref::Person(guest)).patient(Ref::Person(worker)).thing(Thing::Help))
+    let m = edit::event("Give");
+    let m = edit::with_role(&m, MRole::Agent, &edit::person(guest.0));
+    let m = edit::with_role(&m, MRole::Recipient, &edit::person(worker.0));
+    claim(&edit::with_role(&m, MRole::Theme, &edit::bare("Help")))
 }
 
 /// Register: bread was stolen from a worker at the work place, on a day.
 pub(crate) fn missing_bread(worker: PersonId, work: PlaceId, day: u32) -> Claim {
-    claim_of(
-        &Frame::new(Verb::Steal)
-            .agent(Ref::Someone)
-            .patient(Ref::Person(worker))
-            .thing(Thing::Item(world::items::Item::Bread as u8))
-            .at(Where::At(work))
-            .on(When::Day(day)),
-    )
+    let m = edit::event("Steal");
+    let m = edit::with_role(&m, MRole::Agent, &edit::bare("Person"));
+    let m = edit::with_role(&m, MRole::Source, &edit::person(worker.0));
+    let m = edit::with_role(&m, MRole::Theme, &edit::item(world::items::Item::Bread as u8));
+    let m = edit::with_role(&m, MRole::Place, &edit::place(work.0));
+    claim(&edit::with_role(&m, MRole::Time, &edit::day(day)))
 }
 
 /// Record and hash: the giving of a thing.
 pub(crate) fn gives(thing: Thing) -> Claim {
-    claim_of(&Frame::new(Verb::Give).thing(thing))
+    claim(&edit::with_role(&edit::event("Give"), MRole::Theme, &thing_val(thing)))
 }
 
 /// Hunt: a person killed a beast at a place, on a day.
 pub(crate) fn kills(who: PersonId, beast: u8, place: PlaceId, day: u32) -> Claim {
-    claim_of(&Frame::new(Verb::Kill).agent(Ref::Person(who)).patient(Ref::Beast(beast)).at(Where::At(place)).on(When::Day(day)))
+    let m = edit::event("Kill");
+    let m = edit::with_role(&m, MRole::Agent, &edit::person(who.0));
+    let m = edit::with_role(&m, MRole::Patient, &edit::beast(beast));
+    let m = edit::with_role(&m, MRole::Place, &edit::place(place.0));
+    claim(&edit::with_role(&m, MRole::Time, &edit::day(day)))
 }
 
-/// Happen: a beast attacked a person at a tile, on a day; `attack_frame` returns the view.
+/// Happen: a beast attacked a person at a tile, on a day, near the place whose door is nearest
+/// the tile; built from the message (`attack_frame` is the old expression and stays for its
+/// callers in `app-game` until 4L1f).
 pub fn attack_claim(sim: &Sim, beast: u8, who: PersonId, at: Pos, day: u32) -> Claim {
-    claim_of(&crate::attack_frame(sim, beast, who, at, day))
+    let place = crate::board::nearest_place(sim.world(), at, None);
+    let m = edit::event("Attack");
+    let m = edit::with_role(&m, MRole::Agent, &edit::beast(beast));
+    let m = edit::with_role(&m, MRole::Patient, &edit::person(who.0));
+    let m = edit::with_role(&m, MRole::Place, &edit::near(place.0));
+    claim(&edit::with_role(&m, MRole::Time, &edit::day(day)))
 }
 
 /// The MCL twin of `world::social::incident`.
@@ -102,10 +156,13 @@ pub(crate) fn feeling_claim(a: PersonId, f: Feeling, b: PersonId) -> Claim {
     claim_from(&social::feels_message(a, f, b))
 }
 
-/// `Request::deed_by` on a claim: the deed that does what is wanted, by a doer.
+/// `Request::deed_by` on a claim: the deed that does what is wanted, by a doer: a fact, the
+/// doer's, with no place and no time.
 pub(crate) fn deed_by_claim(want: &Claim, doer: PersonId) -> Claim {
-    let w = want.view();
-    claim_of(&Frame { agent: Ref::Person(doer), mode: Mode::Fact, place: Where::Unknown, time: When::Unknown, ..*w })
+    let m = edit::as_fact(want.message());
+    let m = edit::with_role(&m, MRole::Agent, &edit::person(doer.0));
+    let m = edit::without_role(&m, MRole::Place);
+    claim(&edit::without_role(&m, MRole::Time))
 }
 
 /// True when `held` says the deed of `deed` was done: same verb and victim, the same exact doer, held as so.
@@ -135,9 +192,19 @@ pub fn same_wish_claim(a: &Claim, b: &Claim) -> bool {
     a.mode(Mode::Fact) == b.mode(Mode::Fact) && matches!(a.mode, Mode::Wants(_)) && matches!(b.mode, Mode::Wants(_))
 }
 
-/// The question one asks about a vague claim (`intent::question` on the view).
+/// The question one asks about a vague claim (`intent::question`): who did it when the doer is
+/// not known exactly, else where, else whether it is so. What is asked is read from the view,
+/// until 4L1h; the question itself is made on the message.
 pub fn question_of(c: &Claim) -> Claim {
-    claim_of(&crate::question(c.view()))
+    let f = c.view();
+    let m = c.message();
+    if !matches!(f.agent, Ref::Person(_) | Ref::Beast(_)) {
+        claim(&edit::ask_role(m, MRole::Agent))
+    } else if !matches!(f.place, Where::At(_) | Where::Near(_) | Where::Wild(_)) && f.verb.takes(world::Role::Place) {
+        claim(&edit::ask_role(m, MRole::Place))
+    } else {
+        claim(&edit::as_asks_if(m))
+    }
 }
 
 #[cfg(test)]
@@ -277,6 +344,7 @@ mod tests {
 
     #[test]
     fn every_claim_of_the_set_is_exact() {
+        eprintln!("the set: {} frames", set().len());
         for f in set() {
             assert!(claim_of(&f).exact(), "{f:?}");
         }
