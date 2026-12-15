@@ -21,7 +21,7 @@ use crate::intent::Intent;
 use crate::{Ctx, Life};
 
 /// Entries shown in each section of the board by default, and at most.
-pub const DEFAULT_SIZE: usize = 6;
+pub const DEFAULT_SIZE: usize = 12;
 pub const MAX_SIZE: usize = 12;
 /// Separates the board's draws from every other use of the talk stream.
 const BOARD: u64 = 0x424F_4152;
@@ -106,6 +106,48 @@ impl Note {
     pub fn claim_of(&self) -> Option<Claim> {
         self.claim.as_ref().map(Claim::from_frame)
     }
+
+    /// The word for what the entry is about, from what it follows from.
+    pub fn category(&self) -> &'static str {
+        match self.source {
+            Source::Town(Notice::Trouble { .. }) | Source::Warning(_) => "Warning",
+            Source::Town(Notice::Price { .. }) => "Price",
+            Source::Town(Notice::Hours { .. }) => "Hours",
+            Source::Town(_) => "News",
+            Source::Request(_) => "Request",
+            Source::Hands(..) => "Work",
+            Source::Help(..) => "Offer",
+            Source::Sells(_) => "Sale",
+            Source::Lacks(..) => "Wanted",
+        }
+    }
+
+    /// Whether a reader sees the entry as new: posted after the day the reader
+    /// last read the board. With no reading on record, posted today or yesterday.
+    pub fn is_new(&self, today: u32, last_read: Option<u32>) -> bool {
+        match last_read {
+            Some(day) => self.day > day,
+            None => self.day + 1 >= today,
+        }
+    }
+}
+
+/// One entry as a reader is shown it: its number, category, the day it was
+/// posted, whether it is new to the reader, and its words.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Listed {
+    pub id: u32,
+    pub category: &'static str,
+    pub day: u32,
+    pub new: bool,
+    pub text: String,
+}
+
+impl Listed {
+    /// The day the entry was posted, as the board shows it: "day 12".
+    pub fn date(&self) -> String {
+        format!("day {}", self.day)
+    }
 }
 
 /// The board: where it stands, how many entries of each section are shown,
@@ -144,6 +186,19 @@ impl Board {
     /// The index of an entry by its id.
     pub fn find(&self, id: u32) -> Option<usize> {
         self.notes.iter().position(|n| n.id == id)
+    }
+
+    /// The entries of one section a reader is shown, in the board's order, each
+    /// with its category, day and new mark. `last_read` is the day the reader
+    /// last read the board, if they have.
+    pub fn listing(&self, section: Section, today: u32, last_read: Option<u32>) -> Vec<Listed> {
+        self.shown(section)
+            .into_iter()
+            .map(|i| {
+                let n = &self.notes[i];
+                Listed { id: n.id, category: n.category(), day: n.day, new: n.is_new(today, last_read), text: n.text.clone() }
+            })
+            .collect()
     }
 }
 
@@ -751,5 +806,80 @@ mod tests {
             assert_eq!(holders(&t.soc, f), holders_claim(&t.soc, &Claim::from_frame(f)));
         }
         assert!(frames.iter().any(|f| holders(&t.soc, f) > 0));
+    }
+
+    /// A board of twelve news entries, posted on days 1 to 12, with the sources
+    /// of different categories among them.
+    fn board_of_twelve() -> Board {
+        let sources = [
+            Source::Town(Notice::Quiet { day: 1 }),
+            Source::Warning(1),
+            Source::Request(2),
+            Source::Hands(PlaceId(1), PersonId(2)),
+            Source::Help(PersonId(3), 3),
+            Source::Sells(PlaceId(4)),
+            Source::Lacks(PlaceId(5), Item::ALL[0]),
+            Source::Town(Notice::Price { item: "bread", place: PlaceId(6), before: 3, now: 4 }),
+            Source::Town(Notice::Hours { place: PlaceId(7), open: 8, close: 18 }),
+            Source::Town(Notice::Stores { days: 4 }),
+            Source::Town(Notice::Folk { count: 40 }),
+            Source::Town(Notice::Trouble { place: PlaceId(8), since: 10 }),
+        ];
+        let notes = sources
+            .into_iter()
+            .enumerate()
+            .map(|(i, source)| Note { id: i as u32 + 1, section: Section::News, source, claim: None, text: format!("entry {}", i + 1), read: false, author: None, backers: Vec::new(), reward: 0, day: i as u32 + 1 })
+            .collect();
+        Board { at: Pos::new(0, 0), size: DEFAULT_SIZE, notes, day: 12, next: 13 }
+    }
+
+    #[test]
+    fn a_board_of_twelve() {
+        let board = board_of_twelve();
+        let listed = board.listing(Section::News, 12, None);
+        assert_eq!(listed.len(), 12, "twelve posted, twelve listed");
+        let categories: Vec<&str> = listed.iter().map(|l| l.category).collect();
+        assert_eq!(categories, ["News", "Warning", "Request", "Work", "Offer", "Sale", "Wanted", "Price", "Hours", "News", "News", "Warning"]);
+        let days: Vec<u32> = listed.iter().map(|l| l.day).collect();
+        assert_eq!(days, (1..=12).collect::<Vec<u32>>());
+        assert_eq!(listed[0].date(), "day 1");
+        assert_eq!(listed[11].date(), "day 12");
+        // Posted on the last day and the one before: new with no reading on record.
+        let new: Vec<bool> = listed.iter().map(|l| l.new).collect();
+        assert_eq!(new, [false, false, false, false, false, false, false, false, false, false, true, true]);
+    }
+
+    #[test]
+    fn the_first_six_are_todays() {
+        let six = Board { size: 6, ..board_of_twelve() };
+        let twelve = board_of_twelve();
+        let first = twelve.listing(Section::News, 12, None);
+        let short = six.listing(Section::News, 12, None);
+        assert_eq!(short.len(), 6, "a board of size six lists six");
+        assert_eq!(short, first[..6].to_vec());
+        assert_eq!(short.iter().map(|l| l.id).collect::<Vec<u32>>(), [1, 2, 3, 4, 5, 6]);
+        assert_eq!(twelve.shown(Section::News), (0..12).collect::<Vec<usize>>());
+    }
+
+    #[test]
+    fn new_is_since_the_last_reading() {
+        let note = |day: u32| Note { day, ..board_of_twelve().notes[0].clone() };
+        // Read on day 10: what was posted on day 11 or later is new, what was posted by day 10 is not.
+        assert!(note(11).is_new(12, Some(10)));
+        assert!(note(12).is_new(12, Some(10)));
+        assert!(!note(10).is_new(12, Some(10)));
+        assert!(!note(9).is_new(12, Some(10)));
+        let board = board_of_twelve();
+        let listed = board.listing(Section::News, 12, Some(10));
+        let new: Vec<u32> = listed.iter().filter(|l| l.new).map(|l| l.day).collect();
+        assert_eq!(new, [11, 12]);
+    }
+
+    #[test]
+    fn an_old_notice_is_not_new() {
+        let old = Note { day: 3, ..board_of_twelve().notes[0].clone() };
+        assert!(!old.is_new(12, None), "posted nine days ago, no reading on record");
+        assert!(!old.is_new(12, Some(5)), "posted before the last reading");
+        assert!(old.is_new(12, Some(2)), "posted after an earlier reading");
     }
 }
