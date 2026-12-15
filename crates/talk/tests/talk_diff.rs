@@ -121,6 +121,7 @@ fn talk_on_claims_equals_the_frame_form() {
     };
     let (mut old, mut new) = (TalkOld::default(), Talk::new());
     let (mut moves, mut admitted, mut refused, mut restarts) = (0, 0, 0, 0);
+    let mut lines: Vec<String> = Vec::new();
     while moves < 400 {
         let act = Act::ALL[(next() % 28) as usize];
         // Bias to Ask and Request so repeats occur.
@@ -146,7 +147,8 @@ fn talk_on_claims_equals_the_frame_form() {
         assert_eq!(old.over(), new.over(), "over, move {moves}");
         assert_eq!(old.exchanges, new.exchanges(), "exchanges, move {moves}");
         // 4L1a: the new talk hashes its topics by the message's bytes, the old by the frame's.
-        let _ = (bytes_old(&old), bytes_new(&new));
+        let _ = bytes_old(&old);
+        lines.push(format!("{moves} admitted {} wall {} over {} exchanges {} hash {:016x}", old.admits(&mv), old.wall(), old.over(), old.exchanges, bytes_new(&new)));
         if old.over() {
             old = TalkOld::default();
             new = Talk::new();
@@ -154,4 +156,6 @@ fn talk_on_claims_equals_the_frame_form() {
         }
     }
     assert!(admitted > 100 && refused >= 3 && restarts > 20, "{admitted} {refused} {restarts}");
+    lines.push(format!("set {} admitted {admitted} refused {refused} restarts {restarts}", set.len()));
+    golden::check("talk-pin-script", &(lines.join("\n") + "\n"));
 }
