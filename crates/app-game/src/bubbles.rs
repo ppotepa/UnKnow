@@ -1405,7 +1405,7 @@ mod talk_state_tests {
 
     /// A talk from `a` to `b` begun now, to be shown for `SHOW` frames.
     fn talk_of(g: &Game, a: PersonId, b: PersonId, sentence: &str) -> Talk {
-        let claim = claim_of(&world::social::asks_feeling(a, b));
+        let claim = crate::claims::asks_about(a, b);
         Talk { speaker: a, other: b, claim, sentence: sentence.to_string(), born: g.age, until: g.age + SHOW, began: g.sim.now(), mark: 7, event: None, caught: Band::Out }
     }
 
