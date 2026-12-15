@@ -39,7 +39,7 @@ Each has a default, so that no stage waits. A default is replaced the moment the
 | OD2 | How far the network replaces the rules: adds to them, decides with the rules as a check, or decides alone | 5S2 | decides among what the rules propose; rules check and fall back |
 | OD3 | Training with outside tools and a graphics processor, if only integer weights ship; floating point in training | 7S4, 8L1 | our own trainer on the processor, integers in play |
 | OD4 | Typography: outside fonts or only our own | 4G4 | our own, a second face drawn by code |
-| OD5 | The screen: permanent side at 60 to 40, an optional side, or overlays on a full-screen world | 4G3 | keep 60 to 40, add a key that folds the side |
+| OD5 | The screen: permanent side at 60 to 40, an optional side, or overlays on a full-screen world | 4G3 | keep 60 to 40, add a key that folds the side; pictures in docs/ui-layouts (1G7) |
 | OD6 | MCL as specified in stage 1 (lingua.md 7.4) | gate 1 | changed 2026-12-15, when the owner set the goal of carrying the plan to its end: work goes on with version 1 as written; any change the owner asks for raises the legend's version and is carried through |
 | OD7 | Where a small model's English may come from | 7L5 | lingua's output and lines typed in play only |
 | OD8 | First use of a small model: composer, reader's helper, or whichever the experiment favours | 8L1 | the experiment decides |

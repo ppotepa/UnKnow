@@ -9,6 +9,18 @@ use pane::Rect;
 /// foot of the window, 15 % of its height and its full width (owner decision 2026-12-14).
 pub(crate) const TABLE: &str = pane::layout::DOCKED;
 
+/// How the side and the world share the frame (`--layout side|full|overlay`; docs/gameplay.md,
+/// packet 1G7). `Side` is the game's own: the side beside the world, which V folds away.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub(crate) enum Layout {
+    #[default]
+    Side,
+    /// The world takes the whole width; a one-line status bar on top; the side comes over it by key.
+    Full,
+    /// The world takes the whole frame; nothing stays but the hint line; the side and the chat come over it when used.
+    Overlay,
+}
+
 /// The frame and the regions cut from it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Screen {
@@ -20,6 +32,9 @@ pub(crate) struct Screen {
     /// The layout table the rectangles were solved from. The side solves it again for
     /// its own widgets.
     pub table: &'static str,
+    pub layout: Layout,
+    /// The side is not on show: it has no area and nothing is drawn or hit there.
+    pub hidden: bool,
 }
 
 impl Screen {
@@ -50,7 +65,7 @@ impl Screen {
             return Err("the side has no size".to_string());
         }
         let dock = pane::layout::find(&placed, "dock").map(|p| p.rect).filter(|r| r.w > 0 && r.h > 0);
-        Ok(Screen { frame, world, side, dock, table })
+        Ok(Screen { frame, world, side, dock, table, layout: Layout::Side, hidden: false })
     }
 
     /// The same table solved again for a frame of `w` by `h`; the default table if this
@@ -61,7 +76,30 @@ impl Screen {
         }
         Screen::from_table_at(self.table, w, h)
             .or_else(|_| Screen::from_table_at(TABLE, w, h))
-            .unwrap_or(self)
+            .map_or(self, |s| s.shaped(self.layout))
+    }
+
+    /// The same screen in another layout: `Full` and `Overlay` widen the world under the side
+    /// (`Full` keeps the dock's strip free, `Overlay` takes the whole frame).
+    pub fn shaped(mut self, layout: Layout) -> Screen {
+        self.layout = layout;
+        match layout {
+            Layout::Side => {}
+            Layout::Full => self.world.w = self.frame.w,
+            Layout::Overlay => self.world = self.frame,
+        }
+        self
+    }
+
+    /// The screen with the side on show or not. Hidden, the side has no area; in `Side` the
+    /// world then takes its width. Solved afresh every frame from the chosen screen.
+    pub fn viewed(mut self, hidden: bool) -> Screen {
+        self.hidden = hidden;
+        if hidden {
+            self.side = Rect::new(self.frame.w, 0, 0, 0);
+            self.world.w = self.frame.w;
+        }
+        self
     }
 }
 
