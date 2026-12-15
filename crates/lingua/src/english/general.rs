@@ -894,6 +894,20 @@ pub const CLASSES: &[Class] = &[
             ("lord", "Mayor", &[]),
         ],
     },
+    Class {
+        name: "landform noun",
+        cat: Cat::Noun,
+        concept: "Field",
+        reading: Some(EConcept::Place),
+        plain: &[
+            "meadow", "pasture", "marsh", "swamp", "bog", "moor", "heath", "plain",
+            "plateau", "valley", "dale", "hollow", "glade", "clearing", "dell", "dune",
+            "steppe", "prairie", "grassland", "slope", "hillside", "ground", "land", "soil",
+            "earth", "mud", "dirt",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
