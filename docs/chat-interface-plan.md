@@ -71,10 +71,11 @@ Single-owner files: `game.rs`, `side/say.rs`, `side/mod.rs`, `pane/src/widgets.r
 | U5 | done 2026-12-15 | `Game::typed_talk()`; no Talk offer in organic normal play; hints and ring say "T Chat". |
 | U6 | done 2026-12-15 | `screen::open_chat` overlay at 35 %; stream is the Here thread only. Layout picture still to take. |
 | U6b | done 2026-12-15 | Removed the floating key strip while typing; head "To NAME:" (cut to 16 characters), input box at least 60 % of the row, full label on a faint line above. Picture checked at 640x480. `cargo test -p app-game` 296 passed. |
-| U7 | not started | Needs names and vocatives in plain text (see section 8) |
-| U8 | not started | |
-| U9 | not started | |
-| U10 | not started | Speech engine: vocatives, unaddressed greetings with several possible answers, "are you looking for me?"; two defects found below. |
+| U7 | done 2026-12-15 | Merged stream, short labels, dimming, call tone; PageUp/PageDown wired by U7b (also `jot.rs` match arms). Faint ink is pale: owner to judge. |
+| U8 | done 2026-12-15 | Typed buying checked by probe; found the quantity and silent-keeper defects, fixed in U11. `--fixture` is still ignored by app-game. |
+| U9 | waiting for owner | Winter digest rows are all "same"; 40 pictures differ as intended (dock without tabs). Baseline not retaken without approval. |
+| U10 | done 2026-12-15 | Vocatives, open greetings, "Are you looking for me?", whisper and unknown-name defects fixed. The looking question is not scored by the scheduler. |
+| U11 | done 2026-12-15 | Quantity words in typed buying; an addressed keeper always answers. Gate: workspace 1418 passed, 0 failed. Commits 07d331c, ab72b16 (local; the repository has no remote). |
 
 Gate after U4 to U6: `cargo test -p app-game` 293 passed, with `--features probe` 315 passed; `cargo test --workspace` 1351 passed, 1 failed (`town` flour follow-through, handed to a worker).
 

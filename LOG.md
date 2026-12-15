@@ -590,3 +590,7 @@ What was built:
 Checked by tests (workspace 1354 passing), by text through the probe and the speech log validator, and by preregistered runs on reserved seeds. Several of those runs gave null results; they are written down in `docs/organic-speech-*.md`.
 
 Old speech stays the default and keeps its hashes and ui baseline. Progress and open points are in `docs/organic-speech-implementation.md`.
+
+## 2026-12-15 Typed chat as the default interface
+
+The player binary is organic and living by default. T opens a chat that unfolds over the foot of the frame (about 35 %, the resting dock stays 15 %), Enter sends, Esc cancels, PageUp and PageDown scroll. Addressing is by name or description in the text; unaddressed greetings are answered by context; typed buying honours the quantity. The menu talk stays for `--speech old` and the winter demo. Plan: docs/chat-interface-plan.md. Open: the ui-baseline retake (owner), `--fixture` in app-game, the remote for pushing.
