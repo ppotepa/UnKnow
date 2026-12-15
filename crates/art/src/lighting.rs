@@ -60,17 +60,25 @@ fn glow(out: &mut Cell, cx: i32, cy: i32, reach: i32, size: i32) {
     for y in 0..size {
         for x in 0..size {
             let i = (y * size + x) as usize;
-            let depth = masks.iter().filter(|m| m[i]).count();
-            let v = match depth {
-                0 => CLEAR,
-                1 => style::dither(CLEAR, RAMP[0], x, y),
-                2 => style::dither(RAMP[0], RAMP[1], x, y),
-                3 => style::dither(RAMP[1], RAMP[2], x, y),
-                _ => RAMP[2],
-            };
-            out.set(x, y, v);
+            let depth = masks.iter().filter(|m| m[i]).count() as u8;
+            out.set(x, y, ring_colour(depth, x, y).unwrap_or(CLEAR));
         }
     }
+}
+
+/// The colour of a local light's dithered ring at the pixel (x, y), `depth` rings in from the
+/// outside: 1 is the outer ring, `RINGS` the solid core, 0 none. None where the scene shows
+/// through. The rings are a checkerboard of two palette colours, so a light drawn over the
+/// ground keeps its pattern in place whatever is drawn beneath.
+pub fn ring_colour(depth: u8, x: i32, y: i32) -> Option<u8> {
+    let v = match depth {
+        0 => CLEAR,
+        1 => style::dither(CLEAR, RAMP[0], x, y),
+        2 => style::dither(RAMP[0], RAMP[1], x, y),
+        3 => style::dither(RAMP[1], RAMP[2], x, y),
+        _ => RAMP[2],
+    };
+    (v != CLEAR).then_some(v)
 }
 
 /// Which pixels a disc of radius `r` (in units) covers, row by row.
