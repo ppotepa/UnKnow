@@ -1,0 +1,278 @@
+<#
+ gate: the one check every worker and the coordinator runs (docs/masterplan.md section 6a, W3).
+   gate.ps1 [-Fast]                 the crates changed against main (committed and uncommitted): cargo test and clippy; lingua-bench --check when crates/lingua changed (the default)
+   gate.ps1 -Full                   the whole workspace: cargo test --workspace (no test is marked slow; W8 shortened it), clippy, lingua-bench --check
+   gate.ps1 -Measure [-Days 30]     release headless run, seeds 1 to 5, --living on --speech organic --speech-metrics: one Markdown table
+   gate.ps1 -Measure -Save FILE     also writes the table to FILE; -Compare FILE prints the table with the saved values beside each change
+   Every mode takes -Target DIR (CARGO_TARGET_DIR); a target on C:, inside the repository or on a drive with under 3 GB free is refused.
+ Exit codes: 0 ok; 1 a failure; 2 bad use. The last line is "gate: ok (<mode>, <s> s)" or "gate: FAILED (<what>)".
+ Cargo output is filtered to errors, warnings, failures and test results; the whole output is in <target>\gate-last.log.
+#>
+param(
+    [switch]$Fast,
+    [switch]$Full,
+    [switch]$Measure,
+    [ValidateRange(1, 10000)][int]$Days = 30,
+    [string]$Save = '',
+    [string]$Compare = '',
+    [string]$Target = ''
+)
+$ErrorActionPreference = 'Continue'
+$Repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).ProviderPath
+# The hard-link notes are this drive's incremental cache, not a problem in the code.
+$Keep = '^(error|warning(?!: hard linking))|^\s*-->|^failures:|^----|test result:|FAILED|panicked'
+$script:Failures = New-Object System.Collections.Generic.List[string]
+$script:LogPath = ''
+$Invariant = [Globalization.CultureInfo]::InvariantCulture
+
+function Say([string]$Text) { [Console]::Out.WriteLine($Text) }
+
+function Stop-BadUse([string]$Text) {
+    Say "gate: FAILED (bad use: $Text)"
+    exit 2
+}
+
+# One cargo call: prints the filtered lines, appends the whole output to the log, records a failure.
+function Invoke-Step([string]$Name, [string[]]$CargoArgs) {
+    Say "-- $Name"
+    $out = @(& cargo @CargoArgs 2>&1 | ForEach-Object { $_.ToString() })
+    $code = $LASTEXITCODE
+    $out | Add-Content -LiteralPath $script:LogPath -Encoding utf8
+    foreach ($line in $out) { if ($line -match $Keep) { Say $line } }
+    if ($code -ne 0) { $script:Failures.Add($Name) }
+}
+
+# The paths changed on this branch against main, committed or not. Status lines are "XY path".
+function Get-ChangedPaths {
+    $committed = @(& git -C $Repo diff --name-only 'main...HEAD')
+    if ($LASTEXITCODE -ne 0) { throw 'git cannot diff against main' }
+    $status = @(& git -C $Repo status --porcelain)
+    if ($LASTEXITCODE -ne 0) { throw 'git status failed' }
+    $paths = New-Object System.Collections.Generic.List[string]
+    foreach ($p in $committed) { if ($p) { $paths.Add($p.Trim()) } }
+    foreach ($s in $status) {
+        if ($s.Length -lt 4) { continue }
+        $p = $s.Substring(3).Trim('"')
+        if ($p -match ' -> ') { $p = ($p -split ' -> ')[-1] }
+        $paths.Add($p.Trim('"'))
+    }
+    return , $paths.ToArray()
+}
+
+function Invoke-Fast {
+    $paths = Get-ChangedPaths
+    $names = @{}
+    $linguaChanged = $false
+    $outside = 0
+    foreach ($p in $paths) {
+        $n = $p -replace '\\', '/'
+        if ($n -match '^crates/([^/]+)/') {
+            $names[$matches[1]] = $true
+            if ($matches[1] -eq 'lingua') { $linguaChanged = $true }
+        }
+        else { $outside++ }
+    }
+    # A deleted crate has no Cargo.toml any more: nothing to test.
+    $crates = @($names.Keys | Where-Object { Test-Path -LiteralPath (Join-Path $Repo "crates/$_/Cargo.toml") } | Sort-Object)
+    if ($crates.Count -eq 0 -and -not $linguaChanged) {
+        Say 'no crate changed against main or in the worktree: nothing to check'
+    }
+    if ($crates.Count -gt 0) {
+        $pArgs = @(foreach ($c in $crates) { '-p'; $c })
+        Invoke-Step ("test " + ($crates -join ' ')) (@('test') + $pArgs)
+        Invoke-Step ("clippy " + ($crates -join ' ')) (@('clippy') + $pArgs + '--tests')
+    }
+    if ($linguaChanged) {
+        Invoke-Step 'lingua-bench --check' @('run', '--release', '-p', 'lingua-bench', '--', '--check')
+    }
+    if ($outside -gt 0) { Say "note: $outside changed paths outside crates/ are not mapped to a crate; -Full covers them" }
+}
+
+function Invoke-Full {
+    Invoke-Step 'test workspace' @('test', '--workspace')
+    Invoke-Step 'clippy workspace' @('clippy', '--workspace', '--tests')
+    Invoke-Step 'lingua-bench --check' @('run', '--release', '-p', 'lingua-bench', '--', '--check')
+}
+
+# One seed's output: the daily rows (12 numbers each), the living line, the speech measures and the hash.
+function Read-Run($Run, [int]$Days) {
+    $lines = @($Run.Lines)
+    $rowRx = '^\s*(\d+)\s+(\d+)%\s+(\d+)%\s+(\d+)%\s+(\d+)%\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*$'
+    $talks = New-Object System.Collections.Generic.List[int]
+    $quarrels = New-Object System.Collections.Generic.List[int]
+    $levels = New-Object System.Collections.Generic.List[int]
+    foreach ($l in $lines) {
+        if ($l -match $rowRx) {
+            $levels.Add([int]$matches[5]); $talks.Add([int]$matches[6]); $quarrels.Add([int]$matches[7])
+        }
+    }
+    if ($talks.Count -ne $Days) { throw "seed $($Run.Seed): $($talks.Count) day rows, expected $Days" }
+    $living = $lines | Where-Object { $_ -match '^living: terrain ' } | Select-Object -First 1
+    if (-not $living) { throw "seed $($Run.Seed): no living line" }
+    $loaves = 0
+    if ($living -match '\bloaf \+\d+ -(\d+)') { $loaves = [int]$matches[1] }
+    $ledger = 'missing'
+    $rec = $lines | Where-Object { $_ -match '^living: reconcile (.*)$' } | Select-Object -First 1
+    if ($rec -and $rec -match '^living: reconcile (.*)$') { $ledger = $matches[1] }
+    $replies = '-'; $refusals = '-'; $curt = '-'
+    $sp = $lines | Where-Object { $_ -match '^speech-metrics replies=' } | Select-Object -First 1
+    if ($sp -and $sp -match 'replies=(\d+) refusals=(\d+) curt=(\d+)') { $replies = $matches[1]; $refusals = $matches[2]; $curt = $matches[3] }
+    $hash = '-'
+    $hl = $lines | Where-Object { $_ -match '^state hash ([0-9a-f]+)' } | Select-Object -First 1
+    if ($hl -and $hl -match '^state hash ([0-9a-f]+)') { $hash = $matches[1] }
+    if ($hash -eq '-') { throw "seed $($Run.Seed): no state hash" }
+    [pscustomobject]@{
+        Seed = [int]$Run.Seed
+        Talks = ($talks | Measure-Object -Average).Average
+        Quarrels = ($quarrels | Measure-Object -Average).Average
+        Mood = ($levels | Measure-Object -Average).Average
+        Loaves = $loaves
+        Ledger = $ledger
+        Replies = $replies; Refusals = $refusals; Curt = $curt
+        Hash = $hash
+    }
+}
+
+function Format-Num($Value, [int]$Decimals) {
+    if ($Value -is [string]) { return $Value }
+    return ([double]$Value).ToString('F' + $Decimals, $Invariant)
+}
+
+# The table cells of one run or of the mean row (mean = $null).
+function Get-Cells($Row) {
+    if ($null -eq $Row.Seed) { return $null }
+    return @(
+        "$($Row.Seed)", (Format-Num $Row.Talks 1), (Format-Num $Row.Quarrels 1), (Format-Num $Row.Mood 1), "$($Row.Loaves)",
+        $Row.Ledger, "$($Row.Replies)", "$($Row.Refusals)", "$($Row.Curt)", $Row.Hash
+    )
+}
+
+function Get-MeanRow($Runs) {
+    $n = @($Runs).Count
+    function Mean($values) {
+        $v = @($values | Where-Object { "$_" -ne '-' } | ForEach-Object { [double]$_ })
+        if ($v.Count -eq 0 -or $v.Count -ne $n) { return '-' }
+        return ($v | Measure-Object -Average).Average
+    }
+    $bad = @($Runs | Where-Object { $_.Ledger -ne 'ok' }).Count
+    return [pscustomobject]@{
+        Seed = 'mean'; Talks = (Mean @($Runs.Talks)); Quarrels = (Mean @($Runs.Quarrels)); Mood = (Mean @($Runs.Mood))
+        Loaves = (Mean @($Runs.Loaves)); Ledger = $(if ($bad -eq 0) { 'ok' } else { "$bad not ok" })
+        Replies = (Mean @($Runs.Replies)); Refusals = (Mean @($Runs.Refusals)); Curt = (Mean @($Runs.Curt)); Hash = '-'
+    }
+}
+
+$TableHeader = '| Seed | Talks a day | Quarrels a day | Mood (mean level %) | Loaves eaten | Ledger | Replies | Refusals | Curt | State hash |'
+$TableRule = '|---|---|---|---|---|---|---|---|---|---|'
+
+# The saved table: row key (the seed, or mean) to its cells.
+function Read-Saved([string]$Path) {
+    $map = @{}
+    foreach ($l in (Get-Content -LiteralPath $Path -Encoding utf8)) {
+        if ($l -notmatch '^\|') { continue }
+        $cells = @($l.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() })
+        if ($cells[0] -eq 'Seed' -or $cells[0] -match '^-+$') { continue }
+        $map[$cells[0]] = $cells
+    }
+    return $map
+}
+
+# Each cell "now (was saved, change)" where it differs from the saved table.
+function Join-Compare($Now, $Saved) {
+    $out = @($Now[0])
+    for ($j = 1; $j -lt $Now.Count; $j++) {
+        $cell = $Now[$j]
+        if ($null -ne $Saved -and $j -lt $Saved.Count -and $Saved[$j] -ne $cell) {
+            $old = $Saved[$j]
+            $a = 0.0; $b = 0.0
+            $numeric = [double]::TryParse($cell, [Globalization.NumberStyles]::Float, $Invariant, [ref]$a) -and [double]::TryParse($old, [Globalization.NumberStyles]::Float, $Invariant, [ref]$b)
+            if ($numeric) { $cell = '{0} (was {1}, {2:+0.0;-0.0})' -f $cell, $old, ($a - $b) }
+            else { $cell = "$cell (was $old)" }
+        }
+        $out += $cell
+    }
+    return , $out
+}
+
+function Invoke-Measure {
+    $sha = (& git -C $Repo rev-parse --short HEAD).Trim()
+    Invoke-Step 'build uknown-headless (release)' @('build', '--release', '-p', 'app-headless')
+    if ($script:Failures.Count -gt 0) { throw 'the release build failed' }
+    $exe = Join-Path $dir 'release\uknown-headless.exe'
+    if (-not (Test-Path -LiteralPath $exe)) { throw "binary not found: $exe" }
+    $runs = @(1..5 | ForEach-Object -Parallel {
+            $seed = $_
+            $lines = @(& $using:exe --seed $seed --days $using:Days --living on --speech organic --speech-metrics 2>&1 | ForEach-Object { $_.ToString() })
+            $code = $LASTEXITCODE
+            $lines | Set-Content -LiteralPath (Join-Path $using:dir "gate-measure-$seed.log") -Encoding utf8
+            [pscustomobject]@{ Seed = $seed; Code = $code; Lines = $lines }
+        } -ThrottleLimit 5 | Sort-Object Seed)
+    foreach ($r in @($runs | Where-Object { $_.Code -ne 0 })) { $script:Failures.Add("measure seed $($r.Seed): exit $($r.Code)") }
+    if ($script:Failures.Count -gt 0) { throw 'a measured run failed' }
+    $rows = @($runs | ForEach-Object { Read-Run $_ $Days })
+    $mean = Get-MeanRow $rows
+    $title = "Measure: 5 seeds, $Days days, organic speech, living on, commit $sha, release build"
+    $table = @($TableHeader, $TableRule)
+    $cellRows = @()
+    foreach ($row in $rows) { $cellRows += , (Get-Cells $row) }
+    $meanCells = @('mean', (Format-Num $mean.Talks 1), (Format-Num $mean.Quarrels 1), (Format-Num $mean.Mood 1), (Format-Num $mean.Loaves 1), $mean.Ledger, (Format-Num $mean.Replies 1), (Format-Num $mean.Refusals 1), (Format-Num $mean.Curt 1), '-')
+    $cellRows += , $meanCells
+    $table += @($cellRows | ForEach-Object { '| ' + ($_ -join ' | ') + ' |' })
+    if ($Compare) {
+        $saved = Read-Saved $Compare
+        $ct = @($TableHeader, $TableRule)
+        $ct += @($cellRows | ForEach-Object { '| ' + ((Join-Compare $_ $saved[$_[0]]) -join ' | ') + ' |' })
+        Say "Compare with ${Compare}: each cell is now (was saved, change)"
+        Say $title
+        $ct | ForEach-Object { Say $_ }
+    }
+    else {
+        Say $title
+        $table | ForEach-Object { Say $_ }
+    }
+    if ($Save) {
+        $full = [IO.Path]::GetFullPath([IO.Path]::Combine((Get-Location).ProviderPath, $Save))
+        try {
+            @($title) + $table | Set-Content -LiteralPath $full -Encoding utf8 -ErrorAction Stop
+            Say "saved the table to $full"
+        }
+        catch { throw "cannot save the table to ${full}: $($_.Exception.Message)" }
+    }
+}
+
+# --- main ---
+$modes = @($Fast, $Full, $Measure) | Where-Object { $_ }
+if (@($modes).Count -gt 1) { Stop-BadUse 'choose one of -Fast, -Full, -Measure' }
+if (($Save -or $Compare) -and -not $Measure) { Stop-BadUse '-Save and -Compare need -Measure' }
+$mode = if ($Full) { 'full' } elseif ($Measure) { 'measure' } else { 'fast' }
+
+$targetText = if ($Target) { $Target } elseif ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $Repo 'target' }
+$dir = [IO.Path]::GetFullPath($targetText)
+$letter = $dir.Substring(0, 1)
+if ($letter -ieq 'C') { Stop-BadUse "'$dir' is on C:, which is full; pass -Target D:\Temp\<name>" }
+if ($dir.StartsWith($Repo, [StringComparison]::OrdinalIgnoreCase)) { Stop-BadUse "'$dir' is inside the repository; pass -Target outside it" }
+$drive = Get-PSDrive $letter -ErrorAction SilentlyContinue
+if ($drive -and $drive.Free -lt 3GB) { Stop-BadUse "'$dir' is on a drive with less than 3 GB free" }
+$env:CARGO_TARGET_DIR = $dir
+New-Item -ItemType Directory -Force -Path $dir | Out-Null
+$script:LogPath = Join-Path $dir 'gate-last.log'
+[IO.File]::WriteAllText($script:LogPath, "gate $mode $(Get-Date -Format s)`n")
+
+$sw = [Diagnostics.Stopwatch]::StartNew()
+try {
+    switch ($mode) {
+        'fast' { Invoke-Fast }
+        'full' { Invoke-Full }
+        'measure' { Invoke-Measure }
+    }
+}
+catch {
+    $script:Failures.Add($_.Exception.Message)
+}
+$secs = [int][math]::Round($sw.Elapsed.TotalSeconds)
+if ($script:Failures.Count -gt 0) {
+    Say "gate: FAILED ($($script:Failures -join '; '))"
+    exit 1
+}
+Say "gate: ok ($mode, $secs s)"
+exit 0
