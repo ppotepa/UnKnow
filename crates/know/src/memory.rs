@@ -179,7 +179,12 @@ impl Minds {
 
     /// The occurrence associated with the selected held view, when identified.
     pub fn account_of(&self, who: PersonId, f: &Frame) -> Option<AccountId> {
-        self.held_index(who, &Claim::from_frame(f)).and_then(|i| self.memories[who.index()][i].account)
+        self.account_of_claim(who, &Claim::from_frame(f))
+    }
+
+    /// `account_of` for a claim.
+    pub fn account_of_claim(&self, who: PersonId, c: &Claim) -> Option<AccountId> {
+        self.held_index(who, c).and_then(|i| self.memories[who.index()][i].account)
     }
 
     pub(crate) fn held_view(&self, who: PersonId, i: usize, f: &Claim) -> &Belief {
@@ -203,8 +208,12 @@ impl Minds {
     /// A fuller memory may also contain details heard from a third party.
     /// Only a direct source covering all the requested details counts here.
     pub fn has_seen(&self, who: PersonId, claim: &Frame) -> bool {
-        let claim = Claim::from_frame(claim);
-        self.held_index(who, &claim).is_some_and(|i| self.direct_source(who, i, &claim))
+        self.has_seen_claim(who, &Claim::from_frame(claim))
+    }
+
+    /// `has_seen` for a claim.
+    pub fn has_seen_claim(&self, who: PersonId, claim: &Claim) -> bool {
+        self.held_index(who, claim).is_some_and(|i| self.direct_source(who, i, claim))
     }
 
     pub(crate) fn direct_source(&self, who: PersonId, i: usize, claim: &Claim) -> bool {

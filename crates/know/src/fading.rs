@@ -15,37 +15,50 @@ impl Minds {
         (0..5).map(|i| c.blur(order[(start + i) % 5], &kind_of, today)).find(|g| g != c).unwrap_or_else(|| c.clone())
     }
 
-    /// The frame with `steps` single steps of detail lost, each on a role drawn by `d`.
-    pub fn lower(&self, f: &Frame, steps: u32, d: Draw, today: u32) -> Frame {
-        let mut g = Claim::from_frame(f);
+    /// The claim with `steps` single steps of detail lost, each on a role drawn by `d`.
+    pub fn lower_claim(&self, c: &Claim, steps: u32, d: Draw, today: u32) -> Claim {
+        let mut g = c.clone();
         for k in 0..steps as u64 {
             let start = draw_below(d.seed, stream::TALK, d.who.0 as u64, BLUR + k, d.salt, 5) as usize;
             g = self.lower_one(&g, start, &Role::ALL, today);
         }
-        *g.view()
+        g
     }
 
     /// What reaches a person `over` steps beyond the distance at which they
     /// catch everything: some roles lowered, how many by a draw that grows
     /// with the distance and shrinks with sharp senses. Nothing is lost at 0.
-    pub fn muffled(&self, f: &Frame, over: u32, senses: u8, d: Draw, today: u32) -> Frame {
+    pub fn muffled_claim(&self, c: &Claim, over: u32, senses: u8, d: Draw, today: u32) -> Claim {
         if over == 0 {
-            return *f;
+            return c.clone();
         }
         let drawn = draw_below(d.seed, stream::TALK, d.who.0 as u64, BLUR, d.salt, over + 2);
         let steps = drawn.saturating_sub(senses as u32 / 4);
-        self.lower(f, steps, d, today)
+        self.lower_claim(c, steps, d, today)
     }
 
     /// What a teller with these Wits passes on: now and then one step of one
     /// role lost, more often from a dull teller (from 40% at Wits 0 to 4% at 9).
-    pub fn worn_in_telling(&self, f: &Frame, wits: u8, d: Draw, today: u32) -> Frame {
+    pub fn worn_in_telling_claim(&self, c: &Claim, wits: u8, d: Draw, today: u32) -> Claim {
         let p = 40u8.saturating_sub(wits.min(9) * 4);
         if chance(d.seed, stream::TALK, d.who.0 as u64, BLUR + 0x10, d.salt, Unit::from_percent(p)) {
-            self.lower(f, 1, d, today)
+            self.lower_claim(c, 1, d, today)
         } else {
-            *f
+            c.clone()
         }
+    }
+
+    /// The frame with `steps` single steps of detail lost (the frame form of `lower_claim`).
+    pub fn lower(&self, f: &Frame, steps: u32, d: Draw, today: u32) -> Frame {
+        *self.lower_claim(&Claim::from_frame(f), steps, d, today).view()
+    }
+
+    pub fn muffled(&self, f: &Frame, over: u32, senses: u8, d: Draw, today: u32) -> Frame {
+        *self.muffled_claim(&Claim::from_frame(f), over, senses, d, today).view()
+    }
+
+    pub fn worn_in_telling(&self, f: &Frame, wits: u8, d: Draw, today: u32) -> Frame {
+        *self.worn_in_telling_claim(&Claim::from_frame(f), wits, d, today).view()
     }
 
     // ---- forgetting ----
