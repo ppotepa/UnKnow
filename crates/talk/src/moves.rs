@@ -1,6 +1,7 @@
 //! A move (what one person does to another in a talk) and the bounded group conversation that
 //! records the moves of a circle (3S3a: moved out of `lib.rs` without a change of body).
 use kernel::PersonId;
+use know::claim::Claim;
 use world::Frame;
 use crate::{Act, Tone};
 
@@ -11,6 +12,19 @@ pub struct Move {
     pub act: Act,
     pub tone: Tone,
     pub topic: Option<Frame>,
+}
+
+impl Move {
+    /// The move with its topic taken from a claim: the same value as the struct expression
+    /// with the claim's view as the topic.
+    pub fn new(actor: PersonId, target: PersonId, act: Act, tone: Tone, topic: Option<&Claim>) -> Move {
+        Move { actor, target, act, tone, topic: topic.map(|c| *c.view()) }
+    }
+
+    /// The topic as a claim (`None` for none).
+    pub fn claim(&self) -> Option<Claim> {
+        self.topic.as_ref().map(Claim::from_frame)
+    }
 }
 
 /// Maximum number of people in a group conversation.
