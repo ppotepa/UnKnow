@@ -71,6 +71,8 @@ const STREAM: u16 = 0x4C56;
 pub struct LivingReport {
     pub day: u32,
     pub eaten: u32,
+    /// Of `eaten`, the meals taken from the household's own store at home.
+    pub eaten_home: u32,
     pub hungry: Vec<PersonId>,
     pub made: Vec<(PersonId, Recipe)>,
     pub felled: Vec<(PersonId, Pos)>,
@@ -431,10 +433,12 @@ impl Living {
                 self.provision_home(world, p, day);
                 continue;
             }
-            if self.eat_own(p) || self.buy_meal(world, p, day) {
+            let own = self.eat_own(p);
+            if own.is_some() || self.buy_meal(world, p, day) {
                 let h = &mut self.hunger[p.id.index()];
                 *h = h.saturating_sub(MEAL);
                 rep.eaten += 1;
+                rep.eaten_home += u32::from(own == Some(true));
             } else if self.ledger.coins(Account::Person(p.id)) < PRICE {
                 rep.broke += 1;
             }
@@ -442,20 +446,23 @@ impl Living {
         }
     }
 
-    /// Whether a thing can be reached: no closed container around it.
-    fn open_around(&self, id: ThingId) -> bool {
+    /// The closed containers around a thing, innermost first; `None` when the chain is broken.
+    fn closed_around(&self, id: ThingId) -> Option<Vec<ThingId>> {
+        let mut closed = Vec::new();
         let mut cur = self.things.get(id).map(|t| t.at);
         for _ in 0..16 {
             match cur {
-                Some(At::In(p)) | Some(At::On(p)) => match self.things.get(p) {
-                    Some(t) if t.kind.info().openable && !t.open => return false,
-                    Some(t) => cur = Some(t.at),
-                    None => return false,
-                },
-                _ => return true,
+                Some(At::In(p)) | Some(At::On(p)) => {
+                    let t = self.things.get(p)?;
+                    if t.kind.info().openable && !t.open {
+                        closed.push(p);
+                    }
+                    cur = Some(t.at);
+                }
+                _ => return Some(closed),
             }
         }
-        false
+        None
     }
 
     /// Takes one of a food stack into the hands of `who`.
@@ -469,17 +476,22 @@ impl Living {
         }
     }
 
-    fn eat_own(&mut self, p: &world::Person) -> bool {
+    /// A person eats what they hold, or what lies at home or at work and is theirs to take. A
+    /// closed container of their own home does not hide food from them: they open it, take one and
+    /// close it again, as the shop's keeper does (packet W9: the bread bought for the household was
+    /// shut in the home chest and nobody ate it). Gives `Some(true)` when the meal came from home.
+    fn eat_own(&mut self, p: &world::Person) -> Option<bool> {
         let work = self.job[p.id.index()];
         let found = self.things.ids().into_iter().find(|&id| {
             let Some(t) = self.things.get(id) else { return false };
-            if !edible(t.kind) || !self.open_around(id) {
+            let Some(closed) = self.closed_around(id) else { return false };
+            if !edible(t.kind) {
                 return false;
             }
             match self.things.root(id) {
-                At::Held(w) => w == p.id,
+                At::Held(w) => w == p.id && closed.is_empty(),
                 At::Room(pl, _) if pl == p.home || pl == work => {
-                    matches!(t.owner, Owner::Nobody | Owner::Person(_) | Owner::Place(_))
+                    (closed.is_empty() || pl == p.home)
                         && match t.owner {
                             Owner::Person(o) => o == p.id,
                             Owner::Place(o) => o == pl,
@@ -488,10 +500,17 @@ impl Living {
                 }
                 _ => false,
             }
-        });
-        let Some(id) = found else { return false };
-        let Some(one) = self.take_one(id, p.id) else { return false };
-        self.ledger.eat(&mut self.things, p.id, one).is_ok()
+        })?;
+        let at_home = matches!(self.things.root(found), At::Room(pl, _) if pl == p.home);
+        let closed = self.closed_around(found).unwrap_or_default();
+        for &c in &closed {
+            let _ = self.things.set_open(c, true);
+        }
+        let one = self.take_one(found, p.id);
+        for &c in &closed {
+            let _ = self.things.set_open(c, false);
+        }
+        self.ledger.eat(&mut self.things, p.id, one?).ok().map(|_| at_home)
     }
 
     fn buy_meal(&mut self, world: &World, p: &world::Person, day: u32) -> bool {
@@ -539,7 +558,7 @@ impl Living {
         let residents = world.people.iter().filter(|q| q.home == p.home).count() as u32;
         let Some(chest) = self.find_at(Kind::Chest, p.home) else { return };
         let at_home = |l: &Living| l.total_at(Kind::Loaf, p.home) + l.total_at(Kind::Stew, p.home);
-        let on_sale = |l: &Living| l.ovens.iter().map(|&t| l.total_at(Kind::Loaf, t) + l.total_at(Kind::Stew, t)).sum::<u32>();
+        let on_sale = |l: &Living| l.ovens.iter().map(|&t| l.for_sale(t)).sum::<u32>();
         if at_home(self) >= residents || on_sale(self) <= world.people.len() as u32 {
             return;
         }
@@ -595,6 +614,18 @@ impl Living {
             .filter_map(|id| self.things.get(id))
             .filter(|t| t.kind == kind && matches!(self.things.root(t.id), At::Room(p, _) if p == place))
             .map(|t| t.qty as u32)
+            .sum()
+    }
+
+    /// Food lying on a surface of a tavern: the only food that can be bought there (a loaf in the
+    /// barrel is not for sale, packet W9).
+    fn for_sale(&self, tavern: PlaceId) -> u32 {
+        self.things
+            .ids()
+            .into_iter()
+            .filter_map(|id| self.things.get(id))
+            .filter(|t| edible(t.kind) && matches!(t.at, At::On(_)) && matches!(self.things.root(t.id), At::Room(p, _) if p == tavern))
+            .map(|t| u32::from(t.qty))
             .sum()
     }
 
@@ -806,13 +837,14 @@ impl Living {
             let max_runs = cook_runs(world);
             let mut runs = 0u16;
             let mut lacking = None;
-            while runs < max_runs && self.total_at(Kind::Loaf, tavern) + self.total_at(Kind::Stew, tavern) < wanted {
+            while runs < max_runs && self.for_sale(tavern) < wanted {
                 let order = if runs.is_multiple_of(2) { [Recipe::Bake, Recipe::Stew] } else { [Recipe::Stew, Recipe::Bake] };
                 let mut done = false;
                 for r in order {
-                    // Stew needs two free places, bread one (or a stack of loaves to join).
-                    let room = self.room_for_food(tavern);
-                    if (r == Recipe::Stew && room < 2) || (r == Recipe::Bake && room < 1 && self.find_at(Kind::Loaf, tavern).is_none()) {
+                    // The oven is not fired when no surface can take the output: a free place, or a
+                    // stack of the same food to join (packet W9: the loaves fell into the barrel).
+                    let out = if r == Recipe::Stew { Kind::Stew } else { Kind::Loaf };
+                    if self.room_for_food(tavern) < 1 && self.stack_on_surface(tavern, out, seller).is_none() {
                         continue;
                     }
                     match self.cook_once(rep, cook, seller, tavern, at, r) {
@@ -851,7 +883,7 @@ impl Living {
         counters.into_iter().chain(tables).collect()
     }
 
-    /// Free places for new stacks on the surfaces of a tavern (a stew does not stack: it takes one each).
+    /// Free places for new stacks on the surfaces of a tavern.
     fn room_for_food(&self, tavern: PlaceId) -> usize {
         self.surfaces(tavern)
             .into_iter()
@@ -860,9 +892,25 @@ impl Living {
             .sum()
     }
 
-    /// Sets food just made on a surface of the tavern for the seller (packet 2S9: the counter holds
-    /// eight stacks and stews do not stack, so the rest goes to the tables).
+    /// A stack of `kind` for sale from `seller` on a surface of the tavern that new food can join.
+    fn stack_on_surface(&self, tavern: PlaceId, kind: Kind, seller: PersonId) -> Option<ThingId> {
+        self.surfaces(tavern).into_iter().flat_map(|s| self.things.contents(s)).find(|&o| {
+            self.things.get(o).is_some_and(|u| u.kind == kind && u.owner == Owner::Person(seller) && u.condition == 100)
+        })
+    }
+
+    /// Sets food just made on a surface of the tavern for the seller: it joins a stack of the same
+    /// food even when the surface is full, else takes a free place (packet W9: a full counter
+    /// refused loaves that would have merged; packet 2S9: the rest goes to the tables).
     fn serve(&mut self, tavern: PlaceId, id: ThingId, seller: PersonId) -> bool {
+        let Some(t) = self.things.get(id).copied() else { return false };
+        if t.condition == 100 && self.things.set_owner(id, Owner::Person(seller)).is_ok() {
+            if let Some(o) = self.stack_on_surface(tavern, t.kind, seller).filter(|&o| o != id) {
+                if self.things.merge(id, o).is_ok() {
+                    return true;
+                }
+            }
+        }
         for s in self.surfaces(tavern) {
             if self.carry(id, u16::MAX, At::On(s), Owner::Person(seller)) {
                 return true;
@@ -902,17 +950,20 @@ impl Living {
         }
     }
 
-    /// Each innkeeper keeps a till of a day's meals for the whole town and pays what the day took
-    /// above it out as wages, in equal shares to every other resident, in id order (packet 2S9:
-    /// the coins of every meal ended in one pocket, 520 of 630 by day 60, and by day 9 people
-    /// could no longer pay). The coins move by `Ledger::pay`, so their sum does not change.
+    /// Each innkeeper keeps a till of a day's meals for the whole town (everyone eats daily, so
+    /// `PRICE` for each person) and pays the day's takings above it out as wages, in equal shares to
+    /// every other resident, in id order (packet 2S9: the coins of every meal ended in one pocket,
+    /// 520 of 630 by day 60, and by day 9 people could no longer pay). Packet W9: only the day's
+    /// takings are shared, not the host's whole balance, and the till is `PRICE * people`. The coins
+    /// move by `Ledger::pay`, so their sum does not change.
     fn pay_wages(&mut self, world: &World, day: u32) {
         let others = world.people.len().saturating_sub(1) as u32;
-        let till = PRICE * (world.people.len() as u32 * u32::from(RISE)).div_ceil(u32::from(MEAL));
+        let till = PRICE * world.people.len() as u32;
         for tavern in self.ovens.clone() {
             let Some(host) = seller_of(world, &self.job, tavern) else { continue };
             let from = Account::Person(host);
-            let share = self.ledger.coins(from).saturating_sub(till).checked_div(others).unwrap_or(0);
+            let takings = self.takings(host, day);
+            let share = self.ledger.coins(from).saturating_sub(till).min(takings).checked_div(others).unwrap_or(0);
             if share == 0 {
                 continue;
             }
@@ -920,6 +971,20 @@ impl Living {
                 let _ = self.ledger.pay(from, Account::Person(p.id), share, day);
             }
         }
+    }
+
+    /// Coins others paid `who` on `day`, read back from the ledger (the day's entries are its tail).
+    fn takings(&self, who: PersonId, day: u32) -> u32 {
+        self.ledger
+            .entries()
+            .iter()
+            .rev()
+            .take_while(|e| !matches!(e, crate::ledger::Entry::Pay { why, .. } if *why < day))
+            .map(|e| match e {
+                crate::ledger::Entry::Pay { from, to, coins, why } if *to == Account::Person(who) && *from != *to && *why == day => *coins,
+                _ => 0,
+            })
+            .sum()
     }
 
     fn find_root(&self, id: ThingId) -> PlaceId {
@@ -1354,6 +1419,164 @@ mod tests {
         let rep = c.day(&w, 10, 4);
         assert_eq!(rep.eaten, 0);
         assert_eq!(dig(&c), before);
+    }
+
+    /// Fills every free place of the surfaces of a tavern with cups.
+    fn fill_surfaces(l: &mut Living, tavern: PlaceId) {
+        for s in l.surfaces(tavern) {
+            let cap = l.things.get(s).unwrap().kind.info().capacity as usize;
+            while l.things.contents(s).len() < cap {
+                l.ledger.import(&mut l.things, Kind::Cup, 1, At::On(s), Owner::Place(tavern)).unwrap();
+            }
+        }
+    }
+
+    fn host_of(w: &World, l: &Living) -> PersonId {
+        seller_of(w, &l.job, l.ovens[0]).unwrap()
+    }
+
+    /// Packet W9: the bread bought for a household lay shut in the home chest and nobody ate it.
+    /// A person opens the closed chest of their own home, takes a loaf and closes it again.
+    #[test]
+    fn home_bread_is_eaten() {
+        let w = town(1);
+        let mut l = Living::seed(&w, 1);
+        strip(&mut l, &[Kind::Loaf, Kind::Stew]);
+        let p = w.people.iter().find(|p| w.people.iter().filter(|q| q.home == p.home).count() >= 1).unwrap();
+        l.hunger.fill(0);
+        let coins = l.ledger.coins(Account::Person(p.id));
+        l.ledger.sink(Account::Person(p.id), coins, 0).unwrap();
+        let chest = l.find_at(Kind::Chest, p.home).expect("a chest at home");
+        l.things.set_open(chest, true).unwrap();
+        l.ledger.import(&mut l.things, Kind::Loaf, 2, At::In(chest), Owner::Place(p.home)).unwrap();
+        l.things.set_open(chest, false).unwrap();
+        l.hunger[p.id.index()] = 50;
+        let mut rep = LivingReport::default();
+        l.meals(&w, 1, &mut rep);
+        assert_eq!(rep.eaten, 1);
+        assert_eq!(rep.eaten_home, 1, "the household's bread was not eaten");
+        assert_eq!(l.total_at(Kind::Loaf, p.home), 1);
+        assert!(!l.things.get(chest).unwrap().open, "the chest is closed again");
+        assert_eq!(l.hunger(p.id), 0);
+        l.reconcile().unwrap();
+    }
+
+    /// Packet W9: everyone eats daily, so the till is a meal's price for each person.
+    #[test]
+    fn the_till_holds_a_day_of_meals() {
+        let w = default_town(1);
+        let mut l = Living::seed(&w, 1);
+        let host = host_of(&w, &l);
+        let till = PRICE * w.people.len() as u32;
+        assert_eq!(till, 2 * 30);
+        let buyer = w.people.iter().find(|p| p.id != host).unwrap().id;
+        l.ledger.mint(Account::Person(buyer), 300, 1);
+        l.ledger.pay(Account::Person(buyer), Account::Person(host), 300, 1).unwrap();
+        l.pay_wages(&w, 1);
+        let kept = l.ledger.coins(Account::Person(host));
+        assert!(kept >= till && kept < till + 29, "the host keeps {kept}, the till is {till}");
+        l.reconcile().unwrap();
+    }
+
+    /// Packet W9: the host paid out the whole balance above the till, the coins they began with
+    /// included. Only the day's takings are shared.
+    #[test]
+    fn wages_are_the_days_takings() {
+        let w = default_town(1);
+        let mut l = Living::seed(&w, 1);
+        let host = host_of(&w, &l);
+        let others = w.people.len() as u32 - 1;
+        let total = l.ledger.balance(&l.things).coins_total;
+        // Rich in coins on day 1 but nothing taken: nothing is paid out.
+        l.ledger.mint(Account::Person(host), 500, 0);
+        let before: Vec<u32> = w.people.iter().map(|p| l.ledger.coins(Account::Person(p.id))).collect();
+        l.pay_wages(&w, 1);
+        let after: Vec<u32> = w.people.iter().map(|p| l.ledger.coins(Account::Person(p.id))).collect();
+        assert_eq!(before, after, "wages were paid out of coins that were not takings");
+        // Then 100 coins are taken: a share of them, and not more, is paid out.
+        let buyer = w.people.iter().find(|p| p.id != host).unwrap().id;
+        l.ledger.mint(Account::Person(buyer), 100, 2);
+        l.ledger.pay(Account::Person(buyer), Account::Person(host), 100, 2).unwrap();
+        let host_before = l.ledger.coins(Account::Person(host));
+        l.pay_wages(&w, 2);
+        let paid = host_before - l.ledger.coins(Account::Person(host));
+        assert!(paid > 0 && paid <= 100, "paid {paid}");
+        assert_eq!(paid % others, 0);
+        assert_eq!(l.ledger.balance(&l.things).coins_total, total + 600);
+        l.reconcile().unwrap();
+    }
+
+    /// Packet W9: stews stack, so the counter does not fill with them and the oven keeps working
+    /// while there is demand.
+    #[test]
+    fn the_counter_does_not_fill_with_stews() {
+        for seed in 1..=3u64 {
+            let w = default_town(seed);
+            let mut l = Living::seed(&w, seed);
+            let tavern = l.ovens[0];
+            let wanted = meals_wanted(&w);
+            for d in 1..=30u32 {
+                l.day(&w, d, seed);
+                let stacks = l.surfaces(tavern).into_iter().flat_map(|s| l.things.contents(s)).filter(|&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Stew)).count();
+                assert!(stacks <= 2, "seed {seed} day {d}: {stacks} stacks of stew");
+                assert!(l.for_sale(tavern) >= wanted || l.room_for_food(tavern) >= 1, "seed {seed} day {d}: no place on the surfaces while the counter is short");
+                l.reconcile().unwrap();
+            }
+        }
+    }
+
+    /// Packet W9: with the surfaces full the loaves fell into the barrel and were never sold. They
+    /// now join the stack on the counter, and nothing is baked when there is no place for it.
+    #[test]
+    fn baked_bread_reaches_the_counter() {
+        let w = town(1);
+        let mut l = Living::seed(&w, 1);
+        let tavern = l.ovens[0];
+        fill_surfaces(&mut l, tavern);
+        assert_eq!(l.room_for_food(tavern), 0);
+        let before = l.for_sale(tavern);
+        let mut rep = LivingReport::default();
+        l.cook(&w, &mut rep);
+        assert!(made(&l, Recipe::Bake) > 0, "nothing was baked");
+        assert!(l.for_sale(tavern) > before);
+        for id in l.things.ids() {
+            let t = l.things.get(id).unwrap();
+            if edible(t.kind) && l.find_root(id) == tavern {
+                assert!(matches!(t.at, At::On(_)), "{:?} of the tavern lies off the counter: {:?}", t.kind, t.at);
+            }
+        }
+        l.reconcile().unwrap();
+        // With no loaf on the counter to join and no free place, the oven is left cold.
+        let mut l = Living::seed(&w, 1);
+        strip(&mut l, &[Kind::Loaf, Kind::Stew]);
+        fill_surfaces(&mut l, tavern);
+        let mut rep = LivingReport::default();
+        l.cook(&w, &mut rep);
+        assert_eq!(made(&l, Recipe::Bake) + made(&l, Recipe::Stew), 0);
+        assert_eq!(l.things.total(Kind::Loaf) + l.things.total(Kind::Stew), 0);
+        l.reconcile().unwrap();
+    }
+
+    /// Prints the figures of packet W9 (run with `--ignored --nocapture`).
+    #[test]
+    #[ignore]
+    fn measure_the_food_chain() {
+        for seed in 1..=5u64 {
+            let w = default_town(seed);
+            let mut l = Living::seed(&w, seed);
+            let (mut hungry, mut eaten, mut home) = (Vec::new(), 0, 0);
+            for d in 1..=30u32 {
+                let r = l.day(&w, d, seed);
+                hungry.push(r.hungry.len());
+                eaten += r.eaten;
+                home += r.eaten_home;
+                l.reconcile().unwrap();
+            }
+            let e = |k: Kind| l.ledger.entries().iter().map(|x| match x { crate::ledger::Entry::Eaten { kind, qty, .. } if *kind == k => *qty as u32, _ => 0 }).sum::<u32>();
+            let host = host_of(&w, &l);
+            let b = l.ledger.balance(&l.things);
+            println!("MEASURE seed {seed}: hungry median {} max {} eaten {eaten} loaves {} stews {} home {home} host coins {} coins {}/{}", median(hungry.clone()), hungry.iter().max().unwrap(), e(Kind::Loaf), e(Kind::Stew), l.ledger.coins(Account::Person(host)), b.coins_total, b.coins_declared);
+        }
     }
 
     #[test]

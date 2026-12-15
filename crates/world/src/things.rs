@@ -149,6 +149,7 @@ impl Kind {
                 i.material = Material::Food;
             }
             Stew => {
+                i.stacks = true;
                 i.food = true;
                 i.material = Material::Food;
             }
