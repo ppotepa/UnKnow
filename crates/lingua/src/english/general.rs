@@ -2287,6 +2287,20 @@ pub const CLASSES: &[Class] = &[
             ("neighbouring", "Near", &[]),
         ],
     },
+    Class {
+        name: "time adjective",
+        cat: Cat::Adj,
+        concept: "New",
+        reading: None,
+        plain: &[
+            "current", "future",
+        ],
+        own: &[
+            ("former", "Old", &[]),
+            ("previous", "Old", &[]),
+            ("eternal", "Old", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
