@@ -1,12 +1,13 @@
-//! Differential test of the chronicle's sources on claims (docs/lingua.md 13.3, step 3S3f):
-//! 400 random calls through the frame functions and through the claim twins give the same
-//! answers as a reference map, and the first source is kept.
+//! The chronicle's sources on claims (docs/lingua.md 13.3, step 3S3f): 400 random calls give the
+//! same answers as a reference map, and the first source is kept.
 use std::collections::BTreeMap;
 
 use chronicle::{Chronicle, Kind};
 use kernel::{EventId, GameTime, PersonId};
 use know::claim::Claim;
-use world::{Frame, Ref, Thing, Verb, When};
+use know::claim::build::deed;
+use kernel::PlaceId;
+use world::{Ref, Thing, Verb};
 
 struct Rng(u64);
 impl Rng {
@@ -16,33 +17,26 @@ impl Rng {
     }
 }
 
-fn frame(r: &mut Rng) -> Frame {
+fn claim(r: &mut Rng) -> Claim {
     let verbs = [Verb::Attack, Verb::Kill, Verb::Dwell];
-    let mut f = Frame::new(verbs[(r.next() % 3) as usize]);
-    if f.verb.takes(world::Role::Agent) {
-        f = f.agent(Ref::Person(PersonId((r.next() % 4) as u32)));
-    }
-    if f.verb.takes(world::Role::Thing) {
-        f = f.thing(Thing::Coins((r.next() % 3) as u16));
-    }
-    if f.verb.takes(world::Role::Time) {
-        f = f.on(When::Day((r.next() % 3) as u32));
-    }
-    f
+    let verb = verbs[(r.next() % 3) as usize];
+    let who = PersonId((r.next() % 4) as u32);
+    let thing = Thing::Coins((r.next() % 3) as u16);
+    let day = (r.next() % 3) as u32;
+    deed(verb, who, Ref::Unknown, thing, PlaceId(1), day)
 }
 
 #[test]
-fn sources_agree_through_frames_and_twins() {
+fn sources_agree_with_a_reference_map() {
     let mut r = Rng(7);
     let mut c = Chronicle::new();
-    let mut reference: BTreeMap<(PersonId, Frame), EventId> = BTreeMap::new();
+    let mut reference: BTreeMap<(PersonId, Claim), EventId> = BTreeMap::new();
     let mut hits = 0;
     for i in 0..400u32 {
         let who = PersonId((r.next() % 3) as u32);
-        let f = frame(&mut r);
-        let claim = Claim::from_frame(&f);
+        let claim = claim(&mut r);
         let ev = EventId(i);
-        let want = reference.get(&(who, f)).copied();
+        let want = reference.get(&(who, claim.clone())).copied();
         assert_eq!(c.source(who, &claim), want);
         hits += usize::from(want.is_some());
         match i % 3 {
@@ -52,19 +46,18 @@ fn sources_agree_through_frames_and_twins() {
                 c.set_source(who, &claim, EventId(i + 1000));
             }
         }
-        reference.entry((who, f)).or_insert(ev);
+        reference.entry((who, claim.clone())).or_insert(ev);
     }
     assert!(hits > 100);
     for ((who, f), ev) in &reference {
-        assert_eq!(c.source(*who, &Claim::from_frame(f)), Some(*ev));
+        assert_eq!(c.source(*who, f), Some(*ev));
     }
 }
 
 #[test]
 fn discarding_lines_keeps_sources_and_text() {
     let mut c = Chronicle::new();
-    let f = Frame::new(Verb::Dwell).agent(Ref::Person(PersonId(1)));
-    let claim = Claim::from_frame(&f);
+    let claim = Claim::event(Verb::Dwell).edited(|f| f.agent(Ref::Person(PersonId(1))));
     let id = c.push(Kind::Key, GameTime::default(), None, "Z", &[]);
     c.set_source(PersonId(1), &claim, id);
     let before = c.lines_from(0).to_vec();

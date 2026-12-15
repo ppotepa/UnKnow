@@ -6,7 +6,7 @@ use know::claim::Claim;
 use lingua::mcl::frame_conv::to_frame;
 use phrase::{notice, plain, say, Notice, Speaker, Utterance};
 use talk::{Act, Tone};
-use world::{beast, Evidence, Feeling, Frame, Mode, Names, Ref, Role as FRole, Tension, Thing as FThing, Verb, When, Where};
+use world::{beast, Evidence, Feeling, Mode, Names, Ref, Role as FRole, Tension, Thing as FThing, Verb, When, Where};
 
 struct N;
 impl Names for N {
@@ -32,8 +32,8 @@ impl Names for N {
 
 
 
-fn base(v: Verb) -> Frame {
-    let mut f = Frame::new(v);
+fn base(v: Verb) -> Claim {
+    let mut f = Claim::event(v);
     if v.takes(FRole::Agent) {
         f = f.agent(Ref::Beast(0));
     }
@@ -78,9 +78,9 @@ fn modes() -> [Mode; 6] {
 
 /// For each verb: every rung of every role, one role at a time over a full frame and over an
 /// empty one, in every mode, and the frames that blurring those reaches.
-fn frames(v: Verb) -> Vec<Frame> {
+fn frames(v: Verb) -> Vec<Claim> {
     let mut out = Vec::new();
-    for start in [base(v), Frame::new(v)] {
+    for start in [base(v), Claim::event(v)] {
         for r in REFS {
             if v.takes(FRole::Agent) {
                 out.push(start.agent(r));
@@ -116,8 +116,8 @@ fn frames(v: Verb) -> Vec<Frame> {
 }
 
 
-fn all_frames() -> Vec<Frame> {
-    let mut v: Vec<Frame> = Verb::ALL.into_iter().flat_map(frames).collect();
+fn all_frames() -> Vec<Claim> {
+    let mut v: Vec<Claim> = Verb::ALL.into_iter().flat_map(frames).collect();
     v.sort();
     v.dedup();
     v
@@ -130,11 +130,11 @@ fn speaker(wits: u8, tense: bool) -> Speaker {
     s
 }
 
-fn literal(act: Act, tone: Tone, f: Option<Frame>, i: usize) -> Utterance {
+fn literal(act: Act, tone: Tone, f: Option<Claim>, i: usize) -> Utterance {
     Utterance {
         act,
         tone,
-        claim: f.as_ref().map(Claim::from_frame),
+        claim: f,
         evidence: [None, Some(Evidence::Hearsay), Some(Evidence::Told), Some(Evidence::Witnessed), Some(Evidence::Own)][i % 5],
         source: i.is_multiple_of(2).then_some(PersonId(i as u32 % 4 + 1)),
         confidence: Unit([10u16, 40, 90][i % 3] * 655),
@@ -147,7 +147,7 @@ fn plain_of_a_claim_made_from_its_message_is_the_same() {
     let set = all_frames();
     assert!(set.len() > 7000);
     for f in &set {
-        let c = Claim::from_frame(f);
+        let c = f.clone();
         if let (true, Ok(made)) = (c.exact(), Claim::try_from_message(c.message())) {
             for today in [0u32, 8, 100] {
                 assert_eq!(plain(&c, today, &N), plain(&made, today, &N), "{f:?}");
@@ -161,13 +161,13 @@ fn with_claim_then_say_is_say_of_the_literal() {
     let set = all_frames();
     let mut i = 0usize;
     for (k, f) in set.iter().enumerate().step_by(7) {
-        let c = Claim::from_frame(f);
+        let c = f.clone();
         for tone in [Tone::Plain, Tone::Warm, Tone::Firm, Tone::Sly] {
             for act in Act::ALL {
                 let wits = [0u8, 5, 8][i % 3];
                 let sp = speaker(wits, i % 2 == 1);
                 let seed = (k % 3 + 1) as u64;
-                let a = literal(act, tone, Some(*f), i);
+                let a = literal(act, tone, Some(f.clone()), i);
                 let b = literal(act, tone, None, i).with_claim(&c);
                 assert_eq!(b.claim, Some(c.clone()));
                 assert_eq!(b.claim_of(), Some(&c));
@@ -183,7 +183,7 @@ fn with_claim_then_say_is_say_of_the_literal() {
 fn notices_on_claims() {
     let set = all_frames();
     for f in set.iter().step_by(5) {
-        let c = Claim::from_frame(f);
+        let c = f.clone();
         assert_eq!(Notice::fact(&c), Notice::Fact(Box::new(c.clone())));
         assert_eq!(Notice::talk(&c), Notice::Talk(Box::new(c.clone())));
         assert_eq!(Notice::fact(&c).claim(), Some(&c));
@@ -203,7 +203,7 @@ fn the_message_reads_back_as_the_face() {
     let set = all_frames();
     let (mut inexact, mut differ, mut unread) = (0usize, 0usize, 0usize);
     for f in &set {
-        let c = Claim::from_frame(f);
+        let c = f.clone();
         if c.exact() {
             let back = to_frame(c.message()).expect("an exact claim converts");
             assert_eq!(&back, c.view(), "{f:?}");
@@ -214,7 +214,7 @@ fn the_message_reads_back_as_the_face() {
             // may set the tense or a pronoun), so the differing ones are counted and bound.
             match to_frame(c.message()) {
                 Ok(back) if plain(&Claim::from_frame(&back), 10, &N) != plain(&c, 10, &N) => {
-                    assert!(matches!(f.mode, Mode::Asks(_)), "{f:?}");
+                    assert!(matches!(c.view().mode, Mode::Asks(_)), "{f:?}");
                     differ += 1;
                 }
                 Ok(_) => {}

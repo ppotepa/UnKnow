@@ -1,72 +1,55 @@
-//! Differential test of `Move::new` and `Move::claim` (docs/lingua.md 13.3, step 3S3b): over
-//! the set of frames of 3S1c, the constructor equals the struct expression and the reader is
-//! `Claim::from_frame` of the topic.
+//! `Move::new` and `Move::claim` (docs/lingua.md 13.3, step 3S3b): over a wide set of claims, the
+//! constructor equals the struct expression and the reader gives the topic.
 use kernel::{PersonId, PlaceId};
 use know::claim::Claim;
+use lingua::mcl::frame_conv::event_message;
 use talk::{Act, Move, Tone};
-use world::{Frame, Mode, Ref, Role, Thing, Verb, When, Where};
+use world::{Ref, Role, Thing, Verb};
 
-fn base(v: Verb) -> Frame {
-    let mut f = Frame::new(v);
-    if v.takes(Role::Agent) {
-        f = f.agent(Ref::Beast(0));
-    }
-    if v.takes(Role::Patient) {
-        f = f.patient(Ref::Person(PersonId(12)));
-    }
-    if v.takes(Role::Thing) {
-        f = f.thing(Thing::Coins(5));
-    }
-    if v.takes(Role::Place) {
-        f = f.at(Where::At(PlaceId(4)));
-    }
-    if v.takes(Role::Time) {
-        f = f.on(When::Day(61));
-    }
-    f
+fn base(v: Verb) -> Claim {
+    let a = if v.takes(Role::Agent) { Ref::Beast(0) } else { Ref::Unknown };
+    let p = if v.takes(Role::Patient) { Ref::Person(PersonId(12)) } else { Ref::Unknown };
+    let t = if v.takes(Role::Thing) { Thing::Coins(5) } else { Thing::None };
+    Claim::of(&event_message(v, a, p, t, v.takes(Role::Place).then_some(PlaceId(4)), v.takes(Role::Time).then_some(61), None))
 }
 
-fn all_frames() -> Vec<Frame> {
-    let modes = [Mode::Fact, Mode::Not, Mode::Maybe, Mode::Wants(Ref::Person(PersonId(3))), Mode::Asks(Role::Agent), Mode::AsksIf];
+fn all_claims() -> Vec<Claim> {
     let mut out = Vec::new();
     for v in Verb::ALL {
-        for start in [base(v), Frame::new(v)] {
-            for m in modes {
-                out.push(start.mode(m));
+        for start in [base(v), Claim::event(v)] {
+            for m in [start.clone(), start.not(), start.maybe(), start.wanted_by(Ref::Person(PersonId(3))), start.asks(Role::Agent), start.asks_if()] {
+                out.push(m);
             }
             for r in [Ref::Unknown, Ref::Someone, Ref::Kind(3), Ref::Person(PersonId(0)), Ref::Town] {
                 if v.takes(Role::Agent) {
-                    out.push(start.agent(r));
+                    out.push(start.edited(|f| f.agent(r)));
                 }
                 if v.takes(Role::Patient) {
-                    out.push(start.patient(r));
+                    out.push(start.edited(|f| f.patient(r)));
                 }
             }
         }
     }
-    out.retain(|f| f.valid());
+    out.retain(|c| c.valid());
     out.sort();
     out.dedup();
     out
 }
 
-
 #[test]
 fn new_is_the_struct_expression_and_claim_is_from_frame() {
-    let frames = all_frames();
-    assert!(frames.len() > 250, "the set is wide: {}", frames.len());
+    let claims = all_claims();
+    assert!(claims.len() > 250, "the set is wide: {}", claims.len());
     let tones = [Tone::Plain, Tone::Warm, Tone::Firm, Tone::Sly];
     let mut n = 0usize;
-    for (i, f) in frames.iter().enumerate() {
-        let c = Claim::from_frame(f);
+    for (i, c) in claims.iter().enumerate() {
         let act = Act::ALL[i % Act::ALL.len()];
         let tone = tones[i % 4];
         let (a, b) = (PersonId(i as u32 % 7), PersonId(1 + i as u32 % 5));
-        let made = Move::new(a, b, act, tone, Some(&c));
-        let lit = Move { actor: a, target: b, act, tone, topic: Some(Claim::from_frame(f)) };
+        let made = Move::new(a, b, act, tone, Some(c));
+        let lit = Move { actor: a, target: b, act, tone, topic: Some(c.clone()) };
         assert_eq!(made, lit);
-        assert_eq!(made.claim(), Some(&Claim::from_frame(f)));
-        assert_eq!(made.claim().unwrap().view(), f);
+        assert_eq!(made.claim(), Some(c));
         n += 1;
     }
     for act in Act::ALL {
@@ -76,5 +59,5 @@ fn new_is_the_struct_expression_and_claim_is_from_frame() {
             assert_eq!(made.claim(), None);
         }
     }
-    assert_eq!(n, frames.len());
+    assert_eq!(n, claims.len());
 }

@@ -63,19 +63,17 @@ impl Memory {
     }
 
     pub(crate) fn support(&self, claim: &Claim, role: Role) -> (usize, &Source) {
-        let claim = claim.view();
         self.sources.iter().enumerate()
-            .filter(|(_, b)| with_role_frame(*claim, b.held.claim.view(), role) == *claim)
+            .filter(|(_, b)| claim.role_same(&b.held.claim, role))
             .max_by_key(|(_, b)| (b.evidence, b.role_confidence(role))).expect("the role comes from a source")
     }
 
     /// Evidence for a factual disagreement with this combined view. Only a
     /// role whose differing value would cause the clash can supply evidence.
     fn dispute(&self, other: &Claim) -> (usize, Held) {
-        let claim = *self.view.claim.view();
-        let other = other.view();
-        if claim.mode == other.mode && claim.verb == other.verb {
-            let roles = Role::ALL.into_iter().filter(|&r| contradicts(&claim, &with_role_frame(claim, other, r)));
+        let claim = &self.view.claim;
+        if claim.same_kind_as(other) {
+            let roles = Role::ALL.into_iter().filter(|&r| contradicts_claims(claim, &claim.with_role_of(other, r)));
             if let Some((i, b, confidence)) = roles.map(|r| {
                 let (i, b) = self.support(&self.view.claim, r);
                 (i, b, b.role_confidence(r))
@@ -87,21 +85,8 @@ impl Memory {
     }
 }
 
-/// The role as a frame; for what is only compared.
-pub(crate) fn with_role_frame(mut f: Frame, from: &Frame, role: Role) -> Frame {
-    match role {
-        Role::Agent => f.agent = from.agent,
-        Role::Patient => f.patient = from.patient,
-        Role::Thing => f.thing = from.thing,
-        Role::Place => f.place = from.place,
-        Role::Time => f.time = from.time,
-    }
-    f
-}
-
 pub(crate) fn one_role(f: &Claim, role: Role) -> Claim {
-    let f = f.view();
-    Claim::from_frame(&with_role_frame(Frame::new(f.verb).mode(f.mode), f, role))
+    f.only_role(role)
 }
 
 pub(crate) fn new_memory_id(next: &mut u32) -> AccountId {
@@ -124,40 +109,26 @@ fn original_source(who: PersonId, b: &Held, next: &mut u32) -> Origins {
 /// A correction of one factual detail does not refute the other details
 /// carried by that source. Keep them with their original age and provenance.
 pub(crate) fn uncontested(old: &Claim, correction: &Claim) -> Option<Claim> {
-    let before = *old.view();
-    let correction = correction.view();
-    let mut old = before;
-    if old.verb != correction.verb || old.mode != correction.mode {
+    let before = old;
+    let mut old = before.clone();
+    if !before.same_kind_as(correction) {
         return None;
     }
     for role in Role::ALL {
-        if contradicts(&before, &with_role_frame(before, correction, role)) {
-            let absent = Frame::new(old.verb);
-            old = with_role_frame(old, &absent, role);
+        if contradicts_claims(before, &before.with_role_of(correction, role)) {
+            old = old.without_role(role);
         }
     }
-    (old != before && !contradicts(&old, correction)).then(|| Claim::from_frame(&old))
+    (old != *before && !contradicts_claims(&old, correction)).then_some(old)
 }
 
-
 impl Minds {
-    /// True when `held` says what `f` says with equal or more detail, and every
-    /// kind `f` names is the kind of the person `held` names there.
-    pub fn fits(&self, held: &Frame, f: &Frame) -> bool {
-        held.covers(f) && self.kinds_agree(&Claim::from_frame(held), &Claim::from_frame(f))
-    }
-
-    pub(crate) fn fits_claims(&self, held: &Claim, f: &Claim) -> bool {
+    pub fn fits_claims(&self, held: &Claim, f: &Claim) -> bool {
         held.covers(f) && self.kinds_agree(held, f)
     }
 
     pub(crate) fn kinds_agree(&self, a: &Claim, b: &Claim) -> bool {
-        let (a, b) = (a.view(), b.view());
-        let agree = |x: Ref, y: Ref| match (x, y) {
-            (Ref::Person(p), Ref::Kind(k)) | (Ref::Kind(k), Ref::Person(p)) => self.kind_of(p) == k,
-            _ => true,
-        };
-        agree(a.agent, b.agent) && agree(a.patient, b.patient)
+        a.kinds_agree_by(b, &|p| self.kind_of(p))
     }
 
     /// The belief by which `who` holds `c`. A source that covers the question
@@ -277,8 +248,8 @@ impl Minds {
     pub(crate) fn clash(&self, who: PersonId, claim: &Claim, account: Option<AccountId>) -> Option<(usize, usize, Held)> {
         let memories = self.memories.get(who.index())?;
         let clashes = memories.iter().enumerate().filter(|(_, m)| m.account == account).filter_map(|(i, m)| {
-            let direct = m.sources.iter().enumerate().filter(|(_, b)| contradicts(b.held.claim.view(), claim.view())).max_by_key(|(_, b)| strength(b));
-            let disputed = if contradicts(m.view.claim.view(), claim.view()) {
+            let direct = m.sources.iter().enumerate().filter(|(_, b)| contradicts_claims(&b.held.claim, claim)).max_by_key(|(_, b)| strength(b));
+            let disputed = if contradicts_claims(&m.view.claim, claim) {
                 let (j, disputed) = m.dispute(claim);
                 Some((i, j, disputed))
             } else { None };

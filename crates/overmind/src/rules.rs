@@ -11,7 +11,7 @@ use kernel::{PersonId, Unit};
 use know::claim::Claim;
 use talk::{Act, Outcome, Tone};
 use world::social::{deed_message, feels_message};
-use world::{About, Evidence, Feeling, Ref, Relation, Skill, Thing, Verb};
+use world::{Evidence, Feeling, Ref, Relation, Skill, Thing, Verb};
 
 /// The hand-written policy.
 #[derive(Clone, Copy, Default, Debug)]
@@ -141,7 +141,7 @@ fn held_of(s: &Situation) -> Vec<Claim> {
 
 /// The strongest deed I know of that the person did or underwent.
 fn deed_about<'a>(held: &'a [Claim], p: PersonId) -> Option<&'a Claim> {
-    held.iter().find(|c| c.view().is_deed() && c.view().involves(p))
+    held.iter().find(|c| c.is_deed() && c.involves(p))
 }
 
 /// A question: what is new, how I feel about someone, or whether a claim is true.
@@ -163,7 +163,7 @@ fn answer(s: &Situation, willing: bool, ops: &mut Vec<Op>) {
             Some(c) => reveal(s, Act::Tell, c, ops),
             None => ops.push(say(Act::DontKnow, tone(s), None)),
         },
-        Some(c) if c.view().verb == Verb::Feel && c.view().doer() == Some(s.me) => {
+        Some(c) if c.feeling_of(s.me) => {
             let Some((p, r)) = s.about else { return };
             let felt = if r.familiarity > 0 { feeling(r) } else { None };
             let deed = deed_about(&held, p);
@@ -191,7 +191,7 @@ fn answer(s: &Situation, willing: bool, ops: &mut Vec<Op>) {
 }
 
 fn place_day(s: &Situation, c: &Claim) -> (kernel::PlaceId, u32) {
-    (c.view().spot().unwrap_or(s.place), s.today)
+    (c.spot().unwrap_or(s.place), s.today)
 }
 
 /// The speaker tells me something. What I saw wins over what I am told.
@@ -266,7 +266,6 @@ fn lean(s: &Situation) -> i8 {
 /// A deed the town comes to know of someone else shifts my trust in them: worse
 /// for a wrong, better for a kindness, more when a high-standing teller says it.
 fn judge(s: &Situation, c: &Claim, ops: &mut Vec<Op>) {
-    let c = c.view();
     if let (true, Some(who)) = (c.is_deed(), c.doer()) {
         if who != s.me && who != s.mv.actor {
             let weight = c.gravity() as i32 * (100 + s.rank as i32) / 100;

@@ -5,7 +5,7 @@ use kernel::{Hash64, PersonId, Unit};
 use know::claim::Claim;
 use know::Minds;
 use std::collections::BTreeMap;
-use world::{About, Frame, Relation, Temperament};
+use world::{Relation, Temperament};
 
 /// A claim the town talks about, with a strength from 1 to 100.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -56,16 +56,6 @@ impl Town {
         self.rumours.iter().find(|r| r.claim == *claim).map_or(0, |r| r.strength)
     }
 
-    /// `strength_of` for a frame (a door for callers that still hold one).
-    pub fn strength(&self, claim: &Frame) -> u8 {
-        self.strength_of(&Claim::from_frame(claim))
-    }
-
-    /// `add_claim` for a frame (a door for callers that still hold one).
-    pub fn add(&mut self, claim: Frame, by: i8) -> u8 {
-        self.add_claim(&Claim::from_frame(&claim), by)
-    }
-
     /// Moves a claim's strength, kept from 0 to 100. Returns the new strength.
     pub fn add_claim(&mut self, claim: &Claim, by: i8) -> u8 {
         let i = match self.rumours.binary_search_by(|r| r.claim.cmp(claim)) {
@@ -88,7 +78,7 @@ impl Town {
     pub fn view(&self, who: PersonId) -> i8 {
         let mut sum = 0i32;
         for r in &self.rumours {
-            let c = r.claim.view();
+            let c = &r.claim;
             if c.is_deed() && c.doer() == Some(who) {
                 let sign = if c.wrong() { -1 } else { 1 };
                 sum += sign * c.gravity() as i32 * r.strength as i32 / 6;
@@ -100,7 +90,7 @@ impl Town {
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
         for r in &self.rumours {
-            r.claim.view().hash_into(&mut h);
+            r.claim.hash_view_into(&mut h);
             h.u8(r.strength);
         }
         h.finish()

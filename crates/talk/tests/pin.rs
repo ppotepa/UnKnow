@@ -10,8 +10,8 @@ use golden::check;
 use kernel::{draw_below, stream, Hash64, PersonId, PlaceId, Unit};
 use talk::{contest, read, weigh, Act, Circle, Group, Move, Outcome, Standing, Talk, Tone, CIRCLE_MEMBER_LIMIT, CIRCLE_TURN_LIMIT};
 use know::claim::Claim;
-use world::social::{deed, feels};
-use world::{Mode, Ref, Relation, Role, Sheet, Skill, Temperament, Tension, Thing, Verb};
+use know::claim::build::{deed, feels, incident};
+use world::{Ref, Relation, Role, Sheet, Skill, Temperament, Tension, Thing, Verb};
 
 /// The tag of this file's draws.
 const TAG: u64 = 0x5441_4C50;
@@ -43,12 +43,12 @@ fn topics() -> [Option<Claim>; 7] {
     let steal = deed(Verb::Steal, p(1), Ref::Person(p(2)), Thing::Coins(3), PlaceId(2), 5);
     [
         None,
-        Some(Claim::from_frame(&steal)),
-        Some(Claim::from_frame(&feels(p(3), world::Feeling::Trust, p(1)))),
-        Some(Claim::from_frame(&steal.mode(Mode::AsksIf))),
-        Some(Claim::from_frame(&steal.mode(Mode::Asks(Role::Agent)))),
-        Some(Claim::from_frame(&steal.mode(Mode::Not))),
-        Some(Claim::from_frame(&world::social::incident(1, PlaceId(0), 3))),
+        Some(steal.clone()),
+        Some(feels(p(3), world::Feeling::Trust, p(1))),
+        Some(steal.asks_if()),
+        Some(steal.asks(Role::Agent)),
+        Some(steal.not()),
+        Some(incident(1, PlaceId(0), 3)),
     ]
 }
 
@@ -85,7 +85,7 @@ fn mv(act: Act, tone: Tone, topic: Option<Claim>) -> Move {
 }
 
 fn tell(c: &Option<Claim>) -> String {
-    c.as_ref().map_or("-".to_string(), |c| c.view().spell())
+    c.as_ref().map_or("-".to_string(), |c| c.spell_view())
 }
 
 fn hash_of_talk(t: &Talk) -> u64 {

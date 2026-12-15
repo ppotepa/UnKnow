@@ -8,7 +8,8 @@
 //! unless the frame names a time.
 
 use crate::{join, Cx, MASS, NUMS};
-use world::{Feeling, Frame, Mode, Ref, Role, Thing, Verb, When, Where};
+use crate::face::Reading;
+use world::{Feeling, Mode, Ref, Role, Thing, Verb, When, Where};
 
 /// How a verb is said: base, third person present, past, past participle,
 /// and the word before the patient ("" when the patient is the direct object).
@@ -100,7 +101,7 @@ struct Skip {
 
 impl Cx<'_> {
     /// The verb of a frame: a feeling's own verb when the frame holds one.
-    fn lexeme(&self, f: &Frame) -> (Lex, bool) {
+    fn lexeme(&self, f: &Reading) -> (Lex, bool) {
         let wide = self.lv == 2;
         match (f.verb, f.thing, f.patient) {
             (Verb::Feel, Thing::Feeling(c), p) if p != Ref::Unknown => (feel_lex(Feeling::from_code(c), wide), true),
@@ -191,7 +192,7 @@ impl Cx<'_> {
     }
 
     /// The objects after the verb: patient and thing, in the verb's order.
-    fn objects(&self, f: &Frame, lx: Lex, feeling: bool, subject: Ref, skip: Skip) -> String {
+    fn objects(&self, f: &Reading, lx: Lex, feeling: bool, subject: Ref, skip: Skip) -> String {
         let patient = if skip.patient || f.patient == Ref::Unknown { String::new() } else { self.acc(f.patient, subject) };
         let needs_thing = f.verb.needs(Role::Thing) && f.verb != Verb::Owe;
         let thing = match f.thing {
@@ -209,7 +210,7 @@ impl Cx<'_> {
     }
 
     /// Place and time, as the clipped speaker drops them.
-    fn tail(&self, f: &Frame, skip: Skip) -> String {
+    fn tail(&self, f: &Reading, skip: Skip) -> String {
         let at = if skip.place { String::new() } else { self.where_words(f.place) };
         let when = if skip.time { String::new() } else { self.when_words(f.time) };
         join(&[&at, &when])
@@ -226,7 +227,7 @@ impl Cx<'_> {
     }
 
     /// The finite verb: present for a state with no time, past otherwise.
-    fn finite(&self, f: &Frame, subject: Ref, lx: Lex) -> &'static str {
+    fn finite(&self, f: &Reading, subject: Ref, lx: Lex) -> &'static str {
         if state(f.verb) && f.time == When::Unknown {
             self.present(subject, lx)
         } else if lx.base == "be" && self.you(subject) {
@@ -237,7 +238,7 @@ impl Cx<'_> {
     }
 
     /// The helping verb for a denial or a question: do, does, did; or a form of be.
-    fn aux(&self, f: &Frame, subject: Ref, lx: Lex) -> &'static str {
+    fn aux(&self, f: &Reading, subject: Ref, lx: Lex) -> &'static str {
         let now = state(f.verb) && f.time == When::Unknown;
         if lx.base == "be" {
             return self.finite(f, subject, lx);
@@ -250,7 +251,7 @@ impl Cx<'_> {
     }
 
     /// A form of "be" for a passive subject.
-    fn be(&self, f: &Frame, subject: Ref) -> &'static str {
+    fn be(&self, f: &Reading, subject: Ref) -> &'static str {
         let now = state(f.verb) && f.time == When::Unknown;
         match (now, self.me(subject), self.you(subject)) {
             (true, true, _) => "am",
@@ -263,13 +264,13 @@ impl Cx<'_> {
 
     /// True when the frame is said in the passive: nothing is said of the
     /// agent, and the patient is the direct object of the verb.
-    fn passive(&self, f: &Frame, lx: Lex) -> bool {
+    fn passive(&self, f: &Reading, lx: Lex) -> bool {
         f.agent == Ref::Unknown && lx.prep.is_empty() && f.patient != Ref::Unknown && lx.base != "be"
     }
 
     /// The frame as a clause in its mode. `drop_place` and `drop_time` leave
     /// those roles out, as a clipped speaker does.
-    pub(crate) fn sentence(&self, f: &Frame, drop_place: bool, drop_time: bool) -> String {
+    pub(crate) fn sentence(&self, f: &Reading, drop_place: bool, drop_time: bool) -> String {
         let skip = Skip { place: drop_place, time: drop_time, ..Skip::default() };
         let line = match f.mode {
             Mode::Fact => self.affirm(f, skip),
@@ -283,7 +284,7 @@ impl Cx<'_> {
     }
 
     /// "Tom stole bread from Edda at the store yesterday", "Edda was attacked".
-    fn affirm(&self, f: &Frame, skip: Skip) -> String {
+    fn affirm(&self, f: &Reading, skip: Skip) -> String {
         let (lx, feeling) = self.lexeme(f);
         let tail = self.tail(f, skip);
         if self.passive(f, lx) {
@@ -295,7 +296,7 @@ impl Cx<'_> {
     }
 
     /// "Tom did not steal bread from Edda", "Edda was not attacked".
-    fn deny(&self, f: &Frame, skip: Skip) -> String {
+    fn deny(&self, f: &Reading, skip: Skip) -> String {
         let (lx, feeling) = self.lexeme(f);
         let tail = self.tail(f, skip);
         if self.passive(f, lx) {
@@ -308,7 +309,7 @@ impl Cx<'_> {
     }
 
     /// "Edda wants someone to kill the boar", "Edda wants to leave".
-    fn wish(&self, f: &Frame, wanter: Ref, skip: Skip) -> String {
+    fn wish(&self, f: &Reading, wanter: Ref, skip: Skip) -> String {
         let (lx, feeling) = self.lexeme(f);
         let wants = if self.me(wanter) || self.you(wanter) { "want" } else { "wants" };
         let doer = if f.agent == wanter { String::new() } else { self.acc(f.agent, wanter) };
@@ -317,7 +318,7 @@ impl Cx<'_> {
     }
 
     /// "did Tom steal bread from Edda", "was Edda attacked", "does Edda fear Tom".
-    fn ask_if(&self, f: &Frame, skip: Skip) -> String {
+    fn ask_if(&self, f: &Reading, skip: Skip) -> String {
         let (lx, feeling) = self.lexeme(f);
         let tail = self.tail(f, skip);
         if self.passive(f, lx) {
@@ -330,7 +331,7 @@ impl Cx<'_> {
     }
 
     /// A question for one role: who, whom, what, how, where or when.
-    fn ask_role(&self, f: &Frame, role: Role, skip: Skip) -> String {
+    fn ask_role(&self, f: &Reading, role: Role, skip: Skip) -> String {
         let (lx, feeling) = self.lexeme(f);
         let verb = if lx.base == "be" { "" } else { lx.base };
         match role {
@@ -366,7 +367,7 @@ impl Cx<'_> {
     }
 
     /// The deed as an infinitive with whose deed it is: ("you", "save Boris", false).
-    pub(crate) fn infinitive(&self, f: &Frame) -> Option<(String, String, bool)> {
+    pub(crate) fn infinitive(&self, f: &Reading) -> Option<(String, String, bool)> {
         use world::About;
         if !f.is_deed() || f.agent == Ref::Unknown {
             return None;

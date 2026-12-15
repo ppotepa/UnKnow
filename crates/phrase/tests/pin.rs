@@ -10,8 +10,8 @@ use kernel::{Hash64, PersonId, PlaceId, Unit};
 use know::claim::Claim;
 use phrase::{greet_up, heed, notice, plain, say, say_trade, Heed, Notice, Speaker, Thing as Goods, Utterance};
 use talk::{Act, Tone};
-use world::social::{deed, feels};
-use world::{beast, Evidence, Feeling, Frame, Mode, Names, Ref, Role, Tension, Thing, Verb, When, Where};
+use know::claim::build::{deed, feels};
+use world::{beast, Evidence, Feeling, Mode, Names, Ref, Role, Tension, Thing, Verb, When, Where};
 
 struct N;
 const P: [&str; 8] = ["Tom", "Anna", "Edda", "Boris", "Mira", "Joss", "Olga", "Finn"];
@@ -60,8 +60,8 @@ fn whole(name: &str, lines: &[String], out: &mut String) {
     }
 }
 
-fn base(v: Verb) -> Frame {
-    let mut f = Frame::new(v);
+fn base(v: Verb) -> Claim {
+    let mut f = Claim::event(v);
     if v.takes(Role::Agent) {
         f = f.agent(Ref::Person(PersonId(0)));
     }
@@ -80,8 +80,8 @@ fn base(v: Verb) -> Frame {
     f
 }
 
-const MODES: [fn(Frame) -> Frame; 6] = [
-    |f| f,
+const MODES: [fn(&Claim) -> Claim; 6] = [
+    |f| f.clone(),
     |f| f.mode(Mode::Not),
     |f| f.mode(Mode::Maybe),
     |f| f.mode(Mode::Wants(Ref::Person(PersonId(3)))),
@@ -92,12 +92,12 @@ const MODES: [fn(Frame) -> Frame; 6] = [
 /// Frames covering every verb in every mode, up to three to a verb (the first of four that are well formed): a full one, a bare one
 /// with only the needed roles, one with the patient unknown, away from the town and long ago,
 /// and one with someone for the doer.
-fn frames60() -> Vec<Frame> {
+fn frames60() -> Vec<Claim> {
     let mut out = Vec::new();
     for (i, v) in Verb::ALL.into_iter().enumerate() {
         let mut mine = Vec::new();
         let full = base(v);
-        let mut bare = Frame::new(v);
+        let mut bare = Claim::event(v);
         for role in Role::ALL {
             if v.needs(role) {
                 bare = match role {
@@ -119,10 +119,10 @@ fn frames60() -> Vec<Frame> {
         if v.takes(Role::Time) {
             vague = vague.on(When::LongAgo);
         }
-        let someone = if v.takes(Role::Agent) { full.agent(Ref::Someone) } else { full };
+        let someone = if v.takes(Role::Agent) { full.agent(Ref::Someone) } else { full.clone() };
         for (j, f) in [full, bare, vague, someone].into_iter().enumerate() {
             // The mode that comes round for this frame, or the next that makes a valid frame.
-            if let Some(g) = (0..6).map(|k| MODES[(i * 4 + j + k) % 6](f)).find(|g| g.valid()) {
+            if let Some(g) = (0..6).map(|k| MODES[(i * 4 + j + k) % 6](&f)).find(|g| g.valid()) {
                 mine.push(g);
             }
         }
@@ -140,11 +140,11 @@ fn speaker(wits: u8, tense: bool) -> Speaker {
     s
 }
 
-fn utterance(act: Act, tone: Tone, claim: Option<Frame>, evidence: Option<Evidence>, conf: u16, i: usize) -> Utterance {
+fn utterance(act: Act, tone: Tone, claim: Option<Claim>, evidence: Option<Evidence>, conf: u16, i: usize) -> Utterance {
     Utterance {
         act,
         tone,
-        claim: claim.as_ref().map(Claim::from_frame),
+        claim,
         evidence,
         source: i.is_multiple_of(2).then_some(PersonId(i as u32 % 4 + 1)),
         confidence: Unit(conf),
@@ -155,8 +155,8 @@ fn utterance(act: Act, tone: Tone, claim: Option<Frame>, evidence: Option<Eviden
 #[test]
 fn say_over_the_grid() {
     let frames = frames60();
-    let mut claims: Vec<Option<Frame>> = vec![None];
-    claims.extend(frames.iter().copied().map(Some));
+    let mut claims: Vec<Option<Claim>> = vec![None];
+    claims.extend(frames.iter().cloned().map(Some));
     let mut lines = Vec::new();
     let mut i = 0usize;
     for seed in SEEDS {
@@ -169,7 +169,7 @@ fn say_over_the_grid() {
                             // tone meets each of them without the grid growing five and three times.
                             let evidence = EVIDENCE[(i + ci) % 5];
                             let conf = [10u16, 40, 90][(i / 5 + ci) % 3] * 655;
-                            let u = utterance(act, tone, *claim, evidence, conf, i);
+                            let u = utterance(act, tone, claim.clone(), evidence, conf, i);
                             let said = say(&u, &speaker(wits, tense), PersonId(1), 10, &N, seed);
                             lines.push(format!("s{seed} c{ci} {tone:?} {act:?} w{wits} {} e{:?} k{conf} -> {said}", if tense { "tense" } else { "calm" }, evidence));
                             i += 1;
@@ -191,8 +191,8 @@ fn the_sixty_frames_said_whole() {
     let mut said = Vec::new();
     let mut plains = Vec::new();
     for (i, f) in frames.iter().enumerate() {
-        said.push(format!("{i} {} => {}", f.spell(), say(&utterance(Act::Tell, Tone::Plain, Some(*f), Some(Evidence::Witnessed), 65535, 1), &speaker(5, false), PersonId(1), 10, &N, 1)));
-        plains.push(format!("{i} {}", plain(&Claim::from_frame(f), 10, &N)));
+        said.push(format!("{i} {} => {}", f.spell_view(), say(&utterance(Act::Tell, Tone::Plain, Some(f.clone()), Some(Evidence::Witnessed), 65535, 1), &speaker(5, false), PersonId(1), 10, &N, 1)));
+        plains.push(format!("{i} {}", plain(f, 10, &N)));
     }
     let mut distinct: Vec<String> = said.iter().map(|l| l.split(" => ").nth(1).unwrap().to_string()).collect();
     distinct.sort();
@@ -207,9 +207,9 @@ fn the_sixty_frames_said_whole() {
 fn plain_of_every_verb_in_every_mode() {
     let mut lines = Vec::new();
     for v in Verb::ALL {
-        let mut set = vec![base(v), Frame::new(v)];
+        let mut set = vec![base(v), Claim::event(v)];
         if v.takes(Role::Agent) {
-            set.push(Frame::new(v).agent(Ref::Someone));
+            set.push(Claim::event(v).agent(Ref::Someone));
             set.push(base(v).agent(Ref::Kind(3)));
             set.push(base(v).agent(Ref::Beast(beast::BOAR)));
         }
@@ -227,12 +227,12 @@ fn plain_of_every_verb_in_every_mode() {
         }
         for (fi, f) in set.into_iter().enumerate() {
             for (mi, m) in MODES.iter().enumerate() {
-                let g = m(f);
+                let g = m(&f);
                 if !g.valid() {
                     continue;
                 }
                 for today in [0u32, 8, 100] {
-                    lines.push(format!("{} f{fi} m{mi} d{today} -> {}", g.spell(), plain(&Claim::from_frame(&g), today, &N)));
+                    lines.push(format!("{} f{fi} m{mi} d{today} -> {}", g.spell_view(), plain(&g, today, &N)));
                 }
             }
         }
@@ -270,10 +270,10 @@ fn trade_notice_heed_and_greeting() {
     let steal = deed(Verb::Steal, PersonId(1), Ref::Person(PersonId(2)), Thing::None, PlaceId(1), 6);
     let notices = [
         Notice::Trouble { place: PlaceId(2), since: 4 },
-        Notice::fact(&Claim::from_frame(&steal)),
-        Notice::fact(&Claim::from_frame(&steal.mode(Mode::Not))),
-        Notice::talk(&Claim::from_frame(&steal)),
-        Notice::talk(&Claim::from_frame(&feels(PersonId(3), Feeling::Fear, PersonId(4)))),
+        Notice::fact(&steal),
+        Notice::fact(&steal.not()),
+        Notice::talk(&steal),
+        Notice::talk(&feels(PersonId(3), Feeling::Fear, PersonId(4))),
         Notice::Quarrel { a: PersonId(1), b: PersonId(5), day: 7 },
         Notice::Price { item: "apple", place: PlaceId(3), before: 2, now: 5 },
         Notice::Price { item: "knife", place: PlaceId(0), before: 9, now: 4 },

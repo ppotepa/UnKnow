@@ -10,57 +10,13 @@ use crate::claim::Claim;
 /// two exact doers or two exact places of the same deed; two feelings of one person toward
 /// another, one pleasant and one not; two different incidents at one place on one day.
 pub fn contradicts_claims(a: &Claim, b: &Claim) -> bool {
-    if a.contradicts(b) {
-        return true;
-    }
-    let (a, b) = (a.view(), b.view());
-    if a.mode != Mode::Fact || b.mode != Mode::Fact {
-        return false;
-    }
-    rival_deeds(a, b) || rival_feelings(a, b) || rival_incidents(a, b)
+    a.contradicts(b) || a.rivals(b)
 }
-
-/// Two frames that cannot both be so: `contradicts_claims` of their claims.
-pub fn contradicts(a: &Frame, b: &Frame) -> bool {
-    contradicts_claims(&Claim::from_frame(a), &Claim::from_frame(b))
-}
-
-fn rival_deeds(a: &Frame, b: &Frame) -> bool {
-    let victim = a.patient.is_exact() || a.patient == Ref::Town;
-    let same = a.verb == b.verb && a.is_deed() && b.is_deed() && a.patient == b.patient && victim;
-    let day = a.day().is_some() && a.day() == b.day();
-    let doers = matches!((a.agent, b.agent), (Ref::Person(x), Ref::Person(y)) if x != y);
-    let places = matches!((a.place, b.place), (Where::At(x), Where::At(y)) if x != y);
-    same && day && (doers || places)
-}
-
-/// Two feelings of one person toward another are rivals only when one is
-/// pleasant (liking, trust) and the other is not (contempt, fear). Two
-/// pleasant feelings, or two unpleasant ones, can both be so.
-fn rival_feelings(a: &Frame, b: &Frame) -> bool {
-    a.is_feeling() && b.is_feeling() && a.agent == b.agent && a.patient == b.patient && a.agent.is_exact() && a.patient.is_exact() && pleasant(a.feeling()) != pleasant(b.feeling())
-}
-
-fn pleasant(f: Option<world::Feeling>) -> bool {
-    matches!(f, Some(world::Feeling::Liking | world::Feeling::Trust))
-}
-
-/// An incident names no person: a fright, a quarrel, a theft or a ruin by a beast.
-fn incident_like(f: &Frame) -> bool {
-    matches!(f.verb, Verb::Fright | Verb::Quarrel | Verb::Steal | Verb::Ruin) && f.doer().is_none() && f.done_to().is_none()
-}
-
-fn rival_incidents(a: &Frame, b: &Frame) -> bool {
-    let here = matches!(a.place, Where::At(_)) && a.place == b.place && a.day().is_some() && a.day() == b.day();
-    incident_like(a) && incident_like(b) && here && (a.verb != b.verb || a.agent != b.agent)
-}
-
 
 impl Minds {
     /// True when a claim names the person or one of their own as doer or done to.
     pub fn concerns_claim(&self, who: PersonId, c: &Claim) -> bool {
-        let f = c.view();
-        f.involves(who) || self.kin_of(who).iter().any(|&k| f.involves(k))
+        c.involves(who) || self.kin_of(who).iter().any(|&k| c.involves(k))
     }
 }
 
@@ -68,7 +24,9 @@ impl Minds {
 mod tests {
     use super::*;
     use kernel::{PersonId, PlaceId};
-    use world::{social, Feeling, Role, Thing};
+    use crate::claim::{contradicts, rival_deeds, rival_feelings, rival_incidents};
+    use world::{social, Feeling, Mode, Ref, Role, Thing, Verb, When, Where};
+    use world::Frame;
 
     fn p(n: u32) -> PersonId {
         PersonId(n)

@@ -8,12 +8,6 @@
 use kernel::PersonId;
 use know::claim::Claim;
 use know::Minds;
-use world::{About, Frame};
-
-/// The one door: a frame as a claim.
-pub fn claim_of(f: &Frame) -> Claim {
-    Claim::from_frame(f)
-}
 
 /// The claim of a message a `world::social` builder made: those messages are exact (a test of
 /// `world` proves each equal to its frame's), so the view is read back from the message.
@@ -28,13 +22,12 @@ pub(crate) fn says(held: &Claim, asked: &Claim) -> bool {
 
 /// True when `seen` shows a claimed kill (`said`) false: a game rule over roles.
 pub(crate) fn belies(seen: &Claim, said: &Claim) -> bool {
-    seen.view().belies(said.view())
+    seen.belies(said)
 }
 
 /// True for a harmful deed done by `me`.
 pub(crate) fn own_wrong(me: PersonId, c: &Claim) -> bool {
-    let v = c.view();
-    v.doer() == Some(me) && v.is_deed() && v.wrong()
+    c.doer() == Some(me) && c.is_deed() && c.wrong()
 }
 
 /// Two claims that cannot both be so: the frame's rule and the game's rival rules.
@@ -45,5 +38,5 @@ pub(crate) fn clashes(a: &Claim, b: &Claim) -> bool {
 /// True when a held belief bears on a topic: it fits it, the topic covers it, they clash,
 /// it belies the topic, or it involves the person asked about.
 pub(crate) fn bears_on(minds: &Minds, held: &Claim, topic: &Claim, about: Option<PersonId>) -> bool {
-    minds.fits(held.view(), topic.view()) || topic.covers(held) || clashes(held, topic) || belies(held, topic) || about.is_some_and(|p| held.view().involves(p))
+    minds.fits_claims(held, topic) || topic.covers(held) || clashes(held, topic) || belies(held, topic) || about.is_some_and(|p| held.involves(p))
 }

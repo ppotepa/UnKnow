@@ -2,11 +2,10 @@
 
 use super::Memory;
 use crate::claim::Claim;
-use crate::memory::with_role_frame;
 use kernel::{AccountId, Hash64, PersonId, SourceId, Unit};
 use std::{collections::BTreeMap, ops::Deref};
 use crate::held::Held;
-use world::{Frame, Role};
+use world::Role;
 
 const MAX_ORIGINS: usize = 4;
 const ALL_ROLES: u8 = (1 << Role::ALL.len()) - 1;
@@ -14,9 +13,7 @@ const ALL_ROLES: u8 = (1 << Role::ALL.len()) - 1;
 pub(super) fn role_bit(role: Role) -> u8 { 1 << role as u8 }
 
 pub(super) fn role_is_stated(claim: &Claim, role: Role) -> bool {
-    let claim = claim.view();
-    let blank = Frame::new(claim.verb);
-    with_role_frame(blank, claim, role) != blank
+    claim.role_stated(role)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

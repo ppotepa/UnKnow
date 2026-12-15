@@ -20,7 +20,9 @@ use evidence::{role_is_stated, Changes, Origin, Origins, Source};
 pub use evidence::BeliefChange;
 use kernel::{chance, draw_below, stream, AccountId, GameTime, Hash64, PersonId, SourceId, Unit};
 use std::collections::BTreeMap;
-use world::{About, Deed, Evidence, Frame, Mode, Ref, Relation, Role, Verb, When, Where};
+use world::{Deed, Evidence, Frame, Relation, Role};
+#[cfg(test)]
+use world::{About, Mode, Ref, Verb, When, Where};
 
 mod fading;
 #[cfg(any(test, feature = "fx"))]
@@ -31,7 +33,8 @@ mod rules;
 mod telling;
 
 pub use held::Held;
-pub use rules::{contradicts, contradicts_claims};
+pub use claim::contradicts;
+pub use rules::contradicts_claims;
 use memory::{new_memory_id, one_role, uncontested, Memory};
 
 /// Separates the draws of knowing less from every other use of the talk stream.

@@ -5,7 +5,7 @@
 //! Old, unremarkable ones blur one role at a time instead of vanishing.
 use crate::claim::Claim;
 use kernel::{Hash64, PersonId, PlaceId};
-use world::{Frame, Role};
+use world::Role;
 
 const RECENT_CAP: usize = 64;
 const KEPT_CAP: usize = 32;
@@ -55,24 +55,6 @@ pub struct Episodes {
 
 fn age_key(e: &Episode) -> (u32, u16) {
     (e.day, e.minute)
-}
-
-fn shared_roles(a: &Frame, b: &Frame) -> i32 {
-    let mut n = 0;
-    for r in Role::ALL {
-        if a.is_absent(r) || b.is_absent(r) {
-            continue;
-        }
-        let same = match r {
-            Role::Agent => a.agent == b.agent,
-            Role::Patient => a.patient == b.patient,
-            Role::Thing => a.thing == b.thing,
-            Role::Place => a.place == b.place,
-            Role::Time => a.time == b.time,
-        };
-        n += i32::from(same);
-    }
-    n
 }
 
 impl Episodes {
@@ -141,10 +123,10 @@ impl Episodes {
                 } else if f.covers(&e.frame) {
                     m += 40;
                 }
-                if e.frame.view().verb == f.view().verb {
+                if e.frame.same_verb(f) {
                     m += 20;
                 }
-                m += 6 * shared_roles(e.frame.view(), f.view());
+                m += 6 * e.frame.shared_roles(f);
             }
             if asked && m == 0 {
                 continue;
@@ -322,7 +304,7 @@ fn get_episode(r: &mut Reader) -> Option<Episode> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use world::{Ref, Thing, Verb, When, Where};
+    use world::{Frame, Ref, Thing, Verb, When, Where};
 
     fn ep(id: u64, day: u32, who: u32, sal: u8, f: Frame) -> Episode {
         Episode { id, who: vec![PersonId(who)], place: PlaceId(1), day, minute: id as u16, frame: Claim::from_frame(&f), salience: sal, valence: 0, causes: vec![], firsthand: true }

@@ -4,7 +4,7 @@
 use crate::affect::{self, Affect, AffectStore, Appraisal, Social};
 use crate::apply::{apply, Book, Done, Note};
 use crate::op::Op;
-use crate::said::{bears_on, claim_of, clashes};
+use crate::said::{bears_on, clashes};
 use crate::past::{past, web, Roots};
 use crate::town::{impression, Town};
 use crate::trade::Deal;
@@ -14,7 +14,7 @@ use know::claim::Claim;
 use know::{Held, Minds};
 use talk::{contest, read, weigh, Act, Move, Outcome, Reading, Standing, Talk, Tone, Weight};
 use world::items::{stock_for, wanted_by, Holdings};
-use world::{kind_code, About, Attribute, Evidence, Frame, Mode, Relation, Sheet, Temperament, Tension, Verb, World};
+use world::{kind_code, Attribute, Evidence, Relation, Sheet, Temperament, Tension, World};
 
 /// What does not change about a person during a talk.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -305,22 +305,16 @@ impl Society {
         }
     }
 
-    /// True when a frame of a deed is false as far as the engine knows: nobody
-    /// holds it as their own doing or undergoing.
-    pub fn known_false(&self, claim: &Frame) -> bool {
-        self.known_false_claim(&claim_of(claim))
-    }
-
-    /// `known_false` of a claim: read from its view.
+    /// True when a deed is false as far as the engine knows: nobody holds it as their own doing
+    /// or undergoing.
     pub fn known_false_claim(&self, claim: &Claim) -> bool {
-        let f = claim.view();
-        f.is_deed() && (0..self.people.len()).all(|i| self.minds.held(PersonId(i as u32), claim).is_none_or(|b| b.evidence != Evidence::Own))
+        claim.is_deed() && (0..self.people.len()).all(|i| self.minds.held(PersonId(i as u32), claim).is_none_or(|b| b.evidence != Evidence::Own))
     }
 
     /// The person a claim is about, seen from `me`: for "how do I feel about X", X.
     fn about(me: PersonId, topic: Option<&Claim>) -> Option<PersonId> {
-        let c = topic?.view();
-        if c.verb == Verb::Feel && c.doer() == Some(me) {
+        let c = topic?;
+        if c.feeling_of(me) {
             c.done_to()
         } else {
             c.subject()
@@ -335,11 +329,10 @@ impl Society {
             None if mv.act == Act::Ask => mine.iter().filter(|b| self.minds.held(mv.actor, &b.claim).is_none()).cloned().collect(),
             None => Vec::new(),
             Some(t) => {
-                let tv = t.view();
                 mine.iter()
                     .filter(|b| {
-                        let h = b.claim.view();
-                        self.minds.fits(h, tv) || h.belies(tv) || about.is_some_and(|p| h.involves(p)) || (may_meet(h, tv) && bears_on(&self.minds, &b.claim, t, about))
+                        let h = &b.claim;
+                        self.minds.fits_claims(h, t) || h.belies(t) || about.is_some_and(|p| h.involves(p)) || (h.may_meet(t) && bears_on(&self.minds, h, t, about))
                     })
                     .cloned()
                     .collect()
@@ -426,7 +419,7 @@ impl Society {
             temperament: self.people[mv.target.index()].temperament,
             mood: m.mood.level(),
             pushed: talk.pushed(mv.topic.as_ref()),
-            contradicts: topic.as_ref().is_some_and(|t| self.minds.held_of(mv.target).iter().any(|b| may_meet(b.claim.view(), t.view()) && clashes(&b.claim, t))),
+            contradicts: topic.as_ref().is_some_and(|t| self.minds.held_of(mv.target).iter().any(|b| b.claim.may_meet(t) && clashes(&b.claim, t))),
         };
         let speaker = self.people[mv.actor.index()].sheet;
         let listener = self.people[mv.target.index()].sheet;
@@ -529,14 +522,6 @@ impl Society {
     }
 }
 
-/// False only when no rule of `covers` or `clashes` can hold between a held claim and a topic:
-/// both need the same verb, except the rival incidents, which need two incident verbs, and
-/// every rival rule needs two facts. The test of `bears_on` is run on the claims only past it.
-fn may_meet(h: &Frame, t: &Frame) -> bool {
-    let incident = |v: Verb| matches!(v, Verb::Fright | Verb::Quarrel | Verb::Steal | Verb::Ruin);
-    h.verb == t.verb || (h.mode == Mode::Fact && t.mode == Mode::Fact && incident(h.verb) && incident(t.verb))
-}
-
 #[cfg(test)]
 impl Society {
     /// Runs the affect part of a move as `exchange` does, for tests.
@@ -551,6 +536,8 @@ impl Society {
 mod bears_tests {
     use super::*;
     use know::fx::{Belief, FrameForms};
+    use crate::doors::claim_of;
+    use world::{About, Frame, Mode, Verb};
 
     /// The frame form of `bears` before 3S2d, kept as the oracle.
     fn old_bears(s: &Society, me: PersonId, mv: &Move, about: Option<PersonId>) -> Vec<Belief> {

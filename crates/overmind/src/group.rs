@@ -6,26 +6,10 @@
 
 use crate::Society;
 use kernel::{AccountId, GameTime, PersonId};
-use crate::said::{claim_of, clashes};
+use crate::said::clashes;
 use know::claim::Claim;
 use know::{Draw, Told};
-use world::{About, Attribute, Evidence, Frame, Mode};
-
-/// Return what `who` catches of a public frame, if they hear it.
-///
-/// This shares the legacy distance and muffling rules without changing the
-/// one-to-one `Society::exchange` path.
-pub fn group_catch(
-    society: &Society,
-    frame: &Frame,
-    who: PersonId,
-    steps: u32,
-    now: GameTime,
-    seed: u64,
-    salt: u64,
-) -> Option<Frame> {
-    group_catch_claim(society, &claim_of(frame), who, steps, now, seed, salt).map(|c| *c.view())
-}
+use world::{Attribute, Evidence};
 
 /// `group_catch` on a claim.
 pub fn group_catch_claim(
@@ -60,17 +44,6 @@ pub fn group_catch_claim(
 /// `original` is the intact held version; `heard` is the fragment that reached
 /// the listener. Invalid speakers, self-hearing, unsupported sources and
 /// invented details fail closed.
-pub fn group_hear(
-    society: &mut Society,
-    from: PersonId,
-    to: PersonId,
-    original: Frame,
-    heard: Frame,
-    now: GameTime,
-) -> Option<Told> {
-    group_hear_claim(society, from, to, &claim_of(&original), &claim_of(&heard), now)
-}
-
 /// `group_hear` on claims.
 pub fn group_hear_claim(
     society: &mut Society,
@@ -83,27 +56,12 @@ pub fn group_hear_claim(
     if from == to
         || from.index() >= society.people.len()
         || to.index() >= society.people.len()
-        || !society.minds.fits(original.view(), heard.view())
+        || !society.minds.fits_claims(original, heard)
         || society.minds.held(from, original).is_none()
     {
         return None;
     }
     Some(society.minds.retell_held(from, to, original, heard, now))
-}
-
-/// Choose the best firsthand frame that corrects or fills out this report.
-///
-/// When an account is supplied it identifies the occurrence. Without one,
-/// the report must carry an exact day and place so nearby events cannot be
-/// conflated. Compatible refinements sort before contradictions, then stronger
-/// firsthand evidence and confidence win, with frame order as a stable tie.
-pub fn group_correction(
-    society: &Society,
-    listener: PersonId,
-    report: Frame,
-    account: Option<AccountId>,
-) -> Option<Frame> {
-    group_correction_claim(society, listener, &claim_of(&report), account).map(|c| *c.view())
 }
 
 /// `group_correction` on claims. Ties sort by `(contradiction, Reverse(evidence),
@@ -114,19 +72,18 @@ pub fn group_correction_claim(
     report: &Claim,
     account: Option<AccountId>,
 ) -> Option<Claim> {
-    let view = report.view();
-    if listener.index() >= society.people.len() || !view.is_deed() || view.mode != Mode::Fact {
+    if listener.index() >= society.people.len() || !report.is_deed() || !report.is_fact() {
         return None;
     }
-    if account.is_none() && (view.day().is_none() || !matches!(view.place, world::Where::At(_))) {
+    if account.is_none() && (report.day().is_none() || !report.at_a_place()) {
         return None;
     }
 
     let minds = &society.minds;
     minds.held_of(listener).iter().filter_map(|belief| {
-        let seen = belief.claim.view();
-        // Reject on the views first; convert only the beliefs that pass.
-        if seen == view || !seen.is_deed() || seen.mode != Mode::Fact || seen.verb != view.verb {
+        let seen = &belief.claim;
+        // Reject on the cheap reads first.
+        if seen == report || !seen.is_deed() || !seen.is_fact() || !seen.same_verb(report) {
             return None;
         }
         let held = match account {
@@ -137,10 +94,10 @@ pub fn group_correction_claim(
         if held.evidence < Evidence::Witnessed || !minds.has_seen_claim(listener, &belief.claim) {
             return None;
         }
-        if account.is_none() && (seen.day() != view.day() || seen.place != view.place) {
+        if account.is_none() && (seen.day() != report.day() || !seen.same_place(report)) {
             return None;
         }
-        let refinement = minds.fits(seen, view);
+        let refinement = minds.fits_claims(seen, report);
         let candidate = belief.claim.clone();
         let contradiction = clashes(&candidate, report);
         (refinement || contradiction).then_some((!refinement, held.evidence, held.confidence, candidate))
@@ -152,6 +109,8 @@ pub fn group_correction_claim(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::doors::{claim_of, group_catch, group_correction, group_hear};
+    use world::{Frame, Mode};
     use kernel::{PlaceId, SourceId, Unit};
     use world::social::deed;
     use know::fx::{Belief, FrameForms};
