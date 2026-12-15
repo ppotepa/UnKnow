@@ -58,6 +58,13 @@ pub const ROCK_LIGHT: u8 = 25;
 pub const FIELD: u8 = 26;
 /// Window glass with a light behind it: the same as `WINDOW` by day, warm at dusk and night.
 pub const WINDOW_LIT: u8 = 27;
+/// The lifted ground: grass, dirt, path and field, each an eighth of the way to `WINDOW_LIT`, in
+/// the indexes 28 to 31 that no shape uses. A window lights the ground in front of it with these:
+/// one step warmer and brighter than the night ground, never brighter than that ground by day.
+pub const LIT_GRASS: u8 = 28;
+pub const LIT_DIRT: u8 = 29;
+pub const LIT_PATH: u8 = 30;
+pub const LIT_FIELD: u8 = 31;
 /// First of 4 skin tones.
 pub const SKIN: u8 = 32;
 /// First of 8 hair colours.
@@ -225,7 +232,7 @@ const fn build(fixed: &[(u8, u8, u8); 28], level: u8) -> [Rgb; 64] {
         out[CLOTH_DARK as usize + i] = rgb((c.0 / 8 * 5, c.1 / 8 * 5, c.2 / 8 * 5));
         i += 1;
     }
-    out
+    lift_all(out)
 }
 
 /// One channel `n` eighths of the way from `p` to `q`, plus `w`, kept in range.
@@ -252,7 +259,7 @@ const fn blend(a: &[Rgb; 64], b: &[Rgb; 64], n: i32, warm: i32) -> [Rgb; 64] {
         }
         i += 1;
     }
-    out
+    lift_all(out)
 }
 
 /// Six-shade monochrome version of `src`, chosen by brightness: enough steps to keep
@@ -273,6 +280,33 @@ const fn mono(src: &[Rgb; 64]) -> [Rgb; 64] {
 const DAYLIGHT: [Rgb; 64] = build(&FIXED_DAY, 0);
 const DUSK: [Rgb; 64] = build(&FIXED_DUSK, 1);
 const NIGHT: [Rgb; 64] = build(&FIXED_NIGHT, 2);
+
+/// The lifted index of a ground index (`GRASS` and `GRASS_ALT` share one), or none for ground that
+/// a window does not warm.
+pub fn lifted(index: u8) -> Option<u8> {
+    match index {
+        GRASS | GRASS_ALT => Some(LIT_GRASS),
+        DIRT => Some(LIT_DIRT),
+        PATH => Some(LIT_PATH),
+        FIELD => Some(LIT_FIELD),
+        _ => None,
+    }
+}
+
+/// Sets the four lifted ground colours from the ground beneath each and `WINDOW_LIT`: 32 of 256 of
+/// the way from the ground to the window's colour.
+const fn lift_all(mut out: [Rgb; 64]) -> [Rgb; 64] {
+    let pairs = [(LIT_GRASS, GRASS), (LIT_DIRT, DIRT), (LIT_PATH, PATH), (LIT_FIELD, FIELD)];
+    let w = out[WINDOW_LIT as usize];
+    let mut k = 0;
+    while k < 4 {
+        let (to, from) = (pairs[k].0 as usize, pairs[k].1 as usize);
+        let g = out[from];
+        out[to] = Rgb { r: mix256(g.r, w.r, 32), g: mix256(g.g, w.g, 32), b: mix256(g.b, w.b, 32) };
+        k += 1;
+    }
+    out
+}
 
 /// The palettes: daylight, dusk, six-shade monochrome, then night, before dawn and dawn.
 pub const PALETTES: &[Palette] = &[
@@ -337,7 +371,7 @@ pub fn light(minute: u32) -> Palette {
         colors[i] = Rgb { r: mix256(b.r, u.r, warm), g: mix256(b.g, u.g, warm), b: mix256(b.b, u.b, warm) };
         i += 1;
     }
-    Palette { name: "light", colors }
+    Palette { name: "light", colors: lift_all(colors) }
 }
 
 /// True when the windows of a lit room glow at this minute: from the time the light starts to
@@ -431,6 +465,20 @@ mod tests {
         }
         assert!(scene(6 * 60 + 30) < noon * 9 / 10, "dawn {} against noon {noon}", scene(6 * 60 + 30));
         assert!(scene(18 * 60 + 30) < noon * 9 / 10, "dusk {} against noon {noon}", scene(18 * 60 + 30));
+    }
+
+    /// The lifted ground is brighter than the night ground it lifts, and never brighter than the
+    /// same ground by day, in the palette of the night and of the day alike; water and trunks do not lift.
+    #[test]
+    fn lifted_ground_is_a_faint_lift_never_brighter_than_day() {
+        let (night, day) = (light(2 * 60), light(12 * 60));
+        for g in [GRASS, GRASS_ALT, DIRT, PATH, FIELD] {
+            let l = lifted(g).expect("ground lifts");
+            let (n, lit, d) = (luma(night.colors[g as usize]), luma(night.colors[l as usize]), luma(day.colors[g as usize]));
+            assert!(lit > n, "ground {g}: lifted {lit} not brighter than the night {n}");
+            assert!(lit <= d, "ground {g}: lifted {lit} brighter than the day {d}");
+        }
+        assert!(lifted(WATER).is_none() && lifted(TRUNK).is_none());
     }
 
     #[test]

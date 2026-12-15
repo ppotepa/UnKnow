@@ -63,6 +63,17 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// The colour of one pixel, or none outside the canvas.
+    pub fn at(&self, x: i32, y: i32) -> Option<u8> {
+        if x >= 0 && y >= 0 && x < self.w && y < self.h {
+            let (fx, fy) = ((self.ox + x) as usize, (self.oy + y) as usize);
+            if fx < self.frame.w && fy < self.frame.h {
+                return Some(self.frame.pixels[fy * self.frame.w + fx]);
+            }
+        }
+        None
+    }
+
     /// Fills a rectangle, clipped to the canvas.
     pub fn fill(&mut self, x: i32, y: i32, w: i32, h: i32, color: u8) {
         if w <= 0 || h <= 0 {
