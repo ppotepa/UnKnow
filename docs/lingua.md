@@ -334,7 +334,7 @@ note: modality: must, with the act Order because the line is a command; may, can
 
 **The message.** A header and a table of nodes:
 
-- Header: legend version; act; speaker and addressee (entities); certainty; source; the root node.
+- Header: act; speaker and addressee (a world id, `speaker`, `addressee`, `unknown` or a name, not a description); certainty; source; the root node is `n0`. The legend version is carried by the byte form, not spelled in the text (section 15, item 8).
 - Nodes, at most 32, depth at most 6: `Ev` (an event: concept, roles to nodes, attributes), `Op` (an operator and its argument nodes), `En` (an entity), `Nu` (a number, `Nu 3` or `Nu 3c` for coins), `Nx` (a part not understood: the span of the text as start and length in bytes).
 - Manner is not in the message; it rides on the `say` operation of the answer (7.1), because it is how a mind chooses to speak, not what is meant.
 
@@ -343,15 +343,39 @@ note: modality: must, with the act Order because the line is a command; may, can
 **The text form (1L9).** One line, total in both directions:
 
 ```
-message   = "mcl1 " act " sp:" ent " ad:" ent " c:" certainty " s:" source " | " node *(" | " node)
-node      = "n" num " " ( event / op / entity / number / notread )
-event     = "Ev " concept *(" " role ":n" num) *(" " attr)
-attr      = "t:" ("past" / "now" / "fut") ["@" day] / "a:" ("state" / "ong" / "done" / "hab") / "neg" / "m:" ("may" / "can" / "must" / "should" / "intend")
-op        = "Op " opname *(" n" num)
-entity    = "En " ( "#" num / ("P" / "L" / "T") num / "speaker" / "addressee" / "unknown" / "asked" / "D " concept ["x" num] *(" q:" concept) [" of:n" num] [" given"] )
-number    = "Nu " num ["c"]
-notread   = "Nx " num "+" num
+message    = "mcl1 " act " sp:" simple " ad:" simple " c:" certainty " s:" source " | " node *(" | " node) [" | names " names]
+node       = "n" num " " ( event / op / "En " entity / number / notread )
+event      = "Ev " concept *(" " ( role ":n" num / attr ))
+attr       = "t:" tense ["@" day] / "a:" aspect / "m:" modality / "neg"
+tense      = "past" / "now" / "fut"
+aspect     = "state" / "ong" / "done" / "hab"
+modality   = "may" / "can" / "must" / "should" / "intend"
+day        = ["-"] num
+op         = "Op " opname *(" n" num)
+opname     = "Not" / "And" / "Or" / "If.open" / "If.unlikely" / "If.counter" / "Because" / "SoThat" / "Before" / "After" / "While" / "Says" / "Believes" / "Knows" / "Wants" / "AsksWhether" / "AsksFor." role
+entity     = simple / "D " concept *(" " desc)
+desc       = "x" num / "q:" concept / "of:n" num / "given"
+simple     = "speaker" / "addressee" / "unknown" / "asked" / "#" num / "name:" num / ("P" / "L" / "T") num
+number     = "Nu " num ["c"]
+notread    = "Nx " num "+" num
+names      = name *("," name)
+name       = UPPER *23( LOWER / "'" )
+act        = "Greet" / "Farewell" / "Thank" / "Apologise" / "Introduce" / "Praise" / "Comfort" / "Tease" / "Insult" / "Exclaim" / "Assert" / "Report" / "Confirm" / "Deny" / "Correct" / "Warn" / "Announce" / "Doubt" / "AskWh" / "AskIf" / "Clarify" / "Request" / "Order" / "Permit" / "Forbid" / "Advise" / "Invite" / "Dismiss" / "Threaten" / "Insist" / "Offer" / "Promise" / "Propose" / "Accept" / "Refuse" / "Cancel" / "NotUnderstood"
+certainty  = "Sure" / "Think" / "Heard" / "Guess" / "DontKnow"
+source     = "Saw" / "Did" / "Inferred" / "Rumour" / "None" / "Told(" simple ")"
+role       = "agent" / "patient" / "theme" / "recipient" / "source" / "goal" / "place" / "time" / "instrument" / "cause" / "purpose" / "amount" / "quality" / "topic"
+concept    = the name in column 1 of a row of docs/mcl-legend.tsv (283 names, legend version 2)
+num        = DIGIT *DIGIT
+UPPER      = "A" / "B" / "C" / "D" / "E" / "F" / "G" / "H" / "I" / "J" / "K" / "L" / "M" / "N" / "O" / "P" / "Q" / "R" / "S" / "T" / "U" / "V" / "W" / "X" / "Y" / "Z"
+LOWER      = "a" / "b" / "c" / "d" / "e" / "f" / "g" / "h" / "i" / "j" / "k" / "l" / "m" / "n" / "o" / "p" / "q" / "r" / "s" / "t" / "u" / "v" / "w" / "x" / "y" / "z"
+DIGIT      = "0" / "1" / "2" / "3" / "4" / "5" / "6" / "7" / "8" / "9"
 ```
+
+**Terminals and bounds (1L9).** `act` is the 37 names of `Act` in `crates/lingua/src/mcl/mod.rs` (the six groups of the legend above); `role` is the 14 names of `Role` (`mod.rs`); `opname` is the 16 names of `op_name` in `text.rs`, with `AsksFor.` and one of the 14 roles; `concept` is the 283 names of `docs/mcl-legend.tsv` (`legend.rs`, `table.rs`). A number is digits only, with no sign and no space. A node number, `#k`, `name:k` and an operator argument fit a byte (0 to 255); `x` and the start and length of `Nx` fit 16 bits; `Nu` fits 32 bits; a day is a signed 16-bit integer, written with `-` and never `+`. The parser reads the header as six space-separated words and refuses a description there, so `sp:`, `ad:` and `Told(...)` take a `simple` entity.
+
+**What changed from the grammar above (1L9).** (a) The header's speaker, addressee and `Told` take `simple`, not any entity: a description has spaces, and validity also refuses `asked` there. (b) The amendments of section 15 are in: the names segment (item 4), `If.open`, `If.unlikely`, `If.counter` and `AsksFor.<role>` (item 1), and the attributes t, a, m, neg (item 7). Items 2 and 3 (time and place as adjuncts; the classes of a description) are validity rules, not spelling. (c) An event's roles and attributes, and a description's parts, are read in any order, as the parser reads them; the canonical spelling (above) puts roles in the order of the role list, then t, a, m, neg, and a description's x, q, of, given. (d) Node segments may come in any order; their numbers must run n0 to n(k-1), each once. (e) Every symbol now has a production or a terminal; `ent`, `certainty`, `source`, `concept`, `role`, `opname`, `num`, `day` and `act` had none before.
+
+**Legend version (1L9).** The grammar is for legend version 2: the 283 rows of `docs/mcl-legend.tsv` and `VERSION = 2` in `mod.rs`. The legend had no version line, so its header line now carries it as a fifth cell, `legend version 2`. Every reader skips the first line (`tests.rs` and `scripts/mcl-check.py` both start at the second), so a line above the header would have shifted their rows. The text form does not spell the version: its tag `mcl1` names the grammar (section 15, item 8). The text form is read against version 2, and the byte form carries the version.
 
 Node `n0` is the root. Example, "Mara says the smith took my axe yesterday", as Report by the speaker:
 
@@ -363,7 +387,7 @@ mcl1 Report sp:speaker ad:addressee c:Heard s:Told(P4) | n0 Op Says n1 n2 | n1 E
 
 **Validity.** A message is valid when every node is reached from the root, every reference points forward to an existing node or back to an ancestor's sibling (no cycles), every event has the roles its signature needs (a needed role may be `unknown` or `asked`), only AskWh has an `asked` entity and has exactly one, a role holds a node of the class its signature allows, and it is within the bounds of size.
 
-**The context (1L8).** For one decision of one person, a numbered list of records, built by the engine (overmind.md section 13.1 lists what each decision is given today; every input there has a record here):
+**The context (1L8).** For one decision of one person, a numbered list of records, built by the engine (overmind.md section 13.1 lists what each decision is given today; its inputs have a record here, except the two open ones named after the table):
 
 | Record | Fields |
 |---|---|
@@ -380,8 +404,33 @@ mcl1 Report sp:speaker ad:addressee c:Heard s:Told(P4) | n0 Op Says n1 n2 | n1 E
 | `feeling` | one of the 16 feelings and its strength; tension's three parts |
 | `now` | time of day, day, season; silence since the person's last line; cooldown left |
 | `candidate` | a line the rules propose: its motive, urgency, relevance and cost, as a message |
+| `drives` | the person's own weight of each of the five drives (safety, food, belonging, regard, curiosity), 0 to 100: how much each counts for this person |
+| `draw` | the seeded roll of one weighing: 64 bits drawn from the seed, the person, the weighing and the moment |
+| `affect` | when feelings are on: valence (-100 to 100), arousal (0 to 100), control (-100 to 100), and the two strongest of the 16 channels |
+| `willing` | the person's own willingness to talk toward the speaker, 0 to 100, before the network adds its points |
+| `competence` | toward the target: the thing the line is about, and whether the person believes the target has it (has, lacks, believed to know and trusted, or unknown) |
+| `society` | the moment as the rules see it: the locality's mood, 0 to 100; who else heard the move and whether only overheard; the speaker's rank, 0 to 100; the town's view of the speaker, -50 to 50; whether the person has met the speaker; whether the speaker kept them waiting |
+| `prompt` | the frame that prompted a weighing: the event as a message, and whether it names the person or one of their own |
+
+The last seven records are the inputs of overmind.md 13.1 that had none (audit of stage 1, R6); their fields are in the table above, and their code today in the table below.
 
 A context has at most 64 records. Its fingerprint hashes the records sorted by their content, so that the order they are given in changes nothing.
+
+Where the seven come from today (1L8, 2026-12-15; each place read in the code):
+
+| Record | From today (file:function) | Used by (file:function) |
+|---|---|---|
+| `drives` | `crates/town/src/drive.rs:Vector::of`, set for each person in `crates/town/src/lib.rs:Life::new` | `crates/town/src/intent.rs:Rules::score` (`w.vector.weight`), through `Weighing.vector` built in `crates/town/src/lib.rs:weigh_claim` |
+| `draw` | `crates/town/src/lib.rs:weigh_claim` (`roll: draw(self.seed, stream::TALK, ...)`) | `crates/town/src/intent.rs:Rules::score` (`w.roll`) |
+| `affect` | `crates/overmind/src/society.rs:affect_of` (fields of `crates/overmind/src/affect.rs:Affect`), called in `crates/town/src/lib.rs:weigh_claim` | `crates/town/src/minds.rs:feel_features` |
+| `willing` | `crates/town/src/reply.rs:willing_toward` (base `reply.rs:willing`, from `crates/overmind/src/society.rs:willing_to_talk`, 60 when unknown) | `SpeakFeatures.willing` in `crates/town/src/speech.rs:engage` |
+| `competence` | `crates/town/src/motive.rs:features`: `believed` (`motive.rs:believed`) for the sign, `knows_and_trusted` (`motive.rs:knows_and_trusted`) for the half step | the `COMPETENCE` feature of the candidate's head in `crates/mind/src/heads.rs` |
+| `society` | `crates/overmind/src/society.rs:situation`, which builds the `Situation` (`society.rs:Situation`) | `Policy::decide` in `crates/overmind/src/lib.rs` (`rules::aftermath` for the reaction) |
+| `prompt` | `crates/town/src/lib.rs:weigh_claim` (`frame: f` from `crates/know/src/claim.rs:view`; `own` from `crates/know/src/rules.rs:concerns`); as a message, `crates/lingua/src/mcl/frame_conv.rs:from_frame` | `Weighing.frame` and `Weighing.own` in `crates/town/src/intent.rs` |
+
+Two inputs that overmind.md 13.1 does not list are read by the same decisions and have no record: the lean of each person toward each intent kind (`Vector.bias`, read by `Rules::score`), and the five drives' pressure (`crates/town/src/drive.rs:pressure`, from tension, health, trouble, stores, friends, standing and beliefs; the `need` record holds the needs, not the drives). They are open: 13.1 should name them, and a record for each is not added here, since they are not among the seven.
+
+Recount (1L8, 2026-12-15): the 15 variants of `Op` (`crates/overmind/src/op.rs`) each have a place in the answer table above: Say, Tell and Rumour under `say`, Tense under `feel`, End under `leave` and `end`, Believe, Remember, Relate, Give, Pay, Use, Practise, Wound, Take and Store under their own names. That is 15 of 15. The inputs of 13.1 that had no record are the seven above, each now placed. Still open and not added: the five drives' pressure and the lean toward each intent kind (named above), and, in the reply row, the reader's confidence per reading and the unsupported parts of a line, which `heard` holds only as clarity and `Nx` spans (not checked field by field).
 
 **The answer (1L8).** A list of at most 12 operations, each pointing at records by number:
 
