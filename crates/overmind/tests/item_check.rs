@@ -254,7 +254,7 @@ fn check_agrees_with_apply_on_pinned_scenarios() {
 /// Disagreement: `check` refuses a give whose receiver is named but not within reach,
 /// while `apply` carries the give out, since it checks no reach.
 #[test]
-#[ignore = "disagreement: check says NoTaker for a receiver out of reach, apply gives Done"]
+#[ignore = "expected: overmind has no places, so check stands in front of apply for a give out of reach"]
 fn give_to_a_receiver_out_of_reach_is_done_by_apply_only() {
     let world = town();
     let c = Case {
@@ -270,11 +270,9 @@ fn give_to_a_receiver_out_of_reach_is_done_by_apply_only() {
     assert_eq!(verdict.is_ok(), note == Note::Done, "{}: check {:?}, apply {:?}", c.name, verdict, note);
 }
 
-/// Disagreement: `apply` gives a Give of zero items Done (`Holdings::take` with 0 succeeds),
-/// while `check` refuses a count of zero with TooFew.
+/// Closed by 3G3: a give of zero items is dropped by `apply`, as `check` refuses it with TooFew.
 #[test]
-#[ignore = "disagreement: check says TooFew for a give of zero, apply gives Done"]
-fn give_of_zero_is_done_by_apply_only() {
+fn give_of_zero_is_refused_by_both() {
     let world = town();
     let c = Case {
         name: "give zero bread to a neighbour in reach",
@@ -292,7 +290,7 @@ fn give_of_zero_is_done_by_apply_only() {
 /// Disagreement: `apply` stores meat from anywhere; `check` refuses a store away from
 /// its door with OutOfReach.
 #[test]
-#[ignore = "disagreement: check says OutOfReach for a store away from its door, apply gives Done"]
+#[ignore = "expected: overmind has no places, so check stands in front of apply for a store away from its door"]
 fn store_away_from_the_door_is_done_by_apply_only() {
     let world = town();
     let c = Case {
@@ -308,10 +306,13 @@ fn store_away_from_the_door_is_done_by_apply_only() {
     assert_eq!(verdict.is_ok(), note == Note::Done, "{}: check {:?}, apply {:?}", c.name, verdict, note);
 }
 
-/// Disagreement: `apply` stores into any place, an inn included; `check` refuses a place
+/// Expected, not a fault: `Op::Store` names no place (the record format carries none), so `apply`
+/// cannot refuse a place that is not a store; `check` stands in front of it. Closing it would
+/// change the record, which is not 3G3's to do.
+/// `apply` stores into any place, an inn included; `check` refuses a place
 /// that is not a store with NotAStore.
 #[test]
-#[ignore = "disagreement: check says NotAStore for an inn, apply gives Done"]
+#[ignore = "expected: Op::Store names no place, so check stands in front of apply for a store into an inn"]
 fn store_into_an_inn_is_done_by_apply_only() {
     let world = town();
     let c = Case {
@@ -327,30 +328,33 @@ fn store_into_an_inn_is_done_by_apply_only() {
     assert_eq!(verdict.is_ok(), note == Note::Done, "{}: check {:?}, apply {:?}", c.name, verdict, note);
 }
 
-/// Disagreement: `apply` wields and wears a weapon or armour on the book's Use; `check`
+/// Closed by 3G3, as a mistake of the case: overmind's `Op::Use` of a weapon or armour is the
+/// wield or wear toggle, which `check` knows as `Equip` (the book sends `Equip` for them). Both
+/// allow it; `Use` of a weapon is still refused by `check` with NotFood, and the game never asks.
+/// (was: `apply` wields and wears a weapon or armour on the book's Use; `check`
 /// refuses that Use with NotFood, since its equip is the separate `Equip` operation.
 #[test]
-#[ignore = "disagreement: check says NotFood for a weapon used, apply gives Done (wield toggle)"]
-fn use_of_a_weapon_is_done_by_apply_only() {
+fn equip_of_a_weapon_is_done_by_both() {
     let world = town();
     let c = Case {
         name: "use a knife held",
         holds: &[(Item::Knife, 1)],
         who: in_inn(3, 3),
         others: Vec::new(),
-        op: Operation::Use(Lot::Count(Item::Knife, 1)),
+        op: Operation::Equip(Lot::Count(Item::Knife, 1)),
         act: Op::Use { who: YOU, item: Item::Knife },
-        allowed: false,
+        allowed: true,
     };
     let (verdict, note) = outcome(&c, &world);
     assert_eq!(verdict.is_ok(), note == Note::Done, "{}: check {:?}, apply {:?}", c.name, verdict, note);
 }
 
-/// Disagreement: `apply` takes meat from the land, so a take of a count not in hand is
+/// Closed by 3G3 on the side of `check`: a take of a count is the land's yield (the spoils of a
+/// kill, `hunt`), so it is not held first; `check` now bounds it instead (1 to `MAX_TAKE`).
+/// (was: `apply` takes meat from the land, so a take of a count not in hand is
 /// Done; `check` needs the count in hand and refuses with NotHeld.
 #[test]
-#[ignore = "disagreement: check says NotHeld for a take from the land, apply gives Done"]
-fn take_from_the_land_is_done_by_apply_only() {
+fn take_from_the_land_is_done_by_both() {
     let world = town();
     let c = Case {
         name: "take one meat from the land, none in hand",
@@ -365,11 +369,11 @@ fn take_from_the_land_is_done_by_apply_only() {
     assert_eq!(verdict.is_ok(), note == Note::Done, "{}: check {:?}, apply {:?}", c.name, verdict, note);
 }
 
-/// Disagreement: `apply` takes at most four items at a time and cuts a larger take to
+/// Closed by 3G3: a take above `MAX_TAKE` is refused whole by both (TooFew, Dropped), not cut.
+/// (was: `apply` takes at most four items at a time and cuts a larger take to
 /// Clamped; `check` allows the whole count in hand.
 #[test]
-#[ignore = "disagreement: check says Ok for five meat in hand, apply clamps the take to four (Clamped, not Done)"]
-fn take_of_five_is_clamped_by_apply_only() {
+fn take_of_five_is_refused_by_both() {
     let world = town();
     let c = Case {
         name: "take five meat already in hand",
@@ -378,7 +382,7 @@ fn take_of_five_is_clamped_by_apply_only() {
         others: Vec::new(),
         op: Operation::Take(Lot::Count(Item::Meat, 5)),
         act: Op::Take { who: YOU, item: Item::Meat, n: 5 },
-        allowed: true,
+        allowed: false,
     };
     let (verdict, note) = outcome(&c, &world);
     assert_eq!(verdict.is_ok(), note == Note::Done, "{}: check {:?}, apply {:?}", c.name, verdict, note);

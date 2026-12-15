@@ -18,6 +18,7 @@ use know::claim::Claim;
 use know::{Heard, Minds, Told};
 use talk::Act;
 use world::items::{Holdings, Kind};
+use world::things::MAX_TAKE;
 use world::{About, Belief, Evidence, Names, Tension};
 
 /// The most operations one decision may carry; the rest are dropped.
@@ -28,8 +29,6 @@ const MAX_BELIEVE: i8 = 30;
 const MAX_RUMOUR: i8 = 20;
 /// The most health one wound takes.
 const MAX_WOUND: u8 = 40;
-/// The most items one taking finds on the land.
-const MAX_TAKE: u16 = 4;
 
 /// What `apply` may change.
 pub struct Book<'a> {
@@ -301,7 +300,8 @@ fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, re
         }
         Op::Give { from, to, item, n } => {
             let bargain = s.deal.is_some_and(|d| d.seller == from && d.buyer == to && d.item == item && d.count == n);
-            if from == to || !real(from) || !real(to) || !(from == me || bargain) || !book.goods[from.index()].take(item, n) {
+            // A give of nothing moves nothing, so it is not done (as `world::things::check`: TooFew).
+            if n == 0 || from == to || !real(from) || !real(to) || !(from == me || bargain) || !book.goods[from.index()].take(item, n) {
                 return Note::Dropped;
             }
             book.goods[to.index()].add(item, n);
@@ -338,9 +338,13 @@ fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, re
             if who != me || !real(who) || n == 0 {
                 return Note::Dropped;
             }
-            let cut = n.min(MAX_TAKE);
-            book.goods[who.index()].add(item, cut);
-            noted(cut != n)
+            // A take above the limit is refused whole, not cut: what the ledger sees is what was asked
+            // (as `world::things::check`: TooFew above `MAX_TAKE`).
+            if n > MAX_TAKE {
+                return Note::Dropped;
+            }
+            book.goods[who.index()].add(item, n);
+            Note::Done
         }
         Op::Store { from, item, n } => {
             if from != me || !real(from) || n == 0 || !book.goods[from.index()].take(item, n) {

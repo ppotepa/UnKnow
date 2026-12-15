@@ -290,6 +290,8 @@ Step D splits `spoil` in two: a food check, and `discard` for the tool strip in 
 
 The five faults go to 3G3 ("nothing lost, nothing doubled"), which checks the totals against the ledger and is the packet that may change what `apply` does; until then `check` stands in front of every caller in the game and the town (steps B and D), so no caller reaches the faults of `apply`.
 
+**How 3G3 closed them (2026-12-15).** A give of nothing is now Dropped by `apply`. A take above `world::things::MAX_TAKE` (4) is refused whole by both (`check`: TooFew, `apply`: Dropped), not clamped: the ledger then sees what was asked. A take of a count from the land is the spoils of a kill (`hunt`), so refusing it in `apply` would end hunting; the fault was in `check`, which now bounds it (1 to `MAX_TAKE`) instead of asking for it in hand. The use of a knife was a mistake of the case: overmind's `Use` of a weapon or armour is the wield toggle, which `check` knows as `Equip`; both allow it. A store into a place that is not a store cannot be refused by `apply`, since `Op::Store` names no place; it stays with the two expected cases, `check` standing in front. No state hash moved (seeds 1 to 5, 10 days).
+
 - `sell_from_place` (`reply.rs`) is not yet checked; it goes to 3S7b, which owns `reply.rs`.
 - The worn axe of seed 1, day 43: `spoil` refused it (`Store(Different)`, the tool test), so `axe_of` could not replace it. It now calls `discard`, which writes the same `Spoiled` entry.
 
