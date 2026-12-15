@@ -142,3 +142,7 @@ Owner decision: the chat moves out of the side into a dock along the foot of the
 Replaced: all 20 pictures in `split-960x540/` and all 20 in `split-640x480/`. Looked at, with the ui-review checklist, at both sizes: the street, the talk (its composer is laid over the foot of the side while a talk is open), the board and the trade window, the register and its ending (the register's tall panel is drawn over the dock at the smallest size, and the key strip stands at the foot of that area), the book pages. Nothing cut off, the dock legible, the world not covered, the box visible while typing.
 
 **Digests: all 21 rows `same`** (`check.ps1`), and the golden hashes of the workspace tests are unchanged: the layout decides nothing the town does.
+
+## New pictures, 2026-12-15 (packet 3G7)
+
+The book has a seventh tab, Map (key M), so every picture's tab strip changed: the 40 pictures were taken again by `check.ps1` (`-Out`, then copied), and `game-game-map.png` was added at both sizes. The 21 digest rows did not change.
