@@ -248,7 +248,7 @@ fn main() {
         Composer { options: Vec::new(), chosen: 0, hint: "T to talk".to_string() }
     };
     let coins = text::COINS.split(' ').next().and_then(|n| n.parse().ok()).unwrap_or(0);
-    let status = Status { place: "Dunmere".into(), day: 61, hour: 12, minute: 0, health_word: "well".into(), health: text::METERS[3].1, coins };
+    let status = Status { place: "Dunmere".into(), day: 61, hour: 12, minute: 0, part: "midday".into(), health_word: "well".into(), health: text::METERS[3].1, coins };
     let strip: Vec<(&str, &str)> = match mode {
         Mode::Walk => vec![("WASD", "walk"), ("E", "act"), ("T", "talk"), ("Tab", "switch"), ("H", "hints off")],
         Mode::Talk => vec![("Left", "group"), ("Enter", "say"), ("Esc", "back")],

@@ -9,6 +9,8 @@ pub struct Status {
     pub day: u32,
     pub hour: u32,
     pub minute: u32,
+    /// The part of the day in the world's words, told after the hour ("midday", "dusk").
+    pub part: String,
     /// How the character feels, in a word. The bar shows the same as a length.
     pub health_word: String,
     /// 0..=100, drawn as a meter only; never printed as a number.

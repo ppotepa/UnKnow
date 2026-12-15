@@ -212,7 +212,23 @@ fn key_cap_w(font: &Font, key: char) -> i32 {
 
 fn status_parts(m: &Status) -> (String, String, String) {
     let coins = if m.coins == 1 { "1 coin".to_string() } else { format!("{} coins", m.coins) };
-    (format!("day {}", m.day), format!("{:02}:{:02}", m.hour, m.minute), coins)
+    (format!("day {}", m.day), format!("{:02}:{:02} {}", m.hour, m.minute, m.part), coins)
+}
+
+/// The three texts of the status strip, the clock's part of the day among them. The word for the
+/// part of the day goes first: it is left out when the whole place name would be cut beside it
+/// in a strip `w` wide.
+fn parts_fitting(font: &Font, m: &Status, w: i32) -> (String, String, String) {
+    let (d, tm, c) = status_parts(m);
+    if line_one(font, m, &d, &tm) <= w {
+        return (d, tm, c);
+    }
+    (d, format!("{:02}:{:02}", m.hour, m.minute), c)
+}
+
+/// The width of line one of the status strip: the place in bold, the day and the clock.
+fn line_one(font: &Font, m: &Status, d: &str, tm: &str) -> i32 {
+    6 + bold_w(font, &m.place) + 14 + font.measure_as(d, Role::Body) + 14 + font.measure_as(tm, Role::Body) + 6
 }
 
 /// The width of the health meter at its fullest, and the least it is shrunk to when the
@@ -242,7 +258,7 @@ pub fn status(ui: &mut Ui, r: Rect, m: &Status) -> Choice {
         let t = *ui.theme;
         let font = ui.font;
         ui.p.fill(r, t.frame);
-        let (d, tm, c) = status_parts(m);
+        let (d, tm, c) = parts_fitting(font, m, r.w);
         let tail = 14 + font.measure_as(&d, Role::Body) + 14 + font.measure_as(&tm, Role::Body) + 6;
         let room = r.w - 6 - tail - m.place.chars().count() as i32;
         let place = fit(font, &m.place, room.max(0));
@@ -1429,7 +1445,7 @@ mod tests {
     }
 
     fn status_model() -> Status {
-        Status { place: "Dunmere".into(), day: 61, hour: 12, minute: 0, health_word: "winded".into(), health: 40, coins: 40 }
+        Status { place: "Dunmere".into(), day: 61, hour: 12, minute: 0, part: "midday".into(), health_word: "winded".into(), health: 40, coins: 40 }
     }
 
     fn focus_model() -> Focus {
@@ -1531,15 +1547,26 @@ mod tests {
     }
 
     #[test]
+    fn the_part_of_the_day_is_told_where_the_place_has_room_and_left_out_before_the_place_is_cut() {
+        let font = Font::proportional();
+        assert_eq!(parts_fitting(&font, &status_model(), 400).1, "12:00 midday");
+        let longest = Status { place: "Marlow-on-Wold".into(), day: 999, hour: 23, minute: 59, part: "early morning".into(), health_word: "winded".into(), health: 100, coins: 999 };
+        let (w, _) = smallest("status").unwrap();
+        assert_eq!(parts_fitting(&font, &longest, w).1, "23:59");
+        assert_eq!(parts_fitting(&font, &longest, 400).1, "23:59 early morning");
+    }
+
+    #[test]
     fn status_smallest_is_honest() {
         let font = Font::proportional();
         let (w, h) = smallest("status").unwrap();
         // The longest each field of the model is allowed to be.
-        let m = Status { place: "Marlow-on-Wold".into(), day: 999, hour: 23, minute: 59, health_word: "winded".into(), health: 100, coins: 999 };
-        let (l1, l2) = status_widths(&font, &m);
+        let m = Status { place: "Marlow-on-Wold".into(), day: 999, hour: 23, minute: 59, part: "early morning".into(), health_word: "winded".into(), health: 100, coins: 999 };
+        let (_, l2) = status_widths(&font, &m);
+        let (d, tm, c) = parts_fitting(&font, &m, w);
+        let l1 = line_one(&font, &m, &d, &tm);
         assert!(l1 <= w && l2 <= w, "needs {l1} and {l2} of {w}");
         // Line one: the place as drawn, whole, and the rest after it, inside the width.
-        let (d, tm, c) = status_parts(&m);
         let tail = 14 + font.measure(&d, 1) + 14 + font.measure(&tm, 1) + 6;
         let room = (w - 6 - tail - m.place.chars().count() as i32).max(0);
         let place = fit(&font, &m.place, room);
@@ -2030,7 +2057,9 @@ mod tests {
                 let at = format!("side {sw}, height {fh}");
                 // Status: both lines whole, with the sample town.
                 let r = rect_of(&placed, "status");
-                let (l1, l2) = status_widths(&font, &status_model());
+                let (d, tm, _) = parts_fitting(&font, &status_model(), r.w);
+                let l1 = line_one(&font, &status_model(), &d, &tm);
+                let (_, l2) = status_widths(&font, &status_model());
                 let bar = status_bar_width(&font, &status_model(), r.w);
                 let l2 = l2 - (BAR_W - bar);
                 assert!(l1 <= r.w && l2 <= r.w, "status needs {l1} and {l2} of {} at {at}", r.w);
