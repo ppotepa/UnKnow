@@ -622,6 +622,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "promising verb",
+        cat: Cat::Verb,
+        concept: "Promise",
+        reading: Some(EConcept::Promise),
+        plain: &[
+            "pledge", "vow", "guarantee", "commit", "consent", "accede", "concur", "dedicate",
+            "assure", "warrant",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
