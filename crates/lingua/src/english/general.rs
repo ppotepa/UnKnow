@@ -742,6 +742,21 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "body verb",
+        cat: Cat::Verb,
+        concept: "Do",
+        reading: Some(EConcept::Do),
+        plain: &[
+            "cough", "sneeze", "blink", "nod", "shrug", "wink", "wave", "frown",
+            "grin", "chuckle", "giggle", "snore", "shiver", "shudder", "tremble", "blush",
+            "faint", "stretch", "yawn", "pant", "wheeze", "sweat", "tickle", "wince",
+            "grimace", "smirk", "hiccup", "burp", "belch", "sniff", "snort", "twitch",
+            "flinch",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
