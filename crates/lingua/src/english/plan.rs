@@ -90,7 +90,8 @@ pub enum Det {
     No,
     Every,
     Each,
-    Possessive(Person),
+    /// The owner as a pronoun (its case is ignored): "my", "her", "their".
+    Possessive(Pronoun),
 }
 
 /// The grammatical person of a pronoun or a possessive.

@@ -45,6 +45,7 @@ pub mod frames;
 pub mod irregular;
 mod lexicon;
 pub mod morph;
+pub mod noungroup;
 pub mod plan;
 pub mod verbgroup;
 mod realize;
@@ -688,4 +689,5 @@ mod b2c1_reserved;
 mod plan_tests;
 #[cfg(test)]
 mod tests_lex;
+#[cfg(test)] mod noungroup_tests;
 #[cfg(test)] mod verbgroup_tests;
