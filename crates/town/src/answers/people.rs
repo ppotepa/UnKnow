@@ -64,6 +64,11 @@ fn want(act: Act, c: &Content) -> Option<Want> {
             Arg::Thing { concept, .. } if trade_name(*concept).is_some() => Some(Want::KnowTrade(*concept)),
             _ => None,
         },
+        // "Do you like Kan?": since the verb Like is read, a person asked about is an opinion question.
+        (Act::AskIf, Concept::Like) if c.agent == Arg::Addressee => match &c.patient {
+            Arg::Name(n) => Some(Want::Opinion(n.clone())),
+            _ => None,
+        },
         (Act::Request, Concept::Tell) if c.agent == Arg::Addressee && c.patient == Arg::Speaker => match &c.thing {
             Arg::Name(n) => Some(Want::Opinion(n.clone())),
             _ => None,
@@ -472,6 +477,8 @@ mod tests {
         }
         t.set(me, asker, 10, 0, -10);
         assert_eq!(t.ask(me, asker, &format!("What do you think of {f}?"), 2), "I won't say.");
+        // A thing liked is not a person: that is for own.rs.
+        assert_eq!(t.ask(me, asker, "Do you like bread?", 2), "I won't say.");
     }
 
     #[test]
