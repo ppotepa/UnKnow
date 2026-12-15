@@ -9,14 +9,16 @@
 
 use crate::affect::{self, AffectStore, Social};
 use crate::op::{Bond, Op, Strand};
+use crate::said::claim_of;
 use crate::society::{Persona, Situation};
 use crate::trade::Deal;
 use crate::town::Town;
 use kernel::{GameTime, PersonId, Unit};
+use know::claim::Claim;
 use know::{Heard, Minds, Told};
 use talk::Act;
 use world::items::{Holdings, Kind};
-use world::{About, Belief, Evidence, Frame, Names, Tension};
+use world::{About, Belief, Evidence, Names, Tension};
 
 /// The most operations one decision may carry; the rest are dropped.
 pub const MAX_OPS: usize = 12;
@@ -139,8 +141,8 @@ fn part(t: &mut Tension, s: Strand) -> &mut Unit {
 }
 
 /// True when `who` is the doer, the one done to, or the one who feels.
-fn party(who: PersonId, c: &Frame) -> bool {
-    c.involves(who)
+fn party(who: PersonId, c: &Claim) -> bool {
+    c.view().involves(who)
 }
 
 /// A separate transfer conflicts when it can alter either deal purse or either
@@ -157,10 +159,11 @@ fn conflicts_with_deal(op: &Op, deal: Deal) -> bool {
 
 /// True when `from` may state `claim`: they hold it, it is their own feeling,
 /// or they just said it aloud (or as much of it as a listener caught).
-fn may_state(minds: &Minds, s: &Situation, from: PersonId, claim: &Frame) -> bool {
-    let own_feeling = claim.is_feeling() && claim.doer() == Some(from);
-    let said = from == s.mv.actor && s.mv.topic.is_some_and(|t| t == *claim || minds.fits(&t, claim));
-    minds.holds(from, claim).is_some() || own_feeling || said
+fn may_state(minds: &Minds, s: &Situation, from: PersonId, claim: &Claim) -> bool {
+    let v = claim.view();
+    let own_feeling = v.is_feeling() && v.doer() == Some(from);
+    let said = from == s.mv.actor && s.mv.topic.is_some_and(|t| claim_of(&t) == *claim || minds.fits(&t, v));
+    minds.holds(from, v).is_some() || own_feeling || said
 }
 
 /// Carries out a decision made by `s.me` facing `s`. Returns every operation with how it fared, in order.
@@ -234,17 +237,19 @@ pub fn apply(ops: &[Op], s: &Situation, book: &mut Book, now: GameTime) -> Vec<D
 fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, real: &dyn Fn(PersonId) -> bool, told: &mut Option<Told>) -> Note {
     match op {
         Op::Say { .. } | Op::End => Note::Done,
-        Op::Tell { from, to, claim } => {
+        Op::Tell { from, to, .. } => {
+            let Some(claim) = op.claim() else { return Note::Dropped };
             let ok = from != to && real(from) && real(to) && (from == me || to == me) && may_state(book.minds, s, from, &claim);
             if !ok {
                 return Note::Dropped;
             }
-            let t = book.minds.tell_reported(from, to, claim, now);
+            let t = book.minds.tell_reported(from, to, *claim.view(), now);
             *told = Some(t);
             Note::Heard(t.heard)
         }
-        Op::Believe { who, claim, by } => {
-            let Some(old) = book.minds.holds(who, &claim).copied().filter(|_| who == me) else {
+        Op::Believe { who, by, .. } => {
+            let Some(claim) = op.claim() else { return Note::Dropped };
+            let Some(old) = book.minds.holds(who, claim.view()).copied().filter(|_| who == me) else {
                 return Note::Dropped;
             };
             let (by, cut) = bound(by, MAX_BELIEVE);
@@ -278,17 +283,19 @@ fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, re
             *p = if by >= 0 { p.saturating_add(step) } else { p.saturating_sub(step) };
             noted(cut)
         }
-        Op::Rumour { claim, by } => {
+        Op::Rumour { by, .. } => {
+            let Some(claim) = op.claim() else { return Note::Dropped };
             let (by, cut) = bound(by, MAX_RUMOUR);
-            book.town.add(claim, by);
+            book.town.add_claim(&claim, by);
             noted(cut)
         }
-        Op::Remember { who, claim } => {
+        Op::Remember { who, .. } => {
+            let Some(claim) = op.claim() else { return Note::Dropped };
             if who != me {
                 return Note::Dropped;
             }
             let (evidence, confidence) = if party(who, &claim) { (Evidence::Own, Unit::ONE) } else { (Evidence::Witnessed, Unit::from_percent(95)) };
-            let belief = Belief { claim, confidence, evidence, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
+            let belief = Belief { claim: *claim.view(), confidence, evidence, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
             book.minds.absorb(who, belief);
             Note::Done
         }
@@ -392,7 +399,7 @@ fn percent(u: Unit) -> i32 {
 fn gauge(op: &Op, book: &Book) -> Option<i32> {
     let at = |p: PersonId| p.index() < book.tension.len();
     match *op {
-        Op::Believe { who, claim, .. } => book.minds.holds(who, &claim).map(|b| percent(b.confidence)),
+        Op::Believe { who, .. } => book.minds.holds(who, op.claim()?.view()).map(|b| percent(b.confidence)),
         Op::Relate { from, to, bond, .. } if at(from) && at(to) => {
             let r = book.minds.relation(from, to);
             Some(match bond {
@@ -409,7 +416,7 @@ fn gauge(op: &Op, book: &Book) -> Option<i32> {
                 Strand::Suspicion => t.suspicion,
             }))
         }
-        Op::Rumour { claim, .. } => Some(book.town.strength(&claim) as i32),
+        Op::Rumour { .. } => Some(book.town.strength_of(&op.claim()?) as i32),
         Op::Give { from, item, .. } | Op::Store { from, item, .. } if at(from) => Some(book.goods[from.index()].count(item) as i32),
         Op::Take { who, item, .. } if at(who) => Some(book.goods[who.index()].count(item) as i32),
         Op::Pay { from, .. } if at(from) => Some(book.goods[from.index()].coins as i32),

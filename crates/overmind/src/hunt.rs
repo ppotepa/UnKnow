@@ -99,12 +99,17 @@ impl Blow {
 /// How a person takes a gift made to them or to their household: they like the
 /// giver more, the more so when it was given to them, and remember it.
 pub fn thanks(me: PersonId, giver: PersonId, gift: world::Frame, to_me: bool) -> Vec<Op> {
+    thanks_claim(me, giver, &crate::said::claim_of(&gift), to_me)
+}
+
+/// `thanks` for a gift held as a claim.
+pub fn thanks_claim(me: PersonId, giver: PersonId, gift: &know::claim::Claim, to_me: bool) -> Vec<Op> {
     use crate::op::Bond;
     let by = if to_me { 8 } else { 5 };
     vec![
         Op::Relate { from: me, to: giver, bond: Bond::Liking, by },
         Op::Relate { from: me, to: giver, bond: Bond::Trust, by: by / 2 },
-        Op::Remember { who: me, claim: gift },
+        Op::remember(me, gift),
     ]
 }
 
@@ -140,5 +145,15 @@ mod tests {
         assert!(wound(5) < wound(0));
         assert_eq!(strike(Beast::Boar, 5, 3, 0, 9, 11), strike(Beast::Boar, 5, 3, 0, 9, 11));
         assert_eq!(Blow::Killed.ops(PersonId(1), Beast::Boar).len(), 2);
+    }
+
+    #[test]
+    fn thanks_claim_is_thanks() {
+        use world::{Frame, Ref, Verb};
+        let gift = Frame::new(Verb::Kill).agent(Ref::Person(PersonId(2)));
+        let c = crate::said::claim_of(&gift);
+        for to_me in [true, false] {
+            assert_eq!(thanks(PersonId(1), PersonId(2), gift, to_me), thanks_claim(PersonId(1), PersonId(2), &c, to_me));
+        }
     }
 }
