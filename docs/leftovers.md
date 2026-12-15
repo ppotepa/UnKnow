@@ -1,0 +1,103 @@
+# Leftovers of the masterplan state (audit R4)
+
+Status: 2026-12-15, audit only. No code and no masterplan row changed. Source: the state table of [masterplan.md](masterplan.md) section 6 (stages 0 to 7), with wave W in section 6a. Each "in part", "left", "not wired", "not yet", "to fix" or "to write" note was turned into one row. Packet ids are the masterplan's. Coverage by [reader-gaps.md](reader-gaps.md) is by its line ids (its table, its "Five causes" and its vocabulary and 5L3c sections).
+
+Conventions:
+- **Lane** follows the files a leftover touches, not only the packet's own lane: L = `lingua`; S = `know`, `overmind`, `town`, `sim`, `talk`, `phrase`, `voice`, `chronicle`, `mind`, `app-headless`; G = `app-game`, `pane`, `present`, `art`, `genesis`, `world`.
+- **Size**: small = one module, about an hour; medium = a few modules or about a day; large = a packet of several steps.
+- **Covered by** names a masterplan row not yet done whose "done when" includes the leftover, or a reader-gaps line. "none" means no row or line carries it.
+
+## Leftovers
+
+| packet | leftover | files | needs first | lane | size | covered by |
+|---|---|---|---|---|---|---|
+| 0G5 | The real-window audit (keyboard, full screen at 16:9, 16:10 and 21:9, mouse) is written as the owner's check and has not been run. | none (report) | the owner, on a real window | G | small | none |
+| 1L8 | The drives' pressure and `Vector.bias` are read by the code but are missing from the input table of lingua.md 13.1. | docs/lingua.md (13.1) | none | L | small | none |
+| 1S2 | Manner cells for broken, short and cut-off speech have no code (only `Said::of`), and the feeling cells the code lacks are named for 4S8 and 4S9. | docs/overmind.md (7.1), `town/src/answer.rs` | 4S8 | S | medium | 4S8, 4S10 |
+| 1S9 | The name the player gives is kept by the chat, not stored in `know` as a claim about the player. | `know`, `town/src/reply.rs` | 4S7 | S | medium | 4S7 |
+| 1G1 to 1G6 | No real-window check has been made; the owner's check stands for the six chat and screen packets. | none (report) | the owner, on a real window | G | small | none |
+| 1G4 | The head repeats the addressee before the draft; the note says to tidy it in 2G7, but the 2G7 row (context marks) does not name it. | `app-game/src/side/say.rs` (`head_text`) | none (2G7 done) | G | small | none |
+| 1G7 | The owner has not chosen one of the three layouts (OD5). | docs/ui-layouts | the owner's decision OD5 | G | small | 4G3 |
+| 1G8 | 33 tests and 2 probe scripts are named "to write"; F11 and the frame time need a real window. | docs/gameplay.md (section 7), app-game and app-headless tests | the owner's window for F11 and frame time | G | medium | 8G1, 8G3 (partly) |
+| 2S2 | Hostility between villagers stays rare (2 of 870 pairs on seed 1), because the town does not raise it on its own. | `town/src/reply.rs`, `overmind/src/affect.rs` | none | S | medium | W10 (6a, marked done, result still rare) |
+| 2S8 | A shortage is felt only partly: food-seeking falls when the inn is empty; the difference in talk, mood and requests of the row is not shown. | `town/src/drive.rs`, `motive.rs`, `sim` | none | S | medium | none |
+| 2G4 | The world has no gate tile, so the fence gates of the studio are not in play. | `world/src/lib.rs` (`Tile`), `art/src/joint.rs`, `app-game/src/view.rs` | none (2G1 done) | G | medium | none |
+| 2G5 | Districts are not tested; the genesis test checks entrances, roads, squares, farms, services and trees only. | `genesis/tests/town_function.rs` | none | G | small | none |
+| 2G8 | The seed suite's first part is six invariants over 50 seeds; the brief's other checks (missing sprites, bad palettes, unreachable interactions, lost or doubled items, slow runs) are not in it. | `genesis` tests, `app-headless` | 2G5 (done) | G | large | 8G1 |
+| 3S5 | The state claim still travels beside the plan, as a message; "I need wheat" is claimed against the work place's key, so its plan and claim differ. | `know/src/state.rs`, `town/src/admit.rs` | 4L11 (the composer's messages carry place and stock) | S | medium | named in 3S5's note as 4L11; 4L11's row does not name it |
+| 3S8 | Past tense is worded only for "yesterday"; the realiser lacks it for other days. | `lingua/src/english/realize.rs` | none named | L | medium | none |
+| 3G3 | Of the five faults of `apply`, one test case is wrong, and a store into a place that is not a store stays open until the record names the place. | `overmind/src/apply.rs`, `app-headless` (script) | a record that names the place (no packet) | S | small | none |
+| 4L1 (with 3L3, 3S1, 3S2, 3S4, 3G1) | The frame type still exists: step 4L1h remains (`Circle::hash_into`, and town's `Notice` and conversation still hash the view); the frame's own files and converters stay (lingua.md 13.8); names remain in lingua, world, town and overmind. | `lingua/src/frame.rs`, `world/src/lib.rs`, `app-headless`, `town` | none (3L3, 3S4, 3S3, 3G1 done) | L | large | none (6L5 removes the old reader and composer, not the frame) |
+| 4L8 | 10 of the 82 corpus meanings do not compose (72 of 82 do). | `lingua/src/english/constructions/` | none | L | medium | none |
+| 4L10 | Three short forms do not read back and are named as gaps. | `lingua/src/english/compose.rs` | none | L | small | 5L9 |
+| 4L11 | Two-word names are worded by the old realizer, because MCL names are one word; the used/lost check and the phrase forms still run on the old text. | `lingua/src/english/adapt.rs`, `english/mod.rs` | an MCL form for multi-word names (no packet) | L | medium | old text: 6L5; two-word names: none |
+| 4S1 | The screen does not draw a notice's category, day or new-mark. | `app-game/src/windows.rs`, `town/src/board.rs` | 4G6 | G | medium | 4G6 |
+| 4S2 (direction) | No answer to "How do I get to ...?" or "Who runs ...?", and no compass concept for "north" (MCL has `Distance`, from 5L3b). | `lingua/src/english/entry.rs`, `concepts.rs`, `town/src/answers/place.rs` | a compass and route concept in the MCL legend (no packet) | L | medium | reader-gaps 019, 027, 030, 035 |
+| 4S2 (far) | "Is it far?" is unread: the reader has no quality for "far"; the entry table is not read. | `lingua/src/english/entry.rs`, `lexicon.rs` | a concept `Far` in the English enum | L | small | reader-gaps (vocabulary section), 5L7 |
+| 4S3 | Answers about people are one clause, and "they" is used for people, since people have no sex in the world. | `town/src/answers/people.rs` | none | S | small | 5L5 (partly) |
+| 4S4 | Kin, years in the town and likes are not modelled, so those questions get "I won't say." | `world` (person model), `genesis/src/folk.rs`, `town/src/answers/own.rs` | a model of kin and likes in `world` (no packet) | G | medium | none (reader-gaps 018 covers the word "family" only) |
+| 4S5 | Weather is not modelled, so "How is the weather?" gets "I don't know."; no world or sim state carries weather. | `sim`, `world`, `town/src/answers/time.rs` | a weather state in `sim` (no packet) | S | medium | none (reader-gaps 004 is the reader's gate) |
+| 4S6 | News answers: the teller's name is lost; only today's and yesterday's events are told; the composer has no "Nothing much." so the empty answer is "I don't know."; boar, quarrel, attack and kill have no words in the legend. | `town/src/answers/news.rs`, the composer, the legend | 5L7 (words); a teller kept in `know` (no packet) | S | medium | 5L7 (words only) |
+| 4G4 | 43 canvas calls still draw the old 8-pixel cell, as the note lists. | `app-game` (canvas calls) | none | G | medium | none |
+| 5L1, 5L2 | The chunker and the clause segmenter are not wired into the reader; the chunker lacks "rain", "spare", "gather" and "mind" as verbs and refuses stative progressives. | `lingua/src/english/chunk.rs`, `segment.rs`, `read.rs` | 5L4 | L | small | 5L4 (wiring); 5L7 (verbs, partly); reader-gaps 004, 080 (tag questions) |
+| 5L8 | The 314 formulas are not wired into the reader, and the legend has no `Discourse` type. | `lingua/src/english/formula.rs`, `read.rs`, the legend | 5L4 (decides `Discourse`) | L | medium | 5L4 (named in state); 6L1 (discourse markers) |
+| 5L7 | The reader reads 11 to 19 of 40 plain lines; a word known only by its class is asked about; "stole", "steal", "attacked" have no concept; "interesting" has no quality. | `lingua/src/english/general.rs`, `lexicon.rs` | new concepts in the legend | L | medium | reader-gaps (vocabulary section, 5L3c section) |
+| 5L3c | Concepts the reader lacks: "mind", "interrupt", "helper", origin, "north", "interesting"; the older parser's gate on `Concept::MORE` keeps 89 words unknown (weather, hope, rain, winter), so arrive, remember and lose stay unread. | `lingua/src/concepts.rs`, `english/mod.rs` (`everything()`) | a decision on the reader's context (reader-gaps cause 1) | L | small | docs/reader-gaps.md (causes 1 and 3; 5L3c section) |
+| 5G1 | The game does not draw with `art` yet: `app-game` has no dependency on `art` and no `art::` use. | `app-game/Cargo.toml`, `app-game/src/view.rs` | 5G4 (the figure wired) | G | large | 6G1 (partly) |
+| 5G4 | The figure is not wired: the game does not draw people with the art figure. | `app-game` (people drawing), `art/src/people/` | 5G1 | G | large | 6G1 (partly) |
+| 5G4b | The hood's shade covers the eyes in four portraits (seeds 5, 16, 22, 30). | `art/src/people/` (head, portrait) | none | G | small | none |
+| 6G5 | On the older `hearing.talks` path, talk is never seen in the default game on seed 1. | `app-game/src/bubbles.rs` | OD11 (the owner's decision) | G | small | 6S1 |
+| 7G2 | Stall awnings are not lit at night (lamps, torches and fires are 7G3's). | `present`, `app-game/src/view.rs` | none (5G1 done) | G | small | 7G3 covers lamps, torches and fires only |
+| 7G5 | Visual leftovers of the developer view: its boxes draw over the F2 panel; two panels overlap at the top left; timings read 0 in shots; route dots are faint. | `app-game/src/devview.rs`, `view.rs` (`overlay`) | none | G | small | none |
+
+Count of rows per lane: L 12, S 9, G 17 (38 rows).
+
+## Ready now
+
+Leftovers with no unmet need and not covered by a later row or by reader-gaps.md, grouped by lane, small first.
+
+- **L:** 1L8 (small); 3S8 (medium; no need is named, check the realiser's time forms first); 4L8 (medium); 4L1 (large; the frame deletion, its own row).
+- **S:** 4S3 (small); 2S2 (medium); 2S8 (medium).
+- **G:** 1G4 (small); 2G5 (small); 5G4b (small); 7G2 (small, awnings only); 7G5 (small); 2G4 (medium, needs a gate tile in `world`, a change of the tile set); 4G4 (medium).
+
+Not ready: 3G3 (needs a record that names the place), 3S5 and 4L11 (need each other), 4S4 and 4S5 (need a model of kin and weather), and every row covered by reader-gaps.md or a later row.
+
+## Done in the state, but the "done when" is not clearly met
+
+At most ten; each reason is from the state note.
+
+1. **3G3**: "the five disagreements closed": one of the five is a wrong test case, and the store into a non-store place stays open.
+2. **4L11**: "none falls back": two-word names still fall back to the old realizer.
+3. **3S5**: "the side-passed claim is gone": the state still travels beside the plan; the note says so.
+4. **2G5**: "tests on 50 seeds" for "districts": districts are not tested (confirmed by grep: no "district" in `crates/genesis`).
+5. **2G3**: "roofs hide figures; a decoration blocks or does not by its definition": the note reports layers only.
+6. **2S8**: "talk, mood and requests differ from the control": the note says "partly", with only food-seeking shown.
+7. **2S9**: "over 30 and 100 days, under one in ten hungry, quarrels measured against 0S3": the note gives a median day only.
+8. **1S9**: "stores the name in `know`": the chat keeps the name, not `know`.
+9. **4L8**: "the worked answers of 1L10 compose": the note reports 72 of 82 corpus meanings and does not say whether 1L10's answers compose.
+10. **5L7**: "unknown tokens under 2 percent": no figure is given; the probe's plain lines read 11 to 19 of 40.
+
+Checked and met (not listed): 0G6 "no not audited left" and 0S5 "no not checked left": `docs/gameplay.md` has no "not audited" state left (only in its legend and its R01 text), and `docs/overmind.md` has no "not checked" left (only its legend).
+
+## Five leftovers checked against the code
+
+1. **2G4, "the world has no gate tile"**: confirmed. `grep -i gate crates/world/src` finds nothing; `Tile` (`crates/world/src/lib.rs` 58 to 72) has Fence, Wall, Door and no gate.
+2. **5G1 and 5G4, "app-game does not draw with art"**: confirmed. `crates/app-game/Cargo.toml` has no `art` dependency (only `world` among the crates matched), and `grep "art::" crates/app-game/src` finds nothing.
+3. **4S5, "weather is not modelled"**: confirmed. `grep -i weather crates/*/src` finds it only in lingua's lexicon and concept rows (`general.rs` 1393 to 1408), in chat test strings and in `app-headless`'s option check; no `world`, `sim` or `town` state carries weather.
+4. **2G4, "the live fence still uses its own mask in app-game"**: refuted; the note is stale. `crates/app-game/src/view.rs` 16 to 17 `fence_mask` calls `world::joint::mask_at`, and the test `the_live_fence_uses_the_shared_rule` (line 873) checks it.
+5. **7G5, "F2's overlay is not gated by --dev"**: refuted; the note is stale. `crates/app-game/src/game.rs` 740 says the key does nothing without `--dev`, and `speeds_tests.rs` 112 asserts "F2 must do nothing without --dev".
+
+## Stale notes found on the way
+
+These state notes say "left" or "not yet", but the repository or a later note already closes them:
+- 2G4 live fence mask: closed (check 4 above).
+- 7G5 F2 gating: closed (check 5 above).
+- 5G3 smoke's fourth frame cut at the top edge: fixed by commit c7d4b7e (its test `no_particle_frame_touches_its_cell_edge`).
+- 2S9 wages standing in for the inn's takings until 3S10: closed by W9 (wages read from the ledger) and 3S10 (done).
+- 3S7 adapter falls back to the old plan: closed by 4L11 for every line except two-word names.
+- 2S2 "the town does not yet raise hostility": W10 marked done.
+- 2G section "I1 in part" (the purse): closed by 3G2 and 3S10.
+- 4S2 "no distance concept": 5L3b added `Distance`; only the compass is missing.
+- 4S3, 4S4, 4S5 reader items ("What do you like?", "What time is it?", "What is X like?"): read by 5L3 and 5L3b.
+- 4S6 news words ("news", "happened", "notice board", "a hand"): read by 5L3c.
+- 5L3b "called" and "nearby": done by 5L3c.
