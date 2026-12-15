@@ -1798,6 +1798,35 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "transport noun",
+        cat: Cat::Noun,
+        concept: "Cart",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "wagon", "carriage", "wheelbarrow", "sled", "wheel", "axle", "yoke", "reins",
+            "harness", "bridle", "saddle", "stirrup", "boat", "ship", "canoe", "anchor",
+            "keel", "hull", "rudder",
+        ],
+        own: &[
+            ("ferry", "Bridge", &[]),
+            ("raft", "Bridge", &[]),
+            ("archway", "Bridge", &[]),
+            ("oar", "Spear", &[]),
+            ("sail", "Cloth", &[]),
+            ("mast", "Tree", &[]),
+            ("track", "Road", &[]),
+            ("trail", "Road", &[]),
+            ("route", "Road", &[]),
+            ("junction", "Road", &[]),
+            ("pavement", "Road", &[]),
+            ("gateway", "Road", &[]),
+            ("tunnel", "Road", &[]),
+            ("culvert", "Road", &[]),
+            ("viaduct", "Road", &[]),
+            ("causeway", "Road", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
