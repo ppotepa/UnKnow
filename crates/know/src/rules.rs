@@ -78,11 +78,11 @@ mod tests {
         out
     }
 
-    /// The rules over every pair of the set, and what concerns each person, digested: the
-    /// golden `golden/know-rules-contradicts.txt` was written from the frame's own rules before
-    /// claims (the frame's rule, then the three rival rules).
+    /// The rules over every pair of the set, digested: the golden `golden/know-rules-contradicts.txt`
+    /// was written from the frame's own rules before claims (the frame's rule, then the three rival
+    /// rules), with the set's own digest first.
     #[test]
-    fn contradicts_and_concerns_over_the_set_are_the_golden() {
+    fn contradicts_over_the_set_is_the_golden() {
         let set = set();
         let mut sp = Hash64::new();
         for c in &set {
@@ -100,6 +100,15 @@ mod tests {
                 hc.u8(u8::from(want));
             }
         }
+        let text = format!("set {} {:016x}\ncontradicts {pairs} {yes} {rival} {:016x}", set.len(), sp.finish(), hc.finish());
+        check("know-rules-contradicts", &text);
+    }
+
+    /// What concerns each person over the set, digested: the golden `golden/know-rules-concerns.txt`
+    /// was written from the frame's `involves` and the kin of each holder, before claims.
+    #[test]
+    fn concerns_over_the_set_is_the_golden() {
+        let set = set();
         let mut m = Minds::new(4);
         m.set_kin(p(2), vec![p(1)]);
         let (mut inv, mut hi) = (0usize, Hash64::new());
@@ -111,15 +120,7 @@ mod tests {
                 hi.u8(u8::from(want));
             }
         }
-        let text = format!(
-            "set {} {:016x}\ncontradicts {pairs} {yes} {rival} {:016x}\nconcerns {} {inv} {:016x}",
-            set.len(),
-            sp.finish(),
-            hc.finish(),
-            set.len() * 4,
-            hi.finish()
-        );
-        check("know-rules-contradicts", &text);
+        check("know-rules-concerns", &format!("concerns {} {inv} {:016x}", set.len() * 4, hi.finish()));
     }
 
     #[test]

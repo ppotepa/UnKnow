@@ -21,8 +21,6 @@ pub use evidence::BeliefChange;
 use kernel::{chance, draw_below, stream, AccountId, GameTime, Hash64, PersonId, SourceId, Unit};
 use std::collections::BTreeMap;
 use world::{Deed, Evidence, Frame, Relation, Role};
-#[cfg(test)]
-use world::{About, Mode, Ref, Verb, When, Where};
 
 mod fading;
 #[cfg(any(test, feature = "fx"))]
@@ -294,47 +292,54 @@ impl Minds {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fx::*;
+    use crate::claim::build::deed;
+    use crate::claim::Claim;
     use kernel::PlaceId;
-    use world::Pos;
+    use world::{Pos, Ref, Thing, Verb};
 
     const fn p(n: u32) -> PersonId {
         PersonId(n)
     }
     const NOW: GameTime = GameTime(5 * GameTime::DAY);
 
-    fn theft(who: u32) -> Frame {
-        world::social::deed(Verb::Steal, p(who), Ref::Person(p(9)), world::Thing::Coins(5), PlaceId(1), 5)
+    fn theft(who: u32) -> Claim {
+        deed(Verb::Steal, p(who), Ref::Person(p(9)), Thing::Coins(5), PlaceId(1), 5)
     }
     fn looker(who: u32, steps: u32, busy: bool) -> Onlooker {
         Onlooker { who: p(who), steps, senses: 0, busy }
     }
-    fn saw(claim: Frame) -> Belief {
-        Minds::own(claim, Evidence::Witnessed, Unit::from_percent(95), NOW)
+    fn saw(claim: Claim) -> Held {
+        Held::own(claim, Evidence::Witnessed, Unit::from_percent(95), NOW)
     }
-    fn pc(m: &Minds, who: u32, c: &Frame) -> i32 {
-        m.holds(p(who), c).unwrap().confidence.0 as i32
+    fn pc(m: &Minds, who: u32, c: &Claim) -> i32 {
+        m.held(p(who), c).unwrap().confidence.0 as i32
+    }
+    /// The deed a witness saw, as the world holds it.
+    fn deed_of(c: &Claim) -> Deed {
+        Deed { frame: *c.view(), at: Pos { x: 0, y: 0 } }
+    }
+    fn tell(m: &mut Minds, teller: PersonId, listener: PersonId, c: &Claim, now: GameTime) -> Heard {
+        m.tell_held(teller, listener, c, now).heard
     }
 
     #[test]
     fn beating_in_an_alley() {
         let mut m = Minds::new(6);
-        let deed = Deed { frame: world::social::deed(Verb::Attack, p(0), Ref::Person(p(1)), world::Thing::None, PlaceId(1), 5), at: Pos { x: 0, y: 0 } };
-        let seen = m.witness(&deed, &[looker(3, 1, false), looker(2, 2, false), looker(4, 10, true)], false, 7, NOW);
+        let c = deed(Verb::Attack, p(0), Ref::Person(p(1)), Thing::None, PlaceId(1), 5);
+        let seen = m.witness_held(&deed_of(&c), &[looker(3, 1, false), looker(2, 2, false), looker(4, 10, true)], false, 7, NOW).seen;
         assert_eq!(seen, vec![p(2), p(3)]);
-        let c = deed.claim();
-        assert_eq!(m.holds(p(0), &c).unwrap().evidence, Evidence::Own);
-        assert_eq!(m.holds(p(1), &c).unwrap().confidence, Unit::ONE);
-        assert_eq!(m.holds(p(2), &c).unwrap().evidence, Evidence::Witnessed);
-        assert!(m.holds(p(4), &c).is_none() && m.beliefs(p(5)).is_empty());
+        assert_eq!(m.held(p(0), &c).unwrap().evidence, Evidence::Own);
+        assert_eq!(m.held(p(1), &c).unwrap().confidence, Unit::ONE);
+        assert_eq!(m.held(p(2), &c).unwrap().evidence, Evidence::Witnessed);
+        assert!(m.held(p(4), &c).is_none() && m.held_of(p(5)).is_empty());
     }
 
     #[test]
     fn no_onlookers_only_the_involved() {
         let mut m = Minds::new(4);
-        let deed = Deed { frame: world::social::deed(Verb::Steal, p(0), Ref::Person(p(1)), world::Thing::Coins(5), PlaceId(1), 5), at: Pos { x: 0, y: 0 } };
-        assert!(m.witness(&deed, &[], false, 1, NOW).is_empty());
-        let n = (0..4).filter(|&i| !m.beliefs(p(i)).is_empty()).count();
+        let c = deed(Verb::Steal, p(0), Ref::Person(p(1)), Thing::Coins(5), PlaceId(1), 5);
+        assert!(m.witness_held(&deed_of(&c), &[], false, 1, NOW).seen.is_empty());
+        let n = (0..4).filter(|&i| !m.held_of(p(i)).is_empty()).count();
         assert_eq!(n, 2);
     }
 
@@ -342,10 +347,10 @@ mod tests {
     fn chain_of_telling() {
         let mut m = Minds::new(3);
         let c = theft(0);
-        m.learn(p(0), saw(c));
-        assert_eq!(m.tell(p(0), p(1), c, NOW), Heard::New);
-        assert_eq!(m.tell(p(1), p(2), c, NOW), Heard::New);
-        let (b, cc) = (m.holds(p(1), &c).unwrap(), m.holds(p(2), &c).unwrap());
+        m.learn_held(p(0), saw(c.clone()));
+        assert_eq!(tell(&mut m, p(0), p(1), &c, NOW), Heard::New);
+        assert_eq!(tell(&mut m, p(1), p(2), &c, NOW), Heard::New);
+        let (b, cc) = (m.held(p(1), &c).unwrap(), m.held(p(2), &c).unwrap());
         assert_eq!((b.evidence, b.hops, b.via), (Evidence::Told, 1, None));
         assert_eq!((cc.evidence, cc.hops, cc.via, cc.teller), (Evidence::Hearsay, 2, Some(p(0)), Some(p(1))));
         assert!(cc.confidence < b.confidence);
@@ -355,44 +360,44 @@ mod tests {
     fn a_lie_told_to_two_friends_is_found_out_through_them() {
         let mut m = Minds::new(5);
         let (x, y) = (theft(2), theft(3));
-        assert_eq!(m.tell(p(0), p(1), x, NOW), Heard::New);
-        assert_eq!(m.tell(p(0), p(4), y, NOW), Heard::New);
-        let r = m.tell(p(1), p(4), x, NOW);
+        assert_eq!(tell(&mut m, p(0), p(1), &x, NOW), Heard::New);
+        assert_eq!(tell(&mut m, p(0), p(4), &y, NOW), Heard::New);
+        let r = tell(&mut m, p(1), p(4), &x, NOW);
         assert_eq!(r, Heard::Refuted { liar: p(0) });
         assert!(m.relation(p(4), p(0)).trust < 0 && m.relation(p(1), p(0)).trust < 0);
-        let lie = world::social::deed(Verb::Lie, p(0), Ref::Person(p(4)), world::Thing::None, PlaceId(1), 5);
-        assert!(m.holds(p(4), &lie).is_some());
-        assert!(m.holds(p(4), &x).is_none());
+        let lie = deed(Verb::Lie, p(0), Ref::Person(p(4)), Thing::None, PlaceId(1), 5);
+        assert!(m.held(p(4), &lie).is_some());
+        assert!(m.held(p(4), &x).is_none());
     }
 
     #[test]
     fn a_lie_refuted_by_a_witness() {
         let mut m = Minds::new(4);
         let (truth, lie) = (theft(2), theft(3));
-        m.learn(p(1), saw(truth));
-        m.tell(p(0), p(2), lie, NOW);
-        let r = m.tell(p(1), p(2), truth, NOW);
+        m.learn_held(p(1), saw(truth.clone()));
+        tell(&mut m, p(0), p(2), &lie, NOW);
+        let r = tell(&mut m, p(1), p(2), &truth, NOW);
         assert_eq!(r, Heard::Refuted { liar: p(0) });
-        assert!(m.holds(p(2), &lie).is_none());
-        assert_eq!(m.holds(p(2), &truth).unwrap().evidence, Evidence::Told);
+        assert!(m.held(p(2), &lie).is_none());
+        assert_eq!(m.held(p(2), &truth).unwrap().evidence, Evidence::Told);
     }
 
     #[test]
     fn a_witness_refutes_a_false_version() {
         let mut m = Minds::new(3);
-        m.learn(p(1), saw(theft(2)));
-        assert_eq!(m.tell(p(0), p(1), theft(0), NOW), Heard::Refuted { liar: p(0) });
+        m.learn_held(p(1), saw(theft(2)));
+        assert_eq!(tell(&mut m, p(0), p(1), &theft(0), NOW), Heard::Refuted { liar: p(0) });
         assert!(m.relation(p(1), p(0)).trust < 0);
-        assert!(m.holds(p(1), &theft(0)).is_none());
+        assert!(m.held(p(1), &theft(0)).is_none());
     }
 
     #[test]
     fn unrelated_versions_are_doubted() {
         let mut m = Minds::new(4);
-        m.tell(p(0), p(3), theft(1), NOW);
+        tell(&mut m, p(0), p(3), &theft(1), NOW);
         let before = pc(&m, 3, &theft(1));
-        assert_eq!(m.tell(p(2), p(3), theft(2), NOW), Heard::Doubted);
-        assert!(pc(&m, 3, &theft(1)) < before && m.holds(p(3), &theft(2)).is_some());
+        assert_eq!(tell(&mut m, p(2), p(3), &theft(2), NOW), Heard::Doubted);
+        assert!(pc(&m, 3, &theft(1)) < before && m.held(p(3), &theft(2)).is_some());
         assert_eq!((m.relation(p(3), p(0)).trust, m.relation(p(3), p(2)).trust), (0, 0));
     }
 
@@ -400,11 +405,11 @@ mod tests {
     fn a_second_teller_raises_confidence() {
         let mut m = Minds::new(3);
         let c = theft(0);
-        m.tell(p(0), p(2), c, NOW);
+        tell(&mut m, p(0), p(2), &c, NOW);
         let before = pc(&m, 2, &c);
-        assert_eq!(m.tell(p(1), p(2), c, NOW), Heard::Known);
+        assert_eq!(tell(&mut m, p(1), p(2), &c, NOW), Heard::Known);
         assert!(pc(&m, 2, &c) > before);
-        m.tell(p(0), p(2), c, NOW);
+        tell(&mut m, p(0), p(2), &c, NOW);
         assert!(pc(&m, 2, &c) <= pct(95));
     }
 
@@ -413,8 +418,8 @@ mod tests {
         let mut m = Minds::new(3);
         m.adjust(p(1), p(0), 0, 0, 80);
         m.adjust(p(2), p(0), 0, 0, -80);
-        m.tell(p(0), p(1), theft(0), NOW);
-        m.tell(p(0), p(2), theft(0), NOW);
+        tell(&mut m, p(0), p(1), &theft(0), NOW);
+        tell(&mut m, p(0), p(2), &theft(0), NOW);
         assert!(pc(&m, 1, &theft(0)) > pc(&m, 2, &theft(0)));
     }
 
@@ -425,28 +430,28 @@ mod tests {
         let mut weak = saw(theft(3));
         weak.evidence = Evidence::Hearsay;
         weak.confidence = Unit::from_percent(20);
-        m.learn(p(0), weak);
-        m.learn(p(1), saw(theft(1)));
+        m.learn_held(p(0), weak.clone());
+        m.learn_held(p(1), saw(theft(1)));
         let mut strong = weak;
         strong.claim = theft(2);
         strong.confidence = Unit::from_percent(60);
-        m.learn(p(0), strong);
+        m.learn_held(p(0), strong);
         let later = NOW.plus(4 * GameTime::DAY);
         m.fade(later);
         let once = m.hash();
         m.fade(later);
         assert_eq!(m.hash(), once);
-        assert_eq!(m.beliefs(p(0)).len(), 1);
-        assert_eq!(m.beliefs(p(1)).len(), 1);
+        assert_eq!(m.held_of(p(0)).len(), 1);
+        assert_eq!(m.held_of(p(1)).len(), 1);
         m.fade(NOW.plus(13 * GameTime::DAY));
-        assert!(m.beliefs(p(0)).is_empty() && m.beliefs(p(1)).len() == 1);
+        assert!(m.held_of(p(0)).is_empty() && m.held_of(p(1)).len() == 1);
     }
 
     #[test]
     fn hash_follows_the_sequence() {
         let run = |extra: bool| {
             let mut m = Minds::new(3);
-            m.tell(p(0), p(1), theft(0), NOW);
+            tell(&mut m, p(0), p(1), &theft(0), NOW);
             if extra {
                 m.adjust(p(1), p(2), 1, 0, 0);
             }
@@ -460,24 +465,26 @@ mod tests {
 #[cfg(test)]
 mod report_tests {
     use super::*;
-    use crate::fx::*;
+    use crate::claim::build::deed;
+    use crate::claim::Claim;
     use kernel::PlaceId;
+    use world::{Pos, Ref, Thing, Verb};
 
     const fn p(n: u32) -> PersonId {
         PersonId(n)
     }
     const NOW: GameTime = GameTime(5 * GameTime::DAY);
 
-    fn theft(who: u32) -> Frame {
-        world::social::deed(Verb::Steal, p(who), Ref::Person(p(9)), world::Thing::Coins(5), PlaceId(1), 5)
+    fn theft(who: u32) -> Claim {
+        deed(Verb::Steal, p(who), Ref::Person(p(9)), Thing::Coins(5), PlaceId(1), 5)
     }
 
     #[test]
     fn tell_reports_new_and_known() {
         let mut m = Minds::new(3);
-        let t = m.tell_reported(p(0), p(1), theft(0), NOW);
+        let t = m.tell_held(p(0), p(1), &theft(0), NOW);
         assert_eq!((t.heard, t.new_belief, t.contradicted), (Heard::New, true, None));
-        let t = m.tell_reported(p(2), p(1), theft(0), NOW);
+        let t = m.tell_held(p(2), p(1), &theft(0), NOW);
         assert_eq!((t.heard, t.new_belief, t.contradicted), (Heard::Known, false, None));
     }
 
@@ -485,32 +492,33 @@ mod report_tests {
     fn a_refutation_names_the_belief_that_clashed() {
         let mut m = Minds::new(3);
         let truth = theft(2);
-        let seen = Belief { claim: truth, confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: NOW, worn: 0 };
-        assert_eq!(m.learn(p(1), seen), Learnt::New);
-        let t = m.tell_reported(p(0), p(1), theft(0), NOW);
+        let seen = Held { claim: truth.clone(), confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: NOW, worn: 0 };
+        assert_eq!(m.learn_held(p(1), seen.clone()), Learnt::New);
+        let t = m.tell_held(p(0), p(1), &theft(0), NOW);
         assert_eq!(t.heard, Heard::Refuted { liar: p(0) });
         assert!(!t.new_belief);
-        assert_eq!(t.contradicted.map(|b| *b.claim.view()), Some(truth));
-        assert!(matches!(m.learn(p(1), seen), Learnt::Replaced { old } if *old.claim.view() == truth));
+        assert_eq!(t.contradicted.map(|b| b.claim), Some(truth.clone()));
+        assert!(matches!(m.learn_held(p(1), seen), Learnt::Replaced { old } if old.claim == truth));
     }
 
     #[test]
     fn a_doubt_names_the_clashing_belief_too() {
         let mut m = Minds::new(4);
-        m.tell(p(0), p(3), theft(1), NOW);
-        let t = m.tell_reported(p(2), p(3), theft(2), NOW);
+        m.tell_held(p(0), p(3), &theft(1), NOW);
+        let t = m.tell_held(p(2), p(3), &theft(2), NOW);
         assert_eq!(t.heard, Heard::Doubted);
         assert!(t.new_belief);
-        assert_eq!(t.contradicted.map(|b| *b.claim.view()), Some(theft(1)));
+        assert_eq!(t.contradicted.map(|b| b.claim), Some(theft(1)));
     }
 
     #[test]
     fn witnessing_reports_who_gained_a_belief() {
         let mut m = Minds::new(5);
-        let deed = Deed { frame: world::social::deed(Verb::Attack, p(0), Ref::Person(p(1)), world::Thing::None, PlaceId(1), 5), at: world::Pos { x: 0, y: 0 } };
+        let c = deed(Verb::Attack, p(0), Ref::Person(p(1)), Thing::None, PlaceId(1), 5);
+        let d = Deed { frame: *c.view(), at: Pos { x: 0, y: 0 } };
         let on = |who, steps| Onlooker { who: p(who), steps, senses: 0, busy: false };
-        m.learn(p(3), Belief { claim: deed.claim(), confidence: Unit::ONE, evidence: Evidence::Told, teller: Some(p(0)), via: None, hops: 1, acquired: NOW, worn: 0 });
-        let w = m.witness_reported(&deed, &[on(2, 1), on(3, 1), on(4, 30)], false, 7, NOW);
+        m.learn_held(p(3), Held { claim: c, confidence: Unit::ONE, evidence: Evidence::Told, teller: Some(p(0)), via: None, hops: 1, acquired: NOW, worn: 0 });
+        let w = m.witness_held(&d, &[on(2, 1), on(3, 1), on(4, 30)], false, 7, NOW);
         assert_eq!(w.seen, vec![p(2), p(3)]);
         assert_eq!(w.newly, vec![p(2)]);
     }
@@ -519,9 +527,10 @@ mod report_tests {
 #[cfg(test)]
 mod less_tests {
     use super::*;
-    use crate::fx::*;
+    use crate::claim::build::{feels, incident};
+    use crate::claim::Claim;
     use kernel::PlaceId;
-    use world::{beast, Thing};
+    use world::{beast, social, Feeling, Pos, Ref, Role, Verb, When, Where};
 
     const fn p(n: u32) -> PersonId {
         PersonId(n)
@@ -530,68 +539,72 @@ mod less_tests {
     const EDDA: PersonId = PersonId(2);
     const MILL: PlaceId = PlaceId(4);
 
-    fn attack() -> Frame {
-        Frame::new(Verb::Attack).agent(Ref::Beast(beast::BOAR)).patient(Ref::Person(EDDA)).at(Where::At(MILL)).on(When::Day(9))
+    fn tell(m: &mut Minds, teller: PersonId, listener: PersonId, c: &Claim, now: GameTime) -> Heard {
+        m.tell_held(teller, listener, c, now).heard
     }
 
-    fn saw(f: Frame) -> Belief {
-        Belief { claim: f, confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: NOW, worn: 0 }
+    fn attack() -> Claim {
+        Claim::event(Verb::Attack).agent(Ref::Beast(beast::BOAR)).patient(Ref::Person(EDDA)).at(Where::At(MILL)).on(When::Day(9))
+    }
+
+    fn saw(c: Claim) -> Held {
+        Held { claim: c, confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: NOW, worn: 0 }
     }
 
     #[test]
     fn whoever_holds_the_whole_holds_its_blurrings() {
         let mut m = Minds::new(4);
         m.set_kinds(&[3, 9, 9, 3]);
-        m.learn(p(0), saw(attack()));
+        m.learn_held(p(0), saw(attack()));
         let vague = attack().blur(Role::Time, &|_| 0, 9).blur(Role::Place, &|_| 0, 9);
-        assert!(m.holds(p(0), &vague).is_some());
+        assert!(m.held(p(0), &vague).is_some());
         let farmer = attack().blur(Role::Patient, &|_| 9, 9);
-        assert_eq!(farmer.patient, Ref::Kind(9));
-        assert!(m.holds(p(0), &farmer).is_some());
+        assert_eq!(farmer.view().patient, Ref::Kind(9));
+        assert!(m.held(p(0), &farmer).is_some());
         // Edda is a farmer, not a keeper.
-        assert!(m.holds(p(0), &attack().patient(Ref::Kind(3))).is_none());
+        assert!(m.held(p(0), &attack().patient(Ref::Kind(3))).is_none());
     }
 
     #[test]
     fn two_fragments_from_two_tellers_merge_into_one_belief() {
         let mut m = Minds::new(5);
-        let a_beast_attacked_edda = Frame::new(Verb::Attack).agent(Ref::SomeBeast).patient(Ref::Person(EDDA));
-        let a_boar_attacked_someone = Frame::new(Verb::Attack).agent(Ref::Beast(beast::BOAR)).patient(Ref::Someone).at(Where::Near(MILL));
-        m.learn(p(0), saw(a_beast_attacked_edda));
-        m.learn(p(1), saw(a_boar_attacked_someone));
-        assert_eq!(m.tell(p(0), p(3), a_beast_attacked_edda, NOW), Heard::New);
-        assert_eq!(m.tell(p(1), p(3), a_boar_attacked_someone, NOW), Heard::New);
-        let held = m.beliefs(p(3));
+        let a_beast_attacked_edda = Claim::event(Verb::Attack).agent(Ref::SomeBeast).patient(Ref::Person(EDDA));
+        let a_boar_attacked_someone = Claim::event(Verb::Attack).agent(Ref::Beast(beast::BOAR)).patient(Ref::Someone).at(Where::Near(MILL));
+        m.learn_held(p(0), saw(a_beast_attacked_edda.clone()));
+        m.learn_held(p(1), saw(a_boar_attacked_someone.clone()));
+        assert_eq!(tell(&mut m, p(0), p(3), &a_beast_attacked_edda, NOW), Heard::New);
+        assert_eq!(tell(&mut m, p(1), p(3), &a_boar_attacked_someone, NOW), Heard::New);
+        let held = m.all_held(p(3));
         assert_eq!(held.len(), 1, "{held:?}");
-        let whole = Frame::new(Verb::Attack).agent(Ref::Beast(beast::BOAR)).patient(Ref::Person(EDDA)).at(Where::Near(MILL));
+        let whole = Claim::event(Verb::Attack).agent(Ref::Beast(beast::BOAR)).patient(Ref::Person(EDDA)).at(Where::Near(MILL));
         assert_eq!(held[0].claim, whole);
         assert_eq!(held[0].evidence, Evidence::Told);
-        assert_eq!(m.holds(p(3), &a_beast_attacked_edda).unwrap().teller, Some(p(0)));
-        assert_eq!(m.holds(p(3), &a_boar_attacked_someone).unwrap().teller, Some(p(1)));
+        assert_eq!(m.held(p(3), &a_beast_attacked_edda).unwrap().teller, Some(p(0)));
+        assert_eq!(m.held(p(3), &a_boar_attacked_someone).unwrap().teller, Some(p(1)));
     }
 
     #[test]
     fn circular_and_repeated_tellings_do_not_add_evidence() {
         let mut m = Minds::new(5);
         let claim = attack();
-        m.learn(p(0), saw(claim));
-        m.tell(p(0), p(1), claim, NOW);
-        m.tell(p(1), p(2), claim, NOW);
-        m.tell(p(2), p(3), claim, NOW);
+        m.learn_held(p(0), saw(claim.clone()));
+        tell(&mut m, p(0), p(1), &claim, NOW);
+        tell(&mut m, p(1), p(2), &claim, NOW);
+        tell(&mut m, p(2), p(3), &claim, NOW);
         m.watch_changes(true);
         let hash = m.hash();
         for (teller, listener) in [(p(3), p(0)), (p(3), p(1)), (p(0), p(1))] {
-            assert_eq!(m.tell(teller, listener, claim, NOW.plus(GameTime::DAY)), Heard::Known);
+            assert_eq!(tell(&mut m, teller, listener, &claim, NOW.plus(GameTime::DAY)), Heard::Known);
         }
         assert_eq!(m.hash(), hash);
         assert!(m.take_changes().is_empty());
 
-        m.learn(p(4), saw(claim));
-        let confidence = m.holds(p(1), &claim).unwrap().confidence;
-        m.tell(p(4), p(1), claim, NOW);
-        assert!(m.holds(p(1), &claim).unwrap().confidence > confidence);
+        m.learn_held(p(4), saw(claim.clone()));
+        let confidence = m.held(p(1), &claim).unwrap().confidence;
+        tell(&mut m, p(4), p(1), &claim, NOW);
+        assert!(m.held(p(1), &claim).unwrap().confidence > confidence);
         let hash = m.hash();
-        m.tell(p(4), p(1), claim, NOW.plus(GameTime::DAY));
+        tell(&mut m, p(4), p(1), &claim, NOW.plus(GameTime::DAY));
         assert_eq!(m.hash(), hash);
     }
 
@@ -601,23 +614,23 @@ mod less_tests {
         let full = attack().agent(Ref::Person(p(0)));
         let partial = full.agent(Ref::Someone);
         let mut m = Minds::new(8);
-        m.absorb_account(p(1), saw(full), first, SourceId(11));
-        m.absorb_account(p(2), saw(partial), first, SourceId(12));
-        m.absorb_account(p(2), saw(full), second, SourceId(13));
-        m.tell_account_reported(p(1), p(3), full, NOW, first);
-        let originally = m.holds_account(p(3), &full, first).unwrap().confidence;
-        m.tell_account_reported(p(2), p(3), partial, NOW, first);
-        assert_eq!(m.holds_account(p(3), &full, first).unwrap().confidence, originally);
-        m.tell_account_reported(p(2), p(3), full, NOW, second);
-        assert_eq!(m.holds_account(p(3), &full, first).unwrap().confidence, originally);
-        assert!(m.holds_account(p(3), &full, second).is_some());
-        assert_eq!(m.beliefs(p(3)).len(), 2);
+        m.absorb_account_held(p(1), saw(full.clone()), first, SourceId(11));
+        m.absorb_account_held(p(2), saw(partial.clone()), first, SourceId(12));
+        m.absorb_account_held(p(2), saw(full.clone()), second, SourceId(13));
+        m.tell_account_held(p(1), p(3), &full, NOW, first);
+        let originally = m.held_account(p(3), &full, first).unwrap().confidence;
+        m.tell_account_held(p(2), p(3), &partial, NOW, first);
+        assert_eq!(m.held_account(p(3), &full, first).unwrap().confidence, originally);
+        m.tell_account_held(p(2), p(3), &full, NOW, second);
+        assert_eq!(m.held_account(p(3), &full, first).unwrap().confidence, originally);
+        assert!(m.held_account(p(3), &full, second).is_some());
+        assert_eq!(m.held_of(p(3)).len(), 2);
 
-        m.absorb_account(p(4), saw(full), first, SourceId(14));
-        m.tell_account_reported(p(4), p(3), full, NOW, first);
-        assert!(m.holds_account(p(3), &full, first).unwrap().confidence > originally);
-        assert_eq!(m.holds_account(p(3), &full, second).unwrap().confidence, originally);
-        assert_eq!(m.account_of(p(3), &full), Some(first));
+        m.absorb_account_held(p(4), saw(full.clone()), first, SourceId(14));
+        m.tell_account_held(p(4), p(3), &full, NOW, first);
+        assert!(m.held_account(p(3), &full, first).unwrap().confidence > originally);
+        assert_eq!(m.held_account(p(3), &full, second).unwrap().confidence, originally);
+        assert_eq!(m.account_of_claim(p(3), &full), Some(first));
     }
 
     #[test]
@@ -627,30 +640,30 @@ mod less_tests {
         let right = left.agent(Ref::Person(p(1)));
         let blurred = right.agent(Ref::Someone);
         let mut m = Minds::new(6);
-        m.absorb_account(p(2), saw(left), first, SourceId(11));
-        m.absorb_account(p(2), saw(right), second, SourceId(12));
-        assert_eq!(m.account_of(p(2), &blurred), Some(first));
-        assert!(m.retell_reported(p(2), p(3), right, blurred, NOW).new_belief);
-        assert!(m.holds_account(p(3), &blurred, first).is_none());
-        assert!(m.holds_account(p(3), &blurred, second).is_some());
-        assert!(m.holds_account(p(3), &right, second).is_none());
+        m.absorb_account_held(p(2), saw(left), first, SourceId(11));
+        m.absorb_account_held(p(2), saw(right.clone()), second, SourceId(12));
+        assert_eq!(m.account_of_claim(p(2), &blurred), Some(first));
+        assert!(m.retell_held(p(2), p(3), &right, &blurred, NOW).new_belief);
+        assert!(m.held_account(p(3), &blurred, first).is_none());
+        assert!(m.held_account(p(3), &blurred, second).is_some());
+        assert!(m.held_account(p(3), &right, second).is_none());
     }
 
     #[test]
     fn corroboration_kept_by_the_teller_does_not_accompany_a_relay() {
         let claim = attack();
         let mut m = Minds::new(6);
-        m.learn(p(0), saw(claim));
-        m.learn(p(4), saw(claim));
-        m.tell(p(0), p(1), claim, NOW);
-        m.tell(p(0), p(2), claim, NOW);
-        m.tell(p(4), p(1), claim, NOW);
-        assert!(m.holds(p(1), &claim).unwrap().confidence > m.holds(p(2), &claim).unwrap().confidence);
+        m.learn_held(p(0), saw(claim.clone()));
+        m.learn_held(p(4), saw(claim.clone()));
+        tell(&mut m, p(0), p(1), &claim, NOW);
+        tell(&mut m, p(0), p(2), &claim, NOW);
+        tell(&mut m, p(4), p(1), &claim, NOW);
+        assert!(m.held(p(1), &claim).unwrap().confidence > m.held(p(2), &claim).unwrap().confidence);
         let hash = m.hash();
-        assert_eq!(m.tell(p(1), p(2), claim, NOW), Heard::Known);
+        assert_eq!(tell(&mut m, p(1), p(2), &claim, NOW), Heard::Known);
         assert_eq!(m.hash(), hash);
-        m.tell(p(4), p(2), claim, NOW);
-        assert_eq!(m.holds(p(1), &claim).unwrap().confidence, m.holds(p(2), &claim).unwrap().confidence);
+        tell(&mut m, p(4), p(2), &claim, NOW);
+        assert_eq!(m.held(p(1), &claim).unwrap().confidence, m.held(p(2), &claim).unwrap().confidence);
     }
 
     #[test]
@@ -660,19 +673,19 @@ mod less_tests {
         let mut m = Minds::new(6);
         let mut unwatched = m.clone();
         m.watch_changes(true);
-        let reported = Belief { evidence: Evidence::Told, confidence: Unit::from_percent(70), ..saw(claim) };
+        let reported = Held { evidence: Evidence::Told, confidence: Unit::from_percent(70), ..saw(claim.clone()) };
         for minds in [&mut m, &mut unwatched] {
-            minds.absorb_account(p(3), reported, account, SourceId(1));
-            minds.absorb_account(p(3), saw(claim), account, SourceId(2));
+            minds.absorb_account_held(p(3), reported.clone(), account, SourceId(1));
+            minds.absorb_account_held(p(3), saw(claim.clone()), account, SourceId(2));
         }
         assert_eq!(m.hash(), unwatched.hash());
         assert!(unwatched.take_changes().is_empty());
-        assert_eq!(m.take_changes(), vec![BeliefChange { who: p(3), account: Some(account), before: None, after: Some(saw(claim).into()) }]);
+        assert_eq!(m.take_changes(), vec![BeliefChange { who: p(3), account: Some(account), before: None, after: Some(saw(claim.clone())) }]);
 
-        m.absorb_account(p(3), saw(claim), account, SourceId(2));
+        m.absorb_account_held(p(3), saw(claim.clone()), account, SourceId(2));
         assert!(m.take_changes().is_empty());
-        m.absorb_account(p(3), saw(claim), account, SourceId(3));
-        assert_eq!(m.take_changes(), vec![BeliefChange { who: p(3), account: Some(account), before: Some(saw(claim).into()), after: Some(saw(claim).into()) }]);
+        m.absorb_account_held(p(3), saw(claim.clone()), account, SourceId(3));
+        assert_eq!(m.take_changes(), vec![BeliefChange { who: p(3), account: Some(account), before: Some(saw(claim.clone())), after: Some(saw(claim.clone())) }]);
     }
 
     #[test]
@@ -681,20 +694,20 @@ mod less_tests {
         let mut m = Minds::new(10);
         let listener = p(0);
         for witness in (1..=9).map(p) {
-            m.learn(witness, saw(claim));
+            m.learn_held(witness, saw(claim.clone()));
             m.adjust(listener, witness, 1, 0, -100);
         }
-        m.tell(p(1), listener, claim, NOW);
+        tell(&mut m, p(1), listener, &claim, NOW);
         for witness in (2..=4).map(p) {
-            let before = m.holds(listener, &claim).unwrap().confidence;
-            m.tell(witness, listener, claim, NOW);
-            assert!(m.holds(listener, &claim).unwrap().confidence > before);
+            let before = m.held(listener, &claim).unwrap().confidence;
+            tell(&mut m, witness, listener, &claim, NOW);
+            assert!(m.held(listener, &claim).unwrap().confidence > before);
         }
-        assert!(m.holds(listener, &claim).unwrap().confidence < Unit::from_percent(95));
+        assert!(m.held(listener, &claim).unwrap().confidence < Unit::from_percent(95));
         m.watch_changes(true);
         let hash = m.hash();
         for witness in (1..=9).map(p) {
-            assert_eq!(m.tell(witness, listener, claim, NOW), Heard::Known);
+            assert_eq!(tell(&mut m, witness, listener, &claim, NOW), Heard::Known);
         }
         assert!(m.take_changes().is_empty());
         assert_eq!(m.hash(), hash);
@@ -706,22 +719,22 @@ mod less_tests {
         let full = attack().agent(Ref::Person(p(0)));
         let observed = full.agent(Ref::Someone);
         let named = full.at(Where::Unknown);
-        let report = Belief { evidence: Evidence::Told, teller: Some(p(1)), hops: 1, ..saw(named) };
+        let report = Held { evidence: Evidence::Told, teller: Some(p(1)), hops: 1, ..saw(named.clone()) };
         for saw_first in [true, false] {
             let mut m = Minds::new(5);
             let listener = p(3);
             if saw_first {
-                m.absorb_account(listener, saw(observed), account, SourceId(4));
+                m.absorb_account_held(listener, saw(observed.clone()), account, SourceId(4));
             }
-            assert_eq!(m.absorb(listener, report), Learnt::New);
+            assert_eq!(m.absorb_held(listener, report.clone()), Learnt::New);
             if !saw_first {
-                m.absorb_account(listener, saw(observed), account, SourceId(4));
+                m.absorb_account_held(listener, saw(observed.clone()), account, SourceId(4));
             }
-            assert_eq!(m.beliefs(listener).len(), 2);
-            assert!(m.holds(listener, &full).is_none());
-            assert!(m.holds_account(listener, &named, account).is_none());
-            assert_eq!(m.holds_account(listener, &observed, account), Some(saw(observed)));
-            assert_eq!(m.account_of(listener, &named), None);
+            assert_eq!(m.held_of(listener).len(), 2);
+            assert!(m.held(listener, &full).is_none());
+            assert!(m.held_account(listener, &named, account).is_none());
+            assert_eq!(m.held_account(listener, &observed, account).cloned(), Some(saw(observed.clone())));
+            assert_eq!(m.account_of_claim(listener, &named), None);
         }
     }
 
@@ -732,9 +745,9 @@ mod less_tests {
         let account = AccountId(42);
         let mut a = Minds::new(5);
         let mut b = a.clone();
-        a.absorb_account(learner, saw(claim), account, SourceId(11));
-        b.absorb_account(learner, saw(claim), account, SourceId(12));
-        assert_eq!(a.beliefs(learner), b.beliefs(learner));
+        a.absorb_account_held(learner, saw(claim.clone()), account, SourceId(11));
+        b.absorb_account_held(learner, saw(claim.clone()), account, SourceId(12));
+        assert_eq!(a.held_of(learner), b.held_of(learner));
         assert_ne!(a.hash(), b.hash());
 
         let original = a.hash();
@@ -745,7 +758,9 @@ mod less_tests {
         b.set_kinds(&[1]);
         assert_ne!(original, b.hash());
         a.watch_changes(true);
-        for _ in 0..100 { assert!(a.take_changes().is_empty()); }
+        for _ in 0..100 {
+            assert!(a.take_changes().is_empty());
+        }
         assert_eq!(a.hash(), original);
     }
 
@@ -753,15 +768,15 @@ mod less_tests {
     fn fading_reports_blur_then_removal_for_the_same_memory() {
         let claim = attack();
         let mut m = Minds::new(6);
-        m.tell(p(0), p(3), claim, NOW);
-        let original = m.holds(p(3), &claim).unwrap();
+        tell(&mut m, p(0), p(3), &claim, NOW);
+        let original = m.held(p(3), &claim).unwrap().clone();
         m.watch_changes(true);
         m.fade(NOW.plus(5 * GameTime::DAY));
-        let aged = m.beliefs(p(3))[0];
+        let aged = m.held_of(p(3))[0].clone();
         assert_ne!(aged.claim, claim);
-        assert_eq!(m.take_changes(), vec![BeliefChange { who: p(3), account: None, before: Some(original.into()), after: Some(aged.into()) }]);
+        assert_eq!(m.take_changes(), vec![BeliefChange { who: p(3), account: None, before: Some(original), after: Some(aged.clone()) }]);
         m.fade(NOW.plus(13 * GameTime::DAY));
-        assert_eq!(m.take_changes(), vec![BeliefChange { who: p(3), account: None, before: Some(aged.into()), after: None }]);
+        assert_eq!(m.take_changes(), vec![BeliefChange { who: p(3), account: None, before: Some(aged), after: None }]);
     }
 
     #[test]
@@ -770,15 +785,14 @@ mod less_tests {
         let wrong = attack().agent(Ref::Person(p(0)));
         let right = wrong.agent(Ref::Person(p(4)));
         let mut m = Minds::new(6);
-        m.absorb_account(p(1), saw(right), account, SourceId(11));
-        m.tell_account_reported(p(2), p(3), wrong, NOW, account);
+        m.absorb_account_held(p(1), saw(right.clone()), account, SourceId(11));
+        m.tell_account_held(p(2), p(3), &wrong, NOW, account);
         m.watch_changes(true);
-        let outcome = m.tell_account_reported(p(1), p(3), right, NOW, account);
+        let outcome = m.tell_account_held(p(1), p(3), &right, NOW, account);
         assert_eq!(outcome.heard, Heard::Refuted { liar: p(2) });
         let changes = m.take_changes();
         assert!(changes.iter().any(|change| {
-            change.account == Some(account) && change.before.as_ref().is_some_and(|b| *b.claim.view() == wrong)
-                && change.after.as_ref().is_some_and(|b| *b.claim.view() == right)
+            change.account == Some(account) && change.before.as_ref().is_some_and(|b| b.claim == wrong) && change.after.as_ref().is_some_and(|b| b.claim == right)
         }));
     }
 
@@ -790,22 +804,22 @@ mod less_tests {
         for sight_first in [true, false] {
             let mut m = Minds::new(6);
             if sight_first {
-                m.learn(p(3), saw(partial));
+                m.learn_held(p(3), saw(partial.clone()));
             }
-            assert_eq!(m.tell(p(1), p(3), full, NOW), Heard::New);
+            assert_eq!(tell(&mut m, p(1), p(3), &full, NOW), Heard::New);
             if !sight_first {
-                m.absorb(p(3), saw(partial));
+                m.absorb_held(p(3), saw(partial.clone()));
             }
-            let name = m.holds(p(3), &full).unwrap();
+            let name = m.held(p(3), &full).unwrap();
             assert_eq!((name.evidence, name.confidence, name.teller, name.hops), (Evidence::Told, Unit::from_percent(70), Some(p(1)), 1));
-            assert_eq!(m.holds(p(3), &partial), Some(saw(partial)));
-            let told = m.tell_reported(p(5), p(3), rival, NOW);
+            assert_eq!(m.held(p(3), &partial).cloned(), Some(saw(partial.clone())));
+            let told = m.tell_held(p(5), p(3), &rival, NOW);
             assert_eq!(told.heard, Heard::Doubted);
             assert_eq!(told.contradicted.map(|b| b.teller), Some(Some(p(1))));
             assert_eq!(m.relation(p(3), p(5)).trust, 0);
             m.fade(NOW.plus(13 * GameTime::DAY));
-            assert!(m.holds(p(3), &full).is_none());
-            assert_eq!(m.holds(p(3), &partial), Some(saw(partial)));
+            assert!(m.held(p(3), &full).is_none());
+            assert_eq!(m.held(p(3), &partial).cloned(), Some(saw(partial.clone())));
         }
     }
 
@@ -813,15 +827,15 @@ mod less_tests {
     fn a_later_direct_sighting_upgrades_a_reported_name() {
         let full = attack().agent(Ref::Person(p(0)));
         let mut m = Minds::new(5);
-        m.tell(p(1), p(3), full, NOW);
-        let deed = Deed { frame: full, at: world::Pos::default() };
+        tell(&mut m, p(1), p(3), &full, NOW);
+        let deed = Deed { frame: *full.view(), at: Pos::default() };
         let later = NOW.plus(GameTime::DAY);
-        let report = m.witness_reported(&deed, &[Onlooker { who: p(3), steps: 0, senses: 5, busy: false }], false, 1, later);
+        let report = m.witness_held(&deed, &[Onlooker { who: p(3), steps: 0, senses: 5, busy: false }], false, 1, later);
         assert!(report.newly.is_empty());
-        let seen = Belief { acquired: later, ..saw(full) };
-        assert_eq!(m.holds(p(3), &full), Some(seen));
+        let seen = Held { acquired: later, ..saw(full.clone()) };
+        assert_eq!(m.held(p(3), &full).cloned(), Some(seen.clone()));
         m.fade(NOW.plus(13 * GameTime::DAY));
-        assert_eq!(m.holds(p(3), &full), Some(seen));
+        assert_eq!(m.held(p(3), &full).cloned(), Some(seen));
     }
 
     #[test]
@@ -830,20 +844,22 @@ mod less_tests {
         let right = wrong.agent(Ref::Person(p(4))).at(Where::Unknown);
         let retained = wrong.agent(Ref::Unknown);
         let mut m = Minds::new(6);
-        m.tell(p(1), p(3), wrong, NOW);
-        let original = m.holds(p(3), &wrong).unwrap();
-        m.learn(p(5), saw(right));
+        tell(&mut m, p(1), p(3), &wrong, NOW);
+        let original = m.held(p(3), &wrong).unwrap().clone();
+        m.learn_held(p(5), saw(right.clone()));
         let later = NOW.plus(GameTime::DAY);
-        assert_eq!(m.tell(p(5), p(3), right, later), Heard::Refuted { liar: p(1) });
-        assert!(m.holds(p(3), &wrong).is_none());
-        let location = m.holds(p(3), &retained).unwrap();
-        assert_eq!(location, Belief { claim: retained, ..original });
-        assert!(m.holds(p(3), &right.at(Where::At(MILL))).is_some());
+        assert_eq!(tell(&mut m, p(5), p(3), &right, later), Heard::Refuted { liar: p(1) });
+        assert!(m.held(p(3), &wrong).is_none());
+        let location = m.held(p(3), &retained).unwrap().clone();
+        assert_eq!(location, Held { claim: retained.clone(), ..original });
+        assert!(m.held(p(3), &right.at(Where::At(MILL))).is_some());
         let total: usize = m.memories[p(3).index()].iter().map(|m| m.sources.len()).sum();
-        for _ in 0..100 { m.tell(p(5), p(3), right, later); }
+        for _ in 0..100 {
+            tell(&mut m, p(5), p(3), &right, later);
+        }
         assert_eq!(m.memories[p(3).index()].iter().map(|m| m.sources.len()).sum::<usize>(), total);
         m.fade(NOW.plus(13 * GameTime::DAY));
-        assert!(m.holds(p(3), &retained).is_none(), "correction must not refresh reported location retention");
+        assert!(m.held(p(3), &retained).is_none(), "correction must not refresh reported location retention");
     }
 
     #[test]
@@ -853,14 +869,14 @@ mod less_tests {
         let earlier_seen = yesterday.agent(Ref::Someone);
         let later_seen = today.agent(Ref::Someone);
         let mut m = Minds::new(6);
-        m.learn(p(3), saw(earlier_seen));
-        m.absorb(p(3), saw(later_seen));
-        m.tell(p(4), p(3), yesterday, NOW);
-        m.tell(p(5), p(3), today, NOW);
-        assert_eq!(m.holds(p(3), &yesterday).unwrap().teller, Some(p(4)));
-        assert_eq!(m.holds(p(3), &today).unwrap().teller, Some(p(5)));
+        m.learn_held(p(3), saw(earlier_seen.clone()));
+        m.absorb_held(p(3), saw(later_seen.clone()));
+        tell(&mut m, p(4), p(3), &yesterday, NOW);
+        tell(&mut m, p(5), p(3), &today, NOW);
+        assert_eq!(m.held(p(3), &yesterday).unwrap().teller, Some(p(4)));
+        assert_eq!(m.held(p(3), &today).unwrap().teller, Some(p(5)));
         m.fade(NOW.plus(13 * GameTime::DAY));
-        assert_eq!(m.beliefs(p(3)), &[saw(earlier_seen), saw(later_seen)]);
+        assert_eq!(m.held_of(p(3)), &[saw(earlier_seen), saw(later_seen)]);
     }
 
     #[test]
@@ -868,48 +884,48 @@ mod less_tests {
         let day = attack();
         let around = day.on(When::About(12));
         let mut m = Minds::new(6);
-        m.learn(p(3), saw(around));
-        m.tell(p(4), p(3), day, NOW);
-        assert_eq!(m.beliefs(p(3)).len(), 1);
+        m.learn_held(p(3), saw(around.clone()));
+        tell(&mut m, p(4), p(3), &day, NOW);
+        assert_eq!(m.held_of(p(3)).len(), 1);
         m.fade(NOW.plus(5 * GameTime::DAY));
         let faded = day.on(When::About(9));
-        assert_eq!(m.beliefs(p(3)).len(), 2);
-        assert_eq!(m.holds(p(3), &faded).unwrap().teller, Some(p(4)));
-        assert_eq!(m.holds(p(3), &around), Some(saw(around)));
+        assert_eq!(m.held_of(p(3)).len(), 2);
+        assert_eq!(m.held(p(3), &faded).unwrap().teller, Some(p(4)));
+        assert_eq!(m.held(p(3), &around).cloned(), Some(saw(around.clone())));
     }
 
     #[test]
     fn the_edge_of_sight_gives_less_and_sharp_eyes_more() {
-        let deed = Deed { frame: attack(), at: world::Pos::default() };
+        let deed = Deed { frame: *attack().view(), at: Pos::default() };
         let mut lost = 0;
         for seed in 0..40 {
             let mut m = Minds::new(8);
             let far = Onlooker { who: p(5), steps: 6, senses: 1, busy: false };
             let near = Onlooker { who: p(6), steps: 2, senses: 1, busy: false };
-            let w = m.witness_reported(&deed, &[far, near], false, seed, NOW);
+            let w = m.witness_held(&deed, &[far, near], false, seed, NOW);
             for (who, took) in w.seen.iter().zip(&w.took) {
-                assert!(attack().covers(took));
+                assert!(attack().view().covers(took));
                 if *who == p(6) {
-                    assert_eq!(*took, attack());
-                } else if *took != attack() {
+                    assert_eq!(took, attack().view());
+                } else if took != attack().view() {
                     lost += 1;
                 }
             }
         }
         assert!(lost >= 5, "{lost}");
         let m = Minds::new(8);
-        let sharp = (0..40).filter(|&s| m.muffled(&attack(), 1, 9, Draw { seed: s, who: p(1), salt: 0 }, 9) != attack()).count();
-        let dull = (0..40).filter(|&s| m.muffled(&attack(), 1, 0, Draw { seed: s, who: p(1), salt: 0 }, 9) != attack()).count();
+        let sharp = (0..40).filter(|&s| m.muffled_claim(&attack(), 1, 9, Draw { seed: s, who: p(1), salt: 0 }, 9) != attack()).count();
+        let dull = (0..40).filter(|&s| m.muffled_claim(&attack(), 1, 0, Draw { seed: s, who: p(1), salt: 0 }, 9) != attack()).count();
         assert!(sharp < dull, "{sharp} {dull}");
     }
 
     #[test]
     fn a_dull_teller_wears_news_down_more_often() {
         let m = Minds::new(4);
-        let worn = |wits| (0..200).filter(|&s| m.worn_in_telling(&attack(), wits, Draw { seed: s, who: p(1), salt: 3 }, 9) != attack()).count();
+        let worn = |wits| (0..200).filter(|&s| m.worn_in_telling_claim(&attack(), wits, Draw { seed: s, who: p(1), salt: 3 }, 9) != attack()).count();
         let (dull, sharp) = (worn(1), worn(8));
         assert!(dull > sharp && sharp > 0, "{dull} {sharp}");
-        let f = m.worn_in_telling(&attack(), 0, Draw { seed: 1, who: p(1), salt: 3 }, 9);
+        let f = m.worn_in_telling_claim(&attack(), 0, Draw { seed: 1, who: p(1), salt: 3 }, 9);
         assert!(attack().covers(&f) && attack().specificity() - f.specificity() <= 1);
     }
 
@@ -919,22 +935,22 @@ mod less_tests {
         let mut heard = saw(attack());
         heard.evidence = Evidence::Told;
         heard.confidence = Unit::from_percent(70);
-        m.learn(p(1), heard);
-        m.learn(p(2), saw(attack()));
+        m.learn_held(p(1), heard);
+        m.learn_held(p(2), saw(attack()));
         let mut last = attack().specificity();
         for day in [5, 7, 9, 11] {
             let at = NOW.plus(day * GameTime::DAY);
             m.fade(at);
-            let b = m.beliefs(p(1))[0];
-            assert!(b.claim.specificity() < last && attack().covers(&b.claim), "day {day}: {}", b.claim.spell());
+            let b = m.held_of(p(1))[0].clone();
+            assert!(b.claim.specificity() < last && attack().covers(&b.claim), "day {day}: {}", b.claim.spell_view());
             last = b.claim.specificity();
             let once = m.hash();
             m.fade(at);
             assert_eq!(m.hash(), once);
         }
         let gone = m.fade(NOW.plus(13 * GameTime::DAY));
-        assert!(m.beliefs(p(1)).is_empty() && gone.iter().any(|f| f.who == p(1) && f.now.is_none()));
-        assert_eq!(m.beliefs(p(2))[0].claim, attack());
+        assert!(m.held_of(p(1)).is_empty() && gone.iter().any(|f| f.who == p(1) && f.now.is_none()));
+        assert_eq!(m.held_of(p(2))[0].claim, attack());
     }
 
     #[test]
@@ -945,32 +961,31 @@ mod less_tests {
         heard.evidence = Evidence::Told;
         heard.confidence = Unit::from_percent(25);
         for who in [1, 3, 2] {
-            m.learn(p(who), heard);
+            m.learn_held(p(who), heard.clone());
         }
         m.fade(NOW.plus(5 * GameTime::DAY));
-        assert!(m.beliefs(p(1)).is_empty(), "hearsay held weakly is gone");
+        assert!(m.held_of(p(1)).is_empty(), "hearsay held weakly is gone");
         for who in [2, 3] {
-            assert_eq!(m.beliefs(p(who))[0].claim, attack(), "{who} still holds it whole");
+            assert_eq!(m.held_of(p(who))[0].claim, attack(), "{who} still holds it whole");
         }
         m.fade(NOW.plus(15 * GameTime::DAY));
-        let worn = m.beliefs(p(3))[0].claim;
+        let worn = m.held_of(p(3))[0].claim.clone();
         assert!(worn != attack() && attack().covers(&worn));
         m.fade(NOW.plus(41 * GameTime::DAY));
-        assert!(m.beliefs(p(2)).is_empty() && m.beliefs(p(3)).is_empty());
+        assert!(m.held_of(p(2)).is_empty() && m.held_of(p(3)).is_empty());
     }
 
     #[test]
     fn the_game_rules_beside_the_frame() {
-        let feel = |f| world::social::feels(p(1), f, p(2));
-        assert!(contradicts(&feel(world::Feeling::Liking), &feel(world::Feeling::Fear)));
-        let fright = world::social::incident(world::social::incident::FRIGHT, MILL, 3);
-        let quarrel = world::social::incident(world::social::incident::QUARREL, MILL, 3);
-        assert!(contradicts(&fright, &quarrel) && !contradicts(&fright, &fright));
+        let feel = |f| feels(p(1), f, p(2));
+        assert!(contradicts_claims(&feel(Feeling::Liking), &feel(Feeling::Fear)));
+        let fright = incident(social::incident::FRIGHT, MILL, 3);
+        let quarrel = incident(social::incident::QUARREL, MILL, 3);
+        assert!(contradicts_claims(&fright, &quarrel) && !contradicts_claims(&fright, &fright));
         let blurred = attack().agent(Ref::Someone);
-        assert!(!contradicts(&attack(), &blurred));
-        let not = attack().mode(Mode::Not);
-        assert!(contradicts(&attack(), &not));
-        let _ = Thing::None;
+        assert!(!contradicts_claims(&attack(), &blurred));
+        let not = attack().not();
+        assert!(contradicts_claims(&attack(), &not));
     }
 
     #[test]
@@ -988,10 +1003,10 @@ mod less_tests {
 
     #[test]
     fn a_feeling_held_as_so_and_as_not_so_still_contradicts() {
-        let liking = world::social::feels(p(1), world::Feeling::Liking, p(2));
-        assert!(contradicts(&liking, &liking.mode(Mode::Not)));
-        assert!(contradicts(&liking.mode(Mode::Not), &liking));
-        let trust_not = world::social::feels(p(1), world::Feeling::Trust, p(2)).mode(Mode::Not);
-        assert!(!contradicts(&liking, &trust_not), "a denied trust does not deny liking");
+        let liking = feels(p(1), Feeling::Liking, p(2));
+        assert!(contradicts_claims(&liking, &liking.not()));
+        assert!(contradicts_claims(&liking.not(), &liking));
+        let trust_not = feels(p(1), Feeling::Trust, p(2)).not();
+        assert!(!contradicts_claims(&liking, &trust_not), "a denied trust does not deny liking");
     }
 }

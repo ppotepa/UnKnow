@@ -5,7 +5,7 @@
 use kernel::{GameTime, PersonId, PlaceId, Unit};
 use know::claim::build::{deed, feels};
 use know::claim::Claim;
-use know::{Heard, Held, Minds, Onlooker, Told};
+use know::{contradicts_claims, Heard, Held, Minds, Onlooker, Told};
 use world::{Deed, Evidence, Feeling, Pos, Ref, Thing, Verb, When, Where};
 
 const NOW: GameTime = GameTime(5 * GameTime::DAY);
@@ -112,8 +112,8 @@ fn two_separate_thefts_on_one_day_at_two_places_both_stay_held() {
     // needs one exact victim, so these two are separate events.
     let first = deed(Verb::Steal, p(0), Ref::Person(p(1)), Thing::Coins(5), PlaceId(1), DAY);
     let second = deed(Verb::Steal, p(0), Ref::Person(p(2)), Thing::Coins(5), PlaceId(2), DAY);
-    assert!(!first.contradicts(&second));
-    assert!(!second.contradicts(&first));
+    assert!(!contradicts_claims(&first, &second));
+    assert!(!contradicts_claims(&second, &first));
     let mut m = Minds::new(4);
     m.learn_held(p(3), saw(first.clone()));
     m.learn_held(p(3), saw(second.clone()));
@@ -127,8 +127,8 @@ fn two_compatible_feelings_toward_one_person_do_not_contradict() {
     // Liking and trust toward the same person can both be so.
     let liking = feels(p(0), Feeling::Liking, p(1));
     let trust = feels(p(0), Feeling::Trust, p(1));
-    assert!(!liking.contradicts(&trust));
-    assert!(!trust.contradicts(&liking));
+    assert!(!contradicts_claims(&liking, &trust));
+    assert!(!contradicts_claims(&trust, &liking));
 }
 
 #[test]

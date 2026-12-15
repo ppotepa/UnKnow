@@ -12,7 +12,7 @@ use kernel::{draw_below, stream, AccountId, GameTime, Hash64, PersonId, PlaceId,
 use know::claim::build::{deed, feels, incident};
 use know::claim::Claim;
 use know::episode::{Cue, Episode, Episodes};
-use know::{reach, Draw, Heard, Held, Learnt, Minds, Onlooker, Told, Witnessed};
+use know::{contradicts_claims, reach, Draw, Heard, Held, Learnt, Minds, Onlooker, Told, Witnessed};
 use world::social;
 use world::{Deed, Evidence, Feeling, Pos, Ref, Thing, Verb};
 
@@ -220,7 +220,7 @@ fn act(m: &mut Minds, seed: u64, call: u32, day: u32, now: GameTime, out: &mut S
                 acquired: now,
                 worn: 0,
             };
-            let contrary = fresh.contradicts(&random_deed(seed, call + 1, day));
+            let contrary = contradicts_claims(&fresh, &random_deed(seed, call + 1, day));
             let got = if learn { m.learn_held(holder, belief) } else { m.absorb_held(holder, belief) };
             line(out, format!("  call {call} {} {} contradicts_next {contrary}", if learn { "learn" } else { "absorb" }, learnt(got)));
         }
