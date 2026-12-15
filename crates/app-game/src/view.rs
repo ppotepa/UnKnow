@@ -1159,10 +1159,6 @@ mod tests {
         g.sim.advance(((want + kernel::GameTime::DAY - now) % kernel::GameTime::DAY) as u32);
     }
 
-    fn footprint(p: &world::Place) -> (i32, i32, i32, i32) {
-        (p.corner.x, p.corner.y, p.width, p.height)
-    }
-
     #[test]
     fn a_window_glows_when_its_people_are_home_at_night() {
         let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
@@ -1177,7 +1173,7 @@ mod tests {
                     continue;
                 }
                 seen += 1;
-                assert!(lit.contains(&footprint(p)), "{} awake at {hour}:00 and not lit", p.name);
+                assert!(lit.iter().any(|q| q.id == p.id), "{} awake at {hour}:00 and not lit", p.name);
             }
         }
         assert!(seen > 0, "nobody awake indoors at night on seed 1");
@@ -1189,7 +1185,7 @@ mod tests {
             let inside: Vec<_> = g.sim.bodies().iter().filter(|b| b.inside == Some(p.id)).collect();
             if !inside.is_empty() && inside.iter().all(|b| b.activity == Activity::Sleep) {
                 asleep_alone += 1;
-                assert!(!lit.contains(&footprint(p)), "{} asleep at 2:00 and lit", p.name);
+                assert!(!lit.iter().any(|q| q.id == p.id), "{} asleep at 2:00 and lit", p.name);
             }
         }
         assert!(asleep_alone > 0, "nobody asleep indoors at 2:00 on seed 1");
@@ -1200,7 +1196,7 @@ mod tests {
         let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
         let inn = g.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).expect("an inn").id;
         let name = g.sim.world().place(inn).name.clone();
-        let shown = |g: &Game| lit_places(g).contains(&footprint(g.sim.world().place(inn)));
+        let shown = |g: &Game| lit_places(g).iter().any(|q| q.id == inn);
         clock_at(&mut g, 19);
         assert!(g.public_open(inn) && shown(&g), "open at 19:00 and not lit");
         clock_at(&mut g, 23);

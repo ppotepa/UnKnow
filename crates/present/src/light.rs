@@ -179,6 +179,6 @@ mod tests {
         let mut rev = s;
         rev.reverse();
         assert_eq!(a, grid(&rev), "the order of the sources does not matter");
-        assert!(a.iter().any(|&d| d == RINGS) && a.iter().any(|&d| d == 0));
+        assert!(a.contains(&RINGS) && a.contains(&0));
     }
 }
