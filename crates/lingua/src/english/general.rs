@@ -2058,6 +2058,19 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "colour adjective",
+        cat: Cat::Adj,
+        concept: "Fine",
+        reading: None,
+        plain: &[
+            "pale", "vivid", "dim", "golden", "silver", "brown", "grey", "gray",
+            "pink", "purple", "orange", "yellow", "violet", "scarlet", "crimson", "navy",
+            "amber", "ochre", "tan",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
