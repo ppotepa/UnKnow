@@ -53,11 +53,13 @@ pub struct Turn {
     pub main: usize,
     pub deed: Option<Deed>,
     pub latency: u32,
+    /// The fingerprint of the context the reply was decided from; read by 3S9; in no hash.
+    pub print: u64,
 }
 
 impl Turn {
     fn one(plan: SpeechPlan, deed: Option<Deed>, latency: u32) -> Turn {
-        Turn { plans: vec![plan], main: 0, deed, latency }
+        Turn { plans: vec![plan], main: 0, deed, latency, print: 0 }
     }
 
     /// The part that carries the reply: the plan of the turn that the deed and the rules work on.
@@ -450,6 +452,25 @@ pub const PLAN_CAP: usize = 3;
 /// the order said ("Hello. The bread costs 2 coins."); a sentence nothing can be said to is passed
 /// over. An understood statement from the player is met with a reaction, never with silence.
 pub fn respond(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
+    // The context of this decision, built and fingerprinted; the decision does not read it yet (3S6).
+    let print = {
+        let facing = ctx.owner.filter(|&a| a != me);
+        let mut quotes = tr.open.to_vec();
+        if let Some(q) = g.quote.filter(|q| !quotes.contains(q)) {
+            quotes.push(q);
+        }
+        let suspicion = |o: PersonId| if Some(o) == facing { tr.suspicion } else { 0 };
+        let input = crate::context::Input::of_ground(g, me, now, facing, crate::context::readings_of(heard), &quotes, &suspicion);
+        crate::context::decide(&input)
+    };
+    let mut turn = respond_inner(me, heard, ctx, g, now, bias, tr);
+    if let Some(t) = turn.as_mut() {
+        t.print = print;
+    }
+    turn
+}
+
+fn respond_inner(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
     if tr.organic && heard.sentences.len() >= 2 {
         let mut parts: Vec<Turn> = Vec::new();
         for r in heard.sentences.iter().take(PARTS) {
@@ -463,7 +484,7 @@ pub fn respond(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, no
         // Every sentence answered keeps its main plan; the extra plans of a part (a next step after
         // an acknowledgement) are dropped, last first, when the turn would pass `PLAN_CAP`.
         let mut spare = PLAN_CAP.saturating_sub(parts.len());
-        let mut turn = Turn { plans: Vec::new(), main: 0, deed: None, latency: 0 };
+        let mut turn = Turn { plans: Vec::new(), main: 0, deed: None, latency: 0, print: 0 };
         let mut carries = None;
         for part in parts {
             if part.deed.is_some() {
@@ -1250,5 +1271,5 @@ fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mut Context, 
         }
     }
     plans.truncate(PARTS);
-    Turn { plans, main: 0, deed: None, latency }
+    Turn { plans, main: 0, deed: None, latency, print: 0 }
 }
