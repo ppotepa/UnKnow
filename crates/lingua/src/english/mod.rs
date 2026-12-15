@@ -46,6 +46,7 @@ pub mod irregular;
 mod lexicon;
 pub mod morph;
 pub mod plan;
+pub mod verbgroup;
 mod realize;
 mod token;
 mod vocative;
@@ -687,3 +688,4 @@ mod b2c1_reserved;
 mod plan_tests;
 #[cfg(test)]
 mod tests_lex;
+#[cfg(test)] mod verbgroup_tests;
