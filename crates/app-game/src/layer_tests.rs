@@ -6,7 +6,7 @@ use crate::view::{ground, paint, tall, Layer, What};
 use platform::Frame;
 use present::canvas::Canvas;
 use present::palette as pal;
-use present::sprite::{Face, Figure};
+use crate::figures::Dress;
 use present::tiles::{self, TileArt};
 use world::Tile;
 
@@ -85,12 +85,9 @@ fn the_tall_table_matches_the_art() {
     }
 }
 
-fn person() -> Figure {
-    Figure { skin: 1, hair: 2, hair_style: 0, cloth: 3, build: 1, facing: sprite_facing(), face: Face::Neutral, stride: 0, dip: 0, blink: false }
-}
-
-fn sprite_facing() -> present::sprite::Facing {
-    present::sprite::Facing::Down
+fn person() -> Dress {
+    let look = world::Look { skin: 1, hair: 2, hair_style: 0, cloth: 3, build: 1 };
+    Dress { who: crate::figures::person_of(kernel::PersonId(1), look, 30, &Default::default()), seed: 2, facing: art::people::Facing::Down, step: 0 }
 }
 
 fn is_figure(colour: u8, ink: bool) -> bool {
@@ -211,8 +208,8 @@ fn a_sign_is_drawn_with_its_own_figure() {
     let drawn = scene(|c| paint(c, vec![with_sign(40), with_sign(36)], (0, 0), 16));
     let old = scene(|c| {
         for feet in [36, 40] {
-            present::sprite::person(c, 24, feet, 1, &person());
-            crate::view::sign_box(c, 24, feet - 25, 1, &ROWS, pal::INK, pal::INK, 8);
+            crate::figures::draw(c, 24, feet, 16, &person());
+            crate::view::sign_box(c, 24, feet - 23, 1, &ROWS, pal::INK, pal::INK, 8);
         }
     });
     assert_eq!(drawn, old, "each sign follows its figure in the sorted list");
@@ -220,13 +217,13 @@ fn a_sign_is_drawn_with_its_own_figure() {
 
 #[test]
 fn the_boxes_cover_the_arms_of_a_broad_build_and_the_boars_snout() {
-    // A broad figure's arms are at columns -1 and 10 of its grid, which starts 5 pixels left of its middle.
+    // A broad figure is the widest the art crate draws.
     let mut broad = person();
-    broad.build = 2;
+    broad.who.build = art::people::Build::Stocky;
     let mut f = Frame::new(64, 64);
     let mut c = Canvas::new(&mut f);
     c.clear(BLANK);
-    present::sprite::person(&mut c, 32, 40, 1, &broad);
+    crate::figures::draw(&mut c, 32, 40, 16, &broad);
     let xs: Vec<usize> = (0..64).filter(|&x| (0..64).any(|y| f.pixels[y * 64 + x] != BLANK)).collect();
     let (left, right) = (xs[0] as i32, *xs.last().unwrap() as i32);
     let layer = Layer { base: 40, rank: 3, x: 32, what: What::Person(broad, None) };

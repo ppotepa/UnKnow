@@ -47,7 +47,7 @@ fn want(act: Act, c: &Content) -> Option<Want> {
     match (act, c.pred) {
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked && c.ongoing => Some(Want::Doing),
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked => Some(Want::Trade),
-        (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee => Some(Want::Likes),
+        (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && !matches!(c.patient, Arg::Name(_)) => Some(Want::Likes),
         (Act::AskWh(Wh::HowMuch), Concept::Live)
             if c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { concept: Concept::Duration, .. }) =>
         {

@@ -1,15 +1,15 @@
-reply lines 1634 adapter 1634 passed 0 noplan 0
-self lines 3538 adapter 3538 passed 0 noplan 0
+reply lines 1633 adapter 1633 passed 0 noplan 0
+self lines 3537 adapter 3537 passed 0 noplan 0
 unplanned lines (said by neither path) 0
 reply Accept -: adapter 40 passed 0 noplan 0
 reply Accept Sell: adapter 39 passed 0 noplan 0
-reply Assert -: adapter 1 passed 0 noplan 0
+reply Assert -: adapter 2 passed 0 noplan 0
 reply Assert Cost: adapter 42 passed 0 noplan 0
-reply Assert Have: adapter 67 passed 0 noplan 0
-reply Clarify -: adapter 246 passed 0 noplan 0
+reply Assert Have: adapter 68 passed 0 noplan 0
+reply Clarify -: adapter 241 passed 0 noplan 0
 reply Exclaim HelpV: adapter 26 passed 0 noplan 0
-reply Greet -: adapter 1165 passed 0 noplan 0
-reply Refuse -: adapter 8 passed 0 noplan 0
+reply Greet -: adapter 1163 passed 0 noplan 0
+reply Refuse -: adapter 12 passed 0 noplan 0
 self Assert Be: adapter 677 passed 0 noplan 0
 self Assert Bring: adapter 5 passed 0 noplan 0
 self Assert Have: adapter 585 passed 0 noplan 0
@@ -17,6 +17,6 @@ self Assert Need: adapter 253 passed 0 noplan 0
 self Assert Want: adapter 279 passed 0 noplan 0
 self Assert WorkV: adapter 40 passed 0 noplan 0
 self Exclaim Have: adapter 7 passed 0 noplan 0
-self Greet -: adapter 1307 passed 0 noplan 0
+self Greet -: adapter 1306 passed 0 noplan 0
 self Request Bring: adapter 357 passed 0 noplan 0
 self Thank -: adapter 28 passed 0 noplan 0

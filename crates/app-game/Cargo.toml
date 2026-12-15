@@ -14,6 +14,7 @@ probe = []
 
 [dependencies]
 kernel = { path = "../kernel" }
+art = { path = "../art" }
 platform = { path = "../platform" }
 present = { path = "../present" }
 genesis = { path = "../genesis" }
