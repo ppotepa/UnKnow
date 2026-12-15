@@ -290,7 +290,7 @@ Step D splits `spoil` in two: a food check, and `discard` for the tool strip in 
 
 The five faults go to 3G3 ("nothing lost, nothing doubled"), which checks the totals against the ledger and is the packet that may change what `apply` does; until then `check` stands in front of every caller in the game and the town (steps B and D), so no caller reaches the faults of `apply`.
 
-- `sell_from_place` (`reply.rs`) is not yet checked; it goes to 3S7b, which owns `reply.rs`.
+- Done (3G2): `sell_from_place` (`reply.rs`) goes through `check` as a take by the seller; a place's keeper (`Person.work`) takes its stock from anywhere inside, opening its closed containers, and anyone else is refused (`NotYours`).
 - The worn axe of seed 1, day 43: `spoil` refused it (`Store(Different)`, the tool test), so `axe_of` could not replace it. It now calls `discard`, which writes the same `Spoiled` entry.
 
 **(4) What moves.**

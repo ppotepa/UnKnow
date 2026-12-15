@@ -819,9 +819,20 @@ fn sealed(things: &Things, id: ThingId) -> Option<ThingId> {
     }
 }
 
+/// Whether a place's own stock is the actor's to take where it lies: the actor works at that
+/// place (`Person::work`) and stands inside it, and the thing lies in its room, inside a
+/// container or on a surface. Such a keeper reaches their own stock from anywhere in the place.
+fn keepers_stock(world: &World, things: &Things, who: &Stand, id: ThingId) -> bool {
+    let Some(t) = things.get(id) else { return false };
+    let Owner::Place(pl) = t.owner else { return false };
+    let works = world.people.get(who.who.index()).is_some_and(|p| p.work == pl);
+    works && who.place == Some(pl) && matches!(t.at, At::In(_) | At::On(_)) && matches!(things.root(id), At::Room(r, _) if r == pl)
+}
+
 /// The lot must be in the actor's hands; when `take` is set it may instead lie
-/// within reach and be one the actor may take. Counts are only ever in hands.
-fn grip(stock: &Stock<'_>, who: &Stand, lot: Lot, take: bool) -> Result<(), Reason> {
+/// within reach and be one the actor may take, or be the place's own stock kept by its
+/// keeper (see `keepers_stock`). Counts are only ever in hands.
+fn grip(world: &World, stock: &Stock<'_>, who: &Stand, lot: Lot, take: bool) -> Result<(), Reason> {
     match lot {
         Lot::Count(item, n) => {
             let have = stock.holds.get(who.who.index()).map_or(0, |h| h.count(item));
@@ -838,10 +849,13 @@ fn grip(stock: &Stock<'_>, who: &Stand, lot: Lot, take: bool) -> Result<(), Reas
         }
         Lot::Thing(id, n) => {
             let t = stock.things.get(id).ok_or(Reason::Missing)?;
+            // A keeper opens their own place's closed container to take from it, so `Closed` does not refuse them.
+            let keeps = take && keepers_stock(world, stock.things, who, id);
             match t.at {
                 At::Held(h) if h == who.who => {}
                 At::Held(_) => return Err(Reason::NotYours),
                 _ if !take => return Err(Reason::NotHeld),
+                _ if keeps => {}
                 _ => {
                     if !reachable(stock.things, who, id) {
                         return Err(Reason::OutOfReach);
@@ -851,8 +865,10 @@ fn grip(stock: &Stock<'_>, who: &Stand, lot: Lot, take: bool) -> Result<(), Reas
                     }
                 }
             }
-            if let Some(c) = hidden_by(stock.things, id) {
-                return Err(Reason::Closed(c));
+            if !keeps {
+                if let Some(c) = hidden_by(stock.things, id) {
+                    return Err(Reason::Closed(c));
+                }
             }
             if n == 0 || n > t.qty {
                 return Err(Reason::TooFew);
@@ -941,13 +957,13 @@ fn across_counter(world: &World, place: PlaceId, a: Pos, b: Pos) -> bool {
 /// `stock` and changes nothing. `others` are the other people standing about.
 pub fn check(world: &World, stock: &Stock<'_>, who: Stand, others: &[Stand], op: &Operation) -> Result<(), Reason> {
     match *op {
-        Operation::Drop(lot) => grip(stock, &who, lot, false),
+        Operation::Drop(lot) => grip(world, stock, &who, lot, false),
         Operation::Place(lot, to) => {
-            grip(stock, &who, lot, true)?;
+            grip(world, stock, &who, lot, true)?;
             place_ok(stock, &who, to)
         }
         Operation::Give(lot, to) => {
-            grip(stock, &who, lot, false)?;
+            grip(world, stock, &who, lot, false)?;
             let taker = others.iter().any(|o| {
                 o.who == to && o.who != who.who && o.place == who.place && (near(o.tile, who.tile, REACH) || who.place.is_some_and(|pl| across_counter(world, pl, who.tile, o.tile)))
             });
@@ -963,17 +979,17 @@ pub fn check(world: &World, stock: &Stock<'_>, who: Stand, others: &[Stand], op:
             if !at_door {
                 return Err(Reason::OutOfReach);
             }
-            grip(stock, &who, lot, false)
+            grip(world, stock, &who, lot, false)
         }
         Operation::Equip(lot) => {
-            grip(stock, &who, lot, false)?;
+            grip(world, stock, &who, lot, false)?;
             equippable(stock, lot)
         }
         Operation::Use(lot) | Operation::Consume(lot) => {
-            grip(stock, &who, lot, false)?;
+            grip(world, stock, &who, lot, false)?;
             usable(stock, lot)
         }
-        Operation::Take(lot) => grip(stock, &who, lot, true),
+        Operation::Take(lot) => grip(world, stock, &who, lot, true),
     }
 }
 
@@ -1285,6 +1301,100 @@ mod tests {
         things.set_open(chest, true).unwrap();
         let stock = Stock { things: &things, holds: &h };
         assert_eq!(check(&w, &stock, me, &[], &take), Ok(()));
+    }
+
+    /// Person 0 works at the inn (place 1), person 1 at the store (place 0); nobody else has a record.
+    fn keeper_town() -> World {
+        use crate::{Activity, Look, Person, Sheet, Skill, Slot, Temperament, Tension};
+        use kernel::Unit;
+        let person = |id: u32, work: u32| Person {
+            id: PersonId(id),
+            name: String::new(),
+            trade: String::new(),
+            age: 30,
+            look: Look::default(),
+            temperament: Temperament { openness: Unit::HALF, discipline: Unit::HALF, sociability: Unit::HALF, warmth: Unit::HALF, neuroticism: Unit::HALF },
+            home: PlaceId(work),
+            work: PlaceId(work),
+            routine: vec![Slot { minute: 0, activity: Activity::Work, place: PlaceId(work) }],
+            rest: Tension::ZERO,
+            sheet: Sheet::new([5; 7], [Skill::Read, Skill::Speak, Skill::Charm]),
+        };
+        let mut w = town();
+        w.people = vec![person(0, 1), person(1, 0)];
+        w
+    }
+
+    /// The inn's barrel of grain, owned by the inn, in its room.
+    fn inn_barrel() -> (Things, ThingId, ThingId) {
+        let mut things = Things::new();
+        let barrel = things.spawn(Kind::Barrel, At::Room(PlaceId(1), Pos::new(11, 8)), 1, Owner::Place(PlaceId(1))).unwrap();
+        let grain = things.spawn(Kind::Grain, At::In(barrel), 2, Owner::Place(PlaceId(1))).unwrap();
+        (things, barrel, grain)
+    }
+
+    #[test]
+    fn a_keeper_takes_the_places_stock_from_a_barrel() {
+        let w = keeper_town();
+        let (things, _, grain) = inn_barrel();
+        let h = vec![Holdings::default(); 4];
+        let stock = Stock { things: &things, holds: &h };
+        let take = Operation::Take(Lot::Thing(grain, 2));
+        // The keeper stands inside the inn, far from the barrel: the stock is theirs wherever they stand there.
+        assert_eq!(check(&w, &stock, stand(0, Some(1), 3, 3), &[], &take), Ok(()));
+        // Outside the inn the keeper cannot reach it.
+        assert_eq!(check(&w, &stock, stand(0, None, 11, 9), &[], &take), Err(Reason::OutOfReach));
+    }
+
+    #[test]
+    fn a_keeper_takes_from_a_closed_barrel_of_their_place() {
+        let w = keeper_town();
+        let (mut things, barrel, grain) = inn_barrel();
+        things.set_open(barrel, false).unwrap();
+        let h = vec![Holdings::default(); 4];
+        let take = Operation::Take(Lot::Thing(grain, 2));
+        let stock = Stock { things: &things, holds: &h };
+        assert_eq!(check(&w, &stock, stand(0, Some(1), 3, 3), &[], &take), Ok(()));
+        // A stranger is refused by ownership before the lid is read.
+        assert_eq!(check(&w, &stock, stand(9, Some(1), 11, 9), &[], &take), Err(Reason::NotYours));
+        // The worker of another place is refused the same way.
+        assert_eq!(check(&w, &stock, stand(1, Some(1), 11, 9), &[], &take), Err(Reason::NotYours));
+    }
+
+    #[test]
+    fn a_closed_container_of_another_owner_still_refuses() {
+        let w = keeper_town();
+        let mut things = Things::new();
+        let room = At::Room(PlaceId(1), Pos::new(11, 8));
+        let chest = things.spawn(Kind::Chest, room, 1, Owner::Person(PersonId(0))).unwrap();
+        let cup = things.spawn(Kind::Cup, At::In(chest), 1, Owner::Person(PersonId(0))).unwrap();
+        things.set_open(chest, false).unwrap();
+        let h = vec![Holdings::default(); 4];
+        let stock = Stock { things: &things, holds: &h };
+        // The keeper owns this chest, not the place: the lid is not theirs to open for the place's stock.
+        assert_eq!(check(&w, &stock, stand(0, Some(1), 11, 9), &[], &Operation::Take(Lot::Thing(cup, 1))), Err(Reason::Closed(chest)));
+    }
+
+    #[test]
+    fn a_stranger_may_not() {
+        let w = keeper_town();
+        let (things, _, grain) = inn_barrel();
+        let h = vec![Holdings::default(); 4];
+        let stock = Stock { things: &things, holds: &h };
+        let take = Operation::Take(Lot::Thing(grain, 2));
+        // Person 9 has no record in the town: standing in the inn within reach, still not theirs.
+        assert_eq!(check(&w, &stock, stand(9, Some(1), 11, 9), &[], &take), Err(Reason::NotYours));
+    }
+
+    #[test]
+    fn a_worker_of_another_place_may_not() {
+        let w = keeper_town();
+        let (things, _, grain) = inn_barrel();
+        let h = vec![Holdings::default(); 4];
+        let stock = Stock { things: &things, holds: &h };
+        let take = Operation::Take(Lot::Thing(grain, 2));
+        // Person 1 works at the store, and stands in the inn within reach of the barrel.
+        assert_eq!(check(&w, &stock, stand(1, Some(1), 11, 9), &[], &take), Err(Reason::NotYours));
     }
 
     #[test]
