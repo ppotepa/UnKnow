@@ -362,6 +362,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "cutting verb",
+        cat: Cat::Verb,
+        concept: "Cut",
+        reading: Some(EConcept::Cut),
+        plain: &[
+            "slice", "dice", "trim", "prune", "clip", "snip", "sever", "lop",
+            "mince", "shave", "sharpen", "file", "notch",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
