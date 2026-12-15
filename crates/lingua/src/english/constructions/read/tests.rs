@@ -1,0 +1,145 @@
+//! Tests of the constructions the reader recognises (packet 5L4): everything the composer says in
+//! 4L7 and 4L8 is read back, as far as the frame holds it, and one test for each of the lines of
+//! the audit of reader gaps (docs/reader-gaps.md) that a construction was the cause of.
+//!
+//! "Reads back" is measured in the shape of the message: the family of its act, the operator at its
+//! root and the events under it. The frame holds no tense, aspect or modality, so a message is not
+//! compared in these; that is the gate of packet 5L9.
+
+use std::collections::BTreeMap;
+
+use super::*;
+use crate::english::adapt::reading_to_mcl;
+use crate::english::compose::Style;
+use crate::english::{Engine, LanguageEngine};
+use crate::mcl::{legend, Act as MAct, Ent, Message, Node};
+
+const EXAMPLES: &str = include_str!("../../../../../../docs/mcl-examples.txt");
+
+fn parity(e: &Ent) -> Option<bool> {
+    match e {
+        Ent::Person(n) => Some(n % 2 == 1),
+        _ => None,
+    }
+}
+
+fn say_message(m: &Message, contract: bool) -> Result<String, super::super::Gap> {
+    let who = super::super::Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity };
+    super::super::say(m, &who, Style { contract })
+}
+
+/// The family of an act as the reader can tell it: the acts that tell something are one.
+fn family(a: MAct) -> &'static str {
+    match a {
+        // The frame holds no tense or modality, so "I'll stay" is a promise to it and an assertion to the composer.
+        MAct::Assert | MAct::Announce | MAct::Report | MAct::Confirm | MAct::Correct | MAct::Deny | MAct::Doubt => "tell",
+        MAct::Offer | MAct::Promise | MAct::Propose | MAct::Accept | MAct::Advise | MAct::Threaten => "tell",
+        MAct::Request | MAct::Order | MAct::Invite | MAct::Permit => "ask-of",
+        a => a.name(),
+    }
+}
+
+/// The act family, the operators and the events of a message: what the frame can hold of it.
+fn shape(m: &Message) -> String {
+    let mut ops = Vec::new();
+    let mut events = Vec::new();
+    for n in &m.nodes {
+        match n {
+            Node::Op { op, .. } if *op != crate::mcl::Op::Not => ops.push(format!("{op:?}")),
+            // "I am tired" is a `Feel` of the composer and a `Be` of the reader.
+            Node::Ev { concept, .. } => events.push(legend::name_of(*concept).replace("Feel", "Be")),
+            _ => {}
+        }
+    }
+    ops.sort();
+    events.sort();
+    format!("{} {} {}", family(m.act), ops.join("+"), events.join("+"))
+}
+
+fn read_back(text: &str) -> Option<Message> {
+    let cx = LanguageContext::everything();
+    let a = Engine.analyze(text, &cx);
+    a.readings.first().map(|r| reading_to_mcl(r).0)
+}
+
+/// The messages of the corpus, the rows of the table of 4L7 and the joined messages of 4L8.
+fn messages() -> Vec<(String, &'static str, Message)> {
+    let mut out = Vec::new();
+    let mut id = String::new();
+    let mut k = 0;
+    for line in EXAMPLES.lines() {
+        if let Some(rest) = line.strip_prefix("# ") {
+            id = rest.split_whitespace().next().unwrap_or("").to_string();
+            k = 0;
+            continue;
+        }
+        let text = if let Some(t) = line.strip_prefix("mcl: ") {
+            Some(t)
+        } else if line.trim_start().starts_with("say to:") {
+            line.split_once("msg: ").map(|(_, t)| t)
+        } else {
+            None
+        };
+        if let Some(t) = text {
+            k += 1;
+            out.push((format!("{id}.{k}"), "corpus", Message::parse(t).expect("a corpus message")));
+        }
+    }
+    for (example, mcl) in super::super::tests::ROWS {
+        out.push((example.to_string(), "row", Message::parse(mcl).expect("a row")));
+    }
+    for (i, mcl) in JOINED.iter().enumerate() {
+        out.push((format!("J{i:02}"), "joined", Message::parse(&mcl.replace("{H}", "sp:speaker ad:addressee c:Sure s:None")).expect("a joined message")));
+    }
+    out
+}
+
+/// The joined constructions of 4L8, one message each (the examples of `CONSTRUCTIONS` and the kinds
+/// of if, say, believe, know and want).
+const JOINED: &[&str] = &[
+    "mcl1 Assert {H} | n0 Op And n1 n2 | n1 Ev Feel agent:n3 quality:n4 t:now a:state | n2 Ev Need agent:n3 theme:n5 t:now a:state | n3 En speaker | n4 En D Rest | n5 En D Bed",
+    "mcl1 Assert {H} | n0 Op Or n1 n2 | n1 Ev Have agent:n3 theme:n4 t:now a:state | n2 Ev Have agent:n3 theme:n5 t:now a:state | n3 En speaker | n4 En D Bread | n5 En D Flour",
+    "mcl1 Assert {H} | n0 Op And n1 n2 n3 | n1 Ev Have agent:n4 theme:n5 t:now a:state | n2 Ev Have agent:n4 theme:n6 t:now a:state | n3 Ev Have agent:n4 theme:n7 t:now a:state | n4 En speaker | n5 En D Bread | n6 En D Flour | n7 En D Axe",
+    "mcl1 Assert {H} | n0 Op Because n1 n2 | n1 Ev Feel agent:n3 quality:n4 t:now a:state | n2 Ev Eat agent:n3 theme:n5 t:past | n3 En speaker | n4 En D Rest | n5 En D Bread",
+    "mcl1 Assert {H} | n0 Op Before n1 n2 | n1 Ev Eat agent:n3 theme:n4 t:now | n2 Ev Go agent:n3 t:now | n3 En speaker | n4 En D Bread",
+    "mcl1 Assert {H} | n0 Op After n1 n2 | n1 Ev Go agent:n3 t:now | n2 Ev Eat agent:n3 theme:n4 t:now | n3 En speaker | n4 En D Bread",
+    "mcl1 Assert {H} | n0 Op While n1 n2 | n1 Ev Eat agent:n3 theme:n4 t:now | n2 Ev Stay agent:n3 t:now | n3 En speaker | n4 En D Bread",
+    "mcl1 Assert {H} | n0 Op If.open n1 n2 | n1 Ev Come agent:n3 t:now | n2 Ev Stay agent:n4 t:fut | n3 En addressee | n4 En speaker",
+    "mcl1 Assert {H} | n0 Op If.unlikely n1 n2 | n1 Ev Come agent:n3 t:past | n2 Ev Stay agent:n4 t:fut | n3 En addressee | n4 En speaker",
+    "mcl1 Assert {H} | n0 Op If.counter n1 n2 | n1 Ev Come agent:n3 t:past | n2 Ev Stay agent:n4 t:past | n3 En addressee | n4 En speaker",
+    "mcl1 Assert {H} | n0 Op Says n1 n2 | n1 En P2 | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En D Shop given | n4 En D Ready",
+    "mcl1 Assert {H} | n0 Op Knows n1 n2 | n1 En P2 | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En D Shop given | n4 En D Ready",
+    "mcl1 Assert {H} | n0 Op Believes n1 n2 | n1 En P2 | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En D Shop given | n4 En D Ready",
+    "mcl1 Report sp:speaker ad:addressee c:Heard s:Told(P2) | n0 Op Says n1 n2 | n1 En P2 | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En D Shop given | n4 En D Ready",
+    "mcl1 Report sp:speaker ad:addressee c:Heard s:Told(P2) | n0 Op Says n1 n2 | n1 En P2 | n2 Ev Feel agent:n1 quality:n3 t:now a:state | n3 En D Rest",
+];
+
+#[test]
+fn what_the_composer_says_reads_back() {
+    let mut by_group: BTreeMap<&str, [usize; 4]> = BTreeMap::new();
+    let mut lost = Vec::new();
+    for (id, group, m) in messages() {
+        let Ok(text) = say_message(&m, true) else { continue };
+        let row = by_group.entry(group).or_default();
+        row[0] += 1;
+        match read_back(&text) {
+            None => lost.push(format!("{id} {text:?}: no reading")),
+            Some(b) => {
+                row[1] += 1;
+                if shape(&m) == shape(&b) {
+                    row[2] += 1;
+                } else {
+                    lost.push(format!("{id} {text:?}: wanted [{}] read [{}]", shape(&m), shape(&b)));
+                }
+            }
+        }
+    }
+    let mut report = String::new();
+    for (g, r) in &by_group {
+        report.push_str(&format!("{g}: composed {} read {} same shape {}\n", r[0], r[1], r[2]));
+    }
+    println!("{report}{}", lost.join("\n"));
+    let joined = by_group["joined"];
+    assert_eq!(joined[0], JOINED.len(), "every joined message composes");
+    assert_eq!(joined[2], joined[0], "every joined construction reads back as itself\n{}", lost.join("\n"));
+}

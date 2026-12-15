@@ -7,14 +7,22 @@
 
 use super::super::super::segment::{Inversion, Link, Segmentation};
 use super::super::super::chunk::Form;
-use super::super::super::plan::Tense;
+use super::super::super::plan::{Modal, Tense};
 use super::super::super::{Act, Arg, Concept, Content, Link as CLink};
 use super::*;
 use crate::mcl::{IfKind, Op};
 
-/// The kind of if of a clause's verb group.
-fn kind_of(seg: &Segment) -> IfKind {
-    let g = seg.readings.iter().find(|r| r.form == Form::Statement).or(seg.readings.first());
+/// The kind of if, from the two verb groups. The consequence tells it first ("would have" is
+/// counterfactual, "would" unlikely), for "you'd come" is "you had come" or "you would come";
+/// else the if clause's own tense: past perfect, past or present.
+fn kind_of(cond: &Segment, main: &Segment) -> IfKind {
+    let modal_of = |s: &Segment| s.readings.iter().find(|r| r.form == Form::Statement).map(|r| (r.group.modal.clone(), r.group.perfect));
+    match modal_of(main) {
+        Some((Some(Modal::Would), true)) => return IfKind::Counter,
+        Some((Some(Modal::Would), false)) => return IfKind::Unlikely,
+        _ => {}
+    }
+    let g = cond.readings.iter().find(|r| r.form == Form::Statement).or(cond.readings.first());
     match g {
         Some(r) if r.group.tense == Tense::Past && r.group.perfect => IfKind::Counter,
         Some(r) if r.group.tense == Tense::Past => IfKind::Unlikely,
@@ -67,7 +75,7 @@ pub(super) fn read(ctx: &Ctx, s: &Segmentation) -> Option<Built> {
         if s.segments.len() != 2 || s.segments[r].form != super::super::super::segment::ClauseForm::Statement {
             return None;
         }
-        let kind = if inverted { IfKind::Counter } else { kind_of(seg) };
+        let kind = if inverted { IfKind::Counter } else { kind_of(seg, &s.segments[r]) };
         let cond_words = condition_words(s, i);
         let main = ctx.clause(s, r, '.')?;
         if !is_statement(&main.reading) {

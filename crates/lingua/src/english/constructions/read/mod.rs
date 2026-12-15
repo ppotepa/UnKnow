@@ -34,6 +34,8 @@ mod reported;
 mod request;
 mod tag;
 mod tense;
+#[cfg(test)]
+mod tests;
 
 use std::ops::Range;
 
@@ -75,6 +77,12 @@ pub(super) fn plain(text: &str) -> String {
             } else {
                 i += 1;
             }
+        }
+    }
+    // "there" after the first word is a place, as "here" is: the frame holds neither exactly
+    for (i, (w, _)) in words.iter_mut().enumerate() {
+        if i > 0 && w.to_lowercase() == "there" {
+            *w = "here".to_string();
         }
     }
     let mut out: Vec<(String, String)> = Vec::new();
@@ -178,7 +186,12 @@ impl<'a> Ctx<'a> {
         let _ = plain;
         tries.push(words.clone());
         if let Some(r) = seg.readings.iter().find(|r| r.form == Form::Statement) {
-            if r.group.perfect || r.group.progressive {
+            // The frame holds no duration, and "should have come" says what did not happen: neither is made simple.
+            let lengthy = words.iter().enumerate().any(|(i, w)| {
+                let w = w.to_lowercase();
+                w == "since" || (w == "for" && words.get(i + 1).is_some_and(|n| !matches!(n.to_lowercase().as_str(), "a" | "an" | "the" | "me" | "you" | "him" | "her" | "us" | "them") || words.get(i + 2).is_some_and(|m| matches!(m.to_lowercase().as_str(), "while" | "long" | "time"))))
+            });
+            if (r.group.perfect || r.group.progressive) && r.group.modal.is_none() && !lengthy {
                 for (perfect, progressive) in [(false, r.group.progressive), (false, false)] {
                     let g = VerbGroup { perfect, progressive, ..r.group.clone() };
                     if let Ok(v) = verb_words(&g, r.person.clone(), r.number.clone(), &ClauseType::Statement) {

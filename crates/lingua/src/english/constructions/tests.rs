@@ -205,7 +205,7 @@ fn tense_aspect_modality() {
 }
 
 /// The A1 and A2 rows that the new path composes, each with the message that says it.
-const ROWS: &[(&str, &str)] = &[
+pub(super) const ROWS: &[(&str, &str)] = &[
     ("Hello.", "mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown"),
     ("Goodbye.", "mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown"),
     ("Thank you.", "mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown"),
