@@ -222,6 +222,19 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "asking verb",
+        cat: Cat::Verb,
+        concept: "Ask",
+        reading: Some(EConcept::Ask),
+        plain: &[
+            "question", "quiz", "query", "interrogate", "request", "beseech", "petition", "implore",
+            "demand", "plead", "consult", "enquire", "solicit", "appeal", "entreat", "summon",
+            "pray",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
