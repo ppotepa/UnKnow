@@ -93,8 +93,8 @@ The brief's own order. Regression tests run after every step, not only at the en
 | An analysis of the existing generators | missing |
 | A comparison of asset resolutions | exists: [art-study](art-study/README.md), without 64 pixels and without timings |
 | Proposals for rebuilding the interface | made, and one chosen; not the three of requirement 10 |
-| A plan of modules | missing |
-| Acceptance criteria for each step | missing |
+| A plan of modules | section 7 lists the modules; no dependency graph of them yet |
+| Acceptance criteria for each step | section 7: a check for every line of R01 to R17; 33 tests and 2 scripts still to write; R16's frame time in a window has no check |
 | A strategy of automatic tests | partial: digests, reference pictures, the probe |
 | A baseline of performance | measured without a window (section 9); frame time in the window not measured |
 
@@ -175,6 +175,8 @@ A picture is named only where the line is about look or layout. It is **ui-shot*
 | R16 | no frame is slower than the baseline | `scripts/lw-perf.ps1`, which times the headless tick (not a frame; existing). Reference: section 9, 30 people median 0.10 ms and 99th percentile 3.0 ms; 200 people median 2.4 ms and 99th 15 ms | no figure above the reference on the same machine. Frame time in the window has no check: it needs a window (section 8) |
 | R17 | the seeds, the regression pictures, the probe acceptance script of section 5 and the release size all pass | existing: `crates/genesis/tests/seed_suite.rs` (six tests, seeds 1 to 50); `pwsh -NoProfile -File scripts/gate.ps1 -Full`; `docs/ui-baseline/check.ps1 -Target D:\Temp\base-check-target -Out D:\Temp\base-check-out`; `scripts/size.sh` | the seed tests pass; the gate ends `gate: ok`; check.ps1 prints `same` for every digest row and exits 0; size.sh prints no warning above 500,000 bytes |
 | R17 | the probe acceptance script of section 5 passes | to write: `scripts/probe-acceptance.txt`, a probe file of the checks of section 5, with each expected reply in a comment. No such file exists; section 5 is prose | every reply as its comment states |
+
+**Recount (2026-12-15).** All 17 steps have at least one check that a probe or a test can make. R04 is checked entirely by existing tests and a command. The other sixteen need tests written: 33 named tests (listed above as "to write") and two scripts, `scripts/replay-catalogue.txt` and `scripts/probe-acceptance.txt`. Lines with no probe or test at all: R16's frame time in a window (it needs a window, section 8); and R01's "no not audited" line, which is a search of this file, since no probe or test sees prose. R15's picture per game hour is the one line that is a picture alone; it judges the look, and the ui-review checklist decides it.
 
 **Strategy of tests.** Unit tests per crate for rules; the probe for behaviour, as text compared between runs; the digests of `docs/ui-baseline` for the state of a run; reference pictures for layout and look only; the seed suite (requirement 27) for generation; a ledger balance for items. A test that needs a person at the keyboard (the real window, requirement 9) is a checklist for the owner, run at gate 0 and gate 8.
 
