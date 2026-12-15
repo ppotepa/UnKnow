@@ -26,14 +26,21 @@ fn scripted(seed: &str, mode: &str, script: &str) -> Game {
 }
 
 /// No script of the baseline opens a talk, so each keeps the digest BASE recorded.
+/// With UPDATE_GOLDEN=1 the file is rewritten from what the run gives.
 #[test]
 fn every_baseline_row_that_never_talks_keeps_its_digest() {
     let rows = baseline();
     assert_eq!(rows.len(), 21);
+    let mut csv = String::from("\"seed\",\"mode\",\"script\",\"line\"\n");
     for (seed, mode, script, line) in rows {
         let g = scripted(&seed, &mode, &script);
-        assert_eq!(g.winter_summary(), line, "{seed} {mode} {script}");
+        let got = g.winter_summary();
+        if !golden::updating() {
+            assert_eq!(got, line, "{seed} {mode} {script}");
+        }
+        csv.push_str(&format!("\"{seed}\",\"{mode}\",\"{script}\",\"{got}\"\n"));
     }
+    golden::check_at("docs/ui-baseline/digests.csv", &csv);
 }
 
 use crate::lines::{Source, Thread};
@@ -206,7 +213,10 @@ fn the_live_table_keeps_the_baseline_and_its_talks_give_their_digest_twice() {
     };
     let live = parse(include_str!("../../../docs/ui-baseline/digests-live.csv"));
     let old = parse(include_str!("../../../docs/ui-baseline/digests.csv"));
-    assert_eq!(live[..old.len()], old[..], "the baseline's rows keep their lines");
+    let update = golden::updating(); // qa_tests rewrites digests-live.csv from its own run
+    if !update {
+        assert_eq!(live[..old.len()], old[..], "the baseline's rows keep their lines");
+    }
     let mut seen = Vec::new();
     for seed in ["1", "2", "127"] {
         let o = crate::parse_options(&args(&["--seed", seed, "--demo", "evening"]));
@@ -218,5 +228,7 @@ fn the_live_table_keeps_the_baseline_and_its_talks_give_their_digest_twice() {
         seen.push(format!("\"{seed}\",\"evening\",\"{TALK_SCRIPT}\",\"{line}\""));
     }
     let talks: Vec<String> = live[old.len()..].iter().map(|r| format!("\"{}\"", r.join("\",\""))).collect();
-    assert_eq!(talks, seen, "the talk rows of digests-live.csv:\n{}", seen.join("\n"));
+    if !update {
+        assert_eq!(talks, seen, "the talk rows of digests-live.csv:\n{}", seen.join("\n"));
+    }
 }

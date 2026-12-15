@@ -1101,13 +1101,8 @@ mod tests {
     }
 
     /// What `go` gave before the affect model existed, taken before that change: for seeds 1
-    /// to 3 over three days, the domain hash and a hash of the decision records.
-    const GOLDEN: [(u64, u64, u64, usize); 3] = [
-        (1, 0x50e3a4dbdeb82b09, 0xc8e84da3225f3fe1, 144),
-        (2, 0xd5662361de194d5b, 0x1a0a3490507a0f07, 143),
-        (3, 0xa16396ac376c519e, 0xb553b5e43de60272, 142),
-    ];
-
+    /// to 3 over three days, the domain hash and a hash of the decision records. They are in
+    /// golden/town-minds.txt.
     fn records_hash(r: &[String]) -> u64 {
         let mut x = Hash64::new();
         for l in r {
@@ -1118,15 +1113,17 @@ mod tests {
 
     #[test]
     fn affect_off_is_the_code_before_the_change() {
-        for (seed, hash, records, n) in GOLDEN {
+        let mut seen = String::new();
+        for seed in 1..=3u64 {
             let (h, r, life) = go(seed, None, 3);
             assert!(!life.affect_on());
-            assert_eq!((h, records_hash(&r), r.len()), (hash, records, n), "seed {seed}");
+            let records = records_hash(&r);
+            seen.push_str(&format!("seed {seed} domain {h:#018x} records {records:#018x} decisions {}\n", r.len()));
             // The same with the option set off explicitly, and with a rules config.
             let (h2, r2, _, _) = run_town(seed, Some(Config::rules()), 3, Feel::Off, false);
-            assert_eq!((h2, records_hash(&r2)), (hash, records), "seed {seed}");
-            let _ = h;
+            assert_eq!((h2, records_hash(&r2)), (h, records), "seed {seed}");
         }
+        golden::check("town-minds", &seen);
     }
 
     /// How the affect model is set in a run.
