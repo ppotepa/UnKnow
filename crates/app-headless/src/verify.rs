@@ -3,7 +3,6 @@ use std::io::{self, BufRead, BufReader, Error, ErrorKind, Read};
 
 use kernel::{Hash64, PersonId};
 use know::claim::Claim;
-use overmind::claim_of;
 
 const MAX_LINE_BYTES: usize = 1024 * 1024;
 
@@ -102,14 +101,14 @@ fn lower_hash(s: &str) -> Option<u64> {
 fn person_ok(person: PersonId, people: u16) -> bool { person.0 < people as u32 }
 /// Every person a claim names (who did it, to whom, who wants it) belongs to the run.
 fn claim_ok(claim: &Claim, people: u16) -> bool { crate::reads::persons_of(claim).into_iter().all(|p| person_ok(p, people)) }
-fn intent_ok(intent: town::Intent, people: u16) -> bool {
+fn intent_ok(intent: &town::Intent, people: u16) -> bool {
     use town::Intent::*;
     match intent {
-        Tell { to, claim } | Ask { of: to, claim } => person_ok(to, people) && claim_ok(&claim_of(&claim), people),
-        Warn { claim } | Post { claim } => claim_ok(&claim_of(&claim), people),
+        Tell { to, claim } | Ask { of: to, claim } => person_ok(*to, people) && claim_ok(claim, people),
+        Warn { claim } | Post { claim } => claim_ok(claim, people),
         Avoid { .. } | Nothing => true,
-        Request { want, .. } => claim_ok(&claim_of(&want), people),
-        Offer { to, .. } => person_ok(to, people),
+        Request { want, .. } => claim_ok(want, people),
+        Offer { to, .. } => person_ok(*to, people),
     }
 }
 
@@ -144,8 +143,8 @@ fn compare_rows_for(reader: &mut impl BufRead, line_no: &mut usize, expected: &[
         let record = town::ChoiceRecord::decode(&row).map_err(|e| invalid(*line_no, e))?;
         if record.encode() != row { return Err(invalid(*line_no, "noncanonical choice row")); }
         if (rules_only && record.policy != "town-rules-1") || (record.policy == "town-rules-1" && !record.replay(&mut town::Rules)) { return Err(invalid(*line_no, "choice policy replay mismatch")); }
-        if !person_ok(record.weighing.who, people) || !claim_ok(&claim_of(&record.weighing.frame), people) ||
-            record.weighing.options.iter().any(|i| !intent_ok(*i, people)) || record.choices.iter().any(|c| !intent_ok(c.intent, people)) {
+        if !person_ok(record.weighing.who, people) || !claim_ok(&record.weighing.claim, people) ||
+            record.weighing.options.iter().any(|i| !intent_ok(i, people)) || record.choices.iter().any(|c| !intent_ok(&c.intent, people)) {
             return Err(invalid(*line_no, "choice participant outside run population"));
         }
         if row != *wanted { return Err(invalid(*line_no, "choice row missing, reordered or substituted")); }
@@ -486,7 +485,7 @@ mod tests {
     }
     fn active_params() -> world::Params { world::Params { seed: 1, size: 32, people: 12, ..world::Params::default() } }
     fn legacy_choice() -> String {
-        let weighing = Weighing { who: PersonId(0), frame: *crate::claims::meat_given(PersonId(0), None, kernel::PlaceId(0), 0).view(), press: [0; 5], pressure: [0; 5], vector: Vector { weight: [0; 5], bias: [0; KINDS] }, options: vec![Intent::Nothing], own: false, roll: 1 };
+        let weighing = Weighing { who: PersonId(0), claim: crate::claims::meat_given(PersonId(0), None, kernel::PlaceId(0), 0), press: [0; 5], pressure: [0; 5], vector: Vector { weight: [0; 5], bias: [0; KINDS] }, options: vec![Intent::Nothing], own: false, roll: 1 };
         let mut rules = Rules;
         let choices: Vec<Choice> = rules.choose(&weighing);
         ChoiceRecord { policy: rules.version().unwrap().to_string(), weighing, choices }.encode()

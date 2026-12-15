@@ -9,6 +9,7 @@
 //! part, so any change still fails. Re-recording is the coordinator's act (UPDATE_GOLDEN=1) and
 //! is not part of any step that moves code.
 
+use know::claim::Claim;
 use know::fx::FrameForms;
 use crate::bubbles::{band_for, Band, Talk};
 use crate::converse::{Pick, Stage, GROUPS};
@@ -404,7 +405,7 @@ fn scene_board(p: &mut Pins, seed: u64, whole: bool) {
         id: u32::MAX,
         section: town::Section::News,
         source: town::Source::Warning(0),
-        claim: Some(claim),
+        claim: Some(Claim::from_frame(&claim)),
         text: "A warning from the town.".into(),
         read: false,
         author: Some(PersonId(1)),
@@ -517,7 +518,7 @@ fn scene_neighbour(p: &mut Pins, seed: u64, yes: bool, whole: bool) {
     g.key(Key::Cancel, true);
     g.neighbour_approach();
     let pending = g.winter.as_ref().and_then(|w| w.approaches.pending());
-    let _ = writeln!(script, "pending={:?}", pending.map(|a| (a.who, spell(&g, &a.subject))));
+    let _ = writeln!(script, "pending={:?}", pending.as_ref().map(|a| (a.who, spell(&g, a.subject.view()))));
     if pending.is_some() {
         let _ = crate::scenario::run(&mut g, if yes { "choose:Hear" } else { "choose:Refuse" });
     }
