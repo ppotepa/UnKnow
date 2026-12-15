@@ -2025,6 +2025,27 @@ pub const CLASSES: &[Class] = &[
             ("bestride", "Go", &["bestrode", "bestridden"]),
         ],
     },
+    Class {
+        name: "size adjective",
+        cat: Cat::Adj,
+        concept: "Big",
+        reading: None,
+        plain: &[
+            "vast", "immense", "enormous", "massive", "giant", "gigantic", "colossal", "bulky",
+            "hefty", "stout", "sturdy", "chunky", "broad", "spacious", "roomy",
+        ],
+        own: &[
+            ("minute", "Small", &[]),
+            ("microscopic", "Small", &[]),
+            ("petite", "Small", &[]),
+            ("slight", "Small", &[]),
+            ("slender", "Small", &[]),
+            ("scrawny", "Small", &[]),
+            ("meagre", "Small", &[]),
+            ("compact", "Small", &[]),
+            ("dainty", "Small", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
