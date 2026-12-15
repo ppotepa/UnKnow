@@ -68,16 +68,16 @@ pub(super) fn construct(m: &Message, who: &Who, style: Style, reg: Register) -> 
     let shape = shapes().into_iter().find(|s| s.act == m.act).ok_or(Gap::NoConstruction(m.act))?;
     let prop = proposition(m)?;
     if matches!(m.act, Act::Greet | Act::Farewell) {
-        return Ok(vec![Piece::Formula(formula(m.act, greeting(m, prop.is_some()), reg))]);
+        return Ok(vec![formula_piece(m.act, greeting(m, prop.is_some()), reg, style)]);
     }
     let Some(p) = prop else {
         return match shape.bare {
             "" => Err(Gap::NoConstruction(m.act)),
-            f => Ok(vec![Piece::Formula(formula(m.act, f, reg))]),
+            f => Ok(vec![formula_piece(m.act, f, reg, style)]),
         };
     };
     if shape.kind == Kind::Formula {
-        return Ok(vec![Piece::Formula(formula(m.act, shape.bare, reg))]);
+        return Ok(vec![formula_piece(m.act, shape.bare, reg, style)]);
     }
     let b = B { m, who };
     if let Some(text) = asserted(&b, &p, style, reg)? {
@@ -189,9 +189,9 @@ fn told_by(b: &B, e: &Ent) -> Option<String> {
     }
 }
 
-/// The template of the message's source, and the "who" it takes: a saw, a told (by whom), a
-/// rumour or an inference (packet 4L9). The speaker's own doing and no source give none.
-fn source_wording(b: &B) -> Option<(&'static str, String)> {
+/// The key, the template and the "who" of the message's source (packet 4L9): a saw, a told (by
+/// whom), a rumour or an inference. The speaker's own doing and no source give none.
+fn source_wording(b: &B) -> Option<(&'static str, &'static str, String)> {
     let (key, who) = match &b.m.source {
         Source::Saw => ("saw", String::new()),
         Source::Told(e) => ("told", told_by(b, e)?),
@@ -199,22 +199,31 @@ fn source_wording(b: &B) -> Option<(&'static str, String)> {
         Source::Rumour => ("rumour", String::new()),
         Source::Did | Source::None => return None,
     };
-    Some((template("source", key, Register::Plain)?, who))
+    Some((key, template("source", key, Register::Plain)?, who))
 }
 
 /// A simple assertion whose message says how sure the speaker is, or where it is from (packet
-/// 4L9): the clause inside a hedge ("I think the bread is ready."), or inside the source ("I saw
-/// that he is there."). A source says how the speaker knows, so with one the hedge is left out.
-/// A sure assertion with no source is None: it is composed as a clause.
+/// 4L9). The rule, by the source of the message and its certainty:
+/// * a sure assertion with no source is None: it is composed as a clause;
+/// * no source, and a certainty other than sure: the clause inside its hedge ("I think the bread
+///   is ready.", "I'm not certain whether ..."), in the register;
+/// * "It seems that" and "They say that" (inferred, rumour) are the hedge themselves: the clause
+///   inside the source, and no further hedge;
+/// * "I saw that" and "X told me that" say how the speaker knows, so the hedge comes after the
+///   clause as a tail: "Mara told me that the bread is ready, I think." The heard certainty adds
+///   nothing to a saw or a told source, so it has no tail.
 fn asserted(b: &B, p: &Prop, style: Style, reg: Register) -> Result<Option<String>, Gap> {
     if b.m.act != Act::Assert {
         return Ok(None);
     }
     let source = source_wording(b);
-    let hedge = if source.is_some() || b.m.certainty == Certainty::Sure {
-        None
-    } else {
-        template("certainty", b.m.certainty.name(), reg)
+    let certainty = b.m.certainty;
+    let (hedge, tail) = match (&source, certainty) {
+        (_, Certainty::Sure) => (None, None),
+        (Some(("inferred" | "rumour", _, _)), _) => (None, None),
+        (Some(_), Certainty::Heard) => (None, None),
+        (Some(_), c) => (None, template("tail", c.name(), reg)),
+        (None, c) => (template("certainty", c.name(), reg), None),
     };
     if source.is_none() && hedge.is_none() {
         return Ok(None);
@@ -224,10 +233,29 @@ fn asserted(b: &B, p: &Prop, style: Style, reg: Register) -> Result<Option<Strin
     if let Some(t) = hedge {
         text = fill(t, &text, "");
     }
-    if let Some((t, who)) = &source {
+    if let Some((_, t, who)) = &source {
         text = fill(t, &text, who);
     }
+    if let Some(t) = tail {
+        text = format!("{text}, {t}");
+    }
     Ok(Some(sentence_text(&text, style.contract)))
+}
+
+/// The piece of a bare act in a register (packet 4L9): the family's wording, contracted as the
+/// rest of compose does where the style asks and the register is not polite ("I'm so sorry.",
+/// "I'm afraid not."); a polite formula keeps its full forms.
+fn formula_piece(act: Act, plain: &'static str, reg: Register, style: Style) -> Piece {
+    let text = formula(act, plain, reg);
+    if !style.contract || reg == Register::Polite {
+        return Piece::Formula(text);
+    }
+    let contracted = sentence_text(text, true);
+    if contracted == text {
+        Piece::Formula(text)
+    } else {
+        Piece::Text(contracted)
+    }
 }
 
 /// A request or an offer in a register other than plain (packet 4L9): the verb phrase of the event,

@@ -230,11 +230,11 @@ C2	register	ellipsis of a whole clause	I would, if I could.	no	no
 FAM	act	greet/plain	Hello.			
 FAM	act	greet/warm	Hello, it is good to see you.			
 FAM	act	greet/curt	Hi.			
-FAM	act	greet/polite	Good day to you.			
+FAM	act	greet/polite	Good day.			
 FAM	act	farewell/plain	Goodbye.			
 FAM	act	farewell/warm	Take care.			
 FAM	act	farewell/curt	Bye.			
-FAM	act	farewell/polite	Farewell.			
+FAM	act	farewell/polite	Goodbye.			
 FAM	act	thank/plain	Thank you.			
 FAM	act	thank/warm	Thank you so much.			
 FAM	act	thank/curt	Thanks.			
@@ -244,7 +244,7 @@ FAM	act	apologise/warm	I am so sorry.
 FAM	act	apologise/curt	Sorry.			
 FAM	act	apologise/polite	I am very sorry.			
 FAM	act	accept/plain	Yes.			
-FAM	act	accept/warm	Yes, gladly.			
+FAM	act	accept/warm	Yes, I would love to.			
 FAM	act	accept/curt	Yes.			
 FAM	act	accept/polite	Yes, of course.			
 FAM	act	refuse/plain	No.			
@@ -261,7 +261,7 @@ FAM	act	offer/curt	I will {vp}.
 FAM	act	offer/polite	Would you like me to {vp}?			
 FAM	certainty	think/all	I think {cl}			
 FAM	certainty	think/polite	I believe {cl}			
-FAM	certainty	guess/plain	Probably {cl}			
+FAM	certainty	guess/plain	I guess {cl}			
 FAM	certainty	guess/warm	I guess {cl}			
 FAM	certainty	guess/curt	Maybe {cl}			
 FAM	certainty	guess/polite	It is possible that {cl}			
@@ -277,3 +277,6 @@ FAM	source	saw/all	I saw that {cl}
 FAM	source	told/all	{who} told me that {cl}			
 FAM	source	rumour/all	They say that {cl}			
 FAM	source	inferred/all	It seems that {cl}			
+FAM	tail	think/all	I think			
+FAM	tail	guess/all	I guess			
+FAM	tail	dontknow/all	I am not sure			

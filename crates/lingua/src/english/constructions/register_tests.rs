@@ -51,7 +51,7 @@ fn five_certainties() {
     assert_eq!(said(&bread("Sure"), Register::Plain), "The bread is ready.");
     assert_eq!(said(&bread("Think"), Register::Plain), "I think the bread is ready.");
     assert_eq!(said(&bread("Heard"), Register::Plain), "I heard that the bread is ready.");
-    assert_eq!(said(&bread("Guess"), Register::Plain), "Probably the bread is ready.");
+    assert_eq!(said(&bread("Guess"), Register::Plain), "I guess the bread is ready.");
     assert_eq!(said(&bread("DontKnow"), Register::Plain), "I don't know if the bread is ready.");
     // The same five in the polite register, where the hedges are worded differently.
     assert_eq!(said(&bread("Sure"), Register::Polite), "The bread is ready.");
@@ -77,16 +77,33 @@ fn source_is_worded() {
     assert_eq!(said(&source("Rumour"), Register::Plain), "They say that the bread is ready.");
     // A source of the speaker's own doing has no wording.
     assert_eq!(said(&source("Did"), Register::Plain), "The bread is ready.");
-    // A source says how the speaker knows, so a hedge is left out with it.
+    // "It seems that" is itself the hedge, so no further hedge follows it.
     let inferred_think = "mcl1 Assert sp:speaker ad:addressee c:Think s:Inferred | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Ready";
     assert_eq!(said(inferred_think, Register::Plain), "It seems that the bread is ready.");
+    // A saw or a told source with a hedge: the hedge comes after the clause as a tail.
+    let told_think = "mcl1 Assert sp:speaker ad:addressee c:Think s:Told(name:0) | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Ready | names Mara";
+    assert_eq!(said(told_think, Register::Plain), "Mara told me that the bread is ready, I think.");
+    let saw_guess = "mcl1 Assert sp:speaker ad:addressee c:Guess s:Saw | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Ready";
+    assert_eq!(said(saw_guess, Register::Plain), "I saw that the bread is ready, I guess.");
+    let saw_dontknow = "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:Saw | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Ready";
+    assert_eq!(said(saw_dontknow, Register::Plain), "I saw that the bread is ready, I'm not sure.");
+    // A heard certainty adds nothing to a told source: the source already says it was heard.
+    let told_heard = "mcl1 Assert sp:speaker ad:addressee c:Heard s:Told(name:0) | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Ready | names Mara";
+    assert_eq!(said(told_heard, Register::Plain), "Mara told me that the bread is ready.");
+    // Sure with a told source has no tail.
+    let told_sure = "mcl1 Assert sp:speaker ad:addressee c:Sure s:Told(name:0) | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Ready | names Mara";
+    assert_eq!(said(told_sure, Register::Plain), "Mara told me that the bread is ready.");
     // The clause of a source in a case that is a pronoun ("he's there").
     let there = "mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En P7 | n2 En L4";
     assert_eq!(said(there, Register::Plain), "I saw that he's there.");
 }
 
+/// Checks the eight acts that have families (greet, farewell, thank, apologise, accept, refuse,
+/// request, offer), not every act of the legend: each has all four registers, its plain row is
+/// its own formula (or a template with a slot for the verb phrase), and each certainty and each
+/// source has its wording.
 #[test]
-fn every_family_has_every_register() {
+fn family_acts_have_every_register() {
     let act_keys: Vec<&'static str> = {
         let mut keys: Vec<&'static str> = Vec::new();
         for r in rows().filter(|r| r.area == "act") {
@@ -136,4 +153,28 @@ fn formulas_of_other_greetings_do_not_change() {
     assert_eq!(said(thanks, Register::Polite), "Thank you very much.");
     assert_eq!(formula(Act::Refuse, "No.", Register::Warm), "I am afraid not.");
     assert_eq!(formula(Act::Greet, "Good morning.", Register::Curt), "Good morning.");
+}
+
+#[test]
+fn bare_formulas_contract_except_polite() {
+    // Plain and warm (and curt) contract as the rest of compose does; polite keeps full forms.
+    let apologise = "mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown";
+    assert_eq!(said(apologise, Register::Warm), "I'm so sorry.");
+    assert_eq!(said(apologise, Register::Polite), "I am very sorry.");
+    let refuse = "mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown";
+    assert_eq!(said(refuse, Register::Warm), "I'm afraid not.");
+    assert_eq!(said(refuse, Register::Polite), "No, thank you.");
+    let accept = "mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown";
+    assert_eq!(said(accept, Register::Warm), "Yes, I'd love to.");
+    let greet = "mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown";
+    assert_eq!(said(greet, Register::Plain), "Hello.");
+    assert_eq!(said(greet, Register::Warm), "Hello, it's good to see you.");
+    assert_eq!(said(greet, Register::Polite), "Good day.");
+    let farewell = "mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown";
+    assert_eq!(said(farewell, Register::Polite), "Goodbye.");
+    // With no contraction asked for, the warm formula keeps its full forms.
+    let m = Message::parse(apologise).unwrap();
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity };
+    let full = Style { contract: false };
+    assert_eq!(say_in(&m, &who, full, Register::Warm).unwrap(), "I am so sorry.");
 }
