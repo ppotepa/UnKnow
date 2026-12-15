@@ -321,6 +321,19 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "eating verb",
+        cat: Cat::Verb,
+        concept: "Eat",
+        reading: Some(EConcept::Eat),
+        plain: &[
+            "sip", "gulp", "munch", "chew", "nibble", "devour", "feast", "dine",
+            "snack", "nosh", "graze", "gorge", "lick", "slurp", "chomp", "consume",
+            "sup", "quaff", "guzzle", "swig", "sample", "breakfast", "lunch",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
