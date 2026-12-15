@@ -5,6 +5,8 @@
 //! here reveals hidden ownership.
 
 use kernel::id::PersonId;
+#[cfg(test)]
+use kernel::id::PlaceId;
 use world::things::{At, Kind, Owner, Refuse, ThingId, Things};
 use world::Pos;
 
