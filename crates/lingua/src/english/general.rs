@@ -1040,6 +1040,26 @@ pub const CLASSES: &[Class] = &[
             ("ointment", "Tonic", &[]),
         ],
     },
+    Class {
+        name: "tool noun",
+        cat: Cat::Noun,
+        concept: "Tool",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "chisel", "plane", "file", "rasp", "awl", "drill", "auger", "pliers",
+            "tongs", "shears", "scissors", "sickle", "scythe", "rake", "fork", "pitchfork",
+            "hoe", "trowel", "mallet", "sledge", "pick", "pickaxe", "crowbar", "lever",
+            "wedge", "bucket", "pail", "ladle", "spatula", "whisk", "colander", "sieve",
+            "kettle", "pan", "griddle", "skillet", "cauldron", "grater", "mortar", "pestle",
+            "needle", "thimble", "bodkin", "spindle", "distaff", "loom", "bellows", "lathe",
+            "brush", "broom", "besom", "shovel", "scoop", "funnel", "hook",
+        ],
+        own: &[
+            ("hatchet", "Axe", &[]),
+            ("adze", "Axe", &[]),
+            ("cleaver", "Axe", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
