@@ -303,8 +303,8 @@ pub const CLASSES: &[Class] = &[
         plain: &[
             "adore", "cherish", "dread", "despise", "loathe", "resent", "pity", "mourn",
             "grieve", "regret", "idolise", "treasure", "value", "prize", "esteem", "sympathise",
-            "empathise", "relish", "savour", "detest", "abhor", "dislike", "despair", "agonise",
-            "fret", "brood", "sulk",
+            "empathise", "relish", "savour", "detest", "abhor", "despair", "agonise", "fret",
+            "brood", "sulk",
         ],
         own: &[
         ],
