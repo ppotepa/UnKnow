@@ -55,7 +55,7 @@ fn gate(seed: u64, s: i32, open: bool) -> Cell {
     let (mut c, t) = (Cell::new(s, s), tier(s));
     // The seed sets where the planks start and how tall the leaf stands; no two gates are laid alike.
     let mut d = Dice::new(seed, 24);
-    let (ph, latch) = (d.below(4) as i32, d.below(2) as i32);
+    let (ph, latch) = (d.below(4), d.below(2));
     let mut pen = Pen::new(&mut c, 64, 64);
     let rail = if t >= 1 { 3 } else { 4 };
     // Closed, the two rails of the line run through the opening, as on the fence pieces; open, the

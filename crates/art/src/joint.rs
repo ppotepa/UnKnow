@@ -126,7 +126,7 @@ fn wall(mask: u8, seed: u64, s: i32) -> Cell {
     // Mortar: short lines across the stone, a little different in each cell.
     let a = (s - w) / 2;
     for k in 0..(s / 6).max(1) {
-        let (x, y) = (a + d.below(w as u32) as i32, a + d.below(w as u32) as i32);
+        let (x, y) = (a + d.below(w as u32), a + d.below(w as u32));
         c.set(x, y, p::WALL_ALT);
         if k % 2 == 0 {
             c.set(x + 1, y, p::ROCK_LIGHT);
@@ -189,7 +189,7 @@ fn shore(mask: u8, seed: u64, s: i32) -> Cell {
     }
     for _ in 0..(s / 6).max(1) {
         let (x, y) = (d.below(s as u32), d.below(s as u32));
-        if water_at(x as i32, y as i32) {
+        if water_at(x, y) {
             c.set(x, y, p::WATER_ALT);
         }
     }
