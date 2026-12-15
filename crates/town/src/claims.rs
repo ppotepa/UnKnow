@@ -25,7 +25,7 @@ fn claim(m: &Message) -> Claim {
     claim_from(m)
 }
 
-/// The value of a thing in a role (what `Frame::thing` held).
+/// The value of a thing in a role (what the reading held in its thing).
 fn thing_val(t: Stuff) -> Val {
     match t {
         Stuff::None => Val::Absent,
@@ -168,7 +168,7 @@ pub(crate) fn deed_by_claim(want: &Claim, doer: PersonId) -> Claim {
     claim(&edit::without_role(&m, MRole::Time))
 }
 
-/// The claim denied: the same message, held as not so (`Frame::mode(Mode::Not)`).
+/// The claim denied: the same message, held as not so (a reading in the denying mode).
 pub(crate) fn denied(c: &Claim) -> Claim {
     claim(&edit::as_not(c.message()))
 }
@@ -187,7 +187,7 @@ pub(crate) fn does(held: &Claim, deed: &Claim) -> bool {
 
 /// The town's own rule of `request.rs`: true when `seen` shows that the claimed kill was not so,
 /// the beast it names having done harm (an attack counts as well as a ruin) on or after the day
-/// of the claim. It differs from `Frame::belies` of `world` for an attack by the beast, and for a
+/// of the claim. It differs from `belies` of `world` for an attack by the beast, and for a
 /// claim that is a denial (the town's does not ask that the claimed kill be a fact).
 pub(crate) fn belies_kill(seen: &Claim, claim: &Claim) -> bool {
     let (seen, claim) = (seen.gist(), claim.gist());
@@ -260,7 +260,7 @@ mod tests {
                         let place = places[i];
                         let mode = modes[(i + Gist::new(verb).verb_index() as usize) % modes.len()];
                         let f = Gist { agent, patient, time, place, mode, ..Gist::new(verb) };
-                        // Only frames a verb can mean: a role it does not take stays as `Frame::new` left it.
+                        // Only frames a verb can mean: a role it does not take stays as `Gist::new` left it.
                         let blank = Gist::new(verb);
                         let fits = (world::takes(verb, Facet::Agent) || agent == blank.agent)
                             && (world::takes(verb, Facet::Patient) || patient == blank.patient)

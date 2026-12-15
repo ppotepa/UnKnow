@@ -509,7 +509,7 @@ mod tests {
     }
 
     fn set() -> Vec<Gist> {
-        let mut v: Vec<Gist> = world::Gist::VERBS.into_iter().flat_map(frames).collect();
+        let mut v: Vec<Gist> = world::Gist::VERBS.into_iter().flat_map(frames).map(|g| Gist::of(&g.message()).unwrap_or(g)).collect();
         v.sort();
         v.dedup();
         v

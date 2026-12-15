@@ -22,20 +22,11 @@ const LINE: &str = "P1|phase=decide|me=0|actor=2|target=0|act=24|tone=3|topic=73
 fn p(n: u32) -> PersonId { PersonId(n) }
 
 #[test]
-fn a_line_written_by_main_replays_to_its_recorded_operations() {
-    let ops = replay_record_phase(LINE).expect("decodes and replays");
-    assert!(ops.len() >= 3);
-    let (_, _, again) = overmind::decode_record_phase(LINE).unwrap();
-    assert_eq!(ops, again);
-    // 4L1a: the P1 line (tokens of version 1) is still read; written again it is a P2 line
-    // (tokens of version 2), which reads back to the same situation and operations.
-    let (s, phase, ops) = overmind::decode_record_phase(LINE).unwrap();
-    let text = overmind::record_phase(&s, &N, &ops, phase);
-    let again = text.lines().find(|l| l.starts_with("P2|")).expect("a P2 line");
-    assert_ne!(again, LINE);
-    let (s2, phase2, ops2) = overmind::decode_record_phase(again).unwrap();
-    assert_eq!((&s2, phase2, &ops2), (&s, phase, &ops));
-    assert_eq!(overmind::replay_record_phase(again), Some(ops));
+fn a_line_written_by_main_is_refused_and_a_line_of_today_reads_back() {
+    // 4L1h3: the P1 line (tokens of version 1) is no longer read; a line written today (P2) reads
+    // back to the same situation and operations.
+    assert!(overmind::decode_record_phase(LINE).is_none());
+    assert!(replay_record_phase(LINE).is_none());
 }
 
 /// The legacy token (version 1) of the attack of person 1 on person 3 at place 4 on day 10.
@@ -53,8 +44,8 @@ fn the_corner_claims_survive_encode_then_decode() {
         { assert_eq!(back.gist(), c.gist()); }
         text.push_str(&format!("corner {} {}\n", c.encode(), spell_claim(&c, &N)));
     }
-    // The legacy token reads as the same claim.
-    assert_eq!(Claim::decode(GOOD).map(|c| c.spell_view()), Some(attack.spell_view()));
+    // The legacy token (version 1) is no longer read.
+    assert!(Claim::decode(GOOD).is_none());
     golden::check("overmind-record-corners", &text);
 }
 

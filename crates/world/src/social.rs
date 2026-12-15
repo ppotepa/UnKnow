@@ -25,7 +25,7 @@ pub mod incident {
     pub const COUNT: u8 = 4;
 }
 
-/// The codes of the kinds of beast, as `Ref::Beast` holds them.
+/// The codes of the kinds of beast, as `Who::Beast` holds them.
 pub mod beast {
     pub const BOAR: u8 = 0;
     pub const SQUIRREL: u8 = 1;
@@ -40,7 +40,7 @@ pub mod beast {
     }
 }
 
-/// The trades of a town, by kind code as `Ref::Kind` holds them. Code 0 is a
+/// The trades of a town, by kind code as `Who::Kind` holds them. Code 0 is a
 /// newcomer, who has no trade here yet.
 pub const TRADES: [&str; 16] = [
     "newcomer", "host", "cook", "keeper", "clerk", "warden", "acolyte", "smith", "carpenter", "farmer",

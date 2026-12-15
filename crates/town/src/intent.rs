@@ -295,14 +295,21 @@ mod tests {
     }
 
     /// Frames full and vague: a filled claim, a question's blanks, unknown doers.
+    /// A reading as its message gives it back (what a claim holds: nothing in a facet the concept
+    /// does not take, nothing in the facet a question asks).
+    fn norm(g: Gist) -> Gist {
+        Gist::of(&g.message()).unwrap_or(g)
+    }
+
     fn frames() -> Vec<Gist> {
-        vec![
+        let all = vec![
             Gist::new("Kill").agent(Who::Person(PersonId(77))).patient(Who::Beast(3)).thing(Stuff::Coins(65535)).at(Site::Near(PlaceId(9))).on(Moment::About(u32::MAX)).mode(Stance::Asks(Facet::Agent)),
             Gist::new("Give").agent(Who::Person(PersonId(5))).patient(Who::Person(PersonId(6))).thing(Stuff::Work),
             Gist::new("Attack").agent(Who::Unknown).patient(Who::SomeBeast).at(Site::Unknown),
             Gist::new("Kill").agent(Who::Someone).patient(Who::Unspecified).mode(Stance::Maybe),
             Gist::new("Steal").agent(Who::Town).patient(Who::Kind(2)).thing(Stuff::Feeling(255)).mode(Stance::Not),
-        ]
+        ];
+        all.into_iter().map(norm).collect()
     }
 
     #[test]
@@ -349,7 +356,7 @@ mod tests {
     #[test]
     fn question_of_is_the_question_on_the_view() {
         for f in frames() {
-            assert_eq!(*question_of(&Claim::from_gist(&f)).gist(), question(&f));
+            assert_eq!(*question_of(&Claim::from_gist(&f)).gist(), norm(question(&f)));
         }
     }
 
@@ -360,7 +367,7 @@ mod tests {
             let c = Claim::from_gist(&f);
             assert_eq!(Intent::tell(PersonId(8), &c).spell(&n), format!("tell person8 {}", spell_frame(&f, &n)));
             assert_eq!(Intent::warn(&c).spell(&n), format!("warn kin {}", spell_frame(&f, &n)));
-            assert_eq!(Intent::ask(PersonId(7), &c).spell(&n), format!("ask person7 {}", spell_frame(&question(&f), &n)));
+            assert_eq!(Intent::ask(PersonId(7), &c).spell(&n), format!("ask person7 {}", spell_frame(&norm(question(&f)), &n)));
             assert_eq!(Intent::post(&c).spell(&n), format!("post {}", spell_frame(&f, &n)));
             assert_eq!(Intent::request(&c, 9).spell(&n), format!("request {} reward:9", spell_frame(&f, &n)));
         }

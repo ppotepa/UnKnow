@@ -1,13 +1,13 @@
-gather rumours 2 hash 61db2dfd2a2d86cc
+gather rumours 2 hash e4cf7bf2f2149feb
   rumour 36 attack(agent:P2 patient:P3 place:at(p1) time:d3)
   rumour 24 rescue(agent:P2 patient:P4 place:at(p1) time:d4)
-add raise bad -> 66 strength 66 hash 3985dfb4474cd7ad
-add raise bad past the top -> 100 strength 100 hash dd4dedb808092561
-add lower good -> 4 strength 4 hash 79514733df2a82de
-add lower good to nothing -> 0 strength 0 hash a384f3238149dce4
-add add private -> 12 strength 12 hash edb23d90c8506f08
-add lower unknown -> 0 strength 0 hash edb23d90c8506f08
-add add new -> 25 strength 25 hash 009f57850a1fc80f
+add raise bad -> 66 strength 66 hash 1ec39b8ea516e4a7
+add raise bad past the top -> 100 strength 100 hash 41dcb092239af066
+add lower good -> 4 strength 4 hash 157078fdcee74884
+add lower good to nothing -> 0 strength 0 hash c6791f390f5d323e
+add add private -> 12 strength 12 hash 65e9618a0e680ed5
+add lower unknown -> 0 strength 0 hash 65e9618a0e680ed5
+add add new -> 25 strength 25 hash 5dda37f8bd5e1709
 view 0 0
 view 1 -4
 view 2 -50

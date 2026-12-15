@@ -398,7 +398,7 @@
 397 70 70
 398 100 100
 399 70 70
-hash 9ab952e12cca41ef
+hash ed9ae2befb19b907
 100 kill(agent:P0 patient:P0 time:d0)
 6 kill(agent:P0 patient:P1 time:d1)
 70 kill(agent:P0 patient:P2 time:d2)

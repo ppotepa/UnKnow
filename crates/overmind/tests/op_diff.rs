@@ -125,7 +125,7 @@ fn op_is_clone_not_copy_and_its_size_is_pinned() {
     fn clone<T: Clone>() {}
     clone::<Op>();
     let size = std::mem::size_of::<Op>();
-    assert_eq!(size, 288, "the size of Op moved");
+    assert_eq!(size, 304, "the size of Op moved");
 }
 
 /// The Debug text of three ops of the first 60 claims: `golden/overmind-op-debug.txt`.
