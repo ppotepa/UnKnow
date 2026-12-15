@@ -263,7 +263,7 @@ pub fn build(i: &Input) -> Context {
     push(&mut by, 0, Record::SelfRec { person: me.0, trade, place: here.map_or(u32::MAX, |p| p.0), holds, traits });
 
     // facing
-    let asleep = |p: PersonId| crate::asleep(i.sim, p);
+    let asleep = |p: PersonId| p.index() < i.sim.bodies().len() && crate::asleep(i.sim, p);
     if let Some(f) = i.facing.filter(|&f| f != me) {
         let fam = i.soc.minds.relation(me, f).familiarity;
         push(&mut by, 0, Record::Facing { who: person_ent(f), familiarity: fam });
@@ -280,7 +280,7 @@ pub fn build(i: &Input) -> Context {
         }
     }
     for &(d, o) in &near {
-        let busy = i.sim.errand(o).is_some() || i.sim.bodies().get(o.index()).is_some_and(|b| b.activity == world::Activity::Errand);
+        let busy = o.index() < i.sim.bodies().len() && (i.sim.errand(o).is_some() || i.sim.bodies()[o.index()].activity == world::Activity::Errand);
         push(&mut by, -i64::from(d), Record::Near { who: person_ent(o), busy, distance: d as u8 });
     }
 
@@ -706,8 +706,8 @@ mod tests {
         }
         let ctx = fit(by);
         assert!(ctx.records.len() <= MAX_RECORDS, "{}", ctx.records.len());
-        // The caps give 12 + 12 + 8 + 6 + 8 + 6 + 2 = 54: nothing is dropped below 64.
-        assert_eq!(ctx.records.len(), 54);
+        // The caps give 12 + 12 + 4 + 6 + 4 + 6 + 2 = 46: nothing is dropped below 64.
+        assert_eq!(ctx.records.len(), 46);
         // Add an open, a thing and heard lines to pass 64, and the far people go first.
         let mut by: [Vec<Scored>; KINDS] = std::array::from_fn(|_| Vec::new());
         for k in [NEAR, RELATION, MEMORY, FEELING, CANDIDATE, NEED] {
@@ -726,13 +726,17 @@ mod tests {
         }
         let rec = Record::Now { minute: 0, day: 0, season: 0, silence: 0, cooldown: 0 };
         by[NOW].push(Scored { importance: 0, bytes: rec.to_bytes(), rec });
+        let rec = Record::Facing { who: Ent::Person(1), familiarity: 5 };
+        by[FACING].push(Scored { importance: 0, bytes: rec.to_bytes(), rec });
+        let rec = Record::Place { place: Ent::Place(1), kind: None, keeper: None, open: true };
+        by[PLACE].push(Scored { importance: 0, bytes: rec.to_bytes(), rec });
         let rec = Record::SelfRec { person: 0, trade: None, place: 0, holds: Vec::new(), traits: [0; 5] };
         by[SELF].push(Scored { importance: 0, bytes: rec.to_bytes(), rec });
         let ctx = fit(by);
         let count = |k: usize| ctx.records.iter().filter(|r| kind_of(r) == k).count();
-        // Capped: 12 + 12 + 8 + 6 + 8 + 6 + 6 (thing) + 8 (open) + 3 (heard) + 2 = 71; seven go, all of them far people.
+        // Capped: 12 + 12 + 4 + 6 + 4 + 6 + 6 + 8 + 3 + 4 = 65; one goes, and it is the farthest of the people near.
         assert_eq!(ctx.records.len(), 64);
-        assert_eq!(count(NEAR), 5);
+        assert_eq!(count(NEAR), 11);
         assert_eq!(count(RELATION), 12);
         assert_eq!(count(SELF) + count(NOW), 2);
         // The kept people are the nearest (distance is j % 6: the ones kept are the best by importance).
