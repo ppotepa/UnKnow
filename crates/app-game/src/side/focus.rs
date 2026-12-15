@@ -81,8 +81,10 @@ fn lines(g: &Game, t: Target) -> Vec<String> {
         Target::Stall(_) => vec!["Goods are sold here.".to_string()],
         Target::Store(id) => {
             let mut out = Vec::new();
-            if let Some((from, to)) = crate::room::hours(g, id) {
-                out.push(format!("Open from {from} to {to}."));
+            match (g.shut_words(id), crate::room::hours(g, id)) {
+                (Some(shut), _) => out.push(shut),
+                (None, Some((from, to))) => out.push(format!("Open from {from} to {to}.")),
+                _ => {}
             }
             // Who is inside is said only when the player can see or has learnt it.
             if g.keeper(t).is_some() && known_keeper(g, t).is_some() {
@@ -90,7 +92,11 @@ fn lines(g: &Game, t: Target) -> Vec<String> {
             }
             out
         }
-        Target::Door(_) => vec!["A way in.".to_string()],
+        Target::Door(id) => match (g.shut_words(id), crate::room::hours(g, id)) {
+            (Some(shut), _) => vec![shut],
+            (None, Some((from, to))) => vec!["A way in.".to_string(), format!("Open from {from} to {to}.")],
+            _ => vec!["A way in.".to_string()],
+        },
         Target::Board => {
             let n = g.board.notes.len();
             vec![if n == 1 { "1 notice is pinned here.".to_string() } else { format!("{n} notices are pinned here.") }]

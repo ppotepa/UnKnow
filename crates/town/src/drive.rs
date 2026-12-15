@@ -8,7 +8,7 @@
 use kernel::{draw_below, stream, Hash64, PersonId, Unit};
 use overmind::Society;
 use sim::{Sim, STORES_FULL};
-use world::{PlaceKind, Temperament};
+use world::{PlaceKind, Temperament, Tension};
 
 use crate::intent::KINDS;
 
@@ -118,4 +118,35 @@ pub fn friends(who: PersonId, soc: &Society) -> Vec<PersonId> {
             r.liking >= 20 && r.familiarity >= 20
         })
         .collect()
+}
+
+/// Hunger (0 to 100, `Living::hunger`) from which a person counts as hungry: a meal was due and
+/// missed for more than a day (packet 2S8).
+pub const HUNGRY: u8 = 60;
+
+/// How hard an empty stomach presses as a need, 0 to 100: nothing while a person is fed (under 25),
+/// then the rest of the scale. `pressure` reads the town's stores, which do not know who ate; this
+/// is the person's own side of the same drive.
+pub fn hunger_need(hunger: u8) -> u8 {
+    (u32::from(hunger.saturating_sub(25)) * 100 / 75) as u8
+}
+
+/// The food drive of a person who knows their own hunger: the larger of the stores' pressure and
+/// their own need.
+pub fn felt_food(base: u8, hunger: u8) -> u8 {
+    base.max(hunger_need(hunger))
+}
+
+/// A person's tension after one day of a shortage felt (packet 2S8): a hungry person grows irritable
+/// and anxious, the more so the hungrier (up to 5 and 3 points of 100 a day); one whose work lacks a
+/// good it needs grows anxious by 2 points. A person who is neither is left as they are. The tension
+/// then decays on its own, so a shortage that ends is forgotten.
+pub fn shortage_tension(t: Tension, hunger: u8, lacking: bool) -> Tension {
+    let need = u32::from(hunger_need(hunger)) * u32::from(hunger >= HUNGRY);
+    let add = |u: kernel::Unit, points: u32| kernel::Unit((u32::from(u.0) + points * 65535 / 100).min(65535) as u16);
+    Tension {
+        anxiety: add(t.anxiety, need * 3 / 100 + if lacking { 2 } else { 0 }),
+        irritability: add(t.irritability, need * 5 / 100),
+        suspicion: t.suspicion,
+    }
 }

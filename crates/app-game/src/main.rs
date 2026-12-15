@@ -18,6 +18,8 @@ mod vocative_tests;
 mod demo_tests;
 #[cfg(test)]
 mod qa_tests;
+#[cfg(test)]
+mod collision_tests;
 mod hover;
 mod interior;
 mod focus;
@@ -461,7 +463,7 @@ fn session_with(o: &Options, logged: bool, speech: Option<town::organic::SpeechM
 }
 
 /// What `--research`, `--will rules|net|compare`, `--learn off|bandit` and `--affect off|on`
-/// ask for, read as `app-headless` reads them. All off when none is given, which leaves
+/// ask for, read as `app-headless` reads them. The affect model is on unless `--affect off` (2S1); the rest are off when none is given, which leaves
 /// the game exactly as it was.
 #[derive(Default)]
 struct ResearchOptions {
@@ -504,8 +506,8 @@ fn research_options(args: &[String]) -> Result<ResearchOptions, String> {
         Some(other) => return Err(format!("unknown --learn {other}; use off or bandit")),
     };
     let affect = match word("--affect")? {
-        None | Some("off") => false,
-        Some("on") => true,
+        Some("off") => false,
+        None | Some("on") => true,
         Some(other) => return Err(format!("unknown --affect {other}; use off or on")),
     };
     let speech = speech_of(args, args.iter().any(|a| a == "--demo"))?;

@@ -13,7 +13,7 @@ use platform::{Key, Mouse};
 use present::canvas::Canvas;
 use present::palette as pal;
 use std::collections::{HashMap, VecDeque};
-use world::{PlaceKind, Pos, Tile};
+use world::{PlaceKind, Pos};
 
 /// How far, in tiles, a path may wander from where it starts.
 const SEARCH: i32 = 48;
@@ -332,15 +332,12 @@ impl Game {
 
     /// True when the player's feet may stand on a tile, outdoors or in the room.
     fn passable(&self, p: Pos) -> bool {
-        match &self.room {
-            Some(r) => r.walkable(p),
-            None => self.sim.world().map.walkable(p) && self.sim.world().map.get(p) != Tile::Door,
-        }
+        self.standable(p)
     }
 
     /// The tiles to walk, nearest first and the start left out, to reach the
     /// goal; found by breadth first search over walkable tiles.
-    fn plan(&self, goal: Goal) -> Option<Vec<Pos>> {
+    pub(crate) fn plan(&self, goal: Goal) -> Option<Vec<Pos>> {
         let start = self.player_tile();
         let (target, slack) = self.goal_tile(goal)?;
         let mut parent: HashMap<Pos, Pos> = HashMap::new();

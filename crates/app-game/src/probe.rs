@@ -25,7 +25,9 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use town::handle::{self, Stand};
 use town::organic::{PerceivedAddress, PerceivedSpeaker, SpeechMode, SpeechTarget};
 use world::things::At;
-use world::{PlaceKind, Pos, Tile};
+use world::{PlaceKind, Pos};
+#[cfg(test)]
+use world::Tile;
 
 /// The most frames a `goto` may take.
 const GOTO_FRAMES: u32 = 4000;
@@ -602,13 +604,11 @@ pub(crate) fn help() -> Vec<String> {
     .collect()
 }
 
-/// The player's money: the town's ledger when the living world is on (what trade spends),
-/// else the old holdings.
+/// The player's money: the holdings the trade window, the book and the status all spend and
+/// show (`soc.goods`). The town's ledger keeps its own account for the player (`purse`), which
+/// the window does not move: the two are two purses, and this one is the one a purchase takes from.
 fn coins_of(g: &Game) -> u32 {
-    match g.life.living() {
-        Some(l) => l.ledger.coins(town::ledger::Account::Person(g.player)),
-        None => g.soc.goods[g.player.index()].coins,
-    }
+    g.soc.goods[g.player.index()].coins
 }
 
 /// What the player carries: the old holdings, the town's things in hand, and the money.
@@ -820,13 +820,7 @@ impl<'a> Space<'a> {
         if !self.inside(p) {
             return false;
         }
-        match &self.g.room {
-            Some(r) => r.walkable(p),
-            None => {
-                let map = &self.g.sim.world().map;
-                map.walkable(p) && map.get(p) != Tile::Door
-            }
-        }
+        self.g.standable(p)
     }
 }
 
@@ -905,11 +899,13 @@ struct Walk {
     still: u32,
     frames: u32,
     begun: bool,
+    /// The most pixels covered while still in the space the walk began in.
+    seen: i32,
 }
 
 impl Walk {
     fn new(dir: Dir, tiles: u32) -> Walk {
-        Walk { dir, tiles, from: (0, 0), room: None, down: [false; 4], last: (0, 0), still: 0, frames: 0, begun: false }
+        Walk { dir, tiles, from: (0, 0), room: None, down: [false; 4], last: (0, 0), still: 0, frames: 0, begun: false, seen: 0 }
     }
 
     fn covered(&self, g: &Game) -> i32 {
@@ -940,14 +936,17 @@ impl Job for Walk {
             hold(g, &mut self.down, want);
             return None;
         }
-        let tiles = (self.covered(g) / g.tile) as u32;
         let at = g.player_tile();
         if g.room_place() != self.room {
             self.stop(g);
+            // A door jumps the player to the room's pixels: the tiles walked are those before the jump.
+            let tiles = (((self.seen + g.tile - 1) / g.tile) as u32).min(self.tiles);
             let place = Row::new("moved").kv("tiles", tiles).kv("x", at.x).kv("y", at.y).kv("place", here_name(g)).done();
             return Some(vec![place]);
         }
-        if self.covered(g) >= self.tiles as i32 * g.tile {
+        self.seen = self.covered(g);
+        let tiles = (self.seen / g.tile) as u32;
+        if self.seen >= self.tiles as i32 * g.tile {
             self.stop(g);
             return Some(vec![format!("moved tiles={} x={} y={}", self.tiles, at.x, at.y)]);
         }

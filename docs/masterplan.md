@@ -212,6 +212,7 @@ Nothing changes in behaviour except repairs of the build.
 | 2S6 | The relation gains fear, hostility, dependency, shared events and the last meeting, with decay | `overmind/src/affect.rs` | 2S2 | each part moves on its events in a test | O-10 |
 | 2S7 | Bread does not stop. Cause found on 2026-12-15: the carpenter saws every piece of wood into planks that nothing uses (seed 1: 402 planks made, none used, in 100 days), so the bakery has no wood for its oven; and wood comes in at 256 in the first 30 days but only 32 in the next 70. Repair: saw only while planks are wanted (a stock below a cap, or a project asking), keep wood for the oven first, and find why gathering wood dwindles; a test over 100 days | `town` (living, ledger, shift) | 0S4 | on seeds 1 to 3 loaves are baked and eaten every week of 100 days | E-12, O-17 |
 | 2S8 | A shortage is felt: hunger and missing goods raise need and tension, change what people say (complaints, requests) and what they do (seek food, trade) | `town/src/drive.rs`, `motive.rs`, `sim` | 2S7 | with `--without food` talk, mood and requests differ from the control | E-07, O-5 |
+| 2S9 | The town feeds itself. Found on 2026-12-15 (packet 2S8): with nothing missing, about 25 of 30 people stand at hunger 60 or more from day 6. Hunger rises 25 a day and a meal takes 50, so 30 people need 15 meals a day; the cook bakes once a day (3 loaves), and the harvests bring about 3.6 grain a day where 10 are needed. Repair: the cook bakes and stews while there is demand and stock, bounded; harvests and fields sized to the households; meals at home from the family's stores | `town/src/living.rs`, `town/src/ledger.rs` (recipes only) | 2S7, 2S8 | over 30 and 100 days on seeds 1 to 5 fewer than one person in ten is hungry on a median day; the ledger balances; quarrels are measured again against 0S3 | E-12, O-5 |
 
 **Lane G**
 
@@ -255,6 +256,7 @@ Nothing changes in behaviour except repairs of the build.
 | 3S7 | The answer: a reply and a self-started line return operations with `say` in MCL, worded through the adapter | `town/src/reply.rs`, `motive.rs`, `overmind/src/op.rs` | 3S6, 2L9 | = for what was said before | LS-7, D-28 |
 | 3S8 | What is heard is kept: the reader's output, through the adapter, enters the listener's memory as MCL with its source and sureness; an understood statement is remembered | `town/src/speech.rs`, `know` | 3S1, 2L9 | probe: a fact told to a villager comes back when asked | LS-7, O-9 |
 | 3S9 | The record of a speech decision: the context's fingerprint and the answer in the chronicle; recording and verifying a run cover speech | `chronicle`, `town`, `app-headless` | 3S7 | a recorded run verifies; one speech decision can be replayed | D-41, O-13 |
+| 3S10 | One purse. Today a person has two: the society's holdings (`soc.goods`, what the player sees and trades through the window and the operations of `overmind`) and the living world's ledger (wages, meals, sales of things); neither moves the other, so a purchase in the window leaves the ledger's purse as it was (audit I1, found 2026-12-15). The ledger becomes the one account and the society's coins are read from it | `town/src/lib.rs`, `town/src/ledger.rs`, `overmind/src/apply.rs` | 3S2 | a purchase, a wage and a meal each move one purse; the ledger balances on 5 seeds over 30 days | G-19, E-12 |
 
 **Lane G**
 
@@ -503,7 +505,7 @@ Every item of the sources, and the packets that carry it.
 | G-16 talk in the world | 1G5, 6G5 |
 | G-17 board | 0G4, 4S1, 4G6, 7G8 |
 | G-18 use of objects | 0G3, 6G3 |
-| G-19 item operations | 0G3, 3G2, 3G3 |
+| G-19 item operations | 0G3, 3G2, 3G3, 3S10 |
 | G-20 combat | 6G4 |
 | G-21 palettes | 0G4, 7G1 |
 | G-22 typography | 4G4 |
@@ -539,7 +541,7 @@ Every item of the sources, and the packets that carry it.
 | O-2 MCL as notation | 1L5, 1L6, 2L4 |
 | O-3 acts of communication | 1L4, 2S4, 4S8, 6S2 |
 | O-4 one shared model | 5S1 |
-| O-5 anatomy of a mind | 5S4, 5S7, 5S9 |
+| O-5 anatomy of a mind | 2S9, 5S4, 5S7, 5S9 |
 | O-6 personality and neuroticism | 1S3, 5S5, 5S6 |
 | O-7 feelings | 1S2, 2S1, 4S8, 4S10 |
 | O-8 memory | 0S5, 2L6, 5S8 |
@@ -564,7 +566,7 @@ Every item of the sources, and the packets that carry it.
 | E-09 | 7S7 |
 | E-10 | 0S5, 7S7 |
 | E-11 | 0S4, 7S7 |
-| E-12 | 0S4, 2S7, 7S7, 8S4 |
+| E-12 | 0S4, 2S7, 2S9, 3S10, 7S7, 8S4 |
 | E-13 | 6S10 |
 | E-14 | 7S7 |
 | E-15 | 8S2, 8G5 |
@@ -661,7 +663,7 @@ The aim and the "when it is done" list of gameplay.md (sections 1 and 5) are che
 |---|---|---|---|---|
 | 0 | done: 0L1 to 0L6 | done: 0S1 to 0S6 | done: 0G1, 0G7; 0G5 written as the owner's check (gameplay.md 8); done: 0G2 to 0G4, 0G6 (catalogue: gameplay.md 9) | |
 | 1 | specified: 1L4 to 1L9, 1L11 (lingua.md 7.4, 8.1; mcl-legend.tsv); done: 1L1 to 1L3, 1L10 (mcl-examples.txt, lingua.md 15) | specified: 1S1 to 1S3 (overmind.md 6, 7.1, 11, 12, 13.1, 15); done: 1S4 to 1S9 (organic speech only; the name is kept by the chat, not in `know`) | specified: 1G8 (gameplay.md 7); done: 1G1 to 1G6 (no real window yet: the owner's check; the head repeats the addressee before the draft, to tidy in 2G7); 1G7 not started | |
-| 2 | done: 2L1 to 2L5, 2L10 (`lingua::mcl`: types, canonical form, text, bytes, validity, 10,000 generated round trips), 2L11 | done: 2S7 (bread) | not started | |
+| 2 | done: 2L1 to 2L5, 2L10 (`lingua::mcl`: types, canonical form, text, bytes, validity, 10,000 generated round trips), 2L6 to 2L9 (ladders, compare, context, answer, frame conversion, English adapters), 2L11: lane L of stage 2 complete | done: 2S7 (bread), 2S1 (feelings on by default), 2S8 (a shortage is felt, partly: food-seeking falls when the inn is empty); 2S9 (the town feeds itself) found and next | done: 2G1 (one rule of standing: `Game::standable`), 2G2 (faults W1 to W7, each with a test), I1 in part (the window and the state agree; the ledger is 3S10) | |
 | 3 | not started | not started | not started | |
 | 4 | not started | not started | not started | |
 | 5 | not started | not started | not started | |

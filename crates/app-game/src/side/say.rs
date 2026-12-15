@@ -654,22 +654,6 @@ fn examine(g: &mut Game, at: Pos) -> bool {
     }
 }
 
-/// E with nothing else in reach: the nearest table, counter or shelf within a tile, if any.
-pub(crate) fn act_on_furniture(g: &mut Game) -> bool {
-    if !g.say.on {
-        return false;
-    }
-    let here = g.player_tile();
-    let Some(room) = g.room.as_ref() else { return false };
-    let near = room
-        .things
-        .iter()
-        .filter(|t| kind_of(t.0).is_some() && t.1.steps_to(here) <= 1)
-        .min_by_key(|t| (t.1.steps_to(here), t.1.y, t.1.x))
-        .map(|t| t.1);
-    near.is_some_and(|at| examine(g, at))
-}
-
 /// Every table, counter and shelf of the room within four tiles in front of the player (and
 /// any within one tile), nearest first, examined together: the sentences go to the notices.
 /// `ahead` is the step of the way the player faces. True when there was any.

@@ -1,7 +1,7 @@
 //! The state of a play session: the simulation, the player, and what is being said.
 
 use crate::converse::Conversation;
-use crate::room::hours;
+
 use genesis::generate;
 use kernel::rng::stream;
 use kernel::{decay_toward, draw, draw_below, GameTime, Hash64, PersonId, PlaceId, Unit};
@@ -307,16 +307,34 @@ impl Game {
         game
     }
 
-    /// The tile the player stands on.
+    /// The one rule for where a body stands: the tile of the centre line of its feet. The feet
+    /// box is half a tile wide and a quarter tall and ends at `y`, so its centre is at
+    /// `y - tile / 8`. The box never overlaps a solid tile, so this tile is never solid: after a
+    /// bump the tile is the free one, on the near side.
+    pub fn tile_at(&self, x: i32, y: i32) -> Pos {
+        Pos::new(x.div_euclid(self.tile), (y - self.tile / 8).div_euclid(self.tile))
+    }
+
+    /// The tile the player stands on (`tile_at` their feet).
     pub fn player_tile(&self) -> Pos {
-        Pos::new(self.x.div_euclid(self.tile), self.y.div_euclid(self.tile))
+        self.tile_at(self.x, self.y)
+    }
+
+    /// True when feet may stand on a tile, outdoors or in the player's room. The one definition
+    /// of collision and navigation: the player's walk, the pointer's planner and the probe's
+    /// `goto` all ask it. A door tile outdoors is entered by a push, not stood on.
+    pub fn standable(&self, p: Pos) -> bool {
+        match &self.room {
+            Some(r) => r.walkable(p),
+            None => self.sim.world().map.walkable(p) && self.sim.world().map.get(p) != Tile::Door,
+        }
     }
 
     /// The tile of the town the player is at: their own outdoors, the door's
     /// threshold while in a room.
     pub fn spot(&self) -> Pos {
         match self.room {
-            Some(_) => Pos::new(self.outside.0.div_euclid(self.tile), self.outside.1.div_euclid(self.tile)),
+            Some(_) => self.tile_at(self.outside.0, self.outside.1),
             None => self.player_tile(),
         }
     }
@@ -621,7 +639,7 @@ impl Game {
             }
             Key::Confirm => {
                 // Acting on a table, counter or shelf with nobody and nothing else in reach.
-                if self.target().is_none() && crate::side::say::act_on_furniture(self) {
+                if self.target().is_none() && self.act_facing() {
                     return;
                 }
                 if let Some(target) = self.target() {
@@ -757,11 +775,7 @@ impl Game {
         // The player's feet are a box half a tile wide and a quarter tall.
         let half = self.tile / 4;
         let top = y - self.tile / 4;
-        let map = &self.sim.world().map;
-        [(x - half, top), (x + half - 1, top), (x - half, y - 1), (x + half - 1, y - 1)].iter().any(|&(px, py)| {
-            let p = Pos::new(px.div_euclid(self.tile), py.div_euclid(self.tile));
-            !self.room.as_ref().map_or_else(|| map.walkable(p) && map.get(p) != Tile::Door, |r| r.walkable(p))
-        })
+        [(x - half, top), (x + half - 1, top), (x - half, y - 1), (x + half - 1, y - 1)].iter().any(|&(px, py)| !self.standable(Pos::new(px.div_euclid(self.tile), py.div_euclid(self.tile))))
     }
 
     /// Pixels the player walks in one frame. Running doubles it, and the fast
@@ -791,8 +805,16 @@ impl Game {
     /// place stops the player in front of it.
     fn push_door(&mut self, place: PlaceId) {
         if !self.public_open(place) {
-            if hours(self, place).is_some() && self.toast.is_none() {
-                self.say_toast(format!("{} is shut.", self.sim.world().place(place).name));
+            if self.toast.is_none() {
+                let words = match self.shut_words(place) {
+                    Some(shut) => Some(shut),
+                    None if self.sim.world().place(place).kind == PlaceKind::Home && self.invited(place) => Some("This is a home. E goes in.".to_string()),
+                    None if self.sim.world().place(place).kind == PlaceKind::Home => Some("This is a home. E knocks, or goes in uninvited.".to_string()),
+                    None => None,
+                };
+                if let Some(words) = words {
+                    self.say_toast(words);
+                }
             }
             return;
         }

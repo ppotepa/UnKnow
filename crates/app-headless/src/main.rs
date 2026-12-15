@@ -445,6 +445,14 @@ fn affect_flag(word: Option<&str>) -> std::io::Result<bool> {
     }
 }
 
+/// Whether `--affect` asks for the affect model; on when absent (2S1), `--affect off` turns it off.
+fn affect_model_flag(word: Option<&str>) -> std::io::Result<bool> {
+    match word {
+        None => Ok(true),
+        Some(w) => affect_flag(Some(w)),
+    }
+}
+
 /// The minds the options ask for; `None` when the rules alone choose and nothing learns.
 fn minds_config(will: Option<&str>, learn: Option<&str>) -> std::io::Result<Option<town::minds::Config>> {
     use town::minds::{Config, Mode};
@@ -484,7 +492,7 @@ fn main() -> std::io::Result<()> {
   --group-conversations     Enable opt-in group conversations\n\
   --will rules|net|compare  Who chooses intents (default rules)\n\
   --learn off|bandit        Whether the minds learn from outcomes (default off)\n\
-  --affect off|on           The affect model: appraisal, recovery, effects on talk (default off)\n\
+  --affect off|on           The affect model: appraisal, recovery, effects on talk (default on)\n\
   --scenario town|road      The world to generate; road is The Road to Somewhere and turns --living on (default town)\n\
   --speech old|organic      Which speech system runs: the old talk paths, or one perceived emission path (default old; recorded in saves)\n\
   --culture off|on          Learned social expectations of each person, slowly moved by what they live (default off; recorded in saves)\n\
@@ -522,7 +530,7 @@ fn main() -> std::io::Result<()> {
     args.retain(|a| a != "--group-conversations");
     let (will, learn) = (take_word(&mut args, "--will")?, take_word(&mut args, "--learn")?);
     let minds = minds_config(will.as_deref(), learn.as_deref())?;
-    let affect = affect_flag(take_word(&mut args, "--affect")?.as_deref())?;
+    let affect = affect_model_flag(take_word(&mut args, "--affect")?.as_deref())?;
     let scenario = scenario_flag(take_word(&mut args, "--scenario")?.as_deref())?;
     let culture = affect_flag(take_word(&mut args, "--culture")?.as_deref()).map_err(|_| std::io::Error::other("unknown --culture; use off or on"))?;
     let probing = args.iter().any(|a| a == "--probe");
@@ -749,6 +757,8 @@ mod affect_tests {
         assert!(!affect_flag(None).unwrap() && !affect_flag(Some("off")).unwrap());
         assert!(affect_flag(Some("on")).unwrap());
         assert!(affect_flag(Some("maybe")).is_err());
+        // 2S1: the model itself is on unless turned off.
+        assert!(affect_model_flag(None).unwrap() && affect_model_flag(Some("on")).unwrap() && !affect_model_flag(Some("off")).unwrap());
     }
 
     /// The state hashes the headless run printed for seeds 1 to 3 over three days before the

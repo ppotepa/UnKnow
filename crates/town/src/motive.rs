@@ -47,7 +47,7 @@ const NEAR: i32 = 5;
 /// How long a heard need stays worth answering.
 const HEARD_FOR: u64 = 10 * GameTime::MINUTE;
 /// The hunger from which a resident asks for food (as `living::HUNGRY`).
-const HUNGRY: u8 = 60;
+const HUNGRY: u8 = crate::drive::HUNGRY;
 /// What a loaf asked of a customer costs in coins at most (the price of two).
 const MEAL_PRICE: u32 = 3;
 /// Customers (packet M7): the hours a visit to the inn may begin, how long it lasts, the tag in
@@ -65,6 +65,12 @@ const VISIT_ODDS: u32 = 12;
 const PLACE_BIT: u32 = 0x8000_0000;
 /// Salt of the tie draws.
 const SALT: u64 = 0x4D4F_5456;
+/// The hour of the morning at which a shortage is felt for the day (packet 2S8).
+const FEEL_HOUR: u32 = 7;
+/// Game seconds a cook is away to the farms or the shop for a good its work lacks.
+const TRADE_FOR: u64 = 2 * GameTime::HOUR;
+/// Odds (one in) each hour that a hungry resident with coins walks to the inn, in place of one in `VISIT_ODDS` (2S8).
+const HUNGRY_ODDS: u32 = 4;
 /// Most ledger entries read for the days' expected use.
 const RECENT: usize = 256;
 /// Fairness ageing: one point per this many silent seconds, at most `AGE_MAX` points.
@@ -240,6 +246,12 @@ pub struct Tally {
     /// Lines of the residents by what they are: greeting, request, offer, mutter, news, hearsay, ask after,
     /// remark, thanks or complaint (`Class`).
     pub by_class: [u32; 9],
+    /// A person-day of a shortage felt: tension raised for hunger or a good the work lacks (2S8).
+    pub felt: u32,
+    /// Walks to the inn begun by a person who is hungry (2S8).
+    pub seeks: u32,
+    /// Walks begun by a cook to the farms or the shop for a good its work lacks (2S8).
+    pub trades: u32,
 }
 
 /// What a resident's line is, for the counts (packet M4).
@@ -1033,9 +1045,37 @@ impl Life {
         self.floor_look(cx);
         let stock = self.living.as_ref().map(|l| Stock::count(&l.things));
         let grid = Grid::build(&stands);
+        if now.hour() == FEEL_HOUR && now.minute() == 0 {
+            self.feel_shortages(cx);
+        }
         self.customer_visits(cx);
         for i in 0..self.folk {
             self.resident_turn(PersonId(i as u32), &stands, &grid, stock.as_ref(), cx);
+        }
+    }
+
+    /// A shortage felt (packet 2S8), once each morning: a person who is hungry, and a cook whose
+    /// shelves lack a good it needs, have their tension raised by `drive::shortage_tension`. What a
+    /// person then says and does is chosen from the same tension and need by the rules below.
+    fn feel_shortages(&mut self, cx: &mut Ctx) {
+        let now = cx.sim.now();
+        let Some(l) = self.living.as_ref() else { return };
+        let world = cx.sim.world();
+        let jobs: Vec<PlaceId> = world.people.iter().map(|p| p.work).collect();
+        let mut felt: Vec<(PersonId, u8, bool)> = Vec::new();
+        for i in 0..self.folk {
+            let who = PersonId(i as u32);
+            let work = jobs[i];
+            let lacking = world.place(work).kind == PlaceKind::Tavern && cook_of(world, &jobs, work) == Some(who) && !shortages(who, work, l, &cx.soc.minds, now).is_empty();
+            let hunger = l.hunger(who);
+            if hunger >= HUNGRY || lacking {
+                felt.push((who, hunger, lacking));
+            }
+        }
+        for (who, hunger, lacking) in felt {
+            let t = cx.sim.tension(who);
+            cx.sim.set_tension(who, crate::drive::shortage_tension(t, hunger, lacking));
+            self.chat.motives_mut().tally.felt += 1;
         }
     }
 
@@ -1054,6 +1094,9 @@ impl Life {
         }
         let tagged = |until: GameTime| until.0 % GameTime::MINUTE == VISIT_TAG;
         let hour = now.hour();
+        let farms: Vec<PlaceId> = world.places.iter().filter(|p| p.kind == PlaceKind::Farm).map(|p| p.id).collect();
+        let jobs: Vec<PlaceId> = world.people.iter().map(|p| p.work).collect();
+        let mut trade: Vec<(PersonId, PlaceId)> = Vec::new();
         let mut send: Vec<(PersonId, PlaceId)> = Vec::new();
         let mut end: Vec<PersonId> = Vec::new();
         for i in 0..self.folk {
@@ -1069,14 +1112,28 @@ impl Life {
             if self.chat.motives().by_motive.get(&(who.0, Motive::Hunger.slot())).is_some_and(|&t| now.since(t) < VISIT_GAP) {
                 continue;
             }
-            if !(VISIT_FROM..VISIT_TO).contains(&hour) || asleep(cx.sim, who) || cx.sim.bodies()[i].activity != Activity::Work || !self.plans[i].is_empty() || self.hunts.iter().any(|h| h.who == who) {
+            let work = world.person(who).work;
+            // A cook whose shelves lack grain goes to the farms for it, before any other errand (packet 2S8).
+            if (VISIT_FROM..VISIT_TO).contains(&hour) && !asleep(cx.sim, who) && cx.sim.bodies()[i].activity == Activity::Work && world.place(work).kind == PlaceKind::Tavern && cook_of(world, &jobs, work) == Some(who) {
+                let lacks = shortages(who, work, l, &cx.soc.minds, now).iter().any(|s| matches!(s.0, Thing::Flour | Thing::Grain));
+                let from = world.place(work).entry;
+                if let (true, Some(&farm)) = (lacks, farms.iter().min_by_key(|&&p| (from.steps_to(world.place(p).entry), p.0))) {
+                    if draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x5452, now.day() * 24 + u64::from(hour), HUNGRY_ODDS) == 0 {
+                        trade.push((who, farm));
+                        continue;
+                    }
+                }
+            }
+            // A hungry resident goes to the inn for a meal three times as often as another (packet 2S8).
+            let hungry = l.hunger(who) >= HUNGRY;
+            let busy = cx.sim.bodies()[i].activity != Activity::Work;
+            if !(VISIT_FROM..VISIT_TO).contains(&hour) || asleep(cx.sim, who) || busy || !self.plans[i].is_empty() || self.hunts.iter().any(|h| h.who == who) {
                 continue;
             }
-            let work = world.person(who).work;
             if inns.contains(&work) || l.ledger.coins(crate::ledger::Account::Person(who)) < MEAL_PRICE {
                 continue;
             }
-            if draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x5649, now.day() * 24 + u64::from(hour), VISIT_ODDS) != 0 {
+            if draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x5649, now.day() * 24 + u64::from(hour), if hungry { HUNGRY_ODDS } else { VISIT_ODDS }) != 0 {
                 continue;
             }
             let from = world.place(work).entry;
@@ -1087,12 +1144,19 @@ impl Life {
                 continue;
             }
             send.push((who, inn));
+            if hungry {
+                self.chat.motives_mut().tally.seeks += 1;
+            }
         }
         for who in end {
             cx.sim.end_errand(who);
         }
         for (who, inn) in send {
             cx.sim.send(who, sim::Goal::Place(inn), now.plus(VISIT_FOR + VISIT_TAG));
+        }
+        for (who, farm) in trade {
+            self.chat.motives_mut().tally.trades += 1;
+            cx.sim.send(who, sim::Goal::Place(farm), now.plus(TRADE_FOR + VISIT_TAG));
         }
     }
 
@@ -1516,7 +1580,9 @@ impl Life {
                 }
             }
             // Hunger asks for food.
-            if let (Some(&(_, to)), true) = (near.first(), l.hunger(who) >= HUNGRY) {
+            // To one believed to hold bread, when any is near; else the nearest (packet 2S8).
+            let holder = near.iter().find(|&&(_, o)| believed(&cx.soc.minds, who, person_key(Thing::Loaf, o), now).is_some_and(|n| n > 0)).or(near.first());
+            if let (Some(&(_, to)), true) = (holder, l.hunger(who) >= HUNGRY) {
                 push(
                     Candidate {
                         id: 0,
@@ -1694,6 +1760,20 @@ impl Life {
                 k.agent = Arg::Speaker;
                 k.thing = thing(if k.pred == Concept::Want { Concept::Eat } else { Concept::Food });
                 push(mk(CandKind::Mutter, SpeechTarget::Open, Motive::Hunger, l.hunger(who), 60, 5, plan(Act::Assert, Some(k)), None, Intent::Opinion));
+            }
+        }
+        // A hungry resident complains to one who is liked and near: "I have no bread." (packet 2S8).
+        if let (Some(l), Some(&o)) = (living, audience.first()) {
+            if l.hunger(who) >= HUNGRY && admit::world_stock(&l.things, Thing::Loaf, Holder::Person(who)) + admit::world_stock(&l.things, Thing::Stew, Holder::Person(who)) == 0 {
+                let mut k = Content::new(Concept::Have);
+                k.agent = Arg::Speaker;
+                k.thing = thing(Concept::Bread);
+                k.neg = true;
+                k.time = Time::None;
+                let p = plan(Act::Exclaim, Some(k));
+                if follows(&mut self.chat, o, &p) {
+                    push(mk(CandKind::Remark, SpeechTarget::Person(o), Motive::Hunger, l.hunger(who), 60, 5, p, None, Intent::Sincere));
+                }
             }
         }
         // A long day: the resident has been up since morning (its own account of itself).
@@ -2135,6 +2215,20 @@ mod tests {
         assert!(stocked.cook_lines().iter().all(|e| !matches!(e.motive, Some(Motive::Shortage(_)))), "{:?}", stocked.cook_lines());
         let key = place_key(Thing::Grain, stocked.inn);
         assert!(stocked.soc.minds.state(stocked.cook, key, stocked.sim.now()).and_then(|v| v.value).is_some_and(|n| n >= 2));
+    }
+
+    /// Packet 2S8: with the food taken away, hunger is felt (tension rises), said (requests for bread) and acted on, more than in the stocked town of the same seed.
+    #[test]
+    fn a_shortage_is_felt_and_spoken_of() {
+        let count = |f: &Fix, pred: &dyn Fn(&crate::organic::SpeechEmission) -> bool| f.life.chat().emissions().iter().filter(|e| pred(e)).count();
+        let tension = |f: &Fix| -> u32 { (0..f.sim.world().people.len()).map(|i| u32::from(f.sim.tension(PersonId(i as u32)).irritability.0)).sum() };
+        let (short, fed) = (world(&[Without::Food], 4 * 1440), world(&[], 4 * 1440));
+        let (ts, tf) = (short.life.chat().motives().tally(), fed.life.chat().motives().tally());
+        assert!(ts.felt > tf.felt, "the shortage is felt on more person-days: {} against {}", ts.felt, tf.felt);
+        assert!(tension(&short) > tension(&fed), "irritability {} against {}", tension(&short), tension(&fed));
+        let asks = |e: &crate::organic::SpeechEmission| matches!(e.motive, Some(Motive::Hunger | Motive::Shortage(_))) && e.target != SpeechTarget::Open;
+        assert!(count(&short, &asks) > count(&fed, &asks), "more is asked for");
+        assert!(crate::drive::hunger_need(0) == 0 && crate::drive::hunger_need(100) == 100 && crate::drive::felt_food(10, 80) > 60);
     }
 
     #[test]

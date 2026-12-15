@@ -96,16 +96,50 @@ impl Game {
         hours(self, place).is_some_and(|(open, close)| hour >= open && hour < close)
     }
 
+    /// What a shut public door says, on the card and in the toast alike: the name and the hours.
+    /// None for a door that is open now and for a place with no hours (a home).
+    pub fn shut_words(&self, place: PlaceId) -> Option<String> {
+        let (open, close) = hours(self, place)?;
+        (!self.public_open(place)).then(|| format!("{} is shut. Open from {open} to {close}.", self.sim.world().place(place).name))
+    }
+
+    /// E with nothing else in reach, in a room: the table, counter or shelf the player stands
+    /// against and faces. Facing bare floor says nothing of a counter beside them. A counter
+    /// with nobody who works there inside says so, once; a toast says one thing in one line.
+    pub(crate) fn act_facing(&mut self) -> bool {
+        if !self.say.on {
+            return false;
+        }
+        let Some(room) = self.room.as_ref() else { return false };
+        let here = self.player_tile();
+        let (dx, dy) = match self.facing {
+            sim::Facing::Up => (0, -1),
+            sim::Facing::Down => (0, 1),
+            sim::Facing::Left => (-1, 0),
+            sim::Facing::Right => (1, 0),
+        };
+        let at = Pos::new(here.x + dx, here.y + dy);
+        let place = room.place;
+        let Some(f) = room.thing(at).filter(|f| matches!(f, Furn::Table | Furn::Counter | Furn::Shelf)) else { return false };
+        let kept = self.inside(place).iter().any(|&p| self.sim.world().person(p).work == place);
+        let text = if f == Furn::Counter && !kept { Some("Nobody is at the counter.".to_string()) } else { crate::side::say::look_at(self, f, at) };
+        match text {
+            Some(text) => {
+                if self.toast.as_ref().is_none_or(|t| t.0 != text) {
+                    self.say_toast(text);
+                }
+                true
+            }
+            None => false,
+        }
+    }
+
     /// The player goes through a building's door, if it is open to them.
     pub fn enter(&mut self, place: PlaceId) {
-        let p = self.sim.world().place(place);
-        let (kind, name) = (p.kind, p.name.clone());
-        let hour = self.sim.now().hour() as u8;
-        if let Some((open, close)) = hours(self, place) {
-            if hour < open || hour >= close {
-                self.say_toast(format!("{name} is shut. It opens at {open}:00."));
-                return;
-            }
+        let kind = self.sim.world().place(place).kind;
+        if let Some(shut) = self.shut_words(place) {
+            self.say_toast(shut);
+            return;
         }
         self.go_in(place);
         let cause = self.journal.cause();
