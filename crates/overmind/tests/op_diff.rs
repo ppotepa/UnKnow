@@ -2,10 +2,10 @@
 //! (docs/lingua.md 13.2, step 3S2b).
 use kernel::{PersonId, PlaceId};
 use know::claim::Claim;
-use overmind::{spell_claim, spell_frame, Bond, Op, Strand};
+use overmind::{spell_claim, Bond, Op, Strand};
 use talk::{Act, Tone};
 use world::items::Item;
-use world::{Frame, Mode, Names, Ref, Role, Thing, Verb, When, Where};
+use world::{Mode, Names, Ref, Role, Thing, Verb, When, Where};
 
 struct N;
 
@@ -30,8 +30,9 @@ impl Names for N {
     }
 }
 
-/// At least 200 valid frames: every verb with a spread of roles and modes.
-fn frames() -> Vec<Frame> {
+/// At least 200 valid claims: every verb with a spread of roles and modes. Sorted by the view
+/// (the order of the frames the golden texts were written from), without repeats.
+fn claims() -> Vec<Claim> {
     let refs = [Ref::Unknown, Ref::Someone, Ref::SomeBeast, Ref::Kind(2), Ref::Person(PersonId(1)), Ref::Person(PersonId(3)), Ref::Beast(1), Ref::Town];
     let places = [Where::Unknown, Where::Outside, Where::InTown, Where::Wild(5), Where::Near(PlaceId(1)), Where::At(PlaceId(2))];
     let times = [When::Unknown, When::LongAgo, When::Lately, When::About(30), When::Day(61)];
@@ -40,43 +41,41 @@ fn frames() -> Vec<Frame> {
     let mut out = Vec::new();
     for (i, v) in Verb::ALL.into_iter().enumerate() {
         for k in 0..80usize {
-            let f = Frame::new(v)
+            let c = Claim::event(v)
                 .agent(refs[(i + k) % refs.len()])
                 .patient(refs[(i * 3 + k * 5 + 1) % refs.len()])
                 .thing(things[(i + k * 2) % things.len()])
                 .at(places[(i * 5 + k) % places.len()])
                 .on(times[(i + k * 3 + k / 5) % times.len()])
                 .mode(modes[k % modes.len()]);
-            if f.valid() {
-                out.push(f);
+            if c.valid() {
+                out.push(c);
             }
         }
     }
-    out.sort();
-    out.dedup();
+    out.sort_by(|a, b| a.view().cmp(b.view()));
+    out.dedup_by(|a, b| a.view() == b.view());
     out
 }
 
 #[test]
 fn constructors_equal_the_struct_expressions() {
-    let set = frames();
-    assert!(set.len() >= 200, "only {} frames", set.len());
+    let set = claims();
+    assert!(set.len() >= 200, "only {} claims", set.len());
     let (a, b) = (PersonId(1), PersonId(2));
-    for f in &set {
-        let c = Claim::from_frame(f);
-        assert_eq!(Op::say(Act::Tell, Tone::Warm, Some(&c)), Op::Say { act: Act::Tell, tone: Tone::Warm, topic: Some(c.clone()) });
+    for c in &set {
+        assert_eq!(Op::say(Act::Tell, Tone::Warm, Some(c)), Op::Say { act: Act::Tell, tone: Tone::Warm, topic: Some(c.clone()) });
         assert_eq!(Op::say(Act::Greet, Tone::Plain, None), Op::Say { act: Act::Greet, tone: Tone::Plain, topic: None });
-        assert_eq!(Op::tell(a, b, &c), Op::Tell { from: a, to: b, claim: c.clone() });
-        assert_eq!(Op::believe(a, &c, -15), Op::Believe { who: a, claim: c.clone(), by: -15 });
-        assert_eq!(Op::rumour(&c, 6), Op::Rumour { claim: c.clone(), by: 6 });
-        assert_eq!(Op::remember(b, &c), Op::Remember { who: b, claim: c.clone() });
+        assert_eq!(Op::tell(a, b, c), Op::Tell { from: a, to: b, claim: c.clone() });
+        assert_eq!(Op::believe(a, c, -15), Op::Believe { who: a, claim: c.clone(), by: -15 });
+        assert_eq!(Op::rumour(c, 6), Op::Rumour { claim: c.clone(), by: 6 });
+        assert_eq!(Op::remember(b, c), Op::Remember { who: b, claim: c.clone() });
     }
 }
 
 #[test]
 fn claim_is_some_for_exactly_the_five_variants() {
-    let f = frames()[0];
-    let c = Claim::from_frame(&f);
+    let c = claims()[0].clone();
     let with = [
         Op::say(Act::Tell, Tone::Warm, Some(&c)),
         Op::tell(PersonId(0), PersonId(1), &c),
@@ -85,7 +84,7 @@ fn claim_is_some_for_exactly_the_five_variants() {
         Op::remember(PersonId(0), &c),
     ];
     for op in with {
-        assert_eq!(op.claim().map(|x| *x.view()), Some(f), "{op:?}");
+        assert_eq!(op.claim(), Some(c.clone()), "{op:?}");
     }
     let without = [
         Op::Say { act: Act::Greet, tone: Tone::Plain, topic: None },
@@ -103,21 +102,22 @@ fn claim_is_some_for_exactly_the_five_variants() {
     for op in without {
         assert!(op.claim().is_none(), "{op:?}");
     }
-    for f in frames() {
-        let c = Claim::from_frame(&f);
-        assert_eq!(Op::tell(PersonId(0), PersonId(1), &c).claim().map(|x| *x.view()), Some(f));
+    for c in claims() {
+        assert_eq!(Op::tell(PersonId(0), PersonId(1), &c).claim(), Some(c));
     }
 }
 
+/// The spelling of every claim of the set, and of the rumour of each: `golden/overmind-op-spell.txt`
+/// was written from the frame spelling before the claims.
 #[test]
-fn spell_claim_equals_spell_frame() {
-    for f in frames() {
-        let c = Claim::from_frame(&f);
-        assert_eq!(spell_claim(&c, &N), spell_frame(c.view(), &N));
-        assert_eq!(spell_claim(&c, &N), spell_frame(&f, &N));
+fn spell_claim_is_the_golden_spelling() {
+    let mut text = String::new();
+    for c in claims() {
         let line = Op::rumour(&c, 4).spell(&N);
-        assert_eq!(line, format!("RUMOUR {} +4", spell_frame(&f, &N)));
+        assert_eq!(line, format!("RUMOUR {} +4", spell_claim(&c, &N)));
+        text.push_str(&format!("{}\n", spell_claim(&c, &N)));
     }
+    golden::check("overmind-op-spell", &text);
 }
 
 #[test]
@@ -128,12 +128,12 @@ fn op_is_clone_not_copy_and_its_size_is_pinned() {
     assert_eq!(size, 288, "the size of Op moved");
 }
 
+/// The Debug text of three ops of the first 60 claims: `golden/overmind-op-debug.txt`.
 #[test]
-fn debug_of_an_op_shows_the_frame_as_before() {
-    for f in frames().iter().take(60) {
-        let c = Claim::from_frame(f);
-        assert_eq!(format!("{:?}", Op::tell(PersonId(1), PersonId(2), &c)), format!("Tell {{ from: PersonId(1), to: PersonId(2), claim: {f:?} }}"));
-        assert_eq!(format!("{:?}", Op::say(Act::Tell, Tone::Warm, Some(&c))), format!("Say {{ act: Tell, tone: Warm, topic: Some({f:?}) }}"));
-        assert_eq!(format!("{:?}", Op::rumour(&c, 6)), format!("Rumour {{ claim: {f:?}, by: 6 }}"));
+fn debug_of_an_op_shows_the_claim_as_before() {
+    let mut text = String::new();
+    for c in claims().iter().take(60) {
+        text.push_str(&format!("{:?}\n{:?}\n{:?}\n", Op::tell(PersonId(1), PersonId(2), c), Op::say(Act::Tell, Tone::Warm, Some(c)), Op::rumour(c, 6)));
     }
+    golden::check("overmind-op-debug", &text);
 }
