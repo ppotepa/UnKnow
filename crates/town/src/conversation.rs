@@ -93,7 +93,7 @@ impl Life {
             } else {
                 !self.group_distance(cx, speech.actor, speech.target).is_some_and(|steps| steps <= 3)
             })
-            || cx.soc.minds.held(speech.actor, &frame).is_none() {
+            || cx.soc.minds.held(speech.actor, frame).is_none() {
             return false;
         }
         let (place, anchor) = (group.place, group.last_mark);
@@ -113,7 +113,7 @@ impl Life {
         let mark = self.note(Some(place), What::Group(GroupEvent::Turn {
             id, ordinal, speaker: speech.actor, target: speech.target, private,
         }), [Cause::Mark(anchor), Cause::Source(speech.actor, *frame.view())]);
-        let account = cx.soc.minds.account_of_claim(speech.actor, &frame);
+        let account = cx.soc.minds.account_of_claim(speech.actor, frame);
         let mut next = None;
         for who in audience {
             if who == speech.actor || (private && who != speech.target) { continue; }
@@ -121,7 +121,7 @@ impl Life {
                 frame.clone()
             } else {
                 let Some(steps) = self.group_distance(cx, speech.actor, who) else { continue; };
-                let Some(caught) = group_catch_claim(cx.soc, &frame, who, steps, now, self.seed, (u64::from(id) << 8) | u64::from(ordinal)) else { continue; };
+                let Some(caught) = group_catch_claim(cx.soc, frame, who, steps, now, self.seed, (u64::from(id) << 8) | u64::from(ordinal)) else { continue; };
                 caught
             };
             let candidate = !private && who.index() < self.folk && members.contains(&who);
@@ -132,7 +132,7 @@ impl Life {
                 None => heard.view().day().is_some() && matches!(heard.view().place, world::Where::At(_))
                     && cx.soc.minds.has_seen_claim(who, &heard),
             };
-            let Some(told) = group_hear_claim(cx.soc, speech.actor, who, &frame, &heard, now) else { continue; };
+            let Some(told) = group_hear_claim(cx.soc, speech.actor, who, frame, &heard, now) else { continue; };
             let hear = self.note(Some(place), What::Group(GroupEvent::Hear { id, ordinal, who }), [Cause::Mark(mark), Cause::None]);
             self.note(Some(place), What::GroupTold { id, from: speech.actor, to: who, claim: *heard.view(), told: told.clone(), private, primary: who == speech.target },
                 [Cause::Mark(hear), Cause::Source(speech.actor, *frame.view())]);

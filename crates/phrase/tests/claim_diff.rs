@@ -184,12 +184,12 @@ fn notices_on_claims() {
     let set = all_frames();
     for f in set.iter().step_by(5) {
         let c = Claim::from_frame(f);
-        assert_eq!(Notice::fact(&c), Notice::Fact(c.clone()));
-        assert_eq!(Notice::talk(&c), Notice::Talk(c.clone()));
+        assert_eq!(Notice::fact(&c), Notice::Fact(Box::new(c.clone())));
+        assert_eq!(Notice::talk(&c), Notice::Talk(Box::new(c.clone())));
         assert_eq!(Notice::fact(&c).claim(), Some(&c));
         assert_eq!(Notice::talk(&c).claim(), Some(&c));
         for seed in 0..3 {
-            assert_eq!(notice(&Notice::fact(&c), 10, &N, seed), notice(&Notice::Fact(c.clone()), 10, &N, seed));
+            assert_eq!(notice(&Notice::fact(&c), 10, &N, seed), notice(&Notice::Fact(Box::new(c.clone())), 10, &N, seed));
         }
     }
     assert!(Notice::Quiet { day: 3 }.claim().is_none());

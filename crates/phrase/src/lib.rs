@@ -565,14 +565,14 @@ pub fn heed(h: &Heed, speaker: PersonId, names: &dyn Names, seed: u64) -> String
 
 /// One entry of a notice board, as facts. `notice` words it. The board speaks
 /// to nobody in particular: every person is named, none is "I" or "you".
-#[derive(Clone, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum Notice {
     /// The town's trouble: a boar ruining the fields by a place, since a day.
     Trouble { place: PlaceId, since: u32 },
     /// A frame the board states as fact: a deed or an incident.
-    Fact(Claim),
+    Fact(Box<Claim>),
     /// A frame the town's talk holds strongly, given as talk.
-    Talk(Claim),
+    Talk(Box<Claim>),
     /// Two people quarrelled on a day.
     Quarrel { a: PersonId, b: PersonId, day: u32 },
     /// The price of one of an item at a place moved between yesterday and today.
@@ -587,15 +587,33 @@ pub enum Notice {
     Folk { count: u16 },
 }
 
+/// Printed as it was when it held a frame: a claim shows its view, so every text that digests a
+/// board note keeps its bytes (the view goes with 4L1h, and the pins are re-recorded then).
+impl std::fmt::Debug for Notice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Notice::Trouble { place, since } => f.debug_struct("Trouble").field("place", place).field("since", since).finish(),
+            Notice::Fact(c) => f.debug_tuple("Fact").field(c.view()).finish(),
+            Notice::Talk(c) => f.debug_tuple("Talk").field(c.view()).finish(),
+            Notice::Quarrel { a, b, day } => f.debug_struct("Quarrel").field("a", a).field("b", b).field("day", day).finish(),
+            Notice::Price { item, place, before, now } => f.debug_struct("Price").field("item", item).field("place", place).field("before", before).field("now", now).finish(),
+            Notice::Stores { days } => f.debug_struct("Stores").field("days", days).finish(),
+            Notice::Hours { place, open, close } => f.debug_struct("Hours").field("place", place).field("open", open).field("close", close).finish(),
+            Notice::Quiet { day } => f.debug_struct("Quiet").field("day", day).finish(),
+            Notice::Folk { count } => f.debug_struct("Folk").field("count", count).finish(),
+        }
+    }
+}
+
 impl Notice {
     /// `Notice::Fact` of a claim.
     pub fn fact(c: &Claim) -> Notice {
-        Notice::Fact(c.clone())
+        Notice::Fact(Box::new(c.clone()))
     }
 
     /// `Notice::Talk` of a claim.
     pub fn talk(c: &Claim) -> Notice {
-        Notice::Talk(c.clone())
+        Notice::Talk(Box::new(c.clone()))
     }
 
     /// The claim of a `Fact` or a `Talk`; none for the other kinds.

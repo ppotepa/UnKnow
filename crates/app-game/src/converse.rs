@@ -454,7 +454,7 @@ impl Game {
     /// The player's move in words.
     fn player_line(&self, mv: &Move) -> String {
         let (claim, about) = match mv.claim() {
-            Some(c) if reads::feeling_of(&c, mv.target) => (None, reads::done_to(&c)),
+            Some(c) if reads::feeling_of(c, mv.target) => (None, reads::done_to(c)),
             other => (other, None),
         };
         format!("You: {}", self.words_claim(mv.actor, mv.target, mv.act, mv.tone, claim, about))
@@ -812,10 +812,10 @@ mod live_tests;
 /// The person a move asks about.
 fn about_of(mv: &Move) -> Option<PersonId> {
     let c = mv.claim()?;
-    if reads::feeling_of(&c, mv.target) {
-        reads::done_to(&c)
+    if reads::feeling_of(c, mv.target) {
+        reads::done_to(c)
     } else {
-        reads::subject(&c)
+        reads::subject(c)
     }
 }
 

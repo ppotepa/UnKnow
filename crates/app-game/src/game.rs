@@ -795,7 +795,7 @@ impl Game {
         let seed = self.sim.world().params.seed;
         let draw = know::Draw { seed, who: self.player, salt: now.0 };
         // What is taken in is the frame `muffled` lowers, wrapped once: the mind's rule is over the view.
-        let took = self.soc.minds.muffled_claim(&claim, steps.saturating_sub(reach), senses, draw, now.day() as u32);
+        let took = self.soc.minds.muffled_claim(claim, steps.saturating_sub(reach), senses, draw, now.day() as u32);
         if !self.soc.minds.has_seen_claim(self.player, &took) {
             let belief = claims::learned(&took, 90, Evidence::Witnessed, 0, now);
             self.soc.minds.absorb_held(self.player, belief);
