@@ -228,9 +228,8 @@ pub const CLASSES: &[Class] = &[
         concept: "Ask",
         reading: Some(EConcept::Ask),
         plain: &[
-            "question", "quiz", "query", "interrogate", "request", "beseech", "petition", "implore",
-            "demand", "plead", "consult", "enquire", "solicit", "appeal", "entreat", "summon",
-            "pray",
+            "question", "quiz", "query", "interrogate", "request", "petition", "implore", "demand",
+            "plead", "consult", "enquire", "solicit", "appeal", "entreat", "summon", "pray",
         ],
         own: &[
         ],
@@ -2001,6 +2000,29 @@ pub const CLASSES: &[Class] = &[
             ("squire", "Warden", &[]),
             ("maid", "Woman", &[]),
             ("nurse", "Keeper", &[]),
+        ],
+    },
+    Class {
+        name: "irregular verb",
+        cat: Cat::Verb,
+        concept: "Do",
+        reading: Some(EConcept::Do),
+        plain: &[
+        ],
+        own: &[
+            ("forgo", "Avoid", &["forwent", "forgone"]),
+            ("smite", "Attack", &["smote", "smitten"]),
+            ("spill", "Ruin", &["spilt", "spilt"]),
+            ("lean", "Stay", &["leant", "leant"]),
+            ("beseech", "Ask", &["besought", "besought"]),
+            ("bereave", "Ruin", &["bereft", "bereft"]),
+            ("sling", "Give", &["slung", "slung"]),
+            ("forbear", "Avoid", &["forbore", "forborne"]),
+            ("forswear", "Promise", &["forswore", "forsworn"]),
+            ("overhang", "Stay", &["overhung", "overhung"]),
+            ("rewind", "Make", &["rewound", "rewound"]),
+            ("unbind", "Make", &["unbound", "unbound"]),
+            ("bestride", "Go", &["bestrode", "bestridden"]),
         ],
     },
 ];
