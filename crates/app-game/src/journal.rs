@@ -451,13 +451,6 @@ mod tests {
     use town::{Act, Cause, Report, Section, What};
     use world::{Evidence, Feeling};
 
-    /// What a report of `town` holds of a claim: the claim itself.
-    macro_rules! town_form {
-        ($c:expr) => {
-            $c.clone()
-        };
-    }
-
     struct Lcg(u64);
     impl Lcg {
         fn next(&mut self, n: usize) -> usize {
@@ -599,8 +592,8 @@ mod tests {
                 7 => {
                     // A batch of reports of every kind that carries a claim.
                     mark += 1;
-                    let whole_form = whole.as_ref().map(|w| town_form!(w));
-                    let (f, g_form) = (town_form!(c), town_form!(g));
+                    let whole_form = whole.clone();
+                    let (f, g_form) = (c.clone(), g.clone());
                     let kinds = vec![
                         What::Learnt { who: a, claim: f.clone(), whole: whole_form.clone(), how: "from:board".into() },
                         What::Seen { who: b, took: g_form.clone(), new: step % 2 == 0 },
