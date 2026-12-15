@@ -230,7 +230,7 @@ Rules it must keep:
 
 Written for packets 1L4 to 1L9 of the master plan. It is what 2L1 builds; changes after the owner reads it raise the legend's version.
 
-**The legend: acts (1L4).** 36 acts in six groups. "Asserts" means the speaker puts the proposition forward as so; "asks" means it is put as open; "commits" means the speaker binds themself.
+**The legend: acts (1L4).** 37 acts in six groups. "Asserts" means the speaker puts the proposition forward as so; "asks" means it is put as open; "commits" means the speaker binds themself.
 
 | Group | Acts | What the act does to its proposition |
 |---|---|---|
@@ -241,7 +241,21 @@ Written for packets 1L4 to 1L9 of the master plan. It is what 2L1 builds; change
 | Commissive | Offer, Promise, Propose, Accept, Refuse, Cancel | Offer and Promise commit the speaker; Propose puts a joint action; Accept and Refuse answer an offer, request or proposal in the context; Cancel withdraws the speaker's own |
 | Meta | NotUnderstood | the reader's act for a line it could not read at all |
 
-They join the 16 acts of `english::Act` and the 28 of `talk::Act` (DontKnow becomes certainty `DontKnow` on an Assert; Gossip becomes Report; Vouch becomes Assert of trust; Console becomes Comfort; AskToJoin becomes Invite; TakeLeave becomes Farewell; Give is an operation, not an act) and the acts listed in overmind.md section 3 (Suggest is Propose, Recommend is Advise, Explain is Assert with `because`, Describe is Assert, Assign and Delegate are Order, Verify is AskIf, Recall and Retell are Report).
+They join the 16 acts of `english::Act` and the 28 of `talk::Act` (DontKnow becomes certainty `DontKnow` on an Assert; Gossip becomes Report; Vouch becomes Assert of trust; Console becomes Comfort; AskToJoin becomes Invite; TakeLeave becomes Farewell; Give is an operation, not an act) and the acts listed in overmind.md section 3 (Suggest is Propose, Recommend is Advise, Explain is Assert with `because`, Describe is Assert, Assign and Delegate are Order, Verify is AskIf, Recall and Retell are Report). The nine further acts of that section are placed in the table below; none needs a row of the legend, because each is one of the acts above or a meaning the legend already holds (the events Buy, Sell, Lie and Believe).
+
+| Overmind act | Placed as | What it asserts, asks or commits | Certainty and source |
+|---|---|---|---|
+| Buy | Offer of the event Buy, the speaker as agent; a request for a sale is Request of Sell, the addressee as agent | commits the speaker to pay the amount for the thing; the payment is the deed `pay` | Sure; as the speaker has it |
+| Sell | Offer of the event Sell, the speaker as agent | commits the speaker to give the thing for the amount; the handing over is the deed `sell` | Sure; as the speaker has it |
+| Negotiate | Propose, its proposition an exchange with an amount; a counter-offer is a second Propose; Accept or Refuse ends it | puts a joint trade with a price to the addressee and asks for an answer | as the speaker has it |
+| Complain | Assert of a deed or a quality of the addressee or a third person as Bad; a request for a remedy is Request | asserts a fault; the speaker's displeasure is a feeling in `feel`, not in the message | Sure; Saw or Did |
+| Inform | Assert | asserts a proposition as so; the source says whether it was seen, told or inferred | Sure; as the speaker has it |
+| Believe | Assert with certainty Think | asserts the proposition as held, not as sure | Think; as the speaker has it |
+| Lie | Assert of a proposition the speaker holds false | asserts what the speaker holds false; the falsity is in the speaker's memory, the intent to deceive is the mind's sincerity (`town::admit::Intent::Deceive`), recorded beside the `say` and not in the message | Sure; the source claimed |
+| Conceal | Deny when the proposition is asked about; `silent` with the reason unwilling when it is not | denies or withholds what the speaker holds true; sincerity Deceive, as for Lie | Sure; as the speaker has it |
+| Exaggerate | Assert of an amount or a quality beyond what the speaker holds; sincerity Figurative (`town::admit::Intent::Figurative`) | asserts a larger amount or a stronger quality than held | Sure; as the speaker has it |
+
+With these, the 42 acts of overmind.md section 3 are all placed.
 
 Every act carries **certainty** (Sure, Think, Heard, Guess, DontKnow) and **source** (Saw, Did, Told(entity), Inferred, Rumour, None).
 
