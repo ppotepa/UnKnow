@@ -43,6 +43,7 @@ pub mod compose;
 pub mod constructions;
 mod analyze;
 pub mod entry;
+pub mod formula;
 pub mod frames;
 pub mod irregular;
 pub mod manner;
