@@ -39,8 +39,8 @@ impl W {
 
 fn make_word(t: &Tok, cx: &LanguageContext) -> W {
     // The 115 of `Concept::ALL` need the listener's vocabulary; the rest (`MORE`) the reader understands always.
-    // `Family` stays closed: the reader of roles reads kin as the theme of "have" (`answers/own.rs`), the old parser as a thing.
-    let known = |c: Concept| (c != Concept::Family && !Concept::ALL.contains(&c)) || cx.knows.binary_search(&c).is_ok();
+    // `Family`, `Happen` and `Talk` stay closed: the reader of roles and `topics.rs` read them (kin as the theme of "have", news as a topic) and the old parser does not.
+    let known = |c: Concept| (!matches!(c, Concept::Family | Concept::Happen | Concept::Talk) && !Concept::ALL.contains(&c)) || cx.knows.binary_search(&c).is_ok();
     let mut w = W {
         t: t.t.clone(),
         orig: t.orig.clone(),
