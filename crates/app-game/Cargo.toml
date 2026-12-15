@@ -14,6 +14,7 @@ probe = []
 
 [dependencies]
 kernel = { path = "../kernel" }
+art = { path = "../art" }
 platform = { path = "../platform" }
 present = { path = "../present" }
 genesis = { path = "../genesis" }
@@ -35,5 +36,6 @@ mind = { path = "../mind" }
 platform-win32 = { path = "../platform-win32" }
 
 [dev-dependencies]
+world = { path = "../world", features = ["fx"] }
 know = { path = "../know", features = ["fx"] }
 golden = { path = "../golden" }

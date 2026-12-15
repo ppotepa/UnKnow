@@ -252,10 +252,52 @@ pub fn read_question(text: &str, cx: &LanguageContext) -> Option<Reading> {
     Some(Reading { utt: Utterance { act, content: Some(content), cue: None }, confidence: 80, certainty: Certainty::Sure })
 }
 
-/// The analysis of a line: the older parser's, with the reading of roles in its place where the
-/// parser has none, an unknown word or unsupported syntax.
-pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
+/// The argument a few words are, for the one who said something or the holder of a belief: a
+/// pronoun, a name or a noun with "the" or "a".
+pub fn arg_of_text(words: &[String], cx: &LanguageContext) -> Option<Arg> {
+    let lc: Vec<String> = words.iter().map(|w| w.to_lowercase()).collect();
+    if let [w] = lc.as_slice() {
+        match w.as_str() {
+            "i" => return Some(Arg::Speaker),
+            "you" => return Some(Arg::Addressee),
+            "he" => return Some(Arg::Third(0)),
+            "she" => return Some(Arg::Third(1)),
+            "it" => return Some(Arg::Third(2)),
+            "they" => return Some(Arg::Third(3)),
+            "we" => return Some(Arg::Third(4)),
+            "someone" | "somebody" | "people" => return Some(Arg::Unknown),
+            _ => {}
+        }
+    }
+    let first = words.first()?;
+    if words.len() == 1 && first.chars().next().is_some_and(char::is_uppercase) {
+        let same = |o: &Option<String>| o.as_ref().is_some_and(|n| n.to_lowercase() == lc[0]);
+        return Some(if same(&cx.speaker_name) {
+            Arg::Speaker
+        } else if same(&cx.addressee_name) {
+            Arg::Addressee
+        } else {
+            Arg::Name(first.clone())
+        });
+    }
+    let concept = noun_concept(lc.last()?).filter(|c| known(cx, *c))?;
+    let det = match lc[0].as_str() {
+        "the" => Det::The,
+        "a" | "an" => Det::A,
+        _ if lc.len() == 1 => Det::Bare,
+        _ => return None,
+    };
+    Some(Arg::Thing { concept, det, referent: None })
+}
+
+/// The analysis of a line by the older parser, with the reading of roles in its place where the
+/// parser has none, an unknown word or unsupported syntax: all but the constructions.
+pub fn base(text: &str, cx: &LanguageContext) -> Analysis {
     let mut a = super::analyze::analyze(text, cx);
+    // "What do you think about the mayor?" asks what is thought of him
+    if a.readings.is_empty() && text.to_lowercase().contains("think about") {
+        return base(&text.replace("think about", "think of").replace("Think about", "Think of"), cx);
+    }
     if a.readings.is_empty() || !a.unknown.is_empty() || a.unsupported.is_some() {
         if let Some(r) = read_question(text, cx) {
             a = Analysis {
@@ -269,6 +311,42 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
                 alternatives: Vec::new(),
             };
         }
+    }
+    a
+}
+
+/// The analysis of a line: [`base`], and where it gives no reading, an unsupported construction or
+/// unknown words that a construction reads without (packet 5L4), the reading of the construction
+/// ([`super::constructions::read`]).
+pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
+    let a = base(text, cx);
+    if !a.readings.is_empty() && a.unknown.is_empty() && a.unsupported.is_none() {
+        return a;
+    }
+    // A construction reads its parts as lines, and a part may hold a construction; the depth is bounded.
+    thread_local! {
+        static DEPTH: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+    }
+    if DEPTH.with(|d| d.get()) >= 2 {
+        return a;
+    }
+    DEPTH.with(|d| d.set(d.get() + 1));
+    let built = super::constructions::read::read(text, cx);
+    DEPTH.with(|d| d.set(d.get() - 1));
+    let Some(b) = built else { return a };
+    // A construction's reading stands in the place of one the line did not give, or gave with a
+    // construction it does not read, or with words not understood that the construction's parts understand.
+    if a.readings.is_empty() || a.unsupported.is_some() || (b.unknown.len() < a.unknown.len()) {
+        return Analysis {
+            class_only: b.class_only.clone(),
+            readings: vec![b.reading.clone()],
+            unknown: b.unknown.clone(),
+            missing: Vec::new(),
+            unsupported: None,
+            ambiguous_ref: false,
+            sentences: vec![b.reading],
+            alternatives: Vec::new(),
+        };
     }
     a
 }

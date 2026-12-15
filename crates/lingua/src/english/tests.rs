@@ -461,9 +461,9 @@ fn the_same_line_is_understood_differently() {
 #[test]
 fn unsupported_syntax_gives_no_reading() {
     let cx = LanguageContext::everything();
+    // a condition is read since packet 5L4; a list with an article after "and" is not
     let a = Engine.analyze("If you give me bread then I will pay.", &cx);
-    assert!(a.readings.is_empty());
-    assert!(a.unsupported.is_some());
+    assert!(a.readings.first().is_some_and(|r| r.utt.content.as_ref().is_some_and(|c| c.link.is_some())));
     let a = Engine.analyze("I need a hammer and a saw.", &cx);
     assert!(a.readings.is_empty());
     assert_eq!(a.unsupported.map(|s| &"I need a hammer and a saw."[s.0..s.1]), Some("and a saw"));
@@ -1299,7 +1299,7 @@ fn the_road_status_is_asked_and_answered() {
 #[test]
 fn warnings_name_the_danger_and_ask_about_an_unknown_one() {
     let cx = LanguageContext::everything();
-    let a = Engine.analyze("Beware of the boar.", &cx);
+    let a = Engine.analyze("Beware of the grunnel.", &cx);
     let r = &a.readings[0].utt;
     assert_eq!(r.act, Act::Warn);
     assert_eq!(r.content.as_ref().map(|c| c.agent.clone()), Some(Arg::Unknown));
@@ -1444,6 +1444,13 @@ fn social_lines_are_read_and_answered() {
     let fine = say_text(Exclaim, Some(super::analyze::reassurance()));
     assert_eq!(fine, "No harm done.");
     assert_eq!(first(&fine).unwrap().content.map(|c| c.quality), Some(Some(Quality::Fine)));
+    // the acknowledgements of a statement, read back as what they were meant to be
+    for (c, text) in [(super::analyze::pity(), "I am sorry to hear that."), (super::analyze::gladness(), "I am glad."), (super::analyze::understanding(), "I see.")] {
+        let said = say_text(Exclaim, Some(c.clone()));
+        assert_eq!(said, text);
+        let u = first(&said).unwrap();
+        assert_eq!((u.act, u.content), (Exclaim, Some(c)), "{said}");
+    }
     for c in [super::analyze::wellbeing(), super::analyze::going()] {
         let q = say_text(AskWh(Wh::What), Some(c.clone()));
         assert!(q == "How are you?" || q == "How is it going?", "{q}");
@@ -1544,4 +1551,17 @@ fn a_known_compound_is_not_split() {
     // a word known only by class is marked
     let b = Engine.analyze("I disagree.", &LanguageContext::everything());
     assert_eq!(b.class_only.len(), 1);
+}
+
+#[test]
+fn where_is_your_axe_is_said_and_read() {
+    use Act::*;
+    let mut k = Content::new(Concept::Be);
+    k.agent = Arg::Thing { concept: Concept::Axe, det: Det::Your, referent: None };
+    k.owner = Arg::Addressee;
+    k.place = Arg::Asked;
+    let said = say_text(AskWh(Wh::Where), Some(k.clone()));
+    assert_eq!(said, "Where is your axe?");
+    let u = first(&said).unwrap();
+    assert_eq!((u.act, u.content), (AskWh(Wh::Where), Some(k)));
 }

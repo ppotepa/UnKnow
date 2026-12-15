@@ -194,6 +194,12 @@ pub fn figure_size(size: i32) -> (i32, i32) {
     (size, size * 3 / 2)
 }
 
+/// The pixel row of a figure's cell where the feet stand, for a native tile size: a game that puts
+/// the middle of the feet at (x, y) draws the cell with its top left at (x - size / 2, y - foot_row(size)).
+pub fn foot_row(size: i32) -> i32 {
+    figure::foot_row(figure_size(size).1)
+}
+
 /// The figure of a person in the world.
 pub fn figure(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -> Cell {
     figure::draw(person, facing, step, seed, size)

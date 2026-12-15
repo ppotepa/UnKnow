@@ -139,6 +139,21 @@ pub struct Content {
     pub source: Arg,
     /// The progressive (MCL's `a:ong`): "What are you doing?", "I am going to work.".
     pub ongoing: bool,
+    /// A construction over this clause and others that the frame has no field for (packet 5L4):
+    /// a condition, a joining, a time clause, a held belief. None for a plain clause.
+    pub link: Option<Box<Link>>,
+}
+
+/// What joins a clause to others: the operator of MCL, the other clauses, and a holder for the
+/// operators that have one ("she believes that ...").
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Link {
+    pub op: crate::mcl::Op,
+    /// The other propositions. For `If` the one condition; the clause itself is the consequence.
+    /// For the joining operators the clause is the first and these follow it.
+    pub others: Vec<Content>,
+    /// The holder of `Believes` and `Knows`; none for the others.
+    pub holder: Arg,
 }
 
 /// A quality said of something with "is": the closed set of predicate adjectives.
@@ -330,6 +345,7 @@ impl Content {
             reason: None,
             quality: None,
             source: Arg::None,
+            link: None,
             ongoing: false,
         }
     }
@@ -623,7 +639,7 @@ pub fn accepted_offer(a: &Analysis, offers: &[OpenOffer]) -> Option<u32> {
 /// shape. Adjectives, adverbs, verb forms and short words are not repeated, and
 /// the word is never altered unless a long plural can be made singular.
 fn askable(w: &str) -> bool {
-    const ADVERBS: [&str; 9] = ["always", "sometimes", "perhaps", "besides", "otherwise", "nowadays", "anyways", "towards", "afterwards"];
+    const ADVERBS: [&str; 10] = ["thanks", "always", "sometimes", "perhaps", "besides", "otherwise", "nowadays", "anyways", "towards", "afterwards"];
     !ADVERBS.contains(&w)
         && w.chars().count() >= 6
         && w.chars().all(|c| c.is_alphabetic())

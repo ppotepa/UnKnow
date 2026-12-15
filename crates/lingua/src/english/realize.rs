@@ -1347,6 +1347,15 @@ fn social_wording(act: Act, k: &Content, reg: Register) -> Option<(String, char)
         (Act::Exclaim, Concept::Be) if k.agent == Arg::Third(2) && k.quality == Some(Quality::Fine) && plain_shape(k) => {
             Some((text("no harm done", "never mind", "that is all right", "never mind"), if reg == Register::Warm { '!' } else { '.' }))
         }
+        (Act::Exclaim, Concept::Be) if k.agent == Arg::Third(2) && k.quality == Some(Quality::Bad) && plain_shape(k) => {
+            Some((text("i am sorry to hear that", "i am so sorry to hear that", "i am very sorry to hear that", "too bad"), if reg == Register::Warm { '!' } else { '.' }))
+        }
+        (Act::Exclaim, Concept::Be) if k.agent == Arg::Third(2) && k.quality == Some(Quality::Good) && plain_shape(k) => {
+            Some((text("i am glad", "i am so glad", "i am very glad", "good"), if reg == Register::Warm { '!' } else { '.' }))
+        }
+        (Act::Exclaim, Concept::See) if k.agent == Arg::Speaker && k.thing == Arg::Third(2) && k.patient == Arg::None && k.place == Arg::None && !k.neg => {
+            Some((text("i see", "oh, i see", "i see", "i see"), '.'))
+        }
         (Act::Request, Concept::Say) if k.agent == Arg::Addressee && k.patient == Arg::None && k.place == Arg::None => {
             if k.thing == Arg::Third(2) {
                 Some((text("can you say that again", "would you say that again", "could you say that again, please", "say that again"), if reg == Register::Curt { '.' } else { '?' }))

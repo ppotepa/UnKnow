@@ -31,6 +31,7 @@ mod layer_tests;
 mod hover;
 mod interior;
 mod focus;
+mod figures;
 mod jot;
 mod journal;
 mod known;
@@ -78,6 +79,8 @@ mod speeds;
 mod devview;
 #[cfg(test)]
 mod speeds_tests;
+#[cfg(test)]
+mod draw_bench;
 #[cfg(test)]
 mod type_tests;
 

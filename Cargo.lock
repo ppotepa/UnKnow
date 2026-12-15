@@ -6,6 +6,7 @@ version = 4
 name = "app-game"
 version = "0.0.0"
 dependencies = [
+ "art",
  "audio",
  "chronicle",
  "genesis",
@@ -226,6 +227,8 @@ dependencies = [
 name = "world"
 version = "0.0.0"
 dependencies = [
+ "golden",
  "kernel",
  "lingua",
+ "world",
 ]

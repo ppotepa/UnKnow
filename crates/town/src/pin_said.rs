@@ -393,3 +393,36 @@ fn a_class_only_word_never_commits_a_reply() {
         }
     }
 }
+
+#[test]
+fn a_loss_is_met_with_sympathy() {
+    let (acts, text) = back_to("I lost my axe in the forest.");
+    assert!(!acts.iter().any(|a| a == "Accept"), "{acts:?} {text}");
+    assert!(text.contains("sorry to hear that"), "{text}");
+    // The place not said, it is asked.
+    let (acts, text) = back_to("I lost my axe.");
+    assert!(!acts.iter().any(|a| a == "Accept"), "{acts:?} {text}");
+    assert!(text.contains("sorry to hear that") && text.to_lowercase().ends_with("where is your axe?"), "{text}");
+}
+
+#[test]
+fn a_liking_is_met_with_agreement() {
+    let (acts, text) = back_to("I like this place.");
+    assert!(!acts.iter().any(|a| a == "Accept"), "{acts:?} {text}");
+    assert!(text.contains("glad"), "{text}");
+}
+
+/// A statement of the player's about themselves is acknowledged, never accepted like a request.
+#[test]
+fn a_statement_is_never_accepted_like_a_request() {
+    let mut seen = 0;
+    for (set, said, _) in baseline() {
+        if !matches!(set, "self") || said.starts_with("You") {
+            continue;
+        }
+        let (acts, text) = back_to(said);
+        seen += 1;
+        assert!(!acts.iter().any(|a| a == "Accept"), "{said}: {acts:?} {text}");
+    }
+    assert!(seen >= 10);
+}

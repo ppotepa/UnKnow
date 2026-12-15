@@ -7,3 +7,12 @@ publish.workspace = true
 [dependencies]
 kernel = { path = "../kernel" }
 lingua = { path = "../lingua" }
+
+[dev-dependencies]
+golden = { path = "../golden" }
+world = { path = ".", features = ["fx"] }
+
+[features]
+# The frame builders the message builders replaced, for tests (`world::social::deed` and the
+# others); a dependant's dev-dependencies ask for it. 4L1h deletes it with the frame.
+fx = []

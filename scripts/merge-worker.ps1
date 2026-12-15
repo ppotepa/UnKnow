@@ -54,6 +54,9 @@ if ($LASTEXITCODE -ne 0) {
 Remove-Worker
 
 $Test = @($Test | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+# A change of lingua changes what villagers read and say: town's tests go with it (2026-12-15: two
+# town tests broke after 5L3d was merged with -Test lingua alone).
+if ($Test -contains 'lingua' -and $Test -notcontains 'town') { $Test += 'town' }
 # -Test full: the whole gate (the workspace's tests, clippy, the bench), for a merge that changes an
 # API other branches use (2026-12-15: 4L1b removed `claim_of` and `world::Belief` from tests that
 # two parallel branches had just written; only a workspace build showed it).
