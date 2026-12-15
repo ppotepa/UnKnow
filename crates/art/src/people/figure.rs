@@ -203,6 +203,12 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
     ]
 }
 
+/// The box of the head in units (left, top, right, bottom): a hat or helmet sits inside it.
+pub fn head_box(person: &Person, size: i32) -> (i32, i32, i32, i32) {
+    let sh = shape(person, size);
+    (32 - 2 * sh.head_r, 0, 32 + 2 * sh.head_r, sh.head_cy + sh.head_r)
+}
+
 /// Where the item in the hand is held, in units: the near hand.
 pub fn hand(person: &Person, facing: Facing, step: u8, size: i32) -> (i32, i32) {
     let sh = shape(person, size);

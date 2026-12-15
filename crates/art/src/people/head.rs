@@ -203,8 +203,9 @@ fn marks(c: &mut Cell, person: &Person, cx: i32, cy: i32, rp: i32, d: &mut Dice)
 pub fn beard(pen: &mut Pen, person: &Person, g: &Head) {
     let col = person.hair_color();
     let shift = if g.view == View::Side { g.r / 2 } else { 0 };
-    pen.ellipse_between(g.cx + shift / 2, g.cy + g.r / 8, g.r - shift / 2, g.ry() + 1, col, g.cy + g.r * 3 / 10, g.cy + g.ry() + 3);
-    pen.ellipse_between(g.cx + shift, g.cy + g.r * 4 / 5, g.r / 3 + 1, g.r / 2, col, g.cy + g.r / 2, g.cy + g.ry() + 6);
+    // The beard ends at the chin: below it lies the garment, which is drawn over the face layer.
+    pen.ellipse_between(g.cx + shift / 2, g.cy + g.r / 8, g.r - shift / 2, g.ry() + 1, col, g.cy + g.r * 3 / 10, g.cy + g.ry() + 1);
+    pen.ellipse_between(g.cx + shift, g.cy + g.r * 4 / 5, g.r / 3 + 1, g.r / 2, col, g.cy + g.r / 2, g.cy + g.ry() + 1);
 }
 
 /// The parts of the hair that lie behind the head: long hair down the back, a tail, a bun.
