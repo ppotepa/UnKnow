@@ -206,7 +206,7 @@ pub const CLASSES: &[Class] = &[
             "mumble", "murmur", "mutter", "sigh", "grumble", "chant", "gasp", "hiss",
             "growl", "roar", "bellow", "yell", "scream", "shriek", "howl", "bark",
             "sob", "babble", "stammer", "stutter", "drawl", "recite", "declare", "state",
-            "remark", "comment", "add", "respond", "retort", "exclaim", "cheer", "groan",
+            "remark", "comment", "add", "respond", "retort", "exclaim", "groan",
             "whine", "moan", "warble", "chirp", "croon", "chat", "converse", "prattle",
             "boast", "brag", "jest", "quip",
         ],
@@ -432,7 +432,7 @@ pub const CLASSES: &[Class] = &[
         concept: "Pay",
         reading: Some(EConcept::Pay),
         plain: &[
-            "bill", "fine", "tip", "invoice", "refund", "reimburse", "settle", "compensate",
+            "bill", "fine", "tip", "invoice", "refund", "reimburse", "compensate",
             "remunerate", "reward", "afford", "squander", "waste", "deposit", "tithe", "levy",
         ],
         own: &[
@@ -559,7 +559,7 @@ pub const CLASSES: &[Class] = &[
         concept: "Support",
         reading: Some(EConcept::Do),
         plain: &[
-            "shelter", "protect", "defend", "shield", "back", "champion", "sustain", "maintain",
+            "shelter", "protect", "defend", "shield", "champion", "sustain", "maintain",
             "endorse", "second", "encourage", "reassure",
         ],
         own: &[
@@ -880,7 +880,7 @@ pub const CLASSES: &[Class] = &[
             "toddler", "infant", "teen", "teenager", "adult", "orphan", "widow", "widower",
             "bachelor", "spinster", "twin", "cousin", "uncle", "nephew", "niece", "grandmother",
             "grandfather", "grandson", "granddaughter", "relative", "parent", "guardian", "ancestor", "descendant",
-            "stepmother", "stepfather", "sibling", "mate", "partner", "lover", "bride", "groom",
+            "stepmother", "stepfather", "sibling", "partner", "lover", "bride", "groom",
         ],
         own: &[
             ("lad", "Child", &[]),
@@ -1466,10 +1466,9 @@ pub const CLASSES: &[Class] = &[
         reading: Some(EConcept::Day),
         plain: &[
             "moment", "instant", "second", "era", "epoch", "festival", "holiday", "celebration",
-            "birthday", "anniversary", "while", "afternoon",
+            "birthday", "anniversary", "afternoon",
         ],
         own: &[
-            ("dawn", "Morning", &[]),
             ("sunrise", "Morning", &[]),
             ("dusk", "Evening", &[]),
             ("twilight", "Evening", &[]),
@@ -1503,7 +1502,6 @@ pub const CLASSES: &[Class] = &[
             ("horror", "Fear", &[]),
             ("delight", "Joy", &[]),
             ("bliss", "Joy", &[]),
-            ("cheer", "Joy", &[]),
             ("happiness", "Joy", &[]),
             ("pleasure", "Joy", &[]),
             ("amusement", "Joy", &[]),
@@ -1545,7 +1543,6 @@ pub const CLASSES: &[Class] = &[
             ("affection", "Liking", &[]),
             ("fondness", "Liking", &[]),
             ("gratefulness", "Gratitude", &[]),
-            ("thanks", "Gratitude", &[]),
             ("shelter", "Safety", &[]),
             ("security", "Safety", &[]),
             ("protection", "Safety", &[]),
@@ -1595,7 +1592,7 @@ pub const CLASSES: &[Class] = &[
         concept: "Trouble",
         reading: Some(EConcept::Trouble),
         plain: &[
-            "problem", "difficulty", "crime", "theft", "robbery", "murder", "violence", "feud",
+            "difficulty", "crime", "theft", "robbery", "murder", "violence", "feud",
             "dispute", "argument", "hardship", "misfortune", "disaster", "catastrophe", "calamity", "wound",
             "injury", "bruise", "scar", "burn", "wreck", "ruin", "defeat", "loss",
             "punishment", "sentence",
@@ -1706,7 +1703,6 @@ pub const CLASSES: &[Class] = &[
             "mark", "currency", "funds", "savings", "dowry", "budget",
         ],
         own: &[
-            ("money", "Coin", &["money"]),
             ("cash", "Coin", &["cash"]),
             ("change", "Coin", &["change"]),
             ("wealth", "Stores", &[]),
@@ -1993,7 +1989,6 @@ pub const CLASSES: &[Class] = &[
             ("cleaner", "Keeper", &[]),
             ("hermit", "Acolyte", &[]),
             ("beggar", "Stranger", &[]),
-            ("traveller", "Stranger", &[]),
             ("pilgrim", "Stranger", &[]),
             ("wanderer", "Stranger", &[]),
             ("visitor", "Stranger", &[]),
