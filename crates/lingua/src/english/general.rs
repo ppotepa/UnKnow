@@ -1574,6 +1574,20 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "illness noun",
+        cat: Cat::Noun,
+        concept: "Illness",
+        reading: Some(EConcept::Illness),
+        plain: &[
+            "fever", "cough", "flu", "rash", "sprain", "ache", "pain", "itch",
+            "sore", "plague", "disease", "infection", "ailment", "malady", "cramp", "spasm",
+            "dizziness", "nausea", "tumour", "measles", "pox", "gout", "asthma", "ulcer",
+            "toothache", "headache", "chill", "boil", "blister",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
