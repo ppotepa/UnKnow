@@ -15,7 +15,7 @@
 //! reader concept.
 
 use super::adapt::from_legend;
-use super::lexicon::{Form, Hit};
+use super::lexicon::{self as lex, Form, Hit};
 use super::morph::{self, AForm, Cat, Features, NForm, VForm};
 use super::Concept as EConcept;
 use crate::mcl::legend;
@@ -406,8 +406,8 @@ pub const CLASSES: &[Class] = &[
         concept: "Sell",
         reading: Some(EConcept::Sell),
         plain: &[
-            "barter", "peddle", "hawk", "vend", "auction", "market", "retail", "wholesale",
-            "export", "haggle",
+            "barter", "peddle", "hawk", "vend", "auction", "retail", "wholesale", "export",
+            "haggle",
         ],
         own: &[
         ],
@@ -441,7 +441,7 @@ pub const CLASSES: &[Class] = &[
         concept: "Cost",
         reading: Some(EConcept::Cost),
         plain: &[
-            "charge", "price", "total", "quote",
+            "price", "total", "quote",
         ],
         own: &[
         ],
@@ -1333,7 +1333,9 @@ fn table_hit(word: &str) -> Hit {
 /// The reader's lookup: what the lexicon gives, and for each channel it does not give, what this
 /// table gives.
 pub(super) fn after(mut hit: Hit, word: &str) -> Hit {
-    if hit.noun.is_some() && hit.verb.is_some() {
+    // A quality of the lexicon is read as a quality (an unknown word placed where a quality goes),
+    // so the table never takes it: "cool" stays a quality, as before.
+    if (hit.noun.is_some() && hit.verb.is_some()) || lex::quality_word(word).is_some() {
         return hit;
     }
     let general = table_hit(word);
