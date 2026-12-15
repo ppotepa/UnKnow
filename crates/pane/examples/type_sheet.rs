@@ -18,7 +18,7 @@ fn line(font: &Font, p: &mut Painter, y: i32, s: &str, role: Role) -> i32 {
 
 /// The glyphs of `chars` in a grid of `cols` cells, each `cw` wide, in rows of one role's line
 /// height. Every glyph of a row shares one baseline. Returns the y after the grid.
-fn grid(font: &Font, p: &mut Painter, mut y: i32, chars: &[char], role: Role, cols: usize, cw: i32) -> i32 {
+fn grid(font: &Font, p: &mut Painter, y: i32, chars: &[char], role: Role, cols: usize, cw: i32) -> i32 {
     let sp = role.spec();
     let slot = (LIFT as i32 + 8) * sp.scale + 6;
     for (i, ch) in chars.iter().enumerate() {
