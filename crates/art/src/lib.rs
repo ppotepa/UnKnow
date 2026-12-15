@@ -1,8 +1,9 @@
 //! One layered generator for everything that is drawn, a first form for study.
 //!
 //! The tree of kinds: `ground` (grass, water, soil, field, road), `plants` (tree, bush, flower),
-//! `buildings` (wall, roof, door, window, fence), `people` (figure, portrait, built from one
-//! description with layers for body, garment, head, hair, face, worn and held things), `beasts`,
+//! `buildings` (wall, roof, door, window, fence), `people` (figure and portrait, built from one
+//! description in the layers of `people::layers`: skin, face, hair, clothing, armour, headwear,
+//! accessory, held item), `beasts`,
 //! `things` and `effects`. Every leaf takes a description, a seed and a native size and returns a
 //! `Cell` of palette indexes. Detail follows the size by rules (see `cell::tier` and the pixel
 //! measures used in the leaves): larger sizes get more features, never an enlarged small picture.
