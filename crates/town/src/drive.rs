@@ -132,7 +132,9 @@ pub fn hunger_need(hunger: u8) -> u8 {
 }
 
 /// The food drive of a person who knows their own hunger: the larger of the stores' pressure and
-/// their own need.
+/// their own need. No caller in the town yet; a test in `motive.rs` uses it. The masterplan's
+/// packet 2S8 (`docs/masterplan.md`) is the shortage this drive is meant to carry.
+#[allow(dead_code)]
 pub fn felt_food(base: u8, hunger: u8) -> u8 {
     base.max(hunger_need(hunger))
 }
@@ -148,5 +150,18 @@ pub fn shortage_tension(t: Tension, hunger: u8, lacking: bool) -> Tension {
         anxiety: add(t.anxiety, need * 3 / 100 + if lacking { 2 } else { 0 }),
         irritability: add(t.irritability, need * 5 / 100),
         suspicion: t.suspicion,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn felt_food_is_the_larger_of_the_stores_and_the_own_hunger() {
+        assert_eq!(felt_food(10, 25), 10, "fed: the stores' pressure stands");
+        assert_eq!(felt_food(10, 80), hunger_need(80));
+        assert_eq!(hunger_need(80), 73);
+        assert_eq!(felt_food(90, 80), 90, "the stores' pressure, when it is the larger");
     }
 }

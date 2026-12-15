@@ -33,13 +33,7 @@ pub(crate) fn target(g: &Game) -> Option<Target> {
 /// The card of what is in the ring, from what the character knows of it.
 pub(crate) fn model(g: &Game) -> Focus {
     let Some(t) = target(g) else { return yourself(g) };
-    Focus { title: capital(&title(g, t)), lines: lines(g, t), offers: offers(g, t), portrait: portrait(g, t) }
-}
-
-/// A sentence with its first letter capital.
-fn capital(s: &str) -> String {
-    let mut cs = s.chars();
-    cs.next().map_or(String::new(), |f| f.to_uppercase().chain(cs).collect())
+    Focus { title: crate::hover::capital(&title(g, t)), lines: lines(g, t), offers: offers(g, t), portrait: portrait(g, t) }
 }
 
 /// The name of a target as the character may call it: a person by name only when the
