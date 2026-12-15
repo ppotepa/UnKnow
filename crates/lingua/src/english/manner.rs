@@ -1,11 +1,13 @@
 //! Manner in the wording (packet 4L10, docs/lingua.md sections 7.2 and 8.1): how a clause is said by
 //! a speaker who is hurried or rattled, never what it says. The manner is the MCL [`Manner`] of a
-//! `say`. Its speech form is one of three, read from the manner alone by [`speech`]:
-//! * whole: the text as before manners were written (brevity 0, not broken);
-//! * short: brevity 1 to 3. The speaker drops what the listener can supply: [`short_words`];
-//! * broken: a line cut off after its verb ("The bread is...") or restarted ("I - I need help.").
-//!   Which of the two is a pure function of the clause: [`restarts`] is true for a statement of the
-//!   speaker's own, and any other clause is cut off.
+//! `say`. Its speech form is one of four, read from the manner alone by [`speech`]:
+//! * whole: the text as before manners were written (brevity 0, not broken, not cut off);
+//! * short: brevity 1 to 3. The speaker drops what the listener can supply: [`short_words`]. The
+//!   short rules are not graded, so brevity 1, 2 and 3 give the same short text;
+//! * cut off: the sentence stops after its verb and at least one content word: "I need...",
+//!   "Is the baker...", "The bread is...". See [`cut_at`];
+//! * broken: the sentence restarts on its first word: "I - I need bread.". The composer writes the
+//!   restart; this module only chooses the form.
 //!
 //! Only the head clause (the first of the message) is clipped. Joined clauses keep their whole form,
 //! except that a cut-off line with joined clauses is refused by [`super::compose::compose_in`].
@@ -20,18 +22,21 @@ use super::verbgroup::verb_words;
 use super::Register;
 use crate::mcl::{Manner, Message};
 
-/// The three forms of a manner.
+/// The four forms of a manner.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Speech {
     Whole,
     Short,
     Broken,
+    Cut,
 }
 
-/// The form a manner asks for. Broken (cut off or restarted) beats short, and short beats whole:
-/// a manner that is both broken and brief is broken.
+/// The form a manner asks for. Cut off beats broken (restarted), and broken beats short, which beats
+/// whole: a manner that is both cut off and broken is cut off.
 pub fn speech(m: Manner) -> Speech {
-    if m.broken || m.cut_off {
+    if m.cut_off {
+        Speech::Cut
+    } else if m.broken {
         Speech::Broken
     } else if m.brevity > 0 {
         Speech::Short
@@ -64,28 +69,41 @@ fn is_be(w: &str) -> bool {
     matches!(w, "is" | "are" | "am" | "was" | "were")
 }
 
-/// The adjectives of the body and the mood: a speaker who says one of them is feeling something.
-const FEELINGS: [&str; 12] =
-    ["hungry", "thirsty", "tired", "afraid", "sad", "angry", "happy", "glad", "cold", "ill", "bad", "fine"];
+/// The adjectives of the body and the mood that a copula ("I am hungry") says of the speaker. A verb of
+/// feeling ("I feel calm") takes any adjective.
+const FEELINGS: &[&str] =
+    &["hungry", "thirsty", "tired", "afraid", "sad", "angry", "happy", "glad", "cold", "ill", "bad", "fine"];
+
+/// The function words: articles, auxiliaries, pronouns, question words and prepositions. Every other
+/// word is a content word. A word with an apostrophe is a contraction and counts as a function word.
+const FUNCTION_WORDS: &[&str] = &[
+    "the", "a", "an", "is", "are", "am", "was", "were", "be", "been", "do", "does", "did", "have", "has",
+    "had", "will", "would", "can", "could", "may", "might", "must", "should", "not", "i", "you", "he", "she",
+    "it", "we", "they", "me", "my", "your", "his", "her", "its", "our", "their", "this", "that", "where",
+    "what", "who", "how", "when", "why", "of", "to",
+];
+
+/// Whether a word is a content word: not a function word, and not a contraction.
+pub fn is_content(w: &str) -> bool {
+    !w.contains('\'') && !FUNCTION_WORDS.contains(&w.to_lowercase().as_str())
+}
 
 /// Whether the words begin with the speaker's "I" (the plan writes it capital or not).
 fn starts_with_i(words: &[String]) -> bool {
     words.first().is_some_and(|w| w.eq_ignore_ascii_case("i"))
 }
 
-/// Short rule 1: the speaker's subject goes before a verb of feeling or wanting. "I'm hungry." (or "I feel
-/// hungry.") becomes "Hungry." (the subject and the copula or verb go, the adjective stays); "I need bread."
-/// becomes "Need bread.". Only a statement whose subject is "I" is changed.
+/// Short rule 1: the speaker's subject goes before a verb of feeling. "I feel calm." becomes "Calm." and
+/// "I'm hungry." becomes "Hungry." (the subject and the verb or copula go, the adjective stays), for a
+/// feeling adjective. A verb of wanting keeps its subject: "I need bread." stays as it is, since the
+/// bare "Need bread." reads back as a request. Only a statement whose subject is "I" is changed.
 pub fn drop_speaker_before_feeling(c: &Clause, words: Vec<String>) -> Vec<String> {
-    if c.kind != ClauseType::Statement || !speaker_subject(c) || !starts_with_i(&words) {
+    if c.kind != ClauseType::Statement || !speaker_subject(c) || !starts_with_i(&words) || words.len() != 3 {
         return words;
     }
-    let feeling = adjective_complement(c) && words.last().is_some_and(|w| FEELINGS.contains(&w.as_str()));
-    if matches!(c.verb.lemma, "be" | "feel") && feeling && words.len() == 3 {
+    let adjective = adjective_complement(c) && words.last().is_some_and(|w| c.verb.lemma == "feel" || FEELINGS.contains(&w.as_str()));
+    if matches!(c.verb.lemma, "be" | "feel") && adjective {
         return words[2..].to_vec();
-    }
-    if matches!(c.verb.lemma, "feel" | "need") && words.len() > 1 {
-        return words[1..].to_vec();
     }
     words
 }
@@ -127,8 +145,7 @@ pub fn clip_question_copula(c: &Clause, words: Vec<String>) -> Vec<String> {
     out
 }
 
-/// Short rule 4: "please" and the hedges of the warm register are dropped in a hurry. A word that is
-/// not "please" is kept, so no other rule is affected.
+/// Short rule 4: "please" is dropped in a hurry. A word that is not "please" is kept.
 pub fn drop_please(words: Vec<String>) -> Vec<String> {
     words.into_iter().filter(|w| w.to_lowercase() != "please").collect()
 }
@@ -140,12 +157,6 @@ pub fn short_words(c: &Clause, words: Vec<String>) -> Vec<String> {
     let words = drop_article_and_copula(c, words);
     let words = clip_question_copula(c, words);
     drop_please(words)
-}
-
-/// Whether a broken line restarts: a statement of the speaker's own, "I - I need help.". Every other
-/// clause is cut off after its verb.
-pub fn restarts(c: &Clause) -> bool {
-    c.kind == ClauseType::Statement && speaker_subject(c)
 }
 
 /// The subject's person and number, for the verb's form. A clause with no subject, or a clause whose
@@ -164,13 +175,18 @@ fn agreement(c: &Clause) -> (Person, Number) {
     (Person::Third, Number::Singular)
 }
 
-/// The index, in the clause's words, of the first word of its verb group: a cut-off line ends after it.
-/// Its error names the gap.
+/// The index, in the clause's words, of the last word a cut-off line keeps. The line stops after the
+/// first word of the verb group; if the words up to there hold no content word, it runs on to the next
+/// content word, so that a cut-off line always keeps one ("Is the baker...", never "Is...").
 pub fn cut_at(c: &Clause, words: &[String]) -> Result<usize, &'static str> {
     let (person, number) = agreement(c);
     let group = verb_words(&c.verb, person, number, &c.kind).map_err(|_| "a verb group that is refused cannot be cut off")?;
     let first = group.words.first().ok_or("an empty verb group cannot be cut off")?;
-    words.iter().position(|w| w == first).ok_or("the verb of a cut-off line is not among its words")
+    let at = words.iter().position(|w| w == first).ok_or("the verb of a cut-off line is not among its words")?;
+    if words[..=at].iter().any(|w| is_content(w)) {
+        return Ok(at);
+    }
+    words[at..].iter().position(|w| is_content(w)).map(|i| at + i).ok_or("a cut-off line needs a content word")
 }
 
 /// The text of a message in a manner: the pieces of [`construct_in`] in the manner's register, each

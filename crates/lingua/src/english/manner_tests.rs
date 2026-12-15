@@ -1,9 +1,10 @@
-//! Tests of manner (packet 4L10): the three speech forms of five messages, the whole form against the
-//! bench's report, the read-back of the short and broken forms, and that no example panics in any manner.
+//! Tests of manner (packet 4L10): the four speech forms of the five messages, the whole form against
+//! the bench's report, the read-back of the short, restarted and cut-off forms, and that no example
+//! panics in any manner.
 
 use super::compose::Style;
 use super::constructions::{Gap, Who};
-use super::manner::{say_manner, WHOLE};
+use super::manner::{is_content, say_manner, WHOLE};
 use crate::english::adapt::reading_to_mcl;
 use crate::english::{Engine, LanguageContext, LanguageEngine};
 use crate::mcl::{Ent, Manner, Message};
@@ -48,19 +49,19 @@ const YES_NO: &str = "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev B
 
 #[test]
 fn whole_short_broken() {
-    // Each row: the message, then its whole, short and broken text, as a speaker says them.
+    // Each row: the message, then its whole, short, restarted and cut-off text, as a speaker says them.
     let rows = [
-        (FEELING, "I'm hungry.", "Hungry.", "I - I'm hungry."),
-        (WANT, "I need bread.", "Need bread.", "I - I need bread."),
-        (QUALITY, "The bread is ready.", "Bread ready.", "The bread is..."),
-        (WH, "Where is the baker?", "Where's the baker?", "Where is..."),
-        (YES_NO, "Is the baker ready?", "Baker ready?", "Is..."),
+        (FEELING, "I'm hungry.", "Hungry.", "I - I'm hungry.", "I'm hungry..."),
+        (WANT, "I need bread.", "I need bread.", "I - I need bread.", "I need..."),
+        (QUALITY, "The bread is ready.", "Bread ready.", "The - the bread is ready.", "The bread is..."),
+        (WH, "Where is the baker?", "Where's the baker?", "Where - where is the baker?", "Where is the baker..."),
+        (YES_NO, "Is the baker ready?", "Baker ready?", "Is - is the baker ready?", "Is the baker..."),
     ];
-    for (text, whole, short, broken) in rows {
+    for (text, whole, short, restart, cut) in rows {
         assert_eq!(said(text, WHOLE).unwrap(), whole, "whole of {text}");
         assert_eq!(said(text, SHORT).unwrap(), short, "short of {text}");
-        assert_eq!(said(text, BROKEN).unwrap(), broken, "broken of {text}");
-        assert_eq!(said(text, CUT_OFF).unwrap(), broken, "cut off of {text}");
+        assert_eq!(said(text, BROKEN).unwrap(), restart, "restart of {text}");
+        assert_eq!(said(text, CUT_OFF).unwrap(), cut, "cut off of {text}");
     }
 }
 
@@ -83,60 +84,79 @@ fn whole_is_today() {
     assert!(compared >= 40, "only {compared} lines compared");
 }
 
-/// What the reader makes of a short line, against the reader's reading of its whole line.
-enum Status {
-    /// The reader reads the short line as it reads the whole line, and the whole line has a reading.
-    Reads,
-    /// The reader reads the short line as something else; the reason names it.
-    Differs(&'static str),
-    /// The reader has no reading of the short line; the reason names what is missing.
-    NoReading(&'static str),
-}
+/// The short lines that do not read back as their whole lines, with the reason for each. The test
+/// asserts that exactly these fail, in this order; a line that starts to read back must leave the table.
+const GAPS: [(&str, &str); 3] = [
+    (
+        "Hungry.",
+        "the whole line 'I'm hungry.' reads as Be with its quality unknown (the reader has no reading of the \
+         feeling adjective: its gap), and a bare adjective has no reading at all",
+    ),
+    ("Bread ready.", "a clause without its copula has no reading"),
+    ("Baker ready?", "a yes-no question without its copula has no reading, and the whole question has none either"),
+];
 
 #[test]
 fn short_reads_back() {
-    let rows = [
-        (FEELING, Status::NoReading("a bare adjective has no reading: the reader needs a subject and a verb")),
-        (WANT, Status::Differs("a bare verb with its object is read as a request to the addressee, not an assertion")),
-        (QUALITY, Status::NoReading("a clause without its copula has no reading")),
-        (WH, Status::Reads),
-        (YES_NO, Status::NoReading("the reader has no reading of the whole question either, so the short one cannot be read")),
-    ];
-    for (text, status) in rows {
+    let rows = [(FEELING, "Hungry."), (WANT, "I need bread."), (QUALITY, "Bread ready."), (WH, "Where's the baker?"), (YES_NO, "Baker ready?")];
+    let mut failing = Vec::new();
+    for (text, short) in rows {
         let whole = read_back(&said(text, WHOLE).unwrap());
-        let short_text = said(text, SHORT).unwrap();
-        let short = read_back(&short_text);
-        match status {
-            Status::Reads => {
-                assert_ne!(whole, "none", "the whole of {text} has no reading");
-                assert_eq!(short, whole, "{short_text} does not read back as the whole line");
+        let got = said(text, SHORT).unwrap();
+        assert_eq!(got, short, "short of {text}");
+        let back = read_back(&got);
+        if whole == "none" || back != whole {
+            failing.push(short);
+        }
+    }
+    let expected: Vec<&str> = GAPS.iter().map(|(text, _)| *text).collect();
+    assert_eq!(failing, expected, "the gaps that fail are not the table of gaps");
+    for (text, reason) in GAPS {
+        assert!(!reason.is_empty(), "{text} has no reason");
+    }
+}
+
+#[test]
+fn restarts_have_no_reading() {
+    // The reader has no reading of a restarted line: its first word is said again and the rest follows.
+    for text in [FEELING, WANT, QUALITY, WH, YES_NO] {
+        let restarted = said(text, BROKEN).unwrap();
+        assert_eq!(read_back(&restarted), "none", "{restarted} has a reading");
+    }
+}
+
+#[test]
+fn cut_off_lines_mark_the_missing_role() {
+    // A cut-off line reads with the part it lacks marked unknown, in that part's role: the object of
+    // "need" (theme), the quality of "be" (quality). "Where is the baker..." lacks nothing, so it reads
+    // as its whole line does. The reader's gap for "hungry" is named on the feeling row.
+    let rows: [(&str, Option<&str>); 5] = [
+        (WANT, Some("theme:n2")),
+        (QUALITY, Some("quality:n2")),
+        (WH, None),
+        (YES_NO, Some("quality:n2")),
+        (FEELING, Some("quality:n2")),
+    ];
+    for (text, role) in rows {
+        let cut = said(text, CUT_OFF).unwrap();
+        let back = read_back(&cut);
+        match role {
+            Some(role) => {
+                assert!(back.contains(role), "{cut} does not mark {role} unknown: {back}");
+                assert!(back.contains("n2 En unknown"), "{cut} marks no part unknown: {back}");
             }
-            Status::Differs(reason) => {
-                assert_ne!(short, whole, "{short_text} now reads as the whole line: drop the gap ({reason})");
-                assert!(short.contains("Request"), "{short_text} reads as {short}, not a request: {reason}");
-            }
-            Status::NoReading(reason) => {
-                assert_eq!(short, "none", "{short_text} now has a reading: drop the gap ({reason})");
-            }
+            None => assert_eq!(back, read_back(&said(text, WHOLE).unwrap()), "{cut} reads differently from its whole line"),
         }
     }
 }
 
 #[test]
-fn broken_forms_read_back_as_gaps() {
-    // A restart has no reading. A line cut off after its verb reads with its missing part marked
-    // "unknown" (a part not understood), or has no reading. The test names each one.
-    let rows = [
-        (FEELING, "I - I'm hungry."),
-        (WANT, "I - I need bread."),
-        (QUALITY, "The bread is..."),
-        (WH, "Where is..."),
-        (YES_NO, "Is..."),
-    ];
-    for (text, broken) in rows {
-        let back = read_back(&said(text, BROKEN).unwrap());
-        assert_eq!(said(text, BROKEN).unwrap(), broken);
-        assert!(back == "none" || back.contains("unknown"), "{broken} reads as {back} with nothing unknown");
+fn cut_off_lines_keep_a_content_word() {
+    // A cut-off line always keeps a content word: "Is the baker...", never "Is...".
+    for text in [FEELING, WANT, QUALITY, WH, YES_NO] {
+        let cut = said(text, CUT_OFF).unwrap();
+        let kept = cut.trim_end_matches("...");
+        assert!(kept.split_whitespace().any(|w| is_content(w.trim_matches(|c: char| !c.is_alphanumeric() && c != '\''))), "{cut} keeps no content word");
     }
 }
 
@@ -160,4 +180,29 @@ fn every_manner_composes_or_gaps() {
         count += 1;
     }
     assert!(count >= 40, "only {count} messages tried");
+}
+
+#[test]
+fn bare_adjective_after_feel() {
+    // A verb of feeling takes any adjective, not only the copula's feelings: "I feel calm." becomes "Calm.".
+    use super::plan::{Arg, Clause, ClauseType, Det, Function, NounGroup, NounHead, Number, Person, Pronoun, Tense, VerbGroup};
+    let speaker = Arg::Noun(NounGroup {
+        det: Det::None,
+        adjectives: Vec::new(),
+        head: NounHead::Pronoun(Pronoun { person: Person::First, number: Number::Singular, case: super::plan::Case::Subject, sex: None }),
+        number: Number::Singular,
+        quantity: None,
+        of: None,
+        relative: None,
+    });
+    let calm = Clause {
+        kind: ClauseType::Statement,
+        verb: VerbGroup { lemma: "feel", tense: Tense::Present, perfect: false, progressive: false, passive: false, modal: None, negative: false },
+        args: vec![(Function::Subject, speaker), (Function::Complement, Arg::Adj("calm"))],
+        adjuncts: Vec::new(),
+        joined: Vec::new(),
+    };
+    let style = ON;
+    assert_eq!(super::compose::compose_in(&calm, style, WHOLE).unwrap(), "I feel calm.");
+    assert_eq!(super::compose::compose_in(&calm, style, SHORT).unwrap(), "Calm.");
 }

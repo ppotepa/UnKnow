@@ -23,7 +23,7 @@
 //! end of a clause: "Yes, I am." stays whole. The rules are those of [`contract`].
 
 use super::entry::ENTRIES;
-use super::manner::{cut_at, restarts, short_words, speech, Speech, WHOLE};
+use super::manner::{cut_at, short_words, speech, Speech, WHOLE};
 use super::morph::{verb_form, Cat, VForm};
 use super::order::clause_words;
 use super::plan::{Clause, ClauseType, Function, Join};
@@ -44,10 +44,11 @@ pub fn compose(c: &Clause, style: Style) -> Result<String, &'static str> {
 }
 
 /// A clause plan as finished text in a manner (packet 4L10, [`super::manner`]). Whole gives exactly
-/// [`compose`]. Short drops what a hurried speaker drops. Broken restarts a statement of the speaker
-/// ("I - I need help.") or cuts the line off after its verb ("The bread is..."). Only the head clause
-/// is clipped: its joined clauses are composed whole, and a line cut off after its verb with joined
-/// clauses is refused, since the cut would leave them dangling.
+/// [`compose`]. Short drops what a hurried speaker drops. Broken restarts the clause on its first word
+/// ("I - I need bread.", "The - the bread is ready."). Cut off stops the line after its verb and at
+/// least one content word ("I need...", "The bread is..."). Only the head clause is clipped: its joined
+/// clauses are composed whole, and a cut-off line with joined clauses is refused, since the cut would
+/// leave them dangling.
 pub fn compose_in(c: &Clause, style: Style, manner: Manner) -> Result<String, &'static str> {
     c.check()?;
     let mark = end_mark(c);
@@ -57,27 +58,36 @@ pub fn compose_in(c: &Clause, style: Style, manner: Manner) -> Result<String, &'
             (own.join(" "), own.len(), mark)
         }
         Speech::Short => {
-            let own = short_head(c, style)?;
+            let own = speak(&short_words(c, head_words(c)?), style);
             (own.join(" "), own.len(), mark)
         }
-        Speech::Broken if restarts(c) => {
-            let own = own_words(c, style)?;
-            (format!("I - {}", own.join(" ")), own.len() + 2, mark)
-        }
         Speech::Broken => {
+            let own = own_words(c, style)?;
+            // The restart repeats the clause's first word uncontracted: "I - I'm hungry.".
+            let words = head_words(c)?;
+            let first = words.first().ok_or("an empty clause cannot restart")?;
+            let first = speak(std::slice::from_ref(first), Style { contract: false });
+            (format!("{} - {}", first[0], own.join(" ")), own.len() + 2, mark)
+        }
+        Speech::Cut => {
             if !c.joined.is_empty() {
                 return Err("a line cut off after its verb, with joined clauses, is not written yet");
             }
             let words = head_words(c)?;
             let at = cut_at(c, &words)?;
-            let kept = &words[..=at];
-            let kept = if style.contract { contract(kept) } else { kept.to_vec() };
-            let text: Vec<String> = kept.into_iter().map(capital_i).collect();
-            (format!("{}...", text.join(" ")), at + 1, "")
+            let kept = speak(&words[..=at], style);
+            (format!("{}...", kept.join(" ")), at + 1, "")
         }
     };
     let tail = joined_tail(c, count, style)?;
     Ok(capitalise(&format!("{head}{tail}{end}")))
+}
+
+/// The words as speech writes them: contracted where the style asks, and "I" a capital. The one place
+/// where a word list becomes spoken words; every form of a line goes through it.
+fn speak(words: &[String], style: Style) -> Vec<String> {
+    let words = if style.contract { contract(words) } else { words.to_vec() };
+    words.into_iter().map(capital_i).collect()
 }
 
 /// The end mark of a clause: "." for a statement or a command, "?" for a question, "!" for an exclamation.
@@ -87,14 +97,6 @@ fn end_mark(c: &Clause) -> &'static str {
         ClauseType::YesNo | ClauseType::Wh(_) => "?",
         ClauseType::Exclamation => "!",
     }
-}
-
-/// The words of the head clause in a short manner: the clause's words, clipped by the short rules of
-/// [`super::manner`], then contracted and capitalised as [`own_words`] does.
-fn short_head(c: &Clause, style: Style) -> Result<Vec<String>, &'static str> {
-    let words = short_words(c, head_words(c)?);
-    let words = if style.contract { contract(&words) } else { words };
-    Ok(words.into_iter().map(capital_i).collect())
 }
 
 /// The words of a clause without its joined clauses, as the plan orders them.
@@ -135,11 +137,7 @@ fn joined_tail(c: &Clause, own_len: usize, style: Style) -> Result<String, &'sta
 
 /// The words of one clause, without its joined clauses, with contractions when the style asks.
 fn own_words(c: &Clause, style: Style) -> Result<Vec<String>, &'static str> {
-    let mut head = c.clone();
-    head.joined.clear();
-    let words = clause_words(&head)?;
-    let words = if style.contract { contract(&words) } else { words };
-    Ok(words.into_iter().map(capital_i).collect())
+    Ok(speak(&head_words(c)?, style))
 }
 
 /// Whether a clause has a subject of its own.
