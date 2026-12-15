@@ -79,6 +79,20 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "taking verb",
+        cat: Cat::Verb,
+        concept: "Take",
+        reading: Some(EConcept::Take),
+        plain: &[
+            "grab", "snatch", "seize", "clutch", "grasp", "pluck", "claim", "capture",
+            "pinch", "nab", "snag", "gather", "acquire", "confiscate", "requisition", "commandeer",
+            "appropriate", "retrieve", "recover", "reclaim", "regain", "haul", "scoop", "hook",
+            "reel",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
