@@ -78,9 +78,9 @@ mod tests;
 #[cfg(test)] mod pin_said;
 #[cfg(test)] mod pin_heard;
 
-pub use board::{hours, holders, hunt_place, incident_code, is_keeper, nearest_place, store_hours, Board, DayLog, Days, Note, Posted, Section, Source, DEFAULT_SIZE, MAX_SIZE};
+pub use board::{hours, holders_claim, hunt_place, incident_code, is_keeper, nearest_place, store_hours, Board, DayLog, Days, Note, Posted, Section, Source, DEFAULT_SIZE, MAX_SIZE};
 pub use hunt::Hunt;
-pub use request::{same_wish, Request, Terms};
+pub use request::{Request, Terms};
 pub use claims::{attack_claim, same_wish_claim};
 pub use drive::{friends, pressure, Drive, Vector};
 pub use happen::attack_frame;
@@ -88,12 +88,13 @@ pub use intent::{question, Choice, Intent, Kind, Rules, Weighing, Will, KINDS};
 pub use names::SpeechNames;
 pub use report::{Act, Answer, Cause, Report, What};
 pub use talk::HIGH;
-pub use weigh::{could_fill, nearness, press, threat, Scene};
+pub use weigh::{could_fill_claim, nearness_claim, press_claim, threat_claim, Scene};
 
 use kernel::{draw, stream, GameTime, Hash64, PersonId, PlaceId, Unit};
 use overmind::Society;
 use sim::{Goal, GroupKind, Sim};
-use world::{Activity, Frame, Thing};
+use know::claim::Claim;
+use world::{Activity, Thing};
 
 /// Percent intensity of the insult in the mildest quarrel (two calm people): a third of the strongest.
 const QUARREL_MILD: u8 = 20;
@@ -125,16 +126,9 @@ pub struct Ctx<'a> {
 #[derive(Clone, Debug, Default)]
 pub struct Step {
     pub reports: Vec<Report>,
-    pub told: Option<Frame>,
+    pub told: Option<Claim>,
     /// The actual teller of `told`, if either participant had eligible news.
     pub speaker: Option<PersonId>,
-}
-
-impl Step {
-    /// The frame told, as a claim.
-    pub fn told_claim(&self) -> Option<know::claim::Claim> {
-        self.told.as_ref().map(know::claim::Claim::from_frame)
-    }
 }
 
 /// An intent being carried out.
@@ -595,17 +589,17 @@ impl Life {
         }
         h.u64(self.posted.len() as u64);
         for p in &self.posted {
-            p.claim.hash_into(&mut h);
+            p.claim.view().hash_into(&mut h);
             h.u32(p.author.0).u32(p.until).u32(p.mark);
         }
         h.u64(self.requests.len() as u64);
         for r in &self.requests {
-            r.want.hash_into(&mut h);
+            r.want.view().hash_into(&mut h);
             h.u32(r.id).u32(r.author.0).u32(r.mark).u32(r.done.unwrap_or(u32::MAX)).u8(r.lapsed as u8).u8(r.false_claim as u8);
             h.u32(r.day).u8(r.done.is_some() as u8).u8(r.gone.is_some() as u8).u32(r.gone.unwrap_or(0));
-            match r.by {
+            match &r.by {
                 None => { h.u8(0); }
-                Some((who, claim)) => { h.u8(1).u32(who.0); claim.hash_into(&mut h); }
+                Some((who, claim)) => { h.u8(1).u32(who.0); claim.view().hash_into(&mut h); }
             }
             h.u64(r.backers.len() as u64);
             for b in &r.backers {
@@ -693,22 +687,17 @@ impl Life {
     /// The frames now on the board, for not posting the same twice.
     /// Each open request counts once for every backer, in their name, so a
     /// backer does not back it twice and another who wishes the same does.
-    fn on_board(&self, board: &Board) -> Vec<Frame> {
-        let wishes = self.requests.iter().filter(|r| r.open()).flat_map(|r| r.backers.iter().map(move |b| *claims::wish_of(r, b.0).view()));
-        board.notes.iter().filter_map(|n| n.claim).chain(self.posted.iter().map(|p| p.claim)).chain(wishes).collect()
+    fn on_board(&self, board: &Board) -> Vec<Claim> {
+        let wishes = self.requests.iter().filter(|r| r.open()).flat_map(|r| r.backers.iter().map(move |b| claims::wish_of(r, b.0)));
+        board.notes.iter().filter_map(|n| n.claim.clone()).chain(self.posted.iter().map(|p| p.claim.clone())).chain(wishes).collect()
     }
 
     /// A person weighs a frame they newly hold: how it bears on each drive,
     /// which intents fit, and which they take up. Each intent is reported,
     /// caused by the event that gave them the frame, and set going.
-    pub(crate) fn weigh(&mut self, who: PersonId, f: Frame, cx: &mut Ctx) {
-        self.weigh_claim(who, &know::claim::Claim::from_frame(&f), cx);
-    }
-
-    /// `weigh` for a claim: the code lives here. The frame the weighing, the
-    /// cause and the record carry is the claim's view.
-    pub(crate) fn weigh_claim(&mut self, who: PersonId, c: &know::claim::Claim, cx: &mut Ctx) {
-        let f = *c.view();
+    /// The claim the weighing, the cause and the record carry is the one weighed.
+    pub(crate) fn weigh(&mut self, who: PersonId, c: &Claim, cx: &mut Ctx) {
+        let f = c.view();
         if who.index() >= self.folk {
             return;
         }
@@ -737,12 +726,12 @@ impl Life {
         let options = scene.options_claim(who, c, now.day() as u32);
         let w = Weighing {
             who,
-            frame: f,
+            claim: c.clone(),
             press,
             pressure: snap.map_or_else(|| pressure(who, cx.sim, cx.soc), |s| s.pressure),
             vector: self.vectors[who.index()],
             options,
-            own: world::About::involves(&f, who) || cx.soc.minds.kin_of(who).iter().any(|&k| world::About::involves(&f, k)),
+            own: world::About::involves(f, who) || cx.soc.minds.kin_of(who).iter().any(|&k| world::About::involves(f, k)),
             roll: draw(self.seed, stream::TALK, who.0 as u64, WEIGH, now.0 ^ (self.decision_marks as u64) << 32),
         };
         let place = self.place_of(who, cx.sim);
@@ -761,8 +750,8 @@ impl Life {
             if self.plans[who.index()].iter().any(|p| p.intent == choice.intent) {
                 continue;
             }
-            let mark = self.note(place, What::Intent { who, intent: choice.intent, score: choice.score, drive: choice.drive }, [Cause::Source(who, f), Cause::None]);
-            self.start(who, choice.intent, mark, c, cx);
+            let mark = self.note(place, What::Intent { who, intent: choice.intent.clone(), score: choice.score, drive: choice.drive }, [Cause::Source(who, Box::new(c.clone())), Cause::None]);
+            self.start(who, choice.intent.clone(), mark, c, cx);
             if let (0, Some(d)) = (n, decision) {
                 match choice.intent {
                     Intent::Avoid { .. } => self.credit_now(who, d, now.day() as u32),
@@ -800,22 +789,22 @@ impl Life {
 
 /// Feeds the fields of an intent into a hash.
 fn intent_hash(i: &Intent, h: &mut Hash64) {
-    match *i {
+    match i {
         Intent::Tell { to, claim } | Intent::Ask { of: to, claim } => {
             h.u32(to.0);
-            claim.hash_into(h);
+            claim.view().hash_into(h);
         }
-        Intent::Warn { claim } | Intent::Post { claim } => claim.hash_into(h),
+        Intent::Warn { claim } | Intent::Post { claim } => claim.view().hash_into(h),
         Intent::Avoid { place, until } => {
-            h.u32(place.0).u32(until);
+            h.u32(place.0).u32(*until);
         }
         Intent::Request { want, reward } => {
-            want.hash_into(h);
-            h.u16(reward);
+            want.view().hash_into(h);
+            h.u16(*reward);
         }
         Intent::Offer { to, thing } => {
             h.u32(to.0);
-            Frame::new(world::Verb::Give).thing(thing).hash_into(h);
+            claims::gives(*thing).view().hash_into(h);
         }
         Intent::Nothing => {}
     }

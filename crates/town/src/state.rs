@@ -35,7 +35,7 @@ pub fn domain_hash(sim: &Sim, soc: &Society, life: &Life, board: &Board) -> u64 
         h.u32(n.id).u8(n.section as u8).u16(n.reward).u32(n.day);
         h.u8(n.author.is_some() as u8).u32(n.author.map_or(0, |p| p.0));
         h.u8(n.claim.is_some() as u8);
-        if let Some(claim) = n.claim { claim.hash_into(&mut h); }
+        if let Some(claim) = &n.claim { claim.view().hash_into(&mut h); }
         text(&mut h, &n.text);
         h.u64(n.backers.len() as u64);
         for who in &n.backers { h.u32(who.0); }

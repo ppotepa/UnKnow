@@ -8,10 +8,10 @@
 
 use kernel::PersonId;
 use know::claim::Claim;
-use overmind::{claim_of, Society};
+use overmind::Society;
 use sim::Sim;
 use world::items::stock_for;
-use world::{About, Attribute, Feeling, Frame, Mode, PlaceKind, Ref, Thing, Verb, When, Where};
+use world::{About, Attribute, Feeling, Mode, PlaceKind, Ref, Thing, Verb, When, Where};
 
 use crate::claims::wish_to_kill;
 use crate::drive::friends;
@@ -20,10 +20,6 @@ use crate::intent::Intent;
 /// How grave a threat a frame states, 0 to 100: an attack or a killing of a
 /// person 100, a beast ruining things 70, a theft 60, a fright 50, an insult
 /// or a quarrel 30. A guess counts half; a denial, a wish or a question nothing.
-pub fn threat(f: &Frame) -> u32 {
-    threat_claim(&claim_of(f))
-}
-
 /// `threat` of a claim: the same, read from the view.
 pub fn threat_claim(c: &Claim) -> u32 {
     let f = c.view();
@@ -46,10 +42,6 @@ pub fn threat_claim(c: &Claim) -> u32 {
 /// How near a frame comes to a person, 0 to 100: done to them 100, to one of
 /// their own 75, at their work or home 60, at or near another place 35,
 /// outside or in town 30, anywhere else 20.
-pub fn nearness(who: PersonId, f: &Frame, sim: &Sim, soc: &Society) -> u32 {
-    nearness_claim(who, &claim_of(f), sim, soc)
-}
-
 /// `nearness` of a claim: the same, read from the view.
 pub fn nearness_claim(who: PersonId, c: &Claim, sim: &Sim, soc: &Society) -> u32 {
     let f = c.view();
@@ -81,10 +73,6 @@ fn vague(c: &Claim) -> u32 {
 
 /// True when the person could do what a wish asks for: kill a beast with a
 /// strong body (Body 6 or more) or as the warden; give an item their trade stocks.
-pub fn could_fill(who: PersonId, want: &Frame, soc: &Society) -> bool {
-    could_fill_claim(who, &claim_of(want), soc)
-}
-
 /// `could_fill` of a claim: the same, read from the view.
 pub fn could_fill_claim(who: PersonId, c: &Claim, soc: &Society) -> bool {
     let want = c.view();
@@ -126,10 +114,6 @@ fn wish(c: &Claim) -> Option<PersonId> {
 /// - regard: a wish of another that they could fill, 50; a hunt, 30; a
 ///   quarter of the threat of anything that threatens the town;
 /// - curiosity: 10, and 15 for each of doer, place and time still vague.
-pub fn press(who: PersonId, f: &Frame, sim: &Sim, soc: &Society) -> [u8; 5] {
-    press_claim(who, &claim_of(f), sim, soc)
-}
-
 /// `press` of a claim: the same, read from the view.
 pub fn press_claim(who: PersonId, c: &Claim, sim: &Sim, soc: &Society) -> [u8; 5] {
     let f = c.view();
@@ -172,7 +156,7 @@ pub struct Scene<'a> {
     /// The person who holds the office and speaks for the town, if anyone.
     pub office: Option<PersonId>,
     /// Frames already on the board.
-    pub posted: &'a [Frame],
+    pub posted: &'a [Claim],
 }
 
 impl Scene<'_> {
@@ -204,10 +188,6 @@ impl Scene<'_> {
     }
 
     /// The intents that fit a frame for a person, `Nothing` last.
-    pub fn options(&self, who: PersonId, f: &Frame, today: u32) -> Vec<Intent> {
-        self.options_claim(who, &claim_of(f), today)
-    }
-
     /// `options` of a claim: the same list in the same order, read from the view.
     pub fn options_claim(&self, who: PersonId, c: &Claim, today: u32) -> Vec<Intent> {
         let f = c.view();
@@ -233,10 +213,7 @@ impl Scene<'_> {
         // A posted frame covers this one, or this one it, only when both have the
         // same verb and mode (`Claim::covers` checks that first), so only those
         // posted frames are converted.
-        let on_board = self.posted.iter().filter(|p| p.verb == f.verb && p.mode == f.mode).any(|p| {
-            let pc = claim_of(p);
-            pc.covers(c) || c.covers(&pc)
-        });
+        let on_board = self.posted.iter().filter(|p| p.view().verb == f.verb && p.view().mode == f.mode).any(|p| p.covers(c) || c.covers(p));
         if threat > 0 && to_people(c) && f.spot().is_some() && f.mode == Mode::Fact && !on_board {
             out.push(Intent::post(c));
         }
@@ -264,7 +241,7 @@ impl Scene<'_> {
             return None;
         }
         let want = wish_to_kill(b, who);
-        if self.posted.contains(want.view()) {
+        if self.posted.contains(&want) {
             return None;
         }
         Some(Intent::request(&want, coins.min(15) as u16))
@@ -277,7 +254,9 @@ impl Scene<'_> {
 #[cfg(test)]
 mod oracle {
     use know::fx::FrameForms;
+    use overmind::claim_of;
     use super::*;
+    use world::Frame;
 
     pub fn threat_old(f: &Frame) -> u32 {
         let base = match f.verb {
@@ -391,7 +370,7 @@ mod oracle {
         b.teller.filter(|&p| p != who && sc.here(p))
     }
 
-    fn request_old(sc: &Scene, who: PersonId, f: &Frame, threat: u32) -> Option<Intent> {
+    fn request_old(sc: &Scene, posted: &[Frame], who: PersonId, f: &Frame, threat: u32) -> Option<Intent> {
         let Ref::Beast(b) = f.agent else { return None };
         let me = sc.sim.world().person(who);
         let mine = f.done_to() == Some(who) || sc.soc.minds.concerns(who, f) || f.spot() == Some(me.work);
@@ -400,22 +379,22 @@ mod oracle {
             return None;
         }
         let want = Frame::new(Verb::Kill).agent(Ref::Someone).patient(Ref::Beast(b)).mode(Mode::Wants(Ref::Person(who)));
-        if sc.posted.contains(&want) {
+        if posted.contains(&want) {
             return None;
         }
-        Some(Intent::Request { want, reward: coins.min(15) as u16 })
+        Some(Intent::Request { want: claim_of(&want), reward: coins.min(15) as u16 })
     }
 
-    pub fn options_old(sc: &Scene, who: PersonId, f: &Frame, today: u32) -> Vec<Intent> {
+    pub fn options_old(sc: &Scene, posted: &[Frame], who: PersonId, f: &Frame, today: u32) -> Vec<Intent> {
         let mut out = Vec::new();
         let threat = threat_old(f);
         let me = sc.sim.world().person(who);
         if let Some(to) = tell_whom_old(sc, who, f) {
-            out.push(Intent::Tell { to, claim: *f });
+            out.push(Intent::Tell { to, claim: claim_of(f) });
         }
         let kin = sc.soc.minds.kin_of(who).iter().any(|&k| sc.here(k) && sc.soc.minds.holds(k, f).is_none());
         if threat > 0 && kin {
-            out.push(Intent::Warn { claim: *f });
+            out.push(Intent::Warn { claim: claim_of(f) });
         }
         if let Some(place) = f.spot().filter(|&p| threat >= 50 && to_people_old(f) && p != me.home) {
             let until = today + if f.done_to() == Some(who) { 4 } else { 2 };
@@ -423,14 +402,14 @@ mod oracle {
         }
         if vague_old(f) > 0 {
             if let Some(of) = ask_whom_old(sc, who, f) {
-                out.push(Intent::Ask { of, claim: *f });
+                out.push(Intent::Ask { of, claim: claim_of(f) });
             }
         }
-        let on_board = sc.posted.iter().any(|p| p.covers(f) || f.covers(p));
+        let on_board = posted.iter().any(|p| p.covers(f) || f.covers(p));
         if threat > 0 && to_people_old(f) && f.spot().is_some() && f.mode == Mode::Fact && !on_board {
-            out.push(Intent::Post { claim: *f });
+            out.push(Intent::Post { claim: claim_of(f) });
         }
-        if let Some(r) = request_old(sc, who, f, threat) {
+        if let Some(r) = request_old(sc, posted, who, f, threat) {
             out.push(r);
         }
         if let Some(to) = wish_old(f).filter(|&p| p != who && sc.here(p) && could_fill_old(who, f, sc.soc)) {
@@ -447,8 +426,8 @@ mod tests {
     use super::oracle::*;
     use super::*;
     use kernel::{PlaceId, Unit};
-    use overmind::Persona;
-    use world::{Role, Sheet, Skill, Temperament};
+    use overmind::{claim_of, Persona};
+    use world::{Frame, Role, Sheet, Skill, Temperament};
 
     const REFS: [Ref; 12] = [
         Ref::Unknown,
@@ -563,13 +542,11 @@ mod tests {
             for f in set() {
                 let c = claim_of(&f);
                 assert_eq!(threat_claim(&c), threat_old(&f), "threat of {f:?}");
-                assert_eq!(threat(&f), threat_old(&f));
                 for who in (0..6u32).map(PersonId) {
                     assert_eq!(nearness_claim(who, &c, &sim, &soc), nearness_old(who, &f, &sim, &soc), "nearness of {f:?}");
                     assert_eq!(could_fill_claim(who, &c, &soc), could_fill_old(who, &f, &soc), "could_fill of {f:?}");
                     let old = press_old(who, &f, &sim, &soc);
                     assert_eq!(press_claim(who, &c, &sim, &soc), old, "press of {f:?} for {who:?}");
-                    assert_eq!(press(who, &f, &sim, &soc), old);
                 }
             }
         }
@@ -579,17 +556,18 @@ mod tests {
     fn options_claim_is_the_old_options_in_list_and_order() {
         let set = set();
         let on_board: Vec<Frame> = set.iter().step_by(37).copied().collect();
+        let on_board_claims: Vec<Claim> = on_board.iter().map(claim_of).collect();
         for seed in [1, 2, 3] {
             let (sim, soc) = town(seed);
             let none: &[Frame] = &[];
-            for (posted, office) in [(none, None), (on_board.as_slice(), Some(PersonId(0)))] {
-                let sc = Scene { sim: &sim, soc: &soc, office, posted };
+            let no_claims: &[Claim] = &[];
+            for (posted, claims, office) in [(none, no_claims, None), (on_board.as_slice(), on_board_claims.as_slice(), Some(PersonId(0)))] {
+                let sc = Scene { sim: &sim, soc: &soc, office, posted: claims };
                 for f in &set {
                     let c = claim_of(f);
                     for who in (0..6u32).map(PersonId) {
-                        let old = options_old(&sc, who, f, 8);
+                        let old = options_old(&sc, posted, who, f, 8);
                         assert_eq!(sc.options_claim(who, &c, 8), old, "options of {f:?} for {who:?} on seed {seed}");
-                        assert_eq!(sc.options(who, f, 8), old);
                     }
                 }
             }

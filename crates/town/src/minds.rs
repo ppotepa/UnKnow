@@ -255,7 +255,7 @@ pub fn features_with(w: &Weighing, feel: Option<&[Fx; AFFECT_FEATURES]>) -> Vec<
     for k in Kind::ALL {
         x.push(bit(w.options.iter().any(|i| i.kind() == k)));
     }
-    let verb = w.frame.verb as u8;
+    let verb = w.claim.view().verb as u8;
     x.extend((0..5).map(|b| bit(verb >> b & 1 == 1)));
     x.extend((0..3).map(|b| bit(w.roll >> (56 + b) & 1 == 1)));
     debug_assert_eq!(x.len(), AFFECT_AT);
@@ -278,7 +278,7 @@ pub fn feel_features(a: &overmind::affect::Affect) -> [Fx; AFFECT_FEATURES] {
 /// of another kind (two when the frame is the person's own) when it scores high enough.
 fn select(w: &Weighing, mut scored: Vec<Choice>) -> Vec<Choice> {
     scored.sort_by(|a, b| b.score.cmp(&a.score).then(a.intent.kind().cmp(&b.intent.kind())));
-    let Some(first) = scored.first().copied() else { return Vec::new() };
+    let Some(first) = scored.first().cloned() else { return Vec::new() };
     if first.intent == Intent::Nothing {
         return vec![first];
     }
@@ -393,7 +393,7 @@ impl Minds {
             .map(|(k, i)| {
                 let (rule, drive) = Rules::score(w, i, k);
                 let pts = ((scores[i.kind() as usize].0 as i64 * 4 * m) >> 16).clamp(-m, m) as i32;
-                Choice { intent: *i, score: (rule as i32 + pts).clamp(0, 100) as u8, drive }
+                Choice { intent: i.clone(), score: (rule as i32 + pts).clamp(0, 100) as u8, drive }
             })
             .collect();
         let net = select(w, scored);
@@ -1011,14 +1011,14 @@ mod tests {
     }
 
     fn weighing(who: u32) -> Weighing {
-        let claim = Frame::new(Verb::Attack).agent(Ref::Someone).patient(Ref::Person(PersonId(who)));
+        let claim = know::claim::Claim::from_frame(&Frame::new(Verb::Attack).agent(Ref::Someone).patient(Ref::Person(PersonId(who))));
         Weighing {
             who: PersonId(who),
-            frame: claim,
+            claim: claim.clone(),
             press: [90, 0, 20, 30, 40],
             pressure: [50, 20, 30, 10, 60],
             vector: crate::Vector { weight: [60, 40, 50, 30, 70], bias: [0; KINDS] },
-            options: vec![Intent::Warn { claim }, Intent::Post { claim }, Intent::Nothing],
+            options: vec![Intent::Warn { claim: claim.clone() }, Intent::Post { claim }, Intent::Nothing],
             own: true,
             roll: 0x1234_5678_9abc_def0,
         }

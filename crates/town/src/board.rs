@@ -12,7 +12,7 @@ use phrase::Notice;
 use sim::{Happening, Sim};
 use world::items::{stock_for, wanted_by, Item};
 use world::social::incident;
-use world::{About, Activity, Evidence, Feeling, Frame, Person, PlaceKind, Pos, Ref, Relation, Skill, Thing, World};
+use world::{About, Activity, Evidence, Feeling, Person, PlaceKind, Pos, Ref, Relation, Skill, Thing, World};
 
 use crate::names::SpeechNames;
 use crate::report::{Answer, Cause, What};
@@ -88,7 +88,7 @@ pub struct Note {
     pub id: u32,
     pub section: Section,
     pub source: Source,
-    pub claim: Option<Frame>,
+    pub claim: Option<Claim>,
     pub text: String,
     /// True once the player has read it.
     pub read: bool,
@@ -102,11 +102,6 @@ pub struct Note {
 }
 
 impl Note {
-    /// The claim the entry puts in a reader's mind, as a claim.
-    pub fn claim_of(&self) -> Option<Claim> {
-        self.claim.as_ref().map(Claim::from_frame)
-    }
-
     /// The word for what the entry is about, from what it follows from.
     pub fn category(&self) -> &'static str {
         match self.source {
@@ -203,27 +198,20 @@ impl Board {
 }
 
 /// A warning a person posted, kept until a day.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Posted {
-    pub claim: Frame,
+    pub claim: Claim,
     pub author: PersonId,
     pub until: u32,
     /// The mark of the intent it carries out.
     pub mark: u32,
 }
 
-impl Posted {
-    /// The warning's claim, as a claim.
-    pub fn claim_of(&self) -> Claim {
-        Claim::from_frame(&self.claim)
-    }
-}
-
 /// An entry about to go up: everything a note holds but its id, and its causes.
 pub(crate) struct Draft {
     pub section: Section,
     pub source: Source,
-    pub claim: Option<Frame>,
+    pub claim: Option<Claim>,
     pub text: String,
     pub author: Option<PersonId>,
     pub backers: Vec<PersonId>,
@@ -233,7 +221,7 @@ pub(crate) struct Draft {
 
 impl Draft {
     /// An entry of the town's own, or one with an author, with no reward.
-    pub fn plain(section: Section, source: Source, claim: Option<Frame>, text: String, author: Option<PersonId>, cause: Cause) -> Draft {
+    pub fn plain(section: Section, source: Source, claim: Option<Claim>, text: String, author: Option<PersonId>, cause: Cause) -> Draft {
         Draft { section, source, claim, text, author, backers: Vec::new(), reward: 0, cause: [cause, Cause::None] }
     }
 }
@@ -315,11 +303,6 @@ fn routine_hours(keeper: &Person, place: PlaceId) -> Option<(u8, u8)> {
     Some(((r[first].minute / 60) as u8, close.div_ceil(60) as u8))
 }
 
-/// People other than the doer who hold a frame.
-pub fn holders(soc: &Society, claim: &Frame) -> usize {
-    holders_claim(soc, &Claim::from_frame(claim))
-}
-
 /// People other than the doer who hold a claim.
 pub fn holders_claim(soc: &Society, c: &Claim) -> usize {
     let doer = c.view().subject();
@@ -357,7 +340,8 @@ impl Life {
     /// steps and at last is forgotten.
     pub(crate) fn wear(&mut self, cx: &mut Ctx) {
         for f in cx.soc.minds.fade(cx.sim.now()) {
-            self.note(None, What::Faded { who: f.who, was: f.was, now: f.now }, [Cause::Source(f.who, f.was), Cause::Snap]);
+            let source = Cause::Source(f.who, Box::new(f.was.clone()));
+            self.note(None, What::Faded { who: f.who, was: f.was, now: f.now }, [source, Cause::Snap]);
         }
     }
 
@@ -375,10 +359,9 @@ impl Life {
             let new = cx.soc.minds.held(who, &claim).is_none();
             cx.soc.minds.learn_held(who, Held { claim: claim.clone(), confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
             let place = self.place_of(who, cx.sim);
-            let frame = *claim.view();
-            self.note(place, What::Learnt { who, claim: frame, whole: None, how: "saw-the-fields".into() }, [Cause::Trouble, Cause::Snap]);
+            self.note(place, What::Learnt { who, claim: claim.clone(), whole: None, how: "saw-the-fields".into() }, [Cause::Trouble, Cause::Snap]);
             if new {
-                self.weigh(who, frame, cx);
+                self.weigh(who, &claim, cx);
             }
         }
     }
@@ -466,7 +449,7 @@ impl Life {
     pub(crate) fn warning_text(&self, p: &Posted, sim: &Sim) -> String {
         let names = SpeechNames { world: sim.world() };
         let today = sim.now().day() as u32;
-        let said = phrase::notice(&Notice::fact(&p.claim_of()), today, &names, self.seed ^ (p.mark as u64) << 8);
+        let said = phrase::notice(&Notice::fact(&p.claim), today, &names, self.seed ^ (p.mark as u64) << 8);
         format!("{said} Posted by {}.", world::Names::person(&names, p.author))
     }
 
@@ -474,12 +457,12 @@ impl Life {
     fn drafts(&self, cx: &Ctx) -> Vec<Draft> {
         let today = cx.sim.now().day() as u32;
         let names = SpeechNames { world: cx.sim.world() };
-        let mut out: Vec<Draft> = self.posted.iter().map(|p| Draft::plain(Section::News, Source::Warning(p.mark), Some(p.claim), self.warning_text(p, cx.sim), Some(p.author), Cause::Mark(p.mark))).collect();
+        let mut out: Vec<Draft> = self.posted.iter().map(|p| Draft::plain(Section::News, Source::Warning(p.mark), Some(p.claim.clone()), self.warning_text(p, cx.sim), Some(p.author), Cause::Mark(p.mark))).collect();
         for (i, (notice, claim)) in self.notices(cx.sim, cx.soc, cx.board).into_iter().take(NEWS_MOST).enumerate() {
             let claim: Option<Claim> = claim;
             let text = phrase::notice(&notice, today, &names, self.seed ^ (i as u64) << 8);
-            let cause = claim.as_ref().map_or(Cause::Snap, |c| Cause::Claim(*c.view()));
-            out.push(Draft::plain(Section::News, Source::Town(notice), claim.as_ref().map(|c| *c.view()), text, None, cause));
+            let cause = claim.as_ref().map_or(Cause::Snap, |c| Cause::Claim(Box::new(c.clone())));
+            out.push(Draft::plain(Section::News, Source::Town(notice), claim, text, None, cause));
         }
         out.extend(self.request_drafts(cx.sim));
         out.extend(self.work_drafts(cx));
@@ -501,7 +484,7 @@ impl Life {
                 continue;
             }
             let other = world.people.iter().find(|p| p.work == place && p.id != who && !cx.sim.avoids(p.id, place)).map(|p| p.id);
-            let claim = *needs_help(other, place).view();
+            let claim = needs_help(other, place);
             let text = format!("Hands wanted at {}: {} keeps away until day {}.", world::Names::place(&names, place), name(who), until + 1);
             out.push(Draft::plain(Section::Work, Source::Hands(place, who), Some(claim), text, other, Cause::Mark(mark)));
         }
@@ -547,7 +530,7 @@ impl Life {
     /// The entry of an offer of help in hand.
     pub(crate) fn help_draft(&self, who: PersonId, to: PersonId, mark: u32, world: &World) -> Draft {
         let names = SpeechNames { world };
-        let claim = *offers_help(who, to).view();
+        let claim = offers_help(who, to);
         let text = format!("{} offers a hand to {}.", world::Names::person(&names, who), world::Names::person(&names, to));
         Draft::plain(Section::Work, Source::Help(who, mark), Some(claim), text, Some(who), Cause::Mark(mark))
     }
@@ -570,14 +553,14 @@ impl Life {
             let held = selling(soc, &keepers);
             if !held.is_empty() {
                 let words: Vec<&str> = held.iter().map(|i| i.plural()).collect();
-                let claim = *offers_stores(first, place).view();
+                let claim = offers_stores(first, place);
                 let text = format!("At {at}: {}. Ask {}.", list_words(&words), world.person(first).name);
                 sells.push(Draft::plain(Section::Goods, Source::Sells(place), Some(claim), text, Some(first), Cause::Snap));
             }
             for &item in &Item::ALL {
                 let wanted = keepers.iter().any(|k| wanted_by(&soc.trades[k.index()], item));
                 if wanted && keepers.iter().all(|k| soc.goods[k.index()].count(item) == 0) {
-                    let claim = *needs_item(first, item as u8, place).view();
+                    let claim = needs_item(first, item as u8, place);
                     let text = format!("Wanted at {at}: {}. Ask {}.", item.plural(), world.person(first).name);
                     lacks.push(Draft::plain(Section::Goods, Source::Lacks(place, item), Some(claim), text, Some(first), Cause::Snap));
                 }
@@ -631,7 +614,7 @@ impl Life {
         let place = d.author.and_then(|a| self.place_of(a, cx.sim));
         let note = Note { id, section: d.section, source: d.source, claim: d.claim, text: d.text, read: false, author: d.author, backers: d.backers, reward: d.reward, day };
         let at = cx.board.notes.iter().rposition(|n| n.section <= note.section).map_or(0, |i| i + 1);
-        let what = What::Entry { id, section: note.section, claim: note.claim, author: note.author, backers: note.backers.clone(), reward: note.reward, text: note.text.clone() };
+        let what = What::Entry { id, section: note.section, claim: note.claim.clone(), author: note.author, backers: note.backers.clone(), reward: note.reward, text: note.text.clone() };
         cx.board.notes.insert(at, note);
         self.note(place, what, d.cause);
     }
@@ -645,7 +628,7 @@ impl Life {
 
     /// Why an entry came down, in a word, and what it follows from.
     fn why_down(&self, n: &Note, cx: &Ctx) -> (&'static str, Cause) {
-        let killed = |b| Cause::Claim(*killed_beast(b).view());
+        let killed = |b| Cause::Claim(Box::new(killed_beast(b)));
         match n.source {
             Source::Town(Notice::Trouble { .. }) if cx.sim.trouble().is_none() => ("ended", killed(world::beast::BOAR)),
             Source::Town(_) => ("old", Cause::Snap),
@@ -706,16 +689,15 @@ impl Life {
             let open = (persona.temperament.openness.0 as u32 * 40 / 65535) as u8;
             let place = self.place_of(who, cx.sim);
             let read = self.note(place, What::Read { who, entries: cx.board.notes.len() }, [Cause::Board(cx.board.notes.first().map_or(0, |n| n.id)), Cause::None]);
-            let entries: Vec<(u32, Claim)> = cx.board.notes.iter().filter(|n| n.section != Section::Goods).filter_map(|n| n.claim_of().map(|c| (n.id, c))).collect();
+            let entries: Vec<(u32, Claim)> = cx.board.notes.iter().filter(|n| n.section != Section::Goods).filter_map(|n| n.claim.clone().map(|c| (n.id, c))).collect();
             for (k, (id, claim)) in entries.into_iter().enumerate() {
                 let believes = chance(self.seed, stream::TALK, i as u64, BOARD + 1 + k as u64, day, Unit::from_percent(45 + open));
                 if believes && cx.soc.minds.held(who, &claim).is_none() {
                     let held = Held { claim: claim.clone(), confidence: Unit::from_percent(60), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: now, worn: 0 };
                     cx.soc.minds.learn_held(who, held);
                     let how = format!("from:board entry:e{id}");
-                    let frame = *claim.view();
-                    self.note(place, What::Learnt { who, claim: frame, whole: None, how }, [Cause::Mark(read), Cause::Board(id)]);
-                    self.weigh(who, frame, cx);
+                    self.note(place, What::Learnt { who, claim: claim.clone(), whole: None, how }, [Cause::Mark(read), Cause::Board(id)]);
+                    self.weigh(who, &claim, cx);
                 }
             }
         }
@@ -723,17 +705,11 @@ impl Life {
 
     /// A person posts a warning on the board now: it goes up at once in the
     /// news, and stays for three days.
-    pub(crate) fn post(&mut self, who: PersonId, claim: Frame, mark: u32, cx: &mut Ctx) {
-        self.post_claim(who, &Claim::from_frame(&claim), mark, cx);
-    }
-
-    /// `post` of a claim; the posted warning keeps the claim's frame.
-    pub(crate) fn post_claim(&mut self, who: PersonId, claim: &Claim, mark: u32, cx: &mut Ctx) {
-        let claim = *claim.view();
+    pub(crate) fn post(&mut self, who: PersonId, claim: &Claim, mark: u32, cx: &mut Ctx) {
         let until = cx.sim.now().day() as u32 + POSTED_DAYS;
-        let p = Posted { claim, author: who, until, mark };
+        let p = Posted { claim: claim.clone(), author: who, until, mark };
+        let d = Draft::plain(Section::News, Source::Warning(mark), Some(claim.clone()), self.warning_text(&p, cx.sim), Some(who), Cause::Mark(mark));
         self.posted.push(p);
-        let d = Draft::plain(Section::News, Source::Warning(mark), Some(claim), self.warning_text(&p, cx.sim), Some(who), Cause::Mark(mark));
         self.put_up(d, cx);
     }
 }
@@ -761,8 +737,8 @@ fn list_words(words: &[&str]) -> String {
 }
 
 /// The beast a wish names, the boar when it names none.
-pub(crate) fn beast_of(want: &Frame) -> u8 {
-    match want.patient {
+pub(crate) fn beast_of(want: &Claim) -> u8 {
+    match want.view().patient {
         Ref::Beast(b) => b,
         _ => world::beast::BOAR,
     }
@@ -775,24 +751,25 @@ mod tests {
     use crate::fixtures::{flour, FARMER, KEEPER};
     use world::social::{deed, feels};
     use know::fx::Belief;
-    use world::{Verb};
+    use world::{Frame, Verb};
 
-    fn note(claim: Option<Frame>) -> Note {
+    fn note(claim: Option<Claim>) -> Note {
         Note { id: 1, section: Section::News, source: Source::Warning(1), claim, text: String::new(), read: false, author: None, backers: Vec::new(), reward: 0, day: 1 }
     }
 
     #[test]
     fn the_claims_of_a_note_and_a_posted_warning_are_the_claims_of_their_frames() {
         let f = incident(incident::BOAR, PlaceId(3), 2);
-        assert_eq!(note(Some(f)).claim_of().map(|c| *c.view()), Some(f));
-        assert!(note(None).claim_of().is_none());
-        let p = Posted { claim: f, author: PersonId(1), until: 5, mark: 1 };
-        assert_eq!(*p.claim_of().view(), f);
-        assert!(p.claim_of().exact());
+        let c = Claim::from_frame(&f);
+        assert_eq!(note(Some(c.clone())).claim.map(|c| *c.view()), Some(f));
+        assert!(note(None).claim.is_none());
+        let p = Posted { claim: c, author: PersonId(1), until: 5, mark: 1 };
+        assert_eq!(*p.claim.view(), f);
+        assert!(p.claim.exact());
     }
 
     #[test]
-    fn holders_by_a_claim_equal_holders_by_a_frame() {
+    fn holders_count_the_others_who_hold_a_claim() {
         let mut t = flour(false);
         let now = t.sim.now();
         let seen = |claim: Frame| Belief { claim, confidence: Unit::ONE, evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
@@ -804,10 +781,7 @@ mod tests {
                 t.soc.minds.learn(FARMER, seen(*f));
             }
         }
-        for f in &frames {
-            assert_eq!(holders(&t.soc, f), holders_claim(&t.soc, &Claim::from_frame(f)));
-        }
-        assert!(frames.iter().any(|f| holders(&t.soc, f) > 0));
+        assert!(frames.iter().any(|f| holders_claim(&t.soc, &Claim::from_frame(f)) > 0));
     }
 
     /// A board of twelve news entries, posted on days 1 to 12, with the sources

@@ -107,7 +107,7 @@ impl Life {
             let r = self.reasons.remove(i);
             let still = self.reconcile_route(r.who, r.place, cx);
             if day <= r.until {
-                let because = change.and_then(|c| c.after.as_ref()).map_or(Cause::None, |b| Cause::Source(r.who, *b.claim.view()));
+                let because = change.and_then(|c| c.after.as_ref()).map_or(Cause::None, |b| Cause::Source(r.who, Box::new(b.claim.clone())));
                 let at = self.place_of(r.who, cx.sim);
                 let mark = self.note(at, What::Act(Act::Review { who: r.who, place: r.place, still }), [Cause::Mark(r.mark), because]);
                 if !still {
@@ -168,7 +168,7 @@ mod tests {
             if held(&denial).is_some_and(|b| b.evidence >= Evidence::Told && b.confidence > old.confidence) {
                 return false;
             }
-            old.confidence >= Unit::from_percent(20) && crate::threat(&old.claim) >= 50
+            old.confidence >= Unit::from_percent(20) && crate::threat_claim(&know::claim::Claim::from_frame(&old.claim)) >= 50
         }
     }
 

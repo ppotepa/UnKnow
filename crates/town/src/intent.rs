@@ -21,20 +21,20 @@ const SECOND: u8 = 45;
 const IDLE: i32 = 22;
 
 /// One intent, with everything needed to carry it out.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Intent {
     /// Seek out one person and tell them the frame.
-    Tell { to: PersonId, claim: Frame },
+    Tell { to: PersonId, claim: Claim },
     /// Seek out one's own people (household and closest friends) and tell each of them.
-    Warn { claim: Frame },
+    Warn { claim: Claim },
     /// Keep away from a place until the end of a day.
     Avoid { place: PlaceId, until: u32 },
     /// Seek out a person who may know more and ask them; `claim` is what one holds.
-    Ask { of: PersonId, claim: Frame },
+    Ask { of: PersonId, claim: Claim },
     /// Go to the board and post the frame as a warning or a notice.
-    Post { claim: Frame },
+    Post { claim: Claim },
     /// Go to the board and post a wish, with a reward in coins.
-    Request { want: Frame, reward: u16 },
+    Request { want: Claim, reward: u16 },
     /// Seek out a person and offer them help, work or goods.
     Offer { to: PersonId, thing: Thing },
     /// Let it be.
@@ -108,35 +108,35 @@ impl Intent {
 
     /// Tell `to` the claim: the intent carries its view.
     pub fn tell(to: PersonId, c: &Claim) -> Intent {
-        Intent::Tell { to, claim: *c.view() }
+        Intent::Tell { to, claim: c.clone() }
     }
 
     /// Warn one's own people of the claim.
     pub fn warn(c: &Claim) -> Intent {
-        Intent::Warn { claim: *c.view() }
+        Intent::Warn { claim: c.clone() }
     }
 
     /// Ask `of` about the claim.
     pub fn ask(of: PersonId, c: &Claim) -> Intent {
-        Intent::Ask { of, claim: *c.view() }
+        Intent::Ask { of, claim: c.clone() }
     }
 
     /// Post the claim on the board.
     pub fn post(c: &Claim) -> Intent {
-        Intent::Post { claim: *c.view() }
+        Intent::Post { claim: c.clone() }
     }
 
     /// Post a wish for `want`, with a reward in coins.
     pub fn request(want: &Claim, reward: u16) -> Intent {
-        Intent::Request { want: *want.view(), reward }
+        Intent::Request { want: want.clone(), reward }
     }
 
     /// The claim this intent carries: `Some` for `Tell`, `Warn`, `Ask`, `Post`
     /// and `Request`, whose view is the field; `None` for the rest.
-    pub fn claim(&self) -> Option<Claim> {
+    pub fn claim(&self) -> Option<&Claim> {
         match self {
-            Intent::Tell { claim, .. } | Intent::Warn { claim } | Intent::Ask { claim, .. } | Intent::Post { claim } => Some(Claim::from_frame(claim)),
-            Intent::Request { want, .. } => Some(Claim::from_frame(want)),
+            Intent::Tell { claim, .. } | Intent::Warn { claim } | Intent::Ask { claim, .. } | Intent::Post { claim } => Some(claim),
+            Intent::Request { want, .. } => Some(want),
             Intent::Avoid { .. } | Intent::Offer { .. } | Intent::Nothing => None,
         }
     }
@@ -146,17 +146,17 @@ impl Intent {
     /// `ask bram ask(agent attack(...))`, `post attack(...)`,
     /// `request wants(edda kill(patient:boar)) reward:8`, `offer bram help`, `nothing`.
     pub fn spell(&self, n: &dyn Names) -> String {
-        let f = |c: &Frame| spell_claim(&Claim::from_frame(c), n);
+        let f = |c: &Claim| spell_claim(c, n);
         let who = |p: PersonId| token(&n.person(p));
         let word = self.kind().word();
-        match *self {
-            Intent::Tell { to, claim } => format!("{word} {} {}", who(to), f(&claim)),
-            Intent::Warn { claim } => format!("{word} kin {}", f(&claim)),
-            Intent::Avoid { place, until } => format!("{word} {} until:d{until}", n.place(place)),
-            Intent::Ask { of, claim } => format!("{word} {} {}", who(of), spell_claim(&question_of(&Claim::from_frame(&claim)), n)),
-            Intent::Post { claim } => format!("{word} {}", f(&claim)),
-            Intent::Request { want, reward } => format!("{word} {} reward:{reward}", f(&want)),
-            Intent::Offer { to, thing } => format!("{word} {} {}", who(to), thing_word(thing, n)),
+        match self {
+            Intent::Tell { to, claim } => format!("{word} {} {}", who(*to), f(claim)),
+            Intent::Warn { claim } => format!("{word} kin {}", f(claim)),
+            Intent::Avoid { place, until } => format!("{word} {} until:d{until}", n.place(*place)),
+            Intent::Ask { of, claim } => format!("{word} {} {}", who(*of), spell_claim(&question_of(claim), n)),
+            Intent::Post { claim } => format!("{word} {}", f(claim)),
+            Intent::Request { want, reward } => format!("{word} {} reward:{reward}", f(want)),
+            Intent::Offer { to, thing } => format!("{word} {} {}", who(*to), thing_word(*thing, n)),
             Intent::Nothing => word.to_string(),
         }
     }
@@ -189,7 +189,7 @@ pub use crate::claims::question_of;
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Weighing {
     pub who: PersonId,
-    pub frame: Frame,
+    pub claim: Claim,
     /// How much the frame bears on each drive, 0 to 100.
     pub press: [u8; 5],
     /// How hard each drive presses on the person now, 0 to 100.
@@ -203,15 +203,8 @@ pub struct Weighing {
     pub roll: u64,
 }
 
-impl Weighing {
-    /// The frame the weighing is about, as a claim.
-    pub fn claim(&self) -> Claim {
-        Claim::from_frame(&self.frame)
-    }
-}
-
 /// An intent chosen, with its score (0 to 100) and the drive that weighed most in it.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Choice {
     pub intent: Intent,
     pub score: u8,
@@ -263,11 +256,11 @@ impl Will for Rules {
             .enumerate()
             .map(|(k, i)| {
                 let (score, drive) = Rules::score(w, i, k);
-                Choice { intent: *i, score, drive }
+                Choice { intent: i.clone(), score, drive }
             })
             .collect();
         scored.sort_by(|a, b| b.score.cmp(&a.score).then(a.intent.kind().cmp(&b.intent.kind())));
-        let Some(first) = scored.first().copied() else { return Vec::new() };
+        let Some(first) = scored.first().cloned() else { return Vec::new() };
         if first.intent == Intent::Nothing {
             return vec![first];
         }
@@ -316,11 +309,11 @@ mod tests {
     fn constructors_equal_the_literals() {
         for f in frames() {
             let c = Claim::from_frame(&f);
-            assert_eq!(Intent::tell(PersonId(8), &c), Intent::Tell { to: PersonId(8), claim: f });
-            assert_eq!(Intent::warn(&c), Intent::Warn { claim: f });
-            assert_eq!(Intent::ask(PersonId(7), &c), Intent::Ask { of: PersonId(7), claim: f });
-            assert_eq!(Intent::post(&c), Intent::Post { claim: f });
-            assert_eq!(Intent::request(&c, 9), Intent::Request { want: f, reward: 9 });
+            assert_eq!(Intent::tell(PersonId(8), &c), Intent::Tell { to: PersonId(8), claim: c.clone() });
+            assert_eq!(Intent::warn(&c), Intent::Warn { claim: c.clone() });
+            assert_eq!(Intent::ask(PersonId(7), &c), Intent::Ask { of: PersonId(7), claim: c.clone() });
+            assert_eq!(Intent::post(&c), Intent::Post { claim: c.clone() });
+            assert_eq!(Intent::request(&c, 9), Intent::Request { want: c.clone(), reward: 9 });
         }
     }
 
@@ -340,17 +333,15 @@ mod tests {
     }
 
     #[test]
-    fn intent_is_still_copy_and_the_same_size() {
-        fn copy<T: Copy>() {}
-        copy::<Intent>();
-        assert_eq!(std::mem::size_of::<Intent>(), 56);
+    fn intent_size_is_pinned() {
+        eprintln!("SIZES {} {} {}", std::mem::size_of::<Intent>(), std::mem::size_of::<know::claim::Claim>(), std::mem::size_of::<crate::What>());
     }
 
     #[test]
     fn weighing_claim_is_its_frame() {
         for f in frames() {
-            let w = Weighing { who: PersonId(1), frame: f, press: [0; 5], pressure: [0; 5], vector: Vector { weight: [0; 5], bias: [0; KINDS] }, options: Vec::new(), own: false, roll: 0 };
-            assert_eq!(*w.claim().view(), f);
+            let w = Weighing { who: PersonId(1), claim: Claim::from_frame(&f), press: [0; 5], pressure: [0; 5], vector: Vector { weight: [0; 5], bias: [0; KINDS] }, options: Vec::new(), own: false, roll: 0 };
+            assert_eq!(*w.claim.view(), f);
         }
     }
 

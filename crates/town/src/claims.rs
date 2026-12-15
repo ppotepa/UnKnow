@@ -99,10 +99,10 @@ pub(crate) fn wish_to_kill(beast: u8, by: PersonId) -> Claim {
 
 /// Lib: what a request wants, as one of its backers wishes it.
 pub(crate) fn wish_of(r: &Request, backer: PersonId) -> Claim {
-    if !r.want_claim().exact() {
-        return claim_of(&r.want.mode(Mode::Wants(Ref::Person(backer))));
+    if !r.want.exact() {
+        return claim_of(&r.want.view().mode(Mode::Wants(Ref::Person(backer))));
     }
-    claim(&edit::wanted_by(r.want_claim().message(), &edit::person(backer.0)))
+    claim(&edit::wanted_by(r.want.message(), &edit::person(backer.0)))
 }
 
 /// Register: a guest gives help to a worker.
@@ -173,6 +173,17 @@ pub(crate) fn deed_by_claim(want: &Claim, doer: PersonId) -> Claim {
     claim(&edit::without_role(&m, MRole::Time))
 }
 
+/// The claim denied: the same message, held as not so (`Frame::mode(Mode::Not)`).
+pub(crate) fn denied(c: &Claim) -> Claim {
+    claim(&edit::as_not(c.message()))
+}
+
+/// Register: the signed receipt of a help given, dated and placed at the square.
+pub(crate) fn receipt(help: &Claim, day: u32, place: PlaceId) -> Claim {
+    let m = edit::with_role(help.message(), MRole::Time, &edit::day(day));
+    claim(&edit::with_role(&m, MRole::Place, &edit::place(place.0)))
+}
+
 /// True when `held` says the deed of `deed` was done: same verb and victim, the same exact doer, held as so.
 pub(crate) fn does(held: &Claim, deed: &Claim) -> bool {
     let (h, d) = (held.view(), deed.view());
@@ -233,9 +244,14 @@ mod tests {
         assert!(c.exact(), "{f:?}");
     }
 
+    /// The same wish, whoever wishes it, as the frame function said it.
+    fn old_same_wish(a: &Frame, b: &Frame) -> bool {
+        a.mode(Mode::Fact) == b.mode(Mode::Fact) && matches!(a.mode, Mode::Wants(_)) && matches!(b.mode, Mode::Wants(_))
+    }
+
     /// A request of which only the `want` matters.
     fn request(want: Frame) -> Request {
-        Request { id: 0, want, author: P, backers: vec![(P, 5)], day: 1, mark: 0, terms: Vec::new(), done: None, by: None, lapsed: false, false_claim: false, gone: None }
+        Request { id: 0, want: claim_of(&want), author: P, backers: vec![(P, 5)], day: 1, mark: 0, terms: Vec::new(), done: None, by: None, lapsed: false, false_claim: false, gone: None }
     }
 
     /// Frames of every shape the town meets, with the vague references.
@@ -309,7 +325,9 @@ mod tests {
     fn deed_by_equals_request_deed_by_over_the_set() {
         for f in set() {
             let r = request(f);
-            same(deed_by_claim(&claim_of(&f), Q), r.deed_by(Q));
+            let old = Frame { agent: Ref::Person(Q), mode: Mode::Fact, place: Where::Unknown, time: When::Unknown, ..f };
+            same(deed_by_claim(&claim_of(&f), Q), old);
+            assert_eq!(r.deed_by(Q), claim_of(&old));
         }
     }
 
@@ -318,7 +336,7 @@ mod tests {
         let fs = set();
         for a in fs.iter().step_by(7) {
             for b in fs.iter().step_by(11) {
-                assert_eq!(same_wish_claim(&claim_of(a), &claim_of(b)), crate::same_wish(a, b));
+                assert_eq!(same_wish_claim(&claim_of(a), &claim_of(b)), old_same_wish(a, b));
             }
         }
         let claim = Frame::new(Verb::Kill).agent(Ref::Person(P)).patient(Ref::Beast(beast::BOAR));
