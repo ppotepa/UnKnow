@@ -489,6 +489,7 @@ fn build_with(i: &Input) -> (Context, u64) {
 
 /// Sorts each kind best first, applies the caps of the kinds and then the cap of 64 by the drop
 /// rule, and lays the records out in the fixed order of kinds.
+#[cfg(test)]
 pub(crate) fn fit(by: [Vec<Scored>; KINDS]) -> Context {
     fit_with(by).0
 }

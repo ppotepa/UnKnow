@@ -4,7 +4,7 @@
 //! through the store, so ownership and conservation are kept there. Nothing
 //! here reveals hidden ownership.
 
-use kernel::id::{PersonId, PlaceId};
+use kernel::id::PersonId;
 use world::things::{At, Kind, Owner, Refuse, ThingId, Things};
 use world::Pos;
 
