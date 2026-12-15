@@ -42,9 +42,9 @@ impl Receipt {
 impl RunWriter {
     pub fn new(file: File, params: &Params, days: u32, world: u64, group_conversations: bool) -> io::Result<Self> {
         let header = if group_conversations {
-            format!("TOWN-RUN-2|{}|{}|{}|{}|{:016x}|town-rules-1|group-conversations-1\n", params.seed, params.size, params.people, days, world)
+            format!("TOWN-RUN-5|{}|{}|{}|{}|{:016x}|town-rules-1|group-conversations-1\n", params.seed, params.size, params.people, days, world)
         } else {
-            format!("TOWN-RUN-2|{}|{}|{}|{}|{:016x}|town-rules-1\n", params.seed, params.size, params.people, days, world)
+            format!("TOWN-RUN-5|{}|{}|{}|{}|{:016x}|town-rules-1\n", params.seed, params.size, params.people, days, world)
         };
         let mut out = BufWriter::new(file);
         out.write_all(header.as_bytes())?;
@@ -54,7 +54,7 @@ impl RunWriter {
     }
 
     pub fn row(&mut self, row: &str) -> io::Result<()> {
-        if !row.starts_with("TOWN-CHOICE-1|") || row.contains(['\n', '\r']) {
+        if !row.starts_with("TOWN-CHOICE-2|") || row.contains(['\n', '\r']) {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "noncanonical town decision row"));
         }
         self.out.write_all(row.as_bytes())?;

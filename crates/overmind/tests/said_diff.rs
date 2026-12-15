@@ -100,7 +100,9 @@ fn says_is_the_old_test_over_the_set() {
     let mut yes = 0usize;
     for (i, h) in set.iter().enumerate() {
         for (j, a) in set.iter().enumerate() {
-            let want = h == a || h.covers(a);
+            // Two claims are equal by their message since 4L1a: a question that names the role it
+            // asks about (not exact) is equal to the same question with that role empty.
+            let want = claims[i] == claims[j] || h.covers(a);
             assert_eq!(says(&claims[i], &claims[j]), want, "{h:?} {a:?}");
             yes += usize::from(want && i != j);
         }

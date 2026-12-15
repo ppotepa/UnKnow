@@ -40,7 +40,7 @@ pub const FORMAT: &str = "UKNOWN-SAVE-1";
 /// The game second a run starts at: 06:00 of the first day.
 pub const START: u64 = sim::START_DAY * GameTime::DAY + 6 * 3600;
 /// The version of the engine's replay behaviour; a save from another is refused.
-pub const ENGINE: &str = "headless-1";
+pub const ENGINE: &str = "headless-2";
 
 /// Every option that changes a run.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -875,6 +875,9 @@ mod tests {
         // A different engine, minds configuration or world.
         let mut g = save.clone();
         g.engine = "headless-0".into();
+        assert!(rejected(&g.encode()).contains("incompatible engine version"));
+        // A save of before 4L1a (its digests were taken over the frame's bytes) is refused too.
+        g.engine = "headless-1".into();
         assert!(rejected(&g.encode()).contains("incompatible engine version"));
         let mut h = save.clone();
         h.minds = "town-net-1/P64/bandit/max20/hash00000000".into();

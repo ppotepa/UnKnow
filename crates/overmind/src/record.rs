@@ -75,15 +75,24 @@ pub enum RecordPhase {
     React(Option<Act>),
 }
 
-fn raw_frame(f: Option<world::Frame>) -> String {
-    f.map_or_else(|| "-".into(), |frame| Claim::from_frame(&frame).encode())
+/// A token of version 2 (the message's text in hex), or with `legacy` the frame's of version 1,
+/// which only the reader of a `P1` line uses to check that it writes back what it read.
+fn raw_claim_as(c: world::Frame, legacy: bool) -> String {
+    let claim = Claim::from_frame(&c);
+    if legacy { claim.encode_v1() } else { claim.encode() }
 }
 
-fn raw_claim(c: world::Frame) -> String {
-    Claim::from_frame(&c).encode()
+fn raw_frame_as(f: Option<world::Frame>, legacy: bool) -> String {
+    f.map_or_else(|| "-".into(), |frame| raw_claim_as(frame, legacy))
 }
 
 pub(crate) fn raw_op(op: Op) -> String {
+    raw_op_as(op, false)
+}
+
+fn raw_op_as(op: Op, legacy: bool) -> String {
+    let raw_frame = |f| raw_frame_as(f, legacy);
+    let raw_claim = |c| raw_claim_as(c, legacy);
     match op {
         Op::Say { act, tone, topic } => format!("0,{},{},{}", act as u8, tone as u8, raw_frame(topic)),
         Op::Tell { from, to, claim } => format!("1,{},{},{}", from.0, to.0, raw_claim(claim)),
@@ -106,6 +115,12 @@ pub(crate) fn raw_op(op: Op) -> String {
 /// Records the legacy readable block plus a versioned, name-independent policy input.
 /// The `P1` line uses raw integers and stable IDs; percentages and names above remain for readers.
 pub fn record_phase(s: &Situation, n: &dyn Names, ops: &[Op], phase: RecordPhase) -> String {
+    record_phase_as(s, n, ops, phase, false)
+}
+
+/// The record of `record_phase`, as `P2` (tokens of version 2), or with `legacy` as the `P1` line
+/// of before 4L1a (tokens of version 1), which the reader writes to check a `P1` line it reads.
+pub(crate) fn record_phase_as(s: &Situation, n: &dyn Names, ops: &[Op], phase: RecordPhase, legacy: bool) -> String {
     let mut out = record(s, ops, n);
     let phase_key = match phase {
         RecordPhase::Decide => "decide".to_string(),
@@ -115,9 +130,10 @@ pub fn record_phase(s: &Situation, n: &dyn Names, ops: &[Op], phase: RecordPhase
     let t = s.temperament;
     let tension = s.tension;
     let mood = s.mood;
-    let frame = raw_frame;
+    let frame = |f| raw_frame_as(f, legacy);
+    let tag = if legacy { "P1" } else { "P2" };
     use std::fmt::Write as _;
-    let _ = write!(out, "P1|phase={phase_key}|me={}|actor={}|target={}|act={}|tone={}|topic={}|warmth={}|tension={},{},{}|toward={}|met={}|honest={}|levers={},{}|specificity={}|heard_by={}|outcome={}|about=", s.me.0, s.mv.actor.0, s.mv.target.0, s.mv.act as u8, s.mv.tone as u8, frame(s.mv.topic), t.warmth.0, tension.anxiety.0, tension.irritability.0, tension.suspicion.0, rel(s.toward), s.met as u8, s.reading.honest as u8, s.reading.levers[0].map_or(-1i16, |l| l as i16), s.reading.levers[1].map_or(-1i16, |l| l as i16), s.reading.specificity, s.reading.heard_by, s.outcome as u8);
+    let _ = write!(out, "{tag}|phase={phase_key}|me={}|actor={}|target={}|act={}|tone={}|topic={}|warmth={}|tension={},{},{}|toward={}|met={}|honest={}|levers={},{}|specificity={}|heard_by={}|outcome={}|about=", s.me.0, s.mv.actor.0, s.mv.target.0, s.mv.act as u8, s.mv.tone as u8, frame(s.mv.topic), t.warmth.0, tension.anxiety.0, tension.irritability.0, tension.suspicion.0, rel(s.toward), s.met as u8, s.reading.honest as u8, s.reading.levers[0].map_or(-1i16, |l| l as i16), s.reading.levers[1].map_or(-1i16, |l| l as i16), s.reading.specificity, s.reading.heard_by, s.outcome as u8);
     match s.about { Some((p, r)) => { let _ = write!(out, "{},{}", p.0, rel(r)); }, None => out.push('-') }
     let _ = write!(out, "|bears=");
     for (i, b) in s.bears.iter().enumerate() {
@@ -134,7 +150,7 @@ pub fn record_phase(s: &Situation, n: &dyn Names, ops: &[Op], phase: RecordPhase
     if s.kept {
         out.push_str("|kept=1");
     }
-    let _ = write!(out, "|ops={}", ops.iter().copied().map(raw_op).collect::<Vec<_>>().join(";"));
+    let _ = write!(out, "|ops={}", ops.iter().copied().map(|o| raw_op_as(o, legacy)).collect::<Vec<_>>().join(";"));
     out.push('\n');
     out
 }

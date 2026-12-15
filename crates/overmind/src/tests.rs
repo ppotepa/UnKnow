@@ -676,7 +676,7 @@ fn versioned_policy_records_keep_tone_levers_ids_and_phase() {
     let p = record_phase(&plain, &N, &plain_ops, RecordPhase::Decide);
     let w = record_phase(&warm, &N, &warm_ops, RecordPhase::Decide);
     assert_ne!(p, w);
-    assert!(p.contains("P1|phase=decide|me=1|actor=0|target=1"));
+    assert!(p.contains("P2|phase=decide|me=1|actor=0|target=1"));
     assert!(p.contains("tone:plain levers:"));
     assert!(w.contains("tone:warm levers:"));
     let (decoded, phase, recorded_ops) = decode_record_phase(&p).unwrap();
@@ -695,12 +695,12 @@ fn versioned_policy_records_keep_tone_levers_ids_and_phase() {
     let react_a = record_phase(&speaker, &N, &react_a_ops, RecordPhase::React(Some(Act::Tell)));
     let react_b = record_phase(&speaker, &N, &react_b_ops, RecordPhase::React(Some(Act::Refuse)));
     assert_ne!(react_a, react_b);
-    assert!(react_a.contains("P1|phase=react:"));
+    assert!(react_a.contains("P2|phase=react:"));
     assert_eq!(replay_record_phase(&react_a), Some(react_a_ops));
     assert_eq!(replay_record_phase(&react_b), Some(react_b_ops));
-    assert!(decode_record_phase(&p.replace("P1|", "P2|" )).is_none());
+    assert!(decode_record_phase(&p.replace("P2|", "P3|" )).is_none());
     assert!(decode_record_phase(&format!("{p}{p}")).is_none());
-    let raw = p.lines().find(|line| line.starts_with("P1|")).unwrap();
+    let raw = p.lines().find(|line| line.starts_with("P2|")).unwrap();
     let bad_warmth = raw.replace(&format!("|warmth={}|", plain.temperament.warmth.0), &format!("|warmth={}|", plain.temperament.warmth.0.wrapping_add(1)));
     assert!(decode_record_phase(&bad_warmth).is_none());
     assert!(decode_record_phase(&raw.replace("|ops=", "|unknown=0|ops=")).is_none());
