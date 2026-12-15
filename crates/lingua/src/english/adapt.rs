@@ -285,7 +285,8 @@ impl Bld {
             }
         } else if let Some(id) = self.arg(&c.thing, if thing_is_desc { c.qty } else { None }, owner) {
             // "What happened?", "What are people talking about?": what happens or is talked of is the topic
-            self.put(&mut roles, &[Role::Theme, Role::Quality, Role::Topic], &ok, id, "role");
+            let cands: &[Role] = if matches!(c.pred, EConcept::Happen | EConcept::Talk) { &[Role::Topic] } else { &[Role::Theme, Role::Quality] };
+            self.put(&mut roles, cands, &ok, id, "role");
         } else if let (Some(o), false) = (owner, matches!(c.owner, Arg::None)) {
             // An owner with no thing to hold: it is the possessor of nothing here.
             let _ = o;
