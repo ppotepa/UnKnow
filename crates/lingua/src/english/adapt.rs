@@ -283,6 +283,8 @@ impl Bld {
                 let id = self.push(Node::En(desc(d)));
                 roles.push((Role::Time, id));
             }
+        } else if c.thing == Arg::Unknown && c.quality.is_some() {
+            // "Is there a shop nearby?": the quality is said, so the "there" has no place of its own to fill
         } else if let Some(id) = self.arg(&c.thing, if thing_is_desc { c.qty } else { None }, owner) {
             // "What happened?", "What are people talking about?": what happens or is talked of is the topic
             let cands: &[Role] = if matches!(c.pred, EConcept::Happen | EConcept::Talk) { &[Role::Topic] } else { &[Role::Theme, Role::Quality] };
