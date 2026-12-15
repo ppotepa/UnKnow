@@ -1,7 +1,7 @@
 <#
  gate: the one check every worker and the coordinator runs (docs/masterplan.md section 6a, W3).
    gate.ps1 [-Fast]                 the crates changed against main (committed and uncommitted): cargo test and clippy; lingua-bench --check when crates/lingua changed (the default)
-   gate.ps1 -Full                   the whole workspace: cargo test --workspace (no test is marked slow; W8 shortened it), clippy, lingua-bench --check
+   gate.ps1 -Full                   the whole workspace: its test binaries built once and run 8 at a time (83 s became 29 s, the same 1,935 tests), doc tests, clippy, lingua-bench --check
    gate.ps1 -Measure [-Days 30]     release headless run, seeds 1 to 5, --living on --speech organic --speech-metrics: one Markdown table
    gate.ps1 -Measure -Save FILE     also writes the table to FILE; -Compare FILE prints the table with the saved values beside each change
    Every mode takes -Target DIR (CARGO_TARGET_DIR); a target on C:, inside the repository or on a drive with under 3 GB free is refused.
@@ -44,7 +44,7 @@ function Invoke-Step([string]$Name, [string[]]$CargoArgs) {
     # Where the time goes, across every gate run of every worker: D:\Temp\gate-times.csv (outside the repository).
     try { Add-Content -LiteralPath 'D:\Temp\gate-times.csv' -Value ("{0:yyyy-MM-dd HH:mm},{1},{2},{3},{4}" -f (Get-Date), (Split-Path -Leaf $dir), $Name, $secs, $built) -ErrorAction Stop } catch {}
     $out | Add-Content -LiteralPath $script:LogPath -Encoding utf8
-    foreach ($line in $out) { if ($line -match $Keep) { Say $line } }
+    foreach ($line in $out) { if ($line -match $Keep -and $line -notmatch 'ok\. 0 passed; 0 failed') { Say $line } }
     if ($code -ne 0) { $script:Failures.Add($Name) }
 }
 
@@ -94,8 +94,53 @@ function Invoke-Fast {
     if ($outside -gt 0) { Say "note: $outside changed paths outside crates/ are not mapped to a crate; -Full covers them" }
 }
 
+# The workspace's test binaries, built once and run side by side (cargo runs them one after another:
+# 53 s in all on 2026-12-15, the longest 16 s). Each runs in its package's folder with the variables
+# cargo gives it, as `cargo test` would; doc tests run after, through cargo.
+function Invoke-TestsParallel {
+    Say '-- test workspace (binaries in parallel)'
+    $t0 = Get-Date
+    $raw = @(& cargo test --workspace --no-run --message-format=json 2>&1 | ForEach-Object { $_.ToString() })
+    $code = $LASTEXITCODE
+    $raw | Where-Object { $_ -notmatch '^\{' } | Add-Content -LiteralPath $script:LogPath -Encoding utf8
+    $bins = @(foreach ($l in $raw) {
+            if ($l -notmatch '^\{"reason":"compiler-artifact"') { continue }
+            $a = $l | ConvertFrom-Json
+            if ($a.profile.test -and $a.executable) { [pscustomobject]@{ Exe = $a.executable; Dir = Split-Path -Parent $a.manifest_path; Name = "$($a.target.name) ($((Split-Path -Leaf (Split-Path -Parent $a.manifest_path))))" } }
+        })
+    $built = @($raw | Where-Object { $_ -match '"reason":"compiler-artifact"' -and $_ -match '"fresh":false' }).Count
+    if ($code -ne 0) {
+        foreach ($l in $raw) { if ($l -match '"rendered":"((?:error)[^"]*)') { Say $Matches[1] } }
+        $script:Failures.Add('test workspace (build)'); return
+    }
+    $results = @($bins | ForEach-Object -Parallel {
+            $b = $_
+            $psi = [Diagnostics.ProcessStartInfo]::new($b.Exe, '-q')
+            $psi.WorkingDirectory = $b.Dir
+            $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
+            $psi.Environment['CARGO_MANIFEST_DIR'] = $b.Dir
+            $p = [Diagnostics.Process]::Start($psi)
+            $err = $p.StandardError.ReadToEndAsync(); $out = $p.StandardOutput.ReadToEnd(); $p.WaitForExit()
+            [pscustomobject]@{ Name = $b.Name; Code = $p.ExitCode; Text = $out + $err.Result }
+        } -ThrottleLimit 8)
+    $passed = 0; $failed = 0
+    foreach ($r in $results) {
+        Add-Content -LiteralPath $script:LogPath -Value "== $($r.Name)`n$($r.Text)" -Encoding utf8
+        foreach ($m in [regex]::Matches($r.Text, '(\d+) passed; (\d+) failed')) { $passed += [int]$m.Groups[1].Value; $failed += [int]$m.Groups[2].Value }
+        if ($r.Code -ne 0) {
+            Say "FAILED: $($r.Name)"
+            foreach ($line in ($r.Text -split "`n")) { if ($line -match $Keep) { Say $line.TrimEnd() } }
+            $script:Failures.Add("test $($r.Name)")
+        }
+    }
+    $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds)
+    Say "   test result: $passed passed; $failed failed; $($bins.Count) binaries ($secs s, $built crates compiled)"
+    try { Add-Content -LiteralPath 'D:\Temp\gate-times.csv' -Value ("{0:yyyy-MM-dd HH:mm},{1},test workspace parallel,{2},{3}" -f (Get-Date), (Split-Path -Leaf $dir), $secs, $built) -ErrorAction Stop } catch {}
+    Invoke-Step 'doc tests' @('test', '--workspace', '--doc')
+}
+
 function Invoke-Full {
-    Invoke-Step 'test workspace' @('test', '--workspace')
+    Invoke-TestsParallel
     Invoke-Step 'clippy workspace' @('clippy', '--workspace', '--tests')
     Invoke-Step 'lingua-bench --check' @('run', '--release', '-p', 'lingua-bench', '--', '--check')
 }

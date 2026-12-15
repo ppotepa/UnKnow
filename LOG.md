@@ -2,6 +2,12 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · The full gate runs its tests side by side
+
+- Each step of the gate prints its seconds and the crates compiled, and appends them to `D:\Temp\gate-times.csv`, so where the time goes is measured, not guessed.
+- The first reading: of the full gate's 83 s, 78 were `cargo test --workspace` with 2 crates compiled; the 49 test binaries ran one after another, 53 s in all, the longest app-headless's 16 s, town's 11 s and lingua's 7 s.
+- `-Full` now builds them once and runs 8 at a time, each in its package's folder: 29 s, and the same 1,935 tests pass as under `cargo test`.
+
 ## 2026-12-15 · Two scripts for the coordinator's routine
 
 - `scripts/merge-worker.ps1`: merges a worker's branch, stops on a conflict with the worktree and branch kept (a branch deleted beside a conflicting merge cost a recovery through MERGE_HEAD), cleans up only after a clean merge, and runs the named crates' tests printing only failures and totals.
