@@ -1251,6 +1251,21 @@ pub const CLASSES: &[Class] = &[
             ("elk", "Deer", &["elk"]),
         ],
     },
+    Class {
+        name: "farm stock noun",
+        cat: Cat::Noun,
+        concept: "Boar",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "bull", "heifer", "goat", "piglet", "sow", "donkey", "mule", "pony",
+            "foal", "colt", "filly", "mare", "stallion", "ram", "ewe", "puppy",
+            "kitten", "hound", "mastiff", "terrier", "collie", "spaniel",
+        ],
+        own: &[
+            ("bison", "Boar", &["bison"]),
+            ("swine", "Boar", &["swine"]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
