@@ -55,7 +55,8 @@ pub struct Ask<'a> {
 pub enum Want {
     /// "What's new in town?": what happened.
     News,
-    /// "What is on the notice board?": what was read there.
+    /// "What is on the notice board?": what was read there. No reading of that question yet, so only a test asks it.
+    #[allow(dead_code)]
     Board,
     /// "Does anyone need help?": who needs a hand.
     Help,
