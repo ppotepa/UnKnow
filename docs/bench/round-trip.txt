@@ -1,6 +1,6 @@
 E01 | I'm going in the morning. | differs: word 13: wanted "time:n3", read back "place:n3" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En D Morning given
 E03 | If I had a coin, I'd buy a room. | differs: no reading of the text | back: none
-E05 | They said that you could help me. | differs: word 16: wanted "#2", read back "unknown" | back: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Aid agent:n3 recipient:n4 | n3 En addressee | n4 En speaker
+E05 | They said that you could help me. | differs: word 16: wanted "#2", read back "D" | back: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En D Person x2 given | n2 Ev Aid agent:n3 recipient:n4 | n3 En addressee | n4 En speaker
 E06 | Is the shop ready? | differs: no reading of the text | back: none
 E07 | Is the smith working today? | differs: word 14: wanted "a:ong", read back "|" | back: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 t:now | n1 En D Smith given | n2 En D Today
 E08 | I shouldn't have come here. | differs: no reading of the text | back: none

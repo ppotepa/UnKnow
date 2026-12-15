@@ -79,6 +79,10 @@ fn eng_certainty(c: mcl::Certainty) -> Certainty {
     }
 }
 
+fn is_day_word(c: EConcept) -> bool {
+    matches!(c, EConcept::Morning | EConcept::Day | EConcept::Evening | EConcept::Night)
+}
+
 fn nx() -> Node {
     Node::Nx { start: 0, len: 0 }
 }
@@ -115,6 +119,14 @@ impl Bld {
             Arg::Speaker => Ent::Speaker,
             Arg::Addressee => Ent::Addressee,
             Arg::Asked => Ent::Asked,
+            // "they" of nobody in particular: the people, two or more, whom the hearer knows.
+            Arg::Third(3) => match to_legend(EConcept::Person) {
+                Some(c) => Ent::Desc { concept: c, count: Some(2), qualities: Vec::new(), of: None, given: true },
+                None => {
+                    self.lose("pronoun");
+                    Ent::Unknown
+                }
+            },
             Arg::Third(_) => {
                 self.lose("pronoun");
                 Ent::Unknown
@@ -146,14 +158,13 @@ impl Bld {
                     _ => None,
                 };
                 match (referent, to_legend(*concept)) {
-                    (Some(id), Some(c)) => match legend::get(c).map(|e| e.class) {
-                        _ if lexicon::is_person(*concept) => Ent::Person(*id),
-                        Some(Class::Place) => Ent::Place(*id),
-                        _ => Ent::Thing(*id),
-                    },
+                    (Some(id), Some(_)) if lexicon::is_person(*concept) => Ent::Person(*id),
+                    // A thing or a place the town knows by number is told by its kind (and how many):
+                    // the number is not said, and the composer cannot say a kind from a number.
                     (_, Some(c)) => Ent::Desc {
                         concept: c,
-                        count: qty.and_then(|n| u16::try_from(n).ok()),
+                        // "this morning": the one morning that is now.
+                        count: if *det == Det::This && is_day_word(*concept) { Some(1) } else { qty.and_then(|n| u16::try_from(n).ok()) },
                         qualities: Vec::new(),
                         of,
                         given: matches!(det, Det::The | Det::This | Det::That | Det::My | Det::Your | Det::His | Det::Her | Det::Their),
@@ -496,6 +507,8 @@ struct Rd<'a> {
     m: &'a Message,
     lost: Vec<&'static str>,
     asked: Option<Wh>,
+    /// The amount of the description `thing_arg` read last.
+    count: Option<u16>,
 }
 
 impl<'a> Rd<'a> {
@@ -508,6 +521,7 @@ impl<'a> Rd<'a> {
     }
 
     fn thing_arg(&mut self, id: NodeId, det_of: &mut Option<Arg>) -> Arg {
+        self.count = None;
         let Some(Node::En(e)) = self.node(id) else {
             self.lose("shape");
             return Arg::Unknown;
@@ -534,7 +548,7 @@ impl<'a> Rd<'a> {
                 };
                 Arg::Thing { concept, det: Det::The, referent: Some(*i) }
             }
-            Ent::Desc { concept, count: _, qualities, of, given } => {
+            Ent::Desc { concept, count, qualities, of, given } => {
                 if !qualities.is_empty() {
                     self.lose("description");
                 }
@@ -543,8 +557,30 @@ impl<'a> Rd<'a> {
                     let owner = self.thing_arg(*o, &mut ignore);
                     *det_of = Some(owner);
                 }
+                self.count = *count;
+                if *given && *count == Some(2) && from_legend(*concept) == Some(EConcept::Person) && of.is_none() {
+                    self.count = None;
+                    return Arg::Third(3);
+                }
                 match from_legend(*concept) {
-                    Some(c) => Arg::Thing { concept: c, det: if *given { Det::The } else { Det::A }, referent: None },
+                    Some(c) => {
+                        // The determiner is the English side's own choice: the hearer knows it, it is
+                        // counted, it is a mass ("some" asked for, else none) or one of a kind.
+                        let this = *given && *count == Some(1) && is_day_word(c);
+                        let det = if this {
+                            self.count = None;
+                            Det::This
+                        } else if *given {
+                            Det::The
+                        } else if count.is_some() {
+                            Det::Bare
+                        } else if lexicon::entry(c).mass {
+                            if matches!(self.m.act, mcl::Act::Request | mcl::Act::Order | mcl::Act::Invite) { Det::Some } else { Det::Bare }
+                        } else {
+                            Det::A
+                        };
+                        Arg::Thing { concept: c, det, referent: None }
+                    }
                     None => {
                         self.lose("concept");
                         Arg::Unknown
@@ -569,8 +605,33 @@ impl<'a> Rd<'a> {
         }
     }
 
+    /// "I want to sleep": the holder's wish for an event, as `Want` over the event's verb.
+    fn wants(&mut self, args: &[NodeId]) -> Option<Content> {
+        let [holder, ev] = args else {
+            self.lose("shape");
+            return None;
+        };
+        let mut ignore = None;
+        let agent = self.thing_arg(*holder, &mut ignore);
+        let inner = self.content(*ev)?;
+        if !inner.pred.is_verb() || inner.neg || inner.reason.is_some() || inner.qty.is_some() {
+            self.lose("shape");
+            return None;
+        }
+        let mut c = Content::new(EConcept::Want);
+        c.agent = agent;
+        c.thing = Arg::Thing { concept: inner.pred, det: Det::Bare, referent: None };
+        c.patient = inner.thing;
+        c.place = inner.place;
+        c.time = inner.time;
+        Some(c)
+    }
+
     /// The content of an event node.
     fn content(&mut self, id: NodeId) -> Option<Content> {
+        if let Some(Node::Op { op: Op::Wants, args }) = self.node(id) {
+            return self.wants(args);
+        }
         let Some(Node::Ev { concept, roles, attrs }) = self.node(id) else {
             self.lose("shape");
             return None;
@@ -586,7 +647,9 @@ impl<'a> Rd<'a> {
         }
         let mut c = Content::new(pred);
         c.neg = attrs.negative;
-        if attrs.aspect.is_some_and(|a| a != Aspect::State) || attrs.modality != Modality::None {
+        // "I need to sleep" is a duty of a verb: the inner verb with `Must`, read as `Need`.
+        let must = attrs.modality == Modality::Must && pred.is_verb() && pred != EConcept::Be;
+        if attrs.aspect.is_some_and(|a| a != Aspect::State) || (attrs.modality != Modality::None && !must) {
             self.lose("attribute");
         }
         let mut owner: Option<Arg> = None;
@@ -625,10 +688,8 @@ impl<'a> Rd<'a> {
                 continue;
             }
             let arg = self.thing_arg(*rid, &mut of);
-            if let Arg::Thing { det, .. } = &arg {
-                if of.is_some() && *det == Det::A {
-                    // keep the article
-                }
+            if let (Some(n), Role::Theme) = (self.count, role) {
+                c.qty = Some(u32::from(n));
             }
             if name == "Have" && *role == Role::Theme && matches!(self.node(*rid), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Name") {
                 have_name = true;
@@ -656,6 +717,13 @@ impl<'a> Rd<'a> {
                     self.lose("owner");
                 }
             }
+        }
+        if must {
+            let inner = std::mem::replace(&mut c.thing, Arg::None);
+            c.patient = inner;
+            c.thing = Arg::Thing { concept: pred, det: Det::Bare, referent: None };
+            c.pred = EConcept::Need;
+            c.qty = None;
         }
         if have_name {
             // "I have a name" read back as the clause with the predicate Name.
@@ -701,7 +769,7 @@ fn plan_act(a: mcl::Act) -> Option<Act> {
 /// No plan for an act the English side has none for, a root that is not an event (or a
 /// negation, a report or a reason of one), an event with no English concept, or an operator.
 pub fn mcl_to_plan(m: &Message) -> (Option<SpeechPlan>, Lost) {
-    let mut rd = Rd { m, lost: Vec::new(), asked: None };
+    let mut rd = Rd { m, lost: Vec::new(), asked: None, count: None };
     let Some(act) = plan_act(m.act).or_else(|| (m.act == mcl::Act::AskWh).then_some(Act::AskWh(Wh::What))) else {
         return (None, Lost(vec!["act"]));
     };
@@ -725,6 +793,10 @@ pub fn mcl_to_plan(m: &Message) -> (Option<SpeechPlan>, Lost) {
             None
         }
         Node::Ev { .. } => match rd.content(NodeId(0)) {
+            Some(c) => Some(c),
+            None => return (None, Lost(rd.lost)),
+        },
+        Node::Op { op: Op::Wants, .. } => match rd.content(NodeId(0)) {
             Some(c) => Some(c),
             None => return (None, Lost(rd.lost)),
         },
@@ -783,6 +855,33 @@ pub fn mcl_to_plan(m: &Message) -> (Option<SpeechPlan>, Lost) {
         emoji: false,
     };
     (Some(plan), Lost(rd.lost))
+}
+
+fn unnumbered(a: &mut Arg) {
+    if let Arg::Thing { referent, .. } = a {
+        *referent = None;
+    }
+}
+
+fn unnumber(c: &mut Content) {
+    for a in [&mut c.agent, &mut c.patient, &mut c.thing, &mut c.owner, &mut c.place, &mut c.source] {
+        unnumbered(a);
+    }
+    if let Some(r) = &mut c.reason {
+        unnumber(r);
+    }
+}
+
+/// Whether two plans say the same: equal in every field the English side says. The number of a
+/// thing (`referent`) is the world's, the realizer never says it, so it is not compared.
+pub fn same_plan(a: &SpeechPlan, b: &SpeechPlan) -> bool {
+    let (mut x, mut y) = (a.clone(), b.clone());
+    for p in [&mut x, &mut y] {
+        if let Some(c) = &mut p.utt.content {
+            unnumber(c);
+        }
+    }
+    x == y
 }
 
 /// The question word of a question whose asked part is an argument of the content.

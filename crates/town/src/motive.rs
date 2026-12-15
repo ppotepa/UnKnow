@@ -2140,6 +2140,7 @@ impl Life {
         // the decision is not read here), worded from `wording()`, an equal plan either way.
         let said = crate::answer::Said::of(held, None);
         let (p, via) = said.wording();
+        let p = &p;
         let (text, line_var) = {
             let g = Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: Vec::new(), quote: None };
             let (knows, says) = self.chat.words(who, &g);
@@ -2373,7 +2374,7 @@ mod tests {
         assert_eq!(said.plan.utt, cand.plan.as_ref().unwrap().utt);
         assert!(matches!(said.op, lingua::mcl::Operation::Say { .. }));
         let (w, _) = said.wording();
-        assert_eq!(w, &said.plan, "the plan worded is equal to the held plan");
+        assert_eq!(w, said.plan, "the plan worded is equal to the held plan");
     }
 
     #[test]

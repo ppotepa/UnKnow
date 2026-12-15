@@ -78,7 +78,7 @@ fn via(plan: &SpeechPlan) -> Via {
         None => Via::NoPlan,
         Some(mut back) => {
             back.register = plan.register;
-            if back == *plan {
+            if lingua::english::adapt::same_plan(&back, plan) {
                 Via::Adapter
             } else {
                 Via::Passed
@@ -97,7 +97,8 @@ impl Kinds {
     fn note(&mut self, source: &'static str, plan: &SpeechPlan) {
         let pred = plan.utt.content.as_ref().map_or("-".to_string(), |c| format!("{:?}", c.pred));
         let key = (source, format!("{:?} {pred}", plan.utt.act));
-        let slot = &mut self.table.entry(key).or_default()[via(plan) as usize];
+        let v = via(plan);
+        let slot = &mut self.table.entry(key).or_default()[v as usize];
         *slot += 1;
     }
 

@@ -6,9 +6,31 @@
 //! differ either way. Not used by the town yet: 3S7b to 3S7d move the callers onto it.
 #![allow(dead_code)]
 
-use lingua::english::adapt::{mcl_to_plan, reading_to_mcl};
+use lingua::english::adapt::{mcl_to_plan, reading_to_mcl, same_plan};
+use std::sync::atomic::{AtomicU8, Ordering};
 use lingua::english::{Act, Concept, Reading, Register as English, SpeechPlan};
 use lingua::mcl::{Manner, Operation, Register};
+
+static OLD: AtomicU8 = AtomicU8::new(2);
+
+/// Whether the old way is on: the realizer is handed the decision's own plan and not the one read
+/// from the message. The switch of packet 4L11. It is read once from the environment variable
+/// `UKNOWN_COMPOSER` (`old` turns it on), and [`set_old_composer`] sets it.
+pub fn old_composer() -> bool {
+    match OLD.load(Ordering::Relaxed) {
+        2 => {
+            let on = std::env::var("UKNOWN_COMPOSER").is_ok_and(|v| v == "old");
+            OLD.store(u8::from(on), Ordering::Relaxed);
+            on
+        }
+        n => n == 1,
+    }
+}
+
+/// Turns the old way on or off (for tests and for a binary that offers the switch).
+pub fn set_old_composer(on: bool) {
+    OLD.store(u8::from(on), Ordering::Relaxed);
+}
 
 /// How a line was worded.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -69,12 +91,16 @@ impl Said {
         Some(plan)
     }
 
-    /// The plan to word and how it came: the adapter's when it equals the decision's, else the
-    /// decision's. Either way the plan returned is equal to the decision's.
-    pub fn wording(&self) -> (&SpeechPlan, Via) {
+    /// The plan to word and how it came. The line is worded from the message: the plan the adapter
+    /// reads from it (`Via::Adapter`), when that says what the decision's plan says. If it does not
+    /// (it should not happen: 4L11 closed the list of what the adapter dropped), the decision's plan
+    /// is worded, so that no fact is lost, and `Via::Passed` is counted. With the old composer
+    /// switched on ([`old_composer`]) the decision's plan is always the one worded; the count is the
+    /// same.
+    pub fn wording(&self) -> (SpeechPlan, Via) {
         match self.adapted() {
-            Some(p) if p == self.plan => (&self.plan, Via::Adapter),
-            _ => (&self.plan, Via::Passed),
+            Some(p) if same_plan(&p, &self.plan) => (if old_composer() { self.plan.clone() } else { p }, Via::Adapter),
+            _ => (self.plan.clone(), Via::Passed),
         }
     }
 
@@ -150,7 +176,7 @@ mod tests {
         for p in plans {
             let said = Said::of(p.clone(), None);
             let (w, via) = said.wording();
-            assert_eq!(w, &p);
+            assert!(same_plan(&w, &p));
             assert_ne!(via, Via::Text);
         }
     }
@@ -160,10 +186,11 @@ mod tests {
         // A greeting comes back equal; a quantity and a determiner do not (13.6, "What was measured").
         let greet = Said::of(plan(Act::Greet, None, English::Plain), None);
         assert_eq!(greet.wording().1, Via::Adapter);
+        // 4L11: a quantity and a determiner come back too.
         let quantity = Said::of(plan(Act::Assert, Some(have(Det::The, Some(10))), English::Plain), None);
-        assert_eq!(quantity.wording().1, Via::Passed);
+        assert_eq!(quantity.wording().1, Via::Adapter);
         let some = Said::of(plan(Act::Request, Some(have(Det::Some, None)), English::Plain), None);
-        assert_eq!(some.wording().1, Via::Passed);
+        assert_eq!(some.wording().1, Via::Adapter);
         assert_eq!(quantity.kind(), (Act::Assert, Some(Concept::Have)));
     }
 }

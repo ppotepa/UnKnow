@@ -1713,11 +1713,11 @@ impl Chat {
         // The plans are worded as the answer gives them: each part's `wording()` (equal to the plan
         // of the decision, so the realizer is handed what it was handed before).
         let wording: Vec<(SpeechPlan, answer::Via)> = if answers.len() == parts.len() {
-            answers.iter().map(|a| a.wording()).map(|(p, v)| (p.clone(), v)).collect()
+            answers.iter().map(|a| a.wording()).collect()
         } else {
             parts.iter().map(|p| (p.clone(), answer::Via::Passed)).collect()
         };
-        debug_assert!(wording.iter().zip(&parts).all(|(w, p)| w.0 == *p), "the answer says the plan of the decision");
+        debug_assert!(wording.iter().zip(&parts).all(|(w, p)| lingua::english::adapt::same_plan(&w.0, p)), "the answer says the plan of the decision");
         let counted = if said.is_some() { vec![answer::Via::Text] } else { wording.iter().map(|w| w.1).collect() };
         let kept_parts: Vec<crate::said_record::Part> = if self.keep_said && answers.len() == wording.len() {
             let text_said = said.is_some();
@@ -3884,7 +3884,7 @@ mod tests {
         let said = apology(&sorry, Some(&was));
         assert!(matches!(said.op, lingua::mcl::Operation::Say { to: Some(1), .. }));
         let (w, via) = said.wording();
-        assert_eq!((w, via), (&sorry, answer::Via::Adapter));
+        assert_eq!((w, via), (sorry.clone(), answer::Via::Adapter));
         assert!(matches!(apology(&sorry, None).op, lingua::mcl::Operation::Say { to: None, .. }));
     }
 
