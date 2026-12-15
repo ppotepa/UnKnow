@@ -2083,6 +2083,23 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "temperature adjective",
+        cat: Cat::Adj,
+        concept: "Hot",
+        reading: None,
+        plain: &[
+            "boiling", "scalding", "sultry", "steaming", "baking",
+        ],
+        own: &[
+            ("freezing", "Cold", &[]),
+            ("icy", "Cold", &[]),
+            ("chilly", "Cold", &[]),
+            ("frozen", "Cold", &[]),
+            ("lukewarm", "Warm", &[]),
+            ("tepid", "Warm", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
