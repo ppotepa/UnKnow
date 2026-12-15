@@ -24,6 +24,7 @@ pub mod acts;
 pub mod concepts;
 pub mod english;
 pub mod mcl;
+pub mod plan;
 mod blur;
 mod compare;
 mod frame;

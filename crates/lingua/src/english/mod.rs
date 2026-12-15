@@ -45,6 +45,7 @@ pub mod frames;
 pub mod irregular;
 mod lexicon;
 pub mod morph;
+pub mod plan;
 mod realize;
 mod token;
 mod vocative;
@@ -682,5 +683,7 @@ mod checklist;
 #[cfg(test)]
 mod b2c1_reserved;
 
+#[cfg(test)]
+mod plan_tests;
 #[cfg(test)]
 mod tests_lex;
