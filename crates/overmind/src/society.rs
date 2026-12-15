@@ -55,7 +55,7 @@ pub struct Situation {
     pub overheard: bool,
     /// What reached me of the move's topic: the whole of it, or less of it
     /// when I overheard it from the edge of earshot.
-    pub heard: Option<Frame>,
+    pub heard: Option<Claim>,
     /// Where the talk takes place, and the day.
     pub place: PlaceId,
     pub today: u32,
@@ -110,15 +110,10 @@ pub struct Exchange {
 }
 
 impl Exchange {
-    /// `reply`, the topic as a claim.
-    pub fn reply_claim(&self) -> Option<(Act, Tone, Option<Claim>)> {
-        self.reply().map(|(act, tone, topic)| (act, tone, topic.as_ref().map(claim_of)))
-    }
-
     /// The listener's answer: the first `Say` carried out.
-    pub fn reply(&self) -> Option<(Act, Tone, Option<Frame>)> {
-        self.done.iter().find_map(|d| match d.op {
-            Op::Say { act, tone, topic } => Some((act, tone, topic)),
+    pub fn reply(&self) -> Option<(Act, Tone, Option<Claim>)> {
+        self.done.iter().find_map(|d| match &d.op {
+            Op::Say { act, tone, topic } => Some((*act, *tone, topic.clone())),
             _ => None,
         })
     }
@@ -387,7 +382,7 @@ impl Society {
             mood: m.mood,
             earshot: Vec::new(),
             overheard: me != mv.target,
-            heard: mv.topic.as_ref().map(|c| *c.view()),
+            heard: mv.topic.clone(),
             place: m.place,
             today: m.now.day() as u32,
             deal: m.deal,
@@ -460,8 +455,8 @@ impl Society {
         }
         let mut own = self.situation_of(mv.actor, &mv, topic.as_ref(), reading, weight, outcome, m);
         own.overheard = false;
-        let reply = done.iter().find_map(|d| match (d.op, d.note) {
-            (Op::Say { act, .. }, Note::Done) => Some(act),
+        let reply = done.iter().find_map(|d| match (&d.op, d.note) {
+            (Op::Say { act, .. }, Note::Done) => Some(*act),
             _ => None,
         });
         let ops = policy.react(&own, reply);
@@ -505,9 +500,9 @@ impl Society {
     fn carried(&mut self, ops: &[Op], s: &Situation, m: &mut Moment) -> Vec<Done> {
         let done = apply(ops, s, &mut self.book(m.tension), m.now);
         for d in &done {
-            match (d.op, d.note) {
-                (Op::Take { item, n, .. }, Note::Done | Note::Clamped) => self.flow.made[item as usize] += u64::from(n),
-                (Op::Use { item, .. }, Note::Done) if matches!(item.kind(), world::items::Kind::Food | world::items::Kind::Potion) => self.flow.used[item as usize] += 1,
+            match (&d.op, d.note) {
+                (&Op::Take { item, n, .. }, Note::Done | Note::Clamped) => self.flow.made[item as usize] += u64::from(n),
+                (&Op::Use { item, .. }, Note::Done) if matches!(item.kind(), world::items::Kind::Food | world::items::Kind::Potion) => self.flow.used[item as usize] += 1,
                 _ => {}
             }
         }
@@ -526,11 +521,11 @@ impl Society {
     }
 
     /// What an overhearer `steps` away caught of a claim: all of it within a
-    /// clear distance that sharp senses lengthen, less of it beyond. `heard` stays a frame.
-    fn caught(&self, c: &Claim, who: PersonId, steps: u32, m: &Moment, salt: u64) -> Frame {
+    /// clear distance that sharp senses lengthen, less of it beyond.
+    fn caught(&self, c: &Claim, who: PersonId, steps: u32, m: &Moment, salt: u64) -> Claim {
         let senses = self.sense(who);
         let clear = 2 + senses as u32 / 3;
-        *self.minds.muffled_claim(c, steps.saturating_sub(clear), senses, know::Draw { seed: m.seed, who, salt }, m.now.day() as u32).view()
+        self.minds.muffled_claim(c, steps.saturating_sub(clear), senses, know::Draw { seed: m.seed, who, salt }, m.now.day() as u32)
     }
 }
 

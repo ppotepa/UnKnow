@@ -19,7 +19,7 @@ impl Situation {
         // Naming each field keeps this honest: a new field does not compile until it is
         // either spelled or set aside here.
         let Situation { me, sheet: _, temperament, tension, toward, met, view: _, mv, reading, weight: _, outcome, about, bears, mood, earshot, overheard, heard, place, today, deal, stock, wants, purse, rank, kept } = self;
-        let claim = |c: &world::Frame| spell_claim(&Claim::from_frame(c), n);
+        let claim = |c: &Claim| spell_claim(c, n);
         let rel = |r: &Relation| format!("{}/{}/{}", r.familiarity, r.liking, r.trust);
         let tone = match mv.tone { talk::Tone::Plain => "plain", talk::Tone::Warm => "warm", talk::Tone::Firm => "firm", talk::Tone::Sly => "sly" };
         let levers = reading.levers.iter().map(|l| l.map_or("-".to_string(), |v| format!("{}", v as u8))).collect::<Vec<_>>().join(",");
@@ -31,8 +31,8 @@ impl Situation {
         t.push(format!("move:{}", act_word(mv.act)));
         t.push(format!("tone:{} levers:{}", tone, levers));
         t.push(format!("from:{} to:{}", name(mv.actor), name(mv.target)));
-        t.push(mv.topic.as_ref().map_or("topic:-".to_string(), |c| format!("topic:{}", claim(c.view()))));
-        t.push(heard.map_or("heard:-".to_string(), |c| format!("heard:{}", claim(&c))));
+        t.push(mv.topic.as_ref().map_or("topic:-".to_string(), |c| format!("topic:{}", claim(c))));
+        t.push(heard.as_ref().map_or("heard:-".to_string(), |c| format!("heard:{}", claim(c))));
         t.push(format!("honest:{} outcome:{}", reading.honest as u8, format!("{outcome:?}").to_lowercase()));
         t.push(about.map_or("about:-".to_string(), |(p, r)| format!("about({}):{}", name(p), rel(&r))));
         for b in bears {
@@ -42,7 +42,7 @@ impl Situation {
                 Evidence::Witnessed => "witnessed",
                 Evidence::Own => "own",
             };
-            t.push(format!("bears:{}@{}", claim(b.claim.view()), e));
+            t.push(format!("bears:{}@{}", claim(&b.claim), e));
         }
         t.push(format!("mood:{} earshot:{} overheard:{}", pct(mood.level()), earshot.len(), *overheard as u8));
         t.push(format!("at:p{} d{}", place.0, today));
@@ -77,30 +77,29 @@ pub enum RecordPhase {
 
 /// A token of version 2 (the message's text in hex), or with `legacy` the frame's of version 1,
 /// which only the reader of a `P1` line uses to check that it writes back what it read.
-fn raw_claim_as(c: world::Frame, legacy: bool) -> String {
-    let claim = Claim::from_frame(&c);
+fn raw_claim_as(claim: &Claim, legacy: bool) -> String {
     if legacy { claim.encode_v1() } else { claim.encode() }
 }
 
-fn raw_frame_as(f: Option<world::Frame>, legacy: bool) -> String {
-    f.map_or_else(|| "-".into(), |frame| raw_claim_as(frame, legacy))
+fn raw_topic_as(c: Option<&Claim>, legacy: bool) -> String {
+    c.map_or_else(|| "-".into(), |claim| raw_claim_as(claim, legacy))
 }
 
-pub(crate) fn raw_op(op: Op) -> String {
+pub(crate) fn raw_op(op: &Op) -> String {
     raw_op_as(op, false)
 }
 
-fn raw_op_as(op: Op, legacy: bool) -> String {
-    let raw_frame = |f| raw_frame_as(f, legacy);
-    let raw_claim = |c| raw_claim_as(c, legacy);
-    match op {
-        Op::Say { act, tone, topic } => format!("0,{},{},{}", act as u8, tone as u8, raw_frame(topic)),
-        Op::Tell { from, to, claim } => format!("1,{},{},{}", from.0, to.0, raw_claim(claim)),
-        Op::Believe { who, claim, by } => format!("2,{},{},{}", who.0, raw_claim(claim), by),
+fn raw_op_as(op: &Op, legacy: bool) -> String {
+    let raw_frame = |c: &Option<Claim>| raw_topic_as(c.as_ref(), legacy);
+    let raw_claim = |c: &Claim| raw_claim_as(c, legacy);
+    match *op {
+        Op::Say { act, tone, ref topic } => format!("0,{},{},{}", act as u8, tone as u8, raw_frame(topic)),
+        Op::Tell { from, to, ref claim } => format!("1,{},{},{}", from.0, to.0, raw_claim(claim)),
+        Op::Believe { who, ref claim, by } => format!("2,{},{},{}", who.0, raw_claim(claim), by),
         Op::Relate { from, to, bond, by } => format!("3,{},{},{},{}", from.0, to.0, bond as u8, by),
         Op::Tense { who, strand, by } => format!("4,{},{},{}", who.0, strand as u8, by),
-        Op::Rumour { claim, by } => format!("5,{},{}", raw_claim(claim), by),
-        Op::Remember { who, claim } => format!("6,{},{}", who.0, raw_claim(claim)),
+        Op::Rumour { ref claim, by } => format!("5,{},{}", raw_claim(claim), by),
+        Op::Remember { who, ref claim } => format!("6,{},{}", who.0, raw_claim(claim)),
         Op::End => "7".into(),
         Op::Give { from, to, item, n } => format!("8,{},{},{},{}", from.0, to.0, item as u8, n),
         Op::Pay { from, to, n } => format!("9,{},{},{}", from.0, to.0, n),
@@ -130,17 +129,17 @@ pub(crate) fn record_phase_as(s: &Situation, n: &dyn Names, ops: &[Op], phase: R
     let t = s.temperament;
     let tension = s.tension;
     let mood = s.mood;
-    let frame = |f| raw_frame_as(f, legacy);
+    let frame = |c: Option<&Claim>| raw_topic_as(c, legacy);
     let tag = if legacy { "P1" } else { "P2" };
     use std::fmt::Write as _;
-    let _ = write!(out, "{tag}|phase={phase_key}|me={}|actor={}|target={}|act={}|tone={}|topic={}|warmth={}|tension={},{},{}|toward={}|met={}|honest={}|levers={},{}|specificity={}|heard_by={}|outcome={}|about=", s.me.0, s.mv.actor.0, s.mv.target.0, s.mv.act as u8, s.mv.tone as u8, frame(s.mv.topic.as_ref().map(|c| *c.view())), t.warmth.0, tension.anxiety.0, tension.irritability.0, tension.suspicion.0, rel(s.toward), s.met as u8, s.reading.honest as u8, s.reading.levers[0].map_or(-1i16, |l| l as i16), s.reading.levers[1].map_or(-1i16, |l| l as i16), s.reading.specificity, s.reading.heard_by, s.outcome as u8);
+    let _ = write!(out, "{tag}|phase={phase_key}|me={}|actor={}|target={}|act={}|tone={}|topic={}|warmth={}|tension={},{},{}|toward={}|met={}|honest={}|levers={},{}|specificity={}|heard_by={}|outcome={}|about=", s.me.0, s.mv.actor.0, s.mv.target.0, s.mv.act as u8, s.mv.tone as u8, frame(s.mv.topic.as_ref()), t.warmth.0, tension.anxiety.0, tension.irritability.0, tension.suspicion.0, rel(s.toward), s.met as u8, s.reading.honest as u8, s.reading.levers[0].map_or(-1i16, |l| l as i16), s.reading.levers[1].map_or(-1i16, |l| l as i16), s.reading.specificity, s.reading.heard_by, s.outcome as u8);
     match s.about { Some((p, r)) => { let _ = write!(out, "{},{}", p.0, rel(r)); }, None => out.push('-') }
     let _ = write!(out, "|bears=");
     for (i, b) in s.bears.iter().enumerate() {
         if i > 0 { out.push(';'); }
-        let _ = write!(out, "{},{},{},{},{},{},{},{}", frame(Some(*b.claim.view())), b.confidence.0, b.evidence as u8, b.teller.map_or(-1i64, |p| p.0 as i64), b.via.map_or(-1i64, |p| p.0 as i64), b.hops, b.acquired.0, b.worn);
+        let _ = write!(out, "{},{},{},{},{},{},{},{}", frame(Some(&b.claim)), b.confidence.0, b.evidence as u8, b.teller.map_or(-1i64, |p| p.0 as i64), b.via.map_or(-1i64, |p| p.0 as i64), b.hops, b.acquired.0, b.worn);
     }
-    let _ = write!(out, "|mood={},{},{}|earshot={}|overheard={}|heard={}|place={}|today={}|deal=", mood.anxiety.0, mood.irritability.0, mood.suspicion.0, s.earshot.iter().map(|p| p.0.to_string()).collect::<Vec<_>>().join(","), s.overheard as u8, frame(s.heard), s.place.0, s.today);
+    let _ = write!(out, "|mood={},{},{}|earshot={}|overheard={}|heard={}|place={}|today={}|deal=", mood.anxiety.0, mood.irritability.0, mood.suspicion.0, s.earshot.iter().map(|p| p.0.to_string()).collect::<Vec<_>>().join(","), s.overheard as u8, frame(s.heard.as_ref()), s.place.0, s.today);
     match s.deal { Some(d) => { let _ = write!(out, "{},{},{},{},{}", d.seller.0, d.buyer.0, d.item as u8, d.count, d.coins); }, None => out.push('-') }
     let _ = write!(out, "|stock={}|wants={}|purse={}|rank={}|view={}|weight={},{}|sheet={},{},{},{},{},{},{};{},{},{},{},{},{};{},{},{},{},{},{}|traits={},{},{},{},{}", s.stock, s.wants as u8, s.purse, s.rank, s.view, s.weight.power, s.weight.resistance,
         s.sheet.attributes[0], s.sheet.attributes[1], s.sheet.attributes[2], s.sheet.attributes[3], s.sheet.attributes[4], s.sheet.attributes[5], s.sheet.attributes[6],
@@ -150,7 +149,7 @@ pub(crate) fn record_phase_as(s: &Situation, n: &dyn Names, ops: &[Op], phase: R
     if s.kept {
         out.push_str("|kept=1");
     }
-    let _ = write!(out, "|ops={}", ops.iter().copied().map(|o| raw_op_as(o, legacy)).collect::<Vec<_>>().join(";"));
+    let _ = write!(out, "|ops={}", ops.iter().map(|o| raw_op_as(o, legacy)).collect::<Vec<_>>().join(";"));
     out.push('\n');
     out
 }

@@ -2,9 +2,9 @@
 
 use know::claim::Claim;
 use kernel::PersonId;
-use lingua::mcl::frame_conv;
 use lingua::mcl::{Manner, Message, Node, Operation, Register};
 use lingua::mcl::Ent;
+use crate::spell::{token, COMPASS};
 use talk::{Act, Tone};
 use world::items::Item;
 use world::{Frame, Mode, Names, Ref, Skill, Thing, When, Where};
@@ -27,22 +27,22 @@ pub enum Strand {
 
 /// One operation. Amounts are in points: relation points from -100 to 100,
 /// percent for tension, confidence and rumour strength.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum Op {
     /// The deciding mind answers with an act, a tone and perhaps a topic. `SAY tell warm steal(...)`
-    Say { act: Act, tone: Tone, topic: Option<Frame> },
+    Say { act: Act, tone: Tone, topic: Option<Claim> },
     /// `from` states a frame to `to`, who takes it as `know::Minds::tell` decides. `TELL edda you steal(...)`
-    Tell { from: PersonId, to: PersonId, claim: Frame },
+    Tell { from: PersonId, to: PersonId, claim: Claim },
     /// Moves the confidence of a belief already held. `BELIEVE edda steal(...) -15`
-    Believe { who: PersonId, claim: Frame, by: i8 },
+    Believe { who: PersonId, claim: Claim, by: i8 },
     /// Moves one part of a relation. `REL edda you trust +6`
     Relate { from: PersonId, to: PersonId, bond: Bond, by: i8 },
     /// Moves one part of a person's tension. `TENSE edda irritability +4`
     Tense { who: PersonId, strand: Strand, by: i8 },
     /// Moves the strength of a frame in the town's talk. `RUMOUR steal(...) +6`
-    Rumour { claim: Frame, by: i8 },
+    Rumour { claim: Claim, by: i8 },
     /// A person stores what they just saw or underwent. `REMEMBER edda insult(agent:you patient:edda place:at(p2) time:d0)`
-    Remember { who: PersonId, claim: Frame },
+    Remember { who: PersonId, claim: Claim },
     /// The deciding mind ends the talk. `END`
     End,
     /// Moves `n` of an item from one holder to another. `GIVE edda you bread 1`
@@ -59,6 +59,38 @@ pub enum Op {
     Take { who: PersonId, item: Item, n: u16 },
     /// A person puts `n` of an item into the town's common store. `STORE you meat 2`
     Store { from: PersonId, item: Item, n: u16 },
+}
+
+/// A claim shown as its view, so that an operation prints as it did when it held a frame: the
+/// text of a report, and the hashes that take it, do not move (lingua.md 13.9, step 4L1d).
+pub(crate) struct Shown<'a>(pub(crate) &'a Claim);
+
+impl std::fmt::Debug for Shown<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Debug::fmt(self.0.view(), f)
+    }
+}
+
+impl std::fmt::Debug for Op {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Op::Say { act, tone, topic } => f.debug_struct("Say").field("act", act).field("tone", tone).field("topic", &topic.as_ref().map(Shown)).finish(),
+            Op::Tell { from, to, claim } => f.debug_struct("Tell").field("from", from).field("to", to).field("claim", &Shown(claim)).finish(),
+            Op::Believe { who, claim, by } => f.debug_struct("Believe").field("who", who).field("claim", &Shown(claim)).field("by", by).finish(),
+            Op::Relate { from, to, bond, by } => f.debug_struct("Relate").field("from", from).field("to", to).field("bond", bond).field("by", by).finish(),
+            Op::Tense { who, strand, by } => f.debug_struct("Tense").field("who", who).field("strand", strand).field("by", by).finish(),
+            Op::Rumour { claim, by } => f.debug_struct("Rumour").field("claim", &Shown(claim)).field("by", by).finish(),
+            Op::Remember { who, claim } => f.debug_struct("Remember").field("who", who).field("claim", &Shown(claim)).finish(),
+            Op::End => f.write_str("End"),
+            Op::Give { from, to, item, n } => f.debug_struct("Give").field("from", from).field("to", to).field("item", item).field("n", n).finish(),
+            Op::Pay { from, to, n } => f.debug_struct("Pay").field("from", from).field("to", to).field("n", n).finish(),
+            Op::Use { who, item } => f.debug_struct("Use").field("who", who).field("item", item).finish(),
+            Op::Practise { who, skill } => f.debug_struct("Practise").field("who", who).field("skill", skill).finish(),
+            Op::Wound { who, by } => f.debug_struct("Wound").field("who", who).field("by", by).finish(),
+            Op::Take { who, item, n } => f.debug_struct("Take").field("who", who).field("item", item).field("n", n).finish(),
+            Op::Store { from, item, n } => f.debug_struct("Store").field("from", from).field("item", item).field("n", n).finish(),
+        }
+    }
 }
 
 /// An item in one short token.
@@ -99,13 +131,6 @@ fn tone_word(t: Tone) -> &'static str {
         Tone::Firm => "firm",
         Tone::Sly => "sly",
     }
-}
-
-const COMPASS: [&str; 8] = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
-
-/// A word as one token: spaces joined by dashes, lower case.
-fn token(s: &str) -> String {
-    s.split_whitespace().collect::<Vec<_>>().join("-").to_lowercase()
 }
 
 fn spell_ref(r: Ref, n: &dyn Names) -> String {
@@ -163,9 +188,16 @@ pub fn spell_frame(f: &Frame, n: &dyn Names) -> String {
     spell_view(f, n)
 }
 
-/// A claim spelled with names: the text of its view, as `spell_frame` gives it.
+/// A claim spelled with names, read from its message: the text `spell_frame` gives its frame
+/// (equal over the whole set of `tests/spell_diff.rs`).
 pub fn spell_claim(c: &Claim, n: &dyn Names) -> String {
-    spell_view(c.view(), n)
+    if c.exact() {
+        crate::spell::spell_message(c.message(), n)
+    } else {
+        // A question that names the role it asks and also fills it: the message cannot hold the
+        // value, the view does; this goes with the view at 4L1h.
+        spell_view(c.view(), n)
+    }
 }
 
 fn spell_view(f: &Frame, n: &dyn Names) -> String {
@@ -219,32 +251,41 @@ impl Strand {
 impl Op {
     /// `Say`, its topic stored as the claim's view.
     pub fn say(act: Act, tone: Tone, topic: Option<&Claim>) -> Op {
-        Op::Say { act, tone, topic: topic.map(|c| *c.view()) }
+        Op::Say { act, tone, topic: topic.cloned() }
     }
 
     pub fn tell(from: PersonId, to: PersonId, claim: &Claim) -> Op {
-        Op::Tell { from, to, claim: *claim.view() }
+        Op::Tell { from, to, claim: claim.clone() }
     }
 
     pub fn believe(who: PersonId, claim: &Claim, by: i8) -> Op {
-        Op::Believe { who, claim: *claim.view(), by }
+        Op::Believe { who, claim: claim.clone(), by }
     }
 
     pub fn rumour(claim: &Claim, by: i8) -> Op {
-        Op::Rumour { claim: *claim.view(), by }
+        Op::Rumour { claim: claim.clone(), by }
     }
 
     pub fn remember(who: PersonId, claim: &Claim) -> Op {
-        Op::Remember { who, claim: *claim.view() }
+        Op::Remember { who, claim: claim.clone() }
     }
 
     /// The claim of `Tell`, `Believe`, `Rumour` and `Remember`; the topic of `Say`.
     pub fn claim(&self) -> Option<Claim> {
         match self {
-            Op::Say { topic, .. } => topic.as_ref().map(Claim::from_frame),
+            Op::Say { topic, .. } => topic.clone(),
             Op::Tell { claim, .. } | Op::Believe { claim, .. } | Op::Rumour { claim, .. } | Op::Remember { claim, .. } => {
-                Some(Claim::from_frame(claim))
+                Some(claim.clone())
             }
+            _ => None,
+        }
+    }
+
+    /// The same, borrowed.
+    pub fn claim_ref(&self) -> Option<&Claim> {
+        match self {
+            Op::Say { topic, .. } => topic.as_ref(),
+            Op::Tell { claim, .. } | Op::Believe { claim, .. } | Op::Rumour { claim, .. } | Op::Remember { claim, .. } => Some(claim),
             _ => None,
         }
     }
@@ -256,10 +297,9 @@ impl Op {
     /// `Give`, which is an operation and not an act. The delay is 0.
     pub fn say_operation(&self, to: Option<u8>) -> Option<Operation> {
         let Op::Say { act, tone, topic } = self else { return None };
-        let topic_claim = topic.as_ref().map(Claim::from_frame);
-        let (mcl_act, certainty) = act.mcl(topic_claim.as_ref())?;
+        let (mcl_act, certainty) = act.mcl(topic.as_ref())?;
         let mut message = match topic {
-            Some(f) => frame_conv::from_frame(f),
+            Some(c) => c.message().clone(),
             None => Message {
                 act: mcl_act,
                 speaker: Ent::Speaker,
@@ -293,7 +333,7 @@ impl Op {
     /// `None` for an operation that is not `Say`, or whose message no act of the old talk says.
     pub fn from_say_operation(op: &Operation) -> Option<Op> {
         let Operation::Say { message, manner, .. } = op else { return None };
-        let topic = match message.nodes.first() {
+        let claim = match message.nodes.first() {
             Some(Node::En(_)) => None,
             _ => {
                 // The frame reads only an Assert, an AskIf or an AskWh: the act of the old talk
@@ -308,10 +348,9 @@ impl Op {
                 if m.certainty != lingua::mcl::Certainty::Guess {
                     m.certainty = lingua::mcl::Certainty::Sure;
                 }
-                Some(frame_conv::to_frame(&m).ok()?)
+                Some(Claim::try_from_message(&m).ok()?)
             }
         };
-        let claim = topic.as_ref().map(Claim::from_frame);
         let guess = message.certainty == lingua::mcl::Certainty::Guess;
         let act = Act::ALL.iter().copied().find(|a| {
             a.mcl(claim.as_ref()).is_some_and(|(act, c)| {
@@ -323,7 +362,7 @@ impl Op {
             Register::Warm => Tone::Warm,
             Register::Curt => Tone::Firm,
         };
-        Some(Op::Say { act, tone, topic })
+        Some(Op::Say { act, tone, topic: claim })
     }
 
     /// The record of a `Say` for the chronicle and the run's record (packet 3S9): the operation of
@@ -337,7 +376,7 @@ impl Op {
         message.validate().ok()?;
         let hex: String = message.to_bytes().iter().map(|b| format!("{b:02x}")).collect();
         let to = to.map_or("-".to_string(), |t| t.to_string());
-        Some(format!("SAY-1|{}|{to}|{},{},{},{},{delay}|{hex}", crate::record::raw_op(*self), manner.register as u8, manner.brevity, u8::from(manner.broken), u8::from(manner.cut_off)))
+        Some(format!("SAY-1|{}|{to}|{},{},{},{},{delay}|{hex}", crate::record::raw_op(self), manner.register as u8, manner.brevity, u8::from(manner.broken), u8::from(manner.cut_off)))
     }
 
     /// Reads [`Op::say_record`]: the `Say` as it was and the operation of the answer. Strict: it is
@@ -360,25 +399,25 @@ impl Op {
     /// The one-line spelling for the log, with names from `n`.
     pub fn spell(&self, n: &dyn Names) -> String {
         let name = |p: PersonId| token(&n.person(p));
-        match *self {
+        match self {
             Op::Say { act, tone, topic } => {
-                let topic = topic.map_or(String::new(), |c| format!(" {}", spell_claim(&Claim::from_frame(&c), n)));
-                format!("SAY {} {}{}", act_word(act), tone_word(tone), topic)
+                let topic = topic.as_ref().map_or(String::new(), |c| format!(" {}", spell_claim(c, n)));
+                format!("SAY {} {}{}", act_word(*act), tone_word(*tone), topic)
             }
-            Op::Tell { from, to, claim } => format!("TELL {} {} {}", name(from), name(to), spell_claim(&Claim::from_frame(&claim), n)),
-            Op::Believe { who, claim, by } => format!("BELIEVE {} {} {:+}", name(who), spell_claim(&Claim::from_frame(&claim), n), by),
-            Op::Relate { from, to, bond, by } => format!("REL {} {} {} {:+}", name(from), name(to), bond.word(), by),
-            Op::Tense { who, strand, by } => format!("TENSE {} {} {:+}", name(who), strand.word(), by),
-            Op::Rumour { claim, by } => format!("RUMOUR {} {:+}", spell_claim(&Claim::from_frame(&claim), n), by),
-            Op::Remember { who, claim } => format!("REMEMBER {} {}", name(who), spell_claim(&Claim::from_frame(&claim), n)),
+            Op::Tell { from, to, claim } => format!("TELL {} {} {}", name(*from), name(*to), spell_claim(claim, n)),
+            Op::Believe { who, claim, by } => format!("BELIEVE {} {} {:+}", name(*who), spell_claim(claim, n), by),
+            Op::Relate { from, to, bond, by } => format!("REL {} {} {} {:+}", name(*from), name(*to), bond.word(), by),
+            Op::Tense { who, strand, by } => format!("TENSE {} {} {:+}", name(*who), strand.word(), by),
+            Op::Rumour { claim, by } => format!("RUMOUR {} {:+}", spell_claim(claim, n), by),
+            Op::Remember { who, claim } => format!("REMEMBER {} {}", name(*who), spell_claim(claim, n)),
             Op::End => "END".to_string(),
-            Op::Give { from, to, item, n } => format!("GIVE {} {} {} {}", name(from), name(to), item_word(item), n),
-            Op::Pay { from, to, n } => format!("PAY {} {} {}", name(from), name(to), n),
-            Op::Use { who, item } => format!("USE {} {}", name(who), item_word(item)),
-            Op::Practise { who, skill } => format!("PRACTISE {} {}", name(who), skill_word(skill)),
-            Op::Wound { who, by } => format!("WOUND {} {}", name(who), by),
-            Op::Take { who, item, n } => format!("TAKE {} {} {}", name(who), item_word(item), n),
-            Op::Store { from, item, n } => format!("STORE {} {} {}", name(from), item_word(item), n),
+            Op::Give { from, to, item, n } => format!("GIVE {} {} {} {}", name(*from), name(*to), item_word(*item), n),
+            Op::Pay { from, to, n } => format!("PAY {} {} {}", name(*from), name(*to), n),
+            Op::Use { who, item } => format!("USE {} {}", name(*who), item_word(*item)),
+            Op::Practise { who, skill } => format!("PRACTISE {} {}", name(*who), skill_word(*skill)),
+            Op::Wound { who, by } => format!("WOUND {} {}", name(*who), by),
+            Op::Take { who, item, n } => format!("TAKE {} {} {}", name(*who), item_word(*item), n),
+            Op::Store { from, item, n } => format!("STORE {} {} {}", name(*from), item_word(*item), n),
         }
     }
 }
@@ -390,12 +429,12 @@ mod say_twin_tests {
 
     const TONES: [Tone; 4] = [Tone::Plain, Tone::Warm, Tone::Firm, Tone::Sly];
 
-    fn topics() -> Vec<Option<Frame>> {
+    fn topics() -> Vec<Option<Claim>> {
         let mut asks = Frame::new(Verb::Steal);
         asks.mode = Mode::Asks(world::Role::Agent);
         let mut maybe = Frame::new(Verb::Steal);
         maybe.mode = Mode::Maybe;
-        vec![None, Some(Frame::new(Verb::Steal)), Some(asks), Some(maybe)]
+        vec![None, Some(Claim::from_frame(&Frame::new(Verb::Steal))), Some(Claim::from_frame(&asks)), Some(Claim::from_frame(&maybe))]
     }
 
     #[test]
@@ -403,7 +442,7 @@ mod say_twin_tests {
         for act in Act::ALL {
             for tone in TONES {
                 for topic in topics() {
-                    let op = Op::Say { act, tone, topic };
+                    let op = Op::Say { act, tone, topic: topic.clone() };
                     let out = op.say_operation(Some(3));
                     if act == Act::Give {
                         assert!(out.is_none());
@@ -420,7 +459,7 @@ mod say_twin_tests {
                     assert_eq!(message.speaker, Ent::Speaker);
                     assert_eq!(message.addressee, Ent::Addressee);
                     // A question word belongs to a question: the one invalid pair is the others' with it.
-                    let asks = matches!(topic, Some(f) if matches!(f.mode, Mode::Asks(_)));
+                    let asks = matches!(&topic, Some(c) if matches!(c.view().mode, Mode::Asks(_)));
                     // (an `Ask` with no topic is an AskWh with nothing asked: not valid, and said so.)
                     if (!asks && !(act == Act::Ask && topic.is_none())) || (asks && act == Act::Ask) {
                         assert_eq!(message.validate(), Ok(()), "{act:?} {topic:?}");
@@ -439,13 +478,13 @@ mod say_twin_tests {
         for act in Act::ALL {
             for tone in TONES {
                 for topic in topics() {
-                    let op = Op::Say { act, tone, topic };
+                    let op = Op::Say { act, tone, topic: topic.clone() };
                     let Some(text) = op.say_record(Some(2)) else { continue };
                     let (back, answer) = Op::read_say_record(&text).unwrap_or_else(|| panic!("{act:?} {tone:?} {topic:?}"));
                     assert_eq!(back, op, "the record gives the Say as it was");
                     assert_eq!(Some(answer.clone()), op.say_operation(Some(2)));
                     kept += 1;
-                    if Op::from_say_operation(&answer) != Some(op) {
+                    if Op::from_say_operation(&answer).as_ref() != Some(&op) {
                         lost += 1;
                     }
                 }
@@ -453,12 +492,12 @@ mod say_twin_tests {
         }
         assert!(kept > 100 && lost > 0, "{kept} {lost}");
         // The four things the reverse loses: each is back from the record.
-        let maybe = topics()[3];
-        for op in [Op::Say { act: Act::Vouch, tone: Tone::Plain, topic: topics()[1] }, Op::Say { act: Act::AskToJoin, tone: Tone::Plain, topic: None }, Op::Say { act: Act::Tell, tone: Tone::Sly, topic: topics()[1] }, Op::Say { act: Act::DontKnow, tone: Tone::Plain, topic: maybe }] {
+        let maybe = topics()[3].clone();
+        for op in [Op::Say { act: Act::Vouch, tone: Tone::Plain, topic: topics()[1].clone() }, Op::Say { act: Act::AskToJoin, tone: Tone::Plain, topic: None }, Op::Say { act: Act::Tell, tone: Tone::Sly, topic: topics()[1].clone() }, Op::Say { act: Act::DontKnow, tone: Tone::Plain, topic: maybe }] {
             let text = op.say_record(None).unwrap_or_else(|| panic!("{op:?}"));
             let (back, answer) = Op::read_say_record(&text).unwrap();
             assert_eq!(back, op);
-            assert_ne!(Op::from_say_operation(&answer), Some(op), "{op:?} is lost by the reverse");
+            assert_ne!(Op::from_say_operation(&answer).as_ref(), Some(&op), "{op:?} is lost by the reverse");
         }
         // Another operation, a changed tone and a changed message are refused.
         assert!(Op::End.say_record(None).is_none());
@@ -476,17 +515,17 @@ mod say_twin_tests {
             }
             for tone in [Tone::Plain, Tone::Warm, Tone::Firm] {
                 for topic in topics() {
-                    let op = Op::Say { act, tone, topic };
+                    let op = Op::Say { act, tone, topic: topic.clone() };
                     let Some(said) = op.say_operation(None) else { panic!("{act:?}") };
                     if matches!(&said, Operation::Say { message, .. } if message.validate().is_err()) {
                         continue;
                     }
                     // An `Ask` about a statement is the question whether it holds: it comes back as `AsksIf`.
-                    if act == Act::Ask && matches!(topic, Some(f) if !matches!(f.mode, Mode::Asks(_))) {
+                    if act == Act::Ask && matches!(&topic, Some(c) if !matches!(c.view().mode, Mode::Asks(_))) {
                         continue;
                     }
                     // `DontKnow` puts its certainty over the frame's `Maybe`: the mode is lost.
-                    if act == Act::DontKnow && matches!(topic, Some(f) if f.mode == Mode::Maybe) {
+                    if act == Act::DontKnow && matches!(&topic, Some(c) if c.view().mode == Mode::Maybe) {
                         continue;
                     }
                     let back = Op::from_say_operation(&said);

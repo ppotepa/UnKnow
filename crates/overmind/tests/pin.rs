@@ -13,6 +13,7 @@
 use know::fx::FrameForms;
 use golden::check;
 use kernel::{draw_below, stream, AccountId, GameTime, PersonId, PlaceId, SourceId, Unit};
+use know::claim::Claim;
 use overmind::*;
 use talk::{read, Act, Move, Outcome, Talk, Tone, Weight};
 use world::items::Item;
@@ -145,8 +146,8 @@ fn op_lines(out: &mut String, label: &str, ops: &[Op]) {
 }
 
 fn reply_of(done: &[Done]) -> Option<Act> {
-    done.iter().find_map(|d| match (d.op, d.note) {
-        (Op::Say { act, .. }, Note::Done) => Some(act),
+    done.iter().find_map(|d| match (&d.op, d.note) {
+        (Op::Say { act, .. }, Note::Done) => Some(*act),
         _ => None,
     })
 }
@@ -192,7 +193,7 @@ fn describe(out: &mut String, ex: &Exchange, soc: &Society) {
     let m = &ex.mv;
     line(out, format!("  move {} {:?} {}>{} topic {}", m.act.name(), m.tone, m.actor.0, m.target.0, spell(m.topic.as_ref().map(|c| *c.view()))));
     line(out, format!("  outcome {:?} ended {} earshot [{}] weight {}/{} honest {} specificity {} heard_by {}", ex.outcome, ex.ended, ids(&ex.earshot), ex.weight.power, ex.weight.resistance, ex.reading.honest, ex.reading.specificity, ex.reading.heard_by));
-    let reply = ex.reply().map_or_else(|| "-".to_string(), |(a, t, f)| format!("{} {t:?} {}", a.name(), spell(f)));
+    let reply = ex.reply().map_or_else(|| "-".to_string(), |(a, t, f)| format!("{} {t:?} {}", a.name(), spell(f.map(|c| *c.view()))));
     line(out, format!("  reply {reply}"));
     for d in &ex.done {
         line(out, format!("  done {}", done_text(d)));
@@ -405,7 +406,7 @@ fn the_societies_of_generated_worlds() {
             line(&mut out, format!("  person {i} holds {} coins {} health {} trade {}", soc.minds.beliefs(p(i)).len(), soc.goods[i as usize].coins, soc.health[i as usize], soc.trades.get(i as usize).map_or("-", |t| t.as_str())));
         }
         for r in soc.town.rumours() {
-            line(&mut out, format!("  rumour {} {}", r.strength, r.claim.spell()));
+            line(&mut out, format!("  rumour {} {}", r.strength, r.claim.view().spell()));
         }
         let roots: Vec<Roots> = world.people.iter().map(|q| Roots { home: q.home, work: q.work }).collect();
         let mut minds = know::Minds::new(roots.len());
@@ -460,8 +461,8 @@ fn moves_overheard_at_the_edge_of_earshot() {
             match soc.exchange(&mut Rules, &mut talk, mv, &mut m) {
                 Some(ex) => {
                     for (who, _) in &ex.heard {
-                        let heard = ex.log.iter().find(|(s, _)| s.me == *who && s.overheard).and_then(|(s, _)| s.heard);
-                        line(&mut body, format!("  overheard by {} {}", who.0, spell(heard)));
+                        let heard = ex.log.iter().find(|(s, _)| s.me == *who && s.overheard).and_then(|(s, _)| s.heard.clone());
+                        line(&mut body, format!("  overheard by {} {}", who.0, spell(heard.map(|c| *c.view()))));
                     }
                     describe(&mut body, &ex, &soc);
                 }
@@ -557,7 +558,7 @@ fn the_town_the_hunt_the_thanks_and_what_is_done_alone() {
     let mut town = Town::gather(&soc.minds, PEOPLE as usize);
     line(&mut out, format!("gather rumours {} hash {:016x}", town.rumours().len(), town.hash()));
     for r in town.rumours() {
-        line(&mut out, format!("  rumour {} {}", r.strength, r.claim.spell()));
+        line(&mut out, format!("  rumour {} {}", r.strength, r.claim.view().spell()));
     }
     for (label, f, by) in [("raise bad", bad, 30i8), ("raise bad past the top", bad, 100), ("lower good", good, -20), ("lower good to nothing", good, -100), ("add private", private, 12), ("lower unknown", deed(Verb::Insult, p(1), Ref::Person(p(0)), Thing::None, PlaceId(1), 1), -5), ("add new", deed(Verb::Insult, p(1), Ref::Person(p(0)), Thing::None, PlaceId(1), 1), 25)] {
         let strength = town.add(f, by);
@@ -622,13 +623,13 @@ fn the_town_the_hunt_the_thanks_and_what_is_done_alone() {
         Op::Take { who: p(1), item: Item::Meat, n: 4 },
         Op::Store { from: p(1), item: Item::Meat, n: 2 },
         Op::Wound { who: p(1), by: 12 },
-        Op::Believe { who: p(1), claim: bad, by: -15 },
+        Op::believe(p(1), &Claim::from_frame(&bad), -15),
         Op::Relate { from: p(1), to: p(2), bond: Bond::Trust, by: 40 },
         Op::Tense { who: p(1), strand: Strand::Anxiety, by: -9 },
-        Op::Rumour { claim: bad, by: 8 },
-        Op::Remember { who: p(1), claim: good },
-        Op::Tell { from: p(1), to: p(2), claim: bad },
-        Op::Tell { from: p(1), to: p(2), claim: private },
+        Op::rumour(&Claim::from_frame(&bad), 8),
+        Op::remember(p(1), &Claim::from_frame(&good)),
+        Op::tell(p(1), p(2), &Claim::from_frame(&bad)),
+        Op::tell(p(1), p(2), &Claim::from_frame(&private)),
         Op::End,
     ];
     let near = [];
