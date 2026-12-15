@@ -3,6 +3,7 @@
 //! residents who can presently reach, see and speak to the player.
 
 use kernel::{GameTime, Hash64, PersonId, Unit};
+use know::claim::Claim;
 use overmind::Society;
 use sim::{Sim, STORES_FULL};
 use world::{About, Activity, Belief, Frame, Mode, Ref, Thing, Verb};
@@ -44,8 +45,9 @@ pub struct Approaches {
     cooldowns: Vec<(PersonId, GameTime)>,
 }
 
-fn need_remains(who: PersonId, claim: &Frame, sim: &Sim, soc: &Society) -> bool {
+fn need_remains(who: PersonId, claim: &Claim, sim: &Sim, soc: &Society) -> bool {
     let Some(goods) = soc.goods.get(who.index()) else { return false };
+    let claim = claim.view();
     match (claim.verb, claim.thing) {
         (Verb::Kill | Verb::Hunt, _) => matches!(claim.patient, Ref::Beast(world::beast::BOAR) | Ref::SomeBeast) && sim.trouble().is_some(),
         (Verb::Need | Verb::Seek, Thing::Item(code)) => Item::ALL.get(usize::from(code)).is_some_and(|&item| goods.count(item) == 0),
@@ -64,7 +66,7 @@ fn subject(who: PersonId, player: PersonId, sim: &Sim, soc: &Society) -> Option<
         let frame = belief.claim;
         let own_need = (frame.mode == Mode::Fact && frame.doer() == Some(who))
             || frame.mode == Mode::Wants(Ref::Person(who));
-        let need = own_need && need_remains(who, &frame, sim, soc);
+        let need = own_need && need_remains(who, &Claim::from_frame(&frame), sim, soc);
         let warning = now.since(belief.acquired) <= GameTime::DAY
             && crate::threat(&frame) >= 50 && !frame.is_hunt()
             && frame.spot().is_some_and(|place| place.index() < sim.world().places.len())
@@ -151,6 +153,7 @@ impl Approaches {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use know::Held;
     use overmind::Persona;
     use world::{Evidence, Params, Slot};
 
@@ -166,11 +169,24 @@ mod tests {
         (sim, Society::new(people), player)
     }
 
-    fn need(soc: &mut Society, who: PersonId, now: GameTime) -> Belief {
-        let belief = Belief { claim: Frame::new(Verb::Need).agent(Ref::Person(who)).thing(Thing::Coins(5)),
+    fn need(soc: &mut Society, who: PersonId, now: GameTime) -> Held {
+        let belief = Held { claim: Claim::from_frame(&Frame::new(Verb::Need).agent(Ref::Person(who)).thing(Thing::Coins(5))),
             confidence: Unit::from_percent(95), evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
-        soc.minds.learn(who, belief);
+        soc.minds.learn_held(who, belief.clone());
         belief
+    }
+
+    #[test]
+    fn need_remains_reads_the_view_of_a_claim() {
+        let (sim, mut soc, _) = setup();
+        let who = PersonId(1);
+        let coins = Claim::from_frame(&Frame::new(Verb::Need).agent(Ref::Person(who)).thing(Thing::Coins(5)));
+        soc.goods[who.index()].coins = 4;
+        assert!(need_remains(who, &coins, &sim, &soc));
+        soc.goods[who.index()].coins = 5;
+        assert!(!need_remains(who, &coins, &sim, &soc));
+        let kill = Claim::from_frame(&Frame::new(Verb::Kill).patient(Ref::Beast(world::beast::BOAR)));
+        assert_eq!(need_remains(who, &kill, &sim, &soc), sim.trouble().is_some());
     }
 
     fn hash(approaches: &Approaches) -> u64 {
@@ -224,7 +240,7 @@ mod tests {
             let mut approaches = Approaches::default();
             approaches.offer(&sim, &soc, player, &[who]).unwrap();
             if change == 0 { soc.goods[who.index()].coins = 5; }
-            if change == 1 { soc.minds.learn(who, Belief { confidence: Unit::from_percent(70), ..belief }); }
+            if change == 1 { soc.minds.learn_held(who, Held { confidence: Unit::from_percent(70), ..belief.clone() }); }
             let near: &[PersonId] = if change == 2 { &[] } else { &[who] };
             assert!(approaches.offer(&sim, &soc, player, near).is_none());
             assert!(approaches.pending.is_none());
@@ -237,9 +253,9 @@ mod tests {
         let (mut sim, mut soc, player) = setup();
         let who = PersonId(1);
         let claim = world::social::incident(world::social::incident::FRIGHT, sim.world().people[1].work, sim.now().day() as u32);
-        let warning = Belief { claim, confidence: Unit::from_percent(80), evidence: Evidence::Told,
+        let warning = Held { claim: Claim::from_frame(&claim), confidence: Unit::from_percent(80), evidence: Evidence::Told,
             teller: Some(PersonId(0)), via: None, hops: 1, acquired: sim.now(), worn: 0 };
-        soc.minds.learn(who, warning);
+        soc.minds.learn_held(who, warning.clone());
         let mut approaches = Approaches::default();
         let appeal = approaches.offer(&sim, &soc, player, &[who]).unwrap();
         assert_eq!(appeal.subject, claim);
@@ -247,7 +263,7 @@ mod tests {
         approaches.resolve(who, sim.now(), true);
         assert_eq!(approaches.cooldowns[0].1, sim.now().plus(CANCELLED), "late acceptance is expiry");
         let mut fresh = Approaches::default();
-        soc.minds.learn(player, warning);
+        soc.minds.learn_held(player, warning);
         assert!(fresh.offer(&sim, &soc, player, &[who]).is_none(), "a warning adds no information the player already has");
     }
 
@@ -256,12 +272,12 @@ mod tests {
         let (sim, mut soc, player) = setup();
         let who = PersonId(1);
         let belief = need(&mut soc, who, sim.now());
-        for altered in [Belief { confidence: Unit::from_percent(59), ..belief }, Belief { acquired: sim.now().plus(1), ..belief }] {
-            soc.minds.learn(who, altered);
+        for altered in [Held { confidence: Unit::from_percent(59), ..belief.clone() }, Held { acquired: sim.now().plus(1), ..belief.clone() }] {
+            soc.minds.learn_held(who, altered);
             assert!(Approaches::default().offer(&sim, &soc, player, &[who]).is_none());
         }
-        soc.minds.learn(who, Belief { claim: Frame::new(Verb::Attack).agent(Ref::SomeBeast).patient(Ref::Person(who)),
-            confidence: Unit::from_percent(80), evidence: Evidence::Told, acquired: sim.now(), ..belief });
+        soc.minds.learn_held(who, Held { claim: Claim::from_frame(&Frame::new(Verb::Attack).agent(Ref::SomeBeast).patient(Ref::Person(who))),
+            confidence: Unit::from_percent(80), evidence: Evidence::Told, acquired: sim.now(), ..belief.clone() });
         assert!(Approaches::default().offer(&sim, &soc, player, &[who]).is_none(), "a warning must name a local place");
         let mut approaches = Approaches::default();
         for who in 0..100 { approaches.cool_down(PersonId(who), sim.now().plus(u64::from(who) + 1)); }
