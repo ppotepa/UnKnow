@@ -1,6 +1,7 @@
 //! The mapping of one proposition to a clause plan (packet 4L7). See the module notes of
 //! [`super`] for the rules; the shapes of the acts are the table [`super::shapes`].
 
+use super::register::{fill, formula, sentence_text, template};
 use super::{joined, shapes, Gap, Kind, Piece, Shape, Who};
 use crate::english::compose::Style;
 use crate::english::entry::ENTRIES;
@@ -8,12 +9,14 @@ use crate::english::frames::{valency, Comp};
 use crate::english::irregular::UNCOUNTABLE;
 use crate::english::morph::Cat;
 use crate::english::noungroup::choose_pronoun;
+use crate::english::order::clause_words;
 use crate::english::plan::{
     AdjunctKind, Arg, Case, Clause, ClauseType, Det, Function, Modal, NounGroup, NounHead, Number, Person, Prep,
     Pronoun, Tense, VerbGroup,
 };
+use crate::english::Register;
 use crate::mcl::legend;
-use crate::mcl::{Act, Aspect, Concept, Ent, Message, Modality, Node, NodeId, Op, Role, Tense as MTense};
+use crate::mcl::{Act, Aspect, Certainty, Concept, Ent, Message, Modality, Node, NodeId, Op, Role, Source, Tense as MTense};
 
 /// The adjectives of needs and feelings, which the lexicon holds without a concept.
 const FEELING_WORDS: [(&str, &str); 6] = [
@@ -58,26 +61,32 @@ const DAY_WORDS: [&str; 13] = [
 ];
 
 /// The pieces of a message: one proposition here, two or more (or an operator over them) in `joined`.
-pub(super) fn construct(m: &Message, who: &Who, style: Style) -> Result<Vec<Piece>, Gap> {
+pub(super) fn construct(m: &Message, who: &Who, style: Style, reg: Register) -> Result<Vec<Piece>, Gap> {
     if joined::applies(m) {
         return joined::construct(m, who, style);
     }
     let shape = shapes().into_iter().find(|s| s.act == m.act).ok_or(Gap::NoConstruction(m.act))?;
     let prop = proposition(m)?;
     if matches!(m.act, Act::Greet | Act::Farewell) {
-        return Ok(vec![Piece::Formula(greeting(m, prop.is_some()))]);
+        return Ok(vec![Piece::Formula(formula(m.act, greeting(m, prop.is_some()), reg))]);
     }
     let Some(p) = prop else {
         return match shape.bare {
             "" => Err(Gap::NoConstruction(m.act)),
-            f => Ok(vec![Piece::Formula(f)]),
+            f => Ok(vec![Piece::Formula(formula(m.act, f, reg))]),
         };
     };
     if shape.kind == Kind::Formula {
-        return Ok(vec![Piece::Formula(shape.bare)]);
+        return Ok(vec![Piece::Formula(formula(m.act, shape.bare, reg))]);
+    }
+    let b = B { m, who };
+    if let Some(text) = asserted(&b, &p, style, reg)? {
+        return Ok(vec![Piece::Text(text)]);
     }
     check_certainty(m, &shape)?;
-    let b = B { m, who };
+    if let Some(text) = request_or_offer(&b, &p, style, reg)? {
+        return Ok(vec![Piece::Text(text)]);
+    }
     let clause = b.clause(p.id, p.negated, &shape)?;
     let mut out = Vec::new();
     if !shape.lead.is_empty() {
@@ -126,6 +135,134 @@ pub(super) fn check_certainty(m: &Message, shape: &Shape) -> Result<(), Gap> {
     } else {
         Err(Gap::Unsupported("a certainty other than sure or think"))
     }
+}
+
+/// The shape of an assertion: the act's own, a statement with no modal or negation of its own.
+fn assert_shape() -> Result<Shape, Gap> {
+    shapes().into_iter().find(|s| s.act == Act::Assert).ok_or(Gap::NoConstruction(Act::Assert))
+}
+
+/// The first letter of a word, made lower case.
+fn lower_first(s: &str) -> String {
+    let mut cs = s.chars();
+    match cs.next() {
+        Some(c0) => c0.to_lowercase().chain(cs).collect(),
+        None => String::new(),
+    }
+}
+
+/// The words of a clause as the slot of a template: the first letter lower case, since a word
+/// comes before it, unless the clause begins with "I" or with a name.
+fn slot(c: &Clause) -> Result<String, Gap> {
+    let mut words = clause_words(c).map_err(Gap::Unsupported)?;
+    let named = c.args.iter().any(|(f, a)| {
+        *f == Function::Subject && matches!(a, Arg::Noun(NounGroup { head: NounHead::Name(_), .. }))
+    });
+    if let Some(first) = words.first_mut() {
+        if !named && first.as_str() != "I" && !first.starts_with("I'") {
+            *first = lower_first(first);
+        }
+    }
+    Ok(words.join(" "))
+}
+
+/// Who a told source is, as the template says it ("Mara", "he", "someone", "you"). The speaker
+/// is no source, so a message that the speaker told themself has no wording.
+fn told_by(b: &B, e: &Ent) -> Option<String> {
+    if *e == Ent::Speaker || e == b.who.speaker {
+        return None;
+    }
+    if *e == Ent::Addressee || e == b.who.addressee {
+        return Some("you".to_string());
+    }
+    match e {
+        Ent::Name(k) => b.m.names.get(*k as usize).cloned(),
+        Ent::Unknown => Some("someone".to_string()),
+        other => Some(
+            match (b.who.sex)(other) {
+                Some(true) => "he",
+                Some(false) => "she",
+                None => "someone",
+            }
+            .to_string(),
+        ),
+    }
+}
+
+/// The template of the message's source, and the "who" it takes: a saw, a told (by whom), a
+/// rumour or an inference (packet 4L9). The speaker's own doing and no source give none.
+fn source_wording(b: &B) -> Option<(&'static str, String)> {
+    let (key, who) = match &b.m.source {
+        Source::Saw => ("saw", String::new()),
+        Source::Told(e) => ("told", told_by(b, e)?),
+        Source::Inferred => ("inferred", String::new()),
+        Source::Rumour => ("rumour", String::new()),
+        Source::Did | Source::None => return None,
+    };
+    Some((template("source", key, Register::Plain)?, who))
+}
+
+/// A simple assertion whose message says how sure the speaker is, or where it is from (packet
+/// 4L9): the clause inside a hedge ("I think the bread is ready."), or inside the source ("I saw
+/// that he is there."). A source says how the speaker knows, so with one the hedge is left out.
+/// A sure assertion with no source is None: it is composed as a clause.
+fn asserted(b: &B, p: &Prop, style: Style, reg: Register) -> Result<Option<String>, Gap> {
+    if b.m.act != Act::Assert {
+        return Ok(None);
+    }
+    let source = source_wording(b);
+    let hedge = if source.is_some() || b.m.certainty == Certainty::Sure {
+        None
+    } else {
+        template("certainty", b.m.certainty.name(), reg)
+    };
+    if source.is_none() && hedge.is_none() {
+        return Ok(None);
+    }
+    let clause = b.clause(p.id, p.negated, &assert_shape()?)?;
+    let mut text = slot(&clause)?;
+    if let Some(t) = hedge {
+        text = fill(t, &text, "");
+    }
+    if let Some((t, who)) = &source {
+        text = fill(t, &text, who);
+    }
+    Ok(Some(sentence_text(&text, style.contract)))
+}
+
+/// A request or an offer in a register other than plain (packet 4L9): the verb phrase of the event,
+/// without its subject, put into the act's template ("Could you please give me bread?", "Give me
+/// bread."). The request's agent is the addressee and the offer's the speaker; an event with
+/// another modal, a negation, or a tense other than the present is composed as a clause instead.
+fn request_or_offer(b: &B, p: &Prop, style: Style, reg: Register) -> Result<Option<String>, Gap> {
+    let act = b.m.act;
+    if reg == Register::Plain || !matches!(act, Act::Request | Act::Offer) {
+        return Ok(None);
+    }
+    let Some(t) = template("act", act.name(), reg) else {
+        return Ok(None);
+    };
+    let Some(Node::Ev { roles, attrs, .. }) = b.node(p.id) else {
+        return Ok(None);
+    };
+    let agent = roles.iter().find(|(r, _)| *r == Role::Agent).map(|(_, n)| *n);
+    let right_agent = agent.is_some_and(|n| match b.node(n) {
+        Some(Node::En(e)) if act == Act::Offer => *e == Ent::Speaker || e == b.who.speaker,
+        Some(Node::En(e)) => *e == Ent::Addressee || e == b.who.addressee,
+        _ => false,
+    });
+    if !right_agent || !matches!(attrs.modality, Modality::None | Modality::Can) {
+        return Ok(None);
+    }
+    let mut c = b.clause(p.id, p.negated, &assert_shape()?)?;
+    if c.verb.negative || c.verb.perfect || c.verb.progressive || c.verb.tense != Tense::Present {
+        return Ok(None);
+    }
+    c.verb.modal = None;
+    c.args.retain(|(f, _)| *f != Function::Subject);
+    c.kind = ClauseType::Command;
+    let vp = clause_words(&c).map_err(Gap::Unsupported)?.join(" ");
+    Ok(Some(sentence_text(&fill(t, &vp, ""), style.contract)))
 }
 
 /// The formula of a greeting or a farewell: by the part of the day when the message names it.

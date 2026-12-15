@@ -10,18 +10,27 @@
 //!
 //! Joined and embedded propositions (packet 4L8) are in [`joined`]: and, or, because, the time
 //! clauses, the three kinds of if, "that" clauses under says, believes and knows, and wants. The
-//! speaker's attitude as a main clause ("I think ...", packet 4L9) gives a [`Gap`].
+//! speaker's attitude as a main clause ("I think ...", packet 4L9) gives a [`Gap`] in a joined
+//! message, and is worded in a simple assertion.
+//!
+//! The register (plain, warm, curt, polite) and the wording of certainty and source (packet 4L9)
+//! are in [`register`], as families of paraphrase read from the table. [`say`] and [`construct`]
+//! are the plain register; [`say_in`] and [`construct_in`] take another.
 
 mod joined;
+mod register;
 mod simple;
 
 #[cfg(test)]
 mod joined_tests;
 #[cfg(test)]
+mod register_tests;
+#[cfg(test)]
 mod tests;
 
 use super::compose::{compose, Style};
 use super::plan::{Clause, Modal};
+use crate::english::Register;
 use crate::mcl::{Act, Concept, Ent, Message};
 
 /// What is said: a fixed formula ("Hello.", "Thank you."), a clause, or a sentence whose words
@@ -237,15 +246,27 @@ pub(super) fn shapes() -> Vec<Shape> {
     v
 }
 
-/// The pieces of a message: one proposition (packet 4L7) or joined and embedded ones (packet 4L8).
+/// The pieces of a message in the plain register: one proposition (packet 4L7) or joined and
+/// embedded ones (packet 4L8).
 pub fn construct(m: &Message, who: &Who, style: Style) -> Result<Vec<Piece>, Gap> {
-    simple::construct(m, who, style)
+    construct_in(m, who, style, Register::Plain)
 }
 
-/// The text of the pieces, through `compose::compose`: the pieces in order, one space between them.
+/// The pieces of a message in a register (packet 4L9). Only the wording changes, never the meaning.
+pub fn construct_in(m: &Message, who: &Who, style: Style, reg: Register) -> Result<Vec<Piece>, Gap> {
+    simple::construct(m, who, style, reg)
+}
+
+/// The text of the pieces in the plain register, through `compose::compose`: the pieces in order,
+/// one space between them.
 pub fn say(m: &Message, who: &Who, style: Style) -> Result<String, Gap> {
+    say_in(m, who, style, Register::Plain)
+}
+
+/// The text of the pieces in a register (packet 4L9).
+pub fn say_in(m: &Message, who: &Who, style: Style, reg: Register) -> Result<String, Gap> {
     let mut out: Vec<String> = Vec::new();
-    for p in construct(m, who, style)? {
+    for p in construct_in(m, who, style, reg)? {
         match p {
             Piece::Formula(f) => out.push(f.to_string()),
             Piece::Clause(c) => out.push(compose(&c, style).map_err(Gap::Unsupported)?),
