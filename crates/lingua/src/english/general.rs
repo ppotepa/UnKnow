@@ -1466,7 +1466,7 @@ pub const CLASSES: &[Class] = &[
         reading: Some(EConcept::Day),
         plain: &[
             "moment", "instant", "second", "era", "epoch", "festival", "holiday", "celebration",
-            "birthday", "anniversary", "while", "afternoon",
+            "birthday", "anniversary", "afternoon",
         ],
         own: &[
             ("sunrise", "Morning", &[]),

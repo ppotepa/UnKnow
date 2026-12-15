@@ -1,8 +1,8 @@
-// The 290 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
+// The 299 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
 use super::legend::{Class, Entry};
 
 /// The concepts, by index.
-pub const CONCEPTS: [Entry; 290] = [
+pub const CONCEPTS: [Entry; 299] = [
     Entry { name: "Be", class: Class::Event, signature: "theme quality|place [time]", joins: "english Be" },
     Entry { name: "Have", class: Class::Event, signature: "agent theme [amount time]", joins: "english Have; StateKey has; Own" },
     Entry { name: "Want", class: Class::Event, signature: "agent theme|topic", joins: "english Want; Mode::Wants" },
@@ -293,4 +293,13 @@ pub const CONCEPTS: [Entry; 290] = [
     Entry { name: "Duration", class: Class::Time, signature: "-", joins: "years in the town; 5L3b" },
     Entry { name: "Talk", class: Class::Event, signature: "agent topic [recipient]", joins: "english Talk; 5L3c" },
     Entry { name: "NoticeBoard", class: Class::Thing, signature: "[amount holder place]", joins: "board; 5L3c" },
+    Entry { name: "Hungry", class: Class::Quality, signature: "-", joins: "hunger felt; 5L7" },
+    Entry { name: "Brother", class: Class::Person, signature: "-", joins: "kin; 5L7" },
+    Entry { name: "Harvest", class: Class::Thing, signature: "[amount holder place]", joins: "the harvest; 5L7" },
+    Entry { name: "Mill", class: Class::Place, signature: "-", joins: "mill; 5L7" },
+    Entry { name: "Market", class: Class::Place, signature: "-", joins: "market day; 5L7" },
+    Entry { name: "Start", class: Class::Event, signature: "agent [theme time]", joins: "begin; 5L7" },
+    Entry { name: "Earlier", class: Class::Time, signature: "-", joins: "before now; 5L7" },
+    Entry { name: "Year", class: Class::Time, signature: "-", joins: "a year; 5L7" },
+    Entry { name: "Long", class: Class::Quality, signature: "-", joins: "long time or way; 5L7" },
 ];

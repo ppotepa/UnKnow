@@ -259,6 +259,7 @@ impl<'a> R<'a> {
             Time::None => return None,
             Time::Now => "now".into(),
             Time::Later => "later".into(),
+            Time::Earlier => "earlier".into(),
             Time::Today => {
                 self.avail(Concept::Today)?;
                 "today".into()

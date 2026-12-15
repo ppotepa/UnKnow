@@ -117,6 +117,8 @@ pub enum Time {
     Yesterday,
     Day(u32),
     Later,
+    /// Before now, no day given: "earlier", "last week", "last year".
+    Earlier,
     Until(Box<Time>),
 }
 
@@ -215,11 +217,13 @@ pub enum Quality {
     Early,
     Far,
     Near,
+    Hungry,
+    Long,
 }
 
 impl Quality {
     /// The qualities added with legend version 2, in the order of the legend.
-    pub const MORE: [Quality; 42] = [
+    pub const MORE: [Quality; 44] = [
         Quality::Hot,
         Quality::Cold,
         Quality::Warm,
@@ -262,6 +266,8 @@ impl Quality {
         Quality::Early,
         Quality::Far,
         Quality::Near,
+        Quality::Hungry,
+        Quality::Long,
     ];
 
     /// The row of the legend, for the qualities that have one: "right" and "sure" are not
@@ -318,6 +324,8 @@ impl Quality {
             Quality::Early => M(282),
             Quality::Far => M(224),
             Quality::Near => M(225),
+            Quality::Hungry => M(290),
+            Quality::Long => M(298),
         })
     }
 
@@ -707,6 +715,7 @@ mod tests_lex;
 #[cfg(test)] mod order_tests;
 #[cfg(test)] mod compose_tests;
 #[cfg(test)] mod manner_tests;
+#[cfg(test)] mod vocab_tests;
 #[cfg(test)] mod composer_tests;
 
 #[cfg(test)]

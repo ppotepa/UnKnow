@@ -270,7 +270,7 @@ pub const LEX: &[Lex] = &[
     noun(Family, "family", "families", Thing),
     verb(Like, ["like", "likes", "liked", "liked", "liking"], Some(Want)),
     noun(Distance, "distance", "distances", Thing),
-    noun(Duration, "duration", "durations", Thing),
+    noun(Duration, "duration", "durations", Thing).alt(&["while", "minute", "time"]).alt_pl(&["minutes", "times"]),
     // The words of the news and of the talk of the town (5L3c). "notice board" is one entry of two words:
     // the tokenizer joins the words of a line that spell it (`UNITS`), so "board" alone stays a plank.
     verb(Happen, ["happen", "happens", "happened", "happened", "happening"], None),
@@ -279,6 +279,15 @@ pub const LEX: &[Lex] = &[
     verb(Arrive, ["arrive", "arrives", "arrived", "arrived", "arriving"], Some(Come)),
     verb(Remember, ["remember", "remembers", "remembered", "remembered", "remembering"], Some(Know)),
     verb(Lose, ["lose", "loses", "lost", "lost", "losing"], None),
+    // The words of the development corpus (5L7).
+    human(Brother, "brother", "brothers"),
+    mass(Harvest, "harvest", Thing),
+    noun(Mill, "mill", "mills", Place),
+    noun(Market, "market", "markets", Place),
+    verb(Start, ["start", "starts", "started", "started", "starting"], None),
+    verb(Leave, ["leave", "leaves", "left", "left", "leaving"], Some(Go)),
+    noun(Year, "year", "years", Thing),
+    mass(Earlier, "earlier", Thing).root(),
 ];
 
 /// The spellings of two words that are read as one unit before any single word: the entries of `LEX`
@@ -426,6 +435,11 @@ pub const QUALITY_WORDS: &[(&str, Quality)] = &[
     ("near", Quality::Near),
     ("close", Quality::Near),
     ("nearby", Quality::Near),
+    ("nearest", Quality::Near),
+    ("next", Quality::Near),
+    ("hungry", Quality::Hungry),
+    ("starving", Quality::Hungry),
+    ("long", Quality::Long),
 ];
 
 /// The quality a word spells, among those of [`QUALITY_WORDS`].
@@ -462,7 +476,7 @@ const FUNCTION: &[&str] = &[
     // Grammatical words of the 5L7 corpus: prepositions, conjunctions, quantifiers and adverbs, with no concept.
     "as", "before", "since", "whether", "without", "down", "along", "quite", "such", "each", "ever",
     "hardly", "rather", "seldom", "neither", "nor", "nobody", "anywhere", "goodnight",
-    "congratulations", "cheers",
+    "congratulations", "cheers", "last",
 ];
 
 /// A number spelt as a word, 0 to 100 and the tens: "seven", "forty", "twenty-five".

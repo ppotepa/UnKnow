@@ -82,7 +82,7 @@ fn make_word(t: &Tok, cx: &LanguageContext) -> W {
         }
     }
     if w.unk {
-        if let Some(q) = lex::quality_word(&t.t) {
+        if let Some(q) = quality_of(&t.t) {
             w.qual = Some(q);
             w.unk = false;
         }
@@ -554,6 +554,14 @@ impl<'a> P<'a> {
             t
         } else if w.t == "later" || w.t == "soon" {
             Time::Later
+        } else if w.t == "earlier" {
+            Time::Earlier
+        } else if w.t == "last" && self.w.get(self.i + 1).and_then(|n| n.nn).is_some_and(|(k, _)| matches!(k, Concept::Morning | Concept::Evening | Concept::Night)) {
+            // "last night" is the night of yesterday; the part of the day is dropped after the day, as for "yesterday morning"
+            Time::Yesterday
+        } else if w.t == "last" && self.w.get(self.i + 1).and_then(|n| n.nn).is_some_and(|(k, _)| matches!(k, Concept::Week | Concept::Year)) {
+            self.i += 1;
+            Time::Earlier
         } else if w.t == "tonight" {
             Time::Today
         } else if w.t == "this" {
@@ -741,6 +749,12 @@ impl<'a> P<'a> {
         while !self.end() {
             let t = self.t(0).to_string();
             if t == "," || IGNORE.contains(&t.as_str()) {
+                self.i += 1;
+                continue;
+            }
+            // "Is there any bread left?": what remains of a stock is the stock; the word closes the clause
+            // after a noun (after "have" or "be" it is the verb "left").
+            if t == "left" && self.i > 0 && self.i + 1 >= self.w.len() && (self.w[self.i - 1].nn.is_some() || self.w[self.i - 1].unk) {
                 self.i += 1;
                 continue;
             }
