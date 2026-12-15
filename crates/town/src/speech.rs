@@ -449,6 +449,14 @@ fn looking_plan() -> SpeechPlan {
     SpeechPlan { utt: Utterance { act: Act::Clarify, content: Some(c), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }
 }
 
+/// What the reader made of a line of the player for one listener (lingua.md 13.7, step 3S8c):
+/// the claim kept, or the reason it was refused (one of `hear::REASONS`). In no hash.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Kept {
+    Stored(Box<crate::hear::Heard>),
+    Refused(&'static str),
+}
+
 pub struct Chat {
     used: bool,
     next_id: u64,
@@ -502,6 +510,11 @@ pub struct Chat {
     /// The name each person was given by one they talk to, `(who hears, who gave it)`: a claim about the speaker kept per
     /// villager (organic mode). In the hash only when there is one.
     given_names: BTreeMap<(u32, u32), String>,
+    /// The claims the listeners took in from the line of the player, for `Life::say_inner` to store; drained
+    /// there, and in no hash.
+    heard: Vec<(PersonId, crate::hear::Heard)>,
+    /// What each listener made of the line just routed (`kept_of`); in no hash.
+    kept: Vec<(PersonId, Kept)>,
 }
 
 impl Default for Chat {
@@ -547,6 +560,8 @@ impl Chat {
             last_item: BTreeMap::new(),
             known_names: None,
             given_names: BTreeMap::new(),
+            heard: Vec::new(),
+            kept: Vec::new(),
         }
     }
 
@@ -869,6 +884,8 @@ impl Chat {
 
     fn route(&mut self, u: Utter, now: GameTime, g: &Ground, may_answer: bool, mut minds: Option<&mut Minds>) -> Vec<Delivery> {
         self.expire(now);
+        self.heard.clear();
+        self.kept.clear();
         if may_answer {
             self.follow_up(&u, now, minds.as_deref_mut());
         }
@@ -991,6 +1008,9 @@ impl Chat {
                     self.acquire(s.who, &text, &cx, &everything);
                 } else {
                     self.learn(s.who, &u.text, &cx, &everything);
+                }
+                if organic && clear && !g.resident(u.speaker) {
+                    self.hear_player(s.who, u.speaker, &a, g, now);
                 }
             }
             let reach = match (clear, attention) {
@@ -1221,6 +1241,42 @@ impl Chat {
                 }
             }
         }
+    }
+
+    /// A line of the player that a resident attended and heard clearly (lingua.md 13.7, step 3S8c): the
+    /// reader's reading, normalised, is kept for the listener (`take_heard`), or its refusal is (`kept_of`).
+    fn hear_player(&mut self, listener: PersonId, speaker: PersonId, a: &Analysis, g: &Ground, now: GameTime) {
+        let Some(r) = a.readings.first() else { return };
+        let trust = g.soc.minds.relation(listener, speaker).trust;
+        let people = &g.sim.world().people;
+        // A name the listener knows: a person they have met, whose name or first name it is, and only one.
+        let known = |name: &str| -> Option<PersonId> {
+            let mut met = people.iter().enumerate().filter(|(i, p)| {
+                let first = p.name.split_whitespace().next().unwrap_or("");
+                (p.name == name || first == name) && g.soc.minds.relation(listener, PersonId(*i as u32)).familiarity > 0
+            });
+            let (i, _) = met.next()?;
+            met.next().is_none().then_some(PersonId(i as u32))
+        };
+        let h = crate::hear::Hearing { listener, speaker, trust, now, known: &known };
+        match crate::hear::normalise(r, &h) {
+            Ok(heard) => {
+                self.kept.push((listener, Kept::Stored(Box::new(heard.clone()))));
+                self.heard.push((listener, heard));
+            }
+            Err(e) => self.kept.push((listener, Kept::Refused(e.reason))),
+        }
+    }
+
+    /// The claims taken in from the player's lines of the last routing, for the listeners' memories; drained.
+    pub fn take_heard(&mut self) -> Vec<(PersonId, crate::hear::Heard)> {
+        std::mem::take(&mut self.heard)
+    }
+
+    /// What `listener` made of the line just routed: stored, or refused with the reason. None when they did
+    /// not take it in (not attended, blurred, ignored, or not clear).
+    pub fn kept_of(&self, listener: PersonId) -> Option<Kept> {
+        self.kept.iter().rev().find(|(w, _)| *w == listener).map(|(_, k)| k.clone())
     }
 
     /// Organic mode: `who` met the thing a word names (a sale, a gift, being shown it). A word it had
@@ -3483,6 +3539,97 @@ mod tests {
         let mut f = at_the_counter(1);
         let said = only(tell_host(&mut f, "I am a baker."));
         assert_eq!(said.plan.utt.act, Act::Accept, "{said:?}");
+    }
+
+    // --- Packet 3S8c: what is heard is kept (lingua.md 13.7) ---
+
+    /// A resident the host has met, and the first name by which the reader reads them.
+    fn met_pair(f: &mut Fix) -> (PersonId, String) {
+        let other = PersonId((f.host.0 + 1) % f.sim.world().people.len() as u32);
+        f.soc.minds.adjust(f.host, other, 60, 0, 0);
+        let first = f.sim.world().people[other.index()].name.split_whitespace().next().unwrap().to_string();
+        (other, first)
+    }
+
+    /// A line said to `to` by `who`, whether a resident or the visitor; the delivery of each listener.
+    fn say_from(f: &mut Fix, who: PersonId, text: &str, volume: Volume, to: Option<PersonId>) -> Vec<Delivery> {
+        let id = f.life.chat.fresh_id();
+        let from = if who == f.visitor { f.visitor_stand() } else { speech_stand(&f.sim, who) };
+        let u = Utter { id, speaker: who, from, text: text.to_string(), volume, to };
+        let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+        f.life.say(u, &mut cx)
+    }
+
+    #[test]
+    fn a_told_deed_enters_memory() {
+        let mut f = at_the_counter(1);
+        let (_, name) = met_pair(&mut f);
+        let (visitor, host) = (f.visitor, f.host);
+        let text = format!("I gave {name} the bread yesterday.");
+        say_from(&mut f, visitor, &text, Volume::Say, Some(host));
+        assert!(matches!(f.life.chat().kept_of(host), Some(Kept::Stored(_))), "{:?}", f.life.chat().kept_of(host));
+        let told = f.soc.minds.all_held(host).into_iter().any(|h| h.teller == Some(visitor) && h.evidence == world::Evidence::Told);
+        assert!(told, "the telling is held by the host");
+    }
+
+    #[test]
+    fn a_resident_line_enters_nothing() {
+        let mut f = at_the_counter(1);
+        let (other, name) = met_pair(&mut f);
+        let host = f.host;
+        // A resident says the same words to the host: their telling is not taken in from the line (the
+        // telling itself enters through `Life::tell`).
+        let text = format!("I gave {name} the bread yesterday.");
+        say_from(&mut f, host, &text, Volume::Say, Some(other));
+        assert_eq!(f.life.chat().kept_of(other), None);
+        assert_eq!(f.life.chat().kept_of(host), None);
+    }
+
+    #[test]
+    fn an_ignored_line_enters_nothing() {
+        let mut f = at_the_counter(1);
+        let (_, name) = met_pair(&mut f);
+        let (host, visitor) = (f.host, f.visitor);
+        feud(&mut f, 3);
+        // Said to nobody, so the host did not attend to it: a hostile host who does not attend ignores it.
+        let text = format!("I gave {name} the bread yesterday.");
+        let out = say_from(&mut f, visitor, &text, Volume::Say, None);
+        let reach = out.iter().find(|d| d.listener == host).map(|d| d.reach);
+        assert_ne!(reach, Some(Reach::Attentive), "the host does not attend to it: {reach:?}");
+        assert_eq!(f.life.chat().kept_of(host), None);
+        assert!(!f.soc.minds.all_held(host).iter().any(|h| h.teller == Some(visitor)));
+    }
+
+    #[test]
+    fn a_blurred_line_enters_nothing() {
+        let mut f = at_the_counter(1);
+        let (_, name) = met_pair(&mut f);
+        let (host, visitor) = (f.host, f.visitor);
+        let text = format!("I gave {name} the bread yesterday.");
+        // Further and further off, until the host hears the line with words lost: that line is not kept.
+        let mut blurred = false;
+        for d in 1..=12 {
+            let at = f.host_stand().tile;
+            f.place_visitor(Some(f.inn), Some(Pos::new(at.x + d, at.y)));
+            let out = say_from(&mut f, visitor, &text, Volume::Say, Some(host));
+            let heard = out.iter().find(|x| x.listener == host).map(|x| x.heard.clone()).unwrap_or_default();
+            if !heard.is_empty() && heard != text {
+                blurred = true;
+                assert_eq!(f.life.chat().kept_of(host), None, "a blurred line is not kept: {heard:?}");
+                break;
+            }
+        }
+        assert!(blurred, "some distance blurs the line");
+    }
+
+    #[test]
+    fn kept_of_says_why() {
+        let mut f = at_the_counter(1);
+        let _ = met_pair(&mut f);
+        let (host, visitor) = (f.host, f.visitor);
+        // A name the host has not met is refused, and the refusal is what `kept_of` says.
+        say_from(&mut f, visitor, "I gave Mira the bread yesterday.", Volume::Say, Some(host));
+        assert_eq!(f.life.chat().kept_of(host), Some(Kept::Refused("name")));
     }
 
     #[test]

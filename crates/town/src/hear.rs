@@ -166,8 +166,11 @@ pub fn normalise(r: &Reading, h: &Hearing) -> Result<Heard, Refused> {
     let trust = i32::from(h.trust);
     let factor = if trust >= 0 { 100 + 30 * trust / 100 } else { 100 + 50 * trust / 100 };
     let mut c = pct(base) * factor / 100 - pct(8) * (i32::from(hops) - 1);
+    // Hearsay is discounted once: the reader already gives reported speech "Heard", and that is its
+    // discount, so a report takes no second two fifths off (coordinator's correction to lingua.md 13.7).
     c = match r.certainty {
         Certainty::Think => c * 4 / 5,
+        Certainty::Heard if reported => c,
         Certainty::Heard | Certainty::Guess => c * 3 / 5,
         Certainty::Sure | Certainty::DontKnow => c,
     };
@@ -314,9 +317,9 @@ mod tests {
         assert_eq!(heard.via_said, Some(ILSE));
         assert_eq!(heard.held.hops, 2);
         assert_eq!(heard.held.confidence, Unit((pct(45) - pct(8)) as u16));
-        // The reader's own "Heard" takes two fifths off.
+        // The reader's own "Heard" on a report is its one discount: the same as "Sure" (see below).
         let heard = normalise(&read("Ilse said Bran gave Ilse the bread."), &h).expect("kept");
-        assert_eq!(heard.held.confidence, Unit(((pct(45) - pct(8)) * 3 / 5) as u16));
+        assert_eq!(heard.held.confidence, Unit((pct(45) - pct(8)) as u16));
         // Trust at full adds 30 percent of the base.
         let full = Hearing { trust: 100, ..hearing(&k) };
         assert_eq!(normalise(&read("Bran gave Ilse the bread."), &full).expect("kept").held.confidence, Unit((pct(70) * 130 / 100) as u16));
@@ -394,6 +397,28 @@ mod tests {
         let k = known;
         let heard = normalise(&read("Bran gave Ilse the bread."), &hearing(&k)).expect("kept");
         assert_eq!(heard.held.claim.view().agent, world::Ref::Person(BRAN));
+    }
+
+    #[test]
+    fn hearsay_is_discounted_once() {
+        let k = known;
+        let h = hearing(&k);
+        let report = |certainty: Certainty| {
+            let mut r = read("Ilse said Bran gave Ilse the bread.");
+            r.certainty = certainty;
+            normalise(&r, &h).expect("kept").held.confidence
+        };
+        let sure = Unit((pct(45) - pct(8)) as u16);
+        // Heard is the reader's discount for reported speech, taken once: as sure as the base says.
+        assert_eq!(report(Certainty::Sure), sure);
+        assert_eq!(report(Certainty::Heard), sure);
+        // Doubt beyond the report is still taken: a fifth for Think, two fifths for Guess.
+        assert_eq!(report(Certainty::Think), Unit(((pct(45) - pct(8)) * 4 / 5) as u16));
+        assert_eq!(report(Certainty::Guess), Unit(((pct(45) - pct(8)) * 3 / 5) as u16));
+        // A telling said first-hand keeps its two fifths for "Heard": the reader gives it no discount of its own.
+        let mut told = read("Bran gave Ilse the bread.");
+        told.certainty = Certainty::Heard;
+        assert_eq!(normalise(&told, &h).expect("kept").held.confidence, Unit((pct(70) * 3 / 5) as u16));
     }
 
     #[test]
