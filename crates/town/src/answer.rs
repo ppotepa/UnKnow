@@ -1,0 +1,169 @@
+//! The answer of a decision as the town keeps it (docs/lingua.md 13.6, step 3S7a): the
+//! operation `Say` of MCL beside the plan the realizer says. `Said::of` makes the message and the
+//! manner of a plan; `Said::wording` is "worded through the adapter": it hands the realizer a
+//! plan equal to the decision's own, by way of the message when the adapter gives that plan back
+//! (`Via::Adapter`) and the decision's plan when it does not (`Via::Passed`). The text cannot
+//! differ either way. Not used by the town yet: 3S7b to 3S7d move the callers onto it.
+#![allow(dead_code)]
+
+use lingua::english::adapt::{mcl_to_plan, reading_to_mcl};
+use lingua::english::{Act, Concept, Reading, Register as English, SpeechPlan};
+use lingua::mcl::{Manner, Operation, Register};
+
+/// How a line was worded.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Via {
+    /// The plan the adapter reads from the message is the decision's plan, field by field.
+    Adapter,
+    /// It is not: the decision's plan is worded, and the message rides beside it.
+    Passed,
+    /// A text made without a plan (a repair, a short line): it is said as it is.
+    Text,
+}
+
+/// The register of the manner: the same four names.
+pub fn manner_register(r: English) -> Register {
+    match r {
+        English::Plain => Register::Plain,
+        English::Warm => Register::Warm,
+        English::Curt => Register::Curt,
+        English::Polite => Register::Polite,
+    }
+}
+
+/// The register of the plan: the inverse of [`manner_register`].
+pub fn plan_register(r: Register) -> English {
+    match r {
+        Register::Plain => English::Plain,
+        Register::Warm => English::Warm,
+        Register::Curt => English::Curt,
+        Register::Polite => English::Polite,
+    }
+}
+
+/// One thing said: the operation that is the answer, the plan the realizer is given, and what the
+/// conversion of the plan to a message left out.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Said {
+    pub op: Operation,
+    pub plan: SpeechPlan,
+    pub lost: Vec<&'static str>,
+}
+
+impl Said {
+    /// The answer for `plan`, said to the record `to` (none: to all near). Confidence is 100, the
+    /// manner is the plan's register with brevity 0, and the delay is 0.
+    pub fn of(plan: SpeechPlan, to: Option<u8>) -> Said {
+        let reading = Reading { utt: plan.utt.clone(), confidence: 100, certainty: plan.certainty };
+        let (message, lost) = reading_to_mcl(&reading);
+        let manner = Manner { register: manner_register(plan.register), brevity: 0, broken: false, cut_off: false };
+        Said { op: Operation::Say { to, message, manner, delay: 0 }, plan, lost: lost.0 }
+    }
+
+    /// The plan the adapter reads from the message, with the register of the manner, or none.
+    pub fn adapted(&self) -> Option<SpeechPlan> {
+        let Operation::Say { message, manner, .. } = &self.op else { return None };
+        let (plan, _) = mcl_to_plan(message);
+        let mut plan = plan?;
+        plan.register = plan_register(manner.register);
+        Some(plan)
+    }
+
+    /// The plan to word and how it came: the adapter's when it equals the decision's, else the
+    /// decision's. Either way the plan returned is equal to the decision's.
+    pub fn wording(&self) -> (&SpeechPlan, Via) {
+        match self.adapted() {
+            Some(p) if p == self.plan => (&self.plan, Via::Adapter),
+            _ => (&self.plan, Via::Passed),
+        }
+    }
+
+    /// The act and the predicate of the line, for counting.
+    pub fn kind(&self) -> (Act, Option<Concept>) {
+        (self.plan.utt.act, self.plan.utt.content.as_ref().map(|c| c.pred))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lingua::english::{Arg, Certainty, Content, Det, Utterance};
+    use lingua::mcl::answer::Operation as Op;
+
+    fn plan(act: Act, content: Option<Content>, register: English) -> SpeechPlan {
+        SpeechPlan { utt: Utterance { act, content, cue: None }, certainty: Certainty::Sure, register, emoji: false }
+    }
+
+    fn registers() -> [English; 4] {
+        [English::Plain, English::Warm, English::Curt, English::Polite]
+    }
+
+    fn thing(det: Det) -> Arg {
+        Arg::Thing { concept: Concept::Bread, det, referent: None }
+    }
+
+    fn have(det: Det, qty: Option<u32>) -> Content {
+        let mut c = Content::new(Concept::Have);
+        c.agent = Arg::Speaker;
+        c.thing = thing(det);
+        c.qty = qty;
+        c
+    }
+
+    #[test]
+    fn register_map_is_total() {
+        for r in registers() {
+            assert_eq!(plan_register(manner_register(r)), r);
+        }
+        for r in [Register::Plain, Register::Warm, Register::Curt, Register::Polite] {
+            assert_eq!(manner_register(plan_register(r)), r);
+        }
+    }
+
+    #[test]
+    fn of_every_plan_builder_gives_a_valid_message() {
+        let acts = [Act::Greet, Act::Farewell, Act::Thank, Act::Apologize, Act::Accept, Act::Refuse, Act::Clarify];
+        for act in acts {
+            for r in registers() {
+                let said = Said::of(plan(act, None, r), Some(2));
+                let Op::Say { to, message, manner, delay } = &said.op else { panic!("not a Say") };
+                assert_eq!((*to, *delay, manner.brevity, manner.broken, manner.cut_off), (Some(2), 0, 0, false, false));
+                assert_eq!(manner.register, manner_register(r));
+                assert_eq!(message.validate(), Ok(()), "{act:?}");
+            }
+        }
+        let said = Said::of(plan(Act::Assert, Some(have(Det::The, None)), English::Plain), None);
+        let Op::Say { to, message, .. } = &said.op else { panic!("not a Say") };
+        assert_eq!(*to, None);
+        assert_eq!(message.validate(), Ok(()));
+    }
+
+    #[test]
+    fn wording_is_the_old_plan_or_an_equal_one() {
+        let plans = [
+            plan(Act::Greet, None, English::Warm),
+            plan(Act::Thank, None, English::Polite),
+            plan(Act::Assert, Some(have(Det::The, None)), English::Plain),
+            plan(Act::Assert, Some(have(Det::Some, Some(10))), English::Curt),
+            plan(Act::Request, Some(have(Det::Some, None)), English::Plain),
+        ];
+        for p in plans {
+            let said = Said::of(p.clone(), None);
+            let (w, via) = said.wording();
+            assert_eq!(w, &p);
+            assert_ne!(via, Via::Text);
+        }
+    }
+
+    #[test]
+    fn passed_kinds_are_the_listed_ones() {
+        // A greeting comes back equal; a quantity and a determiner do not (13.6, "What was measured").
+        let greet = Said::of(plan(Act::Greet, None, English::Plain), None);
+        assert_eq!(greet.wording().1, Via::Adapter);
+        let quantity = Said::of(plan(Act::Assert, Some(have(Det::The, Some(10))), English::Plain), None);
+        assert_eq!(quantity.wording().1, Via::Passed);
+        let some = Said::of(plan(Act::Request, Some(have(Det::Some, None)), English::Plain), None);
+        assert_eq!(some.wording().1, Via::Passed);
+        assert_eq!(quantity.kind(), (Act::Assert, Some(Concept::Have)));
+    }
+}
