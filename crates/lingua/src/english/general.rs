@@ -1876,6 +1876,37 @@ pub const CLASSES: &[Class] = &[
             ("outskirts", "Place", &[]),
         ],
     },
+    Class {
+        name: "abstract noun",
+        cat: Cat::Noun,
+        concept: "Thing",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "opinion", "belief", "custom", "habit", "tradition", "purpose", "aim", "goal",
+            "method", "manner", "style", "fact", "detail", "chance", "luck", "skill",
+            "talent", "present",
+        ],
+        own: &[
+            ("honour", "Regard", &[]),
+            ("task", "Work", &[]),
+            ("chore", "Work", &[]),
+            ("labour", "Work", &[]),
+            ("effort", "Work", &[]),
+            ("toil", "Work", &[]),
+            ("craft", "Work", &[]),
+            ("career", "Work", &[]),
+            ("occupation", "Work", &[]),
+            ("employment", "Work", &[]),
+            ("service", "Help", &[]),
+            ("favour", "Help", &[]),
+            ("knowledge", "LoreSkill", &[]),
+            ("wisdom", "LoreSkill", &[]),
+            ("education", "ReadSkill", &[]),
+            ("learning", "ReadSkill", &[]),
+            ("literacy", "ReadSkill", &[]),
+            ("schooling", "ReadSkill", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
