@@ -8,7 +8,8 @@ use kernel::{draw_below, EventId, GameTime, PersonId, PlaceId};
 use know::Onlooker;
 use overmind::{strike, thanks, Beast, Blow, Moment, Op};
 use world::items::Item;
-use world::{Attribute, Deed, PlaceKind, Pos, Ref, Tension, Thing, Verb, World};
+use world::things::{Lot, Operation};
+use world::{Attribute, Deed, Pos, Ref, Tension, Thing, Verb, World};
 
 /// How many squirrels the wild holds.
 const SQUIRRELS: u32 = 3;
@@ -230,7 +231,8 @@ impl Game {
 
     /// The player gives one cut of meat to a person; their household warms to the player.
     pub fn give_meat(&mut self, who: PersonId) -> bool {
-        if !self.with_player(who) {
+        let taker = [self.stand_of(who)];
+        if !self.permitted(&Operation::Give(Lot::Count(Item::Meat, 1), who), &taker) {
             return false;
         }
         let (done, ids) = self.alone_ids(self.player, &[Op::Give { from: self.player, to: who, item: Item::Meat, n: 1 }]);
@@ -256,21 +258,15 @@ impl Game {
         }
     }
 
-    /// True when the place is a store and the player is at its door or inside it.
-    fn at_store(&self, place: PlaceId) -> bool {
-        let p = self.sim.world().place(place);
-        p.kind == PlaceKind::Store && (self.room_place() == Some(place) || (self.room.is_none() && p.entry.steps_to(self.player_tile()) <= 1))
-    }
-
     /// The player gives all their meat to the town's common store at a place:
     /// the stores grow, and the keeper and whoever sees it remember the gift.
     pub fn store_meat(&mut self, place: PlaceId) -> bool {
-        if !self.at_store(place) {
+        let n = self.soc.goods[self.player.index()].count(Item::Meat);
+        if !self.permitted(&Operation::Store(Lot::Count(Item::Meat, n), place), &[]) {
             return false;
         }
-        let n = self.soc.goods[self.player.index()].count(Item::Meat);
         let (done, ids) = self.alone_ids(self.player, &[Op::Store { from: self.player, item: Item::Meat, n }]);
-        if n == 0 || done[0].note != overmind::Note::Done {
+        if done[0].note != overmind::Note::Done {
             return false;
         }
         self.journal.awaits("stores", ids[0]);
@@ -303,4 +299,45 @@ impl Game {
 fn capital(s: &str) -> String {
     let mut c = s.chars();
     c.next().map_or(String::new(), |f| f.to_uppercase().chain(c).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::shop::refusal;
+    use world::things::Reason;
+    use world::{Params, PlaceKind};
+
+    /// The demo town at noon.
+    fn noon() -> Game {
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        g.sim.advance(6 * 3600);
+        g
+    }
+
+    #[test]
+    fn give_meat_refuses_out_of_reach_with_a_word() {
+        let mut g = noon();
+        let who = (0..16).map(PersonId).find(|&p| g.sim.bodies()[p.index()].inside.is_none()).expect("someone outdoors");
+        let them = g.tile_of(who);
+        let size = g.sim.world().map.size();
+        let far = (0..size).flat_map(|y| (0..size).map(move |x| Pos::new(x, y))).find(|&t| g.standable(t) && t.steps_to(them) >= 3).expect("a free tile three steps off");
+        g.place_player(&format!("{},{}", far.x, far.y));
+        let me = g.player.index();
+        g.soc.goods[me].add(Item::Meat, 1);
+        assert!(!g.give_meat(who));
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some(refusal(Reason::NoTaker)));
+        assert_eq!(g.soc.goods[me].count(Item::Meat), 1);
+    }
+
+    #[test]
+    fn store_meat_with_no_meat_is_refused_before_the_operation() {
+        let mut g = noon();
+        let store = g.sim.world().places.iter().find(|p| p.kind == PlaceKind::Store).map(|p| p.id).expect("a store");
+        g.place_player("store");
+        let before = g.hash();
+        assert!(!g.store_meat(store));
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some(refusal(Reason::TooFew)));
+        assert_eq!(g.hash(), before);
+    }
 }

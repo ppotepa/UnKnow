@@ -8,6 +8,7 @@ use kernel::{draw, PersonId};
 use overmind::{ask, bid, Deal, Moment, Op};
 use talk::{Act, Tone};
 use world::items::{wanted_by, Item, Kind};
+use world::things::{check, Lot, Operation, Reason, Stand, Stock, Things};
 use world::{Attribute, Tension};
 
 /// A haggle offers this share of the asking price, in percent.
@@ -15,7 +16,83 @@ const HAGGLE_DOWN: u32 = 80;
 /// A haggle asks this share of the keeper's bid, in percent.
 const HAGGLE_UP: u32 = 125;
 
+/// What the player reads when the check refuses an operation: one line, in the game's words.
+pub(crate) fn refusal(reason: Reason) -> &'static str {
+    match reason {
+        Reason::Missing => "That is no longer here.",
+        Reason::NotHeld => "You are not carrying that.",
+        Reason::NotYours => "That belongs to someone else.",
+        Reason::OutOfReach => "That is out of your reach.",
+        Reason::NoTaker => "No one is near enough to take it.",
+        Reason::NotAStore => "Meat goes to the common stores only at a store.",
+        Reason::Closed(_) => "It is shut away in a closed container.",
+        Reason::Ruined(_) => "It is ruined.",
+        Reason::TooFew => "You do not have enough of that.",
+        Reason::NotUsable => "That is for trade, not for use.",
+        Reason::NotFood => "That cannot be eaten or drunk.",
+        Reason::NotEquippable => "That cannot be worn or held.",
+        Reason::Refused(_) => "That is refused.",
+    }
+}
+
+/// The operation the book's Enter asks for: food and potions are used up, weapons and
+/// armour are taken up or put on, and goods are refused as use.
+fn use_op(item: Item) -> Operation {
+    let lot = Lot::Count(item, 1);
+    match item.kind() {
+        Kind::Weapon | Kind::Armour => Operation::Equip(lot),
+        Kind::Food | Kind::Potion | Kind::Goods => Operation::Use(lot),
+    }
+}
+
+/// What the player says of an item used from the book.
+fn used_words(item: Item) -> String {
+    let what = item.count_words(1);
+    match item.kind() {
+        Kind::Food => format!("You eat {what}."),
+        Kind::Potion => format!("You drink {what}."),
+        Kind::Weapon | Kind::Armour | Kind::Goods => format!("You use {what}."),
+    }
+}
+
 impl Game {
+    /// The things of the town (none when the living world is off) and everyone's holdings, for `check`.
+    pub fn stock(&self) -> Stock<'_> {
+        static NO_THINGS: std::sync::OnceLock<Things> = std::sync::OnceLock::new();
+        let things = match self.life.living() {
+            Some(living) => &living.things,
+            None => NO_THINGS.get_or_init(Things::new),
+        };
+        Stock { things, holds: &self.soc.goods }
+    }
+
+    /// Where the player stands, for `check`: in the room they are in, or outdoors.
+    pub fn stand(&self) -> Stand {
+        Stand { who: self.player, place: self.room_place(), tile: self.player_tile() }
+    }
+
+    /// Where a villager stands, for `check`. Not for the player: `stand` is theirs.
+    pub(crate) fn stand_of(&self, who: PersonId) -> Stand {
+        Stand { who, place: self.sim.bodies()[who.index()].inside, tile: self.tile_of(who) }
+    }
+
+    /// Whether the check allows an operation by the player, with `others` standing about. Pure.
+    pub(crate) fn allowed(&self, op: &Operation, others: &[Stand]) -> Result<(), Reason> {
+        check(self.sim.world(), &self.stock(), self.stand(), others, op)
+    }
+
+    /// Whether the check allows an operation by the player; a refusal is said in a toast and
+    /// the operation is not run.
+    pub(crate) fn permitted(&mut self, op: &Operation, others: &[Stand]) -> bool {
+        match self.allowed(op, others) {
+            Ok(()) => true,
+            Err(reason) => {
+                self.say_toast(refusal(reason).to_string());
+                false
+            }
+        }
+    }
+
     /// What `keeper` asks for one of an item (`selling` false), or pays for
     /// one of the player's (`selling` true). `None` when they will not deal.
     pub fn price_of(&self, keeper: PersonId, item: Item, selling: bool) -> Option<u32> {
@@ -97,9 +174,14 @@ impl Game {
         self.soc.goods[self.player.index()].items()
     }
 
-    /// The player uses an item, as an operation of their own.
+    /// Whether the player may use an item from the book; a refusal is said in a toast.
+    pub fn may_use(&mut self, item: Item) -> bool {
+        self.permitted(&use_op(item), &[])
+    }
+
+    /// The player uses an item, as an operation of their own, and says what was used.
     pub fn use_item(&mut self, item: Item) -> bool {
-        if item.kind() == Kind::Goods {
+        if !self.may_use(item) {
             return false;
         }
         let n = self.sim.bodies().len();
@@ -113,7 +195,11 @@ impl Game {
         let names = crate::converse::Names { style: crate::converse::Style::Menu, ..self.names() };
         let line = done[0].spell(&names);
         self.log.push(line);
-        done[0].changed()
+        let changed = done[0].changed();
+        if changed {
+            self.say_toast(used_words(item));
+        }
+        changed
     }
 }
 
@@ -219,5 +305,16 @@ mod tests {
         let stalls: Vec<world::Pos> = (0..map.size()).flat_map(|y| (0..map.size()).map(move |x| world::Pos::new(x, y))).filter(|&p| map.get(p) == world::Tile::Stall).collect();
         assert!(stalls.iter().any(|&s| g.keeper(Target::Stall(s)) == Some(keeper)));
         assert_eq!(g.offers(Target::Person(keeper)), vec![crate::game::Offer::Talk, crate::game::Offer::Trade]);
+    }
+
+    #[test]
+    fn use_refuses_goods_with_a_word() {
+        let (mut g, _) = noon();
+        let me = g.player.index();
+        g.soc.goods[me].add(Item::Hide, 1);
+        let before = g.soc.goods[me].count(Item::Hide);
+        assert!(!g.use_item(Item::Hide));
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some(refusal(Reason::NotUsable)));
+        assert_eq!(g.soc.goods[me].count(Item::Hide), before);
     }
 }

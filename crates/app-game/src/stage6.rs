@@ -135,6 +135,13 @@ fn meat_is_left_only_at_the_store_or_given_to_a_person() {
     g.enter(tavern);
     let keeper = g.inside(tavern)[0];
     assert!(!g.offers(Target::Person(keeper)).contains(&Offer::Stores));
+    // Against the counter, two tiles from the keeper behind it: the check's reach passes over a
+    // counter (fault W6), so a cut is offered there.
+    let front = Pos::new(2, 3);
+    assert!(g.standable(front));
+    assert_eq!(g.tile_of(keeper), Pos::new(2, 1), "the keeper's spot behind the counter");
+    g.x = front.x * g.tile + g.tile / 2;
+    g.y = front.y * g.tile + g.tile * 3 / 4;
     assert!(g.offers(Target::Person(keeper)).contains(&Offer::Give));
     // At the store with its keeper, the stores are offered; from the street away from it, nothing is.
     let mut s = with_meat(12, "store");

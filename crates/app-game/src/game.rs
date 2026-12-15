@@ -10,6 +10,7 @@ use platform::Key;
 use sim::{Facing, Happening, ShockKind, Sim};
 use voice::{Cue, Occasion, RuleVoice};
 use world::items::{stock_for, Item};
+use world::things::{Lot, Operation};
 use world::{Belief, Evidence, Feeling, Frame, Look, Params, PlaceKind, Pos, Sheet, Skill, Temperament, Tension, Tile};
 
 /// How many times faster the player walks in the fast mode of the developer's run.
@@ -457,18 +458,25 @@ impl Game {
         list
     }
 
-    /// Adds what meat can be done with: a cut for a person, and everything for
-    /// the common stores, but only at the store, at its door with its keeper
-    /// near or inside it with its keeper. A door of another place is no taker.
+    /// Adds what meat can be done with, and only what the check allows: a cut for a person
+    /// within reach of the player, and everything for the common stores, at the store's door
+    /// or inside it with its keeper. A door of another place is no taker.
     fn meat_offers(&self, target: Target, list: &mut Vec<Offer>) {
+        let meat = self.soc.goods[self.player.index()].count(Item::Meat);
+        let stores = |place| self.allowed(&Operation::Store(Lot::Count(Item::Meat, meat), place), &[]).is_ok();
         match target {
             Target::Person(p) => {
-                list.push(Offer::Give);
-                if self.keeps_store(p) {
-                    list.push(Offer::Stores);
+                let taker = [self.stand_of(p)];
+                if self.allowed(&Operation::Give(Lot::Count(Item::Meat, 1), p), &taker).is_ok() {
+                    list.push(Offer::Give);
+                }
+                if let Some(room) = self.room_place().filter(|_| self.keeps_store(p)) {
+                    if stores(room) {
+                        list.push(Offer::Stores);
+                    }
                 }
             }
-            Target::Store(_) if self.keeper(target).is_some() => list.push(Offer::Stores),
+            Target::Store(id) if self.keeper(target).is_some() && stores(id) => list.push(Offer::Stores),
             _ => {}
         }
     }
@@ -1347,6 +1355,26 @@ mod tests {
         // Back at the top of the menu takes leave, and the talk is over.
         g.key(Key::Cancel, true);
         assert_eq!(g.conv.as_ref().unwrap().stage, crate::converse::Stage::Over);
+    }
+
+    #[test]
+    fn offers_list_only_what_check_allows() {
+        let mut g = noon();
+        g.soc.goods[g.player.index()].add(Item::Meat, 1);
+        let who = outdoors(&g)[0];
+        let them = g.tile_of(who);
+        let size = g.sim.world().map.size();
+        let free: Vec<Pos> = (0..size).flat_map(|y| (0..size).map(move |x| Pos::new(x, y))).filter(|&t| g.standable(t)).collect();
+        // The check's reach is the square of one tile around the person (as `town::handle` has it).
+        let at = |d: i32| *free.iter().find(|t| (t.x - them.x).abs().max((t.y - them.y).abs()) == d).expect("a free tile");
+        // Two tiles off, the person is in the pointer's reach but not the check's: no cut is offered.
+        let far = at(2);
+        g.place_player(&format!("{},{}", far.x, far.y));
+        assert!(!g.offers(Target::Person(who)).contains(&Offer::Give));
+        // One tile off, the check allows the gift and the menu lists it.
+        let near = at(1);
+        g.place_player(&format!("{},{}", near.x, near.y));
+        assert!(g.offers(Target::Person(who)).contains(&Offer::Give));
     }
 }
 /// How a stranger takes a first move after a greeting, over the people of
