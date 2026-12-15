@@ -18,7 +18,7 @@ use pane::model::Composer;
 const GROUP: u32 = 1 << 31;
 
 /// What the chat keeps between frames.
-#[derive(Default, Debug)]
+#[derive(Debug)]
 pub(crate) struct State {
     /// How many lines of each thread of the record the player has had in view.
     seen: RefCell<Vec<(Thread, usize)>>,
@@ -31,7 +31,33 @@ pub(crate) struct State {
     /// The thread chosen by Left and Right while the chat has the keys; forgotten when it
     /// gives them up (`composer::sync`).
     pub(crate) pick: Cell<Option<Thread>>,
+    /// How many lines the stream had when it was last drawn (see `anchor`).
+    stream: Cell<usize>,
+    /// The letter-by-letter effect for villagers' lines (`--typewriter`); off unless asked for.
+    pub(crate) typewriter: Cell<bool>,
+    /// The typed-out line: how many lines the record had, how many frames the newest has been
+    /// coming, and whether it is complete (a key or a click completes it).
+    typing: Cell<(usize, u32, bool)>,
 }
+
+impl Default for State {
+    fn default() -> Self {
+        State {
+            seen: RefCell::default(),
+            scroll: Cell::new(0),
+            shown: Cell::new(None),
+            wheel: Cell::new(0),
+            pick: Cell::new(None),
+            stream: Cell::new(0),
+            typewriter: Cell::new(false),
+            // No line is typed out for what was there before the first frame.
+            typing: Cell::new((usize::MAX, 0, true)),
+        }
+    }
+}
+
+/// Frames of the game for each letter of a line that is being typed out.
+pub(crate) const FRAMES_PER_LETTER: u32 = 2;
 
 impl State {
     /// Remembers wheel steps for the next time the side is drawn.
@@ -42,6 +68,42 @@ impl State {
     /// The wheel steps since the last frame drawn, taken.
     pub(crate) fn take_wheel(&self) -> i32 {
         self.wheel.replace(0)
+    }
+
+    /// Keeps the view where it is when a line comes while the player is scrolled back: the
+    /// scroll counts from the newest line, so it grows with the stream. At the bottom (0) the
+    /// view stays on the newest line and so follows the new one.
+    pub(crate) fn anchor(&self, n: usize, scroll: &mut i32) {
+        let before = self.stream.replace(n);
+        if *scroll > 0 && n > before && before > 0 {
+            *scroll += (n - before) as i32;
+        }
+    }
+
+    /// One frame of the game: starts the effect when a villager's line has come, and
+    /// advances it.
+    pub(crate) fn tick(&self, lines: &crate::lines::Lines) {
+        let today = lines.today();
+        let (n, frames, done) = self.typing.get();
+        if today.len() == n {
+            self.typing.set((n, frames.saturating_add(1), done));
+        } else {
+            let new = today.len() > n && n != usize::MAX;
+            let villager = today.last().is_some_and(|l| l.source == Source::Heard && l.speaker.is_some() && !is_call(&l.text));
+            self.typing.set((today.len(), 0, !(new && villager)));
+        }
+    }
+
+    /// Any key or click: the line being typed is whole at once.
+    pub(crate) fn skip(&self) {
+        let (n, frames, _) = self.typing.get();
+        self.typing.set((n, frames, true));
+    }
+
+    /// How many letters of the newest line show, when it is being typed out.
+    fn letters(&self) -> Option<usize> {
+        let (_, frames, done) = self.typing.get();
+        (self.typewriter.get() && !done).then(|| 1 + (frames / FRAMES_PER_LETTER) as usize)
     }
 
     fn seen_of(&self, t: Thread) -> usize {
@@ -198,6 +260,7 @@ fn line(g: &Game, entries: &Entries, l: &Line) -> (chat::Line, chat::Source) {
         text,
         source,
         entry: l.claim.as_ref().filter(|_| l.source != Source::TooFar).and_then(|c| entries.row(c)),
+        who: l.speaker.filter(|&p| p == g.player || g.known.named(p)).map(|p| p.0),
     };
     (line, source)
 }
@@ -212,6 +275,7 @@ fn earlier(g: &Game) -> Option<chat::Line> {
         text: format!("Earlier days: {n} {}; see the journal", if n == 1 { "line" } else { "lines" }),
         source: chat::Source::Happened,
         entry: None,
+        who: None,
     })
 }
 
@@ -280,8 +344,19 @@ pub(crate) fn model(g: &Game) -> Chat {
         c.push(ThreadId::Here, "", first);
     }
     let entries = Entries::of(g);
-    for (l, repeats, n) in runs(g.lines.today()) {
+    let all = runs(g.lines.today());
+    for (at, &(l, repeats, n)) in all.iter().enumerate() {
         let (mut shown, source) = line(g, &entries, l);
+        // The newest line of a villager comes letter by letter when the effect is on.
+        if at + 1 == all.len() && matches!(source, chat::Source::Told | chat::Source::Overheard) {
+            if let Some(k) = g.side.letters() {
+                shown.text = shown.text.chars().take(k).collect();
+            }
+        }
+        if let Some(who) = shown.who.filter(|&w| c.portrait(w).is_none()) {
+            let (look, expression) = if who == g.player.0 { (g.look, g.player_tension.expression()) } else { (g.sim.world().person(PersonId(who)).look, g.sim.tension(PersonId(who)).expression()) };
+            c.set_portrait(who, super::focus::chip(look, crate::view::face(expression)));
+        }
         if repeats > 1 {
             shown.text = format!("{} x{repeats}", shown.text);
         }
@@ -595,6 +670,163 @@ mod tests {
         }
         drawn(&g);
         assert_eq!(g.side.scroll.get(), 29, "the widget keeps the view on the first of thirty lines");
+    }
+
+    fn over_the_lines(g: &mut Game) {
+        let r = lines_rect(g);
+        g.pointer.shown = true;
+        (g.pointer.x, g.pointer.y) = (r.x + r.w / 2, r.y + r.h / 2);
+    }
+
+    fn here(g: &Game) -> Vec<String> {
+        model(g).threads()[0].lines.iter().map(|l| l.text.clone()).collect()
+    }
+
+    #[test]
+    fn history_keeps_every_line() {
+        let mut g = game();
+        for i in 0..150 {
+            said(&mut g, Thread::Here, Source::Saw, None, &format!("thing {i}"));
+        }
+        let all = here(&g);
+        assert_eq!(all.len(), 150, "no line is dropped from the history");
+        assert_eq!((all[0].as_str(), all[149].as_str()), ("thing 0", "thing 149"));
+        // The view can go back to the first line, past what one draw shows at most.
+        over_the_lines(&mut g);
+        drawn(&g);
+        for _ in 0..80 {
+            g.wheel(3);
+            drawn(&g);
+        }
+        assert_eq!(g.side.scroll.get(), 149);
+    }
+
+    #[test]
+    fn wheel_scrolls_the_history() {
+        let mut g = game();
+        for i in 0..40 {
+            said(&mut g, Thread::Here, Source::Saw, None, &format!("thing {i}"));
+        }
+        over_the_lines(&mut g);
+        let bottom = drawn(&g);
+        g.wheel(3);
+        let back = drawn(&g);
+        assert_eq!(g.side.scroll.get(), 3);
+        assert!(bottom.pixels != back.pixels, "the lines move");
+        // A pointer elsewhere leaves the history where it is.
+        g.pointer.shown = false;
+        g.wheel(3);
+        drawn(&g);
+        assert_eq!(g.side.scroll.get(), 3);
+        // PageUp and PageDown move it by a page while the chat has the keys.
+        g.focus.give(crate::focus::Holder::Chat);
+        g.key(platform::Key::PageUp, true);
+        assert_eq!(g.side.scroll.get(), 3 + PAGE_LINES);
+    }
+
+    #[test]
+    fn a_new_line_snaps_when_at_the_bottom() {
+        let mut g = game();
+        for i in 0..20 {
+            said(&mut g, Thread::Here, Source::Saw, None, &format!("thing {i}"));
+        }
+        drawn(&g);
+        said(&mut g, Thread::Here, Source::Saw, None, "a newer thing");
+        drawn(&g);
+        assert_eq!(g.side.scroll.get(), 0, "still at the newest line, which is the new one");
+    }
+
+    #[test]
+    fn a_new_line_does_not_snap_when_scrolled_up() {
+        let mut g = game();
+        for i in 0..20 {
+            said(&mut g, Thread::Here, Source::Saw, None, &format!("thing {i}"));
+        }
+        over_the_lines(&mut g);
+        drawn(&g);
+        g.wheel(3);
+        drawn(&g);
+        assert_eq!(g.side.scroll.get(), 3);
+        said(&mut g, Thread::Here, Source::Saw, None, "a newer thing");
+        said(&mut g, Thread::Here, Source::Saw, None, "and another");
+        drawn(&g);
+        assert_eq!(g.side.scroll.get(), 5, "the same lines stay in view, two more lie below");
+    }
+
+    #[test]
+    fn typewriter_reveals_by_frame_and_a_key_completes() {
+        let mut g = game();
+        let a = PersonId(1);
+        let words = "Good day to you, friend.";
+        let shown = |g: &Game| here(g).last().cloned().unwrap();
+        // Off by default: the whole line at once.
+        g.side.tick(&g.lines);
+        said(&mut g, Thread::Person(a), Source::Heard, Some(a), words);
+        g.side.tick(&g.lines);
+        assert_eq!(shown(&g), words);
+        // On: a prefix that grows with the frames.
+        let mut g = game();
+        g.side.typewriter.set(true);
+        g.side.tick(&g.lines);
+        said(&mut g, Thread::Person(a), Source::Heard, Some(a), words);
+        g.side.tick(&g.lines);
+        assert_eq!(shown(&g), "G");
+        for _ in 0..10 {
+            g.side.tick(&g.lines);
+        }
+        assert_eq!(shown(&g), "Good d", "one letter in {FRAMES_PER_LETTER} frames");
+        // The same frames give the same prefix.
+        let mut h = game();
+        h.side.typewriter.set(true);
+        h.side.tick(&h.lines);
+        said(&mut h, Thread::Person(a), Source::Heard, Some(a), words);
+        for _ in 0..11 {
+            h.side.tick(&h.lines);
+        }
+        assert_eq!(shown(&h), "Good d");
+        // A key completes it; so does waiting long enough.
+        g.key(platform::Key::PageUp, true);
+        assert_eq!(shown(&g), words);
+        for _ in 0..3 {
+            g.side.tick(&g.lines);
+        }
+        assert_eq!(shown(&g), words, "it stays whole");
+        for _ in 0..200 {
+            h.side.tick(&h.lines);
+        }
+        assert_eq!(shown(&h), words);
+        // The player's own line is never typed out; a click completes too.
+        let me = g.player;
+        said(&mut g, Thread::Person(a), Source::Said, Some(me), "Well met.");
+        g.side.tick(&g.lines);
+        assert_eq!(shown(&g), "Well met.");
+        said(&mut g, Thread::Person(a), Source::Heard, Some(a), "Come in.");
+        g.side.tick(&g.lines);
+        assert_eq!(shown(&g), "C");
+        g.click(1, 1);
+        assert_eq!(shown(&g), "Come in.");
+    }
+
+    #[test]
+    fn the_speaker_has_a_portrait() {
+        let mut g = game();
+        let me = g.player;
+        let known = (0..me.0).map(PersonId).find(|p| g.known.named(*p));
+        let stranger = (0..me.0).map(PersonId).find(|p| !g.known.named(*p)).unwrap();
+        said(&mut g, Thread::Here, Source::Said, Some(me), "Hello.");
+        said(&mut g, Thread::Here, Source::Heard, Some(stranger), "Good day.");
+        if let Some(k) = known {
+            said(&mut g, Thread::Here, Source::Heard, Some(k), "Well met.");
+        }
+        let c = model(&g);
+        let lines = &c.threads()[0].lines;
+        let mine = c.portrait(lines[0].who.expect("you are known to yourself")).expect("a portrait");
+        assert_eq!((mine.w, mine.px.len()), (10, 100));
+        assert!(mine.px.iter().any(|&p| p != mine.clear), "the figure is in it");
+        assert_eq!(lines[1].who, None, "a stranger is described, not shown");
+        if known.is_some() {
+            assert!(c.portrait(lines[2].who.unwrap()).is_some());
+        }
     }
 
     #[test]

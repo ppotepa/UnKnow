@@ -243,6 +243,7 @@ impl Game {
 
     /// A left click at a point of the screen.
     pub fn click(&mut self, x: i32, y: i32) {
+        self.side.skip();
         self.pointer.x = x;
         self.pointer.y = y;
         let event = self.jot_mouse(&format!("Click:{x}:{y}"));

@@ -546,6 +546,7 @@ impl Game {
 
     pub fn key(&mut self, key: Key, down: bool) {
         if down {
+            self.side.skip();
             self.stop_walk();
         }
         let event = if down { self.key_begin(key) } else { None };
@@ -1024,6 +1025,7 @@ impl Game {
 
     /// Advances the session by one frame.
     pub fn step(&mut self) {
+        self.side.tick(&self.lines);
         self.step_world();
         self.follow();
     }
