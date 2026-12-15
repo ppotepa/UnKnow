@@ -283,6 +283,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "believing verb",
+        cat: Cat::Verb,
+        concept: "Believe",
+        reading: Some(EConcept::Know),
+        plain: &[
+            "ponder", "reflect", "muse", "contemplate", "meditate", "speculate", "deem", "judge",
+            "credit", "theorise", "hypothesise",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
