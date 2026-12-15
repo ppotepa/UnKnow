@@ -81,16 +81,16 @@ B1	clause	that-clause after think	I think the bread is ready.	yes	yes
 B1	clause	that-clause after hear	I heard that the bridge is broken.	yes	yes	
 B1	clause	maybe	Maybe the bread is ready.	yes	yes	
 B1	clause	not knowing if	I don't know if the bread is ready.	yes	yes	
-B1	clause	reported statement with said	She said that she was tired.	yes	no	
+B1	clause	reported statement with said	She said that she was tired.	yes	no	yes
 B1	clause	indirect question with where	I don't know where he lives.	no	no	
 B1	passive	present passive	Bread is made here.	no	no	
 B1	passive	past passive	The wall was built last year.	no	no	
-B1	modal	must for obligation	You must see the baker.	yes	no	
+B1	modal	must for obligation	You must see the baker.	yes	no	yes
 B1	modal	have to	I have to leave.	no	no	
 B1	modal	should for advice	You should ask the smith.	yes	no	
 B1	modal	might for possibility	It might rain.	no	no	
 B1	modal	shall I as an offer	Shall I carry it?	no	no	
-B1	modal	I can help you	I can help you.	yes	yes	
+B1	modal	I can help you	I can help you.	yes	yes	yes
 B1	modal	promise to do something	I promise to bring bread.	yes	yes	
 B1	modal	promise not to do something	I promise not to tell anyone.	yes	yes	
 B1	question	negative yes-no question	Don't you have bread?	yes	yes	
@@ -104,7 +104,7 @@ B1	question	wh-question with a preposition	Who do I talk to?	no	no
 B1	question	tag question	It is cold, isn't it?	no	no	
 B1	question	short answer	Yes, I do.	no	no	
 B1	verb	verb plus gerund	I like living here.	no	no	
-B1	verb	verb plus object plus infinitive	I want you to help me.	yes	no	
+B1	verb	verb plus object plus infinitive	I want you to help me.	yes	no	yes
 B1	verb	infinitive of purpose	I came to buy bread.	no	no	
 B1	verb	phrasal verb	I will pick up the bread.	no	no	
 B1	noun	any and a few	I don't have any bread.	yes	no	

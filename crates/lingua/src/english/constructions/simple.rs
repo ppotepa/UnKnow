@@ -1,7 +1,8 @@
 //! The mapping of one proposition to a clause plan (packet 4L7). See the module notes of
 //! [`super`] for the rules; the shapes of the acts are the table [`super::shapes`].
 
-use super::{shapes, Gap, Kind, Piece, Shape, Who};
+use super::{joined, shapes, Gap, Kind, Piece, Shape, Who};
+use crate::english::compose::Style;
 use crate::english::entry::ENTRIES;
 use crate::english::frames::{valency, Comp};
 use crate::english::irregular::UNCOUNTABLE;
@@ -56,8 +57,11 @@ const DAY_WORDS: [&str; 13] = [
     "on day twelve",
 ];
 
-/// The pieces of a message.
-pub(super) fn construct(m: &Message, who: &Who) -> Result<Vec<Piece>, Gap> {
+/// The pieces of a message: one proposition here, two or more (or an operator over them) in `joined`.
+pub(super) fn construct(m: &Message, who: &Who, style: Style) -> Result<Vec<Piece>, Gap> {
+    if joined::applies(m) {
+        return joined::construct(m, who, style);
+    }
     let shape = shapes().into_iter().find(|s| s.act == m.act).ok_or(Gap::NoConstruction(m.act))?;
     let prop = proposition(m)?;
     if matches!(m.act, Act::Greet | Act::Farewell) {
@@ -109,7 +113,7 @@ fn proposition(m: &Message) -> Result<Option<Prop>, Gap> {
 
 /// How sure the speaker is: sure and think everywhere; not knowing in a question; hearing in a
 /// report; a guess in a doubt.
-fn check_certainty(m: &Message, shape: &Shape) -> Result<(), Gap> {
+pub(super) fn check_certainty(m: &Message, shape: &Shape) -> Result<(), Gap> {
     use crate::mcl::Certainty as C;
     let ok = match m.certainty {
         C::Sure | C::Think => true,
@@ -142,7 +146,7 @@ fn greeting(m: &Message, has_event: bool) -> &'static str {
 }
 
 /// What a node gives a role.
-enum Got {
+pub(super) enum Got {
     /// Nothing is said of it.
     Skip,
     /// The role asks for it.
@@ -152,9 +156,9 @@ enum Got {
 }
 
 /// The building of one clause from a message.
-struct B<'a> {
-    m: &'a Message,
-    who: &'a Who<'a>,
+pub(super) struct B<'a> {
+    pub(super) m: &'a Message,
+    pub(super) who: &'a Who<'a>,
 }
 
 fn placeholder() -> Arg {
@@ -263,7 +267,7 @@ impl<'a> B<'a> {
     }
 
     /// What a node is, as an argument of a clause in this case.
-    fn got(&self, id: NodeId, case: Case, depth: u8) -> Result<Got, Gap> {
+    pub(super) fn got(&self, id: NodeId, case: Case, depth: u8) -> Result<Got, Gap> {
         match self.node(id) {
             None => Err(Gap::Unsupported("a node that is not there")),
             Some(Node::Ev { .. } | Node::Op { .. }) => Err(Gap::TwoPropositions),
@@ -342,9 +346,10 @@ impl<'a> B<'a> {
         let mut of_group = None;
         if let Some(o) = of {
             match self.node(o) {
-                Some(Node::En(Ent::Desc { concept, count, qualities, of, given })) => {
-                    of_group = Some(Box::new(self.desc(*concept, *count, qualities, *of, *given, depth + 1)?));
-                    det = Det::The;
+                // "the baker's workshop" would be the English; the possessive of a noun is not written
+                // yet, so "the workshop of the baker" is not composed.
+                Some(Node::En(Ent::Desc { .. })) => {
+                    return Err(Gap::Unsupported("an owner that is a noun: the possessive is not written yet"));
                 }
                 Some(Node::En(Ent::Name(k))) => {
                     let name = self.m.names.get(*k as usize).ok_or(Gap::Unsupported("a name that is not carried"))?;
@@ -387,7 +392,7 @@ impl<'a> B<'a> {
     }
 
     /// The clause of an event.
-    fn clause(&self, id: NodeId, negated: bool, shape: &Shape) -> Result<Clause, Gap> {
+    pub(super) fn clause(&self, id: NodeId, negated: bool, shape: &Shape) -> Result<Clause, Gap> {
         let Some(Node::Ev { concept, roles, attrs }) = self.node(id) else {
             return Err(Gap::Unsupported("the proposition is not an event"));
         };
@@ -409,7 +414,11 @@ impl<'a> B<'a> {
                 Some(Node::En(Ent::Asked)) => shape.kind == Kind::Wh,
                 _ => false,
             });
-        let feel_be = concept_name == "Feel" && get(Role::Quality).is_some();
+        // A feeling is a state ("I'm tired"); "bad" is a quality felt, so "I feel bad", not "I'm bad".
+        let feel_be = concept_name == "Feel"
+            && get(Role::Quality).is_some_and(|q| {
+                !matches!(self.node(q), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Bad")
+            });
         let cost_be = concept_name == "Cost" && get(Role::Amount).is_some_and(is_asked);
  if feel_be && get(Role::Patient).is_some() {
             return Err(Gap::Unsupported("a feeling about someone"));

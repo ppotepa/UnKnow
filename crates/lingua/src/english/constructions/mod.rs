@@ -8,11 +8,15 @@
 //! What each act does with its proposition is the table [`SHAPES`]; [`CONSTRUCTIONS`] lists one
 //! construction for each act, with the level at which a learner meets it and an example.
 //!
-//! Not here: propositions about propositions and joined propositions (packet 4L8), and the
-//! speaker's attitude as a main clause ("I think ...", packet 4L9). They give a [`Gap`].
+//! Joined and embedded propositions (packet 4L8) are in [`joined`]: and, or, because, the time
+//! clauses, the three kinds of if, "that" clauses under says, believes and knows, and wants. The
+//! speaker's attitude as a main clause ("I think ...", packet 4L9) gives a [`Gap`].
 
+mod joined;
 mod simple;
 
+#[cfg(test)]
+mod joined_tests;
 #[cfg(test)]
 mod tests;
 
@@ -20,11 +24,14 @@ use super::compose::{compose, Style};
 use super::plan::{Clause, Modal};
 use crate::mcl::{Act, Concept, Ent, Message};
 
-/// What is said: a fixed formula ("Hello.", "Thank you.") or a clause.
+/// What is said: a fixed formula ("Hello.", "Thank you."), a clause, or a sentence whose words
+/// [`joined`] has put in order (a fronted if clause, a list, an infinitive), already capitalised and
+/// with its full stop.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Piece {
     Formula(&'static str),
     Clause(Clause),
+    Text(String),
 }
 
 /// Who the speaker, the addressee and others are, for pronouns: an entity's sex if known.
@@ -41,10 +48,15 @@ pub enum Gap {
     NoConstruction(Act),
     /// The lexicon has no English word for the concept.
     NoWord(Concept),
-    /// The message holds more than one proposition (packet 4L8).
+    /// An event holds a proposition as an argument (a clause inside an event), which is not written yet.
     TwoPropositions,
     /// Something not written yet, in a few words.
     Unsupported(&'static str),
+}
+
+/// A joined construction (packet 4L8): the act it is said under and an example, at level B1.
+const fn cons_joined(id: &'static str, act: Act, example: &'static str) -> Construction {
+    Construction { id, act, level: "B1", example }
 }
 
 /// One construction: the act it serves and the shape of its proposition, as data.
@@ -60,7 +72,8 @@ const fn cons(id: &'static str, act: Act, level: &'static str, example: &'static
     Construction { id, act, level, example }
 }
 
-/// One construction for each act, in the order of `Act::ALL`.
+/// One construction for each act, in the order of `Act::ALL`; then the joined constructions (packet
+/// 4L8), each with the act it is said under.
 pub const CONSTRUCTIONS: &[Construction] = &[
     cons("greet", Act::Greet, "A1", "Hello."),
     cons("farewell", Act::Farewell, "A1", "Goodbye."),
@@ -99,6 +112,25 @@ pub const CONSTRUCTIONS: &[Construction] = &[
     cons("refuse", Act::Refuse, "A1", "No."),
     cons("cancel", Act::Cancel, "A2", "Never mind."),
     cons("not-understood", Act::NotUnderstood, "A2", "I don't follow."),
+    cons_joined("and", Act::Assert, "I am tired and I need a bed."),
+    cons_joined("or", Act::Assert, "I have bread or I have flour."),
+    cons_joined("list", Act::Assert, "I have bread, I have flour, and I have an axe."),
+    cons_joined("because", Act::Assert, "I am tired because I ate bread."),
+    cons_joined("so-that", Act::Assert, "I come so that I can eat bread."),
+    cons_joined("before", Act::Assert, "I eat bread before I go."),
+    cons_joined("after", Act::Assert, "I go after I eat bread."),
+    cons_joined("while", Act::Assert, "I eat bread while I stay."),
+    cons_joined("if-open", Act::Assert, "If you come, I will stay."),
+    cons_joined("if-unlikely", Act::Assert, "If you came, I would stay."),
+    cons_joined("if-counter", Act::Assert, "If you had come, I would have stayed."),
+    cons_joined("not-because", Act::Assert, "The bread is not ready because the baker is tired."),
+    cons_joined("says-that", Act::Assert, "She says that the shop is ready."),
+    cons_joined("said-that", Act::Report, "She said that the shop was ready."),
+    cons_joined("knows-that", Act::Assert, "She knows that the shop is ready."),
+    cons_joined("believes-that", Act::Assert, "She believes that the shop is ready."),
+    cons_joined("not-says", Act::Assert, "She doesn't say that the shop is ready."),
+    cons_joined("wants-to", Act::Assert, "She wants to go."),
+    cons_joined("wants-you-to", Act::Assert, "She wants you to go."),
 ];
 
 /// The kind of clause an act makes of its proposition.
@@ -205,18 +237,19 @@ pub(super) fn shapes() -> Vec<Shape> {
     v
 }
 
-/// The pieces that say a message with at most one proposition.
-pub fn construct(m: &Message, who: &Who) -> Result<Vec<Piece>, Gap> {
-    simple::construct(m, who)
+/// The pieces of a message: one proposition (packet 4L7) or joined and embedded ones (packet 4L8).
+pub fn construct(m: &Message, who: &Who, style: Style) -> Result<Vec<Piece>, Gap> {
+    simple::construct(m, who, style)
 }
 
 /// The text of the pieces, through `compose::compose`: the pieces in order, one space between them.
 pub fn say(m: &Message, who: &Who, style: Style) -> Result<String, Gap> {
     let mut out: Vec<String> = Vec::new();
-    for p in construct(m, who)? {
+    for p in construct(m, who, style)? {
         match p {
             Piece::Formula(f) => out.push(f.to_string()),
             Piece::Clause(c) => out.push(compose(&c, style).map_err(Gap::Unsupported)?),
+            Piece::Text(t) => out.push(t),
         }
     }
     Ok(out.join(" "))
