@@ -10,9 +10,7 @@ world = { path = "../world" }
 lingua = { path = "../lingua" }
 
 [dev-dependencies]
-world = { path = "../world", features = ["fx"] }
 golden = { path = "../golden" }
-know = { path = ".", features = ["fx"] }
 
 [features]
 # The frame-shaped calls for tests (`know::fx`); a dependant's dev-dependencies ask for it.

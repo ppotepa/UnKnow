@@ -206,14 +206,10 @@ fn falls(reason: &Claim, corrected: &Claim) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use world::{Frame, Mode, Ref, Role, Thing, Verb, Where};
+    use world::{Ref, Role, Thing, Verb, Where};
 
     fn object(n: u32) -> RefKind {
         RefKind::Thing(n)
-    }
-
-    fn claim(f: Frame) -> Claim {
-        Claim::from_frame(&f)
     }
 
     #[test]
@@ -234,32 +230,32 @@ mod tests {
     }
 
     #[test]
-    fn a_pending_question_is_answered_by_a_matching_frame() {
+    fn a_pending_question_is_answered_by_a_matching_claim() {
         let mut c = Context::new(1);
-        let q = Frame::new(Verb::Attack).patient(Ref::Person(PersonId(3))).mode(Mode::Asks(Role::Agent));
-        c.ask(Question { asker: PersonId(1), frame: claim(q), turn: 0 });
-        let other = Frame::new(Verb::Flee).agent(Ref::Person(PersonId(9)));
-        assert!(c.answer(&claim(other)).is_none());
-        let wrong_patient = Frame::new(Verb::Attack).agent(Ref::Person(PersonId(9))).patient(Ref::Person(PersonId(4)));
-        assert!(c.answer(&claim(wrong_patient)).is_none());
-        let a = Frame::new(Verb::Attack).agent(Ref::Person(PersonId(9))).patient(Ref::Person(PersonId(3)));
-        assert_eq!(c.answer(&claim(a)).map(|q| q.asker), Some(PersonId(1)));
-        assert!(c.answer(&claim(a)).is_none());
+        let q = Claim::event(Verb::Attack).patient(Ref::Person(PersonId(3))).asks(Role::Agent);
+        c.ask(Question { asker: PersonId(1), frame: q, turn: 0 });
+        let other = Claim::event(Verb::Flee).agent(Ref::Person(PersonId(9)));
+        assert!(c.answer(&other).is_none());
+        let wrong_patient = Claim::event(Verb::Attack).agent(Ref::Person(PersonId(9))).patient(Ref::Person(PersonId(4)));
+        assert!(c.answer(&wrong_patient).is_none());
+        let a = Claim::event(Verb::Attack).agent(Ref::Person(PersonId(9))).patient(Ref::Person(PersonId(3)));
+        assert_eq!(c.answer(&a).map(|q| q.asker), Some(PersonId(1)));
+        assert!(c.answer(&a).is_none());
     }
 
-    fn blocked() -> Frame {
-        Frame::new(Verb::Ruin).thing(Thing::Work).at(Where::At(PlaceId(4)))
+    fn blocked() -> Claim {
+        Claim::event(Verb::Ruin).thing(Thing::Work).at(Where::At(PlaceId(4)))
     }
 
     #[test]
     fn a_corrected_belief_drops_only_what_rested_on_it() {
-        let wolves = Frame::new(Verb::Fright).agent(Ref::SomeBeast).at(Where::Wild(2));
-        let correction = blocked().mode(Mode::Not);
-        let only = Reasons { frames: vec![claim(blocked())] };
-        assert_eq!(reconsider(&only, &claim(correction)), Reconsider::Drop);
-        let two = Reasons { frames: vec![claim(blocked()), claim(wolves)] };
-        assert_eq!(reconsider(&two, &claim(correction)), Reconsider::KeepOther(1));
-        assert_eq!(reconsider(&two, &claim(wolves.mode(Mode::Fact))), Reconsider::Keep);
+        let wolves = Claim::event(Verb::Fright).agent(Ref::SomeBeast).at(Where::Wild(2));
+        let correction = blocked().not();
+        let only = Reasons { frames: vec![blocked()] };
+        assert_eq!(reconsider(&only, &correction), Reconsider::Drop);
+        let two = Reasons { frames: vec![blocked(), wolves.clone()] };
+        assert_eq!(reconsider(&two, &correction), Reconsider::KeepOther(1));
+        assert_eq!(reconsider(&two, &wolves.fact()), Reconsider::Keep);
     }
 
     #[test]
@@ -268,7 +264,7 @@ mod tests {
             let mut c = Context::new(3);
             c.next_turn(PersonId(1));
             c.mention(object(1));
-            c.ask(Question { asker: PersonId(1), frame: claim(Frame::new(Verb::Flee).mode(Mode::AsksIf)), turn: 1 });
+            c.ask(Question { asker: PersonId(1), frame: Claim::event(Verb::Flee).asks_if(), turn: 1 });
             let mut h = Hash64::new();
             c.digest(&mut h);
             h.finish()
@@ -280,14 +276,14 @@ mod tests {
     fn a_question_about_a_filled_role_hashes_as_its_message() {
         // Asks who the agent is, and also names the agent: the message cannot hold that
         // (13.1, loss 3), so the claim is not exact, and its bytes are the message's (4L1a).
-        let q = Frame::new(Verb::Attack)
+        let q = Claim::event(Verb::Attack)
             .agent(Ref::Person(PersonId(9)))
             .patient(Ref::Person(PersonId(3)))
-            .mode(Mode::Asks(Role::Agent));
-        assert!(!claim(q).exact());
+            .asks(Role::Agent);
+        assert!(!q.exact());
         let mut c = Context::new(3);
         c.next_turn(PersonId(1));
-        c.ask(Question { asker: PersonId(1), frame: claim(q), turn: 1 });
+        c.ask(Question { asker: PersonId(1), frame: q.clone(), turn: 1 });
         let mut got = Hash64::new();
         c.digest(&mut got);
         // The digest written from the claim: conv, turn, owner, topic, no referents, pending.
@@ -295,11 +291,11 @@ mod tests {
         want.u32(3).u32(1);
         want.u8(1).u32(1);
         want.u8(1);
-        claim(q).hash_into(&mut want);
+        q.hash_into(&mut want);
         want.u8(1);
         want.u32(0);
         want.u32(1).u32(1).u32(1);
-        claim(q).hash_into(&mut want);
+        q.hash_into(&mut want);
         assert_eq!(got.finish(), want.finish());
     }
 }

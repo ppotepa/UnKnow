@@ -136,45 +136,35 @@ impl Minds {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fx::*;
+    use crate::claim::build::{deed, feels, incident};
     use kernel::PlaceId;
-    use world::social::{deed, incident};
-    use world::{Thing, Verb};
+    use world::{Feeling, Ref, Thing, Verb};
 
-    /// `lower` as it was before claims: the frame's own blur, role by role.
-    fn old_lower(m: &Minds, f: &Frame, steps: u32, d: Draw, today: u32) -> Frame {
-        let kind_of = |p: PersonId| m.kind_of(p);
-        let mut g = *f;
-        for k in 0..steps as u64 {
-            let start = draw_below(d.seed, stream::TALK, d.who.0 as u64, BLUR + k, d.salt, 5) as usize;
-            g = (0..5).map(|i| g.blur(Role::ALL[(start + i) % 5], &kind_of, today)).find(|h| *h != g).unwrap_or(g);
-        }
-        g
-    }
-
+    /// `lower` over a deed, a feeling and an incident: the text of each step is the golden
+    /// `golden/know-fading-lower.txt`, written from the frame's own blur before claims.
     #[test]
-    fn lower_on_claims_gives_the_frame_the_old_code_gave() {
+    fn lower_on_claims_is_the_golden_of_the_frame_blur() {
         let m = Minds::new(8);
         let p = PersonId;
-        let frames = [
-            deed(Verb::Attack, p(0), world::Ref::Person(p(1)), Thing::None, PlaceId(2), 5),
-            deed(Verb::Steal, p(2), world::Ref::Person(p(3)), Thing::Coins(7), PlaceId(1), 9),
-            deed(Verb::Insult, p(4), world::Ref::Person(p(5)), Thing::None, PlaceId(3), 0),
-            world::social::feels(p(1), world::social::Feeling::from_code(1), p(2)),
+        let claims = [
+            deed(Verb::Attack, p(0), Ref::Person(p(1)), Thing::None, PlaceId(2), 5),
+            deed(Verb::Steal, p(2), Ref::Person(p(3)), Thing::Coins(7), PlaceId(1), 9),
+            deed(Verb::Insult, p(4), Ref::Person(p(5)), Thing::None, PlaceId(3), 0),
+            feels(p(1), Feeling::from_code(1), p(2)),
             incident(2, PlaceId(4), 6),
         ];
-        let mut n = 0;
-        for f in &frames {
+        let mut lines = Vec::new();
+        for (i, c) in claims.iter().enumerate() {
             for seed in 0..12u64 {
                 for steps in 0..8 {
                     for today in [0u32, 6, 20, 40, 1_000] {
                         let d = Draw { seed, who: p(seed as u32 % 6), salt: u64::from(today) };
-                        assert_eq!(m.lower(f, steps, d, today), old_lower(&m, f, steps, d, today), "{}", f.spell());
-                        n += 1;
+                        lines.push(format!("{i} seed {seed} steps {steps} today {today} {}", m.lower_claim(c, steps, d, today).spell_view()));
                     }
                 }
             }
         }
-        assert!(n > 2000);
+        assert!(lines.len() > 2000);
+        golden::check("know-fading-lower", &lines.join("\n"));
     }
 }

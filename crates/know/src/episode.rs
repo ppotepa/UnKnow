@@ -304,14 +304,14 @@ fn get_episode(r: &mut Reader) -> Option<Episode> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use world::{Frame, Ref, Thing, Verb, When, Where};
+    use world::{Ref, Thing, Verb, When, Where};
 
-    fn ep(id: u64, day: u32, who: u32, sal: u8, f: Frame) -> Episode {
-        Episode { id, who: vec![PersonId(who)], place: PlaceId(1), day, minute: id as u16, frame: Claim::from_frame(&f), salience: sal, valence: 0, causes: vec![], firsthand: true }
+    fn ep(id: u64, day: u32, who: u32, sal: u8, f: Claim) -> Episode {
+        Episode { id, who: vec![PersonId(who)], place: PlaceId(1), day, minute: id as u16, frame: f, salience: sal, valence: 0, causes: vec![], firsthand: true }
     }
 
-    fn deed(agent: u32, patient: u32) -> Frame {
-        Frame::new(Verb::Attack)
+    fn deed(agent: u32, patient: u32) -> Claim {
+        Claim::event(Verb::Attack)
             .agent(Ref::Person(PersonId(agent)))
             .patient(Ref::Person(PersonId(patient)))
             .at(Where::At(PlaceId(1)))
@@ -326,12 +326,12 @@ mod tests {
     fn same_day_events_stay_apart_and_recall_ranks() {
         let mut m = Episodes::new();
         m.record(ep(1, 5, 10, 50, deed(10, 11)));
-        m.record(ep(2, 5, 20, 50, Frame::new(Verb::Flee).agent(Ref::Person(PersonId(20))).at(Where::At(PlaceId(1))).on(When::Day(5))));
+        m.record(ep(2, 5, 20, 50, Claim::event(Verb::Flee).agent(Ref::Person(PersonId(20))).at(Where::At(PlaceId(1))).on(When::Day(5))));
         assert_eq!(m.len(), (2, 0));
         assert_eq!(m.recall(&cue(Some(20), None), 2)[0].id, 2);
         assert_eq!(m.recall(&cue(Some(10), None), 5).len(), 1);
-        let by_frame = m.recall(&cue(None, Some(Claim::from_frame(&deed(10, 11)))), 2);
-        assert_eq!(by_frame[0].id, 1);
+        let by_claim = m.recall(&cue(None, Some(deed(10, 11))), 2);
+        assert_eq!(by_claim[0].id, 1);
         m.record(ep(1, 5, 10, 60, deed(10, 11)));
         assert_eq!(m.len(), (2, 0));
     }
@@ -365,18 +365,18 @@ mod tests {
     fn fading_lowers_specificity_stepwise_and_invents_nothing() {
         let mut m = Episodes::new();
         let f = deed(1, 2).thing(Thing::None);
-        m.record(ep(1, 1, 1, 10, f));
+        m.record(ep(1, 1, 1, 10, f.clone()));
         let mut last = f.specificity();
         let mut changed = 0;
         for day in 2..40 {
             m.fade(day);
             m.fade(day);
-            let now = m.recent[0].frame.view();
+            let now = &m.recent[0].frame;
             assert!(now.specificity() <= last);
             assert!(last - now.specificity() <= 1 + 2);
             for r in Role::ALL {
-                if f.is_absent(r) {
-                    assert!(now.is_absent(r));
+                if f.view().is_absent(r) {
+                    assert!(now.view().is_absent(r));
                 }
             }
             if now.specificity() < last {
@@ -387,9 +387,9 @@ mod tests {
         assert!(changed >= 3 && m.len() == (1, 0));
         // A salient memory does not fade.
         let mut s = Episodes::new();
-        s.record(ep(1, 1, 1, 250, f));
+        s.record(ep(1, 1, 1, 250, f.clone()));
         s.fade(30);
-        assert_eq!(*s.recent[0].frame.view(), f);
+        assert_eq!(s.recent[0].frame, f);
     }
 
     #[test]
