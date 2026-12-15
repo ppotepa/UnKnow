@@ -38,7 +38,9 @@ impl W {
 }
 
 fn make_word(t: &Tok, cx: &LanguageContext) -> W {
-    let known = |c: Concept| cx.knows.binary_search(&c).is_ok();
+    // The 115 of `Concept::ALL` need the listener's vocabulary; the rest (`MORE`) the reader understands always.
+    // `Family` stays closed: the reader of roles reads kin as the theme of "have" (`answers/own.rs`), the old parser as a thing.
+    let known = |c: Concept| (c != Concept::Family && !Concept::ALL.contains(&c)) || cx.knows.binary_search(&c).is_ok();
     let mut w = W {
         t: t.t.clone(),
         orig: t.orig.clone(),
@@ -2195,6 +2197,13 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
             if words[i].cls && words[i].nn.is_none() && words[i].vb.is_some_and(|(_, f)| f == Form::Past) && BE.contains(&words[i - 1].t.as_str()) {
                 words[i].vb = None;
                 words[i].cls = false;
+                words[i].unk = true;
+            }
+        }
+        // A verb of the lexicon in the passive or as a state ("I'm lost") has no clause either: the word stays unknown, as before `MORE` was open to this parser.
+        for i in 1..words.len() {
+            if !words[i].cls && words[i].nn.is_none() && words[i].vb.is_some_and(|(c, f)| f == Form::Past && !Concept::ALL.contains(&c)) && BE.contains(&words[i - 1].t.as_str()) {
+                words[i].vb = None;
                 words[i].unk = true;
             }
         }
