@@ -174,6 +174,10 @@ fn meat_to_the_store_and_meat_to_a_household_warm_different_people() {
     let mut b = noon();
     b.soc.goods[b.player.index()].add(Item::Meat, 4);
     let who = (0..b.player.0).map(PersonId).find(|&p| b.household(p).len() >= 2).expect("a household");
+    // A gift needs the giver within one tile of the receiver (the check's reach).
+    let them = b.tile_of(who);
+    let beside = [(0, 1), (1, 0), (0, -1), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)].map(|(dx, dy)| Pos::new(them.x + dx, them.y + dy)).into_iter().find(|&t| b.standable(t)).expect("a free tile by them");
+    stand(&mut b, beside);
     assert!(b.give_meat(who));
     let (wa, wb) = (warmer(&a, &start), warmer(&b, &start));
     assert!(!wa.is_empty() && !wb.is_empty() && wa != wb, "{wa:?} {wb:?}");

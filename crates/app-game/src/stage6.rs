@@ -135,7 +135,12 @@ fn meat_is_left_only_at_the_store_or_given_to_a_person() {
     g.enter(tavern);
     let keeper = g.inside(tavern)[0];
     assert!(!g.offers(Target::Person(keeper)).contains(&Offer::Stores));
-    assert!(g.offers(Target::Person(keeper)).contains(&Offer::Give));
+    // The keeper's spot is sealed by the counter (fault W6): no free tile lies within one tile of
+    // them, so the check's reach refuses a cut across the counter and the menu does not list it.
+    let them = g.tile_of(keeper);
+    let reachable = [(0, 1), (1, 0), (0, -1), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)].iter().any(|&(dx, dy)| g.standable(Pos::new(them.x + dx, them.y + dy)));
+    assert!(!reachable, "the keeper can be reached, so this test must stand beside them");
+    assert!(!g.offers(Target::Person(keeper)).contains(&Offer::Give));
     // At the store with its keeper, the stores are offered; from the street away from it, nothing is.
     let mut s = with_meat(12, "store");
     let store = place(&s, PlaceKind::Store);

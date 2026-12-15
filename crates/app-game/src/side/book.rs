@@ -160,6 +160,9 @@ pub(crate) fn confirm(g: &mut Game) {
     match tab(g) {
         THINGS => {
             if let Some(&(item, _)) = g.inventory().get(row) {
+                if !g.may_use(item) {
+                    return;
+                }
                 g.use_item(item);
                 let left = g.inventory().len();
                 g.focus.row = row.min(left.saturating_sub(1));
@@ -167,6 +170,9 @@ pub(crate) fn confirm(g: &mut Game) {
         }
         GEAR => {
             if let Some(item) = g.gear_rows().get(row).and_then(|r| r.item) {
+                if !g.may_use(item) {
+                    return;
+                }
                 g.use_item(item);
                 g.focus.row = row;
                 gear_settle(g);
@@ -339,6 +345,18 @@ mod tests {
         assert_eq!(clicked.inventory(), old.inventory());
         tap(&mut clicked, Key::Cancel);
         assert_eq!(clicked.hash(), old.hash());
+    }
+
+    #[test]
+    fn book_enter_says_what_was_used() {
+        // Fault I2: Enter on the first thing used it and said nothing. The toast names it now.
+        let mut g = split();
+        let (item, n) = g.inventory()[0];
+        tap(&mut g, Key::Page(1));
+        tap(&mut g, Key::Confirm);
+        let said = g.toast.as_ref().map(|t| t.0.clone()).expect("a toast");
+        assert!(said.contains(item.name()), "{said}");
+        assert_eq!(g.inventory().iter().find(|(i, _)| *i == item).map_or(0, |&(_, k)| k), n - 1);
     }
 
     /// The row of the gear page that holds `item`, as the page draws it.
