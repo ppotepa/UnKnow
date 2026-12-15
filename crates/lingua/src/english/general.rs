@@ -2273,6 +2273,20 @@ pub const CLASSES: &[Class] = &[
             ("bargain", "Cheap", &[]),
         ],
     },
+    Class {
+        name: "distance adjective",
+        cat: Cat::Adj,
+        concept: "Far",
+        reading: None,
+        plain: &[
+            "distant", "remote", "faraway",
+        ],
+        own: &[
+            ("close", "Near", &[]),
+            ("adjacent", "Near", &[]),
+            ("neighbouring", "Near", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
