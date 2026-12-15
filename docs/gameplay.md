@@ -213,7 +213,7 @@ Found by a worker through the probe and pictures on seeds 1, 2, 3, 7 and 42 (def
 | I2 | 18, 19 | Down then Z in the world uses the first item of the book: the only loaf disappears with no word | seed 1: `key Down`, `key Z`, `inv` | visible | 3G2, repaired 2026-12-15 (the toast "You eat a loaf of bread.") |
 | I4 | 18 | Acting on a stall, the well, a tree or an empty tile gives nothing at all | seed 1: `goto 22,22`, `walk n tiles=1`, `act` | visible | 6G3 |
 | L1 | 23 | Day and night change in steps; dawn is almost as bright as noon (world brightness: noon 141, dusk 122, night 115, dawn 135) | `--warp` to 05:00, 06:30, 08:30, 18:30 | visible | 7G2 |
-| L2 | 21 | In the mono palette water and grass have almost the same tone | probe `--palette 2`, `goto 9,22`, `shot` | visible | 7G1 |
+| L2 | 21 | In the mono palette water and grass have almost the same tone | probe `--palette 2`, `goto 9,22`, `shot` | visible | 7G1, closed: the ripples of water had grass's tone (157 in mono, one shade of six), so water read as grass with dark gaps; the ripples are now a lighter tone in every palette (mono 202 against grass 157), held by `water_ripples_differ_from_grass_in_every_palette` in `present` |
 | L5 | 13, 6 | The prompt ring ("T Chat / E Trade") is drawn over the player's head | any street picture beside a villager | visible | 2G7 |
 | W3 | 7 | Walking into a closed home door gives no word | seed 1: `goto 19,15`, `walk n tiles=1` | minor | 2G2 |
 | W4 | 7 | Shut public doors say different things on the card and in the toast; the tavern gives no hours | seed 1 at night: `goto 13,21`, `walk n tiles=1` | minor | 2G2 |
