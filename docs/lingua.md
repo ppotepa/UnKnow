@@ -230,7 +230,7 @@ Rules it must keep:
 
 Written for packets 1L4 to 1L9 of the master plan. It is what 2L1 builds; changes after the owner reads it raise the legend's version.
 
-**The legend: acts (1L4).** 36 acts in six groups. "Asserts" means the speaker puts the proposition forward as so; "asks" means it is put as open; "commits" means the speaker binds themself.
+**The legend: acts (1L4).** 37 acts in six groups. "Asserts" means the speaker puts the proposition forward as so; "asks" means it is put as open; "commits" means the speaker binds themself.
 
 | Group | Acts | What the act does to its proposition |
 |---|---|---|
@@ -241,7 +241,21 @@ Written for packets 1L4 to 1L9 of the master plan. It is what 2L1 builds; change
 | Commissive | Offer, Promise, Propose, Accept, Refuse, Cancel | Offer and Promise commit the speaker; Propose puts a joint action; Accept and Refuse answer an offer, request or proposal in the context; Cancel withdraws the speaker's own |
 | Meta | NotUnderstood | the reader's act for a line it could not read at all |
 
-They join the 16 acts of `english::Act` and the 28 of `talk::Act` (DontKnow becomes certainty `DontKnow` on an Assert; Gossip becomes Report; Vouch becomes Assert of trust; Console becomes Comfort; AskToJoin becomes Invite; TakeLeave becomes Farewell; Give is an operation, not an act) and the acts listed in overmind.md section 3 (Suggest is Propose, Recommend is Advise, Explain is Assert with `because`, Describe is Assert, Assign and Delegate are Order, Verify is AskIf, Recall and Retell are Report).
+They join the 16 acts of `english::Act` and the 28 of `talk::Act` (DontKnow becomes certainty `DontKnow` on an Assert; Gossip becomes Report; Vouch becomes Assert of trust; Console becomes Comfort; AskToJoin becomes Invite; TakeLeave becomes Farewell; Give is an operation, not an act) and the acts listed in overmind.md section 3 (Suggest is Propose, Recommend is Advise, Explain is Assert with `because`, Describe is Assert, Assign and Delegate are Order, Verify is AskIf, Recall and Retell are Report). The nine further acts of that section are placed in the table below; none needs a row of the legend, because each is one of the acts above or a meaning the legend already holds (the events Buy, Sell, Lie and Believe).
+
+| Overmind act | Placed as | What it asserts, asks or commits | Certainty and source |
+|---|---|---|---|
+| Buy | Offer of the event Buy, the speaker as agent; a request for a sale is Request of Sell, the addressee as agent | commits the speaker to pay the amount for the thing; the payment is the deed `pay` | Sure; as the speaker has it |
+| Sell | Offer of the event Sell, the speaker as agent | commits the speaker to give the thing for the amount; the handing over is the deed `sell` | Sure; as the speaker has it |
+| Negotiate | Propose, its proposition an exchange with an amount; a counter-offer is a second Propose; Accept or Refuse ends it | puts a joint trade with a price to the addressee and asks for an answer | as the speaker has it |
+| Complain | Assert of a deed or a quality of the addressee or a third person as Bad; a request for a remedy is Request | asserts a fault; the speaker's displeasure is a feeling in `feel`, not in the message | Sure; Saw or Did |
+| Inform | Assert | asserts a proposition as so; the source says whether it was seen, told or inferred | Sure; as the speaker has it |
+| Believe | Assert with certainty Think | asserts the proposition as held, not as sure | Think; as the speaker has it |
+| Lie | Assert of a proposition the speaker holds false | asserts what the speaker holds false; the falsity is in the speaker's memory, the intent to deceive is the mind's sincerity (`town::admit::Intent::Deceive`), recorded beside the `say` and not in the message | Sure; the source claimed |
+| Conceal | Deny when the proposition is asked about; `silent` with the reason unwilling when it is not | denies or withholds what the speaker holds true; sincerity Deceive, as for Lie | Sure; as the speaker has it |
+| Exaggerate | Assert of an amount or a quality beyond what the speaker holds; sincerity Figurative (`town::admit::Intent::Figurative`) | asserts a larger amount or a stronger quality than held | Sure; as the speaker has it |
+
+With these, the 42 acts of overmind.md section 3 are all placed.
 
 Every act carries **certainty** (Sure, Think, Heard, Guess, DontKnow) and **source** (Saw, Did, Told(entity), Inferred, Rumour, None).
 
@@ -260,9 +274,48 @@ Every act carries **certainty** (Sure, Think, Heard, Guess, DontKnow) and **sour
 | If | condition, consequence; kind Open, Unlikely or Counterfactual | "If you bring wood, I will pay." / "If I were you, I would wait." / "Had I known, I would have come." |
 | Because | effect, cause | "The road is closed because the bridge fell." |
 | SoThat | action, purpose | "I came so that I could buy bread." |
-| Before, After, While | 2 | "Come before night." |
-| Says, Believes, Knows, Wants | holder, proposition | "Mara says the smith left." / "I think he lied." |
-| AsksWhether, AsksFor(role) | holder, proposition | "He asked whether you were coming." |
+| Before, After, While | 2 | "Come before night." / "I will sleep after I eat bread." / "I am sleeping while the smith works." |
+| Says, Believes, Knows, Wants | holder, proposition | "Mara says the smith left." / "I think he lied." / "I know the inn is shut." / "The smith wants to buy flour." |
+| AsksWhether, AsksFor(role) | holder, proposition | "He asked whether you were coming." / "The smith asks where the inn is." |
+
+**Worked lines (1L6).** Each line is written as in [mcl-examples.txt](mcl-examples.txt): the English, its message, and what was decided. Each message is valid by the grammar below and in canonical form (checked by `scripts/mcl-check.py`). An operator carries no tense, so a reported asking or wanting is given in the present. Read with these lines: the first argument of After and While is the later event, as the first argument of Because is the effect.
+
+```
+en: I will sleep after I eat bread.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op After n1 n3 | n1 Ev Sleep agent:n2 t:fut | n2 En speaker | n3 Ev Eat agent:n2 theme:n4 t:fut | n4 En D Bread
+note: After with two events of the speaker; the later event is first.
+
+en: I am sleeping while the smith works.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op While n1 n3 | n1 Ev Sleep agent:n2 t:now a:ong | n2 En speaker | n3 Ev Labour agent:n4 t:now a:ong | n4 En D Smith given
+note: both events hold at the moment of speech; no time word is needed.
+
+en: I know the inn is shut.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Knows n1 n2 | n1 En speaker | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En D Inn given | n4 En D Shut
+note: holder first; "shut" is a quality, held as a description (section 15, amendment 3).
+
+en: The smith wants to buy flour.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En D Smith given | n2 Ev Buy agent:n1 theme:n3 t:fut | n3 En D Flour
+note: holder first; the wanted event is future and its agent is the holder, a node reached twice.
+
+en: The smith asks where the inn is.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op AsksFor.place n1 n2 | n1 En D Smith given | n2 Ev Be theme:n3 place:n4 t:now a:state | n3 En D Inn given | n4 En unknown
+note: holder first; the asked role is `unknown` in its proposition, as in AskWh's `asked` (which only AskWh may hold).
+
+en: I ate bread yesterday.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Ev Eat agent:n1 theme:n2 t:past@-1 a:done | n1 En speaker | n2 En D Bread
+note: time: a day relative to today (-1); the other tenses read alike (now, fut without a day).
+
+en: I am working now.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Ev Labour agent:n1 t:now a:ong | n1 En speaker
+note: aspect: ongoing. The other aspects are state, done and habit.
+
+en: I did not eat the bread.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Ev Eat agent:n1 theme:n2 t:past a:done neg | n1 En speaker | n2 En D Bread given
+note: polarity: the event is negated ("neg"), not the operator Not. Attributes are written in the order t, a, m, neg.
+
+en: You must pay the baker three coins.
+mcl: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:now m:must | n1 En addressee | n2 En D Baker given | n3 Nu 3c
+note: modality: must, with the act Order because the line is a command; may, can, should and intend read alike.
 
 **Entities (1L7).** An entity is, from most to least known: a record of the context (`#n`); a world id (person `P`, place `L`, thing `T`, with a number); a description (a concept of class person, trade, thing, place or animal, with an amount, up to three qualities, a holder, and whether the hearer is expected to know it: Given or New); `speaker`; `addressee`; `unknown`; `asked` (the role a question asks for). A number is a node of its own: a count, or coins.
 
@@ -270,8 +323,9 @@ Every act carries **certainty** (Sure, Think, Heard, Guess, DontKnow) and **sour
 
 | Part | Steps |
 |---|---|
-| Person | world id → description by trade or kind and sex → "a person" → unknown |
+| Person | speaker, addressee, a name or a world id → description by trade or kind and sex → "a person" → unknown |
 | Place | world id → description by kind of place → "a place" → unknown |
+| Animal | a kind with or without an amount ("two deer", "a deer") → "some animal" → unknown |
 | Thing | world id → kind with amount → kind → class (food, tool, goods) → unknown |
 | Time | day and hour → day → before, now or after → unknown |
 | Amount | exact → about (rounded to 5, 10, 50) → some → unknown |
@@ -382,7 +436,7 @@ pub trait Language {
 
 **Word forms.** Regular forms by rule (plural, third person, past, participle, "-ing", comparative, superlative, with doubling and "y" to "i"), irregular ones listed (about 180 verbs, 40 nouns, 10 adjectives). The reader turns a form into a lemma with features, several candidates where a form is ambiguous ("read", "cut", "left").
 
-**Constructions by stage.** The 228 rows of [lingua-constructions.tsv](lingua-constructions.tsv): A1 (31 rows) and A2 (36) are composed in 4L3 to 4L7 and read in 5L1 to 5L4; B1 (49), with its clauses, conditionals and passives, in 4L8 and 5L2 to 5L5; B2 (46) in 6L1; C1 (39) and C2 (27) in 6L2. Each packet marks its rows written and read in the table.
+**Constructions by stage.** The 281 rows of [lingua-constructions.tsv](lingua-constructions.tsv), of two kinds. The 228 rows of levels A1 to C2: A1 (31 rows) and A2 (36) are composed in 4L3 to 4L7 and read in 5L1 to 5L4; B1 (49), with its clauses, conditionals and passives, in 4L8 and 5L2 to 5L5; B2 (46) in 6L1; C1 (39) and C2 (27) in 6L2. The 53 rows of level FAM, formula families for acts, certainty and source: the 32 act families (greet, farewell, thank, apologise, accept, refuse, request, offer, each in plain, warm, curt and polite) are written in 4L9 (register) and read in 5L4 (politeness to manner); the 14 certainty families (think 2, guess 4, heard 4, dontknow 4) and the 3 tails (I think, I guess, I am not sure) are written in 4L9 (hedging) and read in 5L4 (hedges to certainty); the 4 source families (saw, told, rumour, inferred) are written in 4L9 (source) and read in 5L4 (reported speech with its source). Each packet marks its rows written and read in the table.
 
 ## 9. Who composes the sentence: rules or a small model
 
