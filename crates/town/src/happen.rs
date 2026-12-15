@@ -6,23 +6,15 @@ use kernel::{draw, stream, EventId, PersonId};
 use know::claim::Claim;
 use know::Onlooker;
 use overmind::Op;
-use sim::{Happening, Sim, Timed};
-use world::{Attribute, Deed, Frame, Pos, Ref, Verb, When, Where};
+use sim::{Happening, Timed};
+use world::{Attribute, Deed, Pos};
 
-use crate::board::nearest_place;
 use crate::claims::attack_claim;
 use crate::report::{Cause, What};
 use crate::{Ctx, Life, Step};
 
 /// How far, in steps, people see an attack.
 const SEEN_FROM: u32 = 8;
-
-/// The frame of a beast's attack on a person at a tile on a day: near the
-/// place whose door is nearest the tile.
-pub fn attack_frame(sim: &Sim, beast: u8, who: PersonId, at: Pos, day: u32) -> Frame {
-    let place = nearest_place(sim.world(), at, None);
-    Frame::new(Verb::Attack).agent(Ref::Beast(beast)).patient(Ref::Person(who)).at(Where::Near(place)).on(When::Day(day))
-}
 
 impl Life {
     /// What the town makes of one happening the simulation drained; `event`

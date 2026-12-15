@@ -83,7 +83,6 @@ pub use hunt::Hunt;
 pub use request::{Request, Terms};
 pub use claims::{attack_claim, same_wish_claim};
 pub use drive::{friends, pressure, Drive, Vector};
-pub use happen::attack_frame;
 pub use intent::{question, Choice, Intent, Kind, Rules, Weighing, Will, KINDS};
 pub use names::SpeechNames;
 pub use report::{Act, Answer, Cause, Report, What};

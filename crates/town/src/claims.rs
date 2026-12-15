@@ -138,8 +138,7 @@ pub(crate) fn kills(who: PersonId, beast: u8, place: PlaceId, day: u32) -> Claim
 }
 
 /// Happen: a beast attacked a person at a tile, on a day, near the place whose door is nearest
-/// the tile; built from the message (`attack_frame` is the old expression and stays for its
-/// callers in `app-game` until 4L1f).
+/// the tile; built from the message.
 pub fn attack_claim(sim: &Sim, beast: u8, who: PersonId, at: Pos, day: u32) -> Claim {
     let place = crate::board::nearest_place(sim.world(), at, None);
     let m = edit::event("Attack");
@@ -361,13 +360,19 @@ mod tests {
         assert_eq!(q.view().mode, Mode::Asks(Role::Agent));
     }
 
+    /// The old expression of the claim: the test of `attack_claim`.
+    fn attack_frame(sim: &Sim, beast: u8, who: PersonId, at: Pos, day: u32) -> Frame {
+        let place = crate::board::nearest_place(sim.world(), at, None);
+        Frame::new(Verb::Attack).agent(Ref::Beast(beast)).patient(Ref::Person(who)).at(Where::Near(place)).on(When::Day(day))
+    }
+
     #[test]
     fn attack_claim_equals_attack_frame_for_three_seeds() {
         for seed in 1..=3 {
             let sim = Sim::new(genesis::generate(&world::Params { seed, size: 44, people: 16, ..world::Params::default() }));
             for (i, who) in [PersonId(0), PersonId(5)].into_iter().enumerate() {
                 let at = Pos::new(3 + i as i32 * 9, 7 + i as i32 * 4);
-                same(attack_claim(&sim, beast::BOAR, who, at, 11), crate::attack_frame(&sim, beast::BOAR, who, at, 11));
+                same(attack_claim(&sim, beast::BOAR, who, at, 11), attack_frame(&sim, beast::BOAR, who, at, 11));
             }
         }
     }

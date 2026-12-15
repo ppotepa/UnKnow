@@ -85,7 +85,7 @@ fn belief(g: &Game, claim: Frame, how: Evidence, percent: u32) -> Belief {
 /// A fresh deed that `a` holds and `b` does not.
 fn news(g: &mut Game, a: PersonId, b: PersonId) -> Option<Frame> {
     let victim = outdoors(g).into_iter().find(|&p| p != a && p != b)?;
-    let frame = town::attack_frame(&g.sim, world::beast::BOAR, victim, g.tile_of(a), g.sim.now().day() as u32);
+    let frame = *town::attack_claim(&g.sim, world::beast::BOAR, victim, g.tile_of(a), g.sim.now().day() as u32).view();
     let b = belief(g, frame, Evidence::Witnessed, 90);
     g.soc.minds.learn(a, b);
     Some(frame)

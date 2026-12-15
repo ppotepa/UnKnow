@@ -41,7 +41,7 @@ fn pair(g: &Game) -> (PersonId, PersonId) {
 /// Gives `a` a fresh deed that `b` does not hold, and gives it back.
 fn news(g: &mut Game, a: PersonId, b: PersonId) -> Frame {
     let victim = outdoors(g).into_iter().find(|&p| p != a && p != b).unwrap();
-    let frame = town::attack_frame(&g.sim, world::beast::BOAR, victim, g.tile_of(a), g.sim.now().day() as u32);
+    let frame = *town::attack_claim(&g.sim, world::beast::BOAR, victim, g.tile_of(a), g.sim.now().day() as u32).view();
     let belief = Belief { claim: frame, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now(), worn: 0 };
     g.soc.minds.learn(a, belief);
     frame
