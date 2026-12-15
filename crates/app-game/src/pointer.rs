@@ -336,10 +336,10 @@ impl Game {
     /// so that the player stands in the middle of `screen.world` (or the room is
     /// shown whole in it). A world pixel minus the camera is a frame pixel.
     pub(crate) fn camera(&self) -> (i32, i32) {
-        let v = self.screen.world;
+        let v = self.view();
         let (x, y) = match &self.room {
             Some(r) => crate::interior::camera(r, self.x, self.y, self.tile, (v.w, v.h)),
-            None => (self.x - v.w / 2, self.y - v.h / 2 - self.tile / 4),
+            None => (self.x + self.cam.off.0 - v.w / 2, self.y + self.cam.off.1 - v.h / 2 - self.tile / 4),
         };
         (x - v.x, y - v.y)
     }
@@ -347,7 +347,7 @@ impl Game {
     /// A frame pixel as a world pixel, or none when it is outside `screen.world`.
     pub(crate) fn to_world(&self, x: i32, y: i32) -> Option<(i32, i32)> {
         let (cx, cy) = self.camera();
-        self.screen.world.contains(x, y).then_some((x + cx, y + cy))
+        self.view().contains(x, y).then_some((x + cx, y + cy))
     }
 
     /// What lies under a point of the street or the room, in world pixels.
