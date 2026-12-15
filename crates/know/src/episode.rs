@@ -3,6 +3,7 @@
 //!
 //! A recent ring holds the latest events; the salient ones are kept longer.
 //! Old, unremarkable ones blur one role at a time instead of vanishing.
+use crate::claim::Claim;
 use kernel::{Hash64, PersonId, PlaceId};
 use world::{Frame, Role};
 
@@ -24,7 +25,7 @@ pub struct Episode {
     pub place: PlaceId,
     pub day: u32,
     pub minute: u16,
-    pub frame: Frame,
+    pub frame: Claim,
     pub salience: u8,
     pub valence: i8,
     /// Ids of episodes that led to this one.
@@ -37,7 +38,7 @@ pub struct Episode {
 pub struct Cue {
     pub who: Option<PersonId>,
     pub place: Option<PlaceId>,
-    pub frame: Option<Frame>,
+    pub frame: Option<Claim>,
     pub day: u32,
 }
 
@@ -137,10 +138,10 @@ impl Episodes {
                 } else if f.covers(&e.frame) {
                     m += 40;
                 }
-                if e.frame.verb == f.verb {
+                if e.frame.view().verb == f.view().verb {
                     m += 20;
                 }
-                m += 6 * shared_roles(&e.frame, f);
+                m += 6 * shared_roles(e.frame.view(), f.view());
             }
             if asked && m == 0 {
                 continue;
@@ -299,7 +300,7 @@ fn get_episode(r: &mut Reader) -> Option<Episode> {
     let day = r.u32()?;
     let minute = r.u16()?;
     let len = r.u16()? as usize;
-    let frame = Frame::decode(std::str::from_utf8(r.take(len)?).ok()?)?;
+    let frame = Claim::decode(std::str::from_utf8(r.take(len)?).ok()?)?;
     let salience = r.u8()?;
     let valence = r.u8()? as i8;
     let nc = r.u16()? as usize;
@@ -321,7 +322,7 @@ mod tests {
     use world::{Ref, Thing, Verb, When, Where};
 
     fn ep(id: u64, day: u32, who: u32, sal: u8, f: Frame) -> Episode {
-        Episode { id, who: vec![PersonId(who)], place: PlaceId(1), day, minute: id as u16, frame: f, salience: sal, valence: 0, causes: vec![], firsthand: true }
+        Episode { id, who: vec![PersonId(who)], place: PlaceId(1), day, minute: id as u16, frame: Claim::from_frame(&f), salience: sal, valence: 0, causes: vec![], firsthand: true }
     }
 
     fn deed(agent: u32, patient: u32) -> Frame {
@@ -332,7 +333,7 @@ mod tests {
             .on(When::Day(5))
     }
 
-    fn cue(who: Option<u32>, frame: Option<Frame>) -> Cue {
+    fn cue(who: Option<u32>, frame: Option<Claim>) -> Cue {
         Cue { who: who.map(PersonId), place: None, frame, day: 6 }
     }
 
@@ -344,7 +345,7 @@ mod tests {
         assert_eq!(m.len(), (2, 0));
         assert_eq!(m.recall(&cue(Some(20), None), 2)[0].id, 2);
         assert_eq!(m.recall(&cue(Some(10), None), 5).len(), 1);
-        let by_frame = m.recall(&cue(None, Some(deed(10, 11))), 2);
+        let by_frame = m.recall(&cue(None, Some(Claim::from_frame(&deed(10, 11)))), 2);
         assert_eq!(by_frame[0].id, 1);
         m.record(ep(1, 5, 10, 60, deed(10, 11)));
         assert_eq!(m.len(), (2, 0));
@@ -385,7 +386,7 @@ mod tests {
         for day in 2..40 {
             m.fade(day);
             m.fade(day);
-            let now = m.recent[0].frame;
+            let now = m.recent[0].frame.view();
             assert!(now.specificity() <= last);
             assert!(last - now.specificity() <= 1 + 2);
             for r in Role::ALL {
@@ -403,7 +404,7 @@ mod tests {
         let mut s = Episodes::new();
         s.record(ep(1, 1, 1, 250, f));
         s.fade(30);
-        assert_eq!(s.recent[0].frame, f);
+        assert_eq!(*s.recent[0].frame.view(), f);
     }
 
     #[test]

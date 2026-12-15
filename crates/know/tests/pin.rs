@@ -291,7 +291,7 @@ fn episodes(seed: u64, out: &mut String) {
                     place: PlaceId(1 + s(4, 4)),
                     day,
                     minute: s(5, 1440) as u16,
-                    frame,
+                    frame: know::claim::Claim::from_frame(&frame),
                     salience: s(6, 256) as u8,
                     valence: s(7, 7) as i8 - 3,
                     causes,
@@ -317,7 +317,7 @@ fn episodes(seed: u64, out: &mut String) {
         assert_eq!(Episodes::decode(&buf), Some(eps.clone()), "the encoding reads back");
         let mut digest = Hash64::new();
         eps.digest(&mut digest);
-        let cue = Cue { who: Some(p(h)), place: Some(PlaceId(2)), frame: Some(deed(Verb::Attack, p(0), Ref::Person(p(3)), Thing::None, PlaceId(1), 30)), day: 60 };
+        let cue = Cue { who: Some(p(h)), place: Some(PlaceId(2)), frame: Some(know::claim::Claim::from_frame(&deed(Verb::Attack, p(0), Ref::Person(p(3)), Thing::None, PlaceId(1), 30))), day: 60 };
         let recalled: Vec<u64> = eps.recall(&cue, 3).iter().map(|e| e.id).collect();
         let (recent, kept) = eps.len();
         let hex: String = buf.iter().map(|b| format!("{b:02x}")).collect();
