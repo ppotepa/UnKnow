@@ -31,6 +31,8 @@ const HALF_SECOND: u64 = 30;
 /// A first, which brings a card.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum First {
+    /// The first frames: the coins and the loaf in the pack, and what they are for.
+    Purse,
     /// Something other than a stranger is in the ring.
     Target,
     /// A person not yet known by name is in the ring.
@@ -62,6 +64,7 @@ const fn card(first: First, text: &'static str, about: Option<&'static str>) -> 
 
 /// One card per first.
 pub(crate) const CARDS: &[Card] = &[
+    card(First::Purse, "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry.", None),
     card(First::Target, "The ring shows what you can act on. Press E to act.", None),
     card(First::Person, "You have not met this person. Press T to chat.", Some("people")),
     card(First::GreyBubble, "A grey bubble means someone is saying something you cannot make out yet. Stand closer.", None),
@@ -179,6 +182,10 @@ impl Teach {
 fn firsts(g: &Game, before: Option<&Snap>, now: &Snap) -> Vec<First> {
     let mut out = Vec::new();
     let new = |f: First| !g.teach.has(f);
+    // Said once, at the start, while the player still carries what it speaks of.
+    if new(First::Purse) && now.coins > 0 && g.soc.goods[g.player.index()].count(world::items::Item::Bread) > 0 {
+        out.push(First::Purse);
+    }
     // While a talk is open, what is in the ring is the person talked to: no card about it.
     match g.target().filter(|_| g.conv.is_none()) {
         Some(Target::Person(who)) if !g.known.recognised(who) => out.push(First::Person),
@@ -525,10 +532,19 @@ fn draw_card(ui: &mut Ui, r: Rect, text: &str, avoid: &[(i32, i32, i32, i32)]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::Offer;
     use kernel::PersonId;
+    use world::items::Item;
     use world::Params;
 
     fn noon() -> Game {
+        let mut g = start();
+        // The opening card is not what these tests are about.
+        g.teach.shown.push(First::Purse);
+        g
+    }
+
+    fn start() -> Game {
         let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
         g.sim.advance(6 * 3600);
         g.screen = crate::screen::Screen::from_table(crate::screen::TABLE).unwrap();
@@ -556,7 +572,7 @@ mod tests {
     #[test]
     fn every_first_has_one_card_and_fires_once() {
         let all = [
-            First::Target, First::Person, First::GreyBubble, First::Board, First::BoardRead, First::Talk, First::Shop,
+            First::Purse, First::Target, First::Person, First::GreyBubble, First::Board, First::BoardRead, First::Talk, First::Shop,
             First::Bought, First::Name, First::Night, First::Hurt, First::Request, First::JournalEntry,
         ];
         assert_eq!(CARDS.len(), all.len());
@@ -880,5 +896,71 @@ mod tests {
         // Every corner taken: the top left, as before.
         let all = [bubble, right, foot, (500, 260, 60, 30)];
         assert_eq!(card_place(r, 150, 40, &all), (8, 8));
+    }
+
+    // ---- packet 3G6: the starting coins and loaf have a purpose ----
+
+    /// The keeper of the inn's counter.
+    fn inn_keeper(g: &Game) -> PersonId {
+        let inn = g.sim.world().places.iter().position(|p| p.kind == world::PlaceKind::Tavern).expect("an inn");
+        (0..g.player.0).map(PersonId).find(|&p| g.sim.world().person(p).work.index() == inn).expect("the inn's keeper")
+    }
+
+    #[test]
+    fn the_first_hint_names_the_purchase_and_the_gift() {
+        let mut g = start();
+        check(&mut g);
+        let first = g.teach.card().expect("a first card").text;
+        assert!(first.contains("40 coins") && first.contains("loaf") && first.contains("counter") && first.contains("hungry"), "{first}");
+        assert!(hint_lines(&g).iter().any(|l| l == first));
+        // Once.
+        let n = hint_lines(&g).len();
+        check(&mut g);
+        assert_eq!(hint_lines(&g).iter().filter(|l| l.as_str() == first).count(), 1);
+        assert!(hint_lines(&g).len() >= n);
+    }
+
+    #[test]
+    fn a_first_purchase_is_possible_in_the_first_minutes() {
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        g.sim.advance(10 * 60);
+        let keeper = inn_keeper(&g);
+        g.begin_trade(keeper);
+        let deal = g.deal_for(keeper, Item::Bread, false);
+        assert!(deal.coins <= 40);
+        assert!(g.make_offer(deal, talk::Tone::Plain));
+        assert_eq!(g.soc.goods[g.player.index()].coins, 40 - deal.coins);
+        assert_eq!(g.soc.goods[g.player.index()].count(Item::Bread), 2);
+    }
+
+    #[test]
+    fn a_first_gift_is_welcomed() {
+        let mut g = noon();
+        let who = in_the_ring(&mut g);
+        assert!(g.offers(Target::Person(who)).contains(&Offer::GiveBread));
+        assert_eq!(Offer::GiveBread.label(), "Give a loaf of bread");
+        assert!(g.give_bread(who));
+        assert_eq!(g.soc.goods[g.player.index()].count(Item::Bread), 0);
+        assert!(!g.offers(Target::Person(who)).contains(&Offer::GiveBread), "nothing left to give");
+        assert!(g.lines.today().iter().any(|l| l.text.starts_with("Thank you")), "{:?}", g.lines.today().iter().map(|l| &l.text).collect::<Vec<_>>());
+        assert!(g.toast.as_ref().is_some_and(|t| t.0.contains("loaf of bread")));
+        assert!(!g.give_bread(who), "a second loaf is not there");
+    }
+
+    #[test]
+    fn each_is_written_in_the_journal() {
+        let mut g = noon();
+        let keeper = inn_keeper(&g);
+        g.begin_trade(keeper);
+        let deal = g.deal_for(keeper, Item::Bread, false);
+        assert!(g.make_offer(deal, talk::Tone::Plain));
+        g.conv = None;
+        let who = in_the_ring(&mut g);
+        assert!(g.give_bread(who));
+        let name = g.known.short_label(g.sim.world(), who);
+        let text: Vec<String> = g.journal_entries(80).iter().map(|e| e.lines.iter().map(|l| l.0.clone()).collect::<Vec<_>>().join(" ")).collect();
+        let coins = if deal.coins == 1 { "1 coin".to_string() } else { format!("{} coins", deal.coins) };
+        assert!(text.iter().any(|t| *t == format!("You gave {name} a loaf.")), "{text:?}");
+        assert!(text.iter().any(|t| *t == format!("Your first purchase: a loaf of bread for {coins}.")), "{text:?}");
     }
 }

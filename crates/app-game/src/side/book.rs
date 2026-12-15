@@ -16,7 +16,7 @@ use platform::Key;
 
 /// Wide enough that the old book's wrapping never breaks a sentence: each entry
 /// comes back as whole sentences, and the side wraps them to its own width.
-const UNWRAPPED: i32 = 1 << 20;
+pub(crate) const UNWRAPPED: i32 = 1 << 20;
 
 /// How near, in tiles, a place's door must be for the player to know of it from the street.
 const SIGHT: u32 = 8;

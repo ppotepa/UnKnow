@@ -61,6 +61,7 @@ Each command opens its own connection, so a crashed exchange never blocks the ne
 | `act` | Acts on what is in front of the player (the game's `E`). | `act ok` |
 | `close` | Presses Escape until the world has the keys again (at most 4 presses). Use it when `act` opened a talk menu and commands answer `err busy`. | `closed focus=world` |
 | `examine` | Lists everything on the tables, counters and shelves within four tiles in front (and within one tile) (needs `--living on`); never the hidden owner. | `examined text="On the table: bowl x2, notebook."` |
+| `journal` | Lists the journal page, newest first, one entry per line; the first purchase and the first gift are written there. | `entry n=1 text="You gave Mara a loaf."` |
 | `key NAME [frames=N]` | Presses a game key (`Up`, `Down`, `Z`, `X`, `Tab` …) for N frames. With the living world on (the default), `key T` opens the box to type in (`focus part=line`), `Z` sends and closes it, `X` cancels it. | `key Z ok` |
 | `type TEXT` | Types text into the open composer, as a keyboard would. | `type ok` |
 | `say TEXT` | Types the text into the chat line and sends it. A line starting with `/` goes through the same parser as the typed line, so `/to NAME`, `/w NAME`, `/c` and `/s` work; an unknown command or a name nobody near answers to gives `err ...` and sends nothing. Returns at once; the reply comes later (use `wait reply`). | `said text="How much is it?"` |

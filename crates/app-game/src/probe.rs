@@ -239,6 +239,8 @@ pub(crate) enum Cmd {
     Face(Dir),
     Act,
     Examine,
+    /// The journal page, newest first, one `entry` row each.
+    Journal,
     Close,
     Key(String, u32),
     Type(String),
@@ -314,6 +316,7 @@ pub(crate) fn parse(line: &str) -> Result<Cmd, String> {
         "inventory" | "inv" => Ok(Cmd::Inventory),
         "act" => Ok(Cmd::Act),
         "examine" => Ok(Cmd::Examine),
+        "journal" => Ok(Cmd::Journal),
         "close" => Ok(Cmd::Close),
         "quit" => Ok(Cmd::Quit),
         "walk" => {
@@ -636,6 +639,7 @@ pub(crate) fn help() -> Vec<String> {
         "inventory | inv            what the player carries (items, things in hand, coins, purse)",
         "walk n|s|e|w [tiles=N]     walk; reports moved or blocked",
         "goto PLACE|KIND|X,Y        walk a planned path (inn, workshop, store, farm, square, well, shrine, home)",
+        "journal   the journal page, newest first, as `entry n=N text=\"...\"`",
         "face DIR | act | examine   face, act on the nearest target, list what lies on the tables ahead",
         "close                      press Escape until the world has the keys again (max 4)",
         "key NAME [frames=N]        press a key",
@@ -1447,6 +1451,12 @@ impl Machine {
             },
             Cmd::Act => job(self, Box::new(Tap { key: Some(Key::Act), hold: 1, stage: 0, base: None, head: Row::new("acted") })),
             Cmd::Examine => examine(g),
+            Cmd::Journal => Submit::Reply(
+                g.journal_entries(crate::side::book::UNWRAPPED).iter().enumerate().map(|(i, e)| {
+                    let text: Vec<&str> = e.lines.iter().map(|l| l.0.as_str()).collect();
+                    Row::new("entry").kv("n", i + 1).kv("text", &text.join(" ")).done()
+                }).collect(),
+            ),
             Cmd::Close => {
                 for _ in 0..4 {
                     if !(g.busy() || g.say.line || g.focus.holder() != Holder::World) {

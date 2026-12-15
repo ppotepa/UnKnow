@@ -332,7 +332,12 @@ impl Game {
         let near = self.near_player(who);
         let meat = |g: &Game| g.soc.goods[g.player.index()].count(Thing::Meat);
         let before = meat(self);
+        let bought = deal.buyer == self.player && self.diary.iter().all(|l| !l.starts_with("Your first purchase"));
         let made = self.exchange_with(Move::new(self.player, who, Act::Offer, tone, None), &near, Some(deal));
+        if made && bought && self.soc.goods[self.player.index()].count(deal.item) > 0 {
+            let coins = if deal.coins == 1 { "1 coin".to_string() } else { format!("{} coins", deal.coins) };
+            self.diary.push(format!("Your first purchase: {} for {coins}.", deal.item.count_words(deal.count)));
+        }
         if deal.seller == self.player && meat(self) < before {
             self.sold_meat(who);
         }
