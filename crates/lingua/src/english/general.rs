@@ -93,6 +93,20 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "theft verb",
+        cat: Cat::Verb,
+        concept: "Steal",
+        reading: Some(EConcept::Take),
+        plain: &[
+            "pilfer", "filch", "nick", "swipe", "loot", "plunder", "poach", "embezzle",
+            "shoplift", "smuggle", "pocket", "rustle", "burgle", "mug", "pickpocket", "hijack",
+            "purloin", "snaffle", "rob",
+        ],
+        own: &[
+            ("steal", "", &["stole", "stolen"]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
