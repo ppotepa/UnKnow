@@ -334,6 +334,12 @@ impl Life {
         self.living.as_ref()
     }
 
+    /// The living world to change, for a driver that acts as a person (the scripted player of
+    /// `app-headless`): what it does goes through the ledger's and the handle's own operations.
+    pub fn living_mut(&mut self) -> Option<&mut living::Living> {
+        self.living.as_mut()
+    }
+
     /// Turns the affect model on or off for this town and its society (packet E1, see
     /// `overmind::affect`). Off, nothing is appraised, recovered or changed in what people do,
     /// and every digest is as it was. Call it once, at the start of a run.

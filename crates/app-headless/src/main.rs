@@ -23,6 +23,7 @@ mod stage;
 mod verify;
 mod run_record;
 mod chat_script;
+mod player_script;
 mod metrics;
 mod speechlog;
 mod predictlog;
@@ -501,6 +502,7 @@ fn main() -> std::io::Result<()> {
   --living off|on           Real things, mutable terrain and a ledger with daily work and meals (default off)\n\
   --without LIST            Paired control: remove axe, spade, food and/or wood at day 0 (comma separated; needs a living run)\n\
   --script FILE             Run a chat script with a visitor in the town (turns --living on): HH:MM say|whisper|call [to NAME] TEXT, HH:MM goto PLACE; +N HH:MM is N days after the first day; times must not go back\n\
+  --player-script all       A scripted player does every operation each day (turns --living on) and the totals are checked against the ledger each day; exits 1 on a difference\n\
   --save-at DAY:HH:MM PATH  Save the run at that game time (day 0 is the first day, from 06:00) and stop\n\
   --resume PATH             Resume a save (options come from it); --days N runs on to the end of day N\n\
   --predict-log PATH        Write every resolved prediction (pred ...) and a summary per day (pred-day ...), with the Brier term scored before the update; read-only, no hash change\n\
@@ -539,6 +541,11 @@ fn main() -> std::io::Result<()> {
     let swap = args.iter().any(|a| a == "--swap-starts");
     args.retain(|a| a != "--swap-starts");
     let script = take_word(&mut args, "--script")?;
+    let player_script = match take_word(&mut args, "--player-script")?.as_deref() {
+        None => false,
+        Some("all") => true,
+        Some(_) => return Err(std::io::Error::other("unknown --player-script; use all")),
+    };
     let resume = take_word(&mut args, "--resume")?;
     let save_at = match args.iter().position(|a| a == "--save-at") {
         None => None,
@@ -563,7 +570,7 @@ fn main() -> std::io::Result<()> {
         Some(w @ ("flour" | "flour-no-player" | "flour-far" | "flour-far-no-player")) => Some((w == "flour" || w == "flour-far", w.starts_with("flour-far"))),
         Some(_) => return Err(std::io::Error::other("unknown --fixture; use flour, flour-no-player, flour-far or flour-far-no-player")),
     };
-    let living = affect_flag(take_word(&mut args, "--living")?.as_deref())? || scenario == world::Scenario::Road || script.is_some();
+    let living = affect_flag(take_word(&mut args, "--living")?.as_deref())? || scenario == world::Scenario::Road || script.is_some() || player_script;
     params.scenario = scenario;
     let opts = save::Options {
         will: will.clone().unwrap_or_else(|| "rules".into()),
@@ -636,6 +643,9 @@ fn main() -> std::io::Result<()> {
     if speech == town::organic::SpeechMode::Organic { town.enable_organic_speech(); }
     if timing { town.enable_timing(); }
     if speech_metrics { town.enable_metrics(); }
+    if player_script {
+        return if player_script::run(&mut town, days) { Ok(()) } else { std::process::exit(1) };
+    }
     if let Some(path) = script {
         if speech_metrics {
             return metrics::run_script(&mut town, &path);

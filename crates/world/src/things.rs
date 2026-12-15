@@ -937,6 +937,9 @@ fn across_counter(world: &World, place: PlaceId, a: Pos, b: Pos) -> bool {
     crate::rooms::lay(world, place).furniture.iter().any(|&(f, p)| p == mid && f == crate::rooms::Furn::Counter)
 }
 
+/// The most items of one kind a single take of a count yields from the land.
+pub const MAX_TAKE: u16 = 4;
+
 /// Whether the operation may run, and if not, why. Pure: it reads `world` and
 /// `stock` and changes nothing. `others` are the other people standing about.
 pub fn check(world: &World, stock: &Stock<'_>, who: Stand, others: &[Stand], op: &Operation) -> Result<(), Reason> {
@@ -973,6 +976,10 @@ pub fn check(world: &World, stock: &Stock<'_>, who: Stand, others: &[Stand], op:
             grip(stock, &who, lot, false)?;
             usable(stock, lot)
         }
+        // A count taken is what the land yields (the spoils of a kill): it is not in hand yet, so
+        // it is bounded, not held. Only a thing is taken from where it lies.
+        Operation::Take(Lot::Count(_, n)) if n == 0 || n > MAX_TAKE => Err(Reason::TooFew),
+        Operation::Take(Lot::Count(..)) => Ok(()),
         Operation::Take(lot) => grip(stock, &who, lot, true),
     }
 }

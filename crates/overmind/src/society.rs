@@ -147,13 +147,24 @@ pub struct Society {
     /// Feelings and the side fields of relations, when the affect model is on; `None` keeps
     /// the society exactly as it was (see `affect`).
     pub affect: Option<AffectStore>,
+    /// How many of each item `apply` made from nothing (the spoils of a take) and used up (food and
+    /// potions), counted since the start. Read by checks of the totals; never hashed or saved.
+    pub flow: Flow,
+}
+
+/// What `apply` made and used up, per item (see `Society::flow`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Flow {
+    /// Indexed by `Item as usize`.
+    pub made: [u64; 10],
+    pub used: [u64; 10],
 }
 
 impl Society {
     /// A society with no past.
     pub fn new(people: Vec<Persona>) -> Society {
         let n = people.len();
-        Society { people, minds: Minds::new(n), town: Town::new(), goods: vec![Holdings::default(); n], health: vec![100; n], trades: vec![String::new(); n], common: Holdings::default(), affect: None }
+        Society { people, minds: Minds::new(n), town: Town::new(), goods: vec![Holdings::default(); n], health: vec![100; n], trades: vec![String::new(); n], common: Holdings::default(), affect: None, flow: Flow::default() }
     }
 
     /// What `apply` may change, with everybody's tension from the engine.
@@ -453,7 +464,7 @@ impl Society {
             _ => None,
         });
         let ops = policy.react(&own, reply);
-        let done_own = apply(&ops, &own, &mut self.book(m.tension), m.now);
+        let done_own = self.carried(&ops, &own, m);
         log.push((own, ops));
         let own = done_own;
         let changed = done.iter().any(|d| d.changed());
@@ -486,12 +497,25 @@ impl Society {
     pub fn alone(&mut self, who: PersonId, ops: &[Op], m: &mut Moment) -> Vec<Done> {
         let mv = Move { actor: who, target: who, act: Act::Give, tone: Tone::Plain, topic: None };
         let s = self.situation(who, mv, read(&mv, false, 0), Weight { power: 0, resistance: 0 }, Outcome::Yields, m);
-        apply(ops, &s, &mut self.book(m.tension), m.now)
+        self.carried(ops, &s, m)
+    }
+
+    /// `apply`, then the tally of what it made and used up.
+    fn carried(&mut self, ops: &[Op], s: &Situation, m: &mut Moment) -> Vec<Done> {
+        let done = apply(ops, s, &mut self.book(m.tension), m.now);
+        for d in &done {
+            match (d.op, d.note) {
+                (Op::Take { item, n, .. }, Note::Done | Note::Clamped) => self.flow.made[item as usize] += u64::from(n),
+                (Op::Use { item, .. }, Note::Done) if matches!(item.kind(), world::items::Kind::Food | world::items::Kind::Potion) => self.flow.used[item as usize] += 1,
+                _ => {}
+            }
+        }
+        done
     }
 
     fn decide_and_apply(&mut self, policy: &mut dyn Policy, s: &Situation, m: &mut Moment, log: &mut Vec<(Situation, Vec<Op>)>) -> Vec<Done> {
         let ops = policy.decide(s);
-        let done = apply(&ops, s, &mut self.book(m.tension), m.now);
+        let done = self.carried(&ops, s, m);
         log.push((s.clone(), ops));
         done
     }
