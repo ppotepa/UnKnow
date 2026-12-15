@@ -9,11 +9,12 @@
 //! fading. The episode run: records, consolidation, fading and the encoding.
 use golden::check;
 use kernel::{draw_below, stream, AccountId, GameTime, Hash64, PersonId, PlaceId, SourceId, Unit};
+use know::claim::build::{deed, feels, incident};
+use know::claim::Claim;
 use know::episode::{Cue, Episode, Episodes};
-use know::{contradicts, reach, Draw, Learnt, Minds, Onlooker, Told, Witnessed};
-use world::social::{self, deed, feels, Feeling};
-use know::fx::{Belief, FrameForms};
-use world::{Deed, Evidence, Frame, Pos, Ref, Thing, Verb};
+use know::{reach, Draw, Heard, Held, Learnt, Minds, Onlooker, Told, Witnessed};
+use world::social;
+use world::{Deed, Evidence, Feeling, Pos, Ref, Thing, Verb};
 
 const HOLDERS: u32 = 6;
 const DAYS: u32 = 40;
@@ -38,7 +39,7 @@ fn pick(seed: u64, a: u64, b: u64, n: u32) -> u32 {
 }
 
 /// A deed or a feeling or an incident, drawn for one call of one seed.
-fn random_deed(seed: u64, call: u32, day: u32) -> Frame {
+fn random_deed(seed: u64, call: u32, day: u32) -> Claim {
     let s = |slot: u64, n: u32| pick(seed, 1000 + u64::from(call), slot, n);
     let actor = s(1, HOLDERS);
     let victim = (actor + 1 + s(2, HOLDERS - 1)) % HOLDERS;
@@ -49,17 +50,17 @@ fn random_deed(seed: u64, call: u32, day: u32) -> Frame {
         1 => deed(Verb::Steal, a, v, Thing::Coins(1 + s(5, 20) as u16), place, day),
         2 => deed(Verb::Insult, a, v, Thing::None, place, day),
         3 => feels(a, Feeling::from_code(s(5, 4) as u8), p(victim)),
-        _ => social::incident(s(5, u32::from(social::incident::COUNT)) as u8, place, day),
+        _ => incident(s(5, u32::from(social::incident::COUNT)) as u8, place, day),
     }
 }
 
 /// What the holder holds, its `k`th belief, or none when it holds nothing.
-fn held_claim(m: &Minds, who: PersonId, k: u32) -> Option<Frame> {
-    let held = m.beliefs(who);
+fn held_claim(m: &Minds, who: PersonId, k: u32) -> Option<Claim> {
+    let held = m.held_of(who);
     if held.is_empty() {
         None
     } else {
-        Some(held[k as usize % held.len()].claim)
+        Some(held[k as usize % held.len()].claim.clone())
     }
 }
 
@@ -68,9 +69,9 @@ fn other_than(a: PersonId, k: u32) -> PersonId {
     p((a.0 + 1 + k % (HOLDERS - 1)) % HOLDERS)
 }
 
-/// Frames as their spelling, joined.
-fn spells<'a>(frames: impl IntoIterator<Item = &'a Frame>) -> String {
-    frames.into_iter().map(|f| f.spell()).collect::<Vec<_>>().join(" ; ")
+/// Claims as their spelling, joined.
+fn spells<'a>(claims: impl IntoIterator<Item = &'a Claim>) -> String {
+    claims.into_iter().map(|c| c.spell_view()).collect::<Vec<_>>().join(" ; ")
 }
 
 fn ids(list: &[PersonId]) -> String {
@@ -78,38 +79,49 @@ fn ids(list: &[PersonId]) -> String {
 }
 
 fn witnessed(w: &Witnessed) -> String {
-    format!("seen [{}] newly [{}] took [{}]", ids(&w.seen), ids(&w.newly), spells(&w.took))
+    let took = w.took.iter().map(|f| f.spell()).collect::<Vec<_>>().join(" ; ");
+    format!("seen [{}] newly [{}] took [{took}]", ids(&w.seen), ids(&w.newly))
 }
 
 fn told(t: &Told) -> String {
-    let clash = t.contradicted.as_ref().map_or_else(|| "-".to_string(), |b| b.claim.view().spell());
+    let clash = t.contradicted.as_ref().map_or_else(|| "-".to_string(), |b| b.claim.spell_view());
     format!("{:?} new {} clash {clash}", t.heard, t.new_belief)
 }
 
 fn learnt(l: Learnt) -> String {
     match l {
         Learnt::New => "new".to_string(),
-        Learnt::Replaced { old } => format!("replaced {}", old.claim.view().spell()),
-        Learnt::Merged { old } => format!("merged {}", old.claim.view().spell()),
+        Learnt::Replaced { old } => format!("replaced {}", old.claim.spell_view()),
+        Learnt::Merged { old } => format!("merged {}", old.claim.spell_view()),
     }
 }
 
-fn seen(claim: Frame, now: GameTime) -> Belief {
-    Belief { claim, confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 }
+/// The deed a witness saw, as the world holds it.
+fn deed_at(c: &Claim) -> Deed {
+    Deed { frame: *c.view(), at: Pos { x: 0, y: 0 } }
+}
+
+/// A telling, and what the listener made of it.
+fn tell(m: &mut Minds, teller: PersonId, listener: PersonId, c: &Claim, now: GameTime) -> Heard {
+    m.tell_held(teller, listener, c, now).heard
+}
+
+fn seen(claim: Claim, now: GameTime) -> Held {
+    Held { claim, confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 }
 }
 
 /// The lies of every seed, at the start: one found out by a witness, one by two friends.
 fn lies(m: &mut Minds, now: GameTime, out: &mut String) {
     let truth = deed(Verb::Attack, p(1), Ref::Person(p(3)), Thing::None, PlaceId(1), 0);
     let lie = deed(Verb::Attack, p(0), Ref::Person(p(3)), Thing::None, PlaceId(1), 0);
-    m.learn(p(1), seen(truth, now));
-    line(out, format!("  lie told {:?}", m.tell(p(0), p(2), lie, now)));
-    line(out, format!("  lie refuted by a witness {:?}", m.tell(p(1), p(2), truth, now)));
+    m.learn_held(p(1), seen(truth.clone(), now));
+    line(out, format!("  lie told {:?}", tell(m, p(0), p(2), &lie, now)));
+    line(out, format!("  lie refuted by a witness {:?}", tell(m, p(1), p(2), &truth, now)));
     let x = deed(Verb::Steal, p(0), Ref::Person(p(5)), Thing::Coins(5), PlaceId(2), 0);
     let y = deed(Verb::Steal, p(3), Ref::Person(p(5)), Thing::Coins(5), PlaceId(2), 0);
-    line(out, format!("  lie to friend {:?}", m.tell(p(0), p(1), x, now)));
-    line(out, format!("  lie to second friend {:?}", m.tell(p(0), p(4), y, now)));
-    line(out, format!("  lie found out by two friends {:?}", m.tell(p(1), p(4), x, now)));
+    line(out, format!("  lie to friend {:?}", tell(m, p(0), p(1), &x, now)));
+    line(out, format!("  lie to second friend {:?}", tell(m, p(0), p(4), &y, now)));
+    line(out, format!("  lie found out by two friends {:?}", tell(m, p(1), p(4), &x, now)));
 }
 
 /// One call of the scenario. The kind is the call number mod 10: witnessing at
@@ -119,7 +131,6 @@ fn act(m: &mut Minds, seed: u64, call: u32, day: u32, now: GameTime, out: &mut S
     let s = |slot: u64, n: u32| pick(seed, 2000 + u64::from(call), slot, n);
     let who = |slot: u64| p(s(slot, HOLDERS));
     let fresh = random_deed(seed, call, day);
-    let deed_at = |frame: Frame| Deed { frame, at: Pos { x: 0, y: 0 } };
     match call % 10 {
         k @ 0..=2 => {
             let dark = k == 2;
@@ -131,30 +142,30 @@ fn act(m: &mut Minds, seed: u64, call: u32, day: u32, now: GameTime, out: &mut S
                 _ => base + s(22, 2),
             };
             let ons: Vec<Onlooker> = (0..3).map(|j| Onlooker { who: who(30 + j), steps, senses, busy: s(23 + j, 4) == 0 }).collect();
-            let w = m.witness_reported(&deed_at(fresh), &ons, dark, seed, now);
+            let w = m.witness_held(&deed_at(&fresh), &ons, dark, seed, now);
             line(out, format!("  call {call} witness dark {dark} steps {steps} {}", witnessed(&w)));
         }
         3 => {
             let teller = who(40);
             let listener = other_than(teller, s(41, 5));
-            let claim = held_claim(m, teller, s(42, 64)).unwrap_or(fresh);
-            line(out, format!("  call {call} tell {:?}", m.tell(teller, listener, claim, now)));
+            let claim = held_claim(m, teller, s(42, 64)).unwrap_or_else(|| fresh.clone());
+            line(out, format!("  call {call} tell {:?}", tell(m, teller, listener, &claim, now)));
         }
         4 => {
             let teller = who(40);
             let listener = other_than(teller, s(41, 5));
-            let claim = held_claim(m, teller, s(42, 64)).unwrap_or(fresh);
-            let result = m.tell_reported(teller, listener, claim, now);
+            let claim = held_claim(m, teller, s(42, 64)).unwrap_or_else(|| fresh.clone());
+            let result = m.tell_held(teller, listener, &claim, now);
             line(out, format!("  call {call} tell_reported {}", told(&result)));
         }
         5 => {
             let teller = who(40);
             let listener = other_than(teller, s(41, 5));
-            let intact = held_claim(m, teller, s(42, 64)).unwrap_or(fresh);
+            let intact = held_claim(m, teller, s(42, 64)).unwrap_or_else(|| fresh.clone());
             let d = Draw { seed, who: teller, salt: u64::from(day) };
-            let spoken = m.worn_in_telling(&intact, s(43, 10) as u8, d, day);
-            let result = m.retell_reported(teller, listener, intact, spoken, now);
-            line(out, format!("  call {call} retell spoken {} {}", spoken.spell(), told(&result)));
+            let spoken = m.worn_in_telling_claim(&intact, s(43, 10) as u8, d, day);
+            let result = m.retell_held(teller, listener, &intact, &spoken, now);
+            line(out, format!("  call {call} retell spoken {} {}", spoken.spell_view(), told(&result)));
         }
         6 => {
             let w1 = who(50);
@@ -164,16 +175,16 @@ fn act(m: &mut Minds, seed: u64, call: u32, day: u32, now: GameTime, out: &mut S
                 listener = other_than(w2, s(52, 4) + 1);
             }
             let ons = [Onlooker { who: w1, steps: 0, senses: 3, busy: false }, Onlooker { who: w2, steps: 0, senses: 3, busy: false }];
-            let w = m.witness_reported(&deed_at(fresh), &ons, false, seed, now);
-            let a = m.tell(w1, listener, fresh, now);
-            let b = m.tell(w2, listener, fresh, now);
+            let w = m.witness_held(&deed_at(&fresh), &ons, false, seed, now);
+            let a = tell(m, w1, listener, &fresh, now);
+            let b = tell(m, w2, listener, &fresh, now);
             line(out, format!("  call {call} corroborate {} {a:?} {b:?}", witnessed(&w)));
         }
         7 => {
             let holder = who(60);
             let account = AccountId(10_000 + call);
-            let belief = Belief {
-                claim: fresh,
+            let belief = Held {
+                claim: fresh.clone(),
                 confidence: Unit::from_percent(50 + s(61, 40) as u8),
                 evidence: Evidence::Told,
                 teller: Some(other_than(holder, 0)),
@@ -182,25 +193,25 @@ fn act(m: &mut Minds, seed: u64, call: u32, day: u32, now: GameTime, out: &mut S
                 acquired: now,
                 worn: 0,
             };
-            let got = m.absorb_account(holder, belief, account, SourceId(20_000 + call));
+            let got = m.absorb_account_held(holder, belief, account, SourceId(20_000 + call));
             let ons = [Onlooker { who: other_than(holder, 1), steps: 0, senses: 2, busy: false }];
-            let w = m.witness_account_reported(&deed_at(fresh), &ons, false, seed, now, account);
-            let held = m.holds_account(holder, &fresh, account).map(|b| b.confidence.0);
-            let has_seen = m.has_seen(holder, &fresh);
-            let owner = m.account_of(holder, &fresh);
+            let w = m.witness_account_held(&deed_at(&fresh), &ons, false, seed, now, account);
+            let held = m.held_account(holder, &fresh, account).map(|b| b.confidence.0);
+            let has_seen = m.has_seen_claim(holder, &fresh);
+            let owner = m.account_of_claim(holder, &fresh);
             line(out, format!("  call {call} account {} {} has_seen {has_seen} account_of {owner:?} holds_account {held:?}", learnt(got), witnessed(&w)));
         }
         8 => {
             let d = Draw { seed, who: who(70), salt: u64::from(call) };
-            let lowered = m.lower(&fresh, s(71, 4), d, day);
-            let muffled = m.muffled(&fresh, s(72, 5), s(73, 6) as u8, d, day);
-            line(out, format!("  call {call} lower {} muffled {}", lowered.spell(), muffled.spell()));
+            let lowered = m.lower_claim(&fresh, s(71, 4), d, day);
+            let muffled = m.muffled_claim(&fresh, s(72, 5), s(73, 6) as u8, d, day);
+            line(out, format!("  call {call} lower {} muffled {}", lowered.spell_view(), muffled.spell_view()));
         }
         _ => {
             let holder = who(80);
             let learn = (call / 10).is_multiple_of(2);
-            let belief = Belief {
-                claim: fresh,
+            let belief = Held {
+                claim: fresh.clone(),
                 confidence: Unit::from_percent(40 + s(81, 50) as u8),
                 evidence: Evidence::Hearsay,
                 teller: Some(other_than(holder, 2)),
@@ -209,8 +220,8 @@ fn act(m: &mut Minds, seed: u64, call: u32, day: u32, now: GameTime, out: &mut S
                 acquired: now,
                 worn: 0,
             };
-            let contrary = contradicts(&fresh, &random_deed(seed, call + 1, day));
-            let got = if learn { m.learn(holder, belief) } else { m.absorb(holder, belief) };
+            let contrary = fresh.contradicts(&random_deed(seed, call + 1, day));
+            let got = if learn { m.learn_held(holder, belief) } else { m.absorb_held(holder, belief) };
             line(out, format!("  call {call} {} {} contradicts_next {contrary}", if learn { "learn" } else { "absorb" }, learnt(got)));
         }
     }
@@ -224,7 +235,7 @@ fn record(m: &Minds, seed: u64, day: u32, beliefs: bool, out: &mut String) {
         return;
     }
     for i in 0..HOLDERS {
-        line(out, format!("  holder {i}: {}", spells(m.beliefs(p(i)).iter().map(|b| &b.claim))));
+        line(out, format!("  holder {i}: {}", spells(m.held_of(p(i)).iter().map(|h| &h.claim))));
     }
 }
 
@@ -284,7 +295,7 @@ fn episodes(seed: u64, out: &mut String) {
                 let s = |slot: u64, n: u32| pick(seed, 5000 + id, slot, n);
                 let day = s(1, 60);
                 let other = (h + 1 + s(2, HOLDERS - 1)) % HOLDERS;
-                let frame = random_deed(seed, 5000 + id as u32, day);
+                let claim = random_deed(seed, 5000 + id as u32, day);
                 let causes = if k > 0 { vec![id - 1] } else { Vec::new() };
                 let e = Episode {
                     id,
@@ -292,7 +303,7 @@ fn episodes(seed: u64, out: &mut String) {
                     place: PlaceId(1 + s(4, 4)),
                     day,
                     minute: s(5, 1440) as u16,
-                    frame: know::claim::Claim::from_frame(&frame),
+                    frame: claim,
                     salience: s(6, 256) as u8,
                     valence: s(7, 7) as i8 - 3,
                     causes,
@@ -318,7 +329,7 @@ fn episodes(seed: u64, out: &mut String) {
         assert_eq!(Episodes::decode(&buf), Some(eps.clone()), "the encoding reads back");
         let mut digest = Hash64::new();
         eps.digest(&mut digest);
-        let cue = Cue { who: Some(p(h)), place: Some(PlaceId(2)), frame: Some(know::claim::Claim::from_frame(&deed(Verb::Attack, p(0), Ref::Person(p(3)), Thing::None, PlaceId(1), 30))), day: 60 };
+        let cue = Cue { who: Some(p(h)), place: Some(PlaceId(2)), frame: Some(deed(Verb::Attack, p(0), Ref::Person(p(3)), Thing::None, PlaceId(1), 30)), day: 60 };
         let recalled: Vec<u64> = eps.recall(&cue, 3).iter().map(|e| e.id).collect();
         let (recent, kept) = eps.len();
         let hex: String = buf.iter().map(|b| format!("{b:02x}")).collect();
