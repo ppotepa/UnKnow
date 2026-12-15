@@ -42,7 +42,11 @@ pub fn band(params: &Params) -> Band {
     let x0 = size * 2 / 3;
     let width = rng.range(5, 8);
     let north = rng.below(2) == 0;
-    Band { x0, x1: x0 + width, gap_y: if north { 3 } else { size - 5 } }
+    Band {
+        x0,
+        x1: x0 + width,
+        gap_y: if north { 3 } else { size - 5 },
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -92,9 +96,15 @@ pub fn generate(params: &Params) -> World {
     }
     let home_names: Vec<String> = families.iter().map(|f| format!("{f} house")).collect();
     let households = sizes.len();
-    let hamlet_homes = (3 + rng.below(2) as usize).min(households.saturating_sub(3)).max(1);
+    let hamlet_homes = (3 + rng.below(2) as usize)
+        .min(households.saturating_sub(3))
+        .max(1);
 
-    let params = Params { size, people, ..params.clone() };
+    let params = Params {
+        size,
+        people,
+        ..params.clone()
+    };
     let mut b = Builder {
         seed,
         map: Map::new(size, Tile::Grass),
@@ -112,7 +122,15 @@ pub fn generate(params: &Params) -> World {
 
     let mut people = folk::people(seed, &b.places, &sizes, &families);
     commuters(&b.places, &mut people, first_hamlet, seed);
-    World { params, name, map: b.map, places: b.places, people, lair: None, wild: Vec::new() }
+    World {
+        params,
+        name,
+        map: b.map,
+        places: b.places,
+        people,
+        lair: None,
+        wild: Vec::new(),
+    }
 }
 
 /// Makes sure that at least four people live on one side and work on the other.
@@ -120,10 +138,19 @@ pub fn generate(params: &Params) -> World {
 /// job in the town; nobody else changes.
 fn commuters(places: &[Place], people: &mut [world::Person], first_hamlet: usize, seed: u64) {
     let hamlet = |id: PlaceId| id.index() >= first_hamlet;
-    let mut cross = people.iter().filter(|p| hamlet(p.home) != hamlet(p.work)).count();
+    let mut cross = people
+        .iter()
+        .filter(|p| hamlet(p.home) != hamlet(p.work))
+        .count();
     let jobs: Vec<&Place> = places
         .iter()
-        .filter(|p| !hamlet(p.id) && matches!(p.kind, PlaceKind::Workshop | PlaceKind::Farm | PlaceKind::Tavern | PlaceKind::Store))
+        .filter(|p| {
+            !hamlet(p.id)
+                && matches!(
+                    p.kind,
+                    PlaceKind::Workshop | PlaceKind::Farm | PlaceKind::Tavern | PlaceKind::Store
+                )
+        })
         .collect();
     let mut rng = Rng::new(seed, stream::GENESIS, 6100);
     for p in people.iter_mut() {
@@ -139,7 +166,10 @@ fn commuters(places: &[Place], people: &mut [world::Person], first_hamlet: usize
             PlaceKind::Tavern => "cook",
             PlaceKind::Store => "clerk",
             _ => {
-                let nth = places.iter().filter(|q| q.kind == PlaceKind::Workshop && q.id <= job.id).count();
+                let nth = places
+                    .iter()
+                    .filter(|q| q.kind == PlaceKind::Workshop && q.id <= job.id)
+                    .count();
                 if nth % 2 == 1 {
                     "smith"
                 } else {
@@ -176,7 +206,9 @@ impl Builder {
         let (size, band) = (self.size, self.band);
         for y in 0..size {
             for x in 0..size {
-                let draw = |t: u64, n: u32| draw_below(self.seed, stream::TERRAIN, x as u64, y as u64, t, n);
+                let draw = |t: u64, n: u32| {
+                    draw_below(self.seed, stream::TERRAIN, x as u64, y as u64, t, n)
+                };
                 let edge = x.min(y).min(size - 1 - x).min(size - 1 - y);
                 let tree = if (band.x0..band.x1).contains(&x) {
                     true
@@ -213,7 +245,11 @@ impl Builder {
                 self.map.set(Pos::new(x, y), Tile::Dirt);
             }
         }
-        let (from, to) = if band.gap_y < c { (band.gap_y + 2, c) } else { (c, band.gap_y - 1) };
+        let (from, to) = if band.gap_y < c {
+            (band.gap_y + 2, c)
+        } else {
+            (c, band.gap_y - 1)
+        };
         for y in from..=to {
             self.map.set(Pos::new(west, y), Tile::Dirt);
             self.map.set(Pos::new(east, y), Tile::Dirt);
@@ -221,9 +257,27 @@ impl Builder {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn push_place(&mut self, kind: PlaceKind, name: String, corner: Pos, width: i32, height: i32, entry: Pos, indoor: bool) {
+    fn push_place(
+        &mut self,
+        kind: PlaceKind,
+        name: String,
+        corner: Pos,
+        width: i32,
+        height: i32,
+        entry: Pos,
+        indoor: bool,
+    ) {
         let id = PlaceId(self.places.len() as u32);
-        self.places.push(Place { id, kind, name, corner, width, height, entry, indoor });
+        self.places.push(Place {
+            id,
+            kind,
+            name,
+            corner,
+            width,
+            height,
+            entry,
+            indoor,
+        });
     }
 
     fn mark(&mut self, x: i32, y: i32, w: i32, h: i32) {
@@ -240,7 +294,12 @@ impl Builder {
     fn taken_near(&self, x: i32, y: i32, w: i32, h: i32, margin: i32) -> bool {
         for yy in (y - margin)..(y + h + margin) {
             for xx in (x - margin)..(x + w + margin) {
-                if xx >= 0 && yy >= 0 && xx < self.size && yy < self.size && self.taken[self.idx(xx, yy)] {
+                if xx >= 0
+                    && yy >= 0
+                    && xx < self.size
+                    && yy < self.size
+                    && self.taken[self.idx(xx, yy)]
+                {
                     return true;
                 }
             }
@@ -256,7 +315,10 @@ impl Builder {
     fn street(&mut self, sy: i32, x0: i32, x1: i32) {
         for x in x0..=x1 {
             let p = Pos::new(x, sy);
-            if matches!(self.map.get(p), Tile::Grass | Tile::Tuft | Tile::Dirt | Tile::Tree) {
+            if matches!(
+                self.map.get(p),
+                Tile::Grass | Tile::Tuft | Tile::Dirt | Tile::Tree
+            ) {
                 self.map.set(p, Tile::Path);
             }
         }
@@ -282,8 +344,24 @@ impl Builder {
             self.map.set(Pos::new(cx + dx, c + dy), Tile::Stall);
         }
         self.map.set(Pos::new(cx, c - 1), Tile::Well);
-        self.push_place(PlaceKind::Square, "Market Square".to_string(), Pos::new(cx - 3, c - 3), 7, 7, Pos::new(cx, c + 2), false);
-        self.push_place(PlaceKind::Well, "The Well".to_string(), Pos::new(cx, c - 1), 1, 1, Pos::new(cx, c), false);
+        self.push_place(
+            PlaceKind::Square,
+            "Market Square".to_string(),
+            Pos::new(cx - 3, c - 3),
+            7,
+            7,
+            Pos::new(cx, c + 2),
+            false,
+        );
+        self.push_place(
+            PlaceKind::Well,
+            "The Well".to_string(),
+            Pos::new(cx, c - 1),
+            1,
+            1,
+            Pos::new(cx, c),
+            false,
+        );
         self.mark(cx - 3, c - 3, 7, 7);
         // The spine, and the street that leads east to the trail.
         for y in 10..size - 10 {
@@ -296,9 +374,19 @@ impl Builder {
         }
         self.street(c, 8, band.x0 - 8);
 
-        let mut queue = vec![Item::Tavern, Item::Store, Item::Shrine, Item::Workshop(0), Item::Workshop(1)];
+        let mut queue = vec![
+            Item::Tavern,
+            Item::Store,
+            Item::Shrine,
+            Item::Workshop(0),
+            Item::Workshop(1),
+        ];
         queue.extend((0..homes).map(Item::Home));
-        let streets: Vec<i32> = [0, -1, 1, -2, 2, -3, 3].iter().map(|k| c + 7 * k).filter(|&y| y >= 14 && y <= size - 18).collect();
+        let streets: Vec<i32> = [0, -1, 1, -2, 2, -3, 3]
+            .iter()
+            .map(|k| c + 7 * k)
+            .filter(|&y| y >= 14 && y <= size - 18)
+            .collect();
         self.rows(&queue, home_names, &streets, 8, tx1, 0);
 
         // Two farms in the south-west of the town.
@@ -323,7 +411,15 @@ impl Builder {
     }
 
     /// Places the items in order along the streets, north of each.
-    fn rows(&mut self, queue: &[Item], home_names: &[String], streets: &[i32], x0: i32, x1: i32, salt: u64) {
+    fn rows(
+        &mut self,
+        queue: &[Item],
+        home_names: &[String],
+        streets: &[i32],
+        x0: i32,
+        x1: i32,
+        salt: u64,
+    ) {
         let dims: Vec<(i32, i32)> = queue
             .iter()
             .map(|item| match item {
@@ -341,7 +437,11 @@ impl Builder {
             while x <= x1 && next < queue.len() {
                 let (bw, bh) = dims[next];
                 let cy = sy - 1 - bh;
-                if x + bw - 1 <= x1 && cy >= 2 && self.all_tiles(x, cy, bw, bh, natural) && !self.taken_near(x, cy, bw, bh, 1) {
+                if x + bw - 1 <= x1
+                    && cy >= 2
+                    && self.all_tiles(x, cy, bw, bh, natural)
+                    && !self.taken_near(x, cy, bw, bh, 1)
+                {
                     let door_x = x + self.rng.below(bw as u32) as i32;
                     let (kind, name) = self.building_name(queue[next], home_names, salt);
                     self.build(kind, name, x, cy, bw, bh, door_x);
@@ -352,11 +452,23 @@ impl Builder {
                 }
             }
         }
-        assert!(next == queue.len(), "the scenario's layout left a building unplaced");
+        assert!(
+            next == queue.len(),
+            "the scenario's layout left a building unplaced"
+        );
     }
 
-    fn building_name(&mut self, item: Item, home_names: &[String], salt: u64) -> (PlaceKind, String) {
-        let mut names_rng = Rng::new(self.seed, stream::GENESIS, 500 + salt + self.places.len() as u64);
+    fn building_name(
+        &mut self,
+        item: Item,
+        home_names: &[String],
+        salt: u64,
+    ) -> (PlaceKind, String) {
+        let mut names_rng = Rng::new(
+            self.seed,
+            stream::GENESIS,
+            500 + salt + self.places.len() as u64,
+        );
         match item {
             Item::Tavern => (PlaceKind::Tavern, names::tavern(&mut names_rng)),
             Item::Store => (PlaceKind::Store, names::store(&mut names_rng)),
@@ -371,7 +483,16 @@ impl Builder {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn build(&mut self, kind: PlaceKind, name: String, x: i32, y: i32, w: i32, h: i32, door_x: i32) {
+    fn build(
+        &mut self,
+        kind: PlaceKind,
+        name: String,
+        x: i32,
+        y: i32,
+        w: i32,
+        h: i32,
+        door_x: i32,
+    ) {
         for dy in 0..h {
             for dx in 0..w {
                 let tile = if dy == h - 1 { Tile::Wall } else { Tile::Roof };
@@ -388,11 +509,17 @@ impl Builder {
     /// A field inside an unbroken fence with one gate of dirt in the middle of the
     /// south side, on the first open ground found scanning the south first.
     fn farm(&mut self, x0: i32, x1: i32, number: usize, small: bool) {
-        let (fw, fh) = if small { (5, 4) } else { (self.rng.range(6, 8), self.rng.range(4, 5)) };
+        let (fw, fh) = if small {
+            (5, 4)
+        } else {
+            (self.rng.range(6, 8), self.rng.range(4, 5))
+        };
         let mut y = self.size - 12 - fh;
         while y >= 10 {
             for x in x0 + 1..=x1 - fw {
-                if self.all_tiles(x - 1, y - 1, fw + 2, fh + 2, natural) && !self.taken_near(x - 1, y - 1, fw + 2, fh + 2, 1) {
+                if self.all_tiles(x - 1, y - 1, fw + 2, fh + 2, natural)
+                    && !self.taken_near(x - 1, y - 1, fw + 2, fh + 2, 1)
+                {
                     self.fence(x, y, fw, fh, number);
                     return;
                 }
@@ -419,7 +546,15 @@ impl Builder {
         self.mark(x - 1, y - 1, w + 2, h + 2);
         let mut names_rng = Rng::new(self.seed, stream::GENESIS, 900 + number as u64);
         let name = format!("{} Farm", names::family(&mut names_rng));
-        self.push_place(PlaceKind::Farm, name, Pos::new(x, y), w, h, Pos::new(x + w / 2, y + h), false);
+        self.push_place(
+            PlaceKind::Farm,
+            name,
+            Pos::new(x, y),
+            w,
+            h,
+            Pos::new(x + w / 2, y + h),
+            false,
+        );
     }
 
     /// Every tile reachable on foot from a start tile.
@@ -461,7 +596,10 @@ impl Builder {
                 if reached[pi] {
                     let mut at = pi;
                     while at != usize::MAX {
-                        let t = Pos::new((at % self.size as usize) as i32, (at / self.size as usize) as i32);
+                        let t = Pos::new(
+                            (at % self.size as usize) as i32,
+                            (at / self.size as usize) as i32,
+                        );
                         if !self.map.get(t).walkable() {
                             self.map.set(t, Tile::Dirt);
                         }
@@ -497,7 +635,11 @@ mod tests {
     use super::*;
 
     fn params(seed: u64) -> Params {
-        Params { seed, scenario: Scenario::Road, ..Params::default() }
+        Params {
+            seed,
+            scenario: Scenario::Road,
+            ..Params::default()
+        }
     }
 
     /// Steps on foot between two tiles, or `None`.
@@ -530,7 +672,10 @@ mod tests {
     fn the_same_parameters_give_the_same_world() {
         for seed in 1..=8 {
             assert_eq!(generate(&params(seed)), generate(&params(seed)));
-            assert_eq!(crate::generate(&params(seed)).hash(), generate(&params(seed)).hash());
+            assert_eq!(
+                crate::generate(&params(seed)).hash(),
+                generate(&params(seed)).hash()
+            );
         }
         assert_ne!(generate(&params(1)).hash(), generate(&params(2)).hash());
     }
@@ -540,9 +685,17 @@ mod tests {
         let w = generate(&params(1));
         assert_eq!(w.map.size(), 96);
         assert!((16..=32).contains(&w.people.len()));
-        let big = generate(&Params { size: 112, people: 24, ..params(3) });
+        let big = generate(&Params {
+            size: 112,
+            people: 24,
+            ..params(3)
+        });
         assert_eq!((big.map.size(), big.people.len()), (112, 24));
-        let small = generate(&Params { size: 44, people: 40, ..params(3) });
+        let small = generate(&Params {
+            size: 44,
+            people: 40,
+            ..params(3)
+        });
         assert_eq!((small.map.size(), small.people.len()), (96, 32));
     }
 
@@ -555,7 +708,11 @@ mod tests {
             for y in 0..w.map.size() {
                 for x in b.x0..b.x1 {
                     let gap = (b.gap_y..b.gap_y + 2).contains(&y);
-                    assert_eq!(w.map.get(Pos::new(x, y)) == Tile::Tree, !gap, "seed {seed} at {x},{y}");
+                    assert_eq!(
+                        w.map.get(Pos::new(x, y)) == Tile::Tree,
+                        !gap,
+                        "seed {seed} at {x},{y}"
+                    );
                 }
             }
         }
@@ -567,10 +724,20 @@ mod tests {
             let mut w = generate(&params(seed));
             let b = band(&w.params);
             let square = w.places[0].entry;
-            let home = w.places.iter().filter(|p| p.kind == PlaceKind::Home && p.entry.x >= b.x1).map(|p| p.entry).next().expect("a home in the hamlet");
-            let around = walk(&w, home, square).unwrap_or_else(|| panic!("seed {seed}: no way round"));
+            let home = w
+                .places
+                .iter()
+                .filter(|p| p.kind == PlaceKind::Home && p.entry.x >= b.x1)
+                .map(|p| p.entry)
+                .next()
+                .expect("a home in the hamlet");
+            let around =
+                walk(&w, home, square).unwrap_or_else(|| panic!("seed {seed}: no way round"));
             let straight = home.steps_to(square);
-            assert!(around >= 3 * straight, "seed {seed}: walk {around} straight {straight}");
+            assert!(
+                around >= 3 * straight,
+                "seed {seed}: walk {around} straight {straight}"
+            );
             // With the trail shut there is no way at all.
             for y in b.gap_y..b.gap_y + 2 {
                 for x in b.x0..b.x1 {
@@ -588,7 +755,10 @@ mod tests {
             let hamlet: Vec<&Place> = w.places.iter().filter(|p| east(&w, p.id)).collect();
             let homes = hamlet.iter().filter(|p| p.kind == PlaceKind::Home).count();
             assert!((2..=4).contains(&homes), "seed {seed}: {homes} homes");
-            assert_eq!(hamlet.iter().filter(|p| p.kind == PlaceKind::Farm).count(), 1);
+            assert_eq!(
+                hamlet.iter().filter(|p| p.kind == PlaceKind::Farm).count(),
+                1
+            );
             assert_eq!(hamlet.len(), homes + 1);
         }
     }
@@ -597,7 +767,11 @@ mod tests {
     fn at_least_three_people_cross_the_band_every_day() {
         for seed in 1..=16 {
             let w = generate(&params(seed));
-            let cross = w.people.iter().filter(|p| east(&w, p.home) != east(&w, p.work)).count();
+            let cross = w
+                .people
+                .iter()
+                .filter(|p| east(&w, p.home) != east(&w, p.work))
+                .count();
             assert!(cross >= 3, "seed {seed}: {cross} commuters");
             let hamlet = w.people.iter().filter(|p| east(&w, p.home)).count();
             assert!(hamlet >= 3, "seed {seed}: {hamlet} in the hamlet");
@@ -611,15 +785,31 @@ mod tests {
             let square = w.places[0].entry;
             for p in &w.people {
                 for id in [p.home, p.work] {
-                    assert!(walk(&w, square, w.place(id).entry).is_some(), "seed {seed}: {} cannot reach {}", p.name, w.place(id).name);
+                    assert!(
+                        walk(&w, square, w.place(id).entry).is_some(),
+                        "seed {seed}: {} cannot reach {}",
+                        p.name,
+                        w.place(id).name
+                    );
                 }
                 for s in &p.routine {
                     assert!(walk(&w, square, w.place(s.place).entry).is_some());
                 }
             }
-            assert!(w.people.iter().any(|p| p.trade == "warden" || p.trade == "farmer"), "seed {seed}: no axe holder");
-            assert!(w.people.iter().any(|p| p.trade == "farmer"), "seed {seed}: no farmer");
-            assert!(w.places.iter().any(|p| p.kind == PlaceKind::Tavern && !east(&w, p.id)));
+            assert!(
+                w.people
+                    .iter()
+                    .any(|p| p.trade == "warden" || p.trade == "farmer"),
+                "seed {seed}: no axe holder"
+            );
+            assert!(
+                w.people.iter().any(|p| p.trade == "farmer"),
+                "seed {seed}: no farmer"
+            );
+            assert!(w
+                .places
+                .iter()
+                .any(|p| p.kind == PlaceKind::Tavern && !east(&w, p.id)));
             for p in &w.people {
                 assert_eq!(w.place(p.home).kind, PlaceKind::Home);
             }
@@ -630,7 +820,10 @@ mod tests {
     fn the_land_holds_mature_forest_and_no_road_through_it() {
         let w = generate(&params(1));
         let b = band(&w.params);
-        let trees = (0..w.map.size()).flat_map(|y| (b.x0..b.x1).map(move |x| Pos::new(x, y))).filter(|&p| w.map.get(p) == Tile::Tree).count();
+        let trees = (0..w.map.size())
+            .flat_map(|y| (b.x0..b.x1).map(move |x| Pos::new(x, y)))
+            .filter(|&p| w.map.get(p) == Tile::Tree)
+            .count();
         assert!(trees as i32 >= (b.x1 - b.x0) * (w.map.size() - 2));
         assert!(w.lair.is_none() && w.wild.is_empty());
     }

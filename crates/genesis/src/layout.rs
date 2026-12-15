@@ -71,7 +71,12 @@ pub fn lay_out(seed: u64, size: u16, home_names: &[String]) -> Land {
     b.farms();
     b.connect_all();
     let (lair, wild) = b.wild();
-    Land { map: b.map, places: b.places, lair, wild }
+    Land {
+        map: b.map,
+        places: b.places,
+        lair,
+        wild,
+    }
 }
 
 impl Builder {
@@ -80,7 +85,9 @@ impl Builder {
         let half_height = (8 * 4 + 2).min(c - 4);
         for y in 0..size {
             for x in 0..size {
-                let draw = |t: u64, n: u32| draw_below(self.seed, stream::TERRAIN, x as u64, y as u64, t, n);
+                let draw = |t: u64, n: u32| {
+                    draw_below(self.seed, stream::TERRAIN, x as u64, y as u64, t, n)
+                };
                 let edge = x.min(y).min(size - 1 - x).min(size - 1 - y);
                 let in_zone = (x - c).abs() <= (w + 6).min(c - 4) && (y - c).abs() <= half_height;
                 let tile = if in_zone {
@@ -129,9 +136,27 @@ impl Builder {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn push_place(&mut self, kind: PlaceKind, name: String, corner: Pos, width: i32, height: i32, entry: Pos, indoor: bool) {
+    fn push_place(
+        &mut self,
+        kind: PlaceKind,
+        name: String,
+        corner: Pos,
+        width: i32,
+        height: i32,
+        entry: Pos,
+        indoor: bool,
+    ) {
         let id = PlaceId(self.places.len() as u32);
-        self.places.push(Place { id, kind, name, corner, width, height, entry, indoor });
+        self.places.push(Place {
+            id,
+            kind,
+            name,
+            corner,
+            width,
+            height,
+            entry,
+            indoor,
+        });
     }
 
     fn square(&mut self) {
@@ -149,8 +174,24 @@ impl Builder {
             self.map.set(Pos::new(c + dx, c + dy), Tile::Stall);
         }
         self.map.set(Pos::new(c, c - 1), Tile::Well);
-        self.push_place(PlaceKind::Square, "Market Square".to_string(), Pos::new(c - 3, c - 3), 7, 7, Pos::new(c, c + 2), false);
-        self.push_place(PlaceKind::Well, "The Well".to_string(), Pos::new(c, c - 1), 1, 1, Pos::new(c, c), false);
+        self.push_place(
+            PlaceKind::Square,
+            "Market Square".to_string(),
+            Pos::new(c - 3, c - 3),
+            7,
+            7,
+            Pos::new(c, c + 2),
+            false,
+        );
+        self.push_place(
+            PlaceKind::Well,
+            "The Well".to_string(),
+            Pos::new(c, c - 1),
+            1,
+            1,
+            Pos::new(c, c),
+            false,
+        );
     }
 
     /// The street that runs north and south through the square.
@@ -180,7 +221,14 @@ impl Builder {
             let p = Pos::new(x, sy);
             match self.map.get(p) {
                 Tile::Water => self.map.set(p, Tile::Bridge),
-                Tile::Wall | Tile::Roof | Tile::Door | Tile::Well | Tile::Stall | Tile::Field | Tile::Fence | Tile::Bridge => {}
+                Tile::Wall
+                | Tile::Roof
+                | Tile::Door
+                | Tile::Well
+                | Tile::Stall
+                | Tile::Field
+                | Tile::Fence
+                | Tile::Bridge => {}
                 _ => self.map.set(p, Tile::Path),
             }
         }
@@ -193,7 +241,12 @@ impl Builder {
     fn taken_near(&self, x: i32, y: i32, w: i32, h: i32, margin: i32) -> bool {
         for yy in (y - margin)..(y + h + margin) {
             for xx in (x - margin)..(x + w + margin) {
-                if xx >= 0 && yy >= 0 && xx < self.size && yy < self.size && self.taken[self.idx(xx, yy)] {
+                if xx >= 0
+                    && yy >= 0
+                    && xx < self.size
+                    && yy < self.size
+                    && self.taken[self.idx(xx, yy)]
+                {
                     return true;
                 }
             }
@@ -223,8 +276,14 @@ impl Builder {
         let dims: Vec<(i32, i32)> = queue
             .iter()
             .map(|item| match item {
-                Item::Home(_) => (self.rng.range(3, if self.pitch < 8 { 4 } else { 5 }), self.rng.range(3, if self.pitch < 8 { 3 } else { 4 })),
-                _ => (self.rng.range(5, 7), self.rng.range(4, if self.pitch < 8 { 4 } else { 5 })),
+                Item::Home(_) => (
+                    self.rng.range(3, if self.pitch < 8 { 4 } else { 5 }),
+                    self.rng.range(3, if self.pitch < 8 { 3 } else { 4 }),
+                ),
+                _ => (
+                    self.rng.range(5, 7),
+                    self.rng.range(4, if self.pitch < 8 { 4 } else { 5 }),
+                ),
             })
             .collect();
 
@@ -248,7 +307,11 @@ impl Builder {
                 // A large town places items strictly in order; a compact one lets a
                 // later, smaller item take a gap that the next one does not fit.
                 let first = done.iter().position(|d| !d).expect("something is left");
-                let last = if self.pitch < 8 { queue.len() - 1 } else { first };
+                let last = if self.pitch < 8 {
+                    queue.len() - 1
+                } else {
+                    first
+                };
                 let mut placed = false;
                 for qi in first..=last {
                     if done[qi] {
@@ -297,7 +360,16 @@ impl Builder {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn build(&mut self, kind: PlaceKind, name: String, x: i32, y: i32, w: i32, h: i32, door_x: i32) {
+    fn build(
+        &mut self,
+        kind: PlaceKind,
+        name: String,
+        x: i32,
+        y: i32,
+        w: i32,
+        h: i32,
+        door_x: i32,
+    ) {
         for dy in 0..h {
             for dx in 0..w {
                 let tile = if dy == h - 1 { Tile::Wall } else { Tile::Roof };
@@ -336,7 +408,9 @@ impl Builder {
                 if mx.abs().max(my.abs()) < far {
                     continue;
                 }
-                if !self.all_tiles(x - 1, y - 1, fw + 2, fh + 2, clearable) || self.taken_near(x - 1, y - 1, fw + 2, fh + 2, 1) {
+                if !self.all_tiles(x - 1, y - 1, fw + 2, fh + 2, clearable)
+                    || self.taken_near(x - 1, y - 1, fw + 2, fh + 2, 1)
+                {
                     continue;
                 }
                 self.farm(x, y, fw, fh, placed);
@@ -364,7 +438,15 @@ impl Builder {
         self.mark(x - 1, y - 1, w + 2, h + 2);
         let mut names_rng = Rng::new(self.seed, stream::GENESIS, 900 + number as u64);
         let name = format!("{} Farm", names::family(&mut names_rng));
-        self.push_place(PlaceKind::Farm, name, Pos::new(x, y), w, h, Pos::new(x + w / 2, y + h), false);
+        self.push_place(
+            PlaceKind::Farm,
+            name,
+            Pos::new(x, y),
+            w,
+            h,
+            Pos::new(x + w / 2, y + h),
+            false,
+        );
     }
 
     /// Every tile reachable on foot from a start tile.
@@ -399,7 +481,10 @@ impl Builder {
             if reached[pi] {
                 let mut at = pi;
                 while at != usize::MAX {
-                    let tile = Pos::new((at % self.size as usize) as i32, (at / self.size as usize) as i32);
+                    let tile = Pos::new(
+                        (at % self.size as usize) as i32,
+                        (at / self.size as usize) as i32,
+                    );
                     if !self.map.get(tile).walkable() {
                         self.map.set(tile, Tile::Dirt);
                     }
@@ -454,22 +539,40 @@ impl Builder {
             if glade > 0 && tiles.len() >= 48 {
                 break;
             }
-            let mut spots: Vec<Pos> = (0..300).map(|_| Pos::new(rng.range(3, self.size - 4), rng.range(3, self.size - 4))).collect();
+            let mut spots: Vec<Pos> = (0..300)
+                .map(|_| Pos::new(rng.range(3, self.size - 4), rng.range(3, self.size - 4)))
+                .collect();
             let offset = rng.below(n as u32) as usize;
-            spots.extend((0..n).map(|k| (k + offset) % n).map(|i| Pos::new((i % self.size as usize) as i32, (i / self.size as usize) as i32)));
+            spots.extend((0..n).map(|k| (k + offset) % n).map(|i| {
+                Pos::new(
+                    (i % self.size as usize) as i32,
+                    (i / self.size as usize) as i32,
+                )
+            }));
             for g in spots {
-                if far(g) < min_far || g.x < 3 || g.y < 3 || g.x > self.size - 4 || g.y > self.size - 4 {
+                if far(g) < min_far
+                    || g.x < 3
+                    || g.y < 3
+                    || g.x > self.size - 4
+                    || g.y > self.size - 4
+                {
                     continue;
                 }
                 if !self.glade_fits(g) {
                     continue;
                 }
                 let rot = rng.below(4) as usize;
-                let Some(trail) = self.trail(g, &mask, rot) else { continue };
+                let Some(trail) = self.trail(g, &mask, rot) else {
+                    continue;
+                };
                 for dy in -2..=2i32 {
                     for dx in -2..=2i32 {
                         let p = Pos::new(g.x + dx, g.y + dy);
-                        let tile = if rng.below(6) == 0 { Tile::Tuft } else { Tile::Grass };
+                        let tile = if rng.below(6) == 0 {
+                            Tile::Tuft
+                        } else {
+                            Tile::Grass
+                        };
                         self.map.set(p, tile);
                         let i = self.idx(p.x, p.y);
                         self.taken[i] = true;
@@ -502,8 +605,9 @@ impl Builder {
 
     /// True when a 5 by 5 clearing around `g` fits in untouched land.
     fn glade_fits(&self, g: Pos) -> bool {
-        self.all_tiles(g.x - 2, g.y - 2, 5, 5, |t| matches!(t, Tile::Grass | Tile::Tuft | Tile::Tree | Tile::Rock))
-            && !self.taken_near(g.x - 2, g.y - 2, 5, 5, 1)
+        self.all_tiles(g.x - 2, g.y - 2, 5, 5, |t| {
+            matches!(t, Tile::Grass | Tile::Tuft | Tile::Tree | Tile::Rock)
+        }) && !self.taken_near(g.x - 2, g.y - 2, 5, 5, 1)
     }
 
     /// The shortest way from a clearing to a street or to the wild already made,
@@ -524,7 +628,10 @@ impl Builder {
                 let mut out = Vec::new();
                 let mut at = prev[pi];
                 while at != start && at != usize::MAX {
-                    out.push(Pos::new((at % self.size as usize) as i32, (at / self.size as usize) as i32));
+                    out.push(Pos::new(
+                        (at % self.size as usize) as i32,
+                        (at / self.size as usize) as i32,
+                    ));
                     at = prev[at];
                 }
                 return Some(out);
@@ -537,7 +644,8 @@ impl Builder {
                 }
                 let qi = self.idx(q.x, q.y);
                 let tq = self.map.get(q);
-                let open = (matches!(tq, Tile::Grass | Tile::Tuft | Tile::Tree | Tile::Rock) && !self.taken[qi])
+                let open = (matches!(tq, Tile::Grass | Tile::Tuft | Tile::Tree | Tile::Rock)
+                    && !self.taken[qi])
                     || matches!(tq, Tile::Path | Tile::Bridge)
                     || mask[qi];
                 if open && !seen[qi] {

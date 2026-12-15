@@ -12,7 +12,12 @@ pub struct Rng {
 impl Rng {
     /// Starts a run for one subject (a person, the layout, a name).
     pub fn new(seed: u64, stream: u16, subject: u64) -> Self {
-        Rng { seed, stream, subject, count: 0 }
+        Rng {
+            seed,
+            stream,
+            subject,
+            count: 0,
+        }
     }
 
     /// A number below `n`.

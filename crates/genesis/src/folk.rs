@@ -47,7 +47,10 @@ struct Hubs {
 }
 
 fn find(places: &[Place], kind: PlaceKind) -> PlaceId {
-    places.iter().find(|p| p.kind == kind).map_or(PlaceId(0), |p| p.id)
+    places
+        .iter()
+        .find(|p| p.kind == kind)
+        .map_or(PlaceId(0), |p| p.id)
 }
 
 fn jobs(places: &[Place]) -> Vec<Job> {
@@ -55,7 +58,12 @@ fn jobs(places: &[Place]) -> Vec<Job> {
     let mut workshops = 0;
     // The stall on the square comes first, so that a small town always has its keeper.
     if let Some(sq) = places.iter().find(|p| p.kind == PlaceKind::Square) {
-        jobs.push(Job { place: sq.id, kind: PlaceKind::Square, first: STALL_KEEPER, later: STALL_KEEPER });
+        jobs.push(Job {
+            place: sq.id,
+            kind: PlaceKind::Square,
+            first: STALL_KEEPER,
+            later: STALL_KEEPER,
+        });
     }
     for p in places {
         let (first, later) = match p.kind {
@@ -73,7 +81,12 @@ fn jobs(places: &[Place]) -> Vec<Job> {
             PlaceKind::Farm => ("farmer", "farmer"),
             _ => continue,
         };
-        jobs.push(Job { place: p.id, kind: p.kind, first, later });
+        jobs.push(Job {
+            place: p.id,
+            kind: p.kind,
+            first,
+            later,
+        });
     }
     jobs
 }
@@ -107,17 +120,40 @@ fn outdoors(kind: PlaceKind, hubs: &Hubs, rng: &mut Rng) -> Outdoors {
         PlaceKind::Workshop if rng.percent(60) => Some(hubs.square),
         _ => None,
     };
-    Outdoors { stint, field_meal, post: false }
+    Outdoors {
+        stint,
+        field_meal,
+        post: false,
+    }
 }
 
-fn routine(rng: &mut Rng, home: PlaceId, work: PlaceId, t: &Temperament, hubs: &Hubs, out: &Outdoors) -> Vec<Slot> {
-    let slot = |minute: u32, activity, place| Slot { minute: minute as u16, activity, place };
+fn routine(
+    rng: &mut Rng,
+    home: PlaceId,
+    work: PlaceId,
+    t: &Temperament,
+    hubs: &Hubs,
+    out: &Outdoors,
+) -> Vec<Slot> {
+    let slot = |minute: u32, activity, place| Slot {
+        minute: minute as u16,
+        activity,
+        place,
+    };
     let late = t.discipline.complement().0 as u32;
     let wake = 330 + late * 90 / 65535 + rng.below(30);
     let work_start = wake + 30 + rng.below(45);
     let stint_start = 630 + rng.below(40);
-    let meal = if out.stint.is_some() { 840 + rng.below(30) } else { 720 + rng.below(60) };
-    let mut meal_place = if rng.chance(Unit((t.sociability.0 as u32 * 4 / 10) as u16)) { hubs.tavern } else { home };
+    let meal = if out.stint.is_some() {
+        840 + rng.below(30)
+    } else {
+        720 + rng.below(60)
+    };
+    let mut meal_place = if rng.chance(Unit((t.sociability.0 as u32 * 4 / 10) as u16)) {
+        hubs.tavern
+    } else {
+        home
+    };
     if out.field_meal || out.post {
         meal_place = work;
     }
@@ -131,7 +167,11 @@ fn routine(rng: &mut Rng, home: PlaceId, work: PlaceId, t: &Temperament, hubs: &
     if let Some(place) = out.stint {
         slots.insert(2, slot(stint_start, Activity::Work, place));
     } else if !out.post && rng.percent(35) {
-        let place = if rng.percent(50) { hubs.well } else { hubs.store };
+        let place = if rng.percent(50) {
+            hubs.well
+        } else {
+            hubs.store
+        };
         slots.push(slot(930 + rng.below(60), Activity::Errand, place));
     }
     if !out.post && rng.percent(18) {
@@ -139,18 +179,30 @@ fn routine(rng: &mut Rng, home: PlaceId, work: PlaceId, t: &Temperament, hubs: &
     }
     let evening = 1080 + rng.below(60);
     if rng.chance(t.sociability) {
-        let place = if rng.percent(55) { hubs.tavern } else { hubs.square };
+        let place = if rng.percent(55) {
+            hubs.tavern
+        } else {
+            hubs.square
+        };
         slots.push(slot(evening, Activity::Social, place));
     } else {
         slots.push(slot(evening, Activity::Home, home));
     }
-    slots.push(slot(1260 + late * 60 / 65535 + rng.below(30), Activity::Sleep, home));
+    slots.push(slot(
+        1260 + late * 60 / 65535 + rng.below(30),
+        Activity::Sleep,
+        home,
+    ));
     slots
 }
 
 /// The people of the locality, household by household.
 pub fn people(seed: u64, places: &[Place], sizes: &[u8], families: &[String]) -> Vec<Person> {
-    let homes: Vec<PlaceId> = places.iter().filter(|p| p.kind == PlaceKind::Home).map(|p| p.id).collect();
+    let homes: Vec<PlaceId> = places
+        .iter()
+        .filter(|p| p.kind == PlaceKind::Home)
+        .map(|p| p.id)
+        .collect();
     let jobs = jobs(places);
     let hubs = Hubs {
         tavern: find(places, PlaceKind::Tavern),
@@ -176,7 +228,11 @@ pub fn people(seed: u64, places: &[Place], sizes: &[u8], families: &[String]) ->
     let mut used: Vec<String> = Vec::new();
     let mut out = Vec::with_capacity(total);
     for (h, size) in sizes.iter().enumerate() {
-        let home = if homes.is_empty() { PlaceId(0) } else { homes[h % homes.len()] };
+        let home = if homes.is_empty() {
+            PlaceId(0)
+        } else {
+            homes[h % homes.len()]
+        };
         let family = &families[h];
         let family_hair = Rng::new(seed, stream::APPEARANCE, 5000 + h as u64).below(8) as u8;
         for _ in 0..*size {
@@ -214,7 +270,8 @@ pub fn people(seed: u64, places: &[Place], sizes: &[u8], families: &[String]) ->
                         80..=84 => Some(PlaceKind::Shrine),
                         _ => None,
                     };
-                    let choices: Vec<&Job> = jobs.iter().filter(|j| Some(j.kind) == wanted).collect();
+                    let choices: Vec<&Job> =
+                        jobs.iter().filter(|j| Some(j.kind) == wanted).collect();
                     if choices.is_empty() {
                         (home, *r.pick(&HOME_TRADES))
                     } else {
@@ -227,7 +284,11 @@ pub fn people(seed: u64, places: &[Place], sizes: &[u8], families: &[String]) ->
             let mut lr = Rng::new(seed, stream::APPEARANCE, i as u64);
             let look = Look {
                 skin: lr.below(4) as u8,
-                hair: if lr.percent(70) { family_hair } else { lr.below(8) as u8 },
+                hair: if lr.percent(70) {
+                    family_hair
+                } else {
+                    lr.below(8) as u8
+                },
                 hair_style: lr.below(4) as u8,
                 cloth: lr.below(8) as u8,
                 build: lr.below(3) as u8,
@@ -241,10 +302,14 @@ pub fn people(seed: u64, places: &[Place], sizes: &[u8], families: &[String]) ->
             };
             let mut rr = Rng::new(seed, stream::ROUTINE, i as u64);
             let mut day = outdoors(places[work.index()].kind, &hubs, &mut rr);
-            day.post = trade == STALL_KEEPER || (trade == STORE_KEEPER && places[work.index()].kind == PlaceKind::Store);
+            day.post = trade == STALL_KEEPER
+                || (trade == STORE_KEEPER && places[work.index()].kind == PlaceKind::Store);
             let routine = routine(&mut rr, home, work, &t, &hubs, &day);
 
-            let sheet = world::Sheet::from_temperament(&temperament, kernel::draw(seed, kernel::stream::GENESIS, i as u64, 0x5EE7, 0));
+            let sheet = world::Sheet::from_temperament(
+                &temperament,
+                kernel::draw(seed, kernel::stream::GENESIS, i as u64, 0x5EE7, 0),
+            );
             out.push(Person {
                 id: PersonId(i as u32),
                 name,
