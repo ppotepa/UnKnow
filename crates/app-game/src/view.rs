@@ -289,6 +289,9 @@ pub fn game(c: &mut Canvas, g: &Game) {
         }
     }
 
+    // The marks of what can be acted on: in reach, chosen, walked to, done or failed (hover.rs).
+    crate::hover::marks(c, g, (cam_x, cam_y));
+
     if g.overlay && g.room.is_none() {
         counts(c, g, cam_x, cam_y);
     }

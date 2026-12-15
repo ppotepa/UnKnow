@@ -1,17 +1,24 @@
-//! The mouse. A left click on a person, a beast, a door or the board walks the
-//! player there by a path over walkable tiles and acts on arrival; a click on
+//! The mouse. A left click on a person, a beast, a door, the board, a stall, a well or a tree
+//! walks the player there by a path over walkable tiles and acts on arrival; a click on
 //! a row of a list of offers, a window or the register chooses it (the side's
-//! own clicks are `side::click`); a right click goes back as Esc does; the
-//! wheel scrolls lists.
+//! own clicks are `side::click`); the wheel scrolls lists.
 //! Scripted plays use words for it: `Click:320:200`, `RClick`, `Wheel:-1`,
 //! `Move:320:200`; each click and wheel step is written to the chronicle.
+//!
+//! A right click on a person, a beast, a door, the board, a stall, a well, a tree or a piece of
+//! furniture opens a small menu of what it offers (`Menu`): a look at it, the offers its list
+//! holds, a chat. A row that is chosen walks up first, then acts; a row that cannot be done now is
+//! dimmed and says why when chosen. A right click on bare ground, or while something is open, goes
+//! back as Esc does. Running is the player's own (Shift, `Game::set_running`): a walk by a click
+//! runs while it is held, as a walk by the keys does.
 
-use crate::game::{Game, OfferMenu, Target};
+use crate::game::{Game, Offer, OfferMenu, Target};
 use chronicle::Kind;
 use kernel::{EventId, PersonId, PlaceId};
 use platform::{Key, Mouse};
 use present::canvas::Canvas;
 use present::palette as pal;
+use present::ui;
 use std::collections::{HashMap, VecDeque};
 use world::{PlaceKind, Pos};
 
@@ -21,6 +28,10 @@ const SEARCH: i32 = 48;
 const REPLAN: u64 = 15;
 /// Frames without moving after which a walk is given up.
 const STUCK: u32 = 24;
+/// Frames a mark that an act ended in (done or failed) stays.
+pub(crate) const ENDED_FRAMES: u64 = 48;
+/// The height of one row of the menu.
+const ROW: i32 = 14;
 
 /// What a walk is for.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -34,6 +45,46 @@ pub enum Goal {
     Exit,
     /// A bare tile: walk there, do nothing.
     Tile(Pos),
+    /// A tree, a well or a stall of the street, or a piece of furniture of the room, by its tile.
+    Thing(Pos),
+}
+
+/// What a row of the right-click menu does.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Act {
+    /// A line about the thing, worded as its card is.
+    Look,
+    /// Type a line to the person (organic speech has no menu talk).
+    Chat,
+    /// One of the offers of its list.
+    Do(Offer),
+}
+
+impl Act {
+    pub fn label(self) -> &'static str {
+        match self {
+            Act::Look => "Look",
+            Act::Chat => "Chat",
+            Act::Do(o) => o.label(),
+        }
+    }
+}
+
+/// The right-click menu: the thing, where it opened and its rows (the act and whether it can be
+/// done now). Drawn only; in no hash.
+#[derive(Clone, Debug)]
+pub struct Menu {
+    pub goal: Goal,
+    pub at: (i32, i32),
+    pub rows: Vec<(Act, bool)>,
+}
+
+/// How the last act on a thing ended, until a frame.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Ended {
+    pub goal: Goal,
+    pub ok: bool,
+    pub until: u64,
 }
 
 /// A walk under way.
@@ -45,6 +96,8 @@ pub struct Route {
     indoors: bool,
     last: (i32, i32),
     still: u32,
+    /// What to do on arrival; none opens the list of offers, as a left click does.
+    then: Option<Act>,
 }
 
 /// The pointer: where it is, whether to draw it, and the walk its last click began.
@@ -54,9 +107,20 @@ pub struct Pointer {
     pub y: i32,
     pub shown: bool,
     pub(crate) route: Option<Route>,
+    /// The right-click menu, while it is open. In no hash.
+    pub(crate) menu: Option<Menu>,
+    /// The thing in reach and since which frame, for the fade of its mark. In no hash.
+    pub(crate) reach: Option<(Goal, u64)>,
+    /// How the last act ended, for its mark. In no hash.
+    pub(crate) ended: Option<Ended>,
 }
 
 impl Pointer {
+    /// What a walk under way is for.
+    pub(crate) fn walking_to(&self) -> Option<Goal> {
+        self.route.as_ref().map(|r| r.goal)
+    }
+
     pub fn hash_into(&self, h: &mut kernel::Hash64) {
         h.i32(self.x).i32(self.y).u8(self.shown as u8).u8(self.route.is_some() as u8);
         let Some(r) = &self.route else { return };
@@ -67,10 +131,15 @@ impl Pointer {
             Goal::Board => h.u8(3),
             Goal::Exit => h.u8(4),
             Goal::Tile(p) => h.u8(5).i32(p.x).i32(p.y),
+            Goal::Thing(p) => h.u8(6).i32(p.x).i32(p.y),
         };
         h.u64(r.planned).u8(r.indoors as u8).i32(r.last.0).i32(r.last.1).u32(r.still);
         h.u32(r.path.len() as u32);
         for p in &r.path { h.i32(p.x).i32(p.y); }
+        // A walk that goes on to an act says so; a plain walk hashes as it always did.
+        if let Some(a) = r.then {
+            h.u8(match a { Act::Look => 1, Act::Chat => 2, Act::Do(_) => 3 });
+        }
     }
 }
 
@@ -158,7 +227,12 @@ impl Game {
         // are in the side's composer, which `side::click` answers.
         // A talk's or the board's click lands in the side or its window, else nowhere.
         let elsewhere = self.conv.is_some() || self.reading.is_some();
-        if crate::windows::click(self, x, y) || elsewhere {
+        if self.pointer.menu.is_some() && self.busy() {
+            self.pointer.menu = None;
+        }
+        if self.pointer.menu.is_some() {
+            self.click_menu(x, y);
+        } else if crate::windows::click(self, x, y) || elsewhere {
             // Answered, or nothing in the world to click.
         } else if self.winter_cursor().is_some() {
             if let Some(i) = crate::winter_view::row(self, x, y) {
@@ -175,12 +249,16 @@ impl Game {
         self.journal.close(event);
     }
 
-    /// A right click: back, as X does.
+    /// A right click: on a thing that offers something, its menu opens at the pointer; else
+    /// back, as Esc does.
     pub fn right_click(&mut self) {
         let event = self.jot_mouse("RClick");
         if self.busy() {
+            self.pointer.menu = None;
             self.press(Key::Cancel);
-        } else {
+        } else if self.pointer.menu.take().is_some() {
+            // A second right click puts the menu away.
+        } else if !self.open_menu() {
             self.pointer.route = None;
             self.held = [false; 4];
         }
@@ -257,13 +335,25 @@ impl Game {
         }
         let tile = Pos::new(wx.div_euclid(t), wy.div_euclid(t));
         if self.room.is_some() {
-            return if self.room.as_ref().is_some_and(|r| r.door_tile() == tile) { Goal::Exit } else { Goal::Tile(tile) };
+            return if self.room.as_ref().is_some_and(|r| r.door_tile() == tile) {
+                Goal::Exit
+            } else if crate::hover::piece(self, tile).is_some() {
+                Goal::Thing(tile)
+            } else {
+                Goal::Tile(tile)
+            };
         }
         if let Some(i) = self.beasts.iter().position(|b| b.alive && b.at == tile) {
             return Goal::Beast(i);
         }
-        if tile == self.board.at || (tile.x == self.board.at.x && tile.y + 1 == self.board.at.y) {
+        // The board stands on its tile and its post rises a little over the tile above it, where the well
+        // may be: only that overhang is the board.
+        let overhang = tile.x == self.board.at.x && tile.y + 1 == self.board.at.y && wy >= self.board.at.y * t - 6 * (t / 16).max(1);
+        if tile == self.board.at || overhang {
             return Goal::Board;
+        }
+        if crate::hover::piece(self, tile).is_some() {
+            return Goal::Thing(tile);
         }
         let building = self.sim.world().places.iter().find(|p| p.indoor && (p.corner.x..p.corner.x + p.width).contains(&tile.x) && (p.corner.y..p.corner.y + p.height).contains(&tile.y));
         building.map_or(Goal::Tile(tile), |p| Goal::Door(p.id))
@@ -273,14 +363,37 @@ impl Game {
     fn click_world(&mut self, x: i32, y: i32) {
         let Some((wx, wy)) = self.to_world(x, y) else { return };
         let goal = self.hit(wx, wy);
+        self.go_then(goal, None);
+    }
+
+    /// Walks to a goal and acts there: at once when the player is there already. `then` none is
+    /// what a left click does (the list of offers). A walk that cannot be made says so when an
+    /// act was asked for by a menu.
+    pub(crate) fn go_then(&mut self, goal: Goal, then: Option<Act>) {
         self.held = [false; 4];
         self.pointer.route = None;
-        if self.arrived(goal) {
-            self.arrive(goal);
-        } else if let Some(path) = self.plan(goal) {
-            let route = Route { goal, path, planned: self.age, indoors: self.room.is_some(), last: (self.x, self.y), still: 0 };
-            self.pointer.route = Some(route);
+        if then == Some(Act::Look) {
+            return self.arrive(goal, then);
         }
+        if self.arrived(goal) {
+            self.arrive(goal, then);
+        } else if let Some(path) = self.plan(goal) {
+            let route = Route { goal, path, planned: self.age, indoors: self.room.is_some(), last: (self.x, self.y), still: 0, then };
+            self.pointer.route = Some(route);
+        } else {
+            self.fail(goal, then.is_some().then_some("There is no way there."));
+        }
+    }
+
+    /// An act that did not happen: its mark says so, and a line when there is one to say.
+    fn fail(&mut self, goal: Goal, why: Option<&str>) {
+        if matches!(goal, Goal::Tile(_)) {
+            return;
+        }
+        if let Some(why) = why {
+            self.say_toast(why.to_string());
+        }
+        self.pointer.ended = Some(crate::pointer::Ended { goal, ok: false, until: self.age + ENDED_FRAMES });
     }
 
     /// The tile a walk heads for, and how many steps from it still count as there.
@@ -295,6 +408,7 @@ impl Game {
             Goal::Board => (self.board.at, 1),
             Goal::Exit => (self.room.as_ref()?.door_tile(), 0),
             Goal::Tile(p) => (p, 0),
+            Goal::Thing(p) => (p, 1),
         })
     }
 
@@ -311,23 +425,132 @@ impl Game {
         }
     }
 
-    /// The player is there: what the place offers is put in a menu.
-    fn arrive(&mut self, goal: Goal) {
+    /// What the player can act on at a goal, as the keys see it: the person, the beast, the door
+    /// (a store's door when it is a store's), the board, a stall that has its keeper, the way out.
+    pub(crate) fn target_of(&self, goal: Goal) -> Option<Target> {
         let world = self.sim.world();
-        let target = match goal {
+        Some(match goal {
             Goal::Person(p) => Target::Person(p),
             Goal::Beast(i) => Target::Beast(i),
             Goal::Door(id) if world.place(id).kind == PlaceKind::Store => Target::Store(id),
             Goal::Door(id) => Target::Door(id),
             Goal::Board => Target::Board,
             Goal::Exit => Target::Exit,
-            Goal::Tile(_) => return,
-        };
+            Goal::Thing(p) if self.room.is_none() && world.map.get(p) == world::Tile::Stall && self.keeper(Target::Stall(p)).is_some() => Target::Stall(p),
+            Goal::Thing(_) | Goal::Tile(_) => return None,
+        })
+    }
+
+    /// The player is there: what was asked for is done (a left click opens what the place
+    /// offers, or looks at what offers nothing), and the thing's mark says how it went.
+    fn arrive(&mut self, goal: Goal, then: Option<Act>) {
+        if matches!(goal, Goal::Tile(_)) {
+            return;
+        }
         self.held = [false; 4];
         self.walked = 0;
-        if !self.offers(target).is_empty() {
-            self.offer = Some(OfferMenu { target, cursor: 0 });
+        let target = self.target_of(goal);
+        let ok = match then {
+            Some(act) => self.perform(goal, act),
+            None => match target {
+                Some(t) if !self.offers(t).is_empty() => {
+                    self.offer = Some(OfferMenu { target: t, cursor: 0 });
+                    true
+                }
+                _ if matches!(goal, Goal::Person(_)) && self.typed_talk() => self.perform(goal, Act::Chat),
+                _ if matches!(goal, Goal::Thing(_)) => self.perform(goal, Act::Look),
+                _ => return,
+            },
+        };
+        let until = self.age + ENDED_FRAMES;
+        self.pointer.ended = Some(Ended { goal, ok, until });
+    }
+
+    /// Does one act of the menu at a goal the player has reached. False when it could not be done,
+    /// which is said in a line.
+    fn perform(&mut self, goal: Goal, act: Act) -> bool {
+        match act {
+            Act::Look => {
+                let text = crate::hover::look(self, goal);
+                self.say_toast(text);
+                true
+            }
+            Act::Chat => match goal {
+                Goal::Person(who) if self.typed_talk() => {
+                    self.open_line_to(who);
+                    true
+                }
+                _ => self.cannot(),
+            },
+            Act::Do(offer) => {
+                let Some(target) = self.target_of(goal) else { return self.cannot() };
+                let Some(at) = self.offers(target).iter().position(|o| *o == offer) else { return self.cannot() };
+                self.offer = Some(OfferMenu { target, cursor: at });
+                self.press(Key::Confirm);
+                true
+            }
         }
+    }
+
+    fn cannot(&mut self) -> bool {
+        self.say_toast("That cannot be done just now.".to_string());
+        false
+    }
+
+    /// The rows a thing offers, each with whether it can be done now: a look, a chat, and the
+    /// offers of its list. A way in that is shut is dimmed.
+    pub(crate) fn menu_rows(&self, goal: Goal) -> Vec<(Act, bool)> {
+        if matches!(goal, Goal::Tile(_)) {
+            return Vec::new();
+        }
+        let mut rows = vec![(Act::Look, true)];
+        if matches!(goal, Goal::Person(_)) && self.typed_talk() {
+            rows.push((Act::Chat, true));
+        }
+        if let Some(target) = self.target_of(goal) {
+            for offer in self.offers(target) {
+                // Listening is to a talk where the player stands, not to the thing clicked.
+                if offer == Offer::Listen {
+                    continue;
+                }
+                rows.push((Act::Do(offer), self.why_not(goal, Act::Do(offer)).is_none()));
+            }
+        }
+        rows
+    }
+
+    /// Why a row cannot be done now, in a line, or none when it can.
+    fn why_not(&self, goal: Goal, act: Act) -> Option<String> {
+        match (goal, act) {
+            (Goal::Door(id), Act::Do(Offer::Enter | Offer::Intrude)) => self.shut_words(id),
+            _ => None,
+        }
+    }
+
+    /// Opens the menu of the thing under the pointer. False when nothing there offers anything.
+    fn open_menu(&mut self) -> bool {
+        let (x, y) = (self.pointer.x, self.pointer.y);
+        let Some((wx, wy)) = self.to_world(x, y) else { return false };
+        let goal = self.hit(wx, wy);
+        let rows = self.menu_rows(goal);
+        if rows.is_empty() {
+            return false;
+        }
+        self.held = [false; 4];
+        self.pointer.menu = Some(Menu { goal, at: (x, y), rows });
+        true
+    }
+
+    /// A left click while the menu is open: a row is chosen, or the menu is put away.
+    fn click_menu(&mut self, x: i32, y: i32) {
+        let Some(menu) = self.pointer.menu.take() else { return };
+        let Some(i) = menu_row(self, &menu, x, y) else { return };
+        let (act, can) = menu.rows[i];
+        if !can {
+            let why = self.why_not(menu.goal, act).unwrap_or_else(|| "That cannot be done just now.".to_string());
+            return self.fail(menu.goal, Some(&why));
+        }
+        self.go_then(menu.goal, Some(act));
     }
 
     /// True when the player's feet may stand on a tile, outdoors or in the room.
@@ -375,7 +598,7 @@ impl Game {
             return;
         }
         if self.arrived(r.goal) {
-            return self.arrive(r.goal);
+            return self.arrive(r.goal, r.then);
         }
         r.still = if (self.x, self.y) == r.last { r.still + 1 } else { 0 };
         r.last = (self.x, self.y);
@@ -386,11 +609,11 @@ impl Game {
         if r.path.is_empty() || self.age >= r.planned + REPLAN {
             match self.plan(r.goal) {
                 Some(p) => (r.path, r.planned) = (p, self.age),
-                None => return,
+                None => return self.fail(r.goal, None),
             }
         }
         if r.still >= STUCK {
-            return;
+            return self.fail(r.goal, None);
         }
         if let Some(next) = r.path.first() {
             let dead = self.walk_speed();
@@ -400,24 +623,83 @@ impl Game {
         self.pointer.route = Some(r);
     }
 
-    /// Drops any walk begun by a click.
+    /// Drops any walk begun by a click, and the menu: any key puts both away.
     pub(crate) fn stop_walk(&mut self) {
         self.pointer.route = None;
+        self.pointer.menu = None;
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// The menu on the screen.
+// ---------------------------------------------------------------------------------------
+
+/// Where the menu stands: its rectangle (x, y, w, h), the distance from its top to the first row,
+/// and its title. Kept inside the world.
+pub(crate) fn menu_layout(g: &Game, m: &Menu) -> ((i32, i32, i32, i32), i32, Vec<String>) {
+    let title = crate::hover::under(g, m.goal).map(|(label, _)| crate::hover::capital(&label)).unwrap_or_default();
+    let v = g.screen.world;
+    let title = ui::wrap(&title, (v.w - 80).min(240));
+    let widest = m.rows.iter().map(|r| r.0.label().chars().count() + 2).chain(title.iter().map(|l| l.chars().count())).max().unwrap_or(0) as i32;
+    let w = (widest * 8 + 24).max(96);
+    let top = 10 + title.len() as i32 * 12;
+    let h = top + m.rows.len() as i32 * ROW + 6;
+    let x = (m.at.0 + 6).clamp(v.x + 2, (v.x + v.w - w - 2).max(v.x + 2));
+    let y = (m.at.1 + 6).clamp(v.y + 2, (v.y + v.h - h - 2).max(v.y + 2));
+    ((x, y, w, h), top, title)
+}
+
+/// The row of the menu at a point, or none outside its rows.
+pub(crate) fn menu_row(g: &Game, m: &Menu, x: i32, y: i32) -> Option<usize> {
+    let (rect, top, _) = menu_layout(g, m);
+    if !inside(rect, x, y) || y < rect.1 + top - 2 {
+        return None;
+    }
+    let row = (y - rect.1 - top + 2).div_euclid(ROW);
+    (0..m.rows.len() as i32).contains(&row).then_some(row as usize)
+}
+
+/// Draws the menu: the title, the rows (the one under the pointer marked, a row that cannot be
+/// done now dimmed).
+fn draw_menu(c: &mut Canvas, g: &Game, m: &Menu) {
+    let ((x, y, w, h), top, title) = menu_layout(g, m);
+    ui::panel(c, x, y, w, h);
+    for (k, line) in title.iter().enumerate() {
+        c.text(x + 10, y + 6 + k as i32 * 12, line, pal::INK, 1);
+    }
+    c.fill(x + 8, y + top - 5, w - 16, 1, pal::SHADE);
+    let over = menu_row(g, m, g.pointer.x, g.pointer.y);
+    for (i, (act, can)) in m.rows.iter().enumerate() {
+        let ry = y + top + i as i32 * ROW;
+        let color = if *can { pal::INK } else { pal::SHADE };
+        if over == Some(i) {
+            c.text(x + 8, ry, ">", if *can { pal::ACCENT } else { pal::SHADE }, 1);
+        }
+        c.text(x + 20, ry, act.label(), color, 1);
     }
 }
 
 /// Rows of the little arrow, the left pixel in the high bit.
 const ARROW: [u8; 12] = [0x80, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC, 0xFE, 0xF8, 0xD8, 0x8C, 0x0C, 0x06];
+/// Rows of the pointing hand shown over what can be acted on: the fingertip at the third column.
+const HAND: [u8; 12] = [0x30, 0x30, 0x30, 0x37, 0x3F, 0x7F, 0x7F, 0x7E, 0x7E, 0x3C, 0x3C, 0x00];
 
-/// Draws the pointer, with a pale edge so that it shows on any ground.
+/// Draws the menu and the pointer, with a pale edge so that it shows on any ground. Over a thing
+/// that can be acted on, or a row that can be chosen, the pointer is a hand.
 pub fn draw(c: &mut Canvas, g: &Game) {
     let p = &g.pointer;
     if !p.shown {
         return;
     }
-    if g.winter_cursor().is_none() { crate::hover::draw(c, g); }
-    for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
-        c.pattern(p.x + dx, p.y + dy, &ARROW, 8, 1, pal::PAPER);
+    if g.winter_cursor().is_none() {
+        crate::hover::draw(c, g);
+        if let Some(m) = &p.menu {
+            draw_menu(c, g, m);
+        }
     }
-    c.pattern(p.x, p.y, &ARROW, 8, 1, pal::INK);
+    let (shape, dx): (&[u8; 12], i32) = if crate::hover::actionable(g) { (&HAND, -2) } else { (&ARROW, 0) };
+    for (ex, ey) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
+        c.pattern(p.x + dx + ex, p.y + ey, shape, 8, 1, pal::PAPER);
+    }
+    c.pattern(p.x + dx, p.y, shape, 8, 1, pal::INK);
 }

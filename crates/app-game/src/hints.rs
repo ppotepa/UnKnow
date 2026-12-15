@@ -16,7 +16,6 @@ use std::collections::VecDeque;
 
 use crate::game::{Game, Target};
 use crate::lines::{Source, Thread};
-use pane::model::Prompt;
 use pane::widgets;
 use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Theme, Ui};
 
@@ -228,6 +227,8 @@ fn firsts(g: &Game, before: Option<&Snap>, now: &Snap) -> Vec<First> {
 /// while it can be seen, and fires the cards of the firsts that hold now. With hints off
 /// nothing fires, so a first that comes while they are off is not shown later.
 pub(crate) fn check(g: &mut Game) {
+    // The marks of what can be acted on follow the player whether or not the hints show.
+    crate::hover::tick(g);
     let now = Snap::of(g);
     let before = g.teach.last.replace(now);
     if !g.hints_on {
@@ -391,8 +392,8 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game, offers: &[(char, Strin
         return;
     }
     let v = crate::winter_view::strip_area(g);
-    // What stands over heads, which the card keeps clear of.
-    let avoid = if g.teach.card().is_some() { crate::bubbles::rects(&present::canvas::Canvas::new(frame), g, g.camera()) } else { Vec::new() };
+    // What stands over heads, which the card and the prompt keep clear of.
+    let avoid = if g.teach.card().is_some() || !offers.is_empty() { crate::bubbles::rects(&present::canvas::Canvas::new(frame), g, g.camera()) } else { Vec::new() };
     let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
     let theme = Theme::generate(g.sim.world().params.seed, &colors);
     let font = Font::proportional();
@@ -405,14 +406,84 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game, offers: &[(char, Strin
     let strip_h = strip_height_of(&font, &pairs, v.w);
     let above = Rect::new(v.x, v.y, v.w, (v.h - strip_h).max(0));
     if !offers.is_empty() {
-        if let Some(at) = crate::view::ring_point(g) {
-            widgets::prompt(&mut ui, above, &Prompt { at, offers: offers.to_vec() });
-        }
+        draw_prompt(&mut ui, g, above, offers, &avoid);
     }
     if let Some(c) = g.teach.card().filter(|_| !held(g)) {
         draw_card(&mut ui, above, c.text, &avoid);
     }
     widgets::keys_from(&mut ui, Rect::new(v.x, v.y + v.h - strip_h, v.w, strip_h), &pairs);
+}
+
+type Box4 = (i32, i32, i32, i32);
+
+/// The box of a standing figure on the frame, from its feet: a tile wide, with the sign over the
+/// head counted in, so that nothing is laid over a head.
+fn figure_box(g: &Game, feet: (i32, i32)) -> Box4 {
+    let t = g.tile;
+    (feet.0 - t / 2, feet.1 - t * 2, t, t * 2)
+}
+
+/// The boxes the prompt keeps clear of, on the frame: the player's figure and head, the figure or
+/// tile in the ring, and (given) the bubbles over heads. None when nothing is in the ring.
+pub(crate) fn prompt_keep_clear(g: &Game, bubbles: &[Box4]) -> Option<(Box4, Vec<Box4>)> {
+    let target = g.offer.as_ref().map(|m| m.target).or_else(|| g.target())?;
+    let (x, y) = crate::view::ring_point(g)?;
+    let t = g.tile;
+    let at = if matches!(target, Target::Person(_)) { figure_box(g, (x, y)) } else { (x - t / 2, y - t, t, t) };
+    let (cam_x, cam_y) = g.camera();
+    let mut avoid = vec![figure_box(g, (g.x - cam_x, g.y - cam_y))];
+    avoid.extend_from_slice(bubbles);
+    Some((at, avoid))
+}
+
+/// The place of the prompt `pw` by `ph` in `r`, beside the thing in the ring `at`: on its right
+/// or its left, level with it or at its foot, the first that stays in `r` and covers none of the
+/// boxes in `avoid` (the player's head, the bubbles) nor the thing itself. When all do, the least
+/// bad is kept: the right, level.
+pub(crate) fn prompt_place(r: Rect, at: Box4, pw: i32, ph: i32, avoid: &[Box4]) -> Rect {
+    let level = at.1 + (at.3 - ph) / 2;
+    let foot = at.1 + at.3 - ph;
+    let (right, left) = (at.0 + at.2 + 4, at.0 - 4 - pw);
+    let spots = [(right, level), (left, level), (right, foot), (left, foot), (right, at.1 + at.3 + 2), (left, at.1 + at.3 + 2)];
+    let overlaps = |(x, y): (i32, i32), a: &Box4| x < a.0 + a.2 + 2 && a.0 < x + pw + 2 && y < a.1 + a.3 + 2 && a.1 < y + ph + 2;
+    let inside = |&(x, y): &(i32, i32)| x >= r.x + 2 && y >= r.y + 2 && x + pw <= r.x + r.w - 2 && y + ph <= r.y + r.h - 2;
+    let clear = |s: &(i32, i32)| inside(s) && !avoid.iter().any(|a| overlaps(*s, a)) && !overlaps(*s, &at);
+    let (x, y) = spots.iter().copied().find(clear).unwrap_or(spots[0]);
+    let x = x.clamp(r.x + 2, (r.x + r.w - pw - 2).max(r.x + 2));
+    let y = y.clamp(r.y + 2, (r.y + r.h - ph - 2).max(r.y + 2));
+    Rect::new(x, y, pw, ph)
+}
+
+/// The size of the prompt for these offers: its rows are a key cap and a word.
+fn prompt_size(font: &Font, offers: &[(char, String)], r: Rect) -> (i32, i32, Vec<(char, i32, String)>) {
+    let max_label = (r.w - 4 - 6 - 6 - 2 - 4).max(0);
+    let rows: Vec<(char, i32, String)> = offers
+        .iter()
+        .map(|(k, d)| {
+            let cap = font.measure(&k.to_string(), 1) + 8;
+            (*k, cap, widgets::fit(font, d, (max_label - cap).max(0)))
+        })
+        .collect();
+    let pw = rows.iter().map(|(_, cap, d)| cap + 4 + font.measure(d, 1)).max().unwrap_or(0) + 12;
+    (pw, rows.len() as i32 * 13 + 7, rows)
+}
+
+/// The prompt of what is in the ring: each action with its key, beside the figure (audit L5:
+/// not over the player's head, not over a bubble).
+fn draw_prompt(ui: &mut Ui, g: &Game, r: Rect, offers: &[(char, String)], bubbles: &[Box4]) {
+    let Some((at, avoid)) = prompt_keep_clear(g, bubbles) else { return };
+    let t = *ui.theme;
+    let font = ui.font;
+    let (pw, ph, rows) = prompt_size(font, offers, r);
+    let b = prompt_place(r, at, pw, ph, &avoid);
+    ui.p.fill(b, t.ink);
+    ui.p.fill(b.inset(1), t.paper);
+    ui.p.fill(Rect::new(b.x + 1, b.y + 1, 3, (b.h - 2).max(0)), t.frame);
+    for (i, (k, cap, d)) in rows.iter().enumerate() {
+        let y = b.y + 4 + i as i32 * 13;
+        ui.key_cap(b.x + 6, y, &k.to_string());
+        ui.label(b.x + 6 + cap + 4, y + 2, d, t.ink);
+    }
 }
 
 /// The place of a card `w` by `h` in `r`: the top left, else the top right, the foot left or the
