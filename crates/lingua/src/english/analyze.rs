@@ -56,7 +56,7 @@ fn make_word(t: &Tok, cx: &LanguageContext) -> W {
     }
     w.num = lex::number_word(&t.t);
     w.fw = lex::is_function(&t.t) || matches!(t.t.as_str(), "couple" | "few" | "another");
-    let hit = lex::lookup(&t.t);
+    let hit = super::general::after(lex::lookup(&t.t), &t.t);
     w.nn = hit.noun.filter(|(c, _)| known(*c));
     w.vb = hit.verb.filter(|(c, _)| known(*c));
     let in_lexicon = hit.noun.is_some() || hit.verb.is_some();

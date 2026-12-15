@@ -1,0 +1,293 @@
+//! General vocabulary (packet 5L7): about 3,000 lemmas with a part of speech, a class, the
+//! nearest concept of the legend (`docs/mcl-legend.tsv`) and, for an irregular word, its forms as
+//! 3L7 writes them (past and participle for a verb, plural for a noun, comparative and superlative
+//! for an adjective).
+//!
+//! The reader looks a word up here after its own lexicon ([`super::lexicon`]), through [`after`].
+//! A word known only by its class therefore never breaks a reading: a noun or verb of the table
+//! takes its legend concept where the reader's 115 concepts have a word for it, and otherwise the
+//! concept of its class. Adjectives and adverbs are written and checked here; the reader does not
+//! take them yet (its quality path is in `lexicon.rs`, outside this packet).
+//!
+//! The words are written class by class from the writer's own knowledge, with no outside list. A
+//! lemma is written once: not in `lexicon.rs`, not among the 3L7 entries of `entry.rs`, except the
+//! four harm verbs the packet names ([`EXEMPT`]), which the reader needs and 3L7 holds without a
+//! reader concept.
+
+use super::adapt::from_legend;
+use super::lexicon::{Form, Hit};
+use super::morph::{self, AForm, Cat, Features, NForm, VForm};
+use super::Concept as EConcept;
+use crate::mcl::legend;
+
+/// One class of words: a part of speech, the legend concept its words take by default, the
+/// English concept the reader takes when a word's own legend concept has no English word, and
+/// its words.
+pub struct Class {
+    pub name: &'static str,
+    pub cat: Cat,
+    /// The legend concept of a word of the class with no nearer one (`docs/mcl-legend.tsv`).
+    pub concept: &'static str,
+    /// The concept the reader takes for a noun or verb of the class whose legend concept has no
+    /// English word. `None` for adjectives and adverbs.
+    pub reading: Option<EConcept>,
+    /// Words that take the class's concept and whose forms follow the rules of `morph`.
+    pub plain: &'static [&'static str],
+    /// Words with a concept of their own (`""` for the class's) and their irregular forms: past
+    /// and participle for a verb, the plurals for a noun (the lemma itself for a mass noun), the
+    /// comparative and superlative for an adjective; none for a word that is regular.
+    pub own: &'static [(&'static str, &'static str, &'static [&'static str])],
+}
+
+/// The harm verbs the packet names. 3L7 holds them in `entry.rs`, but the reader reads only
+/// `lexicon.rs` and this table, so they are written here with their reader concepts.
+const EXEMPT: [&str; 4] = ["steal", "attack", "hit", "rob"];
+
+/// The table, class by class.
+pub const CLASSES: &[Class] = &[
+    Class {
+        name: "motion verb",
+        cat: Cat::Verb,
+        concept: "Go",
+        reading: Some(EConcept::Go),
+        plain: &[
+            "stroll", "trot", "march", "dash", "sprint", "rush", "dart", "bolt", "scramble", "crawl", "wade",
+            "paddle", "crouch", "tumble", "stumble", "trip", "limp", "hobble", "skip", "roam", "drift", "stray",
+            "circle", "detour", "retreat", "advance", "descend", "ascend", "dive", "plunge", "leap", "hop",
+            "vault", "hike", "trek", "commute", "tour", "cruise", "pace", "saunter", "amble", "tramp", "plod",
+            "shuffle", "sneak", "tiptoe", "slink", "prowl", "lurk", "pounce", "scurry", "scamper", "hurtle",
+            "zoom", "jog", "gallop", "canter", "trudge", "stagger", "lurch", "wobble", "sway", "bustle", "flock",
+            "stream", "flow", "navigate", "steer", "escort", "accompany", "shadow", "trail", "tail", "pursue",
+        ],
+        own: &[],
+    },
+    // @@classes@@
+];
+
+/// The spellings of a word with their features. An irregular form is one of the word's own list;
+/// the rest follow the rules of [`morph`].
+fn spellings(cat: Cat, lemma: &str, irr: &[&str]) -> Vec<(String, Features)> {
+    let mut out = vec![(lemma.to_string(), Features::Other)];
+    match cat {
+        Cat::Verb => {
+            out[0].1 = Features::Verb(VForm::Base);
+            out.push((morph::verb_form(lemma, VForm::Third), Features::Verb(VForm::Third)));
+            let past = irr.first().map_or_else(|| morph::verb_form(lemma, VForm::Past), |s| s.to_string());
+            let part = irr.get(1).or(irr.first()).map_or_else(|| morph::verb_form(lemma, VForm::Participle), |s| s.to_string());
+            out.push((past, Features::Verb(VForm::Past)));
+            out.push((part, Features::Verb(VForm::Participle)));
+            out.push((morph::verb_form(lemma, VForm::Ing), Features::Verb(VForm::Ing)));
+            for v in irr.iter().skip(2) {
+                out.push((v.to_string(), Features::Verb(VForm::Past)));
+            }
+        }
+        Cat::Noun => {
+            out[0].1 = Features::Noun(NForm::Singular);
+            if irr.is_empty() {
+                out.push((morph::noun_form(lemma, NForm::Plural), Features::Noun(NForm::Plural)));
+            }
+            for p in irr {
+                out.push((p.to_string(), Features::Noun(NForm::Plural)));
+            }
+        }
+        Cat::Adj => {
+            out[0].1 = Features::Adj(AForm::Plain);
+            if irr.is_empty() {
+                for f in [AForm::Comparative, AForm::Superlative] {
+                    if let Some(s) = morph::adj_form(lemma, f) {
+                        out.push((s, Features::Adj(f)));
+                    }
+                }
+            }
+            for (i, s) in irr.iter().enumerate() {
+                let f = if i == 0 { AForm::Comparative } else { AForm::Superlative };
+                out.push((s.to_string(), Features::Adj(f)));
+            }
+        }
+        Cat::Adv => {}
+    }
+    out
+}
+
+/// Every word of a class: the plain ones with the class's concept, then the others.
+fn words(c: &Class) -> impl Iterator<Item = (&'static str, &'static str, &'static [&'static str])> + '_ {
+    c.plain.iter().map(|w| (*w, "", &[][..])).chain(c.own.iter().copied())
+}
+
+/// The legend name a word stands for: its own, else its class's.
+fn legend_name(c: &Class, own: &'static str) -> &'static str {
+    if own.is_empty() {
+        c.concept
+    } else {
+        own
+    }
+}
+
+/// The reader's concept of a noun or verb: the English concept of its legend concept, else the
+/// class's reading.
+fn reading(c: &Class, own: &'static str) -> Option<EConcept> {
+    legend::concept(legend_name(c, own)).and_then(from_legend).or(c.reading)
+}
+
+/// Whether a spelling can be a form of a word, by the same cheap test `morph::analyse` uses: the
+/// start of a rule form is the start of the lemma, and an irregular form is listed.
+fn could_be(lemma: &str, irr: &[&str], word: &str) -> bool {
+    let keep = lemma.len().saturating_sub(2);
+    word.get(..keep) == lemma.get(..keep) || irr.contains(&word)
+}
+
+/// The reader's own reading of a spelling in this table: the noun or verb it can be.
+fn table_hit(word: &str) -> Hit {
+    let mut out = Hit::default();
+    for c in CLASSES.iter().filter(|c| matches!(c.cat, Cat::Noun | Cat::Verb)) {
+        for (lemma, own, irr) in words(c) {
+            if !could_be(lemma, irr, word) {
+                continue;
+            }
+            let Some(r) = reading(c, own) else { continue };
+            for (form, f) in spellings(c.cat, lemma, irr) {
+                if form != word {
+                    continue;
+                }
+                match f {
+                    Features::Noun(n) if out.noun.is_none() => out.noun = Some((r, n == NForm::Plural)),
+                    Features::Verb(v) if out.verb.is_none() => {
+                        let f = match v {
+                            VForm::Base => Form::Base,
+                            VForm::Third => Form::Third,
+                            VForm::Past | VForm::Participle => Form::Past,
+                            VForm::Ing => Form::Ing,
+                        };
+                        out.verb = Some((r, f));
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The reader's lookup: what the lexicon gives, and for each channel it does not give, what this
+/// table gives.
+pub(super) fn after(mut hit: Hit, word: &str) -> Hit {
+    if hit.noun.is_some() && hit.verb.is_some() {
+        return hit;
+    }
+    let general = table_hit(word);
+    hit.noun = hit.noun.or(general.noun);
+    hit.verb = hit.verb.or(general.verb);
+    hit
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::english::entry::entries_for;
+    use crate::english::lexicon as lex;
+    use crate::english::{Engine, LanguageContext, LanguageEngine};
+
+    /// Every (word, class) of the table with its lemma.
+    fn all() -> Vec<(&'static str, &'static Class, &'static str, &'static [&'static str])> {
+        CLASSES.iter().flat_map(|c| words(c).map(move |(l, own, irr)| (l, c, own, irr))).collect()
+    }
+
+    /// The table's words that a spelling can be, with the features of each.
+    fn matches(word: &str) -> Vec<(&'static str, Features)> {
+        let mut out = Vec::new();
+        for (lemma, c, _, irr) in all() {
+            if could_be(lemma, irr, word) {
+                for (form, f) in spellings(c.cat, lemma, irr) {
+                    if form == word {
+                        out.push((lemma, f));
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn every_concept_is_in_the_legend() {
+        for c in CLASSES {
+            assert!(legend::concept(c.concept).is_some(), "class {} has no legend concept {}", c.name, c.concept);
+            if matches!(c.cat, Cat::Noun | Cat::Verb) {
+                assert!(c.reading.is_some(), "class {} has no reading", c.name);
+            }
+        }
+        for (lemma, c, own, _) in all() {
+            if !own.is_empty() {
+                assert!(legend::concept(own).is_some(), "{lemma} has no legend concept {own}");
+            }
+            assert!(legend::concept(legend_name(c, own)).is_some(), "{lemma}");
+        }
+    }
+
+    #[test]
+    fn no_word_is_written_twice_or_repeats_the_lexicon() {
+        let mut seen: Vec<(&str, Cat)> = Vec::new();
+        for (lemma, c, _, _) in all() {
+            assert!(!seen.contains(&(lemma, c.cat)), "{lemma} is written twice");
+            seen.push((lemma, c.cat));
+            let hit = lex::lookup(lemma);
+            let in_reader = match c.cat {
+                Cat::Noun => hit.noun.is_some(),
+                Cat::Verb => hit.verb.is_some(),
+                _ => false,
+            };
+            assert!(!in_reader, "{lemma} is in lexicon.rs");
+            if !EXEMPT.contains(&lemma) {
+                assert!(!entries_for(lemma).any(|e| e.cat == c.cat), "{lemma} is a 3L7 entry");
+            }
+        }
+    }
+
+    #[test]
+    fn every_form_reads_back_to_its_word() {
+        for (lemma, c, own, irr) in all() {
+            for (form, f) in spellings(c.cat, lemma, irr) {
+                let back = matches(&form);
+                assert!(back.contains(&(lemma, f)), "{form} does not read back to {lemma} as {f:?} ({own})");
+            }
+        }
+    }
+
+    #[test]
+    fn irregular_forms_are_listed_as_written() {
+        for (lemma, c, _, irr) in all() {
+            if irr.is_empty() {
+                continue;
+            }
+            for form in irr {
+                assert!(spellings(c.cat, lemma, irr).iter().any(|(s, _)| s == form), "{lemma}: {form}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_harm_verbs_have_their_concepts() {
+        let concept = |w: &str| table_hit(w).verb.map(|(c, _)| c);
+        assert!(all().iter().any(|(l, _, _, _)| *l == "steal"));
+        assert!(matches("stole").contains(&("steal", Features::Verb(VForm::Past))));
+        assert!(matches("attacked").contains(&("attack", Features::Verb(VForm::Past))));
+        assert!(concept("steal").is_some());
+        assert!(concept("attacked").is_some());
+        assert!(concept("hit").is_some());
+        assert!(concept("rob").is_some());
+    }
+
+    #[test]
+    fn the_table_is_about_three_thousand_words() {
+        let n = all().len();
+        assert!(n >= 2500, "only {n} words");
+    }
+
+    #[test]
+    fn a_word_known_by_class_reads() {
+        let r = Engine.analyze("Mara stole the bread.", &LanguageContext::everything());
+        let first = r.readings.first().expect("a reading");
+        let pred = first.utt.content.as_ref().expect("a clause").pred;
+        assert_eq!(pred, EConcept::Take);
+        assert!(r.unknown.is_empty());
+    }
+}
