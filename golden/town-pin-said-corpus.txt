@@ -22,7 +22,7 @@ lines 120
 020 intro "I used to be a carpenter before I came here." -> [Clarify] Sorry, what do you mean?
 021 intro "Do you remember my name?" -> [Clarify] Hm?
 022 intro "Who is the man in red?" -> [Clarify] Say that again?
-023 intro "Do you know the baker?" -> [Assert] I don't know.
+023 intro "Do you know the baker?" -> [Assert] I don't know the baker.
 024 place "Where am I?" -> [Assert] You are at The Mossy Plow.
 025 place "What is this place called?" -> [Clarify] Hm?
 026 place "Where can I find the smith?" -> [Clarify] I didn't catch that.
