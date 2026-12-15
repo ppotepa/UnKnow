@@ -20,7 +20,7 @@ lines 120
 018 intro "Do you have a family?" -> [Refuse] I won't say.
 019 intro "I come from a village in the north." -> [Clarify] What do you mean?
 020 intro "I used to be a carpenter before I came here." -> [Clarify] Sorry, what do you mean?
-021 intro "Do you remember my name?" -> [Clarify] Come again?
+021 intro "Do you remember my name?" -> [Assert] I don't know.
 022 intro "Who is the man in red?" -> [Clarify] I didn't catch that.
 023 intro "Do you know the baker?" -> [Assert] I don't know the baker.
 024 place "Where am I?" -> [Assert] You are at The Mossy Plow.
@@ -44,7 +44,7 @@ lines 120
 042 trade "I only have ten coins on me." -> [Clarify] Say that again?
 043 trade "Can I pay you tomorrow?" -> [Clarify] Hm?
 044 trade "I have some hides, would you buy them?" -> [Clarify] Say that again?
-045 trade "How much would you give me for a hide?" -> [Clarify] Hm?
+045 trade "How much would you give me for a hide?" -> [Assert] I don't know.
 046 trade "Never mind, I'll take just one loaf." -> [Clarify Greet] Sorry, what do you mean? / Hey.
 047 trade "Here you are." -> [Accept] Here you are.
 048 work "I'm looking for work." -> [Accept] Yes of course. Could you ask Hera Jorlley, please?
@@ -64,7 +64,7 @@ lines 120
 062 news "What do you think about the mayor?" -> [Clarify] Sorry?
 063 news "Who is in charge here?" -> [Clarify] What is a charge?
 064 news "Is it safe here at night?" -> [Clarify] Sorry, what do you mean?
-065 news "I heard there was some trouble at the farm." -> [Clarify] What is a trouble?
+065 news "I heard there was some trouble at the farm." -> [Clarify] Say that again?
 066 news "Do people here get along with each other?" -> [Clarify] Sorry, what do you mean?
 067 news "What are people talking about these days?" -> [Assert] I don't know.
 068 news "Is winter hard here?" -> [Clarify] Hm?
@@ -109,12 +109,12 @@ lines 120
 107 followup "Never mind." -> [Clarify] Which one do you mean?
 108 self "I'm hungry." -> [Clarify] What is a hungry?
 109 self "I'm tired and I need to rest." -> [Clarify] Sorry, what do you mean?
-110 self "I lost my axe in the forest." -> [Clarify] Hm?
+110 self "I lost my axe in the forest." -> [Accept] Yes of course.
 111 self "I don't know anyone here." -> [Accept] Yes of course.
 112 self "I'm afraid I can't pay you right now." -> [Clarify] Sorry, what do you mean?
 113 self "I think I'm lost." -> [Clarify] Come again?
-114 self "I like this place." -> [Clarify] Sorry, what do you mean?
-115 self "I don't like the way he looked at me." -> [Clarify] I didn't catch that.
+114 self "I like this place." -> [Accept] Yes of course.
+115 self "I don't like the way he looked at me." -> [Clarify] Sorry, what do you mean?
 116 self "I'm sorry, I didn't mean to be rude." -> [Clarify] I don't follow.
 117 self "You're right." -> [Accept] Yes of course.
 118 self "I disagree." -> [Clarify] What do you mean, disagree?
