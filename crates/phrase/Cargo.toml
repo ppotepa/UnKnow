@@ -11,5 +11,6 @@ talk = { path = "../talk" }
 know = { path = "../know" }
 
 [dev-dependencies]
+world = { path = "../world", features = ["fx"] }
 lingua = { path = "../lingua" }
 golden = { path = "../golden" }

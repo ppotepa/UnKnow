@@ -227,6 +227,8 @@ dependencies = [
 name = "world"
 version = "0.0.0"
 dependencies = [
+ "golden",
  "kernel",
  "lingua",
+ "world",
 ]

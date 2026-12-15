@@ -480,7 +480,7 @@ dev {
     // opinions
     opinion_p1: "opinion", "p1", "I think the bread is good.", None, 0 => say(Act::Assert).cert(Certainty::Think).pred(Be).agent(th(Bread)).quality(Quality::Good);
     opinion_p2: "opinion", "p2", "I think there is bread.", None, 0 => say(Act::Assert).cert(Certainty::Think);
-    opinion_p3: "opinion", "p3", "I like the bread.", None, 0 => say(Act::Assert).agent(sp()).thing(th(Bread)), gap "known gap: no concept for like; I like the bread. gives no reading";
+    opinion_p3: "opinion", "p3", "I like the bread.", None, 0 => say(Act::Assert).agent(sp()).thing(th(Bread));
     opinion_p4: "opinion", "p4", "I hate the rain.", None, 0 => say(Act::Assert).agent(sp()).unknown(true), gap "known gap: no concept for hate and no word rain; gives no reading";
     opinion_n1: "opinion", "n1", "Do you think there is bread?", None, 0 => say(Act::AskIf).agent(ad()), gap "known gap: a question about thinking (Do you think ...?) gives no reading";
 

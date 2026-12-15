@@ -23,7 +23,7 @@ E27 | Nice to meet you. | differs: word 13: wanted "t:now", read back "|" | back
 E28 | How are you? | differs: word 10: wanted "Feel", read back "Be" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
 E29 | What is your name? | content-same | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
 E30 | My name is Ilka. | differs: word 2: wanted "Introduce", read back "Assert" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Ilka
-E31 | I arrived here in the morning. | differs: no reading of the text | back: none
+E31 | I arrived here in the morning. | differs: word 2: wanted "Introduce", read back "Assert" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Arrive agent:n1 goal:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En D Morning given
 E32 | Where did you come from? | differs: no reading of the text | back: none
 E33 | Where am I? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En speaker | n2 En asked
 E34 | What is its name? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En unknown | n2 En asked
