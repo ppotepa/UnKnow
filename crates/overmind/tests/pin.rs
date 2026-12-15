@@ -158,12 +158,17 @@ fn recorded(out: &mut String, s: &Situation, ops: &[Op], phase: RecordPhase) {
     };
     let cause = if replay != "none" { String::new() } else if s.reading.heard_by as usize != s.earshot.len() { " heard_by!=earshot".to_string() } else { " other".to_string() };
     let key = format!("{replay} {}{cause}", if matches!(phase, RecordPhase::Decide) { "decide" } else { "react" });
+    if replay == "none" {
+        REFUSED.with(|r| r.set(r.get() + 1));
+    }
     TALLY.with(|t| *t.borrow_mut().entry(key).or_insert(0) += 1);
     out.push_str(&text);
     line(out, format!("  replay {replay}"));
 }
 
 thread_local! {
+    /// How many records of the running test the replay refused.
+    static REFUSED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     /// How the replay of every record of the running test came out, by result, phase and cause.
     static TALLY: std::cell::RefCell<std::collections::BTreeMap<String, u32>> = const { std::cell::RefCell::new(std::collections::BTreeMap::new()) };
 }
@@ -286,6 +291,21 @@ fn scenario(seed: u64) {
     soc.minds.adjust(p(2), p(3), 20, -40, -30);
     drive(&mut soc, seed, PEOPLE, DAYS, &mut out);
     check(&format!("overmind-pin-scenario-{seed}"), &out);
+}
+
+/// The speaker's own record carries the earshot its reading counted (3S9): every record of
+/// the scenarios of seeds 1 to 3 (40 calls each) decodes and replays.
+#[test]
+fn every_record_of_the_scenarios_replays() {
+    for seed in SEEDS {
+        let mut soc = society(seed, PEOPLE);
+        soc.minds.adjust(p(0), p(1), 30, 40, 30);
+        soc.minds.adjust(p(1), p(0), 30, 20, 10);
+        soc.minds.adjust(p(2), p(3), 20, -40, -30);
+        REFUSED.with(|r| r.set(0));
+        drive(&mut soc, seed, PEOPLE, DAYS, &mut String::new());
+        assert_eq!(REFUSED.with(|r| r.get()), 0, "seed {seed}: records the replay refused");
+    }
 }
 
 #[test]

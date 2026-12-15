@@ -42,7 +42,7 @@ fn parse_tension(v: &str) -> Option<Tension> {
     let p = list::<u16>(v, ',', 3)?;
     Some(Tension { anxiety: Unit(p[0]), irritability: Unit(p[1]), suspicion: Unit(p[2]) })
 }
-fn parse_op(v: &str) -> Option<Op> {
+pub(crate) fn parse_op(v: &str) -> Option<Op> {
     let p = v.split(',').collect::<Vec<_>>();
     let tag = num::<u8>(p.first()?)?;
     Some(match tag {
@@ -144,10 +144,15 @@ fn optional_id(v: &str) -> Option<Option<PersonId>> { if v == "-1" { Some(None) 
 fn parse_bool(v: &str) -> Option<bool> { match v { "0" => Some(false), "1" => Some(true), _ => None } }
 
 fn valid_relation(r: Relation) -> bool { r.familiarity <= 100 && (-100..=100).contains(&r.liking) && (-100..=100).contains(&r.trust) }
+/// A speaker's own record (`React`) carries no earshot list: `reading.heard_by` is the exchange's
+/// count of those who overheard, which the one addressed was given, and the speaker's situation is
+/// built without the list (the policy was given none). The count and the list must agree only in
+/// a `Decide` record; a `React` record must hold no list.
 fn valid_situation(s: &Situation, phase: RecordPhase) -> bool {
     if s.mv.actor == s.mv.target || s.rank > 100 || !(-50..=50).contains(&s.view) || !valid_relation(s.toward) ||
         s.about.is_some_and(|(_, r)| !valid_relation(r)) || s.bears.len() > 6 || s.earshot.len() > u8::MAX as usize ||
-        s.reading.heard_by as usize != s.earshot.len().min(u8::MAX as usize) ||
+        (matches!(phase, RecordPhase::Decide) && s.reading.heard_by as usize != s.earshot.len().min(u8::MAX as usize)) ||
+        (matches!(phase, RecordPhase::React(_)) && !s.earshot.is_empty()) ||
         s.sheet.attributes.iter().any(|a| !(1..=10).contains(a)) || s.sheet.skills.iter().any(|v| *v > 100) ||
         s.sheet.practice.iter().any(|v| *v > 14) || s.earshot.contains(&s.mv.actor) || s.earshot.contains(&s.mv.target) { return false; }
     if let Some(deal) = s.deal {
