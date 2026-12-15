@@ -255,7 +255,7 @@ impl Town {
         for i in 0..self.sim.bodies().len() as u32 {
             let line = self.journal.body_line(&self.sim, PersonId(i));
             let who = PersonId(i);
-            let text = format!("{line} health:{} beliefs:{}", self.soc.health[i as usize], self.soc.minds.beliefs(who).len());
+            let text = format!("{line} health:{} beliefs:{}", self.soc.health[i as usize], self.soc.minds.held_of(who).len());
             self.journal.push(Kind::Snap, None, &text, &[]);
         }
     }

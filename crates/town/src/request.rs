@@ -231,7 +231,7 @@ impl Life {
     /// or less) or know to have lied to them gets nothing.
     pub fn weigh_taker(&self, with: PersonId, taker: PersonId, cx: &Ctx) -> Option<i32> {
         let rel = cx.soc.minds.relation(with, taker);
-        let lied = cx.soc.minds.beliefs(with).iter().any(|b| b.claim.verb == Verb::Lie && b.claim.doer() == Some(taker) && b.claim.mode == Mode::Fact);
+        let lied = cx.soc.minds.held_of(with).iter().any(|b| { let c = b.claim.view(); c.verb == Verb::Lie && c.doer() == Some(taker) && c.mode == Mode::Fact });
         if rel.trust <= DISTRUST || lied {
             return None;
         }
@@ -371,8 +371,8 @@ impl Life {
             let deed = r.deed_by_claim(t.taker);
             for &(who, _) in r.backers.iter().filter(|b| b.0 != t.taker) {
                 // Reject on the views first; convert only the beliefs that pass.
-                let found = cx.soc.minds.beliefs(who).iter().filter(|b| b.claim.verb == deed.view().verb && b.claim.mode == Mode::Fact)
-                    .map(|b| claim_of(&b.claim)).find(|c| does(c, &deed));
+                let found = cx.soc.minds.held_of(who).iter().filter(|b| b.claim.view().verb == deed.view().verb && b.claim.view().mode == Mode::Fact)
+                    .map(|b| b.claim.clone()).find(|c| does(c, &deed));
                 if let Some(claim) = found {
                     return Some((t.taker, who, claim));
                 }
@@ -448,7 +448,7 @@ impl Life {
             let r = &self.requests[k];
             let Some((liar, claim)) = r.by_claim().filter(|_| r.false_claim) else { continue };
             let backers: Vec<PersonId> = r.backers.iter().map(|b| b.0).collect();
-            let seen = backers.iter().find_map(|&who| cx.soc.minds.beliefs(who).iter().filter(|b| b.evidence >= Evidence::Witnessed).map(|b| claim_of(&b.claim)).find(|c| belies_kill(c, &claim)).map(|c| (who, c)));
+            let seen = backers.iter().find_map(|&who| cx.soc.minds.held_of(who).iter().filter(|b| b.evidence >= Evidence::Witnessed).map(|b| b.claim.clone()).find(|c| belies_kill(c, &claim)).map(|c| (who, c)));
             let Some((who, belied)) = seen else { continue };
             self.found_out(k, who, liar, belied, &backers, cx);
         }

@@ -3,6 +3,7 @@
 //! by the one attacked and whoever is near.
 
 use kernel::{draw, stream, EventId, PersonId};
+use know::claim::Claim;
 use know::Onlooker;
 use overmind::Op;
 use sim::{Happening, Sim, Timed};
@@ -94,7 +95,7 @@ impl Life {
         let deed = Deed { frame, at };
         let onlookers = self.onlookers(who, at, cx);
         let dark = !(6..21).contains(&now.hour());
-        let w = cx.soc.minds.witness_reported(&deed, &onlookers, dark, self.seed, now);
+        let w = cx.soc.minds.witness_held(&deed, &onlookers, dark, self.seed, now);
         let cause = Cause::event(event);
         let place = self.place_of(who, cx.sim);
         self.note(place, What::Learnt { who, claim: frame, whole: None, how: "attacked".into() }, [cause, Cause::None]);
@@ -112,7 +113,7 @@ impl Life {
         self.weigh(who, frame, cx);
         for (k, p) in w.seen.iter().enumerate() {
             if w.newly.contains(p) {
-                let took = cx.soc.minds.holds(*p, &w.took[k]).map_or(w.took[k], |b| b.claim);
+                let took = cx.soc.minds.held(*p, &Claim::from_frame(&w.took[k])).map_or(w.took[k], |b| *b.claim.view());
                 self.weigh(*p, took, cx);
             }
         }

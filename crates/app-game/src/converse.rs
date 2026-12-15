@@ -554,7 +554,7 @@ impl Game {
             .map(PersonId)
             .filter(|&p| self.soc.minds.relation(self.player, p).familiarity > 0)
             .collect();
-        for h in self.soc.minds.all_held(self.player) {
+        for h in self.soc.minds.held_of(self.player) {
             let named = [reads::doer(&h.claim), reads::done_to(&h.claim)];
             out.extend(named.into_iter().flatten().filter(|p| *p != self.player && p.index() < self.sim.bodies().len()));
         }
@@ -821,10 +821,12 @@ fn about_of(mv: &Move) -> Option<PersonId> {
 
 #[cfg(test)]
 mod claim_tests {
+    use know::fx::FrameForms;
     use super::*;
     use crate::journal::Journal;
     use world::social::{asks_feeling, deed, About};
-    use world::{Belief, Evidence, Params, Ref, Thing, Verb, When, Where};
+    use know::fx::Belief;
+    use world::{Evidence, Params, Ref, Thing, Verb, When, Where};
 
     fn noon(seed: u64) -> Game {
         let mut g = Game::start(&Params { seed, size: 44, people: 16, scenario: world::Scenario::Town }, 32, Journal::on("test"));

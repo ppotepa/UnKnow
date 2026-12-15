@@ -6,7 +6,8 @@ use kernel::{GameTime, PersonId, PlaceId, Unit};
 use know::claim::Claim;
 use know::{Heard, Held, Minds};
 use world::social::deed;
-use world::{Belief, Evidence, Frame, Ref, Thing, Verb};
+use know::fx::{Belief, FrameForms};
+use world::{Evidence, Frame, Ref, Thing, Verb};
 
 const NOW: GameTime = GameTime(5 * GameTime::DAY);
 const DAY: u32 = 5;

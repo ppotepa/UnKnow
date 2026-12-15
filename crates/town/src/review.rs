@@ -47,7 +47,7 @@ impl Life {
 
     /// `stay_away` for a claim: the code lives here.
     pub(super) fn stay_away_claim(&mut self, who: PersonId, place: PlaceId, until: u32, mark: u32, claim: &Claim, cx: &mut Ctx) {
-        let account = cx.soc.minds.account_of(who, claim.view());
+        let account = cx.soc.minds.account_of_claim(who, claim);
         let same = |r: &Reason| r.who == who && r.place == place && r.claim == *claim && r.account == account;
         if self.reasons.iter().any(|r| same(r) && r.until >= until) { return; }
         self.reasons.retain(|r| !same(r));
@@ -85,7 +85,7 @@ impl Life {
         // Only a change to a holder some reason is about is turned into claims.
         let seen: Vec<(Option<Claim>, Option<Claim>)> = changes.iter().map(|c| {
             if self.reasons.iter().any(|r| r.who == c.who && r.account == c.account) {
-                (c.before.map(|b| claim_of(&b.claim)), c.after.map(|b| claim_of(&b.claim)))
+                (c.before.as_ref().map(|b| b.claim.clone()), c.after.as_ref().map(|b| b.claim.clone()))
             } else {
                 (None, None)
             }
@@ -107,7 +107,7 @@ impl Life {
             let r = self.reasons.remove(i);
             let still = self.reconcile_route(r.who, r.place, cx);
             if day <= r.until {
-                let because = change.and_then(|c| c.after).map_or(Cause::None, |b| Cause::Source(r.who, b.claim));
+                let because = change.and_then(|c| c.after.as_ref()).map_or(Cause::None, |b| Cause::Source(r.who, *b.claim.view()));
                 let at = self.place_of(r.who, cx.sim);
                 let mark = self.note(at, What::Act(Act::Review { who: r.who, place: r.place, still }), [Cause::Mark(r.mark), because]);
                 if !still {
@@ -132,13 +132,15 @@ impl Life {
 
 #[cfg(test)]
 mod tests {
+    use know::fx::FrameForms;
     use super::*;
     use crate::{Board, Life};
     use kernel::{draw_below, stream};
     use overmind::{Persona, Society};
     use sim::Sim;
     use world::social::{deed, feels, Feeling};
-    use world::{Belief, Params, Ref, Thing, Verb};
+    use know::fx::Belief;
+    use world::{Params, Ref, Thing, Verb};
 
     /// The reason as it was before 3S4d, with the frame it held.
     #[derive(Clone, Copy)]
@@ -190,10 +192,11 @@ mod tests {
                 let r = olds[i];
                 let change = changes.iter().filter(|c| {
                     c.who == r.who && c.account == r.account &&
-                    [c.before, c.after].into_iter().flatten().any(|b| {
-                        b.claim.covers(&r.claim) || r.claim.covers(&b.claim) || know::contradicts(&b.claim, &r.claim)
+                    [c.before.as_ref(), c.after.as_ref()].into_iter().flatten().any(|b| {
+                        let b = b.claim.view();
+                        b.covers(&r.claim) || r.claim.covers(b) || know::contradicts(b, &r.claim)
                     })
-                }).max_by_key(|c| c.after.is_some_and(|b| know::contradicts(&b.claim, &r.claim)));
+                }).max_by_key(|c| c.after.as_ref().is_some_and(|b| know::contradicts(b.claim.view(), &r.claim)));
                 if day <= r.until && (change.is_none() || r.supported(cx)) {
                     i += 1;
                     continue;

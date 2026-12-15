@@ -321,15 +321,15 @@ impl Game {
                 _ => None,
             });
             let held = denial.or_else(|| {
-                s.bears.iter().map(|b| claim_of(&b.claim)).find(|b| know::contradicts_claims(b, &claim) || reads::belies(b, &claim))
+                s.bears.iter().map(|b| b.claim.clone()).find(|b| know::contradicts_claims(b, &claim) || reads::belies(b, &claim))
             });
             return self.jot_refuted_claim(s.me, &claim, liar, held.as_ref(), mv);
         }
         // A telling that the listener's own knowledge refutes.
         for d in done {
-            if let (Op::Tell { to, .. }, Some(Told { heard: Heard::Refuted { liar }, contradicted, .. })) = (d.op, d.told) {
+            if let (Op::Tell { to, .. }, Some(Told { heard: Heard::Refuted { liar }, contradicted, .. })) = (d.op, d.told.clone()) {
                 let claim = d.op.claim().expect("a telling carries a claim");
-                let held = contradicted.map(|b| claim_of(&b.claim));
+                let held = contradicted.map(|b| b.claim);
                 return self.jot_refuted_claim(to, &claim, liar, held.as_ref(), mv);
             }
         }
@@ -364,7 +364,7 @@ impl Game {
             }
             let text = self.op_text(d);
             let id = self.jot(Kind::Op, &text, &causes);
-            match (d.op, d.told) {
+            match (d.op, d.told.clone()) {
                 (Op::Tell { from, to, .. }, Some(t)) if t.new_belief => {
                     let how = if t.heard == Heard::Doubted { " doubted" } else { "" };
                     let from = self.journal.name(from);
@@ -413,7 +413,7 @@ impl Game {
         if !self.journal.on {
             return None;
         }
-        let whole = self.soc.minds.held(who, claim).map(|h| h.claim);
+        let whole = self.soc.minds.held(who, claim).map(|h| h.claim.clone());
         let place = self.place_of(who);
         self.journal.at = self.sim.now();
         self.journal.learnt_claim(who, claim, whole.as_ref(), how, place, causes)
@@ -431,7 +431,7 @@ impl Game {
         if !self.journal.on {
             return None;
         }
-        let whole = self.soc.minds.held(listener, claim).map(|h| h.claim).filter(|c| c != claim);
+        let whole = self.soc.minds.held(listener, claim).map(|h| h.claim.clone()).filter(|c| c != claim);
         let place = self.place_of(teller);
         self.journal.at = self.sim.now();
         self.journal.tell_claim(teller, listener, claim, told, whole.as_ref(), place, [cause, None])
@@ -558,7 +558,7 @@ impl Game {
             } else {
                 self.journal.body_line(&self.sim, who)
             };
-            let text = format!("{body} health:{} coins:{} beliefs:{}", self.soc.health[who.index()], self.life.coins(&self.soc, who), self.soc.minds.beliefs(who).len());
+            let text = format!("{body} health:{} coins:{} beliefs:{}", self.soc.health[who.index()], self.life.coins(&self.soc, who), self.soc.minds.held_of(who).len());
             self.jot_at(Kind::Snap, None, &text, &[]);
         }
         for a in 0..people {
@@ -581,12 +581,14 @@ impl Game {
 
 #[cfg(test)]
 mod tests {
+    use know::fx::FrameForms;
     use super::*;
     use crate::journal::Journal;
     use kernel::Unit;
     use know::{Heard, Told};
     use world::social::{asks_feeling, deed};
-    use world::{beast, Belief, Evidence, Params, Ref, Thing, Verb, When, Where};
+    use know::fx::Belief;
+    use world::{beast, Evidence, Params, Ref, Thing, Verb, When, Where};
 
     const DEMO: Params = Params { seed: 2, size: 44, people: 16, scenario: world::Scenario::Town };
 
@@ -615,7 +617,7 @@ mod tests {
 
     fn told(heard: Heard, claim: Frame) -> Told {
         let b = Belief { claim, confidence: Unit::from_percent(60), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: kernel::GameTime(0), worn: 0 };
-        Told { heard, new_belief: matches!(heard, Heard::New | Heard::Doubted), contradicted: matches!(heard, Heard::Doubted | Heard::Refuted { .. }).then_some(b) }
+        Told { heard, new_belief: matches!(heard, Heard::New | Heard::Doubted), contradicted: matches!(heard, Heard::Doubted | Heard::Refuted { .. }).then_some(b.into()) }
     }
 
     /// Each twin writes what its frame form writes: the same lines, the same sources, the same
@@ -641,7 +643,7 @@ mod tests {
             assert_eq!(old.deed_event(f), new.deed_event_claim(&c));
             for h in [Heard::New, Heard::Known, Heard::Doubted, Heard::Refuted { liar: a }] {
                 let t = told(h, *f);
-                assert_eq!(old.jot_tell(a, b, f, t, e1), new.jot_tell_claim(a, b, &c, t, e2));
+                assert_eq!(old.jot_tell(a, b, f, t.clone(), e1), new.jot_tell_claim(a, b, &c, t.clone(), e2));
             }
             assert_eq!(old.jot_learnt(a, f, "from:board", &[e1]), new.jot_learnt_claim(a, &c, "from:board", &[e2]));
             assert_eq!(old.jot_learnt(b, f, "saw", &[e1]), new.jot_learnt_claim(b, &c, "saw", &[e2]));

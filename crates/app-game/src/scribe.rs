@@ -7,7 +7,7 @@ use chronicle::Kind;
 use kernel::{EventId, PersonId, PlaceId};
 use know::claim::Claim;
 use know::{Heard, Told};
-use overmind::{claim_of, spell_claim};
+use overmind::spell_claim;
 use town::{Cause, Report, What};
 use world::items::Item;
 use world::{About, Feeling, Ref, Verb};
@@ -106,8 +106,8 @@ impl Journal {
                 let text = format!("TALE {} {} origin:{} {}", n(self, *from), n(self, *to), n(self, *origin), crate::journal::quoted(words));
                 self.push(Kind::Op, r.place, &text, &causes)
             }
-            What::Paper { from, to, told, .. } => self.tell_claim(*from, *to, own(), *told, None, r.place, causes),
-            What::Told { from, to, told, .. } => self.tell_claim(*from, *to, own(), *told, whole.as_ref(), r.place, causes),
+            What::Paper { from, to, told, .. } => self.tell_claim(*from, *to, own(), told.clone(), None, r.place, causes),
+            What::Told { from, to, told, .. } => self.tell_claim(*from, *to, own(), told.clone(), whole.as_ref(), r.place, causes),
             What::Rumour { by, before, after, .. } => self.rumour_claim(own(), *by, *before, *after, causes[0]),
             What::Op { op, before, after } => {
                 let text = format!("{} [{before}>{after}]", op.spell(&names));
@@ -150,7 +150,7 @@ impl Journal {
                 self.push(Kind::Intent, r.place, &text, &causes)
             }
             What::Group(event) => self.push(Kind::Op, r.place, &event.to_string(), &causes),
-            What::GroupTold { from, to, told, .. } => self.tell_claim(*from, *to, own(), *told, None, r.place, causes),
+            What::GroupTold { from, to, told, .. } => self.tell_claim(*from, *to, own(), told.clone(), None, r.place, causes),
             What::Waited { who, with, waited, why } => {
                 let text = format!("TALK_LEFT {} {} why:{} waited:{waited}", n(self, *who), n(self, *with), why.word());
                 self.push(Kind::Op, r.place, &text, &causes)
@@ -189,7 +189,7 @@ impl Journal {
         match told.heard {
             Heard::Refuted { liar } => {
                 // `Told.contradicted` is a belief of `know`, which holds a frame: a door.
-                let held = told.contradicted.map(|b| claim_of(&b.claim));
+                let held = told.contradicted.map(|b| b.claim);
                 self.refuted_claim(listener, claim, liar, held.as_ref(), place, id);
             }
             _ if told.new_belief => {

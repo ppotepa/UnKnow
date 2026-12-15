@@ -15,11 +15,11 @@ use crate::trade::Deal;
 use crate::town::Town;
 use kernel::{GameTime, PersonId, Unit};
 use know::claim::Claim;
-use know::{Heard, Minds, Told};
+use know::{Heard, Held, Minds, Told};
 use talk::Act;
 use world::items::{Holdings, Kind};
 use world::things::MAX_TAKE;
-use world::{About, Belief, Evidence, Names, Tension};
+use world::{About, Evidence, Names, Tension};
 
 /// The most operations one decision may carry; the rest are dropped.
 pub const MAX_OPS: usize = 12;
@@ -85,7 +85,7 @@ pub enum Note {
 }
 
 /// One operation as it was carried out.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Done {
     pub op: Op,
     pub note: Note,
@@ -162,7 +162,7 @@ fn may_state(minds: &Minds, s: &Situation, from: PersonId, claim: &Claim) -> boo
     let v = claim.view();
     let own_feeling = v.is_feeling() && v.doer() == Some(from);
     let said = from == s.mv.actor && s.mv.topic.is_some_and(|t| claim_of(&t) == *claim || minds.fits(&t, v));
-    minds.holds(from, v).is_some() || own_feeling || said
+    minds.held(from, claim).is_some() || own_feeling || said
 }
 
 /// Carries out a decision made by `s.me` facing `s`. Returns every operation with how it fared, in order.
@@ -242,13 +242,14 @@ fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, re
             if !ok {
                 return Note::Dropped;
             }
-            let t = book.minds.tell_reported(from, to, *claim.view(), now);
+            let t = book.minds.tell_held(from, to, &claim, now);
+            let heard = t.heard;
             *told = Some(t);
-            Note::Heard(t.heard)
+            Note::Heard(heard)
         }
         Op::Believe { who, by, .. } => {
             let Some(claim) = op.claim() else { return Note::Dropped };
-            let Some(old) = book.minds.holds(who, claim.view()).copied().filter(|_| who == me) else {
+            let Some(old) = book.minds.held(who, &claim).cloned().filter(|_| who == me) else {
                 return Note::Dropped;
             };
             let (by, cut) = bound(by, MAX_BELIEVE);
@@ -256,7 +257,7 @@ fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, re
             let hi = Unit::from_percent(95).0 as i32;
             let step = Unit::from_percent(by.unsigned_abs()).0 as i32 * by.signum() as i32;
             let confidence = Unit((old.confidence.0 as i32 + step).clamp(lo, hi) as u16);
-            book.minds.learn(who, Belief { confidence, ..old });
+            book.minds.learn_held(who, Held { confidence, ..old });
             noted(cut)
         }
         Op::Relate { from, to, bond, by } => {
@@ -294,8 +295,8 @@ fn carry(op: Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, re
                 return Note::Dropped;
             }
             let (evidence, confidence) = if party(who, &claim) { (Evidence::Own, Unit::ONE) } else { (Evidence::Witnessed, Unit::from_percent(95)) };
-            let belief = Belief { claim: *claim.view(), confidence, evidence, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
-            book.minds.absorb(who, belief);
+            let belief = Held { claim: claim.clone(), confidence, evidence, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
+            book.minds.absorb_held(who, belief);
             Note::Done
         }
         Op::Give { from, to, item, n } => {
@@ -403,7 +404,7 @@ fn percent(u: Unit) -> i32 {
 fn gauge(op: &Op, book: &Book) -> Option<i32> {
     let at = |p: PersonId| p.index() < book.tension.len();
     match *op {
-        Op::Believe { who, .. } => book.minds.holds(who, op.claim()?.view()).map(|b| percent(b.confidence)),
+        Op::Believe { who, .. } => book.minds.held(who, &op.claim()?).map(|b| percent(b.confidence)),
         Op::Relate { from, to, bond, .. } if at(from) && at(to) => {
             let r = book.minds.relation(from, to);
             Some(match bond {

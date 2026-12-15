@@ -4,9 +4,10 @@
 
 use kernel::{GameTime, Hash64, PersonId, Unit};
 use know::claim::Claim;
+use know::Held;
 use overmind::Society;
 use sim::{Sim, STORES_FULL};
-use world::{About, Activity, Belief, Frame, Mode, Ref, Thing, Verb};
+use world::{About, Activity, Frame, Mode, Ref, Thing, Verb};
 use world::items::Item;
 
 const PROMPT_SECONDS: u64 = 2 * GameTime::MINUTE;
@@ -29,11 +30,11 @@ pub struct Appeal {
     pub until: GameTime,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 struct Pending {
     appeal: Appeal,
     listener: PersonId,
-    belief: Belief,
+    belief: Held,
 }
 
 /// One outstanding prompt, a global quiet interval, and at most sixteen
@@ -59,39 +60,39 @@ fn need_remains(who: PersonId, claim: &Claim, sim: &Sim, soc: &Society) -> bool 
     }
 }
 
-fn subject(who: PersonId, player: PersonId, sim: &Sim, soc: &Society) -> Option<Belief> {
+fn subject(who: PersonId, player: PersonId, sim: &Sim, soc: &Society) -> Option<Held> {
     let now = sim.now();
-    soc.minds.beliefs(who).iter().copied().filter(|belief| {
+    soc.minds.held_of(who).iter().filter(|belief| {
         if belief.confidence < Unit::from_percent(60) || belief.acquired > now { return false; }
-        let frame = belief.claim;
+        let frame = *belief.claim.view();
         let own_need = (frame.mode == Mode::Fact && frame.doer() == Some(who))
             || frame.mode == Mode::Wants(Ref::Person(who));
-        let need = own_need && need_remains(who, &Claim::from_frame(&frame), sim, soc);
+        let need = own_need && need_remains(who, &belief.claim, sim, soc);
         let warning = now.since(belief.acquired) <= GameTime::DAY
             && crate::threat(&frame) >= 50 && !frame.is_hunt()
             && frame.spot().is_some_and(|place| place.index() < sim.world().places.len())
-            && soc.minds.holds(player, &frame).is_none();
+            && soc.minds.held(player, &belief.claim).is_none();
         need || warning
-    }).max_by_key(|belief| (belief.evidence, belief.confidence, belief.acquired, belief.claim))
+    }).max_by_key(|belief| (belief.evidence, belief.confidence, belief.acquired, belief.claim.clone())).cloned()
 }
 
 impl Approaches {
     /// The prompt most recently offered, until resolved or revalidated by
     /// `offer`. Call `offer` with current presence before displaying it.
-    pub fn pending(&self) -> Option<Appeal> { self.pending.map(|pending| pending.appeal) }
+    pub fn pending(&self) -> Option<Appeal> { self.pending.as_ref().map(|pending| pending.appeal) }
 
     /// Offers a new prompt once. Repeated polls do not repeat it. Supplying
     /// an empty `near` list also cancels a resident's outstanding approach.
     pub fn offer(&mut self, sim: &Sim, soc: &Society, player: PersonId, near: &[PersonId]) -> Option<Appeal> {
         let now = sim.now();
         self.cooldowns.retain(|(_, until)| *until > now);
-        if let Some(pending) = self.pending {
+        if let Some(pending) = self.pending.clone() {
             let who = pending.appeal.who;
             let still_here = pending.listener == player && near.contains(&who)
                 && who.index() < sim.bodies().len() && who.index() < soc.people.len()
                 && sim.bodies()[who.index()].activity != Activity::Sleep;
             let unchanged = still_here && player.index() < soc.people.len()
-                && subject(who, player, sim, soc) == Some(pending.belief);
+                && subject(who, player, sim, soc).as_ref() == Some(&pending.belief);
             if now < pending.appeal.until && unchanged { return None; }
             self.pending = None;
             self.cool_down(who, now.plus(CANCELLED));
@@ -107,7 +108,7 @@ impl Approaches {
                 && subject(who, player, sim, soc).is_some()
         }).min()?;
         let belief = subject(who, player, sim, soc)?;
-        let appeal = Appeal { who, subject: belief.claim, until };
+        let appeal = Appeal { who, subject: *belief.claim.view(), until };
         self.pending = Some(Pending { appeal, listener: player, belief });
         self.next = now.plus(BETWEEN);
         Some(appeal)
@@ -116,7 +117,7 @@ impl Approaches {
     /// Records a response only to the outstanding speaker. Expired prompts
     /// cannot be accepted by a late response. A refusal buys four quiet hours.
     pub fn resolve(&mut self, who: PersonId, now: GameTime, accepted: bool) {
-        let Some(pending) = self.pending.filter(|pending| pending.appeal.who == who) else { return };
+        let Some(pending) = self.pending.take_if(|pending| pending.appeal.who == who) else { return };
         self.pending = None;
         let delay = if now >= pending.appeal.until { CANCELLED } else if accepted { ACCEPTED } else { REFUSED };
         self.cool_down(who, now.plus(delay));
@@ -138,10 +139,10 @@ impl Approaches {
 
     pub fn hash_into(&self, h: &mut Hash64) {
         h.u32(1).u64(self.next.0).u8(self.pending.is_some() as u8);
-        if let Some(pending) = self.pending {
-            let belief = pending.belief;
+        if let Some(pending) = &self.pending {
+            let belief = &pending.belief;
             h.u32(pending.appeal.who.0).u32(pending.listener.0).u64(pending.appeal.until.0);
-            belief.claim.hash_into(h);
+            belief.claim.view().hash_into(h);
             h.u16(belief.confidence.0).u8(belief.evidence as u8).u8(belief.hops).u64(belief.acquired.0).u8(belief.worn);
             for person in [belief.teller, belief.via] { h.u8(person.is_some() as u8).u32(person.map_or(0, |p| p.0)); }
         }

@@ -6,13 +6,15 @@
 //! This is `pin.rs` run again with a policy that decides with the old code (`rules_old`,
 //! the file as it was before 3S2c) and with `Rules`, asserts the two lists equal, and
 //! returns them; the golden texts of the pin must still hold.
+use know::fx::FrameForms;
 use golden::check;
 use kernel::{draw_below, stream, AccountId, GameTime, PersonId, PlaceId, SourceId, Unit};
 use overmind::*;
 use talk::{read, Act, Move, Outcome, Talk, Tone, Weight};
 use world::items::Item;
 use world::social::{asks_feeling, deed, feels, About};
-use world::{Belief, Evidence, Feeling, Frame, Mode, Names, Ref, Role, Sheet, Skill, Temperament, Tension, Thing, Verb};
+use know::fx::Belief;
+use world::{Evidence, Feeling, Frame, Mode, Names, Ref, Role, Sheet, Skill, Temperament, Tension, Thing, Verb};
 
 const SEEDS: [u64; 3] = [1, 2, 3];
 const PEOPLE: u32 = 6;
@@ -122,7 +124,7 @@ fn ids(list: &[PersonId]) -> String {
 }
 
 fn told_text(t: &know::Told) -> String {
-    let clash = t.contradicted.map_or_else(|| "-".to_string(), |b| b.claim.spell());
+    let clash = t.contradicted.as_ref().map_or_else(|| "-".to_string(), |b| b.claim.view().spell());
     format!("{:?} new {} clash {clash}", t.heard, t.new_belief)
 }
 
@@ -617,13 +619,15 @@ fn the_town_the_hunt_the_thanks_and_what_is_done_alone() {
 
 mod rules_old {
     #![allow(dead_code, unused_imports)]
+    use know::fx::FrameForms;
 
     use overmind::{ask, bid, give_way, Bond, Deal, Op, Policy, Situation, Strand, DISTRUST};
     use kernel::{PersonId, Unit};
     use know::contradicts;
     use talk::{Act, Outcome, Tone};
     use world::social::{deed, feels};
-    use world::{About, Belief, Evidence, Feeling, Frame, Ref, Relation, Skill, Thing, Verb};
+    use know::fx::Belief;
+    use world::{About, Evidence, Feeling, Frame, Ref, Relation, Skill, Thing, Verb};
 
     /// The hand-written policy.
     #[derive(Clone, Copy, Default, Debug)]
@@ -756,9 +760,14 @@ mod rules_old {
         held == asked || held.covers(asked)
     }
 
+    /// What I hold, as the frames of the old rules read it.
+    fn bears(s: &Situation) -> Vec<Belief> {
+        s.bears.iter().map(Belief::from).collect()
+    }
+
     /// The strongest deed I know of that the person did or underwent.
     fn deed_about(s: &Situation, p: PersonId) -> Option<Frame> {
-        s.bears.iter().map(|b| b.claim).find(|c| c.is_deed() && c.involves(p))
+        bears(s).iter().map(|b| b.claim).find(|c| c.is_deed() && c.involves(p))
     }
 
     /// A question: what is new, how I feel about someone, or whether a claim is true.
@@ -774,7 +783,7 @@ mod rules_old {
         }
         match s.mv.topic {
             // Nobody offers up their own wrongs as news.
-            None => match s.bears.iter().find(|b| !own_wrong(s.me, &b.claim)) {
+            None => match bears(s).iter().find(|b| !own_wrong(s.me, &b.claim)) {
                 Some(b) => reveal(s, Act::Tell, b.claim, ops),
                 None => ops.push(say(Act::DontKnow, tone(s), None)),
             },
@@ -793,9 +802,9 @@ mod rules_old {
                 }
             }
             Some(c) => {
-                if s.bears.iter().any(|b| says(&b.claim, &c)) {
+                if bears(s).iter().any(|b| says(&b.claim, &c)) {
                     reveal(s, Act::Confirm, c, ops);
-                } else if let Some(b) = s.bears.iter().find(|b| contradicts(&b.claim, &c)) {
+                } else if let Some(b) = bears(s).iter().find(|b| contradicts(&b.claim, &c)) {
                     ops.push(say(Act::Deny, tone(s), Some(b.claim)));
                     ops.push(Op::Tell { from: s.me, to: s.mv.actor, claim: b.claim });
                 } else {
@@ -818,7 +827,7 @@ mod rules_old {
         // A boar seen alive belies a claimed kill only when the kill did not happen:
         // the morning's sighting does not refute a true kill made that afternoon.
         let shown_false = |b: &Belief| contradicts(&b.claim, &c) || (!s.reading.honest && b.claim.belies(&c));
-        if let Some(seen) = s.bears.iter().find(|b| shown_false(b) && b.evidence >= Evidence::Witnessed) {
+        if let Some(seen) = bears(s).iter().find(|b| shown_false(b) && b.evidence >= Evidence::Witnessed) {
             let (place, day) = place_day(s, &c);
             ops.push(say(Act::Deny, Tone::Firm, Some(seen.claim)));
             ops.push(rel(s, Bond::Trust, -15));
@@ -827,7 +836,7 @@ mod rules_old {
             ops.push(Op::Tell { from: s.me, to: s.mv.actor, claim: seen.claim });
             return;
         }
-        let knew = s.bears.iter().any(|b| says(&b.claim, &c));
+        let knew = bears(s).iter().any(|b| says(&b.claim, &c));
         match s.outcome {
             Outcome::Yields => {
                 ops.push(Op::Tell { from: s.mv.actor, to: s.me, claim: c });

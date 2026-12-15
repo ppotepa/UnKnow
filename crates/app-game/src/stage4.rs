@@ -1,6 +1,7 @@
 //! Scripted plays of stage 4 without a window: rooms, doors, standing made
 //! visible, the record, and the fixes carried over from stage 3.
 
+use know::fx::FrameForms;
 use crate::game::{Game, Offer, Target};
 use kernel::{PersonId, PlaceId};
 use talk::{Act, Tone};
@@ -65,7 +66,7 @@ fn a_talk_indoors_is_heard_only_in_the_room() {
     assert!(!near.is_empty());
     let street: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|&p| g.sim.bodies()[p.index()].inside.is_none()).collect();
     let claim = world::social::deed(Verb::Give, inside[1], Ref::Person(inside[0]), Thing::Item(7), tavern, 0);
-    g.soc.minds.learn(g.player, world::Belief { claim, confidence: kernel::Unit::from_percent(90), evidence: world::Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now(), worn: 0 });
+    g.soc.minds.learn(g.player, know::fx::Belief { claim, confidence: kernel::Unit::from_percent(90), evidence: world::Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now(), worn: 0 });
     g.begin_talk(inside[0]);
     g.make_move(Act::Gossip, Tone::Plain, Some(claim));
     let heard = &g.conv.as_ref().unwrap().overheard;

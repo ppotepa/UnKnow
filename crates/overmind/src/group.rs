@@ -45,14 +45,14 @@ pub fn group_catch_claim(
         return None;
     }
     let clear = 2 + senses as u32 / 3;
-    let heard = society.minds.muffled(
-        claim.view(),
+    let heard = society.minds.muffled_claim(
+        claim,
         steps.saturating_sub(clear),
         senses,
         Draw { seed, who, salt },
         now.day() as u32,
     );
-    Some(claim_of(&heard))
+    Some(heard)
 }
 
 /// Transfer one frame a speaker actually holds to one listener.
@@ -84,11 +84,11 @@ pub fn group_hear_claim(
         || from.index() >= society.people.len()
         || to.index() >= society.people.len()
         || !society.minds.fits(original.view(), heard.view())
-        || society.minds.holds(from, original.view()).is_none()
+        || society.minds.held(from, original).is_none()
     {
         return None;
     }
-    Some(society.minds.retell_reported(from, to, *original.view(), *heard.view(), now))
+    Some(society.minds.retell_held(from, to, original, heard, now))
 }
 
 /// Choose the best firsthand frame that corrects or fills out this report.
@@ -123,25 +123,25 @@ pub fn group_correction_claim(
     }
 
     let minds = &society.minds;
-    minds.beliefs(listener).iter().filter_map(|belief| {
-        let seen = &belief.claim;
+    minds.held_of(listener).iter().filter_map(|belief| {
+        let seen = belief.claim.view();
         // Reject on the views first; convert only the beliefs that pass.
         if seen == view || !seen.is_deed() || seen.mode != Mode::Fact || seen.verb != view.verb {
             return None;
         }
         let held = match account {
-            Some(id) => minds.holds_account(listener, seen, id)?,
-            None if minds.account_of(listener, seen).is_none() => minds.holds(listener, seen)?,
+            Some(id) => minds.held_account(listener, &belief.claim, id)?,
+            None if minds.account_of_claim(listener, &belief.claim).is_none() => minds.held(listener, &belief.claim)?,
             None => return None,
         };
-        if held.evidence < Evidence::Witnessed || !minds.has_seen(listener, seen) {
+        if held.evidence < Evidence::Witnessed || !minds.has_seen_claim(listener, &belief.claim) {
             return None;
         }
         if account.is_none() && (seen.day() != view.day() || seen.place != view.place) {
             return None;
         }
         let refinement = minds.fits(seen, view);
-        let candidate = claim_of(seen);
+        let candidate = belief.claim.clone();
         let contradiction = clashes(&candidate, report);
         (refinement || contradiction).then_some((!refinement, held.evidence, held.confidence, candidate))
     }).min_by(|a, b| {
@@ -154,7 +154,8 @@ mod tests {
     use super::*;
     use kernel::{PlaceId, SourceId, Unit};
     use world::social::deed;
-    use world::{Belief, Ref, Sheet, Skill, Temperament, Thing, Verb};
+    use know::fx::{Belief, FrameForms};
+    use world::{Ref, Sheet, Skill, Temperament, Thing, Verb};
 
     fn society() -> Society {
         let half = Unit::HALF;

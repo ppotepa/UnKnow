@@ -3,28 +3,28 @@
 
 use super::*;
 use crate::claim::Claim;
+use crate::held::Held;
 
 #[derive(Clone, Debug)]
 pub(crate) struct Memory {
     pub(crate) id: AccountId,
     pub(crate) account: Option<AccountId>,
     pub(crate) sources: Vec<Source>,
-    pub(crate) view: Belief,
-    /// Always `Claim::from_frame(&view.claim)`; set by `new` and `refresh`.
-    pub(crate) claim: Claim,
+    /// What the memory is as a whole: its claim is the merge of the sources' claims.
+    pub(crate) view: Held,
 }
 
-fn strength(b: &Belief) -> (Evidence, Unit) {
+fn strength(b: &Held) -> (Evidence, Unit) {
     (b.evidence, b.confidence)
 }
 
-fn same_source(a: &Belief, b: &Belief) -> bool {
+fn same_source(a: &Held, b: &Held) -> bool {
     a.claim == b.claim && a.evidence == b.evidence && a.teller == b.teller && a.via == b.via && a.hops == b.hops
 }
 
 impl Memory {
     pub(crate) fn new(id: AccountId, account: Option<AccountId>, source: Source) -> Self {
-        Self { id, account, view: source.belief, claim: source.claim.clone(), sources: vec![source] }
+        Self { id, account, view: source.held.clone(), sources: vec![source] }
     }
 
     fn refresh(&mut self) {
@@ -34,25 +34,23 @@ impl Memory {
             if let Some(j) = self.sources[..i].iter().position(|old| same_source(old, &self.sources[i])) {
                 let b = self.sources.remove(i);
                 let first = &mut self.sources[j];
-                if b.confidence > first.confidence { first.replace(b.belief); }
+                if b.confidence > first.confidence { first.replace(b.held.clone()); }
                 first.combine(&b);
             } else {
                 i += 1;
             }
         }
-        let (view, claim, _) = self.summarize();
-        self.view = view;
-        self.claim = claim;
+        self.view = self.summarize().0;
     }
 
     /// The best source for each role counts toward the view of the whole.
     /// The view can only be as certain as the least certain role it includes.
-    fn summarize(&self) -> (Belief, Claim, usize) {
+    fn summarize(&self) -> (Held, usize) {
         if self.sources.len() == 1 {
-            return (self.sources[0].belief, self.sources[0].claim.clone(), 0);
+            return (self.sources[0].held.clone(), 0);
         }
-        let whole = self.sources.iter().skip(1).fold(self.sources[0].claim.clone(), |f, b| {
-            f.merge(&b.claim).expect("sources of a memory agree")
+        let whole = self.sources.iter().skip(1).fold(self.sources[0].held.claim.clone(), |f, b| {
+            f.merge(&b.held.claim).expect("sources of a memory agree")
         });
         let roles = Role::ALL.map(|role| {
             let (source, b) = self.support(&whole, role);
@@ -61,31 +59,31 @@ impl Memory {
         let stated = || roles.into_iter().filter(|(role, _, _, _)| role_is_stated(&whole, *role));
         let (_, source, base, _) = stated().min_by_key(|(_, _, b, conf)| (b.evidence, *conf)).unwrap_or(roles[0]);
         let confidence = stated().map(|(_, _, _, conf)| conf).min().unwrap_or(base.confidence);
-        (Belief { claim: *whole.view(), confidence, ..base.belief }, whole, source)
+        (Held { claim: whole, confidence, ..base.held.clone() }, source)
     }
 
     pub(crate) fn support(&self, claim: &Claim, role: Role) -> (usize, &Source) {
         let claim = claim.view();
         self.sources.iter().enumerate()
-            .filter(|(_, b)| with_role_frame(*claim, b.claim.view(), role) == *claim)
+            .filter(|(_, b)| with_role_frame(*claim, b.held.claim.view(), role) == *claim)
             .max_by_key(|(_, b)| (b.evidence, b.role_confidence(role))).expect("the role comes from a source")
     }
 
     /// Evidence for a factual disagreement with this combined view. Only a
     /// role whose differing value would cause the clash can supply evidence.
-    fn dispute(&self, other: &Claim) -> (usize, Belief) {
-        let claim = self.view.claim;
+    fn dispute(&self, other: &Claim) -> (usize, Held) {
+        let claim = *self.view.claim.view();
         let other = other.view();
         if claim.mode == other.mode && claim.verb == other.verb {
             let roles = Role::ALL.into_iter().filter(|&r| contradicts(&claim, &with_role_frame(claim, other, r)));
             if let Some((i, b, confidence)) = roles.map(|r| {
-                let (i, b) = self.support(&self.claim, r);
+                let (i, b) = self.support(&self.view.claim, r);
                 (i, b, b.role_confidence(r))
             }).max_by_key(|(_, b, conf)| (b.evidence, *conf)) {
-                return (i, Belief { claim, confidence, ..b.belief });
+                return (i, Held { claim: self.view.claim.clone(), confidence, ..b.held.clone() });
             }
         }
-        (self.summarize().2, self.view)
+        (self.summarize().1, self.view.clone())
     }
 }
 
@@ -112,7 +110,7 @@ pub(crate) fn new_memory_id(next: &mut u32) -> AccountId {
     id
 }
 
-fn original_source(who: PersonId, b: Belief, next: &mut u32) -> Origins {
+fn original_source(who: PersonId, b: &Held, next: &mut u32) -> Origins {
     let origin = if b.evidence >= Evidence::Witnessed {
         let id = SourceId(*next);
         *next = next.checked_add(1).expect("observation id exhausted");
@@ -162,30 +160,28 @@ impl Minds {
         agree(a.agent, b.agent) && agree(a.patient, b.patient)
     }
 
-    /// The belief by which `who` holds `f`. A source that covers the question
+    /// The belief by which `who` holds `c`. A source that covers the question
     /// can answer it with greater certainty than the whole combined view.
-    pub fn holds(&self, who: PersonId, f: &Frame) -> Option<&Belief> {
-        let f = Claim::from_frame(f);
-        let i = self.held_index(who, &f)?;
-        Some(self.held_view(who, i, &f))
+    pub fn held(&self, who: PersonId, c: &Claim) -> Option<&Held> {
+        let i = self.held_index(who, c)?;
+        Some(self.held_view(who, i, c))
     }
 
     /// The supported view attached to this occurrence alone.
-    pub fn holds_account(&self, who: PersonId, f: &Frame, account: AccountId) -> Option<&Belief> {
-        let f = Claim::from_frame(f);
-        let i = self.held_in(who, &f, |m| m.account == Some(account))?;
-        Some(self.held_view(who, i, &f))
+    pub fn held_account(&self, who: PersonId, c: &Claim, account: AccountId) -> Option<&Held> {
+        let i = self.held_in(who, c, |m| m.account == Some(account))?;
+        Some(self.held_view(who, i, c))
     }
 
     /// The occurrence associated with the selected held view, when identified.
-    pub fn account_of(&self, who: PersonId, f: &Frame) -> Option<AccountId> {
-        self.held_index(who, &Claim::from_frame(f)).and_then(|i| self.memories[who.index()][i].account)
+    pub fn account_of_claim(&self, who: PersonId, c: &Claim) -> Option<AccountId> {
+        self.held_index(who, c).and_then(|i| self.memories[who.index()][i].account)
     }
 
-    pub(crate) fn held_view(&self, who: PersonId, i: usize, f: &Claim) -> &Belief {
+    pub(crate) fn held_view(&self, who: PersonId, i: usize, f: &Claim) -> &Held {
         let memory = &self.memories[who.index()][i];
-        let source = memory.sources.iter().filter(|b| self.fits_claims(&b.claim, f)).max_by_key(|b| strength(b));
-        source.filter(|b| strength(b) >= strength(&memory.view)).map_or(&memory.view, |b| &b.belief)
+        let source = memory.sources.iter().filter(|b| self.fits_claims(&b.held.claim, f)).max_by_key(|b| strength(b));
+        source.filter(|b| strength(b) >= strength(&memory.view)).map_or(&memory.view, |b| &b.held)
     }
 
     pub(crate) fn held_index(&self, who: PersonId, f: &Claim) -> Option<usize> {
@@ -194,45 +190,44 @@ impl Minds {
 
     pub(crate) fn held_in(&self, who: PersonId, f: &Claim, accepts: impl Fn(&Memory) -> bool) -> Option<usize> {
         let list = self.memories.get(who.index())?;
-        let start = list.partition_point(|m| m.claim < *f);
-        list.iter().enumerate().skip(start).take_while(|(_, m)| m.claim == *f)
+        let start = list.partition_point(|m| m.view.claim < *f);
+        list.iter().enumerate().skip(start).take_while(|(_, m)| m.view.claim == *f)
             .filter(|(_, m)| accepts(m)).max_by_key(|(_, m)| strength(&m.view)).map(|(i, _)| i)
-            .or_else(|| list.iter().position(|m| accepts(m) && self.fits_claims(&m.claim, f)))
+            .or_else(|| list.iter().position(|m| accepts(m) && self.fits_claims(&m.view.claim, f)))
     }
 
     /// A fuller memory may also contain details heard from a third party.
     /// Only a direct source covering all the requested details counts here.
-    pub fn has_seen(&self, who: PersonId, claim: &Frame) -> bool {
-        let claim = Claim::from_frame(claim);
-        self.held_index(who, &claim).is_some_and(|i| self.direct_source(who, i, &claim))
+    pub fn has_seen_claim(&self, who: PersonId, claim: &Claim) -> bool {
+        self.held_index(who, claim).is_some_and(|i| self.direct_source(who, i, claim))
     }
 
     pub(crate) fn direct_source(&self, who: PersonId, i: usize, claim: &Claim) -> bool {
         self.memories[who.index()][i].sources.iter().any(|b| {
-            b.evidence >= Evidence::Witnessed && self.fits_claims(&b.claim, claim)
+            b.evidence >= Evidence::Witnessed && self.fits_claims(&b.held.claim, claim)
         })
     }
 
-    pub(crate) fn store(&mut self, who: PersonId, belief: Belief, merge: bool, account: Option<AccountId>, origins: Option<Origins>) -> Learnt {
-        let f = Claim::from_frame(&belief.claim);
+    pub(crate) fn store(&mut self, who: PersonId, belief: Held, merge: bool, account: Option<AccountId>, origins: Option<Origins>) -> Learnt {
+        let f = belief.claim.clone();
         let list = &self.memories[who.index()];
-        let start = list.partition_point(|m| m.claim < f);
-        let exact = list.iter().enumerate().skip(start).take_while(|(_, m)| m.claim == f)
+        let start = list.partition_point(|m| m.view.claim < f);
+        let exact = list.iter().enumerate().skip(start).take_while(|(_, m)| m.view.claim == f)
             .find(|(_, m)| m.account == account).map(|(i, _)| i);
         let i = exact.or_else(|| {
             if !merge {
                 return list.iter().position(|m| m.account == account && m.sources.iter().any(|b| same_source(b, &belief)));
             }
             self.held_in(who, &f, |m| m.account == account).or_else(|| {
-                list.iter().position(|m| m.account == account && self.kinds_agree(&m.claim, &f) && m.claim.merge(&f).is_some())
+                list.iter().position(|m| m.account == account && self.kinds_agree(&m.view.claim, &f) && m.view.claim.merge(&f).is_some())
             })
         });
         let memories = &mut self.memories[who.index()];
         let change = if let Some(i) = i {
             let m = &mut memories[i];
-            let old = m.view;
+            let old = m.view.clone();
             if let Some(source) = m.sources.iter_mut().find(|b| same_source(b, &belief)) {
-                let old = source.belief;
+                let old = source.held.clone();
                 if origins.is_none() && (old == belief || merge && belief.confidence <= old.confidence) {
                     return Learnt::Replaced { old };
                 }
@@ -242,17 +237,17 @@ impl Minds {
                 if let Some(origins) = origins { source.origins.join(&origins); }
                 Learnt::Replaced { old }
             } else if !merge && same_source(&old, &belief) && old.acquired == belief.acquired && old.worn == belief.worn {
-                let (_, _, source) = m.summarize();
+                let (_, source) = m.summarize();
                 m.sources[source].set_confidence(belief.confidence);
                 Learnt::Replaced { old }
             } else {
-                let origins = origins.unwrap_or_else(|| original_source(who, belief, &mut self.next_origin));
-                m.sources.push(Source::with_claim(belief, f.clone(), origins));
-                if old.claim == *f.view() { Learnt::Replaced { old } } else { Learnt::Merged { old } }
+                let origins = origins.unwrap_or_else(|| original_source(who, &belief, &mut self.next_origin));
+                m.sources.push(Source::new(belief, origins));
+                if old.claim == f { Learnt::Replaced { old } } else { Learnt::Merged { old } }
             }
         } else {
-            let origins = origins.unwrap_or_else(|| original_source(who, belief, &mut self.next_origin));
-            memories.push(Memory::new(new_memory_id(&mut self.next_memory), account, Source::with_claim(belief, f, origins)));
+            let origins = origins.unwrap_or_else(|| original_source(who, &belief, &mut self.next_origin));
+            memories.push(Memory::new(new_memory_id(&mut self.next_memory), account, Source::new(belief, origins)));
             Learnt::New
         };
         self.refresh(who);
@@ -264,9 +259,9 @@ impl Minds {
         for m in &mut *memories {
             m.refresh();
         }
-        memories.sort_by(|a, b| a.claim.cmp(&b.claim).then(a.account.cmp(&b.account)).then(a.id.cmp(&b.id)));
+        memories.sort_by(|a, b| a.view.claim.cmp(&b.view.claim).then(a.account.cmp(&b.account)).then(a.id.cmp(&b.id)));
         memories.dedup_by(|later, first| {
-            if later.claim != first.claim || later.account != first.account {
+            if later.view.claim != first.view.claim || later.account != first.account {
                 return false;
             }
             first.sources.append(&mut later.sources);
@@ -275,31 +270,31 @@ impl Minds {
         });
         let view = &mut self.beliefs[who.index()];
         view.clear();
-        view.extend(memories.iter().map(|m| m.view));
+        view.extend(memories.iter().map(|m| m.view.clone()));
         if let Some(changes) = &mut self.changes { changes.refresh(who, memories); }
     }
 
-    pub(crate) fn clash(&self, who: PersonId, claim: &Claim, account: Option<AccountId>) -> Option<(usize, usize, Belief)> {
+    pub(crate) fn clash(&self, who: PersonId, claim: &Claim, account: Option<AccountId>) -> Option<(usize, usize, Held)> {
         let memories = self.memories.get(who.index())?;
         let clashes = memories.iter().enumerate().filter(|(_, m)| m.account == account).filter_map(|(i, m)| {
-            let direct = m.sources.iter().enumerate().filter(|(_, b)| contradicts(b.claim.view(), claim.view())).max_by_key(|(_, b)| strength(b));
-            let disputed = if contradicts(m.claim.view(), claim.view()) {
+            let direct = m.sources.iter().enumerate().filter(|(_, b)| contradicts(b.held.claim.view(), claim.view())).max_by_key(|(_, b)| strength(b));
+            let disputed = if contradicts(m.view.claim.view(), claim.view()) {
                 let (j, disputed) = m.dispute(claim);
                 Some((i, j, disputed))
             } else { None };
             match (direct, disputed) {
                 (Some((_, b)), Some(d)) if strength(&d.2) > strength(b) => Some(d),
-                (Some((j, b)), _) => Some((i, j, b.belief)),
+                (Some((j, b)), _) => Some((i, j, b.held.clone())),
                 (None, d) => d,
             }
         });
         clashes.max_by_key(|(_, _, b)| strength(b))
     }
 
-    pub(crate) fn revise(&mut self, who: PersonId, old: Belief, confidence: Unit, account: Option<AccountId>) {
-        let Some(i) = self.held_in(who, &Claim::from_frame(&old.claim), |m| m.account == account) else { return };
+    pub(crate) fn revise(&mut self, who: PersonId, old: &Held, confidence: Unit, account: Option<AccountId>) {
+        let Some(i) = self.held_in(who, &old.claim, |m| m.account == account) else { return };
         let m = &mut self.memories[who.index()][i];
-        let source = m.sources.iter().position(|b| b.belief == old).unwrap_or_else(|| m.summarize().2);
+        let source = m.sources.iter().position(|b| b.held == *old).unwrap_or_else(|| m.summarize().1);
         m.sources[source].set_confidence(confidence);
         self.refresh(who);
     }
@@ -308,6 +303,7 @@ impl Minds {
 #[cfg(test)]
 mod claim_tests {
     use super::*;
+    use crate::fx::*;
     use kernel::{draw_below, stream, PlaceId};
     use world::social::{deed, feels, Feeling};
     use world::{Deed, Pos, Thing, Verb};
@@ -323,14 +319,11 @@ mod claim_tests {
     fn check(m: &Minds, what: &str) {
         for (who, list) in m.memories.iter().enumerate() {
             for mem in list {
-                assert!(mem.claim == Claim::from_frame(&mem.view.claim) && mem.claim.exact() == Claim::from_frame(&mem.view.claim).exact(), "{what}: memory of {who}");
-                for s in &mem.sources {
-                    assert!(s.claim == Claim::from_frame(&s.belief.claim), "{what}: source of {who}");
-                }
+                assert!(mem.view.claim == Claim::from_frame(mem.view.claim.view()) && mem.view.claim.exact() == Claim::from_frame(mem.view.claim.view()).exact(), "{what}: memory of {who}");
             }
-            assert!(list.windows(2).all(|w| (&w[0].claim, w[0].account, w[0].id) <= (&w[1].claim, w[1].account, w[1].id)), "{what}: order of {who}");
-            let view: Vec<_> = list.iter().map(|mem| mem.view).collect();
-            assert_eq!(m.beliefs(p(who as u32)), &view[..], "{what}: beliefs of {who}");
+            assert!(list.windows(2).all(|w| (&w[0].view.claim, w[0].account, w[0].id) <= (&w[1].view.claim, w[1].account, w[1].id)), "{what}: order of {who}");
+            let view: Vec<_> = list.iter().map(|mem| mem.view.clone()).collect();
+            assert_eq!(m.held_of(p(who as u32)), &view[..], "{what}: beliefs of {who}");
         }
     }
 

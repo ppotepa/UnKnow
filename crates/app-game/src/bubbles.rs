@@ -14,7 +14,7 @@ use crate::game::Game;
 use crate::known::How;
 use crate::{claims, reads};
 use know::claim::Claim;
-use overmind::claim_of;
+
 use kernel::rng::stream;
 use kernel::{draw, draw_below, EventId, GameTime, PersonId, Unit};
 use present::canvas::Canvas;
@@ -538,7 +538,7 @@ impl Game {
         } else {
             let steps = 1 + draw_below(seed, stream::TALK, self.player.0 as u64, mark as u64, 0x4845_4152, 2);
             let d = know::Draw { seed, who: self.player, salt: mark as u64 };
-            claim_of(&self.soc.minds.lower(told.view(), steps, d, now.day() as u32))
+            self.soc.minds.lower_claim(&told, steps, d, now.day() as u32)
         };
         self.hear_spoken_of(&claim, speaker, other, How::Overheard, false);
         let words = self.shown(&self.hearing.talks[i], band);
@@ -1061,9 +1061,12 @@ mod speech_tests {
 
 #[cfg(test)]
 mod claim_tests {
+    use know::fx::FrameForms;
     use super::*;
     use crate::journal::Journal;
-    use world::{Belief, Frame, Params, Pos, Ref, Thing, Verb, When};
+    use know::fx::Belief;
+    use overmind::claim_of;
+    use world::{Frame, Params, Pos, Ref, Thing, Verb, When};
 
     /// The old `loudness` on a frame: the oracle of `reads::loudness`.
     fn loudness(f: &Frame) -> i32 {

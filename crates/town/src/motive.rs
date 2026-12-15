@@ -2201,6 +2201,7 @@ impl Life {
 
 #[cfg(test)]
 mod tests {
+    use know::fx::FrameForms;
     use super::*;
     use crate::board::Board;
     use crate::organic::SpeechMode;

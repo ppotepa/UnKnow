@@ -162,9 +162,9 @@ impl Life {
     /// they hold, if any.
     fn asked(&mut self, who: PersonId, of: PersonId, claim: &Claim, mark: u32, cx: &mut Ctx) -> bool {
         // The views are read first; only a belief that is fuller than the question is converted.
-        let fuller = cx.soc.minds.beliefs(of).iter()
+        let fuller = cx.soc.minds.held_of(of).iter()
             .filter(|b| b.claim.specificity() > claim.specificity())
-            .map(|b| Claim::from_frame(&b.claim))
+            .map(|b| b.claim.clone())
             .filter(|c| c.merge(claim).is_some())
             .max_by_key(|c| (c.specificity(), c.clone()));
         let place = self.place_of(who, cx.sim);
@@ -209,9 +209,10 @@ impl Life {
     /// The attack on `who` today, with the place, as they hold it.
     fn own_attack_today(&self, who: PersonId, cx: &Ctx) -> Option<Claim> {
         let today = cx.sim.now().day() as u32;
-        cx.soc.minds.beliefs(who).iter().map(|b| b.claim).find(|c| {
+        cx.soc.minds.held_of(who).iter().map(|b| &b.claim).find(|c| {
+            let c = c.view();
             c.verb == world::Verb::Attack && c.patient == world::Ref::Person(who) && matches!(c.place, world::Where::Near(_)) && c.time == world::When::Day(today)
-        }).map(|c| Claim::from_frame(&c))
+        }).cloned()
     }
 
     /// An offer made: reported, and the one offered to warms to the one who

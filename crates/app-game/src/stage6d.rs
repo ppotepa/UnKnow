@@ -1,12 +1,14 @@
 //! Scripted plays of stage 6, packet D1, without a window: names that are
 //! learnt, the player's book, and the mouse.
 
+use know::fx::FrameForms;
 use crate::game::{Game, Target};
 use crate::pointer::Word;
 use crate::Options;
 use kernel::{PersonId, Unit};
 use platform::Key;
-use world::{Belief, Evidence, Frame, Mode, Params, Ref, Verb};
+use know::fx::Belief;
+use world::{Evidence, Frame, Mode, Params, Ref, Verb};
 
 /// The demo town at noon.
 fn noon() -> Game {

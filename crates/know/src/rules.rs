@@ -57,14 +57,10 @@ fn rival_incidents(a: &Frame, b: &Frame) -> bool {
 
 
 impl Minds {
-    /// True when a frame names the person or one of their own as doer or done to.
-    pub fn concerns(&self, who: PersonId, f: &Frame) -> bool {
-        f.involves(who) || self.kin_of(who).iter().any(|&k| f.involves(k))
-    }
-
-    /// `concerns` of a claim: the same, read from the view.
+    /// True when a claim names the person or one of their own as doer or done to.
     pub fn concerns_claim(&self, who: PersonId, c: &Claim) -> bool {
-        self.concerns(who, c.view())
+        let f = c.view();
+        f.involves(who) || self.kin_of(who).iter().any(|&k| f.involves(k))
     }
 }
 
@@ -155,13 +151,14 @@ mod tests {
     }
 
     #[test]
-    fn concerns_claim_is_concerns_over_the_set() {
+    fn concerns_claim_is_the_frames_involves_over_the_set() {
         let mut m = Minds::new(4);
         m.set_kin(p(2), vec![p(1)]);
         for f in set() {
             let c = Claim::from_frame(&f);
             for who in 0..4 {
-                assert_eq!(m.concerns_claim(p(who), &c), m.concerns(p(who), &f), "{who} {f:?}");
+                let want = f.involves(p(who)) || m.kin_of(p(who)).iter().any(|&k| f.involves(k));
+                assert_eq!(m.concerns_claim(p(who), &c), want, "{who} {f:?}");
             }
         }
     }

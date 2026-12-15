@@ -71,15 +71,15 @@ impl Life {
         let mut direct: Option<(GameTime, Claim)> = None;
         let mut relayed: Option<(GameTime, Claim)> = None;
         // The cheap tests run on the stored frame; a claim is made only for a candidate that passes them.
-        for bel in minds.beliefs(a) {
-            if bel.hops >= 5 || !bel.claim.is_deed() || now.since(bel.acquired) > GameTime::DAY {
+        for bel in minds.held_of(a) {
+            if bel.hops >= 5 || !bel.claim.view().is_deed() || now.since(bel.acquired) > GameTime::DAY {
                 continue;
             }
             let best = if bel.hops < 3 { &mut direct } else { &mut relayed };
-            if !best.as_ref().is_none_or(|old| (bel.acquired, bel.claim) > (old.0, *old.1.view())) {
+            if !best.as_ref().is_none_or(|old| (bel.acquired, *bel.claim.view()) > (old.0, *old.1.view())) {
                 continue;
             }
-            let c = claim_of(&bel.claim);
+            let c = bel.claim.clone();
             if minds.held(b, &c).is_none() && !self.keeps_for_own_claim(a, b, &c, cx) {
                 *best = Some((bel.acquired, c));
             }
@@ -132,15 +132,15 @@ impl Life {
         let hops = memory.as_ref().map_or(0, |h| h.hops);
         let wits = cx.soc.people[a.index()].sheet.attribute(Attribute::Wits).saturating_sub(hops.saturating_mul(2));
         let draw = know::Draw { seed: self.seed, who: a, salt: now.0 ^ (b.0 as u64) << 40 };
-        let news = claim_of(&cx.soc.minds.worn_in_telling(&fv, wits, draw, now.day() as u32));
-        let account = cx.soc.minds.account_of(a, &fv);
-        let told = cx.soc.minds.retell_reported(a, b, fv, *news.view(), now);
+        let news = cx.soc.minds.worn_in_telling_claim(f, wits, draw, now.day() as u32);
+        let account = cx.soc.minds.account_of_claim(a, f);
+        let told = cx.soc.minds.retell_held(a, b, f, &news, now);
         let whole = match account {
             Some(id) => cx.soc.minds.held_account(b, &news, id),
             None => cx.soc.minds.held(b, &news),
-        }.map(|h| h.claim).filter(|c| *c != news);
+        }.map(|h| h.claim.clone()).filter(|c| *c != news);
         let place = self.place_of(a, cx.sim);
-        let mark = self.note(place, What::Told { from: a, to: b, claim: *news.view(), told, whole: whole.as_ref().map(|c| *c.view()) }, [cause, source]);
+        let mark = self.note(place, What::Told { from: a, to: b, claim: *news.view(), told: told.clone(), whole: whole.as_ref().map(|c| *c.view()) }, [cause, source]);
         let before = cx.soc.town.strength_of(&news);
         let after = cx.soc.town.add_claim(&news, TOLD_STRENGTH);
         self.note(None, What::Rumour { claim: *news.view(), by: TOLD_STRENGTH, before, after }, [Cause::Mark(mark), Cause::None]);
@@ -171,13 +171,15 @@ impl Life {
 
 #[cfg(test)]
 mod tests {
+    use know::fx::FrameForms;
     use super::*;
     use crate::{Board, Plan};
     use kernel::{PlaceId, Unit};
     use overmind::{Persona, Society};
     use sim::Sim;
     use std::cell::Cell;
-    use world::{Belief, Evidence, Params, Ref, Thing, Verb};
+    use know::fx::Belief;
+    use world::{Evidence, Params, Ref, Thing, Verb};
 
     const A: PersonId = PersonId(0);
     const B: PersonId = PersonId(1);
@@ -334,7 +336,7 @@ mod tests {
                 None => cx.soc.minds.holds(b, &news),
             }.map(|h| h.claim).filter(|c| *c != news);
             let place = self.place_of(a, cx.sim);
-            let mark = self.note(place, What::Told { from: a, to: b, claim: news, told, whole }, [cause, source]);
+            let mark = self.note(place, What::Told { from: a, to: b, claim: news, told: told.clone(), whole }, [cause, source]);
             let before = cx.soc.town.strength(&news);
             let after = cx.soc.town.add(news, TOLD_STRENGTH);
             self.note(None, What::Rumour { claim: news, by: TOLD_STRENGTH, before, after }, [Cause::Mark(mark), Cause::None]);

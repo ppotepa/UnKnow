@@ -136,7 +136,7 @@ fn reveal(s: &Situation, act: Act, claim: &Claim, ops: &mut Vec<Op>) {
 
 /// What I hold, as claims, in the order of `s.bears`: converted once per question.
 fn held_of(s: &Situation) -> Vec<Claim> {
-    s.bears.iter().map(|b| claim_of(&b.claim)).collect()
+    s.bears.iter().map(|b| b.claim.clone()).collect()
 }
 
 /// The strongest deed I know of that the person did or underwent.

@@ -396,9 +396,9 @@ impl Life {
         // Deeds of the hunt that someone besides the doer knows of.
         let mut deeds: Vec<Claim> = Vec::new();
         for p in 0..soc.people.len() as u32 {
-            for b in soc.minds.beliefs(PersonId(p)) {
-                if b.claim.is_hunt() && b.claim.is_deed() {
-                    let c = Claim::from_frame(&b.claim);
+            for b in soc.minds.held_of(PersonId(p)) {
+                if b.claim.view().is_hunt() && b.claim.view().is_deed() {
+                    let c = b.claim.clone();
                     if !deeds.contains(&c) && holders_claim(soc, &c) > 0 {
                         deeds.push(c);
                     }
@@ -770,10 +770,12 @@ pub(crate) fn beast_of(want: &Frame) -> u8 {
 
 #[cfg(test)]
 mod tests {
+    use know::fx::FrameForms;
     use super::*;
     use crate::fixtures::{flour, FARMER, KEEPER};
     use world::social::{deed, feels};
-    use world::{Belief, Verb};
+    use know::fx::Belief;
+    use world::{Verb};
 
     fn note(claim: Option<Frame>) -> Note {
         Note { id: 1, section: Section::News, source: Source::Warning(1), claim, text: String::new(), read: false, author: None, backers: Vec::new(), reward: 0, day: 1 }

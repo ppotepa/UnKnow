@@ -741,7 +741,7 @@ impl Life {
             pressure: snap.map_or_else(|| pressure(who, cx.sim, cx.soc), |s| s.pressure),
             vector: self.vectors[who.index()],
             options,
-            own: cx.soc.minds.concerns(who, &f),
+            own: world::About::involves(&f, who) || cx.soc.minds.kin_of(who).iter().any(|&k| world::About::involves(&f, k)),
             roll: draw(self.seed, stream::TALK, who.0 as u64, WEIGH, now.0 ^ (self.decision_marks as u64) << 32),
         };
         let place = self.place_of(who, cx.sim);

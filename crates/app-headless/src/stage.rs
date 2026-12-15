@@ -5,6 +5,7 @@
 //! goes up on the board with its author; a request with a reward appears.
 //! Every link is found in the chronicle by its causes.
 
+use know::fx::FrameForms;
 use std::collections::BTreeSet;
 
 use chronicle::{Event, Kind, Log};

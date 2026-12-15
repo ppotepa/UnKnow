@@ -9,6 +9,7 @@
 //! part, so any change still fails. Re-recording is the coordinator's act (UPDATE_GOLDEN=1) and
 //! is not part of any step that moves code.
 
+use know::fx::FrameForms;
 use crate::bubbles::{band_for, Band, Talk};
 use crate::converse::{Pick, Stage, GROUPS};
 use crate::game::Game;
@@ -19,7 +20,8 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 use talk::{Act, Tone};
 use world::items::Item;
-use world::{Belief, Evidence, Frame, Mode, Params, PlaceKind, Pos, Ref, Role, Verb};
+use know::fx::Belief;
+use world::{Evidence, Frame, Mode, Params, PlaceKind, Pos, Ref, Role, Verb};
 
 /// The four recorded texts.
 #[derive(Default)]

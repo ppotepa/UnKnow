@@ -249,6 +249,7 @@ impl Game {
 
 #[cfg(test)]
 mod tests {
+    use know::fx::FrameForms;
     use super::*;
     use world::items::Holdings;
     use world::Params;
@@ -289,7 +290,7 @@ mod tests {
         for i in 0..12u32 {
             let claim = world::Frame::new(world::Verb::Flee).agent(world::Ref::Person(kernel::PersonId(i % 5 + 1))).on(world::When::Day(i % 4));
             let acquired = kernel::GameTime(now.0 + (i % 3) as u64);
-            g.soc.minds.learn(me, world::Belief { claim, confidence: Unit::from_percent(80), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired, worn: 0 });
+            g.soc.minds.learn(me, know::fx::Belief { claim, confidence: Unit::from_percent(80), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired, worn: 0 });
         }
         let mut old = g.soc.minds.beliefs(me).to_vec();
         old.sort_by_key(|b| std::cmp::Reverse((b.acquired, b.claim)));

@@ -4,7 +4,8 @@ use crate::*;
 use kernel::{GameTime, PersonId, PlaceId, Unit};
 use talk::{read, Act, Move, Outcome, Talk, Tone, Weight};
 use world::social::{asks_feeling, deed, feels, incident};
-use world::{Belief, Evidence, Feeling, Frame, Names, Ref, Relation, Sheet, Skill, Temperament, Tension, Thing, Verb};
+use know::fx::{Belief, FrameForms};
+use world::{Evidence, Feeling, Frame, Names, Ref, Relation, Sheet, Skill, Temperament, Tension, Thing, Verb};
 
 const NOW: GameTime = GameTime(12 * GameTime::HOUR);
 const YOU: PersonId = PersonId(0);
@@ -644,7 +645,7 @@ fn the_spelling_holds_what_rules_reads_and_nothing_else() {
         Box::new(|s| s.reading.honest = !s.reading.honest),
         Box::new(|s| s.outcome = Outcome::Hardens),
         Box::new(|s| s.about = None),
-        Box::new(|s| s.bears.push(saw(theft(YOU)))),
+        Box::new(|s| s.bears.push(saw(theft(YOU)).into())),
         Box::new(|s| s.mood = tense(70)),
         Box::new(|s| s.earshot.push(TOM)),
         Box::new(|s| s.overheard = !s.overheard),
@@ -777,7 +778,7 @@ fn every_operation_and_enum_tag_roundtrips_losslessly() {
         let mut input = s.clone();
         let mut belief = saw(c);
         belief.evidence = evidence;
-        input.bears.push(belief);
+        input.bears.push(belief.into());
         let encoded = record_phase(&input, &N, &[], RecordPhase::Decide);
         assert_eq!(decode_record_phase(&encoded).unwrap().0, input);
     }
@@ -862,9 +863,9 @@ fn a_telling_reports_what_it_changed() {
     let claim = theft(TOM);
     soc.minds.learn(YOU, saw(claim));
     let done = alone_with(&mut soc, YOU, &[Op::Tell { from: YOU, to: EDDA, claim }, Op::Tell { from: YOU, to: EDDA, claim }]);
-    let first = done[0].told.expect("a telling reports");
+    let first = done[0].told.clone().expect("a telling reports");
     assert_eq!((first.heard, first.new_belief), (know::Heard::New, true));
-    assert_eq!(done[1].told.map(|t| (t.heard, t.new_belief)), Some((know::Heard::Known, false)));
+    assert_eq!(done[1].told.clone().map(|t| (t.heard, t.new_belief)), Some((know::Heard::Known, false)));
 }
 
 #[test]

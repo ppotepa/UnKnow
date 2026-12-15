@@ -98,7 +98,7 @@ impl Snap {
             health: g.soc.health[me],
             coins: g.life.coins(&g.soc, g.player),
             items: held.counts.iter().map(|&c| u32::from(c)).sum(),
-            beliefs: g.soc.minds.beliefs(g.player).len(),
+            beliefs: g.soc.minds.held_of(g.player).len(),
             named: g.known.listed().filter(|(_, a)| a.name.is_some()).count(),
         }
     }

@@ -178,6 +178,7 @@ impl Game {
 
 #[cfg(test)]
 mod tests {
+    use know::fx::FrameForms;
     use super::*;
 
     fn line(day: u32, second: u32, thread: Thread, text: &str) -> Line {
