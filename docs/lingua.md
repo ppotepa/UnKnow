@@ -635,6 +635,8 @@ The model is the smallest that can do the step with its interface and test given
 
 Twelve steps for workers and one for the coordinator. Order: 3S1p, 3S1a, 3S1b and 3S1d at once (four branches, disjoint files); then 3S1c; then 3S1e, 3S1g and 3S1i at once; then 3S1h, 3S1f and 3S1j at once (`telling.rs`, `fading.rs` and `context.rs`, which 3S1d made separate); then 3S1m. Each step merges alone and leaves everything passing, since until 3S1g nothing reads the claims.
 
+**Built (3S1a, 2026-12-15).** `mcl/frame_blur.rs` changes the message's nodes, but reads the verb and whether it needs the role through `to_frame`; 4L1, which deletes the frame, must read both from the legend's signature instead. Its trades list copies `world`'s sixteen and must follow it.
+
 #### 5. The risks
 
 | Risk | Where | Guard |
