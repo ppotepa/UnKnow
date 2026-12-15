@@ -53,6 +53,35 @@ fn p(n: u32) -> PersonId {
     PersonId(n)
 }
 
+
+/// The days (counted from 1) whose exchanges are written whole; the others by a digest.
+const WHOLE_DAYS: [u32; 5] = [1, 2, 10, 20, 40];
+
+/// A Hash64 of a text: any change to it fails the golden, and the head names where.
+fn digest(text: &str) -> u64 {
+    let mut h = kernel::Hash64::new();
+    h.bytes(text.as_bytes());
+    h.finish()
+}
+
+/// One entry of a golden: the whole text, or one line with the hashes after it and a digest of the whole text.
+fn flush(out: &mut String, head: &str, body: &str, whole: bool, tail: &str) {
+    if whole {
+        line(out, head.to_string());
+        out.push_str(body);
+    } else {
+        line(out, format!("{head} {tail} digest {:016x}", digest(&format!("{head}\n{body}"))));
+    }
+}
+
+/// What a deed of this verb takes, as the game's own past draws it.
+fn thing_for(verb: Verb, n: u32) -> Thing {
+    match verb {
+        Verb::Steal => Thing::Coins(2 + n as u16),
+        Verb::Give => Thing::Item(Item::Bread as u8),
+        _ => Thing::None,
+    }
+}
 fn line(out: &mut String, text: String) {
     out.push_str(&text);
     out.push('\n');
@@ -127,8 +156,23 @@ fn recorded(out: &mut String, s: &Situation, ops: &[Op], phase: RecordPhase) {
         Some(again) => (again == ops).to_string(),
         None => "none".to_string(),
     };
+    let cause = if replay != "none" { String::new() } else if s.reading.heard_by as usize != s.earshot.len() { " heard_by!=earshot".to_string() } else { " other".to_string() };
+    let key = format!("{replay} {}{cause}", if matches!(phase, RecordPhase::Decide) { "decide" } else { "react" });
+    TALLY.with(|t| *t.borrow_mut().entry(key).or_insert(0) += 1);
     out.push_str(&text);
     line(out, format!("  replay {replay}"));
+}
+
+thread_local! {
+    /// How the replay of every record of the running test came out, by result, phase and cause.
+    static TALLY: std::cell::RefCell<std::collections::BTreeMap<String, u32>> = const { std::cell::RefCell::new(std::collections::BTreeMap::new()) };
+}
+
+/// The tally of the replays so far, as lines of the golden; empties it.
+fn tally(out: &mut String) {
+    for (k, n) in TALLY.with(|t| std::mem::take(&mut *t.borrow_mut())) {
+        line(out, format!("replay tally {k}: {n}"));
+    }
 }
 
 /// The fixed facts a moment needs, carried by the caller.
@@ -192,7 +236,8 @@ fn drive(soc: &mut Society, seed: u64, people: u32, calls: u32, out: &mut String
         let other = p((target.0 + 1 + s(3, people - 1)) % people);
         // Something happens now and then, and two people saw it.
         let victim = other;
-        let fresh = deed(Verb::ALL_DEEDS[s(4, Verb::ALL_DEEDS.len() as u32) as usize], actor, Ref::Person(victim), Thing::Coins(1 + s(5, 9) as u16), PlaceId(1 + s(6, 4)), day);
+        let verb = Verb::ALL_DEEDS[s(4, Verb::ALL_DEEDS.len() as u32) as usize];
+        let fresh = deed(verb, actor, Ref::Person(victim), thing_for(verb, s(5, 9)), PlaceId(1 + s(6, 4)), day);
         if call % 4 == 0 {
             soc.minds.learn(actor, seen(fresh, now));
             soc.minds.learn(who(7), seen(fresh, now));
@@ -212,13 +257,16 @@ fn drive(soc: &mut Society, seed: u64, people: u32, calls: u32, out: &mut String
         if call % 4 == 0 {
             talk = Talk::new();
         }
-        line(out, format!("call {call} day {day} seed {seed}"));
         let mut m = moment(now, seed.wrapping_add(u64::from(call)), 1 + s(19, 3), mood, &mut tension, &near, deal);
+        let mut body = String::new();
         match soc.exchange(&mut rules, &mut talk, mv, &mut m) {
-            Some(ex) => describe(out, &ex, soc),
-            None => line(out, format!("  none hash society {:016x} town {:016x}", soc.hash(), soc.town.hash())),
+            Some(ex) => describe(&mut body, &ex, soc),
+            None => line(&mut body, "  none".to_string()),
         }
+        let tail = format!("society {:016x} town {:016x}", soc.hash(), soc.town.hash());
+        flush(out, &format!("call {call} day {day} seed {seed}"), &body, WHOLE_DAYS.contains(&(day + 1)), &tail);
     }
+    tally(out);
     line(out, format!("end society {:016x} minds {:016x} town {:016x} rumours {}", soc.hash(), soc.minds.hash(), soc.town.hash(), soc.town.rumours().len()));
 }
 
@@ -274,6 +322,7 @@ fn every_act_against_every_topic() {
     let mut i = 0u32;
     for act in Act::ALL {
         for variant in 0..9u32 {
+            let mut body = String::new();
             let outcome = OUTCOMES[(i % 4) as usize];
             let tone = TONES[((i / 4) % 4) as usize];
             let topic = topic_of(variant, held, fresh, p(5));
@@ -288,31 +337,33 @@ fn every_act_against_every_topic() {
             let s = soc.situation(p(1), mv, read(&mv, variant == 4, 0), weight, outcome, &m);
             let mut rules = Rules;
             let ops = Policy::decide(&mut rules, &s);
-            line(&mut out, format!("act {} variant {variant} outcome {outcome:?} tone {tone:?}", act.name()));
-            recorded(&mut out, &s, &ops, RecordPhase::Decide);
+            recorded(&mut body, &s, &ops, RecordPhase::Decide);
             let done = {
                 let mut book = soc.book(m.tension);
                 apply(&ops, &s, &mut book, now)
             };
             for d in &done {
-                line(&mut out, format!("  done {}", done_text(d)));
+                line(&mut body, format!("  done {}", done_text(d)));
             }
             let reply = reply_of(&done);
             let mut own = soc.situation(p(0), mv, read(&mv, variant == 4, 0), weight, outcome, &m);
             own.overheard = false;
             let react = Policy::react(&mut rules, &own, reply);
-            recorded(&mut out, &own, &react, RecordPhase::React(reply));
+            recorded(&mut body, &own, &react, RecordPhase::React(reply));
             let done_own = {
                 let mut book = soc.book(m.tension);
                 apply(&react, &own, &mut book, now)
             };
             for d in &done_own {
-                line(&mut out, format!("  own {}", done_text(d)));
+                line(&mut body, format!("  own {}", done_text(d)));
             }
-            line(&mut out, format!("  hash society {:016x} town {:016x}", soc.hash(), soc.town.hash()));
+            line(&mut body, format!("  hash society {:016x} town {:016x}", soc.hash(), soc.town.hash()));
+            let tail = format!("society {:016x} town {:016x}", soc.hash(), soc.town.hash());
+            flush(&mut out, &format!("act {} variant {variant} outcome {outcome:?} tone {tone:?}", act.name()), &body, i < 9, &tail);
             i += 1;
         }
     }
+    tally(&mut out);
     check("overmind-pin-matrix", &out);
 }
 
@@ -383,19 +434,22 @@ fn moves_overheard_at_the_edge_of_earshot() {
             let mut talk = Talk::new();
             let mv = Move { actor: p(0), target: p(1), act: if round % 2 == 0 { Act::Tell } else { Act::Gossip }, tone: Tone::Plain, topic: Some(whole) };
             let mut m = moment(GameTime(now.0 + u64::from(round) * 17), seed * 100 + u64::from(round), 2, Tension::ZERO, &mut tension, &near, None);
-            line(&mut out, format!("edge seed {seed} round {round}"));
+            let mut body = String::new();
             match soc.exchange(&mut Rules, &mut talk, mv, &mut m) {
                 Some(ex) => {
                     for (who, _) in &ex.heard {
                         let heard = ex.log.iter().find(|(s, _)| s.me == *who && s.overheard).and_then(|(s, _)| s.heard);
-                        line(&mut out, format!("  overheard by {} {}", who.0, spell(heard)));
+                        line(&mut body, format!("  overheard by {} {}", who.0, spell(heard)));
                     }
-                    describe(&mut out, &ex, &soc);
+                    describe(&mut body, &ex, &soc);
                 }
-                None => line(&mut out, "  none".to_string()),
+                None => line(&mut body, "  none".to_string()),
             }
+            let tail = format!("society {:016x} town {:016x}", soc.hash(), soc.town.hash());
+            flush(&mut out, &format!("edge seed {seed} round {round}"), &body, round == 0, &tail);
         }
     }
+    tally(&mut out);
     check("overmind-pin-edge", &out);
 }
 
