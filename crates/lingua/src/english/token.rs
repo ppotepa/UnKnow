@@ -278,6 +278,8 @@ fn casual(w: &str) -> Option<Vec<String>> {
         "gotta" => v(&["have", "to"]),
         "dunno" => v(&["do", "not", "know"]),
         "ty" | "thx" | "thnx" => v(&["thanks"]),
+        "rn" => v(&["right", "now"]),
+        "tho" => v(&["although"]),
         "sry" | "soz" => v(&["sorry"]),
         "cya" | "seeya" => v(&["see", "you", "later"]),
         "yep" | "yup" | "yeah" => v(&["yes"]),

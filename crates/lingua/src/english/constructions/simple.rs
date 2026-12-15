@@ -181,7 +181,7 @@ pub(super) fn check_certainty(m: &Message, shape: &Shape) -> Result<(), Gap> {
     use crate::mcl::Certainty as C;
     let ok = match m.certainty {
         C::Sure | C::Think => true,
-        C::DontKnow => matches!(shape.kind, Kind::YesNo | Kind::Wh),
+        C::DontKnow => matches!(shape.kind, Kind::YesNo | Kind::Wh) || denies_knowing(m),
         C::Heard => m.act == Act::Report,
         C::Guess => m.act == Act::Doubt,
     };
@@ -189,6 +189,18 @@ pub(super) fn check_certainty(m: &Message, shape: &Shape) -> Result<(), Gap> {
         Ok(())
     } else {
         Err(Gap::Unsupported("a certainty other than sure or think"))
+    }
+}
+
+/// Whether the message says that its speaker does not know something ("I don't know where the smith
+/// is."): the not knowing is then in the words, and the certainty adds nothing to them.
+fn denies_knowing(m: &Message) -> bool {
+    let Some(Node::Op { op: Op::Not, args }) = m.nodes.first() else { return false };
+    match args.first().and_then(|a| m.nodes.get(a.0 as usize)) {
+        Some(Node::Op { op: Op::Knows, args }) => {
+            matches!(args.first().and_then(|h| m.nodes.get(h.0 as usize)), Some(Node::En(e)) if *e == m.speaker || *e == Ent::Speaker)
+        }
+        _ => false,
     }
 }
 
@@ -741,6 +753,26 @@ impl<'a> B<'a> {
                     Got::Arg(a) => args.push((Function::Complement, a)),
                     _ => return Err(Gap::Unsupported("a name that is not there")),
                 },
+                // "the name of X": the message gives the holder, the world gives the name.
+                Some(Node::En(Ent::Desc { of: Some(h), .. })) => {
+                    let known = match self.node(*h) {
+                        Some(Node::En(e)) => (self.who.name)(e),
+                        _ => None,
+                    };
+                    let name = known.ok_or(Gap::Unsupported("the name of the speaker is not known to the message"))?;
+                    args.push((
+                        Function::Complement,
+                        Arg::Noun(NounGroup {
+                            det: Det::None,
+                            adjectives: Vec::new(),
+                            head: NounHead::Name(name),
+                            number: Number::Singular,
+                            quantity: None,
+                            of: None,
+                            relative: None,
+                        }),
+                    ));
+                }
                 _ => return Err(Gap::Unsupported("the name of the speaker is not known to the message")),
             }
         } else if let Some(sn) = get(subject_role) {

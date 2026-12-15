@@ -1,13 +1,12 @@
-#![cfg(feature = "old-tests")]
 //! The token of the record: `Claim::encode` and `decode` are the frame's token
 //! (docs/lingua.md 13.2, step 3S2h).
 use kernel::{PersonId, PlaceId};
 use know::claim::Claim;
-use overmind::{replay_record_phase, spell_claim, spell_frame};
-use world::{Frame, Mode, Names, Ref, Role, Verb, When, Where};
+use overmind::{replay_record_phase, spell_claim};
+use world::{Namer, Who, Facet, Moment, Site};
 
 struct N;
-impl Names for N {
+impl Namer for N {
     fn person(&self, p: PersonId) -> String { format!("person{}", p.0) }
     fn place(&self, p: PlaceId) -> String { format!("place{}", p.0) }
     fn kind(&self, k: u8) -> String { format!("kind{k}") }
@@ -39,47 +38,49 @@ fn a_line_written_by_main_replays_to_its_recorded_operations() {
     assert_eq!(overmind::replay_record_phase(again), Some(ops));
 }
 
+/// The legacy token (version 1) of the attack of person 1 on person 3 at place 4 on day 10.
+const GOOD: &str = "61747461636b286167656e743a50312070617469656e743a503320706c6163653a6174287034292074696d653a64313029";
+
 #[test]
-fn the_corner_frames_survive_encode_then_decode() {
-    let attack = Frame::new(Verb::Attack).agent(Ref::Person(p(1))).patient(Ref::Person(p(3))).at(Where::At(PlaceId(4))).on(When::Day(10));
-    for f in [attack.mode(Mode::Asks(Role::Agent)), attack.mode(Mode::Asks(Role::Place)), attack.on(When::About(65535)), attack.on(When::About(65536 - 1)), attack] {
-        let c = Claim::from_frame(&f);
+fn the_corner_claims_survive_encode_then_decode() {
+    let attack = Claim::event("Attack").agent(Who::Person(p(1))).patient(Who::Person(p(3))).at(Site::At(PlaceId(4))).on(Moment::Day(10));
+    let mut text = String::new();
+    for c in [attack.asks(Facet::Agent), attack.asks(Facet::Place), attack.on(Moment::About(65535)), attack.on(Moment::About(65536 - 1)), attack.clone()] {
         let back = Claim::decode(&c.encode()).expect("decodes");
         assert_eq!(back, c);
         // Version 2 is the message's text: a claim that is not exact (a question naming the role
-        // it asks about) comes back as the message gives it; the legacy token reads as the message.
-        if c.exact() { assert_eq!(*back.view(), f); }
-        assert_ne!(c.encode(), f.encode());
-        assert_eq!(Claim::decode(&f.encode()), Some(c.clone()));
-        assert_eq!(spell_claim(&c, &N), spell_frame(&f, &N));
+        // it asks about) comes back as the message gives it.
+        { assert_eq!(back.gist(), c.gist()); }
+        text.push_str(&format!("corner {} {}\n", c.encode(), spell_claim(&c, &N)));
     }
+    // The legacy token reads as the same claim.
+    assert_eq!(Claim::decode(GOOD).map(|c| c.spell_view()), Some(attack.spell_view()));
+    golden::check("overmind-record-corners", &text);
 }
 
 #[test]
-fn decode_refuses_what_the_frame_decoder_refuses() {
-    // The legacy token (version 1); the refusals are those of the frame's decoder.
-    let good = Frame::new(Verb::Attack).agent(Ref::Person(p(1))).patient(Ref::Person(p(3))).at(Where::At(PlaceId(4))).on(When::Day(10)).encode();
+fn decode_refuses_what_the_frame_decoder_refused() {
+    // The legacy token (version 1) and its malformed neighbours.
+    let good = GOOD;
     let mut tokens: Vec<String> = vec![String::new(), "-".into(), "zz".into(), "0".into(), "g0".into(), "61".into(), "61747461636b".into(), "ffffffff".into(), good.to_uppercase(), format!("{good}00"), format!("{good} "), format!(" {good}")];
     for cut in [1, 2, 3, 5, 8, 13, 21, 34, 55, 77] {
         tokens.push(good[..cut.min(good.len())].to_string());
         tokens.push(good[..good.len() - cut.min(good.len())].to_string());
     }
     for i in 0..18 {
-        let mut b = good.clone().into_bytes();
+        let mut b = good.to_string().into_bytes();
         let at = (i * 7) % b.len();
         b[at] = b"xg!-,;()=:"[i % 10];
         tokens.push(String::from_utf8(b).unwrap());
     }
     assert!(tokens.len() >= 50);
     let mut refused = 0;
+    let mut text = String::new();
     for t in &tokens {
-        let old = Frame::decode(t);
         let new = Claim::decode(t);
-        assert_eq!(old.is_some(), new.is_some(), "{t}");
-        if let (Some(o), Some(n)) = (old, new) { assert_eq!(o, *n.view(), "{t}"); }
-        refused += new_refused(t) as usize;
+        refused += usize::from(new.is_none());
+        text.push_str(&format!("token {t} {}\n", new.map_or_else(|| "-".to_string(), |c| c.spell_view())));
     }
     assert!(refused >= 20, "the set must mostly be malformed");
+    golden::check("overmind-record-tokens", &text);
 }
-
-fn new_refused(t: &str) -> bool { Claim::decode(t).is_none() }

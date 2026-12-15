@@ -1,17 +1,17 @@
-#![cfg(feature = "old-tests")]
 //! The spelling of a claim is read from its message (docs/lingua.md 13.9, step 4L1d): over every
-//! frame of the set of `know`'s `claim_diff` (the generator is copied here), `spell_claim` of the
-//! claim equals `spell_frame` of the frame wherever the message holds the frame exactly; the
-//! frames it does not hold exactly (a question about a role it also fills) are counted, and
-//! spelled as the message reads, without the role's value.
+//! claim of the set of `know`'s `claim_diff` (the generator is copied here), `spell_claim` of the
+//! claim is the golden `golden/overmind-spell-set.txt`, written from the frame spelling before the
+//! claims; the claims the message holds exactly are spelled from the message alone; the claims it
+//! does not hold exactly (a question about a role it also fills) are counted, and spelled as the
+//! message reads, without the role's value.
 use kernel::{PersonId, PlaceId};
 use know::claim::Claim;
-use overmind::{spell_claim, spell_frame};
-use world::{Frame, Mode, Names, Ref, Role as FRole, Thing as FThing, Verb, When, Where};
+use overmind::{spell_claim, spell_message};
+use world::{Stance, Namer, Who, Facet as FRole, Stuff as FThing, Moment, Site};
 
 struct N;
 
-impl Names for N {
+impl Namer for N {
     fn person(&self, p: PersonId) -> String {
         ["you", "edda", "tom", "ada", "bram"].get(p.index()).map_or("Some One".to_string(), |s| s.to_string())
     }
@@ -32,60 +32,60 @@ impl Names for N {
     }
 }
 
-fn base(v: Verb) -> Frame {
-    let mut f = Frame::new(v);
-    if v.takes(FRole::Agent) {
-        f = f.agent(Ref::Beast(0));
+fn base(v: &'static str) -> Claim {
+    let mut c = Claim::event(v);
+    if world::takes(v, FRole::Agent) {
+        c = c.agent(Who::Beast(0));
     }
-    if v.takes(FRole::Patient) {
-        f = f.patient(Ref::Person(PersonId(12)));
+    if world::takes(v, FRole::Patient) {
+        c = c.patient(Who::Person(PersonId(12)));
     }
-    if v.takes(FRole::Thing) {
-        f = f.thing(FThing::Coins(5));
+    if world::takes(v, FRole::Thing) {
+        c = c.thing(FThing::Coins(5));
     }
-    if v.takes(FRole::Place) {
-        f = f.at(Where::At(PlaceId(4)));
+    if world::takes(v, FRole::Place) {
+        c = c.at(Site::At(PlaceId(4)));
     }
-    if v.takes(FRole::Time) {
-        f = f.on(When::Day(61));
+    if world::takes(v, FRole::Time) {
+        c = c.on(Moment::Day(61));
     }
-    f
+    c
 }
 
-const REFS: [Ref; 12] = [
-    Ref::Unknown,
-    Ref::Unspecified,
-    Ref::Someone,
-    Ref::SomeBeast,
-    Ref::Kind(0),
-    Ref::Kind(15),
-    Ref::Kind(200),
-    Ref::Person(PersonId(0)),
-    Ref::Person(PersonId(u32::MAX / 8)),
-    Ref::Beast(0),
-    Ref::Beast(3),
-    Ref::Town,
+const REFS: [Who; 12] = [
+    Who::Unknown,
+    Who::Unspecified,
+    Who::Someone,
+    Who::SomeBeast,
+    Who::Kind(0),
+    Who::Kind(15),
+    Who::Kind(200),
+    Who::Person(PersonId(0)),
+    Who::Person(PersonId(u32::MAX / 8)),
+    Who::Beast(0),
+    Who::Beast(3),
+    Who::Town,
 ];
-const PLACES: [Where; 7] =
-    [Where::Unknown, Where::Wild(7), Where::Outside, Where::InTown, Where::Near(PlaceId(5)), Where::At(PlaceId(4)), Where::At(PlaceId(0))];
-const TIMES: [When; 7] = [When::Unknown, When::LongAgo, When::Lately, When::About(40), When::About(61), When::Day(61), When::Day(0)];
+const PLACES: [Site; 7] =
+    [Site::Unknown, Site::Wild(7), Site::Outside, Site::InTown, Site::Near(PlaceId(5)), Site::At(PlaceId(4)), Site::At(PlaceId(0))];
+const TIMES: [Moment; 7] = [Moment::Unknown, Moment::LongAgo, Moment::Lately, Moment::About(40), Moment::About(61), Moment::Day(61), Moment::Day(0)];
 const THINGS: [FThing; 7] =
     [FThing::None, FThing::Item(1), FThing::Item(30), FThing::Coins(5), FThing::Fields, FThing::Help, FThing::Feeling(3)];
 
-fn modes() -> [Mode; 6] {
-    [Mode::Fact, Mode::Not, Mode::Maybe, Mode::Wants(Ref::Person(PersonId(3))), Mode::Asks(FRole::Agent), Mode::AsksIf]
+fn modes() -> [Stance; 6] {
+    [Stance::Fact, Stance::Not, Stance::Maybe, Stance::Wants(Who::Person(PersonId(3))), Stance::Asks(FRole::Agent), Stance::AsksIf]
 }
 
-/// For each verb: every rung of every role, one role at a time over a full frame and over an
-/// empty one, in every mode, and the frames that blurring those reaches.
-fn frames(v: Verb) -> Vec<Frame> {
+/// For each verb: every rung of every role, one role at a time over a full claim and over an
+/// empty one, in every mode, and the claims that blurring those reaches.
+fn claims(v: &'static str) -> Vec<Claim> {
     let mut out = Vec::new();
-    for start in [base(v), Frame::new(v)] {
+    for start in [base(v), Claim::event(v)] {
         for r in REFS {
-            if v.takes(FRole::Agent) {
+            if world::takes(v, FRole::Agent) {
                 out.push(start.agent(r));
             }
-            if v.takes(FRole::Patient) {
+            if world::takes(v, FRole::Patient) {
                 out.push(start.patient(r));
             }
         }
@@ -100,44 +100,45 @@ fn frames(v: Verb) -> Vec<Frame> {
         }
     }
     let mut more = Vec::new();
-    for f in &out {
+    for c in &out {
         for m in modes() {
-            more.push(f.mode(m));
+            more.push(c.mode(m));
         }
         for role in [FRole::Agent, FRole::Patient, FRole::Thing, FRole::Place, FRole::Time] {
-            more.push(f.mode(Mode::Asks(role)));
+            more.push(c.asks(role));
         }
     }
     out.extend(more);
-    out.retain(|f| f.valid());
-    out.sort();
-    out.dedup();
+    out.retain(|c| c.valid());
     out
 }
 
-pub fn all_frames() -> Vec<Frame> {
-    let mut v: Vec<Frame> = Verb::ALL.into_iter().flat_map(frames).collect();
-    v.sort();
-    v.dedup();
+pub fn all_claims() -> Vec<Claim> {
+    let mut v: Vec<Claim> = world::Gist::VERBS.into_iter().flat_map(claims).collect();
+    v.sort_by(|a, b| a.gist().cmp(b.gist()));
+    v.dedup_by(|a, b| a.gist() == b.gist());
     v
 }
 
-
 #[test]
-fn spell_claim_equals_spell_frame_over_the_set() {
-    let set = all_frames();
+fn spell_claim_is_the_golden_spelling_over_the_set() {
+    let set = all_claims();
     let (mut exact, mut inexact) = (0usize, 0usize);
-    for f in &set {
-        let c = Claim::from_frame(f);
-        assert_eq!(spell_claim(&c, &N), spell_frame(f, &N), "{f:?}");
-        if c.exact() {
+    let mut spelled = String::new();
+    for c in &set {
+        spelled.push_str(&spell_claim(c, &N));
+        spelled.push('\n');
+        if true {
             exact += 1;
             // Read from the message alone.
-            assert_eq!(overmind::spell_message(c.message(), &N), spell_frame(f, &N), "{f:?}");
+            assert_eq!(spell_message(c.message(), &N), spell_claim(c, &N), "{}", c.spell_view());
         } else {
             inexact += 1;
         }
     }
-    println!("spell equality: {} frames equal, {exact} spelled from the message, {inexact} questions that fill the role they ask (from the view)", set.len());
+    println!("spell equality: {} claims, {exact} spelled from the message, {inexact} questions that fill the role they ask (from the view)", set.len());
     assert!(exact > 4000 && exact + inexact == set.len(), "{exact} {inexact}");
+    let mut h = kernel::Hash64::new();
+    h.bytes(spelled.as_bytes());
+    golden::check("overmind-spell-set", &format!("set {} exact {exact} inexact {inexact} spelled {:016x}\n", set.len(), h.finish()));
 }

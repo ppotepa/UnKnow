@@ -333,19 +333,15 @@ impl Op {
     }
 }
 
-#[cfg(all(test, feature = "old-tests"))]
+#[cfg(test)]
 mod say_twin_tests {
     use super::*;
-    use world::{Frame, Mode};
+    use world::{Stance};
 
     const TONES: [Tone; 4] = [Tone::Plain, Tone::Warm, Tone::Firm, Tone::Sly];
 
     fn topics() -> Vec<Option<Claim>> {
-        let mut asks = Frame::new(Verb::Steal);
-        asks.mode = Mode::Asks(world::Role::Agent);
-        let mut maybe = Frame::new(Verb::Steal);
-        maybe.mode = Mode::Maybe;
-        vec![None, Some(Claim::from_frame(&Frame::new(Verb::Steal))), Some(Claim::from_frame(&asks)), Some(Claim::from_frame(&maybe))]
+        vec![None, Some(Claim::event("Steal")), Some(Claim::event("Steal").asks(world::Facet::Agent)), Some(Claim::event("Steal").maybe())]
     }
 
     #[test]
@@ -370,7 +366,7 @@ mod say_twin_tests {
                     assert_eq!(message.speaker, Ent::Speaker);
                     assert_eq!(message.addressee, Ent::Addressee);
                     // A question word belongs to a question: the one invalid pair is the others' with it.
-                    let asks = matches!(&topic, Some(c) if matches!(c.view().mode, Mode::Asks(_)));
+                    let asks = matches!(&topic, Some(c) if matches!(c.gist().mode, Stance::Asks(_)));
                     // (an `Ask` with no topic is an AskWh with nothing asked: not valid, and said so.)
                     if (!asks && !(act == Act::Ask && topic.is_none())) || (asks && act == Act::Ask) {
                         assert_eq!(message.validate(), Ok(()), "{act:?} {topic:?}");
@@ -432,11 +428,11 @@ mod say_twin_tests {
                         continue;
                     }
                     // An `Ask` about a statement is the question whether it holds: it comes back as `AsksIf`.
-                    if act == Act::Ask && matches!(&topic, Some(c) if !matches!(c.view().mode, Mode::Asks(_))) {
+                    if act == Act::Ask && matches!(&topic, Some(c) if !matches!(c.gist().mode, Stance::Asks(_))) {
                         continue;
                     }
                     // `DontKnow` puts its certainty over the frame's `Maybe`: the mode is lost.
-                    if act == Act::DontKnow && matches!(&topic, Some(c) if c.view().mode == Mode::Maybe) {
+                    if act == Act::DontKnow && matches!(&topic, Some(c) if c.gist().mode == Stance::Maybe) {
                         continue;
                     }
                     let back = Op::from_say_operation(&said);

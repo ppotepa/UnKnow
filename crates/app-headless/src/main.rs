@@ -716,6 +716,9 @@ fn main() -> std::io::Result<()> {
         );
         println!("     stores {} strain {}% trouble {}", town.sim.stores(), percent(town.sim.strain().level()), town.sim.trouble().is_some());
         if let Some((hungry, people)) = hungry_count(&town) { println!("     hungry {hungry} of {people}"); }
+        if std::env::var_os("UKNOWN_FOOD_TRACE").is_some() {
+            if let Some(l) = town.life.living() { println!("     food {}", l.trace(town.sim.world())); }
+        }
     }
     for log in speech_logs { log.finish()?; }
     town.finish_events()?;
@@ -729,6 +732,7 @@ fn main() -> std::io::Result<()> {
         for pr in town.life.projects().list() {
             println!("living: project {} {:?} by {} done {}/{} pledges {} state {:?}", pr.id.0, pr.kind, pr.proposer.0, pr.done, pr.plan.len(), pr.pledges.len(), pr.state);
         }
+        if std::env::var_os("UKNOWN_FOOD_TRACE").is_some() { println!("living: pays into host / out of host / other (count, coins) {:?}", l.pay_summary(town.sim.world())); }
         println!("living: reconcile {}", match l.reconcile() { Ok(()) => "ok".to_string(), Err(e) => e });
     }
     println!("state hash {:016x}", town.hash());

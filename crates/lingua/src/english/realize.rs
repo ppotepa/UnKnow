@@ -1605,7 +1605,7 @@ pub(super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) 
         return Err(super::constructions::Gap::Unsupported("the message lost part of the plan"));
     }
     let sex = |_: &crate::mcl::Ent| None;
-    let who = Who { speaker: &crate::mcl::Ent::Speaker, addressee: &crate::mcl::Ent::Addressee, sex: &sex };
+    let who = Who { speaker: &crate::mcl::Ent::Speaker, addressee: &crate::mcl::Ent::Addressee, sex: &sex, name: &crate::english::constructions::nobody };
     let set = Setting { greeting: var.greeting, item: var.item, daypart: cx.daypart, addressee: cx.addressee_name.clone() };
     say_set(&message, &who, super::compose::Style { contract: plan.register != Register::Curt }, plan.register, &set)
 }

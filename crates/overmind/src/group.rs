@@ -106,15 +106,13 @@ pub fn group_correction_claim(
     }).map(|(_, _, _, claim)| claim)
 }
 
-#[cfg(all(test, feature = "old-tests"))]
+#[cfg(test)]
 mod tests {
     use super::*;
-    use crate::doors::{claim_of, group_catch, group_correction, group_hear};
-    use world::{Frame, Mode};
     use kernel::{PlaceId, SourceId, Unit};
-    use world::social::deed;
-    use know::fx::{Belief, GistForms};
-    use world::{Ref, Sheet, Skill, Temperament, Thing};
+    use know::claim::build::deed;
+    use know::Held;
+    use world::{Who, Sheet, Skill, Temperament, Stuff};
 
     fn society() -> Society {
         let half = Unit::HALF;
@@ -125,43 +123,43 @@ mod tests {
         Society::new(vec![persona; 4])
     }
 
-    fn claim(actor: Ref, thing: Thing) -> Frame {
-        deed(Verb::Steal, PersonId(0), actor, thing, PlaceId(2), 4)
+    fn claim(actor: Who, thing: Stuff) -> Claim {
+        deed("Steal", PersonId(0), actor, thing, PlaceId(2), 4)
     }
 
-    fn witnessed(frame: Frame) -> Belief {
-        Belief { claim: frame, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: GameTime(4), worn: 0 }
+    fn witnessed(claim: Claim) -> Held {
+        Held::own(claim, Evidence::Witnessed, Unit::from_percent(90), GameTime(4))
     }
 
     #[test]
     fn group_hearing_requires_a_held_source_and_carries_its_account() {
         let mut society = society();
         let account = AccountId(11);
-        let original = claim(Ref::Person(PersonId(2)), Thing::Coins(8));
-        society.minds.absorb_account(PersonId(0), witnessed(original), account, SourceId(7));
+        let original = claim(Who::Person(PersonId(2)), Stuff::Coins(8));
+        society.minds.absorb_account_held(PersonId(0), witnessed(original.clone()), account, SourceId(7));
 
-        let heard = group_hear(&mut society, PersonId(0), PersonId(1), original, original, GameTime(5)).unwrap();
+        let heard = group_hear_claim(&mut society, PersonId(0), PersonId(1), &original, &original, GameTime(5)).unwrap();
         assert!(heard.new_belief);
-        assert_eq!(society.minds.account_of(PersonId(1), &original), Some(account));
-        assert!(group_hear(&mut society, PersonId(2), PersonId(1), original, original, GameTime(5)).is_none());
+        assert_eq!(society.minds.account_of_claim(PersonId(1), &original), Some(account));
+        assert!(group_hear_claim(&mut society, PersonId(2), PersonId(1), &original, &original, GameTime(5)).is_none());
     }
 
     #[test]
     fn repeating_one_witness_is_distinct_from_independent_corroboration() {
         let mut society = society();
         let account = AccountId(18);
-        let report = claim(Ref::Person(PersonId(2)), Thing::Coins(8));
+        let report = claim(Who::Person(PersonId(2)), Stuff::Coins(8));
         let (witness, relay, listener, other_witness) = (PersonId(0), PersonId(1), PersonId(2), PersonId(3));
-        society.minds.absorb_account(witness, witnessed(report), account, SourceId(20));
-        society.minds.absorb_account(other_witness, witnessed(report), account, SourceId(21));
+        society.minds.absorb_account_held(witness, witnessed(report.clone()), account, SourceId(20));
+        society.minds.absorb_account_held(other_witness, witnessed(report.clone()), account, SourceId(21));
         for recipient in [relay, listener] {
-            group_hear(&mut society, witness, recipient, report, report, GameTime(5)).unwrap();
+            group_hear_claim(&mut society, witness, recipient, &report, &report, GameTime(5)).unwrap();
         }
-        let confidence = |society: &Society| society.minds.holds_account(listener, &report, account).unwrap().confidence;
+        let confidence = |society: &Society| society.minds.held_account(listener, &report, account).unwrap().confidence;
         let heard_first = confidence(&society);
-        group_hear(&mut society, relay, listener, report, report, GameTime(6)).unwrap();
+        group_hear_claim(&mut society, relay, listener, &report, &report, GameTime(6)).unwrap();
         assert_eq!(confidence(&society), heard_first);
-        group_hear(&mut society, other_witness, listener, report, report, GameTime(7)).unwrap();
+        group_hear_claim(&mut society, other_witness, listener, &report, &report, GameTime(7)).unwrap();
         assert!(confidence(&society) > heard_first);
     }
 
@@ -169,45 +167,46 @@ mod tests {
     fn group_correction_prefers_a_supported_refinement() {
         let mut society = society();
         let account = AccountId(12);
-        let report = claim(Ref::Someone, Thing::None);
-        let firsthand = claim(Ref::Person(PersonId(2)), Thing::Coins(8));
-        society.minds.absorb_account(PersonId(1), witnessed(firsthand), account, SourceId(8));
+        let report = claim(Who::Someone, Stuff::None);
+        let firsthand = claim(Who::Person(PersonId(2)), Stuff::Coins(8));
+        society.minds.absorb_account_held(PersonId(1), witnessed(firsthand.clone()), account, SourceId(8));
 
-        assert_eq!(group_correction(&society, PersonId(1), report, Some(account)), Some(firsthand));
-        assert_eq!(group_correction(&society, PersonId(2), report, Some(account)), None);
+        assert_eq!(group_correction_claim(&society, PersonId(1), &report, Some(account)), Some(firsthand));
+        assert_eq!(group_correction_claim(&society, PersonId(2), &report, Some(account)), None);
     }
 
     #[test]
     fn group_catch_uses_existing_reach_and_blurring_rules() {
         let society = society();
-        let frame = claim(Ref::Person(PersonId(2)), Thing::Coins(8));
-        assert_eq!(group_catch(&society, &frame, PersonId(1), 1, GameTime(4), 1, 0), Some(frame));
-        assert_eq!(group_catch(&society, &frame, PersonId(1), 20, GameTime(4), 1, 0), None);
+        let claim = claim(Who::Person(PersonId(2)), Stuff::Coins(8));
+        assert_eq!(group_catch_claim(&society, &claim, PersonId(1), 1, GameTime(4), 1, 0), Some(claim.clone()));
+        assert_eq!(group_catch_claim(&society, &claim, PersonId(1), 20, GameTime(4), 1, 0), None);
     }
 
+    /// The group functions over a claim report, digested as text: `golden/overmind-group-twins.txt`
+    /// was written from the frame results before the claims.
     #[test]
-    fn the_claim_twins_give_the_frame_results() {
+    fn the_group_functions_give_the_golden_results() {
         let mut society = society();
         let account = AccountId(13);
-        let report = claim(Ref::Someone, Thing::None);
-        let firsthand = claim(Ref::Person(PersonId(2)), Thing::Coins(8));
-        society.minds.absorb_account(PersonId(1), witnessed(firsthand), account, SourceId(9));
+        let report = claim(Who::Someone, Stuff::None);
+        let firsthand = claim(Who::Person(PersonId(2)), Stuff::Coins(8));
+        society.minds.absorb_account_held(PersonId(1), witnessed(firsthand.clone()), account, SourceId(9));
+        let mut text = String::new();
         for acc in [Some(account), None] {
             for who in [PersonId(1), PersonId(2)] {
-                let old = group_correction(&society, who, report, acc);
-                let new = group_correction_claim(&society, who, &claim_of(&report), acc);
-                assert_eq!(old, new.map(|c| *c.view()));
+                let new = group_correction_claim(&society, who, &report, acc);
+                text.push_str(&format!("correction {who:?} {acc:?} {}\n", new.map_or_else(|| "-".to_string(), |c| c.spell_view())));
             }
         }
-        let f = claim(Ref::Person(PersonId(2)), Thing::Coins(8));
+        let f = claim(Who::Person(PersonId(2)), Stuff::Coins(8));
         for steps in [1, 20] {
-            let old = group_catch(&society, &f, PersonId(1), steps, GameTime(4), 1, 0);
-            let new = group_catch_claim(&society, &claim_of(&f), PersonId(1), steps, GameTime(4), 1, 0);
-            assert_eq!(old, new.map(|c| *c.view()));
+            let new = group_catch_claim(&society, &f, PersonId(1), steps, GameTime(4), 1, 0);
+            text.push_str(&format!("catch {steps} {}\n", new.map_or_else(|| "-".to_string(), |c| c.spell_view())));
         }
-        let c = claim_of(&firsthand);
-        let told = group_hear_claim(&mut society, PersonId(1), PersonId(0), &c, &c, GameTime(5)).unwrap();
+        golden::check("overmind-group-twins", &text);
+        let told = group_hear_claim(&mut society, PersonId(1), PersonId(0), &firsthand, &firsthand, GameTime(5)).unwrap();
         assert!(told.new_belief);
-        assert!(group_hear_claim(&mut society, PersonId(3), PersonId(0), &c, &c, GameTime(5)).is_none());
+        assert!(group_hear_claim(&mut society, PersonId(3), PersonId(0), &firsthand, &firsthand, GameTime(5)).is_none());
     }
 }

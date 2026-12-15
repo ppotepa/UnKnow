@@ -108,10 +108,9 @@ pub fn thanks_claim(me: PersonId, giver: PersonId, gift: &know::claim::Claim, to
     ]
 }
 
-#[cfg(all(test, feature = "old-tests"))]
+#[cfg(test)]
 mod tests {
     use super::*;
-    use crate::doors::thanks;
 
     fn tally(beast: Beast, attack: u8, guard: u8) -> [u32; 3] {
         let mut out = [0; 3];
@@ -143,13 +142,17 @@ mod tests {
         assert_eq!(Blow::Killed.ops(PersonId(1), Beast::Boar).len(), 2);
     }
 
+    /// The ops of a thanks for a gift, both ways round: `golden/overmind-thanks-claim.txt` was
+    /// written from the frame form `thanks` before the claims.
     #[test]
     fn thanks_claim_is_thanks() {
-        use world::{Frame, Ref};
-        let gift = Frame::new(Verb::Kill).agent(Ref::Person(PersonId(2)));
-        let c = crate::doors::claim_of(&gift);
+        use world::{Who};
+        let gift = know::claim::Claim::event("Kill").agent(Who::Person(PersonId(2)));
+        let mut text = String::new();
         for to_me in [true, false] {
-            assert_eq!(thanks(PersonId(1), PersonId(2), gift, to_me), thanks_claim(PersonId(1), PersonId(2), &c, to_me));
+            let x = thanks_claim(PersonId(1), PersonId(2), &gift, to_me);
+            text.push_str(&format!("to_me {to_me}\n{x:?}\n"));
         }
+        golden::check("overmind-thanks-claim", &text);
     }
 }

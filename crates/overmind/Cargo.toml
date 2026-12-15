@@ -8,10 +8,6 @@ publish.workspace = true
 reference-standing = []
 # The frame doors for tests (`overmind::claim_of`, `group_catch`, ...); a dependant's dev-dependencies ask for it.
 fx = []
-# The tests that still build frames (src/tests.rs, tests/*.rs and the test modules of group, hunt, op,
-# society and town) are built only with this feature, which nothing asks for, until they hold claims
-# (4L1h3 left them to the worker that moves overmind's tests).
-old-tests = []
 
 [dependencies]
 kernel = { path = "../kernel" }
@@ -21,8 +17,5 @@ lingua = { path = "../lingua" }
 know = { path = "../know" }
 
 [dev-dependencies]
-overmind = { path = ".", features = ["fx"] }
-world = { path = "../world" }
-know = { path = "../know" }
 genesis = { path = "../genesis" }
 golden = { path = "../golden" }
