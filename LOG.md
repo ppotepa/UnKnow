@@ -2,6 +2,10 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · Conflict markers are refused at commit
+
+- A merge stopped on a conflict, the rest of the coordinator's command went on, and `git commit -a` committed the markers into docs/gameplay.md (found two merges later). `scripts/hooks/pre-commit` now refuses staged conflict markers (`git config core.hooksPath scripts/hooks`). Rule: a command that merges stops the chain on failure (`&&`, never `;`).
+
 ## 2026-12-15 · A re-record is checked line by line
 
 - `scripts/golden-diff.py` masks hashes, the token form and version digits and fails if any changed golden line differs beyond them. Its first use, on 4L1a's re-record: 1,225 of 1,233 lines differed only so; 8 showed a topic chosen differently in the overmind world scenario, which the run comparison could not see. The re-record waits for the fix.
