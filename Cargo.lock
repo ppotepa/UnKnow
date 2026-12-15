@@ -181,6 +181,8 @@ name = "talk"
 version = "0.0.0"
 dependencies = [
  "kernel",
+ "know",
+ "lingua",
  "world",
 ]
 
