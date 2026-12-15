@@ -1,0 +1,8 @@
+#!/bin/sh
+# Refuses a commit that carries conflict markers (2026-12-15: a `git commit -a` during a stopped
+# merge committed them into docs/gameplay.md). Install: git config core.hooksPath scripts/hooks
+if git diff --cached -U0 | grep -qE '^\+(<<<<<<< |>>>>>>> |=======$)'; then
+  echo "pre-commit: conflict markers in the staged changes; resolve them first" >&2
+  git diff --cached -U0 | grep -nE '^\+(<<<<<<< |>>>>>>> |=======$)' | head -5 >&2
+  exit 1
+fi

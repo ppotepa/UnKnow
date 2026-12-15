@@ -150,3 +150,7 @@ The book has a seventh tab, Map (key M), so every picture's tab strip changed: t
 ## Board pictures, 2026-12-15 (packet 4S1)
 
 The board holds twelve notices instead of six, so `game-board.png` at both sizes shows all eight news notices of the start; the run header says `board:12`, which moved the digests' hashes only (`scripts/golden-diff.py`: the header line alone differs).
+
+## Pictures, 2026-12-15 (packet 3G6)
+
+A person in reach now offers "Give a loaf of bread" beside Talk, in the ring and on the card, so 36 pictures were taken again by `check.ps1`. The digests did not change.
