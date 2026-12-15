@@ -646,6 +646,17 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "concealing verb",
+        cat: Cat::Verb,
+        concept: "Store",
+        reading: Some(EConcept::Do),
+        plain: &[
+            "conceal", "camouflage", "mask", "disguise", "shroud", "cloak", "veil", "obscure",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
