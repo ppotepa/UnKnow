@@ -224,6 +224,7 @@ pub(crate) fn belies(seen: &Claim, said: &Claim) -> bool {
 }
 
 /// The same wish, whoever wishes it: `town`'s one rule.
+#[allow(unused_imports)]
 pub(crate) use town::same_wish_claim as same_wish;
 
 #[cfg(test)]

@@ -535,7 +535,7 @@ mod tests {
     /// FNV-1a over the lines and the sources, to pin a long run in one number.
     fn digest(parts: &[String]) -> u64 {
         let mut h = 0xcbf2_9ce4_8422_2325u64;
-        for b in parts.iter().flat_map(|p| p.bytes().chain([b'\n'])) {
+        for b in parts.iter().flat_map(|p| p.bytes().chain(std::iter::once(b'\n'))) {
             h = (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3);
         }
         h
