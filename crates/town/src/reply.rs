@@ -16,6 +16,7 @@ use world::things::{Kind, Owner, ThingId};
 use world::Activity;
 
 use crate::answer::Said;
+use crate::answers;
 use crate::handle::{self, Stand};
 use crate::project::{self, ProjectId};
 use crate::speech::{Ground, Quote};
@@ -173,7 +174,7 @@ pub(crate) fn item_of(k: Kind) -> Option<Item> {
 }
 
 /// The register of an answer to a direct question: no "well," or "just so you know," in front.
-fn direct(reg: Register) -> Register {
+pub(crate) fn direct(reg: Register) -> Register {
     if reg == Register::Curt {
         reg
     } else {
@@ -631,6 +632,14 @@ fn respond_one(
                 return None;
             }
             Some((how_i_am(me, g, now, reg), None, 2 + slow))
+        }
+        // Organic: where a place or a person is, where to sleep or eat, what this place is called: from what the
+        // listener knows (answers/place.rs); the other families of questions get their own arms beside it.
+        Act::AskWh(Wh::Where | Wh::What) if tr.organic && answers::place::asks(utt.act, c) => {
+            let ask = answers::place::Ask { me, now, reg, g };
+            let mut said = answers::place::reply(&ask, utt.act, c?)?;
+            said.register = direct(reg);
+            Some((said, None, 3 + slow))
         }
         Act::Thank | Act::Apologize => Some((sure(Act::Accept, None), None, 1 + slow)),
         Act::AskWh(Wh::What | Wh::Who) if c.is_some_and(|c| c.pred == Concept::Name && c.owner == Arg::Addressee) => {

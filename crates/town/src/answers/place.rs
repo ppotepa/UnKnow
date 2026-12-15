@@ -1,0 +1,502 @@
+//! Questions about places, answered from what the listener knows (masterplan 4S2; docs/lingua.md
+//! 13.6 for the answer, 13.7 for what is held): where a place or a person is, where one can sleep
+//! or eat, where one is, what this place is called. Nothing is read from the world but what the
+//! listener stands in and sees; every other place comes from what a resident of the town knows
+//! (the public places, their own home and work, those of the people they have met) or from a
+//! claim they hold (where someone was, and when).
+//!
+//! Gaps, for the language lane: the reader gives no reading for "How do I get to...", "Who runs...",
+//! "Which way is..." and has no word for "far", "called" and "nearby" (the line is asked about as an
+//! unknown word before it reaches a reply); the language has no compass concept, so an answer names
+//! the place and does not say in which direction it lies.
+use kernel::{GameTime, PersonId, PlaceId};
+use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Register, SpeechPlan, Time, Utterance, Wh};
+use world::{PlaceKind, Place, Where, When};
+
+use crate::speech::Ground;
+
+/// Sight in tiles: who stands this near, in the same place, is seen.
+const SIGHT: i32 = 6;
+/// Confidence in percent from which a held place is told as sure.
+const SURE_AT: u32 = 80;
+/// Confidence in percent below which a held place is only a guess.
+const THINK_AT: u32 = 50;
+
+/// What the one asked is, and the moment.
+pub struct Ask<'a> {
+    pub me: PersonId,
+    pub now: GameTime,
+    pub reg: Register,
+    pub g: &'a Ground<'a>,
+}
+
+/// What a question wants to find.
+enum Target {
+    /// "Where am I?"
+    Here,
+    /// "What is this place called?"
+    Called,
+    Kind(Vec<PlaceKind>, Concept),
+    Trade(&'static [&'static str], Concept),
+    Person(String),
+    Sleep,
+    Eat,
+}
+
+fn kinds_of(c: Concept) -> Option<Vec<PlaceKind>> {
+    Some(match c {
+        Concept::Inn => vec![PlaceKind::Tavern],
+        Concept::Shop => vec![PlaceKind::Store],
+        Concept::Farm | Concept::Field => vec![PlaceKind::Farm],
+        Concept::Workshop => vec![PlaceKind::Workshop],
+        Concept::Shrine => vec![PlaceKind::Shrine],
+        Concept::Well => vec![PlaceKind::Well],
+        Concept::Square => vec![PlaceKind::Square],
+        _ => return None,
+    })
+}
+
+fn trade_of(c: Concept) -> Option<&'static [&'static str]> {
+    Some(match c {
+        Concept::Smith => &["smith"],
+        Concept::Builder => &["carpenter"],
+        Concept::Farmer => &["farmer"],
+        Concept::Guard => &["warden"],
+        Concept::Trader => &["stallkeeper"],
+        Concept::Host | Concept::Cook => &["host", "cook"],
+        Concept::Keeper | Concept::Clerk => &["keeper", "clerk"],
+        Concept::Acolyte => &["acolyte", "warden"],
+        _ => return None,
+    })
+}
+
+fn target_of(arg: &Arg) -> Option<Target> {
+    match arg {
+        Arg::Name(n) => Some(Target::Person(n.clone())),
+        Arg::Thing { concept, .. } => {
+            kinds_of(*concept).map(|k| Target::Kind(k, *concept)).or_else(|| trade_of(*concept).map(|t| Target::Trade(t, *concept)))
+        }
+        _ => None,
+    }
+}
+
+/// What the question wants, when it is one of this file's.
+fn target(act: Act, c: &Content) -> Option<Target> {
+    match act {
+        Act::AskWh(Wh::Where) if c.place == Arg::Asked => match c.pred {
+            Concept::Be if c.agent == Arg::Speaker => Some(Target::Here),
+            Concept::Be => target_of(&c.agent),
+            Concept::Sleep if c.agent == Arg::Speaker => Some(Target::Sleep),
+            Concept::Eat if c.agent == Arg::Speaker => Some(Target::Eat),
+            Concept::Find if c.agent == Arg::Speaker => target_of(&c.patient).or_else(|| target_of(&c.thing)),
+            _ => None,
+        },
+        Act::AskWh(Wh::What)
+            if c.pred == Concept::Be && c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Place, .. }) =>
+        {
+            Some(Target::Called)
+        }
+        _ => None,
+    }
+}
+
+/// Whether the line is a question of this file's.
+pub fn asks(act: Act, c: Option<&Content>) -> bool {
+    c.is_some_and(|c| target(act, c).is_some())
+}
+
+fn at(g: &Ground, who: PersonId) -> Option<world::things::Stand> {
+    g.stands.iter().find(|s| s.who == who).copied()
+}
+
+fn dist(a: world::Pos, b: world::Pos) -> i32 {
+    (a.x - b.x).abs().max((a.y - b.y).abs())
+}
+
+/// Whether a place is public: everyone of the town knows where it is.
+fn public(k: PlaceKind) -> bool {
+    matches!(k, PlaceKind::Tavern | PlaceKind::Store | PlaceKind::Well | PlaceKind::Square | PlaceKind::Shrine)
+}
+
+/// The place a held claim puts someone at (or near), and the day it was seen, when it says so.
+fn held_place(f: &world::Frame) -> Option<(PlaceId, Option<u32>)> {
+    let day = match f.time {
+        When::Day(d) | When::About(d) => Some(d),
+        _ => None,
+    };
+    match f.place {
+        Where::At(p) | Where::Near(p) => Some((p, day)),
+        _ => None,
+    }
+}
+
+/// The places `me` knows the whereabouts of, in id order: the one they stand in, and, for a
+/// resident, the public places, their own home and work, and the home and work of everyone they
+/// have met; and every place a claim they hold puts someone at.
+fn known_places(a: &Ask) -> Vec<PlaceId> {
+    let g = a.g;
+    let world = g.sim.world();
+    let mut known: Vec<PlaceId> = Vec::new();
+    if let Some(p) = at(g, a.me).and_then(|s| s.place) {
+        known.push(p);
+    }
+    if a.me.index() < g.sim.bodies().len() {
+        known.extend(world.places.iter().filter(|p| public(p.kind)).map(|p| p.id));
+        if let Some(me) = world.people.get(a.me.index()) {
+            known.push(me.home);
+            known.push(me.work);
+        }
+        for p in &world.people {
+            if p.id != a.me && g.soc.minds.relation(a.me, p.id).familiarity > 0 {
+                known.push(p.home);
+                known.push(p.work);
+            }
+        }
+    }
+    for h in g.soc.minds.all_held(a.me) {
+        known.extend(held_place(h.claim.view()).map(|(p, _)| p));
+    }
+    known.sort();
+    known.dedup();
+    known
+}
+
+/// The nearest of the known places that satisfy `ok`, from where `me` stands (the lowest id when
+/// they stand nowhere the town can say).
+fn nearest<'w>(a: &Ask<'w>, known: &[PlaceId], ok: impl Fn(&Place) -> bool) -> Option<&'w Place> {
+    let world = a.g.sim.world();
+    let from = at(a.g, a.me).map(|s| s.tile);
+    known
+        .iter()
+        .filter_map(|id| world.places.get(id.index()))
+        .filter(|p| ok(p))
+        .min_by_key(|p| (from.map_or(0, |t| dist(t, p.entry)), p.id))
+}
+
+fn where_content(subject: Arg, place: &Place) -> Content {
+    let mut k = Content::new(Concept::Be);
+    k.agent = subject;
+    k.place = Arg::Name(place.name.clone());
+    k
+}
+
+fn doing(pred: Concept, place: &Place) -> Content {
+    let mut k = Content::new(pred);
+    k.agent = Arg::Addressee;
+    k.place = Arg::Name(place.name.clone());
+    k
+}
+
+fn the(concept: Concept) -> Arg {
+    Arg::Thing { concept, det: Det::The, referent: None }
+}
+
+/// What is told: the clause and how sure the teller is, or nothing (the teller does not know).
+type Told = Option<(Content, Certainty)>;
+
+fn sure(c: Content) -> Told {
+    Some((c, Certainty::Sure))
+}
+
+/// Where a person is: seen now, else the latest place a held claim puts them at.
+fn person(a: &Ask, name: &str) -> Told {
+    let g = a.g;
+    let known = crate::hear::met(&g.sim.world().people, &g.soc.minds, a.me);
+    let who = known(name)?;
+    if who == a.me {
+        return None;
+    }
+    let world = g.sim.world();
+    let subject = Arg::Name(world.people.get(who.index())?.name.clone());
+    // Seen now: in the same place and within sight (or both out of doors).
+    if let (Some(me), Some(them)) = (at(g, a.me), at(g, who)) {
+        if me.place == them.place && dist(me.tile, them.tile) <= SIGHT {
+            let k = match them.place.and_then(|p| world.places.get(p.index())) {
+                Some(p) => where_content(subject, p),
+                None => {
+                    let mut k = Content::new(Concept::Be);
+                    k.agent = subject;
+                    k.place = the(Concept::Town);
+                    k
+                }
+            };
+            return sure(k);
+        }
+    }
+    // Last seen: the latest claim that puts them somewhere.
+    let today = a.now.day() as u32;
+    let best = g
+        .soc
+        .minds
+        .all_held(a.me)
+        .into_iter()
+        .filter_map(|h| {
+            let f = *h.claim.view();
+            let named = f.agent == world::Ref::Person(who) || f.patient == world::Ref::Person(who);
+            let (place, day) = held_place(&f).filter(|_| named && f.asserts())?;
+            Some((day.unwrap_or(0), h.confidence.0, place, day))
+        })
+        .max_by_key(|&(d, c, p, _)| (d, c, std::cmp::Reverse(p)))?;
+    let (_, confidence, place, day) = best;
+    let place = world.places.get(place.index())?;
+    let mut k = where_content(subject, place);
+    let percent = u32::from(confidence) * 100 / 65_535;
+    let certainty = match day {
+        Some(d) if d == today && percent >= SURE_AT => Certainty::Sure,
+        _ if percent >= THINK_AT => Certainty::Think,
+        _ => Certainty::Guess,
+    };
+    k.time = match day {
+        Some(d) if d == today => Time::Today,
+        Some(d) if d.saturating_add(1) == today => Time::Yesterday,
+        Some(d) => Time::Day(d),
+        None => Time::None,
+    };
+    Some((k, certainty))
+}
+
+fn told(a: &Ask, t: Target) -> Told {
+    let g = a.g;
+    let world = g.sim.world();
+    let known = known_places(a);
+    match t {
+        Target::Here => {
+            let k = match at(g, a.me).and_then(|s| s.place).and_then(|p| world.places.get(p.index())) {
+                Some(p) => where_content(Arg::Addressee, p),
+                None => {
+                    let mut k = Content::new(Concept::Be);
+                    k.agent = Arg::Addressee;
+                    k.place = the(Concept::Town);
+                    k
+                }
+            };
+            // A stranger who stands in the open does not know where that is.
+            (a.me.index() < g.sim.bodies().len() || at(g, a.me).is_some_and(|s| s.place.is_some())).then_some(()).and(sure(k))
+        }
+        Target::Called => {
+            let name = match at(g, a.me).and_then(|s| s.place).and_then(|p| world.places.get(p.index())) {
+                Some(p) => p.name.clone(),
+                None if a.me.index() < g.sim.bodies().len() => world.name.clone(),
+                None => return None,
+            };
+            let mut k = Content::new(Concept::Be);
+            k.agent = Arg::Thing { concept: Concept::Place, det: Det::The, referent: None };
+            k.thing = Arg::Name(name);
+            sure(k)
+        }
+        Target::Kind(kinds, concept) => {
+            let p = nearest(a, &known, |p| kinds.contains(&p.kind))?;
+            sure(where_content(the(concept), p))
+        }
+        Target::Trade(trades, concept) => {
+            // The place of work of someone of the trade, as far as the place is known.
+            let works: Vec<PlaceId> = world.people.iter().filter(|p| trades.contains(&p.trade.as_str())).map(|p| p.work).collect();
+            let p = nearest(a, &known, |p| works.contains(&p.id))?;
+            sure(where_content(the(concept), p))
+        }
+        Target::Person(name) => person(a, &name),
+        Target::Sleep => sure(doing(Concept::Sleep, nearest(a, &known, |p| p.kind == PlaceKind::Tavern)?)),
+        Target::Eat => {
+            let p = nearest(a, &known, |p| p.kind == PlaceKind::Tavern).or_else(|| nearest(a, &known, |p| p.kind == PlaceKind::Store))?;
+            sure(doing(Concept::Eat, p))
+        }
+    }
+}
+
+/// The plan of the answer to a question of this file's (`asks`), or none when it is not one. What
+/// is not known is "I don't know."
+pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
+    let t = target(act, c)?;
+    let (content, certainty) = match told(a, t) {
+        Some((k, cert)) => (Some(k), cert),
+        None => (None, Certainty::DontKnow),
+    };
+    Some(SpeechPlan { utt: Utterance { act: Act::Assert, content, cue: None }, certainty, register: a.reg, emoji: false })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::project::Projects;
+    use crate::speech::resident_stands;
+    use kernel::Unit;
+    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use overmind::{Persona, Society};
+    use sim::Sim;
+    use world::things::Stand;
+    use world::{Belief, Evidence, Frame, Params, Pos, Ref, Sheet, Skill, Temperament, Verb};
+
+    struct Town {
+        sim: Sim,
+        soc: Society,
+        projects: Projects,
+        stands: Vec<Stand>,
+        visitor: PersonId,
+    }
+
+    fn town() -> Town {
+        let world = genesis::generate(&Params { seed: 1, ..Params::default() });
+        let visitor = PersonId(world.people.len() as u32);
+        let sim = Sim::new(world);
+        let h = Unit::HALF;
+        let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
+        let soc = Society::from_world(sim.world(), persona, sim.now());
+        let mut stands = resident_stands(&sim);
+        stands.push(Stand { who: visitor, place: None, tile: Pos::new(0, 0) });
+        Town { sim, soc, projects: Projects::new(), stands, visitor }
+    }
+
+    impl Town {
+        fn place(&self, kind: PlaceKind) -> &Place {
+            self.sim.world().places.iter().find(|p| p.kind == kind).expect("a place of the kind")
+        }
+
+        /// What `me` says to a line, on day `day`: the realised text, or "(not a question of the place)".
+        fn ask(&self, me: PersonId, line: &str, day: u32) -> String {
+            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None };
+            let analysis = Engine.analyze(line, &LanguageContext::everything());
+            let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
+            let a = Ask { me, now: GameTime(u64::from(day) * 86_400 + 40_000), reg: Register::Plain, g: &g };
+            match r.utt.content.as_ref().and_then(|c| reply(&a, r.utt.act, c)) {
+                Some(plan) => Engine.realize(&plan, &LanguageContext::everything()).text,
+                None => "(not a question of the place)".to_string(),
+            }
+        }
+
+        fn hold(&mut self, who: PersonId, about: PersonId, at: PlaceId, day: u32, confidence: u8) {
+            let claim = Frame::new(Verb::Dwell).agent(Ref::Person(about)).at(Where::At(at)).on(When::Day(day));
+            let b = Belief {
+                claim,
+                confidence: Unit::from_percent(confidence),
+                evidence: Evidence::Witnessed,
+                teller: None,
+                via: None,
+                hops: 0,
+                acquired: GameTime(u64::from(day) * 86_400),
+                worn: 0,
+            };
+            self.soc.minds.learn(who, b);
+        }
+
+        /// A resident whose first name the reader takes, who is not `not` and whom none of them knows: the person and the name.
+        fn named(&self, not: &[PersonId]) -> (PersonId, String) {
+            for p in &self.sim.world().people {
+                let first = p.name.split_whitespace().next().unwrap_or("").to_string();
+                let a = Engine.analyze(&format!("Where is {first}?"), &LanguageContext::everything());
+                let clean = a.unknown.is_empty() && a.readings.first().and_then(|r| r.utt.content.as_ref()).is_some_and(|c| c.agent == Arg::Name(first.clone()));
+                let unique = self.sim.world().people.iter().filter(|q| q.name.split_whitespace().next() == Some(first.as_str())).count() == 1;
+                let strange = not.iter().all(|&m| self.soc.minds.relation(m, p.id).familiarity == 0);
+                if !not.contains(&p.id) && clean && unique && strange {
+                    return (p.id, first);
+                }
+            }
+            panic!("no resident with a name the reader takes");
+        }
+    }
+
+    const DONT: &str = "I don't know.";
+
+    #[test]
+    fn where_is_a_place_known_and_unknown() {
+        let t = town();
+        let me = PersonId(0);
+        let inn = t.place(PlaceKind::Tavern).name.clone();
+        let shop = t.place(PlaceKind::Store).name.clone();
+        assert_eq!(t.ask(me, "Where is the inn?", 1), format!("The inn is at {inn}."));
+        assert_eq!(t.ask(me, "Where is the shop?", 1), format!("The shop is at {shop}."));
+        // A stranger to the town, out of doors, knows no place.
+        assert_eq!(t.ask(t.visitor, "Where is the inn?", 1), DONT);
+        assert_eq!(t.ask(t.visitor, "Where is the shop?", 1), DONT);
+    }
+
+    #[test]
+    fn where_is_a_trade_known_and_unknown() {
+        let mut t = town();
+        let world = t.sim.world();
+        let smith = world.people.iter().find(|p| p.trade == "smith").expect("a smith");
+        let shop = world.place(smith.work).name.clone();
+        let me = world.people.iter().find(|p| p.id != smith.id && p.home != smith.work && p.work != smith.work && p.home != smith.home).expect("another").id;
+        let smith = smith.id;
+        assert_eq!(t.ask(me, "Where can I find the smith?", 1), DONT);
+        t.soc.minds.adjust(me, smith, 20, 0, 0);
+        assert_eq!(t.ask(me, "Where can I find the smith?", 1), format!("The smith is at {shop}."));
+    }
+
+    #[test]
+    fn where_to_sleep_and_eat_known_and_unknown() {
+        let mut t = town();
+        let inn = t.place(PlaceKind::Tavern).clone();
+        let me = PersonId(0);
+        assert_eq!(t.ask(me, "Where can I sleep?", 1), format!("You sleep at {}.", inn.name));
+        assert_eq!(t.ask(me, "Where can I eat?", 1), format!("You eat at {}.", inn.name));
+        assert_eq!(t.ask(t.visitor, "Where can I sleep?", 1), DONT);
+        assert_eq!(t.ask(t.visitor, "Where can I eat?", 1), DONT);
+        // A stranger who was told where someone was knows that place, and no other.
+        t.hold(t.visitor, me, inn.id, 1, 90);
+        assert_eq!(t.ask(t.visitor, "Where can I sleep?", 1), format!("You sleep at {}.", inn.name));
+        assert_eq!(t.ask(t.visitor, "Where can I eat?", 1), format!("You eat at {}.", inn.name));
+    }
+
+    #[test]
+    fn where_am_i_and_what_is_this_place_called() {
+        let mut t = town();
+        let me = PersonId(0);
+        let here = t.sim.world().place(t.stands[0].place.expect("at home at the start")).name.clone();
+        assert_eq!(t.ask(me, "Where am I?", 1), format!("You are at {here}."));
+        let a = Engine.analyze("What is this place called?", &LanguageContext::everything());
+        let c = a.readings[0].utt.content.clone().expect("a clause");
+        let said = |t: &Town, who| {
+            let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None };
+            let ask = Ask { me: who, now: GameTime(0), reg: Register::Plain, g: &g };
+            reply(&ask, a.readings[0].utt.act, &c).map(|p| Engine.realize(&p, &LanguageContext::everything()).text)
+        };
+        assert_eq!(said(&t, me), Some(format!("The place is {here}.")));
+        assert_eq!(said(&t, t.visitor), Some(DONT.to_string()));
+        assert_eq!(t.ask(t.visitor, "Where am I?", 1), DONT);
+        // Standing in a place, a stranger can read its name.
+        let inn = t.place(PlaceKind::Tavern).id;
+        let v = t.visitor;
+        t.stands.last_mut().expect("the visitor").place = Some(inn);
+        assert_eq!(t.ask(v, "Where am I?", 1), format!("You are at {}.", t.sim.world().place(inn).name));
+    }
+
+    #[test]
+    fn where_is_a_person_known_and_unknown() {
+        let mut t = town();
+        let me = PersonId(0);
+        let (mara, name) = t.named(&[me]);
+        let inn = t.place(PlaceKind::Tavern).clone();
+        let line = format!("Where is {name}?");
+        let full = t.sim.world().people[mara.index()].name.clone();
+        // Not met: nothing is known, whatever the world holds.
+        assert_eq!(t.ask(me, &line, 5), DONT);
+        // Met, but nothing held: still nothing.
+        t.soc.minds.adjust(me, mara, 30, 0, 0);
+        assert_eq!(t.ask(me, &line, 5), DONT);
+        // Seen today: said as it is. Seen days ago: "I think", with the day.
+        t.hold(me, mara, inn.id, 5, 90);
+        assert_eq!(t.ask(me, &line, 5), format!("{full} is at {} today.", inn.name));
+        assert_eq!(t.ask(me, &line, 6), format!("I think {full} was at {} yesterday.", inn.name));
+        assert!(t.ask(me, &line, 9).starts_with(&format!("I think {full} ")), "{}", t.ask(me, &line, 9));
+    }
+
+    #[test]
+    fn answers_come_from_knowledge_not_the_world() {
+        let mut t = town();
+        let me = PersonId(0);
+        let (other, name) = t.named(&[me]);
+        let line = format!("Where is {name}?");
+        // The world: where `other` stands, and the inn. None of it is told to one who does not know it.
+        let truth = t.stands[other.index()].place;
+        assert_eq!(t.ask(t.visitor, "Where is the inn?", 1), DONT);
+        assert_eq!(t.ask(me, &line, 1), DONT);
+        // What `me` holds is told, even when the world has moved on.
+        t.soc.minds.adjust(me, other, 30, 0, 0);
+        let elsewhere = t.sim.world().places.iter().find(|p| Some(p.id) != truth && p.kind == PlaceKind::Well).expect("a well").clone();
+        t.hold(me, other, elsewhere.id, 1, 90);
+        let full = t.sim.world().people[other.index()].name.clone();
+        assert_eq!(t.ask(me, &line, 1), format!("{full} is at {} today.", elsewhere.name));
+        // And a question that is not about a place is not taken.
+        assert_eq!(t.ask(me, "Where do you work?", 1), "(not a question of the place)");
+    }
+}
