@@ -5,7 +5,8 @@ use crate::claim::Claim;
 use crate::memory::with_role_frame;
 use kernel::{AccountId, Hash64, PersonId, SourceId, Unit};
 use std::{collections::BTreeMap, ops::Deref};
-use world::{Belief, Frame, Role};
+use crate::held::Held;
+use world::{Frame, Role};
 
 const MAX_ORIGINS: usize = 4;
 const ALL_ROLES: u8 = (1 << Role::ALL.len()) - 1;
@@ -128,46 +129,39 @@ impl Origins {
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub(super) struct Source {
-    pub(super) belief: Belief,
-    /// Always `Claim::from_frame(&belief.claim)`; kept equal by `new`, `replace` and `set_claim`.
-    pub(super) claim: Claim,
+    pub(super) held: Held,
     pub(super) origins: Origins,
     pub(super) credited: Origins,
     confidence: [Unit; Role::ALL.len()],
 }
 
 impl Deref for Source {
-    type Target = Belief;
-    fn deref(&self) -> &Belief { &self.belief }
+    type Target = Held;
+    fn deref(&self) -> &Held { &self.held }
 }
 
 impl Source {
-    /// `claim` must be the claim of `belief.claim`.
-    pub(super) fn with_claim(belief: Belief, claim: Claim, origins: Origins) -> Self {
-        debug_assert!(claim.view() == &belief.claim);
-        Self { belief, claim, origins, credited: Origins::default(), confidence: [belief.confidence; Role::ALL.len()] }
+    pub(super) fn new(held: Held, origins: Origins) -> Self {
+        let confidence = [held.confidence; Role::ALL.len()];
+        Self { held, origins, credited: Origins::default(), confidence }
     }
 
     pub(super) fn role_confidence(&self, role: Role) -> Unit { self.confidence[role as usize] }
 
     pub(super) fn set_confidence(&mut self, confidence: Unit) {
-        self.belief.confidence = confidence;
+        self.held.confidence = confidence;
         self.confidence.fill(confidence);
     }
 
-    pub(super) fn replace(&mut self, belief: Belief) {
-        if self.belief.confidence != belief.confidence {
-            self.confidence.fill(belief.confidence);
+    pub(super) fn replace(&mut self, held: Held) {
+        if self.held.confidence != held.confidence {
+            self.confidence.fill(held.confidence);
         }
-        if self.belief.claim != belief.claim {
-            self.claim = Claim::from_frame(&belief.claim);
-        }
-        self.belief = belief;
+        self.held = held;
     }
 
     pub(super) fn set_claim(&mut self, claim: Claim) {
-        self.belief.claim = *claim.view();
-        self.claim = claim;
+        self.held.claim = claim;
     }
 
     pub(super) fn combine(&mut self, other: &Self) {
@@ -185,14 +179,14 @@ impl Source {
     }
 
     pub(super) fn recompute_confidence(&mut self) {
-        if let Some(value) = Role::ALL.into_iter().filter(|&r| role_is_stated(&self.claim, r)).map(|r| self.role_confidence(r)).min() {
-            self.belief.confidence = value;
+        if let Some(value) = Role::ALL.into_iter().filter(|&r| role_is_stated(&self.held.claim, r)).map(|r| self.role_confidence(r)).min() {
+            self.held.confidence = value;
         }
     }
 
     pub(super) fn hash_into(&self, h: &mut Hash64) {
-        self.claim.hash_into(h);
-        h.u16(self.belief.confidence.0).u8(self.evidence as u8).u8(self.hops).u64(self.acquired.0).u8(self.worn);
+        self.held.claim.hash_into(h);
+        h.u16(self.held.confidence.0).u8(self.evidence as u8).u8(self.hops).u64(self.acquired.0).u8(self.worn);
         h.u64(self.teller.map_or(u64::MAX, |p| u64::from(p.0))).u64(self.via.map_or(u64::MAX, |p| u64::from(p.0)));
         for confidence in self.confidence { h.u16(confidence.0); }
         self.origins.hash_into(h);
@@ -202,17 +196,17 @@ impl Source {
 
 /// A net change to one holder's supported memory since the last drain.
 /// Equal visible beliefs can carry different sources or role confidence.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub struct BeliefChange {
     pub who: PersonId,
     pub account: Option<AccountId>,
-    pub before: Option<Belief>,
-    pub after: Option<Belief>,
+    pub before: Option<Held>,
+    pub after: Option<Held>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 struct Snapshot {
-    view: Belief,
+    view: Held,
     support: u64,
     account: Option<AccountId>,
 }
@@ -230,7 +224,7 @@ impl Changes {
         let memory = list.iter().map(|m| {
             let mut h = Hash64::new();
             for source in &m.sources { source.hash_into(&mut h); }
-            (m.id, Snapshot { view: m.view, support: h.finish(), account: m.account })
+            (m.id, Snapshot { view: m.view.clone(), support: h.finish(), account: m.account })
         }).collect();
         (PersonId(who as u32), memory)
     }
@@ -243,25 +237,26 @@ impl Changes {
         let (_, new) = Self::snapshot(who.index(), list);
         let old = self.current.insert(who, new).unwrap_or_default();
         let new = &self.current[&who];
-        for (&account, &before) in &old {
-            Self::note(&mut self.pending, (who, account), Some(before), new.get(&account).copied());
+        for (&account, before) in &old {
+            Self::note(&mut self.pending, (who, account), Some(before.clone()), new.get(&account).cloned());
         }
-        for (&account, &after) in new {
+        for (&account, after) in new {
             if !old.contains_key(&account) {
-                Self::note(&mut self.pending, (who, account), None, Some(after));
+                Self::note(&mut self.pending, (who, account), None, Some(after.clone()));
             }
         }
     }
 
     fn note(pending: &mut PendingChanges, key: (PersonId, AccountId), before: Option<Snapshot>, after: Option<Snapshot>) {
         if before == after { return; }
-        let first = pending.get(&key).map_or(before, |entry| entry.0);
+        let first = pending.get(&key).map_or(before, |entry| entry.0.clone());
         if first == after { pending.remove(&key); } else { pending.insert(key, (first, after)); }
     }
 
     pub(super) fn take(&mut self) -> Vec<BeliefChange> {
         std::mem::take(&mut self.pending).into_iter().map(|((who, _), (before, after))| {
-            BeliefChange { who, account: after.or(before).and_then(|b| b.account), before: before.map(|b| b.view), after: after.map(|b| b.view) }
+            let account = after.as_ref().or(before.as_ref()).and_then(|b| b.account);
+            BeliefChange { who, account, before: before.map(|b| b.view), after: after.map(|b| b.view) }
         }).collect()
     }
 }

@@ -5,7 +5,8 @@
 use kernel::{GameTime, PersonId, PlaceId, Unit};
 use know::{contradicts, Heard, Minds, Onlooker};
 use world::social::{deed, feels, Feeling};
-use world::{Belief, Deed, Evidence, Frame, Mode, Pos, Ref, Thing, Verb, When, Where};
+use know::fx::{Belief, FrameForms};
+use world::{Deed, Evidence, Frame, Mode, Pos, Ref, Thing, Verb, When, Where};
 
 const NOW: GameTime = GameTime(5 * GameTime::DAY);
 const DAY: u32 = 5;
@@ -130,7 +131,7 @@ fn a_firsthand_correction_refutes_the_told_fact_and_keeps_its_teller_on_record()
     let told = m.tell_reported(p(3), p(2), denial, NOW);
     assert_eq!(told.heard, Heard::Refuted { liar: p(0) });
     let earlier = told.contradicted.expect("the earlier belief is named");
-    assert_eq!((earlier.claim, earlier.teller), (fact, Some(p(0))));
+    assert_eq!((*earlier.claim.view(), earlier.teller), (fact, Some(p(0))));
 
     assert!(m.holds(p(2), &fact).is_none(), "the refuted fact is no longer held");
     assert!(m.holds(p(2), &denial).is_some(), "the correction is held");

@@ -12,7 +12,8 @@ use kernel::{draw_below, stream, AccountId, GameTime, Hash64, PersonId, PlaceId,
 use know::episode::{Cue, Episode, Episodes};
 use know::{contradicts, reach, Draw, Learnt, Minds, Onlooker, Told, Witnessed};
 use world::social::{self, deed, feels, Feeling};
-use world::{Belief, Deed, Evidence, Frame, Pos, Ref, Thing, Verb};
+use know::fx::{Belief, FrameForms};
+use world::{Deed, Evidence, Frame, Pos, Ref, Thing, Verb};
 
 const HOLDERS: u32 = 6;
 const DAYS: u32 = 40;
@@ -81,15 +82,15 @@ fn witnessed(w: &Witnessed) -> String {
 }
 
 fn told(t: &Told) -> String {
-    let clash = t.contradicted.map_or_else(|| "-".to_string(), |b| b.claim.spell());
+    let clash = t.contradicted.as_ref().map_or_else(|| "-".to_string(), |b| b.claim.view().spell());
     format!("{:?} new {} clash {clash}", t.heard, t.new_belief)
 }
 
 fn learnt(l: Learnt) -> String {
     match l {
         Learnt::New => "new".to_string(),
-        Learnt::Replaced { old } => format!("replaced {}", old.claim.spell()),
-        Learnt::Merged { old } => format!("merged {}", old.claim.spell()),
+        Learnt::Replaced { old } => format!("replaced {}", old.claim.view().spell()),
+        Learnt::Merged { old } => format!("merged {}", old.claim.view().spell()),
     }
 }
 

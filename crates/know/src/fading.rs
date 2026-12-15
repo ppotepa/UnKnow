@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::claim::Claim;
+use crate::held::Held;
 
 impl Minds {
     // ---- knowing less ----
@@ -48,19 +49,6 @@ impl Minds {
         }
     }
 
-    /// The frame with `steps` single steps of detail lost (the frame form of `lower_claim`).
-    pub fn lower(&self, f: &Frame, steps: u32, d: Draw, today: u32) -> Frame {
-        *self.lower_claim(&Claim::from_frame(f), steps, d, today).view()
-    }
-
-    pub fn muffled(&self, f: &Frame, over: u32, senses: u8, d: Draw, today: u32) -> Frame {
-        *self.muffled_claim(&Claim::from_frame(f), over, senses, d, today).view()
-    }
-
-    pub fn worn_in_telling(&self, f: &Frame, wits: u8, d: Draw, today: u32) -> Frame {
-        *self.worn_in_telling_claim(&Claim::from_frame(f), wits, d, today).view()
-    }
-
     // ---- forgetting ----
 
     /// Forgetting. What was only heard blurs by steps as it ages, from the
@@ -78,16 +66,17 @@ impl Minds {
             for mut m in std::mem::take(&mut self.memories[i]) {
                 let before = out.len();
                 m.sources.retain_mut(|b| {
-                    let aged = self.aged(who, b.belief, now);
-                    let next = aged.map(|n| n.claim);
-                    if next != Some(b.belief.claim) {
-                        out.push(Faded { who, was: b.belief.claim, now: next });
+                    let aged = self.aged(who, &b.held, now);
+                    let next = aged.as_ref().map(|n| &n.claim);
+                    if next != Some(&b.held.claim) {
+                        out.push(Faded { who, was: *b.held.claim.view(), now: next.map(|c| *c.view()) });
                     }
+                    let kept = aged.is_some();
                     if let Some(aged) = aged {
                         b.replace(aged);
                         b.recompute_confidence();
                     }
-                    aged.is_some()
+                    kept
                 });
                 if m.sources.is_empty() {
                     continue;
@@ -99,13 +88,12 @@ impl Minds {
                 let mut groups: Vec<Memory> = Vec::new();
                 for b in m.sources {
                     let group = groups.iter_mut().find_map(|g| {
-                        if !self.kinds_agree(&g.claim, &b.claim) { return None; }
-                        g.claim.merge(&b.claim).map(|combined| (g, combined))
+                        if !self.kinds_agree(&g.view.claim, &b.held.claim) { return None; }
+                        g.view.claim.merge(&b.held.claim).map(|combined| (g, combined))
                     });
                     if let Some((group, combined)) = group {
                         group.sources.push(b);
-                        group.view.claim = *combined.view();
-                        group.claim = combined;
+                        group.view.claim = combined;
                     } else {
                         let id = if groups.is_empty() { m.id } else { new_memory_id(&mut self.next_memory) };
                         groups.push(Memory::new(id, m.account, b));
@@ -120,12 +108,13 @@ impl Minds {
     }
 
     /// A belief as it stands at `now`: worn down to its age, or none when forgotten.
-    fn aged(&self, who: PersonId, mut b: Belief, now: GameTime) -> Option<Belief> {
+    fn aged(&self, who: PersonId, b: &Held, now: GameTime) -> Option<Held> {
         const DAY: u64 = GameTime::DAY;
+        let mut b = b.clone();
         if b.evidence >= Evidence::Witnessed {
             return Some(b);
         }
-        let near = self.concerns(who, &b.claim);
+        let near = self.concerns_claim(who, &b.claim);
         let (from, every, drop) = if near { (NEAR_FROM, NEAR_EVERY, NEAR_DROP) } else { (FADE_FROM, FADE_EVERY, DROP_AFTER) };
         let age = now.since(b.acquired);
         let weak = !near && age > WEAK_DAYS * DAY && (b.confidence.0 as i32) < pct(30);
@@ -134,12 +123,12 @@ impl Minds {
         }
         let due = if age > from * DAY { ((age - from * DAY) / (every * DAY) + 1) as u8 } else { 0 };
         const ORDER: [Role; 5] = [Role::Time, Role::Place, Role::Agent, Role::Patient, Role::Thing];
-        let mut c = Claim::from_frame(&b.claim);
+        let mut c = b.claim.clone();
         while b.worn < due {
             c = self.lower_one(&c, b.worn as usize % 5, &ORDER, now.day() as u32);
             b.worn += 1;
         }
-        b.claim = *c.view();
+        b.claim = c;
         Some(b)
     }
 }
@@ -147,6 +136,7 @@ impl Minds {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fx::*;
     use kernel::PlaceId;
     use world::social::{deed, incident};
     use world::{Thing, Verb};

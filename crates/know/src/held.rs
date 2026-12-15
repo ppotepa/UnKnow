@@ -1,123 +1,82 @@
-//! A belief that holds a claim, and the twins of the frame functions that take and give it
-//! (docs/lingua.md 13.1 section 2, step 3S1m). Each twin is its frame function with the
-//! conversion removed; `tests` below prove them equal over a scripted run.
+//! What a person holds: a claim with how it was come by, and the functions that take and give
+//! it (docs/lingua.md 13.9, step 4L1b). The store keeps `Held`; a read borrows it.
 use crate::claim::Claim;
-use crate::{Heard, Minds, Onlooker, Origin, Origins, Told, Witnessed, Learnt};
+use crate::{Heard, Learnt, Minds, Onlooker, Origin, Origins, Witnessed};
 use kernel::{AccountId, GameTime, PersonId, SourceId, Unit};
-use world::{Belief, Deed, Evidence};
+use world::{Deed, Evidence};
 
-/// What `Belief` is, with the claim in place of the frame.
+/// One holder's copy of a claim. The holder is whoever's mind stores it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Held {
+    /// What is held.
     pub claim: Claim,
     pub confidence: Unit,
     pub evidence: Evidence,
+    /// Who told the holder, if anyone.
     pub teller: Option<PersonId>,
+    /// Who the teller had it from, as far as the holder knows.
     pub via: Option<PersonId>,
+    /// Tellings between the event and the holder: 0 for own and witnessed.
     pub hops: u8,
     pub acquired: GameTime,
+    /// How many steps of detail the memory has lost with age.
     pub worn: u8,
 }
 
-impl From<&Belief> for Held {
-    fn from(b: &Belief) -> Held {
-        Held {
-            claim: Claim::from_frame(&b.claim),
-            confidence: b.confidence,
-            evidence: b.evidence,
-            teller: b.teller,
-            via: b.via,
-            hops: b.hops,
-            acquired: b.acquired,
-            worn: b.worn,
-        }
-    }
-}
-
 impl Held {
-    /// The belief with the frame the claim came from.
-    pub fn belief(&self) -> Belief {
-        Belief {
-            claim: *self.claim.view(),
-            confidence: self.confidence,
-            evidence: self.evidence,
-            teller: self.teller,
-            via: self.via,
-            hops: self.hops,
-            acquired: self.acquired,
-            worn: self.worn,
-        }
+    /// A claim as the holder's own: no teller, no hops.
+    pub fn own(claim: Claim, evidence: Evidence, confidence: Unit, acquired: GameTime) -> Held {
+        Held { claim, confidence, evidence, teller: None, via: None, hops: 0, acquired, worn: 0 }
     }
 }
 
 impl Minds {
-    /// Like `holds`.
-    pub fn held(&self, who: PersonId, c: &Claim) -> Option<Held> {
-        let i = self.held_index(who, c)?;
-        Some(Held::from(self.held_view(who, i, c)))
-    }
-
-    /// Like `held` for one occurrence alone (`holds_account`).
-    pub fn held_account(&self, who: PersonId, c: &Claim, account: AccountId) -> Option<Held> {
-        let i = self.held_in(who, c, |m| m.account == Some(account))?;
-        Some(Held::from(self.held_view(who, i, c)))
-    }
-
-    /// Like `beliefs`: the same order.
-    pub fn all_held(&self, who: PersonId) -> Vec<Held> {
-        self.beliefs(who).iter().map(Held::from).collect()
-    }
-
-    /// Like `learn`.
+    /// Stores a held claim as it is, replacing the same source of the same claim.
     pub fn learn_held(&mut self, who: PersonId, h: Held) -> Learnt {
-        self.store(who, h.belief(), false, None, None)
+        self.store(who, h, false, None, None)
     }
 
-    /// Like `absorb`.
+    /// Stores a held claim alongside a compatible fragment already held, keeping each source
+    /// while making a fuller claim available for questions.
     pub fn absorb_held(&mut self, who: PersonId, h: Held) -> Learnt {
-        self.store(who, h.belief(), true, None, None)
+        self.store(who, h, true, None, None)
     }
 
-    /// Like `absorb_account`.
+    /// Store one contribution for a known occurrence. Reuse an origin ID when the contribution
+    /// comes from the same observation or account source.
     pub fn absorb_account_held(&mut self, who: PersonId, h: Held, account: AccountId, origin: SourceId) -> Learnt {
-        self.store(who, h.belief(), true, Some(account), Some(Origins::one(Origin::External(origin))))
+        self.store(who, h, true, Some(account), Some(Origins::one(Origin::External(origin))))
     }
 
-    /// Like `tell_reported`.
-    pub fn tell_held(&mut self, teller: PersonId, listener: PersonId, c: &Claim, now: GameTime) -> Told {
-        let source = self.held_index(teller, c).filter(|_| self.fits_claims(c, c));
-        let account = source.and_then(|i| self.memories[teller.index()][i].account);
-        self.tell_reported_inner(teller, listener, c, now, account, source.map(|i| (i, c.clone())))
-    }
-
-    /// Like `tell_held`, for a telling the reader made of a line that was said: the belief is
-    /// `h` as it was read (its confidence, evidence, teller, via and hops), stored at `now`.
-    /// The teller need not hold the claim and need not be one of the town's folk: the teller's
-    /// memory is never read. It goes through the same clash, corroboration and found-out path
-    /// as a telling by a resident (`take_in`). A `Held` without a teller is taken as told by
-    /// the listener. Nothing calls this yet (lingua.md 13.7, step 3S8a).
-    pub fn hear_held(&mut self, listener: PersonId, h: Held, now: GameTime) -> Heard {
+    /// A telling by a reader of a line that was said: the belief is `h` as it was read (its
+    /// confidence, evidence, teller, via and hops), stored at `now`. The teller need not hold
+    /// the claim and need not be one of the town's folk: the teller's memory is never read. It
+    /// goes through the same clash, corroboration and found-out path as a telling by a resident
+    /// (`take_in`). A `Held` without a teller is taken as told by the listener.
+    pub fn hear_held(&mut self, listener: PersonId, mut h: Held, now: GameTime) -> Heard {
         let teller = h.teller.unwrap_or(listener);
-        let mut nb = h.belief();
-        nb.acquired = now;
-        self.take_in(teller, listener, &h.claim, now, None, None, Origins::one(Origin::Asserted(teller)), nb)
+        h.acquired = now;
+        let claim = h.claim.clone();
+        self.take_in(teller, listener, &claim, now, None, None, Origins::one(Origin::Asserted(teller)), h)
     }
 
-    /// Like `tell_account_reported`.
-    pub fn tell_account_held(&mut self, teller: PersonId, listener: PersonId, c: &Claim, now: GameTime, account: AccountId) -> Told {
-        let source = self.held_in(teller, c, |m| m.account == Some(account)).map(|i| (i, c.clone()));
-        self.tell_reported_inner(teller, listener, c, now, Some(account), source)
-    }
-
-    /// Like `witness_reported`.
+    /// Step 2 of the chain: who noticed a deed, which of them gained a belief and what each
+    /// took in. An onlooker within their reach sees the deed whole; one at the edge, who
+    /// notices only by chance, takes in a blurred claim.
     pub fn witness_held(&mut self, deed: &Deed, onlookers: &[Onlooker], dark: bool, seed: u64, now: GameTime) -> Witnessed {
         self.witness_inner(deed, onlookers, dark, seed, now, None)
+    }
+
+    /// Record one identified occurrence, with a separate root per witness.
+    pub fn witness_account_held(&mut self, deed: &Deed, onlookers: &[Onlooker], dark: bool, seed: u64, now: GameTime, account: AccountId) -> Witnessed {
+        self.witness_inner(deed, onlookers, dark, seed, now, Some(account))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fx::*;
     use kernel::{draw_below, stream, PlaceId};
     use world::social::{deed, feels, Feeling};
     use world::{Frame, Pos, Ref, Thing, Verb};
@@ -191,7 +150,7 @@ mod tests {
     fn belief_round_trips() {
         let f = deed(Verb::Attack, p(1), Ref::Person(p(2)), Thing::None, PlaceId(1), 3);
         let b = Belief { claim: f, confidence: Unit::from_percent(70), evidence: Evidence::Witnessed, teller: Some(p(3)), via: None, hops: 2, acquired: GameTime(4 * GameTime::DAY), worn: 1 };
-        assert_eq!(Held::from(&b).belief(), b);
+        assert_eq!(Belief::from(&Held::from(&b)), b);
     }
 
     #[test]
@@ -228,7 +187,7 @@ mod tests {
                     }
                     for w in 0..6 {
                         let w = p(w);
-                        assert_eq!(a.holds(w, &f).map(Held::from), b.held(w, &c));
+                        assert_eq!(a.holds(w, &f).map(Held::from).as_ref(), b.held(w, &c));
                         let all: Vec<Held> = a.beliefs(w).iter().map(Held::from).collect();
                         assert_eq!(all, b.all_held(w));
                     }
