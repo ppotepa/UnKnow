@@ -1430,6 +1430,98 @@ Measured on `main` at feefb44 (release, `cargo build --release -p app-headless`,
 | A count in the probe is read as final | the counts are one run of five seeds, 10 days; the pin of kinds records the real list; the probe was a scratch edit and is not in the repository |
 | Not checked | The player's talk scenes of `app-game` beyond the pins above; any other seeds or days; `--speech old` beyond `town-eight-lines`; the `Say` operations of `overmind` in a recorded run (3S9) |
 
+### 13.7 What is heard is kept (design of 3S8)
+
+Written 2026-12-15 for packet 3S8 of the master plan ("the reader's output, through the adapter, enters the listener's memory as MCL with its source and sureness; an understood statement is remembered"; needs 3S1 and 2L9; done when "probe: a fact told to a villager comes back when asked"). It is a design: no code changed with it. Read with 13.1 (`Held` and its twins, `try_from_message`), 13.4 (the table of the English types: `Analysis`, `HeardSpeech`, `Chat` are 3S8's), 13.6 (the message of an answer) and `docs/chat-english-analysis.md` (row A4). Not run: this section was written from the code of `main` at aedf57b; the sentences below are checked by the first step (3S8p) before any other work, and a sentence the reader does not read is replaced there, not worked around.
+
+**What is there today.** `Chat::route` (`speech.rs` 870) delivers each line to each listener, analyses it once for the listener (`Engine.analyze(&text, &cx)`, 960) and calls `Motives::note_heard` (`motive.rs` 619) when the best reading has confidence of 50 or more, nothing unknown and nothing unsupported (`clear`). `note_heard` keeps one thing: a statement of stock (`Have` with a number, `Cost` with coins) as `Learn::Told` and `Learn::Reported`, which `learn_heard` (`motive.rs` 1210) applies at the next look to the state memory (`hear_state`). A statement about anything else, a deed, a feeling, a place, a past day, is understood, may be answered with silence by rule (`reply.rs` 412), and is forgotten: no `Belief` is made, so `Minds::holds` never has it. The reader's output reaches `know` nowhere. `Ground` holds `soc` read-only and `Life::say_inner` (`lib.rs` 392) owns `&mut Ctx` after `say_with` returns, which is where a write can be made.
+
+#### 1. What is heard, and by whom
+
+| Kind of line | Kept in this packet | Why |
+|---|---|---|
+| A line of the player to a resident, addressed or named (`attention`, not blurred, the listener awake and willing: the lines that `acquire` takes) | yes | the packet's own done-when; the one place where a told fact enters from outside the model of the town |
+| A line of the player said to the room that a resident heard clearly and attended | yes, same rule | the same line in another form |
+| A resident's organic line to another resident | no, here; counted | below |
+| A line understood but not attended, blurred, or ignored | no | 13.4 fault: what was not taken in is not held |
+| A statement of stock (`Have` with a number, `Cost` with coins) | not as a claim | it already enters state memory by `Learn::Told`; the claim path would hold it twice |
+
+**Residents: recommend not in 3S8, measure in it, decide after.** A resident's line that carries a claim is the voicing of an `Intent::Tell`, and the telling already enters the listener's memory through `Life::tell` (`act.rs` 88, `happen.rs` 72) before or as the line is said; storing the words again would corroborate a belief with its own telling and move every memory. The lines of residents that are not a telling (greetings, trade, mutters, stock) carry no frame. So the gain is near nothing and the risk is every state hash. Step 3S8f counts, over seeds 1 to 5 and 10 days, how many organic lines of residents the normaliser of section 2 would keep and how many of those are already held from a `tell`; the choice is the owner's after that, and if it is yes it is its own packet (3S8r) with the table below.
+
+**What each choice does to the hashes of `scripts/gate.ps1 -Measure` (seeds 1 to 5, no player).**
+
+| Choice | `Minds::hash`, and with it `Society::hash`, `headless-probe.txt`, `-Measure` | Golden files |
+|---|---|---|
+| Player lines only (this packet) | **does not move**: a headless run has no player line, so nothing is kept; the guard is a test that five seeds over ten days give the same table as `main` | none move; the player's talk scenes (`app-game-pin-*`) hold lines, not memory, and are checked by the pins |
+| Residents too (3S8r) | **moves on every seed**: each kept line adds a source to a memory (the hash walks every source with its confidence, evidence, hops, time, teller and via), and a doubted or refuted claim changes trust and then choices | `headless-probe.txt`, `genesis-*`, `town-pin-run`, `-records`, `-said-run`, every golden that takes `Society::hash`; one re-record by the coordinator after the merge |
+
+#### 2. From the reader's message to a `Held`
+
+The input is a `Reading` of the listener's `Analysis` (`readings[0]`, the same `clear` test as `note_heard`) turned by `adapt::reading_to_mcl` into `(Message, Lost)`. The normaliser is a pure function in a new file, `town/src/hear.rs`: `normalise(&Reading, &Hearing) -> Result<Heard, Refused>`, where `Hearing` is what the town knows at that moment (listener, speaker, `now`, a way to turn a name or a description into a person or place the listener knows) and `Heard` is `{ held: Held, via_said: Option<PersonId> }`. It writes the narrow message that `Claim::try_from_message` accepts (act Assert, certainty Sure, source None, the five roles of the frame as world ids) and then calls it; the message of the reader is never stored.
+
+| Field of `Held` | Made from | Rule |
+|---|---|---|
+| `claim` | the proposition of the message, rewritten | the act must be Assert, or Report when the speaker reports another's words (then the proposition inside the `Says` operator); names (`Ent::Name`) become `Ent::Person` through the listener's known names and `Ent::Speaker` becomes the speaker's person; a place or thing is kept only when it is one id or a kind the frame holds; the time below; then `try_from_message`, whose list of reasons is the refusal if it fails |
+| the time of the claim | the Time role and the tense | `Today` and `Now` are `now.day()`; `Yesterday` is the day before; `Day(n)` is `n`; a past tense with no time is the unknown day (the frame's `When::Unknown`), never today; written as the absolute day so that the claim means the same tomorrow |
+| `confidence` | the certainty and the reader's confidence | the town's own rule for a telling, `know`'s `version`: 70 percent for a first-hand telling, 45 for a hearsay one, scaled by the listener's trust in the speaker (`relation.trust`, plus 30 percent at full trust, minus 50 at full distrust), minus 8 for each hop after the first; then `Sure` leaves it, `Think` takes a fifth off, `Guess` and `Heard` take two fifths off; `DontKnow` is refused. The reader's own confidence below 50 is refused before this (the `clear` test) and is never mixed in |
+| `evidence` | the source | no source: `Told` (the speaker says it of own knowledge); reported speech ("Ilse said Bran took the loaf"): `Hearsay`; the speaker says it of self ("I took the loaf"): `Told` |
+| `teller` | the speaker | always the one who spoke to the listener; the player's person id for the player |
+| `via` | the source | none for a plain telling; the reported speaker (the holder of the `Says`) for reported speech, when it resolves to a person the listener knows, else the line is refused |
+| `hops` | the source | 1 for a plain telling, 2 for reported speech |
+| `acquired` | the clock | `now` of the delivery |
+| `worn` | none | 0 |
+
+**Refused, each with a reason that is counted and kept in `Refused`.** An act that is not Assert or Report (a question, a request, an offer, a promise, a greeting: nothing is claimed); a certainty of `DontKnow` (nothing is claimed); a `Lost` that is not empty (the message is not what was said, and a belief must be); a message with a future tense, a modality (`May`, `Can`, `Must`, `Should`, `Intend`), a condition or an `Asked` node (a plan, a wish and a hypothesis are not what happened: `try_from_message` refuses them too); a name or a description that the listener cannot resolve to one person (they have not met them: the town does not guess; counted as `name`, the list that a later packet may widen); a place that is not one place; a statement of stock (kept by the state path); a claim that `try_from_message` refuses for any other reason. The reasons are `&'static str` of one list in `hear.rs`, so a test can name each. A refusal changes nothing: the line is understood, answered or not as today.
+
+**The door in `know`** (`know/src/held.rs`, added after `tell_held`): `Minds::hear_held(&mut self, listener, h: Held, now) -> Heard` where `Heard` is the existing result of a telling (`Told`, `Repeated`, `Doubted`, `Refuted`, and so on). It is `tell_held` without the requirement that the teller holds the claim: it builds the belief by `version` with the given evidence, hops and via (so that trust, corroboration and a clash with what the listener already holds, the lie found out, work as for a telling by a resident), and stores it through `store`. The teller may be a person outside the town's folk (the player): the function must not index the teller's memory (tested). `learn_held` is not used: it skips the clash.
+
+#### 3. A4, the reaction
+
+A4 ("an understood statement gets a reaction: acknowledgement, and where the world offers one, a useful next step") owns the statement arm of `reply.rs` and needs A3; it is not part of 3S8. Reasons: it changes words, and with them `town-pin-said-corpus.txt`, `app-game-pin-lines` and the text goldens, which "what is heard is kept" must not touch; it is a different crate owner (the arm is `reply.rs`, which 3S8 does not edit except one read in step 3S8d); and it needs a fact that 3S8 produces: whether the statement was kept. 3S8 therefore leaves the silence by rule exactly as it is and gives A4 the datum: `Chat::kept_of(listener) -> Option<Kept>` where `Kept` is `Stored(Heard)` or `Refused(reason)` for the line just delivered, in no hash. A4 then says "I will remember that" only after `Stored`, and "I do not know him" after `Refused("name")`. The master plan row of A4 is changed by the coordinator to need 3S8.
+
+#### 4. The probe: a fact told comes back when asked
+
+"Comes back" needs one reading of memory by a question; the arm of `reply.rs` that answers a question outside trade answers "I don't know" today. Step 3S8d adds the smallest read: a yes-or-no question whose claim `Minds::held` finds (the held claim `covers` the asked one, so "Did A steal the bread?" finds "A stole the bread yesterday") is answered by an Assert of the same content with the certainty of the confidence (Sure at 80 percent or more, Think at 50 or more, Guess below); if nothing is held the answer is the same "I don't know" as today. It is `hear.rs::recall_plan` and one call in the question arm.
+
+Session (seed 1, `--living on`, organic speech as the default; save as `D:\Temp\told.txt`; `<A>` is the first name of any resident that `look` shows with a name the player knows, and `<B>` is the name of the resident the player stands next to; the first run reads them off `state` and the file is then fixed):
+
+```
+goto inn
+state
+say /to <B> Hello.
+say /to <B> <A> stole the bread yesterday.
+wait reply secs=10
+say /to <B> Did <A> steal the bread yesterday?
+wait reply secs=10
+say /to <B> Did <A> steal the bread?
+wait reply secs=10
+wait minutes=1440
+say /to <B> Did <A> steal the bread?
+wait reply secs=10
+state
+```
+
+Run by `pwsh -NoProfile -File D:\Git\uknown\scripts\probe.ps1 -Start -NoWindow -GameArgs "--seed 1 --living on" -File D:\Temp\told.txt -Stop`. Expected, before the commands run: the telling gets no reply or an acknowledgement (A4 is not here; the line is `src=heard` or none, and the text is not checked); the first question gets one `line` from `<B>` that says `<A>` and `stole` and `the bread` and `yesterday` with the words "I think" or none, not "I don't know"; the second, without the day, the same; the third, a day later, a line with `stole` and the names and no `I don't know` (the held claim has a day, the question has none, so it covers; a question that named today as the day would not be covered and would be `I don't know`, which is right); a control run of the same file on `main` gives "I don't know" at the three questions, which is the failing state the packet changes. A second control: a question about a person `<B>` was never told of (`<C>`) is still "I don't know". The unit test of the same is `a_fact_told_to_a_villager_comes_back` (step 3S8e), which does not need the game window.
+
+#### 5. Steps
+
+The model is the smallest that can do the step. Every step runs `scripts/gate.ps1 -Fast`; the coordinator runs `-Full` and `-Measure` (seeds 1 to 5 must give the table of `main`) before the merge. A worker whose change moves a golden file, a pin or a hash says so and leaves it; only the coordinator re-records, once per merge, with `UPDATE_GOLDEN=1`. Expected: nothing moves in 3S8p, a, b, c, e, f; 3S8d may move a text golden only where a corpus line is a question about a held claim, and the corpus holds none, so a move there is a bug.
+
+| Id | What it does | Owns | Tests (named) | Needs |
+|---|---|---|---|---|
+| 3S8p | Measures what the normaliser would keep, before it exists: the 120 lines of `docs/chat-english-baseline.tsv`, the 344 of the development corpus and 40 new sentences of told deeds (named people, past and relative days, reported speech, a stock line, a question), each read and run through `reading_to_mcl`; the table is a golden `golden/town-pin-heard.txt` (new, so recorded when written, not a move) | `town/src/pin_heard.rs` (new), `mod pin_heard;` | `the_probe_sentences_read`, `reading_table_is_pinned` | none |
+| 3S8a | `Minds::hear_held` and its door | `know/src/held.rs`, `know/tests/hear.rs` (new) | `hear_equals_tell_when_the_teller_holds_it`, `an_outsider_may_tell`, `a_lie_is_found_out_by_hear`, `hearsay_is_hearsay`, the pins of `know` unchanged | none |
+| 3S8b | `normalise`, `Hearing`, `Heard`, `Refused` and the list of reasons; pure, no caller | `town/src/hear.rs` (new), `mod hear;` | `each_field_of_the_table` (one case for each row), `each_refusal_has_a_case`, `a_relative_day_is_absolute`, `a_name_not_met_is_refused`, `stock_is_not_a_claim`, `message_never_stored` | none (builds a `Held`; its call waits for 3S8a) |
+| 3S8c | The hook: `Chat` collects `(listener, Heard)` for a line of the player that was attended and not blurred, in `route` beside `acquire`; `Life::say_inner` drains it after `say_with` and calls `hear_held` on `cx.soc.minds`; `Chat::kept_of` | `town/src/speech.rs` (a small block), `town/src/lib.rs` (a line in `say_inner`) | `a_told_deed_enters_memory`, `a_resident_line_enters_nothing`, `a_blurred_line_enters_nothing`, `an_ignored_line_enters_nothing`, `kept_of_says_why`, `five_seeds_the_same_table`, the pins | 3S8a, 3S8b |
+| 3S8d | The read: `recall_plan` and its call in the question arm of `reply.rs` | `town/src/hear.rs`, `town/src/reply.rs` (the one call, sequenced by the coordinator against A4 and 4S6) | `a_held_claim_is_answered`, `a_covering_claim_is_answered`, `nothing_held_is_still_dont_know`, `certainty_follows_confidence`, the pins and `town-pin-said-corpus` unchanged | 3S8c |
+| 3S8e | The whole: tell a fact, ask, wait a day, ask again, on three seeds; and session 4 in `docs/probe.md` (the file above and its expected lines, after one real run) | `town/src/hear.rs` (tests), `docs/probe.md` (the coordinator) | `a_fact_told_to_a_villager_comes_back` | 3S8d |
+| 3S8f | Counts what a resident's organic line would keep, and how many are already held by a `tell` (section 1); a report, no code kept | scratch only | none | 3S8b |
+| 3S8n | The record: the master plan row, `LOG.md`, the table of section 1 and the counts of 3S8p and 3S8f; A4's row now needs 3S8 | `docs/lingua.md`, `docs/masterplan.md`, `LOG.md` | none | coordinator |
+
+**What can run at once.** 3S8p, 3S8a and 3S8b: three branches, disjoint files (`pin_heard.rs`; `know/src/held.rs`; `hear.rs`); the only shared file is `town/src/lib.rs` (one `mod` line each, settled at the merge). 3S8f runs beside 3S8c. Then 3S8c, then 3S8d, then 3S8e, then 3S8n. 3S8d waits for A4 and 4S6 to be merged or sequenced, since all three touch `reply.rs`.
+
+**Risks.** A told lie becomes a belief of 45 to 70 percent: that is the rule of every telling, and `hear_held` goes through the clash, so a second telling that contradicts it is `Doubted` or `Refuted` as for residents (tested). The player's person id may exceed the folk of `Minds::new`: the door never indexes the teller (tested in 3S8a). A name that is the same first name for two residents is refused as ambiguous, not guessed. A told day is absolute, so a belief told as "yesterday" is not found by "yesterday" asked a day later; the question goes through the same `normalise`, so both directions use one function. Not checked: any seed but 1 for the probe, residents' lines, the words of the answer beyond its verb and names, the cost (the conversion runs once per attended line of the player, not per candidate).
+
 ## 14. Not checked
 
 - The outside sources were read as search summaries, except the public MCL repository (read in the parts named in section 6.1), the TinyStories paper (the first third in its own text, the rest summarised by the tool that fetched it) and four pages of the E2E report. The specification of agent communication acts (FIPA) could not be fetched; its shape (an act, a sender, a receiver, a content, the language and vocabulary of the content) is taken from summaries.
