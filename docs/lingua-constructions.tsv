@@ -227,3 +227,56 @@ C2	register	understatement	The road is not unlike a river today.	yes	no
 C2	register	irony	Oh, what a pleasant surprise, another delay.	no	no	
 C2	register	idiom with a proverb	A stitch in time saves nine, they say.	no	no	
 C2	register	ellipsis of a whole clause	I would, if I could.	no	no	
+FAM	act	greet/plain	Hello.			
+FAM	act	greet/warm	Hello, it is good to see you.			
+FAM	act	greet/curt	Hi.			
+FAM	act	greet/polite	Good day.			
+FAM	act	farewell/plain	Goodbye.			
+FAM	act	farewell/warm	Take care.			
+FAM	act	farewell/curt	Bye.			
+FAM	act	farewell/polite	Goodbye.			
+FAM	act	thank/plain	Thank you.			
+FAM	act	thank/warm	Thank you so much.			
+FAM	act	thank/curt	Thanks.			
+FAM	act	thank/polite	Thank you very much.			
+FAM	act	apologise/plain	Sorry.			
+FAM	act	apologise/warm	I am so sorry.			
+FAM	act	apologise/curt	Sorry.			
+FAM	act	apologise/polite	I am very sorry.			
+FAM	act	accept/plain	Yes.			
+FAM	act	accept/warm	Yes, I would love to.			
+FAM	act	accept/curt	Yes.			
+FAM	act	accept/polite	Yes, of course.			
+FAM	act	refuse/plain	No.			
+FAM	act	refuse/warm	I am afraid not.			
+FAM	act	refuse/curt	No.			
+FAM	act	refuse/polite	No, thank you.			
+FAM	act	request/plain	Can you {vp}?			
+FAM	act	request/warm	Could you please {vp}?			
+FAM	act	request/curt	{vp}.			
+FAM	act	request/polite	Would you be so kind as to {vp}?			
+FAM	act	offer/plain	I can {vp}.			
+FAM	act	offer/warm	I would be glad to {vp}.			
+FAM	act	offer/curt	I will {vp}.			
+FAM	act	offer/polite	Would you like me to {vp}?			
+FAM	certainty	think/all	I think {cl}			
+FAM	certainty	think/polite	I believe {cl}			
+FAM	certainty	guess/plain	I guess {cl}			
+FAM	certainty	guess/warm	I guess {cl}			
+FAM	certainty	guess/curt	Maybe {cl}			
+FAM	certainty	guess/polite	It is possible that {cl}			
+FAM	certainty	heard/plain	I heard that {cl}			
+FAM	certainty	heard/warm	I heard that {cl}			
+FAM	certainty	heard/curt	They say that {cl}			
+FAM	certainty	heard/polite	I have been told that {cl}			
+FAM	certainty	dontknow/plain	I do not know if {cl}			
+FAM	certainty	dontknow/warm	I am not sure if {cl}			
+FAM	certainty	dontknow/curt	No idea if {cl}			
+FAM	certainty	dontknow/polite	I am not certain whether {cl}			
+FAM	source	saw/all	I saw that {cl}			
+FAM	source	told/all	{who} told me that {cl}			
+FAM	source	rumour/all	They say that {cl}			
+FAM	source	inferred/all	It seems that {cl}			
+FAM	tail	think/all	I think			
+FAM	tail	guess/all	I guess			
+FAM	tail	dontknow/all	I am not sure			
