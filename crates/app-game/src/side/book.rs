@@ -1,12 +1,14 @@
-//! The book in the side: five docked tabs (self, things, people, requests, journal)
+//! The book in the side: six docked tabs (self, things, people, requests, journal, gear)
 //! with the words of each as the old book words them, a cursor row while the book has
 //! the keys, and what Enter or a click does on a row: on the things page the item is
-//! used, as Z did in the old book. The open tab is the old book's section, so the two
+//! used, as Z did in the old book; on the gear page Enter uses the item too (armour is
+//! worn or taken off, a weapon taken up or put down), but a click only chooses the row
+//! (the mouse is a later packet). The open tab is the old book's section, so the two
 //! agree; the cursor is kept in `Game::focus`, in no hash.
 
 use crate::focus::Holder;
 use crate::game::Game;
-use pane::model::{Book, Person};
+use pane::model::{Book, Gear as GearLine, Person};
 use pane::widgets::{BookHit, Choice};
 use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Theme, Ui};
 use platform::Key;
@@ -16,19 +18,22 @@ use platform::Key;
 const UNWRAPPED: i32 = 1 << 20;
 
 /// The tabs of the side, in order.
-const TABS: usize = 5;
+const TABS: usize = 6;
 /// The tab of the things page.
 const THINGS: usize = 1;
+/// The tab of the gear page.
+const GEAR: usize = 5;
 
 /// The tab of the side for a section of the old book (Things, Self, Requests, Journal,
-/// People): 0 self, 1 things, 2 people, 3 requests, 4 journal.
+/// People, Gear): 0 self, 1 things, 2 people, 3 requests, 4 journal, 5 gear.
 fn tab_of(section: usize) -> usize {
     match section {
         0 => 1,
         1 => 0,
         2 => 3,
         3 => 4,
-        _ => 2,
+        4 => 2,
+        _ => 5,
     }
 }
 
@@ -65,6 +70,7 @@ pub(crate) fn model(g: &Game) -> Book {
         people,
         requests: g.request_entries(UNWRAPPED).iter().map(joined).collect(),
         journal: g.journal_entries(UNWRAPPED).iter().map(joined).collect(),
+        gear: g.gear_rows().into_iter().map(|r| GearLine { name: r.name, text: r.text }).collect(),
     }
 }
 
@@ -76,7 +82,8 @@ fn rows(g: &Game) -> usize {
         1 => m.things.len(),
         2 => m.people.len(),
         3 => m.requests.len(),
-        _ => m.journal.len(),
+        4 => m.journal.len(),
+        _ => m.gear.len(),
     }
 }
 
@@ -105,16 +112,26 @@ pub(crate) fn arrow(g: &mut Game, k: Key) {
 }
 
 /// Enter on the chosen row: on the things page the item is used, as Z did in the old book,
-/// and the cursor stays on the list. The other pages are read, not acted on.
+/// and on the gear page the item of the row is used the same way (a slot line does nothing).
+/// The cursor stays on the list. The other pages are read, not acted on.
 pub(crate) fn confirm(g: &mut Game) {
-    if tab(g) != THINGS {
-        return;
-    }
     let row = g.focus.row;
-    if let Some(&(item, _)) = g.inventory().get(row) {
-        g.use_item(item);
-        let left = g.inventory().len();
-        g.focus.row = row.min(left.saturating_sub(1));
+    match tab(g) {
+        THINGS => {
+            if let Some(&(item, _)) = g.inventory().get(row) {
+                g.use_item(item);
+                let left = g.inventory().len();
+                g.focus.row = row.min(left.saturating_sub(1));
+            }
+        }
+        GEAR => {
+            if let Some(item) = g.gear_rows().get(row).and_then(|r| r.item) {
+                g.use_item(item);
+                let left = g.gear_rows().len();
+                g.focus.row = row.min(left.saturating_sub(1));
+            }
+        }
+        _ => {}
     }
 }
 
@@ -142,7 +159,10 @@ pub(crate) fn click(g: &mut Game, hit: BookHit) {
         open_tab(g, t);
     } else if let Some(row) = hit.row {
         g.focus.row = row;
-        confirm(g);
+        // The gear page only chooses a row by mouse: using it by mouse is the next packet.
+        if tab(g) != GEAR {
+            confirm(g);
+        }
     }
 }
 
@@ -150,6 +170,9 @@ pub(crate) fn click(g: &mut Game, hit: BookHit) {
 mod tests {
     use super::*;
     use crate::screen::Screen;
+    use kernel::PersonId;
+    use talk::Tone;
+    use world::items::Item;
     use world::Params;
 
     /// A new game with the side shown, cut by the default table.
@@ -233,7 +256,7 @@ mod tests {
     #[test]
     fn the_letters_open_their_pages_in_the_side() {
         let mut g = split();
-        for (page, name) in [(0u8, "Self"), (1, "Things"), (2, "People"), (3, "Requests"), (4, "Journal")] {
+        for (page, name) in [(0u8, "Self"), (1, "Things"), (2, "People"), (3, "Requests"), (4, "Journal"), (5, "Gear")] {
             tap(&mut g, Key::WalkDown);
             tap(&mut g, Key::Page(page));
             assert_eq!(g.focus.holder(), Holder::Book);
@@ -270,6 +293,78 @@ mod tests {
         assert_eq!(clicked.inventory(), old.inventory());
         tap(&mut clicked, Key::Cancel);
         assert_eq!(clicked.hash(), old.hash());
+    }
+
+    /// The row of the gear page that holds `item`, as the page draws it.
+    fn gear_row(g: &Game, item: Item) -> usize {
+        model(g).gear.iter().position(|r| r.name.ends_with(item.name())).expect("a gear row for the item")
+    }
+
+    /// The demo town at noon, and its stall keeper (as the shop's tests have it).
+    fn noon() -> (Game, PersonId) {
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        g.sim.advance(6 * 3600);
+        let keeper = (0..16).map(PersonId).find(|&p| g.soc.trades[p.index()] == genesis::STALL_KEEPER).expect("a stall keeper");
+        (g, keeper)
+    }
+
+    #[test]
+    fn the_gear_page_lists_every_item_after_a_purchase() {
+        let (mut g, keeper) = noon();
+        g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
+        g.begin_trade(keeper);
+        let (item, _) = g.soc.goods[keeper.index()].items()[0];
+        let deal = g.deal_for(keeper, item, false);
+        assert!(g.make_offer(deal, Tone::Plain));
+        assert!(g.inventory().iter().any(|&(i, _)| i == item), "the purchase did not arrive");
+        // The trade window keeps the keys until it is closed; the player leaves it first.
+        g.conv = None;
+        tap(&mut g, Key::Page(5));
+        let m = model(&g);
+        assert_eq!(m.tab, 5);
+        assert_eq!(m.gear.len(), 2 + g.inventory().len());
+        for (held, n) in g.inventory() {
+            let row = m.gear.iter().find(|r| r.name == held.count_words(n)).unwrap_or_else(|| panic!("no row for {}", held.name()));
+            assert!(row.text.to_lowercase().starts_with(held.category()) && row.text.contains(held.use_word()), "{}", row.text);
+        }
+        for line in m.gear.iter().take(2) {
+            assert!(line.name.is_empty() && line.text.ends_with('.'), "{line:?}");
+        }
+    }
+
+    #[test]
+    fn enter_on_the_gear_page_wears_and_takes_off_armour() {
+        let mut g = split();
+        let me = g.player.index();
+        g.soc.goods[me].add(Item::Jerkin, 1);
+        tap(&mut g, Key::Page(5));
+        assert_eq!(g.focus.holder(), Holder::Book);
+        let row = gear_row(&g, Item::Jerkin);
+        g.focus.row = row;
+        tap(&mut g, Key::Confirm);
+        assert_eq!(g.soc.goods[me].worn, Some(Item::Jerkin));
+        let m = model(&g);
+        assert_eq!(m.gear[1].text, "Worn on the body: leather jerkin.");
+        assert_eq!(m.gear[row].text, "Armour: wear on the body. Worn now.");
+        assert_eq!(g.focus.row, row, "the cursor stays on the row");
+        tap(&mut g, Key::Confirm);
+        assert_eq!(g.soc.goods[me].worn, None);
+        assert_eq!(model(&g).gear[1].text, "Worn on the body: nothing.");
+        assert_eq!(g.soc.goods[me].count(Item::Jerkin), 1, "taking off does not give the item away");
+    }
+
+    #[test]
+    fn a_click_on_the_gear_page_chooses_a_row_and_uses_nothing() {
+        let mut g = split();
+        let me = g.player.index();
+        g.soc.goods[me].add(Item::Jerkin, 1);
+        tap(&mut g, Key::Page(5));
+        let before = g.hash();
+        let row = gear_row(&g, Item::Jerkin);
+        click(&mut g, BookHit { choice: Choice::None, row: Some(row) });
+        assert_eq!(g.focus.row, row);
+        assert_eq!(g.soc.goods[me].worn, None);
+        assert_eq!(g.hash(), before);
     }
 
     /// The book's rectangle on the split screen.

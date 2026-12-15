@@ -1,5 +1,5 @@
-//! The words of the player's book: five sections (Things, Self, Requests, Journal,
-//! People), shown as the docked tabs of the side (`side/book.rs`). It says what the
+//! The words of the player's book: six sections (Things, Self, Requests, Journal,
+//! People, Gear), shown as the docked tabs of the side (`side/book.rs`). It says what the
 //! player knows and holds, never the true state of the world.
 
 use crate::game::Game;
@@ -7,10 +7,20 @@ use crate::known::persons_of;
 use present::palette as pal;
 use present::ui;
 use kernel::Unit;
+use world::items::Item;
 use world::{Belief, Evidence, Skill};
 
 /// The names of the sections, in order.
-pub const SECTIONS: [&str; 5] = ["Things", "Self", "Requests", "Journal", "People"];
+pub const SECTIONS: [&str; 6] = ["Things", "Self", "Requests", "Journal", "People", "Gear"];
+
+/// One row of the gear page: an item the player carries, or a worn slot (`item` None,
+/// `name` empty, `text` says what fills the slot).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Gear {
+    pub item: Option<Item>,
+    pub name: String,
+    pub text: String,
+}
 
 /// Which section of the book is open.
 #[derive(Clone, Copy, Default, Debug)]
@@ -204,8 +214,65 @@ impl Game {
         out
     }
 
+    /// The gear page: the two worn slots first, then every item carried, with its count, its
+    /// category, what it is for, and whether it is in hand or worn now. Items are in the order
+    /// of `inventory`, so a row after the slots is that item's index plus two.
+    pub fn gear_rows(&self) -> Vec<Gear> {
+        let held = self.soc.goods[self.player.index()];
+        let mut rows = vec![
+            Gear { item: None, name: String::new(), text: format!("In hand: {}.", held.wielded.map_or("nothing", Item::name)) },
+            Gear { item: None, name: String::new(), text: format!("Worn on the body: {}.", held.worn.map_or("nothing", Item::name)) },
+        ];
+        for (item, n) in self.inventory() {
+            let state = if held.wielded == Some(item) {
+                " In hand now."
+            } else if held.worn == Some(item) {
+                " Worn now."
+            } else {
+                ""
+            };
+            let text = format!("{}: {}.{state}", capital(item.category()), item.use_word());
+            rows.push(Gear { item: Some(item), name: item.count_words(n), text });
+        }
+        rows
+    }
+
     /// Opens a section of the book.
     pub fn open_section(&mut self, section: usize) {
         self.book = Book { section: section.min(SECTIONS.len() - 1) };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use world::items::Holdings;
+    use world::Params;
+
+    /// Every kind has a name, a category and a use, each in plain English words.
+    #[test]
+    fn every_kind_has_a_name_a_category_and_a_use() {
+        const CATEGORIES: [&str; 5] = ["weapon", "armour", "potion", "food", "goods"];
+        for item in Item::ALL {
+            assert!(!item.name().is_empty() && item.name().chars().all(|c| c.is_ascii_lowercase() || c == ' '), "{item:?}");
+            assert!(CATEGORIES.contains(&item.category()), "{item:?}: {}", item.category());
+            assert!(!item.use_word().is_empty() && item.use_word().chars().all(|c| c.is_ascii_lowercase() || c == ' '), "{item:?}");
+        }
+    }
+
+    /// With nothing carried the page has its two worn slots and nothing else.
+    #[test]
+    fn the_slots_say_what_fills_them() {
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        let me = g.player.index();
+        g.soc.goods[me] = Holdings::default();
+        let rows = g.gear_rows();
+        assert_eq!(rows.iter().map(|r| r.text.as_str()).collect::<Vec<_>>(), ["In hand: nothing.", "Worn on the body: nothing."]);
+        assert!(rows.iter().all(|r| r.item.is_none() && r.name.is_empty()));
+        g.soc.goods[me].add(Item::Coat, 1);
+        g.soc.goods[me].worn = Some(Item::Coat);
+        let rows = g.gear_rows();
+        assert_eq!(rows[1].text, "Worn on the body: padded coat.");
+        assert_eq!(rows[2], Gear { item: Some(Item::Coat), name: "a padded coat".into(), text: "Armour: wear on the body. Worn now.".into() });
     }
 }

@@ -89,6 +89,30 @@ impl Item {
         }
     }
 
+    /// The category of the item, in lower-case English: "weapon", "armour", "potion", "food" or "goods".
+    pub const fn category(self) -> &'static str {
+        match self.kind() {
+            Kind::Weapon => "weapon",
+            Kind::Armour => "armour",
+            Kind::Potion => "potion",
+            Kind::Food => "food",
+            Kind::Goods => "goods",
+        }
+    }
+
+    /// What the item is for, in lower-case English, as the book's Enter does it: a weapon is
+    /// wielded in the hand, armour worn on the body, a potion drunk, food eaten, goods traded.
+    pub const fn use_word(self) -> &'static str {
+        match self {
+            Item::Knife | Item::Spear | Item::Bow => "wield in the hand",
+            Item::Jerkin | Item::Coat => "wear on the body",
+            Item::Draught => "drink to calm",
+            Item::Tonic => "drink to heal",
+            Item::Bread | Item::Meat => "eat",
+            Item::Hide => "trade",
+        }
+    }
+
     /// What the item is worth in coins before anyone haggles.
     pub const fn base(self) -> u32 {
         match self {
@@ -239,6 +263,7 @@ mod tests {
         for (i, item) in Item::ALL.iter().enumerate() {
             assert_eq!(*item as usize, i);
             assert!(item.base() > 0 && !item.name().is_empty());
+            assert!(!item.category().is_empty() && !item.use_word().is_empty());
         }
         assert_eq!(Item::Knife.count_words(1), "a knife");
         assert_eq!(Item::Draught.count_words(3), "3 calming draughts");

@@ -42,16 +42,25 @@ pub struct Person {
     pub known: String,
 }
 
+/// One row of the gear page: an item carried, with its name and its words, or a worn slot
+/// (`name` empty, the words say what fills it).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Gear {
+    pub name: String,
+    pub text: String,
+}
+
 /// The book: which tab is open and the words of every tab.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Book {
-    /// 0 self, 1 things, 2 people, 3 requests, 4 journal.
+    /// 0 self, 1 things, 2 people, 3 requests, 4 journal, 5 gear.
     pub tab: usize,
     pub self_lines: Vec<String>,
     pub things: Vec<String>,
     pub people: Vec<Person>,
     pub requests: Vec<String>,
     pub journal: Vec<String>,
+    pub gear: Vec<Gear>,
 }
 
 /// The bottom of the chat: what can be chosen now, and the line of help under it.
