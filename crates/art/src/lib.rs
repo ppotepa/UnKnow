@@ -10,6 +10,26 @@
 //! is in `style`. Detail follows the size by rules (see `cell::tier` and the pixel measures used in
 //! the leaves): larger sizes get more features, never an enlarged small picture.
 //! Nothing here uses floating point or image files; all colours are indexes of `present::palette`.
+//!
+//! ## The asset studio
+//!
+//! `crates/art/examples/studio.rs` shows any asset by category, kind, seed and parameters, and writes
+//! it as a PNG (default `studio.png`) on the category's usual background, with a caption line of what
+//! was drawn. Usage:
+//!
+//! `cargo run -p art --example studio -- <category> <kind> [--seed N] [--seeds A..B] [--lod L|all] [--scale K] [--night] [--param name=value ...] [--out PATH]`
+//!
+//! - `--seeds A..B` draws a row of seeds (at most 64); `--lod all` draws both levels of detail, 16 and
+//!   32, side by side; `--scale` is an integer from 1 to 16 (default 4).
+//! - A kind with frames draws frame 0 unless `--param step=all` gives all four or `--param step=N` one.
+//! - A figure takes `facing` and the person's parameters (`build`, `age`, `hair_style`, `held`, ...); a
+//!   portrait takes the person's parameters. The same parameters draw both.
+//! - `--night` draws in the night palette.
+//! - With no arguments, or `--list`, it prints every category, kind and parameter with its allowed values.
+//!   A bad name or value prints that list and exits with status 2.
+//!
+//! For example: `cargo run -p art --example studio -- lighting lamp --seeds 1..6 --night`. The studio's
+//! tests run with `cargo test -p art`.
 #![forbid(unsafe_code)]
 
 pub mod beasts;
