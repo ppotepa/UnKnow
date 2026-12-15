@@ -2,4 +2,5 @@
 //! Each file reads the question it answers and gives the plan of the answer; `reply.rs` dispatches.
 pub mod place;
 pub mod people;
+pub mod own;
 pub mod time;
