@@ -264,7 +264,7 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     thread_local! {
         static DEPTH: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
     }
-    if DEPTH.with(|d| d.get()) >= 3 {
+    if DEPTH.with(|d| d.get()) >= 2 {
         return a;
     }
     DEPTH.with(|d| d.set(d.get() + 1));
@@ -301,31 +301,5 @@ pub fn expletive_it(act: Act, c: &Content) -> bool {
             Arg::Thing { concept: Concept::Winter | Concept::Spring | Concept::Summer | Concept::Autumn | Concept::Rain | Concept::Weather, .. }
         ),
         _ => false,
-    }
-}
-
-#[cfg(test)]
-mod probe {
-    use super::*;
-    #[test]
-    #[ignore = "a probe"]
-    fn probe_lines() {
-        let cx = LanguageContext::everything();
-        let text = std::fs::read_to_string(std::env::var("PROBE").unwrap()).unwrap();
-        for line in text.lines().filter(|l| !l.is_empty()) {
-            let a = analyze(line, &cx);
-            let r = a.readings.first();
-            let kind = super::super::constructions::read::read(line, &cx).map(|b| (b.kind, b.manner.register));
-            let mcl = r.map(|r| super::adapt::reading_to_mcl(r)).map(|(m, l)| format!("{} lost {:?}", m.spell(), l.0));
-            let toks = super::super::token::tokenize(line);
-            let toks: Vec<&str> = toks.iter().map(|t| if t.cap { t.orig.as_str() } else { t.t.as_str() }).collect();
-            if std::env::var("SEG").is_ok() {
-                for s in super::super::segment::segment(&toks).iter().take(2) {
-                    println!("   seg(words {}): {}", s.words.len(), s.segments.iter().map(|x| format!("[{} {:?} {:?} inv {:?} subj {:?}]", s.text(&x.span), x.link, x.form, x.inversion, x.subject) + &format!("{:?}", x.span)).collect::<Vec<_>>().join(" "));
-                }
-            }
-            println!("{line}\n   read {:?} unk {} uns {:?} kind {:?}\n   mcl {:?}", r.map(|r| (r.utt.act, r.certainty)), a.unknown.len(), a.unsupported, kind, mcl);
-
-        }
     }
 }

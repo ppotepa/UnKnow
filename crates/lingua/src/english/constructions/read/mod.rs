@@ -327,7 +327,10 @@ pub fn kinds(text: &str, cx: &LanguageContext) -> Option<Built> {
     if ctx.segs.is_empty() {
         return None;
     }
-    let mark = ctx.segs[0].mark;
+    // A request is read from the words of the line, whatever the cutting.
+    if let Some(b) = request::read(&ctx, &ctx.segs[0]) {
+        return Some(b);
+    }
     for s in &ctx.segs {
         // A cutting must cover the whole line: words before the first clause ("Under no circumstances
         // would I ...") or after the last are what the clause was about.
@@ -336,13 +339,12 @@ pub fn kinds(text: &str, cx: &LanguageContext) -> Option<Built> {
         if from != 0 || to != s.words.len() {
             continue;
         }
-        let tries: [fn(&Ctx, &Segmentation) -> Option<Built>; 8] = [
+        let tries: [fn(&Ctx, &Segmentation) -> Option<Built>; 7] = [
             tag::read,
             conditional::read,
             cleft::read,
             reported::read,
             question::read,
-            request::read,
             joined::read,
             tense::read,
         ];
@@ -352,7 +354,6 @@ pub fn kinds(text: &str, cx: &LanguageContext) -> Option<Built> {
             }
         }
     }
-    let _ = mark;
     None
 }
 
