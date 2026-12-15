@@ -2255,6 +2255,24 @@ pub const CLASSES: &[Class] = &[
             ("bruised", "Broken", &[]),
         ],
     },
+    Class {
+        name: "money adjective",
+        cat: Cat::Adj,
+        concept: "Rich",
+        reading: None,
+        plain: &[
+            "wealthy", "affluent", "prosperous", "plentiful", "abundant",
+        ],
+        own: &[
+            ("broke", "Poor", &[]),
+            ("needy", "Poor", &[]),
+            ("scarce", "Poor", &[]),
+            ("costly", "Dear", &[]),
+            ("pricey", "Dear", &[]),
+            ("inexpensive", "Cheap", &[]),
+            ("bargain", "Cheap", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
