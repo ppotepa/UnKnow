@@ -259,7 +259,7 @@ fn opinion(a: &Ask, name: &str) -> SpeechPlan {
     }
     let liking = a.g.soc.minds.relation(a.me, who).liking;
     match deed_held(a, who) {
-        Some((v, told)) if matches!(v, Verb::Give | Verb::Rescue) => {
+        Some((Verb::Give | Verb::Rescue, told)) => {
             k.quality = Some(Quality::Good);
             k.reason = told.map(Box::new);
         }
