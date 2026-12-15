@@ -74,6 +74,24 @@ const MODALS: [Option<Modal>; 8] = [
     Some(Modal::Would),
 ];
 
+/// The canonical reading of a verb group, where the composer writes the same words for two tenses.
+/// A command writes no tense unless it has an operator (a modal, or "will" for a future), so a
+/// past command with no modal is the present one. The modals could, might, must, should and would
+/// have one word in both tenses (only "can" and "may" change: "could", "might" are the past of
+/// those), so their past is read as the present. Other readings are returned unchanged.
+pub fn canon_verb(mut r: VerbReading) -> VerbReading {
+    let past = r.group.tense == Tense::Past;
+    let one_word_modal = matches!(
+        r.group.modal,
+        Some(Modal::Could | Modal::Might | Modal::Must | Modal::Should | Modal::Would)
+    );
+    let bare_command = r.form == Form::Command && r.group.modal.is_none();
+    if past && (one_word_modal || bare_command) {
+        r.group.tense = Tense::Present;
+    }
+    r
+}
+
 /// The composer's words for `words` of a verb group, or none where the composer refuses the group.
 fn compose_verb(r: &VerbReading) -> Option<Vec<String>> {
     let kind = match r.form {
@@ -147,7 +165,13 @@ fn verb_table(lemma: &'static str) -> Arc<VerbTable> {
     };
     memo.entry(lemma)
         .or_insert_with(|| {
-            Arc::new(verb_space(lemma).into_iter().filter_map(|r| compose_verb(&r).map(|w| (w, r))).collect())
+            Arc::new(
+                verb_space(lemma)
+                    .into_iter()
+                    .filter(|r| canon_verb(r.clone()) == *r)
+                    .filter_map(|r| compose_verb(&r).map(|w| (w, r)))
+                    .collect(),
+            )
         })
         .clone()
 }
@@ -422,6 +446,8 @@ mod tests {
     #[test]
     fn every_verb_group_reads_back() {
         let (mut total, mut composed, mut refused, mut read_back) = (0usize, 0usize, 0usize, 0usize);
+        let mut statements = 0usize;
+        let mut statement_sets = 0usize;
         let mut ambiguous_groups: Vec<String> = Vec::new();
         let mut ambiguous_agreement = 0usize;
         let mut ambiguous_form = 0usize;
@@ -433,9 +459,17 @@ mod tests {
                     continue;
                 };
                 composed += 1;
+                if r.form == Form::Statement {
+                    statement_sets += 1;
+                }
+                let canonical = canon_verb(r.clone());
+                assert_eq!(compose_verb(&canonical).as_ref(), Some(&words), "canon_verb changes the words of {r:?}");
                 let readings = read_verb_group(&text(&words));
-                if readings.contains(&r) {
+                if readings.contains(&canonical) {
                     read_back += 1;
+                    if r.form == Form::Statement {
+                        statements += 1;
+                    }
                 } else {
                     panic!("not read back: {:?} as {:?}", words, r);
                 }
@@ -465,6 +499,7 @@ mod tests {
             }
         }
         println!("verb groups: {total} parameter sets, {refused} refused by 4L3, {read_back} of {composed} composed read back");
+        println!("statements: {statements} of {statement_sets} read back");
         println!("verb words read as two or more different groups: {}", ambiguous_groups.len());
         println!("verb words read as both statement and question (subject removed): {ambiguous_form}");
         println!("verb words read with two or more agreements: {ambiguous_agreement}");
