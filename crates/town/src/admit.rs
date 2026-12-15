@@ -14,8 +14,8 @@
 //!   (`HeardSpeech` has no such field). Its record is the chronicle kind
 //!   `UtteranceAudit`, spelled by [`AuditTags::line`].
 //!
-//! Which state a plan claims is the caller's to say ([`Claim`]): the plan is
-//! text-level meaning, the claim is the state it asserts. Nothing is wired
+//! Which state a plan claims is read from the line's message ([`claim_of`]): the plan is
+//! text-level meaning, the message holds the state it asserts. Nothing is wired
 //! into speech yet; fixed point only, no clock, no hash maps.
 
 use know::state::{StateKey, StateView};
@@ -76,6 +76,19 @@ impl Truth {
 /// The state a plan asserts: a key and, when said, its value.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Claim { pub key: StateKey, pub value: Option<i32> }
+
+/// The state a message asserts, read through `know::state::from_message` (lingua.md 13.4, 3S5b):
+/// the claim a line carries is its message. A line whose message asserts no state (none at all, or
+/// one that is not "the subject has the kind") has no claim, and is admitted as before.
+pub fn claim_of(message: Option<&lingua::mcl::Message>) -> Option<Claim> {
+    let (key, value) = know::state::from_message(message?)?;
+    Some(Claim { key, value })
+}
+
+/// The message that asserts `claim`: the inverse of [`claim_of`].
+pub fn claim_message(claim: Claim) -> lingua::mcl::Message {
+    know::state::to_message(claim.key, claim.value)
+}
 
 /// The speaker's own knowledge at the time of speaking. Nothing else.
 #[derive(Clone, Copy)]
