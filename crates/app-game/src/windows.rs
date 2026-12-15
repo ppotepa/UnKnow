@@ -150,7 +150,7 @@ fn wanted_width(kind: Win) -> i32 {
 fn question(g: &Game) -> String {
     let Some(c) = &g.conv else { return String::new() };
     match c.stage {
-        Stage::Wares => format!("You have {} coins. Buy or sell:", g.soc.goods[g.player.index()].coins),
+        Stage::Wares => format!("You have {} coins. Buy or sell:", g.life.coins(&g.soc, g.player)),
         Stage::Bid => c.deal.map_or(String::new(), |d| format!("You: the {} ... for how much?", d.item.name())),
         Stage::Terms => "You: I will do it ... for how much?".to_string(),
         Stage::Tone => format!("You: {} ... how?", c.act.name()),

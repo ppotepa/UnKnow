@@ -17,6 +17,8 @@ mod vocative_tests;
 #[cfg(test)]
 mod demo_tests;
 #[cfg(test)]
+mod purse_tests;
+#[cfg(test)]
 mod qa_tests;
 #[cfg(test)]
 mod mouse_tests;

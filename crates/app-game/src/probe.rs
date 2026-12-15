@@ -645,11 +645,10 @@ pub(crate) fn help() -> Vec<String> {
     .collect()
 }
 
-/// The player's money: the holdings the trade window, the book and the status all spend and
-/// show (`soc.goods`). The town's ledger keeps its own account for the player (`purse`), which
-/// the window does not move: the two are two purses, and this one is the one a purchase takes from.
+/// The player's money, from `Life::coins`: the ledger's account when the living world is on (one
+/// purse, packet 3S10), else the holdings. `purse` below is the same number read from the ledger.
 fn coins_of(g: &Game) -> u32 {
-    g.soc.goods[g.player.index()].coins
+    g.life.coins(&g.soc, g.player)
 }
 
 /// What the player carries: the old holdings, the town's things in hand, and the money.

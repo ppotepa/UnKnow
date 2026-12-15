@@ -319,6 +319,7 @@ impl Game {
         if token == "Ask" && !denied {
             self.note_line(crate::lines::Thread::Board, crate::lines::Source::Read, None, reply.clone(), None);
         }
+        self.life.one_purse_held(&mut self.soc, town::purse::WHY_BED);
         self.winter.as_mut().unwrap().reply = reply;
         self.feel_winter();
         let status = self.winter.as_ref().unwrap().result();
@@ -335,6 +336,7 @@ impl Game {
         match w.clock.advance(now) {
             Some(Phase::Dinner) => {
                 w.beds.close(&mut self.soc.goods, now);
+                self.life.one_purse_held(&mut self.soc, town::purse::WHY_BED);
                 self.feel_winter();
                 let w = self.winter.as_mut().unwrap();
                 w.cursor = Some(0);

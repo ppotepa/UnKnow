@@ -20,6 +20,7 @@
 mod act;
 pub mod approach;
 mod board;
+mod claims;
 pub mod commitment;
 pub mod context;
 pub mod conversation;
@@ -27,6 +28,7 @@ pub mod demo;
 pub mod handle;
 pub mod ledger;
 pub mod living;
+pub mod purse;
 pub mod project;
 pub mod reply;
 pub mod speech;
@@ -67,6 +69,7 @@ pub mod fixtures;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)] mod pin;
 
 pub use board::{hours, holders, hunt_place, incident_code, is_keeper, nearest_place, store_hours, Board, DayLog, Days, Note, Posted, Section, Source, DEFAULT_SIZE, MAX_SIZE};
 pub use hunt::Hunt;
@@ -373,6 +376,13 @@ impl Life {
     /// Someone says a line of free English into space. It is delivered to each
     /// listener by distance, rooms and attention; replies come later, from `tick`.
     pub fn say(&mut self, u: speech::Utter, cx: &mut Ctx) -> Vec<speech::Delivery> {
+        self.one_purse(cx.soc);
+        let out = self.say_inner(u, cx);
+        self.one_purse(cx.soc);
+        out
+    }
+
+    fn say_inner(&mut self, u: speech::Utter, cx: &mut Ctx) -> Vec<speech::Delivery> {
         let now = cx.sim.now();
         let g = speech::Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: self.chat_stands(cx.sim), quote: None };
         self.chat.set_mode(self.speech_mode);
@@ -386,7 +396,13 @@ impl Life {
         if let Some(l) = self.living.as_mut() {
             for v in &visitors {
                 if !self.chat.visitors().iter().any(|o| o.who == v.who) {
-                    l.ledger.open(ledger::Account::Person(v.who), coins);
+                    let a = ledger::Account::Person(v.who);
+                    if !l.adopted {
+                        l.ledger.open(a, coins);
+                    } else if l.ledger.coins(a) < coins {
+                        // One purse: a visitor already in the ledger is topped up, not given a second purse.
+                        l.ledger.mint(a, coins - l.ledger.coins(a), purse::WHY_VISITOR);
+                    }
                 }
             }
         }
@@ -459,6 +475,13 @@ impl Life {
     /// The morning: the day's log turns over, memories wear, the farm hands
     /// see what the boar did, the board is written and some of the town reads it.
     pub fn morning(&mut self, cx: &mut Ctx) -> Vec<Report> {
+        self.one_purse(cx.soc);
+        let reports = self.morning_inner(cx);
+        self.one_purse(cx.soc);
+        reports
+    }
+
+    fn morning_inner(&mut self, cx: &mut Ctx) -> Vec<Report> {
         let now = cx.sim.now();
         self.days.roll(now.day());
         let mut pev = Vec::new();

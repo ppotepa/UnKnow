@@ -2199,6 +2199,7 @@ mod tests {
                 life.set_minds(crate::minds::Minds::new(cfg, 7, sim.world().people.len()));
             }
             life.set_living(&sim);
+            life.one_purse(&mut soc);
             life.set_without(without);
             life.set_speech_mode(SpeechMode::Organic);
             for _ in 0..(24 * 60) {

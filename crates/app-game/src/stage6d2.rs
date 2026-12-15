@@ -204,6 +204,30 @@ fn a_request_taken_up_done_and_known_is_paid_by_its_backers_and_comes_down() {
     assert!(log.check().is_empty(), "{:?}", log.check());
 }
 
+/// Packet 3S10: the reward is a payment in the ledger, backer to taker, and nothing else is written.
+#[test]
+fn a_request_reward_is_paid_through_the_ledger() {
+    let mut g = noon3();
+    g.enable_living();
+    g.life.one_purse(&mut g.soc);
+    let id = boar_request(&mut g);
+    wait(&mut g, 60);
+    let author = offer(&mut g, id, None);
+    leave(&mut g);
+    kill_boar(&mut g);
+    stand_by(&mut g, author);
+    g.begin_talk(author);
+    choose(&mut g, |l| l == "Tell");
+    choose(&mut g, |l| l == "tell");
+    choose(&mut g, |l| l.to_lowercase().contains("boar") && l.contains("kill"));
+    choose(&mut g, |l| l == "plain");
+    leave(&mut g);
+    wait(&mut g, 10);
+    assert!(g.life.request(id).unwrap().done.is_some());
+    assert!(crate::purse_tests::pays(&g, town::purse::WHY_REWARD) > 0, "the reward is a payment");
+    assert_eq!(crate::purse_tests::unmatched(&g), 0);
+}
+
 #[test]
 fn an_author_who_distrusts_the_player_declines() {
     let mut g = noon3();
