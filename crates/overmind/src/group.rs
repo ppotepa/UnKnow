@@ -6,7 +6,9 @@
 
 use crate::Society;
 use kernel::{AccountId, GameTime, PersonId};
-use know::{contradicts, Draw, Told};
+use crate::said::{claim_of, clashes};
+use know::claim::Claim;
+use know::{Draw, Told};
 use world::{About, Attribute, Evidence, Frame, Mode};
 
 /// Return what `who` catches of a public frame, if they hear it.
@@ -22,6 +24,19 @@ pub fn group_catch(
     seed: u64,
     salt: u64,
 ) -> Option<Frame> {
+    group_catch_claim(society, &claim_of(frame), who, steps, now, seed, salt).map(|c| *c.view())
+}
+
+/// `group_catch` on a claim.
+pub fn group_catch_claim(
+    society: &Society,
+    claim: &Claim,
+    who: PersonId,
+    steps: u32,
+    now: GameTime,
+    seed: u64,
+    salt: u64,
+) -> Option<Claim> {
     if who.index() >= society.people.len() {
         return None;
     }
@@ -30,13 +45,14 @@ pub fn group_catch(
         return None;
     }
     let clear = 2 + senses as u32 / 3;
-    Some(society.minds.muffled(
-        frame,
+    let heard = society.minds.muffled(
+        claim.view(),
         steps.saturating_sub(clear),
         senses,
         Draw { seed, who, salt },
         now.day() as u32,
-    ))
+    );
+    Some(claim_of(&heard))
 }
 
 /// Transfer one frame a speaker actually holds to one listener.
@@ -52,15 +68,27 @@ pub fn group_hear(
     heard: Frame,
     now: GameTime,
 ) -> Option<Told> {
+    group_hear_claim(society, from, to, &claim_of(&original), &claim_of(&heard), now)
+}
+
+/// `group_hear` on claims.
+pub fn group_hear_claim(
+    society: &mut Society,
+    from: PersonId,
+    to: PersonId,
+    original: &Claim,
+    heard: &Claim,
+    now: GameTime,
+) -> Option<Told> {
     if from == to
         || from.index() >= society.people.len()
         || to.index() >= society.people.len()
-        || !society.minds.fits(&original, &heard)
-        || society.minds.holds(from, &original).is_none()
+        || !society.minds.fits(original.view(), heard.view())
+        || society.minds.holds(from, original.view()).is_none()
     {
         return None;
     }
-    Some(society.minds.retell_reported(from, to, original, heard, now))
+    Some(society.minds.retell_reported(from, to, *original.view(), *heard.view(), now))
 }
 
 /// Choose the best firsthand frame that corrects or fills out this report.
@@ -75,36 +103,50 @@ pub fn group_correction(
     report: Frame,
     account: Option<AccountId>,
 ) -> Option<Frame> {
-    if listener.index() >= society.people.len() || !report.is_deed() || report.mode != Mode::Fact {
+    group_correction_claim(society, listener, &claim_of(&report), account).map(|c| *c.view())
+}
+
+/// `group_correction` on claims. Ties sort by `(contradiction, Reverse(evidence),
+/// Reverse(confidence), claim)` with the claim's own order.
+pub fn group_correction_claim(
+    society: &Society,
+    listener: PersonId,
+    report: &Claim,
+    account: Option<AccountId>,
+) -> Option<Claim> {
+    let view = report.view();
+    if listener.index() >= society.people.len() || !view.is_deed() || view.mode != Mode::Fact {
         return None;
     }
-    if account.is_none() && (report.day().is_none() || !matches!(report.place, world::Where::At(_))) {
+    if account.is_none() && (view.day().is_none() || !matches!(view.place, world::Where::At(_))) {
         return None;
     }
 
     let minds = &society.minds;
     minds.beliefs(listener).iter().filter_map(|belief| {
-        let candidate = belief.claim;
-        if candidate == report || !candidate.is_deed() || candidate.mode != Mode::Fact || candidate.verb != report.verb {
+        let seen = &belief.claim;
+        // Reject on the views first; convert only the beliefs that pass.
+        if seen == view || !seen.is_deed() || seen.mode != Mode::Fact || seen.verb != view.verb {
             return None;
         }
         let held = match account {
-            Some(id) => minds.holds_account(listener, &candidate, id)?,
-            None if minds.account_of(listener, &candidate).is_none() => minds.holds(listener, &candidate)?,
+            Some(id) => minds.holds_account(listener, seen, id)?,
+            None if minds.account_of(listener, seen).is_none() => minds.holds(listener, seen)?,
             None => return None,
         };
-        if held.evidence < Evidence::Witnessed || !minds.has_seen(listener, &candidate) {
+        if held.evidence < Evidence::Witnessed || !minds.has_seen(listener, seen) {
             return None;
         }
-        if account.is_none() && (candidate.day() != report.day() || candidate.place != report.place) {
+        if account.is_none() && (seen.day() != view.day() || seen.place != view.place) {
             return None;
         }
-        let refinement = minds.fits(&candidate, &report);
-        let contradiction = contradicts(&candidate, &report);
+        let refinement = minds.fits(seen, view);
+        let candidate = claim_of(seen);
+        let contradiction = clashes(&candidate, report);
         (refinement || contradiction).then_some((!refinement, held.evidence, held.confidence, candidate))
-    }).min_by_key(|(contradiction, evidence, confidence, frame)| {
-        (*contradiction, core::cmp::Reverse(*evidence), core::cmp::Reverse(*confidence), *frame)
-    }).map(|(_, _, _, frame)| frame)
+    }).min_by(|a, b| {
+        (a.0, core::cmp::Reverse(a.1), core::cmp::Reverse(a.2), &a.3).cmp(&(b.0, core::cmp::Reverse(b.1), core::cmp::Reverse(b.2), &b.3))
+    }).map(|(_, _, _, claim)| claim)
 }
 
 #[cfg(test)]
@@ -181,5 +223,31 @@ mod tests {
         let frame = claim(Ref::Person(PersonId(2)), Thing::Coins(8));
         assert_eq!(group_catch(&society, &frame, PersonId(1), 1, GameTime(4), 1, 0), Some(frame));
         assert_eq!(group_catch(&society, &frame, PersonId(1), 20, GameTime(4), 1, 0), None);
+    }
+
+    #[test]
+    fn the_claim_twins_give_the_frame_results() {
+        let mut society = society();
+        let account = AccountId(13);
+        let report = claim(Ref::Someone, Thing::None);
+        let firsthand = claim(Ref::Person(PersonId(2)), Thing::Coins(8));
+        society.minds.absorb_account(PersonId(1), witnessed(firsthand), account, SourceId(9));
+        for acc in [Some(account), None] {
+            for who in [PersonId(1), PersonId(2)] {
+                let old = group_correction(&society, who, report, acc);
+                let new = group_correction_claim(&society, who, &claim_of(&report), acc);
+                assert_eq!(old, new.map(|c| *c.view()));
+            }
+        }
+        let f = claim(Ref::Person(PersonId(2)), Thing::Coins(8));
+        for steps in [1, 20] {
+            let old = group_catch(&society, &f, PersonId(1), steps, GameTime(4), 1, 0);
+            let new = group_catch_claim(&society, &claim_of(&f), PersonId(1), steps, GameTime(4), 1, 0);
+            assert_eq!(old, new.map(|c| *c.view()));
+        }
+        let c = claim_of(&firsthand);
+        let told = group_hear_claim(&mut society, PersonId(1), PersonId(0), &c, &c, GameTime(5)).unwrap();
+        assert!(told.new_belief);
+        assert!(group_hear_claim(&mut society, PersonId(3), PersonId(0), &c, &c, GameTime(5)).is_none());
     }
 }
