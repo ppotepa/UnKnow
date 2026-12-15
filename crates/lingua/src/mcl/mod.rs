@@ -18,8 +18,20 @@ mod canon;
 mod text;
 mod valid;
 
+mod compare;
+mod ladder;
+pub mod answer;
+pub mod context;
+pub mod frame_conv;
+
+pub use answer::{Answer, DeedKind, Manner, Operation, RelPart, Register, Silence, Subject};
+pub use context::{Context, Held, OpenKind, Record};
+pub use ladder::Part;
+
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_b;
 
 use kernel::Hash64;
 
