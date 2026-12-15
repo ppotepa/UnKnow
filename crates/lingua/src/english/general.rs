@@ -2318,6 +2318,22 @@ pub const CLASSES: &[Class] = &[
             ("likely", "Fine", &[]),
         ],
     },
+    Class {
+        name: "usefulness adjective",
+        cat: Cat::Adj,
+        concept: "Good",
+        reading: None,
+        plain: &[
+            "useful", "helpful", "valuable", "necessary", "vital",
+        ],
+        own: &[
+            ("useless", "Bad", &[]),
+            ("worthless", "Bad", &[]),
+            ("incompetent", "Bad", &[]),
+            ("clumsy", "Bad", &[]),
+            ("urgent", "Busy", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
