@@ -82,7 +82,7 @@ graph LR
 | 0 | Ground | Every "not audited" and "not checked" resolved; a catalogue of faults; baselines of language, minds and speed; a green build |
 | 1 | Specifications and the chat's quick fixes | MCL specified and accepted; the chat answers open lines, repairs without nonsense, shows whom it reaches |
 | 2 | MCL exists, feelings on, the world holds | MCL in code with text and bytes; the feelings model on by default; no walking through walls; the mouse on every element |
-| 3 | One representation | The frame replaced in every crate; a mind is given a context and returns an answer; what is heard is remembered; items never lost |
+| 3 | done: 3L4 (word forms both ways: 186 irregular verbs, 44 nouns, 1,264 forms checked), 3L6 (valency of 298 verbs, 613 patterns), 3L7 (958 lexicon entries, 242 with an MCL concept) | The frame replaced in every crate; a mind is given a context and returns an answer; what is heard is remembered; items never lost |
 | 4 | The composer, and feelings in what is said | Sentences composed from MCL with tense, clauses and manner; villagers answer about places, people, themselves, news; camera, type and board |
 | 5 | The reader, and the network decides | Text read into MCL through the same tables; "and", "if", "who" read; the network chooses; assets and figures complete |
 | 6 | The whole path, governance, movement | Only the new language path remains; levels of English per person; a leader with powers; tasks that arise; animation, use of objects, combat |

@@ -40,7 +40,11 @@
 
 pub mod adapt;
 mod analyze;
+pub mod entry;
+pub mod frames;
+pub mod irregular;
 mod lexicon;
+pub mod morph;
 mod realize;
 mod token;
 mod vocative;
@@ -562,3 +566,6 @@ mod pairs;
 mod checklist;
 #[cfg(test)]
 mod b2c1_reserved;
+
+#[cfg(test)]
+mod tests_lex;
