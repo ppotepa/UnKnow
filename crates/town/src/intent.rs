@@ -180,10 +180,8 @@ pub fn question(f: &Frame) -> Frame {
     }
 }
 
-/// `question` on a claim: the claim of the question about the claim's view.
-pub fn question_of(c: &Claim) -> Claim {
-    Claim::from_frame(&question(c.view()))
-}
+/// `question` on a claim: one function, in `claims.rs`.
+pub use crate::claims::question_of;
 
 /// What a mind weighs when a frame reaches it: the frame, how hard it presses
 /// on each drive, how hard each drive presses now, the person's own vector,
