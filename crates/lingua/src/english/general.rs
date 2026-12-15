@@ -468,6 +468,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "storing verb",
+        cat: Cat::Verb,
+        concept: "Store",
+        reading: Some(EConcept::Do),
+        plain: &[
+            "stock", "hoard", "stash", "cache", "bury", "stow", "archive", "bank",
+            "pack", "pile", "heap",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
