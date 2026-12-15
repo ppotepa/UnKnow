@@ -43,9 +43,6 @@ Conventions:
 | 5L8 | The 314 formulas are not wired into the reader, and the legend has no `Discourse` type. | `lingua/src/english/formula.rs`, `read.rs`, the legend | 5L4 (decides `Discourse`) | L | medium | 5L4 (named in state); 6L1 (discourse markers) |
 | 5L7 | The reader reads 11 to 19 of 40 plain lines; a word known only by its class is asked about; "stole", "steal", "attacked" have no concept; "interesting" has no quality. | `lingua/src/english/general.rs`, `lexicon.rs` | new concepts in the legend | L | medium | reader-gaps (vocabulary section, 5L3c section) |
 | 5L3c | Concepts the reader lacks: "mind", "interrupt", "helper", origin, "north", "interesting"; the older parser's gate on `Concept::MORE` keeps 89 words unknown (weather, hope, rain, winter), so arrive, remember and lose stay unread. | `lingua/src/concepts.rs`, `english/mod.rs` (`everything()`) | a decision on the reader's context (reader-gaps cause 1) | L | small | docs/reader-gaps.md (causes 1 and 3; 5L3c section) |
-| 5G1 | The game does not draw with `art` yet: `app-game` has no dependency on `art` and no `art::` use. | `app-game/Cargo.toml`, `app-game/src/view.rs` | 5G4 (the figure wired) | G | large | 6G1 (partly) |
-| 5G4 | The figure is not wired: the game does not draw people with the art figure. | `app-game` (people drawing), `art/src/people/` | 5G1 | G | large | 6G1 (partly) |
-| 5G4b | The hood's shade covers the eyes in four portraits (seeds 5, 16, 22, 30). | `art/src/people/` (head, portrait) | none | G | small | none |
 | 6G5 | On the older `hearing.talks` path, talk is never seen in the default game on seed 1. | `app-game/src/bubbles.rs` | OD11 (the owner's decision) | G | small | 6S1 |
 | 7G2 | Stall awnings are not lit at night (lamps, torches and fires are 7G3's). | `present`, `app-game/src/view.rs` | none (5G1 done) | G | small | 7G3 covers lamps, torches and fires only |
 | 7G5 | Visual leftovers of the developer view: its boxes draw over the F2 panel; two panels overlap at the top left; timings read 0 in shots; route dots are faint. | `app-game/src/devview.rs`, `view.rs` (`overlay`) | none | G | small | none |
@@ -58,7 +55,7 @@ Leftovers with no unmet need and not covered by a later row or by reader-gaps.md
 
 - **L:** 1L8 (small); 3S8 (medium; no need is named, check the realiser's time forms first); 4L8 (medium); 4L1 (large; the frame deletion, its own row).
 - **S:** 4S3 (small); 2S2 (medium); 2S8 (medium).
-- **G:** 1G4 (small); 2G5 (small); 5G4b (small); 7G2 (small, awnings only); 7G5 (small); 2G4 (medium, needs a gate tile in `world`, a change of the tile set); 4G4 (medium).
+- **G:** 1G4 (small); 2G5 (small); 7G2 (small, awnings only); 7G5 (small); 2G4 (medium, needs a gate tile in `world`, a change of the tile set); 4G4 (medium).
 
 Not ready: 3G3 (needs a record that names the place), 3S5 and 4L11 (need each other), 4S4 and 4S5 (need a model of kin and weather), and every row covered by reader-gaps.md or a later row.
 
@@ -82,7 +79,7 @@ Checked and met (not listed): 0G6 "no not audited left" and 0S5 "no not checked 
 ## Five leftovers checked against the code
 
 1. **2G4, "the world has no gate tile"**: confirmed. `grep -i gate crates/world/src` finds nothing; `Tile` (`crates/world/src/lib.rs` 58 to 72) has Fence, Wall, Door and no gate.
-2. **5G1 and 5G4, "app-game does not draw with art"**: confirmed. `crates/app-game/Cargo.toml` has no `art` dependency (only `world` among the crates matched), and `grep "art::" crates/app-game/src` finds nothing.
+2. **5G1 and 5G4, "app-game does not draw with art"**: confirmed. Since closed by 5G4b (2026-12-15): `app-game` depends on `art` and draws its people with it. `crates/app-game/Cargo.toml` has no `art` dependency (only `world` among the crates matched), and `grep "art::" crates/app-game/src` finds nothing.
 3. **4S5, "weather is not modelled"**: confirmed. `grep -i weather crates/*/src` finds it only in lingua's lexicon and concept rows (`general.rs` 1393 to 1408), in chat test strings and in `app-headless`'s option check; no `world`, `sim` or `town` state carries weather.
 4. **2G4, "the live fence still uses its own mask in app-game"**: refuted; the note is stale. `crates/app-game/src/view.rs` 16 to 17 `fence_mask` calls `world::joint::mask_at`, and the test `the_live_fence_uses_the_shared_rule` (line 873) checks it.
 5. **7G5, "F2's overlay is not gated by --dev"**: refuted; the note is stale. `crates/app-game/src/game.rs` 740 says the key does nothing without `--dev`, and `speeds_tests.rs` 112 asserts "F2 must do nothing without --dev".
