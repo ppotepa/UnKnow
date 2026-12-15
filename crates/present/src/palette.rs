@@ -271,33 +271,79 @@ const fn mono(src: &[Rgb; 64]) -> [Rgb; 64] {
 }
 
 const DAYLIGHT: [Rgb; 64] = build(&FIXED_DAY, 0);
+const DUSK: [Rgb; 64] = build(&FIXED_DUSK, 1);
 const NIGHT: [Rgb; 64] = build(&FIXED_NIGHT, 2);
 
 /// The palettes: daylight, dusk, six-shade monochrome, then night, before dawn and dawn.
 pub const PALETTES: &[Palette] = &[
     Palette { name: "daylight", colors: DAYLIGHT },
-    Palette { name: "dusk", colors: build(&FIXED_DUSK, 1) },
+    Palette { name: "dusk", colors: DUSK },
     Palette { name: "mono", colors: mono(&DAYLIGHT) },
     Palette { name: "night", colors: NIGHT },
     Palette { name: "before dawn", colors: blend(&NIGHT, &DAYLIGHT, 1, 0) },
     Palette { name: "dawn", colors: blend(&NIGHT, &DAYLIGHT, 5, 12) },
 ];
 
-/// The palette that suits an hour of the game, changing by steps: before dawn (4 to 6),
-/// dawn (6 to 8), day (8 to 17), dusk (17 to 20), night (20 to 4).
-pub fn for_hour(hour: u32) -> usize {
-    match hour % 24 {
-        4..=5 => 4,
-        6..=7 => 5,
-        8..=16 => 0,
-        17..=19 => 1,
-        _ => 3,
+/// Minutes in a game day.
+const DAY_MINUTES: u32 = 24 * 60;
+
+/// How much daylight a minute of the game day has, 0 (night) to 256 (full day). The light
+/// rises from 05:00 to 08:00 and falls from 17:00 to 20:00 along a smooth curve (a smoothstep,
+/// in whole numbers), and is full between and night outside. Continuous: no minute steps.
+pub fn daylight(minute: u32) -> u32 {
+    let m = minute % DAY_MINUTES;
+    let linear = match m {
+        0..=299 => 0,
+        300..=479 => (m - 300) * 256 / 180,
+        480..=1019 => 256,
+        1020..=1199 => 256 - (m - 1020) * 256 / 180,
+        _ => 0,
+    } as i64;
+    // smoothstep on 0..=256: 3t^2 - 2t^3, scaled back to 0..=256.
+    ((3 * linear * linear * 256 - 2 * linear * linear * linear) / (256 * 256)) as u32
+}
+
+/// Warmth of the light, 0 to 256: greatest half way through the change of light (about
+/// 06:30 at dawn and 18:30 at dusk), none by full day or full night.
+pub fn warmth(minute: u32) -> u32 {
+    let d = daylight(minute) as i32;
+    (256 - (2 * d - 256).abs()).max(0) as u32
+}
+
+/// One channel `t` of 256 of the way from `p` to `q`.
+const fn mix256(p: u8, q: u8, t: i32) -> u8 {
+    let v = (p as i32 * (256 - t) + q as i32 * t + 128) / 256;
+    if v < 0 {
+        0
+    } else if v > 255 {
+        255
+    } else {
+        v as u8
     }
 }
 
-/// True when the windows of occupied buildings show a light: every hour but day and dawn.
-pub fn windows_lit(hour: u32) -> bool {
-    !matches!(for_hour(hour), 0 | 5)
+/// The palette of a game minute: the night palette, the day palette and the dusk palette
+/// blended in whole steps of 1/256 by `daylight` and `warmth`. The interface colours (the
+/// first five) are the same in all of them. Windows of lit rooms take their warm colour from
+/// here as the light goes, so a glow fades in rather than switching on.
+pub fn light(minute: u32) -> Palette {
+    let day = daylight(minute) as i32;
+    let warm = warmth(minute) as i32;
+    let mut colors = [Rgb { r: 0, g: 0, b: 0 }; 64];
+    let mut i = 0;
+    while i < 64 {
+        let (n, d, u) = (NIGHT[i], DAYLIGHT[i], DUSK[i]);
+        let b = Rgb { r: mix256(n.r, d.r, day), g: mix256(n.g, d.g, day), b: mix256(n.b, d.b, day) };
+        colors[i] = Rgb { r: mix256(b.r, u.r, warm), g: mix256(b.g, u.g, warm), b: mix256(b.b, u.b, warm) };
+        i += 1;
+    }
+    Palette { name: "light", colors }
+}
+
+/// True when the windows of a lit room glow at this minute: from the time the light starts to
+/// fall until it is full again. The glow itself is the palette's, so this only saves the work.
+pub fn glows(minute: u32) -> bool {
+    daylight(minute) < 256
 }
 
 /// Copies the 64 colours into the frame's palette and sets the rest to black.
@@ -342,13 +388,55 @@ mod tests {
     }
 
     #[test]
-    fn every_hour_has_a_palette_and_lights_follow_the_dark() {
-        for h in 0..24 {
-            assert!(for_hour(h) < PALETTES.len());
+    fn windows_glow_warm_at_night_and_not_by_day() {
+        assert!(!glows(12 * 60) && !glows(8 * 60) && glows(18 * 60 + 30) && glows(23 * 60) && glows(2 * 60));
+        let (night, day) = (light(2 * 60), light(12 * 60));
+        let lit = |p: &Palette| luma(p.colors[WINDOW_LIT as usize]) - luma(p.colors[WINDOW as usize]);
+        assert!(lit(&night) > 80, "night glow {}", lit(&night));
+        assert!(lit(&day).abs() <= 1, "day glow {}", lit(&day));
+    }
+
+    /// Brightness of the scene's ground, people and buildings (indexes 5 to 26) at a minute.
+    fn scene(minute: u32) -> i32 {
+        let p = light(minute);
+        (5..27).map(|k| luma(p.colors[k])).sum::<i32>()
+    }
+
+    /// The light changes by small steps: no colour moves by more than 6 of 255 in a minute,
+    /// at dawn, dusk or anywhere else, and the day closes on itself at midnight.
+    #[test]
+    fn light_is_continuous() {
+        let mut worst = (0, 0);
+        for m in 0..DAY_MINUTES {
+            let (a, b) = (light(m), light((m + 1) % DAY_MINUTES));
+            for i in 0..64 {
+                let d = [(a.colors[i].r, b.colors[i].r), (a.colors[i].g, b.colors[i].g), (a.colors[i].b, b.colors[i].b)]
+                    .iter()
+                    .map(|&(x, y)| (x as i32 - y as i32).abs())
+                    .max()
+                    .unwrap_or(0);
+                if d > worst.0 {
+                    worst = (d, m);
+                }
+            }
         }
-        assert!(!windows_lit(12) && !windows_lit(7) && windows_lit(18) && windows_lit(23) && windows_lit(2));
-        let lit = |i: usize| luma(PALETTES[i].colors[WINDOW_LIT as usize]) - luma(PALETTES[i].colors[WINDOW as usize]);
-        assert!(lit(3) > 80 && lit(1) > 60);
+        assert!(worst.0 <= 6, "largest step {} at minute {}", worst.0, worst.1);
+    }
+
+    #[test]
+    fn night_is_darker_than_noon() {
+        let noon = scene(12 * 60);
+        for m in [0, 2 * 60, 4 * 60, 22 * 60, 23 * 60 + 59] {
+            assert!(scene(m) < noon * 3 / 4, "minute {m}: {} against noon {noon}", scene(m));
+        }
+        assert!(scene(6 * 60 + 30) < noon * 9 / 10, "dawn {} against noon {noon}", scene(6 * 60 + 30));
+        assert!(scene(18 * 60 + 30) < noon * 9 / 10, "dusk {} against noon {noon}", scene(18 * 60 + 30));
+    }
+
+    #[test]
+    fn full_day_is_the_day_palette_and_full_night_the_night_one() {
+        assert!(light(12 * 60).colors == DAYLIGHT);
+        assert!(light(2 * 60).colors == NIGHT);
     }
 
     #[test]
