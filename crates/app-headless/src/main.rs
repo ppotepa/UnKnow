@@ -32,6 +32,7 @@ mod run_record;
 mod chat_script;
 mod player_script;
 mod metrics;
+mod setting;
 mod speechlog;
 mod predictlog;
 mod save;

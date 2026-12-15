@@ -55,6 +55,7 @@ mod intent;
 pub mod minds;
 mod names;
 mod report;
+pub mod usage;
 pub mod recall;
 pub mod register;
 mod request;
@@ -200,6 +201,8 @@ pub struct Life {
     speech_mode: organic::SpeechMode,
     /// The one picture of each resident per instant (`snapshot.rs`); a cache, never saved.
     snaps: snapshot::Snapshots,
+    /// What the run uses: intents, acts and operations counted (`usage.rs`, packet 7S6). In no hash.
+    usage: usage::Usage,
 }
 
 impl Life {
@@ -216,7 +219,7 @@ impl Life {
         soc.minds.watch_changes(true);
         let seed = world.params.seed;
         let vectors = world.people.iter().map(|p| Vector::of(&p.temperament, seed, p.id)).collect();
-        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat: speech::Chat::new(), culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default() }
+        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat: speech::Chat::new(), culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default() }
     }
 
     /// Puts another mind behind the door of choosing.
@@ -666,8 +669,14 @@ impl Life {
         if let Some(c) = self.culture.as_mut() {
             c.feed_report(&what, self.days.today.day as u32);
         }
+        self.usage.count(&what);
         self.out.push(Report { mark, place, what, because });
         mark
+    }
+
+    /// What the run has used so far (packet 7S6). In no hash.
+    pub fn usage(&self) -> &usage::Usage {
+        &self.usage
     }
 
     /// The reports of the call under way.
