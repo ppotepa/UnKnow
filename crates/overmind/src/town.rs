@@ -110,19 +110,27 @@ pub fn impression(view: i8, t: &Temperament) -> Relation {
 mod twin_tests {
     use super::*;
     use kernel::draw_below;
-    use world::{Frame, Ref, Verb, When};
+    use world::{Ref, Verb, When};
 
+    /// The town's order and strengths over 400 claims of kills: the golden
+    /// `golden/overmind-town-twins.txt` was written from the frame form before the claims.
     #[test]
     fn the_claim_twins_keep_the_frame_order() {
-        let frame = |i: u32| Frame::new(Verb::Kill).agent(Ref::Person(PersonId(i % 5))).patient(Ref::Person(PersonId(i / 7 % 6))).on(When::Day(i % 9));
-        let (mut a, mut b) = (Town::new(), Town::new());
+        let claim = |i: u32| Claim::event(Verb::Kill).agent(Ref::Person(PersonId(i % 5))).patient(Ref::Person(PersonId(i / 7 % 6))).on(When::Day(i % 9));
+        let mut town = Town::new();
+        let mut text = String::new();
         for n in 0..400u64 {
-            let f = frame(draw_below(1, kernel::stream::TALK, 9, 0, n, 60));
+            let c = claim(draw_below(1, kernel::stream::TALK, 9, 0, n, 60));
             let by = draw_below(1, kernel::stream::TALK, 9, 1, n, 41) as i8 - 20;
-            assert_eq!(a.add(f, by), b.add_claim(&Claim::from_frame(&f), by));
-            assert_eq!(a.strength(&f), b.strength_of(&Claim::from_frame(&f)));
+            let x = town.add_claim(&c, by);
+            let s = town.strength_of(&c);
+            text.push_str(&format!("{n} {x} {s}\n"));
         }
-        assert_eq!(a, b);
-        assert!(a.rumours().windows(2).all(|w| w[0].claim.view() < w[1].claim.view()));
+        assert!(town.rumours().windows(2).all(|w| w[0].claim.view() < w[1].claim.view()));
+        text.push_str(&format!("hash {:016x}\n", town.hash()));
+        for r in town.rumours() {
+            text.push_str(&format!("{} {}\n", r.strength, r.claim.view().spell()));
+        }
+        golden::check("overmind-town-twins", &text);
     }
 }
