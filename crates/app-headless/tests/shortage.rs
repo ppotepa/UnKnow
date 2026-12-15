@@ -3,8 +3,8 @@
 //! margins below. The test runs the headless binary, as `scripts/measure-2S9.ps1` does, and reads
 //! the daily rows, the `hungry` lines and the `request` share of the speech metrics.
 //!
-//! Slow: a 30-day run takes minutes in release, and the shortage arm speaks about five times as
-//! often as the control, so the test is ignored by default. Run it in release:
+//! Slow: the two seeds of both arms take about 16 minutes in release, since the shortage arm
+//! speaks far more often than the control, so the test is ignored by default. Run it in release:
 //!     cargo test --release -p app-headless --test shortage -- --ignored
 
 use std::process::Command;
@@ -71,7 +71,7 @@ fn parse(text: &str, seed: u64, without_food: bool, days: u32) -> Measures {
 }
 
 #[test]
-#[ignore = "slow: 30 days of the shortage arm take minutes even in release; run with cargo test --release -p app-headless --test shortage -- --ignored"]
+#[ignore = "slow: about 16 minutes in release for seeds 1 and 2; run with cargo test --release -p app-headless --test shortage -- --ignored"]
 fn without_food_differs_from_the_control_slow() {
     for seed in SEEDS {
         let (control, short) = std::thread::scope(|s| {
