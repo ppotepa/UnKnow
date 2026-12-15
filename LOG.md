@@ -2,6 +2,11 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-15 · Every record replays; speech recorded and verified
+
+- 3S9: the replay refused the speaker's own react record, 133 of 1,322 in a pinned run, because it asked every record for as many earshot entries as listeners, and a react record carries none. The replay was wrong, not the record (giving the speaker an earshot would have changed what the policy reads). Every record replays now; overmind's pins were re-recorded once, every "replay none" became "replay true" and nothing else moved but the tallies and digests. A run's record (`TOWN-RUN-4`) now carries each speech decision: the context's fingerprint, the answer and a fingerprint of the words; verifying a run fails at the first changed line and says whether the context, the answer or the words differ. `TOWN-RUN-3` still verifies.
+- Selling from a place's stock goes through `check`: a place's keeper reaches its stock anywhere inside and opens its closed barrels; anyone else is refused.
+
 ## 2026-12-15 · Nothing lost, nothing doubled; the answer done
 
 - 3G3: `--player-script all` has a scripted player buy, sell, give, store, use, eat, equip, take and drop each day, and every midnight the totals of coins, items and things must equal yesterday's plus what the ledger and the society say was made, used, minted or sunk. All five seeds balance over 30 days, with and without organic speech. Three of the five faults of `apply` that 3G2 found are closed; one was a wrong test case; one (a store into a place that is not a store) waits until `Op::Store` names the place.
