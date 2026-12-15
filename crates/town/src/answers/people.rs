@@ -478,7 +478,9 @@ mod tests {
         t.set(me, asker, 10, 0, -10);
         assert_eq!(t.ask(me, asker, &format!("What do you think of {f}?"), 2), "I won't say.");
         // A thing liked is not a person: that is for own.rs.
-        assert_eq!(t.ask(me, asker, "Do you like bread?", 2), "I won't say.");
+        let r = Engine.analyze("Do you like bread?", &LanguageContext::everything());
+        let u = &r.readings[0].utt;
+        assert!(!asks(u.act, u.content.as_ref()), "a thing liked is own.rs's");
     }
 
     #[test]
