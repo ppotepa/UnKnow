@@ -1332,7 +1332,7 @@ impl Life {
                 cooldown: RATE.saturating_sub(silent_for),
                 candidates: &cands,
             };
-            crate::context::print(&crate::context::build(&input))
+            crate::context::decide(&input)
         });
         if heads_on && live {
             let feats: Vec<Feats> = cands.iter().map(|c| self.features(&snap, &me, stands, c, &state(c), cx)).collect();

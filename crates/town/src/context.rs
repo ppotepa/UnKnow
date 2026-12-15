@@ -60,7 +60,7 @@ const NOW: usize = 11;
 const CANDIDATE: usize = 12;
 
 /// Most records of each kind before the global cap. Their sum is 65, above `MAX_RECORDS`.
-pub const CAPS: [usize; KINDS] = [1, 1, 12, 6, 1, 3, 4, 12, 8, 6, 6, 1, 4];
+pub const CAPS: [usize; KINDS] = [1, 1, 14, 6, 1, 3, 3, 12, 8, 6, 6, 1, 3];
 
 /// The kinds that give up a record first, in order, when more than 64 remain.
 pub const DROP_ORDER: [usize; 9] = [NEAR, RELATION, MEMORY, FEELING, CANDIDATE, THING, NEED, OPEN, HEARD];
@@ -232,7 +232,12 @@ fn minute_of_day(now: GameTime) -> u16 {
 }
 
 /// The records of one decision, in the fixed order of kinds, at most 64, with the drop rule above.
+/// The records of one decision.
 pub fn build(i: &Input) -> Context {
+    build_with(i).0
+}
+
+fn build_with(i: &Input) -> (Context, u64) {
     let mut by: [Vec<Scored>; KINDS] = std::array::from_fn(|_| Vec::new());
     let world = i.sim.world();
     let me = i.me;
@@ -479,12 +484,17 @@ pub fn build(i: &Input) -> Context {
         push(&mut by, imp, Record::Candidate { motive, urgency: c.urgency, relevance: c.relevance, cost: c.expected_cost, message });
     }
 
-    fit(by)
+    fit_with(by)
 }
 
 /// Sorts each kind best first, applies the caps of the kinds and then the cap of 64 by the drop
 /// rule, and lays the records out in the fixed order of kinds.
-pub(crate) fn fit(mut by: [Vec<Scored>; KINDS]) -> Context {
+pub(crate) fn fit(by: [Vec<Scored>; KINDS]) -> Context {
+    fit_with(by).0
+}
+
+/// `fit`, and the fingerprint of what it kept, from the bytes already made (equal to `Context::fingerprint`).
+fn fit_with(mut by: [Vec<Scored>; KINDS]) -> (Context, u64) {
     for (k, v) in by.iter_mut().enumerate() {
         v.sort_by(|a, b| b.importance.cmp(&a.importance).then_with(|| a.bytes.cmp(&b.bytes)));
         v.truncate(CAPS[k]);
@@ -500,34 +510,26 @@ pub(crate) fn fit(mut by: [Vec<Scored>; KINDS]) -> Context {
         }
     }
     let mut ctx = Context::default();
+    let mut all: Vec<Vec<u8>> = Vec::with_capacity(total);
     for v in by {
         for s in v {
+            all.push(s.bytes);
             ctx.push(s.rec);
         }
     }
+    all.sort();
+    let mut h = kernel::Hash64::new();
+    h.u8(all.len() as u8);
+    for b in &all {
+        h.u32(b.len() as u32).bytes(b);
+    }
+    let print = h.finish();
     #[cfg(test)]
-    seen(&ctx);
-    ctx
-}
-
-/// The fingerprint of the context built from `i`.
-pub fn print_of(i: &Input) -> u64 {
-    build(i).fingerprint()
-}
-
-thread_local! {
-    /// The fingerprint of the context of the last reply decided on this thread (kept for 3S9).
-    static LAST_REPLY: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
-}
-
-/// Keeps the fingerprint of a reply decision.
-pub fn keep_reply(print: u64) {
-    LAST_REPLY.with(|c| c.set(print));
-}
-
-/// The fingerprint of the last reply decision on this thread.
-pub fn last_reply() -> u64 {
-    LAST_REPLY.with(std::cell::Cell::get)
+    {
+        assert_eq!(print, ctx.fingerprint());
+        seen(&ctx);
+    }
+    (ctx, print)
 }
 
 #[cfg(test)]
@@ -553,15 +555,16 @@ fn seen(ctx: &Context) {
     });
 }
 
-/// The fingerprint a decision keeps: in a test the records may be turned about first.
-pub fn print(ctx: &Context) -> u64 {
+/// The fingerprint a decision keeps: that of the context built from `i`. In a test the records
+/// may be turned about first.
+pub fn decide(i: &Input) -> u64 {
     #[cfg(test)]
     if REVERSE.with(std::cell::Cell::get) {
-        let mut c = ctx.clone();
+        let mut c = build(i);
         c.records.reverse();
         return c.fingerprint();
     }
-    ctx.fingerprint()
+    build_with(i).1
 }
 
 #[cfg(test)]
@@ -706,7 +709,7 @@ mod tests {
         }
         let ctx = fit(by);
         assert!(ctx.records.len() <= MAX_RECORDS, "{}", ctx.records.len());
-        // The caps give 12 + 12 + 4 + 6 + 4 + 6 + 2 = 46: nothing is dropped below 64.
+        // The caps give 14 + 12 + 3 + 6 + 3 + 6 + 2 = 46: nothing is dropped below 64.
         assert_eq!(ctx.records.len(), 46);
         // Add an open, a thing and heard lines to pass 64, and the far people go first.
         let mut by: [Vec<Scored>; KINDS] = std::array::from_fn(|_| Vec::new());
@@ -734,9 +737,9 @@ mod tests {
         by[SELF].push(Scored { importance: 0, bytes: rec.to_bytes(), rec });
         let ctx = fit(by);
         let count = |k: usize| ctx.records.iter().filter(|r| kind_of(r) == k).count();
-        // Capped: 12 + 12 + 4 + 6 + 4 + 6 + 6 + 8 + 3 + 4 = 65; one goes, and it is the farthest of the people near.
+        // Capped: 14 + 12 + 3 + 6 + 3 + 6 + 6 + 8 + 3 + 4 = 65; one goes, and it is the farthest of the people near.
         assert_eq!(ctx.records.len(), 64);
-        assert_eq!(count(NEAR), 11);
+        assert_eq!(count(NEAR), 13);
         assert_eq!(count(RELATION), 12);
         assert_eq!(count(SELF) + count(NOW), 2);
         // The kept people are the nearest (distance is j % 6: the ones kept are the best by importance).
