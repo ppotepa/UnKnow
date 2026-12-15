@@ -33,7 +33,7 @@ pub use past::{past, Roots};
 pub use record::{record, record_phase, RecordPhase};
 pub use replay::{decode_record_phase, replay_record_phase};
 pub use rules::Rules;
-pub use said::claim_of;
+pub use said::{claim_from, claim_of};
 pub use society::{hears, Exchange, Flow, Moment, Persona, Situation, Society};
 pub use taste::{kind_of, suspicion_score, GiftAppraisal, GiftContext, Reason, TasteKind, Tastes, MAX_TASTES};
 pub use town::{impression, Rumour, Town};

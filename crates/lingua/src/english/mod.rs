@@ -66,10 +66,6 @@ pub fn quality_word(q: Quality) -> &'static str {
     analyze::quality_word(q)
 }
 
-use crate::frame::Frame;
-use crate::parts::{Ref, Thing as FThing, When};
-use crate::verb::Verb;
-
 /// One participant or thing in a clause.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Arg {
@@ -620,53 +616,6 @@ pub fn repair_question(r: &Repair, line: &str) -> String {
         }
         _ => "Which one do you mean?".to_string(),
     }
-}
-
-fn someone(a: &Arg) -> Option<Ref> {
-    match a {
-        Arg::Speaker | Arg::Addressee | Arg::Third(0 | 1 | 3 | 4) | Arg::Name(_) => Some(Ref::Someone),
-        Arg::Thing { concept, .. } if lexicon::is_person(*concept) => Some(Ref::Someone),
-        _ => None,
-    }
-}
-
-/// Where a content maps onto the existing frame vocabulary; none otherwise.
-///
-/// Only what the frame can say exactly is mapped: needing, giving or seeking
-/// work, help or coins. People map to `Ref::Someone` since the frame has no
-/// speaker and addressee.
-pub fn to_frame(c: &Content) -> Option<Frame> {
-    let thing = match (&c.thing, c.coins) {
-        (Arg::Thing { concept: Concept::Work | Concept::Job, .. }, None) => FThing::Work,
-        (Arg::Thing { concept: Concept::Help, .. }, None) => FThing::Help,
-        (Arg::None, Some(n)) | (Arg::Thing { concept: Concept::Coin, .. }, Some(n)) => {
-            FThing::Coins(u16::try_from(n).ok()?)
-        }
-        _ => return None,
-    };
-    let verb = match c.pred {
-        Concept::Need => Verb::Need,
-        Concept::Give | Concept::Pay => Verb::Give,
-        Concept::Look | Concept::Find => Verb::Seek,
-        _ => return None,
-    };
-    let when = match c.time {
-        Time::Day(d) => When::Day(d),
-        _ => When::Unknown,
-    };
-    let mut f = Frame::new(verb).thing(thing).on(when);
-    if let Some(r) = someone(&c.agent) {
-        f = f.agent(r);
-    }
-    if verb != Verb::Need {
-        if let Some(r) = someone(&c.patient) {
-            f = f.patient(r);
-        }
-    }
-    if c.neg {
-        f = f.mode(crate::frame::Mode::Not);
-    }
-    f.valid().then_some(f)
 }
 
 #[cfg(test)]
