@@ -129,26 +129,33 @@ Decision 41 asks that tension and feelings shape what is said (content) and how 
 
 | Cause | Reveal | Conceal | Refuse | Lie | Approach | Manner |
 |---|---|---|---|---|---|---|
-| Trust in the listener high | tells memories of sureness 40 or more, and things about own people | | | | starts talk more readily | warm |
+| Trust in the listener high | tells memories of sureness 40 or more, and things about own people | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | starts talk more readily | warm |
 | Trust low, or suspicion high | tells only what is public (the board, prices) | hides own stores, own people, what was told in confidence | declines requests to lend or give | may lie about own stores when gain is at stake | avoids | curt; shorter |
-| Liking high | adds a personal remark | | | covers for the listener's faults (Correct is not used against them) | greets, asks after them | warm |
-| Resentment or contempt high | tells what harms the listener's standing | | refuses favours | may lie to harm (motive mischief) when also low in trust | | curt, may Insult |
-| Obligation to the listener high | answers fully, even when tired | | does not refuse | does not lie | offers help | polite |
+| Liking high | adds a personal remark | none in code; 4S8 | none in code; 4S8 | covers for the listener's faults (Correct is not used against them) | greets, asks after them | warm |
+| Resentment or contempt high | tells what harms the listener's standing | none in code; 4S8 | refuses favours | may lie to harm (motive mischief) when also low in trust | none in code; 4S9 | curt, may Insult |
+| Obligation to the listener high | answers fully, even when tired | none in code; 4S8 | does not refuse | does not lie | offers help | polite |
 | Fear of the listener high | answers, says what pleases | hides what could anger them | does not refuse openly; postpones | lies to protect self | avoids; leaves sooner | polite; broken when also anxious |
-| Anxiety high | speaks of the danger first (Warn) | | | | seeks company; asks for confirmation | short; sentences broken at 80 or more |
-| Irritability high | | | refuses small requests | | | curt; cuts the other off (does not wait for the turn) |
-| Fear (feeling) high | warns; asks | | | | approaches the trusted, avoids the cause | broken; brief |
-| Anger high | accuses the cause | | refuses the cause | | approaches the cause to quarrel | curt; may Insult or Threaten |
-| Sadness high | speaks of the loss | | | | fewer lines | short; slow (longer delay) |
-| Joy or relief high | tells good news | | | | more lines; greets | warm |
-| Shame or guilt high | | conceals the act it is about | | lies about that act when trust in the listener is low | avoids those it wronged | short |
-| Gratitude high toward the listener | | | does not refuse | | thanks, offers | warm |
-| Hope or interest high | asks questions | | | | approaches, asks | whole sentences |
-| Boredom high | | | | | approaches anyone near | plain |
-| Frustration high | complains | | refuses new requests | | | curt |
-| Surprise high | asks Clarify or AskIf on the surprising thing | | | | | exclaims |
-| Pride high | tells own deeds | | | exaggerates own deeds (amounts up one step of the ladder) | | plain |
-| Hunger or fatigue high | | | refuses long talk | | fewer lines | short |
+| Anxiety high | speaks of the danger first (Warn) | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | seeks company; asks for confirmation | short; sentences broken at 80 or more |
+| Irritability high | none in code; 4S8 | none in code; 4S8 | refuses small requests | none in code; 4S8 | none in code; 4S9 | curt; cuts the other off (does not wait for the turn) |
+| Fear (feeling) high | warns; asks | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | approaches the trusted, avoids the cause | broken; brief |
+| Anger high | accuses the cause | none in code; 4S8 | refuses the cause | none in code; 4S8 | approaches the cause to quarrel | curt; may Insult or Threaten |
+| Sadness high | speaks of the loss | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | fewer lines | short; slow (longer delay) |
+| Joy or relief high | tells good news | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | more lines; greets | warm |
+| Shame or guilt high | none in code; 4S8 | conceals the act it is about | none in code; 4S8 | lies about that act when trust in the listener is low | avoids those it wronged | short |
+| Gratitude high toward the listener | none in code; 4S8 | none in code; 4S8 | does not refuse | none in code; 4S8 | thanks, offers | warm |
+| Hope or interest high | asks questions | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | approaches, asks | whole sentences |
+| Boredom high | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | approaches anyone near | plain |
+| Frustration high | complains | none in code; 4S8 | refuses new requests | none in code; 4S8 | none in code; 4S9 | curt |
+| Surprise high | asks Clarify or AskIf on the surprising thing | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | none in code; 4S9 | exclaims |
+| Pride high | tells own deeds | none in code; 4S8 | none in code; 4S8 | exaggerates own deeds (amounts up one step of the ladder) | none in code; 4S9 | plain |
+| Hunger or fatigue high | says it wants to eat when hunger is over 70, if asked how it is (`reply.rs:how_i_am`) | none in code; 4S8 | refuses long talk | none in code; 4S8 | fewer lines | short |
+| Familiarity high (60 or more) | none in code; 4S3 names trust, not familiarity | none in code; 4S8 | none in code; 4S8 | none in code; 4S8 | greets: a known person of familiarity 20 or more and liking 0 or more gets a greeting candidate (`motive.rs:Life::candidates`) | warm at 40 or more with liking 10 or more and willingness 60 or more; polite under 15 (`reply.rs:base_register`) |
+| Respect high (60 or more) | none in code; no packet names it | none in code; no packet names it | none in code; no packet names it | none in code; no packet names it | none in code; no packet names it | none in code; no packet names it |
+| Reliability low (25 or less) | none in code; no packet names it | none in code; no packet names it | none in code (`reply.rs:borrow` reads trust in promises, `reply.rs:promise_trust`, not reliability); section 11 of this file says a failed order lowers reliability, and no decision reads it | none in code; no packet names it | none in code; no packet names it | none in code; no packet names it |
+
+Reading the table. "none in code; 4S8" means that no decision reads this cause for this effect; 4S8 (feelings shape what is said: reveal, conceal, refuse, lie, exaggerate) is the packet that builds it, and "none in code; 4S9" is the same for starting a line (4S9, and 2S5 for the choice of started lines). "no packet names it" marks a cell that neither the code nor a packet covers. In the code, feelings reach speech only as willingness, patience and the cut-in (`overmind/src/affect.rs`: `Affect::willing_to_talk`, `patience`, `interrupt_threshold`), as heat (anger or fear of 60 or more: a curt answer, `town/src/reply.rs:stance`), as a grudge (the relation's resentment or hostility: a refusal of requests, `reply.rs:stance`), and as network input (`minds.rs:speak_input`). A lie is admitted only as `Intent::Deceive` (`town/src/admit.rs`), which no decision makes outside the tests. The manner in code is the register (`reply.rs:register_for`, `base_register`) and the pace (`reply.rs:pace`); brevity, broken and cut-off are fixed at 0, false and false (`answer.rs:Said::of`), so the manner cells "short", "broken" and "cut off" have no code beyond "curt".
+
+The relation parts. Familiarity, liking and trust are stored always, in `know/src/lib.rs:Minds` (`Minds::relation`, `Minds::adjust`). Respect, obligation, reliability, resentment, fear, hostility, dependency, shared events and the last meeting are stored only while the affect model is on, in `overmind/src/affect.rs:AffectStore` (`Extra`, read by `AffectStore::view`, updated by `AffectStore::feel` from social events). The context record carries all of them (`town/src/context.rs:Input::of_ground`), but no decision reads respect or reliability; the decisions read resentment, hostility, fear, obligation, liking, dependency and shared events through `reply.rs:relation_shift`, `patience_toward`, `pace` and `stance`.
 
 What is recorded (3S9): for each speech decision, the context's fingerprint and the answer, so that a line can be traced to the feeling that shaped it; a deception is also recorded by admission with its motive. Done (3S9, 2026-12-15): a run record of version `TOWN-RUN-4` carries, after each day's choice rows, one `TOWN-SAID-1` row for each reply and each self-started line (the context's fingerprint, the answer: to, manner, the message's bytes, how it was worded and what the conversion lost, and the fingerprint of the words); `--verify-run` re-runs the town and refuses a row that differs, at its line, naming the context, the answer or the words. A `TOWN-RUN-3` record still verifies. `Op::say_record` keeps beside the operation what the reverse of `Op::say_operation` loses (`Vouch`, `AskToJoin`, `Sly`, a `Maybe` under `DontKnow`). The replay of a speaker's own `P1` react record no longer ties `heard_by` to a list it never carries, so every record replays.
 
