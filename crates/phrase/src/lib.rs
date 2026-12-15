@@ -9,7 +9,11 @@ use kernel::{draw_below, stream, PersonId, PlaceId, Unit};
 use talk::{Act, Tone};
 use world::{About, Evidence, Frame, Mode, Names, Tension};
 
+mod face;
 mod sentence;
+
+use face::face;
+use know::claim::Claim;
 
 pub struct Speaker {
     pub id: PersonId,
@@ -583,6 +587,39 @@ pub enum Notice {
     Folk { count: u16 },
 }
 
+impl Notice {
+    /// `Notice::Fact` of a claim's view.
+    pub fn fact(c: &Claim) -> Notice {
+        Notice::Fact(*face(c))
+    }
+
+    /// `Notice::Talk` of a claim's view.
+    pub fn talk(c: &Claim) -> Notice {
+        Notice::Talk(*face(c))
+    }
+
+    /// The claim of a `Fact` or a `Talk`; none for the other kinds.
+    pub fn claim(&self) -> Option<Claim> {
+        match self {
+            Notice::Fact(f) | Notice::Talk(f) => Some(Claim::from_frame(f)),
+            _ => None,
+        }
+    }
+}
+
+impl Utterance {
+    /// This utterance about a claim (its view is stored).
+    pub fn with_claim(mut self, c: &Claim) -> Utterance {
+        self.claim = Some(*face(c));
+        self
+    }
+
+    /// The claim this utterance is about, if any.
+    pub fn claim_of(&self) -> Option<Claim> {
+        self.claim.as_ref().map(Claim::from_frame)
+    }
+}
+
 /// Nobody: the board's voice, which is neither speaker nor listener of any line.
 const BOARD: PersonId = PersonId(u32::MAX - 1);
 
@@ -627,6 +664,11 @@ pub fn plain(f: &Frame, today: u32, names: &dyn Names) -> String {
     let line = cx.sentence(f, false, false);
     let (core, mark) = split(&line);
     format!("{}{mark}", cap(core))
+}
+
+/// `plain` of a claim, through its view.
+pub fn plain_claim(c: &Claim, today: u32, names: &dyn Names) -> String {
+    plain(face(c), today, names)
 }
 
 #[cfg(test)]
