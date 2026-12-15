@@ -229,3 +229,87 @@ fn some_nature_is_kept() {
         Ok(())
     });
 }
+
+// Districts (packet 2G5): `genesis::districts` names the parts of the town.
+
+use genesis::districts::{district_at, district_of_place, District};
+
+#[test]
+fn every_plot_has_a_district() {
+    over_seeds(|w| {
+        for p in &w.places {
+            let d = district_of_place(p);
+            // The plot's own tiles agree with its district, except where the centre covers it.
+            let mid = Pos::new(p.corner.x + p.width / 2, p.corner.y + p.height / 2);
+            let at = district_at(w, mid);
+            if at != d && at != District::Centre {
+                return Err(format!(
+                    "{} (place {}) is {d:?} but its middle lies in {at:?}",
+                    p.name, p.id.0
+                ));
+            }
+        }
+        Ok(())
+    });
+}
+
+#[test]
+fn every_district_kind_is_present() {
+    over_seeds(|w| {
+        let n = w.map.size();
+        let mut tiles = std::collections::HashSet::new();
+        for y in 0..n {
+            for x in 0..n {
+                tiles.insert(district_at(w, Pos::new(x, y)));
+            }
+        }
+        for d in District::ALL {
+            if !tiles.contains(&d) {
+                return Err(format!("no tile lies in {d:?}"));
+            }
+        }
+        // And by plot: a public space, farms, services (nature has no plots).
+        for d in [
+            District::Centre,
+            District::Homes,
+            District::Services,
+            District::Farms,
+        ] {
+            if !w.places.iter().any(|p| district_of_place(p) == d) {
+                return Err(format!("no plot belongs to {d:?}"));
+            }
+        }
+        Ok(())
+    });
+}
+
+/// The centre is one square block, so one piece. The other districts are not required to be
+/// one piece: homes and services alternate along the same streets (the generator fills each
+/// street's row with whatever comes next in its queue), and farms and nature ring the town on
+/// several sides. Instead each plot must lie near its own kind's streets: a plot outside the
+/// centre has its entrance tile in the district of its own kind or in the centre.
+#[test]
+fn the_centre_is_one_piece_and_plots_face_their_district() {
+    over_seeds(|w| {
+        let sq = square(w);
+        let reached = Reached::from(&w.map, sq.entry, |p| {
+            district_at(w, p) == District::Centre && w.map.walkable(p)
+        });
+        let open = reached.positions().count();
+        if open < PUBLIC_SPACE_TILES {
+            return Err(format!("only {open} walkable centre tiles in one piece"));
+        }
+        for p in w.places.iter().filter(|p| p.indoor) {
+            let at = district_at(w, p.entry);
+            if at != district_of_place(p) && at != District::Centre {
+                return Err(format!(
+                    "the door of {} (place {}) lies in {at:?}, not {:?}",
+                    p.name,
+                    p.id.0,
+                    district_of_place(p)
+                ));
+            }
+        }
+        Ok(())
+    });
+}

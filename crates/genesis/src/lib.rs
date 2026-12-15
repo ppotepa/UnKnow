@@ -6,6 +6,7 @@ pub use folk::{STALL_KEEPER, STORE_KEEPER};
 mod layout;
 mod names;
 mod rng;
+pub mod districts;
 pub mod road;
 
 use kernel::stream;
