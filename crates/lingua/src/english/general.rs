@@ -2369,6 +2369,20 @@ pub const CLASSES: &[Class] = &[
             ("packed", "Full", &[]),
         ],
     },
+    Class {
+        name: "danger adjective",
+        cat: Cat::Adj,
+        concept: "Dangerous",
+        reading: None,
+        plain: &[
+            "risky", "hazardous", "deadly", "harmful",
+        ],
+        own: &[
+            ("secure", "Safe", &[]),
+            ("protected", "Safe", &[]),
+            ("sheltered", "Safe", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
