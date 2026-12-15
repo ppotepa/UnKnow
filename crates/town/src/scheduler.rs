@@ -267,7 +267,7 @@ mod tests {
     use crate::motive::Motive;
 
     fn cand(kind: CandKind, to: u32) -> Candidate {
-        Candidate { id: 1, kind, target: SpeechTarget::Person(PersonId(to)), motive: Motive::Hunger, evidence: None, expected_cost: 5, urgency: 60, relevance: 80, plan: None, claim: None, intent: Intent::Sincere, alt_of: None }
+        Candidate { id: 1, kind, target: SpeechTarget::Person(PersonId(to)), motive: Motive::Hunger, evidence: None, expected_cost: 5, urgency: 60, relevance: 80, plan: None, message: None, intent: Intent::Sincere, alt_of: None }
     }
 
     const T0: GameTime = GameTime(1000);
