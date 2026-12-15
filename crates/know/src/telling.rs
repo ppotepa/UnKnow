@@ -160,6 +160,14 @@ impl Minds {
         let t = source.as_ref().map(|(i, intact)| *self.held_view(teller, *i, intact));
         let origins = source.as_ref().map_or_else(|| Origins::one(Origin::Asserted(teller)), |(i, intact)| self.carried_origins(teller, *i, intact, claim_c));
         let nb = self.version(t, teller, listener, claim_c, now);
+        self.take_in(teller, listener, claim_c, now, account, t, origins, nb)
+    }
+
+    /// What a listener does with the belief `nb` that a telling gave: corroborates, doubts,
+    /// or finds the lie out, against what the listener holds. Shared by `tell_inner` and
+    /// `hear_held` (which gives its own belief and origins, and no teller memory `t`).
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn take_in(&mut self, teller: PersonId, listener: PersonId, claim_c: &Claim, now: GameTime, account: Option<AccountId>, t: Option<Belief>, origins: Origins, nb: Belief) -> Heard {
         if let Some(i) = self.held_in(listener, claim_c, |m| m.account == account) {
             let old = *self.held_view(listener, i, claim_c);
             let known = self.origins_for(listener, i, claim_c);
