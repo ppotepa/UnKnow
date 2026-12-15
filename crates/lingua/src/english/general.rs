@@ -1224,6 +1224,19 @@ pub const CLASSES: &[Class] = &[
             ("clock", "Thing", &[]),
         ],
     },
+    Class {
+        name: "predator noun",
+        cat: Cat::Noun,
+        concept: "Wolf",
+        reading: Some(EConcept::Thing),
+        plain: &[
+            "fox", "lion", "tiger", "lynx", "jackal", "hyena", "wildcat", "panther",
+            "leopard", "badger", "otter", "weasel", "stoat", "ferret", "mink", "polecat",
+            "marten", "wolverine", "cougar", "jaguar",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
