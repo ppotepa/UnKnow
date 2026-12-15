@@ -1166,6 +1166,64 @@ pub fn dim(p: &mut Painter, t: &Theme) {
 mod tests {
     use super::*;
 
+    /// The position of a role in `Role::ALL`, by an exhaustive match: a role added to the enum
+    /// fails to compile here until it is also listed in `ALL` and given its own definition.
+    fn slot(r: Role) -> usize {
+        match r {
+            Role::Title => 0,
+            Role::Heading => 1,
+            Role::Body => 2,
+        }
+    }
+
+    #[test]
+    fn every_role_has_one_definition() {
+        assert_eq!(Role::ALL.len(), 3);
+        for (i, r) in Role::ALL.iter().enumerate() {
+            assert_eq!(slot(*r), i, "{r:?} is listed out of order or twice");
+        }
+        let names: Vec<&str> = Role::ALL.iter().map(|r| r.spec().name).collect();
+        let mut unique = names.clone();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(unique.len(), names.len(), "two roles share a name: {names:?}");
+        for r in Role::ALL {
+            let s = r.spec();
+            assert!(s.scale >= 1 && s.scale <= 3, "{}: scale {}", s.name, s.scale);
+            assert!(s.line >= 8 * s.scale, "{}: a line of {} is shorter than its glyphs", s.name, s.line);
+            assert!(s.tracking >= 0, "{}: negative letter spacing", s.name);
+        }
+        // The body role is the font's line height, and the heading is the body set bold.
+        assert_eq!(Font::proportional().line, Role::Body.spec().line);
+        assert_eq!(Role::text(true), Role::Heading);
+        assert_eq!(Role::text(false), Role::Body);
+        let body = Role::Body.spec();
+        let heading = Role::Heading.spec();
+        assert_eq!((body.scale, body.tracking), (heading.scale, heading.tracking));
+    }
+
+    #[test]
+    fn the_roles_draw_the_pixels_the_scale_calls_drew() {
+        let f = Font::proportional();
+        let s = "Hello, Zażółć (1-2)";
+        let draw = |role: Option<Role>, scale: i32, bold: bool| {
+            let mut b = Buffer::new(400, 40);
+            let mut p = Painter::new(&mut b);
+            let end = match role {
+                Some(r) => f.draw_as(&mut p, 4, 12, s, 1, r),
+                None => f.draw(&mut p, 4, 12, s, 1, scale, bold),
+            };
+            (b.px, end)
+        };
+        assert_eq!(draw(Some(Role::Body), 0, false), draw(None, 1, false));
+        assert_eq!(draw(Some(Role::Heading), 0, false), draw(None, 1, true));
+        assert_eq!(f.measure_as("Hello", Role::Body), f.measure("Hello", 1));
+        assert_eq!(f.measure_as("Hello", Role::Heading), f.measure("Hello", 1) + 5);
+        // The title is the body's glyphs at twice the size, with the title's own line.
+        assert_eq!(f.measure_as("Hello", Role::Title), f.measure("Hello", 2));
+        assert!(Role::Title.spec().line > Role::Body.spec().line);
+    }
+
     #[test]
     fn proportional_font_is_narrower_and_wraps_by_pixels() {
         let f = Font::proportional();
