@@ -53,7 +53,7 @@ pub struct Gear {
 /// The book: which tab is open and the words of every tab.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Book {
-    /// 0 self, 1 things, 2 people, 3 requests, 4 journal, 5 gear.
+    /// 0 self, 1 things, 2 people, 3 requests, 4 journal, 5 gear, 6 map.
     pub tab: usize,
     pub self_lines: Vec<String>,
     pub things: Vec<String>,
@@ -61,6 +61,31 @@ pub struct Book {
     pub requests: Vec<String>,
     pub journal: Vec<String>,
     pub gear: Vec<Gear>,
+    pub map: Map,
+}
+
+/// One place on the map page: its name, what kind it is, its footprint in tiles, and whether the
+/// player is in it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MapPlace {
+    pub name: String,
+    pub kind: String,
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+    pub here: bool,
+}
+
+/// The map page: the town's size in tiles, where the player stands, and the places the player
+/// has learned of (only those; the rest of the town is not drawn).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Map {
+    pub size: (i32, i32),
+    pub you: (i32, i32),
+    pub places: Vec<MapPlace>,
+    /// The street tiles of the whole town, row by row, `size.0` to a row (empty when none).
+    pub streets: Vec<bool>,
 }
 
 /// The bottom of the chat: what can be chosen now, and the line of help under it.

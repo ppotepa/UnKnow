@@ -65,7 +65,7 @@ fn parse(spec: &str) -> io::Result<Vec<Action>> {
                     "a" => Key::WalkLeft, "d" => Key::WalkRight,
                     "e" => Key::Act, "t" => Key::Talk, "h" => Key::Hints,
                     "c" => Key::Page(0), "i" => Key::Page(1), "p" => Key::Page(2),
-                    "r" => Key::Page(3), "j" => Key::Page(4),
+                    "r" => Key::Page(3), "j" => Key::Page(4), "g" => Key::Page(5), "m" => Key::Page(6),
                     _ => return Err(invalid("unknown or forbidden scenario key")),
                 };
                 Action::Key(key, frames)

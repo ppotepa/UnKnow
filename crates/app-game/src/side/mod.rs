@@ -192,6 +192,20 @@ pub(crate) fn open_page(g: &mut Game, page: u8) {
     book::open_tab(g, page as usize);
 }
 
+/// Places learned of, for the map (see `book::learn_places`).
+pub(crate) use book::learn_places;
+
+/// The wheel at a frame pixel: over the book it moves the chosen row. True when the book took it.
+pub(crate) fn book_wheel(g: &mut Game, x: i32, y: i32, steps: i32) -> bool {
+    let Ok(placed) = crate::screen::solve(g.screen.table, g.screen.frame) else { return false };
+    if pane::layout::find(&placed, "book").is_some_and(|p| p.rect.contains(x, y)) && steps != 0 {
+        book::wheel(g, steps);
+        true
+    } else {
+        false
+    }
+}
+
 /// An arrow while the book has the keys.
 pub(crate) fn book_cursor(g: &mut Game, k: platform::Key) {
     book::arrow(g, k);

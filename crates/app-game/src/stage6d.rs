@@ -162,10 +162,10 @@ fn the_books_sections_open_and_the_journal_lists_a_telling_with_its_source() {
     g.refresh_known();
     g.key(Key::Menu, true);
     assert_eq!(g.focus.holder(), crate::focus::Holder::Book);
-    // The arrows turn the side's pages: each of the six once, then round again.
+    // The arrows turn the side's pages: each of the seven once, then round again.
     let first = g.book.section;
     let mut seen = vec![first];
-    for _ in 1..6 {
+    for _ in 1..7 {
         g.key(Key::Right, true);
         seen.push(g.book.section);
         let mut frame = crate::screen::test_frame();
@@ -174,7 +174,7 @@ fn the_books_sections_open_and_the_journal_lists_a_telling_with_its_source() {
     }
     seen.sort();
     seen.dedup();
-    assert_eq!(seen.len(), 6);
+    assert_eq!(seen.len(), 7);
     g.key(Key::Right, true);
     assert_eq!(g.book.section, first);
     g.open_section(3);

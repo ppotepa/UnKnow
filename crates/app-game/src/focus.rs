@@ -205,7 +205,7 @@ mod tests {
 
     #[test]
     fn the_tab_letters_give_the_book_the_keys_except_in_a_window_or_the_composer() {
-        for n in 0..5u8 {
+        for n in 0..7u8 {
             for h in [Holder::World, Holder::Book, Holder::Chat] {
                 let mut f = at(h);
                 assert_eq!(f.press(Key::Page(n), false), Outcome::Page(n));
