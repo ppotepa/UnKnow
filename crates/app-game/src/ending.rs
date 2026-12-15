@@ -5,6 +5,7 @@ use crate::game::Game;
 use crate::known::How;
 use chronicle::Kind;
 use kernel::{EventId, GameTime, Hash64, PersonId, PlaceId};
+use overmind::claim_of;
 use platform::Key;
 use town::demo::{Clock, Phase, Span};
 use town::household::{Route, Winter, RENT};
@@ -423,21 +424,22 @@ impl Game {
         let now = self.sim.now();
         let who = a.who;
         let here = self.with_player(who) && self.tile_of(who).steps_to(self.player_tile()) <= 2;
-        let accept = yes && here && now < a.until && self.soc.minds.holds(who, &a.subject).is_some();
+        let subject = claim_of(&a.subject);
+        let accept = yes && here && now < a.until && self.soc.minds.held(who, &subject).is_some();
         let w = self.winter.as_mut().unwrap();
         w.approaches.resolve(who, now, accept);
         w.cursor = None;
         self.winter_note(if accept { "BOWL_HEAR" } else { "BOWL_REFUSE" });
         if !accept { return; }
-        let words = self.tell_words(who, self.player, a.subject, now.0 as u32);
-        let told = self.soc.minds.tell_reported(who, self.player, a.subject, now);
-        self.jot_tell(who, self.player, &a.subject, told, self.journal.cause());
-        self.hear_spoken_claim(&a.subject, who, self.player, How::Told(who), true);
+        let words = self.tell_words_claim(who, self.player, &subject, now.0 as u32);
+        let told = self.soc.minds.tell_held(who, self.player, &subject, now);
+        self.jot_tell_claim(who, self.player, &subject, told, self.journal.cause());
+        self.hear_spoken_of(&subject, who, self.player, How::Told(who), true);
         self.town_settle();
         self.begin_talk(who);
         if let Some(c) = &mut self.conv {
             c.line = words;
-            c.topic = Some(a.subject);
+            c.topic = Some(*subject.view());
         }
     }
 

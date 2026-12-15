@@ -2,6 +2,7 @@
 //! strike at a time; the kill carried home past whoever sees it; and the meat
 //! given to the common store or to one household.
 
+use crate::claims;
 use crate::game::Game;
 use kernel::rng::stream;
 use kernel::{draw_below, EventId, GameTime, PersonId, PlaceId};
@@ -9,7 +10,7 @@ use know::Onlooker;
 use overmind::{strike, thanks, Beast, Blow, Moment, Op};
 use world::items::Item;
 use world::things::{Lot, Operation};
-use world::{Attribute, Deed, Pos, Ref, Tension, Thing, Verb, World};
+use world::{Attribute, Pos, Tension, World};
 
 /// How many squirrels the wild holds.
 const SQUIRRELS: u32 = 3;
@@ -166,13 +167,14 @@ impl Game {
         let now = self.sim.now();
         self.sim.end_trouble();
         self.ended = Some(now.day() as u32);
-        let deed = Deed { frame: self.hunt_claim(), at };
+        let claim = self.boar_kill_claim();
+        let deed = claims::deed_of(&claim, at);
         let onlookers = self.onlookers(at, true);
         let seed = self.sim.world().params.seed;
         let dark = !(6..21).contains(&now.hour());
-        let event = self.jot_deed(Some(&deed.claim()), &format!("at:{},{}", at.x, at.y), self.journal.cause());
+        let event = self.jot_deed_claim(Some(&claim), &format!("at:{},{}", at.x, at.y), self.journal.cause());
         self.journal.awaits("ended", event);
-        let w = self.soc.minds.witness_reported(&deed, &onlookers, dark, seed, now);
+        let w = self.soc.minds.witness_held(&deed, &onlookers, dark, seed, now);
         self.jot_seen(event, &w);
         self.carrying = Some((deed, now.plus(12 * GameTime::HOUR)));
     }
@@ -202,21 +204,22 @@ impl Game {
             return;
         }
         let onlookers = self.onlookers(here, false);
-        let fresh: Vec<Onlooker> = onlookers.into_iter().filter(|o| self.soc.minds.holds(o.who, &deed.claim()).is_none()).collect();
+        let claim = claims::of_deed(&deed);
+        let fresh: Vec<Onlooker> = onlookers.into_iter().filter(|o| self.soc.minds.held(o.who, &claim).is_none()).collect();
         if fresh.is_empty() {
             return;
         }
         let seed = self.sim.world().params.seed;
         let dark = !(6..21).contains(&now.hour());
-        let w = self.soc.minds.witness_reported(&deed, &fresh, dark, seed, now);
-        let event = self.deed_event(&deed.claim());
+        let w = self.soc.minds.witness_held(&deed, &fresh, dark, seed, now);
+        let event = self.deed_event_claim(&claim);
         let seen = self.jot_seen(event, &w);
         if !w.seen.is_empty() {
             let by = 4 * w.seen.len().min(5) as i8;
-            let before = self.soc.town.strength(&deed.claim());
-            let after = self.soc.town.add(deed.claim(), by);
+            let before = self.soc.town.strength_of(&claim);
+            let after = self.soc.town.add_claim(&claim, by);
             let cause = seen.last().and_then(|s| s.1).or(event);
-            self.jot_rumour(&deed.claim(), by, before, after, cause);
+            self.jot_rumour_claim(&claim, by, before, after, cause);
         }
     }
 
@@ -239,11 +242,12 @@ impl Game {
         if done[0].note != overmind::Note::Done {
             return false;
         }
-        let gift = world::social::deed(Verb::Give, self.player, Ref::Person(who), Thing::Item(Item::Meat as u8), self.place_here(), self.sim.now().day() as u32);
-        let event = self.jot_deed(Some(&gift), "meat:1", ids[0]);
+        let gift = claims::meat_given(self.player, Some(who), self.place_here(), self.sim.now().day() as u32);
+        let event = self.jot_deed_claim(Some(&gift), "meat:1", ids[0]);
         self.journal.open(event);
         for m in self.household(who) {
-            self.alone(m, &thanks(m, self.player, gift, m == who));
+            // `overmind::thanks_claim` is not exported; the gift's view is the frame `thanks` takes.
+            self.alone(m, &thanks(m, self.player, *gift.view(), m == who));
         }
         self.journal.close(event);
         let name = self.names().short(who);
@@ -272,12 +276,12 @@ impl Game {
         self.journal.awaits("stores", ids[0]);
         self.sim.add_stores(n * STORES_PER_MEAT);
         let now = self.sim.now();
-        let frame = world::social::deed(Verb::Give, self.player, Ref::Town, Thing::Item(Item::Meat as u8), place, now.day() as u32);
-        let deed = Deed { frame, at: self.player_tile() };
-        let event = self.jot_deed(Some(&deed.claim()), &format!("meat:{n} to:stores"), ids[0]);
+        let claim = claims::meat_given(self.player, None, place, now.day() as u32);
+        let deed = claims::deed_of(&claim, self.player_tile());
+        let event = self.jot_deed_claim(Some(&claim), &format!("meat:{n} to:stores"), ids[0]);
         let onlookers = self.onlookers(self.player_tile(), false);
         let seed = self.sim.world().params.seed;
-        let w = self.soc.minds.witness_reported(&deed, &onlookers, false, seed, now);
+        let w = self.soc.minds.witness_held(&deed, &onlookers, false, seed, now);
         let witnessed = self.jot_seen(event, &w);
         let mut seen = w.seen;
         if let Some(k) = self.keeper(crate::game::Target::Store(place)) {
@@ -288,7 +292,7 @@ impl Game {
         for p in seen {
             let cause = witnessed.iter().find(|s| s.0 == p).and_then(|s| s.1).or(event);
             self.journal.open(cause);
-            self.alone(p, &thanks(p, self.player, deed.claim(), false));
+            self.alone(p, &thanks(p, self.player, *claim.view(), false));
             self.journal.close(cause);
         }
         self.say_toast(format!("You give {} to the common store.", Item::Meat.count_words(n)));

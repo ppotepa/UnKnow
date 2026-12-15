@@ -4,13 +4,16 @@
 //! people's intents, and the morning go through `town::Life`, and what it
 //! reports goes into the journal.
 
+use crate::claims;
 use crate::game::Game;
 use chronicle::Kind;
-use kernel::{EventId, PersonId, PlaceId, Unit};
+use know::claim::Claim;
+use kernel::{EventId, PersonId, PlaceId};
 use sim::Timed;
 use town::{Ctx, Report};
-use world::social::deed;
-use world::{beast, Belief, Evidence, Frame, Ref, Thing, Verb};
+use world::Evidence;
+#[cfg(test)]
+use world::Frame;
 
 pub use town::{nearest_place, Board, DEFAULT_SIZE, HIGH, MAX_SIZE};
 
@@ -26,9 +29,15 @@ impl Game {
         town::hunt_place(self.sim.world(), &self.board)
     }
 
-    /// The frame that the player killed the boar today.
+    /// The claim that the player killed the boar today: `claims::boar_kill` at the hunt's place.
+    pub(crate) fn boar_kill_claim(&self) -> Claim {
+        claims::boar_kill(self.player, self.hunt_place(), self.sim.now().day() as u32)
+    }
+
+    /// The frame that the player killed the boar today (the frame form of `boar_kill_claim`, for tests).
+    #[cfg(test)]
     pub fn hunt_claim(&self) -> Frame {
-        deed(Verb::Kill, self.player, Ref::Beast(beast::BOAR), Thing::None, self.hunt_place(), self.sim.now().day() as u32)
+        *self.boar_kill_claim().view()
     }
 
     /// The opening hours of a store, as its board entry gives them.
@@ -74,11 +83,11 @@ impl Game {
     }
 
     /// What the town makes of one happening; gives the frame told when two people talked.
-    pub(crate) fn town_step(&mut self, timed: &Timed, event: Option<EventId>) -> Option<(PersonId, Frame)> {
+    pub(crate) fn town_step(&mut self, timed: &Timed, event: Option<EventId>) -> Option<(PersonId, Claim)> {
         let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
         let step = self.life.happening(timed, event, &mut cx);
         self.write_town(&step.reports);
-        step.speaker.zip(step.told)
+        step.speaker.zip(step.told_claim())
     }
 
     /// The people take the next step of their intents, and a beast a
@@ -95,11 +104,17 @@ impl Game {
 
     /// `a` passes on news to `b`, as when two people talk; `talk` is the event of the talk.
     #[cfg_attr(not(test), allow(dead_code))]
-    pub(crate) fn pass_on(&mut self, a: PersonId, b: PersonId, talk: Option<EventId>) -> Option<Frame> {
+    pub(crate) fn pass_on_claim(&mut self, a: PersonId, b: PersonId, talk: Option<EventId>) -> Option<Claim> {
         let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
         let step = self.life.pass_on(a, b, talk, &mut cx);
         self.write_town(&step.reports);
-        step.told
+        step.told_claim()
+    }
+
+    /// `pass_on_claim` as the frame told (the frame form, for tests).
+    #[cfg(test)]
+    pub(crate) fn pass_on(&mut self, a: PersonId, b: PersonId, talk: Option<EventId>) -> Option<Frame> {
+        self.pass_on_claim(a, b, talk).map(|c| *c.view())
     }
 
     /// The player reads one entry: its claim goes into their mind and becomes a topic.
@@ -107,23 +122,23 @@ impl Game {
         let now = self.sim.now();
         let Some(note) = self.board.notes.get_mut(i) else { return };
         note.read = true;
-        let claim = note.claim;
+        let claim = note.claim_of();
         let words = note.text.clone();
         let author = note.author;
         let backers = note.backers.clone();
         let how = crate::known::How::Board;
         for who in author.into_iter().chain(backers) { self.hear_name(who, how, false); }
-        if let Some(frame) = &claim { self.hear_claim(frame, how, false); }
-        self.note_line(crate::lines::Thread::Board, crate::lines::Source::Read, author, words, claim);
-        let about = claim.map_or("-".to_string(), |c| self.said(&c));
+        if let Some(claim) = &claim { self.hear_of(claim, how, false); }
+        self.note_line_claim(crate::lines::Thread::Board, crate::lines::Source::Read, author, words, claim.as_ref());
+        let about = claim.as_ref().map_or("-".to_string(), |c| self.said_claim(c));
         let cause = self.journal.cause();
         let id = self.board.notes[i].id;
         let read = self.jot(Kind::Read, &format!("you entry:e{id} about:{about}"), &[cause, self.board_event(i)]);
         let Some(claim) = claim else { return };
-        if self.soc.minds.holds(self.player, &claim).is_none() {
-            let belief = Belief { claim, confidence: Unit::from_percent(70), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: now, worn: 0 };
-            self.soc.minds.learn(self.player, belief);
-            self.jot_learnt(self.player, &claim, &format!("from:board entry:e{id}"), &[read, self.board_event(i)]);
+        if self.soc.minds.held(self.player, &claim).is_none() {
+            let belief = claims::learned(&claim, 70, Evidence::Told, 1, now);
+            self.soc.minds.learn_held(self.player, belief);
+            self.jot_learnt_claim(self.player, &claim, &format!("from:board entry:e{id}"), &[read, self.board_event(i)]);
         }
     }
 }

@@ -1,17 +1,21 @@
 //! The state of a play session: the simulation, the player, and what is being said.
 
+use crate::claims;
 use crate::converse::Conversation;
 
 use genesis::generate;
+use know::claim::Claim;
 use kernel::rng::stream;
 use kernel::{decay_toward, draw, draw_below, GameTime, Hash64, PersonId, PlaceId, Unit};
-use overmind::{Persona, Society};
+use overmind::{claim_of, Persona, Society};
 use platform::Key;
 use sim::{Facing, Happening, ShockKind, Sim};
 use voice::{Cue, Occasion, RuleVoice};
 use world::items::{stock_for, Item};
 use world::things::{Lot, Operation};
-use world::{Belief, Evidence, Feeling, Frame, Look, Params, PlaceKind, Pos, Sheet, Skill, Temperament, Tension, Tile};
+use world::{Evidence, Feeling, Look, Params, PlaceKind, Pos, Sheet, Skill, Temperament, Tension, Tile};
+#[cfg(test)]
+use world::{Belief, Frame};
 
 /// How many times faster the player walks in the fast mode of the developer's run.
 const FAST_WALK: i32 = 3;
@@ -725,21 +729,28 @@ impl Game {
     /// The player sees something happen `steps` away and remembers it; `event`
     /// is what they saw, for the chronicle. As for anyone, what is seen from
     /// beyond the reach of the player's senses is taken in with less detail.
-    pub(crate) fn witness(&mut self, claim: Frame, steps: u32, event: Option<kernel::EventId>) {
+    pub(crate) fn witness_claim(&mut self, claim: &Claim, steps: u32, event: Option<kernel::EventId>) {
         let now = self.sim.now();
         let senses = self.soc.people[self.player.index()].sheet.attribute(world::Attribute::Senses);
         let dark = !(6..21).contains(&now.hour());
         let reach = know::reach(senses, dark, false);
         let seed = self.sim.world().params.seed;
         let draw = know::Draw { seed, who: self.player, salt: now.0 };
-        let took = self.soc.minds.muffled(&claim, steps.saturating_sub(reach), senses, draw, now.day() as u32);
-        let belief = Belief { claim: took, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
-        if !self.soc.minds.has_seen(self.player, &took) {
-            self.soc.minds.absorb(self.player, belief);
-            let seen = overmind::spell_frame(&took, &self.mind_names());
-            self.note_line(crate::lines::Thread::Here, crate::lines::Source::Saw, None, seen, Some(took));
-            self.jot_learnt(self.player, &took, "saw", &[event]);
+        // What is taken in is the frame `muffled` lowers, wrapped once: the mind's rule is over the view.
+        let took = claim_of(&self.soc.minds.muffled(claim.view(), steps.saturating_sub(reach), senses, draw, now.day() as u32));
+        if !self.soc.minds.has_seen(self.player, took.view()) {
+            let belief = claims::learned(&took, 90, Evidence::Witnessed, 0, now);
+            self.soc.minds.absorb_held(self.player, belief);
+            let seen = overmind::spell_claim(&took, &self.mind_names());
+            self.note_line_claim(crate::lines::Thread::Here, crate::lines::Source::Saw, None, seen, Some(&took));
+            self.jot_learnt_claim(self.player, &took, "saw", &[event]);
         }
+    }
+
+    /// The frame form of `witness_claim`, for tests: the frame is taken as its claim.
+    #[cfg(test)]
+    pub(crate) fn witness(&mut self, claim: Frame, steps: u32, event: Option<kernel::EventId>) {
+        self.witness_claim(&claim_of(&claim), steps, event);
     }
 
     /// What the player takes from a happening near them; `event` is the happening's own.
@@ -747,18 +758,19 @@ impl Game {
         let here = self.player_tile();
         match h {
             Happening::Attacked { who, beast, at, .. } if self.room.is_none() && at.steps_to(here) <= SIGHT => {
-                let claim = town::attack_frame(&self.sim, beast, who, at, self.sim.now().day() as u32);
-                self.witness(claim, at.steps_to(here), event);
+                let claim = claim_of(&town::attack_frame(&self.sim, beast, who, at, self.sim.now().day() as u32));
+                self.witness_claim(&claim, at.steps_to(here), event);
             }
             Happening::Talk { a, b, heated } if self.with_player(a) && self.tile_of(a).steps_to(here) <= SIGHT => {
                 let feeling = if heated { Feeling::Contempt } else { Feeling::Liking };
                 let steps = self.tile_of(a).steps_to(here);
-                self.witness(world::social::feels(a, feeling, b), steps, event);
+                self.witness_claim(&claim_of(&world::social::feels(a, feeling, b)), steps, event);
             }
             Happening::Incident { kind, at } if self.room.is_none() && at.steps_to(here) <= SIGHT => {
                 let place = crate::board::nearest_place(self.sim.world(), at, None);
                 let what = self.incident_code(kind, place);
-                self.witness(world::social::incident(what, place, self.sim.now().day() as u32), at.steps_to(here), event);
+                let claim = claim_of(&world::social::incident(what, place, self.sim.now().day() as u32));
+                self.witness_claim(&claim, at.steps_to(here), event);
             }
             _ => {}
         }
@@ -914,7 +926,7 @@ impl Game {
     /// Two people talk calmly. The one who stands lower speaks first, and greets
     /// one who stands well above them by name; news from a heeded teller is
     /// repeated aloud by the listener, naming the teller.
-    fn chat(&mut self, a: PersonId, b: PersonId, told: Option<Frame>) {
+    fn chat_claim(&mut self, a: PersonId, b: PersonId, told: Option<&Claim>) {
         if self.legacy_voice_off() { return; }
         // A telling in view has its own bubble.
         if self.talked_now(a, b) {
@@ -923,7 +935,7 @@ impl Game {
         let (sa, sb) = (self.soc.standing_of(a), self.soc.standing_of(b));
         let (low, high) = if sb < sa { (b, a) } else { (a, b) };
         if let Some(claim) = told.filter(|_| sa >= crate::board::HIGH) {
-            let words = self.repeat(b, a, claim);
+            let words = self.repeat_claim(b, a, claim);
             return self.say_line(b, words, Some(a));
         }
         if sa.abs_diff(sb) >= 25 {
@@ -935,9 +947,9 @@ impl Game {
     }
 
     /// `who` passes on a claim they were told by `teller`, naming them.
-    fn repeat(&self, who: PersonId, teller: PersonId, claim: Frame) -> String {
+    fn repeat_claim(&self, who: PersonId, teller: PersonId, claim: &Claim) -> String {
         let sheet = self.soc.people[who.index()].sheet;
-        let frame = phrase::Utterance { act: talk::Act::Tell, tone: talk::Tone::Plain, claim: Some(claim), evidence: Some(Evidence::Told), source: Some(teller), confidence: Unit::from_percent(80), about: None };
+        let frame = phrase::Utterance { act: talk::Act::Tell, tone: talk::Tone::Plain, claim: None, evidence: Some(Evidence::Told), source: Some(teller), confidence: Unit::from_percent(80), about: None }.with_claim(claim);
         let sp = phrase::Speaker { id: who, wits: sheet.attribute(world::Attribute::Wits), warmth: sheet.attribute(world::Attribute::Warmth), tension: self.sim.tension(who) };
         let seed = draw(self.sim.world().params.seed, stream::VOICE, who.0 as u64, 0x5245_5045, self.sim.now().0);
         phrase::say(&frame, &sp, PersonId(u32::MAX), self.sim.now().day() as u32, &self.names(), seed)
@@ -1024,8 +1036,8 @@ impl Game {
             match timed.what {
                 Happening::Talk { a, b, heated: true } => self.say(a, Some(b), Occasion::Quarrel),
                 Happening::Talk { a, b, heated: false } => match told {
-                    Some((speaker, claim)) => self.chat(speaker, if speaker == a { b } else { a }, Some(claim)),
-                    None => self.chat(a, b, None),
+                    Some((speaker, claim)) => self.chat_claim(speaker, if speaker == a { b } else { a }, Some(&claim)),
+                    None => self.chat_claim(a, b, None),
                 },
                 Happening::Startle { who } => self.say(who, None, Occasion::Startled),
                 Happening::News { from, to, .. } => self.say(from, Some(to), Occasion::Rumour),
