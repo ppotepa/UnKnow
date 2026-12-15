@@ -436,7 +436,7 @@ pub trait Language {
 
 **Word forms.** Regular forms by rule (plural, third person, past, participle, "-ing", comparative, superlative, with doubling and "y" to "i"), irregular ones listed (about 180 verbs, 40 nouns, 10 adjectives). The reader turns a form into a lemma with features, several candidates where a form is ambiguous ("read", "cut", "left").
 
-**Constructions by stage.** The 228 rows of [lingua-constructions.tsv](lingua-constructions.tsv): A1 (31 rows) and A2 (36) are composed in 4L3 to 4L7 and read in 5L1 to 5L4; B1 (49), with its clauses, conditionals and passives, in 4L8 and 5L2 to 5L5; B2 (46) in 6L1; C1 (39) and C2 (27) in 6L2. Each packet marks its rows written and read in the table.
+**Constructions by stage.** The 281 rows of [lingua-constructions.tsv](lingua-constructions.tsv), of two kinds. The 228 rows of levels A1 to C2: A1 (31 rows) and A2 (36) are composed in 4L3 to 4L7 and read in 5L1 to 5L4; B1 (49), with its clauses, conditionals and passives, in 4L8 and 5L2 to 5L5; B2 (46) in 6L1; C1 (39) and C2 (27) in 6L2. The 53 rows of level FAM, formula families for acts, certainty and source: the 32 act families (greet, farewell, thank, apologise, accept, refuse, request, offer, each in plain, warm, curt and polite) are written in 4L9 (register) and read in 5L4 (politeness to manner); the 14 certainty families (think 2, guess 4, heard 4, dontknow 4) and the 3 tails (I think, I guess, I am not sure) are written in 4L9 (hedging) and read in 5L4 (hedges to certainty); the 4 source families (saw, told, rumour, inferred) are written in 4L9 (source) and read in 5L4 (reported speech with its source). Each packet marks its rows written and read in the table.
 
 ## 9. Who composes the sentence: rules or a small model
 
