@@ -1742,6 +1742,9 @@ impl Life {
             );
         }
         self.murmur_candidates(who, me, &near, working, cx, &mut |c| push(c, &mut out));
+        // The player's claims about themself (masterplan 4S7): passed on as heard to a liked townsman, said back to
+        // the player as heard, and an open question to a player of whom nothing is held.
+        self.player_candidates(who, &near, working, cx, &mut |c| push(c, &mut out));
         // With the decision heads on, the same need can be put to each of the nearest few people:
         // whom to ask is then for the recipient head, not for the order of standing.
         if variants {
@@ -2027,6 +2030,73 @@ impl Life {
         }
     }
 
+    /// Lines about the player (masterplan 4S7), in `murmur_candidates`' third and fourth place.
+    fn player_candidates(&mut self, who: PersonId, near: &[(i32, PersonId)], working: bool, cx: &mut Ctx, push: &mut dyn FnMut(Candidate)) {
+        use crate::player_facts::{self as pf, Pending};
+        let now = cx.sim.now();
+        let day = now.day() as u32;
+        self.chat.facts_mut().clear_pending(who);
+        let seed = cx.sim.world().params.seed;
+        let mk = |kind: CandKind, o: PersonId, urgency: u8, relevance: u8, plan: SpeechPlan| Candidate {
+            id: 0,
+            kind,
+            target: SpeechTarget::Person(o),
+            motive: Motive::Question,
+            evidence: None,
+            expected_cost: 6,
+            urgency,
+            relevance,
+            plan: Some(plan),
+            message: None,
+            intent: Intent::Sincere,
+            alt_of: None,
+        };
+        let name_of = |chat: &crate::speech::Chat, s: PersonId| match chat.given_name(who, s) {
+            Some(n) => Arg::Name(n.to_string()),
+            None => Arg::Thing { concept: Concept::Stranger, det: Det::The, referent: None },
+        };
+        // Passed on: to a townsman who is near and liked, what it holds of a visitor and he does not.
+        let audience: Vec<PersonId> = near
+            .iter()
+            .filter(|&&(_, o)| o.index() < self.folk)
+            .filter(|&&(_, o)| {
+                let r = cx.soc.minds.relation(who, o);
+                r.liking >= 10 || (r.familiarity >= 30 && r.liking >= 0)
+            })
+            .map(|&(_, o)| o)
+            .collect();
+        for subject in self.chat.facts().subjects(who) {
+            let who_is = name_of(&self.chat, subject);
+            for &o in &audience {
+                if o == subject {
+                    continue;
+                }
+                let Some(index) = self.chat.facts().to_pass(who, o, subject, now) else { continue };
+                let said = self.chat.facts().of(who, subject)[index].said.clone();
+                let Some(p) = pf::heard_plan(&said, &who_is, false) else { continue };
+                self.chat.facts_mut().set_pending(who, Pending::Gossip { to: o, subject, index, plan: p.clone() });
+                push(mk(CandKind::Tell, o, 35, 55, p));
+                break;
+            }
+        }
+        // Said back, and asked: to a visitor near.
+        for &(_, o) in near.iter().filter(|&&(_, o)| o.index() >= self.folk) {
+            if let Some(index) = self.chat.facts().to_voice(who, o) {
+                let said = self.chat.facts().of(who, o)[index].said.clone();
+                if let Some(p) = pf::heard_plan(&said, &Arg::Addressee, true) {
+                    self.chat.facts_mut().set_pending(who, Pending::Voice { subject: o, index, plan: p.clone() });
+                    push(mk(CandKind::Tell, o, 45, 70, p));
+                }
+            } else if !working && self.chat.facts().may_ask(who, o, day) {
+                let kind = if draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x4F50, u64::from(day), 2) == 0 { pf::Kind::Trade } else { pf::Kind::Origin };
+                if let Some(p) = pf::question_plan(kind) {
+                    self.chat.facts_mut().set_pending(who, Pending::Ask { subject: o, kind, plan: p.clone() });
+                    push(mk(CandKind::AskMissing, o, 40, 65, p));
+                }
+            }
+        }
+    }
+
     /// Lines the resident heard lately that ask for a thing it holds, from someone it likes.
     fn volunteer_candidates(&mut self, who: PersonId, cx: &mut Ctx, push: &mut dyn FnMut(Candidate)) {
         let now = cx.sim.now();
@@ -2186,7 +2256,11 @@ impl Life {
         self.chat.motives_mut().last_answer = Some((said.clone(), via));
         self.chat.set_next_motive(c.motive);
         self.chat.set_next_line_var(line_var);
+        let sent = c.plan.as_ref().and_then(|p| self.chat.facts_mut().take_pending(who, p));
         self.say(u, cx);
+        if let Some(sent) = sent {
+            self.chat.facts_mut().said(who, &sent, now);
+        }
         let lacking = c.plan.as_ref().and_then(|p| p.utt.content.as_ref()).and_then(|k| k.qty).unwrap_or(1);
         self.chat.motives_mut().said(who, c, lacking, now);
         // What the listener now has been told, and what the speaker takes it to know.

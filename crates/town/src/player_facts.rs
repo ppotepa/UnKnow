@@ -96,7 +96,7 @@ impl Pending {
 pub struct PlayerFacts {
     held: BTreeMap<(u32, u32), Vec<Fact>>,
     asked: BTreeMap<(u32, u32), Asked>,
-    pending: BTreeMap<u32, Pending>,
+    pending: BTreeMap<u32, Vec<Pending>>,
 }
 
 /// A trade a person can say they have.
@@ -243,17 +243,23 @@ impl PlayerFacts {
         self.of(who, subject).is_empty() && self.asked(who, subject).is_none_or(|a| a.day < day)
     }
 
+    /// A line `who` could say now, kept until it is said or the candidates are made again.
     pub fn set_pending(&mut self, who: PersonId, p: Pending) {
-        self.pending.insert(who.0, p);
+        self.pending.entry(who.0).or_default().push(p);
+    }
+
+    /// Forgets the lines `who` could have said: they are made again.
+    pub fn clear_pending(&mut self, who: PersonId) {
+        self.pending.remove(&who.0);
     }
 
     /// The pending line of `who` when `plan` is the line being said.
     pub fn take_pending(&mut self, who: PersonId, plan: &SpeechPlan) -> Option<Pending> {
-        if self.pending.get(&who.0).is_some_and(|p| p.plan() == plan) {
-            self.pending.remove(&who.0)
-        } else {
-            None
-        }
+        let list = self.pending.get_mut(&who.0)?;
+        let at = list.iter().position(|p| p.plan() == plan)?;
+        let p = list.swap_remove(at);
+        self.pending.remove(&who.0);
+        Some(p)
     }
 
     /// What follows the saying of a pending line: a gossip is heard, a voiced fact is marked, a question is noted.
@@ -355,4 +361,166 @@ pub fn question_plan(kind: Kind) -> Option<SpeechPlan> {
         _ => c.thing = Arg::Asked,
     }
     Some(plan(Act::AskWh(wh), c, Certainty::Sure))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::handle::Stand;
+    use crate::speech::{Spoken, Utter, Volume};
+    use crate::{Board, Ctx, Life};
+    use kernel::{PlaceId, Unit};
+    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use overmind::{Persona, Society};
+    use sim::Sim;
+
+    struct Town {
+        sim: Sim,
+        soc: Society,
+        board: Board,
+        life: Life,
+        host: PersonId,
+        player: PersonId,
+    }
+
+    /// A town of `seed` with the inn's host at work and the player at the host's counter, organic speech.
+    fn counter(seed: u64) -> Town {
+        let h = Unit::HALF;
+        let persona = Persona {
+            sheet: world::Sheet::new([5; 7], [world::Skill::Speak, world::Skill::Read, world::Skill::Charm]),
+            temperament: world::Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h },
+        };
+        let world = genesis::generate(&world::Params { seed, size: 44, people: 16, ..world::Params::default() });
+        let board = Board::on_square(&world);
+        let jobs: Vec<PlaceId> = world.people.iter().map(|p| p.work).collect();
+        let inn = world.places.iter().find(|p| p.kind == world::PlaceKind::Tavern).expect("an inn").id;
+        let host = crate::living::seller_of(&world, &jobs, inn).expect("a host");
+        let player = PersonId(world.people.len() as u32);
+        let mut sim = Sim::new(world);
+        let mut soc = Society::from_world(sim.world(), persona, sim.now());
+        let mut life = Life::new(&sim, &mut soc);
+        life.set_living(&sim);
+        life.one_purse(&mut soc);
+        life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        for _ in 0..(24 * 60) {
+            if sim.bodies()[host.index()].inside == Some(inn) {
+                break;
+            }
+            sim.advance(60);
+        }
+        let mut t = Town { sim, soc, board, life, host, player };
+        t.stand_by(host);
+        t
+    }
+
+    impl Town {
+        /// The player two tiles from `who`, where `who` stands now.
+        fn stand_by(&mut self, who: PersonId) {
+            let at = crate::speech::resident_stands(&self.sim)[who.index()];
+            self.life.set_visitors(vec![Stand { who: self.player, place: at.place, tile: world::Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+        }
+
+        /// Lets `seconds` pass and returns what was said, with the speaker and the one it was said to.
+        fn pass(&mut self, seconds: u32) -> Vec<Spoken> {
+            let mut out = Vec::new();
+            for _ in 0..seconds {
+                self.sim.advance(1);
+                let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
+                self.life.tick(&mut cx);
+                out.extend(self.life.take_speech().into_iter().map(|s| s.0));
+            }
+            out
+        }
+
+        /// The player says `text` to `to`, and what is said to the player within the wait.
+        fn say_to(&mut self, to: PersonId, text: &str) -> Vec<Spoken> {
+            let id = self.life.chat.fresh_id();
+            let from = self.life.chat().visitors()[0];
+            let u = Utter { id, speaker: self.player, from, text: text.to_string(), volume: Volume::Say, to: Some(to) };
+            let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
+            self.life.say(u, &mut cx);
+            let player = self.player;
+            self.pass(14).into_iter().filter(|s| s.utter.to == Some(player)).collect()
+        }
+
+        fn held(&self, who: PersonId) -> Vec<Fact> {
+            self.life.chat().facts().of(who, self.player).to_vec()
+        }
+    }
+
+    fn read_of(text: &str) -> Vec<Said> {
+        let a = Engine.analyze(text, &LanguageContext::everything());
+        read(a.readings.first().expect("a reading"), None)
+    }
+
+    #[test]
+    fn the_reader_reads_each_kind() {
+        let one = |t: &str| {
+            let v = read_of(t);
+            assert_eq!(v.len(), 1, "{t}: {v:?}");
+            v[0].clone()
+        };
+        assert_eq!((one("I am a smith.").kind, one("I am a smith.").concept), (Kind::Trade, Some(Concept::Smith)));
+        assert_eq!(one("I come from Oakfield.").text, "Oakfield");
+        assert_eq!(one("I live in Oakfield.").kind, Kind::Origin);
+        assert_eq!(one("My home is Oakfield.").kind, Kind::Origin);
+        assert_eq!((one("I need work.").kind, one("I need work.").concept), (Kind::Need, Some(Concept::Work)));
+        let p = one("I promise to bring bread tomorrow.");
+        assert_eq!((p.kind, p.pred, p.concept, p.time), (Kind::Promise, Some(Concept::Bring), Some(Concept::Bread), Time::Tomorrow));
+        // What the reader does not read: a fragment, and "from" after "to be".
+        for t in ["A smith.", "Oakfield.", "I am from Oakfield.", "Where are you from?"] {
+            let a = Engine.analyze(t, &LanguageContext::everything());
+            assert!(a.readings.first().is_none_or(|r| read(r, None).is_empty()), "{t}");
+        }
+    }
+
+    #[test]
+    fn a_claim_told_to_a_villager_is_held() {
+        let mut t = counter(1);
+        let host = t.host;
+        for line in ["My name is Ada.", "I am a baker.", "I come from Oakfield.", "I need work.", "I promise to bring bread tomorrow."] {
+            t.say_to(host, line);
+        }
+        let kinds: Vec<Kind> = t.held(host).iter().map(|f| f.said.kind).collect();
+        for k in [Kind::Name, Kind::Trade, Kind::Origin, Kind::Need, Kind::Promise] {
+            assert!(kinds.contains(&k), "{k:?} in {kinds:?}");
+        }
+        // Kept as said: told by the player, not certain, and the player is the teller.
+        for f in t.held(host) {
+            assert_eq!((f.evidence, f.teller, f.hops), (Evidence::Told, t.player, 1), "{f:?}");
+            assert!(f.percent < 95, "{f:?}");
+        }
+        // A need is also a `Held`, as before.
+        assert!(t.soc.minds.held_of(host).iter().any(|h| h.claim.view().verb == lingua::Verb::Need), "the need is a held claim too");
+    }
+
+    #[test]
+    fn a_false_claim_is_kept_as_said() {
+        let mut t = counter(1);
+        let host = t.host;
+        t.say_to(host, "I am a baker.");
+        t.say_to(host, "I am a farmer.");
+        let trades: Vec<_> = t.held(host).iter().filter_map(|f| f.said.concept).collect();
+        assert_eq!(trades, vec![Concept::Baker, Concept::Farmer], "both as said, neither as true");
+        assert!(t.held(host).iter().all(|f| f.evidence == Evidence::Told && f.percent < 95));
+    }
+
+    #[test]
+    fn hearsay_is_discounted_and_carries_the_teller() {
+        let mut t = counter(1);
+        let (a, b) = (t.host, PersonId((t.host.0 + 1) % 16));
+        t.say_to(a, "I am a baker.");
+        let told = t.held(a)[0].clone();
+        let now = t.sim.now();
+        let got = t.life.chat.facts_mut().pass_on(a, b, t.player, 0, now).expect("passed on");
+        assert_eq!((got.evidence, got.teller, got.hops), (Evidence::Hearsay, a, 2));
+        assert!(got.percent < told.percent, "{} < {}", got.percent, told.percent);
+        // Told again, it is not doubled; a hop further it is thinner still.
+        assert!(t.life.chat.facts_mut().pass_on(a, b, t.player, 0, now).is_none());
+        let c = PersonId((b.0 + 1) % 16);
+        let third = t.life.chat.facts_mut().pass_on(b, c, t.player, 0, now).expect("and on");
+        assert_eq!(third.hops, 3);
+        assert!(third.percent < got.percent);
+        assert!(t.life.chat.facts_mut().pass_on(c, a, t.player, 0, now).is_none(), "a third hand is the last");
+    }
 }
