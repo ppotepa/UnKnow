@@ -42,7 +42,7 @@ impl Situation {
                 Evidence::Witnessed => "witnessed",
                 Evidence::Own => "own",
             };
-            t.push(format!("bears:{}@{}", claim(&b.claim), e));
+            t.push(format!("bears:{}@{}", claim(b.claim.view()), e));
         }
         t.push(format!("mood:{} earshot:{} overheard:{}", pct(mood.level()), earshot.len(), *overheard as u8));
         t.push(format!("at:p{} d{}", place.0, today));
@@ -138,7 +138,7 @@ pub(crate) fn record_phase_as(s: &Situation, n: &dyn Names, ops: &[Op], phase: R
     let _ = write!(out, "|bears=");
     for (i, b) in s.bears.iter().enumerate() {
         if i > 0 { out.push(';'); }
-        let _ = write!(out, "{},{},{},{},{},{},{},{}", frame(Some(b.claim)), b.confidence.0, b.evidence as u8, b.teller.map_or(-1i64, |p| p.0 as i64), b.via.map_or(-1i64, |p| p.0 as i64), b.hops, b.acquired.0, b.worn);
+        let _ = write!(out, "{},{},{},{},{},{},{},{}", frame(Some(*b.claim.view())), b.confidence.0, b.evidence as u8, b.teller.map_or(-1i64, |p| p.0 as i64), b.via.map_or(-1i64, |p| p.0 as i64), b.hops, b.acquired.0, b.worn);
     }
     let _ = write!(out, "|mood={},{},{}|earshot={}|overheard={}|heard={}|place={}|today={}|deal=", mood.anxiety.0, mood.irritability.0, mood.suspicion.0, s.earshot.iter().map(|p| p.0.to_string()).collect::<Vec<_>>().join(","), s.overheard as u8, frame(s.heard), s.place.0, s.today);
     match s.deal { Some(d) => { let _ = write!(out, "{},{},{},{},{}", d.seller.0, d.buyer.0, d.item as u8, d.count, d.coins); }, None => out.push('-') }

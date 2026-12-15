@@ -396,9 +396,9 @@ impl Life {
         // Deeds of the hunt that someone besides the doer knows of.
         let mut deeds: Vec<Claim> = Vec::new();
         for p in 0..soc.people.len() as u32 {
-            for b in soc.minds.beliefs(PersonId(p)) {
-                if b.claim.is_hunt() && b.claim.is_deed() {
-                    let c = Claim::from_frame(&b.claim);
+            for b in soc.minds.held_of(PersonId(p)) {
+                if b.claim.view().is_hunt() && b.claim.view().is_deed() {
+                    let c = b.claim.clone();
                     if !deeds.contains(&c) && holders_claim(soc, &c) > 0 {
                         deeds.push(c);
                     }

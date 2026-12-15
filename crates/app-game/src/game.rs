@@ -7,7 +7,7 @@ use genesis::generate;
 use know::claim::Claim;
 use kernel::rng::stream;
 use kernel::{decay_toward, draw, draw_below, GameTime, Hash64, PersonId, PlaceId, Unit};
-use overmind::{claim_of, Persona, Society};
+use overmind::{Persona, Society};
 use platform::Key;
 use sim::{Facing, Happening, ShockKind, Sim};
 use voice::{Cue, Occasion, RuleVoice};
@@ -753,8 +753,8 @@ impl Game {
         let seed = self.sim.world().params.seed;
         let draw = know::Draw { seed, who: self.player, salt: now.0 };
         // What is taken in is the frame `muffled` lowers, wrapped once: the mind's rule is over the view.
-        let took = claim_of(&self.soc.minds.muffled(claim.view(), steps.saturating_sub(reach), senses, draw, now.day() as u32));
-        if !self.soc.minds.has_seen(self.player, took.view()) {
+        let took = self.soc.minds.muffled_claim(&claim, steps.saturating_sub(reach), senses, draw, now.day() as u32);
+        if !self.soc.minds.has_seen_claim(self.player, &took) {
             let belief = claims::learned(&took, 90, Evidence::Witnessed, 0, now);
             self.soc.minds.absorb_held(self.player, belief);
             let seen = overmind::spell_claim(&took, &self.mind_names());

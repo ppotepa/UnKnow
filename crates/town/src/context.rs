@@ -341,8 +341,8 @@ fn build_with(i: &Input) -> (Context, u64) {
     }
 
     // memory: what is held most surely, newest first
-    let mut held: Vec<&world::Belief> = i.soc.minds.beliefs(me).iter().collect();
-    let order = |a: &&world::Belief, b: &&world::Belief| b.confidence.cmp(&a.confidence).then(b.acquired.cmp(&a.acquired)).then(a.claim.cmp(&b.claim));
+    let mut held: Vec<&know::Held> = i.soc.minds.held_of(me).iter().collect();
+    let order = |a: &&know::Held, b: &&know::Held| b.confidence.cmp(&a.confidence).then(b.acquired.cmp(&a.acquired)).then(a.claim.cmp(&b.claim));
     if held.len() > CAPS[MEMORY] {
         held.select_nth_unstable_by(CAPS[MEMORY], order);
         held.truncate(CAPS[MEMORY]);
@@ -356,7 +356,7 @@ fn build_with(i: &Input) -> (Context, u64) {
         };
         let sureness = pct(b.confidence) as u8;
         let day = b.acquired.day().min(i16::MAX as u64) as i16;
-        push(&mut by, i64::from(sureness) * 100_000 + i64::from(day), Record::Memory { proposition: lingua::mcl::frame_conv::from_frame(&b.claim), source, sureness, day });
+        push(&mut by, i64::from(sureness) * 100_000 + i64::from(day), Record::Memory { proposition: lingua::mcl::frame_conv::from_frame(b.claim.view()), source, sureness, day });
     }
 
     // relation: to the one faced and to the nearest

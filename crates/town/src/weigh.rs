@@ -182,7 +182,7 @@ impl Scene<'_> {
     }
 
     fn holds(&self, p: PersonId, c: &Claim) -> bool {
-        self.soc.minds.holds(p, c.view()).is_some()
+        self.soc.minds.held(p, c).is_some()
     }
 
     /// Whom to tell: the one it was done to when they are a friend or one's
@@ -199,7 +199,7 @@ impl Scene<'_> {
 
     /// Whom to ask about a vague claim: whoever told it, when they are in the town.
     fn ask_whom(&self, who: PersonId, c: &Claim) -> Option<PersonId> {
-        let b = self.soc.minds.holds(who, c.view())?;
+        let b = self.soc.minds.held(who, c)?;
         b.teller.filter(|&p| p != who && self.here(p))
     }
 

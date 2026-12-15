@@ -113,7 +113,7 @@ impl Life {
         let mark = self.note(Some(place), What::Group(GroupEvent::Turn {
             id, ordinal, speaker: speech.actor, target: speech.target, private,
         }), [Cause::Mark(anchor), Cause::Source(speech.actor, *frame.view())]);
-        let account = cx.soc.minds.account_of(speech.actor, frame.view());
+        let account = cx.soc.minds.account_of_claim(speech.actor, &frame);
         let mut next = None;
         for who in audience {
             if who == speech.actor || (private && who != speech.target) { continue; }
@@ -130,11 +130,11 @@ impl Life {
                 Some(id) => cx.soc.minds.held_account(who, &heard, id)
                     .is_some_and(|belief| belief.evidence >= world::Evidence::Witnessed),
                 None => heard.view().day().is_some() && matches!(heard.view().place, world::Where::At(_))
-                    && cx.soc.minds.has_seen(who, heard.view()),
+                    && cx.soc.minds.has_seen_claim(who, &heard),
             };
             let Some(told) = group_hear_claim(cx.soc, speech.actor, who, &frame, &heard, now) else { continue; };
             let hear = self.note(Some(place), What::Group(GroupEvent::Hear { id, ordinal, who }), [Cause::Mark(mark), Cause::None]);
-            self.note(Some(place), What::GroupTold { id, from: speech.actor, to: who, claim: *heard.view(), told, private, primary: who == speech.target },
+            self.note(Some(place), What::GroupTold { id, from: speech.actor, to: who, claim: *heard.view(), told: told.clone(), private, primary: who == speech.target },
                 [Cause::Mark(hear), Cause::Source(speech.actor, *frame.view())]);
             if told.new_belief { self.weigh(who, *heard.view(), cx); }
             if candidate {

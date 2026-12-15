@@ -104,7 +104,7 @@ pub fn pressure(who: PersonId, sim: &Sim, soc: &Society) -> [u8; 5] {
     let friends = friends(who, soc).len() as u32;
     let belonging = 60u32.saturating_sub(8 * friends).max(10);
     let regard = 70u32.saturating_sub(soc.standing_of(who) as u32 * 6 / 10).max(10);
-    let curiosity = 60u32.saturating_sub(soc.minds.beliefs(who).len() as u32).max(15);
+    let curiosity = 60u32.saturating_sub(soc.minds.held_of(who).len() as u32).max(15);
     [safety, food, belonging, regard, curiosity].map(|v| v.min(100) as u8)
 }
 

@@ -41,8 +41,8 @@ impl Town {
     pub fn gather(minds: &Minds, people: usize) -> Town {
         let mut holders: BTreeMap<Frame, u32> = BTreeMap::new();
         for i in 0..people {
-            for b in minds.beliefs(PersonId(i as u32)) {
-                *holders.entry(b.claim).or_insert(0) += 1;
+            for b in minds.held_of(PersonId(i as u32)) {
+                *holders.entry(*b.claim.view()).or_insert(0) += 1;
             }
         }
         let rumours = holders

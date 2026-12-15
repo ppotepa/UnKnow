@@ -61,7 +61,7 @@ impl Dispute {
         if cx.soc.minds.held_account(self.worker, &self.help(), RECEIPT).is_some() { return; }
         let b = Held { claim: claim.clone(), evidence: Evidence::Own, confidence: Unit::ONE, teller: None,
             via: None, hops: 0, acquired: now, worn: 0 };
-        cx.soc.minds.absorb_account(self.worker, b.belief(), RECEIPT, SourceId(self.worker.0));
+        cx.soc.minds.absorb_account_held(self.worker, b, RECEIPT, SourceId(self.worker.0));
         let mark = life.note(Some(square), What::Learnt { who: self.worker, claim: *claim.view(), whole: None, how: "signed-receipt".into() }, [cause, Cause::Source(self.worker, *self.count().view())]);
         let told = cx.soc.minds.tell_account_held(self.worker, self.witness, &claim, now, RECEIPT);
         life.note(Some(square), What::Paper { from: self.worker, to: self.witness, claim: *claim.view(), told }, [Cause::Mark(mark), Cause::None]);
@@ -108,7 +108,7 @@ impl Life {
         ] {
             let b = Held { claim: claim.clone(), evidence, confidence, teller: None, via: None,
                 hops: if evidence == Evidence::Witnessed { 0 } else { 2 }, acquired: now, worn: 0 };
-            cx.soc.minds.absorb_account(who, b.belief(), STOCK, SourceId(who.0));
+            cx.soc.minds.absorb_account_held(who, b, STOCK, SourceId(who.0));
             let mark = self.note(Some(work), What::Learnt { who, claim: *claim.view(), whole: None, how: how.into() }, [cause, Cause::Snap]);
             if who == worker {
                 self.stay_away_claim(worker, work, now.day() as u32 + 1, mark, &missing_claim, cx);
