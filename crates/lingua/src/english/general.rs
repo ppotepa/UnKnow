@@ -1695,6 +1695,36 @@ pub const CLASSES: &[Class] = &[
             ("sketchbook", "Notebook", &[]),
         ],
     },
+    Class {
+        name: "money noun",
+        cat: Cat::Noun,
+        concept: "Coin",
+        reading: Some(EConcept::Coin),
+        plain: &[
+            "penny", "shilling", "pound", "crown", "florin", "farthing", "groat", "ducat",
+            "mark", "currency", "funds", "savings", "dowry", "budget",
+        ],
+        own: &[
+            ("money", "Coin", &["money"]),
+            ("cash", "Coin", &["cash"]),
+            ("change", "Coin", &["change"]),
+            ("wealth", "Stores", &[]),
+            ("fortune", "Stores", &[]),
+            ("riches", "Stores", &[]),
+            ("deposit", "Stores", &[]),
+            ("cost", "Price", &[]),
+            ("fee", "Price", &[]),
+            ("fare", "Price", &[]),
+            ("toll", "Price", &[]),
+            ("bill", "Price", &[]),
+            ("salary", "Price", &[]),
+            ("duty", "Price", &[]),
+            ("tariff", "Price", &[]),
+            ("ransom", "Price", &[]),
+            ("credit", "Price", &[]),
+            ("loan", "Price", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
