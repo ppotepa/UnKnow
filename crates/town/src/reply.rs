@@ -15,6 +15,7 @@ use world::items::Item;
 use world::things::{Kind, Owner, ThingId};
 use world::Activity;
 
+use crate::answer::Said;
 use crate::handle::{self, Stand};
 use crate::project::{self, ProjectId};
 use crate::speech::{Ground, Quote};
@@ -55,11 +56,20 @@ pub struct Turn {
     pub latency: u32,
     /// The fingerprint of the context the reply was decided from; read by 3S9; in no hash.
     pub print: u64,
+    /// The answer of each plan, in order: the operation `Say` of MCL beside the plan (3S7b).
+    pub said: Vec<Said>,
 }
 
 impl Turn {
+    /// A turn of `plans`, with its answer made for each (said to nobody in particular: `respond`
+    /// sets the record spoken to).
+    pub fn of(plans: Vec<SpeechPlan>, main: usize, deed: Option<Deed>, latency: u32) -> Turn {
+        let said = plans.iter().map(|p| Said::of(p.clone(), None)).collect();
+        Turn { plans, main, deed, latency, print: 0, said }
+    }
+
     fn one(plan: SpeechPlan, deed: Option<Deed>, latency: u32) -> Turn {
-        Turn { plans: vec![plan], main: 0, deed, latency, print: 0 }
+        Turn::of(vec![plan], 0, deed, latency)
     }
 
     /// The part that carries the reply: the plan of the turn that the deed and the rules work on.
@@ -67,6 +77,16 @@ impl Turn {
         &self.plans[self.main]
     }
 }
+
+#[cfg(test)]
+thread_local! {
+    /// Every turn `respond` returned, with whether a person was faced (tests only).
+    static TURNS: std::cell::RefCell<Vec<(Turn, bool)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The number of the record of the person spoken to in the context of a decision: the record of
+/// the speaker is 0, and the one faced follows it (3S6 never drops either).
+pub const FACING_RECORD: u8 = 1;
 
 /// Coins one measure of grain is asked for (organic mode: grain has no item of its own).
 pub const GRAIN_UNIT: u32 = 3;
@@ -463,9 +483,13 @@ pub fn respond(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, no
         let input = crate::context::Input::of_ground(g, me, now, facing, crate::context::readings_of(heard), &quotes, &suspicion);
         crate::context::decide(&input)
     };
+    let to = ctx.owner.filter(|&a| a != me).map(|_| FACING_RECORD);
     let mut turn = respond_inner(me, heard, ctx, g, now, bias, tr);
     if let Some(t) = turn.as_mut() {
         t.print = print;
+        t.said = t.plans.iter().map(|p| Said::of(p.clone(), to)).collect();
+        #[cfg(test)]
+        TURNS.with(|c| c.borrow_mut().push((t.clone(), to.is_some())));
     }
     turn
 }
@@ -484,7 +508,7 @@ fn respond_inner(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, 
         // Every sentence answered keeps its main plan; the extra plans of a part (a next step after
         // an acknowledgement) are dropped, last first, when the turn would pass `PLAN_CAP`.
         let mut spare = PLAN_CAP.saturating_sub(parts.len());
-        let mut turn = Turn { plans: Vec::new(), main: 0, deed: None, latency: 0, print: 0 };
+        let mut turn = Turn::of(Vec::new(), 0, None, 0);
         let mut carries = None;
         for part in parts {
             if part.deed.is_some() {
@@ -1271,5 +1295,82 @@ fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mut Context, 
         }
     }
     plans.truncate(PARTS);
-    Turn { plans, main: 0, deed: None, latency, print: 0 }
+    Turn::of(plans, 0, None, latency)
+}
+
+#[cfg(test)]
+mod said_tests {
+    use super::*;
+    use crate::{Board, Ctx, Life};
+    use kernel::Unit;
+    use lingua::mcl::Operation;
+    use overmind::Persona;
+    use sim::Sim;
+    use world::{Params, Sheet, Skill, Temperament};
+
+    fn persona() -> Persona {
+        let h = Unit::HALF;
+        Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } }
+    }
+
+    /// A town of 16 run for days with organic speech; every turn `respond` gave is kept.
+    fn run(seed: u64, days: u32) -> Vec<(Turn, bool)> {
+        TURNS.with(|c| c.borrow_mut().clear());
+        let world = genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() });
+        let mut board = Board::on_square(&world);
+        let mut sim = Sim::new(world);
+        let mut soc = overmind::Society::from_world(sim.world(), persona(), sim.now());
+        soc.enable_affect();
+        let mut life = Life::new(&sim, &mut soc);
+        life.set_living(&sim);
+        life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        for _ in 0..days * 24 * 60 {
+            sim.advance(60);
+            let mut timed = Vec::new();
+            sim.drain_timed(&mut timed);
+            let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+            for t in &timed {
+                life.happening(t, None, &mut cx);
+            }
+            life.tick(&mut cx);
+            if cx.sim.now().day() > cx.board.day && cx.sim.now().hour() >= 6 {
+                life.morning(&mut cx);
+            }
+            life.take();
+        }
+        TURNS.with(|c| c.borrow().clone())
+    }
+
+    #[test]
+    fn a_reply_carries_one_said_per_plan() {
+        let turns = run(1, 6);
+        assert!(!turns.is_empty());
+        for (t, _) in &turns {
+            assert_eq!(t.said.len(), t.plans.len());
+            for (s, p) in t.said.iter().zip(&t.plans) {
+                assert_eq!(&s.plan, p);
+            }
+        }
+    }
+
+    #[test]
+    fn main_is_unchanged() {
+        let t = Turn::of(vec![plan(Act::Greet, None, Certainty::Sure, Register::Plain), plan(Act::Accept, None, Certainty::Sure, Register::Plain)], 1, None, 3);
+        assert_eq!((t.main, t.latency, t.print, t.said.len()), (1, 3, 0, 2));
+        assert_eq!(t.plan().utt.act, Act::Accept);
+    }
+
+    #[test]
+    fn to_is_the_facing_record() {
+        let turns = run(2, 6);
+        let mut faced = 0;
+        for (t, has) in &turns {
+            for s in &t.said {
+                let Operation::Say { to, .. } = &s.op else { panic!("not a Say") };
+                assert_eq!(*to, has.then_some(FACING_RECORD));
+                faced += usize::from(*has);
+            }
+        }
+        assert!(faced > 0, "no reply faced anyone");
+    }
 }

@@ -1516,14 +1516,14 @@ impl Chat {
             let planned: Option<reply::Turn> = match repair {
                 Some((words, content)) => {
                     said = Some(words);
-                    Some(reply::Turn { plans: vec![clarify(content)], main: 0, deed: None, latency: 0, print: 0 })
+                    Some(reply::Turn::of(vec![clarify(content)], 0, None, 0))
                 }
                 // The word was asked about already today: never silence, a short line that asks again.
                 None if hush => {
                     said = Some(short_line(seed, p.because));
-                    Some(reply::Turn { plans: vec![clarify(None)], main: 0, deed: None, latency: 0, print: 0 })
+                    Some(reply::Turn::of(vec![clarify(None)], 0, None, 0))
                 }
-                None if p.looking => Some(reply::Turn { plans: vec![looking_plan()], main: 0, deed: None, latency: 0, print: 0 }),
+                None if p.looking => Some(reply::Turn::of(vec![looking_plan()], 0, None, 0)),
                 None => reply::respond(p.me, &p.heard, &mut ctx, &g2, now, p.bias, &tr),
             };
             self.convs[ci].ctx = ctx;
