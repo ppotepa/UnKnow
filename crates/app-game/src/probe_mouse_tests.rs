@@ -3,7 +3,7 @@
 //! pointer is over. Built only with the `probe` feature, which the probe itself needs.
 #![cfg(feature = "probe")]
 
-use crate::game::Game;
+use crate::game::{Game, Target};
 use crate::hover;
 use crate::pointer::Goal;
 use crate::probe::{value, Machine};
@@ -146,4 +146,28 @@ fn hover_names_what_is_under_the_pointer() {
     assert_eq!(m.run(&mut g, &format!("hover at={bx},{by}")), vec!["hover none".to_string()]);
     // A pixel off the screen is refused.
     assert_eq!(m.run(&mut g, "hover at=-5,-5"), vec!["err at=-5,-5 is not on the screen".to_string()]);
+}
+
+#[test]
+fn left_click_on_a_person_chats_or_lists() {
+    let mut g = game(1);
+    let who = outdoors(&g);
+    let at = g.tile_of(who);
+    stand_near(&mut g, at, 1);
+    let (x, y) = on_person(&g, who);
+    // What a left click on a person does, from the game's own offers and talk mode: the list
+    // when there is one, else a chat when the line is typed, else nothing.
+    let want = if !g.offers(Target::Person(who)).is_empty() {
+        "list"
+    } else if g.typed_talk() {
+        "chat"
+    } else {
+        "none"
+    };
+    let mut m = Machine::new(0, None).unwrap();
+    let lines = m.run(&mut g, &format!("click at={x},{y}"));
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    let line = &lines[0];
+    assert!(line == &format!("act {want}") || line.ends_with(&format!(" then {want}")), "{lines:?} want {want}");
+    assert!(!line.contains(" look"), "a person is never looked at: {lines:?}");
 }

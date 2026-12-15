@@ -49,6 +49,19 @@ pub enum Goal {
     Thing(Pos),
 }
 
+/// What a left click on a goal does when the player arrives, with no act chosen from a menu.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum LeftClick {
+    /// The list of offers of the target opens.
+    List(Target),
+    /// A line is typed to the person.
+    Chat,
+    /// A look at the thing.
+    Look,
+    /// Nothing: the goal offers nothing and has no line to say.
+    Nothing,
+}
+
 /// What a row of the right-click menu does.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Act {
@@ -441,6 +454,17 @@ impl Game {
         })
     }
 
+    /// What a left click on a goal does with no act chosen: the list of offers, else a chat, else
+    /// a look at a thing, else nothing. The probe's `click` answers with the same rule.
+    pub(crate) fn left_click_act(&self, goal: Goal) -> LeftClick {
+        match self.target_of(goal) {
+            Some(t) if !self.offers(t).is_empty() => LeftClick::List(t),
+            _ if matches!(goal, Goal::Person(_)) && self.typed_talk() => LeftClick::Chat,
+            _ if matches!(goal, Goal::Thing(_)) => LeftClick::Look,
+            _ => LeftClick::Nothing,
+        }
+    }
+
     /// The player is there: what was asked for is done (a left click opens what the place
     /// offers, or looks at what offers nothing), and the thing's mark says how it went.
     fn arrive(&mut self, goal: Goal, then: Option<Act>) {
@@ -449,17 +473,16 @@ impl Game {
         }
         self.held = [false; 4];
         self.walked = 0;
-        let target = self.target_of(goal);
         let ok = match then {
             Some(act) => self.perform(goal, act),
-            None => match target {
-                Some(t) if !self.offers(t).is_empty() => {
+            None => match self.left_click_act(goal) {
+                LeftClick::List(t) => {
                     self.offer = Some(OfferMenu { target: t, cursor: 0 });
                     true
                 }
-                _ if matches!(goal, Goal::Person(_)) && self.typed_talk() => self.perform(goal, Act::Chat),
-                _ if matches!(goal, Goal::Thing(_)) => self.perform(goal, Act::Look),
-                _ => return,
+                LeftClick::Chat => self.perform(goal, Act::Chat),
+                LeftClick::Look => self.perform(goal, Act::Look),
+                LeftClick::Nothing => return,
             },
         };
         let until = self.age + ENDED_FRAMES;
