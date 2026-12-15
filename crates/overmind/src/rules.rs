@@ -156,7 +156,7 @@ fn answer(s: &Situation, willing: bool, ops: &mut Vec<Op>) {
         return;
     }
     let held = held_of(s);
-    let topic = s.mv.topic.as_ref().map(claim_of);
+    let topic = s.mv.topic.clone();
     match topic {
         // Nobody offers up their own wrongs as news.
         None => match held.iter().find(|c| !own_wrong(s.me, c)) {
@@ -196,7 +196,7 @@ fn place_day(s: &Situation, c: &Claim) -> (kernel::PlaceId, u32) {
 
 /// The speaker tells me something. What I saw wins over what I am told.
 fn hear(s: &Situation, ops: &mut Vec<Op>) {
-    let Some(c) = s.mv.topic.as_ref().map(claim_of) else {
+    let Some(c) = s.mv.topic.clone() else {
         ops.push(say(Act::DontKnow, tone(s), None));
         return;
     };

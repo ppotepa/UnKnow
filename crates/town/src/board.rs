@@ -61,7 +61,7 @@ impl Section {
 
 /// What an entry follows from. An entry stays up while its source stands,
 /// and comes down when it is gone.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Source {
     /// The town's own news.
     Town(Notice),
@@ -584,7 +584,7 @@ impl Life {
             }
         }
         let today = sim.now().day() as u32;
-        let prices = self.price_notices(sim, soc).into_iter().map(|n| Draft::plain(Section::Goods, Source::Town(n), None, phrase::notice(&n, today, &names, self.seed), None, Cause::Snap));
+        let prices = self.price_notices(sim, soc).into_iter().map(|n| Draft::plain(Section::Goods, Source::Town(n.clone()), None, phrase::notice(&n, today, &names, self.seed), None, Cause::Snap));
         prices.chain(lacks).chain(sells).collect()
     }
 

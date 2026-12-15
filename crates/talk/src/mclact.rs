@@ -5,7 +5,6 @@
 use crate::Act;
 use know::claim::Claim;
 use lingua::mcl::{Act as Mcl, Certainty};
-use world::Mode;
 
 impl Act {
     /// The MCL act and certainty of this act; `None` for `Give`. `topic` decides `Ask` only:
@@ -18,7 +17,7 @@ impl Act {
             TakeLeave => (Mcl::Farewell, sure),
             Introduce => (Mcl::Introduce, sure),
             Ask => match topic {
-                Some(c) if !matches!(c.view().mode, Mode::Asks(_)) => (Mcl::AskIf, sure),
+                Some(c) if c.message().act != Mcl::AskWh => (Mcl::AskIf, sure),
                 _ => (Mcl::AskWh, sure),
             },
             Tell | Vouch => (Mcl::Assert, sure),
@@ -51,12 +50,26 @@ impl Act {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use world::{Frame, Role, Verb};
+    use kernel::{PersonId, PlaceId};
+    use world::social::{asks_feeling_message, incident_message};
 
-    fn topic(mode: Mode) -> Claim {
-        let mut f = Frame::new(Verb::Steal);
-        f.mode = mode;
-        Claim::from_frame(&f)
+    /// A topic that is a statement, a yes-or-no question, or a question about a role.
+    #[derive(Clone, Copy)]
+    enum Kind {
+        Fact,
+        AsksIf,
+        Asks,
+    }
+
+    fn topic(kind: Kind) -> Claim {
+        let mut m = match kind {
+            Kind::Asks => asks_feeling_message(PersonId(1), PersonId(2)),
+            _ => incident_message(1, PlaceId(0), 3),
+        };
+        if let Kind::AsksIf = kind {
+            m.act = Mcl::AskIf;
+        }
+        Claim::try_from_message(&m).unwrap()
     }
 
     /// The names of `Act::ALL` in order, as they stand at this commit.
@@ -77,7 +90,7 @@ mod tests {
     fn total_with_exactly_one_none_for_give() {
         let none: Vec<Act> = Act::ALL.iter().copied().filter(|a| a.mcl(None).is_none()).collect();
         assert_eq!(none, vec![Act::Give]);
-        let topics = [None, Some(topic(Mode::Fact)), Some(topic(Mode::Asks(Role::Agent)))];
+        let topics = [None, Some(topic(Kind::Fact)), Some(topic(Kind::Asks))];
         for t in &topics {
             for a in Act::ALL {
                 assert_eq!(a.mcl(t.as_ref()).is_none(), a == Act::Give, "{:?}", a);
@@ -87,7 +100,7 @@ mod tests {
 
     #[test]
     fn every_some_act_is_an_act_of_the_legend() {
-        for t in [None, Some(topic(Mode::Fact)), Some(topic(Mode::AsksIf))] {
+        for t in [None, Some(topic(Kind::Fact)), Some(topic(Kind::AsksIf))] {
             for a in Act::ALL {
                 if let Some((m, _)) = a.mcl(t.as_ref()) {
                     assert!(Mcl::ALL.contains(&m), "{:?} maps to {:?}", a, m);
@@ -130,7 +143,7 @@ mod tests {
         ];
         for (a, m, c) in rows {
             assert_eq!(a.mcl(None), Some((m, c)), "{:?}", a);
-            assert_eq!(a.mcl(Some(&topic(Mode::Fact))), Some((m, c)), "{:?} with a topic", a);
+            assert_eq!(a.mcl(Some(&topic(Kind::Fact))), Some((m, c)), "{:?} with a topic", a);
         }
     }
 
@@ -138,9 +151,8 @@ mod tests {
     fn ask_is_wh_without_a_topic_or_for_a_role_and_if_otherwise() {
         let sure = Certainty::Sure;
         assert_eq!(Act::Ask.mcl(None), Some((Mcl::AskWh, sure)));
-        assert_eq!(Act::Ask.mcl(Some(&topic(Mode::Asks(Role::Agent)))), Some((Mcl::AskWh, sure)));
-        assert_eq!(Act::Ask.mcl(Some(&topic(Mode::Fact))), Some((Mcl::AskIf, sure)));
-        assert_eq!(Act::Ask.mcl(Some(&topic(Mode::Not))), Some((Mcl::AskIf, sure)));
-        assert_eq!(Act::Ask.mcl(Some(&topic(Mode::AsksIf))), Some((Mcl::AskIf, sure)));
+        assert_eq!(Act::Ask.mcl(Some(&topic(Kind::Asks))), Some((Mcl::AskWh, sure)));
+        assert_eq!(Act::Ask.mcl(Some(&topic(Kind::Fact))), Some((Mcl::AskIf, sure)));
+        assert_eq!(Act::Ask.mcl(Some(&topic(Kind::AsksIf))), Some((Mcl::AskIf, sure)));
     }
 }

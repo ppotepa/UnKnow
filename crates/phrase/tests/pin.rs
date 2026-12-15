@@ -7,6 +7,7 @@
 //! wits 5, calm, seed 1, are written whole, and so is `plain` of those 60 frames.
 use golden::check;
 use kernel::{Hash64, PersonId, PlaceId, Unit};
+use know::claim::Claim;
 use phrase::{greet_up, heed, notice, plain, say, say_trade, Heed, Notice, Speaker, Thing as Goods, Utterance};
 use talk::{Act, Tone};
 use world::social::{deed, feels};
@@ -143,7 +144,7 @@ fn utterance(act: Act, tone: Tone, claim: Option<Frame>, evidence: Option<Eviden
     Utterance {
         act,
         tone,
-        claim,
+        claim: claim.as_ref().map(Claim::from_frame),
         evidence,
         source: i.is_multiple_of(2).then_some(PersonId(i as u32 % 4 + 1)),
         confidence: Unit(conf),
@@ -191,7 +192,7 @@ fn the_sixty_frames_said_whole() {
     let mut plains = Vec::new();
     for (i, f) in frames.iter().enumerate() {
         said.push(format!("{i} {} => {}", f.spell(), say(&utterance(Act::Tell, Tone::Plain, Some(*f), Some(Evidence::Witnessed), 65535, 1), &speaker(5, false), PersonId(1), 10, &N, 1)));
-        plains.push(format!("{i} {}", plain(f, 10, &N)));
+        plains.push(format!("{i} {}", plain(&Claim::from_frame(f), 10, &N)));
     }
     let mut distinct: Vec<String> = said.iter().map(|l| l.split(" => ").nth(1).unwrap().to_string()).collect();
     distinct.sort();
@@ -231,7 +232,7 @@ fn plain_of_every_verb_in_every_mode() {
                     continue;
                 }
                 for today in [0u32, 8, 100] {
-                    lines.push(format!("{} f{fi} m{mi} d{today} -> {}", g.spell(), plain(&g, today, &N)));
+                    lines.push(format!("{} f{fi} m{mi} d{today} -> {}", g.spell(), plain(&Claim::from_frame(&g), today, &N)));
                 }
             }
         }
@@ -269,10 +270,10 @@ fn trade_notice_heed_and_greeting() {
     let steal = deed(Verb::Steal, PersonId(1), Ref::Person(PersonId(2)), Thing::None, PlaceId(1), 6);
     let notices = [
         Notice::Trouble { place: PlaceId(2), since: 4 },
-        Notice::Fact(steal),
-        Notice::Fact(steal.mode(Mode::Not)),
-        Notice::Talk(steal),
-        Notice::Talk(feels(PersonId(3), Feeling::Fear, PersonId(4))),
+        Notice::fact(&Claim::from_frame(&steal)),
+        Notice::fact(&Claim::from_frame(&steal.mode(Mode::Not))),
+        Notice::talk(&Claim::from_frame(&steal)),
+        Notice::talk(&Claim::from_frame(&feels(PersonId(3), Feeling::Fear, PersonId(4)))),
         Notice::Quarrel { a: PersonId(1), b: PersonId(5), day: 7 },
         Notice::Price { item: "apple", place: PlaceId(3), before: 2, now: 5 },
         Notice::Price { item: "knife", place: PlaceId(0), before: 9, now: 4 },

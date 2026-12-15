@@ -1464,7 +1464,7 @@ mod tests {
         let mv = Move { actor: A, target: B, act: Act::Give, tone: Tone::Warm, topic: None };
         let mut tension = vec![Tension::ZERO; 3];
         let moment = Moment { now: GameTime(1000), seed: 3, mood: Tension::ZERO, place: PlaceId(0), tension: &mut tension, near: &[], deal: None };
-        let mut s = soc.situation(A, mv, read(&mv, false, 1), Weight { power: 0, resistance: 0 }, Outcome::Yields, &moment);
+        let mut s = soc.situation(A, mv.clone(), read(&mv, false, 1), Weight { power: 0, resistance: 0 }, Outcome::Yields, &moment);
         s.earshot = vec![C];
         let rest = soc.affect.as_ref().unwrap().feelings.clone();
         let ops = [Op::Give { from: A, to: B, item: Item::Bread, n: 1 }];

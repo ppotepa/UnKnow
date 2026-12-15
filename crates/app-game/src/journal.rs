@@ -142,13 +142,13 @@ impl Journal {
         if !self.on {
             return None;
         }
-        self.book.source_claim(who, claim)
+        self.book.source(who, claim)
     }
 
     /// Notes that an event gave a person a claim.
     pub fn set_source_claim(&mut self, who: PersonId, claim: &Claim, id: Option<EventId>) {
         if let Some(id) = id {
-            self.book.set_source_claim(who, claim, id);
+            self.book.set_source(who, claim, id);
         }
     }
 

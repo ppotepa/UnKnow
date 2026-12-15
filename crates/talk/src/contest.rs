@@ -28,7 +28,7 @@ pub fn read(mv: &Move, known_false: bool, audience: u8) -> Reading {
     };
     Reading {
         levers,
-        specificity: mv.topic.map_or(0, |c| c.specificity()),
+        specificity: mv.topic.as_ref().map_or(0, |c| c.specificity()),
         honest: !known_false,
         heard_by: audience,
     }

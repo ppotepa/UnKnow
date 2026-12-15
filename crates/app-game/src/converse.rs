@@ -220,7 +220,7 @@ impl Names<'_> {
     /// `label`, on a claim.
     pub fn label_claim(&self, c: &Claim, today: u32) -> String {
         let short = Names { style: Style::Menu, ..*self };
-        let line = phrase::plain_claim(c, today, &short);
+        let line = phrase::plain(c, today, &short);
         line.trim_end_matches(['.', '?']).to_string()
     }
 }
@@ -363,7 +363,7 @@ impl Game {
             deal,
         };
         let mut policy = Recorder { names: Names { world: self.sim.world(), player: self.player, style: Style::Menu, log: None, known: None }, out: self.records.as_mut() };
-        let Some(ex) = self.soc.exchange_kept(&mut policy, &mut conv.talk, mv, &mut moment, kept) else {
+        let Some(ex) = self.soc.exchange_kept(&mut policy, &mut conv.talk, mv.clone(), &mut moment, kept) else {
             conv.said = "(You already asked that.)".to_string();
             self.conv = Some(conv);
             return false;
@@ -414,7 +414,7 @@ impl Game {
         }
         let who = mv.target;
         if let Some(said) = conv.said.strip_prefix("You: ").filter(|s| !s.is_empty()) {
-            self.note_line_claim(crate::lines::Thread::Person(who), crate::lines::Source::Said, Some(self.player), said.to_string(), mv.claim().as_ref());
+            self.note_line_claim(crate::lines::Thread::Person(who), crate::lines::Source::Said, Some(self.player), said.to_string(), mv.claim());
         }
         self.note_line_claim(crate::lines::Thread::Person(who), crate::lines::Source::Heard, Some(who), conv.line.clone(), reply.as_ref().and_then(|r| r.2.as_ref()));
         conv.reply = reply.as_ref().map(|r| r.0);
@@ -454,10 +454,10 @@ impl Game {
     /// The player's move in words.
     fn player_line(&self, mv: &Move) -> String {
         let (claim, about) = match mv.claim() {
-            Some(c) if reads::feeling_of(&c, mv.target) => (None, reads::done_to(&c)),
+            Some(c) if reads::feeling_of(c, mv.target) => (None, reads::done_to(c)),
             other => (other, None),
         };
-        format!("You: {}", self.words_claim(mv.actor, mv.target, mv.act, mv.tone, claim.as_ref(), about))
+        format!("You: {}", self.words_claim(mv.actor, mv.target, mv.act, mv.tone, claim, about))
     }
 
     /// One line from `speaker` to `listener` through `phrase`.
@@ -812,10 +812,10 @@ mod live_tests;
 /// The person a move asks about.
 fn about_of(mv: &Move) -> Option<PersonId> {
     let c = mv.claim()?;
-    if reads::feeling_of(&c, mv.target) {
-        reads::done_to(&c)
+    if reads::feeling_of(c, mv.target) {
+        reads::done_to(c)
     } else {
-        reads::subject(&c)
+        reads::subject(c)
     }
 }
 

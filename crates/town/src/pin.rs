@@ -358,9 +358,9 @@ fn group_scene(out: &mut String, seed: u64) {
     let reports = t.life.take();
     reports_text(out, "turns", &reports);
     mark(out, "turns", &t);
-    let private = ::talk::Move { actor: speaker, target, act: ::talk::Act::Tell, tone: ::talk::Tone::Plain, topic: Some(vague) };
+    let private = ::talk::Move { actor: speaker, target, act: ::talk::Act::Tell, tone: ::talk::Tone::Plain, topic: Some(know::claim::Claim::from_frame(&vague)) };
     let private_turn = t.life.group_turn(0, private, true, &mut cx!(t));
-    let public = ::talk::Move { actor: witness, target: speaker, act: ::talk::Act::Confirm, tone: ::talk::Tone::Warm, topic: Some(vague) };
+    let public = ::talk::Move { actor: witness, target: speaker, act: ::talk::Act::Confirm, tone: ::talk::Tone::Warm, topic: Some(know::claim::Claim::from_frame(&vague)) };
     let public_turn = t.life.group_turn(0, public, false, &mut cx!(t));
     line(out, format!("private turn {private_turn} public turn {public_turn}"));
     let reports = t.life.take();

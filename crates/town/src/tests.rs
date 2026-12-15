@@ -43,7 +43,7 @@ fn private_group_turn_reaches_only_its_addressee() {
     assert!(life.join_group(id, bystander, Cause::None));
     let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
     assert!(life.group_turn(id, ::talk::Move {
-        actor: speaker, target, act: ::talk::Act::Tell, tone: ::talk::Tone::Plain, topic: Some(claim),
+        actor: speaker, target, act: ::talk::Act::Tell, tone: ::talk::Tone::Plain, topic: Some(know::claim::Claim::from_frame(&claim)),
     }, true, &mut cx));
     let reports = life.take();
     let heard: Vec<_> = reports.iter().filter_map(|report| match report.what {
@@ -56,9 +56,9 @@ fn private_group_turn_reaches_only_its_addressee() {
     let player = PersonId(cx.sim.bodies().len() as u32);
     assert!(life.join_group(id, player, Cause::None));
     let remote = ::talk::Move {
-        actor: speaker, target: player, act: ::talk::Act::Tell, tone: ::talk::Tone::Plain, topic: Some(claim),
+        actor: speaker, target: player, act: ::talk::Act::Tell, tone: ::talk::Tone::Plain, topic: Some(know::claim::Claim::from_frame(&claim)),
     };
-    assert!(!life.group_turn(id, remote, true, &mut cx));
+    assert!(!life.group_turn(id, remote.clone(), true, &mut cx));
     life.set_group_player_earshot(vec![(speaker, 2)]);
     assert!(life.group_turn(id, remote, true, &mut cx));
     assert!(cx.soc.minds.holds(player, &claim).is_some());

@@ -127,7 +127,7 @@ pub fn decode_record_phase(record: &str) -> Option<(Situation, RecordPhase, Vec<
         me: PersonId(me), sheet: Sheet { attributes: attrs.try_into().ok()?, skills: skills.try_into().ok()?, practice: practice.try_into().ok()? },
         temperament: Temperament { warmth: Unit(traits[4]), openness: Unit(traits[0]), discipline: Unit(traits[1]), sociability: Unit(traits[2]), neuroticism: Unit(traits[3]) }, tension,
         toward: towards, met: parse_bool(get("met")?)?, view: num(get("view")?)?,
-        mv: Move { actor: PersonId(actor), target: PersonId(target), act: act(num(get("act")?)?)?, tone: tone(num(get("tone")?)?)?, topic: opt_frame(get("topic")?)? },
+        mv: Move { actor: PersonId(actor), target: PersonId(target), act: act(num(get("act")?)?)?, tone: tone(num(get("tone")?)?)?, topic: opt_frame(get("topic")?)?.as_ref().map(know::claim::Claim::from_frame) },
         reading: Reading { levers, specificity: num(get("specificity")?)?, honest: parse_bool(get("honest")?)?, heard_by: num(get("heard_by")?)? },
         weight: Weight { power: weight[0], resistance: weight[1] }, outcome: outcome(num(get("outcome")?)?)?, about, bears, mood, earshot,
         overheard: parse_bool(get("overheard")?)?, heard: opt_frame(get("heard")?)?, place: PlaceId(num(get("place")?)?), today: num(get("today")?)?, deal,
