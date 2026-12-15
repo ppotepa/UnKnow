@@ -645,6 +645,13 @@ fn respond_one(
             said.register = direct(reg);
             Some((said, None, 3 + slow))
         }
+        // Organic: who someone is, whether they are known, what is thought of them (answers/people.rs).
+        Act::AskWh(Wh::Who) | Act::AskIf | Act::Request if tr.organic && answers::people::asks(utt.act, c) => {
+            let ask = answers::people::Ask { me, asker, now, reg, g };
+            let mut said = answers::people::reply(&ask, utt.act, c?)?;
+            said.register = direct(reg);
+            Some((said, None, 3 + slow))
+        }
         Act::Thank | Act::Apologize => Some((sure(Act::Accept, None), None, 1 + slow)),
         Act::AskWh(Wh::What | Wh::Who) if c.is_some_and(|c| c.pred == Concept::Name && c.owner == Arg::Addressee) => {
             let who = g.sim.world().people.get(me.index())?;
