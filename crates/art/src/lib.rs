@@ -49,6 +49,7 @@ pub mod cell;
 pub mod effects;
 pub mod ground;
 pub mod interface;
+pub mod paper;
 pub mod joint;
 pub mod lighting;
 pub mod particles;

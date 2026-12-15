@@ -133,6 +133,7 @@ fn keys_of(label: &str) -> Vec<Key> {
         "CIPRJGM" => (0..7).map(Key::Page).collect(),
         "E" => vec![Key::Act],
         "T" => vec![Key::Talk],
+        "J" => vec![Key::Page(4)],
         "Tab" => vec![Key::Menu],
         "Enter" => vec![Key::Confirm],
         "Esc" => vec![Key::Cancel],
@@ -310,6 +311,7 @@ fn print(g: &Game) -> String {
             g.offer.as_ref().map(|o| o.cursor),
             g.conv.as_ref().map(|c| (c.stage, c.cursor)),
             (g.reading, g.board_tab, g.hints_on, g.winter_cursor()),
+            (g.board_view.paper, g.board_view.noted.len(), g.toast.as_ref().map(|t| t.0.clone())),
             (g.side.pick.get(), g.side.scroll.get()),
             crate::windows::state(g),
         )

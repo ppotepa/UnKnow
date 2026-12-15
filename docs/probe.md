@@ -56,7 +56,7 @@ Each command opens its own connection, so a crashed exchange never blocks the ne
 | `look` | Lists what the player can see from here: people and things. | `person id=9 desc="a broad middle-aged balding stranger in orange" x=2 y=1 dist=11 activity=work expression=neutral` |
 | `inventory` (`inv`) | What the player carries: old holdings, the town's things in hand with their owner, and the money. | `held id=83 kind=loaf qty=1 owner=Person(PersonId(16))` then `coins coins=40 purse=38` |
 | `walk n\|s\|e\|w [tiles=N]` | Walks N tiles (default 1) in a direction. | `moved tiles=2 x=8 y=8`, or `blocked x= y= moved=K` |
-| `goto <place\|kind word\|x,y>` | Walks a planned path to a place, a kind word (inn, tavern, workshop, store, farm, square, well, shrine, home) or a tile. | `arrived x=6 y=8 place="The Ember Plow"` |
+| `goto <place\|kind word\|x,y>` | Walks a planned path to a place, a kind word (inn, tavern, workshop, store, farm, square, well, shrine, home), the board (`goto board`, to its side) or a tile. | `arrived x=6 y=8 place="The Ember Plow"` |
 | `face DIR` | Turns the player without moving. | `face s` |
 | `act` | Acts on what is in front of the player (the game's `E`). | `act ok` |
 | `close` | Presses Escape until the world has the keys again (at most 4 presses). Use it when `act` opened a talk menu and commands answer `err busy`. | `closed focus=world` |
@@ -90,6 +90,7 @@ The examples in the table are illustrative; the field names of a response are th
 - `focus` - who has the keys: `focus part=world` (`world`, `book`, `chat` or `line`). A talk menu or a window shows as `world`; send `close` to leave it.
 - `hover` - what the mouse pointer is over: `hover person "..."`, `hover thing "a well"`, or `hover none`.
 - `menu` - while the right-click menu is open: `menu <kind> <name>`, then one `row <n> <label> <ok|dimmed: reason>` line for each row, as `rclick` answers.
+- `board` and `paper` - while the notice board is open: `board tab=requests papers=1 cursor=0 paper=open|shut`, then one `paper n=K id=N category=.. date=".." by=".." new=0|1 read=0|1 noted=0|1 text=".."` line for each paper of the open tab. On the board, `key Z` or `E` reads (opens the paper; again puts it back), `key J` notes it in the journal, `key T` accepts a job or request, `key Left`/`Right` change tab, `key Esc` closes.
 - `terrain rev=N` - with `--living on`: the revision of the town's terrain, which rises when a road tile or a felled tree changes it.
 - `project id=N kind=road state=Working tiles=K/M day=D` - with `--living on`: one line per shared project; `state` is `Proposed`, `Gathering`, `Working`, `Stalled(..)`, `Done` or `Abandoned(..)`; `tiles` is the tiles done of the plan; `day` is the day the project last changed state.
 - `person …` - one line per person in view: `person id=3 desc="..." x=2 y=1 dist=3 activity=work expression=neutral` (as `look`).

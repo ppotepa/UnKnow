@@ -14,7 +14,7 @@ impl Game {
         (finish < job.due && job.due < w.clock.bell).then_some(job)
     }
 
-    fn start_trial(&mut self, job: Job, who: PersonId) -> bool {
+    pub(crate) fn start_trial(&mut self, job: Job, who: PersonId) -> bool {
         let Some(shift) = self.winter.as_mut().and_then(|s| s.shift.as_mut()) else { return false };
         let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
         if !shift.begin(job, who, &mut cx) { return false; }

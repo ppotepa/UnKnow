@@ -1,18 +1,15 @@
-//! The notice board, trade, the winter register and the terms of a request as windows
-//! inside the world's rectangle, drawn through `pane`, so that the side stays drawn
-//! beside them. What the rows say, the cursor and what each key does are the game's
-//! own; the words for the keys under the rows come from `keys`, as the key strip's do.
+//! Trade, the winter register and the terms of a request as windows inside the world's
+//! rectangle, drawn through `pane`, so that the side stays drawn beside them. What the rows
+//! say, the cursor and what each key does are the game's own; the words for the keys under
+//! the rows come from `keys`, as the key strip's do. The notice board has its own screen
+//! (`board_screen.rs`); this file only says when it is open and hands it the pointer.
 
 use crate::converse::Stage;
 use crate::game::Game;
-use kernel::PersonId;
 use pane::widgets::window_height_of;
 use pane::{Desk, Font, FrameSurface, Input, ListState, Painter, Pointer, Rect, Role, Theme};
 use platform::Key;
-use present::canvas::Canvas;
-use present::palette as pal;
 use town::demo::Phase;
-use town::Section;
 
 /// The window's id on its desk; one window is open at a time.
 const ID: u32 = 1;
@@ -22,9 +19,6 @@ const MARGIN: i32 = 8;
 const BAR: i32 = 7;
 /// Where a row's words start, right of the cursor mark.
 const TEXT_X: i32 = 14;
-/// The board's column for an entry's author, and the least height of a row with one.
-const AUTHOR_W: i32 = 40;
-const WITH_AUTHOR: i32 = 32;
 
 /// Which window is open.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -83,23 +77,18 @@ enum Ink {
     Bold,
 }
 
-/// One row of the window's list: its wrapped words, and on the board the entry's
-/// author and whether it has been read.
+/// One row of the window's list: its wrapped words.
 #[derive(Clone, Debug)]
 struct Row {
     lines: Vec<String>,
-    author: Option<PersonId>,
-    read: Option<bool>,
 }
 
 /// Where everything of the window stands, cut from the world by the frame's size.
 #[derive(Clone, Debug)]
 pub(crate) struct Layout {
-    pub kind: Win,
     pub win: Rect,
     pub title: String,
     head: Vec<(String, Ink)>,
-    pub tabs: Option<Rect>,
     pub list: Rect,
     rows: Vec<Row>,
     pub heights: Vec<i32>,
@@ -140,8 +129,7 @@ impl Layout {
 /// The width a window would like, before the world's width is known.
 fn wanted_width(kind: Win) -> i32 {
     match kind {
-        Win::Board => 460,
-        Win::Trade | Win::Terms => 380,
+        Win::Board | Win::Trade | Win::Terms => 380,
         Win::Register => 520,
     }
 }
@@ -159,35 +147,15 @@ fn question(g: &Game) -> String {
     }
 }
 
-/// A window's words: its title, the lines over the rows, each row's words with the
-/// author of a board entry and whether it was read, the lines under them, and the cursor.
-type Words = (String, Vec<(String, Ink)>, Vec<(String, Option<PersonId>, Option<bool>)>, Vec<(String, Ink)>, usize);
+/// A window's words: its title, the lines over the rows, each row's words, the lines under them,
+/// and the cursor.
+type Words = (String, Vec<(String, Ink)>, Vec<String>, Vec<(String, Ink)>, usize);
 
 /// The title, the lines over the rows, the rows' words and the lines under them.
 fn words(g: &Game, kind: Win) -> Words {
     let world = g.sim.world();
     match kind {
-        Win::Board => {
-            let shown = g.board.shown(crate::notices::section(g));
-            let rows: Vec<_> = shown.iter().map(|&i| {
-                let n = &g.board.notes[i];
-                (n.text.clone(), n.author, Some(n.read))
-            }).collect();
-            let head = if rows.is_empty() { vec![("Nothing is posted here.".to_string(), Ink::Plain)] } else { Vec::new() };
-            let mut foot = Vec::new();
-            // The board keeps only so many entries of a section on view: say how many are not.
-            let held = g.board.notes.iter().filter(|n| n.section == crate::notices::section(g)).count().saturating_sub(rows.len());
-            if held > 0 {
-                foot.push((format!("v {held} more on the board"), Ink::Accent));
-            }
-            let hint = crate::notices::read_hint(g);
-            if !hint.is_empty() {
-                foot.push((hint.to_string(), Ink::Faint));
-            }
-            foot.push((crate::hints::words(&keys(g, kind)), Ink::Faint));
-            let cursor = g.reading.unwrap_or(0).min(rows.len().saturating_sub(1));
-            (format!("Notice board of {}", world.name), head, rows, foot, cursor)
-        }
+        Win::Board => (String::new(), Vec::new(), Vec::new(), Vec::new(), 0),
         Win::Trade | Win::Terms => {
             let Some(c) = &g.conv else { return (String::new(), Vec::new(), Vec::new(), Vec::new(), 0) };
             let who = g.known.face_label(world, c.who);
@@ -204,14 +172,14 @@ fn words(g: &Game, kind: Win) -> Words {
                 head.push((format!("Overheard by {}.", names.join(", ")), Ink::Accent));
             }
             head.push((question(g), Ink::Bold));
-            let rows = g.menu().into_iter().map(|r| (r.label, None, None)).collect();
+            let rows = g.menu().into_iter().map(|r| r.label).collect();
             let foot = vec![(crate::hints::words(&keys(g, kind)), Ink::Faint)];
             (title, head, rows, foot, c.cursor)
         }
         Win::Register => {
             let [date, goal, pack, story] = crate::winter_view::register_text(g).unwrap_or_default();
             let head = vec![(goal, Ink::Bold), (pack, Ink::Plain), (story, Ink::Faint)];
-            let rows = g.winter_rows().into_iter().map(|(_, label)| (label, None, None)).collect();
+            let rows = g.winter_rows().into_iter().map(|(_, label)| label).collect();
             let foot = vec![(crate::hints::words(&keys(g, kind)), Ink::Faint)];
             (format!("One More Bowl    {date}"), head, rows, foot, g.winter_cursor().unwrap_or(0))
         }
@@ -261,7 +229,7 @@ fn draw_spaced(font: &Font, p: &mut Painter, x: i32, y: i32, line: &str, c: u8, 
 
 /// The window's layout for the game as it stands, or none when no window is drawn.
 pub(crate) fn layout(g: &Game, font: &Font) -> Option<Layout> {
-    let kind = kind(g)?;
+    let kind = kind(g).filter(|k| *k != Win::Board)?;
     let v = g.screen.world;
     let w = wanted_width(kind).min(v.w - 2 * MARGIN);
     // The content of a window `w` wide: its frame and margins taken off (`window_frame`).
@@ -275,20 +243,18 @@ pub(crate) fn layout(g: &Game, font: &Font) -> Option<Layout> {
     let foot = wrap(&foot_words);
     let gap = |n: usize| if n > 0 { n as i32 * font.line + 4 } else { 0 };
     let (head_h, foot_h) = (gap(head.len()), gap(foot.len()));
-    let tabs_h = if kind == Win::Board { 20 } else { 0 };
-    let text_w = cw - BAR - TEXT_X - 4 - if kind == Win::Board { AUTHOR_W + 4 } else { 0 };
-    let rows: Vec<Row> = row_words.into_iter().map(|(t, author, read)| Row { lines: wrap_spaced(font, &t, text_w), author, read }).collect();
+
+    let text_w = cw - BAR - TEXT_X - 4;
+    let rows: Vec<Row> = row_words.into_iter().map(|t| Row { lines: wrap_spaced(font, &t, text_w) }).collect();
     let heights: Vec<i32> = rows.iter().map(|r| {
-        let h = r.lines.len().max(1) as i32 * font.line + 6;
-        if r.author.is_some() { h.max(WITH_AUTHOR) } else { h }
+        r.lines.len().max(1) as i32 * font.line + 6
     }).collect();
-    let fixed = head_h + tabs_h + foot_h;
+    let fixed = head_h + foot_h;
     let most = v.h - 2 * MARGIN;
     let h = window_height_of(&[fixed, heights.iter().sum()]).min(most);
     let win = v.centred(w, h, MARGIN);
     let content = Rect::new(win.x + 5, win.y + 5 + pane::TITLE, win.w - 10, win.h - 10 - pane::TITLE);
-    let tabs = (tabs_h > 0).then(|| Rect::new(content.x, content.y + head_h, content.w, 16));
-    let mut list = Rect::new(content.x, content.y + head_h + tabs_h, content.w, (content.h - fixed).max(0));
+    let mut list = Rect::new(content.x, content.y + head_h, content.w, (content.h - fixed).max(0));
     // Rows that do not all fit get a line of "more" over them and one under them.
     let more = (heights.iter().sum::<i32>() > list.h && list.h > 3 * font.line).then(|| {
         let top = Rect::new(list.x, list.y, list.w, font.line);
@@ -303,29 +269,15 @@ pub(crate) fn layout(g: &Game, font: &Font) -> Option<Layout> {
         first += 1;
     }
     let scroll = heights[..first].iter().sum();
-    Some(Layout { kind, win, title, head, tabs, list, rows, heights, cursor, scroll, foot, more })
+    Some(Layout { win, title, head, list, rows, heights, cursor, scroll, foot, more })
 }
 
-/// How the player knows the author of a board entry: the first name once the name is
-/// learnt, else what can be seen of them if that fits the column, else "someone".
-fn author_label(g: &Game, font: &Font, who: PersonId) -> String {
-    let world = g.sim.world();
-    if g.known.named(who) {
-        let name = &world.person(who).name;
-        return name.split(' ').next().unwrap_or(name).to_string();
-    }
-    let seen = g.known.describe(world, who);
-    if font.measure_as(&seen, Role::Body) <= AUTHOR_W { seen } else { "someone".to_string() }
-}
 
 /// What the pointer met while a window was drawn.
 #[derive(Default, Debug)]
 struct Hit {
-    tab: Option<usize>,
     row: Option<usize>,
     close: bool,
-    /// Rows whose author's face the player knows: where to draw the portrait, and whose.
-    portraits: Vec<(Rect, PersonId)>,
 }
 
 /// Draws the open window with `pane` and answers where the pointer is on it: the same
@@ -352,45 +304,17 @@ fn paint(p: &mut Painter, g: &Game, theme: &Theme, pointer: Pointer) -> Hit {
         y += font.line;
     }
     let mut hit = Hit { close, ..Hit::default() };
-    if let Some(r) = l.tabs {
-        let labels: Vec<String> = Section::ALL.iter().map(|s| crate::notices::tab_label(g, *s)).collect();
-        let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
-        let mut sel = g.board_tab.min(labels.len() - 1);
-        if ui.tabs(r, &labels, &mut sel) {
-            hit.tab = Some(sel);
-        }
-    }
     let mut st = ListState { cursor: l.cursor, scroll: l.scroll };
-    let board = l.kind == Win::Board;
-    let mut portraits = Vec::new();
     let rows = &l.rows;
     hit.row = ui.list(l.list, &mut st, &l.heights, &mut |ui, i, r, look| {
         let row = &rows[i];
         if look.selected {
             font.draw_as(ui.p, r.x + 4, r.y + 3, ">", look.ink, Role::Heading);
         }
-        let mut x = r.x + TEXT_X;
-        if board {
-            if let Some(a) = row.author {
-                let known_face = g.known.get(a).is_some_and(|k| k.face.is_some());
-                let cell = Rect::new(x, r.y + 2, AUTHOR_W, WITH_AUTHOR - 4);
-                if known_face {
-                    portraits.push((cell, a));
-                } else {
-                    let first = pane::widgets::fit(&font, &author_label(g, &font, a), AUTHOR_W);
-                    font.draw_as(ui.p, x, r.y + 3, &first, look.faint, Role::Body);
-                }
-            }
-            x += AUTHOR_W + 4;
-            let mark = if row.read == Some(true) { "*" } else { "-" };
-            font.draw_as(ui.p, x - 2, r.y + 3, mark, look.ink, Role::Body);
-            x += 6;
-        }
         for (k, line) in row.lines.iter().enumerate() {
-            draw_spaced(&font, ui.p, x, r.y + 3 + k as i32 * font.line, line, look.ink, false);
+            draw_spaced(&font, ui.p, r.x + TEXT_X, r.y + 3 + k as i32 * font.line, line, look.ink, false);
         }
     });
-    hit.portraits = portraits;
     if let Some((top, bottom)) = l.more {
         if l.more_above() {
             font.draw_as(ui.p, top.x + top.w / 2 - 14, top.y, "^ more", t.faint, Role::Body);
@@ -409,31 +333,29 @@ fn paint(p: &mut Painter, g: &Game, theme: &Theme, pointer: Pointer) -> Hit {
 
 /// Draws the open window over the world, after the world and before the side.
 pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
-    if kind(g).is_none() {
-        return;
-    }
-    let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
-    let theme = Theme::generate(g.sim.world().params.seed, &colors);
-    let pointer = if g.pointer.shown { Pointer { x: g.pointer.x, y: g.pointer.y, ..Default::default() } } else { Pointer { x: -1000, y: -1000, ..Default::default() } };
-    let portraits = {
-        let mut surface = FrameSurface::new(frame);
-        let mut p = Painter::new(&mut surface);
-        p.set_clip(g.screen.world);
-        paint(&mut p, g, &theme, pointer).portraits
-    };
-    let mut c = Canvas::new(frame);
-    for (r, who) in portraits {
-        c.fill(r.x, r.y, r.w, r.h, pal::GRASS);
-        c.outline(r.x, r.y, r.w, r.h, pal::INK);
-        let d = crate::figures::Dress { who: crate::figures::of(g, who), seed: crate::figures::seed_of(who), facing: art::people::Facing::Down, step: 0 };
-        crate::figures::draw(&mut c.part(r.x, r.y, r.w, r.h), r.w / 2, r.h - 2, (r.h * 2 / 3).max(16), &d);
+    match kind(g) {
+        None => {}
+        Some(Win::Board) => crate::board_screen::draw(frame, g),
+        Some(_) => {
+            let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
+            let theme = Theme::generate(g.sim.world().params.seed, &colors);
+            let pointer = if g.pointer.shown { Pointer { x: g.pointer.x, y: g.pointer.y, ..Default::default() } } else { Pointer { x: -1000, y: -1000, ..Default::default() } };
+            let mut surface = FrameSurface::new(frame);
+            let mut p = Painter::new(&mut surface);
+            p.set_clip(g.screen.world);
+            paint(&mut p, g, &theme, pointer);
+        }
     }
 }
 
-/// A left click while a window is open: a tab opens its section, a row is chosen as Z
-/// would choose it, the close mark goes back as X does. True when a window took the click.
+/// A left click while a window is open: a row is chosen as Z would choose it, the close mark
+/// goes back as X does; the board has its own screen to answer. True when a window took the click.
 pub(crate) fn click(g: &mut Game, x: i32, y: i32) -> bool {
     let Some(kind) = kind(g) else { return false };
+    if kind == Win::Board {
+        crate::board_screen::click(g, x, y);
+        return true;
+    }
     let f = g.screen.frame;
     let mut buffer = pane::Buffer::new(f.w, f.h);
     let hit = {
@@ -444,17 +366,9 @@ pub(crate) fn click(g: &mut Game, x: i32, y: i32) -> bool {
     };
     if hit.close {
         g.press(Key::Cancel);
-    } else if let Some(t) = hit.tab {
-        g.open_tab(t);
     } else if let Some(i) = hit.row {
         match kind {
-            Win::Board => {
-                let shown = g.board.shown(crate::notices::section(g));
-                if let Some(&note) = shown.get(i) {
-                    g.reading = Some(i);
-                    g.read_note(note);
-                }
-            }
+            Win::Board => {}
             Win::Trade | Win::Terms => {
                 if let Some(c) = g.conv.as_mut() {
                     c.cursor = i;
@@ -476,6 +390,9 @@ pub(crate) fn click(g: &mut Game, x: i32, y: i32) -> bool {
 mod tests {
     use super::*;
     use crate::screen::Screen;
+    use kernel::PersonId;
+    use present::canvas::Canvas;
+    use present::palette as pal;
 
     /// Frame sizes the windows are tried at.
     const SIZES: [(i32, i32); 4] = [(640, 480), (960, 540), (1280, 720), (1920, 1080)];
@@ -493,12 +410,9 @@ mod tests {
         r.x >= outer.x && r.y >= outer.y && r.x + r.w <= outer.x + outer.w && r.y + r.h <= outer.y + outer.h
     }
 
-    /// The board read close, a trade at its wares and at a bid, the register, and terms.
+    /// A trade at its wares and at a bid, the register, and terms.
     fn every_window() -> Vec<(Win, Game)> {
         let mut out = Vec::new();
-        let mut g = session(&["--at", "board"]);
-        crate::feed(&mut g, "Z,Z");
-        out.push((Win::Board, g));
         let mut g = session(&["--at", "store"]);
         crate::feed(&mut g, "Z,Down,Z");
         out.push((Win::Trade, g));
@@ -530,9 +444,6 @@ mod tests {
                 let l = layout(&g, &font).expect("a window");
                 assert!(within(v, l.win), "{want:?} {w}x{h}: {:?} in {v:?}", l.win);
                 assert!(within(l.win, l.list), "{want:?} {w}x{h}: the list in the window");
-                if let Some(t) = l.tabs {
-                    assert!(within(l.win, t));
-                }
                 // As tall as its rows, unless they do not fit; then the cursor's row shows.
                 let all: i32 = l.heights.iter().sum();
                 assert!(l.list.h >= all || l.win.h == v.h - 2 * MARGIN, "{want:?} {w}x{h}");
@@ -567,67 +478,6 @@ mod tests {
             assert_eq!(words.join(" "), text.split_whitespace().collect::<Vec<_>>().join(" "));
         }
         assert_eq!(wrap_spaced(&font, text, 400), vec!["Your pack\tBread 1\tCoins 40\tFiling takes 5 min".to_string()]);
-    }
-
-    #[test]
-    fn a_long_list_scrolls_to_keep_the_cursor_in_view() {
-        let font = Font::proportional();
-        let mut g = session(&["--at", "board", "--board", "40"]);
-        crate::feed(&mut g, "Z,Z");
-        g.screen = Screen::from_table_at(crate::screen::TABLE, 640, 480).unwrap();
-        let n = g.board.shown(crate::notices::section(&g)).len();
-        assert!(n > 1);
-        for _ in 0..n - 1 {
-            crate::feed(&mut g, "Down");
-            let l = layout(&g, &font).unwrap();
-            assert!(l.shown().iter().any(|(i, _)| *i == l.cursor), "row {}", l.cursor);
-        }
-    }
-
-    #[test]
-    fn a_page_with_more_rows_than_fit_shows_it_and_scrolls_to_every_row() {
-        let font = Font::proportional();
-        let mut g = session(&["--at", "board", "--board", "40"]);
-        crate::feed(&mut g, "Z,Z");
-        g.screen = Screen::from_table_at(crate::screen::TABLE, 640, 320).unwrap();
-        // A world too short for the page.
-        g.screen.world.h = 260;
-        let n = g.board.shown(crate::notices::section(&g)).len();
-        let l = layout(&g, &font).unwrap();
-        assert!(l.more_below() && !l.more_above(), "{:?} {:?} {} {:?}", l.more, l.list, l.scroll, l.heights);
-        for _ in 0..n - 1 {
-            crate::feed(&mut g, "Down");
-        }
-        let l = layout(&g, &font).unwrap();
-        assert_eq!(l.cursor, n - 1);
-        assert!(l.shown().iter().any(|(i, _)| *i == n - 1));
-        assert!(l.more_above() && !l.more_below(), "at the bottom only above has more");
-    }
-
-    #[test]
-    fn entries_the_board_does_not_show_are_counted_under_the_rows() {
-        let font = Font::proportional();
-        let mut g = session(&["--at", "board"]);
-        crate::feed(&mut g, "Z,Z");
-        let (_, _, rows, foot, _) = words(&g, Win::Board);
-        let total = g.board.notes.iter().filter(|n| n.section == crate::notices::section(&g)).count();
-        let held = total - rows.len();
-        assert_eq!(foot.iter().any(|(t, _)| t.contains("more on the board")), held > 0);
-        g.board.size = 1;
-        let held = total - 1;
-        assert!(held == 0 || layout(&g, &font).unwrap().foot.iter().any(|(t, _)| t.starts_with(&format!("v {held} more"))));
-    }
-
-    #[test]
-    fn the_author_is_shown_as_the_player_knows_them() {
-        let font = Font::proportional();
-        let mut g = session(&["--at", "board"]);
-        crate::feed(&mut g, "Z,Z");
-        let who = g.board.notes.iter().filter_map(|n| n.author).find(|&a| !g.known.named(a)).expect("an unnamed author");
-        let first = g.sim.world().person(who).name.split(' ').next().unwrap().to_string();
-        assert!(!author_label(&g, &font, who).contains(&first));
-        g.known.introduce(who, crate::known::How::Seen, 0);
-        assert_eq!(author_label(&g, &font, who), first);
     }
 
     /// Plays keys one at a time, drawing each frame as the game shows it in between, and
@@ -695,26 +545,9 @@ mod tests {
     }
 
     #[test]
-    fn a_click_on_a_row_chooses_it_as_before() {
+    fn a_click_on_a_row_of_the_register_chooses_it_as_before() {
         let font = Font::proportional();
         let split = Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap();
-        // The board: a click on the second entry reads it.
-        let mut g = session(&["--at", "board"]);
-        crate::feed(&mut g, "Z,Z");
-        g.screen = split;
-        let l = layout(&g, &font).unwrap();
-        let shown = l.shown();
-        let (i, r) = shown[1.min(shown.len() - 1)];
-        let note = g.board.shown(crate::notices::section(&g))[i];
-        assert!(!g.board.notes[note].read);
-        g.click(r.x + r.w / 2, r.y + r.h / 2);
-        assert_eq!(g.reading, Some(i));
-        assert!(g.board.notes[note].read);
-        // A tab opens its section.
-        let t = l.tabs.unwrap();
-        let first = font.measure_as(&crate::notices::tab_label(&g, Section::ALL[0]), Role::Body) + 22;
-        g.click(t.x + first + 8, t.y + 8);
-        assert_eq!(g.board_tab, 1);
         // The register: a click on a row picks it as Z does.
         let mut a = session(&["--seed", "1", "--demo", "evening"]);
         let mut b = session(&["--seed", "1", "--demo", "evening"]);
@@ -728,13 +561,6 @@ mod tests {
         b.press(Key::Confirm);
         assert_eq!(a.winter_cursor(), b.winter_cursor());
         assert_eq!(a.winter_rows().len(), b.winter_rows().len());
-        // The close mark goes back as X does.
-        let mut g = session(&["--at", "board"]);
-        crate::feed(&mut g, "Z,Z");
-        g.screen = split;
-        let w = layout(&g, &font).unwrap().win;
-        g.click(w.x + w.w - pane::TITLE / 2 - 2, w.y + 2 + pane::TITLE / 2);
-        assert_eq!(g.reading, None);
     }
 
     #[test]

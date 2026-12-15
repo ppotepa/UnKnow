@@ -719,6 +719,7 @@ pub(crate) fn state(g: &Game) -> Vec<String> {
     out.push(Row::new("focus").kv("part", part).done());
     out.push(hover_line(g));
     out.extend(menu_lines(g));
+    out.extend(crate::board_screen::probe_lines(g));
     out.extend(trade_lines(g));
     if let Some(l) = g.life.living() {
         out.push(Row::new("terrain").kv("rev", l.terrain.rev()).done());
@@ -1554,6 +1555,8 @@ fn goal_of(g: &Game, dest: &Dest) -> Result<Goal, String> {
             }
             Ok(Goal::Tile(t, g.room.is_some()))
         }
+        // The tile below the board, from which the player meets it.
+        Dest::Place(q) if q.eq_ignore_ascii_case("board") => Ok(Goal::Tile(Pos::new(g.board.at.x, g.board.at.y + 1), g.room.is_some())),
         Dest::Place(q) => {
             let found = places_named(g, q);
             if found.is_empty() {
