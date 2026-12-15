@@ -53,6 +53,7 @@ pub mod morph;
 pub mod noungroup;
 pub mod order;
 pub mod plan;
+pub mod segment;
 pub mod verbgroup;
 mod realize;
 mod token;
