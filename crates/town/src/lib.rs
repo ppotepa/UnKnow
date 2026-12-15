@@ -46,6 +46,8 @@ pub mod culture;
 pub mod variants;
 mod drive;
 mod happen;
+#[allow(dead_code)] // nothing calls the normaliser until 3S8c
+mod hear;
 mod hunt;
 pub mod household;
 mod intent;

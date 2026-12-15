@@ -2,12 +2,13 @@
 //! few old deeds that some people know of. Enough that two people asked about
 //! a third give two different answers.
 
+use lingua::mcl::Message;
 use kernel::{chance, draw_below, stream, GameTime, PersonId, PlaceId, Unit};
-use crate::said::claim_of;
+use crate::said::{claim_from, claim_of};
 use know::{Held, Minds};
 use world::items::Item;
-use world::social::{deed, owes};
-use world::{About, Deed, Evidence, Frame, Pos, Ref, Temperament, Thing, Verb};
+use world::social::{deed, deed_message, owes_message};
+use world::{About, Deed, Evidence, Pos, Ref, Temperament, Thing, Verb};
 
 /// Where a person lives and works: what makes people kin or workmates.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -129,8 +130,8 @@ fn needed(t: &str) -> bool {
 }
 
 /// A deed both sides know, as it was done on a day not long gone.
-fn learn_deed(minds: &mut Minds, claim: Frame, a: usize, b: usize, now: GameTime) {
-    let own = Held { claim: claim_of(&claim), confidence: Unit::ONE, evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
+fn learn_deed(minds: &mut Minds, claim: &Message, a: usize, b: usize, now: GameTime) {
+    let own = Held { claim: claim_from(claim), confidence: Unit::ONE, evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 };
     minds.learn_held(PersonId(a as u32), own.clone());
     minds.learn_held(PersonId(b as u32), own);
 }
@@ -167,7 +168,7 @@ pub(crate) fn web(roots: &[Roots], trades: &[&str], temps: &[Temperament], minds
             let prefer = if needed(trades[a]) != needed(trades[b]) { needed(trades[b]) } else { flip };
             if roll(seed, a as u64, b as u64, 28, 100) < 10 + 15 * (needed(trades[a]) || needed(trades[b])) as i32 {
                 let (debtor, creditor) = pair(prefer);
-                learn_deed(minds, owes(PersonId(debtor as u32), PersonId(creditor as u32), 3 + roll(seed, a as u64, b as u64, 36, 12) as u16), debtor, creditor, now);
+                learn_deed(minds, &owes_message(PersonId(debtor as u32), PersonId(creditor as u32), 3 + roll(seed, a as u64, b as u64, 36, 12) as u16), debtor, creditor, now);
                 minds.adjust(PersonId(debtor as u32), PersonId(creditor as u32), 0, 0, 8);
                 minds.adjust(PersonId(creditor as u32), PersonId(debtor as u32), 0, 0, -4);
             }
@@ -177,8 +178,8 @@ pub(crate) fn web(roots: &[Roots], trades: &[&str], temps: &[Temperament], minds
             if roll(seed, a as u64, b as u64, 30, 100) < pc(temps[helper].warmth) / 4 {
                 let what = if roll(seed, a as u64, b as u64, 31, 4) == 0 { Verb::Rescue } else { Verb::Give };
                 let thing = thing_for(what, seed, a as u64, b as u64, 34);
-                let claim = deed(what, PersonId(helper as u32), Ref::Person(PersonId(helped as u32)), thing, roots[helper].work, day);
-                learn_deed(minds, claim, helper, helped, now);
+                let claim = deed_message(what, PersonId(helper as u32), Ref::Person(PersonId(helped as u32)), thing, roots[helper].work, day);
+                learn_deed(minds, &claim, helper, helped, now);
                 minds.adjust(PersonId(helped as u32), PersonId(helper as u32), 0, 12, 15);
             }
             let (doer, hurt) = pair(!flip);
@@ -186,8 +187,8 @@ pub(crate) fn web(roots: &[Roots], trades: &[&str], temps: &[Temperament], minds
             if (mates || near) && roll(seed, a as u64, b as u64, 32, 100) < edge {
                 let what = [Verb::Attack, Verb::Steal, Verb::Insult][roll(seed, a as u64, b as u64, 33, 3) as usize];
                 let thing = thing_for(what, seed, a as u64, b as u64, 35);
-                let claim = deed(what, PersonId(doer as u32), Ref::Person(PersonId(hurt as u32)), thing, roots[doer].work, day);
-                learn_deed(minds, claim, doer, hurt, now);
+                let claim = deed_message(what, PersonId(doer as u32), Ref::Person(PersonId(hurt as u32)), thing, roots[doer].work, day);
+                learn_deed(minds, &claim, doer, hurt, now);
                 minds.adjust(PersonId(hurt as u32), PersonId(doer as u32), 0, -20, -30);
                 minds.adjust(PersonId(doer as u32), PersonId(hurt as u32), 0, 0, -5);
             }
