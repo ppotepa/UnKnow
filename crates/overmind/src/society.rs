@@ -560,7 +560,7 @@ mod bears_tests {
     /// The frame form of `bears` before 3S2d, kept as the oracle.
     fn old_bears(s: &Society, me: PersonId, mv: &Move, about: Option<PersonId>) -> Vec<Belief> {
         let mine = s.minds.beliefs(me);
-        let mut list: Vec<Belief> = match mv.topic {
+        let mut list: Vec<Belief> = match mv.topic.as_ref().map(|c| *c.view()) {
             None if mv.act == Act::Ask => mine.iter().filter(|b| s.minds.holds(mv.actor, &b.claim).is_none()).copied().collect(),
             None => Vec::new(),
             Some(t) => mine
@@ -592,7 +592,7 @@ mod bears_tests {
             for me in (0..n).map(PersonId) {
                 let actor = PersonId((me.0 + 1) % n);
                 for t in std::iter::once(None).chain(topics.iter().step_by(step).map(|t| Some(*t))) {
-                    let mv = Move { actor, target: me, act: Act::Ask, tone: Tone::Plain, topic: t };
+                    let mv = Move { actor, target: me, act: Act::Ask, tone: Tone::Plain, topic: t.as_ref().map(Claim::from_frame) };
                     let tc = t.as_ref().map(claim_of);
                     let about = Society::about(me, tc.as_ref());
                     let want = old_bears(&s, me, &mv, about);

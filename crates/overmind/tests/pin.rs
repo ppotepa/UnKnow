@@ -189,8 +189,8 @@ fn moment<'a>(now: GameTime, seed: u64, place: u32, mood: Tension, tension: &'a 
 
 /// Writes one exchange: the move, its outcome, every operation carried out, every record, and the hashes after.
 fn describe(out: &mut String, ex: &Exchange, soc: &Society) {
-    let m = ex.mv;
-    line(out, format!("  move {} {:?} {}>{} topic {}", m.act.name(), m.tone, m.actor.0, m.target.0, spell(m.topic)));
+    let m = &ex.mv;
+    line(out, format!("  move {} {:?} {}>{} topic {}", m.act.name(), m.tone, m.actor.0, m.target.0, spell(m.topic.as_ref().map(|c| *c.view()))));
     line(out, format!("  outcome {:?} ended {} earshot [{}] weight {}/{} honest {} specificity {} heard_by {}", ex.outcome, ex.ended, ids(&ex.earshot), ex.weight.power, ex.weight.resistance, ex.reading.honest, ex.reading.specificity, ex.reading.heard_by));
     let reply = ex.reply().map_or_else(|| "-".to_string(), |(a, t, f)| format!("{} {t:?} {}", a.name(), spell(f)));
     line(out, format!("  reply {reply}"));
@@ -259,7 +259,7 @@ fn drive(soc: &mut Society, seed: u64, people: u32, calls: u32, out: &mut String
         let topic = topic_of(s(11, 9), held, fresh, who(12));
         let near: Vec<(PersonId, u32)> = (0..people).map(p).filter(|q| *q != actor && *q != target).filter(|_| s(13, 3) != 0).map(|q| (q, 1 + pick(seed, 5000 + u64::from(call), u64::from(q.0), 10))).collect();
         let deal = (act == Act::Offer).then_some(Deal { seller: actor, buyer: target, item: Item::Bread, count: 1, coins: 2 + s(14, 5) });
-        let mv = Move { actor, target, act, tone: TONES[s(15, 4) as usize], topic };
+        let mv = Move { actor, target, act, tone: TONES[s(15, 4) as usize], topic: topic.as_ref().map(know::claim::Claim::from_frame) };
         let mood = Tension { anxiety: Unit::from_percent(s(16, 40) as u8), irritability: Unit::from_percent(s(17, 40) as u8), suspicion: Unit::from_percent(s(18, 40) as u8) };
         if call % 4 == 0 {
             talk = Talk::new();
@@ -348,7 +348,7 @@ fn every_act_against_every_topic() {
             let outcome = OUTCOMES[(i % 4) as usize];
             let tone = TONES[((i / 4) % 4) as usize];
             let topic = topic_of(variant, held, fresh, p(5));
-            let mv = Move { actor: p(0), target: p(1), act, tone, topic };
+            let mv = Move { actor: p(0), target: p(1), act, tone, topic: topic.as_ref().map(know::claim::Claim::from_frame) };
             let weight = Weight { power: 10 + (i % 7) as u16, resistance: 5 };
             let mut soc = base.clone();
             let mut tension = vec![Tension::ZERO; PEOPLE as usize];
@@ -356,7 +356,7 @@ fn every_act_against_every_topic() {
             let near = [(p(4), 2u32)];
             let m = moment(now, seed, 2, Tension::ZERO, &mut tension, &near, deal);
             m.tension[1] = Tension { anxiety: Unit::from_percent((i % 5 * 10) as u8), irritability: Unit::from_percent((i % 3 * 15) as u8), suspicion: Unit::from_percent((i % 7 * 8) as u8) };
-            let s = soc.situation(p(1), mv, read(&mv, variant == 4, 0), weight, outcome, &m);
+            let s = soc.situation(p(1), mv.clone(), read(&mv, variant == 4, 0), weight, outcome, &m);
             let mut rules = Rules;
             let ops = Policy::decide(&mut rules, &s);
             recorded(&mut body, &s, &ops, RecordPhase::Decide);
@@ -368,7 +368,7 @@ fn every_act_against_every_topic() {
                 line(&mut body, format!("  done {}", done_text(d)));
             }
             let reply = reply_of(&done);
-            let mut own = soc.situation(p(0), mv, read(&mv, variant == 4, 0), weight, outcome, &m);
+            let mut own = soc.situation(p(0), mv.clone(), read(&mv, variant == 4, 0), weight, outcome, &m);
             own.overheard = false;
             let react = Policy::react(&mut rules, &own, reply);
             recorded(&mut body, &own, &react, RecordPhase::React(reply));
@@ -454,7 +454,7 @@ fn moves_overheard_at_the_edge_of_earshot() {
             soc.minds.learn(p(0), seen(whole, now));
             let mut tension = vec![Tension::ZERO; PEOPLE as usize];
             let mut talk = Talk::new();
-            let mv = Move { actor: p(0), target: p(1), act: if round % 2 == 0 { Act::Tell } else { Act::Gossip }, tone: Tone::Plain, topic: Some(whole) };
+            let mv = Move { actor: p(0), target: p(1), act: if round % 2 == 0 { Act::Tell } else { Act::Gossip }, tone: Tone::Plain, topic: Some(know::claim::Claim::from_frame(&whole)) };
             let mut m = moment(GameTime(now.0 + u64::from(round) * 17), seed * 100 + u64::from(round), 2, Tension::ZERO, &mut tension, &near, None);
             let mut body = String::new();
             match soc.exchange(&mut Rules, &mut talk, mv, &mut m) {

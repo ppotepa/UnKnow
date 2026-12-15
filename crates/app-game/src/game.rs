@@ -1408,7 +1408,7 @@ mod tests {
         g.soc.minds.learn(g.player, Belief { claim, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now(), worn: 0 });
         g.begin_talk(who);
         let before = (g.soc.minds.beliefs(near).len(), g.soc.minds.relation(near, g.player));
-        let mv = Move { actor: g.player, target: who, act: Act::Gossip, tone: Tone::Plain, topic: Some(claim) };
+        let mv = Move { actor: g.player, target: who, act: Act::Gossip, tone: Tone::Plain, topic: Some(know::claim::Claim::from_frame(&claim)) };
         assert!(g.exchange_with(mv, &[(near, 0)], None));
         let after = (g.soc.minds.beliefs(near).len(), g.soc.minds.relation(near, g.player));
         assert_ne!(before, after);
@@ -1547,7 +1547,7 @@ mod stranger {
                 let mut talk = Talk::new();
                 let mut m = Moment { now: g.sim.now(), seed, mood: g.sim.mood(), place: g.place_here(), tension: &mut tension, near: &[], deal: None };
                 g.soc.exchange(&mut Rules, &mut talk, Move { actor: g.player, target: who, act: Act::Greet, tone: Tone::Plain, topic: None }, &mut m);
-                let ex = g.soc.exchange(&mut Rules, &mut talk, Move { actor: g.player, target: who, act, tone, topic: Some(topic) }, &mut m).unwrap();
+                let ex = g.soc.exchange(&mut Rules, &mut talk, Move { actor: g.player, target: who, act, tone, topic: Some(know::claim::Claim::from_frame(&topic)) }, &mut m).unwrap();
                 out[match ex.outcome { Outcome::Yields => 0, Outcome::Partly => 1, Outcome::Holds => 2, Outcome::Hardens => 3 }] += 1;
             }
         }

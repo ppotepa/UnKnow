@@ -9,7 +9,6 @@
 
 use crate::affect::{self, AffectStore, Social};
 use crate::op::{Bond, Op, Strand};
-use crate::said::claim_of;
 use crate::society::{Persona, Situation};
 use crate::trade::Deal;
 use crate::town::Town;
