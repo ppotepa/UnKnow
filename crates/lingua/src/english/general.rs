@@ -2179,6 +2179,17 @@ pub const CLASSES: &[Class] = &[
             ("brittle", "Broken", &[]),
         ],
     },
+    Class {
+        name: "kind character adjective",
+        cat: Cat::Adj,
+        concept: "Kind",
+        reading: None,
+        plain: &[
+            "generous", "cheerful", "patient", "loyal", "faithful", "trustworthy",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
