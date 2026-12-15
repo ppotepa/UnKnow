@@ -333,7 +333,7 @@ mod tests {
         hash_all(&BTreeMap::from([(1, build())]), &mut a);
         hash_all(&BTreeMap::from([(1, build())]), &mut b);
         assert_eq!(a.finish(), b.finish());
-        let (mut e, mut z) = (Hash64::new(), Hash64::new());
+        let (mut e, z) = (Hash64::new(), Hash64::new());
         hash_all(&BTreeMap::new(), &mut e);
         assert_eq!(e.finish(), z.finish());
     }

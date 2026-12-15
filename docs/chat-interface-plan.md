@@ -84,3 +84,5 @@ Gate after U4 to U6: `cargo test -p app-game` 293 passed, with `--features probe
 - Slash commands may stay as shortcuts but are neither needed nor advertised. The address comes from the text: a name, a nickname or a description at the start or end of a sentence is a vocative.
 - An unaddressed "Hello" is heard by everyone in reach. Each listener decides alone whether to answer, from motive and context: a keeper answers, someone in a group asks "Are you looking for me?", a crowd gives a few answers and not a chorus, a busy or distant person stays silent.
 - Defects found while testing, to fix in U10: in organic speech a whisper reaches a third person; town speech names a person the player has not learnt ("Hey there, Kan Garr."). Two tests that showed them were put on old speech meanwhile.
+
+| U12 | partly done 2026-12-15 | Dead-code and unused-`mut` warnings removed. `--fixture` stays in `app-headless` only: the player binary would need `town/fixtures`, which pulls research code into the shipped build; if wanted, gate it behind the `probe` feature. |

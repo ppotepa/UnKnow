@@ -590,6 +590,8 @@ pub(crate) fn act_on_furniture(g: &mut Game) -> bool {
 /// Every table, counter and shelf of the room within four tiles in front of the player (and
 /// any within one tile), nearest first, examined together: the sentences go to the notices.
 /// `ahead` is the step of the way the player faces. True when there was any.
+/// Only the probe calls it.
+#[cfg(feature = "probe")]
 pub(crate) fn examine_ahead(g: &mut Game, ahead: (i32, i32)) -> bool {
     if !g.say.on {
         return false;

@@ -96,12 +96,6 @@ fn lay_on(c: &mut Canvas, f: Furn, x: i32, y: i32, t: i32, items: &[(Kind, u16)]
     }
 }
 
-/// The room itself: floor, walls, doorway and furniture, behind the people,
-/// on a dark ground that fills the view `area` (x, y, w, h).
-pub fn room(c: &mut Canvas, r: &Room, cam: (i32, i32), t: i32, area: (i32, i32, i32, i32)) {
-    room_with(c, r, cam, t, area, None);
-}
-
 /// The same, drawing the things on tables, counters and shelves from the town's things when
 /// they are given, and as the furniture's own art shows them otherwise.
 pub fn room_with(c: &mut Canvas, r: &Room, cam: (i32, i32), t: i32, area: (i32, i32, i32, i32), living: Option<&Things>) {
