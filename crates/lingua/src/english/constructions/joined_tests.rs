@@ -101,12 +101,12 @@ fn because_and_time_clauses() {
         ),
         "I eat bread while I stay.",
     );
-    // A negated main clause under a because: the negation stays in the main clause.
+    // A negation over a because negates the main clause: the bread is not ready, and the cause stands.
     check(
         &format!(
-            "mcl1 Assert {H} | n0 Op Not n1 | n1 Op Because n2 n3 | n2 Ev Feel agent:n4 quality:n5 t:now a:state | n3 Ev Eat agent:n4 theme:n6 t:past | n4 En speaker | n5 En D Rest | n6 En D Bread"
+            "mcl1 Assert {H} | n0 Op Not n1 | n1 Op Because n2 n3 | n2 Ev Be theme:n4 quality:n5 t:now a:state | n3 Ev Feel agent:n6 quality:n7 t:now a:state | n4 En D Bread given | n5 En D Ready | n6 En D Baker given | n7 En D Rest"
         ),
-        "I am not tired because I ate bread.",
+        "The bread is not ready because the baker is tired.",
     );
 }
 
@@ -114,6 +114,19 @@ fn because_and_time_clauses() {
 fn three_kinds_of_if() {
     // The three kinds, with "you come" for the condition: the legend has no event for rain, so the
     // condition of the packet's sentences ("If it rains") is written with a verb it has.
+    // The unlikely if takes "were" for "be" with every subject.
+    check(
+        &format!(
+            "mcl1 Assert {H} | n0 Op If.unlikely n1 n2 | n1 Ev Be theme:n3 quality:n4 t:now a:state | n2 Ev Stay agent:n5 t:fut | n3 En T1 | n4 En D Ready | n5 En speaker"
+        ),
+        "If it were ready, I would stay.",
+    );
+    check(
+        &format!(
+            "mcl1 Assert {H} | n0 Op If.unlikely n1 n2 | n1 Ev Be theme:n3 quality:n4 t:now a:state | n2 Ev Stay agent:n5 t:fut | n3 En speaker | n4 En D Ready | n5 En speaker"
+        ),
+        "If I were ready, I would stay.",
+    );
     check(
         &format!(
             "mcl1 Assert {H} | n0 Op If.open n1 n2 | n1 Ev Come agent:n3 t:now | n2 Ev Stay agent:n4 t:fut | n3 En addressee | n4 En speaker"
@@ -181,12 +194,39 @@ fn reported_speech_and_backshift() {
         ),
         "She said that the shop would be ready.",
     );
+    // A holder who is a record of unknown sex is "they", never "it" (a holder is a person).
+    check(
+        &format!(
+            "{report} | n0 Op Says n1 n2 | n1 En #2 | n2 Ev Aid agent:n3 recipient:n4 t:fut m:can | n3 En addressee | n4 En speaker"
+        ),
+        "They said that you could help me.",
+    );
+    // A habit reported in the past is not written (its backshift would name one occasion).
+    let habit = Message::parse(&format!(
+        "{report} | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Sell agent:n3 theme:n4 t:now a:hab | n3 En D Inn given | n4 En D Meal"
+    ))
+    .unwrap();
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity };
+    assert!(say(&habit, &who, Style { contract: true }).is_err());
     // A negated report: the verb takes "do".
     check(
         &format!(
             "mcl1 Assert {H} | n0 Op Not n1 | n1 Op Says n2 n3 | n2 En P2 | n3 Ev Be theme:n4 quality:n5 t:now a:state | n4 En D Shop given | n5 En D Ready"
         ),
         "She doesn't say that the shop is ready.",
+    );
+}
+
+#[test]
+fn feel_bad_is_feel_not_be() {
+    // "bad" is a quality felt: "I feel bad", not "I'm bad". A feeling state keeps "I'm hungry".
+    check(
+        &format!("mcl1 Assert {H} | n0 Ev Feel agent:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Bad"),
+        "I feel bad.",
+    );
+    check(
+        &format!("mcl1 Assert {H} | n0 Op And n1 n4 | n1 Ev Feel agent:n2 quality:n3 t:now a:state | n2 En speaker | n3 En D Bad | n4 Ev Feel agent:n2 quality:n5 t:now a:state | n5 En D Hunger"),
+        "I feel bad and I'm hungry.",
     );
 }
 
@@ -211,6 +251,11 @@ fn wants_to_and_wants_you_to() {
     check(
         "mcl1 Report sp:speaker ad:addressee c:Heard s:Told(P2) | n0 Op Wants n1 n2 | n1 En P2 | n2 Ev Go agent:n1 t:now",
         "She wanted to go.",
+    );
+    // A wanted state of a thing: the thing is the object of "want", and "to be" carries the quality.
+    check(
+        &format!("mcl1 Assert {H} | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En D Bread given | n4 En D Ready"),
+        "I want the bread to be ready.",
     );
     // A negation of wanting: "do not want".
     check(

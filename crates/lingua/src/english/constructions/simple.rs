@@ -346,9 +346,10 @@ impl<'a> B<'a> {
         let mut of_group = None;
         if let Some(o) = of {
             match self.node(o) {
-                Some(Node::En(Ent::Desc { concept, count, qualities, of, given })) => {
-                    of_group = Some(Box::new(self.desc(*concept, *count, qualities, *of, *given, depth + 1)?));
-                    det = Det::The;
+                // "the baker's workshop" would be the English; the possessive of a noun is not written
+                // yet, so "the workshop of the baker" is not composed.
+                Some(Node::En(Ent::Desc { .. })) => {
+                    return Err(Gap::Unsupported("an owner that is a noun: the possessive is not written yet"));
                 }
                 Some(Node::En(Ent::Name(k))) => {
                     let name = self.m.names.get(*k as usize).ok_or(Gap::Unsupported("a name that is not carried"))?;
@@ -413,7 +414,11 @@ impl<'a> B<'a> {
                 Some(Node::En(Ent::Asked)) => shape.kind == Kind::Wh,
                 _ => false,
             });
-        let feel_be = concept_name == "Feel" && get(Role::Quality).is_some();
+        // A feeling is a state ("I'm tired"); "bad" is a quality felt, so "I feel bad", not "I'm bad".
+        let feel_be = concept_name == "Feel"
+            && get(Role::Quality).is_some_and(|q| {
+                !matches!(self.node(q), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Bad")
+            });
         let cost_be = concept_name == "Cost" && get(Role::Amount).is_some_and(is_asked);
  if feel_be && get(Role::Patient).is_some() {
             return Err(Gap::Unsupported("a feeling about someone"));

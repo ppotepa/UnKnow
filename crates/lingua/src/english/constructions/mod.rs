@@ -123,7 +123,7 @@ pub const CONSTRUCTIONS: &[Construction] = &[
     cons_joined("if-open", Act::Assert, "If you come, I will stay."),
     cons_joined("if-unlikely", Act::Assert, "If you came, I would stay."),
     cons_joined("if-counter", Act::Assert, "If you had come, I would have stayed."),
-    cons_joined("not-because", Act::Assert, "I am not tired because I ate bread."),
+    cons_joined("not-because", Act::Assert, "The bread is not ready because the baker is tired."),
     cons_joined("says-that", Act::Assert, "She says that the shop is ready."),
     cons_joined("said-that", Act::Report, "She said that the shop was ready."),
     cons_joined("knows-that", Act::Assert, "She knows that the shop is ready."),
