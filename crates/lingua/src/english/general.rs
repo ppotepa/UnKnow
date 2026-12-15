@@ -562,6 +562,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "heating verb",
+        cat: Cat::Verb,
+        concept: "Make",
+        reading: Some(EConcept::Make),
+        plain: &[
+            "warm", "heat", "cool", "chill", "thaw", "singe", "scorch", "char",
+            "smoulder", "reheat", "parch", "sear",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
