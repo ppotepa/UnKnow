@@ -60,6 +60,8 @@ mod stage6d2;
 mod stage6e;
 #[cfg(test)]
 mod organic_tests;
+#[cfg(test)]
+mod pin;
 mod room;
 mod request;
 mod scribe;

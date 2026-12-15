@@ -1,0 +1,185 @@
+== talk s1 menu now
+known [PersonId(0), PersonId(1), PersonId(11)]
+close -> Close
+== menus s1 sweep
+-- stage Group group 0
+Ask -> Group(0)
+Tell -> Group(1)
+Regard -> Group(2)
+Press -> Group(3)
+Leave -> Group(4)
+-- stage Act group 0
+ask -> Act(Ask)
+-- stage Act group 1
+tell -> Act(Tell)
+gossip -> Act(Gossip)
+warn -> Act(Warn)
+-- stage Act group 2
+praise -> Act(Praise)
+tease -> Act(Tease)
+insult -> Act(Insult)
+apologise -> Act(Apologise)
+console -> Act(Console)
+-- stage Act group 3
+insist -> Act(Insist)
+threaten -> Act(Threaten)
+-- stage Act group 4
+take leave -> Act(TakeLeave)
+-- stage Topic group 0
+- -> Topic(-)
+-- stage Tone group 0
+plain -> Tone(Plain)
+warm -> Tone(Warm)
+firm -> Tone(Firm)
+sly -> Tone(Sly)
+-- stage Over group 0
+close -> Close
+-- stage Wares group 0
+buy loaf of bread (3)  2c -> Ware(Bread,false)
+buy cut of meat (3)  4c -> Ware(Meat,false)
+buy hide (2)  6c -> Ware(Hide,false)
+sell loaf of bread  1c -> Ware(Bread,true)
+sell hide  2c -> Ware(Hide,true)
+-- stage Bid group 0
+-- stage Terms group 0
+-- topics of Ask
+what is new -> Topic(-)
+who do people heed? -> Town
+about Fas -> Topic(ask(thing feel(agent:bedre patient:fas)))
+about Yora -> Topic(ask(thing feel(agent:bedre patient:yora)))
+about Bedre -> Topic(ask(thing feel(agent:bedre patient:bedre2)))
+is it true: Fas attacked bedre -> Topic(attack(agent:fas patient:bedre))
+is it true: Yora attacked bedre -> Topic(attack(agent:yora patient:bedre))
+is it true: Bedre attacked bedre -> Topic(attack(agent:bedre2 patient:bedre))
+is it true: Fas gave to someone -> Topic(give(agent:fas patient:someone))
+is it true: Yora gave to someone -> Topic(give(agent:yora patient:someone))
+is it true: Bedre gave to someone -> Topic(give(agent:bedre2 patient:someone))
+-- topics of Tell
+Fas attacked bedre -> Topic(attack(agent:fas patient:bedre))
+Yora attacked bedre -> Topic(attack(agent:yora patient:bedre))
+Bedre attacked bedre -> Topic(attack(agent:bedre2 patient:bedre))
+Fas gave to someone -> Topic(give(agent:fas patient:someone))
+Yora gave to someone -> Topic(give(agent:yora patient:someone))
+Bedre gave to someone -> Topic(give(agent:bedre2 patient:someone))
+A slight old white-haired stranger in teal likes a broad old stranger in purple -> Topic(feel(agent:kan patient:alta thing:liking))
+I killed the boar -> Topic(kill(agent:you patient:boar place:at(p15) time:d60))
+-- topics of Gossip
+Fas attacked bedre -> Topic(attack(agent:fas patient:bedre))
+Yora attacked bedre -> Topic(attack(agent:yora patient:bedre))
+Bedre attacked bedre -> Topic(attack(agent:bedre2 patient:bedre))
+Fas gave to someone -> Topic(give(agent:fas patient:someone))
+Yora gave to someone -> Topic(give(agent:yora patient:someone))
+Bedre gave to someone -> Topic(give(agent:bedre2 patient:someone))
+A slight old white-haired stranger in teal likes a broad old stranger in purple -> Topic(feel(agent:kan patient:alta thing:liking))
+-- topics of Warn
+Fas attacked bedre -> Topic(attack(agent:fas patient:bedre))
+Yora attacked bedre -> Topic(attack(agent:yora patient:bedre))
+Bedre attacked bedre -> Topic(attack(agent:bedre2 patient:bedre))
+Fas gave to someone -> Topic(give(agent:fas patient:someone))
+Yora gave to someone -> Topic(give(agent:yora patient:someone))
+Bedre gave to someone -> Topic(give(agent:bedre2 patient:someone))
+A slight old white-haired stranger in teal likes a broad old stranger in purple -> Topic(feel(agent:kan patient:alta thing:liking))
+-- topics of Praise
+- -> Topic(-)
+-- topics of Tease
+- -> Topic(-)
+-- topics of Insult
+- -> Topic(-)
+-- topics of Apologise
+- -> Topic(-)
+-- topics of Console
+- -> Topic(-)
+-- topics of Insist
+what is new -> Topic(-)
+about Fas -> Topic(ask(thing feel(agent:bedre patient:fas)))
+about Yora -> Topic(ask(thing feel(agent:bedre patient:yora)))
+about Bedre -> Topic(ask(thing feel(agent:bedre patient:bedre2)))
+is it true: Fas attacked bedre -> Topic(attack(agent:fas patient:bedre))
+is it true: Yora attacked bedre -> Topic(attack(agent:yora patient:bedre))
+is it true: Bedre attacked bedre -> Topic(attack(agent:bedre2 patient:bedre))
+is it true: Fas gave to someone -> Topic(give(agent:fas patient:someone))
+is it true: Yora gave to someone -> Topic(give(agent:yora patient:someone))
+is it true: Bedre gave to someone -> Topic(give(agent:bedre2 patient:someone))
+-- topics of Threaten
+- -> Topic(-)
+-- topics of TakeLeave
+- -> Topic(-)
+-- topics of Insist
+what is new -> Topic(-)
+about Fas -> Topic(ask(thing feel(agent:bedre patient:fas)))
+about Yora -> Topic(ask(thing feel(agent:bedre patient:yora)))
+about Bedre -> Topic(ask(thing feel(agent:bedre patient:bedre2)))
+is it true: Fas attacked bedre -> Topic(attack(agent:fas patient:bedre))
+is it true: Yora attacked bedre -> Topic(attack(agent:yora patient:bedre))
+is it true: Bedre attacked bedre -> Topic(attack(agent:bedre2 patient:bedre))
+is it true: Fas gave to someone -> Topic(give(agent:fas patient:someone))
+is it true: Yora gave to someone -> Topic(give(agent:yora patient:someone))
+is it true: Bedre gave to someone -> Topic(give(agent:bedre2 patient:someone))
+-- topics of Greet
+- -> Topic(-)
+-- topics of Confirm
+- -> Topic(-)
+== menus s1 menu now
+known [PersonId(0), PersonId(1), PersonId(2), PersonId(3)]
+Ask -> Group(0)
+Tell -> Group(1)
+Regard -> Group(2)
+Press -> Group(3)
+Leave -> Group(4)
+== group s1 menu now
+known []
+== board s1 menu now
+known [PersonId(0), PersonId(2), PersonId(3), PersonId(4), PersonId(6), PersonId(9), PersonId(10), PersonId(12), PersonId(14)]
+== boar s1 menu now
+known []
+== uninvited s1 menu now
+known []
+== tavern s1 menu now
+known []
+== neighbour accepted s1 menu now
+known [PersonId(11)]
+Ask -> Group(0)
+Tell -> Group(1)
+Regard -> Group(2)
+Press -> Group(3)
+Leave -> Group(4)
+== neighbour refused s1 menu now
+known []
+== view Out s1 menu now
+known [PersonId(9)]
+== view Far s1 menu now
+known []
+== view Middle s1 menu now
+known [PersonId(0)]
+== view Near s1 menu now
+known [PersonId(0)]
+== talk s2 menu now hash=2542dd556be88713 lines=2
+== menus s2 sweep hash=5419ce992642d8b7 lines=150
+== menus s2 menu now hash=6fd00f332274c3a0 lines=6
+== group s2 menu now hash=8162dd3ec60a79d1 lines=1
+== board s2 menu now hash=7490e45965e5b573 lines=1
+== boar s2 menu now hash=acf3b983d96ae4e9 lines=1
+== uninvited s2 menu now hash=51a58345ee33b119 lines=1
+== tavern s2 menu now hash=acf3b983d96ae4e9 lines=1
+== neighbour accepted s2 menu now hash=4aee4c0a0f87c0fe lines=6
+== neighbour refused s2 menu now hash=8162dd3ec60a79d1 lines=1
+== view Out s2 menu now hash=acf3b983d96ae4e9 lines=1
+== view Far s2 menu now hash=acf3b983d96ae4e9 lines=1
+== view Middle s2 menu now hash=4b44d200931db942 lines=1
+== view Near s2 menu now hash=4b44d200931db942 lines=1
+== talk s3 menu now hash=bd4a8f6a7c1694a3 lines=2
+== menus s3 sweep hash=44a407d565874049 lines=156
+== menus s3 menu now hash=787302b21201bc04 lines=6
+== group s3 menu now hash=8162dd3ec60a79d1 lines=1
+== board s3 menu now hash=f299460123b22f4a lines=1
+== boar s3 menu now hash=f39c93b15374ae13 lines=1
+== uninvited s3 menu now hash=5ce2095045eca67d lines=1
+== tavern s3 menu now hash=f39c93b15374ae13 lines=1
+== neighbour accepted s3 menu now hash=6820303d8da766ae lines=6
+== neighbour refused s3 menu now hash=8162dd3ec60a79d1 lines=1
+== view Out s3 menu now hash=20dcd8b8bb902880 lines=1
+== view Far s3 menu now hash=f39c93b15374ae13 lines=1
+== view Middle s3 menu now hash=dbb3ce5e3aa7a076 lines=1
+== view Near s3 menu now hash=dbb3ce5e3aa7a076 lines=1
+== group s122 menu now
+known [PersonId(7), PersonId(14)]

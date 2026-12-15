@@ -1,0 +1,544 @@
+== loudness of 20 verbs in 6 modes (Fact Not Maybe Wants Asks AsksIf)
+Attack: 1 1 1 1 1 1
+Flee: 1 1 1 1 1 1
+Kill: 1 1 1 1 1 1
+Hunt: 0 0 0 0 0 0
+Steal: -1 -1 -1 -1 -1 -1
+Give: 0 0 0 0 0 0
+Rescue: 1 1 1 1 1 1
+Insult: 1 1 1 1 1 1
+Lie: -1 -1 -1 -1 -1 -1
+BreakPromise: -1 -1 -1 -1 -1 -1
+Trespass: -1 -1 -1 -1 -1 -1
+Quarrel: 1 1 1 1 1 1
+Fright: 1 1 1 1 1 1
+Ruin: 1 1 1 1 1 1
+Feel: -1 -1 -1 -1 -1 -1
+Owe: -1 -1 -1 -1 -1 -1
+Need: 0 0 0 0 0 0
+Offer: 0 0 0 0 0 0
+Seek: 0 0 0 0 0 0
+Dwell: 0 0 0 0 0 0
+== talk s1 hearing
+talk PersonId(7)>PersonId(6) rescue(agent:lemon patient:alta place:near(p2) time:d8) "Mark me, I know first-hand that Lemon Marler saved me near The Ember Plow long ago!" born=0 until=240 began=5227200 mark=51 caught=Far event=Some(EventId(212))
+talk PersonId(10)>PersonId(14) rescue(agent:lemon patient:malin place:at(p2) time:d59) "Mark me, yesterday, Lemon Marler saved me at The Ember Plow, as I know first-hand!" born=0 until=240 began=5227200 mark=53 caught=Out event=Some(EventId(245))
+talk PersonId(13)>PersonId(7) attack(agent:lemon patient:bedre place:at(p2) time:d53) "I think Lemon Marler attacked Bedre Harlley at The Ember Plow a week ago. I was told!" born=0 until=240 began=5227200 mark=55 caught=Far event=Some(EventId(260))
+of attack(agent:boar patient:bedre place:near(p1) time:d60) = None
+of attack(agent:bedre patient:someone) = None
+of flee(agent:fas patient:fas) = None
+of kill(agent:yora patient:yora) = None
+of hunt(agent:bedre2 patient:someone) = None
+of steal(agent:kana patient:kana) = None
+of give(agent:bedre patient:wiric) = None
+of rescue(agent:fas patient:someone) = None
+of insult(agent:yora patient:bedre) = None
+of lie(agent:bedre2 patient:fas) = None
+of breakpromise(agent:kana patient:someone) = None
+of trespass(agent:bedre patient:bedre2) = None
+of quarrel(agent:fas patient:kana) = None
+of fright(agent:yora patient:someone) = None
+of ruin(agent:bedre2 patient:kan) = None
+of feel(agent:kana patient:bedre) = None
+of owe(agent:bedre patient:someone) = None
+of need(agent:fas patient:yora) = None
+of offer(agent:yora patient:bedre2) = None
+of seek(agent:bedre2 patient:someone) = None
+of dwell(agent:kana patient:wiric) = None
+of attack(agent:bedre patient:kan) = None
+of flee(agent:fas patient:someone) = None
+of kill(agent:yora patient:fas) = None
+of hunt(agent:bedre2 patient:yora) = None
+of steal(agent:kana patient:someone) = None
+of give(agent:bedre patient:kana) = None
+of rescue(agent:fas patient:wiric) = None
+of insult(agent:yora patient:someone) = None
+of lie(agent:bedre2 patient:bedre) = None
+of breakpromise(agent:kana patient:fas) = None
+== menus s1 hearing
+talk PersonId(7)>PersonId(6) rescue(agent:lemon patient:alta place:near(p2) time:d8) "Mark me, I know first-hand that Lemon Marler saved me near The Ember Plow long ago!" born=0 until=240 began=5227200 mark=51 caught=Far event=Some(EventId(212))
+talk PersonId(10)>PersonId(14) rescue(agent:lemon patient:malin place:at(p2) time:d59) "Mark me, yesterday, Lemon Marler saved me at The Ember Plow, as I know first-hand!" born=0 until=240 began=5227200 mark=53 caught=Out event=Some(EventId(245))
+talk PersonId(13)>PersonId(7) attack(agent:lemon patient:bedre place:at(p2) time:d53) "I think Lemon Marler attacked Bedre Harlley at The Ember Plow a week ago. I was told!" born=0 until=240 began=5227200 mark=55 caught=Far event=Some(EventId(260))
+of attack(agent:bedre patient:someone) = None
+of flee(agent:fas patient:fas) = None
+of kill(agent:yora patient:yora) = None
+of hunt(agent:bedre2 patient:someone) = None
+of steal(agent:kana patient:kana) = None
+of give(agent:bedre patient:wiric) = None
+of rescue(agent:fas patient:someone) = None
+of insult(agent:yora patient:bedre) = None
+of lie(agent:bedre2 patient:fas) = None
+of breakpromise(agent:kana patient:someone) = None
+of trespass(agent:bedre patient:bedre2) = None
+of quarrel(agent:fas patient:kana) = None
+of fright(agent:yora patient:someone) = None
+of ruin(agent:bedre2 patient:kan) = None
+of feel(agent:kana patient:bedre) = None
+of owe(agent:bedre patient:someone) = None
+of need(agent:fas patient:yora) = None
+of offer(agent:yora patient:bedre2) = None
+of seek(agent:bedre2 patient:someone) = None
+of dwell(agent:kana patient:wiric) = None
+of attack(agent:bedre patient:kan) = None
+of flee(agent:fas patient:someone) = None
+of kill(agent:yora patient:fas) = None
+of hunt(agent:bedre2 patient:yora) = None
+of steal(agent:kana patient:someone) = None
+of give(agent:bedre patient:kana) = None
+of rescue(agent:fas patient:wiric) = None
+of insult(agent:yora patient:someone) = None
+of lie(agent:bedre2 patient:bedre) = None
+of breakpromise(agent:kana patient:fas) = None
+== group s1 hearing
+of attack(agent:bedre patient:someone) = None
+of flee(agent:fas patient:fas) = None
+of kill(agent:yora patient:yora) = None
+of hunt(agent:bedre2 patient:someone) = None
+of steal(agent:kana patient:kana) = None
+of give(agent:bedre patient:wiric) = None
+of rescue(agent:fas patient:someone) = None
+of insult(agent:yora patient:bedre) = None
+of lie(agent:bedre2 patient:fas) = None
+of breakpromise(agent:kana patient:someone) = None
+of trespass(agent:bedre patient:bedre2) = None
+of quarrel(agent:fas patient:kana) = None
+of fright(agent:yora patient:someone) = None
+of ruin(agent:bedre2 patient:kan) = None
+of feel(agent:kana patient:bedre) = None
+of owe(agent:bedre patient:someone) = None
+of need(agent:fas patient:yora) = None
+of offer(agent:yora patient:bedre2) = None
+of seek(agent:bedre2 patient:someone) = None
+of dwell(agent:kana patient:wiric) = None
+of attack(agent:bedre patient:kan) = None
+of flee(agent:fas patient:someone) = None
+of kill(agent:yora patient:fas) = None
+of hunt(agent:bedre2 patient:yora) = None
+of steal(agent:kana patient:someone) = None
+of give(agent:bedre patient:kana) = None
+of rescue(agent:fas patient:wiric) = None
+of insult(agent:yora patient:someone) = None
+of lie(agent:bedre2 patient:bedre) = None
+of breakpromise(agent:kana patient:fas) = None
+== board s1 hearing
+talk PersonId(7)>PersonId(6) rescue(agent:lemon patient:alta place:near(p2) time:d8) "Mark me, I know first-hand that Lemon Marler saved me near The Ember Plow long ago!" born=0 until=240 began=5227200 mark=51 caught=Far event=Some(EventId(212))
+talk PersonId(10)>PersonId(14) rescue(agent:lemon patient:malin place:at(p2) time:d59) "Mark me, yesterday, Lemon Marler saved me at The Ember Plow, as I know first-hand!" born=0 until=240 began=5227200 mark=53 caught=Out event=Some(EventId(245))
+talk PersonId(13)>PersonId(7) attack(agent:lemon patient:bedre place:at(p2) time:d53) "I think Lemon Marler attacked Bedre Harlley at The Ember Plow a week ago. I was told!" born=0 until=240 began=5227200 mark=55 caught=Far event=Some(EventId(260))
+of attack(agent:bedre patient:someone) = None
+of attack(agent:bedre patient:someone) = None
+of flee(agent:fas patient:fas) = None
+of kill(agent:yora patient:yora) = None
+of hunt(agent:bedre2 patient:someone) = None
+of steal(agent:kana patient:kana) = None
+of give(agent:bedre patient:wiric) = None
+of rescue(agent:fas patient:someone) = None
+of insult(agent:yora patient:bedre) = None
+of lie(agent:bedre2 patient:fas) = None
+of breakpromise(agent:kana patient:someone) = None
+of trespass(agent:bedre patient:bedre2) = None
+of quarrel(agent:fas patient:kana) = None
+of fright(agent:yora patient:someone) = None
+of ruin(agent:bedre2 patient:kan) = None
+of feel(agent:kana patient:bedre) = None
+of owe(agent:bedre patient:someone) = None
+of need(agent:fas patient:yora) = None
+of offer(agent:yora patient:bedre2) = None
+of seek(agent:bedre2 patient:someone) = None
+of dwell(agent:kana patient:wiric) = None
+of attack(agent:bedre patient:kan) = None
+of flee(agent:fas patient:someone) = None
+of kill(agent:yora patient:fas) = None
+of hunt(agent:bedre2 patient:yora) = None
+of steal(agent:kana patient:someone) = None
+of give(agent:bedre patient:kana) = None
+of rescue(agent:fas patient:wiric) = None
+of insult(agent:yora patient:someone) = None
+of lie(agent:bedre2 patient:bedre) = None
+of breakpromise(agent:kana patient:fas) = None
+== boar s1 hearing
+talk PersonId(7)>PersonId(6) rescue(agent:lemon patient:alta place:near(p2) time:d8) "Mark me, I know first-hand that Lemon Marler saved me near The Ember Plow long ago!" born=0 until=240 began=5227200 mark=51 caught=Far event=Some(EventId(212))
+talk PersonId(10)>PersonId(14) rescue(agent:lemon patient:malin place:at(p2) time:d59) "Mark me, yesterday, Lemon Marler saved me at The Ember Plow, as I know first-hand!" born=0 until=240 began=5227200 mark=53 caught=Out event=Some(EventId(245))
+talk PersonId(13)>PersonId(7) attack(agent:lemon patient:bedre place:at(p2) time:d53) "I think Lemon Marler attacked Bedre Harlley at The Ember Plow a week ago. I was told!" born=0 until=240 began=5227200 mark=55 caught=Far event=Some(EventId(260))
+of kill(agent:you patient:boar place:at(p15) time:d60) = None
+of attack(agent:bedre patient:someone) = None
+of flee(agent:fas patient:fas) = None
+of kill(agent:yora patient:yora) = None
+of hunt(agent:bedre2 patient:someone) = None
+of steal(agent:kana patient:kana) = None
+of give(agent:bedre patient:wiric) = None
+of rescue(agent:fas patient:someone) = None
+of insult(agent:yora patient:bedre) = None
+of lie(agent:bedre2 patient:fas) = None
+of breakpromise(agent:kana patient:someone) = None
+of trespass(agent:bedre patient:bedre2) = None
+of quarrel(agent:fas patient:kana) = None
+of fright(agent:yora patient:someone) = None
+of ruin(agent:bedre2 patient:kan) = None
+of feel(agent:kana patient:bedre) = None
+of owe(agent:bedre patient:someone) = None
+of need(agent:fas patient:yora) = None
+of offer(agent:yora patient:bedre2) = None
+of seek(agent:bedre2 patient:someone) = None
+of dwell(agent:kana patient:wiric) = None
+of attack(agent:bedre patient:kan) = None
+of flee(agent:fas patient:someone) = None
+of kill(agent:yora patient:fas) = None
+of hunt(agent:bedre2 patient:yora) = None
+of steal(agent:kana patient:someone) = None
+of give(agent:bedre patient:kana) = None
+of rescue(agent:fas patient:wiric) = None
+of insult(agent:yora patient:someone) = None
+of lie(agent:bedre2 patient:bedre) = None
+of breakpromise(agent:kana patient:fas) = None
+== uninvited s1 hearing
+talk PersonId(7)>PersonId(6) rescue(agent:lemon patient:alta place:at(p2) time:about(d8)) "Mark me, I know first-hand that Lemon Marler saved me at The Ember Plow, long ago!" born=0 until=240 began=5263200 mark=51 caught=Out event=Some(EventId(211))
+talk PersonId(10)>PersonId(14) rescue(agent:lemon patient:malin place:at(p2) time:d59) "Mark me, Lemon Marler saved me at The Ember Plow yesterday, as I know first-hand!" born=0 until=240 began=5263200 mark=54 caught=Out event=Some(EventId(245))
+talk PersonId(13)>PersonId(7) attack(agent:lemon patient:bedre place:near(p2) time:d53) "I think Lemon Marler attacked Bedre Harlley near The Ember Plow a week ago, as I was told!" born=0 until=240 began=5263200 mark=56 caught=Out event=Some(EventId(260))
+talk PersonId(1)>PersonId(2) insult(agent:wila patient:fas place:at(p4) time:d38) "Look, Wila Woldham insulted me at Shrine of Aelur some weeks ago. Know it!" born=0 until=240 began=5263200 mark=59 caught=Out event=Some(EventId(314))
+talk PersonId(9)>PersonId(14) rescue(agent:lemon patient:alta place:at(p2) time:about(d8)) "Mark me, I saved Alta Garr at The Ember Plow, long ago, as I know first-hand!" born=0 until=240 began=5263200 mark=62 caught=Out event=Some(EventId(333))
+talk PersonId(10)>PersonId(15) rescue(agent:lemon patient:malin place:at(p2) time:d59) "Mark me, Lemon Marler saved me at The Ember Plow yesterday, as I know first-hand!" born=0 until=240 began=5263200 mark=65 caught=Out event=Some(EventId(338))
+talk PersonId(11)>PersonId(9) insult(agent:wila patient:fas place:at(p4) time:d38) "Look, I insulted Fas Harlley at Shrine of Aelur. Know it!" born=0 until=240 began=5263200 mark=67 caught=Out event=Some(EventId(354))
+talk PersonId(8)>PersonId(7) insult(agent:elna patient:wiric place:at(p3) time:d34) "Look, Elna Vennley insulted Wiric Brantham at Sarner Goods some weeks ago. Was told!" born=0 until=240 began=5263200 mark=69 caught=Out event=Some(EventId(359))
+talk PersonId(8)>PersonId(5) attack(agent:fana patient:yora place:at(p3) time:d21) "Maybe Fana Haskley attacked Yora Harlley at Sarner Goods long ago. Was told!" born=0 until=240 began=5263200 mark=71 caught=Out event=Some(EventId(364))
+talk PersonId(4)>PersonId(7) rescue(agent:yora patient:kana place:at(p8) time:d51) "Look, Yora Harlley saved me at Harlley Joinery. Know it!" born=0 until=240 began=5263200 mark=75 caught=Out event=Some(EventId(370))
+talk PersonId(13)>PersonId(14) attack(agent:boar patient:win place:near(p15) time:d60) "Mark me, the boar attacked me near Paskham Farm today, as I know first-hand!" born=0 until=240 began=5263200 mark=82 caught=Out event=Some(EventId(401))
+talk PersonId(8)>PersonId(6) insult(agent:elna patient:a-potter place:at(p3) time:d34) "Look, Elna Vennley insulted a potter at Sarner Goods some weeks ago. Was told!" born=0 until=240 began=5263200 mark=87 caught=Out event=Some(EventId(417))
+talk PersonId(13)>PersonId(14) rescue(agent:kan patient:alta place:at(p2) time:d58) "I think Kan Garr saved Alta Garr at The Ember Plow two days ago, as I was told!" born=0 until=240 began=5263200 mark=89 caught=Out event=Some(EventId(427))
+talk PersonId(0)>PersonId(11) give(agent:bedre2 patient:bedre thing:cut-of-meat place:at(p0) time:d28) "Bedre Brantham gave cut of meat to me at Market Square long ago. Know it." born=0 until=240 began=5263200 mark=91 caught=Out event=Some(EventId(431))
+talk PersonId(0)>PersonId(8) give(agent:bedre2 patient:bedre thing:cut-of-meat place:at(p0) time:about(d28)) "Bedre Brantham gave cut of meat to me at Market Square, long ago. Know it." born=0 until=240 began=5263200 mark=93 caught=Out event=Some(EventId(435))
+talk PersonId(6)>PersonId(8) rescue(agent:lemon patient:alta place:at(p2) time:about(d8)) "Mark me, Lemon Marler saved Alta Garr at The Ember Plow, long ago, as I was told!" born=0 until=240 began=5263200 mark=96 caught=Out event=Some(EventId(444))
+of attack(agent:bedre patient:someone) = None
+of flee(agent:fas patient:fas) = None
+of kill(agent:yora patient:yora) = None
+of hunt(agent:bedre2 patient:someone) = None
+of steal(agent:kana patient:kana) = None
+of give(agent:bedre patient:wiric) = None
+of rescue(agent:fas patient:someone) = None
+of insult(agent:yora patient:bedre) = None
+of lie(agent:bedre2 patient:fas) = None
+of breakpromise(agent:kana patient:someone) = None
+of trespass(agent:bedre patient:bedre2) = None
+of quarrel(agent:fas patient:kana) = None
+of fright(agent:yora patient:someone) = None
+of ruin(agent:bedre2 patient:kan) = None
+of feel(agent:kana patient:bedre) = None
+of owe(agent:bedre patient:someone) = None
+of need(agent:fas patient:yora) = None
+of offer(agent:yora patient:bedre2) = None
+of seek(agent:bedre2 patient:someone) = None
+of dwell(agent:kana patient:wiric) = None
+of attack(agent:bedre patient:kan) = None
+of flee(agent:fas patient:someone) = None
+of kill(agent:yora patient:fas) = None
+of hunt(agent:bedre2 patient:yora) = None
+of steal(agent:kana patient:someone) = None
+of give(agent:bedre patient:kana) = None
+of rescue(agent:fas patient:wiric) = None
+of insult(agent:yora patient:someone) = None
+of lie(agent:bedre2 patient:bedre) = None
+of breakpromise(agent:kana patient:fas) = None
+== tavern s1 hearing
+of attack(agent:bedre patient:someone) = None
+of flee(agent:fas patient:fas) = None
+of kill(agent:yora patient:yora) = None
+of hunt(agent:bedre2 patient:someone) = None
+of steal(agent:kana patient:kana) = None
+of give(agent:bedre patient:wiric) = None
+of rescue(agent:fas patient:someone) = None
+of insult(agent:yora patient:bedre) = None
+of lie(agent:bedre2 patient:fas) = None
+of breakpromise(agent:kana patient:someone) = None
+of trespass(agent:bedre patient:bedre2) = None
+of quarrel(agent:fas patient:kana) = None
+of fright(agent:yora patient:someone) = None
+of ruin(agent:bedre2 patient:kan) = None
+of feel(agent:kana patient:bedre) = None
+of owe(agent:bedre patient:someone) = None
+of need(agent:fas patient:yora) = None
+of offer(agent:yora patient:bedre2) = None
+of seek(agent:bedre2 patient:someone) = None
+of dwell(agent:kana patient:wiric) = None
+of attack(agent:bedre patient:kan) = None
+of flee(agent:fas patient:someone) = None
+of kill(agent:yora patient:fas) = None
+of hunt(agent:bedre2 patient:yora) = None
+of steal(agent:kana patient:someone) = None
+of give(agent:bedre patient:kana) = None
+of rescue(agent:fas patient:wiric) = None
+of insult(agent:yora patient:someone) = None
+of lie(agent:bedre2 patient:bedre) = None
+of breakpromise(agent:kana patient:fas) = None
+== neighbour accepted s1 hearing
+of fright(patient:wila place:at(p0) time:d60) = None
+of attack(agent:bedre patient:someone) = None
+of flee(agent:fas patient:fas) = None
+of kill(agent:yora patient:yora) = None
+of hunt(agent:bedre2 patient:someone) = None
+of steal(agent:kana patient:kana) = None
+of give(agent:bedre patient:wiric) = None
+of rescue(agent:fas patient:someone) = None
+of insult(agent:yora patient:bedre) = None
+of lie(agent:bedre2 patient:fas) = None
+of breakpromise(agent:kana patient:someone) = None
+of trespass(agent:bedre patient:bedre2) = None
+of quarrel(agent:fas patient:kana) = None
+of fright(agent:yora patient:someone) = None
+of ruin(agent:bedre2 patient:kan) = None
+of feel(agent:kana patient:bedre) = None
+of owe(agent:bedre patient:someone) = None
+of need(agent:fas patient:yora) = None
+of offer(agent:yora patient:bedre2) = None
+of seek(agent:bedre2 patient:someone) = None
+of dwell(agent:kana patient:wiric) = None
+of attack(agent:bedre patient:kan) = None
+of flee(agent:fas patient:someone) = None
+of kill(agent:yora patient:fas) = None
+of hunt(agent:bedre2 patient:yora) = None
+of steal(agent:kana patient:someone) = None
+of give(agent:bedre patient:kana) = None
+of rescue(agent:fas patient:wiric) = None
+of insult(agent:yora patient:someone) = None
+of lie(agent:bedre2 patient:bedre) = None
+of breakpromise(agent:kana patient:fas) = None
+== neighbour refused s1 hearing
+of fright(patient:wila place:at(p0) time:d60) = None
+of attack(agent:bedre patient:someone) = None
+of flee(agent:fas patient:fas) = None
+of kill(agent:yora patient:yora) = None
+of hunt(agent:bedre2 patient:someone) = None
+of steal(agent:kana patient:kana) = None
+of give(agent:bedre patient:wiric) = None
+of rescue(agent:fas patient:someone) = None
+of insult(agent:yora patient:bedre) = None
+of lie(agent:bedre2 patient:fas) = None
+of breakpromise(agent:kana patient:someone) = None
+of trespass(agent:bedre patient:bedre2) = None
+of quarrel(agent:fas patient:kana) = None
+of fright(agent:yora patient:someone) = None
+of ruin(agent:bedre2 patient:kan) = None
+of feel(agent:kana patient:bedre) = None
+of owe(agent:bedre patient:someone) = None
+of need(agent:fas patient:yora) = None
+of offer(agent:yora patient:bedre2) = None
+of seek(agent:bedre2 patient:someone) = None
+of dwell(agent:kana patient:wiric) = None
+of attack(agent:bedre patient:kan) = None
+of flee(agent:fas patient:someone) = None
+of kill(agent:yora patient:fas) = None
+of hunt(agent:bedre2 patient:yora) = None
+of steal(agent:kana patient:someone) = None
+of give(agent:bedre patient:kana) = None
+of rescue(agent:fas patient:wiric) = None
+of insult(agent:yora patient:someone) = None
+of lie(agent:bedre2 patient:bedre) = None
+of breakpromise(agent:kana patient:fas) = None
+== view Out s1 hearing
+talk PersonId(7)>PersonId(6) rescue(agent:lemon patient:alta place:near(p2) time:d8) "Mark me, I know first-hand that Lemon Marler saved me near The Ember Plow long ago!" born=0 until=240 began=5227200 mark=51 caught=Middle event=Some(EventId(212))
+talk PersonId(10)>PersonId(14) rescue(agent:lemon patient:malin place:at(p2) time:d59) "Mark me, yesterday, Lemon Marler saved me at The Ember Plow, as I know first-hand!" born=0 until=240 began=5227200 mark=53 caught=Out event=Some(EventId(245))
+talk PersonId(13)>PersonId(7) attack(agent:lemon patient:bedre place:at(p2) time:d53) "I think Lemon Marler attacked Bedre Harlley at The Ember Plow a week ago. I was told!" born=0 until=240 began=5227200 mark=55 caught=Far event=Some(EventId(260))
+talk PersonId(1)>PersonId(2) attack(agent:boar patient:bedre place:near(p1) time:d60) "Look, the boar attacked Bedre Harlley near The Well today. Saw it!" born=0 until=240 began=5227200 mark=59 caught=Far event=Some(EventId(265))
+heard rescue(agent:lemon patient:alta place:intown time:d8) from=None mark=51 band=Some(Middle)
+of attack(agent:boar patient:bedre place:near(p1) time:d60) = None
+of attack(agent:boar patient:bedre place:near(p1) time:d60) = None
+of rescue(agent:lemon patient:alta place:intown time:d8) = Some(None)
+of attack(agent:bedre patient:someone) = None
+of flee(agent:fas patient:fas) = None
+of kill(agent:yora patient:yora) = None
+of hunt(agent:bedre2 patient:someone) = None
+of steal(agent:kana patient:kana) = None
+of give(agent:bedre patient:wiric) = None
+of rescue(agent:fas patient:someone) = None
+of insult(agent:yora patient:bedre) = None
+of lie(agent:bedre2 patient:fas) = None
+of breakpromise(agent:kana patient:someone) = None
+of trespass(agent:bedre patient:bedre2) = None
+of quarrel(agent:fas patient:kana) = None
+of fright(agent:yora patient:someone) = None
+of ruin(agent:bedre2 patient:kan) = None
+of feel(agent:kana patient:bedre) = None
+of owe(agent:bedre patient:someone) = None
+of need(agent:fas patient:yora) = None
+of offer(agent:yora patient:bedre2) = None
+of seek(agent:bedre2 patient:someone) = None
+of dwell(agent:kana patient:wiric) = None
+of attack(agent:bedre patient:kan) = None
+of flee(agent:fas patient:someone) = None
+of kill(agent:yora patient:fas) = None
+of hunt(agent:bedre2 patient:yora) = None
+of steal(agent:kana patient:someone) = None
+of give(agent:bedre patient:kana) = None
+of rescue(agent:fas patient:wiric) = None
+of insult(agent:yora patient:someone) = None
+of lie(agent:bedre2 patient:bedre) = None
+== view Far s1 hearing
+talk PersonId(7)>PersonId(6) rescue(agent:lemon patient:alta place:near(p2) time:d8) "Mark me, I know first-hand that Lemon Marler saved me near The Ember Plow long ago!" born=0 until=240 began=5227200 mark=51 caught=Far event=Some(EventId(212))
+talk PersonId(10)>PersonId(14) rescue(agent:lemon patient:malin place:at(p2) time:d59) "Mark me, yesterday, Lemon Marler saved me at The Ember Plow, as I know first-hand!" born=0 until=240 began=5227200 mark=53 caught=Out event=Some(EventId(245))
+talk PersonId(13)>PersonId(7) attack(agent:lemon patient:bedre place:at(p2) time:d53) "I think Lemon Marler attacked Bedre Harlley at The Ember Plow a week ago. I was told!" born=0 until=240 began=5227200 mark=55 caught=Far event=Some(EventId(260))
+talk PersonId(1)>PersonId(2) attack(agent:boar patient:bedre place:near(p1) time:d60) "Look, the boar attacked Bedre Harlley near The Well today. Saw it!" born=0 until=240 began=5227200 mark=59 caught=Far event=Some(EventId(265))
+of attack(agent:boar patient:bedre place:near(p1) time:d60) = None
+of attack(agent:boar patient:bedre place:near(p1) time:d60) = None
+of attack(agent:bedre patient:someone) = None
+of flee(agent:fas patient:fas) = None
+of kill(agent:yora patient:yora) = None
+of hunt(agent:bedre2 patient:someone) = None
+of steal(agent:kana patient:kana) = None
+of give(agent:bedre patient:wiric) = None
+of rescue(agent:fas patient:someone) = None
+of insult(agent:yora patient:bedre) = None
+of lie(agent:bedre2 patient:fas) = None
+of breakpromise(agent:kana patient:someone) = None
+of trespass(agent:bedre patient:bedre2) = None
+of quarrel(agent:fas patient:kana) = None
+of fright(agent:yora patient:someone) = None
+of ruin(agent:bedre2 patient:kan) = None
+of feel(agent:kana patient:bedre) = None
+of owe(agent:bedre patient:someone) = None
+of need(agent:fas patient:yora) = None
+of offer(agent:yora patient:bedre2) = None
+of seek(agent:bedre2 patient:someone) = None
+of dwell(agent:kana patient:wiric) = None
+of attack(agent:bedre patient:kan) = None
+of flee(agent:fas patient:someone) = None
+of kill(agent:yora patient:fas) = None
+of hunt(agent:bedre2 patient:yora) = None
+of steal(agent:kana patient:someone) = None
+of give(agent:bedre patient:kana) = None
+of rescue(agent:fas patient:wiric) = None
+of insult(agent:yora patient:someone) = None
+of lie(agent:bedre2 patient:bedre) = None
+of breakpromise(agent:kana patient:fas) = None
+== view Middle s1 hearing
+talk PersonId(7)>PersonId(6) rescue(agent:lemon patient:alta place:near(p2) time:d8) "Mark me, I know first-hand that Lemon Marler saved me near The Ember Plow long ago!" born=0 until=240 began=5227200 mark=51 caught=Far event=Some(EventId(212))
+talk PersonId(10)>PersonId(14) rescue(agent:lemon patient:malin place:at(p2) time:d59) "Mark me, yesterday, Lemon Marler saved me at The Ember Plow, as I know first-hand!" born=0 until=240 began=5227200 mark=53 caught=Out event=Some(EventId(245))
+talk PersonId(13)>PersonId(7) attack(agent:lemon patient:bedre place:at(p2) time:d53) "I think Lemon Marler attacked Bedre Harlley at The Ember Plow a week ago. I was told!" born=0 until=240 began=5227200 mark=55 caught=Far event=Some(EventId(260))
+talk PersonId(1)>PersonId(2) attack(agent:boar patient:bedre place:near(p1) time:d60) "Look, the boar attacked Bedre Harlley near The Well today. Saw it!" born=0 until=240 began=5227200 mark=59 caught=Middle event=Some(EventId(265))
+heard attack(agent:some-beast patient:bedre place:intown time:d60) from=None mark=59 band=Some(Middle)
+of attack(agent:boar patient:bedre place:near(p1) time:d60) = None
+of attack(agent:boar patient:bedre place:near(p1) time:d60) = None
+of attack(agent:some-beast patient:bedre place:intown time:d60) = Some(None)
+of attack(agent:bedre patient:someone) = None
+of flee(agent:fas patient:fas) = None
+of kill(agent:yora patient:yora) = None
+of hunt(agent:bedre2 patient:someone) = None
+of steal(agent:kana patient:kana) = None
+of give(agent:bedre patient:wiric) = None
+of rescue(agent:fas patient:someone) = None
+of insult(agent:yora patient:bedre) = None
+of lie(agent:bedre2 patient:fas) = None
+of breakpromise(agent:kana patient:someone) = None
+of trespass(agent:bedre patient:bedre2) = None
+of quarrel(agent:fas patient:kana) = None
+of fright(agent:yora patient:someone) = None
+of ruin(agent:bedre2 patient:kan) = None
+of feel(agent:kana patient:bedre) = None
+of owe(agent:bedre patient:someone) = None
+of need(agent:fas patient:yora) = None
+of offer(agent:yora patient:bedre2) = None
+of seek(agent:bedre2 patient:someone) = None
+of dwell(agent:kana patient:wiric) = None
+of attack(agent:bedre patient:kan) = None
+of flee(agent:fas patient:someone) = None
+of kill(agent:yora patient:fas) = None
+of hunt(agent:bedre2 patient:yora) = None
+of steal(agent:kana patient:someone) = None
+of give(agent:bedre patient:kana) = None
+of rescue(agent:fas patient:wiric) = None
+of insult(agent:yora patient:someone) = None
+of lie(agent:bedre2 patient:bedre) = None
+== view Near s1 hearing
+talk PersonId(7)>PersonId(6) rescue(agent:lemon patient:alta place:near(p2) time:d8) "Mark me, I know first-hand that Lemon Marler saved me near The Ember Plow long ago!" born=0 until=240 began=5227200 mark=51 caught=Far event=Some(EventId(212))
+talk PersonId(10)>PersonId(14) rescue(agent:lemon patient:malin place:at(p2) time:d59) "Mark me, yesterday, Lemon Marler saved me at The Ember Plow, as I know first-hand!" born=0 until=240 began=5227200 mark=53 caught=Out event=Some(EventId(245))
+talk PersonId(13)>PersonId(7) attack(agent:lemon patient:bedre place:at(p2) time:d53) "I think Lemon Marler attacked Bedre Harlley at The Ember Plow a week ago. I was told!" born=0 until=240 began=5227200 mark=55 caught=Far event=Some(EventId(260))
+talk PersonId(1)>PersonId(2) attack(agent:boar patient:bedre place:near(p1) time:d60) "Look, the boar attacked Bedre Harlley near The Well today. Saw it!" born=0 until=240 began=5227200 mark=59 caught=Near event=Some(EventId(265))
+heard attack(agent:boar patient:bedre place:near(p1) time:d60) from=None mark=59 band=Some(Near)
+of attack(agent:boar patient:bedre place:near(p1) time:d60) = Some(None)
+of attack(agent:boar patient:bedre place:near(p1) time:d60) = Some(None)
+of attack(agent:boar patient:bedre place:near(p1) time:d60) = Some(None)
+of attack(agent:bedre patient:someone) = None
+of flee(agent:fas patient:fas) = None
+of kill(agent:yora patient:yora) = None
+of hunt(agent:bedre2 patient:someone) = None
+of steal(agent:kana patient:kana) = None
+of give(agent:bedre patient:wiric) = None
+of rescue(agent:fas patient:someone) = None
+of insult(agent:yora patient:bedre) = None
+of lie(agent:bedre2 patient:fas) = None
+of breakpromise(agent:kana patient:someone) = None
+of trespass(agent:bedre patient:bedre2) = None
+of quarrel(agent:fas patient:kana) = None
+of fright(agent:yora patient:someone) = None
+of ruin(agent:bedre2 patient:kan) = None
+of feel(agent:kana patient:bedre) = None
+of owe(agent:bedre patient:someone) = None
+of need(agent:fas patient:yora) = None
+of offer(agent:yora patient:bedre2) = None
+of seek(agent:bedre2 patient:someone) = None
+of dwell(agent:kana patient:wiric) = None
+of attack(agent:bedre patient:kan) = None
+of flee(agent:fas patient:someone) = None
+of kill(agent:yora patient:fas) = None
+of hunt(agent:bedre2 patient:yora) = None
+of steal(agent:kana patient:someone) = None
+of give(agent:bedre patient:kana) = None
+of rescue(agent:fas patient:wiric) = None
+of insult(agent:yora patient:someone) = None
+of lie(agent:bedre2 patient:bedre) = None
+== talk s2 hearing hash=c7b638d5d2ae24c1 lines=38
+== menus s2 hearing hash=14afc79a6878d77e lines=37
+== group s2 hearing hash=76f756d8eaeda6d4 lines=30
+== board s2 hearing hash=36abdefd327edbca lines=38
+== boar s2 hearing hash=b7d43233fd62d1a9 lines=38
+== uninvited s2 hearing hash=501804d4ecbdf052 lines=46
+== tavern s2 hearing hash=3ad315f4998eda31 lines=32
+== neighbour accepted s2 hearing hash=5e2a6215def005e1 lines=31
+== neighbour refused s2 hearing hash=5e2a6215def005e1 lines=31
+== view Out s2 hearing hash=fc589dcc8f3912f4 lines=40
+== view Far s2 hearing hash=fc589dcc8f3912f4 lines=40
+== view Middle s2 hearing hash=1891f526dd2fcb97 lines=41
+== view Near s2 hearing hash=1e10d20990cd323e lines=41
+== talk s3 hearing hash=09bd1f8fc894ff8f lines=47
+== menus s3 hearing hash=f18f4571136f0a8e lines=46
+== group s3 hearing hash=25bf9f2f8c232789 lines=30
+== board s3 hearing hash=d050ac05da9da46e lines=47
+== boar s3 hearing hash=b08aab89f4cb513a lines=47
+== uninvited s3 hearing hash=6346b3c63dee1145 lines=51
+== tavern s3 hearing hash=0b50414b01c7f95b lines=34
+== neighbour accepted s3 hearing hash=f4a509608309b9f1 lines=31
+== neighbour refused s3 hearing hash=f4a509608309b9f1 lines=31
+== view Out s3 hearing hash=ddc0ae5c51d5cc5e lines=51
+== view Far s3 hearing hash=0fecf386c16c523d lines=49
+== view Middle s3 hearing hash=8709b71696fa5f88 lines=50
+== view Near s3 hearing hash=b200b515fb57b6a3 lines=50
+== group s122 hearing
+talk PersonId(12)>PersonId(8) rescue(agent:ulta patient:ridre place:near(p14) time:d30) "Mark me, some weeks ago, Ulta Paskley saved Ridre Branter near Yarr Farm, as I was told!" born=1 until=241 began=5231460 mark=128 caught=Near event=Some(EventId(415))
+heard rescue(agent:ulta patient:ridre place:near(p14) time:d30) from=None mark=128 band=Some(Near)
+of kill(agent:you patient:boar place:at(p15) time:d60) = None
+of rescue(agent:ulta patient:ridre place:near(p14) time:d30) = Some(None)
+of attack(agent:ulna patient:someone) = None
+of flee(agent:yon patient:yon) = None
+of kill(agent:dad patient:dad) = None
+of hunt(agent:illin patient:someone) = None
+of steal(agent:orvin patient:orvin) = None
+of give(agent:ulna patient:hen) = None
+of rescue(agent:yon patient:someone) = None
+of insult(agent:dad patient:ulna) = None
+of lie(agent:illin patient:yon) = None
+of breakpromise(agent:orvin patient:someone) = None
+of trespass(agent:ulna patient:illin) = None
+of quarrel(agent:yon patient:orvin) = None
+of fright(agent:dad patient:someone) = None
+of ruin(agent:illin patient:eld) = None
+of feel(agent:orvin patient:ulna) = None
+of owe(agent:ulna patient:someone) = None
+of need(agent:yon patient:dad) = None
+of offer(agent:dad patient:illin) = None
+of seek(agent:illin patient:someone) = None
+of dwell(agent:orvin patient:hen) = None
+of attack(agent:ulna patient:eld) = None
+of flee(agent:yon patient:someone) = None
+of kill(agent:dad patient:yon) = None
+of hunt(agent:illin patient:dad) = None
+of steal(agent:orvin patient:someone) = None
+of give(agent:ulna patient:orvin) = None
+of rescue(agent:yon patient:hen) = None
+of insult(agent:dad patient:someone) = None
+of lie(agent:illin patient:ulna) = None
