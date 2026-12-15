@@ -1,6 +1,8 @@
 <#
  probe: drive the game through its development probe (protocol in docs/probe.md).
- The game must be built with the probe feature; -Start builds it into D:\Temp\lw-probe-client.
+ The game must be built with the probe feature; -Start builds it into D:\Temp\lw-probe-client (the main
+ checkout) or D:\Temp\probe-<checkout folder> (a worktree), and each worktree has its own default port,
+ so workers running at once neither rebuild each other's game nor talk to it. -Target and -Port override.
  Examples:
    probe.ps1 -Start -NoWindow -GameArgs "--scenario road" -Command "state" -Stop
    probe.ps1 -Start -Port 47111 -GameArgs "--living on --seed 3"          # leaves the game running
@@ -12,7 +14,8 @@
 #>
 param(
     [switch]$Start,
-    [ValidateRange(1, 65535)][int]$Port = 47110,
+    [ValidateRange(0, 65535)][int]$Port = 0,
+    [string]$Target = '',
     [switch]$NoWindow,
     # Passed through to the game, for example "--living on --seed 3" or "--probe-log D:\Temp\p.log".
     # A flagless game runs organic speech with the living world on; "--speech old --living off" is the old game.
@@ -26,7 +29,13 @@ param(
 )
 $ErrorActionPreference = 'Continue'
 $Repo = Split-Path -Parent $PSScriptRoot
-$Target = 'D:\Temp\lw-probe-client'
+$Leaf = Split-Path -Leaf $Repo
+$Main = -not (Test-Path -LiteralPath (Join-Path $Repo '.git') -PathType Leaf)   # a worktree's .git is a file
+if (-not $Target) { $Target = if ($Main) { 'D:\Temp\lw-probe-client' } else { "D:\Temp\probe-$Leaf" } }
+if ($Port -eq 0) {
+    $Port = 47110
+    if (-not $Main) { $sum = 0; foreach ($c in $Leaf.ToCharArray()) { $sum = ($sum * 31 + [int]$c) % 800 }; $Port = 47111 + $sum }
+}
 $Exe = Join-Path $Target 'release\uknown.exe'
 $Utf8 = New-Object System.Text.UTF8Encoding $false
 # Responses and diagnostics leave as UTF-8 whatever the console code page is (PowerShell 7 and Windows PowerShell 5).
