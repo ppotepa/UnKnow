@@ -1060,6 +1060,22 @@ pub const CLASSES: &[Class] = &[
             ("cleaver", "Axe", &[]),
         ],
     },
+    Class {
+        name: "weapon noun",
+        cat: Cat::Noun,
+        concept: "Spear",
+        reading: Some(EConcept::Tool),
+        plain: &[
+            "sword", "dagger", "club", "mace", "pike", "lance", "halberd", "sling",
+            "arrow", "quiver", "shield", "helmet", "armour", "javelin", "rapier", "sabre",
+            "bayonet",
+        ],
+        own: &[
+            ("crossbow", "Bow", &[]),
+            ("blade", "Knife", &[]),
+            ("cudgel", "Tool", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
