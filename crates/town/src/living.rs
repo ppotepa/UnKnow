@@ -382,7 +382,7 @@ impl Living {
         for id in self.things.ids() {
             let Some(t) = self.things.get(id).copied() else { continue };
             if what.kinds().contains(&t.kind) {
-                let _ = self.ledger.spoil(&mut self.things, id, t.qty);
+                let _ = self.ledger.discard(&mut self.things, id, t.qty);
             }
         }
     }
@@ -752,7 +752,7 @@ impl Living {
             return Some(axe);
         }
         let worn = self.things.held_by(who).into_iter().find(|&i| self.things.get(i).is_some_and(|t| t.kind == Kind::Axe))?;
-        self.ledger.spoil(&mut self.things, worn, 1).ok()?;
+        self.ledger.discard(&mut self.things, worn, 1).ok()?;
         self.ledger.import(&mut self.things, Kind::Axe, 1, At::Held(who), Owner::Person(who)).ok()
     }
 
@@ -1190,7 +1190,7 @@ mod tests {
         for id in l.things.ids() {
             let Some(t) = l.things.get(id).copied() else { continue };
             if kinds.contains(&t.kind) {
-                l.ledger.spoil(&mut l.things, id, t.qty).unwrap();
+                l.ledger.discard(&mut l.things, id, t.qty).unwrap();
             }
         }
     }
@@ -1407,7 +1407,7 @@ mod tests {
         for id in l.things.ids() {
             let Some(t) = l.things.get(id).copied() else { continue };
             if edible(t.kind) && matches!(l.things.root(id), At::Room(p, _) if p == home) {
-                l.ledger.spoil(&mut l.things, id, t.qty).unwrap();
+                l.ledger.discard(&mut l.things, id, t.qty).unwrap();
             }
         }
         let mut prev: Vec<u8> = w.people.iter().map(|p| l.hunger(p.id)).collect();

@@ -1039,7 +1039,7 @@ mod tests {
         for id in l.things.ids() {
             let Some(t) = l.things.get(id).copied() else { continue };
             if kinds.contains(&t.kind) {
-                l.ledger.spoil(&mut l.things, id, t.qty).unwrap();
+                l.ledger.discard(&mut l.things, id, t.qty).unwrap();
             }
         }
     }

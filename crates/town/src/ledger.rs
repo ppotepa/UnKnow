@@ -9,7 +9,8 @@ use kernel::hash::Hash64;
 use kernel::id::{PersonId, PlaceId};
 use std::collections::BTreeMap;
 use world::terrain::{Edit, Terrain};
-use world::things::{At, Kind, Owner, Refuse, ThingId, Things};
+use crate::handle::{at_lot, hands, vet};
+use world::things::{At, Kind, Lot, Operation, Owner, Reason, Refuse, ThingId, Things};
 use world::Pos;
 
 /// Who holds coins.
@@ -234,6 +235,20 @@ fn usable(things: &Things, id: ThingId, by: PersonId, at: At) -> bool {
     false
 }
 
+/// The ledger's word for a refusal of `vet`.
+fn no_of(r: Reason) -> No {
+    match r {
+        Reason::NotHeld | Reason::NotYours | Reason::OutOfReach | Reason::NoTaker => No::NotYours,
+        Reason::Missing => No::Store(Refuse::Missing),
+        Reason::Closed(_) => No::Store(Refuse::Closed),
+        Reason::TooFew => No::Store(Refuse::TooFew),
+        Reason::Refused(e) => No::Store(e),
+        Reason::Ruined(_) | Reason::NotUsable | Reason::NotFood | Reason::NotEquippable | Reason::NotAStore => {
+            No::Store(Refuse::Different)
+        }
+    }
+}
+
 impl Ledger {
     pub fn new() -> Ledger {
         Ledger::default()
@@ -311,6 +326,10 @@ impl Ledger {
                     .ok_or(No::NoTool)?,
             ),
         };
+        if let Some(t) = tool {
+            let stand = at_lot(things, by, t);
+            vet(things, stand, &[], Operation::Take(Lot::Thing(t, 1))).map_err(no_of)?;
+        }
         let first = things.get(plan[0].0).copied().ok_or(No::Missing(info.inputs[0].0))?;
         let snap = things.clone();
         let mut made = Vec::new();
@@ -354,6 +373,7 @@ impl Ledger {
             Some(t) if t.kind == Kind::Axe && t.at == At::Held(by) && t.condition > 0 => {}
             _ => return Err(No::NoTool),
         }
+        vet(things, hands(by), &[], Operation::Equip(Lot::Thing(axe, 1))).map_err(no_of)?;
         let wood = terrain.yield_of(at);
         let snap = things.clone();
         let tsnap = terrain.clone();
@@ -374,20 +394,26 @@ impl Ledger {
 
     /// `by` eats one of `food`, which `by` must hold.
     pub fn eat(&mut self, things: &mut Things, by: PersonId, food: ThingId) -> Result<(), No> {
-        let t = *things.get(food).ok_or(No::Store(Refuse::Missing))?;
-        if t.at != At::Held(by) {
-            return Err(No::NotYours);
-        }
-        if !t.kind.info().food {
-            return Err(No::Store(Refuse::Different));
-        }
+        vet(things, hands(by), &[], Operation::Consume(Lot::Thing(food, 1))).map_err(no_of)?;
+        let kind = things.get(food).ok_or(No::Store(Refuse::Missing))?.kind;
         things.consume(food, 1).map_err(No::Store)?;
-        self.entries.push(Entry::Eaten { by, kind: t.kind, qty: 1 });
+        self.entries.push(Entry::Eaten { by, kind, qty: 1 });
         Ok(())
     }
 
-    /// Food that goes bad: `qty` of `id` is gone.
+    /// Food that goes bad: `qty` of `id` is gone. Only food spoils; a tool is dropped with
+    /// `discard`. Decay has no actor, so this is the food test of the kind and not `check`,
+    /// which judges an actor's hands and reach; food lying in a room spoils as well as held food.
     pub fn spoil(&mut self, things: &mut Things, id: ThingId, qty: u16) -> Result<(), No> {
+        let kind = things.get(id).ok_or(No::Store(Refuse::Missing))?.kind;
+        if !kind.info().food {
+            return Err(No::Store(Refuse::Different));
+        }
+        self.discard(things, id, qty)
+    }
+
+    /// `qty` of `id` is gone, without a check. The entry is the spoil's: `Entry::Spoiled`.
+    pub fn discard(&mut self, things: &mut Things, id: ThingId, qty: u16) -> Result<(), No> {
         let kind = things.get(id).ok_or(No::Store(Refuse::Missing))?.kind;
         things.consume(id, qty).map_err(No::Store)?;
         self.entries.push(Entry::Spoiled { kind, qty });
@@ -411,6 +437,8 @@ impl Ledger {
         if qty == 0 || qty > t.qty {
             return Err(No::Store(Refuse::TooFew));
         }
+        let stand = at_lot(things, seller, item);
+        vet(things, stand, &[], Operation::Take(Lot::Thing(item, qty))).map_err(no_of)?;
         let (from, to) = (Account::Person(buyer), Account::Person(seller));
         if self.coins(from) < coins || (from != to && self.coins(to).checked_add(coins).is_none()) {
             return Err(No::Funds);
@@ -914,6 +942,51 @@ mod tests {
         assert!(l.entries().iter().any(|e| matches!(e, Entry::Made { .. })));
         assert!(l.entries().iter().any(|e| matches!(e, Entry::Felled { .. })));
         assert!(l.entries().iter().any(|e| matches!(e, Entry::Sink { .. })));
+    }
+
+    #[test]
+    fn eat_refuses_ruined_food() {
+        let mut things = Things::new();
+        let mut l = Ledger::new();
+        let loaf = things.spawn(Kind::Loaf, At::Held(P1), 2, Owner::Person(P1)).unwrap();
+        things.wear(loaf, 100);
+        let before = dig(&l, &things);
+        assert_eq!(l.eat(&mut things, P1, loaf), Err(No::Store(Refuse::Different)));
+        assert_eq!(dig(&l, &things), before);
+        assert!(l.entries().is_empty());
+        let fresh = things.spawn(Kind::Loaf, At::Held(P1), 1, Owner::Person(P1)).unwrap();
+        l.eat(&mut things, P1, fresh).unwrap();
+        assert!(matches!(l.entries(), [Entry::Eaten { by: P1, kind: Kind::Loaf, qty: 1 }]));
+    }
+
+    #[test]
+    fn sell_refuses_an_item_in_a_closed_chest() {
+        let mut things = Things::new();
+        let mut l = Ledger::new();
+        l.open(Account::Person(P2), 10);
+        let barrel = things.spawn(Kind::Barrel, ROOM, 1, Owner::Person(P1)).unwrap();
+        let grain = things.spawn(Kind::Grain, At::In(barrel), 2, Owner::Person(P1)).unwrap();
+        things.set_open(barrel, false).unwrap();
+        let before = dig(&l, &things);
+        assert_eq!(l.sell(&mut things, grain, 2, P1, P2, 5, 0), Err(No::Store(Refuse::Closed)));
+        assert_eq!(dig(&l, &things), before);
+        things.set_open(barrel, true).unwrap();
+        l.sell(&mut things, grain, 2, P1, P2, 5, 0).unwrap();
+        assert_eq!(things.get(grain).unwrap().owner, Owner::Person(P2));
+    }
+
+    #[test]
+    fn spoil_refuses_a_tool_and_discard_keeps_the_entry() {
+        let mut things = Things::new();
+        let mut l = Ledger::new();
+        let axe = things.spawn(Kind::Axe, At::Held(P1), 1, Owner::Person(P1)).unwrap();
+        let before = dig(&l, &things);
+        assert_eq!(l.spoil(&mut things, axe, 1), Err(No::Store(Refuse::Different)));
+        assert_eq!(dig(&l, &things), before);
+        assert!(l.entries().is_empty());
+        l.discard(&mut things, axe, 1).unwrap();
+        assert!(matches!(l.entries(), [Entry::Spoiled { kind: Kind::Axe, qty: 1 }]));
+        assert!(things.get(axe).is_none());
     }
 
     #[test]

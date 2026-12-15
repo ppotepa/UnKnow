@@ -7,10 +7,45 @@
 use kernel::id::PersonId;
 #[cfg(test)]
 use kernel::id::PlaceId;
-use world::things::{At, Kind, Owner, Refuse, ThingId, Things};
-use world::Pos;
+use world::things::{check, At, Kind, Lot, Operation, Owner, Reason, Refuse, Stock, ThingId, Things};
+use world::{Map, Params, Pos, Scenario, Tile, World};
 
 pub use world::things::Stand;
+
+/// The stand of a holder: for an operation that reads no position (a lot in hands).
+pub fn hands(who: PersonId) -> Stand {
+    Stand { who, place: None, tile: Pos::new(0, 0) }
+}
+
+/// The stand of a lot's owner or user, placed where the lot lies. The ledger knows no positions,
+/// so reach is judged by the caller's talk or deed; `check` still judges holding, ownership,
+/// state and quantity.
+pub fn at_lot(things: &Things, who: PersonId, id: ThingId) -> Stand {
+    match things.root(id) {
+        At::Room(pl, p) => Stand { who, place: Some(pl), tile: p },
+        At::Tile(p) => Stand { who, place: None, tile: p },
+        _ => hands(who),
+    }
+}
+
+/// The world `check` is handed. `check` reads the world only for a store, and no operation the
+/// residents ask of `vet` is one, so an empty world stands in: the ledger and `act` carry none.
+fn unread_world() -> World {
+    World {
+        params: Params { seed: 0, size: 0, people: 0, scenario: Scenario::Town },
+        name: String::new(),
+        map: Map::new(0, Tile::Grass),
+        places: Vec::new(),
+        people: Vec::new(),
+        lair: None,
+        wild: Vec::new(),
+    }
+}
+
+/// Whether `op` may run for residents, by the one validator. Reads and changes nothing.
+pub fn vet(things: &Things, who: Stand, others: &[Stand], op: Operation) -> Result<(), Reason> {
+    check(&unread_world(), &Stock { things, holds: &[] }, who, others, &op)
+}
 
 /// How a visible thing shows itself.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -165,6 +200,22 @@ fn refused(r: Refuse) -> Why {
     }
 }
 
+/// The deed's word for a refusal of `vet`.
+fn why(r: Reason) -> Why {
+    match r {
+        Reason::Missing => Why::Missing,
+        Reason::NotHeld | Reason::NotYours => Why::NotYours,
+        Reason::OutOfReach => Why::OutOfReach,
+        Reason::NoTaker => Why::NotSeen,
+        Reason::Closed(_) => Why::Closed,
+        Reason::TooFew => Why::Refused(Refuse::TooFew),
+        Reason::Refused(e) => refused(e),
+        Reason::Ruined(_) | Reason::NotUsable | Reason::NotFood | Reason::NotEquippable | Reason::NotAStore => {
+            Why::Refused(Refuse::Different)
+        }
+    }
+}
+
 fn near_dest(s: &Stand, at: At) -> bool {
     match at {
         At::Room(pl, p) => s.place == Some(pl) && near(p, s.tile, REACH),
@@ -205,6 +256,7 @@ pub fn act(things: &mut Things, s: &Stand, others: &[Stand], d: &Deed) -> Result
             if qty == 0 || qty > have {
                 return Err(Why::Refused(Refuse::TooFew));
             }
+            vet(things, *s, others, Operation::Take(Lot::Thing(id, qty))).map_err(why)?;
             let to = At::Held(s.who);
             if qty == have {
                 things.move_to(id, to).map_err(refused)?;
@@ -231,6 +283,7 @@ pub fn act(things: &mut Things, s: &Stand, others: &[Stand], d: &Deed) -> Result
                 }
             }
             let qty = things.get(id).ok_or(Why::Missing)?.qty;
+            vet(things, *s, others, Operation::Place(Lot::Thing(id, qty), to)).map_err(why)?;
             things.move_to(id, to).map_err(refused)?;
             Ok(Done::Moved { id, qty, to })
         }
@@ -256,6 +309,7 @@ pub fn act(things: &mut Things, s: &Stand, others: &[Stand], d: &Deed) -> Result
                 return Err(Why::OutOfReach);
             }
             let dest = At::Held(to);
+            vet(things, *s, others, Operation::Give(Lot::Thing(id, qty), to)).map_err(why)?;
             things.move_to(id, dest).map_err(refused)?;
             Ok(Done::Moved { id, qty, to: dest })
         }
@@ -391,5 +445,21 @@ mod tests {
         assert!(visible(&w.t, &elsewhere, &[]).is_empty());
         assert_eq!(act(&mut w.t, &elsewhere, &[], &Deed::Examine(w.table)), Err(Why::NotSeen));
         assert_eq!(act(&mut w.t, &elsewhere, &[], &Deed::Examine(ThingId(99))), Err(Why::Missing));
+    }
+
+    #[test]
+    fn handle_give_checks_the_receiver_in_reach() {
+        let mut w = inn();
+        let new = stand(NEW, Some(INN), 3, 3);
+        let Ok(Done::Moved { id, .. }) = act(&mut w.t, &new, &[], &Deed::Take(w.bowl, 1)) else { panic!() };
+        let near_cook = stand(COOK, Some(INN), 2, 3);
+        let far_cook = stand(COOK, Some(INN), 6, 3);
+        // The validator and the deed agree: a receiver out of reach is refused, one within reach is not.
+        assert_eq!(vet(&w.t, new, &[far_cook], Operation::Give(Lot::Thing(id, 1), COOK)), Err(Reason::NoTaker));
+        assert_eq!(vet(&w.t, new, &[near_cook], Operation::Give(Lot::Thing(id, 1), COOK)), Ok(()));
+        assert_eq!(act(&mut w.t, &new, &[far_cook], &Deed::Give(id, COOK)), Err(Why::OutOfReach));
+        assert_eq!(w.t.get(id).unwrap().at, At::Held(NEW));
+        assert_eq!(act(&mut w.t, &new, &[near_cook], &Deed::Give(id, COOK)), Ok(Done::Moved { id, qty: 1, to: At::Held(COOK) }));
+        w.t.check().unwrap();
     }
 }
