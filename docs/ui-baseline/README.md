@@ -166,3 +166,5 @@ The self page names each line in plain words (Condition, Trade, Feeling, Relatio
 2026-12-15, 4G7: the talk, talk-ask, talk-how, talk-reply and shop pictures re-taken at both sizes: a named speaker's chat line now carries a 10-pixel portrait. Nothing else moved.
 
 2026-12-15, 7G2: 52 pictures re-taken: the header names the part of the day beside the digits (48), and the dawn of the winter demo takes the light of its minute (winter-dawn, winter-end at both sizes).
+
+2026-12-15, 5G4b and 7G3: 52 pictures re-taken: people, the card's picture and the chat's portraits are drawn with art's layered figure; winter-bell (20:00) shows the lift of lit windows.
