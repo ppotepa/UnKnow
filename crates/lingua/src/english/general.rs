@@ -869,6 +869,31 @@ pub const CLASSES: &[Class] = &[
             ("chef", "Cook", &[]),
         ],
     },
+    Class {
+        name: "family person noun",
+        cat: Cat::Noun,
+        concept: "Person",
+        reading: Some(EConcept::Person),
+        plain: &[
+            "toddler", "infant", "teen", "teenager", "adult", "orphan", "widow", "widower",
+            "bachelor", "spinster", "twin", "cousin", "uncle", "nephew", "niece", "grandmother",
+            "grandfather", "grandson", "granddaughter", "relative", "parent", "guardian", "ancestor", "descendant",
+            "stepmother", "stepfather", "sibling", "mate", "partner", "lover", "bride", "groom",
+        ],
+        own: &[
+            ("lad", "Child", &[]),
+            ("lass", "Child", &[]),
+            ("maiden", "Woman", &[]),
+            ("lady", "Woman", &[]),
+            ("gentlewoman", "Woman", &[]),
+            ("gentleman", "Man", &[]),
+            ("knight", "Warden", &[]),
+            ("peasant", "Farmer", &[]),
+            ("servant", "Keeper", &[]),
+            ("master", "Keeper", &[]),
+            ("lord", "Mayor", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
