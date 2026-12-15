@@ -597,14 +597,15 @@ impl Game {
         }
     }
 
-    /// The book's section for a page key: 0 self, 1 things, 2 people, 3 requests, 4 journal.
+    /// The book's section for a page key: 0 self, 1 things, 2 people, 3 requests, 4 journal, 5 gear.
     pub(crate) fn page_section(page: u8) -> usize {
         match page {
             0 => 1,
             1 => 0,
             2 => 4,
             3 => 2,
-            _ => 3,
+            4 => 3,
+            _ => 5,
         }
     }
 

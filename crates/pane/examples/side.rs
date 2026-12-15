@@ -239,6 +239,7 @@ fn main() {
         people,
         requests: vec![text::REQUESTS.to_string()],
         journal: journal_of(&chat),
+        gear: Vec::new(),
     };
     let composer = if named {
         Composer { options: GROUPS.iter().map(|g| g.to_string()).collect(), chosen: 2, hint: "Enter choose   Esc back".to_string() }

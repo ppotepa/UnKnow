@@ -29,7 +29,7 @@ pub enum Choice {
 }
 
 /// The tabs of the book, in order.
-pub const BOOK_TABS: [&str; 5] = ["Self", "Things", "People", "Requests", "Journal"];
+pub const BOOK_TABS: [&str; 6] = ["Self", "Things", "People", "Requests", "Journal", "Gear"];
 
 /// The smallest size at which a widget still shows everything it must.
 pub fn smallest(id: &str) -> Option<(i32, i32)> {
@@ -406,7 +406,8 @@ fn items(m: &Book, tab: usize) -> Vec<Item> {
         1 => m.things.iter().map(|s| Item { head: s.clone(), body: String::new(), icon: true }).collect(),
         2 => m.people.iter().map(|p| Item { head: p.name.clone(), body: p.known.clone(), icon: true }).collect(),
         3 => plain(&m.requests),
-        _ => plain(&m.journal),
+        4 => plain(&m.journal),
+        _ => m.gear.iter().map(|g| Item { head: g.name.clone(), body: g.text.clone(), icon: !g.name.is_empty() }).collect(),
     }
 }
 
@@ -514,7 +515,7 @@ pub fn book(ui: &mut Ui, r: Rect, m: &Book, focused: bool) -> Choice {
 }
 
 /// The short labels used when the full ones do not fit the row.
-pub const BOOK_TABS_SHORT: [&str; 5] = ["Self", "Things", "People", "Req", "Jrnl"];
+pub const BOOK_TABS_SHORT: [&str; 6] = ["Self", "Things", "People", "Req", "Jrnl", "Gear"];
 
 /// Extra width of a tab with an icon, and of a tab without one: the room round the label.
 const ICON_PAD: i32 = 22;
@@ -547,9 +548,9 @@ fn plain_tab_widths(font: &Font, labels: &[&str], w: i32) -> Vec<i32> {
 /// icons (`BOOK_TABS_SHORT`, which at a side of 200 to 260 pixels is what fits, every label
 /// whole). Only when even those do not fit, the short labels with icons, which `Ui::tabs` then
 /// collapses to icons (the old behaviour, below the book's smallest width).
-pub fn book_tab_plan(font: &Font, w: i32) -> ([&'static str; 5], bool) {
-    let icons = |l: &[&str; 5]| l.iter().map(|s| font.measure(s, 1) + ICON_PAD + 2).sum::<i32>() - 2;
-    let plain = |l: &[&str; 5]| l.iter().map(|s| plain_tab_w(font, s) + PLAIN_GAP).sum::<i32>() - PLAIN_GAP;
+pub fn book_tab_plan(font: &Font, w: i32) -> ([&'static str; 6], bool) {
+    let icons = |l: &[&str; 6]| l.iter().map(|s| font.measure(s, 1) + ICON_PAD + 2).sum::<i32>() - 2;
+    let plain = |l: &[&str; 6]| l.iter().map(|s| plain_tab_w(font, s) + PLAIN_GAP).sum::<i32>() - PLAIN_GAP;
     if icons(&BOOK_TABS) <= w {
         (BOOK_TABS, true)
     } else if plain(&BOOK_TABS_SHORT) <= w {
@@ -560,7 +561,7 @@ pub fn book_tab_plan(font: &Font, w: i32) -> ([&'static str; 5], bool) {
 }
 
 /// The labels the tab row shows in `w` pixels (see `book_tab_plan`).
-pub fn book_tab_labels(font: &Font, w: i32) -> [&'static str; 5] {
+pub fn book_tab_labels(font: &Font, w: i32) -> [&'static str; 6] {
     book_tab_plan(font, w).0
 }
 
@@ -1315,7 +1316,7 @@ mod tests {
     use super::*;
     use crate::chat::Line;
     use crate::hints::{self, Trigger};
-    use crate::model::Person;
+    use crate::model::{Gear, Person};
     use crate::{window_frame, Buffer, Input, Painter, Pointer, Theme};
 
     const MARK: u8 = 254;
@@ -1363,6 +1364,7 @@ mod tests {
             people: (0..9).map(|i| Person { name: format!("Person {i}"), known: "met by the well; seems kind".into() }).collect(),
             requests: many("request"),
             journal: many("entry"),
+            gear: vec![Gear { name: String::new(), text: "In hand: nothing.".into() }, Gear { name: "a loaf of bread".into(), text: "Food: eat.".into() }],
         }
     }
 
@@ -2028,9 +2030,10 @@ mod tests {
     // ------------------------------------------------ the fixes
 
     #[test]
-    fn at_a_narrow_side_the_five_tabs_keep_a_readable_label() {
+    fn at_a_narrow_side_the_six_tabs_keep_a_readable_label() {
+        // Six plain labels need a side of about 235 pixels; under that the row falls back to icons.
         let font = Font::proportional();
-        for sw in [200, 220, 240, 256, 260] {
+        for sw in [240, 256, 260] {
             // The width of the tab row inside the book, as `book_at` cuts it.
             let tabs = Rect::new(0, 0, sw - 6 - 1, 18);
             let (labels, icons) = book_tab_plan(&font, tabs.w);
@@ -2052,7 +2055,7 @@ mod tests {
     #[test]
     fn the_tabs_drawn_at_a_narrow_side_show_every_label_and_no_icon() {
         let (th, font, inp) = (theme(), Font::proportional(), input());
-        for sw in [200, 240, 260] {
+        for sw in [240, 260] {
             let r = Rect::new(10, 10, sw, 90);
             let ink = |m: &Book| {
                 let mut buf = Buffer::new(300, 120);
@@ -2085,7 +2088,7 @@ mod tests {
     #[test]
     fn a_click_on_a_plain_tab_opens_it() {
         let (th, font) = (theme(), Font::proportional());
-        let r = Rect::new(10, 10, 220, 100);
+        let r = Rect::new(10, 10, 240, 100);
         let tabs = Rect::new(r.x + 4, r.y + 3, r.w - 7, 18);
         let (labels, icons) = book_tab_plan(&font, tabs.w);
         assert!(!icons);

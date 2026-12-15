@@ -596,6 +596,7 @@ fn parse_keys(spec: &str) -> Vec<(Option<Key>, u32)> {
             "p" => Some(Key::Page(2)),
             "r" => Some(Key::Page(3)),
             "j" => Some(Key::Page(4)),
+            "g" => Some(Key::Page(5)),
             "h" => Some(Key::Hints),
             "wait" => None,
             _ => continue,
