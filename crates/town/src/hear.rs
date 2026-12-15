@@ -288,7 +288,13 @@ fn when(tense: Option<(Tense, Option<i16>)>, time: Option<&Node>, now: GameTime)
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::handle::Stand;
+    use crate::speech::{Spoken, Utter, Volume};
+    use crate::{Board, Ctx, Life};
+    use kernel::PlaceId;
     use lingua::english::{Concept, Engine, LanguageContext, LanguageEngine};
+    use overmind::{Persona, Society};
+    use sim::Sim;
 
     const LISTENER: PersonId = PersonId(1);
     const SPEAKER: PersonId = PersonId(4);
@@ -513,6 +519,92 @@ mod tests {
         assert_eq!(asked(&think, "Did Bran give Ilse the bread yesterday?").map(|a| a.1), Some(Certainty::Think));
         let guess = told_to_listener("Bran gave Ilse the bread yesterday.", -100);
         assert_eq!(asked(&guess, "Did Bran give Ilse the bread yesterday?").map(|a| a.1), Some(Certainty::Guess));
+    }
+
+    // --- 3S8e: the whole, through the town's own speech (lingua.md 13.7, section 4) ---
+
+    /// A town of `seed`, its inn's host at work in the inn, and the player at the host's counter: the set-up of
+    /// the speech tests, with organic speech.
+    fn counter(seed: u64) -> (Sim, Society, Board, Life, PersonId, PersonId) {
+        let h = Unit::HALF;
+        let persona = Persona {
+            sheet: world::Sheet::new([5; 7], [world::Skill::Speak, world::Skill::Read, world::Skill::Charm]),
+            temperament: world::Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h },
+        };
+        let world = genesis::generate(&world::Params { seed, size: 44, people: 16, ..world::Params::default() });
+        let board = Board::on_square(&world);
+        let jobs: Vec<PlaceId> = world.people.iter().map(|p| p.work).collect();
+        let inn = world.places.iter().find(|p| p.kind == world::PlaceKind::Tavern).expect("an inn").id;
+        let host = crate::living::seller_of(&world, &jobs, inn).expect("a host");
+        let player = PersonId(world.people.len() as u32);
+        let mut sim = Sim::new(world);
+        let mut soc = Society::from_world(sim.world(), persona, sim.now());
+        let mut life = Life::new(&sim, &mut soc);
+        life.set_living(&sim);
+        life.one_purse(&mut soc);
+        life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        for _ in 0..(24 * 60) {
+            if sim.bodies()[host.index()].inside == Some(inn) {
+                break;
+            }
+            sim.advance(60);
+        }
+        stand_by(&sim, &mut life, host, player);
+        (sim, soc, board, life, host, player)
+    }
+
+    /// The player at two tiles from `host`, where the host stands now.
+    fn stand_by(sim: &Sim, life: &mut Life, host: PersonId, player: PersonId) {
+        let at = crate::speech::resident_stands(sim)[host.index()];
+        life.set_visitors(vec![Stand { who: player, place: at.place, tile: world::Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+    }
+
+    /// Lets game seconds pass, a second at a time, and returns the replies spoken.
+    fn pass(sim: &mut Sim, soc: &mut Society, board: &mut Board, life: &mut Life, seconds: u32) -> Vec<Spoken> {
+        let mut out = Vec::new();
+        for _ in 0..seconds {
+            sim.advance(1);
+            let mut cx = Ctx { sim: &mut *sim, soc: &mut *soc, board: &mut *board };
+            life.tick(&mut cx);
+            out.extend(life.take_speech().into_iter().map(|s| s.0));
+        }
+        out
+    }
+
+    /// The player says `text` to `to`, and the replies to the player within the wait.
+    fn say_to(sim: &mut Sim, soc: &mut Society, board: &mut Board, life: &mut Life, player: PersonId, to: PersonId, text: &str) -> Vec<Spoken> {
+        let id = life.chat.fresh_id();
+        let from = life.chat().visitors()[0];
+        let u = Utter { id, speaker: player, from, text: text.to_string(), volume: Volume::Say, to: Some(to) };
+        let mut cx = Ctx { sim: &mut *sim, soc: &mut *soc, board: &mut *board };
+        life.say(u, &mut cx);
+        pass(sim, soc, board, life, 14).into_iter().filter(|s| s.utter.to == Some(player)).collect()
+    }
+
+    #[test]
+    fn a_fact_told_to_a_villager_comes_back() {
+        for seed in 1..=3u64 {
+            let (mut sim, mut soc, mut board, mut life, host, player) = counter(seed);
+            let other = PersonId((host.0 + 1) % sim.world().people.len() as u32);
+            soc.minds.adjust(host, other, 60, 0, 0);
+            let name = sim.world().people[other.index()].name.split_whitespace().next().expect("a name").to_string();
+            // Told today, and asked the same day: the question has no day, so the telling covers it.
+            say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, &format!("I gave {name} the bread today."));
+            let asked = format!("Did I give {name} the bread?");
+            let first = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, &asked);
+            let first = first.first().unwrap_or_else(|| panic!("seed {seed}: the host answers"));
+            assert_eq!(first.plan.utt.act, Act::Assert, "seed {seed}: {first:?}");
+            assert_ne!(first.plan.certainty, Certainty::DontKnow, "seed {seed}: it is recalled: {first:?}");
+            // A day later, asked again: the same answer, with the host brought back to the counter.
+            pass(&mut sim, &mut soc, &mut board, &mut life, 24 * 60 * 60);
+            stand_by(&sim, &mut life, host, player);
+            let later = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, &asked);
+            let later = later.first().unwrap_or_else(|| panic!("seed {seed}: the host answers a day later"));
+            assert_ne!(later.plan.certainty, Certainty::DontKnow, "seed {seed}: still recalled a day later: {later:?}");
+            // A person never told of is still "I don't know".
+            let unknown = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "Did I give Mira the bread?");
+            assert!(!unknown.is_empty() && unknown.iter().all(|s| s.plan.certainty == Certainty::DontKnow), "seed {seed}: {unknown:?}");
+        }
     }
 
     #[test]

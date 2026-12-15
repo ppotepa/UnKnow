@@ -166,3 +166,43 @@ research id=1
 Then run `pwsh -NoProfile -File scripts/probe.ps1 -Start -NoWindow -GameArgs "--scenario road --research" -File D:\Temp\road.txt -TimeoutSec 300 -Stop`. A long wait may need the higher `-TimeoutSec`.
 
 What to check: after each wait, the project lines in `state` give its stage and how many road tiles are done; compare them with the previous day. `research id=1` shows the research panel's first entry, if the panel exposes it under `--research`; if it does not, the `state` lines are the check.
+
+### 4. A fact told to a villager comes back when asked (lingua.md 13.7, step 3S8e)
+
+The player tells the inn's stranger a fact in the first person; the stranger keeps it (`hear_held`) and answers a yes-or-no question about it from memory. The fact uses only the words the reader reads plainly: "I gave you the bread yesterday", not a theft (the reader does not know "steal"). Names are used only where the player has learnt them: the stranger introduces himself to a question ("What is your name?"), and `/to` takes one word, so the stranger is addressed by first name.
+
+Save this as `D:\Temp\told.txt`:
+
+```
+goto inn
+state
+say What is your name?
+wait reply secs=10
+say /to Lemon Hello.
+wait reply secs=10
+say /to Lemon I gave you the bread yesterday.
+wait reply secs=10
+say /to Lemon Did I give you the bread yesterday?
+wait reply secs=10
+say /to Lemon Did I give you the bread?
+wait reply secs=10
+wait minutes=1440
+say /to Lemon Did I give you the bread?
+wait reply secs=10
+say /to Lemon Did I give Mira the bread?
+wait reply secs=10
+state
+```
+
+Then run `pwsh -NoProfile -File scripts/probe.ps1 -Start -NoWindow -GameArgs "--seed 1 --living on" -File D:\Temp\told.txt -Stop`.
+
+The run that wrote these lines (seed 1, the inn of the start town; the player stands at the inn's counter, the stranger is "Lemon Marler") gave, in order:
+
+- `What is your name?` gets `My name is Lemon Marler.`, and the player learns the name.
+- `I gave you the bread yesterday.` gets `Yes of course.` (the telling is not held in the reply; the reply is an acknowledgement, which A4 will make a rule).
+- `Did I give you the bread yesterday?` gets `I think I gave you the bread yesterday.`: the question is covered by the held telling and answered with the sureness of its confidence (Think, 70 percent).
+- `Did I give you the bread?` gets `I think I give you the bread.`: the question with no day is covered too.
+- After `wait minutes=1440` the stranger has left the inn, so the two questions asked the next day get `err Nobody near answers to that.` and a timeout. The day-later check is not reached by this session; it is covered in-process by the test `hear::tests::a_fact_told_to_a_villager_comes_back`, which brings the stranger back to the counter a day later and gets a recalled answer on seeds 1 to 3.
+- A question about `Mira`, a person never told of, was not reached in this run (the day-later lines were refused), so the control "I don't know" is not shown by this session; the test checks it for the same stranger.
+
+The control on `main` (the same file, before 3S8d) was not run in this step: the expected line there is `I don't know` at the first two questions, and that is what the test `nothing_held_is_still_dont_know` checks at the unit level.
