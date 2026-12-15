@@ -650,6 +650,12 @@ impl Claim {
         self.edited(|f| f.mode(Mode::Wants(holder)))
     }
 
+    /// True when the frame behind the claim is one the verb allows (every role it fills is a role
+    /// the verb takes).
+    pub fn valid(&self) -> bool {
+        self.view.valid()
+    }
+
     /// The text of the view, one line of ids (`Frame::spell`); the pins print it.
     pub fn spell_view(&self) -> String {
         self.view.spell()
