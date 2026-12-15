@@ -32,8 +32,11 @@
 //! tests run with `cargo test -p art`.
 #![forbid(unsafe_code)]
 
+pub mod asset;
+pub mod atlas;
 pub mod beasts;
 pub mod buildings;
+pub mod cache;
 pub mod cell;
 pub mod effects;
 pub mod ground;
@@ -96,7 +99,7 @@ pub fn draw(leaf: Leaf, seed: u64, size: i32) -> Cell {
 }
 
 /// The categories of the hierarchy, named as the brief names them.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Category {
     Terrain,
     Vegetation,

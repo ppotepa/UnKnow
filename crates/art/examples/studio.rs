@@ -5,14 +5,20 @@
 //!   cargo run -p art --example studio -- <category> <kind> [--seed N] [--seeds A..B] [--lod L|all]
 //!       [--scale K] [--night] [--param name=value ...] [--out PATH]
 //!   cargo run -p art --example studio            (or with --list): every category, kind and parameter.
+//!   cargo run -p art --example studio -- --atlas <category> --out DIR [--seeds A..B] [--lod L|all]
+//!       [--scale K] [--night]: writes DIR/<category>.png, the category packed into one picture, and
+//!       DIR/<category>.txt, its index (key -> rectangle). The same arguments write the same bytes.
 //! A bad name or value prints the list and exits with status 2.
 
-use art::people::{self, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, Held, HeadWear, Person};
+use art::asset::{self, base_leaf, kind_name, kinds, params_of, Key, LOD_RANGE};
+use art::atlas::{self, look};
+use art::cache::Cache;
 use art::scene::put;
-use art::{Category, Leaf, CATEGORIES};
+use art::{Category, CATEGORIES};
 use platform::Frame;
 use present::palette::{self, Palette};
 use present::Canvas;
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -20,8 +26,6 @@ use std::path::Path;
 const LEVELS: [i32; 2] = [16, 32];
 /// The size drawn when no `--lod` is given: the large level of the sheets.
 const DEFAULT_LOD: i32 = 32;
-/// Smallest and largest native size accepted by `--lod`.
-const LOD_RANGE: std::ops::RangeInclusive<i32> = 8..=256;
 /// Tiles in one row before the picture wraps to the next row.
 const PER_ROW: usize = 8;
 /// Frame pixels between tiles and at the edges.
@@ -30,95 +34,14 @@ const PAD: i32 = 4;
 const CAPTION_H: i32 = 12;
 const GLYPH: i32 = 8;
 const DEFAULT_SCALE: usize = 4;
+/// An atlas is many pictures, so it is packed at a smaller scale unless `--scale` says otherwise.
+const ATLAS_SCALE: usize = 2;
 const MAX_SCALE: usize = 16;
 /// Most seeds in one `--seeds A..B` picture.
 const MAX_SEEDS: u64 = 64;
 const DEFAULT_OUT: &str = "studio.png";
-
-/// A parameter of a kind and the values it accepts.
-struct Param {
-    name: &'static str,
-    values: &'static [&'static str],
-}
-
-const DIGITS: &[&str] = &["0", "1", "2", "3", "4", "5", "6", "7"];
-const SKINS: &[&str] = &["0", "1", "2", "3"];
-const FRAMES: &[&str] = &["0", "1", "2", "3", "all"];
-
-static FACING: Param = Param { name: "facing", values: &["down", "up", "left", "right"] };
-static STEP: Param = Param { name: "step", values: FRAMES };
-
-/// The description of a person, the parameters of the figure and of the portrait.
-static PERSON: [Param; 13] = [
-    Param { name: "build", values: &["slight", "average", "stocky"] },
-    Param { name: "age", values: &["child", "adult", "old"] },
-    Param { name: "skin", values: SKINS },
-    Param { name: "hair_style", values: &["bald", "short", "long", "tied", "curly"] },
-    Param { name: "hair", values: DIGITS },
-    Param { name: "beard", values: &["yes", "no"] },
-    Param { name: "clothing", values: &["tunic", "coat", "dress", "robe"] },
-    Param { name: "cloth", values: DIGITS },
-    Param { name: "held", values: &["nothing", "axe", "spear", "knife", "bow", "basket"] },
-    Param { name: "head", values: &["bare", "hat", "helmet", "hood"] },
-    Param { name: "head_color", values: DIGITS },
-    Param { name: "body", values: &["nothing", "jerkin", "mail"] },
-    Param { name: "accessory", values: &["nothing", "pouch", "scarf"] },
-];
-
-/// The parameters a leaf takes: a figure its facing, frame and person; a portrait its person;
-/// a kind with frames its frame; every other kind none.
-fn params_of(leaf: Leaf) -> Vec<&'static Param> {
-    match leaf {
-        Leaf::Figure(..) => [&FACING, &STEP].into_iter().chain(PERSON.iter()).collect(),
-        Leaf::Portrait => PERSON.iter().collect(),
-        other if other.frames() > 1 => vec![&STEP],
-        _ => Vec::new(),
-    }
-}
-
-/// The name of a leaf's kind: its variant, lower case, without the carried numbers.
-fn kind_name(leaf: Leaf) -> String {
-    let full = match leaf {
-        Leaf::Ground(k) => format!("{k:?}"),
-        Leaf::Plant(k) => format!("{k:?}"),
-        Leaf::Building(k) => format!("{k:?}"),
-        Leaf::Figure(..) => "figure".to_string(),
-        Leaf::Portrait => "portrait".to_string(),
-        Leaf::Beast(k, _) => format!("{k:?}"),
-        Leaf::Thing(k) => format!("{k:?}"),
-        Leaf::Effect(k, _) => format!("{k:?}"),
-        Leaf::Light(k, _) => format!("{k:?}"),
-        Leaf::Particle(k, _) => format!("{k:?}"),
-        Leaf::Piece(k) => format!("{k:?}"),
-    };
-    full.chars().take_while(|c| c.is_ascii_alphabetic()).collect::<String>().to_lowercase()
-}
-
-/// The kinds of a category, each once, with a leaf of that kind.
-fn kinds(cat: Category) -> Vec<(String, Leaf)> {
-    let mut out: Vec<(String, Leaf)> = Vec::new();
-    for leaf in cat.leaves() {
-        let name = kind_name(leaf);
-        if !out.iter().any(|(n, _)| *n == name) {
-            out.push((name, leaf));
-        }
-    }
-    out
-}
-
-/// The leaf of a kind as the category lists it, when the kind exists.
-fn base_leaf(cat: Category, kind: &str) -> Option<Leaf> {
-    kinds(cat).into_iter().find(|(n, _)| n == kind).map(|(_, leaf)| leaf)
-}
-
-/// The palette, background and ink of a category's usual picture, as the category sheets draw it.
-fn look(cat: Category) -> (usize, u8, u8) {
-    match cat {
-        Category::Lighting => (3, palette::GRASS, palette::PAPER),
-        Category::Interface => (0, palette::SHADE, palette::INK),
-        _ => (0, palette::GRASS, palette::INK),
-    }
-}
+/// The folder an atlas is written to when no `--out` is given.
+const DEFAULT_ATLAS_OUT: &str = ".";
 
 /// A parsed request for one picture.
 #[derive(Debug, PartialEq)]
@@ -133,10 +56,32 @@ struct Request {
     out: String,
 }
 
+/// A parsed request for one atlas: every kind of the category at the seeds and levels of detail,
+/// packed into `<category>.png` and `<category>.txt` in the folder `out`.
+#[derive(Debug, PartialEq)]
+struct AtlasRequest {
+    category: Category,
+    seeds: Vec<u64>,
+    lods: Vec<i32>,
+    scale: usize,
+    night: bool,
+    out: String,
+}
+
 #[derive(Debug, PartialEq)]
 enum Command {
     List,
     Draw(Request),
+    Atlas(AtlasRequest),
+}
+
+/// The category with this name, or an error that lists the categories.
+fn category_named(name: &str) -> Result<Category, String> {
+    CATEGORIES
+        .iter()
+        .copied()
+        .find(|c| c.name() == name)
+        .ok_or_else(|| format!("unknown category '{name}'; the categories are: {}", names(CATEGORIES.iter().map(|c| c.name().to_string()))))
 }
 
 /// Reads the command line (without the program name).
@@ -148,10 +93,11 @@ fn parse(args: &[String]) -> Result<Command, String> {
     let mut seed: Option<u64> = None;
     let mut seeds: Option<(u64, u64)> = None;
     let mut lods: Option<Vec<i32>> = None;
-    let mut scale = DEFAULT_SCALE;
+    let mut scale: Option<usize> = None;
     let mut night = false;
     let mut params: Vec<(String, String)> = Vec::new();
-    let mut out = DEFAULT_OUT.to_string();
+    let mut out: Option<String> = None;
+    let mut atlas: Option<String> = None;
     let mut i = 0;
     while i < args.len() {
         let a = args[i].as_str();
@@ -169,7 +115,7 @@ fn parse(args: &[String]) -> Result<Command, String> {
             i += 1;
             continue;
         }
-        if !matches!(flag, "--seed" | "--seeds" | "--lod" | "--scale" | "--param" | "--out") {
+        if !matches!(flag, "--seed" | "--seeds" | "--lod" | "--scale" | "--param" | "--out" | "--atlas") {
             return Err(format!("unknown flag '{flag}'"));
         }
         let value = match inline {
@@ -202,25 +148,43 @@ fn parse(args: &[String]) -> Result<Command, String> {
                 });
             }
             "--scale" => {
-                scale = value.parse().ok().filter(|k| (1..=MAX_SCALE).contains(k)).ok_or_else(|| format!("--scale takes 1 to {MAX_SCALE}, not '{value}'"))?;
+                scale = Some(value.parse().ok().filter(|k| (1..=MAX_SCALE).contains(k)).ok_or_else(|| format!("--scale takes 1 to {MAX_SCALE}, not '{value}'"))?);
             }
             "--param" => {
                 let (n, v) = value.split_once('=').ok_or_else(|| format!("--param takes name=value, not '{value}'"))?;
                 params.push((n.to_string(), v.to_string()));
             }
-            _ => out = value,
+            "--atlas" => atlas = Some(value),
+            _ => out = Some(value),
         }
         i += 1;
     }
     if seed.is_some() && seeds.is_some() {
         return Err("give either --seed or --seeds, not both".to_string());
     }
-    let cat_name = pos.first().copied().unwrap_or("");
-    let category = CATEGORIES
-        .iter()
-        .copied()
-        .find(|c| c.name() == cat_name)
-        .ok_or_else(|| format!("unknown category '{cat_name}'; the categories are: {}", names(CATEGORIES.iter().map(|c| c.name().to_string()))))?;
+    let seeds: Vec<u64> = match (seed, seeds) {
+        (_, Some((a, b))) => (a..=b).collect(),
+        (Some(s), None) => vec![s],
+        (None, None) => vec![1],
+    };
+    let lods = lods.unwrap_or_else(|| vec![DEFAULT_LOD]);
+    if let Some(cat_name) = atlas {
+        if let Some(extra) = pos.first() {
+            return Err(format!("--atlas names the category itself; '{extra}' is not wanted"));
+        }
+        if !params.is_empty() {
+            return Err("--atlas takes no --param: every kind is drawn at its usual pose".to_string());
+        }
+        return Ok(Command::Atlas(AtlasRequest {
+            category: category_named(&cat_name)?,
+            seeds,
+            lods,
+            scale: scale.unwrap_or(ATLAS_SCALE),
+            night,
+            out: out.unwrap_or_else(|| DEFAULT_ATLAS_OUT.to_string()),
+        }));
+    }
+    let category = category_named(pos.first().copied().unwrap_or(""))?;
     let kind_list = kinds(category);
     let kind = match pos.get(1) {
         Some(k) => *k,
@@ -246,20 +210,15 @@ fn parse(args: &[String]) -> Result<Command, String> {
             return Err(format!("{what}: parameter '{n}' is given twice"));
         }
     }
-    let seeds = match (seed, seeds) {
-        (_, Some((a, b))) => (a..=b).collect(),
-        (Some(s), None) => vec![s],
-        (None, None) => vec![1],
-    };
     Ok(Command::Draw(Request {
         category,
         kind: kind.to_string(),
         seeds,
-        lods: lods.unwrap_or_else(|| vec![DEFAULT_LOD]),
-        scale,
+        lods,
+        scale: scale.unwrap_or(DEFAULT_SCALE),
         night,
         params,
-        out,
+        out: out.unwrap_or_else(|| DEFAULT_OUT.to_string()),
     }))
 }
 
@@ -287,85 +246,8 @@ fn listing() -> String {
     }
     s.push_str("every kind also takes --seed N or --seeds A..B, --lod L (a size) or --lod all (16 and 32),\n");
     let _ = writeln!(s, "--scale 1..{MAX_SCALE}, --night (the night palette) and --out PATH (default {DEFAULT_OUT}).");
+    let _ = writeln!(s, "--atlas <category> --out DIR writes DIR/<category>.png and DIR/<category>.txt, the category packed (default folder {DEFAULT_ATLAS_OUT}).");
     s
-}
-
-/// Sets one person's value from a validated parameter value; the figure's facing and frame are not
-/// the person's.
-fn apply_person(p: &mut Person, name: &str, v: &str) {
-    let num = || v.parse::<u8>().unwrap_or(0);
-    match name {
-        "build" => p.build = pick(v, &[("slight", Build::Slight), ("average", Build::Average), ("stocky", Build::Stocky)]),
-        "age" => p.age = pick(v, &[("child", Age::Child), ("adult", Age::Adult), ("old", Age::Old)]),
-        "skin" => p.skin = num(),
-        "hair_style" => {
-            p.hair_style = pick(
-                v,
-                &[
-                    ("bald", HairStyle::Bald),
-                    ("short", HairStyle::Short),
-                    ("long", HairStyle::Long),
-                    ("tied", HairStyle::Tied),
-                    ("curly", HairStyle::Curly),
-                ],
-            )
-        }
-        "hair" => p.hair = num(),
-        "beard" => p.beard = v == "yes",
-        "clothing" => {
-            p.clothing = pick(v, &[("tunic", Clothing::Tunic), ("coat", Clothing::Coat), ("dress", Clothing::Dress), ("robe", Clothing::Robe)])
-        }
-        "cloth" => p.cloth = num(),
-        "held" => {
-            p.held = pick(
-                v,
-                &[("nothing", Held::Nothing), ("axe", Held::Axe), ("spear", Held::Spear), ("knife", Held::Knife), ("bow", Held::Bow), ("basket", Held::Basket)],
-            )
-        }
-        "head" => p.head = pick(v, &[("bare", HeadWear::Bare), ("hat", HeadWear::Hat), ("helmet", HeadWear::Helmet), ("hood", HeadWear::Hood)]),
-        "head_color" => p.head_color = num(),
-        "body" => p.body = pick(v, &[("nothing", BodyWear::Nothing), ("jerkin", BodyWear::Jerkin), ("mail", BodyWear::Mail)]),
-        "accessory" => {
-            p.accessory = pick(v, &[("nothing", Accessory::Nothing), ("pouch", Accessory::Pouch), ("scarf", Accessory::Scarf)])
-        }
-        _ => {}
-    }
-}
-
-/// The option named by a value; the values were checked against the parameter's list first.
-fn pick<T: Copy>(v: &str, options: &[(&str, T)]) -> T {
-    options.iter().find(|(n, _)| *n == v).map_or(options[0].1, |(_, t)| *t)
-}
-
-/// The person of a seed with the person parameters of the request applied.
-fn person(seed: u64, params: &[(String, String)]) -> Person {
-    let mut p = Person::from_seed(seed);
-    for (n, v) in params {
-        apply_person(&mut p, n, v);
-    }
-    p
-}
-
-/// The leaf at a facing and a frame; kinds without facings or frames are unchanged.
-fn at(leaf: Leaf, facing: Facing, step: u8) -> Leaf {
-    match leaf {
-        Leaf::Figure(..) => Leaf::Figure(facing, step),
-        Leaf::Beast(k, _) => Leaf::Beast(k, step),
-        Leaf::Effect(k, _) => Leaf::Effect(k, step),
-        Leaf::Light(k, _) => Leaf::Light(k, step),
-        Leaf::Particle(k, _) => Leaf::Particle(k, step),
-        other => other,
-    }
-}
-
-/// One picture of a leaf at a seed and a native size. A person is drawn from its parameters; every
-/// other leaf is drawn exactly as `art::draw` draws it.
-fn draw_tile(leaf: Leaf, who: &Person, seed: u64, lod: i32) -> art::Cell {
-    match leaf {
-        Leaf::Figure(facing, step) => people::figure(who, facing, step, seed, lod),
-        Leaf::Portrait => people::portrait(who, seed, lod * 2),
-        other => art::draw(other, seed, lod),
-    }
 }
 
 /// A finished picture: its size after scaling and its RGB bytes, rows from the top.
@@ -401,13 +283,8 @@ fn caption(req: &Request) -> String {
 /// Draws the request: one tile per seed, level of detail and frame, in rows of `PER_ROW`.
 fn render(req: &Request) -> Picture {
     let leaf = base_leaf(req.category, &req.kind).expect("the kind was checked by parse");
-    let get = |name: &str| req.params.iter().find(|(n, _)| n == name).map(|(_, v)| v.as_str());
-    let facing = match get("facing") {
-        Some("up") => Facing::Up,
-        Some("left") => Facing::Left,
-        Some("right") => Facing::Right,
-        _ => Facing::Down,
-    };
+    let base: BTreeMap<String, String> = req.params.iter().cloned().collect();
+    let get = |name: &str| base.get(name).map(String::as_str);
     let steps: Vec<u8> = if leaf.frames() > 1 {
         match get("step") {
             Some("all") => (0..leaf.frames()).collect(),
@@ -417,12 +294,17 @@ fn render(req: &Request) -> Picture {
     } else {
         vec![0]
     };
+    // Each tile is one asset key: the request's parameters, with the frame of this tile.
     let mut tiles: Vec<art::Cell> = Vec::new();
     for &seed in &req.seeds {
-        let who = person(seed, &req.params);
         for &lod in &req.lods {
             for &step in &steps {
-                tiles.push(draw_tile(at(leaf, facing, step), &who, seed, lod));
+                let mut key = Key::new(req.category, &req.kind, seed, lod);
+                key.params = base.clone();
+                if leaf.frames() > 1 {
+                    key.params.insert("step".to_string(), step.to_string());
+                }
+                tiles.push(asset::draw(&key).expect("the request was checked by parse"));
             }
         }
     }
@@ -458,10 +340,34 @@ fn render(req: &Request) -> Picture {
     Picture { w: pw, h: ph, rgb, caption }
 }
 
+/// Writes a category's atlas: `<category>.png`, every key packed into one picture on the category's
+/// usual background, and `<category>.txt`, the index of key -> rectangle. Returns what was written.
+fn export(req: &AtlasRequest) -> std::io::Result<String> {
+    let keys = asset::keys_of(req.category, &req.seeds, &req.lods);
+    let packed = atlas::pack(&mut Cache::new(), &keys).expect("the keys of a category draw");
+    let (usual, background, _) = look(req.category);
+    let pal: &Palette = if req.night { &palette::PALETTES[3] } else { &palette::PALETTES[usual] };
+    let (w, h, rgb) = atlas::picture(&packed.cell, pal, background, req.scale);
+    let name = req.category.name();
+    std::fs::create_dir_all(&req.out)?;
+    let png_path = Path::new(&req.out).join(format!("{name}.png"));
+    let txt_path = Path::new(&req.out).join(format!("{name}.txt"));
+    std::fs::write(&png_path, art::png::encode_rgb(w, h, &rgb))?;
+    std::fs::write(&txt_path, atlas::index_text(&packed, name))?;
+    Ok(format!("wrote {} and {} ({} assets, {} x {} pixels)", png_path.display(), txt_path.display(), packed.index.len(), w, h))
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match parse(&args) {
         Ok(Command::List) => print!("{}", listing()),
+        Ok(Command::Atlas(req)) => match export(&req) {
+            Ok(done) => println!("{done}"),
+            Err(e) => {
+                eprintln!("studio: cannot write the atlas: {e}");
+                std::process::exit(1);
+            }
+        },
         Ok(Command::Draw(req)) => {
             let pic = render(&req);
             let bytes = art::png::encode_rgb(pic.w as u32, pic.h as u32, &pic.rgb);
@@ -482,6 +388,8 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use art::asset::draw_tile;
+    use art::people::Person;
 
     fn words(s: &str) -> Vec<String> {
         s.split_whitespace().map(String::from).collect()
@@ -521,6 +429,20 @@ mod tests {
             assert_eq!(pa, pb, "'{line}' drew different bytes");
             assert_eq!(&pa[1..4], b"PNG");
         }
+    }
+
+    #[test]
+    fn an_atlas_takes_a_category_and_no_kind() {
+        match parse(&words("--atlas items --out D:/x --seeds 1..2 --lod all")) {
+            Ok(Command::Atlas(r)) => {
+                assert_eq!(r.category, Category::Items);
+                assert_eq!((r.seeds, r.lods, r.out, r.scale), (vec![1, 2], vec![16, 32], "D:/x".to_string(), ATLAS_SCALE));
+            }
+            other => panic!("an atlas should parse, got {other:?}"),
+        }
+        assert!(parse(&words("--atlas items crate")).unwrap_err().contains("not wanted"));
+        assert!(parse(&words("--atlas items --param step=1")).unwrap_err().contains("no --param"));
+        assert!(parse(&words("--atlas nonsense")).unwrap_err().contains("terrain"));
     }
 
     #[test]
