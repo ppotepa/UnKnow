@@ -47,6 +47,8 @@ pub struct Ask<'a> {
 enum Want {
     Who(String),
     Know(String),
+    /// "Do you know the baker?": a kind of person, by trade.
+    KnowTrade(Concept),
     Opinion(String),
 }
 
@@ -58,6 +60,7 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         },
         (Act::AskIf, Concept::Know) if c.agent == Arg::Addressee => match &c.patient {
             Arg::Name(n) => Some(Want::Know(n.clone())),
+            Arg::Thing { concept, .. } if trade_name(*concept).is_some() => Some(Want::KnowTrade(*concept)),
             _ => None,
         },
         (Act::Request, Concept::Tell) if c.agent == Arg::Addressee && c.patient == Arg::Speaker => match &c.thing {
@@ -84,6 +87,10 @@ fn trade_concept(trade: &str) -> Option<Concept> {
         "cook" => Concept::Cook,
         _ => return None,
     })
+}
+
+fn trade_name(c: Concept) -> Option<&'static str> {
+    ["baker", "smith", "farmer", "carpenter", "warden", "stallkeeper", "cook"].into_iter().find(|t| trade_concept(t) == Some(c))
 }
 
 fn item_concept(t: Thing) -> Option<Concept> {
@@ -145,6 +152,28 @@ fn who_is(a: &Ask, name: &str) -> SpeechPlan {
         }
     }
     assert(k, a.reg)
+}
+
+/// "Do you know the baker?": a person of the trade whom the listener has met, the best known first.
+fn do_you_know_trade(a: &Ask, c: Concept) -> SpeechPlan {
+    let world = a.g.sim.world();
+    let trade = trade_name(c).unwrap_or("");
+    let best = world
+        .people
+        .iter()
+        .filter(|p| p.trade == trade && p.id != a.me)
+        .map(|p| (a.g.soc.minds.relation(a.me, p.id).familiarity, std::cmp::Reverse(p.id), p))
+        .filter(|(f, ..)| *f > 0)
+        .max_by_key(|(f, r, _)| (*f, *r));
+    match best {
+        Some((_, _, p)) => do_you_know(a, &p.name),
+        None => {
+            let mut k = clause(Concept::Know, Arg::Speaker);
+            k.patient = Arg::Thing { concept: c, det: Det::The, referent: None };
+            k.neg = true;
+            assert(k, a.reg)
+        }
+    }
 }
 
 fn do_you_know(a: &Ask, name: &str) -> SpeechPlan {
@@ -254,6 +283,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     Some(match want(act, c)? {
         Want::Who(n) => who_is(a, &n),
         Want::Know(n) => do_you_know(a, &n),
+        Want::KnowTrade(c) => do_you_know_trade(a, c),
         Want::Opinion(n) => opinion(a, &n),
     })
 }
