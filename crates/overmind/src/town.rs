@@ -90,7 +90,7 @@ impl Town {
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
         for r in &self.rumours {
-            r.claim.hash_view_into(&mut h);
+            r.claim.hash_into(&mut h);
             h.u8(r.strength);
         }
         h.finish()
@@ -110,7 +110,7 @@ pub fn impression(view: i8, t: &Temperament) -> Relation {
 mod twin_tests {
     use super::*;
     use kernel::draw_below;
-    use world::{Frame, Ref, Verb, When};
+    use world::{Frame, Ref, When};
 
     #[test]
     fn the_claim_twins_keep_the_frame_order() {

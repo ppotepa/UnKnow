@@ -7,7 +7,7 @@
 #![forbid(unsafe_code)]
 use kernel::{draw_below, stream, PersonId, PlaceId, Unit};
 use talk::{Act, Tone};
-use world::{About, Evidence, Stance, Names, Tension};
+use world::{About, Evidence, Stance, Namer, Tension};
 
 mod face;
 mod sentence;
@@ -127,7 +127,7 @@ pub(crate) struct Cx<'a> {
     sp: &'a Speaker,
     li: PersonId,
     today: u32,
-    n: &'a dyn Names,
+    n: &'a dyn Namer,
     seed: u64,
     /// 0 clipped, 1 plain, 2 wide; 0 as well under high tension.
     lv: usize,
@@ -424,7 +424,7 @@ fn dress(mut ss: Vec<String>, b: (bool, bool), tone: Tone, (l, tense): (usize, b
 }
 
 /// Builds one line of English for the utterance, from the speaker to the listener.
-pub fn say(frame: &Utterance, speaker: &Speaker, listener: PersonId, today: u32, names: &dyn Names, seed: u64) -> String {
+pub fn say(frame: &Utterance, speaker: &Speaker, listener: PersonId, today: u32, names: &dyn Namer, seed: u64) -> String {
     let (lv, tense) = level(speaker);
     let cx = Cx { f: frame, sp: speaker, li: listener, today, n: names, seed, lv, front: true };
     let b = match &frame.claim {
@@ -542,7 +542,7 @@ pub struct Heed {
 }
 
 /// The answer to "who do people listen to here?" from `speaker`.
-pub fn heed(h: &Heed, speaker: PersonId, names: &dyn Names, seed: u64) -> String {
+pub fn heed(h: &Heed, speaker: PersonId, names: &dyn Namer, seed: u64) -> String {
     let n = |p: PersonId| if p == speaker { "me".to_string() } else { names.person(p) };
     let k = draw_below(seed, stream::VOICE, 0x4845_4544, 0, 0, 2) as usize;
     let mut out = match (h.first == speaker, h.second) {
@@ -642,7 +642,7 @@ impl Utterance {
 const BOARD: PersonId = PersonId(u32::MAX - 1);
 
 /// One line for the notice board, in plain words that fit one or two rows.
-pub fn notice(n: &Notice, today: u32, names: &dyn Names, seed: u64) -> String {
+pub fn notice(n: &Notice, today: u32, names: &dyn Namer, seed: u64) -> String {
     let frame = Utterance { act: Act::Tell, tone: Tone::Plain, claim: None, evidence: None, source: None, confidence: Unit::ONE, about: None };
     let sp = Speaker { id: BOARD, wits: 5, warmth: 5, tension: Tension::default() };
     let cx = Cx { f: &frame, sp: &sp, li: PersonId(u32::MAX), today, n: names, seed, lv: 1, front: true };
@@ -675,7 +675,7 @@ pub fn notice(n: &Notice, today: u32, names: &dyn Names, seed: u64) -> String {
 /// A claim said plainly by nobody in particular, as one sentence: "Someone
 /// was attacked outside the town, not long ago." Every mode and every level
 /// of detail; a question ends in a question mark.
-pub fn plain(c: &Claim, today: u32, names: &dyn Names) -> String {
+pub fn plain(c: &Claim, today: u32, names: &dyn Namer) -> String {
     let f = &face(c);
     let frame = Utterance { act: Act::Tell, tone: Tone::Plain, claim: Some(c.clone()), evidence: None, source: None, confidence: Unit::ONE, about: None };
     let sp = Speaker { id: BOARD, wits: 5, warmth: 5, tension: Tension::default() };
@@ -691,12 +691,12 @@ mod tests {
     use kernel::PlaceId;
     use std::collections::BTreeSet;
     use know::claim::build::{deed, feels};
-    use world::{beast, Feeling, Who, Facet, Stuff as Stuff, Verb, Moment, Site};
+    use world::{beast, Feeling, Who, Facet, Stuff as Stuff, Moment, Site};
 
     struct N;
     const P: [&str; 8] = ["Tom", "Anna", "Edda", "Boris", "Mira", "Joss", "Olga", "Finn"];
     const L: [&str; 5] = ["the well", "the tavern", "the mill", "the square", "the store"];
-    impl Names for N {
+    impl Namer for N {
         fn person(&self, id: PersonId) -> String { P[id.index() % 8].into() }
         fn place(&self, id: PlaceId) -> String { L[id.index() % 5].into() }
         fn kind(&self, k: u8) -> String { world::kind_word(k).into() }
@@ -706,7 +706,7 @@ mod tests {
     }
 
     fn sp(wits: u8) -> Speaker { Speaker { id: PersonId(0), wits, warmth: 5, tension: Tension::default() } }
-    fn plain_of(f: &Claim, today: u32, names: &dyn Names) -> String { plain(f, today, names) }
+    fn plain_of(f: &Claim, today: u32, names: &dyn Namer) -> String { plain(f, today, names) }
     fn did(who: u32, to: Option<u32>) -> Claim { deed("Steal", PersonId(who), to.map_or(Who::Unknown, |t| Who::Person(PersonId(t))), Stuff::None, PlaceId(0), 8) }
     fn fr(act: Act, claim: Option<Claim>) -> Utterance {
         Utterance { act, tone: Tone::Plain, claim: claim, evidence: Some(Evidence::Witnessed), source: None, confidence: Unit::ONE, about: Some(PersonId(3)) }

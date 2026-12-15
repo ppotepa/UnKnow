@@ -207,7 +207,7 @@ mod tests {
     use crate::pointer::Goal;
     use kernel::PersonId;
     use present::canvas::Canvas;
-    use world::{Frame, Params, Ref, Verb};
+    use world::{Frame, Params, Ref};
 
     /// The world on the left six tenths, and the same on the right.
     const LEFT: &str = "root = row world:60 side:40";

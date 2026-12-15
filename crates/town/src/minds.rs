@@ -901,7 +901,7 @@ mod tests {
     use kernel::Unit;
     use overmind::{Persona, Society};
     use sim::Sim;
-    use world::{Frame, Params, Ref, Sheet, Skill, Temperament, Verb};
+    use world::{Frame, Params, Ref, Sheet, Skill, Temperament};
 
     fn persona() -> Persona {
         let h = Unit::HALF;

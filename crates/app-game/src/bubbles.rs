@@ -1066,7 +1066,7 @@ mod claim_tests {
     use crate::journal::Journal;
     use know::fx::Belief;
     use overmind::claim_of;
-    use world::{Frame, Params, Pos, Ref, Thing, Verb, When};
+    use world::{Frame, Params, Pos, Ref, Thing, When};
 
     /// The old `loudness` on a frame: the oracle of `reads::loudness`.
     fn loudness(f: &Frame) -> i32 {

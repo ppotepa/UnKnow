@@ -8,7 +8,7 @@ use crate::Options;
 use kernel::{PersonId, Unit};
 use platform::Key;
 use know::fx::Belief;
-use world::{Evidence, Frame, Mode, Params, Ref, Verb};
+use world::{Evidence, Frame, Mode, Params, Ref};
 
 /// The demo town at noon.
 fn noon() -> Game {

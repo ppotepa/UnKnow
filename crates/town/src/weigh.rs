@@ -11,7 +11,7 @@ use know::claim::Claim;
 use overmind::Society;
 use sim::Sim;
 use world::items::stock_for;
-use world::{About, Attribute, Feeling, Mode, PlaceKind, Ref, Thing, Verb, When, Where};
+use world::{About, Attribute, Feeling, Mode, PlaceKind, Ref, Thing, When, Where};
 
 use crate::claims::wish_to_kill;
 use crate::drive::friends;

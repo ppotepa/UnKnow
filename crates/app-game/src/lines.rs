@@ -389,7 +389,7 @@ mod tests {
 
     #[test]
     fn the_claim_forms_note_the_same_lines_as_the_frame_forms() {
-        use world::{Ref, Verb};
+        use world::{Ref};
         let params = world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() };
         let (mut a, mut b) = (Game::new(&params, 32), Game::new(&params, 32));
         let frames = [

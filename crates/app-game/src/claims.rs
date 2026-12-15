@@ -152,7 +152,7 @@ mod tests {
     #[test]
     fn the_builders_equal_the_messages_of_the_worlds_twins() {
         use world::social::{self, incident};
-        use world::{beast, Ref, Thing, Verb};
+        use world::{beast, Ref, Thing};
         let c = |m: Message| claim_from(&m);
         // The frame's own way to a message is the oracle (`event_message`); `deed` is it for a deed of a person.
         let deed = |v: Verb, who: PersonId, to: Ref, thing: Thing, place: PlaceId, day: u32| lingua::mcl::frame_conv::event_message(v, Ref::Person(who), to, thing, Some(place), Some(day), None);

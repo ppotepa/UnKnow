@@ -9,7 +9,7 @@
 use know::claim::Claim;
 use kernel::{PersonId, PlaceId};
 use overmind::spell_claim;
-use world::{Frame, Names, Thing};
+use world::{Frame, Namer, Thing};
 
 use crate::drive::{Drive, Vector};
 
@@ -77,7 +77,7 @@ impl Kind {
     }
 }
 
-fn thing_word(t: Thing, n: &dyn Names) -> String {
+fn thing_word(t: Thing, n: &dyn Namer) -> String {
     match t {
         Thing::Item(i) => n.item(i).split_whitespace().collect::<Vec<_>>().join("-"),
         Thing::Coins(c) => format!("{c}-coins"),
@@ -145,7 +145,7 @@ impl Intent {
     /// `tell bram attack(...)`, `warn kin attack(...)`, `avoid p15 until:d64`,
     /// `ask bram ask(agent attack(...))`, `post attack(...)`,
     /// `request wants(edda kill(patient:boar)) reward:8`, `offer bram help`, `nothing`.
-    pub fn spell(&self, n: &dyn Names) -> String {
+    pub fn spell(&self, n: &dyn Namer) -> String {
         let f = |c: &Claim| spell_claim(c, n);
         let who = |p: PersonId| token(&n.person(p));
         let word = self.kind().word();
@@ -280,12 +280,12 @@ impl Will for Rules {
 mod tests {
     use super::*;
     use overmind::spell_frame;
-    use world::{Mode, Ref, Role, Verb, When, Where};
+    use world::{Mode, Ref, Role, When, Where};
 
     /// The codes of the names the spelling uses (as the pin's).
     struct Codes;
 
-    impl Names for Codes {
+    impl Namer for Codes {
         fn person(&self, p: PersonId) -> String { format!("person{}", p.0) }
         fn place(&self, p: PlaceId) -> String { format!("place{}", p.0) }
         fn kind(&self, k: u8) -> String { format!("kind{k}") }

@@ -145,7 +145,7 @@ mod tests {
 
     #[test]
     fn thanks_claim_is_thanks() {
-        use world::{Frame, Ref, Verb};
+        use world::{Frame, Ref};
         let gift = Frame::new(Verb::Kill).agent(Ref::Person(PersonId(2)));
         let c = crate::doors::claim_of(&gift);
         for to_me in [true, false] {

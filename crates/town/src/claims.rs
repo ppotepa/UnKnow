@@ -17,7 +17,7 @@ use sim::Sim;
 use world::social::{self, Feeling};
 #[cfg(test)]
 use world::{Frame, When};
-use world::{About, Mode, Pos, Ref, Thing, Verb, Where};
+use world::{About, Mode, Pos, Ref, Thing, Where};
 
 use crate::request::Request;
 

@@ -7,7 +7,7 @@ use kernel::{EventId, GameTime, PersonId};
 use know::claim::Claim;
 use know::claim::build::deed;
 use kernel::PlaceId;
-use world::{Ref, Thing, Verb};
+use world::{Ref, Thing};
 
 struct Rng(u64);
 impl Rng {

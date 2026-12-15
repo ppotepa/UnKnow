@@ -11,12 +11,12 @@ use know::claim::Claim;
 use phrase::{greet_up, heed, notice, plain, say, say_trade, Heed, Notice, Speaker, Stuff as Goods, Utterance};
 use talk::{Act, Tone};
 use know::claim::build::{deed, feels};
-use world::{beast, Evidence, Feeling, Stance, Names, Who, Facet, Tension, Stuff, Verb, Moment, Site};
+use world::{beast, Evidence, Feeling, Stance, Namer, Who, Facet, Tension, Stuff, Moment, Site};
 
 struct N;
 const P: [&str; 8] = ["Tom", "Anna", "Edda", "Boris", "Mira", "Joss", "Olga", "Finn"];
 const L: [&str; 5] = ["the well", "the tavern", "the mill", "the square", "the store"];
-impl Names for N {
+impl Namer for N {
     fn person(&self, id: PersonId) -> String {
         P[id.index() % 8].into()
     }

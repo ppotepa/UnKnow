@@ -6,10 +6,10 @@ use know::claim::Claim;
 use lingua::mcl::frame_conv::to_frame;
 use phrase::{notice, plain, say, Notice, Speaker, Utterance};
 use talk::{Act, Tone};
-use world::{beast, Evidence, Feeling, Stance, Names, Who, Facet as FRole, Tension, Stuff as FThing, Verb, Moment, Site};
+use world::{beast, Evidence, Feeling, Stance, Namer, Who, Facet as FRole, Tension, Stuff as FThing, Moment, Site};
 
 struct N;
-impl Names for N {
+impl Namer for N {
     fn person(&self, id: PersonId) -> String {
         ["Tom", "Anna", "Edda", "Boris", "Mira", "Joss", "Olga", "Finn"][id.index() % 8].into()
     }

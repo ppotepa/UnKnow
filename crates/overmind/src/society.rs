@@ -56,7 +56,7 @@ pub struct Situation {
     /// What reached me of the move's topic: the whole of it, or less of it
     /// when I overheard it from the edge of earshot.
     pub heard: Option<Claim>,
-    /// Where the talk takes place, and the day.
+    /// Site the talk takes place, and the day.
     pub place: PlaceId,
     pub today: u32,
     /// The bargain on the table, when the move is an offer to trade.
@@ -537,7 +537,7 @@ mod bears_tests {
     use super::*;
     use know::fx::{Belief, FrameForms};
     use crate::doors::claim_of;
-    use world::{About, Frame, Mode, Verb};
+    use world::{About, Frame, Mode};
 
     /// The frame form of `bears` before 3S2d, kept as the oracle.
     fn old_bears(s: &Society, me: PersonId, mv: &Move, about: Option<PersonId>) -> Vec<Belief> {

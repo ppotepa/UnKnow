@@ -268,7 +268,7 @@ mod knowing_less {
     use kernel::{PersonId, Unit};
     use world::social::deed;
     use know::fx::Belief;
-    use world::{Attribute, Evidence, Frame, Params, Ref, Thing, Verb};
+    use world::{Attribute, Evidence, Frame, Params, Ref, Thing};
 
     fn journaled() -> Game {
         let o = crate::Options {

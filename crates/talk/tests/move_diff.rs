@@ -4,7 +4,7 @@ use kernel::{PersonId, PlaceId};
 use know::claim::Claim;
 use lingua::mcl::frame_conv::event_message;
 use talk::{Act, Move, Tone};
-use world::{Who, Facet, Stuff, Verb};
+use world::{Who, Facet, Stuff};
 
 fn base(v: Verb) -> Claim {
     let a = if v.takes(Facet::Agent) { Who::Beast(0) } else { Who::Unknown };

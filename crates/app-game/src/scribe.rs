@@ -19,7 +19,7 @@ pub struct LogNames<'a> {
     pub journal: &'a Journal,
 }
 
-impl world::Names for LogNames<'_> {
+impl world::Namer for LogNames<'_> {
     fn person(&self, id: PersonId) -> String {
         self.journal.name(id)
     }

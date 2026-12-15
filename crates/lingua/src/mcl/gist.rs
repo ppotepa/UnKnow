@@ -236,6 +236,16 @@ impl Gist {
         gist_message(self)
     }
 
+    /// True when a claim of this concept may say something in the facet.
+    pub fn takes(&self, f: Facet) -> bool {
+        takes(self.verb, f)
+    }
+
+    /// True when a claim of this concept is not whole without the facet (unless it asks for it).
+    pub fn needs(&self, f: Facet) -> bool {
+        super::rungs::needs(self.verb, f)
+    }
+
     /// How much is still known: the sum of the rungs of the five facets.
     pub fn specificity(&self) -> u8 {
         self.agent.rank() + self.patient.rank() + self.thing.rank() + self.place.rank() + self.time.rank()

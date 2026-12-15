@@ -22,7 +22,7 @@ use std::collections::BTreeMap;
 use world::items::Item;
 use world::social::{asks_feeling, deed, feels, incident, Feeling};
 use know::fx::Belief;
-use world::{beast, Evidence, Frame, Mode, Names, Params, Ref, Role, Sheet, Skill, Temperament, Thing, Verb, When, Where};
+use world::{beast, Evidence, Frame, Mode, Namer, Params, Ref, Role, Sheet, Skill, Temperament, Thing, When, Where};
 
 const SEEDS: [u64; 3] = [1, 2, 3];
 const DAYS: u32 = 8;
@@ -144,7 +144,7 @@ fn reports_text(out: &mut String, label: &str, reports: &[Report]) {
 /// The codes of the names the spelling uses: the same as the overmind pin's.
 struct Spell;
 
-impl Names for Spell {
+impl Namer for Spell {
     fn person(&self, p: PersonId) -> String {
         format!("person{}", p.0)
     }

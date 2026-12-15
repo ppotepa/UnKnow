@@ -22,7 +22,7 @@ use std::fmt::Write;
 use talk::{Act, Tone};
 use world::items::Item;
 use know::fx::Belief;
-use world::{Evidence, Frame, Mode, Params, PlaceKind, Pos, Ref, Role, Verb};
+use world::{Evidence, Frame, Mode, Params, PlaceKind, Pos, Ref, Role};
 
 /// The four recorded texts.
 #[derive(Default)]

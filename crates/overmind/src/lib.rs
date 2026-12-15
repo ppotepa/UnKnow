@@ -11,8 +11,6 @@ pub mod affect;
 #[cfg(test)]
 mod affect_tests;
 mod apply;
-#[cfg(feature = "fx")]
-mod doors;
 mod hunt;
 mod group;
 mod op;
@@ -29,8 +27,6 @@ mod town;
 mod trade;
 
 pub use hunt::{strike, thanks_claim, Beast, Blow};
-#[cfg(feature = "fx")]
-pub use doors::{claim_of, group_catch, group_correction, group_hear, spell_frame, thanks};
 pub use group::{group_catch_claim, group_correction_claim, group_hear_claim};
 pub use apply::{apply, Book, Change, Done, Note, MAX_OPS};
 pub use spell::spell_message;

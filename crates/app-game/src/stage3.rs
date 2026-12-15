@@ -8,7 +8,7 @@ use overmind::Beast;
 use talk::{Act, Tone};
 use world::items::Item;
 use world::social::incident;
-use world::{About, Evidence, Frame, Params, PlaceKind, Pos, Ref, Skill, Verb};
+use world::{About, Evidence, Frame, Params, PlaceKind, Pos, Ref, Skill};
 
 /// The demo town at noon of the first day.
 fn noon() -> Game {

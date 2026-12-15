@@ -20,7 +20,7 @@
 //! would say "I would rather not say."
 use kernel::{GameTime, PersonId};
 use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Time, Utterance, Wh};
-use world::{Ref, Thing, Verb, When};
+use world::{Ref, Thing, When};
 
 use crate::speech::Ground;
 

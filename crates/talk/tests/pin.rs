@@ -11,7 +11,7 @@ use kernel::{draw_below, stream, Hash64, PersonId, PlaceId, Unit};
 use talk::{contest, read, weigh, Act, Circle, Group, Move, Outcome, Standing, Talk, Tone, CIRCLE_MEMBER_LIMIT, CIRCLE_TURN_LIMIT};
 use know::claim::Claim;
 use know::claim::build::{deed, feels, incident};
-use world::{Who, Relation, Facet, Sheet, Skill, Temperament, Tension, Stuff, Verb};
+use world::{Who, Relation, Facet, Sheet, Skill, Temperament, Tension, Stuff};
 
 /// The tag of this file's draws.
 const TAG: u64 = 0x5441_4C50;

@@ -11,7 +11,7 @@ use kernel::{EventId, PersonId, PlaceId};
 use know::claim::Claim;
 use know::Told;
 use overmind::Op;
-use world::{Names, Thing};
+use world::{Namer, Thing};
 
 use crate::board::Section;
 use crate::drive::Drive;
@@ -152,7 +152,7 @@ impl Report {
 
 impl Act {
     /// The one-line spelling, in the manner of the operations.
-    pub fn spell(&self, n: &dyn Names) -> String {
+    pub fn spell(&self, n: &dyn Namer) -> String {
         let name = |p: PersonId| n.person(p).split_whitespace().collect::<Vec<_>>().join("-").to_lowercase();
         match *self {
             Act::Seek { who, to } => format!("SEEK {} {}", name(who), name(to)),
@@ -239,7 +239,7 @@ pub struct Report {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use world::{Frame, Ref, Verb};
+    use world::{Frame, Ref};
 
     #[test]
     fn claim_readers_give_the_field_and_none_where_there_is_none() {

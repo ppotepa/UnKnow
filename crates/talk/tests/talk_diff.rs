@@ -6,7 +6,7 @@ use kernel::{Hash64, PersonId, PlaceId};
 use know::claim::Claim;
 use lingua::mcl::frame_conv::event_message;
 use talk::{Act, Move, Outcome, Talk, Tone};
-use world::{Who, Facet, Stuff, Verb};
+use world::{Who, Facet, Stuff};
 
 fn topics() -> Vec<Option<Claim>> {
     let mut out = vec![None];

@@ -295,7 +295,7 @@ mod tests {
 
     /// 40 claims, each naming a few people, some also wanted by one.
     fn forty() -> Vec<world::Frame> {
-        use world::{Mode, Ref, Verb};
+        use world::{Mode, Ref};
         (0..40u32)
             .map(|i| {
                 let (a, b) = (PersonId(i % 7), PersonId((i * 3 + 1) % 9));

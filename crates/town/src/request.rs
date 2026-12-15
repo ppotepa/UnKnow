@@ -19,7 +19,7 @@ use kernel::{draw_below, PersonId, Unit};
 use overmind::{Bond, Op, DISTRUST};
 use know::claim::Claim;
 use know::Held;
-use world::{About, Attribute, Evidence, Mode, Names, Verb};
+use world::{About, Attribute, Evidence, Mode, Namer};
 
 use crate::board::{beast_of, Draft, Section, Source};
 use crate::claims::{belies_kill, deed_by_claim, does, lie_of, offered_on, same_wish_claim};

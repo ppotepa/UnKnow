@@ -7,7 +7,7 @@ use kernel::{PersonId, Unit};
 use overmind::{Persona, Society};
 use sim::Sim;
 use world::social::deed;
-use world::{beast, Params, Ref, Sheet, Skill, Temperament, Thing, Verb};
+use world::{beast, Params, Ref, Sheet, Skill, Temperament, Thing};
 use crate::report::Act;
 
 fn persona() -> Persona {

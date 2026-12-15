@@ -165,7 +165,7 @@ mod tests {
     use std::cell::Cell;
     use know::fx::Belief;
     use overmind::claim_of;
-    use world::{Evidence, Frame, Params, Ref, Thing, Verb};
+    use world::{Evidence, Frame, Params, Ref, Thing};
 
     const A: PersonId = PersonId(0);
     const B: PersonId = PersonId(1);

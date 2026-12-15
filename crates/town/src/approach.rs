@@ -7,7 +7,7 @@ use know::claim::Claim;
 use know::Held;
 use overmind::Society;
 use sim::{Sim, STORES_FULL};
-use world::{About, Activity, Mode, Ref, Thing, Verb};
+use world::{About, Activity, Mode, Ref, Thing};
 use world::items::Item;
 
 const PROMPT_SECONDS: u64 = 2 * GameTime::MINUTE;

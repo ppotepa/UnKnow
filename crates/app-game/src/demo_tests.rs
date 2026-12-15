@@ -200,7 +200,7 @@ fn a_change_of_household_refunds_the_right_payer_or_keeps_the_old_bed() {
 #[test]
 fn an_approach_can_be_declined_without_learning_the_warning() {
     use know::fx::Belief;
-    use world::{Evidence, Frame, Ref, Verb, Where, When};
+    use world::{Evidence, Frame, Ref, Where, When};
     for yes in [false, true] {
         let mut g = arrive(EVENING, true);
         let who = g.nearest().unwrap();

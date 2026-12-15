@@ -11,7 +11,7 @@ pub struct SpeechNames<'a> {
     pub world: &'a World,
 }
 
-impl world::Names for SpeechNames<'_> {
+impl world::Namer for SpeechNames<'_> {
     fn person(&self, id: PersonId) -> String {
         self.world.people.get(id.index()).map_or("the stranger".to_string(), |p| p.name.clone())
     }

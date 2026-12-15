@@ -143,7 +143,7 @@ mod tests {
     use sim::Sim;
     use world::social::{deed, feels, Feeling};
     use know::fx::Belief;
-    use world::{Params, Ref, Thing, Verb};
+    use world::{Params, Ref, Thing};
 
     /// The reason as it was before 3S4d, with the frame it held.
     #[derive(Clone, Copy)]

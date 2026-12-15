@@ -30,7 +30,7 @@
 //! anything I could help you with?" (constructions of 5L4).
 use kernel::{GameTime, PersonId};
 use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Register, SpeechPlan, Time, Utterance, Wh};
-use world::{Evidence, Frame, Ref, Thing, Verb, When, Where};
+use world::{Evidence, Frame, Ref, Thing, When, Where};
 
 use crate::speech::Ground;
 

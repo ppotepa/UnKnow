@@ -406,7 +406,7 @@ mod tests {
     use sim::Sim;
     use world::things::Stand;
     use know::fx::{Belief, FrameForms};
-    use world::{Evidence, Frame, Params, Pos, Ref, Sheet, Skill, Temperament, Verb};
+    use world::{Evidence, Frame, Params, Pos, Ref, Sheet, Skill, Temperament};
 
     struct Town {
         sim: Sim,

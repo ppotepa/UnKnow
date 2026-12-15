@@ -144,7 +144,7 @@ pub struct Names<'a> {
     pub known: Option<&'a crate::known::Known>,
 }
 
-impl world::Names for Names<'_> {
+impl world::Namer for Names<'_> {
     fn person(&self, id: PersonId) -> String {
         if let (Style::Log, Some(j)) = (self.style, self.log) {
             return j.name(id);
@@ -206,7 +206,7 @@ impl Names<'_> {
         if id == self.player {
             return "you".to_string();
         }
-        let name = world::Names::person(self, id);
+        let name = world::Namer::person(self, id);
         name.split(' ').next().unwrap_or(&name).to_string()
     }
 
@@ -826,7 +826,7 @@ mod claim_tests {
     use crate::journal::Journal;
     use world::social::{asks_feeling, deed, About};
     use know::fx::Belief;
-    use world::{Evidence, Params, Ref, Thing, Verb, When, Where};
+    use world::{Evidence, Params, Ref, Thing, When, Where};
 
     fn noon(seed: u64) -> Game {
         let mut g = Game::start(&Params { seed, size: 44, people: 16, scenario: world::Scenario::Town }, 32, Journal::on("test"));

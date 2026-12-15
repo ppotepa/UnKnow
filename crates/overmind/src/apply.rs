@@ -18,7 +18,7 @@ use know::{Heard, Held, Minds, Told};
 use talk::Act;
 use world::items::{Holdings, Kind};
 use world::things::MAX_TAKE;
-use world::{About, Evidence, Names, Tension};
+use world::{About, Evidence, Namer, Tension};
 
 /// The most operations one decision may carry; the rest are dropped.
 pub const MAX_OPS: usize = 12;
@@ -102,7 +102,7 @@ impl Done {
     }
 
     /// The spelling with a remark when the interpreter stepped in.
-    pub fn spell(&self, n: &dyn Names) -> String {
+    pub fn spell(&self, n: &dyn Namer) -> String {
         let remark = match self.note {
             Note::Done => "",
             Note::Clamped => "  (clamped)",
@@ -140,7 +140,7 @@ fn part(t: &mut Tension, s: Strand) -> &mut Unit {
 
 /// True when `who` is the doer, the one done to, or the one who feels.
 fn party(who: PersonId, c: &Claim) -> bool {
-    c.view().involves(who)
+    c.gist().involves(who)
 }
 
 /// A separate transfer conflicts when it can alter either deal purse or either

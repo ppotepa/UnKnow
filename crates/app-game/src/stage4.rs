@@ -5,7 +5,7 @@ use know::fx::FrameForms;
 use crate::game::{Game, Offer, Target};
 use kernel::{PersonId, PlaceId};
 use talk::{Act, Tone};
-use world::{About, Params, PlaceKind, Pos, Ref, Thing, Verb};
+use world::{About, Params, PlaceKind, Pos, Ref, Thing};
 
 /// The demo town at a given hour of the first day.
 fn at_hour(hour: u32) -> Game {

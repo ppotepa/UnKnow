@@ -12,7 +12,7 @@ use kernel::{draw_below, stream, EventId, GameTime, Hash64, PersonId, PlaceId};
 use know::claim::Claim;
 use std::collections::BTreeMap;
 use know::claim::build::{deed, feels, incident};
-use world::{Feeling, Ref, Thing, Verb};
+use world::{Feeling, Ref, Thing};
 
 const TAG: u64 = 0x4348_5250;
 

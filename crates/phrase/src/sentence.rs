@@ -9,7 +9,7 @@
 
 use crate::{join, Cx, MASS, NUMS};
 use crate::face::Reading;
-use world::{Feeling, Stance, Who, Facet, Stuff, Verb, Moment, Site};
+use world::{Feeling, Stance, Who, Facet, Stuff, Moment, Site};
 
 /// How a verb is said: base, third person present, past, past participle,
 /// and the word before the patient ("" when the patient is the direct object).
@@ -27,7 +27,7 @@ const fn lx(base: &'static str, third: &'static str, past: &'static str, part: &
 }
 
 /// The plain word of a verb, or the wider one an educated speaker uses.
-fn lex(v: Verb, wide: bool) -> Lex {
+fn lex(v: &str, wide: bool) -> Lex {
     match (v, wide) {
         ("Attack", false) => lx("attack", "attacks", "attacked", "attacked", ""),
         ("Attack", true) => lx("assault", "assaults", "assaulted", "assaulted", ""),
@@ -55,8 +55,9 @@ fn lex(v: Verb, wide: bool) -> Lex {
         ("Owe", _) => lx("owe", "owes", "owed", "owed", ""),
         ("Need", _) => lx("need", "needs", "needed", "needed", ""),
         ("Offer", _) => lx("offer", "offers", "offered", "offered", "to"),
-        ("Borrow", _) => lx("seek", "seeks", "sought", "sought", "from"),
+        ("Borrow" | "Look" | "Find", _) => lx("seek", "seeks", "sought", "sought", "from"),
         ("Live", _) => lx("be", "is", "was", "been", ""),
+        _ => lx("be", "is", "was", "been", ""),
     }
 }
 
@@ -75,8 +76,8 @@ fn feel_lex(f: Feeling, wide: bool) -> Lex {
 }
 
 /// True for a verb of a lasting state rather than an event.
-fn state(v: Verb) -> bool {
-    matches!(v, "Feel" | "Owe" | "Need" | "Borrow" | "Offer" | "Live")
+fn state(v: &str) -> bool {
+    matches!(v, "Feel" | "Owe" | "Need" | "Borrow" | "Look" | "Find" | "Offer" | "Live")
 }
 
 const COMPASS: [&str; 8] = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
@@ -194,7 +195,7 @@ impl Cx<'_> {
     /// The objects after the verb: patient and thing, in the verb's order.
     fn objects(&self, f: &Reading, lx: Lex, feeling: bool, subject: Who, skip: Skip) -> String {
         let patient = if skip.patient || f.patient == Who::Unknown { String::new() } else { self.acc(f.patient, subject) };
-        let needs_thing = f.verb.needs(Facet::Thing) && f.verb != "Owe";
+        let needs_thing = f.needs(Facet::Thing) && f.verb != "Owe";
         let thing = match f.thing {
             _ if feeling || skip.thing => String::new(),
             Stuff::None if needs_thing && patient.is_empty() && !skip.patient => "something".into(),

@@ -416,3 +416,5 @@ pub use sheet::{Attribute, Sheet, Skill};
 pub use social::{beast, kind_code, kind_word, About, Deed, Evidence, Feeling, Relation};
 pub use lingua::mcl::gist::{Gist, Moment, Site, Stance, Stuff, Who};
 pub use lingua::mcl::rungs::Facet;
+mod namer;
+pub use namer::{Namer, PlainNamer};

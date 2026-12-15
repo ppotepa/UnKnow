@@ -450,7 +450,7 @@ impl Life {
         let names = SpeechNames { world: sim.world() };
         let today = sim.now().day() as u32;
         let said = phrase::notice(&Notice::fact(&p.claim), today, &names, self.seed ^ (p.mark as u64) << 8);
-        format!("{said} Posted by {}.", world::Names::person(&names, p.author))
+        format!("{said} Posted by {}.", world::Namer::person(&names, p.author))
     }
 
     /// The entries the town's state gives now, in every section, most pressing first in each.
@@ -474,7 +474,7 @@ impl Life {
     fn work_drafts(&self, cx: &Ctx) -> Vec<Draft> {
         let world = cx.sim.world();
         let names = SpeechNames { world };
-        let name = |p: PersonId| world::Names::person(&names, p);
+        let name = |p: PersonId| world::Namer::person(&names, p);
         let mut out = Vec::new();
         for &(who, place, until, mark) in &self.avoids {
             let now = cx.sim.now();
@@ -485,7 +485,7 @@ impl Life {
             }
             let other = world.people.iter().find(|p| p.work == place && p.id != who && !cx.sim.avoids(p.id, place)).map(|p| p.id);
             let claim = needs_help(other, place);
-            let text = format!("Hands wanted at {}: {} keeps away until day {}.", world::Names::place(&names, place), name(who), until + 1);
+            let text = format!("Hands wanted at {}: {} keeps away until day {}.", world::Namer::place(&names, place), name(who), until + 1);
             out.push(Draft::plain(Section::Work, Source::Hands(place, who), Some(claim), text, other, Cause::Mark(mark)));
         }
         for (i, plans) in self.plans.iter().enumerate() {
@@ -531,7 +531,7 @@ impl Life {
     pub(crate) fn help_draft(&self, who: PersonId, to: PersonId, mark: u32, world: &World) -> Draft {
         let names = SpeechNames { world };
         let claim = offers_help(who, to);
-        let text = format!("{} offers a hand to {}.", world::Names::person(&names, who), world::Names::person(&names, to));
+        let text = format!("{} offers a hand to {}.", world::Namer::person(&names, who), world::Namer::person(&names, to));
         Draft::plain(Section::Work, Source::Help(who, mark), Some(claim), text, Some(who), Cause::Mark(mark))
     }
 
@@ -548,7 +548,7 @@ impl Life {
         places.dedup();
         for place in places {
             let keepers: Vec<PersonId> = world.people.iter().filter(|p| p.work == place && is_keeper(soc, p.id)).map(|p| p.id).collect();
-            let at = world::Names::place(&names, place);
+            let at = world::Namer::place(&names, place);
             let first = keepers[0];
             let held = selling(soc, &keepers);
             if !held.is_empty() {
@@ -751,7 +751,7 @@ mod tests {
     use crate::fixtures::{flour, FARMER, KEEPER};
     use world::social::{deed, feels};
     use know::fx::Belief;
-    use world::{Frame, Verb};
+    use world::{Frame};
 
     fn note(claim: Option<Claim>) -> Note {
         Note { id: 1, section: Section::News, source: Source::Warning(1), claim, text: String::new(), read: false, author: None, backers: Vec::new(), reward: 0, day: 1 }

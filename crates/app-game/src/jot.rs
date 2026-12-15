@@ -590,7 +590,7 @@ mod tests {
     use know::{Heard, Told};
     use world::social::{asks_feeling, deed};
     use know::fx::Belief;
-    use world::{beast, Evidence, Params, Ref, Thing, Verb, When, Where};
+    use world::{beast, Evidence, Params, Ref, Thing, When, Where};
 
     const DEMO: Params = Params { seed: 2, size: 44, people: 16, scenario: world::Scenario::Town };
 
