@@ -23,31 +23,19 @@ impl Minds {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kernel::{PersonId, PlaceId};
-    use crate::claim::{contradicts, rival_deeds, rival_feelings, rival_incidents};
-    use world::{social, Feeling, Mode, Ref, Role, Thing, Verb, When, Where};
-    use world::Frame;
+    use crate::claim::build::{deed, feels, incident};
+    use golden::check;
+    use kernel::{Hash64, PersonId, PlaceId};
+    use world::{social, Feeling, Ref, Role, Thing, Verb, When, Where};
 
     fn p(n: u32) -> PersonId {
         PersonId(n)
     }
 
-    /// The old function, kept as the test oracle of 3S1e: the frame's rule, then the three
-    /// rival rules on frames, exactly as `contradicts` was before claims.
-    fn old(a: &Frame, b: &Frame) -> bool {
-        if a.contradicts(b) {
-            return true;
-        }
-        if a.mode != Mode::Fact || b.mode != Mode::Fact {
-            return false;
-        }
-        rival_deeds(a, b) || rival_feelings(a, b) || rival_incidents(a, b)
-    }
-
-    /// The frames of the pairs: the verbs the rules read over three people, two places and two
-    /// days, in fact and denied; then the game's own frames for deeds, feelings, incidents and
+    /// The claims of the pairs: the verbs the rules read over three people, two places and two
+    /// days, in fact and denied; then the game's own claims for deeds, feelings, incidents and
     /// questions. Sorted and without repeats.
-    fn set() -> Vec<Frame> {
+    fn set() -> Vec<Claim> {
         let agents = [Ref::Person(p(1)), Ref::Person(p(2)), Ref::Someone];
         let patients = [Ref::Person(p(3)), Ref::Town];
         let places = [Where::Unknown, Where::At(PlaceId(4)), Where::At(PlaceId(5))];
@@ -59,95 +47,104 @@ mod tests {
                 for q in patients {
                     for w in places {
                         for t in times {
-                            let f = Frame::new(v).agent(a).patient(q).at(w).on(t);
-                            out.push(f);
-                            out.push(f.mode(Mode::Not));
+                            let c = Claim::event(v).agent(a).patient(q).at(w).on(t);
+                            out.push(c.not());
+                            out.push(c);
                         }
                     }
                 }
             }
         }
         for feeling in Feeling::ALL {
-            out.push(social::feels(p(1), feeling, p(3)));
-            out.push(social::feels(p(1), feeling, p(3)).mode(Mode::Not));
-            out.push(social::feels(p(2), feeling, p(3)));
+            out.push(feels(p(1), feeling, p(3)));
+            out.push(feels(p(1), feeling, p(3)).not());
+            out.push(feels(p(2), feeling, p(3)));
         }
         for code in [social::incident::FRIGHT, social::incident::QUARREL, social::incident::THEFT, social::incident::BOAR] {
             for place in [PlaceId(4), PlaceId(5)] {
                 for day in [10, 11] {
-                    out.push(social::incident(code, place, day));
-                    out.push(social::incident(code, place, day).mode(Mode::Not));
+                    out.push(incident(code, place, day));
+                    out.push(incident(code, place, day).not());
                 }
             }
         }
-        let attack = Frame::new(Verb::Attack).agent(Ref::Person(p(1))).patient(Ref::Person(p(3))).at(Where::At(PlaceId(4))).on(When::Day(10));
-        out.push(attack.mode(Mode::Asks(Role::Agent)));
-        out.push(attack.mode(Mode::Asks(Role::Place)));
-        out.push(attack.agent(Ref::Person(p(2))).mode(Mode::Asks(Role::Agent)));
-        out.retain(|f| f.valid());
+        let attack = Claim::event(Verb::Attack).agent(Ref::Person(p(1))).patient(Ref::Person(p(3))).at(Where::At(PlaceId(4))).on(When::Day(10));
+        out.push(attack.asks(Role::Agent));
+        out.push(attack.asks(Role::Place));
+        out.push(attack.agent(Ref::Person(p(2))).asks(Role::Agent));
+        out.retain(|c| c.valid());
         out.sort();
         out.dedup();
         out
     }
 
+    /// The rules over every pair of the set, digested: the golden `golden/know-rules-contradicts.txt`
+    /// was written from the frame's own rules before claims (the frame's rule, then the three rival
+    /// rules), with the set's own digest first.
     #[test]
-    fn contradicts_claims_is_the_old_function_over_the_set() {
+    fn contradicts_over_the_set_is_the_golden() {
         let set = set();
-        let claims: Vec<Claim> = set.iter().map(Claim::from_frame).collect();
-        let (mut yes, mut rival_only) = (0usize, 0usize);
-        for (i, f) in set.iter().enumerate() {
-            for (j, g) in set.iter().enumerate() {
-                let want = old(f, g);
-                assert_eq!(contradicts_claims(&claims[i], &claims[j]), want, "{f:?} {g:?}");
-                assert_eq!(contradicts(f, g), want, "{f:?} {g:?}");
+        let mut sp = Hash64::new();
+        for c in &set {
+            sp.bytes(c.spell_view().as_bytes());
+            sp.bytes(b"\n");
+        }
+        let (mut yes, mut rival, mut pairs) = (0usize, 0usize, 0usize);
+        let mut hc = Hash64::new();
+        for a in &set {
+            for b in &set {
+                let want = contradicts_claims(a, b);
+                pairs += 1;
                 yes += usize::from(want);
-                rival_only += usize::from(want && !f.contradicts(g));
+                rival += usize::from(want && !a.contradicts(b));
+                hc.u8(u8::from(want));
             }
         }
-        assert!(yes > 0 && rival_only > 0, "the set holds rival pairs the frame's rule does not see");
-        println!("{} frames, {yes} contradicting pairs, {rival_only} only by a rival rule", set.len());
+        let text = format!("set {} {:016x}\ncontradicts {pairs} {yes} {rival} {:016x}", set.len(), sp.finish(), hc.finish());
+        check("know-rules-contradicts", &text);
     }
 
+    /// What concerns each person over the set, digested: the golden `golden/know-rules-concerns.txt`
+    /// was written from the frame's `involves` and the kin of each holder, before claims.
     #[test]
-    fn concerns_claim_is_the_frames_involves_over_the_set() {
+    fn concerns_over_the_set_is_the_golden() {
+        let set = set();
         let mut m = Minds::new(4);
         m.set_kin(p(2), vec![p(1)]);
-        for f in set() {
-            let c = Claim::from_frame(&f);
+        let (mut inv, mut hi) = (0usize, Hash64::new());
+        for c in &set {
             for who in 0..4 {
-                let want = f.involves(p(who)) || m.kin_of(p(who)).iter().any(|&k| f.involves(k));
-                assert_eq!(m.concerns_claim(p(who), &c), want, "{who} {f:?}");
+                let want = c.involves(p(who)) || m.kin_of(p(who)).iter().any(|&k| c.involves(k));
+                assert_eq!(m.concerns_claim(p(who), c), want, "{who} {}", c.spell_view());
+                inv += usize::from(want);
+                hi.u8(u8::from(want));
             }
         }
+        check("know-rules-concerns", &format!("concerns {} {inv} {:016x}", set.len() * 4, hi.finish()));
     }
 
     #[test]
-    fn the_rival_cases_hold_on_claims_and_on_frames() {
-        let deed = |who: u32, at: u32| social::deed(Verb::Attack, p(who), Ref::Person(p(3)), Thing::None, PlaceId(at), 10);
-        let fright = social::incident(social::incident::FRIGHT, PlaceId(4), 10);
-        let quarrel = social::incident(social::incident::QUARREL, PlaceId(4), 10);
-        let cases: [(&str, Frame, Frame, bool, bool); 10] = [
+    fn the_rival_cases_hold_on_claims() {
+        let deed = |who: u32, at: u32| deed(Verb::Attack, p(who), Ref::Person(p(3)), Thing::None, PlaceId(at), 10);
+        let fright = incident(social::incident::FRIGHT, PlaceId(4), 10);
+        let quarrel = incident(social::incident::QUARREL, PlaceId(4), 10);
+        let cases: [(&str, Claim, Claim, bool, bool); 10] = [
             ("two doers of one attack on one day", deed(1, 4), deed(2, 4), true, true),
             ("two places of one deed on one day", deed(1, 4), deed(1, 5), true, true),
             ("the same deed twice", deed(1, 4), deed(1, 4), false, false),
-            ("a liking and a fear of one person", social::feels(p(1), Feeling::Liking, p(3)), social::feels(p(1), Feeling::Fear, p(3)), true, true),
-            ("a liking and a trust", social::feels(p(1), Feeling::Liking, p(3)), social::feels(p(1), Feeling::Trust, p(3)), false, false),
-            ("a fear and a contempt", social::feels(p(1), Feeling::Fear, p(3)), social::feels(p(1), Feeling::Contempt, p(3)), false, false),
-            ("a fright and a quarrel at one place on one day", fright, quarrel, true, true),
-            ("a fright and a fright", fright, fright, false, false),
-            ("a fright and a quarrel at two places", fright, social::incident(social::incident::QUARREL, PlaceId(5), 10), false, false),
-            ("an attack and its denial", deed(1, 4), deed(1, 4).mode(Mode::Not), true, false),
+            ("a liking and a fear of one person", feels(p(1), Feeling::Liking, p(3)), feels(p(1), Feeling::Fear, p(3)), true, true),
+            ("a liking and a trust", feels(p(1), Feeling::Liking, p(3)), feels(p(1), Feeling::Trust, p(3)), false, false),
+            ("a fear and a contempt", feels(p(1), Feeling::Fear, p(3)), feels(p(1), Feeling::Contempt, p(3)), false, false),
+            ("a fright and a quarrel at one place on one day", fright.clone(), quarrel, true, true),
+            ("a fright and a fright", fright.clone(), fright.clone(), false, false),
+            ("a fright and a quarrel at two places", fright, incident(social::incident::QUARREL, PlaceId(5), 10), false, false),
+            ("an attack and its denial", deed(1, 4), deed(1, 4).not(), true, false),
         ];
         for (what, a, b, want, rival_only) in cases {
-            let (ca, cb) = (Claim::from_frame(&a), Claim::from_frame(&b));
-            for (x, y) in [(&a, &b), (&b, &a)] {
-                assert_eq!(contradicts(x, y), want, "{what}");
-                assert_eq!(old(x, y), want, "{what}: the oracle");
-            }
-            assert_eq!(contradicts_claims(&ca, &cb), want, "{what}");
-            assert_eq!(contradicts_claims(&cb, &ca), want, "{what}, reversed");
+            assert_eq!(contradicts_claims(&a, &b), want, "{what}");
+            assert_eq!(contradicts_claims(&b, &a), want, "{what}, reversed");
             if rival_only {
-                assert!(!a.contradicts(&b) && !ca.contradicts(&cb), "{what}: only a rival rule sees it");
+                assert!(!a.contradicts(&b), "{what}: only a rival rule sees it");
             }
         }
     }

@@ -6,14 +6,14 @@
 use kernel::{GameTime, PersonId, Unit};
 use know::claim::Claim;
 use know::{Held, Minds};
-use world::{Evidence, Frame, Ref, Verb, When};
+use world::{Evidence, Ref, Verb, When};
 
 fn mind_of(n: u32) -> Minds {
     let mut m = Minds::new(2);
     let who = PersonId(0);
     for i in 0..n {
-        let frame = Frame::new(Verb::Flee).agent(Ref::Person(PersonId(i % 40 + 1))).on(When::Day(i));
-        m.learn_held(who, Held { claim: Claim::from_frame(&frame), confidence: Unit::from_percent(80), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: GameTime(u64::from(i) * 60), worn: 0 });
+        let claim = Claim::event(Verb::Flee).agent(Ref::Person(PersonId(i % 40 + 1))).on(When::Day(i));
+        m.learn_held(who, Held { claim, confidence: Unit::from_percent(80), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: GameTime(u64::from(i) * 60), worn: 0 });
     }
     m
 }

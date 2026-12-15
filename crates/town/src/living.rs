@@ -43,8 +43,9 @@ const RISE: u8 = 25;
 const MEAL: u8 = 50;
 /// Hunger from which a person looks for a meal.
 const WANTS_MEAL: u8 = 25;
-/// Hunger from which a person is listed as hungry.
-const HUNGRY: u8 = 60;
+/// Hunger from which a person is listed as hungry (`LivingReport::hungry`, and the headless run's
+/// `hungry` line of packet 2S9).
+pub const HUNGRY: u8 = 60;
 /// Coins a meal costs at the tavern.
 const PRICE: u32 = 2;
 /// Meals' worth of coins a person keeps back before buying food to take home.

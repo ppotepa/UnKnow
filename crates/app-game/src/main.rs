@@ -3,6 +3,7 @@
 
 mod beasts;
 mod board;
+mod board_screen;
 mod book;
 mod bubbles;
 mod converse;

@@ -175,6 +175,8 @@ pub struct Game {
     pub reading: Option<usize>,
     /// The section of the board open on its screen, by its place in `town::Section::ALL`.
     pub board_tab: usize,
+    /// What the player did at the board that the town does not keep (`board_screen.rs`).
+    pub board_view: crate::board_screen::View,
     /// The social life of the town: talk, news, the board's entries and each person's intents.
     pub life: town::Life,
     pub(crate) winter: Option<crate::ending::Session>,
@@ -325,6 +327,7 @@ impl Game {
             board,
             reading: None,
             board_tab: 0,
+            board_view: Default::default(),
             life,
             winter: None,
             beasts,
@@ -608,7 +611,8 @@ impl Game {
         }
         // A list of offers, a talk, a window or the register has the keys: the arrows (and
         // W, A, S, D) move its cursor, E or Enter chooses, Esc goes back.
-        if down && !matches!(key, Key::Talk | Key::Page(_)) {
+        // The board takes J and T too: note and accept.
+        if down && (self.reading.is_some() || !matches!(key, Key::Talk | Key::Page(_))) {
             self.press(key.plain());
         }
     }

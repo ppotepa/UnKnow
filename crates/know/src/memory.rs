@@ -274,10 +274,10 @@ impl Minds {
 #[cfg(test)]
 mod claim_tests {
     use super::*;
-    use crate::fx::*;
+    use crate::claim::build::{deed, feels};
     use kernel::{draw_below, stream, PlaceId};
-    use world::social::{deed, feels, Feeling};
-    use world::{Deed, Pos, Thing, Verb};
+    use world::{Deed, Feeling, Pos, Thing, Verb};
+    use world::Ref;
 
     const PEOPLE: u32 = 6;
 
@@ -285,12 +285,12 @@ mod claim_tests {
 
     fn pick(seed: u64, a: u64, b: u64, n: u32) -> u32 { draw_below(seed, stream::TALK, a, b, 0x3531_4701, n) }
 
-    /// Every source's claim is the claim of its belief's frame; every memory's too,
+    /// Every source's claim is the claim of its belief's view, every memory's too,
     /// and the memories stand sorted by it.
     fn check(m: &Minds, what: &str) {
         for (who, list) in m.memories.iter().enumerate() {
             for mem in list {
-                assert!(mem.view.claim == Claim::from_frame(mem.view.claim.view()) && mem.view.claim.exact() == Claim::from_frame(mem.view.claim.view()).exact(), "{what}: memory of {who}");
+                assert!(mem.view.claim == mem.view.claim.edited(|f| f), "{what}: memory of {who}");
             }
             assert!(list.windows(2).all(|w| (&w[0].view.claim, w[0].account, w[0].id) <= (&w[1].view.claim, w[1].account, w[1].id)), "{what}: order of {who}");
             let view: Vec<_> = list.iter().map(|mem| mem.view.clone()).collect();
@@ -319,18 +319,18 @@ mod claim_tests {
                 };
                 let who = p(s(6, PEOPLE));
                 let other = p((who.0 + 1 + s(7, PEOPLE - 1)) % PEOPLE);
-                let held = m.beliefs(who).get(s(8, 8) as usize).map(|b| b.claim);
+                let held = m.held_of(who).get(s(8, 8) as usize).map(|h| h.claim.clone());
                 match call % 7 {
                     0 | 1 => {
                         let ons = [Onlooker { who, steps: s(9, 4), senses: 2, busy: false }, Onlooker { who: other, steps: 0, senses: 3, busy: false }];
-                        m.witness_reported(&Deed::new(lingua::mcl::frame_conv::from_frame(&fresh), Pos { x: 0, y: 0 }), &ons, false, seed, now);
+                        m.witness_held(&Deed::new(fresh.message().clone(), Pos { x: 0, y: 0 }), &ons, false, seed, now);
                     }
-                    2 | 3 => { m.tell_reported(who, other, held.unwrap_or(fresh), now); }
+                    2 | 3 => { m.tell_held(who, other, &held.unwrap_or_else(|| fresh.clone()), now); }
                     4 => {
-                        let b = Belief { claim: fresh, confidence: Unit::from_percent(60), evidence: Evidence::Hearsay, teller: Some(other), via: None, hops: 2, acquired: now, worn: 0 };
-                        m.absorb(who, b);
+                        let b = Held { claim: fresh.clone(), confidence: Unit::from_percent(60), evidence: Evidence::Hearsay, teller: Some(other), via: None, hops: 2, acquired: now, worn: 0 };
+                        m.absorb_held(who, b);
                     }
-                    5 => { m.lower(&fresh, 2, Draw { seed, who, salt: u64::from(call) }, day); }
+                    5 => { m.lower_claim(&fresh, 2, Draw { seed, who, salt: u64::from(call) }, day); }
                     _ => { m.fade(GameTime(u64::from(day + 4) * GameTime::DAY)); }
                 }
                 check(&m, &format!("seed {seed} call {call}"));
