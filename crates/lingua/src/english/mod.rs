@@ -39,6 +39,7 @@
 //!   these as `Greet` or `Farewell` whatever the daypart.
 
 pub mod adapt;
+pub mod chunk;
 pub mod compose;
 pub mod constructions;
 mod analyze;
