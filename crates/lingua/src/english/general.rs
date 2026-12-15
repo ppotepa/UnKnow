@@ -1457,6 +1457,31 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "part of the day noun",
+        cat: Cat::Noun,
+        concept: "Day",
+        reading: Some(EConcept::Day),
+        plain: &[
+            "moment", "instant", "second", "era", "epoch", "festival", "holiday", "celebration",
+            "birthday", "anniversary", "while", "afternoon",
+        ],
+        own: &[
+            ("dawn", "Morning", &[]),
+            ("sunrise", "Morning", &[]),
+            ("dusk", "Evening", &[]),
+            ("twilight", "Evening", &[]),
+            ("sunset", "Evening", &[]),
+            ("midnight", "Night", &[]),
+            ("midday", "Noon", &[]),
+            ("fortnight", "Week", &[]),
+            ("decade", "Week", &[]),
+            ("century", "Week", &[]),
+            ("term", "Week", &[]),
+            ("spell", "Week", &[]),
+            ("season", "Spring", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
