@@ -691,6 +691,18 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "hunting verb",
+        cat: Cat::Verb,
+        concept: "Hunt",
+        reading: Some(EConcept::Do),
+        plain: &[
+            "stalk", "trap", "snare", "net", "bait", "decoy", "spear", "harpoon",
+            "lure", "corner", "corral",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
