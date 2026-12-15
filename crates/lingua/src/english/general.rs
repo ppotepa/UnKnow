@@ -1009,6 +1009,37 @@ pub const CLASSES: &[Class] = &[
             ("chicken", "Meat", &["chicken"]),
         ],
     },
+    Class {
+        name: "drink noun",
+        cat: Cat::Noun,
+        concept: "Draught",
+        reading: Some(EConcept::Food),
+        plain: &[
+            "brew", "tot", "dram", "nip",
+        ],
+        own: &[
+            ("ale", "Draught", &["ale"]),
+            ("beer", "Draught", &["beer"]),
+            ("wine", "Draught", &["wine"]),
+            ("mead", "Draught", &["mead"]),
+            ("cider", "Draught", &["cider"]),
+            ("juice", "Draught", &["juice"]),
+            ("tea", "Draught", &["tea"]),
+            ("cocoa", "Draught", &["cocoa"]),
+            ("whey", "Draught", &["whey"]),
+            ("brine", "Draught", &["brine"]),
+            ("cordial", "Draught", &["cordial"]),
+            ("punch", "Draught", &["punch"]),
+            ("grog", "Draught", &["grog"]),
+            ("spirits", "Draught", &["spirits"]),
+            ("liquor", "Tonic", &[]),
+            ("elixir", "Tonic", &[]),
+            ("remedy", "Tonic", &[]),
+            ("medicine", "Tonic", &[]),
+            ("salve", "Tonic", &[]),
+            ("ointment", "Tonic", &[]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
