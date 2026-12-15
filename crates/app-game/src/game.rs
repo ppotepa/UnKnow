@@ -740,7 +740,12 @@ impl Game {
                 // Acting on a table, counter or shelf with nobody and nothing else in reach; an object at hand
                 // (a tree, a bed, a table, a chest) opens the list of what it offers.
                 if self.target().is_none() {
+                    let had = self.toast.is_some();
                     let said = self.act_facing();
+                    // A table is looked at by the first E (the line says what lies on it), listed by the next.
+                    if said && !had {
+                        return;
+                    }
                     if let Some(goal) = crate::objects::in_reach(self) {
                         if let Some(t) = self.target_of(goal) {
                             self.held = [false; 4];
