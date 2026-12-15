@@ -719,6 +719,7 @@ pub(crate) fn state(g: &Game) -> Vec<String> {
     out.push(Row::new("focus").kv("part", part).done());
     out.push(hover_line(g));
     out.extend(menu_lines(g));
+    out.extend(crate::board_screen::probe_lines(g));
     out.extend(trade_lines(g));
     if let Some(l) = g.life.living() {
         out.push(Row::new("terrain").kv("rev", l.terrain.rev()).done());
