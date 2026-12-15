@@ -107,6 +107,23 @@ pub const CLASSES: &[Class] = &[
             ("steal", "", &["stole", "stolen"]),
         ],
     },
+    Class {
+        name: "attack verb",
+        cat: Cat::Verb,
+        concept: "Attack",
+        reading: Some(EConcept::Do),
+        plain: &[
+            "attack", "punch", "slap", "stab", "slash", "wound", "injure", "bruise",
+            "batter", "bash", "thump", "whack", "smack", "pummel", "lash", "raid",
+            "assault", "storm", "besiege", "invade", "bombard", "cudgel", "club", "clobber",
+            "thrash", "flog", "whip", "maul", "mangle", "gore", "claw", "bludgeon",
+            "pelt", "ram", "sack", "overrun", "hack", "gash", "lacerate", "maim",
+            "cripple", "trample", "ambush",
+        ],
+        own: &[
+            ("hit", "", &["hit", "hit"]),
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
