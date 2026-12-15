@@ -535,55 +535,46 @@ impl Society {
 #[cfg(test)]
 mod bears_tests {
     use super::*;
-    use know::fx::{Belief, FrameForms};
-    use crate::doors::claim_of;
-    use world::{About, Frame, Mode, Verb};
+    use know::Held;
 
-    /// The frame form of `bears` before 3S2d, kept as the oracle.
-    fn old_bears(s: &Society, me: PersonId, mv: &Move, about: Option<PersonId>) -> Vec<Belief> {
-        let mine = s.minds.beliefs(me);
-        let mut list: Vec<Belief> = match mv.topic.as_ref().map(|c| *c.view()) {
-            None if mv.act == Act::Ask => mine.iter().filter(|b| s.minds.holds(mv.actor, &b.claim).is_none()).copied().collect(),
-            None => Vec::new(),
-            Some(t) => mine
-                .iter()
-                .filter(|b| s.minds.fits(&b.claim, &t) || t.covers(&b.claim) || know::contradicts(&b.claim, &t) || b.claim.belies(&t) || about.is_some_and(|p| b.claim.involves(p)))
-                .copied()
-                .collect(),
-        };
-        list.sort_by(|a, b| b.confidence.cmp(&a.confidence).then(a.claim.cmp(&b.claim)));
-        list.truncate(6);
-        list
-    }
-
+    /// `bears` for every person and topic of three worlds, digested per query:
+    /// `golden/overmind-bears-filter.txt` was written from the frame form of the filter before
+    /// the claims.
     #[test]
-    fn bears_is_the_frame_function_for_every_person_and_topic() {
+    fn bears_is_the_golden_list_for_every_person_and_topic() {
         let (mut lists, mut nonempty) = (0usize, 0usize);
+        let mut text = String::new();
         for seed in [1u64, 2, 3] {
             let w = genesis::generate(&world::Params { seed, size: 44, people: 16, ..world::Params::default() });
             let player = Persona { sheet: w.people[0].sheet, temperament: w.people[0].temperament };
             let s = Society::from_world(&w, player, GameTime(40 * GameTime::DAY + 12 * GameTime::HOUR));
             let n = s.people.len() as u32;
-            let mut topics: Vec<Frame> = Vec::new();
+            let mut topics: Vec<Claim> = Vec::new();
             for i in 0..n {
-                topics.extend(s.minds.held_of(PersonId(i)).iter().map(|b| *b.claim.view()));
+                topics.extend(s.minds.held_of(PersonId(i)).iter().map(|b| b.claim.clone()));
             }
-            topics.sort();
-            topics.dedup();
+            topics.sort_by(|a, b| a.view().cmp(b.view()));
+            topics.dedup_by(|a, b| a.view() == b.view());
             let step = (topics.len() / 40).max(1);
             for me in (0..n).map(PersonId) {
                 let actor = PersonId((me.0 + 1) % n);
-                for t in std::iter::once(None).chain(topics.iter().step_by(step).map(|t| Some(*t))) {
-                    let mv = Move { actor, target: me, act: Act::Ask, tone: Tone::Plain, topic: t.as_ref().map(Claim::from_frame) };
-                    let tc = t.as_ref().map(claim_of);
-                    let about = Society::about(me, tc.as_ref());
-                    let want = old_bears(&s, me, &mv, about);
-                    assert_eq!(s.bears(me, &mv, tc.as_ref(), about).iter().map(Belief::from).collect::<Vec<_>>(), want, "{me:?} {t:?}");
+                for t in std::iter::once(None).chain(topics.iter().step_by(step).map(|t| Some(t.clone()))) {
+                    let mv = Move { actor, target: me, act: Act::Ask, tone: Tone::Plain, topic: t.clone() };
+                    let about = Society::about(me, t.as_ref());
+                    let want: Vec<Held> = s.bears(me, &mv, t.as_ref(), about);
                     lists += 1;
                     nonempty += usize::from(!want.is_empty());
+                    let mut body = String::new();
+                    for b in &want {
+                        body.push_str(&format!("{} {:?} {:?} {:?} {:?} {} {:?} {}\n", b.claim.spell_view(), b.confidence, b.evidence, b.teller, b.via, b.hops, b.acquired, b.worn));
+                    }
+                    let mut h = kernel::Hash64::new();
+                    h.bytes(body.as_bytes());
+                    text.push_str(&format!("seed {seed} {me:?} topic {} len {} {:016x}\n", t.as_ref().map_or_else(|| "-".to_string(), |c| c.spell_view()), want.len(), h.finish()));
                 }
             }
         }
         assert!(nonempty > 100, "{nonempty} of {lists}");
+        golden::check("overmind-bears-filter", &text);
     }
 }
