@@ -1434,6 +1434,17 @@ pub const CLASSES: &[Class] = &[
         own: &[
         ],
     },
+    Class {
+        name: "weekday noun",
+        cat: Cat::Noun,
+        concept: "Day",
+        reading: Some(EConcept::Day),
+        plain: &[
+            "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+        ],
+        own: &[
+        ],
+    },
 ];
 
 /// The spellings of a word with their features. An irregular form is one of the word's own list;
