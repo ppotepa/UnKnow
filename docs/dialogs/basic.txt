@@ -137,7 +137,7 @@ say What do people say about it?
 
 scenario gossip-ask-me
 resident role host
-tell I am a smith.
+say I am a cook.
 say What do you know about me?
 
 scenario gossip-where
@@ -256,7 +256,7 @@ say Do you know my name?
 
 scenario memory-trade-day
 resident role host
-tell I am a smith.
+tell I am a cook.
 wait next day
 say What do I do for a living?
 
@@ -344,3 +344,8 @@ trait neuroticism=100
 mood anxiety=90
 say Hello.
 say Is something wrong?
+
+scenario unknown-trade
+resident role host
+say I am a smith.
+say I am a cook.

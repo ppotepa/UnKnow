@@ -213,6 +213,9 @@ pub fn judge(p: &mut Played) {
                     // Nothing to compare with.
                 } else if a.topics.iter().any(|x| want.contains(x)) {
                     t.cells[4] = Cell::Ok;
+                } else if a.act == Act::Clarify && r.unknown > 0 && (a.text.starts_with("What is a ") || a.text.starts_with("What is an ") || a.text == "What do you mean?") {
+                    // The resident does not know a word of the line and asks about it: the right repair, not a reader fault.
+                    t.cells[4] = Cell::Ok;
                 } else if a.act == Act::Clarify {
                     t.cells[4] = Cell::Crack(Layer::Reader, format!("asked to say it again ({:?}); the line was read as {:?} {}", a.text, r.act, r.pred));
                 } else if a.topics.is_empty() && matches!(a.act, Act::Refuse | Act::Accept | Act::Assert) {

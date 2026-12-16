@@ -285,4 +285,15 @@ scenario c-memory\nresident role host\ntell My name is Ada.\nwait 15m\nsay Do yo
         let plays = run_suite(&suite, None, None).unwrap();
         assert!(plays[0].turns[1].cells[0].is_crack(), "no how-are-you was asked: the rule must not hide the crack");
     }
+
+    #[test]
+    fn a_repair_question_about_an_unknown_word_is_not_an_e_crack() {
+        let text = "scenario unknown-trade\nresident role host\nsay I am a smith.\nsay I am a cook.\n";
+        let suite = scenario::parse_suite("unknown", text).unwrap();
+        let plays = run_suite(&suite, None, None).unwrap();
+        let first = &plays[0].turns[0];
+        assert!(!first.cells[4].is_crack(), "the repair question is not a reader fault");
+        assert_eq!(first.answers[0].text, "What do you mean?");
+        assert_eq!(plays[0].turns[1].answers[0].text, "I see.");
+    }
 }
