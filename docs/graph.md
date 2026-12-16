@@ -35,7 +35,6 @@ flowchart LR
   7S5["7S5 H"]
   7S7["7S7 H"]
   7S8["7S8 S"]
-  8G4["8G4 H"]
   8L2["8L2 H"]
   8L3["8L3 H"]
   8L4["8L4 S"]
