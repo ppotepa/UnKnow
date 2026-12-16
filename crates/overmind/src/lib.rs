@@ -18,6 +18,7 @@ mod doors;
 mod hunt;
 pub mod leader;
 mod group;
+pub mod groups;
 mod op;
 mod past;
 pub mod picture;
