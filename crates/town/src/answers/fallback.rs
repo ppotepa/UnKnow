@@ -248,7 +248,6 @@ mod tests {
     }
 
     fn say(t: &Town, me: PersonId, act: Act, c: Option<&Content>, again: Option<&SpeechPlan>) -> String {
-        let _ = crate::answer::old_composer();
         let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None };
         let a = Lad { me, asker: PersonId(t.sim.world().people.len() as u32), now: GameTime(40_000), reg: Register::Plain, g: &g, again };
         Engine.realize(&ladder(&a, act, c), &LanguageContext::everything()).text
@@ -267,10 +266,10 @@ mod tests {
         let me = PersonId(0);
         let host = t.sim.world().people[0].trade.clone();
         assert_eq!(host, "host");
-        assert_eq!(say(&t, me, Act::AskWh(Wh::Who), Some(&about(Concept::Iron)), None), "Ask the smith.");
-        assert_eq!(say(&t, me, Act::AskWh(Wh::Who), Some(&about(Concept::Wood)), None), "Ask the builder.");
+        assert_eq!(say(&t, me, Act::AskWh(Wh::Who), Some(&about(Concept::Iron)), None), "Can you ask the smith?"); // the composer says it as a command, `a_command_to_ask_a_trade` in lingua
+        assert_eq!(say(&t, me, Act::AskWh(Wh::Who), Some(&about(Concept::Wood)), None), "Can you ask the builder?");
         // a resident never sends one to oneself: a host asked about bread asks back or says nothing
-        assert_ne!(say(&t, me, Act::AskWh(Wh::Who), Some(&about(Concept::Inn)), None), "Ask the host.");
+        assert_ne!(say(&t, me, Act::AskWh(Wh::Who), Some(&about(Concept::Inn)), None), "Can you ask the host?");
     }
 
     #[test]
