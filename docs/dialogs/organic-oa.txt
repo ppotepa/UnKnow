@@ -1,0 +1,30 @@
+# Packet OA, overhearing with loss (docs/dialogs/organic.md). Plain text, English.
+# The lab places one visitor beside one resident and asks only that resident: it cannot place a
+# bystander, whisper, call from afar or ask a second resident. So this suite runs the cases the lab
+# can carry (a telling aloud in the busy inn, where others stand within hearing, and the resident is
+# asked about it) and checks that the resident's own thread is the same with `overhear` on. The cases
+# with a bystander (said aloud, whispered, from afar, a telling in a group, then the bystander asked)
+# are tests in crates/town (overhear.rs `tests`, tests.rs), and their lines are in docs/state/OA.md.
+suite organic-oa
+seed 1
+profile dev-talk
+resident role host
+place tavern
+time 19:00
+
+scenario oa-tell-aloud
+tell I gave Wina the bread yesterday.
+say Did I give Wina the bread?
+
+scenario oa-tell-then-ask-later
+tell I gave Wina the bread yesterday.
+wait 1h
+say Did I give Wina the bread yesterday?
+
+scenario oa-ask-without-telling
+say Did I give Wina the bread yesterday?
+
+scenario oa-two-tellings
+tell I gave Wina the bread yesterday.
+tell I gave Hera the bread yesterday.
+say Who got the bread?

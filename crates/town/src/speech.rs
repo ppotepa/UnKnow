@@ -536,6 +536,8 @@ pub struct Chat {
     heard: Vec<(PersonId, crate::hear::Heard)>,
     /// What each listener made of the line just routed (`kept_of`); in no hash.
     kept: Vec<(PersonId, Kept)>,
+    /// What bystanders kept of lines not told to them (packet OA, `overhear`); in no hash.
+    pub(crate) overheard: crate::overhear::Log,
 }
 
 impl Default for Chat {
@@ -586,6 +588,7 @@ impl Chat {
             facts: Default::default(),
             heard: Vec::new(),
             kept: Vec::new(),
+            overheard: Default::default(),
         }
     }
 
@@ -976,6 +979,7 @@ impl Chat {
         }
         for s in listeners {
             let addressed = u.to == Some(s.who);
+            let mut at_clarity = kernel::Unit::ONE;
             let (text, blurred) = if organic {
                 let topo = delivery::TownTopology;
                 // A whisper to someone is meant for them alone: nobody else catches it.
@@ -983,14 +987,22 @@ impl Chat {
                     out.push(Delivery { listener: s.who, reach: Reach::OutOfRange, heard: String::new() });
                     continue;
                 }
+                // Overhearing (packet OA): a crowd and work cost clarity, and each ear is its own.
+                let (crowd, ear) = if self.organic.overhear {
+                    let work = g.resident(s.who) && reply::workplace(g.sim.world(), &g.stands, s.who) == s.place && s.place.is_some();
+                    (crate::overhear::noise(s, u.speaker, &sounding, work), crate::overhear::ear(seed, s.who))
+                } else {
+                    (kernel::Unit::ZERO, kernel::Unit::ZERO)
+                };
                 let clarity = delivery::clarity(
                     u.volume,
                     &u.from,
                     s,
                     &topo,
-                    delivery::noise_at(&u.from, s),
-                    delivery::sensitivity_of(s.who),
+                    kernel::Unit(delivery::noise_at(&u.from, s).0.saturating_add(crowd.0)),
+                    kernel::Unit(delivery::sensitivity_of(s.who).0.saturating_add(ear.0)),
                 );
+                at_clarity = clarity;
                 if clarity.0 == 0 {
                     out.push(Delivery { listener: s.who, reach: Reach::OutOfRange, heard: String::new() });
                     continue;
@@ -1066,6 +1078,28 @@ impl Chat {
                 }
                 if let Some(v) = lv.item {
                     self.last_item.insert(s.who.0, v);
+                }
+            }
+            // Overhearing (packet OA): a bystander keeps what it caught, and a blurred line keeps a partial claim.
+            if organic && self.organic.overhear && !g.resident(u.speaker) && g.resident(s.who) && (!attention || blurred) {
+                let line = crate::overhear::Line {
+                    id: u.id,
+                    seed,
+                    listener: s.who,
+                    speaker: u.speaker,
+                    heard: &text,
+                    clarity: at_clarity,
+                    trust: g.soc.minds.relation(s.who, u.speaker).trust,
+                    now,
+                    people: &g.sim.world().people,
+                    minds: &g.soc.minds,
+                };
+                match crate::overhear::keep(&mut self.overheard, &line, &a, &|t| Engine.analyze(t, &cx)) {
+                    Ok(heard) => {
+                        self.kept.push((s.who, Kept::Stored(Box::new(heard.clone()))));
+                        self.heard.push((s.who, heard));
+                    }
+                    Err(reason) => self.kept.push((s.who, Kept::Refused(reason))),
                 }
             }
             if attention && !blurred {

@@ -115,7 +115,22 @@ impl Life {
         let account = cx.soc.minds.account_of_claim(speech.actor, frame);
         let mut next = None;
         for who in audience {
-            if who == speech.actor || (private && who != speech.target) { continue; }
+            if who == speech.actor { continue; }
+            if private && who != speech.target {
+                // Overhearing (packet OA): a member of the group who is not the addressee catches the telling
+                // with loss and keeps it as overheard; nothing is told to them and nothing is noted as told.
+                if self.organic().overhear && who.index() < self.folk && members.contains(&who) {
+                    let salt = (u64::from(id) << 8) | u64::from(ordinal);
+                    if let (Some(steps), Some(told)) = (self.group_distance(cx, speech.actor, who), cx.soc.minds.held(speech.actor, frame)) {
+                        if let Some(caught) = group_catch_claim(cx.soc, frame, who, steps, now, self.seed, salt) {
+                            if let Some(held) = crate::overhear::keep_claim(&mut self.chat.overheard, &told, &caught, who, speech.actor, now, salt) {
+                                cx.soc.minds.hear_held(who, held, now);
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
             let heard = if who == speech.target {
                 frame.clone()
             } else {
