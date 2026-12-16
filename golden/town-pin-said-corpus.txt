@@ -2,7 +2,7 @@ lines 120
 000 smalltalk "Good morning!" -> [Greet] Greetings.
 001 smalltalk "Hello there, how are you doing today?" -> [Assert Greet Greet Greet] I am well. / Hey. / Greetings, Mata Nesk! / Greetings, Dad Woldham!
 002 smalltalk "Nice to meet you." -> [Clarify] Sorry, what do you mean?
-003 smalltalk "How's it going?" -> [Clarify] Which one do you mean?
+003 smalltalk "How's it going?" -> [Assert] I am well.
 004 smalltalk "Lovely weather today, isn't it?" -> [Clarify Greet] Sorry, what do you mean? / Greetings, Elric Vennley!
 005 smalltalk "It's been a long day." -> [Clarify] Which one do you mean?
 006 smalltalk "I hope I'm not bothering you." -> [Clarify] Sorry, what do you mean?
@@ -26,7 +26,7 @@ lines 120
 024 place "Where am I?" -> [Assert] You are at The Mossy Plow.
 025 place "What is this place called?" -> [Assert] The place is The Mossy Plow.
 026 place "Where can I find the smith?" -> [Clarify] What do you mean?
-027 place "How do I get to the well?" -> [Clarify] Sorry, what do you mean?
+027 place "How do I get to the well?" -> [Assert] The well is The Well.
 028 place "Is there a shop nearby?" -> [Assert] The shop is a short walk.
 029 place "Where could I sleep tonight?" -> [Offer] You can sleep at The Mossy Plow.
 030 place "Could you tell me where the nearest farm is?" -> [Clarify] Say that again?
@@ -49,7 +49,7 @@ lines 120
 047 trade "Here you are." -> [Thank] Thank you very much.
 048 work "I'm looking for work." -> [Exclaim] I see. Would you be so kind as to ask Hera Jorlley?
 049 work "Is there anything I could help you with?" -> [Clarify] Sorry, what do you mean?
-050 work "Do you know anyone who needs a hand?" -> [Assert] I don't know.
+050 work "Do you know anyone who needs a hand?" -> [Assert] I heard that you need work.
 051 work "I can chop wood if you need some." -> [Clarify] Sorry, what do you mean?
 052 work "How much would you pay me for a day's work?" -> [Assert] I don't know.
 053 work "Could I borrow an axe?" -> [Assert] I don't have axes.

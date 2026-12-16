@@ -332,7 +332,13 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     if let Some(m) = super::intents::canonical(text) {
         if !m.soft || !clean(&direct) {
             if let Some(a) = analyze_canonical(text, &m.line, cx) {
-                return a;
+                // a courtesy the reader already reads as the same courtesy keeps its own reading
+                // ("Good morning." is a greeting with its time of day)
+                let act = |a: &Analysis| a.readings.first().map(|r| r.utt.act);
+                let courtesy = matches!(act(&a), Some(Act::Greet | Act::Farewell | Act::Thank | Act::Apologize));
+                if !(courtesy && clean(&direct) && act(&direct) == act(&a)) {
+                    return a;
+                }
             }
         }
     } else if !clean(&direct) {
