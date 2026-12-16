@@ -81,7 +81,7 @@ impl Options {
     /// The option lines as a save writes them: `culture` and `without` only when set.
     pub(crate) fn lines(&self, scenario: Scenario, without: &[Without]) -> Vec<String> {
         let mut v = vec![
-            format!("scenario={}", if scenario == Scenario::Road { "road" } else { "town" }),
+            format!("scenario={}", match scenario { Scenario::Road => "road", Scenario::Towns => "towns", Scenario::Town => "town" }),
             format!("will={}", self.will),
             format!("learn={}", self.learn),
             format!("affect={}", onoff(self.affect)),
@@ -112,6 +112,7 @@ impl Options {
         let scenario = match get("scenario")? {
             "town" => Scenario::Town,
             "road" => Scenario::Road,
+            "towns" => Scenario::Towns,
             o => return Err(format!("unknown scenario {o:?}")),
         };
         let without = match kv.get("without") {
@@ -706,6 +707,18 @@ mod tests {
         assert!(!Options::from_pairs(&kv).unwrap().0.speech);
         // The mode is part of the state, and a save with it resumes to the same world.
         same_as_uninterrupted(&p, &o, &[], at(2, 6, 0, 0), at(4, 6, 0, 0), "speech-organic.save");
+    }
+
+    #[test]
+    fn save_of_two_towns_names_the_scenario_and_resumes_to_the_same_world() {
+        let p = params(1, Scenario::Towns);
+        let o = opts("rules", "off", false, false);
+        same_as_uninterrupted(&p, &o, &[], at(2, 6, 0, 0), at(4, 6, 0, 0), "towns.save");
+        let mut s = Session::new(&p, &o, false).unwrap();
+        s.advance_to(at(2, 6, 0, 0));
+        let text = s.save().encode();
+        assert!(text.contains("\nscenario=towns\n"));
+        assert_eq!(Save::decode(&text).unwrap().params.scenario, Scenario::Towns);
     }
 
     #[test]

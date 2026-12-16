@@ -8,6 +8,7 @@ mod names;
 mod rng;
 pub mod districts;
 pub mod road;
+pub mod towns;
 
 use kernel::stream;
 use world::{Params, Scenario, World};
@@ -91,10 +92,11 @@ pub fn generate(params: &Params) -> World {
     match params.scenario {
         Scenario::Town => town(params),
         Scenario::Road => road::generate(params),
+        Scenario::Towns => towns::generate(params),
     }
 }
 
-fn town(params: &Params) -> World {
+pub(crate) fn town(params: &Params) -> World {
     let seed = params.seed;
     let size = params.size.max(40);
     let sizes = folk::household_sizes(seed, params.people);
