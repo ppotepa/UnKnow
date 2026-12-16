@@ -420,7 +420,7 @@ mod tests {
         assert_eq!(refusal("Bran gave Ilse the bread for 2 coins."), "role");
         assert_eq!(refusal("The bread gave Ilse the bread."), "participant");
         assert_eq!(refusal("Bran gave Ilse the stone."), "thing");
-        assert_eq!(refusal("Bran gave Ilse the bread because Ilse was hungry."), "condition");
+        assert_eq!(refusal("Bran gave Ilse the bread because Ilse gave Bran the bread."), "condition");
         let early = Hearing { now: GameTime(0), ..hearing(&k) };
         assert_eq!(normalise(&read("Bran gave Ilse the bread yesterday."), &early).expect_err("refused").reason, "time");
         // The reasons no reading of these lines reaches: this module writes the header, the source,
