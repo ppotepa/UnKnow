@@ -18,7 +18,7 @@
 //! Integers only; no maps; no clock.
 
 use kernel::{GameTime, PersonId};
-use lingua::english::adapt::reading_to_mcl;
+use lingua::english::speech::heard as reading_to_mcl;
 use lingua::english::{Act as EAct, Analysis, Arg, Certainty as ECert, Concept as EConcept, Content, Det, Reading, Utterance};
 use lingua::mcl::context::MAX_RECORDS;
 use lingua::mcl::{legend, Concept, Context, Ent, Held, Message, Node, OpenKind, Record, Source};

@@ -13,7 +13,7 @@
 //! compare (`crates/lingua/src/mcl/compare.rs`, lines 162 to 164) lets an unknown entity and an
 //! `Nx` node (a span not understood) cover any node on the other side.
 
-use lingua::english::adapt::reading_to_mcl;
+use lingua::english::speech::heard as reading_to_mcl;
 use lingua::english::compose::Style;
 use lingua::english::constructions::{say, Gap, Who};
 use lingua::english::entry::ENTRIES;

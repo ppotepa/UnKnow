@@ -5,7 +5,7 @@
 use kernel::{GameTime, PersonId, Unit};
 use know::claim::Claim;
 use know::Held;
-use lingua::english::adapt::reading_to_mcl;
+use lingua::english::speech::heard as reading_to_mcl;
 use lingua::english::{Act, Arg, Certainty, Content, Reading, Time};
 use know::Minds;
 use lingua::mcl::legend::{self, Class};
