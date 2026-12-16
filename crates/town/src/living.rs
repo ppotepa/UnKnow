@@ -498,24 +498,30 @@ impl Living {
         rep
     }
 
+    /// Which places may spare goods for a hand to carry (packet 6S11): the stores of homes and
+    /// farms. Never a store or shop (its stock is for sale), a tavern (its oven's inputs and its
+    /// counter), a workshop (recipe inputs and tools) or any place with an oven.
+    fn may_spare(&self, world: &World, p: PlaceId) -> bool {
+        !self.ovens.contains(&p) && world.places.get(p.index()).is_some_and(|pl| matches!(pl.kind, PlaceKind::Home | PlaceKind::Farm))
+    }
+
     /// A real transfer (packet 6S11): `qty` of `kind` leaves a place that holds it in surplus and
-    /// lands at `to`, as one ledger move between owners (not an import). The source keeps `keep`
-    /// of a stackable kind. Returns how many moved, 0 when no place can spare any.
+    /// lands at `to`, as one ledger move between owners (not an import). Only stackable goods, only
+    /// from places that `may_spare` them, and the source keeps `keep`. Returns how many moved, 0 when no place can spare any.
     pub fn transfer_goods(&mut self, world: &World, kind: Kind, qty: u16, to: PlaceId, keep: u16) -> u16 {
         let spots = world::rooms::lay(world, to).spots;
         let Some(&pos) = spots.get(4 % spots.len().max(1)) else { return 0 };
-        let stacks = kind.info().stacks;
         let mut best: Option<(u16, ThingId, PlaceId)> = None;
         for id in self.things.ids() {
             let Some(t) = self.things.get(id).copied() else { continue };
-            if t.kind != kind {
+            if t.kind != kind || !t.kind.info().stacks {
                 continue;
             }
             let (Owner::Place(src), At::Room(root, _)) = (t.owner, self.things.root(id)) else { continue };
-            if src != root || src == to {
+            if src != root || src == to || !self.may_spare(world, src) {
                 continue;
             }
-            let spare = if stacks { t.qty.saturating_sub(keep) } else { t.qty };
+            let spare = t.qty.saturating_sub(keep);
             if spare > 0 && best.is_none_or(|b| spare > b.0) {
                 best = Some((spare, id, src));
             }

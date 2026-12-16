@@ -308,3 +308,21 @@ fn the_leader_acts_deterministically_changes_hands_and_the_ledger_stays_whole() 
     let lines = a.journal.lines_from(0).iter().filter(|l| l.contains("LEADER day:")).count();
     assert!(lines >= 13, "one line a day: {lines}");
 }
+
+#[test]
+fn leader_off_gives_the_hash_of_no_option_on_seeds_one_to_three() {
+    assert_eq!(crate::leader_run::parse_kind(Some("off")), Ok(None));
+    assert_eq!(crate::leader_run::parse_kind(None), Ok(None));
+    for seed in 1..=3 {
+        let run = |word: Option<&str>| {
+            let mut town = Town::new(&params(seed), Journal::off(), None);
+            town.enable_living();
+            if let Some(k) = crate::leader_run::parse_kind(word).unwrap() { town.enable_leader(k, None); }
+            town.run_days(10);
+            (town.hash(), town.leader.is_some())
+        };
+        let (none, off) = (run(None), run(Some("off")));
+        assert_eq!(none, off, "seed {seed}");
+        assert!(!off.1, "off builds no leader");
+    }
+}
