@@ -75,3 +75,16 @@ Use the cheapest model that can do the packet. Small models suit tables, fixture
 4. If the packet draws something, look at the pictures.
 5. Update the documents: decisions in section 4 of `docs/FOUNDATION.md` with dates, the state in the brief, the state table of `docs/masterplan.md`, and LOG.md. No cost figures.
 6. Commit, push (`gh auth switch -u ppotepa`, push, `gh auth switch -u clickbytes`), and remove the worktree and branch.
+
+## Handback (light rules, from 2026-12-16)
+
+The owner switched off the long pipelines. A worker hands back a branch that is ready to merge:
+
+1. `git merge origin/main` first; resolve conflicts in your own files only.
+2. Run `cargo test -p <crate>` for every crate you changed and `gate.ps1 -Fast`. No `-Full`, no `-Measure`, no run over 10 days (one 100-day release run only where the packet says so).
+3. Do not re-record goldens. List each failing pin with the changed lines, old and new, judged better / same / worse. Worse means fix it before handback.
+4. Write `docs/state/<id>.md` (new file, 5 to 15 lines): what exists now, where, how it is tested, what is left. Never edit `docs/masterplan.md`, `docs/packets.tsv` or `docs/leftovers.md`.
+5. Never run `cargo fmt` or rustfmt; never run a bare `python -`; build only in your own folder on D: and delete it at the end.
+6. Report in at most 150 words: files, tests, failing pins, what is left.
+
+A reviewer (a separate Sonnet agent, skill `review-branch`) reads the diff, runs the branch's tests and answers MERGE or FIX with a list. The coordinator merges only MERGE branches, in batches, and keeps `docs/packets.tsv` current (`python -I scripts/ready.py`).
