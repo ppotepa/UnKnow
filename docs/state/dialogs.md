@@ -6,3 +6,21 @@ Test: `dialogs::tests` (three scenarios twice the same, header, blind sample) an
 
 Repair list, by weight (from `docs/measures/dialogs.md`): 1. reader: unknown words of everyday talk (cheese, cheaper, smith, make) and ellipsis ("And you?", "And the cheese?", "Two.", "the cheaper one") that has no reading even with the thread; use `last`/`mentions` to complete it. 2. answers never read the facts the resident holds ("What is my name?" gets "I don't know."); `reply.rs` and `answers/` need a read of `PlayerFacts`. 3. decision: "I don't know." for the price of the store's own bread and the same answer three times; refusals ("No thanks.") with no reason; no reply to a take ("I will take the cheaper one.") and at night. 4. context: referents are made only from the resident's replies; the player's own mentions never become referents. 5. reader: "I am a smith." is not taken in.
 Not found: any context lost on the player's line (indicator f 0 of 90); `everything()` is not on that path.
+
+## F5a: "I don't have X." for a price the resident does not hold
+
+Change: `reply.rs` `price`, the `else` of `priced` tells "none held" from "cannot tell" (new test `speech.rs` `the_price_of_bread_a_resident_does_not_hold_is_not_unknown`, asserts "I don't have axes." for "How much is the axe?"; "The bread costs 2 coins." for the host). No golden or pin moved (`cargo test -p town`: 505 passed).
+
+Lab before (`--only trade-price`, `twice-price`, `thread-it`):
+```
+You: How much is a loaf of bread?   Wina: I don't know.
+You: How much is the bread?        Wina: I don't know.  (x3 in twice-price)
+You: How much is it?               Wina: I don't know.  (thread-it, after "Do you have bread?")
+```
+Lab after:
+```
+You: How much is a loaf of bread?   Wina: I don't have bread.
+You: How much is the bread?        Wina: I don't have bread.  (x3 in twice-price)
+You: How much is it?               Wina: I don't have bread.  (thread-it)
+```
+Note: `thread-it` turn 3 "And is it fresh?" still "I don't know." (not part of F5a).

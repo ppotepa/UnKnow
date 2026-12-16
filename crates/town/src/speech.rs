@@ -2874,6 +2874,18 @@ mod tests {
 
 
     #[test]
+    fn the_price_of_bread_a_resident_does_not_hold_is_not_unknown() {
+        let mut f = Fix::new();
+        // The host holds bread: the price is given.
+        let (_, s) = f.ask_host("How much is the bread?");
+        assert_eq!(only(s).utter.text, "The bread costs 2 coins.");
+        // A thing the host does not hold, named by the language: "I don't have ...", not "I don't know."
+        let (_, s) = f.ask_host("How much is the axe?");
+        let s = only(s);
+        assert_eq!(s.utter.text, "I don't have axes.");
+    }
+
+    #[test]
     fn an_unaddressed_greeting_or_second_person_question_is_noticed_a_statement_is_not() {
         let mut f = Fix::new();
         let d = f.say("It is a fine day.", Volume::Say, None);
