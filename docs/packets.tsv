@@ -122,7 +122,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 4S11	4	S	4S2,4S3,4S4,4S5,4S6,3S9	H	open		Measured: the corpus in the game; network against rules with speech decisions	runs; overmind.md	numbers recorded against the prediction
 4G1	4	G		S	done		Zoom in whole steps; the camera follows smoothly and leads in the direction of movement; at 16:10 and 21:9 the view is wider, not stretched	`app-game/src/view.rs`, `main.rs`	pictures at three shapes of screen
 4G2	4	G	4G1	S	done		The interface scales apart from the world	`pane`, `app-game/src/screen.rs`	text stays readable at every zoom
-4G3	4	G	1G7	S	open		The layout the owner chose	`app-game/src/side`, `screen.rs`	pictures against the chosen mock-up
+4G3	4	G	1G7	S	done		The layout the owner chose	`app-game/src/side`, `screen.rs`	pictures against the chosen mock-up
 4G4	4	G		S	done		Typography: sizes, spacing and hierarchy as a system; a second face if wanted; letters beyond ASCII, so that typed text draws	`present/src/font.rs`, `pane`	a sheet of every size and glyph
 4G5	4	G	0G6	S	done		"Names the player understands: ""Standing"", ""Office"" and ""Town mood"" renamed or taken from view; reputation, trade, position, relations, condi"	`app-game`, `pane`	a search of the screen texts finds none
 4G6	4	G	4S1	S	done		The board as its own screen: pinned papers; tabs for news and rumours, jobs, requests, market; author, date, category, a portrait; new notic	`app-game/src/windows.rs`, `art`	pictures; probe for the three actions
