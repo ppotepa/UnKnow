@@ -77,3 +77,109 @@ fn a_line_of_no_class_reads_as_before() {
     }
     assert!(seen > 100, "only {seen} lines checked");
 }
+
+fn same(typed: &str, plain: &str) {
+    let a = first(typed).unwrap_or_else(|| panic!("`{typed}` has no reading"));
+    let b = first(plain).unwrap_or_else(|| panic!("`{plain}` has no reading"));
+    assert_eq!(a, b, "`{typed}` does not read as `{plain}`");
+    assert!(clean(typed), "`{typed}` leaves words unread");
+}
+
+/// Packet 5: casual spellings, contractions, missing and repeated punctuation, case.
+#[test]
+fn casual_spellings_read_as_the_words_they_stand_for() {
+    same("whats ur name", "What is your name?");
+    same("wat do u do", "What do you do?");
+    same("whats ur job", "What do you do?");
+    same("wher is teh inn", "Where is the inn?");
+    same("whers the inn", "Where is the inn?");
+    same("wheres the well", "Where is the well?");
+    same("hw r u", "How are you?");
+    same("how r u", "How are you?");
+    same("do u have bred", "Do you have bread?");
+    same("how mush is the bread", "How much is the bread?");
+    same("thank u", "Thank you.");
+    same("thx", "Thank you.");
+    same("pls tell me the time", "What time is it?");
+    same("goodbey", "Goodbye.");
+    same("gotta go", "Goodbye.");
+    same("heeello", "Hello.");
+    same("hellooo", "Hello.");
+}
+
+#[test]
+fn punctuation_and_case_do_not_change_the_reading() {
+    same("WHERE IS THE INN", "Where is the inn?");
+    same("where is the inn", "Where is the inn?");
+    same("Where is the inn???", "Where is the inn?");
+    same("where is the inn!!!", "Where is the inn?");
+    same("What time is it .. ", "What time is it?");
+    same("WHAT   IS   YOUR   NAME", "What is your name?");
+    same("hello!!!", "Hello.");
+    same("how are you??", "How are you?");
+}
+
+/// Softeners: politeness wrappers are stripped, an indirect question is read as the direct one.
+#[test]
+fn politeness_wrappers_and_indirect_questions_read_as_the_direct_question() {
+    same("Could you please tell me where the inn is?", "Where is the inn?");
+    same("Do you happen to know where the well is?", "Where is the well?");
+    same("I was wondering where the store is.", "Where is the store?");
+    same("Excuse me, where is the inn?", "Where is the inn?");
+    same("Where is the inn, please?", "Where is the inn?");
+    same("Pardon me, could you tell me the way to the well?", "Where is the well?");
+    same("Sorry to bother you, but what is your name?", "What is your name?");
+    same("Would you be so kind as to tell me the time?", "What time is it?");
+    same("Do you know the time?", "What time is it?");
+    same("Any idea where the well is?", "Where is the well?");
+    same("Can you tell me how to get to the inn?", "Where is the inn?");
+}
+
+/// The original text is what the line is: spans of a matched line are those of the typed text.
+#[test]
+fn a_matched_line_keeps_the_spans_of_the_typed_text() {
+    for line in ["whats ur name", "Could you please tell me where the inn is?", "Which way to the inn?"] {
+        let a = read::analyze(line, &cx());
+        assert!(!a.seq.messages.is_empty());
+        for m in &a.seq.messages {
+            assert!(m.span.1 <= line.len(), "{line}: span {:?} outside the typed text", m.span);
+        }
+        assert!(a.unknown.is_empty() && a.unsupported.is_none());
+    }
+}
+
+/// The file is read once and gives the same answer every time; names are unique.
+#[test]
+fn the_catalogue_is_deterministic_and_its_names_are_unique() {
+    let names = intents::names();
+    let mut sorted = names.clone();
+    sorted.sort_unstable();
+    sorted.dedup();
+    assert_eq!(sorted.len(), names.len());
+    for l in ["What is your job?", "whats ur name", "I like turtles.", "Where is the inn?", "Could you please tell me where the inn is?"] {
+        assert_eq!(intents::canonical(l), intents::canonical(l));
+        assert_eq!(intents::respelled(l), intents::respelled(l));
+    }
+}
+
+/// A class only fires on a whole line, so a longer line that holds a wording is not taken for the class.
+#[test]
+fn a_wording_inside_a_longer_line_is_not_a_class() {
+    assert!(intents::canonical("I think you should say what is your job to the baker").is_none());
+    assert!(intents::canonical("Tell me about the weather in spring").is_none());
+    assert!(intents::canonical("I like turtles.").is_none());
+    assert!(intents::canonical("I am looking for a job.").is_some_and(|m| m.name == "work"));
+    assert!(intents::canonical("I am looking for bread.").is_none());
+}
+
+/// A throwaway: which of the lines (`PROBE`) leave the plain reader with no clean reading.
+#[test]
+#[ignore]
+fn intent_unclean() {
+    let v = std::env::var("PROBE").unwrap_or_default();
+    for l in v.split('|') {
+        let a = read::analyze_plain(l, &cx());
+        let ok = !a.readings.is_empty() && a.unknown.is_empty() && a.unsupported.is_none();
+        println!("{} {l}", if ok { "clean  " } else { "UNCLEAN" });
+    }
+}

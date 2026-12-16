@@ -20,9 +20,9 @@
 //! A pattern is words, `(a|b|c)` a choice (words of one choice may be several), `[x y]` optional
 //! words, `@class` a class of `[words]`, and `{name}` a slot of one to three words that the
 //! canonical line repeats (`{n}` is one number). The whole line must match. Where several patterns
-//! match, the one with most words of its own wins, then the earlier in the file. An intent marked
-//! `soft` is used only where the line as typed has no clean reading; the others replace the
-//! reading, because the reading the line has may be a right one that nothing answers.
+//! match, the one with most words of its own wins, then the earlier in the file. A class is used
+//! only where the line as typed has no clean reading, unless it is marked `always` (`[intent job always]`):
+//! those replace a reading the line has, because that reading is a wrong one or one that nothing answers.
 
 use std::sync::OnceLock;
 
@@ -89,6 +89,12 @@ pub struct Matched {
 }
 
 const WH: &[&str] = &["what", "where", "who", "whom", "whose", "when", "how", "which", "why", "if", "whether"];
+/// Words a slot does not start with.
+const SLOT_NOT_FIRST: &[&str] = &[
+    "is", "are", "am", "was", "were", "do", "does", "did", "can", "could", "will", "would", "to", "in", "on", "at", "for", "of", "and", "or", "you", "i", "we", "it", "them", "that",
+    "this", "these", "those", "one", "me", "my", "your", "he", "she", "they", "yes", "no", "not", "please", "thanks",
+];
+
 const NUMBERS: &[&str] = &[
     "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "twenty", "a", "an", "some", "few",
 ];
@@ -208,7 +214,7 @@ fn parse(src: &str) -> Data {
             if let Some(rest) = section.strip_prefix("intent ") {
                 let mut it = rest.split_whitespace();
                 let name = it.next().unwrap_or("").to_string();
-                let soft = it.any(|w| w == "soft");
+                let soft = !it.any(|w| w == "always");
                 d.intents.push(Intent { name, soft, reads: String::new(), examples: Vec::new(), canonical: String::new(), patterns: Vec::new() });
             }
             continue;
@@ -271,6 +277,10 @@ fn lower(s: &str) -> String {
 /// The words of a line: punctuation and apostrophes gone, case folded for comparing, the casual
 /// spellings written out.
 fn words(text: &str) -> Vec<Word> {
+    // A line with a picture, an emoticon or a symbol in it is not a wording: the cue is part of the line.
+    if text.chars().any(|c| !(c.is_alphanumeric() || c.is_whitespace() || matches!(c, '?' | '!' | '.' | ',' | '\'' | '"' | '-' | '\u{2019}' | '\u{2018}' | '\u{201C}' | '\u{201D}'))) {
+        return Vec::new();
+    }
     let mut raw: Vec<String> = Vec::new();
     let mut cur = String::new();
     for c in text.chars() {
@@ -296,7 +306,8 @@ fn words(text: &str) -> Vec<Word> {
                 out.push(Word { t: x.clone(), o: x.clone() });
             }
         } else {
-            let o = if t == lower(&w) { w } else { t.clone() };
+            // a name keeps its capital; shouting and odd case are folded
+            let o = if t == lower(&w) && w.chars().skip(1).all(|c| !c.is_uppercase()) { w } else { t.clone() };
             out.push(Word { t, o });
         }
     }
@@ -371,6 +382,10 @@ fn walk(parts: &[Part], toks: &[Word], at: usize, whole: bool, caps: &mut Caps) 
                 }
                 if last.as_ref().is_some_and(|l| !l.contains(&toks[at + n - 1].t)) {
                     continue;
+                }
+                // a slot is a thing or a place, never a verb or a pronoun (those go to the readers of the context)
+                if SLOT_NOT_FIRST.contains(&toks[at].t.as_str()) {
+                    break;
                 }
                 let mark = caps.len();
                 caps.push((name.clone(), toks[at..at + n].iter().map(|t| t.o.clone()).collect()));

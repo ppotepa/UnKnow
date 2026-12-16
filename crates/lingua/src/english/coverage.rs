@@ -389,7 +389,7 @@ dev {
     farewell_p1: "farewell", "p1", "Goodbye.", None, 0 => say(Act::Farewell);
     farewell_p2: "farewell", "p2", "Bye.", None, 0 => say(Act::Farewell);
     farewell_p3: "farewell", "p3", "Good night.", None, 0 => say(Act::Farewell);
-    farewell_p4: "farewell", "p4", "Farewell, friend.", None, 0 => say(Act::Farewell), gap "known gap: vocative after a farewell (Farewell, friend.) gives no reading";
+    farewell_p4: "farewell", "p4", "Farewell, friend.", None, 0 => say(Act::Farewell);
     farewell_n1: "farewell", "n1", "Goodbye, where is the river?", None, 0 => say(Act::AskWh(Wh::Where)), gap "known gap: a farewell followed by a question gives no reading";
 
     // thanks
@@ -402,14 +402,14 @@ dev {
     // apology
     apology_p1: "apology", "p1", "Sorry.", None, 0 => say(Act::Apologize);
     apology_p2: "apology", "p2", "I am sorry.", None, 0 => say(Act::Apologize);
-    apology_p3: "apology", "p3", "I apologize for that.", None, 0 => say(Act::Apologize), gap "known gap: apologize is not in the lexicon (only sorry, pardon, excuse)";
+    apology_p3: "apology", "p3", "I apologize for that.", None, 0 => say(Act::Apologize);
     apology_p4: "apology", "p4", "I am so sorry.", None, 0 => say(Act::Apologize);
     apology_n1: "apology", "n1", "Sorry, do you have bread?", None, 0 => say(Act::AskIf).pred(Have).agent(ad()).thing(th(Bread));
 
     // yes/no question about stock
     stock_p1: "stock question", "p1", "Do you have flour?", None, 0 => say(Act::AskIf).pred(Have).agent(ad()).neg(false).thing(th(Wheat));
     stock_p2: "stock question", "p2", "Do you have any bread?", None, 0 => say(Act::AskIf).pred(Have).agent(ad()).neg(false).thing(th(Bread));
-    stock_p3: "stock question", "p3", "Have you got bread?", None, 0 => say(Act::AskIf).pred(Have).agent(ad()).thing(th(Bread)), gap "known gap: have got (got is read as take) gives no reading";
+    stock_p3: "stock question", "p3", "Have you got bread?", None, 0 => say(Act::AskIf).pred(Have).agent(ad()).thing(th(Bread));
     stock_p4: "stock question", "p4", "Is there any bread?", None, 0 => say(Act::AskIf).pred(Be).agent(th(Bread));
     stock_n1: "stock question", "n1", "I have bread.", None, 0 => say(Act::Assert).pred(Have).agent(sp()).thing(th(Bread));
 
