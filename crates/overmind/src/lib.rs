@@ -14,6 +14,7 @@ mod apply;
 #[cfg(feature = "fx")]
 mod doors;
 mod hunt;
+pub mod leader;
 mod group;
 mod op;
 mod past;
