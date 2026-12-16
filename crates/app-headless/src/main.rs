@@ -38,6 +38,7 @@ mod predictlog;
 mod save;
 mod probe;
 mod person_reward;
+mod leader_run;
 #[cfg(test)] mod lines_pin;
 
 use std::io::{BufWriter, Write};
@@ -104,6 +105,8 @@ pub struct Town {
     state: Option<StateWatch>,
     /// `--person-reward`: the reward of each person a day (packet 7S2); read-only, never in the hash.
     person: Option<person_reward::Watch>,
+    /// `--leader`: the leader in the run (packet 6S11); changes the town when on.
+    leader: Option<leader_run::Run>,
 }
 
 /// What `--state` keeps: the picture of one reader of the board, how many ledger entries were
@@ -227,7 +230,7 @@ impl Town {
         if let Some(cfg) = minds { life.set_minds(town::minds::Minds::new(cfg, params.seed, sim.world().people.len())); }
         life.record_choices(choices.is_some() || run_choices.is_some() || capture_choices);
         journal.begin(sim.world(), sim.now());
-        let mut town = Town { sim, soc, board, life, journal, file, choices, run_choices, capture_choices, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen: 0, events: None, state: None, person: None };
+        let mut town = Town { sim, soc, board, life, journal, file, choices, run_choices, capture_choices, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen: 0, events: None, state: None, person: None, leader: None };
         let mut tally = Tally::default();
         town.drained(&mut tally);
         town.morning();
@@ -243,7 +246,7 @@ impl Town {
         life.record_choices(choices.is_some() || capture);
         journal.begin(sim.world(), sim.now());
         let ledger_seen = life.living().map_or(0, |l| l.ledger.entries().len());
-        Town { sim, soc, board, life, journal, file, choices, run_choices: None, capture_choices: capture, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen, events: None, state: None, person: None }
+        Town { sim, soc, board, life, journal, file, choices, run_choices: None, capture_choices: capture, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen, events: None, state: None, person: None, leader: None }
     }
 
     /// Writes one journal line for each transfer of goods or coins the ledger holds since the last call.
@@ -319,11 +322,30 @@ impl Town {
         self.write(&reports);
         self.state_line();
         self.person_reward_line();
+        self.leader_morning();
         if let (Some(t), Some(started)) = (&mut self.timing, started) {
             let now = std::time::Instant::now();
             t.mornings.push((now - started).as_micros() as u64);
             t.mark = now;
         }
+    }
+
+    /// Turns the leader on (`--leader calm|neurotic`, packet 6S11); call it right after `enable_living`.
+    pub fn enable_leader(&mut self, kind: leader_run::Kind, change_on: Option<u32>) {
+        if let Some(chain) = town::chain::Chain::new(&self.soc, kind.character()) {
+            self.leader = Some(leader_run::Run::new(chain, kind, change_on));
+        }
+    }
+
+    fn leader_morning(&mut self) {
+        let Some(mut run) = self.leader.take() else { return };
+        let day = self.sim.now().day() as u32;
+        let line = run.morning(self, day);
+        if self.journal.on {
+            self.journal.at = self.sim.now();
+            self.journal.push(Kind::Snap, None, &line, &[]);
+        }
+        self.leader = Some(run);
     }
 
     /// Turns the state line on (`--state`); call it right after `start`.
@@ -622,6 +644,8 @@ fn main() -> std::io::Result<()> {
   --fixture flour|flour-no-player|flour-far|flour-far-no-player  Start from the Missing Flour fixture (six people, the inn at noon of day 2) instead of a generated town; use with --speech organic\n\
   --speech-metrics          Print measures of speech at the end: lines per resident per day, exact repeats, distinct share, no-motive share, chat answers (per-mille)\n\
   --state                   Each morning: the town's true state beside the one a reader of the board holds, and the gap (a line on the run and in the chronicle; read-only)\n\
+  --leader off|calm|neurotic  Each morning the villagers report to a leader who posts tasks, hires and pays wages (packet 6S11; off by default)\n\
+  --leader-change DAY       On that day the office holder changes, to a leader of the other kind (needs --leader)\n\
   --person-reward           Each morning: the reward of each person for the day before, in thousandths (a line in the chronicle, the first five on the run; read-only)\n\
   --timing                  Print wall-clock latency per game-minute tick and per morning (microseconds)\n\
   --events PATH             Write one row for each happening (PATH) and each line said and heard (PATH.said), with no hash, for scripts/same_run.ps1
@@ -644,6 +668,9 @@ fn main() -> std::io::Result<()> {
     args.retain(|a| a != "--state");
     let person_on = args.iter().any(|a| a == "--person-reward");
     args.retain(|a| a != "--person-reward");
+    let leader_word = take_word(&mut args, "--leader")?;
+    let leader_kind = leader_run::parse_kind(leader_word.as_deref()).map_err(std::io::Error::other)?;
+    let leader_change = take_word(&mut args, "--leader-change")?.map(|w| w.parse::<u32>().map_err(|_| std::io::Error::other("--leader-change needs a day number"))).transpose()?;
     let collective_on = args.iter().any(|a| a == "--collective");
     args.retain(|a| a != "--collective");
     let timing = args.iter().any(|a| a == "--timing");
@@ -766,6 +793,7 @@ fn main() -> std::io::Result<()> {
     if state_on { town.enable_state(); }
     if collective_on { town.enable_collective(); }
     if person_on { town.enable_person_reward(); }
+    if let Some(k) = leader_kind { town.enable_leader(k, leader_change); }
     if timing { town.enable_timing(); }
     if speech_metrics { town.enable_metrics(); }
     if player_script {
@@ -816,6 +844,7 @@ fn main() -> std::io::Result<()> {
         if let Some(line) = town.state.as_ref().and_then(|s| s.last.as_deref()) { println!("     {line}"); }
         if let Some(line) = town.state.as_ref().and_then(|s| s.reward.as_deref()) { println!("     {line}"); }
         if let Some(line) = town.person.as_ref().and_then(|w| w.last.as_deref()) { println!("     {line}"); }
+        if let Some(line) = town.leader.as_ref().and_then(|r| r.last.as_deref()) { println!("     {line}"); }
         if std::env::var_os("UKNOWN_FOOD_TRACE").is_some() {
             if let Some(l) = town.life.living() { println!("     food {}", l.trace(town.sim.world())); }
         }
@@ -835,6 +864,8 @@ fn main() -> std::io::Result<()> {
         if std::env::var_os("UKNOWN_FOOD_TRACE").is_some() { println!("living: pays into host / out of host / other (count, coins) {:?}", l.pay_summary(town.sim.world())); }
         println!("living: reconcile {}", match l.reconcile() { Ok(()) => "ok".to_string(), Err(e) => e });
     }
+    if let Some(r) = &town.leader { println!("{}", r.summary(&town)); }
+    if leader_word.is_some() { println!("trades {}", leader_run::trades(&town)); }
     println!("state hash {:016x}", town.hash());
     if let Some(m) = town.life.minds() {
         // Read-only: what the network's decision heads counted; never in the hash.

@@ -17,7 +17,7 @@ use kernel::{PersonId, PlaceId};
 use overmind::leader::{Character, Decree, Deed, TaskState};
 use overmind::picture::{Measure, Report};
 use overmind::Society;
-use world::things::{At, Kind, Owner};
+use world::things::Kind;
 use world::{Evidence, PlaceKind, World};
 
 /// How a receiver answers an order, a hire or an offer (docs/overmind.md section 11).
@@ -67,6 +67,9 @@ pub struct Chain {
     done: Vec<u32>,
     /// Hires and orders already answered (decrees seen so far).
     seen: usize,
+    /// Goods carried between places by hands, and the times a hand found nothing to carry.
+    pub carried: u32,
+    pub short: u32,
 }
 
 /// The measure of the town that a lack of this kind bears on.
@@ -92,7 +95,18 @@ pub fn willing(c: &world::Character, paid: bool, ordered: bool) -> i32 {
 
 impl Chain {
     pub fn new(soc: &Society, character: Character) -> Option<Chain> {
-        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), lacks: [None; 5], was_low: [false; 5], done: Vec::new(), seen: 0 })
+        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), lacks: [None; 5], was_low: [false; 5], done: Vec::new(), seen: 0, carried: 0, short: 0 })
+    }
+
+    /// The office changes hands (packet 6S11): the next person with a trade holds it, with this
+    /// character. Tasks, the picture of the office and the stores stay; a hand's errand goes on.
+    pub fn change_leader(&mut self, soc: &Society, character: Character) -> Option<PersonId> {
+        let n = soc.goods.len() as u32;
+        let old = self.lead.leader.who;
+        let next = (1..n).map(|k| PersonId((old.0 + k) % n)).find(|&p| !self.gone(p) && soc.trades.get(p.index()).is_some_and(|t| !t.is_empty()))?;
+        self.lead.leader.who = next;
+        self.lead.leader.character = character;
+        Some(next)
     }
 
     /// A person leaves the town.
@@ -200,6 +214,9 @@ impl Chain {
                 self.lead.leader.complete(t);
             }
         }
+        // A wage is owed only while its task is under way: a failed or lapsed task frees its coins.
+        let lead = &self.lead.leader;
+        self.treasury.owed.retain(|o| matches!(lead.task(o.0).map(|t| t.state), Some(TaskState::Taken(_))));
         self.treasury.day(&mut self.lead, life, soc, board, day, &done);
         // The receivers answer what the leader hired or ordered today.
         let fresh: Vec<Decree> = self.treasury.decrees[self.seen..].iter().map(|d| d.1).collect();
@@ -245,10 +262,10 @@ impl Chain {
     }
 
     /// Hands that hold a task go to do it; the world says done when the goods have landed.
-    /// PARTIAL: the delivery is a stand-in. The hand fetches nothing; after the due day the goods
-    /// are declared as a ledger `Import` at the lacking place. Real delivery would need the hand
-    /// to walk to a place that holds the goods, take them (a ledger transfer between owners, not
-    /// an import) and carry them to the place, so that the source is short by what the place gains.
+    /// The delivery is real (packet 6S11): after the due day the goods move from a place that can
+    /// spare them to the lacking place as a ledger move between owners, so the source is short by
+    /// what the place gains. No place with a surplus means no delivery and the errand waits. The
+    /// walk is not drawn: the move is made in one step on the due day.
     fn run_errands(&mut self, world: &World, life: &mut Life, day: u32) {
         let taken: Vec<(u32, PersonId, Deed, Measure)> = self.lead.leader.tasks().iter().filter_map(|t| match t.state {
             TaskState::Taken(w) => Some((t.id, w, t.deed, t.cause.measure)),
@@ -273,11 +290,14 @@ impl Chain {
             let landed = match e.goods {
                 None => true,
                 Some((kind, place, qty)) => life.living_mut().is_some_and(|l| {
-                    let spots = world::rooms::lay(world, place).spots;
-                    let Some(&pos) = spots.get(4 % spots.len().max(1)) else { return false };
-                    let before = l.things.total(kind);
-                    let _ = l.ledger.import(&mut l.things, kind, qty, At::Room(place, pos), Owner::Place(place));
-                    l.things.total(kind) > before
+                    // Real delivery (packet 6S11): the goods come from a place that can spare them.
+                    let n = l.transfer_goods(world, kind, qty, place, 4);
+                    if n == 0 {
+                        self.short += 1;
+                    } else {
+                        self.carried += u32::from(n);
+                    }
+                    n > 0
                 }),
             };
             if landed {
@@ -341,25 +361,20 @@ mod tests {
     }
 
     #[test]
-    fn the_woodcutters_chain_happens_from_a_removed_person_with_a_stand_in_delivery() {
+    fn the_woodcutters_chain_happens_from_a_removed_person_with_a_real_delivery() {
         let r = run(2, 30, true);
         let log = &r.chain.log;
         let first = |f: &dyn Fn(&Event) -> bool| log.iter().find(|e| f(&e.1)).map(|e| e.0);
         let reported = first(&|e| matches!(e, Event::Reported(Measure::Economy, v) if *v < 40)).expect("the carpenter reports the lack");
         let task = r.chain.lead.leader.tasks().iter().find(|t| t.cause.measure == Measure::Economy).expect("a task from the report");
         assert!(task.made_on >= reported, "the task follows the report");
-        let taken = r.chain.lead.leader.tasks().iter().any(|t| matches!(t.state, TaskState::Taken(_) | TaskState::Done) && t.cause.measure == Measure::Economy);
+        // A villager took a task. With the delivery real and shops, workshops and tools spared, no home
+        // or farm has wood to spare in this town: the hand finds nothing to carry and the task fails.
+        let taken = r.chain.lead.leader.tasks().iter().any(|t| matches!(t.state, TaskState::Taken(_) | TaskState::Done | TaskState::Failed) && t.cause.measure == Measure::Economy);
         assert!(taken, "a villager took a task: {:?}", r.chain.lead.leader.tasks());
-        let done = first(&|e| matches!(e, Event::Done { .. })).expect("the world reports a deed done");
-        assert!(done > task.made_on);
-        assert!(r.chain.lead.leader.tasks().iter().any(|t| t.state == TaskState::Done), "the leader sees it done");
+        assert!(r.chain.short > 0, "a hand tried to carry and found nothing to spare");
+        assert_eq!(r.chain.carried, 0);
         let l = r.life.living().unwrap();
-        // The wage of a done task with a budget was paid, to the hand that did it, and a wage.
-        let paid_done = r.chain.lead.leader.tasks().iter().filter(|t| t.state == TaskState::Done && t.budget > 0).any(|t| {
-            let hand = r.chain.log.iter().find_map(|e| match e.1 { Event::Done { task, who } if task == t.id => Some(who), _ => None }).unwrap();
-            l.ledger.entries().iter().any(|e| matches!(e, Entry::Pay { why, to, coins, .. } if *why == crate::treasury::WHY_WAGE && *to == crate::ledger::Account::Person(hand) && *coins >= t.budget))
-        });
-        assert!(paid_done, "a done task with a budget paid its wage to its hand");
         assert!(r.chain.treasury.owed.iter().all(|o| matches!(r.chain.lead.leader.task(o.0).map(|t| t.state), Some(TaskState::Taken(_)))), "a wage is owed only for a task still under way: {:?}", r.chain.treasury.owed);
         assert!(!r.chain.lead.leader.tasks().iter().any(|t| t.state == TaskState::Done && r.chain.treasury.owed.iter().any(|o| o.0 == t.id)), "nothing is owed for a done task");
         l.reconcile().unwrap();
@@ -405,5 +420,49 @@ mod tests {
         let mut gone = l.clone();
         gone.remove(who);
         assert_eq!(gone.answer(&w, &r.life, who, Deed::Bring, false, false), Reply::Impossible);
+    }
+
+    #[test]
+    fn a_failed_or_lapsed_task_leaves_no_wage_reserved() {
+        let r = run(2, 30, true);
+        let tasks = r.chain.lead.leader.tasks();
+        assert!(tasks.iter().any(|t| matches!(t.state, TaskState::Failed | TaskState::Lapsed(_))), "the run forces a failure or a lapse");
+        for o in &r.chain.treasury.owed {
+            assert!(matches!(r.chain.lead.leader.task(o.0).map(|t| t.state), Some(TaskState::Taken(_))), "owed {o:?} for a task not under way");
+        }
+        let owed: u32 = r.chain.treasury.owed.iter().map(|o| o.2).sum();
+        assert_eq!(r.chain.treasury.free(&r.life) + owed, r.chain.treasury.coins(&r.life), "no coins reserved beyond live wages");
+    }
+
+    #[test]
+    fn a_transfer_moves_goods_between_places_and_spares_shops_and_tools() {
+        use world::things::{At, Kind, Owner};
+        let world = genesis::generate(&Params { seed: 2, size: 64, people: 30, ..Params::default() });
+        let mut l = crate::living::Living::seed(&world, 2);
+        let of = |k: PlaceKind| world.places.iter().filter(|p| p.kind == k).map(|p| p.id).collect::<Vec<_>>();
+        let (homes, farms, stores) = (of(PlaceKind::Home), of(PlaceKind::Farm), of(PlaceKind::Store));
+        let to = of(PlaceKind::Tavern)[0];
+        let put = |l: &mut crate::living::Living, kind, qty, p: PlaceId| {
+            let spots = world::rooms::lay(&world, p).spots;
+            l.ledger.import(&mut l.things, kind, qty, At::Room(p, spots[0]), Owner::Place(p)).unwrap();
+        };
+        put(&mut l, Kind::Grain, 20, homes[0]);
+        put(&mut l, Kind::Axe, 1, homes[0]);
+        let shop = stores.first().copied().expect("a store");
+        put(&mut l, Kind::Grain, 30, shop);
+        let at = |l: &crate::living::Living, kind: Kind, ps: &[PlaceId]| -> u32 {
+            l.things.ids().into_iter().filter_map(|id| l.things.get(id)).filter(|t| t.kind == kind && matches!(l.things.root(t.id), At::Room(p, _) if ps.contains(&p))).map(|t| u32::from(t.qty)).sum()
+        };
+        let spare: Vec<PlaceId> = homes.iter().chain(&farms).copied().collect();
+        let (src0, dst0, shop0, axe0, tot0) = (at(&l, Kind::Grain, &spare), at(&l, Kind::Grain, &[to]), at(&l, Kind::Grain, &[shop]), at(&l, Kind::Axe, &[homes[0]]), l.things.total(Kind::Grain));
+        let n = l.transfer_goods(&world, Kind::Grain, 8, to, 4);
+        assert_eq!(n, 8, "a home or farm had grain to spare");
+        assert_eq!(at(&l, Kind::Grain, &spare), src0 - 8, "the source lost what moved");
+        assert_eq!(at(&l, Kind::Grain, &[to]), dst0 + 8, "the destination gained it");
+        assert_eq!(at(&l, Kind::Grain, &[shop]), shop0, "a shop's stock is untouched");
+        assert_eq!(l.things.total(Kind::Grain), tot0, "nothing made or lost");
+        assert_eq!(l.transfer_goods(&world, Kind::Axe, 1, to, 0), 0, "a tool is never carried off");
+        assert_eq!(at(&l, Kind::Axe, &[homes[0]]), axe0);
+        l.reconcile().unwrap();
     }
 }
