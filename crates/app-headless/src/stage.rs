@@ -228,3 +228,35 @@ fn elapsed_time_splits_preserve_the_exact_town_history() {
     assert_eq!(parts.iter().sum::<u32>(), 86400);
     assert_eq!(full, trial(&parts));
 }
+
+/// A living town of 16 run `days` days with the state on and its chronicle kept.
+fn with_state(seed: u64, days: u32, on: bool) -> Town {
+    let mut town = Town::new(&params(seed), Journal::on("test "), None);
+    town.enable_living();
+    if on { town.enable_state(); }
+    town.run_days(days);
+    town
+}
+
+#[test]
+fn the_state_is_in_the_chronicle() {
+    let town = with_state(1, 4, true);
+    let lines: Vec<&String> = town.journal.lines_from(0).iter().filter(|l| l.contains("STATE day:")).collect();
+    assert!(lines.len() >= 3, "one line a day: {}", lines.len());
+    let l = lines[1];
+    assert!(l.contains(" true food:") && l.contains(" | believed ") && l.contains(" | gap ") && l.contains("| info:"), "{l}");
+    let text = town.journal.lines_from(0).join("\n");
+    assert!(Log::read(&text).expect("a log").check().is_empty(), "the chronicle still checks");
+}
+
+#[test]
+fn the_state_is_the_same_over_seeds_one_to_three_and_changes_nothing() {
+    for seed in 1..=3 {
+        let (a, b) = (with_state(seed, 10, true), with_state(seed, 10, true));
+        let lines = |t: &Town| t.journal.lines_from(0).iter().filter(|l| l.contains("STATE day:")).cloned().collect::<Vec<String>>();
+        assert_eq!(lines(&a), lines(&b), "seed {seed}");
+        assert!(lines(&a).len() >= 9);
+        let bare = with_state(seed, 10, false);
+        assert_eq!(a.hash(), bare.hash(), "seed {seed}: the state option does not change the town");
+    }
+}
