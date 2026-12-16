@@ -509,7 +509,7 @@ const FUNCTION: &[&str] = &[
     // the wish "I wonder", "I gather", "supposing", the idioms "in charge", "under no circumstances", "cut to the chase").
     "after", "already", "always", "every", "lot", "used", "little", "mind", "apologies", "appreciate", "forgive", "bless",
     "luck", "travels", "repeat", "catch", "interrupt", "seems", "supposing", "circumstances", "chase",
-    "wonder", "gather", "afford", "agree", "disagree", "favour", "meant", "thought", "thinking", "began",
+    "wonder", "gather", "afford", "agree", "meant", "thought", "thinking", "began",
 ];
 
 /// A number spelt as a word, 0 to 100 and the tens: "seven", "forty", "twenty-five".
