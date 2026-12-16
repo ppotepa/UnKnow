@@ -145,7 +145,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 5S6	5	S	5S5	S	done		Neuroticism in full: an unclear event is read worse; confirmation is sought; rates of growth and recovery of stress	`sim`, `town`	the boar example of the brief gives the five reactions
 5S7	5	S	1S3	S	done		Needs extended to the eight of the brief, with physiology	`town/src/drive.rs`, `sim`	each need moves and is acted on
 5S8	5	S	3S1	S	open		Memory: a count of recalls, an emotional weight, fading by importance and feeling, a fact kept after its source is forgotten; 256 episodes a	`know`	a rumour without a source arises in a 30-day run
-5S9	5	S	3S6	S	open		Belief about belief to any depth the operators allow; attention and working memory as limits on what enters a context	`know`, `town/src/context.rs`	"""A believes B believes X"" is held and used in a test"
+5S9	5	S	3S6	S	done		Belief about belief to any depth the operators allow; attention and working memory as limits on what enters a context	`know`, `town/src/context.rs`	"""A believes B believes X"" is held and used in a test"
 5S10	5	S	5S2,5S3	H	open		Network against rules again: behaviour, adaptation, speed	runs; overmind.md	reported against 0S3
 5G1	5	G		S	done		The asset engine's hierarchy completed: lighting, particles and interface assets as categories; shared style, variants, levels of detail	`art`	each category has a sheet
 5G2	5	G	5G1	S	done		Cache and atlases; a test of determinism per category; export of sheets	`art`, `present`	the same seed gives the same bytes
