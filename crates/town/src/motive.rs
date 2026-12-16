@@ -2592,7 +2592,7 @@ mod tests {
     use world::Pos;
 
     fn cfg(mode: Mode, mask: Mask) -> Config {
-        Config { mode, profile: Profile::P64, learner: Learner::Off, mask, net_max: 20 }
+        Config { mode, profile: Profile::P64, learner: Learner::Off, mask, net_max: 20, weights: None }
     }
 
     fn folk(f: &Fix) -> u32 {

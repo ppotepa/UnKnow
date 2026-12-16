@@ -2366,7 +2366,7 @@ mod tests {
     }
 
     fn cfg(mode: crate::minds::Mode, mask: mind::Mask) -> crate::minds::Config {
-        crate::minds::Config { mode, profile: mind::Profile::P64, learner: mind::Learner::Off, mask, net_max: 20 }
+        crate::minds::Config { mode, profile: mind::Profile::P64, learner: mind::Learner::Off, mask, net_max: 20, weights: None }
     }
 
     /// The eight lines on seeds 1 to 3 without a mind, taken before the speak decision existed.
@@ -2718,7 +2718,7 @@ mod tests {
     fn promise_run(keep: bool, mode: crate::minds::Mode, learner: mind::Learner) -> (mind::MindState, mind::MindState, mind::MindState, mind::MindState) {
         let mut f = Fix::new();
         let (host, visitor) = (f.host, f.visitor);
-        let cfg = crate::minds::Config { mode, profile: mind::Profile::P64, learner, mask: mind::Mask::none(), net_max: 20 };
+        let cfg = crate::minds::Config { mode, profile: mind::Profile::P64, learner, mask: mind::Mask::none(), net_max: 20, weights: None };
         f.life.set_minds(crate::minds::Minds::new(cfg, 7, f.sim.world().people.len()));
         let bystander = PersonId((host.0 + 1) % 16);
         if let Some(m) = f.life.minds.as_mut() {

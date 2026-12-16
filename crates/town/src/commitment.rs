@@ -800,7 +800,7 @@ mod spoken_tests {
         };
         let mut soc = overmind::Society::from_world(sim.world(), persona, sim.now());
         let mut life = crate::Life::new(&sim, &mut soc);
-        let cfg = Config { mode: Mode::Net, profile: mind::Profile::P64, learner: mind::Learner::Bandit { rate: kernel::Fx(1 << 14) }, mask: mind::Mask::none(), net_max: 20 };
+        let cfg = Config { mode: Mode::Net, profile: mind::Profile::P64, learner: mind::Learner::Bandit { rate: kernel::Fx(1 << 14) }, mask: mind::Mask::none(), net_max: 20, weights: None };
         life.set_minds(Minds::new(cfg, 7, sim.world().people.len()));
         life.set_living(&sim);
         life.set_speech_mode(SpeechMode::Organic);
