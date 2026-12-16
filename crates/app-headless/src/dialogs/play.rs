@@ -447,7 +447,9 @@ impl Lab<'_> {
             Wait::Secs(s) => (self.now() + s, format!("wait {}", span_text(s))),
             Wait::NextDay => ((self.now() / GameTime::DAY + 1) * GameTime::DAY + time_of_day, "wait next day".to_string()),
         };
-        let (others, _) = self.flow(target, false);
+        let (mut others, unprompted) = self.flow(target, false);
+        // What the resident said on its own during the wait (a prompt, an afterthought, a leave-taking) is part of the wait.
+        others.extend(unprompted.into_iter().map(|a| (a.speaker, a.text)));
         self.restand();
         let mut t = self.new_turn(Kind::Wait, Tag::Plain, text);
         t.others = others;

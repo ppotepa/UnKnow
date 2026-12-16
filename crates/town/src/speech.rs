@@ -973,6 +973,17 @@ impl Chat {
         }
     }
 
+    /// What the residents owe in turns (empty unless `turns` is on).
+    #[cfg(test)]
+    pub(crate) fn turns(&self) -> &crate::turns::Turns {
+        &self.turns
+    }
+
+    #[cfg(test)]
+    pub(crate) fn turns_mut(&mut self) -> &mut crate::turns::Turns {
+        &mut self.turns
+    }
+
     /// What residents remember of their talks (empty unless `episodes` is on).
     #[cfg(test)]
     pub(crate) fn episodes(&self) -> &crate::episodes::Episodes {
@@ -2094,7 +2105,7 @@ impl Chat {
         if g.resident(p.speaker) {
             return;
         }
-        if matches!(plan.utt.act, Act::AskIf | Act::AskWh(_)) {
+        if matches!(plan.utt.act, Act::AskIf | Act::AskWh(_)) || (plan.utt.act == Act::Clarify && plan.utt.content.is_some()) {
             self.turns_asked(line, now, g);
         }
         let closed = self.convs.iter().any(|c| c.id == p.conv && c.closed) || plan.utt.act == Act::Farewell;

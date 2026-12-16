@@ -141,17 +141,19 @@ pub fn leaving(me: PersonId, to: PersonId, g: &Ground, n: u32) -> Option<Leaving
 }
 
 /// What more `me` holds on the topic of the answer it just gave, if anything: the stock of the thing
-/// whose price it named, said as the composer words it. Only what the resident believes, so only true to it.
+/// whose price it named, as it holds it (`reply::own_things`, the stock the price was asked of), said as the composer words it.
 pub fn more(me: PersonId, said: &lingua::english::Utterance, g: &Ground) -> Option<(Concept, String)> {
-    use crate::admit::stock_key;
     let c = said.content.as_ref()?;
     if said.act != Act::Assert || c.pred != Concept::Cost {
         return None;
     }
     let Arg::Thing { concept, .. } = c.thing else { return None };
     let kind = reply::kind_for(concept, me, g, true)?;
-    let n = g.soc.minds.state(me, stock_key(kind, me.0), g.sim.now()).and_then(|v| v.value).filter(|&n| n > 0)?;
-    let plan = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(concept)).qty(n as u32).plan();
+    let n: u32 = reply::own_things(g, me, kind).iter().map(|m| u32::from(m.1)).sum();
+    if n == 0 {
+        return None;
+    }
+    let plan = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(concept)).qty(n).plan();
     let words = Engine.realize(&plan, &LanguageContext::everything()).text;
     Some((concept, lead::afterthought(&words)))
 }

@@ -507,4 +507,16 @@ mod tests {
         let ends: Vec<Ending> = e.of(ME, YOU).iter().map(|x| x.ending).collect();
         assert_eq!(ends, vec![Ending::Refused, Ending::Quarrel]);
     }
+
+    #[test]
+    fn a_talk_the_resident_ended_is_left_and_one_it_never_spoke_in_is_kept() {
+        let mut e = Episodes::default();
+        e.turn(turn(1, 10, Act::Greet, Act::Greet, "hello", "Hello."));
+        e.left(1, ME);
+        e.heard(2, ME, PersonId(3), GameTime(20), &[]);
+        e.settle(&[], GameTime(100));
+        assert_eq!(e.of(ME, YOU)[0].ending, Ending::Left);
+        assert_eq!(e.of(ME, PersonId(3))[0].ending, Ending::WalkedAway);
+        assert!(e.of(ME, PersonId(3))[0].asked.is_empty());
+    }
 }
