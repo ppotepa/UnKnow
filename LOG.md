@@ -806,3 +806,7 @@ A worker's worktree is cut from `origin/main`, not from the local `main`. While 
 ## 2026-12-16 A reformat buried a change
 
 A worker ran rustfmt over the genesis crate: about 1000 changed lines of formatting around an 80-line change. The repository is not formatted by rustfmt. The packet skill's standing rules now forbid it; the branch was sent back to keep only its change.
+
+## 2026-12-16 Long pipelines off
+
+The owner asked to go by feel for now: no full gate, hash measure or 100-day run per merge; changed crates' tests only, goldens re-recorded when a pin fails, play-testing by hand. The 67 merges of the last day each waited on that chain.
