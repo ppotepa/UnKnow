@@ -19,3 +19,9 @@ Before: `--only unknown-noun`: `flags: ... e=CRACK(reader)`, `crack e [reader]: 
 After: `--only unknown-noun`: `flags: ... e=ok`, `0 cracked cells`. `--only unknown-trade` (new): "I am a smith." gets "What do you mean?" (e=-), "I am a cook." gets "I see." (c=ok, e=ok); `0 cracked cells`. `--only memory-trade-day` (tell I am a cook.): c=ok, the answer to the question is "I don't know." (F1's question, not this item); `0 cracked cells`.
 Choice: the spec's parenthetical for `gossip-ask-me` says `say I am a cook.`, while its prose says "the same way" as `memory-trade-day` (`tell`). Followed the parenthetical (`say`); the fact is not told, so indicator c does not apply there. Owner may prefer `tell`.
 Test: `a_repair_question_about_an_unknown_word_is_not_an_e_crack` (dialogs::tests).
+
+## F5e: no reply at night (judge.rs g cell, basic.txt)
+
+Before: `--only refuse-shop` (time 23:30): `flags: ... g=CRACK(decision)` on both turns; `basic on dev-talk: 1 scenarios, 2 turns, 2 cracked cells`.
+After: `--only night-asleep` (new, time 23:30): `answer: NO REPLY (none was planned, waited 0 s)`, `flags: ... g=-`, `0 cracked cells`. `--only refuse-shop` now at time 21:30: turn 1 "No thanks." `g=ok`, `d=CRACK(decision)` (refusal with no reason); turn 2 "I don't know." `a=CRACK(reader)` (`the reading (-) holds nothing of the previous talk ({"Open", "Shop"})`). These two cracks were hidden by the silence before; they are real, not F5e's: F3/F5c items, not repaired here. Total cracked cells for refuse-shop: 2 before, 2 after.
+Test: `a_sleeping_resident_at_night_is_not_a_g_crack_and_the_shop_at_dusk_answers` (dialogs::tests).

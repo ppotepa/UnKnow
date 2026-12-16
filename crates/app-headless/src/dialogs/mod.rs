@@ -296,4 +296,19 @@ scenario c-memory\nresident role host\ntell My name is Ada.\nwait 15m\nsay Do yo
         assert_eq!(first.answers[0].text, "What do you mean?");
         assert_eq!(plays[0].turns[1].answers[0].text, "I see.");
     }
+
+    #[test]
+    fn a_sleeping_resident_at_night_is_not_a_g_crack_and_the_shop_at_dusk_answers() {
+        let night = "scenario night-asleep\nresident role keeper\ntime 23:30\nsay Good evening.\n";
+        let suite = scenario::parse_suite("night", night).unwrap();
+        let plays = run_suite(&suite, None, None).unwrap();
+        assert_eq!(plays[0].turns[0].cells[6], judge::Cell::Na);
+        let text = report::transcript("night", "dev-talk", &plays);
+        assert!(!text.contains("crack\tnight-asleep"), "{text}");
+        let shop = "scenario refuse-shop\nresident role keeper\ntime 21:30\nsay Open the shop for me.\nfollow Why not?\n";
+        let suite = scenario::parse_suite("shop", shop).unwrap();
+        let plays = run_suite(&suite, None, None).unwrap();
+        assert_eq!(plays[0].turns[0].cells[6], judge::Cell::Ok);
+        assert!(plays[0].turns[0].answers.first().is_some());
+    }
 }

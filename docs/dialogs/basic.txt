@@ -165,7 +165,7 @@ say Lend me ten coins.
 follow Why not?
 
 scenario refuse-shop
-time 23:30
+time 21:30
 say Open the shop for me.
 follow Why not?
 
@@ -349,3 +349,8 @@ scenario unknown-trade
 resident role host
 say I am a smith.
 say I am a cook.
+
+scenario night-asleep
+resident role keeper
+time 23:30
+say Good evening.

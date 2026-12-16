@@ -118,6 +118,12 @@ fn has_reason_words(text: &str) -> bool {
     ["because", "since", "so", "too", "need", "until", "but", "if"].iter().any(|x| w.iter().any(|y| y == x))
 }
 
+/// The lab's night: game seconds `at` fall between 22:00 and 05:00 (the hours a resident sleeps; the schedule is per person, this is the lab's rule).
+fn night(at: u64) -> bool {
+    let h = (at % 86_400) / 3_600;
+    h >= 22 || h < 5
+}
+
 /// Fills `cells` of every turn of a played scenario.
 pub fn judge(p: &mut Played) {
     let snapshot = p.clone();
@@ -133,6 +139,8 @@ pub fn judge(p: &mut Played) {
         // g: answered at all.
         t.cells[6] = match &first {
             Some(_) => Cell::Ok,
+            // A resident who is asleep (the schedule's night, 22 to 5 for the lab) does not answer a line said in the room.
+            None if t.reach == "Ignored" && night(t.at) => Cell::Na,
             None => Cell::Crack(Layer::Decision, format!("NO REPLY ({}, waited {} s, reach {})", if t.timeout { "timeout" } else { "none planned" }, t.waited, t.reach)),
         };
         // f: an empty context where a thread existed.
