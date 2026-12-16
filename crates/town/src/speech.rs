@@ -931,6 +931,11 @@ impl Chat {
         self.settle_episodes(now);
     }
 
+    /// What residents remember of their talks (empty unless `episodes` is on).
+    pub(crate) fn episodes(&self) -> &crate::episodes::Episodes {
+        &self.episodes
+    }
+
     /// A talk that is over (stale, closed or replaced) becomes an episode of each resident who spoke in it.
     fn settle_episodes(&mut self, now: GameTime) {
         if self.organic.episodes {

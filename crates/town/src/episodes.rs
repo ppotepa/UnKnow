@@ -382,3 +382,70 @@ pub fn promise_in(u: &lingua::english::Utterance) -> Option<(Concept, Concept, T
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ME: PersonId = PersonId(1);
+    const YOU: PersonId = PersonId(2);
+
+    fn turn<'a>(conv: u32, now: u64, heard: Act, said: Act, line: &'a str, text: &str) -> Turn<'a> {
+        Turn { conv, me: ME, other: YOU, now: GameTime(now), place: None, line, heard: Some(heard), heard_promise: None, said, said_promise: None, plain: true, mentions: Vec::new(), closed: false, haggled: 0, open_promise: false, name: None, text: text.to_string() }
+    }
+
+    fn day(n: u64) -> u64 {
+        n * GameTime::DAY
+    }
+
+    #[test]
+    fn a_pair_keeps_a_bounded_list_and_the_oldest_goes() {
+        let mut e = Episodes::default();
+        for i in 0..(PER_PAIR as u32 + 3) {
+            e.turn(turn(i, u64::from(i) * 10, Act::Greet, Act::Greet, "hello", "Hello."));
+            e.settle(&[], GameTime(u64::from(i) * 10 + 5));
+        }
+        assert_eq!(e.of(ME, YOU).len(), PER_PAIR);
+        assert_eq!(e.of(ME, YOU)[0].start, GameTime(30));
+        assert!(e.of(YOU, ME).is_empty(), "the other side keeps its own");
+    }
+
+    #[test]
+    fn an_episode_fades_by_the_day_topics_first_then_questions_then_all() {
+        let mut e = Episodes::default();
+        e.turn(Turn { mentions: vec![Mention { kind: lingua::english::reference::Kind::Thing, concept: Concept::Bread, name: None, id: None, coins: Some(2), plural: false, said: None }], ..turn(1, 100, Act::AskWh(lingua::english::Wh::HowMuch), Act::Assert, "how much is the bread", "The bread costs 2 coins.") });
+        e.settle(&[], GameTime(200));
+        assert!(e.recent_topics(ME, YOU, GameTime(300)).is_some(), "within the day");
+        assert!(e.recent_topics(ME, YOU, GameTime(day(1) + 300)).is_none(), "not after the day");
+        e.settle(&[], GameTime(day(4)));
+        assert!(e.of(ME, YOU)[0].topics.is_empty() && e.of(ME, YOU)[0].asked.len() == 1);
+        e.settle(&[], GameTime(day(8)));
+        assert!(e.of(ME, YOU)[0].asked.is_empty());
+        e.settle(&[], GameTime(day(31)));
+        assert!(e.of(ME, YOU).is_empty() && e.is_empty());
+    }
+
+    #[test]
+    fn a_question_answered_the_same_is_as_said_and_a_changed_answer_is_not() {
+        let mut e = Episodes::default();
+        let ask = Act::AskWh(lingua::english::Wh::HowMuch);
+        let a = e.turn(turn(1, 10, ask, Act::Assert, "How much is the bread?", "The bread costs 2 coins."));
+        assert_eq!(a, "The bread costs 2 coins.");
+        let b = e.turn(turn(1, 20, ask, Act::Assert, "how much is the BREAD", "The bread costs 2 coins."));
+        assert_eq!(b, "As I said, the bread costs 2 coins.");
+        let c = e.turn(turn(1, 30, ask, Act::Assert, "How much is the bread?", "The bread costs 3 coins."));
+        assert_eq!(c, "The bread costs 3 coins.", "a new answer is not as said");
+        let d = e.turn(Turn { plain: false, ..turn(1, 40, ask, Act::Assert, "How much is the bread?", "What is bread?") });
+        assert_eq!(d, "What is bread?", "a repair is left as it is");
+    }
+
+    #[test]
+    fn a_refusal_ends_the_talk_as_refused_or_a_quarrel() {
+        let mut e = Episodes::default();
+        e.turn(turn(1, 10, Act::Request, Act::Refuse, "give me bread", "No."));
+        e.turn(Turn { haggled: 2, ..turn(2, 20, Act::Request, Act::Refuse, "give me bread", "No.") });
+        e.settle(&[], GameTime(100));
+        let ends: Vec<Ending> = e.of(ME, YOU).iter().map(|x| x.ending).collect();
+        assert_eq!(ends, vec![Ending::Refused, Ending::Quarrel]);
+    }
+}
