@@ -187,19 +187,19 @@ fn do_you_know(a: &Ask, name: &str) -> SpeechPlan {
 }
 
 /// A deed held of `who`: the clause that tells it, whether it speaks well of them, and the day.
-fn deed_held(a: &Ask, who: PersonId) -> Option<(&'static str, Option<Content>)> {
+fn deed_held(a: &Ask, who: PersonId) -> Option<(&'static str, Option<Say>)> {
     let g = a.g;
     let today = a.now.day() as u32;
     let world = g.sim.world();
-    let name = |r: Who| -> Arg {
+    let name = |r: Who| -> Option<Np> {
         match r {
-            Who::Person(p) if p == a.me => Arg::Speaker,
-            Who::Person(p) if p == a.asker => Arg::Addressee,
-            Who::Person(p) => world.people.get(p.index()).map_or(Arg::None, |q| Arg::Name(q.name.clone())),
-            _ => Arg::None,
+            Who::Person(p) if p == a.me => Some(Np::Speaker),
+            Who::Person(p) if p == a.asker => Some(Np::Addressee),
+            Who::Person(p) => world.people.get(p.index()).map(|q| Np::Name(q.name.clone())),
+            _ => None,
         }
     };
-    let mut best: Option<((bool, u32), &'static str, Option<Content>)> = None;
+    let mut best: Option<((bool, u32), &'static str, Option<Say>)> = None;
     for h in g.soc.minds.all_held(a.me) {
         let f = *h.claim.gist();
         if f.agent != Who::Person(who) || !f.asserts() || u32::from(h.confidence.0) * 100 / 65_535 < HELD_AT {
@@ -217,16 +217,16 @@ fn deed_held(a: &Ask, who: PersonId) -> Option<(&'static str, Option<Content>)> 
         // The deed as a clause, when the language has the words for it.
         let told = match f.verb {
             "Steal" => item_concept(f.thing).map(|c| {
-                let mut k = clause(Concept::Take, Arg::Third(3));
-                k.thing = Arg::Thing { concept: c, det: Det::Bare, referent: None };
-                k.owner = name(f.patient);
-                k.time = match day {
+                let mut k = Say::new(Act::Assert, Concept::Take).agent(Np::They).thing(Np::Bare(c));
+                if let Some(o) = name(f.patient) {
+                    k = k.owner(o);
+                }
+                k.time(match day {
                     d if d == today && d > 0 => Time::Today,
                     d if d > 0 && d + 1 == today => Time::Yesterday,
                     d if d > 0 => Time::Day(d),
                     _ => Time::None,
-                };
-                k
+                })
             }),
             _ => None,
         };
@@ -254,22 +254,24 @@ fn opinion(a: &Ask, name: &str) -> SpeechPlan {
         return be(Quality::Fine, false);
     }
     let liking = a.g.soc.minds.relation(a.me, who).liking;
-    let mut k = clause(Concept::Be, Arg::Name(subject.clone()));
+    let mut k = Say::new(Act::Assert, Concept::Be).agent(Np::Name(subject.clone())).quality(Quality::Good);
     match deed_held(a, who) {
         Some(("Give" | "Aid", told)) => {
-            k.quality = Some(Quality::Good);
-            k.reason = told.map(Box::new);
+            if let Some(t) = told {
+                k = k.because(t);
+            }
         }
         Some((_, told)) => {
-            k.quality = Some(Quality::Good);
-            k.neg = true;
-            k.reason = told.map(Box::new);
+            k = k.no();
+            if let Some(t) = told {
+                k = k.because(t);
+            }
         }
         None if liking >= LIKED_AT => return be(Quality::Good, false),
         None if liking <= -LIKED_AT => return be(Quality::Good, true),
         None => return be(Quality::Fine, false),
     }
-    assert(k, a.reg)
+    k.certainty(Certainty::Sure).register(a.reg).said()
 }
 
 /// The plan of the answer to a question of this file's (`asks`), or none when it is not one.

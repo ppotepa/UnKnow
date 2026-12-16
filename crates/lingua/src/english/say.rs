@@ -498,6 +498,9 @@ impl B {
         if self.main.is_none() {
             self.main = Some(at);
         }
+        if pred == EConcept::Name {
+            return self.name_clause(s, at);
+        }
         if matches!(pred, EConcept::Want | EConcept::Need) {
             if let Some(Np::Bare(inner) | Np::Some(inner) | Np::A(inner) | Np::The(inner) | Np::This(inner) | Np::Det(inner, _, _)) = &s.thing {
                 if inner.is_verb() {
@@ -506,6 +509,26 @@ impl B {
             }
         }
         self.clause(s, pred, at, s.thing.as_ref(), s.neg);
+    }
+
+    /// "What is your name?" and "My name is Ilka": the owner (or the agent) has the name.
+    fn name_clause(&mut self, s: &Say, at: usize) {
+        let Some(have) = legend::concept("Have") else { return };
+        let holder = match s.owner.as_ref().or(s.agent.as_ref()) {
+            Some(h) => self.np(h, None, None),
+            None => self.push(Node::En(Ent::Unknown)),
+        };
+        let name = legend::concept("Name").map(|n| Ent::Desc { concept: n, count: None, qualities: Vec::new(), of: Some(holder), given: false });
+        let theme = match (&s.thing, name) {
+            (Some(Np::Asked), _) => self.push(Node::En(Ent::Asked)),
+            (Some(n @ Np::Name(_)), _) => self.np(n, None, None),
+            (_, Some(d)) => self.push(Node::En(d)),
+            _ => holder,
+        };
+        let mut attrs = Attrs { negative: s.neg, ..Attrs::NONE };
+        let mut roles = vec![(Role::Agent, holder), (Role::Theme, theme)];
+        self.time(&s.time, &mut roles, &mut attrs);
+        self.finish(have, roles, attrs, at);
     }
 
     fn clause(&mut self, s: &Say, pred: EConcept, at: usize, thing: Option<&Np>, neg: bool) {
@@ -693,6 +716,13 @@ mod tests {
         v.push(Say::new(Act::Assert, C::Go).agent(Np::Speaker).time(Time::Tomorrow).verb_group(Some(Tense::Future), Some(Aspect::Done), Modality::Can));
         v.push(Say::new(Act::AskIf, C::Go).agent(Np::Addressee).verb_group(None, None, Modality::Should));
         v.push(Say::new(Act::Assert, C::Be).agent(Np::Unknown).place(Np::The(C::Town)).quality(Quality::Near));
+        v.push(Say::new(Act::Assert, C::Name).owner(Np::Speaker).thing(Np::Name("Ilka Brandt".into())));
+        v.push(Say::new(Act::Assert, C::Name).owner(Np::Speaker).thing(Np::Name("ilka".into())));
+        v.push(Say::new(Act::AskWh(Wh::What), C::Name).owner(Np::Addressee).thing(Np::Asked));
+        v.push(Say::new(Act::Assert, C::Name).agent(Np::Speaker));
+        v.push(Say::new(Act::Assert, C::Own).agent(Np::Speaker).thing(Np::Det(C::Farm, Det::The, Some(4))));
+        v.push(Say::new(Act::Assert, C::Own).agent(Np::Name("Hera Jorlley".into())).thing(Np::Det(C::Bread, Det::The, Some(4))));
+        v.push(Say::new(Act::Assert, C::Own).agent(Np::Name("hera".into())).thing(Np::The(C::Farm)));
         v.push(Say::bare(Act::Apologize).register(Register::Curt).certainty(Certainty::Think));
         v
     }

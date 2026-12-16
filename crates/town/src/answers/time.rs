@@ -17,7 +17,7 @@
 //! Weather is answered "I don't know.", not "I can't say.": no plan says "can't" with "say".
 use kernel::{GameTime, Season};
 use super::Said;
-use lingua::english::say::Say;
+use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Utterance, Wh};
 
 /// What the one asked is, and the moment.
@@ -101,11 +101,8 @@ pub fn asks(act: Act, c: Option<&Content>) -> bool {
 }
 
 /// A statement "It is the morning." (or "It is the winter.") of a part or a season.
-fn the(concept: Concept) -> Content {
-    let mut k = Content::new(Concept::Be);
-    k.agent = Arg::Third(2);
-    k.thing = Arg::Thing { concept, det: Det::The, referent: None };
-    k
+fn the(concept: Concept) -> Say {
+    Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::The(concept))
 }
 
 /// The plan of the answer to a question of this file's (`asks`), or none when it is not one. What is
@@ -113,30 +110,14 @@ fn the(concept: Concept) -> Content {
 pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     let t = target(act, c)?;
     let now = a.now;
-    let (content, certainty): (Option<Content>, Certainty) = match t {
-        Target::Part => (Some(the(part(now))), Certainty::Sure),
-        Target::Season => {
-            let mut k = Content::new(Concept::Be);
-            k.agent = Arg::Third(2);
-            k.thing = Arg::Name(season_word(now.season()).to_string());
-            (Some(k), Certainty::Sure)
-        }
-        Target::Late => {
-            let mut k = Content::new(Concept::Be);
-            k.agent = Arg::Third(2);
-            k.quality = Some(Quality::Late);
-            k.neg = !matches!(part(now), Concept::Evening | Concept::Night);
-            (Some(k), Certainty::Sure)
-        }
-        Target::Day => {
-            let mut k = Content::new(Concept::Be);
-            k.agent = Arg::Third(2);
-            k.thing = Arg::Name(format!("day {}", now.day() + 1));
-            (Some(k), Certainty::Sure)
-        }
+    let say = match t {
+        Target::Part => the(part(now)),
+        Target::Season => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(season_word(now.season()).to_string())),
+        Target::Late => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).quality(Quality::Late).negated(!matches!(part(now), Concept::Evening | Concept::Night)),
+        Target::Day => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(format!("day {}", now.day() + 1))),
         Target::Weather => return Some(Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).said()),
     };
-    Some(SpeechPlan { utt: Utterance { act: Act::Assert, content, cue: None }, certainty, register: a.reg, emoji: false })
+    Some(say.certainty(Certainty::Sure).register(a.reg).said())
 }
 
 #[cfg(test)]

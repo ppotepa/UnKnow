@@ -30,8 +30,8 @@
 //! anything I could help you with?" (constructions of 5L4).
 use kernel::{GameTime, PersonId};
 use super::Said;
-use lingua::english::say::{Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Register, SpeechPlan, Time, Utterance, Wh};
+use lingua::english::say::{Np, Say};
+use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Register, SpeechPlan, Time, Wh};
 use world::{Evidence, Gist, Who, Stuff, Moment, Site};
 
 use crate::speech::Ground;
@@ -131,25 +131,25 @@ fn item_concept(t: Stuff) -> Option<Concept> {
     })
 }
 
-fn bare(concept: Concept) -> Arg {
-    Arg::Thing { concept, det: Det::Bare, referent: None }
+fn bare(concept: Concept) -> Np {
+    Np::Bare(concept)
 }
 
 /// A person or the town as the listener says them: "I", "you", a name.
-fn who(a: &Ask, r: Who) -> Option<Arg> {
+fn who(a: &Ask, r: Who) -> Option<Np> {
     match r {
-        Who::Person(p) if p == a.me => Some(Arg::Speaker),
-        Who::Person(p) if p == a.asker => Some(Arg::Addressee),
-        Who::Person(p) => a.g.sim.world().people.get(p.index()).map(|q| Arg::Name(q.name.clone())),
-        Who::Town => Some(Arg::Thing { concept: Concept::Town, det: Det::The, referent: None }),
+        Who::Person(p) if p == a.me => Some(Np::Speaker),
+        Who::Person(p) if p == a.asker => Some(Np::Addressee),
+        Who::Person(p) => a.g.sim.world().people.get(p.index()).map(|q| Np::Name(q.name.clone())),
+        Who::Town => Some(Np::The(Concept::Town)),
         _ => None,
     }
 }
 
-fn place_of(a: &Ask, w: Site) -> Arg {
+fn place_of(a: &Ask, w: Site) -> Option<Np> {
     match w {
-        Site::At(p) | Site::Near(p) => Arg::Name(a.g.sim.world().place(p).name.clone()),
-        _ => Arg::None,
+        Site::At(p) | Site::Near(p) => Some(Np::Name(a.g.sim.world().place(p).name.clone())),
+        _ => None,
     }
 }
 
@@ -173,7 +173,7 @@ fn day_of(w: Moment) -> u32 {
 }
 
 /// What happened, as a clause, where the language has the verb.
-fn event(a: &Ask, f: &Gist) -> Option<Content> {
+fn event(a: &Ask, f: &Gist) -> Option<Say> {
     if f.mode != world::Stance::Fact {
         return None;
     }
@@ -184,64 +184,60 @@ fn event(a: &Ask, f: &Gist) -> Option<Content> {
             if f.agent == Who::Person(a.me) {
                 return None;
             }
-            k = Content::new(Concept::Take);
-            k.agent = who(a, f.agent).filter(|g| *g != Arg::Thing { concept: Concept::Town, det: Det::The, referent: None })?;
-            k.thing = bare(item_concept(f.thing)?);
+            k = Say::new(Act::Assert, Concept::Take).agent(who(a, f.agent).filter(|g| *g != Np::The(Concept::Town))?).thing(bare(item_concept(f.thing)?));
             if let Who::Person(_) = f.patient {
-                k.owner = who(a, f.patient)?;
+                k = k.owner(who(a, f.patient)?);
             }
         }
         "Give" => {
-            k = Content::new(Concept::Give);
-            k.agent = who(a, f.agent).filter(|g| matches!(g, Arg::Name(_) | Arg::Speaker | Arg::Addressee))?;
-            k.patient = who(a, f.patient).filter(|g| matches!(g, Arg::Name(_) | Arg::Speaker | Arg::Addressee))?;
-            k.thing = bare(item_concept(f.thing)?);
+            k = Say::new(Act::Assert, Concept::Give)
+                .agent(who(a, f.agent).filter(|g| matches!(g, Np::Name(_) | Np::Speaker | Np::Addressee))?)
+                .patient(who(a, f.patient).filter(|g| matches!(g, Np::Name(_) | Np::Speaker | Np::Addressee))?)
+                .thing(bare(item_concept(f.thing)?));
         }
         "Aid" => {
-            k = Content::new(Concept::HelpV);
-            k.agent = who(a, f.agent).filter(|g| matches!(g, Arg::Name(_) | Arg::Speaker | Arg::Addressee))?;
-            k.patient = who(a, f.patient).filter(|g| matches!(g, Arg::Name(_) | Arg::Speaker | Arg::Addressee))?;
+            k = Say::new(Act::Assert, Concept::HelpV)
+                .agent(who(a, f.agent).filter(|g| matches!(g, Np::Name(_) | Np::Speaker | Np::Addressee))?)
+                .patient(who(a, f.patient).filter(|g| matches!(g, Np::Name(_) | Np::Speaker | Np::Addressee))?);
         }
         _ => return None,
     }
-    k.place = place_of(a, f.place);
-    k.time = time_of(a, f.time)?;
-    Some(k)
+    if let Some(p) = place_of(a, f.place) {
+        k = k.place(p);
+    }
+    Some(k.time(time_of(a, f.time)?))
 }
 
 /// A need of help or of goods, held of another: "Yora needs help.", "Yora needs wood at the mill."
-fn need(a: &Ask, f: &Gist) -> Option<Content> {
+fn need(a: &Ask, f: &Gist) -> Option<Say> {
     if f.mode != world::Stance::Fact || f.verb != "Need" || f.agent == Who::Person(a.me) {
         return None;
     }
-    let mut k = Content::new(Concept::Need);
-    k.agent = who(a, f.agent).filter(|g| *g != Arg::Speaker)?;
-    k.thing = match f.thing {
+    let agent = who(a, f.agent).filter(|g| *g != Np::Speaker)?;
+    let thing = match f.thing {
         Stuff::Help => bare(Concept::Help),
         Stuff::Work => bare(Concept::Work),
         t => bare(item_concept(t)?),
     };
-    k.place = place_of(a, f.place);
+    let mut k = Say::new(Act::Assert, Concept::Need).agent(agent).thing(thing);
+    if let Some(p) = place_of(a, f.place) {
+        k = k.place(p);
+    }
     Some(k)
 }
 
 /// Work offered, or a place that wants hands: "A job is at the mill.", "Work is at the mill."
-fn job(a: &Ask, f: &Gist) -> Option<Content> {
+fn job(a: &Ask, f: &Gist) -> Option<Say> {
     if f.mode != world::Stance::Fact {
         return None;
     }
-    let place = place_of(a, f.place);
-    if place == Arg::None {
-        return None;
-    }
-    let mut k = Content::new(Concept::Be);
-    match (f.verb, f.thing) {
-        ("Offer", Stuff::Work) => k.agent = Arg::Thing { concept: Concept::Job, det: Det::A, referent: None },
-        ("Need", Stuff::Help | Stuff::Work) if f.agent == Who::Town => k.agent = bare(Concept::Work),
+    let place = place_of(a, f.place)?;
+    let agent = match (f.verb, f.thing) {
+        ("Offer", Stuff::Work) => Np::A(Concept::Job),
+        ("Need", Stuff::Help | Stuff::Work) if f.agent == Who::Town => bare(Concept::Work),
         _ => return None,
-    }
-    k.place = place;
-    Some(k)
+    };
+    Some(Say::new(Act::Assert, Concept::Be).agent(agent).place(place))
 }
 
 /// A thing read on the board: told by no one, one hop from what it says.
@@ -261,9 +257,6 @@ fn certainty(h: &know::Held, board: bool) -> Certainty {
     }
 }
 
-fn assert(content: Content, certainty: Certainty, reg: Register) -> SpeechPlan {
-    SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(content), cue: None }, certainty, register: reg, emoji: false }
-}
 
 /// "I don't know.": nothing held that the question wants.
 fn nothing(reg: Register) -> SpeechPlan {
@@ -272,7 +265,7 @@ fn nothing(reg: Register) -> SpeechPlan {
 
 /// The best held claim that `make` can word: newest day first, then the most confident, then the
 /// strongest evidence, then the claim itself (a total order, so the answer is the same on each call).
-fn best(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Content>]) -> Option<SpeechPlan> {
+fn best(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>]) -> Option<SpeechPlan> {
     let mut held: Vec<&know::Held> = a.g.soc.minds.held_of(a.me).iter().filter(|h| u32::from(h.confidence.0) * 100 / 65_535 >= HELD_AT && (!board_only || from_board(h))).collect();
     held.sort_by(|x, y| {
         let key = |h: &know::Held| (day_of(h.claim.gist().time), h.confidence.0, h.evidence);
@@ -281,15 +274,23 @@ fn best(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Content>]
     for h in held {
         let board = from_board(h);
         for make in makers {
-            if let Some(mut k) = make(a, h.claim.gist()) {
+            if let Some(k) = make(a, h.claim.gist()) {
                 let c = certainty(h, board);
-                // A thing heard names who told it, when it is a person.
+                // A thing heard names who told it, when it is a person: the teller rides in the plan's `source`
+                // and the plan keeps no message (the native "said that" line words it otherwise than the realiser does)
+                let mut told = None;
                 if c == Certainty::Heard {
-                    if let Some(t) = h.teller.and_then(|t| who(a, Who::Person(t))).filter(|t| matches!(t, Arg::Name(_) | Arg::Addressee)) {
-                        k.source = t;
-                    }
+                    told = h.teller.and_then(|t| who(a, Who::Person(t))).filter(|t| matches!(t, Np::Name(_) | Np::Addressee));
                 }
-                return Some(assert(k, c, a.reg));
+                let mut plan = k.certainty(c).register(a.reg).said();
+                if let (Some(t), Some(content)) = (told, plan.utt.content.as_mut()) {
+                    content.source = match t {
+                        Np::Name(n) => Arg::Name(n),
+                        _ => Arg::Addressee,
+                    };
+                    content.frame = None;
+                }
+                return Some(plan);
             }
         }
     }

@@ -337,7 +337,7 @@ fn told(a: &Ask, t: Target) -> Told {
             let from = at(g, a.asker)?.tile;
             let tiles = dist(from, p.entry);
             // "Is there an inn nearby?" names the place that is there; "Is the inn near?" says "it"
-            // (`Arg::Third(2)`, not in `Say`: that one is made as before)
+            // (`Np::Third(2)` is lossy: that plan keeps no message and goes the adapter's way)
             if let Arg::Thing { concept, det: Det::A, .. } = &arg {
                 let s = Say::new(Act::Assert, Concept::Be).agent(the(*concept));
                 return sure(a, if tiles <= NEAR {
@@ -348,16 +348,14 @@ fn told(a: &Ask, t: Target) -> Told {
                     s.quality(Quality::Far)
                 });
             }
-            let mut k = Content::new(Concept::Be);
-            k.agent = Arg::Third(2);
-            if tiles <= NEAR {
-                k.quality = Some(Quality::Near);
+            let s = Say::new(Act::Assert, Concept::Be).agent(Np::Third(2));
+            sure(a, if tiles <= NEAR {
+                s.quality(Quality::Near)
             } else if tiles <= WALK {
-                k.thing = Arg::Name("a short walk".to_string());
+                s.thing(Np::Name("a short walk".to_string()))
             } else {
-                k.quality = Some(Quality::Far);
-            }
-            Some(SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(k), cue: None }, certainty: Certainty::Sure, register: a.reg, emoji: false })
+                s.quality(Quality::Far)
+            })
         }
         Target::Sleep => sure(a, doing(Concept::Sleep, nearest(a, &known, |p| p.kind == PlaceKind::Tavern)?)),
         Target::Eat => {
