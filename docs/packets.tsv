@@ -135,7 +135,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 5L6	5	L	5L4	S	done		A line gives a sequence of messages; an ambiguity gives alternatives with what tells them apart; parts not understood keep their spans	`english/read.rs`, `mcl/`	"""I saw the man with a telescope"" gives two"
 5L7	5	L	3L7	S	done		General vocabulary: about 3,000 lemmas with a part of speech, a class and the nearest concept, written class by class; a word known only by 	`english/general.rs`	unknown tokens of the development corpus under 2 percent
 5L8	5	L	2L11	S	done		Formulas: about 300 fixed expressions and discourse markers with what they do	`english/formula.rs`	each has a reading
-5L9	5	L	5L5,4L11	S	open		The gate: everything the composer can say reads back as the same MCL, exhaustively to depth two and by sample beyond	`english/` (tests)	all of it, with no exception list
+5L9	5	L	5L5,4L11	S	done		The gate: everything the composer can say reads back as the same MCL, exhaustively to depth two and by sample beyond	`english/` (tests)	all of it, with no exception list
 5L10	5	L	5L9,5L7,5L8	S	open		The new reader takes over when it scores higher on the development set and loses no cell of the coverage tests; the old one stays behind a s	`english/mod.rs`, `adapt.rs`	score recorded; the switch works
 5S1	5	S	3S6	S	done		The network's inputs come from the context's records: counts, a summary of relations, the act heard, needs and feelings	`town/src/minds.rs`, `mind`	the old inputs are a subset; compare mode still runs
 5S2	5	S	5S1,0S3	S	done		The network decides, to the extent of OD2, among the answers the rules propose; the rules check and fall back; both choices recorded	`town/src/minds.rs`, `weigh.rs`	a 30-day run on 5 seeds is healthy; differences counted
@@ -165,9 +165,10 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 6S5	6	S	6S3	S	done		The leader: an ordinary mind with other information and other actions; notices and tasks with a cause, an author, a receiver, a budget, a de	`overmind/src/standing.rs`, `town/src/project.rs`, `board.rs	a task is published from a reported need and lapses when the cause is gone
 6S6	6	S	6S5,6S2	S	open		Orders through MCL: the receiver may accept, refuse, bargain, postpone or judge it impossible	`town`	all five outcomes occur in a 30-day run
 6S7	6	S	6S5	S	done		The leader's economy: common stores by decision, hiring and organising work, taxes, repairs, local rules, reaction to shortage, warnings, de	`town`, `sim`	each power used at least once in 100 days on 5 seeds, through the ledger
-6S8	6	S	6S5	S	open		Tasks that arise: the general chain from any unmet need through reports to a task that the player or a villager takes; the world does not wa	`town/src/intent.rs`, `project.rs`	the woodcutter's chain of the brief happens from a removed person
+6S8	6	S	6S5	S	done		Tasks that arise: the general chain from any unmet need through reports to a task that the player or a villager takes; the world does not wa	`town/src/intent.rs`, `project.rs`	the woodcutter's chain of the brief happens from a removed person
 6S9	6	S	6S3	S	open		Groups and localities with their own mood and standing	`overmind/src/group.rs`	two groups of one town differ and persist
-6S10	6	S	6S7	H	open		One leader, a highly neurotic leader, a change of leader: the same seed gives different histories	runs; overmind.md	reported
+6S10	6	S	6S7	H	done		One leader, a highly neurotic leader, a change of leader: the same seed gives different histories	runs; overmind.md	reported
+6S11	6	S	6S7,6S8	S	open		The leader in a real run: a headless option builds a leader (off, calm, neurotic) and changes it on a day; the morning calls the chain, the treasury and the reports; an added packet (2026-12-16) that 6S10 and 8S1 found missing	`app-headless`, `town/src/chain.rs`	E-02, E-04 and E-13 run on seeds 1 to 5 for 30 days against the control of 6S10, with the ledger conserved
 6G1	6	G	5G4	S	done		Animation tied to the real state: idle, walk, run, talk, listen, work, carry, chop	`art`, `app-game/src/view.rs`	a sheet of each; probe state matches the picture
 6G2	6	G	6G1	S	done		Animation: attack, defend, hit, stunned, sleep, death; animals	`art`, `app-game/src/beasts.rs`	a sheet of each
 6G3	6	G	2G6	S	done		Objects used through one mechanism of capabilities: tree (look, fell), bush, flowers, stone, door, chest, bed, chair, well, fire, table, fen	`world` (capabilities), `app-game/src/game.rs`	each object offers and performs its actions by key and mouse
@@ -201,9 +202,9 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 8L4	8	L	6L5	S	open	yes	Optional by OD9: a second language of a few dozen words with another word order and case, through the same engine	`lingua/src/second/`	it composes and reads its own sentences; the engine needed no change, or the changes are listed
 8L5	8	L	8L4	S	open	yes	Optional: a text format for language modules and a tool that turns it into tables, outside the core	a tool	English rebuilt from the format gives the same tables
 8L6	8	L	8L5	H	open	yes	Optional research, each on the owner's word: rules discovered from a corpus; a language invented for a town; lingua as a project of its own 	to be set	a written proposal per item
-8S1	8	S	6S7	S	open		A council in place of one leader	`overmind`, `town`	reported beside 6S10
+8S1	8	S	6S7	S	partial		A council in place of one leader	`overmind`, `town`	reported beside 6S10
 8S2	8	S	8G5	S	open		Two towns: relations between communities, traders, news that crosses	`sim`, `town`, `overmind`	100 days of two towns
-8S3	8	S	7S5,7S7,8S1	H	open		The final report of the experiments, E-01 to E-16, with the answer to whether the network earns its place	overmind.md	every experiment has a result or a reason for none
+8S3	8	S	7S5,7S7,8S1,6S11	H	open		The final report of the experiments, E-01 to E-16, with the answer to whether the network earns its place	overmind.md	every experiment has a result or a reason for none
 8S4	8	S	6S8	H	open		The town for 100 days without a player on 10 seeds, as a regression	`app-headless` (test)	it runs in the gate
 8S5	8	S	7S1	H	open		The speed of minds: thinking rates at 32 and at 200 people against the brief's 1 to 5 a second	runs; overmind.md	measured
 8G1	8	G	2G8,3G3,7G1	H	done		The seed suite completed by the brief's list: missing sprites, bad palettes, unreachable interactions, lost or doubled items, slower runs	tests, `app-headless`	every item of the list has a check
