@@ -75,15 +75,15 @@ impl Game {
             TaskState::Taken(_) => return "Someone has taken this up already.".to_string(),
             _ => return "Nobody asks for this any more.".to_string(),
         }
-        let (author, text) = (t.author, task_text(t));
+        let author = t.author;
         chain.take(&self.life, id, self.player, day);
         let wage = chain.treasury.owed.iter().find(|o| o.0 == id).map_or(0, |o| o.2);
         self.took.push(super::tasks::Took { task: id, wage, gave_back: false });
         let who = self.mind_names().seen(author);
         if wage > 0 {
-            format!("You take it up for {who}: {wage} coins when it is done. {text}")
+            format!("You take it up for {who}: {wage} coins when it is done.")
         } else {
-            format!("You take it up for {who}; there is no wage. {text}")
+            format!("You take it up for {who}; there is no wage.")
         }
     }
 
@@ -238,5 +238,60 @@ mod tests {
         assert_eq!(leader_of(&args(&["--leader", "off"])), Ok(None));
         assert!(leader_of(&args(&["--leader", "calm"])).unwrap().is_some());
         assert!(leader_of(&args(&["--leader", "x"])).is_err());
+    }
+}
+
+/// The same journey through the probe's text: a task is posted, appears on the board and the
+/// requests page, is taken, is finished and paid (7G8).
+#[cfg(all(test, feature = "probe"))]
+mod probe_tests {
+    use super::*;
+    use crate::probe::Machine;
+
+    #[test]
+    fn a_task_is_posted_read_taken_and_paid_by_probe_text() {
+        let mut g = crate::session_old(&crate::parse_options(&["--seed".to_string(), "1".to_string(), "--living".to_string(), "on".to_string()]), false);
+        g.enable_leader(Character::from_neuroticism(90));
+        let mut m = Machine::new(0, None).unwrap();
+        // Days pass until a task with a wage is open.
+        let mut open = None;
+        for _ in 0..20 {
+            m.run(&mut g, "wait minutes=1440");
+            let st = m.run(&mut g, "state");
+            open = st.iter().find(|l| l.starts_with("task ") && l.contains("state=open") && !l.contains("budget=0 ")).cloned();
+            if open.is_some() { break; }
+        }
+        let open = open.expect("a task is posted");
+        let purse = |m: &mut Machine, g: &mut Game| m.run(g, "state").iter().find_map(|l| l.split("purse=").nth(1).map(|v| v.split(' ').next().unwrap().parse::<u32>().unwrap())).unwrap();
+        let before = purse(&mut m, &mut g);
+        let wage: u32 = open.split("budget=").nth(1).unwrap().split(' ').next().unwrap().parse().unwrap();
+        // At the board: the Jobs tab shows the paper as a job; read it, and the requests page lists it.
+        m.run(&mut g, "goto board");
+        m.run(&mut g, "face n");
+        m.run(&mut g, "act");
+        m.run(&mut g, "key Z");
+        m.run(&mut g, "key Right");
+        let board = m.run(&mut g, "state");
+        assert!(board.iter().any(|l| l.starts_with("board tab=jobs")), "{board:?}");
+        assert!(board.iter().any(|l| l.starts_with("paper ") && l.contains("category=job") && l.contains("coins)")), "{board:?}");
+        let k: usize = board.iter().find(|l| l.starts_with("paper ") && l.contains("category=job")).and_then(|l| l.split("n=").nth(1)).and_then(|v| v.split(' ').next()).and_then(|v| v.parse().ok()).unwrap();
+        for _ in 0..k {
+            m.run(&mut g, "key Down");
+        }
+        m.run(&mut g, "key Z");
+        assert!(m.run(&mut g, "requests").iter().any(|l| l.contains("Posted by")), "read, it is on the page");
+        // Taken.
+        m.run(&mut g, "key T");
+        let page = m.run(&mut g, "requests");
+        assert!(page.iter().any(|l| l.contains("You took it up") && l.contains(&format!("{wage} coins"))), "{page:?}");
+        assert!(m.run(&mut g, "state").iter().any(|l| l.starts_with("task ") && l.contains("state=taken-by-you")));
+        m.run(&mut g, "close");
+        // Finished and paid.
+        for _ in 0..6 {
+            m.run(&mut g, "wait minutes=1440");
+        }
+        let page = m.run(&mut g, "requests");
+        assert!(page.iter().any(|l| l.contains(&format!("Done. You were paid {wage} coins"))), "{page:?}");
+        assert_eq!(purse(&mut m, &mut g), before + wage);
     }
 }
