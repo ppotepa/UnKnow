@@ -723,8 +723,20 @@ impl<'a> B<'a> {
         match self.node(id) {
             Some(Node::En(Ent::Asked)) => Ok(Some(placeholder())),
             Some(Node::En(Ent::Unknown) | Node::Nx { .. }) => Ok(None),
-            Some(Node::En(Ent::Desc { concept, .. })) => {
+            Some(Node::En(Ent::Desc { concept, count, given, .. })) => {
                 let name = legend::name_of(*concept);
+                // "this morning": the one part of the day that is now
+                if *count == Some(1) && *given {
+                    let now = match name {
+                        "Morning" => Some("this morning"),
+                        "Evening" => Some("this evening"),
+                        "Night" => Some("tonight"),
+                        _ => None,
+                    };
+                    if let Some(w) = now {
+                        return Ok(Some(Arg::Adj(w)));
+                    }
+                }
                 Ok(TIME_WORDS.iter().find(|(n, _)| *n == name).map(|(_, w)| Arg::Adj(w)))
             }
             Some(Node::Nu { n, coins: false }) => match DAY_WORDS.get(*n as usize) {

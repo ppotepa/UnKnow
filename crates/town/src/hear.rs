@@ -212,7 +212,18 @@ pub fn recall_plan(r: &Reading, h: &Hearing, minds: &Minds) -> Option<(Content, 
     asked.utt.act = Act::Assert;
     // The question is asked by its roles: the tense its words carry (a past with no day) is no day to look for.
     if let Some(c) = asked.utt.content.as_mut() {
-        c.frame = None;
+        if lingua::english::speech::frame_only() {
+            // the frame reader's message of the question, asserted and with the tense of its event left out
+            if let Some(m) = c.frame.as_mut().and_then(|f| f.message.as_mut()) {
+                m.act = mcl::Act::Assert;
+                m.certainty = mcl::Certainty::Sure;
+                if let Some(Node::Ev { attrs, .. }) = m.nodes.first_mut() {
+                    attrs.tense = None;
+                }
+            }
+        } else {
+            c.frame = None;
+        }
     }
     asked.certainty = Certainty::Sure;
     let claim = normalise(&asked, h).ok()?.held.claim;

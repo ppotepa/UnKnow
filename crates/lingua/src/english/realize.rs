@@ -1785,7 +1785,6 @@ fn coverage(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> (Vec<Con
                     r.lose_all(c);
                 }
             }
-            Act::Clarify if c.pred == Concept::Look && c.agent == Arg::Addressee && c.patient == Arg::Speaker => r.lose_all(c),
             // An offer or a promise is the speaker's own; whose else it is, the agent is lost.
             Act::Offer => {
                 if c.agent != Arg::Speaker && !(c.agent == Arg::Addressee && c.place != Arg::None) && real_arg(&c.agent) {

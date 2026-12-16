@@ -26,7 +26,7 @@ pub fn heard(r: &Reading) -> (Message, Lost) {
 }
 
 thread_local! {
-    static FRAME_ONLY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static FRAME_ONLY: std::cell::Cell<bool> = std::cell::Cell::new(std::env::var_os("UKNOWN_FRAME_ONLY").is_some());
 }
 
 /// The experiment of packet 6L7 (this thread, off by default): what was heard is the frame reader's message only,

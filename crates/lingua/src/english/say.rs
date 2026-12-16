@@ -751,7 +751,7 @@ mod tests {
             Say::new(Act::Assert, C::WorkV).agent(Np::Speaker).time(Time::Today),
             Say::new(Act::Assert, C::Look).agent(Np::Speaker),
         ];
-        v.push(Say::new(Act::Clarify, C::Look).agent(Np::Addressee).patient(Np::Speaker));
+        v.push(Say::new(Act::Clarify, C::Look).agent(Np::Addressee).patient(Np::Speaker).ongoing());
         v.push(Say::new(Act::Clarify, C::Be).thing(Np::Asked));
         v.push(Say::new(Act::AskWh(Wh::What), C::Have).agent(Np::Addressee).thing(Np::Asked));
         v.push(Say::new(Act::AskWh(Wh::What), C::Have).agent(Np::Addressee));

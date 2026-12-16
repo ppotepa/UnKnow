@@ -287,7 +287,7 @@ impl Bld {
             let kin = matches!(c.patient, Arg::Thing { concept: EConcept::Family, .. });
             let cands: &[Role] = if kin {
                 &[Role::Theme]
-            } else if self.free && c.pred == EConcept::Look {
+            } else if c.pred == EConcept::Look {
                 // "Are you looking for me?": whom one looks for is what the look is for
                 &[Role::Theme]
             } else if self.free {

@@ -211,3 +211,22 @@ fn frame_only_difference() {
     }
     eprintln!("FRAME-ONLY: {differ} of {rows} rows differ");
 }
+
+/// Prints, for each line of the environment variable `PROBE` (split by `|`), the message of the older reading and
+/// the message `heard` gives when only the frame reader's message is used (packet 6L9's probe).
+#[test]
+#[ignore]
+fn probe_frame_only() {
+    for l in std::env::var("PROBE").unwrap_or_default().split('|') {
+        let a = Engine.analyze(l, &LanguageContext::everything());
+        let Some(r) = a.readings.first() else {
+            eprintln!("PF {l:?}: no reading");
+            continue;
+        };
+        let old = reading_to_mcl(r);
+        lingua::english::speech::set_frame_only(true);
+        let (m, lost) = reading_to_mcl(r);
+        lingua::english::speech::set_frame_only(false);
+        eprintln!("PF {l:?}\n   old   {} lost {:?}\n   frame {} lost {:?}", old.0.spell().replace('\n', " "), old.1 .0, m.spell().replace('\n', " "), lost.0);
+    }
+}
