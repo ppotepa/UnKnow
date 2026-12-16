@@ -297,6 +297,24 @@ pub fn run_script(town: &mut crate::Town, path: &str) -> std::io::Result<()> {
 /// Part (percent) of a relation from which it counts in the `relations` line.
 const RELATION_AT: u8 = 50;
 
+/// What the run uses (packet 7S6): the speech acts of the lines said, the intents made, the acts
+/// of carrying them out and the operations written to the report. Every slot is printed, with
+/// zero for those the run never uses, so that the unused ones show.
+fn usage_lines(town: &crate::Town, c: town::speech::Counters) {
+    let speech: Vec<String> = lingua::english::Act::ALL.iter().zip(c.acts.iter()).map(|(a, n)| format!("{a:?}={n}")).collect();
+    let used = c.acts.iter().filter(|n| **n > 0).count();
+    println!("usage speech_acts used={used} of {} slots: {}", c.acts.len(), speech.join(" "));
+    let u = town.life.usage();
+    let intents: Vec<String> = town::Kind::ALL.iter().map(|k| format!("{}={}", k.word(), u.get(&format!("intent {}", k.word())))).collect();
+    let used = town::Kind::ALL.iter().filter(|k| u.get(&format!("intent {}", k.word())) > 0).count();
+    println!("usage intents used={used} of {}: {}", town::KINDS, intents.join(" "));
+    for (prefix, label) in [("act ", "acts"), ("op ", "ops")] {
+        let seen = u.with_prefix(prefix);
+        let listed: Vec<String> = seen.iter().map(|(name, n)| format!("{name}={n}")).collect();
+        println!("usage {label} used={} names: {}", seen.len(), listed.join(" "));
+    }
+}
+
 /// `relations hostile_pairs=<n> fearful_pairs=<n> resentful_pairs=<n>`: how many ordered pairs
 /// (from, to) among the townsfolk hold hostility, fear or resentment at 50 percent or more.
 /// Zero each while the affect model is off.
@@ -342,6 +360,7 @@ pub fn report(town: &crate::Town, stage: Option<&crate::chat_script::Stage>) {
         let mut kinds: Vec<String> = town::motive::Class::ALL.iter().map(|c| format!("{}:{}", c.word(), pm(u64::from(t.by_class[*c as usize]), u64::from(t.lines)))).collect();
         kinds.push(format!("reply:{}", pm(u64::from(t.lines.saturating_sub(said)), u64::from(t.lines))));
         println!("speech-metrics kind_share_pm={}", kinds.join(","));
+        usage_lines(town, c);
     }
 }
 

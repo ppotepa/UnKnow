@@ -386,6 +386,9 @@ pub struct Counters {
     pub curt: u32,
     /// Replies that cut in on a long line before it was done (2S2). In no hash.
     pub cut_in: u32,
+    /// Lines per speech act, indexed by the position of the act in `lingua::english::Act::ALL`
+    /// (packet 7S6: how many of the 23 act slots the run uses). In no hash.
+    pub acts: [u32; 23],
 }
 
 /// How the plans of the replies were worded: through the adapter, passed as the decision made them,
@@ -666,6 +669,13 @@ impl Chat {
 
     pub fn via_counts(&self) -> ViaCounts {
         self.via
+    }
+
+    /// Counts one line of the speech act it carries (packet 7S6). In no hash.
+    pub(crate) fn count_act(&mut self, act: &Act) {
+        if let Some(slot) = Act::ALL.iter().position(|a| a == act) {
+            self.counters.acts[slot] += 1;
+        }
     }
 
     pub fn counters(&self) -> Counters {
@@ -1820,6 +1830,7 @@ impl Chat {
         }
         self.counters.replies += 1;
         self.counters.refusals += u32::from(plan.utt.act == Act::Refuse);
+        self.count_act(&plan.utt.act);
         self.counters.curt += u32::from(plan.register == Register::Curt);
         Some((Spoken { utter: line, plan, because: p.because }, deliveries))
     }
