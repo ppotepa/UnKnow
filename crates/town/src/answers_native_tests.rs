@@ -58,8 +58,12 @@ fn the_native_text_is_the_adapters_text() {
             assert_eq!((a.text.clone(), a.lost.is_empty()), (b.text, b.lost.is_empty()), "{s:?}");
             let kept = with.utt.content.as_ref().is_some_and(|c| c.frame.is_some());
             if let Some(m) = kept.then(|| s.message()) {
-                let c = lingua::english::speech::realize_message(&m, with.register, &cx, var, phrase).expect("a plan");
-                assert_eq!(c.text, a.text, "{s:?}");
+                // the town words a decision from the plan its message gives back (`Said::wording`)
+                let mut back = lingua::english::speech::plan_of(&lingua::english::speech::said(&without).0).0.expect("a plan");
+                back.register = with.register;
+                let want = Engine.realize_phrased(&back, &cx, var, phrase);
+                let got = lingua::english::speech::realize_message(&m, with.register, &cx, var, phrase).expect("a plan");
+                assert_eq!(got.text, want.text, "{s:?}");
             }
         }
     }
