@@ -36,6 +36,8 @@ pub struct Treasury {
     pub uses: Vec<(u32, Power)>,
     /// Rules in force, with the day they were posted.
     pub rules: Vec<(u32, RuleKind)>,
+    /// Every decree of the leader, with its day (packet 6S8 reads the hires and orders).
+    pub decrees: Vec<(u32, Decree)>,
 }
 
 fn rule_text(k: RuleKind) -> &'static str {
@@ -49,7 +51,7 @@ impl Treasury {
     /// The common stores are the account of a reserved place that is not a real one, so that the
     /// takings of an inn or a shop (accounts of real places) never count as common coins.
     pub fn new() -> Treasury {
-        Treasury { account: Account::Place(COMMON),  owed: Vec::new(), uses: Vec::new(), rules: Vec::new() }
+        Treasury { account: Account::Place(COMMON),  owed: Vec::new(), uses: Vec::new(), rules: Vec::new(), decrees: Vec::new() }
     }
 
     /// Coins in the stores.
@@ -114,6 +116,7 @@ impl Treasury {
         }
         let hands: Vec<PersonId> = (0..n).map(PersonId).filter(|&p| p != who).collect();
         for d in lead.leader.govern(day, self.free(life), &hands) {
+            self.decrees.push((day, d));
             match d {
                 Decree::Tax(_) => self.uses.push((day, Power::Tax)),
                 Decree::Store(c) => {

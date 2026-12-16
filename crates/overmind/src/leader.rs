@@ -224,6 +224,14 @@ impl Leader {
         }
     }
 
+    /// A taken task goes back to open: the receiver refused or could not (packet 6S8).
+    pub fn reopen(&mut self, id: u32) -> bool {
+        match self.tasks.iter_mut().find(|t| t.id == id && matches!(t.state, TaskState::Taken(_))) {
+            Some(t) => { t.state = TaskState::Open; true }
+            None => false,
+        }
+    }
+
     /// A taken task is done.
     pub fn complete(&mut self, id: u32) -> bool {
         match self.tasks.iter_mut().find(|t| t.id == id && matches!(t.state, TaskState::Taken(_))) {
