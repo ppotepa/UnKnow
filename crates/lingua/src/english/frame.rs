@@ -114,6 +114,20 @@ fn frames_of(g: &VerbGroup) -> Vec<Frame> {
     frames
 }
 
+/// The frames of a clause of a joined line: those of [`frames_of`] and, for each without an aspect, the habit and
+/// the state, which are worded as the bare verb. The composer orders the clauses of a join by the whole message
+/// (`canonical`), so the aspect the clause had decides which is first.
+fn joined_frames(g: &VerbGroup) -> Vec<Frame> {
+    let mut out = frames_of(g);
+    for f in out.clone() {
+        if f.aspect.is_none() {
+            out.push(Frame { aspect: Some(Aspect::Habit), ..f.clone() });
+            out.push(Frame { aspect: Some(Aspect::State), ..f });
+        }
+    }
+    out
+}
+
 /// The simple clauses a line may be: its words with the verb group made present and plain, each
 /// with the group it had and whether it was a question.
 #[derive(Clone)]
@@ -692,20 +706,28 @@ fn direct_joined(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading
             _ => continue,
         };
         for main in seg_clauses(&s, r) {
-            for fm in frames_of(&main.group) {
+            for fm in joined_frames(&main.group) {
                 let Some(mm) = clause_message(&main, &fm, cx) else { continue };
                 for sub in seg_clauses(&s, c) {
-                    for fs in frames_of(&sub.group) {
+                    for fs in joined_frames(&sub.group) {
                         let Some(ms) = clause_message(&sub, &fs, cx) else { continue };
-                        let mut nodes = vec![Node::Op { op, args: vec![NodeId(1), NodeId(1 + mm.nodes.len() as u8)] }];
-                        nodes.extend(shifted(&mm, 1));
-                        nodes.extend(shifted(&ms, 1 + mm.nodes.len() as u8));
-                        let m = b2::one_speaker(Message { nodes, ..mm.clone() });
-                        if m.validate().is_err() || !message_known(&m, cx) {
-                            continue;
-                        }
-                        if let Some(r) = found(&m, &main, text, &fm) {
-                            return Some(r);
+                        // the composer puts the clauses in its own order (a negated one after the others): both orders
+                        for swap in [false, true] {
+                            let (first, second) = if swap { (&ms, &mm) } else { (&mm, &ms) };
+                            let mut nodes = vec![Node::Op { op, args: vec![NodeId(1), NodeId(1 + first.nodes.len() as u8)] }];
+                            nodes.extend(shifted(first, 1));
+                            nodes.extend(shifted(second, 1 + first.nodes.len() as u8));
+                            // the entities of the clauses as they are (each its own node: "you ... from you"), then
+                            // the speaker and the addressee as one node each
+                            let apart = Message { nodes, ..mm.clone() };
+                            for m in [apart.clone(), b2::one_speaker(apart)] {
+                                if m.validate().is_err() || !message_known(&m, cx) {
+                                    continue;
+                                }
+                                if let Some(r) = found(&m, &main, text, &fm) {
+                                    return Some(r);
+                                }
+                            }
                         }
                     }
                 }
