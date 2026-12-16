@@ -219,7 +219,7 @@ fn idiom_wordings_of_the_bare_acts_read_back_as_the_same_act() {
     let cx = LanguageContext::everything();
     let act_of = |t: &str| Engine.analyze(t, &cx).readings.first().map(|r| r.utt.act);
     let mut bad = Vec::new();
-    for reg in [Register::Plain, Register::Warm] {
+    for reg in [Register::Plain, Register::Warm, Register::Polite] {
         for idiom in idiom_all() {
             let var = Variation { idiom, ..Default::default() };
             for act in [Act::Farewell, Act::Thank, Act::Accept, Act::Refuse] {

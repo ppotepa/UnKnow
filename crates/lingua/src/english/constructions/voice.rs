@@ -183,7 +183,12 @@ pub(super) fn bare(m: &Message, reg: Register, set: &Setting) -> Option<Piece> {
             match reg {
                 Register::Curt => "bye",
                 _ if set.daypart == Some(Daypart::Night) => "good night",
-                Register::Polite => "farewell",
+                Register::Polite => match set.idiom.farewell {
+                    // A polite leave-taking keeps to the courteous words of the speaker's own.
+                    f @ (2 | 3 | 5) => FAREWELLS[f as usize],
+                    1 | 4 => "goodbye",
+                    _ => "farewell",
+                },
                 Register::Plain | Register::Warm if set.idiom.farewell != 0 => FAREWELLS.get(set.idiom.farewell as usize).copied().unwrap_or("goodbye"),
                 _ => "goodbye",
             },
@@ -191,6 +196,9 @@ pub(super) fn bare(m: &Message, reg: Register, set: &Setting) -> Option<Piece> {
         )),
         (Act::Thank, None) if set.idiom.thanks != 0 && matches!(reg, Register::Plain | Register::Warm) => {
             Some(mark(THANKS.get(set.idiom.thanks as usize).copied().unwrap_or("thank you"), warm))
+        }
+        (Act::Thank, None) if matches!(set.idiom.thanks, 3 | 4) && reg == Register::Polite => {
+            Some(mark(THANKS[set.idiom.thanks as usize], false))
         }
         (Act::Thank, None) => Some(mark(pick(reg, "thank you", "thank you so much", "thank you very much", "thanks"), warm)),
         (Act::Apologise, None) => Some(mark(pick(reg, "sorry", "I am so sorry", "I am very sorry", "sorry"), false)),
@@ -200,6 +208,9 @@ pub(super) fn bare(m: &Message, reg: Register, set: &Setting) -> Option<Piece> {
         (Act::Accept, None) if reg == Register::Plain && set.idiom.yes != 0 => Some(mark(YES.get(set.idiom.yes as usize).copied().unwrap_or("yes"), false)),
         (Act::Accept, None) => Some(mark(pick(reg, "yes", "yes, gladly", "yes of course", "ok"), false)),
         (Act::Refuse, None) if reg == Register::Plain && set.idiom.no != 0 => Some(mark(NO.get(set.idiom.no as usize).copied().unwrap_or("no"), false)),
+        (Act::Refuse, None) if reg == Register::Polite && set.idiom.no != 0 => {
+            Some(mark(["no thanks", "no thanks", "no thank you", "no thank you", "no thanks"][set.idiom.no as usize % 5], false))
+        }
         (Act::Refuse, None) => Some(mark(pick(reg, "no", "no thank you", "no thanks", "no"), false)),
         (Act::Clarify, None) => {
             let w = pick(reg, "what do you mean", "pardon", "sorry, what do you mean", "what");

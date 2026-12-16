@@ -1,0 +1,104 @@
+# Packet OD (idiolect): the same five lines said to six residents of different trade, age and temperament;
+# then the same resident asked the same line on two days. Run: --profile dev-talk,dev-talk+idiolect
+suite organic-od
+seed 1
+profile dev-talk
+time 10:00
+
+scenario five-host
+resident role host
+say Do you have bread?
+wait 16m
+say Are you hungry?
+wait 16m
+say Can you sell me some bread?
+wait 16m
+say Where is the inn?
+wait 16m
+say Goodbye.
+wait 16m
+
+scenario five-keeper
+resident role keeper
+say Do you have bread?
+wait 16m
+say Are you hungry?
+wait 16m
+say Can you sell me some bread?
+wait 16m
+say Where is the inn?
+wait 16m
+say Goodbye.
+wait 16m
+
+scenario five-smith
+resident role smith
+say Do you have bread?
+wait 16m
+say Are you hungry?
+wait 16m
+say Can you sell me some bread?
+wait 16m
+say Where is the inn?
+wait 16m
+say Goodbye.
+wait 16m
+
+scenario five-farmer
+resident role farmer
+say Do you have bread?
+wait 16m
+say Are you hungry?
+wait 16m
+say Can you sell me some bread?
+wait 16m
+say Where is the inn?
+wait 16m
+say Goodbye.
+wait 16m
+
+scenario five-carpenter
+resident role carpenter
+say Do you have bread?
+wait 16m
+say Are you hungry?
+wait 16m
+say Can you sell me some bread?
+wait 16m
+say Where is the inn?
+wait 16m
+say Goodbye.
+wait 16m
+
+scenario five-warden
+resident role warden
+say Do you have bread?
+wait 16m
+say Are you hungry?
+wait 16m
+say Can you sell me some bread?
+wait 16m
+say Where is the inn?
+wait 16m
+say Goodbye.
+wait 16m
+
+scenario twice-host
+resident role host
+say Do you have bread?
+wait 16m
+say Goodbye.
+wait 1d
+say Do you have bread?
+wait 16m
+say Goodbye.
+
+scenario twice-smith
+resident role smith
+say Do you have bread?
+wait 16m
+say Goodbye.
+wait 1d
+say Do you have bread?
+wait 16m
+say Goodbye.
