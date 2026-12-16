@@ -894,8 +894,10 @@ impl Life {
 
 const _: () = assert!(KINDS == 8);
 
+pub mod inputs;
+
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::{Board, Ctx, Life};
     use kernel::Unit;
@@ -1010,7 +1012,7 @@ mod tests {
         assert_ne!(a, c);
     }
 
-    fn weighing(who: u32) -> Weighing {
+    pub(crate) fn weighing(who: u32) -> Weighing {
         let claim = know::claim::Claim::from_gist(&Gist::new("Attack").agent(Who::Someone).patient(Who::Person(PersonId(who))));
         Weighing {
             who: PersonId(who),
