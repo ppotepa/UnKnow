@@ -210,6 +210,48 @@ pub fn shaped(mut v: Vector, ch: &Character, c: &Claim) -> Vector {
     v
 }
 
+/// The rungs of the ladder of danger a safety press climbs, 0 to 100.
+pub const LADDER: [u8; 6] = [0, 30, 50, 60, 70, 100];
+
+/// True when what a claim reports is of unclear cause: a guess, or a doer nobody can name.
+pub fn unclear(c: &Claim) -> bool {
+    let f = c.gist();
+    f.mode == Stance::Maybe || !matches!(f.agent, Who::Person(_) | Who::Beast(_) | Who::Town)
+}
+
+/// How a person with neuroticism `neuro` (0 to 100) reads the press of a claim (packet 5S6):
+/// an event of unclear cause that threatens something is read one step worse on the ladder of
+/// danger, in proportion to how far neuroticism is above the middle (none at 50 or less, the
+/// whole step at 100). The step is at most `TRAIT_WEIGHT` points, so with the lean of
+/// `nervous` no score moves by more than `TRAIT_BOUND`. Only the safety press moves.
+pub fn read_worse(mut press: [u8; 5], neuro: u8, c: &Claim) -> [u8; 5] {
+    let share = (neuro.min(100) as i32 - 50).max(0) * 2;
+    if press[0] == 0 || share == 0 || !unclear(c) {
+        return press;
+    }
+    let now = press[0];
+    let next = LADDER.iter().copied().find(|&r| r > now).unwrap_or(100);
+    let step = ((next - now) as i32).min(TRAIT_WEIGHT) * share / 100;
+    press[0] = (now as i32 + step).min(100) as u8;
+    press
+}
+
+/// The lean neuroticism (0 to 100) gives a vector (packet 5S6): on an unclear claim it leans to
+/// Ask (to confirm, up to `TRAIT_LEAN`), and on a guess it leans to Tell (to pass on what was
+/// heard, half as much). A calm person leans the other way by the same amounts.
+pub fn nervous(mut v: Vector, neuro: u8, c: &Claim) -> Vector {
+    use crate::intent::Kind::{Ask, Tell};
+    if !unclear(c) {
+        return v;
+    }
+    let mut add = |k: usize, d: i32| v.bias[k] = (v.bias[k] as i32 + d).clamp(-30, 30) as i8;
+    add(Ask as usize, push(neuro, TRAIT_LEAN));
+    if c.gist().mode == Stance::Maybe {
+        add(Tell as usize, push(neuro, TRAIT_LEAN / 2));
+    }
+    v
+}
+
 /// What a person needs to know about the town to see what fits.
 pub struct Scene<'a> {
     pub sim: &'a Sim,
@@ -753,5 +795,84 @@ mod character_tests {
                 }
             }
         }
+    }
+
+    /// A boar seen near the town by someone unnamed: unclear cause, a fright.
+    fn boar() -> Claim {
+        Claim::from_gist(&Gist::new("Frighten").agent(Who::Someone).patient(Who::Kind(0)).at(Site::InTown))
+    }
+
+    fn at_neuro(n: u8, c: &Claim, press: [u8; 5], pressure: u8, roll: u64) -> Weighing {
+        weighing(c, read_worse(press, n, c), pressure, roll, nervous(flat(), n, c))
+    }
+
+    #[test]
+    fn a_middle_neuroticism_changes_nothing() {
+        for c in [boar(), claim(true), claim(false)] {
+            assert_eq!(read_worse([60, 0, 40, 40, 40], 50, &c), [60, 0, 40, 40, 40]);
+            assert_eq!(nervous(flat(), 50, &c), flat());
+        }
+    }
+
+    #[test]
+    fn only_an_unclear_threat_is_read_worse_and_by_one_step() {
+        let c = boar();
+        assert!(unclear(&c) && !unclear(&claim(false)) && unclear(&claim(true)));
+        assert_eq!(read_worse([60, 0, 0, 0, 0], 100, &claim(false)), [60, 0, 0, 0, 0]);
+        let mut last = 0;
+        for n in 0..=100u8 {
+            let p = read_worse([40, 9, 9, 9, 9], n, &c);
+            assert!(p[0] >= last && p[0] <= 52 && p[1..] == [9, 9, 9, 9], "n {n}: {p:?}");
+            last = p[0];
+        }
+        assert_eq!(read_worse([40, 0, 0, 0, 0], 100, &c)[0], 50);
+        assert_eq!(read_worse([0, 5, 0, 0, 0], 100, &c)[0], 0, "no danger is not invented");
+    }
+
+    #[test]
+    fn a_nervous_person_leans_to_ask_and_pass_on_what_was_heard() {
+        let (calm, tense) = (nervous(flat(), 0, &claim(true)), nervous(flat(), 100, &claim(true)));
+        assert!(tense.bias[Kind::Ask as usize] > calm.bias[Kind::Ask as usize]);
+        assert!(tense.bias[Kind::Tell as usize] > calm.bias[Kind::Tell as usize]);
+        assert_eq!(nervous(flat(), 100, &claim(false)), flat());
+    }
+
+    #[test]
+    fn neuroticism_moves_no_score_by_more_than_the_bound() {
+        for c in [boar(), claim(true), claim(false)] {
+            for press in SITUATIONS {
+                for pressure in [0u8, 100] {
+                    let w = weighing(&c, press, pressure, 3, flat());
+                    for n in [0u8, 25, 75, 100] {
+                        let w2 = at_neuro(n, &c, press, pressure, 3);
+                        for (i, o) in w.options.iter().enumerate() {
+                            let d = (Rules::score(&w, o, i).0 as i32 - Rules::score(&w2, o, i).0 as i32).abs();
+                            assert!(d <= TRAIT_BOUND, "neuroticism {n} moved {:?} by {d}", o.kind());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The boar of the brief: five people from calm to anxious, one situation, five reactions.
+    #[test]
+    fn the_boar_brings_five_reactions_by_neuroticism() {
+        let c = boar();
+        let mut seen = Vec::new();
+        let mut asks = Vec::new();
+        for n in [0u8, 25, 50, 75, 100] {
+            let w = at_neuro(n, &c, [40, 0, 0, 10, 40], 50, 7);
+            let mut r = Rules;
+            let ch = r.choose(&w);
+            let ask = w.options.iter().enumerate().find(|(_, o)| o.kind() == Kind::Ask).map(|(i, o)| Rules::score(&w, o, i).0).unwrap();
+            asks.push(ask);
+            seen.push((w.press[0], ch.iter().map(|x| (x.intent.kind(), x.score)).collect::<Vec<_>>()));
+        }
+        assert!(seen.windows(2).all(|p| p[0].0 <= p[1].0), "the safety press grows with neuroticism");
+        assert!(asks.windows(2).all(|p| p[0] <= p[1]) && asks[0] < asks[4]);
+        assert!(asks.windows(2).all(|p| p[0] < p[1]), "each of the five asks a little more: {asks:?}");
+        assert_eq!(seen[0].1[0].0, Kind::Avoid, "the calm one keeps away: {seen:?}");
+        assert_eq!(seen[4].1[0].0, Kind::Ask, "the anxious one first seeks confirmation: {seen:?}");
     }
 }

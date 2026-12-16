@@ -1,24 +1,24 @@
-seed 1: 3702 lines, state hash 1e45a13993c0fceb
-digest of all lines dd33f721c7d60998
+seed 1: 3696 lines, state hash c1dd19c120c4c763
+digest of all lines 610e04a40b1e6f48
 kinds, in Kind::ALL order:
   RUN 1
   END 0
   KEY 0
   SNAP 217
-  WORLD 517
-  GO 1700
-  MOVE 130
+  WORLD 522
+  GO 1698
+  MOVE 131
   HEARD 0
   SIT 0
-  OP 203
+  OP 206
   DEED 0
   SEEN 0
-  LEARNT 349
+  LEARNT 343
   REFUTED 0
-  BOARD 58
+  BOARD 57
   READ 100
   FADED 176
-  INTEND 251
+  INTEND 245
   AUDIT 0
 the first line of each kind:
   #0 d60 06:00 - RUN seed:1 size:96 people:30 days:6 headless build:35ecbfdffcff7382
@@ -37,7 +37,7 @@ the first line of each kind:
   REFUTED none
   #32 d60 06:00 - BOARD e1 news about:steal(agent:bedre patient:kas thing:5-coins place:at(p2) time:d25) says:Talk in the town has it: long ago, Bedre Harlley stole five coins from Kas Yarr at The Ember Plow. because:#1
   #51 d60 06:00 p7 READ fas entries:19 because:#32
-  #2354 d64 06:00 - FADED kana - was:attack(agent:mad patient:yora place:near(p15) time:d53) because:#303,#2323
+  #2355 d64 06:00 - FADED kana - was:attack(agent:mad patient:yora place:near(p15) time:d53) because:#303,#2324
   #53 d60 06:00 p7 INTEND fas tell jod attack(agent:wina patient:wiric place:at(p3) time:d21) score:25 drive:belonging because:#52
   AUDIT none
 day 60, 726 lines, whole:
@@ -158,7 +158,7 @@ day 60, 726 lines, whole:
   #114 d60 06:06 p10 MOVE lemon malin tell plain steal(agent:a-host patient:kas thing:5-coins place:at(p2) time:d25) heard:new because:#65,#64
   #115 d60 06:06 p10 LEARNT malin steal(agent:a-host patient:kas thing:5-coins place:at(p2) time:d25) from:lemon because:#114
   #116 d60 06:06 - OP RUMOUR steal(agent:a-host patient:kas thing:5-coins place:at(p2) time:d25) +3 [0>3] because:#114
-  #117 d60 06:06 p10 INTEND malin ask lemon ask(agent steal(patient:kas thing:5-coins place:at(p2) time:d25)) score:36 drive:curiosity because:#115
+  #117 d60 06:06 p10 INTEND malin ask lemon ask(agent steal(patient:kas thing:5-coins place:at(p2) time:d25)) score:38 drive:curiosity because:#115
   #118 d60 06:08 p14 GO fas in:p14
   #119 d60 06:11 p14 MOVE fas jod tell plain attack(agent:wina patient:wiric place:near(p3) time:d21) heard:new because:#53,#52
   #120 d60 06:11 p14 LEARNT jod attack(agent:wina patient:wiric place:near(p3) time:d21) from:fas because:#119
@@ -179,7 +179,7 @@ day 60, 726 lines, whole:
   #135 d60 06:41 p10 MOVE lemon jola tell plain attack(agent:a-keeper patient:wiric place:at(p3) time:d21) heard:new because:#67,#66
   #136 d60 06:41 p10 LEARNT jola attack(agent:a-keeper patient:wiric place:at(p3) time:d21) from:lemon because:#135
   #137 d60 06:41 - OP RUMOUR attack(agent:a-keeper patient:wiric place:at(p3) time:d21) +3 [0>3] because:#135
-  #138 d60 06:41 p10 INTEND jola warn kin attack(agent:a-keeper patient:wiric place:at(p3) time:d21) score:27 drive:safety because:#136
+  #138 d60 06:41 p10 INTEND jola warn kin attack(agent:a-keeper patient:wiric place:at(p3) time:d21) score:31 drive:safety because:#136
   #139 d60 06:46 p10 OP SEEK jola heta because:#138
   #140 d60 06:46 p10 OP SEEK lemon bedre because:#67
   #141 d60 06:46 p10 GO jola out:p10
@@ -198,7 +198,7 @@ day 60, 726 lines, whole:
   #154 d60 06:56 p15 MOVE jola heta tell plain attack(agent:a-keeper patient:wiric place:at(p3) time:d21) heard:new because:#138,#136
   #155 d60 06:56 p15 LEARNT heta attack(agent:a-keeper patient:wiric place:at(p3) time:d21) from:jola because:#154
   #156 d60 06:56 - OP RUMOUR attack(agent:a-keeper patient:wiric place:at(p3) time:d21) +3 [3>6] because:#154
-  #157 d60 06:56 p15 INTEND heta ask jola ask(agent attack(patient:wiric place:at(p3) time:d21)) score:35 drive:curiosity because:#155
+  #157 d60 06:56 p15 INTEND heta ask jola ask(agent attack(patient:wiric place:at(p3) time:d21)) score:36 drive:curiosity because:#155
   #158 d60 06:56 p7 MOVE lemon bedre tell plain attack(agent:wina patient:wiric place:at(p3) time:d21) heard:new because:#67,#66
   #159 d60 06:56 p7 LEARNT bedre attack(agent:wina patient:wiric place:at(p3) time:d21) from:lemon because:#158
   #160 d60 06:56 - OP RUMOUR attack(agent:wina patient:wiric place:at(p3) time:d21) +3 [72>75] because:#158
@@ -301,7 +301,7 @@ day 60, 726 lines, whole:
   #257 d60 07:50 p6 MOVE bedre2 gad tell plain attack(agent:a-keeper patient:wiric place:at(p3) time:d21) heard:new because:#256,#184
   #258 d60 07:50 p6 LEARNT gad attack(agent:a-keeper patient:wiric place:at(p3) time:d21) from:bedre2 because:#257
   #259 d60 07:50 - OP RUMOUR attack(agent:a-keeper patient:wiric place:at(p3) time:d21) +3 [9>12] because:#257
-  #260 d60 07:50 p6 INTEND gad avoid p3 until:d62 score:41 drive:safety because:#258
+  #260 d60 07:50 p6 INTEND gad avoid p3 until:d62 score:47 drive:safety because:#258
   #261 d60 07:50 p6 OP AVOID gad p3 until:d62 because:#260
   #262 d60 07:52:48 p9 GO kan out:p9
   #263 d60 07:52:55 p5 GO kas in:p5
@@ -613,12 +613,12 @@ day 60, 726 lines, whole:
   #569 d60 18:00 p18 MOVE wis fad tell plain attack(agent:a-keeper patient:wiric place:at(p3) time:about(d21)) heard:new because:#568,#221
   #570 d60 18:00 p18 LEARNT fad attack(agent:a-keeper patient:wiric place:at(p3) time:about(d21)) from:wis because:#569
   #571 d60 18:00 - OP RUMOUR attack(agent:a-keeper patient:wiric place:at(p3) time:about(d21)) +3 [0>3] because:#569
-  #572 d60 18:00 p18 INTEND fad ask wis ask(agent attack(patient:wiric place:at(p3) time:about(d21))) score:43 drive:curiosity because:#570
+  #572 d60 18:00 p18 INTEND fad ask wis ask(agent attack(patient:wiric place:at(p3) time:about(d21))) score:41 drive:curiosity because:#570
   #573 d60 18:01 p18 OP ASKED fad wis got:attack(agent:a-keeper patient:wiric place:at(p3) time:d21) because:#572
   #574 d60 18:01 p18 MOVE wis fad tell plain attack(agent:a-keeper patient:wiric place:near(p3) time:d21) heard:new because:#573,#221
   #575 d60 18:01 p18 LEARNT fad attack(agent:a-keeper patient:wiric place:near(p3) time:d21) from:wis because:#574
   #576 d60 18:01 - OP RUMOUR attack(agent:a-keeper patient:wiric place:near(p3) time:d21) +3 [0>3] because:#574
-  #577 d60 18:01 p18 INTEND fad ask wis ask(agent attack(patient:wiric place:near(p3) time:d21)) score:36 drive:curiosity because:#575
+  #577 d60 18:01 p18 INTEND fad ask wis ask(agent attack(patient:wiric place:near(p3) time:d21)) score:34 drive:curiosity because:#575
   #578 d60 18:04:17 p3 GO wina out:p3
   #579 d60 18:06 p18 OP ASKED fad wis got:attack(agent:a-keeper patient:wiric place:at(p3) time:d21) because:#577
   #580 d60 18:06 p18 MOVE wis fad tell plain attack(agent:a-keeper patient:wiric place:at(p3) time:d21) heard:known because:#579,#221
@@ -767,14 +767,14 @@ day 60, 726 lines, whole:
   #723 d60 22:06:07 p0 GO elna out:p0
   #724 d60 22:10:24 p17 GO yodre in:p17
   #725 d60 22:12:46 p14 GO elna in:p14
-day 61, 563 lines, hash 28ea1a5d8af0a25c
-day 62, 537 lines, hash c4335ba1967205fa
-day 63, 496 lines, hash 0c5c567c0874f306
-day 64, 514 lines, hash 04fcd3c4a22d6d31
-day 65, 666 lines, hash 6e84aab554ebc301
-day 66, 200 lines, hash 36cab6ad716da26b
+day 61, 563 lines, hash 4a096a2736a4c9b7
+day 62, 539 lines, hash 37166d0d4eeccdda
+day 63, 495 lines, hash 3308fddc3836c9f3
+day 64, 527 lines, hash 5c303d175c4d9459
+day 65, 656 lines, hash f53b1a9d467d7247
+day 66, 190 lines, hash 13195388449f4cff
 seed 2: 3681 lines, state hash 752779a3fab602df
-digest of all lines 30e271527c60c00f
+digest of all lines da582d634b80eb6b
 kinds, in Kind::ALL order:
   RUN 1
   END 0
@@ -966,7 +966,7 @@ day 60, 715 lines, whole:
   #147 d60 06:46 p21 MOVE ild wira tell plain attack(agent:a-farmer patient:ulmon place:at(p24) time:d43) heard:new because:#141,#139
   #148 d60 06:46 p21 LEARNT wira attack(agent:a-farmer patient:ulmon place:at(p24) time:d43) from:ild because:#147
   #149 d60 06:46 - OP RUMOUR attack(agent:a-farmer patient:ulmon place:at(p24) time:d43) +3 [0>3] because:#147
-  #150 d60 06:46 p21 INTEND wira warn kin attack(agent:a-farmer patient:ulmon place:at(p24) time:d43) score:35 drive:safety because:#148
+  #150 d60 06:46 p21 INTEND wira warn kin attack(agent:a-farmer patient:ulmon place:at(p24) time:d43) score:39 drive:safety because:#148
   #151 d60 06:46 p21 MOVE ild gala tell plain attack(agent:mamon patient:a-farmer place:at(p24) time:d43) heard:new because:#141,#139
   #152 d60 06:46 p21 LEARNT gala attack(agent:mamon patient:a-farmer place:at(p24) time:d43) from:ild because:#151
   #153 d60 06:46 - OP RUMOUR attack(agent:mamon patient:a-farmer place:at(p24) time:d43) +3 [0>3] because:#151
@@ -1079,7 +1079,7 @@ day 60, 715 lines, whole:
   #260 d60 07:46 p24 MOVE yod kas tell plain attack(agent:someone patient:a-farmer place:at(p24) time:d43) heard:new because:#218,#216
   #261 d60 07:46 p24 LEARNT kas attack(agent:someone patient:a-farmer place:at(p24) time:d43) from:yod because:#260
   #262 d60 07:46 - OP RUMOUR attack(agent:someone patient:a-farmer place:at(p24) time:d43) +3 [0>3] because:#260
-  #263 d60 07:46 p24 INTEND kas avoid p24 until:d62 score:46 drive:safety because:#261
+  #263 d60 07:46 p24 INTEND kas avoid p24 until:d62 score:47 drive:safety because:#261
   #264 d60 07:46 p24 OP AVOID kas p24 until:d62 because:#263
   #265 d60 07:46 p24 OP REVIEW kas p24 resume because:#264,#261
   #266 d60 07:46 p24 WORLD shun kas p24 because:#264
@@ -1532,13 +1532,13 @@ day 60, 715 lines, whole:
   #713 d60 22:05:06 p2 GO yod out:p2
   #714 d60 22:08:25 p16 GO yod in:p16
 day 61, 631 lines, hash 46c9c1a3ad33bffc
-day 62, 657 lines, hash ca742e83488e554c
+day 62, 657 lines, hash 632f5d63ac3c59b6
 day 63, 447 lines, hash 1372f8a2e957e08b
 day 64, 449 lines, hash 2daca19029d2a792
 day 65, 542 lines, hash c508120bc5e84c55
-day 66, 240 lines, hash 739a61661aaf0e4e
+day 66, 240 lines, hash 9a0c30dca8917e21
 seed 3: 3737 lines, state hash 22070643b14984ee
-digest of all lines c65b1785e566e77b
+digest of all lines 03d4da556f32d705
 kinds, in Kind::ALL order:
   RUN 1
   END 0
@@ -2303,9 +2303,9 @@ day 60, 723 lines, whole:
   #720 d60 22:10:19 p18 GO sara2 in:p18
   #721 d60 22:14:19 p0 GO saric out:p0
   #722 d60 22:22:38 p10 GO saric in:p10
-day 61, 660 lines, hash 8d29eeb6d3904507
+day 61, 660 lines, hash 389151f3f0f0eb8a
 day 62, 547 lines, hash ca4423e47fb21b4a
-day 63, 467 lines, hash 93f4bb5bb6675668
+day 63, 467 lines, hash a5e9ed5bcf6bf025
 day 64, 429 lines, hash d038082bd840ddff
-day 65, 678 lines, hash 2e4eddaf664ad469
+day 65, 678 lines, hash 33a8290636555fbd
 day 66, 233 lines, hash 5ab51172fe052b1b

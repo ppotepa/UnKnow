@@ -376,6 +376,10 @@ pub struct Minds {
     intents: bool,
     intent_tally: IntentTally,
     last_intent: Option<IntentNote>,
+    /// The heads point over the context of each organic decision (packet 5S3); off unless asked for.
+    pointing: bool,
+    pick_tally: speech::PickTally,
+    last_pick: Option<speech::PickNote>,
 }
 
 /// The rules' score under which the net's first choice is not taken: the net may not do what the rules rate as nearly worthless.
@@ -414,7 +418,7 @@ impl Minds {
         let topo = Topology::build(cfg.profile, seed);
         let n = if cfg.mode == Mode::Rules { 0 } else { folk };
         let states = (0..n).map(|i| MindState::new(&topo, seed, MindId(i as u32))).collect();
-        Minds { cfg, topo, states, decisions: 0, explains: Vec::new(), agreed: 0, total: 0, feel: vec![[Fx::ZERO; AFFECT_FEATURES]; folk], affect: false, last_speak: None, head_tally: HeadTally::default(), preds: (0..n).map(|_| Predictor::new()).collect(), seen: vec![Vec::new(); n], wide: false, intents: false, intent_tally: IntentTally::default(), last_intent: None }
+        Minds { cfg, topo, states, decisions: 0, explains: Vec::new(), agreed: 0, total: 0, feel: vec![[Fx::ZERO; AFFECT_FEATURES]; folk], affect: false, last_speak: None, head_tally: HeadTally::default(), preds: (0..n).map(|_| Predictor::new()).collect(), seen: vec![Vec::new(); n], wide: false, intents: false, intent_tally: IntentTally::default(), last_intent: None, pointing: false, pick_tally: speech::PickTally::default(), last_pick: None }
     }
 
     /// Lets the minds read affect features. A profile with too few inputs is replaced by the
@@ -1024,6 +1028,7 @@ impl Life {
 const _: () = assert!(KINDS == 8);
 
 pub mod inputs;
+pub mod speech;
 
 #[cfg(test)]
 pub(crate) mod tests {

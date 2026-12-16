@@ -179,6 +179,12 @@ struct Timing {
     mornings: Samples,
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Set by `Town::new_middle`: the town's people all have a middle character and middle neuroticism.
+    static MIDDLE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 #[derive(Default)]
 struct RunSetup {
     days: u32,
@@ -194,9 +200,27 @@ impl Town {
         Self::start(params, journal, file, None, None, RunSetup::default()).expect("start town")
     }
 
+    /// A test town whose people all have a middle character and middle neuroticism, so that a
+    /// scenario does not depend on the draw of the traits.
+    #[cfg(test)]
+    pub fn new_middle(params: &Params, journal: Journal) -> Town {
+        MIDDLE.with(|m| m.set(true));
+        let town = Town::new(params, journal, None);
+        MIDDLE.with(|m| m.set(false));
+        town
+    }
+
     fn start(params: &Params, mut journal: Journal, file: Option<LogFile>, choices: Option<BufWriter<std::fs::File>>, run_file: Option<std::fs::File>, setup: RunSetup) -> std::io::Result<Town> {
         let RunSetup { days, capture_choices, group_conversations, minds } = setup;
-        let world = genesis::generate(params);
+        #[allow(unused_mut)]
+        let mut world = genesis::generate(params);
+        #[cfg(test)]
+        if MIDDLE.with(|m| m.get()) {
+            for p in &mut world.people {
+                p.character = world::Character::MID;
+                p.temperament.neuroticism = kernel::Unit::HALF;
+            }
+        }
         let run_choices = run_file.map(|file| run_record::RunWriter::new(file, params, days, world.hash(), group_conversations)).transpose()?;
         let board = Board::on_square(&world);
         let sim = Sim::new(world);
@@ -923,10 +947,10 @@ mod affect_tests {
     /// affect model existed, re-recorded by 4L1a (2026-12-15) and 4L1h3 (2026-12-16) when a claim's bytes came to be
     /// the message's: the runs were shown equal by `scripts/same_run.ps1`, only the hashes moved. Re-recorded again by
     /// fix-traits-needs (2026-12-16): 5S5 puts the eleven traits in the world hash and into weighing, so the run itself
-    /// differs (not only the hash), as its state note says.
+    /// differs (not only the hash), as its state note says. Seed 1 re-pinned again by 5S6 (2026-12-16): neuroticism moves a few scores.
     #[test]
     fn affect_off_keeps_the_state_hash_and_on_is_deterministic() {
-        for (seed, golden) in [(1, 0x61b2df060a9400efu64), (2, 0x86400b67c8217ea8), (3, 0xd3452a3e265ee04)] {
+        for (seed, golden) in [(1, 0xd3c335fcd75c27cau64), (2, 0x86400b67c8217ea8), (3, 0xd3452a3e265ee04)] {
             assert_eq!(run(seed, false), golden, "seed {seed}");
             let on = run(seed, true);
             assert_eq!(on, run(seed, true), "seed {seed}");
