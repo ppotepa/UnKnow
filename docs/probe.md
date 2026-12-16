@@ -63,6 +63,7 @@ Each command opens its own connection, so a crashed exchange never blocks the ne
 | `grant axe` | A probe aid: an axe in the player's hands (the town gives the player none), to try felling. The ledger is not told, so a day-end balance of that run need not hold. | `granted axe` |
 | `close` | Presses Escape until the world has the keys again (at most 4 presses). Use it when `act` opened a talk menu and commands answer `err busy`. | `closed focus=world` |
 | `examine` | Lists everything on the tables, counters and shelves within four tiles in front (and within one tile) (needs `--living on`); never the hidden owner. | `examined text="On the table: bowl x2, notebook."` |
+| `requests` | The book's requests page, one row each, with the leader's tasks the player knows of (needs `--leader`, packet 7G8). | `request n=1 text="Keep watch over the town (by day 68, 18 coins) Done. You were paid 18 coins by ..."` |
 | `journal` | Lists the journal page, newest first, one entry per line; the first purchase and the first gift are written there. | `entry n=1 text="You gave Mara a loaf."` |
 | `key NAME [frames=N]` | Presses a game key (`Up`, `Down`, `Z`, `X`, `Tab` …) for N frames. With the living world on (the default), `key T` opens the box to type in (`focus part=line`), `Z` sends and closes it, `X` cancels it. | `key Z ok` |
 | `type TEXT` | Types text into the open composer, as a keyboard would. | `type ok` |
@@ -305,3 +306,28 @@ A tree refuses without an axe and falls with one (twenty minutes, eight wood, `t
 Further `action` values (6G2): attack, defend, hit, stunned, sleep, death. `look` also lists beasts: `beast id=.. kind=boar|squirrel x=.. y=.. dist=.. action=idle|attack|hit|stunned|sleep|dead`.
 
 Sources of the fight poses (6G4), the same in the picture and the probe: `death` for any person with health 0; `stunned` for a standing person with 8 health or less; `defend` for the player in the throw-back after a goring while armour is worn (`hit` bare); a beast shows `hit` for the 14 frames of the player's swing that kills it or makes it flee, then `dead` or `stunned`. Test: `a person at health 0 shows death` is `figures::tests::defend_stunned_and_death_follow_health_and_armour`.
+
+### 6. A task of the leader, taken and paid (packet 7G8)
+
+`--leader neurotic` turns the leader on (off by default); `state` then has `task id=N state=open|taken-by-you|done ... budget=B` lines. Start with `--seed 1 --leader neurotic`, wait days until a task with a wage is open, then:
+
+```
+goto board
+face n
+act
+key Z
+key Right
+key Down
+key Z
+requests
+key T
+requests
+close
+wait minutes=1440
+wait minutes=1440
+wait minutes=1440
+requests
+state
+```
+
+What to check: the paper reads `category=job`; `requests` says "Posted by ..." then "You took it up ... N coins when it is done" after `key T`; after three days it says "Done. You were paid N coins" and `purse` has risen by N. `key Delete` on the board gives a taken task back. The test `tasks::probe_tests` runs this.

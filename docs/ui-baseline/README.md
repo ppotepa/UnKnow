@@ -174,3 +174,7 @@ The self page names each line in plain words (Condition, Trade, Feeling, Relatio
 2026-12-15, 4G6: game-board re-taken at both sizes: the board is its own screen of pinned papers.
 
 2026-12-16, 7G4: 52 pictures re-taken: every world view by day now carries the shadows of buildings, trees, the well and stalls, one step darker ground, falling west in the morning and east in the evening (noon: short, to the north). The side panel also moved in some pictures from work merged since the last retake (winter-bell differs only there). Digests unchanged, 21 of 21.
+
+## New pictures, 2026-12-16 (packet 7G8)
+
+The board's key strip gained `Del` (give back a task taken from the leader), so the two board pictures (`game-board.png`, both sizes) were taken again with `check.ps1`. Every other picture and every digest row is the same.
