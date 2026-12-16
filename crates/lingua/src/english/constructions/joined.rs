@@ -77,9 +77,8 @@ pub(super) fn construct(m: &Message, who: &Who, style: Style) -> Result<Vec<Piec
         Op::Says | Op::Believes | Op::Knows => Piece::Clause(attitude(&b, op, &args, &shape, neg)?),
         Op::Wants => Piece::Text(sentence(&wants(&b, &args, &shape, neg, style)?)),
         Op::Not => return Err(Gap::Unsupported("a negation of a negation")),
-        Op::AsksWhether | Op::AsksFor(_) => {
-            return Err(Gap::Unsupported("a question about a proposition (not written yet)"))
-        }
+        Op::AsksWhether => Piece::Clause(wonders(&b, &args, &shape, neg)?),
+        Op::AsksFor(_) => return Err(Gap::Unsupported("a question about a proposition (not written yet)")),
     };
     let mut out = Vec::new();
     if !shape.lead.is_empty() {
@@ -283,7 +282,9 @@ fn set_tenses(cond: &mut VerbGroup, main: &mut VerbGroup, kind: IfKind) {
         IfKind::Counter => {
             cond.tense = Tense::Past;
             cond.perfect = true;
-            would(main, true);
+            // A consequence that holds now is the mixed conditional (packet 6L1): "If you had come, I would stay."
+            let mixed = main.tense == Tense::Present && main.modal.is_none();
+            would(main, !mixed);
         }
     }
 }
@@ -384,6 +385,27 @@ fn attitude(b: &B, op: Op, args: &[NodeId], shape: &Shape, neg: bool) -> Result<
         args: vec![
             (Function::Subject, who_arg(b, *holder, Case::Subject)?),
             (Function::Object, Arg::Clause(Box::new(inner), Embed::That)),
+        ],
+        adjuncts: Vec::new(),
+        joined: Vec::new(),
+    })
+}
+
+/// "I wonder whether the shop is open.": the holder wonders, the proposition is a "whether" clause.
+fn wonders(b: &B, args: &[NodeId], shape: &Shape, neg: bool) -> Result<Clause, Gap> {
+    let [holder, event] = args else {
+        return Err(Gap::Unsupported("a wondering with no proposition"));
+    };
+    let (pid, pneg) = prop(b.m, *event)?;
+    let verb = reporting_verb("wonder", false, shape, neg);
+    let mut inner = b.clause(pid, pneg, &statement_shape()?)?;
+    inner.kind = ClauseType::Statement;
+    Ok(Clause {
+        kind: ClauseType::Statement,
+        verb,
+        args: vec![
+            (Function::Subject, who_arg(b, *holder, Case::Subject)?),
+            (Function::Object, Arg::Clause(Box::new(inner), Embed::Whether)),
         ],
         adjuncts: Vec::new(),
         joined: Vec::new(),
