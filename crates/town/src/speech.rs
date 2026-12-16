@@ -1743,6 +1743,13 @@ impl Chat {
         }
         let at = main.min(parts.len() - 1);
         parts[at] = plan.clone();
+        // How the speaker says it (packet 4S10): a rattled or low speaker says the same message
+        // shortly or broken. The message, the plan and the deed are not touched; the whole manner
+        // (a calm speaker, or the affect model off) leaves the text exactly as it was.
+        if self.mode == SpeechMode::Organic && said.is_none() && answers.len() == 1 && parts.len() == 1 {
+            let manner = reply::Mood::of(p.me, &gm.ground()).manner(plan.register);
+            answers = answers.into_iter().map(|a| a.in_manner(manner)).collect();
+        }
         // The plans are worded as the answer gives them: each part's `wording()` (equal to the plan
         // of the decision, so the realizer is handed what it was handed before).
         let wording: Vec<(SpeechPlan, answer::Via)> = if answers.len() == parts.len() {
@@ -1763,7 +1770,14 @@ impl Chat {
                 let planned: Vec<SpeechPlan> = wording.iter().map(|w| w.0.clone()).collect();
                 Engine.realize_many(&planned, &cx, var).text
             } else {
-                Engine.realize_varied(&wording[0].0, &cx, var).text
+                // A line the realizer words from its plan with a name or a greeting variant in it
+                // keeps that wording; the manner clips the rest (only a plain clause, and only
+                // when the realizer's own text is a clause of the message).
+                let whole = Engine.realize_varied(&wording[0].0, &cx, var);
+                match answers.first().and_then(|a| a.mannered()) {
+                    Some(t) if whole.lost.is_empty() && !matches!(wording[0].0.utt.act, Act::Greet | Act::Farewell) => t,
+                    _ => whole.text,
+                }
             }
         });
         // A name the player gave is used when a turn opens or closes with a greeting or a farewell.
