@@ -124,6 +124,7 @@ fn scenario_of(name: String, v: &Variant, offset: u64, steps: Vec<Step>) -> Scen
         place: None,
         time: (clock(v.time) + offset) % 86_400,
         edits: Edits { traits: own(v.traits), mood: own(v.mood), needs: own(v.needs) },
+        bystanders: Vec::new(),
         steps,
     }
 }
