@@ -88,21 +88,31 @@ pub fn face(pen: &mut Pen, person: &Person, g: &Head, rp: i32, d: &mut Dice) {
 }
 
 /// The expression layer: the brows and the mouth, as the person's mood draws them.
-pub fn expression(pen: &mut Pen, person: &Person, g: &Head, rp: i32) {
+pub fn expression(pen: &mut Pen, person: &Person, g: &Head, rp: i32, open: bool) {
     let (cxp, cyp) = (pen.x(g.cx), pen.y(g.cy));
     let eye_y = eye_row(person, cyp, rp);
     let gap = (rp * 2 / 5).max(1);
     let mood = person.mood;
+    // A speaking mouth is open: the surprised mouth, whatever the mood of the brows.
+    let said = if open { Mood::Surprise } else { mood };
     let c = &mut *pen.cell;
     match g.view {
         View::Front => {
             brows(c, person, cxp, eye_y, gap, rp, mood);
-            mouth(c, person, cxp, cyp + rp * 3 / 5 + if person.age == Age::Child { 0 } else { 1 }, rp, mood);
+            let at = cyp + rp * 3 / 5 + if person.age == Age::Child { 0 } else { 1 };
+            mouth(c, person, cxp, at, rp, said);
+            if open && rp < 5 {
+                c.set(cxp, at + 1, p::INK);
+            }
         }
         _ => {
             let ex = cxp + rp / 2;
             brows(c, person, ex - 1, eye_y, 0, rp, mood);
-            mouth(c, person, cxp + rp / 2, cyp + rp * 3 / 5 + 1, rp / 2 + 1, mood);
+            let at = cyp + rp * 3 / 5 + 1;
+            mouth(c, person, cxp + rp / 2, at, rp / 2 + 1, said);
+            if open && rp / 2 + 1 < 5 {
+                c.set(cxp + rp / 2, at + 1, p::INK);
+            }
         }
     }
 }

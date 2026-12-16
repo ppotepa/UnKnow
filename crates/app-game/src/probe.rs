@@ -446,6 +446,7 @@ fn person_row(g: &Game, who: PersonId) -> String {
         .kv("y", at.y)
         .kv("dist", at.steps_to(g.player_tile()))
         .kv("activity", format!("{:?}", body.activity).to_lowercase())
+        .kv("action", crate::figures::action_of(g, who, body.moving && g.room.is_none()).name())
         .kv("expression", format!("{:?}", g.sim.tension(who).expression()).to_lowercase())
         .done()
 }
@@ -711,6 +712,8 @@ pub(crate) fn state(g: &Game) -> Vec<String> {
         .kv("place", here_name(g))
         .kv("inside", u8::from(g.room.is_some()))
         .kv("facing", facing(g.facing).word())
+        .kv("action", crate::figures::action_of(g, g.player, g.walked > 0).name())
+        .kv("carrying", if crate::figures::carrying_of(g, g.player) { "yes" } else { "no" })
         .kv("health", status::health_word(g.soc.health[me].min(100)))
         .kv("coins", coins_of(g));
     // With the living world on, what the town's ledger holds for the player (trade in the chat moves these).

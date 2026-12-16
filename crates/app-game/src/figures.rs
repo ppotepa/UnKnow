@@ -8,7 +8,7 @@
 
 use art::asset::person_key;
 use art::cache::Cache;
-use art::people::{self, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Mood, Person};
+use art::people::{self, Action, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Mood, Person};
 use art::Cell;
 use kernel::PersonId;
 use pane::model::Portrait;
@@ -76,6 +76,8 @@ pub(crate) fn person_of(id: PersonId, look: Look, age: u8, goods: &Holdings) -> 
         mood: Mood::Neutral,
         blink: false,
         breath: false,
+        action: Action::Idle,
+        carrying: false,
     }
 }
 
@@ -110,6 +112,65 @@ pub(crate) fn alive(who: &mut Person, anim: u64, id: PersonId, standing: bool) {
     let n = id.0 as u64;
     who.breath = standing && (anim + 37 * n) / 45 % 2 == 1;
     who.blink = standing && (anim + 53 * n).is_multiple_of(210);
+}
+
+/// What a person does with their body now, from the game's own state (6G1): the walk or run of a
+/// body that moves, a word spoken or heard (the hearing's talks, the open conversation), the swing of
+/// the axe after a felling, the trade's work at the place of work; everything else stands. `moving`
+/// is whether the person walks in this frame.
+pub(crate) fn action_of(g: &crate::game::Game, who: PersonId, moving: bool) -> Action {
+    if moving {
+        return if who == g.player && g.running { Action::Run } else { Action::Walk };
+    }
+    if who == g.player {
+        return if g.anim < g.swing_until {
+            Action::Chop
+        } else if g.conv.is_some() {
+            Action::Listen
+        } else {
+            Action::Idle
+        };
+    }
+    if g.conv.as_ref().is_some_and(|c| c.who == who) {
+        return Action::Talk;
+    }
+    let mut action = None;
+    for (_, t) in g.visible_talks() {
+        if t.speaker == who {
+            action = Some(Action::Talk);
+            break;
+        }
+        if t.other == who {
+            action = Some(Action::Listen);
+        }
+    }
+    action.unwrap_or_else(|| {
+        let body = &g.sim.bodies()[who.index()];
+        if body.activity == world::Activity::Work { work_action(&g.sim.world().person(who).trade) } else { Action::Idle }
+    })
+}
+
+/// The motion of a trade at its work: the smith's and carpenter's hammer, the farmer's hoe, the
+/// hands at the counter or bench of the rest of the trades that make or keep; none for those who only watch.
+pub(crate) fn work_action(trade: &str) -> Action {
+    match trade {
+        "smith" | "carpenter" | "cooper" => Action::Hammer,
+        "farmer" => Action::Dig,
+        "newcomer" | "warden" | "acolyte" => Action::Idle,
+        _ => Action::Tend,
+    }
+}
+
+/// Whether a person carries a load in both arms: wood, planks, grain or flour in the hands.
+pub(crate) fn carrying_of(g: &crate::game::Game, who: PersonId) -> bool {
+    use world::things::Kind;
+    g.life.living().is_some_and(|l| l.things.held_by(who).into_iter().any(|id| l.things.get(id).is_some_and(|t| matches!(t.kind, Kind::Wood | Kind::Plank | Kind::Grain | Kind::Flour))))
+}
+
+/// The frame of a standing action at the animation frame `anim`: a new one every eight frames, each
+/// person out of step with the rest by their id.
+pub(crate) fn pose_step(anim: u64, who: PersonId) -> u8 {
+    ((anim / 8 + who.0 as u64) % 4) as u8
 }
 
 /// The seed the art crate draws a person's small details from.
@@ -268,6 +329,79 @@ mod tests {
         c.clear(255);
         draw(&mut c, 32, 60, t, d);
         f.pixels
+    }
+
+    /// The trade at its work makes the motion of that trade; the watchers stand.
+    #[test]
+    fn each_trade_has_its_motion() {
+        assert_eq!(work_action("smith"), Action::Hammer);
+        assert_eq!(work_action("farmer"), Action::Dig);
+        assert_eq!(work_action("host"), Action::Tend);
+        assert_eq!(work_action("warden"), Action::Idle);
+        for t in world::social::TRADES {
+            assert_eq!(work_action(t) == Action::Idle, matches!(t, "newcomer" | "warden" | "acolyte"), "{t}");
+        }
+    }
+
+    /// The player's action follows the game: a walk, a run, the swing after a felling, a talk open.
+    #[test]
+    fn the_players_action_follows_the_state_of_the_game() {
+        let mut g = game();
+        let me = g.player;
+        assert_eq!(action_of(&g, me, false), Action::Idle);
+        assert_eq!(action_of(&g, me, true), Action::Walk);
+        g.running = true;
+        assert_eq!(action_of(&g, me, true), Action::Run);
+        assert_eq!(action_of(&g, me, false), Action::Idle, "running on the spot is a stand");
+        g.running = false;
+        g.anim = 100;
+        g.swing_until = 140;
+        assert_eq!(action_of(&g, me, false), Action::Chop);
+        g.anim = 140;
+        assert_eq!(action_of(&g, me, false), Action::Idle, "the swing ends");
+    }
+
+    /// A person at their work, standing, shows the motion of their trade, and the picture is not the idle one.
+    #[test]
+    fn people_at_work_show_their_trade_and_differ_from_idle() {
+        let mut g = game();
+        let mut seen = 0;
+        for _ in 0..60 {
+            for _ in 0..600 {
+                g.step();
+            }
+            for i in 0..g.player.0 {
+                let who = PersonId(i);
+                let body = g.sim.bodies()[i as usize];
+                if body.activity != world::Activity::Work || body.moving || !g.with_player(who) {
+                    continue;
+                }
+                let want = work_action(&g.sim.world().person(who).trade);
+                assert_eq!(action_of(&g, who, false), want, "person {i}");
+                if want != Action::Idle {
+                    seen += 1;
+                    let idle = crate::view::dress_for(&g, who, sim::Facing::Right, 0, Action::Idle);
+                    let work: Vec<Vec<u8>> = (0..4).map(|f| pixels(&Dress { step: f, ..crate::view::dress_for(&g, who, sim::Facing::Right, 0, want) }, 32)).collect();
+                    assert!(work.iter().any(|w| *w != pixels(&idle, 32)), "{want:?} differs from idle");
+                    assert!(work.iter().any(|w| *w != work[0]), "{want:?} moves");
+                }
+            }
+            if seen > 0 {
+                break;
+            }
+        }
+        assert!(seen > 0, "somebody was seen at work");
+    }
+
+    /// The player's frames: the walk, the run and the chop each draw their own figure.
+    #[test]
+    fn walk_run_and_chop_draw_different_figures() {
+        let g = game();
+        let me = g.player;
+        let pic = |a: Action, step: u8| pixels(&Dress { step, ..crate::view::dress_for(&g, me, sim::Facing::Right, 1, a) }, 32);
+        assert_ne!(pic(Action::Walk, 1), pic(Action::Run, 1));
+        assert_ne!(pic(Action::Walk, 1), pic(Action::Chop, 2));
+        assert_ne!(pic(Action::Idle, 0), pic(Action::Talk, 1));
     }
 
     #[test]

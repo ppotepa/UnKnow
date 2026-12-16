@@ -172,6 +172,8 @@ pub struct Game {
     pub(crate) held: [bool; 4],
     /// True while the run key is held: the player walks twice as fast.
     pub(crate) running: bool,
+    /// The animation frame until which the player swings the axe (set by a felling). In no hash.
+    pub(crate) swing_until: u64,
     /// The event of the direction key last pressed, which a walk through a door answers to.
     pub(crate) pushed: Option<kernel::EventId>,
     happenings: Vec<sim::Timed>,
@@ -329,6 +331,7 @@ impl Game {
             voice: RuleVoice,
             held: [false; 4],
             running: false,
+            swing_until: 0,
             pushed: None,
             happenings: Vec::new(),
             board,

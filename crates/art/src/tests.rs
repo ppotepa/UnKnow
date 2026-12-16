@@ -3,7 +3,7 @@
 
 use crate::cell::{Cell, CLEAR};
 use crate::people::layers::{Layer, ORDER};
-use crate::people::{self, figure, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Mood, Person};
+use crate::people::{self, figure, Accessory, Action, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Mood, Person};
 use crate::{all_leaves, draw, particles, style, Category, Leaf, CATEGORIES};
 use present::palette as p;
 
@@ -221,6 +221,8 @@ fn every_layer_value_is_drawn() {
         mood: Mood::Neutral,
         blink: false,
         breath: false,
+        action: Action::Walk,
+        carrying: false,
     };
     let size = 48;
     // (name, the changed person, whether the portrait shows it: a belt pouch is below the portrait)
@@ -366,8 +368,9 @@ fn people_at(size: i32) -> Vec<Cell> {
 }
 
 /// The fingerprints of the figures and portraits at 16, 24, 32 and 48, as the generator drew them
-/// before the size 64 was added (5G5). A change here is a change of the shipped pictures.
-const SHIPPED: [(i32, u64); 4] = [(16, 0xfe32_6f85_92e5_4e57), (24, 0x3b25_bb19_fbac_ca77), (32, 0x19a2_0960_1b83_8ef8), (48, 0x25d7_5723_151e_271b)];
+/// before the size 64 was added (5G5), re-recorded once by 6G1 (the eyes kept clear of hair and headwear in
+/// every pose: see docs/state/6G1.md). A change here is a change of the shipped pictures.
+const SHIPPED: [(i32, u64); 4] = [(16, 0xd8cc_d885_ea29_9cb4), (24, 0xc5e6_871d_95e0_019b), (32, 0x5f4a_5080_cc14_98a8), (48, 0xeb3f_9fce_4225_9c67)];
 
 #[test]
 fn the_shipped_sizes_keep_their_pixels() {

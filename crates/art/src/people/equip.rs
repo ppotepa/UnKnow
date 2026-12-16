@@ -110,3 +110,40 @@ fn basket(pen: &mut Pen, g: Grip) {
         }
     }
 }
+
+/// The tool of a trade in the hand of a person who holds nothing: a hammer, a hoe or an axe.
+pub fn tool(pen: &mut Pen, action: super::Action, g: Grip) {
+    use super::Action;
+    match action {
+        Action::Hammer => {
+            shaft(pen, g, g.x, g.y + g.s(12), g.x, g.y - g.s(12));
+            pen.rect(g.x - g.s(6), g.y - g.s(18), g.x + g.s(6), g.y - g.s(10), p::ROCK_DARK);
+            pen.rect(g.x - g.s(6), g.y - g.s(18), g.x + g.s(6), g.y - g.s(16), p::ROCK);
+            if g.tier >= 2 {
+                pen.rect(g.x + g.s(4), g.y - g.s(17), g.x + g.s(6), g.y - g.s(11), p::ROCK_LIGHT);
+            }
+        }
+        Action::Dig => {
+            shaft(pen, g, g.x, g.y + g.s(16), g.x, g.y - g.s(22));
+            pen.trapezoid(g.x + g.s(3), g.y - g.s(25), g.s(6), g.y - g.s(19), g.s(6), p::ROCK);
+            if g.tier >= 2 {
+                pen.rect(g.x - g.s(2), g.y - g.s(25), g.x + g.s(10), g.y - g.s(24), p::ROCK_LIGHT);
+            }
+        }
+        Action::Chop => axe(pen, g),
+        _ => {}
+    }
+}
+
+/// A load held at the chest, centred on (x, y): a stack of logs bound with a cord.
+pub fn pile(pen: &mut Pen, x: i32, y: i32, tier: u8) {
+    pen.rect(x - 9, y, x + 10, y + 6, p::TRUNK);
+    pen.rect(x - 9, y, x + 10, y + 1, p::FENCE);
+    pen.rect(x - 7, y - 5, x + 8, y, p::FENCE);
+    pen.rect(x - 7, y - 1, x + 8, y, p::TRUNK);
+    pen.ellipse(x - 9, y + 3, 2, 3, p::DOOR);
+    pen.ellipse(x + 9, y + 3, 2, 3, p::DOOR);
+    if tier >= 1 {
+        pen.rect(x - 1, y - 5, x + 2, y + 6, p::CROP);
+    }
+}

@@ -221,7 +221,10 @@ pub(crate) fn perform(g: &mut Game, goal: Goal, a: Action) -> bool {
     match out.change {
         Change::None => {}
         Change::Fell => match fell(g, at) {
-            Ok(wood) => text = format!("You fell the tree and take {wood} wood."),
+            Ok(wood) => {
+                g.swing_until = g.anim + 40;
+                text = format!("You fell the tree and take {wood} wood.");
+            }
             Err(e) => {
                 g.say_toast(e);
                 return false;
