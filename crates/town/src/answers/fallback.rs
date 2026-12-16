@@ -214,3 +214,119 @@ pub fn repair(r: Option<&Repair>, line: &str, have: bool, seed: u64) -> Option<(
 /// part that is missing.
 pub const SHORT_NAMED: [&str; 5] = ["Which part?", "I lost you there.", "Say it another way?", "Which word?", "What do you mean by that?"];
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::project::Projects;
+    use crate::speech::resident_stands;
+    use kernel::Unit;
+    use know::fx::{Belief, GistForms};
+    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use overmind::{Persona, Society};
+    use sim::Sim;
+    use world::things::Stand;
+    use world::{Evidence, Gist, Moment, Params, Pos, Sheet, Site, Skill, Temperament, Who};
+
+    struct Town {
+        sim: Sim,
+        soc: Society,
+        projects: Projects,
+        stands: Vec<Stand>,
+    }
+
+    fn town() -> Town {
+        let world = genesis::generate(&Params { seed: 1, ..Params::default() });
+        let visitor = PersonId(world.people.len() as u32);
+        let sim = Sim::new(world);
+        let h = Unit::HALF;
+        let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
+        let soc = Society::from_world(sim.world(), persona, sim.now());
+        let mut stands = resident_stands(&sim);
+        stands.push(Stand { who: visitor, place: None, tile: Pos::new(0, 0) });
+        Town { sim, soc, projects: Projects::new(), stands }
+    }
+
+    fn say(t: &Town, me: PersonId, act: Act, c: Option<&Content>, again: Option<&SpeechPlan>) -> String {
+        let _ = crate::answer::old_composer();
+        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None };
+        let a = Lad { me, asker: PersonId(t.sim.world().people.len() as u32), now: GameTime(40_000), reg: Register::Plain, g: &g, again };
+        Engine.realize(&ladder(&a, act, c), &LanguageContext::everything()).text
+    }
+
+    fn about(k: Concept) -> Content {
+        let mut c = Content::new(Concept::Sell);
+        c.agent = Arg::Unknown;
+        c.thing = Arg::Thing { concept: k, det: lingua::english::Det::Bare, referent: None };
+        c
+    }
+
+    #[test]
+    fn rung_two_names_a_trade_that_lives_in_the_town_and_not_one_that_does_not() {
+        let t = town();
+        let me = PersonId(0);
+        let host = t.sim.world().people[0].trade.clone();
+        assert_eq!(host, "host");
+        assert_eq!(say(&t, me, Act::AskWh(Wh::Who), Some(&about(Concept::Iron)), None), "Ask the smith.");
+        assert_eq!(say(&t, me, Act::AskWh(Wh::Who), Some(&about(Concept::Wood)), None), "Ask the builder.");
+        // a resident never sends one to oneself: a host asked about bread asks back or says nothing
+        assert_ne!(say(&t, me, Act::AskWh(Wh::Who), Some(&about(Concept::Inn)), None), "Ask the host.");
+    }
+
+    #[test]
+    fn rung_three_asks_back_once_then_rung_four() {
+        let t = town();
+        let me = PersonId(0);
+        let c = about(Concept::Book);
+        assert_eq!(say(&t, me, Act::AskWh(Wh::Who), Some(&c), None), "Do you want the book?");
+        let back = Say::new(Act::AskIf, Concept::Want).agent(Np::Addressee).thing(Np::The(Concept::Book)).plan();
+        assert_eq!(say(&t, me, Act::AskWh(Wh::Who), Some(&c), Some(&back)), "I don't know.");
+        assert_eq!(say(&t, me, Act::AskWh(Wh::Who), None, None), "I don't know.");
+        // "Really?" with nothing said before it asks what is meant
+        assert_eq!(say(&t, me, Act::AskIf, None, None), "What do you mean?");
+    }
+
+    #[test]
+    fn rung_one_is_what_is_held_of_a_named_person() {
+        let mut t = town();
+        let me = PersonId(0);
+        let (other, first) = t
+            .sim
+            .world()
+            .people
+            .iter()
+            .find_map(|p| {
+                let first = p.name.split_whitespace().next()?.to_string();
+                let one = t.sim.world().people.iter().filter(|q| q.name.split_whitespace().next() == Some(first.as_str())).count() == 1;
+                (p.id != me && one).then(|| (p.id, first))
+            })
+            .expect("a resident with a name of its own");
+        let mut c = Content::new(Concept::Be);
+        c.agent = Arg::Name(first);
+        t.soc.minds.adjust(me, other, 30, 0, 0);
+        let inn = t.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).expect("an inn").clone();
+        let claim = Gist::new("Live").agent(Who::Person(other)).at(Site::At(inn.id)).on(Moment::Day(0));
+        t.soc.minds.learn(me, Belief { claim, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: GameTime(0), worn: 0 });
+        t.stands.retain(|s| s.who != other);
+        let said = say(&t, me, Act::AskIf, Some(&c), None);
+        assert!(said.contains(&inn.name), "{said}");
+    }
+
+    #[test]
+    fn repair_names_each_trouble() {
+        let word = |line: &str, w: &str| {
+            let s = line.find(w).unwrap();
+            (s, s + w.len())
+        };
+        let line = "Do you have a pen?";
+        let r = Repair::UnknownWord(word(line, "pen"));
+        assert!(["What is a pen?", "A what?", "A pen? What is that?"].contains(&repair(Some(&r), line, true, 0).unwrap().0.as_str()));
+        let line = "Do you sell cheese?";
+        assert_eq!(repair(Some(&Repair::UnknownWord(word(line, "cheese"))), line, true, 0).unwrap().0, "I don't have cheese.");
+        assert_eq!(repair(Some(&Repair::UnresolvedReferent), "Can I buy it?", false, 0).unwrap().0, "Which one?");
+        assert_eq!(repair(Some(&Repair::AmbiguousReferent), "Is he here?", false, 0).unwrap().0, "Who?");
+        assert_eq!(repair(None, "Do you sell the ... at the bakery?", false, 0).unwrap().0, "The bakery, you said?");
+        assert_eq!(repair(None, "Do you sell bread?", false, 0), None);
+        assert_eq!(half_heard("Bran stole ... from ..."), Some("Stole, you said?".to_string()));
+    }
+}
