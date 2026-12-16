@@ -14,6 +14,9 @@ const MUSIC: usize = 6;
 
 /// Master gain of the mix, 8.8 fixed point (512 is ×2).
 const MASTER: u16 = 512;
+
+/// The level of the music voices a new `Music` starts at, 0 to 255 (`Music::set_volume`).
+pub const DEFAULT_VOLUME: u8 = 255;
 use crate::seq::{Clock, TICKS_PER_ROW};
 use crate::synth::{Instrument, Note, Pitch16, Synth, Wave};
 use crate::themes::theme;
@@ -378,6 +381,12 @@ pub struct Music {
     start_row: u64,
     music_on: bool,
     scale: u32,
+    /// The player's level of the music voices, 0 to 255.
+    volume: u8,
+    /// The share of its level the music keeps under speech, 0 to 100.
+    duck: u8,
+    /// The music rests: its voices are faded out while the clock runs on.
+    resting: bool,
     gains: [u8; MUSIC],
     act: [Option<Active>; MUSIC],
     later: [Option<Later>; MUSIC],
@@ -406,6 +415,9 @@ impl Music {
             start_row: 0,
             music_on: true,
             scale: 100,
+            volume: DEFAULT_VOLUME,
+            duck: 100,
+            resting: false,
             gains: [0; MUSIC],
             act: [None; MUSIC],
             later: [None; MUSIC],
@@ -487,6 +499,61 @@ impl Music {
         self.apply_gains(256, 256);
     }
 
+    /// Sets the level of the music voices, 0 to 255; the effects, the speech blips and the
+    /// steps keep theirs.
+    pub fn set_volume(&mut self, volume: u8) {
+        if volume != self.volume {
+            self.volume = volume;
+            self.apply_gains(256, 256);
+        }
+    }
+
+    /// The level of the music voices, 0 to 255.
+    pub fn volume(&self) -> u8 {
+        self.volume
+    }
+
+    /// Ducks the music under speech to `percent` of its level (100 ends the duck). The change
+    /// takes about a third of a second.
+    pub fn duck(&mut self, percent: u8) {
+        let percent = percent.min(100);
+        if percent != self.duck {
+            self.duck = percent;
+            self.apply_gains(RATE / 3, RATE / 3);
+        }
+    }
+
+    /// Lets the music rest: its voices fade out over about two seconds while the clock runs
+    /// on, so that it comes back in time; `false` brings it back over a beat.
+    pub fn rest(&mut self, on: bool) {
+        if on != self.resting {
+            self.resting = on;
+            let beat = self.beat_samples();
+            self.apply_gains(beat, RATE * 2);
+        }
+    }
+
+    /// Whether the music rests.
+    pub fn resting(&self) -> bool {
+        self.resting
+    }
+
+    /// How many times the playing theme has come round to its start since it began.
+    pub fn passes(&self) -> u32 {
+        let Some(id) = self.cur else { return 0 };
+        let longest = theme(id).layers.iter().map(|l| l.rows.len()).max().unwrap_or(0) as u64;
+        let row = self.clock.position().row;
+        if longest == 0 || row < self.start_row {
+            return 0;
+        }
+        u32::try_from((row - self.start_row) / longest).unwrap_or(u32::MAX)
+    }
+
+    /// A soft blip for a spoken line, on effect slot 1.
+    pub fn blip(&mut self, seed: u32) {
+        self.effect(1, crate::blip(seed));
+    }
+
     /// Writes the next samples. Rendering in one call equals rendering in chunks.
     pub fn render(&mut self, out: &mut [i16]) {
         if self.kick {
@@ -547,12 +614,13 @@ impl Music {
         let t = self.cur.map(theme);
         for v in 0..MUSIC {
             let sounds = self.music_on
+                && !self.resting
                 && t.is_some_and(|t| {
                     t.layers.iter().any(|l| {
                         l.from <= self.intensity && (l.voice as usize == v || l.echo.is_some_and(|e| e.voice as usize == v))
                     })
                 });
-            let want = if sounds { (255 * self.scale / 100) as u8 } else { 0 };
+            let want = if sounds { (255 * self.scale / 100 * u32::from(self.volume) / 255 * u32::from(self.duck) / 100) as u8 } else { 0 };
             if want != self.gains[v] {
                 let ramp = if want > self.gains[v] { up } else { down };
                 self.synth.set_gain(v, want, ramp);
@@ -1129,6 +1197,68 @@ mod tests {
         let mut out = vec![0i16; RATE as usize];
         m.render(&mut out);
         assert!(out.iter().any(|&x| x.unsigned_abs() > 100));
+    }
+
+    fn rms(v: &[i16]) -> u64 {
+        let sum: u64 = v.iter().map(|&x| (i64::from(x) * i64::from(x)) as u64).sum();
+        ((sum / v.len().max(1) as u64) as f64).sqrt() as u64
+    }
+
+    /// One second of Day at level 2 after two seconds of settling, with `change` applied in between.
+    fn day_after(change: impl Fn(&mut Music)) -> Vec<i16> {
+        let mut m = Music::new(0);
+        m.cue(cue(ThemeId::Day, 2));
+        let mut out = vec![0i16; 2 * RATE as usize];
+        m.render(&mut out);
+        change(&mut m);
+        let mut out = vec![0i16; 4 * RATE as usize];
+        m.render(&mut out);
+        out[3 * RATE as usize..].to_vec()
+    }
+
+    #[test]
+    fn the_volume_and_the_duck_lower_the_music_and_a_rest_silences_it() {
+        let full = rms(&day_after(|_| {}));
+        let half = rms(&day_after(|m| m.set_volume(128)));
+        let ducked = rms(&day_after(|m| m.duck(50)));
+        let resting = day_after(|m| m.rest(true));
+        assert!(full > 400, "{full}");
+        assert!(half * 10 < full * 7 && half * 10 > full * 3, "{half} of {full}");
+        assert!(ducked * 10 < full * 7 && ducked * 10 > full * 3, "{ducked} of {full}");
+        assert!(resting.iter().all(|&x| x.unsigned_abs() <= 8), "a rest is silent");
+    }
+
+    #[test]
+    fn a_rest_ends_and_the_music_is_back_and_effects_sound_through_it() {
+        let mut m = Music::new(0);
+        m.cue(cue(ThemeId::Day, 2));
+        m.rest(true);
+        let mut out = vec![0i16; 3 * RATE as usize];
+        m.render(&mut out);
+        assert!(m.resting());
+        m.effect(0, crate::footstep(false));
+        let mut out = vec![0i16; 2000];
+        m.render(&mut out);
+        assert!(out.iter().any(|&x| x.unsigned_abs() > 100), "a step sounds while the music rests");
+        m.rest(false);
+        let mut out = vec![0i16; 2 * RATE as usize];
+        m.render(&mut out);
+        assert!(rms(&out[RATE as usize..]) > 400, "the music is back");
+    }
+
+    #[test]
+    fn passes_count_the_loops_of_the_playing_theme() {
+        let mut m = Music::new(0);
+        assert_eq!(m.passes(), 0);
+        m.cue(cue(ThemeId::Fear, 3));
+        let mut out = vec![0i16; RATE as usize];
+        m.render(&mut out);
+        assert_eq!(m.passes(), 0);
+        // Fear's loop is 12 seconds: after 13 it has come round once.
+        for _ in 0..12 {
+            m.render(&mut out);
+        }
+        assert_eq!(m.passes(), 1);
     }
 
     #[test]
