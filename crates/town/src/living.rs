@@ -138,6 +138,8 @@ pub struct Living {
     pub(crate) adopted: bool,
     /// Each person's coins as of the last settling: what ledger and holdings agreed on.
     pub(crate) seen: Vec<u32>,
+    /// What the last day brought, for a reader who wants it after `Life::morning` (packet 6S11); not hashed, not saved.
+    pub last_report: LivingReport,
 }
 
 // --- Choices that minds will take over later -------------------------------------------
@@ -255,6 +257,7 @@ impl Living {
             wage_mark: 0,
             adopted: false,
             seen: Vec::new(),
+            last_report: LivingReport::default(),
         };
         for p in &world.people {
             l.ledger.open(Account::Person(p.id), default_coins(&p.trade));
@@ -491,7 +494,49 @@ impl Living {
         self.terrain.grow(day);
         rep.regrown = self.mature().saturating_sub(before);
         rep.hungry = world.people.iter().filter(|p| self.hunger(p.id) >= HUNGRY).map(|p| p.id).collect();
+        self.last_report = rep.clone();
         rep
+    }
+
+    /// A real transfer (packet 6S11): `qty` of `kind` leaves a place that holds it in surplus and
+    /// lands at `to`, as one ledger move between owners (not an import). The source keeps `keep`
+    /// of a stackable kind. Returns how many moved, 0 when no place can spare any.
+    pub fn transfer_goods(&mut self, world: &World, kind: Kind, qty: u16, to: PlaceId, keep: u16) -> u16 {
+        let spots = world::rooms::lay(world, to).spots;
+        let Some(&pos) = spots.get(4 % spots.len().max(1)) else { return 0 };
+        let stacks = kind.info().stacks;
+        let mut best: Option<(u16, ThingId, PlaceId)> = None;
+        for id in self.things.ids() {
+            let Some(t) = self.things.get(id).copied() else { continue };
+            if t.kind != kind {
+                continue;
+            }
+            let (Owner::Place(src), At::Room(root, _)) = (t.owner, self.things.root(id)) else { continue };
+            if src != root || src == to {
+                continue;
+            }
+            let spare = if stacks { t.qty.saturating_sub(keep) } else { t.qty };
+            if spare > 0 && best.is_none_or(|b| spare > b.0) {
+                best = Some((spare, id, src));
+            }
+        }
+        let Some((spare, id, src)) = best else { return 0 };
+        let take = qty.min(spare);
+        let whole = self.things.get(id).is_some_and(|t| take >= t.qty);
+        let snap = self.things.clone();
+        let at = At::Room(to, pos);
+        let moved = if whole { self.things.move_to(id, at).map(|_| id) } else { self.things.split(id, take, at) };
+        let moved = moved.and_then(|m| self.things.set_owner(m, Owner::Place(to)).map(|_| m));
+        match moved {
+            Ok(m) => {
+                self.ledger.record_move(m, take, Owner::Place(src), Owner::Place(to));
+                take
+            }
+            Err(_) => {
+                self.things = snap;
+                0
+            }
+        }
     }
 
     fn mature(&self) -> u32 {
@@ -1199,7 +1244,7 @@ impl Living {
             Some(_) => return None,
             None => ledger.entries().len(),
         };
-        let l = Living { things, terrain, ledger, last: has_last.then_some(last), hunger, job, ovens, seen_rev, start, wage_mark, adopted, seen };
+        let l = Living { things, terrain, ledger, last: has_last.then_some(last), hunger, job, ovens, seen_rev, start, wage_mark, adopted, seen, last_report: LivingReport::default() };
         l.reconcile().ok()?;
         Some(l)
     }
