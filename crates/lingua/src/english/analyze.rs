@@ -39,8 +39,8 @@ impl W {
 
 fn make_word(t: &Tok, cx: &LanguageContext) -> W {
     // The 115 of `Concept::ALL` need the listener's vocabulary; the rest (`MORE`) the reader understands always.
-    // `Family`, `Happen` and `Talk` stay closed: the reader of roles and `topics.rs` read them (kin as the theme of "have", news as a topic) and the old parser does not.
-    let known = |c: Concept| (!Concept::ALL.contains(&c)) || cx.knows.binary_search(&c).is_ok();
+    // `Family` and `Happen` stay closed: the reader of roles and `topics.rs` read them (kin as the theme of "have", news as a topic) and the old parser does not. `Talk` was opened for the corpus (5L7).
+    let known = |c: Concept| (!matches!(c, Concept::Family | Concept::Happen) && !Concept::ALL.contains(&c)) || cx.knows.binary_search(&c).is_ok();
     let mut w = W {
         t: t.t.clone(),
         orig: t.orig.clone(),
@@ -156,7 +156,7 @@ fn quality_of(t: &str) -> Option<Quality> {
         "ready" => Quality::Ready,
         "dangerous" | "unsafe" => Quality::Dangerous,
         "broken" => Quality::Broken,
-        "great" | "excellent" | "lovely" | "delicious" | "tasty" | "wonderful" | "nice" | "superb" => Quality::Good,
+        "great" | "decent" | "excellent" | "lovely" | "delicious" | "tasty" | "wonderful" | "nice" | "superb" => Quality::Good,
         "terrible" | "awful" | "horrible" => Quality::Bad,
         "right" | "correct" | "true" => Quality::Right,
         "sure" | "certain" => Quality::Sure,
@@ -2255,6 +2255,11 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
             if !words[i].cls && words[i].nn.is_none() && words[i].vb.is_some_and(|(c, f)| f == Form::Past && !Concept::ALL.contains(&c)) && BE.contains(&words[i - 1].t.as_str()) {
                 words[i].vb = None;
                 words[i].unk = true;
+                // ... unless the word is also a quality of the reader ("The bread is lost.").
+                if let Some(q) = quality_of(&words[i].t) {
+                    words[i].qual = Some(q);
+                    words[i].unk = false;
+                }
             }
         }
         for i in 0..words.len().saturating_sub(1) {

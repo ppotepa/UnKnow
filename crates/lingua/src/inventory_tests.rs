@@ -377,6 +377,18 @@ const NEW_QUALITIES: &[(&str, Quality, &str)] = &[
     ("near", Quality::Near, "Near"),
     ("hungry", Quality::Hungry, "Hungry"),
     ("long", Quality::Long, "Long"),
+    ("best", Quality::Best, "Best"),
+    ("better", Quality::Better, "Better"),
+    ("interesting", Quality::Interesting, "Interesting"),
+    ("hard", Quality::Hard, "Hard"),
+    ("high", Quality::High, "High"),
+    ("red", Quality::Red, "Red"),
+    ("cautious", Quality::Cautious, "Cautious"),
+    ("grateful", Quality::Grateful, "Grateful"),
+    ("surprised", Quality::Surprised, "Surprised"),
+    ("rude", Quality::Rude, "Rude"),
+    ("lost", Quality::Lost, "Lost"),
+    ("hurt", Quality::Hurt, "Hurt"),
 ];
 
 #[test]
@@ -395,8 +407,8 @@ fn qualities_read_before_a_noun_and_after_is() {
         assert!(a.unknown.is_empty(), "{line}: unknown {:?}", a.unknown);
         let c = a.readings.first().and_then(|r| r.utt.content.as_ref()).unwrap_or_else(|| panic!("{line}: no reading {a:?}"));
         assert_eq!(c.quality, Some(*q), "{line}");
-        // Before a noun ("afraid" is not said so).
-        if *q == Quality::Afraid {
+        // Before a noun ("afraid" is not said so; "lost" is the participle of the verb Lose, a state only).
+        if matches!(*q, Quality::Afraid | Quality::Lost) {
             continue;
         }
         let line = format!("I need a {word} bread.");
@@ -417,7 +429,7 @@ fn qualities_read_before_a_noun_and_after_is() {
 #[test]
 fn legend_version_and_growth() {
     assert_eq!(mcl::VERSION, 2);
-    assert_eq!(legend::CONCEPTS.len(), 299);
+    assert_eq!(legend::CONCEPTS.len(), 317);
     // The rows of version 1 keep their places.
     assert_eq!(legend::name_of(mcl::Concept(0)), "Be");
     assert_eq!(legend::name_of(mcl::Concept(231)), "LoreSkill");

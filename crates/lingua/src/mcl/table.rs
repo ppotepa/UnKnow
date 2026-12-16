@@ -1,8 +1,8 @@
-// The 299 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
+// The 317 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
 use super::legend::{Class, Entry};
 
 /// The concepts, by index.
-pub const CONCEPTS: [Entry; 299] = [
+pub const CONCEPTS: [Entry; 317] = [
     Entry { name: "Be", class: Class::Event, signature: "theme quality|place [time]", joins: "english Be" },
     Entry { name: "Have", class: Class::Event, signature: "agent theme [amount time]", joins: "english Have; StateKey has; Own" },
     Entry { name: "Want", class: Class::Event, signature: "agent theme|topic", joins: "english Want; Mode::Wants" },
@@ -302,4 +302,22 @@ pub const CONCEPTS: [Entry; 299] = [
     Entry { name: "Earlier", class: Class::Time, signature: "-", joins: "before now; 5L7" },
     Entry { name: "Year", class: Class::Time, signature: "-", joins: "a year; 5L7" },
     Entry { name: "Long", class: Class::Quality, signature: "-", joins: "long time or way; 5L7" },
+    Entry { name: "Best", class: Class::Quality, signature: "-", joins: "the highest in worth, as of a price or a bread; 5L7" },
+    Entry { name: "Better", class: Class::Quality, signature: "-", joins: "higher in worth than another (than); 5L7" },
+    Entry { name: "Interesting", class: Class::Quality, signature: "-", joins: "worth attention, news; 5L7" },
+    Entry { name: "Hard", class: Class::Quality, signature: "-", joins: "not easy, a winter, a task; 5L7" },
+    Entry { name: "High", class: Class::Quality, signature: "-", joins: "a price or a place that is up; 5L7" },
+    Entry { name: "Red", class: Class::Quality, signature: "-", joins: "a colour, of a coat; 5L7" },
+    Entry { name: "Cautious", class: Class::Quality, signature: "-", joins: "slow to trust; 5L7" },
+    Entry { name: "Grateful", class: Class::Quality, signature: "-", joins: "thankful, the quality of Gratitude felt; 5L7" },
+    Entry { name: "Surprised", class: Class::Quality, signature: "-", joins: "the quality of Surprise felt; 5L7" },
+    Entry { name: "Rude", class: Class::Quality, signature: "-", joins: "against manners; 5L7" },
+    Entry { name: "Lost", class: Class::Quality, signature: "-", joins: "not knowing the way; 5L7" },
+    Entry { name: "Hurt", class: Class::Quality, signature: "-", joins: "wounded; 5L7" },
+    Entry { name: "North", class: Class::Place, signature: "-", joins: "a direction of the map; 5L7" },
+    Entry { name: "Coast", class: Class::Place, signature: "-", joins: "where the land ends at the sea; 5L7" },
+    Entry { name: "Helper", class: Class::Person, signature: "-", joins: "one who helps; 5L7" },
+    Entry { name: "Hear", class: Class::Event, signature: "agent [theme topic]", joins: "take in by the ear; 5L7" },
+    Entry { name: "Use", class: Class::Event, signature: "agent theme [purpose]", joins: "put a thing to its work; 5L7" },
+    Entry { name: "Wash", class: Class::Event, signature: "agent [theme]", joins: "make clean; 5L7" },
 ];

@@ -106,3 +106,75 @@ fn year_long_and_next_are_words_of_the_reader() {
     round_trip(HEAD, "n0 Ev Be theme:n1 quality:n2 | n1 En D Road given | n2 En D Long", "The road is long.");
     assert_eq!(composed(&format!("{HEAD}n0 Ev Be theme:n1 quality:n2 | n1 En D Year given | n2 En D Long")), "The year is long.");
 }
+
+#[test]
+fn best_better_and_the_qualities_of_the_corpus_are_read_composed_and_read_back() {
+    for (quality, word) in [
+        ("Best", "best"),
+        ("Better", "better"),
+        ("Interesting", "interesting"),
+        ("Hard", "hard"),
+        ("High", "high"),
+        ("Red", "red"),
+        ("Cautious", "cautious"),
+        ("Grateful", "grateful"),
+        ("Surprised", "surprised"),
+        ("Rude", "rude"),
+        ("Lost", "lost"),
+        ("Hurt", "hurt"),
+    ] {
+        round_trip(HEAD, &format!("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Price given | n2 En D {quality}"), &format!("The price is {word}."));
+    }
+    read("Is that your best price?");
+    assert!(read("The price is best.").contains("En D Best"));
+    read("The inn is better than the farm.");
+    assert!(read("The bread is better.").contains("En D Better"));
+    // pleased is happy, decent is good
+    assert!(read("I'm pleased.").contains("En D Happy"));
+    assert!(read("The bread is decent.").contains("En D Good"));
+}
+
+#[test]
+fn north_and_the_coast_are_places() {
+    round_trip(HEAD, "n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Mill given | n2 En D North given", "The mill is in the north.");
+    round_trip(HEAD, "n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Inn given | n2 En D Coast given", "The inn is on the coast.");
+    assert!(read("I'm a traveller from the coast.").contains("En D Coast"));
+    assert!(read("I come from a village in the north.").contains("En D North"));
+}
+
+#[test]
+fn helper_and_owner_are_persons() {
+    round_trip(HEAD_WH, "n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Helper given | n2 En asked", "Where is the helper?");
+    assert!(read("The owner is here.").contains("En D Keeper"));
+}
+
+#[test]
+fn hear_use_and_wash_are_events() {
+    round_trip(HEAD, "n0 Ev Hear agent:n1 theme:n2 t:now | n1 En speaker | n2 En D News given", "I hear the news.");
+    round_trip(HEAD, "n0 Ev Use agent:n1 theme:n2 t:past | n1 En speaker | n2 En D Axe given", "I used the axe.");
+    round_trip(HEAD, "n0 Ev Wash agent:n1 theme:n2 t:past | n1 En speaker | n2 En D Cup given", "I washed the cup.");
+    assert!(read("Can you use some help?").contains("Ev Use"));
+    read("Is there anywhere I can wash?");
+    assert!(read("I wash the cup.").contains("Ev Wash"));
+    read("That's good to hear.");
+}
+
+#[test]
+fn walk_wait_keep_drink_and_the_like_are_the_words_of_known_concepts() {
+    for (line, concept) in [
+        ("I walked home.", "Ev Go"),
+        ("I walk to the farm.", "Ev Go"),
+        ("The road leads to the mill.", "Ev Go"),
+        ("Could we wait here?", "Ev Stay"),
+        ("Could you keep my bag?", "Ev Have"),
+        ("I drink water.", "Ev Eat"),
+        ("I prefer bread.", "Ev Like"),
+        ("I was told that the inn serves hot meals.", "Ev Sell"),
+        ("Could you spare some bread?", "Ev Give"),
+        ("Can you show me the way to the farm?", "Ev Tell"),
+        ("I feel sick.", "Ev Be"),
+    ] {
+        let message = read(line);
+        assert!(message.contains(concept), "{line}: {message}");
+    }
+}

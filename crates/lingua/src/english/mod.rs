@@ -219,11 +219,23 @@ pub enum Quality {
     Near,
     Hungry,
     Long,
+    Best,
+    Better,
+    Interesting,
+    Hard,
+    High,
+    Red,
+    Cautious,
+    Grateful,
+    Surprised,
+    Rude,
+    Lost,
+    Hurt,
 }
 
 impl Quality {
     /// The qualities added with legend version 2, in the order of the legend.
-    pub const MORE: [Quality; 44] = [
+    pub const MORE: [Quality; 56] = [
         Quality::Hot,
         Quality::Cold,
         Quality::Warm,
@@ -268,6 +280,18 @@ impl Quality {
         Quality::Near,
         Quality::Hungry,
         Quality::Long,
+        Quality::Best,
+        Quality::Better,
+        Quality::Interesting,
+        Quality::Hard,
+        Quality::High,
+        Quality::Red,
+        Quality::Cautious,
+        Quality::Grateful,
+        Quality::Surprised,
+        Quality::Rude,
+        Quality::Lost,
+        Quality::Hurt,
     ];
 
     /// The row of the legend, for the qualities that have one: "right" and "sure" are not
@@ -326,6 +350,18 @@ impl Quality {
             Quality::Near => M(225),
             Quality::Hungry => M(290),
             Quality::Long => M(298),
+            Quality::Best => M(299),
+            Quality::Better => M(300),
+            Quality::Interesting => M(301),
+            Quality::Hard => M(302),
+            Quality::High => M(303),
+            Quality::Red => M(304),
+            Quality::Cautious => M(305),
+            Quality::Grateful => M(306),
+            Quality::Surprised => M(307),
+            Quality::Rude => M(308),
+            Quality::Lost => M(309),
+            Quality::Hurt => M(310),
         })
     }
 

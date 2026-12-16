@@ -1549,7 +1549,7 @@ fn a_known_compound_is_not_split() {
     let p = Engine.analyze("Where is the board?", &LanguageContext::everything());
     assert!(format!("{:?}", p.readings[0].utt.content).contains("Plank"), "{p:?}");
     // a word known only by class is marked
-    let b = Engine.analyze("I disagree.", &LanguageContext::everything());
+    let b = Engine.analyze("I linger.", &LanguageContext::everything());
     assert_eq!(b.class_only.len(), 1);
 }
 
