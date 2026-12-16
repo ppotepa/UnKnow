@@ -65,6 +65,44 @@ fn private_group_turn_reaches_only_its_addressee() {
 }
 
 #[test]
+fn private_group_turn_is_overheard_by_a_member_with_overhear_on() {
+    use crate::conversation::GroupEvent;
+    let (mut sim, mut soc, mut board, mut life) = town(1);
+    life.set_organic(crate::features::Organic { overhear: true, ..Default::default() });
+    let (speaker, target, bystander) = (PersonId(0), PersonId(1), PersonId(2));
+    let place = life.place_of(speaker, &sim).unwrap();
+    let now = sim.now();
+    let claim = deed("Attack", speaker, Who::Person(target), Stuff::None, place, now.day() as u32);
+    soc.minds.learn(speaker, Belief {
+        claim, evidence: world::Evidence::Witnessed, confidence: Unit::ONE,
+        teller: None, via: None, acquired: now, hops: 0, worn: 0,
+    });
+    life.enable_group_conversations();
+    let inside = sim.bodies()[speaker.index()].inside.is_some();
+    let id = life.start_group(place, inside, speaker, target, now, Cause::Snap).unwrap();
+    assert!(life.join_group(id, bystander, Cause::None));
+    let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+    assert!(life.group_turn(id, ::talk::Move {
+        actor: speaker, target, act: ::talk::Act::Tell, tone: ::talk::Tone::Plain, topic: Some(know::claim::Claim::from_gist(&claim)),
+    }, true, &mut cx));
+    let reports = life.take();
+    let heard: Vec<_> = reports.iter().filter_map(|report| match report.what {
+        What::Group(GroupEvent::Hear { who, .. }) => Some(who),
+        _ => None,
+    }).collect();
+    // The telling is still told to its addressee alone ...
+    assert_eq!(heard, [target]);
+    let told = cx.soc.minds.holds(target, &claim).expect("the addressee holds it");
+    // ... and the member who stood by overheard it, with loss and less confidence.
+    let over = cx.soc.minds.holds(bystander, &claim).expect("a group member overhears the telling");
+    assert!(over.confidence.0 < told.confidence.0, "{:?} < {:?}", over.confidence, told.confidence);
+    assert_eq!(over.evidence, world::Evidence::Hearsay);
+    assert_eq!(over.teller, Some(speaker));
+    let e = life.chat().overheard.entries().last().copied().expect("logged");
+    assert_eq!((e.listener, e.speaker), (bystander, speaker));
+}
+
+#[test]
 fn a_third_resident_can_correct_a_group_report_without_the_player() {
     group_witness_case(false);
     group_witness_case(true);

@@ -47,6 +47,7 @@ pub mod speech;
 pub mod organic;
 pub mod repertoire;
 pub mod delivery;
+pub mod overhear;
 pub mod admit;
 pub mod motive;
 pub mod scheduler;
