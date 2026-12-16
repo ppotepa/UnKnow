@@ -313,3 +313,13 @@ fn nothing_of_turns_is_kept_or_said_with_the_switch_off() {
     t.say("Can I have some?", 120);
     assert!(t.life.chat().turns().is_empty());
 }
+
+#[test]
+fn a_topic_is_returned_to_also_after_the_prompt_was_said() {
+    let mut t = counter(true);
+    let a = t.say("Can I have some?", 40);
+    assert_eq!(texts(&a), ["Which one do you mean?", "Well?"]);
+    let b = t.say("Where is the shrine?", 5);
+    let b2 = t.pass(40);
+    assert!(texts(&b2).last().is_some_and(|l| l.starts_with("Anyway, ")), "{b:?}{b2:?}");
+}

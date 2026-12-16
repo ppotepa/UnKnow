@@ -210,12 +210,13 @@ impl Turns {
     /// `speaker` said a line (to `to`, if anyone): what was owed to it is settled. A line that asks
     /// something instead of answering cuts the resident's question off, and it is returned to once.
     pub fn heard(&mut self, speaker: PersonId, asks: bool, now: GameTime) {
-        let mut back = Vec::new();
+        let mut back: Vec<Item> = Vec::new();
         self.items.retain(|i| {
             if i.to != speaker || !matches!(i.kind, Kind::Prompt | Kind::Close | Kind::After) {
                 return true;
             }
-            if asks && i.kind == Kind::Prompt {
+            // The question may already have been prompted; either way it is returned to once.
+            if asks && i.kind != Kind::After && !back.iter().any(|b| b.me == i.me) {
                 back.push(Item { kind: Kind::Return, due: now.plus(RETURN_AFTER), ..i.clone() });
             }
             false
@@ -392,6 +393,12 @@ mod tests {
         assert_eq!(x.items()[0].due, t(5 + RETURN_AFTER));
         x.heard(YOU, true, t(8));
         assert_eq!(x.items().len(), 1, "a topic is returned to once: the next line does not make another return");
+        // Also when the prompt has been said already and only the closing is left.
+        let mut y = Turns::default();
+        y.asked(ME, YOU, t(0), 5, "Do you want bread?", Some(Concept::Bread), (20, 40));
+        y.take_due(t(20));
+        y.heard(YOU, true, t(30));
+        assert_eq!(y.items().iter().map(|i| i.kind).collect::<Vec<_>>(), vec![Kind::Return]);
         let back = x.take_due(t(100));
         assert_eq!(back[0].text, "Do you want bread?");
         assert!(x.is_empty());
