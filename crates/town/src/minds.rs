@@ -54,6 +54,7 @@ pub use mind::heads::{Head as HeadName, N as HEAD_FEATURES};
 pub use mind::predict::Resolved;
 use mind::predict::{self, Kind as PKind, Predictor};
 pub use mind::predict::Resolution;
+pub use mind::train::Weights;
 use mind::{Explain, Learner, Mask, MindId, MindState, Module, Outcome, Prediction, Profile, Topology};
 
 use crate::intent::{Choice, Intent, Kind, Rules, Weighing, Will, KINDS};
@@ -185,19 +186,28 @@ pub struct Config {
     pub mask: Mask,
     /// The most score points the net may add or subtract, 0 to 40.
     pub net_max: u8,
+    /// Trained readout weights (packet 7S8), or none for the untrained net. `Minds::try_new`
+    /// refuses weights made for another profile or seed. Held for the whole run, so it is a
+    /// leaked reference (`Config::trained`) and the config stays `Copy`.
+    pub weights: Option<&'static Weights>,
 }
 
 impl Config {
     /// The rules alone.
     pub fn rules() -> Config {
-        Config { mode: Mode::Rules, profile: Profile::P64, learner: Learner::Off, mask: Mask::none(), net_max: 0 }
+        Config { mode: Mode::Rules, profile: Profile::P64, learner: Learner::Off, mask: Mask::none(), net_max: 0, weights: None }
+    }
+
+    /// The same configuration with trained weights (packet 7S8). The weights are leaked: one table per run.
+    pub fn trained(self, w: Weights) -> Config {
+        Config { weights: Some(Box::leak(Box::new(w))), ..self }
     }
 
     /// The configuration the headless options ask for: P64, nothing masked, `net_max` 20,
     /// and a bandit learner when `bandit` is set.
     pub fn with(mode: Mode, bandit: bool) -> Config {
         let learner = if bandit { Learner::Bandit { rate: Fx(1 << 14) } } else { Learner::Off };
-        Config { mode, profile: Profile::P64, learner, mask: Mask::none(), net_max: 20 }
+        Config { mode, profile: Profile::P64, learner, mask: Mask::none(), net_max: 20, weights: None }
     }
 
     /// A stable identity of the configuration, such as `town-net-1/P64/bandit/max20/hash1a2b3c4d`.
@@ -224,7 +234,8 @@ impl Config {
         h.u16(p.units).u8(p.degree).u16(p.inputs).u16(p.outputs);
         let rest = format!("{:?}{:?}", self.mask, self.learner);
         h.bytes(rest.as_bytes());
-        format!("town-{mode}-{n}/{name}/{learn}/max{}/hash{:08x}", self.net_max, h.finish() >> 32)
+        let w = self.weights.map_or(String::new(), |w| format!("/weights{:016x}", w.hash()));
+        format!("town-{mode}-{n}/{name}/{learn}/max{}/hash{:08x}{w}", self.net_max, h.finish() >> 32)
     }
 }
 
@@ -426,11 +437,28 @@ const SEEN_MAX: usize = 24;
 type Seen = (u64, Feats, [Fx; HEADS], u64);
 
 impl Minds {
+    /// Makes the minds; panics when `cfg.weights` do not fit (use [`Minds::try_new`] to get the error).
     pub fn new(cfg: Config, seed: u64, folk: usize) -> Minds {
-        let topo = Topology::build(cfg.profile, seed);
+        Minds::try_new(cfg, seed, folk).unwrap_or_else(|e| panic!("{e}"))
+    }
+
+    /// Makes the minds. With trained weights (packet 7S8) the net is the weights' own profile
+    /// (the 138-long vector, as `read_vector` makes it) with the trained readout, and the
+    /// weights must be for this `seed`; otherwise an error says which does not match.
+    /// Without weights this is exactly what `new` always did.
+    pub fn try_new(mut cfg: Config, seed: u64, folk: usize) -> Result<Minds, String> {
+        let mut wide = false;
+        let topo = match cfg.weights {
+            Some(w) if cfg.mode != Mode::Rules => {
+                cfg.profile = w.profile;
+                wide = true;
+                Topology::load_for(cfg.profile, seed, w).map_err(|e| format!("weights refused: {} (the weights are for seed {}, the run is seed {seed})", e.0, w.seed))?
+            }
+            _ => Topology::build(cfg.profile, seed),
+        };
         let n = if cfg.mode == Mode::Rules { 0 } else { folk };
         let states = (0..n).map(|i| MindState::new(&topo, seed, MindId(i as u32))).collect();
-        Minds { cfg, topo, states, decisions: 0, explains: Vec::new(), agreed: 0, total: 0, feel: vec![[Fx::ZERO; AFFECT_FEATURES]; folk], affect: false, last_speak: None, head_tally: HeadTally::default(), preds: (0..n).map(|_| Predictor::new()).collect(), seen: vec![Vec::new(); n], wide: false, intents: false, intent_tally: IntentTally::default(), last_intent: None, pointing: false, pick_tally: speech::PickTally::default(), last_pick: None, tap: false, tapped: Vec::new() }
+        Ok(Minds { cfg, topo, states, decisions: 0, explains: Vec::new(), agreed: 0, total: 0, feel: vec![[Fx::ZERO; AFFECT_FEATURES]; folk], affect: false, last_speak: None, head_tally: HeadTally::default(), preds: (0..n).map(|_| Predictor::new()).collect(), seen: vec![Vec::new(); n], wide, intents: false, intent_tally: IntentTally::default(), last_intent: None, pointing: false, pick_tally: speech::PickTally::default(), last_pick: None, tap: false, tapped: Vec::new() })
     }
 
     /// Lets the minds read affect features. A profile with too few inputs is replaced by the
@@ -1070,7 +1098,7 @@ pub(crate) mod tests {
     }
 
     fn net(max: u8, mask: Mask, learner: Learner, mode: Mode) -> Config {
-        Config { mode, profile: Profile::P64, learner, mask, net_max: max }
+        Config { mode, profile: Profile::P64, learner, mask, net_max: max, weights: None }
     }
 
     const BANDIT: Learner = Learner::Bandit { rate: Fx(1 << 14) };
