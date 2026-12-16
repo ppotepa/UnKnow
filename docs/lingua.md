@@ -521,6 +521,93 @@ Three conclusions:
 
 A first experiment, to be written down with its predictions before it is run: the same reserved MCL messages composed by (a) the rules, (b) a model taught on the rules' output, and, if the owner allows other text, (c) a model taught on that. Measured by exact reading back, by paired cases in which one changed fact must change the sentence, by the owner choosing blind between two wordings, and by time per line. Prediction: (b) is not preferred over (a) and fails the gate on some lines.
 
+### 9.1 The experiment, written before it is run (2026-12-16)
+
+Written by packet 7L5 before any arm is run. Arms, measures, predictions, data and stopping rule are fixed here. A change made after a held-out result is a new experiment and is labelled as one. The defaults it rests on were decided on 2026-12-16 (FOUNDATION section 4, decisions 47 to 50): OD7 a small model's English comes only from lingua's output and lines typed in play; OD3 our own trainer on the processor, integer weights in play; OD8 the experiment decides the first use; OD2 the network decides among the answers the rules propose, and the rules check and fall back.
+
+**The question.** Does a small model of our own, held to lingua's reader and to the rules as fallback, do better than the rules alone on exact read-back, form read, paired cases, the owner's blind choice and time per line? If it does, where should it enter first: the composer, or the reader's helper?
+
+**Precondition.** The experiment runs on lingua as merged at the time, and only once arm A0 meets the round-trip gate of packet 5L9. If A0 is below that gate, the rules are repaired first and the experiment waits: a model is not compared against a broken reference.
+
+**Arms.** Each arm changes one thing against A0. The model in A1 to A3 is one network: a small causal transformer of at most two layers, with at most 250,000 integer weights (about 250 KB at one byte each, so the shipped size stays under the 500,000 bytes of decision 38). Its exact architecture within that cap is 8L1's to choose, before any arm is run.
+
+- **A0, rules only.** Lingua's composer, reader and fallback as they stand at the run. No model. This is the reference for every arm.
+- **A1, rules and a small model as the reader's helper.** The composer is A0's. The reader keeps its readings for a typed line; the model ranks them, choosing only among readings the rules produce. A typed line with no reading is mapped to the nearest MCL message from the rules' list of messages, by the model's integer score over a fixed candidate list; the chosen MCL must have a valid signature, or the line stays unread.
+- **A2, the model as composer, free.** For a reserved MCL message the model writes the English word by word: greedy choice on integer scores, at most 40 words. The reader reads the text back. It is kept only if it reads back to the same MCL; otherwise lingua's sentence for that MCL is used (the fallback). The reader is A0's.
+- **A3, the model as composer among the rules' candidates.** The rules propose their candidate sentences for the MCL (their paraphrases and register variants). The model scores each by integer likelihood. The highest-scoring candidate that reads back to the same MCL is used; if none does, the rules' first candidate is used. This is OD2's form: the model decides among what the rules propose, the rules check and fall back.
+
+Not run: a model trained on text from outside lingua (the arm (c) of the paragraph before 9.1). OD7's default excludes it; a change would need the owner's decision and would change decisions 24 and 26.
+
+**Measures.** Each is an integer count, turned into a figure only at the end. The baseline column gives today's figure where one exists.
+
+| # | Measure | Definition, and how it is computed | Source | Baseline |
+|---|---|---|---|---|
+| M1 | Exact read-back | Reserved MCL messages whose English reads back to the same MCL, out of N. Percent = exact times 100 over N, to one decimal. For A2 this is the raw model output, before fallback | the reserved-set run of 7L1, with the round-trip check of `lingua-bench` (`docs/bench/round-trip.txt`, "same N of M composed") | 0 of 75 (development set) |
+| M2 | Same in content | As M1, but the reader's content equals the composed content (same included) | `docs/bench/round-trip.txt` ("same in content") | 3 of 75 |
+| M3 | Form read | Reserved sentences read at confidence 50 or more, out of N | the 7L1 reserved report in the format of `docs/bench/read-corpus.txt` ("read N of M") | 81 of 120 (67.5 percent), development set |
+| M4 | Unknown tokens | Unknown tokens times 1000 over all tokens of the reserved corpus, in per mille | the unknown-token report (`docs/bench/unknown-tokens.txt`, "per mille") | 13 per mille, development set |
+| M5 | Paired cases | Passed of 40: one changed fact changes the sentence, reordered records change nothing. The 40 pairs are never in training | `cargo test -p lingua pairs_report` (line "PAIRS pass N/40") | 40 of 40 |
+| M6 | Owner's blind choice | 30 pairs, each a reserved MCL message rendered by the arm and by A0, shown in an order drawn with seed 2026 without labels. The owner picks the better wording or a tie. Wins W, losses L, ties T, with W + L + T = 30. The arm is not disfavoured if W is at least L | the owner's marks on the blind sheet, to be made in 8L2 | none |
+| M7 | Adequate replies | Exchanges of the 60-exchange sheet of 7L2 graded 4 or 5 on the 1 to 5 scale, out of 60 | the owner's grades of 7L2 | about 10 percent (chat analysis, another sheet) |
+| M8 | Fallback rate | Model outputs not used (replaced by the rules' sentence, or discarded), out of model outputs. A2: fallbacks out of reserved messages. A3: messages where no candidate passed, out of messages. A1: readings the model could not map to valid MCL, out of lines it was asked about | the run of 8L2 | not applicable |
+| M9 | Time per line | Total time of compose-and-read over the reserved set, divided by the number of lines, in microseconds, on the release build on the same processor as all arms | the release bench time, to be printed per line by 8L2 | about 1,270 microseconds for A0 (0.79 s for about 620 analyses and compositions, 7L4) |
+| M10 | Repeatability | Outputs that differ between two runs with the same input and seed, out of the outputs compared | the same run twice | not applicable |
+
+**Predictions.** Written now, before any run. A figure outside its range is a miss, and is reported as one. Ranges are the margin.
+
+| Measure | A0 rules | A1 helper | A2 composer, free | A3 composer among candidates |
+|---|---|---|---|---|
+| M1 exact read-back | 90 to 100 percent (point 95) | 90 to 100 (point 96) | raw 50 to 85 (point 70); final, after fallback, 90 to 100 (point 95) | 95 to 100 (point 98) |
+| M2 same in content | 95 to 100 (point 97) | A0 within 3 points | raw 60 to 90 (point 75) | A0 minus 3 to A0 |
+| M3 form read | 75 to 85 percent (point 80, as masterplan gate 1) | A0 plus 3 to 8 points (point 84) | A0 within 2 points | A0 within 2 points |
+| M4 unknown tokens | under 20 per mille (point 15) | A0 minus 0 to 5 | A0 within 2 | A0 within 2 |
+| M5 paired cases | 39 to 40 of 40 (point 40) | 38 to 40 | raw 24 to 36 (point 30); final 36 to 40 (point 38) | 36 to 40 (point 39) |
+| M6 wins / losses of 30 | reference | not compared (it changes readings, not wording) | W 4 to 10 (point 7); L 14 to 22 (point 18) | W 6 to 13 (point 9); L 12 to 20 (point 16) |
+| M7 adequate of 60 | 15 to 27 (point 21, 35 percent, as masterplan gate 1) | A0 within 3 | A0 within 3 | A0 within 3 |
+| M8 fallback rate | not applicable | 0 to 10 percent | 25 to 50 percent (point 35) | 0 to 3 percent (point 1) |
+| M9 time per line | 0.5 to 5 ms (point 1.3) | A0 plus 5 to 50 ms on lines the helper is used | 5 to 60 ms (point 15) | 10 to 80 ms (point 30) |
+| M10 repeatability | 0 | 0 | 0 | 0 |
+
+The reading of the table, in short: a free model is expected to fail its own reader often and to be less liked than the rules; a model choosing among the rules' candidates is expected to be safe and about as liked; a model as reader's helper is expected to lift form read by a few points without touching the sentences.
+
+**Data (for 7L6).** Counts are not yet known; 7L6 reports them. Predictions are given for size.
+
+- **Source A, the rules' output.** Each MCL message the town produces in organic speech on seeds 1 to 4 over 100 days, with the English the composer wrote for it. Seed 1 gave 8,756 lines over 100 days, 4,937 of them greetings (7S6), so messages repeat a great deal. Deduplicated per seed. Prediction: 400 to 3,000 distinct messages over seeds 1 to 4 (point 1,000).
+- **Source B, typed lines in play.** The lines of the ten long plays of 7L3 (thirty lines each, two seeds): 300 lines, each with its reading, or the owner's repair from the log where the reader failed. Prediction: 150 to 300 usable pairs (point 220).
+- **Split, fixed now.** Training: Source A seeds 1 to 3 and Source B plays 1 to 6. Validation: Source A seed 4 and Source B plays 7 and 8. Held out, never trained on: Source A seed 5 (the share of its messages not seen in training is reported), Source B plays 9 and 10, the reserved corpus of 7L1, and the 40 pairs of M5 (their messages are removed from Source A before training).
+- **Seeds.** Town seeds 1 to 5, as in 7S6 and the gate. Training seeds for the network 101, 102 and 103, fixed now; each is trained once and all three are reported.
+- **Helper data.** A1 uses the same sources, read backwards (text to MCL).
+
+**Stopping rule.**
+
+1. Before training, the data files are written and their hashes recorded in the 8L2 report. They are not changed afterwards.
+2. Training ends at the first of: 20 passes over the training data, or three passes in a row without a gain in exact read-back on validation. Both fixed now.
+3. The training seed is chosen on validation only, before the held-out run.
+4. Each arm has one held-out run. An arm is not trained again after its held-out result. A bug found later is repaired, reported, and the first attempt archived (AGENTS rule 7).
+5. A training run of more than 10 days of wall-clock time is stopped and reported as not finished.
+6. The experiment ends after one held-out run per arm, and the outcome rules below apply. Any further run needs a new written decision.
+
+**What each outcome makes us do.**
+
+- **A0 below its gate when run:** no experiment. Repair the rules (5L9) first.
+- **A1 lifts form read by 5 points or more over A0, with M4 not worse and M9 under 20 ms:** 8L3 (the reader's helper) first, behind a switch. The composer stays the rules.
+- **A3 meets: M1 final 95 percent or more, M5 36 or more, W at least L in M6, M9 80 ms or less:** the first use of the model is the composer among the rules' candidates (8L1, OD8), behind a switch, with the reader's gate and the rules' fallback kept.
+- **A2 meets: raw M1 80 percent or more, M8 20 percent or less, M5 final 36 or more, W at least L in M6:** the model may compose freely (8L1), behind a switch, with the same gate and fallback. If A3 also meets, A3 is chosen: the rules still own every wording the model can use.
+- **A1 and A3 or A2 both meet:** A1 and the chosen composer are both built, in the order: helper first, then composer.
+- **None meets:** the rules stay the composer and the reader. 8L1 and 8L3 are not built. OD8 is recorded as "rules, for now" with the measures that failed. The work goes to levels (L8) on the rules.
+
+Each outcome is reported in the 8L2 record against these predictions, measure by measure.
+
+**Out of scope.**
+
+- Any model trained on text from outside lingua, or on text the owner did not write (OD7 default; decisions 24 and 26).
+- Outside tools or a graphics processor for training (OD3 default; decision 28).
+- The town's decisions made by the network (OD2 for the Overmind: packets 5S2, 7S4).
+- A second language (OD9, 8L4), the levels of B2 and C1 and generated errors (L8), and the checklist's coverage.
+- Speech delivery, voice and the chronicle.
+- Any change of game state: the experiment changes no hash, and every model use is behind a switch that leaves the town's behaviour as it is when off.
+- The weights file as shipped data (8L1).
+
 ## 10. Order of work
 
 The packets for these steps, in order and with their owners, are lane L of [masterplan.md](masterplan.md).
