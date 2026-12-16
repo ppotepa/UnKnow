@@ -110,6 +110,8 @@ pub struct StateWatch {
     picture: overmind::picture::Picture,
     ledger_from: usize,
     pub last: Option<String>,
+    /// The town's reward of the last morning (packet 7S3), as one line.
+    pub reward: Option<String>,
 }
 
 /// Wall-clock samples of one kind of step, in microseconds. At most `Samples::CAP` are kept:
@@ -307,12 +309,16 @@ impl Town {
         town::picture::read_board(&mut watch.picture, &self.board, day);
         let truth = town::picture::true_state(&self.sim, &self.soc, &self.life, watch.ledger_from);
         watch.ledger_from = self.life.living().map_or(0, |l| l.ledger.entries().len());
-        let text = overmind::picture::line(day, &truth, &watch.picture.believed(day));
+        let believed = watch.picture.believed(day);
+        let text = overmind::picture::line(day, &truth, &believed);
+        let reward = overmind::reward::line(&overmind::reward::reward(day, &truth, &believed));
         if self.journal.on {
             self.journal.at = self.sim.now();
             self.journal.push(Kind::Snap, None, &text, &[]);
+            self.journal.push(Kind::Snap, None, &reward, &[]);
         }
         watch.last = Some(text);
+        watch.reward = Some(reward);
     }
 
     /// Turns the speech measures on (`--speech-metrics`); call it right after `start`.
@@ -755,6 +761,7 @@ fn main() -> std::io::Result<()> {
         println!("     stores {} strain {}% trouble {}", town.sim.stores(), percent(town.sim.strain().level()), town.sim.trouble().is_some());
         if let Some((hungry, people)) = hungry_count(&town) { println!("     hungry {hungry} of {people}"); }
         if let Some(line) = town.state.as_ref().and_then(|s| s.last.as_deref()) { println!("     {line}"); }
+        if let Some(line) = town.state.as_ref().and_then(|s| s.reward.as_deref()) { println!("     {line}"); }
         if std::env::var_os("UKNOWN_FOOD_TRACE").is_some() {
             if let Some(l) = town.life.living() { println!("     food {}", l.trace(town.sim.world())); }
         }

@@ -18,6 +18,7 @@ mod group;
 mod op;
 mod past;
 pub mod picture;
+pub mod reward;
 mod record;
 mod replay;
 mod rules;

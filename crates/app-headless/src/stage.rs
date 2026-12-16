@@ -260,3 +260,11 @@ fn the_state_is_the_same_over_seeds_one_to_three_and_changes_nothing() {
         assert_eq!(a.hash(), bare.hash(), "seed {seed}: the state option does not change the town");
     }
 }
+
+#[test]
+fn the_reward_is_in_the_chronicle_beside_the_state() {
+    let town = with_state(2, 4, true);
+    let lines: Vec<&String> = town.journal.lines_from(0).iter().filter(|l| l.contains("REWARD day:")).collect();
+    assert!(lines.len() >= 3, "one line a day: {}", lines.len());
+    assert!(lines[1].contains(" food:") && lines[1].contains(" economy:") && lines[1].contains(" info:") && lines[1].contains(" | total:"), "{}", lines[1]);
+}
