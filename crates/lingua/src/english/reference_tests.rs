@@ -212,3 +212,27 @@ fn the_follow_up_set_of_the_corpus() {
     assert!(with.len() >= bare, "a context never loses a reading");
     assert_eq!(set.len(), 27);
 }
+
+#[test]
+fn is_there_a_cheaper_one_asks_for_another_of_the_thing_in_hand() {
+    // one thing mentioned, with or without a price
+    let cx = after(&[price(Concept::Bread, 1, 3)]);
+    let (u, a) = first("Is there a cheaper one?", &cx);
+    assert_eq!(u.act, Act::AskIf);
+    assert_eq!(content(&u).pred, Concept::Have);
+    assert_eq!(content(&u).thing, thing(Concept::Bread, 1));
+    assert!(repair(&a, &[]).is_none());
+    // with no id (what the lab has: `mentions=[Bread]`)
+    let mut k = Content::new(Concept::Cost);
+    k.thing = Arg::Thing { concept: Concept::Bread, det: Det::The, referent: None };
+    let cx = after(&[say(Act::AskWh(Wh::HowMuch), k)]);
+    let (u, _) = first("Is there a cheaper one?", &cx);
+    assert!(matches!(content(&u).thing, Arg::Thing { concept: Concept::Bread, .. }));
+    // two priced things: the cheapest, as for "the cheaper one"
+    let cx = after(&[price(Concept::Bread, 1, 3), price(Concept::Axe, 2, 12)]);
+    let (u, _) = first("Do you have a cheaper one?", &cx);
+    assert_eq!(content(&u).thing, thing(Concept::Bread, 1));
+    // nothing mentioned: still no reading of the thing (the repair question stays)
+    let a = Engine.analyze("Is there a cheaper one?", &LanguageContext::everything());
+    assert!(repair(&a, &[]).is_some());
+}
