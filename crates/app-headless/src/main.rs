@@ -37,6 +37,7 @@ mod speechlog;
 mod predictlog;
 mod save;
 mod probe;
+mod person_reward;
 #[cfg(test)] mod lines_pin;
 
 use std::io::{BufWriter, Write};
@@ -101,6 +102,8 @@ pub struct Town {
     events: Option<BufWriter<std::fs::File>>,
     /// `--state`: the town's true state beside the one a reader of the board holds; read-only, never in the hash.
     state: Option<StateWatch>,
+    /// `--person-reward`: the reward of each person a day (packet 7S2); read-only, never in the hash.
+    person: Option<person_reward::Watch>,
 }
 
 /// What `--state` keeps: the picture of one reader of the board, how many ledger entries were
@@ -200,7 +203,7 @@ impl Town {
         if let Some(cfg) = minds { life.set_minds(town::minds::Minds::new(cfg, params.seed, sim.world().people.len())); }
         life.record_choices(choices.is_some() || run_choices.is_some() || capture_choices);
         journal.begin(sim.world(), sim.now());
-        let mut town = Town { sim, soc, board, life, journal, file, choices, run_choices, capture_choices, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen: 0, events: None, state: None };
+        let mut town = Town { sim, soc, board, life, journal, file, choices, run_choices, capture_choices, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen: 0, events: None, state: None, person: None };
         let mut tally = Tally::default();
         town.drained(&mut tally);
         town.morning();
@@ -216,7 +219,7 @@ impl Town {
         life.record_choices(choices.is_some() || capture);
         journal.begin(sim.world(), sim.now());
         let ledger_seen = life.living().map_or(0, |l| l.ledger.entries().len());
-        Town { sim, soc, board, life, journal, file, choices, run_choices: None, capture_choices: capture, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen, events: None, state: None }
+        Town { sim, soc, board, life, journal, file, choices, run_choices: None, capture_choices: capture, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen, events: None, state: None, person: None }
     }
 
     /// Writes one journal line for each transfer of goods or coins the ledger holds since the last call.
@@ -291,6 +294,7 @@ impl Town {
         let reports = self.life.morning(&mut cx);
         self.write(&reports);
         self.state_line();
+        self.person_reward_line();
         if let (Some(t), Some(started)) = (&mut self.timing, started) {
             let now = std::time::Instant::now();
             t.mornings.push((now - started).as_micros() as u64);
@@ -352,6 +356,7 @@ impl Town {
     }
 
     fn write(&mut self, reports: &[Report]) {
+        self.tally_person(reports);
         if self.journal.on && !reports.is_empty() {
             self.journal.at = self.sim.now();
             let trouble = self.sim.trouble().is_some();
@@ -371,6 +376,7 @@ impl Town {
             let step = self.life.happening(&t, event, &mut cx);
             if let Some(m) = &mut self.metrics { m.happening(t.at, &t.what, cx.sim); }
             self.journal.at = t.at;
+            self.tally_person(&step.reports);
             if self.journal.on && !step.reports.is_empty() {
                 let trouble = self.sim.trouble().is_some();
                 self.journal.write_reports(&step.reports, trouble);
@@ -592,6 +598,7 @@ fn main() -> std::io::Result<()> {
   --fixture flour|flour-no-player|flour-far|flour-far-no-player  Start from the Missing Flour fixture (six people, the inn at noon of day 2) instead of a generated town; use with --speech organic\n\
   --speech-metrics          Print measures of speech at the end: lines per resident per day, exact repeats, distinct share, no-motive share, chat answers (per-mille)\n\
   --state                   Each morning: the town's true state beside the one a reader of the board holds, and the gap (a line on the run and in the chronicle; read-only)\n\
+  --person-reward           Each morning: the reward of each person for the day before, in thousandths (a line in the chronicle, the first five on the run; read-only)\n\
   --timing                  Print wall-clock latency per game-minute tick and per morning (microseconds)\n\
   --events PATH             Write one row for each happening (PATH) and each line said and heard (PATH.said), with no hash, for scripts/same_run.ps1
   --retain-log              Retain written log lines in memory\n\
@@ -611,6 +618,8 @@ fn main() -> std::io::Result<()> {
     args.retain(|a| a != "--retain-log");
     let state_on = args.iter().any(|a| a == "--state");
     args.retain(|a| a != "--state");
+    let person_on = args.iter().any(|a| a == "--person-reward");
+    args.retain(|a| a != "--person-reward");
     let collective_on = args.iter().any(|a| a == "--collective");
     args.retain(|a| a != "--collective");
     let timing = args.iter().any(|a| a == "--timing");
@@ -732,6 +741,7 @@ fn main() -> std::io::Result<()> {
     if speech == town::organic::SpeechMode::Organic { town.enable_organic_speech(); }
     if state_on { town.enable_state(); }
     if collective_on { town.enable_collective(); }
+    if person_on { town.enable_person_reward(); }
     if timing { town.enable_timing(); }
     if speech_metrics { town.enable_metrics(); }
     if player_script {
@@ -781,6 +791,7 @@ fn main() -> std::io::Result<()> {
         if let Some((hungry, people)) = hungry_count(&town) { println!("     hungry {hungry} of {people}"); }
         if let Some(line) = town.state.as_ref().and_then(|s| s.last.as_deref()) { println!("     {line}"); }
         if let Some(line) = town.state.as_ref().and_then(|s| s.reward.as_deref()) { println!("     {line}"); }
+        if let Some(line) = town.person.as_ref().and_then(|w| w.last.as_deref()) { println!("     {line}"); }
         if std::env::var_os("UKNOWN_FOOD_TRACE").is_some() {
             if let Some(l) = town.life.living() { println!("     food {}", l.trace(town.sim.world())); }
         }
