@@ -15,7 +15,8 @@
 use std::collections::BTreeMap;
 
 use kernel::{GameTime, Hash64, PersonId};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Reading, Register, SpeechPlan, Time, Utterance, Wh};
+use lingua::english::say::{Np, Say};
+use lingua::english::{Act, Arg, Certainty, Concept, Det, Reading, SpeechPlan, Time, Wh};
 use world::Evidence;
 
 /// The kinds of thing the player says of themself.
@@ -102,10 +103,6 @@ pub struct PlayerFacts {
 /// A trade a person can say they have.
 pub fn is_trade(c: Concept) -> bool {
     matches!(c, Concept::Baker | Concept::Smith | Concept::Farmer | Concept::Builder | Concept::Guard | Concept::Trader | Concept::Mayor | Concept::Cook)
-}
-
-fn thing(c: Concept, det: Det) -> Arg {
-    Arg::Thing { concept: c, det, referent: None }
 }
 
 /// What a reading says of its speaker, kind by kind. A line may say several. `name` is the name
@@ -301,49 +298,30 @@ impl PlayerFacts {
     }
 }
 
-fn plan(act: Act, c: Content, certainty: Certainty) -> SpeechPlan {
-    SpeechPlan { utt: Utterance { act, content: Some(c), cue: None }, certainty, register: Register::Plain, emoji: false }
-}
-
-/// A fact as a clause about `who`: "you are a smith", "Ada needs work", "your home is Oakfield". `to_them` says
-/// the one spoken to is the one it is about.
-pub fn about(f: &Said, who: &Arg, to_them: bool) -> Option<Content> {
-    let mut c;
-    match f.kind {
-        Kind::Name => {
-            c = Content::new(Concept::Name);
-            c.owner = who.clone();
-            c.thing = Arg::Name(f.text.clone());
-        }
-        Kind::Origin => {
-            c = Content::new(Concept::Be);
-            c.agent = thing(Concept::Home, if to_them { Det::Your } else { Det::His });
-            c.owner = who.clone();
-            c.thing = Arg::Name(f.text.clone());
-        }
-        Kind::Trade => {
-            c = Content::new(Concept::Be);
-            c.agent = who.clone();
-            c.thing = thing(f.concept?, Det::A);
-        }
-        Kind::Need => {
-            c = Content::new(Concept::Need);
-            c.agent = who.clone();
-            c.thing = thing(f.concept?, Det::Bare);
-        }
-        Kind::Promise => {
-            c = Content::new(f.pred?);
-            c.agent = who.clone();
-            c.thing = thing(f.concept?, Det::Bare);
-            c.time = f.time.clone();
-        }
+/// The noun group of a person the line is about.
+fn who_np(who: &Arg) -> Np {
+    match who {
+        Arg::Speaker => Np::Speaker,
+        Arg::Addressee => Np::Addressee,
+        Arg::Name(n) => Np::Name(n.clone()),
+        Arg::Thing { concept, det, referent } => Np::Det(*concept, *det, *referent),
+        _ => Np::Unknown,
     }
-    Some(c)
 }
 
-/// The line that passes a fact on, said as heard.
+/// A fact as a clause about `who`: "you are a smith", "Ada needs work", "your home is Oakfield", said as
+/// heard. `to_them` says the one spoken to is the one it is about. Made with `Say` (6L5: the line has its own message).
 pub fn heard_plan(f: &Said, who: &Arg, to_them: bool) -> Option<SpeechPlan> {
-    about(f, who, to_them).map(|c| plan(Act::Assert, c, Certainty::Heard))
+    let who = who_np(who);
+    let said = |event: Concept| Say::new(Act::Assert, event).certainty(Certainty::Heard);
+    let s = match f.kind {
+        Kind::Name => said(Concept::Name).owner(who).thing(Np::Name(f.text.clone())),
+        Kind::Origin => said(Concept::Be).agent(Np::Det(Concept::Home, if to_them { Det::Your } else { Det::His }, None)).owner(who).thing(Np::Name(f.text.clone())),
+        Kind::Trade => said(Concept::Be).agent(who).thing(Np::A(f.concept?)),
+        Kind::Need => said(Concept::Need).agent(who).thing(Np::Bare(f.concept?)),
+        Kind::Promise => said(f.pred?).agent(who).thing(Np::Bare(f.concept?)).time(f.time.clone()),
+    };
+    Some(s.plan())
 }
 
 /// The open question for a kind: "What do you do?", "Where do you live?", "What do you need?".
@@ -354,13 +332,12 @@ pub fn question_plan(kind: Kind) -> Option<SpeechPlan> {
         Kind::Need => (Concept::Need, Wh::What),
         _ => return None,
     };
-    let mut c = Content::new(pred);
-    c.agent = Arg::Addressee;
-    match kind {
-        Kind::Origin => c.place = Arg::Asked,
-        _ => c.thing = Arg::Asked,
+    let s = Say::new(Act::AskWh(wh), pred).agent(Np::Addressee);
+    Some(match kind {
+        Kind::Origin => s.place(Np::Asked),
+        _ => s.thing(Np::Asked),
     }
-    Some(plan(Act::AskWh(wh), c, Certainty::Sure))
+    .plan())
 }
 
 #[cfg(test)]
