@@ -439,7 +439,7 @@ impl Bld {
     }
 }
 
-pub(super) fn mcl_act(a: Act) -> mcl::Act {
+pub(crate) fn mcl_act(a: Act) -> mcl::Act {
     match a {
         Act::Greet => mcl::Act::Greet,
         Act::Farewell => mcl::Act::Farewell,

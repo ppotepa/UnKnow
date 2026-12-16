@@ -63,6 +63,11 @@ fn over(op: Op, holder: Option<Node>, parts: &[&Message], like: &Message) -> Opt
 
 /// As [`over`], with the speaker and the addressee kept as one node each or as the clauses had them.
 fn over_in(op: Op, holder: Option<Node>, parts: &[&Message], like: &Message, merge: bool) -> Option<Message> {
+    over_named(op, holder, Vec::new(), parts, like, merge)
+}
+
+/// As [`over_in`], the holder's names first, then each part's, which the parts' name nodes are put behind.
+fn over_named(op: Op, holder: Option<Node>, mut names: Vec<String>, parts: &[&Message], like: &Message, merge: bool) -> Option<Message> {
     let mut nodes = vec![Node::Op { op, args: Vec::new() }];
     let mut args = Vec::new();
     if let Some(h) = holder {
@@ -72,10 +77,11 @@ fn over_in(op: Op, holder: Option<Node>, parts: &[&Message], like: &Message, mer
     for p in parts {
         let at = nodes.len() as u8;
         args.push(NodeId(at));
-        nodes.extend(shifted(p, at));
+        nodes.extend(shifted_n(p, at, names.len() as u8));
+        names.extend(p.names.iter().cloned());
     }
     nodes[0] = Node::Op { op, args };
-    let m = Message { nodes, ..like.clone() };
+    let m = Message { nodes, names, ..like.clone() };
     let m = if merge { one_speaker(m) } else { m.canonical() };
     m.validate().ok().map(|_| m)
 }
@@ -173,7 +179,8 @@ pub(super) fn attitude(core: &str, text: &str, cx: &LanguageContext) -> Option<R
             return None;
         }
         let holder_words: Vec<String> = words[..i].iter().map(|w| w.to_string()).collect();
-        let holder = node_of(&holder_words, cx)?;
+        let mut hnames: Vec<String> = Vec::new();
+        let holder = node_of_n(&holder_words, cx, &mut hnames)?;
         if !matches!(holder, Node::En(_)) {
             return None;
         }
@@ -192,7 +199,7 @@ pub(super) fn attitude(core: &str, text: &str, cx: &LanguageContext) -> Option<R
                 let mut like = like;
                 if op == Op::Says {
                     let who = match &holder {
-                        Node::En(e @ (Ent::Person(_) | Ent::Record(_) | Ent::Unknown | Ent::Speaker | Ent::Addressee)) => e.clone(),
+                        Node::En(e @ (Ent::Person(_) | Ent::Record(_) | Ent::Unknown | Ent::Speaker | Ent::Addressee | Ent::Name(_))) => e.clone(),
                         _ => Ent::Unknown,
                     };
                     like.certainty = mcl::Certainty::Heard;
@@ -201,14 +208,14 @@ pub(super) fn attitude(core: &str, text: &str, cx: &LanguageContext) -> Option<R
                 if matches!(op, Op::Believes | Op::Knows) {
                     // what the holder holds is said under any act: the line's opening and the act's own words decide
                     for merge in [false, true] {
-                        let Some(m) = over_in(op, Some(holder.clone()), &[&inner], &like, merge) else { continue };
+                        let Some(m) = over_named(op, Some(holder.clone()), hnames.clone(), &[&inner], &like, merge) else { continue };
                         if let Some(r) = super::found(&m, &c, text, &f) {
                             return Some(r);
                         }
                     }
                     continue;
                 }
-                let Some(m) = over(op, Some(holder.clone()), &[&inner], &like) else { continue };
+                let Some(m) = over_named(op, Some(holder.clone()), hnames.clone(), &[&inner], &like, true) else { continue };
                 if worded_as(&m, text) {
                     return found_as(m, &c, &f);
                 }
@@ -252,7 +259,7 @@ fn asked_role(wh: &str) -> Option<Role> {
 }
 
 /// The event of a message with a role asked: the node of the role, or a new one, is `asked`.
-fn with_asked(m: &Message, role: Role) -> Option<Message> {
+pub(super) fn with_asked(m: &Message, role: Role) -> Option<Message> {
     let mut m = m.clone();
     let Some(Node::Ev { roles, .. }) = m.nodes.first().cloned() else { return None };
     match roles.iter().find(|(r, _)| *r == role) {

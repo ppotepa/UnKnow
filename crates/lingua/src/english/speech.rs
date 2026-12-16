@@ -12,7 +12,33 @@ use crate::mcl::Message;
 
 /// The message of what was heard: the reader's best reading as MCL.
 pub fn heard(r: &Reading) -> (Message, Lost) {
+    if frame_only() {
+        if let Some(c) = r.utt.content.as_ref() {
+            if c.frame.as_ref().and_then(|f| f.message.as_ref()).is_none() {
+                // no frame message: the line has none (an empty message of its act, never the older parser's)
+                let mut q = r.clone();
+                q.utt.content = None;
+                return adapt::reading_to_mcl(&q);
+            }
+        }
+    }
     adapt::reading_to_mcl(r)
+}
+
+thread_local! {
+    static FRAME_ONLY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The experiment of packet 6L7 (this thread, off by default): what was heard is the frame reader's message only,
+/// and a line the frame reader gives no message is left without content. `pin_heard::frame_only_difference` counts
+/// what that changes; the switch goes on for good when that is under 5 percent (6L5 then removes the older reader).
+pub fn set_frame_only(on: bool) {
+    FRAME_ONLY.with(|e| e.set(on));
+}
+
+/// Whether [`set_frame_only`] is on.
+pub fn frame_only() -> bool {
+    FRAME_ONLY.with(|e| e.get())
 }
 
 /// The message of a line to be said: the speaker's plan as MCL (`say`'s message).
