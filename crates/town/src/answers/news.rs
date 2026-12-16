@@ -274,15 +274,23 @@ fn best(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>]) ->
     for h in held {
         let board = from_board(h);
         for make in makers {
-            if let Some(mut k) = make(a, h.claim.gist()) {
+            if let Some(k) = make(a, h.claim.gist()) {
                 let c = certainty(h, board);
-                // A thing heard names who told it, when it is a person.
+                // A thing heard names who told it, when it is a person: the teller rides in the plan's `source`
+                // and the plan keeps no message (the native "said that" line words it otherwise than the realiser does)
+                let mut told = None;
                 if c == Certainty::Heard {
-                    if let Some(t) = h.teller.and_then(|t| who(a, Who::Person(t))).filter(|t| matches!(t, Np::Name(_) | Np::Addressee)) {
-                        k = k.said_by(t);
-                    }
+                    told = h.teller.and_then(|t| who(a, Who::Person(t))).filter(|t| matches!(t, Np::Name(_) | Np::Addressee));
                 }
-                return Some(k.certainty(c).register(a.reg).said());
+                let mut plan = k.certainty(c).register(a.reg).said();
+                if let (Some(t), Some(content)) = (told, plan.utt.content.as_mut()) {
+                    content.source = match t {
+                        Np::Name(n) => Arg::Name(n),
+                        _ => Arg::Addressee,
+                    };
+                    content.frame = None;
+                }
+                return Some(plan);
             }
         }
     }
