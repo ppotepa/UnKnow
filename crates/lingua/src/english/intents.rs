@@ -40,7 +40,7 @@ enum Part {
     Lit(String),
     /// Choices, each a sequence of words (an optional part has an empty one last).
     Alt(Vec<Vec<String>>),
-    Slot(String),
+    Slot(String, Option<Vec<String>>),
     Number(String),
 }
 
@@ -132,6 +132,7 @@ fn pattern(src: &str, classes: &[(String, Vec<Vec<String>>)], casual: &[(String,
                 j += 1;
             }
             assert!(j < chars.len(), "intents.txt: {open} not closed in `{src}`");
+            assert!(!chars[from..j].iter().any(|c| matches!(c, '(' | '[' | '{')), "intents.txt: nested {open} in `{src}`");
             j
         };
         match c {
@@ -156,8 +157,12 @@ fn pattern(src: &str, classes: &[(String, Vec<Vec<String>>)], casual: &[(String,
                 let name: String = chars[i + 1..j].iter().collect();
                 if name == "n" {
                     parts.push(Part::Number(name));
+                } else if let Some((n, class)) = name.split_once(':') {
+                    // `{place:placen}`: the last word of the slot is one of the class
+                    let c = classes.iter().find(|(k, _)| k == class).unwrap_or_else(|| panic!("intents.txt: no class {class}"));
+                    parts.push(Part::Slot(n.to_string(), Some(c.1.iter().filter_map(|a| a.first().cloned()).collect())));
                 } else {
-                    parts.push(Part::Slot(name));
+                    parts.push(Part::Slot(name, None));
                 }
                 i = j + 1;
             }
@@ -359,10 +364,13 @@ fn walk(parts: &[Part], toks: &[Word], at: usize, whole: bool, caps: &mut Caps) 
             }
             None
         }
-        Part::Slot(name) => {
+        Part::Slot(name, last) => {
             for n in 1..=3 {
                 if at + n > toks.len() {
                     break;
+                }
+                if last.as_ref().is_some_and(|l| !l.contains(&toks[at + n - 1].t)) {
+                    continue;
                 }
                 let mark = caps.len();
                 caps.push((name.clone(), toks[at..at + n].iter().map(|t| t.o.clone()).collect()));

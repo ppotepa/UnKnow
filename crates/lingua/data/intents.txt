@@ -124,6 +124,7 @@ if you do not mind
 @job = job | work | trade | occupation | profession | career | line of work | business
 @buy = buy | purchase
 @stock = sell | stock | carry | keep
+@placen = inn | well | store | shop | market | smith | smithy | forge | church | shrine | farm | mill | tavern | bakery | square | house | home | stable | barn | bridge | road | gate
 @morning = morning | afternoon | evening | night | noon | late | early | midday | day
 
 # ---- who the listener is ----
@@ -132,8 +133,10 @@ if you do not mind
 canonical: What do you do?
 reads: AskWh(What) Do
 e: What is your job?
+e: What are you?
 e: whats ur trade
 what (is|are) your @job
+what are you [exactly]
 what @job (are|do) you [have|do|in]
 what do you do [for a living|for work|for money|here|then]
 what (kind|sort) of (work|job|trade) (do you do|is yours|do you have)
@@ -182,10 +185,9 @@ what was your name
 [intent identity]
 canonical: Who are you?
 reads: AskWh(Who) Name
-e: What are you?
+e: Tell me about yourself.
 e: who r u
 who (are|r) you
-what are you
 who am i (talking|speaking) (to|with)
 who am i (talking|speaking) to here
 and you are
@@ -260,14 +262,14 @@ show me to {place}
 where {place} (is|are)
 where {place} might be
 any idea where {place} (is|are)
-im looking for {place} > Where is {place}?
-i am looking for {place} > Where is {place}?
-i need to find {place} > Where is {place}?
-i need to get to {place} > Where is {place}?
-i want to get to {place} > Where is {place}?
-i want to go to {place} > Where is {place}?
-im trying to find {place} > Where is {place}?
-i am trying to find {place} > Where is {place}?
+im looking for {place:placen} > Where is {place}?
+i am looking for {place:placen} > Where is {place}?
+i need to find {place:placen} > Where is {place}?
+i need to get to {place:placen} > Where is {place}?
+i want to get to {place:placen} > Where is {place}?
+i want to go to {place:placen} > Where is {place}?
+im trying to find {place:placen} > Where is {place}?
+i am trying to find {place:placen} > Where is {place}?
 directions to {place}
 the way to {place}
 how far is {place} from here > How far is {place}?
@@ -341,7 +343,6 @@ e: Do you sell bread?
 (you|u) got (any|some) {thing}
 got (any|some) {thing}
 have you (any|some) {thing}
-you got [any|some] {thing}
 do you @stock [any|some] {thing}
 do you have [any|some] {thing} (for sale|to sell|in stock|available|today|left)
 is there [any|some] {thing} (for sale|available|in stock|left)
@@ -385,14 +386,13 @@ e: Could I purchase some bread?
 e: I will buy the bread.
 (i will|ill|i would like to|id like to|i want to|i am going to|i need to|let me) @buy {thing}
 (can|could|may|might) i @buy {thing}
-(can|could|may|might) i (get|have) (can|could|may|might) i (get|have) {thing}
+(can|could|may|might) i (get|have) {thing}
 (i will|ill) (get|have) {thing}
 sell me {thing}
 (will|would|can|could) you sell me {thing}
 (i am|im) (buying|purchasing) {thing}
 i (want|would like|need) to (get|purchase) {thing}
 (i am|im) (here|going) to buy {thing}
-{thing} (please|then)
 
 # ---- courtesy ----
 
@@ -410,7 +410,6 @@ much obliged
 (i am|im) (much|very|really|truly|so) (obliged|grateful|thankful)
 (i|we) [really|truly|do] appreciate (it|that|this|your help)
 (that is|it is|its) [very|really|so|most] (kind|nice|good|generous|sweet) of you
-you are [very|really|so] kind
 cheers [mate|friend]
 ta
 thank you for (your help|that|everything|your time|helping)
@@ -515,3 +514,92 @@ e: I understand.
 (i see|oh i see|ah ok|ah okay) (thanks|thank you)
 (i|we) (understand|see) (now|that|you)
 noted
+
+# ---- the town, work, a bed and a meal ----
+
+[intent news]
+canonical: What is the news?
+reads: AskWh(What) Be
+e: What is going on?
+e: Did you hear the news?
+e: Any news around here?
+what is (new|happening|going on|the latest|the word|the talk)
+what is new (here|around here|in town|with you)
+what (happened|has happened) [here|lately|recently|today|in town]
+what has been (happening|going on) [here|lately|recently|in town]
+(did you|have you) (hear|heard) [the|any|any of the|the latest] news
+(did you|have you) (hear|heard) anything [new|lately|interesting]
+heard anything [new|lately|interesting]
+any (news|word|gossip) [here|around here|lately|today|from town]
+(is there|do you have|have you got) [any] (news|word)
+(is there|do you have) anything (new|to tell|to report)
+(tell me|give me) the news
+(what is|whats) the (news|latest|word) [around here|in town|today]
+anything (new|going on|happening|to tell|to report)
+is anything (going on|happening|new) [here|in town|around here]
+is something (going on|happening) [here|in town|around here]
+
+[intent here]
+canonical: What is this town called?
+reads: AskWh(What) Name
+e: What village is this?
+e: Where are we?
+what (village|town|place|settlement|hamlet) is this
+what is this (village|settlement|hamlet)
+which (village|town|place|settlement|hamlet) is this
+what is the name of (this|the) (village|town|place|settlement|hamlet)
+what do you call (this|the) (village|town|place|settlement|hamlet)
+what is (this|the) (village|town|place) (named|called)
+what is (this|the) (village|town|place|settlement|hamlet) (named|called) (here|please)
+where are we
+(where|what place) are we (now|here|at)
+(is|are) (this|we in) [a|the] (village|town|place|city|hamlet) (called|named) {name} > What is this town called?
+
+[intent work]
+canonical: I need work.
+reads: Assert Need
+e: Where can I find work?
+e: Are you hiring?
+e: Is anyone hiring?
+where (can|could|do|would) i (find|get|look for) (work|a job|some work|employment)
+(is|are) (anyone|anybody|you|they) hiring
+(is|are) (anyone|anybody|you|they) looking for (help|workers|a worker|hands)
+(is|are) there (any|some) (jobs|work|openings|vacancies) (going|here|available|around)
+(do|does) (anyone|anybody|the inn|the shop) (need|want) (help|a hand|workers|a worker)
+i (am|will be) (looking|searching) for (work|a job|employment)
+i (want|would like|am willing) to (work|help out)
+i need (a|some) (job|work|employment)
+(any|got any) (jobs|work) (going|available|around|here)
+can i (work for you|work here|find work here|do some work)
+can i (help|assist) you
+(do|does) (you|anyone) need a hand
+(do|does) (you|anyone) need (some|any) help
+do you need (a worker|workers|an extra hand|extra hands)
+
+[intent sleep]
+canonical: Where can I sleep?
+reads: AskWh(Where) Sleep
+e: Is there a place to sleep?
+e: I need a place to sleep.
+is there (a place|somewhere|anywhere|a bed|a room|an inn) (to|where i can|where one can) (sleep|stay|rest)
+is there (a place|somewhere|anywhere|a bed|a room) for the night
+(i need|i want|i am looking for|i would like) (a place|somewhere|a bed|a room) to (sleep|stay|rest|spend the night)
+(i need|i want|i would like) a (bed|room) for the night
+where (can|could|do|should) i (stay|rest|spend the night|get a bed|find a bed|find a room|lay my head)
+where (can|could) i (spend|pass) the night
+where (is|would be) a good place to (sleep|stay|rest)
+where (is|can i find) a (bed|room)
+where (do|can) people (sleep|stay) here
+
+[intent eat]
+canonical: Where can I eat?
+reads: AskWh(Where) Eat
+e: Is there somewhere to eat?
+e: I need somewhere to eat.
+is there (a place|somewhere|anywhere|an inn|a tavern) (to|where i can|where one can) (eat|dine|get food|have a meal|get a meal|get a bite)
+(i need|i want|i am looking for|i would like) (a place|somewhere|food|a meal|something) to eat
+where (can|could|do|should) i (get|find|buy) (food|a meal|a bite|something to eat|a bite to eat|dinner|lunch|breakfast)
+where (can|could|do|should) i (get|have|grab) (a bite|a meal|some food|something to eat)
+where (is|would be) a good place to eat
+where (do|can) people eat here
+where (can|could) we eat
