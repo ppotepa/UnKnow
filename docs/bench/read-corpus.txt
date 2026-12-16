@@ -1,7 +1,7 @@
 S001 | Good morning! | read | Greet | mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 S002 | Hello there, how are you doing today? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
 S003 | Nice to meet you. | read | Greet | mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 | n1 En speaker | n2 En addressee
-S004 | How's it going? | read | AskWh(What) | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 | n1 En unknown | n2 En unknown lost: pronoun, question word
+S004 | How's it going? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
 S005 | Lovely weather today, isn't it? | unread | - | lost: no reading
 S006 | It's been a long day. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Day lost: pronoun, quality
 S007 | I hope I'm not bothering you. | unread | - | lost: no reading
@@ -24,8 +24,8 @@ S023 | Who is the man in red? | read | AskWh(Who) | mcl1 AskWh sp:speaker ad:add
 S024 | Do you know the baker? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0 lost: role
 S025 | Where am I? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En speaker | n2 En asked
 S026 | What is this place called? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En D Place given | n2 En asked
-S027 | Where can I find the smith? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n3 t:now m:can | n1 En speaker | n2 En D Smith given | n3 En asked
-S028 | How do I get to the well? | unread | - | lost: no reading
+S027 | Where can I find the smith? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Smith given | n2 En asked
+S028 | How do I get to the well? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
 S029 | Is there a shop nearby? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Shop | n2 En D Near
 S030 | Where could I sleep tonight? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 t:now | n1 En speaker | n2 En asked | n3 En D Today
 S031 | Could you tell me where the nearest farm is? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Farm given | n2 En asked | n3 En D Near
@@ -46,7 +46,7 @@ S045 | I have some hides, would you buy them? | unread | - | lost: no reading
 S046 | How much would you give me for a hide? | read | AskWh(HowMuch) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En D Hide | n3 En speaker | n4 En asked
 S047 | Never mind, I'll take just one loaf. | read | Promise | mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1
 S048 | Here you are. | read | Accept | mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
-S049 | I'm looking for work. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now a:ong | n1 En speaker | n2 En D Work
+S049 | I'm looking for work. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
 S050 | Is there anything I could help you with? | read | Offer | mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
 S051 | Do you know anyone who needs a hand? | read | AskWh(Who) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
 S052 | I can chop wood if you need some. | read | Offer | mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En addressee | n3 En unknown | n4 Ev Cut agent:n5 theme:n6 | n5 En speaker | n6 En D Wood lost: pronoun
@@ -58,7 +58,7 @@ S057 | I've finished the job. | unread | - | lost: no reading
 S058 | Could you do me a favour? | read | Request | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En D Help lost: role
 S059 | I need a place to stay and something to eat. | unread | - | lost: no reading
 S060 | Would you mind lending me a few coins? | read | Request | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En unknown | n3 En speaker lost: coins
-S061 | What's new in town? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En unknown | n2 En D Town | n3 En asked lost: quality
+S061 | What's new in town? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
 S062 | Has anything interesting happened lately? | unread | - | lost: no reading
 S063 | What do you think about the mayor? | unread | - | lost: no reading
 S064 | Who is in charge here? | read | AskWh(Who) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En asked | n2 En unknown
@@ -118,4 +118,4 @@ S117 | I'm sorry, I didn't mean to be rude. | read | Apologize | mcl1 Apologise 
 S118 | You're right. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En unknown lost: quality
 S119 | I disagree. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 S120 | That's not what I meant. | unread | - | lost: no reading
-read 81 of 120
+read 82 of 120
