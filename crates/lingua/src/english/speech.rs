@@ -12,6 +12,15 @@ use crate::mcl::Message;
 
 /// The message of what was heard: the reader's best reading as MCL.
 pub fn heard(r: &Reading) -> (Message, Lost) {
+    if std::env::var_os("UKNOWN_FRAME_ONLY").is_some() {
+        if let Some(c) = r.utt.content.as_ref() {
+            if c.frame.as_ref().and_then(|f| f.message.as_ref()).is_none() {
+                let mut q = r.clone();
+                q.utt.content = None;
+                return adapt::reading_to_mcl(&q);
+            }
+        }
+    }
     adapt::reading_to_mcl(r)
 }
 

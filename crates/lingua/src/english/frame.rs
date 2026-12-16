@@ -161,7 +161,7 @@ fn simple_clauses(rest: &str) -> Vec<Clause> {
 
 fn clauses_of(rest: &str) -> Vec<Clause> {
     let toks = tokenize(rest);
-    let words: Vec<String> = toks.iter().map(|t| if t.cap { t.orig.clone() } else { t.t.clone() }).collect();
+    let words: Vec<String> = toks.iter().enumerate().map(|(i, t)| if t.cap || (i == 0 && is_name(&t.orig)) { t.orig.clone() } else { t.t.clone() }).collect();
     // The segmenter takes a quantity before a noun ("two flour") for a subject and a verb: it cuts the line with
     // "the" in its place, and the quantity is put back into the clauses.
     let quantity = |i: usize| {
@@ -179,7 +179,7 @@ fn clauses_of(rest: &str) -> Vec<Clause> {
         while j < s.words.len() && k < kept.len() {
             let w = cut[kept[k]].to_lowercase();
             if s.words[j].to_lowercase() == w {
-                if quantity(kept[k]) {
+                if quantity(kept[k]) || is_name(&words[kept[k]]) {
                     back[j] = words[kept[k]].clone();
                 }
                 j += 1;
@@ -325,6 +325,21 @@ fn bound(w: &str, cx: &LanguageContext) -> Ent {
 
 /// The node of the words of a noun group.
 fn node_of(words: &[String], cx: &LanguageContext) -> Option<Node> {
+    let mut none = Vec::new();
+    node_of_n(words, cx, &mut none).filter(|n| !matches!(n, Node::En(Ent::Name(_))))
+}
+
+/// Whether the word is a person's name: capitalised in the line, and no word the lexicon knows.
+fn is_name(w: &str) -> bool {
+    w.chars().next().is_some_and(char::is_uppercase)
+        && w.chars().all(|c| c.is_alphabetic() || c == '\'')
+        && !PRONOUNS.contains(&lower(w).as_str())
+        && !DETS.contains(&lower(w).as_str())
+        && entries_for(&lower(w)).next().is_none()
+}
+
+/// As [`node_of`], a name of the words being put in `names` and standing as `Ent::Name`.
+fn node_of_n(words: &[String], cx: &LanguageContext, names: &mut Vec<String>) -> Option<Node> {
     let lw: Vec<String> = words.iter().map(|w| lower(w)).collect();
     if let [w] = lw.as_slice() {
         return Some(Node::En(match w.as_str() {
@@ -337,6 +352,16 @@ fn node_of(words: &[String], cx: &LanguageContext) -> Option<Node> {
                 let n = lw[0].parse::<u32>().ok().or_else(|| number_word(&lw[0]));
                 if let Some(n) = n {
                     return Some(Node::Nu { n, coins: false });
+                }
+                if noun_concept(words).is_none() && is_name(&words[0]) {
+                    let k = match names.iter().position(|n| *n == words[0]) {
+                        Some(k) => k,
+                        None => {
+                            names.push(words[0].clone());
+                            names.len() - 1
+                        }
+                    };
+                    return Some(Node::En(Ent::Name(u8::try_from(k).ok()?)));
                 }
                 let (c, _) = noun_concept(words)?;
                 Ent::Desc { concept: c, count: None, qualities: vec![], of: None, given: false }
@@ -444,6 +469,7 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
     if there {
         r.filled.push(Filled { role: RRole::Place, span: words.len() - 1..words.len() });
     }
+    let mut names: Vec<String> = Vec::new();
     let mut roles: Vec<(Role, NodeId)> = Vec::new();
     let mut leaves: Vec<Node> = Vec::new();
     let agentive = sig.needs.iter().any(|a| a.contains(&Role::Agent));
@@ -468,14 +494,14 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
             RRole::Topic => Role::Topic,
             RRole::Manner | RRole::Owner => return None,
         };
-        let node = if feel && span.start >= ns { legend::concept("Good").map(|g| Node::En(Ent::Desc { concept: g, count: None, qualities: vec![], of: None, given: false })) } else { node_of(&words[span.clone()], cx) };
+        let node = if feel && span.start >= ns { legend::concept("Good").map(|g| Node::En(Ent::Desc { concept: g, count: None, qualities: vec![], of: None, given: false })) } else { node_of_n(&words[span.clone()], cx, &mut names) };
         let is_adj_comp = comps.iter().any(|k| matches!(k, Comps::Adj(s) if *s == span));
         let node = match node {
             Some(n) => n,
             None if is_adj_comp => Node::En(Ent::Desc { concept: adjective_concept(&words[span.start])?, count: None, qualities: vec![], of: None, given: false }),
             None => return None,
         };
-        if (be || feel || feeling) && span.start >= ns {
+        if (be || feel || feeling) && span.start >= ns && !(be && role == RRole::Place) {
             mr = Role::Quality;
         }
         // A word of time ("earlier", "tomorrow") is the time of the event, whatever the verb's patterns made of it.
@@ -524,7 +550,7 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
         certainty: mcl::Certainty::Sure,
         source: mcl::Source::None,
         nodes,
-        names: Vec::new(),
+        names,
     };
     Some(m)
 }
@@ -582,6 +608,19 @@ fn act_fits(act: mcl::Act, g: &VerbGroup, command: bool, text: &str) -> bool {
     }
 }
 
+/// The line without its "any" ("Do you have any bread?" to "Do you have bread?"), when it has one.
+fn without_any(text: &str) -> Option<String> {
+    let words: Vec<&str> = text.split(' ').collect();
+    let i = words.iter().position(|w| w.eq_ignore_ascii_case("any"))?;
+    let mut out: Vec<String> = words.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, w)| w.to_string()).collect();
+    if i == 0 {
+        let mut cs = out[0].chars();
+        let first: String = cs.next()?.to_uppercase().chain(cs).collect();
+        out[0] = first;
+    }
+    Some(out.join(" "))
+}
+
 /// The reading of a message that the composer says as the line, under the first act that does.
 fn found(m: &Message, c: &Clause, text: &str, f: &Frame) -> Option<Reading> {
     let asks = text.ends_with('?');
@@ -590,7 +629,8 @@ fn found(m: &Message, c: &Clause, text: &str, f: &Frame) -> Option<Reading> {
             continue;
         }
         let cand = Message { act, ..m.clone() };
-        if worded_as(&cand, text) {
+        // MCL has no "any": a line that says it ("Do you have any bread?") is the message that says the line without it.
+        if worded_as(&cand, text) || (without_any(text).is_some_and(|t| worded_as(&cand, &t))) {
             let event = cand.nodes.iter().find_map(|n| match n {
                 Node::Ev { concept, .. } => super::adapt::from_legend(*concept),
                 _ => None,
@@ -627,8 +667,53 @@ fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
                 }
             }
         }
+        if let Some(r) = wh_fronted(core, text, cx) {
+            return Some(r);
+        }
         if let Some(r) = direct_joined(core, text, cx) {
             return Some(r);
+        }
+    }
+    None
+}
+
+/// The roles a fronted question word may ask for, the likeliest first.
+fn fronted_roles(wh: &str) -> &'static [Role] {
+    match wh {
+        "where" => &[Role::Place, Role::Goal, Role::Source],
+        "when" => &[Role::Time],
+        "what" => &[Role::Theme, Role::Patient, Role::Topic],
+        "who" | "whom" => &[Role::Patient, Role::Recipient, Role::Theme],
+        _ => &[],
+    }
+}
+
+/// "Where can I find the smith?", "What do you want?": the question word fronted before the subject, read as the
+/// clause without it with that role asked, when the composer says the question back as the line.
+fn wh_fronted(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading> {
+    if !core.ends_with('?') {
+        return None;
+    }
+    for c in simple_clauses(core) {
+        if !c.question || c.before.len() < 2 {
+            continue;
+        }
+        let roles = fronted_roles(&lower(&c.before[0]));
+        if roles.is_empty() {
+            continue;
+        }
+        let inner = Clause { before: c.before[1..].to_vec(), ..c.clone() };
+        for f in frames_of(&c.group) {
+            let Some(open) = clause_message_open(&inner, &f, cx) else { continue };
+            for role in roles {
+                let Some(m) = b2::with_asked(&open, *role) else { continue };
+                if !message_known(&m, cx) {
+                    continue;
+                }
+                if let Some(r) = found(&m, &c, text, &f) {
+                    return Some(r);
+                }
+            }
         }
     }
     None
@@ -666,6 +751,11 @@ fn seg_clauses(s: &super::segment::Segmentation, i: usize) -> Vec<Clause> {
 
 /// A message of a clause alone, with its nodes put behind `base` others.
 fn shifted(m: &Message, base: u8) -> Vec<Node> {
+    shifted_n(m, base, 0)
+}
+
+/// As [`shifted`], the names put behind `noff` others.
+fn shifted_n(m: &Message, base: u8, noff: u8) -> Vec<Node> {
     let sh = |id: NodeId| NodeId(id.0 + base);
     m.nodes
         .iter()
@@ -675,6 +765,7 @@ fn shifted(m: &Message, base: u8) -> Vec<Node> {
             Node::En(Ent::Desc { concept, count, qualities, of, given }) => {
                 Node::En(Ent::Desc { concept: *concept, count: *count, qualities: qualities.clone(), of: of.map(sh), given: *given })
             }
+            Node::En(Ent::Name(k)) => Node::En(Ent::Name(*k + noff)),
             other => other.clone(),
         })
         .collect()
@@ -707,10 +798,10 @@ fn direct_joined(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading
         };
         for main in seg_clauses(&s, r) {
             for fm in joined_frames(&main.group) {
-                let Some(mm) = clause_message(&main, &fm, cx) else { continue };
+                let Some(mm) = clause_message(&main, &fm, cx).filter(|m| m.names.is_empty()) else { continue };
                 for sub in seg_clauses(&s, c) {
                     for fs in joined_frames(&sub.group) {
-                        let Some(ms) = clause_message(&sub, &fs, cx) else { continue };
+                        let Some(ms) = clause_message(&sub, &fs, cx).filter(|m| m.names.is_empty()) else { continue };
                         // the composer puts the clauses in its own order (a negated one after the others): both orders
                         for swap in [false, true] {
                             let (first, second) = if swap { (&ms, &mm) } else { (&mm, &ms) };
@@ -780,6 +871,7 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
         return;
     }
     let mut keep = false;
+    let mut old_stands = false;
     // The B2 constructions are read by their words first: the older reading says the same words, but not the same message.
     let b2 = b2::direct(text, cx).or_else(|| b2::plain_of(text).and_then(|p| direct(&p, cx)));
     if let (Some(first), true) = (a.readings.first(), b2.is_some()) {
@@ -802,15 +894,24 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
                 && !has_own_binding(text, cx)
                 && simple_clauses(text).iter().all(|k| frame_of(&k.group).is_some_and(|f| f.tense.is_none() && f.aspect.is_none() && f.modality == Modality::None));
             if ((keep && simple) || says(first, text)) && !has_own_binding(text, cx) {
-                return;
+                // The older reading stands, and takes the frame message beside it where the line has one.
+                old_stands = true;
             }
         }
     }
     }
     let Some(r) = b2.or_else(|| direct(text, cx)) else { return };
-    if keep {
-        let message = reading_to_mcl(&r).0;
+    if keep || old_stands {
+        let mut message = reading_to_mcl(&r).0;
         let mut first = a.readings[0].clone();
+        // The older reading's act stands where the composer words the message under it as well ("Can I see the knife?" asks for the knife).
+        let act = super::adapt::mcl_act(first.utt.act);
+        if act != message.act {
+            let cand = Message { act, ..message.clone() };
+            if cand.validate().is_ok() && (worded_as(&cand, text) || without_any(text).is_some_and(|t| worded_as(&cand, &t))) {
+                message = cand;
+            }
+        }
         if let Some(c) = first.utt.content.as_mut() {
             c.frame = Some(Frame { tense: None, aspect: None, modality: Modality::None, act: None, message: Some(Box::new(message)) });
         }
@@ -875,6 +976,29 @@ mod probe_clauses {
                 for f in frames_of(&c.group) {
                     let m = clause_message(&c, &f, &cx);
                     eprintln!("CL {l:?}: before {:?} after {:?} group {:?} -> {:?} said {:?}", c.before, c.after, c.group.lemma, m.as_ref().map(|m| m.spell().replace('\n', " ")), m.as_ref().and_then(|m| worded(m)));
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod probe_town {
+    use super::*;
+    use crate::english::{Engine, LanguageEngine};
+    /// Prints, for each line of `PROBE` (split by `|`), whether the frame reader reads it with the town's listener and what the clause reader makes of it.
+    #[test]
+    #[ignore]
+    fn town_lines() {
+        let cx = LanguageContext::everything();
+        for l in std::env::var("PROBE").unwrap_or_default().split('|') {
+            let a = Engine.analyze(l, &cx);
+            let has = a.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()).map(|m| m.spell().replace('\n', " "));
+            eprintln!("TL {l:?}: direct {} message {:?}", direct(l, &cx).is_some(), has);
+            for c in simple_clauses(l) {
+                for f in frames_of(&c.group) {
+                    let m = clause_message(&c, &f, &cx);
+                    eprintln!("TL   clause before {:?} after {:?} -> {:?} said {:?}", c.before, c.after, m.as_ref().map(|m| m.spell().replace('\n', " ")), m.as_ref().and_then(|m| worded(m)));
                 }
             }
         }
