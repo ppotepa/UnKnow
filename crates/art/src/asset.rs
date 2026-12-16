@@ -13,6 +13,22 @@ use std::fmt;
 /// Smallest and largest native size accepted by `draw` (and by the studio's `--lod`).
 pub const LOD_RANGE: std::ops::RangeInclusive<i32> = 6..=256;
 
+/// The two levels of detail of the category sheets and atlases; `--lod all` draws them.
+pub const LEVELS: [i32; 2] = [16, 32];
+
+/// The levels of the figure and the portrait: the two of `LEVELS` and the large one, 64 (5G5).
+pub const PERSON_LEVELS: [i32; 3] = [16, 32, 64];
+
+/// The levels of detail a category is drawn at for its sheets: `PERSON_LEVELS` for the characters,
+/// `LEVELS` for every other category.
+pub fn levels_of(cat: Category) -> &'static [i32] {
+    if cat == Category::Characters {
+        &PERSON_LEVELS
+    } else {
+        &LEVELS
+    }
+}
+
 /// The identity of one asset. Keys are totally ordered: by category, then kind, seed, level of
 /// detail and parameters (by name, then value).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]

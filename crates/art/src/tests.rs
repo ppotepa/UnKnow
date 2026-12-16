@@ -4,7 +4,7 @@
 use crate::cell::{Cell, CLEAR};
 use crate::people::layers::{Layer, ORDER};
 use crate::people::{self, figure, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Mood, Person};
-use crate::{all_leaves, draw, particles, style, Leaf, CATEGORIES};
+use crate::{all_leaves, draw, particles, style, Category, Leaf, CATEGORIES};
 use present::palette as p;
 
 const SIZES: [i32; 4] = [16, 24, 32, 48];
@@ -297,6 +297,16 @@ fn levels_of_detail_share_the_palette() {
             for size in LEVELS {
                 assert!(style::in_palette(&draw(leaf, seed, size)), "{leaf:?} at {size}: a colour outside the palette");
             }
+        }
+    }
+    // The figure and the portrait also at 64 (5G5): inside the palette, and the same colours as at 32.
+    for leaf in Category::Characters.leaves() {
+        for seed in 1..=4u64 {
+            let big = style::colours(&draw(leaf, seed, 32));
+            let largest = draw(leaf, seed, 64);
+            assert!(style::in_palette(&largest), "{leaf:?} at 64: a colour outside the palette");
+            let at_64 = style::colours(&largest);
+            assert!(big.iter().all(|c| at_64.contains(c)), "{leaf:?} seed {seed}: 32 has {big:?}, 64 lacks some of them");
         }
     }
 }

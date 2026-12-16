@@ -13,7 +13,7 @@
 //!       the fence, the gate closed and open, and variants by seed).
 //! A bad name or value prints the list and exits with status 2.
 
-use art::asset::{self, base_leaf, kinds, params_of, Key, LOD_RANGE};
+use art::asset::{self, base_leaf, kinds, levels_of, params_of, Key, LEVELS, LOD_RANGE};
 use art::atlas::{self, look};
 use art::cache::Cache;
 use art::scene::put;
@@ -25,8 +25,6 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
-/// Native sizes of the two levels of detail of the category sheets; `--lod all` draws both.
-const LEVELS: [i32; 2] = [16, 32];
 /// The size drawn when no `--lod` is given: the large level of the sheets.
 const DEFAULT_LOD: i32 = 32;
 /// Tiles in one row before the picture wraps to the next row.
@@ -108,6 +106,8 @@ fn parse(args: &[String]) -> Result<Command, String> {
     let mut seed: Option<u64> = None;
     let mut seeds: Option<(u64, u64)> = None;
     let mut lods: Option<Vec<i32>> = None;
+    // `--lod all` is resolved once the category is known: the characters have one level more.
+    let mut all_levels = false;
     let mut scale: Option<usize> = None;
     let mut night = false;
     let mut params: Vec<(String, String)> = Vec::new();
@@ -152,15 +152,15 @@ fn parse(args: &[String]) -> Result<Command, String> {
                 seeds = Some((a, b));
             }
             "--lod" => {
-                lods = Some(if value == "all" {
-                    LEVELS.to_vec()
+                if value == "all" {
+                    all_levels = true;
                 } else {
                     let n: i32 = value.parse().map_err(|_| format!("--lod takes a size or 'all', not '{value}'"))?;
                     if !LOD_RANGE.contains(&n) {
                         return Err(format!("--lod takes a size from {} to {}, not {n}", LOD_RANGE.start(), LOD_RANGE.end()));
                     }
-                    vec![n]
-                });
+                    lods = Some(vec![n]);
+                }
             }
             "--scale" => {
                 scale = Some(value.parse().ok().filter(|k| (1..=MAX_SCALE).contains(k)).ok_or_else(|| format!("--scale takes 1 to {MAX_SCALE}, not '{value}'"))?);
@@ -182,7 +182,6 @@ fn parse(args: &[String]) -> Result<Command, String> {
         (Some(s), None) => vec![s],
         (None, None) => vec![1],
     };
-    let lods = lods.unwrap_or_else(|| vec![DEFAULT_LOD]);
     if let Some(cat_name) = atlas {
         if let Some(extra) = pos.first() {
             return Err(format!("--atlas names the category itself; '{extra}' is not wanted"));
@@ -190,16 +189,18 @@ fn parse(args: &[String]) -> Result<Command, String> {
         if !params.is_empty() {
             return Err("--atlas takes no --param: every kind is drawn at its usual pose".to_string());
         }
+        let category = category_named(&cat_name)?;
         return Ok(Command::Atlas(AtlasRequest {
-            category: category_named(&cat_name)?,
+            category,
             seeds,
-            lods,
+            lods: if all_levels { levels_of(category).to_vec() } else { lods.unwrap_or_else(|| vec![DEFAULT_LOD]) },
             scale: scale.unwrap_or(ATLAS_SCALE),
             night,
             out: out.unwrap_or_else(|| DEFAULT_ATLAS_OUT.to_string()),
         }));
     }
     if pos.first() == Some(&"joints") {
+        let lods = if all_levels { LEVELS.to_vec() } else { lods.unwrap_or_else(|| vec![DEFAULT_LOD]) };
         let names_of = || names(art::joint::ALL.iter().map(|k| k.name().to_string()));
         let name = pos.get(1).ok_or_else(|| format!("joints needs a kind: {}", names_of()))?;
         let kind = *art::joint::ALL
@@ -251,7 +252,7 @@ fn parse(args: &[String]) -> Result<Command, String> {
         category,
         kind: kind.to_string(),
         seeds,
-        lods,
+        lods: if all_levels { levels_of(category).to_vec() } else { lods.unwrap_or_else(|| vec![DEFAULT_LOD]) },
         scale: scale.unwrap_or(DEFAULT_SCALE),
         night,
         params,
@@ -281,7 +282,7 @@ fn listing() -> String {
             }
         }
     }
-    s.push_str("every kind also takes --seed N or --seeds A..B, --lod L (a size) or --lod all (16 and 32),\n");
+    s.push_str("every kind also takes --seed N or --seeds A..B, --lod L (a size) or --lod all (16 and 32; the characters also 64),\n");
     let _ = writeln!(s, "--scale 1..{MAX_SCALE}, --night (the night palette) and --out PATH (default {DEFAULT_OUT}).");
     let _ = writeln!(s, "--atlas <category> --out DIR writes DIR/<category>.png and DIR/<category>.txt, the category packed (default folder {DEFAULT_ATLAS_OUT}).");
     let _ = writeln!(s, "joints <kind> [--seed N] [--lod L] [--out PATH] writes the sheet of every joint of a kind: {}.", names(art::joint::ALL.iter().map(|k| k.name().to_string())));
