@@ -760,6 +760,7 @@ mod tests_lex;
 #[cfg(test)] mod verbgroup_tests;
 #[cfg(test)] mod order_tests;
 #[cfg(test)] mod compose_tests;
+#[cfg(test)] mod roundtrip_tests;
 #[cfg(test)] mod manner_tests;
 #[cfg(test)] mod vocab_tests;
 #[cfg(test)] mod composer_tests;
