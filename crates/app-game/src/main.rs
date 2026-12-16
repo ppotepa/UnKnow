@@ -165,7 +165,7 @@ struct Options {
 }
 
 fn options() -> Options {
-    parse_options(&std::env::args().skip(1).collect::<Vec<_>>())
+    parse_options(&args())
 }
 
 /// The speech system of the player: `--speech old|organic` among the process's arguments.
@@ -263,6 +263,16 @@ fn parse_options(args: &[String]) -> Options {
     o
 }
 
+/// `--NAME on|off` among the arguments: `None` when not given.
+fn switch_of(args: &[String], name: &str) -> Result<Option<bool>, String> {
+    let Some(i) = args.iter().position(|a| a == name) else { return Ok(None) };
+    match args.get(i + 1).map(String::as_str) {
+        Some("on") => Ok(Some(true)),
+        Some("off") => Ok(Some(false)),
+        _ => Err(format!("Expected {name} on or {name} off")),
+    }
+}
+
 /// The screen chosen by `--layout split|FILE` among the process's arguments, solved for a
 /// frame of `size`: the default table of `pane::layout` (also with no option), or a table
 /// read from a file, which must place the world and the side. Read here, because the core
@@ -298,9 +308,34 @@ fn frame_size_of(args: &[String]) -> Result<(usize, usize), String> {
     Ok((w, h))
 }
 
-/// The process's arguments after the program's name.
+/// The profile of the game when none is asked for (`--profile`): the complete game. A scripted
+/// `--demo` keeps `dev`, its own old speech and plain town, as before.
+fn default_profile(raw: &[String]) -> &'static str {
+    if raw.iter().any(|a| a == "--demo") { "dev" } else { "full" }
+}
+
+/// The command line as the game reads it: the profile's options (default `full`) in front of
+/// the ones given by hand, which win. A bad profile name is an error.
+fn launch_args(raw: &[String]) -> Result<Vec<String>, String> {
+    town::profile::expand(raw, default_profile(raw), town::profile::Binary::Game)
+}
+
+/// The process's arguments after the program's name, with the profile expanded. The tests of
+/// this crate run on the harness's own arguments with no profile: that is `dev`, the game as it
+/// was before profiles, on which the pins stand; the full defaults come only through here.
 fn args() -> Vec<String> {
-    std::env::args().skip(1).collect()
+    static ARGS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    ARGS.get_or_init(|| {
+        let raw: Vec<String> = std::env::args().skip(1).collect();
+        if cfg!(test) {
+            return raw;
+        }
+        launch_args(&raw).unwrap_or_else(|e| {
+            eprintln!("{e}");
+            std::process::exit(2)
+        })
+    })
+    .clone()
 }
 
 /// The world's zoom chosen by `--zoom N`, 1 to 3.
@@ -478,6 +513,15 @@ fn session_with(o: &Options, logged: bool, speech: Option<town::organic::SpeechM
     research.apply(&mut game, o.seed);
     if living_on(o, speech) {
         game.enable_living();
+    }
+    if switch_of(&args(), "--memory").unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) }) == Some(true) {
+        game.soc.minds.enable_lore();
+    }
+    if switch_of(&args(), "--nested").unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) }) == Some(true) {
+        game.life.set_nested(true);
+    }
+    if switch_of(&args(), "--attention").unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) }) == Some(true) {
+        game.enable_attention();
     }
     if o.demo.is_some() || o.group_conversations {
         game.life.enable_group_conversations();
@@ -1061,6 +1105,47 @@ mod tests {
         // A bad word or a missing value is an error, not a silent default.
         assert!(speech_of(&args(&["--speech", "loud"]), false).is_err());
         assert!(speech_of(&args(&["--speech"]), false).is_err());
+    }
+
+    #[test]
+    fn the_game_defaults_to_the_full_profile() {
+        let args = |list: &[&str]| list.iter().map(|a| a.to_string()).collect::<Vec<_>>();
+        // An empty argument list is the full game: net minds with the bandit, memory, belief about
+        // belief, attention around the player, a neurotic leader, the living world, organic speech.
+        let full = launch_args(&args(&[])).unwrap();
+        assert_eq!(town::profile::profile_of(&[], default_profile(&[])).unwrap().name, "full");
+        let research = research_options(&full).unwrap();
+        assert!(research.minds.is_some() && research.affect);
+        assert_eq!(speech_of(&full, false), Ok(town::organic::SpeechMode::Organic));
+        assert!(living_on(&parse_options(&full), town::organic::SpeechMode::Organic));
+        assert!(tasks::leader_of(&full).unwrap().is_some());
+        for name in ["--memory", "--nested", "--attention"] {
+            assert_eq!(switch_of(&full, name), Ok(Some(true)), "{name}");
+        }
+        // `--profile dev` is the game as it was: no option added.
+        assert_eq!(launch_args(&args(&["--profile", "dev", "--seed", "3"])).unwrap(), args(&["--seed", "3"]));
+        // An option by hand beats the profile; a demo keeps dev; a wrong name is an error naming the valid ones.
+        let hand = launch_args(&args(&["--will", "rules", "--leader", "off", "--attention", "off"])).unwrap();
+        assert!(research_options(&hand).unwrap().minds.is_none());
+        assert!(tasks::leader_of(&hand).unwrap().is_none());
+        assert_eq!(switch_of(&hand, "--attention"), Ok(Some(false)));
+        assert_eq!(launch_args(&args(&["--demo", "evening"])).unwrap(), args(&["--demo", "evening"]));
+        assert!(launch_args(&args(&["--profile", "fast"])).unwrap_err().contains("use full, dev, "));
+        // The tests themselves run with no profile: the game as before.
+        assert!(super::args().iter().all(|a| a != "--will"));
+    }
+
+    #[test]
+    fn attention_follows_the_player_step_by_step() {
+        let mut g = session(&parse_options(&[]), false);
+        assert!(g.life.attention().is_none(), "off unless asked");
+        g.enable_attention();
+        let start = g.life.attention().unwrap().focus();
+        g.x += g.tile * 6;
+        g.step();
+        let now = g.life.attention().unwrap().focus();
+        assert_eq!(now, g.spot());
+        assert_ne!(now, start, "the focus moved with the player");
     }
 
     #[test]

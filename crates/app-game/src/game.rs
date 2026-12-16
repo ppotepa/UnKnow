@@ -417,6 +417,12 @@ impl Game {
         }
     }
 
+    /// Turns the levels of cognitive detail on around the player (7S1): far residents take their
+    /// turn less often; the focus follows the player's tile each step.
+    pub fn enable_attention(&mut self) {
+        self.life.set_attention(Some(self.spot()), town::attention::Config::DEFAULT);
+    }
+
     /// Where a person's feet are, in world pixels, or in room pixels for one in the player's room.
     pub fn feet(&self, who: PersonId) -> (i32, i32) {
         if let Some(p) = self.seat(who) {
@@ -1133,6 +1139,7 @@ impl Game {
         }
         self.keep_group_reach();
         self.hear_step();
+        self.life.move_focus(self.spot());
         let seconds = (if talking { 1 } else { self.pace }) * rate;
         if !town::advance(self, seconds) { return; }
         if talking {

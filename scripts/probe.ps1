@@ -18,7 +18,8 @@ param(
     [string]$Target = '',
     [switch]$NoWindow,
     # Passed through to the game, for example "--living on --seed 3" or "--probe-log D:\Temp\p.log".
-    # A flagless game runs organic speech with the living world on; "--speech old --living off" is the old game.
+    # A flagless game is the complete game (--profile full: living world, organic speech, net minds, memory, leader, attention);
+    # "--profile dev" is the game as it was before profiles. An option given here beats the profile.
     [string]$GameArgs = '',
     # Commands, sent in order: "state","look" or one string per command.
     [string[]]$Command = @(),

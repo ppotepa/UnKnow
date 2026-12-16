@@ -37,9 +37,11 @@ Keys: W, A, S, D walk; E acts on what the ring marks; T opens the chat, Enter se
 
 Game options: `--seed N`, `--tile N` (16 to 64), `--size WxH` (the frame) or `--size N` (map side in tiles, 40 to 128), `--scale N` (1 to 8), `--people N`, `--palette N`, `--warp N` (game minutes to skip at the start), `--mute 1`, `--windowed`, `--dev`, `--at PLACE`, `--shot file.bmp` with `--keys "..."` (one picture without a window), `--speech old|organic` (organic by default), `--living on|off` (on by default with organic speech), `--scenario town|road|towns` (town by default; towns is two towns with a road between).
 
-Game switches that are experimental and off by default: `--will rules|net|compare` (who chooses intents; the default is the rules), `--learn off|bandit` (whether the minds learn from outcomes), `--leader off|calm|neurotic` (an office holder who posts tasks), `--research` (the research panel of the side), `--group-conversations` (opt-in group talk). The feelings model is the exception: `--affect on` is the default, and `--affect off` turns it off.
+Profiles: `--profile NAME` picks a bundle of options; an option given by hand always beats it. The game starts as `--profile full`, the complete game: the living world, organic speech, the feelings model, `--will net` with `--learn bandit`, `--memory on`, `--nested on` (belief about belief), `--leader neurotic` and `--attention on` (far residents think less often). `--profile dev` is the game as it was before profiles. The others ease the testing of one thing: `dev-talk`, `dev-economy`, `dev-leader`, `dev-mind`, `dev-fast`. Each is written out in [docs/profiles.md](docs/profiles.md). A scripted `--demo` keeps `dev`.
 
-Headless options: `cargo run --release -p app-headless -- --help` lists them all. The main ones are `--seed N`, `--size N` (32 to 128), `--people N`, `--days N`, `--log PATH` (the chronicle), `--record PATH`, `--record-run PATH`, `--events PATH`, `--verify-run PATH` and `--verify-record PATH`. The headless defaults are `--speech old` and `--living off`; the feelings model (`--affect`) is on.
+Game switches, each on in `full` and settable by hand: `--will rules|net|compare` (who chooses intents), `--learn off|bandit` (whether the minds learn from outcomes), `--leader off|calm|neurotic` (an office holder who posts tasks), `--memory on|off`, `--nested on|off`, `--attention on|off`, `--affect on|off`. Off in every profile unless asked: `--research` (the research panel of the side), `--group-conversations` (opt-in group talk).
+
+Headless options: `cargo run --release -p app-headless -- --help` lists them all. The main ones are `--seed N`, `--size N` (32 to 128), `--people N`, `--days N`, `--log PATH` (the chronicle), `--record PATH`, `--record-run PATH`, `--events PATH`, `--verify-run PATH` and `--verify-record PATH`. The headless tool defaults to `--profile dev`, the behaviour of the pins: `--speech old`, `--living off`, the feelings model (`--affect`) on. `--profile full` (and every other profile) works there too, apart from `--attention`, which needs a player (headless `--attention on` centres it on the middle of the map).
 
 Experimental headless switches, all off by default:
 
@@ -48,6 +50,9 @@ Experimental headless switches, all off by default:
 | `--will net` or `compare` | the small network chooses intents (with `--train-log`) | 7S4 |
 | `--learn bandit` | the minds learn from outcomes | |
 | `--culture on` | learned social expectations of each person | |
+| `--profile NAME` | a bundle of options (full, dev, dev-talk, dev-economy, dev-leader, dev-mind, dev-fast); options given by hand win | profiles |
+| `--nested on` | belief about belief: chains noted from tellings, used in asking whom | 5S9 |
+| `--attention on` | levels of cognitive detail around the middle of the map (the game follows the player) | 7S1 |
 | `--memory on` | recall counts, emotional weight, and heavy beliefs kept as rumours after their source | 5S8 |
 | `--leader calm` or `neurotic`, `--leader-change DAY` | a leader who posts tasks, hires and pays wages (the change needs `--leader`) | 6S11 |
 | `--lingua-choose` | a small integer model chooses among the composer's gated variants of a line; off changes nothing | 8L1 |

@@ -590,6 +590,15 @@ fn scenario_flag(word: Option<&str>) -> std::io::Result<world::Scenario> {
     }
 }
 
+/// `on` or `off` (off when absent) for a switch with a word.
+fn on_off(word: Option<&str>, flag: &str) -> std::io::Result<bool> {
+    match word {
+        None | Some("off") => Ok(false),
+        Some("on") => Ok(true),
+        Some(other) => Err(std::io::Error::other(format!("unknown {flag} {other}; use off or on"))),
+    }
+}
+
 /// Whether `--affect` asks for the affect model; off when absent.
 fn affect_flag(word: Option<&str>) -> std::io::Result<bool> {
     match word {
@@ -665,6 +674,9 @@ fn main() -> std::io::Result<()> {
   --fixture flour|flour-no-player|flour-far|flour-far-no-player  Start from the Missing Flour fixture (six people, the inn at noon of day 2) instead of a generated town; use with --speech organic\n\
   --speech-metrics          Print measures of speech at the end: lines per resident per day, exact repeats, distinct share, no-motive share, chat answers (per-mille)\n\
   --state                   Each morning: the town's true state beside the one a reader of the board holds, and the gap (a line on the run and in the chronicle; read-only)\n\
+  --profile NAME            A bundle of options, each of which an option given by hand beats: dev (default here: nothing added), full (the complete game, without attention: no player), dev-talk, dev-economy, dev-leader, dev-mind, dev-fast; see docs/profiles.md\n\
+  --nested off|on           Belief about belief (5S9): chains noted from tellings, used when asking whom (default off; moves the hash)\n\
+  --attention off|on        Levels of cognitive detail (7S1) around the middle of the map, as there is no player (default off; moves the hash)\n\
   --memory off|on           Recall counts, emotional weight, and heavy beliefs kept as rumours after their source (packet 5S8; default off)\n\
   --leader off|calm|neurotic  Each morning the villagers report to a leader who posts tasks, hires and pays wages (packet 6S11; off by default)\n\
   --leader-change DAY       On that day the office holder changes, to a leader of the other kind (needs --leader)\n\
@@ -686,6 +698,9 @@ fn main() -> std::io::Result<()> {
             _ => Err(std::io::Error::other("expected one verifier flag and a file path")),
         };
     }
+    // `--profile NAME` (default dev: the measuring tool keeps its own defaults) puts the profile's options in
+    // front of the others; an option given by hand wins.
+    args = town::profile::expand(&args, "dev", town::profile::Binary::Headless).map_err(std::io::Error::other)?;
     let retain = args.iter().any(|a| a == "--retain-log");
     args.retain(|a| a != "--retain-log");
     let state_on = args.iter().any(|a| a == "--state");
@@ -699,6 +714,8 @@ fn main() -> std::io::Result<()> {
     let leader_change = take_word(&mut args, "--leader-change")?.map(|w| w.parse::<u32>().map_err(|_| std::io::Error::other("--leader-change needs a day number"))).transpose()?;
     let memory_word = take_word(&mut args, "--memory")?;
     let memory_on = match memory_word.as_deref() { None | Some("off") => false, Some("on") => true, Some(o) => return Err(std::io::Error::other(format!("unknown --memory {o}; use off or on"))) };
+    let nested_on = on_off(take_word(&mut args, "--nested")?.as_deref(), "--nested")?;
+    let attention_on = on_off(take_word(&mut args, "--attention")?.as_deref(), "--attention")?;
     let collective_on = args.iter().any(|a| a == "--collective");
     args.retain(|a| a != "--collective");
     let timing = args.iter().any(|a| a == "--timing");
@@ -835,6 +852,9 @@ fn main() -> std::io::Result<()> {
     if state_on { town.enable_state(); }
     if collective_on { town.enable_collective(); }
     if memory_on { town.enable_memory(); }
+    if nested_on { town.life.set_nested(true); }
+    // No player here: the levels of detail centre on the middle of the map.
+    if attention_on { town.life.set_attention(Some(world::Pos { x: i32::from(params.size) / 2, y: i32::from(params.size) / 2 }), town::attention::Config::DEFAULT); }
     if person_on { town.enable_person_reward(); }
     if let Some(path) = train_log_path.as_deref() { town.enable_train_log(path, params.seed)?; }
     if let Some(k) = leader_kind { town.enable_leader(k, leader_change); }
