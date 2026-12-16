@@ -1,5 +1,9 @@
 # UI baseline, 2026-12-14
 
+## Check, 2026-12-16 (packet 8G2)
+
+`check.ps1` was run on main (b74d017) with a fresh build on D: and printed `same` for all 73 checks: the 21 digest rows and 52 pictures (26 at 960x540, 26 at 640x480). No picture differed, so none was taken again. The changes of 4G3 (the V fold key), 7G4 (shadows) and 7G8 (the Del key) were already in these folders from their own retakes; the check confirms the folders match the game as it is now. The audit of what the interface gives away was run on all 52 pictures; its result is in [docs/state/8G2.md](../state/8G2.md).
+
 ## New pictures, 2026-12-16 (packet 4G3)
 
 The key strip under the world gained `V fold` (`unfold` when the side is folded), the key that folds the side (the chosen layout: 60 to 40 with a fold key, OD5's default). Seven pictures at each size show the strip and were taken again: street, town-evening and the five talk-distance shots (fade, far, mid, near, out). Only the strip changed (one more key cap; at 640x480 it now wraps to a second row, as the talk shots already did). The 21 digests did not change.
