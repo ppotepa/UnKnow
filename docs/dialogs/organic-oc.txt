@@ -1,0 +1,99 @@
+# organic-oc: turns (packet OC, docs/dialogs/organic.md). Run with and without the feature:
+#   dialogs --suite docs/dialogs/organic-oc.txt --profile dev-talk+episodes,dev-talk+episodes+turns --out D:/Temp/w-oc/dlg
+# What the resident says in a wait is listed under the wait.
+suite organic-oc
+seed 1
+profile dev-talk
+resident role host
+time 10:00
+
+# ---------------------------------------------------------------- a question left unanswered
+scenario unanswered-10s
+say Can I have some?
+wait 10s
+
+scenario unanswered-30s
+say Can I have some?
+wait 30s
+
+scenario unanswered-90s
+say Can I have some?
+wait 90s
+
+scenario unanswered-impatient
+trait patience=0
+say Can I have some?
+wait 90s
+
+scenario unanswered-patient
+trait patience=100
+say Can I have some?
+wait 90s
+
+scenario answered-in-time
+say Can I have some?
+say The bread.
+wait 90s
+
+# ---------------------------------------------------------------- an answer with more to it
+scenario afterthought
+trait gossip=100
+say How much is the bread?
+wait 20s
+
+scenario afterthought-silent
+trait gossip=0
+say How much is the bread?
+wait 20s
+
+scenario afterthought-cut
+trait gossip=100
+say How much is the bread?
+say Goodbye.
+wait 20s
+
+# ---------------------------------------------------------------- work waiting, many questions in a row
+scenario work-waiting
+say Where is the inn?
+say Where is the shrine?
+say Where is the forge?
+say Where is the well?
+say Where is the farm?
+say Where is the store?
+wait 20s
+say Where is the shrine?
+wait 6m
+say Where is the shrine?
+
+scenario hungry
+need hunger=95
+say Where is the inn?
+say Where is the shrine?
+say Where is the forge?
+wait 20s
+
+# ---------------------------------------------------------------- a topic cut off
+scenario cut-off
+say Can I have some?
+say Where is the shrine?
+wait 30s
+
+# ---------------------------------------------------------------- asleep at 23:30
+scenario asleep
+time 23:30
+say Hello.
+say Hello?
+wait 2m
+
+# ---------------------------------------------------------------- the stale "cheaper one"
+scenario cheaper-stale
+say How much is the bread?
+say How much is the flour?
+wait 15m
+follow I will take the cheaper one.
+
+scenario cheaper-stale-hours
+say How much is the bread?
+say How much is the flour?
+wait 3h
+follow I will take the cheaper one.

@@ -541,6 +541,8 @@ pub struct Chat {
     facts: crate::player_facts::PlayerFacts,
     /// What residents remember of their past talks (packet OB; kept and hashed only with `episodes` on).
     episodes: crate::episodes::Episodes,
+    /// What residents owe in turns: prompts, afterthoughts, leave-takings (packet OC; kept and hashed only with `turns` on).
+    turns: crate::turns::Turns,
     /// The claims the listeners took in from the line of the player, for `Life::say_inner` to store; drained
     /// there, and in no hash.
     heard: Vec<(PersonId, crate::hear::Heard)>,
@@ -600,6 +602,7 @@ impl Chat {
             given_names: BTreeMap::new(),
             facts: Default::default(),
             episodes: Default::default(),
+            turns: Default::default(),
             heard: Vec::new(),
             kept: Vec::new(),
             overheard: Default::default(),
@@ -926,6 +929,11 @@ impl Chat {
         self.vocab.entry(who.0).or_insert_with(|| start_vocab(who, g, organic, native))
     }
 
+    /// A townsperson: anyone not set as a visitor.
+    fn is_resident(&self, who: PersonId) -> bool {
+        !self.visitors.iter().any(|v| v.who == who)
+    }
+
     fn conv_of(&self, a: PersonId, b: PersonId) -> Option<usize> {
         self.convs.iter().position(|c| c.members.iter().any(|m| m.who == a) && c.members.iter().any(|m| m.who == b))
     }
@@ -950,9 +958,35 @@ impl Chat {
 
     fn expire(&mut self, now: GameTime) {
         self.expire_greets(now);
+        self.note_unspoken();
         let pending = &self.pending;
         self.convs.retain(|c| now.since(c.last_at) <= STALE || pending.iter().any(|p| p.conv == c.id));
         self.settle_episodes(now);
+    }
+
+    /// A talk the player has had with a resident who has not spoken in it yet is kept for the episode as well.
+    fn note_unspoken(&mut self) {
+        if !self.organic.episodes {
+            return;
+        }
+        for c in &self.convs {
+            for a in c.members.iter().filter(|m| !self.visitors.iter().any(|v| v.who == m.who)) {
+                for b in c.members.iter().filter(|m| self.visitors.iter().any(|v| v.who == m.who)) {
+                    self.episodes.heard(c.id, a.who, b.who, c.last_at, &c.mentions);
+                }
+            }
+        }
+    }
+
+    /// What the residents owe in turns (empty unless `turns` is on).
+    #[cfg(test)]
+    pub(crate) fn turns(&self) -> &crate::turns::Turns {
+        &self.turns
+    }
+
+    #[cfg(test)]
+    pub(crate) fn turns_mut(&mut self) -> &mut crate::turns::Turns {
+        &mut self.turns
     }
 
     /// What residents remember of their talks (empty unless `episodes` is on).
@@ -986,6 +1020,9 @@ impl Chat {
     pub fn say_with(&mut self, u: Utter, now: GameTime, g: &Ground, minds: Option<&mut Minds>) -> Vec<Delivery> {
         self.used = true;
         self.next_id = self.next_id.max(u.id + 1);
+        if self.organic.turns && self.mode == SpeechMode::Organic && g.resident(u.speaker) {
+            self.turns_asked(&u, now, g);
+        }
         self.route(u, now, g, true, minds)
     }
 
@@ -1654,6 +1691,14 @@ impl Chat {
     /// The speaker of a line goes on within two minutes of a reply to them: the answering
     /// decision of the one who replied is credited +1 (once: the id is the decision's own).
     fn follow_up(&mut self, u: &Utter, now: GameTime, minds: Option<&mut Minds>) {
+        if self.organic.turns && self.mode == SpeechMode::Organic && !self.is_resident(u.speaker) {
+            // What is owed to the speaker is settled by this line; a line to a sleeper is owed a curt answer.
+            let asks = matches!(crate::turns::act_of(&u.text), Some(Act::AskIf | Act::AskWh(_)));
+            self.turns.heard(u.speaker, asks, now);
+            if let Some(to) = u.to.filter(|&t| self.is_resident(t)) {
+                self.turns.woke(to, u.speaker, now, u.id);
+            }
+        }
         let Some(m) = minds else { return };
         let (hit, keep): (Vec<Watch>, Vec<Watch>) = std::mem::take(&mut self.watches)
             .into_iter()
@@ -1704,12 +1749,12 @@ impl Chat {
 
     /// Whether a reply is waiting for its deadline.
     pub fn waiting(&self) -> bool {
-        !self.pending.is_empty() || self.motives.off_grid()
+        !self.pending.is_empty() || self.motives.off_grid() || self.turns.owes()
     }
 
     /// Whether any reply or promise could be due.
     pub fn due(&self, now: GameTime) -> bool {
-        self.pending.iter().any(|p| p.due <= now) || !self.promised.is_empty() || !self.loans.is_empty()
+        self.pending.iter().any(|p| p.due <= now) || !self.promised.is_empty() || !self.loans.is_empty() || self.turns.due(now)
     }
 
     /// Spoken replies whose time has come; each is reconsidered against the
@@ -1738,6 +1783,10 @@ impl Chat {
                 spoken.push(out);
             }
         }
+        if self.organic.turns && self.mode == SpeechMode::Organic {
+            let more = self.turn_lines(now, gm);
+            spoken.extend(more);
+        }
         self.outbox.extend(spoken.iter().cloned());
         spoken
     }
@@ -1762,6 +1811,14 @@ impl Chat {
             self.counters.cancelled += 1;
             return None;
         };
+        if self.organic.turns && self.turns.walking(p.me, p.speaker, now) {
+            // The resident ended this talk itself a moment ago and walked on.
+            self.counters.cancelled += 1;
+            return None;
+        }
+        if self.organic.episodes && self.mode == SpeechMode::Organic {
+            self.restore_quotes(ci, p.me, p.speaker, now);
+        }
         let mut said: Option<String> = None;
         let (planned, from) = {
             let g = gm.ground();
@@ -2010,6 +2067,10 @@ impl Chat {
         } else {
             conv.quote = said_price;
         }
+        if self.organic.episodes && self.mode == SpeechMode::Organic {
+            let open = conv.open.clone();
+            self.episodes.keep_quotes(p.conv, p.me, &open);
+        }
         if let Some(c) = &plan.utt.content {
             for a in [&c.thing, &c.agent] {
                 if let Arg::Thing { concept, referent: Some(r), .. } = a {
@@ -2034,6 +2095,9 @@ impl Chat {
             self.motives.replied(p.me, now);
         }
         let deliveries = self.route(line.clone(), now, &g, go_on, None);
+        if self.organic.turns && self.mode == SpeechMode::Organic {
+            self.turns_replied(&p, &line, &plan, now, &g);
+        }
         if let Some(decision) = p.decision {
             self.watches.push(Watch { me: p.me, speaker: p.speaker, decision, at: now });
         }
@@ -2042,6 +2106,122 @@ impl Chat {
         self.count_act(&plan.utt.act);
         self.counters.curt += u32::from(plan.register == Register::Curt);
         Some((Spoken { utter: line, plan, because: p.because }, deliveries))
+    }
+
+    /// The prices of the last talk of the pair come back with its topics when it reopens within the day (packet OB).
+    fn restore_quotes(&mut self, ci: usize, me: PersonId, asker: PersonId, now: GameTime) {
+        if !self.convs[ci].open.is_empty() || self.convs[ci].quote.is_some() {
+            return;
+        }
+        self.settle_episodes(now);
+        let kept = self.episodes.recent_quotes(me, asker, now).map(<[Quote]>::to_vec);
+        if let Some(open) = kept {
+            let c = &mut self.convs[ci];
+            c.quote = open.last().copied();
+            c.open = open;
+        }
+    }
+
+    /// A resident asked a visitor something: if it goes unanswered the resident prompts and closes it (packet OC).
+    fn turns_asked(&mut self, u: &Utter, now: GameTime, g: &Ground) {
+        let Some(to) = u.to.filter(|&t| !g.resident(t)) else { return };
+        if !u.text.trim_end().ends_with('?') {
+            return;
+        }
+        let waits = crate::turns::waits(u.speaker, to, g);
+        self.turns.asked(u.speaker, to, now, u.id, &u.text, crate::turns::topic_of(&u.text), waits);
+    }
+
+    /// A reply was said to a visitor: a question in it is owed an answer, what the resident holds
+    /// more on the topic may follow it, and a run of replies may be the last (packet OC).
+    fn turns_replied(&mut self, p: &Pending, line: &Utter, plan: &SpeechPlan, now: GameTime, g: &Ground) {
+        if g.resident(p.speaker) {
+            return;
+        }
+        if matches!(plan.utt.act, Act::AskIf | Act::AskWh(_)) || (plan.utt.act == Act::Clarify && plan.utt.content.is_some()) {
+            self.turns_asked(line, now, g);
+        }
+        let closed = self.convs.iter().any(|c| c.id == p.conv && c.closed) || plan.utt.act == Act::Farewell;
+        let n = self.turns.replied(p.me, p.speaker, p.conv, now);
+        if closed {
+            return;
+        }
+        if let Some((concept, rest)) = crate::turns::more(p.me, &plan.utt, g) {
+            let gossip = g.sim.world().people.get(p.me.index()).map_or(50, |x| x.character.gossip);
+            self.turns.plan_more(p.me, p.speaker, now, line.id, concept, rest, g.sim.world().params.seed, gossip);
+        }
+        if let Some(why) = crate::turns::leaving(p.me, p.speaker, g, n) {
+            self.turns.plan_leave(p.me, p.speaker, now, line.id, why);
+        }
+    }
+
+    /// Says the lines of the turns that are due, each through the floor: a resident whose line is in the
+    /// way of another's waits for it, and none talks while another is saying a line (packet OC).
+    fn turn_lines(&mut self, now: GameTime, gm: &mut GroundMut) -> Vec<(Spoken, Vec<Delivery>)> {
+        use crate::turns::Kind;
+        let mut out = Vec::new();
+        self.turns.tidy(now);
+        for it in self.turns.take_due(now) {
+            if let Some(until) = self.line_in_the_way(it.me, now, gm) {
+                self.turns.put_back(it, until.max(now.plus(1)));
+                continue;
+            }
+            // A resident busy with a reply of its own says nothing else first.
+            if it.kind != Kind::Woken && self.pending.iter().any(|p| p.me == it.me) {
+                self.turns.put_back(it, now.plus(2));
+                continue;
+            }
+            let (me_at, to_at, asleep, resident) = {
+                let g = gm.ground();
+                (
+                    g.stands.iter().find(|s| s.who == it.me).copied(),
+                    g.stands.iter().find(|s| s.who == it.to).copied(),
+                    reply::asleep(&g, it.me),
+                    g.resident(it.me),
+                )
+            };
+            let (Some(me_at), Some(to_at)) = (me_at, to_at) else { continue };
+            // The other has gone out of hearing: nothing is said into the air.
+            if !resident || hearing(&me_at, &to_at, Volume::Say, true).is_none() || hearing(&to_at, &me_at, Volume::Say, true).is_none() {
+                continue;
+            }
+            let ended = self.conv_of(it.me, it.to).is_some_and(|i| self.convs[i].closed);
+            let text = match it.kind {
+                Kind::Woken if asleep && !self.turns.was_woken(it.me, now) => lingua::english::lead::woken().to_string(),
+                Kind::Woken => continue,
+                _ if asleep || ended => continue,
+                Kind::Prompt => lingua::english::lead::prompt().to_string(),
+                Kind::Close => lingua::english::lead::closing().to_string(),
+                Kind::After => it.text.clone(),
+                Kind::Return => lingua::english::lead::returned(&it.text, it.topic),
+                Kind::Leave(why) => lingua::english::lead::leaving(why).to_string(),
+            };
+            let id = self.fresh_id();
+            let line = Utter { id, speaker: it.me, from: me_at, text, volume: Volume::Say, to: Some(it.to) };
+            let plan = crate::turns::plan_of(it.kind);
+            let deliveries = {
+                let g = gm.ground();
+                self.route(line.clone(), now, &g, false, None)
+            };
+            match it.kind {
+                Kind::Woken => self.turns.note_woken(it.me, now),
+                Kind::Leave(_) => {
+                    if let Some(i) = self.conv_of(it.me, it.to) {
+                        self.convs[i].closed = true;
+                        if self.organic.episodes {
+                            let cid = self.convs[i].id;
+                            self.episodes.left(cid, it.me);
+                        }
+                    }
+                    self.turns.walk_on(it.me, it.to, now.plus(crate::turns::WALKED_FOR));
+                    self.pending.retain(|p| !(p.me == it.me && p.speaker == it.to));
+                }
+                _ => {}
+            }
+            self.count_act(&plan.utt.act);
+            out.push((Spoken { utter: line, plan, because: it.because }, deliveries));
+        }
+        out
     }
 
     /// Does a reply's deed, through the ledger or the handling rules.
@@ -2299,6 +2479,9 @@ impl Chat {
         self.facts.hash_into(h);
         if self.organic.episodes {
             self.episodes.hash_into(h);
+        }
+        if self.organic.turns {
+            self.turns.hash_into(h);
         }
         if !self.given_names.is_empty() {
             h.u8(0x4E).u64(self.given_names.len() as u64);
