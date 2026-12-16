@@ -245,6 +245,10 @@ impl Chain {
     }
 
     /// Hands that hold a task go to do it; the world says done when the goods have landed.
+    /// PARTIAL: the delivery is a stand-in. The hand fetches nothing; after the due day the goods
+    /// are declared as a ledger `Import` at the lacking place. Real delivery would need the hand
+    /// to walk to a place that holds the goods, take them (a ledger transfer between owners, not
+    /// an import) and carry them to the place, so that the source is short by what the place gains.
     fn run_errands(&mut self, world: &World, life: &mut Life, day: u32) {
         let taken: Vec<(u32, PersonId, Deed, Measure)> = self.lead.leader.tasks().iter().filter_map(|t| match t.state {
             TaskState::Taken(w) => Some((t.id, w, t.deed, t.cause.measure)),
@@ -337,7 +341,7 @@ mod tests {
     }
 
     #[test]
-    fn the_woodcutters_chain_happens_from_a_removed_person() {
+    fn the_woodcutters_chain_happens_from_a_removed_person_with_a_stand_in_delivery() {
         let r = run(2, 30, true);
         let log = &r.chain.log;
         let first = |f: &dyn Fn(&Event) -> bool| log.iter().find(|e| f(&e.1)).map(|e| e.0);
@@ -350,7 +354,14 @@ mod tests {
         assert!(done > task.made_on);
         assert!(r.chain.lead.leader.tasks().iter().any(|t| t.state == TaskState::Done), "the leader sees it done");
         let l = r.life.living().unwrap();
-        assert!(l.ledger.entries().iter().any(|e| matches!(e, Entry::Pay { why, .. } if *why == crate::treasury::WHY_WAGE)) || r.chain.treasury.owed.is_empty());
+        // The wage of a done task with a budget was paid, to the hand that did it, and a wage.
+        let paid_done = r.chain.lead.leader.tasks().iter().filter(|t| t.state == TaskState::Done && t.budget > 0).any(|t| {
+            let hand = r.chain.log.iter().find_map(|e| match e.1 { Event::Done { task, who } if task == t.id => Some(who), _ => None }).unwrap();
+            l.ledger.entries().iter().any(|e| matches!(e, Entry::Pay { why, to, coins, .. } if *why == crate::treasury::WHY_WAGE && *to == crate::ledger::Account::Person(hand) && *coins >= t.budget))
+        });
+        assert!(paid_done, "a done task with a budget paid its wage to its hand");
+        assert!(r.chain.treasury.owed.iter().all(|o| matches!(r.chain.lead.leader.task(o.0).map(|t| t.state), Some(TaskState::Taken(_)))), "a wage is owed only for a task still under way: {:?}", r.chain.treasury.owed);
+        assert!(!r.chain.lead.leader.tasks().iter().any(|t| t.state == TaskState::Done && r.chain.treasury.owed.iter().any(|o| o.0 == t.id)), "nothing is owed for a done task");
         l.reconcile().unwrap();
         let b = l.ledger.balance(&l.things);
         assert_eq!(b.coins_total, b.coins_declared);
