@@ -5,7 +5,7 @@
 //! The parameters are the studio's: a figure takes `facing`, `step` and the person's values (`build`,
 //! `age`, `hair_style`, ...); an animated kind takes `step`; a portrait takes the person's values.
 
-use crate::people::{self, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, Held, HeadWear, Mood, Person};
+use crate::people::{self, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, Held, HeadWear, Mood, Person, Action};
 use crate::{Cell, Category, Leaf};
 use std::collections::BTreeMap;
 use std::fmt;
@@ -165,6 +165,8 @@ pub fn person_key(kind: &str, seed: u64, lod: i32, facing: Facing, step: u8, who
         .with("mood", mood)
         .with("blink", if who.blink { "yes" } else { "no" })
         .with("breath", if who.breath { "yes" } else { "no" })
+        .with("action", who.action.name())
+        .with("carrying", if who.carrying { "yes" } else { "no" })
 }
 
 /// A parameter of a kind and the values it accepts.
@@ -181,7 +183,7 @@ static FACING: Param = Param { name: "facing", values: &["down", "up", "left", "
 static STEP: Param = Param { name: "step", values: FRAMES };
 
 /// The description of a person, the parameters of the figure and of the portrait.
-static PERSON: [Param; 16] = [
+static PERSON: [Param; 18] = [
     Param { name: "build", values: &["slight", "average", "stocky"] },
     Param { name: "age", values: &["child", "adult", "old"] },
     Param { name: "skin", values: SKINS },
@@ -198,6 +200,8 @@ static PERSON: [Param; 16] = [
     Param { name: "mood", values: &["neutral", "smile", "frown", "surprise", "wary"] },
     Param { name: "blink", values: &["yes", "no"] },
     Param { name: "breath", values: &["yes", "no"] },
+    Param { name: "action", values: &["idle", "walk", "run", "talk", "listen", "hammer", "dig", "tend", "chop"] },
+    Param { name: "carrying", values: &["yes", "no"] },
 ];
 
 /// The parameters a leaf takes: a figure its facing, frame and person; a portrait its person;
@@ -289,6 +293,8 @@ fn apply_person(p: &mut Person, name: &str, v: &str) {
         }
         "blink" => p.blink = v == "yes",
         "breath" => p.breath = v == "yes",
+        "action" => p.action = Action::named(v).unwrap_or(Action::Idle),
+        "carrying" => p.carrying = v == "yes",
         _ => {}
     }
 }

@@ -3,7 +3,7 @@
 
 use crate::cell::{Cell, CLEAR};
 use crate::people::layers::{Layer, ORDER};
-use crate::people::{self, figure, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Mood, Person};
+use crate::people::{self, figure, Accessory, Action, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Mood, Person};
 use crate::{all_leaves, draw, particles, style, Category, Leaf, CATEGORIES};
 use present::palette as p;
 
@@ -221,6 +221,8 @@ fn every_layer_value_is_drawn() {
         mood: Mood::Neutral,
         blink: false,
         breath: false,
+        action: Action::Walk,
+        carrying: false,
     };
     let size = 48;
     // (name, the changed person, whether the portrait shows it: a belt pouch is below the portrait)

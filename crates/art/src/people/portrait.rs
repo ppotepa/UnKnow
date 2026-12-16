@@ -58,7 +58,7 @@ fn layers(person: &Person, seed: u64, size: i32, t: u8) -> Vec<(Layer, Cell)> {
     }
 
     let mut expression = cv.cell();
-    head::expression(&mut cv.pen(&mut expression), person, &g, rp);
+    head::expression(&mut cv.pen(&mut expression), person, &g, rp, false);
 
     let mut hair = cv.cell();
     if person.head != HeadWear::Hood {
