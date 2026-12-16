@@ -795,7 +795,12 @@ impl Motives {
                 self.reacted.pop_first();
             }
         }
-        if let (Motive::Shortage(k), SpeechTarget::Person(o), CandKind::ExpressNeed) = (m, to, c.kind) {
+        let ask = match (m, to, c.kind) {
+            (Motive::Shortage(k), SpeechTarget::Person(o), CandKind::ExpressNeed) => Some((k, o)),
+            (Motive::Hunger, SpeechTarget::Person(o), CandKind::ExpressNeed) => Some((Thing::Loaf, o)),
+            _ => None,
+        };
+        if let Some((k, o)) = ask {
             let e = self.asked.entry((who.0, o.0, k as u16)).or_insert(Asked { kind: k, at: now, lacking, tries: 0, answer: None });
             if e.at.day() != now.day() || e.lacking != lacking {
                 *e = Asked { kind: k, at: now, lacking, tries: 0, answer: None };
@@ -1657,10 +1662,19 @@ impl Life {
                     }
                 }
             }
-            // Hunger asks for food.
-            // To one believed to hold bread, when any is near; else the nearest (packet 2S8).
-            let holder = near.iter().find(|&&(_, o)| believed(&cx.soc.minds, who, person_key(Thing::Loaf, o), now).is_some_and(|n| n > 0)).or(near.first());
-            if let (Some(&(_, to)), true) = (holder, l.hunger(who) >= HUNGRY) {
+            // Hunger asks for food: to one believed to hold bread when any is near (packet 2S8). Each
+            // person is asked once a day (docs/lingua.md 3S8e: wait a day, ask again), and one believed
+            // to hold none is not asked; when no one is open the need stands unmet and is recorded.
+            let hungry = l.hunger(who) >= HUNGRY;
+            let loaves = |o: PersonId| believed(&cx.soc.minds, who, person_key(Thing::Loaf, o), now);
+            let open = |o: PersonId| !self.chat.motives().asked(who, o, Thing::Loaf).is_some_and(|a| a.at.day() == now.day()) && loaves(o) != Some(0);
+            let holder = near.iter().find(|&&(_, o)| open(o) && loaves(o).is_some_and(|n| n > 0)).or_else(|| near.iter().find(|&&(_, o)| open(o)));
+            if hungry && holder.is_none() {
+                if let Some(&(_, first)) = near.first() {
+                    self.chat.motives_mut().note_unmet(who, first, Thing::Loaf, now);
+                }
+            }
+            if let (Some(&(_, to)), true) = (holder, hungry) {
                 push(
                     Candidate {
                         id: 0,
@@ -2883,6 +2897,56 @@ mod tests {
         let grid = Grid::build(&stands);
         let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
         f.life.candidates(who, &at, &stands, &grid, false, true, &mut cx)
+    }
+
+    /// Packet 2S8 (hunger asks): a hungry resident asks each person once a day, skips one believed
+    /// to hold none, and when everyone near has been asked makes no new ask until the next day.
+    #[test]
+    fn hunger_asks_each_person_once_a_day() {
+        let mut f = Fix::new(&[crate::living::Without::Food]);
+        let other = f.other;
+        for _ in 0..6 {
+            f.run(24 * 60);
+            let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+            f.life.morning(&mut cx);
+        }
+        let n = f.sim.world().people.len() as u32;
+        let cook = (0..n).map(PersonId).find(|&p| p != other && f.life.living().expect("living").hunger(p) >= HUNGRY).expect("someone is hungry");
+        assert!(f.life.living().expect("living").hunger(cook) >= HUNGRY, "the cook is hungry");
+        let asks = |f: &mut Fix| candidates_beside(f, cook, other).into_iter().filter(|c| c.kind == CandKind::ExpressNeed && c.motive == Motive::Hunger && c.target != SpeechTarget::Open).collect::<Vec<_>>();
+        let mut asked = Vec::new();
+        for _ in 0..40 {
+            let Some(c) = asks(&mut f).into_iter().next() else { break };
+            assert!(!asked.contains(&c.target), "{:?} was asked twice today: {asked:?}", c.target);
+            asked.push(c.target);
+            let now = f.sim.now();
+            f.life.chat.motives_mut().said(cook, &c, 1, now);
+        }
+        assert!(!asked.is_empty() && asks(&mut f).is_empty(), "everyone refused: no new ask today: {asked:?}");
+        let now = f.sim.now();
+        assert!(f.life.chat().motives().outcomes().iter().any(|o| o.who == cook && o.kind == Thing::Loaf && o.ending == Ending::Unmet && o.at.day() == now.day()));
+        // The next day each may be asked again.
+        f.run(24 * 60);
+        assert!(!asks(&mut f).is_empty(), "a new day lifts it");
+    }
+
+    #[test]
+    fn hunger_ask_goes_to_one_believed_to_hold_bread_and_skips_one_believed_empty() {
+        let mut f = Fix::new(&[crate::living::Without::Food]);
+        let other = f.other;
+        for _ in 0..6 {
+            f.run(24 * 60);
+            let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+            f.life.morning(&mut cx);
+        }
+        let n = f.sim.world().people.len() as u32;
+        let cook = (0..n).map(PersonId).find(|&p| p != other && f.life.living().expect("living").hunger(p) >= HUNGRY).expect("someone is hungry");
+        let now = f.sim.now();
+        let ask_of = |f: &mut Fix| candidates_beside(f, cook, other).into_iter().find(|c| c.kind == CandKind::ExpressNeed && c.motive == Motive::Hunger && c.target != SpeechTarget::Open).map(|c| c.target);
+        f.soc.minds.observe_state(cook, person_key(Thing::Loaf, other), 0, now, now, Stability::Mutable);
+        assert_ne!(ask_of(&mut f), Some(SpeechTarget::Person(other)), "believed empty: not asked");
+        f.soc.minds.observe_state(cook, person_key(Thing::Loaf, other), 2, now, now, Stability::Mutable);
+        assert_eq!(ask_of(&mut f), Some(SpeechTarget::Person(other)), "believed to hold bread: asked");
     }
 
     #[test]
