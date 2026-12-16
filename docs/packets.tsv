@@ -140,7 +140,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 5S1	5	S	3S6	S	done		The network's inputs come from the context's records: counts, a summary of relations, the act heard, needs and feelings	`town/src/minds.rs`, `mind`	the old inputs are a subset; compare mode still runs
 5S2	5	S	5S1,0S3	S	done		The network decides, to the extent of OD2, among the answers the rules propose; the rules check and fall back; both choices recorded	`town/src/minds.rs`, `weigh.rs`	a 30-day run on 5 seeds is healthy; differences counted
 5S3	5	S	5S1,3S7	S	open		Heads for speech: whether, when, to whom, which act, and which record to speak of, as a pointer over the context	`mind`, `town/src/minds.rs`	choices are record ids; a reordered context gives the same choice
-5S4	5	S	5S2	H	open		Learning in play on by default if 0S3 and 5S2 show no harm; otherwise off, with the reason written	`app-game/src/main.rs` (one default), `town`	decision recorded with its numbers
+5S4	5	S	5S2	H	done		Learning in play on by default if 0S3 and 5S2 show no harm; otherwise off, with the reason written	`app-game/src/main.rs` (one default), `town`	decision recorded with its numbers
 5S5	5	S	1S3	S	done		Character: the eleven further traits, drawn from the seed and used in weighing	`world` (temperament), `genesis`, `town/src/weigh.rs`	two people in the same situation choose differently by trait, in a test per trait
 5S6	5	S	5S5	S	open		Neuroticism in full: an unclear event is read worse; confirmation is sought; rates of growth and recovery of stress	`sim`, `town`	the boar example of the brief gives the five reactions
 5S7	5	S	1S3	S	done		Needs extended to the eight of the brief, with physiology	`town/src/drive.rs`, `sim`	each need moves and is acted on
