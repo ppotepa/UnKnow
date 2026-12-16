@@ -797,7 +797,7 @@ impl Motives {
         }
         let ask = match (m, to, c.kind) {
             (Motive::Shortage(k), SpeechTarget::Person(o), CandKind::ExpressNeed) => Some((k, o)),
-            (Motive::Hunger, SpeechTarget::Person(o), CandKind::ExpressNeed) => Some((Thing::Loaf, o)),
+            (Motive::Hunger, SpeechTarget::Person(o), CandKind::ExpressNeed) => Some((Stuff::Loaf, o)),
             _ => None,
         };
         if let Some((k, o)) = ask {
@@ -3012,7 +3012,7 @@ mod tests {
         }
         assert!(!asked.is_empty() && asks(&mut f).is_empty(), "everyone refused: no new ask today: {asked:?}");
         let now = f.sim.now();
-        assert!(f.life.chat().motives().outcomes().iter().any(|o| o.who == cook && o.kind == Thing::Loaf && o.ending == Ending::Unmet && o.at.day() == now.day()));
+        assert!(f.life.chat().motives().outcomes().iter().any(|o| o.who == cook && o.kind == Stuff::Loaf && o.ending == Ending::Unmet && o.at.day() == now.day()));
         // The next day each may be asked again.
         f.run(24 * 60);
         assert!(!asks(&mut f).is_empty(), "a new day lifts it");
@@ -3031,9 +3031,9 @@ mod tests {
         let cook = (0..n).map(PersonId).find(|&p| p != other && f.life.living().expect("living").hunger(p) >= HUNGRY).expect("someone is hungry");
         let now = f.sim.now();
         let ask_of = |f: &mut Fix| candidates_beside(f, cook, other).into_iter().find(|c| c.kind == CandKind::ExpressNeed && c.motive == Motive::Hunger && c.target != SpeechTarget::Open).map(|c| c.target);
-        f.soc.minds.observe_state(cook, person_key(Thing::Loaf, other), 0, now, now, Stability::Mutable);
+        f.soc.minds.observe_state(cook, person_key(Stuff::Loaf, other), 0, now, now, Stability::Mutable);
         assert_ne!(ask_of(&mut f), Some(SpeechTarget::Person(other)), "believed empty: not asked");
-        f.soc.minds.observe_state(cook, person_key(Thing::Loaf, other), 2, now, now, Stability::Mutable);
+        f.soc.minds.observe_state(cook, person_key(Stuff::Loaf, other), 2, now, now, Stability::Mutable);
         assert_eq!(ask_of(&mut f), Some(SpeechTarget::Person(other)), "believed to hold bread: asked");
     }
 
