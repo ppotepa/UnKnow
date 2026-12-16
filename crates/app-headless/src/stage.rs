@@ -147,7 +147,7 @@ fn scenario(seed: u64) -> bool {
             .filter_map(|&id| log.get(id))
             .any(|wish| wish.kind == Kind::Intent && wish.text.contains(" request wants(") && descends(&log, wish.id, a))
     });
-    if seed == 2 {
+    if seed == 3 {
         assert!(after_attack, "the attack must lead to funding, not just an unrelated notice");
     }
     println!("seed {seed}: {victim} {fate}, told {listener} first, {} heard, {} avoid, request from the attack: {after_attack}", hearers.len(), avoiders.len());
@@ -156,10 +156,10 @@ fn scenario(seed: u64) -> bool {
 
 #[test]
 fn an_attack_outside_the_town_is_told_spread_avoided_and_posted() {
-    // Seed 2 exercises funding of a request already on the board. The
+    // Seed 3 (seed 2 until 5S5, whose new draws moved the funding to seed 3) exercises funding of a request already on the board. The
     // remaining worlds retain the independent five-out-of-eight threshold.
-    assert!(scenario(2), "the funded warning scenario must be present");
-    let shown = 1 + (1..=8).filter(|&seed| seed != 2 && scenario(seed)).count();
+    assert!(scenario(3), "the funded warning scenario must be present");
+    let shown = 1 + (1..=8).filter(|&seed| seed != 3 && scenario(seed)).count();
     assert!(shown >= 5, "only {shown} seeds showed it");
 }
 
