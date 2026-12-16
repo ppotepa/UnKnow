@@ -79,14 +79,21 @@ mod tests {
         println!("detail seed {seed}: goods {goods:?}");
     }
 
-    /// Packet 7S6: the setting of seed 1 at day 0, as the generator gives it. Prints every seed's
-    /// counts and detail (run with `--nocapture` to read them) and asserts seed 1.
+    /// Packet 7S6: the setting of seeds 1 to 5 at day 0, as the generator gives it. Prints every
+    /// seed's counts and detail (run with `--nocapture` to read them) and asserts each seed's counts.
     #[test]
-    fn the_setting_of_seed_one_counts_what_the_generator_makes() {
-        for seed in 1..=5u64 {
+    fn the_setting_of_seeds_one_to_five_counts_what_the_generator_makes() {
+        let expected = [
+            (1, Setting { people: 32, families: 17, trades: 11, buildings: 22, places: 26, goods: 5, tools: 4 }),
+            (2, Setting { people: 32, families: 18, trades: 12, buildings: 23, places: 27, goods: 5, tools: 4 }),
+            (3, Setting { people: 32, families: 14, trades: 13, buildings: 19, places: 23, goods: 5, tools: 4 }),
+            (4, Setting { people: 32, families: 13, trades: 13, buildings: 18, places: 24, goods: 5, tools: 4 }),
+            (5, Setting { people: 32, families: 17, trades: 12, buildings: 22, places: 26, goods: 5, tools: 4 }),
+        ];
+        for (seed, want) in expected {
             println!("setting seed {seed}: {:?}", setting(seed));
             detail(seed);
+            assert_eq!(setting(seed), want, "seed {seed}");
         }
-        assert_eq!(setting(1), Setting { people: 32, families: 17, trades: 11, buildings: 22, places: 26, goods: 5, tools: 4 });
     }
 }

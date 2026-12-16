@@ -453,7 +453,7 @@ The cause of the bread fault: the carpenter saws all wood into planks that nothi
 |---|---|---|
 | Towns | 1 | 1 |
 | Leaders | 1 | an office holder without powers |
-| People | 32 | 16 in the game by default; up to 200 without a window; 32 in the setting (`--people 32`, seeds 1 to 5; [7S6](measures/7S6.md), test `setting::the_setting_of_seed_one…`) |
+| People | 32 | 16 in the game by default; up to 200 without a window; 32 in the setting (`--people 32`, seeds 1 to 5; [7S6](measures/7S6.md), test `setting::the_setting_of_seeds_one_to_five…`) |
 | Families | 8 | 17 households on seed 1 with 32 people (13 to 18 on seeds 1 to 5): households of 1 to 4 drawn from the seed, 2.3 people on average, so 8 would need 4 each (7S6, section 1) |
 | Trades | 10 | 11 trade words in use on seed 1 (11 to 13 on seeds 1 to 5) of the 16 codes (`world::social::TRADES`), one of them "newcomer" (7S6, section 1) |
 | Buildings | 16 | 22 places people go inside on seed 1 with 32 people (26 places in all, 8 kinds; 18 to 23 inside on seeds 1 to 5) (7S6, section 1) |
