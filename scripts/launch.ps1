@@ -24,8 +24,8 @@
     pwsh -File scripts/launch.ps1 -Print -Set "Profile=dev-talk;Seed=7"
 #>
 param(
-    [string]$Exe = 'D:\Temp\play\release\uknown.exe',
-    [string]$Target = 'D:\Temp\play',
+    [string]$Exe = 'D:\Build\play\release\uknown.exe',
+    [string]$Target = 'D:\Build\play',
     [switch]$Print,
     [switch]$Run,
     [switch]$Draw,
