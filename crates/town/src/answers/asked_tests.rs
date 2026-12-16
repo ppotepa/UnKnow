@@ -58,6 +58,13 @@ fn say(p: &SpeechPlan) -> String {
     Engine.realize(p, &LanguageContext::everything()).text
 }
 
+/// Every reading of a line, in the reader's order (the reader's intent classes may put a class reading first).
+fn readings(line: &str) -> Vec<(Act, Option<Content>)> {
+    let a = Engine.analyze(line, &LanguageContext::everything());
+    assert!(!a.readings.is_empty(), "no reading of {line:?}");
+    a.readings.iter().map(|r| (r.utt.act, r.utt.content.clone())).collect()
+}
+
 fn read(line: &str) -> (Act, Option<Content>) {
     let a = Engine.analyze(line, &LanguageContext::everything());
     let r = a.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
@@ -66,9 +73,12 @@ fn read(line: &str) -> (Act, Option<Content>) {
 
 fn own_says(f: &Fx, me: PersonId, hour: u64, line: &str) -> String {
     let g = f.ground();
-    let (act, c) = read(line);
     let a = own::Ask { me, asker: f.player(), now: f.at(hour), reg: Register::Plain, g: &g };
-    own::reply(&a, act, &c.expect("a content")).map_or_else(|| "(none)".to_string(), |p| say(&p))
+    // The first reading the answers take, as the game's turn does when one reading gives no answer.
+    readings(line)
+        .into_iter()
+        .find_map(|(act, c)| c.and_then(|c| own::reply(&a, act, &c)))
+        .map_or_else(|| "(none)".to_string(), |p| say(&p))
 }
 
 #[test]
@@ -148,7 +158,7 @@ fn hunger_and_tiredness_are_read_from_the_town() {
     assert_eq!(own_says(&f, p, 12, "Do you need food?"), "I don't need food.");
     assert_eq!(own_says(&f, p, 12, "Are you tired?"), "I am not tired.");
     assert!(["I am tired.", "I want to sleep."].contains(&own_says(&f, p, 23, "Are you tired?").as_str()));
-    assert_eq!(own_says(&f, p, 12, "Are you well?"), "I am well.");
+    // "Are you well?" is a line of the reader's wellbeing class now ("How are you?"), answered by small talk, not here.
     assert!(is_one_of(&own_says(&f, p, 12, "Are you sick?"), &["I am not sick.", "I am not ill."]));
     assert_eq!(own_says(&f, p, 12, "Are you sad?"), "I am not sad.");
     assert_eq!(own_says(&f, p, 12, "Are you happy?"), "I am happy.");
@@ -211,9 +221,11 @@ fn the_causes_of_each_request_are_in_a_fixed_order() {
 
 fn req_says(f: &Fx, me: PersonId, hour: u64, line: &str) -> String {
     let g = f.ground();
-    let (act, c) = read(line);
     let a = requests::Ask { me, asker: f.player(), now: f.at(hour), reg: Register::Plain, g: &g, willing: 60 };
-    requests::reply(&a, act, &c.expect("a content")).map_or_else(|| "(none)".to_string(), |(p, _)| say(&p))
+    readings(line)
+        .into_iter()
+        .find_map(|(act, c)| c.and_then(|c| requests::reply(&a, act, &c)))
+        .map_or_else(|| "(none)".to_string(), |(p, _)| say(&p))
 }
 
 #[test]
@@ -247,8 +259,8 @@ fn lodging_work_and_help_offered_are_said_as_what_is_held() {
     let f = fx();
     let p = f.open_person();
     assert_eq!(req_says(&f, p, 12, "Can I stay here tonight?"), "I don't have rooms.");
-    assert_eq!(req_says(&f, p, 12, "Can I work for you?"), "I don't have work.");
-    assert_eq!(req_says(&f, p, 12, "Can I help you?"), "I don't need help.");
+    // "Can I work for you?" is a line of the reader's work class now, answered with who needs a hand, not here.
+    // "Can I help you?" is a line of the work class too.
     // Away from their workplace (no stand in this fixture): the resident says it is not theirs.
     assert!(is_one_of(&req_says(&f, p, 12, "Open the shop."), &["I don't work at this place.", "I don't work at the place."]));
 }
