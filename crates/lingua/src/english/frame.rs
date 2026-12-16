@@ -381,7 +381,9 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
     let mut words: Vec<String> = c.before.clone();
     let ns = words.len();
     words.extend(c.after.iter().cloned());
-    let comps = comps_of(&c.after, ns, be || cost || feel)?;
+    // a trailing "there" or "here" is the place of the event, outside the verb's patterns
+    let there = c.after.last().is_some_and(|w| matches!(lower(w).as_str(), "there" | "here"));
+    let comps = comps_of(&c.after[..c.after.len() - usize::from(there)], ns, be || cost || feel)?;
     let mut r = Roles {
         words: words.clone(),
         cap: vec![false; words.len()],
@@ -397,6 +399,9 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
     };
     r.class = super::frames::valency(lemma).map(|v| v.class);
     fill(&mut r, &comps);
+    if there {
+        r.filled.push(Filled { role: RRole::Place, span: words.len() - 1..words.len() });
+    }
     let mut roles: Vec<(Role, NodeId)> = Vec::new();
     let mut leaves: Vec<Node> = Vec::new();
     let agentive = sig.needs.iter().any(|a| a.contains(&Role::Agent));
@@ -733,6 +738,7 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
             let simple = matches!(first.utt.act, super::Act::Assert | super::Act::AskIf)
                 && c.is_some_and(|c| c.place == super::Arg::None && c.pred != super::Concept::Be)
                 && !OPENERS.iter().any(|o| text.starts_with(o))
+                && !(!cx.referents.is_empty() && tokenize(text).iter().any(|t| matches!(t.t.as_str(), "he" | "him" | "she" | "her" | "it" | "there" | "here")))
                 && simple_clauses(text).iter().all(|k| frame_of(&k.group).is_some_and(|f| f.tense.is_none() && f.aspect.is_none() && f.modality == Modality::None));
             if (keep && simple) || says(first, text) {
                 return;
