@@ -139,7 +139,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 5L10	5	L	5L9,5L7,5L8	S	open		The new reader takes over when it scores higher on the development set and loses no cell of the coverage tests; the old one stays behind a s	`english/mod.rs`, `adapt.rs`	score recorded; the switch works
 5S1	5	S	3S6	S	done		The network's inputs come from the context's records: counts, a summary of relations, the act heard, needs and feelings	`town/src/minds.rs`, `mind`	the old inputs are a subset; compare mode still runs
 5S2	5	S	5S1,0S3	S	done		The network decides, to the extent of OD2, among the answers the rules propose; the rules check and fall back; both choices recorded	`town/src/minds.rs`, `weigh.rs`	a 30-day run on 5 seeds is healthy; differences counted
-5S3	5	S	5S1,3S7	S	open		Heads for speech: whether, when, to whom, which act, and which record to speak of, as a pointer over the context	`mind`, `town/src/minds.rs`	choices are record ids; a reordered context gives the same choice
+5S3	5	S	5S1,3S7	S	done		Heads for speech: whether, when, to whom, which act, and which record to speak of, as a pointer over the context	`mind`, `town/src/minds.rs`	choices are record ids; a reordered context gives the same choice
 5S4	5	S	5S2	H	done		Learning in play on by default if 0S3 and 5S2 show no harm; otherwise off, with the reason written	`app-game/src/main.rs` (one default), `town`	decision recorded with its numbers
 5S5	5	S	1S3	S	done		Character: the eleven further traits, drawn from the seed and used in weighing	`world` (temperament), `genesis`, `town/src/weigh.rs`	two people in the same situation choose differently by trait, in a test per trait
 5S6	5	S	5S5	S	open		Neuroticism in full: an unclear event is read worse; confirmation is sought; rates of growth and recovery of stress	`sim`, `town`	the boar example of the brief gives the five reactions
@@ -184,7 +184,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 7S1	7	S	5S2	S	open		Levels of cognitive detail by distance from the player; an important event wakes anyone; history stays continuous	`town`, `sim`	far people think less often and the 30-day outcome is within a stated margin
 7S2	7	S	5S7,5S5	S	done		The reward of a person: health, safety, needs met, goals reached, relations, less the cost of acting, weighted by character	`mind`, `town`	computed per person per day in the chronicle
 7S3	7	S	6S3	H	done		The reward of the town: food, economic stability, safety, well-being, quality of information; kept apart from the person's	`overmind`	computed per day in the chronicle
-7S4	7	S	7S2,7S3	S	open		A trainer for the shared weights from the chronicles of many runs, within OD3; play stays on integers	a tool outside the core	weights written from 100 runs; the same input gives the same weights
+7S4	7	S	7S2,7S3	S	partial		A trainer for the shared weights from the chronicles of many runs, within OD3; play stays on integers	a tool outside the core	weights written from 100 runs; the same input gives the same weights
 7S5	7	S	7S4	H	open		Trained against untrained against rules	runs; overmind.md	reported with the two rewards
 7S6	7	S	7G6	S	done		The prototype town as a named setting: 32 people, 8 families, 10 trades, 16 buildings, 12 resources; the counts of acts and of physical acti	`app-headless`, `town`	the setting runs 100 days; the table of overmind.md section 17 has no open cell
 7S7	7	S	7S6	H	partial		Experiments run and reported: no leader, a rumour, false information, shortage, a lost person, no communication (a switch that turns talk of	runs; overmind.md	each with its measure
@@ -205,7 +205,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 8S1	8	S	6S7	S	partial		A council in place of one leader	`overmind`, `town`	reported beside 6S10
 8S2	8	S	8G5	S	open		Two towns: relations between communities, traders, news that crosses	`sim`, `town`, `overmind`	100 days of two towns
 8S3	8	S	7S5,7S7,8S1,6S11	H	open		The final report of the experiments, E-01 to E-16, with the answer to whether the network earns its place	overmind.md	every experiment has a result or a reason for none
-8S4	8	S	6S8	H	open		The town for 100 days without a player on 10 seeds, as a regression	`app-headless` (test)	it runs in the gate
+8S4	8	S	6S8	H	partial		The town for 100 days without a player on 10 seeds, as a regression	`app-headless` (test)	it runs in the gate
 8S5	8	S	7S1	H	open		The speed of minds: thinking rates at 32 and at 200 people against the brief's 1 to 5 a second	runs; overmind.md	measured
 8G1	8	G	2G8,3G3,7G1	H	done		The seed suite completed by the brief's list: missing sprites, bad palettes, unreachable interactions, lost or doubled items, slower runs	tests, `app-headless`	every item of the list has a check
 8G2	8	G	7G4	H	open		Regression: reference pictures at both sizes retaken and each change explained; the audit of what the interface gives away run again	`docs/ui-baseline`	the check script passes

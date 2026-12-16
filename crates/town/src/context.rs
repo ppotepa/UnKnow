@@ -84,6 +84,17 @@ pub fn kind_of(r: &Record) -> usize {
     }
 }
 
+/// A candidate's motive as the byte of its record.
+pub fn motive_code(m: Motive) -> u8 {
+    match m {
+        Motive::Shortage(_) => 0,
+        Motive::Hunger | Motive::Body => 1,
+        Motive::HeardNeed => 2,
+        Motive::Question => 3,
+        Motive::Greeting => 4,
+    }
+}
+
 /// What one decision is built from.
 pub struct Input<'a> {
     pub me: PersonId,
@@ -474,14 +485,7 @@ fn build_with(i: &Input) -> (Context, u64) {
             Some(p) => reading_to_mcl(&Reading { utt: p.utt.clone(), confidence: 100, certainty: p.certainty }).0,
             None => silent_message(),
         };
-        let motive = match c.motive {
-            Motive::Shortage(_) => 0,
-            Motive::Hunger => 1,
-            Motive::Body => 1,
-            Motive::HeardNeed => 2,
-            Motive::Question => 3,
-            Motive::Greeting => 4,
-        };
+        let motive = motive_code(c.motive);
         push(&mut by, imp, Record::Candidate { motive, urgency: c.urgency, relevance: c.relevance, cost: c.expected_cost, message });
     }
 

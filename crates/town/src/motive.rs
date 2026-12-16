@@ -1435,6 +1435,7 @@ impl Life {
             };
             crate::context::decide(&input)
         });
+        let mut picks: Option<(lingua::mcl::Context, Option<[u8; 4]>)> = None;
         if heads_on && live {
             let feats: Vec<Feats> = cands.iter().map(|c| self.features(&snap, &me, stands, c, &state(c), cx)).collect();
             let per = self.minds.as_mut().expect("heads on").head_scores(who, &feats, now.day() as u32);
@@ -1446,6 +1447,33 @@ impl Life {
                 (cands[i].kind, cands[i].target)
             };
             let net_key = key(&full);
+            if m.points_speech() {
+                // 5S3: the heads point over the context of this decision; counted, never taken.
+                let mm = self.chat.motives();
+                let asked = mm.asks_by(who, now);
+                let suspicion = |o: PersonId| mm.suspicion(who, o, now);
+                let ctx = crate::context::build(&crate::context::Input {
+                    me: who,
+                    now,
+                    sim: &*cx.sim,
+                    soc: &*cx.soc,
+                    living: self.living.as_ref(),
+                    projects: &self.projects,
+                    stands,
+                    facing: None,
+                    heard: &[],
+                    quotes: &[],
+                    spoken: mm.spoken().all(),
+                    asked: &asked,
+                    suspicion: &suspicion,
+                    silence: silent_for,
+                    cooldown: RATE.saturating_sub(silent_for),
+                    candidates: &cands,
+                });
+                let r = &cands[chosen(&cands, &scores_order(&cands, &rules_view, &ties), &rules_view)];
+                let rules_took = (!r.kind.silent()).then(|| [crate::context::motive_code(r.motive), r.urgency, r.relevance, r.expected_cost]);
+                picks = Some((ctx, rules_took));
+            }
             let mut differs = [false; HEADS];
             for (h, d) in differs.iter_mut().enumerate() {
                 let without: Vec<Fx> = rule.iter().zip(&per).map(|(&r, p)| r + m.head_points(p, Some(h))).collect();
@@ -1459,6 +1487,9 @@ impl Life {
                 delays[i] = if f < Fx::ZERO { GameTime::MINUTE * (1 + (((-f.0) as u64 * 3) >> 16)) } else { 0 };
             }
             self.minds.as_mut().expect("heads on").note_heads(differs, net_vs_rules);
+            if let Some((ctx, rules_took)) = picks.take() {
+                self.minds.as_mut().expect("heads on").note_pick(who, &ctx, rules_took);
+            }
             if decide {
                 acting = full;
             }
