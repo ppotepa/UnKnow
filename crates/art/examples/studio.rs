@@ -400,19 +400,53 @@ fn joints_picture(req: &JointRequest) -> Picture {
 
 /// Writes a category's atlas: `<category>.png`, every key packed into one picture on the category's
 /// usual background, and `<category>.txt`, the index of key -> rectangle. Returns what was written.
-fn export(req: &AtlasRequest) -> std::io::Result<String> {
+/// The PNG bytes and the index text of one atlas request: what the two files of `export` hold.
+fn atlas_files(req: &AtlasRequest) -> (Vec<u8>, String) {
     let keys = asset::keys_of(req.category, &req.seeds, &req.lods);
     let packed = atlas::pack(&mut Cache::new(), &keys).expect("the keys of a category draw");
     let (usual, background, _) = look(req.category);
     let pal: &Palette = if req.night { &palette::PALETTES[3] } else { &palette::PALETTES[usual] };
     let (w, h, rgb) = atlas::picture(&packed.cell, pal, background, req.scale);
+    (art::png::encode_rgb(w, h, &rgb), atlas::index_text(&packed, req.category.name()))
+}
+
+fn export(req: &AtlasRequest) -> std::io::Result<String> {
+    let (png, index) = atlas_files(req);
     let name = req.category.name();
     std::fs::create_dir_all(&req.out)?;
     let png_path = Path::new(&req.out).join(format!("{name}.png"));
     let txt_path = Path::new(&req.out).join(format!("{name}.txt"));
-    std::fs::write(&png_path, art::png::encode_rgb(w, h, &rgb))?;
-    std::fs::write(&txt_path, atlas::index_text(&packed, name))?;
-    Ok(format!("wrote {} and {} ({} assets, {} x {} pixels)", png_path.display(), txt_path.display(), packed.index.len(), w, h))
+    std::fs::write(&png_path, &png)?;
+    std::fs::write(&txt_path, index)?;
+    Ok(format!("wrote {} and {} ({} bytes)", png_path.display(), txt_path.display(), png.len()))
+}
+
+/// The seeds and scale of the reference sheets in `docs/art-study/sheets`: four seeds at scale 2 for each
+/// category, three seeds at scale 1 for the characters (their 64 level makes the sheet large; each sheet
+/// stays under 2 MB).
+#[cfg(test)]
+fn reference_request(cat: Category) -> (std::ops::RangeInclusive<u64>, usize) {
+    if cat == Category::Characters {
+        (1..=3, 1)
+    } else {
+        (1..=4, ATLAS_SCALE)
+    }
+}
+
+#[test]
+fn reference_sheets_match_the_generator() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/art-study/sheets");
+    for cat in CATEGORIES {
+        let (seeds, scale) = reference_request(cat);
+        let req = AtlasRequest { category: cat, seeds: seeds.collect(), lods: art::asset::levels_of(cat).to_vec(), scale, night: false, out: String::new() };
+        let (png, index) = atlas_files(&req);
+        let name = cat.name();
+        let stored_png = std::fs::read(folder.join(format!("{name}.png"))).unwrap_or_default();
+        let stored_txt = std::fs::read_to_string(folder.join(format!("{name}.txt"))).unwrap_or_default();
+        assert!(png == stored_png, "{name}: docs/art-study/sheets/{name}.png is not the generator's sheet; run studio --atlas {name} --out docs/art-study/sheets --lod all (see reference_request)");
+        assert!(index == stored_txt, "{name}: the index in docs/art-study/sheets/{name}.txt is out of date");
+        assert!(png.len() <= 2 * 1024 * 1024, "{name}: the sheet is {} bytes, over 2 MB", png.len());
+    }
 }
 
 /// Writes a finished picture as a PNG at `out`, making its folder, and says what it wrote.
