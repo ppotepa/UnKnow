@@ -13,6 +13,9 @@ A small top-down 2D role-playing game for Windows in which the people of one tow
 | [docs/gameplay.md](docs/gameplay.md) | World, graphics, interface and controls: what is wanted, the order of work and what exists |
 | [docs/chat-english-analysis.md](docs/chat-english-analysis.md) | The typed chat measured, and a graph of fixes |
 | [docs/probe.md](docs/probe.md) | Driving and checking the running game as text |
+| [docs/packets.tsv](docs/packets.tsv) | Every packet: its stage, lane, status (done, partial, open) and the files it owns |
+| [docs/graph.md](docs/graph.md) | The packets that are still open, and what each one waits for |
+| [docs/measures/](docs/measures/) | The figures reported for each packet, such as the release size in [8G4](docs/measures/8G4.md) |
 | [LOG.md](LOG.md) | What was done, newest first |
 | [AGENTS.md](AGENTS.md) | Rules for agents working here |
 
@@ -24,13 +27,40 @@ cargo run --release -p app-game -- --windowed --seed 7
 cargo run --release -p app-game -- --demo week      # the older scripted demo
 cargo run --release -p app-headless -- --seed 1 --days 28   # the town with no window
 cargo test --workspace --no-fail-fast
+pwsh -NoProfile -File scripts/gate.ps1 -Fast                # tests and clippy of the crates changed against main
+sh scripts/size.sh                                          # release build of both binaries and their sizes
 ```
+
+Release binaries are `target/release/uknown.exe` (the game) and `target/release/uknown-headless.exe` (the town with no window). The game is the package: its size is reported against the 500,000-byte target of decision 38, which is advisory and may be exceeded for now. The latest measured sizes are in [docs/measures/8G4.md](docs/measures/8G4.md).
 
 Keys: W, A, S, D walk; E acts on what the ring marks; T opens the chat, Enter sends, Esc closes; Tab moves between the world and the side's parts; C, I, P, R and J open the book's pages (self, things, people, requests, journal); the arrows move the cursor of what is open; H shows or hides the hints; F11 switches the full screen; Shift runs; F1 switches the palette; F2 shows the developer overlay; F4 runs time 60 times faster. The mouse clicks, right-clicks and walks to what is clicked.
 
-Options: `--seed N`, `--tile N` (16 to 64), `--size WxH` (the frame) or `--size N` (map side in tiles, 40 to 128), `--scale N`, `--people N`, `--palette N`, `--warp N` (game minutes to skip at the start), `--mute 1`, `--windowed`, `--dev`, `--at PLACE`, `--shot file.bmp` with `--keys "..."` (one picture without a window), `--speech old|organic`, `--living on|off`. Research switches, all off by default: `--will rules|net|compare` (who decides), `--affect on` (the feelings model), `--learn bandit`.
+Game options: `--seed N`, `--tile N` (16 to 64), `--size WxH` (the frame) or `--size N` (map side in tiles, 40 to 128), `--scale N` (1 to 8), `--people N`, `--palette N`, `--warp N` (game minutes to skip at the start), `--mute 1`, `--windowed`, `--dev`, `--at PLACE`, `--shot file.bmp` with `--keys "..."` (one picture without a window), `--speech old|organic` (organic by default), `--living on|off` (on by default with organic speech), `--scenario town|road|towns` (town by default; towns is two towns with a road between).
 
-The plain run starts in a town of 16 people at noon on seed 1. Every run leaves a chronicle in `logs/`: each event with the events that caused it. Read it with `cargo run --release -p app-trace -- why logs/FILE.log "#142"`.
+Game switches that are experimental and off by default: `--will rules|net|compare` (who chooses intents; the default is the rules), `--learn off|bandit` (whether the minds learn from outcomes), `--leader off|calm|neurotic` (an office holder who posts tasks), `--research` (the research panel of the side), `--group-conversations` (opt-in group talk). The feelings model is the exception: `--affect on` is the default, and `--affect off` turns it off.
+
+Headless options: `cargo run --release -p app-headless -- --help` lists them all. The main ones are `--seed N`, `--size N` (32 to 128), `--people N`, `--days N`, `--log PATH` (the chronicle), `--record PATH`, `--record-run PATH`, `--events PATH`, `--verify-run PATH` and `--verify-record PATH`. The headless defaults are `--speech old` and `--living off`; the feelings model (`--affect`) is on.
+
+Experimental headless switches, all off by default:
+
+| Switch | What it does | Packet |
+|---|---|---|
+| `--will net` or `compare` | the small network chooses intents (with `--train-log`) | 7S4 |
+| `--learn bandit` | the minds learn from outcomes | |
+| `--culture on` | learned social expectations of each person | |
+| `--memory on` | recall counts, emotional weight, and heavy beliefs kept as rumours after their source | 5S8 |
+| `--leader calm` or `neurotic`, `--leader-change DAY` | a leader who posts tasks, hires and pays wages (the change needs `--leader`) | 6S11 |
+| `--lingua-choose` | a small integer model chooses among the composer's gated variants of a line; off changes nothing | 8L1 |
+| `--pairs PATH` | the training pairs of each day, read-only | |
+| `--train-log PATH` | each weighing's inputs and its day's reward, with `--will net` or `compare`; read-only | 7S4 |
+| `--predict-log PATH` | every resolved prediction, read-only | |
+| `--group-conversations` | opt-in group conversations | |
+
+Diagnostics, read-only and off unless asked: `--state`, `--speech-metrics`, `--person-reward`, `--timing`, `--speech-log PATH`.
+
+The plain game starts in a town of 16 people at noon on seed 1. Every run leaves a chronicle in `logs/`: each event with the events that caused it. Read it with `cargo run --release -p app-trace -- why logs/FILE.log "#142"`.
+
+Status: 182 of 215 packets in [docs/packets.tsv](docs/packets.tsv) are done, 12 are partial and 21 are open (as of 8G4). The plan is [docs/masterplan.md](docs/masterplan.md).
 
 ## Crates
 
@@ -55,3 +85,5 @@ The plain run starts in a town of 16 people at noon on seed 1. Every run leaves 
 | `app-game` | the game |
 | `app-headless` | the town with no window, for long runs and experiments |
 | `app-trace` | reads a chronicle and answers why something happened |
+| `golden` | recorded values as text files, for tests only (a dev-dependency) |
+| `lingua-bench` | writes the language corpus reports to `docs/bench/`; `--check` compares them |
