@@ -51,7 +51,7 @@ fn unshifted(g: &VerbGroup) -> Vec<Frame> {
 
 /// A clause group's message under a frame, or none.
 fn part(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Message> {
-    let m = clause_message(c, f)?;
+    let m = clause_message(c, f, cx)?;
     message_known(&m, cx).then_some(m)
 }
 
@@ -165,7 +165,7 @@ pub(super) fn attitude(core: &str, text: &str, cx: &LanguageContext) -> Option<R
             return None;
         }
         let holder_words: Vec<String> = words[..i].iter().map(|w| w.to_string()).collect();
-        let holder = node_of(&holder_words)?;
+        let holder = node_of(&holder_words, cx)?;
         if !matches!(holder, Node::En(_)) {
             return None;
         }
@@ -275,7 +275,7 @@ pub(super) fn indirect(core: &str, text: &str, cx: &LanguageContext) -> Option<R
     for (stmt, role) in candidates {
         for c in simple_clauses(&clauses_text(&stmt)) {
             let Some(f) = frame_of(&c.group) else { continue };
-            let Some(inner) = clause_message_open(&c, &f).filter(|m| message_known(m, cx)) else { continue };
+            let Some(inner) = clause_message_open(&c, &f, cx).filter(|m| message_known(m, cx)) else { continue };
             let m = match role {
                 Some(role) => match with_asked(&inner, role) {
                     Some(m) => m,
