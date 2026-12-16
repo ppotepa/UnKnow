@@ -9,6 +9,8 @@
 //!       [--scale K] [--night]: writes DIR/<category>.png, the category packed into one picture, and
 //!       DIR/<category>.txt, its index (key -> rectangle). The same arguments write the same bytes.
 //!   cargo run -p art --example studio -- joints <fence|road|wall|river|shore> [--seed N] [--lod L] [--out PATH]
+//!   cargo run -p art --example studio -- animation [--seeds A..B] [--lod L] [--param facing=down|up|left|right] [--out PATH]
+//!       writes the sheet of every action of the figure: a row for each, four frames of each for each person (default seeds 1..4).
 //!       writes the sheet of a joined kind: one cell for each of the 16 neighbour masks, in order (and for
 //!       the fence, the gate closed and open, and variants by seed).
 //! A bad name or value prints the list and exits with status 2.
@@ -71,6 +73,18 @@ struct AtlasRequest {
     out: String,
 }
 
+/// A parsed request for the animation sheet: every action of the figure, four frames of each, for each
+/// of some people (`studio animation`).
+#[derive(Debug, PartialEq)]
+struct AnimationRequest {
+    seeds: Vec<u64>,
+    size: i32,
+    facing: art::people::Facing,
+    scale: usize,
+    night: bool,
+    out: String,
+}
+
 /// A parsed request for the sheet of a joined kind: every mask of its neighbour rule.
 #[derive(Debug, PartialEq)]
 struct JointRequest {
@@ -88,6 +102,7 @@ enum Command {
     Draw(Request),
     Atlas(AtlasRequest),
     Joints(JointRequest),
+    Animation(AnimationRequest),
 }
 
 /// The category with this name, or an error that lists the categories.
@@ -177,6 +192,7 @@ fn parse(args: &[String]) -> Result<Command, String> {
     if seed.is_some() && seeds.is_some() {
         return Err("give either --seed or --seeds, not both".to_string());
     }
+    let asked_seeds = seed.is_some() || seeds.is_some();
     let seeds: Vec<u64> = match (seed, seeds) {
         (_, Some((a, b))) => (a..=b).collect(),
         (Some(s), None) => vec![s],
@@ -197,6 +213,29 @@ fn parse(args: &[String]) -> Result<Command, String> {
             scale: scale.unwrap_or(ATLAS_SCALE),
             night,
             out: out.unwrap_or_else(|| DEFAULT_ATLAS_OUT.to_string()),
+        }));
+    }
+    if pos.first() == Some(&"animation") {
+        if pos.len() > 1 {
+            return Err(format!("unexpected argument '{}'", pos[1]));
+        }
+        let mut facing = art::people::Facing::Right;
+        for (n, v) in &params {
+            facing = match (n.as_str(), v.as_str()) {
+                ("facing", "down") => art::people::Facing::Down,
+                ("facing", "up") => art::people::Facing::Up,
+                ("facing", "left") => art::people::Facing::Left,
+                ("facing", "right") => art::people::Facing::Right,
+                _ => return Err("animation takes only --param facing=down|up|left|right".to_string()),
+            };
+        }
+        return Ok(Command::Animation(AnimationRequest {
+            seeds: if asked_seeds { seeds } else { vec![1, 2, 3, 4] },
+            size: *lods.last().unwrap_or(&DEFAULT_LOD),
+            facing,
+            scale: scale.unwrap_or(DEFAULT_SCALE),
+            night,
+            out: out.unwrap_or_else(|| DEFAULT_OUT.to_string()),
         }));
     }
     if pos.first() == Some(&"joints") {
@@ -397,6 +436,66 @@ fn joints_picture(req: &JointRequest) -> Picture {
     sheet_picture(&tiles, caption, usual, background, ink, req.night, req.scale)
 }
 
+/// The people of the animation sheet in the pose of an action at a frame: what a person holds is what the
+/// action needs (an axe to chop, nothing to hammer or dig, whose tool the figure draws), a standing
+/// person breathes in the last two frames and blinks in the last.
+fn acting(seed: u64, action: art::people::Action, carrying: bool, frame: u8) -> art::people::Person {
+    use art::people::{Action, Held};
+    let mut who = art::people::Person::from_seed(seed);
+    who.action = action;
+    who.carrying = carrying;
+    who.held = match action {
+        Action::Chop => Held::Axe,
+        Action::Hammer | Action::Dig => Held::Nothing,
+        _ => who.held,
+    };
+    if action == Action::Idle {
+        who.breath = frame >= 2;
+        who.blink = frame == 3;
+    }
+    who
+}
+
+/// The animation sheet: a row for each action (and one for a walk with a load), four frames of each for each person.
+fn animation_picture(req: &AnimationRequest) -> Picture {
+    let rows: Vec<(String, art::people::Action, bool)> = art::people::ACTIONS.iter().map(|&a| (a.name().to_string(), a, false)).chain([("carry".to_string(), art::people::Action::Walk, true)]).collect();
+    let (fw, fh) = art::people::figure_size(req.size);
+    let (label_w, slot_w, slot_h) = (6 * GLYPH + PAD, fw + 2, fh + PAD);
+    let tiles_w = req.seeds.len() as i32 * (4 * slot_w + PAD);
+    let caption = format!("animation lod {} facing {:?}: seeds {:?}, four frames each", req.size, req.facing, req.seeds);
+    let w = (label_w + tiles_w + PAD).max(caption.chars().count() as i32 * GLYPH + 2 * PAD);
+    let h = CAPTION_H + rows.len() as i32 * slot_h + PAD;
+    let (usual, background, ink) = look(Category::Characters);
+    let pal: &Palette = if req.night { &palette::PALETTES[3] } else { &palette::PALETTES[usual] };
+    let mut frame = Frame::new(w as usize, h as usize);
+    palette::apply(pal, &mut frame);
+    {
+        let mut c = Canvas::new(&mut frame);
+        c.clear(background);
+        c.text(PAD, 3, &caption, ink, 1);
+        for (r, (name, action, carrying)) in rows.iter().enumerate() {
+            let y = CAPTION_H + r as i32 * slot_h;
+            c.text(PAD, y + fh / 2, name, ink, 1);
+            for (s, &seed) in req.seeds.iter().enumerate() {
+                for f in 0..4u8 {
+                    let who = acting(seed, *action, *carrying, f);
+                    let cell = art::people::figure(&who, req.facing, f, seed, req.size);
+                    put(&mut c, &cell, label_w + s as i32 * (4 * slot_w + PAD) + f as i32 * slot_w, y);
+                }
+            }
+        }
+    }
+    let (pw, ph) = (frame.w * req.scale, frame.h * req.scale);
+    let mut rgb = Vec::with_capacity(pw * ph * 3);
+    for y in 0..ph {
+        for x in 0..pw {
+            let c = frame.palette[frame.pixels[(y / req.scale) * frame.w + x / req.scale] as usize];
+            rgb.extend_from_slice(&[c.r, c.g, c.b]);
+        }
+    }
+    Picture { w: pw, h: ph, rgb, caption }
+}
+
 /// Writes a category's atlas: `<category>.png`, every key packed into one picture on the category's
 /// usual background, and `<category>.txt`, the index of key -> rectangle. Returns what was written.
 fn export(req: &AtlasRequest) -> std::io::Result<String> {
@@ -437,6 +536,10 @@ fn main() {
         },
         Ok(Command::Draw(req)) => {
             let pic = render(&req);
+            write_picture(&req.out, &pic);
+        }
+        Ok(Command::Animation(req)) => {
+            let pic = animation_picture(&req);
             write_picture(&req.out, &pic);
         }
         Ok(Command::Joints(req)) => {

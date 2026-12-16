@@ -8,7 +8,7 @@
 
 use art::asset::person_key;
 use art::cache::Cache;
-use art::people::{self, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Mood, Person};
+use art::people::{self, Action, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Mood, Person};
 use art::Cell;
 use kernel::PersonId;
 use pane::model::Portrait;
@@ -76,6 +76,8 @@ pub(crate) fn person_of(id: PersonId, look: Look, age: u8, goods: &Holdings) -> 
         mood: Mood::Neutral,
         blink: false,
         breath: false,
+        action: Action::Idle,
+        carrying: false,
     }
 }
 

@@ -101,6 +101,62 @@ pub enum Mood {
     Wary,
 }
 
+/// What a person is doing, as the figure shows it. A figure has four frames of each action (`step`
+/// 0 to 3 in `figure`); the game picks the action from the person's real state and the frame from
+/// its clock. `Idle` is a stand with the breath and the blink.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Action {
+    /// Standing; the breath and the blink are the game's flags.
+    #[default]
+    Idle,
+    /// A walk: the legs stride and the arms swing.
+    Walk,
+    /// A run: a wider stride, the arms bent and pumping.
+    Run,
+    /// Speaking: the mouth opens and shuts and the near hand gestures.
+    Talk,
+    /// Listening: a nod of the head (the facing is turned to the speaker by the game).
+    Listen,
+    /// A smith's or builder's work: a hammer raised and brought down.
+    Hammer,
+    /// A farmer's work: a hoe lifted and driven in.
+    Dig,
+    /// Work at a counter, hearth or bench: the hands at chest height, moving by turns.
+    Tend,
+    /// An axe swung at a tree.
+    Chop,
+}
+
+/// Every action, in the order of the studio's sheet.
+pub const ACTIONS: [Action; 9] = [Action::Idle, Action::Walk, Action::Run, Action::Talk, Action::Listen, Action::Hammer, Action::Dig, Action::Tend, Action::Chop];
+
+impl Action {
+    /// The name of an action, lower case.
+    pub fn name(self) -> &'static str {
+        match self {
+            Action::Idle => "idle",
+            Action::Walk => "walk",
+            Action::Run => "run",
+            Action::Talk => "talk",
+            Action::Listen => "listen",
+            Action::Hammer => "hammer",
+            Action::Dig => "dig",
+            Action::Tend => "tend",
+            Action::Chop => "chop",
+        }
+    }
+
+    /// The action whose name this is.
+    pub fn named(name: &str) -> Option<Action> {
+        ACTIONS.into_iter().find(|a| a.name() == name)
+    }
+
+    /// Whether the legs move: a walk or a run.
+    pub fn strides(self) -> bool {
+        matches!(self, Action::Walk | Action::Run)
+    }
+}
+
 /// Which way a figure faces.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Facing {
@@ -139,6 +195,10 @@ pub struct Person {
     pub blink: bool,
     /// The upper body is a pixel higher in this picture (a breath), for a standing figure.
     pub breath: bool,
+    /// What the person is doing now; the frame of it is the `step` of `figure`.
+    pub action: Action,
+    /// The person carries a load in both arms (a pile held at the chest), whatever else they do.
+    pub carrying: bool,
 }
 
 impl Person {
@@ -169,6 +229,8 @@ impl Person {
             mood: Mood::Neutral,
             blink: false,
             breath: false,
+            action: Action::Walk,
+            carrying: false,
         }
     }
 
