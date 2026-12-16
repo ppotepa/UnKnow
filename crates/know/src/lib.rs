@@ -11,6 +11,7 @@
 pub mod claim;
 pub mod context;
 pub mod episode;
+pub mod lore;
 pub mod other;
 mod evidence;
 mod standing;
@@ -166,12 +167,14 @@ pub struct Minds {
     states: BTreeMap<(PersonId, state::StateKey), state::Fluent>,
     /// Trust in others and views of what they know (opt-in; see `other`).
     others: other::Others,
+    /// Recall counts and the keeping of rumours (opt-in; see `lore`).
+    lore: Option<lore::Lore>,
 }
 
 impl Minds {
     /// One mind for each id from 0 to `people - 1`. The player is a person like any other.
     pub fn new(people: usize) -> Minds {
-        Minds { beliefs: vec![Vec::new(); people], memories: vec![Vec::new(); people], next_memory: 0, next_origin: 0, changes: None, relations: BTreeMap::new(), rows: Vec::new(), standing: std::cell::OnceCell::new(), kinds: vec![0; people], kin: vec![Vec::new(); people], states: BTreeMap::new(), others: other::Others::default() }
+        Minds { beliefs: vec![Vec::new(); people], memories: vec![Vec::new(); people], next_memory: 0, next_origin: 0, changes: None, relations: BTreeMap::new(), rows: Vec::new(), standing: std::cell::OnceCell::new(), kinds: vec![0; people], kin: vec![Vec::new(); people], states: BTreeMap::new(), others: other::Others::default(), lore: None }
     }
 
     /// Begin watching from the current state, or discard pending changes and
@@ -285,6 +288,7 @@ impl Minds {
         // Absent unless the opt-in state API was used, so old hashes stand.
         if !self.states.is_empty() { state::hash_into(&self.states, &mut h); }
         if !self.others.is_empty() { self.others.hash_into(&mut h); }
+        if let Some(l) = self.lore.as_ref().filter(|l| !l.is_empty()) { l.hash_into(&mut h); }
         h.finish()
     }
 }

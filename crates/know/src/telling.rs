@@ -118,6 +118,7 @@ impl Minds {
     }
 
     pub(crate) fn tell_reported_inner(&mut self, teller: PersonId, listener: PersonId, claim_c: &Claim, now: GameTime, account: Option<AccountId>, source: Option<(usize, Claim)>) -> Told {
+        if self.lore.is_some() { self.recalled(teller, claim_c); }
         let before = self.held_in(listener, claim_c, |m| m.account == account).is_some();
         let clash = self.clash(listener, claim_c, account).map(|(_, _, b)| b);
         let heard = self.tell_inner(teller, listener, claim_c, now, account, source);
