@@ -18,6 +18,7 @@ mod topo;
 mod tests;
 
 pub mod predict;
+pub mod train;
 pub use learn::{Learner, Outcome, Prediction, Update};
 pub use mask::Mask;
 pub use net::Explain;
