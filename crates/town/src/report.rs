@@ -11,7 +11,7 @@ use kernel::{EventId, PersonId, PlaceId};
 use know::claim::Claim;
 use know::Told;
 use overmind::Op;
-use world::{Names, Thing};
+use world::{Namer, Stuff};
 
 use crate::board::Section;
 use crate::drive::Drive;
@@ -60,7 +60,7 @@ pub enum Act {
     /// Asked a person and got a fuller frame, or nothing. `ASKED edda bram got:-`
     Asked { who: PersonId, of: PersonId, got: Option<Claim> },
     /// Offered a person help, work or goods. `OFFER edda bram help`
-    Offered { who: PersonId, to: PersonId, thing: Thing },
+    Offered { who: PersonId, to: PersonId, thing: Stuff },
     /// Gave up an intent that could not be carried out in time. `GAVEUP edda warn`
     GaveUp { who: PersonId, what: &'static str },
     /// Added coins to a request already posted. `BACK kavin r1 +5 author:cas reward:12`
@@ -152,7 +152,7 @@ impl Report {
 
 impl Act {
     /// The one-line spelling, in the manner of the operations.
-    pub fn spell(&self, n: &dyn Names) -> String {
+    pub fn spell(&self, n: &dyn Namer) -> String {
         let name = |p: PersonId| n.person(p).split_whitespace().collect::<Vec<_>>().join("-").to_lowercase();
         match *self {
             Act::Seek { who, to } => format!("SEEK {} {}", name(who), name(to)),
@@ -165,9 +165,9 @@ impl Act {
             }
             Act::Offered { who, to, thing } => {
                 let t = match thing {
-                    Thing::Help => "help".to_string(),
-                    Thing::Work => "work".to_string(),
-                    Thing::Item(i) => n.item(i),
+                    Stuff::Help => "help".to_string(),
+                    Stuff::Work => "work".to_string(),
+                    Stuff::Item(i) => n.item(i),
                     _ => "goods".to_string(),
                 };
                 format!("OFFER {} {} {t}", name(who), name(to))
@@ -239,12 +239,12 @@ pub struct Report {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use world::{Frame, Ref, Verb};
+    use world::{Gist, Who};
 
     #[test]
     fn claim_readers_give_the_field_and_none_where_there_is_none() {
-        let f = Claim::from_frame(&Frame::new(Verb::Kill).agent(Ref::Person(PersonId(1))).patient(Ref::Beast(2)));
-        let g = Claim::from_frame(&Frame::new(Verb::Attack).agent(Ref::Person(PersonId(3))));
+        let f = Claim::from_gist(&Gist::new("Kill").agent(Who::Person(PersonId(1))).patient(Who::Beast(2)));
+        let g = Claim::from_gist(&Gist::new("Attack").agent(Who::Person(PersonId(3))));
         let who = PersonId(0);
         let learnt = What::Learnt { who, claim: f.clone(), whole: Some(g.clone()), how: String::new() };
         assert_eq!(learnt.claim(), Some(&f));

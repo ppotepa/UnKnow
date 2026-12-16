@@ -4,19 +4,19 @@
 //! `sentence.rs` at 4L11; nothing may take it for a type to build from.
 use know::claim::Claim;
 use std::ops::Deref;
-use world::Frame;
+use world::Gist;
 
 /// What the older composer reads of a claim.
 #[derive(Clone, Copy)]
-pub(crate) struct Reading(Frame);
+pub(crate) struct Reading(Gist);
 
 impl Deref for Reading {
-    type Target = Frame;
-    fn deref(&self) -> &Frame {
+    type Target = Gist;
+    fn deref(&self) -> &Gist {
         &self.0
     }
 }
 
 pub(crate) fn face(c: &Claim) -> Reading {
-    Reading(*c.view())
+    Reading(*c.gist())
 }

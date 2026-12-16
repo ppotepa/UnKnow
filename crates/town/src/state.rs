@@ -14,8 +14,8 @@ fn text(h: &mut Hash64, s: &str) {
 fn notice(h: &mut Hash64, n: &Notice) {
     match n {
         &Notice::Trouble { place, since } => { h.u8(0).u32(place.0).u32(since); }
-        Notice::Fact(f) => { h.u8(1); f.view().hash_into(h); }
-        Notice::Talk(f) => { h.u8(2); f.view().hash_into(h); }
+        Notice::Fact(f) => { h.u8(1); f.hash_into(h); }
+        Notice::Talk(f) => { h.u8(2); f.hash_into(h); }
         &Notice::Quarrel { a, b, day } => { h.u8(3).u32(a.0).u32(b.0).u32(day); }
         &Notice::Price { item, place, before, now } => { h.u8(4).u32(place.0).u32(before).u32(now); text(h, item); }
         &Notice::Stores { days } => { h.u8(5).u16(days); }
@@ -35,7 +35,7 @@ pub fn domain_hash(sim: &Sim, soc: &Society, life: &Life, board: &Board) -> u64 
         h.u32(n.id).u8(n.section as u8).u16(n.reward).u32(n.day);
         h.u8(n.author.is_some() as u8).u32(n.author.map_or(0, |p| p.0));
         h.u8(n.claim.is_some() as u8);
-        if let Some(claim) = &n.claim { claim.view().hash_into(&mut h); }
+        if let Some(claim) = &n.claim { claim.hash_into(&mut h); }
         text(&mut h, &n.text);
         h.u64(n.backers.len() as u64);
         for who in &n.backers { h.u32(who.0); }

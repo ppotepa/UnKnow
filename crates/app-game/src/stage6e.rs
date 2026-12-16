@@ -2,14 +2,14 @@
 //! townspeople seen and overheard, what the player catches by distance and
 //! skill, the words in the chronicle, strangers told apart, and the pointer.
 
-use know::fx::FrameForms;
+use know::fx::GistForms;
 use crate::bubbles::{band_for, partial, Band};
 use crate::game::Game;
 use crate::journal::Journal;
 use crate::pointer::Goal;
 use kernel::{PersonId, Unit};
 use know::fx::Belief;
-use world::{Evidence, Frame, Params, Pos, Sheet, Skill};
+use world::{Evidence, Gist, Params, Pos, Sheet, Skill};
 
 const DEMO: Params = Params { seed: 1, size: 44, people: 16, scenario: world::Scenario::Town };
 
@@ -39,9 +39,9 @@ fn pair(g: &Game) -> (PersonId, PersonId) {
 }
 
 /// Gives `a` a fresh deed that `b` does not hold, and gives it back.
-fn news(g: &mut Game, a: PersonId, b: PersonId) -> Frame {
+fn news(g: &mut Game, a: PersonId, b: PersonId) -> Gist {
     let victim = outdoors(g).into_iter().find(|&p| p != a && p != b).unwrap();
-    let frame = *town::attack_claim(&g.sim, world::beast::BOAR, victim, g.tile_of(a), g.sim.now().day() as u32).view();
+    let frame = *town::attack_claim(&g.sim, world::beast::BOAR, victim, g.tile_of(a), g.sim.now().day() as u32).gist();
     let belief = Belief { claim: frame, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now(), worn: 0 };
     g.soc.minds.learn(a, belief);
     frame
@@ -49,7 +49,7 @@ fn news(g: &mut Game, a: PersonId, b: PersonId) -> Frame {
 
 /// Puts the player where `want` is the band of a talk between `a` and `b`,
 /// on a tile near them. False when no such tile is found.
-fn stand_in(g: &mut Game, a: PersonId, b: PersonId, claim: Frame, want: Band) -> bool {
+fn stand_in(g: &mut Game, a: PersonId, b: PersonId, claim: Gist, want: Band) -> bool {
     let probe = crate::bubbles::Talk { speaker: a, other: b, claim: overmind::claim_of(&claim), sentence: String::new(), born: 0, until: 1, began: g.sim.now(), mark: 0, event: None, caught: Band::Out };
     let at = g.tile_of(a);
     for r in 0i32..=16 {
@@ -71,7 +71,7 @@ fn stand_in(g: &mut Game, a: PersonId, b: PersonId, claim: Frame, want: Band) ->
 
 /// A telling in the player's view at the given band: the game, the frame as
 /// told and the talk's tellers.
-fn overhear(want: Band) -> (Game, Frame, PersonId, PersonId) {
+fn overhear(want: Band) -> (Game, Gist, PersonId, PersonId) {
     let mut g = noon();
     let (a, b) = pair(&g);
     let claim = news(&mut g, a, b);
@@ -81,14 +81,14 @@ fn overhear(want: Band) -> (Game, Frame, PersonId, PersonId) {
 }
 
 /// What the player holds that came by overhearing.
-fn caught(g: &Game) -> Vec<Frame> {
+fn caught(g: &Game) -> Vec<Gist> {
     g.soc.minds.beliefs(g.player).iter().map(|b| b.claim).filter(|c| g.hearing.of_claim(&overmind::claim_of(c)).is_some()).collect()
 }
 
 #[test]
 fn a_talk_in_view_makes_a_bubble_over_the_speaker() {
     let (g, told, a, _) = overhear(Band::Near);
-    let (_, t) = g.visible_talks().find(|(_, t)| t.speaker == a && *t.claim.view() == told).expect("the telling is visible");
+    let (_, t) = g.visible_talks().find(|(_, t)| t.speaker == a && *t.claim.gist() == told).expect("the telling is visible");
     assert!(!t.sentence.is_empty() && t.until > g.age);
     let mut frame = crate::screen::test_frame();
     crate::view::game(&mut present::canvas::Canvas::new(&mut frame), &g);
@@ -151,12 +151,12 @@ fn approaching_an_active_telling_reveals_more_of_the_claim() {
     let mark = g.hearing.talks.last().unwrap().mark;
     assert!(stand_in(&mut g, a, b, told, Band::Middle));
     g.hear_step();
-    let partial = *g.hearing.heard.iter().find(|o| o.mark == mark).unwrap().claim.view();
+    let partial = *g.hearing.heard.iter().find(|o| o.mark == mark).unwrap().claim.gist();
     assert_ne!(partial, told);
     assert!(told.covers(&partial));
     assert!(stand_in(&mut g, a, b, told, Band::Near));
     g.hear_step();
-    assert!(g.hearing.heard.iter().any(|o| *o.claim.view() == told && o.mark == mark));
+    assert!(g.hearing.heard.iter().any(|o| *o.claim.gist() == told && o.mark == mark));
 }
 
 #[test]
@@ -168,10 +168,10 @@ fn crowding_rewording_and_logging_do_not_change_heard_claims_or_names() {
         }
         let (a, b) = pair(&g);
         let named = outdoors(&g).into_iter().find(|&p| p != a && p != b).unwrap();
-        let claim = Frame::new(world::Verb::Attack).agent(world::Ref::Person(named)).patient(world::Ref::Someone);
+        let claim = Gist::new("Attack").agent(world::Who::Person(named)).patient(world::Who::Someone);
         assert!(stand_in(&mut g, a, b, claim, Band::Near));
         if crowded {
-            let fillers = (0..5).map(|k| (k, a, b, overmind::claim_of(&Frame::new(world::Verb::Fright).on(world::When::Day(k))), "A filler.".into())).collect();
+            let fillers = (0..5).map(|k| (k, a, b, overmind::claim_of(&Gist::new("Frighten").on(world::Moment::Day(k))), "A filler.".into())).collect();
             g.hear_town(fillers);
         }
         g.hear_town(vec![(10, a, b, overmind::claim_of(&claim), wording.to_string())]);
@@ -228,8 +228,8 @@ fn higher_senses_and_reading_widen_the_bands_and_the_kind_of_talk_shifts_them() 
     // A warning carries, a confidence does not.
     assert!(band_for(near + 2, (near, part), 1) > band_for(near + 2, (near, part), 0));
     assert!(band_for(part - 1, (near, part), -1) < band_for(part - 1, (near, part), 0));
-    let attack = Frame::new(world::Verb::Attack).agent(world::Ref::Someone).patient(world::Ref::Someone);
-    let feel = Frame::new(world::Verb::Feel).agent(world::Ref::Someone).patient(world::Ref::Someone);
+    let attack = Gist::new("Attack").agent(world::Who::Someone).patient(world::Who::Someone);
+    let feel = Gist::new("Feel").agent(world::Who::Someone).patient(world::Who::Someone);
     assert!(crate::reads::loudness(&overmind::claim_of(&attack)) > 0 && crate::reads::loudness(&overmind::claim_of(&feel)) < 0);
 }
 
@@ -290,10 +290,10 @@ fn two_different_strangers_have_different_labels_everywhere() {
     assert_ne!(la, lb);
     assert!(la.contains("stranger") && lb.contains(" in "), "{la} / {lb}");
     // The journal and the people section use the same words.
-    let claim = world::Frame::new(world::Verb::Attack).agent(world::Ref::Person(a)).patient(world::Ref::Person(b));
+    let claim = world::Gist::new("Attack").agent(world::Who::Person(a)).patient(world::Who::Person(b));
     let belief = Belief { claim, confidence: Unit::from_percent(80), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now(), worn: 0 };
     g.soc.minds.learn(g.player, belief);
-    let sentence = phrase::plain(&know::claim::Claim::from_frame(&claim), 0, &g.mind_names()).to_lowercase();
+    let sentence = phrase::plain(&know::claim::Claim::from_gist(&claim), 0, &g.mind_names()).to_lowercase();
     assert!(sentence.contains(&la) && sentence.contains(&lb), "{sentence} / {la} / {lb}");
     let heads: Vec<String> = g.people_entries(560).iter().map(|e| e.lines[0].0.to_lowercase()).collect();
     assert!(heads.contains(&la.to_lowercase()) && heads.contains(&lb.to_lowercase()), "{heads:?}");

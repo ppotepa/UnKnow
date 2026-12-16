@@ -20,7 +20,7 @@
 //! would say "I would rather not say."
 use kernel::{GameTime, PersonId};
 use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Time, Utterance, Wh};
-use world::{Ref, Thing, Verb, When};
+use world::{Who, Stuff, Moment};
 
 use crate::speech::Ground;
 
@@ -99,12 +99,12 @@ fn trade_name(c: Concept) -> Option<&'static str> {
     ["baker", "smith", "farmer", "carpenter", "warden", "stallkeeper", "cook"].into_iter().find(|t| trade_concept(t) == Some(c))
 }
 
-fn item_concept(t: Thing) -> Option<Concept> {
+fn item_concept(t: Stuff) -> Option<Concept> {
     Some(match t {
-        Thing::Coins(_) => Concept::Coin,
-        Thing::Item(i) if i == world::items::Item::Bread as u8 => Concept::Bread,
-        Thing::Item(i) if i == world::items::Item::Meat as u8 => Concept::Meat,
-        Thing::Item(i) if i == world::items::Item::Knife as u8 => Concept::Knife,
+        Stuff::Coins(_) => Concept::Coin,
+        Stuff::Item(i) if i == world::items::Item::Bread as u8 => Concept::Bread,
+        Stuff::Item(i) if i == world::items::Item::Meat as u8 => Concept::Meat,
+        Stuff::Item(i) if i == world::items::Item::Knife as u8 => Concept::Knife,
         _ => return None,
     })
 }
@@ -194,36 +194,36 @@ fn do_you_know(a: &Ask, name: &str) -> SpeechPlan {
 }
 
 /// A deed held of `who`: the clause that tells it, whether it speaks well of them, and the day.
-fn deed_held(a: &Ask, who: PersonId) -> Option<(Verb, Option<Content>)> {
+fn deed_held(a: &Ask, who: PersonId) -> Option<(&'static str, Option<Content>)> {
     let g = a.g;
     let today = a.now.day() as u32;
     let world = g.sim.world();
-    let name = |r: Ref| -> Arg {
+    let name = |r: Who| -> Arg {
         match r {
-            Ref::Person(p) if p == a.me => Arg::Speaker,
-            Ref::Person(p) if p == a.asker => Arg::Addressee,
-            Ref::Person(p) => world.people.get(p.index()).map_or(Arg::None, |q| Arg::Name(q.name.clone())),
+            Who::Person(p) if p == a.me => Arg::Speaker,
+            Who::Person(p) if p == a.asker => Arg::Addressee,
+            Who::Person(p) => world.people.get(p.index()).map_or(Arg::None, |q| Arg::Name(q.name.clone())),
             _ => Arg::None,
         }
     };
-    let mut best: Option<((bool, u32), Verb, Option<Content>)> = None;
+    let mut best: Option<((bool, u32), &'static str, Option<Content>)> = None;
     for h in g.soc.minds.all_held(a.me) {
-        let f = *h.claim.view();
-        if f.agent != Ref::Person(who) || !f.asserts() || u32::from(h.confidence.0) * 100 / 65_535 < HELD_AT {
+        let f = *h.claim.gist();
+        if f.agent != Who::Person(who) || !f.asserts() || u32::from(h.confidence.0) * 100 / 65_535 < HELD_AT {
             continue;
         }
-        let bad = matches!(f.verb, Verb::Steal | Verb::Attack | Verb::Kill | Verb::Insult | Verb::Lie | Verb::BreakPromise | Verb::Trespass);
-        let good = matches!(f.verb, Verb::Give | Verb::Rescue);
+        let bad = matches!(f.verb, "Steal" | "Attack" | "Kill" | "Insult" | "Lie" | "BreakPromise" | "Trespass");
+        let good = matches!(f.verb, "Give" | "Aid");
         if !bad && !good {
             continue;
         }
         let day = match f.time {
-            When::Day(d) | When::About(d) => d,
+            Moment::Day(d) | Moment::About(d) => d,
             _ => 0,
         };
         // The deed as a clause, when the language has the words for it.
         let told = match f.verb {
-            Verb::Steal => item_concept(f.thing).map(|c| {
+            "Steal" => item_concept(f.thing).map(|c| {
                 let mut k = clause(Concept::Take, Arg::Third(3));
                 k.thing = Arg::Thing { concept: c, det: Det::Bare, referent: None };
                 k.owner = name(f.patient);
@@ -265,7 +265,7 @@ fn opinion(a: &Ask, name: &str) -> SpeechPlan {
     }
     let liking = a.g.soc.minds.relation(a.me, who).liking;
     match deed_held(a, who) {
-        Some((Verb::Give | Verb::Rescue, told)) => {
+        Some(("Give" | "Aid", told)) => {
             k.quality = Some(Quality::Good);
             k.reason = told.map(Box::new);
         }
@@ -300,12 +300,12 @@ mod tests {
     use crate::project::Projects;
     use crate::speech::resident_stands;
     use kernel::Unit;
-    use know::fx::{Belief, FrameForms};
+    use know::fx::{Belief, GistForms};
     use lingua::english::{Engine, LanguageContext, LanguageEngine};
     use overmind::{Persona, Society};
     use sim::Sim;
     use world::things::Stand;
-    use world::{Evidence, Frame, Params, Pos, Sheet, Skill, Temperament};
+    use world::{Evidence, Gist, Params, Pos, Sheet, Skill, Temperament};
 
     struct Town {
         sim: Sim,
@@ -358,7 +358,7 @@ mod tests {
 
         /// Whether none of the town holds a deed of `p`.
         fn quiet(&self, p: PersonId) -> bool {
-            self.sim.world().people.iter().all(|q| self.soc.minds.all_held(q.id).iter().all(|h| h.claim.view().agent != Ref::Person(p)))
+            self.sim.world().people.iter().all(|q| self.soc.minds.all_held(q.id).iter().all(|h| h.claim.gist().agent != Who::Person(p)))
         }
 
         /// Sets how `from` stands toward `to` (the town starts with some relations).
@@ -367,7 +367,7 @@ mod tests {
             self.soc.minds.adjust(from, to, i16::from(familiarity) - i16::from(r.familiarity), i16::from(liking) - i16::from(r.liking), i16::from(trust) - i16::from(r.trust));
         }
 
-        fn hold(&mut self, who: PersonId, f: Frame, confidence: u8) {
+        fn hold(&mut self, who: PersonId, f: Gist, confidence: u8) {
             let b = Belief { claim: f, confidence: Unit::from_percent(confidence), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: GameTime(0), worn: 0 };
             self.soc.minds.learn(who, b);
         }
@@ -448,7 +448,7 @@ mod tests {
         let full = t.sim.world().people[tom.index()].name.clone();
         let line = format!("Tell me about {}.", t.first(tom));
         t.set(me, tom, 30, -30, 0);
-        t.hold(me, Frame::new(Verb::Steal).agent(Ref::Person(tom)).patient(Ref::Person(asker)).thing(Thing::Item(world::items::Item::Bread as u8)).on(When::Day(1)), 90);
+        t.hold(me, Gist::new("Steal").agent(Who::Person(tom)).patient(Who::Person(asker)).thing(Stuff::Item(world::items::Item::Bread as u8)).on(Moment::Day(1)), 90);
         // Distrusting the asker: refused. Trusting a little: guarded. Trusting: what is held.
         t.set(me, asker, 10, 0, -10);
         let refused = t.ask(me, asker, &line, 2);
@@ -500,9 +500,9 @@ mod tests {
         assert_eq!(t.ask(me, asker, &line, 2), format!("{full} isn't good."));
         // A deed held outweighs liking, and is told with the day; one held weakly is not told.
         t.set(me, tom, 30, 40, 0);
-        t.hold(me, Frame::new(Verb::Steal).agent(Ref::Person(tom)).patient(Ref::Person(me)).thing(Thing::Item(world::items::Item::Bread as u8)).on(When::Day(1)), 30);
+        t.hold(me, Gist::new("Steal").agent(Who::Person(tom)).patient(Who::Person(me)).thing(Stuff::Item(world::items::Item::Bread as u8)).on(Moment::Day(1)), 30);
         assert_eq!(t.ask(me, asker, &line, 2), format!("{full} is good."));
-        t.hold(me, Frame::new(Verb::Steal).agent(Ref::Person(tom)).patient(Ref::Person(me)).thing(Thing::Item(world::items::Item::Bread as u8)).on(When::Day(1)), 90);
+        t.hold(me, Gist::new("Steal").agent(Who::Person(tom)).patient(Who::Person(me)).thing(Stuff::Item(world::items::Item::Bread as u8)).on(Moment::Day(1)), 90);
         let said = t.ask(me, asker, &line, 2);
         assert!(said.contains("took my bread yesterday"), "{said}");
         println!("{said}");

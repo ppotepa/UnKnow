@@ -7,7 +7,7 @@ use lingua::mcl::Ent;
 use crate::spell::token;
 use talk::{Act, Tone};
 use world::items::Item;
-use world::{Names, Skill};
+use world::{Namer, Skill};
 
 /// One part of how a person stands toward another.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -67,7 +67,7 @@ pub(crate) struct Shown<'a>(pub(crate) &'a Claim);
 
 impl std::fmt::Debug for Shown<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        std::fmt::Debug::fmt(self.0.view(), f)
+        std::fmt::Debug::fmt(self.0.gist(), f)
     }
 }
 
@@ -133,17 +133,10 @@ fn tone_word(t: Tone) -> &'static str {
     }
 }
 
-/// A claim spelled with names, read from its message: the text `spell_frame` gives its frame
-/// (equal over the whole set of `tests/spell_diff.rs`), as
+/// A claim spelled with names, read from its message, as
 /// `kill(agent:you patient:boar place:at(p4) time:d60)`.
-pub fn spell_claim(c: &Claim, n: &dyn Names) -> String {
-    if c.exact() {
-        crate::spell::spell_message(c.message(), n)
-    } else {
-        // A question that names the role it asks and also fills it: the message cannot hold the
-        // value, the view does; this goes with the view at 4L1h.
-        crate::spell::spell_view(c.view(), n)
-    }
+pub fn spell_claim(c: &Claim, n: &dyn Namer) -> String {
+    crate::spell::spell_message(c.message(), n)
 }
 
 impl Bond {
@@ -315,7 +308,7 @@ impl Op {
     }
 
     /// The one-line spelling for the log, with names from `n`.
-    pub fn spell(&self, n: &dyn Names) -> String {
+    pub fn spell(&self, n: &dyn Namer) -> String {
         let name = |p: PersonId| token(&n.person(p));
         match self {
             Op::Say { act, tone, topic } => {
@@ -343,12 +336,12 @@ impl Op {
 #[cfg(test)]
 mod say_twin_tests {
     use super::*;
-    use world::{Mode, Verb};
+    use world::{Stance};
 
     const TONES: [Tone; 4] = [Tone::Plain, Tone::Warm, Tone::Firm, Tone::Sly];
 
     fn topics() -> Vec<Option<Claim>> {
-        vec![None, Some(Claim::event(Verb::Steal)), Some(Claim::event(Verb::Steal).asks(world::Role::Agent)), Some(Claim::event(Verb::Steal).maybe())]
+        vec![None, Some(Claim::event("Steal")), Some(Claim::event("Steal").asks(world::Facet::Agent)), Some(Claim::event("Steal").maybe())]
     }
 
     #[test]
@@ -373,7 +366,7 @@ mod say_twin_tests {
                     assert_eq!(message.speaker, Ent::Speaker);
                     assert_eq!(message.addressee, Ent::Addressee);
                     // A question word belongs to a question: the one invalid pair is the others' with it.
-                    let asks = matches!(&topic, Some(c) if matches!(c.view().mode, Mode::Asks(_)));
+                    let asks = matches!(&topic, Some(c) if matches!(c.gist().mode, Stance::Asks(_)));
                     // (an `Ask` with no topic is an AskWh with nothing asked: not valid, and said so.)
                     if (!asks && !(act == Act::Ask && topic.is_none())) || (asks && act == Act::Ask) {
                         assert_eq!(message.validate(), Ok(()), "{act:?} {topic:?}");
@@ -435,11 +428,11 @@ mod say_twin_tests {
                         continue;
                     }
                     // An `Ask` about a statement is the question whether it holds: it comes back as `AsksIf`.
-                    if act == Act::Ask && matches!(&topic, Some(c) if !matches!(c.view().mode, Mode::Asks(_))) {
+                    if act == Act::Ask && matches!(&topic, Some(c) if !matches!(c.gist().mode, Stance::Asks(_))) {
                         continue;
                     }
                     // `DontKnow` puts its certainty over the frame's `Maybe`: the mode is lost.
-                    if act == Act::DontKnow && matches!(&topic, Some(c) if c.view().mode == Mode::Maybe) {
+                    if act == Act::DontKnow && matches!(&topic, Some(c) if c.gist().mode == Stance::Maybe) {
                         continue;
                     }
                     let back = Op::from_say_operation(&said);

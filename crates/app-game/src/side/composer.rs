@@ -323,7 +323,7 @@ pub(crate) fn hit(g: &Game, r: Rect, x: i32, y: i32) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use crate::lines::{Source, Thread};
     use crate::screen::Screen;
@@ -428,7 +428,7 @@ mod tests {
             for k in [Key::Down, Key::Confirm, Key::Down, Key::Confirm, Key::Confirm] {
                 tap(&mut g, k);
             }
-            let row = g.menu().iter().position(|r| matches!(&r.pick, crate::converse::Pick::GroupClaim(f) if *f.view() == claim)).expect("the claim is a row");
+            let row = g.menu().iter().position(|r| matches!(&r.pick, crate::converse::Pick::GroupClaim(f) if *f.gist() == claim)).expect("the claim is a row");
             for _ in 0..row {
                 tap(&mut g, Key::Down);
             }

@@ -5,7 +5,7 @@ use crate::society::Situation;
 use kernel::{PersonId, Unit};
 use know::claim::Claim;
 use talk::Act;
-use world::{Evidence, Names, Relation};
+use world::{Evidence, Namer, Relation};
 
 fn pct(u: Unit) -> u32 {
     u.0 as u32 * 100 / 65535
@@ -14,7 +14,7 @@ fn pct(u: Unit) -> u32 {
 impl Situation {
     /// One line holding every field `Rules::decide` reads and nothing else, as
     /// `name:value` tokens in a fixed order; names through `n`, as the operations do.
-    pub fn spell(&self, n: &dyn Names) -> String {
+    pub fn spell(&self, n: &dyn Namer) -> String {
         let name = |p: PersonId| n.person(p).split_whitespace().collect::<Vec<_>>().join("-").to_lowercase();
         // Naming each field keeps this honest: a new field does not compile until it is
         // either spelled or set aside here.
@@ -58,7 +58,7 @@ impl Situation {
 
 /// One block of text: the situation, then each operation chosen, one to a line.
 /// What a mind is given and what it returns.
-pub fn record(s: &Situation, ops: &[Op], n: &dyn Names) -> String {
+pub fn record(s: &Situation, ops: &[Op], n: &dyn Namer) -> String {
     let mut out = s.spell(n);
     for op in ops {
         out.push_str("\n  ");
@@ -75,23 +75,14 @@ pub enum RecordPhase {
     React(Option<Act>),
 }
 
-/// A token of version 2 (the message's text in hex), or with `legacy` the frame's of version 1,
-/// which only the reader of a `P1` line uses to check that it writes back what it read.
-fn raw_claim_as(claim: &Claim, legacy: bool) -> String {
-    if legacy { claim.encode_v1() } else { claim.encode() }
-}
-
-fn raw_topic_as(c: Option<&Claim>, legacy: bool) -> String {
-    c.map_or_else(|| "-".into(), |claim| raw_claim_as(claim, legacy))
+/// A token of version 2 (the message's text in hex).
+fn raw_topic(c: Option<&Claim>) -> String {
+    c.map_or_else(|| "-".into(), Claim::encode)
 }
 
 pub(crate) fn raw_op(op: &Op) -> String {
-    raw_op_as(op, false)
-}
-
-fn raw_op_as(op: &Op, legacy: bool) -> String {
-    let raw_frame = |c: &Option<Claim>| raw_topic_as(c.as_ref(), legacy);
-    let raw_claim = |c: &Claim| raw_claim_as(c, legacy);
+    let raw_frame = |c: &Option<Claim>| raw_topic(c.as_ref());
+    let raw_claim = |c: &Claim| c.encode();
     match *op {
         Op::Say { act, tone, ref topic } => format!("0,{},{},{}", act as u8, tone as u8, raw_frame(topic)),
         Op::Tell { from, to, ref claim } => format!("1,{},{},{}", from.0, to.0, raw_claim(claim)),
@@ -112,14 +103,8 @@ fn raw_op_as(op: &Op, legacy: bool) -> String {
 }
 
 /// Records the legacy readable block plus a versioned, name-independent policy input.
-/// The `P1` line uses raw integers and stable IDs; percentages and names above remain for readers.
-pub fn record_phase(s: &Situation, n: &dyn Names, ops: &[Op], phase: RecordPhase) -> String {
-    record_phase_as(s, n, ops, phase, false)
-}
-
-/// The record of `record_phase`, as `P2` (tokens of version 2), or with `legacy` as the `P1` line
-/// of before 4L1a (tokens of version 1), which the reader writes to check a `P1` line it reads.
-pub(crate) fn record_phase_as(s: &Situation, n: &dyn Names, ops: &[Op], phase: RecordPhase, legacy: bool) -> String {
+/// The `P2` line uses raw integers and stable IDs; percentages and names above remain for readers.
+pub fn record_phase(s: &Situation, n: &dyn Namer, ops: &[Op], phase: RecordPhase) -> String {
     let mut out = record(s, ops, n);
     let phase_key = match phase {
         RecordPhase::Decide => "decide".to_string(),
@@ -129,8 +114,8 @@ pub(crate) fn record_phase_as(s: &Situation, n: &dyn Names, ops: &[Op], phase: R
     let t = s.temperament;
     let tension = s.tension;
     let mood = s.mood;
-    let frame = |c: Option<&Claim>| raw_topic_as(c, legacy);
-    let tag = if legacy { "P1" } else { "P2" };
+    let frame = raw_topic;
+    let tag = "P2";
     use std::fmt::Write as _;
     let _ = write!(out, "{tag}|phase={phase_key}|me={}|actor={}|target={}|act={}|tone={}|topic={}|warmth={}|tension={},{},{}|toward={}|met={}|honest={}|levers={},{}|specificity={}|heard_by={}|outcome={}|about=", s.me.0, s.mv.actor.0, s.mv.target.0, s.mv.act as u8, s.mv.tone as u8, frame(s.mv.topic.as_ref()), t.warmth.0, tension.anxiety.0, tension.irritability.0, tension.suspicion.0, rel(s.toward), s.met as u8, s.reading.honest as u8, s.reading.levers[0].map_or(-1i16, |l| l as i16), s.reading.levers[1].map_or(-1i16, |l| l as i16), s.reading.specificity, s.reading.heard_by, s.outcome as u8);
     match s.about { Some((p, r)) => { let _ = write!(out, "{},{}", p.0, rel(r)); }, None => out.push('-') }
@@ -149,7 +134,7 @@ pub(crate) fn record_phase_as(s: &Situation, n: &dyn Names, ops: &[Op], phase: R
     if s.kept {
         out.push_str("|kept=1");
     }
-    let _ = write!(out, "|ops={}", ops.iter().map(|o| raw_op_as(o, legacy)).collect::<Vec<_>>().join(";"));
+    let _ = write!(out, "|ops={}", ops.iter().map(|o| raw_op(o)).collect::<Vec<_>>().join(";"));
     out.push('\n');
     out
 }

@@ -17,7 +17,7 @@ impl Minds {
     /// the wording being passed on, even if the memory was combined.
     fn origins_for(&self, who: PersonId, i: usize, claim: &Claim) -> Origins {
         let mut origins = Origins::default();
-        for role in Role::ALL.into_iter().filter(|&r| role_is_stated(claim, r)) {
+        for role in Facet::ALL.into_iter().filter(|&r| role_is_stated(claim, r)) {
             let part = one_role(claim, role);
             for source in &self.memories[who.index()][i].sources {
                 if self.fits_claims(&source.held.claim, &part) {
@@ -36,7 +36,7 @@ impl Minds {
         let view = self.held_view(who, i, intact);
         let raw = m.sources.iter().find(|b| std::ptr::eq(&b.held, view));
         let mut origins = Origins::default();
-        for role in Role::ALL.into_iter().filter(|&r| role_is_stated(spoken, r)) {
+        for role in Facet::ALL.into_iter().filter(|&r| role_is_stated(spoken, r)) {
             let source = raw.or_else(|| {
                 let part = one_role(intact, role);
                 m.sources.iter().filter(|b| self.fits_claims(&b.held.claim, &part)).max_by_key(|b| (b.evidence, b.role_confidence(role)))
@@ -50,11 +50,11 @@ impl Minds {
         let m = &self.memories[who.index()][i];
         let raw = m.sources.iter().position(|b| b.held == *old);
         let old_claim = raw.map_or_else(|| old.claim.clone(), |r| m.sources[r].held.claim.clone());
-        let roles = Role::ALL.map(|role| {
+        let roles = Facet::ALL.map(|role| {
             let helps = role_is_stated(&old_claim, role) && self.fits_claims(offered, &one_role(&old_claim, role)) && incoming.adds_independent(known, role);
             helps.then(|| raw.unwrap_or_else(|| m.support(&old_claim, role).0))
         });
-        for (role, source) in Role::ALL.into_iter().zip(roles) {
+        for (role, source) in Facet::ALL.into_iter().zip(roles) {
             if let Some(source) = source {
                 self.memories[who.index()][i].sources[source].corroborate(role, incoming, Unit::from_percent(15), Unit::from_percent(95));
             }
@@ -144,7 +144,7 @@ impl Minds {
         if let Some(i) = self.held_in(listener, claim_c, |m| m.account == account) {
             let old = self.held_view(listener, i, claim_c).clone();
             let known = self.origins_for(listener, i, claim_c);
-            let independent = Role::ALL.into_iter().any(|r| role_is_stated(claim_c, r) && origins.adds_independent(&known, r));
+            let independent = Facet::ALL.into_iter().any(|r| role_is_stated(claim_c, r) && origins.adds_independent(&known, r));
             let shorter = nb.evidence > old.evidence || nb.hops < old.hops;
             if independent {
                 self.corroborate(listener, i, &old, claim_c, &origins, &known);

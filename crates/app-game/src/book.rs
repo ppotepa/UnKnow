@@ -263,7 +263,7 @@ impl Game {
 
 #[cfg(test)]
 mod tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use world::items::Holdings;
     use world::Params;
@@ -302,14 +302,14 @@ mod tests {
         let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
         let (me, now) = (g.player, g.sim.now());
         for i in 0..12u32 {
-            let claim = world::Frame::new(world::Verb::Flee).agent(world::Ref::Person(kernel::PersonId(i % 5 + 1))).on(world::When::Day(i % 4));
+            let claim = world::Gist::new("Flee").agent(world::Who::Person(kernel::PersonId(i % 5 + 1))).on(world::Moment::Day(i % 4));
             let acquired = kernel::GameTime(now.0 + (i % 3) as u64);
             g.soc.minds.learn(me, know::fx::Belief { claim, confidence: Unit::from_percent(80), evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired, worn: 0 });
         }
         let mut old = g.soc.minds.beliefs(me).to_vec();
         old.sort_by_key(|b| std::cmp::Reverse((b.acquired, b.claim)));
-        let want: Vec<world::Frame> = old.iter().map(|b| b.claim).collect();
-        let got: Vec<world::Frame> = g.beliefs_newest().iter().map(|h| *h.claim.view()).collect();
+        let want: Vec<world::Gist> = old.iter().map(|b| b.claim).collect();
+        let got: Vec<world::Gist> = g.beliefs_newest().iter().map(|h| *h.claim.gist()).collect();
         assert_eq!(got, want);
         assert!(want.len() > 1);
     }

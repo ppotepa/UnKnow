@@ -11,7 +11,7 @@ impl Minds {
     /// The frame with one role one step less exact, the role taken from
     /// `order` from position `start` on: the first whose blurring changes the
     /// frame. The frame itself when no role can lose more.
-    fn lower_one(&self, c: &Claim, start: usize, order: &[Role; 5], today: u32) -> Claim {
+    fn lower_one(&self, c: &Claim, start: usize, order: &[Facet; 5], today: u32) -> Claim {
         let kind_of = |p: PersonId| self.kind_of(p);
         (0..5).map(|i| c.blur(order[(start + i) % 5], &kind_of, today)).find(|g| g != c).unwrap_or_else(|| c.clone())
     }
@@ -21,7 +21,7 @@ impl Minds {
         let mut g = c.clone();
         for k in 0..steps as u64 {
             let start = draw_below(d.seed, stream::TALK, d.who.0 as u64, BLUR + k, d.salt, 5) as usize;
-            g = self.lower_one(&g, start, &Role::ALL, today);
+            g = self.lower_one(&g, start, &Facet::ALL, today);
         }
         g
     }
@@ -122,7 +122,7 @@ impl Minds {
             return None;
         }
         let due = if age > from * DAY { ((age - from * DAY) / (every * DAY) + 1) as u8 } else { 0 };
-        const ORDER: [Role; 5] = [Role::Time, Role::Place, Role::Agent, Role::Patient, Role::Thing];
+        const ORDER: [Facet; 5] = [Facet::Time, Facet::Place, Facet::Agent, Facet::Patient, Facet::Thing];
         let mut c = b.claim.clone();
         while b.worn < due {
             c = self.lower_one(&c, b.worn as usize % 5, &ORDER, now.day() as u32);
@@ -138,7 +138,7 @@ mod tests {
     use super::*;
     use crate::claim::build::{deed, feels, incident};
     use kernel::PlaceId;
-    use world::{Feeling, Ref, Thing, Verb};
+    use world::{Feeling, Who, Stuff};
 
     /// `lower` over a deed, a feeling and an incident: the text of each step is the golden
     /// `golden/know-fading-lower.txt`, written from the frame's own blur before claims.
@@ -147,9 +147,9 @@ mod tests {
         let m = Minds::new(8);
         let p = PersonId;
         let claims = [
-            deed(Verb::Attack, p(0), Ref::Person(p(1)), Thing::None, PlaceId(2), 5),
-            deed(Verb::Steal, p(2), Ref::Person(p(3)), Thing::Coins(7), PlaceId(1), 9),
-            deed(Verb::Insult, p(4), Ref::Person(p(5)), Thing::None, PlaceId(3), 0),
+            deed("Attack", p(0), Who::Person(p(1)), Stuff::None, PlaceId(2), 5),
+            deed("Steal", p(2), Who::Person(p(3)), Stuff::Coins(7), PlaceId(1), 9),
+            deed("Insult", p(4), Who::Person(p(5)), Stuff::None, PlaceId(3), 0),
             feels(p(1), Feeling::from_code(1), p(2)),
             incident(2, PlaceId(4), 6),
         ];

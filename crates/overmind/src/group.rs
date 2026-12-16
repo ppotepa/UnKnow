@@ -112,7 +112,7 @@ mod tests {
     use kernel::{PlaceId, SourceId, Unit};
     use know::claim::build::deed;
     use know::Held;
-    use world::{Ref, Sheet, Skill, Temperament, Thing, Verb};
+    use world::{Who, Sheet, Skill, Temperament, Stuff};
 
     fn society() -> Society {
         let half = Unit::HALF;
@@ -123,8 +123,8 @@ mod tests {
         Society::new(vec![persona; 4])
     }
 
-    fn claim(actor: Ref, thing: Thing) -> Claim {
-        deed(Verb::Steal, PersonId(0), actor, thing, PlaceId(2), 4)
+    fn claim(actor: Who, thing: Stuff) -> Claim {
+        deed("Steal", PersonId(0), actor, thing, PlaceId(2), 4)
     }
 
     fn witnessed(claim: Claim) -> Held {
@@ -135,7 +135,7 @@ mod tests {
     fn group_hearing_requires_a_held_source_and_carries_its_account() {
         let mut society = society();
         let account = AccountId(11);
-        let original = claim(Ref::Person(PersonId(2)), Thing::Coins(8));
+        let original = claim(Who::Person(PersonId(2)), Stuff::Coins(8));
         society.minds.absorb_account_held(PersonId(0), witnessed(original.clone()), account, SourceId(7));
 
         let heard = group_hear_claim(&mut society, PersonId(0), PersonId(1), &original, &original, GameTime(5)).unwrap();
@@ -148,7 +148,7 @@ mod tests {
     fn repeating_one_witness_is_distinct_from_independent_corroboration() {
         let mut society = society();
         let account = AccountId(18);
-        let report = claim(Ref::Person(PersonId(2)), Thing::Coins(8));
+        let report = claim(Who::Person(PersonId(2)), Stuff::Coins(8));
         let (witness, relay, listener, other_witness) = (PersonId(0), PersonId(1), PersonId(2), PersonId(3));
         society.minds.absorb_account_held(witness, witnessed(report.clone()), account, SourceId(20));
         society.minds.absorb_account_held(other_witness, witnessed(report.clone()), account, SourceId(21));
@@ -167,8 +167,8 @@ mod tests {
     fn group_correction_prefers_a_supported_refinement() {
         let mut society = society();
         let account = AccountId(12);
-        let report = claim(Ref::Someone, Thing::None);
-        let firsthand = claim(Ref::Person(PersonId(2)), Thing::Coins(8));
+        let report = claim(Who::Someone, Stuff::None);
+        let firsthand = claim(Who::Person(PersonId(2)), Stuff::Coins(8));
         society.minds.absorb_account_held(PersonId(1), witnessed(firsthand.clone()), account, SourceId(8));
 
         assert_eq!(group_correction_claim(&society, PersonId(1), &report, Some(account)), Some(firsthand));
@@ -178,7 +178,7 @@ mod tests {
     #[test]
     fn group_catch_uses_existing_reach_and_blurring_rules() {
         let society = society();
-        let claim = claim(Ref::Person(PersonId(2)), Thing::Coins(8));
+        let claim = claim(Who::Person(PersonId(2)), Stuff::Coins(8));
         assert_eq!(group_catch_claim(&society, &claim, PersonId(1), 1, GameTime(4), 1, 0), Some(claim.clone()));
         assert_eq!(group_catch_claim(&society, &claim, PersonId(1), 20, GameTime(4), 1, 0), None);
     }
@@ -189,8 +189,8 @@ mod tests {
     fn the_group_functions_give_the_golden_results() {
         let mut society = society();
         let account = AccountId(13);
-        let report = claim(Ref::Someone, Thing::None);
-        let firsthand = claim(Ref::Person(PersonId(2)), Thing::Coins(8));
+        let report = claim(Who::Someone, Stuff::None);
+        let firsthand = claim(Who::Person(PersonId(2)), Stuff::Coins(8));
         society.minds.absorb_account_held(PersonId(1), witnessed(firsthand.clone()), account, SourceId(9));
         let mut text = String::new();
         for acc in [Some(account), None] {
@@ -199,7 +199,7 @@ mod tests {
                 text.push_str(&format!("correction {who:?} {acc:?} {}\n", new.map_or_else(|| "-".to_string(), |c| c.spell_view())));
             }
         }
-        let f = claim(Ref::Person(PersonId(2)), Thing::Coins(8));
+        let f = claim(Who::Person(PersonId(2)), Stuff::Coins(8));
         for steps in [1, 20] {
             let new = group_catch_claim(&society, &f, PersonId(1), steps, GameTime(4), 1, 0);
             text.push_str(&format!("catch {steps} {}\n", new.map_or_else(|| "-".to_string(), |c| c.spell_view())));

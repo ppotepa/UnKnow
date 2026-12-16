@@ -2,12 +2,12 @@ concept	class	signature	joins	legend version 2
 Be	event	theme quality|place [time]	english Be
 Have	event	agent theme [amount time]	english Have; StateKey has; Own
 Want	event	agent theme|topic	english Want; Mode::Wants
-Need	event	agent theme [amount purpose]	english Need; Verb::Need
+Need	event	agent theme [amount purpose]	english Need
 Know	event	agent topic	english Know
 Tell	event	agent recipient topic	english Tell; Op::Tell
 Say	event	agent topic [recipient]	english Say; Op::Say
 Ask	event	agent recipient topic	english Ask
-Give	event	agent theme recipient [amount]	english Give; Verb::Give; Op::Give; Deed::Give
+Give	event	agent theme recipient [amount]	english Give; Op::Give; Deed::Give
 Take	event	agent theme [source]	english Take; Op::Take; Deed::Take
 Bring	event	agent theme goal|recipient	english Bring
 Borrow	event	agent theme source	english Borrow
@@ -21,35 +21,35 @@ Cut	event	agent theme [instrument]	english Cut; Recipe::Saw
 Make	event	agent theme [source instrument]	english Make; Recipe::Mill Bake Stew
 Go	event	agent goal [source time]	english Go; report::Act::Go
 Come	event	agent goal [source time]	english Come
-Live	event	agent place	english Live; Verb::Dwell
+Live	event	agent place	english Live
 Do	event	agent theme	english Do
 Own	event	agent theme	english Own; Have
-Find	event	agent theme [place]	english Find; Verb::Seek
-Look	event	agent theme|place	english Look; Verb::Seek
+Find	event	agent theme [place]	english Find
+Look	event	agent theme|place	english Look
 Eat	event	agent theme	english Eat; Op::Use on food
 Sleep	event	agent [place time]	english Sleep
 Labour	event	agent [place theme]	english WorkV; Op::Practise
 Promise	event	agent recipient topic	english Promise; commitment
 See	event	agent theme|topic	english See; Witnessed
-Aid	event	agent recipient [topic]	english HelpV; Verb::Rescue (help in danger)
+Aid	event	agent recipient [topic]	english HelpV
 Stay	event	agent place [time]	english Stay
 Meet	event	agent patient [place time]	english Meet
 Open	event	agent theme	english Open; Deed::Open; Close is Open under not
-Attack	event	agent patient [instrument]	Verb::Attack; Op::Wound
-Flee	event	agent source	Verb::Flee
-Kill	event	agent patient	Verb::Kill
-Hunt	event	agent patient	Verb::Hunt
-Steal	event	agent theme source	Verb::Steal
-Insult	event	agent patient	Verb::Insult; Social::Insult
-Lie	event	agent recipient topic	Verb::Lie; admit::Intent::Deceive
-BreakPromise	event	agent recipient topic	Verb::BreakPromise; Social::BrokenPromise
-Trespass	event	agent place	Verb::Trespass
-Quarrel	event	agent patient [topic]	Verb::Quarrel
-Frighten	event	agent patient	Verb::Fright; Happening::Startle
-Ruin	event	agent theme	Verb::Ruin
-Feel	event	agent quality [topic patient]	Verb::Feel; Thing::Feeling
-Owe	event	agent recipient theme|amount	Verb::Owe; commitment
-Offer	event	agent theme recipient [amount]	Verb::Offer
+Attack	event	agent patient [instrument]	Op::Wound
+Flee	event	agent source	
+Kill	event	agent patient	
+Hunt	event	agent patient	
+Steal	event	agent theme source	
+Insult	event	agent patient	Social::Insult
+Lie	event	agent recipient topic	admit::Intent::Deceive
+BreakPromise	event	agent recipient topic	Social::BrokenPromise
+Trespass	event	agent place	
+Quarrel	event	agent patient [topic]	
+Frighten	event	agent patient	Happening::Startle
+Ruin	event	agent theme	
+Feel	event	agent quality [topic patient]	Thing::Feeling
+Owe	event	agent recipient theme|amount	commitment
+Offer	event	agent theme recipient [amount]	
 Store	event	agent theme place	Op::Store; Deed::Put
 Remember	event	agent topic	Op::Remember
 Believe	event	agent topic	Op::Believe

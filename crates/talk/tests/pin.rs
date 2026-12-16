@@ -11,7 +11,7 @@ use kernel::{draw_below, stream, Hash64, PersonId, PlaceId, Unit};
 use talk::{contest, read, weigh, Act, Circle, Group, Move, Outcome, Standing, Talk, Tone, CIRCLE_MEMBER_LIMIT, CIRCLE_TURN_LIMIT};
 use know::claim::Claim;
 use know::claim::build::{deed, feels, incident};
-use world::{Ref, Relation, Role, Sheet, Skill, Temperament, Tension, Thing, Verb};
+use world::{Who, Relation, Facet, Sheet, Skill, Temperament, Tension, Stuff};
 
 /// The tag of this file's draws.
 const TAG: u64 = 0x5441_4C50;
@@ -40,13 +40,13 @@ fn group(name: &str, lines: &[String], stride: usize, out: &mut String) {
 
 /// The six kinds of topic, and none.
 fn topics() -> [Option<Claim>; 7] {
-    let steal = deed(Verb::Steal, p(1), Ref::Person(p(2)), Thing::Coins(3), PlaceId(2), 5);
+    let steal = deed("Steal", p(1), Who::Person(p(2)), Stuff::Coins(3), PlaceId(2), 5);
     [
         None,
         Some(steal.clone()),
         Some(feels(p(3), world::Feeling::Trust, p(1))),
         Some(steal.asks_if()),
-        Some(steal.asks(Role::Agent)),
+        Some(steal.asks(Facet::Agent)),
         Some(steal.not()),
         Some(incident(1, PlaceId(0), 3)),
     ]

@@ -6,7 +6,7 @@ use kernel::{GameTime, PersonId, PlaceId, Unit};
 use know::claim::build::deed;
 use know::claim::Claim;
 use know::{Heard, Held, Minds};
-use world::{Evidence, Ref, Thing, Verb};
+use world::{Evidence, Who, Stuff};
 
 const NOW: GameTime = GameTime(5 * GameTime::DAY);
 const DAY: u32 = 5;
@@ -16,7 +16,7 @@ fn p(n: u32) -> PersonId {
 }
 
 fn attack(who: u32, victim: u32) -> Claim {
-    deed(Verb::Attack, p(who), Ref::Person(p(victim)), Thing::None, PlaceId(1), DAY)
+    deed("Attack", p(who), Who::Person(p(victim)), Stuff::None, PlaceId(1), DAY)
 }
 
 /// A belief the holder came by seeing the deed.

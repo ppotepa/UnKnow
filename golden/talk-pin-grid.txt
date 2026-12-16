@@ -1,4 +1,4 @@
-# read: 4704 lines, digest 0216e124f595f640, sample every 50
+# read: 4704 lines, digest 559bf195ef16d3e8, sample every 50
 0: s1 t0 Plain Greet f0 a0 -> Reading { levers: [None, None], specificity: 0, honest: true, heard_by: 0 }
 50: s1 t0 Plain Invite f0 a1 -> Reading { levers: [Some(Liking), None], specificity: 0, honest: true, heard_by: 1 }
 100: s1 t0 Warm Console f0 a1 -> Reading { levers: [Some(Liking), None], specificity: 0, honest: true, heard_by: 1 }
@@ -17,11 +17,11 @@
 750: s1 t3 Warm Request f0 a2 -> Reading { levers: [Some(Reason), Some(Liking)], specificity: 14, honest: true, heard_by: 2 }
 800: s1 t3 Firm Gossip f0 a2 -> Reading { levers: [Some(SocialProof), Some(Pressure)], specificity: 14, honest: true, heard_by: 2 }
 850: s1 t3 Sly Confirm f0 a2 -> Reading { levers: [Some(Proof), Some(Pretext)], specificity: 14, honest: true, heard_by: 2 }
-900: s1 t4 Plain Introduce f0 a2 -> Reading { levers: [None, None], specificity: 14, honest: true, heard_by: 2 }
-950: s1 t4 Plain Dismiss f0 a0 -> Reading { levers: [Some(Authority), None], specificity: 14, honest: true, heard_by: 0 }
-1000: s1 t4 Warm Threaten f0 a0 -> Reading { levers: [Some(Pressure), Some(Liking)], specificity: 14, honest: true, heard_by: 0 }
-1050: s1 t4 Firm Apologise f0 a0 -> Reading { levers: [Some(Liking), Some(Pressure)], specificity: 14, honest: true, heard_by: 0 }
-1100: s1 t4 Sly Praise f0 a0 -> Reading { levers: [Some(Praise), Some(Pretext)], specificity: 14, honest: true, heard_by: 0 }
+900: s1 t4 Plain Introduce f0 a2 -> Reading { levers: [None, None], specificity: 11, honest: true, heard_by: 2 }
+950: s1 t4 Plain Dismiss f0 a0 -> Reading { levers: [Some(Authority), None], specificity: 11, honest: true, heard_by: 0 }
+1000: s1 t4 Warm Threaten f0 a0 -> Reading { levers: [Some(Pressure), Some(Liking)], specificity: 11, honest: true, heard_by: 0 }
+1050: s1 t4 Firm Apologise f0 a0 -> Reading { levers: [Some(Liking), Some(Pressure)], specificity: 11, honest: true, heard_by: 0 }
+1100: s1 t4 Sly Praise f0 a0 -> Reading { levers: [Some(Praise), Some(Pretext)], specificity: 11, honest: true, heard_by: 0 }
 1150: s1 t5 Plain Promise f0 a0 -> Reading { levers: [Some(Reciprocity), None], specificity: 14, honest: true, heard_by: 0 }
 1200: s1 t5 Warm Offer f0 a0 -> Reading { levers: [Some(Reciprocity), Some(Liking)], specificity: 14, honest: true, heard_by: 0 }
 1250: s1 t5 Firm Warn f0 a0 -> Reading { levers: [Some(Urgency), Some(Pressure)], specificity: 14, honest: true, heard_by: 0 }
@@ -49,10 +49,10 @@
 2350: s2 t3 Warm Dismiss f0 a0 -> Reading { levers: [Some(Authority), Some(Liking)], specificity: 14, honest: true, heard_by: 0 }
 2400: s2 t3 Firm Threaten f0 a0 -> Reading { levers: [Some(Pressure), None], specificity: 14, honest: true, heard_by: 0 }
 2450: s2 t3 Sly Apologise f0 a0 -> Reading { levers: [Some(Liking), Some(Pretext)], specificity: 14, honest: true, heard_by: 0 }
-2500: s2 t4 Plain Praise f0 a0 -> Reading { levers: [Some(Praise), None], specificity: 14, honest: true, heard_by: 0 }
-2550: s2 t4 Warm Promise f0 a0 -> Reading { levers: [Some(Reciprocity), Some(Liking)], specificity: 14, honest: true, heard_by: 0 }
-2600: s2 t4 Firm Offer f0 a0 -> Reading { levers: [Some(Reciprocity), Some(Pressure)], specificity: 14, honest: true, heard_by: 0 }
-2650: s2 t4 Sly Warn f0 a0 -> Reading { levers: [Some(Urgency), Some(Pretext)], specificity: 14, honest: true, heard_by: 0 }
+2500: s2 t4 Plain Praise f0 a0 -> Reading { levers: [Some(Praise), None], specificity: 11, honest: true, heard_by: 0 }
+2550: s2 t4 Warm Promise f0 a0 -> Reading { levers: [Some(Reciprocity), Some(Liking)], specificity: 11, honest: true, heard_by: 0 }
+2600: s2 t4 Firm Offer f0 a0 -> Reading { levers: [Some(Reciprocity), Some(Pressure)], specificity: 11, honest: true, heard_by: 0 }
+2650: s2 t4 Sly Warn f0 a0 -> Reading { levers: [Some(Urgency), Some(Pretext)], specificity: 11, honest: true, heard_by: 0 }
 2700: s2 t5 Plain Deny f0 a0 -> Reading { levers: [Some(Reason), None], specificity: 14, honest: true, heard_by: 0 }
 2750: s2 t5 Warm Ask f0 a0 -> Reading { levers: [Some(Reason), Some(Liking)], specificity: 14, honest: true, heard_by: 0 }
 2800: s2 t5 Firm Greet f0 a0 -> Reading { levers: [Some(Pressure), None], specificity: 14, honest: true, heard_by: 0 }
@@ -80,11 +80,11 @@
 3900: s3 t3 Warm Praise f0 a0 -> Reading { levers: [Some(Praise), Some(Liking)], specificity: 14, honest: true, heard_by: 0 }
 3950: s3 t3 Firm Promise f0 a0 -> Reading { levers: [Some(Reciprocity), Some(Pressure)], specificity: 14, honest: true, heard_by: 0 }
 4000: s3 t3 Sly Offer f0 a0 -> Reading { levers: [Some(Reciprocity), Some(Pretext)], specificity: 14, honest: true, heard_by: 0 }
-4050: s3 t4 Plain Warn f0 a0 -> Reading { levers: [Some(Urgency), None], specificity: 14, honest: true, heard_by: 0 }
-4100: s3 t4 Warm Deny f0 a0 -> Reading { levers: [Some(Reason), Some(Liking)], specificity: 14, honest: true, heard_by: 0 }
-4150: s3 t4 Firm Ask f0 a0 -> Reading { levers: [Some(Reason), Some(Pressure)], specificity: 14, honest: true, heard_by: 0 }
-4200: s3 t4 Sly Greet f0 a0 -> Reading { levers: [Some(Pretext), None], specificity: 14, honest: true, heard_by: 0 }
-4250: s3 t4 Sly Invite f0 a1 -> Reading { levers: [Some(Liking), Some(Pretext)], specificity: 14, honest: true, heard_by: 1 }
+4050: s3 t4 Plain Warn f0 a0 -> Reading { levers: [Some(Urgency), None], specificity: 11, honest: true, heard_by: 0 }
+4100: s3 t4 Warm Deny f0 a0 -> Reading { levers: [Some(Reason), Some(Liking)], specificity: 11, honest: true, heard_by: 0 }
+4150: s3 t4 Firm Ask f0 a0 -> Reading { levers: [Some(Reason), Some(Pressure)], specificity: 11, honest: true, heard_by: 0 }
+4200: s3 t4 Sly Greet f0 a0 -> Reading { levers: [Some(Pretext), None], specificity: 11, honest: true, heard_by: 0 }
+4250: s3 t4 Sly Invite f0 a1 -> Reading { levers: [Some(Liking), Some(Pretext)], specificity: 11, honest: true, heard_by: 1 }
 4300: s3 t5 Plain Console f0 a1 -> Reading { levers: [Some(Liking), None], specificity: 14, honest: true, heard_by: 1 }
 4350: s3 t5 Warm Tease f0 a1 -> Reading { levers: [Some(Liking), None], specificity: 14, honest: true, heard_by: 1 }
 4400: s3 t5 Firm Give f0 a1 -> Reading { levers: [Some(Reciprocity), Some(Pressure)], specificity: 14, honest: true, heard_by: 1 }
@@ -94,7 +94,7 @@
 4600: s3 t6 Firm Tell f0 a1 -> Reading { levers: [Some(Proof), Some(Pressure)], specificity: 9, honest: true, heard_by: 1 }
 4650: s3 t6 Sly TakeLeave f0 a1 -> Reading { levers: [Some(Pretext), None], specificity: 9, honest: true, heard_by: 1 }
 4700: s3 t6 Sly AskToJoin f0 a2 -> Reading { levers: [Some(LocalReference), Some(Pretext)], specificity: 9, honest: true, heard_by: 2 }
-# weigh and contest: 4704 lines, digest 9ec112fde838d712, sample every 50
+# weigh and contest: 4704 lines, digest 40dc78c775ce9dcb, sample every 50
 0: s1 t0 Plain Greet f0 a0 -> power 0 resistance 137 chance 40954 fortune 3 Hardens
 50: s1 t0 Plain Invite f0 a1 -> power 37 resistance 152 chance 56544 fortune 2 Hardens
 100: s1 t0 Warm Console f0 a1 -> power 37 resistance 142 chance 33076 fortune 9 Hardens
@@ -113,11 +113,11 @@
 750: s1 t3 Warm Request f0 a2 -> power 185 resistance 142 chance 17560 fortune 10 Partly
 800: s1 t3 Firm Gossip f0 a2 -> power 172 resistance 172 chance 22740 fortune 2 Holds
 850: s1 t3 Sly Confirm f0 a2 -> power 188 resistance 137 chance 64229 fortune 10 Yields
-900: s1 t4 Plain Introduce f0 a2 -> power 126 resistance 142 chance 9647 fortune 1 Hardens
-950: s1 t4 Plain Dismiss f0 a0 -> power 173 resistance 157 chance 64404 fortune 9 Yields
-1000: s1 t4 Warm Threaten f0 a0 -> power 169 resistance 127 chance 36087 fortune 1 Yields
-1050: s1 t4 Firm Apologise f0 a0 -> power 173 resistance 142 chance 31936 fortune 8 Yields
-1100: s1 t4 Sly Praise f0 a0 -> power 178 resistance 142 chance 31153 fortune 4 Partly
+900: s1 t4 Plain Introduce f0 a2 -> power 99 resistance 142 chance 9647 fortune 1 Hardens
+950: s1 t4 Plain Dismiss f0 a0 -> power 146 resistance 157 chance 64404 fortune 9 Yields
+1000: s1 t4 Warm Threaten f0 a0 -> power 142 resistance 127 chance 36087 fortune 1 Partly
+1050: s1 t4 Firm Apologise f0 a0 -> power 146 resistance 142 chance 31936 fortune 8 Partly
+1100: s1 t4 Sly Praise f0 a0 -> power 151 resistance 142 chance 31153 fortune 4 Partly
 1150: s1 t5 Plain Promise f0 a0 -> power 163 resistance 137 chance 59909 fortune 10 Yields
 1200: s1 t5 Warm Offer f0 a0 -> power 175 resistance 127 chance 1623 fortune 5 Holds
 1250: s1 t5 Firm Warn f0 a0 -> power 167 resistance 172 chance 24618 fortune 0 Hardens
@@ -145,10 +145,10 @@
 2350: s2 t3 Warm Dismiss f0 a0 -> power 241 resistance 151 chance 48892 fortune 6 Yields
 2400: s2 t3 Firm Threaten f0 a0 -> power 207 resistance 178 chance 15520 fortune 0 Holds
 2450: s2 t3 Sly Apologise f0 a0 -> power 227 resistance 121 chance 24823 fortune 0 Yields
-2500: s2 t4 Plain Praise f0 a0 -> power 212 resistance 151 chance 56671 fortune 8 Yields
-2550: s2 t4 Warm Promise f0 a0 -> power 226 resistance 191 chance 23155 fortune 0 Holds
-2600: s2 t4 Firm Offer f0 a0 -> power 225 resistance 133 chance 51948 fortune 0 Yields
-2650: s2 t4 Sly Warn f0 a0 -> power 222 resistance 148 chance 49612 fortune 9 Yields
+2500: s2 t4 Plain Praise f0 a0 -> power 176 resistance 151 chance 56671 fortune 8 Yields
+2550: s2 t4 Warm Promise f0 a0 -> power 190 resistance 191 chance 23155 fortune 0 Holds
+2600: s2 t4 Firm Offer f0 a0 -> power 189 resistance 133 chance 51948 fortune 0 Yields
+2650: s2 t4 Sly Warn f0 a0 -> power 186 resistance 148 chance 49612 fortune 9 Yields
 2700: s2 t5 Plain Deny f0 a0 -> power 227 resistance 166 chance 25881 fortune 0 Partly
 2750: s2 t5 Warm Ask f0 a0 -> power 241 resistance 121 chance 27420 fortune 9 Yields
 2800: s2 t5 Firm Greet f0 a0 -> power 207 resistance 173 chance 21148 fortune 6 Partly
@@ -176,11 +176,11 @@
 3900: s3 t3 Warm Praise f0 a0 -> power 242 resistance 131 chance 39689 fortune 1 Yields
 3950: s3 t3 Firm Promise f0 a0 -> power 249 resistance 185 chance 41846 fortune 4 Yields
 4000: s3 t3 Sly Offer f0 a0 -> power 252 resistance 161 chance 59724 fortune 9 Yields
-4050: s3 t4 Plain Warn f0 a0 -> power 252 resistance 145 chance 1479 fortune 6 Partly
-4100: s3 t4 Warm Deny f0 a0 -> power 280 resistance 146 chance 9303 fortune 3 Yields
-4150: s3 t4 Firm Ask f0 a0 -> power 287 resistance 175 chance 1215 fortune 0 Partly
-4200: s3 t4 Sly Greet f0 a0 -> power 260 resistance 141 chance 38617 fortune 6 Yields
-4250: s3 t4 Sly Invite f0 a1 -> power 252 resistance 156 chance 53598 fortune 8 Yields
+4050: s3 t4 Plain Warn f0 a0 -> power 210 resistance 145 chance 1479 fortune 6 Partly
+4100: s3 t4 Warm Deny f0 a0 -> power 238 resistance 146 chance 9303 fortune 3 Partly
+4150: s3 t4 Firm Ask f0 a0 -> power 245 resistance 175 chance 1215 fortune 0 Holds
+4200: s3 t4 Sly Greet f0 a0 -> power 218 resistance 141 chance 38617 fortune 6 Yields
+4250: s3 t4 Sly Invite f0 a1 -> power 210 resistance 156 chance 53598 fortune 8 Yields
 4300: s3 t5 Plain Console f0 a1 -> power 231 resistance 161 chance 4958 fortune 5 Partly
 4350: s3 t5 Warm Tease f0 a1 -> power 231 resistance 116 chance 45438 fortune 4 Yields
 4400: s3 t5 Firm Give f0 a1 -> power 249 resistance 145 chance 37124 fortune 11 Yields

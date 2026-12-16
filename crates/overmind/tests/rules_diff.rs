@@ -10,7 +10,7 @@ use talk::{read, Act, Move, Outcome, Talk, Tone, Weight};
 use world::items::Item;
 use know::claim::build::{asks_feeling, deed, feels};
 use know::Held;
-use world::{Evidence, Feeling, Names, Ref, Role, Sheet, Skill, Temperament, Tension, Thing, Verb};
+use world::{Evidence, Feeling, Namer, Who, Facet, Sheet, Skill, Temperament, Tension, Stuff};
 
 const SEEDS: [u64; 3] = [1, 2, 3];
 const PEOPLE: u32 = 6;
@@ -22,7 +22,7 @@ const OUTCOMES: [Outcome; 4] = [Outcome::Yields, Outcome::Partly, Outcome::Holds
 
 struct Pin;
 
-impl Names for Pin {
+impl Namer for Pin {
     fn person(&self, p: PersonId) -> String {
         format!("person{}", p.0)
     }
@@ -69,11 +69,11 @@ fn flush(out: &mut String, head: &str, body: &str, whole: bool, tail: &str) {
 }
 
 /// What a deed of this verb takes, as the game's own past draws it.
-fn thing_for(verb: Verb, n: u32) -> Thing {
+fn thing_for(verb: &'static str, n: u32) -> Stuff {
     match verb {
-        Verb::Steal => Thing::Coins(2 + n as u16),
-        Verb::Give => Thing::Item(Item::Bread as u8),
-        _ => Thing::None,
+        "Steal" => Stuff::Coins(2 + n as u16),
+        "Give" => Stuff::Item(Item::Bread as u8),
+        _ => Stuff::None,
     }
 }
 fn line(out: &mut String, text: String) {
@@ -210,9 +210,9 @@ fn topic_of(variant: u32, held: Claim, fresh: Claim, other: PersonId) -> Option<
         3 => held.doer().map(|a| asks_feeling(a, held.done_to().unwrap_or(other))),
         4 => Some(held.not()),
         5 => Some(held),
-        6 => Some(held.patient(Ref::Person(other))),
-        7 => Some(held.patient(Ref::Someone).thing(Thing::None)),
-        _ => Some(held.asks(Role::Agent)),
+        6 => Some(held.patient(Who::Person(other))),
+        7 => Some(held.patient(Who::Someone).thing(Stuff::None)),
+        _ => Some(held.asks(Facet::Agent)),
     }
 }
 
@@ -231,8 +231,8 @@ fn drive(soc: &mut Society, seed: u64, people: u32, calls: u32, out: &mut String
         let other = p((target.0 + 1 + s(3, people - 1)) % people);
         // Something happens now and then, and two people saw it.
         let victim = other;
-        let verb = Verb::ALL_DEEDS[s(4, Verb::ALL_DEEDS.len() as u32) as usize];
-        let fresh = deed(verb, actor, Ref::Person(victim), thing_for(verb, s(5, 9)), PlaceId(1 + s(6, 4)), day);
+        let verb = ALL_DEEDS[s(4, ALL_DEEDS.len() as u32) as usize];
+        let fresh = deed(verb, actor, Who::Person(victim), thing_for(verb, s(5, 9)), PlaceId(1 + s(6, 4)), day);
         if call % 4 == 0 {
             soc.minds.learn_held(actor, seen(&fresh, now));
             soc.minds.learn_held(who(7), seen(&fresh, now));
@@ -265,13 +265,7 @@ fn drive(soc: &mut Society, seed: u64, people: u32, calls: u32, out: &mut String
     line(out, format!("end society {:016x} minds {:016x} town {:016x} rumours {}", soc.hash(), soc.minds.hash(), soc.town.hash(), soc.town.rumours().len()));
 }
 
-trait DeedVerbs {
-    const ALL_DEEDS: [Verb; 6];
-}
-
-impl DeedVerbs for Verb {
-    const ALL_DEEDS: [Verb; 6] = [Verb::Attack, Verb::Steal, Verb::Rescue, Verb::Give, Verb::BreakPromise, Verb::Insult];
-}
+const ALL_DEEDS: [&str; 6] = ["Attack", "Steal", "Aid", "Give", "BreakPromise", "Insult"];
 
 fn scenario(seed: u64) {
     let mut out = String::new();
@@ -304,9 +298,9 @@ fn every_act_against_every_topic() {
     let mut out = String::new();
     let seed = 7;
     let now = GameTime(12 * GameTime::DAY + 12 * GameTime::HOUR);
-    let (a, v) = (p(2), Ref::Person(p(3)));
-    let held = deed(Verb::Steal, a, v, Thing::Coins(5), PlaceId(2), 11);
-    let fresh = deed(Verb::Attack, p(4), Ref::Person(p(5)), Thing::None, PlaceId(1), 12);
+    let (a, v) = (p(2), Who::Person(p(3)));
+    let held = deed("Steal", a, v, Stuff::Coins(5), PlaceId(2), 11);
+    let fresh = deed("Attack", p(4), Who::Person(p(5)), Stuff::None, PlaceId(1), 12);
     let mut base = society(seed, PEOPLE);
     base.minds.learn_held(p(1), seen(&held, now));
     base.minds.learn_held(p(1), told_belief(&fresh, p(4), now, 60));
@@ -410,8 +404,8 @@ fn moves_overheard_at_the_edge_of_earshot() {
         }
     }
     let now = GameTime(9 * GameTime::DAY + 12 * GameTime::HOUR);
-    let (a, v) = (p(0), Ref::Person(p(1)));
-    let whole = deed(Verb::Steal, a, v, Thing::Coins(6), PlaceId(2), 8);
+    let (a, v) = (p(0), Who::Person(p(1)));
+    let whole = deed("Steal", a, v, Stuff::Coins(6), PlaceId(2), 8);
     let mut soc = society(3, PEOPLE);
     soc.minds.learn_held(p(0), seen(&whole, now));
     for steps in 0..=10u32 {
@@ -454,13 +448,13 @@ fn the_group_functions() {
     let half = Unit::HALF;
     let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: half, discipline: half, sociability: half, warmth: half, neuroticism: half } };
     let day = 4;
-    let claim = |actor: Ref, thing: Thing| deed(Verb::Steal, p(0), actor, thing, PlaceId(2), day);
+    let claim = |actor: Who, thing: Stuff| deed("Steal", p(0), actor, thing, PlaceId(2), day);
     let now = GameTime(day as u64 * GameTime::DAY);
     let account = AccountId(11);
-    let original = claim(Ref::Person(p(2)), Thing::Coins(8));
-    let vague = claim(Ref::Someone, Thing::None);
-    let blurred = claim(Ref::Person(p(2)), Thing::None);
-    let rival = claim(Ref::Person(p(3)), Thing::Coins(8));
+    let original = claim(Who::Person(p(2)), Stuff::Coins(8));
+    let vague = claim(Who::Someone, Stuff::None);
+    let blurred = claim(Who::Person(p(2)), Stuff::None);
+    let rival = claim(Who::Person(p(3)), Stuff::Coins(8));
 
     let mut soc = Society::new(vec![persona; 4]);
     soc.minds.absorb_account_held(p(0), seen(&original, now), account, SourceId(7));
@@ -495,7 +489,7 @@ fn the_group_functions() {
     soc.minds.learn_held(p(2), seen(&original, now));
     soc.minds.learn_held(p(3), told_belief(&original, p(1), now, 70));
     let not_a_deed = feels(p(0), Feeling::from_code(1), p(1));
-    let undated = know::claim::Claim::event(Verb::Steal).agent(Ref::Person(p(0))).patient(Ref::Someone);
+    let undated = know::claim::Claim::event("Steal").agent(Who::Person(p(0))).patient(Who::Someone);
     for (label, listener, report, acct) in [
         ("vague with account", p(1), &vague, Some(account)),
         ("vague without listener", p(2), &vague, Some(account)),
@@ -508,7 +502,7 @@ fn the_group_functions() {
         ("not a deed", p(1), &not_a_deed, Some(account)),
         ("undated without account", p(2), &undated, None),
         ("no such listener", p(9), &vague, Some(account)),
-        ("other verb", p(1), &deed(Verb::Attack, p(0), Ref::Someone, Thing::None, PlaceId(2), day), Some(account)),
+        ("other verb", p(1), &deed("Attack", p(0), Who::Someone, Stuff::None, PlaceId(2), day), Some(account)),
     ] {
         line(&mut out, format!("group_correction {label}: {}", spell(group_correction_claim(&soc, listener, report, acct).as_ref())));
     }
@@ -521,9 +515,9 @@ fn the_town_the_hunt_the_thanks_and_what_is_done_alone() {
     // Town: gather from minds, add, view.
     let now = GameTime(5 * GameTime::DAY);
     let mut soc = society(4, PEOPLE);
-    let bad = deed(Verb::Attack, p(2), Ref::Person(p(3)), Thing::None, PlaceId(1), 3);
-    let good = deed(Verb::Rescue, p(2), Ref::Person(p(4)), Thing::None, PlaceId(1), 4);
-    let private = deed(Verb::Steal, p(5), Ref::Person(p(0)), Thing::Coins(2), PlaceId(3), 4);
+    let bad = deed("Attack", p(2), Who::Person(p(3)), Stuff::None, PlaceId(1), 3);
+    let good = deed("Aid", p(2), Who::Person(p(4)), Stuff::None, PlaceId(1), 4);
+    let private = deed("Steal", p(5), Who::Person(p(0)), Stuff::Coins(2), PlaceId(3), 4);
     for (who, f) in [(0, &bad), (1, &bad), (3, &bad), (1, &good), (4, &good), (5, &private)] {
         soc.minds.learn_held(p(who), seen(f, now));
     }
@@ -532,7 +526,7 @@ fn the_town_the_hunt_the_thanks_and_what_is_done_alone() {
     for r in town.rumours() {
         line(&mut out, format!("  rumour {} {}", r.strength, r.claim.spell_view()));
     }
-    for (label, f, by) in [("raise bad", &bad, 30i8), ("raise bad past the top", &bad, 100), ("lower good", &good, -20), ("lower good to nothing", &good, -100), ("add private", &private, 12), ("lower unknown", &deed(Verb::Insult, p(1), Ref::Person(p(0)), Thing::None, PlaceId(1), 1), -5), ("add new", &deed(Verb::Insult, p(1), Ref::Person(p(0)), Thing::None, PlaceId(1), 1), 25)] {
+    for (label, f, by) in [("raise bad", &bad, 30i8), ("raise bad past the top", &bad, 100), ("lower good", &good, -20), ("lower good to nothing", &good, -100), ("add private", &private, 12), ("lower unknown", &deed("Insult", p(1), Who::Person(p(0)), Stuff::None, PlaceId(1), 1), -5), ("add new", &deed("Insult", p(1), Who::Person(p(0)), Stuff::None, PlaceId(1), 1), 25)] {
         let strength = town.add_claim(f, by);
         line(&mut out, format!("add {label} -> {strength} strength {} hash {:016x}", town.strength_of(f), town.hash()));
     }

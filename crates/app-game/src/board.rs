@@ -13,7 +13,7 @@ use sim::Timed;
 use town::{Ctx, Report};
 use world::Evidence;
 #[cfg(test)]
-use world::Frame;
+use world::Gist;
 
 pub use town::{nearest_place, Board, DEFAULT_SIZE, HIGH, MAX_SIZE};
 
@@ -36,8 +36,8 @@ impl Game {
 
     /// The frame that the player killed the boar today (the frame form of `boar_kill_claim`, for tests).
     #[cfg(test)]
-    pub fn hunt_claim(&self) -> Frame {
-        *self.boar_kill_claim().view()
+    pub fn hunt_claim(&self) -> Gist {
+        *self.boar_kill_claim().gist()
     }
 
     /// The opening hours of a store, as its board entry gives them.
@@ -113,8 +113,8 @@ impl Game {
 
     /// `pass_on_claim` as the frame told (the frame form, for tests).
     #[cfg(test)]
-    pub(crate) fn pass_on(&mut self, a: PersonId, b: PersonId, talk: Option<EventId>) -> Option<Frame> {
-        self.pass_on_claim(a, b, talk).map(|c| *c.view())
+    pub(crate) fn pass_on(&mut self, a: PersonId, b: PersonId, talk: Option<EventId>) -> Option<Gist> {
+        self.pass_on_claim(a, b, talk).map(|c| *c.gist())
     }
 
     /// The player reads one entry: its claim goes into their mind and becomes a topic.

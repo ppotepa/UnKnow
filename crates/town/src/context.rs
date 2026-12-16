@@ -356,7 +356,7 @@ fn build_with(i: &Input) -> (Context, u64) {
         };
         let sureness = pct(b.confidence) as u8;
         let day = b.acquired.day().min(i16::MAX as u64) as i16;
-        push(&mut by, i64::from(sureness) * 100_000 + i64::from(day), Record::Memory { proposition: lingua::mcl::frame_conv::from_frame(b.claim.view()), source, sureness, day });
+        push(&mut by, i64::from(sureness) * 100_000 + i64::from(day), Record::Memory { proposition: b.claim.message().clone(), source, sureness, day });
     }
 
     // relation: to the one faced and to the nearest

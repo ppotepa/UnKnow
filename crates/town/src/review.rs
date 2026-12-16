@@ -8,10 +8,10 @@ use know::{contradicts_claims, BeliefChange};
 #[cfg(test)]
 use overmind::claim_of;
 #[cfg(test)]
-use world::Mode;
+use world::Stance;
 use world::Evidence;
 #[cfg(test)]
-use world::Frame;
+use world::Gist;
 
 #[derive(Clone)]
 pub(super) struct Reason {
@@ -44,7 +44,7 @@ impl Reason {
 
 impl Life {
     #[cfg(test)]
-    pub(super) fn stay_away(&mut self, who: PersonId, place: PlaceId, until: u32, mark: u32, claim: Frame, cx: &mut Ctx) {
+    pub(super) fn stay_away(&mut self, who: PersonId, place: PlaceId, until: u32, mark: u32, claim: Gist, cx: &mut Ctx) {
         self.stay_away_claim(who, place, until, mark, &claim_of(&claim), cx);
     }
 
@@ -135,7 +135,7 @@ impl Life {
 
 #[cfg(test)]
 mod tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use crate::{Board, Life};
     use kernel::{draw_below, stream};
@@ -143,7 +143,7 @@ mod tests {
     use sim::Sim;
     use world::social::{deed, feels, Feeling};
     use know::fx::Belief;
-    use world::{Params, Ref, Thing, Verb};
+    use world::{Params, Who, Stuff};
 
     /// The reason as it was before 3S4d, with the frame it held.
     #[derive(Clone, Copy)]
@@ -152,14 +152,14 @@ mod tests {
         place: PlaceId,
         until: u32,
         mark: u32,
-        claim: Frame,
+        claim: Gist,
         account: Option<AccountId>,
     }
 
     impl OldReason {
         fn supported(self, cx: &Ctx) -> bool {
             let minds = &cx.soc.minds;
-            let held = |f: &Frame| match self.account {
+            let held = |f: &Gist| match self.account {
                 Some(id) => minds.holds_account(self.who, f, id),
                 None => minds.holds(self.who, f),
             };
@@ -167,11 +167,11 @@ mod tests {
             if old.evidence >= Evidence::Witnessed {
                 return true;
             }
-            let denial = self.claim.mode(Mode::Not);
+            let denial = self.claim.mode(Stance::Not);
             if held(&denial).is_some_and(|b| b.evidence >= Evidence::Told && b.confidence > old.confidence) {
                 return false;
             }
-            old.confidence >= Unit::from_percent(20) && crate::threat_claim(&know::claim::Claim::from_frame(&old.claim)) >= 50
+            old.confidence >= Unit::from_percent(20) && crate::threat_claim(&know::claim::Claim::from_gist(&old.claim)) >= 50
         }
     }
 
@@ -179,7 +179,7 @@ mod tests {
         h.u64(rs.len() as u64);
         for r in rs {
             h.u32(r.who.0).u32(r.place.0).u32(r.until).u32(r.mark);
-            know::claim::Claim::from_frame(&r.claim).hash_into(h); // 4L1a: a claim hashes as its message
+            know::claim::Claim::from_gist(&r.claim).hash_into(h); // 4L1a: a claim hashes as its message
             h.u8(r.account.is_some() as u8);
             if let Some(id) = r.account { h.u32(id.0); }
         }
@@ -196,10 +196,10 @@ mod tests {
                 let change = changes.iter().filter(|c| {
                     c.who == r.who && c.account == r.account &&
                     [c.before.as_ref(), c.after.as_ref()].into_iter().flatten().any(|b| {
-                        let b = b.claim.view();
-                        b.covers(&r.claim) || r.claim.covers(b) || know::contradicts(b, &r.claim)
+                        let b = b.claim.gist();
+                        b.covers(&r.claim) || r.claim.covers(b) || know::fx::contradicts(b, &r.claim)
                     })
-                }).max_by_key(|c| c.after.as_ref().is_some_and(|b| know::contradicts(b.claim.view(), &r.claim)));
+                }).max_by_key(|c| c.after.as_ref().is_some_and(|b| know::fx::contradicts(b.claim.gist(), &r.claim)));
                 if day <= r.until && (change.is_none() || r.supported(cx)) {
                     i += 1;
                     continue;
@@ -213,15 +213,15 @@ mod tests {
         draw_below(seed, stream::TALK, a, 0x5245_5653, 0, n)
     }
 
-    fn frame_of(seed: u64, k: u64) -> Frame {
+    fn frame_of(seed: u64, k: u64) -> Gist {
         let actor = PersonId(2 + pick(seed, k * 8, 5));
         let victim = PersonId(8 + pick(seed, k * 8 + 1, 3));
         let place = PlaceId(pick(seed, k * 8 + 2, 3));
         let day = 60 + pick(seed, k * 8 + 3, 3);
         match pick(seed, k * 8 + 4, 4) {
-            0 => deed(Verb::Attack, actor, Ref::Person(victim), Thing::None, place, day),
-            1 => deed(Verb::Steal, actor, Ref::Person(victim), Thing::Coins(5), place, day),
-            2 => deed(Verb::Insult, actor, Ref::Person(victim), Thing::None, place, day),
+            0 => deed("Attack", actor, Who::Person(victim), Stuff::None, place, day),
+            1 => deed("Steal", actor, Who::Person(victim), Stuff::Coins(5), place, day),
+            2 => deed("Insult", actor, Who::Person(victim), Stuff::None, place, day),
             _ => feels(actor, Feeling::from_code(pick(seed, k * 8 + 5, 4) as u8), victim),
         }
     }
@@ -246,15 +246,15 @@ mod tests {
             let mark = life.reasons[0].mark;
             olds.push(OldReason { who: worker, place, until, mark, claim, account });
             let now = cx.sim.now();
-            let mut extra = |f: Frame, ev: Evidence, pct: u8| {
+            let mut extra = |f: Gist, ev: Evidence, pct: u8| {
                 cx.soc.minds.learn(worker, Belief { claim: f, confidence: Unit::from_percent(pct), evidence: ev, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
             };
             let ev = [Evidence::Told, Evidence::Witnessed, Evidence::Hearsay][pick(case, 93, 3) as usize % 3];
             match pick(case, 94, 5) {
                 0 => extra(claim, ev, 10 + pick(case, 95, 90) as u8),
-                1 => extra(claim.mode(Mode::Not), ev, 10 + pick(case, 95, 90) as u8),
+                1 => extra(claim.mode(Stance::Not), ev, 10 + pick(case, 95, 90) as u8),
                 2 => extra(frame_of(case, 1), ev, 70),
-                3 => { extra(claim, Evidence::Told, 50); extra(claim.mode(Mode::Not), Evidence::Told, 80); }
+                3 => { extra(claim, Evidence::Told, 50); extra(claim.mode(Stance::Not), Evidence::Told, 80); }
                 _ => {}
             }
             let mut h1 = Hash64::default();

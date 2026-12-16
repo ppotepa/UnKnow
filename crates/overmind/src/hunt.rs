@@ -146,8 +146,8 @@ mod tests {
     /// written from the frame form `thanks` before the claims.
     #[test]
     fn thanks_claim_is_thanks() {
-        use world::{Ref, Verb};
-        let gift = know::claim::Claim::event(Verb::Kill).agent(Ref::Person(PersonId(2)));
+        use world::{Who};
+        let gift = know::claim::Claim::event("Kill").agent(Who::Person(PersonId(2)));
         let mut text = String::new();
         for to_me in [true, false] {
             let x = thanks_claim(PersonId(1), PersonId(2), &gift, to_me);

@@ -26,7 +26,7 @@ mod tests {
     use crate::claim::build::{deed, feels, incident};
     use golden::check;
     use kernel::{Hash64, PersonId, PlaceId};
-    use world::{social, Feeling, Ref, Role, Thing, Verb, When, Where};
+    use world::{social, Feeling, Who, Facet, Stuff, Moment, Site};
 
     fn p(n: u32) -> PersonId {
         PersonId(n)
@@ -36,11 +36,11 @@ mod tests {
     /// days, in fact and denied; then the game's own claims for deeds, feelings, incidents and
     /// questions. Sorted and without repeats.
     fn set() -> Vec<Claim> {
-        let agents = [Ref::Person(p(1)), Ref::Person(p(2)), Ref::Someone];
-        let patients = [Ref::Person(p(3)), Ref::Town];
-        let places = [Where::Unknown, Where::At(PlaceId(4)), Where::At(PlaceId(5))];
-        let times = [When::Unknown, When::Day(10), When::Day(11)];
-        let verbs = [Verb::Attack, Verb::Kill, Verb::Steal, Verb::Quarrel, Verb::Fright, Verb::Ruin, Verb::Dwell, Verb::Feel];
+        let agents = [Who::Person(p(1)), Who::Person(p(2)), Who::Someone];
+        let patients = [Who::Person(p(3)), Who::Town];
+        let places = [Site::Unknown, Site::At(PlaceId(4)), Site::At(PlaceId(5))];
+        let times = [Moment::Unknown, Moment::Day(10), Moment::Day(11)];
+        let verbs = ["Attack", "Kill", "Steal", "Quarrel", "Frighten", "Ruin", "Live", "Feel"];
         let mut out = Vec::new();
         for v in verbs {
             for a in agents {
@@ -68,10 +68,10 @@ mod tests {
                 }
             }
         }
-        let attack = Claim::event(Verb::Attack).agent(Ref::Person(p(1))).patient(Ref::Person(p(3))).at(Where::At(PlaceId(4))).on(When::Day(10));
-        out.push(attack.asks(Role::Agent));
-        out.push(attack.asks(Role::Place));
-        out.push(attack.agent(Ref::Person(p(2))).asks(Role::Agent));
+        let attack = Claim::event("Attack").agent(Who::Person(p(1))).patient(Who::Person(p(3))).at(Site::At(PlaceId(4))).on(Moment::Day(10));
+        out.push(attack.asks(Facet::Agent));
+        out.push(attack.asks(Facet::Place));
+        out.push(attack.agent(Who::Person(p(2))).asks(Facet::Agent));
         out.retain(|c| c.valid());
         out.sort();
         out.dedup();
@@ -125,7 +125,7 @@ mod tests {
 
     #[test]
     fn the_rival_cases_hold_on_claims() {
-        let deed = |who: u32, at: u32| deed(Verb::Attack, p(who), Ref::Person(p(3)), Thing::None, PlaceId(at), 10);
+        let deed = |who: u32, at: u32| deed("Attack", p(who), Who::Person(p(3)), Stuff::None, PlaceId(at), 10);
         let fright = incident(social::incident::FRIGHT, PlaceId(4), 10);
         let quarrel = incident(social::incident::QUARREL, PlaceId(4), 10);
         let cases: [(&str, Claim, Claim, bool, bool); 10] = [

@@ -1,10 +1,10 @@
-//! Names for the game's own codes, so that frames can be written for people.
+//! Names for the game's own codes, so that claims can be written for people (what was `lingua::Names`, docs/lingua.md 13.9, step 4L1h3).
 
 use kernel::{PersonId, PlaceId};
 
-/// Short lower-case words for the things a frame refers to by code. The game
+/// Short lower-case words for the things a claim refers to by code. The game
 /// implements this with its own names; each answer is a short word or phrase.
-pub trait Names {
+pub trait Namer {
     /// The name of a person.
     fn person(&self, p: PersonId) -> String;
     /// The name of a place.
@@ -22,9 +22,9 @@ pub trait Names {
 /// A plain implementation for tests: "person 12", "place 4", "kind 3",
 /// "beast 0", "item 2", "feeling 1".
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
-pub struct PlainNames;
+pub struct PlainNamer;
 
-impl Names for PlainNames {
+impl Namer for PlainNamer {
     fn person(&self, p: PersonId) -> String {
         format!("person {}", p.0)
     }

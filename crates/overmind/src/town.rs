@@ -90,7 +90,7 @@ impl Town {
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
         for r in &self.rumours {
-            r.claim.hash_view_into(&mut h);
+            r.claim.hash_into(&mut h);
             h.u8(r.strength);
         }
         h.finish()
@@ -110,13 +110,13 @@ pub fn impression(view: i8, t: &Temperament) -> Relation {
 mod twin_tests {
     use super::*;
     use kernel::draw_below;
-    use world::{Ref, Verb, When};
+    use world::{Who, Moment};
 
     /// The town's order and strengths over 400 claims of kills: the golden
     /// `golden/overmind-town-twins.txt` was written from the frame form before the claims.
     #[test]
     fn the_claim_twins_keep_the_frame_order() {
-        let claim = |i: u32| Claim::event(Verb::Kill).agent(Ref::Person(PersonId(i % 5))).patient(Ref::Person(PersonId(i / 7 % 6))).on(When::Day(i % 9));
+        let claim = |i: u32| Claim::event("Kill").agent(Who::Person(PersonId(i % 5))).patient(Who::Person(PersonId(i / 7 % 6))).on(Moment::Day(i % 9));
         let mut town = Town::new();
         let mut text = String::new();
         for n in 0..400u64 {
@@ -126,10 +126,10 @@ mod twin_tests {
             let s = town.strength_of(&c);
             text.push_str(&format!("{n} {x} {s}\n"));
         }
-        assert!(town.rumours().windows(2).all(|w| w[0].claim.view() < w[1].claim.view()));
+        assert!(town.rumours().windows(2).all(|w| w[0].claim.gist() < w[1].claim.gist()));
         text.push_str(&format!("hash {:016x}\n", town.hash()));
         for r in town.rumours() {
-            text.push_str(&format!("{} {}\n", r.strength, r.claim.view().spell()));
+            text.push_str(&format!("{} {}\n", r.strength, r.claim.gist().spell()));
         }
         golden::check("overmind-town-twins", &text);
     }

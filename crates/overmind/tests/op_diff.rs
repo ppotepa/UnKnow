@@ -5,11 +5,11 @@ use know::claim::Claim;
 use overmind::{spell_claim, Bond, Op, Strand};
 use talk::{Act, Tone};
 use world::items::Item;
-use world::{Mode, Names, Ref, Role, Thing, Verb, When, Where};
+use world::{Stance, Namer, Who, Facet, Stuff, Moment, Site};
 
 struct N;
 
-impl Names for N {
+impl Namer for N {
     fn person(&self, p: PersonId) -> String {
         ["you", "edda", "tom", "ada", "bram"].get(p.index()).map_or("Some One".to_string(), |s| s.to_string())
     }
@@ -33,13 +33,13 @@ impl Names for N {
 /// At least 200 valid claims: every verb with a spread of roles and modes. Sorted by the view
 /// (the order of the frames the golden texts were written from), without repeats.
 fn claims() -> Vec<Claim> {
-    let refs = [Ref::Unknown, Ref::Someone, Ref::SomeBeast, Ref::Kind(2), Ref::Person(PersonId(1)), Ref::Person(PersonId(3)), Ref::Beast(1), Ref::Town];
-    let places = [Where::Unknown, Where::Outside, Where::InTown, Where::Wild(5), Where::Near(PlaceId(1)), Where::At(PlaceId(2))];
-    let times = [When::Unknown, When::LongAgo, When::Lately, When::About(30), When::Day(61)];
-    let things = [Thing::None, Thing::Item(1), Thing::Coins(5), Thing::Fields, Thing::Help, Thing::Feeling(2)];
-    let modes = [Mode::Fact, Mode::Not, Mode::Maybe, Mode::Wants(Ref::Person(PersonId(2))), Mode::Asks(Role::Agent), Mode::AsksIf];
+    let refs = [Who::Unknown, Who::Someone, Who::SomeBeast, Who::Kind(2), Who::Person(PersonId(1)), Who::Person(PersonId(3)), Who::Beast(1), Who::Town];
+    let places = [Site::Unknown, Site::Outside, Site::InTown, Site::Wild(5), Site::Near(PlaceId(1)), Site::At(PlaceId(2))];
+    let times = [Moment::Unknown, Moment::LongAgo, Moment::Lately, Moment::About(30), Moment::Day(61)];
+    let things = [Stuff::None, Stuff::Item(1), Stuff::Coins(5), Stuff::Fields, Stuff::Help, Stuff::Feeling(2)];
+    let modes = [Stance::Fact, Stance::Not, Stance::Maybe, Stance::Wants(Who::Person(PersonId(2))), Stance::Asks(Facet::Agent), Stance::AsksIf];
     let mut out = Vec::new();
-    for (i, v) in Verb::ALL.into_iter().enumerate() {
+    for (i, v) in world::Gist::VERBS.into_iter().enumerate() {
         for k in 0..80usize {
             let c = Claim::event(v)
                 .agent(refs[(i + k) % refs.len()])
@@ -53,8 +53,8 @@ fn claims() -> Vec<Claim> {
             }
         }
     }
-    out.sort_by(|a, b| a.view().cmp(b.view()));
-    out.dedup_by(|a, b| a.view() == b.view());
+    out.sort_by(|a, b| a.gist().cmp(b.gist()));
+    out.dedup_by(|a, b| a.gist() == b.gist());
     out
 }
 
@@ -125,7 +125,7 @@ fn op_is_clone_not_copy_and_its_size_is_pinned() {
     fn clone<T: Clone>() {}
     clone::<Op>();
     let size = std::mem::size_of::<Op>();
-    assert_eq!(size, 288, "the size of Op moved");
+    assert_eq!(size, 304, "the size of Op moved");
 }
 
 /// The Debug text of three ops of the first 60 claims: `golden/overmind-op-debug.txt`.
