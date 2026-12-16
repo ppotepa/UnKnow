@@ -47,7 +47,7 @@ lines 120
 045 trade "How much would you give me for a hide?" -> [Assert] I don't know.
 046 trade "Never mind, I'll take just one loaf." -> [Accept Greet] Here you are. / Greetings.
 047 trade "Here you are." -> [Thank] Thank you very much.
-048 work "I'm looking for work." -> [Exclaim] I see. Could you ask Hera Jorlley, please?
+048 work "I'm looking for work." -> [Exclaim] I see. Would you be so kind as to ask Hera Jorlley?
 049 work "Is there anything I could help you with?" -> [Clarify] Sorry, what do you mean?
 050 work "Do you know anyone who needs a hand?" -> [Assert] I don't know.
 051 work "I can chop wood if you need some." -> [Clarify] Sorry, what do you mean?
@@ -80,7 +80,7 @@ lines 120
 078 grammarB2 "Do you know if the smith is working today?" -> [Assert] I don't know.
 079 grammarB2 "I should have come earlier." -> [Clarify] Sorry, what do you mean?
 080 grammarB2 "The bridge was built last year, wasn't it?" -> [Clarify] Sorry?
-081 grammarB2 "I am going to look for a job tomorrow." -> [Exclaim] I see. Could you ask Hera Jorlley, please?
+081 grammarB2 "I am going to look for a job tomorrow." -> [Exclaim] I see. Would you be so kind as to ask Hera Jorlley?
 082 grammarB2 "She told me that you were looking for a helper." -> [Exclaim Greet] I see. / Greetings.
 083 grammarB2 "I haven't eaten anything since yesterday." -> [Clarify] Sorry, what do you mean?
 084 grammarC1 "I was wondering if you could possibly spare some bread." -> [Assert] The bread costs 2 coins.
