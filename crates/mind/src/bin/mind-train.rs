@@ -3,6 +3,7 @@
 //! ```text
 //! mind-train extract DATA CHRONICLE...        records from chronicles written with --log
 //!                                             (run with --person-reward, and --state for the town's reward)
+//! mind-train extract-log DATA LOG...          records from `--train-log` files (the real 138 vector)
 //! mind-train train DATA WEIGHTS [--seed N] [--epochs N] [--rate RAW]
 //! mind-train eval DATA WEIGHTS                score a weights file on the data (all of it)
 //! mind-train hash WEIGHTS                     the checksum of a weights file
@@ -27,6 +28,7 @@ fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let r = match a.first().map(String::as_str) {
         Some("extract") if a.len() >= 3 => extract(&a[1], &a[2..]),
+        Some("extract-log") if a.len() >= 3 => extract_log(&a[1], &a[2..]),
         Some("train") if a.len() >= 3 => run_train(&a[1], &a[2], &a[3..]),
         Some("eval") if a.len() == 3 => eval(&a[1], &a[2]),
         Some("hash") if a.len() == 2 => read_weights(&a[1]).map(|w| println!("{:016x}", w.hash())),
@@ -129,6 +131,42 @@ fn extract(out: &str, files: &[String]) -> Result<(), String> {
     for (who, x, kind, c) in raw {
         let reward = Fx(((c as i64 - mean) * 65536 / 200).clamp(-65536, 65536) as i32);
         seqs.entry(who).or_default().push(Record { x, kind: kind as u16, reward });
+    }
+    let d = Dataset { sequences: seqs.into_iter().map(|(who, records)| Sequence { who, records }).collect() };
+    std::fs::write(out, d.encode()).map_err(|e| format!("{out}: {e}"))?;
+    println!("{} sequences, {} records, mean blended reward {mean}", d.sequences.len(), d.records());
+    Ok(())
+}
+
+/// Records from the files `--train-log` wrote (the real 138-long vector and the day's reward):
+/// `T p<person> d<day> k<kind> r<reward> <place>:<raw>...`. One sequence for each person of each
+/// file, in the order written; rewards centred by their mean over all the files.
+fn extract_log(out: &str, files: &[String]) -> Result<(), String> {
+    let mut raw: Vec<(u32, Record, i32)> = Vec::new();
+    for (ri, f) in files.iter().enumerate() {
+        for l in std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?.lines() {
+            let w: Vec<&str> = l.split_whitespace().collect();
+            if w.len() < 5 || w[0] != "T" {
+                continue;
+            }
+            let num = |t: &str, p: char| t.strip_prefix(p)?.parse::<i64>().ok();
+            let (Some(who), Some(kind), Some(r)) = (num(w[1], 'p'), num(w[3], 'k'), num(w[4], 'r')) else { return Err(format!("{f}: bad line {l}")) };
+            let mut x = Vec::new();
+            for t in &w[5..] {
+                let (i, v) = t.split_once(':').ok_or(format!("{f}: bad input {t}"))?;
+                x.push((i.parse::<u16>().map_err(|e| e.to_string())?, Fx(v.parse::<i32>().map_err(|e| e.to_string())?)));
+            }
+            raw.push((ri as u32 * 1024 + who as u32, Record { x, kind: kind as u16, reward: Fx::ZERO }, r as i32));
+        }
+    }
+    if raw.is_empty() {
+        return Err("no record: the logs need `T` lines (--train-log)".into());
+    }
+    let mean = raw.iter().map(|r| r.2 as i64).sum::<i64>() / raw.len() as i64;
+    let mut seqs: BTreeMap<u32, Vec<Record>> = BTreeMap::new();
+    for (who, mut rec, c) in raw {
+        rec.reward = Fx(((c as i64 - mean) * 65536 / 200).clamp(-65536, 65536) as i32);
+        seqs.entry(who).or_default().push(rec);
     }
     let d = Dataset { sequences: seqs.into_iter().map(|(who, records)| Sequence { who, records }).collect() };
     std::fs::write(out, d.encode()).map_err(|e| format!("{out}: {e}"))?;
