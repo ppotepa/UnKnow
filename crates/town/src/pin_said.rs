@@ -25,8 +25,8 @@ use crate::timeline::{advance, Timeline};
 use crate::*;
 use golden::check;
 use kernel::{GameTime, Hash64, PersonId, Unit};
-use lingua::english::adapt::{mcl_to_plan, reading_to_mcl};
-use lingua::english::{Reading, SpeechPlan};
+use lingua::english::speech::{plan_of as mcl_to_plan, said as plan_to_mcl};
+use lingua::english::SpeechPlan;
 use overmind::{Persona, Society};
 use sim::Sim;
 use std::cell::RefCell;
@@ -73,12 +73,12 @@ enum Via {
 }
 
 fn via(plan: &SpeechPlan) -> Via {
-    let (msg, _) = reading_to_mcl(&Reading { utt: plan.utt.clone(), confidence: 100, certainty: plan.certainty });
+    let (msg, _) = plan_to_mcl(plan);
     match mcl_to_plan(&msg).0 {
         None => Via::NoPlan,
         Some(mut back) => {
             back.register = plan.register;
-            if lingua::english::adapt::same_plan(&back, plan) {
+            if lingua::english::speech::same(&back, plan) {
                 Via::Adapter
             } else {
                 Via::Passed

@@ -6,9 +6,9 @@
 //! differ either way. Not used by the town yet: 3S7b to 3S7d move the callers onto it.
 #![allow(dead_code)]
 
-use lingua::english::adapt::{mcl_to_plan, reading_to_mcl, same_plan};
+use lingua::english::speech::{plan_of as mcl_to_plan, said as plan_to_mcl, same as same_plan};
 use std::sync::atomic::{AtomicU8, Ordering};
-use lingua::english::{Act, Concept, Reading, Register as English, SpeechPlan};
+use lingua::english::{Act, Concept, Register as English, SpeechPlan};
 use lingua::mcl::{Manner, Operation, Register};
 
 static OLD: AtomicU8 = AtomicU8::new(2);
@@ -78,8 +78,8 @@ impl Said {
     /// The answer for `plan`, said to the record `to` (none: to all near). Confidence is 100, the
     /// manner is the plan's register with brevity 0, and the delay is 0.
     pub fn of(plan: SpeechPlan, to: Option<u8>) -> Said {
-        let reading = Reading { utt: plan.utt.clone(), confidence: 100, certainty: plan.certainty };
-        let (message, lost) = reading_to_mcl(&reading);
+        
+        let (message, lost) = plan_to_mcl(&plan);
         let manner = Manner { register: manner_register(plan.register), brevity: 0, broken: false, cut_off: false };
         Said { op: Operation::Say { to, message, manner, delay: 0 }, plan, lost: lost.0 }
     }

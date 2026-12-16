@@ -22,7 +22,7 @@
 use std::fs::File;
 use std::io::{self, BufWriter, Write};
 
-use lingua::english::adapt::reading_to_mcl;
+use lingua::english::speech::heard as reading_to_mcl;
 use lingua::english::compose::Style;
 use lingua::english::constructions::{nobody, say_set, Setting};
 use lingua::english::{repair, Daypart, Engine, LanguageContext, LanguageEngine, Register, Repair};

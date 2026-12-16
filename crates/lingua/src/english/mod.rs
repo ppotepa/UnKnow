@@ -63,6 +63,7 @@ mod topics;
 #[cfg(test)]
 mod roles_tests;
 pub mod segment;
+pub mod speech;
 pub mod verbgroup;
 mod realize;
 mod token;

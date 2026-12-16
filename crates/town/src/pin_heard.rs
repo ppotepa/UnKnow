@@ -16,7 +16,7 @@
 //! whether it validates, what was lost). Nothing reads the clock, a file (but the
 //! compiled-in texts and the golden file) or the network; nothing is floating point.
 use golden::check;
-use lingua::english::adapt::reading_to_mcl;
+use lingua::english::speech::heard as reading_to_mcl;
 use lingua::english::{Engine, LanguageContext, LanguageEngine};
 
 /// The forty sentences of told deeds that 3S8 must keep or refuse, in five groups.

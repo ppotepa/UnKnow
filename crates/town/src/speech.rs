@@ -1757,7 +1757,7 @@ impl Chat {
         } else {
             parts.iter().map(|p| (p.clone(), answer::Via::Passed)).collect()
         };
-        debug_assert!(wording.iter().zip(&parts).all(|(w, p)| lingua::english::adapt::same_plan(&w.0, p)), "the answer says the plan of the decision");
+        debug_assert!(wording.iter().zip(&parts).all(|(w, p)| lingua::english::speech::same(&w.0, p)), "the answer says the plan of the decision");
         let counted = if said.is_some() { vec![answer::Via::Text] } else { wording.iter().map(|w| w.1).collect() };
         let kept_parts: Vec<crate::said_record::Part> = if self.keep_said && answers.len() == wording.len() {
             let text_said = said.is_some();
