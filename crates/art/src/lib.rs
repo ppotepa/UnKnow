@@ -19,8 +19,8 @@
 //!
 //! `cargo run -p art --example studio -- <category> <kind> [--seed N] [--seeds A..B] [--lod L|all] [--scale K] [--night] [--param name=value ...] [--out PATH]`
 //!
-//! - `--seeds A..B` draws a row of seeds (at most 64); `--lod all` draws both levels of detail, 16 and
-//!   32, side by side; `--scale` is an integer from 1 to 16 (default 4).
+//! - `--seeds A..B` draws a row of seeds (at most 64); `--lod all` draws the levels of detail of the
+//!   category: 16 and 32, and 64 for the characters, side by side; `--scale` is an integer from 1 to 16 (default 4).
 //! - A kind with frames draws frame 0 unless `--param step=all` gives all four or `--param step=N` one.
 //! - A figure takes `facing` and the person's parameters (`build`, `age`, `hair_style`, `held`, ...); a
 //!   portrait takes the person's parameters. The same parameters draw both.

@@ -4,7 +4,7 @@
 use crate::cell::{Cell, CLEAR};
 use crate::people::layers::{Layer, ORDER};
 use crate::people::{self, figure, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Mood, Person};
-use crate::{all_leaves, draw, particles, style, Leaf, CATEGORIES};
+use crate::{all_leaves, draw, particles, style, Category, Leaf, CATEGORIES};
 use present::palette as p;
 
 const SIZES: [i32; 4] = [16, 24, 32, 48];
@@ -299,6 +299,16 @@ fn levels_of_detail_share_the_palette() {
             }
         }
     }
+    // The figure and the portrait also at 64 (5G5): inside the palette, and the same colours as at 32.
+    for leaf in Category::Characters.leaves() {
+        for seed in 1..=4u64 {
+            let big = style::colours(&draw(leaf, seed, 32));
+            let largest = draw(leaf, seed, 64);
+            assert!(style::in_palette(&largest), "{leaf:?} at 64: a colour outside the palette");
+            let at_64 = style::colours(&largest);
+            assert!(big.iter().all(|c| at_64.contains(c)), "{leaf:?} seed {seed}: 32 has {big:?}, 64 lacks some of them");
+        }
+    }
 }
 
 #[test]
@@ -325,4 +335,42 @@ fn the_same_seed_draws_the_same_asset() {
             assert_eq!(draw(leaf, 17, size), draw(leaf, 17, size), "{leaf:?} at {size}");
         }
     }
+}
+
+// ---- The pixels of the sizes shipped before 64 (5G5): a golden per size, so a new size cannot move them.
+
+/// A fingerprint (FNV-1a, 64 bits) of the size and pixels of each cell, in order.
+fn fingerprint(cells: &[Cell]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for c in cells {
+        for b in c.w.to_le_bytes().iter().chain(c.h.to_le_bytes().iter()).chain(c.px.iter()) {
+            h ^= *b as u64;
+            h = h.wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    h
+}
+
+/// Seeds 1 to 64 at one native size: each person's figure at every facing and walk frame, then the portrait.
+fn people_at(size: i32) -> Vec<Cell> {
+    let mut out = Vec::new();
+    for seed in 1..=64u64 {
+        for facing in people::FACINGS {
+            for step in 0..4u8 {
+                out.push(draw(Leaf::Figure(facing, step), seed, size));
+            }
+        }
+        out.push(draw(Leaf::Portrait, seed, size));
+    }
+    out
+}
+
+/// The fingerprints of the figures and portraits at 16, 24, 32 and 48, as the generator drew them
+/// before the size 64 was added (5G5). A change here is a change of the shipped pictures.
+const SHIPPED: [(i32, u64); 4] = [(16, 0xfe32_6f85_92e5_4e57), (24, 0x3b25_bb19_fbac_ca77), (32, 0x19a2_0960_1b83_8ef8), (48, 0x25d7_5723_151e_271b)];
+
+#[test]
+fn the_shipped_sizes_keep_their_pixels() {
+    let got: Vec<(i32, u64)> = SHIPPED.iter().map(|&(size, _)| (size, fingerprint(&people_at(size)))).collect();
+    assert_eq!(got, SHIPPED.to_vec(), "the people's pixels moved: {got:?}");
 }

@@ -174,14 +174,14 @@ mod tests {
     use super::super::Mood;
     use super::*;
 
-    /// No layer above the face covers the eyes: over 256 people and six portrait sizes (the chat's
-    /// 10 pixels up to the sheet's 96), every eye pixel of the face layer is the face's pixel in the
-    /// composed portrait. The eye pixels are those of `head::face`: the face's own pixels in the eye rows,
+    /// No layer above the face covers the eyes: over 256 people and seven portrait sizes (the chat's 10 pixels up to
+    /// the sheet's 96, and 128, the portrait of the size 64), every eye pixel of the face layer is the
+    /// face's pixel in the composed portrait. The eye pixels are those of `head::face`: the face's own pixels in the eye rows,
     /// beside each eye's column.
     #[test]
     fn no_layer_covers_the_eyes() {
         let mut checked = 0;
-        for size in [10, 16, 24, 32, 48, 96] {
+        for size in [10, 16, 24, 32, 48, 96, 128] {
             for seed in 1..=256u64 {
                 for (mood, blink) in MOODS.iter().flat_map(|&m| [(m, false), (m, true)]) {
                     let person = Person { mood, blink, ..Person::from_seed(seed) };
@@ -209,7 +209,7 @@ mod tests {
                 }
             }
         }
-        assert!(checked > 256 * 6, "the eyes were checked: {checked}");
+        assert!(checked > 256 * 7, "the eyes were checked: {checked}");
     }
 
     const MOODS: [Mood; 5] = [Mood::Neutral, Mood::Smile, Mood::Frown, Mood::Surprise, Mood::Wary];
