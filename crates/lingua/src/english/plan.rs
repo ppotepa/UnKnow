@@ -92,6 +92,8 @@ pub enum Det {
     Each,
     /// The owner as a pronoun (its case is ignored): "my", "her", "their".
     Possessive(Pronoun),
+    /// The owner as a name: "Ilka's".
+    Genitive(String),
 }
 
 /// The grammatical person of a pronoun or a possessive.

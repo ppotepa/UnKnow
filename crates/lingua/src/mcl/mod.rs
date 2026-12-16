@@ -17,6 +17,7 @@ mod bytes;
 mod canon;
 mod text;
 mod valid;
+pub(crate) use valid::good_name;
 
 mod compare;
 mod ladder;
@@ -311,7 +312,7 @@ pub enum Invalid {
     QualityClass(NodeId),
     /// `name:k` with no k-th name.
     NameMissing(u8),
-    /// A name that is not a capital and up to 23 lower-case letters, or more than [`MAX_NAMES`] names.
+    /// A name that is not one to three capitalised words of up to 32 bytes, or more than [`MAX_NAMES`] names.
     BadName,
 }
 

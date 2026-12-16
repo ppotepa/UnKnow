@@ -1583,6 +1583,37 @@ fn dress(text: String, plan: &SpeechPlan, cx: &LanguageContext, phrase: u32) -> 
     if reads(&cand) { cand } else { base }
 }
 
+static COMPOSER_STATS: std::sync::Mutex<Vec<(String, u32)>> = std::sync::Mutex::new(Vec::new());
+
+fn gap_kind(g: &super::constructions::Gap) -> String {
+    use super::constructions::Gap;
+    match g {
+        Gap::NoConstruction(a) => format!("no construction for {a:?}"),
+        Gap::NoWord(c) => format!("no word for {c:?}"),
+        Gap::TwoPropositions => "two propositions".into(),
+        Gap::Unsupported(w) => format!("unsupported: {w}"),
+    }
+}
+
+fn note_composer(kind: &str) {
+    if std::env::var_os("UKNOWN_COMPOSER_STATS").is_none() {
+        return;
+    }
+    let mut v = COMPOSER_STATS.lock().unwrap();
+    match v.iter_mut().find(|(k, _)| k == kind) {
+        Some((_, n)) => *n += 1,
+        None => v.push((kind.to_string(), 1)),
+    }
+}
+
+/// How the lines of this process were worded, by kind, when `UKNOWN_COMPOSER_STATS` is set: the
+/// composer's own count and each reason a line was left to the old realizer (packet 4L11).
+pub fn composer_stats() -> Vec<(String, u32)> {
+    let mut v = COMPOSER_STATS.lock().unwrap().clone();
+    v.sort();
+    v
+}
+
 static COMPOSER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Turns the composer on: the text of a plan is then what [`super::constructions::say_in`] says of
@@ -1599,7 +1630,13 @@ pub fn composer_on() -> bool {
 /// What the composer says of a plan: the plan as a message, then the construction of it.
 pub(super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> Result<String, super::constructions::Gap> {
     use super::constructions::{say_set, Setting, Who};
-    let reading = Reading { utt: plan.utt.clone(), confidence: 100, certainty: plan.certainty };
+    // The old realizer names no teller ("I heard that ..."), and the town's lines stay as they were;
+    // the plan's `source` is not worded (the news note of `answers/news.rs` waits for it).
+    let mut utt = plan.utt.clone();
+    if let Some(c) = utt.content.as_mut() {
+        c.source = Arg::None;
+    }
+    let reading = Reading { utt, confidence: 100, certainty: plan.certainty };
     let (message, lost) = super::adapt::reading_to_mcl(&reading);
     // What the message could not carry the composer cannot say (the cue is written after the text).
     if lost.0.iter().any(|l| *l != "cue") {
@@ -1615,9 +1652,19 @@ pub(super) fn realize_with(plan: &SpeechPlan, cx: &LanguageContext, var: Variati
     realize_by(plan, cx, var, phrase, composer_on())
 }
 
-/// As [`realize_with`], the text of the plan from the composer when `composer` is set and the
-/// plan's message holds all of it.
-pub(super) fn realize_by(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32, composer: bool) -> Realization {
+thread_local! {
+    static OLD_CALLS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// How many times this thread has run the old realizer for a text (packet 4L11): with the composer
+/// on, a line is worded without it unless the composer has a gap for it.
+pub fn old_realizer_calls() -> u32 {
+    OLD_CALLS.with(std::cell::Cell::get)
+}
+
+/// The old realizer's text of a plan, with the concepts it used and the roles it lost.
+fn old_realize(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> (String, Vec<Concept>, Vec<Role>) {
+    OLD_CALLS.with(|n| n.set(n.get() + 1));
     let mut r = R { var, cx, used: Vec::new(), lost: Vec::new(), curt: plan.register == Register::Curt };
     let mut text = String::new();
     // a plan that says "I don't know" says nothing else
@@ -1631,22 +1678,159 @@ pub(super) fn realize_by(plan: &SpeechPlan, cx: &LanguageContext, var: Variation
     } else if let Some(c) = &plan.utt.content {
         r.lose_all(c);
     }
-    if composer && r.lost.is_empty() && !text.is_empty() {
-        match composed(plan, cx, var) {
-            Ok(t) => {
-                if t != text && std::env::var_os("UKNOWN_COMPOSER_LOG").is_some() {
-                    eprintln!("COMPDIFF\t{text}\t{t}\t{:?}", plan.utt.act);
-                }
-                text = t;
-            }
-            Err(g) => {
-                if std::env::var_os("UKNOWN_COMPOSER_LOG").is_some() {
-                    eprintln!("COMPGAP\t{text}\t{g:?}\t{:?}", plan.utt.act);
+    (text, r.used, r.lost)
+}
+
+impl R<'_> {
+    /// What of a clause the speaker can say: every concept it holds, or the nearest more general
+    /// one; a role whose concept cannot be said is lost. The composer words the clause itself.
+    fn cover(&mut self, c: &Content) {
+        if self.avail(c.pred).is_none() {
+            self.lose_all(c);
+            return;
+        }
+        let roles = [
+            (&c.agent, Role::Agent),
+            (&c.patient, Role::Patient),
+            (&c.thing, Role::Thing),
+            (&c.owner, Role::Owner),
+            (&c.place, Role::Place),
+            (&c.source, Role::Agent),
+        ];
+        for (arg, role) in roles {
+            if let Arg::Thing { concept, .. } = arg {
+                if self.avail(*concept).is_none() {
+                    self.lose(role);
                 }
             }
         }
+        let mut time = Some(&c.time);
+        while let Some(t) = time {
+            time = None;
+            match t {
+                Time::Today if self.avail(Concept::Today).is_none() => self.lose(Role::Time),
+                Time::Tomorrow if self.avail(Concept::Tomorrow).is_none() => self.lose(Role::Time),
+                Time::Yesterday if self.avail(Concept::Yesterday).is_none() => self.lose(Role::Time),
+                Time::Day(_) if self.exact(Concept::Day).is_none() => self.lose(Role::Time),
+                Time::Until(inner) => time = Some(inner),
+                _ => {}
+            }
+        }
+        if c.coins.is_some() && self.exact(Concept::Coin).is_none() {
+            self.lose(Role::Qty);
+        }
+        if let Some(r) = &c.reason {
+            self.cover(r);
+        }
+        if let Some(l) = &c.link {
+            for o in &l.others {
+                self.cover(o);
+            }
+        }
     }
-    if phrase != 0 && r.lost.is_empty() {
+}
+
+/// The concepts the composer's line of a plan uses and the roles it cannot say.
+fn coverage(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> (Vec<Concept>, Vec<Role>) {
+    let mut r = R { var, cx, used: Vec::new(), lost: Vec::new(), curt: plan.register == Register::Curt };
+    if let Some(c) = &plan.utt.content {
+        match plan.utt.act {
+            // These acts say a word of their own and drop the content they were given.
+            Act::Greet | Act::Thank | Act::Apologize | Act::Accept => r.lose_all(c),
+            Act::Farewell => {
+                let timed = c.time != Time::None && c.pred == Concept::See;
+                if timed && matches!(c.time, Time::Tomorrow | Time::Later | Time::Today) {
+                    r.cover(c);
+                } else if timed {
+                    r.lose(Role::Time);
+                } else {
+                    r.lose_all(c);
+                }
+            }
+            Act::Refuse => {
+                let price = c.pred == Concept::Buy && c.agent == Arg::Speaker && !c.neg;
+                let stock = c.pred == Concept::Have && !c.neg && c.agent == Arg::Speaker && c.thing == Arg::None && c.qty.is_some();
+                let can_say = !c.neg && c.agent == Arg::Speaker && !matches!(c.pred, Concept::Be | Concept::Name | Concept::Cost);
+                if !price && !stock && can_say {
+                    r.cover(c);
+                } else {
+                    r.lose_all(c);
+                }
+            }
+            Act::Clarify if c.pred == Concept::Look && c.agent == Arg::Addressee && c.patient == Arg::Speaker => r.lose_all(c),
+            // An offer or a promise is the speaker's own; whose else it is, the agent is lost.
+            Act::Offer => {
+                if c.agent != Arg::Speaker && !(c.agent == Arg::Addressee && c.place != Arg::None) && real_arg(&c.agent) {
+                    r.lose(Role::Agent);
+                }
+                r.cover(c);
+            }
+            Act::Promise => {
+                if c.agent != Arg::Speaker && real_arg(&c.agent) {
+                    r.lose(Role::Agent);
+                }
+                r.cover(c);
+            }
+            Act::Propose => {
+                if real_arg(&c.agent) && !matches!(c.agent, Arg::Third(4) | Arg::Speaker) {
+                    r.lose(Role::Agent);
+                }
+                r.cover(c);
+            }
+            Act::Request => {
+                if c.agent != Arg::Speaker && c.agent != Arg::Addressee && real_arg(&c.agent) {
+                    r.lose(Role::Agent);
+                }
+                r.cover(c);
+            }
+            _ => r.cover(c),
+        }
+    }
+    (r.used, r.lost)
+}
+
+/// As [`realize_with`], the text of the plan from the composer when `composer` is set and the
+/// plan's message holds all of it. The old realizer is run only for a plan the composer has a gap
+/// for (or, to compare, when `UKNOWN_COMPOSER_COMPARE` is set).
+pub(super) fn realize_by(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32, composer: bool) -> Realization {
+    let mut fresh: Option<(String, Vec<Concept>, Vec<Role>)> = None;
+    if composer {
+        let (used, lost) = coverage(plan, cx, var);
+        // A plan that loses a concept the speaker lacks is left to the old realizer, whose partial text
+        // the callers read; the acts that say a word of their own and drop their content are composed.
+        let own_word = matches!(plan.utt.act, Act::Greet | Act::Thank | Act::Apologize | Act::Accept | Act::Farewell | Act::Refuse | Act::Clarify);
+        if !lost.is_empty() && !own_word {
+            note_composer("old: a concept the speaker lacks");
+        } else {
+            match composed(plan, cx, var) {
+                Ok(t) => {
+                    note_composer("composed");
+                    fresh = Some((t, used, lost));
+                }
+                Err(g) => {
+                    note_composer(&format!("old: {}", gap_kind(&g)));
+                    if std::env::var_os("UKNOWN_COMPOSER_LOG").is_some() {
+                        eprintln!("COMPGAP\t{g:?}\t{:?}", plan.utt.act);
+                    }
+                }
+            }
+        }
+        if let (Some((t, _, lost)), true) = (&fresh, std::env::var_os("UKNOWN_COMPOSER_COMPARE").is_some()) {
+            let (old_text, _, old_lost) = old_realize(plan, cx, var);
+            if old_lost.is_empty() != lost.is_empty() {
+                note_composer(&format!("compare: lost differs ({old_lost:?} / {lost:?}) {:?}", plan.utt.content.as_ref().map(|c| c.pred)));
+            } else if old_text.is_empty() {
+                note_composer("compare: old says nothing, composer says a line");
+            } else if old_text != *t {
+                note_composer(&format!("compare: texts differ, lost {}: {old_text} | {t}", !lost.is_empty()));
+            }
+        }
+    }
+    let (mut text, used, lost) = match fresh {
+        Some(f) => f,
+        None => old_realize(plan, cx, var),
+    };
+    if phrase != 0 && lost.is_empty() {
         text = dress(text, plan, cx, phrase);
     }
     let cue = plan.utt.cue.or(if plan.emoji { Some(Cue::Smile) } else { None });
@@ -1656,9 +1840,10 @@ pub(super) fn realize_by(plan: &SpeechPlan, cx: &LanguageContext, var: Variation
         }
         text.push_str(&cue_text(cue));
     }
-    r.used.sort();
-    r.used.dedup();
-    Realization { text, used: r.used, lost: r.lost }
+    let mut used = used;
+    used.sort();
+    used.dedup();
+    Realization { text, used, lost }
 }
 
 impl R<'_> {

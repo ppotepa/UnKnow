@@ -4,11 +4,16 @@ use super::canon::{analyse, children};
 use super::legend::{self, Class};
 use super::*;
 
-fn good_name(s: &str) -> bool {
-    let mut it = s.chars();
-    matches!(it.next(), Some('A'..='Z'))
-        && s.len() <= 24
-        && it.all(|c| c.is_ascii_lowercase() || c == '\'')
+/// A name: one to three words, each a capital and lower-case letters (or `'`), single spaces
+/// between them, up to 32 bytes ("Ilka", "Hera Jorlley", "The Ember Plow").
+pub(crate) fn good_name(s: &str) -> bool {
+    let words: Vec<&str> = s.split(' ').collect();
+    s.len() <= 32
+        && (1..=3).contains(&words.len())
+        && words.iter().all(|w| {
+            let mut it = w.chars();
+            matches!(it.next(), Some('A'..='Z')) && it.all(|c| c.is_ascii_lowercase() || c == '\'')
+        })
 }
 
 fn is_prop(n: &Node) -> bool {

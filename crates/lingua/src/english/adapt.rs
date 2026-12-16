@@ -58,10 +58,7 @@ pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
     EConcept::ALL.into_iter().chain(ASKED).find(|e| legend_name(*e) == name)
 }
 
-fn good_name(s: &str) -> bool {
-    let mut it = s.chars();
-    matches!(it.next(), Some('A'..='Z')) && s.len() <= 24 && it.all(|c| c.is_ascii_lowercase() || c == '\'')
-}
+use crate::mcl::good_name;
 
 fn quality_concept(q: Quality) -> Option<&'static str> {
     q.mcl().map(legend::name_of)

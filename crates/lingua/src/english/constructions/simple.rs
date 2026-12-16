@@ -636,16 +636,7 @@ impl<'a> B<'a> {
                 }
                 Some(Node::En(Ent::Name(k))) => {
                     let name = self.m.names.get(*k as usize).ok_or(Gap::Unsupported("a name that is not carried"))?;
-                    of_group = Some(Box::new(NounGroup {
-                        det: Det::None,
-                        adjectives: Vec::new(),
-                        head: NounHead::Name(name.clone()),
-                        number: Number::Singular,
-                        quantity: None,
-                        of: None,
-                        relative: None,
-                    }));
-                    det = Det::The;
+                    det = Det::Genitive(name.clone());
                 }
                 Some(Node::En(e)) => match self.pronoun_of(e, Case::Possessive, false) {
                     Some(p) => det = Det::Possessive(p),
@@ -858,7 +849,7 @@ impl<'a> B<'a> {
                             Got::Arg(a) => {
                                 let prep = match nd {
                                     // "I am going to work": a place of a verb of going is where one goes to
-                                    Some(Node::En(Ent::Desc { .. })) if matches!(lemma, "go" | "come") => Prep::To,
+                                    Some(Node::En(Ent::Desc { .. } | Ent::Name(_))) if matches!(lemma, "go" | "come") => Prep::To,
                                     Some(Node::En(Ent::Desc { concept: pc, .. })) if r == Role::Place || lemma == "arrive" => place_prep(*pc),
                                     _ if r == Role::Goal => Prep::To,
                                     _ => Prep::At,

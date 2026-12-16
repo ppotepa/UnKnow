@@ -69,7 +69,7 @@ mod vocative;
 
 pub use crate::acts::{Act, Wh};
 pub use crate::concepts::Concept;
-pub use realize::{composer_on, set_composer, Variation, PHRASES};
+pub use realize::{composer_on, composer_stats, old_realizer_calls, set_composer, Variation, PHRASES};
 pub use vocative::{vocatives, Vocative};
 
 /// The word for a quality, as said.
