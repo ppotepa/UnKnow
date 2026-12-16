@@ -913,7 +913,7 @@ fn main() -> std::io::Result<()> {
         if std::env::var_os("UKNOWN_FOOD_TRACE").is_some() { println!("living: pays into host / out of host / other (count, coins) {:?}", l.pay_summary(town.sim.world())); }
         println!("living: reconcile {}", match l.reconcile() { Ok(()) => "ok".to_string(), Err(e) => e });
     }
-    if let Some(r) = &town.leader { println!("{}", r.summary(&town)); }
+    if let Some(r) = &town.leader { println!("{}", r.summary(&town)); println!("{}", r.orders()); }
     if leader_word.is_some() { println!("trades {}", leader_run::trades(&town)); }
     if memory_on {
         let folk = town.sim.world().people.len();

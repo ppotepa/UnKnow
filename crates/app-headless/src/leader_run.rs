@@ -58,7 +58,9 @@ pub struct Run {
 }
 
 impl Run {
-    pub fn new(chain: Chain, kind: Kind, change_on: Option<u32>) -> Run {
+    pub fn new(mut chain: Chain, kind: Kind, change_on: Option<u32>) -> Run {
+        // A task is the leader's to hire or order for a day before a villager may offer (packet 6S6).
+        chain.head_start = 1;
         Run { chain, kind, change_on, changed_to: None, last: None, mornings: 0 }
     }
 
@@ -97,6 +99,17 @@ impl Run {
             self.chain.lead.leader.tax,
             self.chain.carried,
         )
+    }
+
+    /// The orders of the run (packet 6S6): the count of each of the five outcomes, then the first
+    /// orders and answers as MCL text.
+    pub fn orders(&self) -> String {
+        let o = self.chain.outcomes;
+        let mut s = format!("orders: accept {} refuse {} bargain {} postpone {} impossible {} counters_met {} failed_reasons {}", o[0], o[1], o[2], o[3], o[4], self.chain.counters.iter().filter(|c| c.4).count(), self.chain.failures.iter().map(|f| f.3.word()).collect::<Vec<_>>().join(","));
+        for (day, task, order, said, reply) in &self.chain.samples {
+            s.push_str(&format!("\n  ORDER day:{day} task:{task} {order} -> {said} = {reply:?}"));
+        }
+        s
     }
 
     /// The run's end: tasks by state, wages and taxes paid, goods carried, what a hand found short.

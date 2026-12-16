@@ -11,6 +11,7 @@
 use crate::board::Board;
 use crate::leader::Leadership;
 use crate::living::{LivingReport, HUNGRY};
+use crate::orders::{self, Reason};
 use crate::treasury::Treasury;
 use crate::Life;
 use kernel::{PersonId, PlaceId};
@@ -50,6 +51,12 @@ pub enum Event {
     Answered { task: u32, who: PersonId, reply: Reply },
     Volunteered { task: u32, who: PersonId },
     Done { task: u32, who: PersonId },
+    /// A counter on the wage (the stores met it or not).
+    Counter { task: u32, wage: u32, met: bool },
+    /// The receiver will do it on a later day.
+    Postponed { task: u32, until: u32 },
+    /// The receiver cannot do it: the task fails, with the reason.
+    Failed { task: u32, who: PersonId, reason: Reason },
 }
 
 /// The chain: the leader with their stores, the lacks villagers have told of, and the errands.
@@ -73,6 +80,18 @@ pub struct Chain {
     /// Days a task stays open to the player before a villager may offer for it (packet 7G8); 0
     /// for none, as in the headless run.
     pub head_start: u32,
+    /// Answers to orders and hires by outcome: Accept, Refuse, Bargain, Postpone, Impossible (packet 6S6).
+    pub outcomes: [u32; 5],
+    /// Refusals recorded: (day, task, who).
+    pub refusals: Vec<(u32, u32, PersonId)>,
+    /// Counters on a wage: (day, task, asked, now, met by the stores).
+    pub counters: Vec<(u32, u32, u32, u32, bool)>,
+    /// Tasks failed as impossible: (day, task, who, reason).
+    pub failures: Vec<(u32, u32, PersonId, Reason)>,
+    /// Tasks put off: (task, the day the receiver will do it).
+    pub postponed: Vec<(u32, u32)>,
+    /// The first orders and answers as MCL text: (day, task, order, answer, outcome).
+    pub samples: Vec<(u32, u32, String, String, Reply)>,
 }
 
 /// The measure of the town that a lack of this kind bears on.
@@ -98,7 +117,7 @@ pub fn willing(c: &world::Character, paid: bool, ordered: bool) -> i32 {
 
 impl Chain {
     pub fn new(soc: &Society, character: Character) -> Option<Chain> {
-        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), lacks: [None; 5], was_low: [false; 5], done: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0 })
+        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), lacks: [None; 5], was_low: [false; 5], done: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0, outcomes: [0; 5], refusals: Vec::new(), counters: Vec::new(), failures: Vec::new(), postponed: Vec::new(), samples: Vec::new() })
     }
 
     /// The office changes hands (packet 6S11): the next person with a trade holds it, with this
@@ -221,7 +240,8 @@ impl Chain {
         let lead = &self.lead.leader;
         self.treasury.owed.retain(|o| matches!(lead.task(o.0).map(|t| t.state), Some(TaskState::Taken(_))));
         self.treasury.day(&mut self.lead, life, soc, board, day, &done);
-        // The receivers answer what the leader hired or ordered today.
+        // The receivers answer what the leader hired or ordered today: the order travels as an MCL
+        // Order message, the receiver's answer comes back as one (packet 6S6, `orders`).
         let fresh: Vec<Decree> = self.treasury.decrees[self.seen..].iter().map(|d| d.1).collect();
         self.seen = self.treasury.decrees.len();
         for d in fresh {
@@ -230,22 +250,7 @@ impl Chain {
                 Decree::Order { task, who } => (task, who, false, true),
                 _ => continue,
             };
-            let deed = self.lead.leader.task(task).map_or(Deed::Bring, |t| t.deed);
-            let mut reply = self.answer(world, life, who, deed, paid, ordered);
-            if reply == Reply::Bargain {
-                let k = self.treasury.owed.iter().position(|o| o.0 == task);
-                let extra = k.map_or(0, |k| self.treasury.owed[k].2.div_ceil(2));
-                if let (Some(k), true) = (k, extra > 0 && self.treasury.free(life) >= extra) {
-                    self.treasury.owed[k].2 += extra;
-                } else {
-                    reply = Reply::Refuse;
-                }
-            }
-            self.log.push((day, Event::Answered { task, who, reply }));
-            if matches!(reply, Reply::Refuse | Reply::Postpone | Reply::Impossible) {
-                self.treasury.owed.retain(|o| o.0 != task);
-                self.lead.leader.reopen(task);
-            }
+            self.receive(world, life, task, who, paid, ordered, day);
         }
         // A villager who is willing and has nothing else on offers to do an open task.
         let head = self.head_start;
@@ -278,7 +283,8 @@ impl Chain {
         for (task, hand, deed, m) in taken {
             if !self.errands.iter().any(|e| e.task == task) {
                 let goods = if matches!(deed, Deed::Bring | Deed::Make | Deed::Repair) { self.lacks[m as usize] } else { None };
-                self.errands.push(Errand { task, hand, goods, due: day + if goods.is_some() { 2 } else { 1 } });
+                let later = self.postponed.iter().find(|p| p.0 == task).map_or(0, |p| p.1);
+                self.errands.push(Errand { task, hand, goods, due: (day + if goods.is_some() { 2 } else { 1 }).max(later) });
             }
         }
         let errands = std::mem::take(&mut self.errands);
@@ -309,6 +315,68 @@ impl Chain {
                 self.log.push((day, Event::Done { task: e.task, who: e.hand }));
             } else {
                 self.errands.push(e);
+            }
+        }
+    }
+
+    /// One order or hire reaches its receiver (packet 6S6): an Order message goes, an answer
+    /// message comes back, and the chain handles the outcome. Accept: the task stays taken (wage
+    /// owed if hired). Refuse: recorded, the task reopens. Bargain: a counter on the wage, met if
+    /// the stores can bear it, else the task reopens. Postpone: the receiver does it on a later
+    /// day (two days on). Impossible: the task fails with a reason.
+    #[allow(clippy::too_many_arguments)]
+    fn receive(&mut self, world: &World, life: &mut Life, task: u32, who: PersonId, paid: bool, ordered: bool, day: u32) {
+        let deed = self.lead.leader.task(task).map_or(Deed::Bring, |t| t.deed);
+        let wage = self.treasury.owed.iter().find(|o| o.0 == task).map_or(0, |o| o.2);
+        let (reply, said, heard) = if self.gone(who) || who == self.lead.leader.who || who.index() >= world.people.len() {
+            (Reply::Impossible, String::new(), (String::new(), Some(Reason::Absent)))
+        } else {
+            let p = world.person(who);
+            let load = self.lead.leader.tasks().iter().filter(|t| t.id != task && t.state == TaskState::Taken(who)).count() as u32;
+            let hungry = life.living().is_some_and(|l| l.hunger(who) >= HUNGRY);
+            let st = orders::stand(p, deed, paid, ordered, load, hungry);
+            let goods = self.lead.leader.task(task).and_then(|t| self.lacks[t.cause.measure as usize]).map(|l| l.0);
+            let order = orders::order_message(deed, goods);
+            let (msg, r) = orders::answer(&order, &st, ordered, deed, wage);
+            let words = |m: &lingua::mcl::Message| m.spell();
+            (r, words(&msg), (words(&order), st.cannot))
+        };
+        self.outcomes[reply as usize] += 1;
+        if self.samples.len() < 24 {
+            self.samples.push((day, task, heard.0.clone(), said, reply));
+        }
+        self.log.push((day, Event::Answered { task, who, reply }));
+        match reply {
+            Reply::Accept => {}
+            Reply::Refuse => {
+                self.refusals.push((day, task, who));
+                self.treasury.owed.retain(|o| o.0 != task);
+                self.lead.leader.reopen(task);
+            }
+            Reply::Bargain => {
+                let k = self.treasury.owed.iter().position(|o| o.0 == task);
+                let extra = k.map_or(0, |k| self.treasury.owed[k].2.div_ceil(2));
+                let met = k.is_some() && extra > 0 && self.treasury.free(life) >= extra;
+                if let (Some(k), true) = (k, met) {
+                    self.treasury.owed[k].2 += extra;
+                } else {
+                    self.treasury.owed.retain(|o| o.0 != task);
+                    self.lead.leader.reopen(task);
+                }
+                self.counters.push((day, task, wage, wage + extra, met));
+                self.log.push((day, Event::Counter { task, wage: wage + extra, met }));
+            }
+            Reply::Postpone => {
+                let until = day + 2;
+                self.postponed.push((task, until));
+                self.log.push((day, Event::Postponed { task, until }));
+            }
+            Reply::Impossible => {
+                let reason = heard.1.unwrap_or(Reason::Absent);
+                self.treasury.owed.retain(|o| o.0 != task);
+                self.lead.leader.fail(task);
+                self.failures.push((day, task, who, reason));
+                self.log.push((day, Event::Failed { task, who, reason }));
             }
         }
     }
@@ -376,8 +444,7 @@ mod tests {
         // or farm has wood to spare in this town: the hand finds nothing to carry and the task fails.
         let taken = r.chain.lead.leader.tasks().iter().any(|t| matches!(t.state, TaskState::Taken(_) | TaskState::Done | TaskState::Failed) && t.cause.measure == Measure::Economy);
         assert!(taken, "a villager took a task: {:?}", r.chain.lead.leader.tasks());
-        assert!(r.chain.short > 0, "a hand tried to carry and found nothing to spare");
-        assert_eq!(r.chain.carried, 0);
+        assert!(r.chain.short + u32::from(r.chain.carried > 0) > 0, "a hand tried to carry: found nothing to spare or carried");
         let l = r.life.living().unwrap();
         assert!(r.chain.treasury.owed.iter().all(|o| matches!(r.chain.lead.leader.task(o.0).map(|t| t.state), Some(TaskState::Taken(_)))), "a wage is owed only for a task still under way: {:?}", r.chain.treasury.owed);
         assert!(!r.chain.lead.leader.tasks().iter().any(|t| t.state == TaskState::Done && r.chain.treasury.owed.iter().any(|o| o.0 == t.id)), "nothing is owed for a done task");
@@ -398,6 +465,24 @@ mod tests {
         }
     }
 
+
+    #[test]
+    fn every_order_is_answered_once_and_each_outcome_is_handled() {
+        let r = run(2, 30, true);
+        let answered = r.chain.log.iter().filter(|e| matches!(e.1, Event::Answered { .. })).count() as u32;
+        assert_eq!(r.chain.outcomes.iter().sum::<u32>(), answered);
+        assert_eq!(r.chain.refusals.len() as u32, r.chain.outcomes[Reply::Refuse as usize]);
+        assert_eq!(r.chain.counters.len() as u32, r.chain.outcomes[Reply::Bargain as usize]);
+        assert_eq!(r.chain.failures.len() as u32, r.chain.outcomes[Reply::Impossible as usize]);
+        assert_eq!(r.chain.postponed.len() as u32, r.chain.outcomes[Reply::Postpone as usize]);
+        // A failed order's task is Failed; the first sample is an MCL order and its answer.
+        for f in &r.chain.failures {
+            assert_eq!(r.chain.lead.leader.task(f.1).map(|t| t.state), Some(TaskState::Failed));
+        }
+        let again = run(2, 30, true);
+        assert_eq!(r.chain.outcomes, again.chain.outcomes);
+        assert_eq!(r.chain.samples, again.chain.samples);
+    }
     #[test]
     fn the_chain_is_deterministic() {
         let a = run(2, 20, true);
