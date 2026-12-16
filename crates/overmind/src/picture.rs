@@ -105,8 +105,9 @@ pub const FORGOTTEN: u8 = 10;
 impl Report {
     /// Confidence on `today`, percent; 0 when forgotten.
     pub fn confidence(&self, today: u32) -> u8 {
-        let age = today.saturating_sub(self.day).min(100) as u8;
-        let c = base_confidence(self.evidence).saturating_sub(age * FADE_PER_DAY);
+        let age = today.saturating_sub(self.day).min(100);
+        let fade = (age * FADE_PER_DAY as u32).min(255) as u8;
+        let c = base_confidence(self.evidence).saturating_sub(fade);
         if c < FORGOTTEN { 0 } else { c }
     }
 }
@@ -210,6 +211,14 @@ pub fn line(day: u32, truth: &State, believed: &Believed) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_old_report_stays_forgotten() {
+        let r = Report { measure: Measure::Food, value: 80, evidence: Evidence::Own, day: 0 };
+        for today in [10, 26, 30, 40, 100, 400] {
+            assert_eq!(r.confidence(today), 0, "day {today}");
+        }
+    }
 
     fn rep(m: Measure, value: u8, evidence: Evidence, day: u32) -> Report {
         Report { measure: m, value, evidence, day }
