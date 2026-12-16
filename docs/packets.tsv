@@ -160,7 +160,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 6L5	6	L	6S1	S	open		The adapters, the old reader, the old composer and their types removed	`lingua`	they do not exist
 6S1	6	S	5L10	S	open		Every speech path emits `say` in MCL and stores what is heard as MCL; the older talk and demo converted or retired by OD11	`town`, `talk`, `phrase`, `voice`	no caller of the adapters
 6S2	6	S	6S1	S	open		Acts handled by minds: order, permit, forbid, advise, complain, praise, comfort, confirm, deny, introduce, report, correct, explain, describ	`town/src/reply.rs`, `motive.rs`, `answers/`	each has a reply and can be started, in a test
-6S3	6	S	1S3	S	open		The town's state, true and believed: food security, economic stability, public trust, felt safety, cohesion, known threats, public needs; th	`overmind/src/town.rs`, `town`	a hidden shortage is absent from the leader's picture
+6S3	6	S	1S3	S	done		The town's state, true and believed: food security, economic stability, public trust, felt safety, cohesion, known threats, public needs; th	`overmind/src/town.rs`, `town`	a hidden shortage is absent from the leader's picture
 6S4	6	S	6S3	S	open		Collective belief and the town's memory as a thing of its own, apart from the chronicle and the board	`overmind`, `know`	the town can hold something false
 6S5	6	S	6S3	S	open		The leader: an ordinary mind with other information and other actions; notices and tasks with a cause, an author, a receiver, a budget, a de	`overmind/src/standing.rs`, `town/src/project.rs`, `board.rs	a task is published from a reported need and lapses when the cause is gone
 6S6	6	S	6S5,6S2	S	open		Orders through MCL: the receiver may accept, refuse, bargain, postpone or judge it impossible	`town`	all five outcomes occur in a 30-day run
