@@ -1690,7 +1690,7 @@ pub(super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) 
     let mut out = say_set(&message, &who, super::compose::Style { contract: plan.register != Register::Curt }, plan.register, &set);
     // A filler before a statement ("Well, the bread is ready."): the speaker's own, the meaning is the same.
     if let (Ok(text), Some(w), Act::Assert) = (out.as_mut(), var.idiom.opener_word(), plan.utt.act) {
-        if plan.register != Register::Curt && !text.ends_with('?') {
+        if plan.register != Register::Curt && !text.ends_with('?') && text.contains(' ') {
             *text = with_opener(w, text);
         }
     }

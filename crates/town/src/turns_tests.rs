@@ -189,6 +189,25 @@ fn a_resident_with_work_waiting_ends_a_talk_it_has_had_enough_of_and_walks_on() 
 const WALKED: u32 = 5 * 60;
 
 #[test]
+fn a_resident_who_says_it_must_go_is_sent_to_work_and_not_before() {
+    let mut t = counter(true);
+    let host = t.host;
+    let work = t.sim.world().people[host.index()].work;
+    assert!(t.sim.errand(host).is_none());
+    let mut said = Vec::new();
+    for q in ["Where is the inn?", "Where is the shrine?", "Where is the forge?", "Where is the well?", "Where is the farm?", "Where is the store?"] {
+        said.extend(t.say(q, 10));
+        if said.iter().any(|x| x.1 == "I should get back to work.") {
+            break;
+        }
+        assert!(t.sim.errand(host).is_none(), "no errand before the leave-taking: {said:?}");
+    }
+    assert!(said.iter().any(|x| x.1 == "I should get back to work."), "{said:?}");
+    let e = t.sim.errand(host).expect("the body goes on an errand");
+    assert_eq!(e.goal, sim::Goal::Place(work));
+}
+
+#[test]
 fn hunger_and_a_grudge_and_the_hour_give_their_own_reasons() {
     let mut t = counter(true);
     let host = t.host;

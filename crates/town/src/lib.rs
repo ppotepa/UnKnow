@@ -550,6 +550,15 @@ impl Life {
         let before = self.chat.counters();
         let mut gm = speech::GroundMut { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_mut(), projects: &self.projects, stands, minds: self.minds.as_mut() };
         let spoken = self.chat.tick(now, &mut gm);
+        // Packet OP: a resident who said "I should get back to work." goes there (the talk lets it go).
+        for (who, why) in self.chat.take_gone() {
+            if let Some(place) = turns::destination(cx.sim.world(), who, why) {
+                if self.wait.is_some_and(|w| w.who == who) {
+                    self.end_talk(cx);
+                }
+                cx.sim.send(who, Goal::Place(place), now.plus(turns::ERRAND_FOR));
+            }
+        }
         for (who, held) in self.chat.overheard.take_waiting() {
             cx.soc.minds.hear_held(who, held, now);
         }

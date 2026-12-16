@@ -93,6 +93,8 @@ pub struct Turns {
     walked: Vec<(PersonId, PersonId, GameTime)>,
     woken: Vec<(PersonId, GameTime)>,
     said_more: Vec<(PersonId, PersonId, Concept, u64)>,
+    /// Residents who said a leave-taking and whose body has not been sent yet (drained the same tick).
+    gone: Vec<(PersonId, Leaving)>,
 }
 
 /// The act of a line, read without a context: whether the other asks something.
@@ -139,6 +141,22 @@ pub fn leaving(me: PersonId, to: PersonId, g: &Ground, n: u32) -> Option<Leaving
         None
     }
 }
+
+/// Where a resident who says it must go is to go: to its work for "I should get back to work.", to a
+/// place with food for "I must get something to eat." (the inn if there is one, else home), home when late.
+/// `None` for a grudge (the body stays where it is).
+pub fn destination(world: &world::World, who: PersonId, why: Leaving) -> Option<kernel::PlaceId> {
+    let p = world.people.get(who.index())?;
+    match why {
+        Leaving::Work => Some(p.work),
+        Leaving::Hunger => world.places.iter().find(|pl| pl.kind == world::PlaceKind::Tavern).map(|pl| pl.id).or(Some(p.home)),
+        Leaving::Late => Some(p.home),
+        Leaving::Grudge => None,
+    }
+}
+
+/// How long the errand of a resident who walks on lasts.
+pub const ERRAND_FOR: u64 = 20 * GameTime::MINUTE;
 
 /// What more `me` holds on the topic of the answer it just gave, if anything: the stock of the thing
 /// whose price it named, as it holds it (`reply::own_things`, the stock the price was asked of), said as the composer words it.
@@ -299,6 +317,16 @@ impl Turns {
         }
         self.items.retain(|i| !(i.me == me && i.to == to && i.kind == Kind::After));
         self.push(Item { me, to, kind: Kind::Leave(why), due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None });
+    }
+
+    /// `me` said a leave-taking for `why`: its body is to go to work or to food.
+    pub fn note_gone(&mut self, me: PersonId, why: Leaving) {
+        self.gone.push((me, why));
+    }
+
+    /// The residents to send on their way, once.
+    pub fn take_gone(&mut self) -> Vec<(PersonId, Leaving)> {
+        std::mem::take(&mut self.gone)
     }
 
     /// `me` has left the talk with `to` and does not take it up until `until`.

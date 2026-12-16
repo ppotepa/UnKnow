@@ -40,7 +40,9 @@ fn scene_of(kind: Kind, honesty: u8, held: u16) -> Scene {
     let sim = Sim::new(world);
     let h = Unit::HALF;
     let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
-    let soc = Society::from_world(sim.world(), persona, sim.now());
+    let mut soc = Society::from_world(sim.world(), persona, sim.now());
+    // the asker is not liked: that is whom a dishonest resident lies to
+    soc.minds.adjust(ME, asker, 0, -30, 0);
     let mut living = Living::seed(sim.world(), 1);
     if held > 0 {
         living.ledger.import(&mut living.things, kind, held, At::Held(ME), Owner::Person(ME)).expect("a thing");
@@ -109,7 +111,7 @@ fn a_dishonest_resident_lies_and_an_honest_one_does_not() {
     let liar = scene(0, 1);
     let honest = scene(100, 1);
     let (mut lied, mut other) = (0, 0);
-    for day in 0..40 {
+    for day in 0..200 {
         let (text, lies) = liar.says(HAVE, day, deceit());
         if lies.is_empty() {
             assert_eq!(text, "I have one notebook.");
@@ -125,7 +127,7 @@ fn a_dishonest_resident_lies_and_an_honest_one_does_not() {
         assert_eq!(text, "I have one notebook.");
         other += lies.len();
     }
-    assert!(lied >= 15 && lied <= 38, "{lied} of 40");
+    assert!((20..=60).contains(&lied), "{lied} of 200: about one in five");
     assert_eq!(other, 0);
 }
 
@@ -312,13 +314,13 @@ fn what_is_in_sight_is_never_denied_only_put_off() {
     let mut s = scene(0, 1);
     s.near(true);
     let mut put_off = 0;
-    for d in 0..40 {
+    for d in 0..100 {
         let (text, lies) = s.says(HAVE, d, deceit());
         for l in &lies {
             assert_eq!(l.how, crate::deceit::How::PutOff);
             put_off += 1;
             println!("put off: {text}");
-            assert!(text.to_lowercase().contains("tomorrow"), "{text}");
+            assert!(text.to_lowercase().contains("sell"), "{text}");
         }
     }
     assert!(put_off > 0);

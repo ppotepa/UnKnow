@@ -121,6 +121,19 @@ pub fn profile(seed: u64, who: PersonId, p: &Person) -> Idiom {
     i
 }
 
+/// Whether the resident puts its filler before the line numbered `line`: about one line in five for a
+/// talkative resident, one in eight for a plain one, none for a terse one; never on two lines in a row
+/// (the previous line's draw is the same draw, so the rule needs no state).
+pub fn opener_now(seed: u64, line: u64, who: PersonId, p: &Person) -> bool {
+    let per_cent = match talk_of(p) {
+        Talk::Terse => return false,
+        Talk::Plain => 12,
+        Talk::Talkative => 20,
+    };
+    let on = |l: u64| draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x0FE2, l, 100) < per_cent;
+    on(line) && !(line > 0 && on(line - 1))
+}
+
 /// The same person in a mood: a short, sharp or low speaker drops the fillers and the courtesies; calm
 /// gives the profile as it is.
 pub fn in_mood(base: Idiom, mood: &Mood) -> Idiom {
@@ -161,6 +174,20 @@ mod tests {
         let short = in_mood(base, &sharp);
         assert_eq!(short.opener, 0);
         assert_eq!(in_mood(base, &Mood::CALM), base);
+    }
+
+    #[test]
+    fn an_opener_comes_on_about_one_line_in_five_for_a_talker_and_never_twice_in_a_row() {
+        let people = folk(1);
+        let talker = people.iter().find(|p| talk_of(p) == Talk::Talkative).expect("a talkative resident");
+        let terse = people.iter().find(|p| talk_of(p) == Talk::Terse);
+        let on: Vec<bool> = (1..=1000u64).map(|l| opener_now(1, l, talker.id, talker)).collect();
+        let n = on.iter().filter(|b| **b).count();
+        assert!((80..=200).contains(&n), "{n} of 1000");
+        assert!(on.windows(2).all(|w| !(w[0] && w[1])));
+        if let Some(t) = terse {
+            assert!((1..=1000u64).all(|l| !opener_now(1, l, t.id, t)));
+        }
     }
 
     #[test]

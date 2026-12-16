@@ -16,7 +16,7 @@ use std::cell::RefCell;
 
 use kernel::{draw_below, stream, GameTime, PersonId};
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Concept, Det, Register, SpeechPlan, Time};
+use lingua::english::{Act, Concept, Det, Register, SpeechPlan};
 use world::things::{At, Kind, Owner};
 
 use crate::handle;
@@ -24,8 +24,6 @@ use crate::speech::{Chat, Ground};
 
 /// The salt of the draws of a lie.
 const SALT: u64 = 0x4F47_4445;
-/// The pressure that must be passed before a lie is likely.
-const THRESHOLD: i32 = 60;
 /// The most a lie is likely, in percent.
 const CAP: i32 = 90;
 /// Lies kept in the log.
@@ -41,7 +39,7 @@ pub enum How {
     Deny,
     /// "I have one loaf." with more held.
     Understate,
-    /// "I will sell you the notebook tomorrow." with the thing in hand.
+    /// "I don't sell the notebook." with the thing in sight (it is not for sale).
     PutOff,
 }
 
@@ -140,23 +138,27 @@ pub fn in_sight(g: &Ground, asker: PersonId, ids: &[world::things::ThingId]) -> 
     handle::visible(&l.things, s, &others).iter().any(|(id, _)| ids.contains(id))
 }
 
-/// How much a resident is tempted to lie, before the draw: from honesty, scarcity, a thing held for another,
-/// how much the asker is liked and trusted.
-pub fn pressure(honesty: u8, held: u32, entrusted: bool, liking: i8, trust: i8) -> i32 {
-    let scarcity = match held {
-        0 => 0,
-        1 => 40,
-        2 => 30,
-        3 => 20,
-        4..=6 => 10,
-        _ => 0,
-    };
-    (100 - i32::from(honesty)) + scarcity + if entrusted { 30 } else { 0 } - i32::from(liking) / 2 - i32::from(trust) / 4
-}
+/// The honesty from which a resident never lies, and the honesty below which it is called dishonest.
+const HONEST: u8 = 60;
+const DISHONEST: u8 = 30;
 
-/// The chance of a lie, in percent.
-pub fn chance(pressure: i32) -> u32 {
-    (pressure - THRESHOLD).clamp(0, CAP) as u32
+/// The chance of a lie, in percent: none from an honest resident (honesty from 60); a dishonest one (below
+/// 30) asked for a scarce thing by someone it dislikes lies about one time in five; the others rarely. A
+/// thing held for another counts as scarce; one who is liked is lied to half as much; plenty is not lied about.
+pub fn chance(honesty: u8, held: u32, entrusted: bool, liking: i8, trust: i8) -> u32 {
+    if honesty >= HONEST {
+        return 0;
+    }
+    let base: u32 = if honesty < DISHONEST { 4 } else { 1 };
+    let scarce: u32 = match held {
+        1..=3 => 4,
+        4..=6 => 2,
+        _ => 0,
+    } + if entrusted { 4 } else { 0 };
+    let dislike: u32 = if liking < 0 || trust < -20 { 12 } else { 0 };
+    let p = if scarce == 0 { base / 2 } else { base + scarce + dislike };
+    let p = if liking >= 20 { p / 2 } else { p };
+    p.min(CAP as u32)
 }
 
 /// The lie `me` tells `asker` of the things of `kind` it holds (`mine`, with quantities), if it tells one:
@@ -173,7 +175,7 @@ pub fn lie(me: PersonId, asker: PersonId, now: GameTime, g: &Ground, og: &Og, ki
     let held: u32 = mine.iter().map(|m| u32::from(m.1)).sum();
     let person = g.sim.world().people.get(me.index())?;
     let rel = g.soc.minds.relation(me, asker);
-    let p = chance(pressure(person.character.honesty, held, entrusted(g, mine, me), rel.liking, rel.trust));
+    let p = chance(person.character.honesty, held, entrusted(g, mine, me), rel.liking, rel.trust);
     if p == 0 {
         return None;
     }
@@ -198,7 +200,8 @@ pub fn lie(me: PersonId, asker: PersonId, now: GameTime, g: &Ground, og: &Og, ki
     let say = match how {
         How::Deny => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(concept)).no(),
         How::Understate => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Det(concept, Det::Bare, Some(mine[0].0 .0))).qty(said),
-        How::PutOff => Say::new(Act::Assert, Concept::Sell).agent(Np::Speaker).patient(Np::Addressee).thing(Np::The(concept)).time(Time::Tomorrow),
+        // the thing is in sight, so a put-off says why: it is not for sale
+        How::PutOff => Say::new(Act::Assert, Concept::Sell).agent(Np::Speaker).thing(Np::The(concept)).no(),
     };
     Some(say.register(reg).plan())
 }
