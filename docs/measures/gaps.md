@@ -1189,3 +1189,153 @@ Packets 2, 3 and 4 of the plan above (the decision layer for lines the reader al
 By reply, all 1221 turns of the suite: "No thanks." 45 to 0; "I don't know." 86 to 56; "Thank you very much." (to an "Ok.") 10 to 1; a refusal with a `because` 2 to 9; "Sorry, what do you mean?" 230 to 241 (the generic request fallback is now this, where nothing grounds a request, instead of a bare refusal: honest, F5c option b). Cracked cells of the lab: gaps 332 to 318, basic 63 to 63, new `answers.txt` 41 to 28.
 
 What stays unanswered in these groups is the reader's: no reading of "How old are you?", "Where are you from?", "Are you married?", "Do you understand me?", "Who do you work for?", "How do you make a living?", "Follow me.", "Stop.", "Show me how." and the lines with unknown words (these are 138 of the 243). The age and origin arms are written and tested with a hand-built reading. `docs/dialogs/answers.txt` (14 scenarios, 43 turns) holds what `gaps.txt` cannot: the talk about the talk with its thread kept, and the resident's hunger, hour and character set. Facts the world lacks: `docs/state/answers.md`.
+## After intent classes (2026-12-16)
+
+Built: `crates/lingua/data/intents.txt` (25 classes, about 500 patterns, casual and softener rows, synonym classes) and `crates/lingua/src/english/intents.rs`, plugged in `read::analyze` (see `docs/state/intents.md`). Measured with the same lab, `gaps.txt` on `dev-talk`, seed 1, one run, before and after the same binary build apart from this change. The audit's classification script was not kept, so the table below is a new proxy script over the transcripts (reply class: fallback replies "Sorry, what do you mean?", "What is a X?" and the like are U when a word was unknown and R otherwise; "I don't know.", "No thanks.", "I won't say." are M; "Which one do you mean?" and "Thank you very much." to Ok/Yes/No are C; the rest G). It counts 170 good lines before (the audit's by-hand count was 158), so compare the proxy with itself: the change is **+97 good lines (170 to 267)**. The audit's by-hand bound was +72 net; the proxy gain is larger because several classes (the way, the date, news, a bed and a meal, employment) close lines the experiment had not written rules for. Not tuned on the corpus: classes were written from the intent, and the corpus was only read afterwards for what each class missed.
+
+| class | before | after |
+|---|---|---|
+| G | 170 | 267 |
+| M | 136 | 116 |
+| U | 149 | 104 |
+| R | 153 | 124 |
+| C | 38 | 35 |
+
+`basic.txt` on dev-talk: cracked cells 63 before, 61 after (lines: Hello again., Good evening., Where can I find work? now answered). `gaps.txt` cracked cells (lab flag count) 332 before, 364 after: more lines are read and then fail a decision indicator, as expected; no line went from good to not good.
+
+By scenario (good before, good after; then M/U/R/C before to after):
+
+| scenario (first line) | lines | G before | G after | change | M/U/R/C |
+|---|---|---|---|---|---|
+| id-job ("What is your job?") | 9 | 3 | 9 | +6 | 2/4/0/0 to 0/0/0/0 |
+| id-job-2 ("Are you a baker?") | 6 | 0 | 2 | +2 | 2/1/3/0 to 2/1/1/0 |
+| id-what ("What are you?") | 6 | 2 | 6 | +4 | 1/2/1/0 to 0/0/0/0 |
+| id-what-2 ("what are you") | 6 | 0 | 4 | +4 | 4/2/0/0 to 2/0/0/0 |
+| id-name ("What is your name?") | 8 | 4 | 8 | +4 | 2/2/0/0 to 0/0/0/0 |
+| id-name-2 ("Tell me your name.") | 5 | 1 | 4 | +3 | 2/1/1/0 to 1/0/0/0 |
+| id-family ("Do you have a family?") | 7 | 0 | 0 | +0 | 1/4/2/0 to 1/4/2/0 |
+| id-age ("How old are you?") | 7 | 0 | 0 | +0 | 2/3/2/0 to 2/3/2/0 |
+| id-origin ("Where are you from?") | 8 | 2 | 2 | +0 | 0/3/3/0 to 0/3/3/0 |
+| feel-how ("How are you?") | 11 | 5 | 11 | +6 | 1/2/1/2 to 0/0/0/0 |
+| feel-hungry ("Are you hungry?") | 6 | 0 | 0 | +0 | 3/1/2/0 to 4/0/2/0 |
+| feel-tired ("Are you tired?") | 6 | 0 | 0 | +0 | 2/1/3/0 to 2/1/3/0 |
+| feel-sad ("You look sad.") | 9 | 0 | 0 | +0 | 4/4/1/0 to 4/4/1/0 |
+| feel-sick ("Are you sick?") | 5 | 0 | 0 | +0 | 3/1/1/0 to 3/1/1/0 |
+| place-where ("Where is the inn?") | 8 | 3 | 4 | +1 | 2/3/0/0 to 2/2/0/0 |
+| place-how ("How do I get to the well?") | 9 | 1 | 8 | +7 | 1/3/4/0 to 0/1/0/0 |
+| place-indirect ("Do you know where the inn is?") | 7 | 5 | 7 | +2 | 0/0/2/0 to 0/0/0/0 |
+| place-near ("Is there a shop near here?") | 9 | 3 | 7 | +4 | 1/2/3/0 to 1/1/0/0 |
+| place-far ("How far is the inn?") | 5 | 1 | 1 | +0 | 0/0/2/2 to 0/0/2/2 |
+| place-here ("What is this place?") | 6 | 3 | 4 | +1 | 0/0/2/1 to 0/0/1/1 |
+| time-now ("What time is it?") | 8 | 2 | 5 | +3 | 3/0/0/3 to 0/0/0/3 |
+| time-day ("What day is it?") | 6 | 3 | 5 | +2 | 0/2/0/1 to 0/0/0/1 |
+| weather ("How is the weather?") | 9 | 1 | 1 | +0 | 2/0/3/3 to 2/0/3/3 |
+| goods-have ("Do you sell bread?") | 9 | 2 | 6 | +4 | 3/2/2/0 to 3/0/0/0 |
+| goods-want ("I want some bread.") | 10 | 8 | 8 | +0 | 0/0/2/0 to 0/0/2/0 |
+| goods-price ("How much for the bread?") | 9 | 3 | 9 | +6 | 2/1/3/0 to 0/0/0/0 |
+| goods-buy ("Can I buy bread?") | 10 | 4 | 5 | +1 | 1/1/2/2 to 1/0/2/2 |
+| goods-what ("What do you have?") | 9 | 0 | 0 | +0 | 4/3/2/0 to 4/3/2/0 |
+| goods-other ("Do you have apples?") | 9 | 3 | 4 | +1 | 2/2/2/0 to 2/2/1/0 |
+| goods-sell ("I want to sell my knife.") | 6 | 1 | 1 | +0 | 2/0/2/1 to 2/0/2/1 |
+| goods-bargain ("That is too expensive.") | 10 | 1 | 1 | +0 | 0/3/1/5 to 0/3/1/5 |
+| goods-pay ("Here is the money.") | 8 | 0 | 0 | +0 | 1/1/6/0 to 1/1/6/0 |
+| goods-gift ("Can I have it for free?") | 6 | 1 | 1 | +0 | 0/1/1/3 to 0/1/1/3 |
+| req-help ("Can you help me?") | 10 | 2 | 2 | +0 | 7/1/0/0 to 7/1/0/0 |
+| req-give ("Could you give me some bread?") | 7 | 1 | 1 | +0 | 3/1/2/0 to 3/1/2/0 |
+| req-lend ("Lend me your axe.") | 7 | 4 | 4 | +0 | 3/0/0/0 to 3/0/0/0 |
+| req-come ("Will you come with me?") | 8 | 0 | 0 | +0 | 5/1/2/0 to 5/1/2/0 |
+| req-work ("Do you have any work for me?") | 10 | 5 | 10 | +5 | 4/1/0/0 to 0/0/0/0 |
+| req-stay ("Can I stay here tonight?") | 7 | 1 | 2 | +1 | 4/0/2/0 to 4/0/1/0 |
+| req-teach ("Can you teach me?") | 7 | 0 | 0 | +0 | 0/3/4/0 to 0/3/4/0 |
+| req-tell ("Tell me something.") | 8 | 0 | 0 | +0 | 5/2/1/0 to 5/2/1/0 |
+| req-open ("Open the shop.") | 8 | 0 | 0 | +0 | 4/0/4/0 to 4/0/4/0 |
+| opin-like ("Do you like it here?") | 9 | 0 | 0 | +0 | 5/3/0/1 to 5/2/0/2 |
+| opin-think ("What do you think of Bran?") | 9 | 1 | 1 | +0 | 0/3/5/0 to 0/3/5/0 |
+| opin-prefer ("Which do you prefer, bread or cheese?") | 7 | 0 | 0 | +0 | 0/5/2/0 to 0/5/2/0 |
+| opin-agree ("I think so.") | 10 | 2 | 2 | +0 | 3/0/5/0 to 3/0/5/0 |
+| town-who ("Who lives here?") | 10 | 0 | 0 | +0 | 4/5/1/0 to 4/5/1/0 |
+| town-tell ("Tell me about Bran.") | 10 | 5 | 5 | +0 | 3/1/1/0 to 3/1/1/0 |
+| town-news ("Any news?") | 11 | 5 | 10 | +5 | 2/0/2/2 to 1/0/0/0 |
+| town-gossip ("I heard the smith lost his hammer.") | 7 | 1 | 1 | +0 | 2/2/2/0 to 2/2/2/0 |
+| town-danger ("Is it safe here?") | 8 | 0 | 0 | +0 | 4/2/2/0 to 4/2/2/0 |
+| town-find ("Has anyone seen my friend?") | 9 | 2 | 2 | +0 | 5/0/2/0 to 5/0/2/0 |
+| town-business ("How is business?") | 8 | 0 | 0 | +0 | 1/2/3/2 to 1/2/3/2 |
+| thanks ("Thank you.") | 11 | 9 | 11 | +2 | 0/1/1/0 to 0/0/0/0 |
+| sorry ("Sorry.") | 10 | 8 | 10 | +2 | 0/1/1/0 to 0/0/0/0 |
+| bye ("Goodbye.") | 14 | 13 | 14 | +1 | 1/0/0/0 to 0/0/0/0 |
+| hello ("Hello.") | 15 | 11 | 15 | +4 | 0/3/1/0 to 0/0/0/0 |
+| hello-name ("Hello, my name is Ada.") | 9 | 7 | 8 | +1 | 0/2/0/0 to 0/1/0/0 |
+| praise ("You are kind.") | 12 | 4 | 4 | +0 | 0/2/5/1 to 0/2/5/1 |
+| insult ("You are stupid.") | 10 | 0 | 0 | +0 | 0/8/2/0 to 0/8/2/0 |
+| cmd ("Follow me.") | 15 | 0 | 0 | +0 | 5/3/6/1 to 5/3/6/1 |
+| meta-understand ("Do you understand me?") | 7 | 0 | 0 | +0 | 1/3/3/0 to 1/3/3/0 |
+| meta-repeat ("Repeat that.") | 12 | 1 | 1 | +0 | 1/0/8/2 to 1/0/8/2 |
+| meta-notunderstand ("I do not understand.") | 12 | 0 | 0 | +0 | 2/3/7/0 to 2/3/7/0 |
+| meta-ok ("Ok.") | 16 | 7 | 9 | +2 | 0/0/5/4 to 0/0/3/4 |
+| polite ("Could you please tell me where the inn is?") | 10 | 3 | 6 | +3 | 2/2/3/0 to 0/1/3/0 |
+| indirect ("Do you know what time it is?") | 10 | 4 | 4 | +0 | 3/1/2/0 to 3/1/2/0 |
+| typo ("wat is ur job") | 15 | 1 | 11 | +10 | 0/13/1/0 to 2/1/1/0 |
+| nonsense ("Asdf qwerty.") | 18 | 1 | 1 | +0 | 0/12/5/0 to 0/12/5/0 |
+| nonsense-2 ("What is quantum physics?") | 18 | 9 | 9 | +0 | 0/7/2/0 to 0/7/2/0 |
+| body ("Do you have a hammer?") | 10 | 1 | 1 | +0 | 4/1/2/2 to 4/1/2/2 |
+
+Lines that are read (most of them correctly) and still get no good answer: decision, composer or lexicon work for other workers (M: "I don't know.", "No thanks."; C: wrong answer). Newly read by the classes and now in this list: "are u hungry", "hellp", "plz help me", "do u like it here". The rest were already read before.
+
+- id-job-2: Are you a smith? [M] | Do you work here? [M]
+- id-what-2: Are you a person? [M] | Are you a man? [M]
+- id-name-2: You are? [M]
+- id-family: Do you have a family? [M]
+- id-age: Are you old? [M] | Are you young? [M]
+- feel-hungry: Are you hungry? [M] | Do you want to eat? [M] | Do you need food? [M] | are u hungry [M]
+- feel-tired: Are you tired? [M] | Did you sleep well? [M]
+- feel-sad: Are you sad? [M] | Why are you sad? [M] | Are you angry? [M] | Are you happy? [M]
+- feel-sick: Are you sick? [M] | Are you hurt? [M] | Do you feel well? [M]
+- place-where: Where is the market? [M] | Where is the mayor? [M]
+- place-near: Where can I buy bread? [M]
+- place-far: Is it far? [C] | Is it close? [C]
+- place-here: Is this a town? [C]
+- time-now: Is it morning? [C] | Is it late? [C] | Is it still early? [C]
+- time-day: Is it Monday? [C]
+- weather: How is the weather? [M] | Is it going to rain? [C] | Is it cold today? [C] | It is hot today. [C] | Will it rain tomorrow? [M]
+- goods-have: Do you sell bread? [M] | Is there bread? [M] | You got bread? [M]
+- goods-buy: Can I buy some? [C] | I'll take it. [C] | Sell me some bread. [M]
+- goods-what: What do you have? [M] | What do you sell? [M] | What can I buy here? [M] | Show me what you have. [M]
+- goods-other: Do you sell eggs? [M] | Do you sell tools? [M]
+- goods-sell: Will you buy my knife? [M] | Do you buy things? [M] | How much will you give me for it? [C]
+- goods-bargain: That is too expensive. [C] | Too much. [C] | Is that your best price? [C] | What about three? [C] | That is a fair price. [C]
+- goods-pay: Can I pay with eggs? [M]
+- goods-gift: Can I have it for free? [C] | Can you give it to me for nothing? [C] | Give it to me on credit. [C]
+- req-help: Can you help me? [M] | Help me please. [M] | Could you help me? [M] | Will you help me? [M] | Would you mind helping me? [M] | Please help. [M] | Can I ask you for something? [M]
+- req-give: Give me some water. [M] | Can you give me a coin? [M] | Can I have some water? [M]
+- req-lend: Lend me your axe. [M] | Could you spare a coin? [M] | Can you spare some food? [M]
+- req-come: Will you come with me? [M] | Come with me. [M] | Can you come with me? [M] | Can you walk with me? [M] | Will you go with me to the inn? [M]
+- req-stay: Can I stay here tonight? [M] | May I sleep here? [M] | Is there a bed free? [M] | Can I stay a while? [M]
+- req-tell: Tell me something. [M] | Can you tell me something? [M] | Say something. [M] | Tell me more. [M] | Go on. [M]
+- req-open: Open the shop. [M] | Open the door. [M] | Can you open the shop for me? [M] | When do you open? [M]
+- opin-like: Do you like it here? [C] | Do you like your work? [M] | Do you like bread? [M] | Do you like me? [M] | Are you happy here? [M] | Do you like this town? [M] | do u like it here [C]
+- opin-agree: Really? [M] | Are you sure? [M] | Is that true? [M]
+- town-who: Who lives here? [M] | Who is the mayor? [M] | Who owns the inn? [M] | Who are your neighbours? [M]
+- town-tell: Tell me about the smith. [M] | Tell me about this town. [M] | What do you know about Bran? [M]
+- town-news: What happened here? [M]
+- town-gossip: Did you hear about the smith? [M] | What do people say about the mayor? [M]
+- town-danger: Are there wolves? [M] | Is there any trouble? [M] | Should I be afraid? [M] | Is the road safe? [M]
+- town-find: Is Bran here? [M] | Have you seen Bran? [M] | Where is Bran? [M] | Where does Bran live? [M] | Is Bran at home? [M]
+- town-business: How is business? [C] | Are you busy? [M] | Is it quiet today? [C]
+- praise: That is great. [C]
+- cmd: Wait here. [M] | Wait. [M] | Stay here. [M] | Come here. [M] | Be quiet. [M] | Look at this. [C]
+- meta-understand: Can you hear me? [M]
+- meta-repeat: What did you say? [M] | Could you repeat that? [C] | Can you say it again? [C]
+- meta-notunderstand: Why? [M] | Why not? [M]
+- meta-ok: Ok. [C] | Okay. [C] | Yes. [C] | Yes please. [C]
+- indirect: Can you tell me what you do? [M] | Tell me what you sell. [M] | Let me know the price. [M]
+- typo: hellp [M] | plz help me [M]
+- body: What do you make? [M] | What do you make here? [M] | Can you make me a knife? [M] | Can you fix this? [C] | Can you sharpen this? [C] | What do you sell here? [M]
+
+Pins and tests judged (all better or same, so re-recorded; `lingua`, `town`, `app-headless` all pass after):
+- `golden/town-pin-heard.txt`, 17 lines (reading table): "How's it going?" Go of "it" to Be/Fine (better: was answered "Which one do you mean?"); "Where can I find the smith?" Find with a missing thing to a clean where-is (better); "How do I get to the well?" no reading to where-is (better); "Can you show me the way to the farm?" Request Tell to where-is (better); "I'm looking for work." Look to Need (better, now answered); "any work going" Go to Need (same); "What's new in town?" same reading, fewer lost roles (same); "What does a loaf cost?" What to HowMuch (better); "Have you got any salt?", "got any bread", "anything new" no reading to a reading (better); "Pardon me, I did not mean that." unsupported flag gone (better). Each listed twice (baseline and corpus).
+- `golden/town-pin-said-corpus.txt`, 3 lines: "How's it going?" "Which one do you mean?" to "I am well." (better); "How do I get to the well?" "Sorry, what do you mean?" to "The well is The Well." (better); "Do you know anyone who needs a hand?" "I don't know." to "I heard that you need work." (better).
+- `golden/profile-full.txt`: only hashes moved (seeds 1 and 2; counts of lines unchanged). It cannot be judged line by line; the cause is the reader readings above in the full profile's talk. Re-recorded.
+- Unit tests changed: `tests.rs` (How is it going? now reads back as the wellbeing content, same meaning), `vocab_tests.rs` (the "show me the way" line moved to "tell me about the farm" for the Tell concept), `coverage.rs` (three known-gap markers removed: "Farewell, friend.", "I apologize for that.", "Have you got bread?" now pass).
+- `lingua-bench --check`: clean after re-writing `docs/bench/read-corpus.txt` (read 81 to 82 of 120) and `round-trip.txt` (two lines read back as the equal reading: Find to Be, Look to Need; same 2 to 1 of 75 composed). `READS_BACK_AT_LEAST` test passes unchanged.
+- Packet OB (coordinator's addition): leads "As I said," / "Like I said," / "You asked me that yesterday." are stripped by `[lead]` and the rest is read (the repeat is not recorded, `Analysis` has no place for it); "You again.", "Back so soon?", "Good to see you again." read as greetings; test `lead_ins_and_known_greetings_of_the_composer_read_back` runs the composer's lines through the reader.
+

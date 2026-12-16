@@ -49,6 +49,7 @@ pub mod formula;
 pub mod frame;
 pub mod frames;
 mod general;
+pub mod intents;
 pub mod irregular;
 pub mod lead;
 pub mod manner;
@@ -827,6 +828,7 @@ mod plan_tests;
 #[cfg(test)]
 mod tests_lex;
 #[cfg(test)] mod noungroup_tests;
+#[cfg(test)] mod intents_tests;
 #[cfg(test)] mod verbgroup_tests;
 #[cfg(test)] mod order_tests;
 #[cfg(test)] mod compose_tests;
