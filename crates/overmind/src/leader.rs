@@ -240,6 +240,14 @@ impl Leader {
         }
     }
 
+    /// A taken task cannot be done by its receiver and fails (packet 6S6).
+    pub fn fail(&mut self, id: u32) -> bool {
+        match self.tasks.iter_mut().find(|t| t.id == id && matches!(t.state, TaskState::Taken(_))) {
+            Some(t) => { t.state = TaskState::Failed; true }
+            None => false,
+        }
+    }
+
     /// The author takes an open task back.
     pub fn withdraw(&mut self, id: u32) -> bool {
         match self.tasks.iter_mut().find(|t| t.id == id && t.state == TaskState::Open) {
