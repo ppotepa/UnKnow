@@ -101,3 +101,55 @@ fn probe_cases() {
         println!("{}\n   say  {:?}\n   read {}", c.text, said(&m), if same == Some(true) { "SAME".to_string() } else { format!("{:?}", r.map(|r| r.spell())) });
     }
 }
+/// The header of a question as the reader gives it: sure of nothing is not said in a line.
+const Q: &str = "sp:speaker ad:addressee c:Sure s:None";
+
+/// Questions asked indirectly in the polite register: the same message as the direct question.
+const INDIRECT: &[Case] = &[
+    case("Could you tell me what time the shop opens?", "Could you tell me when the baker sells bread?", "AskWh {Q} | n0 Ev Sell agent:n1 theme:n2 time:n3 | n1 En D Baker given | n2 En D Bread | n3 En asked"),
+    case("Do you remember who sold you the axe?", "Could you tell me who sold you the axe?", "AskWh {Q} | n0 Ev Sell agent:n1 theme:n2 recipient:n3 t:past | n1 En asked | n2 En D Axe given | n3 En addressee"),
+    case("Could you tell me what time the shop opens?", "Could you tell me whether the shop is ready?", "AskIf {Q} | n0 Ev Be theme:n1 quality:n2 | n1 En D Shop given | n2 En D Ready"),
+    case("Could you tell me what time the shop opens?", "Could you tell me where the inn is?", "AskWh {Q} | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked"),
+];
+
+fn said_polite(m: &Message) -> Result<String, Gap> {
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &nobody };
+    say_in(m, &who, Style { contract: true }, crate::english::Register::Polite)
+}
+
+/// Embedded questions the composer does not word as they stand (it asks politely with "Could you tell
+/// me"), read as the direct question they ask.
+const INDIRECT_READ: &[Case] = &[
+    case("Do you remember who sold you the axe?", "Do you remember who sold you the axe?", "AskWh {Q} | n0 Ev Sell agent:n1 theme:n2 recipient:n3 t:past | n1 En asked | n2 En D Axe given | n3 En addressee"),
+    case("Do you remember who sold you the axe?", "Do you know where the inn is?", "AskWh {Q} | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked"),
+];
+
+fn indirect_message(c: &Case) -> Message {
+    Message::parse(&format!("mcl1 {}", c.mcl.replace("{Q}", Q))).unwrap_or_else(|e| panic!("{}: {e:?}", c.text))
+}
+
+#[test]
+fn indirect_questions_are_composed_politely_and_read_as_the_direct_question() {
+    for c in INDIRECT {
+        let m = indirect_message(c);
+        m.validate().unwrap_or_else(|e| panic!("{}: {e:?}", c.text));
+        assert_eq!(said_polite(&m).as_deref(), Ok(c.text), "{}", c.row);
+        // The plain register asks it directly: the same message is the direct question.
+        assert!(said(&m).unwrap().ends_with('?') && !said(&m).unwrap().starts_with("Could you tell"), "{}", c.text);
+        assert_eq!(read_back(c.text).map(|r| r.spell()), Some(m.spell()), "{}", c.text);
+    }
+    for c in INDIRECT_READ {
+        let m = indirect_message(c);
+        m.validate().unwrap_or_else(|e| panic!("{}: {e:?}", c.text));
+        assert_eq!(read_back(c.text).map(|r| r.spell()), Some(m.spell()), "{}", c.text);
+    }
+}
+
+#[test]
+#[ignore = "a probe"]
+fn probe_indirect() {
+    for c in INDIRECT {
+        let m = Message::parse(&format!("mcl1 {}", c.mcl.replace("{Q}", Q))).unwrap();
+        println!("{}\n  polite {:?}\n  plain  {:?}\n  read {:?}", c.text, said_polite(&m), said(&m), read_back(c.text).map(|r| r.spell()));
+    }
+}

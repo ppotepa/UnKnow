@@ -110,7 +110,7 @@ pub(super) fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
             cores.push(rest);
         }
     }
-    cores.into_iter().find_map(|core| conditional(core, text, cx).or_else(|| attitude(core, text, cx)))
+    cores.into_iter().find_map(|core| conditional(core, text, cx).or_else(|| attitude(core, text, cx)).or_else(|| indirect(core, text, cx)))
 }
 
 /// "If you had come, I would have stayed.": the if clause, a comma, the consequence.
@@ -213,4 +213,95 @@ fn found_as(m: Message, _c: &Clause, f: &Frame) -> Option<Reading> {
         confidence: 70,
         certainty: super::super::Certainty::Sure,
     })
+}
+
+// ----------------------------------------------------------------------- indirect questions
+
+/// What asks softly before an embedded question ("Could you tell me where the inn is?").
+const ASKERS: [&str; 6] = ["could you tell me", "can you tell me", "would you tell me", "do you know", "do you remember", "do you happen to know"];
+
+/// The role a question word asks for.
+fn asked_role(wh: &str) -> Option<Role> {
+    Some(match wh {
+        "who" => Role::Agent,
+        "what" => Role::Theme,
+        "where" => Role::Place,
+        "when" => Role::Time,
+        _ => return None,
+    })
+}
+
+/// The event of a message with a role asked: the node of the role, or a new one, is `asked`.
+fn with_asked(m: &Message, role: Role) -> Option<Message> {
+    let mut m = m.clone();
+    let Some(Node::Ev { roles, .. }) = m.nodes.first().cloned() else { return None };
+    match roles.iter().find(|(r, _)| *r == role) {
+        Some((_, id)) => match m.nodes.get(id.0 as usize) {
+            Some(Node::En(Ent::Unknown | Ent::Asked)) => m.nodes[id.0 as usize] = Node::En(Ent::Asked),
+            _ => return None,
+        },
+        None => {
+            let id = NodeId(m.nodes.len() as u8);
+            m.nodes.push(Node::En(Ent::Asked));
+            if let Some(Node::Ev { roles, .. }) = m.nodes.first_mut() {
+                roles.push((role, id));
+            }
+        }
+    }
+    m.act = mcl::Act::AskWh;
+    m.validate().ok().map(|_| m)
+}
+
+/// "Could you tell me where the inn is?": the question inside, read as the direct question it asks.
+pub(super) fn indirect(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading> {
+    let lower = core.to_lowercase();
+    let asker = ASKERS.iter().find(|a| lower.starts_with(&format!("{a} ")))?;
+    let rest = core[asker.len() + 1..].trim_end_matches('?').trim();
+    let first = rest.split(' ').next()?.to_lowercase();
+    let after = rest[first.len()..].trim_start();
+    // The inside, as the statement it would be: the same words with the asked part left out.
+    let mut candidates: Vec<(String, Option<Role>)> = Vec::new();
+    if first == "whether" || first == "if" {
+        candidates.push((after.to_string(), None));
+    } else if let Some(role) = asked_role(&first) {
+        match role {
+            Role::Agent => candidates.push((format!("someone {after}"), Some(role))),
+            Role::Theme => candidates.push((format!("{after} something"), Some(role))),
+            _ => candidates.push((after.to_string(), Some(role))),
+        }
+    } else if first == "how" || first == "what" {
+        return None;
+    }
+    for (stmt, role) in candidates {
+        for c in simple_clauses(&clauses_text(&stmt)) {
+            let Some(f) = frame_of(&c.group) else { continue };
+            let Some(inner) = clause_message_open(&c, &f).filter(|m| message_known(m, cx)) else { continue };
+            let m = match role {
+                Some(role) => match with_asked(&inner, role) {
+                    Some(m) => m,
+                    None => continue,
+                },
+                None if inner.validate().is_err() => continue,
+                None => Message { act: mcl::Act::AskIf, ..inner },
+            };
+            if m.validate().is_err() {
+                continue;
+            }
+            if worded_as_polite(&m, text) || asker != &"could you tell me" && worded_as(&m, &direct_question_of(&m)) {
+                return found_as(one_speaker(m), &c, &f);
+            }
+        }
+    }
+    None
+}
+
+/// The direct question the message is.
+fn direct_question_of(m: &Message) -> String {
+    worded(m).unwrap_or_default()
+}
+
+/// Whether the polite register says the message as the line.
+fn worded_as_polite(m: &Message, text: &str) -> bool {
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &super::super::constructions::nobody };
+    [true, false].iter().any(|c| super::super::constructions::say_in(m, &who, Style { contract: *c }, super::super::Register::Polite).ok().as_deref() == Some(text))
 }

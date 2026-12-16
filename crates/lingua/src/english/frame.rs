@@ -332,6 +332,12 @@ fn comps_of(rest: &[String], at: usize, be: bool) -> Option<Vec<Comps>> {
 
 /// The message of a clause read by its words alone, with the act left open.
 fn clause_message(c: &Clause, f: &Frame) -> Option<Message> {
+    clause_message_open(c, f).filter(|m| m.validate().is_ok())
+}
+
+/// As [`clause_message`], not yet checked for the roles its event needs (a question about one of
+/// them leaves it out: "where the inn is").
+fn clause_message_open(c: &Clause, f: &Frame) -> Option<Message> {
     let lemma = c.group.lemma;
     let feel = lemma == "be" && c.after.len() == 1 && lower(&c.after[0]) == "well";
     let concept = if feel { legend::concept("Feel")? } else { event_of(lemma).or_else(|| matches!(lemma, "be").then(|| legend::concept("Be")).flatten())? };
@@ -437,7 +443,7 @@ fn clause_message(c: &Clause, f: &Frame) -> Option<Message> {
         nodes,
         names: Vec::new(),
     };
-    m.validate().is_ok().then_some(m)
+    Some(m)
 }
 
 /// Whether the listener has every concept of the message (of the 115 a villager says it must be in the
@@ -748,21 +754,5 @@ mod switch_tests {
         assert!(enabled());
         // on: a line the older parser does not read is read
         assert!(!Engine.analyze("Bread can't be good.", &cx).readings.is_empty());
-    }
-}
-
-#[cfg(test)]
-mod probe6 {
-    use super::*;
-    #[test]
-    #[ignore = "a probe"]
-    fn clauses() {
-        for l in ["I'll be eating bread.", "I'll have eaten bread.", "I should have come earlier.", "I had eaten bread.", "You should have come."] {
-            let cs = simple_clauses(l);
-            println!("{l}: {} clauses", cs.len());
-            for c in &cs {
-                let f = frame_of(&c.group); println!("   {:?} msg {:?}", c.line, f.as_ref().and_then(|f| clause_message(c, f)).map(|m| m.spell()));
-            }
-        }
     }
 }

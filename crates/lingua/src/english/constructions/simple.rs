@@ -97,6 +97,9 @@ pub(super) fn construct(m: &Message, who: &Who, style: Style, reg: Register) -> 
     if let Some(text) = request_or_offer(&b, &p, style, reg)? {
         return Ok(vec![Piece::Text(text)]);
     }
+    if let Some(text) = indirect_question(&b, &p, style, reg)? {
+        return Ok(vec![Piece::Text(text)]);
+    }
     if super::voice::current().is_some() {
         if let Some(text) = need_to(&b, &p, style)? {
             return Ok(vec![Piece::Text(text)]);
@@ -359,6 +362,54 @@ fn request_or_offer(b: &B, p: &Prop, style: Style, reg: Register) -> Result<Opti
     c.kind = ClauseType::Command;
     let vp = clause_words(&c).map_err(Gap::Unsupported)?.join(" ");
     Ok(Some(sentence_text(&fill(t, &vp, ""), style.contract)))
+}
+
+/// A question in the polite register asked indirectly (packet 6L1): "Could you tell me where the inn is?",
+/// "Could you tell me whether the shop is ready?". The question's own clause goes into a statement
+/// order after the asking, which is what an embedded clause is. A question the plain way is a direct one.
+fn indirect_question(b: &B, p: &Prop, style: Style, reg: Register) -> Result<Option<String>, Gap> {
+    if reg != Register::Polite || !matches!(b.m.act, Act::AskWh | Act::AskIf) || p.negated {
+        return Ok(None);
+    }
+    let Some(shape) = shapes().into_iter().find(|s| s.act == b.m.act) else { return Ok(None) };
+    let inner = b.clause(p.id, p.negated, &shape)?;
+    let embed = match &inner.kind {
+        ClauseType::Wh(role) => crate::english::plan::Embed::Wh(*role),
+        ClauseType::YesNo => crate::english::plan::Embed::Whether,
+        _ => return Ok(None),
+    };
+    if inner.verb.modal.is_some() {
+        return Ok(None);
+    }
+    let pronoun = |person: Person, case: Case| {
+        Arg::Noun(NounGroup {
+            det: Det::None,
+            adjectives: Vec::new(),
+            head: NounHead::Pronoun(Pronoun { person, number: Number::Singular, case, sex: None }),
+            number: Number::Singular,
+            quantity: None,
+            of: None,
+            relative: None,
+        })
+    };
+    let outer = Clause {
+        kind: ClauseType::YesNo,
+        verb: VerbGroup { lemma: "tell", tense: Tense::Present, perfect: false, progressive: false, passive: false, modal: Some(Modal::Could), negative: false },
+        args: vec![
+            (Function::Subject, pronoun(Person::Second, Case::Subject)),
+            (Function::Object, pronoun(Person::First, Case::Object)),
+            (Function::SecondObject, Arg::Clause(Box::new(inner), embed)),
+        ],
+        adjuncts: Vec::new(),
+        joined: Vec::new(),
+    };
+    outer.check().map_err(Gap::Unsupported)?;
+    let words = clause_words(&outer).map_err(Gap::Unsupported)?;
+    let mut text = sentence_text(&words.join(" "), style.contract);
+    if !text.ends_with('?') {
+        text = format!("{}?", text.trim_end_matches('.'));
+    }
+    Ok(Some(text))
 }
 
 /// The formula of a greeting or a farewell: by the part of the day when the message names it.
