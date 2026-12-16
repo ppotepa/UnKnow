@@ -28,6 +28,7 @@ pub mod context;
 pub mod conversation;
 pub mod demo;
 pub mod handle;
+pub mod leader;
 pub mod ledger;
 pub mod living;
 pub mod purse;
