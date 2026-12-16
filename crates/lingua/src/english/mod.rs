@@ -57,6 +57,7 @@ pub mod plan;
 pub mod read;
 pub mod reference;
 pub mod roles;
+pub mod sequence;
 mod topics;
 #[cfg(test)]
 mod roles_tests;
@@ -543,6 +544,9 @@ pub struct Analysis {
     /// Other readings of the first sentence ("Could you pass the salt?" is a request or a
     /// question about ability): a choice, where `sentences` is a sequence. Also in `readings`.
     pub alternatives: Vec<Reading>,
+    /// The line as messages in order with their spans, the choices among readings, and the parts
+    /// not understood (packet 5L6, [`sequence`]). Filled by [`read::analyze`].
+    pub seq: sequence::Sequence,
 }
 
 /// What was said, with what it used and what it could not say.
@@ -632,6 +636,8 @@ pub enum Repair {
     AmbiguousReferent,
     /// A bare acceptance while several offers are open: which one.
     WhichOffer(Vec<u32>),
+    /// A part that reads two ways about equally (packet 5L6): the question that settles it.
+    Ambiguous(String),
 }
 
 fn names_arg(c: &Content, f: impl Fn(&Arg) -> bool) -> bool {
@@ -647,6 +653,9 @@ pub fn repair(a: &Analysis, offers: &[OpenOffer]) -> Option<Repair> {
     let c = best.utt.content.as_ref();
     if best.utt.act == Act::Accept && c.is_none() && offers.len() > 1 {
         return Some(Repair::WhichOffer(offers.iter().map(|o| o.id).collect()));
+    }
+    if let Some(ch) = a.seq.tie() {
+        return Some(Repair::Ambiguous(ch.question.clone()));
     }
     if let (Some(span), Some(c)) = (a.unknown.first(), c) {
         if names_arg(c, |x| *x == Arg::Unknown) {
@@ -718,6 +727,7 @@ pub fn repair_question(r: &Repair, line: &str) -> String {
             let art = if w.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
             format!("What is {art} {w}?")
         }
+        Repair::Ambiguous(q) => q.clone(),
         _ => "Which one do you mean?".to_string(),
     }
 }
