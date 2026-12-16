@@ -1752,6 +1752,31 @@ fn coverage(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> (Vec<Con
                 }
             }
             Act::Clarify if c.pred == Concept::Look && c.agent == Arg::Addressee && c.patient == Arg::Speaker => r.lose_all(c),
+            // An offer or a promise is the speaker's own; whose else it is, the agent is lost.
+            Act::Offer => {
+                if c.agent != Arg::Speaker && !(c.agent == Arg::Addressee && c.place != Arg::None) && real_arg(&c.agent) {
+                    r.lose(Role::Agent);
+                }
+                r.cover(c);
+            }
+            Act::Promise => {
+                if c.agent != Arg::Speaker && real_arg(&c.agent) {
+                    r.lose(Role::Agent);
+                }
+                r.cover(c);
+            }
+            Act::Propose => {
+                if real_arg(&c.agent) && !matches!(c.agent, Arg::Third(4) | Arg::Speaker) {
+                    r.lose(Role::Agent);
+                }
+                r.cover(c);
+            }
+            Act::Request => {
+                if c.agent != Arg::Speaker && c.agent != Arg::Addressee && real_arg(&c.agent) {
+                    r.lose(Role::Agent);
+                }
+                r.cover(c);
+            }
             _ => r.cover(c),
         }
     }
@@ -1765,7 +1790,12 @@ pub(super) fn realize_by(plan: &SpeechPlan, cx: &LanguageContext, var: Variation
     let mut fresh: Option<(String, Vec<Concept>, Vec<Role>)> = None;
     if composer {
         let (used, lost) = coverage(plan, cx, var);
-        {
+        // A plan that loses a concept the speaker lacks is left to the old realizer, whose partial text
+        // the callers read; the acts that say a word of their own and drop their content are composed.
+        let own_word = matches!(plan.utt.act, Act::Greet | Act::Thank | Act::Apologize | Act::Accept | Act::Farewell | Act::Refuse | Act::Clarify);
+        if !lost.is_empty() && !own_word {
+            note_composer("old: a concept the speaker lacks");
+        } else {
             match composed(plan, cx, var) {
                 Ok(t) => {
                     note_composer("composed");
@@ -1787,7 +1817,6 @@ pub(super) fn realize_by(plan: &SpeechPlan, cx: &LanguageContext, var: Variation
                 note_composer("compare: old says nothing, composer says a line");
             } else if old_text != *t {
                 note_composer(&format!("compare: texts differ, lost {}: {old_text} | {t}", !lost.is_empty()));
-            }
             }
         }
     }

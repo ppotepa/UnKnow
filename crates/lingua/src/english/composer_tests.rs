@@ -90,3 +90,60 @@ fn probe_one() {
         println!("{line} => {:?} lost {:?}\n  {}\n  old {:?}", plan.utt.content.as_ref().map(|c| (c.pred, c.quality, c.agent.clone(), c.thing.clone())), lost, m.spell(), Engine.realize(&plan, &cx).text);
     }
 }
+
+#[test]
+fn the_default_path_never_runs_the_old_realizer() {
+    let cx = LanguageContext::everything();
+    let before = realize::old_realizer_calls();
+    let mut said = 0;
+    for line in LINES.lines().filter(|l| !l.is_empty()) {
+        let Some(plan) = plan_of(line, &cx, Register::Plain) else { continue };
+        for phrase in [0, 3] {
+            let r = realize::realize_by(&plan, &cx, Variation::default(), phrase, true);
+            said += usize::from(!r.text.is_empty());
+        }
+    }
+    assert!(said > 100, "{said} lines said");
+    assert_eq!(realize::old_realizer_calls(), before, "the old realizer ran on the composer's path");
+    // with the switch off it is the old realizer's path
+    let plan = plan_of("I need wood.", &cx, Register::Plain).expect("a plan");
+    realize::realize_by(&plan, &cx, Variation::default(), 0, false);
+    assert_eq!(realize::old_realizer_calls(), before + 1);
+}
+
+#[test]
+fn the_composers_coverage_loses_what_the_old_realizer_loses() {
+    // A speaker who lacks words: every concept the plan holds is dropped in turn.
+    let full = LanguageContext::everything();
+    let mut differ = Vec::new();
+    for line in LINES.lines().filter(|l| !l.is_empty()) {
+        let Some(plan) = plan_of(line, &full, Register::Plain) else { continue };
+        let mut concepts = Vec::new();
+        let old = realize::realize_by(&plan, &full, Variation::default(), 0, false);
+        concepts.extend(old.used.iter().copied());
+        for gone in concepts {
+            let mut cx = LanguageContext::everything();
+            cx.says.retain(|c| *c != gone);
+            let a = realize::realize_by(&plan, &cx, Variation::default(), 0, false).lost.is_empty();
+            let b = realize::realize_by(&plan, &cx, Variation::default(), 0, true).lost.is_empty();
+            if a != b {
+                differ.push(format!("{line} without {gone:?}: old lost-free {a}, composer {b}"));
+            }
+        }
+    }
+    println!("{} differ", differ.len());
+    assert!(differ.len() <= 20, "{differ:#?}");
+}
+
+#[test]
+#[ignore = "a probe"]
+fn probe_pair() {
+    let cx = LanguageContext::everything();
+    for case in pairs::cases().iter().filter(|c| c.id == "act_request_offer") {
+        for p in [&case.a, &case.b] {
+            let o = realize::realize_by(p, &cx, Variation::default(), 0, false);
+            let n = realize::realize_by(p, &cx, Variation::default(), 0, true);
+            println!("{:?} {:?} old {:?} {:?} new {:?} {:?}", p.utt.act, p.utt.content, o.text, o.lost, n.text, n.lost);
+        }
+    }
+}
