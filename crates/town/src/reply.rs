@@ -1669,7 +1669,7 @@ mod manner_tests {
     use lingua::mcl::Operation;
 
     fn say(act: Act, k: Content) -> SpeechPlan {
-        SpeechPlan { utt: Utterance { act, content: Some(k), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }
+        lingua::english::say::Say::of_content(act, &k).plan()
     }
 
     fn bread(pred: Concept) -> Content {

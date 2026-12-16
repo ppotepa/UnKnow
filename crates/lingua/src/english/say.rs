@@ -139,6 +139,14 @@ impl Say {
         s
     }
 
+    /// A line of this act that says the clause, if there is one: `of_content` or `bare`.
+    pub fn of_clause(act: Act, c: Option<&Content>) -> Say {
+        match c {
+            Some(c) => Say::of_content(act, c),
+            None => Say::bare(act),
+        }
+    }
+
     /// A line of an act that says no event: a greeting, thanks, an apology.
     pub fn bare(act: Act) -> Say {
         Say { event: None, ..Say::new(act, EConcept::Be) }

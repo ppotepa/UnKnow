@@ -876,7 +876,7 @@ fn thing_arg(c: Concept, qty: u32) -> Arg {
 
 #[cfg(test)]
 fn plan(act: Act, content: Option<lingua::english::Content>) -> SpeechPlan {
-    SpeechPlan { utt: lingua::english::Utterance { act, content, cue: None }, certainty: Certainty::Sure, register: lingua::english::Register::Plain, emoji: false }
+    lingua::english::say::Say::of_clause(act, content.as_ref()).plan()
 }
 
 /// "Can you bring me some wheat?": a request for a thing, said to whoever stands near.

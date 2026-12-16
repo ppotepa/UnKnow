@@ -151,7 +151,7 @@ mod tests {
     use lingua::mcl::answer::Operation as Op;
 
     fn plan(act: Act, content: Option<Content>, register: English) -> SpeechPlan {
-        SpeechPlan { utt: Utterance { act, content, cue: None }, certainty: Certainty::Sure, register, emoji: false }
+        lingua::english::say::Say::of_clause(act, content.as_ref()).register(register).plan()
     }
 
     fn registers() -> [English; 4] {
