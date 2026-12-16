@@ -465,6 +465,24 @@ mod tests {
         }
     }
 
+
+    #[test]
+    fn every_order_is_answered_once_and_each_outcome_is_handled() {
+        let r = run(2, 30, true);
+        let answered = r.chain.log.iter().filter(|e| matches!(e.1, Event::Answered { .. })).count() as u32;
+        assert_eq!(r.chain.outcomes.iter().sum::<u32>(), answered);
+        assert_eq!(r.chain.refusals.len() as u32, r.chain.outcomes[Reply::Refuse as usize]);
+        assert_eq!(r.chain.counters.len() as u32, r.chain.outcomes[Reply::Bargain as usize]);
+        assert_eq!(r.chain.failures.len() as u32, r.chain.outcomes[Reply::Impossible as usize]);
+        assert_eq!(r.chain.postponed.len() as u32, r.chain.outcomes[Reply::Postpone as usize]);
+        // A failed order's task is Failed; the first sample is an MCL order and its answer.
+        for f in &r.chain.failures {
+            assert_eq!(r.chain.lead.leader.task(f.1).map(|t| t.state), Some(TaskState::Failed));
+        }
+        let again = run(2, 30, true);
+        assert_eq!(r.chain.outcomes, again.chain.outcomes);
+        assert_eq!(r.chain.samples, again.chain.samples);
+    }
     #[test]
     fn the_chain_is_deterministic() {
         let a = run(2, 20, true);

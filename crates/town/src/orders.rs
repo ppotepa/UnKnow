@@ -52,6 +52,8 @@ pub struct Stand {
     pub ambition: u8,
     /// Leans hard against being told what to do (independence 70 or more).
     pub independent: bool,
+    /// Waits rather than acts at once (patience 70 or more): puts an order off a couple of days.
+    pub patient: bool,
 }
 
 /// The order as an MCL message: "Bring me bread." (an Order act, the receiver is the addressee).
@@ -93,7 +95,7 @@ pub fn stand(p: &Person, deed: Deed, paid: bool, ordered: bool, load: u32, hungr
     let trust = (100 - i32::from(c.suspicion)).clamp(0, 100);
     let mut willing = crate::chain::willing(c, paid, ordered);
     willing -= (i32::from(c.suspicion) - 50) / 4;
-    Stand { willing: willing.clamp(0, 100), trust, cannot: ability(p, deed), load, hungry, paid, ambition: c.ambition, independent: c.independence >= 70 }
+    Stand { willing: willing.clamp(0, 100), trust, cannot: ability(p, deed), load, hungry, paid, ambition: c.ambition, independent: c.independence >= 70, patient: c.patience >= 70 }
 }
 
 fn plain(act: Act, s: Say) -> Message {
@@ -114,9 +116,9 @@ pub fn answer(order: &Message, st: &Stand, ordered: bool, deed: Deed, wage: u32)
     let mut msg = line.message;
     // Willing and able: the receiver may still be busy (a later day) or ask more (a counter).
     if msg.act == Act::Accept {
-        if st.hungry || st.load >= 1 {
+        if st.hungry || st.load >= 1 || st.patient {
             msg = plain(Act::Promise, Say::new(EAct::Assert, verb_of(deed)).agent(Np::Speaker).time(Time::Tomorrow));
-        } else if st.paid && st.ambition >= 70 && st.willing >= 35 && wage > 0 && deed != Deed::Guard {
+        } else if st.paid && st.ambition >= 55 && st.willing >= 35 && wage > 0 && deed != Deed::Guard {
             msg = plain(Act::Offer, Say::new(EAct::Assert, Concept::Cost).thing(Np::Bare(Concept::Work)).coins(wage + wage.div_ceil(2)));
         }
     }
@@ -154,7 +156,7 @@ mod tests {
     use super::*;
 
     fn stand_of(willing: i32) -> Stand {
-        Stand { willing, trust: 60, cannot: None, load: 0, hungry: false, paid: true, ambition: 50, independent: false }
+        Stand { willing, trust: 60, cannot: None, load: 0, hungry: false, paid: true, ambition: 50, independent: false, patient: false }
     }
 
     #[test]
@@ -167,6 +169,7 @@ mod tests {
         assert_eq!(go(stand_of(20)).1, Reply::Refuse);
         assert_eq!(go(Stand { cannot: Some(Reason::TooOld), ..stand_of(70) }).1, Reply::Impossible);
         assert_eq!(go(Stand { load: 1, ..stand_of(70) }).1, Reply::Postpone);
+        assert_eq!(go(Stand { patient: true, ..stand_of(70) }).1, Reply::Postpone);
         assert_eq!(go(Stand { hungry: true, ..stand_of(70) }).1, Reply::Postpone);
         assert_eq!(go(Stand { ambition: 80, ..stand_of(70) }).1, Reply::Bargain);
         for st in [stand_of(70), stand_of(20), Stand { cannot: Some(Reason::TooOld), ..stand_of(70) }, Stand { load: 1, ..stand_of(70) }, Stand { ambition: 80, ..stand_of(70) }] {
