@@ -469,6 +469,19 @@ fn bare_noun(lemma: &'static str) -> Arg {
     })
 }
 
+/// The asked argument with a word that goes with the question word: "how far", "how long".
+fn placeholder_word(word: &'static str) -> Arg {
+    Arg::Noun(NounGroup {
+        det: Det::None,
+        adjectives: Vec::new(),
+        head: NounHead::Noun(word),
+        number: Number::Singular,
+        quantity: None,
+        of: None,
+        relative: None,
+    })
+}
+
 fn pronoun_arg(p: Pronoun) -> Arg {
     Arg::Noun(NounGroup {
         det: Det::None,
@@ -716,7 +729,8 @@ impl<'a> B<'a> {
             }
             Some(Node::Nu { n, coins: false }) => match DAY_WORDS.get(*n as usize) {
                 Some(w) => Ok(Some(Arg::Adj(w))),
-                None => Err(Gap::Unsupported("a day number above twelve")),
+                // The town counts the days in digits: "on day 60".
+                None => Ok(Some(Arg::Adj(super::voice::day_in_digits(*n)))),
             },
             _ => Err(Gap::Unsupported("a time that is not a day or a part of the day")),
         }
@@ -739,14 +753,23 @@ impl<'a> B<'a> {
         let concept_name = legend::name_of(*concept);
         let theme_node = get(Role::Theme);
         // 5L3b: "What season is it?", "How far is the inn?" (the thing asked is the quality of a season or a
-        // distance) and "How long have you lived here?" (an amount of a duration) are said by the old
-        // realizer; the construction table has no row for them yet
+        // distance) and "How long have you lived here?" (an amount of a duration): the asked word is
+        // "?season", "?far" or "?long", which the question word takes up ("what season", "how far", "how long").
         let describes = |n: Option<NodeId>, names: &[&str]| {
             n.is_some_and(|n| matches!(self.node(n), Some(Node::En(Ent::Desc { concept, .. })) if names.contains(&legend::name_of(*concept))))
         };
-        if (asked == [Role::Quality] && describes(theme_node, &["Season", "Distance"])) || (asked == [Role::Amount] && describes(get(Role::Time), &["Duration"])) {
-            return Err(Gap::Unsupported("a question of the season, the distance or the duration"));
-        }
+        let season = asked == [Role::Quality] && describes(theme_node, &["Season"]);
+        let distance = asked == [Role::Quality] && describes(theme_node, &["Distance"]);
+        let duration = asked == [Role::Amount] && describes(get(Role::Time), &["Duration"]);
+        let asked_word: &'static str = if season {
+            "?season"
+        } else if distance {
+            "?far"
+        } else if duration {
+            "?long"
+        } else {
+            "?"
+        };
         let name_theme = concept_name == "Have"
             && theme_node.is_some_and(|t| match self.node(t) {
                 Some(Node::En(Ent::Desc { concept: c, .. })) => legend::name_of(*c) == "Name",
@@ -776,7 +799,13 @@ impl<'a> B<'a> {
         // The subject.
         let command = shape.kind == Kind::Command
             && get(Role::Agent).is_some_and(|a| matches!(self.node(a), Some(Node::En(e)) if *e == Ent::Addressee || e == self.who.addressee));
-        let subject_role = if matches!(concept_name, "Be" | "Cost") { Role::Theme } else { Role::Agent };
+        let subject_role = if distance {
+            Role::Place
+        } else if matches!(concept_name, "Be" | "Cost") {
+            Role::Theme
+        } else {
+            Role::Agent
+        };
         if name_theme {
             let holder = get(Role::Agent).ok_or(Gap::Unsupported("a name of no one"))?;
             let owner = match self.node(holder) {
@@ -830,6 +859,7 @@ impl<'a> B<'a> {
                 Some(Node::En(e)) if we => pronoun_arg(
                     self.pronoun_of(e, Case::Subject, true).ok_or(Gap::Unsupported("a subject with no pronoun"))?,
                 ),
+                _ if season => pronoun_arg(Pronoun { person: Person::Third, number: Number::Singular, case: Case::Subject, sex: None }),
                 _ => match self.got(sn, Case::Subject, 0)? {
                     Got::Arg(a) => a,
                     Got::Asked => placeholder(),
@@ -849,7 +879,7 @@ impl<'a> B<'a> {
         let mut has_second_noun = false;
         for r in Role::ALL {
             let Some(n) = get(r) else { continue };
-            if r == subject_role || (name_theme && matches!(r, Role::Agent | Role::Theme)) {
+            if r == subject_role || (name_theme && matches!(r, Role::Agent | Role::Theme)) || ((season || distance) && r == Role::Theme) {
                 continue;
             }
             let got = if matches!(r, Role::Quality | Role::Time) { Got::Skip } else { self.got(n, Case::Object, 0)? };
@@ -934,7 +964,7 @@ impl<'a> B<'a> {
                     _ => return Err(Gap::Unsupported("a cause")),
                 },
                 Role::Amount => {
-                    let f = if be_like {
+                    let f = if be_like || duration {
                         Function::Complement
                     } else if matches!(lemma, "cost" | "pay" | "owe") {
                         Function::Object
@@ -948,7 +978,7 @@ impl<'a> B<'a> {
                         }
                         Got::Asked => {
                             has_second_noun |= f == Function::Object;
-                            args.push((f, placeholder()));
+                            args.push((f, if duration { placeholder_word(asked_word) } else { placeholder() }));
                         }
                         _ => {}
                     }
@@ -957,7 +987,13 @@ impl<'a> B<'a> {
                     // The town's speaker says of its own state "I am well" (the message's Good is both).
                     let well = concept_name == "Feel"
                         || (concept_name == "Be" && super::voice::current().is_some() && theme_node.is_some_and(|t| matches!(self.node(t), Some(Node::En(Ent::Speaker)))));
-                    if let Some(a) = self.quality(n, well, asked.contains(&Role::Theme))? {
+                    // "I am Ada." is a name told, not a quality: only a place or a kind is said to be a name.
+                    if matches!(self.node(n), Some(Node::En(Ent::Name(_)))) && !theme_node.is_some_and(|t| matches!(self.node(t), Some(Node::En(Ent::Desc { .. })))) {
+                        return Err(Gap::Unsupported("a quality that is not a description"));
+                    }
+                    if season || distance {
+                        args.push((Function::Complement, placeholder_word(asked_word)));
+                    } else if let Some(a) = self.quality(n, well, asked.contains(&Role::Theme))? {
                         args.push((Function::Complement, a));
                     }
                 }
@@ -995,7 +1031,20 @@ impl<'a> B<'a> {
         });
 
         // The verb group.
-        let verb = self.verb_group(lemma, attrs, negative, shape, command)?;
+        let mut verb = self.verb_group(lemma, attrs, negative, shape, command)?;
+        if duration {
+            // "How long have you lived in this town?"
+            if verb.tense == Tense::Present {
+                verb.perfect = true;
+            }
+            for (f, a) in args.iter_mut() {
+                if let (Function::Prep(_), Arg::Noun(g)) = (f, a) {
+                    if g.det == Det::The {
+                        g.det = Det::This;
+                    }
+                }
+            }
+        }
         let kind = match shape.kind {
             // "Who is the mayor?": the thing asked is a person, said of a person.
             Kind::Wh if asked[0] == Role::Theme && who_is_asked(self, get(Role::Quality)) => ClauseType::Wh(Role::Agent),
@@ -1031,6 +1080,19 @@ impl<'a> B<'a> {
         match self.node(id) {
             Some(Node::En(Ent::Asked)) => Ok(Some(placeholder())),
             Some(Node::En(Ent::Unknown)) | Some(Node::Nx { .. }) => Ok(None),
+            // "The inn is The Ember Plow.": what a place is called.
+            Some(Node::En(Ent::Name(k))) => {
+                let name = self.m.names.get(*k as usize).ok_or(Gap::Unsupported("a name that the message does not carry"))?;
+                Ok(Some(Arg::Noun(NounGroup {
+                    det: Det::None,
+                    adjectives: Vec::new(),
+                    head: NounHead::Name(name.clone()),
+                    number: Number::Singular,
+                    quantity: None,
+                    of: None,
+                    relative: None,
+                })))
+            }
             Some(Node::En(Ent::Desc { concept, count, qualities, of, given })) => {
                 if feel && legend::name_of(*concept) == "Good" {
                     return Ok(Some(Arg::Adj("well")));

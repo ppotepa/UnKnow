@@ -1640,22 +1640,40 @@ pub(super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) 
     // A line made with `Say` carries its own message, and that is what is worded: a name or a kind the
     // message cannot take was decided there (the line then has no message and goes the adapter's way).
     let own = plan.utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_deref().cloned());
+    // The idioms of the town with an empty slot ("I see.", "I am glad.", "No harm done."): a thing said as
+    // "it" has no message, so the composer says them as the fixed phrases they are.
+    if own.is_none() && plan.utt.act == Act::Exclaim {
+        if let Some((t, end)) = plan.utt.content.as_ref().and_then(|c| if c.agent == Arg::Third(2) || c.thing == Arg::Third(2) { social_wording(Act::Exclaim, c, plan.register) } else { None }) {
+            return Ok(format!("{}{end}", cap_first(&t)));
+        }
+    }
     let message = match own {
         Some(m) if plan.utt.content.as_ref().is_some_and(|c| c.source == Arg::None) => m,
         _ => {
             let reading = Reading { utt, confidence: 100, certainty: plan.certainty };
-            let (message, lost) = super::adapt::reading_to_mcl(&reading);
+            let (message, lost) = super::adapt::reading_to_mcl_free(&reading);
             // What the message could not carry the composer cannot say (the cue is written after the text).
             if lost.0.iter().any(|l| *l != "cue") {
+                if std::env::var_os("UKNOWN_COMPOSER_LOG").is_some() {
+                    eprintln!("COMPLOST\t{:?}\t{:?}", lost.0, plan.utt.content.as_ref().map(|c| format!("{c:?}").replace("None", "-")));
+                }
                 return Err(super::constructions::Gap::Unsupported("the message lost part of the plan"));
             }
             message
         }
     };
-    let sex = |_: &crate::mcl::Ent| None;
+    let sex = |e: &crate::mcl::Ent| match e {
+        crate::mcl::Ent::Person(1) => Some(true),
+        crate::mcl::Ent::Person(2) => Some(false),
+        _ => None,
+    };
     let who = Who { speaker: &crate::mcl::Ent::Speaker, addressee: &crate::mcl::Ent::Addressee, sex: &sex, name: &crate::english::constructions::nobody };
     let set = Setting { greeting: var.greeting, item: var.item, daypart: cx.daypart, addressee: cx.addressee_name.clone() };
-    say_set(&message, &who, super::compose::Style { contract: plan.register != Register::Curt }, plan.register, &set)
+    let out = say_set(&message, &who, super::compose::Style { contract: plan.register != Register::Curt }, plan.register, &set);
+    if out.is_err() && std::env::var_os("UKNOWN_COMPOSER_LOG").is_some() {
+        eprintln!("COMPMSG\t{:?}\t{:?} {:?}\t{:?}\t{:?}", out, message.act, message.certainty, message.nodes, message.names);
+    }
+    out
 }
 
 pub(super) fn realize_with(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32) -> Realization {
@@ -1821,6 +1839,9 @@ fn realize_inner(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase
         let own_word = matches!(plan.utt.act, Act::Greet | Act::Thank | Act::Apologize | Act::Accept | Act::Farewell | Act::Refuse | Act::Clarify);
         if !lost.is_empty() && !own_word {
             note_composer("old: a concept the speaker lacks");
+            if std::env::var_os("UKNOWN_COMPOSER_LOG").is_some() {
+                eprintln!("COMPGAP\tlacks {lost:?}\t{:?}\t{}", plan.utt.act, plan.utt.content.as_ref().map(|c| format!("{c:?}").replace("None", "-")).unwrap_or_default());
+            }
         } else {
             match composed(plan, cx, var) {
                 Ok(t) => {
@@ -1830,7 +1851,7 @@ fn realize_inner(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase
                 Err(g) => {
                     note_composer(&format!("old: {}", gap_kind(&g)));
                     if std::env::var_os("UKNOWN_COMPOSER_LOG").is_some() {
-                        eprintln!("COMPGAP\t{g:?}\t{:?}", plan.utt.act);
+                        eprintln!("COMPGAP\t{g:?}\t{:?}\t{}", plan.utt.act, plan.utt.content.as_ref().map(|c| format!("{c:?}").replace("None", "-")).unwrap_or_default());
                     }
                 }
             }
@@ -1848,7 +1869,13 @@ fn realize_inner(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase
     }
     let (mut text, used, lost) = match fresh {
         Some(f) => f,
-        None if old_ok => old_realize(plan, cx, var),
+        None if old_ok => {
+            let r = old_realize(plan, cx, var);
+            if std::env::var_os("UKNOWN_COMPOSER_LOG").is_some() {
+                if composer { eprintln!("OLDCALL\t{:?}\t{}\t{}", plan.utt.act, plan.utt.content.as_ref().map(|c| format!("{c:?}").replace("None", "-")).unwrap_or_default(), r.0); }
+            }
+            r
+        }
         None => return None,
     };
     if phrase != 0 && lost.is_empty() {
