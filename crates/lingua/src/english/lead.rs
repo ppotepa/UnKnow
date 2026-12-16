@@ -62,6 +62,64 @@ pub fn promise_recalled(by_other: bool, promise: &str) -> Option<String> {
     Some(if by_other { format!("You said you would {rest}") } else { format!("I said I would {rest}") })
 }
 
+/// Why a resident ends a talk itself (packet OC).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Leaving {
+    /// Work waits.
+    Work,
+    /// The body wants food.
+    Hunger,
+    /// The hour is late.
+    Late,
+    /// A grudge: nothing more to say to this one.
+    Grudge,
+}
+
+/// The line that ends a talk, with its reason.
+pub fn leaving(why: Leaving) -> &'static str {
+    match why {
+        Leaving::Work => "I should get back to work.",
+        Leaving::Hunger => "I must get something to eat.",
+        Leaving::Late => "It is late. I must be going.",
+        Leaving::Grudge => "I have nothing more to say to you.",
+    }
+}
+
+/// A question of the resident left unanswered: first a prompt, then a closing.
+pub fn prompt() -> &'static str {
+    "Well?"
+}
+
+/// The closing of a question that stays unanswered.
+pub fn closing() -> &'static str {
+    "Never mind."
+}
+
+/// A resident woken at night answers once, curtly.
+pub fn woken() -> &'static str {
+    "Go away, I'm sleeping."
+}
+
+/// An afterthought: `rest` is a sentence the resident adds to its own answer.
+pub fn afterthought(rest: &str) -> String {
+    format!("Oh, and {}", lower_first(rest))
+}
+
+/// The noun of a thing, for "about the bread".
+pub fn noun(c: crate::english::Concept) -> &'static str {
+    crate::english::lexicon::noun_word(c, false)
+}
+
+/// A topic cut off by another line is returned to: the question again, led by what it was about.
+pub fn returned(question: &str, topic: Option<crate::english::Concept>) -> String {
+    let first = question.split(|c: char| !c.is_alphabetic()).next().unwrap_or("");
+    let q = if ["Do", "Does", "Did", "Can", "Could", "Will", "Would", "What", "Where", "Who", "Which", "How", "When", "Why", "Is", "Are", "Have", "Shall", "Should"].contains(&first) { question[..1].to_lowercase() + &question[1..] } else { lower_first(question) };
+    match topic {
+        Some(c) => format!("Anyway, about the {}, {q}", noun(c)),
+        None => format!("Anyway, {q}"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,5 +176,23 @@ mod tests {
         assert_eq!(read(&you).first().copied(), Some((Act::Assert, Some(Concept::Bring))));
         assert_eq!(promise_recalled(false, &said).unwrap(), "I said I would bring bread.");
         assert_eq!(promise_recalled(true, "Thanks."), None);
+    }
+
+    #[test]
+    fn the_lines_of_a_turn_are_read_back_as_no_other_event() {
+        assert_eq!(afterthought("I have 5 loaves."), "Oh, and I have 5 loaves.");
+        assert_eq!(returned("Do you want bread?", Some(Concept::Bread)), "Anyway, about the bread, do you want bread?");
+        assert_eq!(returned("What do you need?", None), "Anyway, what do you need?");
+        assert_eq!(leaving(Leaving::Work), "I should get back to work.");
+        for t in [prompt().to_string(), closing().to_string(), woken().to_string(), afterthought("I have 5 loaves."), returned("Do you want bread?", Some(Concept::Bread))] {
+            let got = read(&t);
+            assert!(got.iter().all(|r| !matches!(r.0, Act::Greet | Act::Promise)), "{t:?} is read as {got:?}");
+        }
+        for w in [Leaving::Work, Leaving::Hunger, Leaving::Late, Leaving::Grudge] {
+            let got = read(leaving(w));
+            assert!(got.iter().all(|r| !matches!(r.0, Act::Greet | Act::Promise)), "{w:?} is read as {got:?}");
+        }
+        assert_eq!(read("I have 5 loaves.").first().map(|r| r.1), Some(Some(Concept::Have)));
+        assert_eq!(read(&afterthought("I have 5 loaves.")).first().map(|r| r.1), Some(Some(Concept::Have)));
     }
 }

@@ -22,6 +22,8 @@ use lingua::english::reference::Mention;
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Concept, Time};
 
+use crate::speech::Quote;
+
 /// Episodes kept for one pair.
 pub const PER_PAIR: usize = 6;
 /// Days after which the topics of an episode blur, the questions blur, and the whole episode is gone.
@@ -42,6 +44,8 @@ pub enum Ending {
     Refused,
     /// A refusal after the price was called too much.
     Quarrel,
+    /// The resident ended the talk itself, with a reason (packet OC).
+    Left,
 }
 
 /// A question asked of the resident.
@@ -77,6 +81,8 @@ pub struct Episode {
     pub topics: Vec<Mention>,
     pub asked: Vec<Ask>,
     pub promises: Vec<Promise>,
+    /// The prices quoted and not taken when it ended.
+    pub quotes: Vec<Quote>,
     pub ending: Ending,
 }
 
@@ -96,6 +102,8 @@ struct Draft {
     refused: bool,
     haggled: u8,
     replies: u32,
+    quotes: Vec<Quote>,
+    left: bool,
 }
 
 /// The line said, with what is needed to remember and use it.
@@ -192,7 +200,9 @@ impl Episodes {
             }
         });
         for d in gone {
-            let ending = if d.refused {
+            let ending = if d.left {
+                Ending::Left
+            } else if d.refused {
                 if d.haggled > 0 {
                     Ending::Quarrel
                 } else {
@@ -204,7 +214,7 @@ impl Episodes {
                 Ending::WalkedAway
             };
             let list = self.done.entry((d.me.0, d.with.0)).or_default();
-            list.push(Episode { with: d.with, start: d.start, end: d.last, place: d.place, topics: d.topics, asked: d.asked, promises: d.promises, ending });
+            list.push(Episode { with: d.with, start: d.start, end: d.last, place: d.place, topics: d.topics, asked: d.asked, promises: d.promises, quotes: d.quotes, ending });
             if list.len() > PER_PAIR {
                 list.remove(0);
             }
@@ -239,17 +249,57 @@ impl Episodes {
         (now.since(e.end) <= GameTime::DAY && !e.topics.is_empty()).then_some(e.topics.as_slice())
     }
 
+    /// The prices quoted and not taken when the last talk of the pair ended within a day of `now`.
+    pub fn recent_quotes(&self, me: PersonId, with: PersonId, now: GameTime) -> Option<&[Quote]> {
+        let e = self.of(me, with).last()?;
+        (now.since(e.end) <= GameTime::DAY && !e.quotes.is_empty()).then_some(e.quotes.as_slice())
+    }
+
+    /// The talk `conv` is going on and `me` has heard the other in it, whether or not it has spoken yet:
+    /// a talk in which the resident never speaks still leaves an episode (packet OC).
+    pub fn heard(&mut self, conv: u32, me: PersonId, with: PersonId, now: GameTime, topics: &[Mention]) {
+        let at = match self.drafts.iter().position(|d| d.conv == conv && d.me == me) {
+            Some(i) => i,
+            None => {
+                self.drafts.push(Draft { conv, me, with, start: now, last: now, place: None, topics: Vec::new(), asked: Vec::new(), promises: Vec::new(), closed: false, refused: false, haggled: 0, replies: 0, quotes: Vec::new(), left: false });
+                self.drafts.len() - 1
+            }
+        };
+        let d = &mut self.drafts[at];
+        if d.replies == 0 && d.topics != topics {
+            d.topics = topics.to_vec();
+        }
+        d.last = d.last.max(now);
+    }
+
+    /// The prices open in the talk `conv` as `me` holds them.
+    pub fn keep_quotes(&mut self, conv: u32, me: PersonId, open: &[Quote]) {
+        if let Some(d) = self.drafts.iter_mut().find(|d| d.conv == conv && d.me == me) {
+            d.quotes = open.to_vec();
+        }
+    }
+
+    /// `me` ended the talk `conv` itself, with a reason: told apart from the other walking away.
+    pub fn left(&mut self, conv: u32, me: PersonId) {
+        if let Some(d) = self.drafts.iter_mut().find(|d| d.conv == conv && d.me == me) {
+            d.left = true;
+        }
+    }
+
     /// Notes one line said and gives back what is said: the same text, or one that knows the other.
     pub fn turn(&mut self, t: Turn) -> String {
         let today = day_of(t.now);
         let at = match self.drafts.iter().position(|d| d.conv == t.conv && d.me == t.me) {
             Some(i) => i,
             None => {
-                self.drafts.push(Draft { conv: t.conv, me: t.me, with: t.other, start: t.now, last: t.now, place: t.place, topics: Vec::new(), asked: Vec::new(), promises: Vec::new(), closed: false, refused: false, haggled: 0, replies: 0 });
+                self.drafts.push(Draft { conv: t.conv, me: t.me, with: t.other, start: t.now, last: t.now, place: t.place, topics: Vec::new(), asked: Vec::new(), promises: Vec::new(), closed: false, refused: false, haggled: 0, replies: 0, quotes: Vec::new(), left: false });
                 self.drafts.len() - 1
             }
         };
         let first = self.drafts[at].replies == 0;
+        if first {
+            self.drafts[at].place = t.place;
+        }
         let bare = t.text.clone();
         let mut text = t.text;
         let asking = matches!(t.heard, Some(Act::AskWh(_) | Act::AskIf));
@@ -338,13 +388,22 @@ impl Episodes {
             for e in list {
                 h.u64(e.start.0).u64(e.end.0).u32(e.place.map_or(u32::MAX, |p| p.0)).u8(e.ending as u8);
                 feed(h, &e.topics, &e.asked, &e.promises);
+                feed_quotes(h, &e.quotes);
             }
         }
         h.u64(self.drafts.len() as u64);
         for d in &self.drafts {
-            h.u32(d.conv).u32(d.me.0).u32(d.with.0).u64(d.start.0).u64(d.last.0).u8(u8::from(d.closed)).u8(u8::from(d.refused)).u8(d.haggled).u32(d.replies);
+            h.u32(d.conv).u32(d.me.0).u32(d.with.0).u64(d.start.0).u64(d.last.0).u8(u8::from(d.closed)).u8(u8::from(d.refused)).u8(d.haggled).u32(d.replies).u8(u8::from(d.left));
             feed(h, &d.topics, &d.asked, &d.promises);
+            feed_quotes(h, &d.quotes);
         }
+    }
+}
+
+fn feed_quotes(h: &mut Hash64, quotes: &[Quote]) {
+    h.u64(quotes.len() as u64);
+    for q in quotes {
+        h.u32(q.me.0).u32(q.asker.0).u32(q.thing.0).u32(u32::from(q.qty)).u32(q.coins);
     }
 }
 
