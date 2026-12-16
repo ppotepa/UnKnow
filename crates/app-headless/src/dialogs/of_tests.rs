@@ -92,3 +92,27 @@ fn line_5_who_needs_a_hand_is_no_one_when_nothing_is_held() {
     assert_eq!(said(OFF, "host", &["Who needs help?"]), ["I don't know."]);
     assert_eq!(said(ON, "host", &["Who needs help?"]), ["Nobody needs help."]);
 }
+
+#[test]
+fn a_person_not_met_gets_the_ladder_not_a_bare_i_dont_know() {
+    let off = said(OFF, "host", &["Who is Alta?"]);
+    assert!(off[0].starts_with("I don't know"), "{off:?}");
+    let on = said(ON, "host", &["Who is Alta?"]);
+    assert!(on[0].to_lowercase().contains("ask the smith") || on[0].contains(" is at "), "{on:?}");
+}
+
+#[test]
+fn yes_and_no_answer_the_question_back() {
+    let on = said(ON, "host", &["Who sells books?", "Yes."]);
+    assert_eq!(on, ["Do you want the book?", "I don't know."]);
+    let no = said(ON, "host", &["Who sells books?", "No."]);
+    assert!(no[1].contains("want"), "{no:?}");
+    let off = said(OFF, "host", &["Who sells books?", "Yes."]);
+    assert_eq!(off[1], "I see.");
+}
+
+#[test]
+fn a_trade_the_town_lacks_sends_to_the_keeper_or_warden() {
+    let on = said(ON, "smith", &["Who sells wheat?"]);
+    assert!(on[0].to_lowercase().contains("ask the"), "{on:?}");
+}
