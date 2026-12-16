@@ -335,6 +335,32 @@ mod tests {
         assert_eq!(&x[..WEIGH_N], &w[..]);
     }
 
+    /// The speak and head blocks are what the real functions give, not arrays made up for the test.
+    #[test]
+    fn speak_and_head_blocks_are_the_real_functions() {
+        use crate::minds::{speak_input, LineKind, SpeakFeatures};
+        use mind::heads::{self, at, Feats};
+        let all = contexts();
+        let kinds = [LineKind::Greeting, LineKind::Question, LineKind::Request, LineKind::Other];
+        for (i, c) in all.iter().enumerate() {
+            let sf = SpeakFeatures { willing: (i * 7 % 101) as u8, familiarity: (i * 13 % 101) as u8, addressed: i % 2 == 0, kind: kinds[i % 4], arousal: (i * 3 % 101) as u8, hunger: (i * 11 % 101) as u8, work_pressing: i % 3 == 0, since_secs: (i % 5 != 0).then(|| (i * 97 % 900) as u32) };
+            let speak = speak_input(&sf);
+            assert_eq!(speak.len(), crate::minds::SPEAK_FEATURES);
+            let a = Feats::new().set(at::AVAILABLE, Fx::from_ratio((i % 7) as i32, 8)).set(at::COOLDOWN, Fx::from_ratio((i % 3) as i32, 4));
+            let b = Feats::new().set(at::NEARNESS, Fx::from_ratio(-((i % 5) as i32), 8)).set(at::COOLDOWN, Fx::from_ratio(1, 2)).unknown(at::AVAILABLE);
+            let head = heads::context(&[a, b]);
+            assert_eq!(head.len(), crate::minds::HEAD_FEATURES);
+            let x = inputs(c, Old { weighing: None, speak: Some(&speak), heads: Some(&head) });
+            assert_eq!(&x[SPEAK_AT..SPEAK_AT + SPEAK_N], &speak[..], "speak block {i}");
+            assert_eq!(&x[HEADS_AT..HEADS_AT + HEADS_N], &head[..], "head block {i}");
+            assert!(x[..WEIGH_N].iter().all(|v| *v == Fx::ZERO));
+            assert_eq!(x[CTX_AT..], inputs(c, Old::default())[CTX_AT..]);
+        }
+        // The decisions that fill the blocks are the ones the net reads: a mind steps on the head context.
+        let h = heads::context(&[Feats::new().set(at::AVAILABLE, Fx::ONE)]);
+        assert_eq!(h[at::AVAILABLE], Fx::ONE);
+    }
+
     #[test]
     fn reordering_records_changes_no_input() {
         let mut state = 0x9e37_79b9_7f4a_7c15u64;
@@ -374,6 +400,73 @@ mod tests {
         assert!(a.iter().any(|c| inputs(c, Old::default()) != first));
         assert!(first[CTX_AT..].iter().any(|v| *v != Fx::ZERO));
         assert_eq!(VERSION, 1);
+    }
+
+    fn run_wide(seed: u64, days: u32, mode: Mode, intents: bool) -> (u64, Vec<String>, crate::minds::IntentTally, (u32, u32)) {
+        let world = genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() });
+        let mut board = Board::on_square(&world);
+        let mut sim = Sim::new(world);
+        let mut soc = Society::from_world(sim.world(), persona(), sim.now());
+        soc.enable_affect();
+        let mut life = Life::new(&sim, &mut soc);
+        let mut m = crate::minds::Minds::new(Config::with(mode, false), seed, sim.world().people.len());
+        m.read_vector(seed, sim.world().people.len());
+        m.decide_intents(intents);
+        life.set_minds(m);
+        life.record_choices(true);
+        life.set_living(&sim);
+        life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        for _ in 0..days * 24 * 60 {
+            sim.advance(60);
+            let mut timed = Vec::new();
+            sim.drain_timed(&mut timed);
+            let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+            for t in &timed {
+                life.happening(t, None, &mut cx);
+            }
+            life.tick(&mut cx);
+            if cx.sim.now().day() > cx.board.day && cx.sim.now().hour() >= 6 {
+                life.morning(&mut cx);
+            }
+            life.take();
+        }
+        let hash = crate::domain_hash(&sim, &soc, &life, &board);
+        let (tally, agree) = { let m = life.minds.as_ref().unwrap(); (m.intent_tally(), m.compare_agreement()) };
+        (hash, life.take_records(), tally, agree)
+    }
+
+    fn bare(r: &[String]) -> Vec<String> {
+        r.iter().map(|l| l.split('|').enumerate().filter(|(i, _)| *i != 1).map(|(_, f)| f).collect::<Vec<_>>().join("|")).collect()
+    }
+
+    /// Compare mode with the net reading the whole vector and deciding: counted, never taken.
+    #[test]
+    fn compare_mode_reads_the_vector_and_changes_no_rule_decision() {
+        for seed in 1..=3 {
+            let (_, rules) = run(seed, 3, None);
+            let (_, cmp, tally, (agreed, total)) = run_wide(seed, 3, Mode::Compare, true);
+            assert_eq!(bare(&rules), bare(&cmp), "seed {seed}");
+            assert!(tally.decisions > 0 && tally.decisions == total, "{tally:?} {total}");
+            assert!(agreed <= total);
+        }
+    }
+
+    /// The net decides in play on 5 seeds: deterministic, healthy, with the differences counted.
+    #[test]
+    fn the_net_decides_in_a_town_and_the_differences_are_counted() {
+        let days: u32 = std::env::var("S2_DAYS").ok().and_then(|v| v.parse().ok()).unwrap_or(5);
+        let mut report = Vec::new();
+        for seed in 1..=5 {
+            let (h1, r1, t1, _) = run_wide(seed, days, Mode::Net, true);
+            let (h2, r2, t2, _) = run_wide(seed, days, Mode::Net, true);
+            assert_eq!((h1, &r1, t1), (h2, &r2, t2), "seed {seed} is not deterministic");
+            let (_, rules) = run(seed, days, None);
+            assert!(!r1.is_empty() && !rules.is_empty());
+            assert!(t1.decisions > 0, "seed {seed}: the net decided nothing");
+            assert!(t1.fell_back < t1.decisions, "seed {seed}: the rules refused every choice");
+            report.push(format!("seed {seed}: decisions {} differs {} fell_back {} records net {} rules {}", t1.decisions, t1.differs, t1.fell_back, r1.len(), rules.len()));
+        }
+        println!("{}", report.join("\n"));
     }
 
     #[test]

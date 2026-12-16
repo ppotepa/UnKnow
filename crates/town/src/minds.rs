@@ -293,6 +293,41 @@ fn select(w: &Weighing, mut scored: Vec<Choice>) -> Vec<Choice> {
     out
 }
 
+/// The net's own choice among the options the rules propose, and the choice taken after the
+/// rules' check: `((what the net chose, what stands), fell back)`. The net ranks the options by
+/// its score of their kind; the same selection as the rules applies (one more of another kind
+/// when the rules rate it at `SECOND` or more). The check refuses a first choice the rules rate
+/// under `CHECK_MIN`, and doing nothing where the rules' best option is rated `CHECK_STRONG` or
+/// more; the rules' choice then stands.
+fn decide_among(w: &Weighing, scores: &[Fx], base: &[Choice]) -> ((Vec<Choice>, Vec<Choice>), bool) {
+    let mut ranked: Vec<(i32, Choice)> = w
+        .options
+        .iter()
+        .enumerate()
+        .map(|(k, i)| {
+            let (rule, drive) = Rules::score(w, i, k);
+            (scores[i.kind() as usize].0 >> 8, Choice { intent: i.clone(), score: rule, drive })
+        })
+        .collect();
+    ranked.sort_by(|a, b| b.0.cmp(&a.0).then(b.1.score.cmp(&a.1.score)).then(a.1.intent.kind().cmp(&b.1.intent.kind())));
+    let mut it = ranked.into_iter().map(|(_, c)| c);
+    let Some(first) = it.next() else { return ((Vec::new(), base.to_vec()), false) };
+    let best_rule = base.first().map_or(0, |c| c.score);
+    let refused = if first.intent == Intent::Nothing { best_rule >= CHECK_STRONG && base.first().is_some_and(|c| c.intent != Intent::Nothing) } else { first.score < CHECK_MIN };
+    let mut out = vec![first];
+    if out[0].intent != Intent::Nothing {
+        let most = if w.own { 3 } else { 2 };
+        for c in it {
+            let fresh = !out.iter().any(|o| o.intent.kind() == c.intent.kind());
+            if out.len() < most && c.score >= SECOND && fresh && c.intent != Intent::Nothing {
+                out.push(c);
+            }
+        }
+    }
+    let stands = if refused { base.to_vec() } else { out.clone() };
+    ((out, stands), refused)
+}
+
 fn same(a: &[Choice], b: &[Choice]) -> bool {
     a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.intent == y.intent)
 }
@@ -335,6 +370,39 @@ pub struct Minds {
     preds: Vec<Predictor>,
     /// The candidates of each resident's latest organic decision, with what the heads saw.
     seen: Vec<Vec<Seen>>,
+    /// The nets read the whole input vector of `inputs` (packet 5S2); off unless asked for.
+    wide: bool,
+    /// The net chooses among the options the rules propose, the rules checking (OD2); off unless asked for.
+    intents: bool,
+    intent_tally: IntentTally,
+    last_intent: Option<IntentNote>,
+}
+
+/// The rules' score under which the net's first choice is not taken: the net may not do what the rules rate as nearly worthless.
+const CHECK_MIN: u8 = 20;
+/// The rules' score of their best option from which the net may not put doing nothing in its place.
+const CHECK_STRONG: u8 = 70;
+
+/// What the net's decisions among the rules' options came to (packet 5S2).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct IntentTally {
+    pub decisions: u32,
+    /// Decisions whose net choice differs from the rules' (in intents, in order).
+    pub differs: u32,
+    /// Decisions where the rules' check refused the net's choice and the rules' choice stood.
+    pub fell_back: u32,
+}
+
+/// The last weighing decided by the net: both choices, and which stood.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct IntentNote {
+    pub who: PersonId,
+    pub rules: Vec<Choice>,
+    pub net: Vec<Choice>,
+    /// True when the check refused the net's choice.
+    pub fell_back: bool,
+    /// The choice taken: the net's in `Net` mode unless refused, else the rules'.
+    pub taken: Vec<Choice>,
 }
 
 /// One scored candidate, remembered until a line is said: its key, features, head scores, decision.
@@ -346,7 +414,7 @@ impl Minds {
         let topo = Topology::build(cfg.profile, seed);
         let n = if cfg.mode == Mode::Rules { 0 } else { folk };
         let states = (0..n).map(|i| MindState::new(&topo, seed, MindId(i as u32))).collect();
-        Minds { cfg, topo, states, decisions: 0, explains: Vec::new(), agreed: 0, total: 0, feel: vec![[Fx::ZERO; AFFECT_FEATURES]; folk], affect: false, last_speak: None, head_tally: HeadTally::default(), preds: (0..n).map(|_| Predictor::new()).collect(), seen: vec![Vec::new(); n] }
+        Minds { cfg, topo, states, decisions: 0, explains: Vec::new(), agreed: 0, total: 0, feel: vec![[Fx::ZERO; AFFECT_FEATURES]; folk], affect: false, last_speak: None, head_tally: HeadTally::default(), preds: (0..n).map(|_| Predictor::new()).collect(), seen: vec![Vec::new(); n], wide: false, intents: false, intent_tally: IntentTally::default(), last_intent: None }
     }
 
     /// Lets the minds read affect features. A profile with too few inputs is replaced by the
@@ -376,6 +444,51 @@ impl Minds {
     /// unchanged and no decision. Net mode rescores each option as the rules' score
     /// (`Rules::score`) plus the net's. Compare mode returns the rules' choices unchanged.
     pub fn weigh(&mut self, w: &Weighing, rules: &mut dyn Will, now_day: u32) -> (Vec<Choice>, Option<u64>) {
+        self.weigh_in(w, rules, now_day, None)
+    }
+
+    /// Lets the nets read the whole input vector of `inputs` (the context's summary after the
+    /// old blocks): the profile's input count is raised to its length and the states are made
+    /// again, so call it before any decision. A weighing given no context reads the old block
+    /// and zeros.
+    pub fn read_vector(&mut self, seed: u64, folk: usize) {
+        if self.wide {
+            return;
+        }
+        self.wide = true;
+        if self.cfg.mode == Mode::Rules {
+            return;
+        }
+        self.cfg.profile.inputs = self.cfg.profile.inputs.max(inputs::LEN as u16);
+        self.topo = Topology::build(self.cfg.profile, seed);
+        self.states = (0..folk).map(|i| MindState::new(&self.topo, seed, MindId(i as u32))).collect();
+    }
+
+    /// True when the nets read the whole vector, so a weighing wants its context.
+    pub fn reads_vector(&self) -> bool {
+        self.wide && self.cfg.mode != Mode::Rules
+    }
+
+    /// Makes the net choose among the options the rules propose (in `Net` mode taken, in
+    /// `Compare` mode only counted); the rules check the choice and fall back. Off by default.
+    pub fn decide_intents(&mut self, on: bool) {
+        self.intents = on;
+    }
+
+    pub fn intents_decide(&self) -> bool {
+        self.intents && self.cfg.mode != Mode::Rules
+    }
+
+    pub fn intent_tally(&self) -> IntentTally {
+        self.intent_tally
+    }
+
+    pub fn last_intent(&self) -> Option<&IntentNote> {
+        self.last_intent.as_ref()
+    }
+
+    /// `weigh` with the context of the decision, which the nets read when they read the vector.
+    pub fn weigh_in(&mut self, w: &Weighing, rules: &mut dyn Will, now_day: u32, ctx: Option<&lingua::mcl::Context>) -> (Vec<Choice>, Option<u64>) {
         let base = rules.choose(w);
         let who = w.who.index();
         if self.cfg.mode == Mode::Rules || who >= self.states.len() {
@@ -383,7 +496,12 @@ impl Minds {
         }
         let st = &mut self.states[who];
         st.expire(now_day);
-        st.step(&self.topo, &features_with(w, self.affect.then(|| self.feel.get(who)).flatten()), &self.cfg.mask);
+        let own = features_with(w, self.affect.then(|| self.feel.get(who)).flatten());
+        let x = match (self.wide, ctx) {
+            (true, Some(c)) => inputs::inputs(c, inputs::Old { weighing: Some(&own), ..Default::default() }),
+            _ => own,
+        };
+        st.step(&self.topo, &x, &self.cfg.mask);
         let scores = st.scores(&self.topo, &self.cfg.mask);
         let m = self.cfg.net_max.min(40) as i64;
         let scored: Vec<Choice> = w
@@ -396,7 +514,17 @@ impl Minds {
                 Choice { intent: i.clone(), score: (rule as i32 + pts).clamp(0, 100) as u8, drive }
             })
             .collect();
-        let net = select(w, scored);
+        let net = if self.intents {
+            let (chosen, fell_back) = decide_among(w, &scores, &base);
+            self.intent_tally.decisions += 1;
+            self.intent_tally.differs += !same(&chosen.0, &base) as u32;
+            self.intent_tally.fell_back += fell_back as u32;
+            let taken = if self.cfg.mode == Mode::Net { chosen.1.clone() } else { base.clone() };
+            self.last_intent = Some(IntentNote { who: w.who, rules: base.clone(), net: chosen.0.clone(), fell_back, taken });
+            chosen.1
+        } else {
+            select(w, scored)
+        };
         self.total += 1;
         self.agreed += same(&net, &base) as u32;
         let out = if self.cfg.mode == Mode::Net { net } else { base };
@@ -1025,6 +1153,95 @@ pub(crate) mod tests {
             own: true,
             roll: 0x1234_5678_9abc_def0,
         }
+    }
+
+    /// The check of the rules: the net's choice is among the options, and a refused one is the rules' own.
+    #[test]
+    fn the_net_chooses_among_the_options_and_the_rules_check_it() {
+        let (mut tried, mut refused, mut differs) = (0, 0, 0);
+        for seed in 1..=8u64 {
+            let mut m = Minds::new(net(20, Mask::none(), Learner::Off, Mode::Net), seed, 3);
+            m.decide_intents(true);
+            for who in 0..3u32 {
+                for roll in 0..12u64 {
+                    let mut w = weighing(who);
+                    w.roll = w.roll.wrapping_mul(roll + 1).wrapping_add(roll);
+                    w.press[1] = (roll * 9) as u8;
+                    let (out, _) = m.weigh(&w, &mut Rules, 1);
+                    let note = m.last_intent().unwrap().clone();
+                    assert!(!out.is_empty());
+                    assert!(out.iter().chain(&note.net).all(|c| w.options.contains(&c.intent)), "an answer the rules did not propose");
+                    assert_eq!(out, note.taken);
+                    if note.fell_back {
+                        refused += 1;
+                        assert_eq!(out, note.rules, "a refused choice is the rules'");
+                    } else {
+                        assert_eq!(out, note.net);
+                    }
+                    differs += (note.net != note.rules) as u32;
+                    tried += 1;
+                }
+            }
+            let t = m.intent_tally();
+            assert_eq!(t.decisions, 36);
+        }
+        assert!(differs > 0 && differs < tried, "the net should differ sometimes: {differs}/{tried}");
+        assert!(refused < tried, "{refused}/{tried}");
+        // Off by default: the same weighings change nothing and count nothing.
+        let mut m = Minds::new(net(20, Mask::none(), Learner::Off, Mode::Net), 1, 3);
+        m.weigh(&weighing(1), &mut Rules, 1);
+        assert_eq!(m.intent_tally(), IntentTally::default());
+        assert!(m.last_intent().is_none());
+    }
+
+    #[test]
+    fn the_check_refuses_idleness_against_a_strong_rule_and_a_worthless_choice() {
+        let mut w = weighing(1);
+        w.options = vec![Intent::Nothing, Intent::Post { claim: w.claim.clone() }];
+        w.press = [100; 5];
+        w.pressure = [100; 5];
+        w.vector.weight = [100; 5];
+        let base = Rules.choose(&w);
+        let best = base[0].score;
+        assert!(best >= CHECK_STRONG, "{best}");
+        let mut scores = vec![Fx::ZERO; 16];
+        scores[Kind::Nothing as usize] = Fx::ONE;
+        let ((net, stands), refused) = decide_among(&w, &scores, &base);
+        assert_eq!(net[0].intent, Intent::Nothing);
+        assert!(refused && stands == base);
+        // A worthless first choice is refused as well.
+        w.press = [0; 5];
+        w.pressure = [0; 5];
+        let base = Rules.choose(&w);
+        let mut scores = vec![Fx::ZERO; 16];
+        scores[Kind::Post as usize] = Fx::ONE;
+        let ((net, stands), refused) = decide_among(&w, &scores, &base);
+        assert!(net[0].intent != Intent::Nothing && net[0].score < CHECK_MIN);
+        assert!(refused && stands == base);
+    }
+
+    #[test]
+    fn compare_mode_with_the_net_deciding_changes_no_choice() {
+        let mut m = Minds::new(net(20, Mask::none(), Learner::Off, Mode::Compare), 3, 3);
+        m.decide_intents(true);
+        for roll in 0..20u64 {
+            let mut w = weighing(1);
+            w.roll ^= roll * 0x9e37;
+            let (out, _) = m.weigh(&w, &mut Rules, 1);
+            assert_eq!(out, Rules.choose(&w));
+        }
+        assert_eq!(m.intent_tally().decisions, 20);
+    }
+
+    #[test]
+    fn reading_the_vector_raises_the_inputs_and_is_off_by_default() {
+        let mut m = Minds::new(net(20, Mask::none(), Learner::Off, Mode::Net), 3, 3);
+        assert!(!m.reads_vector() && !m.intents_decide());
+        assert_eq!(m.cfg.profile.inputs, 32);
+        m.read_vector(3, 3);
+        assert!(m.reads_vector());
+        assert_eq!(m.cfg.profile.inputs as usize, inputs::LEN);
+        assert_eq!(m.cfg.profile.units, 64);
     }
 
     #[test]
