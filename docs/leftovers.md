@@ -124,3 +124,4 @@ Tests run by name (all passed unless marked): `s6_a_name_given_is_kept_and_used_
 - 4S10: the reader cannot yet read broken or short (mannered) lines (5L10); cut-off is never chosen; self-started lines and multi-part turns are not mannered; no pin covers a rattled speaker.
 - 7L6: the pairs are the generator's messages, not the town's speech (no headless log holds the MCL); docs/state/7L4.md is missing though 7L4 is done.
 - 8G5: two towns: no relations, traders or news across the road (8S2); no 100-day run of two towns; people never leave their own town.
+- 7S7: missing options for E-05/E-06 (plant), E-08 (remove a person), E-09 (talk off), E-10 (capacity), E-14 (integration measure); the 7S7 packet stays partial until they exist.
