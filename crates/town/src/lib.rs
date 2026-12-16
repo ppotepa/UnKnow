@@ -19,6 +19,7 @@
 
 mod act;
 pub mod attention;
+pub mod profile;
 pub mod approach;
 mod board;
 mod answer;
@@ -216,6 +217,8 @@ pub struct Life {
     usage: usage::Usage,
     /// Levels of cognitive detail, when set (`attention.rs`, packet 7S1); off by default.
     attention: Option<attention::Attention>,
+    /// Belief about belief (5S9) used by the asking step; off by default (`profile`).
+    nested: bool,
 }
 
 impl Life {
@@ -232,7 +235,7 @@ impl Life {
         soc.minds.watch_changes(true);
         let seed = world.params.seed;
         let vectors = world.people.iter().map(|p| Vector::of(&p.temperament, seed, p.id)).collect();
-        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, needs: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat: speech::Chat::new(), culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default(), attention: None }
+        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, needs: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat: speech::Chat::new(), culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default(), attention: None, nested: false }
     }
 
     /// Puts another mind behind the door of choosing.
@@ -711,6 +714,11 @@ impl Life {
     /// `None`. Off by default; on, far residents take their once-a-minute turn less often.
     pub fn set_attention(&mut self, focus: Option<world::Pos>, cfg: attention::Config) {
         self.attention = focus.map(|f| attention::Attention::new(f, cfg, self.folk));
+    }
+
+    /// Turns belief about belief on (`--nested on`, 5S9): chains are noted from tellings and the asking step uses them.
+    pub fn set_nested(&mut self, on: bool) {
+        self.nested = on;
     }
 
     /// Moves the focus of the levels to where the player now stands; nothing when they are off.

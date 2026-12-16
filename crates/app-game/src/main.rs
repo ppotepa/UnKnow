@@ -165,7 +165,7 @@ struct Options {
 }
 
 fn options() -> Options {
-    parse_options(&std::env::args().skip(1).collect::<Vec<_>>())
+    parse_options(&args())
 }
 
 /// The speech system of the player: `--speech old|organic` among the process's arguments.
@@ -263,6 +263,16 @@ fn parse_options(args: &[String]) -> Options {
     o
 }
 
+/// `--NAME on|off` among the arguments: `None` when not given.
+fn switch_of(args: &[String], name: &str) -> Result<Option<bool>, String> {
+    let Some(i) = args.iter().position(|a| a == name) else { return Ok(None) };
+    match args.get(i + 1).map(String::as_str) {
+        Some("on") => Ok(Some(true)),
+        Some("off") => Ok(Some(false)),
+        _ => Err(format!("Expected {name} on or {name} off")),
+    }
+}
+
 /// The screen chosen by `--layout split|FILE` among the process's arguments, solved for a
 /// frame of `size`: the default table of `pane::layout` (also with no option), or a table
 /// read from a file, which must place the world and the side. Read here, because the core
@@ -298,9 +308,34 @@ fn frame_size_of(args: &[String]) -> Result<(usize, usize), String> {
     Ok((w, h))
 }
 
-/// The process's arguments after the program's name.
+/// The profile of the game when none is asked for (`--profile`): the complete game. A scripted
+/// `--demo` keeps `dev`, its own old speech and plain town, as before.
+fn default_profile(raw: &[String]) -> &'static str {
+    if raw.iter().any(|a| a == "--demo") { "dev" } else { "full" }
+}
+
+/// The command line as the game reads it: the profile's options (default `full`) in front of
+/// the ones given by hand, which win. A bad profile name is an error.
+fn launch_args(raw: &[String]) -> Result<Vec<String>, String> {
+    town::profile::expand(raw, default_profile(raw), town::profile::Binary::Game)
+}
+
+/// The process's arguments after the program's name, with the profile expanded. The tests of
+/// this crate run on the harness's own arguments with no profile: that is `dev`, the game as it
+/// was before profiles, on which the pins stand; the full defaults come only through here.
 fn args() -> Vec<String> {
-    std::env::args().skip(1).collect()
+    static ARGS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    ARGS.get_or_init(|| {
+        let raw: Vec<String> = std::env::args().skip(1).collect();
+        if cfg!(test) {
+            return raw;
+        }
+        launch_args(&raw).unwrap_or_else(|e| {
+            eprintln!("{e}");
+            std::process::exit(2)
+        })
+    })
+    .clone()
 }
 
 /// The world's zoom chosen by `--zoom N`, 1 to 3.
@@ -478,6 +513,15 @@ fn session_with(o: &Options, logged: bool, speech: Option<town::organic::SpeechM
     research.apply(&mut game, o.seed);
     if living_on(o, speech) {
         game.enable_living();
+    }
+    if switch_of(&args(), "--memory").unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) }) == Some(true) {
+        game.soc.minds.enable_lore();
+    }
+    if switch_of(&args(), "--nested").unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) }) == Some(true) {
+        game.life.set_nested(true);
+    }
+    if switch_of(&args(), "--attention").unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) }) == Some(true) {
+        game.enable_attention();
     }
     if o.demo.is_some() || o.group_conversations {
         game.life.enable_group_conversations();

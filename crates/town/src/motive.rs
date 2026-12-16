@@ -1303,6 +1303,13 @@ impl Life {
             match l {
                 Learn::Told { who, teller, key, value, at } => {
                     cx.soc.minds.hear_state(who, Some(teller), key, value, at, now, Stability::Mutable);
+                    // 5S9: the listener now believes the teller believes the teller's own source knows it.
+                    if self.nested {
+                        let source = cx.soc.minds.state_accounts(teller, key, now).first().and_then(|v| v.teller);
+                        if let Some(r) = source.filter(|&r| r != who && r != teller) {
+                            cx.soc.minds.note_chain(who, &[teller, r], key, now);
+                        }
+                    }
                     if value.is_some() && thing_of_key(key).is_some() {
                         let m = self.chat.motives_mut();
                         m.told.insert((who.0, key.kind, key.subject), ToldOf { teller, at: now });
@@ -2018,16 +2025,25 @@ impl Life {
         }
         // 4. Asking after what it lacks and has no knowledge of: whether the farm has grain.
         if let Some(&(kind, _, _)) = short.iter().find(|s| matches!(s.0, Stuff::Flour | Stuff::Grain)) {
-            let near_known = near.iter().map(|&(_, o)| o).filter(|o| o.index() < self.folk).find(|&o| {
+            let known = |o: PersonId| {
                 let r = cx.soc.minds.relation(who, o);
                 r.familiarity >= 20 && r.liking >= 0
-            });
+            };
+            let near_known = near.iter().map(|&(_, o)| o).filter(|o| o.index() < self.folk).find(|&o| known(o));
             let unknown = |kind: PlaceKind| world.places.iter().any(|p| p.kind == kind && cx.soc.minds.state(who, place_key(Stuff::Grain, p.id), now).is_none());
             if let (Some(o), Some(word)) = (near_known, concept_of(kind)) {
+                // 5S9: with belief about belief on, ask whom I believe knows, or believe knows who does.
+                let friends: Vec<PersonId> = if self.nested { near.iter().map(|&(_, o)| o).filter(|o| o.index() < self.folk).filter(|&o| known(o)).collect() } else { Vec::new() };
+                let limit = know::nested::depth_limit(50, working);
                 for (place, concept) in [(PlaceKind::Farm, Concept::Farm), (PlaceKind::Store, Concept::Shop)] {
                     if !unknown(place) {
                         continue;
                     }
+                    let o = if self.nested {
+                        world.places.iter().filter(|p| p.kind == place).find_map(|p| crate::context::ask_whom(&cx.soc.minds, who, &friends, place_key(Stuff::Grain, p.id), limit)).map_or(o, |(c, _)| c)
+                    } else {
+                        o
+                    };
                     let p = Say::new(Act::AskIf, Concept::Have).agent(Np::The(concept)).thing(thing(word)).plan();
                     if follows(&mut self.chat, o, &p) {
                         push(mk(CandKind::AskMissing, SpeechTarget::Person(o), Motive::Shortage(kind), 50, 70, 6, p, None, Intent::Sincere));
