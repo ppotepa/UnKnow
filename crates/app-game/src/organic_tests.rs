@@ -136,7 +136,7 @@ fn typed_bread_at_the_store_is_not_for_sale_and_the_purse_is_unchanged() {
     typed(&mut g, "Do you have bread?");
     assert!(said(&g, "I don't have bread."), "{:?}", g.lines.today().iter().map(|l| &l.text).collect::<Vec<_>>());
     typed(&mut g, "How much is it?");
-    assert!(said(&g, "I don't know."));
+    assert!(said(&g, "I don't have bread."));
     typed(&mut g, "I'll take two loaves");
     assert_eq!(held(&g), 0);
     assert_eq!(purse(&g), 40);

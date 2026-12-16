@@ -33,3 +33,9 @@ Deviation from the spec, recorded: the reading's thing is `Arg::Third(2)` (an un
 
 Lab before (`--only thread-cheaper`, turn 4): `You: I will take the cheaper one.   Wina: (says nothing)`
 Lab after: `You: I will take the cheaper one.   Wina: Which one do you mean?`
+
+## F5a pin (app-game)
+
+`app-game/src/organic_tests.rs` `typed_bread_at_the_store_is_not_for_sale_and_the_purse_is_unchanged`: "How much is it?" to the store (no bread) now asserts "I don't have bread." (was "I don't know."): the intended F5a move, the same line as `trade-price`.
+
+Totals after F5a and F5d (`cargo test -p town -p app-headless -p app-game`): app-game 509 passed, 0 failed, 11 ignored; app-headless 129 passed + 4 passed (1 ignored); town 506 passed, 0 failed, 6 ignored (+1 passed).
