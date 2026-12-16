@@ -143,6 +143,7 @@ impl Game {
             Key::Confirm => self.board_read(),
             Key::Page(4) => self.board_note(),
             Key::Talk => self.board_accept(),
+            Key::Delete => self.board_decline(),
             Key::Cancel | Key::Menu => self.board_close(),
             Key::Backspace if open => self.board_view.paper = None,
             _ => {}
@@ -189,9 +190,20 @@ impl Game {
             return self.say_toast("Read it first; then you can take it up.".to_string());
         }
         let text = match n.source {
+            _ if crate::tasks::task_of(&n).is_some() => self.accept_task(crate::tasks::task_of(&n).unwrap_or(0)),
             Source::Request(id) => self.accept_request(id, n.author),
             Source::Hands(place, _) => self.accept_work(place),
             _ => "There is nothing to take up on this paper.".to_string(),
+        };
+        self.say_toast(text);
+    }
+
+    /// Give back: the player returns a leader's task they took (packet 7G8); it is open again.
+    pub(crate) fn board_decline(&mut self) {
+        let Some(i) = self.board_cursor() else { return };
+        let text = match crate::tasks::task_of(&self.board.notes[i]) {
+            Some(id) => self.decline_task(id),
+            None => "There is nothing to give back here.".to_string(),
         };
         self.say_toast(text);
     }

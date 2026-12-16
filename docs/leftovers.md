@@ -127,3 +127,4 @@ Tests run by name (all passed unless marked): `s6_a_name_given_is_kept_and_used_
 - 7S7: missing options for E-05/E-06 (plant), E-08 (remove a person), E-09 (talk off), E-10 (capacity), E-14 (integration measure); the 7S7 packet stays partial until they exist.
 - 5L10: the strict round-trip gate is unmet (19,514 of 54,546 depth-two texts differ in the full run; only 12.0% of the gate sample reads back as the same MCL); left: pronouns without a referent (needs a listener context), perfect after a modal, operator roots, lexicon doubles, wh-questions over Cost; "I can start tomorrow." reads Assert not Promise.
 - 4G3: OD5 is not recorded by the owner (the 60:40 default was built); folded, the strip shows both "Tab side" and "V unfold"; the prototype ui-pane does not build (platform::SCREEN_W not found).
+- 7G8: the leader cannot hire or order the player (receiver answers Impossible); the errand has no drawn walk, Guard/Find/Repair are done by waiting a day.

@@ -27,5 +27,5 @@ impl Game {
 
 /// The keys of the board's screen, as (key, word): the words under its papers and the key
 /// strip (`hints::strip_pairs`) both come from here.
-pub(crate) const KEYS: &[(&str, &str)] = &[("Arrows", "choose"), ("E", "read"), ("J", "note"), ("T", "accept"), ("Esc", "close")];
+pub(crate) const KEYS: &[(&str, &str)] = &[("Arrows", "choose"), ("E", "read"), ("J", "note"), ("T", "accept"), ("Del", "give back"), ("Esc", "close")];
 

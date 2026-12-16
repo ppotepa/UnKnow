@@ -70,6 +70,9 @@ pub struct Chain {
     /// Goods carried between places by hands, and the times a hand found nothing to carry.
     pub carried: u32,
     pub short: u32,
+    /// Days a task stays open to the player before a villager may offer for it (packet 7G8); 0
+    /// for none, as in the headless run.
+    pub head_start: u32,
 }
 
 /// The measure of the town that a lack of this kind bears on.
@@ -95,7 +98,7 @@ pub fn willing(c: &world::Character, paid: bool, ordered: bool) -> i32 {
 
 impl Chain {
     pub fn new(soc: &Society, character: Character) -> Option<Chain> {
-        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), lacks: [None; 5], was_low: [false; 5], done: Vec::new(), seen: 0, carried: 0, short: 0 })
+        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), lacks: [None; 5], was_low: [false; 5], done: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0 })
     }
 
     /// The office changes hands (packet 6S11): the next person with a trade holds it, with this
@@ -245,7 +248,8 @@ impl Chain {
             }
         }
         // A villager who is willing and has nothing else on offers to do an open task.
-        let open: Vec<(u32, u32, Deed)> = self.lead.leader.tasks().iter().filter(|t| t.state == TaskState::Open).map(|t| (t.id, t.budget, t.deed)).collect();
+        let head = self.head_start;
+        let open: Vec<(u32, u32, Deed)> = self.lead.leader.tasks().iter().filter(|t| t.state == TaskState::Open && day >= t.made_on + head).map(|t| (t.id, t.budget, t.deed)).collect();
         for (id, budget, deed) in open {
             let paid = budget > 0 && self.treasury.free(life) >= budget;
             let best = world.people.iter().filter(|p| p.id != self.lead.leader.who && !self.gone(p.id) && !self.errands.iter().any(|e| e.hand == p.id))

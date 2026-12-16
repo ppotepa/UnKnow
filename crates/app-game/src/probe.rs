@@ -245,6 +245,8 @@ pub(crate) enum Cmd {
     Examine,
     /// The journal page, newest first, one `entry` row each.
     Journal,
+    /// The book's requests page, one `request` row each (packet 7G8).
+    Requests,
     Close,
     Key(String, u32),
     Type(String),
@@ -324,6 +326,7 @@ pub(crate) fn parse(line: &str) -> Result<Cmd, String> {
         "grant" => Err("grant needs: axe".to_string()),
         "examine" => Ok(Cmd::Examine),
         "journal" => Ok(Cmd::Journal),
+        "requests" => Ok(Cmd::Requests),
         "close" => Ok(Cmd::Close),
         "quit" => Ok(Cmd::Quit),
         "walk" => {
@@ -657,6 +660,7 @@ pub(crate) fn help() -> Vec<String> {
         "inventory | inv            what the player carries (items, things in hand, coins, purse)",
         "walk n|s|e|w [tiles=N]     walk; reports moved or blocked",
         "goto PLACE|KIND|X,Y        walk a planned path (inn, workshop, store, farm, square, well, shrine, home)",
+        "requests  the book's requests page, as `request n=N text=\"...\"`",
         "journal   the journal page, newest first, as `entry n=N text=\"...\"`",
         "face DIR | act | examine   face, act on the nearest target, list what lies on the tables ahead",
         "act NAME                   do an action of the object in reach: look, fell, open, close, sleep, sit, drink, warm, put, take (state lists them as `action`)",
@@ -743,6 +747,7 @@ pub(crate) fn state(g: &Game) -> Vec<String> {
     out.extend(menu_lines(g));
     out.extend(crate::objects::probe_lines(g));
     out.extend(crate::board_screen::probe_lines(g));
+    out.extend(g.task_probe());
     out.extend(trade_lines(g));
     if let Some(l) = g.life.living() {
         out.push(Row::new("terrain").kv("rev", l.terrain.rev()).done());
@@ -1487,6 +1492,12 @@ impl Machine {
                 g.journal_entries(crate::side::book::UNWRAPPED).iter().enumerate().map(|(i, e)| {
                     let text: Vec<&str> = e.lines.iter().map(|l| l.0.as_str()).collect();
                     Row::new("entry").kv("n", i + 1).kv("text", &text.join(" ")).done()
+                }).collect(),
+            ),
+            Cmd::Requests => Submit::Reply(
+                g.request_entries(crate::side::book::UNWRAPPED).iter().enumerate().map(|(i, e)| {
+                    let text: Vec<&str> = e.lines.iter().map(|l| l.0.as_str()).collect();
+                    Row::new("request").kv("n", i + 1).kv("text", &text.join(" ")).done()
                 }).collect(),
             ),
             Cmd::Close => {

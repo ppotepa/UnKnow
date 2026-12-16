@@ -27,7 +27,6 @@ flowchart LR
   6S6["6S6 S"]
   6S2 --> 6S6
   7G7["7G7 S"]
-  7G8["7G8 S"]
   7L1["7L1 H"]
   6L5 --> 7L1
   7L2["7L2 owner"]

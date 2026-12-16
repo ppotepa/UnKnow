@@ -105,6 +105,7 @@ impl Note {
     /// The word for what the entry is about, from what it follows from.
     pub fn category(&self) -> &'static str {
         match self.source {
+            Source::Warning(m) if m & crate::leader::TASK_MARK != 0 => "Job",
             Source::Town(Notice::Trouble { .. }) | Source::Warning(_) => "Warning",
             Source::Town(Notice::Price { .. }) => "Price",
             Source::Town(Notice::Hours { .. }) => "Hours",

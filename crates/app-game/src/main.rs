@@ -69,6 +69,7 @@ mod organic_tests;
 mod pin;
 mod room;
 mod request;
+mod tasks;
 mod scribe;
 #[cfg(test)]
 mod talk_tests;
@@ -480,6 +481,12 @@ fn session_with(o: &Options, logged: bool, speech: Option<town::organic::SpeechM
     }
     if o.demo.is_some() || o.group_conversations {
         game.life.enable_group_conversations();
+    }
+    if let Some(character) = tasks::leader_of(&args()).unwrap_or_else(|e| {
+        eprintln!("{e}");
+        std::process::exit(2)
+    }) {
+        game.enable_leader(character);
     }
     game.resize_board(o.board);
     // The town speaks while it catches up: it may name only those the player knows (no one yet).
