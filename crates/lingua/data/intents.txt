@@ -540,13 +540,13 @@ e: What is new here?
 e: What is going on?
 e: Is something going on in town?
 e: Did you hear the news?
-what is (new|happening|going on|the latest|the word|the talk)
+what is (new|going on|the latest|the word|the talk)
 (did you|have you) (hear|heard) [the|any|any of the|the latest] news
 (did you|have you) (hear|heard) anything [new|lately|interesting]
 heard anything [new|lately|interesting]
 what is new (here|around here|in town|with you)
-is anything (going on|happening|new) [here|in town|around here]
-is something (going on|happening) [here|in town|around here]
+is anything (going on|new) [here|in town|around here]
+is something (going on) [here|in town|around here]
 
 [intent here]
 canonical: What is this town called?
