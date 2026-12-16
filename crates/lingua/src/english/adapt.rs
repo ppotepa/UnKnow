@@ -108,6 +108,9 @@ struct Bld {
     lost: Vec<&'static str>,
     /// The main event and the roles asked about, for fixing the question.
     main: Option<NodeId>,
+    /// For the composer only (never sent): the town's own words as names ("a short walk", "Harlley house"),
+    /// and "he", "she" and "it" as the persons and the thing they stand for.
+    free: bool,
 }
 
 impl Bld {
@@ -136,12 +139,21 @@ impl Bld {
                     Ent::Unknown
                 }
             },
+            Arg::Third(0) if self.free => Ent::Person(1),
+            Arg::Third(1) if self.free => Ent::Person(2),
+            Arg::Third(2) if self.free => match to_legend(EConcept::Thing) {
+                Some(c) => Ent::Desc { concept: c, count: Some(1), qualities: Vec::new(), of: None, given: true },
+                None => {
+                    self.lose("pronoun");
+                    Ent::Unknown
+                }
+            },
             Arg::Third(_) => {
                 self.lose("pronoun");
                 Ent::Unknown
             }
             Arg::Name(s) => {
-                if good_name(s) && (self.names.len() < mcl::MAX_NAMES || self.names.contains(s)) {
+                if (self.free || good_name(s)) && (self.names.len() < mcl::MAX_NAMES || self.names.contains(s)) {
                     let k = match self.names.iter().position(|n| n == s) {
                         Some(k) => k,
                         None => {
@@ -273,7 +285,13 @@ impl Bld {
         if let Some(id) = self.arg(&c.patient, None, None) {
             // "Do you have a family?": the family a person has is the theme of `Have`
             let kin = matches!(c.patient, Arg::Thing { concept: EConcept::Family, .. });
-            let cands: &[Role] = if kin { &[Role::Theme] } else { &[Role::Recipient, Role::Patient, Role::Goal, Role::Source] };
+            let cands: &[Role] = if kin {
+                &[Role::Theme]
+            } else if self.free {
+                &[Role::Recipient, Role::Patient, Role::Goal, Role::Source, Role::Topic]
+            } else {
+                &[Role::Recipient, Role::Patient, Role::Goal, Role::Source]
+            };
             self.put(&mut roles, cands, &ok, id, "role");
         }
         let long = !be && matches!(c.thing, Arg::Thing { concept: EConcept::Duration, .. });
@@ -289,6 +307,7 @@ impl Bld {
         } else if let Some(id) = self.arg(&c.thing, if thing_is_desc { c.qty } else { None }, owner) {
             // "What happened?", "What are people talking about?": what happens or is talked of is the topic
             let cands: &[Role] = if matches!(c.pred, EConcept::Happen | EConcept::Talk) { &[Role::Topic] } else { &[Role::Theme, Role::Quality] };
+            let cands: &[Role] = if self.free && cands.len() > 1 { &[Role::Theme, Role::Quality, Role::Purpose] } else { cands };
             self.put(&mut roles, cands, &ok, id, "role");
         } else if let (Some(o), false) = (owner, matches!(c.owner, Arg::None)) {
             // An owner with no thing to hold: it is the possessor of nothing here.
@@ -503,10 +522,19 @@ fn fix_question(b: &mut Bld, wh: Wh) -> bool {
 
 /// A reading as a valid message, and what it could not carry.
 pub fn reading_to_mcl(r: &Reading) -> (Message, Lost) {
+    to_mcl(r, false)
+}
+
+/// The message of a reading for the composer alone: free text as names, "he", "she", "it" kept.
+pub(super) fn reading_to_mcl_free(r: &Reading) -> (Message, Lost) {
+    to_mcl(r, true)
+}
+
+fn to_mcl(r: &Reading, free: bool) -> (Message, Lost) {
     if let Some(m) = r.utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()) {
         return ((**m).clone(), Lost(Vec::new()));
     }
-    let mut b = Bld { nodes: Vec::new(), names: Vec::new(), lost: Vec::new(), main: None };
+    let mut b = Bld { nodes: Vec::new(), names: Vec::new(), lost: Vec::new(), main: None, free };
     let root = b.push(nx());
     let mut act = mcl_act(r.utt.act);
     let mut source = Source::None;
