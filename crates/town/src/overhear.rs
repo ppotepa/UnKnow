@@ -38,6 +38,10 @@ const NEAR: i32 = 3;
 const KEEN: u32 = Unit::ONE.0 as u32 / 12;
 /// Entries of the log kept.
 const KEEP: usize = 64;
+/// How many bystanders keep a resident's line, at most: the cost per tick stays small.
+pub const PER_LINE: u32 = 3;
+/// What waits to be taken into the listeners' memories at most.
+const WAITING: usize = 256;
 
 /// What was overheard, how.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -67,11 +71,25 @@ pub struct Entry {
 #[derive(Clone, Default, Debug)]
 pub struct Log {
     entries: Vec<Entry>,
+    /// What residents overheard of residents, until the town takes it into their minds.
+    waiting: Vec<(PersonId, Held)>,
 }
 
 impl Log {
     pub fn entries(&self) -> &[Entry] {
         &self.entries
+    }
+
+    /// A resident kept this of a line of another resident.
+    pub fn hold(&mut self, who: PersonId, held: Held) {
+        if self.waiting.len() < WAITING {
+            self.waiting.push((who, held));
+        }
+    }
+
+    /// What was overheard since the last call; drained.
+    pub fn take_waiting(&mut self) -> Vec<(PersonId, Held)> {
+        std::mem::take(&mut self.waiting)
     }
 
     fn push(&mut self, e: Entry) {

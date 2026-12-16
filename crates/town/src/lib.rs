@@ -435,6 +435,9 @@ impl Life {
         for (who, heard) in self.chat.take_heard() {
             cx.soc.minds.hear_held(who, heard.held, now);
         }
+        for (who, held) in self.chat.overheard.take_waiting() {
+            cx.soc.minds.hear_held(who, held, now);
+        }
         out
     }
 
@@ -498,6 +501,9 @@ impl Life {
         let before = self.chat.counters();
         let mut gm = speech::GroundMut { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_mut(), projects: &self.projects, stands, minds: self.minds.as_mut() };
         let spoken = self.chat.tick(now, &mut gm);
+        for (who, held) in self.chat.overheard.take_waiting() {
+            cx.soc.minds.hear_held(who, held, now);
+        }
         if let Some(c) = self.culture.as_mut() {
             let soc = &*cx.soc;
             c.feed_chat(&spoken.iter().map(|s| s.0.clone()).collect::<Vec<_>>(), before, self.chat.counters(), now.day() as u32, &|a, b| soc.minds.relation(a, b).familiarity >= culture::KNOWN);
