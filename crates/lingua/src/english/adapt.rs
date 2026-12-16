@@ -320,6 +320,11 @@ impl Bld {
         if c.ongoing {
             attrs.aspect = Some(Aspect::Ongoing);
         }
+        if let Some(f) = &c.frame {
+            attrs.tense = f.tense.map(|t| (t, None));
+            attrs.aspect = f.aspect.or(attrs.aspect);
+            attrs.modality = f.modality;
+        }
         self.time(&c.time, &mut roles, &mut attrs);
         self.finish_event(concept, roles, attrs, at);
     }
@@ -498,6 +503,9 @@ fn fix_question(b: &mut Bld, wh: Wh) -> bool {
 
 /// A reading as a valid message, and what it could not carry.
 pub fn reading_to_mcl(r: &Reading) -> (Message, Lost) {
+    if let Some(m) = r.utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()) {
+        return ((**m).clone(), Lost(Vec::new()));
+    }
     let mut b = Bld { nodes: Vec::new(), names: Vec::new(), lost: Vec::new(), main: None };
     let root = b.push(nx());
     let mut act = mcl_act(r.utt.act);
@@ -520,7 +528,12 @@ pub fn reading_to_mcl(r: &Reading) -> (Message, Lost) {
                 _ => Source::Told(Ent::Unknown),
             };
         }
-        Some(c) => b.proposition(c, root),
+        Some(c) => {
+            b.proposition(c, root);
+            if let Some(a) = c.frame.as_ref().and_then(|f| f.act) {
+                act = a;
+            }
+        }
     }
     if let Act::AskWh(wh) = r.utt.act {
         if !fix_question(&mut b, wh) {

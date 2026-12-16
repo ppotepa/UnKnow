@@ -297,7 +297,7 @@ fn wh_phrase(w: &[&str], cap: &[bool]) -> Option<(Asked, usize)> {
 }
 
 /// The kinds of complement of a verb group's rest, with their words.
-enum Comps {
+pub(super) enum Comps {
     Np(Range<usize>),
     Pp(&'static str, Range<usize>),
     Adj(Range<usize>),
@@ -487,7 +487,7 @@ pub fn assign(text: &str) -> Option<Roles> {
 }
 
 /// Fills the roles from the subject and the complements, by the verb's valency.
-fn fill(r: &mut Roles, comps: &[Comps]) {
+pub(super) fn fill(r: &mut Roles, comps: &[Comps]) {
     if let Some(s) = r.subject.clone() {
         r.filled.push(Filled { role: Role::Agent, span: s });
     }

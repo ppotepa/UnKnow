@@ -325,6 +325,7 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
         return a;
     }
     let mut a = analyze_piece(text, cx);
+    super::frame::improve(text, &mut a, cx);
     a.seq = super::sequence::read(text, &a, cx);
     adopt(&mut a);
     a

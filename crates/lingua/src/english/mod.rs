@@ -45,6 +45,7 @@ pub mod constructions;
 mod analyze;
 pub mod entry;
 pub mod formula;
+pub mod frame;
 pub mod frames;
 mod general;
 pub mod irregular;
@@ -146,6 +147,22 @@ pub struct Content {
     /// A construction over this clause and others that the frame has no field for (packet 5L4):
     /// a condition, a joining, a time clause, a held belief. None for a plain clause.
     pub link: Option<Box<Link>>,
+    /// What the verb group says that the frame has no field for, and the act the whole line is
+    /// worded as (packet 5L10); none when the older parser's reading stands.
+    pub frame: Option<Frame>,
+}
+
+/// The tense, aspect and modality of a clause as its verb group says them, and the act it was said
+/// under when the wording tells it (packet 5L10).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Frame {
+    pub tense: Option<crate::mcl::Tense>,
+    pub aspect: Option<crate::mcl::Aspect>,
+    pub modality: crate::mcl::Modality,
+    pub act: Option<crate::mcl::Act>,
+    /// The whole message, when the clause was read by its words alone (the older parser has no
+    /// concept or no frame for the verb): it stands in the place of what the older reading would make.
+    pub message: Option<Box<crate::mcl::Message>>,
 }
 
 /// What joins a clause to others: the operator of MCL, the other clauses, and a holder for the
@@ -393,6 +410,7 @@ impl Content {
             source: Arg::None,
             link: None,
             ongoing: false,
+            frame: None,
         }
     }
 }
