@@ -711,6 +711,15 @@ impl Life {
         board.notes.iter().filter_map(|n| n.claim.clone()).chain(self.posted.iter().map(|p| p.claim.clone())).chain(wishes).collect()
     }
 
+    /// The context of a weighing: what `who` can look at now, with nobody spoken to and nothing heard.
+    fn weigh_context(&self, who: PersonId, now: GameTime, cx: &Ctx) -> lingua::mcl::Context {
+        let stands = self.chat_stands(cx.sim);
+        let m = self.chat.motives();
+        let asked = m.asks_by(who, now);
+        let suspicion = |o: PersonId| m.suspicion(who, o, now);
+        context::build(&context::Input { me: who, now, sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: &stands, facing: None, heard: &[], quotes: &[], spoken: m.spoken().all(), asked: &asked, suspicion: &suspicion, silence: 0, cooldown: 0, candidates: &[] })
+    }
+
     /// A person weighs a frame they newly hold: how it bears on each drive,
     /// which intents fit, and which they take up. Each intent is reported,
     /// caused by the event that gave them the frame, and set going.
@@ -758,8 +767,10 @@ impl Life {
             roll: draw(self.seed, stream::TALK, who.0 as u64, WEIGH, now.0 ^ (self.decision_marks as u64) << 32),
         };
         let place = self.place_of(who, cx.sim);
+        // A net that reads the whole vector is given the context of the decision (packet 5S2).
+        let ctx = self.minds.as_ref().is_some_and(|m| m.reads_vector()).then(|| self.weigh_context(who, now, cx));
         let (choices, decision) = match self.minds.as_mut() {
-            Some(m) => m.weigh(&w, self.will.as_mut(), now.day() as u32),
+            Some(m) => m.weigh_in(&w, self.will.as_mut(), now.day() as u32, ctx.as_ref()),
             None => (self.will.choose(&w), None),
         };
         if self.record_choices {
