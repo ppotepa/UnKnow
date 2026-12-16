@@ -172,3 +172,5 @@ The self page names each line in plain words (Condition, Trade, Feeling, Relatio
 2026-12-15, the figure's shadow and face: 52 pictures re-taken: the shadow under the feet darkens the ground it falls on; faces carry an expression.
 
 2026-12-15, 4G6: game-board re-taken at both sizes: the board is its own screen of pinned papers.
+
+2026-12-16, 7G4: 52 pictures re-taken: every world view by day now carries the shadows of buildings, trees, the well and stalls, one step darker ground, falling west in the morning and east in the evening (noon: short, to the north). The side panel also moved in some pictures from work merged since the last retake (winter-bell differs only there). Digests unchanged, 21 of 21.
