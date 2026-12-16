@@ -42,6 +42,11 @@ const DELAY: usize = 1024;
 /// Starting depth of the bell's modulation in radians, 16.16 fixed point.
 const BELL_INDEX: u32 = 5 << 15;
 
+/// The bell's modulator against its carrier, chosen by `Instrument::duty`: 0 is 7 to 2, the
+/// inharmonic church bell; 1 (4 to 1, a music box), 2 (3 to 1, a celesta) and 3 (1 to 1, a
+/// soft electric piano) have only whole harmonics, so they sound in tune in a melody.
+const BELL_RATIO: [(u64, u64); 4] = [(7, 2), (4, 1), (3, 1), (1, 1)];
+
 /// Phase units (of 2^32 per turn) in one radian.
 const PER_RADIAN: i64 = 683_565_276;
 
@@ -355,7 +360,8 @@ impl Voice {
             Wave::Bell => {
                 let m = (sine(self.mphase) * self.index as i64 * PER_RADIAN) >> 31;
                 let out = sine(self.phase.wrapping_add(m as u64 as u32));
-                self.mphase = self.mphase.wrapping_add((self.step as u64 * 7 / 2) as u32);
+                let (num, den) = BELL_RATIO[usize::from(self.duty.min(3))];
+                self.mphase = self.mphase.wrapping_add((self.step as u64 * num / den) as u32);
                 self.index -= self.index >> 12;
                 out
             }
@@ -483,7 +489,9 @@ pub const VOICES: usize = 8;
 pub struct Instrument {
     /// The wave shape.
     pub wave: Wave,
-    /// Pulse width for `Wave::Square`: 0 = 12.5 %, 1 = 25 %, 2 = 50 %, 3 = 75 %.
+    /// Pulse width for `Wave::Square`: 0 = 12.5 %, 1 = 25 %, 2 = 50 %, 3 = 75 %. For
+    /// `Wave::Bell` it chooses the timbre: 0 the inharmonic bell, 1 a music box, 2 a celesta,
+    /// 3 a soft electric piano (the last three are harmonic: use them for melodies).
     pub duty: u8,
     /// Samples from silence to full level.
     pub attack: u32,
@@ -766,6 +774,30 @@ mod tests {
         let out = run(&mut s, 22050);
         let n = crossings(&out[11025..]);
         assert!(n > 105 && n < 155, "{n}");
+    }
+
+    /// How alike a bell note is to itself one period later, in parts of 1000 (1000 is periodic).
+    fn bell_periodic(duty: u8) -> i64 {
+        let mut s = Synth::new();
+        // MIDI 45 is 110 Hz: 2205 samples hold 11 periods, an odd count, so a partial at two and
+        // a half times the note (the church bell's) comes back upside down.
+        s.note_on(0, ins(Wave::Bell, duty), 45 * 16);
+        let out = run(&mut s, 6000);
+        let (a, b) = (&out[500..2705], &out[2705..4910]);
+        let dot: i64 = a.iter().zip(b).map(|(&x, &y)| i64::from(x) * i64::from(y)).sum();
+        let (ea, eb): (i64, i64) = (a.iter().map(|&x| i64::from(x) * i64::from(x)).sum(), b.iter().map(|&x| i64::from(x) * i64::from(x)).sum());
+        dot * 1000 / (((ea as f64) * (eb as f64)).sqrt() as i64).max(1)
+    }
+
+    #[test]
+    fn the_harmonic_bells_repeat_every_period_and_the_church_bell_does_not() {
+        let church = bell_periodic(0);
+        assert!(church < 300, "the church bell repeats: {church} of 1000");
+        for duty in 1..=3 {
+            let p = bell_periodic(duty);
+            // Not 1000: the modulation dies away, so the timbre itself changes between the two windows.
+            assert!(p >= 650, "bell duty {duty}: {p} of 1000 (church {church})");
+        }
     }
 
     #[test]
