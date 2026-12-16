@@ -512,6 +512,8 @@ pub struct Chat {
     /// The name each person was given by one they talk to, `(who hears, who gave it)`: a claim about the speaker kept per
     /// villager (organic mode). In the hash only when there is one.
     given_names: BTreeMap<(u32, u32), String>,
+    /// What residents hold of the player's claims about themself (masterplan 4S7).
+    facts: crate::player_facts::PlayerFacts,
     /// The claims the listeners took in from the line of the player, for `Life::say_inner` to store; drained
     /// there, and in no hash.
     heard: Vec<(PersonId, crate::hear::Heard)>,
@@ -562,6 +564,7 @@ impl Chat {
             last_item: BTreeMap::new(),
             known_names: None,
             given_names: BTreeMap::new(),
+            facts: Default::default(),
             heard: Vec::new(),
             kept: Vec::new(),
         }
@@ -1262,6 +1265,9 @@ impl Chat {
             met.next().is_none().then_some(PersonId(i as u32))
         };
         let h = crate::hear::Hearing { listener, speaker, trust, now, known: &known };
+        for said in crate::player_facts::read(r, given_name(Some(&r.utt))) {
+            self.facts.keep(listener, speaker, said, trust, now);
+        }
         match crate::hear::normalise(r, &h) {
             Ok(heard) => {
                 self.kept.push((listener, Kept::Stored(Box::new(heard.clone()))));
@@ -1269,6 +1275,15 @@ impl Chat {
             }
             Err(e) => self.kept.push((listener, Kept::Refused(e.reason))),
         }
+    }
+
+    /// What residents hold of the player's claims about themself.
+    pub fn facts(&self) -> &crate::player_facts::PlayerFacts {
+        &self.facts
+    }
+
+    pub(crate) fn facts_mut(&mut self) -> &mut crate::player_facts::PlayerFacts {
+        &mut self.facts
     }
 
     /// The claims taken in from the player's lines of the last routing, for the listeners' memories; drained.
@@ -2070,6 +2085,7 @@ impl Chat {
                 h.u32(*who).u8(v.id);
             }
         }
+        self.facts.hash_into(h);
         if !self.given_names.is_empty() {
             h.u8(0x4E).u64(self.given_names.len() as u64);
             for ((a, b), n) in &self.given_names {

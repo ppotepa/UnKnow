@@ -49,6 +49,7 @@ mod drive;
 mod happen;
 #[allow(dead_code)] // nothing calls the normaliser until 3S8c
 mod hear;
+pub mod player_facts;
 mod hunt;
 pub mod household;
 mod intent;
