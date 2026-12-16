@@ -290,7 +290,12 @@ fn the_six_questions_are_read_and_spelled_back() {
         let want = if l.contains("here?") && l.starts_with("How long") { "How long have you lived in this town?" } else { l };
         assert_eq!(said.text, want, "{l}");
         // and the message of MCL carries it: the plan of the message reads as the same content
-        let (m, lost) = crate::english::adapt::reading_to_mcl(r);
+        // (the older reading's own message: the frame reader's message beside it is another reading)
+        let mut older = r.clone();
+        if let Some(c) = older.utt.content.as_mut() {
+            c.frame = None;
+        }
+        let (m, lost) = crate::english::adapt::reading_to_mcl(&older);
         assert!(m.validate().is_ok(), "{l}: {m:?}");
         if lost.0.is_empty() {
             // and back: the message gives the content the reader read (a family sits in the theme of "have")

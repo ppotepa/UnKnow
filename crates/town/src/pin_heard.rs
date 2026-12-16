@@ -180,3 +180,24 @@ fn the_probe_sentences_read() {
 fn reading_table_is_pinned() {
     check("town-pin-heard", &table());
 }
+
+/// Packet 6L7's measure (run it with `--ignored --nocapture`): the table again with what was heard taken from the frame
+/// reader's message only, and how many rows differ from the pinned table (the done-when wants under 5 percent).
+#[test]
+#[ignore]
+fn frame_only_difference() {
+    lingua::english::speech::set_frame_only(true);
+    let now = table();
+    lingua::english::speech::set_frame_only(false);
+    let pinned = std::fs::read_to_string(golden::workspace_root().join("golden/town-pin-heard.txt")).unwrap_or_default();
+    let message = |l: &str| l.split(" | message ").nth(1).unwrap_or("").to_string();
+    let (mut rows, mut differ) = (0, 0);
+    for (a, b) in now.lines().zip(pinned.lines()).filter(|(a, _)| a.contains(" -> ")) {
+        rows += 1;
+        if message(a) != message(b) {
+            differ += 1;
+            eprintln!("DIFF {}\n   pinned {}\n   frame  {}", a.split(" -> ").next().unwrap_or(""), message(b), message(a));
+        }
+    }
+    eprintln!("FRAME-ONLY: {differ} of {rows} rows differ");
+}
