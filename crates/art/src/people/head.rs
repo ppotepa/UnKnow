@@ -102,7 +102,7 @@ pub fn expression(pen: &mut Pen, person: &Person, g: &Head, rp: i32, open: bool)
             let at = cyp + rp * 3 / 5 + if person.age == Age::Child { 0 } else { 1 };
             mouth(c, person, cxp, at, rp, said);
             if open && rp < 5 {
-                c.set(cxp, at, p::INK);
+                c.set(cxp, at + 1, p::INK);
             }
         }
         _ => {
@@ -111,7 +111,7 @@ pub fn expression(pen: &mut Pen, person: &Person, g: &Head, rp: i32, open: bool)
             let at = cyp + rp * 3 / 5 + 1;
             mouth(c, person, cxp + rp / 2, at, rp / 2 + 1, said);
             if open && rp / 2 + 1 < 5 {
-                c.set(cxp + rp / 2, at, p::INK);
+                c.set(cxp + rp / 2, at + 1, p::INK);
             }
         }
     }

@@ -213,7 +213,7 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
     if person.carrying {
         // Both hands are full: the load is drawn in front of the chest, and nothing else is held.
         if view != View::Back {
-            let at = if side { (32 + sh.hw * 85 / 100 + 3, arms[1].hand.1 - 3) } else { (32, arms[1].hand.1 - 3) };
+            let at = if side { (32 + sh.hw * 85 / 100 + 3, (arms[1].hand.1 - 3).max(sh.head_cy + sh.head_r * 11 / 10 + 6)) } else { (32, (arms[1].hand.1 - 3).max(sh.head_cy + sh.head_r * 11 / 10 + 6)) };
             equip::pile(&mut cv.pen(&mut held), at.0, at.1, t);
         }
     } else {
@@ -223,7 +223,7 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
         }
     }
 
-    vec![
+    let mut parts = vec![
         (Layer::Skin, shifted(&skin, bob)),
         (Layer::Face, shifted(&face, bob)),
         (Layer::Expression, shifted(&expression, bob)),
@@ -233,7 +233,47 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
         (Layer::Headwear, shifted(&headwear, bob)),
         (Layer::Accessory, shifted(&accessory, bob)),
         (Layer::Held, shifted(&held, bob)),
-    ]
+    ];
+    // Nothing above the face passes over an eye, in any pose: a tool, a hand, a hood's shade or a load
+    // leaves the pixels of the eyes out (the brows and the mouth are the expression's own).
+    let eyes = eye_cells(person, &sh, view, step, w, h);
+    let face = parts[1].1.clone();
+    for (layer, cell) in parts.iter_mut().filter(|(l, _)| !matches!(l, Layer::Skin | Layer::Face)) {
+        for &(x, y) in &eyes {
+            // A brow may stand beside an eye but not over it; the rest are cut across the whole eye.
+            if *layer != Layer::Expression || face.get(x, y) != crate::cell::CLEAR {
+                cell.set(x, y, crate::cell::CLEAR);
+            }
+        }
+    }
+    parts
+}
+
+/// The pixels of the eyes of a figure in this frame: the rows of the eyes and the columns about each eye,
+/// as `head::face` draws them with the head moved by the nod and the upper body by the sway. A face seen
+/// from behind has none.
+pub(super) fn eye_cells(person: &Person, sh: &Shape, view: View, step: u8, w: i32, h: i32) -> Vec<(i32, i32)> {
+    if view == View::Back {
+        return Vec::new();
+    }
+    let side = view == View::Side;
+    let rp = sh.head_r * w / GRID.0;
+    let stoop = if person.age == Age::Old { 2 } else { 0 };
+    let cxp = (32 + if side { stoop } else { 0 }) * w / GRID.0;
+    let cyp = (sh.head_cy + stoop + pose::nod(person, step)) * h / GRID.1;
+    let eye_y = cyp + if person.age == Age::Child { rp / 4 + 1 } else { rp / 8 } + pose::bob(person, step) - person.breath as i32;
+    let gap = (rp * 2 / 5).max(1);
+    let half = if rp < 10 { 0 } else { (3 + (rp - 10) / 5) / 2 };
+    let eyes = if side { vec![cxp + rp / 2] } else { vec![cxp - gap, cxp + gap] };
+    let mut out = Vec::new();
+    for y in eye_y - 1..=eye_y + 2 {
+        for e in &eyes {
+            for x in e - half - 1..=e + half + 1 {
+                out.push((x, y));
+            }
+        }
+    }
+    out
 }
 
 /// The box of the head in units (left, top, right, bottom): a hat or helmet sits inside it.
@@ -313,18 +353,21 @@ fn arms(person: &Person, sh: &Shape, view: View, step: u8) -> Vec<Arm> {
     };
     let aw = (sh.hw * 4 / 9).max(4);
     let reach = pose::reach(person, step, view == View::Side);
+    // A raised hand stays below the chin: the hands never cover the face.
+    let floor = sh.head_cy + sh.head_r * 11 / 10 + 3;
     if view == View::Side {
         let hy = sh.hip - 4;
         let side_hw = sh.hw * 85 / 100;
         let top = sh.shoulder + 3;
         let (fo, no) = (reach[0], reach[1]);
-        let far = Arm { top, x: 32, hand: (32 - 2 * swing + fo.0, hy + fo.1), aw, sleeve_end: hy + fo.1 - 2, shade: true };
-        let near = Arm { top, x: 32, hand: (32 + side_hw + 3 + swing / 2 + no.0, hy + no.1), aw, sleeve_end: hy + no.1 - 2, shade: false };
+        let (fy, ny) = ((hy + fo.1).max(floor), (hy + no.1).max(floor));
+        let far = Arm { top, x: 32, hand: (32 - 2 * swing + fo.0, fy), aw, sleeve_end: fy - 2, shade: true };
+        let near = Arm { top, x: 32, hand: (32 + side_hw + 3 + swing / 2 + no.0, ny), aw, sleeve_end: ny - 2, shade: false };
         return vec![far, near];
     }
     let top = sh.shoulder + 2;
     let limb = |x: i32, drop: i32, (dx, dy): (i32, i32)| {
-        let wrist = sh.hip - 2 + drop / 2 + dy;
+        let wrist = (sh.hip - 2 + drop / 2 + dy).max(floor);
         let sleeve_end = if matches!(person.clothing, Clothing::Robe | Clothing::Coat) { wrist } else { top + (wrist - top) * 6 / 10 };
         Arm { top, x: x + dx, hand: (x + dx, wrist), aw, sleeve_end, shade: x > 32 }
     };
@@ -465,7 +508,7 @@ pub(super) fn scarf(pen: &mut Pen, y: i32, hw: i32) {
 #[cfg(test)]
 mod tests {
     use super::super::layers::shifted;
-    use super::super::{Mood, Person};
+    use super::super::{Action, Mood, Person};
     use super::*;
 
     /// A standing person breathes in: the upper body (the skin, the face, the garment) rises a pixel
@@ -488,6 +531,85 @@ mod tests {
             }
             assert_ne!(clothing.px, risen.px, "seed {seed}: the garment rises");
         }
+    }
+
+    const MOODS: [Mood; 5] = [Mood::Neutral, Mood::Smile, Mood::Frown, Mood::Surprise, Mood::Wary];
+
+    /// The person of a seed doing an action, in every frame what the action needs (an axe to chop).
+    fn doing(seed: u64, action: Action, carrying: bool) -> Person {
+        Person { action, carrying, mood: Mood::Neutral, held: if action == Action::Chop { super::super::Held::Axe } else { Person::from_seed(seed).held }, ..Person::from_seed(seed) }
+    }
+
+    /// Every action has its frames, and they differ from the idle figure in every facing; the frames of an
+    /// action that moves are not all the same.
+    #[test]
+    fn every_action_differs_from_idle_in_every_facing_and_moves() {
+        for size in [16, 32] {
+            for seed in 1..=8u64 {
+                for facing in [Facing::Down, Facing::Up, Facing::Left, Facing::Right] {
+                    let idle = draw(&doing(seed, Action::Idle, false), facing, 0, seed, size);
+                    for action in super::super::ACTIONS.into_iter().filter(|a| *a != Action::Idle) {
+                        let frames: Vec<Cell> = (0..4).map(|f| draw(&doing(seed, action, false), facing, f, seed, size)).collect();
+                        assert!(frames.iter().any(|c| c.px != idle.px), "{action:?} {facing:?} seed {seed} size {size}: no frame differs from idle");
+                        let mut distinct = frames.clone();
+                        distinct.dedup();
+                        assert!(frames.iter().any(|c| c.px != frames[0].px), "{action:?} {facing:?} seed {seed} size {size}: the frames do not move");
+                    }
+                    let load = draw(&doing(seed, Action::Walk, true), facing, 0, seed, size);
+                    let bare = draw(&doing(seed, Action::Walk, false), facing, 0, seed, size);
+                    assert!(facing == Facing::Up || load.px != bare.px || size < 0, "carrying shows in the figure");
+                }
+            }
+        }
+    }
+
+    /// A frame is a function of the description, the facing, the frame number, the seed and the size: the
+    /// same arguments draw the same cell.
+    #[test]
+    fn frames_are_deterministic_for_a_seed_and_a_frame() {
+        for seed in [3u64, 11, 29] {
+            for action in super::super::ACTIONS {
+                for f in 0..4u8 {
+                    let who = doing(seed, action, f == 2);
+                    assert_eq!(draw(&who, Facing::Right, f, seed, 32), draw(&who, Facing::Right, f, seed, 32));
+                    assert_eq!(draw(&who, Facing::Left, f, seed, 16), draw(&who, Facing::Right, f, seed, 16).mirrored());
+                }
+            }
+        }
+    }
+
+    /// No layer above the face covers the eyes in any frame of any action, at the world's sizes, in every
+    /// view that shows a face. The eye pixels are the face layer's own in the eye rows beside each eye's
+    /// column (as `head::face` draws them, the head moved by the nod and the upper body by the sway).
+    #[test]
+    fn no_layer_covers_the_eyes_in_any_frame() {
+        let mut checked = 0;
+        for size in [16, 32, 48] {
+            for seed in 1..=48u64 {
+                for action in super::super::ACTIONS {
+                    for carrying in [false, true] {
+                        for facing in [Facing::Down, Facing::Right] {
+                            for f in 0..4u8 {
+                                let mood = MOODS[(seed as usize + f as usize) % 5];
+                                let who = Person { blink: f == 3 && seed % 2 == 0, mood, breath: action == Action::Idle && f >= 2, ..doing(seed, action, carrying) };
+                                let parts = layers(&who, facing, f, seed, size);
+                                let face = &parts.iter().find(|(l, _)| *l == Layer::Face).unwrap().1;
+                                let out = layers::compose(&parts, face.w, face.h);
+                                let sh = shape(&who, size);
+                                for (x, y) in eye_cells(&who, &sh, view_of(facing), f, face.w, face.h) {
+                                    let v = face.get(x, y);
+                                    if v != crate::cell::CLEAR {
+                                        checked += 1;
+                                        assert_eq!(out.get(x, y), v, "{action:?} carrying {carrying} {facing:?} frame {f} seed {seed} size {size}: a layer covers the eye at ({x},{y})");
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(checked > 10_000, "the eyes were checked: {checked}");
     }
 
     /// The expression is a layer of its own, over the face and under the hair.
