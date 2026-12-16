@@ -935,7 +935,17 @@ fn priced(me: PersonId, c: &Content, ctx: &Context, g: &Ground, organic: bool) -
 #[allow(clippy::too_many_arguments)]
 fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
     let dk = |reg| Some((plan(Act::Assert, None, Certainty::DontKnow, reg), None, 3 + slow));
-    let Some((id, kind, concept)) = priced(me, c, ctx, g, tr.organic) else { return dk(reg) };
+    let Some((id, kind, concept)) = priced(me, c, ctx, g, tr.organic) else {
+        // A thing the language names and a seller who holds none: "I don't have bread.", as `have` says it.
+        if let Arg::Thing { concept, referent: None, .. } = c.thing {
+            if let Some(kind) = kind_for(concept, me, g, tr.organic) {
+                if g.living.is_some() && own_things(g, me, kind).is_empty() {
+                    return Some((no_have(concept, reg), None, 3 + slow));
+                }
+            }
+        }
+        return dk(reg);
+    };
     let stock: u32 = own_things(g, me, kind).iter().map(|m| u32::from(m.1)).sum();
     let count = c.qty.unwrap_or(1).clamp(1, 99) as u16;
     ctx.mention(RefKind::Thing(id.0));
@@ -1050,7 +1060,9 @@ fn stock_answer(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, now: G
 /// sell it says that, and one who sells it names the price first.
 #[allow(clippy::too_many_arguments)]
 fn unquoted(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
-    let Arg::Thing { concept, .. } = c.thing else { return None };
+    let Arg::Thing { concept, .. } = c.thing else {
+        return Some((Say::new(Act::Clarify, Concept::Be).thing(Np::Asked).register(reg).plan(), None, 2 + slow));
+    };
     let Some(kind) = kind_for(concept, me, g, true) else {
         return Some((no_have(concept, reg), None, 3 + slow));
     };

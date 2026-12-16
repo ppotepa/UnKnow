@@ -42,3 +42,35 @@ Test: `a_repair_question_about_an_unknown_word_is_not_an_e_crack` (dialogs::test
 Before: `--only refuse-shop` (time 23:30): `flags: ... g=CRACK(decision)` on both turns; `basic on dev-talk: 1 scenarios, 2 turns, 2 cracked cells`.
 After: `--only night-asleep` (new, time 23:30): `answer: NO REPLY (none was planned, waited 0 s)`, `flags: ... g=-`, `0 cracked cells`. `--only refuse-shop` now at time 21:30: turn 1 "No thanks." `g=ok`, `d=CRACK(decision)` (refusal with no reason); turn 2 "I don't know." `a=CRACK(reader)` (`the reading (-) holds nothing of the previous talk ({"Open", "Shop"})`). These two cracks were hidden by the silence before; they are real, not F5e's: F3/F5c items, not repaired here. Total cracked cells for refuse-shop: 2 before, 2 after.
 Test: `a_sleeping_resident_at_night_is_not_a_g_crack_and_the_shop_at_dusk_answers` (dialogs::tests).
+## F5a: "I don't have X." for a price the resident does not hold
+
+Change: `reply.rs` `price`, the `else` of `priced` tells "none held" from "cannot tell" (new test `speech.rs` `the_price_of_bread_a_resident_does_not_hold_is_not_unknown`, asserts "I don't have axes." for "How much is the axe?"; "The bread costs 2 coins." for the host). No golden or pin moved (`cargo test -p town`: 505 passed).
+
+Lab before (`--only trade-price`, `twice-price`, `thread-it`):
+```
+You: How much is a loaf of bread?   Wina: I don't know.
+You: How much is the bread?        Wina: I don't know.  (x3 in twice-price)
+You: How much is it?               Wina: I don't know.  (thread-it, after "Do you have bread?")
+```
+Lab after:
+```
+You: How much is a loaf of bread?   Wina: I don't have bread.
+You: How much is the bread?        Wina: I don't have bread.  (x3 in twice-price)
+You: How much is it?               Wina: I don't have bread.  (thread-it)
+```
+Note: `thread-it` turn 3 "And is it fresh?" still "I don't know." (not part of F5a).
+
+## F5d: no reply to "I will take the cheaper one."
+
+Change: `reply.rs` `unquoted`, the `let Arg::Thing` line now answers "Which one do you mean?" (plan `Act::Clarify`, `Concept::Be`, `Np::Asked`) instead of `None`. Test: `speech.rs` `taking_the_cheaper_one_with_nothing_to_compare_asks_which` (organic mode; "How much is the axe?" then the line; asserts `Act::Clarify` and "Which one do you mean?"). No golden or pin moved (`cargo test -p town`: 506 passed).
+
+Deviation from the spec, recorded: the reading's thing is `Arg::Third(2)` (an unresolved referent), not `Arg::None` or `Arg::Unknown`, and the code path is the same (`unquoted`, organic, no open quote). The test uses the axe, not the bread: with bread open the line is bought ("Yes of course."), which is not the silent case.
+
+Lab before (`--only thread-cheaper`, turn 4): `You: I will take the cheaper one.   Wina: (says nothing)`
+Lab after: `You: I will take the cheaper one.   Wina: Which one do you mean?`
+
+## F5a pin (app-game)
+
+`app-game/src/organic_tests.rs` `typed_bread_at_the_store_is_not_for_sale_and_the_purse_is_unchanged`: "How much is it?" to the store (no bread) now asserts "I don't have bread." (was "I don't know."): the intended F5a move, the same line as `trade-price`.
+
+Totals after F5a and F5d (`cargo test -p town -p app-headless -p app-game`): app-game 509 passed, 0 failed, 11 ignored; app-headless 129 passed + 4 passed (1 ignored); town 506 passed, 0 failed, 6 ignored (+1 passed).
