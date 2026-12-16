@@ -29,10 +29,11 @@ const FEELING_WORDS: [(&str, &str); 6] = [
 ];
 
 /// A time said in a word or two: the legend's name and the words.
-const TIME_WORDS: [(&str, &str); 11] = [
+const TIME_WORDS: [(&str, &str); 12] = [
     ("Today", "today"),
     ("Tomorrow", "tomorrow"),
     ("Yesterday", "yesterday"),
+    ("Earlier", "earlier"),
     ("Morning", "in the morning"),
     ("Evening", "in the evening"),
     ("Night", "at night"),
@@ -457,9 +458,9 @@ fn adjective(c: Concept) -> Option<&'static str> {
 /// The preposition of a place: "on the table", "in the town", "at the inn".
 fn place_prep(c: Concept) -> Prep {
     match legend::name_of(c) {
-        "Table" | "Shelf" | "Counter" | "Bench" | "Altar" | "Anvil" => Prep::On,
+        "Table" | "Shelf" | "Counter" | "Bench" | "Altar" | "Anvil" | "Coast" => Prep::On,
         "Chest" | "Barrel" | "Basket" | "Bowl" | "Cup" | "Bag" | "Crate" | "Town" | "Forest" | "Field" | "Room"
-        | "Square" | "River" | "Home" => Prep::In,
+        | "Square" | "River" | "Home" | "North" => Prep::In,
         _ => Prep::At,
     }
 }

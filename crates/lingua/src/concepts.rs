@@ -250,6 +250,21 @@ pub enum Concept {
     Arrive,
     Remember,
     Lose,
+    // More: the words of the development corpus (5L7)
+    Brother,
+    Harvest,
+    Mill,
+    Market,
+    Start,
+    Leave,
+    Year,
+    Earlier,
+    North,
+    Coast,
+    Helper,
+    Hear,
+    Use,
+    Wash,
 }
 
 use Concept::*;
@@ -266,8 +281,8 @@ pub const ALL: [Concept; 115] = [
         Go, Come, Live, Do, Own, Find, Look, Eat, Sleep, WorkV, Promise, See, Say, Ask, HelpV, Stay, Meet, Open,
     ];
 
-    /// The 100 concepts the reader understands that a villager does not yet say, in order of the enum.
-    pub const MORE: [Concept; 100] = [
+    /// The 114 concepts the reader understands that a villager does not yet say, in order of the enum.
+    pub const MORE: [Concept; 114] = [
         Newcomer, Host, Keeper, Clerk, Acolyte, Weaver, Potter, Tailor, Cooper, Basketmaker, Seed, Spade, Spear, Bow,
         Jerkin, Coat, Draught, Tonic, Meat, Hide, Lamp, Shelf, Counter, Barrel, Chest, Bench, Hearth, Altar, Anvil,
         Crate, Bush, Flower, Stores, Iron, Clay, Cloth, Paper, Grain, Shrine, Square, Well, Boar, Wolf, Deer,
@@ -275,7 +290,8 @@ pub const ALL: [Concept; 115] = [
         Surprise, Sadness, Frustration, Anger, Shame, Guilt, Interest, Boredom, Liking, Trust, Contempt, Safety,
         Hunger, Belonging, Regard, Curiosity, Rest, ReadSkill, SpeakSkill, CharmSkill, GuileSkill, GritSkill,
         LoreSkill, News, Illness, Mistake, Rain, Weather, Trouble, Danger, Shortage, Season, Family, Like, Distance,
-        Duration, Happen, Talk, NoticeBoard, Arrive, Remember, Lose,
+        Duration, Happen, Talk, NoticeBoard, Arrive, Remember, Lose, Brother, Harvest, Mill, Market, Start, Leave, Year, Earlier,
+        North, Coast, Helper, Hear, Use, Wash,
     ];
 
     /// Every concept: [`Concept::ALL`] and [`Concept::MORE`].
@@ -287,7 +303,7 @@ pub const ALL: [Concept; 115] = [
 
     /// True for the verbs.
     pub fn is_verb(self) -> bool {
-        ((self as u16) >= (Be as u16) && (self as u16) <= (Open as u16)) || matches!(self, Like | Happen | Talk | Arrive | Remember | Lose)
+        ((self as u16) >= (Be as u16) && (self as u16) <= (Open as u16)) || matches!(self, Like | Happen | Talk | Arrive | Remember | Lose | Start | Leave | Hear | Use | Wash)
     }
 
     /// The concept of this number in `ALL`.
@@ -516,6 +532,20 @@ pub const ALL: [Concept; 115] = [
             Arrive => 58,
             Remember => 52,
             Lose => 232,
+            Brother => 291,
+            Harvest => 292,
+            Mill => 293,
+            Market => 294,
+            Start => 295,
+            Leave => 59,
+            Year => 297,
+            Earlier => 296,
+            North => 311,
+            Coast => 312,
+            Helper => 313,
+            Hear => 314,
+            Use => 315,
+            Wash => 316,
         })
     }
 }

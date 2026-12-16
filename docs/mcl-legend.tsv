@@ -289,3 +289,30 @@ Distance	thing	[amount holder place]	map distance; 5L3b
 Duration	time	-	years in the town; 5L3b
 Talk	event	agent topic [recipient]	english Talk; 5L3c
 NoticeBoard	thing	[amount holder place]	board; 5L3c
+Hungry	quality	-	hunger felt; 5L7
+Brother	person	-	kin; 5L7
+Harvest	thing	[amount holder place]	the harvest; 5L7
+Mill	place	-	mill; 5L7
+Market	place	-	market day; 5L7
+Start	event	agent [theme time]	begin; 5L7
+Earlier	time	-	before now; 5L7
+Year	time	-	a year; 5L7
+Long	quality	-	long time or way; 5L7
+Best	quality	-	the highest in worth, as of a price or a bread; 5L7
+Better	quality	-	higher in worth than another (than); 5L7
+Interesting	quality	-	worth attention, news; 5L7
+Hard	quality	-	not easy, a winter, a task; 5L7
+High	quality	-	a price or a place that is up; 5L7
+Red	quality	-	a colour, of a coat; 5L7
+Cautious	quality	-	slow to trust; 5L7
+Grateful	quality	-	thankful, the quality of Gratitude felt; 5L7
+Surprised	quality	-	the quality of Surprise felt; 5L7
+Rude	quality	-	against manners; 5L7
+Lost	quality	-	not knowing the way; 5L7
+Hurt	quality	-	wounded; 5L7
+North	place	-	a direction of the map; 5L7
+Coast	place	-	where the land ends at the sea; 5L7
+Helper	person	-	one who helps; 5L7
+Hear	event	agent [theme topic]	take in by the ear; 5L7
+Use	event	agent theme [purpose]	put a thing to its work; 5L7
+Wash	event	agent [theme]	make clean; 5L7

@@ -489,7 +489,7 @@ pub const CLASSES: &[Class] = &[
         concept: "Stay",
         reading: Some(EConcept::Stay),
         plain: &[
-            "lodge", "camp", "linger", "loiter", "tarry", "wait", "pause", "halt",
+            "lodge", "camp", "linger", "loiter", "tarry", "pause", "halt",
             "idle", "sojourn", "bide", "procrastinate", "dally", "delay", "postpone",
         ],
         own: &[
@@ -1466,7 +1466,7 @@ pub const CLASSES: &[Class] = &[
         reading: Some(EConcept::Day),
         plain: &[
             "moment", "instant", "second", "era", "epoch", "festival", "holiday", "celebration",
-            "birthday", "anniversary", "while", "afternoon",
+            "birthday", "anniversary", "afternoon",
         ],
         own: &[
             ("sunrise", "Morning", &[]),

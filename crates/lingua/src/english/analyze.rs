@@ -39,8 +39,8 @@ impl W {
 
 fn make_word(t: &Tok, cx: &LanguageContext) -> W {
     // The 115 of `Concept::ALL` need the listener's vocabulary; the rest (`MORE`) the reader understands always.
-    // `Family`, `Happen` and `Talk` stay closed: the reader of roles and `topics.rs` read them (kin as the theme of "have", news as a topic) and the old parser does not.
-    let known = |c: Concept| (!matches!(c, Concept::Family | Concept::Happen | Concept::Talk) && !Concept::ALL.contains(&c)) || cx.knows.binary_search(&c).is_ok();
+    // `Family` and `Happen` stay closed: the reader of roles and `topics.rs` read them (kin as the theme of "have", news as a topic) and the old parser does not. `Talk` was opened for the corpus (5L7).
+    let known = |c: Concept| (!matches!(c, Concept::Family | Concept::Happen) && !Concept::ALL.contains(&c)) || cx.knows.binary_search(&c).is_ok();
     let mut w = W {
         t: t.t.clone(),
         orig: t.orig.clone(),
@@ -71,7 +71,7 @@ fn make_word(t: &Tok, cx: &LanguageContext) -> W {
     w.nn = hit.noun.filter(|(c, _)| known(*c));
     w.vb = hit.verb.filter(|(c, _)| known(*c));
     let in_lexicon = hit.noun.is_some() || hit.verb.is_some();
-    w.cls = by_class && (w.nn.is_some() || w.vb.is_some());
+    w.cls = by_class && !w.fw && (w.nn.is_some() || w.vb.is_some());
     if !w.fw {
         if in_lexicon {
             w.unk = w.nn.is_none() && w.vb.is_none();
@@ -82,7 +82,7 @@ fn make_word(t: &Tok, cx: &LanguageContext) -> W {
         }
     }
     if w.unk {
-        if let Some(q) = lex::quality_word(&t.t) {
+        if let Some(q) = quality_of(&t.t) {
             w.qual = Some(q);
             w.unk = false;
         }
@@ -156,7 +156,7 @@ fn quality_of(t: &str) -> Option<Quality> {
         "ready" => Quality::Ready,
         "dangerous" | "unsafe" => Quality::Dangerous,
         "broken" => Quality::Broken,
-        "great" | "excellent" | "lovely" | "delicious" | "tasty" | "wonderful" | "nice" | "superb" => Quality::Good,
+        "great" | "decent" | "excellent" | "lovely" | "delicious" | "tasty" | "wonderful" | "nice" | "superb" => Quality::Good,
         "terrible" | "awful" | "horrible" => Quality::Bad,
         "right" | "correct" | "true" => Quality::Right,
         "sure" | "certain" => Quality::Sure,
@@ -554,6 +554,14 @@ impl<'a> P<'a> {
             t
         } else if w.t == "later" || w.t == "soon" {
             Time::Later
+        } else if w.t == "earlier" {
+            Time::Earlier
+        } else if w.t == "last" && self.w.get(self.i + 1).and_then(|n| n.nn).is_some_and(|(k, _)| matches!(k, Concept::Morning | Concept::Evening | Concept::Night)) {
+            // "last night" is the night of yesterday; the part of the day is dropped after the day, as for "yesterday morning"
+            Time::Yesterday
+        } else if w.t == "last" && self.w.get(self.i + 1).and_then(|n| n.nn).is_some_and(|(k, _)| matches!(k, Concept::Week | Concept::Year)) {
+            self.i += 1;
+            Time::Earlier
         } else if w.t == "tonight" {
             Time::Today
         } else if w.t == "this" {
@@ -741,6 +749,12 @@ impl<'a> P<'a> {
         while !self.end() {
             let t = self.t(0).to_string();
             if t == "," || IGNORE.contains(&t.as_str()) {
+                self.i += 1;
+                continue;
+            }
+            // "Is there any bread left?": what remains of a stock is the stock; the word closes the clause
+            // after a noun (after "have" or "be" it is the verb "left").
+            if t == "left" && self.i > 0 && self.i + 1 >= self.w.len() && (self.w[self.i - 1].nn.is_some() || self.w[self.i - 1].unk) {
                 self.i += 1;
                 continue;
             }
@@ -2241,6 +2255,11 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
             if !words[i].cls && words[i].nn.is_none() && words[i].vb.is_some_and(|(c, f)| f == Form::Past && !Concept::ALL.contains(&c)) && BE.contains(&words[i - 1].t.as_str()) {
                 words[i].vb = None;
                 words[i].unk = true;
+                // ... unless the word is also a quality of the reader ("The bread is lost.").
+                if let Some(q) = quality_of(&words[i].t) {
+                    words[i].qual = Some(q);
+                    words[i].unk = false;
+                }
             }
         }
         for i in 0..words.len().saturating_sub(1) {

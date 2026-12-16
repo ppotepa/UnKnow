@@ -140,32 +140,32 @@ pub const LEX: &[Lex] = &[
     noun(Night, "night", "nights", Day).root(),
     noun(Evening, "evening", "evenings", Day).root(),
     noun(Week, "week", "weeks", Day).root(),
-    verb(Be, ["be", "is", "was", "been", "being"], None).alt(&["am", "are", "were"]),
-    verb(Have, ["have", "has", "had", "had", "having"], None),
+    verb(Be, ["be", "is", "was", "been", "being"], None).alt(&["am", "are", "were", "feel", "feels", "felt", "feeling"]),
+    verb(Have, ["have", "has", "had", "had", "having"], None).alt(&["keep", "keeps", "kept", "keeping"]),
     verb(Want, ["want", "wants", "wanted", "wanted", "wanting"], None),
     verb(Need, ["need", "needs", "needed", "needed", "needing"], Some(Want)),
     verb(Know, ["know", "knows", "knew", "known", "knowing"], None),
-    verb(Tell, ["tell", "tells", "told", "told", "telling"], Some(Say)),
-    verb(Give, ["give", "gives", "gave", "given", "giving"], None),
+    verb(Tell, ["tell", "tells", "told", "told", "telling"], Some(Say)).alt(&["show", "shows", "showed", "shown", "showing"]),
+    verb(Give, ["give", "gives", "gave", "given", "giving"], None).alt(&["spare", "spares", "spared", "sparing"]),
     verb(Take, ["take", "takes", "took", "taken", "taking"], None).alt(&["get", "gets", "got", "gotten"]),
     verb(Bring, ["bring", "brings", "brought", "brought", "bringing"], Some(Give)).alt(&["fetch"]),
     verb(Borrow, ["borrow", "borrows", "borrowed", "borrowed", "borrowing"], Some(Take)),
     verb(Lend, ["lend", "lends", "lent", "lent", "lending"], Some(Give)),
     verb(Buy, ["buy", "buys", "bought", "bought", "buying"], Some(Take)),
-    verb(Sell, ["sell", "sells", "sold", "sold", "selling"], Some(Give)),
-    verb(Pay, ["pay", "pays", "paid", "paid", "paying"], Some(Give)),
+    verb(Sell, ["sell", "sells", "sold", "sold", "selling"], Some(Give)).alt(&["serve", "serves", "served", "serving"]),
+    verb(Pay, ["pay", "pays", "paid", "paid", "paying"], Some(Give)).alt(&["spend", "spends", "spent", "spending"]),
     verb(Cost, ["cost", "costs", "cost", "cost", "costing"], None),
     verb(Build, ["build", "builds", "built", "built", "building"], Some(Make)),
     verb(Cut, ["cut", "cuts", "cut", "cut", "cutting"], Some(Do)).alt(&["chop", "chops", "chopped"]),
     verb(Make, ["make", "makes", "made", "made", "making"], Some(Do)),
-    verb(Go, ["go", "goes", "went", "gone", "going"], Some(Come)),
+    verb(Go, ["go", "goes", "went", "gone", "going"], Some(Come)).alt(&["walk", "walks", "walked", "walking", "travel", "travels", "travelled", "travelling", "lead", "leads", "led"]),
     verb(Come, ["come", "comes", "came", "come", "coming"], None),
     verb(Live, ["live", "lives", "lived", "lived", "living"], Some(Be)).alt(&["settle"]),
     verb(Do, ["do", "does", "did", "done", "doing"], None),
     verb(Own, ["own", "owns", "owned", "owned", "owning"], Some(Have)),
     verb(Find, ["find", "finds", "found", "found", "finding"], Some(Look)),
     verb(Look, ["look", "looks", "looked", "looked", "looking"], Some(Do)),
-    verb(Eat, ["eat", "eats", "ate", "eaten", "eating"], Some(Do)),
+    verb(Eat, ["eat", "eats", "ate", "eaten", "eating"], Some(Do)).alt(&["drink", "drinks", "drank", "drunk", "drinking"]),
     verb(Sleep, ["sleep", "sleeps", "slept", "slept", "sleeping"], Some(Do)),
     verb(WorkV, ["work", "works", "worked", "worked", "working"], Some(Do)),
     verb(Promise, ["promise", "promises", "promised", "promised", "promising"], Some(Say)),
@@ -173,13 +173,13 @@ pub const LEX: &[Lex] = &[
     verb(Say, ["say", "says", "said", "said", "saying"], None),
     verb(Ask, ["ask", "asks", "asked", "asked", "asking"], Some(Say)),
     verb(HelpV, ["help", "helps", "helped", "helped", "helping"], Some(Do)),
-    verb(Stay, ["stay", "stays", "stayed", "stayed", "staying"], Some(Be)),
+    verb(Stay, ["stay", "stays", "stayed", "stayed", "staying"], Some(Be)).alt(&["wait", "waits", "waited", "waiting"]),
     verb(Meet, ["meet", "meets", "met", "met", "meeting"], Some(See)),
     verb(Open, ["open", "opens", "opened", "opened", "opening"], Some(Do)),
     // The concepts the reader understands and a villager does not yet say (`Concept::MORE`).
     human(Newcomer, "newcomer", "newcomers"),
     human(Host, "host", "hosts"),
-    human(Keeper, "keeper", "keepers"),
+    human(Keeper, "keeper", "keepers").alt(&["owner"]).alt_pl(&["owners"]),
     human(Clerk, "clerk", "clerks"),
     human(Acolyte, "acolyte", "acolytes"),
     human(Weaver, "weaver", "weavers"),
@@ -268,9 +268,9 @@ pub const LEX: &[Lex] = &[
     noun(Shortage, "shortage", "shortages", Thing),
     noun(Season, "season", "seasons", Thing),
     noun(Family, "family", "families", Thing),
-    verb(Like, ["like", "likes", "liked", "liked", "liking"], Some(Want)),
+    verb(Like, ["like", "likes", "liked", "liked", "liking"], Some(Want)).alt(&["prefer", "prefers", "preferred", "preferring"]),
     noun(Distance, "distance", "distances", Thing),
-    noun(Duration, "duration", "durations", Thing),
+    noun(Duration, "duration", "durations", Thing).alt(&["while", "minute", "time"]).alt_pl(&["minutes", "times"]),
     // The words of the news and of the talk of the town (5L3c). "notice board" is one entry of two words:
     // the tokenizer joins the words of a line that spell it (`UNITS`), so "board" alone stays a plank.
     verb(Happen, ["happen", "happens", "happened", "happened", "happening"], None),
@@ -279,6 +279,21 @@ pub const LEX: &[Lex] = &[
     verb(Arrive, ["arrive", "arrives", "arrived", "arrived", "arriving"], Some(Come)),
     verb(Remember, ["remember", "remembers", "remembered", "remembered", "remembering"], Some(Know)),
     verb(Lose, ["lose", "loses", "lost", "lost", "losing"], None),
+    // The words of the development corpus (5L7).
+    human(Brother, "brother", "brothers"),
+    mass(Harvest, "harvest", Thing),
+    noun(Mill, "mill", "mills", Place),
+    noun(Market, "market", "markets", Place),
+    verb(Start, ["start", "starts", "started", "started", "starting"], None),
+    verb(Leave, ["leave", "leaves", "left", "left", "leaving"], Some(Go)),
+    noun(Year, "year", "years", Thing),
+    mass(Earlier, "earlier", Thing).root(),
+    mass(North, "north", Place),
+    noun(Coast, "coast", "coasts", Place),
+    human(Helper, "helper", "helpers"),
+    verb(Hear, ["hear", "hears", "heard", "heard", "hearing"], Some(See)),
+    verb(Use, ["use", "uses", "used", "used", "using"], Some(Do)),
+    verb(Wash, ["wash", "washes", "washed", "washed", "washing"], Some(Do)),
 ];
 
 /// The spellings of two words that are read as one unit before any single word: the entries of `LEX`
@@ -337,6 +352,21 @@ pub struct Hit {
     pub verb: Option<(Concept, Form)>,
 }
 
+/// The form an alternative spelling of a verb is: the irregular pasts by name, the rest by their ending.
+fn alt_form(word: &str) -> Form {
+    if matches!(word, "got" | "gotten" | "kept" | "drank" | "drunk" | "spent" | "led" | "shown") {
+        Form::Past
+    } else if word.ends_with("ing") {
+        Form::Ing
+    } else if word.ends_with("ed") {
+        Form::Past
+    } else if word.ends_with('s') && !word.ends_with("ss") {
+        Form::Third
+    } else {
+        Form::Base
+    }
+}
+
 /// Looks a lower-case word up.
 pub fn lookup(word: &str) -> Hit {
     let mut hit = Hit::default();
@@ -347,14 +377,7 @@ pub fn lookup(word: &str) -> Hit {
                 if let Some((_, f)) = forms.iter().find(|(i, _)| e.w[*i] == word) {
                     hit.verb = Some((e.c, *f));
                 } else if e.alt.contains(&word) {
-                    let f = if matches!(word, "got" | "gotten" | "chopped") {
-                        Form::Past
-                    } else if matches!(word, "gets" | "chops") {
-                        Form::Third
-                    } else {
-                        Form::Base
-                    };
-                    hit.verb = Some((e.c, f));
+                    hit.verb = Some((e.c, alt_form(word)));
                 }
             }
         } else if hit.noun.is_none() {
@@ -426,6 +449,25 @@ pub const QUALITY_WORDS: &[(&str, Quality)] = &[
     ("near", Quality::Near),
     ("close", Quality::Near),
     ("nearby", Quality::Near),
+    ("nearest", Quality::Near),
+    ("next", Quality::Near),
+    ("hungry", Quality::Hungry),
+    ("starving", Quality::Hungry),
+    ("long", Quality::Long),
+    // The qualities of the corpus (5L7): evaluation, difficulty, height, colour, manner, the feelings felt and a state.
+    ("best", Quality::Best),
+    ("better", Quality::Better),
+    ("interesting", Quality::Interesting),
+    ("hard", Quality::Hard),
+    ("high", Quality::High),
+    ("red", Quality::Red),
+    ("cautious", Quality::Cautious),
+    ("grateful", Quality::Grateful),
+    ("surprised", Quality::Surprised),
+    ("rude", Quality::Rude),
+    ("lost", Quality::Lost),
+    ("hurt", Quality::Hurt),
+    ("pleased", Quality::Happy),
 ];
 
 /// The quality a word spells, among those of [`QUALITY_WORDS`].
@@ -462,7 +504,12 @@ const FUNCTION: &[&str] = &[
     // Grammatical words of the 5L7 corpus: prepositions, conjunctions, quantifiers and adverbs, with no concept.
     "as", "before", "since", "whether", "without", "down", "along", "quite", "such", "each", "ever",
     "hardly", "rather", "seldom", "neither", "nor", "nobody", "anywhere", "goodnight",
-    "congratulations", "cheers",
+    "congratulations", "cheers", "last",
+    // Discourse and idiom words of the 5L7 corpus whose idea the world lacks: no concept (apologies, forgiveness, luck,
+    // the wish "I wonder", "I gather", "supposing", the idioms "in charge", "under no circumstances", "cut to the chase").
+    "after", "already", "always", "every", "lot", "used", "little", "mind", "apologies", "appreciate", "forgive", "bless",
+    "luck", "travels", "repeat", "catch", "interrupt", "seems", "supposing", "circumstances", "chase",
+    "wonder", "gather", "afford", "agree", "meant", "thought", "thinking", "began",
 ];
 
 /// A number spelt as a word, 0 to 100 and the tens: "seven", "forty", "twenty-five".

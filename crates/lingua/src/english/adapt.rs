@@ -229,6 +229,10 @@ impl Bld {
                 roles.push((Role::Time, id));
             }
             Time::Later => attrs.tense = Some((Tense::Future, None)),
+            Time::Earlier => {
+                attrs.tense = Some((Tense::Past, None));
+                day(self, "Earlier", roles);
+            }
             Time::Until(_) => self.lose("until"),
         }
     }
@@ -664,6 +668,7 @@ impl<'a> Rd<'a> {
                 "Today" => c.time = Time::Today,
                 "Tomorrow" => c.time = Time::Tomorrow,
                 "Yesterday" => c.time = Time::Yesterday,
+                "Earlier" => c.time = Time::Earlier,
                 "Duration" => c.thing = Arg::Thing { concept: EConcept::Duration, det: Det::Bare, referent: None },
                 _ => self.lose("time"),
             },

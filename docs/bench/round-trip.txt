@@ -12,7 +12,7 @@ E13 | Can you give me bread? | differs: word 14: wanted "m:can", read back "|" |
 E15 | I don't know what I'm looking for. | differs: word 9: wanted "Op", read back "En" | back: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
 E17 | I won't say. | differs: word 13: wanted "t:fut", read back "|" | back: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Nx 0+0
 E18 | I'll pay you. | differs: word 14: wanted "t:fut", read back "|" | back: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 En unknown
-E19 | I'm hungry and I'm tired. | differs: word 16: wanted "Feel", read back "Be" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En speaker | n3 En D Tired | n4 Ev Be theme:n5 quality:n6 | n5 En speaker | n6 En unknown
+E19 | I'm hungry and I'm tired. | differs: word 16: wanted "Feel", read back "Be" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En speaker | n3 En D Hungry | n4 Ev Be theme:n5 quality:n6 | n5 En speaker | n6 En D Tired
 E20 | I need a bed and I need a good meal. | differs: no reading of the text | back: none
 E21 | I believe that I came here. | differs: word 9: wanted "Op", read back "Ev" | back: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Come agent:n1 goal:n2 | n1 En speaker | n2 En unknown
 E22 | May I stay here? | differs: word 2: wanted "AskIf", read back "Request" | back: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Stay agent:n1 place:n2 | n1 En speaker | n2 En unknown
@@ -43,7 +43,7 @@ E48 | Who is the mayor? | differs: word 10: wanted "Be", read back "Have" | back
 E49 | How much is it? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En unknown | n2 En asked
 E50 | What do you mean? | content-same | back: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 E51 | Really? | differs: word 2: wanted "Doubt", read back "AskIf" | back: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown
-E52 | I'm hungry. | differs: word 10: wanted "Feel", read back "Be" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En unknown
+E52 | I'm hungry. | differs: word 10: wanted "Feel", read back "Be" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Hungry
 E53 | I'm tired and I need a bed. | differs: word 16: wanted "Feel", read back "Be" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En speaker | n3 En D Tired | n4 Ev Need agent:n5 theme:n6 | n5 En speaker | n6 En D Bed
 E54 | I don't have my axe. | differs: word 13: wanted "t:now", read back "neg" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Axe of:n3 given | n3 En speaker
 E55 | I didn't meet a person here. | differs: word 9: wanted "Op", read back "Ev" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 neg | n1 En speaker | n2 En D Person
@@ -61,7 +61,7 @@ A06.1 | He said that he'd been there. | differs: word 16: wanted "P9", read back
 A07.1 | I don't know where the smith is. | differs: word 9: wanted "Op", read back "En" | back: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
 A08.1 | My name is Tomas. | differs: word 2: wanted "Introduce", read back "Assert" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Tomas
 A09.1 | Nice to meet you. | differs: word 13: wanted "t:now", read back "|" | back: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 | n1 En speaker | n2 En addressee
-A10.1 | I'm hungry. | differs: word 10: wanted "Feel", read back "Be" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En unknown
+A10.1 | I'm hungry. | differs: word 10: wanted "Feel", read back "Be" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Hungry
 A11.1 | You should help her. | differs: word 2: wanted "Advise", read back "Assert" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En addressee | n2 En unknown
 A12.1 | You should look for a job there. | differs: word 2: wanted "Advise", read back "Assert" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 | n1 En addressee | n2 En D Job
 A13.1 | You'll cut wood. | differs: word 2: wanted "Accept", read back "Assert" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cut agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
