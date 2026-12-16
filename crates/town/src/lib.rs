@@ -58,6 +58,7 @@ pub mod snapshot;
 pub mod culture;
 pub mod variants;
 pub mod idiolect;
+mod infer;
 mod drive;
 mod happen;
 #[allow(dead_code)] // nothing calls the normaliser until 3S8c
@@ -418,8 +419,23 @@ impl Life {
     /// Everyone who has a body: the townsfolk, then the visitors.
     fn chat_stands(&self, sim: &Sim) -> Vec<handle::Stand> {
         let mut v = speech::resident_stands(sim);
+        for p in self.chat.overheard.placed() {
+            if let Some(s) = v.get_mut(p.who.index()) {
+                *s = *p;
+            }
+        }
         v.extend_from_slice(self.chat.visitors());
         v
+    }
+
+    /// Sets where some residents stand, over their bodies (the dialogue lab's bystanders; empty to end it).
+    pub fn place_residents(&mut self, stands: Vec<handle::Stand>) {
+        self.chat.overheard.place(stands);
+    }
+
+    /// What residents overheard, the last of it (packet OA).
+    pub fn overheard(&self) -> &[overhear::Entry] {
+        self.chat.overheard.entries()
     }
 
     /// Someone says a line of free English into space. It is delivered to each
@@ -439,6 +455,9 @@ impl Life {
         // What the listeners took in from a line of the player is kept by their memory (lingua.md 13.7).
         for (who, heard) in self.chat.take_heard() {
             cx.soc.minds.hear_held(who, heard.held, now);
+        }
+        for (who, held) in self.chat.overheard.take_waiting() {
+            cx.soc.minds.hear_held(who, held, now);
         }
         out
     }
@@ -503,6 +522,9 @@ impl Life {
         let before = self.chat.counters();
         let mut gm = speech::GroundMut { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_mut(), projects: &self.projects, stands, minds: self.minds.as_mut() };
         let spoken = self.chat.tick(now, &mut gm);
+        for (who, held) in self.chat.overheard.take_waiting() {
+            cx.soc.minds.hear_held(who, held, now);
+        }
         if let Some(c) = self.culture.as_mut() {
             let soc = &*cx.soc;
             c.feed_chat(&spoken.iter().map(|s| s.0.clone()).collect::<Vec<_>>(), before, self.chat.counters(), now.day() as u32, &|a, b| soc.minds.relation(a, b).familiarity >= culture::KNOWN);

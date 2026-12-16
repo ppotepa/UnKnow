@@ -28,13 +28,13 @@ E31 | I arrived here in the morning. | differs: word 2: wanted "Introduce", read
 E32 | Where did you come from? | differs: no reading of the text | back: none
 E33 | Where am I? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En speaker | n2 En asked
 E34 | What is its name? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En unknown | n2 En asked
-E35 | Where can I find the smith? | content-same | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n3 t:now m:can | n1 En speaker | n2 En D Smith given | n3 En asked
+E35 | Where can I find the smith? | differs: word 10: wanted "Find", read back "Be" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Smith given | n2 En asked
 E36 | Where is the well? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
 E37 | Do you have bread? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
 E38 | How much is a loaf? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
 E39 | It's dear. | differs: no reading of the text | back: none
 E40 | Can you sell it to me for three coins? | differs: word 15: wanted "m:can", read back "|" | back: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En unknown | n3 En speaker | n4 Nu 3c
-E41 | I'm looking for work. | same | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now a:ong | n1 En speaker | n2 En D Work
+E41 | I'm looking for work. | differs: word 10: wanted "Look", read back "Need" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
 E42 | I can help you. | differs: word 13: wanted "topic:n3", read back "t:now" | back: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En speaker | n2 En addressee
 E43 | Who needs help? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
 E44 | If you need wood, I can cut wood. | differs: word 19: wanted "t:now", read back "|" | back: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En addressee | n3 En D Wood | n4 Ev Cut agent:n5 theme:n6 | n5 En speaker | n6 En D Wood
@@ -73,4 +73,4 @@ A17.1 | I believe that he's bad. | differs: word 9: wanted "Op", read back "Ev" 
 A18.1 | Can you bring wood there? | differs: word 14: wanted "t:fut", read back "|" | back: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En addressee | n2 En D Wood | n3 En unknown
 A19.1 | Bread is dear because I don't have flour. | differs: word 19: wanted "t:now", read back "|" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En D Bread | n3 En D Dear | n4 Ev Have agent:n5 theme:n6 neg | n5 En speaker | n6 En D Flour
 A20.1 | What do you mean? | content-same | back: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
-same 2 of 75 composed; same in content (same included) 7 of 75
+same 1 of 75 composed; same in content (same included) 5 of 75

@@ -106,6 +106,7 @@ pub struct Say {
     coins: Option<u32>,
     ongoing: bool,
     neg: bool,
+    command: bool,
     time: Time,
     quality: Option<Quality>,
 }
@@ -113,7 +114,7 @@ pub struct Say {
 impl Say {
     /// A line of this act about this event.
     pub fn new(act: Act, event: EConcept) -> Say {
-        Say { act, event: Some(event), certainty: Certainty::Sure, register: Register::Plain, agent: None, patient: None, thing: None, place: None, owner: None, reason: None, source: None, link: None, frame: None, qty: None, coins: None, ongoing: false, neg: false, time: Time::None, quality: None }
+        Say { act, event: Some(event), certainty: Certainty::Sure, register: Register::Plain, agent: None, patient: None, thing: None, place: None, owner: None, reason: None, source: None, link: None, frame: None, qty: None, coins: None, ongoing: false, neg: false, command: false, time: Time::None, quality: None }
     }
 
     /// A line of this act that says a clause the town holds as `Content` (a clause it copied from a reading or
@@ -225,6 +226,12 @@ impl Say {
         self
     }
 
+    /// A request said as a command to the addressee: "Ask the smith." (the plan keeps the act `Request`).
+    pub fn command(mut self) -> Say {
+        self.command = true;
+        self
+    }
+
     pub fn no(mut self) -> Say {
         self.neg = true;
         self
@@ -268,7 +275,7 @@ impl Say {
 
     fn build(&self) -> (Message, bool) {
         let mut b = B { nodes: vec![nx()], names: Vec::new(), lost: false, asking: matches!(self.act, Act::AskWh(_)), main: None };
-        let mut act = mcl_act(self.act);
+        let mut act = if self.command && self.act == Act::Request { mcl::Act::Order } else { mcl_act(self.act) };
         let mut source = Source::None;
         match (self.event, &self.source) {
             (None, _) => b.nodes[0] = Node::En(Ent::Unknown),

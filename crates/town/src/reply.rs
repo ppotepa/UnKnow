@@ -36,6 +36,8 @@ pub enum Deed {
 #[derive(Clone, Copy, Debug)]
 pub struct Trade<'a> {
     pub organic: bool,
+    /// Organic: a state the speaker says of themself leads to an offer (`Organic.infer`, `infer.rs`).
+    pub infer: bool,
     pub open: &'a [Quote],
     /// How wary the one who answers is of the one asking, 0 to 100 (organic mode; zero otherwise).
     pub suspicion: i32,
@@ -43,11 +45,16 @@ pub struct Trade<'a> {
     pub known: Option<&'a [u32]>,
     /// What the one who answers holds of the one asking (a name, a trade, ...): `PlayerFacts::of(me, asker)`.
     pub facts: &'a [crate::player_facts::Fact],
+    /// The last line the one who answers said in this talk, as the plan that was worded: what "Repeat that." goes back to.
+    pub again: Option<&'a SpeechPlan>,
+    /// Packet OF: the ladder for a question with no answer, and repair that names the trouble.
+    pub ladder: bool,
+    pub repair: bool,
 }
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { organic: false, open: &[], suspicion: 0, known: None, facts: &[] };
+    pub const OLD: Trade<'static> = Trade { organic: false, infer: false, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false };
 }
 
 /// What a listener says to one line: the plans of the parts, in the order of the sentences
@@ -713,6 +720,8 @@ fn respond_one(
     let c = utt.content.as_ref();
     let sure = |act, content| plan(act, content, Certainty::Sure, reg);
     let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
+    // Packet OF: a question with no ready answer climbs the ladder (answers/fallback.rs); off, it is "I don't know."
+    let no_answer = |old: SpeechPlan| if tr.ladder { answers::fallback::ladder(&answers::fallback::Lad { me, asker, now, reg, g, again: tr.again }, utt.act, c) } else { old };
     match utt.act {
         // A grudge refuses what is asked or offered, outright and curtly. The refusal is an answer: a keeper at
         // the counter who bears a grudge still says it to the face of the one who stands there.
@@ -733,6 +742,17 @@ fn respond_one(
         // is answered from the person's needs and mood.
         Act::Thank if tr.organic => Some((welcome(reg), None, 1 + slow)),
         Act::Apologize if tr.organic => Some((forgive(reg), None, 1 + slow)),
+        // Organic: the talk about the talk, "Repeat that.", "Are you sure?": from the last line said (answers/talk.rs).
+        _ if tr.organic && answers::talk::asks(utt.act, c) && answers::talk::reply_with(&answers::talk::Ask { me, asker, now, reg, g, again: tr.again }, utt.act, c, tr.ladder).is_some() => {
+            let ask = answers::talk::Ask { me, asker, now, reg, g, again: tr.again };
+            Some((answers::talk::reply_with(&ask, utt.act, c, tr.ladder)?, None, 2 + slow))
+        }
+        // Organic: requests and commands decided from the state of the one asked, with a reason (answers/requests.rs).
+        Act::Request if tr.organic && answers::requests::asks(utt.act, c) => {
+            let ask = answers::requests::Ask { me, asker, now, reg: direct(reg), g, willing: w };
+            let (said, deed) = answers::requests::reply(&ask, utt.act, c?)?;
+            Some((said, deed, 3 + slow))
+        }
         Act::AskWh(Wh::What)
             if tr.organic && c.is_some_and(|c| c.pred == Concept::Be && c.agent == Arg::Addressee && c.quality.is_some() && c.thing == Arg::None) =>
         {
@@ -745,7 +765,7 @@ fn respond_one(
         // listener knows (answers/place.rs); the other families of questions get their own arms beside it.
         Act::AskWh(Wh::Where | Wh::What) | Act::AskIf if tr.organic && answers::place::asks(utt.act, c) => {
             let ask = answers::place::Ask { me, asker, now, reg, g };
-            let mut said = answers::place::reply(&ask, utt.act, c?)?;
+            let mut said = answers::place::reply_with(&ask, utt.act, c?, tr.ladder)?;
             said.register = direct(reg);
             Some((said, None, 3 + slow))
         }
@@ -764,8 +784,8 @@ fn respond_one(
             Some((said, None, 3 + slow))
         }
         // Organic: the one asked, about themselves: trade, home, workplace, kin (answers/own.rs).
-        Act::AskWh(Wh::What | Wh::Where | Wh::HowMuch) | Act::AskIf if tr.organic && answers::own::asks(utt.act, c) => {
-            let ask = answers::own::Ask { me, now, reg, g };
+        Act::AskWh(Wh::What | Wh::Where | Wh::HowMuch | Wh::Why) | Act::AskIf if tr.organic && answers::own::asks(utt.act, c) => {
+            let ask = answers::own::Ask { me, asker, now, reg, g };
             let mut said = answers::own::reply(&ask, utt.act, c?)?;
             said.register = direct(reg);
             Some((said, None, 3 + slow))
@@ -774,6 +794,9 @@ fn respond_one(
         Act::AskWh(Wh::What | Wh::Who) | Act::AskIf if tr.organic && answers::news::asks(utt.act, c) => {
             let ask = answers::news::Ask { me, asker, now, reg, g };
             let mut said = answers::news::reply(&ask, utt.act, c?)?;
+            if tr.ladder && said.certainty == Certainty::DontKnow && c.is_some_and(|c| c.pred == Concept::Need) {
+                said = answers::fallback::nobody_needs(reg);
+            }
             said.register = direct(reg);
             Some((said, None, 3 + slow))
         }
@@ -803,7 +826,7 @@ fn respond_one(
         Act::AskWh(Wh::Whose) => whose(me, c?, ctx, g, reg, slow),
         Act::AskIf if c.is_some_and(|c| c.pred == Concept::Have) => have(me, c?, ctx, g, reg, slow, tr.organic),
         Act::AskWh(Wh::HowMuch) | Act::Request
-            if c.is_some_and(|c| matches!(c.pred, Concept::Cost | Concept::Buy | Concept::Give | Concept::Take)) =>
+            if c.is_some_and(|c| matches!(c.pred, Concept::Cost | Concept::Buy | Concept::Give | Concept::Take) || (c.pred == Concept::Sell && c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { concept, .. } if kind_for(concept, me, g, tr.organic).is_some()))) =>
         {
             price(me, asker, c?, ctx, g, reg, slow, tr)
         }
@@ -824,8 +847,22 @@ fn respond_one(
         }
         // "Here you are." or "Yes" with no price open (the deal is done, or none was asked): a word to the
         // player, never silence; the villagers do not thank one another.
-        Act::Accept => buy(me, asker, None, ctx, g, reg, slow, tr)
-            .or_else(|| (asker.index() >= g.sim.bodies().len()).then(|| (sure(Act::Thank, None), None, 2 + slow))),
+        Act::Accept => buy(me, asker, None, ctx, g, reg, slow, tr).or_else(|| {
+            // "Here you are." closes a deal, and is thanked; an "Ok." with nothing open is a short acknowledgement, or no word.
+            let dealt = tr.again.is_some_and(|p| {
+                matches!(p.utt.act, Act::Accept | Act::Offer | Act::Thank)
+                    || p.utt.content.as_ref().is_some_and(|c| matches!(c.pred, Concept::Sell | Concept::Cost | Concept::Give | Concept::Bring | Concept::Lend | Concept::Pay))
+            });
+            if tr.organic && !dealt {
+                let ask = answers::talk::Ask { me, asker, now, reg, g, again: tr.again };
+                return answers::talk::acknowledge(&ask, false).map(|p| (p, None, 1 + slow));
+            }
+            (asker.index() >= g.sim.bodies().len()).then(|| (sure(Act::Thank, None), None, 2 + slow))
+        }),
+        Act::Refuse if tr.organic && c.is_none() && open_quote(g, me, asker).is_none() => {
+            let ask = answers::talk::Ask { me, asker, now, reg, g, again: tr.again };
+            answers::talk::acknowledge(&ask, true).map(|p| (p, None, 1 + slow))
+        }
         // "Too much": the seller comes down by a bounded step, or holds. Nothing changes hands.
         Act::Refuse if c.is_some_and(|c| c.pred == Concept::Buy) && open_quote(g, me, asker).is_some() => {
             come_down(me, asker, ctx, g, reg, slow, tr)
@@ -842,7 +879,7 @@ fn respond_one(
         Act::Request if c.is_some_and(|c| c.pred == Concept::Lend && c.coins.is_some()) => {
             Some((lend_refusal(me, c?, g, reg), None, 3 + slow))
         }
-        Act::Request if c.is_some_and(|c| c.pred == Concept::Borrow) => borrow(me, asker, c?, ctx, g, reg, slow, today),
+        Act::Request if c.is_some_and(|c| c.pred == Concept::Borrow || (c.pred == Concept::Lend && c.coins.is_none() && matches!(c.thing, Arg::Thing { .. }))) => borrow(me, asker, c?, ctx, g, reg, slow, today),
         Act::Propose if c.is_some_and(|c| c.pred == Concept::Build) => road(me, c?, g, reg, slow),
         Act::Promise if c.is_some_and(|c| c.agent == Arg::Speaker && matches!(c.pred, Concept::Bring | Concept::Give)) => {
             let k = c?.clone();
@@ -859,10 +896,10 @@ fn respond_one(
             let h = crate::hear::Hearing { listener: me, speaker: asker, trust: rel.trust, now, known: &known };
             match reading.and_then(|r| crate::hear::recall_plan(r, &h, &g.soc.minds)) {
                 Some((content, certainty)) => Some((plan(Act::Assert, Some(content), certainty, reg), None, 3 + slow)),
-                None => Some((dont_know(reg), None, 3 + slow)),
+                None => Some((no_answer(dont_know(reg)), None, 3 + slow)),
             }
         }
-        Act::AskWh(_) | Act::AskIf => Some((dont_know(reg), None, 3 + slow)),
+        Act::AskWh(_) | Act::AskIf => Some((no_answer(dont_know(reg)), None, 3 + slow)),
         // Organic: a request to bring a thing is answered with an offer, a gift or the reason it cannot be met.
         Act::Request if tr.organic && c.is_some_and(|c| c.pred == Concept::Bring && c.patient == Arg::Speaker) => bring(me, asker, c?, ctx, g, reg, slow, tr),
         // Organic: a price said to one who is short of the thing is taken or called too much; what another says it holds
@@ -873,7 +910,17 @@ fn respond_one(
         Act::Request if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && matches!(c.thing, Arg::Thing { .. })) => {
             price(me, asker, c?, ctx, g, reg, slow, tr)
         }
-        // A request that parsed but nothing grounds is refused, not misheard.
+        // A request that parsed but nothing grounds is refused with the reason the hour or the body gives; with none, the
+        // resident says they did not understand it (F5c step 3): nothing is refused for no reason.
+        Act::Request if tr.organic && w >= 25 => {
+            let ask = answers::requests::Ask { me, asker, now, reg: direct(reg), g, willing: w };
+            match c.and_then(|c| answers::requests::generic_refusal(&ask, c)) {
+                Some(p) => Some((p, None, 3 + slow)),
+                // A request to part with goods is refused as before; any other that nothing grounds is not understood.
+                None if c.is_some_and(|c| matches!(c.pred, Concept::Sell | Concept::Lend | Concept::Give)) => Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 3 + slow)),
+                None => Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 3 + slow)),
+            }
+        }
         Act::Request if w >= 25 => Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 3 + slow)),
         Act::Assert if c.is_some_and(|c| c.pred == Concept::Name) => Some((sure(Act::Greet, None), None, 2 + slow)),
         Act::Assert | Act::Exclaim | Act::Warn if tr.organic => None,
@@ -964,6 +1011,12 @@ fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Grou
                 if g.living.is_some() && own_things(g, me, kind).is_empty() {
                     return Some((no_have(concept, reg), None, 3 + slow));
                 }
+            }
+        }
+        // A thing the town keeps no stock of ("water"): the seller says they have none, not that they do not know.
+        if let Arg::Thing { concept, referent: None, .. } = c.thing {
+            if tr.organic && g.living.is_some() && kind_for(concept, me, g, tr.organic).is_none() && concept != Concept::Thing && !(c.pred == Concept::Buy && c.agent == Arg::Addressee) {
+                return Some((no_have(concept, reg), None, 3 + slow));
             }
         }
         return dk(reg);
@@ -1408,7 +1461,7 @@ fn needs_a_hand(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade) -> Option
 }
 
 /// A work-seeker is sent on: to one who needs a hand, else to one who may know of work.
-fn work_step(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Register) -> Option<SpeechPlan> {
+pub(crate) fn work_step(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Register) -> Option<SpeechPlan> {
     if let Some(who) = needs_a_hand(me, asker, g, tr) {
         return Some(Say::new(Act::Assert, Concept::Need).agent(who).thing(Np::Bare(Concept::Help)).register(direct(reg)).plan());
     }
@@ -1497,7 +1550,7 @@ fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mut Context, 
 }
 
 /// "What do you need?": the open question to one whose want or need cannot be met from here.
-fn ask_need(reg: Register) -> SpeechPlan {
+pub(crate) fn ask_need(reg: Register) -> SpeechPlan {
     Say::new(Act::AskWh(Wh::What), Concept::Need).agent(Np::Addressee).thing(Np::Asked).register(reg).plan()
 }
 
@@ -1553,6 +1606,13 @@ fn meet_wish(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &
         let mut said = said.unwrap_or_else(|| ask_need(reg));
         said.register = direct(reg);
         return Some((said, None, latency + 1));
+    }
+    // "Today I am exhausted.": the state is a need, and what the resident knows of is offered (`infer.rs`).
+    if tr.infer {
+        if let Some(mut said) = crate::infer::meet(me, asker, c, g, reg, tr) {
+            said.register = direct(reg);
+            return Some((said, None, latency + 1));
+        }
     }
     // "The man who sold me this bread said you could help me.": what is needed is asked.
     if c.pred == Concept::HelpV && c.agent == Arg::Addressee && c.patient == Arg::Speaker && !c.neg {

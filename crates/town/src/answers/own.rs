@@ -10,9 +10,10 @@
 //! kin and the years in the town are not modelled, so they are refused the same way. "How are you?" is
 //! answered by `reply.rs` (`how_i_am`), from hunger, tension and the hour.
 use kernel::{GameTime, PersonId};
+use super::me::{draw, Me};
 use super::Said;
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Concept, Content, Register, SpeechPlan, Wh};
+use lingua::english::{Act, Arg, Concept, Content, Quality, Register, SpeechPlan, Wh};
 use world::Activity;
 
 use crate::speech::Ground;
@@ -20,6 +21,7 @@ use crate::speech::Ground;
 /// The one asked and the register of the answer.
 pub struct Ask<'a> {
     pub me: PersonId,
+    pub asker: PersonId,
     pub now: GameTime,
     pub reg: Register,
     pub g: &'a Ground<'a>,
@@ -35,18 +37,98 @@ enum Want {
     Sleep,
     /// "Where do you work?": the workplace.
     Workplace,
-    /// "Do you have a child?", "Do you have a family?": kin, which the world does not model.
-    Kin,
     /// "What are you doing?": the activity of the routine now.
     Doing,
     /// "What do you like?", "Do you like bread?": likes, which the world does not model.
     Likes,
     /// "How long have you lived here?": the arrival, which the world does not model.
     Years,
+    /// "Are you a smith?": whether the trade is that one.
+    IsTrade(Concept),
+    /// "Are you a person?", "Are you a man?": the world models no sex, only people.
+    IsPerson,
+    /// "Do you work here?": the workplace.
+    WorksHere,
+    /// "Are you old?", "Are you young?": the age the world holds.
+    Age(Option<Quality>),
+    /// "Where are you from?": the world holds no birthplace.
+    Origin,
+    /// "Do you have a family?": the people of the household, which is what the world models of kin.
+    Family,
+    /// "Are you hungry?", "Are you sad?", "Are you well?": a state read from the needs, the mood and the health.
+    Feel(Feel),
+    /// "Why are you sad?": the state, and what lies under it.
+    Why(Feel),
+}
+
+/// The states of the one asked that a question names.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Feel {
+    Hungry,
+    /// "Do you want to eat?": the same hunger, asked as a want.
+    WantsFood,
+    /// "Do you need food?"
+    NeedsFood,
+    Tired,
+    Sad,
+    Angry,
+    Happy,
+    Afraid,
+    Ill,
+    Hurt,
+    Well,
+    Busy,
+    /// "Did you sleep well?"
+    SleptWell,
+}
+
+fn feel_of(q: Quality) -> Option<Feel> {
+    Some(match q {
+        Quality::Hungry => Feel::Hungry,
+        Quality::Tired => Feel::Tired,
+        Quality::Sad => Feel::Sad,
+        Quality::Angry => Feel::Angry,
+        Quality::Happy => Feel::Happy,
+        Quality::Afraid => Feel::Afraid,
+        Quality::Ill => Feel::Ill,
+        Quality::Hurt => Feel::Hurt,
+        Quality::Well | Quality::Good | Quality::Fine => Feel::Well,
+        Quality::Busy => Feel::Busy,
+        _ => return None,
+    })
+}
+
+fn thing_is(a: &Arg, concepts: &[Concept]) -> bool {
+    matches!(a, Arg::Thing { concept, .. } if concepts.contains(concept))
 }
 
 fn want(act: Act, c: &Content) -> Option<Want> {
+    if c.neg {
+        return None;
+    }
     match (act, c.pred) {
+        // "What is your job?", "What's your work?": the same as "What do you do?".
+        (Act::AskWh(Wh::What), Concept::Be) if c.thing == Arg::Asked && c.owner == Arg::Addressee && thing_is(&c.agent, &[Concept::Job, Concept::Work]) => Some(Want::Trade),
+        // "What are you?"
+        (Act::AskWh(Wh::What), Concept::Be) if c.thing == Arg::Asked && c.agent == Arg::Addressee && c.quality.is_none() => Some(Want::Trade),
+        // "Are you a smith?", "Are you a person?", "Are you a man?"
+        (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee && c.quality.is_none() && thing_is(&c.thing, &[Concept::Baker, Concept::Smith, Concept::Farmer, Concept::Builder, Concept::Guard, Concept::Trader, Concept::Cook]) => {
+            match c.thing {
+                Arg::Thing { concept, .. } => Some(Want::IsTrade(concept)),
+                _ => None,
+            }
+        }
+        (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee && c.quality.is_none() && thing_is(&c.thing, &[Concept::Person, Concept::Man, Concept::Woman]) => Some(Want::IsPerson),
+        (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee && matches!(c.quality, Some(Quality::Old | Quality::Young)) => Some(Want::Age(c.quality)),
+        (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee && c.quality.is_none() && thing_is(&c.thing, &[Concept::Well]) => Some(Want::Feel(Feel::Well)),
+        (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee => c.quality.and_then(feel_of).map(Want::Feel),
+        (Act::AskWh(Wh::Why), Concept::Be) if c.agent == Arg::Addressee => c.quality.and_then(feel_of).map(Want::Why),
+        (Act::AskIf, Concept::Want) if c.agent == Arg::Addressee && thing_is(&c.thing, &[Concept::Eat]) => Some(Want::Feel(Feel::WantsFood)),
+        (Act::AskIf, Concept::Need) if c.agent == Arg::Addressee && thing_is(&c.thing, &[Concept::Food, Concept::Bread, Concept::Meal]) => Some(Want::Feel(Feel::NeedsFood)),
+        (Act::AskIf, Concept::Want | Concept::Need) if c.agent == Arg::Addressee && thing_is(&c.thing, &[Concept::Rest, Concept::Sleep]) => Some(Want::Feel(Feel::Tired)),
+        (Act::AskIf, Concept::Sleep) if c.agent == Arg::Addressee => Some(Want::Feel(Feel::SleptWell)),
+        (Act::AskIf, Concept::WorkV) if c.agent == Arg::Addressee && c.place == Arg::None => Some(Want::WorksHere),
+        (Act::AskWh(Wh::Where), Concept::Come) if c.agent == Arg::Addressee => Some(Want::Origin),
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked && c.ongoing => Some(Want::Doing),
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked => Some(Want::Trade),
         (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && !matches!(c.patient, Arg::Name(_)) => Some(Want::Likes),
@@ -66,7 +148,7 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         (Act::AskIf, Concept::Have)
             if c.agent == Arg::Addressee && matches!(c.patient, Arg::Thing { concept: Concept::Child | Concept::Family, .. }) =>
         {
-            Some(Want::Kin)
+            Some(Want::Family)
         }
         _ => None,
     }
@@ -132,9 +214,108 @@ fn doing(a: &Ask) -> Option<SpeechPlan> {
     Some(Say::new(Act::Assert, pred).agent(Np::Speaker).ongoing().place(Np::Name(place.name.clone())).register(a.reg).said())
 }
 
-/// "I won't say.": kin is not in the world, so it is not told.
+/// "I won't say." (kin beyond the household, a likes and years are not in the world, so they are not told).
 fn refuse_kin(_a: &Ask) -> SpeechPlan {
     Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said()
+}
+
+/// "I am a smith." or "I am not a baker.": the trade the world holds against the one asked about.
+fn is_trade(a: &Ask, asked: Concept) -> SpeechPlan {
+    let world = a.g.sim.world();
+    let mine = trade_concept(&world.people[a.me.index()].trade);
+    Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(asked)).negated(mine != Some(asked)).register(a.reg).said()
+}
+
+/// A kept private thing: said as "I won't say." by the reserved, who give the asker little until they know them.
+fn withhold(a: &Ask, me: &Me) -> Option<SpeechPlan> {
+    (me.reserved() && me.familiarity < 25).then(|| refuse_kin(a))
+}
+
+/// "I am 41 years old.", "I am 41.", "I am old.": the age the world holds (`Person::age`), in the wording
+/// the resident's character and a seeded draw pick; the reserved give it only to those they know.
+/// The age is said as a name because the language has no number of years (the realizer words "41 things").
+fn age(a: &Ask, asked: Option<Quality>) -> Option<SpeechPlan> {
+    let me = Me::of(a.me, a.asker, a.now, a.g)?;
+    if let Some(p) = withhold(a, &me) {
+        return Some(p);
+    }
+    let years = |text: String| Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::Name(text)).register(a.reg).said();
+    let verdict = |q: Quality, yes: bool| Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(q).negated(!yes).register(a.reg).said();
+    let n = draw(a.g, a.me, a.asker, a.now, 1, 2);
+    Some(match asked {
+        // "Are you old?": a plain yes or no at the same marks as the lab's residents (55 and over, 28 and under).
+        Some(Quality::Old) if n == 0 => verdict(Quality::Old, me.age >= 55),
+        Some(Quality::Young) if n == 0 => verdict(Quality::Young, me.age <= 28),
+        _ if n == 1 && !me.talkative() => years(me.age.to_string()),
+        _ => years(format!("{} years old", me.age)),
+    })
+}
+
+/// Where one is from: the world holds no birthplace, only where one lives, so that is what is said (true),
+/// or nothing, for the reserved. "I was born here." is never said: nothing in the world says it.
+fn origin(a: &Ask) -> Option<SpeechPlan> {
+    let me = Me::of(a.me, a.asker, a.now, a.g)?;
+    if me.reserved() {
+        return Some(refuse_kin(a));
+    }
+    let world = a.g.sim.world();
+    Some(at(a, Concept::Live, Np::Name(world.place(world.people.get(a.me.index())?.home).name.clone())))
+}
+
+/// The household is the kin the world models: those who share the home. "I live at X with A and B."
+fn family(a: &Ask) -> Option<SpeechPlan> {
+    let me = Me::of(a.me, a.asker, a.now, a.g)?;
+    if let Some(p) = withhold(a, &me) {
+        return Some(p);
+    }
+    let world = a.g.sim.world();
+    let p = world.people.get(a.me.index())?;
+    let home = world.place(p.home).name.clone();
+    let mates: Vec<&str> = world.people.iter().filter(|o| o.home == p.home && o.id != p.id).map(|o| o.name.as_str()).take(3).collect();
+    let place = match mates.as_slice() {
+        [] => format!("{home} alone"),
+        [one] => format!("{home} with {one}"),
+        [first @ .., last] => format!("{home} with {} and {last}", first.join(", ")),
+    };
+    Some(at(a, Concept::Live, Np::Name(place)))
+}
+
+/// What is true of the one asked, said as the state asked after; `why` adds the cause of a state they are in.
+/// Hunger, mood and health are the town's own numbers; tiredness is the hour (the world holds no fatigue).
+fn feel(a: &Ask, f: Feel, why: bool) -> Option<SpeechPlan> {
+    let me = Me::of(a.me, a.asker, a.now, a.g)?;
+    let be = |q: Quality, yes: bool| Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(q).negated(!yes);
+    let want = |c: Concept, yes: bool| Say::new(Act::Assert, Concept::Want).agent(Np::Speaker).thing(Np::Bare(c)).negated(!yes);
+    let calm = me.anxiety < 50 && me.anger < 40 && me.fear < 40;
+    let n = draw(a.g, a.me, a.asker, a.now, 2, 2);
+    let (yes, say) = match f {
+        Feel::Hungry => (me.hungry(), if n == 1 { want(Concept::Eat, me.hungry()) } else { be(Quality::Hungry, me.hungry()) }),
+        Feel::WantsFood => (me.hungry(), want(Concept::Eat, me.hungry())),
+        Feel::NeedsFood => (me.hungry(), Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(Np::Bare(Concept::Food)).negated(!me.hungry())),
+        Feel::Tired => (me.tired(), if n == 1 && me.tired() { want(Concept::Sleep, true) } else { be(Quality::Tired, me.tired()) }),
+        Feel::Sad => (me.sadness >= 40, be(Quality::Sad, me.sadness >= 40)),
+        Feel::Angry => (me.anger >= 40, be(Quality::Angry, me.anger >= 40)),
+        Feel::Afraid => (me.fear >= 40, be(Quality::Afraid, me.fear >= 40)),
+        Feel::Happy => (calm && !me.hungry() && !me.late(), be(Quality::Happy, calm && !me.hungry() && !me.late())),
+        Feel::Ill => (me.health < 40, be(Quality::Ill, me.health < 40)),
+        Feel::Hurt => (me.health < 60, be(Quality::Hurt, me.health < 60)),
+        Feel::Well => (me.health >= 60 && !me.hungry(), be(Quality::Well, me.health >= 60 && !me.hungry())),
+        Feel::Busy => (me.working, be(Quality::Busy, me.working)),
+        // The world holds no sleep; a mind at ease and a night's rest are what "well" is here.
+        Feel::SleptWell => (me.anxiety < 50, be(if me.anxiety < 50 { Quality::Well } else { Quality::Tired }, true)),
+    };
+    let mut say = say.register(a.reg);
+    if why && yes {
+        // The cause the world holds: hunger, the hour, a worry; nothing else is invented.
+        if me.hungry() && f != Feel::Hungry {
+            say = say.because(be(Quality::Hungry, true));
+        } else if me.late() && f != Feel::Tired {
+            say = say.because(be(Quality::Tired, true));
+        } else if me.anxiety >= 50 && f != Feel::Afraid {
+            say = say.because(Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(Np::Bare(Concept::Help)));
+        }
+    }
+    Some(say.said())
 }
 
 /// The plan of the answer to a question of this file's (`asks`), or none when it is not one.
@@ -146,8 +327,16 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
         Want::Home => at(a, Concept::Live, Np::Name(world.place(p.home).name.clone())),
         Want::Sleep => at(a, Concept::Sleep, Np::Name(world.place(p.home).name.clone())),
         Want::Workplace => at(a, Concept::WorkV, Np::Name(world.place(p.work).name.clone())),
-        Want::Kin | Want::Likes | Want::Years => refuse_kin(a),
+        Want::Likes | Want::Years => refuse_kin(a),
         Want::Doing => doing(a)?,
+        Want::IsTrade(k) => is_trade(a, k),
+        Want::IsPerson => Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(Concept::Person)).register(a.reg).said(),
+        Want::WorksHere => at(a, Concept::WorkV, Np::Name(world.place(p.work).name.clone())),
+        Want::Age(q) => age(a, q)?,
+        Want::Origin => origin(a)?,
+        Want::Family => family(a)?,
+        Want::Feel(f) => feel(a, f, false)?,
+        Want::Why(f) => feel(a, f, true)?,
     })
 }
 
@@ -193,7 +382,7 @@ mod tests {
             let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None };
             let analysis = Engine.analyze(line, &LanguageContext::everything());
             let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
-            let a = Ask { me, now: self.now, reg: Register::Plain, g: &g };
+            let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g };
             match r.utt.content.as_ref().and_then(|c| reply(&a, r.utt.act, c)) {
                 Some(p) => Engine.realize(&p, &LanguageContext::everything()).text,
                 None => "(not a question of this file)".to_string(),
@@ -270,8 +459,10 @@ mod tests {
     fn kin_is_not_invented() {
         let t = town();
         let p = &t.sim.world().people[0];
+        // The household is what the world models of kin: who shares the home, never a child or a spouse.
         let said = t.ask(p.id, "Do you have a child?");
-        assert_eq!(said, "I won't say.");
+        let home = t.sim.world().place(p.home).name.clone();
+        assert!(said.starts_with(&format!("I live at {home}")), "{said}");
         assert!(!said.contains("child") && !said.contains("son") && !said.contains("daughter"), "{said}");
     }
 
@@ -291,8 +482,8 @@ mod tests {
         for line in ["What are you doing?", "What do you like?", "Do you like bread?", "Do you have a family?", "How long have you lived here?"] {
             assert!(t.is_question(line), "{line}");
         }
-        // not modelled: refused, never invented
-        for line in ["What do you like?", "Do you like bread?", "Do you have a family?", "How long have you lived here?"] {
+        // not modelled: refused, never invented (kin is the household, see `kin_is_not_invented`)
+        for line in ["What do you like?", "Do you like bread?", "How long have you lived here?"] {
             assert_eq!(t.ask(p.id, line), "I won't say.", "{line}");
         }
         // what are you doing: the routine's slot of this minute, away from the place or at it
@@ -342,3 +533,4 @@ mod tests {
         }
     }
 }
+

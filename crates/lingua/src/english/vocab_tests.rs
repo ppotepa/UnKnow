@@ -171,7 +171,7 @@ fn walk_wait_keep_drink_and_the_like_are_the_words_of_known_concepts() {
         ("I prefer bread.", "Ev Like"),
         ("I was told that the inn serves hot meals.", "Ev Sell"),
         ("Could you spare some bread?", "Ev Give"),
-        ("Can you show me the way to the farm?", "Ev Tell"),
+        ("Can you tell me about the farm?", "Ev Tell"),
         ("I feel sick.", "Ev Be"),
     ] {
         let message = read(line);
