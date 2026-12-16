@@ -54,6 +54,8 @@ pub(crate) fn pose_of(g: &crate::game::Game, i: usize) -> BeastPose {
     };
     let since = g.anim - at;
     match blow {
+        // The swing lands first: the beast takes the blow, then falls or reels.
+        Blow::Killed | Blow::Fled if since < SWING_FRAMES => BeastPose::Hit,
         Blow::Killed if since < BLOW_FRAMES + DEAD_LINGERS => BeastPose::Dead,
         Blow::Fled if since < BLOW_FRAMES => BeastPose::Stunned,
         Blow::Wounded(_) if since < BLOW_FRAMES => BeastPose::Attack,
@@ -64,6 +66,9 @@ pub(crate) fn pose_of(g: &crate::game::Game, i: usize) -> BeastPose {
 
 /// Frames a blow shows: the swing, then what it did.
 pub(crate) const BLOW_FRAMES: u64 = 40;
+
+/// Frames of the player's swing, in which the beast takes the blow.
+pub(crate) const SWING_FRAMES: u64 = 14;
 
 /// Frames a felled beast stays on the ground, drawn, after the blow's own frames.
 pub(crate) const DEAD_LINGERS: u64 = 90;
@@ -327,9 +332,15 @@ mod tests {
         assert_eq!(pose_of(&g, 0), BeastPose::Attack);
         assert_eq!(pose_of(&g, 1), BeastPose::Idle);
         g.struck = Some((0, Blow::Fled, 1000));
+        assert_eq!(pose_of(&g, 0), BeastPose::Hit, "the swing lands first");
+        g.anim = 1000 + SWING_FRAMES;
         assert_eq!(pose_of(&g, 0), BeastPose::Stunned);
+        g.anim = 1000;
         g.struck = Some((0, Blow::Killed, 1000));
         g.beasts[0].alive = false;
+        assert_eq!(pose_of(&g, 0), BeastPose::Hit);
+        g.anim = 1000 + SWING_FRAMES;
+        assert_eq!(pose_of(&g, 0), BeastPose::Dead);
         g.anim = 1000 + BLOW_FRAMES + 5;
         assert_eq!(pose_of(&g, 0), BeastPose::Dead, "it lies on");
         g.anim = 1000 + BLOW_FRAMES + DEAD_LINGERS;

@@ -879,10 +879,12 @@ mod affect_tests {
 
     /// The state hashes the headless run printed for seeds 1 to 3 over three days before the
     /// affect model existed, re-recorded by 4L1a (2026-12-15) and 4L1h3 (2026-12-16) when a claim's bytes came to be
-    /// the message's: the runs were shown equal by `scripts/same_run.ps1`, only the hashes moved.
+    /// the message's: the runs were shown equal by `scripts/same_run.ps1`, only the hashes moved. Re-recorded again by
+    /// fix-traits-needs (2026-12-16): 5S5 puts the eleven traits in the world hash and into weighing, so the run itself
+    /// differs (not only the hash), as its state note says.
     #[test]
     fn affect_off_keeps_the_state_hash_and_on_is_deterministic() {
-        for (seed, golden) in [(1, 0x8b7da354326cec1eu64), (2, 0xc037ad01bb2b9fef), (3, 0xfda287834dd04d72)] {
+        for (seed, golden) in [(1, 0x61b2df060a9400efu64), (2, 0x86400b67c8217ea8), (3, 0xd3452a3e265ee04)] {
             assert_eq!(run(seed, false), golden, "seed {seed}");
             let on = run(seed, true);
             assert_eq!(on, run(seed, true), "seed {seed}");

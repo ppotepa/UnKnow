@@ -9,9 +9,10 @@ use world::Params;
 use crate::journal::Journal;
 use crate::Town;
 
-/// A town of seed 1, where a farm hand takes up the request for the boar.
+/// A town of seed 12, where a farm hand takes up the request for the boar and kills it in time.
+/// (Seed 1 until 5S5: the hunt is dice, and the new draws gave seed 1 a wounded hunter who gave up.)
 fn run(days: u32) -> (Town, Log) {
-    let mut town = Town::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, Journal::on("test "), None);
+    let mut town = Town::new(&Params { seed: 12, size: 44, people: 16, ..Params::default() }, Journal::on("test "), None);
     town.run_days(days);
     let text = town.journal.lines_from(0).join("\n");
     (town, Log::read(&text).expect("a log"))
@@ -62,25 +63,25 @@ fn a_townsperson_takes_up_the_request_does_it_and_is_paid() {
     assert!(log.check().is_empty(), "{:?}", log.check());
 }
 
-/// The first telling on seed 127 loses the species. Only the subsequent
+/// The first telling on seed 354 (127 until 5S5) loses the species. Only the subsequent
 /// direct answer to a backer's question can establish the contracted deed.
 #[test]
 fn the_hunter_is_asked_which_animal_before_anyone_pays() {
-    let mut town = Town::new(&Params { seed: 127, size: 44, people: 16, ..Params::default() }, Journal::on("test "), None);
+    let mut town = Town::new(&Params { seed: 354, size: 44, people: 16, ..Params::default() }, Journal::on("test "), None);
     town.run_days(7);
     let log = Log::read(&town.journal.lines_from(0).join("\n")).unwrap();
-    let deed = find(&log, Kind::Deed, |s| s.starts_with("gavin strike boar killed")).unwrap();
-    let vague = find(&log, Kind::Move, |s| s.starts_with("gavin gavin2 tell plain kill(agent:gavin patient:some-beast")).unwrap();
-    let asked = find(&log, Kind::Op, |s| s.starts_with("ASKED gavin2 gavin got:kill(agent:gavin patient:boar")).unwrap();
-    let exact = find(&log, Kind::Move, |s| s.starts_with("gavin gavin2 tell plain kill(agent:gavin patient:boar")).unwrap();
-    let done = find(&log, Kind::Op, |s| s.starts_with("DONE r1 by:gavin known:gavin2")).unwrap();
+    let deed = find(&log, Kind::Deed, |s| s.starts_with("jod strike boar killed")).unwrap();
+    let vague = find(&log, Kind::Move, |s| s.starts_with("jod dana tell plain kill(agent:jod patient:some-beast")).unwrap();
+    let asked = find(&log, Kind::Op, |s| s.starts_with("ASKED dana jod got:kill(agent:jod patient:boar")).unwrap();
+    let exact = find(&log, Kind::Move, |s| s.starts_with("jod dana tell plain kill(agent:jod patient:boar")).unwrap();
+    let done = find(&log, Kind::Op, |s| s.starts_with("DONE r1 by:jod known:dana")).unwrap();
     for (from, to) in [(deed, vague), (vague, asked), (asked, exact), (exact, done)] {
         assert!(descends(&log, to.id, from.id));
     }
     let payments: Vec<_> = log.events().iter().filter(|e| e.kind == Kind::Op && e.text.starts_with("PAY ")).collect();
     assert!(!payments.is_empty() && payments.iter().all(|e| log.causes_of(e.id).contains(&done.id)));
     assert_eq!(log.events().iter().filter(|e| e.kind == Kind::Op && e.text.starts_with("DONE r1 ")).count(), 1);
-    assert!(!log.events().iter().any(|e| e.text.contains("kill(agent:gavin patient:someone")));
+    assert!(!log.events().iter().any(|e| e.text.contains("kill(agent:jod patient:someone")));
     assert!(log.check().is_empty());
 }
 
