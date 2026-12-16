@@ -141,3 +141,6 @@ Golden moved, one line, re-recorded: `golden/town-pin-said-corpus.txt` (not in F
 +021 intro "Do you remember my name?" -> [Assert] Your name is Pawel.
 ```
 Totals: `cargo test -p town`: 510 passed, 0 failed, 6 ignored (+1 passed).
+## Gap corpus (2026-12-16)
+
+`docs/dialogs/gaps.txt`: 71 scenarios, 646 paraphrased player lines, one intent per scenario, lines separated by `wait 16m` so each is read without a thread. Measure and structural diagnosis with a proposal (paraphrase classes as a data file, six packets): `docs/measures/gaps.md`. Result: 158 of 646 good (24%) in run A, the same class on `dev-talk` and `full`, and almost the same with three other sets of residents. No game code changed.
