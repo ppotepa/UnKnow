@@ -28,7 +28,7 @@ fn counter(on: bool) -> Town {
     let inn = world.places.iter().find(|p| p.kind == world::PlaceKind::Tavern).expect("an inn").id;
     let host = crate::living::seller_of(&world, &jobs, inn).expect("a host");
     let player = PersonId(world.people.len() as u32);
-    let mut sim = Sim::new(world);
+    let sim = Sim::new(world);
     let mut soc = Society::from_world(sim.world(), persona, sim.now());
     let mut life = Life::new(&sim, &mut soc);
     life.set_living(&sim);
@@ -36,13 +36,13 @@ fn counter(on: bool) -> Town {
     life.set_speech_mode(crate::organic::SpeechMode::Organic);
     life.set_organic(crate::features::Organic { episodes: on, ..Default::default() });
     let mut t = Town { sim, soc, board, life, inn, host, player };
-    t.to_the_host();
+    t.go_to_the_host();
     t
 }
 
 impl Town {
     /// Waits until the host is at work in the inn and puts the player by the host.
-    fn to_the_host(&mut self) {
+    fn go_to_the_host(&mut self) {
         for _ in 0..(24 * 60) {
             if self.sim.bodies()[self.host.index()].inside == Some(self.inn) {
                 break;
@@ -73,7 +73,7 @@ impl Town {
             left -= n;
         }
         self.pass(1);
-        self.to_the_host();
+        self.go_to_the_host();
     }
 
     /// The player says `text` to the host; what the host says to the player within the wait.
