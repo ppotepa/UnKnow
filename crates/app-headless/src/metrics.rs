@@ -297,9 +297,6 @@ pub fn run_script(town: &mut crate::Town, path: &str) -> std::io::Result<()> {
 /// Part (percent) of a relation from which it counts in the `relations` line.
 const RELATION_AT: u8 = 50;
 
-/// `relations hostile_pairs=<n> fearful_pairs=<n> resentful_pairs=<n>`: how many ordered pairs
-/// (from, to) among the townsfolk hold hostility, fear or resentment at 50 percent or more.
-/// Zero each while the affect model is off.
 /// What the run uses (packet 7S6): the speech acts of the lines said, the intents made, the acts
 /// of carrying them out and the operations written to the report. Every slot is printed, with
 /// zero for those the run never uses, so that the unused ones show.
@@ -318,6 +315,9 @@ fn usage_lines(town: &crate::Town, c: town::speech::Counters) {
     }
 }
 
+/// `relations hostile_pairs=<n> fearful_pairs=<n> resentful_pairs=<n>`: how many ordered pairs
+/// (from, to) among the townsfolk hold hostility, fear or resentment at 50 percent or more.
+/// Zero each while the affect model is off.
 pub fn relations_line(town: &crate::Town) -> String {
     let folk = town.sim.bodies().len() as u32;
     let at = kernel::Unit::from_percent(RELATION_AT);
