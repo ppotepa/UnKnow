@@ -148,9 +148,21 @@ fn simple_clauses(rest: &str) -> Vec<Clause> {
 fn clauses_of(rest: &str) -> Vec<Clause> {
     let toks = tokenize(rest);
     let words: Vec<String> = toks.iter().map(|t| if t.cap { t.orig.clone() } else { t.t.clone() }).collect();
-    let refs: Vec<&str> = words.iter().map(String::as_str).collect();
+    // The segmenter takes a quantity before a noun ("two flour") for a subject and a verb: it cuts the line with
+    // "the" in its place, and the quantity is put back into the clauses.
+    let quantity = |i: usize| {
+        let w = lower(&words[i]);
+        (w.parse::<u32>().is_ok() || number_word(&w).is_some()) && words.get(i + 1).is_some_and(|n| n.chars().all(char::is_alphabetic) && !matches!(lower(n).as_str(), "coin" | "coins"))
+    };
+    let cut: Vec<String> = (0..words.len()).map(|i| if quantity(i) { "the".to_string() } else { words[i].clone() }).collect();
+    let refs: Vec<&str> = cut.iter().map(String::as_str).collect();
     let mut out = Vec::new();
-    for s in segment(&refs) {
+    for mut s in segment(&refs) {
+        // the segmentation's words are the line's without its punctuation
+        let kept: Vec<usize> = (0..words.len()).filter(|i| words[*i].chars().any(char::is_alphanumeric)).collect();
+        if s.words.len() == kept.len() {
+            s.words = s.words.iter().enumerate().map(|(j, w)| if quantity(kept[j]) { words[kept[j]].clone() } else { w.clone() }).collect();
+        }
         if s.segments.len() != 1 {
             continue;
         }
@@ -805,5 +817,23 @@ mod switch_tests {
         assert!(enabled());
         // on: a line the older parser does not read is read
         assert!(!Engine.analyze("Bread can't be good.", &cx).readings.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod probe_clauses {
+    use super::*;
+    #[test]
+    #[ignore]
+    fn clauses() {
+        let cx = LanguageContext::everything();
+        for l in std::env::var("PROBE").unwrap_or_default().split('|') {
+            for c in simple_clauses(l) {
+                for f in frames_of(&c.group) {
+                    let m = clause_message(&c, &f, &cx);
+                    eprintln!("CL {l:?}: before {:?} after {:?} group {:?} -> {:?} said {:?}", c.before, c.after, c.group.lemma, m.as_ref().map(|m| m.spell().replace('\n', " ")), m.as_ref().and_then(|m| worded(m)));
+                }
+            }
+        }
     }
 }
