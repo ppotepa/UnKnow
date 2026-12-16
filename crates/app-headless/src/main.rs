@@ -176,6 +176,12 @@ struct Timing {
     mornings: Samples,
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Set by `Town::new_middle`: the town's people all have a middle character and middle neuroticism.
+    static MIDDLE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 #[derive(Default)]
 struct RunSetup {
     days: u32,
@@ -191,9 +197,27 @@ impl Town {
         Self::start(params, journal, file, None, None, RunSetup::default()).expect("start town")
     }
 
+    /// A test town whose people all have a middle character and middle neuroticism, so that a
+    /// scenario does not depend on the draw of the traits.
+    #[cfg(test)]
+    pub fn new_middle(params: &Params, journal: Journal) -> Town {
+        MIDDLE.with(|m| m.set(true));
+        let town = Town::new(params, journal, None);
+        MIDDLE.with(|m| m.set(false));
+        town
+    }
+
     fn start(params: &Params, mut journal: Journal, file: Option<LogFile>, choices: Option<BufWriter<std::fs::File>>, run_file: Option<std::fs::File>, setup: RunSetup) -> std::io::Result<Town> {
         let RunSetup { days, capture_choices, group_conversations, minds } = setup;
-        let world = genesis::generate(params);
+        #[allow(unused_mut)]
+        let mut world = genesis::generate(params);
+        #[cfg(test)]
+        if MIDDLE.with(|m| m.get()) {
+            for p in &mut world.people {
+                p.character = world::Character::MID;
+                p.temperament.neuroticism = kernel::Unit::HALF;
+            }
+        }
         let run_choices = run_file.map(|file| run_record::RunWriter::new(file, params, days, world.hash(), group_conversations)).transpose()?;
         let board = Board::on_square(&world);
         let sim = Sim::new(world);

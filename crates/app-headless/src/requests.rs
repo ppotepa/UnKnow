@@ -63,25 +63,30 @@ fn a_townsperson_takes_up_the_request_does_it_and_is_paid() {
     assert!(log.check().is_empty(), "{:?}", log.check());
 }
 
-/// The first telling on seed 354 (127 until 5S5) loses the species. Only the subsequent
+/// A town of middle characters (so the traits' draw does not decide the scenario) on seed `SEED`.
+/// The first telling loses the species. Only the subsequent
 /// direct answer to a backer's question can establish the contracted deed.
+const SEED: u64 = 127;
+
 #[test]
 fn the_hunter_is_asked_which_animal_before_anyone_pays() {
-    let mut town = Town::new(&Params { seed: 354, size: 44, people: 16, ..Params::default() }, Journal::on("test "), None);
+    let mut town = Town::new_middle(&Params { seed: SEED, size: 44, people: 16, ..Params::default() }, Journal::on("test "));
     town.run_days(7);
     let log = Log::read(&town.journal.lines_from(0).join("\n")).unwrap();
-    let deed = find(&log, Kind::Deed, |s| s.starts_with("jod strike boar killed")).unwrap();
-    let vague = find(&log, Kind::Move, |s| s.starts_with("jod dana tell plain kill(agent:jod patient:some-beast")).unwrap();
-    let asked = find(&log, Kind::Op, |s| s.starts_with("ASKED dana jod got:kill(agent:jod patient:boar")).unwrap();
-    let exact = find(&log, Kind::Move, |s| s.starts_with("jod dana tell plain kill(agent:jod patient:boar")).unwrap();
-    let done = find(&log, Kind::Op, |s| s.starts_with("DONE r1 by:jod known:dana")).unwrap();
+    let deed = find(&log, Kind::Deed, |s| s.contains(" strike boar killed")).unwrap();
+    let hunter = deed.text.split(' ').next().unwrap().to_string();
+    let vague = find(&log, Kind::Move, |s| s.starts_with(&format!("{hunter} ")) && s.contains(" tell plain kill(agent:") && s.contains("patient:some-beast")).unwrap();
+    let backer = vague.text.split(' ').nth(1).unwrap().to_string();
+    let asked = find(&log, Kind::Op, |s| s.starts_with(&format!("ASKED {backer} {hunter} got:kill(agent:{hunter} patient:boar"))).unwrap();
+    let exact = find(&log, Kind::Move, |s| s.starts_with(&format!("{hunter} {backer} tell plain kill(agent:{hunter} patient:boar"))).unwrap();
+    let done = find(&log, Kind::Op, |s| s.starts_with(&format!("DONE r1 by:{hunter} known:{backer}"))).unwrap();
     for (from, to) in [(deed, vague), (vague, asked), (asked, exact), (exact, done)] {
         assert!(descends(&log, to.id, from.id));
     }
     let payments: Vec<_> = log.events().iter().filter(|e| e.kind == Kind::Op && e.text.starts_with("PAY ")).collect();
     assert!(!payments.is_empty() && payments.iter().all(|e| log.causes_of(e.id).contains(&done.id)));
     assert_eq!(log.events().iter().filter(|e| e.kind == Kind::Op && e.text.starts_with("DONE r1 ")).count(), 1);
-    assert!(!log.events().iter().any(|e| e.text.contains("kill(agent:jod patient:someone")));
+    assert!(!log.events().iter().any(|e| e.text.contains(&format!("kill(agent:{hunter} patient:someone"))));
     assert!(log.check().is_empty());
 }
 

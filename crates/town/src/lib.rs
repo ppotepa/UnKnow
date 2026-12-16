@@ -738,7 +738,8 @@ impl Life {
         if who.index() >= self.folk {
             return;
         }
-        let press = weigh::press_claim(who, c, cx.sim, cx.soc);
+        let neuro = (u32::from(cx.sim.world().person(who).temperament.neuroticism.0) * 100 / 65535) as u8;
+        let press = weigh::read_worse(weigh::press_claim(who, c, cx.sim, cx.soc), neuro, c);
         if press.iter().copied().max().unwrap_or(0) < MIN_PRESS {
             return;
         }
@@ -770,7 +771,7 @@ impl Life {
             claim: c.clone(),
             press,
             pressure: weighed.0,
-            vector: weigh::shaped(weighed.1, &cx.sim.world().person(who).character, c),
+            vector: weigh::nervous(weigh::shaped(weighed.1, &cx.sim.world().person(who).character, c), neuro, c),
             options,
             own: world::About::involves(f, who) || cx.soc.minds.kin_of(who).iter().any(|&k| world::About::involves(f, k)),
             roll: draw(self.seed, stream::TALK, who.0 as u64, WEIGH, now.0 ^ (self.decision_marks as u64) << 32),
