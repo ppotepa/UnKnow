@@ -50,6 +50,7 @@ pub mod frame;
 pub mod frames;
 mod general;
 pub mod irregular;
+pub mod lead;
 pub mod manner;
 mod lexicon;
 pub mod morph;

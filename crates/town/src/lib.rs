@@ -20,6 +20,7 @@
 mod act;
 pub mod attention;
 pub mod profile;
+pub mod episodes;
 pub mod features;
 pub mod approach;
 mod board;
