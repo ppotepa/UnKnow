@@ -139,11 +139,60 @@ pub struct Leader {
     picture: Picture,
     tasks: Vec<Task>,
     next: u32,
+    /// The tax now posted, in percent of a person's coins a day (0 to 10; packet 6S7).
+    pub tax: u8,
+    /// A power lent to a person until a day.
+    pub delegated: Option<(PersonId, Power, u32)>,
+    last_rule: Option<u32>,
+    last_warn: [Option<u32>; 5],
+}
+
+/// The leader's powers beyond the task (docs/overmind.md section 11; packet 6S7).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Power {
+    Post,
+    Task,
+    Hire,
+    Order,
+    Store,
+    Tax,
+    Repair,
+    Rule,
+    Warn,
+    Delegate,
+}
+
+impl Power {
+    pub const ALL: [Power; 10] = [Power::Post, Power::Task, Power::Hire, Power::Order, Power::Store, Power::Tax, Power::Repair, Power::Rule, Power::Warn, Power::Delegate];
+}
+
+/// A local rule: an act forbidden in a place or at a time; the town posts it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum RuleKind {
+    NoNightWandering,
+    NoBrawling,
+}
+
+/// What the leader decides in a day beyond tasks; the town applies each through its ledger.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Decree {
+    /// Post a new tax rate, percent a day.
+    Tax(u8),
+    /// The leader pays coins of their own into the common stores.
+    Store(u32),
+    /// Hire `who` for task `task` at a wage paid from the common stores when it is done.
+    Hire { task: u32, who: PersonId, wage: u32 },
+    /// Order `who` to do the task; no wage.
+    Order { task: u32, who: PersonId },
+    Rule(RuleKind),
+    Warn(Measure),
+    /// Lend a power to `who` for `days`.
+    Delegate { who: PersonId, power: Power, days: u32 },
 }
 
 impl Leader {
     pub fn new(who: PersonId, character: Character) -> Leader {
-        Leader { who, character, picture: Picture::new(), tasks: Vec::new(), next: 1 }
+        Leader { who, character, picture: Picture::new(), tasks: Vec::new(), next: 1, tax: 0, delegated: None, last_rule: None, last_warn: [None; 5] }
     }
 
     /// A report reaches the leader: told, seen or read.
@@ -238,6 +287,74 @@ impl Leader {
         }
         acts
     }
+
+    /// The rest of the leader's day (packet 6S7), from the picture alone. `free` is what the common
+    /// stores hold that no wage is owed from; `hands` are the people who could be hired or ordered
+    /// (never the leader). Decrees come in a fixed order and the leader's own state is updated here.
+    pub fn govern(&mut self, day: u32, free: u32, hands: &[PersonId]) -> Vec<Decree> {
+        let believed = self.picture.believed(day);
+        let ch = self.character;
+        let low = |m: Measure| believed.get(m).is_some_and(|b| b.value < ch.alarm_below);
+        let fine = |m: Measure| believed.get(m).is_none_or(|b| b.value >= ch.relief_from);
+        let mut out = Vec::new();
+        if let Some((_, _, until)) = self.delegated {
+            if day > until {
+                self.delegated = None;
+            }
+        }
+        // Tax: up in want, down in plenty.
+        if (low(Measure::Food) || low(Measure::Economy)) && self.tax < 10 {
+            self.tax = (self.tax + 2).min(10);
+            out.push(Decree::Tax(self.tax));
+        } else if self.tax > 0 && fine(Measure::Food) && fine(Measure::Economy) {
+            self.tax -= 1;
+            out.push(Decree::Tax(self.tax));
+        }
+        // Store: a leader in want puts a little of their own into an empty store.
+        if Measure::ALL.iter().any(|&m| low(m)) && free < 20 {
+            out.push(Decree::Store(20 - free));
+        }
+        // Warn: a need far below the alarm, once in five days.
+        for m in Measure::ALL {
+            let deep = believed.get(m).is_some_and(|b| b.value < ch.alarm_below / 2);
+            let k = m as usize;
+            if deep && self.last_warn[k].is_none_or(|d| day >= d + 5) {
+                self.last_warn[k] = Some(day);
+                out.push(Decree::Warn(m));
+            }
+        }
+        // Rule: unsafe or distrustful, a rule once in twenty days.
+        if (low(Measure::Safety) || low(Measure::Trust)) && self.last_rule.is_none_or(|d| day >= d + 20) {
+            self.last_rule = Some(day);
+            out.push(Decree::Rule(if low(Measure::Safety) { RuleKind::NoNightWandering } else { RuleKind::NoBrawling }));
+        }
+        // Hire with a wage if the stores can pay; order if they cannot; delegate under load.
+        let mut free = free;
+        let mut k = 0usize;
+        let waiting: Vec<(u32, u32)> = self.tasks.iter().filter(|t| t.state == TaskState::Open && t.made_on < day).map(|t| (t.id, t.budget)).collect();
+        if self.tasks.iter().filter(|t| t.live()).count() >= 2 && self.delegated.is_none() && !hands.is_empty() {
+            let who = hands[(day as usize + 1) % hands.len()];
+            self.delegated = Some((who, Power::Hire, day + 5));
+            out.push(Decree::Delegate { who, power: Power::Hire, days: 5 });
+        }
+        for (id, budget) in waiting {
+            if hands.is_empty() {
+                break;
+            }
+            let who = hands[(id as usize + day as usize + k) % hands.len()];
+            k += 1;
+            if matches!(self.task(id).map(|t| t.deed), Some(Deed::Guard | Deed::Find)) {
+                // Watch and search are a duty of the town, not a job for a wage.
+                self.take(id, who);
+                out.push(Decree::Order { task: id, who });
+            } else if budget > 0 && free >= budget {
+                free -= budget;
+                self.take(id, who);
+                out.push(Decree::Hire { task: id, who, wage: budget });
+            }
+        }
+        out
+    }
 }
 
 #[cfg(test)]
@@ -328,5 +445,18 @@ mod tests {
         }
         assert!(calm.act(0, 100).is_empty());
         assert_eq!(nervous.act(0, 100).len(), 1);
+    }
+
+    #[test]
+    fn govern_acts_on_the_picture_only() {
+        let mut l = leader();
+        assert!(l.govern(0, 0, &[PersonId(1)]).is_empty(), "nothing reported, nothing decreed");
+        l.hear(rep(Measure::Food, 5, Evidence::Told, 0));
+        let d = l.govern(0, 0, &[PersonId(1)]);
+        assert!(d.contains(&Decree::Tax(2)) && d.contains(&Decree::Store(20)) && d.contains(&Decree::Warn(Measure::Food)), "{d:?}");
+        l.act(0, 50);
+        let d = l.govern(1, 50, &[PersonId(1), PersonId(2)]);
+        assert!(d.iter().any(|x| matches!(x, Decree::Hire { task: 1, .. })), "{d:?}");
+        assert_eq!(l.tax, 4);
     }
 }
