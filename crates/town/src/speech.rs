@@ -537,6 +537,8 @@ pub struct Chat {
     given_names: BTreeMap<(u32, u32), String>,
     /// What residents hold of the player's claims about themself (masterplan 4S7).
     facts: crate::player_facts::PlayerFacts,
+    /// What residents remember of their past talks (packet OB; kept and hashed only with `episodes` on).
+    episodes: crate::episodes::Episodes,
     /// The claims the listeners took in from the line of the player, for `Life::say_inner` to store; drained
     /// there, and in no hash.
     heard: Vec<(PersonId, crate::hear::Heard)>,
@@ -593,6 +595,7 @@ impl Chat {
             known_names: None,
             given_names: BTreeMap::new(),
             facts: Default::default(),
+            episodes: Default::default(),
             heard: Vec::new(),
             kept: Vec::new(),
             overheard: Default::default(),
@@ -927,10 +930,16 @@ impl Chat {
             let v = self.vocab_of(listener, g);
             (v.knows.clone(), v.says.clone())
         };
-        let (refs, last, mentions) = match self.conv_of(listener, speaker) {
+        let (refs, last, mut mentions) = match self.conv_of(listener, speaker) {
             Some(i) => (self.convs[i].refs.clone(), self.convs[i].last.clone(), self.convs[i].mentions.clone()),
             None => (Vec::new(), None, Vec::new()),
         };
+        // A talk that reopens within the day takes up the topics of the last one.
+        if self.organic.episodes && mentions.is_empty() {
+            if let Some(m) = self.episodes.recent_topics(listener, speaker, g.sim.now()) {
+                mentions = m.to_vec();
+            }
+        }
         LanguageContext { knows, says, referents: refs, last, mentions, speaker_name: g.name(speaker), addressee_name: g.name(listener), daypart: Some(daypart(g.sim.now())) }
     }
 
@@ -938,6 +947,21 @@ impl Chat {
         self.expire_greets(now);
         let pending = &self.pending;
         self.convs.retain(|c| now.since(c.last_at) <= STALE || pending.iter().any(|p| p.conv == c.id));
+        self.settle_episodes(now);
+    }
+
+    /// What residents remember of their talks (empty unless `episodes` is on).
+    #[cfg(test)]
+    pub(crate) fn episodes(&self) -> &crate::episodes::Episodes {
+        &self.episodes
+    }
+
+    /// A talk that is over (stale, closed or replaced) becomes an episode of each resident who spoke in it.
+    fn settle_episodes(&mut self, now: GameTime) {
+        if self.organic.episodes {
+            let live: Vec<(u32, bool)> = self.convs.iter().map(|c| (c.id, c.closed)).collect();
+            self.episodes.settle(&live, now);
+        }
     }
 
     fn note_history(&mut self, u: &Utter, now: GameTime) {
@@ -1860,6 +1884,7 @@ impl Chat {
         } else {
             Vec::new()
         };
+        let repaired = said.is_some();
         let mut text = said.unwrap_or_else(|| {
             if parts.len() > 1 {
                 let planned: Vec<SpeechPlan> = wording.iter().map(|w| w.0.clone()).collect();
@@ -1886,6 +1911,33 @@ impl Chat {
                     text = call_by_name_at_end(&text, name);
                 }
             }
+        }
+        if self.organic.episodes && !text.trim().is_empty() {
+            // The resident remembers this talk, and words the line as one who remembers the last.
+            self.settle_episodes(now);
+            let (mut mentions, haggled, closed) = (self.convs[ci].mentions.clone(), self.convs[ci].haggled, self.convs[ci].closed);
+            lingua::english::reference::note(&mut mentions, &plan.utt);
+            let heard = p.heard.readings.first().map(|r| &r.utt);
+            let open_promise = self.promised.iter().any(|x| x.me == p.me && x.speaker == p.speaker);
+            text = self.episodes.turn(crate::episodes::Turn {
+                conv: p.conv,
+                me: p.me,
+                other: p.speaker,
+                now,
+                place: from.place,
+                line: &p.line,
+                heard: heard.map(|u| u.act),
+                heard_promise: heard.and_then(crate::episodes::promise_in),
+                said: plan.utt.act,
+                said_promise: crate::episodes::promise_in(&plan.utt),
+                plain: !repaired && parts.len() == 1,
+                mentions,
+                closed,
+                haggled,
+                open_promise,
+                name: cx.addressee_name.as_deref(),
+                text,
+            });
         }
         if text.trim().is_empty() {
             self.counters.cancelled += 1;
@@ -2212,6 +2264,9 @@ impl Chat {
             }
         }
         self.facts.hash_into(h);
+        if self.organic.episodes {
+            self.episodes.hash_into(h);
+        }
         if !self.given_names.is_empty() {
             h.u8(0x4E).u64(self.given_names.len() as u64);
             for ((a, b), n) in &self.given_names {
