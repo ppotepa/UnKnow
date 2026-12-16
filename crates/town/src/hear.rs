@@ -536,6 +536,14 @@ mod tests {
     }
 
     #[test]
+    fn a_questions_past_with_no_day_still_finds_the_dated_memory() {
+        let minds = told_to_listener("I gave you the bread yesterday.", 0);
+        let r = read("Did I give you the bread?");
+        assert!(r.utt.content.as_ref().is_some_and(|c| c.frame.is_some() || c.pred == Concept::Give));
+        assert!(recall_plan(&r, &hearing(&known), &minds).is_some());
+    }
+
+    #[test]
     fn recall_names_the_third_person() {
         let minds = told_to_listener("Bran gave Ilse the bread yesterday.", 0);
         let (c, _) = asked(&minds, "Did Bran give Ilse the bread yesterday?").expect("answered");

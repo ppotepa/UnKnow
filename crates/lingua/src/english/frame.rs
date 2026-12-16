@@ -641,7 +641,24 @@ fn collapsed(r: &Reading, text: &str) -> bool {
 /// concepts keeps its act and its content (the town's answers rest on them) and takes the message
 /// beside them, which is what [`reading_to_mcl`] gives; an older reading that is none, or that names
 /// another event than the line's verb, is replaced.
+thread_local! {
+    static ENABLED: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+}
+
+/// The switch of packet 5L10: with it off (this thread) the reader is the older parser alone, as before the packet.
+pub fn set_enabled(on: bool) {
+    ENABLED.with(|e| e.set(on));
+}
+
+/// Whether the new reader is on (it is, by default).
+pub fn enabled() -> bool {
+    ENABLED.with(|e| e.get())
+}
+
 pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
+    if !enabled() {
+        return;
+    }
     let mut keep = false;
     if let Some(first) = a.readings.first() {
         // A formula ("See you.") the older parser reads for what it is has no clause to read again.
@@ -685,3 +702,29 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
 }
 
 
+
+#[cfg(test)]
+mod switch_tests {
+    use super::*;
+    use crate::english::{read, Engine, LanguageEngine};
+
+    const SAMPLE: [&str; 8] = [
+        "Do you have bread?", "I need ten coins.", "I'm going to the shop.", "Is the bridge safe?",
+        "Could I buy wood?", "I can't help you.", "See you.", "Bread can't be good.",
+    ];
+
+    #[test]
+    fn switched_off_the_readings_are_the_older_parsers() {
+        let cx = LanguageContext::everything();
+        set_enabled(false);
+        for l in SAMPLE {
+            let off = Engine.analyze(l, &cx).readings;
+            let old = read::analyze_piece(l, &cx).readings;
+            assert_eq!(off, old, "{l}");
+        }
+        set_enabled(true);
+        assert!(enabled());
+        // on: a line the older parser does not read is read
+        assert!(!Engine.analyze("Bread can't be good.", &cx).readings.is_empty());
+    }
+}

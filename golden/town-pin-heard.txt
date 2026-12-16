@@ -188,7 +188,7 @@ corpus 064 "Is the forest far from here?" -> no reading
 corpus 065 "Which way is the river?" -> read AskWh(Where) Be confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 066 "Where is the inn?" -> read AskWh(Where) Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 067 "wheres the smith" -> read AskWh(Where) Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
-corpus 068 "Is the bridge safe?" -> no reading
+corpus 068 "Is the bridge safe?" -> read AskIf Be confidence 70 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
 corpus 069 "Is there a room free tonight?" -> read AskIf Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 4 valid true lost []
 corpus 070 "Where can I buy a rope?" -> read AskWh(Where) Buy confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
 corpus 071 "Can you show me the way to the farm?" -> read Request Tell confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Request certainty Sure source None nodes 5 valid true lost [role]
@@ -257,7 +257,7 @@ corpus 133 "What does the job pay?" -> read AskWh(What) Pay confidence 92 certai
 corpus 134 "I'll do it for ten coins." -> read Promise Do confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Promise certainty Sure source None nodes 3 valid true lost [pronoun, coins]
 corpus 135 "Who do I talk to about the farm work?" -> no reading
 corpus 136 "I finished the wall this morning." -> no reading
-corpus 137 "I can start tomorrow." -> read Promise Start confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Promise certainty Sure source None nodes 3 valid true lost []
+corpus 137 "I can start tomorrow." -> read Promise Start confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost []
 corpus 138 "Do you need a hand with the harvest?" -> read AskIf Need confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost [role]
 corpus 139 "Can I work here for a few days?" -> read Request WorkV confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Request certainty Sure source None nodes 3 valid true lost []
 corpus 140 "I'll work for food and a bed." -> no reading
@@ -277,7 +277,7 @@ corpus 153 "I heard the bridge is broken." -> read Assert Be confidence 92 certa
 corpus 154 "They say the mayor is leaving." -> read Assert Leave confidence 92 certainty Heard unknown 0 unsupported false missing [] | message Assert certainty Heard source None nodes 3 valid true lost []
 corpus 155 "Is it true that the baker is leaving town?" -> no reading
 corpus 156 "When is the next market?" -> read AskWh(When) Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
-corpus 157 "Has the harvest started?" -> no reading
+corpus 157 "Has the harvest started?" -> read AskIf Do confidence 70 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 2 valid true lost []
 corpus 158 "What's on the board today?" -> read AskWh(What) Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
 corpus 159 "Are there any guards in town?" -> read AskIf Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
 corpus 160 "Was there a fire last night?" -> read AskIf Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 4 valid true lost []
