@@ -1,0 +1,517 @@
+# Paraphrase classes of the English reader (see crates/lingua/src/english/intents.rs for the format).
+# Each class names a line the reader already reads, with the meaning wanted; wordings of the same
+# intent are written once here and reach that line. `reads:` is the act and the verb of the canonical
+# line (a test keeps it true), `e:` rows are examples (a test reads each as the canonical).
+
+[casual]
+# contractions without the apostrophe (the apostrophes are dropped before this table)
+dont = do not
+doesnt = does not
+didnt = did not
+cant = can not
+wont = will not
+isnt = is not
+arent = are not
+wasnt = was not
+havent = have not
+hasnt = has not
+im = i am
+ive = i have
+youre = you are
+youve = you have
+youll = you will
+whats = what is
+wheres = where is
+whers = where is
+hows = how is
+whos = who is
+thats = that is
+theres = there is
+heres = here is
+lets = let us
+# chat spelling
+u = you
+yu = you
+ya = you
+ur = your
+r = are
+wat = what
+wht = what
+wut = what
+hw = how
+wher = where
+whr = where
+wen = when
+teh = the
+mush = much
+hav = have
+som = some
+pls = please
+plz = please
+plese = please
+thx = thanks
+thnx = thanks
+thanx = thanks
+thnks = thanks
+tnx = thanks
+ty = thanks
+bred = bread
+hellp = help
+helo = hello
+hallo = hello
+hiya = hi
+heya = hi
+gud = good
+goodbey = goodbye
+goodby = goodbye
+byebye = bye
+nite = night
+mornin = morning
+evenin = evening
+gonna = going to
+wanna = want to
+gotta = have to
+gtg = have to go
+lemme = let me
+gimme = give me
+dunno = do not know
+cuz = because
+abt = about
+wanna = want to
+okey = ok
+k = ok
+whn = when
+hm = hmm
+
+[softener-start]
+excuse me
+pardon me
+sorry to bother you [but]
+sorry but
+if you do not mind
+if you would not mind
+um
+uh
+(could|can|would|will) you [please] [kindly] tell me ~wh
+would you mind telling me ~wh
+do you [happen to] know ~wh
+do you have any idea ~wh
+any idea ~wh
+i was wondering ~wh
+i wonder ~wh
+i would like to know ~wh
+i want to know ~wh
+i need to know ~wh
+id like to know ~wh
+tell me ~wh
+let me know ~wh
+may i ask ~wh
+can i ask ~wh
+could i ask ~wh
+(could|would) you be so kind as to
+
+[softener-any]
+please
+kindly
+
+[softener-end]
+please
+thanks
+thank you
+if you do not mind
+
+[words]
+@job = job | work | trade | occupation | profession | career | line of work | business
+@buy = buy | purchase
+@stock = sell | stock | carry | keep
+@morning = morning | afternoon | evening | night | noon | late | early | midday | day
+
+# ---- who the listener is ----
+
+[intent job]
+canonical: What do you do?
+reads: AskWh(What) Do
+e: What is your job?
+e: whats ur trade
+what (is|are) your @job
+what @job (are|do) you [have|do|in]
+what do you do [for a living|for work|for money|here|then]
+what (kind|sort) of (work|job|trade) (do you do|is yours|do you have)
+what (is|are) you [doing] for a living
+how do you (make|earn) [a|your] living
+what is your line of work
+what line of work are you in
+what @job do you do
+what is it you do
+what do you do for [a] @job
+and what do you do
+tell me about your @job > What do you do?
+what is your (daily|day to day) work
+
+[intent name]
+canonical: What is your name?
+reads: AskWh(What) Name
+e: May I ask your name?
+e: whats ur name
+e: Can you tell me your name?
+e: Tell me your name.
+what (is|are) your name
+what is you name
+[may|can|could] i ask your name
+(can|could|would|will) you [please] (tell|give) me your name
+(tell|give) me your name
+i did not (catch|get) your name
+i do not (know|have) your name
+who are you called
+what should i call you
+what can i call you
+how (should|can|do) i call you
+what do (they|people) call you
+how do (they|people) call you
+what do you go by
+what are you named
+what is your (first|full) name
+your name
+your name please
+and your name
+may i have your name
+could i have your name
+what was your name
+(i would like|i want) to know your name
+
+[intent identity]
+canonical: Who are you?
+reads: AskWh(Who) Name
+e: What are you?
+e: who r u
+who (are|r) you
+what are you
+who am i (talking|speaking) (to|with)
+who am i (talking|speaking) to here
+and you are
+and who are you
+and you are who
+who (might|may) you be
+who are you then
+(tell|say) me about yourself > Who are you?
+introduce yourself > Who are you?
+what (is|are) you called > What is your name?
+
+# ---- how the listener is ----
+
+[intent wellbeing]
+canonical: How are you?
+reads: AskWh(What) Be
+e: How is it going?
+e: Are you well?
+e: Are you ok?
+how are you [today|doing|feeling|then|now]
+how (is|are) (it|things|everything|life) [going|with you]
+how is it going [with you]
+how do you feel
+how have you been
+how (are|is) you doing
+are you (well|ok|okay|alright|all right|fine|good|doing well|doing ok|feeling well|feeling ok)
+is everything (ok|okay|alright|all right|fine|well|good)
+is all (well|ok|okay|right)
+how (r|are) u
+whats up
+what is up
+whats new with you
+you (ok|okay|alright|all right|well)
+
+# ---- places and the way ----
+
+[intent where]
+canonical: Where is {place}?
+reads: AskWh(Where) Be
+e: How do I get to the inn?
+e: Which way to the well?
+where is {place}
+where (can|could|do) i find {place}
+where would i find {place}
+where (can|could|do) i get to {place}
+where (can|could) i (go to|reach) {place}
+where might {place} be
+how (do|can|could|would|should) i (get|go|walk|come) to {place}
+how (can|could) i reach {place}
+how to get to {place}
+how do you get to {place}
+how (do|can|could) i (find|reach) {place}
+which way (is|to|for) {place}
+which way do i go to get to {place}
+which way (do|should) i go for {place}
+which direction (is|to) {place}
+which direction (do|should) i go for {place}
+what is the way to {place}
+what is the (best|quickest|shortest) way to {place}
+which is the way to {place}
+which is the (best|quickest|shortest) way to {place}
+(can|could|would) you (tell|show|point) me [the] (way|road|path) to {place}
+(can|could|would) you (tell|show) me how to (get|go) to {place}
+(can|could|would) you point me (to|towards) {place}
+(can|could|would) you direct me to {place}
+(can|could) you tell me where {place} (is|are)
+point me (to|towards) {place}
+(tell|show) me the way to {place}
+(tell|show) me where {place} (is|are)
+(tell|show) me how to get to {place}
+show me to {place}
+where {place} (is|are)
+where {place} might be
+any idea where {place} (is|are)
+im looking for {place} > Where is {place}?
+i am looking for {place} > Where is {place}?
+i need to find {place} > Where is {place}?
+i need to get to {place} > Where is {place}?
+i want to get to {place} > Where is {place}?
+i want to go to {place} > Where is {place}?
+im trying to find {place} > Where is {place}?
+i am trying to find {place} > Where is {place}?
+directions to {place}
+the way to {place}
+how far is {place} from here > How far is {place}?
+how far (is it|away is it) to {place} > How far is {place}?
+how far to {place} > How far is {place}?
+how long (does it take|is the walk) to get to {place} > How far is {place}?
+is {place} (near|close|nearby|close by|close to here|near here|far) > How far is {place}?
+is {place} far from here > How far is {place}?
+
+[intent exists-near]
+canonical: Is there {thing} nearby?
+reads: AskIf Be
+e: Is there a shop near here?
+e: Is there an inn around here?
+is there {thing} (near here|around here|nearby|close by|close to here|in town|here|in this town|in the village)
+is there {thing} near
+is there {thing} around
+are there any {thing} (near here|around here|nearby|close by|in town)
+
+# ---- what time it is ----
+
+[intent time]
+canonical: What time is it?
+reads: AskWh(When) Be
+e: Do you know the time?
+e: Could you tell me the time please?
+what time is it [now|please|right now]
+what is the time [now|please|right now]
+what time do you have
+do you (have|know) the time
+have you got the time
+do you have the time (please|on you)
+(can|could|would|will) you tell me the (time|hour)
+(tell|give) me the (time|hour)
+(can|could) i (have|ask) the time
+the time
+the time please
+whats the time
+what hour is it
+is it [still|already|getting] @morning [yet|now|already]
+what is the time (of day|right now)
+do you know what time it is
+time please
+
+[intent date]
+canonical: What day is it?
+reads: AskWh(What) Be
+e: What is the date?
+e: What day of the week is it?
+what day (is it|is today) [today]
+what (is|was) the date [today]
+what is todays date
+what is the date today
+what day of the week is it [today]
+what day of the week is today
+which day is it [today]
+what day is it today
+which day is today
+what is today
+what day are we on
+
+# ---- goods and prices ----
+
+[intent stock]
+canonical: Do you have {thing}?
+reads: AskIf Have
+e: Got any bread?
+e: Have you got any bread?
+e: Do you sell bread?
+(have you|do you) got [any|some] {thing}
+(you|u) got (any|some) {thing}
+got (any|some) {thing}
+have you (any|some) {thing}
+you got [any|some] {thing}
+do you @stock [any|some] {thing}
+do you have [any|some] {thing} (for sale|to sell|in stock|available|today|left)
+is there [any|some] {thing} (for sale|available|in stock|left)
+is {thing} (for sale|available|in stock)
+are {thing} (for sale|available|in stock)
+(have|got) {thing} (for sale|to sell|in stock)
+(is|are) there {thing} to (buy|be had)
+(i was wondering|i wonder|i would like to know|id like to know) (if|whether) you (have|sell|stock|carry) [any|some] {thing}
+(could|can) you tell me (if|whether) you (have|sell|stock|carry) [any|some] {thing}
+any {thing} left
+
+[intent price]
+canonical: How much is {thing}?
+reads: AskWh(HowMuch) Cost
+e: What does the bread cost?
+e: What is the price of bread?
+what (does|do) {thing} cost
+what (is|are) the price of {thing}
+what (is|are) the prices of {thing}
+what is {thing} (worth|going for)
+price of {thing}
+the price of {thing}
+price for {thing}
+how much (do|does) {thing} cost
+how much (do|will) you (want|ask|charge) for {thing}
+how much (is|are) {thing} (here|today|please)
+what do i owe you for {thing}
+what (is|are) you charging for {thing}
+what (will|would) {thing} cost me
+how much is {thing} worth
+how much would {thing} be
+how much would you want for {thing}
+how much for {thing}
+how much {thing}
+how much (is|are) {thing} (for|a piece|each)
+
+[intent buy]
+canonical: I want to buy {thing}.
+reads: Assert Want
+e: Could I purchase some bread?
+e: I will buy the bread.
+(i will|ill|i would like to|id like to|i want to|i am going to|i need to|let me) @buy {thing}
+(can|could|may|might) i @buy {thing}
+(can|could|may|might) i (get|have) (can|could|may|might) i (get|have) {thing}
+(i will|ill) (get|have) {thing}
+sell me {thing}
+(will|would|can|could) you sell me {thing}
+(i am|im) (buying|purchasing) {thing}
+i (want|would like|need) to (get|purchase) {thing}
+(i am|im) (here|going) to buy {thing}
+{thing} (please|then)
+
+# ---- courtesy ----
+
+[intent thanks]
+canonical: Thank you.
+reads: Thank -
+e: Much obliged.
+e: thank u
+thank you [so|very|ever so] much [indeed|again]
+thank you [again|friend|mate|kindly]
+thank you (kindly|so much|a lot|a bunch|a million)
+thanks [a lot|so much|very much|a bunch|a ton|again|mate|friend|buddy|pal]
+(many|big|huge|great|ever so) thanks
+much obliged
+(i am|im) (much|very|really|truly|so) (obliged|grateful|thankful)
+(i|we) [really|truly|do] appreciate (it|that|this|your help)
+(that is|it is|its) [very|really|so|most] (kind|nice|good|generous|sweet) of you
+you are [very|really|so] kind
+cheers [mate|friend]
+ta
+thank you for (your help|that|everything|your time|helping)
+thanks for (your help|that|everything|your time|helping)
+
+[intent sorry]
+canonical: Sorry.
+reads: Apologize -
+e: I apologize.
+e: I did not mean it.
+(i|we) (apologise|apologize) [for that|to you|for it]
+my (apologies|apologises|apologizes)
+(i am|im) (so|very|really|truly|terribly|awfully|deeply) sorry [about that|for that|for it]
+(i am|im) sorry [about that|for that|for it|to bother you|to trouble you]
+sorry [about that|for that|for it|mate|friend|my bad]
+(i|we) (did not|do not) mean (it|that)
+(i|we) (did not|do not) mean to (do that|offend you|upset you|hurt you|bother you)
+(it was|that was) (my fault|a mistake)
+[please] forgive me
+(i beg your pardon|beg your pardon)
+oops
+whoops
+my (bad|mistake|fault)
+
+[intent farewell]
+canonical: Goodbye.
+reads: Farewell -
+e: gotta go
+e: goodbey
+(good|ok|okay) bye
+bye [bye|now|then|for now|everyone|friend|mate|all]
+(goodbye|farewell|cheerio|adieu|ciao) [then|now|friend|for now|and thanks]
+[i|we] (have|got|need|must|should) to (go|leave|run|get going|be off|be going) [now|then|soon|already]
+(i must|i should|i better|i had better|i will) (go|leave|be off|get going|run) [now|then]
+i am (off|leaving|heading out|heading off|out of here) [now|then]
+i am (going to|about to) (go|leave|head off|head out)
+see (you|ya|u) [later|soon|around|tomorrow|then|next time|again|in a bit|in a while]
+(later|laters|see you|so long)
+(until|till) (next time|later|then|tomorrow|we meet again|we meet)
+(take care|take it easy|stay safe|safe travels|farewell|godspeed)
+have a (good|nice|great|lovely|pleasant|fine) (day|evening|night|one|time|afternoon|morning|week)
+good (night|evening|day) to you
+catch you (later|soon|around)
+talk to you (later|soon)
+(we will|we shall) (meet|talk|speak) (again|later|soon)
+(i will|ill) (see|catch) you (later|soon|around|tomorrow)
+(be seeing you|be well|stay well|fare well|fare thee well)
+night night
+
+[intent greeting]
+canonical: Hello.
+reads: Greet -
+e: yo
+e: Well met.
+e: Hail.
+(hello|hi|hey|hullo|howdy|greetings|salutations|hail|yo|sup|ahoy|hiya|heya) [there|friend|everyone|all|mate|stranger|you|again]
+(well|hail) (met|and well met)
+(good|top of the|fine) (morning|afternoon|evening|day) [to you|friend|everyone|all|there|sir|madam|miss]
+(morning|evening|afternoon) [friend|all|everyone|there|to you]
+(hello|hi|hey) (again|everyone|friend)
+well hello [there|again]
+good to see you [again]
+hello hello
+long time no see
+
+[intent pleased]
+canonical: Pleased to meet you.
+reads: Greet Meet
+e: Nice to meet you.
+e: Pleased to meet you.
+(it is|its) (nice|good|great|lovely|a pleasure|a delight) to meet you
+(nice|good|great|lovely|pleased|glad|happy|delighted) to (meet|see) you [too]
+(nice|good|great|lovely|pleased|glad|happy|delighted) to (meet|make) your acquaintance
+(pleased|glad|happy|delighted) to (meet|make) you [too]
+pleasure to meet you
+pleased (to meet you|to make your acquaintance)
+(i am|im) (pleased|glad|happy|delighted) to meet you
+(it is|its) (a|my) pleasure to meet you
+
+[intent introduce]
+canonical: My name is {name}.
+reads: Assert Name
+e: They call me Ada.
+e: People call me Tom.
+(they|people|folks|everyone|friends|my friends) call me {name}
+(they|people|everyone) (know|name) me (as|is) {name}
+(you|everyone) can call me {name}
+(you can|please|just) call me {name}
+(i am|im) called {name}
+(i am|im) known as {name}
+(my name is|name is|the name is|the name) {name}
+i go by {name}
+{name} is my name
+
+[intent understood]
+canonical: I see.
+reads: Exclaim See
+e: Got it.
+e: I understand.
+(got it|i got it|i get it|i understand|understood|i see now|ah i see|oh i see|i see what you mean|i know|makes sense|that makes sense|fair enough)
+(ok|okay|alright|all right) i (see|understand|get it|got it)
+(i see|oh i see|ah ok|ah okay) (thanks|thank you)
+(i|we) (understand|see) (now|that|you)
+noted

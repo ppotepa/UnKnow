@@ -324,11 +324,57 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     if let Some(a) = super::reference::resolve(text, cx) {
         return a;
     }
+    let direct = analyze_plain(text, cx);
+    // The paraphrase classes (`data/intents.txt`): a line of a class is read as the class's own line,
+    // and the line as typed stays the one that is quoted. A line of no class reads as it did, except
+    // that a line the reader could not read is tried once more with its casual spellings written out.
+    let clean = |a: &Analysis| !a.readings.is_empty() && a.unknown.is_empty() && a.unsupported.is_none();
+    if let Some(m) = super::intents::canonical(text) {
+        if !m.soft || !clean(&direct) {
+            if let Some(a) = analyze_canonical(text, &m.line, cx) {
+                return a;
+            }
+        }
+    } else if !clean(&direct) {
+        if let Some(line) = super::intents::respelled(text) {
+            if let Some(a) = analyze_canonical(text, &line, cx) {
+                return a;
+            }
+        }
+    }
+    direct
+}
+
+/// The line read with no class: the reading of a line as typed.
+pub(crate) fn analyze_plain(text: &str, cx: &LanguageContext) -> Analysis {
     let mut a = analyze_piece(text, cx);
     super::frame::improve(text, &mut a, cx);
     a.seq = super::sequence::read(text, &a, cx);
     adopt(&mut a);
     a
+}
+
+/// The reading of `line` standing for `text`, when it is clean; the places in it are those of `text`
+/// (the whole line), because every reader of them cuts the line the player typed.
+fn analyze_canonical(text: &str, line: &str, cx: &LanguageContext) -> Option<Analysis> {
+    if line == text {
+        return None;
+    }
+    let mut a = match super::reference::resolve(line, cx) {
+        Some(a) => a,
+        None => analyze_plain(line, cx),
+    };
+    if a.readings.is_empty() || !a.unknown.is_empty() || a.unsupported.is_some() || !a.class_only.is_empty() || !a.seq.unread().is_empty() {
+        return None;
+    }
+    let whole = (0, text.len());
+    for m in &mut a.seq.messages {
+        m.span = whole;
+    }
+    a.seq.choices.retain(|c| c.alternatives.iter().all(|x| matches!(x.feature, super::sequence::Feature::Force(_))));
+    a.unknown.clear();
+    a.unsupported = None;
+    Some(a)
 }
 
 /// A part of a line read by itself: [`analyze_lines`] and the records, with no sequence.
