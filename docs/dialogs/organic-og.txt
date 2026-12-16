@@ -1,0 +1,25 @@
+# Packet OG, lying and challenge (docs/dialogs/organic.md). Plain text, English.
+# Run: dialogs --suite docs/dialogs/organic-og.txt --profile dev-talk,dev-talk+deceit+presume
+suite organic-og
+seed 1
+profile dev-talk
+resident role keeper
+time 10:00
+
+scenario og-honest-scarce
+trait honesty=100
+say Do you have bread?
+say How much is the bread?
+
+scenario og-dishonest-scarce
+trait honesty=0
+say Do you have bread?
+say How much is the bread?
+
+scenario og-hide
+say How much would you give me for a hide?
+say I want to sell you a hide.
+
+scenario og-pen
+say Can you sell me this pen?
+say Do you have a pen?
