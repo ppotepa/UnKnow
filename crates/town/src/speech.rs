@@ -266,7 +266,11 @@ fn trade_words(trade: &str, organic: bool) -> &'static [Concept] {
     }
 }
 
-fn start_vocab(who: PersonId, g: &Ground, organic: bool) -> Vocab {
+fn start_vocab(who: PersonId, g: &Ground, organic: bool, native: bool) -> Vocab {
+    if native {
+        // Native speaker: every concept of the language is understood and said; "unknown" is only about the thing.
+        return Vocab { knows: Concept::ALL.to_vec(), says: Concept::ALL.to_vec(), heard: Vec::new() };
+    }
     let seed = g.sim.world().params.seed;
     let person = g.sim.world().people.get(who.index());
     let openness = person.map_or(50, |p| u32::from(p.temperament.openness.0) * 100 / 65_535);
@@ -519,6 +523,8 @@ pub struct Chat {
     variants: Variants,
     /// The variants of the line about to be said, taken by its routing.
     next_line_var: Option<LineVar>,
+    /// The idiolect of each resident last seen (switch `idiolect`; empty and in no hash while it is off).
+    idioms: BTreeMap<u32, lingua::english::constructions::Idiom>,
     /// Greetings waiting to be returned.
     open_greets: Vec<OpenGreet>,
     /// The item word each person last said or understood, for sales to reinforce.
@@ -581,6 +587,7 @@ impl Chat {
             tastes: overmind::Tastes::off(),
             variants: Variants::off(),
             next_line_var: None,
+            idioms: BTreeMap::new(),
             open_greets: Vec::new(),
             last_item: BTreeMap::new(),
             known_names: None,
@@ -619,8 +626,9 @@ impl Chat {
     /// (and no variants) when they are off.
     pub(crate) fn vary(&self, who: PersonId, plan: &SpeechPlan) -> (lingua::english::Variation, LineVar) {
         let mut lv = LineVar::default();
+        let idiom = if self.organic.idiolect { self.idioms.get(&who.0).copied().unwrap_or_default() } else { Default::default() };
         if !self.variants.is_on() {
-            return (Default::default(), lv);
+            return (lingua::english::Variation { idiom, ..Default::default() }, lv);
         }
         let id = self.next_id;
         let rng = |k: u64| draw(self.variants.seed(), stream::TALK, id, 0x4B32 + k, who.0 as u64);
@@ -634,7 +642,7 @@ impl Chat {
                 lv.item = Some(self.variants.choose(who, Domain::ItemWord, rng(1)));
             }
         }
-        let var = lingua::english::Variation { greeting: lv.greeting.map_or(0, |v| v.id), item: lv.item.map_or(0, |v| v.id) };
+        let var = lingua::english::Variation { greeting: lv.greeting.map_or(0, |v| v.id), item: lv.item.map_or(0, |v| v.id), idiom };
         (var, lv)
     }
 
@@ -899,7 +907,15 @@ impl Chat {
 
     fn vocab_of(&mut self, who: PersonId, g: &Ground) -> &mut Vocab {
         let organic = self.mode == SpeechMode::Organic;
-        self.vocab.entry(who.0).or_insert_with(|| start_vocab(who, g, organic))
+        let native = self.organic.native_vocab;
+        if self.organic.idiolect {
+            let seed = g.sim.world().params.seed;
+            if let Some(p) = g.sim.world().people.get(who.index()) {
+                let idiom = crate::idiolect::in_mood(crate::idiolect::profile(seed, who, p), &reply::Mood::of(who, g));
+                self.idioms.insert(who.0, idiom);
+            }
+        }
+        self.vocab.entry(who.0).or_insert_with(|| start_vocab(who, g, organic, native))
     }
 
     fn conv_of(&self, a: PersonId, b: PersonId) -> Option<usize> {
@@ -2189,6 +2205,12 @@ impl Chat {
                 h.u32(*who).u8(v.id);
             }
         }
+        if self.organic.idiolect {
+            h.u8(0x1D).u64(self.idioms.len() as u64);
+            for (who, i) in &self.idioms {
+                h.u32(*who).u8(i.opener).u8(i.yes).u8(i.no).u8(i.thanks).u8(i.farewell).u8(i.hedge);
+            }
+        }
         self.facts.hash_into(h);
         if !self.given_names.is_empty() {
             h.u8(0x4E).u64(self.given_names.len() as u64);
@@ -3403,6 +3425,27 @@ mod tests {
 
     fn gv(id: u8) -> Variant {
         Variant { domain: Domain::Greeting, id }
+    }
+
+    #[test]
+    fn a_native_resident_knows_every_concept_and_the_old_one_lacks_the_rare_words() {
+        let mut f = Fix::new();
+        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None };
+        let n = f.sim.bodies().len() as u32;
+        let (mut old, mut native) = (Chat::new(), Chat::new());
+        let mut on = crate::features::Organic::default();
+        on.native_vocab = true;
+        native.set_organic(on);
+        let (mut lacking, mut said_less) = (0, 0);
+        for i in 0..n {
+            let who = PersonId(i);
+            let (ok, os) = old.words(who, &g);
+            let (nk, ns) = native.words(who, &g);
+            assert_eq!((nk.len(), ns.len()), (Concept::ALL.len(), Concept::ALL.len()), "native: every concept, known and said");
+            lacking += usize::from(ok.len() < nk.len());
+            said_less += usize::from(os.len() < ns.len());
+        }
+        assert!(lacking > 0 && said_less > 0, "with the switch off the old rare words are lacking for someone");
     }
 
     #[test]

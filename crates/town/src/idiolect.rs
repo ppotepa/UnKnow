@@ -1,0 +1,206 @@
+//! A person's own way of talking (packet OD, switch `idiolect`).
+//!
+//! From the world seed and the person (traits, trade, age) a stable profile: which word for yes and for
+//! no, which way to thank and to take leave, which filler before a statement, whether to hedge as "I
+//! believe". Nothing here chooses what is said: the message is the same, the composer words it from the
+//! profile (`lingua::english::constructions::Idiom`), and the reader reads every wording back. The
+//! profile never uses the line's number or the clock, so a resident words the same message the same way
+//! each time; only a change of mood (a short, sharp speaker) changes it, and then back when it passes.
+
+use crate::reply::Mood;
+use kernel::{draw_below, stream, PersonId};
+use lingua::english::constructions::{Idiom, IDIOM_SIZES};
+use world::Person;
+
+const SALT: u64 = 0x1D10_1EC7;
+
+/// How much a person says.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Talk {
+    Terse,
+    Plain,
+    Talkative,
+}
+
+/// How talkative a person is: the sociability and warmth of the temperament.
+pub fn talk_of(p: &Person) -> Talk {
+    let soc = u32::from(p.temperament.sociability.0) * 100 / 65_535;
+    let warm = u32::from(p.temperament.warmth.0) * 100 / 65_535;
+    if soc < 35 && warm < 55 {
+        Talk::Terse
+    } else if soc >= 62 {
+        Talk::Talkative
+    } else {
+        Talk::Plain
+    }
+}
+
+/// The stable profile of a person: no mood in it.
+pub fn profile(seed: u64, who: PersonId, p: &Person) -> Idiom {
+    let roll = |k: u64, n: u64| draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ k, 0, n as u32) as u8;
+    let chance = |k: u64, per_cent: u32| draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ (k + 0x100), 0, 100) < per_cent;
+    let n = |i: usize| u64::from(IDIOM_SIZES[i]);
+    let mut i = Idiom { opener: 1 + roll(10, n(0) - 1), yes: roll(11, n(1)), no: roll(12, n(2)), thanks: roll(13, n(3)), farewell: roll(14, n(4)), hedge: 0 };
+    let old = p.age >= 55;
+    let young = p.age <= 25;
+    // The trade lends its turns of phrase.
+    match p.trade.as_str() {
+        "farmer" => {
+            i.thanks = 3;
+            if chance(1, 50) {
+                i.yes = 3;
+            }
+        }
+        "smith" => {
+            i.opener = 2;
+            if chance(2, 60) {
+                i.no = 1;
+            }
+        }
+        "carpenter" => i.thanks = 2,
+        "cook" | "host" => {
+            i.farewell = 2;
+            if chance(3, 50) {
+                i.thanks = 4;
+            }
+        }
+        "keeper" | "clerk" => {
+            i.thanks = 4;
+            i.farewell = 4;
+        }
+        "warden" | "forester" => i.farewell = 5,
+        _ => {}
+    }
+    // Age: the old are formal and old-fashioned, the young brisk.
+    if old {
+        if chance(4, 55) {
+            i.farewell = 3;
+        }
+        if chance(5, 55) {
+            i.thanks = 3;
+        }
+        if chance(6, 45) {
+            i.yes = 3;
+        }
+        if chance(7, 50) {
+            i.opener = 1;
+        }
+    } else if young {
+        if chance(8, 55) {
+            i.farewell = 1;
+        }
+        if chance(9, 55) {
+            i.thanks = 2;
+        }
+        if chance(10, 50) {
+            i.yes = 1;
+        }
+        if chance(11, 50) {
+            i.no = 1;
+        }
+    }
+    // Hedging: the patient and the careful say "I believe".
+    let c = p.character;
+    i.hedge = u8::from(c.patience >= 60 || c.risk <= 40);
+    // How much it says: the terse keep to the shortest words and no filler; the talkative fill every statement.
+    match talk_of(p) {
+        Talk::Terse => {
+            i.opener = 0;
+            i.thanks = 1;
+            i.farewell = 1;
+            i.yes = 0;
+            i.no = 0;
+        }
+        Talk::Plain => {
+            if !chance(12, 45) {
+                i.opener = 0;
+            }
+        }
+        Talk::Talkative => {}
+    }
+    i
+}
+
+/// The same person in a mood: a short, sharp or low speaker drops the fillers and the courtesies; calm
+/// gives the profile as it is.
+pub fn in_mood(base: Idiom, mood: &Mood) -> Idiom {
+    if mood.manner(lingua::english::Register::Plain).brevity == 0 {
+        return base;
+    }
+    Idiom { opener: 0, thanks: base.thanks.min(1), farewell: base.farewell.min(1), yes: 0, no: 0, ..base }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn folk(seed: u64) -> Vec<Person> {
+        genesis::generate(&world::Params { seed, size: 44, people: 16, ..world::Params::default() }).people
+    }
+
+    #[test]
+    fn a_profile_is_stable_and_people_differ() {
+        let people = folk(1);
+        assert!(people.len() > 6);
+        let a: Vec<Idiom> = people.iter().map(|p| profile(1, p.id, p)).collect();
+        let b: Vec<Idiom> = people.iter().map(|p| profile(1, p.id, p)).collect();
+        assert_eq!(a, b);
+        let mut distinct = a.clone();
+        distinct.sort_by_key(|i| (i.opener, i.yes, i.no, i.thanks, i.farewell, i.hedge));
+        distinct.dedup();
+        assert!(distinct.len() >= 4, "the town has several ways of talking: {}", distinct.len());
+    }
+
+    #[test]
+    fn a_short_mood_drops_the_fillers_and_calm_restores_them() {
+        let people = folk(2);
+        let p = &people[0];
+        let base = profile(2, p.id, p);
+        assert_eq!(in_mood(base, &Mood::CALM), base);
+        let sharp = Mood { anger: 90, ..Mood::CALM };
+        let short = in_mood(base, &sharp);
+        assert_eq!(short.opener, 0);
+        assert_eq!(in_mood(base, &Mood::CALM), base);
+    }
+
+    #[test]
+    fn the_indices_are_in_range() {
+        for p in folk(3) {
+            let i = profile(3, p.id, &p);
+            assert!(i.opener < IDIOM_SIZES[0] && i.yes < IDIOM_SIZES[1] && i.no < IDIOM_SIZES[2] && i.thanks < IDIOM_SIZES[3] && i.farewell < IDIOM_SIZES[4] && i.hedge < IDIOM_SIZES[5]);
+        }
+    }
+
+    fn said(i: Idiom, act: lingua::english::Act, with: Option<lingua::english::Content>) -> String {
+        use lingua::english::{Certainty, Engine, LanguageContext, Register, SpeechPlan, Utterance, Variation};
+        let _ = crate::answer::old_composer();
+        let plan = SpeechPlan { utt: Utterance { act, content: with, cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
+        Engine.realize_varied(&plan, &LanguageContext::everything(), Variation { idiom: i, ..Default::default() }).text
+    }
+
+    #[test]
+    fn two_residents_word_the_same_message_differently_and_each_the_same_way_each_time() {
+        use lingua::english::Act;
+        let people = folk(1);
+        for act in [Act::Thank, Act::Farewell, Act::Accept, Act::Refuse] {
+            let mine: Vec<String> = people.iter().map(|p| said(profile(1, p.id, p), act, None)).collect();
+            let again: Vec<String> = people.iter().map(|p| said(profile(1, p.id, p), act, None)).collect();
+            assert_eq!(mine, again, "{act:?}: the same resident, the same words");
+            let mut distinct = mine.clone();
+            distinct.sort();
+            distinct.dedup();
+            assert!(distinct.len() >= 2, "{act:?}: {distinct:?}");
+        }
+    }
+
+    #[test]
+    fn a_short_mood_words_it_shortly_then_the_calm_returns() {
+        use lingua::english::Act;
+        let people = folk(1);
+        let p = people.iter().find(|p| profile(1, p.id, p).thanks > 1).expect("someone who thanks at length");
+        let calm = profile(1, p.id, p);
+        let sharp = in_mood(calm, &Mood { anger: 90, ..Mood::CALM });
+        assert_ne!(said(calm, Act::Thank, None), said(sharp, Act::Thank, None));
+        assert_eq!(said(in_mood(calm, &Mood::CALM), Act::Thank, None), said(calm, Act::Thank, None));
+    }
+}

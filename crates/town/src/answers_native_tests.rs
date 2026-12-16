@@ -55,7 +55,7 @@ fn the_native_text_is_the_adapters_text() {
             c.frame = None;
         }
         for phrase in [0u32, 1, 5] {
-            let var = Variation { greeting: (phrase % 4) as u8, item: phrase as u8 };
+            let var = Variation { greeting: (phrase % 4) as u8, item: phrase as u8, ..Default::default() };
             let (a, b) = (Engine.realize_phrased(&with, &cx, var, phrase), Engine.realize_phrased(&without, &cx, var, phrase));
             assert_eq!((a.text.clone(), a.lost.is_empty()), (b.text, b.lost.is_empty()), "{s:?}");
             let kept = with.utt.content.as_ref().is_some_and(|c| c.frame.is_some());
