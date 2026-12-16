@@ -1507,7 +1507,7 @@ fn paraphrases(body: &str, plan: &SpeechPlan, cx: &LanguageContext) -> Vec<Strin
 /// A reading with what a paraphrase may change set aside: who is quoted, "some" against nothing,
 /// "this" against "the", "there are N W at the P" against "the P has N W", and any word of praise
 /// ("good", "nice", "pleasant") against "fine" said of a time of day or work.
-fn canon(u: &Utterance) -> Utterance {
+pub(super) fn canon(u: &Utterance) -> Utterance {
     let mut u = u.clone();
     if let Some(c) = u.content.as_mut() {
         c.source = Arg::None;
@@ -1564,6 +1564,7 @@ fn dress(text: String, plan: &SpeechPlan, cx: &LanguageContext, phrase: u32) -> 
     if !marked || matches!(plan.utt.act, Act::Greet | Act::AskIf | Act::AskWh(_)) {
         return match alts.len() {
             0 => text,
+            n if super::choose::is_on() => super::choose::pick(&text, &alts, (phrase - 1) % n, phrase, &reads),
             n => alts[(phrase - 1) % n].clone(),
         };
     }

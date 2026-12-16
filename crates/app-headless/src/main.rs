@@ -657,6 +657,7 @@ fn main() -> std::io::Result<()> {
   --save-at DAY:HH:MM PATH  Save the run at that game time (day 0 is the first day, from 06:00) and stop\n\
   --resume PATH             Resume a save (options come from it); --days N runs on to the end of day N\n\
   --predict-log PATH        Write every resolved prediction (pred ...) and a summary per day (pred-day ...), with the Brier term scored before the update; read-only, no hash change\n\
+  --lingua-choose           A small integer model chooses among the composer's gated variants of a line (8L1); off by default, off changes nothing\n\
   --pairs PATH              Write the training pairs of each day (composer lines with their reading, typed lines with their reading and repair); read-only, no hash change\n\
   --speech-log PATH         Write the organic speech records (emit and heard lines) at the end of each day; check them with trace speech PATH\n\
   --fixture flour|flour-no-player|flour-far|flour-far-no-player  Start from the Missing Flour fixture (six people, the inn at noon of day 2) instead of a generated town; use with --speech organic\n\
@@ -698,6 +699,9 @@ fn main() -> std::io::Result<()> {
     args.retain(|a| a != "--collective");
     let timing = args.iter().any(|a| a == "--timing");
     args.retain(|a| a != "--timing");
+    let lingua_choose = args.iter().any(|a| a == "--lingua-choose");
+    args.retain(|a| a != "--lingua-choose");
+    lingua::english::choose::set_on(lingua_choose);
     let speech_metrics = args.iter().any(|a| a == "--speech-metrics");
     args.retain(|a| a != "--speech-metrics");
     let group_conversations = args.iter().any(|a| a == "--group-conversations");
@@ -882,6 +886,7 @@ fn main() -> std::io::Result<()> {
     if let Some(log) = predict_log { log.finish()?; }
     if let Some(n) = town.finish_train_log()? { println!("train log: {n} weighings"); }
     if let Some(log) = pairs_log { log.finish()?; }
+    if lingua_choose { let (calls, changed, fell) = lingua::english::choose::stats(); eprintln!("lingua-choose calls {calls} changed {changed} fell-back {fell}"); }
     println!("groups {} world mood level {}%", town.sim.groups().len(), percent(town.sim.world_mood().level()));
     if let Some(receipt) = town.end()? { println!("{}", receipt.recorded_line()); }
     if let Some(l) = town.life.living() {
