@@ -309,6 +309,7 @@ pub fn base(text: &str, cx: &LanguageContext) -> Analysis {
                 ambiguous_ref: false,
                 sentences: vec![r],
                 alternatives: Vec::new(),
+                seq: Default::default(),
             };
         }
     }
@@ -323,9 +324,33 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     if let Some(a) = super::reference::resolve(text, cx) {
         return a;
     }
+    let mut a = analyze_piece(text, cx);
+    a.seq = super::sequence::read(text, &a, cx);
+    adopt(&mut a);
+    a
+}
+
+/// A part of a line read by itself: [`analyze_lines`] and the records, with no sequence.
+pub fn analyze_piece(text: &str, cx: &LanguageContext) -> Analysis {
     let mut a = analyze_lines(text, cx);
     super::reference::fill(&mut a, cx);
     a
+}
+
+/// A line of one sentence that reads two ways takes its best alternative as its reading, so that
+/// nothing waits for the answer to the question: the older parser's reading of "with a telescope"
+/// as one more thing is not kept over the two that tell the phrase's place. A choice of a pronoun or
+/// of force keeps the reading it has.
+fn adopt(a: &mut Analysis) {
+    use super::sequence::Feature;
+    if a.seq.messages.len() != 1 {
+        return;
+    }
+    let Some(best) = a.seq.choices.first().filter(|c| matches!(c.alternatives[0].feature, Feature::Attach { .. } | Feature::Sense { .. })).map(|c| c.alternatives[0].reading.clone()) else { return };
+    a.readings = vec![best.clone()];
+    a.sentences = vec![best];
+    a.unsupported = None;
+    a.missing = Vec::new();
 }
 
 fn analyze_lines(text: &str, cx: &LanguageContext) -> Analysis {
@@ -356,6 +381,7 @@ fn analyze_lines(text: &str, cx: &LanguageContext) -> Analysis {
             ambiguous_ref: false,
             sentences: vec![b.reading],
             alternatives: Vec::new(),
+            seq: Default::default(),
         };
     }
     a
