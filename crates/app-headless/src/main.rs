@@ -39,6 +39,7 @@ mod pairs;
 mod save;
 mod probe;
 mod person_reward;
+mod trainlog;
 mod leader_run;
 #[cfg(test)] mod lines_pin;
 
@@ -108,6 +109,8 @@ pub struct Town {
     person: Option<person_reward::Watch>,
     /// `--leader`: the leader in the run (packet 6S11); changes the town when on.
     leader: Option<leader_run::Run>,
+    /// `--train-log`: the decision vectors with their reward, for the trainer (packet 7S4); read-only.
+    train: Option<trainlog::Log>,
 }
 
 /// What `--state` keeps: the picture of one reader of the board, how many ledger entries were
@@ -121,6 +124,8 @@ pub struct StateWatch {
     collective: Option<overmind::collective::Collective>,
     /// The town's reward of the last morning (packet 7S3), as one line.
     pub reward: Option<String>,
+    /// The town's total of the last morning, 0 to 100.
+    pub total: Option<u8>,
 }
 
 /// Wall-clock samples of one kind of step, in microseconds. At most `Samples::CAP` are kept:
@@ -231,7 +236,7 @@ impl Town {
         if let Some(cfg) = minds { life.set_minds(town::minds::Minds::new(cfg, params.seed, sim.world().people.len())); }
         life.record_choices(choices.is_some() || run_choices.is_some() || capture_choices);
         journal.begin(sim.world(), sim.now());
-        let mut town = Town { sim, soc, board, life, journal, file, choices, run_choices, capture_choices, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen: 0, events: None, state: None, person: None, leader: None };
+        let mut town = Town { sim, soc, board, life, journal, file, choices, run_choices, capture_choices, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen: 0, events: None, state: None, person: None, leader: None, train: None };
         let mut tally = Tally::default();
         town.drained(&mut tally);
         town.morning();
@@ -247,7 +252,7 @@ impl Town {
         life.record_choices(choices.is_some() || capture);
         journal.begin(sim.world(), sim.now());
         let ledger_seen = life.living().map_or(0, |l| l.ledger.entries().len());
-        Town { sim, soc, board, life, journal, file, choices, run_choices: None, capture_choices: capture, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen, events: None, state: None, person: None, leader: None }
+        Town { sim, soc, board, life, journal, file, choices, run_choices: None, capture_choices: capture, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen, events: None, state: None, person: None, leader: None, train: None }
     }
 
     /// Writes one journal line for each transfer of goods or coins the ledger holds since the last call.
@@ -323,12 +328,14 @@ impl Town {
     /// The snapshot and the town's morning.
     fn morning(&mut self) {
         let started = self.timing.as_ref().map(|_| std::time::Instant::now());
+        self.train_collect();
         self.snapshot();
         let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
         let reports = self.life.morning(&mut cx);
         self.write(&reports);
         self.state_line();
         self.person_reward_line();
+        self.train_write();
         self.leader_morning();
         if let (Some(t), Some(started)) = (&mut self.timing, started) {
             let now = std::time::Instant::now();
@@ -370,7 +377,8 @@ impl Town {
         watch.ledger_from = self.life.living().map_or(0, |l| l.ledger.entries().len());
         let believed = watch.picture.believed(day);
         let text = overmind::picture::line(day, &truth, &believed);
-        let reward = overmind::reward::line(&overmind::reward::reward(day, &truth, &believed));
+        let town_reward = overmind::reward::reward(day, &truth, &believed);
+        let reward = overmind::reward::line(&town_reward);
         if self.journal.on {
             self.journal.at = self.sim.now();
             self.journal.push(Kind::Snap, None, &text, &[]);
@@ -385,6 +393,7 @@ impl Town {
             }
             last = format!("{last}\n{more}");
         }
+        watch.total = Some(town_reward.total);
         watch.reward = Some(reward);
         watch.last = Some(last);
     }
@@ -656,6 +665,7 @@ fn main() -> std::io::Result<()> {
   --memory off|on           Recall counts, emotional weight, and heavy beliefs kept as rumours after their source (packet 5S8; default off)\n\
   --leader off|calm|neurotic  Each morning the villagers report to a leader who posts tasks, hires and pays wages (packet 6S11; off by default)\n\
   --leader-change DAY       On that day the office holder changes, to a leader of the other kind (needs --leader)\n\
+  --train-log PATH          With --will net or compare: each weighing's 138 inputs and its day's reward, for mind-train (packet 7S4; read-only)\n\
   --person-reward           Each morning: the reward of each person for the day before, in thousandths (a line in the chronicle, the first five on the run; read-only)\n\
   --timing                  Print wall-clock latency per game-minute tick and per morning (microseconds)\n\
   --events PATH             Write one row for each happening (PATH) and each line said and heard (PATH.said), with no hash, for scripts/same_run.ps1
@@ -676,6 +686,7 @@ fn main() -> std::io::Result<()> {
     args.retain(|a| a != "--retain-log");
     let state_on = args.iter().any(|a| a == "--state");
     args.retain(|a| a != "--state");
+    let train_log_path = take_word(&mut args, "--train-log")?;
     let person_on = args.iter().any(|a| a == "--person-reward");
     args.retain(|a| a != "--person-reward");
     let leader_word = take_word(&mut args, "--leader")?;
@@ -807,6 +818,7 @@ fn main() -> std::io::Result<()> {
     if collective_on { town.enable_collective(); }
     if memory_on { town.enable_memory(); }
     if person_on { town.enable_person_reward(); }
+    if let Some(path) = train_log_path.as_deref() { town.enable_train_log(path, params.seed)?; }
     if let Some(k) = leader_kind { town.enable_leader(k, leader_change); }
     if timing { town.enable_timing(); }
     if speech_metrics { town.enable_metrics(); }
@@ -868,6 +880,7 @@ fn main() -> std::io::Result<()> {
     for log in speech_logs { log.finish()?; }
     town.finish_events()?;
     if let Some(log) = predict_log { log.finish()?; }
+    if let Some(n) = town.finish_train_log()? { println!("train log: {n} weighings"); }
     if let Some(log) = pairs_log { log.finish()?; }
     println!("groups {} world mood level {}%", town.sim.groups().len(), percent(town.sim.world_mood().level()));
     if let Some(receipt) = town.end()? { println!("{}", receipt.recorded_line()); }

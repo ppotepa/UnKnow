@@ -342,6 +342,11 @@ impl Life {
         self.minds.as_ref()
     }
 
+    /// The minds to change, for the trainer's tap and the wide read (packet 7S4).
+    pub fn minds_mut(&mut self) -> Option<&mut minds::Minds> {
+        self.minds.as_mut()
+    }
+
     /// The living world, when on.
     pub fn living(&self) -> Option<&living::Living> {
         self.living.as_ref()

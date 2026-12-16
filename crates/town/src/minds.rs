@@ -380,6 +380,18 @@ pub struct Minds {
     pointing: bool,
     pick_tally: speech::PickTally,
     last_pick: Option<speech::PickNote>,
+    /// Tapped decision vectors for the trainer (packet 7S4); off unless asked for, in no hash.
+    tap: bool,
+    tapped: Vec<Tapped>,
+}
+
+/// One weighing as the net read it: who, the day, the kind of the first option taken, the whole input vector.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Tapped {
+    pub who: PersonId,
+    pub day: u32,
+    pub kind: u16,
+    pub x: Vec<Fx>,
 }
 
 /// The rules' score under which the net's first choice is not taken: the net may not do what the rules rate as nearly worthless.
@@ -418,7 +430,7 @@ impl Minds {
         let topo = Topology::build(cfg.profile, seed);
         let n = if cfg.mode == Mode::Rules { 0 } else { folk };
         let states = (0..n).map(|i| MindState::new(&topo, seed, MindId(i as u32))).collect();
-        Minds { cfg, topo, states, decisions: 0, explains: Vec::new(), agreed: 0, total: 0, feel: vec![[Fx::ZERO; AFFECT_FEATURES]; folk], affect: false, last_speak: None, head_tally: HeadTally::default(), preds: (0..n).map(|_| Predictor::new()).collect(), seen: vec![Vec::new(); n], wide: false, intents: false, intent_tally: IntentTally::default(), last_intent: None, pointing: false, pick_tally: speech::PickTally::default(), last_pick: None }
+        Minds { cfg, topo, states, decisions: 0, explains: Vec::new(), agreed: 0, total: 0, feel: vec![[Fx::ZERO; AFFECT_FEATURES]; folk], affect: false, last_speak: None, head_tally: HeadTally::default(), preds: (0..n).map(|_| Predictor::new()).collect(), seen: vec![Vec::new(); n], wide: false, intents: false, intent_tally: IntentTally::default(), last_intent: None, pointing: false, pick_tally: speech::PickTally::default(), last_pick: None, tap: false, tapped: Vec::new() }
     }
 
     /// Lets the minds read affect features. A profile with too few inputs is replaced by the
@@ -479,6 +491,16 @@ impl Minds {
         self.intents = on;
     }
 
+    /// Keeps the input vector of each weighing for the trainer (packet 7S4); read-only, off by default.
+    pub fn tap_vectors(&mut self, on: bool) {
+        self.tap = on;
+    }
+
+    /// The vectors tapped since the last call, oldest first.
+    pub fn take_tapped(&mut self) -> Vec<Tapped> {
+        std::mem::take(&mut self.tapped)
+    }
+
     pub fn intents_decide(&self) -> bool {
         self.intents && self.cfg.mode != Mode::Rules
     }
@@ -534,6 +556,9 @@ impl Minds {
         let out = if self.cfg.mode == Mode::Net { net } else { base };
         let Some(first) = out.first() else { return (out, None) };
         let k = first.intent.kind() as usize;
+        if self.tap && self.wide && ctx.is_some() {
+            self.tapped.push(Tapped { who: w.who, day: now_day, kind: k as u16, x });
+        }
         let ex = self.topo.range(Module::Executive);
         let e = ex.len();
         let features = (0..e).filter(|&j| st.h[ex.start + j] != Fx::ZERO).map(|j| ((k * e + j) as u32, st.h[ex.start + j])).collect();
