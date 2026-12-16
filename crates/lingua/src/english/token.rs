@@ -227,10 +227,19 @@ fn settle_contractions(text: &str, out: &mut [Tok]) {
             } else if next.ends_with("ing") || matches!(next.as_str(), "not" | "very" | "so" | "too" | "ready" | "here" | "there") {
                 out[i].t = "is".into();
             }
-        } else if out[i].t == "would" && tail_d && matches!(next.as_str(), "been" | "better" | "gone" | "done" | "seen" | "had") {
+        } else if out[i].t == "would" && tail_d && (matches!(next.as_str(), "been" | "better" | "gone" | "done" | "seen" | "had") || is_participle(&next)) {
             out[i].t = "had".into();
         }
     }
+}
+
+/// A word that is a past participle and no base form ("eaten", "finished"), so that "I'd eaten" is "I had eaten" (packet 6L1).
+fn is_participle(w: &str) -> bool {
+    const IRREGULAR: [&str; 24] = [
+        "eaten", "known", "told", "made", "written", "begun", "broken", "chosen", "given", "spoken", "bought", "brought", "built",
+        "sold", "paid", "kept", "heard", "met", "thought", "taught", "won", "drunk", "stolen", "forgotten",
+    ];
+    IRREGULAR.contains(&w) || (w.len() > 4 && w.ends_with("ed") && !matches!(w, "need" | "indeed" | "speed" | "seed"))
 }
 
 /// Casual spellings and short forms read as their full forms: a missing

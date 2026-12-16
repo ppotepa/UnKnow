@@ -199,7 +199,7 @@ corpus 075 "Does this road go to the farm?" -> read AskIf Go confidence 92 certa
 corpus 076 "Where does the river start?" -> read AskWh(Where) Start confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 077 "Is there anywhere I can wash?" -> no reading
 corpus 078 "Excuse me, where is the nearest well?" -> read AskWh(Where) Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
-corpus 079 "Do you know where I can find a bed for the night?" -> read AskWh(Where) Find confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
+corpus 079 "Do you know where I can find a bed for the night?" -> read AskWh(Where) Find confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 5 valid true lost []
 corpus 080 "any inn near here" -> no reading
 corpus 081 "Do you have any bread?" -> read AskIf Have confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
 corpus 082 "How much is a loaf of bread?" -> read AskWh(HowMuch) Cost confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []

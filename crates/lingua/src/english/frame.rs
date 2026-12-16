@@ -21,7 +21,9 @@ use super::segment::segment;
 use super::token::tokenize;
 use super::verbgroup::verb_words;
 use super::{Analysis, Content, Frame, LanguageContext, Reading};
-use crate::mcl::{self, Aspect, Ent, Modality, Tense};
+use crate::mcl::{self, Aspect, Ent, IfKind, Modality, Tense};
+
+mod b2;
 
 /// The openings the composer puts before a clause.
 const OPENERS: [&str; 4] = ["Be careful. ", "Yes. ", "No. ", "Oh! "];
@@ -37,6 +39,15 @@ fn parity(e: &Ent) -> Option<bool> {
 pub(crate) fn worded(m: &mcl::Message) -> Option<String> {
     let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &super::constructions::nobody };
     say(m, &who, Style { contract: true }).ok()
+}
+
+/// Whether the composer says the message as the line, contracted ("I'll go.") or in full ("I will go.", packet 6L1).
+fn worded_as(m: &mcl::Message, text: &str) -> bool {
+    if worded(m).as_deref() == Some(text) {
+        return true;
+    }
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &super::constructions::nobody };
+    say(m, &who, Style { contract: false }).ok().as_deref() == Some(text)
 }
 
 /// The acts to try, the commonest first.
@@ -172,7 +183,7 @@ fn clauses_of(rest: &str) -> Vec<Clause> {
 
 /// Whether the reading is said with the line's words by the composer.
 fn says(r: &Reading, text: &str) -> bool {
-    worded(&reading_to_mcl(r).0).as_deref() == Some(text)
+    worded_as(&reading_to_mcl(r).0, text)
 }
 
 // ----------------------------------------------------------------------- the clause by its words
@@ -321,6 +332,12 @@ fn comps_of(rest: &[String], at: usize, be: bool) -> Option<Vec<Comps>> {
 
 /// The message of a clause read by its words alone, with the act left open.
 fn clause_message(c: &Clause, f: &Frame) -> Option<Message> {
+    clause_message_open(c, f).filter(|m| m.validate().is_ok())
+}
+
+/// As [`clause_message`], not yet checked for the roles its event needs (a question about one of
+/// them leaves it out: "where the inn is").
+fn clause_message_open(c: &Clause, f: &Frame) -> Option<Message> {
     let lemma = c.group.lemma;
     let feel = lemma == "be" && c.after.len() == 1 && lower(&c.after[0]) == "well";
     let concept = if feel { legend::concept("Feel")? } else { event_of(lemma).or_else(|| matches!(lemma, "be").then(|| legend::concept("Be")).flatten())? };
@@ -382,6 +399,10 @@ fn clause_message(c: &Clause, f: &Frame) -> Option<Message> {
         if (be || feel) && span.start >= ns {
             mr = Role::Quality;
         }
+        // A word of time ("earlier", "tomorrow") is the time of the event, whatever the verb's patterns made of it.
+        if matches!(&node, Node::En(Ent::Desc { concept, .. }) if legend::get(*concept).is_some_and(|e| e.class == Class::Time)) && !be && !c.command {
+            mr = Role::Time;
+        }
         if cost && matches!(node, Node::Nu { .. }) {
             mr = Role::Amount;
         }
@@ -422,7 +443,7 @@ fn clause_message(c: &Clause, f: &Frame) -> Option<Message> {
         nodes,
         names: Vec::new(),
     };
-    m.validate().is_ok().then_some(m)
+    Some(m)
 }
 
 /// Whether the listener has every concept of the message (of the 115 a villager says it must be in the
@@ -486,7 +507,7 @@ fn found(m: &Message, c: &Clause, text: &str, f: &Frame) -> Option<Reading> {
             continue;
         }
         let cand = Message { act, ..m.clone() };
-        if worded(&cand).as_deref() == Some(text) {
+        if worded_as(&cand, text) {
             let event = cand.nodes.iter().find_map(|n| match n {
                 Node::Ev { concept, .. } => super::adapt::from_legend(*concept),
                 _ => None,
@@ -615,7 +636,7 @@ fn direct_joined(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading
                 let mut nodes = vec![Node::Op { op, args: vec![NodeId(1), NodeId(1 + mm.nodes.len() as u8)] }];
                 nodes.extend(shifted(&mm, 1));
                 nodes.extend(shifted(&ms, 1 + mm.nodes.len() as u8));
-                let m = Message { nodes, ..mm.clone() };
+                let m = b2::one_speaker(Message { nodes, ..mm.clone() });
                 if m.validate().is_err() || !message_known(&m, cx) {
                     continue;
                 }
@@ -660,6 +681,12 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
         return;
     }
     let mut keep = false;
+    // The B2 constructions are read by their words first: the older reading says the same words, but not the same message.
+    let b2 = b2::direct(text, cx).or_else(|| b2::plain_of(text).and_then(|p| direct(&p, cx)));
+    if let (Some(first), true) = (a.readings.first(), b2.is_some()) {
+        keep = first.utt.content.is_some() && a.unknown.is_empty() && a.unsupported.is_none() && !collapsed(first, text);
+    }
+    if b2.is_none() {
     if let Some(first) = a.readings.first() {
         // A formula ("See you.") the older parser reads for what it is has no clause to read again.
         if first.utt.content.is_none() && matches!(first.utt.act, super::Act::Greet | super::Act::Farewell | super::Act::Thank | super::Act::Apologize) {
@@ -679,7 +706,8 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
             }
         }
     }
-    let Some(r) = direct(text, cx) else { return };
+    }
+    let Some(r) = b2.or_else(|| direct(text, cx)) else { return };
     if keep {
         let message = reading_to_mcl(&r).0;
         let mut first = a.readings[0].clone();

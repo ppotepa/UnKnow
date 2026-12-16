@@ -37,6 +37,8 @@ mod joined_tests;
 mod register_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod b2_tests;
 
 use super::compose::{compose, Style};
 use super::plan::{Clause, Modal};

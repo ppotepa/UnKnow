@@ -76,7 +76,7 @@ S075 | If I had more money, I would rent a room. | unread | - | lost: no reading
 S076 | If it rains tomorrow, I will stay here. | read | Promise | mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n5 | n1 Ev Be theme:n2 time:n3 quality:n4 t:fut | n2 En unknown | n3 En D Tomorrow | n4 En D Rain | n5 Ev Stay agent:n6 place:n7 | n6 En speaker | n7 En unknown lost: pronoun
 S077 | The man who sold me this bread said you could help me. | read | Assert | mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En D Man given | n2 Ev Aid agent:n3 recipient:n4 | n3 En addressee | n4 En speaker
 S078 | I wonder whether the shop is still open. | unread | - | lost: no reading
-S079 | Do you know if the smith is working today? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 t:now | n1 En D Smith given | n2 En D Today
+S079 | Do you know if the smith is working today? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 t:now a:ong | n1 En D Smith given | n2 En D Today
 S080 | I should have come earlier. | unread | - | lost: no reading
 S081 | The bridge was built last year, wasn't it? | unread | - | lost: no reading
 S082 | I am going to look for a job tomorrow. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 time:n3 t:fut | n1 En speaker | n2 En D Job | n3 En D Tomorrow
