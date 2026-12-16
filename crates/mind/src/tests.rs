@@ -334,4 +334,27 @@ mod train_tests {
         let down = super::super::train::step_of_for_tests(r, Fx(-900), h);
         assert_eq!(up.0, -down.0);
     }
+
+    #[test]
+    fn weights_for_another_profile_or_seed_are_refused() {
+        let (w, _) = train(&settings(), &data(4));
+        assert!(Topology::load_for(w.profile, w.seed, &w).is_ok());
+        assert!(Topology::load_for(w.profile, w.seed + 1, &w).is_err());
+        assert!(Topology::load_for(Profile::P128, w.seed, &w).is_err());
+    }
+
+    #[test]
+    fn a_hostile_header_is_refused_without_allocating() {
+        let t = "UKW 1\nprofile 64 8 138 16\nseed 1\ncount 18446744073709551615\nhash 0\n";
+        assert!(Weights::decode(t).is_err());
+        assert!(Weights::decode("UKW 1\nprofile 70000 8 138 16\nseed 1\ncount 1\n1\nhash 0\n").is_err());
+        assert!(Weights::decode("UKW 1\nprofile 64 300 138 16\nseed 1\ncount 1\n1\nhash 0\n").is_err());
+    }
+
+    #[test]
+    fn the_score_does_not_saturate_on_a_large_data_set() {
+        let sc = Score { records: 4_000_000_000, sq_err: 4_000_000_000u128 << 30, sq_zero: 4_000_000_000u128 << 31 };
+        assert_eq!(sc.mse_micro(), 250_000);
+        assert_eq!(sc.zero_micro(), 500_000);
+    }
 }

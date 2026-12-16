@@ -7,7 +7,7 @@
 //! number is a `kernel::Fx`, sums are `i64`, there is no floating point, no clock and no
 //! random draw beyond the topology's own, so the same data, seed and settings give the same
 //! weights bit for bit. What ships is the integer table in [`Weights`], a text file with a
-//! checksum, and [`Topology::with_weights`] installs it; the profile and the seed must match.
+//! checksum, and [`Topology::load_for`] installs it; the profile and the seed must match.
 //!
 //! The rule is the bandit rule of `learn.rs`, run over a whole data set and shared by everyone:
 //! `prior[k][j] += rate * (reward - score[k]) * h[j]`, each step clamped to +-1/16 and each
@@ -21,6 +21,8 @@ use crate::topo::{Module, Profile, Topology};
 use kernel::{Fx, Hash64};
 
 const STEP_MAX: Fx = Fx(1 << 12);
+/// The most weights a file may promise (256 outputs of 256 units).
+const MAX_WEIGHTS: usize = 1 << 16;
 const PRIOR_MAX: Fx = Fx(2 << 16);
 
 /// One decision: what the mind read, which option was taken and how it turned out.
@@ -61,19 +63,19 @@ pub struct Settings {
 pub struct Score {
     pub records: u64,
     /// Sum of the squared errors, raw units squared (`Fx` raw, so 2^32 is one).
-    pub sq_err: u64,
+    pub sq_err: u128,
     /// Sum of the squared rewards: the error of always predicting zero.
-    pub sq_zero: u64,
+    pub sq_zero: u128,
 }
 
 impl Score {
     /// Mean squared error in millionths.
     pub fn mse_micro(&self) -> u64 {
-        self.sq_err.saturating_mul(1_000_000) / (self.records.max(1) << 32)
+        (self.sq_err * 1_000_000 / ((self.records.max(1) as u128) << 32)) as u64
     }
     /// The same for the zero predictor.
     pub fn zero_micro(&self) -> u64 {
-        self.sq_zero.saturating_mul(1_000_000) / (self.records.max(1) << 32)
+        (self.sq_zero * 1_000_000 / ((self.records.max(1) as u128) << 32)) as u64
     }
 }
 
@@ -137,7 +139,14 @@ impl Weights {
         let p = nums(lines.next(), "profile", 4)?;
         let seed = nums(lines.next(), "seed", 1)?[0];
         let count = nums(lines.next(), "count", 1)?[0] as usize;
-        let profile = Profile { units: p[0] as u16, degree: p[1] as u8, inputs: p[2] as u16, outputs: p[3] as u16 };
+        let (Ok(units), Ok(degree), Ok(inputs), Ok(outputs)) = (u16::try_from(p[0]), u8::try_from(p[1]), u16::try_from(p[2]), u16::try_from(p[3])) else {
+            return refuse("profile number out of range");
+        };
+        let profile = Profile { units, degree, inputs, outputs };
+        // Every weight takes at least two bytes of text; refuse a count the file cannot hold.
+        if count > MAX_WEIGHTS || count > text.len() / 2 {
+            return refuse(format!("count {count} is more than the file can hold"));
+        }
         let mut prior = Vec::with_capacity(count);
         let mut sum = None;
         for l in lines {
@@ -164,8 +173,18 @@ impl Weights {
 }
 
 impl Topology {
-    /// The topology of a profile and seed with a trained readout table in place of the prior.
-    /// Refuses weights made for another profile, seed or readout size.
+    /// The topology the game asks for (`profile`, `seed`) with the trained table; refuses weights
+    /// made for another profile or seed, then the same checks as [`Topology::with_weights`].
+    pub fn load_for(profile: Profile, seed: u64, w: &Weights) -> Result<Topology, Refused> {
+        if w.profile != profile || w.seed != seed {
+            return refuse("weights were trained for another profile or seed");
+        }
+        Topology::with_weights(w)
+    }
+
+    /// The topology of the weights' own profile and seed with a trained readout table in place of the prior.
+    /// Refuses a table of the wrong readout size; use [`Topology::load_for`] to also check that
+    /// the weights belong to the profile and seed the game asks for.
     pub fn with_weights(w: &Weights) -> Result<Topology, Refused> {
         let mut t = Topology::build(w.profile, w.seed);
         if t.prior.len() != w.prior.len() {
@@ -281,8 +300,8 @@ pub fn evaluate(t: &Topology, seed: u64, data: &Dataset, prior: &[Fx]) -> Score 
     replay(t, seed, data, prior, |_, r, s| {
         let err = (r.reward - s).0 as i64;
         sc.records += 1;
-        sc.sq_err += (err * err) as u64;
-        sc.sq_zero += (r.reward.0 as i64 * r.reward.0 as i64) as u64;
+        sc.sq_err += (err * err) as u128;
+        sc.sq_zero += (r.reward.0 as i64 * r.reward.0 as i64) as u128;
     });
     sc
 }
