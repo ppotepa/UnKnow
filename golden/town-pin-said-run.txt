@@ -1,59 +1,59 @@
-seed 1 day 1 lines 189 digest a2013aaf23deff9f
-seed 1 day 2 lines 138 digest d363ca1b7b3bdf9e
-seed 1 day 3 lines 97 digest fe68d6ae2a0764c3
-seed 1 day 4 lines 98 digest b7fd76038debaa11
-seed 1 day 5 lines 91 digest 00ece8adffb5573f
-seed 1 day 6 lines 81 digest 51f921b743651bb8
+seed 1 day 1 lines 189 digest ad7f2e8ce74c276c
+seed 1 day 2 lines 138 digest 5422d81d812d58ca
+seed 1 day 3 lines 97 digest a1dde71d023bca3d
+seed 1 day 4 lines 98 digest 1302b180656486e1
+seed 1 day 5 lines 91 digest dab10601f2b55e28
+seed 1 day 6 lines 81 digest 135def38a9cac01a
 seed 1 day 7 lines 72 digest 3f8f5e3393f95e1f
-seed 1 day 8 lines 91 digest 30af065b5635305d
-seed 1 day 9 lines 95 digest 95d56c5a2726fca6
-seed 1 day 10 lines 81 digest eaada34a71c803ca
-seed 1 lines 1033 digest 6d8193d0f57afe63
-seed 2 day 1 lines 214 digest 32aaf599c8db88f7
-seed 2 day 2 lines 116 digest 444527b8e08536be
-seed 2 day 3 lines 111 digest a425b4818c2fd348
-seed 2 day 4 lines 88 digest 00213ec2deb54d6a
-seed 2 day 5 lines 89 digest f62a7b542ffbcb1a
-seed 2 day 6 lines 107 digest 580e32b26eaade69
-seed 2 day 7 lines 91 digest 4f0f8831630b98db
-seed 2 day 8 lines 105 digest 79836d5002934e6b
-seed 2 day 9 lines 91 digest b2d7b5232bdc39a0
-seed 2 day 10 lines 82 digest 466603f1cbdce380
-seed 2 lines 1094 digest 59c28f5e0f00fec3
+seed 1 day 8 lines 91 digest 9ff6abeac1fd0d2b
+seed 1 day 9 lines 95 digest 12fbc37f86f24809
+seed 1 day 10 lines 81 digest a5fad7610da8e51a
+seed 1 lines 1033 digest 6095e2455957d2cf
+seed 2 day 1 lines 216 digest 690390d22310641d
+seed 2 day 2 lines 115 digest 3595d8d81ac5cd6a
+seed 2 day 3 lines 111 digest 7d06314939e70e86
+seed 2 day 4 lines 87 digest 45799e95fe651a22
+seed 2 day 5 lines 95 digest f6e0a830957620ff
+seed 2 day 6 lines 103 digest b67a1685aa8f59dd
+seed 2 day 7 lines 94 digest d9adac270b2efe59
+seed 2 day 8 lines 104 digest 4aac39688b8742a3
+seed 2 day 9 lines 94 digest df86e96567245c42
+seed 2 day 10 lines 82 digest 0a62bc91c1afc603
+seed 2 lines 1101 digest f0ae1b9395359963
 seed 3 day 1 lines 212 digest 242418336ce98b67
-seed 3 day 2 lines 106 digest 9391ad04c61b2445
-seed 3 day 3 lines 102 digest f3541849ddb74902
-seed 3 day 4 lines 93 digest befb29e783ff1451
-seed 3 day 5 lines 89 digest f3a003e4318e99f6
-seed 3 day 6 lines 85 digest 77234a69aa94aa2f
-seed 3 day 7 lines 93 digest e2d68d3fbd1b209b
-seed 3 day 8 lines 92 digest 071fc61113f87527
-seed 3 day 9 lines 89 digest 87e32f93d4951036
-seed 3 day 10 lines 94 digest e9ba157ec828805c
-seed 3 lines 1055 digest 7fe4e838eacc0ae7
-seed 4 day 1 lines 200 digest 1fbb2e3a44a23c4b
-seed 4 day 2 lines 107 digest 3fdd29b9a514d3b6
-seed 4 day 3 lines 87 digest 161114b7e40cfda6
-seed 4 day 4 lines 82 digest 4ab8b63f01ce0d4f
-seed 4 day 5 lines 100 digest aad2b3ed341be30d
-seed 4 day 6 lines 86 digest a8ac8ec785e27182
-seed 4 day 7 lines 78 digest 4e76363e902f0e41
-seed 4 day 8 lines 76 digest 069e473b11e28c74
-seed 4 day 9 lines 87 digest a89825735bb289aa
-seed 4 day 10 lines 102 digest ac585f264dbfafbf
-seed 4 lines 1005 digest 774b78fcdae2ec33
+seed 3 day 2 lines 106 digest 315a378e3657a4f8
+seed 3 day 3 lines 100 digest a35610042587cbbc
+seed 3 day 4 lines 92 digest c619b4cc4f76452f
+seed 3 day 5 lines 89 digest e82f49c0ca4a631d
+seed 3 day 6 lines 85 digest 85737a79bc3b57c9
+seed 3 day 7 lines 95 digest af4fdca5b5b04891
+seed 3 day 8 lines 91 digest 93aa28e14bbc0cd1
+seed 3 day 9 lines 91 digest 9e6dc25354d53165
+seed 3 day 10 lines 95 digest e75efd889ae14d9d
+seed 3 lines 1056 digest 06abe9b2e3baebe7
+seed 4 day 1 lines 191 digest c15ee824d84f9cc4
+seed 4 day 2 lines 107 digest 467357888e43f387
+seed 4 day 3 lines 86 digest 99dfa2e0c016814e
+seed 4 day 4 lines 82 digest b575a217c3d0f47b
+seed 4 day 5 lines 103 digest a66874cb53e75a95
+seed 4 day 6 lines 84 digest 8a1b6de473855cb2
+seed 4 day 7 lines 74 digest 47ea19e499ef1bec
+seed 4 day 8 lines 77 digest bea6854f71703265
+seed 4 day 9 lines 92 digest 7b127d779959d738
+seed 4 day 10 lines 111 digest 4828151f7fc05caf
+seed 4 lines 1007 digest b75dcbcb7eb41b35
 seed 5 day 1 lines 169 digest 942f1e0f3ab41c50
 seed 5 day 2 lines 129 digest 926aa18c98740571
 seed 5 day 3 lines 94 digest c6e2ab50fb1c5ca4
 seed 5 day 4 lines 101 digest cafe9abbbd0f9fbf
-seed 5 day 5 lines 89 digest 040a28fe8ab4d939
-seed 5 day 6 lines 91 digest bbb657d3c9618396
-seed 5 day 7 lines 78 digest 75341f266d3df839
-seed 5 day 8 lines 87 digest 4c677cdc93bfa368
-seed 5 day 9 lines 97 digest 2740dcf004974ba6
-seed 5 day 10 lines 85 digest 423dc2b137ef574f
-seed 5 lines 1020 digest 840b2587d8ec366c
-seeds 5 days 10 lines 5207
+seed 5 day 5 lines 90 digest f4b9e8b163aa5748
+seed 5 day 6 lines 94 digest 57f47b879fe386be
+seed 5 day 7 lines 77 digest 1347d558c5565d21
+seed 5 day 8 lines 91 digest 6c065c5b98485528
+seed 5 day 9 lines 99 digest 92021f6f369c2043
+seed 5 day 10 lines 85 digest 1f8fde123d2f365a
+seed 5 lines 1029 digest 21ae66900f783bc9
+seeds 5 days 10 lines 5226
 the first 80 lines of seed 1:
   d1 t5207220 p0 -> Person(PersonId(1)) Say Hello there.
   d1 t5207280 p1 -> Person(PersonId(0)) Say Hey, Bedre Harlley!
@@ -64,15 +64,15 @@ the first 80 lines of seed 1:
   d1 t5207880 p19 -> Person(PersonId(20)) Say Hello there, Kas Yarr.
   d1 t5207940 p5 -> Person(PersonId(3)) Say Hey, Bedre Brantham!
   d1 t5207940 p20 -> Person(PersonId(19)) Say Hello, Cadre Yarr!
-  d1 t5208360 p8 -> Person(PersonId(9)) Say Hello, Lemon Marler.
-  d1 t5208420 p9 -> Person(PersonId(8)) Say Hey, Jola Marler!
+  d1 t5208120 p8 -> Person(PersonId(9)) Say Hello, Lemon Marler.
+  d1 t5208180 p9 -> Person(PersonId(8)) Say Hey, Jola Marler!
   d1 t5208420 p25 -> Person(PersonId(26)) Say Hello there.
   d1 t5208480 p26 -> Person(PersonId(25)) Say Hey, Lela Quillham!
   d1 t5208480 p22 -> Person(PersonId(23)) Say Hello, Wis Dray.
   d1 t5208540 p23 -> Person(PersonId(22)) Say Hello, Fad Dray!
   d1 t5208540 p20 -> Person(PersonId(19)) Say This morning is good.
-  d1 t5208720 p10 -> Person(PersonId(8)) Say Hello, Jola Marler.
-  d1 t5208780 p8 -> Person(PersonId(10)) Say Hello, Malin Marler!
+  d1 t5208660 p10 -> Person(PersonId(8)) Say Hello, Jola Marler.
+  d1 t5208720 p8 -> Person(PersonId(10)) Say Hello, Malin Marler!
   d1 t5208900 p17 -> Person(PersonId(18)) Say Hello, Mad Venn.
   d1 t5208960 p18 -> Person(PersonId(17)) Say Hello.
   d1 t5208960 p15 -> Person(PersonId(16)) Say Hello there.
@@ -82,11 +82,11 @@ the first 80 lines of seed 1:
   d1 t5209140 p14 -> Person(PersonId(13)) Say Hello, Win Haskley!
   d1 t5209200 p28 -> Person(PersonId(29)) Say Hey there, Gad Fenn.
   d1 t5209260 p29 -> Person(PersonId(28)) Say Hello.
-  d1 t5209320 p10 -> Person(PersonId(8)) Say The morning is nice.
-  d1 t5209380 p8 -> Person(PersonId(10)) Say This morning is fine.
-  d1 t5209440 p9 -> Open Say They don't bring me timber now.
+  d1 t5209260 p10 -> Person(PersonId(8)) Say The morning is good.
+  d1 t5209320 p8 -> Person(PersonId(10)) Say This morning is good.
   d1 t5209440 p12 -> Person(PersonId(13)) Say Hello, Win Haskley.
-  d1 t5209500 p13 -> Person(PersonId(12)) Say Hey.
+  d1 t5209500 p13 -> Person(PersonId(12)) Say Hello.
+  d1 t5209560 p9 -> Open Say They don't bring me timber now.
   d1 t5209680 p4 -> Person(PersonId(3)) Say Hello there, Bedre Brantham.
   d1 t5209740 p3 -> Person(PersonId(4)) Say Hello, Kana Brantham!
   d1 t5210100 p13 -> Person(PersonId(14)) Say The morning is good.

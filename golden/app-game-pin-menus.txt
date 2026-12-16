@@ -146,7 +146,7 @@ Leave -> Group(4)
 == neighbour refused s1 menu now
 known []
 == view Out s1 menu now
-known [PersonId(9)]
+known []
 == view Far s1 menu now
 known []
 == view Middle s1 menu now
@@ -165,7 +165,7 @@ known [PersonId(0)]
 == neighbour refused s2 menu now hash=8162dd3ec60a79d1 lines=1
 == view Out s2 menu now hash=acf3b983d96ae4e9 lines=1
 == view Far s2 menu now hash=acf3b983d96ae4e9 lines=1
-== view Middle s2 menu now hash=4b44d200931db942 lines=1
+== view Middle s2 menu now hash=acf3b983d96ae4e9 lines=1
 == view Near s2 menu now hash=4b44d200931db942 lines=1
 == talk s3 menu now hash=bd4a8f6a7c1694a3 lines=2
 == menus s3 sweep hash=44a407d565874049 lines=156
@@ -182,4 +182,4 @@ known [PersonId(0)]
 == view Middle s3 menu now hash=dbb3ce5e3aa7a076 lines=1
 == view Near s3 menu now hash=dbb3ce5e3aa7a076 lines=1
 == group s122 menu now
-known [PersonId(7), PersonId(14)]
+known []

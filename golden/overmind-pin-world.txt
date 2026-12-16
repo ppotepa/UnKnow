@@ -1,4 +1,4 @@
-world seed 1 people 17 world ead7af8cc9a394cb
+world seed 1 people 17 world 4aebdf87637eef90
 from_world society 731fbdd608d90584 minds 45964139660af7a2 town 30e0fcc0bae2e4f4 rumours 26
   person 0 holds 4 coins 13 health 100 trade farmer
   person 1 holds 4 coins 31 health 100 trade acolyte
@@ -265,7 +265,7 @@ call 23 day 23 seed 1 society b368bc045693c645 town 82d1dc16763aac44 digest e2c0
 replay tally true decide: 72
 replay tally true react: 20
 end society b368bc045693c645 minds 96cd82852a605517 town 82d1dc16763aac44 rumours 35
-world seed 2 people 17 world c8b0eb9cf8e8c467
+world seed 2 people 17 world ba2323f1b285312e
 from_world society c69ac276bce9a8d8 minds 766215f449adedb9 town 95dc95537c6edcfc rumours 24
   person 0 holds 6 coins 27 health 100 trade farmer
   person 1 holds 2 coins 34 health 100 trade carpenter
@@ -498,7 +498,7 @@ call 23 day 23 seed 2 society ad8da677b148abb8 town 383a26c6cb84c0a8 digest 5fd4
 replay tally true decide: 110
 replay tally true react: 24
 end society ad8da677b148abb8 minds 2855f149e5ef90e7 town 383a26c6cb84c0a8 rumours 33
-world seed 3 people 17 world f045c17bdde155fd
+world seed 3 people 17 world 8baeaf5fcce3da8d
 from_world society 566bbba7e2d4b228 minds b43fe9c1711e707b town 98f50668285b52ae rumours 32
   person 0 holds 6 coins 32 health 100 trade farmer
   person 1 holds 9 coins 33 health 100 trade stallkeeper
