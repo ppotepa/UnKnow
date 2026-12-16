@@ -637,11 +637,20 @@ fn found(m: &Message, c: &Clause, text: &str, f: &Frame) -> Option<Reading> {
             });
             let mut content = Content::new(event.unwrap_or(super::Concept::Do));
             content.frame = Some(Frame { message: Some(Box::new(cand)), ..f.clone() });
-            return Some(Reading {
-                utt: super::Utterance { act: old_act(act), content: Some(content), cue: None },
-                confidence: 70,
-                certainty: super::Certainty::Sure,
-            });
+            let mut old = old_act(act);
+            if act == mcl::Act::AskWh {
+                // the question word of the line (a message has only the asked role)
+                let core = OPENERS.iter().find_map(|o| text.strip_prefix(o)).unwrap_or(text);
+                old = super::Act::AskWh(match core.split(' ').next().map(lower).as_deref() {
+                    Some("who" | "whom") => super::Wh::Who,
+                    Some("whose") => super::Wh::Whose,
+                    Some("where") => super::Wh::Where,
+                    Some("when") => super::Wh::When,
+                    Some("why") => super::Wh::Why,
+                    _ => super::Wh::What,
+                });
+            }
+            return Some(Reading { utt: super::Utterance { act: old, content: Some(content), cue: None }, confidence: 70, certainty: super::Certainty::Sure });
         }
     }
     None
@@ -701,6 +710,18 @@ fn wh_fronted(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading> {
         let roles = fronted_roles(&lower(&c.before[0]));
         if roles.is_empty() {
             continue;
+        }
+        // "Who is the baker?": the question word is the subject and the rest its complement
+        if c.group.lemma == "be" && matches!(lower(&c.before[0]).as_str(), "who" | "what") {
+            let after: Vec<String> = c.before[1..].iter().chain(c.after.iter()).cloned().collect();
+            let asked = Clause { before: vec![c.before[0].clone()], after, ..c.clone() };
+            for f in frames_of(&c.group) {
+                if let Some(m) = clause_message(&asked, &f, cx).filter(|m| message_known(m, cx)) {
+                    if let Some(r) = found(&m, &c, text, &f) {
+                        return Some(r);
+                    }
+                }
+            }
         }
         let inner = Clause { before: c.before[1..].to_vec(), ..c.clone() };
         for f in frames_of(&c.group) {
@@ -906,7 +927,8 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
         let mut first = a.readings[0].clone();
         // The older reading's act stands where the composer words the message under it as well ("Can I see the knife?" asks for the knife).
         let act = super::adapt::mcl_act(first.utt.act);
-        if act != message.act {
+        let simple_future = matches!(message.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.aspect.is_none() && attrs.tense.is_some_and(|t| t.0 == Tense::Future));
+        if act != message.act && (matches!(act, mcl::Act::Request | mcl::Act::Offer) && matches!(message.act, mcl::Act::AskIf | mcl::Act::Assert) || act == mcl::Act::Promise && message.act == mcl::Act::Assert && simple_future) {
             let cand = Message { act, ..message.clone() };
             if cand.validate().is_ok() && (worded_as(&cand, text) || without_any(text).is_some_and(|t| worded_as(&cand, &t))) {
                 message = cand;
