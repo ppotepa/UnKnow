@@ -20,6 +20,8 @@ pub mod stream {
     pub const VOICE: u16 = 6;
     /// Terrain.
     pub const TERRAIN: u16 = 7;
+    /// The eleven further traits of a persons character (5S5).
+    pub const CHARACTER: u16 = 8;
 }
 
 const fn mix(mut z: u64) -> u64 {

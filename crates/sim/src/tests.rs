@@ -239,6 +239,7 @@ fn person(id: u32, home: u32, work: u32, routine: Vec<Slot>, rest: Tension, temp
         routine,
         rest,
         sheet: world::Sheet::new([5; 7], [world::Skill::Read, world::Skill::Speak, world::Skill::Charm]),
+        character: world::Character::MID,
     }
 }
 

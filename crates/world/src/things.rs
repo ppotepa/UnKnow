@@ -1326,6 +1326,7 @@ mod tests {
             routine: vec![Slot { minute: 0, activity: Activity::Work, place: PlaceId(work) }],
             rest: Tension::ZERO,
             sheet: Sheet::new([5; 7], [Skill::Read, Skill::Speak, Skill::Charm]),
+            character: crate::Character::MID,
         };
         let mut w = town();
         w.people = vec![person(0, 1), person(1, 0)];
