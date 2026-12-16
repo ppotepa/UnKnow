@@ -28,8 +28,8 @@ use std::collections::BTreeMap;
 
 /// The texts of the depth-two set (12 attribute sets, one filler: 5,093 texts on 2026-12-16) that read back as the
 /// same MCL (or, for one text said for several acts, one of them) or as a message said with the same words, at least:
-/// raised with the reader, never lowered. Before 5L10 it is 327 (232 the same MCL, 95 the same words).
-pub const READS_BACK_AT_LEAST: usize = 327;
+/// raised with the reader, never lowered. Before 5L10 it was 327 (232 the same MCL, 95 the same words); after the reader of 5L10 5,076.
+pub const READS_BACK_AT_LEAST: usize = 5076;
 
 fn parity(e: &Ent) -> Option<bool> {
     match e {

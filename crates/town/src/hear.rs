@@ -210,6 +210,10 @@ pub fn met<'a>(people: &'a [world::Person], minds: &'a Minds, listener: PersonId
 pub fn recall_plan(r: &Reading, h: &Hearing, minds: &Minds) -> Option<(Content, Certainty)> {
     let mut asked = r.clone();
     asked.utt.act = Act::Assert;
+    // The question is asked by its roles: the tense its words carry (a past with no day) is no day to look for.
+    if let Some(c) = asked.utt.content.as_mut() {
+        c.frame = None;
+    }
     asked.certainty = Certainty::Sure;
     let claim = normalise(&asked, h).ok()?.held.claim;
     let held = minds.held(h.listener, &claim)?;
@@ -529,6 +533,14 @@ mod tests {
         let (c, _) = asked(&minds, "Did I give you the bread?").expect("answered");
         assert_eq!(c.pred, Concept::Give);
         assert_eq!(c.time, Time::Yesterday);
+    }
+
+    #[test]
+    fn a_questions_past_with_no_day_still_finds_the_dated_memory() {
+        let minds = told_to_listener("I gave you the bread yesterday.", 0);
+        let r = read("Did I give you the bread?");
+        assert!(r.utt.content.as_ref().is_some_and(|c| c.frame.is_some() || c.pred == Concept::Give));
+        assert!(recall_plan(&r, &hearing(&known), &minds).is_some());
     }
 
     #[test]
