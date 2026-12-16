@@ -171,7 +171,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 6G1	6	G	5G4	S	done		Animation tied to the real state: idle, walk, run, talk, listen, work, carry, chop	`art`, `app-game/src/view.rs`	a sheet of each; probe state matches the picture
 6G2	6	G	6G1	S	done		Animation: attack, defend, hit, stunned, sleep, death; animals	`art`, `app-game/src/beasts.rs`	a sheet of each
 6G3	6	G	2G6	S	done		Objects used through one mechanism of capabilities: tree (look, fell), bush, flowers, stone, door, chest, bed, chair, well, fire, table, fen	`world` (capabilities), `app-game/src/game.rs`	each object offers and performs its actions by key and mouse
-6G4	6	G	6G2	S	open		Combat that can be read: start, target, attack, damage, end; marks of damage; the enemy's portrait; states named	`app-game`, `art`	a fight with the boar by probe and pictures
+6G4	6	G	6G2	S	done		Combat that can be read: start, target, attack, damage, end; marks of damage; the enemy's portrait; states named	`app-game`, `art`	a fight with the boar by probe and pictures
 6G5	6	G	1G5	S	done		Talk between villagers seen in the world: out of range, detected, partly heard, fully heard, ended; far off a dimmed bubble with moving dots	`app-game/src/bubbles.rs`	pictures at four distances
 7L1	7	L	6L5	H	open		The reserved set run once and reported as found: form read, unknown tokens, adequate replies	runs; lingua.md	the three numbers stated, met or not
 7L2	7	L	7L1	owner	open		A sheet of 60 exchanges for the owner to grade from 1 to 5	`docs/lingua-sheet.tsv`	the owner's grades recorded

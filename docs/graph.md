@@ -23,7 +23,6 @@ flowchart LR
   5S6["5S6 S"]
   5S8["5S8 S"]
   5S9["5S9 S"]
-  6G4["6G4 S"]
   6L1["6L1 S"]
   5L10 --> 6L1
   6L2["6L2 S"]
