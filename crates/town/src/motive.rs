@@ -2030,6 +2030,13 @@ impl Life {
         }
     }
 
+    /// Whether `listener` has the words of `plan` and `who` can say them.
+    fn follows(&mut self, who: PersonId, listener: PersonId, plan: &SpeechPlan, cx: &Ctx) -> bool {
+        let g = Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: Vec::new(), quote: None };
+        let (concepts, (knows, _), (_, says)) = (plan_concepts(plan), self.chat.words(listener, &g), self.chat.words(who, &g));
+        concepts.iter().all(|c| knows.contains(c) && says.contains(c))
+    }
+
     /// Lines about the player (masterplan 4S7), in `murmur_candidates`' third and fourth place.
     fn player_candidates(&mut self, who: PersonId, near: &[(i32, PersonId)], working: bool, cx: &mut Ctx, push: &mut dyn FnMut(Candidate)) {
         use crate::player_facts::{self as pf, Pending};
@@ -2048,7 +2055,8 @@ impl Life {
             relevance,
             plan: Some(plan),
             message: None,
-            intent: Intent::Sincere,
+            // What a person said of themself is no state of the world: it is passed on as heard, not asserted.
+            intent: Intent::Opinion,
             alt_of: None,
         };
         let name_of = |chat: &crate::speech::Chat, s: PersonId| match chat.given_name(who, s) {
@@ -2074,16 +2082,21 @@ impl Life {
                 let Some(index) = self.chat.facts().to_pass(who, o, subject, now) else { continue };
                 let said = self.chat.facts().of(who, subject)[index].said.clone();
                 let Some(p) = pf::heard_plan(&said, &who_is, false) else { continue };
+                // What the listener cannot follow, it is not told.
+                if !self.follows(who, o, &p, cx) {
+                    continue;
+                }
                 self.chat.facts_mut().set_pending(who, Pending::Gossip { to: o, subject, index, plan: p.clone() });
                 push(mk(CandKind::Tell, o, 35, 55, p));
                 break;
             }
         }
         // Said back, and asked: to a visitor near.
-        for &(_, o) in near.iter().filter(|&&(_, o)| o.index() >= self.folk) {
+        let folk = self.folk;
+        for &(_, o) in near.iter().filter(|&&(_, o)| o.index() >= folk) {
             if let Some(index) = self.chat.facts().to_voice(who, o) {
                 let said = self.chat.facts().of(who, o)[index].said.clone();
-                if let Some(p) = pf::heard_plan(&said, &Arg::Addressee, true) {
+                if let Some(p) = pf::heard_plan(&said, &Arg::Addressee, true).filter(|p| self.follows(who, o, p, cx)) {
                     self.chat.facts_mut().set_pending(who, Pending::Voice { subject: o, index, plan: p.clone() });
                     push(mk(CandKind::Tell, o, 45, 70, p));
                 }

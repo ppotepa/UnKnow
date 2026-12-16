@@ -367,6 +367,7 @@ pub fn question_plan(kind: Kind) -> Option<SpeechPlan> {
 mod tests {
     use super::*;
     use crate::handle::Stand;
+    use crate::organic::SpeechTarget;
     use crate::speech::{Spoken, Utter, Volume};
     use crate::{Board, Ctx, Life};
     use kernel::{PlaceId, Unit};
@@ -441,6 +442,12 @@ mod tests {
             self.life.say(u, &mut cx);
             let player = self.player;
             self.pass(14).into_iter().filter(|s| s.utter.to == Some(player)).collect()
+        }
+
+        /// What was said to the player, by whom, among the last emissions.
+        fn to_player(&self) -> Vec<(u32, String)> {
+            let me = self.player;
+            self.life.chat().emissions().iter().filter(|e| e.target == SpeechTarget::Person(me)).map(|e| (e.speaker.0, e.surface.clone())).collect()
         }
 
         fn held(&self, who: PersonId) -> Vec<Fact> {
@@ -522,5 +529,77 @@ mod tests {
         assert_eq!(third.hops, 3);
         assert!(third.percent < got.percent);
         assert!(t.life.chat.facts_mut().pass_on(c, a, t.player, 0, now).is_none(), "a third hand is the last");
+    }
+
+    /// Two townsmen standing near each other, and the one they are standing by is `a`.
+    fn pair_near(t: &mut Town, idle: bool) -> (PersonId, PersonId) {
+        for _ in 0..(48 * 60) {
+            let st = crate::speech::resident_stands(&t.sim);
+            for a in 0..16usize {
+                for b in 0..16usize {
+                    if a != b && (!idle || t.sim.bodies()[a].activity != world::Activity::Work) && st[a].place.is_some() && st[a].place == st[b].place {
+                        let d = (st[a].tile.x - st[b].tile.x).abs().max((st[a].tile.y - st[b].tile.y).abs());
+                        if d <= 3 {
+                            return (PersonId(a as u32), PersonId(b as u32));
+                        }
+                    }
+                }
+            }
+            t.sim.advance(60);
+        }
+        panic!("no two townsmen near each other");
+    }
+
+    /// Tells `a` that the player is a farmer and lets `a` and `b`, who like each other, pass the hour; the lines said.
+    fn told_to_a_and_passed_to_b(t: &mut Town) -> (PersonId, PersonId, Vec<Spoken>) {
+        let (a, b) = pair_near(t, false);
+        t.soc.minds.adjust(a, b, 40, 30, 10);
+        t.soc.minds.adjust(b, a, 40, 30, 10);
+        t.stand_by(a);
+        t.say_to(a, "I am a farmer.");
+        let mut lines = Vec::new();
+        for _ in 0..180 {
+            lines.extend(t.pass(20));
+        }
+        (a, b, lines)
+    }
+
+    #[test]
+    fn what_a_villager_was_told_is_passed_to_another_as_heard() {
+        let mut t = counter(1);
+        let (a, b, _) = told_to_a_and_passed_to_b(&mut t);
+        assert_eq!(t.held(a)[0].evidence, Evidence::Told);
+        let got: Vec<Fact> = t.held(b).into_iter().filter(|f| f.said.kind == Kind::Trade).collect();
+        assert_eq!(got.len(), 1, "B holds it once: {got:?}");
+        assert_eq!((got[0].evidence, got[0].teller, got[0].hops), (Evidence::Hearsay, a, 2));
+        assert!(got[0].percent < t.held(a)[0].percent);
+    }
+
+    #[test]
+    fn a_claim_made_to_one_villager_is_heard_back_from_another() {
+        let mut t = counter(1);
+        let (a, b, _) = told_to_a_and_passed_to_b(&mut t);
+        let heard = t.to_player();
+        eprintln!("PROBE the player told villager {} \"I am a farmer.\"; to the player, said: {heard:?} (villager {} was told by {})", a.0, b.0, a.0);
+        let back: Vec<_> = heard.iter().filter(|(who, l)| *who == b.0 && l.contains("heard") && l.contains("farmer")).collect();
+        assert_eq!(back.len(), 1, "B says it back once, as heard: {heard:?}");
+        assert!(t.held(b).iter().any(|f| f.voiced), "marked said");
+        // Not said again.
+        t.pass(1200);
+        let again = t.to_player().iter().filter(|(who, l)| *who == b.0 && l.contains("farmer")).count();
+        assert_eq!(again, 1);
+    }
+
+    #[test]
+    fn a_villager_who_knows_nothing_asks_one_open_question_a_day() {
+        let mut t = counter(1);
+        let (a, _) = pair_near(&mut t, true);
+        t.stand_by(a);
+        t.pass(3 * 3600);
+        let day = t.sim.now().day();
+        let asked: Vec<_> = t.to_player().into_iter().filter(|(who, l)| *who == a.0 && l.ends_with('?')).collect();
+        eprintln!("PROBE open question of villager {}: {asked:?}", a.0);
+        assert_eq!(asked.len(), 1, "{asked:?}");
+        assert_eq!(t.life.chat().facts().asked(a, t.player).map(|q| q.day), Some(day as u32));
     }
 }
