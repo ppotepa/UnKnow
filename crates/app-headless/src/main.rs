@@ -40,6 +40,7 @@ mod save;
 mod probe;
 mod person_reward;
 mod trainlog;
+mod weights;
 mod leader_run;
 #[cfg(test)] mod lines_pin;
 
@@ -233,7 +234,7 @@ impl Town {
         let mut soc = Society::from_world(sim.world(), nobody(), sim.now());
         let mut life = Life::new(&sim, &mut soc);
         if group_conversations { life.enable_group_conversations(); }
-        if let Some(cfg) = minds { life.set_minds(town::minds::Minds::new(cfg, params.seed, sim.world().people.len())); }
+        if let Some(cfg) = minds { life.set_minds(town::minds::Minds::try_new(cfg, params.seed, sim.world().people.len()).map_err(std::io::Error::other)?); }
         life.record_choices(choices.is_some() || run_choices.is_some() || capture_choices);
         journal.begin(sim.world(), sim.now());
         let mut town = Town { sim, soc, board, life, journal, file, choices, run_choices, capture_choices, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen: 0, events: None, state: None, person: None, leader: None, train: None };
@@ -626,6 +627,7 @@ fn minds_config(will: Option<&str>, learn: Option<&str>) -> std::io::Result<Opti
     Ok(Some(Config::with(mode, bandit)))
 }
 
+
 fn main() -> std::io::Result<()> {
     let mut params = Params::default();
     let mut days = 7u32;
@@ -666,6 +668,7 @@ fn main() -> std::io::Result<()> {
   --leader off|calm|neurotic  Each morning the villagers report to a leader who posts tasks, hires and pays wages (packet 6S11; off by default)\n\
   --leader-change DAY       On that day the office holder changes, to a leader of the other kind (needs --leader)\n\
   --train-log PATH          With --will net or compare: each weighing's 138 inputs and its day's reward, for mind-train (packet 7S4; read-only)\n\
+  --weights FILE            With --will net or compare: the trained readout weights from mind-train (packet 7S8); refused when made for another seed; off by default\n\
   --person-reward           Each morning: the reward of each person for the day before, in thousandths (a line in the chronicle, the first five on the run; read-only)\n\
   --timing                  Print wall-clock latency per game-minute tick and per morning (microseconds)\n\
   --events PATH             Write one row for each happening (PATH) and each line said and heard (PATH.said), with no hash, for scripts/same_run.ps1
@@ -687,6 +690,7 @@ fn main() -> std::io::Result<()> {
     let state_on = args.iter().any(|a| a == "--state");
     args.retain(|a| a != "--state");
     let train_log_path = take_word(&mut args, "--train-log")?;
+    let weights_path = take_word(&mut args, "--weights")?;
     let person_on = args.iter().any(|a| a == "--person-reward");
     args.retain(|a| a != "--person-reward");
     let leader_word = take_word(&mut args, "--leader")?;
@@ -769,6 +773,16 @@ fn main() -> std::io::Result<()> {
             _ => {}
         }
     }
+    let minds = match weights_path.as_deref() {
+        None => minds,
+        Some(path) => {
+            let Some(cfg) = minds else { return Err(std::io::Error::other("--weights needs --will net or --will compare")) };
+            if record_run_path.is_some() {
+                return Err(std::io::Error::other("--weights cannot be combined with --record-run"));
+            }
+            Some(weights::with_weights(cfg, path, params.seed)?)
+        }
+    };
 
     if probing {
         if scenario != world::Scenario::Road {

@@ -38,6 +38,7 @@ dependencies = [
  "kernel",
  "know",
  "lingua",
+ "mind",
  "overmind",
  "sim",
  "town",
