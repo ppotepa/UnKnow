@@ -22,7 +22,7 @@ Every run ends `living: reconcile ok`. No one is hungry on any day of any run (h
 ## What it says
 
 - Health holds: the hungry median is 0 of 30 on all five seeds, as in the dev arm. `full` does not break hunger.
-- Talks and quarrels are within a few percent of the dev arm (talks 1.5 to 8.5 percent higher in full, quarrels equal but seed 5, 187 against 168).
+- Talks are 2 to 9 percent higher in full; quarrels are equal on seeds 1 to 4 (within 3) and 11 percent higher on seed 5 (187 against 168).
 - Lines said fall by 7 to 18 percent (2090 to 2452 against 2538 to 2873), and requests nearly vanish: 3 to 5 per mille of the lines against 44 to 84 (about 8 to 12 requests a run against 114 to 241).
 - Wall time is the same or a little lower (20.6 to 25.4 s against 21.7 to 26.9 s): fewer lines to compose make up for what the net costs in the headless run.
 
@@ -45,4 +45,4 @@ The drop in lines and in requests is the net (`--will net`): with the net choosi
 ## Game timings (release, one machine)
 
 - Draw bench (`cargo test -p app-game --release draw_bench -- --ignored --nocapture`): 288 to 368 microseconds a frame (three rounds: 368, 299, 289). Drawing does not depend on the profile.
-- Step bench (`step_bench`, 20,000 game steps after 3,000 of warm-up, the town of 16 on seed 1, two rounds each, dev first): mean 32.5 and 37.1 microseconds with dev, 30.4 and 30.0 with full; median 4 in both; p99 206 and 213 with dev, 234 and 227 with full; worst 23 to 29 ms with dev, 24 to 26 ms with full. Nearly every step does nothing; the worst step is the once-a-minute tick of the town. In the game the net adds a slice to the tick in the p99 (about 10 percent) but not to the mean: attention skips about 30 percent of the far residents' turns, which pays for it. The net's 1.6 times on a tick shows in the tail of the steps, not in a frame: the worst step stays about 25 ms, far under the 1,000 ms a minute of game time takes at the normal pace.
+- Step bench (`step_bench`, 20,000 game steps after 3,000 of warm-up, the town of 16 on seed 1, two rounds each, dev first): mean 32.5 and 37.1 microseconds with dev, 30.4 and 30.0 with full; median 4 in both; p99 206 and 213 with dev, 234 and 227 with full; worst 23 to 29 ms with dev, 24 to 26 ms with full. Nearly every step does nothing; the worst step is the once-a-minute tick of the town. With full the p99 is about 10 percent higher and the mean is not higher (the run order and noise are of that size; attention is on in full and skips turns, which I did not separate from the net). The net's 1.6 times on a tick therefore does not show as a slower mean step here; the worst step stays about 25 ms either way.
