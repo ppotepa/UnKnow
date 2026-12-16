@@ -287,6 +287,9 @@ impl Bld {
             let kin = matches!(c.patient, Arg::Thing { concept: EConcept::Family, .. });
             let cands: &[Role] = if kin {
                 &[Role::Theme]
+            } else if self.free && c.pred == EConcept::Look {
+                // "Are you looking for me?": whom one looks for is what the look is for
+                &[Role::Theme]
             } else if self.free {
                 &[Role::Recipient, Role::Patient, Role::Goal, Role::Source, Role::Topic]
             } else {
@@ -312,7 +315,11 @@ impl Bld {
         } else if let (Some(o), false) = (owner, matches!(c.owner, Arg::None)) {
             // An owner with no thing to hold: it is the possessor of nothing here.
             let _ = o;
-            self.lose("owner");
+            // "Where is your axe?": the owner is already the "your" of the thing the clause is about
+            let said_by_det = matches!((&c.owner, &c.agent), (Arg::Addressee, Arg::Thing { det: Det::Your, .. }) | (Arg::Speaker, Arg::Thing { det: Det::My, .. }));
+            if !(self.free && said_by_det) {
+                self.lose("owner");
+            }
         }
         if let Some(id) = self.arg(&c.place, None, None) {
             self.put(&mut roles, &[Role::Place], &ok, id, "role");

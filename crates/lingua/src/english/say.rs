@@ -607,7 +607,9 @@ impl B {
         }
         if let Some(p) = &s.patient {
             let id = self.np(p, None, None);
-            self.put(&mut roles, &[Role::Recipient, Role::Patient, Role::Goal, Role::Source], &ok, id);
+            // "Are you looking for me?": whom one looks for is what the look is for
+            let cands: &[Role] = if legend::name_of(concept) == "Look" { &[Role::Theme] } else { &[Role::Recipient, Role::Patient, Role::Goal, Role::Source] };
+            self.put(&mut roles, cands, &ok, id);
         }
         let counts = matches!(thing, Some(Np::Bare(_) | Np::Some(_) | Np::A(_) | Np::The(_) | Np::This(_) | Np::Det(..)));
         if let Some(t) = thing {

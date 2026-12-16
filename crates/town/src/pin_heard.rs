@@ -189,6 +189,16 @@ fn frame_only_difference() {
     lingua::english::speech::set_frame_only(true);
     let now = table();
     lingua::english::speech::set_frame_only(false);
+    // what the composer says of the older reading's message, for each differing line (UKNOWN_SAIDBACK=1)
+    if std::env::var_os("UKNOWN_SAIDBACK").is_some() {
+        let groups: [Vec<String>; 3] = [baseline_lines(), corpus_lines(), PROBE.iter().map(|s| s.to_string()).collect()];
+        for text in groups.iter().flatten() {
+            let a = Engine.analyze(text, &LanguageContext::everything());
+            if let Some(r) = a.readings.first() {
+                eprintln!("SAID {text:?} => {:?}", lingua::english::speech::said_back(&reading_to_mcl(r).0));
+            }
+        }
+    }
     let pinned = std::fs::read_to_string(golden::workspace_root().join("golden/town-pin-heard.txt")).unwrap_or_default();
     let message = |l: &str| l.split(" | message ").nth(1).unwrap_or("").to_string();
     let (mut rows, mut differ) = (0, 0);

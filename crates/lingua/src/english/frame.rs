@@ -43,11 +43,33 @@ pub(crate) fn worded(m: &mcl::Message) -> Option<String> {
 
 /// Whether the composer says the message as the line, contracted ("I'll go.") or in full ("I will go.", packet 6L1).
 fn worded_as(m: &mcl::Message, text: &str) -> bool {
-    if worded(m).as_deref() == Some(text) {
+    let said = worded(m);
+    if said.as_deref() == Some(text) {
         return true;
     }
     let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &super::constructions::nobody };
-    say(m, &who, Style { contract: false }).ok().as_deref() == Some(text)
+    let full = say(m, &who, Style { contract: false }).ok();
+    if full.as_deref() == Some(text) {
+        return true;
+    }
+    // A number written in digits is the number the composer spells ("5 coins", "five coins": packet 6L9).
+    let digits = numerals(text);
+    [said, full].iter().flatten().any(|s| numerals(s) == digits)
+}
+
+/// The line with each number word written as digits ("five coins" to "5 coins"), for comparing two spellings.
+fn numerals(s: &str) -> String {
+    s.split(' ')
+        .map(|w| {
+            let core = w.trim_end_matches(|c: char| !c.is_alphanumeric());
+            let tail = &w[core.len()..];
+            match super::lexicon::number_word(&core.to_lowercase()) {
+                Some(n) if !core.eq_ignore_ascii_case("one") => format!("{n}{tail}"),
+                _ => w.to_string(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// The acts to try, the commonest first.
@@ -921,7 +943,27 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
         }
     }
     }
-    let Some(r) = b2.or_else(|| direct(text, cx)) else { return };
+    let direct_reading = b2.or_else(|| direct(text, cx));
+    // No reading by the words, but the composer says the older reading's own message back as the line: that message
+    // is the line's message (a formula such as "Nice to meet you." has no verb group to read).
+    if direct_reading.is_none() && old_stands {
+        if let Some(first) = a.readings.first().cloned() {
+            let mut first = first;
+            // only a message that lost nothing: what the older reading lost stays known (`lost`) while it stands alone
+            let (message, lost) = reading_to_mcl(&first);
+            if lost.0.is_empty() {
+                if let Some(c) = first.utt.content.as_mut() {
+                    c.frame = Some(Frame { tense: None, aspect: None, modality: Modality::None, act: None, message: Some(Box::new(message)) });
+                }
+                a.readings[0] = first.clone();
+                if let Some(s) = a.sentences.first_mut() {
+                    *s = first;
+                }
+            }
+        }
+        return;
+    }
+    let Some(r) = direct_reading else { return };
     if keep || old_stands {
         let mut message = reading_to_mcl(&r).0;
         let mut first = a.readings[0].clone();
@@ -1017,6 +1059,10 @@ mod probe_town {
             let a = Engine.analyze(l, &cx);
             let has = a.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()).map(|m| m.spell().replace('\n', " "));
             eprintln!("TL {l:?}: direct {} message {:?}", direct(l, &cx).is_some(), has);
+            if let Some(r) = a.readings.first() {
+                let old = reading_to_mcl(r).0;
+                eprintln!("TL   old message says {:?}", worded(&old));
+            }
             for c in simple_clauses(l) {
                 for f in frames_of(&c.group) {
                     let m = clause_message(&c, &f, &cx);

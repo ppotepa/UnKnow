@@ -449,7 +449,7 @@ const LOOKING_SALT: u64 = 0x4C4F_4F4B;
 
 /// "Are you looking for me?": what a person in a group says to a greeting that may not be theirs.
 fn looking_plan() -> SpeechPlan {
-    Say::new(Act::Clarify, Concept::Look).agent(Np::Addressee).patient(Np::Speaker).plan()
+    Say::new(Act::Clarify, Concept::Look).agent(Np::Addressee).patient(Np::Speaker).ongoing().plan()
 }
 
 /// What the reader made of a line of the player for one listener (lingua.md 13.7, step 3S8c):

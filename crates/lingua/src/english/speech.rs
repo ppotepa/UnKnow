@@ -41,6 +41,12 @@ pub fn frame_only() -> bool {
     FRAME_ONLY.with(|e| e.get())
 }
 
+/// What the composer says of a message as the town's listener would hear it (a measure of packet 6L9: whether the
+/// composer says back the message that was read).
+pub fn said_back(m: &Message) -> Option<String> {
+    super::frame::worded(m)
+}
+
 /// The message of a line to be said: the speaker's plan as MCL (`say`'s message).
 pub fn said(plan: &SpeechPlan) -> (Message, Lost) {
     adapt::reading_to_mcl(&Reading { utt: plan.utt.clone(), confidence: 100, certainty: plan.certainty })

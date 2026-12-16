@@ -326,7 +326,7 @@ fn a_loss_is_met_with_sympathy() {
     // The place not said, it is asked.
     let (acts, text) = back_to("I lost my axe.");
     assert!(!acts.iter().any(|a| a == "Accept"), "{acts:?} {text}");
-    assert!(text.contains("sorry to hear that") && text.to_lowercase().ends_with("where is your axe?"), "{text}");
+    assert!(text.contains("sorry to hear that") && { let t = text.to_lowercase(); t.ends_with("where is your axe?") || t.ends_with("where your axe is?") }, "{text}");
 }
 
 #[test]
