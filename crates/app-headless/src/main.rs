@@ -35,6 +35,7 @@ mod metrics;
 mod setting;
 mod speechlog;
 mod predictlog;
+mod pairs;
 mod save;
 mod probe;
 mod person_reward;
@@ -646,6 +647,7 @@ fn main() -> std::io::Result<()> {
   --save-at DAY:HH:MM PATH  Save the run at that game time (day 0 is the first day, from 06:00) and stop\n\
   --resume PATH             Resume a save (options come from it); --days N runs on to the end of day N\n\
   --predict-log PATH        Write every resolved prediction (pred ...) and a summary per day (pred-day ...), with the Brier term scored before the update; read-only, no hash change\n\
+  --pairs PATH              Write the training pairs of each day (composer lines with their reading, typed lines with their reading and repair); read-only, no hash change\n\
   --speech-log PATH         Write the organic speech records (emit and heard lines) at the end of each day; check them with trace speech PATH\n\
   --fixture flour|flour-no-player|flour-far|flour-far-no-player  Start from the Missing Flour fixture (six people, the inn at noon of day 2) instead of a generated town; use with --speech organic\n\
   --speech-metrics          Print measures of speech at the end: lines per resident per day, exact repeats, distinct share, no-motive share, chat answers (per-mille)\n\
@@ -721,6 +723,7 @@ fn main() -> std::io::Result<()> {
     };
     let speech_log_path = take_word(&mut args, "--speech-log")?;
     let predict_log_path = take_word(&mut args, "--predict-log")?;
+    let pairs_path = take_word(&mut args, "--pairs")?;
     let events_path = take_word(&mut args, "--events")?;
     let fixture_word = take_word(&mut args, "--fixture")?;
     let fixture = match fixture_word.as_deref() {
@@ -822,6 +825,7 @@ fn main() -> std::io::Result<()> {
         speech_logs.push(speechlog::SpeechLog::create(&format!("{path}.said"))?);
     }
     let mut predict_log = predict_log_path.as_deref().map(predictlog::PredictLog::create).transpose()?;
+    let mut pairs_log = pairs_path.as_deref().map(|p| pairs::PairsLog::create(p, params.seed, days)).transpose()?;
     let world = town.sim.world();
     println!("world {} seed {} hash {:016x}", world.name, params.seed, world.hash());
     println!("places {} people {}", world.places.len(), world.people.len());
@@ -840,6 +844,7 @@ fn main() -> std::io::Result<()> {
         let evening = town.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
         advance_logged(&mut town, 18 * 3600 - 27_000, &mut tally, &mut speech_logs)?;
         if let Some(log) = &mut predict_log { log.append(&town, day)?; }
+        if let Some(log) = &mut pairs_log { log.append(day)?; }
         let m = town.sim.mood();
         let Tally { talks, quarrels, incidents, tellings, attacks } = tally;
         println!(
@@ -862,6 +867,7 @@ fn main() -> std::io::Result<()> {
     for log in speech_logs { log.finish()?; }
     town.finish_events()?;
     if let Some(log) = predict_log { log.finish()?; }
+    if let Some(log) = pairs_log { log.finish()?; }
     println!("groups {} world mood level {}%", town.sim.groups().len(), percent(town.sim.world_mood().level()));
     if let Some(receipt) = town.end()? { println!("{}", receipt.recorded_line()); }
     if let Some(l) = town.life.living() {
