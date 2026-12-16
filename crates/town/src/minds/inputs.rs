@@ -479,4 +479,92 @@ mod tests {
             assert_eq!(bare(&rules), bare(&cmp), "seed {seed}: compare mode changed a rule decision");
         }
     }
+
+    /// A town run with the speech pointers on or off; the hash, the records and what was counted.
+    fn run_pointing(seed: u64, days: u32, on: bool) -> (u64, Vec<String>, crate::minds::speech::PickTally, Option<crate::minds::speech::PickNote>) {
+        let world = genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() });
+        let mut board = Board::on_square(&world);
+        let mut sim = Sim::new(world);
+        let mut soc = Society::from_world(sim.world(), persona(), sim.now());
+        soc.enable_affect();
+        let mut life = Life::new(&sim, &mut soc);
+        let mut m = crate::minds::Minds::new(Config::with(Mode::Compare, false), seed, sim.world().people.len());
+        m.point_speech(on);
+        life.set_minds(m);
+        life.record_choices(true);
+        life.set_living(&sim);
+        life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        for _ in 0..days * 24 * 60 {
+            sim.advance(60);
+            let mut timed = Vec::new();
+            sim.drain_timed(&mut timed);
+            let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+            for t in &timed {
+                life.happening(t, None, &mut cx);
+            }
+            life.tick(&mut cx);
+            if cx.sim.now().day() > cx.board.day && cx.sim.now().hour() >= 6 {
+                life.morning(&mut cx);
+            }
+            life.take();
+        }
+        let hash = crate::domain_hash(&sim, &soc, &life, &board);
+        let (t, n) = { let m = life.minds.as_ref().unwrap(); (m.pick_tally(), m.last_pick()) };
+        (hash, life.take_records(), t, n)
+    }
+
+    /// The choices are record ids; the same records in another order choose the same records.
+    #[test]
+    fn speech_pointers_choose_record_ids_and_not_by_order() {
+        let mut state = 0x2545_f491_4f6c_dd1du64;
+        let mut next = |n: usize| {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            ((state >> 33) as usize) % n
+        };
+        let mut m = crate::minds::Minds::new(Config::with(Mode::Compare, false), 3, 16);
+        let (mut acts, mut tos, mut abouts, mut speaks) = (0, 0, 0, 0);
+        for (n, c) in contexts().into_iter().enumerate() {
+            let who = kernel::PersonId((n % 16) as u32);
+            let feats = [mind::heads::Feats::new().set(mind::heads::at::URGENCY, Fx::from_ratio((n % 9) as i32, 10))];
+            m.head_scores(who, &feats, 1);
+            let p = m.pick_speech(who, &c);
+            assert_eq!(p, m.pick_speech(who, &c), "not deterministic");
+            // Ids are records of the kind the head points at.
+            let kind = |id: Option<u8>| id.map(|i| crate::context::kind_of(&c.records[i as usize]));
+            assert!(kind(p.act).is_none_or(|k| k == 12), "act is not a candidate");
+            assert!(kind(p.to).is_none_or(|k| k == 1 || k == 2), "to is not a person");
+            assert!(kind(p.about).is_none_or(|k| matches!(k, 3 | 5 | 6 | 8 | 9)), "about is not a thing to speak of");
+            assert_eq!(p.act.is_none(), !c.records.iter().any(|r| matches!(r, Record::Candidate { .. })));
+            acts += p.act.is_some() as u32;
+            tos += p.to.is_some() as u32;
+            abouts += p.about.is_some() as u32;
+            speaks += p.whether as u32;
+            let bytes = |id: Option<u8>| id.map(|i| c.records[i as usize].to_bytes());
+            let mut d = c.clone();
+            for k in (1..d.records.len()).rev() {
+                let j = next(k + 1);
+                d.records.swap(k, j);
+            }
+            let q = m.pick_speech(who, &d);
+            let bytes_d = |id: Option<u8>| id.map(|i| d.records[i as usize].to_bytes());
+            assert_eq!((bytes(p.act), bytes(p.to), bytes(p.about), p.whether, p.when), (bytes_d(q.act), bytes_d(q.to), bytes_d(q.about), q.whether, q.when), "context {n}");
+        }
+        assert!(acts > 20 && tos > 20 && abouts > 20 && speaks > 0, "{acts} {tos} {abouts} {speaks}");
+    }
+
+    /// In play, pointing is counted and changes nothing; off, it counts nothing.
+    #[test]
+    fn speech_pointing_in_play_changes_nothing_and_is_counted() {
+        for seed in 1..=2 {
+            let (h0, r0, t0, n0) = run_pointing(seed, 3, false);
+            let (h1, r1, t1, n1) = run_pointing(seed, 3, true);
+            let (h2, r2, t2, _) = run_pointing(seed, 3, true);
+            assert_eq!(t0, Default::default());
+            assert!(n0.is_none());
+            assert_eq!((h0, &r0), (h1, &r1), "seed {seed}: pointing moved the run");
+            assert_eq!((h1, &r1, t1), (h2, &r2, t2), "seed {seed}: not deterministic");
+            assert!(t1.picks > 0 && t1.with_listener <= t1.picks && n1.is_some(), "{t1:?}");
+            println!("seed {seed}: {t1:?}");
+        }
+    }
 }
