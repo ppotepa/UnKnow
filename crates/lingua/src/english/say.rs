@@ -8,6 +8,7 @@
 //! `Say::new(act, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Wheat)).qty(3).plan()`
 //! is "I have 3 wheat.". `.message()` is the message alone.
 use super::adapt::{desc, is_day_word, mcl_act, mcl_certainty, nx, quality_concept, to_legend};
+use super::lexicon;
 use super::{Wh, Act, Arg, Certainty, Concept as EConcept, Content, Det, Frame, Quality, Register, SpeechPlan, Time, Utterance};
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{self, good_name, Attrs, Aspect, Concept, Ent, Message, Modality, Node, NodeId, Op, Role, Source, Tense};
@@ -31,6 +32,10 @@ pub enum Np {
     A(EConcept),
     The(EConcept),
     This(EConcept),
+    /// Any determiner, and the number of the thing when the town knows it (a person's id): "my bread", "your farm".
+    Det(EConcept, Det, Option<u32>),
+    /// A person by pronoun: 3 is "they"; any other is not in MCL and the line keeps the adapter's way.
+    Third(u8),
 }
 
 impl Np {
@@ -42,6 +47,8 @@ impl Np {
             Np::Asked => Arg::Asked,
             Np::Unknown => Arg::Unknown,
             Np::They => Arg::Third(3),
+            Np::Third(n) => Arg::Third(*n),
+            Np::Det(c, d, r) => Arg::Thing { concept: *c, det: *d, referent: *r },
             Np::Name(s) => Arg::Name(s.clone()),
             Np::Bare(c) => thing(*c, Det::Bare),
             Np::Some(c) => thing(*c, Det::Some),
@@ -50,6 +57,14 @@ impl Np {
             Np::This(c) => thing(*c, Det::This),
         }
     }
+}
+
+/// What joins a line to others ("if", "and", "before", "he thinks that").
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct LinkSay {
+    op: Op,
+    others: Vec<Say>,
+    holder: Option<Np>,
 }
 
 /// One line to say.
@@ -63,6 +78,11 @@ pub struct Say {
     patient: Option<Np>,
     thing: Option<Np>,
     place: Option<Np>,
+    owner: Option<Np>,
+    reason: Option<Box<Say>>,
+    source: Option<Np>,
+    link: Option<Box<LinkSay>>,
+    frame: Option<(Option<Tense>, Option<Aspect>, Modality)>,
     qty: Option<u32>,
     coins: Option<u32>,
     ongoing: bool,
@@ -74,7 +94,7 @@ pub struct Say {
 impl Say {
     /// A line of this act about this event.
     pub fn new(act: Act, event: EConcept) -> Say {
-        Say { act, event: Some(event), certainty: Certainty::Sure, register: Register::Plain, agent: None, patient: None, thing: None, place: None, qty: None, coins: None, ongoing: false, neg: false, time: Time::None, quality: None }
+        Say { act, event: Some(event), certainty: Certainty::Sure, register: Register::Plain, agent: None, patient: None, thing: None, place: None, owner: None, reason: None, source: None, link: None, frame: None, qty: None, coins: None, ongoing: false, neg: false, time: Time::None, quality: None }
     }
 
     /// A line of an act that says no event: a greeting, thanks, an apology.
@@ -99,6 +119,37 @@ impl Say {
 
     pub fn place(mut self, n: Np) -> Say {
         self.place = Some(n);
+        self
+    }
+
+    /// Whose the thing is ("the baker's bread").
+    pub fn owner(mut self, n: Np) -> Say {
+        self.owner = Some(n);
+        self
+    }
+
+    /// "... because ...": the cause, a clause of its own.
+    pub fn because(mut self, cause: Say) -> Say {
+        self.reason = Some(Box::new(cause));
+        self
+    }
+
+    /// Reported speech: "the baker said that ..." (the act `Assert` becomes `Report`).
+    pub fn said_by(mut self, who: Np) -> Say {
+        self.source = Some(who);
+        self
+    }
+
+    /// A construction over this clause and others: `Op::If(..)` (this is the consequence, `others` the
+    /// condition), `And`, `Or`, `Before`, `After`, `While`, `SoThat`; `Believes`, `Knows`, `Says` with a holder.
+    pub fn link(mut self, op: Op, others: Vec<Say>, holder: Option<Np>) -> Say {
+        self.link = Some(Box::new(LinkSay { op, others, holder }));
+        self
+    }
+
+    /// The tense, aspect and modality of the verb group, as the reader's frame has them.
+    pub fn verb_group(mut self, tense: Option<Tense>, aspect: Option<Aspect>, modality: Modality) -> Say {
+        self.frame = Some((tense, aspect, modality));
         self
     }
 
@@ -166,43 +217,72 @@ impl Say {
     }
 
     fn build(&self) -> (Message, bool) {
-        let mut b = B { nodes: vec![nx()], names: Vec::new(), lost: false, asking: matches!(self.act, Act::AskWh(_)) };
-        match self.event {
-            None => b.nodes[0] = Node::En(Ent::Unknown),
-            Some(e) => b.event(self, e, 0),
-        }
+        let mut b = B { nodes: vec![nx()], names: Vec::new(), lost: false, asking: matches!(self.act, Act::AskWh(_)), main: None };
         let mut act = mcl_act(self.act);
+        let mut source = Source::None;
+        match (self.event, &self.source) {
+            (None, _) => b.nodes[0] = Node::En(Ent::Unknown),
+            (Some(_), Some(who)) => {
+                let holder = b.np(who, None, None);
+                let inner = b.push(nx());
+                let plain = Say { source: None, ..self.clone() };
+                b.proposition(&plain, inner.0 as usize);
+                b.nodes[0] = Node::Op { op: Op::Says, args: vec![holder, inner] };
+                if act == mcl::Act::Assert {
+                    act = mcl::Act::Report;
+                }
+                source = match &b.nodes[holder.0 as usize] {
+                    Node::En(e @ (Ent::Person(_) | Ent::Record(_) | Ent::Unknown | Ent::Speaker | Ent::Addressee)) => Source::Told(e.clone()),
+                    _ => Source::Told(Ent::Unknown),
+                };
+            }
+            (Some(_), None) => b.proposition(self, 0),
+        }
         if let Act::AskWh(wh) = self.act {
             if !b.fix_question(wh) {
                 act = mcl::Act::AskIf;
                 b.lost = true;
             }
         }
-        let m = Message { act, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: mcl_certainty(self.certainty), source: Source::None, nodes: b.nodes, names: b.names }.canonical();
+        let m = Message { act, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: mcl_certainty(self.certainty), source, nodes: b.nodes, names: b.names }.canonical();
         (m, b.lost)
     }
 
     /// The older plan of the line, with the message in its place.
     pub fn plan(&self) -> SpeechPlan {
-        let content = self.event.map(|e| {
-            let mut c = Content::new(e);
-            let arg = |n: &Option<Np>| n.as_ref().map_or(Arg::None, Np::arg);
-            c.agent = arg(&self.agent);
-            c.patient = arg(&self.patient);
-            c.thing = arg(&self.thing);
-            c.place = arg(&self.place);
-            c.coins = self.coins;
-            c.ongoing = self.ongoing;
-            c.qty = self.qty;
-            c.neg = self.neg;
-            c.time = self.time.clone();
-            c.quality = self.quality;
-            if self.lossless() {
-                c.frame = Some(Frame { tense: None, aspect: None, modality: Modality::None, act: None, message: Some(Box::new(self.message())) });
-            }
-            c
-        });
+        let mut content = self.content();
+        if let (Some(c), true) = (content.as_mut(), self.lossless()) {
+            let (tense, aspect, modality) = self.frame.unwrap_or((None, None, Modality::None));
+            c.frame = Some(Frame { tense, aspect, modality, act: None, message: Some(Box::new(self.message())) });
+        }
         SpeechPlan { utt: Utterance { act: self.act, content, cue: None }, certainty: self.certainty, register: self.register, emoji: false }
+    }
+
+    /// The clause as the older plan has it (without the message).
+    fn content(&self) -> Option<Content> {
+        let e = self.event?;
+        let mut c = Content::new(e);
+        let arg = |n: &Option<Np>| n.as_ref().map_or(Arg::None, Np::arg);
+        c.agent = arg(&self.agent);
+        c.patient = arg(&self.patient);
+        c.thing = arg(&self.thing);
+        c.owner = arg(&self.owner);
+        c.place = arg(&self.place);
+        c.source = arg(&self.source);
+        c.coins = self.coins;
+        c.ongoing = self.ongoing;
+        c.qty = self.qty;
+        c.neg = self.neg;
+        c.time = self.time.clone();
+        c.quality = self.quality;
+        c.reason = self.reason.as_ref().and_then(|r| r.content()).map(Box::new);
+        c.link = self.link.as_ref().map(|l| {
+            Box::new(super::Link { op: l.op, others: l.others.iter().filter_map(Say::content).collect(), holder: arg(&l.holder) })
+        });
+        if let Some((tense, aspect, modality)) = self.frame {
+            c.frame = Some(Frame { tense, aspect, modality, act: None, message: None });
+        }
+        Some(c)
     }
 }
 
@@ -213,6 +293,8 @@ struct B {
     lost: bool,
     /// The line is a question word's: an `Asked` stays.
     asking: bool,
+    /// The first event built: the clause a question word asks about.
+    main: Option<usize>,
 }
 
 impl B {
@@ -221,27 +303,48 @@ impl B {
         NodeId((self.nodes.len() - 1) as u8)
     }
 
-    fn np(&mut self, n: &Np, qty: Option<u32>) -> NodeId {
+    /// The node of a noun group; `qty` counts it when it is a kind, `owner` is whose it is.
+    fn np(&mut self, n: &Np, qty: Option<u32>, owner: Option<NodeId>) -> NodeId {
         let asking = self.asking;
-        let thing = |c: EConcept, given: bool, this: bool| match to_legend(c) {
-            Some(concept) => Ent::Desc {
-                concept,
-                count: if this && is_day_word(c) { Some(1) } else { qty.and_then(|n| u16::try_from(n).ok()) },
-                qualities: Vec::new(),
-                of: None,
-                given,
-            },
-            None => Ent::Unknown,
+        let kind = |b: &mut B, c: EConcept, det: Det, referent: Option<u32>| -> Ent {
+            let of = match (owner, det) {
+                (Some(o), _) => Some(o),
+                (None, Det::My) => Some(b.push(Node::En(Ent::Speaker))),
+                (None, Det::Your) => Some(b.push(Node::En(Ent::Addressee))),
+                (None, Det::His | Det::Her | Det::Their) => {
+                    b.lost = true;
+                    None
+                }
+                _ => None,
+            };
+            match (referent, to_legend(c)) {
+                (Some(id), Some(_)) if lexicon::is_person(c) => Ent::Person(id),
+                (_, Some(concept)) => Ent::Desc {
+                    concept,
+                    count: if det == Det::This && is_day_word(c) { Some(1) } else { qty.and_then(|n| u16::try_from(n).ok()) },
+                    qualities: Vec::new(),
+                    of,
+                    given: matches!(det, Det::The | Det::This | Det::That | Det::My | Det::Your | Det::His | Det::Her | Det::Their),
+                },
+                (_, None) => {
+                    b.lost = true;
+                    Ent::Unknown
+                }
+            }
         };
         let ent = match n {
             Np::Speaker => Ent::Speaker,
             Np::Addressee => Ent::Addressee,
             Np::Asked => if asking { Ent::Asked } else { Ent::Unknown },
             Np::Unknown => Ent::Unknown,
-            Np::They => match to_legend(EConcept::Person) {
+            Np::They | Np::Third(3) => match to_legend(EConcept::Person) {
                 Some(c) => Ent::Desc { concept: c, count: Some(2), qualities: Vec::new(), of: None, given: true },
                 None => Ent::Unknown,
             },
+            Np::Third(_) => {
+                self.lost = true;
+                Ent::Unknown
+            }
             Np::Name(s) => {
                 if good_name(s) && (self.names.len() < mcl::MAX_NAMES || self.names.contains(s)) {
                     let k = match self.names.iter().position(|x| x == s) {
@@ -253,14 +356,64 @@ impl B {
                     };
                     Ent::Name(k as u8)
                 } else {
+                    self.lost = true;
                     Ent::Unknown
                 }
             }
-            Np::Bare(c) | Np::Some(c) | Np::A(c) => thing(*c, false, false),
-            Np::The(c) => thing(*c, true, false),
-            Np::This(c) => thing(*c, true, true),
+            Np::Bare(c) => kind(self, *c, Det::Bare, None),
+            Np::Some(c) => kind(self, *c, Det::Some, None),
+            Np::A(c) => kind(self, *c, Det::A, None),
+            Np::The(c) => kind(self, *c, Det::The, None),
+            Np::This(c) => kind(self, *c, Det::This, None),
+            Np::Det(c, d, r) => kind(self, *c, *d, *r),
         };
         self.push(Node::En(ent))
+    }
+
+    /// A clause, with its reason or its construction when it has one.
+    fn proposition(&mut self, s: &Say, at: usize) {
+        let Some(pred) = s.event else {
+            self.nodes[at] = Node::En(Ent::Unknown);
+            return;
+        };
+        if let Some(link) = &s.link {
+            let base = Say { link: None, ..s.clone() };
+            let me = self.push(nx());
+            self.proposition(&base, me.0 as usize);
+            let others: Vec<NodeId> = link
+                .others
+                .iter()
+                .map(|o| {
+                    let id = self.push(nx());
+                    self.proposition(o, id.0 as usize);
+                    id
+                })
+                .collect();
+            let args = match link.op {
+                Op::If(_) => others.iter().copied().chain([me]).collect(),
+                Op::Believes | Op::Knows | Op::Says => {
+                    let holder = match &link.holder {
+                        Some(h) => self.np(h, None, None),
+                        None => self.push(Node::En(Ent::Unknown)),
+                    };
+                    vec![holder, me]
+                }
+                _ => std::iter::once(me).chain(others).collect(),
+            };
+            self.nodes[at] = Node::Op { op: link.op, args };
+            return;
+        }
+        match &s.reason {
+            Some(r) => {
+                let (effect, cause) = (self.push(nx()), self.push(nx()));
+                let main = Say { reason: None, ..s.clone() };
+                self.event(&main, pred, effect.0 as usize);
+                let rp = r.event.unwrap_or(EConcept::Be);
+                self.event(r, rp, cause.0 as usize);
+                self.nodes[at] = Node::Op { op: Op::Because, args: vec![effect, cause] };
+            }
+            None => self.event(s, pred, at),
+        }
     }
 
     /// The question asks exactly one thing, by the question word when the clause does not.
@@ -273,7 +426,8 @@ impl B {
         if !found.is_empty() {
             return true;
         }
-        let Node::Ev { concept, .. } = self.nodes[0].clone() else { return false };
+        let main = self.main.unwrap_or(0);
+        let Node::Ev { concept, .. } = self.nodes[main].clone() else { return false };
         let sig = legend::signature(concept);
         let ok = |r: Role| matches!(r, Role::Time | Role::Place) || sig.may.contains(&r) || sig.needs.iter().any(|a| a.contains(&r));
         let role = match wh {
@@ -288,7 +442,7 @@ impl B {
             return false;
         }
         let id = self.push(Node::En(Ent::Asked));
-        if let Node::Ev { roles, .. } = &mut self.nodes[0] {
+        if let Node::Ev { roles, .. } = &mut self.nodes[main] {
             roles.retain(|(r, _)| *r != role);
             roles.push((role, id));
         }
@@ -341,8 +495,11 @@ impl B {
     }
 
     fn event(&mut self, s: &Say, pred: EConcept, at: usize) {
+        if self.main.is_none() {
+            self.main = Some(at);
+        }
         if matches!(pred, EConcept::Want | EConcept::Need) {
-            if let Some(Np::Bare(inner) | Np::Some(inner) | Np::The(inner) | Np::This(inner)) = &s.thing {
+            if let Some(Np::Bare(inner) | Np::Some(inner) | Np::A(inner) | Np::The(inner) | Np::This(inner) | Np::Det(inner, _, _)) = &s.thing {
                 if inner.is_verb() {
                     return self.infinitive(s, pred, *inner, at);
                 }
@@ -361,40 +518,53 @@ impl B {
         let ok = |r: Role| matches!(r, Role::Time | Role::Place) || sig.may.contains(&r) || sig.needs.iter().any(|a| a.contains(&r));
         let mut roles: Vec<(Role, NodeId)> = Vec::new();
         let mut attrs = Attrs { negative: neg, ..Attrs::NONE };
+        let owner = s.owner.as_ref().map(|o| self.np(o, None, None));
         let be = legend::name_of(concept) == "Be";
         let cost = legend::name_of(concept) == "Cost";
         if let Some(a) = &s.agent {
-            let id = self.np(a, None);
+            let id = self.np(a, None, None);
             self.put(&mut roles, if be || cost { &[Role::Theme] } else { &[Role::Agent] }, &ok, id);
         }
         if let Some(p) = &s.patient {
-            let id = self.np(p, None);
+            let id = self.np(p, None, None);
             self.put(&mut roles, &[Role::Recipient, Role::Patient, Role::Goal, Role::Source], &ok, id);
         }
+        let counts = matches!(thing, Some(Np::Bare(_) | Np::Some(_) | Np::A(_) | Np::The(_) | Np::This(_) | Np::Det(..)));
         if let Some(t) = thing {
-            let id = self.np(t, s.qty);
+            let id = self.np(t, if counts { s.qty } else { None }, owner);
             let cands: &[Role] = if matches!(pred, EConcept::Happen | EConcept::Talk) { &[Role::Topic] } else { &[Role::Theme, Role::Quality] };
             self.put(&mut roles, cands, &ok, id);
-        } else if let Some(n) = s.qty {
-            let id = self.push(Node::Nu { n, coins: false });
-            self.put(&mut roles, &[Role::Amount], &ok, id);
+        } else if owner.is_some() {
+            // an owner with no thing to hold
+            self.lost = true;
         }
         if let Some(p) = &s.place {
-            let id = self.np(p, None);
+            let id = self.np(p, None, None);
             self.put(&mut roles, &[Role::Place], &ok, id);
+        }
+        if let (false, Some(n)) = (counts, s.qty) {
+            let id = self.push(Node::Nu { n, coins: false });
+            self.put(&mut roles, &[Role::Amount], &ok, id);
         }
         if let Some(n) = s.coins {
             let id = self.push(Node::Nu { n, coins: true });
             self.put(&mut roles, &[Role::Amount], &ok, id);
         }
-        if s.ongoing {
-            attrs.aspect = Some(Aspect::Ongoing);
-        }
         if let Some(q) = s.quality {
             if let Some(qc) = quality_concept(q).and_then(legend::concept) {
                 let id = self.push(Node::En(desc(qc)));
                 self.put(&mut roles, &[Role::Quality], &ok, id);
+            } else {
+                self.lost = true;
             }
+        }
+        if s.ongoing {
+            attrs.aspect = Some(Aspect::Ongoing);
+        }
+        if let Some((tense, aspect, modality)) = s.frame {
+            attrs.tense = tense.map(|t| (t, None));
+            attrs.aspect = aspect.or(attrs.aspect);
+            attrs.modality = modality;
         }
         self.time(&s.time, &mut roles, &mut attrs);
         self.finish(concept, roles, attrs, at);
@@ -413,7 +583,7 @@ impl B {
 
     /// "I want to sleep", "I need to go": the inner verb with the speaker's wish or duty.
     fn infinitive(&mut self, s: &Say, pred: EConcept, inner: EConcept, at: usize) {
-        let inner_say = Say { thing: None, patient: None, qty: None, quality: None, neg: false, ..s.clone() };
+        let inner_say = Say { thing: None, patient: None, qty: None, quality: None, neg: false, owner: None, reason: None, source: None, link: None, frame: None, coins: None, ongoing: false, ..s.clone() };
         if pred == EConcept::Need {
             self.clause(&inner_say, inner, at, None, s.neg);
             if let Node::Ev { attrs, .. } = &mut self.nodes[at] {
@@ -423,7 +593,7 @@ impl B {
             let ev = self.push(nx());
             self.clause(&inner_say, inner, ev.0 as usize, None, false);
             let holder = match &s.agent {
-                Some(a) => self.np(a, None),
+                Some(a) => self.np(a, None, None),
                 None => self.push(Node::En(Ent::Unknown)),
             };
             let wants = Node::Op { op: Op::Wants, args: vec![holder, ev] };
@@ -447,7 +617,9 @@ mod tests {
     fn adapters(plan: &SpeechPlan) -> Message {
         let mut p = plan.clone();
         if let Some(c) = p.utt.content.as_mut() {
-            c.frame = None;
+            if let Some(f) = c.frame.as_mut() {
+                f.message = None;
+            }
         }
         let (m, lost) = reading_to_mcl(&Reading { utt: p.utt, confidence: 100, certainty: p.certainty });
         m
@@ -496,6 +668,30 @@ mod tests {
         v.push(Say::new(Act::AskWh(Wh::What), C::Do).agent(Np::Addressee).ongoing());
         v.push(Say::new(Act::Refuse, C::Buy).agent(Np::Speaker).thing(Np::Bare(C::Bread)).coins(5));
         v.push(Say::new(Act::Assert, C::Sell).agent(Np::Speaker).patient(Np::Addressee).thing(Np::A(C::Bread)).coins(2).qty(2));
+        let walks = || Say::new(Act::Assert, C::Go).agent(Np::Speaker).place(Np::The(C::Town));
+        v.push(Say::new(Act::Assert, C::Need).agent(Np::Speaker).thing(Np::Bare(C::Wheat)).because(walks()));
+        v.push(Say::new(Act::Refuse, C::Buy).agent(Np::Speaker).thing(Np::Bare(C::Bread)).because(Say::new(Act::Assert, C::Be).agent(Np::The(C::Price)).quality(Quality::Bad)));
+        v.push(Say::new(Act::Assert, C::Have).agent(Np::Name("Ilse Brandt".into())).thing(Np::Bare(C::Bread)).said_by(Np::Name("Ilse Brandt".into())));
+        v.push(Say::new(Act::Assert, C::Have).agent(Np::The(C::Farm)).thing(Np::Bare(C::Wheat)).qty(4).said_by(Np::Addressee));
+        v.push(Say::new(Act::Assert, C::Have).agent(Np::Speaker).thing(Np::Bare(C::Wheat)).said_by(Np::The(C::Baker)));
+        v.push(Say::new(Act::Assert, C::Have).agent(Np::Speaker).thing(Np::Bare(C::Bread)).link(Op::And, vec![walks()], None));
+        v.push(Say::new(Act::Assert, C::Go).agent(Np::Speaker).link(Op::If(crate::mcl::IfKind::Open), vec![Say::new(Act::Assert, C::Have).agent(Np::Addressee).thing(Np::Bare(C::Bread))], None));
+        v.push(Say::new(Act::Assert, C::Have).agent(Np::Speaker).thing(Np::Bare(C::Bread)).link(Op::Believes, vec![], Some(Np::Name("Hera Jorlley".into()))));
+        v.push(Say::new(Act::Assert, C::Go).agent(Np::Speaker).link(Op::Before, vec![Say::new(Act::Assert, C::Sleep).agent(Np::Speaker)], None));
+        v.push(Say::new(Act::AskIf, C::Have).agent(Np::Addressee).thing(Np::Bare(C::Bread)).owner(Np::Name("Hera Jorlley".into())));
+        v.push(Say::new(Act::Assert, C::Have).agent(Np::Speaker).thing(Np::Bare(C::Bread)).owner(Np::Addressee));
+        v.push(Say::new(Act::Assert, C::Have).agent(Np::Speaker).owner(Np::Addressee));
+        v.push(Say::new(Act::Assert, C::Have).agent(Np::Third(2)).thing(Np::Bare(C::Bread)));
+        v.push(Say::new(Act::Assert, C::Have).agent(Np::Third(3)).thing(Np::Bare(C::Bread)));
+        v.push(Say::new(Act::AskIf, C::Have).agent(Np::Det(C::Baker, Det::The, Some(7))).thing(Np::Bare(C::Bread)));
+        v.push(Say::new(Act::Assert, C::Have).agent(Np::Det(C::Farm, Det::The, Some(7))).thing(Np::Bare(C::Bread)));
+        v.push(Say::new(Act::AskIf, C::Have).agent(Np::Addressee).thing(Np::Det(C::Bread, Det::Your, None)));
+        v.push(Say::new(Act::Assert, C::Have).agent(Np::Speaker).thing(Np::Det(C::Bread, Det::My, None)).qty(2));
+        v.push(Say::new(Act::Assert, C::Have).agent(Np::Speaker).thing(Np::Det(C::Bread, Det::His, None)));
+        v.push(Say::new(Act::Assert, C::Have).agent(Np::Speaker).thing(Np::Name("Hera Jorlley".into())).qty(2));
+        v.push(Say::new(Act::Assert, C::Go).agent(Np::Speaker).verb_group(Some(Tense::Past), None, Modality::None));
+        v.push(Say::new(Act::Assert, C::Go).agent(Np::Speaker).time(Time::Tomorrow).verb_group(Some(Tense::Future), Some(Aspect::Done), Modality::Can));
+        v.push(Say::new(Act::AskIf, C::Go).agent(Np::Addressee).verb_group(None, None, Modality::Should));
         v.push(Say::new(Act::Assert, C::Be).agent(Np::Unknown).place(Np::The(C::Town)).quality(Quality::Near));
         v.push(Say::bare(Act::Apologize).register(Register::Curt).certainty(Certainty::Think));
         v
@@ -509,7 +705,9 @@ mod tests {
             // what the adapter loses is what the builder drops
             let mut p = plan.clone();
             if let Some(c) = p.utt.content.as_mut() {
-                c.frame = None;
+                if let Some(f) = c.frame.as_mut() {
+                    f.message = None;
+                }
             }
             let (_, lost) = reading_to_mcl(&Reading { utt: p.utt, confidence: 100, certainty: p.certainty });
             assert_eq!(lost.0.is_empty(), s.lossless(), "{s:?} {lost:?}");
@@ -526,7 +724,8 @@ mod tests {
             for phrase in [0, 1, 5] {
                 let var = Variation { greeting: (phrase % 4) as u8, item: phrase as u8 };
                 // today's town words a decision from the plan its message gives back (`Said::wording`)
-                let mut back = crate::english::speech::plan_of(&adapters(&plan)).0.expect("a plan");
+                // a message with no plan (reported speech, a joined clause) is worded from the decision's own plan
+                let Some(mut back) = crate::english::speech::plan_of(&adapters(&plan)).0 else { continue };
                 back.register = plan.register;
                 let want = Engine.realize_phrased(&back, &cx, var, phrase);
                 let got = crate::english::speech::realize_message(&s.message(), plan.register, &cx, var, phrase).expect("a plan");
