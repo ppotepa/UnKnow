@@ -85,7 +85,7 @@ pub use board::{hours, holders_claim, hunt_place, incident_code, is_keeper, near
 pub use hunt::Hunt;
 pub use request::{Request, Terms};
 pub use claims::{attack_claim, same_wish_claim};
-pub use drive::{friends, pressure, Drive, Vector};
+pub use drive::{friends, needs_line, pressure, visitor_levels, Drive, Need, Needs, Vector};
 pub use intent::{question, Choice, Intent, Kind, Rules, Weighing, Will, KINDS};
 pub use names::SpeechNames;
 pub use report::{Act, Answer, Cause, Report, What};
@@ -185,6 +185,8 @@ pub struct Life {
     minds: Option<minds::Minds>,
     /// The physical and economic side: things, terrain, ledger (`--living on`).
     living: Option<living::Living>,
+    /// The kept needs of tiredness and cold, when the living world is on (`drive::Needs`).
+    needs: Option<drive::Needs>,
     /// Shared projects such as roads, when the living world is on.
     projects: project::Projects,
     /// Which decision each plan in hand came from: person, mark of the plan, decision.
@@ -221,7 +223,7 @@ impl Life {
         soc.minds.watch_changes(true);
         let seed = world.params.seed;
         let vectors = world.people.iter().map(|p| Vector::of(&p.temperament, seed, p.id)).collect();
-        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat: speech::Chat::new(), culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default() }
+        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, needs: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat: speech::Chat::new(), culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default() }
     }
 
     /// Puts another mind behind the door of choosing.
@@ -233,6 +235,7 @@ impl Life {
     /// seeded from the world the simulation holds. Off by default.
     pub fn set_living(&mut self, sim: &Sim) {
         self.living = Some(living::Living::seed(sim.world(), self.seed));
+        self.needs = Some(drive::Needs::new(self.folk, sim.now()));
     }
 
     /// Removes resources at day 0 for a paired control; call it right after `set_living`.
@@ -366,6 +369,9 @@ impl Life {
     /// Once per game hour, every person whose feelings are not at rest recovers an hour. Tension
     /// recovers in `sim` by itself, so only `Feelings` move here.
     pub(crate) fn feel_hour(&mut self, cx: &mut Ctx) {
+        if let Some(n) = self.needs.as_mut() {
+            n.step(cx.sim);
+        }
         self.chat_tick(cx);
         if self.speech_mode == organic::SpeechMode::Organic {
             self.motive_tick(cx);
@@ -643,6 +649,9 @@ impl Life {
             h.u8(0x11);
             l.digest(&mut h);
             self.projects.digest(&mut h);
+            if let Some(n) = &self.needs {
+                n.hash_into(&mut h);
+            }
         }
         if let Some(c) = &self.culture {
             c.hash_into(&mut h);
@@ -734,12 +743,16 @@ impl Life {
         let posted = self.on_board(cx.board);
         let scene = Scene { sim: cx.sim, soc: cx.soc, office: cx.soc.office().filter(|p| p.index() < self.folk), posted: &posted };
         let options = scene.options_claim(who, c, now.day() as u32);
+        let mut weighed = (snap.map_or_else(|| pressure(who, cx.sim, cx.soc), |s| s.pressure), self.vectors[who.index()]);
+        if let (Some(n), Some(l)) = (self.needs.as_ref(), self.living.as_ref()) {
+            n.press(who, &mut weighed.0, &mut weighed.1, l.hunger(who), l.ledger.coins(ledger::Account::Person(who)));
+        }
         let w = Weighing {
             who,
             claim: c.clone(),
             press,
-            pressure: snap.map_or_else(|| pressure(who, cx.sim, cx.soc), |s| s.pressure),
-            vector: self.vectors[who.index()],
+            pressure: weighed.0,
+            vector: weighed.1,
             options,
             own: world::About::involves(f, who) || cx.soc.minds.kin_of(who).iter().any(|&k| world::About::involves(f, k)),
             roll: draw(self.seed, stream::TALK, who.0 as u64, WEIGH, now.0 ^ (self.decision_marks as u64) << 32),

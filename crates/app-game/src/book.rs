@@ -210,9 +210,21 @@ impl Game {
             Some(p) => format!("the {} speaks for the town", self.sim.world().person(p).trade),
             None => "no one speaks for the town".to_string(),
         };
+        let hunger = self.life.living().map_or(0, |l| l.hunger(self.player));
+        let needs = town::visitor_levels(
+            self.sim.now().hour(),
+            hunger,
+            u32::from(t.anxiety.0) * 100 / 65535,
+            self.soc.health[self.player.index()],
+            town::friends(self.player, &self.soc).len() as u32,
+            self.soc.standing_of(self.player),
+            self.soc.minds.held_of(self.player).len() as u32,
+            self.life.coins(&self.soc, self.player),
+        );
         let mut out = vec![
             format!("Condition: you are {health}."),
             format!("Trade: you carry {} coins.", self.life.coins(&self.soc, self.player)),
+            format!("Needs: {}.", town::needs_line(needs)),
             format!("Feeling: your nerves are {} and your temper {}.", level(t.anxiety, "calm", "uneasy", "frayed"), level(t.irritability, "even", "short", "hot")),
             format!("Relations: you feel {} of others.", level(t.suspicion, "trusting", "wary", "suspicious")),
             format!("Reputation: {esteem}."),

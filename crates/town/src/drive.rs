@@ -5,12 +5,13 @@
 //! The vector is what a network would later learn per person; the rules
 //! below only give it a start from temperament and the seed.
 
-use kernel::{draw_below, stream, Hash64, PersonId, Unit};
+use kernel::{draw_below, stream, GameTime, Hash64, PersonId, Unit};
 use overmind::Society;
 use sim::{Sim, STORES_FULL};
-use world::{PlaceKind, Temperament, Tension};
+use kernel::Season;
+use world::{Activity, PlaceKind, Temperament, Tension};
 
-use crate::intent::KINDS;
+use crate::intent::{Kind, KINDS};
 
 /// Separates the draws of the vector from every other use of the talk stream.
 const VECTOR: u64 = 0x5645_4354;
@@ -132,11 +133,182 @@ pub fn hunger_need(hunger: u8) -> u8 {
 }
 
 /// The food drive of a person who knows their own hunger: the larger of the stores' pressure and
-/// their own need. No caller in the town yet; a test in `motive.rs` uses it. The masterplan's
-/// packet 2S8 (`docs/masterplan.md`) is the shortage this drive is meant to carry.
-#[allow(dead_code)]
+/// their own need. `Needs::press` puts it into every weighing.
 pub fn felt_food(base: u8, hunger: u8) -> u8 {
     base.max(hunger_need(hunger))
+}
+
+/// The eight needs of a person (`docs/overmind.md`, section 6): the five drives and three more, each
+/// a level of 0 to 100 that presses harder the higher it stands.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum Need {
+    /// An empty stomach: the larger of the stores' pressure and the person's own hunger.
+    Food,
+    /// Tiredness: kept, rises while awake, falls in sleep.
+    Rest,
+    /// Cold: kept, rises outdoors in the cold seasons, falls indoors.
+    Warmth,
+    /// Not to be hurt (the drive), with the cold added.
+    Safety,
+    Belonging,
+    Regard,
+    Curiosity,
+    /// Poverty: falls with every coin held, to nothing at twenty.
+    Wealth,
+}
+
+impl Need {
+    pub const ALL: [Need; 8] = [Need::Food, Need::Rest, Need::Warmth, Need::Safety, Need::Belonging, Need::Regard, Need::Curiosity, Need::Wealth];
+
+    /// The word of the need in plain English.
+    pub fn word(self) -> &'static str {
+        ["food", "rest", "warmth", "safety", "belonging", "regard", "curiosity", "wealth"][self as usize]
+    }
+}
+
+/// Level from which a need is felt as pressing: it then changes what a person weighs and says.
+pub const PRESSING: u8 = 60;
+/// A level is kept in hundredths of a point (0 to 10 000), so that an hourly rate below a point is exact.
+const FULL: u16 = 10_000;
+/// Tiredness gained each awake hour, and lost each hour asleep (hundredths of a point): 16 awake hours
+/// from a rested start end near 65, 8 hours asleep take 80 off.
+pub const REST_RISE: u16 = 400;
+pub const REST_FALL: u16 = 1000;
+/// Cold gained each hour outdoors by season (spring, summer, autumn, winter), and lost each hour indoors.
+pub const COLD_RISE: [u16; 4] = [100, 0, 200, 500];
+pub const COLD_FALL: u16 = 600;
+/// Tiredness a person starts with, and the coins that leave none of the need of wealth.
+const REST_START: u16 = 2000;
+const COINS_ENOUGH: u32 = 20;
+
+/// The kept levels of the two needs that build up over hours: tiredness and cold. The others are read
+/// from the person's state when asked (`Needs::levels`). Stepped once each game hour by `step`.
+#[derive(Clone, Debug)]
+pub struct Needs {
+    rest: Vec<u16>,
+    cold: Vec<u16>,
+    next: GameTime,
+}
+
+impl Needs {
+    /// The levels of `n` people at `now`; the first step is at the next whole hour.
+    pub fn new(n: usize, now: GameTime) -> Needs {
+        Needs { rest: vec![REST_START; n], cold: vec![0; n], next: GameTime(now.0 / GameTime::HOUR * GameTime::HOUR + GameTime::HOUR) }
+    }
+
+    /// Lets every whole hour that has come pass: a person asleep rests, one awake tires; one outdoors
+    /// chills at the rate of the season, one inside warms.
+    pub fn step(&mut self, sim: &Sim) {
+        let now = sim.now();
+        if now < self.next {
+            return;
+        }
+        let hours = (1 + now.since(self.next) / GameTime::HOUR).min(24) as u16;
+        self.next = self.next.plus(u64::from(hours) * GameTime::HOUR);
+        let season = match now.season() {
+            Season::Spring => 0,
+            Season::Summer => 1,
+            Season::Autumn => 2,
+            Season::Winter => 3,
+        };
+        for (i, b) in sim.bodies().iter().enumerate().take(self.rest.len()) {
+            let r = &mut self.rest[i];
+            *r = if b.activity == Activity::Sleep { r.saturating_sub(REST_FALL * hours) } else { (*r + REST_RISE * hours).min(FULL) };
+            let c = &mut self.cold[i];
+            *c = if b.inside.is_some() { c.saturating_sub(COLD_FALL * hours) } else { (*c + COLD_RISE[season] * hours).min(FULL) };
+        }
+    }
+
+    /// Tiredness of a person, 0 to 100.
+    pub fn rest(&self, who: PersonId) -> u8 {
+        self.rest.get(who.index()).map_or(0, |&v| (v / 100) as u8)
+    }
+
+    /// Cold of a person, 0 to 100.
+    pub fn cold(&self, who: PersonId) -> u8 {
+        self.cold.get(who.index()).map_or(0, |&v| (v / 100) as u8)
+    }
+
+    /// The eight levels of a person in the order of `Need::ALL`, from the five drive pressures
+    /// (`pressure`), their hunger and their coins. The cold adds to safety, as the stores' shortage does to food.
+    pub fn levels(&self, who: PersonId, base: [u8; 5], hunger: u8, coins: u32) -> [u8; 8] {
+        let cold = self.cold(who);
+        let safety = (u32::from(base[Drive::Safety as usize]) + u32::from(cold) / 4).min(100) as u8;
+        [felt_food(base[Drive::Food as usize], hunger), self.rest(who), cold, safety, base[2], base[3], base[4], wealth_need(coins)]
+    }
+
+    /// Lets the needs enter a weighing, as hunger does the food drive: the food drive carries the
+    /// person's own hunger, cold adds to safety; and from `PRESSING` on a tired person leans toward
+    /// doing nothing (20 to 40 points), a poor one toward asking for coin and away from giving.
+    pub fn press(&self, who: PersonId, pressure: &mut [u8; 5], vector: &mut Vector, hunger: u8, coins: u32) {
+        let lv = self.levels(who, *pressure, hunger, coins);
+        pressure[Drive::Food as usize] = lv[Need::Food as usize];
+        pressure[Drive::Safety as usize] = lv[Need::Safety as usize];
+        let lean = |v: &mut Vector, k: Kind, by: i32| v.bias[k as usize] = (i32::from(v.bias[k as usize]) + by).clamp(-100, 100) as i8;
+        let rest = lv[Need::Rest as usize];
+        if rest >= PRESSING {
+            lean(vector, Kind::Nothing, 20 + i32::from(rest - PRESSING) / 2);
+        }
+        if lv[Need::Wealth as usize] >= PRESSING {
+            lean(vector, Kind::Request, 6);
+            lean(vector, Kind::Offer, -6);
+        }
+    }
+
+    pub fn hash_into(&self, h: &mut Hash64) {
+        h.u8(0x4E).u64(self.next.0).u32(self.rest.len() as u32);
+        for (r, c) in self.rest.iter().zip(&self.cold) {
+            h.u16(*r).u16(*c);
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set(&mut self, who: PersonId, rest: u16, cold: u16) {
+        self.rest[who.index()] = rest;
+        self.cold[who.index()] = cold;
+    }
+}
+
+impl Need {
+    /// The need in plain words for the self page: the state when it is below `PRESSING`, and the
+    /// pressing one from there on.
+    pub fn plain(self, level: u8) -> &'static str {
+        let (ease, press) = [
+            ("fed", "hungry"),
+            ("rested", "tired"),
+            ("warm", "cold"),
+            ("safe", "afraid"),
+            ("among friends", "lonely"),
+            ("well thought of", "overlooked"),
+            ("up to date", "hungry for news"),
+            ("comfortable in coins", "short of coins"),
+        ][self as usize];
+        if level >= PRESSING { press } else { ease }
+    }
+}
+
+/// The eight levels of a person who is not in the town's kept state (the player): food from the
+/// hunger given, rest from the hour (four points for each hour since six, from 20), warmth as warm,
+/// safety from the anxiety (in percent) and the health, belonging, regard and curiosity as `pressure`
+/// reads them from the number of friends, the standing and the beliefs held, wealth from the coins.
+pub fn visitor_levels(hour: u32, hunger: u8, anxiety: u32, health: u8, friends: u32, standing: u8, beliefs: u32, coins: u32) -> [u8; 8] {
+    let safety = anxiety * 2 / 3 + (100 - u32::from(health.min(100))) / 2;
+    let belonging = 60u32.saturating_sub(8 * friends).max(10);
+    let regard = 70u32.saturating_sub(u32::from(standing) * 6 / 10).max(10);
+    let curiosity = 60u32.saturating_sub(beliefs).max(15);
+    let rest = ((hour + 18) % 24 * 4 + 20).min(100);
+    [hunger_need(hunger), rest as u8, 0, safety.min(100) as u8, belonging as u8, regard as u8, curiosity as u8, wealth_need(coins)]
+}
+
+/// A line for the self page: "you are fed, rested, ... and comfortable in coins."
+pub fn needs_line(levels: [u8; 8]) -> String {
+    let words: Vec<&str> = Need::ALL.iter().map(|&n| n.plain(levels[n as usize])).collect();
+    format!("you are {}, and {}", words[..7].join(", "), words[7])
+}
+
+/// How hard poverty presses, 0 to 100: five for each coin short of twenty.
+pub fn wealth_need(coins: u32) -> u8 {
+    (COINS_ENOUGH.saturating_sub(coins) * 5) as u8
 }
 
 /// A person's tension after one day of a shortage felt (packet 2S8): a hungry person grows irritable

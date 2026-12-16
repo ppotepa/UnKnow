@@ -88,6 +88,8 @@ pub enum Motive {
     Shortage(Stuff),
     /// An empty stomach.
     Hunger,
+    /// A need of the body other than hunger: tiredness, cold (`drive::Needs`).
+    Body,
     /// A need heard from someone the resident likes, and a thing in hand.
     HeardNeed,
     /// A question or line heard and understood: the reply path.
@@ -102,6 +104,7 @@ impl Motive {
         match self {
             Motive::Shortage(_) => "shortage",
             Motive::Hunger => "hunger",
+            Motive::Body => "body",
             Motive::HeardNeed => "heard_need",
             Motive::Question => "question",
             Motive::Greeting => "greeting",
@@ -123,6 +126,7 @@ impl Motive {
             Motive::HeardNeed => 2,
             Motive::Question => 3,
             Motive::Greeting => 4,
+            Motive::Body => 5,
         }
     }
 
@@ -134,6 +138,7 @@ impl Motive {
             Motive::HeardNeed => 30 * GameTime::MINUTE,
             Motive::Question => 0,
             Motive::Greeting => GameTime::DAY,
+            Motive::Body => 3 * GameTime::HOUR,
         }
     }
 }
@@ -267,7 +272,7 @@ pub struct Tally {
     pub lines: u32,
     pub motived: u32,
     /// By `Motive::slot`.
-    pub by_motive: [u32; 5],
+    pub by_motive: [u32; 6],
     /// Silence chosen with nothing worth saying.
     pub silent: u32,
     /// A candidate worth saying was held back because the resident was busy.
@@ -1871,12 +1876,22 @@ impl Life {
                 }
             }
         }
-        // A long day: the resident has been up since morning (its own account of itself).
-        if (20..24).contains(&now.hour()) && draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x78, u64::from(now.day() as u32), 3) == 0 {
-            let mut k = Content::new(if pick(0x79, 2) == 0 { Concept::Want } else { Concept::Need });
-            k.agent = Arg::Speaker;
-            k.thing = thing(Concept::Sleep);
-            push(mk(CandKind::Mutter, SpeechTarget::Open, Motive::Hunger, 35, 60, 5, plan(Act::Assert, Some(k)), None, Intent::Opinion));
+        // A weary day: the tiredness it has kept (`drive::Needs`) passed the line where it presses; a chilled one wants a fire.
+        if let Some(n) = self.needs.as_ref() {
+            let (rest, cold) = (n.rest(who), n.cold(who));
+            let hour = now.day() * 24 + u64::from(now.hour());
+            if rest >= crate::drive::PRESSING && draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x78, hour, 3) == 0 {
+                let mut k = Content::new(if pick(0x79, 2) == 0 { Concept::Want } else { Concept::Need });
+                k.agent = Arg::Speaker;
+                k.thing = thing(Concept::Sleep);
+                push(mk(CandKind::Mutter, SpeechTarget::Open, Motive::Body, rest, 60, 5, plan(Act::Assert, Some(k)), None, Intent::Opinion));
+            }
+            if cold >= crate::drive::PRESSING && draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x7A, hour, 3) == 0 {
+                let mut k = Content::new(Concept::Need);
+                k.agent = Arg::Speaker;
+                k.thing = thing(Concept::Fire);
+                push(mk(CandKind::Mutter, SpeechTarget::Open, Motive::Body, cold, 60, 5, plan(Act::Assert, Some(k)), None, Intent::Opinion));
+            }
         }
         // 2. News: what it saw at its work, to a liked person not believed to know it.
         if let (true, Some(pc)) = (at_work, place_concept(world.place(work).kind)) {
