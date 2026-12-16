@@ -1060,7 +1060,9 @@ fn stock_answer(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, now: G
 /// sell it says that, and one who sells it names the price first.
 #[allow(clippy::too_many_arguments)]
 fn unquoted(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
-    let Arg::Thing { concept, .. } = c.thing else { return None };
+    let Arg::Thing { concept, .. } = c.thing else {
+        return Some((Say::new(Act::Clarify, Concept::Be).thing(Np::Asked).register(reg).plan(), None, 2 + slow));
+    };
     let Some(kind) = kind_for(concept, me, g, true) else {
         return Some((no_have(concept, reg), None, 3 + slow));
     };
