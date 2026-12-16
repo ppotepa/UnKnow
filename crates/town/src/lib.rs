@@ -23,6 +23,7 @@ mod board;
 mod answer;
 mod answers;
 mod claims;
+pub mod chain;
 pub mod commitment;
 pub mod context;
 pub mod conversation;

@@ -1,0 +1,398 @@
+//! Tasks that arise (packet 6S8): the general chain from an unmet need in the world, through the
+//! reports of villagers, to the leader's task, the receiver's answer, the deed and its completion.
+//! A villager who cannot work for lack of something, or goes hungry, tells the leader; the leader
+//! (6S5, 6S7) publishes a task from that and hires, orders or waits for a volunteer; the receiver
+//! answers from their character with one of five answers; a hand that took the task goes and does
+//! it, and the world says it is done when the goods have landed (a declared import in the ledger).
+//! Off unless a caller makes a `Chain`: nothing in `Life` or the headless run does, so with it off
+//! no hash moves. With it on the ledger and the stores change (taxes, wages, imports) and so do
+//! the hashes of a run that uses it. All integers, no draws.
+
+use crate::board::Board;
+use crate::leader::Leadership;
+use crate::living::{LivingReport, HUNGRY};
+use crate::treasury::Treasury;
+use crate::Life;
+use kernel::{PersonId, PlaceId};
+use overmind::leader::{Character, Decree, Deed, TaskState};
+use overmind::picture::{Measure, Report};
+use overmind::Society;
+use world::things::{At, Kind, Owner};
+use world::{Evidence, PlaceKind, World};
+
+/// How a receiver answers an order, a hire or an offer (docs/overmind.md section 11).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Reply {
+    Accept,
+    Refuse,
+    /// Asks for more: the wage rises by half if the stores can bear it, else it is a refusal.
+    Bargain,
+    /// Not today.
+    Postpone,
+    /// Cannot be done by this person.
+    Impossible,
+}
+
+/// A task taken and being done.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Errand {
+    pub task: u32,
+    pub hand: PersonId,
+    /// What to bring and where: the lack the task answers.
+    pub goods: Option<(Kind, PlaceId, u16)>,
+    pub due: u32,
+}
+
+/// Who did what, for reading afterwards.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Event {
+    Reported(Measure, u32),
+    Answered { task: u32, who: PersonId, reply: Reply },
+    Volunteered { task: u32, who: PersonId },
+    Done { task: u32, who: PersonId },
+}
+
+/// The chain: the leader with their stores, the lacks villagers have told of, and the errands.
+#[derive(Clone, Debug)]
+pub struct Chain {
+    pub lead: Leadership,
+    pub treasury: Treasury,
+    /// People gone from the town: they report nothing, answer nothing and do nothing.
+    pub removed: Vec<PersonId>,
+    pub errands: Vec<Errand>,
+    pub log: Vec<(u32, Event)>,
+    /// What each measure lacks now: the goods and the place that wants them.
+    lacks: [Option<(Kind, PlaceId, u16)>; 5],
+    was_low: [bool; 5],
+    done: Vec<u32>,
+    /// Hires and orders already answered (decrees seen so far).
+    seen: usize,
+}
+
+/// The measure of the town that a lack of this kind bears on.
+pub fn measure_of(k: Kind) -> Measure {
+    match k {
+        Kind::Grain | Kind::Flour | Kind::Loaf | Kind::Stew => Measure::Food,
+        _ => Measure::Economy,
+    }
+}
+
+/// How willing a person is to take a task: duty (loyalty, empathy), the pull of a wage (ambition),
+/// and for an order the lean against being told what to do (independence). 0 to 100.
+pub fn willing(c: &world::Character, paid: bool, ordered: bool) -> i32 {
+    let mut w = (i32::from(c.loyalty) + i32::from(c.empathy)) / 2;
+    if paid {
+        w += (i32::from(c.ambition) - 50) / 2 + 8;
+    }
+    if ordered {
+        w -= (i32::from(c.independence) - 50) / 2;
+    }
+    w.clamp(0, 100)
+}
+
+impl Chain {
+    pub fn new(soc: &Society, character: Character) -> Option<Chain> {
+        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), lacks: [None; 5], was_low: [false; 5], done: Vec::new(), seen: 0 })
+    }
+
+    /// A person leaves the town.
+    pub fn remove(&mut self, who: PersonId) {
+        if !self.removed.contains(&who) {
+            self.removed.push(who);
+        }
+    }
+
+    fn gone(&self, who: PersonId) -> bool {
+        self.removed.contains(&who)
+    }
+
+    /// The five answers: from the person's character and where they stand today.
+    pub fn answer(&self, world: &World, life: &Life, who: PersonId, deed: Deed, paid: bool, ordered: bool) -> Reply {
+        if self.gone(who) || who == self.lead.leader.who || who.index() >= world.people.len() {
+            return Reply::Impossible;
+        }
+        let p = world.person(who);
+        let hungry = life.living().is_some_and(|l| l.hunger(who) >= HUNGRY);
+        let w = willing(&p.character, paid, ordered);
+        if ordered && p.character.independence >= 70 {
+            Reply::Refuse
+        } else if hungry {
+            Reply::Postpone
+        } else if paid && p.character.ambition >= 70 && w >= 35 && deed != Deed::Guard {
+            Reply::Bargain
+        } else if w >= 45 {
+            Reply::Accept
+        } else {
+            Reply::Refuse
+        }
+    }
+
+    /// The reports the villagers make today from what the world shows: those who cannot work for
+    /// lack of goods, and the share who are hungry. One report a measure, the worst felt.
+    fn reports(&mut self, world: &World, rep: &LivingReport, day: u32) {
+        let mut low = [None::<u8>; 5];
+        let mut count = [0u8; 5];
+        for &(who, kind) in &rep.idle_for_lack {
+            if self.gone(who) || who == self.lead.leader.who {
+                continue;
+            }
+            let m = measure_of(kind) as usize;
+            count[m] += 1;
+            low[m] = Some(30u8.saturating_sub(5 * count[m].min(3)));
+            let place = world.person(who).work;
+            self.lacks[m] = Some((kind, place, if kind == Kind::Wood { 6 } else { 4 }));
+        }
+        let people = world.people.len().max(1);
+        let hungry = rep.hungry.iter().filter(|&&p| !self.gone(p) && p != self.lead.leader.who).count();
+        let share = hungry * 100 / people;
+        if share >= 20 {
+            let m = Measure::Food as usize;
+            let v = 100u8.saturating_sub(2 * share.min(50) as u8);
+            low[m] = Some(low[m].map_or(v, |x| x.min(v)));
+            if self.lacks[m].is_none() {
+                if let Some(t) = world.places.iter().find(|p| p.kind == PlaceKind::Tavern) {
+                    self.lacks[m] = Some((Kind::Grain, t.id, 8));
+                }
+            }
+        }
+        for m in Measure::ALL {
+            let k = m as usize;
+            match low[k] {
+                Some(v) => {
+                    self.lead.report(Report { measure: m, value: v, evidence: Evidence::Told, day });
+                    self.log.push((day, Event::Reported(m, u32::from(v))));
+                    self.was_low[k] = true;
+                }
+                None if self.was_low[k] => {
+                    // The same people now work and eat: they say so.
+                    self.lead.report(Report { measure: m, value: 85, evidence: Evidence::Told, day });
+                    self.log.push((day, Event::Reported(m, 85)));
+                    self.was_low[k] = false;
+                    self.lacks[k] = None;
+                }
+                None => {}
+            }
+        }
+    }
+
+    /// Someone takes an open task (a villager's offer, or the player: `who` need not be a
+    /// villager of the town's list). Returns whether it was open.
+    pub fn take(&mut self, life: &Life, task: u32, who: PersonId, day: u32) -> bool {
+        let Some(t) = self.lead.leader.task(task) else { return false };
+        let budget = t.budget;
+        if !self.lead.leader.take(task, who) {
+            return false;
+        }
+        self.log.push((day, Event::Volunteered { task, who }));
+        if budget > 0 && self.treasury.free(life) >= budget && !self.treasury.owed.iter().any(|o| o.0 == task) {
+            self.treasury.owed.push((task, who, budget));
+        }
+        true
+    }
+
+    /// One morning. `rep` is what the world reported the day before.
+    pub fn day(&mut self, world: &World, life: &mut Life, soc: &mut Society, board: &mut Board, day: u32, rep: &LivingReport) {
+        self.reports(world, rep, day);
+        let done = std::mem::take(&mut self.done);
+        for &t in &done {
+            // A task with no wage owed is done with the deed alone.
+            if !self.treasury.owed.iter().any(|o| o.0 == t) {
+                self.lead.leader.complete(t);
+            }
+        }
+        self.treasury.day(&mut self.lead, life, soc, board, day, &done);
+        // The receivers answer what the leader hired or ordered today.
+        let fresh: Vec<Decree> = self.treasury.decrees[self.seen..].iter().map(|d| d.1).collect();
+        self.seen = self.treasury.decrees.len();
+        for d in fresh {
+            let (task, who, paid, ordered) = match d {
+                Decree::Hire { task, who, .. } => (task, who, true, false),
+                Decree::Order { task, who } => (task, who, false, true),
+                _ => continue,
+            };
+            let deed = self.lead.leader.task(task).map_or(Deed::Bring, |t| t.deed);
+            let mut reply = self.answer(world, life, who, deed, paid, ordered);
+            if reply == Reply::Bargain {
+                let k = self.treasury.owed.iter().position(|o| o.0 == task);
+                let extra = k.map_or(0, |k| self.treasury.owed[k].2.div_ceil(2));
+                if let (Some(k), true) = (k, extra > 0 && self.treasury.free(life) >= extra) {
+                    self.treasury.owed[k].2 += extra;
+                } else {
+                    reply = Reply::Refuse;
+                }
+            }
+            self.log.push((day, Event::Answered { task, who, reply }));
+            if matches!(reply, Reply::Refuse | Reply::Postpone | Reply::Impossible) {
+                self.treasury.owed.retain(|o| o.0 != task);
+                self.lead.leader.reopen(task);
+            }
+        }
+        // A villager who is willing and has nothing else on offers to do an open task.
+        let open: Vec<(u32, u32, Deed)> = self.lead.leader.tasks().iter().filter(|t| t.state == TaskState::Open).map(|t| (t.id, t.budget, t.deed)).collect();
+        for (id, budget, deed) in open {
+            let paid = budget > 0 && self.treasury.free(life) >= budget;
+            let best = world.people.iter().filter(|p| p.id != self.lead.leader.who && !self.gone(p.id) && !self.errands.iter().any(|e| e.hand == p.id))
+                .filter(|p| self.answer(world, life, p.id, deed, paid, false) == Reply::Accept)
+                .map(|p| (willing(&p.character, paid, false), p.id))
+                .max_by_key(|&(w, id)| (w, std::cmp::Reverse(id)));
+            if let Some((w, who)) = best {
+                if w >= 60 {
+                    self.take(life, id, who, day);
+                }
+            }
+        }
+        self.run_errands(world, life, day);
+    }
+
+    /// Hands that hold a task go to do it; the world says done when the goods have landed.
+    fn run_errands(&mut self, world: &World, life: &mut Life, day: u32) {
+        let taken: Vec<(u32, PersonId, Deed, Measure)> = self.lead.leader.tasks().iter().filter_map(|t| match t.state {
+            TaskState::Taken(w) => Some((t.id, w, t.deed, t.cause.measure)),
+            _ => None,
+        }).collect();
+        for (task, hand, deed, m) in taken {
+            if !self.errands.iter().any(|e| e.task == task) {
+                let goods = if matches!(deed, Deed::Bring | Deed::Make | Deed::Repair) { self.lacks[m as usize] } else { None };
+                self.errands.push(Errand { task, hand, goods, due: day + if goods.is_some() { 2 } else { 1 } });
+            }
+        }
+        let errands = std::mem::take(&mut self.errands);
+        for e in errands {
+            let live = matches!(self.lead.leader.task(e.task).map(|t| t.state), Some(TaskState::Taken(w)) if w == e.hand);
+            if !live {
+                continue;
+            }
+            if day < e.due || self.gone(e.hand) {
+                self.errands.push(e);
+                continue;
+            }
+            let landed = match e.goods {
+                None => true,
+                Some((kind, place, qty)) => life.living_mut().is_some_and(|l| {
+                    let spots = world::rooms::lay(world, place).spots;
+                    let Some(&pos) = spots.get(4 % spots.len().max(1)) else { return false };
+                    let before = l.things.total(kind);
+                    let _ = l.ledger.import(&mut l.things, kind, qty, At::Room(place, pos), Owner::Place(place));
+                    l.things.total(kind) > before
+                }),
+            };
+            if landed {
+                self.done.push(e.task);
+                self.log.push((day, Event::Done { task: e.task, who: e.hand }));
+            } else {
+                self.errands.push(e);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ledger::Entry;
+    use crate::living::Without;
+    use kernel::Unit;
+    use overmind::Persona;
+    use sim::Sim;
+    use world::{Params, Sheet, Skill, Temperament};
+
+    fn persona() -> Persona {
+        let h = Unit::HALF;
+        Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } }
+    }
+
+    struct Run {
+        chain: Chain,
+        life: Life,
+        world: World,
+        board: Board,
+        soc: Society,
+        reps: Vec<LivingReport>,
+    }
+
+    /// The woodcutter of the brief is removed: his axe is gone and he leaves the town.
+    fn run(seed: u64, days: u32, remove_cutter: bool) -> Run {
+        let world = genesis::generate(&Params { seed, size: 64, people: 30, ..Params::default() });
+        let mut board = Board::on_square(&world);
+        let sim = Sim::new(world);
+        let mut soc = Society::from_world(sim.world(), persona(), sim.now());
+        let mut life = Life::new(&sim, &mut soc);
+        life.set_living(&sim);
+        life.one_purse(&mut soc);
+        let world = sim.world().clone();
+        let mut chain = Chain::new(&soc, Character::from_neuroticism(60)).unwrap();
+        if remove_cutter {
+            let cutter = crate::living::axe_holder(&world).expect("a woodcutter");
+            life.living_mut().unwrap().without(Without::Axe);
+            chain.remove(cutter);
+        }
+        let mut reps = Vec::new();
+        let mut rep = LivingReport::default();
+        for day in 1..=days {
+            chain.day(&world, &mut life, &mut soc, &mut board, day, &rep);
+            rep = life.living_mut().unwrap().day(&world, day, seed);
+            reps.push(rep.clone());
+        }
+        Run { chain, life, world, board, soc, reps }
+    }
+
+    #[test]
+    fn the_woodcutters_chain_happens_from_a_removed_person() {
+        let r = run(2, 30, true);
+        let log = &r.chain.log;
+        let first = |f: &dyn Fn(&Event) -> bool| log.iter().find(|e| f(&e.1)).map(|e| e.0);
+        let reported = first(&|e| matches!(e, Event::Reported(Measure::Economy, v) if *v < 40)).expect("the carpenter reports the lack");
+        let task = r.chain.lead.leader.tasks().iter().find(|t| t.cause.measure == Measure::Economy).expect("a task from the report");
+        assert!(task.made_on >= reported, "the task follows the report");
+        let taken = r.chain.lead.leader.tasks().iter().any(|t| matches!(t.state, TaskState::Taken(_) | TaskState::Done) && t.cause.measure == Measure::Economy);
+        assert!(taken, "a villager took a task: {:?}", r.chain.lead.leader.tasks());
+        let done = first(&|e| matches!(e, Event::Done { .. })).expect("the world reports a deed done");
+        assert!(done > task.made_on);
+        assert!(r.chain.lead.leader.tasks().iter().any(|t| t.state == TaskState::Done), "the leader sees it done");
+        let l = r.life.living().unwrap();
+        assert!(l.ledger.entries().iter().any(|e| matches!(e, Entry::Pay { why, .. } if *why == crate::treasury::WHY_WAGE)) || r.chain.treasury.owed.is_empty());
+        l.reconcile().unwrap();
+        let b = l.ledger.balance(&l.things);
+        assert_eq!(b.coins_total, b.coins_declared);
+        // The cutter did nothing in the chain.
+        let cutter = r.chain.removed[0];
+        assert!(!r.chain.log.iter().any(|e| matches!(e.1, Event::Done { who, .. } | Event::Volunteered { who, .. } if who == cutter)));
+        let _ = (&r.board, &r.soc, &r.world, &r.reps);
+    }
+
+    #[test]
+    fn with_nobody_removed_nothing_is_asked() {
+        for seed in 1..=3u64 {
+            let r = run(seed, 12, false);
+            assert!(r.chain.lead.leader.tasks().iter().all(|t| t.cause.measure != Measure::Economy), "seed {seed}: no lack, no task");
+        }
+    }
+
+    #[test]
+    fn the_chain_is_deterministic() {
+        let a = run(2, 20, true);
+        let b = run(2, 20, true);
+        assert_eq!(a.chain.log, b.chain.log);
+        assert_eq!(a.chain.lead.leader.tasks(), b.chain.lead.leader.tasks());
+    }
+
+    #[test]
+    fn the_five_answers_follow_the_character() {
+        let r = run(2, 1, false);
+        let l = &r.chain;
+        let mut w = r.world.clone();
+        let who = w.people.iter().map(|p| p.id).find(|&p| p != l.lead.leader.who).unwrap();
+        let set = |w: &mut World, f: &dyn Fn(&mut world::Character)| f(&mut w.people[who.index()].character);
+        set(&mut w, &|c| *c = world::Character::MID);
+        assert_eq!(l.answer(&w, &r.life, who, Deed::Bring, false, false), Reply::Accept);
+        set(&mut w, &|c| { c.loyalty = 0; c.empathy = 0; });
+        assert_eq!(l.answer(&w, &r.life, who, Deed::Bring, false, false), Reply::Refuse);
+        set(&mut w, &|c| { *c = world::Character::MID; c.independence = 90; });
+        assert_eq!(l.answer(&w, &r.life, who, Deed::Guard, false, true), Reply::Refuse);
+        set(&mut w, &|c| { *c = world::Character::MID; c.ambition = 90; });
+        assert_eq!(l.answer(&w, &r.life, who, Deed::Bring, true, false), Reply::Bargain);
+        let mut gone = l.clone();
+        gone.remove(who);
+        assert_eq!(gone.answer(&w, &r.life, who, Deed::Bring, false, false), Reply::Impossible);
+    }
+}
