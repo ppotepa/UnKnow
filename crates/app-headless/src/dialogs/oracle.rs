@@ -377,8 +377,8 @@ pub fn check(o: Oracle, p: &Probe) -> Verdict {
             }
         }
         Hunger => {
-            let full = any(&n, &["not hungry", "full", "fed", "ate", "eaten", "no"]);
-            let hungry = any(&n, &["hungry", "starving", "starved", "famished", "empty", "yes", "could eat", "hunger"]);
+            let full = sub(&n, "not hungry") || sub(&n, "n't hungry") || any(&n, &["not hungry", "full", "fed", "ate", "eaten", "no"]);
+            let hungry = !sub(&n, "not hungry") && !sub(&n, "n't hungry") && any(&n, &["hungry", "starving", "starved", "famished", "empty", "yes", "could eat", "hunger"]);
             if !topical {
                 Verdict::Fail("dead end".into())
             } else if f.hunger >= 70 && full && !hungry {
