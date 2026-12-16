@@ -1,8 +1,11 @@
 # Art study: which native size, and one generator for everything drawn
 
-This is Packet E0. Nothing in the game uses it yet. The new crate `crates/art` draws a small
+This is Packet E0, brought up to date by 5G5 and 5G6. The new crate `crates/art` draws a small
 scene and a sheet of people at four native tile sizes (16, 24, 32 and 48 pixels) so that the
-owner can choose by looking.
+owner can choose by looking. Since 5G4b the game draws its people (figure, card and chat
+portraits) with the crate's layered figure; the scene, the buildings and the other kinds are not
+drawn by the game with `art` yet. The figure and the portrait have a fifth size, 64 (5G5); the
+other categories have 16 and 32. The size chosen for the game is in "Chosen size" below.
 
 ## The pictures
 
@@ -92,7 +95,68 @@ A wider frame means changing `SCREEN_W` and `SCREEN_H` in `platform` and every p
 assumes 640x480 (interface layout, the town view, the trace); on a 4:3 monitor or a window it
 would show bars the other way. (That is a decision for the owner; I did not touch it.)
 
-## Recommendation (opinion)
+## Level 64, timings and the chosen size (5G5)
+
+The figure and the portrait have a 64 level: the same rules as 16, 24, 32 and 48 (tier 3 from 40
+pixels on, the pixel measures scale with the size), with no layer over the eyes (the portrait's
+eye test runs at 128, the portrait of the size 64). The shipped sizes keep their pixels: a golden
+fingerprint of the figures and portraits of seeds 1 to 64 at 16, 24, 32 and 48 is a test
+(`the_shipped_sizes_keep_their_pixels`), and it was written before the 64 level was added.
+
+Times, release build, `cargo run --release -p art --example timing` (1000 draws of one figure and
+one portrait after 50 warm-up draws, the mean in microseconds, median of three runs; this
+Windows machine, not the game's; they compare the sizes with each other):
+
+| native size | figure (us) | portrait, 2x size (us) |
+|---|---|---|
+| 16 | 21 | 41 |
+| 24 | 43 | 85 |
+| 32 | 75 | 142 |
+| 48 | 154 | 295 |
+| 64 | 257 | 513 |
+
+The times grow with the pixels drawn: the figure takes about 12 times as long at 64 as at 16, where the
+cell has 16 times the pixels. A
+crowd of 30 figures drawn with no cache would cost about 2.3 ms at 32 and 7.7 ms at 64 in one frame;
+the game draws each asset once through the cache, so this matters only for the first draw of a key.
+
+The game's tile is 32 pixels at zoom 1 and the zoom steps are whole, 1x to 3x (4G1), so a tile is 32,
+64 or 96 frame pixels. A native size shows at a whole scale only if the tile is a whole multiple of it:
+
+| zoom | tile (frame px) | sizes with a whole scale |
+|---|---|---|
+| 1x | 32 | 32 (x1), 16 (x2) |
+| 2x | 64 | 64 (x1), 32 (x2), 16 (x4) |
+| 3x | 96 | 48 (x2), 32 (x3), 24 (x4), 16 (x6) |
+
+So 32 serves all three steps, 16 serves all three but has no faces, 64 serves 2x exactly (and 1x only
+if the game's base tile becomes 64, a decision for the owner, which would show a quarter of the
+world at 1x), and 48 and 24 serve 3x only.
+
+## Chosen size (5G5)
+
+**Native 32 for the game, at every zoom step** (x1 at 1x, x2 at 2x, x3 at 3x). Of the sizes whole at
+all three steps, 16 and 32 are the only ones, and 16 has no faces; 32 is the smallest size with a
+face and a portrait that matches the figure (the reasons in the recommendation below). The 64 level
+is kept in the figure and the portrait: at 2x it is exact (one native pixel per frame pixel), so it
+is the candidate for a finer 2x later. Nothing in the game draws it yet, and changing the game's
+base tile to 64 is a decision for the owner, not made here.
+
+## Reference sheets (5G6)
+
+`docs/art-study/sheets/<category>.png` and `<category>.txt` are the ten reference sheets of the
+generator: the category packed into one picture by the studio, every kind at seeds 1 to 4 (the
+characters at seeds 1 to 3 and scale 1, so the sheet stays under 2 MB; the others at scale 2) and
+at each level of detail (16 and 32; 16, 32 and 64 for the characters). The index `.txt` names
+each asset's rectangle. They are regenerated with
+
+    cargo run -p art --example studio -- --atlas <category> --out docs/art-study/sheets --seeds 1..4 --lod all
+
+(with `--scale 1 --seeds 1..3` for `characters`). The test `reference_sheets_match_the_generator`
+in `crates/art/examples/studio.rs` fails when a stored sheet or index is not what the generator
+draws now, or when a sheet is over 2 MB.
+
+## Recommendation (opinion, adopted in 5G5)
 
 Native tile **32 pixels**, in a 640x480 frame for now and a 16:9 frame (960x540 at scale 2) as a
 later step.
@@ -130,9 +194,8 @@ later step.
 
 ## Not done
 
-- The generator is not connected to the game, and the game's `world` has no `Appearance` type yet
-  (the description in `art::people::Person` is the proposed one; `Person::holding` maps the
-  existing items Knife, Spear, Bow and Jerkin).
+- The game draws only its people with the generator (5G4b). The `world` has no `Appearance` type
+  yet; `art::people::Person` is the description the game builds from the world's record.
 - Not drawn: day and night variants beyond what the palette gives, shores and edges between
   kinds of ground, roofs that join at a ridge, walls that turn corners, animated water, a child's
   or a beast's portrait, beasts in four facings, speech and mood in faces (expression).

@@ -25,7 +25,7 @@ fn reports_are_stable() {
     let second = reports(&docs()).expect("the corpus is readable");
     write_reports(&a, &first).expect("writable");
     write_reports(&b, &second).expect("writable");
-    assert_eq!(first.len(), 4);
+    assert_eq!(first.len(), 5);
     for r in &first {
         assert!(r.text.lines().last().is_some_and(|l| !l.is_empty()), "{} has no summary", r.file);
         let x = fs::read(a.join(r.file)).expect("written");
@@ -47,6 +47,21 @@ fn the_committed_reports_match() {
         diffs.len(),
         shown.join("\n")
     );
+}
+
+#[test]
+fn the_lexicon_forms_are_counted_over_every_listed_form() {
+    use lingua_bench::{lexicon_forms, lexicon_forms_report};
+    let count = lexicon_forms();
+    // 186 verbs (past and participle), 44 nouns (plural), 8 adjectives (comparative and superlative).
+    assert_eq!(count.listed, 186 * 2 + 44 + 8 * 2, "the listed irregular forms");
+    assert_eq!(count.listed_ok, count.listed, "the writer reads the tables: {:?}", count.failures);
+    assert!(count.pairs > 0 && count.forms >= count.pairs, "{count:?}");
+    assert!(count.read_ok <= count.forms);
+    let text = lexicon_forms_report(&count);
+    let summary = text.lines().last().expect("a summary");
+    assert!(summary.starts_with("written as listed"), "{summary}");
+    assert!(summary.contains(&format!("{} of {}", count.read_ok, count.forms)), "{summary}");
 }
 
 #[test]

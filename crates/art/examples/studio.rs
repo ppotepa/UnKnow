@@ -13,7 +13,7 @@
 //!       the fence, the gate closed and open, and variants by seed).
 //! A bad name or value prints the list and exits with status 2.
 
-use art::asset::{self, base_leaf, kinds, params_of, Key, LOD_RANGE};
+use art::asset::{self, base_leaf, kinds, levels_of, params_of, Key, LEVELS, LOD_RANGE};
 use art::atlas::{self, look};
 use art::cache::Cache;
 use art::scene::put;
@@ -25,8 +25,6 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
-/// Native sizes of the two levels of detail of the category sheets; `--lod all` draws both.
-const LEVELS: [i32; 2] = [16, 32];
 /// The size drawn when no `--lod` is given: the large level of the sheets.
 const DEFAULT_LOD: i32 = 32;
 /// Tiles in one row before the picture wraps to the next row.
@@ -108,6 +106,8 @@ fn parse(args: &[String]) -> Result<Command, String> {
     let mut seed: Option<u64> = None;
     let mut seeds: Option<(u64, u64)> = None;
     let mut lods: Option<Vec<i32>> = None;
+    // `--lod all` is resolved once the category is known: the characters have one level more.
+    let mut all_levels = false;
     let mut scale: Option<usize> = None;
     let mut night = false;
     let mut params: Vec<(String, String)> = Vec::new();
@@ -152,15 +152,15 @@ fn parse(args: &[String]) -> Result<Command, String> {
                 seeds = Some((a, b));
             }
             "--lod" => {
-                lods = Some(if value == "all" {
-                    LEVELS.to_vec()
+                if value == "all" {
+                    all_levels = true;
                 } else {
                     let n: i32 = value.parse().map_err(|_| format!("--lod takes a size or 'all', not '{value}'"))?;
                     if !LOD_RANGE.contains(&n) {
                         return Err(format!("--lod takes a size from {} to {}, not {n}", LOD_RANGE.start(), LOD_RANGE.end()));
                     }
-                    vec![n]
-                });
+                    lods = Some(vec![n]);
+                }
             }
             "--scale" => {
                 scale = Some(value.parse().ok().filter(|k| (1..=MAX_SCALE).contains(k)).ok_or_else(|| format!("--scale takes 1 to {MAX_SCALE}, not '{value}'"))?);
@@ -182,7 +182,6 @@ fn parse(args: &[String]) -> Result<Command, String> {
         (Some(s), None) => vec![s],
         (None, None) => vec![1],
     };
-    let lods = lods.unwrap_or_else(|| vec![DEFAULT_LOD]);
     if let Some(cat_name) = atlas {
         if let Some(extra) = pos.first() {
             return Err(format!("--atlas names the category itself; '{extra}' is not wanted"));
@@ -190,16 +189,18 @@ fn parse(args: &[String]) -> Result<Command, String> {
         if !params.is_empty() {
             return Err("--atlas takes no --param: every kind is drawn at its usual pose".to_string());
         }
+        let category = category_named(&cat_name)?;
         return Ok(Command::Atlas(AtlasRequest {
-            category: category_named(&cat_name)?,
+            category,
             seeds,
-            lods,
+            lods: if all_levels { levels_of(category).to_vec() } else { lods.unwrap_or_else(|| vec![DEFAULT_LOD]) },
             scale: scale.unwrap_or(ATLAS_SCALE),
             night,
             out: out.unwrap_or_else(|| DEFAULT_ATLAS_OUT.to_string()),
         }));
     }
     if pos.first() == Some(&"joints") {
+        let lods = if all_levels { LEVELS.to_vec() } else { lods.unwrap_or_else(|| vec![DEFAULT_LOD]) };
         let names_of = || names(art::joint::ALL.iter().map(|k| k.name().to_string()));
         let name = pos.get(1).ok_or_else(|| format!("joints needs a kind: {}", names_of()))?;
         let kind = *art::joint::ALL
@@ -251,7 +252,7 @@ fn parse(args: &[String]) -> Result<Command, String> {
         category,
         kind: kind.to_string(),
         seeds,
-        lods,
+        lods: if all_levels { levels_of(category).to_vec() } else { lods.unwrap_or_else(|| vec![DEFAULT_LOD]) },
         scale: scale.unwrap_or(DEFAULT_SCALE),
         night,
         params,
@@ -281,7 +282,7 @@ fn listing() -> String {
             }
         }
     }
-    s.push_str("every kind also takes --seed N or --seeds A..B, --lod L (a size) or --lod all (16 and 32),\n");
+    s.push_str("every kind also takes --seed N or --seeds A..B, --lod L (a size) or --lod all (16 and 32; the characters also 64),\n");
     let _ = writeln!(s, "--scale 1..{MAX_SCALE}, --night (the night palette) and --out PATH (default {DEFAULT_OUT}).");
     let _ = writeln!(s, "--atlas <category> --out DIR writes DIR/<category>.png and DIR/<category>.txt, the category packed (default folder {DEFAULT_ATLAS_OUT}).");
     let _ = writeln!(s, "joints <kind> [--seed N] [--lod L] [--out PATH] writes the sheet of every joint of a kind: {}.", names(art::joint::ALL.iter().map(|k| k.name().to_string())));
@@ -399,19 +400,53 @@ fn joints_picture(req: &JointRequest) -> Picture {
 
 /// Writes a category's atlas: `<category>.png`, every key packed into one picture on the category's
 /// usual background, and `<category>.txt`, the index of key -> rectangle. Returns what was written.
-fn export(req: &AtlasRequest) -> std::io::Result<String> {
+/// The PNG bytes and the index text of one atlas request: what the two files of `export` hold.
+fn atlas_files(req: &AtlasRequest) -> (Vec<u8>, String) {
     let keys = asset::keys_of(req.category, &req.seeds, &req.lods);
     let packed = atlas::pack(&mut Cache::new(), &keys).expect("the keys of a category draw");
     let (usual, background, _) = look(req.category);
     let pal: &Palette = if req.night { &palette::PALETTES[3] } else { &palette::PALETTES[usual] };
     let (w, h, rgb) = atlas::picture(&packed.cell, pal, background, req.scale);
+    (art::png::encode_rgb(w, h, &rgb), atlas::index_text(&packed, req.category.name()))
+}
+
+fn export(req: &AtlasRequest) -> std::io::Result<String> {
+    let (png, index) = atlas_files(req);
     let name = req.category.name();
     std::fs::create_dir_all(&req.out)?;
     let png_path = Path::new(&req.out).join(format!("{name}.png"));
     let txt_path = Path::new(&req.out).join(format!("{name}.txt"));
-    std::fs::write(&png_path, art::png::encode_rgb(w, h, &rgb))?;
-    std::fs::write(&txt_path, atlas::index_text(&packed, name))?;
-    Ok(format!("wrote {} and {} ({} assets, {} x {} pixels)", png_path.display(), txt_path.display(), packed.index.len(), w, h))
+    std::fs::write(&png_path, &png)?;
+    std::fs::write(&txt_path, index)?;
+    Ok(format!("wrote {} and {} ({} bytes)", png_path.display(), txt_path.display(), png.len()))
+}
+
+/// The seeds and scale of the reference sheets in `docs/art-study/sheets`: four seeds at scale 2 for each
+/// category, three seeds at scale 1 for the characters (their 64 level makes the sheet large; each sheet
+/// stays under 2 MB).
+#[cfg(test)]
+fn reference_request(cat: Category) -> (std::ops::RangeInclusive<u64>, usize) {
+    if cat == Category::Characters {
+        (1..=3, 1)
+    } else {
+        (1..=4, ATLAS_SCALE)
+    }
+}
+
+#[test]
+fn reference_sheets_match_the_generator() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/art-study/sheets");
+    for cat in CATEGORIES {
+        let (seeds, scale) = reference_request(cat);
+        let req = AtlasRequest { category: cat, seeds: seeds.collect(), lods: art::asset::levels_of(cat).to_vec(), scale, night: false, out: String::new() };
+        let (png, index) = atlas_files(&req);
+        let name = cat.name();
+        let stored_png = std::fs::read(folder.join(format!("{name}.png"))).unwrap_or_default();
+        let stored_txt = std::fs::read_to_string(folder.join(format!("{name}.txt"))).unwrap_or_default();
+        assert!(png == stored_png, "{name}: docs/art-study/sheets/{name}.png is not the generator's sheet; run studio --atlas {name} --out docs/art-study/sheets --lod all (see reference_request)");
+        assert!(index == stored_txt, "{name}: the index in docs/art-study/sheets/{name}.txt is out of date");
+        assert!(png.len() <= 2 * 1024 * 1024, "{name}: the sheet is {} bytes, over 2 MB", png.len());
+    }
 }
 
 /// Writes a finished picture as a PNG at `out`, making its folder, and says what it wrote.
