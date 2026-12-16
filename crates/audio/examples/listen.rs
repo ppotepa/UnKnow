@@ -50,9 +50,9 @@ fn render_bars(id: ThemeId, intensity: u8, bars: u64) -> Vec<i16> {
 /// The intensity the game plays each theme at (see `music::intensity` in app-game).
 fn game_level(id: ThemeId) -> u8 {
     match id {
-        ThemeId::Night | ThemeId::Tension => 1,
+        ThemeId::Day | ThemeId::Night | ThemeId::Tension => 1,
         ThemeId::Fear => 3,
-        ThemeId::Day | ThemeId::Tavern | ThemeId::Friend | ThemeId::Stranger | ThemeId::Hearth => 2,
+        ThemeId::Tavern | ThemeId::Friend | ThemeId::Stranger | ThemeId::Hearth => 2,
     }
 }
 

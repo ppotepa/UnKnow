@@ -81,7 +81,7 @@ mod tests {
     /// The intensity the director plays each theme at most of the time (app-game music.rs).
     pub(crate) fn game_level(id: ThemeId) -> u8 {
         match id {
-            ThemeId::Night | ThemeId::Tension => 1,
+            ThemeId::Day | ThemeId::Night | ThemeId::Tension => 1,
             ThemeId::Fear => 3,
             _ => 2,
         }

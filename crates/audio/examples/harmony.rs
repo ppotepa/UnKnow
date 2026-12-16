@@ -140,7 +140,7 @@ fn review(t: &Theme, level: u8, list: bool) -> Report {
 /// The level the game plays a theme at most of the time (app-game music.rs).
 fn game_level(id: ThemeId) -> u8 {
     match id {
-        ThemeId::Night | ThemeId::Tension => 1,
+        ThemeId::Day | ThemeId::Night | ThemeId::Tension => 1,
         ThemeId::Fear => 3,
         _ => 2,
     }
