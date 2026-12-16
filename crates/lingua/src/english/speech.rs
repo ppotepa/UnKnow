@@ -25,6 +25,15 @@ pub fn plan_of(m: &Message) -> (Option<SpeechPlan>, Lost) {
     adapt::mcl_to_plan(m)
 }
 
+/// The line of a message: what the speaker says of it in `register`, as the realizer words it
+/// (the realizer entry that takes a message; the text of a native line equals the text of its plan,
+/// tested in `say::tests`). None when the message stands for no plan the realizer can word.
+pub fn realize_message(m: &Message, register: super::Register, cx: &super::LanguageContext, var: super::Variation, phrase: u32) -> Option<super::Realization> {
+    let mut plan = adapt::mcl_to_plan(m).0?;
+    plan.register = register;
+    Some(super::Engine.realize_phrased(&plan, cx, var, phrase))
+}
+
 /// Whether two plans say the same.
 pub fn same(a: &SpeechPlan, b: &SpeechPlan) -> bool {
     adapt::same_plan(a, b)

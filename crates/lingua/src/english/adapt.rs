@@ -60,7 +60,7 @@ pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
 
 use crate::mcl::good_name;
 
-fn quality_concept(q: Quality) -> Option<&'static str> {
+pub(super) fn quality_concept(q: Quality) -> Option<&'static str> {
     q.mcl().map(legend::name_of)
 }
 
@@ -68,7 +68,7 @@ fn quality_of(name: &str) -> Option<Quality> {
     Quality::from_mcl(legend::concept(name)?)
 }
 
-fn mcl_certainty(c: Certainty) -> mcl::Certainty {
+pub(super) fn mcl_certainty(c: Certainty) -> mcl::Certainty {
     match c {
         Certainty::Sure => mcl::Certainty::Sure,
         Certainty::Think => mcl::Certainty::Think,
@@ -88,15 +88,15 @@ fn eng_certainty(c: mcl::Certainty) -> Certainty {
     }
 }
 
-fn is_day_word(c: EConcept) -> bool {
+pub(super) fn is_day_word(c: EConcept) -> bool {
     matches!(c, EConcept::Morning | EConcept::Day | EConcept::Evening | EConcept::Night)
 }
 
-fn nx() -> Node {
+pub(super) fn nx() -> Node {
     Node::Nx { start: 0, len: 0 }
 }
 
-fn desc(concept: Concept) -> Ent {
+pub(super) fn desc(concept: Concept) -> Ent {
     Ent::Desc { concept, count: None, qualities: Vec::new(), of: None, given: false }
 }
 
@@ -439,7 +439,7 @@ impl Bld {
     }
 }
 
-fn mcl_act(a: Act) -> mcl::Act {
+pub(super) fn mcl_act(a: Act) -> mcl::Act {
     match a {
         Act::Greet => mcl::Act::Greet,
         Act::Farewell => mcl::Act::Farewell,
