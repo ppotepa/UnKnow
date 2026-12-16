@@ -107,3 +107,37 @@ Golden moved, one line, re-recorded (the move is the one F5c names: a lend reque
 Lab before (`--only refuse-loan`): `Wina: No thanks.` (d=CRACK), then `Wina: I don't know.`
 Lab after (`--only refuse-loan`): `Wina: I won't lend you 10 coins because I have 37 coins.` (d=ok); `Why not?` is now answered `I don't know.` with a=ok (the reason is already given).
 Totals: `cargo test -p town`: 508 passed, 0 failed, 6 ignored (+1 passed).
+
+## F1: the facts the resident holds are read by the answers
+
+Change: `reply.rs` `Trade` has `facts: &[Fact]` (`OLD` gives `&[]`); `speech.rs` passes `self.facts.of(me, speaker)` in `engage` and `self.facts.of(p.me, p.speaker)` in `speak`. New arms in `respond_one` (before the other AskWh/AskIf arms): "What is my name?" (Name, owner Speaker), "Do you know/remember my name?" (pred Know/Remember, agent Addressee, thing Name, read as printed below), "What do I do for a living?" (Do, agent Speaker, thing Asked); the helpers `held`, `told_name`, `told_trade` answer only from a fact held at 30 per cent or more, else "I don't know.". Tests: `speech.rs` `the_name_told_is_told_back`, `the_trade_told_is_told_back`.
+
+The unverified shape, printed once (`lingua` `first(line, everything())`, throwaway, not kept):
+```
+"Do you know my name?"     => pred Know,     agent Addressee, thing Thing { concept: Name, det: My }, owner Speaker
+"Do you remember my name?" => pred Remember, agent Addressee, thing Thing { concept: Name, det: My }, owner Speaker
+```
+So the name is in `thing`, and step 3 needed no bigger model.
+
+Lab before (`--only NAME --profile dev-talk`), after the plumbing only:
+```
+name-later       You: What is my name?              Bedre: I don't know.
+memory-name      You: Do you know my name?          Bedre: I don't know.
+name-call-me     You: Do you remember my name?      Bedre: I don't know.
+memory-trade-day You: What do I do for a living?    Bedre: I don't know.
+```
+Lab after:
+```
+name-later       You: What is my name?              Bedre: Your name is Ada.
+memory-name      You: Do you know my name?          Bedre: Your name is Ada.
+name-call-me     You: Do you remember my name?      Bedre: Your name is Tom.
+memory-trade-day You: What do I do for a living?    Bedre: You are a cook.
+```
+All four: `0 cracked cells` (`g=ok`, `c` unchanged).
+
+Golden moved, one line, re-recorded: `golden/town-pin-said-corpus.txt` (not in F1's list, same class of line: a name answer that was "I don't know." for a name the listener holds):
+```
+-021 intro "Do you remember my name?" -> [Assert] I don't know.
++021 intro "Do you remember my name?" -> [Assert] Your name is Pawel.
+```
+Totals: `cargo test -p town`: 510 passed, 0 failed, 6 ignored (+1 passed).

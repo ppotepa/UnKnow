@@ -41,11 +41,13 @@ pub struct Trade<'a> {
     pub suspicion: i32,
     /// Whose names the one asking knows (sorted ids); `None` when it is not tracked and every name may be said.
     pub known: Option<&'a [u32]>,
+    /// What the one who answers holds of the one asking (a name, a trade, ...): `PlayerFacts::of(me, asker)`.
+    pub facts: &'a [crate::player_facts::Fact],
 }
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { organic: false, open: &[], suspicion: 0, known: None };
+    pub const OLD: Trade<'static> = Trade { organic: false, open: &[], suspicion: 0, known: None, facts: &[] };
 }
 
 /// What a listener says to one line: the plans of the parts, in the order of the sentences
@@ -775,6 +777,18 @@ fn respond_one(
             said.register = direct(reg);
             Some((said, None, 3 + slow))
         }
+        // "What is my name?": from what the asker told this resident (PlayerFacts), never invented.
+        Act::AskWh(Wh::What | Wh::Who) if tr.organic && c.is_some_and(|c| c.pred == Concept::Name && c.owner == Arg::Speaker) => {
+            Some((told_name(tr.facts, reg, dont_know), None, 2 + slow))
+        }
+        // "Do you know my name?" / "Do you remember my name?": the name the asker told, if held (the name is the thing).
+        Act::AskIf if tr.organic && c.is_some_and(|c| matches!(c.pred, Concept::Know | Concept::Remember) && c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { concept: Concept::Name, .. })) => {
+            Some((told_name(tr.facts, reg, dont_know), None, 2 + slow))
+        }
+        // "What do I do for a living?": the trade the asker told.
+        Act::AskWh(Wh::What) if tr.organic && c.is_some_and(|c| c.pred == Concept::Do && c.agent == Arg::Speaker && c.thing == Arg::Asked) => {
+            Some((told_trade(tr.facts, reg, dont_know), None, 2 + slow))
+        }
         Act::Thank | Act::Apologize => Some((sure(Act::Accept, None), None, 1 + slow)),
         Act::AskWh(Wh::What | Wh::Who) if c.is_some_and(|c| c.pred == Concept::Name && c.owner == Arg::Addressee) => {
             let who = g.sim.world().people.get(me.index())?;
@@ -1316,6 +1330,27 @@ fn forgive(reg: Register) -> SpeechPlan {
 
 /// How `me` is, said from what is true of them now: an empty stomach first, then the late hour,
 /// then a troubled mind; else well.
+/// The fact of `kind` the asker told and that is held (30 per cent or more), the newest.
+fn held(facts: &[crate::player_facts::Fact], kind: crate::player_facts::Kind) -> Option<&crate::player_facts::Fact> {
+    facts.iter().filter(|f| f.said.kind == kind && f.percent >= 30).max_by_key(|f| f.acquired)
+}
+
+/// "Your name is Ada.", from the name the asker told; "I don't know." when none was told.
+fn told_name(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> SpeechPlan) -> SpeechPlan {
+    match held(facts, crate::player_facts::Kind::Name) {
+        Some(f) => answers::Said::said(Say::new(Act::Assert, Concept::Name).owner(Np::Addressee).thing(Np::Name(f.said.text.clone())).register(direct(reg))),
+        None => dk(reg),
+    }
+}
+
+/// "You are a cook.", from the trade the asker told; "I don't know." when none was told.
+fn told_trade(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> SpeechPlan) -> SpeechPlan {
+    match held(facts, crate::player_facts::Kind::Trade).and_then(|f| f.said.concept) {
+        Some(trade) => answers::Said::said(Say::new(Act::Assert, Concept::Be).agent(Np::Addressee).thing(Np::A(trade)).register(direct(reg))),
+        None => dk(reg),
+    }
+}
+
 fn how_i_am(me: PersonId, g: &Ground, now: GameTime, reg: Register) -> SpeechPlan {
     let hour = (now.0 % GameTime::DAY) / GameTime::HOUR;
     let reg = direct(reg);
