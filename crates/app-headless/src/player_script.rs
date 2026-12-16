@@ -620,6 +620,20 @@ mod tests {
         }
     }
 
+    /// Packet 8G1: lost or duplicated items over the seed suite's fifty seeds, 5 days each. The
+    /// same runs also bound "slower runs": a generous wall-clock budget (60 s, debug build) that
+    /// only a gross slowdown breaks; the measured time is printed with the test's output.
+    #[test]
+    fn the_totals_balance_over_5_days_on_seeds_1_to_50() {
+        let began = std::time::Instant::now();
+        for seed in 1..=50 {
+            balance(seed, 5);
+        }
+        let took = began.elapsed();
+        println!("50 seeds, 5 days each: {} ms", took.as_millis());
+        assert!(took < std::time::Duration::from_secs(60), "50 seeds of 5 days took {} ms", took.as_millis());
+    }
+
     #[test]
     fn the_same_seed_gives_the_same_run() {
         let (mut a, mut b) = (living(2), living(2));
