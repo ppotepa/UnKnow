@@ -260,3 +260,22 @@ fn the_state_is_the_same_over_seeds_one_to_three_and_changes_nothing() {
         assert_eq!(a.hash(), bare.hash(), "seed {seed}: the state option does not change the town");
     }
 }
+
+#[test]
+fn the_towns_account_is_in_the_chronicle_and_changes_nothing() {
+    for seed in 1..=3 {
+        let run = |on: bool| {
+            let mut town = Town::new(&params(seed), Journal::on("test "), None);
+            town.enable_living();
+            if on { town.enable_collective(); }
+            town.run_days(10);
+            town
+        };
+        let (a, b, bare) = (run(true), run(true), run(false));
+        let lines = |t: &Town| t.journal.lines_from(0).iter().filter(|l| l.contains("TOWN day:")).cloned().collect::<Vec<String>>();
+        assert_eq!(lines(&a), lines(&b), "seed {seed}");
+        assert!(lines(&a).len() >= 9 && lines(&a)[1].contains(" holds ") && lines(&a)[1].contains("| false "), "{:?}", lines(&a).get(1));
+        assert!(lines(&bare).is_empty());
+        assert_eq!(a.hash(), bare.hash(), "seed {seed}: the option does not change the town");
+    }
+}

@@ -110,6 +110,8 @@ pub struct StateWatch {
     picture: overmind::picture::Picture,
     ledger_from: usize,
     pub last: Option<String>,
+    /// `--collective`: the town's own account, fed by the same reports (packet 6S4).
+    collective: Option<overmind::collective::Collective>,
 }
 
 /// Wall-clock samples of one kind of step, in microseconds. At most `Samples::CAP` are kept:
@@ -312,7 +314,21 @@ impl Town {
             self.journal.at = self.sim.now();
             self.journal.push(Kind::Snap, None, &text, &[]);
         }
-        watch.last = Some(text);
+        let mut last = text;
+        if let Some(c) = watch.collective.as_mut() {
+            c.day(day, &watch.picture);
+            let more = c.line(day, &truth);
+            if self.journal.on {
+                self.journal.push(Kind::Snap, None, &more, &[]);
+            }
+            last = format!("{last}\n{more}");
+        }
+        watch.last = Some(last);
+    }
+
+    /// Turns the town's own account on (`--collective`, packet 6S4); it needs the state watch and starts it.
+    pub fn enable_collective(&mut self) {
+        self.state.get_or_insert_with(StateWatch::default).collective = Some(overmind::collective::Collective::new());
     }
 
     /// Turns the speech measures on (`--speech-metrics`); call it right after `start`.
@@ -589,6 +605,8 @@ fn main() -> std::io::Result<()> {
     args.retain(|a| a != "--retain-log");
     let state_on = args.iter().any(|a| a == "--state");
     args.retain(|a| a != "--state");
+    let collective_on = args.iter().any(|a| a == "--collective");
+    args.retain(|a| a != "--collective");
     let timing = args.iter().any(|a| a == "--timing");
     args.retain(|a| a != "--timing");
     let speech_metrics = args.iter().any(|a| a == "--speech-metrics");
@@ -707,6 +725,7 @@ fn main() -> std::io::Result<()> {
     if culture { town.enable_culture(); }
     if speech == town::organic::SpeechMode::Organic { town.enable_organic_speech(); }
     if state_on { town.enable_state(); }
+    if collective_on { town.enable_collective(); }
     if timing { town.enable_timing(); }
     if speech_metrics { town.enable_metrics(); }
     if player_script {
