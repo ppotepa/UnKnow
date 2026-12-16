@@ -498,7 +498,7 @@ mod tests {
             assert!(f.percent < 95, "{f:?}");
         }
         // A need is also a `Held`, as before.
-        assert!(t.soc.minds.held_of(host).iter().any(|h| h.claim.view().verb == lingua::Verb::Need), "the need is a held claim too");
+        assert!(t.soc.minds.held_of(host).iter().any(|h| h.claim.gist().verb == "Need"), "the need is a held claim too");
     }
 
     #[test]

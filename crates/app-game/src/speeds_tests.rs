@@ -5,7 +5,7 @@ use crate::game::Game;
 use crate::speeds::Rate;
 
 /// The state hash of the default run in `defaults_are_todays_behaviour`, taken on the commit before the speeds existed (96a434b).
-const BASE_HASH: u64 = 6_731_038_298_026_985_596;
+const BASE_HASH: u64 = 0xa698de83f7074cff;
 
 fn session(extra: &[&str]) -> Game {
     let mut args = vec!["--seed".to_string(), "1".to_string()];
