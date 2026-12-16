@@ -193,7 +193,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 7G3	7	G	7G2,5G1	S	done		Light: global by the time of day; local from windows, lamps, torches and fires; stopped by obstacles	`present`, `art`, `app-game/src/view.rs`	pictures at dusk and night
 7G4	7	G	7G3	S	done		Shadows of buildings and trees that change length and direction	`art`, `app-game/src/view.rs`	pictures at four hours
 7G5	7	G	0G6	S	done		Speeds apart: simulation, world time, the player, villagers, animation, drawing; developer controls for each; a developer view of collisions	`app-game`, `sim`	each speed set alone by a key or option
-7G6	7	G	2G5	S	open		The generator's setting for the prototype town	`genesis`	the town of 7S6 generates on 50 seeds
+7G6	7	G	2G5	S	done		The generator's setting for the prototype town	`genesis`	the town of 7S6 generates on 50 seeds
 7G7	7	G	7G3	S	open		Faster where the baseline of 0G6 shows a cost	lane G	not slower than the baseline at either size
 7G8	7	G	6S8,4G6	S	open		Tasks on screen: those of 6S8 in the requests page and on the board; taking and declining	`app-game/src/book.rs`, `windows.rs`	a task taken and finished by probe
 8L1	8	L	7L6,7S4	S	open		A small model in its first use by OD8: inference in our own integer code; every line it writes passes the reader's gate or the rules' wordin	`lingua` (a module behind a switch)	the game plays the same without it
