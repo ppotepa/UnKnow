@@ -54,6 +54,7 @@ pub mod floor;
 pub mod snapshot;
 pub mod culture;
 pub mod variants;
+pub mod idiolect;
 mod drive;
 mod happen;
 #[allow(dead_code)] // nothing calls the normaliser until 3S8c

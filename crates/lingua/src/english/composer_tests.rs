@@ -35,7 +35,7 @@ fn composer_says_the_greetings_of_every_setting() {
                     let mut cx = LanguageContext::everything();
                     cx.addressee_name = name.clone();
                     cx.daypart = daypart;
-                    let var = Variation { greeting, item: 0 };
+                    let var = Variation { greeting, item: 0, ..Default::default() };
                     for act in [Act::Greet, Act::Farewell, Act::Thank, Act::Apologize, Act::Accept, Act::Refuse, Act::Clarify] {
                         let plan = SpeechPlan { utt: Utterance { act, content: None, cue: None }, certainty: Certainty::Sure, register: reg, emoji: false };
                         let old = realize::realize_with(&plan, &cx, var, 0).text;
@@ -53,7 +53,7 @@ fn composer_says_the_second_words_of_items() {
     for item in 0..2 {
         for line in ["The inn has six pieces of wood.", "The inn has ten measures of wheat.", "I need wood.", "I need wheat.", "Can you bring me some wood?"] {
             let Some(plan) = plan_of(line, &cx, Register::Plain) else { panic!("{line}") };
-            let var = Variation { greeting: 0, item };
+            let var = Variation { greeting: 0, item, ..Default::default() };
             let old = realize::realize_with(&plan, &cx, var, 0).text;
             assert_eq!(realize::composed(&plan, &cx, var).as_deref(), Ok(old.as_str()), "{line} {item}");
         }
@@ -191,4 +191,77 @@ fn probe_kind() {
         let a = Engine.analyze(l, &cx);
         println!("{l} => {:?}", a.readings.first().map(|r| (r.utt.act, r.utt.content.as_ref().map(|c| (c.pred, c.patient.clone())))));
     }
+}
+
+// ---- the idiolect of a speaker (packet OD) ----
+
+fn idiom_all() -> Vec<constructions::Idiom> {
+    let mut all = vec![constructions::Idiom::default()];
+    for (field, n) in constructions::IDIOM_SIZES.iter().enumerate() {
+        for i in 1..*n {
+            let mut v = constructions::Idiom::default();
+            match field {
+                0 => v.opener = i,
+                1 => v.yes = i,
+                2 => v.no = i,
+                3 => v.thanks = i,
+                4 => v.farewell = i,
+                _ => v.hedge = i,
+            }
+            all.push(v);
+        }
+    }
+    all
+}
+
+#[test]
+fn idiom_wordings_of_the_bare_acts_read_back_as_the_same_act() {
+    let cx = LanguageContext::everything();
+    let act_of = |t: &str| Engine.analyze(t, &cx).readings.first().map(|r| r.utt.act);
+    let mut bad = Vec::new();
+    for reg in [Register::Plain, Register::Warm] {
+        for idiom in idiom_all() {
+            let var = Variation { idiom, ..Default::default() };
+            for act in [Act::Farewell, Act::Thank, Act::Accept, Act::Refuse] {
+                let plan = SpeechPlan { utt: Utterance { act, content: None, cue: None }, certainty: Certainty::Sure, register: reg, emoji: false };
+                let text = realize::composed(&plan, &cx, var).expect("the composer says it");
+                let plain = realize::composed(&plan, &cx, Variation::default()).expect("the composer says it");
+                let (a, b) = (act_of(&text), act_of(&plain));
+                if a != b {
+                    bad.push(format!("{text:?} read {a:?} against {plain:?} read {b:?}"));
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+#[test]
+fn idiom_wordings_of_statements_read_back_as_the_same_message() {
+    let cx = LanguageContext::everything();
+    let mut bad = Vec::new();
+    for line in ["The inn has six pieces of wood.", "I need wheat.", "I think the bread is ready.", "The baker is at the bakery."] {
+        let Some(plan) = plan_of(line, &cx, Register::Plain) else { panic!("{line}") };
+        let want = Engine.analyze(&realize::composed(&plan, &cx, Variation::default()).unwrap(), &cx);
+        let want = want.readings.first().map(|r| (r.utt.act, r.utt.content.clone()));
+        for idiom in idiom_all() {
+            let var = Variation { idiom, ..Default::default() };
+            let text = realize::composed(&plan, &cx, var).unwrap();
+            let got = Engine.analyze(&text, &cx);
+            let got = got.readings.first().map(|r| (r.utt.act, r.utt.content.clone()));
+            if got != want {
+                bad.push(format!("{text:?} {idiom:?}"));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+#[test]
+fn an_idiom_changes_the_words_and_the_default_is_the_plain_wording() {
+    let cx = LanguageContext::everything();
+    let plan = SpeechPlan { utt: Utterance { act: Act::Thank, content: None, cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
+    let words: std::collections::BTreeSet<String> = idiom_all().into_iter().map(|idiom| realize::composed(&plan, &cx, Variation { idiom, ..Default::default() }).unwrap()).collect();
+    assert!(words.len() >= 5, "{words:?}");
+    assert_eq!(realize::composed(&plan, &cx, Variation::default()).unwrap(), "Thank you.");
 }

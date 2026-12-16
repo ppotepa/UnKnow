@@ -20,6 +20,42 @@ pub struct Setting {
     pub daypart: Option<Daypart>,
     /// The name of the person spoken to.
     pub addressee: Option<String>,
+    /// The speaker's own turns of phrase (packet OD); all zeros is the plain wording.
+    pub idiom: Idiom,
+}
+
+/// A speaker's idiolect: an index for each of the places where a wording is the speaker's own. Zero is
+/// the usual wording everywhere; the wordings are read by the reader (`idiom_wordings_read_back`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Idiom {
+    /// A filler before a statement: 0 none, 1 "well", 2 "hm", 3 "um", 4 "er".
+    pub opener: u8,
+    /// A word for yes (plain and warm speech): 0 "yes", 1 "sure", 2 "of course", 3 "certainly", 4 "agreed".
+    pub yes: u8,
+    /// A word for no: 0 "no", 1 "nope", 2 "no thanks", 3 "no way", 4 "not really".
+    pub no: u8,
+    /// A way to thank: 0 "thank you", 1 "thanks", 2 "thanks a lot", 3 "thank you kindly", 4 "many thanks".
+    pub thanks: u8,
+    /// A way to take leave: 0 "goodbye", 1 "bye", 2 "take care", 3 "farewell", 4 "see you", 5 "so long".
+    pub farewell: u8,
+    /// 1: the speaker hedges as "I believe" where the plain wording says "I think".
+    pub hedge: u8,
+}
+
+/// How many wordings each place of an idiom has.
+pub const IDIOM_SIZES: [u8; 6] = [5, 5, 5, 5, 6, 2];
+
+const OPENERS: [&str; 5] = ["", "well", "hm", "um", "er"];
+const YES: [&str; 5] = ["yes", "sure", "of course", "certainly", "agreed"];
+const NO: [&str; 5] = ["no", "nope", "no thanks", "no way", "not really"];
+const THANKS: [&str; 5] = ["thank you", "thanks", "thanks a lot", "thank you kindly", "many thanks"];
+const FAREWELLS: [&str; 6] = ["goodbye", "bye", "take care", "farewell", "see you", "so long"];
+
+impl Idiom {
+    /// The filler said before a statement, if the speaker has one.
+    pub fn opener_word(&self) -> Option<&'static str> {
+        OPENERS.get(self.opener as usize).copied().filter(|w| !w.is_empty())
+    }
 }
 
 thread_local! {
@@ -148,16 +184,22 @@ pub(super) fn bare(m: &Message, reg: Register, set: &Setting) -> Option<Piece> {
                 Register::Curt => "bye",
                 _ if set.daypart == Some(Daypart::Night) => "good night",
                 Register::Polite => "farewell",
+                Register::Plain | Register::Warm if set.idiom.farewell != 0 => FAREWELLS.get(set.idiom.farewell as usize).copied().unwrap_or("goodbye"),
                 _ => "goodbye",
             },
             warm,
         )),
+        (Act::Thank, None) if set.idiom.thanks != 0 && matches!(reg, Register::Plain | Register::Warm) => {
+            Some(mark(THANKS.get(set.idiom.thanks as usize).copied().unwrap_or("thank you"), warm))
+        }
         (Act::Thank, None) => Some(mark(pick(reg, "thank you", "thank you so much", "thank you very much", "thanks"), warm)),
         (Act::Apologise, None) => Some(mark(pick(reg, "sorry", "I am so sorry", "I am very sorry", "sorry"), false)),
         (Act::Accept, Some(("Sell", roles))) if role_ent(m, roles, Role::Agent) == Some(Ent::Speaker) => {
             Some(mark(pick(reg, "done", "here you are", "here you are", "done"), false))
         }
+        (Act::Accept, None) if reg == Register::Plain && set.idiom.yes != 0 => Some(mark(YES.get(set.idiom.yes as usize).copied().unwrap_or("yes"), false)),
         (Act::Accept, None) => Some(mark(pick(reg, "yes", "yes, gladly", "yes of course", "ok"), false)),
+        (Act::Refuse, None) if reg == Register::Plain && set.idiom.no != 0 => Some(mark(NO.get(set.idiom.no as usize).copied().unwrap_or("no"), false)),
         (Act::Refuse, None) => Some(mark(pick(reg, "no", "no thank you", "no thanks", "no"), false)),
         (Act::Clarify, None) => {
             let w = pick(reg, "what do you mean", "pardon", "sorry, what do you mean", "what");

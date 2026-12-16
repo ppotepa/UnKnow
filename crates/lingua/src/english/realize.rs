@@ -29,6 +29,8 @@ pub struct Variation {
     pub greeting: u8,
     /// Even: the usual word; odd: a synonym of the lexicon where there is one (flour, timber).
     pub item: u8,
+    /// The speaker's own turns of phrase (packet OD); the default is the plain wording. Only the composer words them.
+    pub idiom: super::constructions::Idiom,
 }
 
 impl Variation {
@@ -1668,12 +1670,35 @@ pub(super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) 
         _ => None,
     };
     let who = Who { speaker: &crate::mcl::Ent::Speaker, addressee: &crate::mcl::Ent::Addressee, sex: &sex, name: &crate::english::constructions::nobody };
-    let set = Setting { greeting: var.greeting, item: var.item, daypart: cx.daypart, addressee: cx.addressee_name.clone() };
-    let out = say_set(&message, &who, super::compose::Style { contract: plan.register != Register::Curt }, plan.register, &set);
+    let set = Setting { greeting: var.greeting, item: var.item, daypart: cx.daypart, addressee: cx.addressee_name.clone(), idiom: var.idiom };
+    let mut out = say_set(&message, &who, super::compose::Style { contract: plan.register != Register::Curt }, plan.register, &set);
+    // A filler before a statement ("Well, the bread is ready."): the speaker's own, the meaning is the same.
+    if let (Ok(text), Some(w), Act::Assert) = (out.as_mut(), var.idiom.opener_word(), plan.utt.act) {
+        if plan.register != Register::Curt && !text.ends_with('?') {
+            *text = with_opener(w, text);
+        }
+    }
     if out.is_err() && std::env::var_os("UKNOWN_COMPOSER_LOG").is_some() {
         eprintln!("COMPMSG\t{:?}\t{:?} {:?}\t{:?}\t{:?}", out, message.act, message.certainty, message.nodes, message.names);
     }
     out
+}
+
+/// "Well, the bread is ready.": the filler, then the sentence with its first word in lower case where that
+/// word is never a name ("I" and the function words); otherwise the filler is a sentence of its own.
+fn with_opener(w: &str, text: &str) -> String {
+    let first = text.split(|c: char| !c.is_alphabetic() && c != '\'').next().unwrap_or("");
+    let plain = matches!(first, "The" | "There" | "It" | "We" | "You" | "They" | "This" | "That" | "These" | "Those" | "He" | "She" | "Not" | "No" | "Nothing" | "Nobody" | "Everyone" | "Some" | "A" | "An" | "My" | "Your" | "Our");
+    let mut chars = text.chars();
+    let head = cap_first(w);
+    if plain {
+        let low: String = chars.next().map(|f| f.to_lowercase().chain(chars).collect()).unwrap_or_default();
+        format!("{head}, {low}")
+    } else if first == "I" {
+        format!("{head}, {text}")
+    } else {
+        format!("{head}. {text}")
+    }
 }
 
 pub(super) fn realize_with(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32) -> Realization {
@@ -1936,7 +1961,7 @@ mod variation_tests {
             let base = Engine.realize(&p, &cx);
             assert_eq!(base.text, Engine.realize_varied(&p, &cx, Variation::default()).text, "variant 0 is today's wording");
             for id in 0..4u8 {
-                let t = Engine.realize_varied(&p, &cx, Variation { greeting: id, item: 0 }).text;
+                let t = Engine.realize_varied(&p, &cx, Variation { greeting: id, item: 0, ..Default::default() }).text;
                 let a = Engine.analyze(&t, &cx);
                 assert_eq!(a.readings[0].utt.act, Act::Greet, "{t}");
                 greetings.push(t);
@@ -1951,8 +1976,8 @@ mod variation_tests {
             c.thing = Arg::Thing { concept, det: Det::Bare, referent: None };
             let p = plan(Act::Assert, Some(c), Register::Plain);
             let (t0, t1) = (
-                Engine.realize_varied(&p, &cx, Variation { greeting: 0, item: 0 }).text,
-                Engine.realize_varied(&p, &cx, Variation { greeting: 0, item: 1 }).text,
+                Engine.realize_varied(&p, &cx, Variation { greeting: 0, item: 0, ..Default::default() }).text,
+                Engine.realize_varied(&p, &cx, Variation { greeting: 0, item: 1, ..Default::default() }).text,
             );
             assert_ne!(t0, t1);
             let (a0, a1) = (Engine.analyze(&t0, &cx), Engine.analyze(&t1, &cx));
