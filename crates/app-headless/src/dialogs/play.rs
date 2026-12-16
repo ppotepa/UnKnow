@@ -338,6 +338,9 @@ impl Lab<'_> {
     /// What the bystanders made of what was said since `from` (a line number): the things overheard and the
     /// claims they hold now that they did not before.
     fn bystander_lines(&mut self, from: u64, mut out: Vec<String>) -> Vec<String> {
+        if self.by.is_empty() {
+            return out;
+        }
         let log: Vec<town::overhear::Entry> = self.town.life.overheard().iter().filter(|e| e.line >= from).copied().collect();
         for e in log {
             let (l, s) = (self.name_of(e.listener), self.name_of(e.speaker));
