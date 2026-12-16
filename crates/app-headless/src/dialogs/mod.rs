@@ -5,9 +5,13 @@
 //! dialogs --suite FILE [--profile P[,P2]] [--out DIR] [--only NAME] [--verify]
 //! dialogs --compare A B            two transcripts, or (with --suite) two profiles
 //! dialogs --sample N --seed S [--from FILE,FILE] [--out DIR] [--key FILE]
+//! dialogs --generate --intents FILE --seed S --n N [--profile P[,P2]] [--out DIR] [--sample K] [--verify]   (organic.rs)
 //! ```
 
+pub mod gen;
 pub mod judge;
+pub mod oracle;
+pub mod organic;
 pub mod play;
 pub mod report;
 pub mod scenario;
@@ -172,6 +176,10 @@ fn write(dir: &Path, name: &str, text: &str) -> Result<PathBuf> {
 }
 
 pub fn main(mut args: Vec<String>) -> Result<()> {
+    if args.iter().any(|a| a == "--generate") {
+        args.retain(|a| a != "--generate");
+        return organic::main(args);
+    }
     let out_dir = PathBuf::from(take(&mut args, "--out")?.unwrap_or_else(|| "dialogs-out".into()));
     let profile = take(&mut args, "--profile")?;
     let only = take(&mut args, "--only")?;
