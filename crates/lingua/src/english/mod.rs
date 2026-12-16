@@ -39,6 +39,7 @@
 //!   these as `Greet` or `Farewell` whatever the daypart.
 
 pub mod adapt;
+pub mod choose;
 pub mod chunk;
 pub mod compose;
 pub mod constructions;
@@ -832,6 +833,7 @@ mod tests_lex;
 #[cfg(test)] mod manner_tests;
 #[cfg(test)] mod vocab_tests;
 #[cfg(test)] mod composer_tests;
+#[cfg(test)] mod choose_tests;
 
 #[cfg(test)]
 mod reference_tests;
