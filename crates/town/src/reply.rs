@@ -186,11 +186,15 @@ pub(crate) fn direct(reg: Register) -> Register {
 fn plan(act: Act, content: Option<Content>, certainty: Certainty, register: Register) -> SpeechPlan {
     // Everything asserted here answers a question or gives an opinion: said straight.
     let register = if act == Act::Assert { direct(register) } else { register };
-    // A line that says no event is the native bare line (the same plan as before: no content, no message).
-    if content.is_none() {
-        return Say::bare(act).certainty(certainty).register(register).plan();
+    // A line that says no event is the native bare line; a clause copied from a reading or from memory is
+    // said by `Say`, so that either way the line has its own message (6L5).
+    match content {
+        None => Say::bare(act),
+        Some(c) => Say::of_content(act, &c),
     }
-    SpeechPlan { utt: Utterance { act, content, cue: None }, certainty, register, emoji: false }
+    .certainty(certainty)
+    .register(register)
+    .plan()
 }
 
 /// "the X", with the number of the thing when the town knows it.
@@ -1665,7 +1669,7 @@ mod manner_tests {
     use lingua::mcl::Operation;
 
     fn say(act: Act, k: Content) -> SpeechPlan {
-        SpeechPlan { utt: Utterance { act, content: Some(k), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }
+        lingua::english::say::Say::of_content(act, &k).plan()
     }
 
     fn bread(pred: Concept) -> Content {

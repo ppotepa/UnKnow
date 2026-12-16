@@ -1749,7 +1749,7 @@ impl Chat {
         } else {
             parts.iter().map(|p| (p.clone(), answer::Via::Passed)).collect()
         };
-        debug_assert!(wording.iter().zip(&parts).all(|(w, p)| lingua::english::speech::same(&w.0, p)), "the answer says the plan of the decision");
+        debug_assert!(wording.iter().zip(&parts).all(|(w, p)| w.0 == *p), "the answer says the plan of the decision");
         let counted = if said.is_some() { vec![answer::Via::Text] } else { wording.iter().map(|w| w.1).collect() };
         let kept_parts: Vec<crate::said_record::Part> = if self.keep_said && answers.len() == wording.len() {
             let text_said = said.is_some();
@@ -3961,7 +3961,7 @@ mod tests {
 
     #[test]
     fn a_failed_deed_apology_is_a_said() {
-        let sorry = SpeechPlan { utt: Utterance { act: Act::Apologize, content: None, cue: None }, certainty: Certainty::Sure, register: Register::Warm, emoji: false };
+        let sorry = lingua::english::say::Say::bare(Act::Apologize).register(Register::Warm).plan();
         let was = answer::Said::of(sorry.clone(), Some(1));
         let said = apology(&sorry, Some(&was));
         assert!(matches!(said.op, lingua::mcl::Operation::Say { to: Some(1), .. }));

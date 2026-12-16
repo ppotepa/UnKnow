@@ -1,9 +1,9 @@
 //! The one door between the town's speech (plans and readings) and MCL (packet 6S1).
 //!
 //! Everything outside `lingua` that says a line or keeps what was heard reaches the message
-//! through these four functions and never names `adapt`. The older readers and composers' types
+//! through these functions and never names `adapt`. The older readers and composers' types
 //! (`SpeechPlan`, `Reading`) are still what the town builds and the reader gives; packet 6L5
-//! removes them and the adapters, and with them these four, whose callers are the town's
+//! removes them and the adapters, and with them these, whose callers are the town's
 //! delivery and hearing paths only. `tests::no_crate_outside_lingua_names_the_adapters` greps the
 //! workspace so that a new caller cannot appear.
 use super::adapt::{self, Lost};
@@ -20,23 +20,19 @@ pub fn said(plan: &SpeechPlan) -> (Message, Lost) {
     adapt::reading_to_mcl(&Reading { utt: plan.utt.clone(), confidence: 100, certainty: plan.certainty })
 }
 
-/// The plan a message stands for (the register is the manner's, not the message's).
-pub fn plan_of(m: &Message) -> (Option<SpeechPlan>, Lost) {
-    adapt::mcl_to_plan(m)
-}
-
 /// The line of a message: what the speaker says of it in `register`, as the realizer words it
 /// (the realizer entry that takes a message; the text of a native line equals the text of its plan,
 /// tested in `say::tests`). None when the message stands for no plan the realizer can word.
 pub fn realize_message(m: &Message, register: super::Register, cx: &super::LanguageContext, var: super::Variation, phrase: u32) -> Option<super::Realization> {
     let mut plan = adapt::mcl_to_plan(m).0?;
     plan.register = register;
-    Some(super::Engine.realize_phrased(&plan, cx, var, phrase))
-}
-
-/// Whether two plans say the same.
-pub fn same(a: &SpeechPlan, b: &SpeechPlan) -> bool {
-    adapt::same_plan(a, b)
+    // The line is worded from the message it was given: the plan the adapter made of it only tells the
+    // realizer the act, the idioms and the roles it may drop, and carries the message beside it.
+    if let Some(c) = plan.utt.content.as_mut() {
+        let f = c.frame.get_or_insert(super::Frame { tense: None, aspect: None, modality: crate::mcl::Modality::None, act: None, message: None });
+        f.message = Some(Box::new(m.clone()));
+    }
+    super::realize::realize_composed(&plan, cx, var, phrase)
 }
 
 #[cfg(test)]
@@ -75,3 +71,4 @@ mod tests {
         assert!(found.is_empty(), "callers of the adapters outside lingua: {found:?}");
     }
 }
+

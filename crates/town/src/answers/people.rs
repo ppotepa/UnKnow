@@ -118,7 +118,7 @@ fn clause(pred: Concept, agent: Arg) -> Content {
 }
 
 fn plan(act: Act, content: Option<Content>, certainty: Certainty, reg: Register) -> SpeechPlan {
-    SpeechPlan { utt: Utterance { act, content, cue: None }, certainty, register: reg, emoji: false }
+    lingua::english::say::Say::of_clause(act, content.as_ref()).certainty(certainty).register(reg).plan()
 }
 
 fn assert(content: Content, reg: Register) -> SpeechPlan {
