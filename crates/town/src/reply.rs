@@ -838,8 +838,12 @@ fn respond_one(
         // "Here you are." or "Yes" with no price open (the deal is done, or none was asked): a word to the
         // player, never silence; the villagers do not thank one another.
         Act::Accept => buy(me, asker, None, ctx, g, reg, slow, tr).or_else(|| {
-            if tr.organic {
-                // An "Ok." with nothing open is a short acknowledgement, or no word, never thanks.
+            // "Here you are." closes a deal, and is thanked; an "Ok." with nothing open is a short acknowledgement, or no word.
+            let dealt = tr.again.is_some_and(|p| {
+                matches!(p.utt.act, Act::Accept | Act::Offer | Act::Thank)
+                    || p.utt.content.as_ref().is_some_and(|c| matches!(c.pred, Concept::Sell | Concept::Cost | Concept::Give | Concept::Bring | Concept::Lend | Concept::Pay))
+            });
+            if tr.organic && !dealt {
                 let ask = answers::talk::Ask { me, asker, now, reg, g, again: tr.again };
                 return answers::talk::acknowledge(&ask, false).map(|p| (p, None, 1 + slow));
             }

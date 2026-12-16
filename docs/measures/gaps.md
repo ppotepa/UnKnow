@@ -1171,3 +1171,21 @@ Order: packet 1 first because it is the only one measured, it makes packets 2 to
 ### Limits of this study
 
 One seed, one town, 16 minutes between lines; each line classified by one script and one reader; "good" is lenient (an honest "I don't know Bran." counts). The experiment's rules were written from this corpus. Memory, the thread and the follow-ups were deliberately left out (that is `basic.txt`). Two classes of line are treated as correct although a reader might not: the silence after "I see." and "Never mind.", and "Which one do you mean?" to a line with no antecedent.
+
+## After answers
+
+Packets 2, 3 and 4 of the plan above (the decision layer for lines the reader already reads), `crates/town/src/answers/{own,requests,talk,me}.rs`, seed 1, `dev-talk`, the same `gaps.txt` before and after (release build in `D:\Temp\w-answers`, the base built from the same commit in a second folder). "Answered" is a count made by a script from the transcript: a reply that is not one of the dead ends ("I don't know.", "No thanks.", "Sorry, what do you mean?", "What do you mean?", "Sorry?", "I didn't catch that.", "Hm?", "What is a X?", "Which one do you mean?", "Thank you very much." to an "Ok.", "I won't say."; silence counts only for the acknowledgement and thanks scenarios). It is a lenient proxy, not the classification of run A above (that script was not kept), and it counts replies whether or not the reader got the line right.
+
+| intent group (scenario ids) | lines | answered before | answered after |
+|---|---|---|---|
+| identity (`id-*`: job, name, what/who, family, age, origin) | 62 | 12 | 23 |
+| feelings (`feel-*`: how, hungry, tired, mood, health) | 37 | 5 | 18 |
+| requests (`req-*`: help, give, lend, come, work, stay, tell, open) | 72 | 13 | 44 |
+| commands (`cmd`: follow, wait, stay, come here) | 15 | 0 | 3 |
+| meta (`meta-*`: understand, repeat, not understand, ok) | 47 | 4 | 15 |
+| agree and doubt (`opin-agree`) | 10 | 1 | 3 |
+| these 243 lines | 243 | 35 | 106 |
+
+By reply, all 1221 turns of the suite: "No thanks." 45 to 0; "I don't know." 86 to 56; "Thank you very much." (to an "Ok.") 10 to 1; a refusal with a `because` 2 to 9; "Sorry, what do you mean?" 230 to 241 (the generic request fallback is now this, where nothing grounds a request, instead of a bare refusal: honest, F5c option b). Cracked cells of the lab: gaps 332 to 318, basic 63 to 63, new `answers.txt` 41 to 28.
+
+What stays unanswered in these groups is the reader's: no reading of "How old are you?", "Where are you from?", "Are you married?", "Do you understand me?", "Who do you work for?", "How do you make a living?", "Follow me.", "Stop.", "Show me how." and the lines with unknown words (these are 138 of the 243). The age and origin arms are written and tested with a hand-built reading. `docs/dialogs/answers.txt` (14 scenarios, 43 turns) holds what `gaps.txt` cannot: the talk about the talk with its thread kept, and the resident's hunger, hour and character set. Facts the world lacks: `docs/state/answers.md`.
