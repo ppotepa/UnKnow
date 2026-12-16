@@ -5,6 +5,7 @@ pub mod people;
 pub mod me;
 pub mod own;
 pub mod requests;
+pub mod fallback;
 pub mod talk;
 pub mod time;
 pub mod news;

@@ -45,11 +45,14 @@ pub struct Trade<'a> {
     pub facts: &'a [crate::player_facts::Fact],
     /// The last line the one who answers said in this talk, as the plan that was worded: what "Repeat that." goes back to.
     pub again: Option<&'a SpeechPlan>,
+    /// Packet OF: the ladder for a question with no answer, and repair that names the trouble.
+    pub ladder: bool,
+    pub repair: bool,
 }
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { organic: false, open: &[], suspicion: 0, known: None, facts: &[], again: None };
+    pub const OLD: Trade<'static> = Trade { organic: false, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false };
 }
 
 /// What a listener says to one line: the plans of the parts, in the order of the sentences
@@ -715,6 +718,8 @@ fn respond_one(
     let c = utt.content.as_ref();
     let sure = |act, content| plan(act, content, Certainty::Sure, reg);
     let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
+    // Packet OF: a question with no ready answer climbs the ladder (answers/fallback.rs); off, it is "I don't know."
+    let no_answer = |old: SpeechPlan| if tr.ladder { answers::fallback::ladder(&answers::fallback::Lad { me, asker, now, reg, g, again: tr.again }, utt.act, c) } else { old };
     match utt.act {
         // A grudge refuses what is asked or offered, outright and curtly. The refusal is an answer: a keeper at
         // the counter who bears a grudge still says it to the face of the one who stands there.
@@ -736,9 +741,9 @@ fn respond_one(
         Act::Thank if tr.organic => Some((welcome(reg), None, 1 + slow)),
         Act::Apologize if tr.organic => Some((forgive(reg), None, 1 + slow)),
         // Organic: the talk about the talk, "Repeat that.", "Are you sure?": from the last line said (answers/talk.rs).
-        _ if tr.organic && answers::talk::asks(utt.act, c) && answers::talk::reply(&answers::talk::Ask { me, asker, now, reg, g, again: tr.again }, utt.act, c).is_some() => {
+        _ if tr.organic && answers::talk::asks(utt.act, c) && answers::talk::reply_with(&answers::talk::Ask { me, asker, now, reg, g, again: tr.again }, utt.act, c, tr.ladder).is_some() => {
             let ask = answers::talk::Ask { me, asker, now, reg, g, again: tr.again };
-            Some((answers::talk::reply(&ask, utt.act, c)?, None, 2 + slow))
+            Some((answers::talk::reply_with(&ask, utt.act, c, tr.ladder)?, None, 2 + slow))
         }
         // Organic: requests and commands decided from the state of the one asked, with a reason (answers/requests.rs).
         Act::Request if tr.organic && answers::requests::asks(utt.act, c) => {
@@ -758,7 +763,7 @@ fn respond_one(
         // listener knows (answers/place.rs); the other families of questions get their own arms beside it.
         Act::AskWh(Wh::Where | Wh::What) | Act::AskIf if tr.organic && answers::place::asks(utt.act, c) => {
             let ask = answers::place::Ask { me, asker, now, reg, g };
-            let mut said = answers::place::reply(&ask, utt.act, c?)?;
+            let mut said = answers::place::reply_with(&ask, utt.act, c?, tr.ladder)?;
             said.register = direct(reg);
             Some((said, None, 3 + slow))
         }
@@ -787,6 +792,9 @@ fn respond_one(
         Act::AskWh(Wh::What | Wh::Who) | Act::AskIf if tr.organic && answers::news::asks(utt.act, c) => {
             let ask = answers::news::Ask { me, asker, now, reg, g };
             let mut said = answers::news::reply(&ask, utt.act, c?)?;
+            if tr.ladder && said.certainty == Certainty::DontKnow && c.is_some_and(|c| c.pred == Concept::Need) {
+                said = answers::fallback::nobody_needs(reg);
+            }
             said.register = direct(reg);
             Some((said, None, 3 + slow))
         }
@@ -886,10 +894,10 @@ fn respond_one(
             let h = crate::hear::Hearing { listener: me, speaker: asker, trust: rel.trust, now, known: &known };
             match reading.and_then(|r| crate::hear::recall_plan(r, &h, &g.soc.minds)) {
                 Some((content, certainty)) => Some((plan(Act::Assert, Some(content), certainty, reg), None, 3 + slow)),
-                None => Some((dont_know(reg), None, 3 + slow)),
+                None => Some((no_answer(dont_know(reg)), None, 3 + slow)),
             }
         }
-        Act::AskWh(_) | Act::AskIf => Some((dont_know(reg), None, 3 + slow)),
+        Act::AskWh(_) | Act::AskIf => Some((no_answer(dont_know(reg)), None, 3 + slow)),
         // Organic: a request to bring a thing is answered with an offer, a gift or the reason it cannot be met.
         Act::Request if tr.organic && c.is_some_and(|c| c.pred == Concept::Bring && c.patient == Arg::Speaker) => bring(me, asker, c?, ctx, g, reg, slow, tr),
         // Organic: a price said to one who is short of the thing is taken or called too much; what another says it holds

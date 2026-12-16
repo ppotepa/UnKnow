@@ -235,7 +235,7 @@ fn sure(a: &Ask, s: Say) -> Told {
 }
 
 /// Where a person is: seen now, else the latest place a held claim puts them at.
-fn person(a: &Ask, name: &str) -> Told {
+pub(super) fn person(a: &Ask, name: &str) -> Told {
     let g = a.g;
     let known = crate::hear::met(&g.sim.world().people, &g.soc.minds, a.me);
     let who = known(name)?;
@@ -285,7 +285,7 @@ fn person(a: &Ask, name: &str) -> Told {
     Some(where_content(subject, place).time(time).certainty(certainty).register(a.reg).said())
 }
 
-fn told(a: &Ask, t: Target) -> Told {
+fn told(a: &Ask, t: Target, ladder: bool) -> Told {
     let g = a.g;
     let world = g.sim.world();
     let known = known_places(a);
@@ -315,8 +315,19 @@ fn told(a: &Ask, t: Target) -> Told {
         }
         Target::Kind(kinds, concept) => {
             let p = nearest(a, &known, |p| kinds.contains(&p.kind))?;
+            // A place that is called by its kind ("The Well") is not named again: where it stands is said.
+            if ladder && p.name.to_lowercase().trim_start_matches("the ") == format!("{concept:?}").to_lowercase() {
+                let s = Say::new(Act::Assert, Concept::Be).agent(the(concept));
+                return match at(g, a.asker).map(|s| dist(s.tile, p.entry)) {
+                    Some(t) if t <= NEAR => sure(a, s.quality(Quality::Near)),
+                    Some(t) if t <= WALK => sure(a, s.thing(Np::Name("a short walk".to_string()))),
+                    Some(_) => sure(a, s.quality(Quality::Far)),
+                    None => sure(a, s.place(the(Concept::Town))),
+                };
+            }
             sure(a, named(the(concept), p))
         }
+        Target::Trade(trades, concept) if ladder => Some(trade_where(a, concept, trades)),
         Target::Trade(trades, concept) => {
             // The place of work of someone of the trade, as far as the place is known.
             let works: Vec<PlaceId> = world.people.iter().filter(|p| trades.contains(&p.trade.as_str())).map(|p| p.work).collect();
@@ -365,12 +376,30 @@ fn told(a: &Ask, t: Target) -> Told {
     }
 }
 
+/// Where the people of a trade work, nearest to the one asked, from the world; or that the town has none.
+pub(super) fn trade_where(a: &Ask, concept: Concept, trades: &[&str]) -> SpeechPlan {
+    let world = a.g.sim.world();
+    let works: Vec<PlaceId> = world.people.iter().filter(|p| trades.contains(&p.trade.as_str())).map(|p| p.work).collect();
+    let from = at(a.g, a.me).map(|s| s.tile);
+    let best = world.places.iter().filter(|p| works.contains(&p.id)).min_by_key(|p| (from.map_or(0, |t| dist(t, p.entry)), p.id));
+    match best {
+        Some(p) => where_content(the(concept), p).certainty(Certainty::Sure).register(a.reg).said(),
+        None => Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::A(concept)).place(the(Concept::Town)).no().register(a.reg).said(),
+    }
+}
+
 /// The plan of the answer to a question of this file's (`asks`), or none when it is not one. What
 /// is not known is "I don't know."
 pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
+    reply_with(a, act, c, false)
+}
+
+/// As `reply`; with `ladder` a trade that exists gives its place and one that does not is said not to be known, and a
+/// place named by its own kind is placed from the asker.
+pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: bool) -> Option<SpeechPlan> {
     let t = target(act, c)?;
     // What the asker may do is offered ("You can sleep at ..."; `doing`); the rest is asserted.
-    Some(told(a, t).unwrap_or_else(|| Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).said()))
+    Some(told(a, t, ladder).unwrap_or_else(|| Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).said()))
 }
 
 #[cfg(test)]
