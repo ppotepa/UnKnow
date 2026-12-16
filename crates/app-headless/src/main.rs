@@ -916,10 +916,10 @@ mod affect_tests {
     /// affect model existed, re-recorded by 4L1a (2026-12-15) and 4L1h3 (2026-12-16) when a claim's bytes came to be
     /// the message's: the runs were shown equal by `scripts/same_run.ps1`, only the hashes moved. Re-recorded again by
     /// fix-traits-needs (2026-12-16): 5S5 puts the eleven traits in the world hash and into weighing, so the run itself
-    /// differs (not only the hash), as its state note says.
+    /// differs (not only the hash), as its state note says. Seed 1 re-pinned again by 5S6 (2026-12-16): neuroticism moves a few scores.
     #[test]
     fn affect_off_keeps_the_state_hash_and_on_is_deterministic() {
-        for (seed, golden) in [(1, 0x61b2df060a9400efu64), (2, 0x86400b67c8217ea8), (3, 0xd3452a3e265ee04)] {
+        for (seed, golden) in [(1, 0xd3c335fcd75c27cau64), (2, 0x86400b67c8217ea8), (3, 0xd3452a3e265ee04)] {
             assert_eq!(run(seed, false), golden, "seed {seed}");
             let on = run(seed, true);
             assert_eq!(on, run(seed, true), "seed {seed}");
