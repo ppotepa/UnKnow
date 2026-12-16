@@ -682,7 +682,7 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     }
     let mut keep = false;
     // The B2 constructions are read by their words first: the older reading says the same words, but not the same message.
-    let b2 = b2::direct(text, cx);
+    let b2 = b2::direct(text, cx).or_else(|| b2::plain_of(text).and_then(|p| direct(&p, cx)));
     if let (Some(first), true) = (a.readings.first(), b2.is_some()) {
         keep = first.utt.content.is_some() && a.unknown.is_empty() && a.unsupported.is_none() && !collapsed(first, text);
     }

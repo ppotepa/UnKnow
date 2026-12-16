@@ -305,3 +305,44 @@ fn worded_as_polite(m: &Message, text: &str) -> bool {
     let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &super::super::constructions::nobody };
     [true, false].iter().any(|c| super::super::constructions::say_in(m, &who, Style { contract: *c }, super::super::Register::Polite).ok().as_deref() == Some(text))
 }
+
+// ----------------------------------------------------------------------- what a line leaves out
+
+/// Linking words that open a sentence and change nothing of what it says.
+const LINKERS: [&str; 6] = ["however", "moreover", "besides", "anyway", "instead", "otherwise"];
+
+/// The line without what MCL does not keep (packet 6L1): a linking word at its head ("However, the
+/// bread is dear.") and the stress of "do" ("I do like bread."); what stood out is not kept, the line
+/// says the same thing without it, as the cleft does.
+pub(super) fn plain_of(text: &str) -> Option<String> {
+    let mut words: Vec<String> = text.split(' ').map(str::to_string).collect();
+    let mut changed = false;
+    if let Some(first) = words.first() {
+        let bare = first.trim_end_matches(',').to_lowercase();
+        if LINKERS.contains(&bare.as_str()) && first.ends_with(',') && words.len() > 1 {
+            words.remove(0);
+            changed = true;
+        }
+    }
+    if !text.ends_with('?') {
+        if let Some(i) = words.iter().position(|w| w.eq_ignore_ascii_case("do")) {
+            let subject_ok = i > 0 && words[..i].iter().all(|w| !matches!(w.to_lowercase().as_str(), "do" | "not" | "to" | "will" | "would" | "can"));
+            let verb_ok = words.get(i + 1).is_some_and(|w| !w.eq_ignore_ascii_case("not") && !w.ends_with(['.', ',']) || w.ends_with('.') && i + 2 == words.len() && false);
+            let plural_subject = words[..i].last().is_some_and(|w| matches!(w.to_lowercase().as_str(), "i" | "you" | "we" | "they"));
+            if subject_ok && verb_ok && plural_subject {
+                words.remove(i);
+                changed = true;
+            }
+        }
+    }
+    if !changed {
+        return None;
+    }
+    if let Some(first) = words.first_mut() {
+        let mut cs = first.chars();
+        if let Some(c0) = cs.next() {
+            *first = c0.to_uppercase().chain(cs).collect();
+        }
+    }
+    Some(words.join(" "))
+}
