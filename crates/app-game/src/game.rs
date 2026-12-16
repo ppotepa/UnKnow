@@ -174,6 +174,9 @@ pub struct Game {
     pub(crate) running: bool,
     /// The animation frame until which the player swings the axe (set by a felling). In no hash.
     pub(crate) swing_until: u64,
+    /// The last blow the player struck at a beast: which beast, how it went and the animation frame it fell on
+    /// (6G2). In no hash.
+    pub(crate) struck: Option<(usize, overmind::Blow, u64)>,
     /// The event of the direction key last pressed, which a walk through a door answers to.
     pub(crate) pushed: Option<kernel::EventId>,
     happenings: Vec<sim::Timed>,
@@ -332,6 +335,7 @@ impl Game {
             held: [false; 4],
             running: false,
             swing_until: 0,
+            struck: None,
             pushed: None,
             happenings: Vec::new(),
             board,

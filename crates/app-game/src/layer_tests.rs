@@ -207,7 +207,7 @@ fn the_ring_is_under_the_post_and_a_beast_on_its_tile() {
         crate::beasts::board_post(c, 16, 16, 16);
     });
     assert_eq!(post, post_old);
-    let boar = scene(|c| paint(c, vec![Layer { base: 32, rank: 2, x: 16, what: What::Beast(overmind::Beast::Boar, 3) }, ring_layer(24, 32)], (0, 0), 16));
+    let boar = scene(|c| paint(c, vec![Layer { base: 32, rank: 2, x: 16, what: What::Beast(overmind::Beast::Boar, crate::beasts::BeastPose::Idle, 3) }, ring_layer(24, 32)], (0, 0), 16));
     let boar_old = scene(|c| {
         ring_first(c);
         crate::beasts::beast(c, overmind::Beast::Boar, 16, 16, 16, 3);
@@ -261,6 +261,6 @@ fn the_boxes_cover_the_arms_of_a_broad_build_and_the_boars_snout() {
     d.clear(BLANK);
     crate::beasts::beast(&mut d, overmind::Beast::Boar, 16, 16, 16, 0);
     let first = (0..64).find(|&x| (0..64).any(|y| g.pixels[y * 64 + x] != BLANK)).unwrap() as i32;
-    let boar = Layer { base: 32, rank: 2, x: 16, what: What::Beast(overmind::Beast::Boar, 0) };
+    let boar = Layer { base: 32, rank: 2, x: 16, what: What::Beast(overmind::Beast::Boar, crate::beasts::BeastPose::Idle, 0) };
     assert!(boar.bounds(16).0 <= first, "the box holds the snout at column {first}");
 }

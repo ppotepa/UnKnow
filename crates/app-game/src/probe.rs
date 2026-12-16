@@ -461,6 +461,16 @@ pub(crate) fn look(g: &Game) -> Vec<String> {
             out.push(person_row(g, who));
         }
     }
+    // The beasts of the wild near enough to see, with what each does.
+    if g.room.is_none() {
+        for (i, b) in g.beasts.iter().enumerate() {
+            let pose = crate::beasts::pose_of(g, i);
+            let dist = b.at.steps_to(g.player_tile());
+            if (b.alive || pose == crate::beasts::BeastPose::Dead) && dist <= 12 {
+                out.push(Row::new("beast").kv("id", i).kv("kind", if b.beast == overmind::Beast::Boar { "boar" } else { "squirrel" }).kv("x", b.at.x).kv("y", b.at.y).kv("dist", dist).kv("action", pose.name()).done());
+            }
+        }
+    }
     let Some(living) = g.life.living() else { return out };
     let things = &living.things;
     let stand = Stand { who: g.player, place: g.room_place(), tile: g.player_tile() };

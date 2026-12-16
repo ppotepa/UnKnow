@@ -119,6 +119,7 @@ impl Game {
         let cause = self.journal.cause();
         let deed = self.jot_deed_claim(None, &format!("you strike {beast} {result} at:{},{} health:{}", c.at.x, c.at.y, self.soc.health[self.player.index()]), cause);
         self.journal.open(deed);
+        self.struck = Some((i, blow, self.anim));
         self.struck(i, c, blow);
         self.journal.close(deed);
     }
