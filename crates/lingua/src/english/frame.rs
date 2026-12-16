@@ -383,7 +383,8 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
     words.extend(c.after.iter().cloned());
     // a trailing "there" or "here" is the place of the event, outside the verb's patterns
     let there = c.after.last().is_some_and(|w| matches!(lower(w).as_str(), "there" | "here"));
-    let comps = comps_of(&c.after[..c.after.len() - usize::from(there)], ns, be || cost || feel)?;
+    let feeling = name == "Feel";
+    let comps = comps_of(&c.after[..c.after.len() - usize::from(there)], ns, be || cost || feel || feeling)?;
     let mut r = Roles {
         words: words.clone(),
         cap: vec![false; words.len()],
@@ -433,7 +434,7 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
             None if is_adj_comp => Node::En(Ent::Desc { concept: adjective_concept(&words[span.start])?, count: None, qualities: vec![], of: None, given: false }),
             None => return None,
         };
-        if (be || feel) && span.start >= ns {
+        if (be || feel || feeling) && span.start >= ns {
             mr = Role::Quality;
         }
         // A word of time ("earlier", "tomorrow") is the time of the event, whatever the verb's patterns made of it.
@@ -714,6 +715,17 @@ pub fn enabled() -> bool {
     ENABLED.with(|e| e.get())
 }
 
+/// Whether the line has a word the older reading binds otherwise than this reader does: a pronoun the listener
+/// has a referent for (the older parser takes the newest), and "flour", which the older lexicon has as the wheat and
+/// the legend as the flour.
+fn has_own_binding(text: &str, cx: &LanguageContext) -> bool {
+    tokenize(text).iter().any(|t| match t.t.as_str() {
+        "he" | "him" | "she" | "her" | "it" | "there" | "here" => !cx.referents.is_empty(),
+        "flour" => true,
+        _ => false,
+    })
+}
+
 pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     if !enabled() {
         return;
@@ -738,9 +750,9 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
             let simple = matches!(first.utt.act, super::Act::Assert | super::Act::AskIf)
                 && c.is_some_and(|c| c.place == super::Arg::None && c.pred != super::Concept::Be)
                 && !OPENERS.iter().any(|o| text.starts_with(o))
-                && !(!cx.referents.is_empty() && tokenize(text).iter().any(|t| matches!(t.t.as_str(), "he" | "him" | "she" | "her" | "it" | "there" | "here")))
+                && !has_own_binding(text, cx)
                 && simple_clauses(text).iter().all(|k| frame_of(&k.group).is_some_and(|f| f.tense.is_none() && f.aspect.is_none() && f.modality == Modality::None));
-            if (keep && simple) || says(first, text) {
+            if ((keep && simple) || says(first, text)) && !has_own_binding(text, cx) {
                 return;
             }
         }
