@@ -352,8 +352,10 @@ pub(crate) fn strip_pairs(g: &Game) -> Vec<(&'static str, &'static str)> {
         // The composer and a window are open things, answered above.
         Holder::Composer | Holder::Window => {}
     }
+    // V folds the side away or brings it back (4G3: the 60 to 40 layout with a fold key).
     // The book letters come before H, so that a narrow world drops them first; H is last.
     if holder == Holder::World {
+        out.push(("V", if g.fold { "unfold" } else { "fold" }));
         out.push(("CIPRJGM", "book"));
     }
     out.push(("H", "hints"));

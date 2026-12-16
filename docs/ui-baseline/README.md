@@ -1,5 +1,9 @@
 # UI baseline, 2026-12-14
 
+## New pictures, 2026-12-16 (packet 4G3)
+
+The key strip under the world gained `V fold` (`unfold` when the side is folded), the key that folds the side (the chosen layout: 60 to 40 with a fold key, OD5's default). Seven pictures at each size show the strip and were taken again: street, town-evening and the five talk-distance shots (fade, far, mid, near, out). Only the strip changed (one more key cap; at 640x480 it now wraps to a second row, as the talk shots already did). The 21 digests did not change.
+
 Pictures and digests of the game as it is before the interface is rebuilt (packet BASE of the interface plan, now in the git history; the present state of the interface is in [gameplay.md](../gameplay.md)). Later packets must give the same pictures and the same digests; `check.ps1` in this folder compares them.
 
 ## Correction, 2026-12-15
