@@ -36,6 +36,8 @@ pub enum Deed {
 #[derive(Clone, Copy, Debug)]
 pub struct Trade<'a> {
     pub organic: bool,
+    /// Organic: a state the speaker says of themself leads to an offer (`Organic.infer`, `infer.rs`).
+    pub infer: bool,
     pub open: &'a [Quote],
     /// How wary the one who answers is of the one asking, 0 to 100 (organic mode; zero otherwise).
     pub suspicion: i32,
@@ -49,7 +51,7 @@ pub struct Trade<'a> {
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { organic: false, open: &[], suspicion: 0, known: None, facts: &[], again: None };
+    pub const OLD: Trade<'static> = Trade { organic: false, infer: false, open: &[], suspicion: 0, known: None, facts: &[], again: None };
 }
 
 /// What a listener says to one line: the plans of the parts, in the order of the sentences
@@ -1451,7 +1453,7 @@ fn needs_a_hand(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade) -> Option
 }
 
 /// A work-seeker is sent on: to one who needs a hand, else to one who may know of work.
-fn work_step(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Register) -> Option<SpeechPlan> {
+pub(crate) fn work_step(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Register) -> Option<SpeechPlan> {
     if let Some(who) = needs_a_hand(me, asker, g, tr) {
         return Some(Say::new(Act::Assert, Concept::Need).agent(who).thing(Np::Bare(Concept::Help)).register(direct(reg)).plan());
     }
@@ -1596,6 +1598,13 @@ fn meet_wish(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &
         let mut said = said.unwrap_or_else(|| ask_need(reg));
         said.register = direct(reg);
         return Some((said, None, latency + 1));
+    }
+    // "Today I am exhausted.": the state is a need, and what the resident knows of is offered (`infer.rs`).
+    if tr.infer {
+        if let Some(mut said) = crate::infer::meet(me, asker, c, g, reg, tr) {
+            said.register = direct(reg);
+            return Some((said, None, latency + 1));
+        }
     }
     // "The man who sold me this bread said you could help me.": what is needed is asked.
     if c.pred == Concept::HelpV && c.agent == Arg::Addressee && c.patient == Arg::Speaker && !c.neg {
