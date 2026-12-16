@@ -121,3 +121,4 @@ Tests run by name (all passed unless marked): `s6_a_name_given_is_kept_and_used_
 - 5S9: `note_chain` and `ask_whom` are not called from play yet; wiring them into the asking step of `town/src/motive.rs` moves the town hash (owner: on by default or behind an option). 6S9: groups are not formed from play yet and have no headless flag.
 - 7G6: the prototype setting is not in the save format (a saved prototype town reloads as ordinary) and not wired into app-headless or app-game.
 - 5S8: the town does not call `feel` or `recalled` yet, the Book is not wired in, `--memory` is not saved; owner decides whether `--memory on` becomes the default (about 90 sourceless rumours in 30 days).
+- 4S10: the reader cannot yet read broken or short (mannered) lines (5L10); cut-off is never chosen; self-started lines and multi-part turns are not mannered; no pin covers a rattled speaker.
