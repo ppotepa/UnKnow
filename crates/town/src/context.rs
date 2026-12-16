@@ -19,7 +19,8 @@
 
 use kernel::{GameTime, PersonId};
 use lingua::english::speech::heard as reading_to_mcl;
-use lingua::english::{Act as EAct, Analysis, Arg, Certainty as ECert, Concept as EConcept, Content, Det, Reading, Utterance};
+use lingua::english::{Act as EAct, Analysis, Concept as EConcept, Det, Reading};
+use lingua::english::say::{Np, Say};
 use lingua::mcl::context::MAX_RECORDS;
 use lingua::mcl::{legend, Concept, Context, Ent, Held, Message, Node, OpenKind, Record, Source};
 use overmind::affect::Channel;
@@ -226,12 +227,12 @@ fn silent_message() -> Message {
     }
 }
 
-fn say(act: EAct, c: Content) -> Message {
-    reading_to_mcl(&Reading { utt: Utterance { act, content: Some(c), cue: None }, confidence: 100, certainty: ECert::Sure }).0
+fn say(s: Say) -> Message {
+    s.message()
 }
 
-fn thing_arg(k: Kind, id: Option<u32>) -> Option<Arg> {
-    Some(Arg::Thing { concept: crate::reply::concept_of(k)?, det: Det::The, referent: id })
+fn thing_arg(k: Kind, id: Option<u32>) -> Option<Np> {
+    Some(Np::Det(crate::reply::concept_of(k)?, Det::The, id))
 }
 
 fn person_ent(p: PersonId) -> Ent {
@@ -403,34 +404,28 @@ fn build_with(i: &Input) -> (Context, u64) {
         for q in i.quotes.iter().filter(|q| q.me == me) {
             let Some(t) = l.things.get(q.thing) else { continue };
             let Some(arg) = thing_arg(t.kind, Some(q.thing.0)) else { continue };
-            let mut c = Content::new(EConcept::Cost);
-            c.thing = arg;
-            c.qty = Some(u32::from(q.qty));
-            c.coins = Some(q.coins);
-            push(&mut by, 50, Record::Open { kind: OpenKind::Offer, proposition: say(EAct::Offer, c), from: person_ent(me), to: person_ent(q.asker), since: i.now.day().min(i16::MAX as u64) as i16 });
+            let c = Say::new(EAct::Offer, EConcept::Cost).thing(arg).qty(u32::from(q.qty)).coins(q.coins);
+            push(&mut by, 50, Record::Open { kind: OpenKind::Offer, proposition: say(c), from: person_ent(me), to: person_ent(q.asker), since: i.now.day().min(i16::MAX as u64) as i16 });
         }
     }
     for &(to, kind, at) in i.asked {
         let Some(arg) = thing_arg(kind, None) else { continue };
-        let mut c = Content::new(EConcept::Need);
-        c.agent = Arg::Speaker;
-        c.thing = arg;
-        push(&mut by, 40, Record::Open { kind: OpenKind::Request, proposition: say(EAct::Request, c), from: person_ent(me), to: person_ent(to), since: at.day().min(i16::MAX as u64) as i16 });
+        let c = Say::new(EAct::Request, EConcept::Need).agent(Np::Speaker).thing(arg);
+        push(&mut by, 40, Record::Open { kind: OpenKind::Request, proposition: say(c), from: person_ent(me), to: person_ent(to), since: at.day().min(i16::MAX as u64) as i16 });
     }
     for s in i.spoken.iter().filter(|s| s.fate == Fate::Open && (s.promiser == me || s.promisee == me)) {
         let (kind, arg) = match s.kind {
             SpokenKind::Promise(k) => (OpenKind::Promise, k.and_then(|k| thing_arg(k, None))),
             SpokenKind::Loan(id) => (OpenKind::Loan, i.living.and_then(|l| l.things.get(id)).and_then(|t| thing_arg(t.kind, Some(id.0)))),
         };
-        let mut c = Content::new(if kind == OpenKind::Loan { EConcept::Borrow } else { EConcept::Give });
-        c.agent = Arg::Speaker;
+        let mut c = Say::new(EAct::Promise, if kind == OpenKind::Loan { EConcept::Borrow } else { EConcept::Give }).agent(Np::Speaker);
         if let Some(a) = arg {
-            c.thing = a;
+            c = c.thing(a);
         }
         push(
             &mut by,
             60,
-            Record::Open { kind, proposition: say(EAct::Promise, c), from: person_ent(s.promiser), to: person_ent(s.promisee), since: s.made_at.day().min(i16::MAX as u64) as i16 },
+            Record::Open { kind, proposition: say(c), from: person_ent(s.promiser), to: person_ent(s.promisee), since: s.made_at.day().min(i16::MAX as u64) as i16 },
         );
     }
     for p in i.projects.list() {
@@ -438,9 +433,8 @@ fn build_with(i: &Input) -> (Context, u64) {
             continue;
         }
         if let Some(pl) = p.pledges.iter().find(|pl| pl.who == me) {
-            let mut c = Content::new(EConcept::Build);
-            c.agent = Arg::Speaker;
-            push(&mut by, 30, Record::Open { kind: OpenKind::Pledge, proposition: say(EAct::Promise, c), from: person_ent(me), to: person_ent(p.proposer), since: pl.until_day.min(i16::MAX as u32) as i16 });
+            let c = Say::new(EAct::Promise, EConcept::Build).agent(Np::Speaker);
+            push(&mut by, 30, Record::Open { kind: OpenKind::Pledge, proposition: say(c), from: person_ent(me), to: person_ent(p.proposer), since: pl.until_day.min(i16::MAX as u32) as i16 });
         }
     }
 
