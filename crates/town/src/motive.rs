@@ -24,7 +24,8 @@ use kernel::{draw, draw_below, stream, Fx, GameTime, PersonId, PlaceId};
 use mind::heads::{at, Feats, HEADS};
 use know::other::{Claim as OtherClaim, TrustDomain};
 use know::state::{Stability, StateKey};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Daypart, Det, Engine, LanguageContext, LanguageEngine, Quality, Register, SpeechPlan, Time, Utterance, PHRASES};
+use lingua::english::say::{Np, Say};
+use lingua::english::{Act, Arg, Certainty, Concept, Daypart, Det, Engine, LanguageContext, LanguageEngine, Quality, SpeechPlan, Time, PHRASES};
 use world::things::Kind as Stuff;
 use world::{Activity, Evidence, PlaceKind};
 
@@ -873,27 +874,19 @@ fn thing_arg(c: Concept, qty: u32) -> Arg {
     Arg::Thing { concept: c, det: if qty > 1 { Det::Bare } else { Det::Some }, referent: None }
 }
 
-fn plan(act: Act, content: Option<Content>) -> SpeechPlan {
-    SpeechPlan { utt: Utterance { act, content, cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }
+#[cfg(test)]
+fn plan(act: Act, content: Option<lingua::english::Content>) -> SpeechPlan {
+    SpeechPlan { utt: lingua::english::Utterance { act, content, cue: None }, certainty: Certainty::Sure, register: lingua::english::Register::Plain, emoji: false }
 }
 
 /// "Can you bring me some wheat?": a request for a thing, said to whoever stands near.
 pub fn need_plan(c: Concept, qty: u32) -> SpeechPlan {
-    let mut k = Content::new(Concept::Bring);
-    k.agent = Arg::Addressee;
-    k.patient = Arg::Speaker;
-    k.thing = thing_arg(c, qty);
-    k.qty = (qty > 1).then_some(qty);
-    plan(Act::Request, Some(k))
+    Say::new(Act::Request, Concept::Bring).agent(Np::Addressee).patient(Np::Speaker).thing(if qty > 1 { Np::Bare(c) } else { Np::Some(c) }).qty_if((qty > 1).then_some(qty)).plan()
 }
 
 /// "I have 3 wheat.": an assertion about what the speaker holds.
 pub fn have_plan(c: Concept, qty: u32) -> SpeechPlan {
-    let mut k = Content::new(Concept::Have);
-    k.agent = Arg::Speaker;
-    k.thing = Arg::Thing { concept: c, det: Det::Bare, referent: None };
-    k.qty = Some(qty);
-    plan(Act::Assert, Some(k))
+    Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(c)).qty(qty).plan()
 }
 
 fn daypart(now: GameTime) -> Daypart {
@@ -1840,7 +1833,7 @@ impl Life {
                     expected_cost: 12,
                     urgency: 30,
                     relevance: 40 + r.familiarity / 2,
-                    plan: Some(plan(Act::Greet, None)),
+                    plan: Some(Say::bare(Act::Greet).plan()),
                     message: None,
                     intent: Intent::Sincere,
                     alt_of: None,
@@ -1893,7 +1886,7 @@ impl Life {
             intent,
             alt_of: None,
         };
-        let thing = |c: Concept| Arg::Thing { concept: c, det: Det::Bare, referent: None };
+        let thing = Np::Bare;
         // Whom a liked, familiar townsman near enough to hear.
         let audience: Vec<PersonId> = near
             .iter()
@@ -1926,39 +1919,23 @@ impl Life {
         // 1. An unmet need, said to the air.
         for &(kind, _, key) in &short {
             let (Some(word), Some(own)) = (concept_of(kind), believed(&cx.soc.minds, who, key, now)) else { continue };
-            let mut k = Content::new(Concept::Need);
-            k.agent = Arg::Speaker;
-            k.thing = thing(word);
-            let mut utt = Utterance { act: Act::Assert, content: Some(k), cue: None };
-            if pick(u64::from(kind as u8), 2) == 1 {
-                let mut k = Content::new(Concept::Bring);
-                k.agent = Arg::Third(3);
-                k.patient = Arg::Speaker;
-                k.thing = thing(word);
-                k.neg = true;
-                k.time = Time::Now;
-                utt.content = Some(k);
-            }
-            let plan = SpeechPlan { utt, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
+            let plan = if pick(u64::from(kind as u8), 2) == 1 {
+                Say::new(Act::Assert, Concept::Bring).agent(Np::They).patient(Np::Speaker).thing(thing(word)).no().time(Time::Now).plan()
+            } else {
+                Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(thing(word)).plan()
+            };
             push(mk(CandKind::Mutter, SpeechTarget::Open, Motive::Shortage(kind), 55, 70, 5, plan, Some(shortage_claim(key, own)), Intent::Sincere));
         }
         if let Some(l) = living {
             if l.hunger(who) >= HUNGRY {
-                let mut k = Content::new(if pick(0x77, 2) == 0 { Concept::Want } else { Concept::Need });
-                k.agent = Arg::Speaker;
-                k.thing = thing(if k.pred == Concept::Want { Concept::Eat } else { Concept::Food });
-                push(mk(CandKind::Mutter, SpeechTarget::Open, Motive::Hunger, l.hunger(who), 60, 5, plan(Act::Assert, Some(k)), None, Intent::Opinion));
+                let (pred, word) = if pick(0x77, 2) == 0 { (Concept::Want, Concept::Eat) } else { (Concept::Need, Concept::Food) };
+                push(mk(CandKind::Mutter, SpeechTarget::Open, Motive::Hunger, l.hunger(who), 60, 5, Say::new(Act::Assert, pred).agent(Np::Speaker).thing(thing(word)).plan(), None, Intent::Opinion));
             }
         }
         // A hungry resident complains to one who is liked and near: "I have no bread." (packet 2S8).
         if let (Some(l), Some(&o)) = (living, audience.first()) {
             if l.hunger(who) >= HUNGRY && admit::world_stock(&l.things, Stuff::Loaf, Holder::Person(who)) + admit::world_stock(&l.things, Stuff::Stew, Holder::Person(who)) == 0 {
-                let mut k = Content::new(Concept::Have);
-                k.agent = Arg::Speaker;
-                k.thing = thing(Concept::Bread);
-                k.neg = true;
-                k.time = Time::None;
-                let p = plan(Act::Exclaim, Some(k));
+                let p = Say::new(Act::Exclaim, Concept::Have).agent(Np::Speaker).thing(thing(Concept::Bread)).no().plan();
                 if follows(&mut self.chat, o, &p) {
                     push(mk(CandKind::Remark, SpeechTarget::Person(o), Motive::Hunger, l.hunger(who), 60, 5, p, None, Intent::Sincere));
                 }
@@ -1969,16 +1946,11 @@ impl Life {
             let (rest, cold) = (n.rest(who), n.cold(who));
             let hour = now.day() * 24 + u64::from(now.hour());
             if rest >= crate::drive::PRESSING && draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x78, hour, 3) == 0 {
-                let mut k = Content::new(if pick(0x79, 2) == 0 { Concept::Want } else { Concept::Need });
-                k.agent = Arg::Speaker;
-                k.thing = thing(Concept::Sleep);
-                push(mk(CandKind::Mutter, SpeechTarget::Open, Motive::Body, rest, 60, 5, plan(Act::Assert, Some(k)), None, Intent::Opinion));
+                let pred = if pick(0x79, 2) == 0 { Concept::Want } else { Concept::Need };
+                push(mk(CandKind::Mutter, SpeechTarget::Open, Motive::Body, rest, 60, 5, Say::new(Act::Assert, pred).agent(Np::Speaker).thing(thing(Concept::Sleep)).plan(), None, Intent::Opinion));
             }
             if cold >= crate::drive::PRESSING && draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x7A, hour, 3) == 0 {
-                let mut k = Content::new(Concept::Need);
-                k.agent = Arg::Speaker;
-                k.thing = thing(Concept::Fire);
-                push(mk(CandKind::Mutter, SpeechTarget::Open, Motive::Body, cold, 60, 5, plan(Act::Assert, Some(k)), None, Intent::Opinion));
+                push(mk(CandKind::Mutter, SpeechTarget::Open, Motive::Body, cold, 60, 5, Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(thing(Concept::Fire)).plan(), None, Intent::Opinion));
             }
         }
         // 2. News: what it saw at its work, to a liked person not believed to know it.
@@ -1995,12 +1967,7 @@ impl Life {
                     if silent || now.since(v.held_at) > 3 * GameTime::HOUR || cx.soc.minds.believes_knows(who, o, key).is_some() {
                         continue;
                     }
-                    let mut k = Content::new(Concept::Have);
-                    k.agent = Arg::Thing { concept: pc, det: Det::The, referent: None };
-                    k.thing = thing(word);
-                    k.qty = (n > 0).then_some(n as u32);
-                    k.neg = n <= 0;
-                    let p = plan(Act::Assert, Some(k));
+                    let p = Say::new(Act::Assert, Concept::Have).agent(Np::The(pc)).thing(thing(word)).qty_if((n > 0).then_some(n as u32)).negated(n <= 0).plan();
                     if !follows(&mut self.chat, o, &p) {
                         continue;
                     }
@@ -2027,27 +1994,21 @@ impl Life {
             let subject = if about {
                 let p = PersonId(key.subject);
                 match world.people.get(p.index()) {
-                    Some(x) if p != who => Some((Arg::Name(x.name.clone()), Some(p))),
+                    Some(x) if p != who => Some((Np::Name(x.name.clone()), Some(p))),
                     _ => None,
                 }
             } else {
-                world.places.get((key.subject & !PLACE_BIT) as usize).and_then(|p| place_concept(p.kind)).map(|pc| (Arg::Thing { concept: pc, det: Det::The, referent: None }, None))
+                world.places.get((key.subject & !PLACE_BIT) as usize).and_then(|p| place_concept(p.kind)).map(|pc| (Np::The(pc), None))
             };
             let Some((agent, subject)) = subject else { continue };
-            if n <= 0 && !matches!(&agent, Arg::Thing { concept: Concept::Inn, .. }) {
+            if n <= 0 && !matches!(&agent, Np::The(Concept::Inn)) {
                 continue;
             }
             for &o in &audience {
                 if o == t.teller || Some(o) == subject || cx.soc.minds.believes_knows(who, o, key).is_some() {
                     continue;
                 }
-                let mut k = Content::new(Concept::Have);
-                k.agent = agent.clone();
-                k.thing = thing(word);
-                k.qty = (n > 0).then_some(n as u32);
-                k.neg = n <= 0;
-                let mut p = plan(Act::Assert, Some(k));
-                p.certainty = Certainty::Heard;
+                let p = Say::new(Act::Assert, Concept::Have).agent(agent.clone()).thing(thing(word)).qty_if((n > 0).then_some(n as u32)).negated(n <= 0).certainty(Certainty::Heard).plan();
                 if !follows(&mut self.chat, o, &p) {
                     continue;
                 }
@@ -2067,10 +2028,7 @@ impl Life {
                     if !unknown(place) {
                         continue;
                     }
-                    let mut k = Content::new(Concept::Have);
-                    k.agent = Arg::Thing { concept, det: Det::The, referent: None };
-                    k.thing = thing(word);
-                    let p = plan(Act::AskIf, Some(k));
+                    let p = Say::new(Act::AskIf, Concept::Have).agent(Np::The(concept)).thing(thing(word)).plan();
                     if follows(&mut self.chat, o, &p) {
                         push(mk(CandKind::AskMissing, SpeechTarget::Person(o), Motive::Shortage(kind), 50, 70, 6, p, None, Intent::Sincere));
                         break;
@@ -2080,7 +2038,7 @@ impl Life {
         }
         // 5. A remark on the day or the work, from what the resident perceives of them.
         if let (Some(&o), 0) = (audience.first(), draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x92, u64::from(half_day(now)), 4)) {
-            let mut says: Vec<Content> = Vec::new();
+            let mut says: Vec<Say> = Vec::new();
             let daypart_word = match daypart(now) {
                 Daypart::Morning => Some(Concept::Morning),
                 Daypart::Day => Some(Concept::Day),
@@ -2088,28 +2046,16 @@ impl Life {
                 Daypart::Night => None,
             };
             if let Some(w) = daypart_word {
-                let mut k = Content::new(Concept::Be);
-                k.agent = Arg::Thing { concept: w, det: if pick(0x93, 2) == 0 { Det::This } else { Det::The }, referent: None };
-                k.quality = Some(if pick(0x94, 2) == 0 { Quality::Fine } else { Quality::Good });
-                says.push(k);
+                let day = if pick(0x93, 2) == 0 { Np::This(w) } else { Np::The(w) };
+                says.push(Say::new(Act::Assert, Concept::Be).agent(day).quality(if pick(0x94, 2) == 0 { Quality::Fine } else { Quality::Good }));
             }
             if working && at_work {
-                let mut k = Content::new(Concept::Be);
-                k.agent = Arg::Thing { concept: Concept::Work, det: Det::The, referent: None };
-                k.quality = Some(Quality::Good);
-                says.push(k);
-                let mut k = Content::new(Concept::Have);
-                k.agent = Arg::Speaker;
-                k.thing = thing(Concept::Work);
-                says.push(k);
-                let mut k = Content::new(Concept::WorkV);
-                k.agent = Arg::Speaker;
-                k.time = Time::Today;
-                says.push(k);
+                says.push(Say::new(Act::Assert, Concept::Be).agent(Np::The(Concept::Work)).quality(Quality::Good));
+                says.push(Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(thing(Concept::Work)));
+                says.push(Say::new(Act::Assert, Concept::WorkV).agent(Np::Speaker).time(Time::Today));
             }
             if !says.is_empty() {
-                let k = says.swap_remove(pick(0x91, says.len() as u32) as usize);
-                let p = plan(Act::Assert, Some(k));
+                let p = says.swap_remove(pick(0x91, says.len() as u32) as usize).plan();
                 if follows(&mut self.chat, o, &p) {
                     push(mk(CandKind::Remark, SpeechTarget::Person(o), Motive::Greeting, 25, 60, 5, p, None, Intent::Opinion));
                 }
@@ -2121,22 +2067,13 @@ impl Life {
             let Some(word) = concept_of(out.kind) else { continue };
             let motive = Motive::Shortage(out.kind);
             match out.ending {
-                Ending::Bought { .. } => push(mk(CandKind::Thank, SpeechTarget::Person(o), motive, 60, 70, 4, plan(Act::Thank, None), None, Intent::Sincere)),
+                Ending::Bought { .. } => push(mk(CandKind::Thank, SpeechTarget::Person(o), motive, 60, 70, 4, Say::bare(Act::Thank).plan(), None, Intent::Sincere)),
                 Ending::NoStock | Ending::Declined => {
-                    let mut k = if out.ending == Ending::NoStock {
-                        let mut k = Content::new(Concept::Have);
-                        k.agent = Arg::Speaker;
-                        k.thing = thing(word);
-                        k.neg = true;
-                        k
+                    let p = if out.ending == Ending::NoStock {
+                        Say::new(Act::Exclaim, Concept::Have).agent(Np::Speaker).thing(thing(word)).no().plan()
                     } else {
-                        let mut k = Content::new(Concept::Be);
-                        k.agent = Arg::Thing { concept: Concept::Price, det: Det::The, referent: None };
-                        k.quality = Some(Quality::Bad);
-                        k
+                        Say::new(Act::Exclaim, Concept::Be).agent(Np::The(Concept::Price)).quality(Quality::Bad).plan()
                     };
-                    k.time = Time::None;
-                    let p = plan(Act::Exclaim, Some(k));
                     if follows(&mut self.chat, o, &p) {
                         push(mk(CandKind::Remark, SpeechTarget::Person(o), motive, 50, 70, 4, p, None, Intent::Sincere));
                     }
@@ -3248,7 +3185,7 @@ mod tests {
     fn a_fact_is_not_told_twice_to_one_listener_in_a_day_and_a_remark_not_twice_in_a_day() {
         let (a, b, c) = (PersonId(1), PersonId(2), PersonId(3));
         let key = StateKey { kind: 7, subject: 9 };
-        let mut k = Content::new(Concept::Be);
+        let mut k = lingua::english::Content::new(Concept::Be);
         k.quality = Some(Quality::Fine);
         let tell = |to: PersonId, n: i32| Candidate { id: 1, kind: CandKind::Tell, target: SpeechTarget::Person(to), motive: Motive::Greeting, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: Some(plan(Act::Assert, Some(k.clone()))), message: Some(admit::claim_message(Claim { key, value: Some(n) })), intent: Intent::Sincere, alt_of: None };
         let remark = |to: PersonId| Candidate { kind: CandKind::Remark, message: None, ..tell(to, 0) };
@@ -3622,7 +3559,7 @@ mod message_claim {
         // "I need wheat" says nothing of a place; the message holds the work place's stock.
         assert_eq!((read, value), (key, Some(2)));
         assert_ne!(read.subject & PLACE_BIT, 0, "the subject is a place");
-        let mut k = Content::new(Concept::Need);
+        let mut k = lingua::english::Content::new(Concept::Need);
         k.agent = Arg::Speaker;
         k.thing = Arg::Thing { concept: Concept::Wheat, det: Det::Bare, referent: None };
         let said = crate::answer::Said::of(plan(Act::Assert, Some(k)), None);

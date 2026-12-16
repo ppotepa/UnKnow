@@ -11,8 +11,9 @@ use std::collections::BTreeMap;
 
 use kernel::{draw, draw_below, stream, GameTime, Hash64, PersonId};
 use know::context::{Context, RefKind};
+use lingua::english::say::{Np, Say};
 use lingua::english::{
-    Act, Analysis, Arg, Certainty, Concept, Content, Engine, LanguageContext, LanguageEngine, Referent, Register, SpeechPlan, Utterance,
+    Act, Analysis, Arg, Concept, Content, Engine, LanguageContext, LanguageEngine, Referent, Register, SpeechPlan, Utterance,
 };
 use overmind::Society;
 use sim::Sim;
@@ -448,10 +449,7 @@ const LOOKING_SALT: u64 = 0x4C4F_4F4B;
 
 /// "Are you looking for me?": what a person in a group says to a greeting that may not be theirs.
 fn looking_plan() -> SpeechPlan {
-    let mut c = Content::new(Concept::Look);
-    c.agent = Arg::Addressee;
-    c.patient = Arg::Speaker;
-    SpeechPlan { utt: Utterance { act: Act::Clarify, content: Some(c), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }
+    Say::new(Act::Clarify, Concept::Look).agent(Np::Addressee).patient(Np::Speaker).plan()
 }
 
 /// What the reader made of a line of the player for one listener (lingua.md 13.7, step 3S8c):
@@ -1649,19 +1647,13 @@ impl Chat {
             let repair = if organic {
                 repairing.map(|r| {
                     let words = lingua::english::repair_question(&r, &p.line);
-                    let content = if matches!(r, lingua::english::Repair::UnknownWord(_) | lingua::english::Repair::ClassWord(_)) {
-                        None
-                    } else {
-                        let mut c = Content::new(Concept::Be);
-                        c.thing = Arg::Asked;
-                        Some(c)
-                    };
+                    let content = !matches!(r, lingua::english::Repair::UnknownWord(_) | lingua::english::Repair::ClassWord(_));
                     (words, content)
                 })
             } else {
                 None
             };
-            let clarify = |content| SpeechPlan { utt: Utterance { act: Act::Clarify, content, cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
+            let clarify = |content: bool| if content { Say::new(Act::Clarify, Concept::Be).thing(Np::Asked).plan() } else { Say::bare(Act::Clarify).plan() };
             let seed = g.sim.world().params.seed;
             let planned: Option<reply::Turn> = match repair {
                 Some((words, content)) => {
@@ -1671,7 +1663,7 @@ impl Chat {
                 // The word was asked about already today: never silence, a short line that asks again.
                 None if hush => {
                     said = Some(short_line(seed, p.because));
-                    Some(reply::Turn::of(vec![clarify(None)], 0, None, 0))
+                    Some(reply::Turn::of(vec![clarify(false)], 0, None, 0))
                 }
                 None if p.looking => Some(reply::Turn::of(vec![looking_plan()], 0, None, 0)),
                 None => reply::respond(p.me, &p.heard, &mut ctx, &g2, now, p.bias, &tr),
@@ -1717,7 +1709,7 @@ impl Chat {
                     sold = Some(*thing);
                 }
             } else {
-                plan = SpeechPlan { utt: Utterance { act: Act::Apologize, content: None, cue: None }, ..plan };
+                plan = Say::bare(Act::Apologize).register(plan.register).certainty(plan.certainty).plan();
                 parts = vec![plan.clone()];
                 answers = vec![apology(&plan, answers.get(main))];
             }
