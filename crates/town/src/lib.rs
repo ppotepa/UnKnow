@@ -27,6 +27,7 @@ pub mod chain;
 pub mod commitment;
 pub mod context;
 pub mod conversation;
+pub mod council;
 pub mod demo;
 pub mod handle;
 pub mod leader;

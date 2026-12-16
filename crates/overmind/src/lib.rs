@@ -9,6 +9,7 @@
 
 pub mod affect;
 pub mod collective;
+pub mod council;
 #[cfg(test)]
 mod affect_tests;
 mod apply;
