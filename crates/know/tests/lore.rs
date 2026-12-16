@@ -139,7 +139,7 @@ fn recalling_counts_and_a_recalled_episode_does_not_blur() {
     let cue = Cue { who: None, place: None, frame: Some(ep(1, 0, 0, 0).frame), day: 1 };
     for _ in 0..6 {
         let got = b.recall(&Cue { who: Some(P(1)), place: Some(PlaceId(2)), frame: None, day: 1 }, 1);
-        assert_eq!(got[0].id, 1 + 0 * got[0].id, "the one at place 2 answers");
+        assert_eq!(got[0].id, 1, "the one at place 2 answers");
     }
     let _ = cue;
     b.fade(30);
