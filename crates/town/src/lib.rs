@@ -18,6 +18,7 @@
 #![forbid(unsafe_code)]
 
 mod act;
+pub mod attention;
 pub mod approach;
 mod board;
 mod answer;
@@ -211,6 +212,8 @@ pub struct Life {
     snaps: snapshot::Snapshots,
     /// What the run uses: intents, acts and operations counted (`usage.rs`, packet 7S6). In no hash.
     usage: usage::Usage,
+    /// Levels of cognitive detail, when set (`attention.rs`, packet 7S1); off by default.
+    attention: Option<attention::Attention>,
 }
 
 impl Life {
@@ -227,7 +230,7 @@ impl Life {
         soc.minds.watch_changes(true);
         let seed = world.params.seed;
         let vectors = world.people.iter().map(|p| Vector::of(&p.temperament, seed, p.id)).collect();
-        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, needs: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat: speech::Chat::new(), culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default() }
+        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, needs: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat: speech::Chat::new(), culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default(), attention: None }
     }
 
     /// Puts another mind behind the door of choosing.
@@ -660,6 +663,9 @@ impl Life {
         if let Some(c) = &self.culture {
             c.hash_into(&mut h);
         }
+        if let Some(a) = &self.attention {
+            a.hash_into(&mut h);
+        }
         self.hash_wait(&mut h);
         if self.speech_mode == organic::SpeechMode::Organic {
             h.u8(0x0A);
@@ -692,6 +698,24 @@ impl Life {
     /// What the run has used so far (packet 7S6). In no hash.
     pub fn usage(&self) -> &usage::Usage {
         &self.usage
+    }
+
+    /// Turns the levels of cognitive detail on around `focus` (the player's tile), or off with
+    /// `None`. Off by default; on, far residents take their once-a-minute turn less often.
+    pub fn set_attention(&mut self, focus: Option<world::Pos>, cfg: attention::Config) {
+        self.attention = focus.map(|f| attention::Attention::new(f, cfg, self.folk));
+    }
+
+    /// Moves the focus of the levels to where the player now stands; nothing when they are off.
+    pub fn move_focus(&mut self, to: world::Pos) {
+        if let Some(a) = self.attention.as_mut() {
+            a.set_focus(to);
+        }
+    }
+
+    /// The levels, when on (their counts and the longest span between turns).
+    pub fn attention(&self) -> Option<&attention::Attention> {
+        self.attention.as_ref()
     }
 
     /// The kept needs of tiredness and cold, when the living world is on (read by the person's reward, 7S2).
