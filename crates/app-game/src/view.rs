@@ -364,6 +364,7 @@ pub fn game(c: &mut Canvas, g: &Game) {
         // The local light at this minute: none by day (`light::fade`), its sources from the lit places.
         let now = g.sim.now();
         let fade = light::fade(now.hour() * 60 + now.minute());
+        let sun = light::sun(now.hour() * 60 + now.minute());
         let sources = if fade > 0 { light_sources(g, &lit) } else { Vec::new() };
         let (first_x, first_y) = ((cam_x + v.x).div_euclid(t), (cam_y + v.y).div_euclid(t));
         for ty in first_y..=first_y + v.h / t + 1 {
@@ -380,6 +381,8 @@ pub fn game(c: &mut Canvas, g: &Game) {
                     uprights.push((tx, ty, here, variant, mask));
                 } else if !sources.is_empty() {
                     lift_tile(c, v, &sources, &world.map, (tx, ty), (tx * t - cam_x, ty * t - cam_y), t, fade);
+                } else {
+                    shade_tile(c, v, sun.as_ref(), &world.map, (tx, ty), (tx * t - cam_x, ty * t - cam_y), t);
                 }
             }
         }
@@ -525,6 +528,43 @@ fn light_sources(g: &Game, lit: &[&world::Place]) -> Vec<light::Source> {
         }
     }
     out
+}
+
+/// How tall a tile stands for the shadow it throws, in 16ths of a tile: buildings 20, trees 14,
+/// the well and the stall 12, rocks 6; fences and flat ground cast none.
+fn cast_height(tile: Tile) -> u32 {
+    match tile {
+        Tile::Wall | Tile::Roof | Tile::Door => 20,
+        Tile::Tree => 14,
+        Tile::Well | Tile::Stall => 12,
+        Tile::Rock => 6,
+        _ => 0,
+    }
+}
+
+/// Shades the ground of one flat tile where the sun's shadow of the buildings and trees round it
+/// falls, one step darker (`palette::shaded`); the edge is dithered with the sun's strength, so
+/// the shadows fade in over the first hour of the day and out over the last.
+/// Nothing is checked by night, or with nothing tall within three tiles.
+fn shade_tile(c: &mut Canvas, v: pane::Rect, sun: Option<&light::Sun>, map: &world::Map, tile: (i32, i32), at: (i32, i32), t: i32) {
+    let Some(sun) = sun else { return };
+    let height = |x: i32, y: i32| cast_height(map.get(Pos::new(x, y)));
+    let near = (tile.1 - 3..=tile.1 + 3).any(|y| (tile.0 - 3..=tile.0 + 3).any(|x| height(x, y) > 0));
+    if !near {
+        return;
+    }
+    for py in 0..t {
+        for px in 0..t {
+            let (sx, sy) = (at.0 + px, at.1 + py);
+            let (wx, wy) = (tile.0 * t + px, tile.1 * t + py);
+            if !v.contains(sx, sy) || !art::lighting::lit_pixel(sun.strength, wx, wy) || !light::shadow_at(sun, t, wx, wy, height) {
+                continue;
+            }
+            if let Some(dark) = c.at(sx, sy).and_then(pal::shaded) {
+                c.pixel(sx, sy, dark);
+            }
+        }
+    }
 }
 
 /// Whether a tile stops light: the walls and roofs of buildings, their doors, trees and rocks.
