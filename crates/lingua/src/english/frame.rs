@@ -61,29 +61,8 @@ fn worded_as(m: &mcl::Message, text: &str) -> bool {
     }
     // A number written in digits is the number the composer spells ("5 coins", "five coins": packet 6L9).
     let digits = numerals(text);
-    if [said.as_ref(), full.as_ref()].into_iter().flatten().any(|s| numerals(s) == digits) {
-        return true;
-    }
-    // The polite forms say what the plain ones say with a modal that MCL has once ("Could I borrow an axe?" is
-    // "Can I borrow an axe?", "Would you ... ?" is "Will you ... ?"), and "please" is a manner of the act.
-    let plain = politeness_out(&digits);
-    plain != digits && [said.as_ref(), full.as_ref()].into_iter().flatten().any(|s| politeness_out(&numerals(s)) == plain)
-}
-
-/// The line with the polite modals put as the plain ones and "please" left out.
-fn politeness_out(s: &str) -> String {
-    let words: Vec<String> = s
-        .split(' ')
-        .filter(|w| !w.trim_matches(|c: char| !c.is_alphanumeric()).eq_ignore_ascii_case("please"))
-        .map(|w| match w {
-            "Could" => "Can".to_string(),
-            "could" => "can".to_string(),
-            "Would" => "Will".to_string(),
-            "would" => "will".to_string(),
-            other => other.to_string(),
-        })
-        .collect();
-    words.join(" ").replace(" ,", ",").replace(",.", ".").replace(",?", "?")
+    let hit = [said.as_ref(), full.as_ref()].into_iter().flatten().any(|s| numerals(s) == digits);
+    hit
 }
 
 /// The line with each number word written as digits ("five coins" to "5 coins"), for comparing two spellings.

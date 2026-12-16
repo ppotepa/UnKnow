@@ -423,7 +423,8 @@ mod tests {
         assert_eq!(normalise(&doubtful, &h).expect_err("refused").reason, "dont_know");
         assert_eq!(refusal("Bran has 3 loaves."), "stock");
         assert_eq!(refusal("The bread costs 2 coins."), "stock");
-        assert_eq!(refusal("He gave Ilse the bread."), "lost");
+        // with no one spoken of "he" is no message of the frame reader (packet 6L9): refused as "shape" there, as "lost" by the older reader
+        assert!(matches!(refusal("He gave Ilse the bread."), "lost" | "shape"));
         assert_eq!(refusal("Zed said Bran gave Ilse the bread."), "via");
         assert_eq!(refusal("Bran wants to give Ilse the bread."), "wish");
         assert_eq!(refusal("Bran needs to give Ilse the bread."), "modality");

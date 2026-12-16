@@ -80,7 +80,7 @@ S079 | Do you know if the smith is working today? | read | AskIf | mcl1 AskIf sp
 S080 | I should have come earlier. | unread | - | lost: no reading
 S081 | The bridge was built last year, wasn't it? | unread | - | lost: no reading
 S082 | I am going to look for a job tomorrow. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 time:n3 t:fut | n1 En speaker | n2 En D Job | n3 En D Tomorrow
-S083 | She told me that you were looking for a helper. | read | Assert | mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Look agent:n3 theme:n4 | n3 En addressee | n4 En unknown lost: pronoun, role
+S083 | She told me that you were looking for a helper. | read | Assert | mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Look agent:n3 theme:n4 | n3 En addressee | n4 En D Helper lost: pronoun
 S084 | I haven't eaten anything since yesterday. | unread | - | lost: no reading
 S085 | I was wondering if you could possibly spare some bread. | read | Request | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Bread | n3 En unknown
 S086 | Had I known the prices, I would have brought more coins. | unread | - | lost: no reading
