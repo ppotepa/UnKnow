@@ -273,4 +273,42 @@ scenario c-memory\nresident role host\ntell My name is Ada.\nwait 15m\nsay Do yo
         let blind = sample(&[("three".into(), parsed)], 3, 7);
         assert!(!blind.0.contains("dev-talk") && !blind.0.contains("flags") && blind.1.contains("dev-talk"));
     }
+
+    #[test]
+    fn and_you_after_how_are_you_is_not_a_crack_but_without_it_still_is() {
+        let andyou = "scenario thread-andyou\nresident role keeper\nsay How are you today?\nsay I am fine, thank you.\nfollow And you?\n";
+        let suite = scenario::parse_suite("andyou", andyou).unwrap();
+        let plays = run_suite(&suite, None, None).unwrap();
+        assert_eq!(plays[0].turns[2].cells[0], judge::Cell::Ok);
+        let plain = "scenario thread-plain\nresident role keeper\nsay Hello.\nfollow And you?\n";
+        let suite = scenario::parse_suite("plain", plain).unwrap();
+        let plays = run_suite(&suite, None, None).unwrap();
+        assert!(plays[0].turns[1].cells[0].is_crack(), "no how-are-you was asked: the rule must not hide the crack");
+    }
+
+    #[test]
+    fn a_repair_question_about_an_unknown_word_is_not_an_e_crack() {
+        let text = "scenario unknown-trade\nresident role host\nsay I am a smith.\nsay I am a cook.\n";
+        let suite = scenario::parse_suite("unknown", text).unwrap();
+        let plays = run_suite(&suite, None, None).unwrap();
+        let first = &plays[0].turns[0];
+        assert!(!first.cells[4].is_crack(), "the repair question is not a reader fault");
+        assert_eq!(first.answers[0].text, "What do you mean?");
+        assert_eq!(plays[0].turns[1].answers[0].text, "I see.");
+    }
+
+    #[test]
+    fn a_sleeping_resident_at_night_is_not_a_g_crack_and_the_shop_at_dusk_answers() {
+        let night = "scenario night-asleep\nresident role keeper\ntime 23:30\nsay Good evening.\n";
+        let suite = scenario::parse_suite("night", night).unwrap();
+        let plays = run_suite(&suite, None, None).unwrap();
+        assert_eq!(plays[0].turns[0].cells[6], judge::Cell::Na);
+        let text = report::transcript("night", "dev-talk", &plays);
+        assert!(!text.contains("crack\tnight-asleep"), "{text}");
+        let shop = "scenario refuse-shop\nresident role keeper\ntime 21:30\nsay Open the shop for me.\nfollow Why not?\n";
+        let suite = scenario::parse_suite("shop", shop).unwrap();
+        let plays = run_suite(&suite, None, None).unwrap();
+        assert_eq!(plays[0].turns[0].cells[6], judge::Cell::Ok);
+        assert!(plays[0].turns[0].answers.first().is_some());
+    }
 }

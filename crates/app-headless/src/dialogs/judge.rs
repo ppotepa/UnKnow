@@ -14,7 +14,7 @@
 
 use std::collections::BTreeSet;
 
-use lingua::english::Act;
+use lingua::english::{Act, Wh};
 
 use super::play::{Kind, Played, Turn};
 use super::scenario::Tag;
@@ -81,6 +81,16 @@ fn follow_up(t: &Turn) -> bool {
     w.len() <= 5 && (OPENERS.iter().any(|o| lower.starts_with(o)) || w.iter().any(|x| PRONOUNS.contains(&x.as_str())) || w.first().is_some_and(|x| x == "the"))
 }
 
+/// "And you?" and its kin: the line turns the player's own earlier question to the resident.
+fn reciprocal(line: &str) -> bool {
+    matches!(words(line).join(" ").as_str(), "and you" | "what about you" | "how about you" | "and yourself")
+}
+
+/// An earlier line of the player asked the resident how they are ("How are you today?": read `AskWh(What) Be`).
+fn asked_how_before(played: &Played, upto: usize) -> bool {
+    played.turns[..upto].iter().any(|u| u.kind == Kind::Say && u.read.as_ref().is_some_and(|r| r.pred == "Be" && r.act == Act::AskWh(Wh::What)))
+}
+
 fn social(a: Act) -> bool {
     matches!(a, Act::Greet | Act::Farewell | Act::Thank | Act::Apologize | Act::Exclaim)
 }
@@ -108,6 +118,12 @@ fn has_reason_words(text: &str) -> bool {
     ["because", "since", "so", "too", "need", "until", "but", "if"].iter().any(|x| w.iter().any(|y| y == x))
 }
 
+/// The lab's night: game seconds `at` fall between 22:00 and 05:00 (the hours a resident sleeps; the schedule is per person, this is the lab's rule).
+fn night(at: u64) -> bool {
+    let h = (at % 86_400) / 3_600;
+    h >= 22 || h < 5
+}
+
 /// Fills `cells` of every turn of a played scenario.
 pub fn judge(p: &mut Played) {
     let snapshot = p.clone();
@@ -123,6 +139,8 @@ pub fn judge(p: &mut Played) {
         // g: answered at all.
         t.cells[6] = match &first {
             Some(_) => Cell::Ok,
+            // A resident who is asleep (the schedule's night, 22 to 5 for the lab) does not answer a line said in the room.
+            None if t.reach == "Ignored" && night(t.at) => Cell::Na,
             None => Cell::Crack(Layer::Decision, format!("NO REPLY ({}, waited {} s, reach {})", if t.timeout { "timeout" } else { "none planned" }, t.waited, t.reach)),
         };
         // f: an empty context where a thread existed.
@@ -141,7 +159,9 @@ pub fn judge(p: &mut Played) {
             let before = topics_before(&snapshot, i);
             t.cells[0] = match (&t.read, &t.control) {
                 (Some(r), c) => {
-                    let used = r.topics.iter().any(|x| before.contains(x)) && r.topics != c.as_ref().map(|c| c.topics.clone()).unwrap_or_default()
+                    let turned = reciprocal(&t.line) && asked_how_before(&snapshot, i) && matches!(r.act, Act::AskWh(Wh::What)) && r.pred == "Be";
+                    let used = turned
+                        || (r.topics.iter().any(|x| before.contains(x)) && r.topics != c.as_ref().map(|c| c.topics.clone()).unwrap_or_default())
                         || (c.as_ref().is_some_and(|c| !c.some || !c.missing.is_empty()) && r.conf >= 50 && r.missing.is_empty());
                     let whole = r.conf >= 50 && r.missing.is_empty() && !r.ambiguous && r.unknown == 0;
                     if whole && used {
@@ -200,6 +220,9 @@ pub fn judge(p: &mut Played) {
                 } else if want.is_empty() {
                     // Nothing to compare with.
                 } else if a.topics.iter().any(|x| want.contains(x)) {
+                    t.cells[4] = Cell::Ok;
+                } else if a.act == Act::Clarify && r.unknown > 0 && (a.text.starts_with("What is a ") || a.text.starts_with("What is an ") || a.text == "What do you mean?") {
+                    // The resident does not know a word of the line and asks about it: the right repair, not a reader fault.
                     t.cells[4] = Cell::Ok;
                 } else if a.act == Act::Clarify {
                     t.cells[4] = Cell::Crack(Layer::Reader, format!("asked to say it again ({:?}); the line was read as {:?} {}", a.text, r.act, r.pred));

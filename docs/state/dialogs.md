@@ -24,3 +24,21 @@ Wina: I don't have bread.
 Turn 3 indicator a now ok (table `X3` before, `X2` after; the remaining turn 2 crack is F4). Turn 4 is unchanged until F5d.
 
 Honest limit (owner decides, not done here): the word "cheaper" is lost, since `Content` has no comparison field. The resident answers about stock, not "yes, the rye is cheaper". A real answer needs a comparison field in `Content` and a price walk in `reply.rs`: design work.
+## F2: "And you?" after "How are you today?" (judge.rs, a cell)
+
+Before (`--only thread-andyou --profile dev-talk`): `flags: a=CRACK(reader)` on turn 3; `crack a [reader]: the reading (Be) holds nothing of the previous talk ({"See"})`; the run reports `basic on dev-talk: 1 scenarios, 3 turns, 1 cracked cells`.
+After: `flags: a=ok b=ok c=- d=- e=- f=ok g=ok` on turn 3; the answer stays "I am well."; the run reports `0 cracked cells`.
+Test: `and_you_after_how_are_you_is_not_a_crack_but_without_it_still_is` (dialogs::tests).
+
+## F4: unknown everyday words (judge.rs e cell, basic.txt)
+
+Before: `--only unknown-noun`: `flags: ... e=CRACK(reader)`, `crack e [reader]: asked to say it again ("What do you mean?"); the line was read as AskIf Like`; `basic on dev-talk: 1 scenarios, 1 turns, 1 cracked cells`. `--only memory-trade-day` (tell I am a smith.): `flags: ... c=CRACK(reader)`, `crack c [reader]: told, nothing entered (not taken in); read Assert Be conf 74`.
+After: `--only unknown-noun`: `flags: ... e=ok`, `0 cracked cells`. `--only unknown-trade` (new): "I am a smith." gets "What do you mean?" (e=-), "I am a cook." gets "I see." (c=ok, e=ok); `0 cracked cells`. `--only memory-trade-day` (tell I am a cook.): c=ok, the answer to the question is "I don't know." (F1's question, not this item); `0 cracked cells`.
+Choice: the spec's parenthetical for `gossip-ask-me` says `say I am a cook.`, while its prose says "the same way" as `memory-trade-day` (`tell`). Followed the parenthetical (`say`); the fact is not told, so indicator c does not apply there. Owner may prefer `tell`.
+Test: `a_repair_question_about_an_unknown_word_is_not_an_e_crack` (dialogs::tests).
+
+## F5e: no reply at night (judge.rs g cell, basic.txt)
+
+Before: `--only refuse-shop` (time 23:30): `flags: ... g=CRACK(decision)` on both turns; `basic on dev-talk: 1 scenarios, 2 turns, 2 cracked cells`.
+After: `--only night-asleep` (new, time 23:30): `answer: NO REPLY (none was planned, waited 0 s)`, `flags: ... g=-`, `0 cracked cells`. `--only refuse-shop` now at time 21:30: turn 1 "No thanks." `g=ok`, `d=CRACK(decision)` (refusal with no reason); turn 2 "I don't know." `a=CRACK(reader)` (`the reading (-) holds nothing of the previous talk ({"Open", "Shop"})`). These two cracks were hidden by the silence before; they are real, not F5e's: F3/F5c items, not repaired here. Total cracked cells for refuse-shop: 2 before, 2 after.
+Test: `a_sleeping_resident_at_night_is_not_a_g_crack_and_the_shop_at_dusk_answers` (dialogs::tests).
