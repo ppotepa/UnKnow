@@ -286,8 +286,9 @@ fn words(text: &str) -> Vec<Word> {
     for c in text.chars() {
         if c.is_alphanumeric() {
             cur.push(c);
-        } else if matches!(c, '\'' | '\u{2019}' | '\u{2018}') {
-            // "what's" is "whats"
+        } else if matches!(c, '\'' | '\u{2019}' | '\u{2018}') && !cur.is_empty() {
+            // kept inside a word: "we're" is a form of its own, an odd one loses it below
+            cur.push('\'');
         } else if !cur.is_empty() {
             raw.push(std::mem::take(&mut cur));
         }
@@ -298,7 +299,11 @@ fn words(text: &str) -> Vec<Word> {
     let d = data();
     let mut out = Vec::new();
     for w in raw {
+        let w = w.trim_end_matches('\'').to_string();
         let t = lower(&w);
+        // a form with its apostrophe is looked up as it is; a form with none in the table loses it
+        let t = if d.casual.iter().any(|(k, _)| *k == t) { t } else { t.replace('\'', "") };
+        let w = if t.contains('\'') { w } else { w.replace('\'', "") };
         // "heeeello" and "pleeease": three of a letter are one
         let t = squeeze(&t);
         if let Some((_, to)) = d.casual.iter().find(|(k, _)| *k == t) {
