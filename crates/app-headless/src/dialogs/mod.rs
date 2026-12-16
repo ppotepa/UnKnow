@@ -273,4 +273,16 @@ scenario c-memory\nresident role host\ntell My name is Ada.\nwait 15m\nsay Do yo
         let blind = sample(&[("three".into(), parsed)], 3, 7);
         assert!(!blind.0.contains("dev-talk") && !blind.0.contains("flags") && blind.1.contains("dev-talk"));
     }
+
+    #[test]
+    fn and_you_after_how_are_you_is_not_a_crack_but_without_it_still_is() {
+        let andyou = "scenario thread-andyou\nresident role keeper\nsay How are you today?\nsay I am fine, thank you.\nfollow And you?\n";
+        let suite = scenario::parse_suite("andyou", andyou).unwrap();
+        let plays = run_suite(&suite, None, None).unwrap();
+        assert_eq!(plays[0].turns[2].cells[0], judge::Cell::Ok);
+        let plain = "scenario thread-plain\nresident role keeper\nsay Hello.\nfollow And you?\n";
+        let suite = scenario::parse_suite("plain", plain).unwrap();
+        let plays = run_suite(&suite, None, None).unwrap();
+        assert!(plays[0].turns[1].cells[0].is_crack(), "no how-are-you was asked: the rule must not hide the crack");
+    }
 }

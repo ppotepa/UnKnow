@@ -14,7 +14,7 @@
 
 use std::collections::BTreeSet;
 
-use lingua::english::Act;
+use lingua::english::{Act, Wh};
 
 use super::play::{Kind, Played, Turn};
 use super::scenario::Tag;
@@ -81,6 +81,16 @@ fn follow_up(t: &Turn) -> bool {
     w.len() <= 5 && (OPENERS.iter().any(|o| lower.starts_with(o)) || w.iter().any(|x| PRONOUNS.contains(&x.as_str())) || w.first().is_some_and(|x| x == "the"))
 }
 
+/// "And you?" and its kin: the line turns the player's own earlier question to the resident.
+fn reciprocal(line: &str) -> bool {
+    matches!(words(line).join(" ").as_str(), "and you" | "what about you" | "how about you" | "and yourself")
+}
+
+/// An earlier line of the player asked the resident how they are ("How are you today?": read `AskWh(What) Be`).
+fn asked_how_before(played: &Played, upto: usize) -> bool {
+    played.turns[..upto].iter().any(|u| u.kind == Kind::Say && u.read.as_ref().is_some_and(|r| r.pred == "Be" && r.act == Act::AskWh(Wh::What)))
+}
+
 fn social(a: Act) -> bool {
     matches!(a, Act::Greet | Act::Farewell | Act::Thank | Act::Apologize | Act::Exclaim)
 }
@@ -141,7 +151,9 @@ pub fn judge(p: &mut Played) {
             let before = topics_before(&snapshot, i);
             t.cells[0] = match (&t.read, &t.control) {
                 (Some(r), c) => {
-                    let used = r.topics.iter().any(|x| before.contains(x)) && r.topics != c.as_ref().map(|c| c.topics.clone()).unwrap_or_default()
+                    let turned = reciprocal(&t.line) && asked_how_before(&snapshot, i) && matches!(r.act, Act::AskWh(Wh::What)) && r.pred == "Be";
+                    let used = turned
+                        || (r.topics.iter().any(|x| before.contains(x)) && r.topics != c.as_ref().map(|c| c.topics.clone()).unwrap_or_default())
                         || (c.as_ref().is_some_and(|c| !c.some || !c.missing.is_empty()) && r.conf >= 50 && r.missing.is_empty());
                     let whole = r.conf >= 50 && r.missing.is_empty() && !r.ambiguous && r.unknown == 0;
                     if whole && used {

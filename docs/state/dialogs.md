@@ -6,3 +6,9 @@ Test: `dialogs::tests` (three scenarios twice the same, header, blind sample) an
 
 Repair list, by weight (from `docs/measures/dialogs.md`): 1. reader: unknown words of everyday talk (cheese, cheaper, smith, make) and ellipsis ("And you?", "And the cheese?", "Two.", "the cheaper one") that has no reading even with the thread; use `last`/`mentions` to complete it. 2. answers never read the facts the resident holds ("What is my name?" gets "I don't know."); `reply.rs` and `answers/` need a read of `PlayerFacts`. 3. decision: "I don't know." for the price of the store's own bread and the same answer three times; refusals ("No thanks.") with no reason; no reply to a take ("I will take the cheaper one.") and at night. 4. context: referents are made only from the resident's replies; the player's own mentions never become referents. 5. reader: "I am a smith." is not taken in.
 Not found: any context lost on the player's line (indicator f 0 of 90); `everything()` is not on that path.
+
+## F2: "And you?" after "How are you today?" (judge.rs, a cell)
+
+Before (`--only thread-andyou --profile dev-talk`): `flags: a=CRACK(reader)` on turn 3; `crack a [reader]: the reading (Be) holds nothing of the previous talk ({"See"})`; the run reports `basic on dev-talk: 1 scenarios, 3 turns, 1 cracked cells`.
+After: `flags: a=ok b=ok c=- d=- e=- f=ok g=ok` on turn 3; the answer stays "I am well."; the run reports `0 cracked cells`.
+Test: `and_you_after_how_are_you_is_not_a_crack_but_without_it_still_is` (dialogs::tests).
