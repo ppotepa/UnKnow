@@ -74,3 +74,7 @@ Lab after: `You: I will take the cheaper one.   Wina: Which one do you mean?`
 `app-game/src/organic_tests.rs` `typed_bread_at_the_store_is_not_for_sale_and_the_purse_is_unchanged`: "How much is it?" to the store (no bread) now asserts "I don't have bread." (was "I don't know."): the intended F5a move, the same line as `trade-price`.
 
 Totals after F5a and F5d (`cargo test -p town -p app-headless -p app-game`): app-game 509 passed, 0 failed, 11 ignored; app-headless 129 passed + 4 passed (1 ignored); town 506 passed, 0 failed, 6 ignored (+1 passed).
+
+## Gap corpus (2026-12-16)
+
+`docs/dialogs/gaps.txt`: 71 scenarios, 646 paraphrased player lines, one intent per scenario, lines separated by `wait 16m` so each is read without a thread. Measure and structural diagnosis with a proposal (paraphrase classes as a data file, six packets): `docs/measures/gaps.md`. Result: 158 of 646 good (24%) in run A, the same class on `dev-talk` and `full`, and almost the same with three other sets of residents. No game code changed.
