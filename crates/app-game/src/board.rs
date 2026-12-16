@@ -70,6 +70,7 @@ impl Game {
         let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
         let reports = self.life.morning(&mut cx);
         self.write_town(&reports);
+        self.leader_morning();
     }
 
     /// Sets how many entries of each section the board shows.

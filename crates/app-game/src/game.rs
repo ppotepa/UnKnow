@@ -236,6 +236,10 @@ pub struct Game {
     pub(crate) learned: Vec<kernel::PlaceId>,
     /// What the player did to objects that the world does not keep (`objects.rs`). In the hash once used.
     pub(crate) used: crate::objects::Used,
+    /// The leader of the town, when `--leader` is on (packet 7G8); off by default.
+    pub(crate) chain: Option<town::chain::Chain>,
+    /// The leader's tasks the player took.
+    pub(crate) took: Vec<crate::tasks::Took>,
 }
 
 /// Where the player's tension settles when nothing happens.
@@ -368,6 +372,8 @@ impl Game {
             ground: Vec::new(),
             learned: Vec::new(),
             used: Default::default(),
+            chain: None,
+            took: Vec::new(),
         };
         game.jot_run();
         // What the simulation reported as it began, such as the trouble, is

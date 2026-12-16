@@ -114,7 +114,7 @@ fn said(g: &Game, words: &str) -> bool {
 }
 
 /// The player's purse, as the ledger holds it (the `purse` of `inventory`).
-fn purse(g: &Game) -> u32 {
+pub(crate) fn purse(g: &Game) -> u32 {
     match g.life.living() {
         Some(l) => l.ledger.coins(town::ledger::Account::Person(g.player)),
         None => g.soc.goods[g.player.index()].coins,

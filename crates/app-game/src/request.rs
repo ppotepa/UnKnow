@@ -169,6 +169,7 @@ impl Game {
             };
             out.push(vec![(wish, true), (terms, false)]);
         }
+        out.extend(self.task_lines());
         for b in self.soc.minds.held_of(self.player).iter().filter(|b| reads::wants(&b.claim)) {
             if mine.iter().any(|r| reads::same_wish(&r.want, &b.claim)) {
                 continue;
