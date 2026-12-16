@@ -8,6 +8,7 @@
 #![forbid(unsafe_code)]
 
 pub mod affect;
+pub mod collective;
 #[cfg(test)]
 mod affect_tests;
 mod apply;
