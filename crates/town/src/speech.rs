@@ -495,6 +495,8 @@ pub struct Chat {
     keep_said: bool,
     /// The dialogue lab (`dialogs`): what the reader got for each line, kept only when asked for; in no hash.
     lab: Option<Vec<ReadTrace>>,
+    /// The switches of organic talk (`features.rs`), set by `Life::set_organic`; an option, in no hash.
+    organic: crate::features::Organic,
     said_rows: Vec<String>,
     visitors: Vec<Stand>,
     outbox: Vec<(Spoken, Vec<Delivery>)>,
@@ -563,6 +565,7 @@ impl Chat {
             via: ViaCounts::default(),
             keep_said: false,
             lab: None,
+            organic: crate::features::Organic::default(),
             said_rows: Vec::new(),
             visitors: Vec::new(),
             outbox: Vec::new(),
@@ -751,6 +754,16 @@ impl Chat {
     /// Chooses the speech system for the lines to come.
     pub fn set_mode(&mut self, mode: SpeechMode) {
         self.mode = mode;
+    }
+
+    /// Sets the switches of organic talk (`features.rs`); `Life::set_organic` calls this.
+    pub(crate) fn set_organic(&mut self, o: crate::features::Organic) {
+        self.organic = o;
+    }
+
+    /// The switches of organic talk now set.
+    pub(crate) fn organic(&self) -> crate::features::Organic {
+        self.organic
     }
 
     /// The last emissions, oldest first (organic mode only; empty in old mode). In no hash.

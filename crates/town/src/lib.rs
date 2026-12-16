@@ -20,6 +20,7 @@
 mod act;
 pub mod attention;
 pub mod profile;
+pub mod features;
 pub mod approach;
 mod board;
 mod answer;
@@ -729,6 +730,16 @@ impl Life {
     /// Turns belief about belief on (`--nested on`, 5S9): chains are noted from tellings and the asking step uses them.
     pub fn set_nested(&mut self, on: bool) {
         self.nested = on;
+    }
+
+    /// Sets the switches of organic talk (`--organic LIST`, `features.rs`); all off by default. An option, in no hash.
+    pub fn set_organic(&mut self, o: features::Organic) {
+        self.chat.set_organic(o);
+    }
+
+    /// The switches of organic talk now set (the chat holds them).
+    pub fn organic(&self) -> features::Organic {
+        self.chat.organic()
     }
 
     /// Moves the focus of the levels to where the player now stands; nothing when they are off.

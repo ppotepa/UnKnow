@@ -37,6 +37,8 @@ Keys: W, A, S, D walk; E acts on what the ring marks; T opens the chat, Enter se
 
 Game options: `--seed N`, `--tile N` (16 to 64), `--size WxH` (the frame) or `--size N` (map side in tiles, 40 to 128), `--scale N` (1 to 8), `--people N`, `--palette N`, `--warp N` (game minutes to skip at the start), `--mute 1`, `--windowed`, `--dev`, `--at PLACE`, `--shot file.bmp` with `--keys "..."` (one picture without a window), `--speech old|organic` (organic by default), `--living on|off` (on by default with organic speech), `--scenario town|road|towns` (town by default; towns is two towns with a road between).
 
+Launcher: `scripts\launch.cmd` (or `pwsh -File scripts/launch.ps1`) opens a text window in the console where each option of the start is set row by row (profile, seed, scenario, talk, minds, window); `L` starts the game, `B` builds it into `D:\Temp\play`, `S` keeps the settings. `-Print` writes the command the saved settings make.
+
 Profiles: `--profile NAME` picks a bundle of options; an option given by hand always beats it. The game starts as `--profile full`, the complete game: the living world, organic speech, the feelings model, `--will net` with `--learn bandit`, `--memory on`, `--nested on` (belief about belief), `--leader neurotic` and `--attention on` (far residents think less often). `--profile dev` is the game as it was before profiles. The others ease the testing of one thing: `dev-talk`, `dev-economy`, `dev-leader`, `dev-mind`, `dev-fast`. Each is written out in [docs/profiles.md](docs/profiles.md). A scripted `--demo` keeps `dev`.
 
 Game switches, each on in `full` and settable by hand: `--will rules|net|compare` (who chooses intents), `--learn off|bandit` (whether the minds learn from outcomes), `--leader off|calm|neurotic` (an office holder who posts tasks), `--memory on|off`, `--nested on|off`, `--attention on|off`, `--affect on|off`. Off in every profile unless asked: `--research` (the research panel of the side), `--group-conversations` (opt-in group talk).
@@ -52,6 +54,7 @@ Experimental headless switches, all off by default:
 | `--culture on` | learned social expectations of each person | |
 | `--profile NAME` | a bundle of options (full, dev, dev-talk, dev-economy, dev-leader, dev-mind, dev-fast); options given by hand win | profiles |
 | `--nested on` | belief about belief: chains noted from tellings, used in asking whom | 5S9 |
+| `--organic LIST` | the features of organic talk: `all`, `none`, or names joined by commas (overhear, episodes, turns, native-vocab, idiolect, ladder, repair, deceit, presume, infer); each is built behind its switch | docs/dialogs/organic.md |
 | `--attention on` | levels of cognitive detail around the middle of the map (the game follows the player) | 7S1 |
 | `--memory on` | recall counts, emotional weight, and heavy beliefs kept as rumours after their source | 5S8 |
 | `--leader calm` or `neurotic`, `--leader-change DAY` | a leader who posts tasks, hires and pays wages (the change needs `--leader`) | 6S11 |

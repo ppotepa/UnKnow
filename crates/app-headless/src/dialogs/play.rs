@@ -123,6 +123,8 @@ pub struct Played {
     pub resident_id: u32,
     /// The full description of the resident when the first line goes out (`describe`).
     pub describe: Vec<String>,
+    /// The resident as the oracles of the organic-speech lab read them.
+    pub facts: super::oracle::Facts,
     pub notes: Vec<String>,
     pub turns: Vec<Turn>,
 }
@@ -465,8 +467,16 @@ fn span_text(s: u64) -> String {
     }
 }
 
-/// Plays a scenario on a profile in a town of its own. Same scenario, same profile, same text.
-pub fn play(sc: &Scenario, profile: &str) -> Result<Played, String> {
+/// A town made ready for a scenario: the resident chosen, the clock at the first line, the edits applied.
+pub struct Ready {
+    pub town: Town,
+    pub who: PersonId,
+    pub visitor: PersonId,
+    pub notes: Vec<String>,
+}
+
+/// Builds the scenario's town and brings it to the hour of the first line (no line is said).
+pub fn setup(sc: &Scenario, profile: &str) -> Result<Ready, String> {
     let sel = sc.sel.clone();
     let edits = sc.edits.clone();
     let edit = move |w: &mut world::World| apply_trait_edits(w, &sel, &edits);
@@ -497,10 +507,6 @@ pub fn play(sc: &Scenario, profile: &str) -> Result<Played, String> {
         }
     }
     town.life.set_lab(true);
-    let (names, trade) = {
-        let p = &town.sim.world().people[who.index()];
-        (p.name.clone(), p.trade.clone())
-    };
     // Overrides that live outside the world: mood, hunger.
     for (k, v) in &sc.edits.mood {
         let mut t = town.sim.tension(who);
@@ -520,10 +526,19 @@ pub fn play(sc: &Scenario, profile: &str) -> Result<Played, String> {
             _ => return Err(format!("scenario {}: unknown need {k:?}; use hunger", sc.name)),
         }
     }
+    Ok(Ready { town, who, visitor, notes })
+}
+
+/// Plays a scenario on a profile in a town of its own. Same scenario, same profile, same text.
+pub fn play(sc: &Scenario, profile: &str) -> Result<Played, String> {
+    let Ready { mut town, who, visitor, notes } = setup(sc, profile)?;
+    let names = town.sim.world().people[who.index()].name.clone();
+    let trade = town.sim.world().people[who.index()].trade.clone();
     let stand = stand_of(&town, who, visitor);
     let mut lab = Lab { town: &mut town, visitor, who, who_name: names.clone(), stand, turns: Vec::new(), last_reply_at: None, last_closed: false, last_answer_text: None, facts_seen: Vec::new() };
     lab.restand();
     let describe = describe(lab.town, who, visitor);
+    let facts = super::oracle::Facts::of(lab.town, who, visitor);
     let _ = &lab.who_name;
     for step in &sc.steps {
         match step {
@@ -532,7 +547,7 @@ pub fn play(sc: &Scenario, profile: &str) -> Result<Played, String> {
         }
     }
     let turns = std::mem::take(&mut lab.turns);
-    Ok(Played { scenario: sc.clone(), profile: profile.to_string(), resident: format!("{names} ({trade})"), resident_id: who.0, describe, notes, turns })
+    Ok(Played { scenario: sc.clone(), profile: profile.to_string(), resident: format!("{names} ({trade})"), resident_id: who.0, describe, facts, notes, turns })
 }
 
 /// The resident as the transcript's header describes them, so that answers can be judged against it:

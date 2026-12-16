@@ -55,6 +55,7 @@ const FULL: &[Flag] = &[
     both("--memory", "on"),
     both("--nested", "on"),
     both("--leader", "neurotic"),
+    both("--organic", "all"),
     game("--attention", "on"),
 ];
 
