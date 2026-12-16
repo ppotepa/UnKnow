@@ -167,7 +167,8 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 6S7	6	S	6S5	S	done		The leader's economy: common stores by decision, hiring and organising work, taxes, repairs, local rules, reaction to shortage, warnings, de	`town`, `sim`	each power used at least once in 100 days on 5 seeds, through the ledger
 6S8	6	S	6S5	S	open		Tasks that arise: the general chain from any unmet need through reports to a task that the player or a villager takes; the world does not wa	`town/src/intent.rs`, `project.rs`	the woodcutter's chain of the brief happens from a removed person
 6S9	6	S	6S3	S	open		Groups and localities with their own mood and standing	`overmind/src/group.rs`	two groups of one town differ and persist
-6S10	6	S	6S7	H	open		One leader, a highly neurotic leader, a change of leader: the same seed gives different histories	runs; overmind.md	reported
+6S10	6	S	6S7	H	done		One leader, a highly neurotic leader, a change of leader: the same seed gives different histories	runs; overmind.md	reported
+6S11	6	S	6S7,6S8	S	open		The leader in a real run: a headless option builds a leader (off, calm, neurotic) and changes it on a day; the morning calls the chain, the treasury and the reports; an added packet (2026-12-16) that 6S10 and 8S1 found missing	`app-headless`, `town/src/chain.rs`	E-02, E-04 and E-13 run on seeds 1 to 5 for 30 days against the control of 6S10, with the ledger conserved
 6G1	6	G	5G4	S	done		Animation tied to the real state: idle, walk, run, talk, listen, work, carry, chop	`art`, `app-game/src/view.rs`	a sheet of each; probe state matches the picture
 6G2	6	G	6G1	S	done		Animation: attack, defend, hit, stunned, sleep, death; animals	`art`, `app-game/src/beasts.rs`	a sheet of each
 6G3	6	G	2G6	S	done		Objects used through one mechanism of capabilities: tree (look, fell), bush, flowers, stone, door, chest, bed, chair, well, fire, table, fen	`world` (capabilities), `app-game/src/game.rs`	each object offers and performs its actions by key and mouse
@@ -203,7 +204,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 8L6	8	L	8L5	H	open	yes	Optional research, each on the owner's word: rules discovered from a corpus; a language invented for a town; lingua as a project of its own 	to be set	a written proposal per item
 8S1	8	S	6S7	S	open		A council in place of one leader	`overmind`, `town`	reported beside 6S10
 8S2	8	S	8G5	S	open		Two towns: relations between communities, traders, news that crosses	`sim`, `town`, `overmind`	100 days of two towns
-8S3	8	S	7S5,7S7,8S1	H	open		The final report of the experiments, E-01 to E-16, with the answer to whether the network earns its place	overmind.md	every experiment has a result or a reason for none
+8S3	8	S	7S5,7S7,8S1,6S11	H	open		The final report of the experiments, E-01 to E-16, with the answer to whether the network earns its place	overmind.md	every experiment has a result or a reason for none
 8S4	8	S	6S8	H	open		The town for 100 days without a player on 10 seeds, as a regression	`app-headless` (test)	it runs in the gate
 8S5	8	S	7S1	H	open		The speed of minds: thinking rates at 32 and at 200 people against the brief's 1 to 5 a second	runs; overmind.md	measured
 8G1	8	G	2G8,3G3,7G1	H	done		The seed suite completed by the brief's list: missing sprites, bad palettes, unreachable interactions, lost or doubled items, slower runs	tests, `app-headless`	every item of the list has a check
