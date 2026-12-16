@@ -911,7 +911,7 @@ fn no_internal_name_on_screen() {
         assert!(texts.len() > 3, "{screen}: too few texts drawn: {texts:?}");
         if screen == "the book, tab 0" {
             // The Self page keeps six things apart, each under its own heading on its own line.
-            for head in ["Condition:", "Trade:", "Feeling:", "Relations:", "Reputation:", "Position:"] {
+            for head in ["Condition:", "Trade:", "Needs:", "Feeling:", "Relations:", "Reputation:", "Position:"] {
                 assert!(texts.iter().any(|t| t.starts_with(head)), "the Self page has no {head} line: {texts:?}");
             }
         }

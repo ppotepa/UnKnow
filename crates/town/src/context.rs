@@ -477,6 +477,7 @@ fn build_with(i: &Input) -> (Context, u64) {
         let motive = match c.motive {
             Motive::Shortage(_) => 0,
             Motive::Hunger => 1,
+            Motive::Body => 1,
             Motive::HeardNeed => 2,
             Motive::Question => 3,
             Motive::Greeting => 4,

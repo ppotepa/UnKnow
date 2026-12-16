@@ -491,3 +491,105 @@ fn a_quarrels_resentment_fades() {
     soc.recover_feelings(a, 12 * 30 * 24 * 60);
     assert_eq!(soc.relation_view(a, b).unwrap().resentment, Unit::ZERO, "a year later it is gone");
 }
+
+// --- The eight needs (packet 5S7) ---
+
+/// Rest and cold move by their rates each hour: tiredness rises 4 points awake and falls 10 asleep, cold
+/// rises by the season's rate outdoors and falls 6 indoors; neither leaves 0 to 100.
+#[test]
+fn tiredness_and_cold_rise_and_fall_at_their_rates() {
+    use crate::drive::{Needs, COLD_FALL, COLD_RISE, REST_FALL, REST_RISE};
+    let (mut sim, _soc, _board, _life) = town(1);
+    let n = sim.world().people.len();
+    let mut needs = Needs::new(n, sim.now());
+    let (mut slept, mut woke, mut out, mut inn) = (0, 0, 0, 0);
+    for _ in 0..48 {
+        let (r, c): (Vec<u8>, Vec<u8>) = (0..n as u32).map(|i| (needs.rest(PersonId(i)), needs.cold(PersonId(i)))).unzip();
+        for _ in 0..60 {
+            sim.advance(60);
+        }
+        needs.step(&sim);
+        let season = match sim.now().season() {
+            kernel::Season::Spring => 0,
+            kernel::Season::Summer => 1,
+            kernel::Season::Autumn => 2,
+            kernel::Season::Winter => 3,
+        };
+        for (i, b) in sim.bodies().iter().enumerate().take(n) {
+            let who = PersonId(i as u32);
+            let (nr, nc) = (needs.rest(who), needs.cold(who));
+            if b.activity == world::Activity::Sleep {
+                slept += 1;
+                assert_eq!(nr, r[i].saturating_sub((REST_FALL / 100) as u8), "asleep: rest falls");
+            } else {
+                woke += 1;
+                assert_eq!(nr, (r[i] + (REST_RISE / 100) as u8).min(100), "awake: rest rises");
+            }
+            if b.inside.is_some() {
+                inn += 1;
+                assert_eq!(nc, c[i].saturating_sub((COLD_FALL / 100) as u8), "indoors: cold falls");
+            } else {
+                out += 1;
+                assert_eq!(nc, (c[i] + (COLD_RISE[season] / 100) as u8).min(100), "outdoors: cold rises");
+            }
+        }
+    }
+    assert!(slept > 0 && woke > 0 && out > 0 && inn > 0, "{slept} {woke} {out} {inn}");
+}
+
+/// Above the line a tired person leans toward doing nothing, and the same frame that moves a rested
+/// person leaves them idle; below it nothing changes. A hungry person's food drive carries the hunger.
+#[test]
+fn a_threshold_changes_the_choice_of_intent() {
+    use crate::drive::{Needs, PRESSING};
+    let t = persona().temperament;
+    let f = deed("Attack", PersonId(1), Who::Person(PersonId(2)), Stuff::None, kernel::PlaceId(0), 60);
+    let post = Intent::Post { claim: Claim::from_gist(&f) };
+    let (sim, _soc, _board, _life) = town(1);
+    let mut needs = Needs::new(sim.world().people.len(), sim.now());
+    let who = PersonId(0);
+    let pick = |needs: &Needs, hunger: u8| {
+        let (mut pressure, mut vector) = ([50u8; 5], Vector::of(&t, 1, who));
+        needs.press(who, &mut pressure, &mut vector, hunger, 20);
+        let w = Weighing { who, claim: Claim::from_gist(&f), press: [0, 0, 0, 60, 0], pressure, vector, options: vec![post.clone(), Intent::Nothing], own: false, roll: 7 };
+        (Rules.choose(&w)[0].intent.clone(), pressure)
+    };
+    needs.set(who, u16::from(PRESSING - 1) * 100, 0);
+    let (rested, _) = pick(&needs, 0);
+    assert_eq!(rested, post, "just under the line the frame still moves them");
+    needs.set(who, u16::from(PRESSING) * 100, 0);
+    let (tired, _) = pick(&needs, 0);
+    assert_eq!(tired, Intent::Nothing, "at the line a tired person lets it be");
+    assert_eq!(pick(&needs, 100).1[1], 100, "the food drive carries the hunger");
+}
+
+#[test]
+fn the_self_page_names_each_need_in_plain_words() {
+    use crate::drive::{needs_line, visitor_levels, wealth_need, Need};
+    for (fine, bad) in ["fed", "rested", "warm", "safe", "among friends", "well thought of", "up to date", "comfortable in coins"]
+        .into_iter()
+        .zip(["hungry", "tired", "cold", "afraid", "lonely", "overlooked", "hungry for news", "short of coins"])
+    {
+        assert!(needs_line([0; 8]).contains(fine), "{fine}");
+        assert!(needs_line([100; 8]).contains(bad), "{bad}");
+    }
+    assert_eq!(Need::ALL.len(), 8);
+    assert!(wealth_need(0) > wealth_need(10) && wealth_need(20) == 0, "every coin held eases poverty");
+    let late = visitor_levels(23, 0, 0, 100, 5, 80, 60, 40);
+    let early = visitor_levels(7, 0, 0, 100, 5, 80, 60, 40);
+    assert!(late[Need::Rest as usize] > early[Need::Rest as usize], "the day wears on the visitor");
+}
+
+/// The kept needs make runs on seeds 1 to 3 over 10 days with the living world on repeat exactly.
+#[test]
+fn the_needs_are_deterministic_on_seeds_1_to_3_for_10_days() {
+    let go = |seed: u64| {
+        let (mut sim, mut soc, mut board, mut life) = town(seed);
+        life.set_living(&sim);
+        run(&mut sim, &mut soc, &mut board, &mut life, 10 * 24 * 60);
+        (life.hash(), soc.hash(), sim.hash())
+    };
+    for seed in 1..=3 {
+        assert_eq!(go(seed), go(seed), "seed {seed}");
+    }
+}

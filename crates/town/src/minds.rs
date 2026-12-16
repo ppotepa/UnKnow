@@ -726,6 +726,7 @@ fn candidate_key(c: &crate::motive::Candidate) -> u64 {
     let motive = match c.motive {
         Motive::Shortage(k) => 0x100 | k as u64,
         Motive::Hunger => 1,
+        Motive::Body => 1,
         Motive::HeardNeed => 2,
         Motive::Question => 3,
         Motive::Greeting => 4,
