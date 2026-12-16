@@ -248,7 +248,10 @@ fn the_engine_reads_the_acceptance_lines() {
 #[test]
 fn a_line_the_older_parser_reads_is_left_alone() {
     let cx = LanguageContext::everything();
-    let a = Engine.analyze("Where is the inn?", &cx);
+    let mut a = Engine.analyze("Where is the inn?", &cx);
+    // The engine adds the sequence of messages (5L6); the reading itself is the older parser's.
+    assert_eq!(a.seq.messages.len(), 1);
+    a.seq = Default::default();
     assert_eq!(a, super::analyze::analyze("Where is the inn?", &cx));
 }
 

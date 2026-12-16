@@ -345,7 +345,7 @@ pub fn outcome(c: &Cell) -> Result<(), String> {
         let got = repair(&a, &open).map(|x| match x {
             Repair::UnknownWord(_) | Repair::ClassWord(_) => Fix::Unknown,
             Repair::UnresolvedReferent => Fix::Unresolved,
-            Repair::AmbiguousReferent => Fix::Ambiguous,
+            Repair::AmbiguousReferent | Repair::Ambiguous(_) => Fix::Ambiguous,
             Repair::WhichOffer(_) => Fix::WhichOffer,
         });
         eq(&mut bad, "repair", &got, &f);

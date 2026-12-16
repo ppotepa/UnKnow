@@ -127,6 +127,7 @@ fn reading(act: Act, content: Option<Content>, confidence: u8) -> Analysis {
         ambiguous_ref: false,
         sentences: vec![r],
         alternatives: Vec::new(),
+        seq: Default::default(),
     }
 }
 
@@ -249,6 +250,11 @@ fn choose(set: &[&Mention], pick: Pick) -> Result<Option<Mention>, ()> {
         Pick::Second => Ok(set.get(1).map(|m| (*m).clone())),
         Pick::Last => Ok(if set.len() > 1 { set.last().map(|m| (*m).clone()) } else { None }),
     }
+}
+
+/// The things spoken of as arguments, the newest first (for a pronoun that two of them fit).
+pub(super) fn candidates(cx: &LanguageContext) -> Vec<Arg> {
+    things(cx).into_iter().rev().map(thing_arg).collect()
 }
 
 fn thing_arg(m: &Mention) -> Arg {
