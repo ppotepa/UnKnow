@@ -1602,7 +1602,7 @@ impl Chat {
         let known = self.known_names.as_deref();
         let facts = self.facts.of(me, u.speaker);
         let again_plan = self.convs[at].last_said.as_ref().filter(|l| l.0 == me).map(|l| l.1.clone());
-        let tr = reply::Trade { organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, open: &open, suspicion, known, facts, again: again_plan.as_ref() };
+        let tr = reply::Trade { organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair };
         let planned = reply::respond(me, &analysis, &mut ctx, &g2, now, speak.score, &tr);
         let conv = &mut self.convs[at];
         if let Some(r) = &reading {
@@ -1776,7 +1776,7 @@ impl Chat {
             let open = self.convs[ci].open.clone();
             let suspicion = if organic { self.motives.suspicion(p.me, p.speaker, now) } else { 0 };
             let again_plan = self.convs[ci].last_said.as_ref().filter(|l| l.0 == p.me).map(|l| l.1.clone());
-            let tr = reply::Trade { organic, infer: organic && self.organic.infer, open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref() };
+            let tr = reply::Trade { organic, infer: organic && self.organic.infer, open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair };
             // Organic: what cannot be acted on is asked about, never guessed at.
             let mut hush = false;
             let day = now.day() as u32;
@@ -1790,7 +1790,15 @@ impl Chat {
                 }
                 _ => true,
             });
-            let repair = if organic {
+            let repair = if organic && self.organic.repair && !hush {
+                // Packet OF: the trouble is named (answers/fallback.rs).
+                let have = p.heard.readings.first().is_some_and(|r| {
+                    matches!(r.utt.act, Act::AskIf | Act::Request) && r.utt.content.as_ref().is_some_and(|c| matches!(c.pred, Concept::Have | Concept::Sell | Concept::Buy))
+                });
+                let is_clause = |r: &lingua::english::Repair| !matches!(r, lingua::english::Repair::UnknownWord(_) | lingua::english::Repair::ClassWord(_));
+                let named = crate::answers::fallback::repair(repairing.as_ref(), &p.line, have, g.sim.world().params.seed ^ p.because);
+                named.map(|(w, c)| (w, c && repairing.as_ref().is_none_or(is_clause)))
+            } else if organic {
                 repairing.map(|r| {
                     let words = lingua::english::repair_question(&r, &p.line);
                     let content = !matches!(r, lingua::english::Repair::UnknownWord(_) | lingua::english::Repair::ClassWord(_));
@@ -1808,7 +1816,7 @@ impl Chat {
                 }
                 // The word was asked about already today: never silence, a short line that asks again.
                 None if hush => {
-                    said = Some(short_line(seed, p.because));
+                    said = Some(short_line(seed, p.because, self.organic.repair));
                     Some(reply::Turn::of(vec![clarify(false)], 0, None, 0))
                 }
                 None if p.looking => Some(reply::Turn::of(vec![looking_plan()], 0, None, 0)),
@@ -1826,6 +1834,7 @@ impl Chat {
         if self.mode == SpeechMode::Organic {
             // A resident asks "Pardon?" once in an exchange, and calls a price too much a few times at most.
             // The second time they say a short line instead: an unreadable line is never met with silence.
+            let repair_on = self.organic.repair;
             let conv = &mut self.convs[ci];
             let pardon = plan.utt.act == Act::Clarify && said.is_none() && !p.looking && parts.len() == 1;
             let haggle = plan.utt.act == Act::Refuse && plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Buy);
@@ -1834,7 +1843,7 @@ impl Chat {
                 return None;
             }
             if pardon && conv.pardoned.contains(&p.me) {
-                said = Some(short_line(gm.ground().sim.world().params.seed, p.because));
+                said = Some(short_line(gm.ground().sim.world().params.seed, p.because, repair_on));
             } else if pardon {
                 conv.pardoned.push(p.me);
             } else {
@@ -2352,9 +2361,15 @@ fn call_by_name_at_end(text: &str, name: &str) -> String {
 
 const SHORT_LINES: [&str; 6] = ["I didn't catch that.", "Say that again?", "Sorry?", "Come again?", "I don't follow.", "Hm?"];
 
+/// The short lines when the trouble is named (switch `repair`): the part that was lost is asked for.
+const SHORT_LINES_NAMED: [&str; 5] = crate::answers::fallback::SHORT_NAMED;
+
 /// What is said to a line that cannot be read once the question for it was asked: a short line, by a
 /// draw keyed by the seed and the line.
-fn short_line(seed: u64, line: u64) -> String {
+fn short_line(seed: u64, line: u64, named: bool) -> String {
+    if named {
+        return SHORT_LINES_NAMED[draw_below(seed, stream::TALK, line, SHORT_SALT, 0, SHORT_LINES_NAMED.len() as u32) as usize].to_string();
+    }
     SHORT_LINES[draw_below(seed, stream::TALK, line, SHORT_SALT, 0, SHORT_LINES.len() as u32) as usize].to_string()
 }
 

@@ -16,6 +16,9 @@ pub mod play;
 pub mod report;
 pub mod scenario;
 
+#[cfg(test)]
+mod of_tests;
+
 use std::io::{Error, Result};
 use std::path::{Path, PathBuf};
 

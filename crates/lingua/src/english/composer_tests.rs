@@ -265,3 +265,20 @@ fn an_idiom_changes_the_words_and_the_default_is_the_plain_wording() {
     assert!(words.len() >= 5, "{words:?}");
     assert_eq!(realize::composed(&plan, &cx, Variation::default()).unwrap(), "Thank you.");
 }
+
+#[test]
+fn a_command_to_ask_a_trade_is_said_as_a_command_and_reads_back() {
+    use super::say::{Np, Say};
+    let cx = LanguageContext::everything();
+    for (k, word) in [(Concept::Smith, "smith"), (Concept::Farmer, "farmer")] {
+        let plan = Say::new(Act::Request, Concept::Ask).agent(Np::Addressee).patient(Np::The(k)).command().plan();
+        let text = realize::composed(&plan, &cx, Variation::default()).expect("the composer says it");
+        assert_eq!(text, format!("Ask the {word}."));
+        let read = Engine.analyze(&text, &cx);
+        let r = read.readings.first().expect("the reader reads it");
+        assert!(r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Ask), "{text:?} read {r:?}");
+    }
+    // without `command` the request is a question, as before
+    let plan = Say::new(Act::Request, Concept::Ask).agent(Np::Addressee).patient(Np::The(Concept::Smith)).plan();
+    assert_eq!(realize::composed(&plan, &cx, Variation::default()).unwrap(), "Can you ask the smith?");
+}

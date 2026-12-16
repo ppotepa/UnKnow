@@ -58,7 +58,37 @@ pub fn asks(act: Act, c: Option<&Content>) -> bool {
 /// The answer to a line of this file's; none when there is nothing of their own to go back to (the caller keeps
 /// its old answer: "Sorry, what do you mean?").
 pub fn reply(a: &Ask, act: Act, c: Option<&Content>) -> Option<SpeechPlan> {
-    Some(match want(act, c)? {
+    reply_with(a, act, c, false)
+}
+
+/// As `reply`; with `ladder` "Really?" confirms a statement stood by, and "What do you mean?" after a line of
+/// one's own that was not sure words the doubt another way.
+pub fn reply_with(a: &Ask, act: Act, c: Option<&Content>, ladder: bool) -> Option<SpeechPlan> {
+    let meta = want(act, c)?;
+    if ladder {
+        let unsure = |p: &SpeechPlan| p.certainty != Certainty::Sure || p.utt.content.as_ref().is_some_and(|k| k.pred == Concept::Be && k.neg && k.quality == Some(Quality::Sure));
+        match (meta, a.again) {
+            (Meta::Sure, Some(last)) if last.utt.act == Act::Assert && last.utt.content.is_some() && !unsure(last) => {
+                // a statement stood by: "Yes." or "I am sure.", by a draw
+                return Some(if draw(a.g, a.me, a.asker, a.now, 5, 2) == 0 {
+                    Say::bare(Act::Accept).register(a.reg).said()
+                } else {
+                    Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(Quality::Sure).register(a.reg).said()
+                });
+            }
+            (Meta::Reword | Meta::Repeat, Some(last)) if unsure(last) => {
+                // the doubt put another way: "I am not sure." becomes "I don't know.", and the other way round
+                let said_not_sure = last.utt.content.as_ref().is_some_and(|k| k.neg);
+                return Some(if said_not_sure {
+                    Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(Register::Plain).said()
+                } else {
+                    Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(Quality::Sure).no().register(a.reg).said()
+                });
+            }
+            _ => {}
+        }
+    }
+    Some(match meta {
         Meta::Repeat => a.again?.clone(),
         Meta::Reword => {
             let mut p = a.again.filter(|p| !matches!(p.utt.act, Act::Clarify))?.clone();
