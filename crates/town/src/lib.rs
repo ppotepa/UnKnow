@@ -413,8 +413,23 @@ impl Life {
     /// Everyone who has a body: the townsfolk, then the visitors.
     fn chat_stands(&self, sim: &Sim) -> Vec<handle::Stand> {
         let mut v = speech::resident_stands(sim);
+        for p in self.chat.overheard.placed() {
+            if let Some(s) = v.get_mut(p.who.index()) {
+                *s = *p;
+            }
+        }
         v.extend_from_slice(self.chat.visitors());
         v
+    }
+
+    /// Sets where some residents stand, over their bodies (the dialogue lab's bystanders; empty to end it).
+    pub fn place_residents(&mut self, stands: Vec<handle::Stand>) {
+        self.chat.overheard.place(stands);
+    }
+
+    /// What residents overheard, the last of it (packet OA).
+    pub fn overheard(&self) -> &[overhear::Entry] {
+        self.chat.overheard.entries()
     }
 
     /// Someone says a line of free English into space. It is delivered to each

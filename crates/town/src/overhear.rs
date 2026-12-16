@@ -73,11 +73,22 @@ pub struct Log {
     entries: Vec<Entry>,
     /// What residents overheard of residents, until the town takes it into their minds.
     waiting: Vec<(PersonId, Held)>,
+    /// Residents set where a lab or a test wants them to stand (in no hash, empty in a game).
+    placed: Vec<Stand>,
 }
 
 impl Log {
     pub fn entries(&self) -> &[Entry] {
         &self.entries
+    }
+
+    /// Sets where some residents stand, over their bodies (the dialogue lab's bystander).
+    pub fn place(&mut self, stands: Vec<Stand>) {
+        self.placed = stands;
+    }
+
+    pub fn placed(&self) -> &[Stand] {
+        &self.placed
     }
 
     /// A resident kept this of a line of another resident.
@@ -389,6 +400,106 @@ mod tests {
             self.chat.say_with(u, now, &g, None);
             let heard = self.chat.take_heard();
             heard.into_iter().map(|(w, h)| (w, h.held)).collect()
+        }
+    }
+
+    impl Scene {
+        /// Residents awake at the start, in order.
+        fn awake(&self) -> Vec<PersonId> {
+            (0..16u32).map(PersonId).filter(|p| self.sim.bodies()[p.index()].activity != Activity::Sleep).collect()
+        }
+
+        /// The resident `a` says a line aloud (to `to`); `near` stand in the same room within a few tiles,
+        /// everyone else is far. Returns what residents kept of it.
+        fn resident_line(&mut self, text: &str, to: Option<PersonId>, near: &[PersonId]) -> Vec<(PersonId, Held)> {
+            let room = Some(kernel::PlaceId(0));
+            let mut stands = crate::speech::resident_stands(&self.sim);
+            for s in stands.iter_mut() {
+                s.place = Some(kernel::PlaceId(1));
+                s.tile = Pos::new(40, 40);
+            }
+            let from = Stand { who: self.a, place: room, tile: Pos::new(10, 10) };
+            stands[self.a.index()] = from;
+            for (i, n) in near.iter().enumerate() {
+                stands[n.index()] = Stand { who: *n, place: room, tile: Pos::new(11 + (i as i32 % 3), 10 + (i as i32 / 3)) };
+            }
+            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands, quote: None };
+            let id = self.next;
+            self.next += 1;
+            let u = Utter { id, speaker: self.a, from, text: text.to_string(), volume: Volume::Say, to };
+            let now = self.sim.now();
+            self.chat.say_with(u, now, &g, None);
+            self.chat.overheard.take_waiting()
+        }
+    }
+
+    #[test]
+    fn a_bystander_keeps_what_a_resident_says_to_another_resident_and_with_the_switch_off_nothing() {
+        for on in [false, true] {
+            let mut s = Scene::new(3, on);
+            let (b, c) = (s.b, s.c);
+            let text = line(&s);
+            let kept = s.resident_line(&text, Some(c), &[b, c]);
+            if on {
+                let (_, held) = kept.iter().find(|(w, _)| *w == b).expect("the bystander keeps it");
+                assert_eq!(held.evidence, Evidence::Hearsay);
+                assert_eq!(held.teller, Some(s.a), "the resident is the source");
+                println!("resident line overheard: confidence {}", held.confidence.0);
+                assert!(held.confidence.0 < Unit::from_percent(70).0, "lower than a telling");
+                assert!(!kept.iter().any(|(w, _)| *w == c), "the one spoken to is not a bystander");
+                assert_eq!(s.chat.overheard.entries().last().map(|e| (e.listener, e.speaker)), Some((b, s.a)));
+            } else {
+                assert!(kept.is_empty(), "off: residents keep nothing of each other");
+                assert!(s.chat.overheard.entries().is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn a_resident_line_is_kept_by_a_few_bystanders_at_most() {
+        let mut s = Scene::new(3, true);
+        let awake = s.awake();
+        let near: Vec<PersonId> = awake.iter().copied().filter(|p| *p != s.a).take(7).collect();
+        assert!(near.len() >= 5, "enough people awake");
+        let text = line(&s);
+        let kept = s.resident_line(&text, None, &near);
+        assert!(!kept.is_empty() && kept.len() <= crate::overhear::PER_LINE as usize, "{}", kept.len());
+    }
+
+    #[test]
+    fn a_rumour_spreads_a_bystander_who_overheard_it_holds_it_with_the_resident_as_source() {
+        let mut s = Scene::new(3, true);
+        let (b, c) = (s.b, s.c);
+        let text = line(&s);
+        let kept = s.resident_line(&text, Some(c), &[b, c]);
+        let (_, held) = kept.into_iter().find(|(w, _)| *w == b).expect("kept");
+        let now = s.sim.now();
+        s.soc.minds.hear_held(b, held.clone(), now);
+        let mine = s.soc.minds.all_held(b).into_iter().find(|h| h.claim == held.claim).expect("held in the bystander's mind");
+        assert_eq!((mine.evidence, mine.teller), (Evidence::Hearsay, Some(s.a)));
+    }
+
+    #[test]
+    fn a_group_member_who_is_not_the_addressee_overhears_in_organic_mode() {
+        let held_by = |on: bool| {
+            let mut s = Scene::new(3, on);
+            let (a, b) = (s.a, s.b);
+            // b is in talk with the player first: engaged, so b attends to the player's later lines
+            s.say("Hello.", Volume::Say, Some(b), 1);
+            let text = line(&s);
+            let kept = s.say(&text, Volume::Say, Some(a), 1);
+            let of_b = kept.into_iter().find(|(w, _)| *w == b).map(|(_, h)| h);
+            (of_b, s.chat.overheard.entries().to_vec())
+        };
+        let (off, log_off) = held_by(false);
+        let (on, log_on) = held_by(true);
+        assert!(log_off.is_empty());
+        println!("group member off {off:?}\n on {on:?}");
+        let on = on.expect("the member keeps what was said to another");
+        assert_eq!(on.evidence, Evidence::Hearsay, "overheard, not told");
+        assert_eq!(log_on.last().map(|e| e.kind), Some(Kind::Clear));
+        if let Some(off) = off {
+            assert!(on.confidence.0 < off.confidence.0, "a telling to another weighs less than one to the member");
         }
     }
 
