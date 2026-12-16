@@ -303,7 +303,7 @@ mod tests {
     }
 
     #[test]
-    fn old_inputs_are_a_subset() {
+    fn old_inputs_sit_at_their_places() {
         // The positions of the old inputs: the weighing's 39 at 0, the speak decision's 12 at 39,
         // the 18 head features at 51; the summary of the context from 69.
         assert_eq!((WEIGH_AT, SPEAK_AT, HEADS_AT, CTX_AT), (0, 39, 51, 69));
