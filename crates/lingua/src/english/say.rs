@@ -825,16 +825,16 @@ mod tests {
         use crate::english::{Engine, LanguageContext, LanguageEngine, Variation};
         let cx = LanguageContext::everything();
         for s in shapes() {
+            // a message that says less than the plan (a role it has no form for) words less: not compared
+            if !s.lossless() {
+                continue;
+            }
             let plan = s.plan();
             for phrase in [0, 1, 5] {
                 let var = Variation { greeting: (phrase % 4) as u8, item: phrase as u8 };
-                // today's town words a decision from the plan its message gives back (`Said::wording`)
-                // a message with no plan (reported speech, a joined clause) is worded from the decision's own plan
-                let back = if has_it(&s) { Some(plan_without_message(&plan)) } else { crate::english::speech::plan_of(&adapters(&plan)).0 };
-                let Some(mut back) = back else { continue };
-                back.register = plan.register;
-                let want = Engine.realize_phrased(&back, &cx, var, phrase);
-                let got = crate::english::speech::realize_message(&s.message(), plan.register, &cx, var, phrase).expect("a plan");
+                // the message alone is worded as the plan that carries it (None: the composer has a gap for it)
+                let Some(got) = crate::english::speech::realize_message(&s.message(), plan.register, &cx, var, phrase) else { continue };
+                let want = crate::english::realize::realize_by(&plan, &cx, var, phrase, true);
                 assert_eq!((got.text, got.lost.is_empty()), (want.text, want.lost.is_empty()), "{s:?} {phrase}");
             }
         }

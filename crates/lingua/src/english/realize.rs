@@ -1803,6 +1803,16 @@ fn coverage(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> (Vec<Con
 /// plan's message holds all of it. The old realizer is run only for a plan the composer has a gap
 /// for (or, to compare, when `UKNOWN_COMPOSER_COMPARE` is set).
 pub(super) fn realize_by(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32, composer: bool) -> Realization {
+    realize_inner(plan, cx, var, phrase, composer, true).expect("the old realizer words every plan")
+}
+
+/// The line of a plan's own message and nothing else: none where the composer has a gap for the message or the
+/// speaker lacks a concept of it (the old realizer would be needed, and it words the plan, not the message).
+pub(super) fn realize_composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32) -> Option<Realization> {
+    realize_inner(plan, cx, var, phrase, true, false)
+}
+
+fn realize_inner(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32, composer: bool, old_ok: bool) -> Option<Realization> {
     let mut fresh: Option<(String, Vec<Concept>, Vec<Role>)> = None;
     if composer {
         let (used, lost) = coverage(plan, cx, var);
@@ -1838,7 +1848,8 @@ pub(super) fn realize_by(plan: &SpeechPlan, cx: &LanguageContext, var: Variation
     }
     let (mut text, used, lost) = match fresh {
         Some(f) => f,
-        None => old_realize(plan, cx, var),
+        None if old_ok => old_realize(plan, cx, var),
+        None => return None,
     };
     if phrase != 0 && lost.is_empty() {
         text = dress(text, plan, cx, phrase);
@@ -1853,7 +1864,7 @@ pub(super) fn realize_by(plan: &SpeechPlan, cx: &LanguageContext, var: Variation
     let mut used = used;
     used.sort();
     used.dedup();
-    Realization { text, used, lost }
+    Some(Realization { text, used, lost })
 }
 
 impl R<'_> {

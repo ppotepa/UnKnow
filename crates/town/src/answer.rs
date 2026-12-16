@@ -6,7 +6,7 @@
 //! differ either way. Not used by the town yet: 3S7b to 3S7d move the callers onto it.
 #![allow(dead_code)]
 
-use lingua::english::speech::{plan_of as mcl_to_plan, said as plan_to_mcl, same as same_plan};
+use lingua::english::speech::said as plan_to_mcl;
 use std::sync::atomic::{AtomicU8, Ordering};
 use lingua::english::{Act, Concept, Register as English, SpeechPlan};
 use lingua::mcl::{Manner, Operation, Register};
@@ -116,26 +116,22 @@ impl Said {
         lingua::english::manner::say_manner(message, &who, style, *manner).ok().filter(|t| !t.trim().is_empty())
     }
 
-    /// The plan the adapter reads from the message, with the register of the manner, or none.
-    pub fn adapted(&self) -> Option<SpeechPlan> {
-        let Operation::Say { message, manner, .. } = &self.op else { return None };
-        let (plan, _) = mcl_to_plan(message);
-        let mut plan = plan?;
-        plan.register = plan_register(manner.register);
-        Some(plan)
+    /// Whether the line was made with its own message (`Say`): the plan carries it, or the line says no clause.
+    pub fn is_native(&self) -> bool {
+        match &self.plan.utt.content {
+            Some(c) => c.frame.as_ref().is_some_and(|f| f.message.is_some()),
+            None => true,
+        }
     }
 
-    /// The plan to word and how it came. The line is worded from the message: the plan the adapter
-    /// reads from it (`Via::Adapter`), when that says what the decision's plan says. If it does not
-    /// (it should not happen: 4L11 closed the list of what the adapter dropped), the decision's plan
-    /// is worded, so that no fact is lost, and `Via::Passed` is counted. With the old composer
-    /// switched on ([`old_composer`]) the decision's plan is always the one worded; the count is the
-    /// same.
+    /// The plan to word and how it came (6L5). The realizer words the line from its message: the plan
+    /// carries the line's own message when `Say` made it (`Via::Adapter`, the name kept for the record), and the
+    /// message the realizer takes of a plan that has none is the adapter's (`Via::Passed`). The plan is the
+    /// decision's own either way, so the text cannot differ.
     pub fn wording(&self) -> (SpeechPlan, Via) {
-        match self.adapted() {
-            Some(p) if same_plan(&p, &self.plan) => (if old_composer() { self.plan.clone() } else { p }, Via::Adapter),
-            _ => (self.plan.clone(), Via::Passed),
-        }
+        // reading the switch also sets the realizer's composer from it, once (the town's first line)
+        let _ = old_composer();
+        (self.plan.clone(), if self.is_native() { Via::Adapter } else { Via::Passed })
     }
 
     /// The act and the predicate of the line, for counting.
@@ -210,7 +206,7 @@ mod tests {
         for p in plans {
             let said = Said::of(p.clone(), None);
             let (w, via) = said.wording();
-            assert!(same_plan(&w, &p));
+            assert_eq!(w, p);
             assert_ne!(via, Via::Text);
         }
     }

@@ -4,15 +4,12 @@
 //! a file (but the golden files and the compiled-in baseline) or the network, and nothing
 //! is floating point: every draw is the game's own.
 //!
-//! Three texts. `town-pin-said-run`: seeds 1 to 5, 10 days, the living world on and organic
+//! Two texts (the third, `town-pin-said-kinds`, counted what the adapter took back; the adapter does not word a line any more, 6L5). `town-pin-said-run`: seeds 1 to 5, 10 days, the living world on and organic
 //! speech, driven by a `Timeline` as the headless binary drives the town; every line said
 //! is counted and digested per seed and per day, and the first 80 lines of the first seed
 //! are written whole. `town-pin-said-corpus`: the 120 lines of
 //! `docs/chat-english-baseline.tsv`, said by the player to the host of the inn in one fixed
-//! scene, each with the whole of what was said back. `town-pin-said-kinds`: for a reply and
-//! for a self-started line, and each (act, predicate), how many plans the adapter says
-//! equal to the plan of the decision (`Adapter`), how many it says differently
-//! (`Passed`) and how many give no plan at all (`NoPlan`): the table of 13.6 made permanent.
+//! scene, each with the whole of what was said back.
 //!
 //! The plan of a reply is read from the outbox (`Spoken.plan`); the plan of a self-started
 //! line is read by a test-only call at the one place that says it (`motive.rs`,
@@ -25,12 +22,10 @@ use crate::timeline::{advance, Timeline};
 use crate::*;
 use golden::check;
 use kernel::{GameTime, Hash64, PersonId, Unit};
-use lingua::english::speech::{plan_of as mcl_to_plan, said as plan_to_mcl};
 use lingua::english::SpeechPlan;
 use overmind::{Persona, Society};
 use sim::Sim;
 use std::cell::RefCell;
-use std::collections::BTreeMap;
 use std::sync::OnceLock;
 use world::{Params, PlaceKind, Sheet, Skill, Temperament};
 
@@ -64,66 +59,9 @@ fn line(out: &mut String, text: String) {
     out.push('\n');
 }
 
-/// How the adapter takes a plan: the plan of the decision turned into a message and back.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
-enum Via {
-    Adapter,
-    Passed,
-    NoPlan,
-}
-
-fn via(plan: &SpeechPlan) -> Via {
-    let (msg, _) = plan_to_mcl(plan);
-    match mcl_to_plan(&msg).0 {
-        None => Via::NoPlan,
-        Some(mut back) => {
-            back.register = plan.register;
-            if lingua::english::speech::same(&back, plan) {
-                Via::Adapter
-            } else {
-                Via::Passed
-            }
-        }
-    }
-}
-
-/// Counts of (Adapter, Passed, NoPlan) for each source and (act, predicate).
-#[derive(Default)]
-struct Kinds {
-    table: BTreeMap<(&'static str, String), [u32; 3]>,
-}
-
-impl Kinds {
-    fn note(&mut self, source: &'static str, plan: &SpeechPlan) {
-        let pred = plan.utt.content.as_ref().map_or("-".to_string(), |c| format!("{:?}", c.pred));
-        let key = (source, format!("{:?} {pred}", plan.utt.act));
-        let v = via(plan);
-        let slot = &mut self.table.entry(key).or_default()[v as usize];
-        *slot += 1;
-    }
-
-    fn text(&self, others: u32, out: &mut String) {
-        let mut sums: BTreeMap<&str, [u32; 3]> = BTreeMap::new();
-        for ((source, _), n) in &self.table {
-            let s = sums.entry(source).or_default();
-            for i in 0..3 {
-                s[i] += n[i];
-            }
-        }
-        for (source, n) in &sums {
-            line(out, format!("{source} lines {} adapter {} passed {} noplan {}", n.iter().sum::<u32>(), n[0], n[1], n[2]));
-        }
-        line(out, format!("unplanned lines (said by neither path) {others}"));
-        for ((source, kind), n) in &self.table {
-            line(out, format!("{source} {kind}: adapter {} passed {} noplan {}", n[0], n[1], n[2]));
-        }
-    }
-}
-
 /// What the five seeds said.
 struct Said {
     run: String,
-    kinds: String,
 }
 
 struct Town {
@@ -139,7 +77,6 @@ struct Clock<'a> {
     day: u32,
     seen: u64,
     lines: &'a mut Vec<String>,
-    kinds: &'a mut Kinds,
 }
 
 impl Timeline for Clock<'_> {
@@ -177,16 +114,13 @@ impl Clock<'_> {
             self.lines.push(format!("d{} t{} p{} -> {:?} {:?} {}", self.day, e.at.0, e.speaker.0, e.target, e.volume, e.surface));
         }
         self.seen = total;
-        for (spoken, _) in self.t.life.take_speech() {
-            self.kinds.note("reply", &spoken.plan);
-        }
-        for plan in SELF_STARTED.with(|s| std::mem::take(&mut *s.borrow_mut())) {
-            self.kinds.note("self", &plan);
-        }
+        // the replies and the self-started plans are taken so that they do not pile up
+        let _ = self.t.life.take_speech();
+        SELF_STARTED.with(|s| s.borrow_mut().clear());
     }
 }
 
-fn run_seed(seed: u64, run: &mut String, kinds: &mut Kinds, whole: &mut Vec<String>) -> u32 {
+fn run_seed(seed: u64, run: &mut String, whole: &mut Vec<String>) -> u32 {
     let world = genesis::generate(&Params { seed, ..Params::default() });
     let board = Board::on_square(&world);
     let sim = Sim::new(world);
@@ -206,7 +140,7 @@ fn run_seed(seed: u64, run: &mut String, kinds: &mut Kinds, whole: &mut Vec<Stri
     let mut seen = t.life.chat().totals().0;
     for day in 1..=DAYS {
         let mut lines = Vec::new();
-        let mut clock = Clock { t: &mut t, day, seen, lines: &mut lines, kinds };
+        let mut clock = Clock { t: &mut t, day, seen, lines: &mut lines };
         let _ = advance(&mut clock, GameTime::DAY as u32);
         seen = clock.seen;
         let text = lines.join("\n");
@@ -224,21 +158,17 @@ fn run_seed(seed: u64, run: &mut String, kinds: &mut Kinds, whole: &mut Vec<Stri
 
 fn drive() -> Said {
     let mut run = String::new();
-    let mut kinds = Kinds::default();
     let mut whole = Vec::new();
     let mut total = 0u32;
     for seed in SEEDS {
-        total += run_seed(seed, &mut run, &mut kinds, &mut whole);
+        total += run_seed(seed, &mut run, &mut whole);
     }
     line(&mut run, format!("seeds {} days {DAYS} lines {total}", SEEDS.len()));
     line(&mut run, format!("the first {WHOLE} lines of seed {}:", SEEDS[0]));
     for l in whole.iter().take(WHOLE) {
         line(&mut run, format!("  {l}"));
     }
-    let planned: u32 = kinds.table.values().flatten().sum();
-    let mut text = String::new();
-    kinds.text(total.saturating_sub(planned), &mut text);
-    Said { run, kinds: text }
+    Said { run }
 }
 
 fn said() -> &'static Said {
@@ -348,15 +278,9 @@ fn said_corpus_is_pinned() {
 }
 
 #[test]
-fn said_kinds_are_pinned() {
-    check("town-pin-said-kinds", &said().kinds);
-}
-
-#[test]
 fn pins_run_twice_alike() {
     let again = drive();
     assert_eq!(again.run, said().run);
-    assert_eq!(again.kinds, said().kinds);
     assert_eq!(corpus(), corpus());
 }
 
