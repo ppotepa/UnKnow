@@ -504,10 +504,15 @@ pub(super) fn fill(r: &mut Roles, comps: &[Comps]) {
         Some(Asked::Count(Some(n))) => r.filled.push(Filled { role: Role::Theme, span: n }),
         _ => {}
     }
+    let mut seen_np = false;
     let kinds: Vec<Comp> = comps
         .iter()
         .filter_map(|c| match c {
-            Comps::Np(_) => Some(Comp::Np),
+            Comps::Np(_) => {
+                let k = if seen_np { Comp::Np2 } else { Comp::Np };
+                seen_np = true;
+                Some(k)
+            }
             Comps::Pp(p, _) => comp_of(p),
             Comps::Adj(_) => Some(Comp::Adj),
             _ => None,

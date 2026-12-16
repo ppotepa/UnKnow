@@ -252,6 +252,7 @@ fn node_of(words: &[String]) -> Option<Node> {
         return Some(Node::En(match w.as_str() {
             "i" | "me" | "myself" | "we" | "us" => Ent::Speaker,
             "you" => Ent::Addressee,
+            "who" | "what" => Ent::Asked,
             "something" | "anything" | "someone" | "it" | "he" | "him" | "she" | "her" | "they" | "them" | "there" | "here" => Ent::Unknown,
             _ => {
                 let n = lw[0].parse::<u32>().ok().or_else(|| number_word(&lw[0]));
@@ -329,7 +330,8 @@ fn comps_of(rest: &[String], at: usize, be: bool) -> Option<Vec<Comps>> {
 /// The message of a clause read by its words alone, with the act left open.
 fn clause_message(c: &Clause, f: &Frame) -> Option<Message> {
     let lemma = c.group.lemma;
-    let concept = event_of(lemma).or_else(|| matches!(lemma, "be").then(|| legend::concept("Be")).flatten())?;
+    let feel = lemma == "be" && c.after.len() == 1 && lower(&c.after[0]) == "well";
+    let concept = if feel { legend::concept("Feel")? } else { event_of(lemma).or_else(|| matches!(lemma, "be").then(|| legend::concept("Be")).flatten())? };
     let name = legend::name_of(concept);
     let be = name == "Be";
     let cost = name == "Cost";
@@ -338,7 +340,7 @@ fn clause_message(c: &Clause, f: &Frame) -> Option<Message> {
     let mut words: Vec<String> = c.before.clone();
     let ns = words.len();
     words.extend(c.after.iter().cloned());
-    let comps = comps_of(&c.after, ns, be || cost)?;
+    let comps = comps_of(&c.after, ns, be || cost || feel)?;
     let mut r = Roles {
         words: words.clone(),
         cap: vec![false; words.len()],
@@ -378,25 +380,33 @@ fn clause_message(c: &Clause, f: &Frame) -> Option<Message> {
             RRole::Topic => Role::Topic,
             RRole::Manner | RRole::Owner => return None,
         };
-        let node = node_of(&words[span.clone()]);
+        let node = if feel && span.start >= ns { legend::concept("Good").map(|g| Node::En(Ent::Desc { concept: g, count: None, qualities: vec![], of: None, given: false })) } else { node_of(&words[span.clone()]) };
         let is_adj_comp = comps.iter().any(|k| matches!(k, Comps::Adj(s) if *s == span));
         let node = match node {
             Some(n) => n,
             None if is_adj_comp => Node::En(Ent::Desc { concept: adjective_concept(&words[span.start])?, count: None, qualities: vec![], of: None, given: false }),
             None => return None,
         };
-        if be && span.start >= ns {
+        if (be || feel) && span.start >= ns {
             mr = Role::Quality;
         }
         if cost && matches!(node, Node::Nu { .. }) {
             mr = Role::Amount;
         }
+        let open_need = |taken: &[Role]| -> Option<Role> {
+            sig.needs.iter().find(|a| !a.iter().any(|r| taken.contains(r))).and_then(|a| a.first().copied())
+        };
+        if mr == Role::Place {
+            // "arrive in the home": the place of an event that needs a goal is its goal
+            if let Some(a) = sig.needs.iter().find(|a| !a.iter().any(|r| taken.contains(r)) && !a.contains(&Role::Place)) {
+                if a.contains(&Role::Goal) {
+                    mr = Role::Goal;
+                }
+            }
+        }
         if !allowed(mr) || taken.contains(&mr) {
-            // the role the verb's patterns did not name: another that the event takes and has not got
-            let alt = [Role::Goal, Role::Place, Role::Source, Role::Recipient, Role::Patient, Role::Theme]
-                .into_iter()
-                .find(|x| allowed(*x) && !taken.contains(x) && !roles.iter().any(|(k, _)| k == x));
-            mr = alt?;
+            // the role the verb's patterns did not name: the first that the event needs and has not got, else one it may take
+            mr = open_need(&taken).or_else(|| sig.may.iter().copied().find(|x| !taken.contains(x)))?;
         }
         taken.push(mr);
         leaves.push(node);
@@ -410,8 +420,9 @@ fn clause_message(c: &Clause, f: &Frame) -> Option<Message> {
     };
     let mut nodes = vec![Node::Ev { concept, roles, attrs }];
     nodes.extend(leaves);
+    let asked = nodes.iter().any(|n| matches!(n, Node::En(Ent::Asked)));
     let m = Message {
-        act: mcl::Act::Assert,
+        act: if asked { mcl::Act::AskWh } else { mcl::Act::Assert },
         speaker: Ent::Speaker,
         addressee: Ent::Addressee,
         certainty: mcl::Certainty::Sure,
@@ -432,7 +443,12 @@ fn direct(text: &str) -> Option<Reading> {
     }
     for core in cores {
         for c in simple_clauses(core) {
-            let Some(f) = frame_of(&c.group) else { continue };
+            let Some(f0) = frame_of(&c.group) else { continue };
+            let mut frames = vec![f0.clone()];
+            if f0.modality == Modality::None && matches!(f0.tense, Some(Tense::Past | Tense::Future)) {
+                frames.push(Frame { modality: Modality::Intend, ..f0.clone() });
+            }
+            for f in frames {
             let Some(m) = clause_message(&c, &f) else { continue };
             for act in ACTS {
                 let cand = Message { act, ..m.clone() };
@@ -445,6 +461,7 @@ fn direct(text: &str) -> Option<Reading> {
                         certainty: super::Certainty::Sure,
                     });
                 }
+            }
             }
         }
     }
@@ -476,8 +493,11 @@ mod scratch {
     fn show() {
         let cx = LanguageContext::everything();
         for l in std::env::var("LINES").unwrap_or_default().split('|') {
-            let a = super::super::read::base(l, &cx);
-            eprintln!("{l:?}: {:?} unk {:?}", a.readings.first().map(|r| (&r.utt.act, &r.utt.content)), a.unknown);
+            for c in simple_clauses(l) {
+                eprintln!("{l:?}: line {:?} group {:?} q {} before {:?} after {:?}", c.line, c.group, c.question, c.before, c.after);
+                if let Some(f) = frame_of(&c.group) { eprintln!("  msg {:?}", clause_message(&c, &f).map(|m| m.spell())); }
+            }
+            eprintln!("{l:?}: direct {:?}", direct(l).is_some());
         }
     }
 }
