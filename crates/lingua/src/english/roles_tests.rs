@@ -303,6 +303,10 @@ fn the_six_questions_are_read_and_spelled_back() {
                     *det = Det::A;
                 }
             }
+            // an empty thing the reader marks "unknown" ("Is it far?") comes back as no thing
+            if want.thing == Arg::Unknown {
+                want.thing = Arg::None;
+            }
             // "this town" comes back as "the town": a given thing is told by "the"
             if let Arg::Thing { det, .. } = &mut want.place {
                 *det = Det::The;

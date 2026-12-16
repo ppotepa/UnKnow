@@ -341,6 +341,13 @@ impl B {
                 Some(c) => Ent::Desc { concept: c, count: Some(2), qualities: Vec::new(), of: None, given: true },
                 None => Ent::Unknown,
             },
+            Np::Third(2) => match to_legend(EConcept::Thing) {
+                Some(c) => Ent::Desc { concept: c, count: Some(1), qualities: Vec::new(), of: None, given: true },
+                None => {
+                    self.lost = true;
+                    Ent::Unknown
+                }
+            },
             Np::Third(_) => {
                 self.lost = true;
                 Ent::Unknown

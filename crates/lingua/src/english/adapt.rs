@@ -136,6 +136,14 @@ impl Bld {
                     Ent::Unknown
                 }
             },
+            // "it": the one thing the hearer knows from the line itself (a dummy subject, the weather, the time).
+            Arg::Third(2) => match to_legend(EConcept::Thing) {
+                Some(c) => Ent::Desc { concept: c, count: Some(1), qualities: Vec::new(), of: None, given: true },
+                None => {
+                    self.lose("pronoun");
+                    Ent::Unknown
+                }
+            },
             Arg::Third(_) => {
                 self.lose("pronoun");
                 Ent::Unknown
@@ -640,6 +648,10 @@ impl<'a> Rd<'a> {
                 if *given && *count == Some(2) && from_legend(*concept) == Some(EConcept::Person) && of.is_none() {
                     self.count = None;
                     return Arg::Third(3);
+                }
+                if *given && *count == Some(1) && from_legend(*concept) == Some(EConcept::Thing) && of.is_none() {
+                    self.count = None;
+                    return Arg::Third(2);
                 }
                 match from_legend(*concept) {
                     Some(c) => {
