@@ -11,8 +11,8 @@
 //! compared with the one said: `same` when each covers the other (the head's certainty and source
 //! too), `content` when the act, nodes and attributes agree with the head's `c:` and `s:` set aside.
 //!
-//! The ratchet: the tests assert that the number that read back does not fall below
-//! [`SAME_AT_LEAST`]; the strict gate (`the_gate_has_no_exception`, `#[ignore]`d until the number
+//! The ratchet: the test asserts that the number of texts that read back does not fall below
+//! [`READS_BACK_AT_LEAST`]; the strict gate (`the_gate_has_no_exception`, `#[ignore]`d until the number
 //! is the whole) asserts all of them. `cargo test -p lingua gate_report -- --nocapture` prints the
 //! counts and the first lines that do not read back, by the first word where they differ.
 
@@ -26,9 +26,10 @@ use crate::mcl::{
 };
 use std::collections::BTreeMap;
 
-/// The most lines of the depth-two set that may fail to read back as the same MCL: lowered with
-/// the reader, never raised.
-pub const SAME_AT_LEAST: usize = 0;
+/// The texts of the depth-two set (12 attribute sets, one filler: 5,093 texts on 2026-12-16) that read back as the
+/// same MCL (or, for one text said for several acts, one of them) or as a message said with the same words, at least:
+/// raised with the reader, never lowered. Before 5L10 it is 327 (232 the same MCL, 95 the same words).
+pub const READS_BACK_AT_LEAST: usize = 327;
 
 fn parity(e: &Ent) -> Option<bool> {
     match e {
@@ -155,6 +156,8 @@ enum Fate {
     Same,
     /// The text is the same for several acts and the reader gave one of them with the same content.
     Class,
+    /// A different message that the composer says with the same words: the text does not tell them apart.
+    Text,
     /// The same but for the head's `c:` and `s:`.
     Content,
     Differs(String),
@@ -215,6 +218,9 @@ fn gate_of(g: &Group, cx: &LanguageContext) -> (Fate, String) {
     let bc = content_only(&b);
     if g.msgs.iter().any(|m| m.act == b.act && covers(&content_only(&m.canonical()), &bc)) {
         return (Fate::Content, spelled);
+    }
+    if said(&b).as_deref() == Ok(g.text.as_str()) {
+        return (Fate::Text, spelled);
     }
     let m = g.msgs.iter().find(|m| m.act == b.act).unwrap_or(&g.msgs[0]);
     (Fate::Differs(first_difference(&content_only(&m.canonical()).spell(), &bc.spell())), spelled)
@@ -307,13 +313,14 @@ struct Tally {
     same: usize,
     class: usize,
     content: usize,
+    text: usize,
     differs: usize,
     by: BTreeMap<String, (usize, String)>,
 }
 
 fn run(msgs: Vec<Message>) -> Tally {
     let cx = LanguageContext::everything();
-    let mut t = Tally { out: 0, same: 0, class: 0, content: 0, differs: 0, by: BTreeMap::new() };
+    let mut t = Tally { out: 0, same: 0, class: 0, content: 0, text: 0, differs: 0, by: BTreeMap::new() };
     let mut out = 0;
     let groups = group(msgs, &mut out);
     t.out = out;
@@ -323,6 +330,7 @@ fn run(msgs: Vec<Message>) -> Tally {
             Fate::Same => t.same += 1,
             Fate::Class => t.class += 1,
             Fate::Content => t.content += 1,
+            Fate::Text => t.text += 1,
             Fate::Differs(why) => {
                 t.differs += 1;
                 let e = t.by.entry(why).or_insert((0, format!("{} | said {:?} | back {back}", g.msgs[0].spell(), g.text)));
@@ -336,10 +344,10 @@ fn run(msgs: Vec<Message>) -> Tally {
 fn report(name: &str, msgs: Vec<Message>) -> Tally {
     let n = msgs.len();
     let t = run(msgs);
-    let texts = t.same + t.class + t.content + t.differs;
+    let texts = t.same + t.class + t.content + t.text + t.differs;
     eprintln!(
-        "{name}: {n} messages, {} out, {texts} texts: same {}, same by class of acts {}, content only {}, differs {}",
-        t.out, t.same, t.class, t.content, t.differs
+        "{name}: {n} messages, {} out, {texts} texts: same {}, same by class of acts {}, content only {}, same words {}, differs {}",
+        t.out, t.same, t.class, t.content, t.text, t.differs
     );
     let mut rows: Vec<_> = t.by.iter().collect();
     rows.sort_by(|a, b| b.1 .0.cmp(&a.1 .0));
@@ -353,7 +361,7 @@ fn report(name: &str, msgs: Vec<Message>) -> Tally {
 #[test]
 fn gate_report() {
     let t = report("depth two (12 attribute sets, one filler)", depth_two(1, 8));
-    assert!(t.differs + t.same + t.class + t.content > 100);
+    assert!(t.same + t.class + t.content + t.text >= READS_BACK_AT_LEAST, "the reader read back fewer texts than before");
     report("deeper sample", deeper(300, 5));
 }
 
