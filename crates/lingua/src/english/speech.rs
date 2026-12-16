@@ -26,7 +26,7 @@ pub fn heard(r: &Reading) -> (Message, Lost) {
 }
 
 thread_local! {
-    static FRAME_ONLY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static FRAME_ONLY: std::cell::Cell<bool> = std::cell::Cell::new(std::env::var_os("UKNOWN_FRAME_ONLY").is_some());
 }
 
 /// The experiment of packet 6L7 (this thread, off by default): what was heard is the frame reader's message only,
@@ -39,6 +39,12 @@ pub fn set_frame_only(on: bool) {
 /// Whether [`set_frame_only`] is on.
 pub fn frame_only() -> bool {
     FRAME_ONLY.with(|e| e.get())
+}
+
+/// What the composer says of a message as the town's listener would hear it (a measure of packet 6L9: whether the
+/// composer says back the message that was read).
+pub fn said_back(m: &Message) -> Option<String> {
+    super::frame::worded(m)
 }
 
 /// The message of a line to be said: the speaker's plan as MCL (`say`'s message).

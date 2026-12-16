@@ -607,7 +607,9 @@ impl B {
         }
         if let Some(p) = &s.patient {
             let id = self.np(p, None, None);
-            self.put(&mut roles, &[Role::Recipient, Role::Patient, Role::Goal, Role::Source], &ok, id);
+            // "Are you looking for me?": whom one looks for is what the look is for
+            let cands: &[Role] = if legend::name_of(concept) == "Look" { &[Role::Theme] } else { &[Role::Recipient, Role::Patient, Role::Goal, Role::Source] };
+            self.put(&mut roles, cands, &ok, id);
         }
         let counts = matches!(thing, Some(Np::Bare(_) | Np::Some(_) | Np::A(_) | Np::The(_) | Np::This(_) | Np::Det(..)));
         if let Some(t) = thing {
@@ -749,7 +751,7 @@ mod tests {
             Say::new(Act::Assert, C::WorkV).agent(Np::Speaker).time(Time::Today),
             Say::new(Act::Assert, C::Look).agent(Np::Speaker),
         ];
-        v.push(Say::new(Act::Clarify, C::Look).agent(Np::Addressee).patient(Np::Speaker));
+        v.push(Say::new(Act::Clarify, C::Look).agent(Np::Addressee).patient(Np::Speaker).ongoing());
         v.push(Say::new(Act::Clarify, C::Be).thing(Np::Asked));
         v.push(Say::new(Act::AskWh(Wh::What), C::Have).agent(Np::Addressee).thing(Np::Asked));
         v.push(Say::new(Act::AskWh(Wh::What), C::Have).agent(Np::Addressee));

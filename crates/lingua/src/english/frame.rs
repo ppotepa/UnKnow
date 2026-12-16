@@ -14,7 +14,7 @@
 
 use super::adapt::reading_to_mcl;
 use super::chunk::Form;
-use super::constructions::{say, Who};
+use super::constructions::{say, say_set, Setting, Who};
 use super::compose::Style;
 use super::plan::{ClauseType, Modal, Tense as PTense, VerbGroup};
 use super::segment::segment;
@@ -43,11 +43,41 @@ pub(crate) fn worded(m: &mcl::Message) -> Option<String> {
 
 /// Whether the composer says the message as the line, contracted ("I'll go.") or in full ("I will go.", packet 6L1).
 fn worded_as(m: &mcl::Message, text: &str) -> bool {
-    if worded(m).as_deref() == Some(text) {
+    let said = worded(m);
+    if said.as_deref() == Some(text) {
         return true;
     }
     let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &super::constructions::nobody };
-    say(m, &who, Style { contract: false }).ok().as_deref() == Some(text)
+    // The town's own voice ("this morning", "3 coins") is a wording of the same message (packet 6L9).
+    for item in 0..2u8 {
+        let set = Setting { item, ..Setting::default() };
+        if say_set(m, &who, Style { contract: true }, super::Register::Plain, &set).ok().as_deref() == Some(text) {
+            return true;
+        }
+    }
+    let full = say(m, &who, Style { contract: false }).ok();
+    if full.as_deref() == Some(text) {
+        return true;
+    }
+    // A number written in digits is the number the composer spells ("5 coins", "five coins": packet 6L9).
+    let digits = numerals(text);
+    let hit = [said.as_ref(), full.as_ref()].into_iter().flatten().any(|s| numerals(s) == digits);
+    hit
+}
+
+/// The line with each number word written as digits ("five coins" to "5 coins"), for comparing two spellings.
+fn numerals(s: &str) -> String {
+    s.split(' ')
+        .map(|w| {
+            let core = w.trim_end_matches(|c: char| !c.is_alphanumeric());
+            let tail = &w[core.len()..];
+            match super::lexicon::number_word(&core.to_lowercase()) {
+                Some(n) if !core.eq_ignore_ascii_case("one") => format!("{n}{tail}"),
+                _ => w.to_string(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// The acts to try, the commonest first.
@@ -255,6 +285,8 @@ use crate::mcl::{Attrs, Message, Node, NodeId, Op, Role};
 
 const PREPS: [&str; 8] = ["in", "at", "on", "to", "for", "from", "with", "about"];
 const DETS: [&str; 7] = ["the", "a", "an", "this", "that", "some", "any"];
+/// Words that name a day: they end a noun group before them ("the bread today").
+const DAY_WORDS: [&str; 4] = ["today", "yesterday", "tomorrow", "tonight"];
 const PRONOUNS: [&str; 18] = [
     "i", "me", "you", "he", "him", "she", "her", "it", "we", "us", "they", "them", "myself", "something", "anything", "someone", "there", "here",
 ];
@@ -386,6 +418,10 @@ fn node_of_n(words: &[String], cx: &LanguageContext, names: &mut Vec<String>) ->
         rest = &rest[1..];
     }
     let (c, _) = noun_concept(rest)?;
+    // "this morning": the one morning that is now (as the adapter reads it)
+    if lw[0] == "this" && count.is_none() && legend::get(c).is_some_and(|e| e.class == Class::Time) {
+        count = Some(1);
+    }
     Some(Node::En(Ent::Desc { concept: c, count, qualities: vec![], of: None, given }))
 }
 
@@ -402,7 +438,7 @@ fn comps_of(rest: &[String], at: usize, be: bool) -> Option<Vec<Comps>> {
         let numeric = lw[k].parse::<u32>().is_ok() || number_word(t).is_some();
         if DETS.contains(&t) || numeric {
             let mut j = k + 1;
-            while j < lw.len() && !PREPS.contains(&lw[j].as_str()) && !DETS.contains(&lw[j].as_str()) && !PRONOUNS.contains(&lw[j].as_str()) {
+            while j < lw.len() && !PREPS.contains(&lw[j].as_str()) && !DETS.contains(&lw[j].as_str()) && !PRONOUNS.contains(&lw[j].as_str()) && !DAY_WORDS.contains(&lw[j].as_str()) {
                 j += 1;
             }
             return (j > k + 1).then_some(j);
@@ -505,7 +541,7 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
             mr = Role::Quality;
         }
         // A word of time ("earlier", "tomorrow") is the time of the event, whatever the verb's patterns made of it.
-        if matches!(&node, Node::En(Ent::Desc { concept, .. }) if legend::get(*concept).is_some_and(|e| e.class == Class::Time)) && !be && !c.command {
+        if matches!(&node, Node::En(Ent::Desc { concept, .. }) if legend::get(*concept).is_some_and(|e| e.class == Class::Time)) && (!be || matches!(lower(&words[span.start]).as_str(), "this" | "last" | "next")) && !c.command {
             mr = Role::Time;
         }
         // "there" is a place, a goal where the verb needs one ("arrive there")
@@ -533,6 +569,11 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
         taken.push(mr);
         leaves.push(node);
         roles.push((mr, NodeId(leaves.len() as u8)));
+    }
+    // "Bran stole the bread": from whom is not said, as an unknown source (the composer leaves it out)
+    if name == "Steal" && !roles.iter().any(|(r, _)| *r == Role::Source) {
+        leaves.push(Node::En(Ent::Unknown));
+        roles.push((Role::Source, NodeId(leaves.len() as u8)));
     }
     let attrs = Attrs {
         tense: f.tense.map(|t| (t, None)),
@@ -854,7 +895,9 @@ fn direct_joined(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading
 fn collapsed(r: &Reading, text: &str) -> bool {
     let Some(c) = r.utt.content.as_ref() else { return true };
     let old = super::adapt::to_legend(c.pred);
-    simple_clauses(text).iter().any(|k| event_of(k.group.lemma).is_some_and(|x| Some(x) != old) || (k.group.lemma != "be" && old.is_some_and(|o| legend::name_of(o) == "Be")))
+    // the older reader reads "steal" as `Take` by design (the town's answers rest on it): the legend's Steal is the same event
+    let same = |x: crate::mcl::Concept| Some(x) == old || (legend::name_of(x) == "Steal" && old.is_some_and(|o| legend::name_of(o) == "Take"));
+    simple_clauses(text).iter().any(|k| event_of(k.group.lemma).is_some_and(|x| !same(x)) || (k.group.lemma != "be" && old.is_some_and(|o| legend::name_of(o) == "Be")))
 }
 
 /// The analysis of a line, with the whole message of the line's words where the composer does not
@@ -921,7 +964,27 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
         }
     }
     }
-    let Some(r) = b2.or_else(|| direct(text, cx)) else { return };
+    let direct_reading = b2.or_else(|| direct(text, cx));
+    // No reading by the words, but the composer says the older reading's own message back as the line: that message
+    // is the line's message (a formula such as "Nice to meet you." has no verb group to read).
+    if direct_reading.is_none() && old_stands {
+        if let Some(first) = a.readings.first().cloned() {
+            let mut first = first;
+            // only a message that lost nothing: what the older reading lost stays known (`lost`) while it stands alone
+            let (message, lost) = reading_to_mcl(&first);
+            if lost.0.is_empty() {
+                if let Some(c) = first.utt.content.as_mut() {
+                    c.frame = Some(Frame { tense: None, aspect: None, modality: Modality::None, act: None, message: Some(Box::new(message)) });
+                }
+                a.readings[0] = first.clone();
+                if let Some(s) = a.sentences.first_mut() {
+                    *s = first;
+                }
+            }
+        }
+        return;
+    }
+    let Some(r) = direct_reading else { return };
     if keep || old_stands {
         let mut message = reading_to_mcl(&r).0;
         let mut first = a.readings[0].clone();
@@ -1017,9 +1080,23 @@ mod probe_town {
             let a = Engine.analyze(l, &cx);
             let has = a.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()).map(|m| m.spell().replace('\n', " "));
             eprintln!("TL {l:?}: direct {} message {:?}", direct(l, &cx).is_some(), has);
+            if let Some(r) = a.readings.first() {
+                let old = reading_to_mcl(r).0;
+                eprintln!("TL   old message says {:?}", worded(&old));
+            }
             for c in simple_clauses(l) {
                 for f in frames_of(&c.group) {
                     let m = clause_message(&c, &f, &cx);
+                    if m.is_none() {
+                        let o = clause_message_open(&c, &f, &cx);
+                        eprintln!("TL   open {:?} invalid {:?}", o.as_ref().map(|m| m.spell().replace('\n', " ")), o.as_ref().map(|m| m.validate()));
+                    }
+                    if let Some(m) = m.as_ref() {
+                        let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &crate::english::constructions::nobody };
+                        for item in 0..2u8 {
+                            eprintln!("TL   town voice item {item}: {:?}", say_set(m, &who, Style { contract: true }, crate::english::Register::Plain, &Setting { item, ..Setting::default() }).ok());
+                        }
+                    }
                     eprintln!("TL   clause before {:?} after {:?} -> {:?} said {:?}", c.before, c.after, m.as_ref().map(|m| m.spell().replace('\n', " ")), m.as_ref().and_then(|m| worded(m)));
                 }
             }
