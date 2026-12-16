@@ -303,3 +303,5 @@ A tree refuses without an axe and falls with one (twenty minutes, eight wood, `t
 `person` and `player` rows carry `action=` (idle, walk, run, talk, listen, hammer, dig, tend, chop), taken from the same function that draws the figure (`figures::action_of`). The `player` row also carries `carrying=` when wood, planks, grain or flour are in hand.
 
 Further `action` values (6G2): attack, defend, hit, stunned, sleep, death. `look` also lists beasts: `beast id=.. kind=boar|squirrel x=.. y=.. dist=.. action=idle|attack|hit|stunned|sleep|dead`.
+
+Sources of the fight poses (6G4), the same in the picture and the probe: `death` for any person with health 0; `stunned` for a standing person with 8 health or less; `defend` for the player in the throw-back after a goring while armour is worn (`hit` bare); a beast shows `hit` for the 14 frames of the player's swing that kills it or makes it flee, then `dead` or `stunned`. Test: `a person at health 0 shows death` is `figures::tests::defend_stunned_and_death_follow_health_and_armour`.

@@ -119,6 +119,11 @@ pub(crate) fn alive(who: &mut Person, anim: u64, id: PersonId, standing: bool) {
 /// the axe after a felling, the trade's work at the place of work; everything else stands. `moving`
 /// is whether the person walks in this frame.
 pub(crate) fn action_of(g: &crate::game::Game, who: PersonId, moving: bool) -> Action {
+    // A body with no health lies dead; one nearly spent stands dazed (6G4).
+    let health = g.soc.health[who.index()];
+    if health == 0 {
+        return Action::Death;
+    }
     if moving {
         return if who == g.player && g.running { Action::Run } else { Action::Walk };
     }
@@ -128,7 +133,10 @@ pub(crate) fn action_of(g: &crate::game::Game, who: PersonId, moving: bool) -> A
         return if blow.is_some_and(|(_, since)| since < SWING) {
             Action::Attack
         } else if blow.is_some_and(|(b, since)| since < BLOW && matches!(b, overmind::Blow::Wounded(_))) {
-            Action::Hit
+            // Armour worn braces against the gore (defend); bare, the body is thrown back (hit).
+            if g.soc.goods[who.index()].worn.is_some_and(|a| a.effect().guard > 0) { Action::Defend } else { Action::Hit }
+        } else if health <= STUNNED_BELOW {
+            Action::Stunned
         } else if g.anim < g.swing_until {
             Action::Chop
         } else if g.conv.is_some() {
@@ -151,6 +159,9 @@ pub(crate) fn action_of(g: &crate::game::Game, who: PersonId, moving: bool) -> A
         }
     }
     action.unwrap_or_else(|| {
+        if health <= STUNNED_BELOW {
+            return Action::Stunned;
+        }
         let body = &g.sim.bodies()[who.index()];
         match body.activity {
             world::Activity::Work => work_action(&g.sim.world().person(who).trade),
@@ -163,6 +174,9 @@ pub(crate) fn action_of(g: &crate::game::Game, who: PersonId, moving: bool) -> A
 /// Frames of the player's swing at a beast, and of the whole blow with what it did (the hit taken after it).
 const SWING: u64 = 14;
 const BLOW: u64 = 40;
+
+/// A standing body with this much health or less is dazed.
+const STUNNED_BELOW: u8 = 8;
 
 /// The motion of a trade at its work: the smith's and carpenter's hammer, the farmer's hoe, the
 /// hands at the counter or bench of the rest of the trades that make or keep; none for those who only watch.
@@ -393,6 +407,34 @@ mod tests {
         assert_eq!(action_of(&g, me, false), Action::Idle);
         #[cfg(feature = "probe")]
         assert!(crate::probe::state(&g).iter().any(|l| l.starts_with("player") && l.contains("action=idle")), "the player row carries the action");
+    }
+
+    /// Defend, stunned and death have a state (6G4): armour braces against a goring, little health dazes, none lies dead;
+    /// the same for the people of the town.
+    #[test]
+    fn defend_stunned_and_death_follow_health_and_armour() {
+        use overmind::Blow;
+        let mut g = game();
+        let me = g.player;
+        g.anim = 500;
+        g.struck = Some((0, Blow::Wounded(6), 500 - 20));
+        assert_eq!(action_of(&g, me, false), Action::Hit, "bare: thrown back");
+        g.soc.goods[me.index()].worn = Some(world::items::Item::Coat);
+        assert_eq!(action_of(&g, me, false), Action::Defend, "armoured: braced");
+        g.struck = None;
+        g.soc.health[me.index()] = 5;
+        assert_eq!(action_of(&g, me, false), Action::Stunned);
+        g.soc.health[me.index()] = 0;
+        assert_eq!(action_of(&g, me, false), Action::Death);
+        assert_eq!(action_of(&g, me, true), Action::Death, "the dead do not walk");
+        let other = PersonId(0);
+        g.soc.health[other.index()] = 60;
+        let calm = action_of(&g, other, false);
+        assert_ne!(calm, Action::Death);
+        g.soc.health[other.index()] = 3;
+        assert_eq!(action_of(&g, other, false), Action::Stunned);
+        g.soc.health[other.index()] = 0;
+        assert_eq!(action_of(&g, other, false), Action::Death);
     }
 
     /// A person asleep (their routine says so, and they stand) lies down: the action is sleep, the picture is the
