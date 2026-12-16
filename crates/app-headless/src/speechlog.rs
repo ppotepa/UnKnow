@@ -123,8 +123,15 @@ fn emit_line(names: &Names, e: &SpeechEmission) -> io::Result<String> {
         Volume::Call => "call",
     };
     let room = e.place.room.map_or("-".to_string(), |r| r.0.to_string());
+    // Diagnostic (packet 2S9 measure): with UKNOWN_SPEECH_MOTIVE set, the motive of the line is
+    // appended after the text. Unset, the record is the same as before.
+    let motive = if std::env::var_os("UKNOWN_SPEECH_MOTIVE").is_some() {
+        format!(" motive={}", e.motive.map_or("none".to_string(), |m| m.label()))
+    } else {
+        String::new()
+    };
     Ok(format!(
-        "emit id={} at={} speaker={} target={target} volume={volume} place={},{},{room} text={}",
+        "emit id={} at={} speaker={} target={target} volume={volume} place={},{},{room} text={}{motive}",
         e.id.0,
         e.at.0,
         names.who(e.speaker)?,
