@@ -125,10 +125,22 @@ pub enum Action {
     Tend,
     /// An axe swung at a tree.
     Chop,
+    /// A blow struck: the weapon drawn back, thrust forward and brought home.
+    Attack,
+    /// A guard: both arms up before the chest.
+    Defend,
+    /// A blow taken: the head thrown back, the arms flung out, the mouth open.
+    Hit,
+    /// Dazed: the head hangs and sways, the arms dangle, stars go round the head.
+    Stunned,
+    /// Asleep: lying down, the eyes shut, the chest rising and falling.
+    Sleep,
+    /// Dead: lying down still, the arms flung out.
+    Death,
 }
 
 /// Every action, in the order of the studio's sheet.
-pub const ACTIONS: [Action; 9] = [Action::Idle, Action::Walk, Action::Run, Action::Talk, Action::Listen, Action::Hammer, Action::Dig, Action::Tend, Action::Chop];
+pub const ACTIONS: [Action; 15] = [Action::Idle, Action::Walk, Action::Run, Action::Talk, Action::Listen, Action::Hammer, Action::Dig, Action::Tend, Action::Chop, Action::Attack, Action::Defend, Action::Hit, Action::Stunned, Action::Sleep, Action::Death];
 
 impl Action {
     /// The name of an action, lower case.
@@ -143,6 +155,12 @@ impl Action {
             Action::Dig => "dig",
             Action::Tend => "tend",
             Action::Chop => "chop",
+            Action::Attack => "attack",
+            Action::Defend => "defend",
+            Action::Hit => "hit",
+            Action::Stunned => "stunned",
+            Action::Sleep => "sleep",
+            Action::Death => "death",
         }
     }
 
@@ -154,6 +172,11 @@ impl Action {
     /// Whether the legs move: a walk or a run.
     pub fn strides(self) -> bool {
         matches!(self, Action::Walk | Action::Run)
+    }
+
+    /// Whether the body lies on the ground: asleep or dead.
+    pub fn lying(self) -> bool {
+        matches!(self, Action::Sleep | Action::Death)
     }
 }
 
