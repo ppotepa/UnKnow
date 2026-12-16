@@ -8,6 +8,7 @@
 #![deny(clippy::float_arithmetic)]
 
 pub mod heads;
+pub mod pointer;
 mod learn;
 mod mask;
 mod net;
