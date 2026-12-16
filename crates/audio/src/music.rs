@@ -523,13 +523,18 @@ impl Music {
         }
     }
 
-    /// Lets the music rest: its voices fade out over about two seconds while the clock runs
-    /// on, so that it comes back in time; `false` brings it back over a beat.
+    /// Lets the music rest: its voices fade out over about two seconds. `false` brings the
+    /// theme back from its first bar (the one asked for during the rest, if one was), over a beat.
     pub fn rest(&mut self, on: bool) {
-        if on != self.resting {
-            self.resting = on;
+        if on == self.resting {
+            return;
+        }
+        self.resting = on;
+        if on {
             let beat = self.beat_samples();
             self.apply_gains(beat, RATE * 2);
+        } else if let Some(cue) = self.pending.map(|p| p.cue).or(self.cur.map(|theme| Cue { theme, intensity: self.intensity })) {
+            self.start_theme(cue, false);
         }
     }
 
@@ -1244,6 +1249,28 @@ mod tests {
         let mut out = vec![0i16; 2 * RATE as usize];
         m.render(&mut out);
         assert!(rms(&out[RATE as usize..]) > 400, "the music is back");
+    }
+
+    #[test]
+    fn after_a_rest_the_theme_starts_from_its_first_bar() {
+        let mut m = Music::new(0);
+        m.cue(cue(ThemeId::Fear, 3));
+        m.rest(true);
+        // Fear's loop is 12 seconds: the clock runs through one pass while the music rests.
+        let mut out = vec![0i16; RATE as usize];
+        for _ in 0..13 {
+            m.render(&mut out);
+        }
+        assert_eq!(m.passes(), 1);
+        m.rest(false);
+        m.render(&mut out);
+        assert_eq!(m.passes(), 0, "the count of passes starts again");
+        // A theme asked for during a rest is the one that comes back.
+        m.rest(true);
+        m.cue(cue(ThemeId::Day, 1));
+        m.rest(false);
+        m.render(&mut out);
+        assert_eq!(m.now().theme, Some(ThemeId::Day));
     }
 
     #[test]
