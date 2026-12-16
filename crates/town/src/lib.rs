@@ -692,6 +692,11 @@ impl Life {
         &self.usage
     }
 
+    /// The kept needs of tiredness and cold, when the living world is on (read by the person's reward, 7S2).
+    pub fn kept_needs(&self) -> Option<&drive::Needs> {
+        self.needs.as_ref()
+    }
+
     /// The reports of the call under way.
     pub fn take(&mut self) -> Vec<Report> {
         std::mem::take(&mut self.out)
