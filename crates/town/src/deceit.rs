@@ -41,7 +41,7 @@ pub enum How {
     Deny,
     /// "I have one loaf." with more held.
     Understate,
-    /// "Come back tomorrow." with the thing in hand.
+    /// "I will sell you the notebook tomorrow." with the thing in hand.
     PutOff,
 }
 
@@ -198,7 +198,7 @@ pub fn lie(me: PersonId, asker: PersonId, now: GameTime, g: &Ground, og: &Og, ki
     let say = match how {
         How::Deny => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(concept)).no(),
         How::Understate => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Det(concept, Det::Bare, Some(mine[0].0 .0))).qty(said),
-        How::PutOff => Say::new(Act::Request, Concept::Come).agent(Np::Addressee).time(Time::Tomorrow),
+        How::PutOff => Say::new(Act::Assert, Concept::Sell).agent(Np::Speaker).patient(Np::Addressee).thing(Np::The(concept)).time(Time::Tomorrow),
     };
     Some(say.register(reg).plan())
 }
