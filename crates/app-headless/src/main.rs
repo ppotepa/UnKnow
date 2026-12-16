@@ -99,6 +99,17 @@ pub struct Town {
     /// `--events PATH`: one row for each happening the simulation resolved (day, second, kind and
     /// participants); read-only, never in the hash, and with no hash in any row.
     events: Option<BufWriter<std::fs::File>>,
+    /// `--state`: the town's true state beside the one a reader of the board holds; read-only, never in the hash.
+    state: Option<StateWatch>,
+}
+
+/// What `--state` keeps: the picture of one reader of the board, how many ledger entries were
+/// counted before today, and the last line written.
+#[derive(Default)]
+pub struct StateWatch {
+    picture: overmind::picture::Picture,
+    ledger_from: usize,
+    pub last: Option<String>,
 }
 
 /// Wall-clock samples of one kind of step, in microseconds. At most `Samples::CAP` are kept:
@@ -185,7 +196,7 @@ impl Town {
         if let Some(cfg) = minds { life.set_minds(town::minds::Minds::new(cfg, params.seed, sim.world().people.len())); }
         life.record_choices(choices.is_some() || run_choices.is_some() || capture_choices);
         journal.begin(sim.world(), sim.now());
-        let mut town = Town { sim, soc, board, life, journal, file, choices, run_choices, capture_choices, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen: 0, events: None };
+        let mut town = Town { sim, soc, board, life, journal, file, choices, run_choices, capture_choices, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen: 0, events: None, state: None };
         let mut tally = Tally::default();
         town.drained(&mut tally);
         town.morning();
@@ -201,7 +212,7 @@ impl Town {
         life.record_choices(choices.is_some() || capture);
         journal.begin(sim.world(), sim.now());
         let ledger_seen = life.living().map_or(0, |l| l.ledger.entries().len());
-        Town { sim, soc, board, life, journal, file, choices, run_choices: None, capture_choices: capture, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen, events: None }
+        Town { sim, soc, board, life, journal, file, choices, run_choices: None, capture_choices: capture, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen, events: None, state: None }
     }
 
     /// Writes one journal line for each transfer of goods or coins the ledger holds since the last call.
@@ -275,11 +286,33 @@ impl Town {
         let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
         let reports = self.life.morning(&mut cx);
         self.write(&reports);
+        self.state_line();
         if let (Some(t), Some(started)) = (&mut self.timing, started) {
             let now = std::time::Instant::now();
             t.mornings.push((now - started).as_micros() as u64);
             t.mark = now;
         }
+    }
+
+    /// Turns the state line on (`--state`); call it right after `start`.
+    pub fn enable_state(&mut self) {
+        self.state = Some(StateWatch::default());
+    }
+
+    /// The true state of the town beside what a reader of the board holds, as one chronicle line
+    /// and the last line for the run's output. Reads only; changes nothing the town decides.
+    fn state_line(&mut self) {
+        let Some(watch) = self.state.as_mut() else { return };
+        let day = self.sim.now().day() as u32;
+        town::picture::read_board(&mut watch.picture, &self.board, day);
+        let truth = town::picture::true_state(&self.sim, &self.soc, &self.life, watch.ledger_from);
+        watch.ledger_from = self.life.living().map_or(0, |l| l.ledger.entries().len());
+        let text = overmind::picture::line(day, &truth, &watch.picture.believed(day));
+        if self.journal.on {
+            self.journal.at = self.sim.now();
+            self.journal.push(Kind::Snap, None, &text, &[]);
+        }
+        watch.last = Some(text);
     }
 
     /// Turns the speech measures on (`--speech-metrics`); call it right after `start`.
@@ -536,6 +569,7 @@ fn main() -> std::io::Result<()> {
   --speech-log PATH         Write the organic speech records (emit and heard lines) at the end of each day; check them with trace speech PATH\n\
   --fixture flour|flour-no-player|flour-far|flour-far-no-player  Start from the Missing Flour fixture (six people, the inn at noon of day 2) instead of a generated town; use with --speech organic\n\
   --speech-metrics          Print measures of speech at the end: lines per resident per day, exact repeats, distinct share, no-motive share, chat answers (per-mille)\n\
+  --state                   Each morning: the town's true state beside the one a reader of the board holds, and the gap (a line on the run and in the chronicle; read-only)\n\
   --timing                  Print wall-clock latency per game-minute tick and per morning (microseconds)\n\
   --events PATH             Write one row for each happening (PATH) and each line said and heard (PATH.said), with no hash, for scripts/same_run.ps1
   --retain-log              Retain written log lines in memory\n\
@@ -553,6 +587,8 @@ fn main() -> std::io::Result<()> {
     }
     let retain = args.iter().any(|a| a == "--retain-log");
     args.retain(|a| a != "--retain-log");
+    let state_on = args.iter().any(|a| a == "--state");
+    args.retain(|a| a != "--state");
     let timing = args.iter().any(|a| a == "--timing");
     args.retain(|a| a != "--timing");
     let speech_metrics = args.iter().any(|a| a == "--speech-metrics");
@@ -670,6 +706,7 @@ fn main() -> std::io::Result<()> {
     if living && fixture.is_none() { town.enable_living(); town.set_without(&without); }
     if culture { town.enable_culture(); }
     if speech == town::organic::SpeechMode::Organic { town.enable_organic_speech(); }
+    if state_on { town.enable_state(); }
     if timing { town.enable_timing(); }
     if speech_metrics { town.enable_metrics(); }
     if player_script {
@@ -717,6 +754,7 @@ fn main() -> std::io::Result<()> {
         );
         println!("     stores {} strain {}% trouble {}", town.sim.stores(), percent(town.sim.strain().level()), town.sim.trouble().is_some());
         if let Some((hungry, people)) = hungry_count(&town) { println!("     hungry {hungry} of {people}"); }
+        if let Some(line) = town.state.as_ref().and_then(|s| s.last.as_deref()) { println!("     {line}"); }
         if std::env::var_os("UKNOWN_FOOD_TRACE").is_some() {
             if let Some(l) = town.life.living() { println!("     food {}", l.trace(town.sim.world())); }
         }

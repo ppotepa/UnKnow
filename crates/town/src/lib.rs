@@ -31,6 +31,7 @@ pub mod handle;
 pub mod ledger;
 pub mod living;
 pub mod purse;
+pub mod picture;
 pub mod project;
 pub mod reply;
 pub mod said_record;
