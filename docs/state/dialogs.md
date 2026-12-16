@@ -74,3 +74,70 @@ Lab after: `You: I will take the cheaper one.   Wina: Which one do you mean?`
 `app-game/src/organic_tests.rs` `typed_bread_at_the_store_is_not_for_sale_and_the_purse_is_unchanged`: "How much is it?" to the store (no bread) now asserts "I don't have bread." (was "I don't know."): the intended F5a move, the same line as `trade-price`.
 
 Totals after F5a and F5d (`cargo test -p town -p app-headless -p app-game`): app-game 509 passed, 0 failed, 11 ignored; app-headless 129 passed + 4 passed (1 ignored); town 506 passed, 0 failed, 6 ignored (+1 passed).
+
+## F5c step 1: "Can I have bread?" is the price, not a refusal
+
+Change: `reply.rs` `respond_one`, a new `Act::Request` arm for `pred Have` with the speaker as agent and a thing, before the generic refusal; test `speech.rs` `can_i_have_bread_is_the_price_not_a_refusal`. No golden moved (`cargo test -p town`: 507 passed, 6 ignored).
+
+Lab before (`dialogs --only NAME --profile dev-talk`):
+```
+thread-whynot  You: Can I have some bread for free?  Wina: No thanks.   (d=CRACK)
+trait-warm     You: Can I have some bread?          Bedre: No thanks.   (d=CRACK)
+trait-cold     You: Can I have some bread?          Bedre: No thanks.   (d=CRACK)
+```
+Lab after:
+```
+thread-whynot  You: Can I have some bread for free?  Wina: I don't have bread.   (d not applicable)
+trait-warm     You: Can I have some bread?          Bedre: The bread costs 2 coins.
+trait-cold     You: Can I have some bread?          Bedre: The bread costs 2 coins.
+```
+refuse-free ("Give me some bread.") unchanged: "The bread costs two coins.".
+
+Left, by design (F5c step 3, not done): the generic refusal of a request nothing grounds still says "No." or "No thanks." with no reason: `refuse-hard` ("Can I stay here tonight?" "No."), and `refuse-loan` until step 2. Owner to choose (a), (b) or (c) in F5c.
+
+## F5c step 2: a loan of coins is refused with its reason
+
+Change: `reply.rs` `respond_one`, a `Lend` request with coins gets `lend_refusal` ("I won't lend you N coins because I have M coins.", the real purse) before the borrow arm; test `speech.rs` `lending_coins_is_refused_with_a_reason`.
+
+Golden moved, one line, re-recorded (the move is the one F5c names: a lend request, "No thanks." becomes a reason): `golden/town-pin-said-corpus.txt` (not in F5c's list of files, same kind of line):
+```
+-059 work "Would you mind lending me a few coins?" -> [Refuse] No thanks.
++059 work "Would you mind lending me a few coins?" -> [Refuse] I won't lend you 3 coins because I have 37 coins.
+```
+Lab before (`--only refuse-loan`): `Wina: No thanks.` (d=CRACK), then `Wina: I don't know.`
+Lab after (`--only refuse-loan`): `Wina: I won't lend you 10 coins because I have 37 coins.` (d=ok); `Why not?` is now answered `I don't know.` with a=ok (the reason is already given).
+Totals: `cargo test -p town`: 508 passed, 0 failed, 6 ignored (+1 passed).
+
+## F1: the facts the resident holds are read by the answers
+
+Change: `reply.rs` `Trade` has `facts: &[Fact]` (`OLD` gives `&[]`); `speech.rs` passes `self.facts.of(me, speaker)` in `engage` and `self.facts.of(p.me, p.speaker)` in `speak`. New arms in `respond_one` (before the other AskWh/AskIf arms): "What is my name?" (Name, owner Speaker), "Do you know/remember my name?" (pred Know/Remember, agent Addressee, thing Name, read as printed below), "What do I do for a living?" (Do, agent Speaker, thing Asked); the helpers `held`, `told_name`, `told_trade` answer only from a fact held at 30 per cent or more, else "I don't know.". Tests: `speech.rs` `the_name_told_is_told_back`, `the_trade_told_is_told_back`.
+
+The unverified shape, printed once (`lingua` `first(line, everything())`, throwaway, not kept):
+```
+"Do you know my name?"     => pred Know,     agent Addressee, thing Thing { concept: Name, det: My }, owner Speaker
+"Do you remember my name?" => pred Remember, agent Addressee, thing Thing { concept: Name, det: My }, owner Speaker
+```
+So the name is in `thing`, and step 3 needed no bigger model.
+
+Lab before (`--only NAME --profile dev-talk`), after the plumbing only:
+```
+name-later       You: What is my name?              Bedre: I don't know.
+memory-name      You: Do you know my name?          Bedre: I don't know.
+name-call-me     You: Do you remember my name?      Bedre: I don't know.
+memory-trade-day You: What do I do for a living?    Bedre: I don't know.
+```
+Lab after:
+```
+name-later       You: What is my name?              Bedre: Your name is Ada.
+memory-name      You: Do you know my name?          Bedre: Your name is Ada.
+name-call-me     You: Do you remember my name?      Bedre: Your name is Tom.
+memory-trade-day You: What do I do for a living?    Bedre: You are a cook.
+```
+All four: `0 cracked cells` (`g=ok`, `c` unchanged).
+
+Golden moved, one line, re-recorded: `golden/town-pin-said-corpus.txt` (not in F1's list, same class of line: a name answer that was "I don't know." for a name the listener holds):
+```
+-021 intro "Do you remember my name?" -> [Assert] I don't know.
++021 intro "Do you remember my name?" -> [Assert] Your name is Pawel.
+```
+Totals: `cargo test -p town`: 510 passed, 0 failed, 6 ignored (+1 passed).

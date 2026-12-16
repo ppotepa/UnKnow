@@ -1496,7 +1496,8 @@ impl Chat {
             }
         }
         let known = self.known_names.as_deref();
-        let tr = reply::Trade { organic: self.mode == SpeechMode::Organic, open: &open, suspicion, known };
+        let facts = self.facts.of(me, u.speaker);
+        let tr = reply::Trade { organic: self.mode == SpeechMode::Organic, open: &open, suspicion, known, facts };
         let planned = reply::respond(me, &analysis, &mut ctx, &g2, now, speak.score, &tr);
         let conv = &mut self.convs[at];
         if let Some(r) = &reading {
@@ -1669,7 +1670,7 @@ impl Chat {
             let organic = self.mode == SpeechMode::Organic;
             let open = self.convs[ci].open.clone();
             let suspicion = if organic { self.motives.suspicion(p.me, p.speaker, now) } else { 0 };
-            let tr = reply::Trade { organic, open: &open, suspicion, known: self.known_names.as_deref() };
+            let tr = reply::Trade { organic, open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker) };
             // Organic: what cannot be acted on is asked about, never guessed at.
             let mut hush = false;
             let day = now.day() as u32;
@@ -2883,6 +2884,53 @@ mod tests {
         let (_, s) = f.ask_host("How much is the axe?");
         let s = only(s);
         assert_eq!(s.utter.text, "I don't have axes.");
+    }
+
+    #[test]
+    fn can_i_have_bread_is_the_price_not_a_refusal() {
+        let mut f = Fix::new();
+        f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        let (_, s) = f.ask_host("Can I have some bread?");
+        let s = only(s);
+        assert_ne!(s.plan.utt.act, Act::Refuse);
+        assert!(s.utter.text.contains("bread"), "{}", s.utter.text);
+    }
+
+    #[test]
+    fn the_name_told_is_told_back() {
+        let mut f = Fix::new();
+        f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        let (_, s) = f.ask_host("My name is Ada.");
+        let _ = only(s);
+        let (_, s) = f.ask_host("What is my name?");
+        let said = only(s).utter.text;
+        assert!(said.contains("Ada"), "{said}");
+        let mut g = Fix::new();
+        g.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        let (_, s) = g.ask_host("What is my name?");
+        assert_eq!(only(s).utter.text, "I don't know.");
+    }
+
+    #[test]
+    fn the_trade_told_is_told_back() {
+        let mut f = Fix::new();
+        f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        let (_, s) = f.ask_host("I am a cook.");
+        let _ = only(s);
+        let (_, s) = f.ask_host("What do I do for a living?");
+        let said = only(s).utter.text;
+        assert!(said.contains("cook"), "{said}");
+    }
+
+    #[test]
+    fn lending_coins_is_refused_with_a_reason() {
+        let mut f = Fix::new();
+        f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        let (_, s) = f.ask_host("Lend me ten coins.");
+        let s = only(s);
+        assert_eq!(s.plan.utt.act, Act::Refuse);
+        assert!(s.plan.utt.content.as_ref().is_some_and(|c| c.reason.is_some()));
+        assert!(s.utter.text.contains("because"), "{}", s.utter.text);
     }
 
     #[test]
