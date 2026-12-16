@@ -523,6 +523,7 @@ fn session_with(o: &Options, logged: bool, speech: Option<town::organic::SpeechM
     if switch_of(&args(), "--attention").unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) }) == Some(true) {
         game.enable_attention();
     }
+    game.life.set_organic(town::features::Organic::from_args(&args()).unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) }));
     if o.demo.is_some() || o.group_conversations {
         game.life.enable_group_conversations();
     }

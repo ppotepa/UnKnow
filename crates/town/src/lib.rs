@@ -20,6 +20,8 @@
 mod act;
 pub mod attention;
 pub mod profile;
+pub mod episodes;
+pub mod features;
 pub mod approach;
 mod board;
 mod answer;
@@ -46,6 +48,7 @@ pub mod speech;
 pub mod organic;
 pub mod repertoire;
 pub mod delivery;
+pub mod overhear;
 pub mod admit;
 pub mod motive;
 pub mod scheduler;
@@ -53,6 +56,7 @@ pub mod floor;
 pub mod snapshot;
 pub mod culture;
 pub mod variants;
+pub mod idiolect;
 mod drive;
 mod happen;
 #[allow(dead_code)] // nothing calls the normaliser until 3S8c
@@ -88,6 +92,7 @@ mod tests;
 #[cfg(test)] mod pin;
 #[cfg(test)] mod pin_said;
 #[cfg(test)] mod pin_heard;
+#[cfg(test)] mod episodes_tests;
 
 pub use board::{hours, holders_claim, hunt_place, incident_code, is_keeper, nearest_place, store_hours, Board, DayLog, Days, Note, Posted, Section, Source, DEFAULT_SIZE, MAX_SIZE};
 pub use hunt::Hunt;
@@ -729,6 +734,16 @@ impl Life {
     /// Turns belief about belief on (`--nested on`, 5S9): chains are noted from tellings and the asking step uses them.
     pub fn set_nested(&mut self, on: bool) {
         self.nested = on;
+    }
+
+    /// Sets the switches of organic talk (`--organic LIST`, `features.rs`); all off by default. An option, in no hash.
+    pub fn set_organic(&mut self, o: features::Organic) {
+        self.chat.set_organic(o);
+    }
+
+    /// The switches of organic talk now set (the chat holds them).
+    pub fn organic(&self) -> features::Organic {
+        self.chat.organic()
     }
 
     /// Moves the focus of the levels to where the player now stands; nothing when they are off.

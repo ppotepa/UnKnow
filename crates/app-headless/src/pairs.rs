@@ -274,6 +274,7 @@ fn setting(rng: &mut Rng) -> Setting {
         item: rng.below(2) as u8,
         daypart: [None, Some(Daypart::Morning), Some(Daypart::Day), Some(Daypart::Evening)][rng.below(4)],
         addressee: if rng.below(2) == 0 { None } else { Some("Ana".to_string()) },
+        idiom: Default::default(),
     }
 }
 

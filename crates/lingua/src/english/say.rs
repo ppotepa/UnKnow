@@ -833,7 +833,7 @@ mod tests {
             }
             let plan = s.plan();
             for phrase in [0, 1, 5] {
-                let var = Variation { greeting: (phrase % 4) as u8, item: phrase as u8 };
+                let var = Variation { greeting: (phrase % 4) as u8, item: phrase as u8, ..Default::default() };
                 // the message alone is worded as the plan that carries it (None: the composer has a gap for it)
                 let Some(got) = crate::english::speech::realize_message(&s.message(), plan.register, &cx, var, phrase) else { continue };
                 let want = crate::english::realize::realize_by(&plan, &cx, var, phrase, true);

@@ -266,7 +266,11 @@ fn trade_words(trade: &str, organic: bool) -> &'static [Concept] {
     }
 }
 
-fn start_vocab(who: PersonId, g: &Ground, organic: bool) -> Vocab {
+fn start_vocab(who: PersonId, g: &Ground, organic: bool, native: bool) -> Vocab {
+    if native {
+        // Native speaker: every concept of the language is understood and said; "unknown" is only about the thing.
+        return Vocab { knows: Concept::ALL.to_vec(), says: Concept::ALL.to_vec(), heard: Vec::new() };
+    }
     let seed = g.sim.world().params.seed;
     let person = g.sim.world().people.get(who.index());
     let openness = person.map_or(50, |p| u32::from(p.temperament.openness.0) * 100 / 65_535);
@@ -493,6 +497,8 @@ pub struct Chat {
     keep_said: bool,
     /// The dialogue lab (`dialogs`): what the reader got for each line, kept only when asked for; in no hash.
     lab: Option<Vec<ReadTrace>>,
+    /// The switches of organic talk (`features.rs`), set by `Life::set_organic`; an option, in no hash.
+    organic: crate::features::Organic,
     said_rows: Vec<String>,
     visitors: Vec<Stand>,
     outbox: Vec<(Spoken, Vec<Delivery>)>,
@@ -517,6 +523,8 @@ pub struct Chat {
     variants: Variants,
     /// The variants of the line about to be said, taken by its routing.
     next_line_var: Option<LineVar>,
+    /// The idiolect of each resident last seen (switch `idiolect`; empty and in no hash while it is off).
+    idioms: BTreeMap<u32, lingua::english::constructions::Idiom>,
     /// Greetings waiting to be returned.
     open_greets: Vec<OpenGreet>,
     /// The item word each person last said or understood, for sales to reinforce.
@@ -529,11 +537,15 @@ pub struct Chat {
     given_names: BTreeMap<(u32, u32), String>,
     /// What residents hold of the player's claims about themself (masterplan 4S7).
     facts: crate::player_facts::PlayerFacts,
+    /// What residents remember of their past talks (packet OB; kept and hashed only with `episodes` on).
+    episodes: crate::episodes::Episodes,
     /// The claims the listeners took in from the line of the player, for `Life::say_inner` to store; drained
     /// there, and in no hash.
     heard: Vec<(PersonId, crate::hear::Heard)>,
     /// What each listener made of the line just routed (`kept_of`); in no hash.
     kept: Vec<(PersonId, Kept)>,
+    /// What bystanders kept of lines not told to them (packet OA, `overhear`); in no hash.
+    pub(crate) overheard: crate::overhear::Log,
 }
 
 impl Default for Chat {
@@ -561,6 +573,7 @@ impl Chat {
             via: ViaCounts::default(),
             keep_said: false,
             lab: None,
+            organic: crate::features::Organic::default(),
             said_rows: Vec::new(),
             visitors: Vec::new(),
             outbox: Vec::new(),
@@ -576,13 +589,16 @@ impl Chat {
             tastes: overmind::Tastes::off(),
             variants: Variants::off(),
             next_line_var: None,
+            idioms: BTreeMap::new(),
             open_greets: Vec::new(),
             last_item: BTreeMap::new(),
             known_names: None,
             given_names: BTreeMap::new(),
             facts: Default::default(),
+            episodes: Default::default(),
             heard: Vec::new(),
             kept: Vec::new(),
+            overheard: Default::default(),
         }
     }
 
@@ -613,8 +629,9 @@ impl Chat {
     /// (and no variants) when they are off.
     pub(crate) fn vary(&self, who: PersonId, plan: &SpeechPlan) -> (lingua::english::Variation, LineVar) {
         let mut lv = LineVar::default();
+        let idiom = if self.organic.idiolect { self.idioms.get(&who.0).copied().unwrap_or_default() } else { Default::default() };
         if !self.variants.is_on() {
-            return (Default::default(), lv);
+            return (lingua::english::Variation { idiom, ..Default::default() }, lv);
         }
         let id = self.next_id;
         let rng = |k: u64| draw(self.variants.seed(), stream::TALK, id, 0x4B32 + k, who.0 as u64);
@@ -628,7 +645,7 @@ impl Chat {
                 lv.item = Some(self.variants.choose(who, Domain::ItemWord, rng(1)));
             }
         }
-        let var = lingua::english::Variation { greeting: lv.greeting.map_or(0, |v| v.id), item: lv.item.map_or(0, |v| v.id) };
+        let var = lingua::english::Variation { greeting: lv.greeting.map_or(0, |v| v.id), item: lv.item.map_or(0, |v| v.id), idiom };
         (var, lv)
     }
 
@@ -749,6 +766,16 @@ impl Chat {
     /// Chooses the speech system for the lines to come.
     pub fn set_mode(&mut self, mode: SpeechMode) {
         self.mode = mode;
+    }
+
+    /// Sets the switches of organic talk (`features.rs`); `Life::set_organic` calls this.
+    pub(crate) fn set_organic(&mut self, o: crate::features::Organic) {
+        self.organic = o;
+    }
+
+    /// The switches of organic talk now set.
+    pub(crate) fn organic(&self) -> crate::features::Organic {
+        self.organic
     }
 
     /// The last emissions, oldest first (organic mode only; empty in old mode). In no hash.
@@ -883,7 +910,15 @@ impl Chat {
 
     fn vocab_of(&mut self, who: PersonId, g: &Ground) -> &mut Vocab {
         let organic = self.mode == SpeechMode::Organic;
-        self.vocab.entry(who.0).or_insert_with(|| start_vocab(who, g, organic))
+        let native = self.organic.native_vocab;
+        if self.organic.idiolect {
+            let seed = g.sim.world().params.seed;
+            if let Some(p) = g.sim.world().people.get(who.index()) {
+                let idiom = crate::idiolect::in_mood(crate::idiolect::profile(seed, who, p), &reply::Mood::of(who, g));
+                self.idioms.insert(who.0, idiom);
+            }
+        }
+        self.vocab.entry(who.0).or_insert_with(|| start_vocab(who, g, organic, native))
     }
 
     fn conv_of(&self, a: PersonId, b: PersonId) -> Option<usize> {
@@ -895,10 +930,16 @@ impl Chat {
             let v = self.vocab_of(listener, g);
             (v.knows.clone(), v.says.clone())
         };
-        let (refs, last, mentions) = match self.conv_of(listener, speaker) {
+        let (refs, last, mut mentions) = match self.conv_of(listener, speaker) {
             Some(i) => (self.convs[i].refs.clone(), self.convs[i].last.clone(), self.convs[i].mentions.clone()),
             None => (Vec::new(), None, Vec::new()),
         };
+        // A talk that reopens within the day takes up the topics of the last one.
+        if self.organic.episodes && mentions.is_empty() {
+            if let Some(m) = self.episodes.recent_topics(listener, speaker, g.sim.now()) {
+                mentions = m.to_vec();
+            }
+        }
         LanguageContext { knows, says, referents: refs, last, mentions, speaker_name: g.name(speaker), addressee_name: g.name(listener), daypart: Some(daypart(g.sim.now())) }
     }
 
@@ -906,6 +947,21 @@ impl Chat {
         self.expire_greets(now);
         let pending = &self.pending;
         self.convs.retain(|c| now.since(c.last_at) <= STALE || pending.iter().any(|p| p.conv == c.id));
+        self.settle_episodes(now);
+    }
+
+    /// What residents remember of their talks (empty unless `episodes` is on).
+    #[cfg(test)]
+    pub(crate) fn episodes(&self) -> &crate::episodes::Episodes {
+        &self.episodes
+    }
+
+    /// A talk that is over (stale, closed or replaced) becomes an episode of each resident who spoke in it.
+    fn settle_episodes(&mut self, now: GameTime) {
+        if self.organic.episodes {
+            let live: Vec<(u32, bool)> = self.convs.iter().map(|c| (c.id, c.closed)).collect();
+            self.episodes.settle(&live, now);
+        }
     }
 
     fn note_history(&mut self, u: &Utter, now: GameTime) {
@@ -963,6 +1019,7 @@ impl Chat {
         }
         for s in listeners {
             let addressed = u.to == Some(s.who);
+            let mut at_clarity = kernel::Unit::ONE;
             let (text, blurred) = if organic {
                 let topo = delivery::TownTopology;
                 // A whisper to someone is meant for them alone: nobody else catches it.
@@ -970,14 +1027,22 @@ impl Chat {
                     out.push(Delivery { listener: s.who, reach: Reach::OutOfRange, heard: String::new() });
                     continue;
                 }
+                // Overhearing (packet OA): a crowd and work cost clarity, and each ear is its own.
+                let (crowd, ear) = if self.organic.overhear {
+                    let work = g.resident(s.who) && reply::workplace(g.sim.world(), &g.stands, s.who) == s.place && s.place.is_some();
+                    (crate::overhear::noise(s, u.speaker, &sounding, work), crate::overhear::ear(seed, s.who))
+                } else {
+                    (kernel::Unit::ZERO, kernel::Unit::ZERO)
+                };
                 let clarity = delivery::clarity(
                     u.volume,
                     &u.from,
                     s,
                     &topo,
-                    delivery::noise_at(&u.from, s),
-                    delivery::sensitivity_of(s.who),
+                    kernel::Unit(delivery::noise_at(&u.from, s).0.saturating_add(crowd.0)),
+                    kernel::Unit(delivery::sensitivity_of(s.who).0.saturating_add(ear.0)),
                 );
+                at_clarity = clarity;
                 if clarity.0 == 0 {
                     out.push(Delivery { listener: s.who, reach: Reach::OutOfRange, heard: String::new() });
                     continue;
@@ -1053,6 +1118,28 @@ impl Chat {
                 }
                 if let Some(v) = lv.item {
                     self.last_item.insert(s.who.0, v);
+                }
+            }
+            // Overhearing (packet OA): a bystander keeps what it caught, and a blurred line keeps a partial claim.
+            if organic && self.organic.overhear && !g.resident(u.speaker) && g.resident(s.who) && (!attention || blurred) {
+                let line = crate::overhear::Line {
+                    id: u.id,
+                    seed,
+                    listener: s.who,
+                    speaker: u.speaker,
+                    heard: &text,
+                    clarity: at_clarity,
+                    trust: g.soc.minds.relation(s.who, u.speaker).trust,
+                    now,
+                    people: &g.sim.world().people,
+                    minds: &g.soc.minds,
+                };
+                match crate::overhear::keep(&mut self.overheard, &line, &a, &|t| Engine.analyze(t, &cx)) {
+                    Ok(heard) => {
+                        self.kept.push((s.who, Kept::Stored(Box::new(heard.clone()))));
+                        self.heard.push((s.who, heard));
+                    }
+                    Err(reason) => self.kept.push((s.who, Kept::Refused(reason))),
                 }
             }
             if attention && !blurred {
@@ -1797,6 +1884,7 @@ impl Chat {
         } else {
             Vec::new()
         };
+        let repaired = said.is_some();
         let mut text = said.unwrap_or_else(|| {
             if parts.len() > 1 {
                 let planned: Vec<SpeechPlan> = wording.iter().map(|w| w.0.clone()).collect();
@@ -1823,6 +1911,33 @@ impl Chat {
                     text = call_by_name_at_end(&text, name);
                 }
             }
+        }
+        if self.organic.episodes && !text.trim().is_empty() {
+            // The resident remembers this talk, and words the line as one who remembers the last.
+            self.settle_episodes(now);
+            let (mut mentions, haggled, closed) = (self.convs[ci].mentions.clone(), self.convs[ci].haggled, self.convs[ci].closed);
+            lingua::english::reference::note(&mut mentions, &plan.utt);
+            let heard = p.heard.readings.first().map(|r| &r.utt);
+            let open_promise = self.promised.iter().any(|x| x.me == p.me && x.speaker == p.speaker);
+            text = self.episodes.turn(crate::episodes::Turn {
+                conv: p.conv,
+                me: p.me,
+                other: p.speaker,
+                now,
+                place: from.place,
+                line: &p.line,
+                heard: heard.map(|u| u.act),
+                heard_promise: heard.and_then(crate::episodes::promise_in),
+                said: plan.utt.act,
+                said_promise: crate::episodes::promise_in(&plan.utt),
+                plain: !repaired && parts.len() == 1,
+                mentions,
+                closed,
+                haggled,
+                open_promise,
+                name: cx.addressee_name.as_deref(),
+                text,
+            });
         }
         if text.trim().is_empty() {
             self.counters.cancelled += 1;
@@ -2142,7 +2257,16 @@ impl Chat {
                 h.u32(*who).u8(v.id);
             }
         }
+        if self.organic.idiolect {
+            h.u8(0x1D).u64(self.idioms.len() as u64);
+            for (who, i) in &self.idioms {
+                h.u32(*who).u8(i.opener).u8(i.yes).u8(i.no).u8(i.thanks).u8(i.farewell).u8(i.hedge);
+            }
+        }
         self.facts.hash_into(h);
+        if self.organic.episodes {
+            self.episodes.hash_into(h);
+        }
         if !self.given_names.is_empty() {
             h.u8(0x4E).u64(self.given_names.len() as u64);
             for ((a, b), n) in &self.given_names {
@@ -3356,6 +3480,27 @@ mod tests {
 
     fn gv(id: u8) -> Variant {
         Variant { domain: Domain::Greeting, id }
+    }
+
+    #[test]
+    fn a_native_resident_knows_every_concept_and_the_old_one_lacks_the_rare_words() {
+        let mut f = Fix::new();
+        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None };
+        let n = f.sim.bodies().len() as u32;
+        let (mut old, mut native) = (Chat::new(), Chat::new());
+        let mut on = crate::features::Organic::default();
+        on.native_vocab = true;
+        native.set_organic(on);
+        let (mut lacking, mut said_less) = (0, 0);
+        for i in 0..n {
+            let who = PersonId(i);
+            let (ok, os) = old.words(who, &g);
+            let (nk, ns) = native.words(who, &g);
+            assert_eq!((nk.len(), ns.len()), (Concept::ALL.len(), Concept::ALL.len()), "native: every concept, known and said");
+            lacking += usize::from(ok.len() < nk.len());
+            said_less += usize::from(os.len() < ns.len());
+        }
+        assert!(lacking > 0 && said_less > 0, "with the switch off the old rare words are lacking for someone");
     }
 
     #[test]

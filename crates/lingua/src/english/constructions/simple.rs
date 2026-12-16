@@ -283,6 +283,15 @@ fn source_wording(b: &B) -> Option<(&'static str, &'static str, String)> {
 /// * "I saw that" and "X told me that" say how the speaker knows, so the hedge comes after the
 ///   clause as a tail: "Mara told me that the bread is ready, I think." The heard certainty adds
 ///   nothing to a saw or a told source, so it has no tail.
+/// A speaker who hedges as "I believe" (an idiom of the voice) words the plain hedge as the polite one.
+fn hedge_register(reg: Register) -> Register {
+    if reg == Register::Plain && super::voice::current().is_some_and(|s| s.idiom.hedge == 1) {
+        Register::Polite
+    } else {
+        reg
+    }
+}
+
 fn asserted(b: &B, p: &Prop, style: Style, reg: Register) -> Result<Option<String>, Gap> {
     if b.m.act != Act::Assert {
         return Ok(None);
@@ -294,7 +303,7 @@ fn asserted(b: &B, p: &Prop, style: Style, reg: Register) -> Result<Option<Strin
         (Some(("inferred" | "rumour", _, _)), _) => (None, None),
         (Some(_), Certainty::Heard) => (None, None),
         (Some(_), c) => (None, template("tail", c.name(), reg)),
-        (None, c) => (template("certainty", c.name(), reg), None),
+        (None, c) => (template("certainty", c.name(), hedge_register(reg)), None),
     };
     if source.is_none() && hedge.is_none() {
         return Ok(None);
