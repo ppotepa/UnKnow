@@ -36,6 +36,9 @@ pub enum Np {
     Det(EConcept, Det, Option<u32>),
     /// A person by pronoun: 3 is "they"; any other is not in MCL and the line keeps the adapter's way.
     Third(u8),
+    /// An idiom's empty slot ("I see.", "I am glad."): the plan keeps `Third(2)`, the message has no form
+    /// for it (a thing said as "it" would be worded "I see it."), so the line is worded from the plan.
+    Dummy,
 }
 
 impl Np {
@@ -48,6 +51,7 @@ impl Np {
             Np::Unknown => Arg::Unknown,
             Np::They => Arg::Third(3),
             Np::Third(n) => Arg::Third(*n),
+            Np::Dummy => Arg::Third(2),
             Np::Det(c, d, r) => Arg::Thing { concept: *c, det: *d, referent: *r },
             Np::Name(s) => Arg::Name(s.clone()),
             Np::Bare(c) => thing(*c, Det::Bare),
@@ -341,7 +345,14 @@ impl B {
                 Some(c) => Ent::Desc { concept: c, count: Some(2), qualities: Vec::new(), of: None, given: true },
                 None => Ent::Unknown,
             },
-            Np::Third(_) => {
+            Np::Third(2) => match to_legend(EConcept::Thing) {
+                Some(c) => Ent::Desc { concept: c, count: Some(1), qualities: Vec::new(), of: None, given: true },
+                None => {
+                    self.lost = true;
+                    Ent::Unknown
+                }
+            },
+            Np::Third(_) | Np::Dummy => {
                 self.lost = true;
                 Ent::Unknown
             }
@@ -648,6 +659,19 @@ mod tests {
         m
     }
 
+    /// Whether the line says "it" (`Third(2)`): the native message gives it a referent, the adapter does not.
+    fn has_it(s: &Say) -> bool {
+        format!("{s:?}").contains("Third(2)")
+    }
+
+    fn plan_without_message(plan: &SpeechPlan) -> SpeechPlan {
+        let mut p = plan.clone();
+        if let Some(f) = p.utt.content.as_mut().and_then(|c| c.frame.as_mut()) {
+            f.message = None;
+        }
+        p
+    }
+
     /// Every shape the town's self-started lines and its repair lines use.
     fn shapes() -> Vec<Say> {
         use EConcept as C;
@@ -731,8 +755,8 @@ mod tests {
     fn the_native_message_is_the_adapters() {
         for s in shapes() {
             let plan = s.plan();
-            assert_eq!(s.message(), adapters(&plan), "{s:?}");
-            // what the adapter loses is what the builder drops
+            // what the adapter loses is what the builder drops (an "it" is the one thing the adapter
+            // does not form: it gives an unknown and says it lost a pronoun; the native message has the referent)
             let mut p = plan.clone();
             if let Some(c) = p.utt.content.as_mut() {
                 if let Some(f) = c.frame.as_mut() {
@@ -740,7 +764,12 @@ mod tests {
                 }
             }
             let (_, lost) = reading_to_mcl(&Reading { utt: p.utt, confidence: 100, certainty: p.certainty });
-            assert_eq!(lost.0.is_empty(), s.lossless(), "{s:?} {lost:?}");
+            if has_it(&s) {
+                assert!(!lost.0.is_empty() && s.lossless(), "{s:?} {lost:?}");
+            } else {
+                assert_eq!(s.message(), adapters(&plan), "{s:?}");
+                assert_eq!(lost.0.is_empty(), s.lossless(), "{s:?} {lost:?}");
+            }
             assert_eq!(s.message().validate(), Ok(()), "{s:?}");
         }
     }
@@ -755,7 +784,8 @@ mod tests {
                 let var = Variation { greeting: (phrase % 4) as u8, item: phrase as u8 };
                 // today's town words a decision from the plan its message gives back (`Said::wording`)
                 // a message with no plan (reported speech, a joined clause) is worded from the decision's own plan
-                let Some(mut back) = crate::english::speech::plan_of(&adapters(&plan)).0 else { continue };
+                let back = if has_it(&s) { Some(plan_without_message(&plan)) } else { crate::english::speech::plan_of(&adapters(&plan)).0 };
+                let Some(mut back) = back else { continue };
                 back.register = plan.register;
                 let want = Engine.realize_phrased(&back, &cx, var, phrase);
                 let got = crate::english::speech::realize_message(&s.message(), plan.register, &cx, var, phrase).expect("a plan");

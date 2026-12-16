@@ -939,7 +939,7 @@ mod life_tests {
     }
 
     fn cand(kind: CandKind, act: Option<Act>, urgency: u8) -> Candidate {
-        let plan = act.map(|act| SpeechPlan { utt: Utterance { act, content: None, cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false });
+        let plan = act.map(|act| lingua::english::say::Say::bare(act).plan());
         Candidate { id: 1, kind, target: SpeechTarget::Open, motive: Motive::Hunger, evidence: None, expected_cost: 5, urgency, relevance: 80, plan, message: None, intent: Intent::Sincere, alt_of: None }
     }
 

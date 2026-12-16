@@ -641,6 +641,10 @@ impl<'a> Rd<'a> {
                     self.count = None;
                     return Arg::Third(3);
                 }
+                if *given && *count == Some(1) && from_legend(*concept) == Some(EConcept::Thing) && of.is_none() {
+                    self.count = None;
+                    return Arg::Third(2);
+                }
                 match from_legend(*concept) {
                     Some(c) => {
                         // The determiner is the English side's own choice: the hearer knows it, it is

@@ -588,6 +588,12 @@ impl<'a> B<'a> {
                     // The reading of "they": two people, known.
                     Ok(Got::Arg(pronoun_arg(choose_pronoun(false, false, None, Number::Plural, case))))
                 }
+                Ent::Desc { concept, count: Some(1), qualities, of: None, given: true }
+                    if qualities.is_empty() && legend::name_of(*concept) == "Thing" && super::voice::current().is_some() =>
+                {
+                    // "it": the one thing the line itself is about (the weather, the time, a distance).
+                    Ok(Got::Arg(pronoun_arg(Pronoun { person: Person::Third, number: Number::Singular, case, sex: None })))
+                }
                 Ent::Desc { concept, count, qualities, of, given } => {
                     Ok(Got::Arg(Arg::Noun(self.desc(*concept, *count, qualities, *of, *given, depth)?)))
                 }

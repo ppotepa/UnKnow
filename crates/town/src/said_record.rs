@@ -179,7 +179,7 @@ mod tests {
     use lingua::english::{Act, Certainty, Register as English, SpeechPlan, Utterance};
 
     fn greet() -> Said {
-        let plan = SpeechPlan { utt: Utterance { act: Act::Greet, content: None, cue: None }, certainty: Certainty::Sure, register: English::Warm, emoji: false };
+        let plan = lingua::english::say::Say::bare(Act::Greet).register(English::Warm).plan();
         Said::of(plan, Some(2))
     }
 

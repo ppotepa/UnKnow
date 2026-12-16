@@ -1637,12 +1637,21 @@ pub(super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) 
     if let Some(c) = utt.content.as_mut() {
         c.source = Arg::None;
     }
-    let reading = Reading { utt, confidence: 100, certainty: plan.certainty };
-    let (message, lost) = super::adapt::reading_to_mcl(&reading);
-    // What the message could not carry the composer cannot say (the cue is written after the text).
-    if lost.0.iter().any(|l| *l != "cue") {
-        return Err(super::constructions::Gap::Unsupported("the message lost part of the plan"));
-    }
+    // A line made with `Say` carries its own message, and that is what is worded: a name or a kind the
+    // message cannot take was decided there (the line then has no message and goes the adapter's way).
+    let own = plan.utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_deref().cloned());
+    let message = match own {
+        Some(m) if plan.utt.content.as_ref().is_some_and(|c| c.source == Arg::None) => m,
+        _ => {
+            let reading = Reading { utt, confidence: 100, certainty: plan.certainty };
+            let (message, lost) = super::adapt::reading_to_mcl(&reading);
+            // What the message could not carry the composer cannot say (the cue is written after the text).
+            if lost.0.iter().any(|l| *l != "cue") {
+                return Err(super::constructions::Gap::Unsupported("the message lost part of the plan"));
+            }
+            message
+        }
+    };
     let sex = |_: &crate::mcl::Ent| None;
     let who = Who { speaker: &crate::mcl::Ent::Speaker, addressee: &crate::mcl::Ent::Addressee, sex: &sex, name: &crate::english::constructions::nobody };
     let set = Setting { greeting: var.greeting, item: var.item, daypart: cx.daypart, addressee: cx.addressee_name.clone() };

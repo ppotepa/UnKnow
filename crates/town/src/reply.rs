@@ -1275,7 +1275,7 @@ fn welcome(reg: Register) -> SpeechPlan {
 
 /// "No harm done": the answer to an apology.
 fn forgive(reg: Register) -> SpeechPlan {
-    Say::new(Act::Exclaim, Concept::Be).agent(Np::Third(2)).quality(lingua::english::Quality::Fine).register(reg).plan()
+    Say::new(Act::Exclaim, Concept::Be).agent(Np::Dummy).quality(lingua::english::Quality::Fine).register(reg).plan()
 }
 
 /// How `me` is, said from what is true of them now: an empty stomach first, then the late hour,
@@ -1371,12 +1371,12 @@ fn food_step(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, reg: 
 
 /// "I am sorry to hear that." (`Bad`) or "I am glad." (`Good`): the acknowledgement of a feeling.
 fn acknowledge(quality: lingua::english::Quality, reg: Register) -> SpeechPlan {
-    Say::new(Act::Exclaim, Concept::Be).agent(Np::Third(2)).quality(quality).register(reg).plan()
+    Say::new(Act::Exclaim, Concept::Be).agent(Np::Dummy).quality(quality).register(reg).plan()
 }
 
 /// "I see.": the acknowledgement of a plain statement.
 fn understood(reg: Register) -> SpeechPlan {
-    Say::new(Act::Exclaim, Concept::See).agent(Np::Speaker).thing(Np::Third(2)).register(reg).plan()
+    Say::new(Act::Exclaim, Concept::See).agent(Np::Speaker).thing(Np::Dummy).register(reg).plan()
 }
 
 /// What is said to an understood statement of the player's: an acknowledgement, and where the world
