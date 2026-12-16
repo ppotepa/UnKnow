@@ -2886,6 +2886,16 @@ mod tests {
     }
 
     #[test]
+    fn can_i_have_bread_is_the_price_not_a_refusal() {
+        let mut f = Fix::new();
+        f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        let (_, s) = f.ask_host("Can I have some bread?");
+        let s = only(s);
+        assert_ne!(s.plan.utt.act, Act::Refuse);
+        assert!(s.utter.text.contains("bread"), "{}", s.utter.text);
+    }
+
+    #[test]
     fn taking_the_cheaper_one_with_nothing_to_compare_asks_which() {
         let mut f = Fix::new();
         f.life.set_speech_mode(crate::organic::SpeechMode::Organic);

@@ -74,3 +74,23 @@ Lab after: `You: I will take the cheaper one.   Wina: Which one do you mean?`
 `app-game/src/organic_tests.rs` `typed_bread_at_the_store_is_not_for_sale_and_the_purse_is_unchanged`: "How much is it?" to the store (no bread) now asserts "I don't have bread." (was "I don't know."): the intended F5a move, the same line as `trade-price`.
 
 Totals after F5a and F5d (`cargo test -p town -p app-headless -p app-game`): app-game 509 passed, 0 failed, 11 ignored; app-headless 129 passed + 4 passed (1 ignored); town 506 passed, 0 failed, 6 ignored (+1 passed).
+
+## F5c step 1: "Can I have bread?" is the price, not a refusal
+
+Change: `reply.rs` `respond_one`, a new `Act::Request` arm for `pred Have` with the speaker as agent and a thing, before the generic refusal; test `speech.rs` `can_i_have_bread_is_the_price_not_a_refusal`. No golden moved (`cargo test -p town`: 507 passed, 6 ignored).
+
+Lab before (`dialogs --only NAME --profile dev-talk`):
+```
+thread-whynot  You: Can I have some bread for free?  Wina: No thanks.   (d=CRACK)
+trait-warm     You: Can I have some bread?          Bedre: No thanks.   (d=CRACK)
+trait-cold     You: Can I have some bread?          Bedre: No thanks.   (d=CRACK)
+```
+Lab after:
+```
+thread-whynot  You: Can I have some bread for free?  Wina: I don't have bread.   (d not applicable)
+trait-warm     You: Can I have some bread?          Bedre: The bread costs 2 coins.
+trait-cold     You: Can I have some bread?          Bedre: The bread costs 2 coins.
+```
+refuse-free ("Give me some bread.") unchanged: "The bread costs two coins.".
+
+Left, by design (F5c step 3, not done): the generic refusal of a request nothing grounds still says "No." or "No thanks." with no reason: `refuse-hard` ("Can I stay here tonight?" "No."), and `refuse-loan` until step 2. Owner to choose (a), (b) or (c) in F5c.

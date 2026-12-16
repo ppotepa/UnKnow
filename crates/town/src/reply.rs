@@ -851,6 +851,10 @@ fn respond_one(
         // is taken in, and a buyer asks its price. An understood statement is never answered with "Pardon?".
         Act::Assert if tr.organic && c.is_some_and(|c| c.pred == Concept::Cost && c.coins.is_some()) => weigh_price(me, c?, g, now, reg, slow),
         Act::Assert if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && !c.neg) => ask_price(me, c?, g, now, reg, slow),
+        // "Can I have bread?": a request to have a thing is the buyer's question of the price (as "Give me bread.").
+        Act::Request if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && matches!(c.thing, Arg::Thing { .. })) => {
+            price(me, asker, c?, ctx, g, reg, slow, tr)
+        }
         // A request that parsed but nothing grounds is refused, not misheard.
         Act::Request if w >= 25 => Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 3 + slow)),
         Act::Assert if c.is_some_and(|c| c.pred == Concept::Name) => Some((sure(Act::Greet, None), None, 2 + slow)),
