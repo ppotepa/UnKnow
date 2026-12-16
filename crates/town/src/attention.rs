@@ -47,7 +47,7 @@ pub struct Config {
 
 impl Config {
     /// Near 12 tiles, mid 30; mid thinks every 2nd look, far every 6th.
-    pub const DEFAULT: Config = Config { near: 12, mid: 30, mid_every: 2, far_every: 6, tense: Unit(39000) };
+    pub const DEFAULT: Config = Config { near: 12, mid: 30, mid_every: 2, far_every: 4, tense: Unit(39000) };
 }
 
 /// What the levels counted. A measure: in no hash.
@@ -183,7 +183,7 @@ mod tests {
             far_turns += u64::from(a.attends(PersonId(2), far, false, now, false));
         }
         assert_eq!(near_turns, 600);
-        assert_eq!(far_turns, 100);
+        assert_eq!(far_turns, 150);
         assert!(a.longest(PersonId(2)) <= Config::DEFAULT.far_every, "history stays continuous");
         assert_eq!(a.longest(PersonId(1)), 1);
     }
@@ -192,7 +192,7 @@ mod tests {
     fn an_important_event_wakes_a_far_person_at_once() {
         let mut a = att();
         let far = Pos::new(50, 50);
-        // Person 0's phase is look % 6 == 0; look 1 is off its cadence.
+        // Person 0's phase is look % 4 == 0; look 1 is off its cadence.
         let now = GameTime(GameTime::MINUTE);
         assert!(!a.attends(PersonId(0), far, false, now, false));
         assert!(a.attends(PersonId(0), far, false, now, true));
@@ -333,12 +333,15 @@ mod town_tests {
     /// The measurement of the row: 30 days, seeds 1 to 3, levels off and on. Run with
     /// `cargo test -p town --release -- --ignored --nocapture the_thirty_day_outcome`.
     #[test]
-    #[ignore = "a measurement: 30 days, three seeds, off and on"]
+    #[ignore = "a measurement: 30 days, five seeds, off and on"]
     fn the_thirty_day_outcome_is_within_the_margin() {
         let days: u32 = std::env::var("S1_DAYS").ok().and_then(|v| v.parse().ok()).unwrap_or(30);
-        for seed in 1..=3u64 {
+        let env = |k: &str, d: u64| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
+        let cfg = Config { near: env("S1_NEAR", 12) as u32, mid: env("S1_MID", 30) as u32, mid_every: env("S1_MIDEVERY", 2), far_every: env("S1_FAR", 6), tense: Config::DEFAULT.tense };
+        eprintln!("config {cfg:?}");
+        for seed in 1..=5u64 {
             let off = town(seed, days, None, &mut quiet);
-            let on = town(seed, days, Some(Config::DEFAULT), &mut quiet);
+            let on = town(seed, days, Some(cfg), &mut quiet);
             let skipped: u64 = on.tally.skipped.iter().sum();
             let all: u64 = skipped + on.tally.taken.iter().sum::<u64>();
             eprintln!("seed {seed} folk {}: hungry median off {} on {} | trades off {} on {} | seeks off {} on {} | lines off {} on {} | quarrels off {} on {} | turns skipped {skipped}/{all} | levels {:?}", off.folk, off.median_hungry(), on.median_hungry(), off.trades, on.trades, off.seeks, on.seeks, off.lines, on.lines, off.quarrels, on.quarrels, on.tally);
