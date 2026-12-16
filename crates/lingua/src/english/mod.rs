@@ -125,7 +125,7 @@ pub enum Time {
 }
 
 /// What is meant by a clause: a concept with its roles.
-#[derive(Clone, PartialEq, Eq, Debug)]
+#[derive(Clone)]
 pub struct Content {
     pub pred: Concept,
     pub agent: Arg,
@@ -152,6 +152,53 @@ pub struct Content {
     pub frame: Option<Frame>,
 }
 
+/// Two clauses are equal by their roles: the frame is a note beside them.
+impl PartialEq for Content {
+    fn eq(&self, o: &Content) -> bool {
+        self.pred == o.pred
+            && self.agent == o.agent
+            && self.patient == o.patient
+            && self.thing == o.thing
+            && self.owner == o.owner
+            && self.place == o.place
+            && self.time == o.time
+            && self.qty == o.qty
+            && self.coins == o.coins
+            && self.neg == o.neg
+            && self.reason == o.reason
+            && self.quality == o.quality
+            && self.source == o.source
+            && self.ongoing == o.ongoing
+            && self.link == o.link
+    }
+}
+impl Eq for Content {}
+
+/// The frame is a note beside the clause, not part of what it says: it is left out of the text of a
+/// clause in logs and in tests.
+impl std::fmt::Debug for Content {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Content")
+            .field("pred", &self.pred)
+            .field("agent", &self.agent)
+            .field("patient", &self.patient)
+            .field("thing", &self.thing)
+            .field("owner", &self.owner)
+            .field("place", &self.place)
+            .field("time", &self.time)
+            .field("qty", &self.qty)
+            .field("coins", &self.coins)
+            .field("neg", &self.neg)
+            .field("reason", &self.reason)
+            .field("quality", &self.quality)
+            .field("source", &self.source)
+            .field("ongoing", &self.ongoing)
+            .field("link", &self.link)
+            .field("frame", &None::<()>)
+            .finish()
+    }
+}
+
 /// The tense, aspect and modality of a clause as its verb group says them, and the act it was said
 /// under when the wording tells it (packet 5L10).
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -164,6 +211,7 @@ pub struct Frame {
     /// concept or no frame for the verb): it stands in the place of what the older reading would make.
     pub message: Option<Box<crate::mcl::Message>>,
 }
+
 
 /// What joins a clause to others: the operator of MCL, the other clauses, and a holder for the
 /// operators that have one ("she believes that ...").

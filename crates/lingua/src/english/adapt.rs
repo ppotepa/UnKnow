@@ -37,7 +37,7 @@ fn legend_name(c: EConcept) -> String {
     }
 }
 
-fn to_legend(c: EConcept) -> Option<Concept> {
+pub(crate) fn to_legend(c: EConcept) -> Option<Concept> {
     legend::concept(&legend_name(c))
 }
 

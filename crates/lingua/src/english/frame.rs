@@ -433,8 +433,22 @@ fn clause_message(c: &Clause, f: &Frame) -> Option<Message> {
     m.validate().is_ok().then_some(m)
 }
 
+/// Whether the listener has every concept of the message (of the 115 a villager says it must be in the
+/// vocabulary; the rest the reader understands always).
+fn message_known(m: &Message, cx: &LanguageContext) -> bool {
+    let known = |c: crate::mcl::Concept| match super::adapt::from_legend(c) {
+        Some(e) => !super::Concept::ALL.contains(&e) || cx.knows.binary_search(&e).is_ok(),
+        None => true,
+    };
+    m.nodes.iter().all(|n| match n {
+        Node::Ev { concept, .. } => known(*concept),
+        Node::En(Ent::Desc { concept, .. }) => known(*concept),
+        _ => true,
+    })
+}
+
 /// The reading of the line by its words alone, when the composer says it back with them.
-fn direct(text: &str) -> Option<Reading> {
+fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
     let mut cores: Vec<&str> = vec![text];
     for o in OPENERS {
         if let Some(rest) = text.strip_prefix(o) {
@@ -450,6 +464,9 @@ fn direct(text: &str) -> Option<Reading> {
             }
             for f in frames {
             let Some(m) = clause_message(&c, &f) else { continue };
+            if !message_known(&m, cx) {
+                continue;
+            }
             for act in ACTS {
                 let cand = Message { act, ..m.clone() };
                 if worded(&cand).as_deref() == Some(text) {
@@ -468,15 +485,50 @@ fn direct(text: &str) -> Option<Reading> {
     None
 }
 
-/// The analysis of a line with the reading of its verb group in the place of the older parser's
-/// where the composer does not say that one with the line's words and does say this one.
+/// Whether the older reading names another event than the line's verb does (a verb it does not know is read as `Do`, `attack` as `Do`, `steal` as `Take`).
+fn collapsed(r: &Reading, text: &str) -> bool {
+    let Some(c) = r.utt.content.as_ref() else { return true };
+    let old = super::adapt::to_legend(c.pred);
+    simple_clauses(text).iter().any(|k| event_of(k.group.lemma).is_some_and(|x| Some(x) != old) || (k.group.lemma != "be" && old.is_some_and(|o| legend::name_of(o) == "Be")))
+}
+
+/// Whether the line is plain: no opening and every verb group a simple present with no negated modal, perfect or progressive.
+fn plain_line(text: &str) -> bool {
+    if OPENERS.iter().any(|o| text.starts_with(o)) {
+        return false;
+    }
+    let cs = simple_clauses(text);
+    !cs.is_empty() && cs.iter().all(|c| frame_of(&c.group).is_some_and(|f| f.tense.is_none() && f.aspect.is_none() && f.modality == Modality::None))
+}
+
+/// The analysis of a line, with the whole message of the line's words where the composer does not
+/// say the older parser's reading with them and does say this one. An older reading of the town's
+/// concepts keeps its act and its content (the town's answers rest on them) and takes the message
+/// beside them, which is what [`reading_to_mcl`] gives; an older reading that is none, or that names
+/// another event than the line's verb, is replaced.
 pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
+    let mut keep = false;
     if let Some(first) = a.readings.first() {
-        if a.unknown.is_empty() && a.unsupported.is_none() && says(first, text) {
-            return;
+        if a.unknown.is_empty() && a.unsupported.is_none() && first.utt.content.is_some() {
+            if says(first, text) {
+                return;
+            }
+            keep = !collapsed(first, text);
         }
     }
-    let Some(r) = direct(text).or_else(|| by_group(text, cx)) else { return };
+    let Some(r) = direct(text, cx).or_else(|| by_group(text, cx)) else { return };
+    if keep {
+        let message = reading_to_mcl(&r).0;
+        let mut first = a.readings[0].clone();
+        if let Some(c) = first.utt.content.as_mut() {
+            c.frame = Some(Frame { tense: None, aspect: None, modality: Modality::None, act: None, message: Some(Box::new(message)) });
+        }
+        a.readings[0] = first.clone();
+        if let Some(s) = a.sentences.first_mut() {
+            *s = first;
+        }
+        return;
+    }
     a.readings = vec![r.clone()];
     a.sentences = vec![r];
     a.unknown = Vec::new();
@@ -497,7 +549,7 @@ mod scratch {
                 eprintln!("{l:?}: line {:?} group {:?} q {} before {:?} after {:?}", c.line, c.group, c.question, c.before, c.after);
                 if let Some(f) = frame_of(&c.group) { eprintln!("  msg {:?}", clause_message(&c, &f).map(|m| m.spell())); }
             }
-            eprintln!("{l:?}: direct {:?}", direct(l).is_some());
+            eprintln!("{l:?}: direct {:?}", direct(l, &cx).is_some());
         }
     }
 }
