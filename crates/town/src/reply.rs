@@ -816,7 +816,7 @@ fn respond_one(
         Act::AskWh(Wh::Whose) => whose(me, c?, ctx, g, reg, slow),
         Act::AskIf if c.is_some_and(|c| c.pred == Concept::Have) => have(me, c?, ctx, g, reg, slow, tr.organic),
         Act::AskWh(Wh::HowMuch) | Act::Request
-            if c.is_some_and(|c| matches!(c.pred, Concept::Cost | Concept::Buy | Concept::Give | Concept::Take) || (c.pred == Concept::Sell && c.agent == Arg::Addressee)) =>
+            if c.is_some_and(|c| matches!(c.pred, Concept::Cost | Concept::Buy | Concept::Give | Concept::Take) || (c.pred == Concept::Sell && c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { concept, .. } if kind_for(concept, me, g, tr.organic).is_some()))) =>
         {
             price(me, asker, c?, ctx, g, reg, slow, tr)
         }
@@ -906,6 +906,8 @@ fn respond_one(
             let ask = answers::requests::Ask { me, asker, now, reg: direct(reg), g, willing: w };
             match c.and_then(|c| answers::requests::generic_refusal(&ask, c)) {
                 Some(p) => Some((p, None, 3 + slow)),
+                // A request to part with goods is refused as before; any other that nothing grounds is not understood.
+                None if c.is_some_and(|c| matches!(c.pred, Concept::Sell | Concept::Lend | Concept::Give)) => Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 3 + slow)),
                 None => Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 3 + slow)),
             }
         }
