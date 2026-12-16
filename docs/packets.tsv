@@ -132,7 +132,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 5L3	5	L	5L2,3L6	S	done		Roles from valency, and every kind of question: how long, how far, how often, which, what time, what kind, whose	`english/roles.rs`	tests per verb class and question
 5L4	5	L	5L3,4L8	S	done		Constructions recognised: a clause plan to MCL; an indirect request or question to its direct act; a conditional to its operator; reported s	`english/constructions/`, `english/read.rs`	each construction of 4L7 and 4L8 reads back
 5L5	5	L	5L4,2L7	S	done		"Reference to the context: mentions become records; ""And you?"", ""Why not?"", ""the cheaper one"", ""they"", ""we"" resolve"	`english/read.rs`	the follow-up set of the corpus
-5L6	5	L	5L4	S	open		A line gives a sequence of messages; an ambiguity gives alternatives with what tells them apart; parts not understood keep their spans	`english/read.rs`, `mcl/`	"""I saw the man with a telescope"" gives two"
+5L6	5	L	5L4	S	done		A line gives a sequence of messages; an ambiguity gives alternatives with what tells them apart; parts not understood keep their spans	`english/read.rs`, `mcl/`	"""I saw the man with a telescope"" gives two"
 5L7	5	L	3L7	S	done		General vocabulary: about 3,000 lemmas with a part of speech, a class and the nearest concept, written class by class; a word known only by 	`english/general.rs`	unknown tokens of the development corpus under 2 percent
 5L8	5	L	2L11	S	done		Formulas: about 300 fixed expressions and discourse markers with what they do	`english/formula.rs`	each has a reading
 5L9	5	L	5L5,4L11	S	open		The gate: everything the composer can say reads back as the same MCL, exhaustively to depth two and by sample beyond	`english/` (tests)	all of it, with no exception list
@@ -143,7 +143,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 5S4	5	S	5S2	H	open		Learning in play on by default if 0S3 and 5S2 show no harm; otherwise off, with the reason written	`app-game/src/main.rs` (one default), `town`	decision recorded with its numbers
 5S5	5	S	1S3	S	open		Character: the eleven further traits, drawn from the seed and used in weighing	`world` (temperament), `genesis`, `town/src/weigh.rs`	two people in the same situation choose differently by trait, in a test per trait
 5S6	5	S	5S5	S	open		Neuroticism in full: an unclear event is read worse; confirmation is sought; rates of growth and recovery of stress	`sim`, `town`	the boar example of the brief gives the five reactions
-5S7	5	S	1S3	S	open		Needs extended to the eight of the brief, with physiology	`town/src/drive.rs`, `sim`	each need moves and is acted on
+5S7	5	S	1S3	S	done		Needs extended to the eight of the brief, with physiology	`town/src/drive.rs`, `sim`	each need moves and is acted on
 5S8	5	S	3S1	S	open		Memory: a count of recalls, an emotional weight, fading by importance and feeling, a fact kept after its source is forgotten; 256 episodes a	`know`	a rumour without a source arises in a 30-day run
 5S9	5	S	3S6	S	open		Belief about belief to any depth the operators allow; attention and working memory as limits on what enters a context	`know`, `town/src/context.rs`	"""A believes B believes X"" is held and used in a test"
 5S10	5	S	5S2,5S3	H	open		Network against rules again: behaviour, adaptation, speed	runs; overmind.md	reported against 0S3
@@ -162,13 +162,13 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 6S2	6	S	6S1	S	open		Acts handled by minds: order, permit, forbid, advise, complain, praise, comfort, confirm, deny, introduce, report, correct, explain, describ	`town/src/reply.rs`, `motive.rs`, `answers/`	each has a reply and can be started, in a test
 6S3	6	S	1S3	S	done		The town's state, true and believed: food security, economic stability, public trust, felt safety, cohesion, known threats, public needs; th	`overmind/src/town.rs`, `town`	a hidden shortage is absent from the leader's picture
 6S4	6	S	6S3	S	open		Collective belief and the town's memory as a thing of its own, apart from the chronicle and the board	`overmind`, `know`	the town can hold something false
-6S5	6	S	6S3	S	open		The leader: an ordinary mind with other information and other actions; notices and tasks with a cause, an author, a receiver, a budget, a de	`overmind/src/standing.rs`, `town/src/project.rs`, `board.rs	a task is published from a reported need and lapses when the cause is gone
+6S5	6	S	6S3	S	partial		The leader: an ordinary mind with other information and other actions; notices and tasks with a cause, an author, a receiver, a budget, a de	`overmind/src/standing.rs`, `town/src/project.rs`, `board.rs	a task is published from a reported need and lapses when the cause is gone
 6S6	6	S	6S5,6S2	S	open		Orders through MCL: the receiver may accept, refuse, bargain, postpone or judge it impossible	`town`	all five outcomes occur in a 30-day run
 6S7	6	S	6S5	S	open		The leader's economy: common stores by decision, hiring and organising work, taxes, repairs, local rules, reaction to shortage, warnings, de	`town`, `sim`	each power used at least once in 100 days on 5 seeds, through the ledger
 6S8	6	S	6S5	S	open		Tasks that arise: the general chain from any unmet need through reports to a task that the player or a villager takes; the world does not wa	`town/src/intent.rs`, `project.rs`	the woodcutter's chain of the brief happens from a removed person
 6S9	6	S	6S3	S	open		Groups and localities with their own mood and standing	`overmind/src/group.rs`	two groups of one town differ and persist
 6S10	6	S	6S7	H	open		One leader, a highly neurotic leader, a change of leader: the same seed gives different histories	runs; overmind.md	reported
-6G1	6	G	5G4	S	open		Animation tied to the real state: idle, walk, run, talk, listen, work, carry, chop	`art`, `app-game/src/view.rs`	a sheet of each; probe state matches the picture
+6G1	6	G	5G4	S	done		Animation tied to the real state: idle, walk, run, talk, listen, work, carry, chop	`art`, `app-game/src/view.rs`	a sheet of each; probe state matches the picture
 6G2	6	G	6G1	S	open		Animation: attack, defend, hit, stunned, sleep, death; animals	`art`, `app-game/src/beasts.rs`	a sheet of each
 6G3	6	G	2G6	S	done		Objects used through one mechanism of capabilities: tree (look, fell), bush, flowers, stone, door, chest, bed, chair, well, fire, table, fen	`world` (capabilities), `app-game/src/game.rs`	each object offers and performs its actions by key and mouse
 6G4	6	G	6G2	S	open		Combat that can be read: start, target, attack, damage, end; marks of damage; the enemy's portrait; states named	`app-game`, `art`	a fight with the boar by probe and pictures

@@ -297,3 +297,7 @@ toast text="You sleep until morning. It is 06:00."
 ```
 
 A tree refuses without an axe and falls with one (twenty minutes, eight wood, `terrain rev` 0 to 1); the well and the inn door act at once; a bed in an empty home at night passes the night to 06:00 of the next day, and the last `state`, at 06:00 with the household home again, shows the row dimmed: "It is not your bed." (the same refusal by day). The coordinates are seed 1 of the 44-tile town: the tree at 22,3 stands north of 22,4, the inn door is at 13,20, the home with no one in it at 20:30 is the one whose door is at 23,8.
+
+## Action rows (6G1)
+
+`person` and `player` rows carry `action=` (idle, walk, run, talk, listen, hammer, dig, tend, chop), taken from the same function that draws the figure (`figures::action_of`). The `player` row also carries `carrying=` when wood, planks, grain or flour are in hand.

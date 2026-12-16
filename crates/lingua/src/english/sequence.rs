@@ -468,7 +468,7 @@ fn referent(slice: &str, at: usize, a: &Analysis, cx: &LanguageContext) -> Optio
                 *x = t.clone();
             }
         }
-        let score = 72u8.saturating_sub(2 * k as u8);
+        let score = 72u8.saturating_sub((2 * k).min(72) as u8);
         alts.push(Alternative { reading: reading_of(base, k_c, score), feature: Feature::Referent { word, is: t.clone() }, score });
     }
     // the town's own repair asks "Which one do you mean?" for a referent: not asked twice
