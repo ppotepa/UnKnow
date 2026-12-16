@@ -296,6 +296,12 @@ impl Town {
         self.life.set_culture(&self.sim);
     }
 
+    /// Turns the memory model on (`--memory on`, packet 5S8): recalls are counted and a heavy or often
+    /// recalled belief outlives its source as a rumour. Call it right after `start`.
+    pub fn enable_memory(&mut self) {
+        self.soc.minds.enable_lore();
+    }
+
     /// Turns the affect model on (`--affect on`); call it right after `start`.
     pub fn enable_affect(&mut self) {
         self.life.set_affect(true, &mut self.soc);
@@ -644,6 +650,7 @@ fn main() -> std::io::Result<()> {
   --fixture flour|flour-no-player|flour-far|flour-far-no-player  Start from the Missing Flour fixture (six people, the inn at noon of day 2) instead of a generated town; use with --speech organic\n\
   --speech-metrics          Print measures of speech at the end: lines per resident per day, exact repeats, distinct share, no-motive share, chat answers (per-mille)\n\
   --state                   Each morning: the town's true state beside the one a reader of the board holds, and the gap (a line on the run and in the chronicle; read-only)\n\
+  --memory off|on           Recall counts, emotional weight, and heavy beliefs kept as rumours after their source (packet 5S8; default off)\n\
   --leader off|calm|neurotic  Each morning the villagers report to a leader who posts tasks, hires and pays wages (packet 6S11; off by default)\n\
   --leader-change DAY       On that day the office holder changes, to a leader of the other kind (needs --leader)\n\
   --person-reward           Each morning: the reward of each person for the day before, in thousandths (a line in the chronicle, the first five on the run; read-only)\n\
@@ -671,6 +678,8 @@ fn main() -> std::io::Result<()> {
     let leader_word = take_word(&mut args, "--leader")?;
     let leader_kind = leader_run::parse_kind(leader_word.as_deref()).map_err(std::io::Error::other)?;
     let leader_change = take_word(&mut args, "--leader-change")?.map(|w| w.parse::<u32>().map_err(|_| std::io::Error::other("--leader-change needs a day number"))).transpose()?;
+    let memory_word = take_word(&mut args, "--memory")?;
+    let memory_on = match memory_word.as_deref() { None | Some("off") => false, Some("on") => true, Some(o) => return Err(std::io::Error::other(format!("unknown --memory {o}; use off or on"))) };
     let collective_on = args.iter().any(|a| a == "--collective");
     args.retain(|a| a != "--collective");
     let timing = args.iter().any(|a| a == "--timing");
@@ -792,6 +801,7 @@ fn main() -> std::io::Result<()> {
     if speech == town::organic::SpeechMode::Organic { town.enable_organic_speech(); }
     if state_on { town.enable_state(); }
     if collective_on { town.enable_collective(); }
+    if memory_on { town.enable_memory(); }
     if person_on { town.enable_person_reward(); }
     if let Some(k) = leader_kind { town.enable_leader(k, leader_change); }
     if timing { town.enable_timing(); }
@@ -866,6 +876,11 @@ fn main() -> std::io::Result<()> {
     }
     if let Some(r) = &town.leader { println!("{}", r.summary(&town)); }
     if leader_word.is_some() { println!("trades {}", leader_run::trades(&town)); }
+    if memory_on {
+        let folk = town.sim.world().people.len();
+        let without: usize = (0..folk as u32).map(|i| town.soc.minds.rumours_without_source(kernel::PersonId(i)).len()).sum();
+        println!("memory: {} rumours kept after their source, {} held now without one", town.soc.minds.rumours_made(), without);
+    }
     println!("state hash {:016x}", town.hash());
     if let Some(m) = town.life.minds() {
         // Read-only: what the network's decision heads counted; never in the hash.
