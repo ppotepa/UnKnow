@@ -188,7 +188,8 @@ fn pick_of(w: &str) -> Option<Pick> {
 /// the index of "the", the index after the span, the pick.
 fn comparison(w: &[String]) -> Option<(usize, usize, Pick)> {
     for i in 0..w.len() {
-        if !matches!(w[i].as_str(), "the" | "that" | "this") {
+        let article = w[i].as_str();
+        if !matches!(article, "the" | "that" | "this" | "a" | "an") {
             continue;
         }
         let mut j = i + 1;
@@ -204,6 +205,10 @@ fn comparison(w: &[String]) -> Option<(usize, usize, Pick)> {
         } else {
             continue;
         };
+        // "a"/"an" only with a price word: "a cheaper one", never "a first one" or "a other one"
+        if matches!(article, "a" | "an") && !matches!(pick, Pick::Cheapest | Pick::Dearest) {
+            continue;
+        }
         if w.get(j).is_some_and(|x| x == "one" || x == "ones") {
             return Some((i, j + 1, pick));
         }
@@ -293,10 +298,20 @@ pub fn resolve(text: &str, cx: &LanguageContext) -> Option<Analysis> {
 /// ambiguous.
 fn compare(w: &[String], from: usize, to: usize, pick: Pick, cx: &LanguageContext) -> Analysis {
     let set = things(cx);
+    let indefinite = matches!(w[from].as_str(), "a" | "an");
     let chosen = choose(&set, pick);
-    let mut words: Vec<String> = w[..from].to_vec();
+    // "is there a cheaper one" / "have you got a cheaper one": the same question in a shape the parser reads
+    let (head, tail): (Vec<String>, &[String]) = if indefinite && w[..from].ends_with(&["is".to_string(), "there".to_string()]) {
+        let lead = w[..from].len();
+        (w[..lead - 2].iter().cloned().chain(["do", "you", "have"].map(String::from)).collect(), &w[to..])
+    } else {
+        (w[..from].to_vec(), &w[to..])
+    };
+    // the indefinite asks whether another of the thing in hand exists: with no pick to compare, the newest thing
+    let chosen = if indefinite && matches!(chosen, Ok(None)) { set.last().map(|m| Ok(Some((*m).clone()))).unwrap_or(Ok(None)) } else { chosen };
+    let mut words: Vec<String> = head;
     words.push("it".into());
-    words.extend(w[to..].iter().cloned());
+    words.extend(tail.iter().cloned());
     let line = words.join(" ");
     let mut c2 = cx.clone();
     c2.last = None;
