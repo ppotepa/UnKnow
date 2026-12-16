@@ -774,6 +774,7 @@ pub(crate) fn state(g: &Game) -> Vec<String> {
         out.push(Row::new("toast").kv("text", text).done());
     }
     out.push(card_row(g));
+    out.push(Row::new("audible").kv("music", if g.audible.music { "on" } else { "off" }).kv("effects", if g.audible.effects { "on" } else { "off" }).kv("volume", g.audible.volume).done());
     if g.say.on {
         let text = g.say.editor.text();
         let cursor = text[..g.say.editor.cursor().min(text.len())].chars().count();

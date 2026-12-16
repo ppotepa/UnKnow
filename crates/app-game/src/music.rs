@@ -7,21 +7,28 @@ use audio::{Cue, ThemeId};
 const FEAR_FRAMES: u32 = 360;
 /// Frames between two steps down of Fear's intensity (3 s).
 const FEAR_STEP: u32 = 180;
-/// Frames a calmer theme must be wished for before it replaces the current one (1 s).
-const SETTLE_FRAMES: u32 = 60;
+/// Frames a calmer theme must be wished for before it replaces the current one (3 s).
+const SETTLE_FRAMES: u32 = 180;
 /// Frames an intensity must have been lower before it drops (3 s).
 const DROP_FRAMES: u32 = 180;
 /// Tension from which the town's mood theme is wished.
 const TENSION_THEME: u16 = 40_000;
-/// Tension from which Day is livelier and Night is not silent.
+/// Tension from which Day and Night gain a layer.
 const TENSION_LIVELY: u16 = 20_000;
+/// Tension from which Day plays in full.
+const TENSION_FULL: u16 = 30_000;
+/// The share of its level the music keeps while the player is in a talk.
+pub const TALK_DUCK: u8 = 50;
+/// Frames of music before it may rest (75 s).
+const PLAY_FRAMES: u32 = 75 * 60;
+/// The shortest rest, in frames (40 s), and how much longer the longest is (40 s more).
+const REST_MIN: u32 = 40 * 60;
+const REST_SPAN: u32 = 40 * 60;
 
 /// What the director needs to know about this frame.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(not(test), allow(dead_code))]
 pub struct Situation {
-    /// `Some(recognised)` while in a conversation.
-    pub talking: Option<bool>,
     /// The player is in the tavern.
     pub in_tavern: bool,
     /// Game hour, 0 to 23.
@@ -32,8 +39,6 @@ pub struct Situation {
     pub fright: bool,
     /// The dinner bell rang this frame.
     pub bell: bool,
-    /// Start of a run, or the title.
-    pub title: bool,
 }
 
 /// What the music is told to do.
@@ -108,20 +113,13 @@ impl Director {
         out
     }
 
-    /// The theme wished this frame, by precedence.
+    /// The theme wished this frame, by precedence. A talk changes no theme (the music ducks
+    /// under it instead, `TALK_DUCK`), and a run starts on the theme of its place and hour:
+    /// every change of theme is a change of key and tempo, and there were too many (owner,
+    /// 2026-12-16). Friend, Stranger and Hearth are not wished by anything now.
     fn wish(&self, s: &Situation) -> ThemeId {
         if self.fear_left > 0 {
             return ThemeId::Fear;
-        }
-        if let Some(recognised) = s.talking {
-            return if recognised {
-                ThemeId::Friend
-            } else {
-                ThemeId::Stranger
-            };
-        }
-        if s.title {
-            return ThemeId::Hearth;
         }
         if s.tension >= TENSION_THEME {
             return ThemeId::Tension;
@@ -187,9 +185,59 @@ impl Director {
     }
 }
 
-/// Conversation and Fear change at once; every other change waits for its settle time.
+/// Fear comes and goes at once; every other change waits for its settle time.
 fn immediate(theme: ThemeId) -> bool {
-    matches!(theme, ThemeId::Fear | ThemeId::Friend | ThemeId::Stranger)
+    theme == ThemeId::Fear
+}
+
+/// Lets the calm themes rest between passes of their loop, so that the music is not a wall:
+/// after `PLAY_FRAMES` of music, at the next end of the loop, it rests for 40 to 80 seconds
+/// (drawn from the seed and the count of rests), then the theme comes back from its first bar.
+#[derive(Clone, Debug, Default)]
+#[cfg_attr(not(test), allow(dead_code))]
+pub struct Breath {
+    seed: u64,
+    /// Frames of music since the last rest.
+    played: u32,
+    /// Frames of rest left.
+    rest_left: u32,
+    /// The passes of the loop seen on the last frame.
+    passes: u32,
+    /// Rests taken.
+    count: u64,
+}
+
+#[cfg_attr(not(test), allow(dead_code))]
+impl Breath {
+    pub fn new(seed: u64) -> Self {
+        Breath { seed, ..Breath::default() }
+    }
+
+    /// Called once per frame with the theme the music is on and the passes of its loop
+    /// (`audio::Music::passes`). True while the music should rest.
+    pub fn update(&mut self, theme: Option<ThemeId>, passes: u32) -> bool {
+        // Tension and Fear are news: they end a rest and never take one.
+        if !matches!(theme, Some(ThemeId::Day | ThemeId::Night | ThemeId::Tavern | ThemeId::Hearth | ThemeId::Friend | ThemeId::Stranger)) {
+            *self = Breath { seed: self.seed, count: self.count, passes, ..Breath::default() };
+            return false;
+        }
+        if self.rest_left > 0 {
+            self.rest_left -= 1;
+            self.played = 0;
+            self.passes = passes;
+            return self.rest_left > 0;
+        }
+        self.played += 1;
+        let came_round = passes > self.passes;
+        self.passes = passes;
+        if came_round && self.played >= PLAY_FRAMES {
+            self.count += 1;
+            let draw = (self.seed ^ self.count).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 40;
+            self.rest_left = REST_MIN + (draw % u64::from(REST_SPAN)) as u32;
+            return true;
+        }
+        false
+    }
 }
 
 /// The intensity a theme asks for in this situation.
@@ -201,13 +249,13 @@ fn intensity(theme: ThemeId, s: &Situation, fear_age: u32) -> u8 {
             50_000..=59_999 => 2,
             _ => 3,
         },
-        ThemeId::Day => {
-            if s.tension >= TENSION_LIVELY {
-                3
-            } else {
-                2
-            }
-        }
+        // Day is calm by default: bed, bass and the tune. The light percussion and the second
+        // tune come only with the town's mood.
+        ThemeId::Day => match s.tension {
+            t if t >= TENSION_FULL => 3,
+            t if t >= TENSION_LIVELY => 2,
+            _ => 1,
+        },
         ThemeId::Night => {
             if s.tension >= TENSION_LIVELY {
                 2
@@ -230,13 +278,11 @@ pub fn situation(g: &crate::game::Game, last: kernel::GameTime) -> Situation {
     let now = g.sim.now();
     let world = g.sim.world();
     Situation {
-        talking: g.conv.as_ref().map(|c| g.known.recognised(c.who)),
         in_tavern: g.room.as_ref().is_some_and(|r| world.place(r.place).kind == world::PlaceKind::Tavern),
         hour: ((now.0 % GameTime::DAY) / GameTime::HOUR) as u8,
         tension: g.sim.mood().level().0,
         fright: g.player_tension.anxiety.0 >= FRIGHT_ANXIETY,
         bell: g.winter.as_ref().is_some_and(|w| last < w.clock.bell && now >= w.clock.bell),
-        title: g.age < 240,
     }
 }
 
@@ -278,7 +324,7 @@ mod tests {
     fn fright_gives_fear_at_once_with_a_stinger() {
         let mut d = Director::new();
         let first = d.update(&day());
-        assert_eq!(first, vec![cue(ThemeId::Day, 2)]);
+        assert_eq!(first, vec![cue(ThemeId::Day, 1)]);
         let s = Situation {
             fright: true,
             ..day()
@@ -311,7 +357,7 @@ mod tests {
             360,
             Cue {
                 theme: ThemeId::Day,
-                intensity: 2
+                intensity: 1
             }
         )));
         let calm = got.iter().find(|(_, c)| c.theme == ThemeId::Day);
@@ -336,20 +382,69 @@ mod tests {
     }
 
     #[test]
-    fn recognised_talk_gives_friend_and_stranger_gives_stranger_at_once() {
-        let mut d = Director::new();
-        d.update(&day());
-        let friend = Situation {
-            talking: Some(true),
-            ..day()
+    fn a_run_starts_on_the_theme_of_its_place_and_hour() {
+        assert_eq!(Director::new().update(&day()), vec![cue(ThemeId::Day, 1)]);
+        let inn = Situation { in_tavern: true, ..day() };
+        assert_eq!(Director::new().update(&inn), vec![cue(ThemeId::Tavern, 2)]);
+        let night = Situation { hour: 23, ..Situation::default() };
+        assert_eq!(Director::new().update(&night), vec![cue(ThemeId::Night, 1)]);
+    }
+
+    /// Frames of `theme` at `passes_per` frames a pass; returns the frames on which the music rested.
+    fn breathe(b: &mut Breath, theme: ThemeId, frames: u32, pass_frames: u32) -> Vec<u32> {
+        (0..frames).filter(|&i| b.update(Some(theme), i / pass_frames)).collect()
+    }
+
+    #[test]
+    fn the_music_rests_after_its_time_at_the_end_of_a_pass_and_comes_back() {
+        for seed in 0..20u64 {
+            let mut b = Breath::new(seed);
+            // A loop of 50 seconds: the first end of a pass after 75 seconds is at 100 seconds.
+            let rested = breathe(&mut b, ThemeId::Day, 100 * 60 + 1, 50 * 60);
+            assert_eq!(rested, vec![100 * 60], "seed {seed}: the rest starts at the second end of the loop");
+            // The theme starts again after the rest (the passes count from zero).
+            let mut frames = 1u32;
+            while b.update(Some(ThemeId::Day), 0) {
+                frames += 1;
+            }
+            assert!((REST_MIN..REST_MIN + REST_SPAN).contains(&frames), "seed {seed}: a rest of {frames} frames");
+            let again = breathe(&mut b, ThemeId::Day, 100 * 60 + 1, 50 * 60);
+            assert_eq!(again.first().copied(), Some(100 * 60), "seed {seed}: the next rest waits as long");
+        }
+    }
+
+    #[test]
+    fn the_rests_differ_in_length_and_repeat_for_a_seed() {
+        let lengths = |seed: u64| {
+            let mut b = Breath::new(seed);
+            (0..6)
+                .map(|_| {
+                    breathe(&mut b, ThemeId::Night, 80 * 60 + 1, 20 * 60);
+                    let mut frames = 1u32;
+                    while b.update(Some(ThemeId::Night), 0) {
+                        frames += 1;
+                    }
+                    frames
+                })
+                .collect::<Vec<_>>()
         };
-        assert_eq!(d.update(&friend), vec![cue(ThemeId::Friend, 2)]);
-        let stranger = Situation {
-            talking: Some(false),
-            ..day()
-        };
-        assert_eq!(d.update(&stranger), vec![cue(ThemeId::Stranger, 2)]);
-        assert_eq!(d.update(&day()), vec![cue(ThemeId::Day, 2)]);
+        let a = lengths(7);
+        assert_eq!(a, lengths(7));
+        let mut distinct = a.clone();
+        distinct.sort_unstable();
+        distinct.dedup();
+        assert!(distinct.len() >= 4, "{a:?}");
+    }
+
+    #[test]
+    fn fear_and_tension_end_a_rest_and_take_none() {
+        let mut b = Breath::new(1);
+        breathe(&mut b, ThemeId::Day, 100 * 60 + 1, 50 * 60);
+        assert!(b.update(Some(ThemeId::Day), 0), "resting");
+        assert!(!b.update(Some(ThemeId::Fear), 0), "Fear is heard at once");
+        assert!(breathe(&mut b, ThemeId::Fear, 400 * 60, 12 * 60).is_empty());
+        assert!(breathe(&mut b, ThemeId::Tension, 400 * 60, 20 * 60).is_empty());
+        assert!(!b.update(None, 0));
     }
 
     #[test]
@@ -368,17 +463,17 @@ mod tests {
     }
 
     #[test]
-    fn night_comes_after_one_second_of_wish() {
+    fn night_comes_after_three_seconds_of_wish() {
         let mut d = Director::new();
         run(&mut d, &day(), 60);
         let night = Situation {
             hour: 22,
             ..Situation::default()
         };
-        let frames = run(&mut d, &night, 80);
+        let frames = run(&mut d, &night, 200);
         let got = cues(&frames);
         assert_eq!(got.len(), 1);
-        assert_eq!(got[0].0, 59, "Night at the 60th frame of the wish");
+        assert_eq!(got[0].0, 179, "Night at the 180th frame of the wish");
         assert_eq!(got[0].1.theme, ThemeId::Night);
         assert_eq!(got[0].1.intensity, 1, "Night is not silent at quiet tension");
     }
@@ -392,11 +487,6 @@ mod tests {
                 in_tavern: (i / 37) % 2 == 0,
                 hour: ((i / 50) % 24) as u8,
                 tension: ((i / 13) % 7) as u16 * 10_000,
-                talking: if (i / 90) % 5 == 0 {
-                    Some(i % 2 == 0)
-                } else {
-                    None
-                },
                 fright: i % 401 == 0,
                 ..Situation::default()
             });
@@ -413,7 +503,7 @@ mod tests {
     }
 
     #[test]
-    fn the_usual_levels_are_one_higher_and_fear_is_unchanged() {
+    fn day_is_calm_until_the_mood_rises_and_fear_is_unchanged() {
         let quiet = day();
         let lively = Situation {
             tension: TENSION_LIVELY,
@@ -424,8 +514,13 @@ mod tests {
             tension,
             ..Situation::default()
         };
-        assert_eq!(intensity(ThemeId::Day, &quiet, 0), 2);
-        assert_eq!(intensity(ThemeId::Day, &lively, 0), 3);
+        let full = Situation {
+            tension: TENSION_FULL,
+            ..day()
+        };
+        assert_eq!(intensity(ThemeId::Day, &quiet, 0), 1);
+        assert_eq!(intensity(ThemeId::Day, &lively, 0), 2);
+        assert_eq!(intensity(ThemeId::Day, &full, 0), 3);
         assert_eq!(intensity(ThemeId::Night, &night(0), 0), 1);
         assert_eq!(intensity(ThemeId::Night, &night(TENSION_LIVELY), 0), 2);
         assert_eq!(intensity(ThemeId::Tavern, &quiet, 0), 2);
@@ -461,22 +556,15 @@ mod tests {
     }
 
     #[test]
-    fn the_title_gives_hearth_and_high_tension_gives_tension_after_one_second() {
-        let mut d = Director::new();
-        let title = Situation {
-            title: true,
-            ..day()
-        };
-        assert_eq!(d.update(&title), vec![cue(ThemeId::Hearth, 2)]);
-
+    fn high_tension_gives_tension_after_three_seconds() {
         let mut d = Director::new();
         d.update(&day());
         let mood = Situation {
             tension: 60_000,
             ..day()
         };
-        let got = cues(&run(&mut d, &mood, 80));
-        // Day rises to 3 at once (tension >= 20000); Tension replaces it after 1 s
+        let got = cues(&run(&mut d, &mood, 200));
+        // Day rises to 3 at once (tension >= 30000); Tension replaces it after 3 s
         assert_eq!(
             got,
             vec![
@@ -488,7 +576,7 @@ mod tests {
                     }
                 ),
                 (
-                    59,
+                    179,
                     Cue {
                         theme: ThemeId::Tension,
                         intensity: 3

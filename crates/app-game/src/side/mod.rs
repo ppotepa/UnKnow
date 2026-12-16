@@ -92,6 +92,7 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     if g.winter_cursor().is_some() && crate::windows::kind(g).is_none() {
         crate::winter_view::draw(&mut present::canvas::Canvas::new(frame), g);
     }
+    crate::audible::draw(frame, g);
     if strip_drawn(g) {
         crate::hints::draw(frame, g, &focus.offers);
     }
@@ -317,6 +318,9 @@ pub(crate) fn drag(g: &mut Game, item: world::items::Item, to_figure: bool) -> R
 /// tab or row of the book acts as in `book::click`, the chat takes the keys. A click on
 /// the world is left to the pointer.
 pub(crate) fn click(g: &mut Game, x: i32, y: i32) -> bool {
+    if crate::audible::click(g, x, y) {
+        return true;
+    }
     let Ok(mut placed) = crate::screen::solve(g.screen.table, g.screen.frame) else { return false };
     // While a talk is in the side a click on its composer chooses that row as Enter does; a
     // click on the world does nothing (the old talk screen's rows are not there to hit).
@@ -676,8 +680,13 @@ mod tests {
         let (v, s, d) = (g.screen.world, g.screen.side, g.screen.dock.unwrap());
         let w = DEFAULT_W as i32;
         let at = |x: i32, y: i32| frame.pixels[(y * w + x) as usize];
+        // The two sound buttons are the one thing drawn over the world (audible.rs).
+        let buttons = crate::audible::audible_rects(&g).unwrap();
         for y in v.y..v.y + v.h {
             for x in v.x..v.x + v.w {
+                if buttons.iter().any(|r| r.contains(x, y)) {
+                    continue;
+                }
                 assert_eq!(at(x, y), SENTINEL, "the side drew at {x},{y} in the world");
             }
         }

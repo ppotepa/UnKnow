@@ -1,6 +1,7 @@
 //! The game: wires the adapters to the core and runs the frame loop.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod audible;
 mod beasts;
 mod board;
 mod board_screen;
@@ -438,6 +439,7 @@ fn probe_only(_: &Options) -> bool {
 struct Sound {
     music: Music,
     director: music::Director,
+    breath: music::Breath,
     said: usize,
     last: kernel::GameTime,
 }
@@ -445,28 +447,39 @@ struct Sound {
 #[cfg_attr(not(windows), allow(dead_code))]
 impl Sound {
     fn new(game: &Game) -> Self {
-        Sound { music: Music::new(game.sim.world().params.seed), director: music::Director::new(), said: 0, last: game.sim.now() }
+        let seed = game.sim.world().params.seed;
+        Sound { music: Music::new(seed), director: music::Director::new(), breath: music::Breath::new(seed), said: 0, last: game.sim.now() }
     }
 
     /// Turns what just happened in the game into notes: steps and speech on the effect
     /// voices, and the director's orders to the music (docs/music-knowledge.md).
     fn cues(&mut self, game: &Game) {
-        if game.walked % 16 == 1 {
+        let heard = game.audible;
+        self.music.set_music(heard.music);
+        self.music.set_volume((u32::from(audio::music::DEFAULT_VOLUME) * u32::from(heard.volume.min(100)) / 100) as u8);
+        // A talk changes no theme: the music steps back under it.
+        self.music.duck(if game.conv.is_some() { music::TALK_DUCK } else { 100 });
+        if game.walked % 16 == 1 && heard.effects {
             self.music.effect(0, audio::footstep(false));
         }
-        let speaking = game.bubbles.len() + game.conv.as_ref().map_or(0, |c| c.talk.exchanges() as usize);
-        if speaking > self.said {
-            self.music.effect(1, audio::blip(game.age as u32));
+        // Only a line of the player's own talk blips. Every bubble of the town's chatter did
+        // before, which in a living town was a blip every second or two.
+        let said = game.conv.as_ref().map_or(0, |c| c.talk.exchanges() as usize);
+        if said > self.said && heard.effects {
+            self.music.blip(game.age as u32);
         }
-        self.said = speaking;
+        self.said = said;
         let now = music::situation(game, self.last);
         self.last = game.sim.now();
         for order in self.director.update(&now) {
             match order {
                 music::Order::Cue(c) => self.music.cue(c),
-                music::Order::Stinger(t) => self.music.stinger(t),
+                music::Order::Stinger(t) if heard.music => self.music.stinger(t),
+                music::Order::Stinger(_) => {}
             }
         }
+        let rest = self.breath.update(self.music.now().theme, self.music.passes());
+        self.music.rest(rest);
     }
 }
 
@@ -533,6 +546,7 @@ fn session_with(o: &Options, logged: bool, speech: Option<town::organic::SpeechM
     }) {
         game.enable_leader(character);
     }
+    game.audible = audible::audible_of(&args());
     game.resize_board(o.board);
     // The town speaks while it catches up: it may name only those the player knows (no one yet).
     game.sync_known();
@@ -1036,6 +1050,46 @@ mod tests {
     #[test]
     fn the_same_keys_give_the_same_state_twice() {
         assert_eq!(keyed(), keyed());
+    }
+
+    fn rendered(s: &mut Sound, n: usize) -> i32 {
+        let mut out = vec![0i16; n];
+        s.music.render(&mut out);
+        out.iter().map(|&x| (x as i32).abs()).max().unwrap_or(0)
+    }
+
+    fn heard(music: bool, effects: bool, walked: u32) -> i32 {
+        let mut g = game::Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+        g.audible = audible::Audible { music, effects, volume: 100 };
+        let mut s = Sound::new(&g);
+        s.cues(&g);
+        rendered(&mut s, 16384);
+        g.walked = walked;
+        s.cues(&g);
+        rendered(&mut s, 2048);
+        rendered(&mut s, 2048)
+    }
+
+    #[test]
+    fn music_off_is_near_silence_but_a_step_still_sounds() {
+        assert!(heard(true, true, 0) > 8, "the music plays");
+        assert!(heard(false, true, 0) <= 8, "music off: silence");
+    }
+
+    #[test]
+    fn effects_off_adds_no_step_note() {
+        let step = |effects: bool| {
+            let mut g = game::Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+            g.audible = audible::Audible { music: false, effects, volume: 100 };
+            let mut s = Sound::new(&g);
+            s.cues(&g);
+            rendered(&mut s, 16384);
+            g.walked = 1;
+            s.cues(&g);
+            rendered(&mut s, 600)
+        };
+        assert!(step(true) > 8, "a step sounds");
+        assert!(step(false) <= 8, "effects off: no step");
     }
 
     #[test]

@@ -71,7 +71,10 @@ $Rows = @(
     @{ Key = 'Zoom'; Label = 'Zoom'; Kind = 'choice'; Flag = '--zoom'; Choices = @('1', '2', '3'); Omit = '1'; Help = 'how close the camera starts' }
     @{ Key = 'Layout'; Label = 'Layout'; Kind = 'choice'; Flag = '--layout'; Choices = @('split', 'full', 'overlay'); Omit = 'split'; Help = 'the world beside the side panel, the world alone, or the panel over it' }
     @{ Key = 'Palette'; Label = 'Palette'; Kind = 'choice'; Flag = '--palette'; Choices = @('auto', '0', '1', '2', '3', '4', '5'); Omit = 'auto'; Help = 'auto follows the time of day' }
-    @{ Key = 'Sound'; Label = 'Sound'; Kind = 'choice'; Flag = '--mute'; Choices = @('on', 'off'); Omit = 'on'; Value = @{ off = '1' }; Help = 'music and sounds' }
+    @{ Key = 'Sound'; Label = 'Sound'; Kind = 'choice'; Flag = '--mute'; Choices = @('on', 'off'); Omit = 'on'; Value = @{ off = '1' }; Help = 'the sound device: off opens none, and the two buttons in the game do nothing' }
+    @{ Key = 'Music'; Label = 'Music'; Kind = 'choice'; Flag = '--music'; Choices = @('on', 'off'); Omit = 'on'; Value = @{ off = '0' }; Help = 'start with the music on or off (the music button in the game flips it)' }
+    @{ Key = 'MusicVolume'; Label = 'Music volume'; Kind = 'choice'; Flag = '--volume'; Choices = @('100', '75', '50', '25'); Omit = '100'; Help = 'the level of the music in percent; steps and speech keep theirs' }
+    @{ Key = 'Effects'; Label = 'Sound effects'; Kind = 'choice'; Flag = '--effects'; Choices = @('on', 'off'); Omit = 'on'; Value = @{ off = '0' }; Help = 'start with steps and speech sounds on or off (the sound button in the game flips it)' }
     @{ Key = 'Research'; Label = 'Research panel'; Kind = 'choice'; Flag = '--research'; Choices = @('off', 'on'); Switch = 'on'; Help = 'the panel of numbers over the side' }
     @{ Key = 'Extra'; Label = 'More options'; Kind = 'text'; Default = ''; Help = 'anything else, as typed on a command line' }
     @{ Kind = 'head'; Label = '' }

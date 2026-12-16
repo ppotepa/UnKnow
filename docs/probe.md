@@ -101,6 +101,7 @@ The examples in the table are illustrative; the field names of a response are th
 - `thing …` - one line per visible thing: `thing id=12 kind=table qty=1 x=5 y=7 room="The Inn"`. A thing inside a building has `room=<place name>`, and then its `x` and `y` are room tiles, the same tiles the room is drawn in, not town tiles.
 - `line …` - the last chat lines, oldest first: `line t=12:03 who="Ilse" text="Good day." src=heard`.
 - `toast text="..."` - a message on screen, if any.
+- `audible music=on effects=off volume=100` - the player's sound setting (`--music`, `--effects`, `--volume`, the two buttons in the world's top-left corner); always present, after the toast and the card.
 - `card title=".." offers=".." text=".."` - the card of what is in the ring.
 - `input text="How much" cursor=8` - the free line, if it is on.
 - With organic speech only (the default outside `--demo`; `--speech old` prints none of these):

@@ -226,6 +226,8 @@ pub struct Game {
     pub(crate) say: crate::side::say::State,
     /// The research panel (`--research`): None in player mode. Reads state only; in no hash.
     pub(crate) research: Option<crate::side::research::Research>,
+    /// What the player lets be heard (the two buttons in the world's corner). In no hash.
+    pub(crate) audible: crate::audible::Audible,
     /// What the mouse holds between a press and a release on the book. In no hash.
     pub(crate) hand: crate::side::Hand,
     /// What the player dropped, where it lies: the place (None outdoors), the tile and the item.
@@ -368,6 +370,7 @@ impl Game {
             diary: Vec::new(),
             say: crate::side::say::State::default(),
             research: None,
+            audible: crate::audible::Audible::default(),
             hand: crate::side::Hand::default(),
             ground: Vec::new(),
             learned: Vec::new(),
