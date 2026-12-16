@@ -79,7 +79,7 @@ fn leave_is_an_event() {
 
 #[test]
 fn what_is_left_is_the_stock() {
-    assert_eq!(read("Is there any bread left?"), read("Is there any bread?").replace("AskIf", "AskIf"));
+    assert_eq!(read("Is there any bread left?"), read("Is there any bread?"));
 }
 
 #[test]

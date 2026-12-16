@@ -10,7 +10,9 @@
    1 | call | D042 "call me rook"
    1 | charge | D144 "Who is in charge here?"
    1 | crowd | D293 "Never have I seen such a crowd."
+   1 | disagree [class-only] | D197 "I disagree."
    1 | failed | D304 "The harvest having failed, many left the town."
+   1 | favour [class-only] | D124 "Could you do me a favour?"
    1 | hungrier | D313 "The longer I wait, the hungrier I get."
    1 | longer | D313 "The longer I wait, the hungrier I get."
    1 | lower | D299 "Were you to lower the price, I would buy two."
@@ -24,4 +26,4 @@
    1 | stops | D289 "Would it be all right if I waited here until the rain stops?"
    1 | trusted | D311 "It is said that the mayor is not to be trusted."
    1 | trusts | D283 "As far as I can tell, nobody here trusts strangers."
-tokens 1938 | unknown 24 (class-only 1) | 12 per mille (1.2 percent) | under 2 percent: yes
+tokens 1938 | unknown 26 (class-only 3) | 13 per mille (1.3 percent) | under 2 percent: yes
