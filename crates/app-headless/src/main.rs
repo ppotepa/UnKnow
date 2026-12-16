@@ -699,7 +699,6 @@ fn main() -> std::io::Result<()> {
   --verify-record PATH      Verify a decision record or run\n\
   --verify-run PATH         Strictly verify and replay a run record\n\
   dialogs ...               The dialogue lab: dialogs --suite FILE [--profile P] [--out DIR] | --compare A B | --sample N --seed S\n\
-  dialogs ...               The dialogue lab: dialogs --suite FILE [--profile P] [--out DIR] | --compare A B | --sample N --seed S (docs/dialogs.md)\n\
   --help                    Show this help");
         return Ok(());
     }
