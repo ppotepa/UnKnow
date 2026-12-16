@@ -109,7 +109,7 @@ S108 | Never mind. | read | Exclaim | mcl1 Exclaim sp:speaker ad:addressee c:Sur
 S109 | I'm hungry. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Hungry
 S110 | I'm tired and I need to rest. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En speaker | n3 En D Tired | n4 Ev Need agent:n5 theme:n6 place:n7 | n5 En speaker | n6 En unknown | n7 En D Rest
 S111 | I lost my axe in the forest. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lose agent:n1 theme:n2 place:n4 | n1 En speaker | n2 En D Axe of:n3 given | n3 En speaker | n4 En D Forest given
-S112 | I don't know anyone here. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+S112 | I don't know anyone here. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D New
 S113 | I'm afraid I can't pay you right now. | read | Refuse | mcl1 Refuse sp:speaker ad:addressee c:Think s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:now | n1 En speaker | n2 En addressee | n3 En unknown
 S114 | I think I'm lost. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Lost
 S115 | I like this place. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 theme:n2 | n1 En speaker | n2 En D Place given

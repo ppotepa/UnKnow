@@ -134,6 +134,33 @@ fn sympathise(reg: Register) -> SpeechPlan {
     Say::new(Act::Exclaim, Concept::Be).agent(lingua::english::say::Np::Dummy).quality(Quality::Hard).register(reg).plan()
 }
 
+/// Who is who: a resident the speaker knows of, best known first, by name and trade as `answers/people.rs` tells them; else what the resident does.
+fn who_is_who(me: PersonId, asker: PersonId, g: &Ground, reg: Register) -> Option<SpeechPlan> {
+    const TRADES: [&str; 7] = ["baker", "smith", "farmer", "carpenter", "warden", "stallkeeper", "cook"];
+    let world = g.sim.world();
+    let mut known: Vec<(u8, PersonId, String)> = world
+        .people
+        .iter()
+        .filter(|p| p.id != me && p.id != asker && TRADES.contains(&p.trade.as_str()) && g.soc.minds.relation(me, p.id).familiarity > 0)
+        .map(|p| (g.soc.minds.relation(me, p.id).familiarity, p.id, p.name.clone()))
+        .collect();
+    known.sort_by_key(|(f, id, _)| (std::cmp::Reverse(*f), *id));
+    let a = answers::people::Ask { me, asker, now: g.sim.now(), reg, g };
+    for (_, _, name) in known {
+        let mut k = Content::new(Concept::Be);
+        k.agent = Arg::Name(name);
+        k.thing = Arg::Asked;
+        if let Some(p) = answers::people::reply(&a, Act::AskWh(Wh::Who), &k).filter(|p| p.certainty != Certainty::DontKnow) {
+            return Some(p);
+        }
+    }
+    let a = answers::own::Ask { me, asker, now: g.sim.now(), reg, g };
+    let mut k = Content::new(Concept::Do);
+    k.agent = Arg::Addressee;
+    k.thing = Arg::Asked;
+    answers::own::reply(&a, Act::AskWh(Wh::What), &k)
+}
+
 /// What the resident says to a state the speaker names: the offer of the row, else sympathy. None when the line says no state of the table.
 pub(crate) fn meet(me: PersonId, asker: PersonId, c: &Content, g: &Ground, reg: Register, tr: &Trade) -> Option<SpeechPlan> {
     let offer = offer_for(c)?;
@@ -160,13 +187,7 @@ pub(crate) fn meet(me: PersonId, asker: PersonId, c: &Content, g: &Ground, reg: 
         Offer::Work => crate::reply::work_step(me, asker, g, tr, reg),
         Offer::Shelter => place_of(&ask, &where_is(Concept::Inn)),
         Offer::Help => place_of(&ask, &where_is(Concept::Acolyte)).or_else(|| place_of(&ask, &where_is(Concept::Shrine))),
-        Offer::Who => {
-            let a = answers::own::Ask { me, asker, now: g.sim.now(), reg, g };
-            let mut k = Content::new(Concept::Do);
-            k.agent = Arg::Addressee;
-            k.thing = Arg::Asked;
-            answers::own::reply(&a, Act::AskWh(Wh::What), &k)
-        }
+        Offer::Who => who_is_who(me, asker, g, reg),
     };
     Some(said.unwrap_or_else(|| sympathise(reg)))
 }
@@ -251,6 +272,11 @@ mod tests {
         ("I'm wet.", Offer::Shelter),
         ("I am hurt.", Offer::Help),
         ("I am ill.", Offer::Help),
+        ("I am new.", Offer::Who),
+        ("I feel worn out.", Offer::Sleep),
+        ("I am broke.", Offer::Work),
+        ("I am new here.", Offer::Who),
+        ("I could eat a horse.", Offer::Eat),
     ];
 
     #[test]
@@ -273,6 +299,9 @@ mod tests {
         assert_eq!(t.said(me, "I am cold.", true), format!("The inn is {inn}."));
         assert!(t.said(me, "I am hurt.", true).contains(&t.name(PlaceKind::Shrine)));
         assert!(t.said(me, "I am lost.", true).starts_with("You are "));
+        let who = t.said(me, "I am new here.", true);
+        println!("who: {who}");
+        assert!(who.contains(" is a ") || who.contains(" is the "), "{who}");
         let stranger = |line: &str| {
             let g = t.ground();
             let tr = Trade { organic: true, infer: true, ..Trade::OLD };

@@ -110,7 +110,7 @@ baseline 107 "Never mind." -> read Exclaim Be confidence 92 certainty Sure unkno
 baseline 108 "I'm hungry." -> read Assert Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost []
 baseline 109 "I'm tired and I need to rest." -> read Assert Be confidence 86 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 8 valid true lost []
 baseline 110 "I lost my axe in the forest." -> read Assert Lose confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 5 valid true lost []
-baseline 111 "I don't know anyone here." -> read Assert - confidence 92 certainty DontKnow unknown 0 unsupported false missing [] | message Assert certainty DontKnow source None nodes 1 valid true lost []
+baseline 111 "I don't know anyone here." -> read Assert Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost []
 baseline 112 "I'm afraid I can't pay you right now." -> read Refuse Pay confidence 86 certainty Think unknown 0 unsupported false missing [] | message Refuse certainty Think source None nodes 4 valid true lost []
 baseline 113 "I think I'm lost." -> read Assert Be confidence 92 certainty Think unknown 0 unsupported false missing [] | message Assert certainty Think source None nodes 3 valid true lost []
 baseline 114 "I like this place." -> read Assert Like confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost []
@@ -309,7 +309,7 @@ corpus 185 "nice place tho" -> no reading
 corpus 186 "I'm hungry." -> read Assert Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost []
 corpus 187 "I'm tired and I need to rest." -> read Assert Be confidence 86 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 8 valid true lost []
 corpus 188 "I lost my axe in the forest." -> read Assert Lose confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 5 valid true lost []
-corpus 189 "I don't know anyone here." -> read Assert - confidence 92 certainty DontKnow unknown 0 unsupported false missing [] | message Assert certainty DontKnow source None nodes 1 valid true lost []
+corpus 189 "I don't know anyone here." -> read Assert Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost []
 corpus 190 "I'm afraid I can't pay you right now." -> read Refuse Pay confidence 86 certainty Think unknown 0 unsupported false missing [] | message Refuse certainty Think source None nodes 4 valid true lost []
 corpus 191 "I think I'm lost." -> read Assert Be confidence 92 certainty Think unknown 0 unsupported false missing [] | message Assert certainty Think source None nodes 3 valid true lost []
 corpus 192 "I like this place." -> read Assert Like confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost []
@@ -331,7 +331,7 @@ corpus 207 "I feel sick." -> read Assert Be confidence 92 certainty Sure unknown
 corpus 208 "I have lost my bag." -> read Assert Lose confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 4 valid true lost []
 corpus 209 "I was robbed on the road." -> read Assert Be confidence 74 certainty Sure unknown 1 unsupported false missing [] | message Assert certainty Sure source None nodes 4 valid true lost []
 corpus 210 "I didn't sleep last night." -> read Assert Sleep confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost []
-corpus 211 "I'm not from around here." -> no reading
+corpus 211 "I'm not from around here." -> read Assert Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost []
 corpus 212 "I've been travelling for three days." -> no reading
 corpus 213 "And how much is it?" -> read AskWh(HowMuch) Cost confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost [pronoun]
 corpus 214 "Why?" -> read AskWh(Why) - confidence 57 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 1 valid true lost [question word]
