@@ -364,10 +364,12 @@ pub fn game(c: &mut Canvas, g: &Game) {
         // The local light at this minute: none by day (`light::fade`), its sources from the lit places.
         let now = g.sim.now();
         let fade = light::fade(now.hour() * 60 + now.minute());
+        let (nx, ny) = (v.w / t + 2, v.h / t + 2);
         let sources = if fade > 0 { light_sources(g, &lit) } else { Vec::new() };
         let (first_x, first_y) = ((cam_x + v.x).div_euclid(t), (cam_y + v.y).div_euclid(t));
-        for ty in first_y..=first_y + v.h / t + 1 {
-            for tx in first_x..=first_x + v.w / t + 1 {
+        let shade = shade_for(&g.shade, now.hour() * 60 + now.minute(), &world.map, (first_x, first_y), (nx, ny), t);
+        for ty in first_y..first_y + ny {
+            for tx in first_x..first_x + nx {
                 let variant = draw(world.params.seed, stream::TERRAIN, tx as i64 as u64, ty as i64 as u64, 0) as u32;
                 let here = world.map.get(Pos::new(tx, ty));
                 let mask = match here {
@@ -380,6 +382,10 @@ pub fn game(c: &mut Canvas, g: &Game) {
                     uprights.push((tx, ty, here, variant, mask));
                 } else if !sources.is_empty() {
                     lift_tile(c, v, &sources, &world.map, (tx, ty), (tx * t - cam_x, ty * t - cam_y), t, fade);
+                } else {
+                    if let Some(shade) = &shade {
+                        shade_tile(c, v, shade.tile(tx, ty), (tx * t - cam_x, ty * t - cam_y), t);
+                    }
                 }
             }
         }
@@ -525,6 +531,126 @@ fn light_sources(g: &Game, lit: &[&world::Place]) -> Vec<light::Source> {
         }
     }
     out
+}
+
+/// How tall a tile stands for the shadow it throws, in 16ths of a tile: buildings 20, trees 14,
+/// the well and the stall 12, rocks 6; fences and flat ground cast none.
+fn cast_height(tile: Tile) -> u32 {
+    match tile {
+        Tile::Wall | Tile::Roof | Tile::Door => 20,
+        Tile::Tree => 14,
+        Tile::Well | Tile::Stall => 12,
+        Tile::Rock => 6,
+        _ => 0,
+    }
+}
+
+/// The sun moves in steps of this many game minutes for the shadows; the mask is rebuilt on a step.
+pub(crate) const SUN_STEP: u32 = 10;
+
+/// The shadow mask of the visible tiles at one sun step: for each tile, the pixels (as
+/// `py * t + px`) that the sun's shadow darkens, the dither included. Rebuilt only when the sun
+/// step, the tile size, the tile range or the heights round it change.
+#[derive(Default)]
+pub(crate) struct ShadeCache(RefCell<ShadeState>);
+
+#[derive(Default)]
+struct ShadeState {
+    key: Option<(u32, i32, i32, i32, i32, i32, u64)>,
+    tiles: Vec<Vec<u16>>,
+    builds: u32,
+}
+
+impl ShadeCache {
+    /// How many times the mask has been built.
+    #[cfg(test)]
+    pub(crate) fn builds(&self) -> u32 {
+        self.0.borrow().builds
+    }
+}
+
+/// The sun of a minute, held to its step.
+fn stepped_sun(minute: u32) -> (u32, Option<light::Sun>) {
+    let m = minute % (24 * 60) / SUN_STEP * SUN_STEP;
+    (m, light::sun(m))
+}
+
+/// The pixels of one flat tile that the shadow darkens, as `py * t + px`.
+fn shade_pixels(sun: &light::Sun, map: &world::Map, tile: (i32, i32), t: i32) -> Vec<u16> {
+    let height = |x: i32, y: i32| cast_height(map.get(Pos::new(x, y)));
+    let near = (tile.1 - 3..=tile.1 + 3).any(|y| (tile.0 - 3..=tile.0 + 3).any(|x| height(x, y) > 0));
+    let mut out = Vec::new();
+    if !near {
+        return out;
+    }
+    for py in 0..t {
+        for px in 0..t {
+            let (wx, wy) = (tile.0 * t + px, tile.1 * t + py);
+            if art::lighting::lit_pixel(sun.strength, wx, wy) && light::shadow_at(sun, t, wx, wy, height) {
+                out.push((py * t + px) as u16);
+            }
+        }
+    }
+    out
+}
+
+/// The mask of the visible tile range, borrowed from the cache.
+struct Shade<'a> {
+    state: std::cell::Ref<'a, ShadeState>,
+    first: (i32, i32),
+    nx: i32,
+}
+
+impl Shade<'_> {
+    fn tile(&self, tx: i32, ty: i32) -> &[u16] {
+        let (i, j) = (tx - self.first.0, ty - self.first.1);
+        if i < 0 || j < 0 || i >= self.nx {
+            return &[];
+        }
+        self.state.tiles.get((j * self.nx + i) as usize).map_or(&[], |v| v.as_slice())
+    }
+}
+
+/// Makes the mask current for the tile range (rebuilding it only if something it depends on has
+/// changed) and gives it back; `None` by night.
+fn shade_for<'a>(cache: &'a ShadeCache, minute: u32, map: &world::Map, first: (i32, i32), n: (i32, i32), t: i32) -> Option<Shade<'a>> {
+    let (step, sun) = stepped_sun(minute);
+    let sun = sun?;
+    // The heights of the tiles the shadows can come from: the range and four tiles round it.
+    let mut hash = 0xcbf29ce484222325u64;
+    for y in first.1 - 4..first.1 + n.1 + 4 {
+        for x in first.0 - 4..first.0 + n.0 + 4 {
+            hash = (hash ^ u64::from(cast_height(map.get(Pos::new(x, y))))).wrapping_mul(0x100000001b3);
+        }
+    }
+    let key = (step, t, first.0, first.1, n.0, n.1, hash);
+    {
+        let mut s = cache.0.borrow_mut();
+        if s.key != Some(key) {
+            s.tiles.clear();
+            for ty in first.1..first.1 + n.1 {
+                for tx in first.0..first.0 + n.0 {
+                    s.tiles.push(shade_pixels(&sun, map, (tx, ty), t));
+                }
+            }
+            s.key = Some(key);
+            s.builds += 1;
+        }
+    }
+    Some(Shade { state: cache.0.borrow(), first, nx: n.0 })
+}
+
+/// Darkens the pixels of one flat tile that are in the shadow mask, at its place `at` on the screen.
+fn shade_tile(c: &mut Canvas, v: pane::Rect, mask: &[u16], at: (i32, i32), t: i32) {
+    for &p in mask {
+        let (sx, sy) = (at.0 + i32::from(p) % t, at.1 + i32::from(p) / t);
+        if !v.contains(sx, sy) {
+            continue;
+        }
+        if let Some(dark) = c.at(sx, sy).and_then(pal::shaded) {
+            c.pixel(sx, sy, dark);
+        }
+    }
 }
 
 /// Whether a tile stops light: the walls and roofs of buildings, their doors, trees and rocks.
@@ -921,6 +1047,56 @@ mod tests {
     use super::*;
     use platform::Frame;
     use world::joint::{self, Joint};
+
+    #[test]
+    fn the_shadow_mask_is_built_once_per_sun_step_and_camera() {
+        let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+        g.sim.advance(9 * 3600);
+        let mut f = Frame::new(960, 540);
+        frame(&mut f, &mut g);
+        assert_eq!(g.shade.builds(), 1);
+        g.anim += 1;
+        frame(&mut f, &mut g);
+        assert_eq!(g.shade.builds(), 1, "same sun step and camera: no rebuild");
+        g.sim.advance(5 * 60);
+        frame(&mut f, &mut g);
+        assert!(g.shade.builds() <= 2, "a step of {SUN_STEP} minutes rebuilds at most once");
+        let before = g.shade.builds();
+        g.sim.advance(15 * 60);
+        frame(&mut f, &mut g);
+        assert_eq!(g.shade.builds(), before + 1, "a later sun step rebuilds");
+    }
+
+    #[test]
+    fn the_cached_shadow_is_the_direct_shadow() {
+        let g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+        let map = &g.sim.world().map;
+        let t = g.tile;
+        let (first, n) = ((4, 4), (14, 10));
+        for minute in [9 * 60 + 7, 12 * 60, 17 * 60 + 3] {
+            let cache = ShadeCache::default();
+            let shade = shade_for(&cache, minute, map, first, n, t).unwrap();
+            let (_, sun) = stepped_sun(minute);
+            let sun = sun.unwrap();
+            let height = |x: i32, y: i32| cast_height(map.get(Pos::new(x, y)));
+            let mut dark = 0;
+            for ty in first.1..first.1 + n.1 {
+                for tx in first.0..first.0 + n.0 {
+                    let mask = shade.tile(tx, ty);
+                    for py in 0..t {
+                        for px in 0..t {
+                            let (wx, wy) = (tx * t + px, ty * t + py);
+                            let direct = art::lighting::lit_pixel(sun.strength, wx, wy) && light::shadow_at(&sun, t, wx, wy, height);
+                            let near = (ty - 3..=ty + 3).any(|y| (tx - 3..=tx + 3).any(|x| height(x, y) > 0));
+                            assert_eq!(mask.contains(&((py * t + px) as u16)), direct && near, "minute {minute} pixel {wx},{wy}");
+                            dark += usize::from(direct && near);
+                        }
+                    }
+                }
+            }
+            assert!(dark > 0, "minute {minute}: some shadow in the sample");
+        }
+    }
 
     #[test]
     fn the_live_fence_uses_the_shared_rule() {

@@ -84,6 +84,17 @@ pub fn kind_of(r: &Record) -> usize {
     }
 }
 
+/// A candidate's motive as the byte of its record.
+pub fn motive_code(m: Motive) -> u8 {
+    match m {
+        Motive::Shortage(_) => 0,
+        Motive::Hunger | Motive::Body => 1,
+        Motive::HeardNeed => 2,
+        Motive::Question => 3,
+        Motive::Greeting => 4,
+    }
+}
+
 /// What one decision is built from.
 pub struct Input<'a> {
     pub me: PersonId,
@@ -474,14 +485,7 @@ fn build_with(i: &Input) -> (Context, u64) {
             Some(p) => reading_to_mcl(&Reading { utt: p.utt.clone(), confidence: 100, certainty: p.certainty }).0,
             None => silent_message(),
         };
-        let motive = match c.motive {
-            Motive::Shortage(_) => 0,
-            Motive::Hunger => 1,
-            Motive::Body => 1,
-            Motive::HeardNeed => 2,
-            Motive::Question => 3,
-            Motive::Greeting => 4,
-        };
+        let motive = motive_code(c.motive);
         push(&mut by, imp, Record::Candidate { motive, urgency: c.urgency, relevance: c.relevance, cost: c.expected_cost, message });
     }
 
@@ -567,6 +571,23 @@ pub fn decide(i: &Input) -> u64 {
         return c.fingerprint();
     }
     build_with(i).1
+}
+
+/// Whom to ask about `key` (5S9): the one I believe knows it; else the one I
+/// believe believes someone knows it, and who that someone is (a referral).
+/// How far I follow such a chain is what attention allows (`know::nested::depth_limit`);
+/// past it the chain does not enter the decision. `None` when nothing is held.
+/// Not yet wired into the town's decisions, so no state hash moves.
+pub fn ask_whom(minds: &know::Minds, me: PersonId, candidates: &[PersonId], key: know::state::StateKey, limit: usize) -> Option<(PersonId, Option<PersonId>)> {
+    if let Some(&c) = candidates.iter().find(|&&c| minds.believes_knows(me, c, key).is_some()) {
+        return Some((c, None));
+    }
+    for &c in candidates {
+        if let Some(&r) = minds.believed_referrals(me, c, key, limit).first() {
+            return Some((c, Some(r)));
+        }
+    }
+    None
 }
 
 #[cfg(test)]
@@ -764,5 +785,22 @@ mod tests {
         for (n, c) in NAMES.iter().zip(counts) {
             assert!(c > 0, "no {n} record in a 10-day run: {line:?}");
         }
+    }
+    #[test]
+    fn belief_about_belief_changes_whom_i_ask() {
+        use know::{nested::depth_limit, state::StateKey};
+        let (a, b, c) = (PersonId(0), PersonId(1), PersonId(2));
+        let key = StateKey { kind: 1, subject: 7 };
+        let mut m = know::Minds::new(3);
+        let none = ask_whom(&m, a, &[b], key, 3);
+        // A believes B believes C knows: A asks B and is pointed at C.
+        m.note_chain(a, &[b, c], key, GameTime(1));
+        let attentive = ask_whom(&m, a, &[b], key, depth_limit(100, false));
+        // A busy A keeps one level only: the chain does not enter the decision.
+        let busy = ask_whom(&m, a, &[b], key, depth_limit(100, true).min(depth_limit(0, false)));
+        // First-order knowledge outranks it.
+        m.note_saw_observe(a, b, key, GameTime(2));
+        let direct = ask_whom(&m, a, &[b], key, 3);
+        assert_eq!((none, attentive, busy, direct), (None, Some((b, Some(c))), None, Some((b, None))));
     }
 }

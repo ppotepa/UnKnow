@@ -287,3 +287,42 @@ fn the_reward_is_in_the_chronicle_beside_the_state() {
     assert!(lines.len() >= 3, "one line a day: {}", lines.len());
     assert!(lines[1].contains(" food:") && lines[1].contains(" economy:") && lines[1].contains(" info:") && lines[1].contains(" | total:"), "{}", lines[1]);
 }
+
+/// A living town of 16 run `days` days, with a leader of a kind (or none) and an axe taken away.
+fn with_leader(seed: u64, days: u32, kind: Option<crate::leader_run::Kind>, change: Option<u32>) -> Town {
+    let mut town = Town::new(&params(seed), Journal::on("test "), None);
+    town.enable_living();
+    town.set_without(&[town::living::Without::Axe]);
+    if let Some(k) = kind { town.enable_leader(k, change); }
+    town.run_days(days);
+    town
+}
+
+#[test]
+fn the_leader_acts_deterministically_changes_hands_and_the_ledger_stays_whole() {
+    let (a, b) = (with_leader(2, 14, Some(crate::leader_run::Kind::Neurotic), Some(7)), with_leader(2, 14, Some(crate::leader_run::Kind::Neurotic), Some(7)));
+    assert_eq!(a.hash(), b.hash(), "the leader is deterministic");
+    let run = a.leader.as_ref().expect("a leader");
+    assert!(run.changed_to.is_some(), "the office changed hands on run day 7");
+    assert!(a.life.living().unwrap().reconcile().is_ok(), "the ledger holds");
+    let lines = a.journal.lines_from(0).iter().filter(|l| l.contains("LEADER day:")).count();
+    assert!(lines >= 13, "one line a day: {lines}");
+}
+
+#[test]
+fn leader_off_gives_the_hash_of_no_option_on_seeds_one_to_three() {
+    assert_eq!(crate::leader_run::parse_kind(Some("off")), Ok(None));
+    assert_eq!(crate::leader_run::parse_kind(None), Ok(None));
+    for seed in 1..=3 {
+        let run = |word: Option<&str>| {
+            let mut town = Town::new(&params(seed), Journal::off(), None);
+            town.enable_living();
+            if let Some(k) = crate::leader_run::parse_kind(word).unwrap() { town.enable_leader(k, None); }
+            town.run_days(10);
+            (town.hash(), town.leader.is_some())
+        };
+        let (none, off) = (run(None), run(Some("off")));
+        assert_eq!(none, off, "seed {seed}");
+        assert!(!off.1, "off builds no leader");
+    }
+}

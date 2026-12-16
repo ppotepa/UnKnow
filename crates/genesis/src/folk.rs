@@ -150,6 +150,13 @@ fn routine(rng: &mut Rng, home: PlaceId, work: PlaceId, t: &Temperament, hubs: &
 
 /// The people of the locality, household by household.
 pub fn people(seed: u64, places: &[Place], sizes: &[u8], families: &[String]) -> Vec<Person> {
+    people_in(seed, places, sizes, families, false)
+}
+
+/// As `people`. With `prototype` set, the trades are exactly the ten of the prototype town:
+/// the three second-shift trades (cook, clerk, acolyte) go to the first people left without
+/// a job, and nobody draws a home trade.
+pub fn people_in(seed: u64, places: &[Place], sizes: &[u8], families: &[String], prototype: bool) -> Vec<Person> {
     let homes: Vec<PlaceId> = places.iter().filter(|p| p.kind == PlaceKind::Home).map(|p| p.id).collect();
     let jobs = jobs(places);
     let hubs = Hubs {
@@ -171,6 +178,15 @@ pub fn people(seed: u64, places: &[Place], sizes: &[u8], families: &[String]) ->
     let mut assigned: Vec<Option<usize>> = vec![None; total];
     for (job, person) in order.iter().take(jobs.len()).enumerate() {
         assigned[*person] = Some(job);
+    }
+    // The prototype's second-shift trades: the next people in the shuffle, one for each.
+    let mut second: Vec<Option<usize>> = vec![None; total];
+    if prototype {
+        for (k, kind) in [PlaceKind::Tavern, PlaceKind::Store, PlaceKind::Shrine].into_iter().enumerate() {
+            if let (Some(person), Some(job)) = (order.get(jobs.len() + k), jobs.iter().position(|j| j.kind == kind)) {
+                second[*person] = Some(job);
+            }
+        }
     }
 
     let mut used: Vec<String> = Vec::new();
@@ -205,6 +221,10 @@ pub fn people(seed: u64, places: &[Place], sizes: &[u8], families: &[String]) ->
 
             let (work, trade) = match assigned[i] {
                 Some(j) => (jobs[j].place, jobs[j].first),
+                None if second[i].is_some() => {
+                    let job = &jobs[second[i].unwrap_or(0)];
+                    (job.place, job.later)
+                }
                 None => {
                     let wanted = match r.below(100) {
                         0..=39 => Some(PlaceKind::Farm),
@@ -212,6 +232,7 @@ pub fn people(seed: u64, places: &[Place], sizes: &[u8], families: &[String]) ->
                         60..=69 => Some(PlaceKind::Tavern),
                         70..=79 => Some(PlaceKind::Store),
                         80..=84 => Some(PlaceKind::Shrine),
+                        _ if prototype => Some(PlaceKind::Farm),
                         _ => None,
                     };
                     let choices: Vec<&Job> = jobs.iter().filter(|j| Some(j.kind) == wanted).collect();

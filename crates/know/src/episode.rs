@@ -53,6 +53,34 @@ pub struct Episodes {
     last_fade: u32,
 }
 
+/// How well an episode answers a cue: none when the cue asks for something it shares nothing of.
+pub(crate) fn cue_score(cue: &Cue, e: &Episode) -> Option<i32> {
+    let asked = cue.who.is_some() || cue.place.is_some() || cue.frame.is_some();
+    let mut m = 0;
+    if cue.who.is_some_and(|w| e.who.contains(&w)) {
+        m += 40;
+    }
+    if cue.place == Some(e.place) {
+        m += 30;
+    }
+    if let Some(f) = &cue.frame {
+        if e.frame.covers(f) {
+            m += 60;
+        } else if f.covers(&e.frame) {
+            m += 40;
+        }
+        if e.frame.same_verb(f) {
+            m += 20;
+        }
+        m += 6 * e.frame.shared_roles(f);
+    }
+    if asked && m == 0 {
+        return None;
+    }
+    let days = cue.day.saturating_sub(e.day).min(32) as i32;
+    Some(m + (32 - days) + i32::from(e.salience) / 8)
+}
+
 fn age_key(e: &Episode) -> (u32, u16) {
     (e.day, e.minute)
 }
@@ -107,32 +135,11 @@ impl Episodes {
     /// The best `n` episodes for a cue: a match on person, place and frame,
     /// then recency and salience. Equal scores keep the lower id first.
     pub fn recall(&self, cue: &Cue, n: usize) -> Vec<&Episode> {
-        let asked = cue.who.is_some() || cue.place.is_some() || cue.frame.is_some();
         let mut scored: Vec<(i32, &Episode)> = Vec::new();
         for e in self.recent.iter().chain(self.kept.iter()) {
-            let mut m = 0;
-            if cue.who.is_some_and(|w| e.who.contains(&w)) {
-                m += 40;
+            if let Some(score) = cue_score(cue, e) {
+                scored.push((score, e));
             }
-            if cue.place == Some(e.place) {
-                m += 30;
-            }
-            if let Some(f) = &cue.frame {
-                if e.frame.covers(f) {
-                    m += 60;
-                } else if f.covers(&e.frame) {
-                    m += 40;
-                }
-                if e.frame.same_verb(f) {
-                    m += 20;
-                }
-                m += 6 * e.frame.shared_roles(f);
-            }
-            if asked && m == 0 {
-                continue;
-            }
-            let days = cue.day.saturating_sub(e.day).min(32) as i32;
-            scored.push((m + (32 - days) + i32::from(e.salience) / 8, e));
         }
         scored.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.id.cmp(&b.1.id)));
         scored.into_iter().take(n).map(|(_, e)| e).collect()

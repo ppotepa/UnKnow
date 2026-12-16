@@ -227,3 +227,134 @@ fn cost_counter() {
         println!("N={} d={} N*d={}", p.units, p.degree, t.edges());
     }
 }
+
+mod train_tests {
+    use crate::train::*;
+    use crate::{Profile, Topology};
+    use kernel::Fx;
+
+    fn profile() -> Profile {
+        Profile { inputs: 138, ..Profile::P64 }
+    }
+
+    /// A data set where the reward depends on the option and one input: learnable.
+    fn data(people: u32) -> Dataset {
+        let mut d = Dataset::default();
+        for who in 0..people {
+            let mut records = Vec::new();
+            for day in 0..30u32 {
+                let level = ((who * 7 + day * 13) % 10) as i32;
+                let kind = ((who + day) % 3) as u16;
+                let sign = if kind == 0 { 1 } else { -1 };
+                let reward = Fx(sign * (level - 4) * 4000);
+                records.push(Record { x: vec![(104, Fx(level * 6000)), (105 + kind, Fx(30000))], kind, reward });
+            }
+            d.sequences.push(Sequence { who, records });
+        }
+        d
+    }
+
+    fn settings() -> Settings {
+        Settings { profile: profile(), seed: 7, epochs: 6, rate: Fx(1 << 11) }
+    }
+
+    #[test]
+    fn same_data_and_seed_give_the_same_weights() {
+        let (a, _) = train(&settings(), &data(12));
+        let (b, _) = train(&settings(), &data(12));
+        assert_eq!(a, b);
+        assert_eq!(a.hash(), b.hash());
+        let (c, _) = train(&Settings { seed: 8, ..settings() }, &data(12));
+        assert_ne!(a.hash(), c.hash(), "another seed, another table");
+    }
+
+    #[test]
+    fn training_lowers_the_error_on_held_out_people() {
+        let (tr, held) = data(16).split();
+        assert!(!held.sequences.is_empty() && !tr.sequences.is_empty());
+        let (w, curve) = train(&settings(), &tr);
+        assert!(curve.last().unwrap().sq_err < curve[0].sq_err, "train error falls");
+        let t = Topology::build(w.profile, w.seed);
+        let before = evaluate(&t, w.seed, &held, t.readout());
+        let after = evaluate(&t, w.seed, &held, &w.prior);
+        assert!(after.sq_err < before.sq_err, "held out: {} -> {}", before.sq_err, after.sq_err);
+    }
+
+    #[test]
+    fn weights_round_trip_and_load_into_a_topology() {
+        let (w, _) = train(&settings(), &data(8));
+        let text = w.encode();
+        assert_eq!(Weights::decode(&text).unwrap(), w);
+        let t = Topology::with_weights(&w).unwrap();
+        assert_eq!(t.readout(), &w.prior[..]);
+        assert_ne!(t.hash(), Topology::build(w.profile, w.seed).hash(), "the trained table changes the topology's hash");
+        let flipped = text.replacen('1', "2", 3);
+        assert!(Weights::decode(&flipped).is_err() || flipped == text);
+        assert!(Weights::decode(&text.replace("UKW 1", "UKW 2")).is_err());
+        let bad = Weights { seed: w.seed + 1, ..w.clone() };
+        assert!(Weights::decode(&text.replace(&format!("seed {}", w.seed), &format!("seed {}", bad.seed))).is_err(), "checksum covers the seed");
+    }
+
+    #[test]
+    fn a_table_of_the_wrong_size_is_refused() {
+        let (w, _) = train(&settings(), &data(4));
+        let small = Weights { prior: w.prior[1..].to_vec(), ..w };
+        assert!(Topology::with_weights(&small).is_err());
+    }
+
+    #[test]
+    fn data_round_trips_and_bad_lines_are_refused() {
+        let d = data(3);
+        assert_eq!(Dataset::decode(&d.encode()).unwrap(), d);
+        assert!(Dataset::decode("R 1 2\n").is_err());
+        assert!(Dataset::decode("S 1\nR x 2\n").is_err());
+        assert!(Dataset::decode("X\n").is_err());
+    }
+
+    #[test]
+    fn a_trained_table_scores_differently_from_the_prior_in_a_running_mind() {
+        use crate::{Mask, MindId, MindState};
+        let (w, _) = train(&settings(), &data(8));
+        let (t0, t1) = (Topology::build(w.profile, w.seed), Topology::with_weights(&w).unwrap());
+        let (mut a, mut b) = (MindState::new(&t0, w.seed, MindId(1)), MindState::new(&t1, w.seed, MindId(1)));
+        let x: Vec<Fx> = (0..138).map(|i| Fx(if i == 104 { 40000 } else { 0 })).collect();
+        for _ in 0..4 {
+            a.step(&t0, &x, &Mask::none());
+            b.step(&t1, &x, &Mask::none());
+        }
+        assert_eq!(a.h, b.h, "the recurrence is untouched");
+        assert_ne!(a.scores(&t0, &Mask::none()), b.scores(&t1, &Mask::none()));
+    }
+
+    #[test]
+    fn small_steps_are_not_biased_one_way() {
+        // Equal and opposite errors must move a weight equal and opposite amounts.
+        let (r, h) = (Fx(64), Fx(3000));
+        let up = super::super::train::step_of_for_tests(r, Fx(900), h);
+        let down = super::super::train::step_of_for_tests(r, Fx(-900), h);
+        assert_eq!(up.0, -down.0);
+    }
+
+    #[test]
+    fn weights_for_another_profile_or_seed_are_refused() {
+        let (w, _) = train(&settings(), &data(4));
+        assert!(Topology::load_for(w.profile, w.seed, &w).is_ok());
+        assert!(Topology::load_for(w.profile, w.seed + 1, &w).is_err());
+        assert!(Topology::load_for(Profile::P128, w.seed, &w).is_err());
+    }
+
+    #[test]
+    fn a_hostile_header_is_refused_without_allocating() {
+        let t = "UKW 1\nprofile 64 8 138 16\nseed 1\ncount 18446744073709551615\nhash 0\n";
+        assert!(Weights::decode(t).is_err());
+        assert!(Weights::decode("UKW 1\nprofile 70000 8 138 16\nseed 1\ncount 1\n1\nhash 0\n").is_err());
+        assert!(Weights::decode("UKW 1\nprofile 64 300 138 16\nseed 1\ncount 1\n1\nhash 0\n").is_err());
+    }
+
+    #[test]
+    fn the_score_does_not_saturate_on_a_large_data_set() {
+        let sc = Score { records: 4_000_000_000, sq_err: 4_000_000_000u128 << 30, sq_zero: 4_000_000_000u128 << 31 };
+        assert_eq!(sc.mse_micro(), 250_000);
+        assert_eq!(sc.zero_micro(), 500_000);
+    }
+}

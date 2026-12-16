@@ -30,6 +30,7 @@ enum Item {
 
 struct Builder {
     seed: u64,
+    workshops: usize,
     map: Map,
     size: i32,
     c: i32,
@@ -51,9 +52,15 @@ fn clearable(t: Tile) -> bool {
 
 /// Lays out one locality: one home per name in `home_names`, in this order.
 pub fn lay_out(seed: u64, size: u16, home_names: &[String]) -> Land {
+    lay_out_with(seed, size, home_names, if home_names.len() >= 5 { 2 } else { 1 })
+}
+
+/// As `lay_out`, with the number of workshops (at least one) chosen by the caller.
+pub fn lay_out_with(seed: u64, size: u16, home_names: &[String], workshops: usize) -> Land {
     let s = size as i32;
     let mut b = Builder {
         seed,
+        workshops: workshops.max(1),
         map: Map::new(size, Tile::Grass),
         size: s,
         c: s / 2,
@@ -216,9 +223,7 @@ impl Builder {
 
     fn buildings(&mut self, home_names: &[String]) {
         let mut queue = vec![Item::Tavern, Item::Store, Item::Shrine, Item::Workshop(0)];
-        if home_names.len() >= 5 {
-            queue.push(Item::Workshop(1));
-        }
+        queue.extend((1..self.workshops).map(Item::Workshop));
         queue.extend((0..home_names.len()).map(Item::Home));
         let dims: Vec<(i32, i32)> = queue
             .iter()

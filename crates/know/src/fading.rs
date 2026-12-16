@@ -60,13 +60,20 @@ impl Minds {
     /// changes nothing more. Returns every memory that changed.
     pub fn fade(&mut self, now: GameTime) -> Vec<Faded> {
         let mut out = Vec::new();
+        let mut lore = self.lore.take();
         for i in 0..self.memories.len() {
             let who = PersonId(i as u32);
             let mut kept = Vec::new();
             for mut m in std::mem::take(&mut self.memories[i]) {
                 let before = out.len();
+                let mid = m.id.0;
                 m.sources.retain_mut(|b| {
-                    let aged = self.aged(who, &b.held, now);
+                    let mut aged = self.aged(who, &b.held, now);
+                    let mut rescued = false;
+                    if let (None, Some(l)) = (&aged, lore.as_mut()) {
+                        aged = l.rescue(who, mid, &b.held, now);
+                        rescued = aged.is_some();
+                    }
                     let next = aged.as_ref().map(|n| &n.claim);
                     if next != Some(&b.held.claim) {
                         out.push(Faded { who, was: b.held.claim.clone(), now: next.cloned() });
@@ -75,6 +82,10 @@ impl Minds {
                     if let Some(aged) = aged {
                         b.replace(aged);
                         b.recompute_confidence();
+                        if rescued {
+                            b.origins = crate::lore::unattributed();
+                            b.credited = Default::default();
+                        }
                     }
                     kept
                 });
@@ -104,6 +115,7 @@ impl Minds {
             self.memories[i] = kept;
             self.refresh(who);
         }
+        self.lore = lore;
         out
     }
 

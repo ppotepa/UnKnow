@@ -467,6 +467,11 @@ impl Ledger {
         Ok(())
     }
 
+    /// Records that goods changed owner and place with no coins (a hand carried them, packet 6S11).
+    pub fn record_move(&mut self, id: ThingId, qty: u16, from: Owner, to: Owner) {
+        self.entries.push(Entry::Moved { id, qty, from, to });
+    }
+
     pub fn entries(&self) -> &[Entry] {
         &self.entries
     }

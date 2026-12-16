@@ -84,6 +84,38 @@ impl Said {
         Said { op: Operation::Say { to, message, manner, delay: 0 }, plan, lost: lost.0 }
     }
 
+    /// The same answer in another manner: the register stays the plan's, brevity, broken and cut
+    /// off are the manner's. The message, the plan and the loss are not touched.
+    pub fn in_manner(mut self, manner: Manner) -> Said {
+        if let Operation::Say { manner: m, .. } = &mut self.op {
+            *m = Manner { register: m.register, ..manner };
+        }
+        self
+    }
+
+    /// The manner of the answer.
+    pub fn manner(&self) -> Option<Manner> {
+        match &self.op {
+            Operation::Say { manner, .. } => Some(*manner),
+            _ => None,
+        }
+    }
+
+    /// The text of the answer's message in its manner, when the manner is not whole and the
+    /// composer can say the message in it; none otherwise (the whole text then stands). Joined
+    /// clauses and formulas stay whole; no word of the message is added or changed.
+    pub fn mannered(&self) -> Option<String> {
+        use lingua::english::constructions::{nobody, Who};
+        let Operation::Say { message, manner, .. } = &self.op else { return None };
+        if lingua::english::manner::speech(*manner) == lingua::english::manner::Speech::Whole {
+            return None;
+        }
+        let sex = |_: &lingua::mcl::Ent| None;
+        let who = Who { speaker: &lingua::mcl::Ent::Speaker, addressee: &lingua::mcl::Ent::Addressee, sex: &sex, name: &nobody };
+        let style = lingua::english::compose::Style { contract: plan_register(manner.register) != English::Curt };
+        lingua::english::manner::say_manner(message, &who, style, *manner).ok().filter(|t| !t.trim().is_empty())
+    }
+
     /// The plan the adapter reads from the message, with the register of the manner, or none.
     pub fn adapted(&self) -> Option<SpeechPlan> {
         let Operation::Say { message, manner, .. } = &self.op else { return None };

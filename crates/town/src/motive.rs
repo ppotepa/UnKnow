@@ -1095,8 +1095,12 @@ impl Life {
             return;
         }
         self.chat.motives_mut().next_look = now.plus(LOOK);
+        let mut woken = self.attention.is_some().then(|| self.learn_wakes());
         self.learn_heard(cx);
         let stands = self.chat_stands(cx.sim);
+        if let Some(w) = woken.as_mut() {
+            self.other_wakes(w, &stands, cx);
+        }
         self.settle_spoken(&stands, cx);
         self.release_due(&stands, cx);
         self.floor_look(cx);
@@ -1107,7 +1111,60 @@ impl Life {
         }
         self.customer_visits(cx);
         for i in 0..self.folk {
-            self.resident_turn(PersonId(i as u32), &stands, &grid, stock.as_ref(), cx);
+            let who = PersonId(i as u32);
+            if let (Some(a), Some(w)) = (self.attention.as_mut(), woken.as_ref()) {
+                let tile = stands.get(i).map_or(a.focus(), |s| s.tile);
+                let in_talk = self.wait.as_ref().is_some_and(|t| t.who == who);
+                if !a.attends(who, tile, in_talk, now, w[i]) {
+                    // The turn is not taken; what the resident perceived since it last spoke is still settled.
+                    self.resolve_predictions(who, now);
+                    continue;
+                }
+            }
+            self.resident_turn(who, &stands, &grid, stock.as_ref(), cx);
+        }
+    }
+
+    /// Who the news of this look woke (packet 7S1): those told, reported to, or who saw a sale, a
+    /// promise or a gift. Read before the news is applied.
+    fn learn_wakes(&self) -> Vec<bool> {
+        let mut w = vec![false; self.folk];
+        let mut wake = |p: PersonId| {
+            if let Some(slot) = w.get_mut(p.index()) {
+                *slot = true;
+            }
+        };
+        for l in &self.chat.motives().learn {
+            match *l {
+                Learn::Told { who, .. } | Learn::Reported { who, .. } => wake(who),
+                Learn::Sold { buyer, seller, .. } => {
+                    wake(buyer);
+                    wake(seller);
+                }
+                Learn::Kept { holder, .. } => wake(holder),
+                Learn::Gift { receiver, .. } => wake(receiver),
+            }
+        }
+        w
+    }
+
+    /// The rest of the wakes: anyone within hearing of a line said since the last look, anyone
+    /// whose tension is high, and everyone while the town is in trouble.
+    fn other_wakes(&self, w: &mut [bool], stands: &[Stand], cx: &Ctx) {
+        let now = cx.sim.now();
+        let Some(a) = self.attention.as_ref() else { return };
+        if cx.sim.trouble().is_some() {
+            w.iter_mut().for_each(|x| *x = true);
+            return;
+        }
+        let heard: Vec<&Stand> = self.chat.motives().last_said.iter().filter(|(_, &t)| now.since(t) <= LOOK).filter_map(|(&id, _)| stands.get(id as usize)).collect();
+        for (i, slot) in w.iter_mut().enumerate() {
+            if *slot {
+                continue;
+            }
+            let who = PersonId(i as u32);
+            let me = stands.get(i);
+            *slot = cx.sim.tension(who).level() >= a.config().tense || me.is_some_and(|m| heard.iter().any(|s| s.who != who && within(s, m)));
         }
     }
 
@@ -1378,6 +1435,7 @@ impl Life {
             };
             crate::context::decide(&input)
         });
+        let mut picks: Option<(lingua::mcl::Context, Option<[u8; 4]>)> = None;
         if heads_on && live {
             let feats: Vec<Feats> = cands.iter().map(|c| self.features(&snap, &me, stands, c, &state(c), cx)).collect();
             let per = self.minds.as_mut().expect("heads on").head_scores(who, &feats, now.day() as u32);
@@ -1389,6 +1447,33 @@ impl Life {
                 (cands[i].kind, cands[i].target)
             };
             let net_key = key(&full);
+            if m.points_speech() {
+                // 5S3: the heads point over the context of this decision; counted, never taken.
+                let mm = self.chat.motives();
+                let asked = mm.asks_by(who, now);
+                let suspicion = |o: PersonId| mm.suspicion(who, o, now);
+                let ctx = crate::context::build(&crate::context::Input {
+                    me: who,
+                    now,
+                    sim: &*cx.sim,
+                    soc: &*cx.soc,
+                    living: self.living.as_ref(),
+                    projects: &self.projects,
+                    stands,
+                    facing: None,
+                    heard: &[],
+                    quotes: &[],
+                    spoken: mm.spoken().all(),
+                    asked: &asked,
+                    suspicion: &suspicion,
+                    silence: silent_for,
+                    cooldown: RATE.saturating_sub(silent_for),
+                    candidates: &cands,
+                });
+                let r = &cands[chosen(&cands, &scores_order(&cands, &rules_view, &ties), &rules_view)];
+                let rules_took = (!r.kind.silent()).then(|| [crate::context::motive_code(r.motive), r.urgency, r.relevance, r.expected_cost]);
+                picks = Some((ctx, rules_took));
+            }
             let mut differs = [false; HEADS];
             for (h, d) in differs.iter_mut().enumerate() {
                 let without: Vec<Fx> = rule.iter().zip(&per).map(|(&r, p)| r + m.head_points(p, Some(h))).collect();
@@ -1402,6 +1487,9 @@ impl Life {
                 delays[i] = if f < Fx::ZERO { GameTime::MINUTE * (1 + (((-f.0) as u64 * 3) >> 16)) } else { 0 };
             }
             self.minds.as_mut().expect("heads on").note_heads(differs, net_vs_rules);
+            if let Some((ctx, rules_took)) = picks.take() {
+                self.minds.as_mut().expect("heads on").note_pick(who, &ctx, rules_took);
+            }
             if decide {
                 acting = full;
             }

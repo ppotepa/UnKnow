@@ -35,9 +35,11 @@ mod metrics;
 mod setting;
 mod speechlog;
 mod predictlog;
+mod pairs;
 mod save;
 mod probe;
 mod person_reward;
+mod leader_run;
 #[cfg(test)] mod lines_pin;
 
 use std::io::{BufWriter, Write};
@@ -104,6 +106,8 @@ pub struct Town {
     state: Option<StateWatch>,
     /// `--person-reward`: the reward of each person a day (packet 7S2); read-only, never in the hash.
     person: Option<person_reward::Watch>,
+    /// `--leader`: the leader in the run (packet 6S11); changes the town when on.
+    leader: Option<leader_run::Run>,
 }
 
 /// What `--state` keeps: the picture of one reader of the board, how many ledger entries were
@@ -176,6 +180,12 @@ struct Timing {
     mornings: Samples,
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Set by `Town::new_middle`: the town's people all have a middle character and middle neuroticism.
+    static MIDDLE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 #[derive(Default)]
 struct RunSetup {
     days: u32,
@@ -191,9 +201,27 @@ impl Town {
         Self::start(params, journal, file, None, None, RunSetup::default()).expect("start town")
     }
 
+    /// A test town whose people all have a middle character and middle neuroticism, so that a
+    /// scenario does not depend on the draw of the traits.
+    #[cfg(test)]
+    pub fn new_middle(params: &Params, journal: Journal) -> Town {
+        MIDDLE.with(|m| m.set(true));
+        let town = Town::new(params, journal, None);
+        MIDDLE.with(|m| m.set(false));
+        town
+    }
+
     fn start(params: &Params, mut journal: Journal, file: Option<LogFile>, choices: Option<BufWriter<std::fs::File>>, run_file: Option<std::fs::File>, setup: RunSetup) -> std::io::Result<Town> {
         let RunSetup { days, capture_choices, group_conversations, minds } = setup;
-        let world = genesis::generate(params);
+        #[allow(unused_mut)]
+        let mut world = genesis::generate(params);
+        #[cfg(test)]
+        if MIDDLE.with(|m| m.get()) {
+            for p in &mut world.people {
+                p.character = world::Character::MID;
+                p.temperament.neuroticism = kernel::Unit::HALF;
+            }
+        }
         let run_choices = run_file.map(|file| run_record::RunWriter::new(file, params, days, world.hash(), group_conversations)).transpose()?;
         let board = Board::on_square(&world);
         let sim = Sim::new(world);
@@ -203,7 +231,7 @@ impl Town {
         if let Some(cfg) = minds { life.set_minds(town::minds::Minds::new(cfg, params.seed, sim.world().people.len())); }
         life.record_choices(choices.is_some() || run_choices.is_some() || capture_choices);
         journal.begin(sim.world(), sim.now());
-        let mut town = Town { sim, soc, board, life, journal, file, choices, run_choices, capture_choices, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen: 0, events: None, state: None, person: None };
+        let mut town = Town { sim, soc, board, life, journal, file, choices, run_choices, capture_choices, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen: 0, events: None, state: None, person: None, leader: None };
         let mut tally = Tally::default();
         town.drained(&mut tally);
         town.morning();
@@ -219,7 +247,7 @@ impl Town {
         life.record_choices(choices.is_some() || capture);
         journal.begin(sim.world(), sim.now());
         let ledger_seen = life.living().map_or(0, |l| l.ledger.entries().len());
-        Town { sim, soc, board, life, journal, file, choices, run_choices: None, capture_choices: capture, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen, events: None, state: None, person: None }
+        Town { sim, soc, board, life, journal, file, choices, run_choices: None, capture_choices: capture, captured_choices: Vec::new(), timing: None, metrics: None, ledger_seen, events: None, state: None, person: None, leader: None }
     }
 
     /// Writes one journal line for each transfer of goods or coins the ledger holds since the last call.
@@ -269,6 +297,12 @@ impl Town {
         self.life.set_culture(&self.sim);
     }
 
+    /// Turns the memory model on (`--memory on`, packet 5S8): recalls are counted and a heavy or often
+    /// recalled belief outlives its source as a rumour. Call it right after `start`.
+    pub fn enable_memory(&mut self) {
+        self.soc.minds.enable_lore();
+    }
+
     /// Turns the affect model on (`--affect on`); call it right after `start`.
     pub fn enable_affect(&mut self) {
         self.life.set_affect(true, &mut self.soc);
@@ -295,11 +329,30 @@ impl Town {
         self.write(&reports);
         self.state_line();
         self.person_reward_line();
+        self.leader_morning();
         if let (Some(t), Some(started)) = (&mut self.timing, started) {
             let now = std::time::Instant::now();
             t.mornings.push((now - started).as_micros() as u64);
             t.mark = now;
         }
+    }
+
+    /// Turns the leader on (`--leader calm|neurotic`, packet 6S11); call it right after `enable_living`.
+    pub fn enable_leader(&mut self, kind: leader_run::Kind, change_on: Option<u32>) {
+        if let Some(chain) = town::chain::Chain::new(&self.soc, kind.character()) {
+            self.leader = Some(leader_run::Run::new(chain, kind, change_on));
+        }
+    }
+
+    fn leader_morning(&mut self) {
+        let Some(mut run) = self.leader.take() else { return };
+        let day = self.sim.now().day() as u32;
+        let line = run.morning(self, day);
+        if self.journal.on {
+            self.journal.at = self.sim.now();
+            self.journal.push(Kind::Snap, None, &line, &[]);
+        }
+        self.leader = Some(run);
     }
 
     /// Turns the state line on (`--state`); call it right after `start`.
@@ -594,10 +647,14 @@ fn main() -> std::io::Result<()> {
   --save-at DAY:HH:MM PATH  Save the run at that game time (day 0 is the first day, from 06:00) and stop\n\
   --resume PATH             Resume a save (options come from it); --days N runs on to the end of day N\n\
   --predict-log PATH        Write every resolved prediction (pred ...) and a summary per day (pred-day ...), with the Brier term scored before the update; read-only, no hash change\n\
+  --pairs PATH              Write the training pairs of each day (composer lines with their reading, typed lines with their reading and repair); read-only, no hash change\n\
   --speech-log PATH         Write the organic speech records (emit and heard lines) at the end of each day; check them with trace speech PATH\n\
   --fixture flour|flour-no-player|flour-far|flour-far-no-player  Start from the Missing Flour fixture (six people, the inn at noon of day 2) instead of a generated town; use with --speech organic\n\
   --speech-metrics          Print measures of speech at the end: lines per resident per day, exact repeats, distinct share, no-motive share, chat answers (per-mille)\n\
   --state                   Each morning: the town's true state beside the one a reader of the board holds, and the gap (a line on the run and in the chronicle; read-only)\n\
+  --memory off|on           Recall counts, emotional weight, and heavy beliefs kept as rumours after their source (packet 5S8; default off)\n\
+  --leader off|calm|neurotic  Each morning the villagers report to a leader who posts tasks, hires and pays wages (packet 6S11; off by default)\n\
+  --leader-change DAY       On that day the office holder changes, to a leader of the other kind (needs --leader)\n\
   --person-reward           Each morning: the reward of each person for the day before, in thousandths (a line in the chronicle, the first five on the run; read-only)\n\
   --timing                  Print wall-clock latency per game-minute tick and per morning (microseconds)\n\
   --events PATH             Write one row for each happening (PATH) and each line said and heard (PATH.said), with no hash, for scripts/same_run.ps1
@@ -620,6 +677,11 @@ fn main() -> std::io::Result<()> {
     args.retain(|a| a != "--state");
     let person_on = args.iter().any(|a| a == "--person-reward");
     args.retain(|a| a != "--person-reward");
+    let leader_word = take_word(&mut args, "--leader")?;
+    let leader_kind = leader_run::parse_kind(leader_word.as_deref()).map_err(std::io::Error::other)?;
+    let leader_change = take_word(&mut args, "--leader-change")?.map(|w| w.parse::<u32>().map_err(|_| std::io::Error::other("--leader-change needs a day number"))).transpose()?;
+    let memory_word = take_word(&mut args, "--memory")?;
+    let memory_on = match memory_word.as_deref() { None | Some("off") => false, Some("on") => true, Some(o) => return Err(std::io::Error::other(format!("unknown --memory {o}; use off or on"))) };
     let collective_on = args.iter().any(|a| a == "--collective");
     args.retain(|a| a != "--collective");
     let timing = args.iter().any(|a| a == "--timing");
@@ -661,6 +723,7 @@ fn main() -> std::io::Result<()> {
     };
     let speech_log_path = take_word(&mut args, "--speech-log")?;
     let predict_log_path = take_word(&mut args, "--predict-log")?;
+    let pairs_path = take_word(&mut args, "--pairs")?;
     let events_path = take_word(&mut args, "--events")?;
     let fixture_word = take_word(&mut args, "--fixture")?;
     let fixture = match fixture_word.as_deref() {
@@ -741,7 +804,9 @@ fn main() -> std::io::Result<()> {
     if speech == town::organic::SpeechMode::Organic { town.enable_organic_speech(); }
     if state_on { town.enable_state(); }
     if collective_on { town.enable_collective(); }
+    if memory_on { town.enable_memory(); }
     if person_on { town.enable_person_reward(); }
+    if let Some(k) = leader_kind { town.enable_leader(k, leader_change); }
     if timing { town.enable_timing(); }
     if speech_metrics { town.enable_metrics(); }
     if player_script {
@@ -760,6 +825,7 @@ fn main() -> std::io::Result<()> {
         speech_logs.push(speechlog::SpeechLog::create(&format!("{path}.said"))?);
     }
     let mut predict_log = predict_log_path.as_deref().map(predictlog::PredictLog::create).transpose()?;
+    let mut pairs_log = pairs_path.as_deref().map(|p| pairs::PairsLog::create(p, params.seed, days)).transpose()?;
     let world = town.sim.world();
     println!("world {} seed {} hash {:016x}", world.name, params.seed, world.hash());
     println!("places {} people {}", world.places.len(), world.people.len());
@@ -778,6 +844,7 @@ fn main() -> std::io::Result<()> {
         let evening = town.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
         advance_logged(&mut town, 18 * 3600 - 27_000, &mut tally, &mut speech_logs)?;
         if let Some(log) = &mut predict_log { log.append(&town, day)?; }
+        if let Some(log) = &mut pairs_log { log.append(day)?; }
         let m = town.sim.mood();
         let Tally { talks, quarrels, incidents, tellings, attacks } = tally;
         println!(
@@ -792,6 +859,7 @@ fn main() -> std::io::Result<()> {
         if let Some(line) = town.state.as_ref().and_then(|s| s.last.as_deref()) { println!("     {line}"); }
         if let Some(line) = town.state.as_ref().and_then(|s| s.reward.as_deref()) { println!("     {line}"); }
         if let Some(line) = town.person.as_ref().and_then(|w| w.last.as_deref()) { println!("     {line}"); }
+        if let Some(line) = town.leader.as_ref().and_then(|r| r.last.as_deref()) { println!("     {line}"); }
         if std::env::var_os("UKNOWN_FOOD_TRACE").is_some() {
             if let Some(l) = town.life.living() { println!("     food {}", l.trace(town.sim.world())); }
         }
@@ -799,6 +867,7 @@ fn main() -> std::io::Result<()> {
     for log in speech_logs { log.finish()?; }
     town.finish_events()?;
     if let Some(log) = predict_log { log.finish()?; }
+    if let Some(log) = pairs_log { log.finish()?; }
     println!("groups {} world mood level {}%", town.sim.groups().len(), percent(town.sim.world_mood().level()));
     if let Some(receipt) = town.end()? { println!("{}", receipt.recorded_line()); }
     if let Some(l) = town.life.living() {
@@ -810,6 +879,13 @@ fn main() -> std::io::Result<()> {
         }
         if std::env::var_os("UKNOWN_FOOD_TRACE").is_some() { println!("living: pays into host / out of host / other (count, coins) {:?}", l.pay_summary(town.sim.world())); }
         println!("living: reconcile {}", match l.reconcile() { Ok(()) => "ok".to_string(), Err(e) => e });
+    }
+    if let Some(r) = &town.leader { println!("{}", r.summary(&town)); }
+    if leader_word.is_some() { println!("trades {}", leader_run::trades(&town)); }
+    if memory_on {
+        let folk = town.sim.world().people.len();
+        let without: usize = (0..folk as u32).map(|i| town.soc.minds.rumours_without_source(kernel::PersonId(i)).len()).sum();
+        println!("memory: {} rumours kept after their source, {} held now without one", town.soc.minds.rumours_made(), without);
     }
     println!("state hash {:016x}", town.hash());
     if let Some(m) = town.life.minds() {
@@ -892,10 +968,10 @@ mod affect_tests {
     /// affect model existed, re-recorded by 4L1a (2026-12-15) and 4L1h3 (2026-12-16) when a claim's bytes came to be
     /// the message's: the runs were shown equal by `scripts/same_run.ps1`, only the hashes moved. Re-recorded again by
     /// fix-traits-needs (2026-12-16): 5S5 puts the eleven traits in the world hash and into weighing, so the run itself
-    /// differs (not only the hash), as its state note says.
+    /// differs (not only the hash), as its state note says. Seed 1 re-pinned again by 5S6 (2026-12-16): neuroticism moves a few scores.
     #[test]
     fn affect_off_keeps_the_state_hash_and_on_is_deterministic() {
-        for (seed, golden) in [(1, 0x61b2df060a9400efu64), (2, 0x86400b67c8217ea8), (3, 0xd3452a3e265ee04)] {
+        for (seed, golden) in [(1, 0xd3c335fcd75c27cau64), (2, 0x86400b67c8217ea8), (3, 0xd3452a3e265ee04)] {
             assert_eq!(run(seed, false), golden, "seed {seed}");
             let on = run(seed, true);
             assert_eq!(on, run(seed, true), "seed {seed}");

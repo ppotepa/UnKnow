@@ -8,6 +8,7 @@
 #![deny(clippy::float_arithmetic)]
 
 pub mod heads;
+pub mod pointer;
 mod learn;
 mod mask;
 mod net;
@@ -18,6 +19,7 @@ mod topo;
 mod tests;
 
 pub mod predict;
+pub mod train;
 pub use learn::{Learner, Outcome, Prediction, Update};
 pub use mask::Mask;
 pub use net::Explain;

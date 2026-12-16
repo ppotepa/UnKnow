@@ -219,7 +219,7 @@ no group in earshot
 #57 d60 06:00 - SNAP rel:kana>bedre2 100/77/100
 #58 d60 06:00 - SNAP rel:kana>wiric 100/2/16
 #59 d60 06:00 - SNAP rel:kana>kan 10/-20/-25
-== group s1 chronicle rest hash=20772f37ab1e8444 lines=284
+== group s1 chronicle rest hash=a422fb65c1e53ee5 lines=284
 == group s1 chronicle lines=344 kinds: Board=18 Go=82 Intent=17 Learnt=19 Move=8 Op=28 Read=8 Run=1 Snap=155 World=8 
 == group s1 chat lines
 # board s1 hash=bb5b8a14df40c528
@@ -545,7 +545,7 @@ toast=Some("You wake at the tavern. Kan took 20 coins for the care, and the town
 #57 d60 06:00 - SNAP rel:kana>bedre2 100/77/100
 #58 d60 06:00 - SNAP rel:kana>wiric 100/2/16
 #59 d60 06:00 - SNAP rel:kana>kan 10/-20/-25
-== tavern s1 chronicle rest hash=b8ca4971d7b72a64 lines=828
+== tavern s1 chronicle rest hash=2fc73c60cc16b1c2 lines=828
 == tavern s1 chronicle lines=888 kinds: Board=25 Deed=1 Go=214 Intent=73 Learnt=92 Move=45 Op=71 Read=16 Run=1 Snap=310 World=40 
 == tavern s1 chat lines
 61:25200 Here Saw None "You wake at the tavern. Kan took 20 coins for the care, and the town has heard." claim=-
@@ -615,7 +615,7 @@ holds=true conv=true
 #57 d60 06:00 - SNAP rel:kana>bedre2 100/77/100
 #58 d60 06:00 - SNAP rel:kana>wiric 100/2/16
 #59 d60 06:00 - SNAP rel:kana>kan 10/-20/-25
-== neighbour accepted s1 chronicle rest hash=a5dd1573c16ac9c9 lines=282
+== neighbour accepted s1 chronicle rest hash=650b315d5ecb4e72 lines=282
 == neighbour accepted s1 chronicle lines=342 kinds: Board=19 Go=61 Heard=1 Intent=17 Key=2 Learnt=22 Move=10 Op=35 Read=8 Run=1 Sit=3 Snap=155 World=8 
 == neighbour accepted s1 chat lines
 60:43200 Person(PersonId(11)) Heard Some(PersonId(11)) "Hello." claim=-
@@ -686,7 +686,7 @@ holds=false conv=false
 #57 d60 06:00 - SNAP rel:kana>bedre2 100/77/100
 #58 d60 06:00 - SNAP rel:kana>wiric 100/2/16
 #59 d60 06:00 - SNAP rel:kana>kan 10/-20/-25
-== neighbour refused s1 chronicle rest hash=3dbda5293a8f156a lines=273
+== neighbour refused s1 chronicle rest hash=48996a82ed0053fe lines=273
 == neighbour refused s1 chronicle lines=333 kinds: Board=19 Go=61 Intent=17 Key=3 Learnt=21 Move=8 Op=32 Read=8 Run=1 Snap=155 World=8 
 == neighbour refused s1 chat lines
 60:43200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
@@ -1042,7 +1042,7 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 == boar s2 chat lines hash=69d3576eb4040e05 lines=14
 # uninvited s2 hash=b39696dba6d53234
 == uninvited s2 script hash=375d6f3b23dcad85 lines=5
-== uninvited s2 chronicle hash=c369de1677da614f lines=443
+== uninvited s2 chronicle hash=297c87fca0edd53e lines=443
 == uninvited s2 chronicle lines=443 kinds: Board=21 Deed=1 Go=119 Intent=29 Learnt=38 Move=15 Op=31 Read=9 Run=1 Seen=3 Snap=137 World=39 
 == uninvited s2 chat lines hash=719b847f9b1671a8 lines=7
 # tavern s2 hash=88cfe6c910b979a7
@@ -1082,11 +1082,11 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 == view Near s2 chat lines hash=f78aae7554d3f63c lines=11
 # talk s3 hash=995ce0631e2e3096
 == talk s3 script hash=c2ae50518f0c85ae lines=8
-== talk s3 chronicle hash=b9327cf71809048e lines=425
+== talk s3 chronicle hash=08394f12c583cd75 lines=425
 == talk s3 chronicle lines=425 kinds: Board=19 Go=47 Heard=9 Intent=18 Learnt=48 Move=18 Op=60 Read=7 Run=1 Sit=21 Snap=163 World=14 
 == talk s3 chat lines hash=337760a2c70f12d2 lines=22
 # menus s3 hash=2930be14788a90b6
-== menus s3 chronicle hash=20384b2a6cf8fdfb lines=341
+== menus s3 chronicle hash=69b1a93e3cb8168b lines=341
 == menus s3 chronicle lines=341 kinds: Board=19 Go=47 Intent=18 Learnt=42 Move=13 Op=15 Read=7 Run=1 Sit=2 Snap=163 World=14 
 == menus s3 chat lines hash=a60c88f341cf6fda lines=12
 # group s3 hash=9e3985668d73ed65
@@ -1096,12 +1096,12 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 == group s3 chat lines hash=4d33a93727192487 lines=0
 # board s3 hash=f92bf04f3096b967
 == board s3 script hash=e72b3c699ecf87a4 lines=21
-== board s3 chronicle hash=646b060a409bbc71 lines=371
+== board s3 chronicle hash=352be87d6d95e480 lines=371
 == board s3 chronicle lines=371 kinds: Board=19 Go=47 Intent=18 Learnt=57 Move=12 Op=13 Read=27 Run=1 Snap=163 World=14 
 == board s3 chat lines hash=597965936a6cce17 lines=31
 # boar s3 hash=c6f250eb63b29954
 == boar s3 script hash=93303a28b715323d lines=4
-== boar s3 chronicle hash=5e8e8cfd26b9e6e8 lines=474
+== boar s3 chronicle hash=d4263c3b1d0c8286 lines=474
 == boar s3 chronicle lines=474 kinds: Board=19 Deed=5 Go=47 Intent=18 Learnt=49 Move=12 Op=69 Read=7 Run=1 Seen=67 Snap=163 World=17 
 == boar s3 chat lines hash=0a258a3acacb9086 lines=18
 # uninvited s3 hash=6621887a12f72911
@@ -1111,7 +1111,7 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 == uninvited s3 chat lines hash=8f9ad21b105f7315 lines=8
 # tavern s3 hash=402baea01e8536c2
 == tavern s3 script hash=24cf678154480d94 lines=1
-== tavern s3 chronicle hash=dadb8eabcb6ec408 lines=1158
+== tavern s3 chronicle hash=b5593be1cec268b9 lines=1158
 == tavern s3 chronicle lines=1158 kinds: Board=23 Deed=1 Go=510 Intent=48 Learnt=90 Move=43 Op=59 Read=15 Run=1 Snap=326 World=42 
 == tavern s3 chat lines hash=80b2c4ae75d98776 lines=2
 # neighbour accepted s3 hash=8964304902ed4a88
@@ -1126,22 +1126,22 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 == neighbour refused s3 chat lines hash=f84d08ce4f7c8a28 lines=2
 # view Out s3 hash=776463e0a4cf4a4a
 == view Out s3 script hash=3eba44487f48b4c3 lines=9
-== view Out s3 chronicle hash=c10677c3f55c83c2 lines=341
+== view Out s3 chronicle hash=80de7f336bbe2429 lines=341
 == view Out s3 chronicle lines=341 kinds: Board=19 Go=47 Intent=18 Learnt=45 Move=13 Op=14 Read=7 Run=1 Snap=163 World=14 
 == view Out s3 chat lines hash=319e232fbdf63e72 lines=14
 # view Far s3 hash=a1462bce55444867
 == view Far s3 script hash=07c838e16ecb2229 lines=9
-== view Far s3 chronicle hash=ac535caec29c39fb lines=339
+== view Far s3 chronicle hash=2a375f944f4685b6 lines=339
 == view Far s3 chronicle lines=339 kinds: Board=19 Go=47 Intent=18 Learnt=43 Move=13 Op=14 Read=7 Run=1 Snap=163 World=14 
 == view Far s3 chat lines hash=d23b40e8a2739680 lines=14
 # view Middle s3 hash=a092a9fe912e50a3
 == view Middle s3 script hash=c080984a2fbcb39e lines=9
-== view Middle s3 chronicle hash=8a80ac2b06ff1afc lines=340
+== view Middle s3 chronicle hash=15ce23256fb1fb3b lines=340
 == view Middle s3 chronicle lines=340 kinds: Board=19 Go=47 Intent=18 Learnt=44 Move=13 Op=14 Read=7 Run=1 Snap=163 World=14 
 == view Middle s3 chat lines hash=13ea0c485087449b lines=14
 # view Near s3 hash=9dbdc1304cef7c05
 == view Near s3 script hash=523d50a9850ff951 lines=9
-== view Near s3 chronicle hash=75b6b52ffa0c85d5 lines=340
+== view Near s3 chronicle hash=ca4604124d9739c1 lines=340
 == view Near s3 chronicle lines=340 kinds: Board=19 Go=47 Intent=18 Learnt=44 Move=13 Op=14 Read=7 Run=1 Snap=163 World=14 
 == view Near s3 chat lines hash=e414041fe68afc23 lines=15
 # group s122 hash=53838f845d637db1

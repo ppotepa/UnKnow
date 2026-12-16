@@ -261,6 +261,76 @@ pub fn stance(me: PersonId, asker: PersonId, g: &Ground, suspicion: i32) -> (boo
     (grudge, heated)
 }
 
+/// A feeling (percent) from which it shows in the manner: a short line, or a broken one.
+pub const MANNER_AT: u8 = 60;
+/// Anxiety (percent) from which the speech is broken by itself.
+pub const BROKEN_AT: u8 = 80;
+/// The points a trait moves the bar by: a short-tempered person (patience 30 or less) is short a
+/// little sooner, a talkative one (gossip 70 or more) a little later.
+pub const MANNER_TRAIT: u8 = 10;
+
+/// What of a speaker's state shapes how a line is said (docs/overmind.md 7.1, packet 4S10): the
+/// feelings that break or shorten speech, a body that is hungry, and the two traits of character
+/// that lean the bar. Integers only, read from the state; it never changes what is meant.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Mood {
+    pub anxiety: u8,
+    pub fear: u8,
+    pub anger: u8,
+    pub sadness: u8,
+    pub shame: u8,
+    pub guilt: u8,
+    pub hungry: bool,
+    pub patience: u8,
+    pub gossip: u8,
+}
+
+impl Mood {
+    /// A speaker in no state: whole speech (affect off gives this too).
+    pub const CALM: Mood = Mood { anxiety: 0, fear: 0, anger: 0, sadness: 0, shame: 0, guilt: 0, hungry: false, patience: 50, gossip: 50 };
+
+    /// The mood of `me` now; calm when the affect model is off.
+    pub fn of(me: PersonId, g: &Ground) -> Mood {
+        use overmind::affect::Channel;
+        let Some(a) = g.soc.affect_of(me, g.sim.tension(me)) else { return Mood::CALM };
+        let c = g.sim.world().people.get(me.index()).map_or(world::character::Character::default(), |p| p.character);
+        Mood {
+            anxiety: a.percent(Channel::Anxiety),
+            fear: a.percent(Channel::Fear),
+            anger: a.percent(Channel::Anger),
+            sadness: a.percent(Channel::Sadness),
+            shame: a.percent(Channel::Shame),
+            guilt: a.percent(Channel::Guilt),
+            hungry: g.living.is_some_and(|l| l.hunger(me) > 70),
+            patience: c.patience,
+            gossip: c.gossip,
+        }
+    }
+
+    /// The bar a feeling must reach to shorten speech, moved by the two traits.
+    fn bar(&self) -> u8 {
+        let mut bar = MANNER_AT;
+        if self.patience <= 30 {
+            bar -= MANNER_TRAIT;
+        }
+        if self.gossip >= 70 {
+            bar += MANNER_TRAIT;
+        }
+        bar
+    }
+
+    /// The manner of this mood, in `register`: short (brevity is the number of causes, at most 3)
+    /// when anxiety, fear, anger, sadness, shame or guilt reach the bar or the body is hungry, and
+    /// broken when anxiety is 80 or more, or fear and anxiety are both at the bar. Calm gives the
+    /// whole manner.
+    pub fn manner(&self, register: Register) -> lingua::mcl::Manner {
+        let bar = self.bar();
+        let causes = [self.anxiety, self.fear, self.anger, self.sadness, self.shame.max(self.guilt)].iter().filter(|&&v| v >= bar).count() + usize::from(self.hungry);
+        let broken = self.anxiety >= BROKEN_AT || (self.fear >= bar && self.anxiety >= bar);
+        lingua::mcl::Manner { register: crate::answer::manner_register(register), brevity: causes.min(3) as u8, broken, cut_off: false }
+    }
+}
+
 /// Patience points per 100 of liking and of obligation to the asker.
 pub const PATIENCE_LIKING: i32 = 15;
 pub const PATIENCE_OBLIGATION: i32 = 15;
@@ -1652,5 +1722,99 @@ mod wish_tests {
         assert!(c.pred == Concept::Want && is_thing(&c.thing, Concept::Buy) && is_thing(&c.patient, Concept::Bread) && c.qty == Some(2));
         let h = content("The man who sold me this bread said you could help me.");
         assert!(h.pred == Concept::HelpV && h.agent == Arg::Addressee && h.patient == Arg::Speaker);
+    }
+}
+
+#[cfg(test)]
+mod manner_tests {
+    use super::*;
+    use lingua::english::Certainty;
+    use lingua::mcl::Operation;
+
+    fn say(act: Act, k: Content) -> SpeechPlan {
+        SpeechPlan { utt: Utterance { act, content: Some(k), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }
+    }
+
+    fn bread(pred: Concept) -> Content {
+        let mut c = Content::new(pred);
+        c.agent = Arg::Speaker;
+        c.thing = Arg::Thing { concept: Concept::Bread, det: Det::Bare, referent: None };
+        c
+    }
+
+    fn ready() -> Content {
+        let mut c = Content::new(Concept::Be);
+        c.agent = Arg::Thing { concept: Concept::Bread, det: Det::The, referent: None };
+        c.quality = Some(lingua::english::Quality::Ready);
+        c
+    }
+
+    fn plans() -> Vec<SpeechPlan> {
+        vec![say(Act::Assert, bread(Concept::Need)), say(Act::Assert, ready())]
+    }
+
+    const RATTLED: Mood = Mood { anxiety: 85, fear: 70, ..Mood::CALM };
+    const LOW: Mood = Mood { sadness: 70, ..Mood::CALM };
+
+    #[test]
+    fn a_calm_speaker_is_whole_and_says_what_was_said_before() {
+        let m = Mood::CALM.manner(Register::Plain);
+        assert_eq!((m.brevity, m.broken, m.cut_off), (0, false, false));
+        for p in plans() {
+            assert_eq!(Said::of(p, None).in_manner(m).mannered(), None, "a whole manner leaves the text to the realizer");
+        }
+    }
+
+    #[test]
+    fn the_same_answer_from_a_calm_and_a_rattled_person_differs_in_manner_only() {
+        for p in plans() {
+            let calm = Said::of(p.clone(), Some(1)).in_manner(Mood::CALM.manner(p.register));
+            let rattled = Said::of(p.clone(), Some(1)).in_manner(RATTLED.manner(p.register));
+            let (Operation::Say { message: a, to: ta, delay: da, manner: ma }, Operation::Say { message: b, to: tb, delay: db, manner: mb }) = (&calm.op, &rattled.op) else { panic!() };
+            // The content is the same bytes; only the manner differs.
+            assert_eq!(a.to_bytes(), b.to_bytes());
+            assert_eq!((ta, da, &calm.plan, &calm.lost), (tb, db, &rattled.plan, &rattled.lost));
+            assert_ne!(ma, mb);
+            assert_eq!(ma.register, mb.register);
+            // The wording differs, and it is the whole line in the rattled form: broken restarts.
+            let whole = lingua::english::manner::say_manner(
+                a,
+                &lingua::english::constructions::Who { speaker: &lingua::mcl::Ent::Speaker, addressee: &lingua::mcl::Ent::Addressee, sex: &|_| None, name: &lingua::english::constructions::nobody },
+                lingua::english::compose::Style { contract: true },
+                *ma,
+            )
+            .unwrap();
+            let broken = rattled.mannered().expect("a rattled speaker has a mannered text");
+            assert_ne!(whole, broken);
+            assert!(broken.contains(" - "), "{broken}");
+            // It says the same: dropping the stammered first word leaves the whole line (the reader
+            // does not read a restart yet, 5L10, so the words are compared, not the reading).
+            let (_, rest) = broken.split_once(" - ").unwrap();
+            assert_eq!(rest.to_lowercase(), whole.to_lowercase(), "{whole} / {broken}");
+        }
+    }
+
+    #[test]
+    fn brevity_and_breaking_follow_the_feelings() {
+        let m = |mood: Mood| mood.manner(Register::Plain);
+        assert_eq!((m(LOW).brevity, m(LOW).broken), (1, false));
+        assert_eq!((m(RATTLED).brevity, m(RATTLED).broken), (2, true));
+        assert_eq!((m(Mood { hungry: true, ..Mood::CALM }).brevity, m(Mood::CALM).brevity), (1, 0));
+        assert!(m(Mood { fear: 60, anxiety: 60, ..Mood::CALM }).broken);
+        assert!(!m(Mood { fear: 60, ..Mood::CALM }).broken);
+        let all = Mood { anxiety: 59, fear: 100, anger: 100, sadness: 100, shame: 100, hungry: true, ..Mood::CALM };
+        assert_eq!(m(all).brevity, 3);
+        let short_lines: Vec<String> = plans().into_iter().filter_map(|p| Said::of(p, None).in_manner(m(LOW)).mannered()).collect();
+        assert_eq!(short_lines.len(), 2);
+    }
+
+    #[test]
+    fn character_leans_the_bar() {
+        let edge = Mood { anger: 55, ..Mood::CALM };
+        assert_eq!(edge.manner(Register::Plain).brevity, 0);
+        assert_eq!(Mood { patience: 20, ..edge }.manner(Register::Plain).brevity, 1, "the short-tempered are short sooner");
+        let sad = Mood { sadness: 65, ..Mood::CALM };
+        assert_eq!(sad.manner(Register::Plain).brevity, 1);
+        assert_eq!(Mood { gossip: 80, ..sad }.manner(Register::Plain).brevity, 0, "the talkative say the whole of it");
     }
 }

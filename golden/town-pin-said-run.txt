@@ -13,24 +13,24 @@ seed 2 day 1 lines 216 digest 690390d22310641d
 seed 2 day 2 lines 115 digest 3595d8d81ac5cd6a
 seed 2 day 3 lines 111 digest 7d06314939e70e86
 seed 2 day 4 lines 87 digest 45799e95fe651a22
-seed 2 day 5 lines 95 digest f6e0a830957620ff
-seed 2 day 6 lines 103 digest b67a1685aa8f59dd
-seed 2 day 7 lines 94 digest d9adac270b2efe59
-seed 2 day 8 lines 104 digest 4aac39688b8742a3
-seed 2 day 9 lines 94 digest df86e96567245c42
-seed 2 day 10 lines 82 digest 0a62bc91c1afc603
-seed 2 lines 1101 digest f0ae1b9395359963
+seed 2 day 5 lines 95 digest cd1b5b604b348d64
+seed 2 day 6 lines 103 digest 7747d0ac59ff58c0
+seed 2 day 7 lines 94 digest 8fc0c274d8e1de2b
+seed 2 day 8 lines 107 digest 35421445157d470d
+seed 2 day 9 lines 90 digest 2299d3bf80b7aa44
+seed 2 day 10 lines 83 digest 58fb718e099c06e4
+seed 2 lines 1101 digest c8d90b1d97abbf75
 seed 3 day 1 lines 212 digest 242418336ce98b67
 seed 3 day 2 lines 106 digest 315a378e3657a4f8
 seed 3 day 3 lines 100 digest a35610042587cbbc
-seed 3 day 4 lines 92 digest c619b4cc4f76452f
-seed 3 day 5 lines 89 digest e82f49c0ca4a631d
-seed 3 day 6 lines 85 digest 85737a79bc3b57c9
-seed 3 day 7 lines 95 digest af4fdca5b5b04891
-seed 3 day 8 lines 91 digest 93aa28e14bbc0cd1
-seed 3 day 9 lines 91 digest 9e6dc25354d53165
-seed 3 day 10 lines 95 digest e75efd889ae14d9d
-seed 3 lines 1056 digest 06abe9b2e3baebe7
+seed 3 day 4 lines 91 digest aa1f735676c5e31c
+seed 3 day 5 lines 89 digest 9fac8eb64918a6e8
+seed 3 day 6 lines 84 digest 1e265569973176d3
+seed 3 day 7 lines 95 digest 9ec786710b74bf39
+seed 3 day 8 lines 93 digest 0e5cc61d51adcb9d
+seed 3 day 9 lines 91 digest 3d0ad5a729664a60
+seed 3 day 10 lines 95 digest 5ff0039becc6688f
+seed 3 lines 1056 digest 4954db3a8f2b42b4
 seed 4 day 1 lines 191 digest c15ee824d84f9cc4
 seed 4 day 2 lines 107 digest 467357888e43f387
 seed 4 day 3 lines 86 digest 99dfa2e0c016814e
@@ -39,9 +39,9 @@ seed 4 day 5 lines 103 digest a66874cb53e75a95
 seed 4 day 6 lines 84 digest 8a1b6de473855cb2
 seed 4 day 7 lines 74 digest 47ea19e499ef1bec
 seed 4 day 8 lines 77 digest bea6854f71703265
-seed 4 day 9 lines 92 digest 7b127d779959d738
-seed 4 day 10 lines 111 digest 4828151f7fc05caf
-seed 4 lines 1007 digest b75dcbcb7eb41b35
+seed 4 day 9 lines 89 digest ab0ab3a0bb0037e3
+seed 4 day 10 lines 114 digest de3f5316fbc4470f
+seed 4 lines 1007 digest 79466811c739ff95
 seed 5 day 1 lines 169 digest 942f1e0f3ab41c50
 seed 5 day 2 lines 129 digest 926aa18c98740571
 seed 5 day 3 lines 94 digest c6e2ab50fb1c5ca4

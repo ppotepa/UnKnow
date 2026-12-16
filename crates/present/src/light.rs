@@ -95,6 +95,60 @@ pub fn intensity_at(seen: &[Source], t: i32, wx: i32, wy: i32) -> u32 {
         .unwrap_or(0)
 }
 
+/// The sun's shadow at a minute: the direction and length of the shadow of something one tile
+/// high, in 256ths of a tile, and how strongly it shows (0 to `FULL`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Sun {
+    /// East-west: negative falls to the west (morning), positive to the east (evening).
+    pub dx: i32,
+    /// North-south: negative falls to the north, which is up the screen (the sun is south).
+    pub dy: i32,
+    /// Strength, 0 to `FULL`: a straight ramp from 06:00 to 07:00 and from 17:00 to 18:00.
+    pub strength: u32,
+}
+
+/// The sun between 06:00 and 18:00, none at other minutes. At sunrise the shadow lies a tile and
+/// a half to the west, shrinks and swings north to half a tile at noon, and grows again to the
+/// east by evening. Integers only.
+pub fn sun(minute: u32) -> Option<Sun> {
+    let m = minute % (24 * 60);
+    if !(360..1080).contains(&m) {
+        return None;
+    }
+    let k = (m - 360) as i32; // 0..720 from sunrise
+    let dx = (2 * k - 720) * 384 / 720;
+    let dy = -(4 * k * (720 - k)) * 128 / (720 * 720);
+    let strength = match m {
+        360..=419 => (m - 360) * FULL / 60,
+        1020..=1079 => (1080 - m) * FULL / 60,
+        _ => FULL,
+    };
+    Some(Sun { dx, dy, strength })
+}
+
+/// The tallest height `shadow_at` looks for, in 16ths of a tile.
+pub const MAX_CAST: u32 = 24;
+
+/// Whether the world pixel (wx, wy), `t` pixels to a tile, lies in a shadow: walking from it
+/// towards the sun, some tile on the way stands taller than the height reached so far.
+/// `height(x, y)` is the height of the tile in 16ths of a tile, 0 for flat ground.
+pub fn shadow_at(sun: &Sun, t: i32, wx: i32, wy: i32, height: impl Fn(i32, i32) -> u32) -> bool {
+    let t = i64::from(t);
+    let mut h = 2;
+    while h <= MAX_CAST {
+        // The point on the ground that the top of a thing of height h casts onto (wx, wy) is
+        // the one h up the shadow's way back to its foot.
+        let ox = i64::from(sun.dx) * i64::from(h) * t / (16 * 256);
+        let oy = i64::from(sun.dy) * i64::from(h) * t / (16 * 256);
+        let (px, py) = (i64::from(wx) - ox, i64::from(wy) - oy);
+        if height(px.div_euclid(t) as i32, py.div_euclid(t) as i32) >= h {
+            return true;
+        }
+        h += 2;
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -188,5 +242,30 @@ mod tests {
         rev.reverse();
         assert_eq!(a, grid(&rev), "the order of the sources does not matter");
         assert!(a.iter().any(|&v| v > FULL / 2) && a.contains(&0));
+    }
+
+    #[test]
+    fn the_sun_swings_and_shortens_by_the_hour() {
+        assert!(sun(5 * 60 + 59).is_none() && sun(18 * 60).is_none());
+        let (a, n, e) = (sun(7 * 60).unwrap(), sun(12 * 60).unwrap(), sun(17 * 60).unwrap());
+        assert!(a.dx < 0 && n.dx == 0 && e.dx > 0, "west, none, east: {a:?} {n:?} {e:?}");
+        assert!(n.dy < 0 && n.dy.abs() > a.dy.abs(), "north at noon only");
+        assert_eq!(a.dx, -e.dx, "the day is symmetric");
+        assert_eq!((sun(6 * 60).unwrap().strength, sun(9 * 60).unwrap().strength), (0, FULL));
+        assert_eq!(sun(9 * 60), sun(9 * 60 + 24 * 60), "a pure function of the minute of the day");
+    }
+
+    #[test]
+    fn a_wall_throws_a_shadow_away_from_the_sun() {
+        // One tall tile at (5, 5), 16 pixels a tile. In the morning its shadow lies to the west.
+        let wall = |x: i32, y: i32| if (x, y) == (5, 5) { 20 } else { 0 };
+        let morning = sun(7 * 60).unwrap();
+        assert!(shadow_at(&morning, 16, 4 * 16 + 8, 5 * 16 + 8, wall), "west of it in the morning");
+        assert!(!shadow_at(&morning, 16, 6 * 16 + 8, 5 * 16 + 8, wall), "not east of it");
+        let evening = sun(17 * 60).unwrap();
+        assert!(shadow_at(&evening, 16, 6 * 16 + 8, 5 * 16 + 8, wall) && !shadow_at(&evening, 16, 4 * 16 + 8, 5 * 16 + 8, wall));
+        let noon = sun(12 * 60).unwrap();
+        assert!(shadow_at(&noon, 16, 5 * 16 + 8, 4 * 16 + 12, wall), "just north at noon");
+        assert!(!shadow_at(&noon, 16, 5 * 16 + 8, 3 * 16, wall) && !shadow_at(&noon, 16, 5 * 16 + 8, 6 * 16 + 8, wall));
     }
 }
