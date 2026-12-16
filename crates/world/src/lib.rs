@@ -268,6 +268,8 @@ pub struct Person {
     pub rest: Tension,
     /// What the person can do.
     pub sheet: Sheet,
+    /// The eleven further traits (packet 5S5).
+    pub character: Character,
 }
 
 impl Person {
@@ -341,6 +343,7 @@ impl World {
             }
             h.u16(p.rest.anxiety.0).u16(p.rest.irritability.0).u16(p.rest.suspicion.0);
             h.bytes(&p.sheet.attributes).bytes(&p.sheet.skills);
+            h.bytes(&p.character.values());
         }
         match self.lair {
             Some(l) => h.u8(1).i32(l.x).i32(l.y),
@@ -421,6 +424,7 @@ mod tests {
             routine: vec![slot(360, Activity::Work), slot(1320, Activity::Sleep)],
             rest: Tension::ZERO,
             sheet: Sheet::new([5; 7], [Skill::Read, Skill::Speak, Skill::Charm]),
+            character: Character::MID,
         };
         assert_eq!(person.slot_at(100).activity, Activity::Sleep);
         assert_eq!(person.slot_at(360).activity, Activity::Work);
@@ -429,6 +433,7 @@ mod tests {
 }
 
 pub mod capabilities;
+pub mod character;
 pub mod items;
 pub mod joint;
 pub mod rooms;
@@ -436,6 +441,7 @@ pub mod sheet;
 pub mod social;
 pub mod terrain;
 pub mod things;
+pub use character::Character;
 pub use sheet::{Attribute, Sheet, Skill};
 pub use social::{beast, kind_code, kind_word, About, Deed, Evidence, Feeling, Relation};
 pub use lingua::mcl::gist::{Gist, Moment, Site, Stance, Stuff, Who};

@@ -11,10 +11,10 @@ use know::claim::Claim;
 use overmind::Society;
 use sim::Sim;
 use world::items::stock_for;
-use world::{About, Attribute, Feeling, Stance, PlaceKind, Who, Stuff, Moment, Site};
+use world::{About, Attribute, Character, Feeling, Stance, PlaceKind, Who, Stuff, Moment, Site};
 
 use crate::claims::wish_to_kill;
-use crate::drive::friends;
+use crate::drive::{friends, Drive, Vector};
 use crate::intent::Intent;
 
 /// How grave a threat a frame states, 0 to 100: an attack or a killing of a
@@ -147,6 +147,67 @@ pub fn press_claim(who: PersonId, c: &Claim, sim: &Sim, soc: &Society) -> [u8; 5
     let regard = if fill { 50 } else if f.is_hunt() { 30 } else { threat / 4 };
     let curiosity = 10 + 15 * vague(c);
     [safety, food, belonging, regard, curiosity].map(|v| v.min(100) as u8)
+}
+
+/// The most one trait moves the lean of one kind of intent, in score points.
+pub const TRAIT_LEAN: i32 = 6;
+/// The most one trait moves the weight of one drive, in points of 0 to 100.
+pub const TRAIT_WEIGHT: i32 = 12;
+/// The most one trait can change the score of any option: its lean plus the
+/// weight it gives a drive (a weight point moves a term by at most one point).
+pub const TRAIT_BOUND: i32 = TRAIT_LEAN + TRAIT_WEIGHT;
+
+/// A trait of 0 to 100 as a signed share of `max`: -max at 0, 0 at 50, +max at 100.
+fn push(t: u8, max: i32) -> i32 {
+    (t.min(100) as i32 - 50) * max / 50
+}
+
+/// The vector a person weighs with: their own vector (`drive.rs`) moved by the
+/// eleven traits of their character (packet 5S5), each a little and none by
+/// more than `TRAIT_LEAN` on a kind or `TRAIT_WEIGHT` on a drive. A trait of 50
+/// moves nothing. The claim matters only to honesty (a guess is not told as
+/// fact). The effects, by trait:
+///
+/// - curiosity: leans to Ask and weighs the drive of curiosity;
+/// - patience: leans to Nothing (waiting) and away from Post (acting at once);
+/// - risk: weighs safety less and leans away from Avoid;
+/// - honesty: on a guess (`Maybe`), leans away from Tell and Post;
+/// - empathy: leans to Warn and Offer;
+/// - ambition: leans to Post, Request and Offer (half as much) and weighs regard;
+/// - loyalty: weighs belonging and leans to Warn (half as much);
+/// - suspicion: leans to Avoid and to Ask (half as much), away from Tell (half);
+/// - independence: leans away from Request and Ask (half), weighs regard less;
+/// - gossip: leans to Tell, and to Post (half as much);
+/// - need for control: leans to Post (most of it) and away from Request.
+pub fn shaped(mut v: Vector, ch: &Character, c: &Claim) -> Vector {
+    use crate::intent::Kind::{Ask, Avoid, Nothing, Offer, Post, Request, Tell, Warn};
+    let mut lean = [0i32; crate::intent::KINDS];
+    let mut weight = [0i32; 5];
+    let m = TRAIT_LEAN;
+    let w = TRAIT_WEIGHT;
+    lean[Ask as usize] += push(ch.curiosity, m) - push(ch.independence, m / 2) + push(ch.suspicion, m / 2);
+    weight[Drive::Curiosity as usize] += push(ch.curiosity, w);
+    lean[Nothing as usize] += push(ch.patience, m);
+    lean[Post as usize] += -push(ch.patience, m * 2 / 3) + push(ch.ambition, m * 2 / 3) + push(ch.gossip, m / 2) + push(ch.control, m * 5 / 6);
+    weight[Drive::Safety as usize] -= push(ch.risk, w);
+    lean[Avoid as usize] += -push(ch.risk, m) + push(ch.suspicion, m);
+    if c.gist().mode == Stance::Maybe {
+        lean[Tell as usize] -= push(ch.honesty, m / 2);
+        lean[Post as usize] -= push(ch.honesty, m);
+    }
+    lean[Warn as usize] += push(ch.empathy, m) + push(ch.loyalty, m * 2 / 3);
+    lean[Offer as usize] += push(ch.empathy, m) + push(ch.ambition, m * 2 / 3);
+    lean[Request as usize] += push(ch.ambition, m * 2 / 3) - push(ch.independence, m) - push(ch.control, m * 2 / 3);
+    weight[Drive::Regard as usize] += push(ch.ambition, w) - push(ch.independence, w / 2);
+    weight[Drive::Belonging as usize] += push(ch.loyalty, w);
+    lean[Tell as usize] += push(ch.gossip, m) - push(ch.suspicion, m / 2);
+    for (b, d) in v.bias.iter_mut().zip(lean) {
+        *b = (*b as i32 + d).clamp(-30, 30) as i8;
+    }
+    for (x, d) in v.weight.iter_mut().zip(weight) {
+        *x = (*x as i32 + d).clamp(0, 100) as u8;
+    }
+    v
 }
 
 /// What a person needs to know about the town to see what fits.
@@ -568,6 +629,126 @@ mod tests {
                     for who in (0..6u32).map(PersonId) {
                         let old = options_old(&sc, posted, who, f, 8);
                         assert_eq!(sc.options_claim(who, &c, 8), old, "options of {f:?} for {who:?} on seed {seed}");
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Packet 5S5: the eleven traits shape the vector a person weighs with.
+#[cfg(test)]
+mod character_tests {
+    use super::*;
+    use crate::intent::{Intent, Kind, Rules, Weighing, Will, KINDS};
+    use kernel::PlaceId;
+    use world::Gist;
+
+    fn claim(maybe: bool) -> Claim {
+        let g = Gist::new("Attack").agent(Who::Person(PersonId(9))).patient(Who::Person(PersonId(2))).at(Site::At(PlaceId(3)));
+        Claim::from_gist(&if maybe { g.mode(Stance::Maybe) } else { g })
+    }
+
+    /// One situation with every kind of intent open.
+    fn weighing(c: &Claim, press: [u8; 5], pressure: u8, roll: u64, v: Vector) -> Weighing {
+        let options = vec![
+            Intent::tell(PersonId(2), c),
+            Intent::warn(c),
+            Intent::Avoid { place: PlaceId(3), until: 5 },
+            Intent::ask(PersonId(4), c),
+            Intent::post(c),
+            Intent::request(c, 5),
+            Intent::Offer { to: PersonId(2), thing: Stuff::Help },
+            Intent::Nothing,
+        ];
+        Weighing { who: PersonId(1), claim: c.clone(), press, pressure: [pressure; 5], vector: v, options, own: false, roll }
+    }
+
+    fn flat() -> Vector {
+        Vector { weight: [50; 5], bias: [0; KINDS] }
+    }
+
+    /// The character with one trait (by index in `NAMES`) set and the rest in the middle.
+    fn with(k: usize, value: u8) -> Character {
+        let mut v = [50u8; 11];
+        v[k] = value;
+        Character::from_values(v)
+    }
+
+    const SITUATIONS: [[u8; 5]; 5] = [[60, 0, 40, 40, 40], [30, 0, 0, 30, 70], [90, 20, 60, 50, 20], [10, 10, 10, 10, 10], [50, 50, 0, 70, 0]];
+
+    fn top(w: &Weighing) -> Kind {
+        Rules.choose(w)[0].intent.kind()
+    }
+
+    #[test]
+    fn a_middle_character_changes_nothing() {
+        for maybe in [false, true] {
+            let c = claim(maybe);
+            let v = Vector { weight: [10, 20, 30, 40, 99], bias: [-10, -5, 0, 1, 5, 7, 10, 3] };
+            assert_eq!(shaped(v, &Character::MID, &c), v);
+        }
+    }
+
+    #[test]
+    fn two_people_in_the_same_situation_choose_differently_by_each_trait() {
+        for (k, name) in world::character::NAMES.iter().enumerate() {
+            let mut differ = 0;
+            for maybe in [false, true] {
+                let c = claim(maybe);
+                for press in SITUATIONS {
+                    for pressure in [0u8, 50, 100] {
+                        for roll in 0..60u64 {
+                            let low = weighing(&c, press, pressure, roll * 0x9E37_79B9, shaped(flat(), &with(k, 0), &c));
+                            let high = Weighing { vector: shaped(flat(), &with(k, 100), &c), ..low.clone() };
+                            if top(&low) != top(&high) {
+                                differ += 1;
+                            }
+                        }
+                    }
+                }
+            }
+            assert!(differ > 0, "{name} never changes what is chosen");
+        }
+    }
+
+    /// (trait index, kind, sign): the kind scores higher with the trait high when the sign is
+    /// positive and lower when negative, in the situation `c` of the test.
+    #[test]
+    fn each_trait_leans_the_documented_way() {
+        use Kind::*;
+        let table: [(usize, Kind, i32, bool); 14] = [
+            (0, Ask, 1, false), (1, Nothing, 1, false), (1, Post, -1, false), (2, Avoid, -1, false), (3, Post, -1, true), (3, Tell, -1, true),
+            (4, Warn, 1, false), (4, Offer, 1, false), (5, Post, 1, false), (6, Warn, 1, false), (7, Avoid, 1, false), (8, Request, -1, false), (9, Tell, 1, false), (10, Post, 1, false),
+        ];
+        for (k, kind, sign, maybe) in table {
+            let c = claim(maybe);
+            let w = weighing(&c, [60, 0, 40, 40, 40], 50, 0, flat());
+            let at = |value: u8| {
+                let v = shaped(flat(), &with(k, value), &c);
+                let w = Weighing { vector: v, ..w.clone() };
+                let i = w.options.iter().position(|o| o.kind() == kind).unwrap();
+                Rules::score(&w, &w.options[i], i).0 as i32
+            };
+            assert!((at(100) - at(0)) * sign > 0, "{} should move {kind:?} by sign {sign}", world::character::NAMES[k]);
+        }
+    }
+
+    #[test]
+    fn no_trait_moves_any_score_by_more_than_its_bound() {
+        for k in 0..11 {
+            for maybe in [false, true] {
+                let c = claim(maybe);
+                for press in SITUATIONS {
+                    for pressure in [0u8, 100] {
+                        let w = weighing(&c, press, pressure, 3, flat());
+                        for value in [0u8, 25, 75, 100] {
+                            let w2 = Weighing { vector: shaped(flat(), &with(k, value), &c), ..w.clone() };
+                            for (i, o) in w.options.iter().enumerate() {
+                                let d = (Rules::score(&w, o, i).0 as i32 - Rules::score(&w2, o, i).0 as i32).abs();
+                                assert!(d <= TRAIT_BOUND, "{} at {value} moved {:?} by {d}", world::character::NAMES[k], o.kind());
+                            }
+                        }
                     }
                 }
             }

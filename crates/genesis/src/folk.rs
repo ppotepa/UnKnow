@@ -1,6 +1,6 @@
 //! The people: households, names, trades, temperament, looks and daily routines.
 use kernel::{stream, PersonId, PlaceId, Unit};
-use world::{Activity, Look, Person, Place, PlaceKind, Slot, Temperament, Tension};
+use world::{Activity, Character, Look, Person, Place, PlaceKind, Slot, Temperament, Tension};
 
 use crate::names;
 use crate::rng::Rng;
@@ -257,8 +257,21 @@ pub fn people(seed: u64, places: &[Place], sizes: &[u8], families: &[String]) ->
                 routine,
                 rest,
                 sheet,
+                character: draw_character(seed, i),
             });
         }
     }
     out
+}
+
+/// The eleven further traits of person `i`, 0 to 100 each, the mean of two draws
+/// (so most people are near the middle and a few are far from it). They come
+/// from their own stream, so no other draw of the world moves with them.
+pub fn draw_character(seed: u64, i: usize) -> Character {
+    let mut r = Rng::new(seed, stream::CHARACTER, i as u64);
+    let mut v = [0u8; 11];
+    for x in v.iter_mut() {
+        *x = ((r.below(101) + r.below(101)) / 2) as u8;
+    }
+    Character::from_values(v)
 }

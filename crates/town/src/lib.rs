@@ -753,7 +753,7 @@ impl Life {
             claim: c.clone(),
             press,
             pressure: weighed.0,
-            vector: weighed.1,
+            vector: weigh::shaped(weighed.1, &cx.sim.world().person(who).character, c),
             options,
             own: world::About::involves(f, who) || cx.soc.minds.kin_of(who).iter().any(|&k| world::About::involves(f, k)),
             roll: draw(self.seed, stream::TALK, who.0 as u64, WEIGH, now.0 ^ (self.decision_marks as u64) << 32),
