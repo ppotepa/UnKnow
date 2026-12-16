@@ -459,8 +459,10 @@ mod tests {
     fn kin_is_not_invented() {
         let t = town();
         let p = &t.sim.world().people[0];
+        // The household is what the world models of kin: who shares the home, never a child or a spouse.
         let said = t.ask(p.id, "Do you have a child?");
-        assert_eq!(said, "I won't say.");
+        let home = t.sim.world().place(p.home).name.clone();
+        assert!(said.starts_with(&format!("I live at {home}")), "{said}");
         assert!(!said.contains("child") && !said.contains("son") && !said.contains("daughter"), "{said}");
     }
 
@@ -480,8 +482,8 @@ mod tests {
         for line in ["What are you doing?", "What do you like?", "Do you like bread?", "Do you have a family?", "How long have you lived here?"] {
             assert!(t.is_question(line), "{line}");
         }
-        // not modelled: refused, never invented
-        for line in ["What do you like?", "Do you like bread?", "Do you have a family?", "How long have you lived here?"] {
+        // not modelled: refused, never invented (kin is the household, see `kin_is_not_invented`)
+        for line in ["What do you like?", "Do you like bread?", "How long have you lived here?"] {
             assert_eq!(t.ask(p.id, line), "I won't say.", "{line}");
         }
         // what are you doing: the routine's slot of this minute, away from the place or at it

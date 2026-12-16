@@ -64,6 +64,8 @@ pub fn reply(a: &Ask, act: Act, c: Option<&Content>) -> Option<SpeechPlan> {
             let mut p = a.again.filter(|p| !matches!(p.utt.act, Act::Clarify))?.clone();
             if let Some(c) = p.utt.content.as_mut() {
                 c.reason = None;
+                // The worded message (`frame`) carries the reason too: the realizer then words the plan from its fields.
+                c.frame = None;
             }
             p.register = Register::Plain;
             p
