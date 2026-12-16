@@ -42,6 +42,21 @@ pub enum Np {
 }
 
 impl Np {
+    /// The noun group of a plan's argument; none for an argument that is not there.
+    fn of_arg(a: &Arg) -> Option<Np> {
+        Some(match a {
+            Arg::None => return None,
+            Arg::Unknown => Np::Unknown,
+            Arg::Speaker => Np::Speaker,
+            Arg::Addressee => Np::Addressee,
+            Arg::Asked => Np::Asked,
+            Arg::Third(3) => Np::They,
+            Arg::Third(n) => Np::Third(*n),
+            Arg::Name(s) => Np::Name(s.clone()),
+            Arg::Thing { concept, det, referent } => Np::Det(*concept, *det, *referent),
+        })
+    }
+
     fn arg(&self) -> Arg {
         let thing = |concept, det| Arg::Thing { concept, det, referent: None };
         match self {
@@ -99,6 +114,29 @@ impl Say {
     /// A line of this act about this event.
     pub fn new(act: Act, event: EConcept) -> Say {
         Say { act, event: Some(event), certainty: Certainty::Sure, register: Register::Plain, agent: None, patient: None, thing: None, place: None, owner: None, reason: None, source: None, link: None, frame: None, qty: None, coins: None, ongoing: false, neg: false, time: Time::None, quality: None }
+    }
+
+    /// A line of this act that says a clause the town holds as `Content` (a clause it copied from a reading or
+    /// from its memory): the same description, so the line has a message of its own and not the adapter's.
+    pub fn of_content(act: Act, c: &Content) -> Say {
+        let np = |a: &Arg| Np::of_arg(a);
+        let mut s = Say::new(act, c.pred);
+        s.agent = np(&c.agent);
+        s.patient = np(&c.patient);
+        s.thing = np(&c.thing);
+        s.place = np(&c.place);
+        s.owner = np(&c.owner);
+        s.source = np(&c.source);
+        s.reason = c.reason.as_ref().map(|r| Box::new(Say::of_content(act, r)));
+        s.link = c.link.as_ref().map(|l| Box::new(LinkSay { op: l.op, others: l.others.iter().map(|o| Say::of_content(act, o)).collect(), holder: np(&l.holder) }));
+        s.frame = c.frame.as_ref().map(|f| (f.tense, f.aspect, f.modality));
+        s.qty = c.qty;
+        s.coins = c.coins;
+        s.ongoing = c.ongoing;
+        s.neg = c.neg;
+        s.time = c.time.clone();
+        s.quality = c.quality;
+        s
     }
 
     /// A line of an act that says no event: a greeting, thanks, an apology.
@@ -617,15 +655,15 @@ impl B {
 
     /// "I want to sleep", "I need to go": the inner verb with the speaker's wish or duty.
     fn infinitive(&mut self, s: &Say, pred: EConcept, inner: EConcept, at: usize) {
-        let inner_say = Say { thing: None, patient: None, qty: None, quality: None, neg: false, owner: None, reason: None, source: None, link: None, frame: None, coins: None, ongoing: false, ..s.clone() };
+        let inner_say = Say { thing: s.patient.clone(), patient: None, qty: None, quality: None, neg: false, owner: None, reason: None, source: None, link: None, frame: None, coins: None, ongoing: false, ..s.clone() };
         if pred == EConcept::Need {
-            self.clause(&inner_say, inner, at, None, s.neg);
+            self.clause(&inner_say, inner, at, inner_say.thing.as_ref(), s.neg);
             if let Node::Ev { attrs, .. } = &mut self.nodes[at] {
                 attrs.modality = Modality::Must;
             }
         } else {
             let ev = self.push(nx());
-            self.clause(&inner_say, inner, ev.0 as usize, None, false);
+            self.clause(&inner_say, inner, ev.0 as usize, inner_say.thing.as_ref(), false);
             let holder = match &s.agent {
                 Some(a) => self.np(a, None, None),
                 None => self.push(Node::En(Ent::Unknown)),
@@ -802,5 +840,36 @@ mod tests {
             assert_eq!(m, s.message());
             assert_eq!(lost.0.is_empty(), s.lossless());
         }
+    }
+
+    /// 6L5 step 3: a clause the town copied as `Content` is said with `Say::of_content`, whose message is the
+    /// adapter's for every clause of the baseline lines and the development corpus that the adapter turns whole.
+    #[test]
+    fn of_content_gives_the_adapters_message() {
+        use crate::english::{Engine, LanguageContext, LanguageEngine};
+        let cx = LanguageContext::everything();
+        let lines: Vec<&str> = include_str!("../../../../docs/chat-english-baseline.tsv").lines().skip(1).filter_map(|l| l.split('\t').nth(1)).collect();
+        assert!(lines.len() >= 100);
+        let (mut same, mut differ) = (0, Vec::new());
+        for l in lines {
+            let Some(r) = Engine.analyze(l, &cx).readings.into_iter().next() else { continue };
+            let Some(c) = r.utt.content.clone() else { continue };
+            let mut plain = r.clone();
+            if let Some(c) = plain.utt.content.as_mut() {
+                c.frame = c.frame.take().map(|f| Frame { message: None, ..f });
+            }
+            let (want, lost) = reading_to_mcl(&plain);
+            let say = Say::of_content(r.utt.act, &c).certainty(r.certainty);
+            if !lost.0.is_empty() || !say.lossless() {
+                continue;
+            }
+            if say.message() == want {
+                same += 1;
+            } else {
+                differ.push(l);
+            }
+        }
+        assert!(same > 20, "{same}");
+        assert!(differ.is_empty(), "{differ:?} {:?}", differ.first().map(|l| { let r = Engine.analyze(l, &cx).readings.into_iter().next().unwrap(); let c = r.utt.content.clone().unwrap(); format!("{c:?}") }));
     }
 }
