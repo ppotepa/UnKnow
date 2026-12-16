@@ -19,6 +19,7 @@
 //! the world, so no "he" or "she" is chosen, and the answer says "I won't say." where the plan
 //! would say "I would rather not say."
 use kernel::{GameTime, PersonId};
+use super::Said;
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Time, Utterance, Wh};
 use world::{Who, Stuff, Moment};
@@ -132,7 +133,7 @@ fn met(a: &Ask, name: &str) -> Option<PersonId> {
 
 /// "I don't know X." (the name as it was asked: it is all the listener has).
 fn strange(a: &Ask, name: &str) -> SpeechPlan {
-    Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Name(name.to_string())).no().register(a.reg).plan()
+    Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Name(name.to_string())).no().register(a.reg).said()
 }
 
 fn who_is(a: &Ask, name: &str) -> SpeechPlan {
@@ -154,7 +155,7 @@ fn who_is(a: &Ask, name: &str) -> SpeechPlan {
             say = Say::new(Act::Assert, Concept::Live).agent(Np::Name(p.name.clone())).register(a.reg).place(Np::Name(world.place(p.home).name.clone()));
         }
     }
-    say.plan()
+    say.said()
 }
 
 /// "Do you know the baker?": a person of the trade whom the listener has met, the best known first.
@@ -171,7 +172,7 @@ fn do_you_know_trade(a: &Ask, c: Concept) -> SpeechPlan {
     match best {
         Some((_, _, p)) => do_you_know(a, &p.name),
         None => {
-            Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::The(c)).no().register(a.reg).plan()
+            Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::The(c)).no().register(a.reg).said()
         }
     }
 }
@@ -182,7 +183,7 @@ fn do_you_know(a: &Ask, name: &str) -> SpeechPlan {
     let r = a.g.soc.minds.relation(a.me, who);
     // Well known is said as it is; a face met is "I think I know ...".
     let certainty = if r.familiarity >= WELL_AT { Certainty::Sure } else { Certainty::Think };
-    Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Name(p.name.clone())).certainty(certainty).register(a.reg).plan()
+    Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Name(p.name.clone())).certainty(certainty).register(a.reg).said()
 }
 
 /// A deed held of `who`: the clause that tells it, whether it speaks well of them, and the day.
@@ -245,9 +246,9 @@ fn opinion(a: &Ask, name: &str) -> SpeechPlan {
     let subject = world.people[who.index()].name.clone();
     let trust = a.g.soc.minds.relation(a.me, a.asker).trust;
     if trust < GUARDED_BELOW {
-        return Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).plan();
+        return Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said();
     }
-    let be = |q: Quality, neg: bool| Say::new(Act::Assert, Concept::Be).agent(Np::Name(subject.clone())).quality(q).negated(neg).register(a.reg).plan();
+    let be = |q: Quality, neg: bool| Say::new(Act::Assert, Concept::Be).agent(Np::Name(subject.clone())).quality(q).negated(neg).register(a.reg).said();
     if trust < OPEN_AT {
         // Guarded: nothing that is held is told.
         return be(Quality::Fine, false);

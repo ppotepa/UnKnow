@@ -29,6 +29,7 @@
 //! ("interesting" is no quality of the legend), "What is there to do around here?" and "Is there
 //! anything I could help you with?" (constructions of 5L4).
 use kernel::{GameTime, PersonId};
+use super::Said;
 use lingua::english::say::{Say};
 use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Register, SpeechPlan, Time, Utterance, Wh};
 use world::{Evidence, Gist, Who, Stuff, Moment, Site};
@@ -266,7 +267,7 @@ fn assert(content: Content, certainty: Certainty, reg: Register) -> SpeechPlan {
 
 /// "I don't know.": nothing held that the question wants.
 fn nothing(reg: Register) -> SpeechPlan {
-    Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(reg).plan()
+    Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(reg).said()
 }
 
 /// The best held claim that `make` can word: newest day first, then the most confident, then the

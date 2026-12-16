@@ -19,6 +19,7 @@
 //! Gaps, for the language lane: the reader gives no reading for "How do I get to..." and "Who runs..."; the
 //! language has no compass concept, so an answer names the place and does not say in which direction it lies.
 use kernel::{GameTime, PersonId, PlaceId};
+use super::Said;
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Time, Utterance, Wh};
 use world::{PlaceKind, Place, Site, Moment};
@@ -230,7 +231,7 @@ fn the(concept: Concept) -> Np {
 type Told = Option<SpeechPlan>;
 
 fn sure(a: &Ask, s: Say) -> Told {
-    Some(s.certainty(Certainty::Sure).register(a.reg).plan())
+    Some(s.certainty(Certainty::Sure).register(a.reg).said())
 }
 
 /// Where a person is: seen now, else the latest place a held claim puts them at.
@@ -281,7 +282,7 @@ fn person(a: &Ask, name: &str) -> Told {
         Some(d) => Time::Day(d),
         None => Time::None,
     };
-    Some(where_content(subject, place).time(time).certainty(certainty).register(a.reg).plan())
+    Some(where_content(subject, place).time(time).certainty(certainty).register(a.reg).said())
 }
 
 fn told(a: &Ask, t: Target) -> Told {
@@ -371,7 +372,7 @@ fn told(a: &Ask, t: Target) -> Told {
 pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     let t = target(act, c)?;
     // What the asker may do is offered ("You can sleep at ..."; `doing`); the rest is asserted.
-    Some(told(a, t).unwrap_or_else(|| Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).plan()))
+    Some(told(a, t).unwrap_or_else(|| Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).said()))
 }
 
 #[cfg(test)]

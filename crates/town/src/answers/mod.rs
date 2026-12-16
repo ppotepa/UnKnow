@@ -5,3 +5,28 @@ pub mod people;
 pub mod own;
 pub mod time;
 pub mod news;
+
+#[cfg(test)]
+#[path = "../answers_native_tests.rs"]
+mod native_tests;
+
+/// The plan of a line built with `Say`. When the message cannot name something the plan names (a place
+/// name the legend does not take, a kind it has no word for: the message then has an unknown there), the
+/// message is not kept and the plan goes the adapter's way as before, so the text never changes.
+pub(crate) trait Said {
+    fn said(self) -> lingua::english::SpeechPlan;
+}
+
+impl Said for lingua::english::say::Say {
+    fn said(self) -> lingua::english::SpeechPlan {
+        use lingua::mcl::{Ent, Node};
+        let mut p = self.plan();
+        if let Some(c) = p.utt.content.as_mut() {
+            let lossy = c.frame.as_ref().and_then(|f| f.message.as_ref()).is_some_and(|m| m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Unknown))));
+            if lossy {
+                c.frame = None;
+            }
+        }
+        p
+    }
+}
