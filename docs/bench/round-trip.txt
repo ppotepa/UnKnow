@@ -71,6 +71,6 @@ A15.1 | Good day. | differs: word 10: wanted "D", read back "unknown" | back: mc
 A15.2 | I'm well. | differs: word 13: wanted "t:now", read back "|" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 quality:n2 | n1 En speaker | n2 En D Good
 A17.1 | I believe that he's bad. | differs: word 9: wanted "Op", read back "Ev" | back: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Bad
 A18.1 | Can you bring wood there? | differs: word 14: wanted "t:fut", read back "|" | back: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En addressee | n2 En D Wood | n3 En unknown
-A19.1 | Bread is dear because I don't have flour. | differs: no reading of the text | back: none
+A19.1 | Bread is dear because I don't have flour. | differs: word 19: wanted "t:now", read back "|" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En D Bread | n3 En D Dear | n4 Ev Have agent:n5 theme:n6 neg | n5 En speaker | n6 En D Flour
 A20.1 | What do you mean? | content-same | back: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 same 1 of 75 composed; same in content (same included) 4 of 75

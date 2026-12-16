@@ -93,6 +93,8 @@ struct Clause {
     line: String,
     group: VerbGroup,
     question: bool,
+    /// "Avoid you.": no subject, the one spoken to.
+    command: bool,
     before: Vec<String>,
     after: Vec<String>,
 }
@@ -130,7 +132,8 @@ fn clauses_of(rest: &str) -> Vec<Clause> {
         }
         for r in &seg.readings {
             let question = r.form == Form::Question;
-            if !matches!(r.form, Form::Statement | Form::Question) {
+            let command = r.form == Form::Command;
+            if !matches!(r.form, Form::Statement | Form::Question | Form::Command) {
                 continue;
             }
             let g = &r.group;
@@ -148,6 +151,9 @@ fn clauses_of(rest: &str) -> Vec<Clause> {
                 let subj: Vec<String> = s.words[seg.verb.start + q.subject_after..seg.verb.start + q.subject_after + slen].to_vec();
                 before = s.words[..seg.verb.start].iter().cloned().chain(subj).collect();
                 after = s.words[seg.verb.end..].to_vec();
+            } else if command {
+                before = vec!["you".to_string()];
+                after = s.words[seg.verb.end..].to_vec();
             } else {
                 before = s.words[..seg.verb.start].to_vec();
                 after = s.words[seg.verb.end..].to_vec();
@@ -156,8 +162,8 @@ fn clauses_of(rest: &str) -> Vec<Clause> {
             w.extend(plain.words);
             w.extend(after.iter().cloned());
             let line = format!("{}.", w.join(" "));
-            if !out.iter().any(|c: &Clause| c.line == line && c.group == *g && c.question == question) {
-                out.push(Clause { line, group: g.clone(), question, before, after });
+            if !out.iter().any(|c: &Clause| c.line == line && c.group == *g && c.question == question && c.command == command) {
+                out.push(Clause { line, group: g.clone(), question, command, before, after });
             }
         }
     }
@@ -176,7 +182,7 @@ use super::lexicon::number_word;
 use super::morph::{analyse, Cat, Features, NForm};
 use super::roles::{fill, Comps, Filled, Role as RRole, Roles};
 use crate::mcl::legend::{self, Class};
-use crate::mcl::{Attrs, Message, Node, NodeId, Role};
+use crate::mcl::{Attrs, Message, Node, NodeId, Op, Role};
 
 const PREPS: [&str; 8] = ["in", "at", "on", "to", "for", "from", "with", "about"];
 const DETS: [&str; 7] = ["the", "a", "an", "this", "that", "some", "any"];
@@ -454,10 +460,12 @@ fn old_act(a: mcl::Act) -> super::Act {
 /// Whether an act could be worded as the line is, by what the composer adds to a clause under it: a modal
 /// (request, order, permission, offer, advice, proposal), the future (promise, threat, refusal), a
 /// negation (denial, refusal, prohibition) and an opening ("Yes.", "No.", "Be careful.", "Oh!").
-fn act_fits(act: mcl::Act, g: &VerbGroup, text: &str) -> bool {
+fn act_fits(act: mcl::Act, g: &VerbGroup, command: bool, text: &str) -> bool {
     use mcl::Act as A;
     let opens = |o: &str| text.starts_with(o);
     match act {
+        A::Order | A::Invite | A::Forbid if command => true,
+        _ if command => matches!(act, A::Assert),
         A::Request | A::Offer | A::Permit | A::Order | A::Invite | A::Advise | A::Forbid if g.modal.is_none() => false,
         A::Promise | A::Threaten if g.tense != PTense::Future => false,
         A::Refuse if g.tense != PTense::Future || !g.negative => false,
@@ -468,6 +476,31 @@ fn act_fits(act: mcl::Act, g: &VerbGroup, text: &str) -> bool {
         A::Exclaim => opens("Oh! "),
         _ => true,
     }
+}
+
+/// The reading of a message that the composer says as the line, under the first act that does.
+fn found(m: &Message, c: &Clause, text: &str, f: &Frame) -> Option<Reading> {
+    let asks = text.ends_with('?');
+    for act in ACTS {
+        if asks != matches!(act, mcl::Act::AskIf | mcl::Act::AskWh | mcl::Act::Request | mcl::Act::Clarify) || !act_fits(act, &c.group, c.command, text) {
+            continue;
+        }
+        let cand = Message { act, ..m.clone() };
+        if worded(&cand).as_deref() == Some(text) {
+            let event = cand.nodes.iter().find_map(|n| match n {
+                Node::Ev { concept, .. } => super::adapt::from_legend(*concept),
+                _ => None,
+            });
+            let mut content = Content::new(event.unwrap_or(super::Concept::Do));
+            content.frame = Some(Frame { message: Some(Box::new(cand)), ..f.clone() });
+            return Some(Reading {
+                utt: super::Utterance { act: old_act(act), content: Some(content), cue: None },
+                confidence: 70,
+                certainty: super::Certainty::Sure,
+            });
+        }
+    }
+    None
 }
 
 /// The reading of the line by its words alone, when the composer says it back with them.
@@ -486,35 +519,115 @@ fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
                 frames.push(Frame { modality: Modality::Intend, ..f0.clone() });
             }
             for f in frames {
-            let Some(m) = clause_message(&c, &f) else { continue };
-            if !message_known(&m, cx) {
-                continue;
-            }
-            let asks = text.ends_with('?');
-            for act in ACTS {
-                if asks != matches!(act, mcl::Act::AskIf | mcl::Act::AskWh | mcl::Act::Request | mcl::Act::Clarify) || !act_fits(act, &c.group, text) {
+                let Some(m) = clause_message(&c, &f) else { continue };
+                if !message_known(&m, cx) {
                     continue;
                 }
-                let cand = Message { act, ..m.clone() };
-                if worded(&cand).as_deref() == Some(text) {
-                    let event = cand.nodes.iter().find_map(|n| match n {
-                        Node::Ev { concept, .. } => super::adapt::from_legend(*concept),
-                        _ => None,
-                    });
-                    let mut content = Content::new(event.unwrap_or(super::Concept::Do));
-                    content.frame = Some(Frame { message: Some(Box::new(cand)), ..f.clone() });
-                    return Some(Reading {
-                        utt: super::Utterance { act: old_act(act), content: Some(content), cue: None },
-                        confidence: 70,
-                        certainty: super::Certainty::Sure,
-                    });
+                if let Some(r) = found(&m, &c, text, &f) {
+                    return Some(r);
                 }
             }
+        }
+        if let Some(r) = direct_joined(core, text, cx) {
+            return Some(r);
+        }
+    }
+    None
+}
+
+// ----------------------------------------------------------------------- joined clauses
+
+/// The clauses a segment of a cut line may be: its own words, the link word and the dependents left out.
+fn seg_clauses(s: &super::segment::Segmentation, i: usize) -> Vec<Clause> {
+    use super::segment::Link;
+    let seg = &s.segments[i];
+    let skip = match seg.link {
+        Link::Subordinate(w) => w.split_whitespace().count().max(1),
+        Link::Coordinate(_) | Link::Complement(_) => 1,
+        _ => 0,
+    };
+    let own: Vec<usize> = (seg.span.start..seg.span.end)
+        .filter(|w| !s.segments.iter().enumerate().any(|(j, d)| j != i && d.parent == Some(i) && d.span.contains(w)))
+        .filter(|w| match seg.link_at {
+            Some(f) => !(*w >= f && *w < f + skip),
+            None => true,
+        })
+        .collect();
+    let mut out = Vec::new();
+    for r in &seg.readings {
+        if r.form != Form::Statement {
+            continue;
+        }
+        let before: Vec<String> = own.iter().filter(|w| **w < seg.verb.start).map(|w| s.words[*w].clone()).collect();
+        let after: Vec<String> = own.iter().filter(|w| **w >= seg.verb.end).map(|w| s.words[*w].clone()).collect();
+        out.push(Clause { line: String::new(), group: r.group.clone(), question: false, command: false, before, after });
+    }
+    out
+}
+
+/// A message of a clause alone, with its nodes put behind `base` others.
+fn shifted(m: &Message, base: u8) -> Vec<Node> {
+    let sh = |id: NodeId| NodeId(id.0 + base);
+    m.nodes
+        .iter()
+        .map(|n| match n {
+            Node::Ev { concept, roles, attrs } => Node::Ev { concept: *concept, roles: roles.iter().map(|(r, id)| (*r, sh(*id))).collect(), attrs: *attrs },
+            Node::Op { op, args } => Node::Op { op: *op, args: args.iter().map(|a| sh(*a)).collect() },
+            Node::En(Ent::Desc { concept, count, qualities, of, given }) => {
+                Node::En(Ent::Desc { concept: *concept, count: *count, qualities: qualities.clone(), of: of.map(sh), given: *given })
+            }
+            other => other.clone(),
+        })
+        .collect()
+}
+
+/// A line of two clauses joined by and, or, because, so that, before, after or while.
+fn direct_joined(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading> {
+    use super::segment::Link;
+    let toks = tokenize(core);
+    let words: Vec<String> = toks.iter().map(|t| if t.cap { t.orig.clone() } else { t.t.clone() }).collect();
+    let refs: Vec<&str> = words.iter().map(String::as_str).collect();
+    for s in segment(&refs) {
+        if s.segments.len() != 2 || s.segments.iter().any(|g| g.span.start != 0 && g.span.end != s.words.len() && g.parent.is_none()) {
+            continue;
+        }
+        let Some(r) = s.segments.iter().position(|g| g.parent.is_none() && g.link == Link::Root) else { continue };
+        let c = 1 - r;
+        if s.segments[c].parent != Some(r) {
+            continue;
+        }
+        let op = match s.segments[c].link {
+            Link::Coordinate("and") => Op::And,
+            Link::Coordinate("or") => Op::Or,
+            Link::Subordinate("because") => Op::Because,
+            Link::Subordinate("so that") => Op::SoThat,
+            Link::Subordinate("before") => Op::Before,
+            Link::Subordinate("after") => Op::After,
+            Link::Subordinate("while") => Op::While,
+            _ => continue,
+        };
+        for main in seg_clauses(&s, r) {
+            let Some(fm) = frame_of(&main.group) else { continue };
+            let Some(mm) = clause_message(&main, &fm) else { continue };
+            for sub in seg_clauses(&s, c) {
+                let Some(fs) = frame_of(&sub.group) else { continue };
+                let Some(ms) = clause_message(&sub, &fs) else { continue };
+                let mut nodes = vec![Node::Op { op, args: vec![NodeId(1), NodeId(1 + mm.nodes.len() as u8)] }];
+                nodes.extend(shifted(&mm, 1));
+                nodes.extend(shifted(&ms, 1 + mm.nodes.len() as u8));
+                let m = Message { nodes, ..mm.clone() };
+                if m.validate().is_err() || !message_known(&m, cx) {
+                    continue;
+                }
+                if let Some(r) = found(&m, &main, text, &fm) {
+                    return Some(r);
+                }
             }
         }
     }
     None
 }
+
 
 /// Whether the older reading names another event than the line's verb does (a verb it does not know is read as `Do`, `attack` as `Do`, `steal` as `Take`).
 fn collapsed(r: &Reading, text: &str) -> bool {
@@ -531,6 +644,10 @@ fn collapsed(r: &Reading, text: &str) -> bool {
 pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     let mut keep = false;
     if let Some(first) = a.readings.first() {
+        // A formula ("See you.") the older parser reads for what it is has no clause to read again.
+        if first.utt.content.is_none() && matches!(first.utt.act, super::Act::Greet | super::Act::Farewell | super::Act::Thank | super::Act::Apologize) {
+            return;
+        }
         if a.unknown.is_empty() && a.unsupported.is_none() && first.utt.content.is_some() {
             keep = !collapsed(first, text);
             // A plain present statement or question that the older parser reads whole (no place that may be a goal, no
@@ -568,17 +685,3 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
 }
 
 
-#[cfg(test)]
-mod scratch {
-    use super::*;
-    #[test]
-    fn show() {
-        let cx = LanguageContext::everything();
-        for l in std::env::var("LINES").unwrap_or_default().split('|') {
-            let old = super::super::read::base(l, &cx);
-            let new = super::super::read::analyze_piece(l, &cx);
-            let f = |a: &Analysis| a.readings.first().map(|r| (r.utt.act, r.utt.content.clone(), reading_to_mcl(r).0.spell()));
-            eprintln!("{l:?}\n  old {:?}\n  new {:?}", f(&old), f(&new));
-        }
-    }
-}
