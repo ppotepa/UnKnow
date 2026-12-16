@@ -29,6 +29,8 @@ pub struct Ex {
     pub variant: usize,
     pub intent: usize,
     pub kind: &'static str,
+    /// The fact told in a memory thread (name, trade, origin), else empty.
+    pub fact: String,
     pub line: String,
     pub answer: String,
     pub verdict: Verdict,
@@ -74,6 +76,7 @@ pub fn evaluate(gen: &Generated, plays: &[Played]) -> Vec<Ex> {
                 variant: gs.variant,
                 intent: m.intent,
                 kind: m.kind,
+                fact: m.slots.get("fact").cloned().unwrap_or_default(),
                 line: t.line.clone(),
                 dead: silent || oracle::dead_end(&answer),
                 silent,
@@ -205,13 +208,17 @@ pub fn markdown(gen: &Generated, exs: &[Ex], profile: &str, seed: u64, n: usize)
         let _ = writeln!(o, "| {kind} | {} | {} | {} | {note} |", r.n, pct(r.rate(r.pass)), pct(r.rate(r.dead)));
     }
     // Memory.
-    let _ = writeln!(o, "\n| memory (the player tells, then asks) | n | holds what was told |\n|---|---|---|");
-    for (kind, label) in [("memory-same", "in the same talk"), ("memory-1h", "after 1 hour"), ("memory-day", "the next day")] {
-        let mut r = Row::default();
-        for e in live.iter().filter(|e| e.kind == kind) {
-            r.add(e);
-        }
-        let _ = writeln!(o, "| {label} | {} | {} |", r.n, pct(r.rate(r.pass)));
+    let _ = writeln!(o, "\n| memory: the player tells, then asks | n per cell | in the same talk | after 1 hour | the next day |\n|---|---|---|---|---|");
+    for fact in ["name", "trade", "origin"] {
+        let cell = |kind: &str| {
+            let mut r = Row::default();
+            for e in live.iter().filter(|e| e.kind == kind && e.fact == fact) {
+                r.add(e);
+            }
+            (r.n, pct(r.rate(r.pass)))
+        };
+        let (a, b, c) = (cell("memory-same"), cell("memory-1h"), cell("memory-day"));
+        let _ = writeln!(o, "| {fact} | {} | {} | {} | {} |", a.0, a.1, b.1, c.1);
     }
     // By resident.
     let _ = writeln!(o, "\n| resident | n | pass | dead |\n|---|---|---|---|");
@@ -228,7 +235,8 @@ pub fn markdown(gen: &Generated, exs: &[Ex], profile: &str, seed: u64, n: usize)
     let rank: BTreeMap<usize, usize> = scores.iter().enumerate().map(|(r, (i, _))| (*i, r)).collect();
     let mut bad: Vec<&Ex> = live.iter().copied().filter(|e| !e.verdict.pass()).collect();
     let severity = |e: &Ex| usize::from(!e.dead) + usize::from(e.kind == "memory-same" || e.kind == "memory-1h" || e.kind == "memory-day") * 2;
-    bad.sort_by_key(|e| (rank.get(&e.intent).copied().unwrap_or(usize::MAX), severity(e), e.scenario.clone(), e.turn));
+    let mix = |e: &Ex| e.scenario.bytes().fold(e.turn as u64 + 1469598103934665603, |h, b| (h ^ u64::from(b)).wrapping_mul(1099511628211));
+    bad.sort_by_key(|e| (rank.get(&e.intent).copied().unwrap_or(usize::MAX), severity(e), mix(e)));
     let _ = writeln!(o, "\n#### The 30 worst exchanges (worst intents first, at most 2 each)\n\n| # | intent | resident | you | answer | why |\n|---|---|---|---|---|---|");
     let mut per: BTreeMap<usize, usize> = BTreeMap::new();
     let mut shown = 0;
