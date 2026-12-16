@@ -210,6 +210,10 @@ pub fn met<'a>(people: &'a [world::Person], minds: &'a Minds, listener: PersonId
 pub fn recall_plan(r: &Reading, h: &Hearing, minds: &Minds) -> Option<(Content, Certainty)> {
     let mut asked = r.clone();
     asked.utt.act = Act::Assert;
+    // The question is asked by its roles: the tense its words carry (a past with no day) is no day to look for.
+    if let Some(c) = asked.utt.content.as_mut() {
+        c.frame = None;
+    }
     asked.certainty = Certainty::Sure;
     let claim = normalise(&asked, h).ok()?.held.claim;
     let held = minds.held(h.listener, &claim)?;

@@ -433,6 +433,24 @@ fn message_known(m: &Message, cx: &LanguageContext) -> bool {
     })
 }
 
+/// The act of the town's older frame nearest to an act of MCL.
+fn old_act(a: mcl::Act) -> super::Act {
+    use mcl::Act as A;
+    match a {
+        A::AskIf => super::Act::AskIf,
+        A::AskWh => super::Act::AskWh(super::Wh::What),
+        A::Request => super::Act::Request,
+        A::Offer => super::Act::Offer,
+        A::Promise => super::Act::Promise,
+        A::Propose => super::Act::Propose,
+        A::Refuse => super::Act::Refuse,
+        A::Warn => super::Act::Warn,
+        A::Exclaim => super::Act::Exclaim,
+        A::Clarify => super::Act::Clarify,
+        _ => super::Act::Assert,
+    }
+}
+
 /// Whether an act could be worded as the line is, by what the composer adds to a clause under it: a modal
 /// (request, order, permission, offer, advice, proposal), the future (promise, threat, refusal), a
 /// negation (denial, refusal, prohibition) and an opening ("Yes.", "No.", "Be careful.", "Oh!").
@@ -479,10 +497,14 @@ fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
                 }
                 let cand = Message { act, ..m.clone() };
                 if worded(&cand).as_deref() == Some(text) {
-                    let mut content = Content::new(super::Concept::Do);
+                    let event = cand.nodes.iter().find_map(|n| match n {
+                        Node::Ev { concept, .. } => super::adapt::from_legend(*concept),
+                        _ => None,
+                    });
+                    let mut content = Content::new(event.unwrap_or(super::Concept::Do));
                     content.frame = Some(Frame { message: Some(Box::new(cand)), ..f.clone() });
                     return Some(Reading {
-                        utt: super::Utterance { act: super::Act::Assert, content: Some(content), cue: None },
+                        utt: super::Utterance { act: old_act(act), content: Some(content), cue: None },
                         confidence: 70,
                         certainty: super::Certainty::Sure,
                     });
@@ -545,3 +567,18 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     a.alternatives = Vec::new();
 }
 
+
+#[cfg(test)]
+mod scratch {
+    use super::*;
+    #[test]
+    fn show() {
+        let cx = LanguageContext::everything();
+        for l in std::env::var("LINES").unwrap_or_default().split('|') {
+            let old = super::super::read::base(l, &cx);
+            let new = super::super::read::analyze_piece(l, &cx);
+            let f = |a: &Analysis| a.readings.first().map(|r| (r.utt.act, r.utt.content.clone(), reading_to_mcl(r).0.spell()));
+            eprintln!("{l:?}\n  old {:?}\n  new {:?}", f(&old), f(&new));
+        }
+    }
+}
