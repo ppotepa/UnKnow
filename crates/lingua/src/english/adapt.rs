@@ -954,33 +954,6 @@ pub fn mcl_to_plan(m: &Message) -> (Option<SpeechPlan>, Lost) {
     (Some(plan), Lost(rd.lost))
 }
 
-fn unnumbered(a: &mut Arg) {
-    if let Arg::Thing { referent, .. } = a {
-        *referent = None;
-    }
-}
-
-fn unnumber(c: &mut Content) {
-    for a in [&mut c.agent, &mut c.patient, &mut c.thing, &mut c.owner, &mut c.place, &mut c.source] {
-        unnumbered(a);
-    }
-    if let Some(r) = &mut c.reason {
-        unnumber(r);
-    }
-}
-
-/// Whether two plans say the same: equal in every field the English side says. The number of a
-/// thing (`referent`) is the world's, the realizer never says it, so it is not compared.
-pub fn same_plan(a: &SpeechPlan, b: &SpeechPlan) -> bool {
-    let (mut x, mut y) = (a.clone(), b.clone());
-    for p in [&mut x, &mut y] {
-        if let Some(c) = &mut p.utt.content {
-            unnumber(c);
-        }
-    }
-    x == y
-}
-
 /// The question word of a question whose asked part is an argument of the content.
 fn ask_word(m: &Message, c: Option<&Content>) -> Wh {
     let asked_in = |a: &Arg| *a == Arg::Asked;
