@@ -138,10 +138,10 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 5L9	5	L	5L5,4L11	S	open		The gate: everything the composer can say reads back as the same MCL, exhaustively to depth two and by sample beyond	`english/` (tests)	all of it, with no exception list
 5L10	5	L	5L9,5L7,5L8	S	open		The new reader takes over when it scores higher on the development set and loses no cell of the coverage tests; the old one stays behind a s	`english/mod.rs`, `adapt.rs`	score recorded; the switch works
 5S1	5	S	3S6	S	done		The network's inputs come from the context's records: counts, a summary of relations, the act heard, needs and feelings	`town/src/minds.rs`, `mind`	the old inputs are a subset; compare mode still runs
-5S2	5	S	5S1,0S3	S	open		The network decides, to the extent of OD2, among the answers the rules propose; the rules check and fall back; both choices recorded	`town/src/minds.rs`, `weigh.rs`	a 30-day run on 5 seeds is healthy; differences counted
+5S2	5	S	5S1,0S3	S	done		The network decides, to the extent of OD2, among the answers the rules propose; the rules check and fall back; both choices recorded	`town/src/minds.rs`, `weigh.rs`	a 30-day run on 5 seeds is healthy; differences counted
 5S3	5	S	5S1,3S7	S	open		Heads for speech: whether, when, to whom, which act, and which record to speak of, as a pointer over the context	`mind`, `town/src/minds.rs`	choices are record ids; a reordered context gives the same choice
 5S4	5	S	5S2	H	open		Learning in play on by default if 0S3 and 5S2 show no harm; otherwise off, with the reason written	`app-game/src/main.rs` (one default), `town`	decision recorded with its numbers
-5S5	5	S	1S3	S	open		Character: the eleven further traits, drawn from the seed and used in weighing	`world` (temperament), `genesis`, `town/src/weigh.rs`	two people in the same situation choose differently by trait, in a test per trait
+5S5	5	S	1S3	S	done		Character: the eleven further traits, drawn from the seed and used in weighing	`world` (temperament), `genesis`, `town/src/weigh.rs`	two people in the same situation choose differently by trait, in a test per trait
 5S6	5	S	5S5	S	open		Neuroticism in full: an unclear event is read worse; confirmation is sought; rates of growth and recovery of stress	`sim`, `town`	the boar example of the brief gives the five reactions
 5S7	5	S	1S3	S	done		Needs extended to the eight of the brief, with physiology	`town/src/drive.rs`, `sim`	each need moves and is acted on
 5S8	5	S	3S1	S	open		Memory: a count of recalls, an emotional weight, fading by importance and feeling, a fact kept after its source is forgotten; 256 episodes a	`know`	a rumour without a source arises in a 30-day run
@@ -161,15 +161,15 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 6S1	6	S	5L10	S	open		Every speech path emits `say` in MCL and stores what is heard as MCL; the older talk and demo converted or retired by OD11	`town`, `talk`, `phrase`, `voice`	no caller of the adapters
 6S2	6	S	6S1	S	open		Acts handled by minds: order, permit, forbid, advise, complain, praise, comfort, confirm, deny, introduce, report, correct, explain, describ	`town/src/reply.rs`, `motive.rs`, `answers/`	each has a reply and can be started, in a test
 6S3	6	S	1S3	S	done		The town's state, true and believed: food security, economic stability, public trust, felt safety, cohesion, known threats, public needs; th	`overmind/src/town.rs`, `town`	a hidden shortage is absent from the leader's picture
-6S4	6	S	6S3	S	open		Collective belief and the town's memory as a thing of its own, apart from the chronicle and the board	`overmind`, `know`	the town can hold something false
+6S4	6	S	6S3	S	done		Collective belief and the town's memory as a thing of its own, apart from the chronicle and the board	`overmind`, `know`	the town can hold something false
 6S5	6	S	6S3	S	done		The leader: an ordinary mind with other information and other actions; notices and tasks with a cause, an author, a receiver, a budget, a de	`overmind/src/standing.rs`, `town/src/project.rs`, `board.rs	a task is published from a reported need and lapses when the cause is gone
 6S6	6	S	6S5,6S2	S	open		Orders through MCL: the receiver may accept, refuse, bargain, postpone or judge it impossible	`town`	all five outcomes occur in a 30-day run
-6S7	6	S	6S5	S	open		The leader's economy: common stores by decision, hiring and organising work, taxes, repairs, local rules, reaction to shortage, warnings, de	`town`, `sim`	each power used at least once in 100 days on 5 seeds, through the ledger
+6S7	6	S	6S5	S	done		The leader's economy: common stores by decision, hiring and organising work, taxes, repairs, local rules, reaction to shortage, warnings, de	`town`, `sim`	each power used at least once in 100 days on 5 seeds, through the ledger
 6S8	6	S	6S5	S	open		Tasks that arise: the general chain from any unmet need through reports to a task that the player or a villager takes; the world does not wa	`town/src/intent.rs`, `project.rs`	the woodcutter's chain of the brief happens from a removed person
 6S9	6	S	6S3	S	open		Groups and localities with their own mood and standing	`overmind/src/group.rs`	two groups of one town differ and persist
 6S10	6	S	6S7	H	open		One leader, a highly neurotic leader, a change of leader: the same seed gives different histories	runs; overmind.md	reported
 6G1	6	G	5G4	S	done		Animation tied to the real state: idle, walk, run, talk, listen, work, carry, chop	`art`, `app-game/src/view.rs`	a sheet of each; probe state matches the picture
-6G2	6	G	6G1	S	open		Animation: attack, defend, hit, stunned, sleep, death; animals	`art`, `app-game/src/beasts.rs`	a sheet of each
+6G2	6	G	6G1	S	done		Animation: attack, defend, hit, stunned, sleep, death; animals	`art`, `app-game/src/beasts.rs`	a sheet of each
 6G3	6	G	2G6	S	done		Objects used through one mechanism of capabilities: tree (look, fell), bush, flowers, stone, door, chest, bed, chair, well, fire, table, fen	`world` (capabilities), `app-game/src/game.rs`	each object offers and performs its actions by key and mouse
 6G4	6	G	6G2	S	open		Combat that can be read: start, target, attack, damage, end; marks of damage; the enemy's portrait; states named	`app-game`, `art`	a fight with the boar by probe and pictures
 6G5	6	G	1G5	S	done		Talk between villagers seen in the world: out of range, detected, partly heard, fully heard, ended; far off a dimmed bubble with moving dots	`app-game/src/bubbles.rs`	pictures at four distances
@@ -182,7 +182,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 7L7	7	L	7L1	S	open	yes	Optional: a word one edit from a known word is read as it, and the reply shows the corrected word	`english/read.rs`	the score on a misspelt copy of the corpus
 7S1	7	S	5S2	S	open		Levels of cognitive detail by distance from the player; an important event wakes anyone; history stays continuous	`town`, `sim`	far people think less often and the 30-day outcome is within a stated margin
 7S2	7	S	5S7,5S5	S	open		The reward of a person: health, safety, needs met, goals reached, relations, less the cost of acting, weighted by character	`mind`, `town`	computed per person per day in the chronicle
-7S3	7	S	6S3	H	open		The reward of the town: food, economic stability, safety, well-being, quality of information; kept apart from the person's	`overmind`	computed per day in the chronicle
+7S3	7	S	6S3	H	done		The reward of the town: food, economic stability, safety, well-being, quality of information; kept apart from the person's	`overmind`	computed per day in the chronicle
 7S4	7	S	7S2,7S3	S	open		A trainer for the shared weights from the chronicles of many runs, within OD3; play stays on integers	a tool outside the core	weights written from 100 runs; the same input gives the same weights
 7S5	7	S	7S4	H	open		Trained against untrained against rules	runs; overmind.md	reported with the two rewards
 7S6	7	S	7G6	S	done		The prototype town as a named setting: 32 people, 8 families, 10 trades, 16 buildings, 12 resources; the counts of acts and of physical acti	`app-headless`, `town`	the setting runs 100 days; the table of overmind.md section 17 has no open cell

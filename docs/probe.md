@@ -301,3 +301,5 @@ A tree refuses without an axe and falls with one (twenty minutes, eight wood, `t
 ## Action rows (6G1)
 
 `person` and `player` rows carry `action=` (idle, walk, run, talk, listen, hammer, dig, tend, chop), taken from the same function that draws the figure (`figures::action_of`). The `player` row also carries `carrying=` when wood, planks, grain or flour are in hand.
+
+Further `action` values (6G2): attack, defend, hit, stunned, sleep, death. `look` also lists beasts: `beast id=.. kind=boar|squirrel x=.. y=.. dist=.. action=idle|attack|hit|stunned|sleep|dead`.
