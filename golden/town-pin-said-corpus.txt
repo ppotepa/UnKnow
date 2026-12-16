@@ -17,7 +17,7 @@ lines 120
 015 intro "Where are you from?" -> [Greet Clarify] Hey. / Sorry?
 016 intro "What do you do for a living?" -> [Assert] I work at The Mossy Plow.
 017 intro "How long have you lived in this town?" -> [Refuse] I won't say.
-018 intro "Do you have a family?" -> [Refuse] I won't say.
+018 intro "Do you have a family?" -> [Assert] I live at Dray house with Fana Dray.
 019 intro "I come from a village in the north." -> [Exclaim] I see.
 020 intro "I used to be a carpenter before I came here." -> [Clarify] Sorry, what do you mean?
 021 intro "Do you remember my name?" -> [Assert] Your name is Pawel.
@@ -38,13 +38,13 @@ lines 120
 036 trade "Do you have any bread?" -> [Assert] I have eight loaves.
 037 trade "How much is a loaf of bread?" -> [Assert] The bread costs 2 coins.
 038 trade "That's too expensive." -> [Assert] The bread costs 2 coins.
-039 trade "Could you sell it to me for three coins?" -> [Refuse] No thanks.
+039 trade "Could you sell it to me for three coins?" -> [Assert] The bread costs 2 coins.
 040 trade "I'd like to buy two loaves, please." -> [Assert] The two loaves cost 3 coins.
 041 trade "What else do you sell?" -> [Clarify] Sorry, what do you mean?
 042 trade "I only have ten coins on me." -> [Assert] The six loaves cost 10 coins.
 043 trade "Can I pay you tomorrow?" -> [Clarify] Sorry, what do you mean?
 044 trade "I have some hides, would you buy them?" -> [Clarify] I didn't catch that.
-045 trade "How much would you give me for a hide?" -> [Assert] I don't know.
+045 trade "How much would you give me for a hide?" -> [Assert] I don't have hides.
 046 trade "Never mind, I'll take just one loaf." -> [Accept Greet] Here you are. / Greetings.
 047 trade "Here you are." -> [Thank] Thank you very much.
 048 work "I'm looking for work." -> [Exclaim] I see. Would you be so kind as to ask Hera Jorlley?
@@ -98,13 +98,13 @@ lines 120
 096 followup "Do you have any bread?" -> [Assert] I have seven loaves.
 097 followup "And how much is it?" -> [Assert] The bread costs 2 coins.
 098 followup "Why?" -> [Assert] I don't know.
-099 followup "Really?" -> [Assert] I don't know.
-100 followup "What do you mean?" -> [Clarify] Sorry, what do you mean?
+099 followup "Really?" -> [Assert] Just so you know, I am not sure.
+100 followup "What do you mean?" -> [Assert] I am not sure.
 101 followup "Can you say that again?" -> [Clarify] Which one do you mean?
-102 followup "Are you sure?" -> [Assert] I don't know.
+102 followup "Are you sure?" -> [Accept] Yes of course.
 103 followup "Yes." -> [Accept] Here you are.
-104 followup "No, thank you." -> [Clarify] Sorry, what do you mean?
-105 followup "Maybe later." -> [Clarify] Sorry?
+104 followup "No, thank you." -> [Exclaim] That is all right.
+105 followup "Maybe later." -> [Clarify] Sorry, what do you mean?
 106 followup "And you?" -> [Assert] I am well.
 107 followup "Never mind." -> [Clarify] Which one do you mean?
 108 self "I'm hungry." -> [Exclaim] I see.

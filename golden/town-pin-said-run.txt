@@ -1,14 +1,14 @@
-seed 1 day 1 lines 189 digest ad7f2e8ce74c276c
+seed 1 day 1 lines 189 digest 40deeab106d5bcfc
 seed 1 day 2 lines 138 digest 5422d81d812d58ca
-seed 1 day 3 lines 97 digest a1dde71d023bca3d
+seed 1 day 3 lines 97 digest 8fa98faa318d45f8
 seed 1 day 4 lines 98 digest 1302b180656486e1
 seed 1 day 5 lines 91 digest dab10601f2b55e28
 seed 1 day 6 lines 81 digest 135def38a9cac01a
 seed 1 day 7 lines 72 digest 3f8f5e3393f95e1f
 seed 1 day 8 lines 91 digest 9ff6abeac1fd0d2b
-seed 1 day 9 lines 95 digest 12fbc37f86f24809
+seed 1 day 9 lines 95 digest f7199afcbb63cd4b
 seed 1 day 10 lines 81 digest a5fad7610da8e51a
-seed 1 lines 1033 digest 6095e2455957d2cf
+seed 1 lines 1033 digest cf0d91f33e424467
 seed 2 day 1 lines 216 digest 690390d22310641d
 seed 2 day 2 lines 115 digest 3595d8d81ac5cd6a
 seed 2 day 3 lines 111 digest 7d06314939e70e86
@@ -27,10 +27,10 @@ seed 3 day 4 lines 91 digest aa1f735676c5e31c
 seed 3 day 5 lines 89 digest 9fac8eb64918a6e8
 seed 3 day 6 lines 84 digest 1e265569973176d3
 seed 3 day 7 lines 95 digest 9ec786710b74bf39
-seed 3 day 8 lines 93 digest 0e5cc61d51adcb9d
+seed 3 day 8 lines 93 digest b8f06d20dfa6c244
 seed 3 day 9 lines 91 digest 3d0ad5a729664a60
 seed 3 day 10 lines 95 digest 5ff0039becc6688f
-seed 3 lines 1056 digest 4954db3a8f2b42b4
+seed 3 lines 1056 digest 0751fa819b12ed20
 seed 4 day 1 lines 191 digest c15ee824d84f9cc4
 seed 4 day 2 lines 107 digest 467357888e43f387
 seed 4 day 3 lines 86 digest 99dfa2e0c016814e
@@ -38,10 +38,10 @@ seed 4 day 4 lines 82 digest b575a217c3d0f47b
 seed 4 day 5 lines 103 digest a66874cb53e75a95
 seed 4 day 6 lines 84 digest 8a1b6de473855cb2
 seed 4 day 7 lines 74 digest 47ea19e499ef1bec
-seed 4 day 8 lines 77 digest bea6854f71703265
+seed 4 day 8 lines 77 digest 5e0163df6c2c7f47
 seed 4 day 9 lines 89 digest ab0ab3a0bb0037e3
 seed 4 day 10 lines 114 digest de3f5316fbc4470f
-seed 4 lines 1007 digest 79466811c739ff95
+seed 4 lines 1007 digest ec19bcc51afa5fbf
 seed 5 day 1 lines 169 digest 942f1e0f3ab41c50
 seed 5 day 2 lines 129 digest 926aa18c98740571
 seed 5 day 3 lines 94 digest c6e2ab50fb1c5ca4
