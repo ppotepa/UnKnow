@@ -231,7 +231,7 @@ fn parse(args: &[String]) -> Result<Command, String> {
         }
         return Ok(Command::Animation(AnimationRequest {
             seeds: if asked_seeds { seeds } else { vec![1, 2, 3, 4] },
-            size: *lods.last().unwrap_or(&DEFAULT_LOD),
+            size: lods.as_ref().and_then(|l| l.last().copied()).unwrap_or(DEFAULT_LOD),
             facing,
             scale: scale.unwrap_or(DEFAULT_SCALE),
             night,
