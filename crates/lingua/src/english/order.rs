@@ -156,7 +156,18 @@ fn ordered(c: &Clause, embedded: bool) -> Result<Vec<String>, &'static str> {
     let words = verb_words(&c.verb, person, number, &verb_kind).map_err(refusal)?;
     let (aux, verb) = words.words.split_at(words.subject_after);
 
-    let qwords = wh.map(|role| question_words(role, bare_object)).unwrap_or_default();
+    let mut qwords = wh.map(|role| question_words(role, bare_object)).unwrap_or_default();
+    // "what season", "how far", "how long": the asked word names the thing asked.
+    let named = c.args.iter().map(|(_, a)| a).chain(c.adjuncts.iter().map(|(_, a)| a)).find_map(|a| match a {
+        Arg::Noun(NounGroup { head: NounHead::Noun(w), .. }) if w.len() > 1 && w.starts_with('?') => Some(*w),
+        _ => None,
+    });
+    match named {
+        Some("?season") => qwords = vec!["what".to_string(), "season".to_string()],
+        Some("?far") => qwords = vec!["how".to_string(), "far".to_string()],
+        Some("?long") => qwords = vec!["how".to_string(), "long".to_string()],
+        _ => {}
+    }
     let mut parts: Vec<Part> = Vec::new();
     if wh.is_some() && !asked_subject {
         parts.push(Part { slot: Slot::QuestionWord, words: qwords.clone() });
@@ -205,7 +216,7 @@ fn ordered(c: &Clause, embedded: bool) -> Result<Vec<String>, &'static str> {
 
 /// Whether an argument is the placeholder of the asked argument.
 fn is_placeholder(a: &Arg) -> bool {
-    matches!(a, Arg::Noun(NounGroup { head: NounHead::Noun("?"), .. }))
+    matches!(a, Arg::Noun(NounGroup { head: NounHead::Noun("?" | "?season" | "?far" | "?long"), .. }))
 }
 
 /// The place of the asked argument: `Some(function)` for a complement, `Some(None)` for an adjunct,

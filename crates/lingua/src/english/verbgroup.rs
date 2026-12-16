@@ -207,6 +207,10 @@ fn be_finite(past: bool, person: &Person, number: &Number) -> &'static str {
 }
 
 fn progressive_refused(lemma: &str, class: Option<VerbClass>) -> bool {
+    // A place is stayed at or lived at for a while: "I am staying at the inn", "I am sleeping".
+    if matches!(lemma, "stay" | "sleep" | "live") {
+        return false;
+    }
     match class {
         Some(VerbClass::Stative | VerbClass::Cognition | VerbClass::Possession) => true,
         Some(VerbClass::Perception) => STATE_PERCEPTION.contains(&lemma),
