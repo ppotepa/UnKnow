@@ -62,6 +62,7 @@ pub mod sequence;
 mod topics;
 #[cfg(test)]
 mod roles_tests;
+pub mod say;
 pub mod segment;
 pub mod speech;
 pub mod verbgroup;
