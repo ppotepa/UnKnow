@@ -824,6 +824,10 @@ fn respond_one(
         Act::AskWh(Wh::HowMuch) if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Addressee) => {
             stock_answer(me, c?, ctx, g, now, reg, slow)
         }
+        // "Lend me ten coins.": a refusal that says why (what is held is the ledger's, not invented).
+        Act::Request if c.is_some_and(|c| c.pred == Concept::Lend && c.coins.is_some()) => {
+            Some((lend_refusal(me, c?, g, reg), None, 3 + slow))
+        }
         Act::Request if c.is_some_and(|c| c.pred == Concept::Borrow) => borrow(me, asker, c?, ctx, g, reg, slow, today),
         Act::Propose if c.is_some_and(|c| c.pred == Concept::Build) => road(me, c?, g, reg, slow),
         Act::Promise if c.is_some_and(|c| c.agent == Arg::Speaker && matches!(c.pred, Concept::Bring | Concept::Give)) => {
@@ -1153,6 +1157,18 @@ fn borrow(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Gro
 pub(crate) fn promise_trust(soc: &overmind::Society, me: PersonId, asker: PersonId) -> i32 {
     let (mean, _) = soc.minds.trust(me, asker, know::other::TrustDomain::Promise).estimate();
     (i64::from(mean.0 - 32768) * 40 / 65536) as i32
+}
+
+/// "I won't lend you 10 coins because I have N coins": the refusal of a loan of coins, with the real purse as the reason.
+fn lend_refusal(me: PersonId, c: &Content, g: &Ground, reg: Register) -> SpeechPlan {
+    let held = g.living.map_or(0, |l| l.ledger.coins(crate::ledger::Account::Person(me)));
+    Say::new(Act::Refuse, Concept::Lend)
+        .agent(Np::Speaker)
+        .patient(Np::Addressee)
+        .coins(c.coins.unwrap_or(0))
+        .because(Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).coins(held))
+        .register(reg)
+        .plan()
 }
 
 /// "I don't have one": a plain no for a thing of a kind nobody here keeps.

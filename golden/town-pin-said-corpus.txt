@@ -58,7 +58,7 @@ lines 120
 056 work "I've finished the job." -> [Clarify] I didn't catch that.
 057 work "Could you do me a favour?" -> [Greet Clarify] Greetings, Elta Tarn! / What is a favour?
 058 work "I need a place to stay and something to eat." -> [Clarify] Sorry, what do you mean?
-059 work "Would you mind lending me a few coins?" -> [Refuse] No thanks.
+059 work "Would you mind lending me a few coins?" -> [Refuse] I won't lend you 3 coins because I have 37 coins.
 060 news "What's new in town?" -> [Assert] I don't know.
 061 news "Has anything interesting happened lately?" -> [Clarify] Sorry, what do you mean?
 062 news "What do you think about the mayor?" -> [Clarify] Come again?

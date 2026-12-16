@@ -2896,6 +2896,17 @@ mod tests {
     }
 
     #[test]
+    fn lending_coins_is_refused_with_a_reason() {
+        let mut f = Fix::new();
+        f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        let (_, s) = f.ask_host("Lend me ten coins.");
+        let s = only(s);
+        assert_eq!(s.plan.utt.act, Act::Refuse);
+        assert!(s.plan.utt.content.as_ref().is_some_and(|c| c.reason.is_some()));
+        assert!(s.utter.text.contains("because"), "{}", s.utter.text);
+    }
+
+    #[test]
     fn taking_the_cheaper_one_with_nothing_to_compare_asks_which() {
         let mut f = Fix::new();
         f.life.set_speech_mode(crate::organic::SpeechMode::Organic);

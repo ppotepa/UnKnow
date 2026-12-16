@@ -94,3 +94,16 @@ trait-cold     You: Can I have some bread?          Bedre: The bread costs 2 coi
 refuse-free ("Give me some bread.") unchanged: "The bread costs two coins.".
 
 Left, by design (F5c step 3, not done): the generic refusal of a request nothing grounds still says "No." or "No thanks." with no reason: `refuse-hard` ("Can I stay here tonight?" "No."), and `refuse-loan` until step 2. Owner to choose (a), (b) or (c) in F5c.
+
+## F5c step 2: a loan of coins is refused with its reason
+
+Change: `reply.rs` `respond_one`, a `Lend` request with coins gets `lend_refusal` ("I won't lend you N coins because I have M coins.", the real purse) before the borrow arm; test `speech.rs` `lending_coins_is_refused_with_a_reason`.
+
+Golden moved, one line, re-recorded (the move is the one F5c names: a lend request, "No thanks." becomes a reason): `golden/town-pin-said-corpus.txt` (not in F5c's list of files, same kind of line):
+```
+-059 work "Would you mind lending me a few coins?" -> [Refuse] No thanks.
++059 work "Would you mind lending me a few coins?" -> [Refuse] I won't lend you 3 coins because I have 37 coins.
+```
+Lab before (`--only refuse-loan`): `Wina: No thanks.` (d=CRACK), then `Wina: I don't know.`
+Lab after (`--only refuse-loan`): `Wina: I won't lend you 10 coins because I have 37 coins.` (d=ok); `Why not?` is now answered `I don't know.` with a=ok (the reason is already given).
+Totals: `cargo test -p town`: 508 passed, 0 failed, 6 ignored (+1 passed).
