@@ -590,7 +590,7 @@ fn to_mcl(r: &Reading, free: bool) -> (Message, Lost) {
     }
     .canonical();
     let mut lost = Lost(b.lost);
-    if m.validate().is_ok() {
+    if m.validate().is_ok() || (free && m.nodes.len() <= mcl::MAX_NODES) {
         return (m, lost);
     }
     // The reading gave no valid message: only its act and its certainty stay.
