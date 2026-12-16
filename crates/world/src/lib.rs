@@ -26,6 +26,8 @@ pub enum Scenario {
     Town,
     /// A town and a hamlet with a forest band between them: *The Road to Somewhere*.
     Road,
+    /// Two towns of 48 tiles on one map with a road between their squares (packet 8G5).
+    Towns,
 }
 
 impl Default for Params {

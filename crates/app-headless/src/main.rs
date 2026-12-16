@@ -575,7 +575,8 @@ fn scenario_flag(word: Option<&str>) -> std::io::Result<world::Scenario> {
     match word {
         None | Some("town") => Ok(world::Scenario::Town),
         Some("road") => Ok(world::Scenario::Road),
-        Some(other) => Err(std::io::Error::other(format!("unknown --scenario {other}; use town or road"))),
+        Some("towns") => Ok(world::Scenario::Towns),
+        Some(other) => Err(std::io::Error::other(format!("unknown --scenario {other}; use town, road or towns"))),
     }
 }
 
@@ -636,7 +637,7 @@ fn main() -> std::io::Result<()> {
   --will rules|net|compare  Who chooses intents (default rules)\n\
   --learn off|bandit        Whether the minds learn from outcomes (default off)\n\
   --affect off|on           The affect model: appraisal, recovery, effects on talk (default on)\n\
-  --scenario town|road      The world to generate; road is The Road to Somewhere and turns --living on (default town)\n\
+  --scenario town|road|towns The world to generate; towns is two towns with a road between; road is The Road to Somewhere and turns --living on (default town)\n\
   --speech old|organic      Which speech system runs: the old talk paths, or one perceived emission path (default old; recorded in saves)\n\
   --culture off|on          Learned social expectations of each person, slowly moved by what they live (default off; recorded in saves)\n\
   --probe                   With --scenario road and --days D: matched probes of the expectations; --swap-starts swaps the two localities' start values\n\
@@ -984,7 +985,22 @@ mod affect_tests {
         assert_eq!(scenario_flag(None).unwrap(), world::Scenario::Town);
         assert_eq!(scenario_flag(Some("town")).unwrap(), world::Scenario::Town);
         assert_eq!(scenario_flag(Some("road")).unwrap(), world::Scenario::Road);
+        assert_eq!(scenario_flag(Some("towns")).unwrap(), world::Scenario::Towns);
         assert!(scenario_flag(Some("sea")).is_err());
+    }
+
+    #[test]
+    fn two_towns_run_for_days_living_and_are_deterministic() {
+        let run = |seed| {
+            let params = Params { seed, scenario: world::Scenario::Towns, ..Params::default() };
+            let mut town = Town::new(&params, Journal::off(), None);
+            town.enable_living();
+            town.run_days(3);
+            assert_eq!(town.life.living().expect("living is on").reconcile(), Ok(()));
+            town.hash()
+        };
+        assert_eq!(run(1), run(1));
+        assert_ne!(run(1), run(2));
     }
 
     #[test]

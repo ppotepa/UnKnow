@@ -231,8 +231,8 @@ fn parse_options(args: &[String]) -> Options {
                 "week" => town::demo::Span::Week,
                 _ => { eprintln!("Expected --demo evening or --demo week"); std::process::exit(2); }
             }),
-            // `--scenario town|road` picks the world; any other value is a demo script.
-            "--scenario" if matches!(args[i + 1].as_str(), "town" | "road") => o.road = args[i + 1] == "road",
+            // `--scenario town|road|towns` picks the world; any other value is a demo script.
+            "--scenario" if matches!(args[i + 1].as_str(), "town" | "road" | "towns") => o.road = args[i + 1] == "road",
             "--scenario" => o.scenario = Some(args[i + 1].clone()),
             "--living" => o.living = match args[i + 1].as_str() {
                 "on" => Some(true),
@@ -462,7 +462,8 @@ fn session(o: &Options, logged: bool) -> Game {
 /// `session` with the speech given; `None` reads `--speech` from the arguments (organic by default).
 fn session_with(o: &Options, logged: bool, speech: Option<town::organic::SpeechMode>) -> Game {
     let journal = if logged { journal::Journal::on(&run_options(o)) } else { journal::Journal::off() };
-    let scenario = if o.road { world::Scenario::Road } else { world::Scenario::Town };
+    let towns = args().windows(2).any(|w| w[0] == "--scenario" && w[1] == "towns");
+    let scenario = if o.road { world::Scenario::Road } else if towns { world::Scenario::Towns } else { world::Scenario::Town };
     let mut game = Game::start(&Params { seed: o.seed, size: o.size, people: o.people, scenario }, o.tile, journal);
     let speech = speech.map(Ok).unwrap_or_else(|| speech_of(&args(), o.demo.is_some())).unwrap_or_else(|e: String| {
         eprintln!("{e}");
