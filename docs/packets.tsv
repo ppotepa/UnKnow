@@ -211,4 +211,4 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 8G2	8	G	7G4	H	open		Regression: reference pictures at both sizes retaken and each change explained; the audit of what the interface gives away run again	`docs/ui-baseline`	the check script passes
 8G3	8	G	8G1	H	done		"Acceptance: the ""when it is done"" list of gameplay.md by a probe script and by the owner's play"	`scripts`	each line of the list checked
 8G4	8	G	8G2	H	open		The release build with its size reported against the first target; the README brought up to date	`scripts`, README	size recorded
-8G5	8	G	7G6	S	open		Two towns in the generator and on the map	`genesis`, `world`	two towns generate with a road between
+8G5	8	G	7G6	S	done		Two towns in the generator and on the map	`genesis`, `world`	two towns generate with a road between

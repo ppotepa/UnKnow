@@ -123,3 +123,4 @@ Tests run by name (all passed unless marked): `s6_a_name_given_is_kept_and_used_
 - 5S8: the town does not call `feel` or `recalled` yet, the Book is not wired in, `--memory` is not saved; owner decides whether `--memory on` becomes the default (about 90 sourceless rumours in 30 days).
 - 4S10: the reader cannot yet read broken or short (mannered) lines (5L10); cut-off is never chosen; self-started lines and multi-part turns are not mannered; no pin covers a rattled speaker.
 - 7L6: the pairs are the generator's messages, not the town's speech (no headless log holds the MCL); docs/state/7L4.md is missing though 7L4 is done.
+- 8G5: two towns: no relations, traders or news across the road (8S2); no 100-day run of two towns; people never leave their own town.
