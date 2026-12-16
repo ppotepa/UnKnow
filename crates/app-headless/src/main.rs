@@ -727,6 +727,10 @@ fn main() -> std::io::Result<()> {
     let memory_on = match memory_word.as_deref() { None | Some("off") => false, Some("on") => true, Some(o) => return Err(std::io::Error::other(format!("unknown --memory {o}; use off or on"))) };
     let nested_on = on_off(take_word(&mut args, "--nested")?.as_deref(), "--nested")?;
     let attention_on = on_off(take_word(&mut args, "--attention")?.as_deref(), "--attention")?;
+    let organic = match take_word(&mut args, "--organic")? {
+        None => town::features::Organic::default(),
+        Some(list) => town::features::Organic::parse(&list).map_err(std::io::Error::other)?,
+    };
     let collective_on = args.iter().any(|a| a == "--collective");
     args.retain(|a| a != "--collective");
     let timing = args.iter().any(|a| a == "--timing");
@@ -864,6 +868,7 @@ fn main() -> std::io::Result<()> {
     if collective_on { town.enable_collective(); }
     if memory_on { town.enable_memory(); }
     if nested_on { town.life.set_nested(true); }
+    town.life.set_organic(organic);
     // No player here: the levels of detail centre on the middle of the map.
     if attention_on { town.life.set_attention(Some(world::Pos { x: i32::from(params.size) / 2, y: i32::from(params.size) / 2 }), town::attention::Config::DEFAULT); }
     if person_on { town.enable_person_reward(); }

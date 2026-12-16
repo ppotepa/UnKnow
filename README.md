@@ -52,6 +52,7 @@ Experimental headless switches, all off by default:
 | `--culture on` | learned social expectations of each person | |
 | `--profile NAME` | a bundle of options (full, dev, dev-talk, dev-economy, dev-leader, dev-mind, dev-fast); options given by hand win | profiles |
 | `--nested on` | belief about belief: chains noted from tellings, used in asking whom | 5S9 |
+| `--organic LIST` | the features of organic talk: `all`, `none`, or names joined by commas (overhear, episodes, turns, native-vocab, idiolect, ladder, repair, deceit, presume, infer); each is built behind its switch | docs/dialogs/organic.md |
 | `--attention on` | levels of cognitive detail around the middle of the map (the game follows the player) | 7S1 |
 | `--memory on` | recall counts, emotional weight, and heavy beliefs kept as rumours after their source | 5S8 |
 | `--leader calm` or `neurotic`, `--leader-change DAY` | a leader who posts tasks, hires and pays wages (the change needs `--leader`) | 6S11 |
