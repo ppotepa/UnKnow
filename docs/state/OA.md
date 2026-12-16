@@ -14,3 +14,20 @@ Lines before and after (tests, `overhear.rs`; the lab cannot place a bystander, 
 Pins: `golden/profile-full.txt` re-recorded (overhear is on in `full`): seed 1 hash da971bec525b9749 lines 920 -> 185c6dc35fa35f31 lines 921; seed 2 19165a70a6e88a53 -> ce931405db266094 (934); seed 3 fa8821da9d328e74 lines 914 -> 208699d4b756d338 lines 920. No other pin moved.
 
 Left: `delivery.rs` `noise_at`/`sensitivity_of` stay zero (no seed or crowd there; the crowd and ear are added in `route`); resident-to-resident lines are not kept (only lines of the player, as before); a group telling is overheard only in the old speech mode (`group_turn` returns false in organic mode); the state is not in a hash (the beliefs it makes are); mid-line gaps the reader cannot cross are lost.
+
+## OA2: residents overhear residents, group members, the lab's bystander
+
+What exists: `route()` (speech.rs) keeps, with `Organic.overhear` on, what a resident bystander catches of a RESIDENT's line too (not the addressee; at most `overhear::PER_LINE` = 3 bystanders per line, by person number, so the cost per tick is bounded) with the loss rules of OA (Hearsay, teller the resident, 2 hops, confidence times 55 percent, partial and misheard as before). Such beliefs wait in `overhear::Log::waiting` and `Life` takes them into the minds after `say` and after `chat_tick` (lib.rs). Organic mode has no `group_turn` (it returns false there): a group is the conversation's engaged members, so a line a member hears that was said to ANOTHER (`u.to` is someone else) is overheard, not told: `hear_player` is skipped for it and `keep` runs (Hearsay at lower confidence instead of Told 70 percent). Whispers stay the addressee's. The lab (`crates/app-headless/src/dialogs/`) has `bystander role|id X at N`, `whisper`, `between` (the resident speaks to bystander 1), `ask1`, `ask2`; `Life::place_residents` sets where they stand; the transcript header describes each bystander and each turn lists what they kept and now hold.
+
+Tests (town `overhear.rs`): a bystander keeps a resident's line (off: nothing); at most 3 keep a line; the kept belief is Hearsay with the resident as source; a group member engaged with the player keeps a telling to another as Hearsay (off: Told, higher). Lab: `scenario.rs` parse test.
+
+Lab before (`dev-talk`) and after (`dev-talk+overhear`), `docs/dialogs/organic-oa.txt`, seed 1, bystander Lemon (cook) 2 tiles from Bedre (host):
+- aloud, near: before "Lemon did not take it in", asked "Did Jola give Malin the bread?" "I don't know."; after Lemon kept the claim (Hearsay 38 percent, teller you) and answers "I guess Jola gave Malin the bread yesterday."
+- whispered: both "did not take it in", "I don't know."
+- aloud, 6 tiles: before not taken in; after "refused: lost" (too little came through).
+- Bedre says it to Kana, Lemon (2 tiles) overhears (Hearsay 48 percent, teller Bedre), is asked, says "I guess ...", and Kana overhears Lemon (22 percent): the rumour spreads one step.
+- `basic.txt` on `dev-talk` and on `dev-talk+overhear`: byte for byte the same as before.
+
+Cost: a 10-day `--profile full` run, seed 1, 14400 ticks: 27.3, 27.1, 36.0 s before; 26.2, 21.6, 17.8 s after (the machine was busy; no slower). Pins: none moved. In that run residents say nothing that keeps (greetings, "I have to sleep", "I don't have timber" are refused by `normalise`: act, modality, wish, concept), so the state hash stays 185c6dc35fa35f31 and `golden/profile-full.txt` is unchanged (UPDATE_GOLDEN not needed).
+
+Left: resident lines carry few third-party claims (the replies of `reply.rs` are mostly about the speaker, price, stock), so a rumour spreads mainly when the player or a forced line (the lab's `between`) starts it; the resident's answers to "Did you hear what I said?" ("Sorry, what do you mean?") and "What did Bran say?" are reply.rs/answers work; `group_turn` in the old mode is as in OA; hash of the log not added.

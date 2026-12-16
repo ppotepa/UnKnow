@@ -1008,6 +1008,7 @@ impl Chat {
         let everything = LanguageContext::everything();
         let mut out: Vec<Delivery> = Vec::new();
         let mut heard_by: Vec<(PersonId, Delivery, Option<Analysis>)> = Vec::new();
+        let mut res_kept = 0u32;
         let organic = self.mode == SpeechMode::Organic;
         let awake = |g: &Ground, who: PersonId| !(g.resident(who) && reply::asleep(g, who));
         let sounding: Vec<Stand> = if organic { g.stands.iter().filter(|s| awake(g, s.who)).copied().collect() } else { Vec::new() };
@@ -1123,7 +1124,16 @@ impl Chat {
                 }
             }
             // Overhearing (packet OA): a bystander keeps what it caught, and a blurred line keeps a partial claim.
-            if organic && self.organic.overhear && !g.resident(u.speaker) && g.resident(s.who) && (!attention || blurred) {
+            // A telling to another, said where a third stands (a member of the group, a passer-by) is overheard,
+            // not told; a resident's line to anyone else is overheard by the few nearest (packet OA2).
+            let third = organic && self.organic.overhear && u.to.is_some_and(|t| t != s.who);
+            let of_resident = g.resident(u.speaker);
+            let keeps = organic
+                && self.organic.overhear
+                && g.resident(s.who)
+                && if of_resident { !addressed && res_kept < crate::overhear::PER_LINE } else { !attention || blurred || third };
+            if keeps {
+                res_kept += u32::from(of_resident);
                 let line = crate::overhear::Line {
                     id: u.id,
                     seed,
@@ -1139,7 +1149,11 @@ impl Chat {
                 match crate::overhear::keep(&mut self.overheard, &line, &a, &|t| Engine.analyze(t, &cx)) {
                     Ok(heard) => {
                         self.kept.push((s.who, Kept::Stored(Box::new(heard.clone()))));
-                        self.heard.push((s.who, heard));
+                        if of_resident {
+                            self.overheard.hold(s.who, heard.held);
+                        } else {
+                            self.heard.push((s.who, heard));
+                        }
                     }
                     Err(reason) => self.kept.push((s.who, Kept::Refused(reason))),
                 }
@@ -1150,7 +1164,7 @@ impl Chat {
                 } else {
                     self.learn(s.who, &u.text, &cx, &everything);
                 }
-                if organic && clear && !g.resident(u.speaker) {
+                if organic && clear && !g.resident(u.speaker) && !third {
                     self.hear_player(s.who, u.speaker, &a, g, now);
                 }
             }

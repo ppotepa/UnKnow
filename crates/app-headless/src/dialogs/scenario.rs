@@ -18,6 +18,10 @@
 //! follow TEXT                 a line meant as a follow-up that needs the thread (indicator a applies)
 //! tell TEXT                   a line that tells the resident something about the player (indicator c applies)
 //! wait 30m | 2h | 1d | next day
+//! bystander role smith at 3   a third person (one or two): the first of that trade, or `bystander id 7`, `at N` tiles from the resident (default 1)
+//! whisper TEXT                the player whispers to the resident
+//! between TEXT                the resident says TEXT aloud to the first bystander (two residents talk)
+//! ask1 TEXT | ask2 TEXT       the player's line, addressed to the first or the second bystander
 //! ```
 //!
 //! `#` starts a comment line. `end` closes a scenario (optional).
@@ -43,10 +47,30 @@ pub enum Wait {
     NextDay,
 }
 
+/// Who a line of a scenario with a bystander is aimed at.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Aim {
+    /// The player whispers to the resident.
+    Whisper,
+    /// The resident speaks to the first bystander.
+    Between,
+    /// The player speaks to the bystander of that number (0 first).
+    Ask(usize),
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Step {
     Say(String, Tag),
+    Aimed(Aim, String),
     Wait(Wait),
+}
+
+/// A third person beside the player and the resident.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Bystander {
+    pub sel: Sel,
+    /// Tiles from the resident.
+    pub at: i32,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -67,6 +91,7 @@ pub struct Scenario {
     /// Seconds into the day of the first line.
     pub time: u64,
     pub edits: Edits,
+    pub bystanders: Vec<Bystander>,
     pub steps: Vec<Step>,
 }
 
@@ -77,7 +102,7 @@ pub struct Suite {
 }
 
 fn defaults() -> Scenario {
-    Scenario { name: String::new(), category: String::new(), seed: 1, profile: None, sel: Sel::Role("baker".into()), place: None, time: 10 * 3600, edits: Edits::default(), steps: Vec::new() }
+    Scenario { name: String::new(), category: String::new(), seed: 1, profile: None, sel: Sel::Role("baker".into()), place: None, time: 10 * 3600, edits: Edits::default(), bystanders: Vec::new(), steps: Vec::new() }
 }
 
 fn pairs(rest: &str, what: &str) -> Result<Vec<(String, u8)>, String> {
@@ -120,7 +145,7 @@ pub fn parse_suite(fallback: &str, text: &str) -> Result<Suite, String> {
     let mut done: Vec<Scenario> = Vec::new();
     let finish = |cur: &mut Option<Scenario>, done: &mut Vec<Scenario>| -> Result<(), String> {
         if let Some(s) = cur.take() {
-            if !s.steps.iter().any(|x| matches!(x, Step::Say(..))) {
+            if !s.steps.iter().any(|x| matches!(x, Step::Say(..) | Step::Aimed(..))) {
                 return Err(format!("scenario {}: no line is said", s.name));
             }
             if done.iter().any(|d| d.name == s.name) {
@@ -167,6 +192,38 @@ pub fn parse_suite(fallback: &str, text: &str) -> Result<Suite, String> {
             "trait" => target.edits.traits.extend(pairs(rest, "trait").map_err(at)?),
             "mood" => target.edits.mood.extend(pairs(rest, "mood").map_err(at)?),
             "need" => target.edits.needs.extend(pairs(rest, "need").map_err(at)?),
+            "bystander" => {
+                let (kind, rest2) = rest.split_once(char::is_whitespace).ok_or_else(|| at("write bystander role NAME [at N] or bystander id N [at N]".into()))?;
+                let (who, dist) = match rest2.split_once(" at ") {
+                    Some((w, d)) => (w.trim(), d.trim().parse::<i32>().ok().filter(|d| (0..=14).contains(d)).ok_or_else(|| at(format!("bad distance {d:?}; write a number of tiles from 0 to 14")))?),
+                    None => (rest2.trim(), 1),
+                };
+                let sel = match kind {
+                    "role" => Sel::Role(who.to_lowercase()),
+                    "id" => Sel::Id(who.parse().map_err(|_| at(format!("bad id {who:?}")))?),
+                    _ => return Err(at("write bystander role NAME [at N] or bystander id N [at N]".into())),
+                };
+                if target.bystanders.len() >= 2 {
+                    return Err(at("at most two bystanders".into()));
+                }
+                target.bystanders.push(Bystander { sel, at: dist });
+            }
+            "whisper" | "between" | "ask1" | "ask2" => {
+                let Some(s) = cur.as_mut() else { return Err(at(format!("{verb} outside a scenario"))) };
+                if rest.is_empty() {
+                    return Err(at(format!("{verb} needs a line")));
+                }
+                let aim = match verb {
+                    "whisper" => Aim::Whisper,
+                    "between" => Aim::Between,
+                    "ask1" => Aim::Ask(0),
+                    _ => Aim::Ask(1),
+                };
+                if !matches!(aim, Aim::Whisper) && s.bystanders.len() < if aim == Aim::Ask(1) { 2 } else { 1 } {
+                    return Err(at(format!("{verb} needs a bystander line before it")));
+                }
+                s.steps.push(Step::Aimed(aim, rest.to_string()));
+            }
             "say" | "follow" | "tell" | "wait" => {
                 let Some(s) = cur.as_mut() else { return Err(at(format!("{verb} outside a scenario"))) };
                 s.steps.push(match verb {
@@ -203,6 +260,12 @@ mod tests {
         assert_eq!((t.category.as_str(), t.sel.clone(), t.edits.traits.len()), ("shop", Sel::Role("baker".into()), 0));
         assert_eq!(t.steps[1], Step::Wait(Wait::NextDay));
         assert!(parse_suite("x", "scenario a\nwait 5m\n").unwrap_err().contains("no line is said"));
+        let b = parse_suite("x", "scenario a\nbystander role cook at 3\nbystander id 4\nwhisper Hi.\nbetween Hello.\nask2 What?\n").unwrap();
+        let a = &b.scenarios[0];
+        assert_eq!(a.bystanders, vec![Bystander { sel: Sel::Role("cook".into()), at: 3 }, Bystander { sel: Sel::Id(4), at: 1 }]);
+        assert_eq!(a.steps, vec![Step::Aimed(Aim::Whisper, "Hi.".into()), Step::Aimed(Aim::Between, "Hello.".into()), Step::Aimed(Aim::Ask(1), "What?".into())]);
+        assert!(parse_suite("x", "scenario a\nask1 Hi.\n").unwrap_err().contains("needs a bystander"));
+        assert!(parse_suite("x", "scenario a\nbystander role cook at 40\nsay Hi.\n").unwrap_err().contains("bad distance"));
         assert!(parse_suite("x", "scenario a\nsay hi\nbogus x\n").unwrap_err().contains("line 3"));
     }
 }

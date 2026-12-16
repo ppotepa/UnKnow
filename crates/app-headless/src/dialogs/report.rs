@@ -32,6 +32,12 @@ pub fn transcript(suite: &str, profile: &str, plays: &[Played]) -> String {
         for d in &p.describe {
             let _ = writeln!(o, "  {d}");
         }
+        for (k, (name, id, at, desc)) in p.bystanders.iter().enumerate() {
+            let _ = writeln!(o, "bystander {}: {name} id {id}, {at} tiles from the resident", k + 1);
+            for d in desc {
+                let _ = writeln!(o, "  {d}");
+            }
+        }
         for n in &p.notes {
             let _ = writeln!(o, "note: {n}");
         }
@@ -43,6 +49,17 @@ pub fn transcript(suite: &str, profile: &str, plays: &[Played]) -> String {
                         let _ = writeln!(o, "   unprompted: {who}: {}", q(text));
                     }
                 }
+                Kind::Aside => {
+                    let _ = writeln!(o, "-- turn {} [{}] at {}", t.n, t.clock, t.place);
+                    let _ = writeln!(o, "   {}: {}", t.voice, q(&t.line));
+                    let _ = writeln!(o, "   reach (the player): {}", t.reach);
+                    for (who, text) in &t.others {
+                        let _ = writeln!(o, "   other: {who}: {}", q(text));
+                    }
+                    for b in &t.bystander {
+                        let _ = writeln!(o, "   bystander: {b}");
+                    }
+                }
                 Kind::Say => {
                     let tag = match t.tag {
                         Tag::Plain => "",
@@ -50,7 +67,7 @@ pub fn transcript(suite: &str, profile: &str, plays: &[Played]) -> String {
                         Tag::Tell => " (tells)",
                     };
                     let _ = writeln!(o, "-- turn {} [{}] at {}", t.n, t.clock, t.place);
-                    let _ = writeln!(o, "   you{tag}: {}", q(&t.line));
+                    let _ = writeln!(o, "   {}{tag}: {}", t.voice, q(&t.line));
                     let _ = writeln!(o, "   reach: {}; reply took {} s", t.reach, t.waited);
                     if t.answers.is_empty() {
                         let _ = writeln!(o, "   answer: NO REPLY ({}, waited {} s)", if t.timeout { "timeout" } else { "none was planned" }, t.waited);
@@ -75,6 +92,9 @@ pub fn transcript(suite: &str, profile: &str, plays: &[Played]) -> String {
                         let _ = writeln!(o, "   control (no thread): {} act={:?} conf={} missing={:?} topics={:?}", if c.some { "read" } else { "none" }, c.act, c.conf, c.missing, c.topics);
                     }
                     let _ = writeln!(o, "   memory: kept={}; new facts {:?}; facts held {}", t.kept, t.facts_new, t.facts_all.len());
+                    for b in &t.bystander {
+                        let _ = writeln!(o, "   bystander: {b}");
+                    }
                     let _ = writeln!(o, "   thread-after: {}{}", t.thread_after, if t.thread_expected { "" } else { "  (no thread was open before this line)" });
                     let _ = writeln!(o, "   flags: {}", INDICATORS.iter().zip(&t.cells).map(|((c, _), cell)| format!("{c}={}", cell_text(cell))).collect::<Vec<_>>().join(" "));
                     for ((c, _), cell) in INDICATORS.iter().zip(&t.cells) {
@@ -142,8 +162,16 @@ pub fn dialogue(suite: &str, profile: &str, plays: &[Played]) -> String {
                         let _ = writeln!(o, "{who}: {text}");
                     }
                 }
+                Kind::Aside => {
+                    let _ = writeln!(o, "{}: {}", t.voice, t.line);
+                    for (who, text) in &t.others {
+                        let _ = writeln!(o, "{who}: {text}");
+                    }
+                }
                 Kind::Say => {
-                    let _ = writeln!(o, "You: {}", t.line);
+                    let who = if t.voice == "you" { "You".to_string() } else { t.voice.clone() };
+                    let first = t.answers.first().and_then(|a| a.speaker.split(' ').next()).unwrap_or(first);
+                    let _ = writeln!(o, "{who}: {}", t.line);
                     if t.answers.is_empty() {
                         let _ = writeln!(o, "{first}: (says nothing)");
                     }
