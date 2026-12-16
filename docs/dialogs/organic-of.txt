@@ -99,3 +99,25 @@ resident role host
 say Do you know anyone who needs a hand?
 wait 2m
 say Who needs help?
+
+scenario people-ladder
+resident role host
+say Who is Kana?
+wait 2m
+say Who is Alta?
+
+scenario yes-to-the-question-back
+resident role host
+say Who sells books?
+wait 1m
+say Yes.
+wait 1m
+say Who sells books?
+wait 1m
+say No.
+
+scenario trade-the-town-lacks
+resident role smith
+say Who sells cheese?
+wait 2m
+say Who sells wheat?

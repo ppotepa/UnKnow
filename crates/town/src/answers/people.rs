@@ -276,7 +276,24 @@ fn opinion(a: &Ask, name: &str) -> SpeechPlan {
 
 /// The plan of the answer to a question of this file's (`asks`), or none when it is not one.
 pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
-    Some(match want(act, c)? {
+    reply_with(a, act, c, None)
+}
+
+/// As `reply`; with `ladder` (`Some(last line said)`) a person not met is not a bare "I don't know": the ladder of
+/// answers/fallback.rs goes on (where they were seen, who would know).
+pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechPlan>>) -> Option<SpeechPlan> {
+    let w = want(act, c)?;
+    if let Some(again) = ladder {
+        let unmet = match &w {
+            Want::Who(n) | Want::Know(n) | Want::Opinion(n) => met(a, n).is_none(),
+            Want::KnowTrade(_) => false,
+        };
+        if unmet {
+            let lad = super::fallback::Lad { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, again };
+            return Some(super::fallback::ladder(&lad, act, Some(c)));
+        }
+    }
+    Some(match w {
         Want::Who(n) => who_is(a, &n),
         Want::Know(n) => do_you_know(a, &n),
         Want::KnowTrade(c) => do_you_know_trade(a, c),

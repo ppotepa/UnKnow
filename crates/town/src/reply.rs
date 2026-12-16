@@ -780,7 +780,7 @@ fn respond_one(
         // Organic: who someone is, whether they are known, what is thought of them (answers/people.rs).
         Act::AskWh(Wh::Who) | Act::AskIf | Act::Request if tr.organic && answers::people::asks(utt.act, c) => {
             let ask = answers::people::Ask { me, asker, now, reg, g };
-            let mut said = answers::people::reply(&ask, utt.act, c?)?;
+            let mut said = answers::people::reply_with(&ask, utt.act, c?, tr.ladder.then_some(tr.again))?;
             said.register = direct(reg);
             Some((said, None, 3 + slow))
         }
@@ -861,6 +861,11 @@ fn respond_one(
         }
         // "Here you are." or "Yes" with no price open (the deal is done, or none was asked): a word to the
         // player, never silence; the villagers do not thank one another.
+        // Packet OF: "Yes." or "No." to the question back of the ladder is its answer, never "I see.".
+        Act::Accept | Act::Refuse if tr.ladder && c.is_none() && answers::fallback::asked_question_back(tr.again) && open_quote(g, me, asker).is_none() => {
+            let lad = answers::fallback::Lad { me, asker, now, reg, g, again: tr.again };
+            Some((answers::fallback::answer_back(&lad, utt.act == Act::Accept)?, None, 2 + slow))
+        }
         Act::Accept => buy(me, asker, None, ctx, g, reg, slow, tr).or_else(|| {
             // "Here you are." closes a deal, and is thanked; an "Ok." with nothing open is a short acknowledgement, or no word.
             let dealt = tr.again.is_some_and(|p| {

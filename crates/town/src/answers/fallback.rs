@@ -13,6 +13,7 @@ use super::me::Me;
 use super::Said;
 use crate::speech::Ground;
 
+#[derive(Clone, Copy)]
 pub struct Lad<'a> {
     pub me: PersonId,
     pub asker: PersonId,
@@ -99,6 +100,15 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
         if let Some(p) = super::place::person(&ask, n).filter(|p| p.certainty != Certainty::DontKnow) {
             return p;
         }
+        // a person of the town not met: who would know them is the person's own trade ("Ask the smith.")
+        let world = a.g.sim.world();
+        let first = n.split_whitespace().next().unwrap_or("");
+        let mut same = world.people.iter().filter(|p| p.id != a.me && p.name.split_whitespace().next().is_some_and(|f| f.eq_ignore_ascii_case(first)));
+        if let (Some(p), None) = (same.next(), same.next()) {
+            if let Some(t) = trade_concept(&p.trade).filter(|_| lives(a, &p.trade)) {
+                return Say::new(Act::Request, Concept::Ask).agent(Np::Addressee).patient(Np::The(t)).command().register(a.reg).said();
+            }
+        }
     }
     // a place of a trade asked after: the shop of the baker, or that the town has none
     if act == Act::AskWh(Wh::Where) {
@@ -121,14 +131,20 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
             }
         }
     }
+    // (2b) a trade the town lacks: the keeper, the warden or the host may know
+    if let Some(trade) = kind.and_then(trade_of_topic) {
+        if !lives(a, trade) {
+            let might = ["keeper", "warden", "host", "clerk"].into_iter().find(|t| *t != trade && lives(a, t) && a.g.sim.world().people.get(a.me.index()).is_none_or(|p| p.trade != *t));
+            if let Some(t) = might.and_then(trade_concept) {
+                return Say::new(Act::Request, Concept::Ask).agent(Np::Addressee).patient(Np::The(t)).command().register(a.reg).said();
+            }
+        }
+    }
     // (3) a question back, once: not when the last line said was one
     let asked_back = a.again.is_some_and(|p| matches!(p.utt.act, Act::Clarify | Act::AskIf | Act::AskWh(_)));
     if !asked_back {
         if let Some(k) = kind {
             return Say::new(Act::AskIf, Concept::Want).agent(Np::Addressee).thing(Np::The(k)).register(Register::Plain).said();
-        }
-        if let Some(n) = name {
-            return Say::new(Act::AskIf, Concept::Want).agent(Np::Addressee).thing(Np::Name(n)).register(Register::Plain).said();
         }
     }
     // (4)
@@ -329,4 +345,26 @@ mod tests {
         assert_eq!(repair(None, "Do you sell bread?", false, 0), None);
         assert_eq!(half_heard("Bran stole ... from ..."), Some("Stole, you said?".to_string()));
     }
+}
+
+/// Whether the last line the resident said is the question back of the ladder's third rung.
+pub fn asked_question_back(again: Option<&SpeechPlan>) -> bool {
+    again.is_some_and(|p| {
+        p.utt.act == Act::AskIf && p.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Want && c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { .. }))
+    })
+}
+
+/// "Yes." or "No." to the question back: yes goes on with the narrowed question (who would know the thing), no asks what is wanted.
+pub fn answer_back(a: &Lad, yes: bool) -> Option<SpeechPlan> {
+    let last = a.again?;
+    let Arg::Thing { concept, .. } = last.utt.content.as_ref()?.thing else { return None };
+    if !yes {
+        return Some(Say::new(Act::AskWh(Wh::What), Concept::Want).agent(Np::Addressee).thing(Np::Asked).register(a.reg).said());
+    }
+    let mut k = Content::new(Concept::Sell);
+    k.agent = Arg::Unknown;
+    k.thing = Arg::Thing { concept, det: lingua::english::Det::Bare, referent: None };
+    // the question is now narrowed, so the ladder answers it without asking back again
+    let again = Say::bare(Act::Clarify).plan();
+    Some(ladder(&Lad { again: Some(&again), ..*a }, Act::AskWh(Wh::Who), Some(&k)))
 }
