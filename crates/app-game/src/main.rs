@@ -1108,6 +1108,47 @@ mod tests {
     }
 
     #[test]
+    fn the_game_defaults_to_the_full_profile() {
+        let args = |list: &[&str]| list.iter().map(|a| a.to_string()).collect::<Vec<_>>();
+        // An empty argument list is the full game: net minds with the bandit, memory, belief about
+        // belief, attention around the player, a neurotic leader, the living world, organic speech.
+        let full = launch_args(&args(&[])).unwrap();
+        assert_eq!(town::profile::profile_of(&[], default_profile(&[])).unwrap().name, "full");
+        let research = research_options(&full).unwrap();
+        assert!(research.minds.is_some() && research.affect);
+        assert_eq!(speech_of(&full, false), Ok(town::organic::SpeechMode::Organic));
+        assert!(living_on(&parse_options(&full), town::organic::SpeechMode::Organic));
+        assert!(tasks::leader_of(&full).unwrap().is_some());
+        for name in ["--memory", "--nested", "--attention"] {
+            assert_eq!(switch_of(&full, name), Ok(Some(true)), "{name}");
+        }
+        // `--profile dev` is the game as it was: no option added.
+        assert_eq!(launch_args(&args(&["--profile", "dev", "--seed", "3"])).unwrap(), args(&["--seed", "3"]));
+        // An option by hand beats the profile; a demo keeps dev; a wrong name is an error naming the valid ones.
+        let hand = launch_args(&args(&["--will", "rules", "--leader", "off", "--attention", "off"])).unwrap();
+        assert!(research_options(&hand).unwrap().minds.is_none());
+        assert!(tasks::leader_of(&hand).unwrap().is_none());
+        assert_eq!(switch_of(&hand, "--attention"), Ok(Some(false)));
+        assert_eq!(launch_args(&args(&["--demo", "evening"])).unwrap(), args(&["--demo", "evening"]));
+        assert!(launch_args(&args(&["--profile", "fast"])).unwrap_err().contains("use full, dev, "));
+        // The tests themselves run with no profile: the game as before.
+        assert!(super::args().iter().all(|a| a != "--will"));
+    }
+
+    #[test]
+    fn attention_follows_the_player_step_by_step() {
+        let mut g = session(&parse_options(&[]), false);
+        assert!(g.life.attention().is_none(), "off unless asked");
+        g.enable_attention();
+        let start = g.life.attention().unwrap().focus();
+        g.x += g.tile * 6;
+        g.step();
+        let now = g.life.attention().unwrap().focus();
+        assert_eq!(now, g.spot());
+        assert_ne!(now, start, "the focus moved with the player");
+    }
+
+    #[test]
     fn keys_parse_with_holds_and_waits() {
         let keys = parse_keys("Z, Down,Right:30,wait:5,bogus,Esc");
         assert_eq!(keys, vec![(Some(Key::Confirm), 1), (Some(Key::Down), 1), (Some(Key::Right), 30), (None, 5), (Some(Key::Cancel), 1)]);

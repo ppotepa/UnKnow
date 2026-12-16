@@ -18,7 +18,7 @@ By hand, the same game is `uknown.exe --probe-port N` (default port in the scrip
 
 Game options pass through `-GameArgs`: `--living on|off`, `--scenario road`, `--research`, `--speech old|organic`, `--affect on`, `--will net`, `--learn bandit`, `--seed N`, `--probe-log PATH`.
 
-The player's defaults are organic speech and the living world on. A flagless game therefore runs the typed chat (`key T` opens the box, `type` writes into it). `--speech old --living off` gives the old game, and `--demo` keeps the old speech with the living world off, as before.
+The player's defaults are `--profile full` (docs/profiles.md): organic speech, the living world, net minds, memory, a leader and attention. A flagless game therefore runs the typed chat (`key T` opens the box, `type` writes into it). `--profile dev` gives the game as it was before profiles (`--speech old --living off` the old speech), and `--demo` keeps the old speech with the living world off, as before.
 
 ## Client
 
