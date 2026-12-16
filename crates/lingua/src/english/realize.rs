@@ -1630,7 +1630,13 @@ pub fn composer_on() -> bool {
 /// What the composer says of a plan: the plan as a message, then the construction of it.
 pub(super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> Result<String, super::constructions::Gap> {
     use super::constructions::{say_set, Setting, Who};
-    let reading = Reading { utt: plan.utt.clone(), confidence: 100, certainty: plan.certainty };
+    // The old realizer names no teller ("I heard that ..."), and the town's lines stay as they were;
+    // the plan's `source` is not worded (the news note of `answers/news.rs` waits for it).
+    let mut utt = plan.utt.clone();
+    if let Some(c) = utt.content.as_mut() {
+        c.source = Arg::None;
+    }
+    let reading = Reading { utt, confidence: 100, certainty: plan.certainty };
     let (message, lost) = super::adapt::reading_to_mcl(&reading);
     // What the message could not carry the composer cannot say (the cue is written after the text).
     if lost.0.iter().any(|l| *l != "cue") {

@@ -743,7 +743,7 @@ fn main() -> std::io::Result<()> {
         let heads: Vec<String> = town::minds::HeadName::ALL.iter().map(|h| format!("{}={}", h.name(), t.differs[*h as usize])).collect();
         println!("minds decisions {} net-vs-rules {} differs-without {}", t.decisions, t.net_vs_rules, heads.join(" "));
     }
-    if std::env::var_os("UKNOWN_COMPOSER_STATS").is_some() { for (k, n) in lingua::english::composer_stats() { println!("composer {n}\t{k}"); } }
+    if std::env::var_os("UKNOWN_COMPOSER_STATS").is_some() { for (k, n) in lingua::english::composer_stats() { println!("composer {n}\t{k}"); } println!("composer old-realizer calls {}", lingua::english::old_realizer_calls()); }
     if speech_metrics { metrics::report(&town, None); }
     if let Some(t) = &town.timing {
         println!("{}", t.minutes.line("game_minute"));

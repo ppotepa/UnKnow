@@ -72,6 +72,7 @@ fn determiner(det: &Det, counted: bool, plural_or_mass: bool, next: &str) -> Opt
         Det::Every => "every",
         Det::Each => "each",
         Det::Possessive(owner) => pronoun_word(&Pronoun { case: Case::Possessive, ..owner.clone() }),
+        Det::Genitive(name) => return Some(format!("{name}'s")),
     };
     Some(word.to_string())
 }
