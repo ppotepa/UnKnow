@@ -473,7 +473,7 @@ mod pose {
             }
             Action::Hit => {
                 let up = [-10, -8, -4, 0][f];
-                if side { [(-3, up), (-4, up)] } else { [(-5, up), (5, up)] }
+                if side { [(7, up), (8, up)] } else { [(-5, up), (5, up)] }
             }
             Action::Stunned => {
                 let sway = [-2, 0, 2, 0][f];
