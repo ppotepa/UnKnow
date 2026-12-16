@@ -153,7 +153,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 5G4	5	G		S	done		The figure's layers completed: skin, face, hair, clothing, armour, headwear, accessories, what is held, the state of animation; a change of 	`art`	a sheet of 32 people with their portraits
 5G5	5	G	5G2	S	done		A 64-pixel variant, and timings of 16, 24, 32, 48 and 64; the choice of size recorded	`art`, `docs/art-study`	the comparison has pictures and times
 5G6	5	G	5G4,5G5	S	done		Reference sheets regenerated; the note of the art study brought up to date	`docs/art-study`	every sheet matches the current generator; the note names the chosen size
-6L1	6	L	5L10	S	open		B2 constructions, both ways: mixed conditionals, modal deduction and criticism, reported speech in full, embedded questions, indirect reques	`english/constructions/`	their rows of 0L5 marked read and written
+6L1	6	L	5L10	S	partial		B2 constructions, both ways: mixed conditionals, modal deduction and criticism, reported speech in full, embedded questions, indirect reques	`english/constructions/`	their rows of 0L5 marked read and written
 6L2	6	L	6L1	S	open		C1 constructions, both ways: inversion, clefts, participial clauses, hedging, the subjunctive, ellipsis, nominalisation, complex modality	`english/constructions/`	their rows of 0L5 marked
 6L3	6	L	6L1	S	open		A language profile per person: levels of understanding and of speaking, sizes of vocabulary, accuracy, wordiness, depth of embedding; the co	`mcl/` (profile), `english/`	one message at six levels, as a fixture
 6L4	6	L	6L3	S	open		Errors by profile: a dropped article, agreement, tense, an irregular form made regular, a preposition	`english/compose.rs`	each error appears at its rate and never above the profile's level
