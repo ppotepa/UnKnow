@@ -83,7 +83,8 @@ pub fn shadow(person: &Person, size: i32) -> Cell {
     let (w, h) = super::figure_size(size);
     let sh = shape(person, size);
     let mut cell = Cell::new(w, h);
-    Pen::new(&mut cell, GRID.0, GRID.1).ellipse(32, FOOT, sh.hw + 7, 3, super::SHADOW_MARK);
+    let rx = if person.action.lying() { 27 } else { sh.hw + 7 };
+    Pen::new(&mut cell, GRID.0, GRID.1).ellipse(32, FOOT, rx, 3, super::SHADOW_MARK);
     cell
 }
 
@@ -98,6 +99,9 @@ pub fn body(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -> 
 pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -> Vec<(Layer, Cell)> {
     if facing == Facing::Left {
         return layers(person, Facing::Right, step, seed, size).into_iter().map(|(l, c)| (l, c.mirrored())).collect();
+    }
+    if person.action.lying() {
+        return lying(person, facing, step, seed, size);
     }
     let (w, h) = super::figure_size(size);
     let cv = Canvas { w, h, uw: GRID.0, uh: GRID.1 };
@@ -223,6 +227,10 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
         }
     }
 
+    if person.action == super::Action::Stunned {
+        stars(&mut cv.pen(&mut held), sh.head_cy - sh.head_r * 11 / 10 - 3, step);
+    }
+
     let mut parts = vec![
         (Layer::Skin, shifted(&skin, bob)),
         (Layer::Face, shifted(&face, bob)),
@@ -253,7 +261,7 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
 /// as `head::face` draws them with the head moved by the nod and the upper body by the sway. A face seen
 /// from behind has none.
 pub(super) fn eye_cells(person: &Person, sh: &Shape, view: View, step: u8, w: i32, h: i32) -> Vec<(i32, i32)> {
-    if view == View::Back {
+    if view == View::Back || person.action.lying() {
         return Vec::new();
     }
     let side = view == View::Side;
@@ -395,6 +403,9 @@ mod pose {
             Action::Walk | Action::Run => (step % 2) as i32,
             Action::Hammer | Action::Chop => [0, 0, 1, 0][f],
             Action::Dig => [0, 1, 1, 0][f],
+            Action::Attack => [0, 0, 1, 1][f],
+            Action::Hit => [1, 1, 0, 0][f],
+            Action::Stunned | Action::Defend => [0, 1, 0, 1][f],
             _ => 0,
         }
     }
@@ -405,13 +416,15 @@ mod pose {
         match person.action {
             Action::Listen => [0, 2, 0, 2][f],
             Action::Talk => [0, 0, 1, 0][f],
+            Action::Hit => [-2, -2, -1, 0][f],
+            Action::Stunned => [3, 4, 3, 4][f],
             _ => 0,
         }
     }
 
     /// The mouth is open in this frame: a speaker's, on every second frame.
     pub fn mouth_open(person: &Person, step: u8) -> bool {
-        person.action == Action::Talk && step % 2 == 1
+        (person.action == Action::Talk && step % 2 == 1) || (person.action == Action::Hit && step < 2)
     }
 
     /// Where each hand goes from where an arm hangs, (dx, dy) in units: the far or left hand first,
@@ -448,9 +461,163 @@ mod pose {
                 [(inward(6) + slide, -12), (if side { 6 - slide } else { -6 - slide }, -12)]
             }
             Action::Run => [(0, -6), (0, -6)],
+            Action::Attack => {
+                // Drawn back, thrust out, held out, brought home; the free hand guards.
+                let up = [-20, -10, -6, -2][f];
+                let fwd = [-3, 2, 10, 4][f];
+                [(inward(5), -10), (if side { fwd } else { 0 }, up)]
+            }
+            Action::Defend => {
+                let lift = [0, -3, 0, -3][f];
+                if side { [(8, -12 + lift), (9, -15 + lift)] } else { [(7, -14 + lift), (-7, -14 + lift)] }
+            }
+            Action::Hit => {
+                let up = [-10, -8, -4, 0][f];
+                if side { [(7, up), (8, up)] } else { [(-5, up), (5, up)] }
+            }
+            Action::Stunned => {
+                let sway = [-2, 0, 2, 0][f];
+                if side { [(sway, 2), (-sway, 2)] } else { [(sway - 1, 2), (sway + 1, 2)] }
+            }
             _ => [(0, 0), (0, 0)],
         }
     }
+}
+
+/// Dazed stars going round above the head, at row `y`: two bright dots on opposite sides, a quarter turn per frame.
+fn stars(pen: &mut Pen, y: i32, step: u8) {
+    let f = (step % 4) as usize;
+    let xs = [-9, -3, 9, 3];
+    let ys = [0, -2, 0, -2];
+    let (a, b) = (f, (f + 2) % 4);
+    for k in [a, b] {
+        pen.rect(32 + xs[k] - 1, y + ys[k] - 1, 32 + xs[k] + 2, y + ys[k] + 2, p::ACCENT);
+    }
+}
+
+/// The figure lying on the ground (asleep or dead): the head at the left, the body along the ground to the
+/// right (a facing to the right is the mirror), seen from above and aside, in the same layers as a standing figure. A
+/// sleeper's chest rises and falls over the frames; the dead lie still with the arms flung out.
+fn lying(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -> Vec<(Layer, Cell)> {
+    if facing == Facing::Right {
+        return lying(person, Facing::Down, step, seed, size).into_iter().map(|(l, c)| (l, c.mirrored())).collect();
+    }
+    let (w, h) = super::figure_size(size);
+    let cv = Canvas { w, h, uw: GRID.0, uh: GRID.1 };
+    let sh = shape(person, size);
+    let back = facing == Facing::Up;
+    let dead = person.action == super::Action::Death;
+    // The eyes are shut and the face is still; nothing else of the mood shows.
+    let who = Person { blink: true, mood: super::Mood::Neutral, ..*person };
+    let r = sh.head_r;
+    let ry = r * 11 / 10;
+    let g = Head { cx: 6 + r, cy: FOOT - ry - 1, r, view: if back { View::Back } else { View::Front } };
+    let rp = g.r * w / GRID.0;
+    let breath = (!dead && step % 4 >= 2) as i32;
+    let th = ((sh.hw * 4 / 3).max(11)) + breath;
+    let body_x0 = g.cx + r - 2;
+    let leg_x0 = 44;
+    let lt = (th * 2 / 3).max(7);
+    let mut d = Dice::new(seed, 41);
+
+    let mut skin = cv.cell();
+    {
+        let mut pen = cv.pen(&mut skin);
+        pen.rect(g.cx + r - 4, FOOT - 7, g.cx + r + 1, FOOT - 1, person.skin_shade());
+        head::skin(&mut pen, &who, &g);
+    }
+    let mut face = cv.cell();
+    let mut expression = cv.cell();
+    if !back {
+        head::face(&mut cv.pen(&mut face), &who, &g, rp, &mut d);
+        head::expression(&mut cv.pen(&mut expression), &who, &g, rp, false);
+        if who.beard {
+            head::beard(&mut cv.pen(&mut face), &who, &g);
+        }
+    }
+    let mut hair = cv.cell();
+    if who.head != HeadWear::Hood {
+        let mut behind_cell = cv.cell();
+        head::hair_behind(&mut cv.pen(&mut behind_cell), &who, &g);
+        behind(&mut hair, &behind_cell, &skin);
+        head::hair_front(&mut cv.pen(&mut hair), &who, &g, rp, &mut d);
+    }
+    let mut clothing = cv.cell();
+    {
+        let mut pen = cv.pen(&mut clothing);
+        let long = matches!(person.clothing, Clothing::Dress | Clothing::Robe);
+        // The legs, with the boots at the far end, then the garment over the trunk.
+        if long {
+            pen.rect(leg_x0, FOOT - th + 2, 56, FOOT - 1, person.cloth_color());
+        } else {
+            pen.rect(leg_x0, FOOT - lt - 1, 58, FOOT - 1, trouser(person));
+        }
+        pen.rect(57, FOOT - lt, 62, FOOT - 1, p::DOOR);
+        pen.rect(57, FOOT - 3, 63, FOOT - 1, p::INK);
+        pen.rect(body_x0, FOOT - th, leg_x0 + 3, FOOT - 1, person.cloth_color());
+        pen.rect(body_x0, FOOT - th, leg_x0 + 3, FOOT - th + 1, person.cloth_shade());
+        pen.rect(leg_x0 - 1, FOOT - th + 1, leg_x0 + 2, FOOT - 1, person.cloth_shade());
+    }
+    let mut armour = cv.cell();
+    match person.body {
+        BodyWear::Nothing => {}
+        BodyWear::Jerkin => cv.pen(&mut armour).rect(body_x0 + 2, FOOT - th, leg_x0 - 2, FOOT - 1, p::DOOR),
+        BodyWear::Mail => cv.pen(&mut armour).rect(body_x0 + 2, FOOT - th, leg_x0 - 2, FOOT - 1, p::ROCK),
+    }
+    let mut headwear = cv.cell();
+    if who.head == HeadWear::Hood {
+        let mut back_cell = cv.cell();
+        head::hood(&mut cv.pen(&mut back_cell), &who, &g, true);
+        behind(&mut headwear, &back_cell, &skin);
+    }
+    {
+        let mut pen = cv.pen(&mut headwear);
+        match who.head {
+            HeadWear::Bare => {}
+            HeadWear::Hat => head::hat(&mut pen, &who, &g, rp),
+            HeadWear::Helmet => head::helmet(&mut pen, &g, rp),
+            HeadWear::Hood => head::hood(&mut pen, &who, &g, false),
+        }
+    }
+    let mut accessory = cv.cell();
+    if person.accessory == Accessory::Scarf {
+        cv.pen(&mut accessory).rect(g.cx + r - 1, FOOT - th, g.cx + r + 3, FOOT - 1, p::ACCENT);
+    }
+    // The hands are the last thing drawn: folded on the chest, or flung out beside the head of the dead.
+    let mut held = cv.cell();
+    {
+        let mut pen = cv.pen(&mut held);
+        let col = person.skin_color();
+        if dead {
+            pen.ellipse(g.cx + r + 5, FOOT - th - 3, 3, 3, col);
+            pen.ellipse(g.cx + r + 15, FOOT - 3, 3, 2, col);
+            pen.rect(body_x0 + 6, FOOT - th + 3, body_x0 + 9, FOOT - th + 6, p::ACCENT);
+        } else {
+            pen.ellipse(body_x0 + 8, FOOT - th + 1, 4, 3, col);
+            pen.ellipse(body_x0 + 14, FOOT - th + 2, 4, 3, col);
+        }
+    }
+    let mut parts = vec![
+        (Layer::Skin, skin),
+        (Layer::Face, face),
+        (Layer::Expression, expression),
+        (Layer::Hair, hair),
+        (Layer::Clothing, clothing),
+        (Layer::Armour, armour),
+        (Layer::Headwear, headwear),
+        (Layer::Accessory, accessory),
+        (Layer::Held, held),
+    ];
+    // Nothing hangs below the ground (long hair would).
+    let ground = foot_row(h);
+    for (_, cell) in parts.iter_mut() {
+        for y in ground + 1..h {
+            for x in 0..w {
+                cell.set(x, y, crate::cell::CLEAR);
+            }
+        }
+    }
+    parts
 }
 
 /// The point of the item in the hand: the near (right) hand, from the front or the side.
@@ -553,7 +720,7 @@ mod tests {
                         assert!(frames.iter().any(|c| c.px != idle.px), "{action:?} {facing:?} seed {seed} size {size}: no frame differs from idle");
                         let mut distinct = frames.clone();
                         distinct.dedup();
-                        assert!(frames.iter().any(|c| c.px != frames[0].px), "{action:?} {facing:?} seed {seed} size {size}: the frames do not move");
+                        assert!(action == Action::Death || frames.iter().any(|c| c.px != frames[0].px), "{action:?} {facing:?} seed {seed} size {size}: the frames do not move");
                     }
                     let load = draw(&doing(seed, Action::Walk, true), facing, 0, seed, size);
                     let bare = draw(&doing(seed, Action::Walk, false), facing, 0, seed, size);
@@ -619,5 +786,83 @@ mod tests {
         let parts = layers(&who, Facing::Down, 0, 3, 48);
         let order: Vec<Layer> = parts.iter().map(|(l, _)| *l).collect();
         assert_eq!(order.iter().position(|l| *l == Layer::Expression), Some(2), "over the face (index 1), under the hair");
+    }
+}
+
+#[cfg(test)]
+mod combat_tests {
+    use super::super::{Action, Mood, Person};
+    use super::*;
+
+    fn doing(seed: u64, action: Action) -> Person {
+        Person { action, mood: Mood::Neutral, ..Person::from_seed(seed) }
+    }
+
+    /// The box of the drawn pixels of a cell: (left, top, right, bottom).
+    fn extent(c: &Cell) -> (i32, i32, i32, i32) {
+        let (mut x0, mut y0, mut x1, mut y1) = (c.w, c.h, -1, -1);
+        for y in 0..c.h {
+            for x in 0..c.w {
+                if c.get(x, y) != crate::cell::CLEAR {
+                    x0 = x0.min(x);
+                    y0 = y0.min(y);
+                    x1 = x1.max(x);
+                    y1 = y1.max(y);
+                }
+            }
+        }
+        (x0, y0, x1, y1)
+    }
+
+    /// A sleeper and a dead body lie: wider than they are tall, low in the cell, on the ground where the feet
+    /// stand; the head is on the left, and a facing to the right is the mirror.
+    #[test]
+    fn the_sleeping_and_the_dead_lie_on_the_ground() {
+        for size in [16, 32, 48] {
+            for seed in 1..=12u64 {
+                for action in [Action::Sleep, Action::Death] {
+                    for facing in [Facing::Down, Facing::Up, Facing::Left, Facing::Right] {
+                        let c = draw(&doing(seed, action), facing, 0, seed, size);
+                        let (x0, y0, x1, y1) = extent(&c);
+                        assert!((x1 - x0 + 1) * 3 >= (y1 - y0 + 1) * 4, "{action:?} {facing:?} seed {seed} size {size}: {x0},{y0},{x1},{y1}");
+                        assert!(y0 >= c.h / 2 - 1, "{action:?}: lying low, from row {y0} of {}", c.h);
+                        assert!(y1 <= foot_row(c.h) + 1, "{action:?} size {size}: on the ground, bottom {y1} feet {}", foot_row(c.h));
+                    }
+                    let left = draw(&doing(seed, action), Facing::Left, 1, seed, size);
+                    assert_eq!(left, draw(&doing(seed, action), Facing::Right, 1, seed, size).mirrored());
+                }
+            }
+        }
+    }
+
+    /// A sleeper breathes (the frames differ); the dead lie still (every frame the same) and differ from a sleeper.
+    #[test]
+    fn sleepers_breathe_and_the_dead_do_not() {
+        for seed in 1..=8u64 {
+            let sleep: Vec<Cell> = (0..4).map(|f| draw(&doing(seed, Action::Sleep), Facing::Down, f, seed, 32)).collect();
+            let dead: Vec<Cell> = (0..4).map(|f| draw(&doing(seed, Action::Death), Facing::Down, f, seed, 32)).collect();
+            assert_ne!(sleep[0].px, sleep[2].px, "seed {seed}: the chest moves");
+            assert!(dead.iter().all(|c| c.px == dead[0].px), "seed {seed}: the dead are still");
+            assert_ne!(sleep[0].px, dead[0].px, "seed {seed}: sleep and death differ");
+        }
+    }
+
+    /// The fighting poses differ from standing and from each other in every facing, and each moves over its frames.
+    #[test]
+    fn attack_defend_hit_and_stunned_are_four_different_poses() {
+        let fight = [Action::Attack, Action::Defend, Action::Hit, Action::Stunned];
+        for seed in 1..=8u64 {
+            for facing in [Facing::Down, Facing::Right, Facing::Up] {
+                let idle = draw(&doing(seed, Action::Idle), facing, 0, seed, 32);
+                for (i, a) in fight.into_iter().enumerate() {
+                    let frames: Vec<Cell> = (0..4).map(|f| draw(&doing(seed, a), facing, f, seed, 32)).collect();
+                    assert!(frames.iter().all(|c| c.px != idle.px), "{a:?} {facing:?} seed {seed}: some frame is idle");
+                    assert!(frames.iter().any(|c| c.px != frames[0].px), "{a:?} {facing:?} seed {seed}: it does not move");
+                    for b in fight.into_iter().skip(i + 1) {
+                        assert_ne!(frames[0].px, draw(&doing(seed, b), facing, 0, seed, 32).px, "{a:?} and {b:?} look alike");
+                    }
+                }
+            }
+        }
     }
 }

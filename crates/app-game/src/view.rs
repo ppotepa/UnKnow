@@ -228,7 +228,7 @@ pub(crate) enum What {
     /// The board post; its base is the bottom of its tile.
     Post,
     /// A beast, with its age for the animation; its base is the bottom of its tile.
-    Beast(overmind::Beast, u64),
+    Beast(overmind::Beast, crate::beasts::BeastPose, u64),
     /// A figure and the sign over its head (rows, ink, eighths grown), drawn with it.
     Person(crate::figures::Dress, Option<Sign>),
 }
@@ -318,7 +318,7 @@ pub(crate) fn paint(c: &mut Canvas, mut list: Vec<Layer>, cam: (i32, i32), t: i3
             }
             What::Ring => ring(c, x, y, u),
             What::Post => crate::beasts::board_post(c, x, y - t, t),
-            What::Beast(b, age) => crate::beasts::beast(c, *b, x, y - t, t, *age),
+            What::Beast(b, pose, age) => crate::beasts::posed(c, *b, *pose, x, y - t, t, *age),
             What::Tile(tile, variant, mask, top) => upright_again(c, *tile, x, top - cam.1, t, *variant, *mask),
         }
     }
@@ -424,8 +424,12 @@ pub fn game(c: &mut Canvas, g: &Game) {
     if g.room.is_none() {
         let post = (g.board.at.x * t, g.board.at.y * t);
         list.push(Layer { base: post.1 + t, rank: 2, x: post.0, what: What::Post });
-        for (i, b) in g.beasts.iter().enumerate().filter(|(_, b)| b.alive) {
-            let what = What::Beast(b.beast, g.anim + 31 * i as u64);
+        for (i, b) in g.beasts.iter().enumerate() {
+            let pose = crate::beasts::pose_of(g, i);
+            if !b.alive && pose != crate::beasts::BeastPose::Dead {
+                continue;
+            }
+            let what = What::Beast(b.beast, pose, g.anim + 31 * i as u64);
             list.push(Layer { base: b.at.y * t + t, rank: 2, x: b.at.x * t, what });
         }
         // Only the tall tiles a mover overlaps need drawing again.

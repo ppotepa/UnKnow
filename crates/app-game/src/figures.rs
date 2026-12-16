@@ -123,7 +123,13 @@ pub(crate) fn action_of(g: &crate::game::Game, who: PersonId, moving: bool) -> A
         return if who == g.player && g.running { Action::Run } else { Action::Walk };
     }
     if who == g.player {
-        return if g.anim < g.swing_until {
+        let blow = g.struck.filter(|&(_, _, at)| g.anim >= at).map(|(_, b, at)| (b, g.anim - at));
+        // The swing first; a beast that gored the player throws them back after it.
+        return if blow.is_some_and(|(_, since)| since < SWING) {
+            Action::Attack
+        } else if blow.is_some_and(|(b, since)| since < BLOW && matches!(b, overmind::Blow::Wounded(_))) {
+            Action::Hit
+        } else if g.anim < g.swing_until {
             Action::Chop
         } else if g.conv.is_some() {
             Action::Listen
@@ -146,9 +152,17 @@ pub(crate) fn action_of(g: &crate::game::Game, who: PersonId, moving: bool) -> A
     }
     action.unwrap_or_else(|| {
         let body = &g.sim.bodies()[who.index()];
-        if body.activity == world::Activity::Work { work_action(&g.sim.world().person(who).trade) } else { Action::Idle }
+        match body.activity {
+            world::Activity::Work => work_action(&g.sim.world().person(who).trade),
+            world::Activity::Sleep => Action::Sleep,
+            _ => Action::Idle,
+        }
     })
 }
+
+/// Frames of the player's swing at a beast, and of the whole blow with what it did (the hit taken after it).
+const SWING: u64 = 14;
+const BLOW: u64 = 40;
 
 /// The motion of a trade at its work: the smith's and carpenter's hammer, the farmer's hoe, the
 /// hands at the counter or bench of the rest of the trades that make or keep; none for those who only watch.
@@ -359,6 +373,70 @@ mod tests {
         assert_eq!(action_of(&g, me, false), Action::Chop);
         g.anim = 140;
         assert_eq!(action_of(&g, me, false), Action::Idle, "the swing ends");
+    }
+
+    /// The blow the player struck shows in their body: the swing at once, then the throw-back when a beast gored
+    /// them; a blow long past shows nothing. The probe's rows and the picture read the same `action_of`.
+    #[test]
+    fn the_players_blows_and_wounds_show() {
+        use overmind::Blow;
+        let mut g = game();
+        let me = g.player;
+        g.anim = 500;
+        g.struck = Some((0, Blow::Killed, 500));
+        assert_eq!(action_of(&g, me, false), Action::Attack);
+        g.anim = 520;
+        assert_eq!(action_of(&g, me, false), Action::Idle, "a kill leaves only the swing");
+        g.struck = Some((0, Blow::Wounded(6), 500));
+        assert_eq!(action_of(&g, me, false), Action::Hit, "gored: thrown back after the swing");
+        g.anim = 560;
+        assert_eq!(action_of(&g, me, false), Action::Idle);
+        #[cfg(feature = "probe")]
+        assert!(crate::probe::state(&g).iter().any(|l| l.starts_with("player") && l.contains("action=idle")), "the player row carries the action");
+    }
+
+    /// A person asleep (their routine says so, and they stand) lies down: the action is sleep, the picture is the
+    /// lying figure, and the probe row says so.
+    #[test]
+    fn people_asleep_lie_down() {
+        let mut g = game();
+        let mut seen = 0;
+        for _ in 0..40 {
+            for _ in 0..600 {
+                g.step();
+            }
+            for i in 0..g.player.0 {
+                let who = PersonId(i);
+                let body = g.sim.bodies()[i as usize];
+                if body.activity != world::Activity::Sleep || body.moving {
+                    continue;
+                }
+                seen += 1;
+                assert_eq!(action_of(&g, who, false), Action::Sleep, "person {i}");
+                let up = pixels(&crate::view::dress_for(&g, who, sim::Facing::Down, 0, Action::Idle), 32);
+                let down = pixels(&crate::view::dress_for(&g, who, sim::Facing::Down, 0, Action::Sleep), 32);
+                assert_ne!(up, down);
+            }
+            if seen > 0 {
+                break;
+            }
+        }
+        assert!(seen > 0, "somebody sleeps in forty rounds");
+    }
+
+    /// A person drawn lying draws the same way through the game's cache: each of the six new actions is a picture
+    /// of its own on the canvas.
+    #[test]
+    fn each_new_action_is_a_picture_of_its_own() {
+        let g = game();
+        let who = g.player;
+        let all = [Action::Attack, Action::Defend, Action::Hit, Action::Stunned, Action::Sleep, Action::Death];
+        let pics: Vec<Vec<u8>> = all.iter().map(|&a| pixels(&crate::view::dress_for(&g, who, sim::Facing::Right, 0, a), 32)).collect();
+        for i in 0..pics.len() {
+            for j in i + 1..pics.len() {
+                assert_ne!(pics[i], pics[j], "{:?} and {:?} are drawn alike", all[i], all[j]);
+            }
+        }
     }
 
     /// A person at their work, standing, shows the motion of their trade, and the picture is not the idle one.

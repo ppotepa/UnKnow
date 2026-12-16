@@ -200,7 +200,7 @@ static PERSON: [Param; 18] = [
     Param { name: "mood", values: &["neutral", "smile", "frown", "surprise", "wary"] },
     Param { name: "blink", values: &["yes", "no"] },
     Param { name: "breath", values: &["yes", "no"] },
-    Param { name: "action", values: &["idle", "walk", "run", "talk", "listen", "hammer", "dig", "tend", "chop"] },
+    Param { name: "action", values: &["idle", "walk", "run", "talk", "listen", "hammer", "dig", "tend", "chop", "attack", "defend", "hit", "stunned", "sleep", "death"] },
     Param { name: "carrying", values: &["yes", "no"] },
 ];
 
