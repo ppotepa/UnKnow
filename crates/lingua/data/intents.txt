@@ -669,3 +669,71 @@ where (can|could|do|should) i (get|have|grab) (a bite|a meal|some food|something
 where (is|would be) a good place to eat
 where (do|can) people eat here
 where (can|could) we eat
+
+# ---- what the speaker says of themself (packet OH2: each canonical line is one the town's `infer` table reads) ----
+
+[intent self-tired always]
+canonical: I am tired.
+reads: Assert Be
+e: I feel worn out.
+e: I am knackered.
+i (am|feel|feel so|am so|am really|am very) (worn out|worn|sleepy|knackered|shattered|exhausted|drained|weary|wiped out|beat|dead tired|dog tired|done in)
+i could (sleep|do with a rest|do with some sleep|do with a nap)
+i (need|want) (sleep|a rest|a nap)
+
+[intent self-hungry always]
+canonical: I am hungry.
+reads: Assert Be
+e: I could eat a horse.
+e: I am famished.
+i (am|feel|feel so|am so|am really|am very) (famished|starving|ravenous|peckish|hungry)
+i could eat (a horse|a cow|a whole loaf|anything|something)
+i have not eaten [a thing|anything|all day|today]
+my (stomach|belly) is (empty|rumbling|growling)
+
+[intent self-lost always]
+canonical: I am lost.
+reads: Assert Be
+e: I am lost in this town.
+e: I do not know where I am.
+i (am|feel|am so|am really|am totally|am quite) lost [in|around|here in] [this|the] [town|village|place|here]
+i (am|feel) (lost|turned around) here
+i (do not|cannot) find my way [around] [here]
+i do not know (where i am|my way around|my way about) [here]
+
+[intent self-cold always]
+canonical: I am cold.
+reads: Assert Be
+e: I am freezing.
+e: I am shivering.
+i (am|feel|feel so|am so|am really|am very) (freezing|chilled|shivering|frozen|cold|chilly|frozen stiff)
+i am (freezing|frozen) [to death|stiff]
+
+[intent self-wet always]
+canonical: I am wet.
+reads: Assert Be
+e: I am soaked.
+e: I am drenched.
+i (am|feel|am so|am really|am all) (soaked|drenched|wet|soaking|soaking wet|wet through|wet to the skin|dripping)
+i (got|am) caught in the rain
+
+[intent self-broke always]
+canonical: I have no coins.
+reads: Assert Have
+e: I am broke.
+e: I have no money.
+i (am|feel|am so|am really|am completely|am totally) (broke|penniless|skint|poor|flat broke|out of coins|out of money)
+i (have|got) (no|not a single|no more) (money|coin|coins|cash|pennies)
+i (have|got) nothing (to my name|left)
+i (do not|cannot) afford anything
+
+[intent self-new always]
+canonical: I am new.
+reads: Assert Be
+e: I am new here.
+e: I do not know anyone here.
+i (am|feel|am so|am quite|am rather) (new|a newcomer|a stranger|a stranger here|a stranger in town) [here|in town|in this town|in the town|in this village|around here|to this town|to town]
+i (just|only just|have just|have only just) (arrived|got here|came) [here|in town|today]
+i know (no one|nobody|not a soul) [here|in town|around here]
+i am not from (here|around here|this town|these parts)
+i (do not|did not) know (anyone|anybody|a soul|many people|a single person) [here|in town|around here|in this town]

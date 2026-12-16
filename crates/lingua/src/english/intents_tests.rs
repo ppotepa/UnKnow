@@ -207,3 +207,29 @@ fn lead_ins_and_known_greetings_of_the_composer_read_back() {
         assert!(clean(l), "{l}");
     }
 }
+
+/// What the speaker says of themself (packet OH2): each wording reads as the line the town's `infer` table takes.
+#[test]
+fn states_the_speaker_says_of_themself_read_as_the_states_infer_takes() {
+    for (line, canon) in [
+        ("I feel worn out.", "I am tired."),
+        ("I am sleepy.", "I am tired."),
+        ("I'm knackered.", "I am tired."),
+        ("I'm starving.", "I am hungry."),
+        ("I could eat a horse.", "I am hungry."),
+        ("I'm lost in this town.", "I am lost."),
+        ("I'm freezing.", "I am cold."),
+        ("I'm soaked.", "I am wet."),
+        ("I am broke.", "I have no coins."),
+        ("I have no money.", "I have no coins."),
+        ("I am new here.", "I am new."),
+        ("I'm new in this town.", "I am new."),
+        ("I don't know anyone here.", "I am new."),
+    ] {
+        same(line, canon);
+    }
+    // a thing said of another, or of a thing, is not a state of the speaker
+    for line in ["The bread is cold.", "My friend is tired."] {
+        assert!(intents::canonical(line).is_none(), "{line}");
+    }
+}

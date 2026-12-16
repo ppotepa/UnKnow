@@ -157,3 +157,43 @@ say My friend is tired.
 scenario fake-c-farmer
 resident role farmer
 say My friend is tired.
+
+scenario tired-e-host
+resident role host
+say I'm knackered.
+
+scenario tired-e-farmer
+resident role farmer
+say I'm knackered.
+
+scenario hungry-c-host
+resident role host
+say I could eat a horse.
+
+scenario hungry-c-farmer
+resident role farmer
+say I could eat a horse.
+
+scenario cold-c-host
+resident role host
+say I'm freezing.
+
+scenario cold-c-farmer
+resident role farmer
+say I'm freezing.
+
+scenario cold-d-host
+resident role host
+say I'm soaked.
+
+scenario cold-d-farmer
+resident role farmer
+say I'm soaked.
+
+scenario new-c-host
+resident role host
+say I don't know anyone here.
+
+scenario new-c-farmer
+resident role farmer
+say I don't know anyone here.
