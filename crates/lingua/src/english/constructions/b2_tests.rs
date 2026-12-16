@@ -201,3 +201,11 @@ fn b2_rows_marked_are_tested() {
     println!("B2: {rows} rows, {read} read, {composed} composed");
     assert!(read >= 17 && composed >= 15, "{read} read, {composed} composed");
 }
+
+#[test]
+#[ignore = "a probe"]
+fn probe_line() {
+    for l in ["Do you know where I can find a bed for the night?", "See you tomorrow."] {
+        println!("{l}\n  {:?}", read_back(l).map(|r| r.spell()));
+    }
+}

@@ -400,7 +400,7 @@ fn clause_message_open(c: &Clause, f: &Frame) -> Option<Message> {
             mr = Role::Quality;
         }
         // A word of time ("earlier", "tomorrow") is the time of the event, whatever the verb's patterns made of it.
-        if matches!(&node, Node::En(Ent::Desc { concept, .. }) if legend::get(*concept).is_some_and(|e| e.class == Class::Time)) && !be {
+        if matches!(&node, Node::En(Ent::Desc { concept, .. }) if legend::get(*concept).is_some_and(|e| e.class == Class::Time)) && !be && !c.command {
             mr = Role::Time;
         }
         if cost && matches!(node, Node::Nu { .. }) {
