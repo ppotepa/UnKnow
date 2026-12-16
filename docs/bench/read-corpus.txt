@@ -86,7 +86,7 @@ S085 | I was wondering if you could possibly spare some bread. | read | Request 
 S086 | Had I known the prices, I would have brought more coins. | unread | - | lost: no reading
 S087 | To be honest, I'm not quite sure what I'm looking for. | unread | - | lost: no reading
 S088 | As far as I can tell, nobody here trusts strangers. | unread | - | lost: no reading
-S089 | I'd rather not talk about it, if you don't mind. | read | Refuse | mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En unknown lost: pronoun
+S089 | I'd rather not talk about it, if you don't mind. | read | Refuse | mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En unknown lost: pronoun
 S090 | It goes without saying that I'll pay you back. | unread | - | lost: no reading
 S091 | Not only am I hungry, but I'm also exhausted. | unread | - | lost: no reading
 S092 | What I really need is a warm bed and a decent meal. | unread | - | lost: no reading

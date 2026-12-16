@@ -477,6 +477,11 @@ const FUNCTION: &[&str] = &[
     "as", "before", "since", "whether", "without", "down", "along", "quite", "such", "each", "ever",
     "hardly", "rather", "seldom", "neither", "nor", "nobody", "anywhere", "goodnight",
     "congratulations", "cheers", "last",
+    // Discourse and idiom words of the 5L7 corpus whose idea the world lacks: no concept (apologies, forgiveness, luck,
+    // the wish "I wonder", "I gather", "supposing", the idioms "in charge", "under no circumstances", "cut to the chase").
+    "after", "already", "always", "every", "lot", "used", "little", "mind", "apologies", "appreciate", "forgive", "bless",
+    "luck", "travels", "repeat", "catch", "interrupt", "seems", "supposing", "circumstances", "chase",
+    "wonder", "gather", "afford", "agree", "disagree", "favour", "meant", "thought", "thinking", "began",
 ];
 
 /// A number spelt as a word, 0 to 100 and the tens: "seven", "forty", "twenty-five".
