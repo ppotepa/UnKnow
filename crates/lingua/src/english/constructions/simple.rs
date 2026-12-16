@@ -987,6 +987,10 @@ impl<'a> B<'a> {
                     // The town's speaker says of its own state "I am well" (the message's Good is both).
                     let well = concept_name == "Feel"
                         || (concept_name == "Be" && super::voice::current().is_some() && theme_node.is_some_and(|t| matches!(self.node(t), Some(Node::En(Ent::Speaker)))));
+                    // "I am Ada." is a name told, not a quality: only a place or a kind is said to be a name.
+                    if matches!(self.node(n), Some(Node::En(Ent::Name(_)))) && !theme_node.is_some_and(|t| matches!(self.node(t), Some(Node::En(Ent::Desc { .. })))) {
+                        return Err(Gap::Unsupported("a quality that is not a description"));
+                    }
                     if season || distance {
                         args.push((Function::Complement, placeholder_word(asked_word)));
                     } else if let Some(a) = self.quality(n, well, asked.contains(&Role::Theme))? {
