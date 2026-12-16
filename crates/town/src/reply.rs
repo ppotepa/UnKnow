@@ -193,8 +193,23 @@ fn plan(act: Act, content: Option<Content>, certainty: Certainty, register: Regi
     SpeechPlan { utt: Utterance { act, content, cue: None }, certainty, register, emoji: false }
 }
 
-fn thing_arg(c: Concept, id: Option<ThingId>) -> Arg {
-    Arg::Thing { concept: c, det: Det::The, referent: id.map(|i| i.0) }
+/// "the X", with the number of the thing when the town knows it.
+fn the(c: Concept, id: Option<ThingId>) -> Np {
+    Np::Det(c, Det::The, id.map(|i| i.0))
+}
+
+/// A role copied from a reading, as the builder takes it (referents kept); `None` for an empty role.
+fn np_of(a: &Arg) -> Option<Np> {
+    Some(match a {
+        Arg::None => return None,
+        Arg::Unknown => Np::Unknown,
+        Arg::Speaker => Np::Speaker,
+        Arg::Addressee => Np::Addressee,
+        Arg::Third(n) => Np::Third(*n),
+        Arg::Name(s) => Np::Name(s.clone()),
+        Arg::Thing { concept, det, referent } => Np::Det(*concept, *det, *referent),
+        Arg::Asked => Np::Asked,
+    })
 }
 
 fn tiles(a: &Stand, b: &Stand) -> i32 {
@@ -867,7 +882,7 @@ fn whose(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register
     ctx.mention(RefKind::Thing(id.0));
     let t = l.things.get(id)?;
     let mut k = Content::new(Concept::Own);
-    k.thing = thing_arg(concept, Some(id));
+    k.thing = Arg::Thing { concept, det: Det::The, referent: Some(id.0) };
     match t.owner {
         Owner::Person(p) if p == me => k.agent = Arg::Speaker,
         Owner::Person(p) if household(g, me, p) => {
@@ -888,17 +903,14 @@ fn have(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register,
     }
     let mine = own_things(g, me, kind);
     let stock: u32 = mine.iter().map(|m| u32::from(m.1)).sum();
-    let mut k = Content::new(Concept::Have);
-    k.agent = Arg::Speaker;
-    k.thing = Arg::Thing { concept, det: Det::Bare, referent: None };
+    let mut say = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(concept));
     if let Some(&(id, _)) = mine.first() {
         ctx.mention(RefKind::Thing(id.0));
-        k.thing = Arg::Thing { concept, det: Det::Bare, referent: Some(id.0) };
-        k.qty = Some(stock);
+        say = say.thing(Np::Det(concept, Det::Bare, Some(id.0))).qty(stock);
     } else {
-        k.neg = true;
+        say = say.no();
     }
-    Some((plan(Act::Assert, Some(k), Certainty::Sure, reg), None, 3 + slow))
+    Some((say.register(direct(reg)).plan(), None, 3 + slow))
 }
 
 /// The thing a price is asked of: named, or the last thing spoken of.
@@ -928,19 +940,10 @@ fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Grou
     ctx.mention(RefKind::Thing(id.0));
     let quote = ask_for(kind, count, stock, me, asker, g, tr);
     let Some(coins) = quote else {
-        let mut k = Content::new(Concept::Sell);
-        k.agent = Arg::Speaker;
-        k.thing = thing_arg(concept, Some(id));
-        k.neg = true;
-        return Some((plan(Act::Assert, Some(k), Certainty::Sure, reg), None, 4 + slow));
+        let said = Say::new(Act::Assert, Concept::Sell).agent(Np::Speaker).thing(the(concept, Some(id))).no().register(direct(reg)).plan();
+        return Some((said, None, 4 + slow));
     };
-    let mut k = Content::new(Concept::Cost);
-    k.thing = thing_arg(concept, Some(id));
-    k.coins = Some(coins);
-    if count > 1 {
-        k.qty = Some(u32::from(count));
-    }
-    Some((plan(Act::Assert, Some(k), Certainty::Sure, reg), None, 4 + slow))
+    Some((cost_plan(concept, id, count, coins, reg), None, 4 + slow))
 }
 
 /// The total a seller asks for `count` of a kind: the trade rule for what has an item, a flat
@@ -964,13 +967,7 @@ fn open_quote(g: &Ground, me: PersonId, asker: PersonId) -> Option<Quote> {
 }
 
 fn cost_plan(concept: Concept, thing: ThingId, qty: u16, coins: u32, reg: Register) -> SpeechPlan {
-    let mut c = Content::new(Concept::Cost);
-    c.thing = thing_arg(concept, Some(thing));
-    c.coins = Some(coins);
-    if qty > 1 {
-        c.qty = Some(u32::from(qty));
-    }
-    plan(Act::Assert, Some(c), Certainty::Sure, reg)
+    Say::new(Act::Assert, Concept::Cost).thing(the(concept, Some(thing))).coins(coins).qty_if((qty > 1).then_some(u32::from(qty))).register(direct(reg)).plan()
 }
 
 /// What the seller asks now for the open offer, with the thing's kind and word.
@@ -1007,11 +1004,12 @@ fn counter(me: PersonId, asker: PersonId, offered: u32, ctx: &mut Context, g: &G
         let stocked = l.things.get(q.thing).is_some_and(|t| t.qty >= q.qty) && own_things(g, me, kind).iter().any(|m| m.0 == q.thing);
         let funds = l.ledger.coins(crate::ledger::Account::Person(asker)) >= price;
         return if stocked && funds {
-            let mut k = Content::new(Concept::Sell);
-            k.agent = Arg::Speaker;
-            k.thing = thing_arg(concept, Some(q.thing));
-            let said = if tr.organic { Some(k) } else { None };
-            Some((plan(Act::Accept, said, Certainty::Sure, reg), Some(Deed::Sell { thing: q.thing, qty: q.qty, coins: price }), 2 + slow))
+            let said = if tr.organic {
+                Say::new(Act::Accept, Concept::Sell).agent(Np::Speaker).thing(the(concept, Some(q.thing))).register(reg).plan()
+            } else {
+                plan(Act::Accept, None, Certainty::Sure, reg)
+            };
+            Some((said, Some(Deed::Sell { thing: q.thing, qty: q.qty, coins: price }), 2 + slow))
         } else {
             Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 3 + slow))
         };
@@ -1075,16 +1073,13 @@ fn buy(me: PersonId, asker: PersonId, wanted: Option<u32>, ctx: &mut Context, g:
     let now_price = ask_for(t.kind, q.qty, stock, me, asker, g, tr);
     ctx.mention(RefKind::Thing(q.thing.0));
     let concept = concept_of(t.kind)?;
-    let mut k = Content::new(Concept::Sell);
-    k.agent = Arg::Speaker;
-    k.thing = thing_arg(concept, Some(q.thing));
+    let sell = |act| Say::new(act, Concept::Sell).agent(Np::Speaker).thing(the(concept, Some(q.thing))).register(reg);
     // The count the buyer names, at the unit price of the quote; coins move once, for the lot.
     let n = if tr.organic { wanted.map_or(q.qty, |w| w.clamp(1, 99) as u16) } else { q.qty };
     let total = if n == q.qty { q.coins } else { q.coins / u32::from(q.qty.max(1)) * u32::from(n) };
     match now_price {
         None => {
-            k.neg = true;
-            Some((plan(Act::Refuse, Some(k), Certainty::Sure, reg), None, 3 + slow))
+            Some((sell(Act::Refuse).no().plan(), None, 3 + slow))
         }
         // A price the seller came down to stands (organic mode), if it is within the floor and the ask.
         Some(p) if if tr.organic { q.coins > p || q.coins < floor_of(p) } else { p != q.coins } => {
@@ -1099,8 +1094,7 @@ fn buy(me: PersonId, asker: PersonId, wanted: Option<u32>, ctx: &mut Context, g:
         }
         // The seller closes the deal ("Here you are."), never repeating the buyer's acceptance.
         Some(_) if tr.organic => {
-            k.neg = false;
-            Some((plan(Act::Accept, Some(k), Certainty::Sure, reg), Some(Deed::Sell { thing: q.thing, qty: n, coins: total }), 2 + slow))
+            Some((sell(Act::Accept).plan(), Some(Deed::Sell { thing: q.thing, qty: n, coins: total }), 2 + slow))
         }
         Some(_) => Some((plan(Act::Accept, None, Certainty::Sure, reg), Some(Deed::Sell { thing: q.thing, qty: q.qty, coins: q.coins }), 2 + slow)),
     }
@@ -1112,10 +1106,7 @@ fn borrow(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Gro
     let Arg::Thing { concept, .. } = c.thing else { return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow)) };
     let Some(kind) = kind_of(concept) else { return Some((no_have(concept, reg), None, 3 + slow)) };
     let mine = own_things(g, me, kind);
-    let mut k = Content::new(Concept::Lend);
-    k.agent = Arg::Speaker;
-    k.patient = Arg::Addressee;
-    k.thing = Arg::Thing { concept, det: Det::The, referent: mine.first().map(|m| m.0 .0) };
+    let lend = Say::new(Act::Refuse, Concept::Lend).agent(Np::Speaker).patient(Np::Addressee).thing(Np::Det(concept, Det::The, mine.first().map(|m| m.0 .0))).register(reg);
     let held = g.living.and_then(|l| mine.iter().find(|m| l.things.get(m.0).is_some_and(|t| t.at == world::things::At::Held(me))).copied());
     let Some((id, _)) = held else {
         return Some((no_have(concept, reg), None, 3 + slow));
@@ -1124,7 +1115,7 @@ fn borrow(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Gro
     let r = g.soc.minds.relation(me, asker);
     let trust = i32::from(r.trust) + i32::from(r.liking) / 2 + i32::from(r.familiarity) / 2 + g.projects.norms().loan_trust(me, asker, r.familiarity < 15) + promise_trust(g.soc, me, asker);
     let refuse = || {
-        Some((plan(Act::Refuse, Some(k.clone()), Certainty::Sure, reg), None, late))
+        Some((lend.plan(), None, late))
     };
     if needs_tool(me, kind, g) {
         return refuse();
@@ -1154,29 +1145,28 @@ fn no_have(concept: Concept, reg: Register) -> SpeechPlan {
 
 /// How the road goes, said from the town's project state by one who knows of it.
 fn status(me: PersonId, c: &Content, g: &Ground, reg: Register) -> SpeechPlan {
-    let mut k = Content::new(Concept::Build);
-    k.patient = Arg::Asked;
-    k.thing = c.thing.clone();
+    let mut say = Say::new(Act::Assert, Concept::Build).patient(Np::Asked);
+    if let Some(n) = np_of(&c.thing) {
+        say = say.thing(n);
+    }
     let seen = g.projects.list().iter().rev().find(|p| {
         let involved = p.proposer == me || p.pledges.iter().any(|pl| pl.who == me);
         involved || matches!(p.state, project::State::Working | project::State::Done | project::State::Stalled(_))
     });
     let Some(p) = seen else {
-        k.neg = true;
-        return plan(Act::Assert, Some(k), Certainty::Sure, reg);
+        return say.no().register(direct(reg)).plan();
     };
-    k.qty = Some(p.done as u32);
-    k.coins = Some(p.plan.len() as u32);
+    say = say.qty(p.done as u32).coins(p.plan.len() as u32);
     if let project::State::Stalled(why) = p.state {
-        let mut r = Content::new(Concept::Have);
+        let mut r = Say::new(Act::Assert, Concept::Have);
         if let project::Stall::NoTool(t) = why {
             if let Some(cn) = concept_of(t) {
-                r.thing = Arg::Thing { concept: cn, det: Det::Bare, referent: None };
+                r = r.thing(Np::Bare(cn));
             }
         }
-        k.reason = Some(Box::new(r));
+        say = say.because(r);
     }
-    plan(Act::Assert, Some(k), Certainty::Sure, reg)
+    say.register(direct(reg)).plan()
 }
 
 fn road(me: PersonId, c: &Content, g: &Ground, reg: Register, slow: u32) -> Option<(SpeechPlan, Option<Deed>, u32)> {
@@ -1188,21 +1178,20 @@ fn road(me: PersonId, c: &Content, g: &Ground, reg: Register, slow: u32) -> Opti
     let trips: Vec<(world::Pos, world::Pos)> =
         if p.home != p.work { entry(p.home).zip(entry(p.work)).into_iter().collect() } else { Vec::new() };
     let needs = project::Projects::needs(&l.terrain, &trips);
-    let mut road = Content::new(Concept::Need);
-    road.agent = Arg::Speaker;
-    road.thing = c.thing.clone();
+    let mut road = Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).register(direct(reg));
+    if let Some(n) = np_of(&c.thing) {
+        road = road.thing(n);
+    }
     // An opinion carries its reason: whether they walk the route themselves.
     let walks = |neg: bool| {
-        let mut r = Content::new(Concept::Go);
-        r.agent = Arg::Speaker;
-        r.place = c.place.clone();
-        r.neg = neg;
-        Box::new(r)
+        let mut r = Say::new(Act::Assert, Concept::Go).agent(Np::Speaker).negated(neg);
+        if let Some(n) = np_of(&c.place) {
+            r = r.place(n);
+        }
+        r
     };
     let Some(need) = needs.first() else {
-        road.neg = true;
-        road.reason = Some(walks(true));
-        return Some((plan(Act::Assert, Some(road), Certainty::Sure, reg), None, late));
+        return Some((road.no().because(walks(true)).plan(), None, late));
     };
     let same = |a: world::Pos, b: world::Pos| (a, b) == (need.from, need.to) || (a, b) == (need.to, need.from);
     let open = g.projects.list().iter().find(|pr| {
@@ -1214,8 +1203,7 @@ fn road(me: PersonId, c: &Content, g: &Ground, reg: Register, slow: u32) -> Opti
         Some(pr) => Some((plan(Act::Accept, None, Certainty::Sure, reg), Some(Deed::Support(pr.id)), late)),
         None => {
             // Agreeing is not pledging: they say they need it, and why.
-            road.reason = Some(walks(false));
-            Some((plan(Act::Assert, Some(road), Certainty::Sure, direct(reg)), None, late))
+            Some((road.because(walks(false)).plan(), None, late))
         }
     }
 }
@@ -1290,10 +1278,7 @@ fn welcome(reg: Register) -> SpeechPlan {
 
 /// "No harm done": the answer to an apology.
 fn forgive(reg: Register) -> SpeechPlan {
-    let mut k = Content::new(Concept::Be);
-    k.agent = Arg::Third(2);
-    k.quality = Some(lingua::english::Quality::Fine);
-    SpeechPlan { utt: Utterance { act: Act::Exclaim, content: Some(k), cue: None }, certainty: Certainty::Sure, register: reg, emoji: false }
+    Say::new(Act::Exclaim, Concept::Be).agent(Np::Third(2)).quality(lingua::english::Quality::Fine).register(reg).plan()
 }
 
 /// How `me` is, said from what is true of them now: an empty stomach first, then the late hour,
@@ -1389,18 +1374,12 @@ fn food_step(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, reg: 
 
 /// "I am sorry to hear that." (`Bad`) or "I am glad." (`Good`): the acknowledgement of a feeling.
 fn acknowledge(quality: lingua::english::Quality, reg: Register) -> SpeechPlan {
-    let mut k = Content::new(Concept::Be);
-    k.agent = Arg::Third(2);
-    k.quality = Some(quality);
-    SpeechPlan { utt: Utterance { act: Act::Exclaim, content: Some(k), cue: None }, certainty: Certainty::Sure, register: reg, emoji: false }
+    Say::new(Act::Exclaim, Concept::Be).agent(Np::Third(2)).quality(quality).register(reg).plan()
 }
 
 /// "I see.": the acknowledgement of a plain statement.
 fn understood(reg: Register) -> SpeechPlan {
-    let mut k = Content::new(Concept::See);
-    k.agent = Arg::Speaker;
-    k.thing = Arg::Third(2);
-    SpeechPlan { utt: Utterance { act: Act::Exclaim, content: Some(k), cue: None }, certainty: Certainty::Sure, register: reg, emoji: false }
+    Say::new(Act::Exclaim, Concept::See).agent(Np::Speaker).thing(Np::Third(2)).register(reg).plan()
 }
 
 /// What is said to an understood statement of the player's: an acknowledgement, and where the world
@@ -1431,11 +1410,7 @@ fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mut Context, 
     // Where the thing was lost is asked, when the speaker did not say.
     if let Some(lost) = own.filter(|c| c.pred == Concept::Lose && c.place == Arg::None) {
         if let Arg::Thing { concept, .. } = lost.thing {
-            let mut k = Content::new(Concept::Be);
-            k.agent = Arg::Thing { concept, det: Det::Your, referent: None };
-            k.owner = Arg::Addressee;
-            k.place = Arg::Asked;
-            plans.push(plan(Act::AskWh(Wh::Where), Some(k), Certainty::Sure, reg));
+            plans.push(Say::new(Act::AskWh(Wh::Where), Concept::Be).agent(Np::Det(concept, Det::Your, None)).owner(Np::Addressee).place(Np::Asked).register(reg).plan());
         }
     }
     if let Some(c) = c.filter(|c| c.agent == Arg::Speaker && !c.neg && matches!(c.pred, Concept::Need | Concept::Want | Concept::Look | Concept::Find)) {
