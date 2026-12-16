@@ -32,6 +32,7 @@ pub mod leader;
 pub mod ledger;
 pub mod living;
 pub mod purse;
+pub mod treasury;
 pub mod picture;
 pub mod project;
 pub mod reply;
