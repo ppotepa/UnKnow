@@ -20,6 +20,7 @@ mod group;
 mod op;
 mod past;
 pub mod picture;
+pub mod person_reward;
 pub mod reward;
 mod record;
 mod replay;
