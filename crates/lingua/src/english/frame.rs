@@ -97,6 +97,37 @@ fn frame_of(g: &VerbGroup) -> Option<Frame> {
     Some(Frame { tense, aspect, modality, act: None, message: None })
 }
 
+/// The frames a verb group may be, the likeliest first: what [`frame_of`] gives, the intention of a bare past or
+/// future, and for a modal with a perfect ("can have been") the present perfect, which the composer words so for
+/// every modal (a past is worded so only for may, must and should).
+fn frames_of(g: &VerbGroup) -> Vec<Frame> {
+    let Some(f0) = frame_of(g) else { return Vec::new() };
+    let mut frames = vec![f0.clone()];
+    if f0.modality == Modality::None && matches!(f0.tense, Some(Tense::Past | Tense::Future)) {
+        frames.push(Frame { modality: Modality::Intend, ..f0.clone() });
+    }
+    if g.modal.is_some() && g.perfect {
+        frames.push(Frame { tense: Some(Tense::Now), aspect: Some(Aspect::Done), ..f0.clone() });
+        // the modal of the act ("could have been" for a proposal): the event has none of its own
+        frames.push(Frame { tense: Some(Tense::Now), aspect: Some(Aspect::Done), modality: Modality::None, ..f0 });
+    }
+    frames
+}
+
+/// The frames of a clause of a joined line: those of [`frames_of`] and, for each without an aspect, the habit and
+/// the state, which are worded as the bare verb. The composer orders the clauses of a join by the whole message
+/// (`canonical`), so the aspect the clause had decides which is first.
+fn joined_frames(g: &VerbGroup) -> Vec<Frame> {
+    let mut out = frames_of(g);
+    for f in out.clone() {
+        if f.aspect.is_none() {
+            out.push(Frame { aspect: Some(Aspect::Habit), ..f.clone() });
+            out.push(Frame { aspect: Some(Aspect::State), ..f });
+        }
+    }
+    out
+}
+
 /// The simple clauses a line may be: its words with the verb group made present and plain, each
 /// with the group it had and whether it was a question.
 #[derive(Clone)]
@@ -131,9 +162,36 @@ fn simple_clauses(rest: &str) -> Vec<Clause> {
 fn clauses_of(rest: &str) -> Vec<Clause> {
     let toks = tokenize(rest);
     let words: Vec<String> = toks.iter().map(|t| if t.cap { t.orig.clone() } else { t.t.clone() }).collect();
-    let refs: Vec<&str> = words.iter().map(String::as_str).collect();
+    // The segmenter takes a quantity before a noun ("two flour") for a subject and a verb: it cuts the line with
+    // "the" in its place, and the quantity is put back into the clauses.
+    let quantity = |i: usize| {
+        let w = lower(&words[i]);
+        (w.parse::<u32>().is_ok() || number_word(&w).is_some()) && words.get(i + 1).is_some_and(|n| n.chars().all(char::is_alphabetic))
+    };
+    let cut: Vec<String> = (0..words.len()).map(|i| if quantity(i) { "the".to_string() } else { words[i].clone() }).collect();
+    let refs: Vec<&str> = cut.iter().map(String::as_str).collect();
     let mut out = Vec::new();
-    for s in segment(&refs) {
+    for mut s in segment(&refs) {
+        // the segmentation's words are the line's without its punctuation, "can not" joined: walk the two together
+        let kept: Vec<usize> = (0..words.len()).filter(|i| words[*i].chars().any(char::is_alphanumeric)).collect();
+        let (mut j, mut k) = (0, 0);
+        let mut back = s.words.clone();
+        while j < s.words.len() && k < kept.len() {
+            let w = cut[kept[k]].to_lowercase();
+            if s.words[j].to_lowercase() == w {
+                if quantity(kept[k]) {
+                    back[j] = words[kept[k]].clone();
+                }
+                j += 1;
+                k += 1;
+            } else if k + 1 < kept.len() && s.words[j].to_lowercase() == format!("{w}{}", cut[kept[k + 1]].to_lowercase()) {
+                j += 1;
+                k += 2;
+            } else {
+                break;
+            }
+        }
+        s.words = back;
         if s.segments.len() != 1 {
             continue;
         }
@@ -248,15 +306,33 @@ fn adjective_concept(w: &str) -> Option<crate::mcl::Concept> {
     None
 }
 
+/// What a pronoun of the third person stands for in the listener's context (packet 6L6): the person, thing or
+/// place last spoken of. The context does not know a person's sex, so "he" takes the newest person of an odd
+/// number and "she" the newest of an even one (the composer's own parity, `parity`), the newest person of
+/// either where there is none of that kind; with nobody spoken of the pronoun stays unknown.
+fn bound(w: &str, cx: &LanguageContext) -> Ent {
+    let place = |r: &super::Referent| {
+        super::adapt::to_legend(r.concept).is_some_and(|c| legend::get(c).is_some_and(|e| e.class == Class::Place))
+    };
+    let newest = |keep: &dyn Fn(&super::Referent) -> bool| cx.referents.iter().rev().find(|r| keep(r));
+    match w {
+        "he" | "him" => newest(&|r| r.person && r.id % 2 == 1).or_else(|| newest(&|r| r.person)).map_or(Ent::Unknown, |r| Ent::Person(r.id)),
+        "she" | "her" => newest(&|r| r.person && r.id % 2 == 0).or_else(|| newest(&|r| r.person)).map_or(Ent::Unknown, |r| Ent::Person(r.id)),
+        "it" => newest(&|r| !r.person && !place(r)).map_or(Ent::Unknown, |r| Ent::Thing(r.id)),
+        _ => newest(&|r| !r.person && place(r)).map_or(Ent::Unknown, |r| Ent::Place(r.id)),
+    }
+}
+
 /// The node of the words of a noun group.
-fn node_of(words: &[String]) -> Option<Node> {
+fn node_of(words: &[String], cx: &LanguageContext) -> Option<Node> {
     let lw: Vec<String> = words.iter().map(|w| lower(w)).collect();
     if let [w] = lw.as_slice() {
         return Some(Node::En(match w.as_str() {
             "i" | "me" | "myself" | "we" | "us" => Ent::Speaker,
             "you" => Ent::Addressee,
             "who" | "what" => Ent::Asked,
-            "something" | "anything" | "someone" | "it" | "he" | "him" | "she" | "her" | "they" | "them" | "there" | "here" => Ent::Unknown,
+            "he" | "him" | "she" | "her" | "it" | "there" | "here" => bound(w, cx),
+            "something" | "anything" | "someone" | "they" | "them" => Ent::Unknown,
             _ => {
                 let n = lw[0].parse::<u32>().ok().or_else(|| number_word(&lw[0]));
                 if let Some(n) = n {
@@ -310,9 +386,6 @@ fn comps_of(rest: &[String], at: usize, be: bool) -> Option<Vec<Comps>> {
     };
     while k < lw.len() {
         let t = lw[k].as_str();
-        if t == "here" || t == "there" {
-            return None;
-        }
         if PREPS.contains(&t) {
             let e = np_end(k + 1)?;
             out.push(Comps::Pp(PREPS.iter().copied().find(|p| *p == t)?, at + k + 1..at + e));
@@ -331,13 +404,13 @@ fn comps_of(rest: &[String], at: usize, be: bool) -> Option<Vec<Comps>> {
 }
 
 /// The message of a clause read by its words alone, with the act left open.
-fn clause_message(c: &Clause, f: &Frame) -> Option<Message> {
-    clause_message_open(c, f).filter(|m| m.validate().is_ok())
+fn clause_message(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Message> {
+    clause_message_open(c, f, cx).filter(|m| m.validate().is_ok())
 }
 
 /// As [`clause_message`], not yet checked for the roles its event needs (a question about one of
 /// them leaves it out: "where the inn is").
-fn clause_message_open(c: &Clause, f: &Frame) -> Option<Message> {
+fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Message> {
     let lemma = c.group.lemma;
     let feel = lemma == "be" && c.after.len() == 1 && lower(&c.after[0]) == "well";
     let concept = if feel { legend::concept("Feel")? } else { event_of(lemma).or_else(|| matches!(lemma, "be").then(|| legend::concept("Be")).flatten())? };
@@ -349,7 +422,10 @@ fn clause_message_open(c: &Clause, f: &Frame) -> Option<Message> {
     let mut words: Vec<String> = c.before.clone();
     let ns = words.len();
     words.extend(c.after.iter().cloned());
-    let comps = comps_of(&c.after, ns, be || cost || feel)?;
+    // a trailing "there" or "here" is the place of the event, outside the verb's patterns
+    let there = c.after.last().is_some_and(|w| matches!(lower(w).as_str(), "there" | "here"));
+    let feeling = name == "Feel";
+    let comps = comps_of(&c.after[..c.after.len() - usize::from(there)], ns, be || cost || feel || feeling)?;
     let mut r = Roles {
         words: words.clone(),
         cap: vec![false; words.len()],
@@ -365,6 +441,9 @@ fn clause_message_open(c: &Clause, f: &Frame) -> Option<Message> {
     };
     r.class = super::frames::valency(lemma).map(|v| v.class);
     fill(&mut r, &comps);
+    if there {
+        r.filled.push(Filled { role: RRole::Place, span: words.len() - 1..words.len() });
+    }
     let mut roles: Vec<(Role, NodeId)> = Vec::new();
     let mut leaves: Vec<Node> = Vec::new();
     let agentive = sig.needs.iter().any(|a| a.contains(&Role::Agent));
@@ -389,19 +468,23 @@ fn clause_message_open(c: &Clause, f: &Frame) -> Option<Message> {
             RRole::Topic => Role::Topic,
             RRole::Manner | RRole::Owner => return None,
         };
-        let node = if feel && span.start >= ns { legend::concept("Good").map(|g| Node::En(Ent::Desc { concept: g, count: None, qualities: vec![], of: None, given: false })) } else { node_of(&words[span.clone()]) };
+        let node = if feel && span.start >= ns { legend::concept("Good").map(|g| Node::En(Ent::Desc { concept: g, count: None, qualities: vec![], of: None, given: false })) } else { node_of(&words[span.clone()], cx) };
         let is_adj_comp = comps.iter().any(|k| matches!(k, Comps::Adj(s) if *s == span));
         let node = match node {
             Some(n) => n,
             None if is_adj_comp => Node::En(Ent::Desc { concept: adjective_concept(&words[span.start])?, count: None, qualities: vec![], of: None, given: false }),
             None => return None,
         };
-        if (be || feel) && span.start >= ns {
+        if (be || feel || feeling) && span.start >= ns {
             mr = Role::Quality;
         }
         // A word of time ("earlier", "tomorrow") is the time of the event, whatever the verb's patterns made of it.
         if matches!(&node, Node::En(Ent::Desc { concept, .. }) if legend::get(*concept).is_some_and(|e| e.class == Class::Time)) && !be && !c.command {
             mr = Role::Time;
+        }
+        // "there" is a place, a goal where the verb needs one ("arrive there")
+        if span.len() == 1 && matches!(lower(&words[span.start]).as_str(), "there" | "here") && span.start >= ns {
+            mr = Role::Place;
         }
         if cost && matches!(node, Node::Nu { .. }) {
             mr = Role::Amount;
@@ -534,13 +617,8 @@ fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
     }
     for core in cores {
         for c in simple_clauses(core) {
-            let Some(f0) = frame_of(&c.group) else { continue };
-            let mut frames = vec![f0.clone()];
-            if f0.modality == Modality::None && matches!(f0.tense, Some(Tense::Past | Tense::Future)) {
-                frames.push(Frame { modality: Modality::Intend, ..f0.clone() });
-            }
-            for f in frames {
-                let Some(m) = clause_message(&c, &f) else { continue };
+            for f in frames_of(&c.group) {
+                let Some(m) = clause_message(&c, &f, cx) else { continue };
                 if !message_known(&m, cx) {
                     continue;
                 }
@@ -628,20 +706,30 @@ fn direct_joined(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading
             _ => continue,
         };
         for main in seg_clauses(&s, r) {
-            let Some(fm) = frame_of(&main.group) else { continue };
-            let Some(mm) = clause_message(&main, &fm) else { continue };
-            for sub in seg_clauses(&s, c) {
-                let Some(fs) = frame_of(&sub.group) else { continue };
-                let Some(ms) = clause_message(&sub, &fs) else { continue };
-                let mut nodes = vec![Node::Op { op, args: vec![NodeId(1), NodeId(1 + mm.nodes.len() as u8)] }];
-                nodes.extend(shifted(&mm, 1));
-                nodes.extend(shifted(&ms, 1 + mm.nodes.len() as u8));
-                let m = b2::one_speaker(Message { nodes, ..mm.clone() });
-                if m.validate().is_err() || !message_known(&m, cx) {
-                    continue;
-                }
-                if let Some(r) = found(&m, &main, text, &fm) {
-                    return Some(r);
+            for fm in joined_frames(&main.group) {
+                let Some(mm) = clause_message(&main, &fm, cx) else { continue };
+                for sub in seg_clauses(&s, c) {
+                    for fs in joined_frames(&sub.group) {
+                        let Some(ms) = clause_message(&sub, &fs, cx) else { continue };
+                        // the composer puts the clauses in its own order (a negated one after the others): both orders
+                        for swap in [false, true] {
+                            let (first, second) = if swap { (&ms, &mm) } else { (&mm, &ms) };
+                            let mut nodes = vec![Node::Op { op, args: vec![NodeId(1), NodeId(1 + first.nodes.len() as u8)] }];
+                            nodes.extend(shifted(first, 1));
+                            nodes.extend(shifted(second, 1 + first.nodes.len() as u8));
+                            // the entities of the clauses as they are (each its own node: "you ... from you"), then
+                            // the speaker and the addressee as one node each
+                            let apart = Message { nodes, ..mm.clone() };
+                            for m in [apart.clone(), b2::one_speaker(apart)] {
+                                if m.validate().is_err() || !message_known(&m, cx) {
+                                    continue;
+                                }
+                                if let Some(r) = found(&m, &main, text, &fm) {
+                                    return Some(r);
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -676,6 +764,17 @@ pub fn enabled() -> bool {
     ENABLED.with(|e| e.get())
 }
 
+/// Whether the line has a word the older reading binds otherwise than this reader does: a pronoun the listener
+/// has a referent for (the older parser takes the newest), and "flour", which the older lexicon has as the wheat and
+/// the legend as the flour.
+fn has_own_binding(text: &str, cx: &LanguageContext) -> bool {
+    tokenize(text).iter().any(|t| match t.t.as_str() {
+        "he" | "him" | "she" | "her" | "it" | "there" | "here" => !cx.referents.is_empty(),
+        "flour" => true,
+        _ => false,
+    })
+}
+
 pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     if !enabled() {
         return;
@@ -700,8 +799,9 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
             let simple = matches!(first.utt.act, super::Act::Assert | super::Act::AskIf)
                 && c.is_some_and(|c| c.place == super::Arg::None && c.pred != super::Concept::Be)
                 && !OPENERS.iter().any(|o| text.starts_with(o))
+                && !has_own_binding(text, cx)
                 && simple_clauses(text).iter().all(|k| frame_of(&k.group).is_some_and(|f| f.tense.is_none() && f.aspect.is_none() && f.modality == Modality::None));
-            if (keep && simple) || says(first, text) {
+            if ((keep && simple) || says(first, text)) && !has_own_binding(text, cx) {
                 return;
             }
         }
@@ -754,5 +854,29 @@ mod switch_tests {
         assert!(enabled());
         // on: a line the older parser does not read is read
         assert!(!Engine.analyze("Bread can't be good.", &cx).readings.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod probe_clauses {
+    use super::*;
+    #[test]
+    #[ignore]
+    fn clauses() {
+        let cx = LanguageContext::everything();
+        for l in std::env::var("PROBE").unwrap_or_default().split('|') {
+            let toks = tokenize(l);
+            let w: Vec<String> = toks.iter().map(|t| t.t.clone()).collect();
+            let refs: Vec<&str> = w.iter().map(String::as_str).collect();
+            for sg in segment(&refs) {
+                eprintln!("CL seg {l:?}: words {:?} segs {:?}", sg.words, sg.segments.iter().map(|x| (x.span.clone(), x.verb.clone(), x.form, x.readings.len())).collect::<Vec<_>>());
+            }
+            for c in simple_clauses(l) {
+                for f in frames_of(&c.group) {
+                    let m = clause_message(&c, &f, &cx);
+                    eprintln!("CL {l:?}: before {:?} after {:?} group {:?} -> {:?} said {:?}", c.before, c.after, c.group.lemma, m.as_ref().map(|m| m.spell().replace('\n', " ")), m.as_ref().and_then(|m| worded(m)));
+                }
+            }
+        }
     }
 }

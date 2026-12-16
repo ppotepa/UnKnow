@@ -318,8 +318,22 @@ struct Tally {
     by: BTreeMap<String, (usize, String)>,
 }
 
+/// The listener of the gate: it has spoken of the persons 1 (odd, "he") and 2 ("she"), the thing 1 ("it") and
+/// the place 1 ("there"), which are the entities the gate's messages name with those pronouns (packet 6L6).
+fn gate_context() -> LanguageContext {
+    use super::{Concept as C, Referent};
+    let mut cx = LanguageContext::everything();
+    cx.referents = vec![
+        Referent { id: 1, concept: C::Axe, person: false, name: None },
+        Referent { id: 1, concept: C::Shop, person: false, name: None },
+        Referent { id: 1, concept: C::Man, person: true, name: None },
+        Referent { id: 2, concept: C::Man, person: true, name: None },
+    ];
+    cx
+}
+
 fn run(msgs: Vec<Message>) -> Tally {
-    let cx = LanguageContext::everything();
+    let cx = gate_context();
     let mut t = Tally { out: 0, same: 0, class: 0, content: 0, text: 0, differs: 0, by: BTreeMap::new() };
     let mut out = 0;
     let groups = group(msgs, &mut out);
@@ -379,4 +393,18 @@ fn the_gate_has_no_exception() {
     assert_eq!(t.differs + t.content, 0, "{} lines do not read back as the same MCL", t.differs + t.content);
     let t = run(deeper(5000, 11));
     assert_eq!(t.differs + t.content, 0);
+}
+
+/// Prints the reading of each line of the environment variable `PROBE` (lines split by `|`).
+#[test]
+#[ignore]
+fn probe_lines() {
+    let cx = gate_context();
+    for l in std::env::var("PROBE").unwrap_or_default().split('|') {
+        let a = Engine.analyze(l, &cx);
+        match a.readings.first() {
+            Some(r) => eprintln!("{l:?} => {}", reading_to_mcl(r).0.spell().replace('\n', " ")),
+            None => eprintln!("{l:?} => none"),
+        }
+    }
 }

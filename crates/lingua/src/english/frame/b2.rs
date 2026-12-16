@@ -51,13 +51,18 @@ fn unshifted(g: &VerbGroup) -> Vec<Frame> {
 
 /// A clause group's message under a frame, or none.
 fn part(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Message> {
-    let m = clause_message(c, f)?;
+    let m = clause_message(c, f, cx)?;
     message_known(&m, cx).then_some(m)
 }
 
 /// A message of an operator over the messages of clauses: the operator at the root, a holder first if
 /// there is one, then each part's nodes.
 fn over(op: Op, holder: Option<Node>, parts: &[&Message], like: &Message) -> Option<Message> {
+    over_in(op, holder, parts, like, true)
+}
+
+/// As [`over`], with the speaker and the addressee kept as one node each or as the clauses had them.
+fn over_in(op: Op, holder: Option<Node>, parts: &[&Message], like: &Message, merge: bool) -> Option<Message> {
     let mut nodes = vec![Node::Op { op, args: Vec::new() }];
     let mut args = Vec::new();
     if let Some(h) = holder {
@@ -70,7 +75,8 @@ fn over(op: Op, holder: Option<Node>, parts: &[&Message], like: &Message) -> Opt
         nodes.extend(shifted(p, at));
     }
     nodes[0] = Node::Op { op, args };
-    let m = one_speaker(Message { nodes, ..like.clone() });
+    let m = Message { nodes, ..like.clone() };
+    let m = if merge { one_speaker(m) } else { m.canonical() };
     m.validate().ok().map(|_| m)
 }
 
@@ -155,6 +161,8 @@ pub(super) fn attitude(core: &str, text: &str, cx: &LanguageContext) -> Option<R
         let lw = w.to_lowercase();
         let (op, skip) = match lw.as_str() {
             "said" | "says" => (Op::Says, 1 + usize::from(words.get(i + 1).is_some_and(|n| n.eq_ignore_ascii_case("that")))),
+            "believe" | "believes" | "believed" => (Op::Believes, 1 + usize::from(words.get(i + 1).is_some_and(|n| n.eq_ignore_ascii_case("that")))),
+            "know" | "knows" | "knew" => (Op::Knows, 1 + usize::from(words.get(i + 1).is_some_and(|n| n.eq_ignore_ascii_case("that")))),
             "wonder" | "wonders" => match words.get(i + 1).map(|n| n.to_lowercase()) {
                 Some(n) if n == "whether" || n == "if" => (Op::AsksWhether, 2),
                 _ => continue,
@@ -165,14 +173,16 @@ pub(super) fn attitude(core: &str, text: &str, cx: &LanguageContext) -> Option<R
             return None;
         }
         let holder_words: Vec<String> = words[..i].iter().map(|w| w.to_string()).collect();
-        let holder = node_of(&holder_words)?;
+        let holder = node_of(&holder_words, cx)?;
         if !matches!(holder, Node::En(_)) {
             return None;
         }
         let rest = words[i + skip..].join(" ");
         for c in simple_clauses(&clauses_text(&rest)) {
-            let frames = if op == Op::Says {
-                unshifted(&c.group)
+            let frames = if op == Op::Says || matches!(op, Op::Believes | Op::Knows) {
+                let mut v = unshifted(&c.group);
+                v.extend(super::joined_frames(&c.group));
+                v
             } else {
                 frame_of(&c.group).into_iter().collect()
             };
@@ -187,6 +197,16 @@ pub(super) fn attitude(core: &str, text: &str, cx: &LanguageContext) -> Option<R
                     };
                     like.certainty = mcl::Certainty::Heard;
                     like.source = mcl::Source::Told(who);
+                }
+                if matches!(op, Op::Believes | Op::Knows) {
+                    // what the holder holds is said under any act: the line's opening and the act's own words decide
+                    for merge in [false, true] {
+                        let Some(m) = over_in(op, Some(holder.clone()), &[&inner], &like, merge) else { continue };
+                        if let Some(r) = super::found(&m, &c, text, &f) {
+                            return Some(r);
+                        }
+                    }
+                    continue;
                 }
                 let Some(m) = over(op, Some(holder.clone()), &[&inner], &like) else { continue };
                 if worded_as(&m, text) {
@@ -275,7 +295,7 @@ pub(super) fn indirect(core: &str, text: &str, cx: &LanguageContext) -> Option<R
     for (stmt, role) in candidates {
         for c in simple_clauses(&clauses_text(&stmt)) {
             let Some(f) = frame_of(&c.group) else { continue };
-            let Some(inner) = clause_message_open(&c, &f).filter(|m| message_known(m, cx)) else { continue };
+            let Some(inner) = clause_message_open(&c, &f, cx).filter(|m| message_known(m, cx)) else { continue };
             let m = match role {
                 Some(role) => match with_asked(&inner, role) {
                     Some(m) => m,
