@@ -14,6 +14,8 @@ use overmind::picture::Measure;
 use overmind::Society;
 use kernel::id::PlaceId;
 
+/// The reserved place of the common stores: above any place a world makes.
+pub const COMMON: PlaceId = PlaceId(u32::MAX);
 /// A tax paid by a person into the common stores.
 pub const WHY_TAX: u32 = 0x5456_0001;
 /// The leader's own coins paid into the common stores.
@@ -44,9 +46,10 @@ fn rule_text(k: RuleKind) -> &'static str {
 }
 
 impl Treasury {
-    /// The common stores are the account of `place`.
-    pub fn new(place: PlaceId) -> Treasury {
-        Treasury { account: Account::Place(place), owed: Vec::new(), uses: Vec::new(), rules: Vec::new() }
+    /// The common stores are the account of a reserved place that is not a real one, so that the
+    /// takings of an inn or a shop (accounts of real places) never count as common coins.
+    pub fn new() -> Treasury {
+        Treasury { account: Account::Place(COMMON),  owed: Vec::new(), uses: Vec::new(), rules: Vec::new() }
     }
 
     /// Coins in the stores.
@@ -92,11 +95,12 @@ impl Treasury {
         // Wages for what is done.
         for &t in done {
             let Some(k) = self.owed.iter().position(|o| o.0 == t) else { continue };
-            let (_, hand, wage) = self.owed.remove(k);
-            if lead.leader.complete(t) {
-                if let Some(l) = life.living_mut() {
-                    let _ = l.ledger.pay(self.account, Account::Person(hand), wage, WHY_WAGE);
-                }
+            let (_, hand, wage) = self.owed[k];
+            let paid = life.living_mut().is_some_and(|l| l.ledger.pay(self.account, Account::Person(hand), wage, WHY_WAGE).is_ok());
+            // A wage the stores cannot pay stays owed and the task stays taken.
+            if paid {
+                self.owed.remove(k);
+                lead.leader.complete(t);
             }
         }
         // Tasks, then the other powers.
@@ -165,7 +169,6 @@ mod tests {
     /// (very low at first), then recovers; in every second window another is low with it. Hired tasks are reported done a day after the hire.
     fn run(seed: u64) -> (Treasury, Life) {
         let world = genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() });
-        let place = world.places[0].id;
         let mut board = Board::on_square(&world);
         let sim = Sim::new(world);
         let mut soc = Society::from_world(sim.world(), persona(), sim.now());
@@ -173,7 +176,7 @@ mod tests {
         life.set_living(&sim);
         life.one_purse(&mut soc);
         let mut lead = Leadership::new(&soc, Character::from_neuroticism(60)).unwrap();
-        let mut tr = Treasury::new(place);
+        let mut tr = Treasury::new();
         let mut done: Vec<u32> = Vec::new();
         let mut hired_on: Vec<(u32, u32)> = Vec::new();
         for day in 0..100u32 {
@@ -217,18 +220,44 @@ mod tests {
     #[test]
     fn nothing_reported_the_stores_stay_empty() {
         let world = genesis::generate(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
-        let place = world.places[0].id;
         let mut board = Board::on_square(&world);
         let sim = Sim::new(world);
         let mut soc = Society::from_world(sim.world(), persona(), sim.now());
         let mut life = Life::new(&sim, &mut soc);
         life.set_living(&sim);
         let mut lead = Leadership::new(&soc, Character::default()).unwrap();
-        let mut tr = Treasury::new(place);
+        let mut tr = Treasury::new();
         for day in 0..20 {
             tr.day(&mut lead, &mut life, &mut soc, &mut board, day, &[]);
         }
         assert!(tr.uses.is_empty());
         assert_eq!(tr.coins(&life), 0);
+    }
+
+    #[test]
+    fn the_common_account_is_no_real_place() {
+        for seed in 1..=5u64 {
+            let world = genesis::generate(&Params { seed, ..Params::default() });
+            assert!(world.places.iter().all(|p| Account::Place(p.id) != Treasury::new().account), "seed {seed}");
+        }
+    }
+
+    #[test]
+    fn a_wage_the_stores_cannot_pay_stays_owed() {
+        let world = genesis::generate(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
+        let mut board = Board::on_square(&world);
+        let sim = Sim::new(world);
+        let mut soc = Society::from_world(sim.world(), persona(), sim.now());
+        let mut life = Life::new(&sim, &mut soc);
+        life.set_living(&sim);
+        life.one_purse(&mut soc);
+        let mut lead = Leadership::new(&soc, Character::default()).unwrap();
+        let mut tr = Treasury::new();
+        tr.owed.push((1, PersonId(3), 50));
+        tr.day(&mut lead, &mut life, &mut soc, &mut board, 0, &[1]);
+        assert_eq!(tr.owed, vec![(1, PersonId(3), 50)], "empty stores: still owed");
+        life.living_mut().unwrap().ledger.mint(tr.account, 50, WHY_STORE);
+        tr.day(&mut lead, &mut life, &mut soc, &mut board, 1, &[1]);
+        assert!(tr.owed.is_empty());
     }
 }
