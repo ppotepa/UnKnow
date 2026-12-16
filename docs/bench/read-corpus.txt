@@ -46,7 +46,7 @@ S045 | I have some hides, would you buy them? | unread | - | lost: no reading
 S046 | How much would you give me for a hide? | read | AskWh(HowMuch) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En D Hide | n3 En speaker | n4 En asked
 S047 | Never mind, I'll take just one loaf. | read | Promise | mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1
 S048 | Here you are. | read | Accept | mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
-S049 | I'm looking for work. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+S049 | I'm looking for work. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now a:ong | n1 En speaker | n2 En D Work
 S050 | Is there anything I could help you with? | read | Offer | mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
 S051 | Do you know anyone who needs a hand? | read | AskWh(Who) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
 S052 | I can chop wood if you need some. | read | Offer | mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En addressee | n3 En unknown | n4 Ev Cut agent:n5 theme:n6 | n5 En speaker | n6 En D Wood lost: pronoun

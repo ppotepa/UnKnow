@@ -1,14 +1,16 @@
-//! The verb group and the opening of a line read back into MCL (packet 5L10, docs/lingua.md
-//! section 8.1): the part of the reader that takes the tense, the aspect and the modality of a
-//! clause from its words, and the act from the way the line is worded.
+//! The clause read by its words (packet 5L10, docs/lingua.md section 8.1): the part of the reader that
+//! takes the tense, aspect and modality of a clause from its verb group, the concept from its verb,
+//! the roles from the verb's valency, and the act from the way the line is worded.
 //!
-//! The older parser reads a clause for its roles and keeps no tense, aspect or modality, and it
-//! reads some wordings of the composer as another act or not at all ("Bread can't be good.", "Yes.
-//! Bread is good."). This reader makes the verb group of the clause simple (the same step as
-//! [`super::constructions::read`] takes for a perfect), has the older parser read the simple
-//! clause, and puts back what the group said ([`Frame`]). The act is the one the composer words
-//! as the line is worded: a reading stands when the composer, saying the message read, says the
-//! line. A line the older parser already reads that way is left as it is.
+//! The older parser reads a clause for the roles the town's answers ask for and keeps no tense,
+//! aspect or modality; it reads a verb it does not know as `Do` and some wordings of the composer as
+//! another act or not at all ("Bread can't be good.", "Yes. Bread is good."). This reader makes the
+//! verb group of the clause simple, cuts the rest of the clause into noun groups and prepositional
+//! complements, gives them their roles by [`super::roles::fill`], and builds the message of the
+//! event the verb names. A reading stands only when the composer, saying the message read, says
+//! the line again with the line's own words (the act is the first that does): nothing is made up.
+//! An older reading of the town's concepts keeps its act and content and takes the message beside
+//! them in [`Frame`]; [`super::adapt::reading_to_mcl`] gives that message.
 
 use super::adapt::reading_to_mcl;
 use super::chunk::Form;
@@ -86,6 +88,7 @@ fn frame_of(g: &VerbGroup) -> Option<Frame> {
 
 /// The simple clauses a line may be: its words with the verb group made present and plain, each
 /// with the group it had and whether it was a question.
+#[derive(Clone)]
 struct Clause {
     line: String,
     group: VerbGroup,
@@ -95,6 +98,24 @@ struct Clause {
 }
 
 fn simple_clauses(rest: &str) -> Vec<Clause> {
+    thread_local! {
+        static MEMO: std::cell::RefCell<std::collections::HashMap<String, Vec<Clause>>> = std::cell::RefCell::new(std::collections::HashMap::new());
+    }
+    if let Some(v) = MEMO.with(|m| m.borrow().get(rest).cloned()) {
+        return v;
+    }
+    let out = clauses_of(rest);
+    MEMO.with(|m| {
+        let mut m = m.borrow_mut();
+        if m.len() > 4096 {
+            m.clear();
+        }
+        m.insert(rest.to_string(), out.clone());
+    });
+    out
+}
+
+fn clauses_of(rest: &str) -> Vec<Clause> {
     let toks = tokenize(rest);
     let words: Vec<String> = toks.iter().map(|t| if t.cap { t.orig.clone() } else { t.t.clone() }).collect();
     let refs: Vec<&str> = words.iter().map(String::as_str).collect();
@@ -146,41 +167,6 @@ fn simple_clauses(rest: &str) -> Vec<Clause> {
 /// Whether the reading is said with the line's words by the composer.
 fn says(r: &Reading, text: &str) -> bool {
     worded(&reading_to_mcl(r).0).as_deref() == Some(text)
-}
-
-/// The reading of the line by its verb group and opening, when the composer says it back with the
-/// line's words.
-fn by_group(text: &str, cx: &LanguageContext) -> Option<Reading> {
-    let mut cores: Vec<&str> = vec![text];
-    for o in OPENERS {
-        if let Some(rest) = text.strip_prefix(o) {
-            cores.push(rest);
-        }
-    }
-    for core in cores {
-        for Clause { line, group, question, .. } in simple_clauses(core) {
-            let a = super::read::base(&line, cx);
-            if a.unsupported.is_some() || !a.unknown.is_empty() {
-                continue;
-            }
-            let Some(r) = a.readings.into_iter().next() else { continue };
-            let Some(content) = r.utt.content.clone() else { continue };
-            let mut content = content;
-            let Some(f) = frame_of(&group) else { continue };
-                        content.neg = group.negative;
-            let _ = question;
-            let tried: Vec<mcl::Act> = ACTS.to_vec();
-            for act in tried {
-                let mut c: Content = content.clone();
-                c.frame = Some(Frame { act: Some(act), ..f.clone() });
-                let cand = Reading { utt: super::Utterance { content: Some(c), ..r.utt.clone() }, ..r.clone() };
-                if says(&cand, text) {
-                    return Some(cand);
-                }
-            }
-        }
-    }
-    None
 }
 
 // ----------------------------------------------------------------------- the clause by its words
@@ -447,6 +433,25 @@ fn message_known(m: &Message, cx: &LanguageContext) -> bool {
     })
 }
 
+/// Whether an act could be worded as the line is, by what the composer adds to a clause under it: a modal
+/// (request, order, permission, offer, advice, proposal), the future (promise, threat, refusal), a
+/// negation (denial, refusal, prohibition) and an opening ("Yes.", "No.", "Be careful.", "Oh!").
+fn act_fits(act: mcl::Act, g: &VerbGroup, text: &str) -> bool {
+    use mcl::Act as A;
+    let opens = |o: &str| text.starts_with(o);
+    match act {
+        A::Request | A::Offer | A::Permit | A::Order | A::Invite | A::Advise | A::Forbid if g.modal.is_none() => false,
+        A::Promise | A::Threaten if g.tense != PTense::Future => false,
+        A::Refuse if g.tense != PTense::Future || !g.negative => false,
+        A::Deny if !g.negative => false,
+        A::Confirm => opens("Yes. "),
+        A::Correct => opens("No. "),
+        A::Warn => opens("Be careful. "),
+        A::Exclaim => opens("Oh! "),
+        _ => true,
+    }
+}
+
 /// The reading of the line by its words alone, when the composer says it back with them.
 fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
     let mut cores: Vec<&str> = vec![text];
@@ -467,7 +472,11 @@ fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
             if !message_known(&m, cx) {
                 continue;
             }
+            let asks = text.ends_with('?');
             for act in ACTS {
+                if asks != matches!(act, mcl::Act::AskIf | mcl::Act::AskWh | mcl::Act::Request | mcl::Act::Clarify) || !act_fits(act, &c.group, text) {
+                    continue;
+                }
                 let cand = Message { act, ..m.clone() };
                 if worded(&cand).as_deref() == Some(text) {
                     let mut content = Content::new(super::Concept::Do);
@@ -492,15 +501,6 @@ fn collapsed(r: &Reading, text: &str) -> bool {
     simple_clauses(text).iter().any(|k| event_of(k.group.lemma).is_some_and(|x| Some(x) != old) || (k.group.lemma != "be" && old.is_some_and(|o| legend::name_of(o) == "Be")))
 }
 
-/// Whether the line is plain: no opening and every verb group a simple present with no negated modal, perfect or progressive.
-fn plain_line(text: &str) -> bool {
-    if OPENERS.iter().any(|o| text.starts_with(o)) {
-        return false;
-    }
-    let cs = simple_clauses(text);
-    !cs.is_empty() && cs.iter().all(|c| frame_of(&c.group).is_some_and(|f| f.tense.is_none() && f.aspect.is_none() && f.modality == Modality::None))
-}
-
 /// The analysis of a line, with the whole message of the line's words where the composer does not
 /// say the older parser's reading with them and does say this one. An older reading of the town's
 /// concepts keeps its act and its content (the town's answers rest on them) and takes the message
@@ -510,13 +510,20 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     let mut keep = false;
     if let Some(first) = a.readings.first() {
         if a.unknown.is_empty() && a.unsupported.is_none() && first.utt.content.is_some() {
-            if says(first, text) {
+            keep = !collapsed(first, text);
+            // A plain present statement or question that the older parser reads whole (no place that may be a goal, no
+            // copula that may be a feeling) has no tense, aspect or modality to add: it stands as it is.
+            let c = first.utt.content.as_ref();
+            let simple = matches!(first.utt.act, super::Act::Assert | super::Act::AskIf)
+                && c.is_some_and(|c| c.place == super::Arg::None && c.pred != super::Concept::Be)
+                && !OPENERS.iter().any(|o| text.starts_with(o))
+                && simple_clauses(text).iter().all(|k| frame_of(&k.group).is_some_and(|f| f.tense.is_none() && f.aspect.is_none() && f.modality == Modality::None));
+            if (keep && simple) || says(first, text) {
                 return;
             }
-            keep = !collapsed(first, text);
         }
     }
-    let Some(r) = direct(text, cx).or_else(|| by_group(text, cx)) else { return };
+    let Some(r) = direct(text, cx) else { return };
     if keep {
         let message = reading_to_mcl(&r).0;
         let mut first = a.readings[0].clone();
@@ -538,18 +545,3 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     a.alternatives = Vec::new();
 }
 
-#[cfg(test)]
-mod scratch {
-    use super::*;
-    #[test]
-    fn show() {
-        let cx = LanguageContext::everything();
-        for l in std::env::var("LINES").unwrap_or_default().split('|') {
-            for c in simple_clauses(l) {
-                eprintln!("{l:?}: line {:?} group {:?} q {} before {:?} after {:?}", c.line, c.group, c.question, c.before, c.after);
-                if let Some(f) = frame_of(&c.group) { eprintln!("  msg {:?}", clause_message(&c, &f).map(|m| m.spell())); }
-            }
-            eprintln!("{l:?}: direct {:?}", direct(l, &cx).is_some());
-        }
-    }
-}
