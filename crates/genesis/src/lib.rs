@@ -14,6 +14,78 @@ use world::{Params, Scenario, World};
 
 use rng::Rng;
 
+/// A named setting of the generator. Setting::Ordinary is what generate makes from the
+/// parameters alone; the others fix the counts that the parameters leave free.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Setting {
+    #[default]
+    Ordinary,
+    /// The prototype town of the brief (packet 7G6): 32 people in 8 families of 4, 16 buildings
+    /// (8 homes, a tavern, a store, a shrine and 5 workshops), 10 trades.
+    Prototype,
+}
+
+impl Setting {
+    /// The setting called "name" (ordinary, prototype), or none.
+    pub fn named(name: &str) -> Option<Setting> {
+        match name {
+            "ordinary" | "default" => Some(Setting::Ordinary),
+            "prototype" => Some(Setting::Prototype),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Setting::Ordinary => "ordinary",
+            Setting::Prototype => "prototype",
+        }
+    }
+}
+
+/// People, families, buildings and trades of the prototype town.
+pub const PROTOTYPE_PEOPLE: u16 = 32;
+pub const PROTOTYPE_FAMILIES: usize = 8;
+pub const PROTOTYPE_BUILDINGS: usize = 16;
+pub const PROTOTYPE_TRADES: usize = 10;
+const PROTOTYPE_WORKSHOPS: usize = 5;
+
+/// The parameters of the prototype town on seed (a large town of 96 tiles, 32 people).
+pub fn prototype_params(seed: u64) -> Params {
+    Params { seed, people: PROTOTYPE_PEOPLE, ..Params::default() }
+}
+
+/// Generates a locality in a named setting. The same seed always gives the same world;
+/// Setting::Ordinary is exactly generate.
+pub fn generate_setting(setting: Setting, params: &Params) -> World {
+    match setting {
+        Setting::Ordinary => generate(params),
+        Setting::Prototype => prototype(&Params { people: PROTOTYPE_PEOPLE, size: params.size.max(96), scenario: Scenario::Town, seed: params.seed }),
+    }
+}
+
+fn prototype(params: &Params) -> World {
+    let seed = params.seed;
+    let sizes = vec![(PROTOTYPE_PEOPLE as usize / PROTOTYPE_FAMILIES) as u8; PROTOTYPE_FAMILIES];
+    let name = names::locality(&mut Rng::new(seed, stream::GENESIS, 1));
+    let mut rng = Rng::new(seed, stream::GENESIS, 10);
+    let mut families: Vec<String> = Vec::new();
+    for _ in &sizes {
+        let mut family = names::family(&mut rng);
+        for _ in 0..30 {
+            if !families.contains(&family) {
+                break;
+            }
+            family = names::family(&mut rng);
+        }
+        families.push(family);
+    }
+    let home_names: Vec<String> = families.iter().map(|f| format!("{f} house")).collect();
+    let land = layout::lay_out_with(seed, params.size, &home_names, PROTOTYPE_WORKSHOPS);
+    let people = folk::people_in(seed, &land.places, &sizes, &families, true);
+    World { params: params.clone(), name, map: land.map, places: land.places, people, lair: land.lair, wild: land.wild }
+}
+
 /// Generates a locality. The same parameters always give the same world.
 pub fn generate(params: &Params) -> World {
     match params.scenario {
