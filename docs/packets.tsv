@@ -166,7 +166,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 6S6	6	S	6S5,6S2	S	open		Orders through MCL: the receiver may accept, refuse, bargain, postpone or judge it impossible	`town`	all five outcomes occur in a 30-day run
 6S7	6	S	6S5	S	done		The leader's economy: common stores by decision, hiring and organising work, taxes, repairs, local rules, reaction to shortage, warnings, de	`town`, `sim`	each power used at least once in 100 days on 5 seeds, through the ledger
 6S8	6	S	6S5	S	done		Tasks that arise: the general chain from any unmet need through reports to a task that the player or a villager takes; the world does not wa	`town/src/intent.rs`, `project.rs`	the woodcutter's chain of the brief happens from a removed person
-6S9	6	S	6S3	S	open		Groups and localities with their own mood and standing	`overmind/src/group.rs`	two groups of one town differ and persist
+6S9	6	S	6S3	S	done		Groups and localities with their own mood and standing	`overmind/src/group.rs`	two groups of one town differ and persist
 6S10	6	S	6S7	H	done		One leader, a highly neurotic leader, a change of leader: the same seed gives different histories	runs; overmind.md	reported
 6S11	6	S	6S7,6S8	S	done		The leader in a real run: a headless option builds a leader (off, calm, neurotic) and changes it on a day; the morning calls the chain, the treasury and the reports; an added packet (2026-12-16) that 6S10 and 8S1 found missing	`app-headless`, `town/src/chain.rs`	E-02, E-04 and E-13 run on seeds 1 to 5 for 30 days against the control of 6S10, with the ledger conserved
 6G1	6	G	5G4	S	done		Animation tied to the real state: idle, walk, run, talk, listen, work, carry, chop	`art`, `app-game/src/view.rs`	a sheet of each; probe state matches the picture
