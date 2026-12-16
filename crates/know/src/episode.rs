@@ -78,7 +78,7 @@ impl Episodes {
     }
 
     /// Moves salient recent episodes to the kept store and returns how many
-    /// moved. When the store is full the lowest (salience, recency) goes,
+    /// moved. Once the store is full the lowest (salience, recency) goes,
     /// ties by the lower id.
     pub fn consolidate(&mut self, _today: u32) -> u32 {
         let mut moved = 0;
