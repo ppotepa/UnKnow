@@ -22,10 +22,20 @@ fn err<T>(s: impl Into<String>) -> Result<T> {
 }
 
 /// A town the way `uknown-headless --profile P --seed N` makes it, with the living world on (a conversation
-/// needs people) and an optional edit of the generated world.
+/// needs people) and an optional edit of the generated world. A profile may name features of organic talk
+/// after a plus sign (`dev-talk+overhear+episodes`): those are then the ones on, whatever the profile says,
+/// so that one feature can be measured against the same profile without it (`docs/dialogs/organic.md`).
 pub fn build_town(profile: &str, seed: u64, edit: Option<&dyn Fn(&mut world::World)>) -> std::result::Result<Town, String> {
     let io = |e: Error| e.to_string();
+    let (profile, features) = match profile.split_once('+') {
+        Some((name, list)) => (name, Some(list.replace('+', ","))),
+        None => (profile, None),
+    };
     let mut args = town::profile::expand(&["--profile".to_string(), profile.to_string()], "dev", town::profile::Binary::Headless)?;
+    let organic = match (features, crate::take_word(&mut args, "--organic").map_err(io)?) {
+        (Some(list), _) | (None, Some(list)) => town::features::Organic::parse(&list)?,
+        (None, None) => town::features::Organic::default(),
+    };
     let leader_word = crate::take_word(&mut args, "--leader").map_err(io)?;
     let leader_kind = crate::leader_run::parse_kind(leader_word.as_deref())?;
     let memory = crate::take_word(&mut args, "--memory").map_err(io)?.as_deref() == Some("on");
@@ -53,6 +63,7 @@ pub fn build_town(profile: &str, seed: u64, edit: Option<&dyn Fn(&mut world::Wor
     if nested {
         town.life.set_nested(true);
     }
+    town.life.set_organic(organic);
     if let Some(k) = leader_kind {
         town.enable_leader(k, None);
     }
