@@ -49,6 +49,8 @@ pub mod organic;
 pub mod repertoire;
 pub mod delivery;
 pub mod overhear;
+pub mod deceit;
+pub mod presume;
 pub mod admit;
 pub mod motive;
 pub mod scheduler;
@@ -58,6 +60,8 @@ pub mod culture;
 pub mod variants;
 pub mod idiolect;
 mod infer;
+#[cfg(test)]
+mod og_tests;
 mod drive;
 mod happen;
 #[allow(dead_code)] // nothing calls the normaliser until 3S8c
@@ -510,8 +514,32 @@ impl Life {
         self.chat.take_outbox()
     }
 
+    /// Packet OG: lies the asker has now seen through cost the liar trust, as the player's lies do (`know`'s `found_out`).
+    fn find_out_lies(&mut self, cx: &mut Ctx) {
+        if self.chat.lies().iter().all(|l| l.found.is_some()) {
+            return;
+        }
+        let now = cx.sim.now();
+        let stands = self.chat_stands(cx.sim);
+        let found = {
+            let g = speech::Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands, quote: None };
+            deceit::find_out(self.chat.lies_mut(), &g, now)
+        };
+        for (asker, liar) in found {
+            cx.soc.minds.adjust(asker, liar, 0, deceit::FOUND_LIKING, deceit::FOUND_TRUST);
+        }
+    }
+
+    /// The lies residents have told (packet OG), oldest first; empty with `deceit` off.
+    pub fn lies(&self) -> &[deceit::Lied] {
+        self.chat.lies()
+    }
+
     /// Lets the replies whose time has come be spoken, and the days' promises settled.
     fn chat_tick(&mut self, cx: &mut Ctx) {
+        if self.chat.organic().deceit {
+            self.find_out_lies(cx);
+        }
         let now = cx.sim.now();
         if !self.chat.used() || !self.chat.due(now) {
             return;

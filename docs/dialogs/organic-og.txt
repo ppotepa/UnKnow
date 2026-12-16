@@ -1,0 +1,34 @@
+# Packet OG, lying and challenge (docs/dialogs/organic.md). Plain text, English.
+# Run: dialogs --suite docs/dialogs/organic-og.txt --profile dev-talk,dev-talk+deceit+presume
+# The lab cannot set the asker's liking, move the asker out of sight of a shelf, whisper or ask a second
+# resident: those cases (liked and disliked asker, a lie found out by looking, a whisper to another) are
+# tests in crates/town/src/deceit.rs and presume.rs, and their lines are in docs/state/OG.md.
+suite organic-og
+seed 1
+profile dev-talk
+resident role cook
+time 10:00
+
+scenario og-honest-scarce
+trait honesty=100
+say Do you have a notebook?
+say How much is the notebook?
+
+scenario og-dishonest-scarce
+trait honesty=0
+say Do you have a notebook?
+say How much is the notebook?
+say Do you have a notebook?
+
+scenario og-dishonest-plenty
+trait honesty=0
+say Do you have a cup?
+
+scenario og-sell-me
+trait honesty=100
+say Can you sell me a notebook?
+say Can you sell me a hammer?
+
+scenario og-hide
+say How much would you give me for a hide?
+say How much would you give me for a notebook?

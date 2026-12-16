@@ -38,6 +38,8 @@ pub struct Trade<'a> {
     pub organic: bool,
     /// Organic: a state the speaker says of themself leads to an offer (`Organic.infer`, `infer.rs`).
     pub infer: bool,
+    /// Lying and challenge (`Organic.deceit`, `Organic.presume`, `deceit.rs`, `presume.rs`).
+    pub og: crate::deceit::Og<'a>,
     pub open: &'a [Quote],
     /// How wary the one who answers is of the one asking, 0 to 100 (organic mode; zero otherwise).
     pub suspicion: i32,
@@ -54,7 +56,7 @@ pub struct Trade<'a> {
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { organic: false, infer: false, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false };
+    pub const OLD: Trade<'static> = Trade { organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false };
 }
 
 /// What a listener says to one line: the plans of the parts, in the order of the sentences
@@ -69,6 +71,8 @@ pub struct Turn {
     pub print: u64,
     /// The answer of each plan, in order: the operation `Say` of MCL beside the plan (3S7b).
     pub said: Vec<Said>,
+    /// The lies this turn tells (packet OG); empty with the switch off; in no hash.
+    pub lies: Vec<crate::deceit::Lied>,
 }
 
 impl Turn {
@@ -76,7 +80,7 @@ impl Turn {
     /// sets the record spoken to).
     pub fn of(plans: Vec<SpeechPlan>, main: usize, deed: Option<Deed>, latency: u32) -> Turn {
         let said = plans.iter().map(|p| Said::of(p.clone(), None)).collect();
-        Turn { plans, main, deed, latency, print: 0, said }
+        Turn { plans, main, deed, latency, print: 0, said, lies: Vec::new() }
     }
 
     fn one(plan: SpeechPlan, deed: Option<Deed>, latency: u32) -> Turn {
@@ -593,8 +597,12 @@ pub fn respond(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, no
         crate::context::decide(&input)
     };
     let to = ctx.owner.filter(|&a| a != me).map(|_| FACING_RECORD);
-    let mut turn = respond_inner(me, heard, ctx, g, now, bias, tr);
+    // A lie told in this decision is carried by the turn (packet OG); with the switch off nothing is collected.
+    let told = std::cell::RefCell::new(Vec::new());
+    let wrapped = Trade { og: crate::deceit::Og { out: tr.og.deceit.then_some(&told), ..tr.og }, ..*tr };
+    let mut turn = respond_inner(me, heard, ctx, g, now, bias, &wrapped);
     if let Some(t) = turn.as_mut() {
+        t.lies = told.into_inner();
         t.print = print;
         t.said = t.plans.iter().map(|p| Said::of(p.clone(), to)).collect();
         #[cfg(test)]
@@ -824,10 +832,16 @@ fn respond_one(
             }
         }
         Act::AskWh(Wh::Whose) => whose(me, c?, ctx, g, reg, slow),
-        Act::AskIf if c.is_some_and(|c| c.pred == Concept::Have) => have(me, c?, ctx, g, reg, slow, tr.organic),
+        Act::AskIf if c.is_some_and(|c| c.pred == Concept::Have) => have(me, asker, now, c?, ctx, g, reg, slow, tr),
         Act::AskWh(Wh::HowMuch) | Act::Request
             if c.is_some_and(|c| matches!(c.pred, Concept::Cost | Concept::Buy | Concept::Give | Concept::Take) || (c.pred == Concept::Sell && c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { concept, .. } if kind_for(concept, me, g, tr.organic).is_some()))) =>
         {
+            // "How much would you give me for a hide?": the asker offers to sell (packets OG): what the resident would pay.
+            if tr.og.on() && utt.act == Act::AskWh(Wh::HowMuch) {
+                if let Some(said) = sell_offer(me, c?, g, now, reg, slow) {
+                    return Some(said);
+                }
+            }
             price(me, asker, c?, ctx, g, reg, slow, tr)
         }
         Act::Promise if c.is_some_and(|c| c.pred == Concept::Take) => {
@@ -965,13 +979,18 @@ fn whose(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register
     Some((answers::Said::said(say.register(direct(reg))), None, 3 + slow))
 }
 
-fn have(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, organic: bool) -> Option<(SpeechPlan, Option<Deed>, u32)> {
+#[allow(clippy::too_many_arguments)]
+fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
+    let organic = tr.organic;
     let Arg::Thing { concept, .. } = c.thing else { return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow)) };
     let Some(kind) = kind_for(concept, me, g, organic) else { return Some((no_have(concept, reg), None, 3 + slow)) };
     if g.living.is_none() {
         return Some((plan(Act::Assert, None, Certainty::DontKnow, reg), None, 3 + slow));
     }
     let mine = own_things(g, me, kind);
+    if let Some(p) = crate::deceit::lie(me, asker, now, g, &tr.og, kind, concept, &mine, reg) {
+        return Some((p, None, 3 + slow));
+    }
     let stock: u32 = mine.iter().map(|m| u32::from(m.1)).sum();
     let mut say = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(concept));
     if let Some(&(id, _)) = mine.first() {
@@ -1021,6 +1040,17 @@ fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Grou
         }
         return dk(reg);
     };
+    // Packet OG: a request that rests on what the asker could not know is challenged; an asker may be lied to.
+    if tr.og.on() && g.quote.is_none_or(|q| !(q.me == me && q.asker == asker)) {
+        let now = g.sim.now();
+        let named = !matches!(c.thing, Arg::Thing { referent: None, .. });
+        if let Some(p) = crate::presume::challenge(me, asker, now, g, &tr.og, id, kind, concept, named, reg) {
+            return Some((p, None, 3 + slow));
+        }
+        if let Some(p) = crate::deceit::lie(me, asker, now, g, &tr.og, kind, concept, &own_things(g, me, kind), reg) {
+            return Some((p, None, 4 + slow));
+        }
+    }
     let stock: u32 = own_things(g, me, kind).iter().map(|m| u32::from(m.1)).sum();
     let count = c.qty.unwrap_or(1).clamp(1, 99) as u16;
     ctx.mention(RefKind::Thing(id.0));
@@ -1881,4 +1911,24 @@ mod manner_tests {
         assert_eq!(sad.manner(Register::Plain).brevity, 1);
         assert_eq!(Mood { gossip: 80, ..sad }.manner(Register::Plain).brevity, 0, "the talkative say the whole of it");
     }
+}
+
+/// "How much would you give me for a hide?": the asker offers a thing for sale. The resident says what it
+/// would pay (up to `CEILING` a unit, from the coins it has, for a thing it is short of), or that it does not
+/// buy such things; never that it has none (packet OG, switches on only).
+fn sell_offer(me: PersonId, c: &Content, g: &Ground, now: GameTime, reg: Register, slow: u32) -> Option<(SpeechPlan, Option<Deed>, u32)> {
+    let Arg::Thing { concept, .. } = c.thing else { return None };
+    if !(c.pred == Concept::Give && c.agent == Arg::Addressee && c.patient == Arg::Speaker && c.coins.is_none()) {
+        return None;
+    }
+    let funds = g.living.map_or(0, |l| l.ledger.coins(crate::ledger::Account::Person(me)));
+    let wanted = crate::motive::needed_kind(me, concept, g, now).is_some();
+    let reg = direct(reg);
+    if wanted && funds > 0 {
+        let pay = funds.min(CEILING);
+        let said = Say::new(Act::Assert, Concept::Pay).agent(Np::Speaker).patient(Np::Addressee).coins(pay).register(reg).plan();
+        return Some((said, None, 4 + slow));
+    }
+    let said = Say::new(Act::Assert, Concept::Buy).agent(Np::Speaker).thing(Np::Bare(concept)).no().register(reg).plan();
+    Some((said, None, 3 + slow))
 }

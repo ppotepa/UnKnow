@@ -548,6 +548,8 @@ pub struct Chat {
     kept: Vec<(PersonId, Kept)>,
     /// What bystanders kept of lines not told to them (packet OA, `overhear`); in no hash.
     pub(crate) overheard: crate::overhear::Log,
+    /// The lies residents told (packet OG, switch `deceit`); in no hash.
+    pub(crate) lies: crate::deceit::Log,
 }
 
 impl Default for Chat {
@@ -601,6 +603,7 @@ impl Chat {
             heard: Vec::new(),
             kept: Vec::new(),
             overheard: Default::default(),
+            lies: Default::default(),
         }
     }
 
@@ -1602,7 +1605,7 @@ impl Chat {
         let known = self.known_names.as_deref();
         let facts = self.facts.of(me, u.speaker);
         let again_plan = self.convs[at].last_said.as_ref().filter(|l| l.0 == me).map(|l| l.1.clone());
-        let tr = reply::Trade { organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair };
+        let tr = reply::Trade { organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair };
         let planned = reply::respond(me, &analysis, &mut ctx, &g2, now, speak.score, &tr);
         let conv = &mut self.convs[at];
         if let Some(r) = &reading {
@@ -1776,7 +1779,7 @@ impl Chat {
             let open = self.convs[ci].open.clone();
             let suspicion = if organic { self.motives.suspicion(p.me, p.speaker, now) } else { 0 };
             let again_plan = self.convs[ci].last_said.as_ref().filter(|l| l.0 == p.me).map(|l| l.1.clone());
-            let tr = reply::Trade { organic, infer: organic && self.organic.infer, open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair };
+            let tr = reply::Trade { organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair };
             // Organic: what cannot be acted on is asked about, never guessed at.
             let mut hush = false;
             let day = now.day() as u32;
@@ -1829,7 +1832,8 @@ impl Chat {
             self.counters.cancelled += 1;
             return None;
         };
-        let reply::Turn { plans: mut parts, main, deed, said: mut answers, print, .. } = turn;
+        let reply::Turn { plans: mut parts, main, deed, said: mut answers, print, lies, .. } = turn;
+        self.lies_told(lies);
         let mut plan = parts[main].clone();
         if self.mode == SpeechMode::Organic {
             // A resident asks "Pardon?" once in an exchange, and calls a price too much a few times at most.

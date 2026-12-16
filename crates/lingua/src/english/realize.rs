@@ -1119,6 +1119,12 @@ impl<'a> R<'a> {
                     '.',
                 )
             }
+            Act::Clarify if c.is_some_and(|k| super::constructions::challenge::is_challenge(Act::Clarify, k)) => {
+                let k = c?;
+                let inner = super::constructions::challenge::known_clause(k).and_then(|x| self.decl(x, None));
+                lose_content(self, c);
+                return super::constructions::challenge::wording(k, inner.as_deref(), reg);
+            }
             Act::Clarify => {
                 // "Are you looking for me?": a stranger's greeting to the air, taken as meant for me.
                 if c.is_some_and(|k| k.pred == Concept::Look && k.agent == Arg::Addressee && k.patient == Arg::Speaker) {
@@ -1646,6 +1652,16 @@ pub(super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) 
     // "it" has no message, so the composer says them as the fixed phrases they are.
     if own.is_none() && plan.utt.act == Act::Exclaim {
         if let Some((t, end)) = plan.utt.content.as_ref().and_then(|c| if c.agent == Arg::Third(2) || c.thing == Arg::Third(2) { social_wording(Act::Exclaim, c, plan.register) } else { None }) {
+            return Ok(format!("{}{end}", cap_first(&t)));
+        }
+    }
+    // "How do you know I have a pen?" and "Who told you?" (packet OG): a fixed formula around one clause.
+    if let Some(c) = plan.utt.content.as_ref().filter(|c| super::constructions::challenge::is_challenge(plan.utt.act, c)) {
+        let inner = super::constructions::challenge::known_clause(c).and_then(|k| {
+            let said = SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(k.clone()), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
+            composed(&said, cx, Variation::default()).ok().map(|t| t.trim_end_matches('.').to_string())
+        });
+        if let Some((t, end)) = super::constructions::challenge::wording(c, inner.as_deref(), plan.register) {
             return Ok(format!("{}{end}", cap_first(&t)));
         }
     }
