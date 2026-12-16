@@ -380,3 +380,17 @@ fn the_gate_has_no_exception() {
     let t = run(deeper(5000, 11));
     assert_eq!(t.differs + t.content, 0);
 }
+
+/// Prints the reading of each line of the environment variable `PROBE` (lines split by `|`).
+#[test]
+#[ignore]
+fn probe_lines() {
+    let cx = LanguageContext::everything();
+    for l in std::env::var("PROBE").unwrap_or_default().split('|') {
+        let a = Engine.analyze(l, &cx);
+        match a.readings.first() {
+            Some(r) => eprintln!("{l:?} => {}", reading_to_mcl(r).0.spell().replace('\n', " ")),
+            None => eprintln!("{l:?} => none"),
+        }
+    }
+}

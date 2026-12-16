@@ -97,6 +97,23 @@ fn frame_of(g: &VerbGroup) -> Option<Frame> {
     Some(Frame { tense, aspect, modality, act: None, message: None })
 }
 
+/// The frames a verb group may be, the likeliest first: what [`frame_of`] gives, the intention of a bare past or
+/// future, and for a modal with a perfect ("can have been") the present perfect, which the composer words so for
+/// every modal (a past is worded so only for may, must and should).
+fn frames_of(g: &VerbGroup) -> Vec<Frame> {
+    let Some(f0) = frame_of(g) else { return Vec::new() };
+    let mut frames = vec![f0.clone()];
+    if f0.modality == Modality::None && matches!(f0.tense, Some(Tense::Past | Tense::Future)) {
+        frames.push(Frame { modality: Modality::Intend, ..f0.clone() });
+    }
+    if g.modal.is_some() && g.perfect {
+        frames.push(Frame { tense: Some(Tense::Now), aspect: Some(Aspect::Done), ..f0.clone() });
+        // the modal of the act ("could have been" for a proposal): the event has none of its own
+        frames.push(Frame { tense: Some(Tense::Now), aspect: Some(Aspect::Done), modality: Modality::None, ..f0 });
+    }
+    frames
+}
+
 /// The simple clauses a line may be: its words with the verb group made present and plain, each
 /// with the group it had and whether it was a question.
 #[derive(Clone)]
@@ -534,12 +551,7 @@ fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
     }
     for core in cores {
         for c in simple_clauses(core) {
-            let Some(f0) = frame_of(&c.group) else { continue };
-            let mut frames = vec![f0.clone()];
-            if f0.modality == Modality::None && matches!(f0.tense, Some(Tense::Past | Tense::Future)) {
-                frames.push(Frame { modality: Modality::Intend, ..f0.clone() });
-            }
-            for f in frames {
+            for f in frames_of(&c.group) {
                 let Some(m) = clause_message(&c, &f) else { continue };
                 if !message_known(&m, cx) {
                     continue;
@@ -628,20 +640,22 @@ fn direct_joined(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading
             _ => continue,
         };
         for main in seg_clauses(&s, r) {
-            let Some(fm) = frame_of(&main.group) else { continue };
-            let Some(mm) = clause_message(&main, &fm) else { continue };
-            for sub in seg_clauses(&s, c) {
-                let Some(fs) = frame_of(&sub.group) else { continue };
-                let Some(ms) = clause_message(&sub, &fs) else { continue };
-                let mut nodes = vec![Node::Op { op, args: vec![NodeId(1), NodeId(1 + mm.nodes.len() as u8)] }];
-                nodes.extend(shifted(&mm, 1));
-                nodes.extend(shifted(&ms, 1 + mm.nodes.len() as u8));
-                let m = b2::one_speaker(Message { nodes, ..mm.clone() });
-                if m.validate().is_err() || !message_known(&m, cx) {
-                    continue;
-                }
-                if let Some(r) = found(&m, &main, text, &fm) {
-                    return Some(r);
+            for fm in frames_of(&main.group) {
+                let Some(mm) = clause_message(&main, &fm) else { continue };
+                for sub in seg_clauses(&s, c) {
+                    for fs in frames_of(&sub.group) {
+                        let Some(ms) = clause_message(&sub, &fs) else { continue };
+                        let mut nodes = vec![Node::Op { op, args: vec![NodeId(1), NodeId(1 + mm.nodes.len() as u8)] }];
+                        nodes.extend(shifted(&mm, 1));
+                        nodes.extend(shifted(&ms, 1 + mm.nodes.len() as u8));
+                        let m = b2::one_speaker(Message { nodes, ..mm.clone() });
+                        if m.validate().is_err() || !message_known(&m, cx) {
+                            continue;
+                        }
+                        if let Some(r) = found(&m, &main, text, &fm) {
+                            return Some(r);
+                        }
+                    }
                 }
             }
         }
