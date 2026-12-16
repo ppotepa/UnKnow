@@ -16,6 +16,7 @@
 //! plan says "Yes, it is evening.": "Yes" comes with no clause, and a bare part of the day plural.
 //! Weather is answered "I don't know.", not "I can't say.": no plan says "can't" with "say".
 use kernel::{GameTime, Season};
+use lingua::english::say::Say;
 use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Utterance, Wh};
 
 /// What the one asked is, and the moment.
@@ -111,7 +112,7 @@ fn the(concept: Concept) -> Content {
 pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     let t = target(act, c)?;
     let now = a.now;
-    let (content, certainty) = match t {
+    let (content, certainty): (Option<Content>, Certainty) = match t {
         Target::Part => (Some(the(part(now))), Certainty::Sure),
         Target::Season => {
             let mut k = Content::new(Concept::Be);
@@ -132,7 +133,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
             k.thing = Arg::Name(format!("day {}", now.day() + 1));
             (Some(k), Certainty::Sure)
         }
-        Target::Weather => (None, Certainty::DontKnow),
+        Target::Weather => return Some(Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).plan()),
     };
     Some(SpeechPlan { utt: Utterance { act: Act::Assert, content, cue: None }, certainty, register: a.reg, emoji: false })
 }

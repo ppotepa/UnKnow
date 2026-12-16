@@ -10,7 +10,8 @@
 //! kin and the years in the town are not modelled, so they are refused the same way. "How are you?" is
 //! answered by `reply.rs` (`how_i_am`), from hunger, tension and the hour.
 use kernel::{GameTime, PersonId};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Register, SpeechPlan, Utterance, Wh};
+use lingua::english::say::{Np, Say};
+use lingua::english::{Act, Arg, Concept, Content, Register, SpeechPlan, Wh};
 use world::Activity;
 
 use crate::speech::Ground;
@@ -89,20 +90,9 @@ fn trade_concept(trade: &str) -> Option<Concept> {
     })
 }
 
-fn plan(act: Act, content: Option<Content>, certainty: Certainty, reg: Register) -> SpeechPlan {
-    SpeechPlan { utt: Utterance { act, content, cue: None }, certainty, register: reg, emoji: false }
-}
-
-fn assert(content: Content, reg: Register) -> SpeechPlan {
-    plan(Act::Assert, Some(content), Certainty::Sure, reg)
-}
-
 /// "I live at X.", "I sleep at X.", "I work at X.": the predicate, with the place of the one asked.
-fn at(a: &Ask, pred: Concept, place: Arg) -> SpeechPlan {
-    let mut k = Content::new(pred);
-    k.agent = Arg::Speaker;
-    k.place = place;
-    assert(k, a.reg)
+fn at(a: &Ask, pred: Concept, place: Np) -> SpeechPlan {
+    Say::new(Act::Assert, pred).agent(Np::Speaker).place(place).register(a.reg).plan()
 }
 
 /// "I am a builder.": the trade of the one asked, or else where they work.
@@ -110,13 +100,8 @@ fn trade(a: &Ask) -> SpeechPlan {
     let world = a.g.sim.world();
     let p = &world.people[a.me.index()];
     match trade_concept(&p.trade) {
-        Some(c) => {
-            let mut k = Content::new(Concept::Be);
-            k.agent = Arg::Speaker;
-            k.thing = Arg::Thing { concept: c, det: Det::A, referent: None };
-            assert(k, a.reg)
-        }
-        None => at(a, Concept::WorkV, Arg::Name(world.place(p.work).name.clone())),
+        Some(c) => Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(c)).register(a.reg).plan(),
+        None => at(a, Concept::WorkV, Np::Name(world.place(p.work).name.clone())),
     }
 }
 
@@ -132,32 +117,23 @@ fn doing(a: &Ask) -> Option<SpeechPlan> {
     let slot = p.slot_at(minute);
     let place = world.place(slot.place);
     let here = a.g.stands.iter().find(|s| s.who == a.me).and_then(|s| s.place);
-    let mut k = match (slot.activity, here == Some(slot.place)) {
-        (Activity::Sleep, true) => Content::new(Concept::Sleep),
-        (Activity::Meal, true) => Content::new(Concept::Eat),
-        (Activity::Work, true) => Content::new(Concept::WorkV),
-        (Activity::Home | Activity::Social | Activity::Worship | Activity::Errand, true) => Content::new(Concept::Stay),
+    let pred = match (slot.activity, here == Some(slot.place)) {
+        (Activity::Sleep, true) => Concept::Sleep,
+        (Activity::Meal, true) => Concept::Eat,
+        (Activity::Work, true) => Concept::WorkV,
+        (Activity::Home | Activity::Social | Activity::Worship | Activity::Errand, true) => Concept::Stay,
         (Activity::Work, false) => {
             // "I am going to work."
-            let mut k = Content::new(Concept::Go);
-            k.place = Arg::Thing { concept: Concept::Work, det: Det::Bare, referent: None };
-            k.agent = Arg::Speaker;
-            k.ongoing = true;
-            return Some(assert(k, a.reg));
+            return Some(Say::new(Act::Assert, Concept::Go).agent(Np::Speaker).place(Np::Bare(Concept::Work)).ongoing().register(a.reg).plan());
         }
-        _ => Content::new(Concept::Go),
+        _ => Concept::Go,
     };
-    k.agent = Arg::Speaker;
-    k.ongoing = true;
-    k.place = Arg::Name(place.name.clone());
-    Some(assert(k, a.reg))
+    Some(Say::new(Act::Assert, pred).agent(Np::Speaker).ongoing().place(Np::Name(place.name.clone())).register(a.reg).plan())
 }
 
 /// "I won't say.": kin is not in the world, so it is not told.
 fn refuse_kin(_a: &Ask) -> SpeechPlan {
-    let mut say = Content::new(Concept::Say);
-    say.agent = Arg::Speaker;
-    plan(Act::Refuse, Some(say), Certainty::Sure, Register::Polite)
+    Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).plan()
 }
 
 /// The plan of the answer to a question of this file's (`asks`), or none when it is not one.
@@ -166,9 +142,9 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     let p = world.people.get(a.me.index())?;
     Some(match want(act, c)? {
         Want::Trade => trade(a),
-        Want::Home => at(a, Concept::Live, Arg::Name(world.place(p.home).name.clone())),
-        Want::Sleep => at(a, Concept::Sleep, Arg::Name(world.place(p.home).name.clone())),
-        Want::Workplace => at(a, Concept::WorkV, Arg::Name(world.place(p.work).name.clone())),
+        Want::Home => at(a, Concept::Live, Np::Name(world.place(p.home).name.clone())),
+        Want::Sleep => at(a, Concept::Sleep, Np::Name(world.place(p.home).name.clone())),
+        Want::Workplace => at(a, Concept::WorkV, Np::Name(world.place(p.work).name.clone())),
         Want::Kin | Want::Likes | Want::Years => refuse_kin(a),
         Want::Doing => doing(a)?,
     })

@@ -19,6 +19,7 @@
 //! Gaps, for the language lane: the reader gives no reading for "How do I get to..." and "Who runs..."; the
 //! language has no compass concept, so an answer names the place and does not say in which direction it lies.
 use kernel::{GameTime, PersonId, PlaceId};
+use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Time, Utterance, Wh};
 use world::{PlaceKind, Place, Site, Moment};
 
@@ -206,37 +207,30 @@ fn nearest<'w>(a: &Ask<'w>, known: &[PlaceId], ok: impl Fn(&Place) -> bool) -> O
         .min_by_key(|p| (from.map_or(0, |t| dist(t, p.entry)), p.id))
 }
 
-fn where_content(subject: Arg, place: &Place) -> Content {
-    let mut k = Content::new(Concept::Be);
-    k.agent = subject;
-    k.place = Arg::Name(place.name.clone());
-    k
+fn where_content(subject: Np, place: &Place) -> Say {
+    Say::new(Act::Assert, Concept::Be).agent(subject).place(Np::Name(place.name.clone()))
 }
 
 /// A kind asked, a name answered: "The inn is The Ember Plow."
-fn named(subject: Arg, place: &Place) -> Content {
-    let mut k = Content::new(Concept::Be);
-    k.agent = subject;
-    k.thing = Arg::Name(place.name.clone());
-    k
+fn named(subject: Np, place: &Place) -> Say {
+    Say::new(Act::Assert, Concept::Be).agent(subject).thing(Np::Name(place.name.clone()))
 }
 
-fn doing(pred: Concept, place: &Place) -> Content {
-    let mut k = Content::new(pred);
-    k.agent = Arg::Addressee;
-    k.place = Arg::Name(place.name.clone());
-    k
+/// "You can sleep at X.": an offer.
+fn doing(pred: Concept, place: &Place) -> Say {
+    Say::new(Act::Offer, pred).agent(Np::Addressee).place(Np::Name(place.name.clone()))
 }
 
-fn the(concept: Concept) -> Arg {
-    Arg::Thing { concept, det: Det::The, referent: None }
+fn the(concept: Concept) -> Np {
+    Np::The(concept)
 }
 
-/// What is told: the clause and how sure the teller is, or nothing (the teller does not know).
-type Told = Option<(Content, Certainty)>;
+/// What is told: the line, or nothing (the teller does not know). A line that names "it" (`Arg::Third(2)`,
+/// which `Say` does not have yet) is a plan made as before.
+type Told = Option<SpeechPlan>;
 
-fn sure(c: Content) -> Told {
-    Some((c, Certainty::Sure))
+fn sure(a: &Ask, s: Say) -> Told {
+    Some(s.certainty(Certainty::Sure).register(a.reg).plan())
 }
 
 /// Where a person is: seen now, else the latest place a held claim puts them at.
@@ -248,20 +242,15 @@ fn person(a: &Ask, name: &str) -> Told {
         return None;
     }
     let world = g.sim.world();
-    let subject = Arg::Name(world.people.get(who.index())?.name.clone());
+    let subject = Np::Name(world.people.get(who.index())?.name.clone());
     // Seen now: in the same place and within sight (or both out of doors).
     if let (Some(me), Some(them)) = (at(g, a.me), at(g, who)) {
         if me.place == them.place && dist(me.tile, them.tile) <= SIGHT {
             let k = match them.place.and_then(|p| world.places.get(p.index())) {
                 Some(p) => where_content(subject, p),
-                None => {
-                    let mut k = Content::new(Concept::Be);
-                    k.agent = subject;
-                    k.place = the(Concept::Town);
-                    k
-                }
+                None => Say::new(Act::Assert, Concept::Be).agent(subject).place(the(Concept::Town)),
             };
-            return sure(k);
+            return sure(a, k);
         }
     }
     // Last seen: the latest claim that puts them somewhere.
@@ -280,20 +269,19 @@ fn person(a: &Ask, name: &str) -> Told {
         .max_by_key(|&(d, c, p, _)| (d, c, std::cmp::Reverse(p)))?;
     let (_, confidence, place, day) = best;
     let place = world.places.get(place.index())?;
-    let mut k = where_content(subject, place);
     let percent = u32::from(confidence) * 100 / 65_535;
     let certainty = match day {
         Some(d) if d == today && percent >= SURE_AT => Certainty::Sure,
         _ if percent >= THINK_AT => Certainty::Think,
         _ => Certainty::Guess,
     };
-    k.time = match day {
+    let time = match day {
         Some(d) if d == today => Time::Today,
         Some(d) if d.saturating_add(1) == today => Time::Yesterday,
         Some(d) => Time::Day(d),
         None => Time::None,
     };
-    Some((k, certainty))
+    Some(where_content(subject, place).time(time).certainty(certainty).register(a.reg).plan())
 }
 
 fn told(a: &Ask, t: Target) -> Told {
@@ -303,16 +291,11 @@ fn told(a: &Ask, t: Target) -> Told {
     match t {
         Target::Here => {
             let k = match at(g, a.me).and_then(|s| s.place).and_then(|p| world.places.get(p.index())) {
-                Some(p) => where_content(Arg::Addressee, p),
-                None => {
-                    let mut k = Content::new(Concept::Be);
-                    k.agent = Arg::Addressee;
-                    k.place = the(Concept::Town);
-                    k
-                }
+                Some(p) => where_content(Np::Addressee, p),
+                None => Say::new(Act::Assert, Concept::Be).agent(Np::Addressee).place(the(Concept::Town)),
             };
             // A stranger who stands in the open does not know where that is.
-            (a.me.index() < g.sim.bodies().len() || at(g, a.me).is_some_and(|s| s.place.is_some())).then_some(()).and(sure(k))
+            (a.me.index() < g.sim.bodies().len() || at(g, a.me).is_some_and(|s| s.place.is_some())).then_some(()).and(sure(a, k))
         }
         Target::Called => {
             let name = match at(g, a.me).and_then(|s| s.place).and_then(|p| world.places.get(p.index())) {
@@ -320,30 +303,24 @@ fn told(a: &Ask, t: Target) -> Told {
                 None if a.me.index() < g.sim.bodies().len() => world.name.clone(),
                 None => return None,
             };
-            let mut k = Content::new(Concept::Be);
-            k.agent = Arg::Thing { concept: Concept::Place, det: Det::The, referent: None };
-            k.thing = Arg::Name(name);
-            sure(k)
+            sure(a, Say::new(Act::Assert, Concept::Be).agent(Np::The(Concept::Place)).thing(Np::Name(name)))
         }
         Target::TownCalled => {
             // a resident knows the name of the town; a stranger who is not of it does not
             if a.me.index() >= g.sim.bodies().len() {
                 return None;
             }
-            let mut k = Content::new(Concept::Be);
-            k.agent = the(Concept::Town);
-            k.thing = Arg::Name(world.name.clone());
-            sure(k)
+            sure(a, Say::new(Act::Assert, Concept::Be).agent(the(Concept::Town)).thing(Np::Name(world.name.clone())))
         }
         Target::Kind(kinds, concept) => {
             let p = nearest(a, &known, |p| kinds.contains(&p.kind))?;
-            sure(named(the(concept), p))
+            sure(a, named(the(concept), p))
         }
         Target::Trade(trades, concept) => {
             // The place of work of someone of the trade, as far as the place is known.
             let works: Vec<PlaceId> = world.people.iter().filter(|p| trades.contains(&p.trade.as_str())).map(|p| p.work).collect();
             let p = nearest(a, &known, |p| works.contains(&p.id))?;
-            sure(where_content(the(concept), p))
+            sure(a, where_content(the(concept), p))
         }
         Target::Person(name) => person(a, &name),
         Target::Distance(arg) => {
@@ -358,12 +335,20 @@ fn told(a: &Ask, t: Target) -> Told {
             };
             let from = at(g, a.asker)?.tile;
             let tiles = dist(from, p.entry);
-            let mut k = Content::new(Concept::Be);
             // "Is there an inn nearby?" names the place that is there; "Is the inn near?" says "it"
-            k.agent = match &arg {
-                Arg::Thing { concept, det: Det::A, .. } => the(*concept),
-                _ => Arg::Third(2),
-            };
+            // (`Arg::Third(2)`, not in `Say`: that one is made as before)
+            if let Arg::Thing { concept, det: Det::A, .. } = &arg {
+                let s = Say::new(Act::Assert, Concept::Be).agent(the(*concept));
+                return sure(a, if tiles <= NEAR {
+                    s.quality(Quality::Near)
+                } else if tiles <= WALK {
+                    s.thing(Np::Name("a short walk".to_string()))
+                } else {
+                    s.quality(Quality::Far)
+                });
+            }
+            let mut k = Content::new(Concept::Be);
+            k.agent = Arg::Third(2);
             if tiles <= NEAR {
                 k.quality = Some(Quality::Near);
             } else if tiles <= WALK {
@@ -371,12 +356,12 @@ fn told(a: &Ask, t: Target) -> Told {
             } else {
                 k.quality = Some(Quality::Far);
             }
-            sure(k)
+            Some(SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(k), cue: None }, certainty: Certainty::Sure, register: a.reg, emoji: false })
         }
-        Target::Sleep => Some((doing(Concept::Sleep, nearest(a, &known, |p| p.kind == PlaceKind::Tavern)?), Certainty::Sure)),
+        Target::Sleep => sure(a, doing(Concept::Sleep, nearest(a, &known, |p| p.kind == PlaceKind::Tavern)?)),
         Target::Eat => {
             let p = nearest(a, &known, |p| p.kind == PlaceKind::Tavern).or_else(|| nearest(a, &known, |p| p.kind == PlaceKind::Store))?;
-            sure(doing(Concept::Eat, p))
+            sure(a, doing(Concept::Eat, p))
         }
     }
 }
@@ -385,14 +370,8 @@ fn told(a: &Ask, t: Target) -> Told {
 /// is not known is "I don't know."
 pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     let t = target(act, c)?;
-    let (content, certainty) = match told(a, t) {
-        Some((k, cert)) => (Some(k), cert),
-        None => (None, Certainty::DontKnow),
-    };
-    // What the asker may do is offered ("You can sleep at ..."); the rest is asserted.
-    let offer = content.as_ref().is_some_and(|k| matches!(k.pred, Concept::Sleep | Concept::Eat));
-    let act = if offer { Act::Offer } else { Act::Assert };
-    Some(SpeechPlan { utt: Utterance { act, content, cue: None }, certainty, register: a.reg, emoji: false })
+    // What the asker may do is offered ("You can sleep at ..."; `doing`); the rest is asserted.
+    Some(told(a, t).unwrap_or_else(|| Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).plan()))
 }
 
 #[cfg(test)]
