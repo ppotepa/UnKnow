@@ -152,17 +152,32 @@ fn clauses_of(rest: &str) -> Vec<Clause> {
     // "the" in its place, and the quantity is put back into the clauses.
     let quantity = |i: usize| {
         let w = lower(&words[i]);
-        (w.parse::<u32>().is_ok() || number_word(&w).is_some()) && words.get(i + 1).is_some_and(|n| n.chars().all(char::is_alphabetic) && !matches!(lower(n).as_str(), "coin" | "coins"))
+        (w.parse::<u32>().is_ok() || number_word(&w).is_some()) && words.get(i + 1).is_some_and(|n| n.chars().all(char::is_alphabetic))
     };
     let cut: Vec<String> = (0..words.len()).map(|i| if quantity(i) { "the".to_string() } else { words[i].clone() }).collect();
     let refs: Vec<&str> = cut.iter().map(String::as_str).collect();
     let mut out = Vec::new();
     for mut s in segment(&refs) {
-        // the segmentation's words are the line's without its punctuation
+        // the segmentation's words are the line's without its punctuation, "can not" joined: walk the two together
         let kept: Vec<usize> = (0..words.len()).filter(|i| words[*i].chars().any(char::is_alphanumeric)).collect();
-        if s.words.len() == kept.len() {
-            s.words = s.words.iter().enumerate().map(|(j, w)| if quantity(kept[j]) { words[kept[j]].clone() } else { w.clone() }).collect();
+        let (mut j, mut k) = (0, 0);
+        let mut back = s.words.clone();
+        while j < s.words.len() && k < kept.len() {
+            let w = cut[kept[k]].to_lowercase();
+            if s.words[j].to_lowercase() == w {
+                if quantity(kept[k]) {
+                    back[j] = words[kept[k]].clone();
+                }
+                j += 1;
+                k += 1;
+            } else if k + 1 < kept.len() && s.words[j].to_lowercase() == format!("{w}{}", cut[kept[k + 1]].to_lowercase()) {
+                j += 1;
+                k += 2;
+            } else {
+                break;
+            }
         }
+        s.words = back;
         if s.segments.len() != 1 {
             continue;
         }
@@ -828,6 +843,12 @@ mod probe_clauses {
     fn clauses() {
         let cx = LanguageContext::everything();
         for l in std::env::var("PROBE").unwrap_or_default().split('|') {
+            let toks = tokenize(l);
+            let w: Vec<String> = toks.iter().map(|t| t.t.clone()).collect();
+            let refs: Vec<&str> = w.iter().map(String::as_str).collect();
+            for sg in segment(&refs) {
+                eprintln!("CL seg {l:?}: words {:?} segs {:?}", sg.words, sg.segments.iter().map(|x| (x.span.clone(), x.verb.clone(), x.form, x.readings.len())).collect::<Vec<_>>());
+            }
             for c in simple_clauses(l) {
                 for f in frames_of(&c.group) {
                     let m = clause_message(&c, &f, &cx);
