@@ -43,11 +43,13 @@ pub struct Trade<'a> {
     pub known: Option<&'a [u32]>,
     /// What the one who answers holds of the one asking (a name, a trade, ...): `PlayerFacts::of(me, asker)`.
     pub facts: &'a [crate::player_facts::Fact],
+    /// The last line the one who answers said in this talk, as the plan that was worded: what "Repeat that." goes back to.
+    pub again: Option<&'a SpeechPlan>,
 }
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { organic: false, open: &[], suspicion: 0, known: None, facts: &[] };
+    pub const OLD: Trade<'static> = Trade { organic: false, open: &[], suspicion: 0, known: None, facts: &[], again: None };
 }
 
 /// What a listener says to one line: the plans of the parts, in the order of the sentences
@@ -733,6 +735,17 @@ fn respond_one(
         // is answered from the person's needs and mood.
         Act::Thank if tr.organic => Some((welcome(reg), None, 1 + slow)),
         Act::Apologize if tr.organic => Some((forgive(reg), None, 1 + slow)),
+        // Organic: the talk about the talk, "Repeat that.", "Are you sure?": from the last line said (answers/talk.rs).
+        _ if tr.organic && answers::talk::asks(utt.act, c) && answers::talk::reply(&answers::talk::Ask { me, asker, now, reg, g, again: tr.again }, utt.act, c).is_some() => {
+            let ask = answers::talk::Ask { me, asker, now, reg, g, again: tr.again };
+            Some((answers::talk::reply(&ask, utt.act, c)?, None, 2 + slow))
+        }
+        // Organic: requests and commands decided from the state of the one asked, with a reason (answers/requests.rs).
+        Act::Request if tr.organic && answers::requests::asks(utt.act, c) => {
+            let ask = answers::requests::Ask { me, asker, now, reg: direct(reg), g, willing: w };
+            let (said, deed) = answers::requests::reply(&ask, utt.act, c?)?;
+            Some((said, deed, 3 + slow))
+        }
         Act::AskWh(Wh::What)
             if tr.organic && c.is_some_and(|c| c.pred == Concept::Be && c.agent == Arg::Addressee && c.quality.is_some() && c.thing == Arg::None) =>
         {
@@ -764,8 +777,8 @@ fn respond_one(
             Some((said, None, 3 + slow))
         }
         // Organic: the one asked, about themselves: trade, home, workplace, kin (answers/own.rs).
-        Act::AskWh(Wh::What | Wh::Where | Wh::HowMuch) | Act::AskIf if tr.organic && answers::own::asks(utt.act, c) => {
-            let ask = answers::own::Ask { me, now, reg, g };
+        Act::AskWh(Wh::What | Wh::Where | Wh::HowMuch | Wh::Why) | Act::AskIf if tr.organic && answers::own::asks(utt.act, c) => {
+            let ask = answers::own::Ask { me, asker, now, reg, g };
             let mut said = answers::own::reply(&ask, utt.act, c?)?;
             said.register = direct(reg);
             Some((said, None, 3 + slow))
@@ -803,7 +816,7 @@ fn respond_one(
         Act::AskWh(Wh::Whose) => whose(me, c?, ctx, g, reg, slow),
         Act::AskIf if c.is_some_and(|c| c.pred == Concept::Have) => have(me, c?, ctx, g, reg, slow, tr.organic),
         Act::AskWh(Wh::HowMuch) | Act::Request
-            if c.is_some_and(|c| matches!(c.pred, Concept::Cost | Concept::Buy | Concept::Give | Concept::Take)) =>
+            if c.is_some_and(|c| matches!(c.pred, Concept::Cost | Concept::Buy | Concept::Give | Concept::Take) || (c.pred == Concept::Sell && c.agent == Arg::Addressee)) =>
         {
             price(me, asker, c?, ctx, g, reg, slow, tr)
         }
@@ -824,8 +837,18 @@ fn respond_one(
         }
         // "Here you are." or "Yes" with no price open (the deal is done, or none was asked): a word to the
         // player, never silence; the villagers do not thank one another.
-        Act::Accept => buy(me, asker, None, ctx, g, reg, slow, tr)
-            .or_else(|| (asker.index() >= g.sim.bodies().len()).then(|| (sure(Act::Thank, None), None, 2 + slow))),
+        Act::Accept => buy(me, asker, None, ctx, g, reg, slow, tr).or_else(|| {
+            if tr.organic {
+                // An "Ok." with nothing open is a short acknowledgement, or no word, never thanks.
+                let ask = answers::talk::Ask { me, asker, now, reg, g, again: tr.again };
+                return answers::talk::acknowledge(&ask, false).map(|p| (p, None, 1 + slow));
+            }
+            (asker.index() >= g.sim.bodies().len()).then(|| (sure(Act::Thank, None), None, 2 + slow))
+        }),
+        Act::Refuse if tr.organic && c.is_none() && open_quote(g, me, asker).is_none() => {
+            let ask = answers::talk::Ask { me, asker, now, reg, g, again: tr.again };
+            answers::talk::acknowledge(&ask, true).map(|p| (p, None, 1 + slow))
+        }
         // "Too much": the seller comes down by a bounded step, or holds. Nothing changes hands.
         Act::Refuse if c.is_some_and(|c| c.pred == Concept::Buy) && open_quote(g, me, asker).is_some() => {
             come_down(me, asker, ctx, g, reg, slow, tr)
@@ -842,7 +865,7 @@ fn respond_one(
         Act::Request if c.is_some_and(|c| c.pred == Concept::Lend && c.coins.is_some()) => {
             Some((lend_refusal(me, c?, g, reg), None, 3 + slow))
         }
-        Act::Request if c.is_some_and(|c| c.pred == Concept::Borrow) => borrow(me, asker, c?, ctx, g, reg, slow, today),
+        Act::Request if c.is_some_and(|c| c.pred == Concept::Borrow || (c.pred == Concept::Lend && c.coins.is_none() && matches!(c.thing, Arg::Thing { .. }))) => borrow(me, asker, c?, ctx, g, reg, slow, today),
         Act::Propose if c.is_some_and(|c| c.pred == Concept::Build) => road(me, c?, g, reg, slow),
         Act::Promise if c.is_some_and(|c| c.agent == Arg::Speaker && matches!(c.pred, Concept::Bring | Concept::Give)) => {
             let k = c?.clone();
@@ -873,7 +896,15 @@ fn respond_one(
         Act::Request if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && matches!(c.thing, Arg::Thing { .. })) => {
             price(me, asker, c?, ctx, g, reg, slow, tr)
         }
-        // A request that parsed but nothing grounds is refused, not misheard.
+        // A request that parsed but nothing grounds is refused with the reason the hour or the body gives; with none, the
+        // resident says they did not understand it (F5c step 3): nothing is refused for no reason.
+        Act::Request if tr.organic && w >= 25 => {
+            let ask = answers::requests::Ask { me, asker, now, reg: direct(reg), g, willing: w };
+            match c.and_then(|c| answers::requests::generic_refusal(&ask, c)) {
+                Some(p) => Some((p, None, 3 + slow)),
+                None => Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 3 + slow)),
+            }
+        }
         Act::Request if w >= 25 => Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 3 + slow)),
         Act::Assert if c.is_some_and(|c| c.pred == Concept::Name) => Some((sure(Act::Greet, None), None, 2 + slow)),
         Act::Assert | Act::Exclaim | Act::Warn if tr.organic => None,
@@ -964,6 +995,12 @@ fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Grou
                 if g.living.is_some() && own_things(g, me, kind).is_empty() {
                     return Some((no_have(concept, reg), None, 3 + slow));
                 }
+            }
+        }
+        // A thing the town keeps no stock of ("water"): the seller says they have none, not that they do not know.
+        if let Arg::Thing { concept, referent: None, .. } = c.thing {
+            if tr.organic && g.living.is_some() && kind_for(concept, me, g, tr.organic).is_none() && concept != Concept::Thing && !(c.pred == Concept::Buy && c.agent == Arg::Addressee) {
+                return Some((no_have(concept, reg), None, 3 + slow));
             }
         }
         return dk(reg);
@@ -1497,7 +1534,7 @@ fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mut Context, 
 }
 
 /// "What do you need?": the open question to one whose want or need cannot be met from here.
-fn ask_need(reg: Register) -> SpeechPlan {
+pub(crate) fn ask_need(reg: Register) -> SpeechPlan {
     Say::new(Act::AskWh(Wh::What), Concept::Need).agent(Np::Addressee).thing(Np::Asked).register(reg).plan()
 }
 

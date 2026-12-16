@@ -2,9 +2,15 @@
 //! Each file reads the question it answers and gives the plan of the answer; `reply.rs` dispatches.
 pub mod place;
 pub mod people;
+pub mod me;
 pub mod own;
+pub mod requests;
+pub mod talk;
 pub mod time;
 pub mod news;
+
+#[cfg(test)]
+mod asked_tests;
 
 #[cfg(test)]
 #[path = "../answers_native_tests.rs"]
