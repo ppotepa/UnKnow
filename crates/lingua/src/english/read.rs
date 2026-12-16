@@ -347,6 +347,14 @@ fn adopt(a: &mut Analysis) {
         return;
     }
     let Some(best) = a.seq.choices.first().filter(|c| matches!(c.alternatives[0].feature, Feature::Attach { .. } | Feature::Sense { .. })).map(|c| c.alternatives[0].reading.clone()) else { return };
+    // The same message as the older parser read keeps the older confidence: only the place of the
+    // phrase was open, not what was said.
+    let mut best = best;
+    if let Some(old) = a.readings.first() {
+        if old.utt.act == best.utt.act && old.certainty == best.certainty && old.confidence > best.confidence && a.seq.choices[0].alternatives.iter().any(|x| x.reading.utt == old.utt) {
+            best.confidence = old.confidence;
+        }
+    }
     a.readings = vec![best.clone()];
     a.sentences = vec![best];
     a.unsupported = None;
