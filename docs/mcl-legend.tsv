@@ -289,3 +289,12 @@ Distance	thing	[amount holder place]	map distance; 5L3b
 Duration	time	-	years in the town; 5L3b
 Talk	event	agent topic [recipient]	english Talk; 5L3c
 NoticeBoard	thing	[amount holder place]	board; 5L3c
+Hungry	quality	-	hunger felt; 5L7
+Brother	person	-	kin; 5L7
+Harvest	thing	[amount holder place]	the harvest; 5L7
+Mill	place	-	mill; 5L7
+Market	place	-	market day; 5L7
+Start	event	agent [theme time]	begin; 5L7
+Earlier	time	-	before now; 5L7
+Year	time	-	a year; 5L7
+Long	quality	-	long time or way; 5L7

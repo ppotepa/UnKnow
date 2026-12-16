@@ -136,7 +136,8 @@ fn cut_off_lines_mark_the_missing_role() {
         (QUALITY, Some("quality:n2")),
         (WH, None),
         (YES_NO, Some("quality:n2")),
-        (FEELING, Some("quality:n2")),
+        // "hungry" is a quality the reader knows, so the cut line reads as it does whole
+        (FEELING, None),
     ];
     for (text, role) in rows {
         let cut = said(text, CUT_OFF).unwrap();

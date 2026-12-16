@@ -29,10 +29,11 @@ const FEELING_WORDS: [(&str, &str); 6] = [
 ];
 
 /// A time said in a word or two: the legend's name and the words.
-const TIME_WORDS: [(&str, &str); 11] = [
+const TIME_WORDS: [(&str, &str); 12] = [
     ("Today", "today"),
     ("Tomorrow", "tomorrow"),
     ("Yesterday", "yesterday"),
+    ("Earlier", "earlier"),
     ("Morning", "in the morning"),
     ("Evening", "in the evening"),
     ("Night", "at night"),
