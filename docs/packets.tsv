@@ -177,7 +177,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 7L2	7	L	7L1	owner	open		A sheet of 60 exchanges for the owner to grade from 1 to 5	`docs/lingua-sheet.tsv`	the owner's grades recorded
 7L3	7	L	6L5	H	open		Ten long plays by probe, thirty lines each, several villagers, two seeds, read as text	`scripts` (probe files)	no nonsense; every silence has a reason the player can see
 7L4	7	L	6L2	S	done		The targets of lingua.md measured: written forms, known forms read, the round trip, the paired cases, coverage of the checklist by level, ti	runs; lingua.md	the table filled
-7L5	7	L	7L4	H	open		The experiment of rules against a small model written down before it is run: arms, measures, predictions, where the text comes from	lingua.md section 9	the owner has settled OD7 and OD3 or the defaults are named
+7L5	7	L	7L4	H	done		The experiment of rules against a small model written down before it is run: arms, measures, predictions, where the text comes from	lingua.md section 9	the owner has settled OD7 and OD3 or the defaults are named
 7L6	7	L	7L5	H	open		A generator of training pairs: MCL and text from the composer with its variety; typed lines with their readings and repairs from the logs	`lingua` (a tool), `app-headless`	pairs written for 100 days on 5 seeds
 7L7	7	L	7L1	S	open	yes	Optional: a word one edit from a known word is read as it, and the reply shows the corrected word	`english/read.rs`	the score on a misspelt copy of the corpus
 7S1	7	S	5S2	S	open		Levels of cognitive detail by distance from the player; an important event wakes anyone; history stays continuous	`town`, `sim`	far people think less often and the 30-day outcome is within a stated margin
