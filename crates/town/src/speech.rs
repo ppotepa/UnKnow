@@ -932,6 +932,7 @@ impl Chat {
     }
 
     /// What residents remember of their talks (empty unless `episodes` is on).
+    #[cfg(test)]
     pub(crate) fn episodes(&self) -> &crate::episodes::Episodes {
         &self.episodes
     }

@@ -1,0 +1,11 @@
+# OB: memory of conversations (`--organic episodes`)
+
+What exists: `crates/town/src/episodes.rs` keeps an `Episode` per ended talk and per resident who spoke in it: with whom, start and end, place, topics (the talk's `mentions`), questions asked of it (key of the words, key of the answer, answered or not), promises by either side, and how it ended (farewell, walked away, refused, quarrel). A pair keeps 6; topics blur after 3 days, questions after 7, the episode goes after 30. Hooks in `speech.rs`: `expire()` (settle drafts into episodes), `lang()` (topics of the last episode back into the reader's context when the talk reopens within a day), `speak` (the line is worded by `Episodes::turn`), one `Chat` field, hashed only with the switch on. Wording is the composer's: `lingua/src/english/lead.rs` ("As I said, ...", "You asked me that yesterday.", "You again.", "Back so soon?", "Good to see you again[, Ada].", "You said you would bring bread."). Tests: `episodes.rs` (unit), `episodes_tests.rs` (talks across an hour and a day, switch off), `lead.rs`.
+
+Lab (`docs/dialogs/organic-ob.txt`, seed 1, host; before = `dev-talk`, after = `dev-talk+episodes`):
+- Hello / wait 1h / Hello: "Hello." then "Hello."  ->  "Hello." then "Back so soon?"; after a day: "Good to see you again."; after a farewell and 20 min: "You again."
+- How much is the bread? twice: "The bread costs 2 coins." twice  ->  "As I said, the bread costs 2 coins." (same day, also after an hour); next day: "You asked me that yesterday. The bread costs 2 coins."
+- "I promise to bring bread tomorrow." / next day / Hello: "Hello."  ->  "Good to see you again. You said you would bring bread." (once)
+- bread, flour, wait 15 min / 3 h / a day, "I will take the cheaper one.": "Which one do you mean?"  ->  "The bread costs 2 coins." (it resolves to the bread; no sale because the open quote did not come back)
+
+Left: the reader does not read "As I said, ..." or "You again." (no reading, not a wrong one; `read.rs` is another worker's); the open quotes (`Conv.open`) are not restored, so "the cheaper one" is understood but the sale is not made; a promise is recalled only while `Chat.promised` still holds it; Deed::Leave by the resident is not told apart from walking away when the conversation is replaced; a talk in which the resident never speaks leaves no episode.
