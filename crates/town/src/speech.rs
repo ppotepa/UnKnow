@@ -460,6 +460,18 @@ pub enum Kept {
     Refused(&'static str),
 }
 
+/// What the reader was given for one line one listener took up (the dialogue lab, `Chat::set_lab`): the
+/// words, the context the thread gave, whether a conversation with the speaker existed, the analysis.
+#[derive(Clone, Debug)]
+pub struct ReadTrace {
+    pub line: u64,
+    pub listener: PersonId,
+    pub text: String,
+    pub conv: bool,
+    pub cx: LanguageContext,
+    pub analysis: Analysis,
+}
+
 pub struct Chat {
     used: bool,
     next_id: u64,
@@ -479,6 +491,8 @@ pub struct Chat {
     via: ViaCounts,
     /// The records of the lines said (3S9), kept only when asked for; in no hash.
     keep_said: bool,
+    /// The dialogue lab (`dialogs`): what the reader got for each line, kept only when asked for; in no hash.
+    lab: Option<Vec<ReadTrace>>,
     said_rows: Vec<String>,
     visitors: Vec<Stand>,
     outbox: Vec<(Spoken, Vec<Delivery>)>,
@@ -546,6 +560,7 @@ impl Chat {
             counters: Counters::default(),
             via: ViaCounts::default(),
             keep_said: false,
+            lab: None,
             said_rows: Vec::new(),
             visitors: Vec::new(),
             outbox: Vec::new(),
@@ -744,6 +759,24 @@ impl Chat {
     /// What listeners perceived of the last emissions, oldest first (organic mode only). In no hash.
     pub fn heard_log(&self) -> &[HeardSpeech] {
         &self.heard_log
+    }
+
+    /// Keeps what the reader got for each line from now on (the dialogue lab), or stops; in no hash.
+    pub fn set_lab(&mut self, on: bool) {
+        self.lab = on.then(Vec::new);
+    }
+
+    /// The reads kept since the last call; drained.
+    pub fn take_lab(&mut self) -> Vec<ReadTrace> {
+        self.lab.as_mut().map(std::mem::take).unwrap_or_default()
+    }
+
+    /// The thread between two people as it stands: referents, the last reading, the mentions
+    /// (newest first) and whether it is closed. None when they have none (never met, or stale).
+    pub fn thread_of(&self, a: PersonId, b: PersonId) -> Option<(Vec<Referent>, Option<Utterance>, Vec<lingua::english::reference::Mention>, bool)> {
+        let i = self.conv_of(a, b)?;
+        let c = &self.convs[i];
+        Some((c.refs.clone(), c.last.clone(), c.mentions.clone(), c.closed))
     }
 
     /// Keeps the rows of the lines said from now on (3S9), or stops.
@@ -997,6 +1030,12 @@ impl Chat {
             }
             let cx = self.lang(s.who, u.speaker, g);
             let a = Engine.analyze(&text, &cx);
+            if self.lab.is_some() {
+                let conv = self.conv_of(s.who, u.speaker).is_some();
+                if let Some(l) = self.lab.as_mut() {
+                    l.push(ReadTrace { line: u.id, listener: s.who, text: text.clone(), conv, cx: cx.clone(), analysis: a.clone() });
+                }
+            }
             let clear = a.readings.first().is_some_and(|r| r.confidence >= 50)
                 && a.unknown.is_empty() && a.class_only.is_empty()
                 && a.unsupported.is_none();

@@ -42,6 +42,7 @@ mod person_reward;
 mod trainlog;
 mod weights;
 mod leader_run;
+mod dialogs;
 #[cfg(test)] mod lines_pin;
 
 use std::io::{BufWriter, Write};
@@ -217,10 +218,16 @@ impl Town {
         town
     }
 
-    fn start(params: &Params, mut journal: Journal, file: Option<LogFile>, choices: Option<BufWriter<std::fs::File>>, run_file: Option<std::fs::File>, setup: RunSetup) -> std::io::Result<Town> {
+    fn start(params: &Params, journal: Journal, file: Option<LogFile>, choices: Option<BufWriter<std::fs::File>>, run_file: Option<std::fs::File>, setup: RunSetup) -> std::io::Result<Town> {
+        Self::start_edited(params, journal, file, choices, run_file, setup, None)
+    }
+
+    /// As `start`, with an edit of the generated world before the simulation is built from it (the dialogue lab's trait overrides).
+    fn start_edited(params: &Params, mut journal: Journal, file: Option<LogFile>, choices: Option<BufWriter<std::fs::File>>, run_file: Option<std::fs::File>, setup: RunSetup, edit: Option<&dyn Fn(&mut world::World)>) -> std::io::Result<Town> {
         let RunSetup { days, capture_choices, group_conversations, minds } = setup;
         #[allow(unused_mut)]
         let mut world = genesis::generate(params);
+        if let Some(e) = edit { e(&mut world); }
         #[cfg(test)]
         if MIDDLE.with(|m| m.get()) {
             for p in &mut world.people {
@@ -644,6 +651,9 @@ fn main() -> std::io::Result<()> {
     let mut record_path: Option<String> = None;
     let mut record_run_path: Option<String> = None;
     let mut args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|s| s == "dialogs") {
+        return dialogs::main(args.split_off(1));
+    }
     if args.as_slice() == ["--help"] {
         println!("uknown-headless [OPTIONS]\n\
   --seed N                  World seed\n\
@@ -688,6 +698,7 @@ fn main() -> std::io::Result<()> {
   --retain-log              Retain written log lines in memory\n\
   --verify-record PATH      Verify a decision record or run\n\
   --verify-run PATH         Strictly verify and replay a run record\n\
+  dialogs ...               The dialogue lab: dialogs --suite FILE [--profile P] [--out DIR] | --compare A B | --sample N --seed S (docs/dialogs.md)\n\
   --help                    Show this help");
         return Ok(());
     }

@@ -456,6 +456,16 @@ impl Life {
         self.chat.set_visitors(visitors);
     }
 
+    /// The dialogue lab: keeps what the reader got for each line (`dialogs`), or stops; in no hash.
+    pub fn set_lab(&mut self, on: bool) {
+        self.chat.set_lab(on);
+    }
+
+    /// The reads kept since the last call; drained.
+    pub fn take_lab(&mut self) -> Vec<speech::ReadTrace> {
+        self.chat.take_lab()
+    }
+
     /// The chat, for reading what it counts.
     pub fn chat(&self) -> &speech::Chat {
         &self.chat

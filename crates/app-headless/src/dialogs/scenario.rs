@@ -1,0 +1,208 @@
+//! The scenario file of the dialogue lab: plain text, one suite per file (`docs/dialogs/`).
+//!
+//! Lines before the first `scenario` set defaults for every scenario of the suite. Directives, one a line:
+//!
+//! ```text
+//! suite NAME                  (header only) the suite's name; the file name when absent
+//! scenario NAME               starts a scenario; `category WORD` names its group (default: the name up to the first dash)
+//! seed N                      the world seed
+//! profile P                   the profile the town runs (default dev-talk); `dialogs --profile` overrides it
+//! resident role baker         who is spoken to: the first person of that trade ...
+//! resident id 7               ... or a person by number
+//! place tavern                where they are met: a place kind or a name; searched for within two days (default: wherever they are)
+//! time 10:00                  the clock time of the first line on the first day (default 10:00)
+//! trait warmth=90 gossip=10   overrides: temperament (openness discipline sociability warmth neuroticism) and character traits, 0 to 100
+//! mood anxiety=40             overrides: tension of the resident, anxiety irritability suspicion, 0 to 100
+//! need hunger=80              overrides: hunger, 0 to 100
+//! say TEXT                    the player's line
+//! follow TEXT                 a line meant as a follow-up that needs the thread (indicator a applies)
+//! tell TEXT                   a line that tells the resident something about the player (indicator c applies)
+//! wait 30m | 2h | 1d | next day
+//! ```
+//!
+//! `#` starts a comment line. `end` closes a scenario (optional).
+
+use std::str::FromStr;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Sel {
+    Role(String),
+    Id(u32),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tag {
+    Plain,
+    Follow,
+    Tell,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Wait {
+    Secs(u64),
+    NextDay,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Step {
+    Say(String, Tag),
+    Wait(Wait),
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Edits {
+    pub traits: Vec<(String, u8)>,
+    pub mood: Vec<(String, u8)>,
+    pub needs: Vec<(String, u8)>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Scenario {
+    pub name: String,
+    pub category: String,
+    pub seed: u64,
+    pub profile: Option<String>,
+    pub sel: Sel,
+    pub place: Option<String>,
+    /// Seconds into the day of the first line.
+    pub time: u64,
+    pub edits: Edits,
+    pub steps: Vec<Step>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Suite {
+    pub name: String,
+    pub scenarios: Vec<Scenario>,
+}
+
+fn defaults() -> Scenario {
+    Scenario { name: String::new(), category: String::new(), seed: 1, profile: None, sel: Sel::Role("baker".into()), place: None, time: 10 * 3600, edits: Edits::default(), steps: Vec::new() }
+}
+
+fn pairs(rest: &str, what: &str) -> Result<Vec<(String, u8)>, String> {
+    rest.split_whitespace()
+        .map(|w| {
+            let (k, v) = w.split_once('=').ok_or_else(|| format!("{what}: write name=number, not {w:?}"))?;
+            let v = u8::from_str(v).ok().filter(|v| *v <= 100).ok_or_else(|| format!("{what}: {v:?} is not a number from 0 to 100"))?;
+            Ok((k.to_lowercase(), v))
+        })
+        .collect()
+}
+
+fn clock(w: &str) -> Result<u64, String> {
+    let (h, m) = w.split_once(':').ok_or_else(|| format!("bad time {w:?}; write HH:MM"))?;
+    let (h, m): (u64, u64) = (h.parse().map_err(|_| format!("bad time {w:?}"))?, m.parse().map_err(|_| format!("bad time {w:?}"))?);
+    if h < 24 && m < 60 { Ok(h * 3600 + m * 60) } else { Err(format!("bad time {w:?}")) }
+}
+
+fn wait(rest: &str) -> Result<Wait, String> {
+    let r = rest.trim().to_lowercase();
+    if r == "next day" || r == "tomorrow" {
+        return Ok(Wait::NextDay);
+    }
+    let (n, unit) = r.split_at(r.find(|c: char| !c.is_ascii_digit()).unwrap_or(r.len()));
+    let n: u64 = n.parse().map_err(|_| format!("bad wait {rest:?}; write 30m, 2h, 1d or next day"))?;
+    match unit {
+        "s" => Ok(Wait::Secs(n)),
+        "m" => Ok(Wait::Secs(n * 60)),
+        "h" => Ok(Wait::Secs(n * 3600)),
+        "d" => Ok(Wait::Secs(n * 86_400)),
+        _ => Err(format!("bad wait {rest:?}; write 30m, 2h, 1d or next day")),
+    }
+}
+
+/// Reads a suite file. `fallback` names the suite when the file has no `suite` line.
+pub fn parse_suite(fallback: &str, text: &str) -> Result<Suite, String> {
+    let mut name = fallback.to_string();
+    let mut base = defaults();
+    let mut cur: Option<Scenario> = None;
+    let mut done: Vec<Scenario> = Vec::new();
+    let finish = |cur: &mut Option<Scenario>, done: &mut Vec<Scenario>| -> Result<(), String> {
+        if let Some(s) = cur.take() {
+            if !s.steps.iter().any(|x| matches!(x, Step::Say(..))) {
+                return Err(format!("scenario {}: no line is said", s.name));
+            }
+            if done.iter().any(|d| d.name == s.name) {
+                return Err(format!("scenario {} appears twice", s.name));
+            }
+            done.push(s);
+        }
+        Ok(())
+    };
+    for (n, raw) in text.lines().enumerate() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let at = |e: String| format!("line {}: {e}", n + 1);
+        let (verb, rest) = line.split_once(char::is_whitespace).map_or((line, ""), |(v, r)| (v, r.trim()));
+        let target: &mut Scenario = cur.as_mut().unwrap_or(&mut base);
+        match verb {
+            "suite" => name = rest.to_string(),
+            "scenario" => {
+                finish(&mut cur, &mut done).map_err(at)?;
+                if rest.is_empty() {
+                    return Err(at("scenario needs a name".into()));
+                }
+                let mut s = base.clone();
+                s.name = rest.to_string();
+                s.category = rest.split('-').next().unwrap_or(rest).to_string();
+                cur = Some(s);
+            }
+            "end" => finish(&mut cur, &mut done).map_err(at)?,
+            "category" => target.category = rest.to_string(),
+            "seed" => target.seed = rest.parse().map_err(|_| at(format!("bad seed {rest:?}")))?,
+            "profile" => target.profile = Some(rest.to_string()),
+            "resident" => {
+                let (kind, who) = rest.split_once(char::is_whitespace).ok_or_else(|| at("write resident role NAME or resident id N".into()))?;
+                target.sel = match kind {
+                    "role" => Sel::Role(who.trim().to_lowercase()),
+                    "id" => Sel::Id(who.trim().parse().map_err(|_| at(format!("bad id {who:?}")))?),
+                    _ => return Err(at("write resident role NAME or resident id N".into())),
+                };
+            }
+            "place" => target.place = Some(rest.to_lowercase()).filter(|p| p != "any"),
+            "time" => target.time = clock(rest).map_err(at)?,
+            "trait" => target.edits.traits.extend(pairs(rest, "trait").map_err(at)?),
+            "mood" => target.edits.mood.extend(pairs(rest, "mood").map_err(at)?),
+            "need" => target.edits.needs.extend(pairs(rest, "need").map_err(at)?),
+            "say" | "follow" | "tell" | "wait" => {
+                let Some(s) = cur.as_mut() else { return Err(at(format!("{verb} outside a scenario"))) };
+                s.steps.push(match verb {
+                    "wait" => Step::Wait(wait(rest).map_err(at)?),
+                    _ if rest.is_empty() => return Err(at(format!("{verb} needs a line"))),
+                    "say" => Step::Say(rest.to_string(), Tag::Plain),
+                    "follow" => Step::Say(rest.to_string(), Tag::Follow),
+                    _ => Step::Say(rest.to_string(), Tag::Tell),
+                });
+            }
+            other => return Err(at(format!("unknown directive {other:?}"))),
+        }
+    }
+    finish(&mut cur, &mut done)?;
+    if done.is_empty() {
+        return Err("the suite has no scenario".into());
+    }
+    Ok(Suite { name, scenarios: done })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_suite_reads_defaults_overrides_and_steps() {
+        let t = "suite s\nseed 4\nprofile dev-talk\n\nscenario greet-1\nresident id 3\ntime 09:30\ntrait warmth=90\nsay Hello.\nwait 30m\nfollow And you?\nscenario trade-1\ncategory shop\nsay How much is bread?\nwait next day\ntell I am a smith.\n";
+        let s = parse_suite("x", t).unwrap();
+        assert_eq!((s.name.as_str(), s.scenarios.len()), ("s", 2));
+        let g = &s.scenarios[0];
+        assert_eq!((g.seed, g.sel.clone(), g.time, g.category.as_str()), (4, Sel::Id(3), 9 * 3600 + 1800, "greet"));
+        assert_eq!(g.steps, vec![Step::Say("Hello.".into(), Tag::Plain), Step::Wait(Wait::Secs(1800)), Step::Say("And you?".into(), Tag::Follow)]);
+        let t = &s.scenarios[1];
+        assert_eq!((t.category.as_str(), t.sel.clone(), t.edits.traits.len()), ("shop", Sel::Role("baker".into()), 0));
+        assert_eq!(t.steps[1], Step::Wait(Wait::NextDay));
+        assert!(parse_suite("x", "scenario a\nwait 5m\n").unwrap_err().contains("no line is said"));
+        assert!(parse_suite("x", "scenario a\nsay hi\nbogus x\n").unwrap_err().contains("line 3"));
+    }
+}

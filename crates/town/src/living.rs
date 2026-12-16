@@ -391,6 +391,13 @@ impl Living {
         }
     }
 
+    /// Sets a person's hunger (the dialogue lab's `need hunger=N`), clamped to 100.
+    pub fn set_hunger(&mut self, who: PersonId, v: u8) {
+        if let Some(h) = self.hunger.get_mut(who.index()) {
+            *h = v.min(100);
+        }
+    }
+
     /// Hunger of a person, 0 (fed) to 100.
     pub fn hunger(&self, who: PersonId) -> u8 {
         self.hunger.get(who.index()).copied().unwrap_or(0)
