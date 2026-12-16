@@ -183,3 +183,27 @@ fn intent_unclean() {
         println!("{} {l}", if ok { "clean  " } else { "UNCLEAN" });
     }
 }
+
+/// Packet OB: what the composer says to one it remembers reads back (round trip).
+#[test]
+fn lead_ins_and_known_greetings_of_the_composer_read_back() {
+    use super::lead::{asked_before, greeting_known, Asked, Known};
+    for how in [Known::Again, Known::Soon, Known::Warm] {
+        let g = greeting_known(how, None);
+        assert_eq!(first(&g).map(|u| u.act), Some(Act::Greet), "{g}");
+        assert!(clean(&g), "{g}");
+    }
+    let g = greeting_known(Known::Warm, Some("Ada"));
+    assert_eq!(first(&g).map(|u| u.act), Some(Act::Greet), "{g}");
+    for plain in ["The bread costs 2 coins.", "I have eight loaves.", "It is the morning."] {
+        for how in [Asked::AsSaid, Asked::Yesterday, Asked::Before] {
+            let said = asked_before(how, plain);
+            assert_eq!(first(&said), first(plain), "{said}");
+            let a = read::analyze(&said, &cx());
+            assert!(a.unknown.is_empty() && a.unsupported.is_none(), "{said}");
+        }
+    }
+    for l in ["Like I said, the bread costs 2 coins.", "As I said, where is the inn?"] {
+        assert!(clean(l), "{l}");
+    }
+}

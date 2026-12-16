@@ -74,6 +74,7 @@ struct Data {
     start: Vec<Soft>,
     any: Vec<Soft>,
     end: Vec<Soft>,
+    lead: Vec<Soft>,
     intents: Vec<Intent>,
 }
 
@@ -201,7 +202,7 @@ fn pattern(src: &str, classes: &[(String, Vec<Vec<String>>)], casual: &[(String,
 }
 
 fn parse(src: &str) -> Data {
-    let mut d = Data { casual: Vec::new(), start: Vec::new(), any: Vec::new(), end: Vec::new(), intents: Vec::new() };
+    let mut d = Data { casual: Vec::new(), start: Vec::new(), any: Vec::new(), end: Vec::new(), lead: Vec::new(), intents: Vec::new() };
     let mut classes: Vec<(String, Vec<Vec<String>>)> = Vec::new();
     let mut section = String::new();
     for raw in src.lines() {
@@ -209,7 +210,7 @@ fn parse(src: &str) -> Data {
         if line.is_empty() {
             continue;
         }
-        if let Some(h) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')).filter(|h| matches!(*h, "casual" | "words" | "softener-start" | "softener-any" | "softener-end") || h.starts_with("intent ")) {
+        if let Some(h) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')).filter(|h| matches!(*h, "casual" | "words" | "softener-start" | "softener-any" | "softener-end" | "lead") || h.starts_with("intent ")) {
             section = h.trim().to_string();
             if let Some(rest) = section.strip_prefix("intent ") {
                 let mut it = rest.split_whitespace();
@@ -229,7 +230,7 @@ fn parse(src: &str) -> Data {
                 let name = k.trim().trim_start_matches('@').to_string();
                 classes.push((name, v.split('|').map(|a| words_of(a.trim())).collect()));
             }
-            "softener-start" | "softener-any" | "softener-end" => {
+            "softener-start" | "softener-any" | "softener-end" | "lead" => {
                 let (body, before_wh) = match line.strip_suffix("~wh") {
                     Some(b) => (b, true),
                     None => (line, false),
@@ -238,6 +239,7 @@ fn parse(src: &str) -> Data {
                 let s = Soft { parts, before_wh };
                 match section.as_str() {
                     "softener-start" => d.start.push(s),
+                    "lead" => d.lead.push(s),
                     "softener-any" => d.any.push(s),
                     _ => d.end.push(s),
                 }
@@ -547,4 +549,38 @@ pub fn canonical_of(name: &str) -> Option<&'static str> {
 /// What a class says of its canonical line (act and verb), and the examples it lists.
 pub fn spec(name: &str) -> Option<(&'static str, &'static [String])> {
     data().intents.iter().find(|i| i.name == name).map(|i| (i.reads.as_str(), i.examples.as_slice()))
+}
+
+/// The line without a lead-in that repeats what was said ("As I said, ..."): what is left of the typed
+/// text, from the first word after the lead. None when the line has no such lead or nothing follows it.
+pub fn lead_rest(text: &str) -> Option<String> {
+    let d = data();
+    if d.lead.is_empty() {
+        return None;
+    }
+    // the words with the byte where each one ends
+    let mut toks: Vec<Word> = Vec::new();
+    let mut ends: Vec<usize> = Vec::new();
+    let mut start: Option<usize> = None;
+    for (i, c) in text.char_indices().chain(std::iter::once((text.len(), ' '))) {
+        if c.is_alphanumeric() {
+            start.get_or_insert(i);
+        } else if let Some(b) = start.take() {
+            let w = &text[b..i];
+            toks.push(Word { t: lower(w), o: w.to_string() });
+            ends.push(i);
+        }
+    }
+    for l in &d.lead {
+        let mut caps = Vec::new();
+        if let Some(n) = walk(&l.parts, &toks, 0, false, &mut caps) {
+            if n > 0 && n < toks.len() {
+                let rest = text[ends[n - 1]..].trim_start_matches(|c: char| !c.is_alphanumeric());
+                if !rest.is_empty() {
+                    return Some(rest.to_string());
+                }
+            }
+        }
+    }
+    None
 }

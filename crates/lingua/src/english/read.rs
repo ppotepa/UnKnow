@@ -324,6 +324,21 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     if let Some(a) = super::reference::resolve(text, cx) {
         return a;
     }
+    // A lead-in that repeats what was said ("As I said, ...") is dropped; the rest is read, and its places moved back.
+    if let Some(rest) = super::intents::lead_rest(text) {
+        let skip = text.len() - rest.len();
+        let mut a = analyze(&rest, cx);
+        let shift = |s: &mut (usize, usize)| *s = (s.0 + skip, s.1 + skip);
+        a.unknown.iter_mut().for_each(shift);
+        a.class_only.iter_mut().for_each(shift);
+        a.unsupported.iter_mut().for_each(shift);
+        for m in &mut a.seq.messages {
+            shift(&mut m.span);
+            m.unknown.iter_mut().for_each(shift);
+        }
+        a.seq.choices.retain(|c| c.alternatives.iter().all(|x| matches!(x.feature, super::sequence::Feature::Force(_))));
+        return a;
+    }
     let direct = analyze_plain(text, cx);
     // The paraphrase classes (`data/intents.txt`): a line of a class is read as the class's own line,
     // and the line as typed stays the one that is quoted. A line of no class reads as it did, except

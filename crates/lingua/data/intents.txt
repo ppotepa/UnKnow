@@ -129,6 +129,14 @@ k = ok
 whn = when
 hm = hmm
 
+[lead]
+# what a resident who remembers puts before a line (packet OB); the rest is read as usual
+(as|like) i (said|told you|mentioned) [before|earlier|already|yesterday]
+(as|like) i (just|already) (said|told you|mentioned)
+you asked me that (yesterday|before|already|earlier|the other day|again)
+you already asked me that
+you (have|had) asked me that [before|already]
+
 [softener-start]
 excuse me
 pardon me
@@ -509,6 +517,13 @@ i am (going to|about to) (go|leave|head off|head out)
 [intent greeting always]
 canonical: Hello.
 reads: Greet -
+e: You again.
+e: Back so soon?
+you again
+back so soon
+good to see you again
+good to see you again {name}
+nice to see you again {name}
 e: yo
 e: Well met.
 e: Hail.
