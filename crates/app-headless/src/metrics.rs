@@ -355,6 +355,10 @@ pub fn report(town: &crate::Town, stage: Option<&crate::chat_script::Stage>) {
         println!("speech-metrics organic_lines={} with_motive={} motive_share_pm={} silent={} deferred={} refused={}", t.lines, t.motived, pm(u64::from(t.motived), u64::from(t.lines)), t.silent, t.deferred, t.refused);
         let c = town.life.chat().counters();
         println!("speech-metrics replies={} refusals={} curt={} cut_in={}", c.replies, c.refusals, c.curt, c.cut_in);
+        if town.life.organic().deceit {
+            let l = town.life.lies();
+            println!("speech-metrics lies={} found_out={} deny={} understate={} put_off={}", l.len(), l.iter().filter(|x| x.found.is_some()).count(), l.iter().filter(|x| x.how == town::deceit::How::Deny).count(), l.iter().filter(|x| x.how == town::deceit::How::Understate).count(), l.iter().filter(|x| x.how == town::deceit::How::PutOff).count());
+        }
         // The share by what the candidate was; lines that came by the reply path have no candidate.
         let said: u32 = t.by_class.iter().sum();
         let mut kinds: Vec<String> = town::motive::Class::ALL.iter().map(|c| format!("{}:{}", c.word(), pm(u64::from(t.by_class[*c as usize]), u64::from(t.lines)))).collect();

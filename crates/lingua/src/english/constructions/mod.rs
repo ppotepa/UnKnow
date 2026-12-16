@@ -17,6 +17,7 @@
 //! are in [`register`], as families of paraphrase read from the table. [`say`] and [`construct`]
 //! are the plain register; [`say_in`] and [`construct_in`] take another.
 
+pub(crate) mod challenge;
 mod joined;
 pub mod read;
 mod register;
