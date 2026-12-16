@@ -20,7 +20,7 @@
 //! language has no compass concept, so an answer names the place and does not say in which direction it lies.
 use kernel::{GameTime, PersonId, PlaceId};
 use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Time, Utterance, Wh};
-use world::{PlaceKind, Place, Where, When};
+use world::{PlaceKind, Place, Site, Moment};
 
 use crate::speech::Ground;
 
@@ -152,13 +152,13 @@ fn public(k: PlaceKind) -> bool {
 }
 
 /// The place a held claim puts someone at (or near), and the day it was seen, when it says so.
-fn held_place(f: &world::Frame) -> Option<(PlaceId, Option<u32>)> {
+fn held_place(f: &world::Gist) -> Option<(PlaceId, Option<u32>)> {
     let day = match f.time {
-        When::Day(d) | When::About(d) => Some(d),
+        Moment::Day(d) | Moment::About(d) => Some(d),
         _ => None,
     };
     match f.place {
-        Where::At(p) | Where::Near(p) => Some((p, day)),
+        Site::At(p) | Site::Near(p) => Some((p, day)),
         _ => None,
     }
 }
@@ -187,7 +187,7 @@ fn known_places(a: &Ask) -> Vec<PlaceId> {
         }
     }
     for h in g.soc.minds.all_held(a.me) {
-        known.extend(held_place(h.claim.view()).map(|(p, _)| p));
+        known.extend(held_place(h.claim.gist()).map(|(p, _)| p));
     }
     known.sort();
     known.dedup();
@@ -272,8 +272,8 @@ fn person(a: &Ask, name: &str) -> Told {
         .all_held(a.me)
         .into_iter()
         .filter_map(|h| {
-            let f = *h.claim.view();
-            let named = f.agent == world::Ref::Person(who) || f.patient == world::Ref::Person(who);
+            let f = *h.claim.gist();
+            let named = f.agent == world::Who::Person(who) || f.patient == world::Who::Person(who);
             let (place, day) = held_place(&f).filter(|_| named && f.asserts())?;
             Some((day.unwrap_or(0), h.confidence.0, place, day))
         })
@@ -405,8 +405,8 @@ mod tests {
     use overmind::{Persona, Society};
     use sim::Sim;
     use world::things::Stand;
-    use know::fx::{Belief, FrameForms};
-    use world::{Evidence, Frame, Params, Pos, Ref, Sheet, Skill, Temperament, Verb};
+    use know::fx::{Belief, GistForms};
+    use world::{Evidence, Gist, Params, Pos, Who, Sheet, Skill, Temperament};
 
     struct Town {
         sim: Sim,
@@ -446,7 +446,7 @@ mod tests {
         }
 
         fn hold(&mut self, who: PersonId, about: PersonId, at: PlaceId, day: u32, confidence: u8) {
-            let claim = Frame::new(Verb::Dwell).agent(Ref::Person(about)).at(Where::At(at)).on(When::Day(day));
+            let claim = Gist::new("Live").agent(Who::Person(about)).at(Site::At(at)).on(Moment::Day(day));
             let b = Belief {
                 claim,
                 confidence: Unit::from_percent(confidence),

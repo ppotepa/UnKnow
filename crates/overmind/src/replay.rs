@@ -6,7 +6,7 @@ use crate::{Policy, Rules, Situation};
 use kernel::{GameTime, PersonId, PlaceId, Unit};
 use talk::{read, Act, Lever, Outcome, Reading, Tone, Weight, Move};
 use know::{claim::Claim, Held};
-use world::{Evidence, Names, Relation, Sheet, Skill, Temperament, Tension};
+use world::{Evidence, Namer, Relation, Sheet, Skill, Temperament, Tension};
 use world::items::Item;
 
 const KEYS: [&str; 34] = ["phase", "me", "actor", "target", "act", "tone", "topic", "warmth", "tension", "toward", "met", "honest", "levers", "specificity", "heard_by", "outcome", "about", "bears", "mood", "earshot", "overheard", "heard", "place", "today", "deal", "stock", "wants", "purse", "rank", "view", "weight", "sheet", "traits", "ops"];
@@ -68,13 +68,13 @@ pub(crate) fn parse_op(v: &str) -> Option<Op> {
     })
 }
 
-/// Decodes exactly one P2 policy record (or a P1 line, written before 4L1a with the frame's token,
-/// which is read and checked against its own form). Unknown versions, missing/duplicate fields,
+/// Decodes exactly one P2 policy record (a P1 line, written before 4L1a with the frame's token, is
+/// refused since 4L1h3: the frame's spelling is not read any more). Unknown versions, missing/duplicate fields,
 /// malformed values and duplicate lines fail closed.
 pub fn decode_record_phase(record: &str) -> Option<(Situation, RecordPhase, Vec<Op>)> {
     let mut lines = record.lines().filter(|line| line.starts_with("P1|") || line.starts_with("P2|"));
     let line = lines.next()?;
-    let legacy = line.starts_with("P1|");
+    if line.starts_with("P1|") { return None; }
     if lines.next().is_some() { return None; }
     let mut fields = Vec::new();
     for part in line.split('|').skip(1) {
@@ -139,8 +139,8 @@ pub fn decode_record_phase(record: &str) -> Option<(Situation, RecordPhase, Vec<
     if num::<u16>(get("warmth")?)? != s.temperament.warmth.0 || !valid_situation(&s, phase) { return None; }
     // Re-encoding rejects noncanonical numbers, duplicated semantic fields that
     // disagree, and any value normalization that would change the record.
-    let canonical = crate::record::record_phase_as(&s, &CanonicalNames, &reply_ops, phase, legacy);
-    let canonical_line = canonical.lines().find(|candidate| candidate.starts_with(if legacy { "P1|" } else { "P2|" }))?;
+    let canonical = crate::record::record_phase(&s, &CanonicalNames, &reply_ops, phase);
+    let canonical_line = canonical.lines().find(|candidate| candidate.starts_with("P2|"))?;
     if canonical_line != line { return None; }
     Some((s, phase, reply_ops))
 }
@@ -174,7 +174,7 @@ fn valid_situation(s: &Situation, phase: RecordPhase) -> bool {
 }
 
 struct CanonicalNames;
-impl Names for CanonicalNames {
+impl Namer for CanonicalNames {
     fn person(&self, p: PersonId) -> String { format!("person{}", p.0) }
     fn place(&self, p: PlaceId) -> String { format!("place{}", p.0) }
     fn kind(&self, k: u8) -> String { format!("kind{k}") }

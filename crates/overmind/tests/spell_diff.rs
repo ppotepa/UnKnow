@@ -7,11 +7,11 @@
 use kernel::{PersonId, PlaceId};
 use know::claim::Claim;
 use overmind::{spell_claim, spell_message};
-use world::{Mode, Names, Ref, Role as FRole, Thing as FThing, Verb, When, Where};
+use world::{Stance, Namer, Who, Facet as FRole, Stuff as FThing, Moment, Site};
 
 struct N;
 
-impl Names for N {
+impl Namer for N {
     fn person(&self, p: PersonId) -> String {
         ["you", "edda", "tom", "ada", "bram"].get(p.index()).map_or("Some One".to_string(), |s| s.to_string())
     }
@@ -32,60 +32,60 @@ impl Names for N {
     }
 }
 
-fn base(v: Verb) -> Claim {
+fn base(v: &'static str) -> Claim {
     let mut c = Claim::event(v);
-    if v.takes(FRole::Agent) {
-        c = c.agent(Ref::Beast(0));
+    if world::takes(v, FRole::Agent) {
+        c = c.agent(Who::Beast(0));
     }
-    if v.takes(FRole::Patient) {
-        c = c.patient(Ref::Person(PersonId(12)));
+    if world::takes(v, FRole::Patient) {
+        c = c.patient(Who::Person(PersonId(12)));
     }
-    if v.takes(FRole::Thing) {
+    if world::takes(v, FRole::Thing) {
         c = c.thing(FThing::Coins(5));
     }
-    if v.takes(FRole::Place) {
-        c = c.at(Where::At(PlaceId(4)));
+    if world::takes(v, FRole::Place) {
+        c = c.at(Site::At(PlaceId(4)));
     }
-    if v.takes(FRole::Time) {
-        c = c.on(When::Day(61));
+    if world::takes(v, FRole::Time) {
+        c = c.on(Moment::Day(61));
     }
     c
 }
 
-const REFS: [Ref; 12] = [
-    Ref::Unknown,
-    Ref::Unspecified,
-    Ref::Someone,
-    Ref::SomeBeast,
-    Ref::Kind(0),
-    Ref::Kind(15),
-    Ref::Kind(200),
-    Ref::Person(PersonId(0)),
-    Ref::Person(PersonId(u32::MAX / 8)),
-    Ref::Beast(0),
-    Ref::Beast(3),
-    Ref::Town,
+const REFS: [Who; 12] = [
+    Who::Unknown,
+    Who::Unspecified,
+    Who::Someone,
+    Who::SomeBeast,
+    Who::Kind(0),
+    Who::Kind(15),
+    Who::Kind(200),
+    Who::Person(PersonId(0)),
+    Who::Person(PersonId(u32::MAX / 8)),
+    Who::Beast(0),
+    Who::Beast(3),
+    Who::Town,
 ];
-const PLACES: [Where; 7] =
-    [Where::Unknown, Where::Wild(7), Where::Outside, Where::InTown, Where::Near(PlaceId(5)), Where::At(PlaceId(4)), Where::At(PlaceId(0))];
-const TIMES: [When; 7] = [When::Unknown, When::LongAgo, When::Lately, When::About(40), When::About(61), When::Day(61), When::Day(0)];
+const PLACES: [Site; 7] =
+    [Site::Unknown, Site::Wild(7), Site::Outside, Site::InTown, Site::Near(PlaceId(5)), Site::At(PlaceId(4)), Site::At(PlaceId(0))];
+const TIMES: [Moment; 7] = [Moment::Unknown, Moment::LongAgo, Moment::Lately, Moment::About(40), Moment::About(61), Moment::Day(61), Moment::Day(0)];
 const THINGS: [FThing; 7] =
     [FThing::None, FThing::Item(1), FThing::Item(30), FThing::Coins(5), FThing::Fields, FThing::Help, FThing::Feeling(3)];
 
-fn modes() -> [Mode; 6] {
-    [Mode::Fact, Mode::Not, Mode::Maybe, Mode::Wants(Ref::Person(PersonId(3))), Mode::Asks(FRole::Agent), Mode::AsksIf]
+fn modes() -> [Stance; 6] {
+    [Stance::Fact, Stance::Not, Stance::Maybe, Stance::Wants(Who::Person(PersonId(3))), Stance::Asks(FRole::Agent), Stance::AsksIf]
 }
 
 /// For each verb: every rung of every role, one role at a time over a full claim and over an
 /// empty one, in every mode, and the claims that blurring those reaches.
-fn claims(v: Verb) -> Vec<Claim> {
+fn claims(v: &'static str) -> Vec<Claim> {
     let mut out = Vec::new();
     for start in [base(v), Claim::event(v)] {
         for r in REFS {
-            if v.takes(FRole::Agent) {
+            if world::takes(v, FRole::Agent) {
                 out.push(start.agent(r));
             }
-            if v.takes(FRole::Patient) {
+            if world::takes(v, FRole::Patient) {
                 out.push(start.patient(r));
             }
         }
@@ -114,9 +114,9 @@ fn claims(v: Verb) -> Vec<Claim> {
 }
 
 pub fn all_claims() -> Vec<Claim> {
-    let mut v: Vec<Claim> = Verb::ALL.into_iter().flat_map(claims).collect();
-    v.sort_by(|a, b| a.view().cmp(b.view()));
-    v.dedup_by(|a, b| a.view() == b.view());
+    let mut v: Vec<Claim> = world::Gist::VERBS.into_iter().flat_map(claims).collect();
+    v.sort_by(|a, b| a.gist().cmp(b.gist()));
+    v.dedup_by(|a, b| a.gist() == b.gist());
     v
 }
 
@@ -128,7 +128,7 @@ fn spell_claim_is_the_golden_spelling_over_the_set() {
     for c in &set {
         spelled.push_str(&spell_claim(c, &N));
         spelled.push('\n');
-        if c.exact() {
+        if true {
             exact += 1;
             // Read from the message alone.
             assert_eq!(spell_message(c.message(), &N), spell_claim(c, &N), "{}", c.spell_view());

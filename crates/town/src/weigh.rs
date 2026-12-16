@@ -11,7 +11,7 @@ use know::claim::Claim;
 use overmind::Society;
 use sim::Sim;
 use world::items::stock_for;
-use world::{About, Attribute, Feeling, Mode, PlaceKind, Ref, Thing, Verb, When, Where};
+use world::{About, Attribute, Feeling, Stance, PlaceKind, Who, Stuff, Moment, Site};
 
 use crate::claims::wish_to_kill;
 use crate::drive::friends;
@@ -22,19 +22,19 @@ use crate::intent::Intent;
 /// or a quarrel 30. A guess counts half; a denial, a wish or a question nothing.
 /// `threat` of a claim: the same, read from the view.
 pub fn threat_claim(c: &Claim) -> u32 {
-    let f = c.view();
+    let f = c.gist();
     let base = match f.verb {
-        Verb::Attack => 100,
-        Verb::Kill if matches!(f.patient, Ref::Person(_) | Ref::Kind(_) | Ref::Someone) => 100,
-        Verb::Ruin => 70,
-        Verb::Steal => 60,
-        Verb::Fright => 50,
-        Verb::Insult | Verb::Quarrel => 30,
+        "Attack" => 100,
+        "Kill" if matches!(f.patient, Who::Person(_) | Who::Kind(_) | Who::Someone) => 100,
+        "Ruin" => 70,
+        "Steal" => 60,
+        "Frighten" => 50,
+        "Insult" | "Quarrel" => 30,
         _ => 0,
     };
     match f.mode {
-        Mode::Fact => base,
-        Mode::Maybe => base / 2,
+        Stance::Fact => base,
+        Stance::Maybe => base / 2,
         _ => 0,
     }
 }
@@ -44,7 +44,7 @@ pub fn threat_claim(c: &Claim) -> u32 {
 /// outside or in town 30, anywhere else 20.
 /// `nearness` of a claim: the same, read from the view.
 pub fn nearness_claim(who: PersonId, c: &Claim, sim: &Sim, soc: &Society) -> u32 {
-    let f = c.view();
+    let f = c.gist();
     let me = sim.world().person(who);
     if f.done_to() == Some(who) {
         100
@@ -54,7 +54,7 @@ pub fn nearness_claim(who: PersonId, c: &Claim, sim: &Sim, soc: &Society) -> u32
         60
     } else if f.spot().is_some() {
         35
-    } else if matches!(f.place, Where::Outside | Where::InTown | Where::Wild(_)) {
+    } else if matches!(f.place, Site::Outside | Site::InTown | Site::Wild(_)) {
         30
     } else {
         20
@@ -64,10 +64,10 @@ pub fn nearness_claim(who: PersonId, c: &Claim, sim: &Sim, soc: &Society) -> u32
 /// How many of the roles a curious mind would want are still vague: who did
 /// it, where, and when.
 fn vague(c: &Claim) -> u32 {
-    let f = c.view();
-    let agent = !matches!(f.agent, Ref::Person(_) | Ref::Beast(_) | Ref::Town);
-    let place = !matches!(f.place, Where::At(_) | Where::Near(_) | Where::Wild(_));
-    let time = !matches!(f.time, When::Day(_));
+    let f = c.gist();
+    let agent = !matches!(f.agent, Who::Person(_) | Who::Beast(_) | Who::Town);
+    let place = !matches!(f.place, Site::At(_) | Site::Near(_) | Site::Wild(_));
+    let time = !matches!(f.time, Moment::Day(_));
     agent as u32 + place as u32 + time as u32
 }
 
@@ -75,13 +75,13 @@ fn vague(c: &Claim) -> u32 {
 /// strong body (Body 6 or more) or as the warden; give an item their trade stocks.
 /// `could_fill` of a claim: the same, read from the view.
 pub fn could_fill_claim(who: PersonId, c: &Claim, soc: &Society) -> bool {
-    let want = c.view();
+    let want = c.gist();
     let trade = soc.trades[who.index()].as_str();
     match want.verb {
-        Verb::Kill | Verb::Hunt => soc.people[who.index()].sheet.attribute(Attribute::Body) >= 6 || trade == "warden",
-        Verb::Need | Verb::Seek | Verb::Give => match want.thing {
-            Thing::Item(i) => stock_for(trade).iter().any(|&(it, _)| it as u8 == i),
-            Thing::Help | Thing::Work => true,
+        "Kill" | "Hunt" => soc.people[who.index()].sheet.attribute(Attribute::Body) >= 6 || trade == "warden",
+        "Need" | "Borrow" | "Give" => match want.thing {
+            Stuff::Item(i) => stock_for(trade).iter().any(|&(it, _)| it as u8 == i),
+            Stuff::Help | Stuff::Work => true,
             _ => false,
         },
         _ => false,
@@ -92,14 +92,14 @@ pub fn could_fill_claim(who: PersonId, c: &Claim, soc: &Society) -> bool {
 /// of a person, a theft, a fright, an insult, a quarrel. A beast ruining the
 /// fields is the board's own news and keeps nobody from a place.
 fn to_people(c: &Claim) -> bool {
-    let f = c.view();
-    f.verb != Verb::Ruin && !f.is_hunt()
+    let f = c.gist();
+    f.verb != "Ruin" && !f.is_hunt()
 }
 
 /// What the claim wishes for and whose wish it is, if it is a wish.
 fn wish(c: &Claim) -> Option<PersonId> {
-    match c.view().mode {
-        Mode::Wants(Ref::Person(p)) => Some(p),
+    match c.gist().mode {
+        Stance::Wants(Who::Person(p)) => Some(p),
         _ => None,
     }
 }
@@ -116,13 +116,13 @@ fn wish(c: &Claim) -> Option<PersonId> {
 /// - curiosity: 10, and 15 for each of doer, place and time still vague.
 /// `press` of a claim: the same, read from the view.
 pub fn press_claim(who: PersonId, c: &Claim, sim: &Sim, soc: &Society) -> [u8; 5] {
-    let f = c.view();
+    let f = c.gist();
     let threat = threat_claim(c);
     let near = nearness_claim(who, c, sim, soc);
     let safety = threat * near / 100;
     let farm = f.spot().is_some_and(|p| sim.world().place(p).kind == PlaceKind::Farm);
     let mine = sim.world().person(who).work;
-    let ruin = f.verb == Verb::Ruin && matches!(f.thing, Thing::Fields | Thing::Stores) && f.mode == Mode::Fact;
+    let ruin = f.verb == "Ruin" && matches!(f.thing, Stuff::Fields | Stuff::Stores) && f.mode == Stance::Fact;
     let food = if ruin && f.spot() == Some(mine) {
         70
     } else if ruin {
@@ -172,7 +172,7 @@ impl Scene<'_> {
     /// Whom to tell: the one it was done to when they are a friend or one's
     /// own and do not know, else for a threat the one who speaks for the town.
     fn tell_whom(&self, who: PersonId, c: &Claim) -> Option<PersonId> {
-        let f = c.view();
+        let f = c.gist();
         let close = |p: PersonId| self.soc.minds.kin_of(who).contains(&p) || friends(who, self.soc).contains(&p);
         let fresh = |p: PersonId| p != who && self.here(p) && !self.holds(p, c);
         if let Some(p) = f.done_to().filter(|&p| close(p) && fresh(p)) {
@@ -190,7 +190,7 @@ impl Scene<'_> {
     /// The intents that fit a frame for a person, `Nothing` last.
     /// `options` of a claim: the same list in the same order, read from the view.
     pub fn options_claim(&self, who: PersonId, c: &Claim, today: u32) -> Vec<Intent> {
-        let f = c.view();
+        let f = c.gist();
         let mut out = Vec::new();
         let threat = threat_claim(c);
         let me = self.sim.world().person(who);
@@ -213,15 +213,15 @@ impl Scene<'_> {
         // A posted frame covers this one, or this one it, only when both have the
         // same verb and mode (`Claim::covers` checks that first), so only those
         // posted frames are converted.
-        let on_board = self.posted.iter().filter(|p| p.view().verb == f.verb && p.view().mode == f.mode).any(|p| p.covers(c) || c.covers(p));
-        if threat > 0 && to_people(c) && f.spot().is_some() && f.mode == Mode::Fact && !on_board {
+        let on_board = self.posted.iter().filter(|p| p.gist().verb == f.verb && p.gist().mode == f.mode).any(|p| p.covers(c) || c.covers(p));
+        if threat > 0 && to_people(c) && f.spot().is_some() && f.mode == Stance::Fact && !on_board {
             out.push(Intent::post(c));
         }
         if let Some(r) = self.request_claim(who, c, threat) {
             out.push(r);
         }
         if let Some(to) = wish(c).filter(|&p| p != who && self.here(p) && could_fill_claim(who, c, self.soc)) {
-            let thing = if matches!(f.verb, Verb::Kill | Verb::Hunt) { Thing::Help } else { f.thing };
+            let thing = if matches!(f.verb, "Kill" | "Hunt") { Stuff::Help } else { f.thing };
             out.push(Intent::Offer { to, thing });
         }
         out.push(Intent::Nothing);
@@ -232,8 +232,8 @@ impl Scene<'_> {
     /// person, their own or their work, and they have coins to offer: a third
     /// of their purse, 2 to 15 coins.
     fn request_claim(&self, who: PersonId, c: &Claim, threat: u32) -> Option<Intent> {
-        let f = c.view();
-        let Ref::Beast(b) = f.agent else { return None };
+        let f = c.gist();
+        let Who::Beast(b) = f.agent else { return None };
         let me = self.sim.world().person(who);
         let mine = f.done_to() == Some(who) || self.soc.minds.concerns_claim(who, c) || f.spot() == Some(me.work);
         let coins = self.soc.goods[who.index()].coins / 3;
@@ -253,29 +253,29 @@ impl Scene<'_> {
 /// old frame form as a test oracle until the end of its step). Test code only.
 #[cfg(test)]
 mod oracle {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use overmind::claim_of;
     use super::*;
-    use world::Frame;
+    use world::Gist;
 
-    pub fn threat_old(f: &Frame) -> u32 {
+    pub fn threat_old(f: &Gist) -> u32 {
         let base = match f.verb {
-            Verb::Attack => 100,
-            Verb::Kill if matches!(f.patient, Ref::Person(_) | Ref::Kind(_) | Ref::Someone) => 100,
-            Verb::Ruin => 70,
-            Verb::Steal => 60,
-            Verb::Fright => 50,
-            Verb::Insult | Verb::Quarrel => 30,
+            "Attack" => 100,
+            "Kill" if matches!(f.patient, Who::Person(_) | Who::Kind(_) | Who::Someone) => 100,
+            "Ruin" => 70,
+            "Steal" => 60,
+            "Frighten" => 50,
+            "Insult" | "Quarrel" => 30,
             _ => 0,
         };
         match f.mode {
-            Mode::Fact => base,
-            Mode::Maybe => base / 2,
+            Stance::Fact => base,
+            Stance::Maybe => base / 2,
             _ => 0,
         }
     }
 
-    pub fn nearness_old(who: PersonId, f: &Frame, sim: &Sim, soc: &Society) -> u32 {
+    pub fn nearness_old(who: PersonId, f: &Gist, sim: &Sim, soc: &Society) -> u32 {
         let me = sim.world().person(who);
         if f.done_to() == Some(who) {
             100
@@ -285,51 +285,51 @@ mod oracle {
             60
         } else if f.spot().is_some() {
             35
-        } else if matches!(f.place, Where::Outside | Where::InTown | Where::Wild(_)) {
+        } else if matches!(f.place, Site::Outside | Site::InTown | Site::Wild(_)) {
             30
         } else {
             20
         }
     }
 
-    fn vague_old(f: &Frame) -> u32 {
-        let agent = !matches!(f.agent, Ref::Person(_) | Ref::Beast(_) | Ref::Town);
-        let place = !matches!(f.place, Where::At(_) | Where::Near(_) | Where::Wild(_));
-        let time = !matches!(f.time, When::Day(_));
+    fn vague_old(f: &Gist) -> u32 {
+        let agent = !matches!(f.agent, Who::Person(_) | Who::Beast(_) | Who::Town);
+        let place = !matches!(f.place, Site::At(_) | Site::Near(_) | Site::Wild(_));
+        let time = !matches!(f.time, Moment::Day(_));
         agent as u32 + place as u32 + time as u32
     }
 
-    pub fn could_fill_old(who: PersonId, want: &Frame, soc: &Society) -> bool {
+    pub fn could_fill_old(who: PersonId, want: &Gist, soc: &Society) -> bool {
         let trade = soc.trades[who.index()].as_str();
         match want.verb {
-            Verb::Kill | Verb::Hunt => soc.people[who.index()].sheet.attribute(Attribute::Body) >= 6 || trade == "warden",
-            Verb::Need | Verb::Seek | Verb::Give => match want.thing {
-                Thing::Item(i) => stock_for(trade).iter().any(|&(it, _)| it as u8 == i),
-                Thing::Help | Thing::Work => true,
+            "Kill" | "Hunt" => soc.people[who.index()].sheet.attribute(Attribute::Body) >= 6 || trade == "warden",
+            "Need" | "Borrow" | "Give" => match want.thing {
+                Stuff::Item(i) => stock_for(trade).iter().any(|&(it, _)| it as u8 == i),
+                Stuff::Help | Stuff::Work => true,
                 _ => false,
             },
             _ => false,
         }
     }
 
-    fn to_people_old(f: &Frame) -> bool {
-        f.verb != Verb::Ruin && !f.is_hunt()
+    fn to_people_old(f: &Gist) -> bool {
+        f.verb != "Ruin" && !f.is_hunt()
     }
 
-    fn wish_old(f: &Frame) -> Option<PersonId> {
+    fn wish_old(f: &Gist) -> Option<PersonId> {
         match f.mode {
-            Mode::Wants(Ref::Person(p)) => Some(p),
+            Stance::Wants(Who::Person(p)) => Some(p),
             _ => None,
         }
     }
 
-    pub fn press_old(who: PersonId, f: &Frame, sim: &Sim, soc: &Society) -> [u8; 5] {
+    pub fn press_old(who: PersonId, f: &Gist, sim: &Sim, soc: &Society) -> [u8; 5] {
         let threat = threat_old(f);
         let near = nearness_old(who, f, sim, soc);
         let safety = threat * near / 100;
         let farm = f.spot().is_some_and(|p| sim.world().place(p).kind == PlaceKind::Farm);
         let mine = sim.world().person(who).work;
-        let ruin = f.verb == Verb::Ruin && matches!(f.thing, Thing::Fields | Thing::Stores) && f.mode == Mode::Fact;
+        let ruin = f.verb == "Ruin" && matches!(f.thing, Stuff::Fields | Stuff::Stores) && f.mode == Stance::Fact;
         let food = if ruin && f.spot() == Some(mine) {
             70
         } else if ruin {
@@ -356,7 +356,7 @@ mod oracle {
         [safety, food, belonging, regard, curiosity].map(|v| v.min(100) as u8)
     }
 
-    fn tell_whom_old(sc: &Scene, who: PersonId, f: &Frame) -> Option<PersonId> {
+    fn tell_whom_old(sc: &Scene, who: PersonId, f: &Gist) -> Option<PersonId> {
         let close = |p: PersonId| sc.soc.minds.kin_of(who).contains(&p) || friends(who, sc.soc).contains(&p);
         let fresh = |p: PersonId| p != who && sc.here(p) && sc.soc.minds.holds(p, f).is_none();
         if let Some(p) = f.done_to().filter(|&p| close(p) && fresh(p)) {
@@ -365,27 +365,27 @@ mod oracle {
         sc.office.filter(|&p| threat_old(f) > 0 && fresh(p))
     }
 
-    fn ask_whom_old(sc: &Scene, who: PersonId, f: &Frame) -> Option<PersonId> {
+    fn ask_whom_old(sc: &Scene, who: PersonId, f: &Gist) -> Option<PersonId> {
         let b = sc.soc.minds.holds(who, f)?;
         b.teller.filter(|&p| p != who && sc.here(p))
     }
 
-    fn request_old(sc: &Scene, posted: &[Frame], who: PersonId, f: &Frame, threat: u32) -> Option<Intent> {
-        let Ref::Beast(b) = f.agent else { return None };
+    fn request_old(sc: &Scene, posted: &[Gist], who: PersonId, f: &Gist, threat: u32) -> Option<Intent> {
+        let Who::Beast(b) = f.agent else { return None };
         let me = sc.sim.world().person(who);
         let mine = f.done_to() == Some(who) || sc.soc.minds.concerns(who, f) || f.spot() == Some(me.work);
         let coins = sc.soc.goods[who.index()].coins / 3;
         if threat == 0 || !mine || coins < 2 {
             return None;
         }
-        let want = Frame::new(Verb::Kill).agent(Ref::Someone).patient(Ref::Beast(b)).mode(Mode::Wants(Ref::Person(who)));
+        let want = Gist::new("Kill").agent(Who::Someone).patient(Who::Beast(b)).mode(Stance::Wants(Who::Person(who)));
         if posted.contains(&want) {
             return None;
         }
         Some(Intent::Request { want: claim_of(&want), reward: coins.min(15) as u16 })
     }
 
-    pub fn options_old(sc: &Scene, posted: &[Frame], who: PersonId, f: &Frame, today: u32) -> Vec<Intent> {
+    pub fn options_old(sc: &Scene, posted: &[Gist], who: PersonId, f: &Gist, today: u32) -> Vec<Intent> {
         let mut out = Vec::new();
         let threat = threat_old(f);
         let me = sc.sim.world().person(who);
@@ -406,14 +406,14 @@ mod oracle {
             }
         }
         let on_board = posted.iter().any(|p| p.covers(f) || f.covers(p));
-        if threat > 0 && to_people_old(f) && f.spot().is_some() && f.mode == Mode::Fact && !on_board {
+        if threat > 0 && to_people_old(f) && f.spot().is_some() && f.mode == Stance::Fact && !on_board {
             out.push(Intent::Post { claim: claim_of(f) });
         }
         if let Some(r) = request_old(sc, posted, who, f, threat) {
             out.push(r);
         }
         if let Some(to) = wish_old(f).filter(|&p| p != who && sc.here(p) && could_fill_old(who, f, sc.soc)) {
-            let thing = if matches!(f.verb, Verb::Kill | Verb::Hunt) { Thing::Help } else { f.thing };
+            let thing = if matches!(f.verb, "Kill" | "Hunt") { Stuff::Help } else { f.thing };
             out.push(Intent::Offer { to, thing });
         }
         out.push(Intent::Nothing);
@@ -427,60 +427,60 @@ mod tests {
     use super::*;
     use kernel::{PlaceId, Unit};
     use overmind::{claim_of, Persona};
-    use world::{Frame, Role, Sheet, Skill, Temperament};
+    use world::{Gist, Facet, Sheet, Skill, Temperament};
 
-    const REFS: [Ref; 12] = [
-        Ref::Unknown,
-        Ref::Unspecified,
-        Ref::Someone,
-        Ref::SomeBeast,
-        Ref::Kind(0),
-        Ref::Kind(15),
-        Ref::Kind(200),
-        Ref::Person(PersonId(0)),
-        Ref::Person(PersonId(u32::MAX / 8)),
-        Ref::Beast(0),
-        Ref::Beast(3),
-        Ref::Town,
+    const REFS: [Who; 12] = [
+        Who::Unknown,
+        Who::Unspecified,
+        Who::Someone,
+        Who::SomeBeast,
+        Who::Kind(0),
+        Who::Kind(15),
+        Who::Kind(200),
+        Who::Person(PersonId(0)),
+        Who::Person(PersonId(u32::MAX / 8)),
+        Who::Beast(0),
+        Who::Beast(3),
+        Who::Town,
     ];
-    const PLACES: [Where; 7] = [Where::Unknown, Where::Wild(7), Where::Outside, Where::InTown, Where::Near(PlaceId(5)), Where::At(PlaceId(4)), Where::At(PlaceId(0))];
-    const TIMES: [When; 7] = [When::Unknown, When::LongAgo, When::Lately, When::About(40), When::About(61), When::Day(61), When::Day(0)];
-    const THINGS: [Thing; 7] = [Thing::None, Thing::Item(1), Thing::Item(30), Thing::Coins(5), Thing::Fields, Thing::Help, Thing::Feeling(3)];
+    const PLACES: [Site; 7] = [Site::Unknown, Site::Wild(7), Site::Outside, Site::InTown, Site::Near(PlaceId(5)), Site::At(PlaceId(4)), Site::At(PlaceId(0))];
+    const TIMES: [Moment; 7] = [Moment::Unknown, Moment::LongAgo, Moment::Lately, Moment::About(40), Moment::About(61), Moment::Day(61), Moment::Day(0)];
+    const THINGS: [Stuff; 7] = [Stuff::None, Stuff::Item(1), Stuff::Item(30), Stuff::Coins(5), Stuff::Fields, Stuff::Help, Stuff::Feeling(3)];
 
-    fn modes() -> [Mode; 6] {
-        [Mode::Fact, Mode::Not, Mode::Maybe, Mode::Wants(Ref::Person(PersonId(3))), Mode::Asks(Role::Agent), Mode::AsksIf]
+    fn modes() -> [Stance; 6] {
+        [Stance::Fact, Stance::Not, Stance::Maybe, Stance::Wants(Who::Person(PersonId(3))), Stance::Asks(Facet::Agent), Stance::AsksIf]
     }
 
     /// The set of `know/tests/claim_diff.rs` (3S1a), copied: for each verb,
     /// every rung of every role in every mode, with the vague references.
-    fn base(v: Verb) -> Frame {
-        let mut f = Frame::new(v);
-        if v.takes(Role::Agent) {
-            f = f.agent(Ref::Beast(0));
+    fn base(v: &'static str) -> Gist {
+        let mut f = Gist::new(v);
+        if world::takes(v, Facet::Agent) {
+            f = f.agent(Who::Beast(0));
         }
-        if v.takes(Role::Patient) {
-            f = f.patient(Ref::Person(PersonId(12)));
+        if world::takes(v, Facet::Patient) {
+            f = f.patient(Who::Person(PersonId(12)));
         }
-        if v.takes(Role::Thing) {
-            f = f.thing(Thing::Coins(5));
+        if world::takes(v, Facet::Thing) {
+            f = f.thing(Stuff::Coins(5));
         }
-        if v.takes(Role::Place) {
-            f = f.at(Where::At(PlaceId(4)));
+        if world::takes(v, Facet::Place) {
+            f = f.at(Site::At(PlaceId(4)));
         }
-        if v.takes(Role::Time) {
-            f = f.on(When::Day(61));
+        if world::takes(v, Facet::Time) {
+            f = f.on(Moment::Day(61));
         }
         f
     }
 
-    fn frames(v: Verb) -> Vec<Frame> {
+    fn frames(v: &'static str) -> Vec<Gist> {
         let mut out = Vec::new();
-        for start in [base(v), Frame::new(v)] {
+        for start in [base(v), Gist::new(v)] {
             for r in REFS {
-                if v.takes(Role::Agent) {
+                if world::takes(v, Facet::Agent) {
                     out.push(start.agent(r));
                 }
-                if v.takes(Role::Patient) {
+                if world::takes(v, Facet::Patient) {
                     out.push(start.patient(r));
                 }
             }
@@ -499,8 +499,8 @@ mod tests {
             for m in modes() {
                 more.push(f.mode(m));
             }
-            for role in [Role::Agent, Role::Patient, Role::Thing, Role::Place, Role::Time] {
-                more.push(f.mode(Mode::Asks(role)));
+            for role in [Facet::Agent, Facet::Patient, Facet::Thing, Facet::Place, Facet::Time] {
+                more.push(f.mode(Stance::Asks(role)));
             }
         }
         out.extend(more);
@@ -508,8 +508,8 @@ mod tests {
         out
     }
 
-    fn set() -> Vec<Frame> {
-        let mut v: Vec<Frame> = Verb::ALL.into_iter().flat_map(frames).collect();
+    fn set() -> Vec<Gist> {
+        let mut v: Vec<Gist> = world::Gist::VERBS.into_iter().flat_map(frames).map(|g| Gist::of(&g.message()).unwrap_or(g)).collect();
         v.sort();
         v.dedup();
         v
@@ -532,7 +532,7 @@ mod tests {
     fn the_set_is_not_empty_and_each_claim_gives_its_frame_back() {
         let set = set();
         assert!(!set.is_empty());
-        assert!(set.iter().all(|f| claim_of(f).view() == f));
+        assert!(set.iter().all(|f| claim_of(f).gist() == f));
     }
 
     #[test]
@@ -555,11 +555,11 @@ mod tests {
     #[test]
     fn options_claim_is_the_old_options_in_list_and_order() {
         let set = set();
-        let on_board: Vec<Frame> = set.iter().step_by(37).copied().collect();
+        let on_board: Vec<Gist> = set.iter().step_by(37).copied().collect();
         let on_board_claims: Vec<Claim> = on_board.iter().map(claim_of).collect();
         for seed in [1, 2, 3] {
             let (sim, soc) = town(seed);
-            let none: &[Frame] = &[];
+            let none: &[Gist] = &[];
             let no_claims: &[Claim] = &[];
             for (posted, claims, office) in [(none, no_claims, None), (on_board.as_slice(), on_board_claims.as_slice(), Some(PersonId(0)))] {
                 let sc = Scene { sim: &sim, soc: &soc, office, posted: claims };

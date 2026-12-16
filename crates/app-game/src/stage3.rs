@@ -1,14 +1,14 @@
 //! Scripted plays of stage 3 without a window: the board, the hunt, and who
 //! comes to know of it.
 
-use know::fx::FrameForms;
+use know::fx::GistForms;
 use crate::game::Game;
 use kernel::PersonId;
 use overmind::Beast;
 use talk::{Act, Tone};
 use world::items::Item;
 use world::social::incident;
-use world::{About, Evidence, Frame, Params, PlaceKind, Pos, Ref, Skill, Verb};
+use world::{About, Evidence, Gist, Params, PlaceKind, Pos, Who, Skill};
 
 /// The demo town at noon of the first day.
 fn noon() -> Game {
@@ -60,19 +60,19 @@ fn outdoors(g: &Game, n: usize) -> Vec<PersonId> {
 }
 
 /// The people other than the player who hold a claim, with their evidence.
-fn holding(g: &Game, c: &Frame) -> Vec<(PersonId, Evidence)> {
+fn holding(g: &Game, c: &Gist) -> Vec<(PersonId, Evidence)> {
     (0..g.player.0).map(PersonId).filter_map(|p| g.soc.minds.holds(p, c).map(|b| (p, b.evidence))).collect()
 }
 
-fn hunt(g: &Game) -> Frame {
-    g.carrying.as_ref().and_then(|(d, _)| d.view()).expect("a kill carried")
+fn hunt(g: &Game) -> Gist {
+    g.carrying.as_ref().and_then(|(d, _)| d.gist()).expect("a kill carried")
 }
 
 #[test]
 fn at_the_start_the_board_names_the_boar_and_strain_is_raised() {
     let g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
     let first = &g.board.notes[0];
-    assert!(first.claim.as_ref().is_some_and(|c| c.view() == &world::social::incident(incident::BOAR, c.view().spot().unwrap(), c.view().day().unwrap())), "{:?}", g.board.notes);
+    assert!(first.claim.as_ref().is_some_and(|c| c.gist() == &world::social::incident(incident::BOAR, c.gist().spot().unwrap(), c.gist().day().unwrap())), "{:?}", g.board.notes);
     assert!(first.text.contains("boar"), "{}", first.text);
     // 4S1: the board holds twelve; at the start fewer news notices exist, and every one is shown.
     let news = g.board.notes.iter().filter(|n| n.section == town::Section::News).count();
@@ -108,7 +108,7 @@ fn the_boar_carried_in_past_two_onlookers_is_known_and_on_the_board() {
     let known = holding(&g, &claim);
     assert!(known.len() >= 5, "{known:?}");
     assert!(g.sim.strain().level() < strain);
-    assert!(g.board.notes.iter().any(|n| n.claim.as_ref().map(|c| c.view()) == Some(&claim)), "{:?}", g.board.notes);
+    assert!(g.board.notes.iter().any(|n| n.claim.as_ref().map(|c| c.gist()) == Some(&claim)), "{:?}", g.board.notes);
 }
 
 #[test]
@@ -138,14 +138,14 @@ fn without_onlookers_only_those_told_hold_the_deed() {
 fn claiming_a_kill_while_the_boar_lives_is_found_out() {
     let mut g = noon();
     let hand = (0..g.player.0).map(PersonId).find(|&p| g.sim.world().place(g.sim.world().person(p).work).kind == PlaceKind::Farm).expect("a farm hand");
-    assert!(g.soc.minds.beliefs(hand).iter().any(|b| b.claim.verb == Verb::Ruin && b.claim.agent == Ref::Beast(world::beast::BOAR)));
+    assert!(g.soc.minds.beliefs(hand).iter().any(|b| b.claim.verb == "Ruin" && b.claim.agent == Who::Beast(world::beast::BOAR)));
     g.begin_talk(hand);
     let before = g.soc.minds.relation(hand, g.player).trust;
     let boast = g.hunt_claim();
     g.make_move(Act::Tell, Tone::Plain, Some(boast));
     let after = g.soc.minds.relation(hand, g.player).trust;
     assert!(after < before, "{before} {after} {:?}", g.log);
-    let lie = g.soc.minds.beliefs(hand).iter().any(|b| b.claim.verb == Verb::Lie && b.claim.doer() == Some(g.player));
+    let lie = g.soc.minds.beliefs(hand).iter().any(|b| b.claim.verb == "Lie" && b.claim.doer() == Some(g.player));
     assert!(lie && g.log.iter().any(|l| l.starts_with("SAY deny")), "{:?}", g.log);
     // A true kill told to the same kind of person is believed.
     let mut t = noon();

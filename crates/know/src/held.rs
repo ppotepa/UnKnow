@@ -29,7 +29,7 @@ pub struct Held {
 impl std::fmt::Debug for Held {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Belief")
-            .field("claim", self.claim.view())
+            .field("claim", self.claim.gist())
             .field("confidence", &self.confidence)
             .field("evidence", &self.evidence)
             .field("teller", &self.teller)
@@ -98,7 +98,7 @@ mod tests {
     use crate::Draw;
     use golden::check;
     use kernel::{draw_below, stream, Hash64, PlaceId};
-    use world::{Deed, Feeling, Pos, Ref, Thing, Verb};
+    use world::{Deed, Feeling, Pos, Who, Stuff};
 
     fn p(n: u32) -> PersonId {
         PersonId(n)
@@ -111,11 +111,11 @@ mod tests {
         let actor = s(1, 6);
         let victim = (actor + 1 + s(2, 5)) % 6;
         let place = PlaceId(1 + s(3, 4));
-        let (a, v) = (p(actor), Ref::Person(p(victim)));
+        let (a, v) = (p(actor), Who::Person(p(victim)));
         match s(4, 4) {
-            0 => deed(Verb::Attack, a, v, Thing::None, place, day),
-            1 => deed(Verb::Steal, a, v, Thing::Coins(1 + s(5, 20) as u16), place, day),
-            2 => deed(Verb::Insult, a, v, Thing::None, place, day),
+            0 => deed("Attack", a, v, Stuff::None, place, day),
+            1 => deed("Steal", a, v, Stuff::Coins(1 + s(5, 20) as u16), place, day),
+            2 => deed("Insult", a, v, Stuff::None, place, day),
             _ => feels(a, Feeling::from_code(s(5, 4) as u8), p(victim)),
         }
     }
@@ -175,7 +175,7 @@ mod tests {
 
     #[test]
     fn held_keeps_its_claim_and_its_history() {
-        let f = deed(Verb::Attack, p(1), Ref::Person(p(2)), Thing::None, PlaceId(1), 3);
+        let f = deed("Attack", p(1), Who::Person(p(2)), Stuff::None, PlaceId(1), 3);
         let h = Held { claim: f.clone(), confidence: Unit::from_percent(70), evidence: Evidence::Witnessed, teller: Some(p(3)), via: None, hops: 2, acquired: GameTime(4 * GameTime::DAY), worn: 1 };
         assert_eq!(h.clone(), h);
         assert_eq!(h.claim, f);

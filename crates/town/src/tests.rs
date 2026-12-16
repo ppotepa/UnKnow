@@ -1,13 +1,13 @@
 //! Tests of the town's social life without a window.
 
 use know::fx::Belief;
-use know::fx::FrameForms;
+use know::fx::GistForms;
 use crate::*;
 use kernel::{PersonId, Unit};
 use overmind::{Persona, Society};
 use sim::Sim;
 use world::social::deed;
-use world::{beast, Params, Ref, Sheet, Skill, Temperament, Thing, Verb};
+use world::{beast, Params, Who, Sheet, Skill, Temperament, Stuff};
 use crate::report::Act;
 
 fn persona() -> Persona {
@@ -32,7 +32,7 @@ fn private_group_turn_reaches_only_its_addressee() {
     let (speaker, target, bystander) = (PersonId(0), PersonId(1), PersonId(2));
     let place = life.place_of(speaker, &sim).unwrap();
     let now = sim.now();
-    let claim = deed(Verb::Attack, speaker, Ref::Person(target), Thing::None, place, now.day() as u32);
+    let claim = deed("Attack", speaker, Who::Person(target), Stuff::None, place, now.day() as u32);
     soc.minds.learn(speaker, Belief {
         claim, evidence: world::Evidence::Witnessed, confidence: Unit::ONE,
         teller: None, via: None, acquired: now, hops: 0, worn: 0,
@@ -43,7 +43,7 @@ fn private_group_turn_reaches_only_its_addressee() {
     assert!(life.join_group(id, bystander, Cause::None));
     let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
     assert!(life.group_turn(id, ::talk::Move {
-        actor: speaker, target, act: ::talk::Act::Tell, tone: ::talk::Tone::Plain, topic: Some(know::claim::Claim::from_frame(&claim)),
+        actor: speaker, target, act: ::talk::Act::Tell, tone: ::talk::Tone::Plain, topic: Some(know::claim::Claim::from_gist(&claim)),
     }, true, &mut cx));
     let reports = life.take();
     let heard: Vec<_> = reports.iter().filter_map(|report| match report.what {
@@ -56,7 +56,7 @@ fn private_group_turn_reaches_only_its_addressee() {
     let player = PersonId(cx.sim.bodies().len() as u32);
     assert!(life.join_group(id, player, Cause::None));
     let remote = ::talk::Move {
-        actor: speaker, target: player, act: ::talk::Act::Tell, tone: ::talk::Tone::Plain, topic: Some(know::claim::Claim::from_frame(&claim)),
+        actor: speaker, target: player, act: ::talk::Act::Tell, tone: ::talk::Tone::Plain, topic: Some(know::claim::Claim::from_gist(&claim)),
     };
     assert!(!life.group_turn(id, remote.clone(), true, &mut cx));
     life.set_group_player_earshot(vec![(speaker, 2)]);
@@ -76,8 +76,8 @@ fn group_witness_case(witness_leaves: bool) {
     let (speaker, target, witness) = (PersonId(0), PersonId(1), PersonId(2));
     let place = PlaceId(0);
     let now = sim.now();
-    let precise = deed(Verb::Kill, speaker, Ref::Beast(0), Thing::None, place, now.day() as u32);
-    let vague = precise.patient(Ref::SomeBeast);
+    let precise = deed("Kill", speaker, Who::Beast(0), Stuff::None, place, now.day() as u32);
+    let vague = precise.patient(Who::SomeBeast);
     let eyewitness = |claim| Belief {
         claim, evidence: world::Evidence::Witnessed, confidence: Unit::ONE,
         teller: None, via: None, acquired: now, hops: 0, worn: 0,
@@ -86,7 +86,7 @@ fn group_witness_case(witness_leaves: bool) {
     soc.minds.learn(witness, eyewitness(precise));
     life.enable_group_conversations();
     let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
-    assert!(life.begin_public_telling(speaker, target, &Claim::from_frame(&vague), Cause::Snap, &mut cx));
+    assert!(life.begin_public_telling(speaker, target, &Claim::from_gist(&vague), Cause::Snap, &mut cx));
     assert!(life.group_pending(0));
     assert!(cx.soc.minds.holds(speaker, &precise).is_none());
     // The listener's departure should not cancel a response between residents.
@@ -119,7 +119,7 @@ fn signed_evidence_reopens_only_the_route_it_explains() {
         assert!(cx.sim.avoids(worker, case.work));
         assert!(!case.read(&mut life, true, Cause::Snap, &mut cx));
         if other {
-            let frame = deed(Verb::Attack, PersonId(12), Ref::Person(worker), Thing::None, case.work, 60);
+            let frame = deed("Attack", PersonId(12), Who::Person(worker), Stuff::None, case.work, 60);
             cx.soc.minds.learn(worker, Belief { claim: frame, evidence: world::Evidence::Witnessed, confidence: Unit::ONE, hops: 0, worn: 0, teller: None, via: None, acquired: cx.sim.now() });
             life.stay_away(worker, case.work, 63, 1, frame, &mut cx);
         }
@@ -138,12 +138,12 @@ fn signed_evidence_reopens_only_the_route_it_explains() {
 #[test]
 fn a_blurred_animal_is_neither_a_murder_nor_a_specific_bounty() {
     use world::About;
-    for victim in [Ref::Beast(beast::BOAR), Ref::SomeBeast, Ref::Unspecified, Ref::Unknown, Ref::Someone, Ref::Person(PersonId(4))] {
-        let kill = deed(Verb::Kill, PersonId(3), victim, Thing::None, PlaceId(2), 60);
-        let human = matches!(victim, Ref::Person(_) | Ref::Someone);
-        assert_eq!(threat_claim(&Claim::from_frame(&kill)) == 100, human);
+    for victim in [Who::Beast(beast::BOAR), Who::SomeBeast, Who::Unspecified, Who::Unknown, Who::Someone, Who::Person(PersonId(4))] {
+        let kill = deed("Kill", PersonId(3), victim, Stuff::None, PlaceId(2), 60);
+        let human = matches!(victim, Who::Person(_) | Who::Someone);
+        assert_eq!(threat_claim(&Claim::from_gist(&kill)) == 100, human);
         assert_eq!(kill.wrong(), human);
-        assert_eq!(kill.is_hunt(), matches!(victim, Ref::Beast(_) | Ref::SomeBeast));
+        assert_eq!(kill.is_hunt(), matches!(victim, Who::Beast(_) | Who::SomeBeast));
     }
 }
 
@@ -152,22 +152,22 @@ fn calm_talk_uses_the_informed_person_on_either_side() {
     for speaker in [PersonId(0), PersonId(1)] {
         let (mut sim, mut soc, mut board, mut life) = town(1);
         soc.minds = know::Minds::new(soc.people.len());
-        let claim = deed(Verb::Attack, PersonId(13), Ref::Person(PersonId(14)), Thing::None, kernel::PlaceId(0), 60);
+        let claim = deed("Attack", PersonId(13), Who::Person(PersonId(14)), Stuff::None, kernel::PlaceId(0), 60);
         let now = sim.now();
         soc.minds.learn(speaker, Belief { claim, confidence: Unit::ONE, evidence: world::Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
         let step = life.happening(&sim::Timed { at: now, what: sim::Happening::Talk { a: PersonId(0), b: PersonId(1), heated: false } }, None, &mut Ctx { sim: &mut sim, soc: &mut soc, board: &mut board });
         assert_eq!(step.speaker, Some(speaker));
         assert!(step.told.is_some());
         let telling = step.reports.iter().find(|r| matches!(r.what, What::Told { from, to, .. } if from == speaker && to != speaker)).unwrap();
-        assert_eq!(telling.because[1], Cause::Source(speaker, Box::new(Claim::from_frame(&claim))));
+        assert_eq!(telling.because[1], Cause::Source(speaker, Box::new(Claim::from_gist(&claim))));
     }
 }
 
 #[test]
 fn life_hash_distinguishes_warning_recipients_destinations_and_days() {
     let (sim, _, _, mut life) = town(1);
-    let claim = deed(Verb::Attack, PersonId(1), Ref::Person(PersonId(2)), Thing::None, kernel::PlaceId(0), 60);
-    life.plans[0].push(Plan { intent: Intent::Warn { claim: Claim::from_frame(&claim) }, mark: 7, until: sim.now(), told: vec![PersonId(1)], sought: Some(Goal::Person(PersonId(3))) });
+    let claim = deed("Attack", PersonId(1), Who::Person(PersonId(2)), Stuff::None, kernel::PlaceId(0), 60);
+    life.plans[0].push(Plan { intent: Intent::Warn { claim: Claim::from_gist(&claim) }, mark: 7, until: sim.now(), told: vec![PersonId(1)], sought: Some(Goal::Person(PersonId(3))) });
     let first = life.hash();
     life.plans[0][0].told[0] = PersonId(2);
     assert_ne!(first, life.hash());
@@ -258,8 +258,8 @@ fn an_attack_on_oneself_presses_on_safety_most() {
 fn intents_are_spelt_in_one_line() {
     let (sim, _, _, _) = town(1);
     let n = names(&sim);
-    let f = deed(Verb::Attack, PersonId(1), Ref::Person(PersonId(2)), Thing::None, sim.world().places[0].id, 60);
-    let warn = Intent::Warn { claim: Claim::from_frame(&f) };
+    let f = deed("Attack", PersonId(1), Who::Person(PersonId(2)), Stuff::None, sim.world().places[0].id, 60);
+    let warn = Intent::Warn { claim: Claim::from_gist(&f) };
     assert!(warn.spell(&n).starts_with("warn kin attack("), "{}", warn.spell(&n));
     let avoid = Intent::Avoid { place: sim.world().places[0].id, until: 64 };
     assert!(avoid.spell(&n).starts_with("avoid ") && avoid.spell(&n).ends_with(" until:d64"), "{}", avoid.spell(&n));
@@ -269,8 +269,8 @@ fn intents_are_spelt_in_one_line() {
 #[test]
 fn rules_choose_nothing_alone_when_nothing_presses() {
     let t = persona().temperament;
-    let f = deed(Verb::Attack, PersonId(1), Ref::Person(PersonId(2)), Thing::None, kernel::PlaceId(0), 60);
-    let w = Weighing { who: PersonId(0), claim: Claim::from_frame(&f), press: [0; 5], pressure: [50; 5], vector: Vector::of(&t, 1, PersonId(0)), options: vec![Intent::Post { claim: Claim::from_frame(&f) }, Intent::Nothing], own: false, roll: 7 };
+    let f = deed("Attack", PersonId(1), Who::Person(PersonId(2)), Stuff::None, kernel::PlaceId(0), 60);
+    let w = Weighing { who: PersonId(0), claim: Claim::from_gist(&f), press: [0; 5], pressure: [50; 5], vector: Vector::of(&t, 1, PersonId(0)), options: vec![Intent::Post { claim: Claim::from_gist(&f) }, Intent::Nothing], own: false, roll: 7 };
     let c = Rules.choose(&w);
     assert_eq!(c.len(), 1);
     assert_eq!(c[0].intent, Intent::Nothing);
@@ -339,7 +339,7 @@ fn a_kill_claimed_and_paid_but_belied_next_morning_is_found_out() {
     assert_eq!(answer, Answer::Agree);
     // The author believes the claim of a kill that did not happen.
     let day = cx.sim.now().day() as u32;
-    let claim = world::Frame::new(Verb::Kill).agent(Ref::Person(liar)).patient(Ref::Beast(beast::BOAR)).on(world::When::Day(day));
+    let claim = world::Gist::new("Kill").agent(Who::Person(liar)).patient(Who::Beast(beast::BOAR)).on(world::Moment::Day(day));
     let now = cx.sim.now();
     cx.soc.minds.learn(author, Belief { claim, confidence: Unit::from_percent(70), evidence: world::Evidence::Told, teller: Some(liar), via: None, hops: 1, acquired: now, worn: 0 });
     let before = cx.soc.goods[liar.index()].coins;

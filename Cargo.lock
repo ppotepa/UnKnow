@@ -229,5 +229,4 @@ dependencies = [
  "golden",
  "kernel",
  "lingua",
- "world",
 ]

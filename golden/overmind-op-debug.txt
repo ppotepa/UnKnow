@@ -1,3 +1,51 @@
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Unknown, patient: Someone, thing: None, place: Near(PlaceId(1)), time: LongAgo, mode: Asks(Agent) } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Unknown, patient: Someone, thing: None, place: Near(PlaceId(1)), time: LongAgo, mode: Asks(Agent) }) }
+Rumour { claim: Frame { verb: Attack, agent: Unknown, patient: Someone, thing: None, place: Near(PlaceId(1)), time: LongAgo, mode: Asks(Agent) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Unknown, patient: Someone, thing: None, place: Near(PlaceId(1)), time: About(30), mode: Asks(Agent) } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Unknown, patient: Someone, thing: None, place: Near(PlaceId(1)), time: About(30), mode: Asks(Agent) }) }
+Rumour { claim: Frame { verb: Attack, agent: Unknown, patient: Someone, thing: None, place: Near(PlaceId(1)), time: About(30), mode: Asks(Agent) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Unknown, patient: Someone, thing: None, place: Near(PlaceId(1)), time: Day(61), mode: Asks(Agent) } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Unknown, patient: Someone, thing: None, place: Near(PlaceId(1)), time: Day(61), mode: Asks(Agent) }) }
+Rumour { claim: Frame { verb: Attack, agent: Unknown, patient: Someone, thing: None, place: Near(PlaceId(1)), time: Day(61), mode: Asks(Agent) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Unknown, patient: Kind(2), thing: None, place: Near(PlaceId(1)), time: Unknown, mode: Asks(Agent) } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Unknown, patient: Kind(2), thing: None, place: Near(PlaceId(1)), time: Unknown, mode: Asks(Agent) }) }
+Rumour { claim: Frame { verb: Attack, agent: Unknown, patient: Kind(2), thing: None, place: Near(PlaceId(1)), time: Unknown, mode: Asks(Agent) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Unknown, patient: Kind(2), thing: None, place: Near(PlaceId(1)), time: Lately, mode: Asks(Agent) } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Unknown, patient: Kind(2), thing: None, place: Near(PlaceId(1)), time: Lately, mode: Asks(Agent) }) }
+Rumour { claim: Frame { verb: Attack, agent: Unknown, patient: Kind(2), thing: None, place: Near(PlaceId(1)), time: Lately, mode: Asks(Agent) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Unknown, patient: Kind(2), thing: None, place: Near(PlaceId(1)), time: About(30), mode: Asks(Agent) } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Unknown, patient: Kind(2), thing: None, place: Near(PlaceId(1)), time: About(30), mode: Asks(Agent) }) }
+Rumour { claim: Frame { verb: Attack, agent: Unknown, patient: Kind(2), thing: None, place: Near(PlaceId(1)), time: About(30), mode: Asks(Agent) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Near(PlaceId(1)), time: LongAgo, mode: Asks(Agent) } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Near(PlaceId(1)), time: LongAgo, mode: Asks(Agent) }) }
+Rumour { claim: Frame { verb: Attack, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Near(PlaceId(1)), time: LongAgo, mode: Asks(Agent) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Near(PlaceId(1)), time: Lately, mode: Asks(Agent) } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Near(PlaceId(1)), time: Lately, mode: Asks(Agent) }) }
+Rumour { claim: Frame { verb: Attack, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Near(PlaceId(1)), time: Lately, mode: Asks(Agent) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Near(PlaceId(1)), time: About(30), mode: Asks(Agent) } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Near(PlaceId(1)), time: About(30), mode: Asks(Agent) }) }
+Rumour { claim: Frame { verb: Attack, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Near(PlaceId(1)), time: About(30), mode: Asks(Agent) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Near(PlaceId(1)), time: Day(61), mode: Asks(Agent) } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Near(PlaceId(1)), time: Day(61), mode: Asks(Agent) }) }
+Rumour { claim: Frame { verb: Attack, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Near(PlaceId(1)), time: Day(61), mode: Asks(Agent) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Unknown, patient: Town, thing: None, place: Near(PlaceId(1)), time: Unknown, mode: Asks(Agent) } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Unknown, patient: Town, thing: None, place: Near(PlaceId(1)), time: Unknown, mode: Asks(Agent) }) }
+Rumour { claim: Frame { verb: Attack, agent: Unknown, patient: Town, thing: None, place: Near(PlaceId(1)), time: Unknown, mode: Asks(Agent) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Unknown, patient: Town, thing: None, place: Near(PlaceId(1)), time: Lately, mode: Asks(Agent) } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Unknown, patient: Town, thing: None, place: Near(PlaceId(1)), time: Lately, mode: Asks(Agent) }) }
+Rumour { claim: Frame { verb: Attack, agent: Unknown, patient: Town, thing: None, place: Near(PlaceId(1)), time: Lately, mode: Asks(Agent) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Unknown, patient: Town, thing: None, place: Near(PlaceId(1)), time: Day(61), mode: Asks(Agent) } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Unknown, patient: Town, thing: None, place: Near(PlaceId(1)), time: Day(61), mode: Asks(Agent) }) }
+Rumour { claim: Frame { verb: Attack, agent: Unknown, patient: Town, thing: None, place: Near(PlaceId(1)), time: Day(61), mode: Asks(Agent) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: Outside, time: Unknown, mode: Not } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: Outside, time: Unknown, mode: Not }) }
+Rumour { claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: Outside, time: Unknown, mode: Not }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: Outside, time: LongAgo, mode: Not } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: Outside, time: LongAgo, mode: Not }) }
+Rumour { claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: Outside, time: LongAgo, mode: Not }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: Outside, time: About(30), mode: Not } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: Outside, time: About(30), mode: Not }) }
+Rumour { claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: Outside, time: About(30), mode: Not }, by: 6 }
 Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: Wild(5), time: Unknown, mode: Wants(Person(PersonId(2))) } }
 Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: Wild(5), time: Unknown, mode: Wants(Person(PersonId(2))) }) }
 Rumour { claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: Wild(5), time: Unknown, mode: Wants(Person(PersonId(2))) }, by: 6 }
@@ -7,6 +55,15 @@ Rumour { claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: 
 Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: Wild(5), time: About(30), mode: Wants(Person(PersonId(2))) } }
 Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: Wild(5), time: About(30), mode: Wants(Person(PersonId(2))) }) }
 Rumour { claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: Wild(5), time: About(30), mode: Wants(Person(PersonId(2))) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: At(PlaceId(2)), time: LongAgo, mode: AsksIf } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: At(PlaceId(2)), time: LongAgo, mode: AsksIf }) }
+Rumour { claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: At(PlaceId(2)), time: LongAgo, mode: AsksIf }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: At(PlaceId(2)), time: About(30), mode: AsksIf } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: At(PlaceId(2)), time: About(30), mode: AsksIf }) }
+Rumour { claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: At(PlaceId(2)), time: About(30), mode: AsksIf }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: At(PlaceId(2)), time: Day(61), mode: AsksIf } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: At(PlaceId(2)), time: Day(61), mode: AsksIf }) }
+Rumour { claim: Frame { verb: Attack, agent: Someone, patient: Beast(1), thing: None, place: At(PlaceId(2)), time: Day(61), mode: AsksIf }, by: 6 }
 Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: None, place: Unknown, time: Unknown, mode: Fact } }
 Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: None, place: Unknown, time: Unknown, mode: Fact }) }
 Rumour { claim: Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: None, place: Unknown, time: Unknown, mode: Fact }, by: 6 }
@@ -16,6 +73,24 @@ Rumour { claim: Frame { verb: Attack, agent: Person(PersonId(1)), patient: Perso
 Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: None, place: Unknown, time: About(30), mode: Fact } }
 Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: None, place: Unknown, time: About(30), mode: Fact }) }
 Rumour { claim: Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: None, place: Unknown, time: About(30), mode: Fact }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: None, place: InTown, time: Unknown, mode: Maybe } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: None, place: InTown, time: Unknown, mode: Maybe }) }
+Rumour { claim: Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: None, place: InTown, time: Unknown, mode: Maybe }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: None, place: InTown, time: Lately, mode: Maybe } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: None, place: InTown, time: Lately, mode: Maybe }) }
+Rumour { claim: Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: None, place: InTown, time: Lately, mode: Maybe }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: None, place: InTown, time: Day(61), mode: Maybe } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: None, place: InTown, time: Day(61), mode: Maybe }) }
+Rumour { claim: Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: None, place: InTown, time: Day(61), mode: Maybe }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: Outside, time: Unknown, mode: Not } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: Outside, time: Unknown, mode: Not }) }
+Rumour { claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: Outside, time: Unknown, mode: Not }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: Outside, time: LongAgo, mode: Not } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: Outside, time: LongAgo, mode: Not }) }
+Rumour { claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: Outside, time: LongAgo, mode: Not }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: Outside, time: About(30), mode: Not } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: Outside, time: About(30), mode: Not }) }
+Rumour { claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: Outside, time: About(30), mode: Not }, by: 6 }
 Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: Wild(5), time: Unknown, mode: Wants(Person(PersonId(2))) } }
 Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: Wild(5), time: Unknown, mode: Wants(Person(PersonId(2))) }) }
 Rumour { claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: Wild(5), time: Unknown, mode: Wants(Person(PersonId(2))) }, by: 6 }
@@ -25,6 +100,15 @@ Rumour { claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeB
 Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: Wild(5), time: Day(61), mode: Wants(Person(PersonId(2))) } }
 Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: Wild(5), time: Day(61), mode: Wants(Person(PersonId(2))) }) }
 Rumour { claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: Wild(5), time: Day(61), mode: Wants(Person(PersonId(2))) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: At(PlaceId(2)), time: LongAgo, mode: AsksIf } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: At(PlaceId(2)), time: LongAgo, mode: AsksIf }) }
+Rumour { claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: At(PlaceId(2)), time: LongAgo, mode: AsksIf }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: At(PlaceId(2)), time: Lately, mode: AsksIf } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: At(PlaceId(2)), time: Lately, mode: AsksIf }) }
+Rumour { claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: At(PlaceId(2)), time: Lately, mode: AsksIf }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: At(PlaceId(2)), time: Day(61), mode: AsksIf } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: At(PlaceId(2)), time: Day(61), mode: AsksIf }) }
+Rumour { claim: Frame { verb: Attack, agent: Person(PersonId(3)), patient: SomeBeast, thing: None, place: At(PlaceId(2)), time: Day(61), mode: AsksIf }, by: 6 }
 Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Beast(1), patient: Town, thing: None, place: Unknown, time: LongAgo, mode: Fact } }
 Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Beast(1), patient: Town, thing: None, place: Unknown, time: LongAgo, mode: Fact }) }
 Rumour { claim: Frame { verb: Attack, agent: Beast(1), patient: Town, thing: None, place: Unknown, time: LongAgo, mode: Fact }, by: 6 }
@@ -34,6 +118,24 @@ Rumour { claim: Frame { verb: Attack, agent: Beast(1), patient: Town, thing: Non
 Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Beast(1), patient: Town, thing: None, place: Unknown, time: Day(61), mode: Fact } }
 Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Beast(1), patient: Town, thing: None, place: Unknown, time: Day(61), mode: Fact }) }
 Rumour { claim: Frame { verb: Attack, agent: Beast(1), patient: Town, thing: None, place: Unknown, time: Day(61), mode: Fact }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Beast(1), patient: Town, thing: None, place: InTown, time: LongAgo, mode: Maybe } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Beast(1), patient: Town, thing: None, place: InTown, time: LongAgo, mode: Maybe }) }
+Rumour { claim: Frame { verb: Attack, agent: Beast(1), patient: Town, thing: None, place: InTown, time: LongAgo, mode: Maybe }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Beast(1), patient: Town, thing: None, place: InTown, time: About(30), mode: Maybe } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Beast(1), patient: Town, thing: None, place: InTown, time: About(30), mode: Maybe }) }
+Rumour { claim: Frame { verb: Attack, agent: Beast(1), patient: Town, thing: None, place: InTown, time: About(30), mode: Maybe }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Beast(1), patient: Town, thing: None, place: InTown, time: Day(61), mode: Maybe } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Beast(1), patient: Town, thing: None, place: InTown, time: Day(61), mode: Maybe }) }
+Rumour { claim: Frame { verb: Attack, agent: Beast(1), patient: Town, thing: None, place: InTown, time: Day(61), mode: Maybe }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: Outside, time: LongAgo, mode: Not } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: Outside, time: LongAgo, mode: Not }) }
+Rumour { claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: Outside, time: LongAgo, mode: Not }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: Outside, time: Lately, mode: Not } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: Outside, time: Lately, mode: Not }) }
+Rumour { claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: Outside, time: Lately, mode: Not }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: Outside, time: Day(61), mode: Not } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: Outside, time: Day(61), mode: Not }) }
+Rumour { claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: Outside, time: Day(61), mode: Not }, by: 6 }
 Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: Wild(5), time: LongAgo, mode: Wants(Person(PersonId(2))) } }
 Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: Wild(5), time: LongAgo, mode: Wants(Person(PersonId(2))) }) }
 Rumour { claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: Wild(5), time: LongAgo, mode: Wants(Person(PersonId(2))) }, by: 6 }
@@ -43,6 +145,15 @@ Rumour { claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)),
 Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: Wild(5), time: Day(61), mode: Wants(Person(PersonId(2))) } }
 Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: Wild(5), time: Day(61), mode: Wants(Person(PersonId(2))) }) }
 Rumour { claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: Wild(5), time: Day(61), mode: Wants(Person(PersonId(2))) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: At(PlaceId(2)), time: Unknown, mode: AsksIf } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: At(PlaceId(2)), time: Unknown, mode: AsksIf }) }
+Rumour { claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: At(PlaceId(2)), time: Unknown, mode: AsksIf }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: At(PlaceId(2)), time: Lately, mode: AsksIf } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: At(PlaceId(2)), time: Lately, mode: AsksIf }) }
+Rumour { claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: At(PlaceId(2)), time: Lately, mode: AsksIf }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: At(PlaceId(2)), time: About(30), mode: AsksIf } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: At(PlaceId(2)), time: About(30), mode: AsksIf }) }
+Rumour { claim: Frame { verb: Attack, agent: Town, patient: Person(PersonId(1)), thing: None, place: At(PlaceId(2)), time: About(30), mode: AsksIf }, by: 6 }
 Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: SomeBeast, patient: Kind(2), thing: None, place: Unknown, time: LongAgo, mode: Fact } }
 Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: SomeBeast, patient: Kind(2), thing: None, place: Unknown, time: LongAgo, mode: Fact }) }
 Rumour { claim: Frame { verb: Attack, agent: SomeBeast, patient: Kind(2), thing: None, place: Unknown, time: LongAgo, mode: Fact }, by: 6 }
@@ -52,129 +163,18 @@ Rumour { claim: Frame { verb: Attack, agent: SomeBeast, patient: Kind(2), thing:
 Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: SomeBeast, patient: Kind(2), thing: None, place: Unknown, time: Day(61), mode: Fact } }
 Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: SomeBeast, patient: Kind(2), thing: None, place: Unknown, time: Day(61), mode: Fact }) }
 Rumour { claim: Frame { verb: Attack, agent: SomeBeast, patient: Kind(2), thing: None, place: Unknown, time: Day(61), mode: Fact }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Unknown, time: Unknown, mode: Maybe } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Unknown, time: Unknown, mode: Maybe }) }
-Rumour { claim: Frame { verb: Kill, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Unknown, time: Unknown, mode: Maybe }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Unknown, time: LongAgo, mode: Maybe } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Unknown, time: LongAgo, mode: Maybe }) }
-Rumour { claim: Frame { verb: Kill, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Unknown, time: LongAgo, mode: Maybe }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Unknown, time: About(30), mode: Maybe } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Unknown, time: About(30), mode: Maybe }) }
-Rumour { claim: Frame { verb: Kill, agent: Unknown, patient: Person(PersonId(3)), thing: None, place: Unknown, time: About(30), mode: Maybe }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Someone, patient: SomeBeast, thing: None, place: Wild(5), time: Unknown, mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Someone, patient: SomeBeast, thing: None, place: Wild(5), time: Unknown, mode: AsksIf }) }
-Rumour { claim: Frame { verb: Kill, agent: Someone, patient: SomeBeast, thing: None, place: Wild(5), time: Unknown, mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Someone, patient: SomeBeast, thing: None, place: Wild(5), time: Lately, mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Someone, patient: SomeBeast, thing: None, place: Wild(5), time: Lately, mode: AsksIf }) }
-Rumour { claim: Frame { verb: Kill, agent: Someone, patient: SomeBeast, thing: None, place: Wild(5), time: Lately, mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Someone, patient: SomeBeast, thing: None, place: Wild(5), time: Day(61), mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Someone, patient: SomeBeast, thing: None, place: Wild(5), time: Day(61), mode: AsksIf }) }
-Rumour { claim: Frame { verb: Kill, agent: Someone, patient: SomeBeast, thing: None, place: Wild(5), time: Day(61), mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Kind(2), patient: Person(PersonId(1)), thing: None, place: Wild(5), time: Unknown, mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Kind(2), patient: Person(PersonId(1)), thing: None, place: Wild(5), time: Unknown, mode: AsksIf }) }
-Rumour { claim: Frame { verb: Kill, agent: Kind(2), patient: Person(PersonId(1)), thing: None, place: Wild(5), time: Unknown, mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Kind(2), patient: Person(PersonId(1)), thing: None, place: Wild(5), time: LongAgo, mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Kind(2), patient: Person(PersonId(1)), thing: None, place: Wild(5), time: LongAgo, mode: AsksIf }) }
-Rumour { claim: Frame { verb: Kill, agent: Kind(2), patient: Person(PersonId(1)), thing: None, place: Wild(5), time: LongAgo, mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Kind(2), patient: Person(PersonId(1)), thing: None, place: Wild(5), time: About(30), mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Kind(2), patient: Person(PersonId(1)), thing: None, place: Wild(5), time: About(30), mode: AsksIf }) }
-Rumour { claim: Frame { verb: Kill, agent: Kind(2), patient: Person(PersonId(1)), thing: None, place: Wild(5), time: About(30), mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Person(PersonId(1)), patient: Someone, thing: None, place: Unknown, time: Unknown, mode: Maybe } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Person(PersonId(1)), patient: Someone, thing: None, place: Unknown, time: Unknown, mode: Maybe }) }
-Rumour { claim: Frame { verb: Kill, agent: Person(PersonId(1)), patient: Someone, thing: None, place: Unknown, time: Unknown, mode: Maybe }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Person(PersonId(1)), patient: Someone, thing: None, place: Unknown, time: Lately, mode: Maybe } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Person(PersonId(1)), patient: Someone, thing: None, place: Unknown, time: Lately, mode: Maybe }) }
-Rumour { claim: Frame { verb: Kill, agent: Person(PersonId(1)), patient: Someone, thing: None, place: Unknown, time: Lately, mode: Maybe }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Person(PersonId(1)), patient: Someone, thing: None, place: Unknown, time: About(30), mode: Maybe } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Person(PersonId(1)), patient: Someone, thing: None, place: Unknown, time: About(30), mode: Maybe }) }
-Rumour { claim: Frame { verb: Kill, agent: Person(PersonId(1)), patient: Someone, thing: None, place: Unknown, time: About(30), mode: Maybe }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Person(PersonId(3)), patient: Beast(1), thing: None, place: Wild(5), time: Unknown, mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Person(PersonId(3)), patient: Beast(1), thing: None, place: Wild(5), time: Unknown, mode: AsksIf }) }
-Rumour { claim: Frame { verb: Kill, agent: Person(PersonId(3)), patient: Beast(1), thing: None, place: Wild(5), time: Unknown, mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Person(PersonId(3)), patient: Beast(1), thing: None, place: Wild(5), time: Lately, mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Person(PersonId(3)), patient: Beast(1), thing: None, place: Wild(5), time: Lately, mode: AsksIf }) }
-Rumour { claim: Frame { verb: Kill, agent: Person(PersonId(3)), patient: Beast(1), thing: None, place: Wild(5), time: Lately, mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Person(PersonId(3)), patient: Beast(1), thing: None, place: Wild(5), time: Day(61), mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Person(PersonId(3)), patient: Beast(1), thing: None, place: Wild(5), time: Day(61), mode: AsksIf }) }
-Rumour { claim: Frame { verb: Kill, agent: Person(PersonId(3)), patient: Beast(1), thing: None, place: Wild(5), time: Day(61), mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Beast(1), patient: Kind(2), thing: None, place: Unknown, time: LongAgo, mode: Maybe } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Beast(1), patient: Kind(2), thing: None, place: Unknown, time: LongAgo, mode: Maybe }) }
-Rumour { claim: Frame { verb: Kill, agent: Beast(1), patient: Kind(2), thing: None, place: Unknown, time: LongAgo, mode: Maybe }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Beast(1), patient: Kind(2), thing: None, place: Unknown, time: Lately, mode: Maybe } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Beast(1), patient: Kind(2), thing: None, place: Unknown, time: Lately, mode: Maybe }) }
-Rumour { claim: Frame { verb: Kill, agent: Beast(1), patient: Kind(2), thing: None, place: Unknown, time: Lately, mode: Maybe }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: Beast(1), patient: Kind(2), thing: None, place: Unknown, time: Day(61), mode: Maybe } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: Beast(1), patient: Kind(2), thing: None, place: Unknown, time: Day(61), mode: Maybe }) }
-Rumour { claim: Frame { verb: Kill, agent: Beast(1), patient: Kind(2), thing: None, place: Unknown, time: Day(61), mode: Maybe }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: SomeBeast, patient: Town, thing: None, place: Unknown, time: LongAgo, mode: Maybe } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: SomeBeast, patient: Town, thing: None, place: Unknown, time: LongAgo, mode: Maybe }) }
-Rumour { claim: Frame { verb: Kill, agent: SomeBeast, patient: Town, thing: None, place: Unknown, time: LongAgo, mode: Maybe }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: SomeBeast, patient: Town, thing: None, place: Unknown, time: Lately, mode: Maybe } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: SomeBeast, patient: Town, thing: None, place: Unknown, time: Lately, mode: Maybe }) }
-Rumour { claim: Frame { verb: Kill, agent: SomeBeast, patient: Town, thing: None, place: Unknown, time: Lately, mode: Maybe }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Kill, agent: SomeBeast, patient: Town, thing: None, place: Unknown, time: Day(61), mode: Maybe } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Kill, agent: SomeBeast, patient: Town, thing: None, place: Unknown, time: Day(61), mode: Maybe }) }
-Rumour { claim: Frame { verb: Kill, agent: SomeBeast, patient: Town, thing: None, place: Unknown, time: Day(61), mode: Maybe }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Coins(5), place: Outside, time: Unknown, mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Coins(5), place: Outside, time: Unknown, mode: AsksIf }) }
-Rumour { claim: Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Coins(5), place: Outside, time: Unknown, mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Coins(5), place: Outside, time: LongAgo, mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Coins(5), place: Outside, time: LongAgo, mode: AsksIf }) }
-Rumour { claim: Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Coins(5), place: Outside, time: LongAgo, mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Coins(5), place: Outside, time: About(30), mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Coins(5), place: Outside, time: About(30), mode: AsksIf }) }
-Rumour { claim: Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Coins(5), place: Outside, time: About(30), mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Help, place: At(PlaceId(2)), time: LongAgo, mode: Wants(Person(PersonId(2))) } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Help, place: At(PlaceId(2)), time: LongAgo, mode: Wants(Person(PersonId(2))) }) }
-Rumour { claim: Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Help, place: At(PlaceId(2)), time: LongAgo, mode: Wants(Person(PersonId(2))) }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Help, place: At(PlaceId(2)), time: About(30), mode: Wants(Person(PersonId(2))) } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Help, place: At(PlaceId(2)), time: About(30), mode: Wants(Person(PersonId(2))) }) }
-Rumour { claim: Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Help, place: At(PlaceId(2)), time: About(30), mode: Wants(Person(PersonId(2))) }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Help, place: At(PlaceId(2)), time: Day(61), mode: Wants(Person(PersonId(2))) } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Help, place: At(PlaceId(2)), time: Day(61), mode: Wants(Person(PersonId(2))) }) }
-Rumour { claim: Frame { verb: Steal, agent: Someone, patient: Beast(1), thing: Help, place: At(PlaceId(2)), time: Day(61), mode: Wants(Person(PersonId(2))) }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Coins(5), place: Outside, time: LongAgo, mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Coins(5), place: Outside, time: LongAgo, mode: AsksIf }) }
-Rumour { claim: Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Coins(5), place: Outside, time: LongAgo, mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Coins(5), place: Outside, time: Lately, mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Coins(5), place: Outside, time: Lately, mode: AsksIf }) }
-Rumour { claim: Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Coins(5), place: Outside, time: Lately, mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Coins(5), place: Outside, time: Day(61), mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Coins(5), place: Outside, time: Day(61), mode: AsksIf }) }
-Rumour { claim: Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Coins(5), place: Outside, time: Day(61), mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Help, place: At(PlaceId(2)), time: Unknown, mode: Wants(Person(PersonId(2))) } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Help, place: At(PlaceId(2)), time: Unknown, mode: Wants(Person(PersonId(2))) }) }
-Rumour { claim: Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Help, place: At(PlaceId(2)), time: Unknown, mode: Wants(Person(PersonId(2))) }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Help, place: At(PlaceId(2)), time: Lately, mode: Wants(Person(PersonId(2))) } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Help, place: At(PlaceId(2)), time: Lately, mode: Wants(Person(PersonId(2))) }) }
-Rumour { claim: Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Help, place: At(PlaceId(2)), time: Lately, mode: Wants(Person(PersonId(2))) }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Help, place: At(PlaceId(2)), time: About(30), mode: Wants(Person(PersonId(2))) } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Help, place: At(PlaceId(2)), time: About(30), mode: Wants(Person(PersonId(2))) }) }
-Rumour { claim: Frame { verb: Steal, agent: Kind(2), patient: Unknown, thing: Help, place: At(PlaceId(2)), time: About(30), mode: Wants(Person(PersonId(2))) }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Coins(5), place: Near(PlaceId(1)), time: LongAgo, mode: Maybe } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Coins(5), place: Near(PlaceId(1)), time: LongAgo, mode: Maybe }) }
-Rumour { claim: Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Coins(5), place: Near(PlaceId(1)), time: LongAgo, mode: Maybe }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Coins(5), place: Near(PlaceId(1)), time: About(30), mode: Maybe } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Coins(5), place: Near(PlaceId(1)), time: About(30), mode: Maybe }) }
-Rumour { claim: Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Coins(5), place: Near(PlaceId(1)), time: About(30), mode: Maybe }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Coins(5), place: Near(PlaceId(1)), time: Day(61), mode: Maybe } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Coins(5), place: Near(PlaceId(1)), time: Day(61), mode: Maybe }) }
-Rumour { claim: Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Coins(5), place: Near(PlaceId(1)), time: Day(61), mode: Maybe }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Help, place: InTown, time: Unknown, mode: Fact } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Help, place: InTown, time: Unknown, mode: Fact }) }
-Rumour { claim: Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Help, place: InTown, time: Unknown, mode: Fact }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Help, place: InTown, time: Lately, mode: Fact } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Help, place: InTown, time: Lately, mode: Fact }) }
-Rumour { claim: Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Help, place: InTown, time: Lately, mode: Fact }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Help, place: InTown, time: Day(61), mode: Fact } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Help, place: InTown, time: Day(61), mode: Fact }) }
-Rumour { claim: Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Help, place: InTown, time: Day(61), mode: Fact }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Person(PersonId(3)), patient: SomeBeast, thing: Coins(5), place: Outside, time: Unknown, mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Person(PersonId(3)), patient: SomeBeast, thing: Coins(5), place: Outside, time: Unknown, mode: AsksIf }) }
-Rumour { claim: Frame { verb: Steal, agent: Person(PersonId(3)), patient: SomeBeast, thing: Coins(5), place: Outside, time: Unknown, mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Person(PersonId(3)), patient: SomeBeast, thing: Coins(5), place: Outside, time: Lately, mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Person(PersonId(3)), patient: SomeBeast, thing: Coins(5), place: Outside, time: Lately, mode: AsksIf }) }
-Rumour { claim: Frame { verb: Steal, agent: Person(PersonId(3)), patient: SomeBeast, thing: Coins(5), place: Outside, time: Lately, mode: AsksIf }, by: 6 }
-Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Steal, agent: Person(PersonId(3)), patient: SomeBeast, thing: Coins(5), place: Outside, time: About(30), mode: AsksIf } }
-Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Steal, agent: Person(PersonId(3)), patient: SomeBeast, thing: Coins(5), place: Outside, time: About(30), mode: AsksIf }) }
-Rumour { claim: Frame { verb: Steal, agent: Person(PersonId(3)), patient: SomeBeast, thing: Coins(5), place: Outside, time: About(30), mode: AsksIf }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: SomeBeast, patient: Kind(2), thing: None, place: InTown, time: Unknown, mode: Maybe } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: SomeBeast, patient: Kind(2), thing: None, place: InTown, time: Unknown, mode: Maybe }) }
+Rumour { claim: Frame { verb: Attack, agent: SomeBeast, patient: Kind(2), thing: None, place: InTown, time: Unknown, mode: Maybe }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: SomeBeast, patient: Kind(2), thing: None, place: InTown, time: LongAgo, mode: Maybe } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: SomeBeast, patient: Kind(2), thing: None, place: InTown, time: LongAgo, mode: Maybe }) }
+Rumour { claim: Frame { verb: Attack, agent: SomeBeast, patient: Kind(2), thing: None, place: InTown, time: LongAgo, mode: Maybe }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Attack, agent: SomeBeast, patient: Kind(2), thing: None, place: InTown, time: About(30), mode: Maybe } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Attack, agent: SomeBeast, patient: Kind(2), thing: None, place: InTown, time: About(30), mode: Maybe }) }
+Rumour { claim: Frame { verb: Attack, agent: SomeBeast, patient: Kind(2), thing: None, place: InTown, time: About(30), mode: Maybe }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Flee, agent: Unknown, patient: Unknown, thing: None, place: Wild(5), time: Unknown, mode: Asks(Agent) } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Flee, agent: Unknown, patient: Unknown, thing: None, place: Wild(5), time: Unknown, mode: Asks(Agent) }) }
+Rumour { claim: Frame { verb: Flee, agent: Unknown, patient: Unknown, thing: None, place: Wild(5), time: Unknown, mode: Asks(Agent) }, by: 6 }
+Tell { from: PersonId(1), to: PersonId(2), claim: Frame { verb: Flee, agent: Unknown, patient: Unknown, thing: None, place: Wild(5), time: Lately, mode: Asks(Agent) } }
+Say { act: Tell, tone: Warm, topic: Some(Frame { verb: Flee, agent: Unknown, patient: Unknown, thing: None, place: Wild(5), time: Lately, mode: Asks(Agent) }) }
+Rumour { claim: Frame { verb: Flee, agent: Unknown, patient: Unknown, thing: None, place: Wild(5), time: Lately, mode: Asks(Agent) }, by: 6 }

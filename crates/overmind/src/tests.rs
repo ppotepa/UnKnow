@@ -6,7 +6,7 @@ use kernel::{GameTime, PersonId, PlaceId, Unit};
 use talk::{read, Act, Move, Outcome, Talk, Tone, Weight};
 use know::claim::build::{asks_feeling, deed, feels, incident};
 use know::Held;
-use world::{Evidence, Feeling, Names, Ref, Relation, Sheet, Skill, Temperament, Tension, Thing, Verb};
+use world::{Evidence, Feeling, Namer, Who, Relation, Sheet, Skill, Temperament, Tension, Stuff};
 
 const NOW: GameTime = GameTime(12 * GameTime::HOUR);
 const YOU: PersonId = PersonId(0);
@@ -42,7 +42,7 @@ fn mv(act: Act, tone: Tone, topic: Option<Claim>) -> Move {
 }
 
 fn theft(who: PersonId) -> Claim {
-    deed(Verb::Steal, who, Ref::Person(PersonId(3)), Thing::Coins(4), PlaceId(1), 0)
+    deed("Steal", who, Who::Person(PersonId(3)), Stuff::Coins(4), PlaceId(1), 0)
 }
 
 fn saw(claim: &Claim) -> Held {
@@ -70,7 +70,7 @@ fn ops_of(done: &[Done]) -> Vec<Op> {
 /// Short names for the tests' people, places as ids.
 struct N;
 
-impl Names for N {
+impl Namer for N {
     fn person(&self, p: PersonId) -> String {
         ["you", "edda", "tom", "ada", "bram"].get(p.index()).map_or("?".to_string(), |s| s.to_string())
     }
@@ -114,7 +114,7 @@ fn a_lie_against_what_the_listener_saw_is_refuted() {
     assert!(ops.iter().any(|o| matches!(o, Op::Say { act: Act::Deny, .. })), "{ops:?}");
     assert!(soc.minds.relation(EDDA, YOU).trust < 0);
     assert!(soc.minds.held(EDDA, &lie).is_none());
-    let lied = deed(Verb::Lie, YOU, Ref::Person(EDDA), Thing::None, PlaceId(1), 0);
+    let lied = deed("Lie", YOU, Who::Person(EDDA), Stuff::None, PlaceId(1), 0);
     assert_eq!(soc.minds.held(EDDA, &lied).unwrap().evidence, Evidence::Own);
     // The speaker hears the truth back.
     assert!(soc.minds.held(YOU, &theft(TOM)).is_some());
@@ -567,7 +567,7 @@ fn trusted_by_all(idol: Option<PersonId>) -> Society {
 
 #[test]
 fn a_vouch_raises_trust_in_the_stranger_by_the_vouchers_standing() {
-    let said = deed(Verb::Give, PersonId(3), Ref::Person(TOM), Thing::Item(7), PlaceId(1), 0);
+    let said = deed("Give", PersonId(3), Who::Person(TOM), Stuff::Item(7), PlaceId(1), 0);
     let after = |idol| {
         let mut soc = trusted_by_all(idol);
         soc.minds.adjust(EDDA, YOU, 0, 0, 20);

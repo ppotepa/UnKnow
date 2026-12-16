@@ -1,6 +1,6 @@
 //! Scripted plays of stage 5 without a window: the chronicle every run leaves.
 
-use know::fx::FrameForms;
+use know::fx::GistForms;
 use crate::game::{Game, Target};
 use crate::Options;
 use chronicle::{Kind, Log};
@@ -334,8 +334,8 @@ fn an_unwritable_file_is_an_error_and_a_failed_record_is_not_cleared() {
 #[test]
 fn the_player_can_confirm_a_story_by_seeing_it_once() {
     let mut g = journaled();
-    let f = world::social::deed(world::Verb::Steal, PersonId(1), world::Ref::Person(PersonId(2)),
-        world::Thing::Coins(7), kernel::PlaceId(1), g.sim.now().day() as u32);
+    let f = world::social::deed("Steal", PersonId(1), world::Who::Person(PersonId(2)),
+        world::Stuff::Coins(7), kernel::PlaceId(1), g.sim.now().day() as u32);
     g.soc.minds.tell(PersonId(3), g.player, f, g.sim.now());
     assert!(g.soc.minds.holds(g.player, &f).is_some());
     assert!(!g.soc.minds.has_seen(g.player, &f));

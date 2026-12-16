@@ -12,7 +12,7 @@ use know::claim::Claim;
 #[cfg(test)]
 use overmind::claim_of;
 #[cfg(test)]
-use world::Frame;
+use world::Gist;
 
 use crate::game::Game;
 
@@ -135,7 +135,7 @@ impl Lines {
 impl Game {
     /// Records a line at the present game time.
     #[cfg(test)]
-    pub(crate) fn note_line(&mut self, thread: Thread, source: Source, speaker: Option<PersonId>, text: String, claim: Option<Frame>) {
+    pub(crate) fn note_line(&mut self, thread: Thread, source: Source, speaker: Option<PersonId>, text: String, claim: Option<Gist>) {
         self.note_line_claim(thread, source, speaker, text, claim.as_ref().map(claim_of).as_ref());
     }
 
@@ -161,7 +161,7 @@ impl Game {
 
     /// Records a talk heard at `at`, once however often it is caught better.
     #[cfg(test)]
-    pub(crate) fn note_catch(&mut self, at: GameTime, source: Source, speaker: PersonId, text: String, claim: Option<Frame>) {
+    pub(crate) fn note_catch(&mut self, at: GameTime, source: Source, speaker: PersonId, text: String, claim: Option<Gist>) {
         self.note_catch_claim(at, source, speaker, text, claim.as_ref().map(claim_of).as_ref());
     }
 
@@ -178,7 +178,7 @@ impl Game {
 
 #[cfg(test)]
 mod tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
 
     fn line(day: u32, second: u32, thread: Thread, text: &str) -> Line {
@@ -389,11 +389,11 @@ mod tests {
 
     #[test]
     fn the_claim_forms_note_the_same_lines_as_the_frame_forms() {
-        use world::{Ref, Verb};
+        use world::{Who};
         let params = world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() };
         let (mut a, mut b) = (Game::new(&params, 32), Game::new(&params, 32));
         let frames = [
-            Some(world::Frame::new(Verb::Attack).agent(Ref::Person(PersonId(1))).patient(Ref::Person(PersonId(2)))),
+            Some(world::Gist::new("Attack").agent(Who::Person(PersonId(1))).patient(Who::Person(PersonId(2)))),
             Some(world::social::asks_feeling(PersonId(1), PersonId(2))),
             None,
         ];

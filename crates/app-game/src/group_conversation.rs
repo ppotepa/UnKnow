@@ -298,7 +298,7 @@ fn share(game: &mut Game, id: u32, private: bool) {
 
 #[cfg(test)]
 mod tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use crate::game::Offer;
     use kernel::Unit;
@@ -357,7 +357,7 @@ mod tests {
         tap(&mut game, Key::Confirm);
         // The claim is selected from the player's actual belief list.
         let rows = game.menu();
-        let claim_row = rows.iter().position(|row| matches!(&row.pick, Pick::GroupClaim(c) if *c.view() == claim))
+        let claim_row = rows.iter().position(|row| matches!(&row.pick, Pick::GroupClaim(c) if *c.gist() == claim))
             .expect("the composer offers a claim from the player's own mind");
         for _ in 0..claim_row { tap(&mut game, Key::Down); }
         let before = game.sim.now().0;
@@ -376,11 +376,11 @@ mod tests {
 
 #[cfg(test)]
 mod claim_tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use kernel::Unit;
     use know::fx::Belief;
-    use world::{Evidence, Params, Where};
+    use world::{Evidence, Params, Site};
 
     /// A claim that only a covering belief holds is refused; the exact claim is not (13.5 loss 3).
     #[test]
@@ -391,7 +391,7 @@ mod claim_tests {
         game.place_player("board");
         let (id, members) = game.group_conversation_here().expect("a group in earshot at the board");
         let whole = game.hunt_claim();
-        let part = world::Frame { place: Where::Unknown, ..whole };
+        let part = world::Gist { place: Site::Unknown, ..whole };
         assert!(whole.covers(&part) && whole != part);
         game.soc.minds.learn(game.player, Belief { claim: whole, confidence: Unit::ONE, evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: game.sim.now(), worn: 0 });
         assert!(game.soc.minds.holds(game.player, &part).is_some(), "the mind holds the part by covering");

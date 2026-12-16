@@ -1,24 +1,24 @@
 == loudness of 20 verbs in 6 modes (Fact Not Maybe Wants Asks AsksIf)
-Attack: 1 1 1 1 1 1
-Flee: 1 1 1 1 1 1
-Kill: 1 1 1 1 1 1
-Hunt: 0 0 0 0 0 0
-Steal: -1 -1 -1 -1 -1 -1
-Give: 0 0 0 0 0 0
-Rescue: 1 1 1 1 1 1
-Insult: 1 1 1 1 1 1
-Lie: -1 -1 -1 -1 -1 -1
-BreakPromise: -1 -1 -1 -1 -1 -1
-Trespass: -1 -1 -1 -1 -1 -1
-Quarrel: 1 1 1 1 1 1
-Fright: 1 1 1 1 1 1
-Ruin: 1 1 1 1 1 1
-Feel: -1 -1 -1 -1 -1 -1
-Owe: -1 -1 -1 -1 -1 -1
-Need: 0 0 0 0 0 0
-Offer: 0 0 0 0 0 0
-Seek: 0 0 0 0 0 0
-Dwell: 0 0 0 0 0 0
+"Attack": 1 1 1 1 1 1
+"Flee": 1 1 1 1 1 1
+"Kill": 1 1 1 1 1 1
+"Hunt": 0 0 0 0 0 0
+"Steal": -1 -1 -1 -1 -1 -1
+"Give": 0 0 0 0 0 0
+"Aid": 1 1 1 1 1 1
+"Insult": 1 1 1 1 1 1
+"Lie": -1 -1 -1 -1 -1 -1
+"BreakPromise": -1 -1 -1 -1 -1 -1
+"Trespass": -1 -1 -1 -1 -1 -1
+"Quarrel": 1 1 1 1 1 1
+"Frighten": 1 1 1 1 1 1
+"Ruin": 1 1 1 1 1 1
+"Feel": -1 -1 -1 -1 -1 -1
+"Owe": -1 -1 -1 -1 -1 -1
+"Need": 0 0 0 0 0 0
+"Offer": 0 0 0 0 0 0
+"Borrow": 0 0 0 0 0 0
+"Live": 0 0 0 0 0 0
 == talk s1 hearing
 talk PersonId(7)>PersonId(6) rescue(agent:lemon patient:alta place:near(p2) time:d8) "Mark me, I know first-hand that Lemon Marler saved me near The Ember Plow long ago!" born=0 until=240 began=5227200 mark=51 caught=Far event=Some(EventId(212))
 talk PersonId(10)>PersonId(14) rescue(agent:lemon patient:malin place:at(p2) time:d59) "Mark me, yesterday, Lemon Marler saved me at The Ember Plow, as I know first-hand!" born=0 until=240 began=5227200 mark=53 caught=Out event=Some(EventId(245))
@@ -34,16 +34,16 @@ of rescue(agent:fas patient:someone) = None
 of insult(agent:yora patient:bedre) = None
 of lie(agent:bedre2 patient:fas) = None
 of breakpromise(agent:kana patient:someone) = None
-of trespass(agent:bedre patient:bedre2) = None
+of trespass(agent:bedre) = None
 of quarrel(agent:fas patient:kana) = None
 of fright(agent:yora patient:someone) = None
-of ruin(agent:bedre2 patient:kan) = None
+of ruin(agent:bedre2) = None
 of feel(agent:kana patient:bedre) = None
 of owe(agent:bedre patient:someone) = None
-of need(agent:fas patient:yora) = None
+of need(agent:fas) = None
 of offer(agent:yora patient:bedre2) = None
 of seek(agent:bedre2 patient:someone) = None
-of dwell(agent:kana patient:wiric) = None
+of dwell(agent:kana) = None
 of attack(agent:bedre patient:kan) = None
 of flee(agent:fas patient:someone) = None
 of kill(agent:yora patient:fas) = None
@@ -68,16 +68,16 @@ of rescue(agent:fas patient:someone) = None
 of insult(agent:yora patient:bedre) = None
 of lie(agent:bedre2 patient:fas) = None
 of breakpromise(agent:kana patient:someone) = None
-of trespass(agent:bedre patient:bedre2) = None
+of trespass(agent:bedre) = None
 of quarrel(agent:fas patient:kana) = None
 of fright(agent:yora patient:someone) = None
-of ruin(agent:bedre2 patient:kan) = None
+of ruin(agent:bedre2) = None
 of feel(agent:kana patient:bedre) = None
 of owe(agent:bedre patient:someone) = None
-of need(agent:fas patient:yora) = None
+of need(agent:fas) = None
 of offer(agent:yora patient:bedre2) = None
 of seek(agent:bedre2 patient:someone) = None
-of dwell(agent:kana patient:wiric) = None
+of dwell(agent:kana) = None
 of attack(agent:bedre patient:kan) = None
 of flee(agent:fas patient:someone) = None
 of kill(agent:yora patient:fas) = None
@@ -99,16 +99,16 @@ of rescue(agent:fas patient:someone) = None
 of insult(agent:yora patient:bedre) = None
 of lie(agent:bedre2 patient:fas) = None
 of breakpromise(agent:kana patient:someone) = None
-of trespass(agent:bedre patient:bedre2) = None
+of trespass(agent:bedre) = None
 of quarrel(agent:fas patient:kana) = None
 of fright(agent:yora patient:someone) = None
-of ruin(agent:bedre2 patient:kan) = None
+of ruin(agent:bedre2) = None
 of feel(agent:kana patient:bedre) = None
 of owe(agent:bedre patient:someone) = None
-of need(agent:fas patient:yora) = None
+of need(agent:fas) = None
 of offer(agent:yora patient:bedre2) = None
 of seek(agent:bedre2 patient:someone) = None
-of dwell(agent:kana patient:wiric) = None
+of dwell(agent:kana) = None
 of attack(agent:bedre patient:kan) = None
 of flee(agent:fas patient:someone) = None
 of kill(agent:yora patient:fas) = None
@@ -134,16 +134,16 @@ of rescue(agent:fas patient:someone) = None
 of insult(agent:yora patient:bedre) = None
 of lie(agent:bedre2 patient:fas) = None
 of breakpromise(agent:kana patient:someone) = None
-of trespass(agent:bedre patient:bedre2) = None
+of trespass(agent:bedre) = None
 of quarrel(agent:fas patient:kana) = None
 of fright(agent:yora patient:someone) = None
-of ruin(agent:bedre2 patient:kan) = None
+of ruin(agent:bedre2) = None
 of feel(agent:kana patient:bedre) = None
 of owe(agent:bedre patient:someone) = None
-of need(agent:fas patient:yora) = None
+of need(agent:fas) = None
 of offer(agent:yora patient:bedre2) = None
 of seek(agent:bedre2 patient:someone) = None
-of dwell(agent:kana patient:wiric) = None
+of dwell(agent:kana) = None
 of attack(agent:bedre patient:kan) = None
 of flee(agent:fas patient:someone) = None
 of kill(agent:yora patient:fas) = None
@@ -169,16 +169,16 @@ of rescue(agent:fas patient:someone) = None
 of insult(agent:yora patient:bedre) = None
 of lie(agent:bedre2 patient:fas) = None
 of breakpromise(agent:kana patient:someone) = None
-of trespass(agent:bedre patient:bedre2) = None
+of trespass(agent:bedre) = None
 of quarrel(agent:fas patient:kana) = None
 of fright(agent:yora patient:someone) = None
-of ruin(agent:bedre2 patient:kan) = None
+of ruin(agent:bedre2) = None
 of feel(agent:kana patient:bedre) = None
 of owe(agent:bedre patient:someone) = None
-of need(agent:fas patient:yora) = None
+of need(agent:fas) = None
 of offer(agent:yora patient:bedre2) = None
 of seek(agent:bedre2 patient:someone) = None
-of dwell(agent:kana patient:wiric) = None
+of dwell(agent:kana) = None
 of attack(agent:bedre patient:kan) = None
 of flee(agent:fas patient:someone) = None
 of kill(agent:yora patient:fas) = None
@@ -216,16 +216,16 @@ of rescue(agent:fas patient:someone) = None
 of insult(agent:yora patient:bedre) = None
 of lie(agent:bedre2 patient:fas) = None
 of breakpromise(agent:kana patient:someone) = None
-of trespass(agent:bedre patient:bedre2) = None
+of trespass(agent:bedre) = None
 of quarrel(agent:fas patient:kana) = None
 of fright(agent:yora patient:someone) = None
-of ruin(agent:bedre2 patient:kan) = None
+of ruin(agent:bedre2) = None
 of feel(agent:kana patient:bedre) = None
 of owe(agent:bedre patient:someone) = None
-of need(agent:fas patient:yora) = None
+of need(agent:fas) = None
 of offer(agent:yora patient:bedre2) = None
 of seek(agent:bedre2 patient:someone) = None
-of dwell(agent:kana patient:wiric) = None
+of dwell(agent:kana) = None
 of attack(agent:bedre patient:kan) = None
 of flee(agent:fas patient:someone) = None
 of kill(agent:yora patient:fas) = None
@@ -247,16 +247,16 @@ of rescue(agent:fas patient:someone) = None
 of insult(agent:yora patient:bedre) = None
 of lie(agent:bedre2 patient:fas) = None
 of breakpromise(agent:kana patient:someone) = None
-of trespass(agent:bedre patient:bedre2) = None
+of trespass(agent:bedre) = None
 of quarrel(agent:fas patient:kana) = None
 of fright(agent:yora patient:someone) = None
-of ruin(agent:bedre2 patient:kan) = None
+of ruin(agent:bedre2) = None
 of feel(agent:kana patient:bedre) = None
 of owe(agent:bedre patient:someone) = None
-of need(agent:fas patient:yora) = None
+of need(agent:fas) = None
 of offer(agent:yora patient:bedre2) = None
 of seek(agent:bedre2 patient:someone) = None
-of dwell(agent:kana patient:wiric) = None
+of dwell(agent:kana) = None
 of attack(agent:bedre patient:kan) = None
 of flee(agent:fas patient:someone) = None
 of kill(agent:yora patient:fas) = None
@@ -279,16 +279,16 @@ of rescue(agent:fas patient:someone) = None
 of insult(agent:yora patient:bedre) = None
 of lie(agent:bedre2 patient:fas) = None
 of breakpromise(agent:kana patient:someone) = None
-of trespass(agent:bedre patient:bedre2) = None
+of trespass(agent:bedre) = None
 of quarrel(agent:fas patient:kana) = None
 of fright(agent:yora patient:someone) = None
-of ruin(agent:bedre2 patient:kan) = None
+of ruin(agent:bedre2) = None
 of feel(agent:kana patient:bedre) = None
 of owe(agent:bedre patient:someone) = None
-of need(agent:fas patient:yora) = None
+of need(agent:fas) = None
 of offer(agent:yora patient:bedre2) = None
 of seek(agent:bedre2 patient:someone) = None
-of dwell(agent:kana patient:wiric) = None
+of dwell(agent:kana) = None
 of attack(agent:bedre patient:kan) = None
 of flee(agent:fas patient:someone) = None
 of kill(agent:yora patient:fas) = None
@@ -311,16 +311,16 @@ of rescue(agent:fas patient:someone) = None
 of insult(agent:yora patient:bedre) = None
 of lie(agent:bedre2 patient:fas) = None
 of breakpromise(agent:kana patient:someone) = None
-of trespass(agent:bedre patient:bedre2) = None
+of trespass(agent:bedre) = None
 of quarrel(agent:fas patient:kana) = None
 of fright(agent:yora patient:someone) = None
-of ruin(agent:bedre2 patient:kan) = None
+of ruin(agent:bedre2) = None
 of feel(agent:kana patient:bedre) = None
 of owe(agent:bedre patient:someone) = None
-of need(agent:fas patient:yora) = None
+of need(agent:fas) = None
 of offer(agent:yora patient:bedre2) = None
 of seek(agent:bedre2 patient:someone) = None
-of dwell(agent:kana patient:wiric) = None
+of dwell(agent:kana) = None
 of attack(agent:bedre patient:kan) = None
 of flee(agent:fas patient:someone) = None
 of kill(agent:yora patient:fas) = None
@@ -350,16 +350,16 @@ of rescue(agent:fas patient:someone) = None
 of insult(agent:yora patient:bedre) = None
 of lie(agent:bedre2 patient:fas) = None
 of breakpromise(agent:kana patient:someone) = None
-of trespass(agent:bedre patient:bedre2) = None
+of trespass(agent:bedre) = None
 of quarrel(agent:fas patient:kana) = None
 of fright(agent:yora patient:someone) = None
-of ruin(agent:bedre2 patient:kan) = None
+of ruin(agent:bedre2) = None
 of feel(agent:kana patient:bedre) = None
 of owe(agent:bedre patient:someone) = None
-of need(agent:fas patient:yora) = None
+of need(agent:fas) = None
 of offer(agent:yora patient:bedre2) = None
 of seek(agent:bedre2 patient:someone) = None
-of dwell(agent:kana patient:wiric) = None
+of dwell(agent:kana) = None
 of attack(agent:bedre patient:kan) = None
 of flee(agent:fas patient:someone) = None
 of kill(agent:yora patient:fas) = None
@@ -386,16 +386,16 @@ of rescue(agent:fas patient:someone) = None
 of insult(agent:yora patient:bedre) = None
 of lie(agent:bedre2 patient:fas) = None
 of breakpromise(agent:kana patient:someone) = None
-of trespass(agent:bedre patient:bedre2) = None
+of trespass(agent:bedre) = None
 of quarrel(agent:fas patient:kana) = None
 of fright(agent:yora patient:someone) = None
-of ruin(agent:bedre2 patient:kan) = None
+of ruin(agent:bedre2) = None
 of feel(agent:kana patient:bedre) = None
 of owe(agent:bedre patient:someone) = None
-of need(agent:fas patient:yora) = None
+of need(agent:fas) = None
 of offer(agent:yora patient:bedre2) = None
 of seek(agent:bedre2 patient:someone) = None
-of dwell(agent:kana patient:wiric) = None
+of dwell(agent:kana) = None
 of attack(agent:bedre patient:kan) = None
 of flee(agent:fas patient:someone) = None
 of kill(agent:yora patient:fas) = None
@@ -425,16 +425,16 @@ of rescue(agent:fas patient:someone) = None
 of insult(agent:yora patient:bedre) = None
 of lie(agent:bedre2 patient:fas) = None
 of breakpromise(agent:kana patient:someone) = None
-of trespass(agent:bedre patient:bedre2) = None
+of trespass(agent:bedre) = None
 of quarrel(agent:fas patient:kana) = None
 of fright(agent:yora patient:someone) = None
-of ruin(agent:bedre2 patient:kan) = None
+of ruin(agent:bedre2) = None
 of feel(agent:kana patient:bedre) = None
 of owe(agent:bedre patient:someone) = None
-of need(agent:fas patient:yora) = None
+of need(agent:fas) = None
 of offer(agent:yora patient:bedre2) = None
 of seek(agent:bedre2 patient:someone) = None
-of dwell(agent:kana patient:wiric) = None
+of dwell(agent:kana) = None
 of attack(agent:bedre patient:kan) = None
 of flee(agent:fas patient:someone) = None
 of kill(agent:yora patient:fas) = None
@@ -463,16 +463,16 @@ of rescue(agent:fas patient:someone) = None
 of insult(agent:yora patient:bedre) = None
 of lie(agent:bedre2 patient:fas) = None
 of breakpromise(agent:kana patient:someone) = None
-of trespass(agent:bedre patient:bedre2) = None
+of trespass(agent:bedre) = None
 of quarrel(agent:fas patient:kana) = None
 of fright(agent:yora patient:someone) = None
-of ruin(agent:bedre2 patient:kan) = None
+of ruin(agent:bedre2) = None
 of feel(agent:kana patient:bedre) = None
 of owe(agent:bedre patient:someone) = None
-of need(agent:fas patient:yora) = None
+of need(agent:fas) = None
 of offer(agent:yora patient:bedre2) = None
 of seek(agent:bedre2 patient:someone) = None
-of dwell(agent:kana patient:wiric) = None
+of dwell(agent:kana) = None
 of attack(agent:bedre patient:kan) = None
 of flee(agent:fas patient:someone) = None
 of kill(agent:yora patient:fas) = None
@@ -482,32 +482,32 @@ of give(agent:bedre patient:kana) = None
 of rescue(agent:fas patient:wiric) = None
 of insult(agent:yora patient:someone) = None
 of lie(agent:bedre2 patient:bedre) = None
-== talk s2 hearing hash=c7b638d5d2ae24c1 lines=38
-== menus s2 hearing hash=14afc79a6878d77e lines=37
-== group s2 hearing hash=76f756d8eaeda6d4 lines=30
-== board s2 hearing hash=36abdefd327edbca lines=38
-== boar s2 hearing hash=b7d43233fd62d1a9 lines=38
-== uninvited s2 hearing hash=501804d4ecbdf052 lines=46
-== tavern s2 hearing hash=3ad315f4998eda31 lines=32
-== neighbour accepted s2 hearing hash=5e2a6215def005e1 lines=31
-== neighbour refused s2 hearing hash=5e2a6215def005e1 lines=31
-== view Out s2 hearing hash=fc589dcc8f3912f4 lines=40
-== view Far s2 hearing hash=fc589dcc8f3912f4 lines=40
-== view Middle s2 hearing hash=1891f526dd2fcb97 lines=41
-== view Near s2 hearing hash=1e10d20990cd323e lines=41
-== talk s3 hearing hash=09bd1f8fc894ff8f lines=47
-== menus s3 hearing hash=f18f4571136f0a8e lines=46
-== group s3 hearing hash=25bf9f2f8c232789 lines=30
-== board s3 hearing hash=d050ac05da9da46e lines=47
-== boar s3 hearing hash=b08aab89f4cb513a lines=47
-== uninvited s3 hearing hash=6346b3c63dee1145 lines=51
-== tavern s3 hearing hash=0b50414b01c7f95b lines=34
-== neighbour accepted s3 hearing hash=f4a509608309b9f1 lines=31
-== neighbour refused s3 hearing hash=f4a509608309b9f1 lines=31
-== view Out s3 hearing hash=ddc0ae5c51d5cc5e lines=51
-== view Far s3 hearing hash=0fecf386c16c523d lines=49
-== view Middle s3 hearing hash=8709b71696fa5f88 lines=50
-== view Near s3 hearing hash=b200b515fb57b6a3 lines=50
+== talk s2 hearing hash=d3deba92ddb367d5 lines=38
+== menus s2 hearing hash=55fd92681716a03f lines=37
+== group s2 hearing hash=be193faa91b076cd lines=30
+== board s2 hearing hash=8ef2791a7f39f18d lines=38
+== boar s2 hearing hash=bbd205a5724b1cc6 lines=38
+== uninvited s2 hearing hash=bfd027902e4a9429 lines=46
+== tavern s2 hearing hash=efcf77b1374ec9cc lines=32
+== neighbour accepted s2 hearing hash=412ded8d394dc6b3 lines=31
+== neighbour refused s2 hearing hash=412ded8d394dc6b3 lines=31
+== view Out s2 hearing hash=978ca91c07acd712 lines=40
+== view Far s2 hearing hash=978ca91c07acd712 lines=40
+== view Middle s2 hearing hash=2ac65d192a70e28c lines=41
+== view Near s2 hearing hash=0babd39ecf5b87a1 lines=41
+== talk s3 hearing hash=0473c6b4d6d8932a lines=47
+== menus s3 hearing hash=a9b277b15d73280e lines=46
+== group s3 hearing hash=bda56944489349be lines=30
+== board s3 hearing hash=8c0600187f1e5127 lines=47
+== boar s3 hearing hash=f7af6b345c13ed08 lines=47
+== uninvited s3 hearing hash=5838ca27372c2976 lines=51
+== tavern s3 hearing hash=42f00cdd2bb647eb lines=34
+== neighbour accepted s3 hearing hash=9d77a0ad2c5467a4 lines=31
+== neighbour refused s3 hearing hash=9d77a0ad2c5467a4 lines=31
+== view Out s3 hearing hash=fc2580a8e15f4c36 lines=51
+== view Far s3 hearing hash=139ac46c485f6240 lines=49
+== view Middle s3 hearing hash=fabd3d2d37eb804d lines=50
+== view Near s3 hearing hash=9ba59749841629f6 lines=50
 == group s122 hearing
 talk PersonId(12)>PersonId(8) rescue(agent:ulta patient:ridre place:near(p14) time:d30) "Mark me, some weeks ago, Ulta Paskley saved Ridre Branter near Yarr Farm, as I was told!" born=1 until=241 began=5231460 mark=128 caught=Near event=Some(EventId(415))
 heard rescue(agent:ulta patient:ridre place:near(p14) time:d30) from=None mark=128 band=Some(Near)
@@ -523,16 +523,16 @@ of rescue(agent:yon patient:someone) = None
 of insult(agent:dad patient:ulna) = None
 of lie(agent:illin patient:yon) = None
 of breakpromise(agent:orvin patient:someone) = None
-of trespass(agent:ulna patient:illin) = None
+of trespass(agent:ulna) = None
 of quarrel(agent:yon patient:orvin) = None
 of fright(agent:dad patient:someone) = None
-of ruin(agent:illin patient:eld) = None
+of ruin(agent:illin) = None
 of feel(agent:orvin patient:ulna) = None
 of owe(agent:ulna patient:someone) = None
-of need(agent:yon patient:dad) = None
+of need(agent:yon) = None
 of offer(agent:dad patient:illin) = None
 of seek(agent:illin patient:someone) = None
-of dwell(agent:orvin patient:hen) = None
+of dwell(agent:orvin) = None
 of attack(agent:ulna patient:eld) = None
 of flee(agent:yon patient:someone) = None
 of kill(agent:dad patient:yon) = None

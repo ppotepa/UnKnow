@@ -55,7 +55,7 @@ fn read_intent(s: &str) -> Option<Intent> {
         ["3", of, claim] => Intent::Ask { of: PersonId(number(of)?), claim: claim_of(claim)? },
         ["4", claim] => Intent::Post { claim: claim_of(claim)? },
         ["5", reward, want] => Intent::Request { reward: number(reward)?, want: claim_of(want)? },
-        ["6", to, thing] => Intent::Offer { to: PersonId(number(to)?), thing: claim_of(thing)?.view().thing },
+        ["6", to, thing] => Intent::Offer { to: PersonId(number(to)?), thing: claim_of(thing)?.gist().thing },
         ["7"] => Intent::Nothing,
         _ => return None,
     })
@@ -105,16 +105,16 @@ impl ChoiceRecord {
 mod tests {
     use super::*;
     use crate::{Rules, KINDS};
-    use world::{Mode, Ref, Role, Thing, When};
+    use world::{Stance, Who, Facet, Stuff, Moment};
 
     #[test]
     fn every_intent_and_complete_weighing_round_trip_and_replay() {
-        let frame = Claim::from_frame(&world::Frame::new(world::Verb::Give).agent(Ref::Person(PersonId(77))).patient(Ref::Beast(3)).thing(Thing::Coins(65535)).on(When::About(65535)).mode(Mode::Asks(Role::Place)));
+        let frame = Claim::from_gist(&world::Gist::new("Give").agent(Who::Person(PersonId(77))).patient(Who::Beast(3)).thing(Stuff::Coins(65535)).on(Moment::About(65535)).mode(Stance::Asks(Facet::Place)));
         let options = vec![
             Intent::Tell { to: PersonId(8), claim: frame.clone() }, Intent::Warn { claim: frame.clone() },
             Intent::Avoid { place: PlaceId(2), until: u32::MAX }, Intent::Ask { of: PersonId(7), claim: frame.clone() },
             Intent::Post { claim: frame.clone() }, Intent::Request { want: frame.clone(), reward: u16::MAX },
-            Intent::Offer { to: PersonId(42), thing: Thing::Feeling(255) }, Intent::Nothing,
+            Intent::Offer { to: PersonId(42), thing: Stuff::Feeling(255) }, Intent::Nothing,
         ];
         let weighing = Weighing { who: PersonId(123), claim: frame, press: [0, 100, 1, 25, 99], pressure: [100, 0, 42, 17, 81], vector: Vector { weight: [1, 2, 3, 4, 5], bias: [-10; KINDS] }, options, own: true, roll: u64::MAX };
         let mut rules = Rules;
@@ -137,14 +137,9 @@ mod tests {
     const MAIN_LINE: &str = "TOWN-CHOICE-1|town-rules-1|123|61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929|0,100,1,25,99|100,0,42,17,81|1,2,3,4,5|-10,-10,-10,-10,-10,-10,-10,-10|1|18446744073709551615|0,8,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929;1,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929;2,2,4294967295;3,7,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929;4,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929;5,65535,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929;6,42,67697665287468696e673a6665656c696e6732353529;7|34,4,3,7,61736b286167656e742067697665286167656e743a5037372070617469656e743a626561737433207468696e673a636f696e73363535333520706c6163653a6e656172287039292074696d653a61626f7574286434323934393637323935292929";
 
     #[test]
-    fn a_line_from_main_decodes_re_encodes_to_the_same_bytes_and_replays() {
-        // 4L1a: a row of version 1 still decodes and replays, and is written again as version 2.
-        let record = ChoiceRecord::decode(MAIN_LINE).unwrap();
-        let again = record.encode();
-        assert!(again.starts_with("TOWN-CHOICE-2|") && again != MAIN_LINE);
-        assert_eq!(ChoiceRecord::decode(&again).unwrap(), record);
-        assert_eq!(ChoiceRecord::decode(&again).unwrap().encode(), again);
-        assert!(record.replay(&mut Rules));
+    fn a_line_of_version_one_is_refused() {
+        // 4L1h3: the frames' tokens of version 1 are no longer read; a claim's token is its message.
+        assert!(ChoiceRecord::decode(MAIN_LINE).is_err());
     }
 
     #[test]

@@ -5,7 +5,7 @@
 //! Old, unremarkable ones blur one role at a time instead of vanishing.
 use crate::claim::Claim;
 use kernel::{Hash64, PersonId, PlaceId};
-use world::Role;
+use world::Facet;
 
 const RECENT_CAP: usize = 64;
 const KEPT_CAP: usize = 32;
@@ -18,7 +18,7 @@ const FADE_FROM: u32 = 3;
 const VERSION: u8 = 2;
 const OLDEST: u8 = 1;
 /// Order in which roles are blurred: details first.
-const BLUR_ORDER: [Role; 5] = [Role::Place, Role::Thing, Role::Time, Role::Patient, Role::Agent];
+const BLUR_ORDER: [Facet; 5] = [Facet::Place, Facet::Thing, Facet::Time, Facet::Patient, Facet::Agent];
 
 /// One remembered event.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -304,18 +304,18 @@ fn get_episode(r: &mut Reader) -> Option<Episode> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use world::{Ref, Thing, Verb, When, Where};
+    use world::{Who, Stuff, Moment, Site};
 
     fn ep(id: u64, day: u32, who: u32, sal: u8, f: Claim) -> Episode {
         Episode { id, who: vec![PersonId(who)], place: PlaceId(1), day, minute: id as u16, frame: f, salience: sal, valence: 0, causes: vec![], firsthand: true }
     }
 
     fn deed(agent: u32, patient: u32) -> Claim {
-        Claim::event(Verb::Attack)
-            .agent(Ref::Person(PersonId(agent)))
-            .patient(Ref::Person(PersonId(patient)))
-            .at(Where::At(PlaceId(1)))
-            .on(When::Day(5))
+        Claim::event("Attack")
+            .agent(Who::Person(PersonId(agent)))
+            .patient(Who::Person(PersonId(patient)))
+            .at(Site::At(PlaceId(1)))
+            .on(Moment::Day(5))
     }
 
     fn cue(who: Option<u32>, frame: Option<Claim>) -> Cue {
@@ -326,7 +326,7 @@ mod tests {
     fn same_day_events_stay_apart_and_recall_ranks() {
         let mut m = Episodes::new();
         m.record(ep(1, 5, 10, 50, deed(10, 11)));
-        m.record(ep(2, 5, 20, 50, Claim::event(Verb::Flee).agent(Ref::Person(PersonId(20))).at(Where::At(PlaceId(1))).on(When::Day(5))));
+        m.record(ep(2, 5, 20, 50, Claim::event("Flee").agent(Who::Person(PersonId(20))).at(Site::At(PlaceId(1))).on(Moment::Day(5))));
         assert_eq!(m.len(), (2, 0));
         assert_eq!(m.recall(&cue(Some(20), None), 2)[0].id, 2);
         assert_eq!(m.recall(&cue(Some(10), None), 5).len(), 1);
@@ -364,7 +364,7 @@ mod tests {
     #[test]
     fn fading_lowers_specificity_stepwise_and_invents_nothing() {
         let mut m = Episodes::new();
-        let f = deed(1, 2).thing(Thing::None);
+        let f = deed(1, 2).thing(Stuff::None);
         m.record(ep(1, 1, 1, 10, f.clone()));
         let mut last = f.specificity();
         let mut changed = 0;
@@ -374,9 +374,9 @@ mod tests {
             let now = &m.recent[0].frame;
             assert!(now.specificity() <= last);
             assert!(last - now.specificity() <= 1 + 2);
-            for r in Role::ALL {
-                if f.view().is_absent(r) {
-                    assert!(now.view().is_absent(r));
+            for r in Facet::ALL {
+                if f.gist().is_absent(r) {
+                    assert!(now.gist().is_absent(r));
                 }
             }
             if now.specificity() < last {

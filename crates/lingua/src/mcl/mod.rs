@@ -23,10 +23,12 @@ mod ladder;
 pub mod answer;
 pub mod context;
 pub mod edit;
-pub mod frame_blur;
-pub mod frame_conv;
-pub mod frame_rules;
-pub mod token_v1;
+
+mod codes;
+pub mod gist;
+pub mod rungs;
+
+
 
 pub use answer::{Answer, DeedKind, Manner, Operation, RelPart, Register, Silence, Subject};
 pub use context::{Context, Held, OpenKind, Record};
@@ -37,9 +39,7 @@ mod tests;
 #[cfg(test)]
 mod tests_b;
 #[cfg(test)]
-mod tests_c;
-#[cfg(test)]
-mod tests_d;
+mod tests_gist;
 
 use kernel::Hash64;
 
@@ -115,7 +115,7 @@ impl Certainty {
     }
 }
 
-/// Where the speaker has it from. `Told` holds no description and no `asked`.
+/// The place the speaker has it from. `Told` holds no description and no `asked`.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub enum Source { Saw, Did, Told(Ent), Inferred, Rumour, None }
 
@@ -147,7 +147,7 @@ impl Role {
     }
 }
 
-/// When, relative to the moment of speaking.
+/// The time, relative to the moment of speaking.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub enum Tense { Past, Now, Future }
 

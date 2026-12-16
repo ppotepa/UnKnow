@@ -6,7 +6,7 @@ use kernel::{GameTime, PersonId, PlaceId, Unit};
 use know::claim::build::{deed, feels};
 use know::claim::Claim;
 use know::{contradicts_claims, Heard, Held, Minds, Onlooker, Told};
-use world::{Deed, Evidence, Feeling, Pos, Ref, Thing, Verb, When, Where};
+use world::{Deed, Evidence, Feeling, Pos, Who, Stuff, Moment, Site};
 
 const NOW: GameTime = GameTime(5 * GameTime::DAY);
 const DAY: u32 = 5;
@@ -17,7 +17,7 @@ fn p(n: u32) -> PersonId {
 
 /// Person `who` attacks person `victim` at place `place` on `day`.
 fn attack(who: u32, victim: u32, place: u32, day: u32) -> Claim {
-    deed(Verb::Attack, p(who), Ref::Person(p(victim)), Thing::None, PlaceId(place), day)
+    deed("Attack", p(who), Who::Person(p(victim)), Stuff::None, PlaceId(place), day)
 }
 
 /// A firsthand belief in a claim, as a person holds what they saw or did.
@@ -95,10 +95,10 @@ fn a_report_missing_who_did_it_keeps_the_agent_unknown() {
     let mut m = Minds::new(3);
     let full = attack(0, 1, 1, DAY);
     m.learn_held(p(0), saw(full.clone()));
-    let partial = Claim::event(Verb::Attack)
-        .patient(Ref::Person(p(1)))
-        .at(Where::At(PlaceId(1)))
-        .on(When::Day(DAY));
+    let partial = Claim::event("Attack")
+        .patient(Who::Person(p(1)))
+        .at(Site::At(PlaceId(1)))
+        .on(Moment::Day(DAY));
     assert_eq!(tell(&mut m, 0, 2, &partial), Heard::New);
     let held = m.held_of(p(2));
     assert_eq!(held.len(), 1);
@@ -110,8 +110,8 @@ fn a_report_missing_who_did_it_keeps_the_agent_unknown() {
 fn two_separate_thefts_on_one_day_at_two_places_both_stay_held() {
     // One thief, two different victims, two places, one day. A rival account
     // needs one exact victim, so these two are separate events.
-    let first = deed(Verb::Steal, p(0), Ref::Person(p(1)), Thing::Coins(5), PlaceId(1), DAY);
-    let second = deed(Verb::Steal, p(0), Ref::Person(p(2)), Thing::Coins(5), PlaceId(2), DAY);
+    let first = deed("Steal", p(0), Who::Person(p(1)), Stuff::Coins(5), PlaceId(1), DAY);
+    let second = deed("Steal", p(0), Who::Person(p(2)), Stuff::Coins(5), PlaceId(2), DAY);
     assert!(!contradicts_claims(&first, &second));
     assert!(!contradicts_claims(&second, &first));
     let mut m = Minds::new(4);
@@ -148,11 +148,11 @@ fn a_firsthand_correction_refutes_the_told_fact_and_keeps_its_teller_on_record()
 
     assert!(m.held(p(2), &fact).is_none(), "the refuted fact is no longer held");
     assert!(m.held(p(2), &denial).is_some(), "the correction is held");
-    let lie = Claim::event(Verb::Lie)
-        .agent(Ref::Person(p(0)))
-        .patient(Ref::Person(p(2)))
-        .at(Where::At(PlaceId(1)))
-        .on(When::Day(DAY));
+    let lie = Claim::event("Lie")
+        .agent(Who::Person(p(0)))
+        .patient(Who::Person(p(2)))
+        .at(Site::At(PlaceId(1)))
+        .on(Moment::Day(DAY));
     assert!(m.held(p(2), &lie).is_some(), "the teller who was refuted is on record");
     assert!(m.relation(p(2), p(0)).trust < 0);
 }

@@ -262,13 +262,13 @@ fn pictures() {
 // ---- packet B: knowing less in play ----
 
 mod knowing_less {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use crate::game::Game;
     use chronicle::{Kind, Log};
     use kernel::{PersonId, Unit};
     use world::social::deed;
     use know::fx::Belief;
-    use world::{Attribute, Evidence, Frame, Params, Ref, Thing, Verb};
+    use world::{Attribute, Evidence, Gist, Params, Who, Stuff};
 
     fn journaled() -> Game {
         let o = crate::Options {
@@ -283,11 +283,11 @@ mod knowing_less {
     }
 
     /// A beating of `to` by person 1 at the first place, today.
-    fn beating(g: &Game, to: u32) -> Frame {
-        deed(Verb::Attack, PersonId(1), Ref::Person(PersonId(to)), Thing::None, g.sim.world().places[0].id, g.sim.now().day() as u32)
+    fn beating(g: &Game, to: u32) -> Gist {
+        deed("Attack", PersonId(1), Who::Person(PersonId(to)), Stuff::None, g.sim.world().places[0].id, g.sim.now().day() as u32)
     }
 
-    fn holds_as(g: &Game, how: Evidence, f: Frame) -> Belief {
+    fn holds_as(g: &Game, how: Evidence, f: Gist) -> Belief {
         Belief { claim: f, confidence: Unit::from_percent(80), evidence: how, teller: None, via: None, hops: 0, acquired: g.sim.now(), worn: 0 }
     }
 

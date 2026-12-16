@@ -9,7 +9,7 @@
 use know::claim::Claim;
 use kernel::{PersonId, PlaceId};
 use overmind::spell_claim;
-use world::{Frame, Names, Thing};
+use world::{Gist, Namer, Stuff};
 
 use crate::drive::{Drive, Vector};
 
@@ -36,7 +36,7 @@ pub enum Intent {
     /// Go to the board and post a wish, with a reward in coins.
     Request { want: Claim, reward: u16 },
     /// Seek out a person and offer them help, work or goods.
-    Offer { to: PersonId, thing: Thing },
+    Offer { to: PersonId, thing: Stuff },
     /// Let it be.
     Nothing,
 }
@@ -77,12 +77,12 @@ impl Kind {
     }
 }
 
-fn thing_word(t: Thing, n: &dyn Names) -> String {
+fn thing_word(t: Stuff, n: &dyn Namer) -> String {
     match t {
-        Thing::Item(i) => n.item(i).split_whitespace().collect::<Vec<_>>().join("-"),
-        Thing::Coins(c) => format!("{c}-coins"),
-        Thing::Help => "help".into(),
-        Thing::Work => "work".into(),
+        Stuff::Item(i) => n.item(i).split_whitespace().collect::<Vec<_>>().join("-"),
+        Stuff::Coins(c) => format!("{c}-coins"),
+        Stuff::Help => "help".into(),
+        Stuff::Work => "work".into(),
         _ => "goods".into(),
     }
 }
@@ -145,7 +145,7 @@ impl Intent {
     /// `tell bram attack(...)`, `warn kin attack(...)`, `avoid p15 until:d64`,
     /// `ask bram ask(agent attack(...))`, `post attack(...)`,
     /// `request wants(edda kill(patient:boar)) reward:8`, `offer bram help`, `nothing`.
-    pub fn spell(&self, n: &dyn Names) -> String {
+    pub fn spell(&self, n: &dyn Namer) -> String {
         let f = |c: &Claim| spell_claim(c, n);
         let who = |p: PersonId| token(&n.person(p));
         let word = self.kind().word();
@@ -164,19 +164,19 @@ impl Intent {
 
 /// The question one asks about a vague frame: who did it when the doer is
 /// not known exactly, else where, else whether it is so.
-pub fn question(f: &Frame) -> Frame {
-    use world::{Mode, Ref, Role, Where};
-    let role = if !matches!(f.agent, Ref::Person(_) | Ref::Beast(_)) {
-        Some(Role::Agent)
-    } else if !matches!(f.place, Where::At(_) | Where::Near(_) | Where::Wild(_)) && f.verb.takes(Role::Place) {
-        Some(Role::Place)
+pub fn question(f: &Gist) -> Gist {
+    use world::{Stance, Who, Facet, Site};
+    let role = if !matches!(f.agent, Who::Person(_) | Who::Beast(_)) {
+        Some(Facet::Agent)
+    } else if !matches!(f.place, Site::At(_) | Site::Near(_) | Site::Wild(_)) && f.takes(Facet::Place) {
+        Some(Facet::Place)
     } else {
         None
     };
     match role {
-        Some(Role::Agent) => Frame { agent: Ref::Unknown, mode: Mode::Asks(Role::Agent), ..*f },
-        Some(r) => Frame { place: Where::Unknown, mode: Mode::Asks(r), ..*f },
-        None => f.mode(Mode::AsksIf),
+        Some(Facet::Agent) => Gist { agent: Who::Unknown, mode: Stance::Asks(Facet::Agent), ..*f },
+        Some(r) => Gist { place: Site::Unknown, mode: Stance::Asks(r), ..*f },
+        None => f.mode(Stance::AsksIf),
     }
 }
 
@@ -280,12 +280,12 @@ impl Will for Rules {
 mod tests {
     use super::*;
     use overmind::spell_frame;
-    use world::{Mode, Ref, Role, Verb, When, Where};
+    use world::{Stance, Who, Facet, Moment, Site};
 
     /// The codes of the names the spelling uses (as the pin's).
     struct Codes;
 
-    impl Names for Codes {
+    impl Namer for Codes {
         fn person(&self, p: PersonId) -> String { format!("person{}", p.0) }
         fn place(&self, p: PlaceId) -> String { format!("place{}", p.0) }
         fn kind(&self, k: u8) -> String { format!("kind{k}") }
@@ -295,20 +295,27 @@ mod tests {
     }
 
     /// Frames full and vague: a filled claim, a question's blanks, unknown doers.
-    fn frames() -> Vec<Frame> {
-        vec![
-            Frame::new(Verb::Kill).agent(Ref::Person(PersonId(77))).patient(Ref::Beast(3)).thing(Thing::Coins(65535)).at(Where::Near(PlaceId(9))).on(When::About(u32::MAX)).mode(Mode::Asks(Role::Agent)),
-            Frame::new(Verb::Give).agent(Ref::Person(PersonId(5))).patient(Ref::Person(PersonId(6))).thing(Thing::Work),
-            Frame::new(Verb::Attack).agent(Ref::Unknown).patient(Ref::SomeBeast).at(Where::Unknown),
-            Frame::new(Verb::Kill).agent(Ref::Someone).patient(Ref::Unspecified).mode(Mode::Maybe),
-            Frame::new(Verb::Steal).agent(Ref::Town).patient(Ref::Kind(2)).thing(Thing::Feeling(255)).mode(Mode::Not),
-        ]
+    /// A reading as its message gives it back (what a claim holds: nothing in a facet the concept
+    /// does not take, nothing in the facet a question asks).
+    fn norm(g: Gist) -> Gist {
+        Gist::of(&g.message()).unwrap_or(g)
+    }
+
+    fn frames() -> Vec<Gist> {
+        let all = vec![
+            Gist::new("Kill").agent(Who::Person(PersonId(77))).patient(Who::Beast(3)).thing(Stuff::Coins(65535)).at(Site::Near(PlaceId(9))).on(Moment::About(u32::MAX)).mode(Stance::Asks(Facet::Agent)),
+            Gist::new("Give").agent(Who::Person(PersonId(5))).patient(Who::Person(PersonId(6))).thing(Stuff::Work),
+            Gist::new("Attack").agent(Who::Unknown).patient(Who::SomeBeast).at(Site::Unknown),
+            Gist::new("Kill").agent(Who::Someone).patient(Who::Unspecified).mode(Stance::Maybe),
+            Gist::new("Steal").agent(Who::Town).patient(Who::Kind(2)).thing(Stuff::Feeling(255)).mode(Stance::Not),
+        ];
+        all.into_iter().map(norm).collect()
     }
 
     #[test]
     fn constructors_equal_the_literals() {
         for f in frames() {
-            let c = Claim::from_frame(&f);
+            let c = Claim::from_gist(&f);
             assert_eq!(Intent::tell(PersonId(8), &c), Intent::Tell { to: PersonId(8), claim: c.clone() });
             assert_eq!(Intent::warn(&c), Intent::Warn { claim: c.clone() });
             assert_eq!(Intent::ask(PersonId(7), &c), Intent::Ask { of: PersonId(7), claim: c.clone() });
@@ -320,12 +327,12 @@ mod tests {
     #[test]
     fn claim_is_some_for_exactly_five_variants_and_its_view_is_the_field() {
         for f in frames() {
-            let c = Claim::from_frame(&f);
+            let c = Claim::from_gist(&f);
             let carried = [Intent::tell(PersonId(1), &c), Intent::warn(&c), Intent::ask(PersonId(2), &c), Intent::post(&c), Intent::request(&c, 3)];
             for i in carried {
-                assert_eq!(i.claim().map(|x| *x.view()), Some(f));
+                assert_eq!(i.claim().map(|x| *x.gist()), Some(f));
             }
-            let plain = [Intent::Avoid { place: PlaceId(2), until: 4 }, Intent::Offer { to: PersonId(1), thing: Thing::Work }, Intent::Nothing];
+            let plain = [Intent::Avoid { place: PlaceId(2), until: 4 }, Intent::Offer { to: PersonId(1), thing: Stuff::Work }, Intent::Nothing];
             for i in plain {
                 assert!(i.claim().is_none());
             }
@@ -341,15 +348,15 @@ mod tests {
     #[test]
     fn weighing_claim_is_its_frame() {
         for f in frames() {
-            let w = Weighing { who: PersonId(1), claim: Claim::from_frame(&f), press: [0; 5], pressure: [0; 5], vector: Vector { weight: [0; 5], bias: [0; KINDS] }, options: Vec::new(), own: false, roll: 0 };
-            assert_eq!(*w.claim.view(), f);
+            let w = Weighing { who: PersonId(1), claim: Claim::from_gist(&f), press: [0; 5], pressure: [0; 5], vector: Vector { weight: [0; 5], bias: [0; KINDS] }, options: Vec::new(), own: false, roll: 0 };
+            assert_eq!(*w.claim.gist(), f);
         }
     }
 
     #[test]
     fn question_of_is_the_question_on_the_view() {
         for f in frames() {
-            assert_eq!(*question_of(&Claim::from_frame(&f)).view(), question(&f));
+            assert_eq!(*question_of(&Claim::from_gist(&f)).gist(), norm(question(&f)));
         }
     }
 
@@ -357,10 +364,10 @@ mod tests {
     fn spelling_is_the_frame_spelling() {
         let n = Codes;
         for f in frames() {
-            let c = Claim::from_frame(&f);
+            let c = Claim::from_gist(&f);
             assert_eq!(Intent::tell(PersonId(8), &c).spell(&n), format!("tell person8 {}", spell_frame(&f, &n)));
             assert_eq!(Intent::warn(&c).spell(&n), format!("warn kin {}", spell_frame(&f, &n)));
-            assert_eq!(Intent::ask(PersonId(7), &c).spell(&n), format!("ask person7 {}", spell_frame(&question(&f), &n)));
+            assert_eq!(Intent::ask(PersonId(7), &c).spell(&n), format!("ask person7 {}", spell_frame(&norm(question(&f)), &n)));
             assert_eq!(Intent::post(&c).spell(&n), format!("post {}", spell_frame(&f, &n)));
             assert_eq!(Intent::request(&c, 9).spell(&n), format!("request {} reward:9", spell_frame(&f, &n)));
         }

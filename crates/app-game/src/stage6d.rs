@@ -1,14 +1,14 @@
 //! Scripted plays of stage 6, packet D1, without a window: names that are
 //! learnt, the player's book, and the mouse.
 
-use know::fx::FrameForms;
+use know::fx::GistForms;
 use crate::game::{Game, Target};
 use crate::pointer::Word;
 use crate::Options;
 use kernel::{PersonId, Unit};
 use platform::Key;
 use know::fx::Belief;
-use world::{Evidence, Frame, Mode, Params, Ref, Verb};
+use world::{Evidence, Gist, Stance, Params, Who};
 
 /// The demo town at noon.
 fn noon() -> Game {
@@ -27,7 +27,7 @@ fn stand_by(g: &mut Game, who: PersonId) {
     (g.x, g.y) = (x, y);
 }
 
-fn belief(claim: Frame, how: Evidence, teller: Option<PersonId>, g: &Game) -> Belief {
+fn belief(claim: Gist, how: Evidence, teller: Option<PersonId>, g: &Game) -> Belief {
     Belief { claim, confidence: Unit::from_percent(80), evidence: how, teller, via: None, hops: 1, acquired: g.sim.now(), worn: 0 }
 }
 
@@ -83,14 +83,14 @@ fn a_name_told_in_talk_does_not_name_the_face() {
     let name = g.sim.world().person(third).name.clone();
     let first = name.split(' ').next().unwrap().to_string();
     stand_by(&mut g, teller);
-    let claim = Frame::new(Verb::Attack).agent(Ref::Person(third)).patient(Ref::Someone);
+    let claim = Gist::new("Attack").agent(Who::Person(third)).patient(Who::Someone);
     g.hear_spoken_claim(&claim, teller, g.player, crate::known::How::Told(teller), false);
     assert!(g.known.named(third));
     assert!(!g.known.recognised(third));
     assert!(!g.known.face_label(g.sim.world(), third).contains(&name));
     g.soc.minds.learn(g.player, belief(claim, Evidence::Told, Some(teller), &g));
     g.refresh_known();
-    let sentence = phrase::plain(&know::claim::Claim::from_frame(&claim), 0, &g.mind_names());
+    let sentence = phrase::plain(&know::claim::Claim::from_gist(&claim), 0, &g.mind_names());
     assert!(sentence.contains(&first), "{sentence}");
 }
 
@@ -105,7 +105,7 @@ fn a_board_name_and_two_seen_faces_stay_separate_until_introduced() {
         id: u32::MAX,
         section: town::Section::News,
         source: town::Source::Warning(0),
-        claim: Some(know::claim::Claim::from_frame(&Frame::new(Verb::Attack).agent(Ref::Person(a)).patient(Ref::Someone))),
+        claim: Some(know::claim::Claim::from_gist(&Gist::new("Attack").agent(Who::Person(a)).patient(Who::Someone))),
         text: "A warning from the town.".into(),
         read: false,
         author: None,
@@ -142,11 +142,11 @@ fn a_board_name_and_two_seen_faces_stay_separate_until_introduced() {
 fn a_witnessed_deed_names_nobody_the_player_has_not_learnt() {
     let mut g = noon();
     let people = outdoors(&g);
-    let claim = Frame::new(Verb::Attack).agent(Ref::Person(people[0])).patient(Ref::Person(people[1]));
+    let claim = Gist::new("Attack").agent(Who::Person(people[0])).patient(Who::Person(people[1]));
     g.soc.minds.learn(g.player, belief(claim, Evidence::Witnessed, None, &g));
     g.refresh_known();
     let first = g.sim.world().person(people[0]).name.split(' ').next().unwrap().to_string();
-    let sentence = phrase::plain(&know::claim::Claim::from_frame(&claim), 0, &g.mind_names());
+    let sentence = phrase::plain(&know::claim::Claim::from_gist(&claim), 0, &g.mind_names());
     assert!(!sentence.contains(&first), "{sentence}");
     assert!(sentence.to_lowercase().contains("stranger"), "{sentence}");
 }
@@ -159,7 +159,7 @@ fn the_books_sections_open_and_the_journal_lists_a_telling_with_its_source() {
     stand_by(&mut g, teller);
     g.begin_talk(teller);
     g.conv = None;
-    let claim = Frame::new(Verb::Attack).agent(Ref::Beast(0)).patient(Ref::Person(people[1]));
+    let claim = Gist::new("Attack").agent(Who::Beast(0)).patient(Who::Person(people[1]));
     g.soc.minds.learn(g.player, belief(claim, Evidence::Told, Some(teller), &g));
     g.refresh_known();
     g.key(Key::Menu, true);
@@ -187,7 +187,7 @@ fn the_books_sections_open_and_the_journal_lists_a_telling_with_its_source() {
     assert!(text.iter().any(|l| l.contains("sure")), "{text:?}");
     // Requests are empty with a plain line, then list a wish.
     assert!(g.request_entries(560).is_empty());
-    let wish = Frame::new(Verb::Kill).agent(Ref::Someone).patient(Ref::Beast(0)).mode(Mode::Wants(Ref::Person(teller)));
+    let wish = Gist::new("Kill").agent(Who::Someone).patient(Who::Beast(0)).mode(Stance::Wants(Who::Person(teller)));
     g.soc.minds.learn(g.player, belief(wish, Evidence::Told, Some(teller), &g));
     assert_eq!(g.request_entries(560).len(), 1);
     assert!(!g.people_entries(560).is_empty());
@@ -198,8 +198,8 @@ fn the_books_sections_open_and_the_journal_lists_a_telling_with_its_source() {
 #[test]
 fn worn_beliefs_show_as_worn_and_newest_come_first() {
     let mut g = noon();
-    let a = Frame::new(Verb::Flee).agent(Ref::Someone);
-    let b = Frame::new(Verb::Steal).agent(Ref::Someone);
+    let a = Gist::new("Flee").agent(Who::Someone);
+    let b = Gist::new("Steal").agent(Who::Someone);
     let mut old = belief(a, Evidence::Told, None, &g);
     old.worn = 2;
     old.acquired = kernel::GameTime(g.sim.now().0 - 3 * 86_400);

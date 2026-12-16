@@ -7,7 +7,7 @@
 #![forbid(unsafe_code)]
 use kernel::{draw_below, stream, PersonId, PlaceId, Unit};
 use talk::{Act, Tone};
-use world::{About, Evidence, Mode, Names, Tension};
+use world::{About, Evidence, Stance, Namer, Tension};
 
 mod face;
 mod sentence;
@@ -127,7 +127,7 @@ pub(crate) struct Cx<'a> {
     sp: &'a Speaker,
     li: PersonId,
     today: u32,
-    n: &'a dyn Names,
+    n: &'a dyn Namer,
     seed: u64,
     /// 0 clipped, 1 plain, 2 wide; 0 as well under high tension.
     lv: usize,
@@ -217,9 +217,9 @@ impl Cx<'_> {
     // Stage: who did what to whom, with place and time when wanted. A time
     // may come first when the frame is a plain statement.
     fn clause(&self, c: &Reading, drop_place: bool, drop_time: bool) -> String {
-        let front = self.front && c.mode == Mode::Fact && self.lv > 0 && self.hedge().is_empty() && self.pick(1, 2) == 1;
+        let front = self.front && c.mode == Stance::Fact && self.lv > 0 && self.hedge().is_empty() && self.pick(1, 2) == 1;
         let time = match c.time {
-            world::When::Day(d) if front && !drop_time => self.when(d),
+            world::Moment::Day(d) if front && !drop_time => self.when(d),
             _ => String::new(),
         };
         if time.is_empty() {
@@ -282,7 +282,7 @@ impl Cx<'_> {
     // itself, whatever the act.
     fn claim_line(&self, c: &Reading) -> Built {
         let act = self.f.act;
-        if matches!(c.mode, Mode::Asks(_) | Mode::AsksIf) {
+        if matches!(c.mode, Stance::Asks(_) | Stance::AsksIf) {
             let q = self.clause(c, false, false);
             let line = if self.lv == 2 { format!("tell me, {q}") } else { q };
             return Built { ss: vec![line], opened: self.lv == 2, closed: false };
@@ -319,7 +319,7 @@ impl Cx<'_> {
         if lv == 2 && k == 0 && h.is_empty() && !intro.is_empty() {
             k = 1;
         }
-        let coda = match (c.is_deed() && c.mode == Mode::Fact, c.wrong()) {
+        let coda = match (c.is_deed() && c.mode == Stance::Fact, c.wrong()) {
             (true, true) => "though I wish it were otherwise",
             (true, false) => "and I am glad of it",
             _ => "whatever anyone may say",
@@ -424,7 +424,7 @@ fn dress(mut ss: Vec<String>, b: (bool, bool), tone: Tone, (l, tense): (usize, b
 }
 
 /// Builds one line of English for the utterance, from the speaker to the listener.
-pub fn say(frame: &Utterance, speaker: &Speaker, listener: PersonId, today: u32, names: &dyn Names, seed: u64) -> String {
+pub fn say(frame: &Utterance, speaker: &Speaker, listener: PersonId, today: u32, names: &dyn Namer, seed: u64) -> String {
     let (lv, tense) = level(speaker);
     let cx = Cx { f: frame, sp: speaker, li: listener, today, n: names, seed, lv, front: true };
     let b = match &frame.claim {
@@ -542,7 +542,7 @@ pub struct Heed {
 }
 
 /// The answer to "who do people listen to here?" from `speaker`.
-pub fn heed(h: &Heed, speaker: PersonId, names: &dyn Names, seed: u64) -> String {
+pub fn heed(h: &Heed, speaker: PersonId, names: &dyn Namer, seed: u64) -> String {
     let n = |p: PersonId| if p == speaker { "me".to_string() } else { names.person(p) };
     let k = draw_below(seed, stream::VOICE, 0x4845_4544, 0, 0, 2) as usize;
     let mut out = match (h.first == speaker, h.second) {
@@ -642,7 +642,7 @@ impl Utterance {
 const BOARD: PersonId = PersonId(u32::MAX - 1);
 
 /// One line for the notice board, in plain words that fit one or two rows.
-pub fn notice(n: &Notice, today: u32, names: &dyn Names, seed: u64) -> String {
+pub fn notice(n: &Notice, today: u32, names: &dyn Namer, seed: u64) -> String {
     let frame = Utterance { act: Act::Tell, tone: Tone::Plain, claim: None, evidence: None, source: None, confidence: Unit::ONE, about: None };
     let sp = Speaker { id: BOARD, wits: 5, warmth: 5, tension: Tension::default() };
     let cx = Cx { f: &frame, sp: &sp, li: PersonId(u32::MAX), today, n: names, seed, lv: 1, front: true };
@@ -675,7 +675,7 @@ pub fn notice(n: &Notice, today: u32, names: &dyn Names, seed: u64) -> String {
 /// A claim said plainly by nobody in particular, as one sentence: "Someone
 /// was attacked outside the town, not long ago." Every mode and every level
 /// of detail; a question ends in a question mark.
-pub fn plain(c: &Claim, today: u32, names: &dyn Names) -> String {
+pub fn plain(c: &Claim, today: u32, names: &dyn Namer) -> String {
     let f = &face(c);
     let frame = Utterance { act: Act::Tell, tone: Tone::Plain, claim: Some(c.clone()), evidence: None, source: None, confidence: Unit::ONE, about: None };
     let sp = Speaker { id: BOARD, wits: 5, warmth: 5, tension: Tension::default() };
@@ -691,12 +691,12 @@ mod tests {
     use kernel::PlaceId;
     use std::collections::BTreeSet;
     use know::claim::build::{deed, feels};
-    use world::{beast, Feeling, Ref, Role, Thing as Stuff, Verb, When, Where};
+    use world::{beast, Feeling, Who, Facet, Stuff, Moment, Site};
 
     struct N;
     const P: [&str; 8] = ["Tom", "Anna", "Edda", "Boris", "Mira", "Joss", "Olga", "Finn"];
     const L: [&str; 5] = ["the well", "the tavern", "the mill", "the square", "the store"];
-    impl Names for N {
+    impl Namer for N {
         fn person(&self, id: PersonId) -> String { P[id.index() % 8].into() }
         fn place(&self, id: PlaceId) -> String { L[id.index() % 5].into() }
         fn kind(&self, k: u8) -> String { world::kind_word(k).into() }
@@ -706,8 +706,8 @@ mod tests {
     }
 
     fn sp(wits: u8) -> Speaker { Speaker { id: PersonId(0), wits, warmth: 5, tension: Tension::default() } }
-    fn plain_of(f: &Claim, today: u32, names: &dyn Names) -> String { plain(f, today, names) }
-    fn did(who: u32, to: Option<u32>) -> Claim { deed(Verb::Steal, PersonId(who), to.map_or(Ref::Unknown, |t| Ref::Person(PersonId(t))), Stuff::None, PlaceId(0), 8) }
+    fn plain_of(f: &Claim, today: u32, names: &dyn Namer) -> String { plain(f, today, names) }
+    fn did(who: u32, to: Option<u32>) -> Claim { deed("Steal", PersonId(who), to.map_or(Who::Unknown, |t| Who::Person(PersonId(t))), Stuff::None, PlaceId(0), 8) }
     fn fr(act: Act, claim: Option<Claim>) -> Utterance {
         Utterance { act, tone: Tone::Plain, claim: claim, evidence: Some(Evidence::Witnessed), source: None, confidence: Unit::ONE, about: Some(PersonId(3)) }
     }
@@ -790,11 +790,11 @@ mod tests {
     #[test]
     fn two_hundred_frames_are_mostly_distinct() {
         let acts = [Act::Tell, Act::Gossip, Act::Warn, Act::Confirm, Act::Vouch, Act::Ask, Act::Deny, Act::Insist];
-        let kinds = [Verb::Attack, Verb::Steal, Verb::Rescue, Verb::Give, Verb::BreakPromise, Verb::Insult, Verb::Lie, Verb::Kill];
+        let kinds = ["Attack", "Steal", "Aid", "Give", "BreakPromise", "Insult", "Lie", "Kill"];
         let evs = [None, Some(Evidence::Hearsay), Some(Evidence::Told), Some(Evidence::Witnessed), Some(Evidence::Own)];
         let mut set = BTreeSet::new();
         for i in 0..200u32 {
-            let to = if kinds[i as usize % 8] == Verb::Kill { Ref::Beast(beast::BOAR) } else if i % 3 != 0 { Ref::Person(PersonId(i % 7)) } else { Ref::Unknown };
+            let to = if kinds[i as usize % 8] == "Kill" { Who::Beast(beast::BOAR) } else if i % 3 != 0 { Who::Person(PersonId(i % 7)) } else { Who::Unknown };
             let claim = deed(kinds[i as usize % 8], PersonId(i % 5 + 2), to, Stuff::None, PlaceId(i / 3), 10 - i % 9);
             let f = Utterance { evidence: evs[i as usize % 5], source: (i % 2 == 0).then_some(PersonId(i % 4 + 1)), confidence: Unit((i * 331 % 65535) as u16), ..fr(acts[i as usize % 8], Some(claim)) };
             set.insert(say(&f, &sp([2, 5, 9][i as usize % 3]), PersonId(1), 10, &N, i as u64));
@@ -849,7 +849,7 @@ mod tests {
     #[test]
     fn when_reads_by_distance() {
         for (d, w) in [(0, "today"), (1, "yesterday"), (3, "three days ago"), (9, "a week ago"), (20, "some weeks ago"), (45, "long ago")] {
-            let c = deed(Verb::Steal, PersonId(2), Ref::Unknown, Stuff::None, PlaceId(0), 100 - d);
+            let c = deed("Steal", PersonId(2), Who::Unknown, Stuff::None, PlaceId(0), 100 - d);
             for seed in 0..6 {
                 let s = say(&fr(Act::Tell, Some(c.clone())), &sp(5), PersonId(1), 100, &N, seed).to_lowercase();
                 assert!(s.contains(w), "{w}: {s}");
@@ -859,7 +859,7 @@ mod tests {
 
     #[test]
     fn every_act_uses_the_claim() {
-        let c = deed(Verb::Rescue, PersonId(1), Ref::Person(PersonId(3)), Stuff::None, PlaceId(0), 8);
+        let c = deed("Aid", PersonId(1), Who::Person(PersonId(3)), Stuff::None, PlaceId(0), 8);
         for act in Act::ALL {
             for wits in [2, 5, 9] {
                 for seed in 0..4 {
@@ -914,7 +914,7 @@ mod tests {
     #[test]
     fn samples() {
         for i in 0..18u32 {
-            let c = [did(2, Some(3)), feels(PersonId(2), Feeling::Fear, PersonId(0)), deed(Verb::Rescue, PersonId(1), Ref::Person(PersonId(3)), Stuff::None, PlaceId(2), 3)][i as usize % 3].clone();
+            let c = [did(2, Some(3)), feels(PersonId(2), Feeling::Fear, PersonId(0)), deed("Aid", PersonId(1), Who::Person(PersonId(3)), Stuff::None, PlaceId(2), 3)][i as usize % 3].clone();
             let acts = [Act::Tell, Act::Gossip, Act::Praise, Act::Warn, Act::Apologise, Act::Tease];
             let f = Utterance { tone: TONES[i as usize % 4], source: Some(PersonId(4)), confidence: Unit([60000, 30000][i as usize % 2]), ..fr(acts[i as usize % 6], Some(c)) };
             let w = [2, 5, 9][i as usize / 6];
@@ -929,7 +929,7 @@ mod tests {
 
     #[test]
     fn the_board_names_everyone_and_ends_each_line() {
-        let hunt = deed(Verb::Kill, PersonId(1), Ref::Beast(beast::BOAR), Stuff::None, PlaceId(2), 9);
+        let hunt = deed("Kill", PersonId(1), Who::Beast(beast::BOAR), Stuff::None, PlaceId(2), 9);
         let all = [
             Notice::Trouble { place: PlaceId(2), since: 7 },
             Notice::fact(&hunt),
@@ -953,7 +953,7 @@ mod tests {
 
     #[test]
     fn a_hunt_is_praised_as_a_good_deed() {
-        let hunt = deed(Verb::Kill, PersonId(1), Ref::Beast(beast::BOAR), Stuff::None, PlaceId(2), 9);
+        let hunt = deed("Kill", PersonId(1), Who::Beast(beast::BOAR), Stuff::None, PlaceId(2), 9);
         let line = say(&Utterance { tone: Tone::Plain, ..fr(Act::Praise, Some(hunt)) }, &sp(5), PersonId(1), 10, &N, 3);
         assert!(line.contains("good of you to kill the boar"), "{line}");
     }
@@ -964,22 +964,22 @@ mod tests {
     #[test]
     fn frames_of_every_detail_and_mode_read_as_sentences() {
         let farmer = world::kind_code("farmer");
-        let attacked = Claim::event(Verb::Attack).patient(Ref::Someone).at(Where::Outside).on(When::Lately);
+        let attacked = Claim::event("Attack").patient(Who::Someone).at(Site::Outside).on(Moment::Lately);
         assert_eq!(plain_of(&attacked, 10, &N), "Someone was attacked outside the town, not long ago.");
-        let stole = Claim::event(Verb::Steal).agent(Ref::Kind(farmer)).patient(Ref::Person(EDDA)).thing(Stuff::Item(1)).at(Where::At(STORE)).on(When::Day(9));
+        let stole = Claim::event("Steal").agent(Who::Kind(farmer)).patient(Who::Person(EDDA)).thing(Stuff::Item(1)).at(Site::At(STORE)).on(Moment::Day(9));
         assert_eq!(plain_of(&stole, 10, &N), "A farmer stole bread from Edda at the store yesterday.");
-        let kill = Claim::event(Verb::Kill).agent(Ref::Someone).patient(Ref::Beast(beast::BOAR));
-        assert_eq!(plain_of(&kill.mode(Mode::Wants(Ref::Person(EDDA))), 10, &N), "Edda wants someone to kill the boar.");
-        let who = Claim::event(Verb::Attack).patient(Ref::Person(EDDA)).mode(Mode::Asks(Role::Agent));
+        let kill = Claim::event("Kill").agent(Who::Someone).patient(Who::Beast(beast::BOAR));
+        assert_eq!(plain_of(&kill.mode(Stance::Wants(Who::Person(EDDA))), 10, &N), "Edda wants someone to kill the boar.");
+        let who = Claim::event("Attack").patient(Who::Person(EDDA)).mode(Stance::Asks(Facet::Agent));
         assert_eq!(plain_of(&who, 10, &N), "Who attacked Edda?");
-        assert_eq!(plain_of(&stole.mode(Mode::Not), 10, &N), "A farmer did not steal bread from Edda at the store yesterday.");
-        assert_eq!(plain_of(&stole.mode(Mode::AsksIf), 10, &N), "Did a farmer steal bread from Edda at the store yesterday?");
-        assert_eq!(plain_of(&stole.mode(Mode::Asks(Role::Thing)), 10, &N), "What did a farmer steal from Edda at the store yesterday?");
-        assert_eq!(plain_of(&stole.mode(Mode::Asks(Role::Place)), 10, &N), "Where did a farmer steal bread from Edda yesterday?");
-        assert_eq!(plain_of(&stole.mode(Mode::Maybe), 10, &N), "Perhaps a farmer stole bread from Edda at the store yesterday.");
+        assert_eq!(plain_of(&stole.mode(Stance::Not), 10, &N), "A farmer did not steal bread from Edda at the store yesterday.");
+        assert_eq!(plain_of(&stole.mode(Stance::AsksIf), 10, &N), "Did a farmer steal bread from Edda at the store yesterday?");
+        assert_eq!(plain_of(&stole.mode(Stance::Asks(Facet::Thing)), 10, &N), "What did a farmer steal from Edda at the store yesterday?");
+        assert_eq!(plain_of(&stole.mode(Stance::Asks(Facet::Place)), 10, &N), "Where did a farmer steal bread from Edda yesterday?");
+        assert_eq!(plain_of(&stole.mode(Stance::Maybe), 10, &N), "Perhaps a farmer stole bread from Edda at the store yesterday.");
         let fear = feels(EDDA, Feeling::Fear, PersonId(0));
-        assert_eq!(plain_of(&fear.mode(Mode::Asks(Role::Thing)), 10, &N), "How does Edda feel about Tom?");
-        assert_eq!(plain_of(&fear.mode(Mode::Not), 10, &N), "Edda does not fear Tom.");
+        assert_eq!(plain_of(&fear.mode(Stance::Asks(Facet::Thing)), 10, &N), "How does Edda feel about Tom?");
+        assert_eq!(plain_of(&fear.mode(Stance::Not), 10, &N), "Edda does not fear Tom.");
         let ruin = know::claim::build::incident(world::social::incident::BOAR, PlaceId(2), 10);
         assert_eq!(plain_of(&ruin, 10, &N), "The boar ruined the fields at the mill today.");
         assert_eq!(plain_of(&know::claim::build::incident(world::social::incident::THEFT, STORE, 8), 10, &N), "Someone stole something at the store two days ago.");
@@ -987,28 +987,28 @@ mod tests {
 
     #[test]
     fn every_verb_in_every_mode_at_every_detail_is_well_formed() {
-        let modes = [Mode::Fact, Mode::Not, Mode::Maybe, Mode::Wants(Ref::Person(EDDA)), Mode::AsksIf, Mode::Asks(Role::Agent), Mode::Asks(Role::Patient), Mode::Asks(Role::Thing), Mode::Asks(Role::Place), Mode::Asks(Role::Time)];
+        let modes = [Stance::Fact, Stance::Not, Stance::Maybe, Stance::Wants(Who::Person(EDDA)), Stance::AsksIf, Stance::Asks(Facet::Agent), Stance::Asks(Facet::Patient), Stance::Asks(Facet::Thing), Stance::Asks(Facet::Place), Stance::Asks(Facet::Time)];
         let mut seen = BTreeSet::new();
-        for verb in Verb::ALL {
-            let mut f = Claim::event(verb).agent(Ref::Person(PersonId(0))).at(Where::At(STORE)).on(When::Day(7));
-            if verb.takes(Role::Patient) {
-                f = f.patient(Ref::Person(PersonId(3)));
+        for verb in world::Gist::VERBS {
+            let mut f = Claim::event(verb).agent(Who::Person(PersonId(0))).at(Site::At(STORE)).on(Moment::Day(7));
+            if world::takes(verb, Facet::Patient) {
+                f = f.patient(Who::Person(PersonId(3)));
             }
-            if verb.takes(Role::Thing) {
-                f = f.thing(if verb == Verb::Feel { Stuff::Feeling(1) } else { Stuff::Item(0) });
+            if world::takes(verb, Facet::Thing) {
+                f = f.thing(if verb == "Feel" { Stuff::Feeling(1) } else { Stuff::Item(0) });
             }
             for steps in 0..12u32 {
-                let order = [Role::Time, Role::Agent, Role::Place, Role::Patient, Role::Thing];
+                let order = [Facet::Time, Facet::Agent, Facet::Place, Facet::Patient, Facet::Thing];
                 let blurred = (0..steps).fold(f.clone(), |g, k| g.blur(order[k as usize % 5], &|_| 9, 10));
                 for mode in modes {
-                    if let Mode::Asks(r) = mode {
-                        if !verb.takes(r) {
+                    if let Stance::Asks(r) = mode {
+                        if !world::takes(verb, r) {
                             continue;
                         }
                     }
                     let line = plain_of(&blurred.mode(mode), 10, &N);
                     assert!(line.chars().next().unwrap().is_uppercase(), "{line}");
-                    let mark = if matches!(mode, Mode::Asks(_) | Mode::AsksIf) { '?' } else { '.' };
+                    let mark = if matches!(mode, Stance::Asks(_) | Stance::AsksIf) { '?' } else { '.' };
                     assert!(line.ends_with(mark) && !line.contains("  ") && !line.contains(" ,"), "{line}");
                     for w in ["unknown", "None", "kind", "place 4"] {
                         assert!(!line.contains(w), "{line}");
@@ -1022,12 +1022,12 @@ mod tests {
 
     #[test]
     fn the_speaker_still_shapes_the_words_of_a_frame() {
-        let f = Claim::event(Verb::Attack).agent(Ref::Beast(beast::BOAR)).patient(Ref::Person(EDDA)).at(Where::Near(PlaceId(2))).on(When::Lately);
+        let f = Claim::event("Attack").agent(Who::Beast(beast::BOAR)).patient(Who::Person(EDDA)).at(Site::Near(PlaceId(2))).on(Moment::Lately);
         let lines: BTreeSet<String> = [2, 5, 9].iter().flat_map(|&w| (0..6).map(move |s| (w, s))).map(|(w, s)| say(&fr(Act::Tell, Some(f.clone())), &sp(w), PersonId(1), 10, &N, s)).collect();
         assert!(lines.len() >= 6, "{lines:?}");
         assert!(lines.iter().all(|l| l.contains("Edda") && l.contains("boar")), "{lines:?}");
         assert!(lines.iter().any(|l| l.contains("assaulted")) && lines.iter().any(|l| l.contains("attacked")), "{lines:?}");
-        let q = say(&fr(Act::Ask, Some(f.mode(Mode::Asks(Role::Agent)))), &sp(5), PersonId(1), 10, &N, 1);
+        let q = say(&fr(Act::Ask, Some(f.mode(Stance::Asks(Facet::Agent)))), &sp(5), PersonId(1), 10, &N, 1);
         assert_eq!(q, "Who attacked Edda near the mill, not long ago?");
     }
 
@@ -1035,16 +1035,16 @@ mod tests {
     fn frame_samples() {
         let farmer = world::kind_code("farmer");
         let samples = [
-            Claim::event(Verb::Flee).agent(Ref::Person(EDDA)).patient(Ref::Beast(beast::BOAR)).at(Where::Wild(2)),
-            Claim::event(Verb::Owe).agent(Ref::Person(PersonId(3))).patient(Ref::Person(EDDA)).thing(Stuff::Coins(5)),
-            Claim::event(Verb::Need).agent(Ref::Town).thing(Stuff::Help),
-            Claim::event(Verb::Give).agent(Ref::Person(PersonId(0))).patient(Ref::Town).thing(Stuff::Item(1)).on(When::Day(9)),
-            Claim::event(Verb::Lie).agent(Ref::Kind(farmer)).patient(Ref::Person(PersonId(1))).on(When::About(5)),
-            Claim::event(Verb::Dwell).agent(Ref::Person(EDDA)).at(Where::At(PlaceId(1))),
-            Claim::event(Verb::Quarrel).agent(Ref::Someone).patient(Ref::Someone).at(Where::At(PlaceId(0))).on(When::Day(9)),
+            Claim::event("Flee").agent(Who::Person(EDDA)).patient(Who::Beast(beast::BOAR)).at(Site::Wild(2)),
+            Claim::event("Owe").agent(Who::Person(PersonId(3))).patient(Who::Person(EDDA)).thing(Stuff::Coins(5)),
+            Claim::event("Need").agent(Who::Town).thing(Stuff::Help),
+            Claim::event("Give").agent(Who::Person(PersonId(0))).patient(Who::Town).thing(Stuff::Item(1)).on(Moment::Day(9)),
+            Claim::event("Lie").agent(Who::Kind(farmer)).patient(Who::Person(PersonId(1))).on(Moment::About(5)),
+            Claim::event("Live").agent(Who::Person(EDDA)).at(Site::At(PlaceId(1))),
+            Claim::event("Quarrel").agent(Who::Someone).patient(Who::Someone).at(Site::At(PlaceId(0))).on(Moment::Day(9)),
         ];
         for f in samples {
-            for mode in [Mode::Fact, Mode::Not, Mode::AsksIf, Mode::Asks(Role::Agent)] {
+            for mode in [Stance::Fact, Stance::Not, Stance::AsksIf, Stance::Asks(Facet::Agent)] {
                 println!("{}", plain_of(&f.mode(mode), 10, &N));
             }
         }

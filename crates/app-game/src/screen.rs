@@ -207,7 +207,7 @@ mod tests {
     use crate::pointer::Goal;
     use kernel::PersonId;
     use present::canvas::Canvas;
-    use world::{Frame, Params, Ref, Verb};
+    use world::{Gist, Params, Who};
 
     /// The world on the left six tenths, and the same on the right.
     const LEFT: &str = "root = row world:60 side:40";
@@ -341,7 +341,7 @@ mod tests {
         g.observing = true;
         let out = outdoors(&g);
         let (a, b) = (out[0], out[1]);
-        let claim = Frame::new(Verb::Flee).agent(Ref::Someone);
+        let claim = Gist::new("Flee").agent(Who::Someone);
         let talk = Talk { speaker: a, other: b, claim: overmind::claim_of(&claim), sentence: String::new(), born: 0, until: 1, began: g.sim.now(), mark: 0, event: None, caught: Band::Out };
         let at = g.tile_of(a);
         let mut bands = Vec::new();

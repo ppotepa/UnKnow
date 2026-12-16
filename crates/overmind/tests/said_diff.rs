@@ -14,7 +14,7 @@ use know::{Held, Minds};
 use kernel::{GameTime, PersonId, PlaceId, Unit};
 use said::{bears_on, belies, clashes, own_wrong, says};
 use world::social::incident as code;
-use world::{Evidence, Feeling, Mode, Ref, Role, Thing, Verb, When, Where};
+use world::{Evidence, Feeling, Stance, Who, Facet, Stuff, Moment, Site};
 
 fn p(n: u32) -> PersonId {
     PersonId(n)
@@ -25,13 +25,13 @@ fn p(n: u32) -> PersonId {
 /// the round trip (a question about a filled role, `About(65536)`). Sorted by the view and
 /// without repeats, the order the golden digests were written in.
 fn claims() -> Vec<Claim> {
-    let refs = [Ref::Unknown, Ref::Someone, Ref::SomeBeast, Ref::Kind(2), Ref::Person(p(1)), Ref::Person(p(3)), Ref::Beast(1), Ref::Beast(2), Ref::Town];
-    let places = [Where::Unknown, Where::Outside, Where::InTown, Where::Wild(5), Where::Near(PlaceId(1)), Where::At(PlaceId(2)), Where::At(PlaceId(4))];
-    let times = [When::Unknown, When::LongAgo, When::Lately, When::About(30), When::Day(9), When::Day(10), When::Day(11), When::Day(61)];
-    let things = [Thing::None, Thing::Item(1), Thing::Coins(5), Thing::Fields, Thing::Help, Thing::Feeling(2)];
-    let modes = [Mode::Fact, Mode::Not, Mode::Maybe, Mode::Wants(Ref::Person(p(2))), Mode::Asks(Role::Agent), Mode::AsksIf];
+    let refs = [Who::Unknown, Who::Someone, Who::SomeBeast, Who::Kind(2), Who::Person(p(1)), Who::Person(p(3)), Who::Beast(1), Who::Beast(2), Who::Town];
+    let places = [Site::Unknown, Site::Outside, Site::InTown, Site::Wild(5), Site::Near(PlaceId(1)), Site::At(PlaceId(2)), Site::At(PlaceId(4))];
+    let times = [Moment::Unknown, Moment::LongAgo, Moment::Lately, Moment::About(30), Moment::Day(9), Moment::Day(10), Moment::Day(11), Moment::Day(61)];
+    let things = [Stuff::None, Stuff::Item(1), Stuff::Coins(5), Stuff::Fields, Stuff::Help, Stuff::Feeling(2)];
+    let modes = [Stance::Fact, Stance::Not, Stance::Maybe, Stance::Wants(Who::Person(p(2))), Stance::Asks(Facet::Agent), Stance::AsksIf];
     let mut out = Vec::new();
-    for (i, v) in Verb::ALL.into_iter().enumerate() {
+    for (i, v) in world::Gist::VERBS.into_iter().enumerate() {
         for k in 0..90usize {
             out.push(
                 Claim::event(v)
@@ -45,13 +45,13 @@ fn claims() -> Vec<Claim> {
         }
     }
     // The beast and kill cases of `belies`: every mode and day, a beast and a person.
-    for agent in [Ref::Beast(1), Ref::Beast(2), Ref::Person(p(1)), Ref::SomeBeast] {
-        for day in [When::Day(9), When::Day(10), When::Day(11), When::Unknown] {
+    for agent in [Who::Beast(1), Who::Beast(2), Who::Person(p(1)), Who::SomeBeast] {
+        for day in [Moment::Day(9), Moment::Day(10), Moment::Day(11), Moment::Unknown] {
             for mode in modes {
-                out.push(Claim::event(Verb::Ruin).agent(agent).thing(Thing::Fields).at(Where::At(PlaceId(2))).on(day).mode(mode));
-                out.push(Claim::event(Verb::Attack).agent(agent).patient(Ref::Person(p(3))).on(day).mode(mode));
-                for beast in [Ref::Beast(1), Ref::Beast(2)] {
-                    out.push(Claim::event(Verb::Kill).agent(Ref::Person(p(1))).patient(beast).on(day).mode(mode));
+                out.push(Claim::event("Ruin").agent(agent).thing(Stuff::Fields).at(Site::At(PlaceId(2))).on(day).mode(mode));
+                out.push(Claim::event("Attack").agent(agent).patient(Who::Person(p(3))).on(day).mode(mode));
+                for beast in [Who::Beast(1), Who::Beast(2)] {
+                    out.push(Claim::event("Kill").agent(Who::Person(p(1))).patient(beast).on(day).mode(mode));
                 }
             }
         }
@@ -60,8 +60,8 @@ fn claims() -> Vec<Claim> {
     for who in [1, 2] {
         for at in [4, 5] {
             for day in [10, 11] {
-                for verb in [Verb::Attack, Verb::Kill, Verb::Steal] {
-                    out.push(deed(verb, p(who), Ref::Person(p(3)), Thing::None, PlaceId(at), day));
+                for verb in ["Attack", "Kill", "Steal"] {
+                    out.push(deed(verb, p(who), Who::Person(p(3)), Stuff::None, PlaceId(at), day));
                 }
             }
         }
@@ -80,13 +80,13 @@ fn claims() -> Vec<Claim> {
             }
         }
     }
-    let attack = Claim::event(Verb::Attack).agent(Ref::Person(p(1))).patient(Ref::Person(p(3))).at(Where::At(PlaceId(4))).on(When::Day(10));
-    out.push(attack.asks(Role::Agent));
-    out.push(attack.asks(Role::Place));
-    out.push(attack.agent(Ref::Person(p(2))).asks(Role::Agent));
+    let attack = Claim::event("Attack").agent(Who::Person(p(1))).patient(Who::Person(p(3))).at(Site::At(PlaceId(4))).on(Moment::Day(10));
+    out.push(attack.asks(Facet::Agent));
+    out.push(attack.asks(Facet::Place));
+    out.push(attack.agent(Who::Person(p(2))).asks(Facet::Agent));
     out.retain(|c| c.valid());
-    out.sort_by(|a, b| a.view().cmp(b.view()));
-    out.dedup_by(|a, b| a.view() == b.view());
+    out.sort_by(|a, b| a.gist().cmp(b.gist()));
+    out.dedup_by(|a, b| a.gist() == b.gist());
     out
 }
 
@@ -103,8 +103,8 @@ fn bits_digest(bits: &[bool]) -> u64 {
 fn the_set_is_big_and_holds_the_cases() {
     let set = claims();
     assert!(set.len() >= 200, "only {} claims", set.len());
-    assert!(set.iter().any(|c| c.view().verb == Verb::Ruin && c.view().mode == Mode::Fact && matches!(c.view().agent, Ref::Beast(_))));
-    assert!(set.iter().any(|c| c.view().verb == Verb::Kill && matches!(c.view().patient, Ref::Beast(_))));
+    assert!(set.iter().any(|c| c.gist().verb == "Ruin" && c.gist().mode == Stance::Fact && matches!(c.gist().agent, Who::Beast(_))));
+    assert!(set.iter().any(|c| c.gist().verb == "Kill" && matches!(c.gist().patient, Who::Beast(_))));
 }
 
 #[test]
@@ -141,17 +141,17 @@ fn belies_is_the_golden_over_the_set() {
 
 #[test]
 fn belies_on_the_cases_of_a_beast_ruining_around_a_kill() {
-    let kill = |day| Claim::event(Verb::Kill).agent(Ref::Person(p(1))).patient(Ref::Beast(1)).on(When::Day(day));
-    let ruin = |agent, day, mode| Claim::event(Verb::Ruin).agent(agent).thing(Thing::Fields).at(Where::At(PlaceId(2))).on(When::Day(day)).mode(mode);
+    let kill = |day| Claim::event("Kill").agent(Who::Person(p(1))).patient(Who::Beast(1)).on(Moment::Day(day));
+    let ruin = |agent, day, mode| Claim::event("Ruin").agent(agent).thing(Stuff::Fields).at(Site::At(PlaceId(2))).on(Moment::Day(day)).mode(mode);
     // A ruin before the kill day does not show it false; on and after it does.
-    assert!(!belies(&ruin(Ref::Beast(1), 9, Mode::Fact), &kill(10)));
-    assert!(belies(&ruin(Ref::Beast(1), 10, Mode::Fact), &kill(10)));
-    assert!(belies(&ruin(Ref::Beast(1), 11, Mode::Fact), &kill(10)));
+    assert!(!belies(&ruin(Who::Beast(1), 9, Stance::Fact), &kill(10)));
+    assert!(belies(&ruin(Who::Beast(1), 10, Stance::Fact), &kill(10)));
+    assert!(belies(&ruin(Who::Beast(1), 11, Stance::Fact), &kill(10)));
     // Another beast, a person, and every mode but a fact do not.
-    assert!(!belies(&ruin(Ref::Beast(2), 11, Mode::Fact), &kill(10)));
-    assert!(!belies(&ruin(Ref::Person(p(1)), 11, Mode::Fact), &kill(10)));
-    for mode in [Mode::Not, Mode::Maybe, Mode::Wants(Ref::Person(p(2))), Mode::Asks(Role::Agent), Mode::AsksIf] {
-        let (s, k) = (ruin(Ref::Beast(1), 11, mode), kill(10));
+    assert!(!belies(&ruin(Who::Beast(2), 11, Stance::Fact), &kill(10)));
+    assert!(!belies(&ruin(Who::Person(p(1)), 11, Stance::Fact), &kill(10)));
+    for mode in [Stance::Not, Stance::Maybe, Stance::Wants(Who::Person(p(2))), Stance::Asks(Facet::Agent), Stance::AsksIf] {
+        let (s, k) = (ruin(Who::Beast(1), 11, mode), kill(10));
         assert!(!belies(&s, &k), "{mode:?}");
     }
 }
@@ -174,8 +174,8 @@ fn clashes_is_the_golden_over_the_set() {
 
 #[test]
 fn the_rival_cases_clash() {
-    let deed_of = |who: u32, at: u32| deed(Verb::Attack, p(who), Ref::Person(p(3)), Thing::None, PlaceId(at), 10);
-    let kill = |who: u32| deed(Verb::Kill, p(who), Ref::Beast(1), Thing::None, PlaceId(4), 10);
+    let deed_of = |who: u32, at: u32| deed("Attack", p(who), Who::Person(p(3)), Stuff::None, PlaceId(at), 10);
+    let kill = |who: u32| deed("Kill", p(who), Who::Beast(1), Stuff::None, PlaceId(4), 10);
     let fright = incident(code::FRIGHT, PlaceId(4), 10);
     let quarrel = incident(code::QUARREL, PlaceId(4), 10);
     let cases: [(&str, Claim, Claim, bool); 10] = [
@@ -223,7 +223,7 @@ fn bears_on_is_the_golden_filter_for_each_belief_of_a_minds_set() {
     minds.set_kinds(&[0, 1, 2, 2]);
     // Each person holds a spread of the set.
     for (i, c) in set.iter().enumerate() {
-        if c.view().mode == Mode::Fact {
+        if c.gist().mode == Stance::Fact {
             minds.learn_held(p((i % 4) as u32), belief(c.clone(), 400 + (i as u32 % 500)));
         }
     }
@@ -250,10 +250,9 @@ fn bears_on_is_the_golden_filter_for_each_belief_of_a_minds_set() {
 
 #[test]
 fn the_corners_of_the_round_trip_answer_as_the_golden() {
-    let attack = Claim::event(Verb::Attack).agent(Ref::Person(p(1))).patient(Ref::Person(p(3))).at(Where::At(PlaceId(4))).on(When::Day(10));
-    let question = attack.asks(Role::Agent);
-    let corners = [question, Claim::event(Verb::Feel).agent(Ref::Person(p(1))).patient(Ref::Person(p(3))).thing(Thing::Feeling(2)), attack];
-    assert!(!corners[0].exact(), "a question about a filled role is not exact");
+    let attack = Claim::event("Attack").agent(Who::Person(p(1))).patient(Who::Person(p(3))).at(Site::At(PlaceId(4))).on(Moment::Day(10));
+    let question = attack.asks(Facet::Agent);
+    let corners = [question, Claim::event("Feel").agent(Who::Person(p(1))).patient(Who::Person(p(3))).thing(Stuff::Feeling(2)), attack];
     let mut text = String::new();
     for (i, c) in corners.iter().enumerate() {
         for (j, d) in corners.iter().enumerate() {

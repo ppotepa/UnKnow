@@ -11,12 +11,12 @@ use know::claim::Claim;
 use phrase::{greet_up, heed, notice, plain, say, say_trade, Heed, Notice, Speaker, Thing as Goods, Utterance};
 use talk::{Act, Tone};
 use know::claim::build::{deed, feels};
-use world::{beast, Evidence, Feeling, Mode, Names, Ref, Role, Tension, Thing, Verb, When, Where};
+use world::{beast, Evidence, Feeling, Stance, Namer, Who, Facet, Tension, Stuff, Moment, Site};
 
 struct N;
 const P: [&str; 8] = ["Tom", "Anna", "Edda", "Boris", "Mira", "Joss", "Olga", "Finn"];
 const L: [&str; 5] = ["the well", "the tavern", "the mill", "the square", "the store"];
-impl Names for N {
+impl Namer for N {
     fn person(&self, id: PersonId) -> String {
         P[id.index() % 8].into()
     }
@@ -60,33 +60,33 @@ fn whole(name: &str, lines: &[String], out: &mut String) {
     }
 }
 
-fn base(v: Verb) -> Claim {
+fn base(v: &'static str) -> Claim {
     let mut f = Claim::event(v);
-    if v.takes(Role::Agent) {
-        f = f.agent(Ref::Person(PersonId(0)));
+    if world::takes(v, Facet::Agent) {
+        f = f.agent(Who::Person(PersonId(0)));
     }
-    if v.takes(Role::Patient) {
-        f = f.patient(Ref::Person(PersonId(1)));
+    if world::takes(v, Facet::Patient) {
+        f = f.patient(Who::Person(PersonId(1)));
     }
-    if v.takes(Role::Thing) {
-        f = f.thing(Thing::Coins(5));
+    if world::takes(v, Facet::Thing) {
+        f = f.thing(Stuff::Coins(5));
     }
-    if v.takes(Role::Place) {
-        f = f.at(Where::At(PlaceId(4)));
+    if world::takes(v, Facet::Place) {
+        f = f.at(Site::At(PlaceId(4)));
     }
-    if v.takes(Role::Time) {
-        f = f.on(When::Day(8));
+    if world::takes(v, Facet::Time) {
+        f = f.on(Moment::Day(8));
     }
     f
 }
 
 const MODES: [fn(&Claim) -> Claim; 6] = [
     |f| f.clone(),
-    |f| f.mode(Mode::Not),
-    |f| f.mode(Mode::Maybe),
-    |f| f.mode(Mode::Wants(Ref::Person(PersonId(3)))),
-    |f| f.mode(Mode::Asks(Role::Agent)),
-    |f| f.mode(Mode::AsksIf),
+    |f| f.mode(Stance::Not),
+    |f| f.mode(Stance::Maybe),
+    |f| f.mode(Stance::Wants(Who::Person(PersonId(3)))),
+    |f| f.mode(Stance::Asks(Facet::Agent)),
+    |f| f.mode(Stance::AsksIf),
 ];
 
 /// Frames covering every verb in every mode, up to three to a verb (the first of four that are well formed): a full one, a bare one
@@ -94,32 +94,32 @@ const MODES: [fn(&Claim) -> Claim; 6] = [
 /// and one with someone for the doer.
 fn frames60() -> Vec<Claim> {
     let mut out = Vec::new();
-    for (i, v) in Verb::ALL.into_iter().enumerate() {
+    for (i, v) in world::Gist::VERBS.into_iter().enumerate() {
         let mut mine = Vec::new();
         let full = base(v);
         let mut bare = Claim::event(v);
-        for role in Role::ALL {
-            if v.needs(role) {
+        for role in Facet::ALL {
+            if world::needs(v, role) {
                 bare = match role {
-                    Role::Agent => bare.agent(Ref::Person(PersonId(2))),
-                    Role::Patient => bare.patient(Ref::Someone),
-                    Role::Thing => bare.thing(Thing::Item(1)),
-                    Role::Place => bare.at(Where::Outside),
-                    Role::Time => bare.on(When::Lately),
+                    Facet::Agent => bare.agent(Who::Person(PersonId(2))),
+                    Facet::Patient => bare.patient(Who::Someone),
+                    Facet::Thing => bare.thing(Stuff::Item(1)),
+                    Facet::Place => bare.at(Site::Outside),
+                    Facet::Time => bare.on(Moment::Lately),
                 };
             }
         }
         let mut vague = base(v);
-        if v.takes(Role::Patient) {
-            vague = vague.patient(Ref::Unknown);
+        if world::takes(v, Facet::Patient) {
+            vague = vague.patient(Who::Unknown);
         }
-        if v.takes(Role::Place) {
-            vague = vague.at(Where::Outside);
+        if world::takes(v, Facet::Place) {
+            vague = vague.at(Site::Outside);
         }
-        if v.takes(Role::Time) {
-            vague = vague.on(When::LongAgo);
+        if world::takes(v, Facet::Time) {
+            vague = vague.on(Moment::LongAgo);
         }
-        let someone = if v.takes(Role::Agent) { full.agent(Ref::Someone) } else { full.clone() };
+        let someone = if world::takes(v, Facet::Agent) { full.agent(Who::Someone) } else { full.clone() };
         for (j, f) in [full, bare, vague, someone].into_iter().enumerate() {
             // The mode that comes round for this frame, or the next that makes a valid frame.
             if let Some(g) = (0..6).map(|k| MODES[(i * 4 + j + k) % 6](&f)).find(|g| g.valid()) {
@@ -206,24 +206,24 @@ fn the_sixty_frames_said_whole() {
 #[test]
 fn plain_of_every_verb_in_every_mode() {
     let mut lines = Vec::new();
-    for v in Verb::ALL {
+    for v in world::Gist::VERBS {
         let mut set = vec![base(v), Claim::event(v)];
-        if v.takes(Role::Agent) {
-            set.push(Claim::event(v).agent(Ref::Someone));
-            set.push(base(v).agent(Ref::Kind(3)));
-            set.push(base(v).agent(Ref::Beast(beast::BOAR)));
+        if world::takes(v, Facet::Agent) {
+            set.push(Claim::event(v).agent(Who::Someone));
+            set.push(base(v).agent(Who::Kind(3)));
+            set.push(base(v).agent(Who::Beast(beast::BOAR)));
         }
-        if v.takes(Role::Patient) {
-            set.push(base(v).patient(Ref::Unknown));
-            set.push(base(v).patient(Ref::Town));
+        if world::takes(v, Facet::Patient) {
+            set.push(base(v).patient(Who::Unknown));
+            set.push(base(v).patient(Who::Town));
         }
-        if v.takes(Role::Time) {
-            set.push(base(v).on(When::Lately));
-            set.push(base(v).on(When::About(6)));
+        if world::takes(v, Facet::Time) {
+            set.push(base(v).on(Moment::Lately));
+            set.push(base(v).on(Moment::About(6)));
         }
-        if v.takes(Role::Place) {
-            set.push(base(v).at(Where::InTown));
-            set.push(base(v).at(Where::Wild(2)));
+        if world::takes(v, Facet::Place) {
+            set.push(base(v).at(Site::InTown));
+            set.push(base(v).at(Site::Wild(2)));
         }
         for (fi, f) in set.into_iter().enumerate() {
             for (mi, m) in MODES.iter().enumerate() {
@@ -267,7 +267,7 @@ fn trade_notice_heed_and_greeting() {
             }
         }
     }
-    let steal = deed(Verb::Steal, PersonId(1), Ref::Person(PersonId(2)), Thing::None, PlaceId(1), 6);
+    let steal = deed("Steal", PersonId(1), Who::Person(PersonId(2)), Stuff::None, PlaceId(1), 6);
     let notices = [
         Notice::Trouble { place: PlaceId(2), since: 4 },
         Notice::fact(&steal),

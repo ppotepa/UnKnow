@@ -556,8 +556,8 @@ mod bears_tests {
             for i in 0..n {
                 topics.extend(s.minds.held_of(PersonId(i)).iter().map(|b| b.claim.clone()));
             }
-            topics.sort_by(|a, b| a.view().cmp(b.view()));
-            topics.dedup_by(|a, b| a.view() == b.view());
+            topics.sort_by(|a, b| a.gist().cmp(b.gist()));
+            topics.dedup_by(|a, b| a.gist() == b.gist());
             let step = (topics.len() / 40).max(1);
             for me in (0..n).map(PersonId) {
                 let actor = PersonId((me.0 + 1) % n);

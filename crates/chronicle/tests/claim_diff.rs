@@ -7,7 +7,7 @@ use kernel::{EventId, GameTime, PersonId};
 use know::claim::Claim;
 use know::claim::build::deed;
 use kernel::PlaceId;
-use world::{Ref, Thing, Verb};
+use world::{Who, Stuff};
 
 struct Rng(u64);
 impl Rng {
@@ -18,12 +18,12 @@ impl Rng {
 }
 
 fn claim(r: &mut Rng) -> Claim {
-    let verbs = [Verb::Attack, Verb::Kill, Verb::Dwell];
+    let verbs = ["Attack", "Kill", "Live"];
     let verb = verbs[(r.next() % 3) as usize];
     let who = PersonId((r.next() % 4) as u32);
-    let thing = Thing::Coins((r.next() % 3) as u16);
+    let thing = Stuff::Coins((r.next() % 3) as u16);
     let day = (r.next() % 3) as u32;
-    deed(verb, who, Ref::Unknown, thing, PlaceId(1), day)
+    deed(verb, who, Who::Unknown, thing, PlaceId(1), day)
 }
 
 #[test]
@@ -57,7 +57,7 @@ fn sources_agree_with_a_reference_map() {
 #[test]
 fn discarding_lines_keeps_sources_and_text() {
     let mut c = Chronicle::new();
-    let claim = Claim::event(Verb::Dwell).edited(|f| f.agent(Ref::Person(PersonId(1))));
+    let claim = Claim::event("Live").edited(|f| f.agent(Who::Person(PersonId(1))));
     let id = c.push(Kind::Key, GameTime::default(), None, "Z", &[]);
     c.set_source(PersonId(1), &claim, id);
     let before = c.lines_from(0).to_vec();

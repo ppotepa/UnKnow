@@ -1061,18 +1061,18 @@ mod speech_tests {
 
 #[cfg(test)]
 mod claim_tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use crate::journal::Journal;
     use know::fx::Belief;
     use overmind::claim_of;
-    use world::{Frame, Params, Pos, Ref, Thing, Verb, When};
+    use world::{Gist, Params, Pos, Who, Stuff, Moment};
 
     /// The old `loudness` on a frame: the oracle of `reads::loudness`.
-    fn loudness(f: &Frame) -> i32 {
+    fn loudness(f: &Gist) -> i32 {
         match f.verb {
-            Verb::Attack | Verb::Kill | Verb::Flee | Verb::Fright | Verb::Ruin | Verb::Quarrel | Verb::Insult | Verb::Rescue => 1,
-            Verb::Feel | Verb::Owe | Verb::Steal | Verb::Lie | Verb::BreakPromise | Verb::Trespass => -1,
+            "Attack" | "Kill" | "Flee" | "Frighten" | "Ruin" | "Quarrel" | "Insult" | "Aid" => 1,
+            "Feel" | "Owe" | "Steal" | "Lie" | "BreakPromise" | "Trespass" => -1,
             _ => 0,
         }
     }
@@ -1097,18 +1097,18 @@ mod claim_tests {
     }
 
     /// Deeds whole and blurred, feelings, a warning and a confidence.
-    fn set(a: PersonId, b: PersonId) -> Vec<Frame> {
+    fn set(a: PersonId, b: PersonId) -> Vec<Gist> {
         let place = kernel::PlaceId(1);
         let mut out = vec![
-            world::social::deed(Verb::Kill, a, Ref::Beast(world::beast::BOAR), Thing::None, place, 3),
-            world::social::deed(Verb::Attack, b, Ref::Person(a), Thing::None, place, 2),
-            world::social::deed(Verb::Give, a, Ref::Person(b), Thing::Item(world::items::Item::Meat as u8), place, 4),
-            world::social::deed(Verb::Steal, b, Ref::Person(a), Thing::Item(world::items::Item::Meat as u8), place, 4),
+            world::social::deed("Kill", a, Who::Beast(world::beast::BOAR), Stuff::None, place, 3),
+            world::social::deed("Attack", b, Who::Person(a), Stuff::None, place, 2),
+            world::social::deed("Give", a, Who::Person(b), Stuff::Item(world::items::Item::Meat as u8), place, 4),
+            world::social::deed("Steal", b, Who::Person(a), Stuff::Item(world::items::Item::Meat as u8), place, 4),
             world::social::asks_feeling(a, b),
-            Frame::new(Verb::Feel).agent(Ref::Person(a)).patient(Ref::Person(b)),
-            Frame::new(Verb::Lie).agent(Ref::Person(b)).patient(Ref::Person(a)).on(When::Day(1)),
+            Gist::new("Feel").agent(Who::Person(a)).patient(Who::Person(b)),
+            Gist::new("Lie").agent(Who::Person(b)).patient(Who::Person(a)).on(Moment::Day(1)),
         ];
-        let blurred: Vec<Frame> = out.iter().map(|f| Frame { place: world::Where::Unknown, time: When::Unknown, ..*f }).collect();
+        let blurred: Vec<Gist> = out.iter().map(|f| Gist { place: world::Site::Unknown, time: Moment::Unknown, ..*f }).collect();
         out.extend(blurred);
         out
     }
@@ -1139,7 +1139,7 @@ mod claim_tests {
         for (i, f) in fs.iter().enumerate().filter(|(i, _)| i % 3 != 2) {
             g.hearing.heard.push(Overheard { claim: claim_of(f), from: (i % 2 == 0).then_some(a), mark: i as u32 });
         }
-        let old = |g: &Game, f: &Frame| g.hearing.heard.iter().rev().find(|o| o.claim.view().covers(f)).map(|o| o.from);
+        let old = |g: &Game, f: &Gist| g.hearing.heard.iter().rev().find(|o| o.claim.gist().covers(f)).map(|o| o.from);
         for f in &fs {
             assert_eq!(old(&g, f), g.hearing.of_claim(&claim_of(f)));
         }
@@ -1154,7 +1154,7 @@ mod claim_tests {
             if band <= t.caught {
                 return;
             }
-            let (speaker, other, claim, mark, event, began) = (t.speaker, t.other, *t.claim.view(), t.mark, t.event, t.began);
+            let (speaker, other, claim, mark, event, began) = (t.speaker, t.other, *t.claim.gist(), t.mark, t.event, t.began);
             self.hearing.talks[i].caught = band;
             if band < Band::Middle {
                 if band == Band::Far {

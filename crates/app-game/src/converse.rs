@@ -6,14 +6,14 @@ use crate::game::Game;
 use kernel::rng::stream;
 use kernel::{draw, PersonId, PlaceId, Unit};
 use overmind::{Deal, Moment, Op, Policy, Rules, Situation};
-use world::items::Item as Thing;
+use world::items::Item as Stuff;
 use platform::Key;
 use talk::{Act, Move, Talk, Tone};
 use crate::{claims, reads};
 use know::claim::Claim;
 use world::{Attribute, Feeling, Tension, World};
 #[cfg(test)]
-use world::Frame;
+use world::Gist;
 
 /// Where the composer stands.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -89,7 +89,7 @@ pub enum Pick {
     Tone(Tone),
     Close,
     /// An item to buy (false) or sell (true).
-    Ware(Thing, bool),
+    Ware(Stuff, bool),
     /// A sum of coins; true when it is a haggle that wants a tone.
     Bid(u32, bool),
     /// A row that only informs.
@@ -144,7 +144,7 @@ pub struct Names<'a> {
     pub known: Option<&'a crate::known::Known>,
 }
 
-impl world::Names for Names<'_> {
+impl world::Namer for Names<'_> {
     fn person(&self, id: PersonId) -> String {
         if let (Style::Log, Some(j)) = (self.style, self.log) {
             return j.name(id);
@@ -183,7 +183,7 @@ impl world::Names for Names<'_> {
     }
 
     fn item(&self, i: u8) -> String {
-        Thing::ALL.get(i as usize).map_or("thing", |t| t.name()).to_string()
+        Stuff::ALL.get(i as usize).map_or("thing", |t| t.name()).to_string()
     }
 
     fn feeling(&self, f: u8) -> String {
@@ -206,14 +206,14 @@ impl Names<'_> {
         if id == self.player {
             return "you".to_string();
         }
-        let name = world::Names::person(self, id);
+        let name = world::Namer::person(self, id);
         name.split(' ').next().unwrap_or(&name).to_string()
     }
 
     /// A frame in a few words, for a menu row: the plain sentence with short
     /// names and no closing mark.
     #[cfg(test)]
-    pub fn label(&self, c: &Frame, today: u32) -> String {
+    pub fn label(&self, c: &Gist, today: u32) -> String {
         self.label_claim(&overmind::claim_of(c), today)
     }
 
@@ -315,7 +315,7 @@ impl Game {
 
     /// The player makes a move in the open talk. False when the talk does not admit it.
     #[cfg(test)]
-    pub fn make_move(&mut self, act: Act, tone: Tone, topic: Option<Frame>) -> bool {
+    pub fn make_move(&mut self, act: Act, tone: Tone, topic: Option<Gist>) -> bool {
         self.make_move_claim(act, tone, topic.as_ref().map(overmind::claim_of).as_ref())
     }
 
@@ -330,7 +330,7 @@ impl Game {
     pub fn make_offer(&mut self, deal: Deal, tone: Tone) -> bool {
         let Some(who) = self.conv.as_ref().map(|c| c.who) else { return false };
         let near = self.near_player(who);
-        let meat = |g: &Game| g.soc.goods[g.player.index()].count(Thing::Meat);
+        let meat = |g: &Game| g.soc.goods[g.player.index()].count(Stuff::Meat);
         let before = meat(self);
         let bought = deal.buyer == self.player && self.diary.iter().all(|l| !l.starts_with("Your first purchase"));
         let made = self.exchange_with(Move::new(self.player, who, Act::Offer, tone, None), &near, Some(deal));
@@ -462,7 +462,7 @@ impl Game {
 
     /// One line from `speaker` to `listener` through `phrase`.
     #[cfg(test)]
-    pub fn words(&self, speaker: PersonId, listener: PersonId, act: Act, tone: Tone, claim: Option<Frame>, about: Option<PersonId>) -> String {
+    pub fn words(&self, speaker: PersonId, listener: PersonId, act: Act, tone: Tone, claim: Option<Gist>, about: Option<PersonId>) -> String {
         self.words_claim(speaker, listener, act, tone, claim.as_ref().map(overmind::claim_of).as_ref(), about)
     }
 
@@ -821,12 +821,12 @@ fn about_of(mv: &Move) -> Option<PersonId> {
 
 #[cfg(test)]
 mod claim_tests {
-    use know::fx::FrameForms;
+    use know::fx::GistForms;
     use super::*;
     use crate::journal::Journal;
     use world::social::{asks_feeling, deed, About};
     use know::fx::Belief;
-    use world::{Evidence, Params, Ref, Thing, Verb, When, Where};
+    use world::{Evidence, Params, Who, Stuff, Moment, Site};
 
     fn noon(seed: u64) -> Game {
         let mut g = Game::start(&Params { seed, size: 44, people: 16, scenario: world::Scenario::Town }, 32, Journal::on("test"));
@@ -836,23 +836,23 @@ mod claim_tests {
     }
 
     /// Deeds, feelings, a debt, a question and blurred parts of some.
-    fn set(a: PersonId, b: PersonId) -> Vec<Frame> {
+    fn set(a: PersonId, b: PersonId) -> Vec<Gist> {
         let place = PlaceId(1);
         let mut out = vec![
-            deed(Verb::Kill, a, Ref::Beast(world::beast::BOAR), Thing::None, place, 3),
-            deed(Verb::Give, a, Ref::Person(b), Thing::Item(world::items::Item::Meat as u8), place, 4),
-            deed(Verb::Attack, b, Ref::Person(a), Thing::None, place, 2),
+            deed("Kill", a, Who::Beast(world::beast::BOAR), Stuff::None, place, 3),
+            deed("Give", a, Who::Person(b), Stuff::Item(world::items::Item::Meat as u8), place, 4),
+            deed("Attack", b, Who::Person(a), Stuff::None, place, 2),
             asks_feeling(a, b),
-            Frame::new(Verb::Feel).agent(Ref::Person(a)).patient(Ref::Person(b)),
-            Frame::new(Verb::Feel).agent(Ref::Person(b)).patient(Ref::Person(a)),
-            Frame::new(Verb::Owe).agent(Ref::Person(b)).patient(Ref::Person(a)),
+            Gist::new("Feel").agent(Who::Person(a)).patient(Who::Person(b)),
+            Gist::new("Feel").agent(Who::Person(b)).patient(Who::Person(a)),
+            Gist::new("Owe").agent(Who::Person(b)).patient(Who::Person(a)),
         ];
-        let blurred: Vec<Frame> = out.iter().take(3).map(|f| Frame { place: Where::Unknown, time: When::Unknown, ..*f }).collect();
+        let blurred: Vec<Gist> = out.iter().take(3).map(|f| Gist { place: Site::Unknown, time: Moment::Unknown, ..*f }).collect();
         out.extend(blurred);
         out
     }
 
-    fn give(g: &mut Game, who: PersonId, f: Frame, percent: u8) {
+    fn give(g: &mut Game, who: PersonId, f: Gist, percent: u8) {
         let belief = Belief { claim: f, confidence: Unit::from_percent(percent), evidence: Evidence::Witnessed, teller: Some(PersonId(0)), via: None, hops: 1, acquired: g.sim.now(), worn: 0 };
         g.soc.minds.learn(who, belief);
     }
@@ -874,7 +874,7 @@ mod claim_tests {
                         items.push((format!("about {}", names.short(p)), Pick::Topic(Some(overmind::claim_of(&world::social::asks_feeling(who, p))))));
                     }
                 }
-                for b in mine.iter().filter(|b| !b.claim.is_feeling() && b.claim.verb != Verb::Owe) {
+                for b in mine.iter().filter(|b| !b.claim.is_feeling() && b.claim.verb != "Owe") {
                     items.push((format!("is it true: {}", names.label(&b.claim, today)), Pick::Topic(Some(overmind::claim_of(&b.claim)))));
                 }
             }
@@ -993,7 +993,7 @@ mod claim_tests {
             old.begin_talk(who);
             new.begin_talk(who);
             assert!(old.conv.is_some());
-            let topics: Vec<Option<Frame>> = [None].into_iter().chain(set(a, b).into_iter().map(Some)).collect();
+            let topics: Vec<Option<Gist>> = [None].into_iter().chain(set(a, b).into_iter().map(Some)).collect();
             for (i, t) in topics.iter().enumerate() {
                 let act = [Act::Tell, Act::Ask, Act::Warn, Act::Gossip][i % 4];
                 if old.conv.is_none() {
@@ -1018,7 +1018,7 @@ mod claim_tests {
     fn menu_time() {
         let (mut g, a, b) = stocked(1);
         for k in 0..40u32 {
-            let f = deed(Verb::Give, a, Ref::Person(b), Thing::Item(world::items::Item::Meat as u8), PlaceId(1), 10 + k);
+            let f = deed("Give", a, Who::Person(b), Stuff::Item(world::items::Item::Meat as u8), PlaceId(1), 10 + k);
             let me = g.player;
             give(&mut g, me, f, 70);
         }

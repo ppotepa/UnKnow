@@ -10,7 +10,7 @@
 //! is not part of any step that moves code.
 
 use know::claim::Claim;
-use know::fx::FrameForms;
+use know::fx::GistForms;
 use crate::bubbles::{band_for, Band, Talk};
 use crate::converse::{Pick, Stage, GROUPS};
 use crate::game::Game;
@@ -22,7 +22,7 @@ use std::fmt::Write;
 use talk::{Act, Tone};
 use world::items::Item;
 use know::fx::Belief;
-use world::{Evidence, Frame, Mode, Params, PlaceKind, Pos, Ref, Role, Verb};
+use world::{Evidence, Gist, Stance, Params, PlaceKind, Pos, Who, Facet};
 
 /// The four recorded texts.
 #[derive(Default)]
@@ -78,30 +78,30 @@ fn pair(g: &Game) -> Option<(PersonId, PersonId)> {
     out.iter().flat_map(|&a| out.iter().map(move |&b| (a, b))).find(|&(a, b)| a != b && g.tile_of(a).steps_to(g.tile_of(b)) <= 3)
 }
 
-fn belief(g: &Game, claim: Frame, how: Evidence, percent: u32) -> Belief {
+fn belief(g: &Game, claim: Gist, how: Evidence, percent: u32) -> Belief {
     Belief { claim, confidence: Unit::from_percent(percent as u8), evidence: how, teller: None, via: None, hops: 0, acquired: g.sim.now(), worn: 0 }
 }
 
 /// A fresh deed that `a` holds and `b` does not.
-fn news(g: &mut Game, a: PersonId, b: PersonId) -> Option<Frame> {
+fn news(g: &mut Game, a: PersonId, b: PersonId) -> Option<Gist> {
     let victim = outdoors(g).into_iter().find(|&p| p != a && p != b)?;
-    let frame = *town::attack_claim(&g.sim, world::beast::BOAR, victim, g.tile_of(a), g.sim.now().day() as u32).view();
+    let frame = *town::attack_claim(&g.sim, world::beast::BOAR, victim, g.tile_of(a), g.sim.now().day() as u32).gist();
     let b = belief(g, frame, Evidence::Witnessed, 90);
     g.soc.minds.learn(a, b);
     Some(frame)
 }
 
-fn spell(g: &Game, f: &Frame) -> String {
+fn spell(g: &Game, f: &Gist) -> String {
     overmind::spell_frame(f, &g.log_names())
 }
 
-fn spell_opt(g: &Game, f: &Option<Frame>) -> String {
+fn spell_opt(g: &Game, f: &Option<Gist>) -> String {
     f.as_ref().map_or("-".to_string(), |f| spell(g, f))
 }
 
 /// A stored claim spelled by its view, as the frame it replaced was.
 fn spell_claim_opt(g: &Game, c: &Option<know::claim::Claim>) -> String {
-    spell_opt(g, &c.as_ref().map(|c| *c.view()))
+    spell_opt(g, &c.as_ref().map(|c| *c.gist()))
 }
 
 /// The recorded word for a pick (`Pick` has no `Debug` of its own).
@@ -122,7 +122,7 @@ fn pick_str(g: &Game, p: &Pick) -> String {
         Pick::Listen => "Listen".into(),
         Pick::JoinGroup => "JoinGroup".into(),
         Pick::GroupTarget(p) => format!("GroupTarget({p:?})"),
-        Pick::GroupClaim(f) => format!("GroupClaim({})", spell(g, f.view())),
+        Pick::GroupClaim(f) => format!("GroupClaim({})", spell(g, f.gist())),
         Pick::SharePrivate => "SharePrivate".into(),
         Pick::SharePublic => "SharePublic".into(),
         Pick::LeaveGroup => "LeaveGroup".into(),
@@ -206,24 +206,24 @@ fn chat_rows(g: &Game) -> String {
     s
 }
 
-fn hearing_text(g: &Game, told: &[Frame]) -> String {
+fn hearing_text(g: &Game, told: &[Gist]) -> String {
     let mut s = String::new();
     for t in &g.hearing.talks {
         let _ = writeln!(
             s,
             "talk {:?}>{:?} {} {:?} born={} until={} began={} mark={} caught={:?} event={:?}",
-            t.speaker, t.other, spell(g, t.claim.view()), t.sentence, t.born, t.until, t.began.0, t.mark, t.caught, t.event
+            t.speaker, t.other, spell(g, t.claim.gist()), t.sentence, t.born, t.until, t.began.0, t.mark, t.caught, t.event
         );
     }
     for o in &g.hearing.heard {
-        let _ = writeln!(s, "heard {} from={:?} mark={} band={:?}", spell(g, o.claim.view()), o.from, o.mark, g.hearing.talks.iter().find(|t| t.mark == o.mark).map(|t| t.caught));
+        let _ = writeln!(s, "heard {} from={:?} mark={} band={:?}", spell(g, o.claim.gist()), o.from, o.mark, g.hearing.talks.iter().find(|t| t.mark == o.mark).map(|t| t.caught));
     }
     // `Hearing::of` over 30 frames: the told ones, and made ones.
-    let mut frames: Vec<Frame> = told.to_vec();
-    frames.extend(g.hearing.heard.iter().map(|o| *o.claim.view()));
+    let mut frames: Vec<Gist> = told.to_vec();
+    frames.extend(g.hearing.heard.iter().map(|o| *o.claim.gist()));
     for i in 0..30u32 {
-        let verb = Verb::ALL[i as usize % 20];
-        let f = Frame::new(verb).agent(Ref::Person(PersonId(i % 5))).patient(if i % 3 == 0 { Ref::Someone } else { Ref::Person(PersonId(i % 7)) });
+        let verb = world::Gist::VERBS[i as usize % 20];
+        let f = Gist::new(verb).agent(Who::Person(PersonId(i % 5))).patient(if i % 3 == 0 { Who::Someone } else { Who::Person(PersonId(i % 7)) });
         frames.push(f);
     }
     for f in frames.iter().take(30 + told.len()) {
@@ -233,7 +233,7 @@ fn hearing_text(g: &Game, told: &[Frame]) -> String {
 }
 
 /// Everything one scene leaves behind goes into the four texts.
-fn observe(p: &mut Pins, label: &str, g: &mut Game, whole: bool, extra: &str, told: &[Frame]) {
+fn observe(p: &mut Pins, label: &str, g: &mut Game, whole: bool, extra: &str, told: &[Gist]) {
     let _ = writeln!(p.lines, "# {label} hash={:016x}", g.hash());
     if !extra.is_empty() {
         put(&mut p.lines, whole, &format!("{label} script"), extra);
@@ -260,7 +260,7 @@ fn scene_talk(p: &mut Pins, seed: u64, whole: bool) {
     let held = news(&mut g, a, b);
     let other = outdoors(&g).into_iter().find(|&q| q != a && q != b).unwrap();
     let me = g.player;
-    let claim = held.unwrap_or_else(|| Frame::new(Verb::Attack).agent(Ref::Person(other)).patient(Ref::Someone));
+    let claim = held.unwrap_or_else(|| Gist::new("Attack").agent(Who::Person(other)).patient(Who::Someone));
     let bel = belief(&g, claim, Evidence::Witnessed, 90);
     g.soc.minds.learn(me, bel);
     let feeling = world::social::asks_feeling(a, other);
@@ -268,7 +268,7 @@ fn scene_talk(p: &mut Pins, seed: u64, whole: bool) {
     (g.x, g.y) = (x, y);
     g.known.introduce(other, crate::known::How::Greeted, 0);
     g.begin_talk(a);
-    let moves: [(Act, Tone, Option<Frame>); 8] = [
+    let moves: [(Act, Tone, Option<Gist>); 8] = [
         (Act::Tell, Tone::Plain, Some(claim)),
         (Act::Gossip, Tone::Warm, Some(claim)),
         (Act::Warn, Tone::Firm, Some(claim)),
@@ -301,10 +301,10 @@ fn scene_menus(p: &mut Pins, seed: u64, whole: bool) {
     let others: Vec<PersonId> = outdoors(&g).into_iter().filter(|&q| q != who).take(3).collect();
     for (k, &o) in others.iter().enumerate() {
         g.known.introduce(o, crate::known::How::Greeted, 0);
-        let f = Frame::new(Verb::Attack).agent(Ref::Person(o)).patient(Ref::Person(who));
+        let f = Gist::new("Attack").agent(Who::Person(o)).patient(Who::Person(who));
         let b = belief(&g, f, Evidence::Witnessed, 60 + 10 * k as u32);
         g.soc.minds.learn(g.player, b);
-        let f = Frame::new(Verb::Give).agent(Ref::Person(o)).patient(Ref::Someone);
+        let f = Gist::new("Give").agent(Who::Person(o)).patient(Who::Someone);
         let b = belief(&g, f, Evidence::Told, 70);
         g.soc.minds.learn(g.player, b);
     }
@@ -373,7 +373,7 @@ fn scene_group(p: &mut Pins, seed: u64, whole: bool) {
             step(&mut g, &mut script, "addressed");
             let rows = g.menu();
             let _ = writeln!(script, "{}", menu_text(&g));
-            if let Some(row) = rows.iter().position(|r| matches!(&r.pick, Pick::GroupClaim(f) if *f.view() == claim)) {
+            if let Some(row) = rows.iter().position(|r| matches!(&r.pick, Pick::GroupClaim(f) if *f.gist() == claim)) {
                 for _ in 0..row {
                     tap(&mut g, Key::Down);
                 }
@@ -389,7 +389,7 @@ fn scene_group(p: &mut Pins, seed: u64, whole: bool) {
     for _ in 0..60 {
         g.step();
     }
-    let _ = writeln!(script, "group lines: {:?}", g.group_lines.iter().map(|l| (l.id, l.from, l.to, spell(&g, l.claim.view()), l.private, l.text.clone())).collect::<Vec<_>>());
+    let _ = writeln!(script, "group lines: {:?}", g.group_lines.iter().map(|l| (l.id, l.from, l.to, spell(&g, l.claim.gist()), l.private, l.text.clone())).collect::<Vec<_>>());
     observe(p, &label, &mut g, whole, &script, &[claim]);
 }
 
@@ -400,12 +400,12 @@ fn scene_board(p: &mut Pins, seed: u64, whole: bool) {
     let n = g.board.notes.len();
     let _ = writeln!(script, "notes {n}");
     let a = PersonId(0);
-    let claim = Frame::new(Verb::Attack).agent(Ref::Person(a)).patient(Ref::Someone);
+    let claim = Gist::new("Attack").agent(Who::Person(a)).patient(Who::Someone);
     g.board.notes.push(town::Note {
         id: u32::MAX,
         section: town::Section::News,
         source: town::Source::Warning(0),
-        claim: Some(Claim::from_frame(&claim)),
+        claim: Some(Claim::from_gist(&claim)),
         text: "A warning from the town.".into(),
         read: false,
         author: Some(PersonId(1)),
@@ -512,13 +512,13 @@ fn scene_neighbour(p: &mut Pins, seed: u64, yes: bool, whole: bool) {
     let mut script = String::new();
     let Some(who) = g.nearest() else { return observe(p, &label, &mut g, whole, "nobody near", &[]) };
     let now = g.sim.now();
-    let claim = Frame::new(Verb::Fright).patient(Ref::Person(who)).at(world::Where::At(g.place_here())).on(world::When::Day(now.day() as u32));
+    let claim = Gist::new("Frighten").patient(Who::Person(who)).at(world::Site::At(g.place_here())).on(world::Moment::Day(now.day() as u32));
     let b = Belief { claim, evidence: Evidence::Witnessed, confidence: Unit::ONE, acquired: now, teller: None, via: None, hops: 0, worn: 0 };
     g.soc.minds.learn(who, b);
     g.key(Key::Cancel, true);
     g.neighbour_approach();
     let pending = g.winter.as_ref().and_then(|w| w.approaches.pending());
-    let _ = writeln!(script, "pending={:?}", pending.as_ref().map(|a| (a.who, spell(&g, a.subject.view()))));
+    let _ = writeln!(script, "pending={:?}", pending.as_ref().map(|a| (a.who, spell(&g, a.subject.gist()))));
     if pending.is_some() {
         let _ = crate::scenario::run(&mut g, if yes { "choose:Hear" } else { "choose:Refuse" });
     }
@@ -574,18 +574,18 @@ fn scene_view(p: &mut Pins, seed: u64, want: Band, whole: bool) {
     for _ in 0..20 {
         g.step();
     }
-    let told: Vec<Frame> = told.into_iter().chain(Some(claim)).collect();
+    let told: Vec<Gist> = told.into_iter().chain(Some(claim)).collect();
     observe(p, &label, &mut g, whole, &script, &told);
 }
 
 /// How loud each verb is held in each mode.
 fn loudness_table() -> String {
-    let modes = [Mode::Fact, Mode::Not, Mode::Maybe, Mode::Wants(Ref::Someone), Mode::Asks(Role::Agent), Mode::AsksIf];
+    let modes = [Stance::Fact, Stance::Not, Stance::Maybe, Stance::Wants(Who::Someone), Stance::Asks(Facet::Agent), Stance::AsksIf];
     let mut s = String::new();
-    for verb in Verb::ALL {
+    for verb in world::Gist::VERBS {
         let _ = write!(s, "{verb:?}:");
         for m in modes {
-            let _ = write!(s, " {}", crate::reads::loudness(&overmind::claim_of(&Frame::new(verb).mode(m))));
+            let _ = write!(s, " {}", crate::reads::loudness(&overmind::claim_of(&Gist::new(verb).mode(m))));
         }
         s.push('\n');
     }
