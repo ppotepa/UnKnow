@@ -58,6 +58,7 @@ mod hear;
 pub mod player_facts;
 mod hunt;
 pub mod household;
+pub mod acts;
 mod intent;
 pub mod minds;
 mod names;
