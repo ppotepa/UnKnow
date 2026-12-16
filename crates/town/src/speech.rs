@@ -922,7 +922,10 @@ impl Chat {
         if self.organic.idiolect {
             let seed = g.sim.world().params.seed;
             if let Some(p) = g.sim.world().people.get(who.index()) {
-                let idiom = crate::idiolect::in_mood(crate::idiolect::profile(seed, who, p), &reply::Mood::of(who, g));
+                let mut idiom = crate::idiolect::in_mood(crate::idiolect::profile(seed, who, p), &reply::Mood::of(who, g));
+                if !crate::idiolect::opener_now(seed, self.next_id, who, p) {
+                    idiom.opener = 0;
+                }
                 self.idioms.insert(who.0, idiom);
             }
         }
@@ -976,6 +979,11 @@ impl Chat {
                 }
             }
         }
+    }
+
+    /// The residents who just said a leave-taking, to be sent on their way (packet OP; empty with `turns` off).
+    pub(crate) fn take_gone(&mut self) -> Vec<(PersonId, lingua::english::lead::Leaving)> {
+        self.turns.take_gone()
     }
 
     /// What the residents owe in turns (empty unless `turns` is on).
@@ -2205,7 +2213,8 @@ impl Chat {
             };
             match it.kind {
                 Kind::Woken => self.turns.note_woken(it.me, now),
-                Kind::Leave(_) => {
+                Kind::Leave(why) => {
+                    self.turns.note_gone(it.me, why);
                     if let Some(i) = self.conv_of(it.me, it.to) {
                         self.convs[i].closed = true;
                         if self.organic.episodes {

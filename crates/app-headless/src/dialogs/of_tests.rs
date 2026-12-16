@@ -104,9 +104,9 @@ fn a_person_not_met_gets_the_ladder_not_a_bare_i_dont_know() {
 #[test]
 fn yes_and_no_answer_the_question_back() {
     let on = said(ON, "host", &["Who sells books?", "Yes."]);
-    assert_eq!(on, ["Do you want the book?", "I don't know."]);
-    let no = said(ON, "host", &["Who sells books?", "No."]);
-    assert!(no[1].contains("want"), "{no:?}");
+    assert_eq!(on, ["Do you want the book?", "I don't have books."]);
+    let closed = said(ON, "host", &["Who sells books?", "No."]);
+    assert!(!closed[1].contains("want") && !closed[1].starts_with("I don't"), "{closed:?}");
     let off = said(OFF, "host", &["Who sells books?", "Yes."]);
     assert_eq!(off[1], "I see.");
 }

@@ -354,17 +354,46 @@ pub fn asked_question_back(again: Option<&SpeechPlan>) -> bool {
     })
 }
 
-/// "Yes." or "No." to the question back: yes goes on with the narrowed question (who would know the thing), no asks what is wanted.
+/// "Yes." or "No." to the question back: yes is answered from the world (the price and so the offer when the
+/// resident holds the thing, who would know, or that it has none); no is closed shortly ("Never mind.").
 pub fn answer_back(a: &Lad, yes: bool) -> Option<SpeechPlan> {
     let last = a.again?;
     let Arg::Thing { concept, .. } = last.utt.content.as_ref()?.thing else { return None };
     if !yes {
-        return Some(Say::new(Act::AskWh(Wh::What), Concept::Want).agent(Np::Addressee).thing(Np::Asked).register(a.reg).said());
+        return Some(Say::new(Act::Exclaim, Concept::Be).agent(Np::Third(2)).quality(lingua::english::Quality::Fine).register(a.reg).said());
+    }
+    if let Some(p) = held_price(a, concept) {
+        return Some(p);
     }
     let mut k = Content::new(Concept::Sell);
     k.agent = Arg::Unknown;
     k.thing = Arg::Thing { concept, det: lingua::english::Det::Bare, referent: None };
     // the question is now narrowed, so the ladder answers it without asking back again
     let again = Say::bare(Act::Clarify).plan();
-    Some(ladder(&Lad { again: Some(&again), ..*a }, Act::AskWh(Wh::Who), Some(&k)))
+    let said = ladder(&Lad { again: Some(&again), ..*a }, Act::AskWh(Wh::Who), Some(&k));
+    // nobody to send to: not "I don't know." but that it has none
+    if said.certainty == Certainty::DontKnow && a.g.living.is_some() {
+        return Some(Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(concept)).no().register(a.reg).said());
+    }
+    Some(said)
+}
+
+/// What the resident holds of the thing asked back about: the price it asks (said as a price, which is the
+/// offer: the answer to it opens the sale), or that it does not sell it.
+fn held_price(a: &Lad, concept: Concept) -> Option<SpeechPlan> {
+    use crate::reply::{kind_for, own_things};
+    let kind = kind_for(concept, a.me, a.g, true)?;
+    let (id, _) = *own_things(a.g, a.me, kind).first()?;
+    let stock: u32 = own_things(a.g, a.me, kind).iter().map(|m| u32::from(m.1)).sum();
+    let coins = match crate::reply::item_of(kind) {
+        Some(item) => overmind::ask(item, 1, u16::try_from(stock).unwrap_or(u16::MAX), a.g.soc.minds.relation(a.me, a.asker), a.g.sim.tension(a.me)),
+        None if kind == world::things::Kind::Grain && stock >= 1 => Some(crate::reply::GRAIN_UNIT),
+        None if kind == world::things::Kind::Flour && stock >= 1 => Some(if a.g.soc.minds.relation(a.me, a.asker).liking >= 10 { crate::reply::FLOUR_NEIGHBOUR } else { crate::reply::FLOUR_OTHER }),
+        None => None,
+    };
+    let the = Np::Det(concept, lingua::english::Det::The, Some(id.0));
+    Some(match coins {
+        Some(c) => Say::new(Act::Assert, Concept::Cost).thing(the).coins(c).register(crate::reply::direct(a.reg)).said(),
+        None => Say::new(Act::Assert, Concept::Sell).agent(Np::Speaker).thing(the).no().register(crate::reply::direct(a.reg)).said(),
+    })
 }

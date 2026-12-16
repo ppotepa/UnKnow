@@ -1361,6 +1361,10 @@ fn bring(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Grou
     let Some(&(id, lot)) = mine.iter().max_by_key(|m| (m.1, std::cmp::Reverse(m.0 .0))) else {
         return Some((no_have(concept, reg), None, 3 + slow));
     };
+    // Packet OG: a dishonest resident may put off or deny one it dislikes who asks for a scarce thing.
+    if let Some(p) = crate::deceit::lie(me, asker, g.sim.now(), g, &tr.og, kind, concept, &mine, reg) {
+        return Some((p, None, 3 + slow));
+    }
     let stock: u32 = mine.iter().map(|m| u32::from(m.1)).sum();
     let count = c.qty.unwrap_or(LOT).clamp(1, u32::from(lot)) as u16;
     ctx.mention(RefKind::Thing(id.0));
