@@ -776,10 +776,8 @@ fn respond_one(
             let who = g.sim.world().people.get(me.index())?;
             let sociable = u32::from(who.temperament.sociability.0) * 100 / 65_535 >= 35;
             if w >= 45 && (rel.familiarity >= 10 || sociable) {
-                let mut k = Content::new(Concept::Name);
-                k.owner = Arg::Speaker;
-                k.thing = Arg::Name(who.name.clone());
-                Some((sure(Act::Assert, Some(k)), None, 2 + slow))
+                let said = Say::new(Act::Assert, Concept::Name).owner(Np::Speaker).thing(Np::Name(who.name.clone())).register(direct(reg));
+                Some((answers::Said::said(said), None, 2 + slow))
             } else {
                 Some((plan(Act::Refuse, None, Certainty::Sure, Register::Curt), None, 2 + slow))
             }
@@ -881,18 +879,17 @@ fn whose(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register
     let (Some(id), Some(l)) = (found, g.living) else { return Some((unsure(reg), None, 3 + slow)) };
     ctx.mention(RefKind::Thing(id.0));
     let t = l.things.get(id)?;
-    let mut k = Content::new(Concept::Own);
-    k.thing = Arg::Thing { concept, det: Det::The, referent: Some(id.0) };
+    let mut say = Say::new(Act::Assert, Concept::Own).thing(the(concept, Some(id)));
     match t.owner {
-        Owner::Person(p) if p == me => k.agent = Arg::Speaker,
+        Owner::Person(p) if p == me => say = say.agent(Np::Speaker),
         Owner::Person(p) if household(g, me, p) => {
             let name = g.sim.world().people.get(p.index())?.name.clone();
-            k.agent = Arg::Name(name);
+            say = say.agent(Np::Name(name));
         }
         // Whose a thing is, is not shown to anyone outside the owner's household.
         _ => return Some((unsure(reg), None, 3 + slow)),
     }
-    Some((plan(Act::Assert, Some(k), Certainty::Sure, reg), None, 3 + slow))
+    Some((answers::Said::said(say.register(direct(reg))), None, 3 + slow))
 }
 
 fn have(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, organic: bool) -> Option<(SpeechPlan, Option<Deed>, u32)> {
