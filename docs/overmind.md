@@ -453,16 +453,16 @@ The cause of the bread fault: the carpenter saws all wood into planks that nothi
 |---|---|---|
 | Towns | 1 | 1 |
 | Leaders | 1 | an office holder without powers |
-| People | 32 | 16 in the game by default; up to 200 without a window |
-| Families | 8 | households of 1 to 4 drawn from the seed, 2.3 people on average: about 7 for 16 people |
-| Trades | 10 | 16 trade words with codes (`world::social::TRADES`), one of them "newcomer" |
-| Buildings | 16 | 27 places on seed 1 with 30 people (8 kinds of place); not counted for 16 |
-| Basic resources | 12 | 7 kinds of goods in the living world (loaf, stew, grain, flour, seed, wood, plank) and coins |
+| People | 32 | 16 in the game by default; up to 200 without a window; 32 in the setting (`--people 32`, seeds 1 to 5; [7S6](measures/7S6.md), test `setting::the_setting_of_seed_one…`) |
+| Families | 8 | 17 households on seed 1 with 32 people (13 to 18 on seeds 1 to 5): households of 1 to 4 drawn from the seed, 2.3 people on average, so 8 would need 4 each (7S6, section 1) |
+| Trades | 10 | 11 trade words in use on seed 1 (11 to 13 on seeds 1 to 5) of the 16 codes (`world::social::TRADES`), one of them "newcomer" (7S6, section 1) |
+| Buildings | 16 | 22 places people go inside on seed 1 with 32 people (26 places in all, 8 kinds; 18 to 23 inside on seeds 1 to 5) (7S6, section 1) |
+| Basic resources | 12 | 12 by the count of 7S6: 7 goods (loaf, stew, grain, flour, seed, wood, plank), 4 tools (axe, saw, hammer, spade) and coins; 5 of the 7 goods are in stock at day 0 (7S6, section 1) |
 | Kinds of feeling | 8 | 16, off; 3 parts of tension, on |
 | Traits of character | 16 | 5 |
 | Basic needs | 8 | 5 drives |
-| Communicative intents | 32 | 16 acts |
-| Physical actions | 32 | 8 kinds of intent and 6 deeds on objects |
+| Communicative intents | 32 | 16 speech acts (23 slots with the eight question words); the 100-day runs of seeds 1 to 5 use 8 kinds (greet, thank, assert, request, accept, refuse, clarify, exclaim); the 8 never used (farewell, apologize, questions, ask if, offer, promise, propose, warn) and why (7S6, section 3) |
+| Physical actions | 32 | 14 named kinds: 8 kinds of intent and 6 deeds on objects; 15 overmind ops and 13 report acts exist besides; the 100-day runs use 4 intents, no deed and no op for a resident (7S6, section 4) |
 | Episodic memory per person | 256 entries | 96: a recent ring of 64 and a kept store of 32 |
 | Network | 1 shared | 1 shared layout, a state per person, off |
 | Language | GoLingua | `lingua::english`, 115 concepts |

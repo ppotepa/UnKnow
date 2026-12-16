@@ -2186,6 +2186,7 @@ impl Life {
         self.chat.motives_mut().last_answer = Some((said.clone(), via));
         self.chat.set_next_motive(c.motive);
         self.chat.set_next_line_var(line_var);
+        self.chat.count_act(&p.utt.act);
         self.say(u, cx);
         let lacking = c.plan.as_ref().and_then(|p| p.utt.content.as_ref()).and_then(|k| k.qty).unwrap_or(1);
         self.chat.motives_mut().said(who, c, lacking, now);
