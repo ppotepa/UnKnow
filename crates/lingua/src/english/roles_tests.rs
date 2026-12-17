@@ -249,7 +249,10 @@ fn the_engine_reads_the_acceptance_lines() {
 fn a_line_the_older_parser_reads_is_left_alone() {
     let cx = LanguageContext::everything();
     let a = Engine.analyze("Where is the inn?", &cx);
-    assert_eq!(a, super::analyze::analyze("Where is the inn?", &cx));
+    let mut old = super::analyze::analyze("Where is the inn?", &cx);
+    // the sequence of 5L6 is the one thing added
+    old.seq = a.seq.clone();
+    assert_eq!(a, old);
 }
 
 // ---- 5L3b: the concepts the questions lacked, read and spelled from the same tables ----
