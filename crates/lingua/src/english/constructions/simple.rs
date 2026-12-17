@@ -598,7 +598,16 @@ impl<'a> B<'a> {
                 of: None,
                 relative: None,
             }))),
-            Some(Node::Nu { .. }) => Err(Gap::Unsupported("a number that is not coins")),
+            // A number of nothing named ("I need 2."): the number alone (6L8).
+            Some(Node::Nu { n, coins: false }) => Ok(Got::Arg(Arg::Noun(NounGroup {
+                det: Det::None,
+                adjectives: Vec::new(),
+                head: NounHead::Name(n.to_string()),
+                number: if *n == 1 { Number::Singular } else { Number::Plural },
+                quantity: None,
+                of: None,
+                relative: None,
+            }))),
             Some(Node::En(e)) => match e {
                 Ent::Unknown => Ok(Got::Skip),
                 Ent::Asked => Ok(Got::Asked),
@@ -935,6 +944,8 @@ impl<'a> B<'a> {
                     let object_like = r != Role::Topic || matches!(lemma, "know" | "remember" | "believe" | "learn");
                     let f = match (r, lemma) {
                         (Role::Theme, "look") => Function::Prep(Prep::For),
+                        // "I don't know of a road.": a kind one knows of, not a thing one knows
+                        (Role::Topic, "know") if matches!(self.node(n), Some(Node::En(Ent::Desc { given: false, .. }))) => Function::Prep(Prep::Of),
                         _ if object_like => Function::Object,
                         _ => Function::Prep(Prep::About),
                     };

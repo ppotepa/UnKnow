@@ -17,14 +17,14 @@ fn fence_mask(map: &world::Map, x: i32, y: i32) -> u8 {
     world::joint::mask_at(map, Pos::new(x, y), |t| world::joint::is_fence_line(t))
 }
 
-/// Which neighbours of a road, river or wall tile join it, by the same rule (`world::joint`): a path
-/// joins paths, bridges and doors; water joins water and bridges; a wall joins walls and doors.
+/// Which neighbours of a road or water tile join it, by the same rule (`world::joint`): a path joins paths,
+/// bridges and doors; water joins water and bridges. A wall tile is a house's wall, not a free-standing wall,
+/// so it keeps its own art (the art crate's joined wall is for town walls, which the world does not have).
 fn joint_mask(map: &world::Map, x: i32, y: i32, tile: Tile) -> u8 {
     let p = Pos::new(x, y);
     match tile {
         Tile::Path => world::joint::mask_at(map, p, |t| matches!(t, Tile::Path | Tile::Bridge | Tile::Door)),
         Tile::Water => world::joint::mask_at(map, p, |t| matches!(t, Tile::Water | Tile::Bridge)),
-        Tile::Wall => world::joint::mask_at(map, p, |t| matches!(t, Tile::Wall | Tile::Door)),
         _ => 0,
     }
 }
@@ -343,11 +343,9 @@ fn tile_here(c: &mut Canvas, x: i32, y: i32, t: i32, tile: Tile, variant: u32, a
     if matches!(tile, Tile::Gate | Tile::GateOpen) {
         gate_over(c, x, y, t, tile == Tile::GateOpen, variant, mask);
     }
-    // Roads, rivers, shores and walls: the art crate's joint cell by the neighbour mask, over the flat tile
-    // (a lit wall keeps its flat art with the window light).
+    // Roads, rivers and shores: the art crate's joint cell by the neighbour mask, over the flat tile.
     match tile {
         Tile::Path => joint_over(c, x, y, art::joint::draw(art::joint::Kind::Road, mask & 15, variant as u64, t), false),
-        Tile::Wall if mask & tiles::LIT == 0 => joint_over(c, x, y, art::joint::draw(art::joint::Kind::Wall, mask & 15, variant as u64, t), false),
         Tile::Water => {
             let m = mask & 15;
             // A channel (two sides joined or fewer) is a river; wider water has a shore.
@@ -434,7 +432,7 @@ pub fn game(c: &mut Canvas, g: &Game) {
                 let mask = match here {
                     Tile::Fence | Tile::Gate | Tile::GateOpen => fence_mask(&world.map, tx, ty),
                     Tile::Wall if lit.iter().any(|p| in_footprint(p, tx, ty)) => tiles::LIT,
-                    Tile::Path | Tile::Water | Tile::Wall => joint_mask(&world.map, tx, ty, here),
+                    Tile::Path | Tile::Water => joint_mask(&world.map, tx, ty, here),
                     _ => 0,
                 };
                 tile_here(c, tx * t - cam_x, ty * t - cam_y, t, here, variant, g.anim, mask);

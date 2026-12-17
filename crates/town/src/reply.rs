@@ -1278,29 +1278,43 @@ fn no_have(concept: Concept, reg: Register) -> SpeechPlan {
     Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(concept)).no().register(direct(reg)).plan()
 }
 
-/// How the road goes, said from the town's project state by one who knows of it.
+/// How the road goes, said from the town's project state by one who knows of it, in lines the composer words
+/// from their own message (6L8; the old realizer's status idiom is gone): "I don't know of a road.", "The road
+/// has not been started.", "The road has 12 of its 40 tiles.", "The road is ready.", "The road is not ready,
+/// because they don't have a hammer."
 fn status(me: PersonId, c: &Content, g: &Ground, reg: Register) -> SpeechPlan {
-    let mut say = Say::new(Act::Assert, Concept::Build).patient(Np::Asked);
-    if let Some(n) = np_of(&c.thing) {
-        say = say.thing(n);
-    }
+    let kind = match &c.thing {
+        Arg::Thing { concept, .. } => *concept,
+        _ => Concept::Road,
+    };
     let seen = g.projects.list().iter().rev().find(|p| {
         let involved = p.proposer == me || p.pledges.iter().any(|pl| pl.who == me);
         involved || matches!(p.state, project::State::Working | project::State::Done | project::State::Stalled(_))
     });
     let Some(p) = seen else {
-        return say.no().register(direct(reg)).plan();
+        return Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::A(kind)).no().register(direct(reg)).plan();
     };
-    say = say.qty(p.done as u32).coins(p.plan.len() as u32);
-    if let project::State::Stalled(why) = p.state {
-        let mut r = Say::new(Act::Assert, Concept::Have);
+    let (done, all) = (p.done as u32, p.plan.len() as u32);
+    let ready = || Say::new(Act::Assert, Concept::Be).agent(Np::The(kind)).quality(lingua::english::Quality::Ready);
+    let say = if let project::State::Stalled(why) = p.state {
+        let mut r = Say::new(Act::Assert, Concept::Have).agent(Np::They).no();
         if let project::Stall::NoTool(t) = why {
             if let Some(cn) = concept_of(t) {
-                r = r.thing(Np::Bare(cn));
+                r = r.thing(Np::A(cn));
             }
         }
-        say = say.because(r);
-    }
+        ready().no().because(r)
+    } else if all > 0 && done >= all {
+        ready()
+    } else if done == 0 {
+        Say::new(Act::Assert, Concept::Start)
+            .agent(Np::Unknown)
+            .thing(Np::The(kind))
+            .verb_group(Some(lingua::mcl::Tense::Now), Some(lingua::mcl::Aspect::Done), lingua::mcl::Modality::None)
+            .no()
+    } else {
+        Say::new(Act::Assert, Concept::Have).agent(Np::The(kind)).thing(Np::Name(format!("{done} of its {all} tiles")))
+    };
     say.register(direct(reg)).plan()
 }
 

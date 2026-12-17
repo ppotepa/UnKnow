@@ -619,9 +619,17 @@ impl B {
             self.put(&mut roles, cands, &ok, id);
         }
         let counts = matches!(thing, Some(Np::Bare(_) | Np::Some(_) | Np::A(_) | Np::The(_) | Np::This(_) | Np::Det(..)));
+        // A name with a count ("3 sacks of flour"): the count is part of the name, as MCL has no count of a name (6L8).
+        let counted_name = match (thing, s.qty) {
+            (Some(Np::Name(text)), Some(n)) => Some(Np::Name(format!("{n} {text}"))),
+            _ => None,
+        };
+        let named_count = counted_name.is_some();
+        let thing = counted_name.as_ref().or(thing);
         if let Some(t) = thing {
             let id = self.np(t, if counts { s.qty } else { None }, owner);
-            let cands: &[Role] = if matches!(pred, EConcept::Happen | EConcept::Talk) { &[Role::Topic] } else { &[Role::Theme, Role::Quality] };
+            // what one knows is its topic ("I don't know of a road.", "Do you know the baker?"): Know has no theme
+            let cands: &[Role] = if matches!(pred, EConcept::Happen | EConcept::Talk | EConcept::Know) { &[Role::Topic] } else { &[Role::Theme, Role::Quality] };
             self.put(&mut roles, cands, &ok, id);
         } else if owner.is_some() {
             // an owner with no thing to hold
@@ -631,7 +639,7 @@ impl B {
             let id = self.np(p, None, None);
             self.put(&mut roles, &[Role::Place], &ok, id);
         }
-        if let (false, Some(n)) = (counts, s.qty) {
+        if let (false, false, Some(n)) = (counts, named_count, s.qty) {
             let id = self.push(Node::Nu { n, coins: false });
             self.put(&mut roles, &[Role::Amount], &ok, id);
         }
