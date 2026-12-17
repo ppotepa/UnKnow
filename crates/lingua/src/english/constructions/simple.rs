@@ -1097,8 +1097,9 @@ impl<'a> B<'a> {
             let at = args.iter().position(|(g, _)| matches!(g, Function::Prep(_))).unwrap_or(args.len());
             args.insert(at, (f, a));
         }
-        // The town says what it lacks in the plural: "I don't have axes".
-        if negative && super::voice::current().is_some() {
+        // The town says what it lacks in the plural: "I don't have axes". Not one's kin as a whole: "I don't have a family."
+        let kin_whole = describes(theme_node, &["Family"]);
+        if negative && super::voice::current().is_some() && !kin_whole {
             for (f, a) in args.iter_mut() {
                 if let (Function::Object, Arg::Noun(g)) = (f, a) {
                     if g.det == Det::A && g.quantity.is_none() && matches!(g.head, NounHead::Noun(_)) && g.of.is_none() {

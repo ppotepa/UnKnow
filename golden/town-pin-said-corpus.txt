@@ -17,7 +17,7 @@ lines 120
 015 intro "Where are you from?" -> [Greet Clarify] Hey. / Sorry?
 016 intro "What do you do for a living?" -> [Assert] I work at The Mossy Plow.
 017 intro "How long have you lived in this town?" -> [Assert] I lived in the town for 7 years.
-018 intro "Do you have a family?" -> [Assert] I don't have families.
+018 intro "Do you have a family?" -> [Assert] I don't have family.
 019 intro "I come from a village in the north." -> [Exclaim] I see.
 020 intro "I used to be a carpenter before I came here." -> [Clarify] What do you mean?
 021 intro "Do you remember my name?" -> [Assert] Your name is Pawel.

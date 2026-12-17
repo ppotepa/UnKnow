@@ -299,6 +299,25 @@ fn likes(a: &Ask, asked: Option<Concept>) -> Option<SpeechPlan> {
     })
 }
 
+/// "I don't have a family.": the message, a state, worded by the composer (whose town voice says a denied thing in
+/// the plural, "I don't have axes", but not one's kin as a whole).
+fn no_family(reg: Register) -> Option<SpeechPlan> {
+    use lingua::mcl::{legend, Act as MAct, Aspect, Attrs, Certainty, Ent, Message, Modality, Node, NodeId, Role, Source, Tense};
+    let family = Ent::Desc { concept: legend::concept("Family")?, count: None, qualities: Vec::new(), of: None, given: false };
+    let attrs = Attrs { tense: Some((Tense::Now, None)), aspect: Some(Aspect::State), negative: true, modality: Modality::None };
+    let m = Message {
+        act: MAct::Assert,
+        speaker: Ent::Speaker,
+        addressee: Ent::Addressee,
+        certainty: Certainty::Sure,
+        source: Source::None,
+        nodes: vec![Node::Ev { concept: legend::concept("Have")?, roles: vec![(Role::Agent, NodeId(1)), (Role::Theme, NodeId(2))], attrs }, Node::En(Ent::Speaker), Node::En(family)],
+        names: Vec::new(),
+    };
+    m.validate().ok()?;
+    lingua::english::speech::plan_of_message(&m, reg)
+}
+
 /// "I've lived in the town for 12 years.": whole years since they came to the town (`world::Bio::years_here`), the
 /// message the reader gives "How long have you lived here?" with the years in its amount, in the present perfect.
 /// The reserved give them to the known.
@@ -348,7 +367,7 @@ fn family(a: &Ask, child: bool) -> Option<SpeechPlan> {
         {
             have().thing(Np::A(k.1)).said()
         } else {
-            have().thing(Np::A(Concept::Family)).no().said()
+            no_family(a.reg)?
         });
     }
     let home = world.place(p.home).name.clone();
@@ -555,6 +574,13 @@ mod tests {
         let child = t.sim.world().bio(p.id).is_some_and(|b| b.kin.iter().any(|&(_, k)| k == Kin::Child));
         assert!(said == if child { "I have a child." } else { "I don't have children." } || said == "I won't say.", "{said}");
         assert!(!said.contains("son") && !said.contains("daughter"), "{said}");
+        // no kin at all: "I don't have a family." (the plural "families" was said before 2026-12-17)
+        for q in &t.sim.world().people {
+            if t.sim.world().bio(q.id).is_some_and(|b| b.kin.is_empty()) {
+                let said = t.ask(q.id, "Do you have a family?");
+                assert!(said == "I don't have a family." || said == "I won't say.", "{said}");
+            }
+        }
     }
 
     #[test]

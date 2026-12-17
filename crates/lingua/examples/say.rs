@@ -26,6 +26,13 @@ fn main() {
                 let said = speech::said_back(&m);
                 let back = said.as_deref().and_then(|t| Engine.analyze(t, &cx).readings.first().map(|r| reading_to_mcl(r).0.spell().replace('\n', " ")));
                 println!("{}\n  valid {:?}\n  says  {said:?}\n  reads {back:?}", m.spell().replace('\n', " "), m.validate());
+                // as the town says it: the message made a plan that carries it, realized with the composer on
+                lingua::english::set_composer(true);
+                let plan = speech::plan_of_message(&m, lingua::english::Register::Plain);
+                println!("  plan  {:?}", plan.as_ref().map(|p| Engine.realize(p, &cx).text));
+                if std::env::var_os("SAY_PLAN").is_some() {
+                    println!("  content {:?}", plan.as_ref().and_then(|p| p.utt.content.as_ref()).map(|c| (&c.source, &c.agent, &c.patient, &c.thing, c.neg)));
+                }
             }
             Err(e) => println!("{arg}\n  does not parse: {e:?}"),
         }
