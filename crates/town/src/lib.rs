@@ -32,6 +32,7 @@ mod claims;
 pub mod chain;
 pub mod orders;
 pub mod commitment;
+pub mod concepts;
 pub mod context;
 pub mod conversation;
 pub mod council;
