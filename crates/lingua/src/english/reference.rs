@@ -52,6 +52,125 @@ fn mention(kind: Kind, concept: Concept) -> Mention {
     Mention { kind, concept, name: None, id: None, coins: None, plural: false, said: None }
 }
 
+fn is_person_concept(c: Concept) -> bool {
+    super::lexicon::is_person(c) && c != Concept::Person
+}
+
+fn is_place_concept(c: Concept) -> bool {
+    c != Concept::Place
+        && matches!(crate::mcl::legend::get(c.mcl()).map(|e| e.class), Some(crate::mcl::legend::Class::Place))
+}
+
+fn is_time_concept(c: Concept) -> bool {
+    matches!(crate::mcl::legend::get(c.mcl()).map(|e| e.class), Some(crate::mcl::legend::Class::Time))
+        || matches!(
+            c,
+            Concept::Day
+                | Concept::Tomorrow
+                | Concept::Today
+                | Concept::Yesterday
+                | Concept::Morning
+                | Concept::Evening
+                | Concept::Night
+                | Concept::Week
+                | Concept::Year
+                | Concept::Noon
+                | Concept::Earlier
+        )
+}
+
+fn kind_of_arg(a: &Arg) -> Option<Kind> {
+    match a {
+        Arg::Name(_) => Some(Kind::Person),
+        Arg::Thing { concept, .. } => {
+            if is_person_concept(*concept) {
+                Some(Kind::Person)
+            } else if is_place_concept(*concept) {
+                Some(Kind::Place)
+            } else if *concept != Concept::Coin && !is_time_concept(*concept) {
+                Some(Kind::Thing)
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+fn collect_clause_mentions(c: &Content, out: &mut Vec<Mention>) {
+    let start = out.len();
+    let priced = matches!(c.pred, Concept::Cost | Concept::Sell | Concept::Buy);
+    for (slot, arg) in [(0, &c.agent), (1, &c.patient), (2, &c.thing), (3, &c.place), (4, &c.owner)] {
+        match arg {
+            Arg::Name(n) => {
+                let mut m = if slot == 3 && !matches!(c.pred, Concept::Go | Concept::Come) {
+                    mention(Kind::Place, Concept::Place)
+                } else {
+                    mention(Kind::Person, Concept::Man)
+                };
+                m.name = Some(n.clone());
+                if !out.iter().any(|o| same(o, &m)) {
+                    out.push(m);
+                }
+            }
+            Arg::Thing { concept, det, referent } => {
+                let kind = if is_person_concept(*concept) {
+                    Kind::Person
+                } else if slot == 3 || is_place_concept(*concept) {
+                    Kind::Place
+                } else {
+                    Kind::Thing
+                };
+                let mut m = mention(kind, *concept);
+                m.id = *referent;
+                m.plural = kind == Kind::Thing
+                    && (c.qty.is_some_and(|q| q > 1) || (*det == Det::Bare && !super::lexicon::entry(*concept).mass));
+                if priced && kind == Kind::Thing {
+                    m.coins = c.coins;
+                }
+                if !out.iter().any(|o| same(o, &m)) {
+                    out.push(m);
+                }
+            }
+            _ => {}
+        }
+    }
+    // Copular identification ("Hera is the farmer.", "The farmer is Hera.") names one person, not two.
+    if c.link.is_none() && matches!(c.pred, Concept::Be | Concept::Name) {
+        let added = &out[start..];
+        let persons: Vec<usize> = added
+            .iter()
+            .enumerate()
+            .filter(|(_, m)| m.kind == Kind::Person)
+            .map(|(i, _)| start + i)
+            .collect();
+        if let [i, j] = persons.as_slice() {
+            let (a, b) = (&out[*i], &out[*j]);
+            if (a.name.is_some() && b.name.is_none() && b.concept != Concept::Man)
+                || (b.name.is_some() && a.name.is_none() && a.concept != Concept::Man)
+            {
+                let concept = if a.name.is_none() { a.concept } else { b.concept };
+                let name = a.name.clone().or_else(|| b.name.clone());
+                let id = a.id.or(b.id);
+                out.remove(*j);
+                out[*i].concept = concept;
+                out[*i].name = name;
+                out[*i].id = id;
+            }
+        }
+    }
+    if let (Some(coins), false) = (c.coins, out[start..].iter().any(|m| m.coins.is_some())) {
+        let mut m = mention(Kind::Price, Concept::Cost);
+        m.coins = Some(coins);
+        out.push(m);
+    }
+    if let Some(link) = &c.link {
+        for other in &link.others {
+            collect_clause_mentions(other, out);
+        }
+    }
+}
+
 /// The records an utterance makes, in the order of its roles.
 pub fn mentions_of(u: &Utterance) -> Vec<Mention> {
     let mut out = Vec::new();
@@ -60,38 +179,24 @@ pub fn mentions_of(u: &Utterance) -> Vec<Mention> {
         m.said = Some(Box::new(u.clone()));
         out.push(m);
     }
-    let Some(c) = &u.content else { return out };
-    let priced = matches!(c.pred, Concept::Cost | Concept::Sell | Concept::Buy);
-    for (slot, arg) in [(0, &c.agent), (1, &c.patient), (2, &c.thing), (3, &c.place), (4, &c.owner)] {
-        match arg {
-            Arg::Name(n) => {
-                let mut m = mention(Kind::Person, Concept::Man);
-                m.name = Some(n.clone());
-                out.push(m);
-            }
-            Arg::Thing { concept, referent, .. } => {
-                let kind = if slot == 3 { Kind::Place } else { Kind::Thing };
-                let mut m = mention(kind, *concept);
-                m.id = *referent;
-                m.plural = c.qty.is_some_and(|q| q > 1) && slot != 3;
-                if priced && slot != 3 {
-                    m.coins = c.coins;
-                }
-                out.push(m);
-            }
-            _ => {}
-        }
-    }
-    if let (Some(coins), false) = (c.coins, out.iter().any(|m| m.coins.is_some())) {
-        let mut m = mention(Kind::Price, Concept::Cost);
-        m.coins = Some(coins);
-        out.push(m);
+    if let Some(c) = &u.content {
+        collect_clause_mentions(c, &mut out);
     }
     out
 }
 
 fn same(a: &Mention, b: &Mention) -> bool {
-    a.kind == b.kind && a.concept == b.concept && a.name == b.name && (a.id == b.id || a.id.is_none() || b.id.is_none()) && a.kind != Kind::Refusal && a.kind != Kind::Price
+    if a.kind != b.kind || a.kind == Kind::Refusal || a.kind == Kind::Price {
+        return false;
+    }
+    let ids_ok = a.id == b.id || a.id.is_none() || b.id.is_none();
+    if !ids_ok || a.concept != b.concept {
+        return false;
+    }
+    if a.name == b.name {
+        return true;
+    }
+    a.kind == Kind::Person && a.concept != Concept::Man && (a.name.is_none() || b.name.is_none())
 }
 
 /// Adds what the utterance mentions to the records, newest first: a thing mentioned again moves to
@@ -102,6 +207,7 @@ pub fn note(records: &mut Vec<Mention>, u: &Utterance) {
             let old = records.remove(at);
             m.coins = m.coins.or(old.coins);
             m.id = m.id.or(old.id);
+            m.name = m.name.or(old.name);
             m.plural |= old.plural;
         }
         records.insert(0, m);
@@ -263,7 +369,298 @@ pub(super) fn candidates(cx: &LanguageContext) -> Vec<Arg> {
 }
 
 fn thing_arg(m: &Mention) -> Arg {
+    if let Some(n) = &m.name {
+        return Arg::Name(n.clone());
+    }
     Arg::Thing { concept: m.concept, det: Det::The, referent: m.id }
+}
+
+fn thing_arg_in(m: &Mention, cx: &LanguageContext) -> Arg {
+    if let Some(n) = &m.name {
+        return Arg::Name(n.clone());
+    }
+    let id = m.id.or_else(|| {
+        cx.referents.iter().rev().find(|r| !r.person && r.concept == m.concept).map(|r| r.id)
+    });
+    Arg::Thing { concept: m.concept, det: Det::The, referent: id }
+}
+
+fn person_arg_in(m: &Mention, cx: &LanguageContext) -> Arg {
+    if let Some(n) = &m.name {
+        return Arg::Name(n.clone());
+    }
+    let id = m.id.or_else(|| {
+        cx.referents.iter().rev().find(|r| r.person && r.concept == m.concept).map(|r| r.id)
+    });
+    Arg::Thing { concept: m.concept, det: Det::The, referent: id }
+}
+
+/// Distinct mentions matching `keep`, newest first, scored with integer salience and margin:
+/// one candidate in focus wins; two candidates introduced in the same turn (or unseparated by
+/// the last line) return `ambiguous = true` so the reader asks rather than guessing.
+fn pick_kind(cx: &LanguageContext, keep: impl Fn(&Mention) -> bool) -> (Option<&Mention>, bool) {
+    let mut cands: Vec<&Mention> = Vec::new();
+    for m in cx.mentions.iter().filter(|m| keep(m)) {
+        if !cands.iter().any(|o| same(o, m)) {
+            cands.push(m);
+        }
+    }
+    if cands.is_empty() {
+        return (None, false);
+    }
+    if cands.len() == 1 {
+        return (Some(cands[0]), false);
+    }
+    let last_ms = cx.last.as_ref().map(mentions_of).unwrap_or_default();
+    let denied_in_last = cx
+        .last
+        .as_ref()
+        .and_then(|u| u.content.as_ref())
+        .is_some_and(|c| c.neg && matches!(c.pred, Concept::Have | Concept::Sell));
+    let has_priced_alt = |m: &Mention| {
+        m.kind == Kind::Thing && cands.iter().any(|o| !same(o, m) && o.coins.is_some())
+    };
+    let mut scored: Vec<(i32, usize, &Mention)> = cands
+        .iter()
+        .enumerate()
+        .map(|(idx, &m)| {
+            let recency = 70i32 - (idx as i32 * 4);
+            let mentioned_last = last_ms.iter().any(|lm| keep(lm) && same(lm, m));
+            let in_last = if mentioned_last && denied_in_last && m.kind == Kind::Thing {
+                if has_priced_alt(m) { -20 } else { 0 }
+            } else if mentioned_last {
+                40
+            } else {
+                0
+            };
+            (recency + in_last, idx, m)
+        })
+        .collect();
+    scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    let margin = scored[0].0 - scored[1].0;
+    (Some(scored[0].2), margin < 15)
+}
+
+fn price_followup(m: &Mention, amb: bool, cx: &LanguageContext) -> Analysis {
+    let mut c = Content::new(Concept::Cost);
+    c.thing = thing_arg_in(m, cx);
+    let mut a = reading(Act::AskWh(Wh::HowMuch), Some(c), if amb { 60 } else { 85 });
+    a.ambiguous_ref = amb;
+    a
+}
+
+fn orig_words(text: &str) -> Vec<String> {
+    super::token::tokenize(text)
+        .into_iter()
+        .filter(|t| matches!(t.k, super::token::TK::Word | super::token::TK::Num(_)))
+        .map(|t| t.orig)
+        .collect()
+}
+
+fn qud_noun_arg(span: &[String], cx: &LanguageContext) -> Option<Arg> {
+    if span.is_empty() || span.len() > 2 {
+        return None;
+    }
+    let lc: Vec<String> = span.iter().map(|s| s.to_lowercase()).collect();
+    if lc.iter().any(|w| {
+        matches!(
+            w.as_str(),
+            "i" | "me" | "you" | "he" | "him" | "she" | "her" | "it" | "we" | "us" | "they" | "them"
+                | "this" | "that" | "these" | "those" | "here" | "there" | "one" | "ones"
+        ) || super::lexicon::number_word(w).is_some()
+            || w.chars().all(|c| c.is_ascii_digit())
+    }) {
+        return None;
+    }
+    if lc[0].ends_with("ing") && super::lexicon::lookup(&lc[0]).noun.is_none() {
+        return None;
+    }
+    let arg = super::read::arg_of_text(span, cx)?;
+    let kind = kind_of_arg(&arg)?;
+    if let Arg::Thing { concept: Concept::Road, .. } = arg {
+        let place_turn = cx.last.as_ref().and_then(|u| u.content.as_ref()).is_some_and(|c| {
+            c.pred == Concept::Be && (c.place != Arg::None || matches!(kind_of_arg(&c.agent), Some(Kind::Place)))
+        });
+        if !place_turn {
+            return None;
+        }
+    }
+    let _ = kind;
+    Some(arg)
+}
+
+fn resolve_qud_fragment(text: &str, cx: &LanguageContext) -> Option<Analysis> {
+    let last_u = cx.last.as_ref()?;
+    if !text.trim_end().ends_with('?') {
+        return None;
+    }
+    let ow = orig_words(text);
+    let lw: Vec<String> = ow.iter().map(|s| s.to_lowercase()).collect();
+    let span = if lw.first().map(String::as_str) == Some("and") {
+        &ow[1..]
+    } else if lw.len() >= 3 && matches!(lw[0].as_str(), "what" | "how") && lw[1] == "about" {
+        &ow[2..]
+    } else {
+        return None;
+    };
+    let new_arg = qud_noun_arg(span, cx)?;
+    let new_kind = kind_of_arg(&new_arg)?;
+
+    if let Some((q_act, mut qc)) = last_question(cx) {
+        qc.coins = None;
+        qc.link = None;
+        qc.frame = None;
+        if qc.pred == Concept::Tell && q_act == Act::Request && qc.agent == Arg::Addressee && qc.patient == Arg::Speaker {
+            qc.thing = new_arg;
+        } else if new_kind == Kind::Person && !matches!(qc.patient, Arg::None | Arg::Speaker | Arg::Addressee) {
+            qc.patient = new_arg;
+        } else if !matches!(qc.thing, Arg::None | Arg::Asked) {
+            qc.thing = new_arg;
+        } else if new_kind == Kind::Place && !matches!(qc.place, Arg::None | Arg::Asked) {
+            qc.place = new_arg;
+        } else if !matches!(qc.agent, Arg::None | Arg::Speaker | Arg::Addressee | Arg::Asked) {
+            qc.agent = new_arg;
+        } else {
+            qc.thing = new_arg;
+        }
+        return Some(reading(q_act, Some(qc), 85));
+    }
+
+    let (q_act, q_content) = match &last_u.content {
+        Some(lc) if lc.pred == Concept::Cost => {
+            let mut k = Content::new(Concept::Cost);
+            k.thing = new_arg;
+            (Act::AskWh(Wh::HowMuch), k)
+        }
+        Some(lc) if matches!(lc.pred, Concept::Have | Concept::Sell | Concept::Own | Concept::Give | Concept::Buy | Concept::Take) && new_kind == Kind::Thing => {
+            let mut k = Content::new(Concept::Have);
+            k.agent = Arg::Addressee;
+            k.thing = new_arg;
+            (Act::AskIf, k)
+        }
+        Some(lc) if lc.pred == Concept::Be && matches!(lc.quality, Some(Quality::Far | Quality::Near)) && new_kind == Kind::Place => {
+            let mut k = Content::new(Concept::Be);
+            k.agent = new_arg;
+            k.quality = lc.quality;
+            (Act::AskIf, k)
+        }
+        Some(lc)
+            if lc.pred == Concept::Be
+                && (lc.place != Arg::None || matches!(kind_of_arg(&lc.agent), Some(Kind::Place)) || new_kind == Kind::Place)
+                && matches!(new_kind, Kind::Place | Kind::Person) =>
+        {
+            let mut k = Content::new(Concept::Be);
+            k.agent = new_arg;
+            k.place = Arg::Asked;
+            (Act::AskWh(Wh::Where), k)
+        }
+        Some(lc) if lc.pred == Concept::Know && new_kind == Kind::Person => {
+            let mut k = Content::new(Concept::Know);
+            k.agent = Arg::Addressee;
+            k.patient = new_arg;
+            (Act::AskIf, k)
+        }
+        Some(lc) if lc.pred == Concept::WorkV && new_kind == Kind::Place => {
+            let mut k = Content::new(Concept::WorkV);
+            k.agent = Arg::Asked;
+            k.place = new_arg;
+            (Act::AskWh(Wh::Who), k)
+        }
+        _ => match new_kind {
+            Kind::Place => {
+                let mut k = Content::new(Concept::Be);
+                k.agent = new_arg;
+                k.place = Arg::Asked;
+                (Act::AskWh(Wh::Where), k)
+            }
+            Kind::Person => {
+                let mut k = Content::new(Concept::Know);
+                k.agent = Arg::Addressee;
+                k.patient = new_arg;
+                (Act::AskIf, k)
+            }
+            _ => {
+                let mut k = Content::new(Concept::Have);
+                k.agent = Arg::Addressee;
+                k.thing = new_arg;
+                (Act::AskIf, k)
+            }
+        },
+    };
+    Some(reading(q_act, Some(q_content), 85))
+}
+
+fn resolve_or_choice(text: &str, cx: &LanguageContext) -> Option<Analysis> {
+    let trimmed = text.trim();
+    if !trimmed.ends_with('?') || trimmed.contains(',') || trimmed.contains(';') {
+        return None;
+    }
+    let inner = &trimmed[..trimmed.len() - 1];
+    if inner.contains('?') || inner.contains('.') || inner.contains('!') {
+        return None;
+    }
+    let ow = orig_words(text);
+    let lw: Vec<String> = ow.iter().map(|s| s.to_lowercase()).collect();
+    let or_pos = lw.iter().rposition(|w| w == "or")?;
+    let np2_words = &ow[or_pos + 1..];
+    if np2_words.is_empty() || np2_words.len() > 2 || or_pos < 3 {
+        return None;
+    }
+    let det_before = or_pos >= 2
+        && matches!(
+            lw[or_pos - 2].as_str(),
+            "the" | "a" | "an" | "some" | "any" | "this" | "that" | "my" | "your"
+        );
+    let np1_start = if det_before && or_pos >= 4 { or_pos - 2 } else { or_pos - 1 };
+    if np1_start < 2 {
+        return None;
+    }
+    let np1_words = &ow[np1_start..or_pos];
+    let arg1 = qud_noun_arg(np1_words, cx)?;
+    let arg2 = qud_noun_arg(np2_words, cx)?;
+    if arg1 == arg2 || kind_of_arg(&arg1) != kind_of_arg(&arg2) {
+        return None;
+    }
+    let prefix = ow[..np1_start].join(" ");
+    let q1 = format!("{prefix} {}?", np1_words.join(" "));
+    let q2 = format!("{prefix} {}?", np2_words.join(" "));
+    let a1 = super::read::analyze_plain(&q1, cx);
+    let a2 = super::read::analyze_plain(&q2, cx);
+    let clean = |a: &Analysis| !a.readings.is_empty() && a.unknown.is_empty() && a.unsupported.is_none();
+    if !clean(&a1) || !clean(&a2) {
+        return None;
+    }
+    let mut r1 = a1.readings[0].clone();
+    let r2 = a2.readings[0].clone();
+    if matches!(r1.utt.act, Act::AskWh(_)) || matches!(r2.utt.act, Act::AskWh(_)) {
+        return None;
+    }
+    let mut c2 = r2.utt.content.clone()?;
+    c2.frame = None;
+    c2.link = None;
+    let c1 = r1.utt.content.as_mut()?;
+    c1.frame = None;
+    c1.link = Some(Box::new(Link { op: crate::mcl::Op::Or, others: vec![c2], holder: Arg::None }));
+    let seq = super::sequence::Sequence {
+        messages: vec![super::sequence::Message {
+            span: (0, text.len()),
+            reading: Some(r1.clone()),
+            unknown: Vec::new(),
+            unsupported: false,
+        }],
+        choices: Vec::new(),
+    };
+    Some(Analysis {
+        class_only: Vec::new(),
+        readings: vec![r1.clone(), r2.clone()],
+        unknown: Vec::new(),
+        missing: Vec::new(),
+        unsupported: None,
+        ambiguous_ref: false,
+        sentences: vec![r1],
+        alternatives: vec![r2],
+        seq,
+    })
 }
 
 /// The reading of a follow-up the parser would misread or not read, against the records: None when
@@ -285,10 +682,45 @@ pub fn resolve(text: &str, cx: &LanguageContext) -> Option<Analysis> {
                 None => super::read::base("Why?", cx),
             });
         }
+        "how much are they"
+        | "how much are those"
+        | "how much are these"
+        | "and how much are they"
+        | "and how much are those"
+            if !cx.mentions.is_empty() =>
+        {
+            let (m, amb) = match pick_kind(cx, |m| m.kind == Kind::Thing && m.plural) {
+                (Some(m), amb) => (Some(m), amb),
+                (None, _) => pick_kind(cx, |m| m.kind == Kind::Thing),
+            };
+            if let Some(m) = m {
+                return Some(price_followup(m, amb, cx));
+            }
+        }
+        "how much is that"
+        | "how much is this"
+        | "and how much is that"
+        | "and how much is this"
+            if !cx.mentions.is_empty() =>
+        {
+            let (m, amb) = match pick_kind(cx, |m| m.kind == Kind::Thing && !m.plural) {
+                (Some(m), amb) => (Some(m), amb),
+                (None, _) => pick_kind(cx, |m| m.kind == Kind::Thing),
+            };
+            if let Some(m) = m {
+                return Some(price_followup(m, amb, cx));
+            }
+        }
         _ => {}
     }
     if let Some((from, to, pick)) = comparison(&w) {
         return Some(compare(&w, from, to, pick, cx));
+    }
+    if let Some(a) = resolve_qud_fragment(text, cx) {
+        return Some(a);
+    }
+    if let Some(a) = resolve_or_choice(text, cx) {
+        return Some(a);
     }
     None
 }
@@ -363,68 +795,270 @@ fn replace_third(u: &mut Utterance, n: u8, with: &Arg) {
 }
 
 /// Resolves what the parser left as a pronoun or a bare price question, from the records: "it" is
-/// the newest thing, "he" and "she" the newest person, "they" the newest plural thing, and "How
-/// much?" asks the price of the newest thing. A pronoun with no record stays. Never replaces
-/// what the parser resolved.
+/// the newest thing (or place, for distance), "he" and "she" the newest person, "they" the newest
+/// plural thing, and "How much?" asks the price of the newest thing. A pronoun with no record
+/// stays. Never replaces what the parser resolved.
 pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
     if cx.mentions.is_empty() {
         return;
     }
-    // "it" with two things spoken of is the one the last line was about, else the newest, and asked
-    let set = things(cx);
-    let from_last = cx.last.as_ref().and_then(|u| u.content.as_ref()).and_then(|c| match &c.thing {
-        Arg::Thing { concept, .. } => Some(*concept),
-        _ => None,
-    });
-    let mut unsure = false;
-    let thing = if set.len() > 1 {
-        let hit: Vec<&&Mention> = set.iter().filter(|m| Some(m.concept) == from_last).collect();
-        if hit.len() == 1 {
-            Some(*hit[0])
-        } else {
-            unsure = true;
-            set.last().copied()
-        }
-    } else {
-        set.last().copied()
-    };
-    let person = cx.mentions.iter().find(|m| m.kind == Kind::Person);
-    let plural = cx.mentions.iter().find(|m| m.kind == Kind::Thing && m.plural);
-    let fix = |u: &mut Utterance| {
+    let (thing, thing_amb) = pick_kind(cx, |m| m.kind == Kind::Thing);
+    let (place, place_amb) = pick_kind(cx, |m| m.kind == Kind::Place);
+    let (person, person_amb) = pick_kind(cx, |m| m.kind == Kind::Person);
+    let (plural, plural_amb) = pick_kind(cx, |m| m.kind == Kind::Thing && m.plural);
+
+    let mut used_thing = false;
+    let mut used_place = false;
+    let mut used_person = false;
+    let mut used_plural = false;
+
+    let mut fix = |u: &mut Utterance, track: bool| {
         let act = u.act;
         let Some(c) = &mut u.content else { return };
         // "How much?" after goods
         if act == Act::AskWh(Wh::HowMuch) && c.pred == Concept::Cost && c.thing == Arg::None {
             if let Some(m) = thing {
-                c.thing = thing_arg(m);
+                c.thing = thing_arg_in(m, cx);
+                if track {
+                    used_thing = true;
+                }
             }
         }
         let expletive = super::read::expletive_it(act, c);
+        let wants_place = (c.pred == Concept::Be
+            && (matches!(c.quality, Some(Quality::Far | Quality::Near | Quality::Shut))
+                || matches!(c.agent, Arg::Thing { concept: Concept::Distance, .. })))
+            || c.pred == Concept::Open;
         each_arg(c, &mut |x| match x {
             Arg::Third(2) if !expletive => {
-                if let Some(m) = thing {
-                    *x = thing_arg(m);
+                if wants_place {
+                    if let Some(m) = place {
+                        *x = thing_arg_in(m, cx);
+                        if track {
+                            used_place = true;
+                        }
+                    } else if let Some(m) = thing {
+                        *x = thing_arg_in(m, cx);
+                        if track {
+                            used_thing = true;
+                        }
+                    }
+                } else if let Some(m) = thing {
+                    *x = thing_arg_in(m, cx);
+                    if track {
+                        used_thing = true;
+                    }
+                } else if let Some(m) = place {
+                    *x = thing_arg_in(m, cx);
+                    if track {
+                        used_place = true;
+                    }
                 }
             }
             Arg::Third(0 | 1) => {
-                if let Some(Mention { name: Some(n), .. }) = person {
-                    *x = Arg::Name(n.clone());
+                if let Some(m) = person {
+                    *x = person_arg_in(m, cx);
+                    if track {
+                        used_person = true;
+                    }
                 }
             }
             Arg::Third(3) => {
                 if let Some(m) = plural {
-                    *x = thing_arg(m);
+                    *x = thing_arg_in(m, cx);
+                    if track {
+                        used_plural = true;
+                    }
                 }
             }
             _ => {}
         });
+        // "Who is she?" after resolving to a person's name asks who that person is, like "Who is Hera?".
+        if act == Act::AskWh(Wh::Who)
+            && c.pred == Concept::Name
+            && c.agent == Arg::None
+            && matches!(c.owner, Arg::Name(_))
+            && c.thing == Arg::Asked
+        {
+            c.pred = Concept::Be;
+            c.agent = std::mem::replace(&mut c.owner, Arg::None);
+        }
     };
-    let before = a.readings.first().and_then(|r| r.utt.content.clone());
-    for r in a.readings.iter_mut().chain(a.sentences.iter_mut()).chain(a.alternatives.iter_mut()) {
-        fix(&mut r.utt);
+
+    for (i, r) in a.readings.iter_mut().enumerate() {
+        fix(&mut r.utt, i == 0);
     }
-    // the doubt counts only if "it" was one of what was filled
-    if unsure && a.readings.first().and_then(|r| r.utt.content.clone()) != before {
+    for r in a.sentences.iter_mut().chain(a.alternatives.iter_mut()) {
+        fix(&mut r.utt, false);
+    }
+    if (used_thing && thing_amb)
+        || (used_place && place_amb)
+        || (used_person && person_amb)
+        || (used_plural && plural_amb)
+    {
         a.ambiguous_ref = true;
+    }
+}
+
+#[cfg(test)]
+mod focus_qud_tests {
+    use super::*;
+
+    fn record(cx: &mut LanguageContext, line: &str) -> Analysis {
+        let a = Engine.analyze(line, cx);
+        let u = a.readings.first().unwrap_or_else(|| panic!("{line}: no reading")).utt.clone();
+        note(&mut cx.mentions, &u);
+        cx.last = Some(u);
+        a
+    }
+
+    #[test]
+    fn trade_person_resolves_he_for_where_and_what_is_he_like() {
+        let mut cx = LanguageContext::everything();
+        let a0 = record(&mut cx, "Do you know the smith?");
+        assert!(a0.unsupported.is_none());
+        assert!(cx.mentions.iter().any(|m| m.kind == Kind::Person && m.concept == Concept::Smith));
+
+        let a1 = Engine.analyze("Where is he?", &cx);
+        assert!(!a1.ambiguous_ref && a1.unsupported.is_none());
+        let u1 = &a1.readings[0].utt;
+        let c1 = u1.content.as_ref().unwrap();
+        assert_eq!(u1.act, Act::AskWh(Wh::Where));
+        assert_eq!(c1.pred, Concept::Be);
+        assert_eq!(c1.agent, Arg::Thing { concept: Concept::Smith, det: Det::The, referent: None });
+        assert_eq!(c1.place, Arg::Asked);
+
+        let a2 = Engine.analyze("What is he like?", &cx);
+        assert!(!a2.ambiguous_ref && a2.unsupported.is_none());
+        let u2 = &a2.readings[0].utt;
+        let c2 = u2.content.as_ref().unwrap();
+        assert_eq!(u2.act, Act::Request);
+        assert_eq!((c2.pred, &c2.agent, &c2.patient), (Concept::Tell, &Arg::Addressee, &Arg::Speaker));
+        assert_eq!(c2.thing, Arg::Thing { concept: Concept::Smith, det: Det::The, referent: None });
+
+        let a3 = Engine.analyze("What is the smith like?", &LanguageContext::everything());
+        assert_eq!(
+            a3.readings[0].utt.content.as_ref().unwrap().thing,
+            Arg::Thing { concept: Concept::Smith, det: Det::The, referent: None }
+        );
+        let a4 = Engine.analyze("What do you think of him?", &cx);
+        assert_eq!(
+            a4.readings[0].utt.content.as_ref().unwrap().thing,
+            Arg::Thing { concept: Concept::Smith, det: Det::The, referent: None }
+        );
+
+        record(&mut cx, "Who is the farmer?");
+        record(&mut cx, "Hera is the farmer.");
+        let a5 = Engine.analyze("Where is she now?", &cx);
+        assert!(!a5.ambiguous_ref);
+        assert_eq!(a5.readings[0].utt.content.as_ref().unwrap().agent, Arg::Name("Hera".into()));
+        let a6 = Engine.analyze("Who is she?", &cx);
+        assert!(!a6.ambiguous_ref);
+        let c6 = a6.readings[0].utt.content.as_ref().unwrap();
+        assert_eq!((c6.pred, &c6.agent, &c6.thing), (Concept::Be, &Arg::Name("Hera".into()), &Arg::Asked));
+    }
+
+    #[test]
+    fn place_focus_resolves_is_it_far_and_who_works_there() {
+        let mut cx = LanguageContext::everything();
+        let a0 = record(&mut cx, "Where is the inn?");
+        assert!(a0.unsupported.is_none());
+        assert!(cx.mentions.iter().any(|m| m.kind == Kind::Place && m.concept == Concept::Inn));
+
+        let a1 = Engine.analyze("Is it far?", &cx);
+        assert!(!a1.ambiguous_ref && a1.unsupported.is_none());
+        let u1 = &a1.readings[0].utt;
+        let c1 = u1.content.as_ref().unwrap();
+        assert_eq!((u1.act, c1.pred, c1.quality), (Act::AskIf, Concept::Be, Some(Quality::Far)));
+        assert_eq!(c1.agent, Arg::Thing { concept: Concept::Inn, det: Det::The, referent: None });
+
+        let a_far = Engine.analyze("How far is it?", &cx);
+        assert_eq!(
+            a_far.readings[0].utt.content.as_ref().unwrap().place,
+            Arg::Thing { concept: Concept::Inn, det: Det::The, referent: None }
+        );
+
+        let a2 = Engine.analyze("Who works there?", &cx);
+        assert!(!a2.ambiguous_ref && a2.unsupported.is_none());
+        let u2 = &a2.readings[0].utt;
+        let c2 = u2.content.as_ref().unwrap();
+        assert_eq!((u2.act, c2.pred, &c2.agent), (Act::AskWh(Wh::Who), Concept::WorkV, &Arg::Asked));
+        assert_eq!(c2.place, Arg::Thing { concept: Concept::Inn, det: Det::The, referent: None });
+    }
+
+    #[test]
+    fn plural_they_and_that_resolve_price_followup() {
+        let mut cx = LanguageContext::everything();
+        record(&mut cx, "Do you sell axes?");
+        let a1 = Engine.analyze("How much are they?", &cx);
+        assert!(!a1.ambiguous_ref && a1.unsupported.is_none());
+        let u1 = &a1.readings[0].utt;
+        let c1 = u1.content.as_ref().unwrap();
+        assert_eq!((u1.act, c1.pred), (Act::AskWh(Wh::HowMuch), Concept::Cost));
+        assert_eq!(c1.thing, Arg::Thing { concept: Concept::Axe, det: Det::The, referent: None });
+
+        record(&mut cx, "Do you have a knife?");
+        let a2 = Engine.analyze("How much is that?", &cx);
+        assert!(!a2.ambiguous_ref && a2.unsupported.is_none());
+        let u2 = &a2.readings[0].utt;
+        let c2 = u2.content.as_ref().unwrap();
+        assert_eq!((u2.act, c2.pred), (Act::AskWh(Wh::HowMuch), Concept::Cost));
+        assert_eq!(c2.thing, Arg::Thing { concept: Concept::Knife, det: Det::The, referent: None });
+    }
+
+    #[test]
+    fn qud_fragment_and_the_meat_reuses_open_question() {
+        let mut cx = LanguageContext::everything();
+        record(&mut cx, "Do you have bread?");
+        let a1 = Engine.analyze("And the meat?", &cx);
+        assert!(a1.unsupported.is_none() && a1.unknown.is_empty());
+        let u1 = &a1.readings[0].utt;
+        let c1 = u1.content.as_ref().unwrap();
+        assert_eq!((u1.act, c1.pred), (Act::AskIf, Concept::Have));
+        assert!(matches!(c1.thing, Arg::Thing { concept: Concept::Meat, .. }));
+
+        record(&mut cx, "The bread costs 2 coins.");
+        let a2 = Engine.analyze("And the meat?", &cx);
+        assert!(a2.unsupported.is_none() && a2.unknown.is_empty());
+        let u2 = &a2.readings[0].utt;
+        let c2 = u2.content.as_ref().unwrap();
+        assert_eq!((u2.act, c2.pred), (Act::AskWh(Wh::HowMuch), Concept::Cost));
+        assert!(matches!(c2.thing, Arg::Thing { concept: Concept::Meat, .. }));
+
+        let a3 = Engine.analyze("What about the knife?", &cx);
+        let u3 = &a3.readings[0].utt;
+        assert_eq!(u3.act, Act::AskWh(Wh::HowMuch));
+        assert!(matches!(u3.content.as_ref().unwrap().thing, Arg::Thing { concept: Concept::Knife, .. }));
+
+        record(&mut cx, "I don't have meat.");
+        let a4 = Engine.analyze("I will take it.", &cx);
+        assert!(!a4.ambiguous_ref);
+        assert_eq!(
+            a4.readings[0].utt.content.as_ref().unwrap().thing,
+            Arg::Thing { concept: Concept::Bread, det: Det::The, referent: None }
+        );
+    }
+
+    #[test]
+    fn or_choice_question_parses_and_makes_bare_it_ambiguous() {
+        let mut cx = LanguageContext::everything();
+        let a1 = record(&mut cx, "Can I buy bread or meat?");
+        assert!(a1.unsupported.is_none() && a1.unknown.is_empty());
+        assert!(!a1.alternatives.is_empty());
+        assert!(cx.mentions.iter().any(|m| m.kind == Kind::Thing && m.concept == Concept::Bread));
+        assert!(cx.mentions.iter().any(|m| m.kind == Kind::Thing && m.concept == Concept::Meat));
+
+        let a2 = Engine.analyze("How much is it?", &cx);
+        assert!(a2.ambiguous_ref);
+        assert_eq!(repair(&a2, &[]), Some(Repair::AmbiguousReferent));
+
+        let mut cx_p = LanguageContext::everything();
+        let ap1 = record(&mut cx_p, "Do you know the smith or the farmer?");
+        assert!(ap1.unsupported.is_none() && ap1.unknown.is_empty());
+        assert!(super::super::adapt::reading_to_mcl(&a1.readings[0]).0.validate().is_ok());
+        assert!(super::super::adapt::reading_to_mcl(&ap1.readings[0]).0.validate().is_ok());
+        let ap2 = Engine.analyze("Where is he?", &cx_p);
+        assert!(ap2.ambiguous_ref);
+        assert_eq!(repair(&ap2, &[]), Some(Repair::AmbiguousReferent));
     }
 }
