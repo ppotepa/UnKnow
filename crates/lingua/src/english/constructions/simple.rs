@@ -688,10 +688,8 @@ impl<'a> B<'a> {
             None => noun_lemma(concept, count.is_some()).ok_or(Gap::NoWord(concept))?,
         };
         let mass_lemma = lemma;
-        if set.as_ref().is_some_and(|s| s.item % 2 == 1) {
-            if let Some(w) = super::voice::synonym(lemma) {
-                lemma = w;
-            }
+        if let Some(s) = set.as_ref() {
+            lemma = super::voice::speaker_word(lemma, s);
         }
         let mut adjectives = Vec::new();
         for q in qualities {
@@ -731,7 +729,7 @@ impl<'a> B<'a> {
             of_group = Some(Box::new(NounGroup {
                 det: Det::None,
                 adjectives: Vec::new(),
-                head: NounHead::Noun(if set.as_ref().is_some_and(|s| s.item % 2 == 1) { super::voice::synonym(word).unwrap_or(word) } else { word }),
+                head: NounHead::Noun(if let Some(s) = set.as_ref() { super::voice::speaker_word(word, s) } else { word }),
                 number: Number::Singular,
                 quantity: None,
                 of: None,
