@@ -67,17 +67,34 @@ fn plant_arg(word: &str, flag: &str) -> std::io::Result<(u32, u32)> {
 
 /// Gives a person one belief, as hearsay (a rumour: an incident of code 1 at the first place, on the day) or as told
 /// with high confidence (false: the person after them feels contempt for the one after that, which no deed bears out).
-fn plant(town: &mut Town, who: u32, rumour: bool, day: u32) {
+/// The belief `--plant-rumour` (a rumour) or `--plant-false` (a false belief) gives person `who` on `day`.
+fn planted_claim(who: u32, rumour: bool, day: u32, n: u32) -> know::claim::Claim {
     use know::claim::build::{feels, incident};
+    if rumour {
+        incident(1, kernel::PlaceId(0), day)
+    } else {
+        feels(kernel::PersonId((who + 1) % n), world::Feeling::Contempt, kernel::PersonId((who + 2) % n))
+    }
+}
+
+fn plant(town: &mut Town, who: u32, rumour: bool, day: u32) {
     let n = town.sim.world().people.len() as u32;
     if n == 0 { return; }
     let now = town.sim.now();
     let held = if rumour {
-        know::Held::own(incident(1, kernel::PlaceId(0), day), world::Evidence::Hearsay, Unit::from_percent(50), now)
+        know::Held::own(planted_claim(who, true, day, n), world::Evidence::Hearsay, Unit::from_percent(50), now)
     } else {
-        know::Held::own(feels(kernel::PersonId((who + 1) % n), world::Feeling::Contempt, kernel::PersonId((who + 2) % n)), world::Evidence::Told, Unit::from_percent(90), now)
+        know::Held::own(planted_claim(who, false, day, n), world::Evidence::Told, Unit::from_percent(90), now)
     };
     town.soc.minds.learn_held(kernel::PersonId(who % n), held);
+}
+
+/// How many people hold the planted belief (read-only; a line of the day under `--plant-rumour` and `--plant-false`).
+fn planted_holders(town: &Town, who: u32, rumour: bool, planted_day: u32) -> usize {
+    let n = town.sim.world().people.len() as u32;
+    if n == 0 { return 0; }
+    let claim = planted_claim(who, rumour, planted_day, n);
+    (0..n).filter(|&p| town.soc.minds.held(kernel::PersonId(p), &claim).is_some()).count()
 }
 
 fn percent(value: Unit) -> u32 {
@@ -727,7 +744,7 @@ fn main() -> std::io::Result<()> {
   --council N               A council of N people (2 to 9) in place of one leader (packet 8S1; turns the chain on): its members hear different reports, sit every 3 days, and vote the tax and the decrees by majority; its chair has the median character\n\
   --plant-rumour WHO:DAY    On that day (1 is the first) the person WHO is given one rumour, an incident at the square held as hearsay (E-05)\n\
   --plant-false WHO:DAY     On that day the person WHO is given a false belief held as told: that the next person feels contempt for the one after (E-06)\n\
-  --remove-person N         Person N leaves the town at the start: no work, meals or talk of their own, and the leader's chain stops asking them (E-08; needs --living on)\n\
+  --remove-person N|TRADE   Person N (or the first person of that trade, e.g. baker) leaves the town at the start: no work, meals or talk of their own, and the leader's chain stops asking them (E-08; needs --living on)\n\
   --no-talk                 Residents do not speak of their own accord, nobody meets and no tidings come from afar (E-09)\n\
   --integration WHO         Each day print the integration of person WHO (a number, or newcomer: the first person with that trade) beside the median villager: trusted_by, known_by, talks (E-14; read-only)\n\
   --memory-cap N            Limit each person to N held beliefs (E-10): at the end of each day the weakest by confidence, then the oldest, are dropped\n\
@@ -773,9 +790,7 @@ fn main() -> std::io::Result<()> {
     }
     let plant_rumour = take_word(&mut args, "--plant-rumour")?.map(|w| plant_arg(&w, "--plant-rumour")).transpose()?;
     let plant_false = take_word(&mut args, "--plant-false")?.map(|w| plant_arg(&w, "--plant-false")).transpose()?;
-    let remove_person = take_word(&mut args, "--remove-person")?
-        .map(|w| w.parse::<u32>().map_err(|_| std::io::Error::other("--remove-person needs a person number")))
-        .transpose()?;
+    let remove_person = take_word(&mut args, "--remove-person")?;
     let no_talk = args.iter().any(|a| a == "--no-talk");
     args.retain(|a| a != "--no-talk");
     let memory_cap = take_word(&mut args, "--memory-cap")?
@@ -944,10 +959,17 @@ fn main() -> std::io::Result<()> {
             }
         }
     }
-    if let Some(who) = remove_person {
+    if let Some(word) = remove_person {
+        // a person number, or a trade ("baker": the first person with that trade)
+        let who = match word.parse::<u32>() {
+            Ok(n) => n,
+            Err(_) => town.sim.world().people.iter().position(|p| p.trade == word).map(|i| i as u32)
+                .ok_or_else(|| std::io::Error::other(format!("--remove-person {word}: no person has that trade")))?,
+        };
         if who as usize >= town.sim.world().people.len() {
             return Err(std::io::Error::other("--remove-person names a person who is not in the town"));
         }
+        println!("removed person {who} (trade {})", town.sim.world().people[who as usize].trade);
         let who = kernel::PersonId(who);
         town.life.remove_person(who);
         if let Some(run) = town.leader.as_mut() { run.chain.remove(who); }
@@ -1006,6 +1028,11 @@ fn main() -> std::io::Result<()> {
         let evening = town.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
         advance_logged(&mut town, 18 * 3600 - 27_000, &mut tally, &mut speech_logs)?;
         if let Some(n) = memory_cap { town.soc.minds.cap_held(n); }
+        for (planted, rumour) in [(plant_rumour, true), (plant_false, false)] {
+            if let Some((who, from)) = planted.filter(|p| p.1 <= day) {
+                println!("     planted-held {} day {day} holders {}", if rumour { "rumour" } else { "false" }, planted_holders(&town, who, rumour, from));
+            }
+        }
         if let Some(who) = integration_who {
             println!("{}", integration::line(&town.soc.minds, town.sim.world().people.len(), who, day, &tally.by_person));
         }
