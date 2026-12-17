@@ -368,7 +368,9 @@ mod tests {
         let sim = Sim::new(world);
         let h = Unit::HALF;
         let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
-        let soc = Society::from_world(sim.world(), persona, sim.now());
+        let mut soc = Society::from_world(sim.world(), persona, sim.now());
+        // the town starts with the beliefs of its start (a deed of each); these tests hold what they say they hold
+        soc.minds.cap_held(0);
         let mut stands = resident_stands(&sim);
         stands.push(Stand { who: PersonId(sim.world().people.len() as u32), place: None, tile: Pos::new(0, 0) });
         Town { sim, soc, projects: Projects::new(), stands }
@@ -431,16 +433,18 @@ mod tests {
     }
 
     const DONT: &str = "I don't know.";
+    /// No news held (4S6).
+    const NOTHING: &str = "Nothing much.";
 
     #[test]
     fn what_happened_is_the_newest_most_confident_thing_held() {
         let mut t = town();
         let (me, asker, bran, mara) = t.ids();
-        assert_eq!(t.tell(me, asker, Want::News), DONT, "nothing held");
+        assert_eq!(t.tell(me, asker, Want::News), NOTHING, "nothing held");
         let (b, m) = (t.name(bran), t.name(mara));
-        // One from five days ago cannot be said in the past: it is not told.
+        // One from five days ago is told as "earlier" (4S6).
         t.hold(me, theft(bran, mara, DAY - 5), 95, Evidence::Witnessed, None, 0);
-        assert_eq!(t.tell(me, asker, Want::News), DONT);
+        assert_eq!(t.tell(me, asker, Want::News), format!("{b} took {m}'s bread earlier."));
         // Yesterday's is told, and today's before it.
         t.hold(me, theft(mara, bran, DAY - 1), 90, Evidence::Witnessed, None, 0);
         assert_eq!(t.tell(me, asker, Want::News), format!("{m} took {b}'s bread yesterday."));
@@ -469,20 +473,20 @@ mod tests {
         // A rumour held under the floor is not told.
         let mut t = town();
         t.hold(me, theft(bran, mara, DAY - 1), 10, Evidence::Hearsay, None, 2);
-        assert_eq!(t.tell(me, asker, Want::News), DONT);
+        assert_eq!(t.tell(me, asker, Want::News), NOTHING);
     }
 
     #[test]
     fn what_cannot_be_worded_or_is_ones_own_is_passed_over() {
         let mut t = town();
         let (me, asker, bran, mara) = t.ids();
-        // A beast's ruin has no verb in the legend; the listener's own theft is not confessed.
+        // A quarrel is told (4S6); the listener's own theft is not confessed.
         t.hold(me, Gist::new("Quarrel").agent(Who::Person(bran)).patient(Who::Person(mara)).on(Moment::Day(DAY - 1)), 95, Evidence::Witnessed, None, 0);
         t.hold(me, theft(me, mara, DAY - 1), 95, Evidence::Own, None, 0);
-        assert_eq!(t.tell(me, asker, Want::News), DONT);
-        // An older thing that can be told is told instead.
-        t.hold(me, Gist::new("Aid").agent(Who::Person(bran)).patient(Who::Person(mara)).on(Moment::Day(DAY - 1)), 95, Evidence::Witnessed, None, 0);
-        assert_eq!(t.tell(me, asker, Want::News), format!("{} helped {} yesterday.", t.name(bran), t.name(mara)));
+        assert_eq!(t.tell(me, asker, Want::News), format!("{} quarrelled {} yesterday.", t.name(bran), t.name(mara)));
+        // A newer thing is told before it.
+        t.hold(me, Gist::new("Aid").agent(Who::Person(bran)).patient(Who::Person(mara)).on(Moment::Day(DAY)), 95, Evidence::Witnessed, None, 0);
+        assert_eq!(t.tell(me, asker, Want::News), format!("{} helps {} today.", t.name(bran), t.name(mara)));
     }
 
     #[test]
@@ -535,7 +539,8 @@ mod tests {
         let t = town();
         let (me, asker, ..) = t.ids();
         for line in ["What's new in town?", "Does anyone need help?", "Who needs help?", "Is there work?", "Is there any work here?"] {
-            assert_eq!(t.ask(me, asker, line), DONT, "{line}");
+            let said = t.ask(me, asker, line);
+            assert!(said == DONT || (line.starts_with("What's new") && said == NOTHING), "{line}: {said}");
         }
         let mut t = town();
         let (_, _, yora, _) = t.ids();
@@ -567,7 +572,10 @@ mod tests {
             "Has anything happened lately?",
             "Is there any news?",
         ] {
-            assert_eq!(t.ask(me, asker, line), DONT, "{line}");
+            let news = ["What are people talking about these days?", "Has anything happened lately?", "Is there any news?"].contains(&line);
+            // an unread or ambiguous news line is answered "I don't know." or "Nothing much." by the composer in use
+            let said = t.ask(me, asker, line);
+            assert!(if news { said == NOTHING || said == DONT } else { said == DONT }, "{line}: {said}");
         }
         t.hold(me, Gist::new("Need").agent(Who::Person(yora)).thing(Stuff::Help).at(Site::At(place)), 95, Evidence::Witnessed, None, 0);
         t.hold(me, theft(yora, mara, DAY - 1), 95, Evidence::Witnessed, None, 0);

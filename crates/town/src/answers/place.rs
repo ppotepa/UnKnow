@@ -384,7 +384,7 @@ pub(super) fn trade_where(a: &Ask, concept: Concept, trades: &[&str]) -> SpeechP
     let best = world.places.iter().filter(|p| works.contains(&p.id)).min_by_key(|p| (from.map_or(0, |t| dist(t, p.entry)), p.id));
     match best {
         Some(p) => where_content(the(concept), p).certainty(Certainty::Sure).register(a.reg).said(),
-        None => Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::A(concept)).place(the(Concept::Town)).no().register(a.reg).said(),
+        None => Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::A(concept)).no().register(a.reg).said(),
     }
 }
 

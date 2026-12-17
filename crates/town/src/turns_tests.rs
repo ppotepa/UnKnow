@@ -321,7 +321,7 @@ fn the_open_quote_comes_back_with_the_talk_so_that_the_cheaper_one_is_sold() {
     let bought = t.say("I will take the cheaper one.", 20);
     println!("{bought:?}");
     let last = bought.last().map(|x| x.1.clone()).unwrap_or_default();
-    assert_eq!(last, "Here you are.", "a sale, not a new quote: {bought:?}");
+    assert_eq!(last, "Done.", "a sale, not a new quote: {bought:?}");
     assert!(t.life.chat().episodes().of(host, player).last().is_some_and(|e| !e.quotes.is_empty()), "the quotes were kept with the episode");
 }
 

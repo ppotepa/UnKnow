@@ -104,10 +104,14 @@ pub fn claim_of_plan(plan: Option<&SpeechPlan>, key: Option<StateKey>) -> Option
     let Node::Ev { concept, roles, attrs } = m.nodes.first()? else { return None };
     let is = |n: &str| legend::concept(n) == Some(*concept);
     if is("Have") && !attrs.negative {
+        // the number is an amount, or the count of the thing described ("I have 3 wheat." counts the wheat)
         let value = roles.iter().find(|(r, _)| *r == Role::Amount).and_then(|(_, id)| match m.nodes.get(usize::from(id.0)) {
             Some(Node::Nu { n, coins: false }) => Some(*n as i32),
             _ => None,
-        });
+        }).or_else(|| roles.iter().find(|(r, _)| *r == Role::Theme).and_then(|(_, id)| match m.nodes.get(usize::from(id.0)) {
+            Some(Node::En(lingua::mcl::Ent::Desc { count: Some(n), .. })) => Some(i32::from(*n)),
+            _ => None,
+        }));
         return Some(Claim { key, value });
     }
     if is("Need") || (is("Bring") && attrs.negative) {

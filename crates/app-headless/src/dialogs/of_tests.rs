@@ -58,7 +58,7 @@ fn line_1_where_is_the_smith_gives_the_place_or_says_the_town_has_none() {
     let on = said(ON, "host", &["Where is the smith?", "Where is the baker?"]);
     assert_eq!(said(OFF, "host", &["Where is the smith?"]), ["I don't know."]);
     assert!(on[0].starts_with("The smith is at "), "{on:?}");
-    assert!(on[1].ends_with("I don't know a baker in the town."), "{on:?}");
+    assert!(on[1].ends_with("I don't know of a baker."), "{on:?}");
 }
 
 #[test]

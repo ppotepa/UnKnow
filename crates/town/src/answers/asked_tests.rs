@@ -127,10 +127,28 @@ fn family_is_the_household_and_origin_is_where_one_lives() {
     let home = w.place(p.home).name.clone();
     let mates: Vec<&str> = w.people.iter().filter(|o| o.home == p.home && o.id != p.id).map(|o| o.name.as_str()).take(3).collect();
     let said = own_says(&f, p.id, 12, "Do you have a family?");
-    match mates.as_slice() {
-        [] => assert_eq!(said, format!("I live at {home} alone.")),
-        [one] => assert_eq!(said, format!("I live at {home} with {one}.")),
-        _ => assert!(said.starts_with(&format!("I live at {home} with ")) && said.contains(" and "), "{said}"),
+    match w.bio(p.id) {
+        // the bio's kin, in the order of the answer: a child, a spouse, a parent, a sibling
+        Some(bio) => {
+            let has = |k: world::Kin| bio.kin.iter().any(|&(_, o)| o == k);
+            let want = if has(world::Kin::Child) {
+                "I have a child."
+            } else if has(world::Kin::Spouse) {
+                "I have a spouse."
+            } else if has(world::Kin::Parent) {
+                "I have a parent."
+            } else if has(world::Kin::Sibling) {
+                "I have a sibling."
+            } else {
+                ""
+            };
+            if want.is_empty() { assert!(said.starts_with("I don't have"), "{said}") } else { assert_eq!(said, want) }
+        }
+        None => match mates.as_slice() {
+            [] => assert_eq!(said, format!("I live at {home} alone.")),
+            [one] => assert_eq!(said, format!("I live at {home} with {one}.")),
+            _ => assert!(said.starts_with(&format!("I live at {home} with ")) && said.contains(" and "), "{said}"),
+        },
     }
     // Where one is from is not in the world: the home is said (true), "I was born here." never.
     let mut from = Content::new(Concept::Come);

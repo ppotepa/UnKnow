@@ -305,7 +305,8 @@ fn start_vocab(who: PersonId, g: &Ground, organic: bool, native: bool) -> Vocab 
     let openness = person.map_or(50, |p| u32::from(p.temperament.openness.0) * 100 / 65_535);
     let mut knows = Vec::new();
     let mut says = Vec::new();
-    for &c in &Concept::ALL {
+    // the kin words of 4S4 are said by every villager as the old hundred and fifteen are
+    for &c in Concept::ALL.iter().chain([Concept::Spouse, Concept::Parent, Concept::Sibling].iter()) {
         let core = !rare(c);
         let trade = person.is_some_and(|p| trade_words(&p.trade, organic).contains(&c));
         let roll = |salt: u64| draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ salt ^ ((c as u64) << 8), 0, 100);
@@ -3757,11 +3758,12 @@ mod tests {
         on.native_vocab = true;
         native.set_organic(on);
         let (mut lacking, mut said_less) = (0, 0);
+        let every = { let mut v = Concept::every(); v.sort(); v.dedup(); v.len() };
         for i in 0..n {
             let who = PersonId(i);
             let (ok, os) = old.words(who, &g);
             let (nk, ns) = native.words(who, &g);
-            assert_eq!((nk.len(), ns.len()), (Concept::ALL.len(), Concept::ALL.len()), "native: every concept, known and said");
+            assert_eq!((nk.len(), ns.len()), (every, every), "native: every concept, known and said");
             lacking += usize::from(ok.len() < nk.len());
             said_less += usize::from(os.len() < ns.len());
         }

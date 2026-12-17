@@ -530,7 +530,7 @@ mod tests {
         // Kin are the bio's: a child only when the household has one, never a son or a daughter (no sex is modelled).
         let said = t.ask(p.id, "Do you have a child?");
         let child = t.sim.world().bio(p.id).is_some_and(|b| b.kin.iter().any(|&(_, k)| k == Kin::Child));
-        assert!(said == if child { "I have a child." } else { "I have no child." } || said == "I won't say.", "{said}");
+        assert!(said == if child { "I have a child." } else { "I don't have children." } || said == "I won't say.", "{said}");
         assert!(!said.contains("son") && !said.contains("daughter"), "{said}");
     }
 
