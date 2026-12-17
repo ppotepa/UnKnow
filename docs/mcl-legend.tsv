@@ -298,3 +298,33 @@ Start	event	agent [theme time]	begin; 5L7
 Earlier	time	-	before now; 5L7
 Year	time	-	a year; 5L7
 Long	quality	-	long time or way; 5L7
+Lead	event	agent [goal theme]	5L7
+Drink	event	agent theme	5L7
+Walk	event	agent [goal]	5L7
+Wash	event	agent [theme]	5L7
+Sit	event	agent [place]	5L7
+Wait	event	agent [time]	5L7
+Show	event	agent recipient theme	5L7
+Agree	event	agent [patient topic recipient]	5L7
+Prefer	event	agent theme	5L7
+Rely	event	agent patient	english TrustV; 5L7
+Hear	event	agent [topic theme]	5L7
+Hurt	event	agent [patient]	5L7
+Run	event	agent [theme goal source]	5L7
+Repeat	event	agent theme	5L7
+Forgive	event	agent patient [topic]	5L7
+Rent	event	agent theme [source]	5L7
+Keep	event	agent theme [quality]	5L7
+Use	event	agent theme [purpose]	5L7
+Bake	event	agent theme [recipient]	5L7
+Repair	event	agent theme	english Mend; 5L7
+Burn	event	agent [theme]	5L7
+Seem	event	theme quality [topic]	5L7
+Stop	event	agent [theme]	5L7
+Spare	event	agent theme [patient]	5L7
+Bother	event	agent patient	5L7
+Appreciate	event	agent theme	5L7
+Interrupt	event	agent [patient]	5L7
+Afford	event	agent theme	5L7
+North	place	-	direction of the town; 5L7
+Coast	place	-	the coast; 5L7

@@ -40,7 +40,7 @@ impl W {
 fn make_word(t: &Tok, cx: &LanguageContext) -> W {
     // The 115 of `Concept::ALL` need the listener's vocabulary; the rest (`MORE`) the reader understands always.
     // `Family`, `Happen` and `Talk` stay closed: the reader of roles and `topics.rs` read them (kin as the theme of "have", news as a topic) and the old parser does not.
-    let known = |c: Concept| (!matches!(c, Concept::Family | Concept::Happen | Concept::Talk) && !Concept::ALL.contains(&c)) || cx.knows.binary_search(&c).is_ok();
+    let known = |c: Concept| (!matches!(c, Concept::Family | Concept::Happen) && !Concept::ALL.contains(&c)) || cx.knows.binary_search(&c).is_ok();
     let mut w = W {
         t: t.t.clone(),
         orig: t.orig.clone(),
@@ -74,7 +74,8 @@ fn make_word(t: &Tok, cx: &LanguageContext) -> W {
     w.cls = by_class && (w.nn.is_some() || w.vb.is_some());
     if !w.fw {
         if in_lexicon {
-            w.unk = w.nn.is_none() && w.vb.is_none();
+            // "happen" is read by the topics (a question of the news), not by this parser: known, with no clause here
+            w.unk = w.nn.is_none() && w.vb.is_none() && !hit.verb.is_some_and(|(c, _)| c == Concept::Happen);
         } else if t.cap && t.t != "i" {
             w.name = true;
         } else {
@@ -135,7 +136,7 @@ fn is_person_arg(a: &Arg) -> bool {
 }
 
 const BE: [&str; 8] = ["am", "is", "are", "was", "were", "be", "been", "being"];
-const IGNORE: [&str; 11] = ["please", "very", "really", "just", "also", "too", "here", "again", "still", "even", "indeed"];
+const IGNORE: [&str; 16] = ["please", "very", "really", "just", "also", "too", "here", "again", "still", "even", "indeed", "always", "already", "every", "little", "lot"];
 const PREPS: [&str; 17] = [
     "to", "for", "from", "with", "about", "at", "in", "on", "near", "through", "under", "over", "into", "behind",
     "beside", "across", "by",
@@ -2255,6 +2256,28 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
             if !words[i].cls && words[i].nn.is_none() && words[i].vb.is_some_and(|(c, f)| f == Form::Past && !Concept::ALL.contains(&c)) && BE.contains(&words[i - 1].t.as_str()) {
                 words[i].vb = None;
                 words[i].unk = true;
+            }
+        }
+        // The same for the other shapes this parser has no clause for: "get hurt", "must have left", the relative
+        // "the road that leads", and "used to", which is a past habit and no use of anything.
+        for i in 1..words.len() {
+            let Some((c, f)) = words[i].vb else { continue };
+            if words[i].cls || words[i].nn.is_some() || Concept::ALL.contains(&c) {
+                continue;
+            }
+            let prev = words[i - 1].t.as_str();
+            let before = if i >= 2 { words[i - 2].t.as_str() } else { "" };
+            let modal = matches!(before, "must" | "should" | "could" | "would" | "might" | "may" | "can" | "will");
+            if (f == Form::Past && matches!(prev, "get" | "got" | "gets" | "getting")) || (prev == "have" && modal) || (prev == "that" && f == Form::Third) {
+                words[i].vb = None;
+                words[i].unk = true;
+            }
+        }
+        for i in 0..words.len().saturating_sub(1) {
+            if words[i].t == "used" && words[i + 1].t == "to" && words[i].vb.is_some() {
+                words[i].vb = None;
+                words[i].fw = true;
+                words[i].unk = false;
             }
         }
         for i in 0..words.len().saturating_sub(1) {

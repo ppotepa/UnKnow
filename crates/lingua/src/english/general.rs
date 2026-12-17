@@ -433,7 +433,7 @@ pub const CLASSES: &[Class] = &[
         reading: Some(EConcept::Pay),
         plain: &[
             "bill", "fine", "tip", "invoice", "refund", "reimburse", "compensate",
-            "remunerate", "reward", "afford", "squander", "waste", "deposit", "tithe", "levy",
+            "remunerate", "reward", "squander", "waste", "deposit", "tithe", "levy",
         ],
         own: &[
         ],
@@ -489,7 +489,7 @@ pub const CLASSES: &[Class] = &[
         concept: "Stay",
         reading: Some(EConcept::Stay),
         plain: &[
-            "lodge", "camp", "linger", "loiter", "tarry", "wait", "pause", "halt",
+            "lodge", "camp", "linger", "loiter", "tarry", "pause", "halt",
             "idle", "sojourn", "bide", "procrastinate", "dally", "delay", "postpone",
         ],
         own: &[
@@ -1896,7 +1896,6 @@ pub const CLASSES: &[Class] = &[
             ("occupation", "Work", &[]),
             ("employment", "Work", &[]),
             ("service", "Help", &[]),
-            ("favour", "Help", &[]),
             ("knowledge", "LoreSkill", &[]),
             ("wisdom", "LoreSkill", &[]),
             ("education", "ReadSkill", &[]),

@@ -55,6 +55,8 @@ fn legend_name(c: Concept) -> String {
         Concept::Trader => "Stallkeeper".to_string(),
         Concept::WorkV => "Labour".to_string(),
         Concept::HelpV => "Aid".to_string(),
+        Concept::TrustV => "Rely".to_string(),
+        Concept::Mend => "Repair".to_string(),
         other => format!("{other:?}"),
     }
 }
@@ -417,7 +419,7 @@ fn qualities_read_before_a_noun_and_after_is() {
 #[test]
 fn legend_version_and_growth() {
     assert_eq!(mcl::VERSION, 2);
-    assert_eq!(legend::CONCEPTS.len(), 299);
+    assert_eq!(legend::CONCEPTS.len(), 329);
     // The rows of version 1 keep their places.
     assert_eq!(legend::name_of(mcl::Concept(0)), "Be");
     assert_eq!(legend::name_of(mcl::Concept(231)), "LoreSkill");

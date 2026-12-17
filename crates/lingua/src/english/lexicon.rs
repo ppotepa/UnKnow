@@ -98,7 +98,7 @@ pub const LEX: &[Lex] = &[
     noun(Job, "job", "jobs", Work),
     // "a hand" (as in "needs a hand") is the sense of help. "favour" is not a sense here: as help it is
     // answered with a refusal ("No thanks."), where it is asked about now (pin_said).
-    mass(Help, "help", Thing).alt(&["hand"]),
+    mass(Help, "help", Thing).alt(&["hand", "favour", "favor"]),
     noun(Town, "town", "towns", Place).alt(&["village"]).alt_pl(&["villages"]),
     noun(Inn, "inn", "inns", Place).alt(&["tavern"]).alt_pl(&["taverns"]),
     noun(Farm, "farm", "farms", Place),
@@ -178,7 +178,7 @@ pub const LEX: &[Lex] = &[
     verb(Open, ["open", "opens", "opened", "opened", "opening"], Some(Do)),
     // The concepts the reader understands and a villager does not yet say (`Concept::MORE`).
     human(Newcomer, "newcomer", "newcomers"),
-    human(Host, "host", "hosts"),
+    human(Host, "host", "hosts").alt(&["owner", "landlord"]).alt_pl(&["owners", "landlords"]),
     human(Keeper, "keeper", "keepers"),
     human(Clerk, "clerk", "clerks"),
     human(Acolyte, "acolyte", "acolytes"),
@@ -288,6 +288,41 @@ pub const LEX: &[Lex] = &[
     verb(Leave, ["leave", "leaves", "left", "left", "leaving"], Some(Go)),
     noun(Year, "year", "years", Thing),
     mass(Earlier, "earlier", Thing).root(),
+    verb(Sell, ["serve", "serves", "served", "served", "serving"], None),
+    verb(Start, ["begin", "begins", "began", "begun", "beginning"], None),
+    verb(Pay, ["spend", "spends", "spent", "spent", "spending"], None),
+    verb(Walk, ["travel", "travels", "travelled", "travelled", "travelling"], Some(Go)),
+    noun(North, "north", "norths", Place),
+    noun(Coast, "coast", "coasts", Place),
+    verb(Feel, ["feel", "feels", "felt", "felt", "feeling"], None),
+    verb(Afford, ["afford", "affords", "afforded", "afforded", "affording"], Some(Pay)),
+    verb(Interrupt, ["interrupt", "interrupts", "interrupted", "interrupted", "interrupting"], None),
+    verb(Appreciate, ["appreciate", "appreciates", "appreciated", "appreciated", "appreciating"], None),
+    verb(Bother, ["bother", "bothers", "bothered", "bothered", "bothering"], None),
+    verb(Spare, ["spare", "spares", "spared", "spared", "sparing"], Some(Give)),
+    verb(Stop, ["stop", "stops", "stopped", "stopped", "stopping"], None),
+    verb(Seem, ["seem", "seems", "seemed", "seemed", "seeming"], Some(Be)),
+    verb(Burn, ["burn", "burns", "burned", "burned", "burning"], None),
+    verb(Mend, ["repair", "repairs", "repaired", "repaired", "repairing"], Some(Make)),
+    verb(Bake, ["bake", "bakes", "baked", "baked", "baking"], Some(Make)),
+    verb(Use, ["use", "uses", "used", "used", "using"], None),
+    verb(Keep, ["keep", "keeps", "kept", "kept", "keeping"], Some(Have)),
+    verb(Rent, ["rent", "rents", "rented", "rented", "renting"], Some(Buy)),
+    verb(Forgive, ["forgive", "forgives", "forgave", "forgiven", "forgiving"], None),
+    verb(Repeat, ["repeat", "repeats", "repeated", "repeated", "repeating"], Some(Say)),
+    verb(Run, ["run", "runs", "ran", "run", "running"], None),
+    verb(Hurt, ["hurt", "hurts", "hurt", "hurt", "hurting"], None),
+    verb(Hear, ["hear", "hears", "heard", "heard", "hearing"], None).alt(&["catch"]),
+    verb(TrustV, ["trust", "trusts", "trusted", "trusted", "trusting"], None),
+    verb(Prefer, ["prefer", "prefers", "preferred", "preferred", "preferring"], Some(Want)),
+    verb(Agree, ["agree", "agrees", "agreed", "agreed", "agreeing"], None),
+    verb(Show, ["show", "shows", "showed", "shown", "showing"], Some(Tell)),
+    verb(Wait, ["wait", "waits", "waited", "waited", "waiting"], Some(Stay)),
+    verb(Sit, ["sit", "sits", "sat", "sat", "sitting"], Some(Stay)),
+    verb(Wash, ["wash", "washes", "washed", "washed", "washing"], None),
+    verb(Walk, ["walk", "walks", "walked", "walked", "walking"], Some(Go)),
+    verb(Drink, ["drink", "drinks", "drank", "drunk", "drinking"], Some(Eat)),
+    verb(Lead, ["lead", "leads", "led", "led", "leading"], None),
 ];
 
 /// The spellings of two words that are read as one unit before any single word: the entries of `LEX`
@@ -438,6 +473,9 @@ pub const QUALITY_WORDS: &[(&str, Quality)] = &[
     ("nearest", Quality::Near),
     ("next", Quality::Near),
     ("hungry", Quality::Hungry),
+    ("pleased", Quality::Happy),
+    ("grateful", Quality::Happy),
+    ("decent", Quality::Fine),
     ("starving", Quality::Hungry),
     ("long", Quality::Long),
 ];
@@ -476,7 +514,7 @@ const FUNCTION: &[&str] = &[
     // Grammatical words of the 5L7 corpus: prepositions, conjunctions, quantifiers and adverbs, with no concept.
     "as", "before", "since", "whether", "without", "down", "along", "quite", "such", "each", "ever",
     "hardly", "rather", "seldom", "neither", "nor", "nobody", "anywhere", "goodnight",
-    "congratulations", "cheers", "last",
+    "congratulations", "cheers", "last", "after", "already", "always", "every", "little", "lot", "meant", "thinking", "thought", "mind", "apologies",
 ];
 
 /// A number spelt as a word, 0 to 100 and the tens: "seven", "forty", "twenty-five".

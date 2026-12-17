@@ -1,8 +1,8 @@
-// The 299 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
+// The 329 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
 use super::legend::{Class, Entry};
 
 /// The concepts, by index.
-pub const CONCEPTS: [Entry; 299] = [
+pub const CONCEPTS: [Entry; 329] = [
     Entry { name: "Be", class: Class::Event, signature: "theme quality|place [time]", joins: "english Be" },
     Entry { name: "Have", class: Class::Event, signature: "agent theme [amount time]", joins: "english Have; StateKey has; Own" },
     Entry { name: "Want", class: Class::Event, signature: "agent theme|topic", joins: "english Want; Mode::Wants" },
@@ -302,4 +302,34 @@ pub const CONCEPTS: [Entry; 299] = [
     Entry { name: "Earlier", class: Class::Time, signature: "-", joins: "before now; 5L7" },
     Entry { name: "Year", class: Class::Time, signature: "-", joins: "a year; 5L7" },
     Entry { name: "Long", class: Class::Quality, signature: "-", joins: "long time or way; 5L7" },
+    Entry { name: "Lead", class: Class::Event, signature: "agent [goal theme]", joins: "5L7" },
+    Entry { name: "Drink", class: Class::Event, signature: "agent theme", joins: "5L7" },
+    Entry { name: "Walk", class: Class::Event, signature: "agent [goal]", joins: "5L7" },
+    Entry { name: "Wash", class: Class::Event, signature: "agent [theme]", joins: "5L7" },
+    Entry { name: "Sit", class: Class::Event, signature: "agent [place]", joins: "5L7" },
+    Entry { name: "Wait", class: Class::Event, signature: "agent [time]", joins: "5L7" },
+    Entry { name: "Show", class: Class::Event, signature: "agent recipient theme", joins: "5L7" },
+    Entry { name: "Agree", class: Class::Event, signature: "agent [patient topic recipient]", joins: "5L7" },
+    Entry { name: "Prefer", class: Class::Event, signature: "agent theme", joins: "5L7" },
+    Entry { name: "Rely", class: Class::Event, signature: "agent patient", joins: "english TrustV; 5L7" },
+    Entry { name: "Hear", class: Class::Event, signature: "agent [topic theme]", joins: "5L7" },
+    Entry { name: "Hurt", class: Class::Event, signature: "agent [patient]", joins: "5L7" },
+    Entry { name: "Run", class: Class::Event, signature: "agent [theme goal source]", joins: "5L7" },
+    Entry { name: "Repeat", class: Class::Event, signature: "agent theme", joins: "5L7" },
+    Entry { name: "Forgive", class: Class::Event, signature: "agent patient [topic]", joins: "5L7" },
+    Entry { name: "Rent", class: Class::Event, signature: "agent theme [source]", joins: "5L7" },
+    Entry { name: "Keep", class: Class::Event, signature: "agent theme [quality]", joins: "5L7" },
+    Entry { name: "Use", class: Class::Event, signature: "agent theme [purpose]", joins: "5L7" },
+    Entry { name: "Bake", class: Class::Event, signature: "agent theme [recipient]", joins: "5L7" },
+    Entry { name: "Repair", class: Class::Event, signature: "agent theme", joins: "english Mend; 5L7" },
+    Entry { name: "Burn", class: Class::Event, signature: "agent [theme]", joins: "5L7" },
+    Entry { name: "Seem", class: Class::Event, signature: "theme quality [topic]", joins: "5L7" },
+    Entry { name: "Stop", class: Class::Event, signature: "agent [theme]", joins: "5L7" },
+    Entry { name: "Spare", class: Class::Event, signature: "agent theme [patient]", joins: "5L7" },
+    Entry { name: "Bother", class: Class::Event, signature: "agent patient", joins: "5L7" },
+    Entry { name: "Appreciate", class: Class::Event, signature: "agent theme", joins: "5L7" },
+    Entry { name: "Interrupt", class: Class::Event, signature: "agent [patient]", joins: "5L7" },
+    Entry { name: "Afford", class: Class::Event, signature: "agent theme", joins: "5L7" },
+    Entry { name: "North", class: Class::Place, signature: "-", joins: "direction of the town; 5L7" },
+    Entry { name: "Coast", class: Class::Place, signature: "-", joins: "the coast; 5L7" },
 ];

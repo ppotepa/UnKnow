@@ -259,6 +259,37 @@ pub enum Concept {
     Leave,
     Year,
     Earlier,
+    North,
+    Coast,
+    Feel,
+    Afford,
+    Interrupt,
+    Appreciate,
+    Bother,
+    Spare,
+    Stop,
+    Seem,
+    Burn,
+    Mend,
+    Bake,
+    Use,
+    Keep,
+    Rent,
+    Forgive,
+    Repeat,
+    Run,
+    Hurt,
+    Hear,
+    TrustV,
+    Prefer,
+    Agree,
+    Show,
+    Wait,
+    Sit,
+    Wash,
+    Walk,
+    Drink,
+    Lead,
 }
 
 use Concept::*;
@@ -275,8 +306,8 @@ pub const ALL: [Concept; 115] = [
         Go, Come, Live, Do, Own, Find, Look, Eat, Sleep, WorkV, Promise, See, Say, Ask, HelpV, Stay, Meet, Open,
     ];
 
-    /// The 108 concepts the reader understands that a villager does not yet say, in order of the enum.
-    pub const MORE: [Concept; 108] = [
+    /// The 139 concepts the reader understands that a villager does not yet say, in order of the enum.
+    pub const MORE: [Concept; 139] = [
         Newcomer, Host, Keeper, Clerk, Acolyte, Weaver, Potter, Tailor, Cooper, Basketmaker, Seed, Spade, Spear, Bow,
         Jerkin, Coat, Draught, Tonic, Meat, Hide, Lamp, Shelf, Counter, Barrel, Chest, Bench, Hearth, Altar, Anvil,
         Crate, Bush, Flower, Stores, Iron, Clay, Cloth, Paper, Grain, Shrine, Square, Well, Boar, Wolf, Deer,
@@ -284,7 +315,7 @@ pub const ALL: [Concept; 115] = [
         Surprise, Sadness, Frustration, Anger, Shame, Guilt, Interest, Boredom, Liking, Trust, Contempt, Safety,
         Hunger, Belonging, Regard, Curiosity, Rest, ReadSkill, SpeakSkill, CharmSkill, GuileSkill, GritSkill,
         LoreSkill, News, Illness, Mistake, Rain, Weather, Trouble, Danger, Shortage, Season, Family, Like, Distance,
-        Duration, Happen, Talk, NoticeBoard, Arrive, Remember, Lose, Brother, Harvest, Mill, Market, Start, Leave, Year, Earlier,
+        Duration, Happen, Talk, NoticeBoard, Arrive, Remember, Lose, Brother, Harvest, Mill, Market, Start, Leave, Year, Earlier, Lead, Drink, Walk, Wash, Sit, Wait, Show, Agree, Prefer, TrustV, Hear, Hurt, Run, Repeat, Forgive, Rent, Keep, Use, Bake, Mend, Burn, Seem, Stop, Spare, Bother, Appreciate, Interrupt, Afford, Feel, North, Coast,
     ];
 
     /// Every concept: [`Concept::ALL`] and [`Concept::MORE`].
@@ -296,7 +327,7 @@ pub const ALL: [Concept; 115] = [
 
     /// True for the verbs.
     pub fn is_verb(self) -> bool {
-        ((self as u16) >= (Be as u16) && (self as u16) <= (Open as u16)) || matches!(self, Like | Happen | Talk | Arrive | Remember | Lose | Start | Leave)
+        ((self as u16) >= (Be as u16) && (self as u16) <= (Open as u16)) || matches!(self, Like | Happen | Talk | Arrive | Remember | Lose | Start | Leave | Lead | Drink | Walk | Wash | Sit | Wait | Show | Agree | Prefer | TrustV | Hear | Hurt | Run | Repeat | Forgive | Rent | Keep | Use | Bake | Mend | Burn | Seem | Stop | Spare | Bother | Appreciate | Interrupt | Afford | Feel)
     }
 
     /// The concept of this number in `ALL`.
@@ -533,6 +564,37 @@ pub const ALL: [Concept; 115] = [
             Leave => 59,
             Year => 297,
             Earlier => 296,
+            North => 327,
+            Coast => 328,
+            Feel => 48,
+            Afford => 326,
+            Interrupt => 325,
+            Appreciate => 324,
+            Bother => 323,
+            Spare => 322,
+            Stop => 321,
+            Seem => 320,
+            Burn => 319,
+            Mend => 318,
+            Bake => 317,
+            Use => 316,
+            Keep => 315,
+            Rent => 314,
+            Forgive => 313,
+            Repeat => 312,
+            Run => 311,
+            Hurt => 310,
+            Hear => 309,
+            TrustV => 308,
+            Prefer => 307,
+            Agree => 306,
+            Show => 305,
+            Wait => 304,
+            Sit => 303,
+            Wash => 302,
+            Walk => 301,
+            Drink => 300,
+            Lead => 299,
         })
     }
 }
