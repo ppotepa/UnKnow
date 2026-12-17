@@ -389,6 +389,11 @@ const NEW_QUALITIES: &[(&str, Quality, &str)] = &[
     ("rude", Quality::Rude, "Rude"),
     ("lost", Quality::Lost, "Lost"),
     ("hurt", Quality::Hurt, "Hurt"),
+    ("cloudy", Quality::Cloudy, "Cloudy"),
+    ("foggy", Quality::Foggy, "Foggy"),
+    ("rainy", Quality::Rainy, "Rainy"),
+    ("snowy", Quality::Snowy, "Snowy"),
+    ("nearest", Quality::Nearest, "Nearest"),
 ];
 
 #[test]
@@ -429,7 +434,7 @@ fn qualities_read_before_a_noun_and_after_is() {
 #[test]
 fn legend_version_and_growth() {
     assert_eq!(mcl::VERSION, 2);
-    assert_eq!(legend::CONCEPTS.len(), 317);
+    assert_eq!(legend::CONCEPTS.len(), 327);
     // The rows of version 1 keep their places.
     assert_eq!(legend::name_of(mcl::Concept(0)), "Be");
     assert_eq!(legend::name_of(mcl::Concept(231)), "LoreSkill");

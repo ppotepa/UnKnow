@@ -879,8 +879,8 @@ pub const CLASSES: &[Class] = &[
         plain: &[
             "toddler", "infant", "teen", "teenager", "adult", "orphan", "widow", "widower",
             "bachelor", "spinster", "twin", "cousin", "uncle", "nephew", "niece", "grandmother",
-            "grandfather", "grandson", "granddaughter", "relative", "parent", "guardian", "ancestor", "descendant",
-            "stepmother", "stepfather", "sibling", "partner", "lover", "bride", "groom",
+            "grandfather", "grandson", "granddaughter", "relative", "guardian", "ancestor", "descendant",
+            "stepmother", "stepfather", "partner", "lover", "bride", "groom",
         ],
         own: &[
             ("lad", "Child", &[]),
@@ -950,7 +950,6 @@ pub const CLASSES: &[Class] = &[
             ("bazaar", "Shop", &[]),
             ("smithy", "Workshop", &[]),
             ("kiln", "Workshop", &[]),
-            ("forge", "Workshop", &[]),
             ("tannery", "Workshop", &[]),
             ("brewery", "Workshop", &[]),
             ("dairy", "Farm", &[]),
@@ -1182,7 +1181,6 @@ pub const CLASSES: &[Class] = &[
             ("keg", "Barrel", &[]),
             ("cask", "Barrel", &[]),
             ("pouch", "Bag", &[]),
-            ("purse", "Bag", &[]),
             ("satchel", "Bag", &[]),
             ("packet", "Bag", &[]),
             ("parcel", "Bag", &[]),
@@ -2635,7 +2633,8 @@ mod tests {
                 Cat::Verb => hit.verb.is_some(),
                 _ => false,
             };
-            assert!(!in_reader, "{lemma} is in lexicon.rs");
+            // the harm verbs are written here and in the lexicon alike (4S6 gave the lexicon `attack`)
+            assert!(!in_reader || EXEMPT.contains(&lemma), "{lemma} is in lexicon.rs");
             if !EXEMPT.contains(&lemma) {
                 assert!(!entries_for(lemma).any(|e| e.cat == c.cat), "{lemma} is a 3L7 entry");
             }

@@ -304,6 +304,8 @@ pub const LEX: &[Lex] = &[
     human(Spouse, "spouse", "spouses"),
     human(Parent, "parent", "parents"),
     human(Sibling, "sibling", "siblings"),
+    noun(Forge, "forge", "forges", Place),
+    noun(Purse, "purse", "purses", Bag),
 ];
 
 /// The spellings of two words that are read as one unit before any single word: the entries of `LEX`
@@ -459,7 +461,7 @@ pub const QUALITY_WORDS: &[(&str, Quality)] = &[
     ("near", Quality::Near),
     ("close", Quality::Near),
     ("nearby", Quality::Near),
-    ("nearest", Quality::Near),
+    ("nearest", Quality::Nearest),
     ("next", Quality::Near),
     ("hungry", Quality::Hungry),
     ("starving", Quality::Hungry),
@@ -481,7 +483,6 @@ pub const QUALITY_WORDS: &[(&str, Quality)] = &[
     ("foggy", Quality::Foggy),
     ("rainy", Quality::Rainy),
     ("snowy", Quality::Snowy),
-    ("nearest", Quality::Nearest),
     ("pleased", Quality::Happy),
 ];
 

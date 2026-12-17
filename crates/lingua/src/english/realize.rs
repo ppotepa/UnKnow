@@ -1982,7 +1982,9 @@ fn realize_inner(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase
     if fresh.is_none() && old_ok && composer {
         let (used, lost) = coverage(plan, cx, var);
         let event_said = plan.utt.content.as_ref().is_some_and(|c| sayable(c.pred, cx));
-        if !lost.is_empty() && event_said {
+        // An offer with no agent says "Someone can give me bread." and is read as a statement: the offer keeps the old realizer.
+        let keeps_agent = plan.utt.act == Act::Offer && lost.contains(&Role::Agent);
+        if !lost.is_empty() && event_said && !keeps_agent {
             if let Some(Ok(t)) = pruned(plan, &lost).map(|p| composed(&p, cx, var)) {
                 note_composer("composed without what the speaker lacks");
                 fresh = Some((t, used, lost));
