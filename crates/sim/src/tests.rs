@@ -272,6 +272,7 @@ fn small_world(people: Vec<Person>) -> World {
         map,
         places: vec![home, shop, square],
         people,
+        bios: Vec::new(),
         lair: None,
         wild: Vec::new(),
     }

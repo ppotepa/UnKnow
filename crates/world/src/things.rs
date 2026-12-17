@@ -1191,6 +1191,7 @@ mod tests {
                 place(1, PlaceKind::Tavern, Pos::new(10, 4), Pos::new(11, 7)),
             ],
             people: Vec::new(),
+            bios: Vec::new(),
             lair: None,
             wild: Vec::new(),
         }

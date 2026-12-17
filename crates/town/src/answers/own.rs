@@ -1,20 +1,22 @@
 //! Questions about the one asked, answered from what the world models of them (masterplan 4S4; docs/lingua.md
 //! 13.6): their trade, where they live, sleep and work, and whether they have children. The world models a
-//! person's name, trade, age, home, workplace, daily routine, temperament and tension; it does not model kin,
-//! how long they have lived in the town, or what they like, so those are never invented: a question of kin
-//! is refused ("I won't say.": the realizer has no "I would rather not say.", and a bare refusal reads "No.").
+//! person's name, trade, age, home, workplace, daily routine, temperament and tension, and (`world::Bio`) their
+//! kin in the household, the years since they came to the town and one or two things they like. A world with no
+//! bios (a test town) holds none of that, and its people refuse ("I won't say.": the realizer has no "I would
+//! rather not say.", and a bare refusal reads "No."). Words missing, nearest used: "lived here for N years" (the
+//! years are said as "I have 12 years here."), sister, brother, spouse and parent ("I have a family.").
 //!
 //! 5L3b: the reader now reads "What are you doing?", "What do you like?", "Do you have a family?" and "How long
 //! have you lived here?". What are you doing is the routine's activity now (`world::Person::slot_at`), told
 //! with the progressive ("I am going to work." away from the place of work, "I am working at X." there); likes,
-//! kin and the years in the town are not modelled, so they are refused the same way. "How are you?" is
+//! kin and the years in the town come from the bio. "How are you?" is
 //! answered by `reply.rs` (`how_i_am`), from hunger, tension and the hour.
 use kernel::{GameTime, PersonId};
 use super::me::{draw, Me};
 use super::Said;
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Arg, Concept, Content, Quality, Register, SpeechPlan, Wh};
-use world::Activity;
+use world::{Activity, Kin, Liking};
 
 use crate::speech::Ground;
 
@@ -40,7 +42,7 @@ enum Want {
     /// "What are you doing?": the activity of the routine now.
     Doing,
     /// "What do you like?", "Do you like bread?": likes, which the world does not model.
-    Likes,
+    Likes(Option<Concept>),
     /// "How long have you lived here?": the arrival, which the world does not model.
     Years,
     /// "Are you a smith?": whether the trade is that one.
@@ -53,8 +55,8 @@ enum Want {
     Age(Option<Quality>),
     /// "Where are you from?": the world holds no birthplace.
     Origin,
-    /// "Do you have a family?": the people of the household, which is what the world models of kin.
-    Family,
+    /// "Do you have a family?", "Do you have a child?" (true when a child is what is asked): the kin of the person.
+    Family(bool),
     /// "Are you hungry?", "Are you sad?", "Are you well?": a state read from the needs, the mood and the health.
     Feel(Feel),
     /// "Why are you sad?": the state, and what lies under it.
@@ -131,7 +133,12 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         (Act::AskWh(Wh::Where), Concept::Come) if c.agent == Arg::Addressee => Some(Want::Origin),
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked && c.ongoing => Some(Want::Doing),
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked => Some(Want::Trade),
-        (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && !matches!(c.patient, Arg::Name(_)) => Some(Want::Likes),
+        (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && !matches!(c.patient, Arg::Name(_)) => {
+            Some(Want::Likes(match &c.patient {
+                Arg::Thing { concept, .. } => Some(*concept),
+                _ => None,
+            }))
+        }
         (Act::AskWh(Wh::HowMuch), Concept::Live)
             if c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { concept: Concept::Duration, .. }) =>
         {
@@ -148,7 +155,7 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         (Act::AskIf, Concept::Have)
             if c.agent == Arg::Addressee && matches!(c.patient, Arg::Thing { concept: Concept::Child | Concept::Family, .. }) =>
         {
-            Some(Want::Family)
+            Some(Want::Family(matches!(c.patient, Arg::Thing { concept: Concept::Child, .. })))
         }
         _ => None,
     }
@@ -262,14 +269,70 @@ fn origin(a: &Ask) -> Option<SpeechPlan> {
     Some(at(a, Concept::Live, Np::Name(world.place(world.people.get(a.me.index())?.home).name.clone())))
 }
 
-/// The household is the kin the world models: those who share the home. "I live at X with A and B."
-fn family(a: &Ask) -> Option<SpeechPlan> {
+/// The concept of a liked thing.
+fn liking_concept(l: Liking) -> Concept {
+    match l {
+        Liking::Bread => Concept::Bread,
+        Liking::Fish => Concept::Fish,
+        Liking::Milk => Concept::Milk,
+        Liking::Salt => Concept::Salt,
+        Liking::Wheat => Concept::Wheat,
+        Liking::Rain => Concept::Rain,
+    }
+}
+
+/// "I like bread.", or for "Do you like bread?" the yes or the no of it: what the person is fond of
+/// (`world::Bio::likes`); the reserved give it only to those they know. The world holds nothing of a
+/// person with no bio, so they refuse.
+fn likes(a: &Ask, asked: Option<Concept>) -> Option<SpeechPlan> {
+    let me = Me::of(a.me, a.asker, a.now, a.g)?;
+    if let Some(p) = withhold(a, &me) {
+        return Some(p);
+    }
+    let bio = a.g.sim.world().bio(a.me)?;
+    let mine: Vec<Concept> = bio.likes.iter().flatten().map(|&l| liking_concept(l)).collect();
+    let like = |c: Concept| Say::new(Act::Assert, Concept::Like).agent(Np::Speaker).patient(Np::Bare(c)).register(a.reg);
+    Some(match asked {
+        Some(c) => like(c).negated(!mine.contains(&c)).said(),
+        None => like(*mine.get(draw(a.g, a.me, a.asker, a.now, 3, mine.len()))?).said(),
+    })
+}
+
+/// "I have 12 years here.": whole years since they came to the town (`world::Bio::years_here`). The
+/// language has no "lived" with a duration, so the years are a name; the reserved give them to the known.
+fn years(a: &Ask) -> Option<SpeechPlan> {
+    let me = Me::of(a.me, a.asker, a.now, a.g)?;
+    if let Some(p) = withhold(a, &me) {
+        return Some(p);
+    }
+    let n = a.g.sim.world().bio(a.me)?.years_here;
+    let text = if n == 1 { "1 year here".to_string() } else { format!("{n} years here") };
+    Some(Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Name(text)).register(a.reg).said())
+}
+
+/// Kin: "I have a child." when a child shares the home, "I have a family." when other kin do, and "I have
+/// no family." when none do; for "Do you have a child?" without one, "I have no child.". A world with no
+/// bios (a test town) holds only the household, told as before: "I live at X with A and B."
+fn family(a: &Ask, child: bool) -> Option<SpeechPlan> {
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
     if let Some(p) = withhold(a, &me) {
         return Some(p);
     }
     let world = a.g.sim.world();
     let p = world.people.get(a.me.index())?;
+    if let Some(bio) = world.bio(a.me) {
+        let have = || Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).register(a.reg);
+        let has_child = bio.kin.iter().any(|&(_, k)| k == Kin::Child);
+        return Some(if has_child {
+            have().thing(Np::A(Concept::Child)).said()
+        } else if child {
+            have().thing(Np::Bare(Concept::Child)).no().said()
+        } else if bio.kin.is_empty() {
+            have().thing(Np::Bare(Concept::Family)).no().said()
+        } else {
+            have().thing(Np::A(Concept::Family)).said()
+        });
+    }
     let home = world.place(p.home).name.clone();
     let mates: Vec<&str> = world.people.iter().filter(|o| o.home == p.home && o.id != p.id).map(|o| o.name.as_str()).take(3).collect();
     let place = match mates.as_slice() {
@@ -327,14 +390,15 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
         Want::Home => at(a, Concept::Live, Np::Name(world.place(p.home).name.clone())),
         Want::Sleep => at(a, Concept::Sleep, Np::Name(world.place(p.home).name.clone())),
         Want::Workplace => at(a, Concept::WorkV, Np::Name(world.place(p.work).name.clone())),
-        Want::Likes | Want::Years => refuse_kin(a),
+        Want::Likes(asked) => likes(a, asked)?,
+        Want::Years => years(a)?,
         Want::Doing => doing(a)?,
         Want::IsTrade(k) => is_trade(a, k),
         Want::IsPerson => Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(Concept::Person)).register(a.reg).said(),
         Want::WorksHere => at(a, Concept::WorkV, Np::Name(world.place(p.work).name.clone())),
         Want::Age(q) => age(a, q)?,
         Want::Origin => origin(a)?,
-        Want::Family => family(a)?,
+        Want::Family(child) => family(a, child)?,
         Want::Feel(f) => feel(a, f, false)?,
         Want::Why(f) => feel(a, f, true)?,
     })
@@ -459,11 +523,11 @@ mod tests {
     fn kin_is_not_invented() {
         let t = town();
         let p = &t.sim.world().people[0];
-        // The household is what the world models of kin: who shares the home, never a child or a spouse.
+        // Kin are the bio's: a child only when the household has one, never a son or a daughter (no sex is modelled).
         let said = t.ask(p.id, "Do you have a child?");
-        let home = t.sim.world().place(p.home).name.clone();
-        assert!(said.starts_with(&format!("I live at {home}")), "{said}");
-        assert!(!said.contains("child") && !said.contains("son") && !said.contains("daughter"), "{said}");
+        let child = t.sim.world().bio(p.id).is_some_and(|b| b.kin.iter().any(|&(_, k)| k == Kin::Child));
+        assert!(said == if child { "I have a child." } else { "I have no child." } || said == "I won't say.", "{said}");
+        assert!(!said.contains("son") && !said.contains("daughter"), "{said}");
     }
 
     #[test]
@@ -482,10 +546,13 @@ mod tests {
         for line in ["What are you doing?", "What do you like?", "Do you like bread?", "Do you have a family?", "How long have you lived here?"] {
             assert!(t.is_question(line), "{line}");
         }
-        // not modelled: refused, never invented (kin is the household, see `kin_is_not_invented`)
-        for line in ["What do you like?", "Do you like bread?", "How long have you lived here?"] {
-            assert_eq!(t.ask(p.id, line), "I won't say.", "{line}");
+        // the bio's likes and years, or a refusal by the reserved (kin: see `kin_is_not_invented`)
+        for (line, start) in [("What do you like?", "I like "), ("How long have you lived here?", "I have ")] {
+            let said = t.ask(p.id, line);
+            assert!(said.starts_with(start) || said == "I won't say.", "{line}: {said}");
         }
+        let said = t.ask(p.id, "Do you like bread?");
+        assert!(said.contains("like bread") || said == "I won't say.", "{said}");
         // what are you doing: the routine's slot of this minute, away from the place or at it
         let slot = p.slot_at((t.now.hour() * 60 + t.now.minute()) as u16);
         let said = t.ask(p.id, "What are you doing?");

@@ -53,6 +53,7 @@ fn town() -> World {
         map: Map::new(16, Tile::Grass),
         places: vec![place(0, PlaceKind::Store, Pos::new(4, 4), Pos::new(5, 7)), place(1, PlaceKind::Tavern, Pos::new(10, 4), Pos::new(11, 7))],
         people: Vec::new(),
+        bios: Vec::new(),
         lair: None,
         wild: Vec::new(),
     }

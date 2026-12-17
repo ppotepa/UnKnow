@@ -288,6 +288,40 @@ impl Person {
     }
 }
 
+/// How another person is related to one: what they are to that person.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Kin {
+    Spouse,
+    /// The other is this person's child.
+    Child,
+    /// The other is this person's parent.
+    Parent,
+    Sibling,
+}
+
+/// A thing a person is fond of; each is a mass noun the language has a word for.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Liking {
+    Bread,
+    Fish,
+    Milk,
+    Salt,
+    Wheat,
+    Rain,
+}
+
+/// What the town holds of a person's past and kin besides the person record (question 4S4). Generated
+/// from the seed with the people (`genesis::folk::bios`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Bio {
+    /// Whole years since they came to the town, at least 1.
+    pub years_here: u8,
+    /// The people of the household who are kin, with what each is to this person.
+    pub kin: Vec<(PersonId, Kin)>,
+    /// One or two liked things.
+    pub likes: [Option<Liking>; 2],
+}
+
 /// One generated locality with the land around it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct World {
@@ -299,6 +333,8 @@ pub struct World {
     pub places: Vec<Place>,
     /// Indexed by `PersonId`.
     pub people: Vec<Person>,
+    /// Indexed by `PersonId`; empty when a world is built without them (a test town).
+    pub bios: Vec<Bio>,
     /// Where the beast lairs, in a clearing of the wild. `None` when the town
     /// has no walkable wild (only small towns have one).
     pub lair: Option<Pos>,
@@ -314,6 +350,11 @@ impl World {
 
     pub fn person(&self, id: PersonId) -> &Person {
         &self.people[id.index()]
+    }
+
+    /// The kin, years in the town and likes of a person, when the world holds them.
+    pub fn bio(&self, id: PersonId) -> Option<&Bio> {
+        self.bios.get(id.index())
     }
 
     /// True when the tile is one of the walkable tiles of the wild.

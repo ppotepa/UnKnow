@@ -1,6 +1,6 @@
 //! The people: households, names, trades, temperament, looks and daily routines.
 use kernel::{stream, PersonId, PlaceId, Unit};
-use world::{Activity, Character, Look, Person, Place, PlaceKind, Slot, Temperament, Tension};
+use world::{Activity, Bio, Character, Kin, Liking, Look, Person, Place, PlaceKind, Slot, Temperament, Tension};
 
 use crate::names;
 use crate::rng::Rng;
@@ -283,6 +283,53 @@ pub fn people_in(seed: u64, places: &[Place], sizes: &[u8], families: &[String],
         }
     }
     out
+}
+
+/// What the town holds of each person's kin, years in the town and likes, from the seed (4S4).
+/// Kin are the people who share the home (the household): the two eldest adults who are within 15
+/// years of each other are spouses; of two others, one 16 years or more older is the other's parent,
+/// and the rest are siblings. They come from a stream of their own (`stream::GENESIS`, marker 7400
+/// and up), so no other draw moves.
+pub fn bios(seed: u64, people: &[Person]) -> Vec<Bio> {
+    const LIKINGS: [Liking; 6] = [Liking::Bread, Liking::Fish, Liking::Milk, Liking::Salt, Liking::Wheat, Liking::Rain];
+    // The spouses of each home: the eldest adult and the eldest other adult within 15 years of them.
+    let spouses = |home: PlaceId| -> Option<(PersonId, PersonId)> {
+        let mut mates: Vec<&Person> = people.iter().filter(|p| p.home == home && p.age >= 18).collect();
+        mates.sort_by_key(|p| (std::cmp::Reverse(p.age), p.id));
+        let first = *mates.first()?;
+        let second = mates.iter().skip(1).find(|p| first.age - p.age <= 15)?;
+        Some((first.id, second.id))
+    };
+    people
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            let pair = spouses(p.home);
+            let kin = people
+                .iter()
+                .filter(|o| o.home == p.home && o.id != p.id)
+                .map(|o| {
+                    let wed = pair.is_some_and(|(a, b)| (p.id == a && o.id == b) || (p.id == b && o.id == a));
+                    let kin = if wed {
+                        Kin::Spouse
+                    } else if p.age >= o.age + 16 {
+                        Kin::Child
+                    } else if o.age >= p.age + 16 {
+                        Kin::Parent
+                    } else {
+                        Kin::Sibling
+                    };
+                    (o.id, kin)
+                })
+                .collect();
+            let years_here = 1 + kernel::draw_below(seed, stream::GENESIS, 7400, i as u64, 0, (p.age as u32).saturating_sub(14).max(1)) as u8;
+            let first = kernel::draw_below(seed, stream::GENESIS, 7401, i as u64, 0, LIKINGS.len() as u32) as usize;
+            let second = kernel::draw_below(seed, stream::GENESIS, 7402, i as u64, 0, LIKINGS.len() as u32) as usize;
+            // The second is kept when it is another thing and the draw of a third decides it (about half the people).
+            let two = second != first && kernel::draw_below(seed, stream::GENESIS, 7403, i as u64, 0, 2) == 0;
+            Bio { years_here, kin, likes: [Some(LIKINGS[first]), two.then_some(LIKINGS[second])] }
+        })
+        .collect()
 }
 
 /// The eleven further traits of person `i`, 0 to 100 each, the mean of two draws

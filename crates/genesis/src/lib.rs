@@ -84,7 +84,8 @@ fn prototype(params: &Params) -> World {
     let home_names: Vec<String> = families.iter().map(|f| format!("{f} house")).collect();
     let land = layout::lay_out_with(seed, params.size, &home_names, PROTOTYPE_WORKSHOPS);
     let people = folk::people_in(seed, &land.places, &sizes, &families, true);
-    World { params: params.clone(), name, map: land.map, places: land.places, people, lair: land.lair, wild: land.wild }
+    let bios = folk::bios(seed, &people);
+    World { params: params.clone(), name, map: land.map, places: land.places, people, bios, lair: land.lair, wild: land.wild }
 }
 
 /// Generates a locality. The same parameters always give the same world.
@@ -118,7 +119,8 @@ pub(crate) fn town(params: &Params) -> World {
 
     let land = layout::lay_out(seed, size, &home_names);
     let people = folk::people(seed, &land.places, &sizes, &families);
-    World { params: params.clone(), name, map: land.map, places: land.places, people, lair: land.lair, wild: land.wild }
+    let bios = folk::bios(seed, &people);
+    World { params: params.clone(), name, map: land.map, places: land.places, people, bios, lair: land.lair, wild: land.wild }
 }
 
 #[cfg(test)]
