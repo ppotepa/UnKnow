@@ -127,7 +127,8 @@ fn frame_of(g: &VerbGroup) -> Option<Frame> {
         aspect = Some(Aspect::Done);
     }
     if g.progressive {
-        aspect = Some(Aspect::Ongoing);
+        // "I have been walking": perfect and progressive together (6L1, row "present perfect continuous")
+        aspect = Some(if g.perfect && g.modal.is_none() { Aspect::DoneOngoing } else { Aspect::Ongoing });
         if tense.is_none() {
             tense = Some(Tense::Now);
         }
@@ -1067,6 +1068,28 @@ fn has_own_binding(text: &str, cx: &LanguageContext) -> bool {
 pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     if !enabled() {
         return;
+    }
+    // Two formulas of 6L9. "Never mind." is a `Cancel` with nothing said (the composer's formula for that act); "Nice to meet you,
+    // I'm Tom." is a formula and a clause: the clause's message is the line's, the formula is the old reading's own.
+    let own: Option<Message> = if text.trim_end_matches('.').eq_ignore_ascii_case("never mind") {
+        let m = Message { act: mcl::Act::Cancel, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: mcl::Certainty::Sure, source: mcl::Source::None, nodes: vec![Node::En(Ent::Unknown)], names: Vec::new() };
+        (m.validate().is_ok() && worded_as(&m, text)).then_some(m)
+    } else if let Some(rest) = text.strip_prefix("Nice to meet you, ") {
+        direct(rest, cx).and_then(|r| r.utt.content.and_then(|c| c.frame).and_then(|f| f.message).map(|m| *m))
+    } else {
+        None
+    };
+    if let Some(message) = own {
+        if let Some(mut first) = a.readings.first().cloned() {
+            if let Some(c) = first.utt.content.as_mut() {
+                c.frame = Some(Frame { tense: None, aspect: None, modality: Modality::None, act: None, message: Some(Box::new(message)) });
+                a.readings[0] = first.clone();
+                if let Some(s) = a.sentences.first_mut() {
+                    *s = first;
+                }
+                return;
+            }
+        }
     }
     let mut keep = false;
     let mut old_stands = false;

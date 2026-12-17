@@ -12,7 +12,7 @@
 //! node    = tag:u8 fields                      tags: EV 0, OP 1, EN 2, NU 3, NX 4
 //! ev      = concept:leb roles:u8 (role:u8 node:leb)* tense:u8 [day:zigzag-leb] aspect:u8 neg:u8 modality:u8
 //!           tense: 0 none, 1..3 past, now, future without a day, 4..6 the same with a day
-//!           aspect: 0 none, 1..4 state, ongoing, done, habit; neg: 0 or 1; modality: 0..5 as the enum
+//!           aspect: 0 none, 1..5 state, ongoing, done, habit, done-ongoing; neg: 0 or 1; modality: 0..5 as the enum
 //! op      = code:u8 args:u8 node:leb*          codes: NOT 0, AND 1, OR 2, IF_OPEN 3, IF_UNLIKELY 4, IF_COUNTER 5,
 //!                                                     BECAUSE 6, SO_THAT 7, BEFORE 8, AFTER 9, WHILE 10, SAYS 11,
 //!                                                     BELIEVES 12, KNOWS 13, WANTS 14, ASKS_WHETHER 15,
@@ -73,14 +73,24 @@ const OPS: [Op; 16] = [
     Op::AsksWhether,
 ];
 
+/// The first code of the operators appended for the B2 constructions: the codes 16 to 31 stay with `AsksFor` and its
+/// roles (15 now, room for 16), so that no older message changes its bytes.
+const OP_NEW: u8 = 32;
+
+const NEW_OPS: [Op; 7] = [Op::Rel, Op::Although, Op::Result, Op::InCase, Op::AsIf, Op::Wishes, Op::Causes];
+
 fn op_code(op: Op) -> u8 {
     match op {
         Op::AsksFor(r) => OP_ASKS_FOR + r as u8,
+        other if NEW_OPS.contains(&other) => OP_NEW + NEW_OPS.iter().position(|o| *o == other).unwrap_or(0) as u8,
         other => OPS.iter().position(|o| *o == other).unwrap_or(0) as u8,
     }
 }
 
 fn op_from_code(c: u8) -> Option<Op> {
+    if c >= OP_NEW {
+        return NEW_OPS.get((c - OP_NEW) as usize).copied();
+    }
     if c >= OP_ASKS_FOR {
         Role::ALL.get((c - OP_ASKS_FOR) as usize).map(|r| Op::AsksFor(*r))
     } else {
@@ -343,6 +353,7 @@ impl Reader<'_> {
                     2 => Some(Aspect::Ongoing),
                     3 => Some(Aspect::Done),
                     4 => Some(Aspect::Habit),
+                    5 => Some(Aspect::DoneOngoing),
                     _ => return bad("an aspect"),
                 };
                 let negative = match self.u8()? {

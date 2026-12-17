@@ -113,6 +113,9 @@ pub(super) fn construct(m: &Message, who: &Who, style: Style, reg: Register) -> 
         return Ok(vec![Piece::Text(text)]);
     }
     check_certainty(m, &shape)?;
+    if m.act == Act::AskIf && m.certainty == Certainty::Guess {
+        return Ok(vec![Piece::Text(tag_question(&b, &p, style)?)]);
+    }
     if let Some(text) = request_or_offer(&b, &p, style, reg)? {
         return Ok(vec![Piece::Text(text)]);
     }
@@ -206,7 +209,7 @@ pub(super) fn check_certainty(m: &Message, shape: &Shape) -> Result<(), Gap> {
         C::Sure | C::Think => true,
         C::DontKnow => matches!(shape.kind, Kind::YesNo | Kind::Wh) || denies_knowing(m),
         C::Heard => m.act == Act::Report,
-        C::Guess => m.act == Act::Doubt,
+        C::Guess => matches!(m.act, Act::Doubt | Act::AskIf),
     };
     if ok {
         Ok(())
@@ -1238,9 +1241,9 @@ impl<'a> B<'a> {
                 _ => {}
             }
         }
-        let progressive = attrs.aspect == Some(Aspect::Ongoing);
+        let progressive = matches!(attrs.aspect, Some(Aspect::Ongoing | Aspect::DoneOngoing));
         // a done event in the past is the past perfect ("I had already eaten.", 6L1); in the present the present perfect
-        if attrs.aspect == Some(Aspect::Done) {
+        if matches!(attrs.aspect, Some(Aspect::Done | Aspect::DoneOngoing)) {
             perfect = true;
         }
         Ok(VerbGroup { lemma, tense, perfect, progressive, passive: false, modal, negative })
@@ -1255,4 +1258,96 @@ fn who_is_asked(b: &B, quality: Option<NodeId>) -> bool {
         }
         _ => false,
     }
+}
+
+/// The pronoun of a tag for the subject node of an event (6L1, the tag question): "I", "you", "he", "she", "it", "they".
+fn tag_pronoun(b: &B, id: NodeId) -> Result<&'static str, Gap> {
+    let sex = |e: &Ent| match (b.who.sex)(e) {
+        Some(true) => Ok("he"),
+        Some(false) => Ok("she"),
+        None => Err(Gap::Unsupported("a tag for a person of unknown sex")),
+    };
+    match b.node(id) {
+        Some(Node::En(Ent::Speaker)) => Ok("I"),
+        Some(Node::En(Ent::Addressee)) => Ok("you"),
+        Some(Node::En(e @ (Ent::Person(_) | Ent::Record(_) | Ent::Name(_)))) => sex(e),
+        Some(Node::En(Ent::Place(_) | Ent::Thing(_))) => Ok("it"),
+        Some(Node::En(Ent::Desc { concept, count, .. })) => {
+            if count.is_some_and(|n| n > 1) {
+                Ok("they")
+            } else if matches!(legend::get(*concept).map(|e| e.class), Some(legend::Class::Person | legend::Class::Trade)) {
+                Err(Gap::Unsupported("a tag for a person by description"))
+            } else {
+                Ok("it")
+            }
+        }
+        _ => Err(Gap::Unsupported("a tag for a subject that is not an entity")),
+    }
+}
+
+/// "The bridge was built last year, wasn't it?" (6L1, row "tag question with a past passive"): the statement, then the
+/// auxiliary of its verb group, negated when the statement is positive and the other way round, and the subject's
+/// pronoun. An `AskIf` with the certainty `Guess` (the decision table says `Likely`, which the legend does not have).
+fn tag_question(b: &B, p: &Prop, style: Style) -> Result<String, Gap> {
+    let clause = b.clause(p.id, p.negated, &assert_shape()?)?;
+    let Some(Node::Ev { concept, roles, .. }) = b.node(p.id) else {
+        return Err(Gap::Unsupported("a tag for something that is not an event"));
+    };
+    let role = if matches!(legend::name_of(*concept), "Be" | "Cost") { Role::Theme } else { Role::Agent };
+    let Some((_, subject)) = roles.iter().find(|(r, _)| *r == role) else {
+        return Err(Gap::Unsupported("a tag for an event with no subject"));
+    };
+    let pron = tag_pronoun(b, *subject)?;
+    let v = &clause.verb;
+    let first = pron == "I";
+    let third = matches!(pron, "he" | "she" | "it");
+    let past = v.tense == Tense::Past;
+    // the auxiliary and whether it takes "not" as it is
+    let aux: String = if let Some(m) = &v.modal {
+        match m {
+            Modal::Can => "can",
+            Modal::Could => "could",
+            Modal::Must => "must",
+            Modal::Should => "should",
+            Modal::Would => "would",
+            Modal::May | Modal::Might => return Err(Gap::Unsupported("a tag after may or might")),
+        }
+        .to_string()
+    } else if v.tense == Tense::Future {
+        "will".to_string()
+    } else if v.passive || v.progressive || v.lemma == "be" {
+        match (past, first, third, pron) {
+            (true, true, _, _) | (true, _, true, _) => "was",
+            (true, ..) => "were",
+            (false, true, _, _) => "am",
+            (false, _, true, _) => "is",
+            _ => "are",
+        }
+        .to_string()
+    } else if v.perfect {
+        if past { "had" } else if third { "has" } else { "have" }.to_string()
+    } else if past {
+        "did".to_string()
+    } else if third {
+        "does".to_string()
+    } else {
+        "do".to_string()
+    };
+    let negate = !v.negative;
+    let tag = match (negate, style.contract) {
+        (false, _) => format!("{aux} {pron}"),
+        (true, true) => match aux.as_str() {
+            "will" => format!("won't {pron}"),
+            "can" => format!("can't {pron}"),
+            "am" => format!("aren't {pron}"),
+            a => format!("{a}n't {pron}"),
+        },
+        (true, false) => format!("{aux} {pron} not"),
+    };
+    let mut words = clause_words(&clause).map_err(Gap::Unsupported)?;
+    if let Some(last) = words.last_mut() {
+        last.push(',');
+    }
+    words.push(format!("{tag}?"));
+    Ok(sentence_text(&words.join(" "), style.contract))
 }

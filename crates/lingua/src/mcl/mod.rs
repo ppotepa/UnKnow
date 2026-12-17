@@ -157,7 +157,7 @@ pub enum Tense { Past, Now, Future }
 
 /// How the event runs.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
-pub enum Aspect { State, Ongoing, Done, Habit }
+pub enum Aspect { State, Ongoing, Done, Habit, DoneOngoing }
 
 /// How the event is held.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
@@ -172,12 +172,16 @@ pub enum IfKind { Open, Unlikely, Counter }
 pub enum Op {
     Not, And, Or, If(IfKind), Because, SoThat, Before, After, While,
     Says, Believes, Knows, Wants, AsksWhether, AsksFor(Role),
+    // Appended for the B2 constructions (6L1 group b): a main clause with a relative clause on a shared node;
+    // a fact and the fact against it; a cause and its result; an action and the event it guards against; an
+    // event and its unreal comparison; a holder and what is wished; a holder and what is caused.
+    Rel, Although, Result, InCase, AsIf, Wishes, Causes,
 }
 
 impl Op {
     /// True when the first argument is the holder, an entity.
     pub fn has_holder(self) -> bool {
-        matches!(self, Op::Says | Op::Believes | Op::Knows | Op::Wants | Op::AsksWhether | Op::AsksFor(_))
+        matches!(self, Op::Says | Op::Believes | Op::Knows | Op::Wants | Op::AsksWhether | Op::AsksFor(_) | Op::Wishes | Op::Causes)
     }
     /// The fewest and most arguments.
     pub fn arity(self) -> (usize, usize) {

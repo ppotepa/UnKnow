@@ -95,6 +95,7 @@ pub(super) fn attr_tokens(a: &Attrs) -> Vec<String> {
                 Aspect::Ongoing => "a:ong",
                 Aspect::Done => "a:done",
                 Aspect::Habit => "a:hab",
+                Aspect::DoneOngoing => "a:doneong",
             }
             .into(),
         );
@@ -134,6 +135,13 @@ pub(super) fn op_name(op: Op) -> String {
         Op::Knows => "Knows".into(),
         Op::Wants => "Wants".into(),
         Op::AsksWhether => "AsksWhether".into(),
+        Op::Rel => "Rel".into(),
+        Op::Although => "Although".into(),
+        Op::Result => "Result".into(),
+        Op::InCase => "InCase".into(),
+        Op::AsIf => "AsIf".into(),
+        Op::Wishes => "Wishes".into(),
+        Op::Causes => "Causes".into(),
         Op::AsksFor(r) => format!("AsksFor.{}", r.name()),
     }
 }
@@ -156,6 +164,13 @@ fn op_from_name(s: &str) -> Option<Op> {
         "Knows" => Op::Knows,
         "Wants" => Op::Wants,
         "AsksWhether" => Op::AsksWhether,
+        "Rel" => Op::Rel,
+        "Although" => Op::Although,
+        "Result" => Op::Result,
+        "InCase" => Op::InCase,
+        "AsIf" => Op::AsIf,
+        "Wishes" => Op::Wishes,
+        "Causes" => Op::Causes,
         _ => return s.strip_prefix("AsksFor.").and_then(Role::from_name).map(Op::AsksFor),
     })
 }
@@ -395,6 +410,7 @@ fn parse_event(at: usize, toks: &[&str]) -> Result<Node, Error> {
                     "ong" => Aspect::Ongoing,
                     "done" => Aspect::Done,
                     "hab" => Aspect::Habit,
+                    "doneong" => Aspect::DoneOngoing,
                     _ => return syn(at, "state, ong, done or hab"),
                 });
             }

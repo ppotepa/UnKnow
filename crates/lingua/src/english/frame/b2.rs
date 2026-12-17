@@ -122,7 +122,15 @@ pub(super) fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
             cores.push(rest);
         }
     }
-    cores.into_iter().find_map(|core| conditional(core, text, cx).or_else(|| attitude(core, text, cx)).or_else(|| indirect(core, text, cx)))
+    cores.into_iter().find_map(|core| {
+        conditional(core, text, cx)
+            .or_else(|| attitude(core, text, cx))
+            .or_else(|| indirect(core, text, cx))
+            .or_else(|| concession(core, text, cx))
+            .or_else(|| trailing(core, text, cx))
+            .or_else(|| tagged(core, text, cx))
+            .or_else(|| causative(core, text, cx))
+    })
 }
 
 /// "If you had come, I would have stayed.": the if clause, a comma, the consequence.
@@ -192,6 +200,8 @@ pub(super) fn attitude(core: &str, text: &str, cx: &LanguageContext) -> Option<R
                 _ => continue,
             },
             // "I want to go home.": the holder wants the event of which it is the agent (6L7; `Say::infinitive`)
+            // "I wish I had more coins." (row "wish with the past"): the proposition is one step back
+            "wish" | "wishes" => (Op::Wishes, 1),
             "want" | "wants" if words.get(i + 1).is_some_and(|n| n.eq_ignore_ascii_case("to")) => (Op::Wants, 2),
             _ => continue,
         };
@@ -207,7 +217,7 @@ pub(super) fn attitude(core: &str, text: &str, cx: &LanguageContext) -> Option<R
         // the event wanted has the holder as its subject: "I want to go home" reads "I go home" inside
         let rest = if op == Op::Wants { format!("{} {}", holder_words.join(" "), words[i + skip..].join(" ")) } else { words[i + skip..].join(" ") };
         for c in simple_clauses(&clauses_text(&rest)) {
-            let frames = if op == Op::Says || matches!(op, Op::Believes | Op::Knows) {
+            let frames = if op == Op::Says || matches!(op, Op::Believes | Op::Knows | Op::Wishes) {
                 let mut v = unshifted(&c.group);
                 v.extend(super::joined_frames(&c.group));
                 v
@@ -226,7 +236,7 @@ pub(super) fn attitude(core: &str, text: &str, cx: &LanguageContext) -> Option<R
                     like.certainty = mcl::Certainty::Heard;
                     like.source = mcl::Source::Told(who);
                 }
-                if matches!(op, Op::Believes | Op::Knows | Op::Wants) {
+                if matches!(op, Op::Believes | Op::Knows | Op::Wants | Op::Wishes) {
                     // what the holder holds is said under any act: the line's opening and the act's own words decide
                     for merge in [false, true] {
                         let Some(m) = over_named(op, Some(holder.clone()), hnames.clone(), &[&inner], &like, merge) else { continue };
@@ -243,6 +253,57 @@ pub(super) fn attitude(core: &str, text: &str, cx: &LanguageContext) -> Option<R
             }
         }
         return None;
+    }
+    None
+}
+
+/// Two clauses read from two texts, each under its frames, joined by `op` (the second one step back when `back`): the
+/// message is accepted only when the composer says it as the line.
+fn joined2(op: Op, a: &str, b: &str, back: bool, text: &str, cx: &LanguageContext) -> Option<Reading> {
+    for ca in simple_clauses(&clauses_text(a)) {
+        for cb in simple_clauses(&clauses_text(b)) {
+            let fbs = if back { unshifted(&cb.group) } else { super::joined_frames(&cb.group) };
+            for fa in super::joined_frames(&ca.group) {
+                for fb in &fbs {
+                    let (Some(ma), Some(mb)) = (part(&ca, &fa, cx), part(&cb, fb, cx)) else { continue };
+                    let Some(m) = over(op, None, &[&ma, &mb], &ma) else { continue };
+                    if let Some(r) = found(&m, &ca, text, &fa) {
+                        return Some(r);
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+/// "Even though it is late, I will work." (row "although"): the fact, a comma, the fact set against it.
+fn concession(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading> {
+    let rest = core.strip_prefix("Even though ").or_else(|| core.strip_prefix("even though "))?;
+    let (fact, against) = rest.split_once(", ")?;
+    joined2(Op::Although, fact, against, false, text, cx)
+}
+
+/// "Take a rope in case the road is wet.", "He talks as if he knew the mayor.", "The road was so wet that we turned back.":
+/// a main clause and what follows its joining words (rows "in case", "as if", "so ... that").
+fn trailing(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading> {
+    if let Some((a, b)) = core.split_once(" in case ") {
+        if let Some(r) = joined2(Op::InCase, a, b, false, text, cx) {
+            return Some(r);
+        }
+    }
+    if let Some((a, b)) = core.split_once(" as if ") {
+        if let Some(r) = joined2(Op::AsIf, a, b, true, text, cx) {
+            return Some(r);
+        }
+    }
+    if let Some((a, b)) = core.split_once(" that ") {
+        if let Some(at) = a.rfind(" so ") {
+            let cause = format!("{}{}", &a[..at], &a[at + 3..]);
+            if let Some(r) = joined2(Op::Result, &cause, b, false, text, cx) {
+                return Some(r);
+            }
+        }
     }
     None
 }
@@ -266,8 +327,70 @@ fn passive_told(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading>
     None
 }
 
+/// "The bridge was built last year, wasn't it?" (row "tag question"): the statement read as it is, with the act asked and the
+/// certainty `Guess`; accepted when the composer says that message as the line.
+fn tagged(_core: &str, text: &str, cx: &LanguageContext) -> Option<Reading> {
+    let body = text.strip_suffix('?')?;
+    let (stmt, tag) = body.rsplit_once(", ")?;
+    let tw: Vec<&str> = tag.split(' ').collect();
+    let pron = |w: &str| matches!(w.to_lowercase().as_str(), "i" | "you" | "he" | "she" | "it" | "we" | "they");
+    if !(tw.len() == 2 && pron(tw[1]) || tw.len() == 3 && pron(tw[1]) && tw[2] == "not") {
+        return None;
+    }
+    let r = super::direct(&format!("{stmt}."), cx)?;
+    let frame = r.utt.content.as_ref()?.frame.clone()?;
+    let mut m = *frame.message.clone()?;
+    if m.act != mcl::Act::Assert {
+        return None;
+    }
+    m.act = mcl::Act::AskIf;
+    m.certainty = mcl::Certainty::Guess;
+    if m.validate().is_ok() && worded_as(&m, text) {
+        return found_frame(m, &frame);
+    }
+    None
+}
+
+/// "I had the roof repaired." (row "causative have"): read as the passive "The roof was repaired." under `Causes` of the
+/// holder.
+fn causative(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading> {
+    let words: Vec<&str> = core.trim_end_matches('.').split(' ').collect();
+    if words.len() < 4 {
+        return None;
+    }
+    let aux = match words[1] {
+        "had" => "was",
+        "have" | "has" => "is",
+        _ => return None,
+    };
+    let holder_words = vec![words[0].to_string()];
+    let mut hnames: Vec<String> = Vec::new();
+    let holder = node_of_n(&holder_words, cx, &mut hnames)?;
+    if !matches!(holder, Node::En(_)) {
+        return None;
+    }
+    let (np, last) = (words[2..words.len() - 1].join(" "), words[words.len() - 1]);
+    let mut chars = np.chars();
+    let np: String = chars.next()?.to_uppercase().chain(chars).collect();
+    let r = super::direct(&format!("{np} {aux} {last}."), cx)?;
+    let frame = r.utt.content.as_ref()?.frame.clone()?;
+    let inner = *frame.message.clone()?;
+    for merge in [false, true] {
+        let Some(m) = over_named(Op::Causes, Some(holder.clone()), hnames.clone(), &[&inner], &inner, merge) else { continue };
+        if worded_as(&m, text) {
+            return found_frame(m, &frame);
+        }
+    }
+    None
+}
+
 /// A reading of a message whose act is already chosen, kept with the clause's frame.
 fn found_as(m: Message, _c: &Clause, f: &Frame) -> Option<Reading> {
+    found_frame(m, f)
+}
+
+/// As [`found_as`], with no clause.
+fn found_frame(m: Message, f: &Frame) -> Option<Reading> {
     let act = m.act;
     let event = m.nodes.iter().find_map(|n| match n {
         Node::Ev { concept, .. } => super::super::adapt::from_legend(*concept),
@@ -444,7 +567,7 @@ fn fronted(text: &str, word: &str, lead: &str) -> Option<String> {
 fn synonyms(text: &str) -> Option<String> {
     let mut t = text.to_string();
     let mut changed = false;
-    for (from, to) in [("Provided that ", "If "), ("As soon as ", "After "), (" as soon as ", " after "), ("'d better ", " should "), (" had better ", " should "), (" am supposed to ", " should "), (" is supposed to ", " should "), (" are supposed to ", " should "), (" was supposed to ", " should "), (" were supposed to ", " should ")] {
+    for (from, to) in [("Although ", "Even though "), (" although ", " even though "), (" as though ", " as if "), ("Provided that ", "If "), ("As soon as ", "After "), (" as soon as ", " after "), ("'d better ", " should "), (" had better ", " should "), (" am supposed to ", " should "), (" is supposed to ", " should "), (" are supposed to ", " should "), (" was supposed to ", " should "), (" were supposed to ", " should ")] {
         if t.contains(from) {
             t = t.replace(from, to);
             changed = true;

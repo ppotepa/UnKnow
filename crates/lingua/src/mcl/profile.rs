@@ -137,6 +137,9 @@ fn op_level(op: Op) -> Level {
         Op::And | Op::Or | Op::Because | Op::Wants => Level::A2,
         Op::If(IfKind::Open) | Op::SoThat | Op::Before | Op::After | Op::While => Level::B1,
         Op::If(IfKind::Unlikely) | Op::If(IfKind::Counter) => Level::B2,
+        // TSV: "defining relative clause" B1; "so ... that", "in case", "as if", "wish with the past" and the causative B2.
+        Op::Rel => Level::B1,
+        Op::Although | Op::Result | Op::InCase | Op::AsIf | Op::Wishes | Op::Causes => Level::B2,
         Op::Says | Op::Believes | Op::Knows | Op::AsksWhether | Op::AsksFor(_) => Level::B1,
     }
 }
@@ -150,6 +153,8 @@ fn ev_level(a: &Attrs) -> Level {
     match a.aspect {
         Some(Aspect::Ongoing) => l = max_level(l, ongoing_level(a)),
         Some(Aspect::Done) => l = max_level(l, done_level(a)),
+        // TSV: "present perfect continuous" B2.
+        Some(Aspect::DoneOngoing) => l = max_level(l, Level::B2),
         _ => {}
     }
     max_level(l, modality_level(a.modality))
@@ -192,6 +197,10 @@ fn with_root(m: &Message, id: NodeId) -> Message {
 }
 
 fn lower_attrs(a: &mut Attrs, p: &Profile) {
+    // A perfect progressive above the level is an ongoing event.
+    if a.aspect == Some(Aspect::DoneOngoing) && Level::B2 > p.speak {
+        a.aspect = Some(Aspect::Ongoing);
+    }
     // (1) a perfect above the level is dropped; a present-tense done event becomes past.
     if a.aspect == Some(Aspect::Done) && done_level(a) > p.speak {
         a.aspect = None;

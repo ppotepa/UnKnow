@@ -78,6 +78,13 @@ pub(super) fn construct(m: &Message, who: &Who, style: Style) -> Result<Vec<Piec
         Op::Wants => Piece::Text(sentence(&wants(&b, &args, &shape, neg, style)?)),
         Op::Not => return Err(Gap::Unsupported("a negation of a negation")),
         Op::AsksWhether => Piece::Clause(wonders(&b, &args, &shape, neg)?),
+        Op::Although => Piece::Text(sentence(&although(&b, &args, &shape, neg, style)?)),
+        Op::InCase => Piece::Clause(subordinate(&b, &args, "in case", &shape, neg)?),
+        Op::AsIf => Piece::Text(sentence(&as_if(&b, &args, &shape, neg, style)?)),
+        Op::Result => Piece::Text(sentence(&result(&b, &args, &shape, neg, style)?)),
+        Op::Wishes => Piece::Clause(wishes(&b, &args, &shape, neg)?),
+        Op::Causes => Piece::Text(sentence(&causes(&b, &args, neg, style)?)),
+        Op::Rel => return Err(Gap::Unsupported("a relative clause (not written yet)")),
         Op::AsksFor(_) => return Err(Gap::Unsupported("a question about a proposition (not written yet)")),
     };
     let mut out = Vec::new();
@@ -524,4 +531,126 @@ fn backshift(v: &mut VerbGroup) {
             }
         }
     }
+}
+
+/// "Even though it is late, I will work." (6L1, row "although"; B2): the fact, a comma, the fact set against it.
+fn although(b: &B, args: &[NodeId], shape: &Shape, neg: bool, style: Style) -> Result<Vec<String>, Gap> {
+    if neg {
+        return Err(Gap::Unsupported("a negation of a concession (not written yet)"));
+    }
+    let [fact, against] = args else {
+        return Err(Gap::Unsupported("a concession with one side"));
+    };
+    let (fid, fneg) = prop(b.m, *fact)?;
+    let (aid, aneg) = prop(b.m, *against)?;
+    let c = b.clause(fid, fneg, &statement_shape()?)?;
+    let m = b.clause(aid, aneg, shape)?;
+    let mut words = vec!["even".to_string(), "though".to_string()];
+    words.extend(segment(&c, style)?);
+    if let Some(last) = words.last_mut() {
+        last.push(',');
+    }
+    words.extend(segment(&m, style)?);
+    Ok(words)
+}
+
+/// "He talks as if he knew the mayor." (row "as if"; B2): the event, "as if", the unreal comparison one step back.
+fn as_if(b: &B, args: &[NodeId], shape: &Shape, neg: bool, style: Style) -> Result<Vec<String>, Gap> {
+    if neg {
+        return Err(Gap::Unsupported("a negation of a comparison (not written yet)"));
+    }
+    let [main, unreal] = args else {
+        return Err(Gap::Unsupported("a comparison with one side"));
+    };
+    let (mid, mneg) = prop(b.m, *main)?;
+    let (uid, uneg) = prop(b.m, *unreal)?;
+    let m = b.clause(mid, mneg, shape)?;
+    let mut u = b.clause(uid, uneg, &statement_shape()?)?;
+    backshift(&mut u.verb);
+    let mut words = segment(&m, style)?;
+    words.extend(["as".to_string(), "if".to_string()]);
+    words.extend(segment_with(&u, style, true)?);
+    Ok(words)
+}
+
+/// "The road was so wet that we turned back." (row "so ... that"; B2): the cause clause with "so" before its
+/// quality, then "that" and the result.
+fn result(b: &B, args: &[NodeId], shape: &Shape, neg: bool, style: Style) -> Result<Vec<String>, Gap> {
+    if neg {
+        return Err(Gap::Unsupported("a negation of a result (not written yet)"));
+    }
+    let [cause, effect] = args else {
+        return Err(Gap::Unsupported("a result with one side"));
+    };
+    let (cid, cneg) = prop(b.m, *cause)?;
+    let (eid, eneg) = prop(b.m, *effect)?;
+    let c = b.clause(cid, cneg, shape)?;
+    let e = b.clause(eid, eneg, &statement_shape()?)?;
+    let quality = c.args.iter().any(|(f, a)| *f == Function::Complement && matches!(a, Arg::Adj(_)))
+        || c.args.iter().any(|(f, a)| *f == Function::Complement && matches!(a, Arg::Noun(n) if matches!(n.head, NounHead::Noun(_)) && n.det == Det::None));
+    if !quality || !c.adjuncts.is_empty() || !c.joined.is_empty() {
+        return Err(Gap::Unsupported("a result whose cause has no quality to be 'so' (not written yet)"));
+    }
+    let mut words = segment(&c, style)?;
+    let at = words.len().saturating_sub(1);
+    words.insert(at, "so".to_string());
+    words.push("that".to_string());
+    words.extend(segment(&e, style)?);
+    Ok(words)
+}
+
+/// "I wish I had more coins." (row "wish with the past"; B2): the holder wishes, the proposition one step back.
+fn wishes(b: &B, args: &[NodeId], shape: &Shape, neg: bool) -> Result<Clause, Gap> {
+    let [holder, event] = args else {
+        return Err(Gap::Unsupported("a wish with no proposition"));
+    };
+    let (pid, pneg) = prop(b.m, *event)?;
+    let verb = reporting_verb("wish", false, shape, neg);
+    let mut inner = b.clause(pid, pneg, &statement_shape()?)?;
+    backshift(&mut inner.verb);
+    Ok(Clause {
+        kind: ClauseType::Statement,
+        verb,
+        args: vec![
+            (Function::Subject, who_arg(b, *holder, Case::Subject)?),
+            (Function::Object, Arg::Clause(Box::new(inner), Embed::Bare)),
+        ],
+        adjuncts: Vec::new(),
+        joined: Vec::new(),
+    })
+}
+
+/// "I had the roof repaired." (row "causative have"; B2): the holder "had" (or "has", "have") and what is done as the
+/// participle of the proposition said in the passive, whose agent is not known.
+fn causes(b: &B, args: &[NodeId], neg: bool, style: Style) -> Result<Vec<String>, Gap> {
+    if neg {
+        return Err(Gap::Unsupported("a negation of a causative (not written yet)"));
+    }
+    let [holder, event] = args else {
+        return Err(Gap::Unsupported("a causative with no proposition"));
+    };
+    let (pid, pneg) = prop(b.m, *event)?;
+    if pneg {
+        return Err(Gap::Unsupported("a negated event that is caused (not written yet)"));
+    }
+    let inner = b.clause(pid, false, &statement_shape()?)?;
+    let mut words = segment(&inner, style)?;
+    let n = words.len();
+    if n < 3 || !matches!(words[n - 2].as_str(), "was" | "were" | "is" | "are") {
+        return Err(Gap::Unsupported("a caused event that is not said in the passive (not written yet)"));
+    }
+    let past = matches!(words[n - 2].as_str(), "was" | "were");
+    let plural_holder = matches!(who_arg(b, *holder, Case::Subject)?, Arg::Noun(NounGroup { head: NounHead::Pronoun(Pronoun { number: Number::Plural, .. }), .. }));
+    words.remove(n - 2);
+    let head = Clause {
+        kind: ClauseType::Statement,
+        verb: VerbGroup { lemma: "have", tense: if past { Tense::Past } else { Tense::Present }, perfect: false, progressive: false, passive: false, modal: None, negative: false },
+        args: vec![(Function::Subject, who_arg(b, *holder, Case::Subject)?)],
+        adjuncts: Vec::new(),
+        joined: Vec::new(),
+    };
+    let _ = plural_holder;
+    let mut out = segment(&head, style)?;
+    out.extend(words);
+    Ok(out)
 }
