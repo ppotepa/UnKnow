@@ -4,7 +4,8 @@
 //! kin in the household, the years since they came to the town and one or two things they like. A world with no
 //! bios (a test town) holds none of that, and its people refuse ("I won't say.": the realizer has no "I would
 //! rather not say.", and a bare refusal reads "No."). Words missing, nearest used: "lived here for N years" (the
-//! years are said as "I have 12 years here."), sister, brother, spouse and parent ("I have a family.").
+//! years are said as "I have 12 years here."; the legend has no "lived" with a duration), sister, wife, husband, mother, father, son
+//! and daughter (no sex is modelled: spouse, parent and sibling are said).
 //!
 //! 5L3b: the reader now reads "What are you doing?", "What do you like?", "Do you have a family?" and "How long
 //! have you lived here?". What are you doing is the routine's activity now (`world::Person::slot_at`), told
@@ -310,8 +311,8 @@ fn years(a: &Ask) -> Option<SpeechPlan> {
     Some(Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Name(text)).register(a.reg).said())
 }
 
-/// Kin: "I have a child." when a child shares the home, "I have a family." when other kin do, and "I have
-/// no family." when none do; for "Do you have a child?" without one, "I have no child.". A world with no
+/// Kin: "I have a child." when a child shares the home, else "I have a spouse.", "I have a parent." or "I have a
+/// sibling." for the first of those that does, and "I have no family." when none do; for "Do you have a child?" without one, "I have no child.". A world with no
 /// bios (a test town) holds only the household, told as before: "I live at X with A and B."
 fn family(a: &Ask, child: bool) -> Option<SpeechPlan> {
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
@@ -327,10 +328,13 @@ fn family(a: &Ask, child: bool) -> Option<SpeechPlan> {
             have().thing(Np::A(Concept::Child)).said()
         } else if child {
             have().thing(Np::Bare(Concept::Child)).no().said()
-        } else if bio.kin.is_empty() {
-            have().thing(Np::Bare(Concept::Family)).no().said()
+        } else if let Some(k) = [(Kin::Spouse, Concept::Spouse), (Kin::Parent, Concept::Parent), (Kin::Sibling, Concept::Sibling)]
+            .into_iter()
+            .find(|(k, _)| bio.kin.iter().any(|&(_, o)| o == *k))
+        {
+            have().thing(Np::A(k.1)).said()
         } else {
-            have().thing(Np::A(Concept::Family)).said()
+            have().thing(Np::Bare(Concept::Family)).no().said()
         });
     }
     let home = world.place(p.home).name.clone();

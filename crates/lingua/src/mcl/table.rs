@@ -1,8 +1,8 @@
-// The 319 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
+// The 326 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
 use super::legend::{Class, Entry};
 
 /// The concepts, by index.
-pub const CONCEPTS: [Entry; 319] = [
+pub const CONCEPTS: [Entry; 326] = [
     Entry { name: "Be", class: Class::Event, signature: "theme quality|place [time]", joins: "english Be" },
     Entry { name: "Have", class: Class::Event, signature: "agent theme [amount time]", joins: "english Have; StateKey has; Own" },
     Entry { name: "Want", class: Class::Event, signature: "agent theme|topic", joins: "english Want; Mode::Wants" },
@@ -322,4 +322,11 @@ pub const CONCEPTS: [Entry; 319] = [
     Entry { name: "Wash", class: Class::Event, signature: "agent [theme]", joins: "make clean; 5L7" },
     Entry { name: "Forge", class: Class::Place, signature: "-", joins: "a smith's hearth and workplace; 6L9" },
     Entry { name: "Purse", class: Class::Thing, signature: "[amount holder place]", joins: "a small bag for coins; 6L9" },
+    Entry { name: "Spouse", class: Class::Person, signature: "-", joins: "husband or wife; 4S4" },
+    Entry { name: "Parent", class: Class::Person, signature: "-", joins: "mother or father; 4S4" },
+    Entry { name: "Sibling", class: Class::Person, signature: "-", joins: "brother or sister; 4S4" },
+    Entry { name: "Cloudy", class: Class::Quality, signature: "-", joins: "of a sky with cloud; 4S5" },
+    Entry { name: "Foggy", class: Class::Quality, signature: "-", joins: "of air with fog; 4S5" },
+    Entry { name: "Rainy", class: Class::Quality, signature: "-", joins: "of a day with rain; 4S5" },
+    Entry { name: "Snowy", class: Class::Quality, signature: "-", joins: "of a day with snow; 4S5" },
 ];

@@ -302,11 +302,15 @@ pub enum Quality {
     Rude,
     Lost,
     Hurt,
+    Cloudy,
+    Foggy,
+    Rainy,
+    Snowy,
 }
 
 impl Quality {
     /// The qualities added with legend version 2, in the order of the legend.
-    pub const MORE: [Quality; 56] = [
+    pub const MORE: [Quality; 60] = [
         Quality::Hot,
         Quality::Cold,
         Quality::Warm,
@@ -363,6 +367,10 @@ impl Quality {
         Quality::Rude,
         Quality::Lost,
         Quality::Hurt,
+        Quality::Cloudy,
+        Quality::Foggy,
+        Quality::Rainy,
+        Quality::Snowy,
     ];
 
     /// The row of the legend, for the qualities that have one: "right" and "sure" are not
@@ -433,6 +441,10 @@ impl Quality {
             Quality::Rude => M(308),
             Quality::Lost => M(309),
             Quality::Hurt => M(310),
+            Quality::Cloudy => M(322),
+            Quality::Foggy => M(323),
+            Quality::Rainy => M(324),
+            Quality::Snowy => M(325),
         })
     }
 

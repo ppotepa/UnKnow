@@ -272,6 +272,10 @@ pub enum Concept {
     Quarrel,
     Frighten,
     Ruin,
+    // The kin that carry no sex, for what a person says of the household (4S4).
+    Spouse,
+    Parent,
+    Sibling,
 }
 
 use Concept::*;
@@ -288,8 +292,8 @@ pub const ALL: [Concept; 115] = [
         Go, Come, Live, Do, Own, Find, Look, Eat, Sleep, WorkV, Promise, See, Say, Ask, HelpV, Stay, Meet, Open,
     ];
 
-    /// The 119 concepts the reader understands that a villager does not yet say, in order of the enum.
-    pub const MORE: [Concept; 119] = [
+    /// The 122 concepts the reader understands that a villager does not yet say, in order of the enum.
+    pub const MORE: [Concept; 122] = [
         Newcomer, Host, Keeper, Clerk, Acolyte, Weaver, Potter, Tailor, Cooper, Basketmaker, Seed, Spade, Spear, Bow,
         Jerkin, Coat, Draught, Tonic, Meat, Hide, Lamp, Shelf, Counter, Barrel, Chest, Bench, Hearth, Altar, Anvil,
         Crate, Bush, Flower, Stores, Iron, Clay, Cloth, Paper, Grain, Shrine, Square, Well, Boar, Wolf, Deer,
@@ -299,6 +303,7 @@ pub const ALL: [Concept; 115] = [
         LoreSkill, News, Illness, Mistake, Rain, Weather, Trouble, Danger, Shortage, Season, Family, Like, Distance,
         Duration, Happen, Talk, NoticeBoard, Arrive, Remember, Lose, Brother, Harvest, Mill, Market, Start, Leave, Year, Earlier,
         North, Coast, Helper, Hear, Use, Wash, Attack, Kill, Quarrel, Frighten, Ruin,
+        Spouse, Parent, Sibling,
     ];
 
     /// Every concept: [`Concept::ALL`] and [`Concept::MORE`].
@@ -558,6 +563,9 @@ pub const ALL: [Concept; 115] = [
             Quarrel => 45,
             Frighten => 46,
             Ruin => 47,
+            Spouse => 319,
+            Parent => 320,
+            Sibling => 321,
         })
     }
 }

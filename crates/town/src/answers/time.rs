@@ -2,7 +2,8 @@
 //! 4S5; docs/lingua.md 13.6 for the answer). The world models the hour (`GameTime`), the day (counted
 //! as the status line counts it: the first day of the game is day 61) and the four seasons of 28 days.
 //! The weather is the day's (`sim::weather`, a function of the seed, the day and the season), said
-//! with the qualities the language has: fine, warm, cold, dry, wet, cool.
+//! with the qualities the language has: fine (warm in summer, cold in winter) for a clear day, cloudy, rainy,
+//! snowy and foggy.
 //!
 //! Parts of the day are the town's own (as `motive.rs` and `speech.rs` keep them): morning from 5 to
 //! 10, day from 11 to 16, evening from 17 to 20, night otherwise. "Late" is evening or night.
@@ -15,8 +16,6 @@
 //! a season is named as a name ("It is summer.").
 //! The answer to a yes-or-no question is the fact stated ("It is late.", "It isn't late."), since no
 //! plan says "Yes, it is evening.": "Yes" comes with no clause, and a bare part of the day plural.
-//! Missing words, nearest used: the language has no cloudy, foggy, raining or snowing, so a clear day
-//! is fine (warm in summer, cold in winter), a cloudy one dry, rain wet, snow cold and fog cool.
 use kernel::{GameTime, Season};
 use sim::weather::{weather_of, Weather};
 use super::Said;
@@ -120,10 +119,10 @@ fn weather_quality(w: Weather, season: Season) -> Quality {
         (Weather::Clear, Season::Summer) => Quality::Warm,
         (Weather::Clear, Season::Winter) => Quality::Cold,
         (Weather::Clear, _) => Quality::Fine,
-        (Weather::Cloudy, _) => Quality::Dry,
-        (Weather::Rain, _) => Quality::Wet,
-        (Weather::Snow, _) => Quality::Cold,
-        (Weather::Fog, _) => Quality::Cool,
+        (Weather::Cloudy, _) => Quality::Cloudy,
+        (Weather::Rain, _) => Quality::Rainy,
+        (Weather::Snow, _) => Quality::Snowy,
+        (Weather::Fog, _) => Quality::Foggy,
     }
 }
 

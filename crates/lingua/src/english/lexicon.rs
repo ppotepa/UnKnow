@@ -300,6 +300,10 @@ pub const LEX: &[Lex] = &[
     verb(Quarrel, ["quarrel", "quarrels", "quarrelled", "quarrelled", "quarrelling"], Some(Say)),
     verb(Frighten, ["frighten", "frightens", "frightened", "frightened", "frightening"], Some(Do)),
     verb(Ruin, ["ruin", "ruins", "ruined", "ruined", "ruining"], Some(Do)),
+    // The kin without a sex (4S4).
+    human(Spouse, "spouse", "spouses"),
+    human(Parent, "parent", "parents"),
+    human(Sibling, "sibling", "siblings"),
 ];
 
 /// The spellings of two words that are read as one unit before any single word: the entries of `LEX`
@@ -473,6 +477,10 @@ pub const QUALITY_WORDS: &[(&str, Quality)] = &[
     ("rude", Quality::Rude),
     ("lost", Quality::Lost),
     ("hurt", Quality::Hurt),
+    ("cloudy", Quality::Cloudy),
+    ("foggy", Quality::Foggy),
+    ("rainy", Quality::Rainy),
+    ("snowy", Quality::Snowy),
     ("pleased", Quality::Happy),
 ];
 

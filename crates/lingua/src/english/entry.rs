@@ -46,7 +46,7 @@ pub struct Entry {
 /// Every entry: the present lexicon, every verb of the valency, every irregular word, the nouns of
 /// the legend and common adjectives and adverbs.
 #[allow(clippy::large_const_arrays)]
-pub const ENTRIES: [Entry; 1001] = [
+pub const ENTRIES: [Entry; 1008] = [
     Entry { lemma: "person", cat: Cat::Noun, concept: Some(Concept(62)), irregular: Some(&["people", "persons"]), class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "man", cat: Cat::Noun, concept: Some(Concept(63)), irregular: Some(&["men"]), class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "woman", cat: Cat::Noun, concept: Some(Concept(64)), irregular: Some(&["women"]), class: None, register: Register::Neutral, level: Level::A1 },
@@ -1048,6 +1048,13 @@ pub const ENTRIES: [Entry; 1001] = [
     Entry { lemma: "happen", cat: Cat::Verb, concept: Some(Concept(233)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "mistake", cat: Cat::Noun, concept: Some(Concept(236)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "stew", cat: Cat::Noun, concept: Some(Concept(88)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+    Entry { lemma: "spouse", cat: Cat::Noun, concept: Some(Concept(319)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+    Entry { lemma: "parent", cat: Cat::Noun, concept: Some(Concept(320)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+    Entry { lemma: "sibling", cat: Cat::Noun, concept: Some(Concept(321)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+    Entry { lemma: "cloudy", cat: Cat::Adj, concept: Some(Concept(322)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+    Entry { lemma: "foggy", cat: Cat::Adj, concept: Some(Concept(323)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+    Entry { lemma: "rainy", cat: Cat::Adj, concept: Some(Concept(324)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+    Entry { lemma: "snowy", cat: Cat::Adj, concept: Some(Concept(325)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
 ];
 
 /// The entries of a lemma, one for each category it has.
