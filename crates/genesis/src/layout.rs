@@ -351,7 +351,7 @@ impl Builder {
         }
     }
 
-    /// A field of crops inside an unbroken fence, with one gate of dirt in the middle of the south side.
+    /// A field of crops inside an unbroken fence, with one open gate in the middle of the south side.
     fn farm(&mut self, x: i32, y: i32, w: i32, h: i32, number: usize) {
         for yy in y - 1..=y + h {
             for xx in x - 1..=x + w {
@@ -359,7 +359,8 @@ impl Builder {
                 let tile = if inside {
                     Tile::Field
                 } else if xx == x + w / 2 && yy == y + h {
-                    Tile::Dirt
+                    // The way into the field is a gate in the fence, open.
+                    Tile::GateOpen
                 } else {
                     Tile::Fence
                 };

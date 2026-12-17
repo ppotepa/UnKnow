@@ -38,6 +38,12 @@ pub fn mask_at(map: &Map, p: Pos, is: impl Fn(Tile) -> bool) -> u8 {
     })
 }
 
+/// Whether a tile belongs to a fence line: a fence, or a gate in it, shut or open. Fences and gates
+/// join each other by the same rule as every other kind.
+pub fn is_fence_line(t: Tile) -> bool {
+    matches!(t, Tile::Fence | Tile::Gate | Tile::GateOpen)
+}
+
 /// The shape of a piece, from how many of its sides join and which.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Joint {

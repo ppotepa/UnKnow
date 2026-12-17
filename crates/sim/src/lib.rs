@@ -5,6 +5,7 @@ mod errand;
 mod hold;
 mod path;
 mod digest;
+pub mod weather;
 #[cfg(test)]
 mod tests;
 
@@ -493,6 +494,11 @@ impl Sim {
     /// The current game time.
     pub fn now(&self) -> GameTime {
         self.now
+    }
+
+    /// The weather of today: a function of the seed, the day and the season (`weather::weather_of`).
+    pub fn weather(&self) -> weather::Weather {
+        weather::weather_of(self.world.params.seed, self.now.day(), self.now.season())
     }
 
     /// The bodies of all people, indexed by `PersonId`.

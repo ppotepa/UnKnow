@@ -1,7 +1,8 @@
 //! Questions about the time, the day and the season, answered from what the world models (masterplan
 //! 4S5; docs/lingua.md 13.6 for the answer). The world models the hour (`GameTime`), the day (counted
 //! as the status line counts it: the first day of the game is day 61) and the four seasons of 28 days.
-//! It models no weather, so a question about rain or the weather is answered "I don't know.".
+//! The weather is the day's (`sim::weather`, a function of the seed, the day and the season), said
+//! with the qualities the language has: fine, warm, cold, dry, wet, cool.
 //!
 //! Parts of the day are the town's own (as `motive.rs` and `speech.rs` keep them): morning from 5 to
 //! 10, day from 11 to 16, evening from 17 to 20, night otherwise. "Late" is evening or night.
@@ -9,13 +10,15 @@
 //! The language gives a reading of each of these lines (the reader of `lingua/.../read.rs`, or the
 //! older parser for "Is it late?"), so each is answered: "What time is it?", "What
 //! day is it?", "What season is it?", "Is it winter?", "Is it summer?" and "Is it late?". "Will it rain?"
-//! and "How is the weather?" are read too (the reader's rain and weather), and answered "I don't know."
-//! as above. No time line is unread. The realizer has no season or weather word as a predicate:
+//! and "How is the weather?" are read too (the reader's rain and weather), and answered with the
+//! day's weather ("It is wet."). No time line is unread. The realizer has no season or weather word as a predicate:
 //! a season is named as a name ("It is summer.").
 //! The answer to a yes-or-no question is the fact stated ("It is late.", "It isn't late."), since no
 //! plan says "Yes, it is evening.": "Yes" comes with no clause, and a bare part of the day plural.
-//! Weather is answered "I don't know.", not "I can't say.": no plan says "can't" with "say".
+//! Missing words, nearest used: the language has no cloudy, foggy, raining or snowing, so a clear day
+//! is fine (warm in summer, cold in winter), a cloudy one dry, rain wet, snow cold and fog cool.
 use kernel::{GameTime, Season};
+use sim::weather::{weather_of, Weather};
 use super::Said;
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Utterance, Wh};
@@ -37,7 +40,7 @@ enum Target {
     Day,
     /// "Is it winter?": the season now.
     Season,
-    /// "Will it rain?": not modelled.
+    /// "Will it rain?", "How is the weather?": the weather of the day.
     Weather,
 }
 
@@ -108,6 +111,25 @@ fn the(concept: Concept) -> Say {
 /// The plan of the answer to a question of this file's (`asks`), or none when it is not one. What is
 /// not known is "I don't know."
 pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
+    reply_in(0, a, act, c)
+}
+
+/// The quality that says the weather of a day in a season.
+fn weather_quality(w: Weather, season: Season) -> Quality {
+    match (w, season) {
+        (Weather::Clear, Season::Summer) => Quality::Warm,
+        (Weather::Clear, Season::Winter) => Quality::Cold,
+        (Weather::Clear, _) => Quality::Fine,
+        (Weather::Cloudy, _) => Quality::Dry,
+        (Weather::Rain, _) => Quality::Wet,
+        (Weather::Snow, _) => Quality::Cold,
+        (Weather::Fog, _) => Quality::Cool,
+    }
+}
+
+/// `reply` for the world of a seed: the weather is that world's (`reply` uses seed 0, for a caller
+/// that has no world to hand).
+pub fn reply_in(seed: u64, a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     let t = target(act, c)?;
     let now = a.now;
     let say = match t {
@@ -115,7 +137,10 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
         Target::Season => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(season_word(now.season()).to_string())),
         Target::Late => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).quality(Quality::Late).negated(!matches!(part(now), Concept::Evening | Concept::Night)),
         Target::Day => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(format!("day {}", now.day() + 1))),
-        Target::Weather => return Some(Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).said()),
+        Target::Weather => {
+            let q = weather_quality(weather_of(seed, now.day(), now.season()), now.season());
+            Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).quality(q)
+        }
     };
     Some(say.certainty(Certainty::Sure).register(a.reg).said())
 }
@@ -197,14 +222,14 @@ mod tests {
     }
 
     #[test]
-    fn the_weather_is_not_modelled() {
-        // "Will it rain?" is read (`read.rs`: the rain of an `AskIf`); the world models no rain, so it gives "I don't know.".
+    fn the_weather_is_told_from_the_day() {
+        // "Will it rain?" is read (`read.rs`: the rain of an `AskIf`) and answered with the day's weather.
         let mut k = Content::new(Concept::Be);
         k.agent = Arg::Third(2);
         k.thing = Arg::Thing { concept: Concept::Rain, det: Det::Bare, referent: None };
         assert!(asks(Act::AskIf, Some(&k)));
         let a = Ask { now: at(60, 9), reg: Register::Plain };
-        assert_eq!(Engine.realize(&reply(&a, Act::AskIf, &k).expect("a question"), &LanguageContext::everything()).text, DONT);
+        assert_ne!(Engine.realize(&reply(&a, Act::AskIf, &k).expect("a question"), &LanguageContext::everything()).text, DONT);
     }
 
     #[test]
@@ -214,8 +239,8 @@ mod tests {
         assert_eq!(ask("What time is it?", at(60, 19)), "It is the evening.");
         assert_eq!(ask("What day is it?", at(60, 9)), "It is day 61.");
         assert_eq!(ask("Is it winter?", at(28, 9)), "It is summer.");
-        assert_eq!(ask("Will it rain?", at(60, 9)), DONT);
-        assert_eq!(ask("How is the weather?", at(60, 9)), DONT);
+        assert_ne!(ask("Will it rain?", at(60, 9)), DONT);
+        assert_ne!(ask("How is the weather?", at(60, 9)), DONT);
     }
 
     #[test]

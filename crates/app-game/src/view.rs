@@ -14,7 +14,7 @@ use world::{rooms, Activity, Expression, Pos, Tile};
 /// Which of the four neighbours of a fence tile are fences too: the neighbour rule of `world::joint`,
 /// the same one the studio's fence sheets are drawn from.
 fn fence_mask(map: &world::Map, x: i32, y: i32) -> u8 {
-    world::joint::mask_at(map, Pos::new(x, y), |t| matches!(t, Tile::Fence | Tile::Gate))
+    world::joint::mask_at(map, Pos::new(x, y), |t| world::joint::is_fence_line(t))
 }
 
 fn art(tile: Tile) -> TileArt {
@@ -34,9 +34,9 @@ fn art(tile: Tile) -> TileArt {
         Tile::Well => TileArt::Well,
         Tile::Stall => TileArt::Stall,
         Tile::Bridge => TileArt::Bridge,
-        // A gate is drawn as its fence until the game draws the art crate's gates; open it is a way through.
-        Tile::Gate => TileArt::Fence,
-        Tile::GateOpen => TileArt::Path,
+        // A gate is the ground under it (grass shut, dirt open) with the art crate's gate drawn over it (`gate_over`).
+        Tile::Gate => TileArt::Grass,
+        Tile::GateOpen => TileArt::Dirt,
     }
 }
 
@@ -325,14 +325,35 @@ pub(crate) fn paint(c: &mut Canvas, mut list: Vec<Layer>, cam: (i32, i32), t: i3
 }
 
 /// Draws a tile again but for its ground, so that what is drawn under it shows round it.
+/// One tile of the world at (x, y): the tile set's art, and for a gate the art crate's gate over its ground.
+fn tile_here(c: &mut Canvas, x: i32, y: i32, t: i32, tile: Tile, variant: u32, age: u64, mask: u8) {
+    tiles::tile_joined(c, x, y, t, art(tile), variant, age, mask);
+    if matches!(tile, Tile::Gate | Tile::GateOpen) {
+        gate_over(c, x, y, t, tile == Tile::GateOpen, variant, mask);
+    }
+}
+
+/// The gate of the art crate over its tile, turned to the fence line it stands in (`art::joint::gate`).
+fn gate_over(c: &mut Canvas, x: i32, y: i32, t: i32, open: bool, variant: u32, mask: u8) {
+    let cell = art::joint::gate(mask, open, variant as u64, t);
+    for j in 0..cell.h {
+        for i in 0..cell.w {
+            let v = cell.px[(j * cell.w + i) as usize];
+            if v != art::CLEAR {
+                c.pixel(x + i, y + j, v);
+            }
+        }
+    }
+}
+
 fn upright_again(c: &mut Canvas, tile: Tile, x: i32, y: i32, t: i32, variant: u32, mask: u8) {
     let colours = ground(tile);
     if colours.is_empty() {
-        tiles::tile_joined(c, x, y, t, art(tile), variant, 0, mask);
+        tile_here(c, x, y, t, tile, variant, 0, mask);
         return;
     }
     let mut scratch = platform::Frame::new(t.max(1) as usize, t.max(1) as usize);
-    tiles::tile_joined(&mut Canvas::new(&mut scratch), 0, 0, t, art(tile), variant, 0, mask);
+    tile_here(&mut Canvas::new(&mut scratch), 0, 0, t, tile, variant, 0, mask);
     for py in 0..t {
         for px in 0..t {
             let colour = scratch.pixels[(py * t + px) as usize];
@@ -373,11 +394,11 @@ pub fn game(c: &mut Canvas, g: &Game) {
                 let variant = draw(world.params.seed, stream::TERRAIN, tx as i64 as u64, ty as i64 as u64, 0) as u32;
                 let here = world.map.get(Pos::new(tx, ty));
                 let mask = match here {
-                    Tile::Fence | Tile::Gate => fence_mask(&world.map, tx, ty),
+                    Tile::Fence | Tile::Gate | Tile::GateOpen => fence_mask(&world.map, tx, ty),
                     Tile::Wall if lit.iter().any(|p| in_footprint(p, tx, ty)) => tiles::LIT,
                     _ => 0,
                 };
-                tiles::tile_joined(c, tx * t - cam_x, ty * t - cam_y, t, art(here), variant, g.anim, mask);
+                tile_here(c, tx * t - cam_x, ty * t - cam_y, t, here, variant, g.anim, mask);
                 if tall(here) > 0 {
                     uprights.push((tx, ty, here, variant, mask));
                 } else if !sources.is_empty() {

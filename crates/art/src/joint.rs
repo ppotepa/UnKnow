@@ -57,6 +57,18 @@ pub fn draw(kind: Kind, mask: u8, seed: u64, size: i32) -> Cell {
     }
 }
 
+/// A gate in a fence line, by the mask of its fence neighbours (the same rule as the fence's): drawn
+/// across an east-west line, turned when the line runs north to south (a join north or south and
+/// none east or west).
+pub fn gate(mask: u8, open: bool, seed: u64, size: i32) -> Cell {
+    let cell = buildings::draw(if open { Part::GateOpen } else { Part::Gate }, seed, size);
+    if (has(mask, NORTH) || has(mask, SOUTH)) && !has(mask, EAST) && !has(mask, WEST) {
+        cell.transposed()
+    } else {
+        cell
+    }
+}
+
 /// The sheet of a kind: one cell for each mask in `world::joint::MASKS`, in order. A fence adds
 /// the gate closed and open, and two broken fences and two whole ones on a straight.
 pub fn sheet(kind: Kind, seed: u64, size: i32) -> Vec<Cell> {

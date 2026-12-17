@@ -385,7 +385,7 @@ impl Builder {
         self.push_place(kind, name, Pos::new(x, y), w, h, door, true);
     }
 
-    /// A field inside an unbroken fence with one gate of dirt in the middle of the
+    /// A field inside an unbroken fence with one open gate in the middle of the
     /// south side, on the first open ground found scanning the south first.
     fn farm(&mut self, x0: i32, x1: i32, number: usize, small: bool) {
         let (fw, fh) = if small { (5, 4) } else { (self.rng.range(6, 8), self.rng.range(4, 5)) };
@@ -409,7 +409,8 @@ impl Builder {
                 let tile = if inside {
                     Tile::Field
                 } else if xx == x + w / 2 && yy == y + h {
-                    Tile::Dirt
+                    // The way into the field is a gate in the fence, open.
+                    Tile::GateOpen
                 } else {
                     Tile::Fence
                 };

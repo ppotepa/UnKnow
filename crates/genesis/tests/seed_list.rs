@@ -127,7 +127,7 @@ fn every_farm_fence_is_closed_with_one_gate() {
                     ring_tiles.insert(p);
                     match w.map.get(p) {
                         Tile::Fence => {}
-                        Tile::Dirt => gaps.push(p),
+                        Tile::GateOpen => gaps.push(p),
                         other => return Err(format!("{} (place {}): fence ring broken by {other:?} at {x},{y}", f.name, f.id.0)),
                     }
                 }
