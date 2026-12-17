@@ -114,6 +114,111 @@ pub(crate) fn alive(who: &mut Person, anim: u64, id: PersonId, standing: bool) {
     who.blink = standing && (anim + 53 * n).is_multiple_of(210);
 }
 
+/// What a figure is doing, from the real state of the person: the body's motion, the town's talk around
+/// them, their routine and what they hold. `action_of` picks the animation from it, and nothing here is
+/// random: the same state gives the same action.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub(crate) struct Doing {
+    /// Walking (the body moves).
+    pub moving: bool,
+    /// Moving at the faster pace: the player running, a resident hurrying (anxious).
+    pub hurrying: bool,
+    /// A bubble of the person's speech is up, or they are in the player's conversation as the one who answers.
+    pub speaking: bool,
+    /// Standing near someone who speaks.
+    pub listening: bool,
+    /// At work at their place, by the trade: hammer, dig or tend.
+    pub working: Option<Action>,
+    /// Swinging an axe at a tree (the player, after a tree is felled).
+    pub chopping: bool,
+}
+
+/// The action of the figure for a state: a blow at a tree before everything, then motion, then speech,
+/// then attention, then work, and standing when none of these.
+pub(crate) fn action_of(d: &Doing) -> Action {
+    if d.chopping {
+        Action::Chop
+    } else if d.moving {
+        if d.hurrying { Action::Run } else { Action::Walk }
+    } else if d.speaking {
+        Action::Talk
+    } else if d.listening {
+        Action::Listen
+    } else if let Some(work) = d.working {
+        work
+    } else {
+        Action::Idle
+    }
+}
+
+/// The action of a trade at work: a smith or a carpenter hammers, a farmer digs, anyone else tends
+/// (a counter, a hearth, a bench).
+pub(crate) fn craft_of(trade: &str) -> Action {
+    match trade {
+        "smith" | "carpenter" => Action::Hammer,
+        "farmer" => Action::Dig,
+        _ => Action::Tend,
+    }
+}
+
+/// The frame, 0 to 3, of an action at the animation clock `tick`, each person out of step with the
+/// rest by their id. Pure: the same clock gives the same frame. A walk changes frame every 6 ticks (as
+/// it always has), a run every 4, a speaker's mouth every 8, a listener's nod every 20.
+pub(crate) fn frame_of(action: Action, tick: u64, id: PersonId) -> u8 {
+    let per = match action {
+        Action::Idle => return 0,
+        Action::Walk => 6,
+        Action::Run => 4,
+        Action::Talk => 8,
+        Action::Listen => 20,
+        Action::Hammer => 10,
+        Action::Dig => 14,
+        Action::Tend => 12,
+        Action::Chop => 6,
+    };
+    ((tick / per + id.0 as u64) % 4) as u8
+}
+
+/// The turn from one tile to another as a facing: along the longer way, the vertical when equal.
+pub(crate) fn turn_to(from: world::Pos, to: world::Pos) -> Option<sim::Facing> {
+    let (dx, dy) = (to.x - from.x, to.y - from.y);
+    match (dx, dy) {
+        (0, 0) => None,
+        _ if dx.abs() > dy.abs() => Some(if dx < 0 { sim::Facing::Left } else { sim::Facing::Right }),
+        _ => Some(if dy < 0 { sim::Facing::Up } else { sim::Facing::Down }),
+    }
+}
+
+/// How near, in tiles, a person stands to hear a speaker and turn to them.
+const EARSHOT: i32 = 3;
+
+/// Who is speaking now and where: the people with a bubble up and the one who answers the player.
+pub(crate) fn speakers(g: &crate::game::Game) -> Vec<(PersonId, world::Pos)> {
+    let mut out: Vec<(PersonId, world::Pos)> = g.bubbles.iter().filter(|b| b.until > g.age).map(|b| (b.who, g.tile_of(b.who))).collect();
+    if let Some(c) = &g.conv {
+        if !out.iter().any(|s| s.0 == c.who) {
+            out.push((c.who, g.tile_of(c.who)));
+        }
+    }
+    out
+}
+
+/// The real state of a person now, and the way they turn to a speaker if they listen. `moving` and
+/// `hurrying` come from the body (the player's from the keys); the rest from the town and the game.
+pub(crate) fn doing_of(g: &crate::game::Game, who: PersonId, moving: bool, hurrying: bool, speakers: &[(PersonId, world::Pos)]) -> (Doing, Option<sim::Facing>) {
+    let here = g.tile_of(who);
+    let speaking = speakers.iter().any(|s| s.0 == who);
+    let nearest = speakers.iter().filter(|s| s.0 != who && s.1.steps_to(here) <= EARSHOT).min_by_key(|s| (s.1.steps_to(here), s.0));
+    let listening = !moving && !speaking && nearest.is_some();
+    let turn = nearest.filter(|_| listening).and_then(|s| turn_to(here, s.1));
+    let working = (!moving && g.room.is_none() && who != g.player && g.sim.bodies()[who.index()].activity == world::Activity::Work).then(|| craft_of(&g.sim.world().person(who).trade));
+    let chopping = who == g.player && g.chop.is_some_and(|(at, _)| g.anim.saturating_sub(at) < CHOP_FRAMES && g.anim >= at);
+    (Doing { moving, hurrying: moving && hurrying, speaking, listening, working, chopping }, turn)
+}
+
+/// How long the swing of an axe at a felled tree lasts, in animation frames: two rounds of four frames.
+pub(crate) const CHOP_FRAMES: u64 = 48;
+
 /// The seed the art crate draws a person's small details from.
 pub(crate) fn seed_of(who: PersonId) -> u64 {
     who.0 as u64 + 1

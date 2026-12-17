@@ -509,6 +509,11 @@ impl Sim {
         }
     }
 
+    /// Whether the person is hurrying now (anxious enough to move at the faster pace): the game shows a run.
+    pub fn hurrying(&self, who: PersonId) -> bool {
+        self.hurry[who.index()]
+    }
+
     /// A person's tension right now.
     pub fn tension(&self, who: PersonId) -> Tension {
         self.evaluate(who.index(), self.now.0)

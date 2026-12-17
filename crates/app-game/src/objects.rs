@@ -221,7 +221,20 @@ pub(crate) fn perform(g: &mut Game, goal: Goal, a: Action) -> bool {
     match out.change {
         Change::None => {}
         Change::Fell => match fell(g, at) {
-            Ok(wood) => text = format!("You fell the tree and take {wood} wood."),
+            Ok(wood) => {
+                text = format!("You fell the tree and take {wood} wood.");
+                // The swing of the axe is the figure's chop, turned to the tree, for 48 frames.
+                let me = g.player_tile();
+                let (dx, dy) = (at.x - me.x, at.y - me.y);
+                let turn = if dx.abs() > dy.abs() {
+                    if dx < 0 { sim::Facing::Left } else { sim::Facing::Right }
+                } else if dy < 0 {
+                    sim::Facing::Up
+                } else {
+                    sim::Facing::Down
+                };
+                g.chop = Some((g.anim, turn));
+            }
             Err(e) => {
                 g.say_toast(e);
                 return false;
