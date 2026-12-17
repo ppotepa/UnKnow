@@ -46,7 +46,7 @@ pub struct Entry {
 /// Every entry: the present lexicon, every verb of the valency, every irregular word, the nouns of
 /// the legend and common adjectives and adverbs.
 #[allow(clippy::large_const_arrays)]
-pub const ENTRIES: [Entry; 1009] = [
+pub const ENTRIES: [Entry; 1010] = [
     Entry { lemma: "person", cat: Cat::Noun, concept: Some(Concept(62)), irregular: Some(&["people", "persons"]), class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "man", cat: Cat::Noun, concept: Some(Concept(63)), irregular: Some(&["men"]), class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "woman", cat: Cat::Noun, concept: Some(Concept(64)), irregular: Some(&["women"]), class: None, register: Register::Neutral, level: Level::A1 },
@@ -258,6 +258,8 @@ pub const ENTRIES: [Entry; 1009] = [
     Entry { lemma: "forget", cat: Cat::Verb, concept: None, irregular: Some(&["forgot", "forgotten"]), class: Some(VerbClass::Cognition), register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "remember", cat: Cat::Verb, concept: Some(Concept(52)), irregular: None, class: Some(VerbClass::Cognition), register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "believe", cat: Cat::Verb, concept: Some(Concept(53)), irregular: None, class: Some(VerbClass::Cognition), register: Register::Neutral, level: Level::B1 },
+    // "I wish I had more coins." (6L1): the verb of `Op::Wishes`, which has no concept of its own
+    Entry { lemma: "wish", cat: Cat::Verb, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::B2 },
     Entry { lemma: "guess", cat: Cat::Verb, concept: None, irregular: None, class: Some(VerbClass::Cognition), register: Register::Informal, level: Level::B1 },
     Entry { lemma: "wonder", cat: Cat::Verb, concept: None, irregular: None, class: Some(VerbClass::Cognition), register: Register::Neutral, level: Level::B1 },
     Entry { lemma: "doubt", cat: Cat::Verb, concept: None, irregular: None, class: Some(VerbClass::Cognition), register: Register::Neutral, level: Level::B2 },

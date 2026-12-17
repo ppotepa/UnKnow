@@ -138,7 +138,10 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
         if *role == Role::Topic {
             // "What happened?", "What are people talking about?": what happens or is talked of may be the thing asked
             let asked = matches!(held, Node::En(Ent::Asked | Ent::Unknown)) && matches!(legend::name_of(concept), "Happen" | "Talk");
-            if !is_prop(held) && !asked {
+            // "Do you know the baker?", "I don't know of a road.": one knows a person or a thing as well as a fact
+            // (decision 55, 2026-12-17)
+            let known = matches!(held, Node::En(_)) && legend::name_of(concept) == "Know";
+            if !is_prop(held) && !asked && !known {
                 return Err(Invalid::TopicNotProposition(*child));
             }
         } else if matches!(held, Node::Ev { .. } | Node::Op { .. }) {

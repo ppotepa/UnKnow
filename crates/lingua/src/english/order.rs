@@ -306,7 +306,9 @@ fn embedded_words(c: &Clause, e: &Embed) -> Result<Vec<String>, &'static str> {
         Embed::That => (Some("that"), matches!(kind, ClauseType::Statement)),
         Embed::Whether => (Some("whether"), matches!(kind, ClauseType::Statement | ClauseType::YesNo)),
         Embed::Wh(_) => (None, matches!(kind, ClauseType::Wh(_))),
-        Embed::ToInf | Embed::Ing | Embed::Bare => return Err("this embedding is not written yet (packet 4L8)"),
+        // a statement with no word before it: "I wish I had an axe." (6L1)
+        Embed::Bare => (None, matches!(kind, ClauseType::Statement)),
+        Embed::ToInf | Embed::Ing => return Err("this embedding is not written yet (packet 4L8)"),
     };
     if !fits {
         return Err("the clause does not fit its introducing word");

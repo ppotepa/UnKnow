@@ -166,6 +166,7 @@ pub enum Embed {
     Wh(crate::mcl::Role),
     ToInf,
     Ing,
+    /// A statement with no word before it ("I wish I had an axe.").
     Bare,
 }
 

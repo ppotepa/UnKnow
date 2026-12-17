@@ -113,6 +113,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 52 | A language profile per person (2026-12-17): the level of understanding and of speaking, the vocabulary, the accuracy, the wordiness and the depth of embedding. The default is the full speaker and changes no line; a newcomer is B1; a non-native speaker gets A2 to C1 by openness. What a profile cannot say is simplified, not refused; its slips are made after the composition and never above its level. | in force; [lingua.md](lingua.md) 8.2 |
 | 53 | MCL gains a role `until` (2026-12-17, 6L8): a time node, allowed on every event, appended to the canonical order. | in force; [lingua.md](lingua.md) 7.4 |
 | 54 | MCL gains, for the B2 constructions (2026-12-17, 6L1 group b): operators `Rel` (relative clauses), `Although`, `Result` ("so ... that"), `InCase`, `AsIf`, `Wishes`, `Causes` (causative "have"), the aspect `DoneOngoing` (perfect continuous), and a tag question as `AskIf` with certainty `Guess`. All appended (operator bytes 32 to 38), so no older message changes. | in force, built but for the composer of `Rel`; [lingua.md](lingua.md) 7.4 |
+| 55 | `Know` may hold an entity in its topic (2026-12-17): one knows a person or a thing as well as a fact ("Do you know the baker?", "I don't know of a road."). The topic of every other event stays a proposition (with the asked or unknown thing of `Happen` and `Talk`). | in force; [lingua.md](lingua.md) 7.4; `mcl/valid.rs` |
 
 ## 5. Open questions for the owner
 

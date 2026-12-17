@@ -1295,7 +1295,15 @@ fn tag_question(b: &B, p: &Prop, style: Style) -> Result<String, Gap> {
     let Some(Node::Ev { concept, roles, .. }) = b.node(p.id) else {
         return Err(Gap::Unsupported("a tag for something that is not an event"));
     };
-    let role = if matches!(legend::name_of(*concept), "Be" | "Cost") { Role::Theme } else { Role::Agent };
+    // the subject of a passive (an agent nobody names) is what is done to: "The bridge was built, wasn't it?"
+    let passive = roles.iter().any(|(r, id)| *r == Role::Agent && matches!(b.node(*id), Some(Node::En(Ent::Unknown))));
+    let role = if matches!(legend::name_of(*concept), "Be" | "Cost") {
+        Role::Theme
+    } else if passive {
+        if roles.iter().any(|(r, _)| *r == Role::Patient) { Role::Patient } else { Role::Theme }
+    } else {
+        Role::Agent
+    };
     let Some((_, subject)) = roles.iter().find(|(r, _)| *r == role) else {
         return Err(Gap::Unsupported("a tag for an event with no subject"));
     };

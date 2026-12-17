@@ -440,7 +440,8 @@ fn invalid_list_is_refused_with_a_reason() {
         (msg("n0 Ev Sleep agent:n1 theme:n1 | n1 En speaker"), Invalid::RoleNotAllowed(n(0), Role::Theme)),
         (msg("n0 Ev Sleep agent:n1 agent:n1 | n1 En speaker"), Invalid::RoleNotAllowed(n(0), Role::Agent)),
         (
-            msg("n0 Ev Know agent:n1 topic:n2 | n1 En speaker | n2 En unknown"),
+            // one knows a person or a thing (decision 55), but says a fact, not a thing
+            msg("n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 En unknown"),
             Invalid::TopicNotProposition(n(2)),
         ),
         (

@@ -45,7 +45,8 @@ pub struct Class {
 #[cfg(test)]
 /// The harm verbs the packet names. 3L7 holds them in `entry.rs`, but the reader reads only
 /// `lexicon.rs` and this table, so they are written here with their reader concepts.
-const EXEMPT: [&str; 4] = ["steal", "attack", "hit", "rob"];
+/// Words written here and in the entries alike: the harm verbs, and `wish`, which the composer of `Op::Wishes` needs (6L1).
+const EXEMPT: [&str; 5] = ["steal", "attack", "hit", "rob", "wish"];
 
 /// The table, class by class.
 pub const CLASSES: &[Class] = &[

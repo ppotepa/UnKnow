@@ -388,6 +388,27 @@ fn attitude(b: &B, op: Op, args: &[NodeId], shape: &Shape, neg: bool) -> Result<
         return Err(Gap::Unsupported("a habit reported in the past: the backshift of a habit is not written yet"));
     }
     let mut inner = b.clause(pid, pneg, &statement_shape()?)?;
+    // "I was told that the inn serves hot meals." (6L1, row "passive reporting with told"): a report of what someone
+    // nobody names said is told to the speaker, in the passive, and the told clause keeps its own tense
+    let told = report && op == Op::Says && !neg && matches!(b.m.nodes.get(holder.0 as usize), Some(Node::En(Ent::Unknown)));
+    if told {
+        let me = Arg::Noun(NounGroup {
+            det: Det::None,
+            adjectives: Vec::new(),
+            head: NounHead::Pronoun(Pronoun { person: Person::First, number: Number::Singular, case: Case::Subject, sex: None }),
+            number: Number::Singular,
+            quantity: None,
+            of: None,
+            relative: None,
+        });
+        return Ok(Clause {
+            kind: ClauseType::Statement,
+            verb: VerbGroup { lemma: "tell", tense: Tense::Past, perfect: false, progressive: false, passive: true, modal: None, negative: false },
+            args: vec![(Function::Subject, me), (Function::Object, Arg::Clause(Box::new(inner), Embed::That))],
+            adjuncts: Vec::new(),
+            joined: Vec::new(),
+        });
+    }
     if report {
         backshift(&mut inner.verb);
     }

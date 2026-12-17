@@ -118,14 +118,14 @@ B1	function	warm opening	Well, I have bread.	yes	yes
 B2	conditional	second conditional	If I had more money, I would rent a room.	yes	yes	yes
 B2	conditional	third conditional	If you had told me, I would have come.	yes	yes	yes
 B2	conditional	mixed conditional	If I had left earlier, I would be at home now.	yes	yes	yes
-B2	conditional	unless	Unless it rains, we start tomorrow.	no	no	
+B2	conditional	unless	Unless it rains, we start tomorrow.	yes	yes	yes
 B2	conditional	provided that	I will pay provided that the bread is fresh.	no	no	
-B2	conditional	wish with the past	I wish I had more coins.	no	no	
-B2	conditional	in case	Take a rope in case the road is wet.	no	no	
-B2	conditional	as if	He talks as if he knew the mayor.	no	no	
+B2	conditional	wish with the past	I wish I had more coins.	yes	yes	yes
+B2	conditional	in case	Take a rope in case the road is wet.	yes	yes	yes
+B2	conditional	as if	He talks as if he knew the mayor.	yes	yes	yes
 B2	tense	past perfect	I had already eaten when you came.	no	no	
-B2	tense	past perfect continuous	I had been waiting for an hour.	no	no	
-B2	tense	present perfect continuous	I have been walking since dawn.	no	no	
+B2	tense	past perfect continuous	I had been waiting for an hour.	yes	yes	yes
+B2	tense	present perfect continuous	I have been walking since dawn.	yes	yes	yes
 B2	tense	future continuous	I will be working here next week.	yes	yes	yes
 B2	tense	future perfect	By tomorrow I will have finished the work.	yes	yes	yes
 B2	modal	must be as deduction	You must be tired.	yes	yes	yes
@@ -134,26 +134,26 @@ B2	modal	might be as a guess	That might be the smith.	yes	yes	yes
 B2	modal	must have as past deduction	She must have left already.	yes	yes	yes
 B2	modal	should have as regret	I should have come earlier.	yes	yes	yes
 B2	modal	would rather	I'd rather stay here tonight.	no	no	
-B2	modal	be supposed to	You are supposed to pay first.	no	no	
-B2	modal	had better	You had better hurry.	no	no	
+B2	modal	be supposed to	You are supposed to pay first.	yes	no	
+B2	modal	had better	You had better hurry.	yes	no	
 B2	passive	passive with a by-agent	The wall was built by the smith.	no	no	
-B2	passive	present perfect passive	The bridge has been closed since the storm.	no	no	
-B2	passive	passive progressive	The inn is being repaired.	no	no	
-B2	passive	causative have	I had the roof repaired.	no	no	
+B2	passive	present perfect passive	The bridge has been closed since the storm.	yes	yes	yes
+B2	passive	passive progressive	The inn is being repaired.	yes	yes	yes
+B2	passive	causative have	I had the roof repaired.	yes	yes	yes
 B2	report	reported question with where	He asked me where I was going.	no	no	
 B2	report	reported command	She told me not to go to the forest.	no	no	
 B2	report	reported speech with backshift	The baker said he would be here tomorrow.	yes	yes	yes
-B2	report	passive reporting with told	I was told that the inn serves hot meals.	no	no	
+B2	report	passive reporting with told	I was told that the inn serves hot meals.	yes	yes	yes
 B2	question	embedded wh-question	Do you remember who sold you the axe?	yes	yes	yes
 B2	question	indirect polite question	Could you tell me what time the shop opens?	yes	yes	yes
 B2	question	whether or if after wonder	I wonder whether the shop is open.	yes	yes	yes
-B2	question	tag question with a past passive	The bridge was built last year, wasn't it?	no	no	
+B2	question	tag question with a past passive	The bridge was built last year, wasn't it?	yes	yes	yes
 B2	clause	non-defining relative clause	The smith, who lives by the river, is away.	no	no	
 B2	clause	relative clause with that	This is the road that leads to the farm.	no	no	
 B2	clause	relative clause with where	This is the town where I was born.	no	no	
-B2	clause	so ... that	The road was so wet that we turned back.	no	no	
-B2	clause	even though	Even though it is late, I will work.	no	no	
-B2	clause	as soon as	I will pay as soon as I can.	no	no	
+B2	clause	so ... that	The road was so wet that we turned back.	yes	yes	yes
+B2	clause	even though	Even though it is late, I will work.	yes	yes	yes
+B2	clause	as soon as	I will pay as soon as I can.	yes	no	
 B2	noun	neither ... nor	Neither the baker nor the smith knows him.	no	no	
 B2	noun	both ... and	Both the baker and the smith know him.	no	no	
 B2	verb	get used to	I am getting used to the quiet.	yes	no	

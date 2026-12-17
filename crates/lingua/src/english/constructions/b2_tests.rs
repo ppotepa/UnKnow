@@ -54,7 +54,21 @@ const CASES: &[Case] = &[
     case("If I had left earlier, I would be at home now.", "If you'd sold bread, I'd buy bread.", "Assert {H} | n0 Op If.counter n1 n2 | n1 Ev Sell agent:n3 theme:n5 t:past | n2 Ev Buy agent:n4 theme:n6 | n3 En addressee | n4 En speaker | n5 En D Bread | n6 En D Bread"),
     case("The baker said he would be here tomorrow.", "The baker said that you'd sell bread tomorrow.", "Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En D Baker given | n2 Ev Sell agent:n3 theme:n5 time:n4 t:fut | n3 En addressee | n4 En D Tomorrow | n5 En D Bread"),
     case("I think I'm lost.", "I think I'm lost.", "Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Lost"),
-    case("I wonder whether the shop is open.", "I wonder whether the shop is ready.", "Assert {H} | n0 Op AsksWhether n1 n2 | n1 En speaker | n2 Ev Be theme:n3 quality:n4 | n3 En D Shop given | n4 En D Ready"),
+    case("I wonder whether the shop is open.", "I wonder whether the shop is ready.", "Assert {H} | n0 Op AsksWhether n1 n2 | n1 En speaker | n2 Ev Be theme:n3 quality:n4 | n3 En D Shop given | n4 En D Ready"),    // built on 2026-12-17 (6L1 group a and b, 6L8 until)
+    case("Unless it rains, we start tomorrow.", "Unless you sell bread, the baker will buy bread.", "Assert {H} | n0 Op If.open n1 n2 | n1 Ev Sell agent:n3 theme:n5 neg | n2 Ev Buy agent:n4 theme:n6 t:fut | n3 En addressee | n4 En D Baker given | n5 En D Bread | n6 En D Bread"),
+    case("Even though it is late, I will work.", "Even though I'm tired, I'll cut wood.", "Assert {H} | n0 Op Although n1 n2 | n1 Ev Be theme:n3 quality:n4 | n2 Ev Cut agent:n3 theme:n5 t:fut | n3 En speaker | n4 En D Tired | n5 En D Wood"),
+    case("Take a rope in case the road is wet.", "I'll buy bread in case you're hungry.", "Assert {H} | n0 Op InCase n1 n2 | n1 Ev Buy agent:n3 theme:n4 t:fut | n2 Ev Be theme:n5 quality:n6 | n3 En speaker | n4 En D Bread | n5 En addressee | n6 En D Hungry"),
+    case("He talks as if he knew the mayor.", "You sell bread as if you knew the mayor.", "Assert {H} | n0 Op AsIf n1 n2 | n1 Ev Sell agent:n3 theme:n5 | n2 Ev Know agent:n3 topic:n4 | n3 En addressee | n4 En D Mayor given | n5 En D Bread"),
+    case("The road was so wet that we turned back.", "The bread was so good that I bought bread.", "Assert {H} | n0 Op Result n1 n2 | n1 Ev Be theme:n3 quality:n4 t:past | n2 Ev Buy agent:n5 theme:n6 t:past | n3 En D Bread given | n4 En D Good | n5 En speaker | n6 En D Bread"),
+    case("I wish I had more coins.", "I wish I had an axe.", "Assert {H} | n0 Op Wishes n1 n2 | n1 En speaker | n2 Ev Have agent:n3 theme:n4 | n3 En speaker | n4 En D Axe"),
+    case("I had the roof repaired.", "I had the bridge built.", "Assert {H} | n0 Op Causes n1 n2 | n1 En speaker | n2 Ev Build agent:n3 theme:n4 t:past | n3 En unknown | n4 En D Bridge given"),
+    case("I have been walking since dawn.", "I've been selling bread.", "Assert {H} | n0 Ev Sell agent:n1 theme:n2 t:now a:doneong | n1 En speaker | n2 En D Bread"),
+    case("I had been waiting for an hour.", "I'd been selling bread.", "Assert {H} | n0 Ev Sell agent:n1 theme:n2 t:past a:doneong | n1 En speaker | n2 En D Bread"),
+    case("The bridge was built last year, wasn't it?", "The bridge was built, wasn't it?", "AskIf sp:speaker ad:addressee c:Guess s:None | n0 Ev Build agent:n1 theme:n2 t:past | n1 En unknown | n2 En D Bridge given"),
+    case("The bridge has been closed since the storm.", "The bridge has been built.", "Assert {H} | n0 Ev Build agent:n1 theme:n2 t:now a:done | n1 En unknown | n2 En D Bridge given"),
+    case("The inn is being repaired.", "The bridge is being built.", "Assert {H} | n0 Ev Build agent:n1 theme:n2 t:now a:ong | n1 En unknown | n2 En D Bridge given"),
+    case("I was told that the inn serves hot meals.", "I was told that the baker sells bread.", "Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Sell agent:n3 theme:n4 | n3 En D Baker given | n4 En D Bread"),
+    case("Can I borrow your axe until tomorrow?", "Can I borrow your axe until tomorrow?", "Request {H} | n0 Ev Borrow agent:n1 theme:n2 source:n4 until:n5 | n1 En speaker | n2 En D Axe of:n3 given | n3 En addressee | n4 En unknown | n5 En D Tomorrow"),
 ];
 
 /// The message of a case.
@@ -123,7 +137,11 @@ fn said_polite(m: &Message) -> Result<String, Gap> {
 /// Lines whose stress or linking word MCL does not keep: read as the plain line, whose message they mean.
 const PLAIN_READ: &[(&str, &str, &str)] = &[
     ("I do like this place.", "I do sell bread.", "I sell bread."),
-    ("The bread is fresh. However, it is dear.", "However, the bread is dear.", "The bread is dear."),
+    ("The bread is fresh. However, it is dear.", "However, the bread is dear.", "The bread is dear."),    // read by their words as the plain line (6L1 group a, 2026-12-17)
+    ("I will pay as soon as I can.", "I'll buy bread as soon as the shop is ready.", "I'll buy bread after the shop is ready."),
+    ("You had better hurry.", "You had better sell bread.", "You should sell bread."),
+    ("You are supposed to pay first.", "You're supposed to sell bread.", "You should sell bread."),
+    ("Unless it rains, we start tomorrow.", "I'll go unless you come.", "Unless you come, I'll go."),
 ];
 
 #[test]
