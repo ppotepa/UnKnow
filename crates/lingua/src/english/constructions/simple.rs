@@ -1242,8 +1242,10 @@ impl<'a> B<'a> {
             }
         }
         let progressive = matches!(attrs.aspect, Some(Aspect::Ongoing | Aspect::DoneOngoing));
-        // a done event in the past is the past perfect ("I had already eaten.", 6L1); in the present the present perfect
-        if matches!(attrs.aspect, Some(Aspect::Done | Aspect::DoneOngoing)) {
+        // a done event in the present is the present perfect; in the past it is the simple past, by the convention of
+        // the worked lines ("I arrived here in the morning." is past and done), so the plain past perfect has no form
+        // yet; done and ongoing is the perfect in both ("I had been waiting.", 6L1)
+        if attrs.aspect == Some(Aspect::DoneOngoing) || (attrs.aspect == Some(Aspect::Done) && tense != Tense::Past) {
             perfect = true;
         }
         Ok(VerbGroup { lemma, tense, perfect, progressive, passive: false, modal, negative })

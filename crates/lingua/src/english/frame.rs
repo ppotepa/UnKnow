@@ -287,7 +287,7 @@ fn says(r: &Reading, text: &str) -> bool {
 
 use super::entry::entries_for;
 use super::lexicon::number_word;
-use super::morph::{analyse, Cat, Features, NForm, VForm};
+use super::morph::{analyse, verb_form, Cat, Features, NForm, VForm};
 use super::roles::{fill, Comps, Filled, Role as RRole, Roles};
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{Attrs, Message, Node, NodeId, Op, Role};
@@ -656,12 +656,21 @@ fn passive_message(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Messag
     }
     // The segmenter gives either the event's own verb marked passive ("was stolen" as steal), or "be" with the
     // participle after it ("was" + "stolen"; "has been" + "stolen"; "is" + "being repaired", 6L1).
+    // "The price is lost.", "The shop is closed.": a participle that is also a quality is the quality after "is",
+    // as the worked lines read it; with "been" or "being" it is the passive
+    let quality_word = |w: &str| analyse(w).iter().any(|a| a.cat == Cat::Adj);
     let (lemma, from, being) = if c.group.passive && c.group.lemma != "be" {
+        if !c.group.perfect && !c.group.progressive && quality_word(&verb_form(c.group.lemma, VForm::Participle)) {
+            return None;
+        }
         (c.group.lemma, 0, false)
     } else if c.group.lemma == "be" && !c.after.is_empty() {
         let being = lower(&c.after[0]) == "being";
         let at = usize::from(being);
         let part = lower(c.after.get(at)?);
+        if !being && !c.group.perfect && quality_word(&part) {
+            return None;
+        }
         let lemma = analyse(&part).into_iter().find(|a| a.cat == Cat::Verb && matches!(a.features, Features::Verb(VForm::Participle | VForm::Past)))?.lemma;
         (lemma, at + 1, being)
     } else {

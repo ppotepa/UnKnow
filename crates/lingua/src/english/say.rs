@@ -624,13 +624,6 @@ impl B {
             self.put(&mut roles, cands, &ok, id);
         }
         let counts = matches!(thing, Some(Np::Bare(_) | Np::Some(_) | Np::A(_) | Np::The(_) | Np::This(_) | Np::Det(..)));
-        // A name with a count ("3 sacks of flour"): the count is part of the name, as MCL has no count of a name (6L8).
-        let counted_name = match (thing, s.qty) {
-            (Some(Np::Name(text)), Some(n)) => Some(Np::Name(format!("{n} {text}"))),
-            _ => None,
-        };
-        let named_count = counted_name.is_some();
-        let thing = counted_name.as_ref().or(thing);
         if let Some(t) = thing {
             let id = self.np(t, if counts { s.qty } else { None }, owner);
             // what one knows is its topic ("I don't know of a road.", "Do you know the baker?"): Know has no theme
@@ -644,7 +637,8 @@ impl B {
             let id = self.np(p, None, None);
             self.put(&mut roles, &[Role::Place], &ok, id);
         }
-        if let (false, false, Some(n)) = (counts, named_count, s.qty) {
+        // a name with a count keeps its count in the amount role, as the adapter does (a name with digits is no name)
+        if let (false, Some(n)) = (counts, s.qty) {
             let id = self.push(Node::Nu { n, coins: false });
             self.put(&mut roles, &[Role::Amount], &ok, id);
         }
