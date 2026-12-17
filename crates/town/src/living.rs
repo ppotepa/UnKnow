@@ -140,6 +140,8 @@ pub struct Living {
     pub(crate) seen: Vec<u32>,
     /// What the last day brought, for a reader who wants it after `Life::morning` (packet 6S11); not hashed, not saved.
     pub last_report: LivingReport,
+    /// People who have left the town (`--remove-person`, E-08): they eat, work and cook no more.
+    gone: Vec<PersonId>,
 }
 
 // --- Choices that minds will take over later -------------------------------------------
@@ -240,6 +242,18 @@ fn spot(world: &World, place: PlaceId, n: i32) -> Pos {
 }
 
 impl Living {
+    /// A person leaves the town (`--remove-person`, E-08): from now they eat, work and cook no more.
+    pub fn remove_person(&mut self, who: PersonId) {
+        if !self.gone.contains(&who) {
+            self.gone.push(who);
+        }
+    }
+
+    /// Whether a person has left the town.
+    pub fn is_gone(&self, who: PersonId) -> bool {
+        self.gone.contains(&who)
+    }
+
     /// Furnishes the town from the generated world. Everything spawned is logged as an
     /// import, so `reconcile` holds from the first moment.
     pub fn seed(world: &World, seed: u64) -> Living {
@@ -258,6 +272,7 @@ impl Living {
             adopted: false,
             seen: Vec::new(),
             last_report: LivingReport::default(),
+            gone: Vec::new(),
         };
         for p in &world.people {
             l.ledger.open(Account::Person(p.id), default_coins(&p.trade));
@@ -560,6 +575,9 @@ impl Living {
 
     fn meals(&mut self, world: &World, day: u32, rep: &mut LivingReport) {
         for p in &world.people {
+            if self.gone.contains(&p.id) {
+                continue;
+            }
             if self.hunger(p.id) < WANTS_MEAL {
                 self.provision_home(world, p, day);
                 continue;
@@ -768,7 +786,8 @@ impl Living {
             return;
         }
         let yield_each = harvest_yield(world);
-        for p in world.people.iter().filter(|p| p.trade == "farmer") {
+        let gone = self.gone.clone();
+        for p in world.people.iter().filter(|p| p.trade == "farmer" && !gone.contains(&p.id)) {
             let spade = self.tool_of(p.id, Kind::Spade);
             let Some(spade) = spade else {
                 rep.idle_for_lack.push((p.id, Kind::Spade));
@@ -805,7 +824,8 @@ impl Living {
     fn supply_grain(&mut self, world: &World) {
         let Some(&tavern) = self.ovens.first() else { return };
         let Some(barrel) = self.find_at(Kind::Barrel, tavern) else { return };
-        for p in world.people.iter().filter(|p| p.trade == "farmer") {
+        let gone = self.gone.clone();
+        for p in world.people.iter().filter(|p| p.trade == "farmer" && !gone.contains(&p.id)) {
             let need = grain_keep(world).saturating_sub(self.total_at(Kind::Grain, tavern));
             if need == 0 {
                 return;
@@ -879,6 +899,9 @@ impl Living {
     /// `wood_target` (packet 2S9: one tree a day left the oven short when thirty people eat).
     fn fell_trees(&mut self, world: &World, day: u32, rep: &mut LivingReport) {
         let Some(who) = axe_holder(world) else { return };
+        if self.gone.contains(&who) {
+            return;
+        }
         for _ in 0..MAX_FELLS {
             if self.things.total(Kind::Wood) >= wood_target(world) {
                 return;
@@ -921,7 +944,8 @@ impl Living {
     }
 
     fn saw_planks(&mut self, world: &World, rep: &mut LivingReport) {
-        for p in world.people.iter().filter(|p| p.trade == "carpenter") {
+        let gone = self.gone.clone();
+        for p in world.people.iter().filter(|p| p.trade == "carpenter" && !gone.contains(&p.id)) {
             let shop = self.job[p.id.index()];
             // Wood the oven lacks goes back to it from the workshop before anything is sawn.
             if let Some(&tavern) = self.ovens.first() {
@@ -957,6 +981,9 @@ impl Living {
     fn cook(&mut self, world: &World, rep: &mut LivingReport) {
         for tavern in self.ovens.clone() {
             let Some(cook) = cook_of(world, &self.job, tavern) else { continue };
+            if self.gone.contains(&cook) {
+                continue;
+            }
             let Some(seller) = seller_of(world, &self.job, tavern) else { continue };
             let at = At::Room(tavern, spot(world, tavern, 3));
             let barrels: Vec<ThingId> =
@@ -1257,7 +1284,7 @@ impl Living {
             Some(_) => return None,
             None => ledger.entries().len(),
         };
-        let l = Living { things, terrain, ledger, last: has_last.then_some(last), hunger, job, ovens, seen_rev, start, wage_mark, adopted, seen, last_report: LivingReport::default() };
+        let l = Living { things, terrain, ledger, last: has_last.then_some(last), hunger, job, ovens, seen_rev, start, wage_mark, adopted, seen, last_report: LivingReport::default(), gone: Vec::new() };
         l.reconcile().ok()?;
         Some(l)
     }

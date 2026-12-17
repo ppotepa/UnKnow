@@ -231,6 +231,8 @@ pub struct Life {
     attention: Option<attention::Attention>,
     /// Belief about belief (5S9) used by the asking step; off by default (`profile`).
     nested: bool,
+    /// No resident speaks of their own accord (`--no-talk`, experiment E-09); off by default.
+    mute: bool,
 }
 
 impl Life {
@@ -247,7 +249,7 @@ impl Life {
         soc.minds.watch_changes(true);
         let seed = world.params.seed;
         let vectors = world.people.iter().map(|p| Vector::of(&p.temperament, seed, p.id)).collect();
-        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, needs: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat: speech::Chat::new(), culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default(), attention: None, nested: false }
+        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, needs: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat: speech::Chat::new(), culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default(), attention: None, nested: false, mute: false }
     }
 
     /// Puts another mind behind the door of choosing.
@@ -790,6 +792,20 @@ impl Life {
     /// `None`. Off by default; on, far residents take their once-a-minute turn less often.
     pub fn set_attention(&mut self, focus: Option<world::Pos>, cfg: attention::Config) {
         self.attention = focus.map(|f| attention::Attention::new(f, cfg, self.folk));
+    }
+
+    /// A person leaves the town (`--remove-person`, E-08): their work, meals and own talk stop. The
+    /// living world must be on (it holds the work); with it off nothing happens.
+    pub fn remove_person(&mut self, who: kernel::PersonId) {
+        if let Some(l) = self.living.as_mut() {
+            l.remove_person(who);
+        }
+    }
+
+    /// Turns residents' own talk off (`--no-talk`, E-09): the motive pass says nothing, so nothing is
+    /// asked, offered or told by choice; replies to a player and the old talk paths are not touched.
+    pub fn set_mute(&mut self, on: bool) {
+        self.mute = on;
     }
 
     /// Turns belief about belief on (`--nested on`, 5S9): chains are noted from tellings and the asking step uses them.

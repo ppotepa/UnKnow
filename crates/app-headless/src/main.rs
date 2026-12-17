@@ -42,6 +42,7 @@ mod person_reward;
 mod trainlog;
 mod weights;
 mod leader_run;
+mod bands;
 mod dialogs;
 #[cfg(test)] mod lines_pin;
 
@@ -53,6 +54,30 @@ use overmind::{Persona, Society};
 use sim::{Happening, Sim};
 use town::{Board, Ctx, Life, Report};
 use world::{Params, Sheet, Skill, Temperament};
+
+/// `WHO:DAY` of `--plant-rumour` and `--plant-false`.
+fn plant_arg(word: &str, flag: &str) -> std::io::Result<(u32, u32)> {
+    let bad = || std::io::Error::other(format!("{flag} needs WHO:DAY, a person number and a day from 1"));
+    let (who, day) = word.split_once(':').ok_or_else(bad)?;
+    let (who, day) = (who.parse::<u32>().map_err(|_| bad())?, day.parse::<u32>().map_err(|_| bad())?);
+    if day == 0 { return Err(bad()); }
+    Ok((who, day))
+}
+
+/// Gives a person one belief, as hearsay (a rumour: an incident of code 1 at the first place, on the day) or as told
+/// with high confidence (false: the person after them feels contempt for the one after that, which no deed bears out).
+fn plant(town: &mut Town, who: u32, rumour: bool, day: u32) {
+    use know::claim::build::{feels, incident};
+    let n = town.sim.world().people.len() as u32;
+    if n == 0 { return; }
+    let now = town.sim.now();
+    let held = if rumour {
+        know::Held::own(incident(1, kernel::PlaceId(0), day), world::Evidence::Hearsay, Unit::from_percent(50), now)
+    } else {
+        know::Held::own(feels(kernel::PersonId((who + 1) % n), world::Feeling::Contempt, kernel::PersonId((who + 2) % n)), world::Evidence::Told, Unit::from_percent(90), now)
+    };
+    town.soc.minds.learn_held(kernel::PersonId(who % n), held);
+}
 
 fn percent(value: Unit) -> u32 {
     value.0 as u32 * 100 / 65535
@@ -689,6 +714,13 @@ fn main() -> std::io::Result<()> {
   --attention off|on        Levels of cognitive detail (7S1) around the middle of the map, as there is no player (default off; moves the hash)\n\
   --memory off|on           Recall counts, emotional weight, and heavy beliefs kept as rumours after their source (packet 5S8; default off)\n\
   --leader off|calm|neurotic  Each morning the villagers report to a leader who posts tasks, hires and pays wages (packet 6S11; off by default)\n\
+  --chain off|on            The leader's chain of 6S8 (reports, tasks, hires, answers, deliveries): on is --leader neurotic unless --leader is given (default off)\n\
+  --council N               A council of N people (2 to 9) in place of one leader (packet 8S1; turns the chain on): its members hear different reports, sit every 3 days, and vote the tax and the decrees by majority; its chair has the median character\n\
+  --plant-rumour WHO:DAY    On that day (1 is the first) the person WHO is given one rumour, an incident at the square held as hearsay (E-05)\n\
+  --plant-false WHO:DAY     On that day the person WHO is given a false belief held as told: that the next person feels contempt for the one after (E-06)\n\
+  --remove-person N         Person N leaves the town at the start: no work, meals or talk of their own, and the leader's chain stops asking them (E-08; needs --living on)\n\
+  --no-talk                 Residents do not speak of their own accord, nobody meets and no tidings come from afar (E-09)\n\
+  --memory-cap N            Limit each person's memory to N held beliefs (E-10); needs know::Minds::cap_held, which does not exist yet, so the option ends the run with a message\n\
   --leader-change DAY       On that day the office holder changes, to a leader of the other kind (needs --leader)\n\
   --train-log PATH          With --will net or compare: each weighing's 138 inputs and its day's reward, for mind-train (packet 7S4; read-only)\n\
   --weights FILE            With --will net or compare: the trained readout weights from mind-train (packet 7S8); refused when made for another seed; off by default\n\
@@ -720,7 +752,25 @@ fn main() -> std::io::Result<()> {
     let weights_path = take_word(&mut args, "--weights")?;
     let person_on = args.iter().any(|a| a == "--person-reward");
     args.retain(|a| a != "--person-reward");
-    let leader_word = take_word(&mut args, "--leader")?;
+    let mut leader_word = take_word(&mut args, "--leader")?;
+    let chain_on = on_off(take_word(&mut args, "--chain")?.as_deref(), "--chain")?;
+    let council_n = take_word(&mut args, "--council")?
+        .map(|w| w.parse::<usize>().ok().filter(|n| (2..=9).contains(n)).ok_or_else(|| std::io::Error::other("--council needs a number of members from 2 to 9")))
+        .transpose()?;
+    // The chain is the leader's: `--chain on` and `--council N` make one with the neurotic leader unless `--leader` says otherwise.
+    if (chain_on || council_n.is_some()) && leader_word.is_none() {
+        leader_word = Some("neurotic".to_string());
+    }
+    let plant_rumour = take_word(&mut args, "--plant-rumour")?.map(|w| plant_arg(&w, "--plant-rumour")).transpose()?;
+    let plant_false = take_word(&mut args, "--plant-false")?.map(|w| plant_arg(&w, "--plant-false")).transpose()?;
+    let remove_person = take_word(&mut args, "--remove-person")?
+        .map(|w| w.parse::<u32>().map_err(|_| std::io::Error::other("--remove-person needs a person number")))
+        .transpose()?;
+    let no_talk = args.iter().any(|a| a == "--no-talk");
+    args.retain(|a| a != "--no-talk");
+    if take_word(&mut args, "--memory-cap")?.is_some() {
+        return Err(std::io::Error::other("--memory-cap needs know::Minds::cap_held (a limit on the beliefs a person keeps), which is not in the know crate yet; nothing was run"));
+    }
     let leader_kind = leader_run::parse_kind(leader_word.as_deref()).map_err(std::io::Error::other)?;
     let leader_change = take_word(&mut args, "--leader-change")?.map(|w| w.parse::<u32>().map_err(|_| std::io::Error::other("--leader-change needs a day number"))).transpose()?;
     let memory_word = take_word(&mut args, "--memory")?;
@@ -873,7 +923,29 @@ fn main() -> std::io::Result<()> {
     if attention_on { town.life.set_attention(Some(world::Pos { x: i32::from(params.size) / 2, y: i32::from(params.size) / 2 }), town::attention::Config::DEFAULT); }
     if person_on { town.enable_person_reward(); }
     if let Some(path) = train_log_path.as_deref() { town.enable_train_log(path, params.seed)?; }
-    if let Some(k) = leader_kind { town.enable_leader(k, leader_change); }
+    if let Some(k) = leader_kind {
+        town.enable_leader(k, leader_change);
+        if let (Some(n), Some(run)) = (council_n, town.leader.as_mut()) {
+            run.council = leader_run::CouncilRun::new(&town.soc, town.sim.world(), n);
+            // The chain acts with the council's chair: the median character.
+            if let Some(c) = &run.council {
+                run.chain.lead.leader.character = c.council.chair.character;
+            }
+        }
+    }
+    if let Some(who) = remove_person {
+        if who as usize >= town.sim.world().people.len() {
+            return Err(std::io::Error::other("--remove-person names a person who is not in the town"));
+        }
+        let who = kernel::PersonId(who);
+        town.life.remove_person(who);
+        if let Some(run) = town.leader.as_mut() { run.chain.remove(who); }
+    }
+    if no_talk {
+        town.life.set_mute(true);
+        town.sim.set_contact(false);
+        town.sim.set_tidings(false);
+    }
     if timing { town.enable_timing(); }
     if speech_metrics { town.enable_metrics(); }
     if player_script {
@@ -901,8 +973,15 @@ fn main() -> std::io::Result<()> {
         None => println!("no trouble"),
     }
     println!("day  anxiety irritab suspicion  level  talks quarrels incidents tellings attacks  out-noon out-19:30");
+    let (mut talks_sum, mut quarrels_sum, mut mood_sum) = (0u32, 0u32, 0u32);
     for day in 1..=days {
         let mut tally = Tally::default();
+        for (planted, rumour) in [(plant_rumour, true), (plant_false, false)] {
+            if let Some((who, _)) = planted.filter(|p| p.1 == day) {
+                plant(&mut town, who, rumour, day);
+                println!("     planted {} in person {who}", if rumour { "a rumour" } else { "a false belief" });
+            }
+        }
         // The run starts at 06:00, so six hours in is noon.
         advance_logged(&mut town, 6 * 3600, &mut tally, &mut speech_logs)?;
         let outdoors = town.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
@@ -914,6 +993,7 @@ fn main() -> std::io::Result<()> {
         if let Some(log) = &mut pairs_log { log.append(day)?; }
         let m = town.sim.mood();
         let Tally { talks, quarrels, incidents, tellings, attacks } = tally;
+        (talks_sum, quarrels_sum, mood_sum) = (talks_sum + talks, quarrels_sum + quarrels, mood_sum + percent(m.level()));
         println!(
             "{day:>3}  {:>6}% {:>6}% {:>8}% {:>4}%  {talks:>5} {quarrels:>8} {incidents:>9} {tellings:>8} {attacks:>7}  {outdoors:>8} {evening:>9}",
             percent(m.anxiety),
@@ -942,6 +1022,10 @@ fn main() -> std::io::Result<()> {
     if let Some(l) = town.life.living() {
         let b = l.ledger.balance(&l.things);
         let flows: Vec<String> = b.kinds.iter().filter(|k| k.1 != 0 || k.2 != 0).map(|(k, i, o, n)| format!("{} +{i} -{o} ={n}", k.name())).collect();
+        if days == bands::DAYS {
+            let loaves = b.kinds.iter().find(|k| k.0.name() == "loaf").map(|k| k.2 as u32);
+            println!("{}", bands::report(talks_sum, quarrels_sum, mood_sum, loaves));
+        }
         println!("living: terrain rev {} coins {} of {} declared; {}", l.terrain.rev(), b.coins_total, b.coins_declared, flows.join(", "));
         for pr in town.life.projects().list() {
             println!("living: project {} {:?} by {} done {}/{} pledges {} state {:?}", pr.id.0, pr.kind, pr.proposer.0, pr.done, pr.plan.len(), pr.pledges.len(), pr.state);

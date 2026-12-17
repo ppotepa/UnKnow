@@ -1075,6 +1075,9 @@ impl Life {
     /// Once a game minute each awake resident looks at what it knows and needs and, if something
     /// matters enough and is allowed, says it. Called from the tick in organic mode only.
     pub(crate) fn motive_tick(&mut self, cx: &mut Ctx) {
+        if self.mute {
+            return;
+        }
         let now = cx.sim.now();
         self.chat.motives_mut().off_grid = !now.0.is_multiple_of(LOOK);
         if !now.0.is_multiple_of(LOOK) || now < self.chat.motives().next_look || self.living.is_none() {
@@ -1362,7 +1365,7 @@ impl Life {
         let now = cx.sim.now();
         let snap = self.snap(who, Reader::Motive, cx);
         self.resolve_predictions(who, now); // L1: settle what the resident perceived since it spoke
-        if snap.asleep {
+        if snap.asleep || self.living.as_ref().is_some_and(|l| l.is_gone(who)) {
             return;
         }
         let silent_for = {

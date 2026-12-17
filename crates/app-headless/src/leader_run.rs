@@ -3,8 +3,10 @@
 //! (`town::chain::Chain::day`), who reads the board, publishes tasks, hires, orders and pays wages
 //! through the treasury. Off by default: no `Run` is made and nothing here is called, so no hash moves.
 
+use overmind::council::Council;
 use overmind::leader::{Character, TaskState};
-use town::chain::Chain;
+use overmind::picture::Report;
+use town::chain::{Chain, Event};
 use town::ledger::Entry;
 use town::treasury::{WHY_TAX, WHY_WAGE};
 
@@ -55,13 +57,45 @@ pub struct Run {
     pub last: Option<String>,
     /// Mornings seen: `--leader-change DAY` counts the run's days from 1.
     mornings: u32,
+    /// `--council N` (packet 8S1): the members behind the chair, who hear different reports, sit every
+    /// few days and vote the tax and the decrees.
+    pub council: Option<CouncilRun>,
+}
+
+/// A council beside the chain, and what it did.
+pub struct CouncilRun {
+    pub council: Council,
+    log_seen: usize,
+    decrees_seen: usize,
+    /// Sittings held, decrees carried and outvoted on a majority, days the voted tax differed from the chair's.
+    pub sittings: u32,
+    pub carried: u32,
+    pub outvoted: u32,
+    pub tax_overruled: u32,
+}
+
+impl CouncilRun {
+    /// The council of the first `n` people from the office holder on, each with a character from their own
+    /// neuroticism; its chair has the median one.
+    pub fn new(soc: &overmind::Society, world: &world::World, n: usize) -> Option<CouncilRun> {
+        let first = soc.office()?;
+        let folk = world.people.len() as u32;
+        let members = (0..n as u32)
+            .map(|i| {
+                let id = kernel::PersonId((first.0 + i) % folk.max(1));
+                let nervous = world.person(id).temperament.neuroticism;
+                (id, Character::from_neuroticism((u32::from(nervous.0) * 100 / 65535) as u8))
+            })
+            .collect();
+        Some(CouncilRun { council: Council::new(members)?, log_seen: 0, decrees_seen: 0, sittings: 0, carried: 0, outvoted: 0, tax_overruled: 0 })
+    }
 }
 
 impl Run {
     pub fn new(mut chain: Chain, kind: Kind, change_on: Option<u32>) -> Run {
         // A task is the leader's to hire or order for a day before a villager may offer (packet 6S6).
         chain.head_start = 1;
-        Run { chain, kind, change_on, changed_to: None, last: None, mornings: 0 }
+        Run { chain, kind, change_on, changed_to: None, last: None, mornings: 0, council: None }
     }
 
     /// One morning, after the town's own: the reports, the leader, the stores. Returns the day's line.
@@ -75,7 +109,38 @@ impl Run {
         }
         let rep = town.life.living().map(|l| l.last_report.clone()).unwrap_or_default();
         let world = town.sim.world();
+        if let Some(c) = &self.council {
+            self.chain.lead.leader.tax = c.council.tax;
+        }
         self.chain.day(world, &mut town.life, &mut town.soc, &mut town.board, day, &rep);
+        if let Some(c) = &mut self.council {
+            // The members hear what the villagers reported, each only some of it; the chair's decrees
+            // are put to the members; on a sitting day they vote the tax, which is the council's alone.
+            let heard: Vec<(u32, Event)> = self.chain.log[c.log_seen..].to_vec();
+            c.log_seen = self.chain.log.len();
+            for (d, e) in heard {
+                if let Event::Reported(measure, v) = e {
+                    c.council.hear_some(Report { measure, value: v as u8, evidence: world::Evidence::Told, day: d });
+                }
+            }
+            let decrees: Vec<overmind::leader::Decree> = self.chain.treasury.decrees[c.decrees_seen..].iter().map(|d| d.1).collect();
+            c.decrees_seen = self.chain.treasury.decrees.len();
+            for d in decrees {
+                if c.council.passes(day, d) {
+                    c.carried += 1;
+                } else {
+                    c.outvoted += 1;
+                }
+            }
+            if c.council.sitting(day) {
+                c.sittings += 1;
+                c.council.vote_tax(day);
+            }
+            if self.chain.lead.leader.tax != c.council.tax {
+                c.tax_overruled += 1;
+            }
+            self.chain.lead.leader.tax = c.council.tax;
+        }
         let line = self.line(town, day);
         self.last = Some(line.clone());
         line
@@ -128,6 +193,9 @@ impl Run {
         }
         let t = self.chain.lead.leader.tasks();
         let change = self.changed_to.map_or("none".to_string(), |(d, w)| format!("run day {d} to person {w}"));
+        let council = self.council.as_ref().map_or(String::new(), |c| {
+            format!(" council {} sittings {} decrees carried {} outvoted {} tax overruled {} tax {}", c.council.members.len(), c.sittings, c.carried, c.outvoted, c.tax_overruled, c.council.tax)
+        });
         format!(
             "leader: kind {} change {change} tasks {} done {} lapsed {} failed {} wages {wages} tax {tax} stores {} carried {} short {}",
             self.kind.name(),
@@ -138,7 +206,7 @@ impl Run {
             self.chain.treasury.coins(&town.life),
             self.chain.carried,
             self.chain.short,
-        )
+        ) + &council
     }
 }
 
