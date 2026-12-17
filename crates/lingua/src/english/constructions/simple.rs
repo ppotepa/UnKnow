@@ -1038,6 +1038,19 @@ impl<'a> B<'a> {
                     _ => return Err(Gap::Unsupported("a cause")),
                 },
                 Role::Amount => {
+                    // "I've lived here for 17 years.": a number of a duration counts years (5L3b, 4S4)
+                    let got = match (&got, self.node(n), describes(get(Role::Time), &["Duration"])) {
+                        (Got::Arg(_), Some(Node::Nu { n: k, coins: false }), true) => Got::Arg(Arg::Noun(NounGroup {
+                            det: Det::None,
+                            adjectives: Vec::new(),
+                            head: NounHead::Name(if *k == 1 { "a year".to_string() } else { format!("{k} years") }),
+                            number: if *k == 1 { Number::Singular } else { Number::Plural },
+                            quantity: None,
+                            of: None,
+                            relative: None,
+                        })),
+                        _ => got,
+                    };
                     let f = if be_like || duration {
                         Function::Complement
                     } else if matches!(lemma, "cost" | "pay" | "owe") {

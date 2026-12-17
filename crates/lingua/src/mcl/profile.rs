@@ -54,7 +54,8 @@ impl Profile {
     pub fn at(level: Level) -> Profile {
         let (accuracy, depth, wordiness, vocabulary) = match level {
             Level::A1 => (700, 1, 0, 250),
-            Level::A2 => (800, 1, 0, 400),
+            // A2 joins two clauses ("I need a road because I go to the forest."): "because" is an A2 operator
+            Level::A2 => (800, 2, 0, 400),
             Level::B1 => (880, 2, 1, 600),
             Level::B2 => (940, 2, 1, 750),
             Level::C1 => (980, 3, 1, 900),

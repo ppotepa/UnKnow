@@ -9,10 +9,10 @@ span reports 7
   Report { mark: 67, place: None, what: Rumour { claim: Frame { verb: Attack, agent: Kind(2), patient: Person(PersonId(0)), thing: None, place: At(PlaceId(2)), time: About(53), mode: Fact }, by: 3, before: 0, after: 3 }, because: [Mark(66), None] }
   Report { mark: 68, place: Some(PlaceId(9)), what: Intent { who: PersonId(7), intent: Avoid { place: PlaceId(2), until: 62 }, score: 48, drive: Safety }, because: [Source(PersonId(7), Frame { verb: Attack, agent: Kind(2), patient: Person(PersonId(0)), thing: None, place: At(PlaceId(2)), time: About(53), mode: Fact }), None] }
   Report { mark: 69, place: Some(PlaceId(9)), what: Act(Avoid { who: PersonId(7), place: PlaceId(2), until: 62 }), because: [Mark(68), None] }
-posted domain 9715eb042746618b life d934220ae6c541c9
+posted domain 50feb095dc38dfc5 life d934220ae6c541c9
 back reports 1
   Report { mark: 70, place: Some(PlaceId(5)), what: Act(Back { who: PersonId(1), author: PersonId(7), request: 1, coins: 3, total: 16 }), because: [Mark(0), Board(18)] }
-backed domain 5e95fa059ae1d1ff life a313b530d8ae2d0c
+backed domain 4635ff7e87f02b65 life a313b530d8ae2d0c
 answer (Agree, 17)
 take_up Agree 16
 take_up reports 4
@@ -20,7 +20,7 @@ take_up reports 4
   Report { mark: 72, place: Some(PlaceId(9)), what: Act(Answer { who: PersonId(7), to: PersonId(16), request: 1, answer: Agree, reward: 16 }), because: [Mark(71), None] }
   Report { mark: 73, place: Some(PlaceId(9)), what: Op { op: Remember { who: PersonId(7), claim: Frame { verb: Offer, agent: Person(PersonId(16)), patient: Person(PersonId(7)), thing: Help, place: Unknown, time: Day(60), mode: Fact } }, before: 0, after: 0 }, because: [Mark(72), None] }
   Report { mark: 74, place: None, what: Op { op: Remember { who: PersonId(16), claim: Frame { verb: Offer, agent: Person(PersonId(16)), patient: Person(PersonId(7)), thing: Help, place: Unknown, time: Day(60), mode: Fact } }, before: 0, after: 0 }, because: [Mark(72), None] }
-taken domain bb1633be2776313f life b71e3d3f9228fda2
+taken domain 6c2c4fd1a9cfd0bd life b71e3d3f9228fda2
 settle reports 7
   Report { mark: 75, place: Some(PlaceId(9)), what: Act(Done { request: 1, by: PersonId(16), known: PersonId(7) }), because: [Source(PersonId(7), Frame { verb: Kill, agent: Person(PersonId(16)), patient: Beast(0), thing: None, place: Unknown, time: Day(60), mode: Fact }), Mark(72)] }
   Report { mark: 76, place: Some(PlaceId(9)), what: Op { op: Pay { from: PersonId(7), to: PersonId(16), n: 13 }, before: 39, after: 26 }, because: [Mark(75), None] }
@@ -29,13 +29,13 @@ settle reports 7
   Report { mark: 79, place: Some(PlaceId(9)), what: Op { op: Relate { from: PersonId(7), to: PersonId(16), bond: Trust, by: 4 }, before: 0, after: 4 }, because: [Mark(75), None] }
   Report { mark: 80, place: Some(PlaceId(5)), what: Op { op: Relate { from: PersonId(1), to: PersonId(16), bond: Liking, by: 6 }, before: 0, after: 6 }, because: [Mark(75), None] }
   Report { mark: 81, place: Some(PlaceId(5)), what: Op { op: Relate { from: PersonId(1), to: PersonId(16), bond: Trust, by: 4 }, before: 0, after: 4 }, because: [Mark(75), None] }
-settled domain 5658ad284f5b079a life 18fcdb4e8794da94
+settled domain ec7af4d910e24ac4 life 18fcdb4e8794da94
 next day reports 371 digest 324d8cca4060464c
 request Some(Request { id: 1, want: Frame { verb: Kill, agent: Someone, patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Wants(Person(PersonId(7))) }, author: PersonId(7), backers: [(PersonId(7), 13), (PersonId(1), 3), (PersonId(0), 4)], day: 60, mark: 5, terms: [Terms { taker: PersonId(16), with: PersonId(7), reward: 16, day: 60, mark: 72, answer: Lied }], done: None, by: None, lapsed: false, false_claim: false, gone: None })
-found out domain 8b4b7cf0147969b1 life 0e60c7f2ca4c4035
+found out domain c1aec7d3ff7d404d life 0e60c7f2ca4c4035
 -- dispute seed 1 other false
 dispute Dispute { worker: PersonId(0), witness: PersonId(1), work: PlaceId(16), loaves: 3, guest: PersonId(16), missing: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Fact } }
-opened domain 742c20882c2cd3bb life 8669e473f54adc52
+opened domain a349cd920200ef7d life 8669e473f54adc52
 read submit true false
 read plain true submit true
 persuaded true avoids false
@@ -50,10 +50,10 @@ read reports 10
   Report { mark: 7, place: None, what: Down { id: 1, why: "back" }, because: [Board(1), Mark(6)] }
   Report { mark: 8, place: Some(PlaceId(0)), what: Learnt { who: PersonId(0), claim: Frame { verb: Give, agent: Person(PersonId(16)), patient: Person(PersonId(0)), thing: Help, place: At(PlaceId(0)), time: Day(60), mode: Fact }, whole: None, how: "signed-receipt" }, because: [Snap, Source(PersonId(0), Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Not })] }
   Report { mark: 9, place: Some(PlaceId(0)), what: Paper { from: PersonId(0), to: PersonId(1), claim: Frame { verb: Give, agent: Person(PersonId(16)), patient: Person(PersonId(0)), thing: Help, place: At(PlaceId(0)), time: Day(60), mode: Fact }, told: Told { heard: New, new_belief: true, contradicted: None } }, because: [Mark(8), None] }
-read domain 2b16d66b7e7c2806 life 5d364a08af769cd0
+read domain ac4b6641d04d4c6a life 5d364a08af769cd0
 -- dispute seed 1 other true
 dispute Dispute { worker: PersonId(0), witness: PersonId(1), work: PlaceId(16), loaves: 3, guest: PersonId(16), missing: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Fact } }
-opened domain 742c20882c2cd3bb life 8669e473f54adc52
+opened domain a349cd920200ef7d life 8669e473f54adc52
 read submit true false
 read plain true submit true
 persuaded false avoids true
@@ -66,22 +66,22 @@ read reports 8
   Report { mark: 5, place: Some(PlaceId(0)), what: Paper { from: PersonId(1), to: PersonId(16), claim: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Not }, told: Told { heard: New, new_belief: true, contradicted: None } }, because: [Snap, Source(PersonId(1), Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Not })] }
   Report { mark: 6, place: Some(PlaceId(0)), what: Paper { from: PersonId(1), to: PersonId(0), claim: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Not }, told: Told { heard: Doubted, new_belief: true, contradicted: Some(Belief { claim: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Fact }, confidence: Unit(20971), evidence: Hearsay, teller: None, via: None, hops: 2, acquired: GameTime(5205600), worn: 0 }) } }, because: [Snap, Source(PersonId(1), Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Not })] }
   Report { mark: 7, place: Some(PlaceId(5)), what: Act(Review { who: PersonId(0), place: PlaceId(16), still: true }), because: [Mark(2), Source(PersonId(0), Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Not })] }
-read domain 57394619125c18cf life fbb0057ddb30db53
+read domain 3753a11f477db38a life fbb0057ddb30db53
 -- reasons seed 1 case 0
 review reports 1
   Report { mark: 0, place: Some(PlaceId(5)), what: Act(Avoid { who: PersonId(0), place: PlaceId(0), until: 63 }), because: [Mark(1), None] }
-review domain 895849670448d685 life 55bf5334820e5a89
+review domain 32571c129e00840f life 55bf5334820e5a89
 held true
 -- reasons seed 1 case 1
 review reports 2
   Report { mark: 0, place: Some(PlaceId(5)), what: Act(Avoid { who: PersonId(0), place: PlaceId(0), until: 63 }), because: [Mark(1), None] }
   Report { mark: 1, place: Some(PlaceId(5)), what: Act(Review { who: PersonId(0), place: PlaceId(0), still: false }), because: [Mark(0), Source(PersonId(0), Frame { verb: Attack, agent: Person(PersonId(12)), patient: Person(PersonId(0)), thing: None, place: At(PlaceId(0)), time: Day(60), mode: Not })] }
-review domain 779884d29f5ed3cb life a661083bb9d0b75d
+review domain 2dcc64f7aec9bcc7 life a661083bb9d0b75d
 held false
 -- reasons seed 1 case 2
 review reports 1
   Report { mark: 0, place: Some(PlaceId(5)), what: Act(Avoid { who: PersonId(0), place: PlaceId(0), until: 63 }), because: [Mark(1), None] }
-review domain 588c87cdcacd563e life 55bf5334820e5a89
+review domain 658f4f1d7dc4749d life 55bf5334820e5a89
 held false
 -- group seed 1
 begin_public_telling true pending true
@@ -94,7 +94,7 @@ begin reports 8
   Report { mark: 5, place: Some(PlaceId(5)), what: Intent { who: PersonId(1), intent: Nothing, score: 24, drive: Curiosity }, because: [Source(PersonId(1), Frame { verb: Kill, agent: Person(PersonId(0)), patient: SomeBeast, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }), None] }
   Report { mark: 6, place: Some(PlaceId(5)), what: Group(Hear { id: 0, ordinal: 1, who: PersonId(2) }), because: [Mark(2), None] }
   Report { mark: 7, place: Some(PlaceId(5)), what: GroupTold { id: 0, from: PersonId(0), to: PersonId(2), claim: Frame { verb: Kill, agent: Person(PersonId(0)), patient: SomeBeast, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }, told: Told { heard: Known, new_belief: false, contradicted: None }, private: false, primary: false }, because: [Mark(6), Source(PersonId(0), Frame { verb: Kill, agent: Person(PersonId(0)), patient: SomeBeast, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact })] }
-begin domain 9a3413bf17e8dd33 life bf23bb1572207167
+begin domain fb39edaca9b14c85 life bf23bb1572207167
 joined [true, false]
 tick_groups true
 turns reports 9
@@ -107,7 +107,7 @@ turns reports 9
   Report { mark: 14, place: Some(PlaceId(5)), what: Group(Hear { id: 0, ordinal: 2, who: PersonId(1) }), because: [Mark(10), None] }
   Report { mark: 15, place: Some(PlaceId(5)), what: GroupTold { id: 0, from: PersonId(2), to: PersonId(1), claim: Frame { verb: Kill, agent: Person(PersonId(0)), patient: Beast(0), thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }, told: Told { heard: New, new_belief: true, contradicted: None }, private: false, primary: false }, because: [Mark(14), Source(PersonId(2), Frame { verb: Kill, agent: Person(PersonId(0)), patient: Beast(0), thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact })] }
   Report { mark: 16, place: Some(PlaceId(5)), what: Intent { who: PersonId(1), intent: Nothing, score: 30, drive: Curiosity }, because: [Source(PersonId(1), Frame { verb: Kill, agent: Person(PersonId(0)), patient: Beast(0), thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }), None] }
-turns domain 2baf71427b2c3287 life 7e182a3e1b665127
+turns domain 970baa2ca3f1c3b4 life 7e182a3e1b665127
 private turn true public turn true
 private reports 8
   Report { mark: 17, place: Some(PlaceId(5)), what: Group(Turn { id: 0, ordinal: 3, speaker: PersonId(0), target: PersonId(1), private: true }), because: [Mark(10), Source(PersonId(0), Frame { verb: Kill, agent: Person(PersonId(0)), patient: SomeBeast, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact })] }
@@ -118,7 +118,7 @@ private reports 8
   Report { mark: 22, place: Some(PlaceId(5)), what: GroupTold { id: 0, from: PersonId(2), to: PersonId(0), claim: Frame { verb: Kill, agent: Person(PersonId(0)), patient: SomeBeast, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }, told: Told { heard: Known, new_belief: false, contradicted: None }, private: false, primary: true }, because: [Mark(21), Source(PersonId(2), Frame { verb: Kill, agent: Person(PersonId(0)), patient: SomeBeast, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact })] }
   Report { mark: 23, place: Some(PlaceId(5)), what: Group(Hear { id: 0, ordinal: 4, who: PersonId(1) }), because: [Mark(20), None] }
   Report { mark: 24, place: Some(PlaceId(5)), what: GroupTold { id: 0, from: PersonId(2), to: PersonId(1), claim: Frame { verb: Kill, agent: Person(PersonId(0)), patient: SomeBeast, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }, told: Told { heard: Known, new_belief: false, contradicted: None }, private: false, primary: false }, because: [Mark(23), Source(PersonId(2), Frame { verb: Kill, agent: Person(PersonId(0)), patient: SomeBeast, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact })] }
-private domain 56b851b8f5ec1944 life 5e10c3c30eceaa2c
+private domain 59e7c55434244ba6 life 5e10c3c30eceaa2c
 -- weigh seed 1
 frames 30
 weigh 0 p0 Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }
@@ -199,7 +199,7 @@ weigh 28 p0 Frame { verb: Steal, agent: Someone, patient: Unknown, thing: None, 
   Report { mark: 17, place: Some(PlaceId(5)), what: Intent { who: PersonId(0), intent: Nothing, score: 37, drive: Curiosity }, because: [Source(PersonId(0), Frame { verb: Steal, agent: Someone, patient: Unknown, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }), None] }
 weigh 29 p1 Frame { verb: Need, agent: Person(PersonId(3)), patient: Unknown, thing: Item(7), place: At(PlaceId(2)), time: Day(60), mode: Fact }
   made reports 0
-weighed domain 9561c2fc56bf08ce life 05236a63bae59c22
+weighed domain 670eeaed978d433e life 05236a63bae59c22
 record TOWN-CHOICE-2|town-rules-1|0|6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e302045762041747461636b206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c30207c206e34204e75203630|75,0,60,25,10|27,20,36,12,56|61,48,38,45,51|12,-6,-5,3,9,-10,8,2|1|8784336989426002990|0,2,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e302045762041747461636b206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c30207c206e34204e75203630;1,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e302045762041747461636b206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c30207c206e34204e75203630;2,0,62;4,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e302045762041747461636b206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c30207c206e34204e75203630;7|57,0,1,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e302045762041747461636b206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c30207c206e34204e75203630;51,2,0,2,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e302045762041747461636b206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c30207c206e34204e75203630;50,0,2,0,62
 record TOWN-CHOICE-2|town-rules-1|2|6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630|100,0,20,25,10|26,5,36,10,54|42,37,36,60,29|2,-4,-3,-7,2,-10,0,9|1|13706800602130263619|0,11,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630;1,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630;2,2,64;4,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630;7|60,0,2,2,64;46,0,4,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630
 record TOWN-CHOICE-2|town-rules-1|0|6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e3020457620537465616c206167656e743a6e31207468656d653a6e3220736f757263653a6e3320706c6163653a6e342074696d653a6e35207c206e3120456e205031207c206e32204e75203663207c206e3320456e205032207c206e3420456e204c31207c206e35204e75203630|45,0,60,15,10|27,20,36,12,56|61,48,38,45,51|12,-6,-5,3,9,-10,8,2|1|16294023084243229128|0,2,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e3020457620537465616c206167656e743a6e31207468656d653a6e3220736f757263653a6e3320706c6163653a6e342074696d653a6e35207c206e3120456e205031207c206e32204e75203663207c206e3320456e205032207c206e3420456e204c31207c206e35204e75203630;1,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e3020457620537465616c206167656e743a6e31207468656d653a6e3220736f757263653a6e3320706c6163653a6e342074696d653a6e35207c206e3120456e205031207c206e32204e75203663207c206e3320456e205032207c206e3420456e204c31207c206e35204e75203630;2,1,62;4,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e3020457620537465616c206167656e743a6e31207468656d653a6e3220736f757263653a6e3320706c6163653a6e342074696d653a6e35207c206e3120456e205031207c206e32204e75203663207c206e3320456e205032207c206e3420456e204c31207c206e35204e75203630;7|42,0,1,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e3020457620537465616c206167656e743a6e31207468656d653a6e3220736f757263653a6e3320706c6163653a6e342074696d653a6e35207c206e3120456e205031207c206e32204e75203663207c206e3320456e205032207c206e3420456e204c31207c206e35204e75203630
@@ -217,10 +217,10 @@ record TOWN-CHOICE-2|town-rules-1|0|6d636c31204173736572742073703a737065616b6572
 morning reports 82 digest 0fd9ddbfbe7eb5a5
 span reports 17 digest 5bd8c2a343c4fcdd
 span reports 18 digest fc33e3ef38454ff6
-posted domain 37e0ccf46ad11ba0 life cc596c2c6876583b
+posted domain 971c2050dcffca54 life cc596c2c6876583b
 back reports 1
   Report { mark: 117, place: Some(PlaceId(7)), what: Act(Back { who: PersonId(1), author: PersonId(0), request: 1, coins: 3, total: 20 }), because: [Mark(0), Board(22)] }
-backed domain 8e5974865c7c50c7 life 5f92ddc088eb8782
+backed domain 580d715c2ee1a173 life 5f92ddc088eb8782
 answer (Counter, 20)
 take_up Agree 20
 take_up reports 4
@@ -228,7 +228,7 @@ take_up reports 4
   Report { mark: 119, place: Some(PlaceId(7)), what: Act(Answer { who: PersonId(0), to: PersonId(16), request: 1, answer: Agree, reward: 20 }), because: [Mark(118), None] }
   Report { mark: 120, place: Some(PlaceId(7)), what: Op { op: Remember { who: PersonId(0), claim: Frame { verb: Offer, agent: Person(PersonId(16)), patient: Person(PersonId(0)), thing: Help, place: Unknown, time: Day(60), mode: Fact } }, before: 0, after: 0 }, because: [Mark(119), None] }
   Report { mark: 121, place: None, what: Op { op: Remember { who: PersonId(16), claim: Frame { verb: Offer, agent: Person(PersonId(16)), patient: Person(PersonId(0)), thing: Help, place: Unknown, time: Day(60), mode: Fact } }, before: 0, after: 0 }, because: [Mark(119), None] }
-taken domain 3bbc0d5362076229 life 7185f329dc0dd1c4
+taken domain 82448f86f6ae2756 life 7185f329dc0dd1c4
 settle reports 10
   Report { mark: 122, place: Some(PlaceId(7)), what: Act(Done { request: 1, by: PersonId(16), known: PersonId(0) }), because: [Source(PersonId(0), Frame { verb: Kill, agent: Person(PersonId(16)), patient: Beast(0), thing: None, place: Unknown, time: Day(60), mode: Fact }), Mark(119)] }
   Report { mark: 123, place: Some(PlaceId(7)), what: Op { op: Pay { from: PersonId(0), to: PersonId(16), n: 9 }, before: 27, after: 18 }, because: [Mark(122), None] }
@@ -240,13 +240,13 @@ settle reports 10
   Report { mark: 129, place: Some(PlaceId(10)), what: Op { op: Relate { from: PersonId(9), to: PersonId(16), bond: Trust, by: 4 }, before: 0, after: 4 }, because: [Mark(122), None] }
   Report { mark: 130, place: Some(PlaceId(7)), what: Op { op: Relate { from: PersonId(1), to: PersonId(16), bond: Liking, by: 6 }, before: 0, after: 6 }, because: [Mark(122), None] }
   Report { mark: 131, place: Some(PlaceId(7)), what: Op { op: Relate { from: PersonId(1), to: PersonId(16), bond: Trust, by: 4 }, before: 0, after: 4 }, because: [Mark(122), None] }
-settled domain 2ee2b9f67f751727 life b9257eaa027d9eeb
+settled domain c482245583cb6c87 life b9257eaa027d9eeb
 next day reports 253 digest 713b073570dc9351
 request Some(Request { id: 1, want: Frame { verb: Kill, agent: Someone, patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Wants(Person(PersonId(0))) }, author: PersonId(0), backers: [(PersonId(0), 9), (PersonId(9), 8), (PersonId(1), 3)], day: 60, mark: 1, terms: [Terms { taker: PersonId(16), with: PersonId(0), reward: 20, day: 60, mark: 119, answer: Lied }, Terms { taker: PersonId(12), with: PersonId(0), reward: 20, day: 61, mark: 379, answer: Agree }], done: None, by: None, lapsed: false, false_claim: false, gone: None })
-found out domain 2324a391555faf6e life e86ee77674e5451b
+found out domain 4f35b0ca76a62341 life e86ee77674e5451b
 -- dispute seed 2 other false
 dispute Dispute { worker: PersonId(0), witness: PersonId(1), work: PlaceId(16), loaves: 3, guest: PersonId(16), missing: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Fact } }
-opened domain eecb84386d45e449 life 7fbb165dc42cedea
+opened domain 40388c12befc410c life 7fbb165dc42cedea
 read submit true false
 read plain true submit true
 persuaded true avoids false
@@ -261,10 +261,10 @@ read reports 10
   Report { mark: 7, place: None, what: Down { id: 1, why: "back" }, because: [Board(1), Mark(6)] }
   Report { mark: 8, place: Some(PlaceId(0)), what: Learnt { who: PersonId(0), claim: Frame { verb: Give, agent: Person(PersonId(16)), patient: Person(PersonId(0)), thing: Help, place: At(PlaceId(0)), time: Day(60), mode: Fact }, whole: None, how: "signed-receipt" }, because: [Snap, Source(PersonId(0), Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Not })] }
   Report { mark: 9, place: Some(PlaceId(0)), what: Paper { from: PersonId(0), to: PersonId(1), claim: Frame { verb: Give, agent: Person(PersonId(16)), patient: Person(PersonId(0)), thing: Help, place: At(PlaceId(0)), time: Day(60), mode: Fact }, told: Told { heard: New, new_belief: true, contradicted: None } }, because: [Mark(8), None] }
-read domain 429988d1b89a73b5 life 751dca4283016c93
+read domain 74d3cbc4413e3114 life 751dca4283016c93
 -- dispute seed 2 other true
 dispute Dispute { worker: PersonId(0), witness: PersonId(1), work: PlaceId(16), loaves: 3, guest: PersonId(16), missing: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Fact } }
-opened domain eecb84386d45e449 life 7fbb165dc42cedea
+opened domain 40388c12befc410c life 7fbb165dc42cedea
 read submit true false
 read plain true submit true
 persuaded false avoids true
@@ -277,22 +277,22 @@ read reports 8
   Report { mark: 5, place: Some(PlaceId(0)), what: Paper { from: PersonId(1), to: PersonId(16), claim: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Not }, told: Told { heard: New, new_belief: true, contradicted: None } }, because: [Snap, Source(PersonId(1), Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Not })] }
   Report { mark: 6, place: Some(PlaceId(0)), what: Paper { from: PersonId(1), to: PersonId(0), claim: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Not }, told: Told { heard: Doubted, new_belief: true, contradicted: Some(Belief { claim: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Fact }, confidence: Unit(20971), evidence: Hearsay, teller: None, via: None, hops: 2, acquired: GameTime(5205600), worn: 0 }) } }, because: [Snap, Source(PersonId(1), Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Not })] }
   Report { mark: 7, place: Some(PlaceId(7)), what: Act(Review { who: PersonId(0), place: PlaceId(16), still: true }), because: [Mark(2), Source(PersonId(0), Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Not })] }
-read domain 08407244f8fd1009 life 0695ce76354f8f81
+read domain c95526930fefa59e life 0695ce76354f8f81
 -- reasons seed 2 case 0
 review reports 1
   Report { mark: 0, place: Some(PlaceId(7)), what: Act(Avoid { who: PersonId(0), place: PlaceId(0), until: 63 }), because: [Mark(1), None] }
-review domain b03d99a9ed984be7 life 87db370ac3403958
+review domain 561624fdd0663563 life 87db370ac3403958
 held true
 -- reasons seed 2 case 1
 review reports 2
   Report { mark: 0, place: Some(PlaceId(7)), what: Act(Avoid { who: PersonId(0), place: PlaceId(0), until: 63 }), because: [Mark(1), None] }
   Report { mark: 1, place: Some(PlaceId(7)), what: Act(Review { who: PersonId(0), place: PlaceId(0), still: false }), because: [Mark(0), Source(PersonId(0), Frame { verb: Attack, agent: Person(PersonId(12)), patient: Person(PersonId(0)), thing: None, place: At(PlaceId(0)), time: Day(60), mode: Not })] }
-review domain 85c28ae8c1e5b2fd life 4c8e699467e5f0ec
+review domain 055e27ad99d68e04 life 4c8e699467e5f0ec
 held false
 -- reasons seed 2 case 2
 review reports 1
   Report { mark: 0, place: Some(PlaceId(7)), what: Act(Avoid { who: PersonId(0), place: PlaceId(0), until: 63 }), because: [Mark(1), None] }
-review domain c68c26cb33807207 life 87db370ac3403958
+review domain d02287772f6ec849 life 87db370ac3403958
 held false
 -- group seed 2
 begin_public_telling true pending true
@@ -305,7 +305,7 @@ begin reports 8
   Report { mark: 5, place: Some(PlaceId(7)), what: Intent { who: PersonId(1), intent: Nothing, score: 38, drive: Curiosity }, because: [Source(PersonId(1), Frame { verb: Kill, agent: Person(PersonId(0)), patient: SomeBeast, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }), None] }
   Report { mark: 6, place: Some(PlaceId(7)), what: Group(Hear { id: 0, ordinal: 1, who: PersonId(2) }), because: [Mark(2), None] }
   Report { mark: 7, place: Some(PlaceId(7)), what: GroupTold { id: 0, from: PersonId(0), to: PersonId(2), claim: Frame { verb: Kill, agent: Person(PersonId(0)), patient: SomeBeast, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }, told: Told { heard: Known, new_belief: false, contradicted: None }, private: false, primary: false }, because: [Mark(6), Source(PersonId(0), Frame { verb: Kill, agent: Person(PersonId(0)), patient: SomeBeast, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact })] }
-begin domain 779fb58ddb69affc life ff07b68aace27674
+begin domain b036bdf32ff4214a life ff07b68aace27674
 joined [true, false]
 tick_groups true
 turns reports 9
@@ -318,7 +318,7 @@ turns reports 9
   Report { mark: 14, place: Some(PlaceId(7)), what: Group(Hear { id: 0, ordinal: 2, who: PersonId(1) }), because: [Mark(10), None] }
   Report { mark: 15, place: Some(PlaceId(7)), what: GroupTold { id: 0, from: PersonId(2), to: PersonId(1), claim: Frame { verb: Kill, agent: Person(PersonId(0)), patient: Beast(0), thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }, told: Told { heard: New, new_belief: true, contradicted: None }, private: false, primary: false }, because: [Mark(14), Source(PersonId(2), Frame { verb: Kill, agent: Person(PersonId(0)), patient: Beast(0), thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact })] }
   Report { mark: 16, place: Some(PlaceId(7)), what: Intent { who: PersonId(1), intent: Nothing, score: 29, drive: Curiosity }, because: [Source(PersonId(1), Frame { verb: Kill, agent: Person(PersonId(0)), patient: Beast(0), thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }), None] }
-turns domain 8f9bf8a83acfb65f life adb66cd035b0f3d1
+turns domain 86ef7f9cefee3395 life adb66cd035b0f3d1
 private turn true public turn true
 private reports 8
   Report { mark: 17, place: Some(PlaceId(7)), what: Group(Turn { id: 0, ordinal: 3, speaker: PersonId(0), target: PersonId(1), private: true }), because: [Mark(10), Source(PersonId(0), Frame { verb: Kill, agent: Person(PersonId(0)), patient: SomeBeast, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact })] }
@@ -329,7 +329,7 @@ private reports 8
   Report { mark: 22, place: Some(PlaceId(7)), what: GroupTold { id: 0, from: PersonId(2), to: PersonId(0), claim: Frame { verb: Kill, agent: Person(PersonId(0)), patient: SomeBeast, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }, told: Told { heard: Known, new_belief: false, contradicted: None }, private: false, primary: true }, because: [Mark(21), Source(PersonId(2), Frame { verb: Kill, agent: Person(PersonId(0)), patient: SomeBeast, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact })] }
   Report { mark: 23, place: Some(PlaceId(7)), what: Group(Hear { id: 0, ordinal: 4, who: PersonId(1) }), because: [Mark(20), None] }
   Report { mark: 24, place: Some(PlaceId(7)), what: GroupTold { id: 0, from: PersonId(2), to: PersonId(1), claim: Frame { verb: Kill, agent: Person(PersonId(0)), patient: SomeBeast, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }, told: Told { heard: Known, new_belief: false, contradicted: None }, private: false, primary: false }, because: [Mark(23), Source(PersonId(2), Frame { verb: Kill, agent: Person(PersonId(0)), patient: SomeBeast, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact })] }
-private domain 19ba651504673b27 life 9602fb6129f03b95
+private domain b45871974f676fa6 life 9602fb6129f03b95
 -- weigh seed 2
 frames 30
 weigh 0 p0 Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }
@@ -414,7 +414,7 @@ weigh 28 p0 Frame { verb: Steal, agent: Someone, patient: Unknown, thing: None, 
   Report { mark: 21, place: Some(PlaceId(7)), what: Intent { who: PersonId(0), intent: Nothing, score: 21, drive: Curiosity }, because: [Source(PersonId(0), Frame { verb: Steal, agent: Someone, patient: Unknown, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }), None] }
 weigh 29 p1 Frame { verb: Need, agent: Person(PersonId(3)), patient: Unknown, thing: Item(7), place: At(PlaceId(2)), time: Day(60), mode: Fact }
   made reports 0
-weighed domain 4f39e82b70df444b life f28d4b3bff790234
+weighed domain 299957328d82d01f life f28d4b3bff790234
 record TOWN-CHOICE-2|town-rules-1|0|6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e302045762041747461636b206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c30207c206e34204e75203630|75,0,60,25,10|36,15,44,22,54|66,49,63,49,64|7,0,-10,-2,-2,-4,-6,-2|1|14016154055821269152|0,2,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e302045762041747461636b206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c30207c206e34204e75203630;1,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e302045762041747461636b206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c30207c206e34204e75203630;2,0,62;4,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e302045762041747461636b206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c30207c206e34204e75203630;7|65,0,1,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e302045762041747461636b206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c30207c206e34204e75203630;49,0,2,0,62;46,2,0,2,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e302045762041747461636b206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c30207c206e34204e75203630
 record TOWN-CHOICE-2|town-rules-1|2|6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630|100,0,20,25,10|37,0,28,11,59|67,42,56,32,39|5,5,-4,-5,10,-1,3,-1|1|17471434119597359800|0,11,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630;1,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630;2,2,64;4,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630;7|73,0,2,2,64;67,0,1,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630;51,0,4,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630
 record TOWN-CHOICE-2|town-rules-1|0|6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e3020457620537465616c206167656e743a6e31207468656d653a6e3220736f757263653a6e3320706c6163653a6e342074696d653a6e35207c206e3120456e205031207c206e32204e75203663207c206e3320456e205032207c206e3420456e204c31207c206e35204e75203630|45,0,60,15,10|36,15,44,22,54|66,49,63,49,64|7,0,-10,-2,-2,-4,-6,-2|1|6009724266185338464|0,2,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e3020457620537465616c206167656e743a6e31207468656d653a6e3220736f757263653a6e3320706c6163653a6e342074696d653a6e35207c206e3120456e205031207c206e32204e75203663207c206e3320456e205032207c206e3420456e204c31207c206e35204e75203630;1,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e3020457620537465616c206167656e743a6e31207468656d653a6e3220736f757263653a6e3320706c6163653a6e342074696d653a6e35207c206e3120456e205031207c206e32204e75203663207c206e3320456e205032207c206e3420456e204c31207c206e35204e75203630;2,1,62;4,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e3020457620537465616c206167656e743a6e31207468656d653a6e3220736f757263653a6e3320706c6163653a6e342074696d653a6e35207c206e3120456e205031207c206e32204e75203663207c206e3320456e205032207c206e3420456e204c31207c206e35204e75203630;7|56,0,1,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e3020457620537465616c206167656e743a6e31207468656d653a6e3220736f757263653a6e3320706c6163653a6e342074696d653a6e35207c206e3120456e205031207c206e32204e75203663207c206e3320456e205032207c206e3420456e204c31207c206e35204e75203630;48,2,0,2,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e3020457620537465616c206167656e743a6e31207468656d653a6e3220736f757263653a6e3320706c6163653a6e342074696d653a6e35207c206e3120456e205031207c206e32204e75203663207c206e3320456e205032207c206e3420456e204c31207c206e35204e75203630
@@ -443,10 +443,10 @@ span reports 12
   Report { mark: 72, place: Some(PlaceId(10)), what: Act(Go { who: PersonId(9), to: PlaceId(0) }), because: [Mark(9), None] }
   Report { mark: 73, place: Some(PlaceId(1)), what: Act(Back { who: PersonId(0), author: PersonId(5), request: 1, coins: 10, total: 13 }), because: [Mark(1), Board(20)] }
   Report { mark: 74, place: Some(PlaceId(1)), what: Act(Back { who: PersonId(9), author: PersonId(5), request: 1, coins: 7, total: 20 }), because: [Mark(9), Board(20)] }
-posted domain 5080f9709edaf561 life 3eb5e3081408961b
+posted domain 4be180b6fefe98d8 life 3eb5e3081408961b
 back reports 1
   Report { mark: 75, place: Some(PlaceId(5)), what: Act(Back { who: PersonId(1), author: PersonId(5), request: 1, coins: 3, total: 23 }), because: [Mark(0), Board(20)] }
-backed domain cb942ccada4e8de3 life 5c91f329fa7b4fe8
+backed domain 534fc480eea66f13 life 5c91f329fa7b4fe8
 answer (Agree, 24)
 take_up Agree 23
 take_up reports 4
@@ -454,15 +454,15 @@ take_up reports 4
   Report { mark: 77, place: Some(PlaceId(9)), what: Act(Answer { who: PersonId(5), to: PersonId(16), request: 1, answer: Agree, reward: 23 }), because: [Mark(76), None] }
   Report { mark: 78, place: Some(PlaceId(9)), what: Op { op: Remember { who: PersonId(5), claim: Frame { verb: Offer, agent: Person(PersonId(16)), patient: Person(PersonId(5)), thing: Help, place: Unknown, time: Day(60), mode: Fact } }, before: 0, after: 0 }, because: [Mark(77), None] }
   Report { mark: 79, place: None, what: Op { op: Remember { who: PersonId(16), claim: Frame { verb: Offer, agent: Person(PersonId(16)), patient: Person(PersonId(5)), thing: Help, place: Unknown, time: Day(60), mode: Fact } }, before: 0, after: 0 }, because: [Mark(77), None] }
-taken domain 6b35c38f927db477 life 15d74d2bd7caebc4
+taken domain f91b22cbb6abf478 life 15d74d2bd7caebc4
 settle reports 13 digest 48b1c9a26e25e73f
-settled domain afe3dbecbd427243 life bed89c66a43a35dc
+settled domain f695dd5848a69137 life bed89c66a43a35dc
 next day reports 219 digest f1658faf9d562ffa
 request Some(Request { id: 1, want: Frame { verb: Kill, agent: Someone, patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Wants(Person(PersonId(5))) }, author: PersonId(5), backers: [(PersonId(5), 3), (PersonId(0), 10), (PersonId(9), 7), (PersonId(1), 3)], day: 60, mark: 5, terms: [Terms { taker: PersonId(16), with: PersonId(5), reward: 23, day: 60, mark: 77, answer: Lied }], done: None, by: None, lapsed: false, false_claim: false, gone: None })
-found out domain 1126335d0b72f57b life 9bcc7614f5829015
+found out domain 47fb91d2d939ba9b life 9bcc7614f5829015
 -- dispute seed 3 other false
 dispute Dispute { worker: PersonId(0), witness: PersonId(1), work: PlaceId(15), loaves: 3, guest: PersonId(16), missing: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(15)), time: Day(60), mode: Fact } }
-opened domain 9ad17214d083ffbf life d2572c24787a12a5
+opened domain 9d0ec0d2e4d6355c life d2572c24787a12a5
 read submit true false
 read plain true submit true
 persuaded true avoids false
@@ -477,10 +477,10 @@ read reports 10
   Report { mark: 7, place: None, what: Down { id: 1, why: "back" }, because: [Board(1), Mark(6)] }
   Report { mark: 8, place: Some(PlaceId(0)), what: Learnt { who: PersonId(0), claim: Frame { verb: Give, agent: Person(PersonId(16)), patient: Person(PersonId(0)), thing: Help, place: At(PlaceId(0)), time: Day(60), mode: Fact }, whole: None, how: "signed-receipt" }, because: [Snap, Source(PersonId(0), Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(15)), time: Day(60), mode: Not })] }
   Report { mark: 9, place: Some(PlaceId(0)), what: Paper { from: PersonId(0), to: PersonId(1), claim: Frame { verb: Give, agent: Person(PersonId(16)), patient: Person(PersonId(0)), thing: Help, place: At(PlaceId(0)), time: Day(60), mode: Fact }, told: Told { heard: New, new_belief: true, contradicted: None } }, because: [Mark(8), None] }
-read domain 5a92a7fd5168ce15 life e834e990ed37e68b
+read domain 91134c49b920a7e9 life e834e990ed37e68b
 -- dispute seed 3 other true
 dispute Dispute { worker: PersonId(0), witness: PersonId(1), work: PlaceId(15), loaves: 3, guest: PersonId(16), missing: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(15)), time: Day(60), mode: Fact } }
-opened domain 9ad17214d083ffbf life d2572c24787a12a5
+opened domain 9d0ec0d2e4d6355c life d2572c24787a12a5
 read submit true false
 read plain true submit true
 persuaded false avoids true
@@ -493,34 +493,34 @@ read reports 8
   Report { mark: 5, place: Some(PlaceId(0)), what: Paper { from: PersonId(1), to: PersonId(16), claim: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(15)), time: Day(60), mode: Not }, told: Told { heard: New, new_belief: true, contradicted: None } }, because: [Snap, Source(PersonId(1), Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(15)), time: Day(60), mode: Not })] }
   Report { mark: 6, place: Some(PlaceId(0)), what: Paper { from: PersonId(1), to: PersonId(0), claim: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(15)), time: Day(60), mode: Not }, told: Told { heard: Doubted, new_belief: true, contradicted: Some(Belief { claim: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(15)), time: Day(60), mode: Fact }, confidence: Unit(20971), evidence: Hearsay, teller: None, via: None, hops: 2, acquired: GameTime(5205600), worn: 0 }) } }, because: [Snap, Source(PersonId(1), Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(15)), time: Day(60), mode: Not })] }
   Report { mark: 7, place: Some(PlaceId(5)), what: Act(Review { who: PersonId(0), place: PlaceId(15), still: true }), because: [Mark(2), Source(PersonId(0), Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(15)), time: Day(60), mode: Not })] }
-read domain 74e7d218f156851f life fa9703c6dcf6bb3a
+read domain 846dd32bb094e5ef life fa9703c6dcf6bb3a
 -- reasons seed 3 case 0
 review reports 1
   Report { mark: 0, place: Some(PlaceId(5)), what: Act(Avoid { who: PersonId(0), place: PlaceId(0), until: 63 }), because: [Mark(1), None] }
-review domain 2680b8f4593dbb32 life 2eca4a1e36c3341c
+review domain f57f15880dd4261e life 2eca4a1e36c3341c
 held true
 -- reasons seed 3 case 1
 review reports 2
   Report { mark: 0, place: Some(PlaceId(5)), what: Act(Avoid { who: PersonId(0), place: PlaceId(0), until: 63 }), because: [Mark(1), None] }
   Report { mark: 1, place: Some(PlaceId(5)), what: Act(Review { who: PersonId(0), place: PlaceId(0), still: false }), because: [Mark(0), Source(PersonId(0), Frame { verb: Attack, agent: Person(PersonId(12)), patient: Person(PersonId(0)), thing: None, place: At(PlaceId(0)), time: Day(60), mode: Not })] }
-review domain fadfaf710a35063c life 0b4d030cf07f1238
+review domain e60fa3e373b65e66 life 0b4d030cf07f1238
 held false
 -- reasons seed 3 case 2
 review reports 1
   Report { mark: 0, place: Some(PlaceId(5)), what: Act(Avoid { who: PersonId(0), place: PlaceId(0), until: 63 }), because: [Mark(1), None] }
-review domain 40b3c033937bb336 life 2eca4a1e36c3341c
+review domain 89e25e995f53fcba life 2eca4a1e36c3341c
 held false
 -- group seed 3
 begin_public_telling false pending false
 begin reports 0
-begin domain ed66af2b98320f07 life 4ea637c0bf97a75e
+begin domain e4321ff47ae31f3d life 4ea637c0bf97a75e
 joined [false, false]
 tick_groups false
 turns reports 0
-turns domain ed66af2b98320f07 life 4ea637c0bf97a75e
+turns domain e4321ff47ae31f3d life 4ea637c0bf97a75e
 private turn false public turn false
 private reports 0
-private domain ed66af2b98320f07 life 4ea637c0bf97a75e
+private domain e4321ff47ae31f3d life 4ea637c0bf97a75e
 -- weigh seed 3
 frames 30
 weigh 0 p0 Frame { verb: Attack, agent: Person(PersonId(1)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }
@@ -598,7 +598,7 @@ weigh 28 p0 Frame { verb: Steal, agent: Someone, patient: Unknown, thing: None, 
   Report { mark: 14, place: Some(PlaceId(5)), what: Intent { who: PersonId(0), intent: Nothing, score: 34, drive: Curiosity }, because: [Source(PersonId(0), Frame { verb: Steal, agent: Someone, patient: Unknown, thing: None, place: At(PlaceId(0)), time: Day(60), mode: Fact }), None] }
 weigh 29 p1 Frame { verb: Need, agent: Person(PersonId(3)), patient: Unknown, thing: Item(7), place: At(PlaceId(2)), time: Day(60), mode: Fact }
   made reports 0
-weighed domain 0f5a3b05664e3411 life 6f6568a3d1c95fe6
+weighed domain e5a4b6d9193e0f49 life 6f6568a3d1c95fe6
 record TOWN-CHOICE-2|town-rules-1|0|6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e302045762041747461636b206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c30207c206e34204e75203630|35,0,20,25,10|27,15,44,54,54|67,68,53,50,69|4,-9,-10,-8,-14,-1,7,12|1|12362599574380843465|0,12,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e302045762041747461636b206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c30207c206e34204e75203630;1,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e302045762041747461636b206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c30207c206e34204e75203630;2,0,62;4,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e302045762041747461636b206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c30207c206e34204e75203630;7|43,4,7
 record TOWN-CHOICE-2|town-rules-1|2|6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630|100,0,0,25,10|27,0,44,40,56|77,52,59,38,34|4,-11,14,-4,-3,-11,-9,10|1|13228129610502326090|0,12,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630;1,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630;2,2,64;4,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630;7|91,0,2,2,64;54,0,1,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630;50,0,4,6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204b696c6c206167656e743a6e312070617469656e743a6e3220706c6163653a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e205032207c206e3320456e204c32207c206e34204e75203630
 record TOWN-CHOICE-2|town-rules-1|3|6d636c31204173736572742073703a737065616b65722061643a61646472657373656520633a5375726520733a4e6f6e65207c206e30204576204f7765206167656e743a6e31207468656d653a6e3220726563697069656e743a6e332074696d653a6e34207c206e3120456e205031207c206e3220456e20756e6b6e6f776e207c206e3320456e205032207c206e34204e75203630|0,0,0,0,25|28,0,28,32,53|47,58,42,47,44|8,-2,3,3,-3,12,-3,10|0|3544865072414235842|7|34,4,7

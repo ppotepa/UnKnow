@@ -305,8 +305,12 @@ fn start_vocab(who: PersonId, g: &Ground, organic: bool, native: bool) -> Vocab 
     let openness = person.map_or(50, |p| u32::from(p.temperament.openness.0) * 100 / 65_535);
     let mut knows = Vec::new();
     let mut says = Vec::new();
-    // the kin words of 4S4 are said by every villager as the old hundred and fifteen are
-    for &c in Concept::ALL.iter().chain([Concept::Spouse, Concept::Parent, Concept::Sibling].iter()) {
+    // every concept of the language is within a learner's reach, as a native's: the first 115 and those added since
+    // (like, the kin of 4S4, the weather of 4S5, the news of 4S6); the draws below decide which are known and said
+    let mut all = Concept::every();
+    all.sort();
+    all.dedup();
+    for &c in &all {
         let core = !rare(c);
         let trade = person.is_some_and(|p| trade_words(&p.trade, organic).contains(&c));
         let roll = |salt: u64| draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ salt ^ ((c as u64) << 8), 0, 100);

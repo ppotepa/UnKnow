@@ -1,5 +1,5 @@
-seed 1: 3696 lines, state hash c1dd19c120c4c763
-digest of all lines 610e04a40b1e6f48
+seed 1: 3696 lines, state hash a9e37f976e56ae44
+digest of all lines 22f002191d6a0922
 kinds, in Kind::ALL order:
   RUN 1
   END 0
@@ -21,7 +21,7 @@ kinds, in Kind::ALL order:
   INTEND 245
   AUDIT 0
 the first line of each kind:
-  #0 d60 06:00 - RUN seed:1 size:96 people:30 days:6 headless build:35ecbfdffcff7382
+  #0 d60 06:00 - RUN seed:1 size:96 people:30 days:6 headless build:c4ec30862ba436f0
   END none
   KEY none
   #1 d60 06:00 - SNAP mood:20/39/20 strain:0/19/0 stores:137 trouble:-
@@ -41,7 +41,7 @@ the first line of each kind:
   #53 d60 06:00 p7 INTEND fas tell jod attack(agent:wina patient:wiric place:at(p3) time:d21) score:25 drive:belonging because:#52
   AUDIT none
 day 60, 726 lines, whole:
-  #0 d60 06:00 - RUN seed:1 size:96 people:30 days:6 headless build:35ecbfdffcff7382
+  #0 d60 06:00 - RUN seed:1 size:96 people:30 days:6 headless build:c4ec30862ba436f0
   #1 d60 06:00 - SNAP mood:20/39/20 strain:0/19/0 stores:137 trouble:-
   #2 d60 06:00 - SNAP bedre in:p7 tension:20/30/22 health:100 beliefs:6
   #3 d60 06:00 - SNAP fas in:p7 tension:18/25/19 health:100 beliefs:3
@@ -773,8 +773,8 @@ day 63, 495 lines, hash 3308fddc3836c9f3
 day 64, 527 lines, hash 5c303d175c4d9459
 day 65, 656 lines, hash f53b1a9d467d7247
 day 66, 190 lines, hash 13195388449f4cff
-seed 2: 3681 lines, state hash 752779a3fab602df
-digest of all lines da582d634b80eb6b
+seed 2: 3681 lines, state hash 8dedd1e24abd1058
+digest of all lines 5464df3cbf3c386e
 kinds, in Kind::ALL order:
   RUN 1
   END 0
@@ -796,7 +796,7 @@ kinds, in Kind::ALL order:
   INTEND 309
   AUDIT 0
 the first line of each kind:
-  #0 d60 06:00 - RUN seed:2 size:96 people:30 days:6 headless build:03a6f55f451f9b31
+  #0 d60 06:00 - RUN seed:2 size:96 people:30 days:6 headless build:0bee34af79ca4588
   END none
   KEY none
   #1 d60 06:00 - SNAP mood:43/18/53 strain:23/0/32 stores:152 trouble:-
@@ -816,7 +816,7 @@ the first line of each kind:
   #53 d60 06:00 p7 INTEND yodre warn kin attack(agent:mamon patient:ulmon place:at(p24) time:d43) score:31 drive:safety because:#52
   AUDIT none
 day 60, 715 lines, whole:
-  #0 d60 06:00 - RUN seed:2 size:96 people:30 days:6 headless build:03a6f55f451f9b31
+  #0 d60 06:00 - RUN seed:2 size:96 people:30 days:6 headless build:0bee34af79ca4588
   #1 d60 06:00 - SNAP mood:43/18/53 strain:23/0/32 stores:152 trouble:-
   #2 d60 06:00 - SNAP yodre in:p7 tension:32/17/35 health:100 beliefs:8
   #3 d60 06:00 - SNAP hera in:p7 tension:31/18/35 health:100 beliefs:7
@@ -1537,8 +1537,8 @@ day 63, 447 lines, hash 1372f8a2e957e08b
 day 64, 449 lines, hash 2daca19029d2a792
 day 65, 542 lines, hash c508120bc5e84c55
 day 66, 240 lines, hash 9a0c30dca8917e21
-seed 3: 3737 lines, state hash 22070643b14984ee
-digest of all lines 03d4da556f32d705
+seed 3: 3737 lines, state hash 8c80e7ce12a85c0a
+digest of all lines 9183d37a5215770b
 kinds, in Kind::ALL order:
   RUN 1
   END 0
@@ -1560,7 +1560,7 @@ kinds, in Kind::ALL order:
   INTEND 220
   AUDIT 0
 the first line of each kind:
-  #0 d60 06:00 - RUN seed:3 size:96 people:30 days:6 headless build:2f63cf79bdcdd4ec
+  #0 d60 06:00 - RUN seed:3 size:96 people:30 days:6 headless build:33a408ccda1f120d
   END none
   KEY none
   #1 d60 06:00 - SNAP mood:20/23/25 strain:0/2/4 stores:148 trouble:-
@@ -1580,7 +1580,7 @@ the first line of each kind:
   #54 d60 06:00 p10 INTEND cata avoid p6 until:d62 score:33 drive:safety because:#53
   AUDIT none
 day 60, 723 lines, whole:
-  #0 d60 06:00 - RUN seed:3 size:96 people:30 days:6 headless build:2f63cf79bdcdd4ec
+  #0 d60 06:00 - RUN seed:3 size:96 people:30 days:6 headless build:33a408ccda1f120d
   #1 d60 06:00 - SNAP mood:20/23/25 strain:0/2/4 stores:148 trouble:-
   #2 d60 06:00 - SNAP yoric in:p7 tension:19/20/21 health:100 beliefs:4
   #3 d60 06:00 - SNAP belin in:p7 tension:20/21/20 health:100 beliefs:10

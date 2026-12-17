@@ -572,10 +572,10 @@ mod tests {
             "Has anything happened lately?",
             "Is there any news?",
         ] {
-            let news = ["What are people talking about these days?", "Has anything happened lately?", "Is there any news?"].contains(&line);
-            // an unread or ambiguous news line is answered "I don't know." or "Nothing much." by the composer in use
+            // with nothing held: "Nothing much." for a line read as news, "I don't know." for one the reader does not
+            // read as news yet (the reader reads more of them as it grows: "What news is there?" since 2026-12-17)
             let said = t.ask(me, asker, line);
-            assert!(if news { said == NOTHING || said == DONT } else { said == DONT }, "{line}: {said}");
+            assert!(said == NOTHING || said == DONT, "{line}: {said}");
         }
         t.hold(me, Gist::new("Need").agent(Who::Person(yora)).thing(Stuff::Help).at(Site::At(place)), 95, Evidence::Witnessed, None, 0);
         t.hold(me, theft(yora, mara, DAY - 1), 95, Evidence::Witnessed, None, 0);

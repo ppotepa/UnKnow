@@ -56,15 +56,21 @@ pub fn said(plan: &SpeechPlan) -> (Message, Lost) {
 /// (the realizer entry that takes a message; the text of a native line equals the text of its plan,
 /// tested in `say::tests`). None when the message stands for no plan the realizer can word.
 pub fn realize_message(m: &Message, register: super::Register, cx: &super::LanguageContext, var: super::Variation, phrase: u32) -> Option<super::Realization> {
+    let plan = plan_of_message(m, register)?;
+    super::realize::realize_composed(&plan, cx, var, phrase)
+}
+
+/// The plan of a line the town makes from its message (a message `Say` has no words for, as a duration): the plan the
+/// adapter makes of it, which tells the realizer the act, the idioms and the roles it may drop, carrying the message
+/// beside it, from which the line is worded.
+pub fn plan_of_message(m: &Message, register: super::Register) -> Option<super::SpeechPlan> {
     let mut plan = adapt::mcl_to_plan(m).0?;
     plan.register = register;
-    // The line is worded from the message it was given: the plan the adapter made of it only tells the
-    // realizer the act, the idioms and the roles it may drop, and carries the message beside it.
     if let Some(c) = plan.utt.content.as_mut() {
         let f = c.frame.get_or_insert(super::Frame { tense: None, aspect: None, modality: crate::mcl::Modality::None, act: None, message: None });
         f.message = Some(Box::new(m.clone()));
     }
-    super::realize::realize_composed(&plan, cx, var, phrase)
+    Some(plan)
 }
 
 #[cfg(test)]

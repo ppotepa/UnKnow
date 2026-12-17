@@ -1186,10 +1186,14 @@ mod affect_tests {
     /// the message's: the runs were shown equal by `scripts/same_run.ps1`, only the hashes moved. Re-recorded again by
     /// fix-traits-needs (2026-12-16): 5S5 puts the eleven traits in the world hash and into weighing, so the run itself
     /// differs (not only the hash), as its state note says. Seed 1 re-pinned again by 5S6 (2026-12-16): neuroticism moves a few scores.
+    /// Re-pinned 2026-12-17 (4S4, 6L1, 6L4, 6L5, 6L8): the own lines, the profiles' slips and the composer move the chat.
     #[test]
     fn affect_off_keeps_the_state_hash_and_on_is_deterministic() {
-        for (seed, golden) in [(1, 0xd3c335fcd75c27cau64), (2, 0x86400b67c8217ea8), (3, 0xd3452a3e265ee04)] {
-            assert_eq!(run(seed, false), golden, "seed {seed}");
+        let pins = [(1, 0x26a94787f3858bf2u64), (2, 0x90571390c5ef7020), (3, 0x669233362683f0e1)];
+        // every seed is run before any is compared, so one failing run shows all the new values
+        let got: Vec<String> = pins.iter().map(|&(seed, _)| format!("({seed}, {:#018x})", run(seed, false))).collect();
+        assert_eq!(got, pins.iter().map(|&(seed, g)| format!("({seed}, {g:#018x})")).collect::<Vec<_>>());
+        for (seed, golden) in pins {
             let on = run(seed, true);
             assert_eq!(on, run(seed, true), "seed {seed}");
             assert_ne!(on, golden, "seed {seed}: the feelings are in the digest");

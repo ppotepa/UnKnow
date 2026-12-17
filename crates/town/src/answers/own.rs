@@ -134,8 +134,9 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked && c.ongoing => Some(Want::Doing),
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked => Some(Want::Trade),
         (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && !matches!(c.patient, Arg::Name(_)) => {
-            Some(Want::Likes(match &c.patient {
-                Arg::Thing { concept, .. } => Some(*concept),
+            // the reader puts what is liked in the patient or in the thing ("Do you like bread?")
+            Some(Want::Likes(match (&c.patient, &c.thing) {
+                (Arg::Thing { concept, .. }, _) | (_, Arg::Thing { concept, .. }) => Some(*concept),
                 _ => None,
             }))
         }
@@ -298,21 +299,34 @@ fn likes(a: &Ask, asked: Option<Concept>) -> Option<SpeechPlan> {
     })
 }
 
-/// "I have been here for 12 years.": whole years since they came to the town (`world::Bio::years_here`), in the
-/// present perfect of "be" (the done aspect); the duration is a name, as the age is. The reserved give them to the known.
+/// "I've lived in the town for 12 years.": whole years since they came to the town (`world::Bio::years_here`), the
+/// message the reader gives "How long have you lived here?" with the years in its amount, in the present perfect.
+/// The reserved give them to the known.
 fn years(a: &Ask) -> Option<SpeechPlan> {
+    use lingua::mcl::{legend, Act as MAct, Aspect, Attrs, Certainty, Ent, Message, Modality, Node, NodeId, Role, Source, Tense};
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
     if let Some(p) = withhold(a, &me) {
         return Some(p);
     }
     let n = a.g.sim.world().bio(a.me)?.years_here;
-    let text = if n == 1 { "here for a year".to_string() } else { format!("here for {n} years") };
-    let done = Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::Name(text)).verb_group(Some(lingua::mcl::Tense::Now), Some(lingua::mcl::Aspect::Done), lingua::mcl::Modality::None);
-    Some(done.register(a.reg).said())
+    let desc = |name: &str, given: bool| legend::concept(name).map(|c| Node::En(Ent::Desc { concept: c, count: None, qualities: Vec::new(), of: None, given }));
+    let attrs = Attrs { tense: Some((Tense::Now, None)), aspect: Some(Aspect::Done), negative: false, modality: Modality::None };
+    let roles = vec![(Role::Agent, NodeId(1)), (Role::Place, NodeId(2)), (Role::Time, NodeId(3)), (Role::Amount, NodeId(4))];
+    let m = Message {
+        act: MAct::Assert,
+        speaker: Ent::Speaker,
+        addressee: Ent::Addressee,
+        certainty: Certainty::Sure,
+        source: Source::None,
+        nodes: vec![Node::Ev { concept: legend::concept("Live")?, roles, attrs }, Node::En(Ent::Speaker), desc("Town", true)?, desc("Duration", false)?, Node::Nu { n: u32::from(n), coins: false }],
+        names: Vec::new(),
+    };
+    m.validate().ok()?;
+    lingua::english::speech::plan_of_message(&m, a.reg)
 }
 
 /// Kin: "I have a child." when a child shares the home, else "I have a spouse.", "I have a parent." or "I have a
-/// sibling." for the first of those that does, and "I have no family." when none do; for "Do you have a child?" without one, "I have no child.". A world with no
+/// sibling." for the first of those that does, and "I don't have a family." when none do; for "Do you have a child?" without one, "I don't have children.". A world with no
 /// bios (a test town) holds only the household, told as before: "I live at X with A and B."
 fn family(a: &Ask, child: bool) -> Option<SpeechPlan> {
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
@@ -334,7 +348,7 @@ fn family(a: &Ask, child: bool) -> Option<SpeechPlan> {
         {
             have().thing(Np::A(k.1)).said()
         } else {
-            have().thing(Np::Bare(Concept::Family)).no().said()
+            have().thing(Np::A(Concept::Family)).no().said()
         });
     }
     let home = world.place(p.home).name.clone();
@@ -452,7 +466,16 @@ mod tests {
             let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
             let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g };
             match r.utt.content.as_ref().and_then(|c| reply(&a, r.utt.act, c)) {
-                Some(p) => Engine.realize(&p, &LanguageContext::everything()).text,
+                // a native says every concept of the language ("I like bread."), as `speech::start_vocab` gives them,
+                // with the composer the town words its lines with (the switch is read as the town reads it)
+                Some(p) => {
+                    crate::answer::old_composer();
+                    let mut every = Concept::every();
+                    every.sort();
+                    every.dedup();
+                    let cx = LanguageContext { knows: every.clone(), says: every, ..LanguageContext::everything() };
+                    Engine.realize(&p, &cx).text
+                }
                 None => "(not a question of this file)".to_string(),
             }
         }
@@ -551,10 +574,12 @@ mod tests {
             assert!(t.is_question(line), "{line}");
         }
         // the bio's likes and years, or a refusal by the reserved (kin: see `kin_is_not_invented`)
-        for (line, start) in [("What do you like?", "I like "), ("How long have you lived here?", "I have ")] {
-            let said = t.ask(p.id, line);
-            assert!(said.starts_with(start) || said == "I won't say.", "{line}: {said}");
-        }
+        let said = t.ask(p.id, "What do you like?");
+        assert!(said.starts_with("I like ") || said == "I won't say.", "{said}");
+        // "I've lived in the town for 17 years." (the present perfect of the bio's years)
+        let said = t.ask(p.id, "How long have you lived here?");
+        let lived = (said.starts_with("I've lived ") || said.starts_with("I have lived ")) && (said.ends_with(" years.") || said.ends_with(" a year."));
+        assert!(lived || said == "I won't say.", "{said}");
         let said = t.ask(p.id, "Do you like bread?");
         assert!(said.contains("like bread") || said == "I won't say.", "{said}");
         // what are you doing: the routine's slot of this minute, away from the place or at it
