@@ -57,7 +57,7 @@ E56 | mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 reci
 E57 | mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Bread x2 | I'll buy two loaves. | en: I'll take two loaves.
 E58 | mcl1 Promise sp:speaker ad:addressee c:Think s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut m:can | n1 En speaker | n2 En D Plank given | n3 En addressee | n4 En D Tomorrow | I can bring you the plank tomorrow. | en: I can bring you the planks tomorrow.
 E59 | mcl1 Report sp:speaker ad:addressee c:Heard s:Told(P4) | n0 Op Says n1 n2 | n1 En P4 | n2 Ev Take agent:n3 theme:n4 source:n5 t:past@-1 a:done | n3 En D Smith given | n4 En D Axe of:n5 given | n5 En speaker | She said that the smith took my axe from me. | en: Mara says the smith took my axe yesterday.
-E60 | mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Op Because n1 n6 | n1 Op Not n2 | n2 Ev Be theme:n3 quality:n5 t:now a:state | n3 En D Workshop of:n4 given | n4 En D Baker given | n5 En D Ready | n6 Ev Feel agent:n4 quality:n7 t:now a:state | n7 En D Bad | gap: Unsupported("an owner that is a noun: the possessive is not written yet") | en: The bakery is not open because the baker is ill.
+E60 | mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Op Because n1 n6 | n1 Op Not n2 | n2 Ev Be theme:n3 quality:n5 t:now a:state | n3 En D Workshop of:n4 given | n4 En D Baker given | n5 En D Ready | n6 Ev Feel agent:n4 quality:n7 t:now a:state | n7 En D Bad | The baker's workshop isn't ready because the baker feels bad. | en: The bakery is not open because the baker is ill.
 A01.1 | mcl1 Confirm sp:speaker ad:addressee c:Sure s:Saw | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En T9 | Yes. I have it. | en: -
 A01.2 | mcl1 Announce sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En T9 | n2 Nu 2c | It costs two coins. | en: -
 A02.1 | mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Bread x1 | n2 Nu 2c | A loaf costs two coins. | en: -
@@ -80,4 +80,4 @@ A17.1 | mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Op Believes n1 n
 A18.1 | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 t:fut | n1 En addressee | n2 En D Wood | n3 En L5 | Can you bring wood there? | en: -
 A19.1 | mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Op Because n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Bread | n3 En D Dear | n4 Op Not n5 | n5 Ev Have agent:n6 theme:n7 t:now a:state | n6 En speaker | n7 En D Flour | Bread is dear because I don't have flour. | en: -
 A20.1 | mcl1 Clarify sp:speaker ad:addressee c:DontKnow s:None | n0 Nx 0+14 | What do you mean? | en: -
-composed 75 of 82 messages
+composed 76 of 82 messages

@@ -189,6 +189,7 @@ fn frame_only_difference() {
     lingua::english::speech::set_frame_only(true);
     let now = table();
     lingua::english::speech::set_frame_only(false);
+    let default_now = table();
     // what the composer says of the older reading's message, for each differing line (UKNOWN_SAIDBACK=1)
     if std::env::var_os("UKNOWN_SAIDBACK").is_some() {
         let groups: [Vec<String>; 3] = [baseline_lines(), corpus_lines(), PROBE.iter().map(|s| s.to_string()).collect()];
@@ -210,6 +211,16 @@ fn frame_only_difference() {
         }
     }
     eprintln!("FRAME-ONLY: {differ} of {rows} rows differ");
+    // the same table with frame-only off, in this run: what the frame reader changes against the older reading now
+    let (mut rows2, mut differ2) = (0, 0);
+    for (a, b) in now.lines().zip(default_now.lines()).filter(|(a, _)| a.contains(" -> ")) {
+        rows2 += 1;
+        if message(a) != message(b) {
+            differ2 += 1;
+            eprintln!("DIFF2 {}\n   old    {}\n   frame  {}", a.split(" -> ").next().unwrap_or(""), message(b), message(a));
+        }
+    }
+    eprintln!("FRAME-ONLY vs now: {differ2} of {rows2} rows differ");
 }
 
 /// Prints, for each line of the environment variable `PROBE` (split by `|`), the message of the older reading and

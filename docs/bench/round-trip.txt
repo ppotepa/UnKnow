@@ -6,7 +6,7 @@ E07 | Is the smith working today? | content-same | back: mcl1 AskIf sp:speaker a
 E08 | I shouldn't have come here. | differs: no reading of the text | back: none
 E09 | Did someone build the bridge? | differs: word 14: wanted "a:done", read back "|" | back: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 t:past | n1 En unknown | n2 En D Bridge given
 E10 | I'll look for a job tomorrow. | differs: word 2: wanted "Assert", read back "Promise" | back: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 time:n3 t:fut | n1 En speaker | n2 En D Job | n3 En D Tomorrow
-E11 | They said that you'd been looking for a person. | differs: word 16: wanted "#2", read back "D" | back: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En D Person x2 given | n2 Ev Look agent:n3 theme:n4 | n3 En addressee | n4 En D Person
+E11 | They said that you were looking for a person. | differs: word 16: wanted "#2", read back "D" | back: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En D Person x2 given | n2 Ev Look agent:n3 theme:n4 | n3 En addressee | n4 En D Person
 E12 | I didn't eat food yesterday. | differs: word 15: wanted "a:done", read back "neg" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 time:n3 t:past neg | n1 En speaker | n2 En D Food | n3 En D Yesterday
 E13 | Can you give me bread? | differs: word 14: wanted "m:can", read back "t:now" | back: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 En D Bread | n3 En speaker
 E15 | I don't know what I'm looking for. | differs: word 9: wanted "Op", read back "En" | back: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
@@ -23,7 +23,7 @@ E26 | How are you today? | differs: word 10: wanted "Feel", read back "Be" | bac
 E27 | Nice to meet you. | differs: word 13: wanted "t:now", read back "|" | back: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 | n1 En speaker | n2 En addressee
 E28 | How are you? | differs: word 10: wanted "Feel", read back "Be" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
 E29 | What is your name? | content-same | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
-E30 | My name is Ilka. | differs: word 2: wanted "Introduce", read back "Assert" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Ilka
+E30 | My name is Ilka. | differs: word 2: wanted "Introduce", read back "Assert" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Ilka
 E31 | I arrived here in the morning. | differs: word 2: wanted "Introduce", read back "Assert" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Arrive agent:n1 goal:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En D Morning given
 E32 | Where did you come from? | differs: no reading of the text | back: none
 E33 | Where am I? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En speaker | n2 En asked
@@ -50,16 +50,17 @@ E55 | I didn't meet a person here. | differs: word 9: wanted "Op", read back "Ev
 E56 | Thank you. | differs: word 9: wanted "Ev", read back "En" | back: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 E57 | I'll buy two loaves. | differs: word 2: wanted "Accept", read back "Promise" | back: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Bread x2
 E58 | I can bring you the plank tomorrow. | differs: word 16: wanted "m:can", read back "|" | back: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut | n1 En speaker | n2 En D Plank given | n3 En addressee | n4 En D Tomorrow
-E59 | She said that the smith had taken my axe from me. | differs: word 16: wanted "P4", read back "unknown" | back: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Take agent:n3 theme:n4 source:n6 | n3 En D Smith given | n4 En D Axe of:n5 given | n5 En speaker | n6 En speaker
+E59 | She said that the smith took my axe from me. | differs: word 16: wanted "P4", read back "unknown" | back: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Take agent:n3 theme:n4 source:n6 | n3 En D Smith given | n4 En D Axe of:n5 given | n5 En speaker | n6 En speaker
+E60 | The baker's workshop isn't ready because the baker feels bad. | differs: no reading of the text | back: none
 A01.1 | Yes. I have it. | differs: word 2: wanted "Confirm", read back "Assert" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 A01.2 | It costs two coins. | differs: word 2: wanted "Announce", read back "Assert" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En unknown | n2 Nu 2c
 A02.1 | A loaf costs two coins. | differs: word 13: wanted "t:now", read back "|" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 Nu 2c
 A03.1 | I'll sell it to you for three coins. | differs: word 2: wanted "Accept", read back "Offer" | back: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En speaker | n2 En unknown | n3 En addressee | n4 Nu 3c
 A04.1 | I won't sell it for one coin. | differs: word 14: wanted "t:fut", read back "|" | back: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En unknown | n3 Nu 1c
 A05.1 | I saw that he's there. | differs: no reading of the text | back: none
-A06.1 | He said that he'd been there. | differs: word 16: wanted "P9", read back "unknown" | back: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Be theme:n3 quality:n4 | n3 En unknown | n4 En unknown
+A06.1 | He said that he was there. | differs: word 16: wanted "P9", read back "unknown" | back: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Be theme:n3 quality:n4 | n3 En unknown | n4 En unknown
 A07.1 | I don't know where the smith is. | differs: word 9: wanted "Op", read back "En" | back: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
-A08.1 | My name is Tomas. | differs: word 2: wanted "Introduce", read back "Assert" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Tomas
+A08.1 | My name is Tomas. | differs: word 2: wanted "Introduce", read back "Assert" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Tomas
 A09.1 | Nice to meet you. | differs: word 13: wanted "t:now", read back "|" | back: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 | n1 En speaker | n2 En addressee
 A10.1 | I'm hungry. | differs: word 10: wanted "Feel", read back "Be" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Hungry
 A11.1 | You should help her. | differs: word 2: wanted "Advise", read back "Assert" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En addressee | n2 En unknown
@@ -73,4 +74,4 @@ A17.1 | I believe that he's bad. | differs: word 9: wanted "Op", read back "Ev" 
 A18.1 | Can you bring wood there? | differs: word 14: wanted "t:fut", read back "|" | back: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En addressee | n2 En D Wood | n3 En unknown
 A19.1 | Bread is dear because I don't have flour. | differs: word 19: wanted "t:now", read back "|" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En D Bread | n3 En D Dear | n4 Ev Have agent:n5 theme:n6 neg | n5 En speaker | n6 En D Flour
 A20.1 | What do you mean? | content-same | back: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
-same 1 of 75 composed; same in content (same included) 5 of 75
+same 1 of 76 composed; same in content (same included) 5 of 76
