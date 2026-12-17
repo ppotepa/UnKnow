@@ -52,11 +52,15 @@ pub struct Trade<'a> {
     /// Packet OF: the ladder for a question with no answer, and repair that names the trouble.
     pub ladder: bool,
     pub repair: bool,
+    /// Stage 9 organic flags: wider MCL memory, focus/givenness, and dynamic listening level.
+    pub wide_memory: bool,
+    pub focus_on: bool,
+    pub listening: Option<u8>,
 }
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false };
+    pub const OLD: Trade<'static> = Trade { organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None };
 }
 
 /// What a listener says to one line: the plans of the parts, in the order of the sentences
@@ -660,18 +664,36 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
     let r = reading.filter(|r| r.utt.act == Act::Assert && r.confidence >= 50)?;
     let clear = !whole || (heard.unknown.is_empty() && heard.unsupported.is_none() && heard.missing.is_empty() && !heard.ambiguous_ref);
     let unknown = r.utt.content.as_ref().is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown));
-    // A reaction is for the player only: residents do not acknowledge one another's statements.
-    if !clear || unknown || asker.index() < g.sim.bodies().len() {
+    if !clear || unknown {
         return None;
+    }
+    let low_listening = tr.listening.is_some_and(|l| l < 30);
+    let reg = if low_listening { Register::Curt } else { cooler(register_for(me, asker, g), tr.suspicion) };
+    if tr.listening.is_some_and(|l| l >= 60) {
+        if let Some(doubt_plan) = crate::listening::doubt_reply(me, asker, r, tr.listening.unwrap_or(100), tr.wide_memory, g, now, reg) {
+            return Some(Turn::one(doubt_plan, None, 2 + slowness(me, g)));
+        }
+    }
+    // A reaction is for the player only: residents do not acknowledge one another's statements.
+    if asker.index() < g.sim.bodies().len() {
+        return None;
+    }
+    if tr.wide_memory {
+        let (msg, _) = lingua::english::speech::heard(r);
+        let asks_tool = msg.nodes.iter().any(|n| matches!(n, lingua::mcl::Node::En(lingua::mcl::Ent::Desc { concept, .. }) if lingua::mcl::legend::name_of(*concept) == "Tool"));
+        if asks_tool {
+            if let Some(p) = answers::combine::reply(me, asker, r, ctx, g, now, direct(reg)) {
+                return Some(Turn::one(p, None, 3 + slowness(me, g)));
+            }
+        }
     }
     let w = (i16::from(willing_toward(me, asker, g)) + i16::from(bias) - tr.suspicion.clamp(0, 100) as i16 / 2).clamp(0, 100) as u8;
     let keeper = workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
     let (grudge, heated) = stance(me, asker, g, tr.suspicion);
-    // Never silence for an understood statement: one unwilling, with a grudge or heated, answers curtly.
-    if (w < 25 && !keeper) || grudge || heated {
+    // Never silence for an understood statement: one unwilling, with a grudge, heated or barely listening answers curtly.
+    if (w < 25 && !keeper) || grudge || heated || low_listening {
         return Some(Turn::one(understood(Register::Curt), None, 2 + slowness(me, g)));
     }
-    let reg = cooler(register_for(me, asker, g), tr.suspicion);
     Some(react(me, asker, r.utt.content.as_ref(), ctx, g, reg, 2 + slowness(me, g), tr))
 }
 
@@ -691,8 +713,9 @@ fn respond_one(
     let wary = tr.suspicion.clamp(0, 100) as i16;
     let w = (i16::from(willing_toward(me, asker, g)) + i16::from(bias) - wary / 2).clamp(0, 100) as u8;
     let (grudge, heated) = stance(me, asker, g, tr.suspicion);
-    // A grudge or a high-arousal anger or fear makes the answer short (register Curt).
-    let reg = if grudge || heated { Register::Curt } else { cooler(register_for(me, asker, g), tr.suspicion) };
+    let low_listening = tr.listening.is_some_and(|l| l < 30);
+    // A grudge, high-arousal anger or fear, or low listening (< 30) makes the answer short (register Curt).
+    let reg = if grudge || heated || low_listening { Register::Curt } else { cooler(register_for(me, asker, g), tr.suspicion) };
     let slow = slowness(me, g);
     let today = now.day() as u32;
     let rel = g.soc.minds.relation(me, asker);
@@ -717,6 +740,12 @@ fn respond_one(
     ctx.mention(RefKind::Person(asker));
     // A keeper in their own shop, with the asker standing there, is addressed: they always answer.
     let keeper = tr.organic && workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
+    if tr.listening.is_some_and(|l| l < 50) && !heard.unknown.is_empty() {
+        if w < 25 && !keeper {
+            return None;
+        }
+        return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow));
+    }
     if !clear {
         // Of several sentences, one that cannot be read is passed over: the others are answered.
         if !whole || (w < 25 && !keeper) {
@@ -773,6 +802,11 @@ fn respond_one(
         // listener knows (answers/place.rs); the other families of questions get their own arms beside it.
         Act::AskWh(Wh::Where | Wh::What) | Act::AskIf if tr.organic && answers::place::asks(utt.act, c) => {
             let ask = answers::place::Ask { me, asker, now, reg, g };
+            if tr.wide_memory && answers::place::reply(&ask, utt.act, c?).is_none_or(|p| p.certainty == Certainty::DontKnow) {
+                if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+                    return Some((p, None, 3 + slow));
+                }
+            }
             let mut said = answers::place::reply_with(&ask, utt.act, c?, tr.ladder)?;
             said.register = direct(reg);
             Some((said, None, 3 + slow))
@@ -780,6 +814,11 @@ fn respond_one(
         // Organic: who someone is, whether they are known, what is thought of them (answers/people.rs).
         Act::AskWh(Wh::Who) | Act::AskIf | Act::Request if tr.organic && answers::people::asks(utt.act, c) => {
             let ask = answers::people::Ask { me, asker, now, reg, g };
+            if tr.wide_memory && answers::people::reply(&ask, utt.act, c?).is_none_or(|p| p.certainty == Certainty::DontKnow) {
+                if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+                    return Some((p, None, 3 + slow));
+                }
+            }
             let mut said = answers::people::reply_with(&ask, utt.act, c?, tr.ladder.then_some(tr.again))?;
             said.register = direct(reg);
             Some((said, None, 3 + slow))
@@ -808,16 +847,31 @@ fn respond_one(
             said.register = direct(reg);
             Some((said, None, 3 + slow))
         }
-        // "What is my name?": from what the asker told this resident (PlayerFacts), never invented.
+        // "What is my name?": from what the asker told this resident (PlayerFacts or wide memory), never invented.
         Act::AskWh(Wh::What | Wh::Who) if tr.organic && c.is_some_and(|c| c.pred == Concept::Name && c.owner == Arg::Speaker) => {
+            if tr.wide_memory {
+                if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+                    return Some((p, None, 2 + slow));
+                }
+            }
             Some((told_name(tr.facts, reg, dont_know), None, 2 + slow))
         }
         // "Do you know my name?" / "Do you remember my name?": the name the asker told, if held (the name is the thing).
         Act::AskIf if tr.organic && c.is_some_and(|c| matches!(c.pred, Concept::Know | Concept::Remember) && c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { concept: Concept::Name, .. })) => {
+            if tr.wide_memory {
+                if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+                    return Some((p, None, 2 + slow));
+                }
+            }
             Some((told_name(tr.facts, reg, dont_know), None, 2 + slow))
         }
         // "What do I do for a living?": the trade the asker told.
         Act::AskWh(Wh::What) if tr.organic && c.is_some_and(|c| c.pred == Concept::Do && c.agent == Arg::Speaker && c.thing == Arg::Asked) => {
+            if tr.wide_memory {
+                if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+                    return Some((p, None, 2 + slow));
+                }
+            }
             Some((told_trade(tr.facts, reg, dont_know), None, 2 + slow))
         }
         Act::Thank | Act::Apologize => Some((sure(Act::Accept, None), None, 1 + slow)),
@@ -913,12 +967,24 @@ fn respond_one(
         Act::AskIf if tr.organic => {
             let known = crate::hear::met(&g.sim.world().people, &g.soc.minds, me);
             let h = crate::hear::Hearing { listener: me, speaker: asker, trust: rel.trust, now, known: &known };
-            match reading.and_then(|r| crate::hear::recall_plan(r, &h, &g.soc.minds)) {
-                Some((content, certainty)) => Some((plan(Act::Assert, Some(content), certainty, reg), None, 3 + slow)),
-                None => Some((no_answer(dont_know(reg)), None, 3 + slow)),
+            if let Some((content, certainty)) = reading.and_then(|r| crate::hear::recall_plan(r, &h, &g.soc.minds)) {
+                return Some((plan(Act::Assert, Some(content), certainty, reg), None, 3 + slow));
             }
+            if tr.wide_memory {
+                if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+                    return Some((p, None, 3 + slow));
+                }
+            }
+            Some((no_answer(dont_know(reg)), None, 3 + slow))
         }
-        Act::AskWh(_) | Act::AskIf => Some((no_answer(dont_know(reg)), None, 3 + slow)),
+        Act::AskWh(_) | Act::AskIf => {
+            if tr.wide_memory {
+                if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+                    return Some((p, None, 3 + slow));
+                }
+            }
+            Some((no_answer(dont_know(reg)), None, 3 + slow))
+        }
         // Organic: a request to bring a thing is answered with an offer, a gift or the reason it cannot be met.
         Act::Request if tr.organic && c.is_some_and(|c| c.pred == Concept::Bring && c.patient == Arg::Speaker) => bring(me, asker, c?, ctx, g, reg, slow, tr),
         // Organic: a price said to one who is short of the thing is taken or called too much; what another says it holds
@@ -1008,7 +1074,7 @@ fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ctx: &mut Con
 }
 
 /// The thing a price is asked of: named, or the last thing spoken of.
-fn priced(me: PersonId, c: &Content, ctx: &Context, g: &Ground, organic: bool) -> Option<(ThingId, Kind, Concept)> {
+fn priced(me: PersonId, c: &Content, ctx: &Context, g: &Ground, organic: bool, focus_on: bool) -> Option<(ThingId, Kind, Concept)> {
     let l = g.living?;
     let by_id = |id: u32| l.things.get(ThingId(id)).map(|t| (t.id, t.kind));
     let (id, kind) = match &c.thing {
@@ -1017,6 +1083,20 @@ fn priced(me: PersonId, c: &Content, ctx: &Context, g: &Ground, organic: bool) -
             let kind = kind_for(*concept, me, g, organic)?;
             (own_things(g, me, kind).first()?.0, kind)
         }
+        _ if focus_on => match ctx.resolve_scored(know::context::RefFilter::ThingOrKind) {
+            know::context::Resolve::One(RefKind::Thing(id)) => by_id(id)?,
+            know::context::Resolve::One(RefKind::Kind(kc)) => {
+                let kind = *crate::concepts::things_of_mcl(kc)
+                    .iter()
+                    .find(|&&k| !own_things(g, me, k).is_empty())?;
+                (own_things(g, me, kind).first()?.0, kind)
+            }
+            know::context::Resolve::Ambiguous(_) => return None,
+            _ => match ctx.resolve(Some(false)) {
+                know::context::Resolve::One(RefKind::Thing(id)) => by_id(id)?,
+                _ => return None,
+            },
+        },
         _ => match ctx.resolve(Some(false)) {
             know::context::Resolve::One(RefKind::Thing(id)) => by_id(id)?,
             _ => return None,
@@ -1025,10 +1105,49 @@ fn priced(me: PersonId, c: &Content, ctx: &Context, g: &Ground, organic: bool) -
     Some((id, kind, concept_of(kind)?))
 }
 
+fn is_thing_in_focus(c: &Content, id: ThingId, concept: Concept, ctx: &Context) -> bool {
+    use know::context::Givenness;
+    if matches!(c.thing, Arg::Third(2) | Arg::None | Arg::Thing { referent: Some(_), .. }) {
+        return true;
+    }
+    if ctx.turn < 2 {
+        return false;
+    }
+    let mcl_c = concept.mcl();
+    if ctx.givenness(RefKind::Thing(id.0)) == Givenness::InFocus
+        || ctx.givenness(RefKind::Kind(mcl_c)) == Givenness::InFocus
+    {
+        return true;
+    }
+    let has_self = ctx
+        .referents()
+        .iter()
+        .any(|r| r.kind == RefKind::Thing(id.0) && ctx.turn.saturating_sub(r.turn) <= 1);
+    let has_other_recent = ctx.referents().iter().any(|r| {
+        ctx.turn.saturating_sub(r.turn) <= 2
+            && match r.kind {
+                RefKind::Thing(other) => other != id.0,
+                RefKind::Kind(kc) => {
+                    kc != mcl_c
+                        && matches!(
+                            lingua::mcl::legend::get(kc).map(|e| e.class),
+                            Some(
+                                lingua::mcl::legend::Class::Thing
+                                    | lingua::mcl::legend::Class::Material
+                                    | lingua::mcl::legend::Class::Animal
+                            )
+                        )
+                }
+                RefKind::Person(_) | RefKind::Place(_) => false,
+            }
+    });
+    has_self && !has_other_recent
+}
+
 #[allow(clippy::too_many_arguments)]
 fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
     let dk = |reg| Some((plan(Act::Assert, None, Certainty::DontKnow, reg), None, 3 + slow));
-    let Some((id, kind, concept)) = priced(me, c, ctx, g, tr.organic) else {
+    let Some((id, kind, concept)) = priced(me, c, ctx, g, tr.organic, tr.focus_on) else {
         // A thing the language names and a seller who holds none: "I don't have bread.", as `have` says it.
         if let Arg::Thing { concept, referent: None, .. } = c.thing {
             if let Some(kind) = kind_for(concept, me, g, tr.organic) {
@@ -1058,13 +1177,14 @@ fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Grou
     }
     let stock: u32 = own_things(g, me, kind).iter().map(|m| u32::from(m.1)).sum();
     let count = c.qty.unwrap_or(1).clamp(1, 99) as u16;
+    let in_focus = tr.focus_on && count == 1 && is_thing_in_focus(c, id, concept, ctx);
     ctx.mention(RefKind::Thing(id.0));
     let quote = ask_for(kind, count, stock, me, asker, g, tr);
     let Some(coins) = quote else {
         let said = Say::new(Act::Assert, Concept::Sell).agent(Np::Speaker).thing(the(concept, Some(id))).no().register(direct(reg)).plan();
         return Some((said, None, 4 + slow));
     };
-    Some((cost_plan(concept, id, count, coins, reg), None, 4 + slow))
+    Some((cost_plan_with(concept, id, count, coins, reg, in_focus), None, 4 + slow))
 }
 
 /// The total a seller asks for `count` of a kind: the trade rule for what has an item, a flat
@@ -1088,7 +1208,16 @@ fn open_quote(g: &Ground, me: PersonId, asker: PersonId) -> Option<Quote> {
 }
 
 fn cost_plan(concept: Concept, thing: ThingId, qty: u16, coins: u32, reg: Register) -> SpeechPlan {
-    Say::new(Act::Assert, Concept::Cost).thing(the(concept, Some(thing))).coins(coins).qty_if((qty > 1).then_some(u32::from(qty))).register(direct(reg)).plan()
+    cost_plan_with(concept, thing, qty, coins, reg, false)
+}
+
+fn cost_plan_with(concept: Concept, thing: ThingId, qty: u16, coins: u32, reg: Register, as_it: bool) -> SpeechPlan {
+    let item_np = if as_it && qty == 1 {
+        Np::It(concept, thing.0)
+    } else {
+        the(concept, Some(thing))
+    };
+    Say::new(Act::Assert, Concept::Cost).thing(item_np).coins(coins).qty_if((qty > 1).then_some(u32::from(qty))).register(direct(reg)).plan()
 }
 
 /// What the seller asks now for the open offer, with the thing's kind and word.

@@ -73,6 +73,10 @@ pub enum Leaving {
     Late,
     /// A grudge: nothing more to say to this one.
     Grudge,
+    /// Lost interest in the talk.
+    Bored,
+    /// Pressed by work and not listening.
+    Busy,
 }
 
 /// The line that ends a talk, with its reason.
@@ -82,6 +86,8 @@ pub fn leaving(why: Leaving) -> &'static str {
         Leaving::Hunger => "I must get something to eat.",
         Leaving::Late => "It is late. I must be going.",
         Leaving::Grudge => "I have nothing more to say to you.",
+        Leaving::Bored => "Excuse me, I have other things to do.",
+        Leaving::Busy => "I am busy right now.",
     }
 }
 
@@ -184,11 +190,13 @@ mod tests {
         assert_eq!(returned("Do you want bread?", Some(Concept::Bread)), "Anyway, about the bread, do you want bread?");
         assert_eq!(returned("What do you need?", None), "Anyway, what do you need?");
         assert_eq!(leaving(Leaving::Work), "I should get back to work.");
+        assert_eq!(leaving(Leaving::Bored), "Excuse me, I have other things to do.");
+        assert_eq!(leaving(Leaving::Busy), "I am busy right now.");
         for t in [prompt().to_string(), closing().to_string(), woken().to_string(), afterthought("I have 5 loaves."), returned("Do you want bread?", Some(Concept::Bread))] {
             let got = read(&t);
             assert!(got.iter().all(|r| !matches!(r.0, Act::Greet | Act::Promise)), "{t:?} is read as {got:?}");
         }
-        for w in [Leaving::Work, Leaving::Hunger, Leaving::Late, Leaving::Grudge] {
+        for w in [Leaving::Work, Leaving::Hunger, Leaving::Late, Leaving::Grudge, Leaving::Bored, Leaving::Busy] {
             let got = read(leaving(w));
             assert!(got.iter().all(|r| !matches!(r.0, Act::Greet | Act::Promise)), "{w:?} is read as {got:?}");
         }

@@ -34,6 +34,8 @@ pub enum Np {
     This(EConcept),
     /// Any determiner, and the number of the thing when the town knows it (a person's id): "my bread", "your farm".
     Det(EConcept, Det, Option<u32>),
+    /// "it" for a specific thing already in focus: keeps its concept and referent id in the plan and `Ent::Thing(id)` in MCL.
+    It(EConcept, u32),
     /// A person by pronoun: 3 is "they"; any other is not in MCL and the line keeps the adapter's way.
     Third(u8),
     /// An idiom's empty slot ("I see.", "I am glad."): the plan keeps `Third(2)`, the message has no form
@@ -68,6 +70,7 @@ impl Np {
             Np::Third(n) => Arg::Third(*n),
             Np::Dummy => Arg::Third(2),
             Np::Det(c, d, r) => Arg::Thing { concept: *c, det: *d, referent: *r },
+            Np::It(c, id) => Arg::Thing { concept: *c, det: Det::The, referent: Some(*id) },
             Np::Name(s) => Arg::Name(s.clone()),
             Np::Bare(c) => thing(*c, Det::Bare),
             Np::Some(c) => thing(*c, Det::Some),
@@ -430,6 +433,7 @@ impl B {
             Np::The(c) => kind(self, *c, Det::The, None),
             Np::This(c) => kind(self, *c, Det::This, None),
             Np::Det(c, d, r) => kind(self, *c, *d, *r),
+            Np::It(_, id) => Ent::Thing(*id),
         };
         self.push(Node::En(ent))
     }
@@ -895,5 +899,20 @@ mod tests {
         }
         assert!(same > 20, "{same}");
         assert!(differ.is_empty(), "{differ:?} {:?}", differ.first().map(|l| { let r = Engine.analyze(l, &cx).readings.into_iter().next().unwrap(); let c = r.utt.content.clone().unwrap(); format!("{c:?}") }));
+    }
+
+    #[test]
+    fn np_it_is_lossless_and_composes_it_costs_while_keeping_referent() {
+        use crate::english::{LanguageContext, Variation};
+        let s = Say::new(Act::Assert, EConcept::Cost).thing(Np::It(EConcept::Bread, 42)).coins(2);
+        assert!(s.lossless());
+        let m = s.message();
+        assert_eq!(m.validate(), Ok(()));
+        assert!(m.nodes.contains(&Node::En(Ent::Thing(42))), "{m:?}");
+        let plan = s.plan();
+        let c = plan.utt.content.as_ref().expect("content");
+        assert_eq!(c.thing, Arg::Thing { concept: EConcept::Bread, det: Det::The, referent: Some(42) });
+        let cx = LanguageContext::everything();
+        assert_eq!(crate::english::realize::realize_by(&plan, &cx, Variation::default(), 0, true).text, "It costs 2 coins.");
     }
 }

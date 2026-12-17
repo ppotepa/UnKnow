@@ -125,6 +125,11 @@ pub fn waits(me: PersonId, to: PersonId, g: &Ground) -> (u64, u64) {
 
 /// Why `me` ends the talk with `to` now, after `n` replies in a row, if it does.
 pub fn leaving(me: PersonId, to: PersonId, g: &Ground, n: u32) -> Option<Leaving> {
+    leaving_with_listening(me, to, g, n, None)
+}
+
+/// As [`leaving`], modulated by `me`'s dynamic `listening` level (`0..=100`) when active (`Organic.listening`).
+pub fn leaving_with_listening(me: PersonId, to: PersonId, g: &Ground, n: u32, listening: Option<u8>) -> Option<Leaving> {
     let patience = reply::patience_toward(me, to, g).clamp(0, 100) as u32;
     let hungry = g.living.is_some_and(|l| l.hunger(me) >= HUNGRY);
     let hour = g.sim.now().hour();
@@ -135,6 +140,14 @@ pub fn leaving(me: PersonId, to: PersonId, g: &Ground, n: u32) -> Option<Leaving
         Some(Leaving::Hunger)
     } else if n >= 3 && (LATE_FROM..24).contains(&hour) {
         Some(Leaving::Late)
+    } else if let Some(lvl) = listening {
+        if lvl < 30 && n >= 3 {
+            Some(if busy { Leaving::Busy } else { Leaving::Bored })
+        } else if busy && n >= 3 + patience / 34 + u32::from(lvl) / 15 {
+            Some(Leaving::Work)
+        } else {
+            None
+        }
     } else if busy && n >= 3 + patience / 34 {
         Some(Leaving::Work)
     } else {
@@ -144,14 +157,14 @@ pub fn leaving(me: PersonId, to: PersonId, g: &Ground, n: u32) -> Option<Leaving
 
 /// Where a resident who says it must go is to go: to its work for "I should get back to work.", to a
 /// place with food for "I must get something to eat." (the inn if there is one, else home), home when late.
-/// `None` for a grudge (the body stays where it is).
+/// `None` for a grudge or boredom (the body stays where it is).
 pub fn destination(world: &world::World, who: PersonId, why: Leaving) -> Option<kernel::PlaceId> {
     let p = world.people.get(who.index())?;
     match why {
-        Leaving::Work => Some(p.work),
+        Leaving::Work | Leaving::Busy => Some(p.work),
         Leaving::Hunger => world.places.iter().find(|pl| pl.kind == world::PlaceKind::Tavern).map(|pl| pl.id).or(Some(p.home)),
         Leaving::Late => Some(p.home),
-        Leaving::Grudge => None,
+        Leaving::Grudge | Leaving::Bored => None,
     }
 }
 
@@ -494,5 +507,40 @@ mod tests {
         let mut b = Hash64::new();
         x.hash_into(&mut b);
         assert_ne!(b.finish(), Hash64::new().finish());
+    }
+
+    #[test]
+    fn low_listening_waits_for_turn_three_and_leaves_bored_or_busy() {
+        let mut world = genesis::generate(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() });
+        world.people[0].character = world::Character::MID;
+        let mut sim = sim::Sim::new(world);
+        let hours_until_noon = (12 + 24 - sim.now().hour()) % 24;
+        sim.advance(hours_until_noon * 3600);
+        let h = kernel::Unit::HALF;
+        let persona = overmind::Persona {
+            sheet: world::Sheet::new([5; 7], [world::Skill::Speak, world::Skill::Read, world::Skill::Charm]),
+            temperament: world::Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h },
+        };
+        let soc = overmind::Society::from_world(sim.world(), persona, sim.now());
+        let mut living = crate::living::Living::seed(sim.world(), 1);
+        living.set_hunger(PersonId(0), 0);
+        let projects = crate::project::Projects::new();
+        let g = Ground {
+            sim: &sim,
+            soc: &soc,
+            living: Some(&living),
+            projects: &projects,
+            stands: crate::speech::resident_stands(&sim),
+            quote: None,
+        };
+        let me = PersonId(0);
+        let to = PersonId(16);
+        assert_eq!(leaving_with_listening(me, to, &g, 1, Some(20)), None);
+        assert_eq!(leaving_with_listening(me, to, &g, 2, Some(20)), None);
+        let third = leaving_with_listening(me, to, &g, 3, Some(20));
+        let busy = sim.bodies()[0].activity == Activity::Work;
+        assert_eq!(third, Some(if busy { Leaving::Busy } else { Leaving::Bored }));
+        assert_eq!(destination(sim.world(), me, Leaving::Busy), Some(sim.world().people[0].work));
+        assert_eq!(destination(sim.world(), me, Leaving::Bored), None);
     }
 }
