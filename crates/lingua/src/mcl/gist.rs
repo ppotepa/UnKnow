@@ -180,6 +180,11 @@ impl Stuff {
     }
 }
 
+/// True when `verb` is one of the town's narrow claim concepts (`codes::verb_info`).
+pub fn is_narrow_verb(verb: &str) -> bool {
+    verb_info(verb).is_some()
+}
+
 /// The message of an event built part by part: an Assert, or an AskWh when `asks` names the facet
 /// asked. A facet the concept does not take is left out, a facet the legend needs and nothing fills
 /// is `unknown`.
@@ -373,6 +378,15 @@ impl Gist {
     /// The reading of a message, or the list of what the town cannot hold.
     pub fn of(m: &Message) -> Result<Gist, Vec<&'static str>> {
         read(m)
+    }
+
+    /// Best-effort reading of any valid MCL legend message; delegates to [`Gist::of`] first so
+    /// every narrow claim reads identically byte for byte.
+    pub fn of_wide(m: &Message) -> Result<Gist, Vec<&'static str>> {
+        if let Ok(g) = Gist::of(m) {
+            return Ok(g);
+        }
+        read_wide(m)
     }
 }
 
@@ -580,6 +594,119 @@ fn read(m: &Message) -> Result<Gist, Vec<&'static str>> {
         (_, true) => Err(vec!["act"]),
         _ => Err(err),
     }
+}
+
+fn read_wide(m: &Message) -> Result<Gist, Vec<&'static str>> {
+    m.validate().map_err(|_| vec!["invalid"])?;
+    if m.speaker != Ent::Speaker || m.addressee != Ent::Addressee {
+        return Err(vec!["header"]);
+    }
+    if !matches!(
+        m.act,
+        Act::Assert | Act::Report | Act::Confirm | Act::Promise | Act::Offer | Act::Deny | Act::AskIf | Act::AskWh
+    ) {
+        return Err(vec!["act"]);
+    }
+    let Some(root) = m.nodes.first() else {
+        return Err(vec!["shape"]);
+    };
+    let (ev_id, wants, op_neg) = match root {
+        Node::Ev { .. } => (NodeId(0), None, false),
+        Node::Op { op: Op::Wants, args } if args.len() == 2 => (args[1], Some(args[0]), false),
+        Node::Op { op: Op::Believes | Op::Knows | Op::Says, args } if args.len() == 2 => (args[1], None, false),
+        Node::Op { op: Op::Not, args } if args.len() == 1 => (args[0], None, true),
+        _ => return Err(vec!["shape"]),
+    };
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.get(ev_id.0 as usize) else {
+        return Err(vec!["shape"]);
+    };
+    let mut f = Gist::new(legend::name_of(*concept));
+    let has_agent_role = roles.iter().any(|(r, _)| *r == Role::Agent);
+    let mut asked_facet: Option<Facet> = None;
+    for &(role, id) in roles {
+        if matches!(m.nodes.get(id.0 as usize), Some(Node::En(Ent::Asked))) && asked_facet.is_none() {
+            asked_facet = Some(match role {
+                Role::Agent => Facet::Agent,
+                Role::Theme if !has_agent_role && f.verb == "Be" => Facet::Agent,
+                Role::Patient | Role::Recipient => Facet::Patient,
+                Role::Place | Role::Goal | Role::Source => Facet::Place,
+                Role::Time | Role::Until => Facet::Time,
+                _ => Facet::Thing,
+            });
+        }
+    }
+    let role_node = |r: Role| -> Option<&Node> {
+        roles.iter().find(|(k, _)| *k == r).and_then(|(_, id)| m.nodes.get(id.0 as usize))
+    };
+    let pick_who = |r: Role| -> Option<Who> {
+        match role_node(r)? {
+            Node::En(Ent::Asked) => None,
+            Node::En(e) => ent_ref(e).filter(|w| *w != Who::Unknown),
+            _ => None,
+        }
+    };
+    let pick_thing = |r: Role| -> Option<Stuff> {
+        let n = role_node(r)?;
+        if matches!(n, Node::En(Ent::Asked)) {
+            return None;
+        }
+        node_thing(n).filter(|t| *t != Stuff::None)
+    };
+    let pick_place = |r: Role| -> Option<Site> {
+        let n = role_node(r)?;
+        if matches!(n, Node::En(Ent::Asked)) {
+            return None;
+        }
+        node_place(m, n).filter(|p| *p != Site::Unknown)
+    };
+    let pick_time = |r: Role| -> Option<Moment> {
+        let n = role_node(r)?;
+        if matches!(n, Node::En(Ent::Asked)) {
+            return None;
+        }
+        node_time(n).filter(|t| *t != Moment::Unknown)
+    };
+    f.agent = pick_who(Role::Agent)
+        .or_else(|| {
+            (!has_agent_role && role_node(Role::Theme).and_then(node_thing).is_none())
+                .then(|| pick_who(Role::Theme))
+                .flatten()
+        })
+        .unwrap_or(Who::Unknown);
+    f.patient = pick_who(Role::Patient)
+        .or_else(|| pick_who(Role::Recipient))
+        .unwrap_or(Who::Unknown);
+    f.thing = pick_thing(Role::Theme)
+        .or_else(|| pick_thing(Role::Amount))
+        .unwrap_or(Stuff::None);
+    f.place = pick_place(Role::Place)
+        .or_else(|| pick_place(Role::Goal))
+        .or_else(|| pick_place(Role::Source))
+        .unwrap_or(Site::Unknown);
+    f.time = pick_time(Role::Time).unwrap_or(Moment::Unknown);
+    let negative = attrs.negative ^ op_neg;
+    f.mode = match m.act {
+        Act::Assert | Act::Report | Act::Confirm | Act::Promise | Act::Offer => {
+            if negative {
+                Stance::Not
+            } else if let Some(h) = wants {
+                let w = match m.nodes.get(h.0 as usize) {
+                    Some(Node::En(e)) => ent_ref(e).unwrap_or(Who::Unknown),
+                    _ => Who::Unknown,
+                };
+                Stance::Wants(w)
+            } else if m.certainty == Certainty::Guess {
+                Stance::Maybe
+            } else {
+                Stance::Fact
+            }
+        }
+        Act::Deny => Stance::Not,
+        Act::AskIf => Stance::AsksIf,
+        Act::AskWh => Stance::Asks(asked_facet.unwrap_or(Facet::Thing)),
+        _ => return Err(vec!["act"]),
+    };
+    Ok(f)
 }
 
 /// The old name of a concept as the town's pins print it: `Rescue` for `Aid`, `Fright` for

@@ -14,6 +14,7 @@ pub mod episode;
 pub mod lore;
 pub mod other;
 pub mod nested;
+pub mod recall;
 mod evidence;
 mod standing;
 pub mod state;

@@ -148,11 +148,33 @@ impl Claim {
         Claim { msg, view, canon, key: order_key(&view) }
     }
 
+    fn build_wide(msg: Message, view: Gist) -> Claim {
+        let canon = msg.to_bytes().into_boxed_slice();
+        let mut key = order_key(&view);
+        key[0] = 1;
+        Claim { msg, view, canon, key }
+    }
+
     /// The claim of a message, only when the town can hold it; else the reasons the reading gives
     /// (`source`, `attribute`, `certainty`, `act`, ...).
     pub fn try_from_message(m: &Message) -> Result<Claim, Vec<&'static str>> {
         let view = Gist::of(m)?;
         Ok(Claim::build(m.clone(), view))
+    }
+
+    /// The claim of any valid MCL legend message (`try_from_message` first so every narrow claim
+    /// keeps exact bytes and `key[0] == 0`; otherwise `Gist::of_wide` with `key[0] = 1`).
+    pub fn try_from_message_wide(m: &Message) -> Result<Claim, Vec<&'static str>> {
+        if let Ok(c) = Claim::try_from_message(m) {
+            return Ok(c);
+        }
+        let view = Gist::of_wide(m)?;
+        Ok(Claim::build_wide(m.clone(), view))
+    }
+
+    /// True when this claim required the wider reading (`Gist::of` rejected its message).
+    pub fn is_wide(&self) -> bool {
+        self.key[0] != 0
     }
 
     /// How the town reads the claim.
@@ -166,6 +188,9 @@ impl Claim {
 
     /// True when `o` says the same with equal or less detail, in the same mode.
     pub fn covers(&self, o: &Claim) -> bool {
+        if self.is_wide() || o.is_wide() {
+            return self.msg.covers(&o.msg);
+        }
         if self.view.verb != o.view.verb || self.view.mode != o.view.mode {
             return false;
         }
@@ -174,6 +199,10 @@ impl Claim {
 
     /// Two compatible claims make one fuller claim; None where they clash or differ in verb or mode.
     pub fn merge(&self, o: &Claim) -> Option<Claim> {
+        if self.is_wide() || o.is_wide() {
+            let msg = self.msg.merge(&o.msg)?;
+            return Claim::try_from_message_wide(&msg).ok();
+        }
         let msg = self.msg.merge(&o.msg)?;
         let view = Gist::of(&msg).ok()?;
         Some(Claim::build(msg, view))
@@ -181,6 +210,9 @@ impl Claim {
 
     /// True when the two cannot both be so, by the town's rule.
     pub fn contradicts(&self, o: &Claim) -> bool {
+        if self.is_wide() || o.is_wide() {
+            return self.msg.contradicts(&o.msg);
+        }
         gist_contradicts(&self.view, &o.view)
     }
 
@@ -220,6 +252,19 @@ impl Claim {
             return None;
         }
         Claim::try_from_message(&msg).ok()
+    }
+
+    /// The wide claim of a canonical token of version 2 (`try_from_message_wide`).
+    pub fn decode_wide(token: &str) -> Option<Claim> {
+        let text = unhex(token)?;
+        if !text.starts_with("mcl1") {
+            return None;
+        }
+        let msg = Message::parse(&text).ok()?;
+        if msg.spell() != text {
+            return None;
+        }
+        Claim::try_from_message_wide(&msg).ok()
     }
 }
 
@@ -387,16 +432,25 @@ impl Claim {
 
     /// This claim with the role of `from` in place of its own.
     pub fn with_role_of(&self, from: &Claim, role: Facet) -> Claim {
+        if self.is_wide() || from.is_wide() {
+            return self.clone();
+        }
         Claim::from_gist(&with_role(self.view, &from.view, role))
     }
 
     /// This claim with the role left empty.
     pub fn without_role(&self, role: Facet) -> Claim {
+        if self.is_wide() {
+            return self.clone();
+        }
         Claim::from_gist(&with_role(self.view, &Gist::new(self.view.verb), role))
     }
 
     /// A claim of the same verb and mode that keeps this one's role and nothing else.
     pub fn only_role(&self, role: Facet) -> Claim {
+        if self.is_wide() {
+            return self.clone();
+        }
         Claim::from_gist(&with_role(Gist::new(self.view.verb).mode(self.view.mode), &self.view, role))
     }
 
