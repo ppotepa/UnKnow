@@ -28,6 +28,7 @@ pub mod edit;
 mod codes;
 pub mod gist;
 pub mod rungs;
+pub mod profile;
 
 
 

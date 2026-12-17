@@ -31,6 +31,8 @@ pub struct Variation {
     pub item: u8,
     /// The speaker's own turns of phrase (packet OD); the default is the plain wording. Only the composer words them.
     pub idiom: super::constructions::Idiom,
+    /// The speaker's language profile (6L3, 6L4); the default is the full speaker, which changes no line.
+    pub profile: crate::mcl::profile::Profile,
 }
 
 impl Variation {
@@ -1687,9 +1689,46 @@ pub(super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) 
         crate::mcl::Ent::Person(2) => Some(false),
         _ => None,
     };
-    let who = Who { speaker: &crate::mcl::Ent::Speaker, addressee: &crate::mcl::Ent::Addressee, sex: &sex, name: &crate::english::constructions::nobody };
-    let set = Setting { greeting: var.greeting, item: var.item, daypart: cx.daypart, addressee: cx.addressee_name.clone(), idiom: var.idiom };
-    let mut out = say_set(&message, &who, super::compose::Style { contract: plan.register != Register::Curt }, plan.register, &set);
+    let (speaker_name, addressee_name) = (cx.speaker_name.clone(), cx.addressee_name.clone());
+    let names = move |e: &crate::mcl::Ent| match e {
+        crate::mcl::Ent::Speaker => speaker_name.clone(),
+        crate::mcl::Ent::Addressee => addressee_name.clone(),
+        _ => None,
+    };
+    let who = Who { speaker: &crate::mcl::Ent::Speaker, addressee: &crate::mcl::Ent::Addressee, sex: &sex, name: &names };
+    let set = Setting { greeting: var.greeting, item: var.item, daypart: cx.daypart, addressee: cx.addressee_name.clone(), idiom: var.idiom, profile: var.profile };
+    // Wordiness (6L3): a terse speaker says Polite and Warm as Plain, a wordy one says Plain as Warm; plain
+    // wordiness (1, the default) changes nothing.
+    let register = match (var.profile.wordiness, plan.register) {
+        (0, Register::Polite | Register::Warm) => Register::Plain,
+        (2, Register::Plain) => Register::Warm,
+        (_, r) => r,
+    };
+    // The message is first simplified to the profile (a message that fits comes back whole); each result is
+    // said and the texts are joined by one space.
+    let mut out: Result<String, super::constructions::Gap> = Ok(String::new());
+    let style = super::compose::Style { contract: plan.register != Register::Curt };
+    for (i, part) in crate::mcl::profile::simplify(&message, &var.profile).iter().enumerate() {
+        match say_set(part, &who, style, register, &set) {
+            Ok(t) => {
+                if let Ok(all) = out.as_mut() {
+                    if i > 0 {
+                        all.push(' ');
+                    }
+                    all.push_str(&t);
+                }
+            }
+            Err(e) => {
+                out = Err(e);
+                break;
+            }
+        }
+    }
+    // The slips of a learner come after the composition (6L4); the full speaker makes none.
+    if let Ok(text) = out.as_mut() {
+        let (slipped, _) = super::constructions::errors::slip(text, &var.profile, super::constructions::errors::key_of(text));
+        *text = slipped;
+    }
     // A filler before a statement ("Well, the bread is ready."): the speaker's own, the meaning is the same.
     if let (Ok(text), Some(w), Act::Assert) = (out.as_mut(), var.idiom.opener_word(), plan.utt.act) {
         if plan.register != Register::Curt && !text.ends_with('?') && text.contains(' ') {

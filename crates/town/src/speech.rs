@@ -10,6 +10,7 @@
 use std::collections::BTreeMap;
 
 use kernel::{draw, draw_below, stream, GameTime, Hash64, PersonId};
+use lingua::mcl::profile::{Level, Profile};
 use know::context::{Context, RefKind};
 use lingua::english::say::{Np, Say};
 use lingua::english::{
@@ -238,6 +239,8 @@ struct Vocab {
     knows: Vec<Concept>,
     says: Vec<Concept>,
     heard: Vec<(Concept, u8)>,
+    /// The language profile (6L3): the full speaker unless the person is a newcomer or not a native speaker.
+    profile: Profile,
 }
 
 /// Words outside everyday talk, which a trade or a curious mind adds.
@@ -266,6 +269,26 @@ fn trade_words(trade: &str, organic: bool) -> &'static [Concept] {
     }
 }
 
+/// The person's own stream for slips (6L4): the person's id mixed with the world's seed.
+fn profile_seed(who: PersonId, g: &Ground) -> u64 {
+    draw(g.sim.world().params.seed, stream::TALK, u64::from(who.0), SALT ^ 0x6C3, 0)
+}
+
+/// The profile of a native speaker (6L3): the full speaker, except a newcomer, who speaks at B1.
+fn native_profile(who: PersonId, g: &Ground) -> Profile {
+    let newcomer = g.sim.world().people.get(who.index()).is_some_and(|p| p.trade == "newcomer");
+    let base = if newcomer { Profile::at(Level::B1) } else { Profile::default() };
+    Profile { seed: profile_seed(who, g), ..base }
+}
+
+/// The profile of a non-native speaker (6L3): A2 to C1, drawn from the seed, the higher the more open the person is.
+fn learner_profile(who: PersonId, g: &Ground, openness: u32) -> Profile {
+    let jitter = draw_below(g.sim.world().params.seed, stream::TALK, u64::from(who.0), SALT ^ 0x6C4, 0, 31);
+    let score = (openness + jitter).saturating_sub(15).min(99);
+    let level = Level::ALL[1 + (score / 25) as usize];
+    Profile { seed: profile_seed(who, g), ..Profile::at(level) }
+}
+
 fn start_vocab(who: PersonId, g: &Ground, organic: bool, native: bool) -> Vocab {
     if native {
         // Native speaker: every concept of the language is understood and said; "unknown" is only about the thing.
@@ -274,7 +297,8 @@ fn start_vocab(who: PersonId, g: &Ground, organic: bool, native: bool) -> Vocab 
         let mut says = Concept::every();
         says.sort();
         says.dedup();
-        return Vocab { knows: says.clone(), says, heard: Vec::new() };
+        let profile = native_profile(who, g);
+        return Vocab { knows: says.clone(), says, heard: Vec::new(), profile };
     }
     let seed = g.sim.world().params.seed;
     let person = g.sim.world().people.get(who.index());
@@ -293,7 +317,7 @@ fn start_vocab(who: PersonId, g: &Ground, organic: bool, native: bool) -> Vocab 
             }
         }
     }
-    Vocab { knows, says, heard: Vec::new() }
+    Vocab { knows, says, heard: Vec::new(), profile: learner_profile(who, g, openness) }
 }
 
 struct Member {
@@ -642,9 +666,10 @@ impl Chat {
     /// (and no variants) when they are off.
     pub(crate) fn vary(&self, who: PersonId, plan: &SpeechPlan) -> (lingua::english::Variation, LineVar) {
         let mut lv = LineVar::default();
+        let profile = self.vocab.get(&who.0).map_or_else(Profile::default, |v| v.profile);
         let idiom = if self.organic.idiolect { self.idioms.get(&who.0).copied().unwrap_or_default() } else { Default::default() };
         if !self.variants.is_on() {
-            return (lingua::english::Variation { idiom, ..Default::default() }, lv);
+            return (lingua::english::Variation { idiom, profile, ..Default::default() }, lv);
         }
         let id = self.next_id;
         let rng = |k: u64| draw(self.variants.seed(), stream::TALK, id, 0x4B32 + k, who.0 as u64);
@@ -658,7 +683,7 @@ impl Chat {
                 lv.item = Some(self.variants.choose(who, Domain::ItemWord, rng(1)));
             }
         }
-        let var = lingua::english::Variation { greeting: lv.greeting.map_or(0, |v| v.id), item: lv.item.map_or(0, |v| v.id), idiom };
+        let var = lingua::english::Variation { greeting: lv.greeting.map_or(0, |v| v.id), item: lv.item.map_or(0, |v| v.id), idiom, profile };
         (var, lv)
     }
 
@@ -912,7 +937,7 @@ impl Chat {
             v.dedup();
             v
         };
-        self.vocab.insert(who.0, Vocab { knows: norm(knows), says: norm(says), heard: Vec::new() });
+        self.vocab.insert(who.0, Vocab { knows: norm(knows), says: norm(says), heard: Vec::new(), profile: Profile::default() });
     }
 
     /// What a person understands and says, as it stands now.
@@ -1151,13 +1176,17 @@ impl Chat {
             }
             let cx = self.lang(s.who, u.speaker, g);
             let a = Engine.analyze(&text, &cx);
+            let reads = {
+                let profile = self.vocab_of(s.who, g).profile;
+                a.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_deref()).is_none_or(|m| profile.reads(m))
+            };
             if self.lab.is_some() {
                 let conv = self.conv_of(s.who, u.speaker).is_some();
                 if let Some(l) = self.lab.as_mut() {
                     l.push(ReadTrace { line: u.id, listener: s.who, text: text.clone(), conv, cx: cx.clone(), analysis: a.clone() });
                 }
             }
-            let clear = a.readings.first().is_some_and(|r| r.confidence >= 50)
+            let clear = reads && a.readings.first().is_some_and(|r| r.confidence >= 50)
                 && a.unknown.is_empty() && a.class_only.is_empty()
                 && a.unsupported.is_none();
             if organic && clear && !blurred {

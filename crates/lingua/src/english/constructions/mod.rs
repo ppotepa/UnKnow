@@ -23,6 +23,7 @@ pub mod read;
 mod register;
 mod simple;
 mod voice;
+pub mod errors;
 
 pub use voice::{Idiom, Setting, IDIOM_SIZES};
 

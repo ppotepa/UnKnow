@@ -22,6 +22,8 @@ pub struct Setting {
     pub addressee: Option<String>,
     /// The speaker's own turns of phrase (packet OD); all zeros is the plain wording.
     pub idiom: Idiom,
+    /// The speaker's language profile (6L3); the default is the full speaker.
+    pub profile: crate::mcl::profile::Profile,
 }
 
 /// A speaker's idiolect: an index for each of the places where a wording is the speaker's own. Zero is
