@@ -400,7 +400,7 @@ enum Learn {
 /// What a candidate is, for the cooldown between two lines of the same sort: the motive's slot for
 /// the kinds of M1, and a slot of its own for each sort that M4 added (a mutter has one per need).
 pub(crate) fn tag(c: &Candidate) -> u8 {
-    let said = |concept: Concept| c.plan.as_ref().and_then(|p| p.utt.content.as_ref()).is_some_and(|k| matches!(&k.thing, Arg::Thing { concept: x, .. } if *x == concept));
+    let said = |concept: Concept| c.plan.as_ref().is_some_and(|p| crate::line::thing_is(p, concept));
     match c.kind {
         CandKind::Mutter => match c.motive {
             Motive::Shortage(k) => 0x40 | (k as u8 & 0x3F),
@@ -2339,7 +2339,7 @@ impl Life {
         if let Some(sent) = sent {
             self.chat.facts_mut().said(who, &sent, now);
         }
-        let lacking = c.plan.as_ref().and_then(|p| p.utt.content.as_ref()).and_then(|k| k.qty).unwrap_or(1);
+        let lacking = c.plan.as_ref().map_or(1, crate::line::qty_or_one);
         self.chat.motives_mut().said(who, c, lacking, now);
         // What the listener now has been told, and what the speaker takes it to know.
         if let (CandKind::Tell, Some(o), Some(Claim { key, value })) = (c.kind, to, c.claim()) {

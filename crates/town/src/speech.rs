@@ -1940,7 +1940,7 @@ impl Chat {
             let repair_on = self.organic.repair;
             let conv = &mut self.convs[ci];
             let pardon = plan.utt.act == Act::Clarify && said.is_none() && !p.looking && parts.len() == 1;
-            let haggle = plan.utt.act == Act::Refuse && plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Buy);
+            let haggle = plan.utt.act == Act::Refuse && crate::line::has_pred(&plan, &[Concept::Buy]);
             if haggle && conv.haggled >= HAGGLES {
                 self.counters.cancelled += 1;
                 return None;
@@ -1954,7 +1954,7 @@ impl Chat {
             }
             if haggle {
                 conv.haggled += 1;
-                if let Some(Arg::Thing { concept, .. }) = plan.utt.content.as_ref().map(|c| c.thing.clone()) {
+                if let Some(concept) = crate::line::thing_concept(&plan) {
                     self.motives.note_declined(p.me, p.speaker, concept, now);
                     self.note_trade_words([p.me, p.speaker], false);
                 }
@@ -2540,12 +2540,12 @@ impl Chat {
 
 /// A line of a trade: a price or a stock said, a price asked, a price taken or called too much.
 fn trade_line(p: &SpeechPlan) -> bool {
-    let pred = p.utt.content.as_ref().map(|c| c.pred);
+    let clause = p.utt.content.is_some();
     match p.utt.act {
-        Act::Assert => matches!(pred, Some(Concept::Cost | Concept::Have)),
+        Act::Assert => crate::line::has_pred(p, &[Concept::Cost, Concept::Have]),
         Act::AskWh(lingua::english::Wh::HowMuch) => true,
-        Act::Accept => pred.is_none(),
-        Act::Refuse => pred == Some(Concept::Buy),
+        Act::Accept => !clause,
+        Act::Refuse => crate::line::has_pred(p, &[Concept::Buy]),
         _ => false,
     }
 }

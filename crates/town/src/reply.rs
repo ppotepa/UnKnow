@@ -870,7 +870,7 @@ fn respond_one(
             // "Here you are." closes a deal, and is thanked; an "Ok." with nothing open is a short acknowledgement, or no word.
             let dealt = tr.again.is_some_and(|p| {
                 matches!(p.utt.act, Act::Accept | Act::Offer | Act::Thank)
-                    || p.utt.content.as_ref().is_some_and(|c| matches!(c.pred, Concept::Sell | Concept::Cost | Concept::Give | Concept::Bring | Concept::Lend | Concept::Pay))
+                    || crate::line::has_pred(p, &[Concept::Sell, Concept::Cost, Concept::Give, Concept::Bring, Concept::Lend, Concept::Pay])
             });
             if tr.organic && !dealt {
                 let ask = answers::talk::Ask { me, asker, now, reg, g, again: tr.again };

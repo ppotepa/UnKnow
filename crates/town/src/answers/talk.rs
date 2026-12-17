@@ -78,7 +78,7 @@ pub fn reply_with(a: &Ask, act: Act, c: Option<&Content>, ladder: bool) -> Optio
             }
             (Meta::Reword | Meta::Repeat, Some(last)) if unsure(last) => {
                 // the doubt put another way: "I am not sure." becomes "I don't know.", and the other way round
-                let said_not_sure = last.utt.content.as_ref().is_some_and(|k| k.neg);
+                let said_not_sure = crate::line::negated(last);
                 return Some(if said_not_sure {
                     Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(Register::Plain).said()
                 } else {

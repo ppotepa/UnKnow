@@ -118,10 +118,7 @@ impl Said {
 
     /// Whether the line was made with its own message (`Say`): the plan carries it, or the line says no clause.
     pub fn is_native(&self) -> bool {
-        match &self.plan.utt.content {
-            Some(c) => c.frame.as_ref().is_some_and(|f| f.message.is_some()),
-            None => true,
-        }
+        crate::line::is_native(&self.plan)
     }
 
     /// The plan to word and how it came (6L5). The realizer words the line from its message: the plan

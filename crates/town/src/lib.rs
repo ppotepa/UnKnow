@@ -18,6 +18,7 @@
 #![forbid(unsafe_code)]
 
 mod act;
+mod line;
 pub mod attention;
 pub mod profile;
 pub mod episodes;

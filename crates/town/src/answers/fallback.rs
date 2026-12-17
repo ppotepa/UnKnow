@@ -350,7 +350,7 @@ mod tests {
 /// Whether the last line the resident said is the question back of the ladder's third rung.
 pub fn asked_question_back(again: Option<&SpeechPlan>) -> bool {
     again.is_some_and(|p| {
-        p.utt.act == Act::AskIf && p.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Want && c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { .. }))
+        p.utt.act == Act::AskIf && crate::line::has_pred(p, &[Concept::Want]) && crate::line::agent_is_addressee(p) && crate::line::thing_concept(p).is_some()
     })
 }
 
@@ -358,7 +358,7 @@ pub fn asked_question_back(again: Option<&SpeechPlan>) -> bool {
 /// resident holds the thing, who would know, or that it has none); no is closed shortly ("Never mind.").
 pub fn answer_back(a: &Lad, yes: bool) -> Option<SpeechPlan> {
     let last = a.again?;
-    let Arg::Thing { concept, .. } = last.utt.content.as_ref()?.thing else { return None };
+    let concept = crate::line::thing_concept(last)?;
     if !yes {
         return Some(Say::new(Act::Exclaim, Concept::Be).agent(Np::Third(2)).quality(lingua::english::Quality::Fine).register(a.reg).said());
     }
