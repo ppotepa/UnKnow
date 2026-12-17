@@ -225,6 +225,33 @@ impl Minds {
         change
     }
 
+    /// Limits what each person holds to `n` beliefs (E-10, limited memory): while a person holds more,
+    /// the weakest goes, by confidence and then the oldest acquired, then the lowest memory id. A
+    /// deterministic pass; call it when a day ends. Returns how many beliefs were dropped.
+    pub fn cap_held(&mut self, n: usize) -> usize {
+        let mut dropped = 0;
+        for i in 0..self.memories.len() {
+            let who = PersonId(i as u32);
+            let over = self.memories[i].len().saturating_sub(n);
+            if over == 0 {
+                continue;
+            }
+            let mut order: Vec<usize> = (0..self.memories[i].len()).collect();
+            order.sort_by_key(|&k| {
+                let m = &self.memories[i][k];
+                (m.view.confidence, m.view.acquired, m.id.0)
+            });
+            let mut doomed = order[..over].to_vec();
+            doomed.sort_unstable_by(|a, b| b.cmp(a));
+            for k in doomed {
+                self.memories[i].remove(k);
+            }
+            dropped += over;
+            self.refresh(who);
+        }
+        dropped
+    }
+
     pub(crate) fn refresh(&mut self, who: PersonId) {
         let memories = &mut self.memories[who.index()];
         for m in &mut *memories {
