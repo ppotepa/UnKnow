@@ -1861,7 +1861,7 @@ fn coverage(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> (Vec<Con
 
 /// As [`realize_with`], the text of the plan from the composer when `composer` is set and the
 /// plan's message holds all of it. The old realizer is run only for a plan the composer has a gap
-/// for (or, to compare, when `UKNOWN_COMPOSER_COMPARE` is set).
+/// for.
 pub(super) fn realize_by(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32, composer: bool) -> Realization {
     realize_inner(plan, cx, var, phrase, composer, true).expect("the old realizer words every plan")
 }
@@ -1935,16 +1935,6 @@ fn realize_inner(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase
                         eprintln!("COMPGAP\t{g:?}\t{:?}\t{}", plan.utt.act, plan.utt.content.as_ref().map(|c| format!("{c:?}").replace("None", "-")).unwrap_or_default());
                     }
                 }
-            }
-        }
-        if let (Some((t, _, lost)), true) = (&fresh, std::env::var_os("UKNOWN_COMPOSER_COMPARE").is_some()) {
-            let (old_text, _, old_lost) = old_realize(plan, cx, var);
-            if old_lost.is_empty() != lost.is_empty() {
-                note_composer(&format!("compare: lost differs ({old_lost:?} / {lost:?}) {:?}", plan.utt.content.as_ref().map(|c| c.pred)));
-            } else if old_text.is_empty() {
-                note_composer("compare: old says nothing, composer says a line");
-            } else if old_text != *t {
-                note_composer(&format!("compare: texts differ, lost {}: {old_text} | {t}", !lost.is_empty()));
             }
         }
     }

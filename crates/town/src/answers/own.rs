@@ -3,9 +3,8 @@
 //! person's name, trade, age, home, workplace, daily routine, temperament and tension, and (`world::Bio`) their
 //! kin in the household, the years since they came to the town and one or two things they like. A world with no
 //! bios (a test town) holds none of that, and its people refuse ("I won't say.": the realizer has no "I would
-//! rather not say.", and a bare refusal reads "No."). Words missing, nearest used: "lived here for N years" (the
-//! years are said as "I have 12 years here."; the legend has no "lived" with a duration), sister, wife, husband, mother, father, son
-//! and daughter (no sex is modelled: spouse, parent and sibling are said).
+//! rather not say.", and a bare refusal reads "No."). The years are said as "I have been here for 12 years.". Sister,
+//! wife, husband, mother, father, son and daughter are not said: no sex is modelled, so spouse, parent and sibling are.
 //!
 //! 5L3b: the reader now reads "What are you doing?", "What do you like?", "Do you have a family?" and "How long
 //! have you lived here?". What are you doing is the routine's activity now (`world::Person::slot_at`), told
@@ -299,16 +298,17 @@ fn likes(a: &Ask, asked: Option<Concept>) -> Option<SpeechPlan> {
     })
 }
 
-/// "I have 12 years here.": whole years since they came to the town (`world::Bio::years_here`). The
-/// language has no "lived" with a duration, so the years are a name; the reserved give them to the known.
+/// "I have been here for 12 years.": whole years since they came to the town (`world::Bio::years_here`), in the
+/// present perfect of "be" (the done aspect); the duration is a name, as the age is. The reserved give them to the known.
 fn years(a: &Ask) -> Option<SpeechPlan> {
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
     if let Some(p) = withhold(a, &me) {
         return Some(p);
     }
     let n = a.g.sim.world().bio(a.me)?.years_here;
-    let text = if n == 1 { "1 year here".to_string() } else { format!("{n} years here") };
-    Some(Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Name(text)).register(a.reg).said())
+    let text = if n == 1 { "here for a year".to_string() } else { format!("here for {n} years") };
+    let done = Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::Name(text)).verb_group(Some(lingua::mcl::Tense::Now), Some(lingua::mcl::Aspect::Done), lingua::mcl::Modality::None);
+    Some(done.register(a.reg).said())
 }
 
 /// Kin: "I have a child." when a child shares the home, else "I have a spouse.", "I have a parent." or "I have a

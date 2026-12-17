@@ -85,7 +85,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 3S2	3	S	2L8	S	done		`overmind` on MCL: operations, rules, the record, the society	`overmind`	=
 3S3	3	S	2L8	S	done		`talk`, `phrase` and `chronicle` on MCL; the chronicle's lines stay the same text	`talk`, `phrase`, `chronicle`, `app-trace`	=
 3S4	3	S	3S1,3S2	S	done		`town` on MCL: the board, recall, reports, the living world	`town`	=
-3S5	3	S	3S1	S	partial		"A state is an MCL fact: a state key with its value becomes ""has""; the claim passed beside a plan is read from the message (2026-12-15: done "	`know/src/state.rs`, `town/src/admit.rs`	= ; the side-passed claim is gone
+3S5	3	S	3S1	S	done		"A state is an MCL fact: a state key with its value becomes ""has""; the claim passed beside a plan is read from the message (2026-12-15: done "	`know/src/state.rs`, `town/src/admit.rs`	= ; the side-passed claim is gone
 3S6	3	S	2L7,1S1	S	done		The context builder: for one decision of one person the numbered records (self, facing, near, recalled, heard, open offers and promises, nee	`town/src/context.rs`	reordering the records changes no decision on 5 seeds
 3S7	3	S	3S6,2L9	S	done		The answer: a reply and a self-started line return operations with `say` in MCL, worded through the adapter	`town/src/reply.rs`, `motive.rs`, `overmind/src/op.rs`	= for what was said before
 3S8	3	S	3S1,2L9	S	done		What is heard is kept: the reader's output, through the adapter, enters the listener's memory as MCL with its source and sureness; an unders	`town/src/speech.rs`, `know`	probe: a fact told to a villager comes back when asked
