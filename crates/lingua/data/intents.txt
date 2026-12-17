@@ -737,3 +737,46 @@ i (just|only just|have just|have only just) (arrived|got here|came) [here|in tow
 i know (no one|nobody|not a soul) [here|in town|around here]
 i am not from (here|around here|this town|these parts)
 i (do not|did not) know (anyone|anybody|a soul|many people|a single person) [here|in town|around here|in this town]
+
+# ---- who the listener is: age and origin (packet OT) ----
+
+[intent age]
+canonical: How many years do you have?
+reads: AskWh(HowMany) Have
+e: How old are you?
+e: What is your age?
+e: How many years have you got?
+e: What age are you?
+how old (are|r) you
+how old (are|r) you [then|now|if i may ask]
+how old (would you say|do you say) you are
+how old you are
+how old might you be
+what is your age
+whats your age
+what age (are|r) you
+what age would you be
+(how many|how much) (years|winters|summers) (do you have|have you got|have you seen|are you)
+(how many|how much) (years|winters|summers) old (are|r) you
+
+[intent origin]
+canonical: Where do you come?
+reads: AskWh(Where) Come
+e: Where are you from?
+e: Are you from here?
+e: Where were you born?
+e: Have you always lived here?
+(where|wherever) (are|r) you from
+where (are|r) you (from|originally from|born)
+where (were|was) you (born|raised|brought up|from)
+where did you (grow up|come from|start out)
+where do you come from
+where do you (hail|originate) from
+(are|r) you (from|born) (here|around here|in this town|in this village|in town|in these parts|locally)
+(are|r) you (a local|local|from these parts|from this town|from this village|from around here)
+(were|was) you born (here|around here|in this town|in this village|in town)
+(do|did) you (come|hail) from (here|around here|this town|this village|these parts)
+have you (always|ever) lived here
+have you lived here (all your life|your whole life|always)
+(did|have) you (grow|grown) up here
+did you grow up (here|around here)

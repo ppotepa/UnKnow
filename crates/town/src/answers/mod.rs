@@ -9,6 +9,7 @@ pub mod fallback;
 pub mod talk;
 pub mod time;
 pub mod news;
+pub mod thread;
 
 #[cfg(test)]
 mod asked_tests;

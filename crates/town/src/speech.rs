@@ -318,6 +318,8 @@ struct Conv {
     haggled: u8,
     /// The plan of the last line a resident said here, who said it: what "Repeat that." goes back to.
     last_said: Option<(PersonId, SpeechPlan)>,
+    /// What the last speaker who is no resident said here, as read (packet OT; kept only with `repair`).
+    told: Option<Utterance>,
 }
 
 struct Pending {
@@ -336,6 +338,8 @@ struct Pending {
     decision: Option<u64>,
     /// The reply is "Are you looking for me?" to a greeting said to nobody in particular.
     looking: bool,
+    /// What the speaker said before this line in the talk (packet OT).
+    before: Option<Utterance>,
 }
 
 /// A reply spoken, watched for two minutes: does the one answered go on?
@@ -1587,6 +1591,7 @@ impl Chat {
                     pardoned: Vec::new(),
                     haggled: 0,
                     last_said: None,
+                    told: None,
                 });
                 self.convs.len() - 1
             }
@@ -1642,11 +1647,15 @@ impl Chat {
         let known = self.known_names.as_deref();
         let facts = self.facts.of(me, u.speaker);
         let again_plan = self.convs[at].last_said.as_ref().filter(|l| l.0 == me).map(|l| l.1.clone());
-        let tr = reply::Trade { organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair };
+        let before = if self.organic.repair { self.convs[at].told.clone() } else { None };
+        let tr = reply::Trade { organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, line: &line, before: before.as_ref() };
         let planned = reply::respond(me, &analysis, &mut ctx, &g2, now, speak.score, &tr);
         let conv = &mut self.convs[at];
         if let Some(r) = &reading {
             lingua::english::reference::note(&mut conv.mentions, r);
+        }
+        if self.organic.repair && !g.resident(u.speaker) {
+            conv.told = reading.clone();
         }
         conv.last = reading;
         let cid = conv.id;
@@ -1682,6 +1691,7 @@ impl Chat {
                     bias: speak.score,
                     decision,
                     looking: false,
+                    before,
                 });
                 true
             }
@@ -1836,7 +1846,7 @@ impl Chat {
             let open = self.convs[ci].open.clone();
             let suspicion = if organic { self.motives.suspicion(p.me, p.speaker, now) } else { 0 };
             let again_plan = self.convs[ci].last_said.as_ref().filter(|l| l.0 == p.me).map(|l| l.1.clone());
-            let tr = reply::Trade { organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair };
+            let tr = reply::Trade { organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, line: &p.line, before: p.before.as_ref() };
             // Organic: what cannot be acted on is asked about, never guessed at.
             let mut hush = false;
             let day = now.day() as u32;

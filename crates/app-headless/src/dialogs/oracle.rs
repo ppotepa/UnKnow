@@ -32,6 +32,8 @@ pub struct Facts {
     pub anxiety: u32,
     pub irritability: u32,
     pub suspicion: u32,
+    /// The resident holds an event they could tell as news (a fact of today or yesterday), as `answers/news.rs` takes it.
+    pub holds_news: bool,
 }
 
 /// The player's word for a kind of thing the game holds, when a player would ask for it.
@@ -86,6 +88,11 @@ impl Facts {
             let known = town.soc.minds.relation(who, q.id).familiarity > 0;
             f.people.push((q.name.clone(), q.trade.clone(), known));
         }
+        let today = town.sim.now().day() as u32;
+        f.holds_news = town.soc.minds.held_of(who).iter().any(|h| {
+            let g = h.claim.gist();
+            pc(h.confidence) >= 30 && g.mode == world::Stance::Fact && matches!(g.verb, "Steal" | "Give" | "Aid") && matches!(g.time, world::Moment::Day(d) if d == today || d + 1 == today)
+        });
         if let Some(l) = town.life.living() {
             f.hunger = l.hunger(who).into();
             let mut held: BTreeMap<&'static str, u32> = BTreeMap::new();
@@ -304,6 +311,8 @@ pub struct Probe<'a> {
     pub before: Option<&'a str>,
     /// What the player said before it in the thread.
     pub before_line: Option<&'a str>,
+    /// What the player said in this line (the follow-up kinds are told apart by it).
+    pub line: &'a str,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -527,6 +536,97 @@ pub fn skeleton(f: &Facts, text: &str) -> String {
     out.join(" ")
 }
 
+/// The words an answer opens with that say nothing ("Well, ...", "Er, ...").
+fn unfiller(n: &str) -> String {
+    let mut s = n.trim();
+    while let Some(rest) = ["well ", "er ", "um ", "hm ", "uh ", "ah ", "oh ", "so ", "just so you know "].iter().find_map(|f| s.strip_prefix(f)) {
+        s = rest.trim_start();
+    }
+    s.to_string()
+}
+
+/// "I don't know." in any dress ("Well, I don't know.", "I have no idea."), with nothing else of use in it.
+fn idk(text: &str, f: &Facts) -> bool {
+    let n = norm(text);
+    let s = unfiller(&n);
+    let says = ["i don't know", "i do not know", "don't know", "i have no idea", "no idea", "i know nothing", "i couldn't say", "i can't say", "i have no news"].iter().any(|d| s.starts_with(d));
+    // A place is named by a whole word of what is left: the "Well," that opens a line is no well.
+    let left = format!(" {s} ");
+    let names = f.places.iter().any(|x| word_of(&x.0).iter().any(|w| has(&left, w))) || f.houses.iter().any(|x| word_of(x).iter().any(|w| has(&left, w)));
+    says && !names
+}
+
+/// The line is one of the follow-ups that lean on the one before: "And you?", "Why?", "And then?", "Really?", "Go on.".
+pub fn follow_kind(line: &str) -> &'static str {
+    let n = norm(line);
+    let t = n.trim();
+    if t.starts_with("and you") || t.starts_with("what about you") || t.starts_with("how about you") {
+        "andyou"
+    } else if t.starts_with("why") || t.starts_with("how come") || t.starts_with("how so") || t.starts_with("and why") {
+        "why"
+    } else if t.starts_with("really") || t.starts_with("is that so") || t.starts_with("is that true") {
+        "really"
+    } else if t.starts_with("and then") || t.starts_with("go on") || t.starts_with("what else") || t.starts_with("what about it") {
+        "more"
+    } else {
+        "other"
+    }
+}
+
+/// The stricter oracle: what the old oracle passes, less the answers a resident who holds the fact must not give.
+/// - "I don't know." (in any dress) fails an intent whose fact the world holds: a place to buy, sleep or eat at, a place
+///   that is there, the way to it, the stock when there is stock, news when the resident holds news, a known person.
+/// - A follow-up passes only when the answer relates to the turn before: it shares its topic (a content word of the
+///   line or the answer before), or it is a reason ("because", "since"), a source ("told me", "I saw", "they say"), or
+///   says there is nothing more. A long answer on no topic, or "Yes of course.", is no longer enough.
+pub fn check_strict(o: Oracle, p: &Probe) -> Verdict {
+    let f = p.facts;
+    let n = norm(p.answer);
+    // The follow-up has its own rule here: an answer, not a repair, not the same words again, and related (below).
+    let v = if o == Oracle::Ellipsis {
+        let answered = !p.answer.trim().is_empty() && !dead_end(p.answer) && !repair(p.answer) && p.before.is_none_or(|b| norm(b) != n);
+        ok(answered, "dead end, or the same answer again")
+    } else {
+        check(o, p)
+    };
+    if !v.pass() {
+        return v;
+    }
+    let held_fact = match o {
+        Oracle::PlaceAny | Oracle::Way => !f.places.is_empty(),
+        Oracle::Place => !p.slots.contains_key("absent_place") && !f.places.is_empty(),
+        Oracle::Stock => !f.goods.is_empty(),
+        Oracle::Gossip => f.holds_news,
+        Oracle::Person => {
+            let who = p.slots.get("person").cloned().unwrap_or_default();
+            f.people.iter().find(|x| x.0 == who).is_some_and(|x| x.2)
+        }
+        _ => false,
+    };
+    if held_fact && idk(p.answer, f) {
+        return Verdict::Fail("the world holds the fact and the answer is \"I don't know.\"".into());
+    }
+    if o == Oracle::Ellipsis {
+        let kind = follow_kind(p.line);
+        let content = |s: &str| -> Vec<String> { norm(s).split_whitespace().filter(|w| w.len() > 3 && !matches!(*w, "that" | "this" | "what" | "with" | "have" | "your" | "there" | "they" | "them" | "then" | "very" | "well" | "just" | "know" | "about" | "think" | "going" | "really" | "would")).map(String::from).collect() };
+        let mine = content(p.answer);
+        let shared = p.before.iter().chain(p.before_line.iter()).any(|b| content(b).iter().any(|w| mine.contains(w)));
+        let reason = any(&n, &["because", "since", "so that"]);
+        let source = sub(&n, " told me ") || sub(&n, " i saw ") || sub(&n, " i heard ") || sub(&n, " they say ") || sub(&n, " said that ") || sub(&n, " says that ") || sub(&n, " i did ");
+        let nothing_more = sub(&n, "nothing more") || sub(&n, "that is all") || sub(&n, "that's all") || sub(&n, "no more");
+        let related = shared || match kind {
+            "why" => reason || source,
+            "really" => source,
+            "more" => nothing_more,
+            _ => false,
+        };
+        if !related {
+            return Verdict::Fail("a follow-up with an answer that has nothing to do with the turn before".into());
+        }
+    }
+    v
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -550,7 +650,7 @@ mod tests {
 
     fn run(o: Oracle, slots: &[(&str, &str)], at: u64, answer: &str) -> Verdict {
         let s: Slots = slots.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
-        check(o, &Probe { facts: &facts(), slots: &s, at, answer, before: None, before_line: None })
+        check(o, &Probe { facts: &facts(), slots: &s, at, answer, before: None, before_line: None, line: "" })
     }
 
     #[test]
@@ -568,6 +668,20 @@ mod tests {
         assert!(run(Oracle::Time, &[], 9 * 3600, "It is morning.").pass() && !run(Oracle::Time, &[], 9 * 3600, "It is evening.").pass());
         assert!(run(Oracle::Hunger, &[], 0, "I am hungry.").pass() && !run(Oracle::Hunger, &[], 0, "I am not hungry.").pass());
         assert!(!run(Oracle::Insult, &[], 0, "Thank you, friend.").pass() && run(Oracle::Insult, &[], 0, "That was rude. Leave me.").pass());
+    }
+
+    #[test]
+    fn the_stricter_oracle_refuses_i_dont_know_where_the_world_holds_the_fact() {
+        let s = Slots::new();
+        let f = facts();
+        let probe = |answer: &'static str, line: &'static str, before: Option<&'static str>| Probe { facts: &f, slots: &s, at: 0, answer, before, before_line: Some("Where can I buy things?"), line };
+        assert!(!check_strict(Oracle::PlaceAny, &probe("Well, I don't know.", "", None)).pass());
+        assert!(check_strict(Oracle::PlaceAny, &probe("Try Sarner Goods.", "", None)).pass());
+        // follow-ups: related, or a reason, a source, the next item
+        assert!(!check_strict(Oracle::Ellipsis, &probe("Yes of course, that is all right then.", "Really?", Some("Bran took the bread."))).pass());
+        assert!(check_strict(Oracle::Ellipsis, &probe("Bran told me that he took the bread.", "Really?", Some("Bran took the bread."))).pass());
+        assert!(check_strict(Oracle::Ellipsis, &probe("I won't lend because I have little.", "Why?", Some("I won't lend you coins."))).pass());
+        assert!(check_strict(Oracle::Ellipsis, &probe("I know nothing more.", "And then?", Some("Bran took the bread."))).pass());
     }
 
     #[test]

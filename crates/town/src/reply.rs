@@ -52,11 +52,14 @@ pub struct Trade<'a> {
     /// Packet OF: the ladder for a question with no answer, and repair that names the trouble.
     pub ladder: bool,
     pub repair: bool,
+    /// Packet OT: what the player typed, and what they said before it in this talk (set only with `repair`).
+    pub line: &'a str,
+    pub before: Option<&'a Utterance>,
 }
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false };
+    pub const OLD: Trade<'static> = Trade { organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, line: "", before: None };
 }
 
 /// What a listener says to one line: the plans of the parts, in the order of the sentences
@@ -612,10 +615,13 @@ pub fn respond(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, no
 }
 
 fn respond_inner(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
+    // Packet OT: a line that leans on the one before ("And you?", "Why?", "And then?", "Really?").
+    let tail = if tr.repair && tr.organic { answers::thread::tail(tr.line, heard.sentences.len()) } else { None };
     if tr.organic && heard.sentences.len() >= 2 {
         let mut parts: Vec<Turn> = Vec::new();
-        for r in heard.sentences.iter().take(PARTS) {
-            let Some(part) = reply_to(me, heard, Some(r), false, ctx, g, now, bias, tr) else { continue };
+        for (i, r) in heard.sentences.iter().take(PARTS).enumerate() {
+            let leaning = tail.filter(|_| i + 1 == heard.sentences.len()).and_then(|k| thread_part(me, heard, k, Some(&heard.sentences[i - 1].utt), ctx, g, now, bias, tr));
+            let Some(part) = leaning.or_else(|| reply_to(me, heard, Some(r), false, ctx, g, now, bias, tr)) else { continue };
             // One deed to a turn: a part that would do a second thing is left unsaid.
             if part.deed.is_some() && parts.iter().any(|p| p.deed.is_some()) {
                 continue;
@@ -645,7 +651,40 @@ fn respond_inner(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, 
         turn.main = carries.filter(|&i| i < turn.plans.len()).or_else(|| turn.plans.iter().position(|p| p.utt.act != Act::Greet)).unwrap_or(0);
         return (!turn.plans.is_empty()).then_some(turn);
     }
+    if let Some(turn) = tail.and_then(|k| thread_part(me, heard, k, tr.before, ctx, g, now, bias, tr)) {
+        return Some(turn);
+    }
     reply_to(me, heard, heard.readings.first(), true, ctx, g, now, bias, tr)
+}
+
+/// Packet OT: the answer to a line that leans on the thread (answers/thread.rs), with the gates of `respond_one`: one who
+/// would not answer, or answers curtly, is left to it.
+#[allow(clippy::too_many_arguments)]
+fn thread_part(me: PersonId, heard: &Analysis, kind: answers::thread::Kind, before: Option<&Utterance>, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
+    use answers::thread::Kind;
+    let asker = ctx.owner.filter(|&a| a != me)?;
+    let w = (i16::from(willing_toward(me, asker, g)) + i16::from(bias) - tr.suspicion.clamp(0, 100) as i16 / 2).clamp(0, 100) as u8;
+    let (grudge, heated) = stance(me, asker, g, tr.suspicion);
+    let keeper = workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
+    if (w < 25 && !keeper) || grudge || heated {
+        return None;
+    }
+    let reg = cooler(register_for(me, asker, g), tr.suspicion);
+    let slow = slowness(me, g);
+    if kind == Kind::AndYou {
+        let asked = answers::thread::echo(before?)?;
+        let (said, deed, latency) = respond_one(me, heard, Some(&asked), false, ctx, g, now, bias, tr)?;
+        return Some(Turn::one(said, deed, latency));
+    }
+    let ask = answers::thread::Ask { me, asker, now, reg, g, again: tr.again };
+    let mut said = match kind {
+        Kind::Why => answers::thread::why(&ask),
+        Kind::More => answers::thread::more(&ask),
+        Kind::Really => answers::thread::really(&ask),
+        Kind::AndYou => None,
+    }?;
+    said.register = direct(reg);
+    Some(Turn::one(said, None, 3 + slow))
 }
 
 /// The answer to one reading: the plan of `respond_one`, or for a statement of the player's that
@@ -792,7 +831,7 @@ fn respond_one(
             Some((said, None, 3 + slow))
         }
         // Organic: the one asked, about themselves: trade, home, workplace, kin (answers/own.rs).
-        Act::AskWh(Wh::What | Wh::Where | Wh::HowMuch | Wh::Why) | Act::AskIf if tr.organic && answers::own::asks(utt.act, c) => {
+        Act::AskWh(Wh::What | Wh::Where | Wh::HowMuch | Wh::HowMany | Wh::Why) | Act::AskIf if tr.organic && answers::own::asks(utt.act, c) => {
             let ask = answers::own::Ask { me, asker, now, reg, g };
             let mut said = answers::own::reply(&ask, utt.act, c?)?;
             said.register = direct(reg);

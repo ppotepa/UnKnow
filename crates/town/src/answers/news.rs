@@ -266,11 +266,29 @@ fn nothing(reg: Register) -> SpeechPlan {
 /// The best held claim that `make` can word: newest day first, then the most confident, then the
 /// strongest evidence, then the claim itself (a total order, so the answer is the same on each call).
 fn best(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>]) -> Option<SpeechPlan> {
+    ranked(a, board_only, makers).into_iter().next().map(|i| i.plan)
+}
+
+/// One held claim worded as an answer, with how it is held (packet OT: what follows "And then?" and "Really?").
+pub(crate) struct Item {
+    /// The answer as `best` gives it.
+    pub plan: SpeechPlan,
+    /// The clause alone, with no hedge and no teller.
+    pub say: Say,
+    pub evidence: Evidence,
+    pub teller: Option<PersonId>,
+    /// The listener did the deed: nothing to confirm by a source.
+    pub own: bool,
+}
+
+/// Every held claim that `makers` can word, in the order they are told (see `best`).
+pub(crate) fn ranked(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>]) -> Vec<Item> {
     let mut held: Vec<&know::Held> = a.g.soc.minds.held_of(a.me).iter().filter(|h| u32::from(h.confidence.0) * 100 / 65_535 >= HELD_AT && (!board_only || from_board(h))).collect();
     held.sort_by(|x, y| {
         let key = |h: &know::Held| (day_of(h.claim.gist().time), h.confidence.0, h.evidence);
         key(y).cmp(&key(x)).then_with(|| y.claim.cmp(&x.claim))
     });
+    let mut out = Vec::new();
     for h in held {
         let board = from_board(h);
         for make in makers {
@@ -282,7 +300,7 @@ fn best(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>]) ->
                 if c == Certainty::Heard {
                     told = h.teller.and_then(|t| who(a, Who::Person(t))).filter(|t| matches!(t, Np::Name(_) | Np::Addressee));
                 }
-                let mut plan = k.certainty(c).register(a.reg).said();
+                let mut plan = k.clone().certainty(c).register(a.reg).said();
                 if let (Some(t), Some(content)) = (told, plan.utt.content.as_mut()) {
                     content.source = match t {
                         Np::Name(n) => Arg::Name(n),
@@ -290,8 +308,28 @@ fn best(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>]) ->
                     };
                     content.frame = None;
                 }
-                return Some(plan);
+                out.push(Item { plan, say: k, evidence: h.evidence, teller: h.teller, own: h.claim.gist().agent == Who::Person(a.me) });
+                break;
             }
+        }
+    }
+    out
+}
+
+/// The same clause: what a held claim says, whatever the hedge or the teller around it.
+fn same_clause(x: &Content, y: &Content) -> bool {
+    x.pred == y.pred && x.agent == y.agent && x.patient == y.patient && x.thing == y.thing && x.owner == y.owner && x.place == y.place && x.time == y.time && x.neg == y.neg
+}
+
+/// Where the line the listener said last stands among what they hold: the things they could tell, in the order of
+/// `tell`, and the place of that line among them. None when the line was not one of them.
+pub(crate) fn locate(a: &Ask, last: &SpeechPlan) -> Option<(Vec<Item>, usize)> {
+    let said = last.utt.content.as_ref()?;
+    let families: [&[fn(&Ask, &Gist) -> Option<Say>]; 3] = [&[event], &[need], &[job]];
+    for makers in families {
+        let items = ranked(a, false, makers);
+        if let Some(at) = items.iter().position(|i| i.plan.utt.content.as_ref().is_some_and(|c| same_clause(c, said))) {
+            return Some((items, at));
         }
     }
     None

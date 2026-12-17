@@ -14,7 +14,7 @@ lines 120
 012 intro "What's your name?" -> [Assert] My name is Vana Dray.
 013 intro "My name is Pawel." -> [Greet] Greetings, Pawel.
 014 intro "I'm new here, I arrived this morning." -> [Clarify] Sorry, what do you mean?
-015 intro "Where are you from?" -> [Greet Clarify] Hey. / Sorry?
+015 intro "Where are you from?" -> [Greet Assert] Hey. / I live at Dray house.
 016 intro "What do you do for a living?" -> [Assert] I work at The Mossy Plow.
 017 intro "How long have you lived in this town?" -> [Refuse] I won't say.
 018 intro "Do you have a family?" -> [Assert] I live at Dray house with Fana Dray.

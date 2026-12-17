@@ -1,0 +1,103 @@
+# organic-ot: threads (packet OT). Ellipsis and follow-ups ("And you?", "Why?", "And then?", "What else?", "How come?",
+# "Really?") that lean on the line before; the age and the origin of the one asked. Run:
+#   dialogs --suite docs/dialogs/organic-ot.txt --profile dev-talk,full --out D:/Temp/w-ot/dlg
+suite organic-ot
+seed 1
+profile dev-talk
+time 10:00
+
+scenario andyou-well-host
+resident role host
+say I am well. And you?
+
+scenario andyou-name-keeper
+resident role keeper
+say My name is Ada. And you?
+
+scenario andyou-trade-farmer
+resident role farmer
+say I am a baker. And you?
+
+scenario andyou-apart-host
+resident role host
+tell I am well.
+wait 2m
+say And you?
+
+scenario andyou-name-apart-smith
+resident role smith
+tell My name is Ada.
+wait 2m
+say And you?
+
+scenario why-refused-smith
+resident role smith
+say Lend me ten coins.
+wait 2m
+say Why?
+
+scenario why-refused-keeper
+resident role keeper
+say Give me bread for free.
+wait 2m
+say How come?
+
+scenario why-statement-host
+resident role host
+say How are you?
+wait 2m
+say Why?
+
+scenario why-news-farmer
+resident role farmer
+say What is the news?
+wait 2m
+say Why?
+
+scenario andthen-news-host
+resident role host
+say What is the news?
+wait 2m
+say And then?
+wait 2m
+say What else?
+
+scenario andthen-news-keeper
+resident role keeper
+say What happened?
+wait 2m
+say And then?
+wait 2m
+say And then?
+
+scenario really-news-farmer
+resident role farmer
+say What happened?
+wait 2m
+say Really?
+
+scenario really-news-smith
+resident role smith
+say Any news?
+wait 2m
+say Really?
+
+scenario age-howold-host
+resident role host
+say How old are you?
+
+scenario age-age-keeper
+resident role keeper
+say What is your age?
+
+scenario origin-from-smith
+resident role smith
+say Where are you from?
+
+scenario origin-here-farmer
+resident role farmer
+say Are you from here?
+
+scenario origin-born-host
+resident role host
+say Where were you born?

@@ -14,7 +14,7 @@ baseline 011 "See you later!" -> read Farewell See confidence 92 certainty Sure 
 baseline 012 "What's your name?" -> read AskWh(What) Name confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 baseline 013 "My name is Pawel." -> read Assert Name confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost []
 baseline 014 "I'm new here, I arrived this morning." -> no reading
-baseline 015 "Where are you from?" -> no reading
+baseline 015 "Where are you from?" -> read AskWh(Where) Come confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 baseline 016 "What do you do for a living?" -> read AskWh(What) Do confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 baseline 017 "How long have you lived in this town?" -> read AskWh(HowMuch) Live confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 5 valid true lost []
 baseline 018 "Do you have a family?" -> read AskIf Have confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
@@ -151,7 +151,7 @@ corpus 027 "busy day?" -> read AskIf Have confidence 52 certainty Sure unknown 0
 corpus 028 "What's your name?" -> read AskWh(What) Name confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 029 "My name is Pawel." -> read Assert Name confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost []
 corpus 030 "I'm new here, I arrived this morning." -> no reading
-corpus 031 "Where are you from?" -> no reading
+corpus 031 "Where are you from?" -> read AskWh(Where) Come confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 032 "What do you do for a living?" -> read AskWh(What) Do confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 033 "How long have you lived in this town?" -> read AskWh(HowMuch) Live confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 5 valid true lost []
 corpus 034 "Do you have a family?" -> read AskIf Have confidence 80 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
@@ -169,7 +169,7 @@ corpus 045 "Are you the owner of this inn?" -> no reading
 corpus 046 "Who are you?" -> read AskWh(Who) Name confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 3 valid true lost []
 corpus 047 "I'm a traveller from the coast." -> read Assert Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 4 valid true lost []
 corpus 048 "I'm here to find work." -> no reading
-corpus 049 "How old are you?" -> no reading
+corpus 049 "How old are you?" -> read AskWh(HowMany) Have confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
 corpus 050 "This is my brother." -> read Assert Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 4 valid true lost [pronoun]
 corpus 051 "I live in the next village." -> read Assert Live confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost [quality]
 corpus 052 "I've never been here before." -> no reading

@@ -129,6 +129,8 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         (Act::AskIf, Concept::Sleep) if c.agent == Arg::Addressee => Some(Want::Feel(Feel::SleptWell)),
         (Act::AskIf, Concept::WorkV) if c.agent == Arg::Addressee && c.place == Arg::None => Some(Want::WorksHere),
         (Act::AskWh(Wh::Where), Concept::Come) if c.agent == Arg::Addressee => Some(Want::Origin),
+        // "How old are you?", "What is your age?": the reader gives them as "How many years do you have?".
+        (Act::AskWh(Wh::HowMany), Concept::Have) if c.agent == Arg::Addressee && thing_is(&c.thing, &[Concept::Year]) => Some(Want::Age(None)),
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked && c.ongoing => Some(Want::Doing),
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked => Some(Want::Trade),
         (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && !matches!(c.patient, Arg::Name(_)) => Some(Want::Likes),
