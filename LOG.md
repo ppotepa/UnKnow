@@ -2,6 +2,12 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-17 · Research: focus, listening and a dictionary of concepts (lingua.md section 16)
+
+- Asked by the owner: attention of villagers in a talk, and a wider memory through a dictionary of concepts with organic synonyms. Three read-only studies (the conversation code, the owner's lexFlex, concepts and memory) and the literature (attentional state, centering, the givenness hierarchy, questions under discussion, spreading activation, engagement, Versu, Talk of the Town, WordNet and ConceptNet).
+- Found: what was talked about is kept four times and the four do not feed each other; `know::Context.topic` and its open questions are hashed but never set; answers always say "the X"; `Member.engagement` is 100 and never lowered; a claim needs the town's gist, which holds 20 verbs and 10 items against 239 English concepts; memory is never found by concept; relations between concepts sit in six hand tables that disagree; the composer varies the words of two concepts only. lexFlex's discourse layer is mostly specified, not built; its document resolver (integer scores, a threshold and a margin) is the part worth copying.
+- Proposed: one principle (memory holds meaning; synonyms only at the edges), one focus store per talk, a listening level per listener, one dictionary in `lingua`, wider memory, recall through the dictionary, joined answers, synonyms said per person; stage 9 packets 9M0 to 9L3; six decisions asked of the owner (lingua.md 16.10). Nothing built.
+
 ## 2026-12-15 · 7G3: local light at dusk and night, a faint lift in front of the windows
 
 - `present/src/light.rs` (new): `Source` (a tile and a reach in tiles); `fade(minute)` (0 from 06:00 to 18:00, a straight fade 18:00 to 19:00, full 19:00 to 05:00, a fade 05:00 to 06:00); `falloff` (full at the source, falling with the square of the distance, 0 at the reach); `seen_by` (front side only: the tiles below the source's row, within the reach, with a clear line); `sees` (a Bresenham line on the tile grid, the two ends aside); `intensity_at` (the strongest source). Integers only. Tests: `local_light_falls_off`, `walls_stop_light`, `no_local_light_by_day`, `light_is_deterministic` (the same intensities for any order of the sources).

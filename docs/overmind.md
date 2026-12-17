@@ -85,8 +85,8 @@ The owner calls this layer lingua (the brief says GoLingua); its own brief, stat
 | Physiology | partial | health, hunger, sleep |
 | Emotions | built, off | `overmind::affect`; tension is built and on |
 | Perception | built | sight and hearing by distance and walls (`know`, `town::delivery`) |
-| Attention | partial | a busy person hears less; a module of the network |
-| Working memory | partial | the context of a conversation: six referents, ten minutes |
+| Attention | partial | a busy person hears less; a module of the network. In a talk: a per-listener level is proposed, "listening" (lingua.md 16.5) |
+| Working memory | partial | the context of a conversation: six referents, ten minutes; kept four times over in the chat, to become one "focus" (lingua.md 16.4) |
 | Episodic memory | built | `know::episode` with recall by cue |
 | Semantic memory | built | `know::state`: what is where, who has what |
 | Beliefs | built | held apart from the world's truth; sources and conflicts kept |
@@ -190,6 +190,8 @@ Rules:
 ## 8. Memory
 
 **Wanted.** Sensory, working, episodic, semantic, procedural, social, spatial, emotional and prospective memory. A memory has an owner, an event, content, time, importance, confidence, emotional weight, source, recall count and tags. Memories fade at different rates; the weightier ones more slowly. A person may keep a fact and forget who told them, which is what makes rumour.
+
+**Proposed (2026-12-17, lingua.md section 16).** Memory holds meaning, never words; a claim may hold any message of the legend (today the town's gist limits it to 20 verbs and 10 items); a dictionary of concepts links kinds, units, makers, sellers, places, uses and needs, so memory is found through related concepts and answers can join memories; listening scales what is kept.
 
 **Exists.** Episodes with recall; state memory with the time it was held and the time it was learnt; sources (saw, heard, told by whom); fading (`know::Faded`, `Frame::blur`). Fading is weighted by importance and by source (read 2026-12-15): an episode of salience 128 or more never blurs, others lose one role a day from the third day (`know::episode`); what was only heard blurs from the fourth day and is dropped after twelve, after three when held weakly, what concerns oneself or one's own people wears far more slowly, and what was seen or done stays (`know::fade`). Feeling does not weigh in. **Missing:** a recall count; emotional weight on a memory; a fact kept after its source is forgotten: a belief is dropped together with its last source, so a rumour without a source cannot arise.
 

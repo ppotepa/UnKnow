@@ -1895,3 +1895,164 @@ Writing 60 lines and 20 answers by hand against section 7.4 broke these rules; e
 Decision, before the code: the English `Concept` enum is not grown and `ALL` is not touched (it is frozen: the town draws a villager's vocabulary from it, and a longer list would move every draw and every hash). It already holds the legend concepts the reader and composer use, as `Concept::MORE`. The fault was only in the gate: `read.rs` let a `MORE` concept through always, while `analyze.rs` (the older parser) asked `cx.knows` for every concept, and `cx.knows` of a villager holds `ALL` concepts only, so lines with arrive, remember, lose and every other `MORE` word stayed unknown to it. The old parser now uses the same rule as `read.rs`: a concept outside `ALL` is understood always; one inside needs the listener's vocabulary. `everything()` and the villagers' vocabularies are unchanged (`says` stays `ALL`: a villager does not yet say `MORE`), so nothing that iterates `ALL` moves; the only changes are lines that now read.
 
 **Note after 4L1h3 (2026-12-16): the frame type is deleted.** `Frame`, `Verb`, `Ref`, `Where`, `When`, `Thing`, `Mode`, `Role` (the frame's) and `Names` are gone from `lingua` and `world`; `cargo build --workspace` passes without them. What replaces them is a derived reading of a message, `lingua::mcl::gist::Gist` (fields `verb`, an MCL concept name, `agent`, `patient`, `thing`, `place`, `time`, `mode`; parts `Who`, `Site`, `Moment`, `Stuff`, `Stance`, `Facet`), read from the message by `Gist::of` and never the source of a claim: a `Claim` is equal, hashed and written (token version 2) by its message's canonical bytes, and its order comes from the reading. This is a rename of the vocabulary, not a rewrite of every reader onto `mcl::edit`: the readers that the design allowed as private records (phrase's `Reading`, town's builders) stay, and phrase's old `sentence.rs` stays for 4L11. `world::Namer` is the old `Names`. Dropped on purpose: the token of version 1 (the frame's spelling, suffix `~`) and the `P1|` record line are no longer read (`Claim::decode` and `decode_record_phase` refuse them); `Claim::exact()` and `encode_v1` are gone, so a question that names the role it asks about (`ask(agent steal(agent:P2 ...))`) is the message without that role; its specificity is 3 lower, which moves the `specificity` and `weight` numbers of those pinned scenarios (`golden/overmind-pin-*`, `talk-pin-*`) and no game run. Test bridges for readings are `know::fx` (`GistForms`, `Belief`) and overmind's `doors` under the feature `fx`. Counted by 13.1's command, what is left is not the type: `platform::Frame` (the pixel buffer), `lingua::Wh::{Where, When}` (the question words), town's own `minds::Mode` and `fixtures::Where`, and the English words "Where" and "When" in comments and in the questions put to the reader in tests.
+
+## 16. Conversation and memory: focus, listening, the dictionary of concepts (research and proposal, 2026-12-17)
+
+The owner's aim (2026-12-17): villagers attend to a conversation, and their memory, which the game rests on, grows wider and their answers more alive through a dictionary of concepts, while their wording stays organic through synonyms. This section is the research (the code as it is, read with anchors on 2026-12-17; the owner's lexFlex; the literature) and the proposal that makes the four parts one design. Nothing in it is built. The decisions it asks for are in 16.10; stage 9 of the master plan would build it.
+
+### 16.1 One principle: memory holds meaning, words stay in the language
+
+Every part below follows from MCL's first rule (7.2: one meaning, one form), carried from the message into memory:
+
+1. **What a villager keeps is meaning**: legend concepts and world ids, never words. Two villagers who heard "a loaf" and "some bread" hold the same memory.
+2. **Synonyms live only at the two edges.** Reading maps many words to one concept; speaking picks one word for a concept, by person. Organic wording costs memory nothing and never splits it.
+3. **Attention decides what enters and how strongly.** Listening is the gate between hearing and memory (how much is read, at what sureness); focus is the working memory of the talk (what is active now).
+4. **The dictionary links concepts, not words**: kind of, unit of, made from, sold by, made at, found at, used for, eases (a need), opposite. Memory is found again through the links, so a question about food finds a memory about bread, and an answer can join two memories.
+
+```
+heard text ─► reader (words and synonyms ─► concepts) ─► MCL message
+  ─► listening (how much is read and kept)  ─► focus (what the talk is about now)
+  ─► memory (claims as MCL, sureness scaled by listening)
+  ─► answer: memory searched from the question and the focus, through the dictionary
+  ─► MCL reply ─► reference form from focus ("it", "the bread", "a loaf")
+  ─► composer (the person's own word for each concept) ─► text
+```
+
+### 16.2 What exists (the code read on 2026-12-17)
+
+**The talk.** Under `--profile full` the only live conversation is the chat's `Conv` (`town/src/speech.rs:334`): one per pair, dropped after 10 minutes of silence (`STALE`, `:176`) or a farewell. The old group talk (`conversation.rs`) is off in organic speech. Player and villager lines pass one door: `say_with`, `route`, `engage`, `speak`.
+
+**What was talked about is kept four times, and the four do not feed each other:** `Conv.ctx.referents` (`know::Context`: 8 referents with an integer salience, +20 a mention, forgotten after 12 turns; fed only by the resident's own answers, read in one place, `reply.rs:1020`, for "How much?"); `Conv.refs` (6 things, never a person, read by the frame reader); `Conv.mentions` (12, the older reader's, not hashed); `Conv.last`. What the player says never reaches `know::Context`. `Context.topic` and `pending` (the open questions) are hashed but never set. The frame reader binds "he" and "she" from `refs` only, which hold no persons, and guesses sex from the parity of the id (`frame.rs:358-367`).
+
+**The answer's words.** Answers always say "the X" (`reply.rs:214`, `:1090`); none chooses "it", "the bread" or "a loaf" from the talk. A villager's self-started line is worded with an empty context (`motive.rs:2296`). The composer reads no conversation state; it says a pronoun only for `Ent::Thing`, `Place` and `Person`, never for a description, and `Say` drops a thing's id (`say.rs:377-385`).
+
+**Listening, in pieces.** `Member.engagement` is a hashed `u8` set to 100 on every line and never lowered (`speech.rs:1642`). `willing_toward`, `patience_toward`, `pace`, `stance`, `Mood::manner` (`reply.rs`), `turns::leaving` (Grudge, Hunger, Late, Work; `turns.rs:127`), and `wait.rs` (Attending, Restless, Leaving, with the signs "They are listening.", "They glance away.", "They turn to go."; menu talk only) each do a part. The language profile's "not understood" (`profile.reads`, `speech.rs:1186`) lowers the reach of a line but does not change the reply. `know::nested::depth_limit(attention, busy)` waits for a per-person attention number nobody passes. No listener ever doubts what it is told.
+
+**Memory.** A claim is its MCL message, but `Claim::try_from_message` (`know/src/claim.rs:153`) requires the town's `Gist`, which holds 20 verbs (`mcl/gist.rs:235`), 16 trades, 4 animals, 10 items (`mcl/codes.rs:12-21`) and 16 feelings. The language knows 239 English concepts and the legend 327 rows; 10 of the 20 verbs have no English word. So what is heard is kept only inside that narrow vocabulary (`town/src/hear.rs:164`), and the player's own facts need a store of their own (`player_facts.rs`). Memory is found by exact claim or by field (person, place, verb, day), never by concept; fading generalises a memory (bread to food to a thing, `mcl/ladder.rs`) but nothing uses that to find one. Many answers read the world, not memory (`place.rs:329`, `trade_where`). `know::episode` has recall by cue but no caller outside `know`.
+
+**The dictionary that is not there.** Relations between concepts are written by hand in at least six tables that disagree: `lexicon.rs` (`gen`, an is-a chain), `mcl/ladder.rs` (`FOODS`, `TOOLS`), `answers/fallback.rs:49` (`trade_of_topic`), `answers/place.rs:68-95` (`kinds_of`, `trade_of`), five `concept_of` tables for world kinds (`reply.rs`, `motive.rs`, `news.rs`, `orders.rs`, `own.rs`), and `speech.rs:257` (`trade_words`). Made-from is only in `ledger.rs` recipes, on world kinds. The legend's `joins` column is free text nothing reads.
+
+**Synonyms.** The reader folds 43 lexicon entries with `alt` spellings into one concept each (bread and loaf, inn and tavern, child and kid), which keeps rule 1 but also merges real differences (drink is read as eat, wait as stay, feel as be, stew as meal, flour as wheat). The composer says the first spelling, except for two item words (wheat and flour, wood and timber) drawn from a person's learned `Variants`, and the idiom slots (`idiolect.rs`). `Profile.vocabulary` is set and read nowhere.
+
+**Names already taken:** "attention" (7S1, thinking detail by distance), "heed" (standing in the town, `phrase::Heed`), "engagement" (the member field), "ear" (overhearing), `Interest` (an affect channel). This section uses **focus** (the talk's working memory) and **listening** (the level per listener).
+
+### 16.3 What the literature and lexFlex give
+
+None of it is taken as code (decision 24); designs to learn from, read through summaries and searches on 2026-12-17.
+
+| Source | What it is | What to take | What to leave |
+|---|---|---|---|
+| Grosz and Sidner (1986), the attentional state | a discourse as a stack of focus spaces, one per segment, pushed and popped with its purpose | the focus as a bounded store per talk that a change of topic demotes and does not wipe | the stack of segments: the talks are short |
+| Centering theory (Grosz, Joshi and Weinstein 1995) | each line ranks its entities, subject over object over the rest; the best ranked that goes on is what "it" or "he" most likely means | a weight by role: agent and topic above patient and theme above place and time | the classes of transition |
+| The givenness hierarchy (Gundel, Hedberg and Zacharski 1993) | in focus, activated, familiar, uniquely identifiable, referential, type identifiable; each licenses a form: "it", "this" and "that", "that N", "the N", "this N", "a N" | the reference form from the referent's state in the talk: a pronoun when in focus, "the" when both know it, "a" when new | the fine steps between "this" and "that" |
+| Questions under discussion (Roberts 1996; Ginzburg's KoS) | a dialogue keeps the open questions; a fragment ("And the fish?", "Tomorrow.") is read against the one on top | `know::Context.pending` and `topic` are this, unwired: a fragment is the open question with one role replaced | the formal semantics |
+| Spreading activation (Collins and Loftus 1975); base-level activation in ACT-R (Anderson) | a memory is found by its own strength (how often, how lately) plus activation spreading from what is in mind now along links | recall from the focus and from related concepts: a cue reaches a memory one link away at a lower score | logarithms and floats: integer steps instead |
+| Memory retrieval of generative agents (Park and others 2023) | memories scored by recency, importance and relevance to the moment | the same three terms in integers: age, the episode's salience, how many concepts the memory shares with the question and the focus | a language model to rate importance |
+| Engagement (Sidner and Lee 2003 to 2005; Bohus and Horvitz 2009) | the process by which participants start, keep up and end their connection; the system senses it and acts to keep or close it | listening as a level kept up or lost at each turn, with visible signs and a leave-taking when it falls | sensing by sight |
+| Versu (Evans and Short 2014) | a conversation as a social practice with a selected speaker and a set of open topics, cleared by a long pause | topic as state that silence clears (our `STALE`) | the authored practices |
+| Talk of the Town (Ryan, Summerville, Mateas and Wardrip-Fruin 2015) | characters observe, tell, misremember and lie; knowledge decays and mutates as it passes | confirmation that `know`, `hear`, `blur` and `deceit` are the right base; the new part is the gate of listening on what is kept | |
+| WordNet (synonym sets, hypernyms, meronyms); ConceptNet (IsA, PartOf, UsedFor, AtLocation, MadeOf) | words grouped by meaning; meanings joined by a few kinds of relation | synonyms as many words to one concept; a small closed set of relations as a constant table | the size; anything outside the game's world |
+| lexFlex (the owner's repository, read 2026-12-17) | a deterministic Polish and English engine around an interlingua. Its discourse layer (salience, topic, shared knowledge, information structure) is specified, mostly not built (its own `docs/DISCOURSE.md` calls it v0.2+). Built: a zero-subject carry within a text, and a document coreference resolver with integer scores, a threshold of 700, an ambiguity margin of 140, a distance penalty and "ambiguous" as a legal result | the resolver's shape for `Context::resolve`: a sum of small integer terms, a threshold and a margin, a hard cap on distance; its Polish paradigm tables as data for 8L4 (744 Polish lexicon entries, 8 noun and 10 verb paradigms, no aspect pairs or imperative) | its float salience, the graph edges, binding theory, the rebuild of every earlier turn, its name-matching coreference |
+
+What the game already does better than these sources: ids from the world instead of name matching; bounded, hashed state; open questions with a lapse; "Which one do you mean?" instead of a guess; willingness and relation as named numbers.
+
+### 16.4 Focus: the working memory of a talk
+
+**One store**, in `know::Context`, one per `Conv`, keyed by world ids and legend concepts (`RefKind::Person`, `Thing`, `Place`, and a new `Kind(concept)` for a thing spoken of without an id: "bread" in general). `Conv.refs` and `Conv.mentions` become views derived from it, so 6L5 deletes only the derivation.
+
+**Fed from both sides**: every line read (the message's entities: `Ent::Person`, `Thing`, `Place`, `Name` resolved to a person, `Desc` to its concept) and every line said, at the places that exist (`engage` and `speak`, never inside `respond`, which runs twice).
+
+**Salience in integers**, computed when read, not stored as decay: a mention adds by role (agent or topic 40, patient or theme 30, recipient 20, place or time 10), a repeat adds 20, a question about it adds 30; each turn since the last mention takes away 10; at most 8 referents, forgotten after 12 turns as now.
+
+**The topic is the open question** (QUD): a heard question goes to `pending` (`Context::ask`), an answer closes it (`Context::answer`), and `topic` is the frame of the top one. A fragment is read against it: "And the fish?" after "How much is the bread?" is the same question with the theme replaced; "Tomorrow." after "When will you come?" fills its time.
+
+**Resolution with a threshold and a margin** (from lexFlex's resolver): the best referent of the right kind (person for "he" and "she", thing for "it", place for "there") wins only when its score is at least the threshold and at least the margin above the second; otherwise the line is ambiguous and the existing repair asks "Which one do you mean?". Sex comes from the world, not from the parity of the id.
+
+**The reference form, by the givenness hierarchy**: when the answer names a referent that is first among its kind and was mentioned in the last turn, it says the pronoun ("It costs 2 coins."); when it is in the focus or in shared memory, "the" ("The bread is fresh."); when new, "a" or a unit ("I have a loaf."). The answer sets this on the plan; `Say` keeps a thing's id (`Ent::Thing`) so the composer can say "it".
+
+**Self-started lines** take the pair's focus when the pair has a talk (`Chat::thread_of`), so a villager may go on about what was just said.
+
+### 16.5 Listening: how much a villager takes in
+
+**One level per member of a talk**, 0 to 100, in place of `Member.engagement` (already hashed, already read as a rank by `engaged` and by the choice of who answers). Set when the talk opens and again at each heard line, in `engage`.
+
+**What moves it** (all integers, from numbers the town has):
+
+| Input | Source | Direction |
+|---|---|---|
+| base | `Character.patience`, `curiosity`; `willing_toward` | the start |
+| interest in the line's concepts | `interest(person, concept)`, 16.6: trade, likes (`Bio.likes`), pressing needs, own people, news for a high `gossip` | up |
+| the relation | liking, familiarity, obligation; fear and hostility | up; down |
+| own state | at work or pledged, hunger 70 or more, late hour, tiredness (`Needs::rest`, to be put on `Ground`), anxiety | down |
+| being named or addressed | `names_in`, `u.to` | up |
+| length | lines in a row; each line keeps a share, as `wait.rs` keeps 85 percent | down |
+| lines not understood | `profile.reads` false; the reader's unknown parts | down |
+
+**What it changes**, each at a place that exists:
+
+| Level | Effect | Place |
+|---|---|---|
+| 0 | does not listen | the ignore rule of `route` (`speech.rs:1177`) |
+| under 30 | curt; leaves soon, with a new cause "Bored" or "Busy"; the sign "They glance away." in the free chat as in the menu talk | `turns::leaving`, `wait::sign` |
+| under 50 | a line above the listener's level or with unknown parts gets "Sorry, what?" instead of an answer (the profile then shapes the reply, which it does not today); shorter answers | `respond_one` `clear` (`reply.rs:704`), `Mood::manner` |
+| any | what is kept from the line has its sureness scaled by the level | `hear::normalise` (`hear.rs:165`), `overhear::keep` |
+| 60 or more | volunteers a further remark; holds more of others' thoughts | `turns::more`, `know::nested::depth_limit` |
+| 60 or more, with a contrary belief | doubts the speaker: "That's not what I heard." (new work) | `deceit`, `presume` |
+
+### 16.6 The dictionary of concepts and the reach of memory
+
+**One constant table in `lingua`** (`mcl/dict.rs`), keyed by legend row (`mcl::Concept`, the stable key; rows only appended), holding for each row a `kind_of` and a short sorted list of `(Relation, Concept)`. Relations, closed: `KindOf`, `UnitOf` (loaf of bread), `MadeFrom` (bread from flour), `SoldBy` (a trade), `MadeAt` and `FoundAt` (a place kind), `UsedFor` (an event), `Eases` (a need: bread eases hunger), `Opposite` (for qualities). It is seeded from the six hand tables, which then read it; `lexicon.rs`'s `gen` and `ladder.rs`'s lists are derived from it, and the existing chain test checks it. The legend's `joins` becomes this table. World kinds map to legend rows in one table in `town`, not six.
+
+**Wider memory.** A claim may hold any valid message whose concepts are legend rows: `Gist` keyed by legend concepts instead of the 20 verbs and 10 items (or a claim whose gist is optional). The canonical bytes are already the message's, so a claim kept today keeps its bytes; more is kept, so runs change, behind a switch.
+
+**Recall through the dictionary.** `Minds::held_about(who, concept, steps)`: the claims whose message names the concept, or one within `steps` links of it, ranked by an integer score in a total order: sureness, recency, the claim's salience, and how many of its concepts are in the question and the focus, each step of a link costing a share. This is spreading activation in integers.
+
+**Answers that join memories**, in `town/src/answers/` (`combine.rs`): "Where can I buy food?" walks food to its kinds (bread, meal, fish), each to `SoldBy` (baker, host, fisher), each to a person the villager knows of that trade and their workplace, and answers from what the villager holds, with its sureness ("The baker sells bread, at the Mill Bakery." or "I think the host has stew."). Which trade sells what is learnt as state memory, so it passes between villagers as hearsay, with sureness and fading, instead of being read from the world.
+
+**Interest**, `interest(person, concept) -> 0..100`: the person's trade (its goods and place), likes, pressing needs (through `Eases`), own people, the gossip trait for news; spread one link through the dictionary at half strength. It feeds listening (16.5), what a villager volunteers, and the ranking of recall.
+
+### 16.7 Synonyms: organic wording that memory never sees
+
+1. **Safe synonyms are said, not only read.** A lexicon `alt` spelling marked safe (child and kid, inn and tavern, shop and store, town and village, home and house, wood and timber, builder and carpenter) becomes a wording a person may choose; the two copies of the item-word choice (`realize.rs:46`, `voice.rs:81`) give way to it.
+2. **The choice is the person's and stable**: one more `Domain` of `Variants` (learned, spread by understood speech) or a profile drawn as `idiolect.rs` draws its slots, by person and concept, never by line number, so a villager keeps their word. A word the person has not learnt (`Repertoire`, `Profile.vocabulary`) is not chosen.
+3. **Lossy merges become concepts.** Spellings that are not synonyms (drink, wait, feel, stew, flour) get legend rows of their own, appended, with `KindOf` links (drink a kind of consume; stew a kind of meal), so the reader stops merging them and memory keeps the difference, while recall through `KindOf` still finds them from the general word.
+4. **The check is the round trip**: every wording a person can say reads back to the same concept (the pattern of `idiom_wordings_read_back`).
+
+### 16.8 Measures (baselines first, predictions before the code)
+
+The dialogue lab (`uknown-headless dialogs`, its `CtxView`) and the said corpus carry the measures. A baseline packet records today's numbers before any code, so the predictions below are checked against measured starts:
+
+| Measure | Today (to be measured) | Prediction after stage 9 |
+|---|---|---|
+| follow-ups read right ("How much is it?", "And the fish?", "Where is he now?", "Who is she?"; 40 lines over 4 scenes) | expected low for persons and fragments | 80 percent or more; no wrong binding where today there is an honest "Which one?" |
+| reference form right by the givenness rule (pronoun, "the", "a") over the said corpus | 0 (always "the") | 90 percent or more |
+| questions that need a join ("Where can I buy food?", "Who sells salt?", "Where can I find fish?"; 30 lines) | "I don't know." for most | 70 percent or more answered from memory, none from ground truth the villager could not know |
+| what a resident holds after 10 days (claims per person; distinct concepts) | measured | concepts held at least three times today's |
+| listening: share of long player talks ended by the villager, by cause | none for boredom | 10 to 30 percent, causes spread; villager-villager line count per day within 10 percent of today |
+| switches off | | every hash and golden as before |
+
+### 16.9 Packets (stage 9, proposed)
+
+| Id | Lane | Builds | Needs |
+|---|---|---|---|
+| 9M0 | S | the baselines of 16.8 and the dialogue suites they use | |
+| 9L1 | L | the dictionary (`mcl/dict.rs`): relations for the 327 rows, seeded from the six tables; `gen` and the ladder derived; tests of chains and agreement | |
+| 9S1 | S | wider memory: `Gist` on legend concepts; `hear` keeps any valid message; the player's facts as claims; switch | 9L1 |
+| 9S2 | S | recall by concept (`held_about`) and joined answers (`combine.rs`); the six town tables read the dictionary; trade-sells-thing as state memory | 9L1, 9S1 |
+| 9S3 | S | one focus store fed by both sides, with persons and world sex; QUD wired; `refs` and `mentions` derived; switch `focus` | |
+| 9L2 | L | the frame reader binds by focus rank with threshold and margin; fragments against the open question | 9S3 |
+| 9S4 | S | reference forms in answers (it, the, a); `Say` keeps a thing's id; self-started lines take the focus | 9S3, 9L2 |
+| 9S5 | S | listening in place of engagement, with its inputs and its six effects; switch `listening` | 9S3; interest from 9S6 when there |
+| 9S6 | S | `interest(person, concept)` through the dictionary | 9L1 |
+| 9L3 | L | synonyms said per person; lossy merges split into appended legend rows; round-trip checks | 9L1 |
+
+All of it builds on MCL ids and concepts, not on `Content`, `Mention` or `Referent`, so 6L5 can still remove the older types; the switches keep `dev` and today's pins unchanged until the owner turns them on in `full`.
+
+### 16.10 Decisions asked of the owner
+
+1. The principle of 16.1 as a decision of the foundation: memory holds meaning, synonyms only at the edges.
+2. Wider memory: a claim may hold any valid legend message (16.6), which changes runs and hashes when it is on.
+3. One dictionary of concepts in `lingua`, with the closed relations of 16.6, replacing the six hand tables.
+4. The names: **focus** for the talk's working memory and **listening** for the level per listener (attention, heed and engagement are taken).
+5. Whether listening may end a player's talk on its own ("Bored") and whether a villager may doubt the player aloud.
+6. The order: the dictionary and wider memory first (the memory is the game's base), then focus, then listening; or focus first (the conversation is what the player sees).
