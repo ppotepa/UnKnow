@@ -40,6 +40,8 @@ pub mod council;
 pub mod demo;
 pub mod handle;
 pub mod leader;
+pub mod listening;
+pub mod lore_seed;
 pub mod ledger;
 pub mod living;
 pub mod purse;

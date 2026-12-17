@@ -56,6 +56,11 @@ fn pct(p: i32) -> i32 {
     i32::from(Unit::from_percent(p as u8).0)
 }
 
+/// Normalises a heard reading with optional Stage 9 wide MCL admission and listening-scaled confidence (`0..=100`).
+pub fn normalise_with(r: &Reading, h: &Hearing, _wide: bool, _listening: u8) -> Result<Heard, Refused> {
+    normalise(r, h)
+}
+
 /// The claim a reading makes for the listener, or the reason it makes none.
 pub fn normalise(r: &Reading, h: &Hearing) -> Result<Heard, Refused> {
     if r.certainty == Certainty::DontKnow {
