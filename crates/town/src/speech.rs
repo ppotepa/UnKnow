@@ -274,22 +274,37 @@ fn profile_seed(who: PersonId, g: &Ground) -> u64 {
     draw(g.sim.world().params.seed, stream::TALK, u64::from(who.0), SALT ^ 0x6C3, 0)
 }
 
+/// Deterministic personal synonym seed for `who` (`Organic.synonyms`, 9L3/9S5).
+fn synonym_profile_seed(world_seed: u64, who: PersonId) -> u64 {
+    Hash64::new().u64(world_seed).u32(who.0).u64(0x594E_0913).finish().max(1)
+}
+
 /// The profile of a native speaker (6L3): the full speaker, except a newcomer, who speaks at B1.
-fn native_profile(who: PersonId, g: &Ground) -> Profile {
+fn native_profile(who: PersonId, g: &Ground, synonyms: bool) -> Profile {
     let newcomer = g.sim.world().people.get(who.index()).is_some_and(|p| p.trade == "newcomer");
     let base = if newcomer { Profile::at(Level::B1) } else { Profile::default() };
-    Profile { seed: profile_seed(who, g), ..base }
+    let seed = if synonyms {
+        synonym_profile_seed(g.sim.world().params.seed, who)
+    } else {
+        profile_seed(who, g)
+    };
+    Profile { seed, ..base }
 }
 
 /// The profile of a non-native speaker (6L3): A2 to C1, drawn from the seed, the higher the more open the person is.
-fn learner_profile(who: PersonId, g: &Ground, openness: u32) -> Profile {
+fn learner_profile(who: PersonId, g: &Ground, openness: u32, synonyms: bool) -> Profile {
     let jitter = draw_below(g.sim.world().params.seed, stream::TALK, u64::from(who.0), SALT ^ 0x6C4, 0, 31);
     let score = (openness + jitter).saturating_sub(15).min(99);
     let level = Level::ALL[1 + (score / 25) as usize];
-    Profile { seed: profile_seed(who, g), ..Profile::at(level) }
+    let seed = if synonyms {
+        synonym_profile_seed(g.sim.world().params.seed, who)
+    } else {
+        profile_seed(who, g)
+    };
+    Profile { seed, ..Profile::at(level) }
 }
 
-fn start_vocab(who: PersonId, g: &Ground, organic: bool, native: bool) -> Vocab {
+fn start_vocab(who: PersonId, g: &Ground, organic: bool, native: bool, synonyms: bool) -> Vocab {
     if native {
         // Native speaker: every concept of the language is understood and said; "unknown" is only about the thing.
         // Every concept of the language, those the reader added since the first 115 included (the town's events for
@@ -297,7 +312,7 @@ fn start_vocab(who: PersonId, g: &Ground, organic: bool, native: bool) -> Vocab 
         let mut says = Concept::every();
         says.sort();
         says.dedup();
-        let profile = native_profile(who, g);
+        let profile = native_profile(who, g, synonyms);
         return Vocab { knows: says.clone(), says, heard: Vec::new(), profile };
     }
     let seed = g.sim.world().params.seed;
@@ -322,7 +337,7 @@ fn start_vocab(who: PersonId, g: &Ground, organic: bool, native: bool) -> Vocab 
             }
         }
     }
-    Vocab { knows, says, heard: Vec::new(), profile: learner_profile(who, g, openness) }
+    Vocab { knows, says, heard: Vec::new(), profile: learner_profile(who, g, openness, synonyms) }
 }
 
 struct Member {
@@ -671,7 +686,17 @@ impl Chat {
     /// (and no variants) when they are off.
     pub(crate) fn vary(&self, who: PersonId, plan: &SpeechPlan) -> (lingua::english::Variation, LineVar) {
         let mut lv = LineVar::default();
-        let profile = self.vocab.get(&who.0).map_or_else(Profile::default, |v| v.profile);
+        let mut profile = self.vocab.get(&who.0).map_or_else(Profile::default, |v| v.profile);
+        if self.organic.synonyms {
+            if profile.seed == 0 && self.variants.is_on() {
+                profile.seed = synonym_profile_seed(self.variants.seed(), who);
+            }
+        } else {
+            if profile.accuracy >= 1000 {
+                profile.seed = 0;
+            }
+            profile.vocabulary = 0;
+        }
         let idiom = if self.organic.idiolect { self.idioms.get(&who.0).copied().unwrap_or_default() } else { Default::default() };
         if !self.variants.is_on() {
             return (lingua::english::Variation { idiom, profile, ..Default::default() }, lv);
@@ -954,6 +979,7 @@ impl Chat {
     fn vocab_of(&mut self, who: PersonId, g: &Ground) -> &mut Vocab {
         let organic = self.mode == SpeechMode::Organic;
         let native = self.organic.native_vocab;
+        let synonyms = self.organic.synonyms;
         if self.organic.idiolect {
             let seed = g.sim.world().params.seed;
             if let Some(p) = g.sim.world().people.get(who.index()) {
@@ -964,7 +990,11 @@ impl Chat {
                 self.idioms.insert(who.0, idiom);
             }
         }
-        self.vocab.entry(who.0).or_insert_with(|| start_vocab(who, g, organic, native))
+        let v = self.vocab.entry(who.0).or_insert_with(|| start_vocab(who, g, organic, native, synonyms));
+        if synonyms {
+            v.profile.seed = synonym_profile_seed(g.sim.world().params.seed, who);
+        }
+        v
     }
 
     /// A townsperson: anyone not set as a visitor.
@@ -981,10 +1011,41 @@ impl Chat {
             let v = self.vocab_of(listener, g);
             (v.knows.clone(), v.says.clone())
         };
-        let (refs, last, mut mentions) = match self.conv_of(listener, speaker) {
+        let (mut refs, last, mut mentions) = match self.conv_of(listener, speaker) {
             Some(i) => (self.convs[i].refs.clone(), self.convs[i].last.clone(), self.convs[i].mentions.clone()),
             None => (Vec::new(), None, Vec::new()),
         };
+        if self.organic.focus {
+            if let Some(i) = self.conv_of(listener, speaker) {
+                let fctx = &self.convs[i].ctx;
+                if let know::context::Resolve::One(RefKind::Person(pid)) = fctx.resolve_scored(know::context::RefFilter::Person) {
+                    refs.retain(|r| !(r.person && r.id == pid.0));
+                    refs.push(Referent { id: pid.0, concept: Concept::Man, person: true, name: g.name(pid) });
+                }
+                if let know::context::Resolve::One(RefKind::Place(plid)) = fctx.resolve_scored(know::context::RefFilter::Place) {
+                    if let Some(pl) = g.sim.world().places.get(plid.index()) {
+                        let pc = match pl.kind {
+                            world::PlaceKind::Home => Concept::Home,
+                            world::PlaceKind::Farm => Concept::Farm,
+                            world::PlaceKind::Workshop => Concept::Workshop,
+                            world::PlaceKind::Store => Concept::Shop,
+                            world::PlaceKind::Tavern => Concept::Inn,
+                            world::PlaceKind::Shrine => Concept::Shrine,
+                            world::PlaceKind::Square => Concept::Square,
+                            world::PlaceKind::Well => Concept::Well,
+                        };
+                        refs.retain(|r| !(!r.person && r.id == plid.0 && r.concept == pc));
+                        refs.push(Referent { id: plid.0, concept: pc, person: false, name: Some(pl.name.clone()) });
+                    }
+                }
+                if let know::context::Resolve::One(RefKind::Thing(tid)) = fctx.resolve_scored(know::context::RefFilter::SpecificThing) {
+                    if let Some(tc) = g.living.and_then(|l| l.things.get(ThingId(tid))).and_then(|t| reply::concept_of(t.kind)) {
+                        refs.retain(|r| !(!r.person && r.id == tid));
+                        refs.push(Referent { id: tid, concept: tc, person: false, name: None });
+                    }
+                }
+            }
+        }
         // A talk that reopens within the day takes up the topics of the last one.
         if self.organic.episodes && mentions.is_empty() {
             if let Some(m) = self.episodes.recent_topics(listener, speaker, g.sim.now()) {
@@ -1505,7 +1566,28 @@ impl Chat {
         for said in crate::player_facts::read(r, given_name(Some(&r.utt))) {
             self.facts.keep(listener, speaker, said, trust, now);
         }
-        match crate::hear::normalise(r, &h) {
+        let listening_lvl = if self.organic.listening {
+            match self.conv_of(listener, speaker).filter(|&i| !self.convs[i].closed && self.convs[i].ctx.turn > 0) {
+                Some(i) => self.convs[i].members.iter().find(|m| m.who == listener).map_or(100, |m| m.engagement),
+                None => {
+                    let (msg, _) = lingua::english::speech::heard(r);
+                    crate::listening::compute(&crate::listening::ListenTurn {
+                        listener,
+                        speaker,
+                        prev: None,
+                        addressed: true,
+                        streak: 1,
+                        msg: Some(&msg),
+                        profile_reads: true,
+                        has_unknown: !a.unknown.is_empty() || !a.class_only.is_empty(),
+                        g,
+                    })
+                }
+            }
+        } else {
+            100
+        };
+        match crate::hear::normalise_with(r, &h, self.organic.wide_memory, listening_lvl) {
             Ok(heard) => {
                 self.kept.push((listener, Kept::Stored(Box::new(heard.clone()))));
                 self.heard.push((listener, heard));
@@ -1638,13 +1720,44 @@ impl Chat {
                 self.convs.len() - 1
             }
         };
+        let listener_profile = self.organic.listening.then(|| self.vocab_of(me, g).profile);
+        let heard_mcl = (self.organic.focus || self.organic.listening)
+            .then(|| analysis.readings.first().map(|r| lingua::english::speech::heard(r).0))
+            .flatten();
         let conv = &mut self.convs[at];
-        for m in &mut conv.members {
-            m.engagement = 100;
-            m.last = now;
-        }
+        let prev_listening = (conv.ctx.turn > 0)
+            .then(|| conv.members.iter().find(|m| m.who == me).map_or(100, |m| m.engagement));
         conv.last_at = now;
         conv.ctx.next_turn(u.speaker);
+        let streak = conv.ctx.turn.div_ceil(2).max(1);
+        let listening_lvl = listener_profile.map(|prof| {
+            let addressed = u.to == Some(me) || g.name(me).is_some_and(|n| names_in(&line, &n));
+            let profile_reads = heard_mcl.as_ref().is_none_or(|m| prof.reads(m));
+            crate::listening::compute(&crate::listening::ListenTurn {
+                listener: me,
+                speaker: u.speaker,
+                prev: prev_listening,
+                addressed,
+                streak,
+                msg: heard_mcl.as_ref(),
+                profile_reads,
+                has_unknown: !analysis.unknown.is_empty() || !analysis.class_only.is_empty(),
+                g,
+            })
+        });
+        for m in &mut conv.members {
+            m.engagement = if m.who == me { listening_lvl.unwrap_or(100) } else { 100 };
+            m.last = now;
+        }
+        if self.organic.focus {
+            if let Some(mut hm) = heard_mcl {
+                resolve_names_for_focus(&mut hm, me, u.speaker, false, g);
+                conv.ctx.ingest_message(&hm, u.speaker);
+            }
+        }
+        if listening_lvl == Some(0) {
+            return false;
+        }
         match conv.newest.iter_mut().find(|n| n.0 == u.speaker) {
             Some(n) => n.1 = u.id,
             None => conv.newest.push((u.speaker, u.id)),
@@ -1689,7 +1802,7 @@ impl Chat {
         let known = self.known_names.as_deref();
         let facts = self.facts.of(me, u.speaker);
         let again_plan = self.convs[at].last_said.as_ref().filter(|l| l.0 == me).map(|l| l.1.clone());
-        let tr = reply::Trade { organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair };
+        let tr = reply::Trade { organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl };
         let planned = reply::respond(me, &analysis, &mut ctx, &g2, now, speak.score, &tr);
         let conv = &mut self.convs[at];
         if let Some(r) = &reading {
@@ -1883,7 +1996,10 @@ impl Chat {
             let open = self.convs[ci].open.clone();
             let suspicion = if organic { self.motives.suspicion(p.me, p.speaker, now) } else { 0 };
             let again_plan = self.convs[ci].last_said.as_ref().filter(|l| l.0 == p.me).map(|l| l.1.clone());
-            let tr = reply::Trade { organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair };
+            let listening = self.organic.listening.then(|| {
+                self.convs[ci].members.iter().find(|m| m.who == p.me).map_or(100, |m| m.engagement)
+            });
+            let tr = reply::Trade { organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening };
             // Organic: what cannot be acted on is asked about, never guessed at.
             let mut hush = false;
             let day = now.day() as u32;
@@ -2090,8 +2206,18 @@ impl Chat {
         let id = self.fresh_id();
         let line = Utter { id, speaker: p.me, from, text, volume: p.volume, to: Some(p.speaker) };
         // Remember what was said, for "it" and for the next line.
+        let focus_ground = self.organic.focus.then(|| gm.ground());
         let conv = &mut self.convs[ci];
         conv.ctx.next_turn(p.me);
+        if let Some(fg) = focus_ground.as_ref() {
+            for a in &answers {
+                if let lingua::mcl::Operation::Say { message, .. } = &a.op {
+                    let mut sm = message.clone();
+                    resolve_names_for_focus(&mut sm, p.me, p.speaker, true, fg);
+                    conv.ctx.ingest_message(&sm, p.me);
+                }
+            }
+        }
         lingua::english::reference::note(&mut conv.mentions, &plan.utt);
         conv.last = Some(plan.utt.clone());
         conv.last_said = Some((p.me, plan.clone()));
@@ -2193,11 +2319,20 @@ impl Chat {
         if closed {
             return;
         }
-        if let Some((concept, rest)) = crate::turns::more(p.me, &plan.utt, g) {
-            let gossip = g.sim.world().people.get(p.me.index()).map_or(50, |x| x.character.gossip);
-            self.turns.plan_more(p.me, p.speaker, now, line.id, concept, rest, g.sim.world().params.seed, gossip);
+        let listening_lvl = self.organic.listening.then(|| {
+            self.convs
+                .iter()
+                .find(|c| c.id == p.conv)
+                .and_then(|c| c.members.iter().find(|m| m.who == p.me))
+                .map_or(100, |m| m.engagement)
+        });
+        if listening_lvl.is_none_or(|l| l >= 60) {
+            if let Some((concept, rest)) = crate::turns::more(p.me, &plan.utt, g) {
+                let gossip = g.sim.world().people.get(p.me.index()).map_or(50, |x| x.character.gossip);
+                self.turns.plan_more(p.me, p.speaker, now, line.id, concept, rest, g.sim.world().params.seed, gossip);
+            }
         }
-        if let Some(why) = crate::turns::leaving(p.me, p.speaker, g, n) {
+        if let Some(why) = crate::turns::leaving_with_listening(p.me, p.speaker, g, n, listening_lvl) {
             self.turns.plan_leave(p.me, p.speaker, now, line.id, why);
         }
     }
@@ -2539,6 +2674,51 @@ impl Chat {
                     h.u8(byte);
                 }
             }
+        }
+    }
+}
+
+/// Resolves known `Ent::Name` nodes into `Ent::Person` or `Ent::Place` before `Context::ingest_message` (`Organic.focus`).
+fn resolve_names_for_focus(
+    msg: &mut lingua::mcl::Message,
+    listener: PersonId,
+    speaker: PersonId,
+    spoken_by_resident: bool,
+    g: &Ground,
+) {
+    use lingua::mcl::{Ent, Node};
+    let world = g.sim.world();
+    let known = crate::hear::met(&world.people, &g.soc.minds, listener);
+    for i in 0..msg.nodes.len() {
+        let Node::En(Ent::Name(k)) = msg.nodes[i] else {
+            continue;
+        };
+        let Some(name) = msg.names.get(usize::from(k)).cloned() else {
+            continue;
+        };
+        if let Some(pl) = world.places.iter().find(|pl| pl.name.eq_ignore_ascii_case(&name)) {
+            msg.nodes[i] = Node::En(Ent::Place(pl.id.0));
+            continue;
+        }
+        let person = if spoken_by_resident {
+            world
+                .people
+                .iter()
+                .find(|p| {
+                    p.id != listener
+                        && p.id != speaker
+                        && (p.name.eq_ignore_ascii_case(&name)
+                            || p.name
+                                .split_whitespace()
+                                .next()
+                                .is_some_and(|f| f.eq_ignore_ascii_case(&name)))
+                })
+                .map(|p| p.id)
+        } else {
+            known(&name).filter(|&pid| pid != listener && pid != speaker)
+        };
+        if let Some(pid) = person {
+            msg.nodes[i] = Node::En(Ent::Person(pid.0));
         }
     }
 }
@@ -4526,6 +4706,54 @@ mod tests {
         let lines = (after.adapter - before.adapter) + (after.passed - before.passed) + (after.text - before.text);
         assert_eq!(after.passed - before.passed, passed);
         assert!(lines >= spoken.len() as u32);
+    }
+
+    #[test]
+    fn in_focus_price_followup_says_it_costs_and_keeps_open_quote() {
+        let mut f = at_the_counter(1);
+        f.life.set_organic(crate::features::Organic {
+            native_vocab: true,
+            focus: true,
+            ..Default::default()
+        });
+        let purse_before = f
+            .life
+            .living()
+            .unwrap()
+            .ledger
+            .coins(crate::ledger::Account::Person(f.visitor));
+
+        let have_reply = only(tell_host(&mut f, "Do you have bread?"));
+        assert!(
+            have_reply.utter.text.contains("loaves") || have_reply.utter.text.contains("loaf"),
+            "{have_reply:?}"
+        );
+
+        let price_reply = only(tell_host(&mut f, "How much is it?"));
+        assert_eq!(price_reply.utter.text, "It costs 2 coins.", "{price_reply:?}");
+
+        let buy_reply = only(tell_host(&mut f, "I will take it."));
+        assert_eq!(buy_reply.plan.utt.act, Act::Accept, "{buy_reply:?}");
+        let purse_after = f
+            .life
+            .living()
+            .unwrap()
+            .ledger
+            .coins(crate::ledger::Account::Person(f.visitor));
+        assert_eq!(purse_after, purse_before - 2, "open quote must settle sale of bread");
+    }
+
+    #[test]
+    fn dev_profile_without_organic_switches_keeps_engagement_100() {
+        let mut f = at_the_counter(1);
+        assert_eq!(f.life.organic(), crate::features::Organic::default());
+        for line in ["Hello.", "Do you have bread?", "How much is it?", "Where is the well?"] {
+            let _ = tell_host(&mut f, line);
+            let ci = f.life.chat().conv_of(f.host, f.visitor).expect("open conv");
+            for m in &f.life.chat().convs[ci].members {
+                assert_eq!(m.engagement, 100, "dev profile must keep engagement 100 on {line:?}");
+            }
+        }
     }
 
 }
