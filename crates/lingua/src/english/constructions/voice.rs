@@ -86,6 +86,45 @@ pub(super) fn synonym(c: &'static str) -> Option<&'static str> {
     }
 }
 
+/// Safe synonym pairs `(primary_singular, alt_singular)` whose `alt` and `alt_pl` exist in
+/// `english::lexicon::LEX` (or are mass nouns counted with a unit) and read back to the exact
+/// same MCL concept.
+pub const SAFE_SYNONYMS: &[(&str, &str)] = &[
+    ("inn", "tavern"),
+    ("shop", "store"),
+    ("child", "kid"),
+    ("road", "path"),
+    ("builder", "carpenter"),
+    ("guard", "warden"),
+    ("plank", "board"),
+    ("wood", "timber"),
+    ("town", "village"),
+    ("home", "house"),
+];
+
+/// Deterministic per-speaker word choice for a primary noun lemma:
+/// - First, if `set.item % 2 == 1` and `synonym(lemma)` is `Some(w)`, keep returning `w` (backward compatibility).
+/// - Else, if `set.profile.seed != 0` and `set.profile.vocabulary >= 600` (B1+ / native speakers):
+///   compute a pure deterministic hash of `(set.profile.seed, lemma.as_bytes())` (`kernel::Hash64`),
+///   and ~35% of speakers (`hash % 100 < 35`) consistently pick the `alt` word from `SAFE_SYNONYMS` for that concept.
+/// - When `set.profile.seed == 0` (the default `Setting::default()`), returns `lemma` unchanged so zero existing golden/bench lines move.
+pub fn speaker_word(lemma: &'static str, set: &Setting) -> &'static str {
+    if set.item % 2 == 1 {
+        if let Some(w) = synonym(lemma) {
+            return w;
+        }
+    }
+    if set.profile.seed != 0 && set.profile.vocabulary >= 600 {
+        if let Some((_, alt)) = SAFE_SYNONYMS.iter().find(|(p, _)| *p == lemma) {
+            let h = kernel::Hash64::new().u64(set.profile.seed).bytes(lemma.as_bytes()).finish();
+            if h % 100 < 35 {
+                return alt;
+            }
+        }
+    }
+    lemma
+}
+
 /// A number as digits with a life as long as the program: a few distinct prices are ever met.
 pub(super) fn digits(n: u32) -> &'static str {
     use std::collections::HashMap;
@@ -225,5 +264,150 @@ pub(super) fn bare(m: &Message, reg: Register, set: &Setting) -> Option<Piece> {
         }
         (Act::Exclaim, None) => text("Oh!"),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::english::adapt::{reading_to_mcl, to_legend};
+    use crate::english::compose::Style;
+    use crate::english::constructions::{nobody, say_set, Who};
+    use crate::english::lexicon;
+    use crate::english::{Engine, LanguageContext, LanguageEngine};
+    use crate::mcl::profile::{Level, Profile};
+
+    fn setting_with(seed: u64, vocabulary: u16) -> Setting {
+        Setting {
+            profile: Profile { seed, vocabulary, ..Profile::default() },
+            ..Setting::default()
+        }
+    }
+
+    #[test]
+    fn default_seed_zero_changes_no_word() {
+        let def = Setting::default();
+        for &(primary, _) in SAFE_SYNONYMS {
+            assert_eq!(speaker_word(primary, &def), primary);
+        }
+        // Legacy `item % 2 == 1` behavior is preserved when `seed == 0`.
+        let odd_item = Setting { item: 1, ..Setting::default() };
+        assert_eq!(speaker_word("wheat", &odd_item), "flour");
+        assert_eq!(speaker_word("wood", &odd_item), "timber");
+        assert_eq!(speaker_word("inn", &odd_item), "inn");
+    }
+
+    #[test]
+    fn personal_synonym_is_stable_for_one_speaker_and_varies_across_speakers() {
+        for &(primary, alt) in SAFE_SYNONYMS {
+            let mut saw_primary = false;
+            let mut saw_alt = false;
+            for seed in 1..=50u64 {
+                let b1 = setting_with(seed, 600);
+                let first = speaker_word(primary, &b1);
+                let second = speaker_word(primary, &b1);
+                assert_eq!(first, second, "choice must be stable for {primary} seed {seed}");
+                if first == primary {
+                    saw_primary = true;
+                } else if first == alt {
+                    saw_alt = true;
+                } else {
+                    panic!("unexpected word {first} for {primary}");
+                }
+                // A1/A2 learners (`vocabulary < 600`) always use the primary word.
+                let a2 = setting_with(seed, Profile::at(Level::A2).vocabulary);
+                assert_eq!(speaker_word(primary, &a2), primary, "A2 must stay primary for {primary}");
+                let a1 = setting_with(seed, Profile::at(Level::A1).vocabulary);
+                assert_eq!(speaker_word(primary, &a1), primary, "A1 must stay primary for {primary}");
+            }
+            assert!(saw_primary, "never saw primary {primary} across seeds 1..=50");
+            assert!(saw_alt, "never saw alt {alt} across seeds 1..=50");
+        }
+    }
+
+    fn seed_for_alt(primary: &'static str, alt: &'static str) -> u64 {
+        (1..=500u64)
+            .find(|&seed| speaker_word(primary, &setting_with(seed, 1000)) == alt)
+            .unwrap_or_else(|| panic!("no seed in 1..=500 picks {alt} for {primary}"))
+    }
+
+    fn parsed_theme_concepts(text: &str) -> Vec<crate::mcl::Concept> {
+        let a = Engine.analyze(text, &LanguageContext::everything());
+        assert!(a.unknown.is_empty(), "{text:?} had unknown words: {:?}", a.unknown);
+        assert!(a.unsupported.is_none(), "{text:?} was unsupported: {:?}", a.unsupported);
+        let r = a.readings.first().unwrap_or_else(|| panic!("{text:?} gave no reading"));
+        let (msg, _) = reading_to_mcl(r);
+        msg.nodes
+            .iter()
+            .filter_map(|n| match n {
+                Node::En(Ent::Desc { concept, .. }) => Some(*concept),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn every_personal_synonym_singular_and_plural_reads_back_to_same_mcl() {
+        let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &|_| None, name: &nobody };
+        let style = Style { contract: true };
+        for &(primary, alt) in SAFE_SYNONYMS {
+            let (e_concept, is_plural) = lexicon::lookup(primary)
+                .noun
+                .unwrap_or_else(|| panic!("{primary} missing from LEX"));
+            assert!(!is_plural, "{primary} should be singular");
+            let mcl_concept = to_legend(e_concept).unwrap_or_else(|| panic!("{primary} has no legend concept"));
+            let concept_name = legend::name_of(mcl_concept);
+            let set = setting_with(seed_for_alt(primary, alt), 1000);
+            let is_person = lexicon::is_person(e_concept);
+            let (verb, role) = if is_person { ("Meet", "patient") } else { ("See", "theme") };
+
+            // Definite singular: "I see the <alt>." / "I meet the <alt>."
+            let m_sg = Message::parse(&format!(
+                "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev {verb} agent:n1 {role}:n2 | n1 En speaker | n2 En D {concept_name} given"
+            ))
+            .unwrap();
+            let text_sg = say_set(&m_sg, &who, style, Register::Plain, &set).unwrap();
+            assert!(
+                text_sg.contains(alt),
+                "expected {alt:?} in singular {text_sg:?} for {primary}"
+            );
+            let back_sg = parsed_theme_concepts(&text_sg);
+            assert!(
+                back_sg.contains(&mcl_concept),
+                "singular {text_sg:?} did not read back to {concept_name}; got {back_sg:?}"
+            );
+
+            // Indefinite singular: "I see a/an <alt>." (or "I see <alt>." for mass nouns).
+            let m_indef = Message::parse(&format!(
+                "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev {verb} agent:n1 {role}:n2 | n1 En speaker | n2 En D {concept_name}"
+            ))
+            .unwrap();
+            let text_indef = say_set(&m_indef, &who, style, Register::Plain, &set).unwrap();
+            assert!(
+                text_indef.contains(alt),
+                "expected {alt:?} in indefinite {text_indef:?} for {primary}"
+            );
+            let back_indef = parsed_theme_concepts(&text_indef);
+            assert!(
+                back_indef.contains(&mcl_concept),
+                "indefinite {text_indef:?} did not read back to {concept_name}; got {back_indef:?}"
+            );
+
+            // Plural / counted: "I see two <alts>." (or "I see two measures/pieces of <alt>." for mass nouns).
+            let m_pl = Message::parse(&format!(
+                "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev {verb} agent:n1 {role}:n2 | n1 En speaker | n2 En D {concept_name} x2"
+            ))
+            .unwrap();
+            let text_pl = say_set(&m_pl, &who, style, Register::Plain, &set).unwrap();
+            assert!(
+                text_pl.contains(alt),
+                "expected {alt:?} in plural {text_pl:?} for {primary}"
+            );
+            let back_pl = parsed_theme_concepts(&text_pl);
+            assert!(
+                back_pl.contains(&mcl_concept),
+                "plural {text_pl:?} did not read back to {concept_name}; got {back_pl:?}"
+            );
+        }
     }
 }
