@@ -2087,7 +2087,7 @@ impl Life {
                     self.chat.facts_mut().set_pending(who, Pending::Voice { subject: o, index, plan: p.clone() });
                     push(mk(CandKind::Tell, o, 45, 70, p));
                 }
-            } else if !working && self.chat.facts().may_ask(who, o, day) {
+            } else if self.chat.facts().may_ask(who, o, day) {
                 let kind = if draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x4F50, u64::from(day), 2) == 0 { pf::Kind::Trade } else { pf::Kind::Origin };
                 if let Some(p) = pf::question_plan(kind) {
                     self.chat.facts_mut().set_pending(who, Pending::Ask { subject: o, kind, plan: p.clone() });

@@ -523,4 +523,16 @@ mod tests {
         assert!(third.percent < got.percent);
         assert!(t.life.chat.facts_mut().pass_on(c, a, t.player, 0, now).is_none(), "a third hand is the last");
     }
+
+    #[test]
+    fn explore_4s7() {
+        let mut t = counter(1);
+        let host = t.host;
+        let said = t.pass(3600);
+        println!("X| host {} player {} total {}", host.0, t.player.0, said.len());
+        for s in said.iter() {
+            println!("X| {} -> {:?}: {}", s.utter.speaker.0, s.utter.to, s.utter.text);
+        }
+        println!("X| asked {:?}", t.life.chat().facts().asked(host, t.player));
+    }
 }
