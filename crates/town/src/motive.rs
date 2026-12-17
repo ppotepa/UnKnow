@@ -199,33 +199,26 @@ pub struct Candidate {
     pub plan: Option<SpeechPlan>,
     /// The state the line asserts, as an MCL message (`know::state::to_message`); none for a line
     /// that asserts no state. Admission reads the claim from it ([`Candidate::claim`]).
-    pub message: Option<lingua::mcl::Message>,
     pub intent: Intent,
     /// For a variant of another candidate that differs only in its listener: that candidate's id.
     pub alt_of: Option<u16>,
 }
 
 impl Candidate {
-    /// The state the line asserts, read from its message.
+    /// The state the line asserts, read from the plan's own message (3S5): `evidence` names the state
+    /// spoken of, the words its value.
     pub fn claim(&self) -> Option<Claim> {
-        admit::claim_of(self.message.as_ref())
+        let claim = admit::claim_of_plan(self.plan.as_ref(), self.evidence);
+        #[cfg(test)]
+        MADE.with(|m| m.borrow_mut().push((claim, self.plan.as_ref().and_then(|p| p.utt.content.as_ref()?.frame.as_ref()?.message.as_deref().cloned()))));
+        claim
     }
 }
 
-/// The message of a state claim. In a test run each pair of the claim and its message is kept, so
-/// that a test can compare the claim read back with the one made.
-fn state_message(claim: Option<Claim>) -> Option<lingua::mcl::Message> {
-    let message = claim.map(admit::claim_message);
-    #[cfg(test)]
-    MADE.with(|m| m.borrow_mut().push((claim, message.clone())));
-    message
-}
-
-/// What a resident claims when it mutters that it needs a thing: the stock of the work place's
-/// shelves, not the speaker's own need. "I need wheat" says nothing of the place, but the
-/// resident's belief that makes it say so is the shelf's (its first test is that the shelf is
-/// short), so the claim stays at the work place's key. The old key is kept on purpose: the
-/// text said and the state hashes do not move (3S5b, docs/lingua.md 13.4).
+/// What a resident's mutter that it needs a thing is about: the stock of the work place's shelves,
+/// not the speaker's own need. "I need wheat" says nothing of the place, but the resident's belief
+/// that makes it say so is the shelf's, so the line's `evidence` is the work place's key and the
+/// claim read from its words is the shortage there with no value (3S5, docs/lingua.md 13.4).
 fn shortage_claim(key: StateKey, own: i32) -> Claim {
     Claim { key, value: Some(own) }
 }
@@ -1693,7 +1686,7 @@ impl Life {
     #[allow(clippy::too_many_arguments)]
     fn candidates(&mut self, who: PersonId, me: &Stand, stands: &[Stand], grid: &Grid, variants: bool, working: bool, cx: &mut Ctx) -> Vec<Candidate> {
         let now = cx.sim.now();
-        let mut out = vec![Candidate { id: 0, kind: CandKind::Wait, target: SpeechTarget::SelfTalk, motive: Motive::Question, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, message: None, intent: Intent::Sincere, alt_of: None }];
+        let mut out = vec![Candidate { id: 0, kind: CandKind::Wait, target: SpeechTarget::SelfTalk, motive: Motive::Question, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, intent: Intent::Sincere, alt_of: None }];
         let push = |c: Candidate, out: &mut Vec<Candidate>| {
             let mut c = c;
             c.id = out.len() as u16;
@@ -1746,7 +1739,7 @@ impl Life {
                                 urgency: if stale { 40 } else { 70 },
                                 relevance: 80,
                                 plan: Some(need_plan(word, lacking)),
-                                message: None,
+                               
                                 intent: Intent::Sincere,
                                 alt_of: None,
                             },
@@ -1779,7 +1772,7 @@ impl Life {
                         urgency: l.hunger(who),
                         relevance: 80,
                         plan: Some(need_plan(Concept::Bread, 1)),
-                        message: None,
+                       
                         intent: Intent::Sincere,
                         alt_of: None,
                     },
@@ -1805,7 +1798,7 @@ impl Life {
                             urgency: 70,
                             relevance: 85,
                             plan: Some(need_plan(Concept::Bread, 1)),
-                            message: None,
+                           
                             intent: Intent::Sincere,
                             alt_of: None,
                         },
@@ -1841,7 +1834,7 @@ impl Life {
                     urgency: 30,
                     relevance: 40 + r.familiarity / 2,
                     plan: Some(Say::bare(Act::Greet).plan()),
-                    message: None,
+                   
                     intent: Intent::Sincere,
                     alt_of: None,
                 },
@@ -1889,7 +1882,6 @@ impl Life {
             urgency,
             relevance,
             plan: Some(plan),
-            message: state_message(claim),
             intent,
             alt_of: None,
         };
@@ -2124,7 +2116,7 @@ impl Life {
             urgency,
             relevance,
             plan: Some(plan),
-            message: None,
+           
             // What a person said of themself is no state of the world: it is passed on as heard, not asserted.
             intent: Intent::Opinion,
             alt_of: None,
@@ -2232,7 +2224,6 @@ impl Life {
                     urgency: 60,
                     relevance: 90,
                     plan: Some(have_plan(word, have as u32)),
-                    message: state_message(Some(Claim { key, value: Some(have) })),
                     intent: Intent::Sincere,
                     alt_of: None,
                 });
@@ -2521,7 +2512,7 @@ mod tests {
         let me = crate::speech::resident_stands(&f.sim)[f.cook.index()];
         let v = PersonId(f.sim.world().people.len() as u32);
         let key = person_key(Stuff::Flour, f.cook);
-        let cand = Candidate { id: 1, kind: CandKind::Volunteer, target: SpeechTarget::Person(v), motive: Motive::HeardNeed, evidence: Some(key), expected_cost: 0, urgency: 60, relevance: 90, plan: Some(have_plan(Concept::Wheat, 3)), message: Some(admit::claim_message(Claim { key, value: Some(3) })), intent: Intent::Sincere, alt_of: None };
+        let cand = Candidate { id: 1, kind: CandKind::Volunteer, target: SpeechTarget::Person(v), motive: Motive::HeardNeed, evidence: Some(key), expected_cost: 0, urgency: 60, relevance: 90, plan: Some(have_plan(Concept::Wheat, 3)), intent: Intent::Sincere, alt_of: None };
         let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
         assert!(f.life.chat().motives().last_answer.is_none());
         let now = cx.sim.now();
@@ -2553,7 +2544,7 @@ mod tests {
         let me = crate::speech::resident_stands(&f.sim)[f.cook.index()];
         let v = PersonId(f.sim.world().people.len() as u32);
         let key = person_key(Stuff::Flour, f.cook);
-        let claim = |value| Candidate { id: 1, kind: CandKind::Volunteer, target: SpeechTarget::Person(v), motive: Motive::HeardNeed, evidence: Some(key), expected_cost: 0, urgency: 60, relevance: 90, plan: Some(have_plan(Concept::Wheat, 3)), message: Some(admit::claim_message(Claim { key, value })), intent: Intent::Sincere, alt_of: None };
+        let claim = |value: Option<i32>| Candidate { id: 1, kind: CandKind::Volunteer, target: SpeechTarget::Person(v), motive: Motive::HeardNeed, evidence: Some(key), expected_cost: 0, urgency: 60, relevance: 90, plan: Some(have_plan(Concept::Wheat, value.unwrap_or(0) as u32)), intent: Intent::Sincere, alt_of: None };
         let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
         assert!(!f.life.say_candidate(f.cook, &me, &claim(Some(3)), &mut cx), "no belief, no assertion");
         assert!(f.life.chat().emissions().is_empty());
@@ -2574,7 +2565,7 @@ mod tests {
         assert!(f.cook_lines().is_empty(), "{:?}", f.cook_lines());
         assert!(f.life.chat().motives().tally().silent > 0, "silence was the choice, not an accident");
         // The rule score: silence is zero, idle talk at work loses to it, a real need wins.
-        let greet = Candidate { id: 1, kind: CandKind::Greet, target: SpeechTarget::Open, motive: Motive::Greeting, evidence: None, expected_cost: 12, urgency: 30, relevance: 50, plan: None, message: None, intent: Intent::Sincere, alt_of: None };
+        let greet = Candidate { id: 1, kind: CandKind::Greet, target: SpeechTarget::Open, motive: Motive::Greeting, evidence: None, expected_cost: 12, urgency: 30, relevance: 50, plan: None, intent: Intent::Sincere, alt_of: None };
         let need = Candidate { kind: CandKind::ExpressNeed, motive: Motive::Hunger, expected_cost: 5, urgency: 70, relevance: 80, ..greet.clone() };
         let at_work = ScoreState { working: true, ..ScoreState::default() };
         let keep = Candidate { kind: CandKind::KeepWorking, ..greet.clone() };
@@ -2731,7 +2722,7 @@ mod tests {
 
     /// The candidates of the paired fixture without a world: silence, and a late, tiring, costly greeting.
     fn greeting_fixture() -> (Vec<Candidate>, Vec<Feats>) {
-        let wait = Candidate { id: 0, kind: CandKind::Wait, target: SpeechTarget::SelfTalk, motive: Motive::Question, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, message: None, intent: Intent::Sincere, alt_of: None };
+        let wait = Candidate { id: 0, kind: CandKind::Wait, target: SpeechTarget::SelfTalk, motive: Motive::Question, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, intent: Intent::Sincere, alt_of: None };
         let greet = Candidate { id: 1, kind: CandKind::Greet, target: SpeechTarget::Open, motive: Motive::Greeting, expected_cost: 12, urgency: 30, relevance: 45, ..wait.clone() };
         let w = Feats::new().set(at::KIND_SILENT, Fx::ONE);
         let pct = |v: i32| Fx::from_ratio(v, 100);
@@ -2802,7 +2793,7 @@ mod tests {
 
     /// A line the cook means to say to `to`, for the scheduler fixtures.
     fn ask_of(_f: &Fix, kind: CandKind, to: PersonId) -> Candidate {
-        Candidate { id: 1, kind, target: SpeechTarget::Person(to), motive: Motive::Shortage(Stuff::Flour), evidence: None, expected_cost: 5, urgency: 70, relevance: 80, plan: Some(need_plan(Concept::Wheat, 2)), message: None, intent: Intent::Sincere, alt_of: None }
+        Candidate { id: 1, kind, target: SpeechTarget::Person(to), motive: Motive::Shortage(Stuff::Flour), evidence: None, expected_cost: 5, urgency: 70, relevance: 80, plan: Some(need_plan(Concept::Wheat, 2)), intent: Intent::Sincere, alt_of: None }
     }
 
     fn schedule(f: &mut Fix, c: Candidate, delay: u64) -> u32 {
@@ -3181,7 +3172,7 @@ mod tests {
     #[test]
     fn greeting_once_per_pair_per_day() {
         let (a, b, c) = (PersonId(1), PersonId(2), PersonId(3));
-        let greet = |to: PersonId| Candidate { id: 1, kind: CandKind::Greet, target: SpeechTarget::Person(to), motive: Motive::Greeting, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, message: None, intent: Intent::Sincere, alt_of: None };
+        let greet = |to: PersonId| Candidate { id: 1, kind: CandKind::Greet, target: SpeechTarget::Person(to), motive: Motive::Greeting, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, intent: Intent::Sincere, alt_of: None };
         let at = |h: u64| GameTime(0).plus(3 * GameTime::DAY + h * GameTime::HOUR);
         let mut m = Motives::default();
         assert!(m.may_greet(a, b, at(8)));
@@ -3203,8 +3194,8 @@ mod tests {
         let key = StateKey { kind: 7, subject: 9 };
         let mut k = lingua::english::Content::new(Concept::Be);
         k.quality = Some(Quality::Fine);
-        let tell = |to: PersonId, n: i32| Candidate { id: 1, kind: CandKind::Tell, target: SpeechTarget::Person(to), motive: Motive::Greeting, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: Some(plan(Act::Assert, Some(k.clone()))), message: Some(admit::claim_message(Claim { key, value: Some(n) })), intent: Intent::Sincere, alt_of: None };
-        let remark = |to: PersonId| Candidate { kind: CandKind::Remark, message: None, ..tell(to, 0) };
+        let tell = |to: PersonId, n: i32| Candidate { id: 1, kind: CandKind::Tell, target: SpeechTarget::Person(to), motive: Motive::Greeting, evidence: Some(key), expected_cost: 0, urgency: 0, relevance: 0, plan: Some(have_plan(Concept::Wheat, n as u32)), intent: Intent::Sincere, alt_of: None };
+        let remark = |to: PersonId| Candidate { kind: CandKind::Remark, evidence: None, ..tell(to, 0) };
         let at = |d: u64, h: u64| GameTime(0).plus(d * GameTime::DAY + h * GameTime::HOUR);
         let mut m = Motives::default();
         assert_eq!(m.repeat_state(a, &tell(b, 4), at(3, 8)), (0, false));
@@ -3428,7 +3419,7 @@ mod flour_tests {
         f.life.set_speech_mode(SpeechMode::Organic);
         let now = f.sim.now();
         // The farmer has an open request of the keeper, and a gift to give: she likes the keeper well.
-        let asked = Candidate { id: 1, kind: CandKind::ExpressNeed, target: SpeechTarget::Person(KEEPER), motive: Motive::Shortage(Stuff::Wood), evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, message: None, intent: Intent::Sincere, alt_of: None };
+        let asked = Candidate { id: 1, kind: CandKind::ExpressNeed, target: SpeechTarget::Person(KEEPER), motive: Motive::Shortage(Stuff::Wood), evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, intent: Intent::Sincere, alt_of: None };
         f.life.chat.motives_mut().said(FARMER, &asked, 2, now);
         f.soc.minds.adjust(FARMER, KEEPER, 100, 100, 50);
         let liking = f.soc.minds.relation(KEEPER, FARMER).liking;
@@ -3541,8 +3532,8 @@ mod message_claim {
         let claims: Vec<_> = all.iter().filter(|(c, _)| c.is_some()).collect();
         assert!(!claims.is_empty(), "a ten-day run makes candidates that claim a state");
         for (claim, message) in &all {
-            // The claim read from the message is the one that was passed beside the plan.
-            assert_eq!(admit::claim_of(message.as_ref()), *claim);
+            // A claim is read from the line's own message: a line that claims has one.
+            assert!(claim.is_none() || message.is_some(), "{claim:?}");
         }
         // The named case keeps the work place's key: the shelf's, not the speaker's own.
         let key = place_key(Stuff::Flour, PlaceId(3));
@@ -3553,8 +3544,8 @@ mod message_claim {
     #[test]
     fn a_line_with_no_state_is_admitted_as_before() {
         let all = made();
-        assert!(all.iter().any(|(c, m)| c.is_none() && m.is_none()), "lines with no claim have no message");
-        let cand = Candidate { id: 1, kind: CandKind::Greet, target: SpeechTarget::Open, motive: Motive::Greeting, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, message: None, intent: Intent::Sincere, alt_of: None };
+        assert!(all.iter().any(|(c, _)| c.is_none()), "some lines claim no state");
+        let cand = Candidate { id: 1, kind: CandKind::Greet, target: SpeechTarget::Open, motive: Motive::Greeting, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, intent: Intent::Sincere, alt_of: None };
         assert_eq!(cand.claim(), None);
         // A message that is not "the subject has the kind" asserts no state.
         let greet = crate::answer::Said::of(have_plan(Concept::Wheat, 3), None);

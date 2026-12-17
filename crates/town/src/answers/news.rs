@@ -8,18 +8,16 @@
 //! thing read on the board; `Help` a need of help or of goods held of another; `Work` work offered, a
 //! place short of hands, else a need. One thing is told, not a list (a plan is one clause). A thing
 //! seen or done by the listener, or a deed the listener holds with less than `HELD_AT` percent, is
-//! not told. Nothing held is "I don't know.": the composer has no "Nothing much." or "Not that I
-//! know."
+//! not told. No news held is "Nothing much."; nothing held of the board, of help or of work is
+//! "I don't know.".
 //!
-//! An event is told only when it is from today or yesterday: the realiser has no past tense but
-//! "yesterday" ("takes ... on day 54" is the present), so an older one is passed over.
+//! An event of today is told in the present perfect's place as "today", one of yesterday as
+//! "yesterday", an older one as "earlier" (the past tense, no day named).
 //!
-//! Wording: an event is a clause only where the language has the verb: a theft (took), a gift
-//! (gave), a rescue (helped). A beast's ruin, a quarrel, a blow or a fright have no verb or noun in
-//! the legend (`boar`, `trouble`, `news` realise as "thing"), so such an event is passed over for
-//! the next one held, and told when the language lane adds the words. What was heard is said as
-//! heard ("I heard that Bran took the bread yesterday."); the teller rides in the plan's `source`
-//! but the realiser says no name: "Mara says ..." waits for the language lane.
+//! Wording: a theft (took), a gift (gave), a rescue (helped), a blow (attacked), a death (killed), a
+//! quarrel (quarrelled with), a fright (frightened) and a beast's ruin of the fields ("A boar ruined
+//! the fields."). What was heard from a person is said with the teller's name, as reported speech
+//! ("Mara told me that Bran took the bread yesterday."); from someone unnamed, as heard.
 //!
 //! 5L3c: the reader reads "What news is there?", "Is there any news?", "What happened?", "Has anything
 //! happened lately?", "What are people talking about these days?" (the news), "What is on the notice
@@ -153,14 +151,25 @@ fn place_of(a: &Ask, w: Site) -> Option<Np> {
     }
 }
 
-/// The day of a claim as a time to say, when the realiser can say it as past: yesterday, or today. An
-/// older day is "on day 54" in the present tense ("takes"), so an older event is not told.
+/// The day of a claim as a time to say: today, yesterday, or "earlier" for any older or vaguer time.
 fn time_of(a: &Ask, w: Moment) -> Option<Time> {
     let today = a.now.day() as u32;
     match w {
         Moment::Day(d) if d == today => Some(Time::Today),
         Moment::Day(d) if d + 1 == today => Some(Time::Yesterday),
+        Moment::Day(d) | Moment::About(d) if d < today => Some(Time::Earlier),
+        Moment::Lately | Moment::LongAgo => Some(Time::Earlier),
         _ => None,
+    }
+}
+
+/// A beast or a person as the doer or the one done to: a person as `who` says them, a beast as "a boar".
+fn doer(a: &Ask, r: Who) -> Option<Np> {
+    match r {
+        Who::Beast(b) if b == world::social::beast::BOAR => Some(Np::A(Concept::Boar)),
+        Who::Beast(_) | Who::SomeBeast => None,
+        Who::Someone => Some(Np::A(Concept::Person)),
+        r => who(a, r).filter(|g| matches!(g, Np::Name(_) | Np::Speaker | Np::Addressee)),
     }
 }
 
@@ -199,6 +208,29 @@ fn event(a: &Ask, f: &Gist) -> Option<Say> {
             k = Say::new(Act::Assert, Concept::HelpV)
                 .agent(who(a, f.agent).filter(|g| matches!(g, Np::Name(_) | Np::Speaker | Np::Addressee))?)
                 .patient(who(a, f.patient).filter(|g| matches!(g, Np::Name(_) | Np::Speaker | Np::Addressee))?);
+        }
+        // A blow, a death, a quarrel: the listener does not tell one of their own doing.
+        "Attack" | "Kill" | "Quarrel" | "Insult" => {
+            if f.agent == Who::Person(a.me) {
+                return None;
+            }
+            let verb = match f.verb {
+                "Attack" => Concept::Attack,
+                "Kill" => Concept::Kill,
+                _ => Concept::Quarrel,
+            };
+            k = Say::new(Act::Assert, verb).agent(doer(a, f.agent)?).patient(doer(a, f.patient)?);
+        }
+        "Frighten" => {
+            k = Say::new(Act::Assert, Concept::Frighten).agent(doer(a, f.agent).unwrap_or(Np::A(Concept::Thing))).patient(doer(a, f.patient)?);
+        }
+        "Ruin" => {
+            let thing = match f.thing {
+                Stuff::Fields => Np::The(Concept::Field),
+                Stuff::Stores => Np::The(Concept::Food),
+                _ => return None,
+            };
+            k = Say::new(Act::Assert, Concept::Ruin).agent(doer(a, f.agent).unwrap_or(Np::A(Concept::Boar))).thing(thing);
         }
         _ => return None,
     }
@@ -263,6 +295,11 @@ fn nothing(reg: Register) -> SpeechPlan {
     Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(reg).said()
 }
 
+/// "Nothing much.": no news held.
+fn nothing_much(reg: Register) -> SpeechPlan {
+    Say::bare(Act::Assert).certainty(Certainty::Sure).register(reg).said()
+}
+
 /// The best held claim that `make` can word: newest day first, then the most confident, then the
 /// strongest evidence, then the claim itself (a total order, so the answer is the same on each call).
 fn best(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>]) -> Option<SpeechPlan> {
@@ -276,20 +313,12 @@ fn best(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>]) ->
         for make in makers {
             if let Some(k) = make(a, h.claim.gist()) {
                 let c = certainty(h, board);
-                // A thing heard names who told it, when it is a person: the teller rides in the plan's `source`
-                // and the plan keeps no message (the native "said that" line words it otherwise than the realiser does)
-                let mut told = None;
-                if c == Certainty::Heard {
-                    told = h.teller.and_then(|t| who(a, Who::Person(t))).filter(|t| matches!(t, Np::Name(_) | Np::Addressee));
-                }
-                let mut plan = k.certainty(c).register(a.reg).said();
-                if let (Some(t), Some(content)) = (told, plan.utt.content.as_mut()) {
-                    content.source = match t {
-                        Np::Name(n) => Arg::Name(n),
-                        _ => Arg::Addressee,
-                    };
-                    content.frame = None;
-                }
+                // A thing heard from a person names them: "Mara told me that ..." (reported speech, sure that it was said).
+                let told = if c == Certainty::Heard { h.teller.and_then(|t| who(a, Who::Person(t))).filter(|t| matches!(t, Np::Name(_))) } else { None };
+                let plan = match told {
+                    Some(t) => k.said_by(t).certainty(Certainty::Sure).register(a.reg).said(),
+                    None => k.certainty(c).register(a.reg).said(),
+                };
                 return Some(plan);
             }
         }
@@ -305,7 +334,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
 /// The answer to what is wanted: what is held, else "I don't know.".
 pub fn tell(a: &Ask, w: Want) -> SpeechPlan {
     let plan = match w {
-        Want::News => best(a, false, &[event]),
+        Want::News => return best(a, false, &[event]).unwrap_or_else(|| nothing_much(a.reg)),
         Want::Board => best(a, true, &[event, job, need]),
         Want::Help => best(a, false, &[need]),
         Want::Work => best(a, false, &[job]).or_else(|| best(a, false, &[need])),

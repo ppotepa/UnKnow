@@ -85,6 +85,37 @@ pub fn claim_of(message: Option<&lingua::mcl::Message>) -> Option<Claim> {
     Some(Claim { key, value })
 }
 
+/// The state a line asserts, read from the line's own message (3S5: nothing is passed beside the plan).
+/// A message that is itself "the subject has the kind" gives its own key. Otherwise `key` is the state
+/// the speaker speaks of (a candidate's `evidence`: the shelf of the work place, or one's own stock) and
+/// the words give the value: "I have 3 wheat." claims 3; "I need wheat." and "Nobody brings me wheat."
+/// claim the shortage and say no value; any other line claims nothing.
+pub fn claim_of_plan(plan: Option<&SpeechPlan>, key: Option<StateKey>) -> Option<Claim> {
+    use lingua::mcl::{legend, Node, Role};
+    let plan = plan?;
+    let m = plan.utt.content.as_ref()?.frame.as_ref()?.message.as_deref()?;
+    if let Some(c) = claim_of(Some(m)) {
+        return Some(c);
+    }
+    let key = key?;
+    if plan.utt.act != Act::Assert {
+        return None;
+    }
+    let Node::Ev { concept, roles, attrs } = m.nodes.first()? else { return None };
+    let is = |n: &str| legend::concept(n) == Some(*concept);
+    if is("Have") && !attrs.negative {
+        let value = roles.iter().find(|(r, _)| *r == Role::Amount).and_then(|(_, id)| match m.nodes.get(usize::from(id.0)) {
+            Some(Node::Nu { n, coins: false }) => Some(*n as i32),
+            _ => None,
+        });
+        return Some(Claim { key, value });
+    }
+    if is("Need") || (is("Bring") && attrs.negative) {
+        return Some(Claim { key, value: None });
+    }
+    None
+}
+
 /// The message that asserts `claim`: the inverse of [`claim_of`].
 pub fn claim_message(claim: Claim) -> lingua::mcl::Message {
     know::state::to_message(claim.key, claim.value)

@@ -61,6 +61,12 @@ const DAY_WORDS: [&str; 13] = [
     "on day twelve",
 ];
 
+/// "Nothing much.": a sure assertion of nothing (a bare `Assert`, its one node unknown, no source), the
+/// answer to "What's new?" when nothing is held (4S6). "I don't know." is the same with `DontKnow`.
+fn nothing_much(m: &Message) -> bool {
+    m.act == Act::Assert && m.certainty == Certainty::Sure && m.source == Source::None && m.nodes.len() == 1 && matches!(m.nodes[0], Node::En(Ent::Unknown))
+}
+
 /// The pieces of a message: one proposition here, two or more (or an operator over them) in `joined`.
 pub(super) fn construct(m: &Message, who: &Who, style: Style, reg: Register) -> Result<Vec<Piece>, Gap> {
     if joined::applies(m) {
@@ -69,6 +75,10 @@ pub(super) fn construct(m: &Message, who: &Who, style: Style, reg: Register) -> 
     let shape = shapes().into_iter().find(|s| s.act == m.act).ok_or(Gap::NoConstruction(m.act))?;
     if m.act == Act::Assert && m.certainty == Certainty::DontKnow && matches!(m.nodes.first(), Some(Node::En(Ent::Unknown))) {
         let text = if style.contract && reg != Register::Curt { "I don't know." } else { "I do not know." };
+        return Ok(vec![Piece::Text(text.to_string())]);
+    }
+    if nothing_much(m) {
+        let text = if reg == Register::Polite { "Nothing much, I'm afraid." } else { "Nothing much." };
         return Ok(vec![Piece::Text(text.to_string())]);
     }
     if let Some(set) = super::voice::current() {
