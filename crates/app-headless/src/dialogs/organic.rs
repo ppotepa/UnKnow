@@ -34,6 +34,8 @@ pub struct Ex {
     pub line: String,
     pub answer: String,
     pub verdict: Verdict,
+    /// The stricter oracle's verdict (`oracle::check_strict`).
+    pub strict: Verdict,
     pub dead: bool,
     pub silent: bool,
     pub init: bool,
@@ -67,7 +69,9 @@ pub fn evaluate(gen: &Generated, plays: &[Played]) -> Vec<Ex> {
             let answer = t.answers.iter().map(|a| a.text.as_str()).collect::<Vec<_>>().join(" ");
             let before = m.prev.and_then(|j| answers.get(j)).map(String::as_str).filter(|s| !s.is_empty());
             let before_line = m.prev.and_then(|j| said.get(j)).map(|ti| p.turns[*ti].line.as_str());
-            let verdict = oracle::check(m.oracle, &Probe { facts: &p.facts, slots: &m.slots, at: t.at, answer: &answer, before, before_line });
+            let probe = Probe { facts: &p.facts, slots: &m.slots, at: t.at, answer: &answer, before, before_line, line: &t.line };
+            let verdict = oracle::check(m.oracle, &probe);
+            let strict = oracle::check_strict(m.oracle, &probe);
             let silent = answer.is_empty();
             let asleep = silent && t.reach == "Ignored" && night(t.at);
             out.push(Ex {
@@ -83,6 +87,7 @@ pub fn evaluate(gen: &Generated, plays: &[Played]) -> Vec<Ex> {
                 init: initiative(&answer),
                 skeleton: oracle::skeleton(&p.facts, &answer),
                 verdict,
+                strict,
                 answer: answer.clone(),
                 asleep,
             });
@@ -96,6 +101,8 @@ pub fn evaluate(gen: &Generated, plays: &[Played]) -> Vec<Ex> {
 struct Row {
     n: usize,
     pass: usize,
+    /// Passes of the stricter oracle.
+    strict: usize,
     dead: usize,
     init: usize,
     /// Per variant: the skeletons said.
@@ -106,6 +113,7 @@ impl Row {
     fn add(&mut self, e: &Ex) {
         self.n += 1;
         self.pass += usize::from(e.verdict.pass());
+        self.strict += usize::from(e.strict.pass());
         self.dead += usize::from(e.dead);
         self.init += usize::from(e.init);
         self.by_variant.entry(e.variant).or_default().push(e.skeleton.clone());
@@ -137,7 +145,14 @@ impl Row {
         if self.by_variant.is_empty() { 0.0 } else { top.len() as f64 / self.by_variant.len() as f64 }
     }
     fn score(&self) -> f64 {
-        100.0 * (0.5 * self.rate(self.pass) + 0.2 * (1.0 - self.rate(self.dead)) + 0.1 * (1.0 - self.rep()) + 0.1 * self.var() + 0.1 * self.rate(self.init))
+        self.score_with(self.pass)
+    }
+    /// The score with the passes of the stricter oracle.
+    fn score_strict(&self) -> f64 {
+        self.score_with(self.strict)
+    }
+    fn score_with(&self, pass: usize) -> f64 {
+        100.0 * (0.5 * self.rate(pass) + 0.2 * (1.0 - self.rate(self.dead)) + 0.1 * (1.0 - self.rep()) + 0.1 * self.var() + 0.1 * self.rate(self.init))
     }
 }
 
@@ -159,29 +174,33 @@ pub fn markdown(gen: &Generated, exs: &[Ex], profile: &str, seed: u64, n: usize)
     }
     let _ = writeln!(o, "| intent | group | oracle | n | pass | dead | rep | var | init | score |\n|---|---|---|---|---|---|---|---|---|---|");
     let mut scores: Vec<(usize, f64)> = Vec::new();
+    let mut strict_scores: Vec<f64> = Vec::new();
     let mut total = Row::default();
     let mut groups: BTreeMap<&str, (f64, usize)> = BTreeMap::new();
     for (i, it) in gen.intents.iter().enumerate() {
         let r = rows.get(&i).cloned().unwrap_or_default();
         let s = r.score();
         scores.push((i, s));
+        strict_scores.push(r.score_strict());
         let g = groups.entry(it.group.as_str()).or_default();
         g.0 += s;
         g.1 += 1;
         let _ = writeln!(o, "| {} | {} | {:?} | {} | {} | {} | {} | {:.2} | {} | {:.0} |", it.id, it.group, it.oracle, r.n, pct(r.rate(r.pass)), pct(r.rate(r.dead)), pct(r.rep()), r.var(), pct(r.rate(r.init)), s);
         total.n += r.n;
         total.pass += r.pass;
+        total.strict += r.strict;
         total.dead += r.dead;
         total.init += r.init;
     }
     let mean = scores.iter().map(|s| s.1).sum::<f64>() / scores.len().max(1) as f64;
     let _ = writeln!(o, "\n**Total score {mean:.1} of 100** (mean of {} intents). All lines: pass {}, dead {}, init {} of {}.\n", scores.len(), pct(total.rate(total.pass)), pct(total.rate(total.dead)), pct(total.rate(total.init)), total.n);
+    let _ = writeln!(o, "**Stricter oracle: total score {:.1} of 100**, pass {} (old oracle {}).\n", strict_scores.iter().sum::<f64>() / strict_scores.len().max(1) as f64, pct(total.rate(total.strict)), pct(total.rate(total.pass)));
     let _ = writeln!(o, "| group | intents | mean score |\n|---|---|---|");
     for (g, (s, k)) in &groups {
         let _ = writeln!(o, "| {g} | {k} | {:.1} |", s / *k as f64);
     }
     // Thread shapes.
-    let _ = writeln!(o, "\n| thread shape | n | pass | dead | note |\n|---|---|---|---|---|");
+    let _ = writeln!(o, "\n| thread shape | n | pass | strict pass | dead | note |\n|---|---|---|---|---|---|");
     for kind in ["open", "follow", "ellipsis", "change", "twice"] {
         let mut r = Row::default();
         for e in live.iter().filter(|e| e.kind == kind) {
@@ -205,8 +224,22 @@ pub fn markdown(gen: &Generated, exs: &[Ex], profile: &str, seed: u64, n: usize)
         } else {
             String::new()
         };
-        let _ = writeln!(o, "| {kind} | {} | {} | {} | {note} |", r.n, pct(r.rate(r.pass)), pct(r.rate(r.dead)));
+        let _ = writeln!(o, "| {kind} | {} | {} | {} | {} | {note} |", r.n, pct(r.rate(r.pass)), pct(r.rate(r.strict)), pct(r.rate(r.dead)));
     }
+    // The follow-ups, by what they say.
+    let _ = writeln!(o, "\n| follow-up | n | pass | strict pass | dead |\n|---|---|---|---|---|");
+    for (kind, label) in [("andyou", "And you?"), ("why", "Why? / How so?"), ("more", "And then? / Go on. / What about it?"), ("really", "Really? / Is that so?")] {
+        let mut r = Row::default();
+        for e in live.iter().filter(|e| e.kind == "ellipsis" && oracle::follow_kind(&e.line) == kind) {
+            r.add(e);
+        }
+        let _ = writeln!(o, "| {label} | {} | {} | {} | {} |", r.n, pct(r.rate(r.pass)), pct(r.rate(r.strict)), pct(r.rate(r.dead)));
+    }
+    let mut all = Row::default();
+    for e in live.iter().filter(|e| e.kind == "ellipsis") {
+        all.add(e);
+    }
+    let _ = writeln!(o, "| all follow-ups | {} | {} | {} | {} |", all.n, pct(all.rate(all.pass)), pct(all.rate(all.strict)), pct(all.rate(all.dead)));
     // Memory.
     let _ = writeln!(o, "\n| memory: the player tells, then asks | n per cell | in the same talk | after 1 hour | the next day |\n|---|---|---|---|---|");
     for fact in ["name", "trade", "origin"] {
@@ -259,11 +292,11 @@ pub fn markdown(gen: &Generated, exs: &[Ex], profile: &str, seed: u64, n: usize)
 
 /// One line per exchange, for reading and diffing.
 pub fn tsv(gen: &Generated, exs: &[Ex]) -> String {
-    let mut o = String::from("scenario\tturn\tresident\tintent\tkind\tpass\tdead\tline\tanswer\twhy\n");
+    let mut o = String::from("scenario\tturn\tresident\tintent\tkind\tpass\tstrict\tdead\tline\tanswer\twhy\n");
     for e in exs {
         let name = gen.intents.get(e.intent).map_or("memory".to_string(), |i| i.id.clone());
         let why = if let Verdict::Fail(w) = &e.verdict { w.as_str() } else { "" };
-        let _ = writeln!(o, "{}\t{}\t{}\t{name}\t{}\t{}\t{}\t{}\t{}\t{why}", e.scenario, e.turn, e.variant, e.kind, e.verdict.pass(), e.dead, e.line, e.answer);
+        let _ = writeln!(o, "{}\t{}\t{}\t{name}\t{}\t{}\t{}\t{}\t{}\t{}\t{why}", e.scenario, e.turn, e.variant, e.kind, e.verdict.pass(), e.strict.pass(), e.dead, e.line, e.answer);
     }
     o
 }
