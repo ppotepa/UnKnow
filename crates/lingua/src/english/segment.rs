@@ -1730,7 +1730,7 @@ mod tests {
             Role::Agent | Role::Patient | Role::Recipient => "who",
             Role::Theme | Role::Topic => "what",
             Role::Source | Role::Goal | Role::Place => "where",
-            Role::Time => "when",
+            Role::Time | Role::Until => "when",
             Role::Cause | Role::Purpose => "why",
             Role::Amount | Role::Instrument | Role::Quality => "how",
         }

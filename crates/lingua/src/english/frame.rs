@@ -61,8 +61,16 @@ fn worded_as(m: &mcl::Message, text: &str) -> bool {
     }
     // A number written in digits is the number the composer spells ("5 coins", "five coins": packet 6L9).
     let digits = numerals(text);
-    let hit = [said.as_ref(), full.as_ref()].into_iter().flatten().any(|s| numerals(s) == digits);
-    hit
+    if [said.as_ref(), full.as_ref()].into_iter().flatten().any(|s| numerals(s) == digits) {
+        return true;
+    }
+    // A contraction is the same words ("What's your name?", "What is your name?"): the tokens, which spell
+    // contractions out, are compared, and the end mark must be the same (6L9).
+    let words = |s: &str| -> Vec<String> { tokenize(s).into_iter().map(|t| t.t).filter(|w| w.chars().any(char::is_alphanumeric)).collect() };
+    let end = |s: &str| s.trim_end().chars().last();
+    let mine = words(&numerals(text));
+    let same = [said.as_ref(), full.as_ref()].into_iter().flatten().any(|s| end(s) == end(text) && words(&numerals(s)) == mine);
+    same
 }
 
 /// The line with each number word written as digits ("five coins" to "5 coins"), for comparing two spellings.
@@ -510,8 +518,12 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
     words.extend(c.after.iter().cloned());
     // a trailing "there" or "here" is the place of the event, outside the verb's patterns
     let there = c.after.last().is_some_and(|w| matches!(lower(w).as_str(), "there" | "here"));
+    // a trailing "until tomorrow" is the time the event lasts to (6L8), outside the verb's patterns too
+    let n_after = c.after.len();
+    let until = (!there && n_after >= 2 && lower(&c.after[n_after - 2]) == "until" && DAY_WORDS.contains(&lower(&c.after[n_after - 1]).as_str()))
+        .then(|| c.after[n_after - 1].clone());
     let feeling = name == "Feel";
-    let comps = comps_of(&c.after[..c.after.len() - usize::from(there)], ns, be || cost || feel || feeling)?;
+    let comps = comps_of(&c.after[..n_after - usize::from(there) - 2 * usize::from(until.is_some())], ns, be || cost || feel || feeling)?;
     let mut r = Roles {
         words: words.clone(),
         cap: vec![false; words.len()],
@@ -605,6 +617,10 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
             }
         }
     }
+    if let Some(day) = until {
+        leaves.push(node_of_n(&[day], cx, &mut names)?);
+        roles.push((Role::Until, NodeId(leaves.len() as u8)));
+    }
     // "Bran stole the bread": from whom is not said, as an unknown source (the composer leaves it out)
     if name == "Steal" && !roles.iter().any(|(r, _)| *r == Role::Source) {
         leaves.push(Node::En(Ent::Unknown));
@@ -634,11 +650,22 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
 /// "The bread was stolen (by Bran) (yesterday).": the passive, read as the event with the subject as its patient
 /// or theme and the doer after "by", else unknown (6L1; the composer says an unknown doer's event so).
 fn passive_message(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Message> {
-    if c.group.lemma != "be" || c.before.is_empty() || c.after.is_empty() {
+    if c.before.is_empty() {
         return None;
     }
-    let part = lower(&c.after[0]);
-    let lemma = analyse(&part).into_iter().find(|a| a.cat == Cat::Verb && matches!(a.features, Features::Verb(VForm::Participle | VForm::Past)))?.lemma;
+    // The segmenter gives either the event's own verb marked passive ("was stolen" as steal), or "be" with the
+    // participle after it ("was" + "stolen"; "has been" + "stolen"; "is" + "being repaired", 6L1).
+    let (lemma, from, being) = if c.group.passive && c.group.lemma != "be" {
+        (c.group.lemma, 0, false)
+    } else if c.group.lemma == "be" && !c.after.is_empty() {
+        let being = lower(&c.after[0]) == "being";
+        let at = usize::from(being);
+        let part = lower(c.after.get(at)?);
+        let lemma = analyse(&part).into_iter().find(|a| a.cat == Cat::Verb && matches!(a.features, Features::Verb(VForm::Participle | VForm::Past)))?.lemma;
+        (lemma, at + 1, being)
+    } else {
+        return None;
+    };
     let concept = event_of(lemma)?;
     let sig = legend::signature(concept);
     let has = |r: Role| sig.may.contains(&r) || sig.needs.iter().any(|a| a.contains(&r));
@@ -652,7 +679,7 @@ fn passive_message(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Messag
     let mut names: Vec<String> = Vec::new();
     let mut leaves = vec![node_of_n(&c.before, cx, &mut names)?];
     let mut roles = vec![(subject_role, NodeId(1))];
-    let rest: Vec<String> = c.after[1..].to_vec();
+    let rest: Vec<String> = c.after[from..].to_vec();
     let lr: Vec<String> = rest.iter().map(|w| lower(w)).collect();
     let mut k = 0;
     let mut agent = Node::En(Ent::Unknown);
@@ -674,7 +701,8 @@ fn passive_message(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Messag
         leaves.push(Node::En(Ent::Unknown));
         roles.push((Role::Source, NodeId(leaves.len() as u8)));
     }
-    let attrs = Attrs { tense: f.tense.map(|t| (t, None)), aspect: f.aspect, negative: c.group.negative, modality: f.modality };
+    let aspect = if being || c.group.progressive { Some(mcl::Aspect::Ongoing) } else { f.aspect.or(c.group.perfect.then_some(mcl::Aspect::Done)) };
+    let attrs = Attrs { tense: f.tense.map(|t| (t, None)), aspect, negative: c.group.negative, modality: f.modality };
     let mut nodes = vec![Node::Ev { concept, roles, attrs }];
     nodes.extend(leaves);
     Some(Message { act: mcl::Act::Assert, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: mcl::Certainty::Sure, source: mcl::Source::None, nodes, names })
@@ -1071,6 +1099,8 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     }
     }
     let direct_reading = b2.or_else(|| direct(text, cx));
+    // A learner's slip ("He goed home.", 6L4): the line with one slip mended is read, when the line itself is not.
+    let direct_reading = direct_reading.or_else(|| if old_stands { None } else { super::constructions::errors::mend(text).iter().find_map(|t| direct(t, cx)) });
     // No reading by the words, but the composer says the older reading's own message back as the line: that message
     // is the line's message (a formula such as "Nice to meet you." has no verb group to read).
     if direct_reading.is_none() && old_stands {

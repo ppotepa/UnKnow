@@ -275,6 +275,7 @@ FAM	certainty	dontknow/curt	No idea if {cl}
 FAM	certainty	dontknow/polite	I am not certain whether {cl}			
 FAM	source	saw/all	I saw that {cl}			
 FAM	source	told/all	{who} told me that {cl}			
+FAM	source	told-unknown/all	I was told that {cl}			
 FAM	source	rumour/all	They say that {cl}			
 FAM	source	inferred/all	It seems that {cl}			
 FAM	tail	think/all	I think			

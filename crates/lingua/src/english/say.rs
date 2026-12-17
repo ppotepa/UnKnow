@@ -554,7 +554,12 @@ impl B {
                 attrs.tense = Some((Tense::Past, None));
                 day(self, "Earlier");
             }
-            Time::Until(_) => debug_assert!(false, "no 'until' in a native line"),
+            // "until tomorrow": the inner time, in the until role (6L8); it sets no tense of its own
+            Time::Until(inner) => {
+                let (mut inner_roles, mut inner_attrs) = (Vec::new(), Attrs::NONE);
+                self.time(inner, &mut inner_roles, &mut inner_attrs);
+                roles.extend(inner_roles.into_iter().map(|(r, id)| (if r == Role::Time { Role::Until } else { r }, id)));
+            }
         }
     }
 

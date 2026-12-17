@@ -63,6 +63,15 @@ const DAY_WORDS: [&str; 13] = [
 
 /// "Nothing much.": a sure assertion of nothing (a bare `Assert`, its one node unknown, no source), the
 /// answer to "What's new?" when nothing is held (4S6). "I don't know." is the same with `DontKnow`.
+/// "until tomorrow": the time word with "until" before it, with a life as long as the program (a few are met).
+fn until_word(w: &'static str) -> &'static str {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+    static TABLE: OnceLock<Mutex<HashMap<&'static str, &'static str>>> = OnceLock::new();
+    let mut t = TABLE.get_or_init(|| Mutex::new(HashMap::new())).lock().unwrap_or_else(|e| e.into_inner());
+    t.entry(w).or_insert_with(|| Box::leak(format!("until {w}").into_boxed_str()))
+}
+
 fn nothing_much(m: &Message) -> bool {
     m.act == Act::Assert && m.certainty == Certainty::Sure && m.source == Source::None && m.nodes.len() == 1 && matches!(m.nodes[0], Node::En(Ent::Unknown))
 }
@@ -275,6 +284,8 @@ fn told_by(b: &B, e: &Ent) -> Option<String> {
 fn source_wording(b: &B) -> Option<(&'static str, &'static str, String)> {
     let (key, who) = match &b.m.source {
         Source::Saw => ("saw", String::new()),
+        // "I was told that ...": a teller nobody names is left out, in the passive (6L1)
+        Source::Told(Ent::Unknown) => ("told-unknown", String::new()),
         Source::Told(e) => ("told", told_by(b, e)?),
         Source::Inferred => ("inferred", String::new()),
         Source::Rumour => ("rumour", String::new()),
@@ -1006,6 +1017,12 @@ impl<'a> B<'a> {
                         adjuncts.push((AdjunctKind::Time, a));
                     }
                 }
+                // "until tomorrow" (6L8)
+                Role::Until => match self.time(n)? {
+                    Some(Arg::Adj(w)) => adjuncts.push((AdjunctKind::Time, Arg::Adj(until_word(w)))),
+                    Some(a) => adjuncts.push((AdjunctKind::Time, a)),
+                    None => {}
+                },
                 Role::Instrument => match got {
                     Got::Arg(a) => args.push((Function::Prep(Prep::With), a)),
                     Got::Asked => adjuncts.push((AdjunctKind::Manner, placeholder())),
@@ -1222,7 +1239,8 @@ impl<'a> B<'a> {
             }
         }
         let progressive = attrs.aspect == Some(Aspect::Ongoing);
-        if attrs.aspect == Some(Aspect::Done) && tense != Tense::Past {
+        // a done event in the past is the past perfect ("I had already eaten.", 6L1); in the present the present perfect
+        if attrs.aspect == Some(Aspect::Done) {
             perfect = true;
         }
         Ok(VerbGroup { lemma, tense, perfect, progressive, passive: false, modal, negative })

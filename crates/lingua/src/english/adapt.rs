@@ -242,7 +242,12 @@ impl Bld {
                 attrs.tense = Some((Tense::Past, None));
                 day(self, "Earlier", roles);
             }
-            Time::Until(_) => self.lose("until"),
+            // "until tomorrow" (6L8): the inner time in the until role
+            Time::Until(inner) => {
+                let (mut inner_roles, mut inner_attrs) = (Vec::new(), Attrs::NONE);
+                self.time(inner, &mut inner_roles, &mut inner_attrs);
+                roles.extend(inner_roles.into_iter().map(|(r, id)| (if r == Role::Time { Role::Until } else { r }, id)));
+            }
         }
     }
 
@@ -783,6 +788,14 @@ impl<'a> Rd<'a> {
                 Role::Topic if matches!(name, "Happen" | "Talk") => {}
                 Role::Time => {
                     self.time_role(*rid, &mut c);
+                    continue;
+                }
+                Role::Until => {
+                    let mut inner = Content { time: Time::None, ..c.clone() };
+                    self.time_role(*rid, &mut inner);
+                    if inner.time != Time::None {
+                        c.time = Time::Until(Box::new(inner.time));
+                    }
                     continue;
                 }
                 _ => {

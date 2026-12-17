@@ -246,7 +246,7 @@ fn question_words(role: &Role, _bare_object: bool) -> Vec<String> {
         Role::Agent | Role::Patient | Role::Recipient => "who",
         Role::Theme | Role::Topic => "what",
         Role::Source | Role::Goal | Role::Place => "where",
-        Role::Time => "when",
+        Role::Time | Role::Until => "when",
         Role::Cause | Role::Purpose => "why",
         Role::Amount => return vec!["how".to_string(), "much".to_string()],
         Role::Instrument | Role::Quality => "how",

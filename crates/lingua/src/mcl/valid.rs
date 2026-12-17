@@ -127,7 +127,7 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
         *r == Role::Time && matches!(&m.nodes[n.0 as usize], Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == "Duration")
     });
     for (i, (role, child)) in roles.iter().enumerate() {
-        let allowed = matches!(role, Role::Time | Role::Place)
+        let allowed = matches!(role, Role::Time | Role::Place | Role::Until)
             || (*role == Role::Amount && long)
             || sig.may.contains(role)
             || sig.needs.iter().any(|alt| alt.contains(role));

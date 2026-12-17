@@ -189,7 +189,7 @@ fn filler(role: Role, rng: &mut Rng) -> Node {
             1 => Node::En(Ent::Place(1)),
             _ => Node::En(Ent::Unknown),
         },
-        Role::Time => desc(pick(rng, Class::Time), false, None),
+        Role::Time | Role::Until => desc(pick(rng, Class::Time), false, None),
         Role::Quality => {
             if rng.below(2) == 0 {
                 desc(pick(rng, Class::Quality), false, None)
@@ -275,6 +275,7 @@ fn setting(rng: &mut Rng) -> Setting {
         daypart: [None, Some(Daypart::Morning), Some(Daypart::Day), Some(Daypart::Evening)][rng.below(4)],
         addressee: if rng.below(2) == 0 { None } else { Some("Ana".to_string()) },
         idiom: Default::default(),
+        profile: Default::default(),
     }
 }
 

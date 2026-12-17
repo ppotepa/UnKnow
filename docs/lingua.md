@@ -261,7 +261,7 @@ Every act carries **certainty** (Sure, Think, Heard, Guess, DontKnow) and **sour
 
 **The legend: concepts (1L5).** One inventory, in [mcl-legend.tsv](mcl-legend.tsv): 232 concepts in 13 classes (62 events, 67 things, 17 trades, 16 places, 16 feelings, 13 times, 10 qualities, 8 kinds of person, 6 skills, 5 materials, 5 needs, 4 animals, 3 parts of a relation). Each row names the codes it joins (the English concept, the frame's verb, the kind of thing, place, trade or feeling). An event's signature lists the roles it needs and, in brackets, those it may take; a role written `a|b` needs one of the two. The English verbs "work" and "help" are the events Labour and Aid, so that the nouns Work and Help stay things. Every one of the 115 English concepts, the 20 verbs, the 22 kinds of thing, the 10 items, the 8 kinds of place, the 16 trades, the 16 feelings and the 5 needs has its row.
 
-**Roles.** 14: agent, patient, theme, recipient, source, goal, place, time, instrument, cause, purpose, amount, quality, topic. `topic` holds a proposition (what is told, known, asked).
+**Roles.** 15: agent, patient, theme, recipient, source, goal, place, time, instrument, cause, purpose, amount, quality, topic, until. `topic` holds a proposition (what is told, known, asked). `until` (added 2026-12-17, packet 6L8) holds a time node, as `time` does, and is allowed on every event: the time the event lasts to ("Can I borrow your axe until tomorrow?"). It is appended to the canonical order, so no older code or byte changes.
 
 **Attributes of an event (1L6).** Tense relative to the moment of speech: Past, Present, Future, with a day when known. Aspect: State, Ongoing, Done, Habit. Polarity: yes or no. Modality: None, May, Can, Must, Should, Intend.
 
@@ -277,6 +277,20 @@ Every act carries **certainty** (Sure, Think, Heard, Guess, DontKnow) and **sour
 | Before, After, While | 2 | "Come before night." / "I will sleep after I eat bread." / "I am sleeping while the smith works." |
 | Says, Believes, Knows, Wants | holder, proposition | "Mara says the smith left." / "I think he lied." / "I know the inn is shut." / "The smith wants to buy flour." |
 | AsksWhether, AsksFor(role) | holder, proposition | "He asked whether you were coming." / "The smith asks where the inn is." |
+
+**Additions decided for the B2 constructions (2026-12-17, packet 6L1 group b; not built yet).** Each is appended (operators after `AsksWhether` in the byte list, below the codes of `AsksFor`; aspects after `Habit`), so older messages keep their bytes. The composer and the reader gain them together, as every construction: the reader accepts a reading only when the composer says it back.
+
+| Addition | Arguments | Worked line | Composer | Reader |
+|---|---|---|---|---|
+| Op `Rel` | main, relative | "The smith, who lives by the river, is away." / "This is the road that leads to the farm." / "This is the town where I was born." | the relative's event shares one node with the main clause; that node's noun group is followed by "who" (a person), "where" (a place role), else "that"; between commas when the shared node is a name or a given person | the three forms back to `Rel` |
+| Op `Although` | fact, fact against it | "Even though it is late, I will work." | "even though"; two sentences joined by "However," when the message is two sentences | "even though", "although", "however" |
+| Op `Result` | cause, result | "The road was so wet that we turned back." | the quality of the cause clause gets "so", the result follows "that" | "so ... that" |
+| Op `InCase` | action, possible event | "Take a rope in case the road is wet." | "in case" | "in case" |
+| Op `AsIf` | event, unreal comparison | "He talks as if he knew the mayor." | "as if", the second clause backshifted as an unreal condition is | "as if", "as though" |
+| Op `Wishes` | holder, proposition | "I wish I had more coins." | the proposition backshifted ("had", "had come") | "wish" with a past |
+| Op `Causes` | holder, proposition | "I had the roof repaired." / "I had the smith repair the roof." | "have" with the participle (the proposition's agent unknown) or the bare verb | the two forms |
+| Aspect `DoneOngoing` | (an aspect) | "I have been walking since dawn." / "I had been waiting for an hour." | perfect and progressive together | "have/had been" with "-ing" |
+| Act `AskIf` with certainty `Likely` | (a message) | "The bridge was built last year, wasn't it?" | the statement and a tag from its verb group | a tag at the end |
 
 **Worked lines (1L6).** Each line is written as in [mcl-examples.txt](mcl-examples.txt): the English, its message, and what was decided. Each message is valid by the grammar below and in canonical form (checked by `scripts/mcl-check.py`). An operator carries no tense, so a reported asking or wanting is given in the present. Read with these lines: the first argument of After and While is the later event, as the first argument of Because is the effect.
 

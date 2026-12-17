@@ -94,7 +94,7 @@ fn fillers(role: Role, k: usize) -> Vec<Node> {
             Node::En(Ent::Place(1)),
             Node::En(Ent::Unknown),
         ],
-        Role::Time => vec![desc(pick(Class::Time, k), false, None), desc(pick(Class::Time, k + 5), false, None)],
+        Role::Time | Role::Until => vec![desc(pick(Class::Time, k), false, None), desc(pick(Class::Time, k + 5), false, None)],
         Role::Quality => vec![desc(pick(Class::Quality, k), false, None), desc(pick(Class::Feeling, k), false, None)],
         Role::Amount => vec![Node::Nu { n: 3, coins: true }, Node::Nu { n: 2, coins: false }],
     }

@@ -59,7 +59,8 @@ impl From<crate::mcl::Role> for Role {
             M::Source => Role::Source,
             M::Goal => Role::Goal,
             M::Place => Role::Place,
-            M::Time => Role::Time,
+            // the role filler has no "until": a time is the nearest (6L8)
+            M::Time | M::Until => Role::Time,
             M::Instrument => Role::Instrument,
             M::Cause => Role::Cause,
             M::Purpose => Role::Purpose,
