@@ -456,6 +456,9 @@ impl Claim {
 
     /// This claim read as a fact (the mode set to fact).
     pub fn as_if_stated_like(&self, o: &Claim) -> Claim {
+        if self.is_wide() {
+            return self.clone();
+        }
         let mut same = self.view;
         same.mode = o.view.mode;
         Claim::from_gist(&same)
@@ -486,6 +489,9 @@ impl Claim {
     /// True when a question `self` is answered by `f`: the asked role is stated by `f` and the
     /// rest of the question is covered (docs/lingua.md 13.1, step 3S1j).
     pub fn answered_by(&self, f: &Claim) -> bool {
+        if self.is_wide() || f.is_wide() {
+            return wide_answered_by(&self.msg, f);
+        }
         let (fv, qv) = (&f.view, &self.view);
         let asked = match qv.mode {
             Stance::Asks(role) => {
@@ -519,6 +525,9 @@ impl Claim {
         let opposed = matches!((rv.mode, cv.mode), (Stance::Fact, Stance::Not) | (Stance::Not, Stance::Fact));
         if !opposed || rv.verb != cv.verb {
             return false;
+        }
+        if self.is_wide() || o.is_wide() {
+            return self.msg.contradicts(&o.msg);
         }
         let same = o.as_if_stated_like(self);
         same.covers(self) || self.covers(&same)
@@ -691,6 +700,49 @@ impl Claim {
     /// The text of the reading, one line of ids (`Gist::spell`); the pins print it.
     pub fn spell_view(&self) -> String {
         self.view.spell()
+    }
+}
+
+fn wide_root_ev(m: &Message) -> Option<(lingua::mcl::Concept, &[(lingua::mcl::Role, lingua::mcl::NodeId)])> {
+    use lingua::mcl::Node;
+    let idx = match m.nodes.first()? {
+        Node::Ev { .. } => 0,
+        Node::Op { args, .. } => {
+            args.iter().rev().map(|id| id.0 as usize).find(|&i| matches!(m.nodes.get(i), Some(Node::Ev { .. })))?
+        }
+        _ => return None,
+    };
+    match m.nodes.get(idx)? {
+        Node::Ev { concept, roles, .. } => Some((*concept, roles.as_slice())),
+        _ => None,
+    }
+}
+
+fn wide_answered_by(qm: &Message, f: &Claim) -> bool {
+    use lingua::mcl::{Act as MclAct, Ent, Node};
+    if !f.asserts() {
+        return false;
+    }
+    let ans = &f.msg;
+    let (Some((qc, qroles)), Some((ac, aroles))) = (wide_root_ev(qm), wide_root_ev(ans)) else {
+        return false;
+    };
+    if qc != ac {
+        return false;
+    }
+    if qm.act == MclAct::AskWh {
+        let Some((asked_role, _)) = qroles
+            .iter()
+            .find(|(_, id)| matches!(qm.nodes.get(id.0 as usize), Some(Node::En(Ent::Asked))))
+        else {
+            return false;
+        };
+        let Some((_, aid)) = aroles.iter().find(|(r, _)| r == asked_role) else {
+            return false;
+        };
+        !matches!(ans.nodes.get(aid.0 as usize), Some(Node::En(Ent::Asked | Ent::Unknown)) | None)
+    } else {
+        qm.act == MclAct::AskIf
     }
 }
 
