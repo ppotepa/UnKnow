@@ -1,0 +1,60 @@
+# Stage 9 baseline: multi-hop concept joins and wider-memory retention (docs/lingua.md 16.8).
+suite stage9-memory
+seed 1
+profile full
+time 10:00
+
+scenario join-food-host
+resident role host
+say Where can I buy food?
+say Who sells bread?
+say Where can I get a meal?
+say Who sells meat?
+
+scenario join-food-farmer
+resident role farmer
+say Where can I buy food?
+say Who sells salt?
+say Where can I find fish?
+say I am hungry.
+
+scenario join-tools-smith
+resident role smith
+say Where can I buy an axe?
+say Who makes tools?
+say Where can I find wood?
+say I need a tool to cut wood.
+
+scenario join-tools-keeper
+resident role keeper
+say Where can I buy an axe?
+say Who sells salt?
+say Where can I rest?
+say I am hungry.
+
+scenario join-carpenter
+resident role carpenter
+say Where can I find wood?
+say Who makes tools?
+say Where can I get a meal?
+say Where can I rest?
+
+scenario memory-told-wait
+resident role host
+tell My name is Aldric.
+tell I am a carpenter.
+tell I come from the coast.
+tell I like fish.
+tell I need an axe.
+wait 1h
+say What is my name?
+say Do you remember what I do?
+say What do I need?
+
+scenario memory-told-nextday
+resident role keeper
+tell My name is Aldric.
+tell I need an axe.
+wait next day
+say What is my name?
+say What do I need?
