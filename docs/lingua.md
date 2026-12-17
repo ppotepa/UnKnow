@@ -278,7 +278,7 @@ Every act carries **certainty** (Sure, Think, Heard, Guess, DontKnow) and **sour
 | Says, Believes, Knows, Wants | holder, proposition | "Mara says the smith left." / "I think he lied." / "I know the inn is shut." / "The smith wants to buy flour." |
 | AsksWhether, AsksFor(role) | holder, proposition | "He asked whether you were coming." / "The smith asks where the inn is." |
 
-**Additions decided for the B2 constructions (2026-12-17, packet 6L1 group b; not built yet).** Each is appended (operators after `AsksWhether` in the byte list, below the codes of `AsksFor`; aspects after `Habit`), so older messages keep their bytes. The composer and the reader gain them together, as every construction: the reader accepts a reading only when the composer says it back.
+**Additions decided for the B2 constructions (2026-12-17, packet 6L1 group b; built the same day, commit dcfd65a, except as noted).** Each is appended (the operators take byte codes 32 to 38, above the codes 16 to 31 that `AsksFor` and its roles keep; the aspect is code 5, after `Habit`), so older messages keep their bytes. Not built: the composer's side of `Rel` (the clause plan's `relative` field is never written), "I had the smith repair the roof.", the "However," form of `Although`. The composer and the reader gain them together, as every construction: the reader accepts a reading only when the composer says it back.
 
 | Addition | Arguments | Worked line | Composer | Reader |
 |---|---|---|---|---|
@@ -290,7 +290,7 @@ Every act carries **certainty** (Sure, Think, Heard, Guess, DontKnow) and **sour
 | Op `Wishes` | holder, proposition | "I wish I had more coins." | the proposition backshifted ("had", "had come") | "wish" with a past |
 | Op `Causes` | holder, proposition | "I had the roof repaired." / "I had the smith repair the roof." | "have" with the participle (the proposition's agent unknown) or the bare verb | the two forms |
 | Aspect `DoneOngoing` | (an aspect) | "I have been walking since dawn." / "I had been waiting for an hour." | perfect and progressive together | "have/had been" with "-ing" |
-| Act `AskIf` with certainty `Likely` | (a message) | "The bridge was built last year, wasn't it?" | the statement and a tag from its verb group | a tag at the end |
+| Act `AskIf` with certainty `Guess` (the legend has no `Likely`; `Think` already means something for `AskIf`) | (a message) | "The bridge was built last year, wasn't it?" | the statement and a tag from its verb group | a tag at the end |
 
 **Worked lines (1L6).** Each line is written as in [mcl-examples.txt](mcl-examples.txt): the English, its message, and what was decided. Each message is valid by the grammar below and in canonical form (checked by `scripts/mcl-check.py`). An operator carries no tense, so a reported asking or wanting is given in the present. Read with these lines: the first argument of After and While is the later event, as the first argument of Because is the effect.
 
