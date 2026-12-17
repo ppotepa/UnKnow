@@ -66,30 +66,24 @@ pub const NEAR: i32 = 10;
 pub const WALK: i32 = 30;
 
 fn kinds_of(c: Concept) -> Option<Vec<PlaceKind>> {
-    Some(match c {
-        Concept::Inn => vec![PlaceKind::Tavern],
-        Concept::Shop => vec![PlaceKind::Store],
-        Concept::Farm | Concept::Field => vec![PlaceKind::Farm],
-        Concept::Workshop => vec![PlaceKind::Workshop],
-        Concept::Shrine => vec![PlaceKind::Shrine],
-        Concept::Well => vec![PlaceKind::Well],
-        Concept::Square => vec![PlaceKind::Square],
-        _ => return None,
-    })
+    if c == Concept::Home {
+        return None;
+    }
+    let ks = crate::concepts::place_kinds_of_mcl(c.mcl());
+    (!ks.is_empty()).then(|| ks.to_vec())
 }
 
 fn trade_of(c: Concept) -> Option<&'static [&'static str]> {
-    Some(match c {
-        Concept::Smith => &["smith"],
-        Concept::Builder => &["carpenter"],
-        Concept::Farmer => &["farmer"],
-        Concept::Guard => &["warden"],
-        Concept::Trader => &["stallkeeper"],
-        Concept::Host | Concept::Cook => &["host", "cook"],
-        Concept::Keeper | Concept::Clerk => &["keeper", "clerk"],
-        Concept::Acolyte => &["acolyte", "warden"],
-        _ => return None,
-    })
+    match c {
+        Concept::Host | Concept::Cook => Some(&["host", "cook"]),
+        Concept::Keeper | Concept::Clerk => Some(&["keeper", "clerk"]),
+        Concept::Acolyte => Some(&["acolyte", "warden"]),
+        Concept::Newcomer => None,
+        _ => {
+            let ts = crate::concepts::trades_of_mcl(c.mcl());
+            (!ts.is_empty()).then_some(ts)
+        }
+    }
 }
 
 fn target_of(arg: &Arg) -> Option<Target> {
@@ -148,6 +142,57 @@ fn dist(a: world::Pos, b: world::Pos) -> i32 {
     (a.x - b.x).abs().max((a.y - b.y).abs())
 }
 
+fn has_wide_claims(a: &Ask) -> bool {
+    a.g.soc.minds.held_of(a.me).iter().any(|h| h.claim.is_wide())
+}
+
+/// Workplaces of people of `trades` whom `me` actually knows when wide beliefs are seeded;
+/// falls back to the unseeded `world.people` scan only when `me` holds no wide claims.
+fn known_trade_works(a: &Ask, trades: &[&str]) -> Vec<PlaceId> {
+    let world = a.g.sim.world();
+    if !has_wide_claims(a) {
+        return world.people.iter().filter(|p| trades.contains(&p.trade.as_str())).map(|p| p.work).collect();
+    }
+    let mut works: Vec<PlaceId> = world
+        .people
+        .iter()
+        .filter(|p| {
+            trades.contains(&p.trade.as_str())
+                && (p.id == a.me || a.g.soc.minds.relation(a.me, p.id).familiarity > 0)
+        })
+        .map(|p| p.work)
+        .collect();
+    for h in a.g.soc.minds.held_of(a.me) {
+        if !h.claim.is_wide() {
+            continue;
+        }
+        let m = h.claim.message();
+        let Some(lingua::mcl::Node::Ev { concept, roles, attrs }) = m.nodes.first() else { continue };
+        if attrs.negative || lingua::mcl::legend::name_of(*concept) != "Be" {
+            continue;
+        }
+        let matches_trade = roles.iter().any(|(r, id)| {
+            *r == lingua::mcl::Role::Quality
+                && matches!(
+                    m.nodes.get(usize::from(id.0)),
+                    Some(lingua::mcl::Node::En(lingua::mcl::Ent::Desc { concept: tc, .. }))
+                        if crate::concepts::trades_of_mcl(*tc).iter().any(|t| trades.contains(t))
+                )
+        });
+        if matches_trade {
+            for (r, id) in roles {
+                if *r == lingua::mcl::Role::Place {
+                    if let Some(lingua::mcl::Node::En(lingua::mcl::Ent::Place(pid))) = m.nodes.get(usize::from(id.0)) {
+                        works.push(PlaceId(*pid));
+                    }
+                }
+            }
+        }
+    }
+    works.sort();
+    works.dedup();
+    works
+}
 /// Whether a place is public: everyone of the town knows where it is.
 fn public(k: PlaceKind) -> bool {
     matches!(k, PlaceKind::Tavern | PlaceKind::Store | PlaceKind::Well | PlaceKind::Square | PlaceKind::Shrine)
@@ -329,8 +374,8 @@ fn told(a: &Ask, t: Target, ladder: bool) -> Told {
         }
         Target::Trade(trades, concept) if ladder => Some(trade_where(a, concept, trades)),
         Target::Trade(trades, concept) => {
-            // The place of work of someone of the trade, as far as the place is known.
-            let works: Vec<PlaceId> = world.people.iter().filter(|p| trades.contains(&p.trade.as_str())).map(|p| p.work).collect();
+            // The place of work of someone of the trade, as far as the person and place are known.
+            let works = known_trade_works(a, trades);
             let p = nearest(a, &known, |p| works.contains(&p.id))?;
             sure(a, where_content(the(concept), p))
         }
@@ -340,7 +385,7 @@ fn told(a: &Ask, t: Target, ladder: bool) -> Told {
             let p = match target_of(&arg)? {
                 Target::Kind(kinds, _) => nearest(a, &known, |p| kinds.contains(&p.kind))?,
                 Target::Trade(trades, _) => {
-                    let works: Vec<PlaceId> = world.people.iter().filter(|p| trades.contains(&p.trade.as_str())).map(|p| p.work).collect();
+                    let works = known_trade_works(a, trades);
                     nearest(a, &known, |p| works.contains(&p.id))?
                 }
                 _ => return None,
@@ -376,12 +421,17 @@ fn told(a: &Ask, t: Target, ladder: bool) -> Told {
     }
 }
 
-/// Where the people of a trade work, nearest to the one asked, from the world; or that the town has none.
+/// Where the people of a trade whom `me` knows work, nearest to the one asked; or that `me` knows none.
 pub(super) fn trade_where(a: &Ask, concept: Concept, trades: &[&str]) -> SpeechPlan {
     let world = a.g.sim.world();
-    let works: Vec<PlaceId> = world.people.iter().filter(|p| trades.contains(&p.trade.as_str())).map(|p| p.work).collect();
+    let works = known_trade_works(a, trades);
+    let known = if has_wide_claims(a) { Some(known_places(a)) } else { None };
     let from = at(a.g, a.me).map(|s| s.tile);
-    let best = world.places.iter().filter(|p| works.contains(&p.id)).min_by_key(|p| (from.map_or(0, |t| dist(t, p.entry)), p.id));
+    let best = world
+        .places
+        .iter()
+        .filter(|p| works.contains(&p.id) && known.as_ref().is_none_or(|k| k.contains(&p.id)))
+        .min_by_key(|p| (from.map_or(0, |t| dist(t, p.entry)), p.id));
     match best {
         Some(p) => where_content(the(concept), p).certainty(Certainty::Sure).register(a.reg).said(),
         None => Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::A(concept)).no().register(a.reg).said(),

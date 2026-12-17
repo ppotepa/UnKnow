@@ -85,30 +85,36 @@ pub fn asks(act: Act, c: Option<&Content>) -> bool {
 }
 
 fn trade_concept(trade: &str) -> Option<Concept> {
-    Some(match trade {
-        "baker" => Concept::Baker,
-        "smith" => Concept::Smith,
-        "farmer" => Concept::Farmer,
-        "carpenter" => Concept::Builder,
-        "warden" => Concept::Guard,
-        "stallkeeper" => Concept::Trader,
-        "cook" => Concept::Cook,
-        _ => return None,
+    crate::concepts::eng_of_trade(trade).filter(|c| {
+        matches!(
+            c,
+            Concept::Baker
+                | Concept::Smith
+                | Concept::Farmer
+                | Concept::Builder
+                | Concept::Guard
+                | Concept::Trader
+                | Concept::Cook
+        )
     })
+}
+
+fn trade_concept_wide(trade: &str) -> Option<Concept> {
+    crate::concepts::eng_of_trade(trade).filter(|&c| c != Concept::Newcomer)
 }
 
 fn trade_name(c: Concept) -> Option<&'static str> {
-    ["baker", "smith", "farmer", "carpenter", "warden", "stallkeeper", "cook"].into_iter().find(|t| trade_concept(t) == Some(c))
+    crate::concepts::trades_of_mcl(c.mcl()).first().copied().filter(|&t| trade_concept(t) == Some(c))
 }
 
 fn item_concept(t: Stuff) -> Option<Concept> {
-    Some(match t {
-        Stuff::Coins(_) => Concept::Coin,
-        Stuff::Item(i) if i == world::items::Item::Bread as u8 => Concept::Bread,
-        Stuff::Item(i) if i == world::items::Item::Meat as u8 => Concept::Meat,
-        Stuff::Item(i) if i == world::items::Item::Knife as u8 => Concept::Knife,
-        _ => return None,
-    })
+    match t {
+        Stuff::Coins(_) => Some(Concept::Coin),
+        Stuff::Item(i) => world::items::Item::ALL
+            .get(usize::from(i))
+            .and_then(|&it| lingua::concepts::from_mcl(crate::concepts::mcl_of_item(it))),
+        _ => None,
+    }
 }
 
 fn clause(pred: Concept, agent: Arg) -> Content {
@@ -136,14 +142,32 @@ fn strange(a: &Ask, name: &str) -> SpeechPlan {
     Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Name(name.to_string())).no().register(a.reg).said()
 }
 
+fn has_wide_claims(a: &Ask) -> bool {
+    a.g.soc.minds.held_of(a.me).iter().any(|h| h.claim.is_wide())
+}
+
 fn who_is(a: &Ask, name: &str) -> SpeechPlan {
     let Some(who) = met(a, name) else { return strange(a, name) };
     let world = a.g.sim.world();
     let p = &world.people[who.index()];
+    let wide = has_wide_claims(a);
+    let tc = if wide { trade_concept_wide(&p.trade) } else { trade_concept(&p.trade) };
     let mut say = Say::new(Act::Assert, Concept::Be).agent(Np::Name(p.name.clone())).register(a.reg);
-    match trade_concept(&p.trade) {
+    match tc {
         Some(c) => {
-            let alone = world.people.iter().filter(|q| q.trade == p.trade).count() == 1;
+            let alone = if wide {
+                world
+                    .people
+                    .iter()
+                    .filter(|q| {
+                        q.trade == p.trade
+                            && (q.id == a.me || q.id == who || a.g.soc.minds.relation(a.me, q.id).familiarity > 0)
+                    })
+                    .count()
+                    == 1
+            } else {
+                world.people.iter().filter(|q| q.trade == p.trade).count() == 1
+            };
             say = say.thing(if alone { Np::The(c) } else { Np::A(c) });
             // Where they work is told to one the listener trusts.
             if a.g.soc.minds.relation(a.me, a.asker).trust >= OPEN_AT {

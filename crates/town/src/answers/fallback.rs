@@ -26,20 +26,7 @@ pub struct Lad<'a> {
 
 /// The concept the language has for a trade of the town.
 pub fn trade_concept(trade: &str) -> Option<Concept> {
-    Some(match trade {
-        "baker" => Concept::Baker,
-        "smith" => Concept::Smith,
-        "farmer" => Concept::Farmer,
-        "carpenter" => Concept::Builder,
-        "warden" => Concept::Guard,
-        "stallkeeper" => Concept::Trader,
-        "cook" => Concept::Cook,
-        "host" => Concept::Host,
-        "keeper" => Concept::Keeper,
-        "clerk" => Concept::Clerk,
-        "acolyte" => Concept::Acolyte,
-        _ => return None,
-    })
+    crate::concepts::eng_of_trade(trade).filter(|&c| c != Concept::Newcomer)
 }
 
 /// Goods the language names as a kind of food or ware and the town keeps none of.
@@ -59,6 +46,27 @@ fn trade_of_topic(c: Concept) -> Option<&'static str> {
     })
 }
 
+fn has_wide_claims(a: &Lad) -> bool {
+    a.g.soc.minds.held_of(a.me).iter().any(|h| h.claim.is_wide())
+}
+
+fn trade_of_topic_for(a: &Lad, c: Concept) -> Option<&'static str> {
+    if has_wide_claims(a) {
+        let sold_by = lingua::mcl::dict::related(c.mcl(), lingua::mcl::dict::Rel::SoldBy);
+        if let Some(known) = sold_by
+            .iter()
+            .flat_map(|&tc| crate::concepts::trades_of_mcl(tc).iter().copied())
+            .find(|&t| lives(a, t) || a.g.sim.world().people.get(a.me.index()).is_some_and(|p| p.trade == t))
+        {
+            return Some(known);
+        }
+        if let Some(first) = sold_by.iter().flat_map(|&tc| crate::concepts::trades_of_mcl(tc).iter().copied()).next() {
+            return Some(first);
+        }
+    }
+    trade_of_topic(c)
+}
+
 const GENERIC: [Concept; 10] =
     [Concept::Person, Concept::Thing, Concept::Place, Concept::Town, Concept::Help, Concept::Work, Concept::Job, Concept::News, Concept::Man, Concept::Woman];
 
@@ -74,7 +82,44 @@ fn topic(c: &Content) -> (Option<String>, Option<Concept>) {
 }
 
 fn lives(a: &Lad, trade: &str) -> bool {
-    a.g.sim.world().people.iter().any(|p| p.id != a.me && p.trade == trade)
+    if !has_wide_claims(a) {
+        return a.g.sim.world().people.iter().any(|p| p.id != a.me && p.trade == trade);
+    }
+    if a.g
+        .sim
+        .world()
+        .people
+        .iter()
+        .any(|p| p.id != a.me && p.trade == trade && a.g.soc.minds.relation(a.me, p.id).familiarity > 0)
+    {
+        return true;
+    }
+    let Some(want_tc) = crate::concepts::mcl_of_trade(trade) else { return false };
+    a.g.soc.minds.held_of(a.me).iter().any(|h| {
+        if !h.claim.is_wide() {
+            return false;
+        }
+        let m = h.claim.message();
+        let Some(lingua::mcl::Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
+        if attrs.negative || lingua::mcl::legend::name_of(*concept) != "Be" {
+            return false;
+        }
+        let other_person = roles.iter().any(|(r, id)| {
+            *r == lingua::mcl::Role::Theme
+                && matches!(
+                    m.nodes.get(usize::from(id.0)),
+                    Some(lingua::mcl::Node::En(lingua::mcl::Ent::Person(pid))) if *pid != a.me.0
+                )
+        });
+        let same_trade = roles.iter().any(|(r, id)| {
+            *r == lingua::mcl::Role::Quality
+                && matches!(
+                    m.nodes.get(usize::from(id.0)),
+                    Some(lingua::mcl::Node::En(lingua::mcl::Ent::Desc { concept: tc, .. })) if *tc == want_tc
+                )
+        });
+        other_person && same_trade
+    })
 }
 
 /// "I don't know.", worded by character: a reserved one says it shortly, a talker warmly.
@@ -100,30 +145,38 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
         if let Some(p) = super::place::person(&ask, n).filter(|p| p.certainty != Certainty::DontKnow) {
             return p;
         }
-        // a person of the town not met: who would know them is the person's own trade ("Ask the smith.")
+        // a person of the town whom `me` has actually met: never leak an unmet villager's trade by first name
         let world = a.g.sim.world();
         let first = n.split_whitespace().next().unwrap_or("");
-        let mut same = world.people.iter().filter(|p| p.id != a.me && p.name.split_whitespace().next().is_some_and(|f| f.eq_ignore_ascii_case(first)));
+        let mut same = world.people.iter().filter(|p| {
+            p.id != a.me
+                && a.g.soc.minds.relation(a.me, p.id).familiarity > 0
+                && p.name.split_whitespace().next().is_some_and(|f| f.eq_ignore_ascii_case(first))
+        });
         if let (Some(p), None) = (same.next(), same.next()) {
             if let Some(t) = trade_concept(&p.trade).filter(|_| lives(a, &p.trade)) {
                 return Say::new(Act::Request, Concept::Ask).agent(Np::Addressee).patient(Np::The(t)).command().register(a.reg).said();
             }
         }
     }
-    // a place of a trade asked after: the shop of the baker, or that the town has none
+    // a place of a trade asked after: the shop of the baker, or that `me` knows none
     if act == Act::AskWh(Wh::Where) {
         if let Some(concept) = match &c.agent {
             Arg::Thing { concept, .. } => Some(*concept),
             _ => None,
         } {
-            if let Some(trade) = ["baker", "smith", "farmer", "carpenter", "warden", "stallkeeper", "cook", "host", "keeper", "clerk", "acolyte"].into_iter().find(|t| trade_concept(t) == Some(concept)) {
+            if let Some(trade) = crate::concepts::trades_of_mcl(concept.mcl())
+                .first()
+                .copied()
+                .filter(|&t| trade_concept(t) == Some(concept))
+            {
                 let ask = super::place::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
                 return super::place::trade_where(&ask, concept, &[trade]);
             }
         }
     }
     // (2) who would know
-    if let Some(trade) = kind.and_then(trade_of_topic) {
+    if let Some(trade) = kind.and_then(|k| trade_of_topic_for(a, k)) {
         let own = a.g.sim.world().people.get(a.me.index()).is_some_and(|p| p.trade == trade);
         if !own && lives(a, trade) {
             if let Some(t) = trade_concept(trade) {
@@ -131,9 +184,10 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
             }
         }
     }
-    // (2b) a trade the town lacks: the keeper, the warden or the host may know
-    if let Some(trade) = kind.and_then(trade_of_topic) {
-        if !lives(a, trade) {
+    // (2b) a trade `me` knows nobody of: the keeper, the warden or the host (if known) may know
+    if let Some(trade) = kind.and_then(|k| trade_of_topic_for(a, k)) {
+        let own = has_wide_claims(a) && a.g.sim.world().people.get(a.me.index()).is_some_and(|p| p.trade == trade);
+        if !own && !lives(a, trade) {
             let might = ["keeper", "warden", "host", "clerk"].into_iter().find(|t| *t != trade && lives(a, t) && a.g.sim.world().people.get(a.me.index()).is_none_or(|p| p.trade != *t));
             if let Some(t) = might.and_then(trade_concept) {
                 return Say::new(Act::Request, Concept::Ask).agent(Np::Addressee).patient(Np::The(t)).command().register(a.reg).said();

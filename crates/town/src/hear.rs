@@ -57,18 +57,18 @@ fn pct(p: i32) -> i32 {
 }
 
 /// Normalises a heard reading with optional Stage 9 wide MCL admission and listening-scaled confidence (`0..=100`).
-pub fn normalise_with(r: &Reading, h: &Hearing, _wide: bool, _listening: u8) -> Result<Heard, Refused> {
-    normalise(r, h)
-}
-
-/// The claim a reading makes for the listener, or the reason it makes none.
-pub fn normalise(r: &Reading, h: &Hearing) -> Result<Heard, Refused> {
+pub fn normalise_with(r: &Reading, h: &Hearing, wide: bool, listening: u8) -> Result<Heard, Refused> {
     if r.certainty == Certainty::DontKnow {
         return Err(refuse("dont_know"));
     }
     let (m, lost) = reading_to_mcl(r);
     let reported = m.act == mcl::Act::Report;
-    if !(reported || m.act == mcl::Act::Assert) {
+    let act_ok = if wide {
+        matches!(m.act, mcl::Act::Assert | mcl::Act::Report | mcl::Act::Promise | mcl::Act::Offer)
+    } else {
+        reported || m.act == mcl::Act::Assert
+    };
+    if !act_ok {
         return Err(refuse("act"));
     }
     // Who said it, and the event it is about: a report is the proposition inside its `Says`.
@@ -80,7 +80,7 @@ pub fn normalise(r: &Reading, h: &Hearing) -> Result<Heard, Refused> {
         Some(_) if !reported => (0, None, 1u8, Evidence::Told, 70),
         _ => return Err(refuse("act")),
     };
-    if is_stock(&m, root) {
+    if !wide && is_stock(&m, root) {
         return Err(refuse("stock"));
     }
     if !lost.0.is_empty() {
@@ -116,25 +116,45 @@ pub fn normalise(r: &Reading, h: &Hearing) -> Result<Heard, Refused> {
         return Err(refuse("shape"));
     }
     let Some(Node::Ev { concept, roles, attrs }) = nodes.first().cloned() else { return Err(refuse("shape")) };
-    if attrs.modality != Modality::None {
+    let ev_name = legend::name_of(concept);
+    let mod_ok = attrs.modality == Modality::None
+        || (wide
+            && ((m.act == mcl::Act::Promise && attrs.modality == Modality::Intend)
+                || (m.act == mcl::Act::Offer && attrs.modality == Modality::Can)));
+    if !mod_ok {
         return Err(refuse("modality"));
     }
     for (role, id) in &roles {
         let node = nodes.get(usize::from(id.0)).ok_or(refuse("shape"))?;
         match role {
             Role::Agent | Role::Patient | Role::Recipient | Role::Source | Role::Goal => {
-                if let Node::En(Ent::Desc { concept, .. }) = node {
-                    if legend::get(*concept).is_some_and(|e| matches!(e.class, Class::Person | Class::Trade)) {
+                if let Node::En(Ent::Desc { concept: dc, .. }) = node {
+                    let allow_wide_person =
+                        wide && *role == Role::Patient && matches!(ev_name, "Be" | "Know" | "Like");
+                    if !allow_wide_person
+                        && legend::get(*dc).is_some_and(|e| matches!(e.class, Class::Person | Class::Trade))
+                    {
                         return Err(refuse("name"));
                     }
                 }
             }
-            Role::Place if !matches!(node, Node::En(Ent::Place(_))) => return Err(refuse("place")),
+            Role::Place if !matches!(node, Node::En(Ent::Place(_))) => {
+                let allow_wide_place = wide
+                    && matches!(
+                        node,
+                        Node::En(Ent::Desc { concept: dc, .. })
+                            if legend::get(*dc).is_some_and(|e| e.class == Class::Place)
+                    );
+                if !allow_wide_place {
+                    return Err(refuse("place"));
+                }
+            }
             _ => {}
         }
     }
     let time = roles.iter().find(|(r, _)| *r == Role::Time).and_then(|(_, id)| nodes.get(usize::from(id.0)));
-    let day = when(attrs.tense, time, h.now).map_err(refuse)?;
+    let allow_future = wide && m.act == mcl::Act::Promise;
+    let day = when_with(attrs.tense, time, h.now, allow_future).map_err(refuse)?;
     let mut roles: Vec<(Role, NodeId)> = roles.into_iter().filter(|(r, _)| *r != Role::Time).collect();
     // Coins said of a deed are the thing it is about ("gave Ilse 5 coins"): they take the theme,
     // which the reader filled with an unknown thing when nothing was said.
@@ -154,10 +174,31 @@ pub fn normalise(r: &Reading, h: &Hearing) -> Result<Heard, Refused> {
         nodes.push(Node::Nu { n, coins: false });
         roles.push((Role::Time, id));
     }
-    nodes[0] = Node::Ev { concept, roles, attrs: Attrs { tense: None, aspect: attrs.aspect, negative: attrs.negative, modality: Modality::None } };
-    // The narrow message: an Assert, sure, from no source, between the speaker and the addressee.
+    let out_act = if wide && matches!(m.act, mcl::Act::Promise | mcl::Act::Offer) {
+        m.act
+    } else {
+        mcl::Act::Assert
+    };
+    let out_tense = if out_act == mcl::Act::Promise && day.is_none() && matches!(attrs.tense, Some((Tense::Future, _))) {
+        Some((Tense::Future, None))
+    } else {
+        None
+    };
+    let out_modality = if out_act == mcl::Act::Offer && attrs.modality == Modality::Can {
+        Modality::Can
+    } else if out_act == mcl::Act::Promise && attrs.modality == Modality::Intend {
+        Modality::Intend
+    } else {
+        Modality::None
+    };
+    nodes[0] = Node::Ev {
+        concept,
+        roles,
+        attrs: Attrs { tense: out_tense, aspect: attrs.aspect, negative: attrs.negative, modality: out_modality },
+    };
+    // The narrow message: an Assert (or Promise/Offer in wide mode), sure, from no source, between the speaker and the addressee.
     let narrow = Message {
-        act: mcl::Act::Assert,
+        act: out_act,
         speaker: Ent::Speaker,
         addressee: Ent::Addressee,
         certainty: mcl::Certainty::Sure,
@@ -166,7 +207,12 @@ pub fn normalise(r: &Reading, h: &Hearing) -> Result<Heard, Refused> {
         names: Vec::new(),
     }
     .canonical();
-    let claim = Claim::try_from_message(&narrow).map_err(|e| refuse(e.first().copied().unwrap_or("shape")))?;
+    let claim = if wide {
+        Claim::try_from_message_wide(&narrow)
+    } else {
+        Claim::try_from_message(&narrow)
+    }
+    .map_err(|e| refuse(e.first().copied().unwrap_or("shape")))?;
     // The town's rule for a telling (know's `version`): 70 percent first-hand, 45 hearsay, scaled
     // by trust, minus 8 for each hop after the first; then the reader's own doubt.
     let trust = i32::from(h.trust);
@@ -180,6 +226,10 @@ pub fn normalise(r: &Reading, h: &Hearing) -> Result<Heard, Refused> {
         Certainty::Heard | Certainty::Guess => c * 3 / 5,
         Certainty::Sure | Certainty::DontKnow => c,
     };
+    let listening = listening.min(100);
+    if listening < 100 {
+        c = c * (40 + i32::from(listening) * 60 / 100) / 100;
+    }
     let conf = c.clamp(pct(5), pct(95));
     let held = Held {
         claim,
@@ -192,6 +242,11 @@ pub fn normalise(r: &Reading, h: &Hearing) -> Result<Heard, Refused> {
         worn: 0,
     };
     Ok(Heard { held, via_said: via })
+}
+
+/// The claim a reading makes for the listener, or the reason it makes none.
+pub fn normalise(r: &Reading, h: &Hearing) -> Result<Heard, Refused> {
+    normalise_with(r, h, false, 100)
 }
 
 /// The names the listener knows, as `normalise` takes them: a resident the listener has met (a familiarity
@@ -298,9 +353,14 @@ fn reachable(nodes: &[Node]) -> Vec<bool> {
 }
 
 /// The day of the claim, absolute: `None` is the unknown day. A past tense with no day is the
-/// unknown day, never today; a future is refused.
-fn when(tense: Option<(Tense, Option<i16>)>, time: Option<&Node>, now: GameTime) -> Result<Option<u32>, &'static str> {
-    if matches!(tense, Some((Tense::Future, _))) {
+/// unknown day, never today; a future is refused unless `allow_future` is set (wide promises).
+fn when_with(
+    tense: Option<(Tense, Option<i16>)>,
+    time: Option<&Node>,
+    now: GameTime,
+    allow_future: bool,
+) -> Result<Option<u32>, &'static str> {
+    if !allow_future && matches!(tense, Some((Tense::Future, _))) {
         return Err("future");
     }
     let today = u32::try_from(now.day()).unwrap_or(u32::MAX);
@@ -310,6 +370,7 @@ fn when(tense: Option<(Tense, Option<i16>)>, time: Option<&Node>, now: GameTime)
             match legend::name_of(*concept) {
                 "Today" => Ok(Some(today)),
                 "Yesterday" => today.checked_sub(1).map(Some).ok_or("time"),
+                "Tomorrow" if allow_future => today.checked_add(1).map(Some).ok_or("time"),
                 "Tomorrow" => Err("future"),
                 _ => Err("time"),
             }
@@ -708,5 +769,36 @@ mod tests {
         assert_eq!(msg.speaker, Ent::Speaker);
         assert_eq!(msg.addressee, Ent::Addressee);
         assert!(msg.nodes.iter().all(|n| !matches!(n, Node::Op { .. } | Node::En(Ent::Name(_)))));
+    }
+
+    #[test]
+    fn wide_hear_keeps_origin_trade_liking_and_need_scaled_by_listening() {
+        let k = |name: &str| match name {
+            "Mara" => Some(ILSE),
+            _ => known(name),
+        };
+        let h = hearing(&k);
+        let lines = [
+            "I come from the coast.",
+            "I am a carpenter.",
+            "I like fish.",
+            "I need an axe.",
+            "Mara sells bread.",
+            "Mara has two loaves.",
+        ];
+        for line in lines {
+            let r = read(line);
+            assert!(normalise(&r, &h).is_err(), "narrow hear must still refuse {line:?}");
+            let hi = normalise_with(&r, &h, true, 80).unwrap_or_else(|e| panic!("{line:?} refused: {e:?}"));
+            let lo = normalise_with(&r, &h, true, 40).unwrap_or_else(|e| panic!("{line:?} refused at 40: {e:?}"));
+            assert!(hi.held.claim.is_wide(), "{line:?} should be a wide claim");
+            assert_eq!(hi.held.teller, Some(SPEAKER));
+            let base = pct(70);
+            let want_hi = Unit(((base * (40 + 80 * 60 / 100)) / 100) as u16);
+            let want_lo = Unit(((base * (40 + 40 * 60 / 100)) / 100) as u16);
+            assert_eq!(hi.held.confidence, want_hi, "{line:?} at listening 80");
+            assert_eq!(lo.held.confidence, want_lo, "{line:?} at listening 40");
+            assert!(lo.held.confidence < hi.held.confidence, "{line:?}");
+        }
     }
 }
