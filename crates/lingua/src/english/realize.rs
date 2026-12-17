@@ -1639,8 +1639,8 @@ pub fn composer_on() -> bool {
 /// What the composer says of a plan: the plan as a message, then the construction of it.
 pub(super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> Result<String, super::constructions::Gap> {
     use super::constructions::{say_set, Setting, Who};
-    // The old realizer names no teller ("I heard that ..."), and the town's lines stay as they were;
-    // the plan's `source` is not worded (the news note of `answers/news.rs` waits for it).
+    // The old realizer names no teller ("I heard that ..."): a plan's `source` is worded only through a message
+    // of its own that says it (below).
     let mut utt = plan.utt.clone();
     if let Some(c) = utt.content.as_mut() {
         c.source = Arg::None;
@@ -1666,7 +1666,9 @@ pub(super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) 
         }
     }
     let message = match own {
-        Some(m) if plan.utt.content.as_ref().is_some_and(|c| c.source == Arg::None) => m,
+        // A line reported from someone ("Mara told me that ...", `Say::said_by`) carries the teller in its own
+        // message, under `Says`: that is worded (4S6).
+        Some(m) if plan.utt.content.as_ref().is_some_and(|c| c.source == Arg::None) || matches!(m.nodes.first(), Some(crate::mcl::Node::Op { op: crate::mcl::Op::Says, .. })) => m,
         _ => {
             let reading = Reading { utt, confidence: 100, certainty: plan.certainty };
             let (message, lost) = super::adapt::reading_to_mcl_free(&reading);
@@ -1864,6 +1866,45 @@ pub(super) fn realize_by(plan: &SpeechPlan, cx: &LanguageContext, var: Variation
     realize_inner(plan, cx, var, phrase, composer, true).expect("the old realizer words every plan")
 }
 
+/// Whether the speaker can say the concept or a more general one.
+fn sayable(c: Concept, cx: &LanguageContext) -> bool {
+    let mut cur = Some(c);
+    while let Some(k) = cur {
+        if cx.says.binary_search(&k).is_ok() {
+            return true;
+        }
+        cur = lex::general(k);
+    }
+    false
+}
+
+/// The plan with the roles in `lost` left out, its message to be made again from what is left (6L8).
+fn pruned(plan: &SpeechPlan, lost: &[Role]) -> Option<SpeechPlan> {
+    let mut p = plan.clone();
+    let c = p.utt.content.as_mut()?;
+    for r in lost {
+        match r {
+            Role::Agent => {
+                c.agent = Arg::None;
+                c.source = Arg::None;
+            }
+            Role::Patient => c.patient = Arg::None,
+            Role::Thing => c.thing = Arg::None,
+            Role::Owner => c.owner = Arg::None,
+            Role::Place => c.place = Arg::None,
+            Role::Time => c.time = Time::None,
+            Role::Qty => {
+                c.qty = None;
+                c.coins = None;
+            }
+        }
+    }
+    if let Some(f) = c.frame.as_mut() {
+        f.message = None;
+    }
+    Some(p)
+}
+
 /// The line of a plan's own message and nothing else: none where the composer has a gap for the message or the
 /// speaker lacks a concept of it (the old realizer would be needed, and it words the plan, not the message).
 pub(super) fn realize_composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32) -> Option<Realization> {
@@ -1904,6 +1945,18 @@ fn realize_inner(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase
                 note_composer("compare: old says nothing, composer says a line");
             } else if old_text != *t {
                 note_composer(&format!("compare: texts differ, lost {}: {old_text} | {t}", !lost.is_empty()));
+            }
+        }
+    }
+    // A speaker who lacks a concept of the plan says the rest (the old realizer's partial line): the composer words
+    // the plan with those roles left out, when the event itself can be said (6L8).
+    if fresh.is_none() && old_ok && composer {
+        let (used, lost) = coverage(plan, cx, var);
+        let event_said = plan.utt.content.as_ref().is_some_and(|c| sayable(c.pred, cx));
+        if !lost.is_empty() && event_said {
+            if let Some(Ok(t)) = pruned(plan, &lost).map(|p| composed(&p, cx, var)) {
+                note_composer("composed without what the speaker lacks");
+                fresh = Some((t, used, lost));
             }
         }
     }

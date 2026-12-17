@@ -168,7 +168,8 @@ fn doer(a: &Ask, r: Who) -> Option<Np> {
     match r {
         Who::Beast(b) if b == world::social::beast::BOAR => Some(Np::A(Concept::Boar)),
         Who::Beast(_) | Who::SomeBeast => None,
-        Who::Someone => Some(Np::A(Concept::Person)),
+        // someone not known: the composer says the event in the passive ("Mara was attacked.")
+        Who::Someone | Who::Unknown => Some(Np::Unknown),
         r => who(a, r).filter(|g| matches!(g, Np::Name(_) | Np::Speaker | Np::Addressee)),
     }
 }
@@ -222,7 +223,7 @@ fn event(a: &Ask, f: &Gist) -> Option<Say> {
             k = Say::new(Act::Assert, verb).agent(doer(a, f.agent)?).patient(doer(a, f.patient)?);
         }
         "Frighten" => {
-            k = Say::new(Act::Assert, Concept::Frighten).agent(doer(a, f.agent).unwrap_or(Np::A(Concept::Thing))).patient(doer(a, f.patient)?);
+            k = Say::new(Act::Assert, Concept::Frighten).agent(doer(a, f.agent).unwrap_or(Np::Unknown)).patient(doer(a, f.patient)?);
         }
         "Ruin" => {
             let thing = match f.thing {

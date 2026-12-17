@@ -827,6 +827,13 @@ impl<'a> B<'a> {
             verb_lemma(*concept).ok_or(Gap::NoWord(*concept))?
         };
         let negative = attrs.negative || negated || shape.negate;
+        // The passive (6L1): a statement whose doer is not known and whose thing is known ("The bread was
+        // stolen.", "Mara was attacked."): the thing is the subject and the unknown doer is not said.
+        let passive = shape.kind == Kind::Statement
+            && !be_like
+            && !intransitive(lemma)
+            && get(Role::Agent).is_some_and(|a| matches!(self.node(a), Some(Node::En(Ent::Unknown))))
+            && get(Role::Patient).or(theme_node).is_some_and(|t| matches!(self.node(t), Some(Node::En(Ent::Desc { given: true, .. } | Ent::Name(_) | Ent::Person(_) | Ent::Speaker | Ent::Addressee))));
         let mut args: Vec<(Function, Arg)> = Vec::new();
         let mut adjuncts: Vec<(AdjunctKind, Arg)> = Vec::new();
 
@@ -835,6 +842,8 @@ impl<'a> B<'a> {
             && get(Role::Agent).is_some_and(|a| matches!(self.node(a), Some(Node::En(e)) if *e == Ent::Addressee || e == self.who.addressee));
         let subject_role = if distance {
             Role::Place
+        } else if passive {
+            if get(Role::Patient).is_some() { Role::Patient } else { Role::Theme }
         } else if matches!(concept_name, "Be" | "Cost") {
             Role::Theme
         } else {
@@ -913,7 +922,7 @@ impl<'a> B<'a> {
         let mut has_second_noun = false;
         for r in Role::ALL {
             let Some(n) = get(r) else { continue };
-            if r == subject_role || (name_theme && matches!(r, Role::Agent | Role::Theme)) || ((season || distance) && r == Role::Theme) {
+            if r == subject_role || (name_theme && matches!(r, Role::Agent | Role::Theme)) || ((season || distance) && r == Role::Theme) || (passive && r == Role::Agent) {
                 continue;
             }
             let got = if matches!(r, Role::Quality | Role::Time) { Got::Skip } else { self.got(n, Case::Object, 0)? };
@@ -1066,6 +1075,7 @@ impl<'a> B<'a> {
 
         // The verb group.
         let mut verb = self.verb_group(lemma, attrs, negative, shape, command)?;
+        verb.passive = passive;
         if duration {
             // "How long have you lived in this town?"
             if verb.tense == Tense::Present {

@@ -278,7 +278,7 @@ fn says(r: &Reading, text: &str) -> bool {
 
 use super::entry::entries_for;
 use super::lexicon::number_word;
-use super::morph::{analyse, Cat, Features, NForm};
+use super::morph::{analyse, Cat, Features, NForm, VForm};
 use super::roles::{fill, Comps, Filled, Role as RRole, Roles};
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{Attrs, Message, Node, NodeId, Op, Role};
@@ -494,6 +494,9 @@ fn clause_message(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Message
 /// As [`clause_message`], not yet checked for the roles its event needs (a question about one of
 /// them leaves it out: "where the inn is").
 fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Message> {
+    if let Some(m) = passive_message(c, f, cx) {
+        return Some(m);
+    }
     let lemma = c.group.lemma;
     let feel = lemma == "be" && c.after.len() == 1 && lower(&c.after[0]) == "well";
     let concept = if feel { legend::concept("Feel")? } else { event_of(lemma).or_else(|| matches!(lemma, "be").then(|| legend::concept("Be")).flatten())? };
@@ -626,6 +629,55 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
         names,
     };
     Some(m)
+}
+
+/// "The bread was stolen (by Bran) (yesterday).": the passive, read as the event with the subject as its patient
+/// or theme and the doer after "by", else unknown (6L1; the composer says an unknown doer's event so).
+fn passive_message(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Message> {
+    if c.group.lemma != "be" || c.before.is_empty() || c.after.is_empty() {
+        return None;
+    }
+    let part = lower(&c.after[0]);
+    let lemma = analyse(&part).into_iter().find(|a| a.cat == Cat::Verb && matches!(a.features, Features::Verb(VForm::Participle | VForm::Past)))?.lemma;
+    let concept = event_of(lemma)?;
+    let sig = legend::signature(concept);
+    let has = |r: Role| sig.may.contains(&r) || sig.needs.iter().any(|a| a.contains(&r));
+    let subject_role = if has(Role::Patient) {
+        Role::Patient
+    } else if has(Role::Theme) {
+        Role::Theme
+    } else {
+        return None;
+    };
+    let mut names: Vec<String> = Vec::new();
+    let mut leaves = vec![node_of_n(&c.before, cx, &mut names)?];
+    let mut roles = vec![(subject_role, NodeId(1))];
+    let rest: Vec<String> = c.after[1..].to_vec();
+    let lr: Vec<String> = rest.iter().map(|w| lower(w)).collect();
+    let mut k = 0;
+    let mut agent = Node::En(Ent::Unknown);
+    if lr.first().map(String::as_str) == Some("by") {
+        let end = lr.iter().position(|w| DAY_WORDS.contains(&w.as_str())).unwrap_or(lr.len());
+        agent = node_of_n(&rest[1..end], cx, &mut names)?;
+        k = end;
+    }
+    leaves.push(agent);
+    roles.push((Role::Agent, NodeId(leaves.len() as u8)));
+    if k < lr.len() {
+        if k + 1 != lr.len() || !DAY_WORDS.contains(&lr[k].as_str()) {
+            return None;
+        }
+        leaves.push(node_of_n(&rest[k..], cx, &mut names)?);
+        roles.push((Role::Time, NodeId(leaves.len() as u8)));
+    }
+    if legend::name_of(concept) == "Steal" {
+        leaves.push(Node::En(Ent::Unknown));
+        roles.push((Role::Source, NodeId(leaves.len() as u8)));
+    }
+    let attrs = Attrs { tense: f.tense.map(|t| (t, None)), aspect: f.aspect, negative: c.group.negative, modality: f.modality };
+    let mut nodes = vec![Node::Ev { concept, roles, attrs }];
+    nodes.extend(leaves);
+    Some(Message { act: mcl::Act::Assert, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: mcl::Certainty::Sure, source: mcl::Source::None, nodes, names })
 }
 
 /// Whether the listener has every concept of the message (of the 115 a villager says it must be in the

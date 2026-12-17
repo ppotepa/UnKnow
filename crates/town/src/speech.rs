@@ -269,10 +269,11 @@ fn trade_words(trade: &str, organic: bool) -> &'static [Concept] {
 fn start_vocab(who: PersonId, g: &Ground, organic: bool, native: bool) -> Vocab {
     if native {
         // Native speaker: every concept of the language is understood and said; "unknown" is only about the thing.
-        // The town's events are said too, for its news (4S6): the beasts and the verbs of what happened.
-        let mut says = Concept::ALL.to_vec();
-        says.extend_from_slice(&[Concept::Boar, Concept::Wolf, Concept::Attack, Concept::Kill, Concept::Quarrel, Concept::Frighten, Concept::Ruin]);
+        // Every concept of the language, those the reader added since the first 115 included (the town's events for
+        // its news, weather, kin: 4S4, 4S5, 4S6).
+        let mut says = Concept::every();
         says.sort();
+        says.dedup();
         return Vocab { knows: says.clone(), says, heard: Vec::new() };
     }
     let seed = g.sim.world().params.seed;
