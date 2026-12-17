@@ -17,6 +17,18 @@ fn fence_mask(map: &world::Map, x: i32, y: i32) -> u8 {
     world::joint::mask_at(map, Pos::new(x, y), |t| world::joint::is_fence_line(t))
 }
 
+/// Which neighbours of a road, river or wall tile join it, by the same rule (`world::joint`): a path
+/// joins paths, bridges and doors; water joins water and bridges; a wall joins walls and doors.
+fn joint_mask(map: &world::Map, x: i32, y: i32, tile: Tile) -> u8 {
+    let p = Pos::new(x, y);
+    match tile {
+        Tile::Path => world::joint::mask_at(map, p, |t| matches!(t, Tile::Path | Tile::Bridge | Tile::Door)),
+        Tile::Water => world::joint::mask_at(map, p, |t| matches!(t, Tile::Water | Tile::Bridge)),
+        Tile::Wall => world::joint::mask_at(map, p, |t| matches!(t, Tile::Wall | Tile::Door)),
+        _ => 0,
+    }
+}
+
 fn art(tile: Tile) -> TileArt {
     match tile {
         Tile::Grass => TileArt::Grass,
@@ -331,6 +343,32 @@ fn tile_here(c: &mut Canvas, x: i32, y: i32, t: i32, tile: Tile, variant: u32, a
     if matches!(tile, Tile::Gate | Tile::GateOpen) {
         gate_over(c, x, y, t, tile == Tile::GateOpen, variant, mask);
     }
+    // Roads, rivers, shores and walls: the art crate's joint cell by the neighbour mask, over the flat tile
+    // (a lit wall keeps its flat art with the window light).
+    match tile {
+        Tile::Path => joint_over(c, x, y, art::joint::draw(art::joint::Kind::Road, mask & 15, variant as u64, t), false),
+        Tile::Wall if mask & tiles::LIT == 0 => joint_over(c, x, y, art::joint::draw(art::joint::Kind::Wall, mask & 15, variant as u64, t), false),
+        Tile::Water => {
+            let m = mask & 15;
+            // A channel (two sides joined or fewer) is a river; wider water has a shore.
+            let kind = if m.count_ones() <= 2 { art::joint::Kind::River } else { art::joint::Kind::Shore };
+            // The water keeps its ripples: the cell's water pixels are not painted, its banks and land are.
+            joint_over(c, x, y, art::joint::draw(kind, m, variant as u64, t), true);
+        }
+        _ => {}
+    }
+}
+
+/// An art `Cell` over the canvas at (x, y); with `keep_water` its water pixels are left to the tile under it.
+fn joint_over(c: &mut Canvas, x: i32, y: i32, cell: art::Cell, keep_water: bool) {
+    for j in 0..cell.h {
+        for i in 0..cell.w {
+            let v = cell.px[(j * cell.w + i) as usize];
+            if v != art::CLEAR && !(keep_water && (v == pal::WATER || v == pal::WATER_ALT)) {
+                c.pixel(x + i, y + j, v);
+            }
+        }
+    }
 }
 
 /// The gate of the art crate over its tile, turned to the fence line it stands in (`art::joint::gate`).
@@ -396,6 +434,7 @@ pub fn game(c: &mut Canvas, g: &Game) {
                 let mask = match here {
                     Tile::Fence | Tile::Gate | Tile::GateOpen => fence_mask(&world.map, tx, ty),
                     Tile::Wall if lit.iter().any(|p| in_footprint(p, tx, ty)) => tiles::LIT,
+                    Tile::Path | Tile::Water | Tile::Wall => joint_mask(&world.map, tx, ty, here),
                     _ => 0,
                 };
                 tile_here(c, tx * t - cam_x, ty * t - cam_y, t, here, variant, g.anim, mask);

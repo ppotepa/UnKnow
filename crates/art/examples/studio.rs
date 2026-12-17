@@ -8,7 +8,7 @@
 //!   cargo run -p art --example studio -- --atlas <category> --out DIR [--seeds A..B] [--lod L|all]
 //!       [--scale K] [--night]: writes DIR/<category>.png, the category packed into one picture, and
 //!       DIR/<category>.txt, its index (key -> rectangle). The same arguments write the same bytes.
-//!   cargo run -p art --example studio -- joints <fence|road|wall|river|shore> [--seed N] [--lod L] [--out PATH]
+//!   cargo run -p art --example studio -- joints <fence|road|wall|river|shore|all> [--seed N] [--lod L] [--out PATH]
 //!   cargo run -p art --example studio -- animation [--seeds A..B] [--lod L] [--param facing=down|up|left|right] [--out PATH]
 //!       writes the sheet of every action of the figure: a row for each, four frames of each for each person (default seeds 1..4).
 //!       writes the sheet of a joined kind: one cell for each of the 16 neighbour masks, in order (and for
@@ -86,7 +86,8 @@ struct AnimationRequest {
 /// A parsed request for the sheet of a joined kind: every mask of its neighbour rule.
 #[derive(Debug, PartialEq)]
 struct JointRequest {
-    kind: art::joint::Kind,
+    /// The kind to draw, or `None` for `joints all`: every kind and the gates in one picture.
+    kind: Option<art::joint::Kind>,
     seed: u64,
     size: i32,
     scale: usize,
@@ -242,10 +243,16 @@ fn parse(args: &[String]) -> Result<Command, String> {
         let lods = if all_levels { LEVELS.to_vec() } else { lods.unwrap_or_else(|| vec![DEFAULT_LOD]) };
         let names_of = || names(art::joint::ALL.iter().map(|k| k.name().to_string()));
         let name = pos.get(1).ok_or_else(|| format!("joints needs a kind: {}", names_of()))?;
-        let kind = *art::joint::ALL
-            .iter()
-            .find(|k| k.name() == *name)
-            .ok_or_else(|| format!("unknown joint kind '{name}'; the kinds are: {}", names_of()))?;
+        let kind = if *name == "all" {
+            None
+        } else {
+            Some(
+                *art::joint::ALL
+                    .iter()
+                    .find(|k| k.name() == *name)
+                    .ok_or_else(|| format!("unknown joint kind '{name}'; the kinds are: {}, all", names_of()))?,
+            )
+        };
         if pos.len() > 2 {
             return Err(format!("unexpected argument '{}'", pos[2]));
         }
@@ -256,7 +263,7 @@ fn parse(args: &[String]) -> Result<Command, String> {
             kind,
             seed: seeds[0],
             size: *lods.last().unwrap_or(&DEFAULT_LOD),
-            scale: scale.unwrap_or(DEFAULT_SCALE),
+            scale: scale.unwrap_or(if kind.is_none() { 2 } else { DEFAULT_SCALE }),
             night,
             out: out.unwrap_or_else(|| DEFAULT_OUT.to_string()),
         }));
@@ -324,7 +331,7 @@ fn listing() -> String {
     s.push_str("every kind also takes --seed N or --seeds A..B, --lod L (a size) or --lod all (16 and 32; the characters also 64),\n");
     let _ = writeln!(s, "--scale 1..{MAX_SCALE}, --night (the night palette) and --out PATH (default {DEFAULT_OUT}).");
     let _ = writeln!(s, "--atlas <category> --out DIR writes DIR/<category>.png and DIR/<category>.txt, the category packed (default folder {DEFAULT_ATLAS_OUT}).");
-    let _ = writeln!(s, "joints <kind> [--seed N] [--lod L] [--out PATH] writes the sheet of every joint of a kind: {}.", names(art::joint::ALL.iter().map(|k| k.name().to_string())));
+    let _ = writeln!(s, "joints <kind|all> [--seed N] [--lod L] [--out PATH] writes the sheet of every joint of a kind ({}), or of all of them and the gates.", names(art::joint::ALL.iter().map(|k| k.name().to_string())));
     s
 }
 
@@ -425,16 +432,88 @@ fn sheet_picture(tiles: &[art::Cell], caption: String, usual: usize, background:
 /// The sheet of one joined kind (`studio joints <kind>`): every mask, then the fence's gates and
 /// variants, on the architecture's usual background.
 fn joints_picture(req: &JointRequest) -> Picture {
-    let tiles = art::joint::sheet(req.kind, req.seed, req.size);
+    let Some(kind) = req.kind else { return joints_all_picture(req) };
+    let tiles = art::joint::sheet(kind, req.seed, req.size);
     let caption = format!(
         "joints {} seed {} lod {}: masks 0..15 (north 1, east 2, south 4, west 8){}",
-        req.kind.name(),
+        kind.name(),
         req.seed,
         req.size,
-        if req.kind == art::joint::Kind::Fence { ", then gate closed, gate open, two broken, two whole" } else { "" }
+        if kind == art::joint::Kind::Fence { ", then gate closed, gate open, two broken, two whole" } else { "" }
     );
     let (usual, background, ink) = look(Category::Architecture);
     sheet_picture(&tiles, caption, usual, background, ink, req.night, req.scale)
+}
+
+/// The shape name of a mask as the sheet writes it.
+fn shape_name(mask: u8) -> &'static str {
+    use world::joint::Joint;
+    match Joint::of(mask) {
+        Joint::Alone => "Alone",
+        Joint::End => "End",
+        Joint::Straight => "Straight",
+        Joint::Corner => "Corner",
+        Joint::Tee => "Tee",
+        Joint::Cross => "Cross",
+    }
+}
+
+/// The sheet of every joint (`studio joints all`): a row for each kind of `art::joint::ALL` with the
+/// 16 masks in order, and a row of gates (closed and open on an east-west straight, a north-south
+/// straight and a tee). Under each cell: the mask and its shape name (`world::joint::Joint::of`).
+fn joints_all_picture(req: &JointRequest) -> Picture {
+    use world::joint::{EAST, NORTH, SOUTH, WEST};
+    let gate_masks = [EAST | WEST, NORTH | SOUTH, EAST | WEST | SOUTH];
+    let mut rows: Vec<(String, Vec<(art::Cell, String, String)>)> = Vec::new();
+    for kind in art::joint::ALL {
+        let cells = world::joint::MASKS
+            .map(|m| (art::joint::draw(kind, m, req.seed, req.size), format!("m{m}"), shape_name(m).to_string()))
+            .collect();
+        rows.push((kind.name().to_string(), cells));
+    }
+    let mut gates = Vec::new();
+    for m in gate_masks {
+        for open in [false, true] {
+            gates.push((art::joint::gate(m, open, req.seed, req.size), (if open { "open" } else { "closed" }).to_string(), shape_name(m).to_string()));
+        }
+    }
+    rows.push(("gate".to_string(), gates));
+    println!("joints all: rows {}", rows.iter().map(|r| r.0.as_str()).collect::<Vec<_>>().join(", "));
+    println!("  kind rows: masks 0..15 in order (north 1, east 2, south 4, west 8); gate row: east-west closed, open, north-south closed, open, tee closed, open");
+    let (label_w, slot_w) = (6 * GLYPH + PAD, (8 * GLYPH).max(req.size) + PAD);
+    let slot_h = req.size + 2 * GLYPH + PAD;
+    let cols = rows.iter().map(|r| r.1.len()).max().unwrap_or(1) as i32;
+    let caption = format!("joints all seed {} lod {}: a row for each kind, 16 masks; last row the gates", req.seed, req.size);
+    let w = (label_w + cols * slot_w + PAD).max(caption.chars().count() as i32 * GLYPH + 2 * PAD);
+    let h = CAPTION_H + rows.len() as i32 * slot_h + PAD;
+    let (usual, background, ink) = look(Category::Architecture);
+    let pal: &Palette = if req.night { &palette::PALETTES[3] } else { &palette::PALETTES[usual] };
+    let mut frame = Frame::new(w as usize, h as usize);
+    palette::apply(pal, &mut frame);
+    {
+        let mut c = Canvas::new(&mut frame);
+        c.clear(background);
+        c.text(PAD, 3, &caption, ink, 1);
+        for (r, (name, cells)) in rows.iter().enumerate() {
+            let y = CAPTION_H + r as i32 * slot_h;
+            c.text(PAD, y + req.size / 2 - GLYPH / 2, name, ink, 1);
+            for (i, (cell, top, bottom)) in cells.iter().enumerate() {
+                let x = label_w + i as i32 * slot_w;
+                put(&mut c, cell, x + (slot_w - PAD - cell.w) / 2, y);
+                c.text(x, y + req.size + 1, top, ink, 1);
+                c.text(x, y + req.size + 1 + GLYPH, bottom, ink, 1);
+            }
+        }
+    }
+    let (pw, ph) = (frame.w * req.scale, frame.h * req.scale);
+    let mut rgb = Vec::with_capacity(pw * ph * 3);
+    for y in 0..ph {
+        for x in 0..pw {
+            let c = frame.palette[frame.pixels[(y / req.scale) * frame.w + x / req.scale] as usize];
+            rgb.extend_from_slice(&[c.r, c.g, c.b]);
+        }
+    }
+    Picture { w: pw, h: ph, rgb, caption }
 }
 
 /// The people of the animation sheet in the pose of an action at a frame: what a person holds is what the
@@ -610,12 +689,13 @@ mod tests {
     fn a_joint_sheet_is_asked_by_kind_and_refused_when_unknown() {
         match parse(&words("joints fence --seed 3 --out x.png")) {
             Ok(Command::Joints(r)) => {
-                assert_eq!((r.kind, r.seed, r.out.as_str()), (art::joint::Kind::Fence, 3, "x.png"));
-                assert_eq!(art::joint::sheet(r.kind, r.seed, r.size).len(), 22);
+                assert_eq!((r.kind, r.seed, r.out.as_str()), (Some(art::joint::Kind::Fence), 3, "x.png"));
+                assert_eq!(art::joint::sheet(r.kind.unwrap(), r.seed, r.size).len(), 22);
             }
             other => panic!("joints fence should draw, got {other:?}"),
         }
         assert!(matches!(parse(&words("joints river")), Ok(Command::Joints(_))));
+        assert!(matches!(parse(&words("joints all")), Ok(Command::Joints(JointRequest { kind: None, .. }))));
         assert!(parse(&words("joints moat")).is_err(), "no such kind");
         assert!(parse(&words("joints")).is_err(), "a kind is needed");
     }

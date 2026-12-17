@@ -44,6 +44,7 @@ mod weights;
 mod leader_run;
 mod bands;
 mod dialogs;
+mod integration;
 #[cfg(test)] mod lines_pin;
 
 use std::io::{BufWriter, Write};
@@ -98,6 +99,8 @@ struct Tally {
     incidents: u32,
     tellings: u32,
     attacks: u32,
+    /// Conversations (quiet or heated) each person took part in, by person number.
+    by_person: Vec<u32>,
 }
 
 fn ensure_record_modes(legacy: Option<&str>, run: Option<&str>) -> std::io::Result<()> {
@@ -476,6 +479,12 @@ impl Town {
                 let trouble = self.sim.trouble().is_some();
                 self.journal.write_reports(&step.reports, trouble);
             }
+            if let Happening::Talk { a, b, .. } = t.what {
+                let need = a.index().max(b.index()) + 1;
+                if tally.by_person.len() < need { tally.by_person.resize(need, 0); }
+                tally.by_person[a.index()] += 1;
+                tally.by_person[b.index()] += 1;
+            }
             match t.what {
                 Happening::Talk { heated: false, .. } => tally.talks += 1,
                 Happening::Talk { heated: true, .. } => tally.quarrels += 1,
@@ -720,6 +729,7 @@ fn main() -> std::io::Result<()> {
   --plant-false WHO:DAY     On that day the person WHO is given a false belief held as told: that the next person feels contempt for the one after (E-06)\n\
   --remove-person N         Person N leaves the town at the start: no work, meals or talk of their own, and the leader's chain stops asking them (E-08; needs --living on)\n\
   --no-talk                 Residents do not speak of their own accord, nobody meets and no tidings come from afar (E-09)\n\
+  --integration WHO         Each day print the integration of person WHO (a number, or newcomer: the first person with that trade) beside the median villager: trusted_by, known_by, talks (E-14; read-only)\n\
   --memory-cap N            Limit each person to N held beliefs (E-10): at the end of each day the weakest by confidence, then the oldest, are dropped\n\
   --leader-change DAY       On that day the office holder changes, to a leader of the other kind (needs --leader)\n\
   --train-log PATH          With --will net or compare: each weighing's 138 inputs and its day's reward, for mind-train (packet 7S4; read-only)\n\
@@ -771,6 +781,7 @@ fn main() -> std::io::Result<()> {
     let memory_cap = take_word(&mut args, "--memory-cap")?
         .map(|w| w.parse::<usize>().ok().filter(|&n| n > 0).ok_or_else(|| std::io::Error::other("--memory-cap needs a number of beliefs, 1 or more")))
         .transpose()?;
+    let integration_word = take_word(&mut args, "--integration")?;
     let leader_kind = leader_run::parse_kind(leader_word.as_deref()).map_err(std::io::Error::other)?;
     let leader_change = take_word(&mut args, "--leader-change")?.map(|w| w.parse::<u32>().map_err(|_| std::io::Error::other("--leader-change needs a day number"))).transpose()?;
     let memory_word = take_word(&mut args, "--memory")?;
@@ -946,6 +957,11 @@ fn main() -> std::io::Result<()> {
         town.sim.set_contact(false);
         town.sim.set_tidings(false);
     }
+    let integration_who = integration_word.as_deref().and_then(|w| {
+        let who = integration::choose(w, &town.sim.world().people);
+        if who.is_none() { eprintln!("--integration {w}: nobody in this town matches; nobody is measured"); }
+        who
+    });
     if timing { town.enable_timing(); }
     if speech_metrics { town.enable_metrics(); }
     if player_script {
@@ -990,10 +1006,13 @@ fn main() -> std::io::Result<()> {
         let evening = town.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
         advance_logged(&mut town, 18 * 3600 - 27_000, &mut tally, &mut speech_logs)?;
         if let Some(n) = memory_cap { town.soc.minds.cap_held(n); }
+        if let Some(who) = integration_who {
+            println!("{}", integration::line(&town.soc.minds, town.sim.world().people.len(), who, day, &tally.by_person));
+        }
         if let Some(log) = &mut predict_log { log.append(&town, day)?; }
         if let Some(log) = &mut pairs_log { log.append(day)?; }
         let m = town.sim.mood();
-        let Tally { talks, quarrels, incidents, tellings, attacks } = tally;
+        let Tally { talks, quarrels, incidents, tellings, attacks, .. } = tally;
         (talks_sum, quarrels_sum, mood_sum) = (talks_sum + talks, quarrels_sum + quarrels, mood_sum + percent(m.level()));
         println!(
             "{day:>3}  {:>6}% {:>6}% {:>8}% {:>4}%  {talks:>5} {quarrels:>8} {incidents:>9} {tellings:>8} {attacks:>7}  {outdoors:>8} {evening:>9}",
