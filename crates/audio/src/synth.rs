@@ -47,6 +47,17 @@ const BELL_INDEX: u32 = 5 << 15;
 /// soft electric piano) have only whole harmonics, so they sound in tune in a melody.
 const BELL_RATIO: [(u64, u64); 4] = [(7, 2), (4, 1), (3, 1), (1, 1)];
 
+/// Samples over which the last value of a note that is cut off fades away (about 4 ms). A note
+/// that replaces a sounding one, or a shot that ends above zero, would else leave a step in the
+/// wave: a click, plain to hear under soft instruments. Only the smooth waves get the fade: a
+/// pulse or noise is all steps already, and a fade under a drum would blunt it.
+const DECLICK: i64 = 96;
+
+/// Waves without steps of their own, where a cut is heard as a click.
+fn smooth(wave: Wave) -> bool {
+    matches!(wave, Wave::Triangle | Wave::Table(_) | Wave::Bell | Wave::Pluck)
+}
+
 /// Phase units (of 2^32 per turn) in one radian.
 const PER_RADIAN: i64 = 683_565_276;
 
@@ -252,6 +263,13 @@ pub struct Synth {
     lp: i64,
     /// Master gain applied before the soft limiter, 8.8 fixed point (256 is unity).
     master: i64,
+    /// The last sample each voice gave.
+    outs: [i64; VOICES],
+    /// What is left of each voice's cut-off note: the value at the cut and the samples of fade left.
+    tails: [(i64, i64); VOICES],
+    /// The voice's new note has not sounded yet: its first sample is taken off the tail, so
+    /// that the wave goes on from where the old note was.
+    fresh: [bool; VOICES],
 }
 
 /// Passes samples below 20000 unchanged and bends the rest smoothly toward 32767, never past it.
@@ -422,11 +440,27 @@ impl Synth {
     /// Makes a synthesizer with every voice silent.
     pub fn new() -> Self {
         let g = Gain { start: GAIN_FULL, target: GAIN_FULL, pos: 0, len: 0 };
-        Synth { voices: [None; VOICES], gains: [g; VOICES], dc: 0, env: 0, lp: 0, master: 256 }
+        Synth { voices: [None; VOICES], gains: [g; VOICES], dc: 0, env: 0, lp: 0, master: 256, outs: [0; VOICES], tails: [(0, 0); VOICES], fresh: [false; VOICES] }
+    }
+
+    /// Turns what a voice sounds right now into a short fade, before the voice is given a new note.
+    fn cut(&mut self, voice: usize) {
+        let Some(Some(old)) = self.voices.get(voice) else { return };
+        let wave = match old.kind {
+            Kind::Shot { note, .. } => note.wave,
+            Kind::Held(h) => h.ins.wave,
+        };
+        if smooth(wave) {
+            let (value, left) = self.tails[voice];
+            self.tails[voice] = (self.outs[voice] + value * left / DECLICK, DECLICK);
+            self.fresh[voice] = true;
+        }
+        self.outs[voice] = 0;
     }
 
     /// Starts a note on a voice (0 to 5), replacing what plays there. Other voice numbers are ignored.
     pub fn play(&mut self, voice: usize, note: Note) {
+        self.cut(voice);
         if let Some(slot) = self.voices.get_mut(voice) {
             *slot = Some(Voice::new(Kind::Shot { note, pos: 0 }, phase_step(note.pitch)));
         }
@@ -443,18 +477,40 @@ impl Synth {
         for s in out.iter_mut() {
             let mut sum = 0i64;
             let mut any = false;
-            for (slot, gain) in self.voices.iter_mut().zip(self.gains.iter_mut()) {
+            for (i, (slot, gain)) in self.voices.iter_mut().zip(self.gains.iter_mut()).enumerate() {
                 if let Some(v) = slot {
                     let end = match v.kind {
                         Kind::Shot { .. } => v.done(),
                         Kind::Held(h) => h.silent(),
                     };
                     if end {
+                        let wave = match v.kind {
+                            Kind::Shot { note, .. } => note.wave,
+                            Kind::Held(h) => h.ins.wave,
+                        };
                         *slot = None;
+                        if smooth(wave) {
+                            let (value, left) = self.tails[i];
+                            self.tails[i] = (self.outs[i] + value * left / DECLICK, DECLICK);
+                        }
+                        self.outs[i] = 0;
+                        self.fresh[i] = false;
                     } else {
-                        sum += v.sample(gain.cur()) as i64;
+                        let x = v.sample(gain.cur()) as i64;
+                        if self.fresh[i] {
+                            self.tails[i].0 -= x;
+                            self.fresh[i] = false;
+                        }
+                        self.outs[i] = x;
+                        sum += x;
                         any = true;
                     }
+                }
+                let (value, left) = self.tails[i];
+                if left > 0 {
+                    sum += value * left / DECLICK;
+                    self.tails[i].1 = left - 1;
+                    any = true;
                 }
                 if gain.pos < gain.len {
                     gain.pos += 1;
@@ -514,6 +570,7 @@ pub type Pitch16 = u16;
 impl Synth {
     /// Starts a held note on a voice with an instrument's envelope, replacing what plays there.
     pub fn note_on(&mut self, voice: usize, ins: Instrument, pitch: Pitch16) {
+        self.cut(voice);
         if let Some(slot) = self.voices.get_mut(voice) {
             let sus = ins.sustain as u64 * FULL / 255;
             let (stage, level) =
@@ -774,6 +831,57 @@ mod tests {
         let out = run(&mut s, 22050);
         let n = crossings(&out[11025..]);
         assert!(n > 105 && n < 155, "{n}");
+    }
+
+    /// The largest step between two neighbouring samples.
+    fn largest_step(v: &[i16]) -> i32 {
+        v.windows(2).map(|w| (i32::from(w[1]) - i32::from(w[0])).abs()).max().unwrap_or(0)
+    }
+
+    #[test]
+    fn a_note_that_replaces_a_sounding_one_does_not_click() {
+        let soft = Instrument { wave: Wave::Triangle, duty: 0, attack: 200, decay: 0, sustain: 255, release: 200, volume: 255, sweep: 0 };
+        let mut s = Synth::new();
+        s.note_on(0, soft, 48 * 16);
+        let mut heard = run(&mut s, 3000);
+        let inside = largest_step(&heard[1000..]);
+        let peak = heard[1000..].iter().map(|&x| i32::from(x).abs()).max().unwrap();
+        // Cut the note while its wave is near the top.
+        while i32::from(*heard.last().unwrap()).abs() * 10 < peak * 9 {
+            heard.extend(run(&mut s, 1));
+        }
+        let at = heard.len();
+        s.note_on(0, soft, 55 * 16);
+        heard.extend(run(&mut s, 600));
+        let across = largest_step(&heard[at - 1..]);
+        assert!(across <= inside * 3, "a step of {across} at the cut; {inside} inside the note");
+    }
+
+    #[test]
+    fn a_pulse_that_replaces_a_pulse_starts_as_it_did() {
+        // No fade under the hard waves: the second note's first samples are its own.
+        let hard = ins(Wave::Square, 2);
+        let mut alone = Synth::new();
+        alone.note_on(0, hard, 60 * 16);
+        let want = run(&mut alone, 300);
+        let mut s = Synth::new();
+        s.note_on(0, hard, 67 * 16);
+        run(&mut s, 3001);
+        s.note_on(0, hard, 60 * 16);
+        let got = run(&mut s, 300);
+        // The DC blocker and the low-pass remember the first note, so compare loosely.
+        let far = want.iter().zip(&got).filter(|(a, b)| (i32::from(**a) - i32::from(**b)).abs() > 2000).count();
+        assert!(far <= 6, "{far} samples differ");
+    }
+
+    #[test]
+    fn a_shot_that_ends_above_zero_fades_instead_of_stopping_dead() {
+        let mut s = Synth::new();
+        s.play(0, Note { wave: Wave::Triangle, pitch: 48, frames: 2000, volume: 255, decay: false });
+        let heard = run(&mut s, 2600);
+        let inside = largest_step(&heard[..1990]);
+        assert!(largest_step(&heard[1990..]) <= inside * 3, "{} at the end; {inside} inside", largest_step(&heard[1990..]));
+        assert!(heard[2300..].iter().all(|&x| x == 0), "and then it is silent");
     }
 
     /// How alike a bell note is to itself one period later, in parts of 1000 (1000 is periodic).
