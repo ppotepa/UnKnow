@@ -127,7 +127,11 @@ pub(super) fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
 
 /// "If you had come, I would have stayed.": the if clause, a comma, the consequence.
 pub(super) fn conditional(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading> {
-    let rest = core.strip_prefix("If ").or_else(|| core.strip_prefix("if "))?;
+    // "Unless it rains, we will start tomorrow." (row "unless"): an open if with its condition negated.
+    let (rest, unless) = match core.strip_prefix("Unless ").or_else(|| core.strip_prefix("unless ")) {
+        Some(r) => (r, true),
+        None => (core.strip_prefix("If ").or_else(|| core.strip_prefix("if "))?, false),
+    };
     let (cond, main) = rest.split_once(", ")?;
     // In an if clause "'d" is "had": "If you'd come" is "If you had come".
     let cond = cond.replace("'d ", " had ");
@@ -145,11 +149,13 @@ pub(super) fn conditional(core: &str, text: &str, cx: &LanguageContext) -> Optio
                 (None, None) if !cg.perfect && cg.tense == PTense::Present && mg.tense == PTense::Future => Some((IfKind::Open, None, Some(Tense::Future))),
                 _ => None,
             };
+            let plan = if unless { plan.filter(|p| p.0 == IfKind::Open) } else { plan };
             let Some((kind, tc, tm)) = plan else { continue };
             let (fc, fm) = (frame_with(cg, tc), frame_with(mg, tm));
             let fc = if cg.perfect { Frame { aspect: None, ..fc } } else { fc };
             let fm = if mg.perfect { Frame { aspect: None, ..fm } } else { fm };
             let (Some(mc_msg), Some(cc_msg)) = (part(mc, &fm, cx), part(cc, &fc, cx)) else { continue };
+            let cc_msg = if unless { match negated(cc_msg) { Some(m) => m, None => continue } } else { cc_msg };
             let Some(m) = over(Op::If(kind), None, &[&cc_msg, &mc_msg], &mc_msg) else { continue };
             if let Some(r) = found(&m, mc, text, &fm) {
                 return Some(r);
@@ -159,9 +165,21 @@ pub(super) fn conditional(core: &str, text: &str, cx: &LanguageContext) -> Optio
     None
 }
 
+/// The message with its event negated, or none when the root is not a plain positive event.
+fn negated(mut m: Message) -> Option<Message> {
+    match m.nodes.first_mut() {
+        Some(Node::Ev { attrs, .. }) if !attrs.negative => attrs.negative = true,
+        _ => return None,
+    }
+    Some(m)
+}
+
 /// "The baker said that you would come.", "I wonder whether the shop is ready.": a holder, the verb,
 /// and a clause (the clause is read as the reporting verb left it, then put back a step for a report).
 pub(super) fn attitude(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading> {
+    if let Some(r) = passive_told(core, text, cx) {
+        return Some(r);
+    }
     let words: Vec<&str> = core.trim_end_matches('.').split(' ').collect();
     for (i, w) in words.iter().enumerate() {
         let lw = w.to_lowercase();
@@ -225,6 +243,25 @@ pub(super) fn attitude(core: &str, text: &str, cx: &LanguageContext) -> Option<R
             }
         }
         return None;
+    }
+    None
+}
+
+/// "I was told that the inn serves hot meals." (row "passive reporting with told"): the told reading with an
+/// unknown teller, as for "X told me that ...".
+fn passive_told(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading> {
+    let rest = ["I was told that ", "I was told ", "We were told that ", "We were told "].iter().find_map(|p| core.strip_prefix(p))?;
+    for c in simple_clauses(&clauses_text(rest)) {
+        let mut frames = unshifted(&c.group);
+        frames.extend(super::joined_frames(&c.group));
+        frames.extend(frame_of(&c.group));
+        for f in frames {
+            let Some(inner) = part(&c, &f, cx) else { continue };
+            let m = Message { act: mcl::Act::Report, certainty: mcl::Certainty::Heard, source: mcl::Source::Told(Ent::Unknown), ..inner };
+            if m.validate().is_ok() && worded_as(&m, text) {
+                return found_as(m, &c, &f);
+            }
+        }
     }
     None
 }
@@ -345,8 +382,10 @@ const LINKERS: [&str; 6] = ["however", "moreover", "besides", "anyway", "instead
 /// bread is dear.") and the stress of "do" ("I do like bread."); what stood out is not kept, the line
 /// says the same thing without it, as the cleft does.
 pub(super) fn plain_of(text: &str) -> Option<String> {
+    let rewritten = synonyms(text);
+    let text = rewritten.as_deref().unwrap_or(text);
     let mut words: Vec<String> = text.split(' ').map(str::to_string).collect();
-    let mut changed = false;
+    let mut changed = rewritten.is_some();
     if let Some(first) = words.first() {
         let bare = first.trim_end_matches(',').to_lowercase();
         if LINKERS.contains(&bare.as_str()) && first.ends_with(',') && words.len() > 1 {
@@ -375,4 +414,58 @@ pub(super) fn plain_of(text: &str) -> Option<String> {
         }
     }
     Some(words.join(" "))
+}
+
+/// The words of the first letter's case put down where the word is one that is never a name.
+fn lower_first(q: &str) -> String {
+    let first = q.split(|c: char| !c.is_alphabetic() && c != '\'').next().unwrap_or("");
+    let plain = matches!(first, "The" | "There" | "It" | "We" | "You" | "They" | "This" | "That" | "He" | "She" | "My" | "Your" | "Our" | "A" | "An");
+    let mut cs = q.chars();
+    match cs.next() {
+        Some(c) if plain => c.to_lowercase().chain(cs).collect(),
+        _ => q.to_string(),
+    }
+}
+
+/// "Q provided that P." and "Q unless P." as "If P, q." and "Unless P, Q."
+fn fronted(text: &str, word: &str, lead: &str) -> Option<String> {
+    let body = text.trim_end_matches('.');
+    let at = body.find(&format!(" {word} "))?;
+    let (q, p) = (&body[..at], &body[at + word.len() + 2..]);
+    if q.is_empty() || p.is_empty() || text.ends_with('?') {
+        return None;
+    }
+    Some(format!("{lead} {p}, {}.", lower_first(q)))
+}
+
+/// Words that say what MCL says with a word the composer words otherwise (packet 6L1, group a): "provided that" is
+/// "if", "as soon as" is "after", "had better" and "be supposed to" are "should", "would rather" is "want to",
+/// and an "unless" behind its clause goes in front of it. None when the line has none of them.
+fn synonyms(text: &str) -> Option<String> {
+    let mut t = text.to_string();
+    let mut changed = false;
+    for (from, to) in [("Provided that ", "If "), ("As soon as ", "After "), (" as soon as ", " after "), ("'d better ", " should "), (" had better ", " should "), (" am supposed to ", " should "), (" is supposed to ", " should "), (" are supposed to ", " should "), (" was supposed to ", " should "), (" were supposed to ", " should ")] {
+        if t.contains(from) {
+            t = t.replace(from, to);
+            changed = true;
+        }
+    }
+    // "would rather" and "'d rather": "want to", with the verb's own -s for he, she and it.
+    for from in [" would rather ", "'d rather "] {
+        if let Some(at) = t.find(from) {
+            let subject = t[..at].rsplit(' ').next().unwrap_or("").to_lowercase();
+            let to = match subject.as_str() {
+                "i" | "you" | "we" | "they" => " want to ",
+                "he" | "she" | "it" => " wants to ",
+                _ => continue,
+            };
+            t = format!("{}{}{}", &t[..at], to, &t[at + from.len()..]);
+            changed = true;
+        }
+    }
+    if let Some(u) = fronted(&t, "provided that", "If").or_else(|| fronted(&t, "unless", "Unless")) {
+        t = u;
+        changed = true;
+    }
+    changed.then_some(t)
 }

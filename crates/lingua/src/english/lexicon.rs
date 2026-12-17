@@ -481,6 +481,7 @@ pub const QUALITY_WORDS: &[(&str, Quality)] = &[
     ("foggy", Quality::Foggy),
     ("rainy", Quality::Rainy),
     ("snowy", Quality::Snowy),
+    ("nearest", Quality::Nearest),
     ("pleased", Quality::Happy),
 ];
 

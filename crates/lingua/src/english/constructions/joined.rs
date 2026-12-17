@@ -316,9 +316,14 @@ fn conditional(
     let mut c = b.clause(cid, cneg, &statement_shape()?)?;
     let mut m = b.clause(mid, mneg, shape)?;
     set_tenses(&mut c.verb, &mut m.verb, kind);
+    // "Unless it rains, we will start tomorrow." (6L1, row "unless"): an open if whose condition is negated is said with "unless" and the condition positive.
+    let unless = kind == IfKind::Open && c.verb.negative && c.verb.modal.is_none();
+    if unless {
+        c.verb.negative = false;
+    }
     // The unlikely if takes "were" for "be" (the subjunctive); the counterfactual's "had been" needs none.
     let subjunctive = kind == IfKind::Unlikely && c.verb.lemma == "be" && c.verb.modal.is_none();
-    let mut words = vec!["if".to_string()];
+    let mut words = vec![if unless { "unless" } else { "if" }.to_string()];
     words.extend(segment_with(&c, style, subjunctive)?);
     if let Some(last) = words.last_mut() {
         last.push(',');

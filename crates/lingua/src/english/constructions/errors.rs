@@ -170,3 +170,90 @@ pub fn slip(text: &str, p: &Profile, key: u64) -> (String, Option<Slip>) {
 pub fn key_of(text: &str) -> u64 {
     Hash64::new().bytes(text.as_bytes()).finish()
 }
+
+const PREPOSITIONS: [&str; 10] = ["in", "at", "on", "to", "from", "into", "of", "for", "with", "by"];
+const MODALS: [&str; 9] = ["can", "will", "would", "should", "must", "may", "might", "could", "shall"];
+const NOT_NAMES: [&str; 22] = [
+    "the", "a", "an", "this", "that", "my", "your", "his", "her", "our", "their", "i", "we", "you", "they", "there", "what", "who",
+    "where", "when", "how", "why",
+];
+
+/// The line with one slip undone, for each kind that has a place (packet 6L4, the reader's side), the cheapest
+/// first and at most eight: a regularised past made irregular again ("goed" to "went"), a base form after he,
+/// she, it or a name made third person ("he go" to "he goes", "he are" to "he is"), and a missing article
+/// before a known noun after a verb or a preposition ("to inn" to "to the inn"). The reader tries each as the
+/// line and keeps the first that it reads.
+pub fn mend(text: &str) -> Vec<String> {
+    let toks = tokens(text);
+    let word = |i: usize| text[toks[i].at..toks[i].end].to_string();
+    let mut out: Vec<String> = Vec::new();
+    // A regular past of an irregular verb.
+    for (i, t) in toks.iter().enumerate() {
+        let low = text[t.at..t.end].to_lowercase();
+        if !low.ends_with("ed") {
+            continue;
+        }
+        if let Some(v) = IRREGULAR_VERBS.iter().find(|v| v.0 != "be" && v.1 != low && regular_past(v.0) == low) {
+            out.push(replace(text, &toks[i], v.1));
+        }
+    }
+    // A base form where the subject asks for the third person.
+    for i in 1..toks.len() {
+        let subject = word(i - 1);
+        let sl = subject.to_lowercase();
+        let pronoun = matches!(sl.as_str(), "he" | "she" | "it");
+        let name = subject.chars().next().is_some_and(char::is_uppercase)
+            && !NOT_NAMES.contains(&sl.as_str())
+            && i > 0
+            && analyse(&sl).is_empty();
+        if !(pronoun || name) {
+            continue;
+        }
+        let w = word(i).to_lowercase();
+        if MODALS.contains(&w.as_str()) {
+            continue;
+        }
+        let third = match w.as_str() {
+            "are" => Some("is".to_string()),
+            "have" => Some("has".to_string()),
+            "do" => Some("does".to_string()),
+            "don't" => Some("doesn't".to_string()),
+            "aren't" => Some("isn't".to_string()),
+            "go" => Some("goes".to_string()),
+            _ => {
+                let a = analyse(&w);
+                let base = a.iter().any(|x| x.cat == Cat::Verb && x.features == Features::Verb(VForm::Base) && x.lemma == w);
+                let only_verb = a.iter().all(|x| x.cat == Cat::Verb);
+                (base && only_verb).then(|| crate::english::morph::verb_form(&w, VForm::Third))
+            }
+        };
+        if let Some(n) = third {
+            out.push(replace(text, &toks[i], &n));
+        }
+    }
+    // A missing article before a singular noun that follows a verb or a preposition.
+    for i in 1..toks.len() {
+        let prev = word(i - 1).to_lowercase();
+        let w = word(i).to_lowercase();
+        let after_verb = PREPOSITIONS.contains(&prev.as_str())
+            || analyse(&prev).iter().any(|x| x.cat == Cat::Verb && matches!(x.features, Features::Verb(_)));
+        if !after_verb || prev == "to" && analyse(&w).iter().any(|x| x.cat == Cat::Verb) {
+            continue;
+        }
+        let a = analyse(&w);
+        let noun = !a.is_empty()
+            && a.iter().all(|x| x.cat == Cat::Noun && x.features == Features::Noun(crate::english::morph::NForm::Singular))
+            && !crate::english::irregular::UNCOUNTABLE.contains(&w.as_str());
+        if noun {
+            out.push(format!("{}the {}", &text[..toks[i].at], &text[toks[i].at..]));
+        }
+    }
+    let mut seen: Vec<String> = Vec::new();
+    for c in out {
+        if c != text && !seen.contains(&c) {
+            seen.push(c);
+        }
+    }
+    seen.truncate(8);
+    seen
+}

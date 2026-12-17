@@ -306,11 +306,12 @@ pub enum Quality {
     Foggy,
     Rainy,
     Snowy,
+    Nearest,
 }
 
 impl Quality {
     /// The qualities added with legend version 2, in the order of the legend.
-    pub const MORE: [Quality; 60] = [
+    pub const MORE: [Quality; 61] = [
         Quality::Hot,
         Quality::Cold,
         Quality::Warm,
@@ -371,6 +372,7 @@ impl Quality {
         Quality::Foggy,
         Quality::Rainy,
         Quality::Snowy,
+        Quality::Nearest,
     ];
 
     /// The row of the legend, for the qualities that have one: "right" and "sure" are not
@@ -445,6 +447,7 @@ impl Quality {
             Quality::Foggy => M(323),
             Quality::Rainy => M(324),
             Quality::Snowy => M(325),
+            Quality::Nearest => M(326),
         })
     }
 
