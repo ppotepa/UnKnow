@@ -285,6 +285,9 @@ use crate::mcl::{Attrs, Message, Node, NodeId, Op, Role};
 
 const PREPS: [&str; 8] = ["in", "at", "on", "to", "for", "from", "with", "about"];
 const DETS: [&str; 7] = ["the", "a", "an", "this", "that", "some", "any"];
+/// The possessive determiners the reader takes as the holder of a thing ("my axe": `Desc.of`, 6L7). "her" is
+/// a pronoun first and is not read as one.
+const POSS: [&str; 5] = ["my", "your", "his", "our", "their"];
 /// Words that name a day: they end a noun group before them ("the bread today").
 const DAY_WORDS: [&str; 4] = ["today", "yesterday", "tomorrow", "tonight"];
 const PRONOUNS: [&str; 18] = [
@@ -370,9 +373,28 @@ fn is_name(w: &str) -> bool {
         && entries_for(&lower(w)).next().is_none()
 }
 
-/// As [`node_of`], a name of the words being put in `names` and standing as `Ent::Name`.
+/// As [`node_of`], a name of the words being put in `names` and standing as `Ent::Name`. A possessive noun
+/// group ("my axe") is not read here (it needs a holder node: [`node_of_h`]).
 fn node_of_n(words: &[String], cx: &LanguageContext, names: &mut Vec<String>) -> Option<Node> {
+    let mut holder = None;
+    node_of_h(words, cx, names, &mut holder).filter(|_| holder.is_none())
+}
+
+/// As [`node_of_n`], and a possessive noun group read too: "my axe" is the axe with the speaker as its
+/// holder, put in `holder` for the caller to place as a node of its own and point `of` at.
+fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<String>, holder: &mut Option<Ent>) -> Option<Node> {
     let lw: Vec<String> = words.iter().map(|w| lower(w)).collect();
+    if words.len() > 1 && POSS.contains(&lw[0].as_str()) {
+        let h = match lw[0].as_str() {
+            "my" | "our" => Ent::Speaker,
+            "your" => Ent::Addressee,
+            "his" => bound("he", cx),
+            _ => Ent::Unknown,
+        };
+        let (c, _) = noun_concept(&words[1..])?;
+        *holder = Some(h);
+        return Some(Node::En(Ent::Desc { concept: c, count: None, qualities: vec![], of: None, given: true }));
+    }
     if let [w] = lw.as_slice() {
         return Some(Node::En(match w.as_str() {
             "i" | "me" | "myself" | "we" | "us" => Ent::Speaker,
@@ -436,7 +458,7 @@ fn comps_of(rest: &[String], at: usize, be: bool) -> Option<Vec<Comps>> {
             return Some(k + 1);
         }
         let numeric = lw[k].parse::<u32>().is_ok() || number_word(t).is_some();
-        if DETS.contains(&t) || numeric {
+        if DETS.contains(&t) || POSS.contains(&t) || numeric {
             let mut j = k + 1;
             while j < lw.len() && !PREPS.contains(&lw[j].as_str()) && !DETS.contains(&lw[j].as_str()) && !PRONOUNS.contains(&lw[j].as_str()) && !DAY_WORDS.contains(&lw[j].as_str()) {
                 j += 1;
@@ -530,7 +552,8 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
             RRole::Topic => Role::Topic,
             RRole::Manner | RRole::Owner => return None,
         };
-        let node = if feel && span.start >= ns { legend::concept("Good").map(|g| Node::En(Ent::Desc { concept: g, count: None, qualities: vec![], of: None, given: false })) } else { node_of_n(&words[span.clone()], cx, &mut names) };
+        let mut holder = None;
+        let node = if feel && span.start >= ns { legend::concept("Good").map(|g| Node::En(Ent::Desc { concept: g, count: None, qualities: vec![], of: None, given: false })) } else { node_of_h(&words[span.clone()], cx, &mut names, &mut holder) };
         let is_adj_comp = comps.iter().any(|k| matches!(k, Comps::Adj(s) if *s == span));
         let node = match node {
             Some(n) => n,
@@ -569,6 +592,15 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
         taken.push(mr);
         leaves.push(node);
         roles.push((mr, NodeId(leaves.len() as u8)));
+        // "my axe": the holder is a node of its own after the thing, and the thing's `of` points at it
+        if let Some(h) = holder {
+            let at = leaves.len() - 1;
+            leaves.push(Node::En(h));
+            let id = NodeId(leaves.len() as u8);
+            if let Node::En(Ent::Desc { of, .. }) = &mut leaves[at] {
+                *of = Some(id);
+            }
+        }
     }
     // "Bran stole the bread": from whom is not said, as an unknown source (the composer leaves it out)
     if name == "Steal" && !roles.iter().any(|(r, _)| *r == Role::Source) {
@@ -662,6 +694,23 @@ fn without_any(text: &str) -> Option<String> {
     Some(out.join(" "))
 }
 
+/// MCL has no "no" before a thing: "I have no bread." is the message of "I don't have bread." (6L9). The line
+/// with "have no" or "has no" said with the negation on the verb, or none when it has neither.
+fn without_no(text: &str) -> Option<String> {
+    let words: Vec<&str> = text.split(' ').collect();
+    let i = words.iter().position(|w| w.eq_ignore_ascii_case("no"))?;
+    let verb = words.get(i.checked_sub(1)?)?.to_lowercase();
+    let neg = match verb.as_str() {
+        "have" => "don't have",
+        "has" => "doesn't have",
+        _ => return None,
+    };
+    let mut out: Vec<String> = words[..i - 1].iter().map(|w| w.to_string()).collect();
+    out.push(neg.to_string());
+    out.extend(words[i + 1..].iter().map(|w| w.to_string()));
+    Some(out.join(" "))
+}
+
 /// The reading of a message that the composer says as the line, under the first act that does.
 fn found(m: &Message, c: &Clause, text: &str, f: &Frame) -> Option<Reading> {
     let asks = text.ends_with('?');
@@ -671,7 +720,7 @@ fn found(m: &Message, c: &Clause, text: &str, f: &Frame) -> Option<Reading> {
         }
         let cand = Message { act, ..m.clone() };
         // MCL has no "any": a line that says it ("Do you have any bread?") is the message that says the line without it.
-        if worded_as(&cand, text) || (without_any(text).is_some_and(|t| worded_as(&cand, &t))) {
+        if worded_as(&cand, text) || (without_any(text).is_some_and(|t| worded_as(&cand, &t))) || without_no(text).is_some_and(|t| worded_as(&cand, &t)) {
             let event = cand.nodes.iter().find_map(|n| match n {
                 Node::Ev { concept, .. } => super::adapt::from_legend(*concept),
                 _ => None,
@@ -699,7 +748,12 @@ fn found(m: &Message, c: &Clause, text: &str, f: &Frame) -> Option<Reading> {
 
 /// The reading of the line by its words alone, when the composer says it back with them.
 fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
+    // "I have no bread." is read as "I don't have bread." and said back either way (`found`)
+    let negated = without_no(text);
     let mut cores: Vec<&str> = vec![text];
+    if let Some(n) = negated.as_deref() {
+        cores.push(n);
+    }
     for o in OPENERS {
         if let Some(rest) = text.strip_prefix(o) {
             cores.push(rest);

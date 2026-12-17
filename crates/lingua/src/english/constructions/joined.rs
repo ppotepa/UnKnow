@@ -503,7 +503,8 @@ fn is_habit(m: &Message, id: NodeId) -> bool {
 }
 
 /// Reported speech goes back one step: "can" to "could", "may" to "might", "will" to "would", a
-/// present to a past, a past to a past perfect, a present perfect to a past perfect.
+/// present to a past, a present perfect to a past perfect. A simple past stays as it is ("Ilse said Bran
+/// took the loaf.", as speech has it; 6L9): the past perfect is not needed to place it before the saying.
 fn backshift(v: &mut VerbGroup) {
     match v.modal {
         Some(Modal::Can) => v.modal = Some(Modal::Could),
@@ -515,8 +516,6 @@ fn backshift(v: &mut VerbGroup) {
                 v.modal = Some(Modal::Would);
             } else if v.tense == Tense::Present {
                 v.tense = Tense::Past;
-            } else if !v.perfect {
-                v.perfect = true;
             }
         }
     }

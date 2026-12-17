@@ -46,7 +46,7 @@ pub struct Entry {
 /// Every entry: the present lexicon, every verb of the valency, every irregular word, the nouns of
 /// the legend and common adjectives and adverbs.
 #[allow(clippy::large_const_arrays)]
-pub const ENTRIES: [Entry; 999] = [
+pub const ENTRIES: [Entry; 1001] = [
     Entry { lemma: "person", cat: Cat::Noun, concept: Some(Concept(62)), irregular: Some(&["people", "persons"]), class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "man", cat: Cat::Noun, concept: Some(Concept(63)), irregular: Some(&["men"]), class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "woman", cat: Cat::Noun, concept: Some(Concept(64)), irregular: Some(&["women"]), class: None, register: Register::Neutral, level: Level::A1 },
@@ -699,6 +699,8 @@ pub const ENTRIES: [Entry; 999] = [
     Entry { lemma: "hay", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::B2 },
     Entry { lemma: "grain", cat: Cat::Noun, concept: Some(Concept(158)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "mill", cat: Cat::Noun, concept: Some(Concept(293)), irregular: None, class: None, register: Register::Neutral, level: Level::B1 },
+    Entry { lemma: "forge", cat: Cat::Noun, concept: Some(Concept(317)), irregular: None, class: None, register: Register::Neutral, level: Level::B1 },
+    Entry { lemma: "purse", cat: Cat::Noun, concept: Some(Concept(318)), irregular: None, class: None, register: Register::Neutral, level: Level::B1 },
     Entry { lemma: "oven", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::B1 },
     Entry { lemma: "soup", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "cheese", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },

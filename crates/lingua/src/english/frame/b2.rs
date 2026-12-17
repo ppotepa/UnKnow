@@ -173,6 +173,8 @@ pub(super) fn attitude(core: &str, text: &str, cx: &LanguageContext) -> Option<R
                 Some(n) if n == "whether" || n == "if" => (Op::AsksWhether, 2),
                 _ => continue,
             },
+            // "I want to go home.": the holder wants the event of which it is the agent (6L7; `Say::infinitive`)
+            "want" | "wants" if words.get(i + 1).is_some_and(|n| n.eq_ignore_ascii_case("to")) => (Op::Wants, 2),
             _ => continue,
         };
         if i == 0 {
@@ -184,7 +186,8 @@ pub(super) fn attitude(core: &str, text: &str, cx: &LanguageContext) -> Option<R
         if !matches!(holder, Node::En(_)) {
             return None;
         }
-        let rest = words[i + skip..].join(" ");
+        // the event wanted has the holder as its subject: "I want to go home" reads "I go home" inside
+        let rest = if op == Op::Wants { format!("{} {}", holder_words.join(" "), words[i + skip..].join(" ")) } else { words[i + skip..].join(" ") };
         for c in simple_clauses(&clauses_text(&rest)) {
             let frames = if op == Op::Says || matches!(op, Op::Believes | Op::Knows) {
                 let mut v = unshifted(&c.group);
@@ -205,7 +208,7 @@ pub(super) fn attitude(core: &str, text: &str, cx: &LanguageContext) -> Option<R
                     like.certainty = mcl::Certainty::Heard;
                     like.source = mcl::Source::Told(who);
                 }
-                if matches!(op, Op::Believes | Op::Knows) {
+                if matches!(op, Op::Believes | Op::Knows | Op::Wants) {
                     // what the holder holds is said under any act: the line's opening and the act's own words decide
                     for merge in [false, true] {
                         let Some(m) = over_named(op, Some(holder.clone()), hnames.clone(), &[&inner], &like, merge) else { continue };

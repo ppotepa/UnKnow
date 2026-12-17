@@ -316,3 +316,5 @@ Helper	person	-	one who helps; 5L7
 Hear	event	agent [theme topic]	take in by the ear; 5L7
 Use	event	agent theme [purpose]	put a thing to its work; 5L7
 Wash	event	agent [theme]	make clean; 5L7
+Forge	place	-	a smith's hearth and workplace; 6L9
+Purse	thing	[amount holder place]	a small bag for coins; 6L9

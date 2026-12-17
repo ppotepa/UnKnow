@@ -718,10 +718,13 @@ impl<'a> B<'a> {
         }
         if let Some(o) = of {
             match self.node(o) {
-                // "the baker's workshop" would be the English; the possessive of a noun is not written
-                // yet, so "the workshop of the baker" is not composed.
+                // "the baker's workshop": a noun owner of one word, with no owner of its own (6L8).
+                Some(Node::En(Ent::Desc { concept, given, of: None, count: None | Some(1), .. })) => {
+                    let word = ENTRIES.iter().find(|e| e.cat == Cat::Noun && e.concept == Some(*concept)).map(|e| e.lemma).ok_or(Gap::Unsupported("an owner with no noun"))?;
+                    det = Det::Genitive(format!("{} {word}", if *given { "the" } else { "a" }));
+                }
                 Some(Node::En(Ent::Desc { .. })) => {
-                    return Err(Gap::Unsupported("an owner that is a noun: the possessive is not written yet"));
+                    return Err(Gap::Unsupported("an owner that is a noun with an owner or a number"));
                 }
                 Some(Node::En(Ent::Name(k))) => {
                     let name = self.m.names.get(*k as usize).ok_or(Gap::Unsupported("a name that is not carried"))?;
