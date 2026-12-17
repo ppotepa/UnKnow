@@ -744,6 +744,7 @@ fn main() -> std::io::Result<()> {
   --council N               A council of N people (2 to 9) in place of one leader (packet 8S1; turns the chain on): its members hear different reports, sit every 3 days, and vote the tax and the decrees by majority; its chair has the median character\n\
   --plant-rumour WHO:DAY    On that day (1 is the first) the person WHO is given one rumour, an incident at the square held as hearsay (E-05)\n\
   --plant-false WHO:DAY     On that day the person WHO is given a false belief held as told: that the next person feels contempt for the one after (E-06)\n\
+  --newcomer N|TRADE        Before day 1 person N (or the first of that trade) becomes a newcomer: trade newcomer, no relation, belief or memory of them held by others, none of theirs of others (E-14; use with --integration newcomer)\n\
   --remove-person N|TRADE   Person N (or the first person of that trade, e.g. baker) leaves the town at the start: no work, meals or talk of their own, and the leader's chain stops asking them (E-08; needs --living on)\n\
   --no-talk                 Residents do not speak of their own accord, nobody meets and no tidings come from afar (E-09)\n\
   --integration WHO         Each day print the integration of person WHO (a number, or newcomer: the first person with that trade) beside the median villager: trusted_by, known_by, talks (E-14; read-only)\n\
@@ -791,6 +792,7 @@ fn main() -> std::io::Result<()> {
     let plant_rumour = take_word(&mut args, "--plant-rumour")?.map(|w| plant_arg(&w, "--plant-rumour")).transpose()?;
     let plant_false = take_word(&mut args, "--plant-false")?.map(|w| plant_arg(&w, "--plant-false")).transpose()?;
     let remove_person = take_word(&mut args, "--remove-person")?;
+    let newcomer = take_word(&mut args, "--newcomer")?;
     let no_talk = args.iter().any(|a| a == "--no-talk");
     args.retain(|a| a != "--no-talk");
     let memory_cap = take_word(&mut args, "--memory-cap")?
@@ -958,6 +960,21 @@ fn main() -> std::io::Result<()> {
                 run.chain.lead.leader.character = c.council.chair.character;
             }
         }
+    }
+    if let Some(word) = newcomer {
+        // a person number, or a trade: the first person with it becomes a newcomer: a stranger to the town, the town strangers to them
+        let who = match word.parse::<u32>() {
+            Ok(n) => n,
+            Err(_) => town.sim.world().people.iter().position(|p| p.trade == word).map(|i| i as u32)
+                .ok_or_else(|| std::io::Error::other(format!("--newcomer {word}: no person has that trade")))?,
+        };
+        if who as usize >= town.sim.world().people.len() {
+            return Err(std::io::Error::other("--newcomer names a person who is not in the town"));
+        }
+        let was = town.sim.world().people[who as usize].trade.clone();
+        town.sim.set_trade(kernel::PersonId(who), "newcomer");
+        town.soc.minds.forget_person(kernel::PersonId(who));
+        println!("newcomer: person {who} (was {was})");
     }
     if let Some(word) = remove_person {
         // a person number, or a trade ("baker": the first person with that trade)

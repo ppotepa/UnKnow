@@ -266,6 +266,25 @@ impl Minds {
         match row.binary_search_by_key(&to.0, |e| e.0) { Ok(i) => row[i].1 = new, Err(i) => row.insert(i, (to.0, new)) }
     }
 
+    /// Makes `who` a stranger to the town and the town strangers to them (E-14, a newcomer): every
+    /// relation, belief, memory, trust record and view of what the other knows, that `who` holds or
+    /// that others hold about them, is dropped. Time-scoped state beliefs and nested chains are kept.
+    pub fn forget_person(&mut self, who: PersonId) {
+        if let Some(list) = self.beliefs.get_mut(who.index()) { list.clear(); }
+        if let Some(list) = self.memories.get_mut(who.index()) { list.clear(); }
+        for list in &mut self.beliefs { list.retain(|h| !h.claim.involves(who)); }
+        for i in 0..self.memories.len() {
+            self.memories[i].retain(|m| !m.view.claim.involves(who));
+            self.refresh(PersonId(i as u32));
+        }
+        self.relations.retain(|&(a, b), _| a != who && b != who);
+        self.rows.retain(|r| r.0 != who.0);
+        for r in &mut self.rows { r.1.retain(|e| e.0 != who.0); }
+        self.rows.retain(|r| !r.1.is_empty());
+        self.standing.take();
+        self.others.forget(who);
+    }
+
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
         h.u32(self.next_memory).u32(self.next_origin).u64(self.memories.len() as u64);

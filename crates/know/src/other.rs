@@ -94,6 +94,14 @@ pub(crate) struct Others {
 }
 
 impl Others {
+    /// Drops every trust record, pending report and view that has `who` as holder or as the other person.
+    pub(crate) fn forget(&mut self, who: PersonId) {
+        self.trust.retain(|&(a, b, _), _| a != who && b != who);
+        self.views.retain(|&(a, b), _| a != who && b != who);
+        self.pending.remove(&who);
+        for list in self.pending.values_mut() { list.retain(|p| p.reporter != who); }
+    }
+
     pub(crate) fn is_empty(&self) -> bool { self.trust.is_empty() && self.views.is_empty() && self.pending.is_empty() }
 
     pub(crate) fn hash_into(&self, h: &mut Hash64) {

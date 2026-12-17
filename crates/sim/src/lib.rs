@@ -556,6 +556,11 @@ impl Sim {
     }
 
     /// Sets a person's tension, as of now.
+    /// Gives a person a trade word (E-14: `--newcomer` makes one a newcomer before the first day).
+    pub fn set_trade(&mut self, who: PersonId, trade: &str) {
+        if let Some(p) = self.world.people.get_mut(who.index()) { p.trade = trade.to_string(); }
+    }
+
     pub fn set_tension(&mut self, who: PersonId, t: Tension) {
         self.tension[who.index()] = t;
         self.stamp[who.index()] = self.now.0;

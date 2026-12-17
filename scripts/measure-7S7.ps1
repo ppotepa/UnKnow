@@ -7,8 +7,8 @@
    -Days, -Seeds and -Only (arm names, comma separated) shorten a run for a check; the read mode takes the same.
  Arms: ctl (control); e05 --plant-rumour 3:5 (with --speech-log); e06 --plant-false 3:5; e08 --remove-person cook
  (the baker of the living town is the person whose trade is "cook"; "baker" is no trade); e09 --no-talk;
- e10-16 and e10-64 --memory-cap N; e14 --integration newcomer (the generated town has no person with that trade yet,
- so the log says so and nobody is measured); e14-p0 --integration 0, the host, as a stand-in so the measure shows.
+ e10-16 and e10-64 --memory-cap N; e14 --newcomer farmer --integration newcomer (the first farmer, a trade every seed 1 to 5 has,
+ becomes a newcomer before day 1: a stranger to the town; the integration lines show how they are known, trusted and talked with).
  The planted belief's holders are the "planted-held" lines the headless run prints under --plant-rumour/--plant-false.
 #>
 param(
@@ -31,8 +31,7 @@ $arms = [ordered]@{
     'e09'    = @('--no-talk')
     'e10-16' = @('--memory-cap', '16')
     'e10-64' = @('--memory-cap', '64')
-    'e14'    = @('--integration', 'newcomer')
-    'e14-p0' = @('--integration', '0')
+    'e14'    = @('--newcomer', 'farmer', '--integration', 'newcomer')
 }
 if ($Only) {
     $want = $Only -split ','
@@ -53,7 +52,7 @@ function Format-Row($s, $r, $extra) {
 $titles = @{
     'ctl' = 'Control (no experiment)'; 'e05' = 'E-05: a rumour planted in person 3 on day 5'; 'e06' = 'E-06: a false belief planted in person 3 on day 5'
     'e08' = 'E-08: the cook (the baker of the living town) removed'; 'e09' = 'E-09: no talk'; 'e10-16' = 'E-10: memory cap 16'; 'e10-64' = 'E-10: memory cap 64'
-    'e14' = 'E-14: a newcomer (--integration newcomer)'; 'e14-p0' = 'E-14 stand-in: person 0 (the host)'
+    'e14' = 'E-14: a newcomer (the first farmer made one)'
 }
 foreach ($arm in $arms.Keys) {
     Write-Output ''
