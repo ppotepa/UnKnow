@@ -2048,11 +2048,13 @@ The dialogue lab (`uknown-headless dialogs`, its `CtxView`) and the said corpus 
 
 All of it builds on MCL ids and concepts, not on `Content`, `Mention` or `Referent`, so 6L5 can still remove the older types; the switches keep `dev` and today's pins unchanged until the owner turns them on in `full`.
 
-### 16.10 Decisions asked of the owner
+### 16.10 Owner's decisions (2026-12-17)
 
-1. The principle of 16.1 as a decision of the foundation: memory holds meaning, synonyms only at the edges.
-2. Wider memory: a claim may hold any valid legend message (16.6), which changes runs and hashes when it is on.
-3. One dictionary of concepts in `lingua`, with the closed relations of 16.6, replacing the six hand tables.
-4. The names: **focus** for the talk's working memory and **listening** for the level per listener (attention, heed and engagement are taken).
-5. Whether listening may end a player's talk on its own ("Bored") and whether a villager may doubt the player aloud.
-6. The order: the dictionary and wider memory first (the memory is the game's base), then focus, then listening; or focus first (the conversation is what the player sees).
+Decided by the owner on 2026-12-17 (foundation decision 56):
+
+1. **Memory holds meaning, synonyms only at the edges** (16.1): in force. No answer reads ground truth the speaker neither perceives nor holds in memory.
+2. **Wider memory** (16.6): in force for organic play (`--profile full`, switch `wide-memory`); `Claim` holds any valid legend message while keeping existing 20-verb bytes and order keys unchanged.
+3. **One dictionary of concepts** (`mcl/dict.rs`) and **one world-concept bridge** (`town/src/concepts.rs`): in force, replacing the scattered hand tables.
+4. **Names**: **focus** for the talk's working memory and **listening** for the 0 to 100 level per listener.
+5. **Autonomy in talk**: a low-listening villager may end a player's talk (`Leaving::Bored` / `Busy` after visible signs) and an attentive villager (`listening >= 60`) with a contrary memory may voice doubt aloud.
+6. **Order and primary target**: organic play (`--profile full` / `--organic all`) is the primary target; sub-switches in `Organic` exist only to speed up and isolate tests. Build bottom-up: dictionary and world bridge first, then wider memory, recall and joined answers, focus and QUD, reference forms, personal synonyms, and listening.

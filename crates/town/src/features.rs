@@ -29,15 +29,30 @@ pub struct Organic {
     pub presume: bool,
     /// What a speaker says of their state leads to an offer (packet OH).
     pub infer: bool,
+    /// Memory holds any valid legend message and resident knowledge as claims (stage 9).
+    pub wide_memory: bool,
+    /// One focus and open-question store per talk, with givenness forms (stage 9).
+    pub focus: bool,
+    /// Dynamic listening level per member, gating sureness, doubt and leave-taking (stage 9).
+    pub listening: bool,
+    /// Stable personal synonyms chosen per speaker (stage 9).
+    pub synonyms: bool,
 }
 
 impl Organic {
     /// The names `--organic` takes, in the order of the fields.
-    pub const NAMES: [&'static str; 10] = ["overhear", "episodes", "turns", "native-vocab", "idiolect", "ladder", "repair", "deceit", "presume", "infer"];
+    pub const NAMES: [&'static str; 14] = [
+        "overhear", "episodes", "turns", "native-vocab", "idiolect", "ladder", "repair", "deceit", "presume", "infer",
+        "wide-memory", "focus", "listening", "synonyms",
+    ];
 
     /// Every feature on.
     pub const fn all() -> Organic {
-        Organic { overhear: true, episodes: true, turns: true, native_vocab: true, idiolect: true, ladder: true, repair: true, deceit: true, presume: true, infer: true }
+        Organic {
+            overhear: true, episodes: true, turns: true, native_vocab: true, idiolect: true,
+            ladder: true, repair: true, deceit: true, presume: true, infer: true,
+            wide_memory: true, focus: true, listening: true, synonyms: true,
+        }
     }
 
     fn field(&mut self, name: &str) -> Option<&mut bool> {
@@ -52,6 +67,10 @@ impl Organic {
             "deceit" => &mut self.deceit,
             "presume" => &mut self.presume,
             "infer" => &mut self.infer,
+            "wide-memory" => &mut self.wide_memory,
+            "focus" => &mut self.focus,
+            "listening" => &mut self.listening,
+            "synonyms" => &mut self.synonyms,
             _ => return None,
         })
     }
