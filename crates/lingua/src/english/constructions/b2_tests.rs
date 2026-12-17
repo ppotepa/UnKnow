@@ -142,6 +142,8 @@ const PLAIN_READ: &[(&str, &str, &str)] = &[
     ("You had better hurry.", "You had better sell bread.", "You should sell bread."),
     ("You are supposed to pay first.", "You're supposed to sell bread.", "You should sell bread."),
     ("Unless it rains, we start tomorrow.", "I'll go unless you come.", "Unless you come, I'll go."),
+    ("I will pay provided that the bread is fresh.", "I'll buy bread provided that the shop is ready.", "If the shop is ready, I'll buy bread."),
+    ("I'd rather stay here tonight.", "I'd rather sell bread.", "I want to sell bread."),
 ];
 
 #[test]

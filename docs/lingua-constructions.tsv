@@ -119,7 +119,7 @@ B2	conditional	second conditional	If I had more money, I would rent a room.	yes	
 B2	conditional	third conditional	If you had told me, I would have come.	yes	yes	yes
 B2	conditional	mixed conditional	If I had left earlier, I would be at home now.	yes	yes	yes
 B2	conditional	unless	Unless it rains, we start tomorrow.	yes	yes	yes
-B2	conditional	provided that	I will pay provided that the bread is fresh.	no	no	
+B2	conditional	provided that	I will pay provided that the bread is fresh.	yes	no	
 B2	conditional	wish with the past	I wish I had more coins.	yes	yes	yes
 B2	conditional	in case	Take a rope in case the road is wet.	yes	yes	yes
 B2	conditional	as if	He talks as if he knew the mayor.	yes	yes	yes
@@ -133,7 +133,7 @@ B2	modal	can't be as deduction	He can't be the mayor.	yes	yes	yes
 B2	modal	might be as a guess	That might be the smith.	yes	yes	yes
 B2	modal	must have as past deduction	She must have left already.	yes	yes	yes
 B2	modal	should have as regret	I should have come earlier.	yes	yes	yes
-B2	modal	would rather	I'd rather stay here tonight.	no	no	
+B2	modal	would rather	I'd rather stay here tonight.	yes	no	
 B2	modal	be supposed to	You are supposed to pay first.	yes	no	
 B2	modal	had better	You had better hurry.	yes	no	
 B2	passive	passive with a by-agent	The wall was built by the smith.	no	no	

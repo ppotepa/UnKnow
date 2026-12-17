@@ -1074,6 +1074,55 @@ fn has_own_binding(text: &str, cx: &LanguageContext) -> bool {
     })
 }
 
+/// The words of a line as MCL keeps them: lower case, contractions open, and what the message does not carry left out
+/// (articles, "please", "just", "a loaf of", "possibly"), "could" as "can", "going to" as "will", "this" as "the",
+/// the part of the night or the day as the day.
+fn loose(text: &str) -> String {
+    let mut t = format!(" {} ", text.to_lowercase().replace(['?', '.', ',', '!'], " "));
+    for (from, to) in [
+        ("'ll ", " will "), ("'m ", " am "), ("n't ", " not "), ("'d ", " would "), ("'s ", " is "), ("'re ", " are "), ("won't", "will not"),
+        (" am going to ", " will "), (" is going to ", " will "), (" are going to ", " will "), (" could ", " can "), (" would ", " will "),
+        (" a loaf of ", " "), (" a few ", " "), (" a piece of ", " "), (" please ", " "), (" just ", " "), (" possibly ", " "), (" this ", " the "),
+        (" that ", " the "), (" tonight ", " today "), (" last night ", " yesterday "), (" this morning ", " today "), (" anyone ", " someone "),
+        (" any ", " "), (" there ", " "), (" nearby ", " near "),
+    ] {
+        while t.contains(from) {
+            t = t.replace(from, to);
+        }
+    }
+    t.split_whitespace().filter(|w| !matches!(*w, "a" | "an" | "the" | "and" | "oh")).collect::<Vec<_>>().join(" ")
+}
+
+/// Whether the composer says the message as the line, up to [`loose`].
+fn loosely_said(m: &Message, text: &str) -> bool {
+    let want = loose(text);
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &super::constructions::nobody };
+    [true, false].iter().any(|c| say(m, &who, Style { contract: *c }).ok().is_some_and(|s| loose(&s) == want))
+}
+
+/// The older reading's message as the frame message, when it lost nothing and the composer says it as the line.
+fn adopt_old_message(text: &str, a: &mut Analysis) {
+    let Some(mut first) = a.readings.first().cloned() else { return };
+    if first.utt.content.is_none() || !a.unknown.is_empty() || a.unsupported.is_some() {
+        return;
+    }
+    let (message, lost) = reading_to_mcl(&first);
+    if !lost.0.is_empty() || message.validate().is_err() {
+        return;
+    }
+    let said = worded_as(&message, text) || without_any(text).is_some_and(|t| worded_as(&message, &t)) || without_no(text).is_some_and(|t| worded_as(&message, &t)) || loosely_said(&message, text);
+    if !said {
+        return;
+    }
+    if let Some(c) = first.utt.content.as_mut() {
+        c.frame = Some(Frame { tense: None, aspect: None, modality: Modality::None, act: None, message: Some(Box::new(message)) });
+    }
+    a.readings[0] = first.clone();
+    if let Some(s) = a.sentences.first_mut() {
+        *s = first;
+    }
+}
+
 pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     if !enabled() {
         return;
@@ -1103,7 +1152,7 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     let mut keep = false;
     let mut old_stands = false;
     // The B2 constructions are read by their words first: the older reading says the same words, but not the same message.
-    let b2 = b2::direct(text, cx).or_else(|| b2::plain_of(text).and_then(|p| direct(&p, cx)));
+    let b2 = b2::direct(text, cx).or_else(|| b2::plain_of(text).and_then(|p| b2::direct(&p, cx).or_else(|| direct(&p, cx))));
     if let (Some(first), true) = (a.readings.first(), b2.is_some()) {
         keep = first.utt.content.is_some() && a.unknown.is_empty() && a.unsupported.is_none() && !collapsed(first, text);
     }
@@ -1150,6 +1199,12 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
                 }
             }
         }
+        return;
+    }
+    // The frame reader has no reading of the words, but the older reading lost nothing and the composer says its message back
+    // as the line: that message is the line's (6L7: the same say-back rule, with the older reading's lossless message).
+    if direct_reading.is_none() && !old_stands {
+        adopt_old_message(text, a);
         return;
     }
     let Some(r) = direct_reading else { return };
@@ -1268,6 +1323,26 @@ mod probe_town {
                     eprintln!("TL   clause before {:?} after {:?} -> {:?} said {:?}", c.before, c.after, m.as_ref().map(|m| m.spell().replace('\n', " ")), m.as_ref().and_then(|m| worded(m)));
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod probe_adopt {
+    use super::*;
+    use crate::english::{read, Engine, LanguageEngine};
+
+    /// A probe (`PROBE` lines split by `|`): the older reading's message, what the composer says of it, the frame message.
+    #[test]
+    #[ignore = "a probe"]
+    fn probe_adopt() {
+        let cx = LanguageContext::everything();
+        for l in std::env::var("PROBE").unwrap_or_default().split('|') {
+            let old = read::analyze_piece(l, &cx);
+            let a = Engine.analyze(l, &cx);
+            let Some(r) = old.readings.first() else { println!("PA {l:?}: no old reading; analyze: {:?}", a.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()).map(|m| m.spell().replace('\n', " "))); continue };
+            let (m, lost) = reading_to_mcl(r);
+            println!("PA {l:?}\n   old   {} lost {:?}\n   said  {:?}\n   unknown {:?} unsupp {:?}\n   frame {:?}", m.spell().replace('\n', " "), lost.0, worded(&m), a.unknown, a.unsupported, a.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()).map(|m| m.spell().replace('\n', " ")));
         }
     }
 }
