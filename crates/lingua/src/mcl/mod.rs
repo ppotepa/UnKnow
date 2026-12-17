@@ -23,6 +23,7 @@ mod compare;
 mod ladder;
 pub mod answer;
 pub mod context;
+pub mod dict;
 pub mod edit;
 
 mod codes;

@@ -49,32 +49,13 @@ pub(super) fn thing_class(c: Concept) -> bool {
     matches!(class(c), Some(Class::Thing | Class::Material))
 }
 
-const FOODS: [&str; 10] = ["Bread", "Meal", "Wheat", "Flour", "Meat", "Salt", "Milk", "Egg", "Fish", "Apple"];
-const TOOLS: [&str; 7] = ["Axe", "Saw", "Hammer", "Spade", "Knife", "Spear", "Bow"];
 const HOURS: [&str; 7] = ["Today", "Tomorrow", "Yesterday", "Morning", "Evening", "Night", "Noon"];
 
 /// The one concept above this one on its ladder: a person for a trade or a kind of person, a
 /// place for a kind of place, food or a tool or a thing for a kind of thing, a day for a day
 /// or an hour of it. None at the top of the ladder.
 pub(super) fn general_of(c: Concept) -> Option<Concept> {
-    let name = legend::name_of(c);
-    match class(c)? {
-        Class::Person | Class::Trade => (name != "Person").then(|| cn("Person")),
-        Class::Place => (name != "Place").then(|| cn("Place")),
-        Class::Thing | Class::Material => {
-            if FOODS.contains(&name) {
-                Some(cn("Food"))
-            } else if TOOLS.contains(&name) {
-                Some(cn("Tool"))
-            } else if matches!(name, "Food" | "Tool" | "Thing") {
-                None
-            } else {
-                Some(cn("Thing"))
-            }
-        }
-        Class::Time => HOURS.contains(&name).then(|| cn("Day")),
-        _ => None,
-    }
+    super::dict::ladder_parent(c)
 }
 
 /// True when `general` is `specific` or the concept above it.
