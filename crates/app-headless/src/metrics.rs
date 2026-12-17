@@ -316,6 +316,21 @@ fn usage_lines(town: &crate::Town, c: town::speech::Counters) {
         let listed: Vec<String> = seen.iter().map(|(name, n)| format!("{name}={n}")).collect();
         println!("usage {label} used={} names: {}", seen.len(), listed.join(" "));
     }
+    println!("usage deeds sales={} loans={} promises={} supports={}", c.sales, c.loans, c.promises, c.supports);
+    // The living world's own changes: one ledger entry each, by its variant (the trades, meals,
+    // making and felling of the day, which no intent names).
+    if let Some(l) = town.life.living() {
+        let mut names: Vec<(String, u32)> = Vec::new();
+        for e in l.ledger.entries() {
+            let name: String = format!("{e:?}").chars().take_while(|c| c.is_alphanumeric()).collect();
+            match names.iter_mut().find(|(n, _)| *n == name) {
+                Some(slot) => slot.1 += 1,
+                None => names.push((name, 1)),
+            }
+        }
+        let listed: Vec<String> = names.iter().map(|(n, k)| format!("{n}={k}")).collect();
+        println!("usage ledger used={} names: {}", names.len(), listed.join(" "));
+    }
 }
 
 pub fn relations_line(town: &crate::Town) -> String {
