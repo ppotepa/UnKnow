@@ -49,7 +49,21 @@ fn arg_of(r: &Roles, span: &std::ops::Range<usize>, cx: &LanguageContext, det: D
             "here" => return Some(Arg::Thing { concept: Concept::Town, det: Det::This, referent: None }),
             "you" => return Some(Arg::Addressee),
             "i" => return Some(Arg::Speaker),
-            "it" => return Some(Arg::Third(2)),
+            "he" | "him" => return Some(Arg::Third(0)),
+            "she" | "her" => return Some(Arg::Third(1)),
+            "it" | "that" => return Some(Arg::Third(2)),
+            "they" | "them" | "those" => return Some(Arg::Third(3)),
+            "there" => {
+                let m = cx
+                    .mentions
+                    .iter()
+                    .find(|m| m.kind == super::reference::Kind::Place && m.concept != Concept::Place)
+                    .or_else(|| cx.mentions.iter().find(|m| m.kind == super::reference::Kind::Place))?;
+                if let Some(n) = &m.name {
+                    return Some(Arg::Name(n.clone()));
+                }
+                return Some(Arg::Thing { concept: m.concept, det: Det::The, referent: m.id });
+            }
             _ => {}
         }
     }
@@ -91,18 +105,18 @@ fn is_you(r: &Roles, role: Role) -> bool {
     r.get(role).is_some_and(|s| s.len() == 1 && r.words[s.start] == "you")
 }
 
-/// The opinion asked of the one spoken to about a name: "Tell me about X.", as `people.rs` takes it.
+/// The opinion asked of the one spoken to about a person: "Tell me about X.", as `people.rs` takes it.
 fn opinion(r: &Roles, topic: &std::ops::Range<usize>, cx: &LanguageContext) -> Option<(Act, Content)> {
-    if !r.is_name(topic) {
-        return None;
+    let thing = arg_of(r, topic, cx, Det::Bare)?;
+    match &thing {
+        Arg::Name(_) | Arg::Third(0 | 1) => {}
+        Arg::Thing { concept, .. } if lex::is_person(*concept) && *concept != Concept::Person => {}
+        _ => return None,
     }
     let mut k = Content::new(Concept::Tell);
     k.agent = Arg::Addressee;
     k.patient = Arg::Speaker;
-    k.thing = arg_of(r, topic, cx, Det::Bare)?;
-    if !matches!(k.thing, Arg::Name(_)) {
-        return None;
-    }
+    k.thing = thing;
     Some((Act::Request, k))
 }
 
@@ -131,6 +145,15 @@ pub fn content_of(r: &Roles, cx: &LanguageContext) -> Option<(Act, Content)> {
             k.agent = arg_of(r, r.subject.as_ref()?, cx, Det::Bare)?;
             k.place = Arg::Asked;
             Some((Act::AskWh(Wh::Where), k))
+        }
+        // who works there, who works at the inn
+        (Some(Asked::Who(Role::Agent) | Asked::Role(Role::Agent)), "work")
+            if r.get(Role::Place).is_some() && r.filled.iter().all(|f| f.role == Role::Place) =>
+        {
+            let mut k = Content::new(Concept::WorkV);
+            k.agent = Arg::Asked;
+            k.place = arg_of(r, r.get(Role::Place)?, cx, Det::The)?;
+            Some((Act::AskWh(Wh::Who), k))
         }
         // what do you think of X
         (Some(Asked::Opinion), "think") if is_you(r, Role::Agent) => opinion(r, r.get(Role::Topic)?, cx),
@@ -244,10 +267,41 @@ pub fn gap(r: &Roles, cx: &LanguageContext) -> Option<&'static str> {
     })
 }
 
+fn assign_with_obj_pronouns(text: &str) -> Option<Roles> {
+    if let Some(r) = assign(text) {
+        return Some(r);
+    }
+    let mut norm = String::new();
+    for tok in super::token::tokenize(text) {
+        if !norm.is_empty() && matches!(tok.k, super::token::TK::Word | super::token::TK::Num(_)) {
+            norm.push(' ');
+        }
+        match (tok.k, tok.t.as_str()) {
+            (super::token::TK::Word, "him") => norm.push_str("he"),
+            (super::token::TK::Word, "them" | "those") => norm.push_str("they"),
+            _ => norm.push_str(&tok.orig),
+        }
+    }
+    if norm != text {
+        if let Some(r) = assign(&norm) {
+            return Some(r);
+        }
+    }
+    let trimmed = text.trim_end();
+    let (body, mark) = match trimmed.chars().last() {
+        Some(m @ ('?' | '.' | '!')) => (&trimmed[..trimmed.len() - m.len_utf8()], &trimmed[trimmed.len() - m.len_utf8()..]),
+        _ => (trimmed, ""),
+    };
+    if let Some(prefix) = body.strip_suffix(" her").or_else(|| body.strip_suffix(" Her")) {
+        return assign(&format!("{prefix} she{mark}"));
+    }
+    None
+}
+
 /// The reading of a line that is one question, when roles give one.
 pub fn read_question(text: &str, cx: &LanguageContext) -> Option<Reading> {
     if let Some(r) = super::topics::read(text, cx) { return Some(r); } // 5L3c: news, board, naming (topics.rs)
-    let r = assign(text)?;
+    let r = assign_with_obj_pronouns(text)?;
     let (act, content) = content_of(&r, cx)?;
     Some(Reading { utt: Utterance { act, content: Some(content), cue: None }, confidence: 80, certainty: Certainty::Sure })
 }
@@ -298,7 +352,12 @@ pub fn base(text: &str, cx: &LanguageContext) -> Analysis {
     if a.readings.is_empty() && text.to_lowercase().contains("think about") {
         return base(&text.replace("think about", "think of").replace("Think about", "Think of"), cx);
     }
-    if a.readings.is_empty() || !a.unknown.is_empty() || a.unsupported.is_some() {
+    let bogus_unknown_pred = a
+        .readings
+        .first()
+        .and_then(|r| r.utt.content.as_ref())
+        .is_some_and(|c| c.pred == Concept::Be && c.quality.is_some() && c.thing == Arg::Unknown);
+    if a.readings.is_empty() || !a.unknown.is_empty() || a.unsupported.is_some() || bogus_unknown_pred {
         if let Some(r) = read_question(text, cx) {
             a = Analysis {
                 class_only: Vec::new(),
@@ -400,7 +459,20 @@ fn analyze_canonical(text: &str, line: &str, cx: &LanguageContext) -> Option<Ana
 
 /// A part of a line read by itself: [`analyze_lines`] and the records, with no sequence.
 pub fn analyze_piece(text: &str, cx: &LanguageContext) -> Analysis {
-    let mut a = analyze_lines(text, cx);
+    let mut a = if cx.mentions.is_empty() {
+        analyze_lines(text, cx)
+    } else {
+        let mut cx_parse = cx.clone();
+        cx_parse.referents.clear();
+        let lower = text.to_lowercase();
+        let about = lower.trim_start().starts_with("what about ") || lower.trim_start().starts_with("how about ");
+        let has_it = super::token::tokenize(text).iter().any(|t| matches!(t.t.as_str(), "it" | "that" | "this"));
+        let linked_last = cx.last.as_ref().and_then(|u| u.content.as_ref()).is_some_and(|c| c.link.is_some());
+        if linked_last || (has_it && !about) {
+            cx_parse.last = None;
+        }
+        analyze_lines(text, &cx_parse)
+    };
     super::reference::fill(&mut a, cx);
     a
 }
