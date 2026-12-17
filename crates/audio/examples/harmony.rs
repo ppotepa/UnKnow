@@ -1,141 +1,15 @@
 //! Reads the scores and reports what can sound out of tune: notes of two voices a semitone
-//! apart at the same time, notes outside the theme's own scale, and how far a plucked string
-//! is from its pitch. It renders nothing; it prints a table.
+//! apart at the same time, notes outside the theme's own scale, the notes a stinger sounds over
+//! each theme, and how far a rendered plucked string is from its pitch. It prints tables.
 //!
 //! `cargo run -p audio --example harmony --release [-- --list]`
+//!
+//! The reading of the scores is the library's (`audio::themes::harmony`), the same that the
+//! theme test M9 uses.
 
-use audio::score::{Cell, Layer, Theme};
-use audio::{themes::theme, ThemeId, Wave, RATE};
-
-/// The pitches (semitones above the root) a cell makes sound, and whether it starts a note.
-fn sounding(c: Cell, before: &[i32]) -> Option<Vec<i32>> {
-    match c {
-        Cell::Hold => Some(before.to_vec()),
-        Cell::Off => Some(Vec::new()),
-        Cell::N(n) | Cell::Vib(n) | Cell::Leg(n) | Cell::Acc(n) | Cell::Ghost(n) => Some(vec![i32::from(n)]),
-        Cell::Late(n, _) | Cell::Roll(n, _) => Some(vec![i32::from(n)]),
-        Cell::Grace(_, n) | Cell::Slide(_, n) => Some(vec![i32::from(n)]),
-        Cell::Arp(n, a, b) => Some(vec![i32::from(n), i32::from(n) + i32::from(a), i32::from(n) + i32::from(b)]),
-        // A drum body: no pitch that takes part in the harmony.
-        Cell::Thump(_) => None,
-    }
-}
-
-fn pitched(l: &Layer) -> bool {
-    !matches!(l.ins.wave, Wave::Noise | Wave::Metal)
-}
-
-fn cell_at(l: &Layer, i: usize) -> Cell {
-    let len = l.rows.len().max(1);
-    let k = i % len;
-    if !l.alt.is_empty() && (i / len) % 2 == 1 {
-        if let Some(&c) = l.alt.get(k) {
-            return c;
-        }
-    }
-    l.rows.get(k).copied().unwrap_or(Cell::Hold)
-}
-
-fn name_of(pc: i32) -> &'static str {
-    ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][pc.rem_euclid(12) as usize]
-}
-
-struct Report {
-    rows: usize,
-    sounding_rows: usize,
-    semitone_rows: usize,
-    semitone_strong: usize,
-    tritone_rows: usize,
-    outside: usize,
-    notes: usize,
-    first: Vec<String>,
-}
-
-fn review(t: &Theme, level: u8, list: bool) -> Report {
-    let layers: Vec<&Layer> = t.layers.iter().filter(|l| l.from <= level && pitched(l)).collect();
-    let longest = layers.iter().map(|l| l.rows.len()).max().unwrap_or(0);
-    // Two passes, so that the `alt` rows of every second pass are heard too.
-    let total = longest * 2;
-    let rpb = usize::from(t.rows_per_beat.max(1));
-    let rpbar = rpb * usize::from(t.beats_per_bar.max(1));
-    // The scale of the theme: the seven pitch classes that sound for the most rows.
-    let mut weight = [0usize; 12];
-    let mut state: Vec<Vec<i32>> = vec![Vec::new(); layers.len()];
-    for i in 0..total {
-        for (k, l) in layers.iter().enumerate() {
-            if let Some(p) = sounding(cell_at(l, i), &state[k]) {
-                state[k] = p;
-            } else {
-                state[k].clear();
-            }
-            for &p in &state[k] {
-                weight[p.rem_euclid(12) as usize] += 1;
-            }
-        }
-    }
-    let mut order: Vec<usize> = (0..12).collect();
-    order.sort_by_key(|&pc| std::cmp::Reverse(weight[pc]));
-    let scale: Vec<usize> = order[..7].to_vec();
-    let mut r = Report { rows: total, sounding_rows: 0, semitone_rows: 0, semitone_strong: 0, tritone_rows: 0, outside: 0, notes: 0, first: Vec::new() };
-    let mut state: Vec<Vec<i32>> = vec![Vec::new(); layers.len()];
-    for i in 0..total {
-        let mut started = vec![false; layers.len()];
-        for (k, l) in layers.iter().enumerate() {
-            let c = cell_at(l, i);
-            started[k] = !matches!(c, Cell::Hold | Cell::Off | Cell::Thump(_));
-            if let Some(p) = sounding(c, &state[k]) {
-                state[k] = p;
-            } else {
-                state[k].clear();
-            }
-            if started[k] {
-                r.notes += 1;
-                if state[k].first().is_some_and(|p| !scale.contains(&(p.rem_euclid(12) as usize))) {
-                    r.outside += 1;
-                }
-            }
-        }
-        if state.iter().filter(|s| !s.is_empty()).count() >= 2 {
-            r.sounding_rows += 1;
-        }
-        let (mut semi, mut tri) = (None, false);
-        for a in 0..layers.len() {
-            for b in a + 1..layers.len() {
-                for &x in &state[a] {
-                    for &y in &state[b] {
-                        match (x - y).rem_euclid(12) {
-                            1 | 11 => semi = Some((a, b, x, y)),
-                            6 => tri = true,
-                            _ => {}
-                        }
-                    }
-                }
-            }
-        }
-        if let Some((a, b, x, y)) = semi {
-            r.semitone_rows += 1;
-            if i % rpb == 0 {
-                r.semitone_strong += 1;
-            }
-            if list || r.first.len() < 3 {
-                let root = i32::from(t.root);
-                r.first.push(format!(
-                    "bar {} row {}: voice {} {} against voice {} {}",
-                    i / rpbar + 1,
-                    i % rpbar,
-                    layers[a].voice,
-                    name_of(root + x),
-                    layers[b].voice,
-                    name_of(root + y)
-                ));
-            }
-        }
-        if tri {
-            r.tritone_rows += 1;
-        }
-    }
-    r
-}
+use audio::score::Cell;
+use audio::themes::harmony::{in_key, name_of, pitched, pitches_of, review, scale_of};
+use audio::{themes::theme, Instrument, Synth, ThemeId, Wave, RATE};
 
 /// The level the game plays a theme at most of the time (app-game music.rs).
 fn game_level(id: ThemeId) -> u8 {
@@ -146,59 +20,132 @@ fn game_level(id: ThemeId) -> u8 {
     }
 }
 
-/// How many cents sharp a plucked string of the synth sounds at a MIDI note: its delay line is a
-/// whole number of samples (synth.rs `Voice::new`), and the averaging adds half a sample.
+/// How alike `x` is to itself `lag` samples later over `n` samples: 1 for a wave that repeats.
+fn alike(x: &[f64], lag: usize, n: usize) -> f64 {
+    let (mut ab, mut aa, mut bb) = (0.0, 0.0, 0.0);
+    for i in 0..n {
+        let (a, b) = (x[i], x[i + lag]);
+        ab += a * b;
+        aa += a * a;
+        bb += b * b;
+    }
+    if aa > 0.0 && bb > 0.0 {
+        ab / (aa * bb).sqrt()
+    } else {
+        0.0
+    }
+}
+
+/// How many cents sharp a plucked string of the synth sounds at a MIDI note: a note is rendered
+/// and its period found by autocorrelation, near one period first and then at 2, 4, 8, 16 and 32.
 fn pluck_cents(midi: i32) -> f64 {
-    let f = 440.0 * 2f64.powf(f64::from(midi - 69) / 12.0);
-    let period = f64::from(RATE) / f;
-    let len = ((2.0 * period - 1.0) / 2.0).floor().max(2.0);
-    let sounding = f64::from(RATE) / (len + 0.5);
-    1200.0 * (sounding / f).log2()
+    let ins = Instrument { wave: Wave::Pluck, duty: 0, attack: 0, decay: 0, sustain: 255, release: 200, volume: 255, sweep: 0 };
+    let mut s = Synth::new();
+    s.note_on(0, ins, (midi * 16) as u16);
+    let mut out = vec![0i16; RATE as usize];
+    s.render(&mut out);
+    let want = f64::from(RATE) / (440.0 * 2f64.powf(f64::from(midi - 69) / 12.0));
+    let x: Vec<f64> = out[64..64 + ((100.0 * want) as usize).min(out.len() - 128)].iter().map(|&v| f64::from(v)).collect();
+    let n = x.len() - (32.5 * want) as usize - 3;
+    let best = |lo: usize, hi: usize| (lo.max(1)..=hi).max_by(|&a, &b| alike(&x, a, n).total_cmp(&alike(&x, b, n))).unwrap();
+    let mut lag = best((want * 0.94).floor() as usize, (want * 1.06).ceil() as usize);
+    let half = ((want * 0.4) as usize).max(1);
+    for _ in 0..5 {
+        lag = best(2 * lag - half, 2 * lag + half);
+    }
+    let (a, b, c) = (alike(&x, lag - 1, n), alike(&x, lag, n), alike(&x, lag + 1, n));
+    let bend = a - 2.0 * b + c;
+    let fine = if bend < 0.0 { 0.5 * (a - c) / bend } else { 0.0 };
+    1200.0 * (want * 32.0 / (lag as f64 + fine)).log2()
 }
 
 fn main() {
     let list = std::env::args().any(|a| a == "--list");
-    println!("theme     level  rows  semitone clash  on a beat  tritone  notes outside the scale");
+    let pct = |n: usize, of: usize| if of == 0 { 0.0 } else { 100.0 * n as f64 / of as f64 };
+    println!("theme     level  rows  semitone clash  starts on a beat  accompaniment  tritone  notes outside the scale (too long or on a beat)");
     for id in ThemeId::ALL {
         let t = theme(id);
+        let root = i32::from(t.root);
         for level in [game_level(id), 3] {
-            let r = review(t, level, list);
-            let pct = |n: usize, of: usize| if of == 0 { 0.0 } else { 100.0 * n as f64 / of as f64 };
+            let r = review(t, level);
+            let wrong = r.strays.iter().filter(|n| n.rows > 1 || n.on_beat).count();
             println!(
-                "{:9} {:>5} {:>5} {:>8} {:>5.1}% {:>9} {:>7.1}% {:>6} of {:<4} {:>4.1}%",
+                "{:9} {:>5} {:>5} {:>8} {:>5.1}% {:>17} {:>14} {:>7.1}% {:>6} of {:<4} ({wrong})",
                 id.name(),
                 level,
                 r.rows,
-                r.semitone_rows,
-                pct(r.semitone_rows, r.sounding_rows),
-                r.semitone_strong,
+                r.clash_rows,
+                pct(r.clash_rows, r.sounding_rows),
+                r.beat_starts,
+                r.accompaniment_rows,
                 pct(r.tritone_rows, r.sounding_rows),
-                r.outside,
-                r.notes,
-                pct(r.outside, r.notes)
+                r.strays.len(),
+                r.notes
             );
-            for line in &r.first {
-                println!("            {line}");
+            for c in r.clashes.iter().take(if list { usize::MAX } else { 3 }) {
+                println!(
+                    "            bar {} row {}: voice {} {} against voice {} {}{}{}",
+                    c.bar,
+                    c.in_bar,
+                    c.voices.0,
+                    name_of(root + c.pitches.0),
+                    c.voices.1,
+                    name_of(root + c.pitches.1),
+                    if c.starts && c.on_beat { " (starts on a beat)" } else { "" },
+                    if c.accompaniment { " (accompaniment)" } else { "" }
+                );
+            }
+            if list {
+                for n in &r.strays {
+                    println!("            bar {} row {}: voice {} {} is outside the scale for {} rows{}", n.bar, n.in_bar, n.voice, name_of(root + n.pitch), n.rows, if n.on_beat { " (on a beat)" } else { "" });
+                }
             }
         }
     }
     println!();
-    println!("stingers against the theme they may sound over (root of the stinger's theme minus the theme's, semitones):");
-    for s in [ThemeId::Fear, ThemeId::Hearth] {
-        let line: Vec<String> = ThemeId::ALL.iter().map(|&o| format!("{} {:+}", o.name(), i32::from(theme(s).root) - i32::from(theme(o).root))).collect();
-        println!("  {} stinger: {}", s.name(), line.join(", "));
+    println!("the scale of each theme (its seven most-sounding pitch classes):");
+    for id in ThemeId::ALL {
+        let t = theme(id);
+        let scale = scale_of(t);
+        let names: Vec<&str> = (0..12).filter(|&pc| scale.has(pc)).map(|pc| name_of(i32::from(t.root) + pc)).collect();
+        println!("  {:9} {}", id.name(), names.join(" "));
     }
     println!();
-    println!("plucked string, cents sharp of the note (0 is in tune; 100 is the next semitone):");
+    println!("the notes of each stinger: as written, then as it sounds over each theme (moved into that theme's scale):");
+    for from in ThemeId::ALL {
+        let s = &theme(from).stinger;
+        if !pitched(s) {
+            println!("  {:9} noise: it has no key", from.name());
+            continue;
+        }
+        let notes = |cells: &mut dyn Iterator<Item = Cell>| -> String {
+            let v: Vec<&str> = cells.flat_map(pitches_of).map(|p| name_of(i32::from(theme(from).root) + p)).collect();
+            v.join(" ")
+        };
+        println!("  {:9} {}", from.name(), notes(&mut s.rows.iter().copied()));
+        for over in ThemeId::ALL {
+            let scale = scale_of(theme(over));
+            let offset = i32::from(theme(from).root) - i32::from(theme(over).root);
+            let moved = notes(&mut s.rows.iter().map(|&c| in_key(c, offset, &scale)));
+            if moved != notes(&mut s.rows.iter().copied()) {
+                println!("              over {:9} {}", over.name(), moved);
+            }
+        }
+    }
+    println!();
+    println!("plucked string, cents sharp of the note, measured on a rendered note (0 is in tune; 100 is the next semitone):");
     for (id, l) in ThemeId::ALL.iter().flat_map(|&id| theme(id).layers.iter().map(move |l| (id, l))) {
         if l.ins.wave != Wave::Pluck {
             continue;
         }
         let root = i32::from(theme(id).root);
-        let mut notes: Vec<i32> = l.rows.iter().chain(l.alt).filter_map(|&c| sounding(c, &[]).and_then(|p| p.first().copied())).map(|p| root + p).collect();
+        let mut notes: Vec<i32> = l.rows.iter().chain(l.alt).flat_map(|&c| pitches_of(c)).map(|p| root + p).collect();
         notes.sort_unstable();
         notes.dedup();
-        let line: Vec<String> = notes.iter().map(|&m| format!("{}{} {:+.0}", name_of(m), m / 12 - 1, pluck_cents(m))).collect();
+        let line: Vec<String> = notes.iter().map(|&m| format!("{}{} {:+.1}", name_of(m), m / 12 - 1, pluck_cents(m))).collect();
         println!("  {} voice {}: {}", id.name(), l.voice, line.join(", "));
     }
+    let all: Vec<f64> = (48..=96).map(pluck_cents).collect();
+    let worst = all.iter().fold(0.0f64, |w, c| w.max(c.abs()));
+    println!("  every note from MIDI 48 to 96: at most {worst:.1} cents off");
 }

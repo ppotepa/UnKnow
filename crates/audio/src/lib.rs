@@ -23,13 +23,14 @@ fn mix(mut x: u64) -> u64 {
     x ^ (x >> 31)
 }
 
-/// A soft step. A hurried one is shorter and higher.
+/// A soft step. A hurried one is shorter and higher. Its level sits at the music's
+/// (`music::DEFAULT_VOLUME`), so that a walk does not drum over the score.
 pub fn footstep(hurried: bool) -> Note {
     Note {
         wave: Wave::Noise,
         pitch: if hurried { 48 } else { 36 },
         frames: if hurried { 900 } else { 1500 },
-        volume: 120,
+        volume: 60,
         decay: true,
     }
 }
@@ -69,6 +70,101 @@ pub fn ambient(step: u32, tension: u16, seed: u64) -> Note {
         frames: RATE / 2,
         volume: 70,
         decay: true,
+    }
+}
+
+/// What a test hears in rendered samples: the pitch of a note and its level. Floating point,
+/// so for tests only.
+#[cfg(test)]
+pub(crate) mod hear {
+    use crate::RATE;
+
+    /// The samples as numbers around their mean.
+    fn centred(samples: &[i16]) -> Vec<f64> {
+        let mean = samples.iter().map(|&v| f64::from(v)).sum::<f64>() / samples.len().max(1) as f64;
+        samples.iter().map(|&v| f64::from(v) - mean).collect()
+    }
+
+    /// How alike `x` is to itself `lag` samples later over `n` samples: 1 for a wave that repeats.
+    fn alike(x: &[f64], lag: usize, n: usize) -> f64 {
+        let (mut ab, mut aa, mut bb) = (0.0, 0.0, 0.0);
+        for i in 0..n {
+            let (a, b) = (x[i], x[i + lag]);
+            ab += a * b;
+            aa += a * a;
+            bb += b * b;
+        }
+        if aa > 0.0 && bb > 0.0 {
+            ab / (aa * bb).sqrt()
+        } else {
+            0.0
+        }
+    }
+
+    /// The frequency of a MIDI note in Hz, by equal temperament from A at 440.
+    pub fn hz(midi: f64) -> f64 {
+        440.0 * 2f64.powf((midi - 69.0) / 12.0)
+    }
+
+    /// How many cents the rendered note is above the MIDI note `midi`. The period is found by
+    /// autocorrelation: first near one period of the note (within a semitone), then at twice
+    /// that lag and twice again up to about `periods` periods, which makes the answer fine.
+    /// `samples` must hold twice that many periods.
+    pub fn cents_off(samples: &[i16], midi: f64, periods: usize) -> f64 {
+        let x = centred(samples);
+        let want = f64::from(RATE) / hz(midi);
+        let mut times = 1usize;
+        while times * 2 <= periods && ((times * 2) as f64 + 1.0) * want * 2.0 < x.len() as f64 {
+            times *= 2;
+        }
+        let top = ((times as f64 + 0.5) * want).ceil() as usize + 2;
+        let n = x.len() - top;
+        let best = |lo: usize, hi: usize| (lo.max(1)..=hi).max_by(|&a, &b| alike(&x, a, n).total_cmp(&alike(&x, b, n))).unwrap();
+        let mut lag = best((want * 0.94).floor() as usize, (want * 1.06).ceil() as usize);
+        let half = ((want * 0.4) as usize).max(1);
+        let mut m = 1;
+        while m < times {
+            lag = best(2 * lag - half, 2 * lag + half);
+            m *= 2;
+        }
+        let (a, b, c) = (alike(&x, lag - 1, n), alike(&x, lag, n), alike(&x, lag + 1, n));
+        let bend = a - 2.0 * b + c;
+        let fine = if bend < 0.0 { 0.5 * (a - c) / bend } else { 0.0 };
+        let period = (lag as f64 + fine) / m as f64;
+        1200.0 * (want / period).log2()
+    }
+
+    /// How strongly the note repeats after half and after a third of its period, as the larger
+    /// of the two autocorrelations (-1 to 1), from the strength of its first 24 harmonics over
+    /// the first 4096 samples. Near 1 means the ear hears it an octave (or a twelfth) above the
+    /// written note: its first partial is nearly missing.
+    pub fn repeats_sooner(samples: &[i16], midi: f64) -> f64 {
+        let x = centred(&samples[..samples.len().min(4096)]);
+        let f = hz(midi);
+        let count = ((f64::from(RATE) * 0.47 / f) as usize).clamp(1, 24);
+        let n = x.len() as f64;
+        let power: Vec<f64> = (1..=count)
+            .map(|k| {
+                let w = std::f64::consts::TAU * f * k as f64 / f64::from(RATE);
+                let (mut re, mut im) = (0.0, 0.0);
+                for (i, &v) in x.iter().enumerate() {
+                    // A Hann window, so that a partial a little off its place still counts.
+                    let hann = 0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / n).cos();
+                    re += v * hann * (w * i as f64).cos();
+                    im += v * hann * (w * i as f64).sin();
+                }
+                re * re + im * im
+            })
+            .collect();
+        let all: f64 = power.iter().sum();
+        let after = |part: f64| power.iter().enumerate().map(|(i, p)| p * (std::f64::consts::TAU * (i + 1) as f64 / part).cos()).sum::<f64>() / all.max(1e-9);
+        after(2.0).max(after(3.0))
+    }
+
+    /// The level of samples in dB below full scale (RMS).
+    pub fn dbfs(samples: &[i16]) -> f64 {
+        let sum: f64 = samples.iter().map(|&v| f64::from(v) * f64::from(v)).sum();
+        10.0 * (sum / samples.len().max(1) as f64 / (32768.0 * 32768.0)).max(1e-12).log10()
     }
 }
 

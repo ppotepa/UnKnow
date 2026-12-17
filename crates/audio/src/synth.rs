@@ -50,6 +50,46 @@ const BELL_RATIO: [(u64, u64); 4] = [(7, 2), (4, 1), (3, 1), (1, 1)];
 /// Phase units (of 2^32 per turn) in one radian.
 const PER_RADIAN: i64 = 683_565_276;
 
+/// Pi in 4.28 fixed point.
+const PI_Q28: i64 = 843_314_857;
+
+/// The sine of `x` radians, both in 4.28 fixed point, for `x` from about -1.6 to 1.6 (a Taylor
+/// series to the ninth power: exact to a few parts in a million there).
+fn sin_q28(x: i64) -> i64 {
+    const ONE: i64 = 1 << 28;
+    let x2 = (x * x) >> 28;
+    let mut t = ONE - x2 / 72;
+    t = ONE - (((x2 / 42) * t) >> 28);
+    t = ONE - (((x2 / 20) * t) >> 28);
+    t = ONE - (((x2 / 6) * t) >> 28);
+    (x * t) >> 28
+}
+
+/// The coefficient (16.16) of the first-order allpass that delays a wave of `period` samples
+/// (16.16) by `delay` samples (16.16, 0.5 to 1.5): sin((1 - d) w) / sin((1 + d) w) with w = pi /
+/// period. The plain (1 - d) / (1 + d) is right only for low notes; it is 8 cents off at MIDI 94.
+fn allpass_coef(delay: i64, period: i64) -> i32 {
+    // w is held to 0.6, so that the sine's argument stays within its range (notes above MIDI 108).
+    let w = ((PI_Q28 << 16) / period.max(1)).min(161_061_274);
+    let a = sin_q28(((65536 - delay) * w) >> 16);
+    let b = sin_q28(((65536 + delay) * w) >> 16);
+    if b <= 0 {
+        return 0;
+    }
+    ((a << 16) / b).clamp(-65535, 65535) as i32
+}
+
+/// The bell's modulation depth at the start of a note (16.16 radians): `BELL_INDEX`, or less
+/// for a high note. A depth of I puts partials up to I + 1 times the modulator above the note;
+/// past half the sample rate they would fold back, out of tune with the note.
+fn bell_index(step: u32, duty: u8) -> u32 {
+    let (num, den) = BELL_RATIO[usize::from(duty.min(3))];
+    // Half the sample rate over the note's frequency, 16.16.
+    let room = ((1u64 << 47) / u64::from(step.max(1))).min(1 << 40) as i64;
+    let limit = (room - 65536) * den as i64 / num as i64 - 65536;
+    limit.clamp(0, i64::from(BELL_INDEX)) as u32
+}
+
 /// The shape of a voice's wave.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Wave {
@@ -145,6 +185,10 @@ struct Voice {
     len: u16,
     pos: u16,
     last: i16,
+    /// Pluck tuning: the allpass coefficient (16.16), its last input and its last output.
+    coef: i32,
+    apx: i32,
+    apy: i32,
 }
 
 fn lfsr_next(l: u16, short: bool) -> u16 {
@@ -208,10 +252,22 @@ impl Voice {
             len: 0,
             pos: 0,
             last: 0,
+            coef: 0,
+            apx: 0,
+            apy: 0,
         };
+        if wave == Wave::Bell {
+            v.index = bell_index(step, v.duty);
+        }
         if wave == Wave::Pluck {
-            let period2 = (1u64 << 33) / step.max(1) as u64;
-            let len = (period2.saturating_sub(1) >> 1).clamp(2, DELAY as u64) as usize;
+            // The string's loop must be one period long: a whole number of samples in the delay
+            // line, half a sample in the averaging of two samples, and the rest (0.5 to 1.5
+            // samples) in an allpass. A whole number alone left each note 3 to 23 cents sharp.
+            let period = ((1u64 << 48) / u64::from(step.max(1))).min((DELAY as u64 + 2) << 16) as i64;
+            let len = ((period - 65536).max(0) >> 16).clamp(2, DELAY as i64);
+            let rest = (period - 32768 - (len << 16)).clamp(32768, 3 * 32768);
+            v.coef = allpass_coef(rest, period);
+            let len = len as usize;
             v.len = len as u16;
             for i in 0..len {
                 v.lfsr = lfsr_next(v.lfsr, false);
@@ -351,7 +407,12 @@ impl Voice {
             Wave::Pluck => {
                 let len = self.len.max(2) as usize;
                 let a = self.delay[self.pos as usize] as i32;
-                let new = (a + self.last as i32) * 2034 / 4096;
+                // The string's loss (an average of two samples), then the allpass that tunes it.
+                let mean = (a + self.last as i32) * 2034 / 4096;
+                let new = (i64::from(self.coef) * i64::from(mean - self.apy) / 65536) as i32 + self.apx;
+                let new = new.clamp(-32767, 32767);
+                self.apx = mean;
+                self.apy = new;
                 self.delay[self.pos as usize] = new as i16;
                 self.last = a as i16;
                 self.pos = ((self.pos as usize + 1) % len) as u16;
@@ -765,6 +826,80 @@ mod tests {
         let out = run(&mut s, 22050);
         let e = |r: &[i16]| r.iter().map(|&x| (x as i64).abs()).sum::<i64>();
         assert!(e(&out[19845..]) * 4 < e(&out[..2205]), "{} {}", e(&out[..2205]), e(&out[19845..]));
+    }
+
+    /// One second of a held note of a wave at a MIDI pitch.
+    fn held(wave: Wave, duty: u8, midi: u8) -> Vec<i16> {
+        let mut s = Synth::new();
+        s.note_on(0, ins(wave, duty), u16::from(midi) * 16);
+        run(&mut s, crate::RATE as usize)
+    }
+
+    /// Cents a plucked string is above its note, heard over its first 48 periods or so (a high
+    /// string rings for a twentieth of a second).
+    fn pluck_cents(midi: u8) -> f64 {
+        let out = held(Wave::Pluck, 0, midi);
+        let period = f64::from(crate::RATE) / crate::hear::hz(f64::from(midi));
+        let len = ((100.0 * period) as usize + 64).min(out.len() - 64);
+        crate::hear::cents_off(&out[64..64 + len], f64::from(midi), 32)
+    }
+
+    /// The plucked string sounds at its note from MIDI 48 to 96, to 3 cents. With a delay line of
+    /// a whole number of samples it was 3 to 23 cents sharp, a different amount on each note.
+    #[test]
+    fn the_plucked_string_is_in_tune() {
+        let mut bad = Vec::new();
+        for midi in 48..=96 {
+            let cents = pluck_cents(midi);
+            if cents.abs() > 3.0 {
+                bad.push(format!("MIDI {midi}: {cents:+.1} cents"));
+            }
+        }
+        assert!(bad.is_empty(), "{}", bad.join(", "));
+    }
+
+    #[test]
+    fn the_sine_and_the_allpass_coefficient_are_right() {
+        for (x, want) in [(0.0f64, 0.0f64), (0.3, 0.3f64.sin()), (-0.9, (-0.9f64).sin()), (1.5, 1.5f64.sin())] {
+            let got = sin_q28((x * 268_435_456.0) as i64) as f64 / 268_435_456.0;
+            assert!((got - want).abs() < 2e-5, "sin {x}: {got} for {want}");
+        }
+        // A delay of one sample is the allpass that does nothing: its coefficient is 0.
+        assert_eq!(allpass_coef(65536, 100 << 16), 0);
+        // For a long period the coefficient is (1 - d) / (1 + d).
+        let c = allpass_coef(32768, 400 << 16);
+        assert!((c - 65536 / 3).abs() < 8, "{c}");
+        let c = allpass_coef(3 * 32768, 400 << 16);
+        assert!((c + 65536 / 5).abs() < 8, "{c}");
+        // For a short one it differs: the plain formula would give -13107 here.
+        assert!(allpass_coef(3 * 32768, 11 << 16) < -13107 - 500);
+    }
+
+    /// A high bell keeps its partials under half the sample rate: its wave repeats every period
+    /// (nothing folds back between the harmonics), and it sounds at its note.
+    #[test]
+    fn a_high_harmonic_bell_does_not_fold_back() {
+        // Low notes keep the full depth, the church bell too.
+        for duty in 0..=3 {
+            assert_eq!(bell_index(phase_step(60), duty), BELL_INDEX, "duty {duty}");
+        }
+        assert!(bell_index(phase_step(100), 1) < BELL_INDEX / 4);
+        assert_eq!(bell_index(phase_step(127), 1), 0);
+        for duty in 1..=3 {
+            for midi in [88u8, 96, 100, 105, 108] {
+                let out = held(Wave::Bell, duty, midi);
+                let cents = crate::hear::cents_off(&out[200..6200], f64::from(midi), 256);
+                assert!(cents.abs() <= 5.0, "bell duty {duty} at MIDI {midi}: {cents:+.1} cents");
+                // Energy outside the harmonics shows as a wave that does not repeat.
+                let period = f64::from(crate::RATE) / crate::hear::hz(f64::from(midi) + cents / 100.0);
+                let lag = (period * (256.0 / period).round()).round() as usize;
+                let (a, b) = (&out[200..3200], &out[200 + lag..3200 + lag]);
+                let dot: f64 = a.iter().zip(b).map(|(&x, &y)| f64::from(x) * f64::from(y)).sum();
+                let (ea, eb): (f64, f64) = (a.iter().map(|&x| f64::from(x).powi(2)).sum(), b.iter().map(|&x| f64::from(x).powi(2)).sum());
+                let alike = dot / (ea * eb).sqrt();
+                assert!(alike > 0.95, "bell duty {duty} at MIDI {midi} repeats only {alike:.3}");
+            }
+        }
     }
 
     #[test]

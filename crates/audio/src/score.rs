@@ -61,7 +61,7 @@ pub enum Cell {
     N(i8),
     /// A note cycled through root, +a, +b semitones, one step a tick (a chiptune chord).
     Arp(i8, u8, u8),
-    /// A note with vibrato (about a quarter semitone, about 6 Hz).
+    /// A note with vibrato (at most 3 sixteenths of a semitone, 19 cents, at about 6 Hz).
     Vib(i8),
     /// A note that slides from the first pitch to the second over the row.
     Slide(i8, i8),
@@ -85,6 +85,15 @@ pub enum Cell {
     Thump(i8),
 }
 
+/// The most a unison double (an `Echo` of 0 rows) is detuned, in sixteenths of a semitone: 6
+/// cents, a slow chorus. At 2 it beat 4 to 11 times a second in the lead's register and sounded
+/// out of tune (2026-12-16). The engine holds every unison double to this.
+pub const UNISON_DETUNE: i8 = 1;
+
+/// The most a unison double sounds, 0 to 255 of its layer's volume. The engine holds every
+/// unison double to this.
+pub const UNISON_VOLUME: u8 = 110;
+
 /// A delayed, quieter copy of a layer on another voice: the chip "echo".
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Echo {
@@ -93,9 +102,11 @@ pub struct Echo {
     /// Delay in rows (0 to 8). 0 with a `detune` doubles the layer in unison: the two
     /// reeds of an accordion (musette).
     pub rows: u8,
-    /// Volume of the copy, 0 to 255 of the layer's instrument volume.
+    /// Volume of the copy, 0 to 255 of the layer's instrument volume; at most `UNISON_VOLUME`
+    /// for a unison double.
     pub volume: u8,
-    /// Pitch offset of the copy in sixteenths of a semitone (±1 to ±3 for a musette beat).
+    /// Pitch offset of the copy in sixteenths of a semitone; at most `UNISON_DETUNE` either
+    /// way for a unison double.
     pub detune: i8,
 }
 

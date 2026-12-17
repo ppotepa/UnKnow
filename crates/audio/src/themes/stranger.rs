@@ -15,45 +15,45 @@ const REED: Instrument = Instrument { wave: Wave::Table(table::REED), duty: 0, a
 
 static LEAD_ROWS: [Cell; 128] = [
     V(12), H, H, H, H, H, G(14), H, C(15), H, H, L(14), V(12), H, H, G(10),
-    K(14,12), H, H, H, H, G(15), H, H, C(17), H, H, L(14), V(14), H, H, H,
-    V(10), H, H, H, H, G(12), H, H, S(12,13), H, H, H, T(12,3), H, O, G(8),
-    V(10), H, H, H, G(12), H, H, L(10), V(7), H, H, H, H, T(8,3), H, N(14),
+    K(14,12), H, H, H, H, G(15), H, H, C(17), H, H, L(14), V(14), H, H, O,
+    V(10), H, H, H, H, G(12), H, H, K(13,12), H, H, H, T(12,3), H, O, G(7),
+    V(10), H, H, H, G(12), H, H, L(10), V(7), H, H, H, H, T(10,3), H, N(14),
     V(15), H, H, H, H, G(17), H, H, S(17,19), H, H, H, V(17), H, O, H,
-    V(19), H, H, H, G(17), H, H, L(15), V(14), H, H, T(12,2), V(12), H, H, H,
+    V(20), H, H, H, G(17), H, H, L(15), V(14), H, H, T(12,2), V(12), H, H, H,
     V(12), H, H, H, H, G(15), H, H, C(14), V(12), H, H, H, O, H, G(12),
-    V(10), H, H, H, H, G(8), H, H, G(7), H, C(19), H, H, C(15), O, H,
+    V(10), H, H, H, H, G(10), H, H, G(7), H, C(19), H, H, C(15), O, H,
 ];
 
 static LEAD_ALT: [Cell; 128] = [
     V(12), H, H, H, H, H, G(14), H, C(15), H, T(14,3), H, K(14,12), H, H, G(10),
     V(12), H, H, H, H, G(15), H, H, C(17), H, H, L(15), V(14), H, H, G(12),
-    K(12,10), H, H, H, H, G(12), H, H, S(12,13), H, H, T(13,2), V(12), H, O, H,
-    V(10), H, H, H, G(12), H, H, L(10), V(7), H, H, T(8,2), H, L(10), H, N(14),
+    K(12,10), H, H, H, H, G(12), H, H, K(13,12), H, H, T(13,2), V(12), H, O, H,
+    V(10), H, H, H, G(12), H, H, L(10), V(7), H, H, T(10,2), H, L(10), H, N(14),
     V(15), H, H, H, H, G(17), H, H, S(17,19), H, H, H, K(19,17), H, O, H,
-    V(19), H, H, H, G(17), H, H, L(15), L(14), L(12), L(14), H, V(12), H, H, G(14),
+    V(20), H, H, H, G(17), H, H, L(15), L(14), L(12), L(14), H, V(12), H, H, G(14),
     V(12), H, H, H, H, G(15), H, H, C(14), V(12), H, T(10,3), H, H, O, H,
-    V(10), H, H, G(8), L(7), L(8), L(10), L(12), H, H, C(19), H, H, C(15), O, H,
+    V(10), H, H, G(10), L(7), L(10), L(10), L(12), H, H, C(19), H, H, C(15), O, H,
 ];
 
 static BED_ROWS: [Cell; 128] = [
-    A(12,3,7), H, H, A(12,3,7), H, H, A(12,3,7), H, A(12,3,7), H, H, A(12,3,7), H, O, H, H,
-    A(12,3,7), H, A(12,3,7), H, A(12,3,7), H, O, H, A(12,3,7), H, A(12,3,7), H, A(12,3,7), H, O, A(8,4,7),
+    A(12,3,7), H, H, A(12,3,7), H, H, A(7,5,12), H, A(12,3,7), H, H, A(7,5,12), H, O, H, H,
+    A(12,3,7), H, A(12,3,7), H, A(12,3,7), H, O, H, A(12,3,7), H, A(7,5,12), H, A(7,5,12), H, O, A(8,4,7),
     A(8,4,7), H, H, A(8,4,7), H, H, A(8,4,7), H, A(8,4,7), H, H, A(8,4,7), H, O, H, A(7,3,7),
-    A(7,3,7), H, H, H, H, H, A(7,3,7), H, H, H, A(7,3,7), H, H, H, O, A(12,3,7),
+    A(7,3,7), H, H, H, H, H, A(7,3,7), H, H, H, A(7,3,7), H, H, H, O, A(7,5,12),
     A(12,3,7), H, H, H, H, H, H, H, A(12,3,7), H, H, H, O, H, H, A(5,3,7),
     A(5,3,7), H, A(5,3,7), H, A(5,3,7), H, O, H, A(5,3,7), H, A(5,3,7), H, A(5,3,7), H, O, A(12,3,7),
-    A(12,3,7), H, H, A(12,3,7), H, H, A(12,3,7), H, A(12,3,7), H, H, A(12,3,7), H, O, H, A(7,3,7),
+    A(12,3,7), H, H, A(12,3,7), H, H, A(12,3,7), H, A(7,5,12), H, H, A(12,3,7), H, O, H, A(7,3,7),
     A(7,3,7), H, H, A(7,3,7), H, H, A(7,3,7), H, O, H, C(7), H, H, C(10), O, H,
 ];
 
 static BED_ALT: [Cell; 128] = [
-    A(24,3,7), H, H, H, A(24,3,7), H, H, H, A(24,3,7), H, H, H, A(24,3,7), H, O, H,
-    A(24,3,7), H, H, H, A(24,3,7), H, O, H, A(24,3,7), H, H, H, A(24,3,7), H, O, H,
+    A(24,3,7), H, H, H, A(19,5,12), H, H, H, A(19,5,12), H, H, H, A(24,3,7), H, O, H,
+    A(24,3,7), H, H, H, A(24,3,7), H, O, H, A(24,3,7), H, H, H, A(19,5,12), H, O, H,
     A(20,4,7), H, H, H, A(20,4,7), H, H, H, A(20,4,7), H, H, H, A(20,4,7), H, O, H,
     A(19,3,7), H, H, H, A(19,3,7), H, O, H, A(19,3,7), H, H, H, A(19,3,7), H, O, H,
     A(24,3,7), H, H, H, A(24,3,7), H, H, H, A(24,3,7), H, H, H, A(24,3,7), H, O, H,
     A(17,3,7), H, H, H, A(17,3,7), H, O, H, A(17,3,7), H, H, H, A(17,3,7), H, O, H,
-    A(24,3,7), H, H, H, A(24,3,7), H, H, H, A(24,3,7), H, H, H, A(24,3,7), H, O, H,
+    A(24,3,7), H, H, H, A(24,3,7), H, H, H, A(19,5,12), H, H, H, A(24,3,7), H, O, H,
     A(19,3,7), H, H, H, A(19,3,7), H, H, H, O, H, C(19), H, H, C(22), O, H,
 ];
 
@@ -102,25 +102,25 @@ static TICK_ALT: [Cell; 128] = [
 ];
 
 static HARM_ROWS: [Cell; 128] = [
-    H, H, N(8), H, V(7), H, H, H, H, H, N(10), H, H, H, H, H,
-    H, H, N(7), N(8), H, H, H, H, H, N(10), H, O, H, H, H, H,
-    H, H, H, N(8), N(7), H, H, H, H, N(5), H, H, H, H, H, H,
-    H, H, N(10), N(8), H, H, H, H, H, H, V(7), H, H, H, O, H,
+    H, H, N(10), H, V(7), H, H, H, H, H, N(10), H, H, H, H, H,
+    H, H, N(7), N(10), H, H, H, H, H, N(12), H, O, H, H, H, H,
+    H, H, H, N(10), N(8), H, H, H, H, N(5), H, H, H, H, H, H,
+    H, H, N(12), N(10), H, H, H, H, H, H, V(7), H, H, H, O, H,
     H, H, H, H, N(12), H, H, H, V(10), H, H, H, H, H, H, H,
-    H, H, N(5), N(7), H, H, H, H, H, N(8), H, N(7), H, H, H, H,
-    H, H, H, N(8), N(10), H, H, H, H, H, V(12), H, H, H, O, H,
-    H, H, H, N(7), H, N(8), H, H, H, H, C(12), H, H, C(10), O, H,
+    H, H, N(5), N(8), H, H, H, H, H, N(12), H, N(10), H, H, H, H,
+    H, H, H, N(7), N(10), H, H, H, H, H, V(12), H, H, H, O, H,
+    H, H, H, N(7), H, N(10), H, H, H, H, C(12), H, H, C(10), O, H,
 ];
 
 static HARM_ALT: [Cell; 128] = [
-    H, N(12), N(10), H, H, H, H, H, H, V(8), H, H, H, H, H, H,
-    H, H, H, N(10), N(12), H, H, H, H, N(8), H, N(7), H, H, H, H,
-    H, H, N(8), N(7), N(5), H, H, H, H, H, V(7), H, H, H, H, H,
-    H, N(7), H, N(8), H, H, H, H, H, N(10), H, N(12), H, H, H, H,
+    H, N(12), N(10), H, H, H, H, H, H, V(7), H, H, H, H, H, H,
+    H, H, H, N(10), N(12), H, H, H, H, N(10), H, N(5), H, H, H, H,
+    H, H, N(10), N(8), N(5), H, H, H, H, H, V(10), H, H, H, H, H,
+    H, N(5), H, N(7), H, H, H, H, H, N(10), H, N(12), H, H, H, H,
     H, H, H, H, N(15), H, H, H, V(12), H, H, H, O, H, H, H,
-    H, H, N(8), N(10), H, H, H, H, H, N(12), N(10), N(8), H, H, H, H,
-    H, N(12), H, N(10), N(8), H, H, H, H, H, V(7), H, H, H, O, H,
-    H, N(5), N(7), N(8), N(10), N(12), H, H, H, H, C(12), H, H, C(10), O, H,
+    H, H, N(8), N(10), H, H, H, H, H, N(12), N(10), N(5), H, H, H, H,
+    H, N(12), H, N(10), N(7), H, H, H, H, H, V(5), H, H, H, O, H,
+    H, N(5), N(7), N(7), N(10), N(12), H, H, H, H, C(12), H, H, C(10), O, H,
 ];
 
 static ASK_ROWS: [Cell; 16] = [

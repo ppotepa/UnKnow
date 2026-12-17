@@ -6,8 +6,13 @@
 //! later and quieter. Notes carry a delayed vibrato and an optional pulse-width sweep. The mix
 //! has a master gain of 2 ahead of the synth's soft limiter.
 //! The transition table is in docs/music-knowledge.md.
+//!
+//! The music is background (2026-12-16): it starts at `DEFAULT_VOLUME`, a stinger plays at
+//! `STINGER_GAIN` and in the key of the theme under it, and a speech blip is a soft note of that
+//! theme's scale.
 
-use crate::score::{Cell, Layer, ThemeId};
+use crate::score::{Cell, Layer, ThemeId, UNISON_DETUNE, UNISON_VOLUME};
+use crate::themes::harmony::{in_key, pitched, scale_of, Scale};
 
 /// Number of music voices.
 const MUSIC: usize = 6;
@@ -15,8 +20,21 @@ const MUSIC: usize = 6;
 /// Master gain of the mix, 8.8 fixed point (512 is ×2).
 const MASTER: u16 = 512;
 
-/// The level of the music voices a new `Music` starts at, 0 to 255 (`Music::set_volume`).
-pub const DEFAULT_VOLUME: u8 = 255;
+/// The level of the music voices a new `Music` starts at, 0 to 255 (`Music::set_volume`):
+/// 8 dB under full, so that the themes play at -24 to -29 dBFS RMS, under reading and typing.
+pub const DEFAULT_VOLUME: u8 = 101;
+
+/// The level of a stinger, 0 to 255 of its instrument's volume: a stinger is heard over the
+/// music, not above it (at most 3 dB over the quietest theme).
+pub const STINGER_GAIN: u8 = 128;
+
+/// The volume of a speech blip, 0 to 255.
+const BLIP_VOLUME: u8 = 56;
+
+/// The length of a speech blip in samples (about 41 ms).
+const BLIP_FRAMES: u32 = 900;
+
+const _: () = assert!(BLIP_VOLUME <= 60 && BLIP_FRAMES >= 800 && BLIP_FRAMES <= 1000);
 use crate::seq::{Clock, TICKS_PER_ROW};
 use crate::synth::{Instrument, Note, Pitch16, Synth, Wave};
 use crate::themes::theme;
@@ -117,13 +135,38 @@ struct Pending {
 /// A stinger that plays row by row on voice 7.
 struct Stinger {
     layer: &'static Layer,
+    /// The layer's instrument at the stinger's level.
+    ins: Instrument,
     root: i32,
     ticks: u32,
     active: Option<Active>,
+    /// Over a sounding theme: the stinger's root above that theme's, and that theme's scale.
+    key: Option<(i32, Scale)>,
 }
 
-/// Vibrato offsets in sixteenths of a semitone over eight ticks (about 6 Hz), full depth.
-const VIB: [i32; 8] = [0, 4, 6, 4, 0, -4, -6, -4];
+impl Stinger {
+    /// The cell of a row as it sounds: moved into the key of the theme under it, if one plays.
+    fn cell(&self, row: usize) -> Option<Cell> {
+        let cell = *self.layer.rows.get(row)?;
+        Some(match &self.key {
+            Some((offset, scale)) => in_key(cell, *offset, scale),
+            None => cell,
+        })
+    }
+}
+
+/// The pitch of a speech blip: the root, second, third, fifth or sixth degree of a scale whose
+/// root is the MIDI note `root`, chosen by `seed` and placed from MIDI 64 to 75.
+fn blip_pitch(root: i32, scale: &Scale, seed: u32) -> u8 {
+    const DEGREES: [usize; 5] = [0, 1, 2, 4, 5];
+    let degree = DEGREES[(crate::mix(u64::from(seed)) % 5) as usize];
+    let class = (root + scale.degree(degree)).rem_euclid(12);
+    (64 + (class - 64).rem_euclid(12)) as u8
+}
+
+/// Vibrato offsets in sixteenths of a semitone over eight ticks (about 6 Hz), full depth: three
+/// sixteenths is 19 cents. Six (37 cents) sounded like a note out of tune (2026-12-16).
+const VIB: [i32; 8] = [0, 2, 3, 2, 0, -2, -3, -2];
 
 /// Pulse widths a sweep steps through: 2, 1, 0, 1, 2, ...
 const SWEEP: [u8; 4] = [2, 1, 0, 1];
@@ -226,7 +269,7 @@ fn dynamics_at(dynamics: &[u8], bar: u32, row: u32, rows_per_bar: u32) -> i32 {
 }
 
 /// The cell a layer has at row `i`: `rows`, or `alt` on every second pass of the loop.
-fn cell_at(l: &Layer, i: usize) -> Option<Cell> {
+pub(crate) fn cell_at(l: &Layer, i: usize) -> Option<Cell> {
     let len = l.rows.len().max(1);
     let k = i % len;
     if !l.alt.is_empty() && (i / len) % 2 == 1 {
@@ -327,7 +370,8 @@ fn roll_tick(synth: &mut Synth, voice: usize, a: &mut Active) {
 }
 
 /// Starts what a layer has on row `idx`, and what its echo repeats from `rows` rows before.
-/// An echo with 0 rows doubles the layer in unison, `detune` sixteenths of a semitone away.
+/// An echo with 0 rows doubles the layer in unison, `detune` sixteenths of a semitone away: at
+/// most `UNISON_DETUNE` away and `UNISON_VOLUME` loud, whatever the score says.
 fn start_layer_row(
     synth: &mut Synth,
     act: &mut [Option<Active>; MUSIC],
@@ -345,8 +389,13 @@ fn start_layer_row(
         if idx >= usize::from(e.rows) {
             let ev = (e.voice as usize).min(MUSIC - 1);
             if let Some(mut p) = plan(l, feel, idx - usize::from(e.rows), idx) {
-                p.ins.volume = (u32::from(p.ins.volume) * u32::from(e.volume) / 255) as u8;
-                play_plan(synth, act, later, ev, root, p, e.detune);
+                let (volume, detune) = if e.rows == 0 {
+                    (e.volume.min(UNISON_VOLUME), e.detune.clamp(-UNISON_DETUNE, UNISON_DETUNE))
+                } else {
+                    (e.volume, e.detune)
+                };
+                p.ins.volume = (u32::from(p.ins.volume) * u32::from(volume) / 255) as u8;
+                play_plan(synth, act, later, ev, root, p, detune);
             }
         }
     }
@@ -465,14 +514,28 @@ impl Music {
         self.apply_gains(rem, rem);
     }
 
-    /// Plays a theme's stinger at once on voice 7; the music ducks while it plays.
+    /// Plays a theme's stinger at once on voice 7, at `STINGER_GAIN`; the music ducks while it
+    /// plays. Over a sounding theme each of its notes moves to the nearest note of that theme's
+    /// scale, in its own octave; with nothing sounding it plays as written. A noise stinger has
+    /// no key and is never moved.
     pub fn stinger(&mut self, theme_id: ThemeId) {
         let t = theme(theme_id);
         if t.stinger.rows.is_empty() {
             return;
         }
-        let mut st = Stinger { layer: &t.stinger, root: i32::from(t.root) + self.shift, ticks: 0, active: None };
-        apply_cell(&mut self.synth, 7, st.layer.ins, st.root, st.layer.rows[0], 0, &mut st.active);
+        let key = match self.cur {
+            Some(cur) if self.music_on && !self.resting && self.volume > 0 && pitched(&t.stinger) => {
+                // Both roots carry the same shift, so the distance between them does not.
+                Some((i32::from(t.root) - i32::from(theme(cur).root), scale_of(theme(cur))))
+            }
+            _ => None,
+        };
+        let mut ins = t.stinger.ins;
+        ins.volume = (u32::from(ins.volume) * u32::from(STINGER_GAIN) / 255) as u8;
+        let mut st = Stinger { layer: &t.stinger, ins, root: i32::from(t.root) + self.shift, ticks: 0, active: None, key };
+        if let Some(first) = st.cell(0) {
+            apply_cell(&mut self.synth, 7, st.ins, st.root, first, 0, &mut st.active);
+        }
         self.stinger = Some(st);
         self.refresh_scale();
         self.apply_gains(256, 256);
@@ -549,9 +612,16 @@ impl Music {
         u32::try_from((row - self.start_row) / longest).unwrap_or(u32::MAX)
     }
 
-    /// A soft blip for a spoken line, on effect slot 1.
+    /// A soft blip for a spoken line, on effect slot 1: a short triangle note in the key of the
+    /// playing theme (its root, second, third, fifth or sixth, chosen by `seed`, from MIDI 64 to
+    /// 75), or in C major when no theme plays.
     pub fn blip(&mut self, seed: u32) {
-        self.effect(1, crate::blip(seed));
+        let (root, scale) = match self.cur {
+            Some(id) => (i32::from(theme(id).root) + self.shift, scale_of(theme(id))),
+            None => (60, Scale::MAJOR),
+        };
+        let pitch = blip_pitch(root, &scale, seed);
+        self.effect(1, Note { wave: Wave::Triangle, pitch, frames: BLIP_FRAMES, volume: BLIP_VOLUME, decay: true });
     }
 
     /// Writes the next samples. Rendering in one call equals rendering in chunks.
@@ -712,8 +782,8 @@ impl Music {
         let mut done = false;
         if st.ticks % TICKS_PER_ROW == 0 {
             let row = (st.ticks / TICKS_PER_ROW) as usize;
-            match st.layer.rows.get(row) {
-                Some(&cell) => apply_cell(&mut self.synth, 7, st.layer.ins, st.root, cell, 0, &mut st.active),
+            match st.cell(row) {
+                Some(cell) => apply_cell(&mut self.synth, 7, st.ins, st.root, cell, 0, &mut st.active),
                 None => done = true,
             }
         }
@@ -974,14 +1044,37 @@ mod tests {
             l
         };
         let straight = play_rows(&mk(0), &flat(), 2);
-        let beating = play_rows(&mk(3), &flat(), 2);
+        let beating = play_rows(&mk(1), &flat(), 2);
         assert_ne!(straight, beating);
         assert!(peak(&beating) > 0);
         let mut synth = Synth::new();
         let (mut act, mut later) = ([None; MUSIC], [None; MUSIC]);
-        start_layer_row(&mut synth, &mut act, &mut later, &mk(3), 60, 0, &flat());
-        assert_eq!(act[4].map(|a| a.detune), Some(3));
+        start_layer_row(&mut synth, &mut act, &mut later, &mk(-1), 60, 0, &flat());
+        assert_eq!(act[4].map(|a| a.detune), Some(-1));
         assert!(synth.busy(0) && synth.busy(4));
+    }
+
+    /// A unison double is a quiet chorus whatever the score says: a copy written 3 sixteenths
+    /// away at full volume plays 1 away at `UNISON_VOLUME`. A delayed echo keeps what it has.
+    #[test]
+    fn a_unison_double_is_held_to_a_chorus() {
+        static R: [Cell; 4] = [Cell::N(0), Cell::Hold, Cell::Hold, Cell::Hold];
+        let mk = |rows, detune| {
+            let mut l = plain(&R, 0);
+            l.echo = Some(crate::score::Echo { voice: 4, rows, volume: 255, detune });
+            l
+        };
+        let copy = |l: &Layer, idx: usize| {
+            let mut synth = Synth::new();
+            let (mut act, mut later) = ([None; MUSIC], [None; MUSIC]);
+            for i in 0..=idx {
+                start_layer_row(&mut synth, &mut act, &mut later, l, 60, i, &flat());
+            }
+            act[4].map(|a| (a.detune, a.ins.volume))
+        };
+        assert_eq!(copy(&mk(0, 3), 0), Some((UNISON_DETUNE, (120 * u32::from(UNISON_VOLUME) / 255) as u8)));
+        assert_eq!(copy(&mk(0, -3), 0), Some((-UNISON_DETUNE, (120 * u32::from(UNISON_VOLUME) / 255) as u8)));
+        assert_eq!(copy(&mk(2, 3), 2), Some((3, 120)));
     }
 
     #[test]
@@ -1071,9 +1164,14 @@ mod tests {
     #[test]
     fn vibrato_is_delayed_then_ramps() {
         assert!((0..=TICKS_PER_ROW).all(|a| vib_at(a) == 0));
-        assert!((0..40).map(vib_at).max().unwrap() >= 6);
-        assert!((0..40).map(vib_at).min().unwrap() >= -6);
-        assert!(vib_at(TICKS_PER_ROW + 2).abs() <= 6 * 2 / 6 + 1);
+        // Never deeper than 3 sixteenths of a semitone (19 cents), and that depth is reached.
+        assert_eq!((0..40).map(vib_at).max().unwrap(), 3);
+        assert_eq!((0..40).map(vib_at).min().unwrap(), -3);
+        // Two ticks into the ramp it is at most a third of the full depth.
+        assert!(vib_at(TICKS_PER_ROW + 2).abs() <= 1);
+        // It ramps: the first swing is smaller than a later one.
+        let swing = |from: u32| (from..from + 8).map(|a| vib_at(a).abs()).max().unwrap();
+        assert!(swing(TICKS_PER_ROW) < swing(3 * TICKS_PER_ROW));
     }
 
     #[test]
@@ -1222,7 +1320,7 @@ mod tests {
         let half = rms(&day_after(|m| m.set_volume(128)));
         let ducked = rms(&day_after(|m| m.duck(50)));
         let resting = day_after(|m| m.rest(true));
-        assert!(full > 400, "{full}");
+        assert!(full > 160, "{full}");
         assert!(half * 10 < full * 7 && half * 10 > full * 3, "{half} of {full}");
         assert!(ducked * 10 < full * 7 && ducked * 10 > full * 3, "{ducked} of {full}");
         assert!(resting.iter().all(|&x| x.unsigned_abs() <= 8), "a rest is silent");
@@ -1243,7 +1341,7 @@ mod tests {
         m.rest(false);
         let mut out = vec![0i16; 2 * RATE as usize];
         m.render(&mut out);
-        assert!(rms(&out[RATE as usize..]) > 400, "the music is back");
+        assert!(rms(&out[RATE as usize..]) > 160, "the music is back");
     }
 
     #[test]
@@ -1271,5 +1369,91 @@ mod tests {
             let peak = out.iter().map(|&x| i32::from(x).abs()).max().unwrap();
             assert!(peak > 0, "{id:?} is silent");
         }
+    }
+
+    /// The notes the stinger sounds now, as MIDI notes (both ends of a slide).
+    fn stinger_notes(m: &Music) -> Vec<i32> {
+        let active = m.stinger.as_ref().and_then(|st| st.active);
+        active.map(|a| crate::themes::harmony::pitches_of(a.cell).into_iter().map(|p| a.root + p).collect()).unwrap_or_default()
+    }
+
+    /// Every stinger over every theme has no note outside that theme's scale, with the seed's
+    /// shift of the roots in force; with nothing sounding it plays as written.
+    #[test]
+    fn a_stinger_plays_in_the_key_of_the_theme_under_it() {
+        let seed = 3;
+        for over in ThemeId::ALL {
+            let scale = scale_of(theme(over));
+            let root = i32::from(theme(over).root) + (seed % 5) as i32;
+            for from in ThemeId::ALL {
+                if !pitched(&theme(from).stinger) {
+                    continue;
+                }
+                let mut m = Music::new(seed);
+                m.cue(cue(over, 1));
+                m.render(&mut [0i16; 4000]);
+                m.stinger(from);
+                let mut heard = 0;
+                while m.stinger.is_some() {
+                    for midi in stinger_notes(&m) {
+                        assert!(scale.has(midi - root), "the {} stinger over {}: MIDI {midi} is outside the scale", from.name(), over.name());
+                        heard += 1;
+                    }
+                    m.render(&mut [0i16; 256]);
+                }
+                assert!(heard > 0, "the {} stinger over {} was not heard", from.name(), over.name());
+            }
+        }
+        // Tension's stinger starts on the flat second of E, an F: outside Hearth's D major.
+        let written = theme(ThemeId::Tension).stinger.rows[0];
+        let first = |m: &Music| m.stinger.as_ref().and_then(|st| st.active).map(|a| a.cell);
+        let mut m = Music::new(seed);
+        m.cue(cue(ThemeId::Hearth, 1));
+        m.stinger(ThemeId::Tension);
+        assert!(first(&m).is_some_and(|c| c != written), "{:?}", first(&m));
+        // Alone, and over music that rests, it plays as written.
+        let mut m = Music::new(seed);
+        m.stinger(ThemeId::Tension);
+        assert_eq!(first(&m), Some(written));
+        let mut m = Music::new(seed);
+        m.cue(cue(ThemeId::Hearth, 1));
+        m.rest(true);
+        m.stinger(ThemeId::Tension);
+        assert_eq!(first(&m), Some(written));
+    }
+
+    /// A speech blip is a note of the scale of the theme under it, from MIDI 64 to 76, and the
+    /// seed gives at least 3 different pitches; with no theme it is in C major. It is soft and short.
+    #[test]
+    fn a_speech_blip_is_a_soft_note_of_the_playing_scale() {
+        let distinct = |pitches: &[u8]| {
+            let mut d = pitches.to_vec();
+            d.sort_unstable();
+            d.dedup();
+            d.len()
+        };
+        for id in ThemeId::ALL {
+            let scale = scale_of(theme(id));
+            for shift in 0..5 {
+                let root = i32::from(theme(id).root) + shift;
+                let pitches: Vec<u8> = (0..64).map(|seed| blip_pitch(root, &scale, seed)).collect();
+                for &p in &pitches {
+                    assert!((64..=76).contains(&p), "{id:?}: a blip at MIDI {p}");
+                    assert!(scale.has(i32::from(p) - root), "{id:?} shift {shift}: the blip {p} is outside the scale");
+                }
+                assert!(distinct(&pitches) >= 3, "{id:?}: {} blip pitches", distinct(&pitches));
+            }
+        }
+        let alone: Vec<u8> = (0..64).map(|seed| blip_pitch(60, &Scale::MAJOR, seed)).collect();
+        assert!(alone.iter().all(|p| [72, 74, 64, 67, 69].contains(p)), "{alone:?}");
+        assert!(distinct(&alone) >= 3);
+        // The note itself: a triangle of at most volume 60 that is over in about 900 samples.
+        let mut m = Music::new(0);
+        m.blip(5);
+        let mut out = vec![0i16; 2000];
+        m.render(&mut out);
+        let top = out.iter().map(|&x| i32::from(x).abs()).max().unwrap();
+        assert!(top > 300 && top <= 2600, "{top}");
+        assert!(out[1000..].iter().all(|&x| x.unsigned_abs() <= 8), "the blip is over");
     }
 }
