@@ -88,6 +88,7 @@ const NEW_OPS: [Op; 7] = [Op::Rel, Op::Although, Op::Result, Op::InCase, Op::AsI
 
 fn op_code(op: Op) -> u8 {
     match op {
+        Op::AsksFor(Role::Side) => 39,
         Op::AsksFor(r) => OP_ASKS_FOR + r as u8,
         other if NEW_OPS.contains(&other) => OP_NEW + NEW_OPS.iter().position(|o| *o == other).unwrap_or(0) as u8,
         other => OPS.iter().position(|o| *o == other).unwrap_or(0) as u8,
@@ -95,6 +96,7 @@ fn op_code(op: Op) -> u8 {
 }
 
 fn op_from_code(c: u8) -> Option<Op> {
+    if c == 39 { return Some(Op::AsksFor(Role::Side)); }
     if c >= OP_NEW {
         return NEW_OPS.get((c - OP_NEW) as usize).copied();
     }

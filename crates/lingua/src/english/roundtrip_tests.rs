@@ -72,7 +72,7 @@ fn fillers(role: Role, k: usize) -> Vec<Node> {
         cs[k % cs.len()]
     };
     match role {
-        Role::Agent | Role::Patient | Role::Recipient | Role::Source => vec![
+        Role::Beneficiary | Role::Side | Role::Agent | Role::Patient | Role::Recipient | Role::Source => vec![
             Node::En(Ent::Speaker),
             Node::En(Ent::Addressee),
             Node::En(Ent::Person(1)),

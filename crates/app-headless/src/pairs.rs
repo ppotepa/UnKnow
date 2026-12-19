@@ -153,7 +153,7 @@ fn filler(role: Role, rng: &mut Rng) -> Node {
         cs[rng.below(cs.len())]
     };
     match role {
-        Role::Agent | Role::Patient | Role::Recipient | Role::Source => match rng.below(6) {
+        Role::Beneficiary | Role::Side | Role::Agent | Role::Patient | Role::Recipient | Role::Source => match rng.below(6) {
             0 => Node::En(Ent::Speaker),
             1 => Node::En(Ent::Addressee),
             2 => Node::En(Ent::Person(1)),

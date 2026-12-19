@@ -140,19 +140,19 @@ pub enum Role {
     Agent, Patient, Theme, Recipient, Source, Goal, Place, Time, Instrument, Cause, Purpose,
     Amount, Quality, Topic,
     /// The time an event lasts to ("until tomorrow"); a time node, as `Time` (decision of 2026-12-17, 6L8).
-    Until,
+    Until, Beneficiary, Side,
 }
 
 impl Role {
     /// Every role, in the canonical order.
-    pub const ALL: [Role; 15] = [
+    pub const ALL: [Role; 17] = [
         Role::Agent, Role::Patient, Role::Theme, Role::Recipient, Role::Source, Role::Goal,
         Role::Place, Role::Time, Role::Instrument, Role::Cause, Role::Purpose, Role::Amount,
-        Role::Quality, Role::Topic, Role::Until,
+        Role::Quality, Role::Topic, Role::Until, Role::Beneficiary, Role::Side,
     ];
-    const NAMES: [&'static str; 15] = [
+    const NAMES: [&'static str; 17] = [
         "agent", "patient", "theme", "recipient", "source", "goal", "place", "time",
-        "instrument", "cause", "purpose", "amount", "quality", "topic", "until",
+        "instrument", "cause", "purpose", "amount", "quality", "topic", "until", "beneficiary", "side",
     ];
     /// The lower-case name in the text form.
     pub fn name(self) -> &'static str {

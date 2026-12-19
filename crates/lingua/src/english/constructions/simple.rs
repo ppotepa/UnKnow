@@ -1055,6 +1055,14 @@ impl<'a> B<'a> {
                         Got::Skip => {}
                     }
                 }
+                Role::Beneficiary | Role::Side => {
+                    let prep = if r == Role::Side { Prep::Alongside } else { Prep::For };
+                    match got {
+                        Got::Arg(a) => args.push((Function::Prep(prep), a)),
+                        Got::Asked => args.push((Function::Prep(prep), placeholder())),
+                        Got::Skip => return Err(Gap::Unsupported("unknown participant")),
+                    }
+                }
                 Role::Recipient => match got {
                     Got::Arg(a) => recipient = Some(a),
                     Got::Asked => recipient = Some(placeholder()),

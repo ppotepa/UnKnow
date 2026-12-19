@@ -1736,7 +1736,7 @@ mod tests {
 
     fn wh_word(role: &Role) -> &'static str {
         match role {
-            Role::Agent | Role::Patient | Role::Recipient => "who",
+            Role::Beneficiary | Role::Side | Role::Agent | Role::Patient | Role::Recipient => "who",
             Role::Theme | Role::Topic => "what",
             Role::Source | Role::Goal | Role::Place => "where",
             Role::Time | Role::Until => "when",

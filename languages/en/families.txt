@@ -18,9 +18,9 @@
 # Conditions for answering a question about an immediate transaction; these grant no permission to transact.
 projection immediate_transaction events Buy Sell Give Borrow Pay requires polarity=positive tense=present modality=none aspect=unspecified temporal_constraints=empty
 
-family Exchange buyer:person seller:person goods:goods price:money site:place beneficiary:person:loose
-view Buy family Exchange event Buy agent=buyer source=seller theme=goods amount=price place=site
-view Sell family Exchange event Sell agent=seller recipient=buyer theme=goods amount=price place=site
+family Exchange buyer:person seller:person goods:goods price:money site:place beneficiary:person
+view Buy family Exchange event Buy agent=buyer source=seller theme=goods amount=price place=site beneficiary=beneficiary
+view Sell family Exchange event Sell agent=seller recipient=buyer theme=goods amount=price place=site beneficiary=beneficiary
 converse Buy Sell
 
 sense buy view Buy
@@ -59,11 +59,11 @@ attach Borrow at place site
 attach Borrow in place site
 
 # Conflict: a quarrel or an attack, one family for the parties, the matter and the means.
-family Conflict fighter:being opponent:being matter:goods instrument:goods site:place side:person:loose
+family Conflict fighter:being opponent:being matter:goods instrument:goods site:place side:person
 # Quarrel reads "agent patient [topic]"; Attack reads "agent patient [instrument]". Both carry the place.
-view Quarrel family Conflict event Quarrel agent=fighter patient=opponent topic=matter place=site
-view Fight family Conflict event Fight agent=fighter patient=opponent topic=matter instrument=instrument place=site
-view Attack family Conflict event Attack agent=fighter patient=opponent instrument=instrument place=site
+view Quarrel family Conflict event Quarrel agent=fighter patient=opponent topic=matter place=site side=side
+view Fight family Conflict event Fight agent=fighter patient=opponent topic=matter instrument=instrument place=site side=side
+view Attack family Conflict event Attack agent=fighter patient=opponent instrument=instrument place=site side=side topic=matter
 # A quarrel and an attack are different events, not one seen from two sides: no converse.
 
 sense quarrel view Quarrel
@@ -95,8 +95,6 @@ attach Attack for person side
 attach Attack alongside person side
 attach Attack over goods matter
 attach Attack about goods matter
-# A fight can be over a matter (brief 5.3: "fight over food", a disputed object). Attack does not carry the matter,
-# so these two are declared and not projectable, as the loose roles are.
 
 # Movement: the way from an origin to a destination, kept apart from the arrival and the departure.
 family Movement mover:person destination:place origin:place
