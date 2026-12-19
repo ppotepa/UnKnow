@@ -25,6 +25,9 @@ const TAVERN_NOUNS: [&str; 6] = ["Cup", "Lantern", "Hound", "Kettle", "Barrel", 
 const POWER_STEMS: [&str; 6] = ["Ael", "Oru", "Tha", "Ish", "Mer", "Vael"];
 const POWER_ENDS: [&str; 4] = ["a", "on", "is", "ur"];
 
+const LEGEND_ADJECTIVES: [&str; 8] = ["Hollow", "Silver", "Drowned", "Last", "Burning", "Sleeping", "Broken", "Ashen"];
+const LEGEND_NOUNS: [&str; 8] = ["Crown", "Bell", "Road", "Star", "Gate", "Oath", "Tide", "Harvest"];
+
 /// How many different first names the tables give.
 pub const FIRST_COUNT: u32 = (FIRST_STARTS.len() * FIRST_ENDS.len()) as u32;
 
@@ -47,6 +50,11 @@ pub fn first_name_at(k: u32) -> String {
 /// The name of the tavern.
 pub fn tavern(rng: &mut Rng) -> String {
     format!("The {} {}", rng.pick(&TAVERN_ADJECTIVES), rng.pick(&TAVERN_NOUNS))
+}
+
+/// The title of an old story.
+pub fn legend(rng: &mut Rng) -> String {
+    format!("The {} {}", rng.pick(&LEGEND_ADJECTIVES), rng.pick(&LEGEND_NOUNS))
 }
 
 /// The name of the store.

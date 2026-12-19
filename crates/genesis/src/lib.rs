@@ -4,6 +4,7 @@
 mod folk;
 mod geometry;
 pub use folk::{STALL_KEEPER, STORE_KEEPER};
+pub mod canon;
 mod layout;
 mod names;
 mod rng;
@@ -86,16 +87,20 @@ fn prototype(params: &Params) -> World {
     let land = layout::lay_out_with(seed, params.size, &home_names, PROTOTYPE_WORKSHOPS);
     let people = folk::people_in(seed, &land.places, &sizes, &families, true);
     let bios = folk::bios(seed, &people);
-    World { params: params.clone(), name, map: land.map, places: land.places, people, bios, lair: land.lair, wild: land.wild }
+    let mut world = World { params: params.clone(), name, map: land.map, places: land.places, people, bios, lair: land.lair, wild: land.wild, canon: Default::default() };
+    world.canon = canon::generate(params, &world);
+    world
 }
 
 /// Generates a locality. The same parameters always give the same world.
 pub fn generate(params: &Params) -> World {
-    match params.scenario {
+    let mut world = match params.scenario {
         Scenario::Town => town(params),
         Scenario::Road => road::generate(params),
         Scenario::Towns => towns::generate(params),
-    }
+    };
+    world.canon = canon::generate(params, &world);
+    world
 }
 
 pub(crate) fn town(params: &Params) -> World {
@@ -121,7 +126,7 @@ pub(crate) fn town(params: &Params) -> World {
     let land = layout::lay_out(seed, size, &home_names);
     let people = folk::people(seed, &land.places, &sizes, &families);
     let bios = folk::bios(seed, &people);
-    World { params: params.clone(), name, map: land.map, places: land.places, people, bios, lair: land.lair, wild: land.wild }
+    World { params: params.clone(), name, map: land.map, places: land.places, people, bios, lair: land.lair, wild: land.wild, canon: Default::default() }
 }
 
 #[cfg(test)]

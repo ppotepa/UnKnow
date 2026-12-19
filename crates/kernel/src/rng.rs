@@ -22,6 +22,8 @@ pub mod stream {
     pub const TERRAIN: u16 = 7;
     /// The eleven further traits of a persons character (5S5).
     pub const CHARACTER: u16 = 8;
+    /// The canon of the world: what lies beyond the simulation (docs/lingua.md section 22.16).
+    pub const CANON: u16 = 9;
 }
 
 const fn mix(mut z: u64) -> u64 {

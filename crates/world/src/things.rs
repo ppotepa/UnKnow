@@ -1166,6 +1166,7 @@ mod tests {
             bios: Vec::new(),
             lair: None,
             wild: Vec::new(),
+            canon: Default::default(),
         }
     }
 

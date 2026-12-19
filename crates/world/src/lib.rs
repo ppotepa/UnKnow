@@ -341,6 +341,8 @@ pub struct World {
     /// The walkable tiles of the wild: paths and clearings in the forest ring,
     /// outside the built area, sorted by `(y, x)`. The lair is one of them.
     pub wild: Vec<Pos>,
+    /// What lies beyond the simulation: a pure function of the seed, in no hash (`genesis::canon`).
+    pub canon: canon::Canon,
 }
 
 impl World {
@@ -475,6 +477,7 @@ mod tests {
     }
 }
 
+pub mod canon;
 pub mod capabilities;
 pub mod character;
 pub mod items;
