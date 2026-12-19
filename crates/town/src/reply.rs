@@ -1929,6 +1929,8 @@ fn respond_one(
             }
         }
         Act::Assert | Act::Exclaim | Act::Warn if tr.organic => None,
+        // Packet O7: a promise of the speaker that nothing above takes ("I will go to the mill.") is heard as any told thing.
+        Act::Promise if tr.organic && tr.intent && c.is_some_and(|c| c.agent == Arg::Speaker) => None,
         Act::Assert | Act::Exclaim | Act::Warn | Act::Offer | Act::Request | Act::Propose | Act::Promise | Act::Clarify | Act::Refuse => {
             if w < 25 {
                 None
