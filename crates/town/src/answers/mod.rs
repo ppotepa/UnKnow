@@ -23,6 +23,7 @@ pub(crate) mod movement;
 pub(crate) mod reach;
 pub(crate) mod holdings;
 pub(crate) mod opinion;
+pub(crate) mod presence;
 
 #[cfg(test)]
 mod asked_tests;
